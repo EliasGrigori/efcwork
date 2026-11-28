@@ -107,7 +107,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
     /* v0.6.80: veio do pedido do Cwork já preenchido ("Escrever nesta folha"): parte da folha preenchida, só na memória */
     const pf = pegarFolha(id);
     if (pf && pf.conteudo) { d.conteudo = normalizarPlanilha(structuredClone(pf.conteudo)); if (pf.abaId && d.conteudo.abas[pf.abaId]) d.abaId = pf.abaId; }
-    pedidoRef.current = pf && pf.pedido ? { item: pf.pedido, umaFolha: !!pf.umaFolha } : null; /* v0.6.81: a folha veio do pedido do Cwork: imprimir aqui também avisa "preenchido" */
+    pedidoRef.current = pf && pf.pedido ? { item: pf.pedido, umaFolha: !!pf.umaFolha, folha: pf.umaFolha ? null : { id: 'f' + ((Number(pf.n) || 0) + 1), nome: 'Folha ' + ((Number(pf.n) || 0) + 1) + (pf.titulo ? ' · ' + pf.titulo : '') } } : null; /* v0.6.81: a folha veio do pedido do Cwork: imprimir aqui também avisa "preenchido" */
     atual.current = d.conteudo;
     setConteudo(d.conteudo); setEscreveu(!!pf); setMudouAqui(false); setFalta('');
     setDoc({ ficha: r.ficha, abaId: d.abaId, versao: (r.ficha.nuvem && r.ficha.nuvem.versao) || 0 });
@@ -152,7 +152,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
   /* v0.6.81 (ITEM 286): imprimir ou baixar o PDF da folha que veio do pedido marca o papel da remessa como "Preenchido no Vértice" no Cwork.
      Com uma folha só, o pedido sai da caixa; com várias, continua (as outras folhas ainda podem ser abertas); o Cwork ignora uma segunda resposta. */
   /* v0.6.84 (ITEM 184): leva também como saiu ('imprimir' ou 'pdf') e o PDF preenchido, para o Cwork guardar na remessa */
-  const avisarPreenchido = useCallback(async (pags, como, bytes) => { const r = pedidoRef.current; if (!r) return; pedidoRef.current = null; try { await responder(r.item, { ok: true, paginas: pags.length, como, pdf: await pdfDaResposta(pags, doc && doc.ficha.nome, bytes) }); if (r.umaFolha) await apagar(r.item.pid); /* uma folha só: o pedido terminou */ } catch { /* sem a caixa: segue */ } }, [doc]);
+  const avisarPreenchido = useCallback(async (pags, como, bytes) => { const r = pedidoRef.current; if (!r) return; if (r.umaFolha) pedidoRef.current = null; /* v0.6.87: com várias folhas, cada impressão responde com a folha (imprimir de novo troca o PDF dela no Cwork) */ try { await responder(r.item, { ok: true, paginas: pags.length, como, pdf: await pdfDaResposta(pags, doc && doc.ficha.nome, bytes), folha: r.folha }); if (r.umaFolha) await apagar(r.item.pid); /* uma folha só: o pedido terminou */ } catch { /* sem a caixa: segue */ } }, [doc]);
   const imprimir = useCallback(async () => {
     try { const pags = await paginasAgora(); await imprimirPaginas(pags, doc.ficha.nome); await avisarPreenchido(pags, 'imprimir'); } catch (e) { avisar('Não deu para imprimir: ' + (e.message || e), { ic: 'aviso', longo: true }); }
   }, [paginasAgora, doc, avisar, avisarPreenchido]);

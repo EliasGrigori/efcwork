@@ -23,6 +23,7 @@ CS_CARGAS.push(() => {
 
 /* ---------- quem pode, formato, situação ---------- */
 const ipPode = () => isSup(S.user);
+const ipLevando = d => !!(d && d.levando && !d.levadoPara && d.orig && d.orig.formato === 'xlsx'); /* v0.6.53: Excel levado que ainda não chegou à nuvem do Vértice (revisor: só o Excel; PDF que falhou continua como antes) */
 const ipVivos = () => S.ipDocs.filter(d => d.status !== 'lixeira' && !d.levadoPara); /* v0.6.48: o que foi levado para o Vértice sai da lista (fica guardado, escondido) */
 const ipFmt = d => d.tipo === 'link' ? 'link' : d.tipo === 'planilha' ? 'xlsx' : d.tipo === 'docx' ? 'docx' : d.fonteFoto ? 'imagem' : 'pdf';
 const ipFmtTxt = d => d.origem === 'docs' && d.tipo === 'postits' ? 'Quadro' : IP_FMT[ipFmt(d)] || 'PDF';
@@ -145,7 +146,7 @@ function ipTela() {
   return h + tbHTML({ id: 'ip-docs', titulo: 'Impressos', unidade: 'impressos', linhas: l, aoClicar: id => String(id).indexOf('vt:') === 0 ? ivAbre(String(id).slice(3)) : ipAbre(id),
     grupos: { v: d => d.status === 'obsoleto' ? '\u0001obs' : ipPasta(d), ordem: ipGrupos(l) }, busca: d => [d.codigo, d.nome, ipPasta(d), fmt(d), d.alteradoPor].join(' '), vazio: 'Nenhum impresso com este filtro.',
     cols: [{ k: 'cod', rot: 'Código', v: d => d.codigo || '' }, { k: 'nome', rot: 'Nome', v: d => d.nome, cls: 'forte' }, { k: 'fmt', rot: 'Formato', v: fmt },
-      { k: 'onde', rot: 'Guardado', v: d => d._vt ? 'Vértice' : 'Cwork' }, /* v0.6.47: os antigos ficam no Cwork até o Elias levar cada um */
+      { k: 'onde', rot: 'Guardado', v: d => d._vt ? 'Vértice' : ipLevando(d) ? 'Levando' : 'Cwork' }, /* v0.6.47: os antigos ficam no Cwork até o Elias levar cada um; v0.6.53: o Excel a caminho mostra "Levando" */
       { k: 'por', rot: 'Editado por', v: d => d.alteradoPor || '' }, { k: 'em', rot: 'Data', tipo: 'data', v: d => diaLocal(d.alteradoEm) }, { k: 'rev', rot: 'Versão', tipo: 'num', v: d => d.tipo === 'link' ? null : d.rev || null },
       { k: 'st', rot: 'Situação', v: d => ipSit(d)[0], html: ipPill }] });
 }
@@ -163,6 +164,7 @@ function ipGaveta(id) {
   if (link) c += '<p class="gv-h">Endereço</p><p class="ip-link">' + (lk ? '<a href="' + lk + '" target="_blank" rel="noopener">' + lk + '</a>' : esc(d.link)) + '</p>' + (lk ? '' : lcAv('Este endereço não começa com https://, por isso não abre daqui. Corrija no lápis.', 'cr'));
   else if (p && ipVeNoApp()) c += '<p class="gv-h">Cópia de impressão</p><div class="ip-prev" data-ip-prev="' + esc(d.id) + '"><span class="ip-prevm">Abrindo o PDF…</span></div>';
   else if (p) c += '<button type="button" class="ip-abrirpdf" data-act="ip-ver" data-id="' + esc(d.id) + '">' + ic('doc') + '<span><b>Ver o PDF</b><small>' + p.paginas + (p.paginas === 1 ? ' página' : ' páginas') + ' · ' + ipTam(p.bytes) + '</small></span>' + ic('externo') + '</button>';
+  if (ipLevando(d)) c += lcAv('<b>Levando para o Vértice</b> (' + esc(d.levandoPasta || '') + ', desde ' + esc(fmtDT(d.levando)) + '). Ele sai daqui quando a planilha chegar à nuvem do Vértice: abra no Vértice, confira e salve.', 'wa'); /* v0.6.53 (sobra do revisor da v0.6.48) */
   if (d.status === 'obsoleto') c += lcAv('<b>Obsoleto:</b> este papel não imprime mais. Use a versão vigente.', 'cr');
   else if (!link && !p) c += lcAv('Ainda sem cópia em PDF: este papel não imprime daqui. Salve em PDF no ' + (f === 'docx' ? 'Word' : 'Excel') + ' e anexe (no lápis), ou abra no Vértice Docs.', 'wa');
   const rows = [['Pasta', ipPasta(d)], ['Formato', ipFmtTxt(d)], ['Editado por', d.alteradoPor || ''], ['Data', fmtD(diaLocal(d.alteradoEm))]];
@@ -176,7 +178,7 @@ function ipGaveta(id) {
   if (p || o) c += '<div class="ip-bx">' + (p ? '<button type="button" class="bt" data-act="ip-baixar" data-id="' + esc(d.id) + '" data-q="copia">' + ic('baixar') + 'Baixar o PDF</button>' : '') +
     (o ? '<button type="button" class="bt" data-act="ip-baixar" data-id="' + esc(d.id) + '" data-q="orig">' + ic('baixar') + 'Baixar o ' + IP_FMT[o.formato] + '</button>' : '') + '</div>';
   const cab = (ipPode() ? '<button type="button" class="bt ic-so" data-act="ip-editar" data-id="' + esc(d.id) + '" title="Editar ou trocar o arquivo" aria-label="Editar">' + ic('lapis') + '</button>' : '');
-  const vert = typeof ivPodeLevar === 'function' && ivPodeLevar(d) ? '<button type="button" class="bt" data-act="iv-levar" data-id="' + esc(d.id) + '">' + ic('externo') + 'Levar para o Vértice</button>' /* v0.6.48 */
+  const vert = typeof ivPodeLevar === 'function' && ivPodeLevar(d) ? '<button type="button" class="bt" data-act="iv-levar" data-id="' + esc(d.id) + '">' + ic('externo') + (ipLevando(d) ? 'Abrir de novo no Vértice' : 'Levar para o Vértice') + '</button>' /* v0.6.48; v0.6.53: levando, o botão diz que abre de novo (não é outro pedido) */
     : (d.tipo === 'planilha' || d.tipo === 'docx') && o ? '<button type="button" class="bt" data-act="ip-no-vertice" data-id="' + esc(d.id) + '">' + ic('externo') + 'Abrir no Vértice</button>' : '';
   const pe = link ? (lk ? '<span class="au-pesp"></span><a class="bt pr" href="' + lk + '" target="_blank" rel="noopener">' + ic('externo') + 'Abrir o link</a>' : '')
     : vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="ip-imprimir" data-id="' + esc(d.id) + '"' + (ipImprime(d) ? '' : ' disabled') + '>' + ic('impressora') + 'Imprimir</button>';
@@ -262,18 +264,20 @@ async function ipReserva() {
   csConfirma({ titulo: 'Baixar a reserva de todos os impressos?', texto: (l.length + vtp.length) + ' impressos, cerca de ' + ipTam(total || 1) + '. O que este aparelho ainda não tem é lido da nuvem. Guarde o arquivo no computador ou no OneDrive.', sim: 'Baixar a reserva', nao: 'Agora não' }, async () => {
     S._ipReserva = true; aviso('Preparando a reserva…');
     const arqs = [], falhas = [], linhas = [['Pasta', 'Código', 'Nome', 'Formato', 'Situação', 'Versão', 'Editado por', 'Data', 'Arquivos'].join(';')], dir = s => String(s).replace(/[\\/:*?"<>|]+/g, '-');
+    /* v0.6.53 (sobra do revisor da v0.6.48): dois arquivos com o mesmo caminho no ZIP ganham " (2)", " (3)"… (antes um cobria o outro) */
+    const usados = new Set(), livre = n => { let s = n, i = 2; const m = /^(.*?)(\.[^./]+)?$/.exec(n); while (usados.has(s.toLowerCase())) s = m[1] + ' (' + i++ + ')' + (m[2] || ''); usados.add(s.toLowerCase()); return s; };
     try {
       for (const d of l) {
         const fs = [], pasta = d.status === 'obsoleto' ? 'Obsoletos' : ipPasta(d);
         for (const q of ['copia', 'orig']) {
           if (!(q === 'copia' ? d.pub : d.orig)) continue;
-          try { const buf = await ipArquivo(d, q), ext = q === 'orig' ? (d.orig.formato === 'imagem' ? 'jpg' : d.orig.formato) : 'pdf', nome = dir(pasta) + '/' + (q === 'orig' && d.orig.nomeArquivo ? dir(d.orig.nomeArquivo) : ipNomeArq(d, ext)); arqs.push({ nome: nome, dados: buf }); fs.push(nome); }
+          try { const buf = await ipArquivo(d, q), ext = q === 'orig' ? (d.orig.formato === 'imagem' ? 'jpg' : d.orig.formato) : 'pdf', nome = livre(dir(pasta) + '/' + (q === 'orig' && d.orig.nomeArquivo ? dir(d.orig.nomeArquivo) : ipNomeArq(d, ext))); arqs.push({ nome: nome, dados: buf }); fs.push(nome); }
           catch (e) { falhas.push(d.nome); }
         }
         linhas.push([pasta, d.codigo || '', d.nome, ipFmtTxt(d), ipSit(d)[0], d.tipo === 'link' ? '' : d.rev, d.alteradoPor || '', fmtD(diaLocal(d.alteradoEm)), d.tipo === 'link' ? d.link : fs.join(' | ')].map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(';'));
       }
       for (const x of vtp) { /* v0.6.48: os PDFs do Vértice, numa pasta Vértice/<pasta> */
-        try { const buf = await ivPdf(x), nome = 'Vértice/' + dir(x.pasta) + '/' + dir(ivNomeArq(x)); arqs.push({ nome: nome, dados: buf }); linhas.push(['Vértice · ' + x.pasta, x.codigo || '', x.nome, 'PDF', 'Vigente', x.versao, x.alteradoPor || x.porNome || '', fmtD(diaLocal(x.em)), nome].map(y => '"' + String(y == null ? '' : y).replace(/"/g, '""') + '"').join(';')); }
+        try { const buf = await ivPdf(x), nome = livre('Vértice/' + dir(x.pasta) + '/' + dir(ivNomeArq(x))); arqs.push({ nome: nome, dados: buf }); linhas.push(['Vértice · ' + x.pasta, x.codigo || '', x.nome, 'PDF', 'Vigente', x.versao, x.alteradoPor || x.porNome || '', fmtD(diaLocal(x.em)), nome].map(y => '"' + String(y == null ? '' : y).replace(/"/g, '""') + '"').join(';')); }
         catch (e) { falhas.push(x.nome); }
       }
       arqs.unshift({ nome: 'LISTA.csv', dados: new TextEncoder().encode('﻿' + linhas.join('\r\n')).buffer });

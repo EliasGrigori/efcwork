@@ -35,7 +35,7 @@ import { StatusPlanilha } from './planilha/partes.jsx';
 import { LinhaDoTempo } from './ui/historico.jsx';
 import { JanelaAbrirExcel } from './ui/excel.jsx';
 import { SoltarArquivo } from './ui/soltar.jsx';
-import { usarPonte } from './ponte/usarPonte.js';
+import { usarPonte, podeSalvarNoCwork } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
 import { DocsInternos, JanelaInterno, ResumoEnvio } from './ui/internos.jsx'; import { DocsExternos, verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
 import { PainelCampos, TelaPedido, TelaEtiquetas } from './ponte/camposUi.jsx';
 
@@ -323,7 +323,7 @@ export function App() {
         const t = await gravando;
         if (t.conflito) {
           f.pendente = null;
-          if (abertoRef.current && abertoRef.current.arquivo.ficha.id === id) setTravado({ motivo: 'conflito' }); /* v0.6.86: a gravação que chegou depois de trocar de arquivo não trava o novo */
+          if (!t.lixeira && abertoRef.current && abertoRef.current.arquivo.ficha.id === id) setTravado({ motivo: 'conflito' }); /* v0.6.87: o que foi para a lixeira não trava (a tela já está saindo) */ /* v0.6.86: a gravação que chegou depois de trocar de arquivo não trava o novo */
           setAberto((a) => (a && a.arquivo.ficha.id === id ? { ...a, sujo: true } : a));
           break;
         }
@@ -468,7 +468,7 @@ export function App() {
   }, [banco, recarregar, avisar]);
 
   const mandarLixeira = useCallback(async (f) => {
-    await banco.mandarParaLixeira(f.id);
+    { const bl = bloqueioLixeira(f, !!ponteDoCwork(), !ponteDoCwork() || podeSalvarNoCwork()); if (bl) { avisar(bl, { ic: 'aviso', longo: true }); return; } } await banco.mandarParaLixeira(f.id); /* v0.6.87: documento da rede, fora do Cwork, não vai para a lixeira */
     await recarregar();
     if (abertoRef.current && abertoRef.current.arquivo.ficha.id === f.id) irPara('');
     avisar(`"${f.nome}" foi para a lixeira.`, { ic: 'lixeira', acao: { rotulo: 'Desfazer', fazer: () => restaurar(f) } });
@@ -477,10 +477,10 @@ export function App() {
   const renomearArquivo = useCallback(async (f, nome) => {
     const atual = abertoRef.current;
     if (atual && atual.arquivo.ficha.id === f.id) {
-      aplicarDiff(criarDiff(atual.arquivo, { 'ficha.nome': nome }, 'Renomear'), 'renomeou');
+      aplicarDiff(criarDiff(atual.arquivo, { 'ficha.nome': nome, ...(atual.arquivo.ficha.conflitoDe ? { 'ficha.conflitoDe': undefined } : {}) }, 'Renomear'), 'renomeou'); /* v0.6.87: renomear a cópia em conflito a torna um documento comum (o Cwork volta a mostrar) */
       return;
     }
-    await banco.mudarFicha(f.id, { nome, alteradoEm: new Date().toISOString(), alteradoPor: nomeGravado(eu()), alteradoPorId: eu().id }, 'renomeou');
+    await banco.mudarFicha(f.id, { nome, ...(f.conflitoDe ? { conflitoDe: undefined } : {}), alteradoEm: new Date().toISOString(), alteradoPor: nomeGravado(eu()), alteradoPorId: eu().id }, 'renomeou');
     recarregar();
   }, [banco, aplicarDiff, recarregar]);
 

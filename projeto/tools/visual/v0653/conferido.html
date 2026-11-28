@@ -1,0 +1,13 @@
+<ul>
+<li><b>Teste novo do Cwork</b> <code>t_v0653</code>: 35 ok no PC, 35 no celular, 35 no Escuro. Contra o app no ar (v0.6.52) ele falha nos itens 345, 346 e 347: é a prova do antes.</li>
+<li><b>Teste novo com o Vértice de verdade</b> <code>t_v0653v</code>: 8 ok (duas folhas impressas = dois PDFs; a mesma folha de novo troca o PDF dela).</li>
+<li><b>Vértice</b>: 752 testes, 0 falha (5 novos em <code>v0687.test.mjs</code>). Prova do antes: com o código no ar, o salvar atrasado devolvia o documento da lixeira ("rascunho").</li>
+<li><b>Bateria do Cwork</b>: 98 testes; ficam só as 3 falhas que já existiam: <code>t_v067</code> (datas, de antes da v0.6.34), <code>t_v0636v</code> (só passa depois de publicar o Vértice) e <code>t_v0639</code> (um tamanho de letra 13 px da v0.6.52, na foto do @ no celular; não mexi).</li>
+<li><b>Segurança do HTML</b> (<code>t_html_seg</code>): estava falhando desde a v0.6.52 (a foto do @); corrigido (o endereço da foto passa pelo imgSrc() na própria linha).</li>
+<li><b>Revisor novo</b> (não viu o trabalho): nada grave. Corrigi os 2 médios e 4 dos 5 pequenos: a resposta repetida podia tirar o PDF da própria folha; a lista do kit velha podia esconder um papel novo (agora vale 2 minutos); o salvar atrasado confere a lixeira de novo logo antes de gravar; quem não salva não manda documento da rede para a lixeira; "Levando" só para Excel; ponto em dobro no aviso. O que sobrou (pedido de várias folhas guardado 30 dias no aparelho) foi para as pendências.</li>
+<li><b>Medidor</b> <code>--estrito</code>: 0 defeitos, 0 decisões, os mesmos 73 ajustes de antes.</li>
+<li><b>Auditoria visual</b> (PC 1280 e celular 390, Claro e Escuro): nada de "cara de IA", sem emoji, nada rola para o lado, sem erro de JavaScript.</li>
+<li><b>Firebase</b>: nada muda. As regras [R6] já aceitam tudo: a folha vai no número do registro, sem campo novo; trocar o PDF da folha só marca o antigo como "tirado" (nada se apaga).</li>
+<li><b>Contrato da ponte</b>: não mudou (a resposta só leva um campo a mais, que o contrato já deixa passar). Nada no Sabiá e nada no EFClaudian.</li>
+<li><b>Modelo de teste</b>: o de sempre, com a marca d'água (<code>teste-duas-abas.xlsx</code>). Nenhum documento novo.</li>
+</ul>

@@ -40,15 +40,18 @@ function ktDoc(id) {
 function ktVtDoc(id, nomeGuardado) {
   const v = ivDe(id), e = S.ktKit.find(x => x.docId === id && x.fonte === 'vertice');
   if (!v && !e && !nomeGuardado) return null;
-  const base = { id: id, nome: (v && v.nome) || (e && e.nome) || nomeGuardado, rev: (v && v.versao) || 1, status: v && v.status === 'lixeira' ? 'lixeira' : 'vigente', codigo: (v && v.codigo) || '', fonte: 'vertice', pasta: v ? v.pasta : '' };
+  /* v0.6.53 (sobra do revisor da v0.6.48): fora de uma lista do Vértice que acabou de chegar inteira (quem salva lê todas as pastas), o papel não está mais lá (lixeira) */
+  const some = !v && ktVtListaInteira();
+  const base = { id: id, nome: (v && v.nome) || (e && e.nome) || nomeGuardado, rev: (v && v.versao) || 1, status: (v && v.status === 'lixeira') || some ? 'lixeira' : 'vigente', codigo: (v && v.codigo) || '', fonte: 'vertice', pasta: v ? v.pasta : '' };
   /* v0.6.48: PDF do Vértice imprime aqui (lido da nuvem do Vértice e guardado no aparelho); planilha abre no Vértice */
   if ((v && v.tipo === 'pdf') || (e && e.tipoVt === 'pdf')) return Object.assign(base, { tipo: 'pdf', vtPdf: true, orig: null });
   return Object.assign(base, { tipo: 'planilha', orig: { formato: 'xlsx' } });
 }
+const ktVtListaInteira = () => { const u = typeof vtUsuario === 'function' ? vtUsuario() : null; return !!(u && u.salvar && ((S._ktVtOk && Date.now() - S._ktVtOk < 120000) || (S._ivLido && !S._ivErro && Date.now() - S._ivLido < 120000))); }; /* revisor: a lista vale 2 minutos (depois, um papel novo de outra pessoa não some) */
 async function ktLerVt() {
   if (S._ktVtLendo || typeof vtUmaVez !== 'function' || !ktPodeCad()) return; S._ktVtLendo = true;
-  try { S.ktVt = (await vtUmaVez({ limit: 2000 })).map(vtnResumo).filter(d => (d.tipo === 'planilha' || d.tipo === 'pdf') && d.status !== 'lixeira' && !d.conflito && IP_PASTAS.indexOf(d.pasta) >= 0) /* v0.6.48: e o PDF do Vértice; cópia em conflito fora */.sort((a, b) => cmpTxt(a.pasta, b.pasta) || cmpTxt(a.nome, b.nome)); }
-  catch (e) { console.warn('kit', e); S.ktVt = S.ktVt || []; }
+  try { S.ktVt = (await vtUmaVez({ limit: 2000 })).map(vtnResumo).filter(d => (d.tipo === 'planilha' || d.tipo === 'pdf') && d.status !== 'lixeira' && !d.conflito && IP_PASTAS.indexOf(d.pasta) >= 0) /* v0.6.48: e o PDF do Vértice; cópia em conflito fora */.sort((a, b) => cmpTxt(a.pasta, b.pasta) || cmpTxt(a.nome, b.nome)); S._ktVtOk = Date.now(); }
+  catch (e) { console.warn('kit', e); S.ktVt = S.ktVt || []; S._ktVtOk = 0; }
   finally { S._ktVtLendo = false; if (S.gv) gvDesenha(true); }
 }
 const ktOndeTxt = d => d.fonte === 'vertice' ? 'Vértice' + (d.pasta ? ' · ' + d.pasta : '') : 'Impressos · ' + ipFmtTxt(d);
@@ -202,6 +205,8 @@ LC_FORM.ktPap = f => {
     return '<div class="kt-pr"><button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="kt-ck" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(x.nome) + '</b><small>' + esc((feito ? 'aberto no Vértice · ' : '') + (semEnd ? 'falta o endereço do laboratório' : ktComo(x))) + '</small></span></button>' +
       (semEnd && sup ? '<button type="button" class="bt lk" data-act="kt-end-aqui">' + ic('lapis') + 'Cadastrar endereço</button>' : '') + '</div>'; };
   let c = lcMsg();
+  /* v0.6.53 (sobra do revisor da v0.6.48): sem a lista do Vértice, não dá para saber se um papel de lá foi para a lixeira: avisa */
+  if (S._ivErro && !ktVtListaInteira() && it.some(x => x.d && x.d.fonte === 'vertice')) c += lcAv('A lista do Vértice não chegou agora (sem internet?). Os papéis do Vértice saem do que está guardado neste aparelho: confira se ainda valem.', 'wa');
   if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' laboratórios neste envio');
   c += '<div class="fm-pk"><div class="fm-pkl co-pkl">' + it.map(box).join('') + '</div></div>';
   if (!it.some(x => x.papel === 'doc')) c += '<p class="ag-dc">Este laboratório não tem custódia nem ficha no kit.</p>';

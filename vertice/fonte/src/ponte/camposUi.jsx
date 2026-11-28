@@ -155,7 +155,7 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
           {t.conteudos.map((f, k) => (
             <section key={k} className="pd-folha">
               <div className="pd-fcab"><b>Folha {k + 1}</b><span>{f.titulo || ''}</span>
-                <button type="button" className="btn sm" data-pedido-escrever={k} onClick={() => { guardarFolha(t.item.docId, { ...f, pedido: local ? null : t.item, umaFolha: (t.conteudos || []).length <= 1 }); irPara('documento/' + t.item.docId); }}><Icone n="renomear" />Escrever nesta folha</button></div>
+                <button type="button" className="btn sm" data-pedido-escrever={k} onClick={() => { guardarFolha(t.item.docId, { ...f, n: k, pedido: local ? null : t.item, umaFolha: (t.conteudos || []).length <= 1 }); /* v0.6.87: n = qual folha (o Cwork guarda um PDF por folha) */ irPara('documento/' + t.item.docId); }}><Icone n="renomear" />Escrever nesta folha</button></div>
               <div className="pd-paginas">{t.paginas.slice(f.de, Math.min(f.ate, f.de + 4)).map((p, i) => <div key={i} className="pd-pg" style={{ aspectRatio: `${p.W} / ${p.H}` }} dangerouslySetInnerHTML={{ __html: svgDaPagina(p, { id: 'pd' + k + '_' + i + '_' }) }} />)}</div>
             </section>
           ))}

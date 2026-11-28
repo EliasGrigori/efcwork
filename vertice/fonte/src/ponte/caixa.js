@@ -31,8 +31,10 @@ export const ouvir = (fn) => Ponte.ouvir('docs', fn);
     v0.6.84 (ITEM 184 do Cwork; acordo autorizado pelo Elias em 27/11 17:22, só acrescenta): com ok, vai também `como` ('imprimir' ou 'pdf')
     e o PDF da cópia preenchida (`pdf`, ArrayBuffer) até 650 KB, para o Cwork guardar na remessa; acima disso, `pdfFora: true` sem o PDF. */
 export const PDF_VOLTA_MAX = 650000;
-export function responder(item, { ok, erro, paginas = 0, como, pdf }) {
+/* v0.6.87 (resposta do Elias de 28/11 17:0x, só acrescenta): no pedido com várias folhas (uma por análise), `folha` ({ id: 'f1'…, nome: 'Folha 1 · …' } da folha impressa); o Cwork guarda um PDF por folha */
+export function responder(item, { ok, erro, paginas = 0, como, pdf, folha }) {
   const extra = {};
+  if (ok && folha && folha.id) extra.folha = { id: String(folha.id).slice(0, 40), nome: String(folha.nome || '').slice(0, 80) };
   if (ok && (como === 'imprimir' || como === 'pdf')) extra.como = como;
   const u = pdf instanceof ArrayBuffer ? new Uint8Array(pdf) : pdf; /* aceita ArrayBuffer ou Uint8Array (revisor) */
   if (ok && u && u.byteLength) { if (u.byteLength <= PDF_VOLTA_MAX) extra.pdf = u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength); else extra.pdfFora = true; }

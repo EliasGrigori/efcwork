@@ -13,6 +13,10 @@ Object.assign(ICS, {
   assina: '<path d="M3 20h18M5 16l9.5-9.5 3 3L8 19H5v-3zM13 8l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
 });
 const DR_ARQ_MAX = 900000, DR_PDF_MAX = 650000, DR_PEND = 'efcwork-dr-pedidos';
+/* v0.6.53: papel com várias folhas (uma por análise) impressas uma de cada vez: um PDF por folha, até 4 por papel. A folha vai no id do registro
+   ('pre_<resposta>__<aba>'), porque as regras [R6] não aceitam campo novo; o nome do registro leva o nome da folha */
+const DR_ARQ_FEITO = {}; /* id do registro que entrou junto com o PDF (o lote não foi recusado) */
+const DR_PDF_FOLHAS = 4, drFolhaDe = y => { const m = /__([\w-]{1,40})$/.exec(String((y && y.id) || '')); return m ? m[1] : ''; };
 
 CS_CARGAS.push(() => {
   if (!coVe()) return;
@@ -28,9 +32,11 @@ const drItens = k => ktPapItens(k).map(x => Object.assign({}, x, { exige: true }
 function drSit(k, x) {
   const r = drReg(k, x.id), ax = r.filter(y => y.tipo === 'foto' || y.tipo === 'pdf'), pr = r.find(y => y.tipo === 'preenchido'), im = r.find(y => y.tipo === 'impresso' || y.tipo === 'aberto');
   const u = ktUltimo(k), noKit = u && (u.itens || []).some(y => y.id === x.id);
-  const pf = r.find(y => y.tipo === 'preenchido' && y.arqId); /* v0.6.49: o PDF preenchido guardado (o mais novo) */
-  if (ax.length) return { t: x.papel === 'rotulo' ? 'Foto anexada' : 'Via assinada anexada', c: 'ok', n: 3, em: ax[0].em, por: ax[0].porNome, ax: ax, pf: pf };
-  if (pr) return { t: pr.copias === 0 ? 'PDF preenchido no Vértice' : 'Preenchido no Vértice', c: 'ok', n: 2, em: pr.em, por: pr.porNome, ax: [], pr: pr, soPdf: pr.copias === 0, pf: pf };
+  /* v0.6.49: o PDF preenchido guardado (o mais novo); v0.6.53 (resposta do Elias, 28/11): um por folha do pedido (uma por análise), o mais novo de cada, até 4 */
+  const pfs = [], vistas = new Set(); r.filter(y => y.tipo === 'preenchido' && y.arqId).forEach(y => { const fo = drFolhaDe(y); if (vistas.has(fo) || pfs.length >= DR_PDF_FOLHAS) return; vistas.add(fo); pfs.push(y); });
+  const pf = pfs[0] || null; pfs.sort((a, b) => (Number(drFolhaDe(a).slice(1)) || 0) - (Number(drFolhaDe(b).slice(1)) || 0)); /* na tela, na ordem das folhas */
+  if (ax.length) return { t: x.papel === 'rotulo' ? 'Foto anexada' : 'Via assinada anexada', c: 'ok', n: 3, em: ax[0].em, por: ax[0].porNome, ax: ax, pf: pf, pfs: pfs };
+  if (pr) return { t: pr.copias === 0 ? 'PDF preenchido no Vértice' : 'Preenchido no Vértice', c: 'ok', n: 2, em: pr.em, por: pr.porNome, ax: [], pr: pr, soPdf: pr.copias === 0, pf: pf, pfs: pfs };
   if (im || noKit) return { t: im && im.tipo === 'aberto' ? 'Aberto no Vértice' : 'Impresso', c: '', n: 1, em: im ? im.em : u.em, por: im ? im.porNome : u.porNome, ax: [] };
   return { t: 'Falta', c: 'wa', n: 0, ax: [] };
 }
@@ -47,7 +53,8 @@ function drSecao(k) {
   if (!l.length) return tit + '<p class="co-nada">Este laboratório não pede papéis.</p></div>';
   const acoes = x => pode ? '<span class="dr-ac">' + drBtImp(k, x) + drBtAnx(k, x) + '</span>' : '';
   /* v0.6.49 (ITEM 184): o PDF preenchido que o Vértice devolveu aparece junto dos anexos */
-  const anexos = x => { const l = x.s.ax.concat(x.s.pf ? [x.s.pf] : []); /* a via assinada primeiro */ return l.length ? '<span class="dr-ax">' + l.map(a => '<button type="button" class="dr-axb" data-act="dr-ver" data-id="' + esc(a.id) + '" title="' + esc(a.tipo === 'preenchido' ? 'Ver o PDF preenchido no Vértice' : 'Ver ' + (a.nome || '')) + '">' + ic(a.tipo === 'foto' ? 'imagem' : 'doc') + '<span>' + esc(fmtDT(a.em).slice(0, 5)) + '</span></button>').join('') + '</span>' : ''; };
+  /* v0.6.53 (sobra do revisor da v0.6.49): quem não lança não lê os anexos (regra do sv2_rem_arq), então os botões somem para ele */
+  const anexos = x => { if (!pode) return ''; const l = x.s.ax.concat(x.s.pfs || (x.s.pf ? [x.s.pf] : [])); /* a via assinada primeiro */ return l.length ? '<span class="dr-ax">' + l.map(a => '<button type="button" class="dr-axb" data-act="dr-ver" data-id="' + esc(a.id) + '" title="' + esc(a.tipo === 'preenchido' ? 'Ver o PDF preenchido no Vértice' + (drFolhaDe(a) ? ': ' + (a.nome || '') : '') : 'Ver ' + (a.nome || '')) + '">' + ic(a.tipo === 'foto' ? 'imagem' : 'doc') + '<span>' + esc((/^f\d+$/.test(drFolhaDe(a)) ? drFolhaDe(a).toUpperCase() + ' · ' : '') + fmtDT(a.em).slice(0, 5)) + '</span></button>').join('') + '</span>' : ''; };
   c += tit + '<div class="dr-l">' + l.map(x => { const p = !ktNoVertice(x) ? ['Imprimir', 'Via anexada'] : ['Abrir no Vértice', 'Imprimir', 'Via assinada'], at = x.s.n === 3 ? p.length : x.s.t === 'Aberto no Vértice' || x.s.soPdf ? 1 : x.s.n >= 1 ? p.length - 1 : 0;
     return '<div class="dr-i" data-sit="' + esc(x.s.t) + '" title="' + esc(x.s.t + (x.s.em ? ' · ' + drQuando(x.s) : '')) + '"><span class="dr-t"><b>' + esc(x.nome) + '</b><span class="dr-et">' + p.map((e, n) => '<i class="' + (n < at ? 'on' : '') + '">' + esc(e) + '</i>').join('') + '</span>' + anexos(x) + '</span>' + acoes(x) + '</div>'; }).join('') + '</div>';
   return c + '</div>';
@@ -116,34 +123,44 @@ function drRespostas() {
     for (const i of l) {
       const q = drPendLe()[i.pedido];
       if (!q) { await EFDPonte.apagar(i.pid); continue; }
+      const fo = i.folha && i.folha.id ? i.folha : null, fid = fo ? String(fo.id).replace(/[^\w-]/g, '').slice(0, 40) : ''; /* v0.6.53: a folha impressa, quando o pedido tem várias (uma por análise) */
       if (i.ok) {
-        const id = 'pre_' + i.pedido, dj = JSON.stringify(q.dados || {});
+        const id = fid ? 'pre_' + String(i.pid).replace(/[^\w-]/g, '').slice(0, 60) + '__' + fid : 'pre_' + i.pedido, dj = JSON.stringify(q.dados || {});
         /* v0.6.49 (ITEM 184): o Vértice diz como saiu (copias 0 = só baixou o PDF, nada na impressora) e manda o PDF preenchido, guardado na remessa */
-        const o = { k: q.k, item: q.item, nome: q.nome, tipo: 'preenchido', docId: q.docId, rev: q.rev, paginas: Number(i.paginas) || 0, copias: i.como === 'pdf' ? 0 : q.copias, dadosJson: dj.length <= 200000 ? dj : '' };
-        const pdf = i.pdf instanceof ArrayBuffer && i.pdf.byteLength && i.pdf.byteLength <= DR_PDF_MAX ? i.pdf : null;
+        const o = { k: q.k, item: q.item, nome: fid && fo.nome ? (q.nome + ' · ' + fo.nome).slice(0, 160) : q.nome, tipo: 'preenchido', docId: q.docId, rev: q.rev, paginas: Number(i.paginas) || 0, copias: i.como === 'pdf' ? 0 : q.copias, dadosJson: dj.length <= 200000 ? dj : '' };
+        let pdf = i.pdf instanceof ArrayBuffer && i.pdf.byteLength && i.pdf.byteLength <= DR_PDF_MAX ? i.pdf : null;
+        /* a mesma folha impressa de novo troca o PDF dela (o antigo fica marcado como tirado); folha nova além de 4 vai sem o PDF */
+        const velhos = fid ? drReg(q.k, q.item).filter(y => y.id !== id && y.tipo === 'preenchido' && y.arqId && drFolhaDe(y) === fid) : []; /* revisor: nunca o próprio registro (resposta repetida) */
+        const outras = new Set(drReg(q.k, q.item).filter(y => y.tipo === 'preenchido' && y.arqId && drFolhaDe(y) !== fid).map(drFolhaDe));
+        const cheio = !!(pdf && !velhos.length && outras.size >= DR_PDF_FOLHAS); if (cheio) pdf = null;
         const ok = S.drDocs.some(x => x.id === id) || (pdf ? await drGravaComPdf(o, id, pdf) : await drGrava(o, id));
         if (!ok) continue;
-        aviso('Preenchido no Vértice: ' + q.nome + (i.como === 'pdf' ? ' (PDF baixado, não impresso)' : '') + (i.pdfFora ? '. O PDF passou de 650 KB e ficou só no Vértice' : '') + '.');
+        const novo = S.drDocs.find(x => x.id === id), comPdf = !!(pdf && (DR_ARQ_FEITO[id] || (novo && novo.arqId))); delete DR_ARQ_FEITO[id];
+        if (comPdf && velhos.length) velhos.forEach(y => { /* revisor: só tira o PDF antigo quando o novo ficou de fato com o PDF */ if (y.porId === S.user.id || isSup(S.user) || isPrincipal(S.user)) Data.col('sv2_rem_docs').update(y.id, { removido: true, removidoEm: nowISO(), removidoPor: S.user.nome, removidoPorId: S.user.id }).catch(e => console.warn('pdf da folha', e)); });
+        aviso('Preenchido no Vértice: ' + q.nome + (i.como === 'pdf' ? ' (PDF baixado, não impresso)' : '') + (i.pdfFora ? '. O PDF passou de 650 KB e ficou só no Vértice' : '') + (cheio ? '. A remessa já guarda ' + DR_PDF_FOLHAS + ' PDFs deste papel: o desta folha ficou só no Vértice' : '') + '.');
       } else if (i.erro === 'sem-documento' && q.vt) aviso('O Vértice deste aparelho ainda não tem ' + q.nome + ': abra o Vértice com internet para ele trazer da nuvem e peça de novo.', 'erro');
       else if (i.erro === 'sem-documento' && !q.tent) {
         const x = drItens(q.k).find(y => y.id === q.item);
         if (x && x.d) { aviso('O Vértice deste aparelho ainda não tinha o modelo de ' + q.nome + ': levei o modelo. Toque em "Ver e imprimir" quando ele avisar.'); await drPedido(q.k, x, q.dd, 1, i.pedido); }
       } else aviso('Não deu para preencher ' + q.nome + ': ' + (DR_ERRO[i.erro] || i.erro || 'o Vértice recusou') + '.', 'erro');
-      await EFDPonte.apagar(i.pid); drPendMuda(p => { delete p[i.pedido]; });
+      await EFDPonte.apagar(i.pid); if (!(i.ok && fid)) drPendMuda(p => { delete p[i.pedido]; }); /* v0.6.53: com várias folhas o pedido continua (as outras folhas ainda respondem); sai sozinho em 30 dias */
     }
   }).catch(e => console.warn('dr', e)).finally(() => { S._drOcup = false; });
 }
 
 /* ---------- registro na nuvem ---------- */
 /* sem internet a gravação fica na fila do aparelho e vai quando a rede voltar: não prende a tela */
-const drEspera = pr => Promise.race([pr.then(() => true), new Promise(r => setTimeout(() => r(true), 5000))]);
+/* v0.6.53 (sobra do revisor da v0.6.49): se a nuvem recusar depois dos 5 s, avisa (antes o registro sumia sem ninguém saber) */
+const drEspera = (pr, oQue) => { let passou = false;
+  pr.catch(e => { if (!passou) return; console.warn('remessa', e); aviso('A nuvem recusou ' + (oQue || 'o que acabou de ser guardado') + ': ' + String(svErro(e)).replace(/[.\s]+$/, '') + '. Faça de novo.', 'erro'); });
+  return Promise.race([pr.then(() => true), new Promise(r => setTimeout(() => { passou = true; r(true); }, 5000))]); };
 function drAudit(r) {
   const como = r.tipo === 'preenchido' ? (r.copias === 0 ? 'Preencheu no Vértice e baixou o PDF de ' : 'Preencheu no Vértice ') : ({ impresso: 'Imprimiu ', aberto: 'Abriu no Vértice ', foto: 'Anexou a foto de ', pdf: 'Anexou o PDF de ' }[r.tipo] || '');
   Audit.log({ acao: 'remessa_doc', entidade: 'remessa', entidadeId: r.k, resumo: como + r.nome + (r.arqId && r.tipo === 'preenchido' ? ' (PDF guardado na remessa)' : '') + ' · ' + ktRemNome(r.k) });
 }
 async function drGrava(o, id) {
   const r = Object.assign({ v: 1, removido: false, porId: S.user.id, porNome: S.user.nome, em: nowISO() }, o);
-  try { await drEspera(Data.col('sv2_rem_docs').set(id || uid(), r)); drAudit(r); return true; }
+  try { await drEspera(Data.col('sv2_rem_docs').set(id || uid(), r), 'o registro de ' + r.nome); drAudit(r); return true; }
   catch (e) { aviso('Não deu para guardar na nuvem: ' + svErro(e), 'erro'); return false; }
 }
 /* v0.6.49 (ITEM 184): o PDF preenchido e o registro vão juntos (lote), como a via assinada; as regras [R6] já aceitam arqId no "preenchido" */
@@ -152,8 +169,8 @@ async function drGravaComPdf(o, id, pdf) {
   if (b64.length > DR_ARQ_MAX) return drGrava(o, id);
   const r = Object.assign({ v: 1, removido: false, porId: S.user.id, porNome: S.user.nome, em: ts }, o, { arqId: aid, bytes: b64.length });
   try {
-    await drEspera(Data.lote([{ tipo: 'set', col: 'sv2_rem_arq', id: aid, dados: { b64: b64, porId: S.user.id, em: ts } }, { tipo: 'set', col: 'sv2_rem_docs', id: id, dados: r }]));
-    DR_ARQ[aid] = b64; drAudit(r); return true;
+    await drEspera(Data.lote([{ tipo: 'set', col: 'sv2_rem_arq', id: aid, dados: { b64: b64, porId: S.user.id, em: ts } }, { tipo: 'set', col: 'sv2_rem_docs', id: id, dados: r }]), 'o PDF preenchido de ' + o.nome);
+    DR_ARQ[aid] = b64; DR_ARQ_FEITO[id] = 1; drAudit(r); return true;
   } catch (e) { console.warn('pdf preenchido', e); aviso('O PDF preenchido não foi guardado (' + svErro(e) + '); o registro segue sem ele.', 'erro'); return drGrava(o, id); } /* revisor: recusa do lote não prende a resposta para sempre */
 }
 /* via assinada: foto reduzida (como o cupom, mais nítida) ou PDF pequeno */
@@ -178,7 +195,7 @@ async function drAnexa(k, id, arq) {
     aviso('Guardando na nuvem…');
     const aid = Data.novoId('sv2_rem_arq'), rid = Data.novoId('sv2_rem_docs'), ts = nowISO();
     const reg = { v: 1, removido: false, porId: S.user.id, porNome: S.user.nome, em: ts, k: k, item: x.id, nome: x.nome, tipo: pdf ? 'pdf' : 'foto', arqId: aid, bytes: b64.length };
-    await drEspera(Data.lote([{ tipo: 'set', col: 'sv2_rem_arq', id: aid, dados: { b64: b64, porId: S.user.id, em: ts } }, { tipo: 'set', col: 'sv2_rem_docs', id: rid, dados: reg }]));
+    await drEspera(Data.lote([{ tipo: 'set', col: 'sv2_rem_arq', id: aid, dados: { b64: b64, porId: S.user.id, em: ts } }, { tipo: 'set', col: 'sv2_rem_docs', id: rid, dados: reg }]), 'a via assinada de ' + x.nome);
     DR_ARQ[aid] = b64; Audit.log({ acao: 'remessa_doc', entidade: 'remessa', entidadeId: k, resumo: 'Anexou ' + (pdf ? 'o PDF' : 'a foto') + ' de ' + x.nome + ' · ' + ktRemNome(k) });
     aviso('Anexado à remessa: ' + x.nome + '.');
   } catch (e) { aviso(e.message || svErro(e), 'erro'); }
@@ -198,7 +215,7 @@ async function drVer(id) {
 }
 async function drTira(id) {
   const r = S.drDocs.find(x => x.id === id); if (!r || r.removido || !(r.porId === S.user.id || isSup(S.user) || isPrincipal(S.user))) return;
-  try { await drEspera(Data.col('sv2_rem_docs').update(id, { removido: true, removidoEm: nowISO(), removidoPor: S.user.nome, removidoPorId: S.user.id })); Audit.log({ acao: 'remessa_doc_tirar', entidade: 'remessa', entidadeId: r.k, resumo: 'Tirou ' + (r.tipo === 'pdf' ? 'o PDF' : 'a foto') + ' de ' + r.nome + ' · ' + ktRemNome(r.k) }); history.back(); aviso('Tirado da remessa.'); }
+  try { await drEspera(Data.col('sv2_rem_docs').update(id, { removido: true, removidoEm: nowISO(), removidoPor: S.user.nome, removidoPorId: S.user.id }), 'o "tirar" de ' + r.nome); Audit.log({ acao: 'remessa_doc_tirar', entidade: 'remessa', entidadeId: r.k, resumo: 'Tirou ' + (r.tipo === 'pdf' ? 'o PDF' : 'a foto') + ' de ' + r.nome + ' · ' + ktRemNome(r.k) }); history.back(); aviso('Tirado da remessa.'); }
   catch (e) { aviso(svErro(e), 'erro'); }
 }
 

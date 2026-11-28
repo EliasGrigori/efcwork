@@ -93,6 +93,7 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
      A última de cada arquivo fica na memória; a primeira vez lê do aparelho uma vez só. */
   const gravacoes = new Map();
   const nuvens = new Map(); /* a versão da nuvem que cada arquivo conhece (ficha.nuvem): o salvar não pode apagar */
+  const lixo = new Set(); /* v0.6.87 (sobra do revisor da v0.6.86): o que foi para a lixeira nesta aba; o salvar atrasado (Ctrl+B no instante de "Tirar da rede") não tira de lá */
   const lembrar = (ficha) => {
     if (!ficha) return;
     gravacoes.set(ficha.id, Math.max(gravacoes.get(ficha.id) || 0, ficha.gravacao || 0));
@@ -134,11 +135,13 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
      * se outra aba gravou no meio, não grava e devolve { conflito: true } (nada se perde em silêncio).
      */
     async salvar(arquivo, acao = 'salvou', esperado) {
+      if (lixo.has(arquivo.ficha.id) && arquivo.ficha.status !== 'lixeira') { const r0 = await backend.um(arquivo.ficha.id); if (r0 && r0.ficha.status === 'lixeira') return { conflito: true, lixeira: true }; lixo.delete(arquivo.ficha.id); }
       const pacote = await compactar(arquivo.conteudo);
       const marca = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       const gravacao = await proximaGravacao(arquivo.ficha);
       const ficha = { ...arquivo.ficha, gravacao, ...(nuvens.has(arquivo.ficha.id) ? { nuvem: nuvens.get(arquivo.ficha.id) } : {}) }; /* a versão da nuvem que esta aba conhece vale mais que a da ficha que chegou */
       const r = { id: ficha.id, ficha, pacote, marca };
+      if (lixo.has(ficha.id) && ficha.status !== 'lixeira') { const r1 = await backend.um(ficha.id); if (r1 && r1.ficha.status === 'lixeira') { gravacoes.delete(ficha.id); return { conflito: true, lixeira: true }; } } /* revisor: de novo logo antes de gravar (a lixeira pode ter chegado durante o compactar) */
       if (esperado !== undefined && backend.porSe) {
         const ok = await backend.porSe(r, esperado);
         if (!ok) { gravacoes.delete(ficha.id); return { conflito: true }; }
@@ -163,6 +166,7 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
       if (!r) return null;
       lembrar(r.ficha);
       const ficha = { ...r.ficha, ...mudancas, gravacao: await proximaGravacao(r.ficha) }; /* v0.6.72: mudar a ficha também conta */
+      if ('status' in mudancas) { if (mudancas.status === 'lixeira') lixo.add(id); else lixo.delete(id); }
       await backend.por({ ...r, ficha, marca: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
       if (acao) await anotar(acao, ficha, extra);
       avisarOuvintes(ficha);

@@ -87,7 +87,11 @@ const cvMsgHTML = m => { const eu = S.user && m.porId === S.user.id;
     '<p>' + cvTextoHTML(m.texto) + '</p></li>'; };
 /* v0.6.52: @login vira @Nome em negrito (o texto guardado continua @login); e-mail (a@b.com) não conta como chamada */
 const cvAtivos = () => (S.users || []).filter(v => v && v.id && v.login && v.nome && !v.bloqueado);
-const cvPorLogin = l => { const k = slugLogin(l); return k ? cvAtivos().find(v => slugLogin(v.login) === k) || null : null; };
+/* v0.6.53 (sobra do revisor da v0.6.52): o login escrito igual (com acento) vale antes do login sem acento; "joão" e "joao" são duas pessoas */
+const cvLoginCru = v => String((v && v.login) || '').normalize('NFC').toLowerCase().trim();
+const cvPorLogin = l => { const k = slugLogin(l); if (!k) return null; const at = cvAtivos(), ex = String(l).normalize('NFC').toLowerCase(); return at.find(v => cvLoginCru(v) === ex) || at.find(v => slugLogin(v.login) === k) || null; };
+/* o que a lista do @ escreve: o login sem acento; se outra pessoa ativa tem o mesmo login sem acento, o login como foi gravado */
+const cvToken = v => { const k = slugLogin(v.login), cru = cvLoginCru(v), dup = cvAtivos().some(x => x.id !== v.id && slugLogin(x.login) === k); return dup && cru !== k && /^[\wÀ-ÿ._-]{2,}$/.test(cru) ? cru : k; };
 const CV_AT = /(^|[^\wÀ-ÿ@.])@([\wÀ-ÿ._-]{2,})/g;
 function cvTextoHTML(t) {
   return esc(t).replace(CV_AT, (all, pre, l) => { const c = l.replace(/[._-]+$/, ''), cauda = l.slice(c.length), v = cvPorLogin(c);
@@ -137,7 +141,7 @@ cvLiga('dcAbreDoc', id => 'doc:' + id);
 cvLiga('dcAbreCaixa', id => 'caixa:' + id);
 cvLiga('trAbre', id => 'treino:' + id);
 cvLiga('tfAbre', id => 'tarefa:' + id); /* v0.6.52 */
-cvLiga('anVer', ctx => (ctx && ctx.t === 'anp' && ctx.id ? 'anp:' + ctx.id : null)); /* v0.6.52: a análise aberta para ver (o formulário de quem escreve não muda) */
+cvLiga('anVer', ctx => (ctx && ctx.t === 'anp' && ctx.id ? 'anp:' + ctx.id : null)); /* v0.6.52: a análise aberta para ver; v0.6.53: o formulário do responsável também (analise.js, LC_FORM.anPl) */
 /* o texto que está sendo escrito fica quando a gaveta se redesenha (chegou dado novo) e o foco volta para o mesmo lugar */
 function cvSoLista(ch) { /* chegou dado novo enquanto a pessoa escreve: troca só as mensagens (o teclado do celular não é cortado) */
   const s = $('#gv .cv'), tmp = document.createElement('div'); if (!s) return; tmp.innerHTML = cvBloco(ch); const n = tmp.firstElementChild, inN = s.querySelector('.cv-in'); if (!n || !inN) return;
@@ -184,12 +188,12 @@ function cvFoto(v) {
     Data.col('sv2_avatar').get(v.id).then(d => { S._cvFotos[v.id] = (d && d.img) || ''; const t = $('#cv-tx'); if (S._cvMn && t && S._cvMn.l.some(x => x.id === v.id)) cvMnDesenha(t); }, () => { S._cvFotos[v.id] = ''; });
   }
   const f = S._cvFotos[v.id], src = f && /^data:image\//i.test(String(f)) ? imgSrc(f) : ''; /* revisor: só a foto gravada no app, nunca endereço de fora */
-  return '<span class="cs-av cv-mn-av" aria-hidden="true">' + (src ? '<img src="' + src + '" alt="">' : esc(iniciais(v.nome))) + '</span>';
+  return '<span class="cs-av cv-mn-av" aria-hidden="true">' + (src ? '<img src="' + imgSrc(f) + '" alt="">' : /* v0.6.53: imgSrc() no próprio src (t_html_seg) */ esc(iniciais(v.nome))) + '</span>';
 }
 function cvMnDesenha(t) {
   const o = S._cvMn, box = t.closest('.cv-in'); if (!o || !box) return;
   let ul = $('#cv-mn'); if (!ul) { ul = document.createElement('ul'); ul.id = 'cv-mn'; ul.className = 'cv-mn'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', 'Chamar alguém'); box.insertBefore(ul, box.firstChild); }
-  ul.innerHTML = o.l.map((v, k) => '<li role="option" id="cv-mn-' + k + '" data-act="cv-at" data-id="' + esc(v.id) + '" aria-selected="' + (k === o.i) + '"' + (k === o.i ? ' class="on"' : '') + '>' + cvFoto(v) + '<b>' + esc(v.nome) + '</b><small>@' + esc(slugLogin(v.login)) + '</small></li>').join('');
+  ul.innerHTML = o.l.map((v, k) => '<li role="option" id="cv-mn-' + k + '" data-act="cv-at" data-id="' + esc(v.id) + '" aria-selected="' + (k === o.i) + '"' + (k === o.i ? ' class="on"' : '') + '>' + cvFoto(v) + '<b>' + esc(v.nome) + '</b><small>@' + esc(cvToken(v)) + '</small></li>').join('');
   t.setAttribute('aria-expanded', 'true'); t.setAttribute('aria-controls', 'cv-mn'); t.setAttribute('aria-activedescendant', 'cv-mn-' + o.i);
 }
 function cvMnFecha() {
@@ -202,8 +206,10 @@ function cvMnFecha() {
 { const cvPopOrig = csPop; csPop = function () { if (S._cvMn && $('#cv-mn')) { cvMnFecha(); try { history.pushState({ cw: S.camadas.length }, ''); } catch (e) {} return; } return cvPopOrig.apply(this, arguments); }; }
 function cvMnEscolhe(id) {
   const t = $('#cv-tx'), o = S._cvMn, v = cvAtivos().find(x => x.id === id); if (!t || !o || !v) { cvMnFecha(); return; }
-  const novo = '@' + slugLogin(v.login) + ' ', depois = t.value.slice(o.fim);
-  t.value = t.value.slice(0, o.ini) + novo + depois.replace(/^ /, '');
+  const novo = '@' + cvToken(v) + ' ', depois = t.value.slice(o.fim), valor = t.value.slice(0, o.ini) + novo + depois.replace(/^ /, '');
+  /* v0.6.53 (sobra do revisor): o nome escolhido não passa das 1000 letras (o campo barra a digitação, mas não o que a lista põe) */
+  if (valor.length > CV_MAX) { cvMnFecha(); aviso('Não cabe: com o nome, a mensagem passaria de ' + CV_MAX + ' letras. Encurte o texto antes.', 'erro'); return; }
+  t.value = valor;
   const pos = o.ini + novo.length; try { t.focus({ preventScroll: true }); t.setSelectionRange(pos, pos); } catch (e) {}
   cvMnFecha();
   t.dispatchEvent(new Event('input', { bubbles: true })); /* o rascunho e a linha "Avisa no sino" */

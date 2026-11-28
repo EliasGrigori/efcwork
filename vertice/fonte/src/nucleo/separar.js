@@ -44,5 +44,15 @@ export async function tirarDaRede({ banco, id, conteudo, autor, agora = new Date
   return novo.ficha;
 }
 
+/**
+ * v0.6.87 (sobra do revisor da v0.6.86): mandar para a lixeira um documento que já subiu, fora do Cwork, não chega à rede
+ * (a sincronia só liga dentro do Cwork) e ele voltaria sozinho. Devolve o motivo para barrar, ou '' quando pode.
+ */
+export function bloqueioLixeira(f, dentroDoCwork, podeSalvar = true) {
+  if (f && f.nuvem && f.nuvem.versao && !dentroDoCwork) return 'Este documento está na rede: para mandar para a lixeira, abra o Vértice pelo Cwork.';
+  if (f && f.nuvem && f.nuvem.versao && !podeSalvar) return 'Só o Administrador ou o Líder ★ manda um documento da rede para a lixeira.'; /* revisor: como o comoTirar */
+  return '';
+}
+
 /** O nome da aba de edição de cada tipo, para os avisos. */
 export const ABA_DE_EDICAO = { planilha: 'Planilhas', docx: 'Documentos', postits: 'Quadros' };

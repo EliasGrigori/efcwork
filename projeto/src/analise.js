@@ -108,11 +108,13 @@ function anCab(I, d) {
     : lcAv('<b>' + (I.nc ? 'Risco ' + esc(F[0]) + ':' : 'A análise pede:') + '</b> ' + (I.nc ? 'a análise pede ' : '') + I.pede.map(k => AN_FALTA_TXT[k]).join(', ') + '.' + (f.length ? ' <b>Falta:</b> ' + f.map(k => AN_FALTA_TXT[k]).join(', ') + '.' : ' Completa.'), f.length ? 'wa' : '');
   return h + anPdca(I, d);
 }
+/* v0.6.53 (sobra do revisor da v0.6.52, ITEM 344): o responsável, que escreve a análise no formulário, também vê e escreve a conversa no fim */
+const anConversa = f => f && f.ctx && f.ctx.t === 'anp' && f.ctx.id && typeof cvBloco === 'function' ? cvBloco('anp:' + f.ctx.id) : '';
 LC_FORM.anPl = f => {
   const I = anInfo(f.ctx); if (!I) return null; const d = Object.assign({}, I.doc || {}, anParaDoc(f));
   let c = lcMsg() + (f.rasc ? lcAv('Há um texto seu desta análise que não chegou à nuvem (' + esc(fmtDT(f.rasc)) + '). <button type="button" class="bt" data-act="an-rasc">Usar o texto guardado</button>', 'wa') : '') + anCab(I, d);
   const dataPar = '<div class="fm-g cl-fm2">' + lcBl(I.direta ? 'O que foi feito' : 'O que foi feito', lcIn('cont', f.cont, ' placeholder="' + (I.direta ? 'ex.: placa recolocada no mesmo dia' : 'ex.: área isolada com fita') + '"')) + lcBl('Quando', lcData('contData', f.contData)) + '</div>';
-  if (I.direta) return { ico: 'lista', sub: I.sub + ' · só ' + I.resp.nome + ' escreve', titulo: I.titulo, corpo: c + apPasso(1, 'O que foi feito', 'tratativa direta') + dataPar + '<small class="cl-nt">A foto do depois o auditor põe na conferência.</small>', rodape: anPe(I) };
+  if (I.direta) return { ico: 'lista', sub: I.sub + ' · só ' + I.resp.nome + ' escreve', titulo: I.titulo, corpo: c + apPasso(1, 'O que foi feito', 'tratativa direta') + dataPar + '<small class="cl-nt">A foto do depois o auditor põe na conferência.</small>' + anConversa(f), rodape: anPe(I) };
   const at = anIshiAtivas(f.ishi), pri = at.find(x => x.id === f.ishiPri);
   c += apPasso(1, 'O que foi feito na hora', 'contenção · opcional') + dataPar +
     apPasso(2, '5 Porquês', I.pede.indexOf('porques') >= 0 ? 'pelo menos 3' : 'opcional') + '<div class="an-pq">' + f.pq.map((v, i) => '<label><span>' + (i + 1) + 'º por quê</span>' + lcIn('pq.' + i, v, i === 0 ? ' placeholder="Por que aconteceu?"' : '') + '</label>').join('') + '</div>' +
@@ -121,7 +123,7 @@ LC_FORM.anPl = f => {
     '<div class="au-addr an-isa">' + ddHTML('anf:isM', f.isM, AN_6M.map(m => [m, m])) + lcIn('isTxt', f.isTxt, ' placeholder="uma causa (curta)" maxlength="120"') + '<button type="button" class="bt" data-act="an-is-add">Adicionar</button></div>' +
     apPasso(4, 'Causa', 'a raiz · por que aconteceu') + lcTx('causa', f.causa, 'ex.: não há rotina de revisão das instalações') + '<div class="an-lin"><small>' + (pri ? 'Categoria (6M): <b>' + esc(pri.m) + '</b> · vem da causa principal' : 'A categoria (6M) vem da causa principal do Ishikawa') + '</small><button type="button" class="bt" data-act="an-ultimo">Usar o último “por quê”</button></div>' +
     (I.nc ? apPasso(5, 'Pode acontecer em outra área?', I.pede.indexOf('outra') >= 0 ? '' : 'opcional') + '<div class="ap-gb an-gb2">' + [['1', 'Sim'], ['0', 'Não']].map(o => '<button type="button" class="ap-gbt' + (f.outra === (o[0] === '1') ? ' on' : '') + '" data-act="an-outra" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' + (f.outra === true ? lcIn('outraQ', f.outraQ, ' placeholder="Quais? (outro talhão, outra fazenda, outra casa de bombas…)" class="fm-i an-oq"') : '') : '') +
-    apPasso(I.nc ? 6 : 5, 'Plano de ação (5W2H)') + anAcoesHTML(I, true) + apPasso(I.nc ? 7 : 6, 'Eficácia') + anEficHTML(I);
+    apPasso(I.nc ? 6 : 5, 'Plano de ação (5W2H)') + anAcoesHTML(I, true) + apPasso(I.nc ? 7 : 6, 'Eficácia') + anEficHTML(I) + anConversa(f);
   return { ico: 'lista', sub: I.sub + ' · só ' + I.resp.nome + ' escreve', titulo: I.titulo, corpo: c, rodape: anPe(I) };
 };
 const anPodeEficAgora = I => I.podeEfic && !anFalta(I).length && anAtivas((I.doc || {}).acoes).every(a => a.st === 'feita') && !(I.doc && I.doc.efic && I.doc.efic.res === 'eficaz');

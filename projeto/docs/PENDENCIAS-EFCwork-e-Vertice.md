@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 28/11/2026 16:3x · no ar: Cwork v0.6.52 (@nome, ITENS 336 a 344 aprovados) + Vértice v0.6.86.
+Última atualização: 28/11/2026 18:xx · montados (sem publicar): Cwork v0.6.53 + Vértice v0.6.87, sobras dos revisores, ITENS 345 a 357 todos aprovados (18:32); falta o "pode publicar". Antes: 28/11/2026 16:4x · no ar: Cwork v0.6.52 (@nome, ITENS 336 a 344 aprovados) + Vértice v0.6.86. Decisão nova: coletas de campo e monitoramento viram projeto próprio, antes do Sabiá (seção B, primeiro item).
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -22,6 +22,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Ligações futuras (item 1.8 do pedido):** preencher formulário, abrir procedimento, programações no Kanban do Vértice com relatórios no fichário do Cwork.
 
 ## B. Para esta conversa (Cwork), na ordem aprovada
+- [ ] **PROJETO NOVO (decisão do Elias, 28/11 16:36) · Coletas de campo + app de monitoramento:** o Elias tem um projeto novo para as coletas de campo. Tudo o que é de campo fica guardado para ele: **Etiquetas de campo** e a **folha de campo das coletas avulsas** saem da lista de próximos passos do Cwork. Junto, integrar no Cwork o app de monitoramento que está no GitHub, do mesmo jeito que o Vértice. Vem **antes do Sabiá**. Repositório do app de monitoramento, ordem e plano: decidir com o Elias por questionário quando a tarefa começar (nada decidido além disto).
 - [x] **Etapa 1 · Vértice na nuvem (P4):** aprovada (ITENS 255 a 258) e publicada em 27/11 09:32 (efcwork 1e6a059). Falta o roteiro curto no site (seção D).
 - [x] **Etapa 2 · modo documento:** aprovada (ITENS 259 a 269) e publicada em 27/11 (Vértice v0.6.76).
 - [x] **Etapa 3 · observações da etapa 2 (Vértice v0.6.81, publicada em 27/11 20:3x):** pedido só com a aba dos campos; Recebidos do Cwork com aviso e Mover.
@@ -42,9 +43,9 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Limpeza visual (v0.6.39):** publicada em 27/11 (efcwork 756527b).
 - [x] `features.csv` atualizado (27/11).
 - [x] **Cadastros de Coletas (v0.6.40):** publicada em 27/11 (efcwork fc4afcc).
-- [x] **Etiquetas das amostras:** feitas na v0.6.43 (Amostras, remessa, depois de Coletado). Antes: viram documentos do Vértice (decisão de 27/11 06:59). No Cwork, depois da P4: escolher onde abrir a etiqueta (aba, remessa, depois de "Coletado", amostras filtradas; o protótipo está em `fonte/rascunhos/`). Folha de campo das avulsas: perguntar se também vira documento do Vértice.
+- [x] **Etiquetas das amostras:** feitas na v0.6.43 (Amostras, remessa, depois de Coletado). Antes: viram documentos do Vértice (decisão de 27/11 06:59). No Cwork, depois da P4: escolher onde abrir a etiqueta (aba, remessa, depois de "Coletado", amostras filtradas; o protótipo está em `fonte/rascunhos/`). Folha de campo das avulsas: **guardada para o projeto novo de coletas de campo** (28/11 16:36).
 - [x] **Kit apontando para o Vértice:** feito na v0.6.44. O que já está guardado no Cwork (`efd_docs`) NÃO muda sozinho: o Elias troca no kit (resposta de 27/11 15:24); PDF continua em Impressos (o Vértice ainda não guarda PDF).
-- [ ] Da matriz, funções "must" que faltam: Relatórios › Coletas em aberto (Conversas construída na v0.6.51, esperando aprovação).
+- [ ] Da matriz, funções "must" que faltam: Relatórios › Coletas em aberto (Conversas construída na v0.6.51, aprovado 18:32, falta publicar).
 - [x] **Só ver por área:** publicado na v0.6.50 (28/11).
 - [ ] **Regras [R8] (v0.6.50):** rodar `GUIA-SIMULADOR-v0.6.50.md` e colar `REGRAS-FIRESTORE-EFCwork-v0.6.50-PROPOSTA.txt` (o Elias).
 - [ ] **Conferir Administração › Pessoas depois da v0.6.50:** quem tinha Cloro, Apontamentos, Documentos ou Qualidade desmarcados deixa de ver essas áreas.
@@ -63,14 +64,14 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Cadeias em Word (BIOAGRI, H2O):** em espera; o Elias vai refazer em planilha no Vértice.
 
 - [x] **Vértice v0.6.86 · cada arquivo num lugar só (pedido de 28/11 12:51):** ITENS 329 a 335 aprovados (15:26) e publicada (2da4255). Comentário no 331: acha o aviso "Saiu de Planilhas" desnecessário.
-- [ ] **Sobra do revisor da v0.6.86 (pequena):** Ctrl+S forçado no instante entre confirmar "Tirar da rede" e trocar de tela pode regravar o documento antigo (volta à rede). Janela muito curta.
-- [ ] **Antigo (revisor da v0.6.86):** fora do Cwork, mandar para a lixeira um documento que já subiu não chega à rede (a sincronia só liga dentro do Cwork). O Tirar da rede já bloqueia; a lixeira comum ainda não.
+- [~] **(v0.6.87, ITEM 355, aprovado 18:32, falta publicar) Sobra do revisor da v0.6.86 (pequena):** Ctrl+S forçado no instante entre confirmar "Tirar da rede" e trocar de tela pode regravar o documento antigo (volta à rede). Janela muito curta.
+- [~] **(v0.6.87, ITEM 356, aprovado 18:32, falta publicar) Antigo (revisor da v0.6.86):** fora do Cwork, mandar para a lixeira um documento que já subiu não chega à rede (a sincronia só liga dentro do Cwork). O Tirar da rede já bloqueia; a lixeira comum ainda não.
 - [x] **Conversas (v0.6.51 + Vértice v0.6.85):** ITENS 318 a 328 todos Aprovados (28/11 12:32); publicada em 28/11 (efcwork: efcwork 865a51b).
 
 ## C. Pedidos pequenos e perguntas ao Elias
 - [x] **Cwork v0.6.52 · @nome nas Conversas:** ITENS 336 a 344 todos aprovados (16:27), com a conversa na Tarefa e na Análise de problema; publicada (9262b13).
-- [ ] **Sobras do revisor da v0.6.52 (pequenas):** dois logins que ficam iguais sem acento ("joão" e "joao"): só o primeiro é chamado; escolher um nome pela lista pode passar das 1000 letras (o envio avisa, sem perder o texto); a análise de problema no formulário do responsável não mostra a conversa (ITEM 344).
-- [ ] **Conversas · Análise de problemas e Tarefas** também com conversa? Pergunta da página da v0.6.51.
+- [~] **(v0.6.53, ITENS 345 a 347, aprovado 18:32, falta publicar) Sobras do revisor da v0.6.52 (pequenas):** dois logins que ficam iguais sem acento ("joão" e "joao"): só o primeiro é chamado; escolher um nome pela lista pode passar das 1000 letras (o envio avisa, sem perder o texto); a análise de problema no formulário do responsável não mostra a conversa (ITEM 344).
+- [x] **Conversas · Análise de problemas e Tarefas:** feito na v0.6.52 (ITENS 343 e 344 aprovados e publicados).
 - [x] **Tema do Vértice:** respondido em 27/11: segue o Cwork; no Escuro a área de preencher fica branca, com a chave para escurecer (v0.6.81, publicada).
 - [ ] **Tarefas no Cwork:** o Cwork não liga "Conferir quando terminar" ao passar tarefa (o EFClaudian liga sozinho). Quer a caixinha no formulário do Cwork, desligada por padrão?
 - [ ] **Abas do Vértice:** o teto ficou em 10 abas ao mesmo tempo (memória do aparelho). Serve, ou quer outro número?
@@ -80,6 +81,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] Senha mínima: 8 (hoje) ou 15?
 
 ## D. O Elias confere (Firebase e uso real)
+- [x] **Roteiros de verificação completos (28/11 16:5x):** `ROTEIRO-GROK-v0.6.52-completo.md` e `ROTEIRO-GOOGLE-v0.6.52-completo.md` (61 itens iguais). Falta o Elias rodar nos dois e colar os resultados aqui; os itens [ELIAS] são só dele.
 - [ ] **Etapa 1 no ar (v0.6.41 + Vértice v0.6.75), roteiro curto das regras:** (1) no PC, com a sua conta: Vértice Docs › crie uma planilha › Arquivo › Documento interno › Etiquetas; em Documentos internos, a coluna Nuvem chega em "Na nuvem · versão 1"; (2) no celular ou em outro navegador, com a sua conta, o mesmo documento aparece em Documentos internos › Etiquetas; (3) com uma conta de Colaborador, abrir pelo Cwork: só as pastas liberadas em Administração › Pastas do Vértice; (4) se algo der "negado", dizer em que passo. Também: Administração › Sobre mostra 0.6.41.
 - [ ] **Depois da P5 no ar:** o menu Vértice Docs abre o endereço novo; um arquivo antigo do Vértice continua lá; no celular, desinstalar o ícone antigo do Vértice (o novo abre pelo Cwork).
 - [ ] **Regras v0.6.36 (publicadas):** se ainda não rodou os 17 testes do GUIA-SIMULADOR-v0.6.36.md, rodar e dizer o resultado.
@@ -95,7 +97,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 - [ ] **v0.6.39 no ar:** a janela "Versão nova do app" aparece; o botão dourado fica parado e o brilho passa uma vez quando o mouse chega (PC); letras um pouco maiores sem texto cortado no seu celular; no Escuro, título e linha da aba lisos e fundo sem roxo.
 
-- [ ] **EFClaudian (decisão de 27/11: descontinuar ou adaptar ao Cwork):** dizer se alguém ainda usa no dia a dia; isso define o cuidado ao mudar o formato dos dados e as regras.
+- [x] **EFClaudian (respondido em 28/11 12:21: vai ser descontinuado; não mexer nele):** dizer se alguém ainda usa no dia a dia; isso define o cuidado ao mudar o formato dos dados e as regras.
 
 - [ ] **v0.6.40 no ar:** Coletas › Cadastros abre as 6 listas; cadastrar um laboratório com endereço e ver o rótulo em Envio › Laboratórios; editar uma fazenda; desativar e reativar um talhão de teste. Dizer se alguém ainda cadastra pelo EFClaudian.
 
@@ -112,6 +114,9 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Cwork v0.6.52 no ar (conferir):** no celular de verdade, escrever @ e as letras de um nome no meio de uma palavra (teclado do Android); conferir que o chamado recebe "Chamaram você" no sino dele e abre a conversa.
 
 ## E. Defeitos abertos
+- [ ] **Sobra do revisor da v0.6.53 (pequena):** o pedido com várias folhas fica na lista do aparelho (`efcwork-dr-pedidos`, com os dados de cada folha) até 30 dias; com muitas remessas pode encher o espaço do navegador. Pensar em guardar menos ou tirar quando todas as folhas responderem.
+- [ ] **`t_v0639` (desde a v0.6.52):** `conversa.css` tem um tamanho de letra 13 px (iniciais da foto do @ no celular), fora da escala. Mudança visual: decidir com o Elias (12 ou 14).
+- [ ] **Auditoria do Vértice, lente Código:** `quadro/Quadro.jsx` cresceu 1126 → 1132 contra a base v0.6.37 (de antes da v0.6.87). Pede decisão do dono pela regra do Método Sabiá.
 - [x] **"O Cwork pediu a versão 10, mas a versão compartilhada daqui é a 9" (27/11 22:46):** trava na v0.6.46.1 (bef3c2d).
 - [x] **Imagem do Excel saía como linha de assinatura com "Picture" na impressão do Vértice:** corrigido na v0.6.78 (ITEM 278).
 - [x] **Quadro preso em "Subindo para a nuvem" (27/11 12:00):** correção Cwork v0.6.42 + Vértice v0.6.77 aprovada (ITENS 270 e 271) e publicada. Falta: o Elias abre Documentos internos no aparelho do print escuro e manda o motivo que aparecer.
@@ -130,7 +135,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **v0.6.46.2 no ar:** em Amostras, imprimir etiqueta de uma amostra sem modelo: abre "Ligar modelo de etiqueta"; escolher a "ETI 001 · Etiquetas SOLO + RAIZ" e o laboratório; "Salvar e imprimir".
 - [ ] **v0.6.47 + Vértice v0.6.82 no ar:** em Documentos › Impressos, Importar um PDF (vai para o Vértice, coluna Guardado: Vértice); abrir, imprimir e baixar; no Vértice, Documentos externos mostra o mesmo PDF; no celular, "Abrir o PDF". Com um Colaborador, só as pastas liberadas.
 - [ ] **Espaço da nuvem do Vértice (v0.6.48):** o "de 150 MB" conta só a versão atual de cada documento; as versões antigas (pedaços em `vtd_partes`, que nunca mudam) ficam para sempre. Se encher, pensar numa limpeza de versões antigas (mexe nas regras do Firestore: alto risco).
-- [ ] **Sobras do revisor da v0.6.48 (pequenas):** (a) Excel "levando" sem etiqueta na lista e com o botão "Levar" ainda visível (repete o pedido); (b) `conflitoDe` fica na ficha quando a cópia em conflito é renomeada no Vértice (continua escondida no Cwork); (c) dois PDFs do Vértice com o mesmo código, nome e versão viram o mesmo caminho dentro do ZIP da Reserva; (d) PDF do Vértice na lixeira, com a lista do Vértice fora do ar, ainda aparece no kit.
+- [~] **(v0.6.53 + Vértice v0.6.87, ITENS 348 a 351 e 357, aprovado 18:32, falta publicar) Sobras do revisor da v0.6.48 (pequenas):** (a) Excel "levando" sem etiqueta na lista e com o botão "Levar" ainda visível (repete o pedido); (b) `conflitoDe` fica na ficha quando a cópia em conflito é renomeada no Vértice (continua escondida no Cwork); (c) dois PDFs do Vértice com o mesmo código, nome e versão viram o mesmo caminho dentro do ZIP da Reserva; (d) PDF do Vértice na lixeira, com a lista do Vértice fora do ar, ainda aparece no kit.
 - [ ] **Roteiro da v0.6.48 (Elias, no site):** (1) Documentos › Impressos, abra um PDF antigo ("Guardado: Cwork") › Levar para o Vértice › escolha a pasta › Levar: abre a gaveta do Vértice e o antigo sai da lista; (2) um Excel antigo › Levar: o Vértice abre a planilha na pasta; salve; volte aos Impressos (até 1 min) e ele aparece como "Guardado: Vértice"; (3) o kit do laboratório que usava esse papel imprime o do Vértice; (4) com uma conta de Colaborador, o kit continua imprimindo; (5) Administração › Backup: o arquivo traz vtd_arquivos e vtd_partes. Se algo der "negado", dizer em que passo.
 - [ ] **`tools/contrato/confere-ponte.js` (v0.6.16):** não roda mais (a proteção de scripts do Cwork barra o script injetado). Refazer com o conferente embutido, ou aposentar (o t_v0649 e o t_v0681v já provam a ponte de verdade).
-- [ ] **Sobras do revisor da v0.6.49:** (a) pedido com várias folhas: o PDF guardado na remessa é o da primeira folha impressa ou baixada (juntar as folhas?); (b) o visitante vê o botão do anexo/PDF da remessa mas a regra não deixa ele ler (já era assim; mostrar só para quem lança?); (c) `drEspera` considera gravado depois de 5 s; uma recusa que chega mais tarde perde o registro sem aviso (já era assim).
+- [~] **(v0.6.53 + Vértice v0.6.87, ITENS 352 a 354, aprovado 18:32, falta publicar; (a) decidido: um PDF por folha, até 4) Sobras do revisor da v0.6.49:** (a) pedido com várias folhas: o PDF guardado na remessa é o da primeira folha impressa ou baixada (juntar as folhas?); (b) o visitante vê o botão do anexo/PDF da remessa mas a regra não deixa ele ler (já era assim; mostrar só para quem lança?); (c) `drEspera` considera gravado depois de 5 s; uma recusa que chega mais tarde perde o registro sem aviso (já era assim).
