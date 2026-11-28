@@ -3,7 +3,7 @@
 Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que fazer.
 
 ## 0. Estado
-- **NO AR: Vértice v0.6.86 · cada arquivo num lugar só** (ITENS 329 a 335 aprovados em 28/11 15:26; o Cwork segue v0.6.51). Último ITEM usado: **335**. Seção 2j. Comentário dele no 331: acha o aviso "Saiu de Planilhas" desnecessário (aprovou assim mesmo).
+- **NO AR: Vértice v0.6.86 · cada arquivo num lugar só** (efcwork 2da4255; ITENS 329 a 335 aprovados em 28/11 15:26; o Cwork segue v0.6.51). Último ITEM usado: **335**. Seção 2j. Comentário dele no 331: acha o aviso "Saiu de Planilhas" desnecessário (aprovou assim mesmo).
 - **NO AR desde 28/11 (ordem "Pode publicar" às 12:32; efcwork 865a51b): Cwork v0.6.51 + Vértice v0.6.85 · Conversas.** ITENS 318 a 328 todos Aprovados. Testes antes do envio: t_v0651 29 ok, t_v0651v 19 ok, t_v0636v 14 ok (com o Vértice v0.6.73 antigo de EFCdocs, commit f302dc3, em /home/claude/eliasgrigori/efcdocs), Vértice 736 testes. Último ITEM usado: **328**. Firebase: nada muda (a regra do sv2_chat já aceita). Sem provar: regra no motor real, nuvem real, celular real: **o Elias confere no ar** (lista em PENDENCIAS, "Conversas no ar").
 - **Repositório:** `add_repo` com envio foi NEGADO às 11:01 e ACEITO às 12:3x (depois do "pode publicar"); o repositório é público e foi baixado só para leitura (0130963). Para publicar, tentar `add_repo` (access push) de novo; se negar, dizer ao Elias (o pacote traz o fonte do Cwork e do Vértice prontos).
 - **NO AR desde 28/11 10:4x: Cwork v0.6.50 · Só ver por área** (sem página e sem revisor, ordem do Elias às 10:21). **Falta o Elias:** conferir Administração › Pessoas; rodar `docs/GUIA-SIMULADOR-v0.6.50.md` e colar `docs/REGRAS-FIRESTORE-EFCwork-v0.6.50-PROPOSTA.txt` (regras [R8]).

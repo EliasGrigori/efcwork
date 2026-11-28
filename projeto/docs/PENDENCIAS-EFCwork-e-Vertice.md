@@ -62,7 +62,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Imprimir pela folha aberta avisa "preenchido":** feito na v0.6.81 (ITEM 299, aprovado e publicado).
 - [ ] **Cadeias em Word (BIOAGRI, H2O):** em espera; o Elias vai refazer em planilha no Vértice.
 
-- [x] **Vértice v0.6.86 · cada arquivo num lugar só (pedido de 28/11 12:51):** ITENS 329 a 335 aprovados (15:26) e publicada. Comentário no 331: acha o aviso "Saiu de Planilhas" desnecessário.
+- [x] **Vértice v0.6.86 · cada arquivo num lugar só (pedido de 28/11 12:51):** ITENS 329 a 335 aprovados (15:26) e publicada (2da4255). Comentário no 331: acha o aviso "Saiu de Planilhas" desnecessário.
 - [ ] **Sobra do revisor da v0.6.86 (pequena):** Ctrl+S forçado no instante entre confirmar "Tirar da rede" e trocar de tela pode regravar o documento antigo (volta à rede). Janela muito curta.
 - [ ] **Antigo (revisor da v0.6.86):** fora do Cwork, mandar para a lixeira um documento que já subiu não chega à rede (a sincronia só liga dentro do Cwork). O Tirar da rede já bloqueia; a lixeira comum ainda não.
 - [x] **Conversas (v0.6.51 + Vértice v0.6.85):** ITENS 318 a 328 todos Aprovados (28/11 12:32); publicada em 28/11 (efcwork: efcwork 865a51b).
