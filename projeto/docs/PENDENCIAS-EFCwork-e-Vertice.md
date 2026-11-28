@@ -68,7 +68,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Conversas (v0.6.51 + Vértice v0.6.85):** ITENS 318 a 328 todos Aprovados (28/11 12:32); publicada em 28/11 (efcwork: efcwork 865a51b).
 
 ## C. Pedidos pequenos e perguntas ao Elias
-- [x] **Cwork v0.6.52 · @nome nas Conversas:** ITENS 336 a 344 todos aprovados (16:27), com a conversa na Tarefa e na Análise de problema; publicada.
+- [x] **Cwork v0.6.52 · @nome nas Conversas:** ITENS 336 a 344 todos aprovados (16:27), com a conversa na Tarefa e na Análise de problema; publicada (9262b13).
 - [ ] **Sobras do revisor da v0.6.52 (pequenas):** dois logins que ficam iguais sem acento ("joão" e "joao"): só o primeiro é chamado; escolher um nome pela lista pode passar das 1000 letras (o envio avisa, sem perder o texto); a análise de problema no formulário do responsável não mostra a conversa (ITEM 344).
 - [ ] **Conversas · Análise de problemas e Tarefas** também com conversa? Pergunta da página da v0.6.51.
 - [x] **Tema do Vértice:** respondido em 27/11: segue o Cwork; no Escuro a área de preencher fica branca, com a chave para escurecer (v0.6.81, publicada).
