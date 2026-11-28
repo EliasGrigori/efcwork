@@ -1,0 +1,7 @@
+<ul>
+<li>Teste novo t_v0652 (Cwork montado, modo demonstração): 35 conferências certas no PC e 34 no celular, nos temas Claro e Escuro. Os testes antigos que mexem nas mesmas telas continuam certos: Conversas (29), Vértice com o Cwork (19) e mais 12; o t_v067 tem 1 falha que também aparece no app no ar (o calendário depende da data de hoje).</li>
+<li>Revisor novo (leu o código sem ter feito): nada grave. Corrigido e testado: (1) pôr @ antes de uma palavra já escrita apagava a palavra e chamava outra pessoa; agora busca a palavra inteira; (2) no celular lento, a lista abrindo e fechando a cada tecla podia fechar o detalhe; agora a lista não entra no histórico e o voltar do celular fecha só ela; (3) Shift+Tab escolhia a pessoa; (4) a coluna "Com você" da aba Conversas não contava quem foi chamado; e mais: a foto só vem de dentro do app, o teclado do Android compondo a palavra não escolhe, o aviso não corta o nome no meio.</li>
+<li>Medidor --estrito: 0 defeitos (os 73 ajustes são os de antes, nenhum da conversa). Linhas da lista: 38 px no PC, 44 px no celular. Nenhum erro de JavaScript.</li>
+<li>Firebase: nada muda (a regra de sv2_chat já aceita o campo mencoes; as fotos vêm de sv2_avatar, que toda conta ativa já lê).</li>
+<li>Não provado: o Firebase real, dois aparelhos de verdade e o teclado do celular de verdade (lista em PENDENCIAS, seção D).</li>
+</ul>

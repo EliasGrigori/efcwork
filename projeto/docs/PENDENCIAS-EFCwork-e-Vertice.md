@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 28/11/2026 15:3x · no ar: Cwork v0.6.51 + Vértice v0.6.86 (cada arquivo num lugar só, ITENS 329 a 335 aprovados).
+Última atualização: 28/11/2026 16:3x · no ar: Cwork v0.6.52 (@nome, ITENS 336 a 344 aprovados) + Vértice v0.6.86.
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -68,7 +68,8 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Conversas (v0.6.51 + Vértice v0.6.85):** ITENS 318 a 328 todos Aprovados (28/11 12:32); publicada em 28/11 (efcwork: efcwork 865a51b).
 
 ## C. Pedidos pequenos e perguntas ao Elias
-- [ ] **Conversas · @nome** como no EFClaudian (chamar alguém que não está na conversa)? Pergunta da página da v0.6.51.
+- [x] **Cwork v0.6.52 · @nome nas Conversas:** ITENS 336 a 344 todos aprovados (16:27), com a conversa na Tarefa e na Análise de problema; publicada.
+- [ ] **Sobras do revisor da v0.6.52 (pequenas):** dois logins que ficam iguais sem acento ("joão" e "joao"): só o primeiro é chamado; escolher um nome pela lista pode passar das 1000 letras (o envio avisa, sem perder o texto); a análise de problema no formulário do responsável não mostra a conversa (ITEM 344).
 - [ ] **Conversas · Análise de problemas e Tarefas** também com conversa? Pergunta da página da v0.6.51.
 - [x] **Tema do Vértice:** respondido em 27/11: segue o Cwork; no Escuro a área de preencher fica branca, com a chave para escurecer (v0.6.81, publicada).
 - [ ] **Tarefas no Cwork:** o Cwork não liga "Conferir quando terminar" ao passar tarefa (o EFClaudian liga sozinho). Quer a caixinha no formulário do Cwork, desligada por padrão?
@@ -107,6 +108,8 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Conversas no ar (depois de publicar a v0.6.51):** escrever numa conversa de apontamento no Cwork; a outra pessoa recebe o aviso no sino e toca para abrir; comentar num cartão do Kanban do Vértice aberto pelo Cwork e ver o aviso do responsável.
 
 - [ ] **Vértice v0.6.86 no ar (conferir):** no PC, Documentos internos › Pôr um arquivo aqui: a planilha sai de Planilhas; mandar uma planilha das abas para a lixeira e ver que o documento da rede continua no outro aparelho; Tirar da rede: pergunta, volta para Planilhas, some de Documentos internos e dos Impressos do Cwork no outro aparelho; na Lixeira, Restaurar devolve à rede.
+
+- [ ] **Cwork v0.6.52 no ar (conferir):** no celular de verdade, escrever @ e as letras de um nome no meio de uma palavra (teclado do Android); conferir que o chamado recebe "Chamaram você" no sino dele e abre a conversa.
 
 ## E. Defeitos abertos
 - [x] **"O Cwork pediu a versão 10, mas a versão compartilhada daqui é a 9" (27/11 22:46):** trava na v0.6.46.1 (bef3c2d).

@@ -8,8 +8,16 @@
 .cv-org{font-size:12px;color:var(--tx3)}
 .cv-m p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cv-vz{margin:6px 0 10px}
-.cv-in{display:flex;flex-direction:column;gap:8px}
+.cv-in{display:flex;flex-direction:column;gap:8px;position:relative}
 .cv-in textarea{width:100%;min-height:64px;resize:vertical;font:inherit;font-size:14px}
 .cv-in .bt{align-self:flex-end;min-width:112px}
 .cv-av{display:block;margin:6px 0 4px;font-size:12px;color:var(--tx3)}
 @media(max-width:899px){.cv-in .bt{min-height:44px;align-self:stretch}}
+/* v0.6.52 · @nome: a lista abre por cima do campo (no celular o teclado cobre o que fica embaixo) */
+.cv-mn{position:absolute;left:0;bottom:calc(100% + 4px);min-width:240px;max-width:100%;margin:0;padding:4px;list-style:none;background:var(--bg1);border:1px solid var(--bd2);border-radius:var(--rs);box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:40;max-height:264px;overflow:auto}
+.cv-mn li{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 6px;border-radius:6px;cursor:pointer;min-height:38px;font-size:14px}
+.cv-mn li small{margin-left:auto;color:var(--tx3);font-size:12px;white-space:nowrap}
+.cv-mn .cv-mn-av{width:28px;height:28px;font-size:12px;overflow:hidden}
+.cv-mn .cv-mn-av img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-mn li.on,.cv-mn li:hover{background:var(--bg2)}
+@media(max-width:899px){.cv-mn{left:0;right:0;min-width:0}.cv-mn li{min-height:44px}.cv-mn .cv-mn-av{width:32px;height:32px;font-size:13px}}
