@@ -323,7 +323,7 @@ export function App() {
         const t = await gravando;
         if (t.conflito) {
           f.pendente = null;
-          setTravado({ motivo: 'conflito' });
+          if (abertoRef.current && abertoRef.current.arquivo.ficha.id === id) setTravado({ motivo: 'conflito' }); /* v0.6.86: a gravação que chegou depois de trocar de arquivo não trava o novo */
           setAberto((a) => (a && a.arquivo.ficha.id === id ? { ...a, sujo: true } : a));
           break;
         }
@@ -492,7 +492,7 @@ export function App() {
     recarregar();
   }, [banco, aplicarDiff, recarregar]);
   const autorPonte = useMemo(() => quemSou({ perfil: perfilEf }), [login && login.uid, login && login.nome]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ponte = usarPonte({ banco, fichas, recarregar, avisar, aberto, autor: autorPonte, mudarFichaArquivo, idDocumento: docMd && docMd.id }); /* v0.6.73: o arquivo que vem de um pedido do Cwork leva a conta */
+  const ponte = usarPonte({ banco, fichas, recarregar, avisar, aberto, autor: autorPonte, mudarFichaArquivo, idDocumento: docMd && docMd.id, perguntar: setPergunta }); /* v0.6.86: tirar da rede pergunta antes */ /* v0.6.73: o arquivo que vem de um pedido do Cwork leva a conta */
   const ponteRef = useRef(ponte); ponteRef.current = ponte;
   const pidRota = rota.startsWith('abrir/') ? rota.slice(6) : null;
   useEffect(() => { if (pidRota) ponteRef.current.abrirDaCaixa(pidRota); }, [pidRota]);
@@ -685,7 +685,7 @@ export function App() {
   const contagem = useMemo(() => {
     const a = ativos(fichas);
     const c = { lixeira: fichas.length - a.length };
-    for (const t of Object.keys(TIPOS)) c[t] = a.filter((f) => f.tipo === t).length;
+    for (const t of Object.keys(TIPOS)) c[t] = a.filter((f) => f.tipo === t && !f.pastaNome).length; /* v0.6.86: só o das abas de edição */
     c.internos = a.filter((f) => f.pastaNome && f.tipo !== 'pdf').length; c.externos = a.filter((f) => f.tipo === 'pdf').length;
     return c;
   }, [fichas]);

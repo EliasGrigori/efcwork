@@ -1,8 +1,9 @@
-# EFCwork · CONTINUAR (28/11 13:xx) · NO AR: Cwork v0.6.51 + Vértice v0.6.85 (Conversas)
+# EFCwork · CONTINUAR (28/11 15:3x) · NO AR: Cwork v0.6.51 + Vértice v0.6.86 (cada arquivo num lugar só)
 
 Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que fazer.
 
 ## 0. Estado
+- **NO AR: Vértice v0.6.86 · cada arquivo num lugar só** (ITENS 329 a 335 aprovados em 28/11 15:26; o Cwork segue v0.6.51). Último ITEM usado: **335**. Seção 2j. Comentário dele no 331: acha o aviso "Saiu de Planilhas" desnecessário (aprovou assim mesmo).
 - **NO AR desde 28/11 (ordem "Pode publicar" às 12:32; efcwork 865a51b): Cwork v0.6.51 + Vértice v0.6.85 · Conversas.** ITENS 318 a 328 todos Aprovados. Testes antes do envio: t_v0651 29 ok, t_v0651v 19 ok, t_v0636v 14 ok (com o Vértice v0.6.73 antigo de EFCdocs, commit f302dc3, em /home/claude/eliasgrigori/efcdocs), Vértice 736 testes. Último ITEM usado: **328**. Firebase: nada muda (a regra do sv2_chat já aceita). Sem provar: regra no motor real, nuvem real, celular real: **o Elias confere no ar** (lista em PENDENCIAS, "Conversas no ar").
 - **Repositório:** `add_repo` com envio foi NEGADO às 11:01 e ACEITO às 12:3x (depois do "pode publicar"); o repositório é público e foi baixado só para leitura (0130963). Para publicar, tentar `add_repo` (access push) de novo; se negar, dizer ao Elias (o pacote traz o fonte do Cwork e do Vértice prontos).
 - **NO AR desde 28/11 10:4x: Cwork v0.6.50 · Só ver por área** (sem página e sem revisor, ordem do Elias às 10:21). **Falta o Elias:** conferir Administração › Pessoas; rodar `docs/GUIA-SIMULADOR-v0.6.50.md` e colar `docs/REGRAS-FIRESTORE-EFCwork-v0.6.50-PROPOSTA.txt` (regras [R8]).
@@ -16,12 +17,20 @@ Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que f
 
 ## 1. TEXTO PARA COLAR NA CONVERSA NOVA
 
-> EFCwork, continuando. Anexei o pacote único (EFCwork-PACOTE-NOVA-CONVERSA-v0.6.51-vertice-v0.6.85.zip): CONTINUAR, dossiê, pendências, o app no ar, o Vértice no ar, a página de aprovação e o fonte (Cwork e Vértice). Leia o CONTINUAR inteiro. Responda em 3 linhas: onde parou e qual é a próxima tarefa. Depois sugira o modelo e o esforço em **negrito** e espere meu "pode iniciar". Siga o "Padrão de trabalho" sem eu repetir. Repositório: EliasGrigori/efcwork (add_repo com envio; se negar, me diga e use o fonte do pacote). Esta conversa pode mexer no Vértice (vertice/fonte). Nunca invente documento; modelo de teste com marca d'água. Não abra o OneDrive. Nada no EFClaudian. GitHub só com "pode publicar". Fique em primeiro plano. Toda entrega: o pacote único atualizado.
+> EFCwork, continuando. Anexei o pacote em 2 partes (EFCwork-PACOTE-v0.6.51-vertice-v0.6.86-PARTE-1-de-2.zip e EFCwork-PACOTE-v0.6.51-vertice-v0.6.86-PARTE-2-de-2.zip): CONTINUAR, dossiê, pendências, o app no ar, o Vértice no ar, a página de aprovação e o fonte (Cwork e Vértice). Leia o CONTINUAR inteiro. Responda em 3 linhas: onde parou e qual é a próxima tarefa. Depois sugira o modelo e o esforço em **negrito** e espere meu "pode iniciar". Siga o "Padrão de trabalho" sem eu repetir. Repositório: EliasGrigori/efcwork (add_repo com envio; se negar, me diga e use o fonte do pacote). Esta conversa pode mexer no Vértice (vertice/fonte). Nunca invente documento; modelo de teste com marca d'água. Não abra o OneDrive. Nada no EFClaudian. GitHub só com "pode publicar". Fique em primeiro plano. Todo próximo passo se decide comigo por questionário. Toda entrega: o pacote atualizado (se passar de ~25 MB, em duas partes).
 
 ## 2. Próxima tarefa
+0. **Escolher o próximo passo por questionário** (a v0.6.86 já está no ar). Opções: Relatórios › Coletas em aberto; Etiquetas de campo; sobras das pendências; as 2 perguntas da v0.6.51 (@nome; conversa na Análise de problemas e nas Tarefas).
 1. (feito) Respostas da página da v0.6.51: todas aprovadas.
 2. (feito em 28/11) publicação: montar o Cwork (`python3 tools/montar.py`) e o Vértice (`cd vertice/fonte && npm ci && node scripts/build.mjs`), copiar `vertice/fonte/dist/*` para `vertice/` e o `dist/` do Cwork para a raiz (seção 4), rodar `t_v0636v` (agora passa), commit e push. Modelo: **Sonnet 5.5 · médio**.
 3. Perguntas da página (sem código): @nome como no EFClaudian? conversa também na Análise de problemas e nas Tarefas? Próximo passo (nada decidido) só por questionário (opções: Relatórios › Coletas em aberto, Etiquetas de campo, sobras das pendências, parar).
+
+## 2j. O que o Vértice v0.6.86 faz (cada arquivo num lugar só)
+- `src/nucleo/separar.js`: `deEdicao(f)` (sem pasta e não PDF = abas de edição), `comoTirar(f, dentroDoCwork, podeSalvar)` → copia · mover · bloqueado, `tirarDaRede({ banco, id, conteudo, autor })` (arquivo novo, outro id, + lixeira do antigo), `ABA_DE_EDICAO`.
+- Listas: Início, Planilhas, Documentos, Quadros e contadores do menu só com `deEdicao`. **Ao criar lista nova de "Meus arquivos", filtrar com `deEdicao`.**
+- `nuvem.js`: arquivo daqui na lixeira com conflito → a lixeira vence (sem cópia em conflito), com o conteúdo da nuvem.
+- `usarPonte.js` `salvarInterno`: entrar na rede avisa "Saiu de Planilhas"; tirar pergunta (`perguntar` vem do App) e chama `tirarDaRede`.
+- Testes: `testes/nucleo/v0686.test.mjs` (11), Cwork `tools/testes/t_v0686v.js` (`VERTICE_DIR`, `CEL=1`, `ESCURO=1`, `TELAS=`; `HOJE=1 EFC_DIST=.. VERTICE_DIR=../vertice` tira as fotos HOJE). Página `tools/visual/v0686/pagina.py` (+ `conferido.html`, `prova-antes.mjs`).
 
 ## 2i. O que a v0.6.51 faz (Cwork) + Vértice v0.6.85
 - `src/conversa.js` + `conversa.css` (prefixo cv; ÚLTIMO em MODULOS, depois de versao): `sv2_chat` no formato do EFClaudian ({ chave 'tipo:id', refTipo, refId, refTitulo, texto, porId, porNome, ts, mencoes }); `CV_TIPOS` (apont, rnc, coleta, agua, cloro, eq, doc, trf = os do EFClaudian; caixa, remessa, treino, vtq = novos); `cvLiga(nomeDaFunção, chaveDe)` põe a conversa no fim da gaveta; `cvEnviar`, `cvAvisa` (participantes + `donos`), `cvAbrir` (sino `refTipo 'chat'` e a aba), aba Qualidade › Conversas (`cv-lista`), `cvVtAvisar` (porta). **Ao criar gaveta nova de registro: `cvLiga('fnAbre', id => 'tipo:' + id)` e um tipo em `CV_TIPOS` (ve, de, tit, donos, abrir).**
@@ -104,7 +113,7 @@ Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que f
 - Texto de botão cortado no celular: rótulo curto. Linha larga na tabela: esconder colunas por padrão.
 - `t_v0633` procura `fonte/testes/amostras` dentro do `VERTICE_DIR`: para testar o Vértice montado, criar uma pasta com o `dist/` copiado e um atalho `fonte` → `vertice/fonte` (ex.: `/tmp/vd`). Ele oscila às vezes no passo "o pedido ficou anotado" (repetir).
 - `t_v0636v` confere a pasta `vertice/` publicada contra o `package.json`: falha enquanto o Vértice novo não for copiado para `vertice/` (normal antes de publicar).
-- Vértice: `App.jsx` com 798 linhas (limite 800). Para mudar algo lá, mexer na linha que já existe ou passar para um arquivo novo.
+- Vértice: `App.jsx` com 799 linhas (limite 800). Para mudar algo lá, mexer na linha que já existe ou passar para um arquivo novo.
 
 
 ## 2h. O que a v0.6.50 faz (Cwork)

@@ -2,7 +2,8 @@
    Tudo passa pela caixa de troca do aparelho (contrato/efd-ponte.js). Nada vai para a nuvem daqui. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { criarArquivo } from '../nucleo/modelo.js';
-import { guardarOriginal } from '../nucleo/originais.js';
+import { guardarOriginal, lerOriginal } from '../nucleo/originais.js';
+import { tirarDaRede, comoTirar, ABA_DE_EDICAO } from '../nucleo/separar.js';
 import { irPara } from '../ui/comum.jsx';
 import { ponteDoCwork } from '../nucleo/loginCwork.js';
 import { EFD, montarEnvio, PODE_COMPARTILHAR, SUBABAS } from './ponte.js';
@@ -13,9 +14,9 @@ import { temCaixa, lerEstado, marcarEstado, porNaCaixa, conferirRecebidos, esper
 export const SUBABA_RECEBIDOS = 'Recebidos do Cwork';
 
 /* quem leva para o Vértice precisa salvar no Cwork (o mesmo que a nuvem usa) */
-function podeSalvarNoCwork() { try { const p = ponteDoCwork(), u = p && p.usuario ? p.usuario() : null; return !!(u && u.salvar); } catch { return false; } }
+export function podeSalvarNoCwork() { try { const p = ponteDoCwork(), u = p && p.usuario ? p.usuario() : null; return !!(u && u.salvar); } catch { return false; } }
 
-export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mudarFichaArquivo, idDocumento }) {
+export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mudarFichaArquivo, idDocumento, perguntar }) {
   const [estado, setEstado] = useState(() => lerEstado());
   const [resumo, setResumo] = useState(null);
   const [janela, setJanela] = useState(null); // { ficha?, depois?: gerar }
@@ -134,12 +135,37 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
   }, [avisar]);
 
   /** Salvar a sub-aba e o código (e, se veio do Compartilhar, seguir com o envio). */
+  /* v0.6.86 (pedido de 28/11): cada arquivo mora num lugar só. Entrar na rede tira das abas de edição; tirar da rede tira
+     para todos e volta como arquivo novo, só deste aparelho (separar.js). */
+  const abertoRef = useRef(aberto); abertoRef.current = aberto;
+  const tirar = useCallback(async (f) => {
+    const aba = ABA_DE_EDICAO[f.tipo] || 'Meus arquivos';
+    try {
+      const ab = abertoRef.current, eraAberto = !!(ab && ab.arquivo.ficha.id === f.id);
+      const novo = await tirarDaRede({ banco, id: f.id, conteudo: eraAberto ? ab.arquivo.conteudo : undefined, autor });
+      const orig = await lerOriginal(f.id); if (orig) await guardarOriginal(novo.id, orig); /* o .xlsx de origem vai junto (Arquivo › Baixar o original) */
+      await recarregar();
+      if (eraAberto) location.replace('#/arq/' + novo.id);
+      avisar(`"${f.nome}" saiu da rede e voltou para ${aba}, só neste aparelho.`, { ic: 'check', longo: true });
+    } catch (e) { avisar('Não deu para tirar da rede: ' + (e.message || e), { ic: 'aviso', longo: true }); }
+  }, [banco, autor, recarregar, avisar]);
+
   const salvarInterno = useCallback(async (f, mud) => {
     const depois = janela && janela.depois;
     setJanela(null);
+    const aba = ABA_DE_EDICAO[f.tipo] || 'Meus arquivos';
+    if (f.pastaNome && !mud.pastaNome) {
+      const c = comoTirar(f, !!ponteDoCwork(), podeSalvarNoCwork());
+      if (c.como === 'bloqueado') { avisar(c.motivo, { ic: 'aviso', longo: true }); return; }
+      if (c.como === 'mover') { await mudarFichaArquivo(f, mud); avisar(`"${f.nome}" voltou para ${aba}.`, { ic: 'check' }); return; }
+      const p = { titulo: `Tirar "${f.nome}" da rede?`, texto: `Ele volta para ${aba} como arquivo só deste aparelho. Na rede, vai para a lixeira e some para todos (o Cwork deixa de achar este documento). Na Lixeira, Restaurar devolve à rede.`, confirmar: 'Tirar da rede', perigo: true, aoConfirmar: () => tirar(f) };
+      if (perguntar) perguntar(p); else tirar(f);
+      return;
+    }
     await mudarFichaArquivo(f, mud);
+    if (!f.pastaNome && mud.pastaNome && !depois) avisar(`"${f.nome}" foi para Documentos internos › ${mud.pastaNome}. Saiu de ${aba}.`, { ic: 'check', longo: true });
     if (depois && mud.pastaNome) compartilhar({ ...f, ...mud }, depois);
-  }, [janela, mudarFichaArquivo, compartilhar]);
+  }, [janela, mudarFichaArquivo, compartilhar, avisar, perguntar, tirar]);
 
   return { estado, resumo, janela, setJanela, abrirDaCaixa, fecharResumo, resumoUsado, compartilhar, salvarInterno, atualizarEstado, pedidoLocal, preencherDoResumo };
 }

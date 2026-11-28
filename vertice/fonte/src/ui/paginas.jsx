@@ -1,6 +1,7 @@
 /* EFCdocs — páginas: Início, lista por tipo, Lixeira, Pastas e Documentos externos (prévia da v0.8.0). */
 import { TIPOS, ativos, naLixeira, maisRecentes } from '../nucleo/modelo.js';
 import { LIMITE_DEMO } from '../nucleo/banco.js';
+import { deEdicao } from '../nucleo/separar.js'; /* v0.6.86: o que está na rede não aparece nas abas de edição */
 import { useEffect, useState } from 'react';
 import { Icone, dataHora, usarEsc } from './comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
@@ -206,7 +207,7 @@ function CartoesInicio({ cx }) {
 }
 
 export function Inicio({ fichas, cx, demo, lendo }) {
-  const lista = maisRecentes(ativos(fichas));
+  const lista = maisRecentes(ativos(fichas).filter(deEdicao));
   return (
     <div className="pagina pg-lista pg-inicio">
       <CabPagina titulo="Início" meta={<SeloDemo fichas={fichas} demo={demo} cx={cx} />}>
@@ -222,7 +223,7 @@ export function Inicio({ fichas, cx, demo, lendo }) {
 
 const TITULO_TIPO = { planilha: 'Planilhas', docx: 'Documentos', postits: 'Quadros' };
 export function ListaDoTipo({ tipo, fichas, cx, demo, lendo }) {
-  const lista = maisRecentes(ativos(fichas).filter((f) => f.tipo === tipo));
+  const lista = maisRecentes(ativos(fichas).filter((f) => f.tipo === tipo && deEdicao(f)));
   const unidade = { planilha: ['planilha', 'planilhas'], docx: ['documento', 'documentos'], postits: ['quadro', 'quadros'] }[tipo];
   const chega = TIPOS[tipo].chega;
   return (

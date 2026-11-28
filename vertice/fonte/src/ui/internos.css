@@ -89,3 +89,6 @@
 .int-mover { min-height: 32px; }
 .internos.int-rec .tb-arq .c-acoes { width: 112px; }
 .app.cel .int-mover { min-height: 44px; }
+
+/* v0.6.86 (regra do Elias de 11/11: lado a lado, mesma linha, altura e largura): no celular, os botões da pergunta e da janela do documento interno dividem a linha por igual */
+.app.cel .pergunta .janela-r > .btn, .app.cel .int-janela .janela-r > .btn { flex: 1 1 0; min-width: 0; }

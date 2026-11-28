@@ -1,0 +1,9 @@
+<ul>
+<li>Prova do antes (tools/visual/v0686/prova-antes.mjs): no app de hoje, o mesmo arquivo está em Planilhas e em Documentos internos, e a lixeira de Planilhas apaga o documento da rede no aparelho da outra pessoa.</li>
+<li>Vértice: 747 testes de núcleo, todos certos (11 novos em testes/nucleo/v0686.test.mjs: as listas, mover, lixeira nos dois sentidos com dois aparelhos, tirar da rede, arquivo aberto, quem não salva, fora do Cwork, nuvem mais nova).</li>
+<li>Cwork e Vértice montados de verdade (t_v0686v, novo): 23 conferências certas no PC (Claro e Escuro) e 21 no celular (Claro e Escuro). Os 16 testes do Cwork que abrem o Vértice continuam certos.</li>
+<li>Revisor novo (leu o código sem ter feito): 4 achados, todos corrigidos e testados. (1) Tirar da rede logo depois de outra pessoa salvar fazia uma cópia em conflito e o documento ficava na rede: agora a lixeira vence, sem cópia, e fica guardado o que a outra pessoa gravou (vale também para a lixeira comum de Documentos internos). (2) Fora do Cwork, tirar da rede um documento que já subiu não chegava à rede e ele voltava sozinho: agora avisa "Para tirar da rede, abra o Vértice pelo Cwork". (3) Quem não salva ficava sem conseguir devolver às abas um arquivo que nunca subiu: agora ele só muda de lugar. (4) Uma gravação atrasada do arquivo antigo podia travar o arquivo novo com o aviso de outra aba: agora só trava o arquivo que ainda está aberto.</li>
+<li>Auditoria visual: 1280 e 390 px, Claro e Escuro; botões da pergunta 34 px no PC e 44 px no celular, na mesma linha; nada rola para o lado; nenhum erro de JavaScript. Medidor do Cwork --estrito: 0 defeitos (o Cwork não mudou).</li>
+<li>Firebase: nada muda (a nuvem do Vértice já grava a ficha com o status de lixeira).</li>
+<li>Não provado: nuvem real, dois aparelhos de verdade e o celular de verdade (lista em PENDENCIAS, seção D).</li>
+</ul>

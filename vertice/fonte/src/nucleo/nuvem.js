@@ -66,6 +66,17 @@ export async function enviarPendentes({ local, remoto, fila, quem = 'neste apare
         await local.por({ ...meu, ficha: f }); aoMarcar(id, null);
         continue;
       }
+      if (meu.ficha.status === 'lixeira') { /* v0.6.86 (revisor): mandar para a lixeira (ou tirar da rede) vence quem gravou no meio, sem cópia em conflito:
+           fica a versão da nuvem (nada do que a outra pessoa gravou se perde), na lixeira, e sobe de novo */
+        const fl = { ...daNuvem.ficha, id, status: 'lixeira', lixeiraEm: meu.ficha.lixeiraEm || agora };
+        let r2;
+        try { r2 = await remoto.gravar({ ficha: fl, pacote: daNuvem.pacote }, daNuvem.versao); } catch (e) { out.parou = String((e && e.message) || e || 'sem internet'); break; }
+        const nuvem = r2 && r2.ok ? { versao: r2.versao, em: agora } : { versao: daNuvem.versao, em: agora };
+        await local.por({ ...meu, marca: novaMarca(), ficha: { ...fl, nuvem }, pacote: daNuvem.pacote });
+        aoMarcar(id, nuvem);
+        if (r2 && r2.ok) { fila.tirar(id); out.enviados.push(id); } /* outro conflito no meio: continua na fila (tenta de novo) */
+        continue;
+      }
       const copia = await idCopiaLivre(local, id, agora);
       await local.por({ ...meu, id: copia, marca: novaMarca(), ficha: { ...semNuvem(meu.ficha), id: copia, nome: nomeCopiaEmConflito(meu.ficha.nome, quem), gravacao: 1, conflitoDe: id } }); /* v0.6.82: o Cwork não mostra a cópia em conflito como vigente */
       const nuvem = { versao: daNuvem.versao, em: agora };

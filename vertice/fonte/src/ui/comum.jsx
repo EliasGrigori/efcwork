@@ -134,7 +134,7 @@ export function Pergunta({ p, aoFechar }) {
   /* v0.6.36: janela própria de um editor (ex.: Texto para colunas), aberta pelo mesmo caminho da pergunta */
   if (p.Componente) return <p.Componente {...p.props} aoFechar={aoFechar} />;
   return (
-    <Janela titulo={p.titulo} icone={p.icone || (p.perigo ? 'lixeira' : 'pergunta')} aoFechar={aoFechar} rodape={(
+    <Janela titulo={p.titulo} classe="pergunta" icone={p.icone || (p.perigo ? 'lixeira' : 'pergunta')} aoFechar={aoFechar} rodape={(
       <>
         <button type="button" className="btn sm" onClick={aoFechar}>Voltar</button>
         <button type="button" className={'btn sm ' + (p.perigo ? 'perigo' : 'primary')} onClick={confirmar}>{p.confirmar || 'Confirmar'}</button>

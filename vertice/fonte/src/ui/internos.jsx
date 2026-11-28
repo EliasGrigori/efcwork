@@ -11,7 +11,9 @@ import { Situacao, dadosDoArquivo } from './gaveta.jsx';
 import './internos.css';
 import { SUBABAS, PODE_COMPARTILHAR, estadoDoc, linhasDoResumo, textoDoResumo, noDocumento } from '../ponte/ponte.js';
 import { camposDoLivro, divergencias } from '../ponte/campos.js';
-import { SUBABA_RECEBIDOS } from '../ponte/usarPonte.js';
+import { SUBABA_RECEBIDOS, podeSalvarNoCwork } from '../ponte/usarPonte.js';
+import { comoTirar } from '../nucleo/separar.js';
+import { ponteDoCwork } from '../nucleo/loginCwork.js';
 
 const copiar = async (texto, avisar, oQue) => {
   try { await navigator.clipboard.writeText(texto); avisar(`${oQue} copiado.`, { ic: 'check' }); } catch { avisar('Não deu para copiar aqui. Selecione o texto e use Ctrl+C.', { ic: 'aviso' }); }
@@ -125,7 +127,7 @@ export function DocsInternos({ fichas, estado, cx, acrescentar, editar, lendo, n
 
 /** Escolher a sub-aba e o código de um documento interno (e, vindo da página, qual arquivo). */
 export function JanelaInterno({ ficha, fichas, aoSalvar, aoFechar, depois }) {
-  const opcoes = useMemo(() => (ficha ? [ficha] : ativos(fichas || []).filter((f) => !f.pastaNome)), [ficha, fichas]);
+  const opcoes = useMemo(() => (ficha ? [ficha] : ativos(fichas || []).filter((f) => !f.pastaNome && f.tipo !== 'pdf')), [ficha, fichas]);
   const [id, setId] = useState(ficha ? ficha.id : (opcoes[0] && opcoes[0].id) || '');
   const atual = opcoes.find((f) => f.id === id);
   const [sub, setSub] = useState((ficha && SUBABAS.includes(ficha.pastaNome) && ficha.pastaNome) || SUBABAS[1]); /* v0.6.81: vindo de Recebidos do Cwork, começa numa das 5 pastas */
@@ -134,7 +136,7 @@ export function JanelaInterno({ ficha, fichas, aoSalvar, aoFechar, depois }) {
   return (
     <Janela titulo="Documento interno" icone="pasta" subtitulo={depois ? 'Escolha onde ele fica antes de ir para o Cwork' : 'Sub-aba e código'} aoFechar={aoFechar} classe="int-janela"
       rodape={<>
-        {ficha && ficha.pastaNome && <button type="button" className="btn sm" data-int-tirar onClick={() => aoSalvar(ficha, { pastaNome: '', codigo: '' })}>Tirar dos documentos internos</button>}
+        {ficha && ficha.pastaNome && <button type="button" className="btn sm" data-int-tirar onClick={() => aoSalvar(ficha, { pastaNome: '', codigo: '' })}>{comoTirar(ficha, !!ponteDoCwork(), podeSalvarNoCwork()).como === 'mover' ? 'Tirar desta pasta' : 'Tirar da rede'}</button>}
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
         <button type="button" className="btn sm primary" data-int-salvar disabled={!ok} onClick={() => aoSalvar(atual, { pastaNome: sub, codigo: codigo.trim() })}>{depois ? 'Salvar e compartilhar' : 'Salvar'}</button>
       </>}>
@@ -156,7 +158,7 @@ export function JanelaInterno({ ficha, fichas, aoSalvar, aoFechar, depois }) {
         <label className="campo"><span>Código (opcional, até 20 letras)</span>
           <input value={codigo} maxLength={20} placeholder="Ex.: FIC-01" data-int-codigo onChange={(ev) => setCodigo(ev.target.value)} />
         </label>
-        <small className="op-dica">O Cwork separa a tabela de impressos por esta sub-aba e mostra o código, quem editou, a data e a versão.</small>
+        <small className="op-dica">{atual && !atual.pastaNome ? 'Ao salvar, o arquivo sai das suas abas de edição e fica só em Documentos internos. ' : ''}O Cwork separa a tabela de impressos por esta sub-aba e mostra o código, quem editou, a data e a versão.</small>
       </div>
     </Janela>
   );
