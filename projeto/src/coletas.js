@@ -46,7 +46,7 @@ const coAtivas = () => S.coletas.filter(c => c.situacao !== 'cancelada' && CO_TX
 const coLabPrazo = lab => { const v = Number((((S.cfgCol || {}).labPrazo) || {})[lab]); return v > 0 ? v : CO_LAUDO_PADRAO; };
 const coLaudoLimite = c => coLabPrazo(c.lab) + CO_FOLGA;
 const coEncerrada = c => !!c && c.situacao !== 'cancelada' && c.compra === 'solicitado';
-const coRetroPend = id => S.aprov.some(a => a.tipo === 'envio_retro' && a.status === 'pendente' && a.payload && (a.payload.itens || []).some(x => x.id === id));
+const coRetroPend = (id, col) => S.aprov.some(a => a.tipo === 'envio_retro' && a.status === 'pendente' && a.payload && (a.payload.itens || []).some(x => x.id === id && (x.col || 'sv2_coletas') === (col || 'sv2_coletas'))); /* v0.6.55: o pedido diz a coleção (campo ou água) */
 const coOsPend = id => S.aprov.some(a => a.tipo === 'corrigir_os' && a.status === 'pendente' && a.payload && !a.payload.agua && (a.payload.ids || []).indexOf(id) >= 0);
 function coLaudoSit(c) { if (c.situacao === 'cancelada' || !c.enviado) return '—'; if (c.laudo) return 'Baixado'; return c.envio && coDif(c.envio, hojeISO()) > coLaudoLimite(c) && !(c.prazoLaudoAte && c.prazoLaudoAte >= hojeISO()) ? 'Atrasado' : 'Pendente'; }
 const coPrevisto = c => c.envio ? addDias(c.envio, coLabPrazo(c.lab)) : '';
@@ -85,8 +85,9 @@ TELAS.coletas = function (aba) {
   const ar = csArea('coletas'), t = ar.abas.find(x => x.id === aba) || ar.abas[0], r = coResumo();
   const ext = ''; /* v0.6.23: sem link para o EFClaudian (só na tela Início, pedido do Elias 20/11) */
   const pl = (n, um, mais) => n + ' ' + (n === 1 ? um : mais);
-  const meta = [r.naoenv ? metaPl(pl(r.naoenv, 'não enviada', 'não enviadas'), 'wa') : '', r.aguarda ? '<span>' + r.aguarda + ' aguardando laudo</span>' : '', r.atras ? metaPl(pl(r.atras, 'laudo atrasado', 'laudos atrasados'), 'cr', 'alerta') : ''].filter(Boolean);
-  const acoes = (t.id === 'envio' ? ddHTML('kt:vista', S.coEnvVista === 'lab' ? 'lab' : 'rem', [['rem', 'Remessas'], ['lab', 'Laboratórios']]) : '') + (coPode() && r.naoenv ? '<button type="button" class="bt pr" data-act="co-env">' + ic('sai') + 'Enviar</button>' : '') + ext;
+  const nne = r.naoenv + (typeof arNaoEnviadas === 'function' ? arNaoEnviadas().length : 0); /* v0.6.55: a água entra na conta das não enviadas */
+  const meta = [nne ? metaPl(pl(nne, 'não enviada', 'não enviadas'), 'wa') : '', r.aguarda ? '<span>' + r.aguarda + ' aguardando laudo</span>' : '', r.atras ? metaPl(pl(r.atras, 'laudo atrasado', 'laudos atrasados'), 'cr', 'alerta') : ''].filter(Boolean);
+  const acoes = (t.id === 'envio' ? ddHTML('kt:vista', S.coEnvVista === 'lab' ? 'lab' : 'rem', [['rem', 'Remessas'], ['lab', 'Laboratórios']]) : '') + (coPode() && (r.naoenv || (typeof arNaoEnviadas === 'function' && arNaoEnviadas().length)) ? '<button type="button" class="bt pr" data-act="co-env">' + ic('sai') + 'Enviar</button>' : '') + ext;
   if (t.id === 'cadastros') return ccTela(t); /* v0.6.40 (cadcol.js): todos os cadastros; Pontos de água continua em aguapj.js */
   if (t.id === 'agua') return agTela(t); /* v0.6.5 (agua.js) */
   if (t.id === 'plano') { /* v0.4.6 (plano.js) */
@@ -127,31 +128,33 @@ const cmpTxt = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR',
 function coRemessas() {
   const g = {}; coAtivas().forEach(c => { const k = coLoteK(c); if (k) (g[k] = g[k] || []).push(c); });
   return Object.keys(g).map(k => { const l = g[k], c0 = l[0], os = Array.from(new Set(l.map(c => c.os).filter(Boolean))), lau = l.filter(c => c.laudo).length, at = l.some(c => coLaudoSit(c) === 'Atrasado');
-    return { id: k, envio: c0.envio, lab: c0.lab || '', l: l, n: l.length, mats: Array.from(new Set(l.map(c => CO_TXT[c.tipo]))).join(', '), os: os.join(', '), nf: Array.from(new Set(l.map(c => c.nfEnvio).filter(Boolean))).join(', '), rastreio: Array.from(new Set(l.map(c => c.rastreio).filter(Boolean))).join(', '), cupom: l.some(c => c.cupomFoto), lau: lau, at: at, prev: coPrevisto(c0) }; })
+    return { id: k, envio: c0.envio, lab: c0.lab || '', l: l, n: l.length, mats: Array.from(new Set(l.map(c => CO_TXT[c.tipo]))).join(', '), tr: Array.from(new Set(l.map(c => c.transporte).filter(Boolean))).map(coTranspTxt).join(', '), os: os.join(', '), nf: Array.from(new Set(l.map(c => c.nfEnvio).filter(Boolean))).join(', '), rastreio: Array.from(new Set(l.map(c => c.rastreio).filter(Boolean))).join(', '), cupom: l.some(c => c.cupomFoto), lau: lau, at: at, prev: coPrevisto(c0) }; })
     .sort((a, b) => String(b.envio).localeCompare(String(a.envio)) || cmpTxt(a.lab, b.lab));
 }
 function coTabRemessas() {
-  return tbHTML({ id: 'co-rem', titulo: 'Remessas', unidade: 'remessas', linhas: coRemessas(), teto: coTeto() ? { n: CO_LIM, act: 'co-tudo', de: 'amostras' } : null, aoClicar: coAbreLote, selecionado: S._coSel, buscaDica: 'Buscar laboratório, O.S, NF ou rastreio',
-    busca: r => [r.lab, r.os, r.nf, r.rastreio, r.mats].join(' '),
-    filtros: [{ k: 'sit', rot: 'Situação', opcoes: [['semos', 'Sem O.S'], ['semnf', 'Sem NF do envio'], ['semras', 'Sem rastreio'], ['laudo', 'Faltam laudos'], ['atras', 'Laudo atrasado'], ['ok', 'Todos os laudos baixados']], teste: (r, v) => v === 'semos' ? !r.os : v === 'semnf' ? !r.nf : v === 'semras' ? !r.rastreio : v === 'laudo' ? r.lau < r.n : v === 'atras' ? r.at : r.lau === r.n }],
+  return tbHTML({ id: 'co-rem', titulo: 'Remessas', unidade: 'remessas', linhas: coRemessas().concat(typeof arRemessas === 'function' ? arRemessas() : []).sort((a, b) => String(b.envio).localeCompare(String(a.envio)) || cmpTxt(a.lab, b.lab)), teto: coTeto() || (typeof agTeto === 'function' && agTeto()) ? { n: CO_LIM, act: 'co-rem-tudo', de: 'amostras' } : null, aoClicar: coAbreLote, selecionado: S._coSel, buscaDica: 'Buscar laboratório, O.S, NF, rastreio ou transporte',
+    busca: r => [r.lab, r.os, r.nf, r.rastreio, r.mats, r.tr].join(' '),
+    filtros: [{ k: 'sit', rot: 'Situação', opcoes: [['semos', 'Sem O.S'], ['semnf', 'Sem NF do envio'], ['semras', 'Sem rastreio'], ['laudo', 'Faltam laudos'], ['atras', 'Laudo atrasado'], ['ok', 'Todos os laudos baixados']], teste: (r, v) => v === 'semos' ? !r.os : v === 'semnf' ? !r.nf : v === 'semras' ? !r.rastreio && (!r.tr || /Correios/.test(r.tr)) : v === 'laudo' ? r.lau < r.n : v === 'atras' ? r.at : r.lau === r.n }],
     cols: [
       { k: 'env', rot: 'Envio', tipo: 'data', v: r => r.envio, cls: 'forte' },
       { k: 'lab', rot: 'Laboratório', fixa: true, v: r => r.lab },
       { k: 'n', rot: 'Amostras', tipo: 'num', v: r => r.n },
       { k: 'mats', rot: 'Materiais', v: r => r.mats },
+      { k: 'tr', rot: 'Transporte', v: r => r.tr || '' },
       { k: 'os', rot: 'O.S', v: r => r.os },
       { k: 'nf', rot: 'NF do envio', v: r => r.nf },
       { k: 'ras', rot: 'Rastreio', v: r => r.rastreio },
       { k: 'cup', rot: 'Cupom', v: r => r.cupom ? 'sim' : '', html: r => r.cupom ? ic('imagem') : '' },
-      { k: 'lau', rot: 'Laudos', v: r => r.lau + '/' + r.n, html: r => alPill(r.lau + ' de ' + r.n, r.lau === r.n ? 'ok' : r.at ? 'cr' : '') },
+      { k: 'lau', rot: 'Laudos', v: r => r.lau + '/' + r.n, /* água: resultados registrados */ html: r => alPill(r.lau + ' de ' + r.n, r.lau === r.n ? 'ok' : r.at ? 'cr' : '') },
       { k: 'prev', rot: 'Laudo previsto', tipo: 'data', v: r => r.lau === r.n ? '' : r.prev }] });
 }
 
 /* ---------- gavetas ---------- */
 function coAnexosHTML(l, k) {
-  const c0 = l[0], nf = Array.from(new Set(l.map(c => c.nfEnvio).filter(Boolean))), ras = Array.from(new Set(l.map(c => c.rastreio).filter(Boolean))), cup = Array.from(new Set(l.map(c => c.cupomFoto).filter(Boolean)));
-  if (!nf.length && !ras.length && !cup.length && !c0.obsEnvio) return '<p class="gv-h">Envio · NF, cupom e rastreio</p><p class="co-nada">Nada anexado ainda.' + (coPode() ? ' Use o ícone da foto no topo para anexar.' : '') + '</p>';
+  const tr = Array.from(new Set(l.map(c => c.transporte).filter(Boolean))), c0 = l[0], nf = Array.from(new Set(l.map(c => c.nfEnvio).filter(Boolean))), ras = Array.from(new Set(l.map(c => c.rastreio).filter(Boolean))), cup = Array.from(new Set(l.map(c => c.cupomFoto).filter(Boolean)));
+  if (!tr.length && !nf.length && !ras.length && !cup.length && !c0.obsEnvio) return '<p class="gv-h">Envio · NF, cupom e rastreio</p><p class="co-nada">Nada anexado ainda.' + (coPode() ? ' Use o ícone da foto no topo para anexar.' : '') + '</p>';
   return '<p class="gv-h">Envio · NF, cupom e rastreio</p><div class="co-anx">' +
+    (tr.length ? '<div class="co-ax"><small>Transporte</small><b>' + esc(tr.map(coTranspTxt).join(', ')) + '</b></div>' : '') +
     '<div class="co-ax"><small>NF do envio</small><b>' + esc(nf.join(', ') || '—') + '</b></div>' +
     '<div class="co-ax"><small>Rastreio</small><b>' + esc(ras.join(', ') || '—') + '</b>' + (ras.length ? '<button type="button" class="bt lk" data-act="co-ras" data-v="' + esc(ras[0]) + '">' + ic('externo') + 'Abrir nos Correios</button>' : '') + '</div>' +
     '<div class="co-ax"><small>Cupom dos Correios</small>' + (cup.length ? cup.map(f => '<button type="button" class="co-cup" data-act="co-foto" data-id="' + esc(f) + '" aria-label="Ver o cupom"><img data-cofoto="' + esc(f) + '" alt="Cupom dos Correios"></button>').join('') : '<b>—</b>') + '</div>' +
@@ -172,6 +175,7 @@ function coAbre(id) {
   render();
 }
 function coAbreLote(k) {
+  if (typeof remAgua === 'function' && remAgua(k)) { S._coSel = k; return arAbreLote(k); } /* v0.6.55: remessa de água na mesma tabela */
   S._coSel = k; gvAbrir(() => {
     const l = coLote(k); if (!l.length) return null; const c0 = l[0], lau = l.filter(c => c.laudo).length, at = l.filter(c => coLaudoSit(c) === 'Atrasado').length, pode = coPode(), aberta = l.some(c => !coEncerrada(c));
     return { ico: 'caixa', cabAcoes: (typeof etIcRemessa === 'function' ? etIcRemessa(k) : '') + (pode ? ktPapBt(k) + coAnxBt(k) : ''), sub: 'Remessa · ' + fmtD(c0.envio), titulo: c0.lab || 'Sem laboratório', pill: alPill(lau === l.length ? 'Laudos baixados' : at ? at + ' laudo(s) atrasado(s)' : 'Aguardando laudos', lau === l.length ? 'ok' : at ? 'cr' : ''),
@@ -218,35 +222,49 @@ const coParaCorrecao = () => { const s = supsOf(S.user).filter(id => isSup(userB
 
 /* ---- Enviar (remessa) ---- */
 const coNaoEnviadas = () => coAtivas().filter(c => !c.enviado && !coRetroPend(c.id)).sort((a, b) => cmpTxt(a.tipo, b.tipo) || String(a.data).localeCompare(String(b.data)) || cmpTxt(coNome(a), coNome(b)));
+/* v0.6.55: o Enviar também leva as coletas de água (chave 'a:<id>'); água vai sempre em remessa separada (decisão de 28/11) */
+const CO_MAT_ENV = CO_MAT.concat([['AGUA', 'Água']]);
+const CO_TRANSP = [['correios', 'Correios'], ['linha', 'Carro de linha'], ['transportadora', 'Transportadora'], ['mao', 'Em mão']];
+const coTranspTxt = v => ((CO_TRANSP.find(x => x[0] === v) || [])[1]) || '';
+const coEnvItens = () => coNaoEnviadas().map(c => ({ k: c.id, c: c, agua: false, tipo: c.tipo, nome: coNome(c), sub: [CO_TXT[c.tipo], c.sigla || c.analiseNome, c.lab, 'coleta ' + fmtD(c.data)].filter(Boolean).join(' · ') }))
+  .concat((typeof arNaoEnviadas === 'function' ? arNaoEnviadas() : []).map(c => ({ k: 'a:' + c.id, c: c, agua: true, tipo: 'AGUA', nome: c.pontoNome || 'Coleta de água', sub: ['Água', c.analiseNome, c.lab, 'coleta ' + fmtD(c.data)].filter(Boolean).join(' · ') })));
 LC_FORM.coenv = f => {
-  const l = coNaoEnviadas().filter(c => !f.mat || c.tipo === f.mat), sel = coNaoEnviadas().filter(c => f.sel[c.id]), labs = coLabs();
-  const porLab = {}; sel.forEach(c => { const x = f.lab || c.lab || '(sem laboratório)'; porLab[x] = (porLab[x] || 0) + 1; });
+  const tudo = coEnvItens(), l = tudo.filter(x => !f.mat || x.tipo === f.mat), sel = tudo.filter(x => f.sel[x.k]), labs = coLabs();
+  const porLab = {}; sel.forEach(x => { const n = (f.lab || x.c.lab || '(sem laboratório)') + (x.agua ? ' (água)' : ''); porLab[n] = (porLab[n] || 0) + 1; });
+  const mistura = sel.some(x => x.agua) && sel.some(x => !x.agua);
   return { ico: 'sai', sub: 'Remessa · ' + S.user.nome, titulo: 'Enviar amostras', corpo: lcMsg() +
-    '<div class="cb-selh"><p class="gv-h">1 · Amostras · <span id="co-n">' + sel.length + ' marcada(s)</span></p>' + ddHTML('lc:comat', f.mat || '', [['', 'Todos os materiais']].concat(CO_MAT)) + '</div>' +
+    '<div class="cb-selh"><p class="gv-h">1 · Amostras · <span id="co-n">' + sel.length + ' marcada(s)' + (f.mat && sel.some(x => x.tipo !== f.mat) ? ' (' + sel.filter(x => x.tipo !== f.mat).length + ' fora deste filtro)' : '') + '</span></p>' + ddHTML('lc:comat', f.mat || '', [['', 'Todos os materiais']].concat(CO_MAT_ENV)) + '</div>' +
     '<div class="co-selb"><button type="button" class="bt lk" data-act="co-todas">Marcar as ' + l.length + ' da lista</button><button type="button" class="bt lk" data-act="co-limpa">Limpar</button></div>' +
-    '<div class="fm-pk"><div class="fm-pkl co-pkl">' + (l.length ? l.map(c => { const on = !!f.sel[c.id]; return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="co-ck" data-id="' + esc(c.id) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(coNome(c)) + '</b><small>' + esc([CO_TXT[c.tipo], c.sigla || c.analiseNome, c.lab, 'coleta ' + fmtD(c.data)].filter(Boolean).join(' · ')) + '</small></span></button>'; }).join('') : '<p class="cg-ob">Nenhuma amostra para enviar' + (f.mat ? ' deste material' : '') + '.</p>') + '</div></div>' +
-    (sel.length ? '<p class="cg-ob">' + Object.keys(porLab).sort().map(x => esc(x) + ': ' + porLab[x]).join(' · ') + (Object.keys(porLab).length > 1 ? ' · cada laboratório vira uma remessa' : '') + '</p>' : '') +
+    '<div class="fm-pk"><div class="fm-pkl co-pkl">' + (l.length ? l.map(x => { const on = !!f.sel[x.k]; return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="co-ck" data-id="' + esc(x.k) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(x.nome) + '</b><small>' + esc(x.sub) + '</small></span></button>'; }).join('') : '<p class="cg-ob">Nenhuma amostra para enviar' + (f.mat ? ' deste material' : '') + '.</p>') + '</div></div>' +
+    (sel.length ? '<p class="cg-ob">' + Object.keys(porLab).sort().map(x => esc(x) + ': ' + porLab[x]).join(' · ') + (Object.keys(porLab).length > 1 ? ' · cada laboratório vira uma remessa' : '') + (mistura ? ' · a água vai em remessa separada' : '') + '</p>' : '') +
     '<p class="gv-h">2 · Envio</p><div class="fm-g">' + lcBl('Data do envio', lcData('data', f.data, true)) + lcBl('Laboratório', ddHTML('lc:colab', f.lab || '', [['', 'O de cada amostra']].concat(labs.map(x => [x, x])))) + '</div>' +
     (f.data && f.data < hojeISO() ? lcAv('Data anterior a hoje: ' + (isSup(S.user) ? 'o Administrador e os superiores são avisados.' : 'fica aguardando a confirmação do Líder ★ ou do Administrador; as amostras continuam como não enviadas até lá.'), 'wa') : '') +
-    '<p class="gv-h">3 · NF, cupom e rastreio <small>pode deixar para depois</small></p><div class="fm-g">' + lcBl('NF do envio', lcIn('nf', f.nf, ' placeholder="Correios, se o pacote foi com nota"')) + lcBl('Código de rastreio', lcIn('rastreio', f.rastreio, ' placeholder="Ex.: AB123456789BR" autocapitalize="characters"')) + '</div>' +
+    '<p class="gv-h">3 · Transporte, NF, cupom e rastreio <small>pode deixar para depois</small></p>' + coTranspBl(f) +
     coCupomBl(f) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
-    rodape: lcPe('co-env-ok', sel.length ? 'Enviar ' + sel.length + ' amostra(s)' : 'Enviar') };
+    rodape: lcPe('co-env-ok', sel.length ? 'Enviar ' + sel.length + (sel.every(x => x.agua) ? ' coleta(s)' : ' amostra(s)') : 'Enviar') };
 };
+/* transporte + NF + rastreio (o rastreio só em Correios) */
+const coTranspBl = f => '<div class="fm-g">' + lcBl('Transporte', ddHTML('lc:cotr', f.tr || '', [['', 'Escolha']].concat(CO_TRANSP))) + lcBl('NF do envio', lcIn('nf', f.nf, ' placeholder="se foi com nota"')) + '</div>' +
+  (f.tr === 'correios' ? '<div class="fm-g">' + lcBl('Código de rastreio', lcIn('rastreio', f.rastreio, ' placeholder="Ex.: AB123456789BR" autocapitalize="characters"')) + '</div>' : '');
 async function coEnvOk() {
   const f = S.fm; if (!f || !coPode()) return;
-  const cs = coNaoEnviadas().filter(c => f.sel[c.id]); if (!cs.length) return lcErro('Marque pelo menos uma amostra.');
+  const its = coEnvItens().filter(x => f.sel[x.k]), cs = its.filter(x => !x.agua).map(x => x.c), ws = its.filter(x => x.agua).map(x => x.c); if (!its.length) return lcErro('Marque pelo menos uma amostra.');
   const data = f.data; if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) return lcErro('Informe a data do envio.');
   if (data > addDias(hojeISO(), CO_ENVIO_FRENTE)) return lcErro('A data do envio pode ser no máximo ' + CO_ENVIO_FRENTE + ' dias à frente.');
-  const antes = cs.filter(c => c.data && data < c.data); if (antes.length) return lcErro('O envio não pode ser antes da coleta: ' + antes.slice(0, 3).map(c => coNome(c) + ' (' + fmtD(c.data) + ')').join(', ') + (antes.length > 3 ? '…' : '') + '.');
-  const semLab = cs.filter(c => !(f.lab || c.lab)); if (semLab.length) return lcErro(semLab.length + ' amostra(s) sem laboratório: escolha um laboratório.');
-  const ras = String(f.rastreio || '').trim().toUpperCase().replace(/\s+/g, ''), nf = String(f.nf || '').trim(), obs = String(f.obs || '').trim();
+  const nm = c => c.pontoNome || coNome(c), todos = cs.concat(ws);
+  const antes = todos.filter(c => c.data && data < c.data); if (antes.length) return lcErro('O envio não pode ser antes da coleta: ' + antes.slice(0, 3).map(c => nm(c) + ' (' + fmtD(c.data) + ')').join(', ') + (antes.length > 3 ? '…' : '') + '.');
+  const semLab = todos.filter(c => !(f.lab || c.lab)); if (semLab.length) return lcErro(semLab.length + ' amostra(s) sem laboratório: escolha um laboratório.');
+  if (ws.length && data > hojeISO()) return lcErro('A coleta de água não pode ter envio depois de hoje (ela vai no mesmo dia: prazo de 24 h).'); /* revisor da v0.6.55: a regra da água (agEnvOk) */
+  const laudoAntes = ws.filter(c => c.laudoEm && c.laudoEm < data); if (laudoAntes.length) return lcErro('O envio não pode ser depois da data do laudo: ' + laudoAntes.slice(0, 3).map(c => c.pontoNome + ' (laudo ' + fmtD(c.laudoEm) + ')').join(', ') + '.');
+  const ras = f.tr === 'correios' ? String(f.rastreio || '').trim().toUpperCase().replace(/\s+/g, '') : '', nf = String(f.nf || '').trim(), obs = String(f.obs || '').trim();
   if (!lcTravar()) return;
   try {
-    const foto = await coGravaCupom(f, cs.map(c => c.id));
-    const patchDe = c => { const o = { enviado: true, envio: data, lab: f.lab || c.lab }; if (nf) o.nfEnvio = nf; if (obs) o.obsEnvio = obs; if (ras) o.rastreio = ras; if (foto) o.cupomFoto = foto; return o; };
+    const foto = await coGravaCupom(f, todos.map(c => c.id));
+    const patchDe = c => { const o = { enviado: true, envio: data, lab: f.lab || c.lab }; if (f.tr) o.transporte = f.tr; if (nf) o.nfEnvio = nf; if (obs) o.obsEnvio = obs; if (ras) o.rastreio = ras; if (foto) o.cupomFoto = foto; return o; };
+    const patchAg = c => { const o = patchDe(c); delete o.enviado; return o; }; /* a coleta de água guarda só a data do envio (sem "enviado") */
     if (data < hojeISO() && !isSup(S.user)) {
-      const resumo = cs.length + ' amostra(s): ' + cs.slice(0, 6).map(coNome).join(', ') + (cs.length > 6 ? '…' : '') + ' · envio em ' + fmtD(data);
-      const aid = await Aprov.pedir({ tipo: 'envio_retro', titulo: 'Envio com data retroativa (' + fmtD(data) + ')', descricao: resumo, refTipo: 'coleta', refId: cs[0].id, payload: { itens: cs.map(c => ({ id: c.id, patch: patchDe(c) })), data: data, resumo: resumo }, para: coParaCorrecao() });
+      const resumo = todos.length + ' amostra(s): ' + todos.slice(0, 6).map(nm).join(', ') + (todos.length > 6 ? '…' : '') + ' · envio em ' + fmtD(data);
+      const aid = await Aprov.pedir({ tipo: 'envio_retro', titulo: 'Envio com data retroativa (' + fmtD(data) + ')', descricao: resumo, refTipo: 'coleta', refId: todos[0].id, payload: { itens: cs.map(c => ({ id: c.id, patch: patchDe(c) })).concat(ws.map(c => ({ id: c.id, col: 'sv2_aguacol', patch: patchAg(c) }))), data: data, resumo: resumo }, para: coParaCorrecao() });
       if (!aid) return lcErro('Não foi possível enviar o pedido.');
       lcFim(); aviso('Data retroativa: pedido enviado. As amostras ficam como não enviadas até o Líder ★ ou o Administrador confirmar.'); return;
     }
@@ -254,9 +272,13 @@ async function coEnvOk() {
       const o = patchDe(c); await Data.col('sv2_coletas').update(c.id, o);
       Audit.log({ acao: 'envio_coleta', entidade: 'coleta', entidadeId: c.id, resumo: 'Remessa: ' + CO_TXT[c.tipo] + ' ' + coNome(c) + ' enviada em ' + fmtD(data) + ' · ' + o.lab, antes: { enviado: !!c.enviado, envio: c.envio || '', lab: c.lab || '' }, depois: o });
     }
-    if (data < hojeISO()) coAvisaRetro(cs.length, data, S.user.nome, '');
-    lcFim(); aviso(cs.length + ' amostra(s) enviada(s).');
-    ktDepoisEnvio(Array.from(new Set(cs.map(c => data + '|' + (f.lab || c.lab || ''))))); /* v0.6.10: papéis do envio (rótulo, ficha, custódia) */
+    for (const c of ws) {
+      const o = patchAg(c); await Data.col('sv2_aguacol').update(c.id, o);
+      Audit.log({ acao: 'alterar_coleta_agua', entidade: 'coleta_agua', entidadeId: c.id, resumo: 'Remessa de água: ' + c.pontoNome + ' enviada em ' + fmtD(data) + ' · ' + o.lab + (f.tr ? ' · ' + coTranspTxt(f.tr) : ''), antes: { envio: c.envio || '', lab: c.lab || '' }, depois: o });
+    }
+    if (data < hojeISO()) coAvisaRetro(todos.length, data, S.user.nome, '');
+    lcFim(); aviso(todos.length + ' amostra(s) enviada(s).');
+    ktDepoisEnvio(Array.from(new Set(cs.map(c => data + '|' + (f.lab || c.lab || '')).concat(ws.map(c => 'agua:' + data + '|' + (f.lab || c.lab || '')))))); /* v0.6.10: papéis do envio (rótulo, ficha, custódia); v0.6.55: água também */
   } catch (e) { lcErro(svErro(e)); }
 }
 function coAvisaRetro(n, data, quem, confirmou) {
@@ -267,10 +289,10 @@ function coAvisaRetro(n, data, quem, confirmou) {
 APROV_APLICA.envio_retro = async (p, aprov) => {
   let n = 0;
   for (const it of (p.itens || [])) {
-    const c = S.coletas.find(x => x.id === it.id); if (!c || c.situacao === 'cancelada' || coEncerrada(c)) continue;
+    const ag = it.col === 'sv2_aguacol', c = ag ? (S.aguacol || []).find(x => x.id === it.id) : S.coletas.find(x => x.id === it.id); if (!c || c.situacao === 'cancelada' || (!ag && coEncerrada(c)) || (ag && c.envio && !it.corr)) continue;
     const antes = {}; Object.keys(it.patch).forEach(k => { antes[k] = c[k] == null ? '' : c[k]; });
-    await Data.col('sv2_coletas').update(c.id, it.patch);
-    Audit.log({ acao: 'envio_coleta', entidade: 'coleta', entidadeId: c.id, resumo: 'Envio retroativo (' + fmtD(p.data) + ') confirmado: ' + (CO_TXT[c.tipo] || '') + ' ' + coNome(c) + (aprov ? ' · pedido de ' + aprov.solicitanteNome : ''), antes: antes, depois: it.patch, autorizadoPor: S.user.nome });
+    await Data.col(ag ? 'sv2_aguacol' : 'sv2_coletas').update(c.id, it.patch);
+    Audit.log({ acao: ag ? 'alterar_coleta_agua' : 'envio_coleta', entidade: ag ? 'coleta_agua' : 'coleta', entidadeId: c.id, resumo: 'Envio retroativo (' + fmtD(p.data) + ') confirmado: ' + (ag ? 'água ' + (c.pontoNome || '') : (CO_TXT[c.tipo] || '') + ' ' + coNome(c)) + (aprov ? ' · pedido de ' + aprov.solicitanteNome : ''), antes: antes, depois: it.patch, autorizadoPor: S.user.nome });
     n++;
   }
   if (aprov) coAvisaRetro(n, p.data, aprov.solicitanteNome, S.user.nome);
@@ -281,33 +303,34 @@ APROV_APLICA.envio_retro = async (p, aprov) => {
    Regra para TODO lançamento em remessa (O.S, laudo, NF/cupom/rastreio): sugere lançar em todas as que ainda não têm; se não, escolher
    quais; ao lançar de novo, pergunta igual, só com as que continuam sem. ---- */
 function coAlvoHTML(f, cand, rot) {
-  if (cand.length <= 1) return cand.length ? '<p class="cg-ob">Vale para: <b>' + esc(coNome(cand[0])) + '</b> · ' + esc([CO_TXT[cand[0].tipo], cand[0].sigla || cand[0].analiseNome].filter(Boolean).join(' · ')) + '</p>' : '';
+  if (cand.length <= 1) return cand.length ? '<p class="cg-ob">Vale para: <b>' + esc(cand[0].pontoNome || coNome(cand[0])) + '</b> · ' + esc([cand[0].pontoNome ? 'Água' : CO_TXT[cand[0].tipo], cand[0].sigla || cand[0].analiseNome].filter(Boolean).join(' · ')) + '</p>' : '';
   const n = cand.filter(c => f.sel[c.id]).length;
   return lcBl('Lançar em', ddHTML('lc:coalvo', f.alvo, [['todas', 'Todas as ' + cand.length + ' ' + rot], ['escolher', 'Escolher quais']])) +
-    (f.alvo === 'escolher' ? '<div class="cb-selh"><p class="gv-h">Amostras · <span id="co-n">' + n + ' marcada(s)</span></p></div><div class="fm-pk"><div class="fm-pkl co-pkl">' + cand.map(c => { const on = !!f.sel[c.id], at = coLaudoSit(c) === 'Atrasado' && !c.laudo; return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="co-ck" data-id="' + esc(c.id) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(coNome(c)) + '</b><small>' + esc([CO_TXT[c.tipo], c.sigla || c.analiseNome, c.os ? 'O.S ' + c.os : '', c.rastreio ? 'rastreio ' + c.rastreio : ''].filter(Boolean).join(' · ')) + '</small></span>' + (at ? alPill('atrasado', 'cr') : '') + '</button>'; }).join('') + '</div></div>' : '');
+    (f.alvo === 'escolher' ? '<div class="cb-selh"><p class="gv-h">Amostras · <span id="co-n">' + n + ' marcada(s)</span></p></div><div class="fm-pk"><div class="fm-pkl co-pkl">' + cand.map(c => { const on = !!f.sel[c.id], at = coLaudoSit(c) === 'Atrasado' && !c.laudo; return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="co-ck" data-id="' + esc(c.id) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(c.pontoNome || coNome(c)) + '</b><small>' + esc([c.pontoNome ? 'Água' : CO_TXT[c.tipo], c.sigla || c.analiseNome, c.os ? 'O.S ' + c.os : '', c.rastreio ? 'rastreio ' + c.rastreio : ''].filter(Boolean).join(' · ')) + '</small></span>' + (at ? alPill('atrasado', 'cr') : '') + '</button>'; }).join('') + '</div></div>' : '');
 }
 const coAlvos = (f, cand) => cand.length <= 1 || f.alvo !== 'escolher' ? cand : cand.filter(c => f.sel[c.id]);
 const coSemAnexo = c => !c.nfEnvio && !c.rastreio && !c.cupomFoto;
 
 /* ---- NF, cupom e rastreio (a qualquer momento) ---- */
-const coAnxCand = f => { const l = coLote(f.lk), s = l.filter(coSemAnexo); return f.modo === 'todas' || !s.length ? l : s; };
-LC_FORM.coanx = f => { const l = coLote(f.lk); if (!l.length) return null; const c0 = l[0], cand = coAnxCand(f), sem = l.filter(coSemAnexo).length;
+const coLoteReg = k => typeof remAgua === 'function' && remAgua(k) ? arColetas(k) : coLote(k); /* v0.6.55: a remessa de água guarda NF, cupom e rastreio nas coletas dela */
+const coAnxCand = f => { const l = coLoteReg(f.lk), s = l.filter(coSemAnexo); return f.modo === 'todas' || !s.length ? l : s; };
+LC_FORM.coanx = f => { const l = coLoteReg(f.lk); if (!l.length) return null; const c0 = l[0], cand = coAnxCand(f), sem = l.filter(coSemAnexo).length;
   return { ico: 'imagem', sub: 'Remessa · ' + fmtD(c0.envio) + ' · ' + (c0.lab || ''), titulo: 'NF, cupom e rastreio', corpo: lcMsg() +
     (sem && sem < l.length ? lcAv(sem + ' de ' + l.length + ' amostra(s) ainda sem NF, cupom ou rastreio.' + (f.modo === 'todas' ? '' : ' <button type="button" class="bt lk" data-act="co-anx-todas">Mostrar todas</button>')) : !sem ? lcAv('Todas já têm algo anexado: aqui você corrige ou completa. Pode anexar a qualquer momento, mesmo depois do laudo.') : '') +
     coAlvoHTML(f, cand, sem && f.modo !== 'todas' ? 'sem anexo' : 'da remessa') +
-    '<div class="fm-g">' + lcBl('NF do envio', lcIn('nf', f.nf, ' placeholder="Correios, se o pacote foi com nota"')) + lcBl('Código de rastreio', lcIn('rastreio', f.rastreio, ' placeholder="Ex.: AB123456789BR" autocapitalize="characters"')) + '</div>' + coCupomBl(f) + lcBl('Observação do envio', lcIn('obs', f.obs, ' placeholder="opcional"')),
+    coTranspBl(f) + coCupomBl(f) + lcBl('Observação do envio', lcIn('obs', f.obs, ' placeholder="opcional"')),
     rodape: lcPe('co-anx-ok', 'Guardar') }; };
 async function coAnxOk() {
   const f = S.fm, l = coAlvos(f, coAnxCand(f)); if (!coPode()) return; if (!l.length) return lcErro('Marque pelo menos uma amostra.');
-  const ras = String(f.rastreio || '').trim().toUpperCase().replace(/\s+/g, ''), nf = String(f.nf || '').trim(), obs = String(f.obs || '').trim();
+  const ras = f.tr === 'correios' ? String(f.rastreio || '').trim().toUpperCase().replace(/\s+/g, '') : '', nf = String(f.nf || '').trim(), obs = String(f.obs || '').trim(), col = typeof remAgua === 'function' && remAgua(f.lk) ? 'sv2_aguacol' : 'sv2_coletas';
   if (!lcTravar()) return;
   try {
     const foto = await coGravaCupom(f, l.map(c => c.id)); let n = 0;
     for (const c of l) {
-      const o = {}; if (nf !== (c.nfEnvio || '')) o.nfEnvio = nf; if (ras !== (c.rastreio || '')) o.rastreio = ras; if (obs !== (c.obsEnvio || '')) o.obsEnvio = obs; if (foto) o.cupomFoto = foto;
+      const o = {}; if (f.trMudou && (f.tr || '') !== (c.transporte || '')) o.transporte = f.tr || ''; /* revisor: só troca o transporte se a pessoa mexeu nele */ if (nf !== (c.nfEnvio || '')) o.nfEnvio = nf; if (ras !== (c.rastreio || '')) o.rastreio = ras; if (obs !== (c.obsEnvio || '')) o.obsEnvio = obs; if (foto) o.cupomFoto = foto;
       if (!Object.keys(o).length) continue; const antes = {}; Object.keys(o).forEach(k => { antes[k] = c[k] == null ? '' : c[k]; });
-      await Data.col('sv2_coletas').update(c.id, o); n++;
-      Audit.log({ acao: 'envio_coleta', entidade: 'coleta', entidadeId: c.id, resumo: 'Envio de ' + fmtD(c.envio) + ' · ' + (c.lab || '') + ': ' + Object.keys(o).map(k => ({ nfEnvio: 'NF', rastreio: 'rastreio', obsEnvio: 'observação', cupomFoto: 'cupom' }[k])).join(', ') + ' · ' + coNome(c), antes: antes, depois: o });
+      await Data.col(col).update(c.id, o); n++;
+      Audit.log({ acao: col === 'sv2_aguacol' ? 'alterar_coleta_agua' : 'envio_coleta', entidade: col === 'sv2_aguacol' ? 'coleta_agua' : 'coleta', entidadeId: c.id, resumo: 'Envio de ' + fmtD(c.envio) + ' · ' + (c.lab || '') + ': ' + Object.keys(o).map(k => ({ transporte: 'transporte', nfEnvio: 'NF', rastreio: 'rastreio', obsEnvio: 'observação', cupomFoto: 'cupom' }[k])).join(', ') + ' · ' + (c.pontoNome || coNome(c)), antes: antes, depois: o });
     }
     lcFim(); aviso(n ? 'Guardado em ' + n + ' amostra(s).' : 'Nada mudou.');
   } catch (e) { lcErro(svErro(e)); }
@@ -364,7 +387,7 @@ async function coLaudoOk() {
 }
 
 /* ---------- eventos ---------- */
-DD_AO.lc = (function (ant) { return (k, v) => { const f = S.fm; if (f && (k === 'comat' || k === 'colab' || k === 'coalvo')) { if (k === 'comat') f.mat = v; else if (k === 'colab') f.lab = v; else f.alvo = v; f.sujo = true; f.msg = ''; gvDesenha(true); return; } ant(k, v); }; })(DD_AO.lc);
+DD_AO.lc = (function (ant) { return (k, v) => { const f = S.fm; if (f && (k === 'comat' || k === 'colab' || k === 'coalvo' || k === 'cotr')) { if (k === 'comat') f.mat = v; else if (k === 'colab') f.lab = v; else if (k === 'cotr') { f.tr = v; f.trMudou = true; } else f.alvo = v; f.sujo = true; f.msg = ''; gvDesenha(true); return; } ant(k, v); }; })(DD_AO.lc);
 document.addEventListener('change', e => {
   const t = e.target; if (!(t && t.hasAttribute && t.hasAttribute('data-cofile')) || !S.fm) return; const a = t.files && t.files[0]; if (!a) return;
   coFotoReduz(a).then(u => { if (!S.fm) return; S.fm.cupom = u; S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); }).catch(er => lcErro(er.message));
@@ -375,13 +398,14 @@ document.addEventListener('click', ev => {
   const t = ev.target.closest && ev.target.closest('[data-act^="co-"]'); if (!t) return;
   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id'), k = t.getAttribute('data-k'), f = S.fm, vol = S.gv && !S.gvForm ? S.gv : null, volta = vol ? () => gvAbrir(vol) : null;
   if (a === 'co-tudo') { coTudo(); return; }
-  if (a === 'co-env') { if (!coPode()) return; const sel = {}; if (id) sel[id] = true; lcAbrir({ k: 'coenv', sel: sel, mat: id ? ((S.coletas.find(x => x.id === id) || {}).tipo || '') : '', data: hojeISO(), lab: '', nf: '', rastreio: '', obs: '', cupom: '' }, volta); }
+  if (a === 'co-rem-tudo') { coTudo(); if (typeof agTudo === 'function') agTudo(); return; } /* revisor da v0.6.55: as remessas de água também */
+  if (a === 'co-env') { if (!coPode()) return; const sel = {}; if (id) sel[id] = true; const ag = String(id || '').indexOf('a:') === 0 || t.getAttribute('data-mat') === 'AGUA'; lcAbrir({ k: 'coenv', sel: sel, mat: ag ? 'AGUA' : id ? ((S.coletas.find(x => x.id === id) || {}).tipo || '') : '', tr: ag ? 'linha' : 'correios', data: hojeISO(), /* v0.6.55: campo vai pelos Correios, água de carro de linha (o Elias troca) */ lab: '', nf: '', rastreio: '', obs: '', cupom: '' }, volta); }
   else if (a === 'co-ck' && f) { f.sel[id] = !f.sel[id]; f.sujo = true; t.classList.toggle('on', f.sel[id]); t.setAttribute('aria-pressed', f.sel[id]); t.querySelector('.cb-box').innerHTML = f.sel[id] ? ic('ok') : ''; if (f.k === 'coenv') gvDesenha(true); else { const n = $('#co-n'); if (n) n.textContent = Object.keys(f.sel).filter(x => f.sel[x]).length + ' marcada(s)'; } }
-  else if (a === 'co-todas' && f) { coNaoEnviadas().filter(c => !f.mat || c.tipo === f.mat).forEach(c => { f.sel[c.id] = true; }); f.sujo = true; gvDesenha(true); }
+  else if (a === 'co-todas' && f) { coEnvItens().filter(x => !f.mat || x.tipo === f.mat).forEach(x => { f.sel[x.k] = true; }); f.sujo = true; gvDesenha(true); }
   else if (a === 'co-limpa' && f) { f.sel = {}; gvDesenha(true); }
   else if (a === 'co-cup-x' && f) { f.cupom = ''; gvDesenha(true); }
   else if (a === 'co-env-ok') coEnvOk();
-  else if (a === 'co-anx') { const l = coLote(k); if (!l.length || !coPode()) return; const sem = l.some(coSemAnexo), um = x => { if (sem) return ''; const v = Array.from(new Set(l.map(c => c[x]).filter(Boolean))); return v.length === 1 ? v[0] : ''; }; lcAbrir({ k: 'coanx', lk: k, modo: '', alvo: 'todas', sel: {}, nf: um('nfEnvio'), rastreio: um('rastreio'), obs: um('obsEnvio'), cupom: '', cupomAtual: um('cupomFoto') }, volta); }
+  else if (a === 'co-anx') { const l = coLoteReg(k); if (!l.length || !coPode()) return; const sem = l.some(coSemAnexo), um = x => { if (sem) return ''; const v = Array.from(new Set(l.map(c => c[x]).filter(Boolean))); return v.length === 1 ? v[0] : ''; }; lcAbrir({ k: 'coanx', lk: k, modo: '', alvo: 'todas', sel: {}, tr: (v => v.length === 1 ? v[0] : '')(Array.from(new Set(l.map(c => c.transporte).filter(Boolean)))) || (remAgua(k) ? '' : 'correios'), trMudou: false, nf: um('nfEnvio'), rastreio: um('rastreio'), obs: um('obsEnvio'), cupom: '', cupomAtual: um('cupomFoto') }, volta); }
   else if (a === 'co-anx-todas' && f) { f.modo = 'todas'; f.alvo = 'escolher'; f.sel = {}; coAnxCand(f).forEach(c => { if (coSemAnexo(c)) f.sel[c.id] = true; }); gvDesenha(true); }
   else if (a === 'co-os-corr' && f) { f.modo = 'corr'; f.alvo = 'escolher'; f.sel = {}; f.os = ''; f.msg = ''; gvDesenha(true); }
   else if (a === 'co-anx-ok') coAnxOk();

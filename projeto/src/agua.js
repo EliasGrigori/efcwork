@@ -219,6 +219,7 @@ function agTela(aba) {
   const p = agPend(), np = agPendLinhas().length, podeCfg = isSup(S.user);
   const ext = ''; /* v0.6.23: sem link para o EFClaudian (só na tela Início, pedido do Elias 20/11) */
   const acoes = (np ? '<button type="button" class="bt" data-act="ag-pend">' + ic('lista') + 'Acompanhamento (' + np + ')</button>' : '') +
+    (agPode() && arNaoEnviadas().length ? '<button type="button" class="bt" data-act="co-env" data-mat="AGUA">' + ic('sai') + 'Enviar (' + arNaoEnviadas().length + ')</button>' : '') +
     (agPode() ? '<button type="button" class="bt pr" data-act="ag-nova">' + ic('mais') + 'Nova coleta de água</button>' : '') +
     (podeCfg ? '<button type="button" class="bt ic-so" data-act="agr-abre" title="Relatório de água por local" aria-label="Relatório de água por local">' + ic('impressora') + '</button>' : '') +
     (podeCfg ? '<button type="button" class="bt ic-so" data-act="ag-cfg" title="Prazos da água" aria-label="Prazos da água">' + ic('eng') + '</button>' : '') + ext;
@@ -246,7 +247,7 @@ function agAbre(id) {
     const bebs = agBebIds(c).map(b => { const x = S.bebs.find(y => y.id === b); return x ? x.codigo : ''; }).filter(Boolean);
     let pe = '';
     if (pode) {
-      pe += '<button type="button" class="bt" data-act="ag-env" data-id="' + esc(c.id) + '">' + ic('sai') + (c.envio ? 'Corrigir envio' : 'Informar envio') + '</button>';
+      pe += !c.envio && coRetroPend(c.id, 'sv2_aguacol') ? '<span class="pill wa">Envio aguardando confirmação</span>' : c.envio ? '<button type="button" class="bt" data-act="ag-env" data-id="' + esc(c.id) + '">' + ic('sai') + 'Corrigir envio</button>' : '<button type="button" class="bt" data-act="co-env" data-id="a:' + esc(c.id) + '">' + ic('sai') + 'Enviar</button>'; /* v0.6.55: o mesmo Enviar do campo */
       pe += '<button type="button" class="bt' + (c.resultado === 'PENDENTE' ? ' pr' : '') + '" data-act="ag-res" data-id="' + esc(c.id) + '">' + ic('ok') + (c.resultado === 'PENDENTE' ? 'Registrar resultado' : 'Corrigir resultado') + '</button>';
       if (!nc && !filha && !c.recoletaPedida && bebs.length) pe += '<button type="button" class="bt" data-act="ag-rec" data-id="' + esc(c.id) + '">' + ic('recontar') + 'Pedir recoleta</button>';
     }
@@ -364,7 +365,19 @@ async function agEnvOk() {
   if (o.envio && o.envio > hojeISO()) return lcErro('O envio não pode ser depois de hoje.');
   if (o.envio && o.envio < c.data) return lcErro('O envio não pode ser antes da coleta.');
   if (c.laudoEm && o.envio && c.laudoEm < o.envio) return lcErro('O envio não pode ser depois da data do laudo (' + fmtD(c.laudoEm) + ').');
+  /* revisor da v0.6.55: mudar a data para trás ou apagar o envio segue a regra do Enviar (quem não é Líder ★ nem Administrador pede confirmação) */
+  let pedido = null;
+  if (o.envio !== (c.envio || '') && !isSup(S.user)) {
+    if (!o.envio) return lcErro('Só o Líder ★ ou o Administrador apaga o envio.');
+    if (o.envio < hojeISO()) { pedido = { envio: o.envio, lab: o.lab }; o.envio = c.envio || ''; o.lab = c.lab || ''; }
+  }
   const antes = {}, depois = {}; Object.keys(o).forEach(k => { if (String(c[k] == null ? '' : c[k]) !== String(o[k])) { antes[k] = c[k]; depois[k] = o[k]; } });
+  if (pedido) {
+    const resumo = 'Água ' + c.pontoNome + ': envio corrigido para ' + fmtD(pedido.envio);
+    const aid = await Aprov.pedir({ tipo: 'envio_retro', titulo: 'Envio com data retroativa (' + fmtD(pedido.envio) + ')', descricao: resumo, refTipo: 'coleta', refId: c.id, payload: { itens: [{ id: c.id, col: 'sv2_aguacol', corr: true, patch: pedido }], data: pedido.envio, resumo: resumo }, para: coParaCorrecao() });
+    if (!aid) return lcErro('Não foi possível enviar o pedido.');
+    if (!Object.keys(depois).length) { lcFim(); aviso('Data retroativa: pedido enviado ao Líder ★ ou ao Administrador.'); return; }
+  }
   if (!Object.keys(depois).length) { lcFim(); return; }
   if (!lcTravar()) return;
   try { await Data.col('sv2_aguacol').update(c.id, o); Audit.log({ acao: 'alterar_coleta_agua', entidade: 'coleta_agua', entidadeId: c.id, resumo: 'Atualizou o envio da coleta de água ' + c.pontoNome, antes: antes, depois: depois }); lcFim(); const kr = o.envio && typeof arLoteK === 'function' ? arLoteK(Object.assign({}, c, o)) : ''; aviso('Envio salvo.', undefined, kr && coPode() ? { rot: 'Papéis', fn: () => ktPapAbre([kr]) } : null); } /* v0.6.46: o kit também na água */

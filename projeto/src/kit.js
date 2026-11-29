@@ -207,7 +207,7 @@ LC_FORM.ktPap = f => {
   let c = lcMsg();
   /* v0.6.53 (sobra do revisor da v0.6.48): sem a lista do Vértice, não dá para saber se um papel de lá foi para a lixeira: avisa */
   if (S._ivErro && !ktVtListaInteira() && it.some(x => x.d && x.d.fonte === 'vertice')) c += lcAv('A lista do Vértice não chegou agora (sem internet?). Os papéis do Vértice saem do que está guardado neste aparelho: confira se ainda valem.', 'wa');
-  if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' laboratórios neste envio');
+  if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' remessas neste envio');
   c += '<div class="fm-pk"><div class="fm-pkl co-pkl">' + it.map(box).join('') + '</div></div>';
   if (!it.some(x => x.papel === 'doc')) c += '<p class="ag-dc">Este laboratório não tem custódia nem ficha no kit.</p>';
   /* v0.6.45 (ITEM 285, 27/11 18:14): com 2 ou mais análises na remessa, pergunta se preenche uma ficha por análise ou tudo numa só */

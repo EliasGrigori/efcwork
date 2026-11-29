@@ -18,6 +18,14 @@ const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hor
 const remLote = k => remAgua(k) ? arColetas(k).map(arAmostra) : coLote(k);
 const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c);
 
+/* v0.6.55: o Enviar de Coletas leva as de água (coletas.js) e as remessas de água entram em Coletas › Envio › Remessas */
+const arNaoEnviadas = () => (typeof agAtivas === 'function' ? agAtivas() : []).filter(c => !c.envio && !coRetroPend(c.id, 'sv2_aguacol')) /* revisor: a que espera a confirmação do envio retroativo não volta a aparecer */.sort((a, b) => String(a.data).localeCompare(String(b.data)) || cmpTxt(a.pontoNome, b.pontoNome));
+function arRemessas() {
+  const g = {}; (typeof agAtivas === 'function' ? agAtivas() : []).forEach(c => { const k = arLoteK(c); if (k) (g[k] = g[k] || []).push(c); });
+  return Object.keys(g).map(k => { const l = g[k], c0 = l[0], un = x => Array.from(new Set(l.map(c => c[x]).filter(Boolean))), lau = l.filter(c => c.resultado !== 'PENDENTE').length;
+    return { id: k, agua: true, envio: c0.envio, lab: c0.lab || '', l: l, n: l.length, mats: 'Água', tr: un('transporte').map(coTranspTxt).join(', '), os: un('os').join(', '), nf: un('nfEnvio').join(', '), rastreio: un('rastreio').join(', '), cupom: l.some(c => c.cupomFoto),
+      lau: lau, at: l.some(agLaudoAtrasado), prev: addDias(c0.envio, agCfg().laudoDias) }; });
+}
 /* a gaveta da remessa de água */
 function arAbreLote(k) {
   S._agSel = ''; /* sem linha marcada na tabela: as setas de anterior/próximo (que andam pelas coletas) não aparecem na remessa */
@@ -25,10 +33,10 @@ function arAbreLote(k) {
     const l = arColetas(k); if (!l.length) return null;
     const c0 = l[0], res = l.filter(c => c.resultado !== 'PENDENTE').length, at = l.filter(agLaudoAtrasado).length, pode = agPode();
     const os = Array.from(new Set(l.map(c => c.os).filter(Boolean)));
-    return { ico: 'caixa', cabAcoes: pode ? ktPapBt(k) : '', sub: 'Remessa de água · ' + fmtD(c0.envio), titulo: c0.lab || 'Sem laboratório',
+    return { ico: 'caixa', cabAcoes: pode ? ktPapBt(k) + coAnxBt(k) : '', sub: 'Remessa de água · ' + fmtD(c0.envio), titulo: c0.lab || 'Sem laboratório',
       pill: alPill(res === l.length ? 'Resultados registrados' : at ? at + ' laudo(s) atrasado(s)' : 'Aguardando laudos', res === l.length ? 'ok' : at ? 'cr' : ''),
       corpo: gvNums([[String(l.length), l.length === 1 ? 'coleta' : 'coletas'], [res + '/' + l.length, 'resultados'], [res === l.length ? '—' : fmtD(addDias(c0.envio, agCfg().laudoDias)), 'laudo previsto', at ? 'cr' : '']]) +
-        gvCampos([['O.S', os.join(', ') || 'ainda não informada']]) + (typeof drSecao === 'function' ? drSecao(k) : ktRemessaHTML(k)) +
+        gvCampos([['O.S', os.join(', ') || 'ainda não informada']]) + coAnexosHTML(l, k) + (typeof drSecao === 'function' ? drSecao(k) : ktRemessaHTML(k)) +
         '<p class="gv-h">Coletas</p><div class="gv-lotes">' + l.slice().sort((a, b) => cmpTxt(a.pontoNome, b.pontoNome) || cmpTxt(a.analiseNome, b.analiseNome)).map(c => {
           const s = c.resultado === 'PENDENTE' ? (agLaudoAtrasado(c) ? ['Laudo atrasado', 'cr'] : ['Pendente', 'wa']) : c.resultado === 'CONFORME' ? ['Conforme', 'ok'] : ['Não conforme', 'cr'];
           return '<button type="button" class="gv-lote co-am" data-act="ag-abre" data-id="' + esc(c.id) + '"><span><b>' + esc(c.pontoNome || '') + '</b> ' + esc([c.analiseNome, c.data ? fmtD(c.data).slice(0, 5) : '', c.hora].filter(Boolean).join(' · ')) + '</span>' + alPill(s[0], s[1]) + '</button>'; }).join('') + '</div>' };

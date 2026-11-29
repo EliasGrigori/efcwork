@@ -1,0 +1,8 @@
+<ul>
+<li>Teste novo <code>t_v0655</code>: 32 ok no PC, no celular e no Escuro (remessas de água na tabela, gaveta com NF, cupom e rastreio, Transporte, o mesmo Enviar, água separada do campo, botão Enviar na aba Água e os cenários do revisor). Contra o app no ar falha (a remessa de água não aparece hoje).</li>
+<li>Testes de antes ajustados para o "Enviar" da água: <code>t_v065</code> 67 ok, <code>t_v0646</code> 27 ok. Ok também <code>t_v040</code>, <code>t_v041</code>, <code>t_v0610</code>, <code>t_v0644</code>, <code>t_v0649</code>, <code>t_v0653</code>, <code>t_v0654</code>. Bateria inteira (101 testes): só as falhas que já existiam (<code>t_v067</code>, <code>t_v0636v</code>, letra de 13 px no <code>t_v0639</code>; <code>t_v06141</code> oscila também no app no ar).</li>
+<li>Medidor estrito: 0 defeitos. Segurança do HTML (<code>t_html_seg</code>): ok.</li>
+<li>Revisor novo: 1 grave, 4 médios e 7 pequenos, todos corrigidos e com teste. O grave: a coleta de água com pedido de data retroativa continuava no Enviar e podia virar um segundo pedido. Os médios: o formulário de anexos trocava o transporte sem a pessoa mexer; a água aceitava envio no futuro e envio depois do laudo; e o "Corrigir envio" mudava a data para trás sem pedir confirmação (agora pede, igual ao Enviar).</li>
+<li>Firebase: nada muda (as regras de <code>sv2_coletas</code> e <code>sv2_aguacol</code> não limitam campos; <code>transporte</code> é campo novo).</li>
+<li>Sem provar: o Firebase real e o seu celular de verdade.</li>
+</ul>

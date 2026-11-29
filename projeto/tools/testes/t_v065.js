@@ -74,9 +74,13 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
 
   console.log('Envio e resultado (coleta pendente do poço):');
   await p.click('.tb-t tbody tr[data-id="g6"]'); await esp(p, 500);
-  conf(/Informar envio/.test(await p.textContent('#gv')) && /Registrar resultado/.test(await p.textContent('#gv')), 'botões Informar envio e Registrar resultado');
+  conf(!!(await p.$('#gv [data-act="co-env"]')) && /Registrar resultado/.test(await p.textContent('#gv')), 'botões Enviar (v0.6.55: o mesmo do campo) e Registrar resultado');
+  await p.click('#gv [data-act="co-env"]'); await esp(p, 400);
+  await p.evaluate(() => { S.fm.data = addDias(hojeISO(), -2); }); await p.click('#gv [data-act="co-env-ok"]'); await esp(p, 900);
+  for (let i = 0; i < 3 && await p.$('#gv'); i++) { await p.keyboard.press('Escape'); await esp(p, 300); if (await p.$('[data-act="cf-sim"]')) { await p.click('[data-act="cf-sim"]'); await esp(p, 300); } }
+  await p.evaluate(() => agAbre('g6')); await esp(p, 500);
   await p.click('#gv [data-act="ag-env"]'); await esp(p, 400);
-  await p.fill('#gv [data-fm="envio"]', (await p.evaluate(() => addDias(hojeISO(), -2)))); await p.fill('#gv [data-fm="os"]', 'OS-2000'); await p.fill('#gv [data-fm="sol"]', 'SOL-77');
+  await p.fill('#gv [data-fm="os"]', 'OS-2000'); await p.fill('#gv [data-fm="sol"]', 'SOL-77');
   await p.click('#gv [data-act="ag-env-ok"]'); await esp(p, 500);
   const g6 = await col(p, 'g6');
   conf(g6.envio && g6.os === 'OS-2000' && g6.numSolicitacao === 'SOL-77', 'gravou envio, O.S e nº da solicitação (' + g6.envio + ')');

@@ -146,14 +146,11 @@ async function poeModelo(p, arquivo, nome, docId) {
   console.log('— Depois de informar o envio');
   await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 400);
   await p.evaluate(() => agAbre('w7')); await esp(p, 400);
-  await p.click('#gv [data-act="ag-env"]'); await esp(p, 400);
-  await p.evaluate(l => { S.fm.envio = addDias(hojeISO(), -1); S.fm.lab = l; }, LAB);
-  await p.click('#gv [data-act="ag-env-ok"]'); await esp(p, 300);
-  const av = await p.evaluate(() => [...document.querySelectorAll('#avisos .av')].map(x => x.textContent));
-  conf(av.some(x => /Envio salvo\.Papéis/.test(x)), 'o aviso "Envio salvo." traz o botão "Papéis" (' + av.join(' | ') + ')');
+  await p.click('#gv [data-act="co-env"]'); await esp(p, 400); /* v0.6.55: a coleta de água não enviada usa o mesmo Enviar do campo */
+  await p.evaluate(l => { S.fm.data = addDias(hojeISO(), -1); S.fm.lab = l; }, LAB);
+  await p.click('#gv [data-act="co-env-ok"]'); await esp(p, 1000);
   await foto(p, 'pc-aviso');
-  await p.click('#avisos .av-df'); await esp(p, 600);
-  conf(await p.evaluate(() => S.fm && S.fm.k === 'ktPap' && S.fm.kRem === arLoteK(S.aguacol.find(c => c.id === 'w7'))), '"Papéis" abre os papéis da remessa daquela coleta');
+  conf(await p.evaluate(() => S.fm && S.fm.k === 'ktPap' && S.fm.kRem === arLoteK(S.aguacol.find(c => c.id === 'w7'))), 'o Enviar abre sozinho os papéis da remessa daquela coleta (como no campo)');
   await p.evaluate(() => history.back()); await esp(p, 400);
   conf(p._er.length === 0, 'sem erro de JavaScript (PC)' + (p._er.length ? ' (' + p._er.slice(0, 3).join(' | ') + ')' : ''));
   console.log('— Celular 390');
