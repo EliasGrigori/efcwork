@@ -63,16 +63,16 @@ function pjCal(p) {
   const nomeMes = new Date(y, m - 1, 15).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   return '<div class="pj-cal"><div class="pj-calh"><button type="button" class="bt ic-so" data-act="pj-mes" data-id="' + esc(p.id) + '" data-d="-1" aria-label="Mês anterior">' + ic('esq') + '</button><b>' + esc(nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)) + '</b><button type="button" class="bt ic-so" data-act="pj-mes" data-id="' + esc(p.id) + '" data-d="1" aria-label="Próximo mês">' + ic('dir') + '</button></div><div class="pj-grid">' + cel + '</div>' +
     '<div class="pj-leg"><span class="aguardando">a confirmar</span><span class="confirmada">confirmada</span><span class="atrasada">atrasada</span><span class="lancada">lançada</span><span class="pulada">não houve</span></div></div>' +
-    (sel ? '<div class="pj-oc pj-sel ' + sel.sit + '"><span class="pj-ot"><b>' + esc(pjDataTxt(sel)) + '</b><small>' + esc(pjObs(p, sel) || pjOQue(p)) + '</small></span>' + pjSitPill(sel) + '</div>' + (['lancada', 'pulada'].indexOf(sel.sit) < 0 ? pjAcoesHTML(p, sel) : '') : '<p class="ag-dc">Nenhuma coleta neste mês.</p>');
+    (sel ? '<div class="pj-oc pj-sel ' + sel.sit + '"><span class="pj-ot"><b>' + esc(pjDataTxt(sel)) + '</b><small>' + esc(p.legado && afItem(sel.oc) ? [afTxt(afItem(sel.oc)), pjObs(p, sel)].filter(Boolean).join(' · ') : pjObs(p, sel) || pjOQue(p)) + '</small></span>' + pjSitPill(sel) + '</div>' + (['lancada', 'pulada'].indexOf(sel.sit) < 0 ? pjAcoesHTML(p, sel) : '') : '<p class="ag-dc">Nenhuma coleta neste mês.</p>');
 }
 function pjAbre(id) {
   gvAbrir(() => {
     const p = pjDe(id); if (!p) return null; const sup = isSup(S.user), lab = pjLab(p);
-    const kv = [['Pontos', pjPontosTxt(p)], ['Como', Number(p.porVez) > 0 ? 'Rodízio: ' + p.porVez + ' por vez, os há mais tempo sem coleta' + (p.legado && p.mesclada !== false ? '; depois de uma rodada conforme, a mesclada' : '') : 'Todos os pontos a cada coleta'], ['Próxima', pjOQue(p)],
+    const kv = [['Pontos', pjPontosTxt(p)], ['Como', Number(p.porVez) > 0 ? 'Rodízio: ' + p.porVez + ' por vez, os há mais tempo sem coleta' + (p.legado && p.mesclada !== false ? '; a mesclada depois que todos passaram' : '') : 'Todos os pontos a cada coleta'], ['Próxima', pjOQue(p)],
       ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]]
       .concat((p.realinhos || []).length ? [['Realinhado', (r => 'a partir de ' + fmtD(r.data) + ', a cada ' + r.passo + ' dias (' + r.porNome + ')')(p.realinhos[p.realinhos.length - 1])]] : []);
     const cab = sup && !p.legado ? '<button type="button" class="bt ic-so" data-act="pj-des" data-id="' + esc(p.id) + '" title="Desativar o projeto" aria-label="Desativar o projeto">' + ic('lixo') + '</button>' : '';
-    const corpo = pjCal(p) + '<p class="gv-h">Projeto</p>' + gvCampos(kv) + '<p class="ag-dc">O aviso para confirmar sai no dia útil anterior, para o Líder ★ responsável pela água e os secundários com Coletas.</p>';
+    const corpo = pjCal(p) + (p.legado ? afFilaHTML() : '') + '<p class="gv-h">Projeto</p>' + gvCampos(kv) + '<p class="ag-dc">O aviso para confirmar sai no dia útil anterior, para o Líder ★ responsável pela água e os secundários com Coletas.</p>';
     return { ico: 'calendario', cabAcoes: cab, sub: 'Projeto de coleta de água' + (p.legado ? ' · rodízio com mesclada e recoleta' : ''), titulo: p.nome, corpo: corpo, rodape: sup ? '<button type="button" class="bt" data-act="pj-ed" data-id="' + esc(p.id) + '">' + ic('lapis') + 'Editar</button>' : '' };
   });
   render();
@@ -158,7 +158,7 @@ LC_FORM.pjEd = f => {
     '<p class="gv-h">1 · Nome</p>' + agBl('Nome do projeto', lcIn('nome', f.nome, ' placeholder="Ex.: Canal mensal"')) +
     '<p class="gv-h">2 · Pontos</p><p class="ag-dc">Toque no grupo para abrir. Pode misturar bebedouros, caixas e outros pontos.</p><div class="pj-gs">' + (grp || '<p class="ag-dc">Nenhum ponto de água ativo.</p>') + '</div>' +
     '<p class="gv-h">3 · Como coletar</p><div class="fm-g">' + agBl('Como', ddHTML('pj:modo', f.modo, [['todos', 'Todos os pontos a cada coleta'], ['rodizio', 'Rodízio']])) + (f.modo === 'rodizio' ? agBl('Pontos por vez', lcIn('porVez', f.porVez, ' inputmode="numeric"'), 'os há mais tempo sem coleta; um ponto novo entra primeiro') : '') + '</div>' +
-      (f.legado && f.modo === 'rodizio' && soBeb ? '<label class="fm-ck"><input type="checkbox" data-fm="mesclada"' + (f.mesclada ? ' checked' : '') + '> Depois de uma rodada conforme, a próxima é a mesclada</label>' : '') +
+      (f.legado && f.modo === 'rodizio' && soBeb ? '<label class="fm-ck"><input type="checkbox" data-fm="mesclada"' + (f.mesclada ? ' checked' : '') + '> Depois que todos passaram, a próxima é a mesclada</label>' : '') +
     '<p class="gv-h">4 · Análises</p><p class="ag-dc">Pode marcar mais de uma: ao lançar, sai uma coleta por ponto e por análise.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + (ans.length ? ans.map(a => agCk('an', a.id, !!f.ans[a.id], a.nome, a.lab ? 'laboratório ' + a.lab : '')).join('') : '<p class="ag-dc">Cadastre uma análise de Água no EFClaudian.</p>') + '</div></div>' +
       '<div class="fm-g">' + agBl('Laboratório', ddHTML('pj:lab', f.lab || '', [['', 'O de cada análise' + (anSel && anSel.lab ? ' (' + anSel.lab + ')' : '')]].concat(coLabs().map(x => [x, x])))) + '</div>' +
     '<p class="gv-h">5 · Quando</p><div class="fm-g">' + agBl('Dia', ddHTML('pj:dia', f.dia, PJ_DIAS_UT.map(d => [String(d), PJ_DIAS[d].charAt(0).toUpperCase() + PJ_DIAS[d].slice(1)]))) + agBl('Repete', ddHTML('pj:cada', f.cada, PJ_FREQ.map(x => [String(x[0]), x[1]]))) + '</div>' +
@@ -250,7 +250,7 @@ document.addEventListener('click', ev => {
   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id'), oc = t.getAttribute('data-oc'), f = S.fm;
   const vol = S.gv && !S.gvForm ? S.gv : null, volta = vol ? () => gvAbrir(vol) : null;
   if (a === 'pj-abre') { if (ev.target.closest('[data-act="ag-nova"]')) return; S._pjMes = ''; S._pjSel = ''; pjAbre(id); }
-  else if (a === 'pj-conf') { if (!agPode()) return; pjMarca(id, oc, 'confirmadas', { porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'coleta confirmada').then(ok => { if (ok) { aviso('Coleta confirmada.'); gvDesenha(); render(); } }).catch(e => aviso(svErro(e), 'cr')); }
+  else if (a === 'pj-conf') { if (!agPode()) return; pjMarca(id, oc, 'confirmadas', Object.assign({ porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, id === 'legado' ? afCongela(oc) : {}), 'coleta confirmada' + (id === 'legado' ? ' (' + afTxt(afItem(oc)) + ')' : '')).then(ok => { if (ok) { aviso('Coleta confirmada.'); gvDesenha(); render(); } }).catch(e => aviso(svErro(e), 'cr')); }
   else if (a === 'pj-rem') { if (!agPode()) return; const p = pjDe(id), ef = pjEfetiva(p, oc); lcAbrir({ k: 'pjRem', id: id, oc: oc, data: ef.data < hojeISO() ? hojeISO() : ef.data, hora: ef.hora || '08:00', motivo: '' }, volta); }
   else if (a === 'pj-rem-ok') pjRemOk();
   else if (a === 'pj-rea') pjRealinharOk(t.getAttribute('data-m'));

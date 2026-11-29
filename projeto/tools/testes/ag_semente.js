@@ -3,7 +3,7 @@ module.exports = (p, o) => p.evaluate(async o => {
   o = o || {};
   const C = Data.col.bind(Data), ts = new Date().toISOString(), hoje = hojeISO(), d = n => addDias(hoje, n);
   const bebs = [['b1', 'BR 01', 'Refeitório'], ['b2', 'BR 02', 'Packing House'], ['b3', 'BR 03', 'Oficina'], ['b4', 'BR 04', 'Escritório'], ['b5', 'BR 05', 'Almoxarifado']];
-  for (const b of bebs) await C('sv2_bebs').set(b[0], { codigo: b[1], local: b[2], situacao: 'ativo', descricao: '', criadoEm: ts, criadoPor: 'x', criadoPorNome: 'x' });
+  for (const b of bebs) await C('sv2_bebs').set(b[0], { codigo: b[1], local: b[2], situacao: 'ativo', descricao: '', criadoEm: '2026-01-01T08:00:00.000Z' /* v0.6.54: cadastrados há tempo (o novo vai primeiro na fila) */, criadoPor: 'x', criadoPorNome: 'x' });
   await C('sv2_caixas').set('cx1', { tag: 'CX 01', local: 'Casa de bombas', tipo: 'Elevada', criadoEm: ts });
   await C('sv2_analises').set('an1', { tipo: 'AGUA', nome: 'MICROBIOLÓGICA', sigla: 'MIC', lab: 'Aqualab', valor: 85, rev: 0, ativo: true });
   await C('sv2_analises').set('an2', { tipo: 'AGUA', nome: 'FÍSICO-QUÍMICA', sigla: 'FQ', lab: 'Aqualab', valor: 140, rev: 0, ativo: true });

@@ -68,13 +68,14 @@ function ccTela(t) {
 
 /* Pontos de água (sv2_aguaponto, aguapj.js) na mesma tabela dos outros cadastros; tocar abre o formulário que já existia (paEd) */
 function ccPontos(t) {
-  const pode = isSup(S.user), l = (S.aguapontos || []).slice().sort((a, b) => agCmp(a.nome, b.nome)), at = l.filter(ccAtivo).length;
+  /* v0.6.54: os bebedouros (os mesmos do Cloro) entram na tabela; tocar abre Tirar do rodízio / Voltar ao rodízio (aguafila.js) */
+  const pode = isSup(S.user), l = (S.aguapontos || []).slice().sort((a, b) => agCmp(a.nome, b.nome)), at = l.filter(ccAtivo).length, lb = afBebsLinhas();
   const nb = (S.bebs || []).filter(b => b.situacao === 'ativo').length, nc = (S.caixas || []).filter(c => !c.desativado).length;
   const h = cabecalho({ titulo: t.nome, abaNome: t.nome, meta: ['<span>' + at + (at === 1 ? ' ponto ativo' : ' pontos ativos') + '</span>', '<span>bebedouros (' + nb + ') vêm do Cloro e caixas d’água (' + nc + ') de Documentos</span>'],
     acoes: ddHTML('cc:vista', 'pontos', CC_VISTAS) + (pode ? '<button type="button" class="bt pr" data-act="pa-ed" data-id="">' + ic('mais') + 'Novo ponto de água</button>' : '') });
-  return h + tbHTML({ id: 'cc-pontos', titulo: 'Pontos de água', unidade: 'pontos', unidade1: 'ponto', linhas: l, vazio: 'Nenhum ponto de água com este filtro.', busca: x => [x.nome, x.local, PJ_TIPO1[x.tipo]].join(' '),
-    aoClicar: id => { if (!pode) return; const p = l.find(x => x.id === id); if (p) lcAbrir({ k: 'paEd', id: id, tipo: p.tipo || 'outro', nome: p.nome, local: p.local || '' }, null); },
-    cols: [{ k: 'nm', rot: 'Ponto', v: x => x.nome || '', cls: 'forte' }, { k: 'tp', rot: 'Tipo', v: x => PJ_TIPO1[x.tipo] || 'Outro' }, { k: 'lc', rot: 'Local', v: x => x.local || '' }, { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }] });
+  return h + tbHTML({ id: 'cc-pontos', titulo: 'Pontos de água', unidade: 'pontos', unidade1: 'ponto', linhas: lb.concat(l), vazio: 'Nenhum ponto de água com este filtro.', busca: x => [x.nome, x.local, PJ_TIPO1[x.tipo]].join(' '),
+    aoClicar: id => { if (!pode) return; if (afBebAbre(id)) return; const p = l.find(x => x.id === id); if (p) lcAbrir({ k: 'paEd', id: id, tipo: p.tipo || 'outro', nome: p.nome, local: p.local || '' }, null); },
+    cols: [{ k: 'nm', rot: 'Ponto', v: x => x.nome || '', cls: 'forte' }, { k: 'tp', rot: 'Tipo', v: x => PJ_TIPO1[x.tipo] || 'Outro' }, { k: 'lc', rot: 'Local', v: x => x.local || '' }, { k: 'st', rot: 'Situação', v: x => x._beb ? afBebSit(x._beb)[0] : ccSit(x), html: x => x._beb ? alPill.apply(null, afBebSit(x._beb)) : ccPill(x) }] });
 }
 
 /* ---------- detalhe (gaveta) ---------- */

@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 28/11/2026 18:5x · no ar: Cwork v0.6.53 + Vértice v0.6.87 (e2378b3), sobras dos revisores, ITENS 345 a 357 todos aprovados (18:32). Antes: 28/11/2026 16:4x · no ar: Cwork v0.6.52 (@nome, ITENS 336 a 344 aprovados) + Vértice v0.6.86. Decisão nova: coletas de campo e monitoramento viram projeto próprio, antes do Sabiá (seção B, primeiro item).
+Última atualização: 28/11/2026 22:xx · Cwork v0.6.54 (fila do rodízio da água) montada, esperando os ITENS 358 a 369; antes: 28/11/2026 19:1x · perguntas pendentes respondidas (seção C e novos itens em B); antes: 28/11/2026 18:5x · no ar: Cwork v0.6.53 + Vértice v0.6.87 (e2378b3), sobras dos revisores, ITENS 345 a 357 todos aprovados (18:32). Antes: 28/11/2026 16:4x · no ar: Cwork v0.6.52 (@nome, ITENS 336 a 344 aprovados) + Vértice v0.6.86. Decisão nova: coletas de campo e monitoramento viram projeto próprio, antes do Sabiá (seção B, primeiro item).
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -22,6 +22,10 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Ligações futuras (item 1.8 do pedido):** preencher formulário, abrir procedimento, programações no Kanban do Vértice com relatórios no fichário do Cwork.
 
 ## B. Para esta conversa (Cwork), na ordem aprovada
+- [ ] **(v0.6.54 montada, esperando os ITENS 358 a 369) Fila do rodízio** — e depois **v0.6.55: remessas de água junto das outras + histórico na aba Coletas**. Pedido original: **TAREFA NOVA · Água: remessas junto das outras e rodízio que se reorganiza (decisões de 28/11 19:1x):** ver dossiê. Regras: ímpar completa com o mais tempo sem coleta (empate: n/c mais recente, depois mais contaminações); ativar = primeira coleta não confirmada; desativar = próximo da fila entra, mesmo confirmada; terceira amostra extra volta a duas depois; não conforme recoleta só o ponto, junto de um dos próximos ou 3; quantidade do envio sempre vale; histórico na aba Coletas e remessas junto das demais. Fazer questionário curto do que falta (o que é mesclagem, como confirmar, desempate) e página de aprovação. Sugestão: Opus 5.5 · alto.
+- [ ] **TAREFA NOVA · Bloqueio por tentativas no login** (camada extra, senha continua 8): decidir número de tentativas e espera por questionário; mexe em login (e talvez regras do Firebase, alto risco). Página de aprovação.
+- [ ] **Pequenas decididas, a fazer numa versão (página de aprovação):** item 44 (tirar "N amostras" só no celular); caixinha "Conferir quando terminar" desligada por padrão; teto de abas do Vértice 10 PC / 6 celular; backup com `vtd_arquivos` e `vtd_partes`; letra das iniciais do @ adaptativa (12/14 px pela largura); pedidos de várias folhas apagados quando o laudo chega (ou 30 dias).
+- [x] **Decidido (28/11 20:27):** pedidos de várias folhas ficam guardados até chegar o laudo ou 30 dias, o que vier primeiro. Falta fazer: apagar o pedido quando o laudo da remessa chegar (entra no pacote das pequenas decididas).
 - [ ] **PROJETO NOVO (decisão do Elias, 28/11 16:36) · Coletas de campo + app de monitoramento:** o Elias tem um projeto novo para as coletas de campo. Tudo o que é de campo fica guardado para ele: **Etiquetas de campo** e a **folha de campo das coletas avulsas** saem da lista de próximos passos do Cwork. Junto, integrar no Cwork o app de monitoramento que está no GitHub, do mesmo jeito que o Vértice. Vem **antes do Sabiá**. Repositório do app de monitoramento, ordem e plano: decidir com o Elias por questionário quando a tarefa começar (nada decidido além disto).
 - [x] **Etapa 1 · Vértice na nuvem (P4):** aprovada (ITENS 255 a 258) e publicada em 27/11 09:32 (efcwork 1e6a059). Falta o roteiro curto no site (seção D).
 - [x] **Etapa 2 · modo documento:** aprovada (ITENS 259 a 269) e publicada em 27/11 (Vértice v0.6.76).
@@ -29,7 +33,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Etapa 3 · etiquetas automáticas:** aprovada (ITENS 272 a 279) e publicada em 27/11 (Cwork v0.6.43 + Vértice v0.6.78). Cabeçalho escrito no modelo; nada a preencher na impressão.
 - [x] **Etapa 4 · kit do laboratório com papéis do Vértice:** aprovada (ITENS 280 a 283) e publicada em 27/11 (Cwork v0.6.44 + Vértice v0.6.79); até 2 papéis de custódia ou ficha por laboratório.
 - [x] **Etapa 3 · Cwork apontando para o Vértice:** 1ª parte (v0.6.47 + Vértice v0.6.82, ITENS 300 a 307) publicada em 28/11. 2ª parte publicada em 28/11 (v0.6.48 + Vértice v0.6.83, ITENS 308 a 314): "Levar para o Vértice" em cada antigo, kit e Treinamentos com os do Vértice, backup, Reserva e espaço com o Vértice, cópia em conflito fora. **Depois de publicada, o Elias leva os antigos um por um.**
-- [ ] Backup do Cwork: incluir `vtd_arquivos` e `vtd_partes`? (hoje não entram; perguntar ao Elias)
+- [x] (respondido 28/11: sim, incluir) Backup do Cwork: incluir `vtd_arquivos` e `vtd_partes`? (hoje não entram; perguntar ao Elias)
 - [x] **P3b · Administração › Pastas do Vértice**: feita e publicada na v0.6.35.
 - [x] **v0.6.35 · tela inteira com abas (OPÇÃO 2, ITEM 201):** feita e testada; aprovada (ITENS 207 a 211) e publicada.
 - [x] **Tarefas · "Conferir quando terminar" (pedido 26/11 14:18):** corrigido no Cwork (Principal conclui direto; parada ganha Concluir/Conferido); aprovado (ITEM 212) e publicado. A correção no EFClaudian é da outra conversa.
@@ -59,7 +63,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 - [x] **Fichas e cadeias com todos os dados (parte 1):** aprovada (ITENS 284 a 286) e publicada em 27/11 (964c801).
 - [x] **Parte 2: kit e papéis do envio nas coletas de água (v0.6.46):** aprovada (ITENS 287 a 293) e publicada em 27/11.
-- [ ] **Pergunta (no fim da página da v0.6.46, sem código):** remessas de água também na tabela Coletas › Envio › Remessas?
+- [x] (respondido 28/11: sim, junto das outras remessas) **Pergunta (no fim da página da v0.6.46, sem código):** remessas de água também na tabela Coletas › Envio › Remessas?
 - [x] **Imprimir pela folha aberta avisa "preenchido":** feito na v0.6.81 (ITEM 299, aprovado e publicado).
 - [ ] **Cadeias em Word (BIOAGRI, H2O):** em espera; o Elias vai refazer em planilha no Vértice.
 
@@ -73,14 +77,15 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **(v0.6.53, ITENS 345 a 347, no ar desde 28/11 (e2378b3)) Sobras do revisor da v0.6.52 (pequenas):** dois logins que ficam iguais sem acento ("joão" e "joao"): só o primeiro é chamado; escolher um nome pela lista pode passar das 1000 letras (o envio avisa, sem perder o texto); a análise de problema no formulário do responsável não mostra a conversa (ITEM 344).
 - [x] **Conversas · Análise de problemas e Tarefas:** feito na v0.6.52 (ITENS 343 e 344 aprovados e publicados).
 - [x] **Tema do Vértice:** respondido em 27/11: segue o Cwork; no Escuro a área de preencher fica branca, com a chave para escurecer (v0.6.81, publicada).
-- [ ] **Tarefas no Cwork:** o Cwork não liga "Conferir quando terminar" ao passar tarefa (o EFClaudian liga sozinho). Quer a caixinha no formulário do Cwork, desligada por padrão?
-- [ ] **Abas do Vértice:** o teto ficou em 10 abas ao mesmo tempo (memória do aparelho). Serve, ou quer outro número?
-- [ ] **Trocar o nome do usuário:** cada pessoa troca o próprio em Meu perfil, ou só o Principal (como hoje)?
-- [ ] **Item 44:** tirar "N amostras" da barra das tabelas no celular?
+- [x] **Tarefas no Cwork:** o Cwork não liga "Conferir quando terminar" ao passar tarefa (o EFClaudian liga sozinho). Quer a caixinha no formulário do Cwork, desligada por padrão? **(respondido 28/11: ver dossiê e itens novos em B)**
+- [x] **Abas do Vértice:** o teto ficou em 10 abas ao mesmo tempo (memória do aparelho). Serve, ou quer outro número? **(respondido 28/11: ver dossiê e itens novos em B)**
+- [x] **Trocar o nome do usuário:** cada pessoa troca o próprio em Meu perfil, ou só o Principal (como hoje)? **(respondido 28/11: ver dossiê e itens novos em B)**
+- [x] **Item 44:** tirar "N amostras" da barra das tabelas no celular? **(respondido 28/11: ver dossiê e itens novos em B)**
 - [ ] **Rótulos por laboratório:** os modelos no Vértice ("até quinta") prontos? Anexar em Coletas › Laboratórios.
-- [ ] Senha mínima: 8 (hoje) ou 15?
+- [x] Senha mínima: 8 (hoje) ou 15? **(respondido 28/11: ver dossiê e itens novos em B)**
 
 ## D. O Elias confere (Firebase e uso real)
+- [ ] **v0.6.54 no ar (depois de publicada):** Coletas › Água › Rodízio dos bebedouros: as Próximas coletas fazem sentido com os seus bebedouros de verdade; Confirmar uma e ver a lista guardada; Coletas › Cadastros › Pontos de água: os bebedouros aparecem; tirar e voltar um de teste com motivo.
 - [x] **Roteiros de verificação completos (28/11 16:5x):** `ROTEIRO-GROK-v0.6.52-completo.md` e `ROTEIRO-GOOGLE-v0.6.52-completo.md` (61 itens iguais). Falta o Elias rodar nos dois e colar os resultados aqui; os itens [ELIAS] são só dele.
 - [ ] **Etapa 1 no ar (v0.6.41 + Vértice v0.6.75), roteiro curto das regras:** (1) no PC, com a sua conta: Vértice Docs › crie uma planilha › Arquivo › Documento interno › Etiquetas; em Documentos internos, a coluna Nuvem chega em "Na nuvem · versão 1"; (2) no celular ou em outro navegador, com a sua conta, o mesmo documento aparece em Documentos internos › Etiquetas; (3) com uma conta de Colaborador, abrir pelo Cwork: só as pastas liberadas em Administração › Pastas do Vértice; (4) se algo der "negado", dizer em que passo. Também: Administração › Sobre mostra 0.6.41.
 - [ ] **Depois da P5 no ar:** o menu Vértice Docs abre o endereço novo; um arquivo antigo do Vértice continua lá; no celular, desinstalar o ícone antigo do Vértice (o novo abre pelo Cwork).
@@ -114,6 +119,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Cwork v0.6.52 no ar (conferir):** no celular de verdade, escrever @ e as letras de um nome no meio de uma palavra (teclado do Android); conferir que o chamado recebe "Chamaram você" no sino dele e abre a conversa.
 
 ## E. Defeitos abertos
+- [ ] **(do revisor da v0.6.54, só leitura):** se algum app ainda regravar `ativoDesde` quando o bebedouro volta da manutenção no Cloro, ele volta à água sozinho (no Cwork só o "Liberar" do cadastro pendente grava). Com o EFClaudian descontinuado, não deve acontecer.
 - [ ] **Sobra do revisor da v0.6.53 (pequena):** o pedido com várias folhas fica na lista do aparelho (`efcwork-dr-pedidos`, com os dados de cada folha) até 30 dias; com muitas remessas pode encher o espaço do navegador. Pensar em guardar menos ou tirar quando todas as folhas responderem.
 - [ ] **`t_v0639` (desde a v0.6.52):** `conversa.css` tem um tamanho de letra 13 px (iniciais da foto do @ no celular), fora da escala. Mudança visual: decidir com o Elias (12 ou 14).
 - [ ] **Auditoria do Vértice, lente Código:** `quadro/Quadro.jsx` cresceu 1126 → 1132 contra a base v0.6.37 (de antes da v0.6.87). Pede decisão do dono pela regra do Método Sabiá.

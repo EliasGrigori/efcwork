@@ -30,7 +30,7 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   conf(await p.evaluate(() => (csArea('coletas').abas || []).some(a => a.id === 'agua')), 'Coletas tem a aba Água');
   conf(/Água/.test(await p.textContent('h1')), 'o título é Água');
   conf((await p.textContent('.pn, main')).length > 0 && (await p.$$('.ag-box[data-act="pj-abre"]')).length === 1, 'uma caixa do projeto "Rodízio dos bebedouros" (só leitura)');
-  conf(/Próxima:/.test(await p.textContent('.ag-box')) && /Rodízio · BR 01, BR 02/.test(await p.textContent('.ag-box')), 'a caixa mostra a próxima coleta e quais bebedouros');
+  conf(/Próxima:/.test(await p.textContent('.ag-box')) && /Rodízio · BR 02, BR 05/.test(await p.textContent('.ag-box')), 'a caixa mostra a próxima coleta e quais bebedouros');
   conf(!(await p.$('main .ag-pn, .cs-main .ag-pn')) && /Acompanhamento \(3\)/.test(await p.textContent('[data-act="ag-pend"]')), 'OPÇÃO 2: a tela tem só as caixas e a tabela; o botão "Acompanhamento (3)" fica no topo');
   await p.click('[data-act="ag-pend"]'); await esp(p, 500);
   const acomp = await p.textContent('#gv');
@@ -46,12 +46,12 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   conf(!(await p.$('#gv')), 'Esc de novo fecha a gaveta');
   console.log('Bebedouro novo no rodízio (regra do Elias, 11/11 21:56):');
   await p.evaluate(async () => { await Data.col('sv2_bebs').set('b6', { codigo: 'BR 06', local: 'Viveiro', situacao: 'ativo', descricao: '', criadoEm: new Date().toISOString(), criadoPor: 'x', criadoPorNome: 'x' }); }); await esp(p, 500);
-  conf(await p.evaluate(() => agSugeridos().map(b => b.codigo).join() === 'BR 06,BR 01'), 'bebedouro novo entra como o próximo, junto com o que está há mais tempo sem coleta (BR 06 + BR 01)');
-  conf(/Rodízio · BR 06, BR 01/.test(await p.textContent('.ag-box')), 'a caixa do rodízio já mostra o novo');
+  conf(await p.evaluate(() => agSugeridos().map(b => b.codigo).join() === 'BR 06,BR 02'), 'bebedouro novo entra como o próximo, junto com o que está há mais tempo sem a vez (BR 06 + BR 02; v0.6.54: a mesclada não conta)');
+  conf(/Rodízio · BR 06, BR 02/.test(await p.textContent('.ag-box')), 'a caixa do rodízio já mostra o novo');
   await p.evaluate(() => { const b = document.querySelector('[data-act="ag-nova"].pr'); b.click(); }); await esp(p, 500);
   await p.evaluate(() => { S.fm.tipo = 'rodizio'; gvDesenha(true); }); await esp(p, 200);
   const mk = await p.evaluate(() => [...document.querySelectorAll('#gv [data-act="ag-ck"][data-g="bebs"].on')].map(x => x.querySelector('b').textContent));
-  conf(mk.join() === 'BR 01,BR 06', 'na Nova coleta ele vem marcado, e dá para trocar por outro (' + mk.join(', ') + ')');
+  conf(mk.join() === 'BR 02,BR 06', 'na Nova coleta ele vem marcado, e dá para trocar por outro (' + mk.join(', ') + ')');
   await p.click('#gv [data-act="ag-ck"][data-g="bebs"][data-id="b6"]'); await p.click('#gv [data-act="ag-ck"][data-g="bebs"][data-id="b3"]'); await esp(p, 200);
   conf(await p.evaluate(() => S.fm.bebs.b6 === false && S.fm.bebs.b3 === true), 'liberdade de escolher outro: desmarcou o BR 06 e marcou o BR 03');
   await p.keyboard.press('Escape'); await esp(p, 300); if (await p.$('[data-act="cf-sim"]')) { await p.click('[data-act="cf-sim"]'); await esp(p, 300); }

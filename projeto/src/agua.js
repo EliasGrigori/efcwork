@@ -1,7 +1,7 @@
 /* EFCwork · agua.js — COLETAS › ÁGUA (v0.6.5). Prefixo: ag.
    Mesmos dados e regras do EFClaudian v2.102.60: sv2_aguacol (coletas), sv2_aguaproj (projetos; só leitura aqui), sv2_aguaponto (pontos),
    sv2_cfg/agua (prazos), sv2_bebs e sv2_caixas (pontos), sv2_analises (tipo AGUA).
-   RODÍZIO: os N bebedouros há mais tempo sem coleta (uma amostra por bebedouro) → se tudo CONFORME, a próxima é a MESCLADA (uma amostra com a água
+   RODÍZIO: os N bebedouros há mais tempo sem coleta (uma amostra por bebedouro) → v0.6.54: depois que TODOS passaram (aguafila.js), a MESCLADA (uma amostra com a água
    de todos) → depois volta o rodízio. NÃO CONFORME (ou recoleta pedida com motivo) → RECOLETA nos mesmos bebedouros até N dias depois do laudo,
    que aparece no acompanhamento, e aviso na hora. Nada disso é gravado à parte: o plano é calculado das próprias coletas
    (tipoColeta, bebIds, rodada, recoletaDe, recoletaPedida). O rodízio é o projeto "legado" (sv2_aguaproj): aqui só se lê o calendário dele e se
@@ -44,29 +44,31 @@ function agBebIds(c) { if (Array.isArray(c.bebIds) && c.bebIds.length) return c.
 const agAtivas = () => (S.aguacol || []).filter(c => c.situacao !== 'cancelada');
 const agUltima = bebId => agAtivas().filter(c => agBebIds(c).indexOf(bebId) >= 0).map(c => c.data).sort().pop() || '';
 function agPorVez() { const L = pjLegadoSalvo(); return L ? (Number(L.porVez) > 0 ? Number(L.porVez) : agBebs().length) : agCfg().porVez; }
-const agSugeridos = () => agBebs().slice().sort((a, b) => (agUltima(a.id) || '0000').localeCompare(agUltima(b.id) || '0000') || (b.rodizioAuto ? 1 : 0) - (a.rodizioAuto ? 1 : 0) || agCmp(a.codigo, b.codigo)).slice(0, agPorVez()); /* v0.6.14.1: entre os nunca coletados, o bebedouro novo vem primeiro */
+/* v0.6.54: a fila do rodízio mora em aguafila.js (a mesclada não mexe na fila; quem voltou ao rodízio vai primeiro) */
+const agSugeridos = () => { const it = afFila(1)[0]; return it && it.tipo === 'rodizio' ? it.bebs : afOrdem().slice(0, agPorVez()); };
 const agNC = c => c.resultado === 'NÃO CONFORME';
 const agTipoTxt = c => AG_TIPOS[c.tipoColeta] || 'Avulsa';
 const agAgenteTxt = c => (c.agente || []).map(a => a === 'outro' ? (c.agenteOutro || 'Outro') : ((AG_AGENTES.find(x => x[0] === a) || [])[1] || a)).join(', ');
 const agAcSit = a => !a ? '' : a.concluida ? 'concluida' : (a.prazo && a.prazo < hojeISO() ? 'vencida' : 'aberta');
 const agAcTxt = a => ({ concluida: 'Concluída', vencida: 'Vencida', aberta: 'Aberta' })[agAcSit(a)] || '';
 const agAcAbertas = () => agAtivas().filter(c => c.acao && !c.acao.concluida);
-function agRecoletasPend() {
-  const at = agAtivas(), cfg = agCfg();
-  return at.filter(c => (agNC(c) || c.recoletaPedida) && !at.some(x => x.recoletaDe === c.id)).map(c => {
-    const base = agNC(c) ? (c.laudoEm || c.data) : (c.recoletaPedida && c.recoletaPedida.ts ? agDia(c.recoletaPedida.ts) : c.data);
-    return { c: c, ate: addDias(base, cfg.recoletaDias), motivo: agNC(c) ? 'não conforme' + (c.gravidade ? ' (' + c.gravidade + ')' : '') : 'pedida: ' + ((c.recoletaPedida && c.recoletaPedida.motivo) || '') };
-  }).sort((a, b) => a.ate.localeCompare(b.ate));
+function agRecoletasPend() { /* v0.6.54: mesclada não conforme → uma recoleta por bebedouro (key 'id:beb'); a de um ponto só tem key = id da coleta */
+  const at = agAtivas(), cfg = agCfg(), out = [];
+  at.filter(c => agNC(c) || c.recoletaPedida).forEach(c => {
+    const base = agNC(c) ? (c.laudoEm || c.data) : (c.recoletaPedida && c.recoletaPedida.ts ? agDia(c.recoletaPedida.ts) : c.data), ate = addDias(base, cfg.recoletaDias);
+    const motivo = agNC(c) ? 'não conforme' + (c.gravidade ? ' (' + c.gravidade + ')' : '') : 'pedida: ' + ((c.recoletaPedida && c.recoletaPedida.motivo) || ''), filhas = at.filter(x => x.recoletaDe === c.id);
+    if (c.tipoColeta === 'mesclada' && agBebIds(c).length > 1) {
+      const feitos = new Set(filhas.reduce((a, x) => a.concat(agBebIds(x)), []));
+      agBebIds(c).filter(id => !feitos.has(id)).forEach(id => { const b = (S.bebs || []).find(x => x.id === id); if (b && b.situacao === 'ativo') out.push({ c: c, beb: id, key: c.id + ':' + id, nome: agNome(b), ate: ate, motivo: motivo + ' na mesclada' }); });
+    } else if (!filhas.length) out.push({ c: c, beb: '', key: c.id, nome: c.pontoNome, ate: ate, motivo: motivo });
+  });
+  return out.sort((a, b) => a.ate.localeCompare(b.ate) || agCmp(a.nome, b.nome));
 }
 const agLaudoAtrasado = c => c.situacao !== 'cancelada' && !!c.envio && c.resultado === 'PENDENTE' && agDif(c.envio, hojeISO()) > agCfg().laudoDias;
-function agPlano() {
-  const cfg = agCfg(), rod = agAtivas().filter(c => c.tipoColeta === 'rodizio' || c.tipoColeta === 'mesclada').sort((a, b) => String(b.data + b.criadoEm).localeCompare(String(a.data + a.criadoEm)));
-  const ult = rod[0], px = pjProxima(pjLegado());
-  if (!ult) return { tipo: 'rodizio', ate: px ? px.data : hojeISO(), oc: px ? px.oc : '', bebs: agSugeridos(), ult: null, aguardando: false };
-  const grupo = rod.filter(c => (c.rodada || c.id) === (ult.rodada || ult.id));
-  const pend = grupo.some(c => c.resultado === 'PENDENTE'), tudoOk = grupo.every(c => c.resultado === 'CONFORME');
-  const tipo = ult.tipoColeta === 'rodizio' && !grupo.some(agNC) && pjLegado().mesclada !== false ? 'mesclada' : 'rodizio';
-  return { tipo: tipo, ate: px ? px.data : addDias(ult.data, cfg.periodoDias), oc: px ? px.oc : '', bebs: tipo === 'mesclada' ? agBebs() : agSugeridos(), ult: ult, aguardando: tipo === 'mesclada' && pend && !tudoOk };
+function agPlano() { /* v0.6.54: a próxima da fila (aguafila.js) */
+  const it = afFila(1)[0], px = pjProxima(pjLegado());
+  if (!it) return { tipo: 'rodizio', ate: px ? px.data : hojeISO(), oc: px ? px.oc : '', bebs: [], junto: [], aguardando: false, item: null };
+  return { tipo: it.tipo, ate: it.data, oc: it.oc, bebs: it.bebs, junto: it.junto, aguardando: it.aguardando, item: it };
 }
 function agDiasLaudo() {
   const m = {};
@@ -145,7 +147,7 @@ function pjSugeridos(p) {
   return l.slice().sort((a, b) => (pjUltimaRef(a.ref) || '0000').localeCompare(pjUltimaRef(b.ref) || '0000') || agCmp(a.cod, b.cod)).slice(0, Number(p.porVez));
 }
 function pjOQue(p) {
-  if (p.legado) { const pl = agPlano(); return pl.tipo === 'mesclada' ? 'Mesclada · todos os bebedouros (' + pl.bebs.length + ')' : 'Rodízio · ' + (pl.bebs.map(b => b.codigo).join(', ') || 'nenhum bebedouro'); }
+  if (p.legado) return afTxt(afFila(1)[0]);
   const s = pjSugeridos(p), n = (p.pontos || []).length;
   return Number(p.porVez) > 0 ? 'Rodízio · ' + s.map(x => x.cod).join(', ') : (n <= 4 ? s.map(x => x.cod).join(', ') : 'Todos os ' + n + ' pontos');
 }
@@ -175,7 +177,7 @@ function agBoxesHTML() {
 function agPendLinhas() {
   const p = agPend(), hoje = hojeISO(), podeL = agPode(), l = [];
   const venceTxt = ate => ate < hoje ? '<b class="cr">venceu ' + esc(fmtD(ate).slice(0, 5)) + '</b>' : ate === hoje ? '<b class="wa">hoje</b>' : 'até ' + esc(fmtD(ate).slice(0, 5));
-  p.rec.forEach(r => l.push({ cls: r.ate < hoje ? 'cr' : 'wa', t: 'Recoleta · ' + r.c.pontoNome, d: esc(r.motivo) + ' · coleta de ' + esc(fmtD(r.c.data).slice(0, 5)) + ' · ' + venceTxt(r.ate), bt: podeL ? '<button type="button" class="bt pr" data-act="ag-nova" data-tipo="recoleta">Lançar</button>' : '' }));
+  p.rec.forEach(r => l.push({ cls: r.ate < hoje ? 'cr' : 'wa', t: 'Recoleta · ' + (r.nome || r.c.pontoNome), d: esc(r.motivo) + ' · coleta de ' + esc(fmtD(r.c.data).slice(0, 5)) + ' · ' + venceTxt(r.ate), bt: podeL ? '<button type="button" class="bt pr" data-act="ag-nova" data-tipo="recoleta">Lançar</button>' : '' }));
   p.ac.forEach(c => l.push({ cls: agAcSit(c.acao) === 'vencida' ? 'cr' : 'wa', t: 'Ação corretiva · ' + c.pontoNome, d: esc((c.acao.responsavelNome || '') + ' · ' + (c.acao.etapas || []).length + ' etapa(s) · ') + (agAcSit(c.acao) === 'vencida' ? '<b class="cr">prazo venceu ' + esc(fmtD(c.acao.prazo).slice(0, 5)) + '</b>' : 'prazo ' + esc(fmtD(c.acao.prazo).slice(0, 5))), bt: '<button type="button" class="bt" data-act="ac-abre" data-id="' + esc(c.id) + '">Abrir</button>' }));
   p.atr.forEach(c => l.push({ cls: 'wa', t: 'Laudo atrasado · ' + c.pontoNome, d: esc((c.lab || 'sem laboratório') + ' · enviada em ' + fmtD(c.envio).slice(0, 5) + ' · ' + agDif(c.envio, hoje) + ' dias'), bt: '<button type="button" class="bt" data-act="ag-abre" data-id="' + esc(c.id) + '">Abrir</button>' }));
   return l;
@@ -265,23 +267,29 @@ function agAgoraHM() { const d = new Date(); return pad(d.getHours()) + ':' + pa
 function agCk(g, id, on, t, sub) { return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="ag-ck" data-g="' + g + '" data-id="' + esc(id) + '" aria-pressed="' + on + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(t) + '</b><small>' + esc(sub || '') + '</small></span></button>'; }
 function agNovoEstado(tipo, oc, pid) {
   const pj = pid ? pjDe(pid) : null, pl = agPlano(), rec = agRecoletasPend(), an = agDDAn(), anPad = (an.find(a => /MICRO/i.test(a.nome)) || an[0] || {}).id || '';
-  let t = pj && !pj.legado ? 'projeto' : pj && pj.legado ? pl.tipo : AG_TIPOS[tipo] && tipo !== 'projeto' ? tipo : (rec.length ? 'recoleta' : pl.tipo);
-  const bebs = {}; agSugeridos().forEach(b => { bebs[b.id] = true; }); const recs = {}; rec.forEach(r => { recs[r.c.id] = true; });
+  const it = (pj && pj.legado && oc ? afItem(oc) : null) || pl.item; /* v0.6.54: a coleta da fila (a confirmada traz a lista guardada) */
+  let t = pj && !pj.legado ? 'projeto' : pj && pj.legado ? (it ? it.tipo : pl.tipo) : AG_TIPOS[tipo] && tipo !== 'projeto' ? tipo : (rec.length ? 'recoleta' : pl.tipo);
+  const bebs = {}; (it && it.tipo === 'rodizio' ? it.bebs : agSugeridos()).forEach(b => { bebs[b.id] = true; });
+  const itR = t === 'recoleta' ? (it && it.tipo === 'recoleta' ? it : afFila(AF_N).find(x => x.tipo === 'recoleta')) : null; /* revisor: a recoleta do Acompanhamento vai na vez dela, não na primeira do calendário */
+  const jt = {}; (itR ? itR.junto : []).forEach(b => { jt[b.id] = true; }); if (itR && !oc) oc = itR.oc; /* recoleta: o próximo da fila que vai junto */
+  const recs = {}; (it && it.tipo === 'recoleta' && t === 'recoleta' && pj ? it.recs : rec).forEach(r => { recs[r.key] = true; });
   const ppt = {}, pan = {}; if (pj && !pj.legado) { pjSugeridos(pj).forEach(x => { ppt[x.ref] = true; }); pjAnIds(pj).forEach(a => { pan[a] = true; }); }
   const anP = pj && pjAnIds(pj)[0] && an.some(a => a.id === pjAnIds(pj)[0]) ? pjAnIds(pj)[0] : anPad;
-  return { k: 'agNova', tipo: t, bebs: bebs, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
+  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
 }
 function agTipoDica(f) {
   const p = agPlano();
-  return f.tipo === 'recoleta' ? 'Repete os bebedouros que deram não conforme (ou que tiveram recoleta pedida).' : f.tipo === 'avulsa' ? 'Fora do rodízio: qualquer ponto (caixa, bebedouro, poço, torneira). Não conta no rodízio.' : f.tipo === p.tipo ? 'É a próxima do rodízio.' : 'A próxima do rodízio seria: ' + AG_TIPOS[p.tipo] + '.';
+  return f.tipo === 'recoleta' ? 'Repete só o ponto não conforme (ou com recoleta pedida). Junto vem o próximo da fila; dá para marcar mais um.' : f.tipo === 'avulsa' ? 'Fora do rodízio: qualquer ponto (caixa, bebedouro, poço, torneira). Não conta no rodízio.' : f.tipo === p.tipo ? 'É a próxima do rodízio.' : 'A próxima do rodízio seria: ' + AG_TIPOS[p.tipo] + '.';
 }
 LC_FORM.agNova = f => {
   const rec = agRecoletasPend(), bebs = agBebs(), cfg = agCfg(), ans = agDDAn(), tipos = [['rodizio', 'Rodízio'], ['mesclada', 'Mesclada']].concat(rec.length ? [['recoleta', 'Recoleta (' + rec.length + ')']] : []).concat([['avulsa', 'Avulsa']]);
-  const ult = id => { const u = agUltima(id); return u ? 'última ' + fmtD(u).slice(0, 5) : 'nunca coletado'; };
+  const ult = id => { const u = afVez(id); return u ? 'última vez ' + fmtD(u).slice(0, 5) : 'nunca coletado'; };
   let onde = '';
-  if (f.tipo === 'rodizio') onde = '<p class="ag-dc">Marcados: os ' + agPorVez() + ' há mais tempo sem coleta. Uma amostra por bebedouro.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + (bebs.length ? bebs.map(b => agCk('bebs', b.id, !!f.bebs[b.id], b.codigo, (b.local || '') + ' · ' + ult(b.id))).join('') : '<p class="ag-dc">Nenhum bebedouro ativo.</p>') + '</div></div>';
+  if (f.tipo === 'rodizio') onde = '<p class="ag-dc">Marcados: os ' + agPorVez() + ' da vez na fila. Dá para marcar mais um só nesta coleta; as próximas voltam a ' + agPorVez() + '.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + (bebs.length ? bebs.map(b => agCk('bebs', b.id, !!f.bebs[b.id], b.codigo, (b.local || '') + ' · ' + ult(b.id))).join('') : '<p class="ag-dc">Nenhum bebedouro ativo.</p>') + '</div></div>';
   else if (f.tipo === 'mesclada') onde = '<p class="ag-dc">Uma amostra só, com a água de todos os bebedouros do rodízio.</p><div class="gv-lotes">' + bebs.map(b => '<div class="gv-lote"><span><b>' + esc(b.codigo) + '</b> ' + esc(b.local || '') + '</span></div>').join('') + '</div>';
-  else if (f.tipo === 'recoleta') onde = '<p class="ag-dc">Nos mesmos bebedouros da coleta que precisa repetir.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + rec.map(r => agCk('recs', r.c.id, !!f.recs[r.c.id], r.c.pontoNome, r.motivo + ' · até ' + fmtD(r.ate).slice(0, 5))).join('') + '</div></div>';
+  else if (f.tipo === 'recoleta') { const rb = new Set(rec.reduce((a, r) => a.concat(r.beb ? [r.beb] : agBebIds(r.c)), [])), jt = bebs.filter(b => !rb.has(b.id));
+    onde = '<p class="ag-dc">Só o ponto que precisa repetir.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + rec.map(r => agCk('recs', r.key, !!f.recs[r.key], r.nome || r.c.pontoNome, r.motivo + ' · até ' + fmtD(r.ate).slice(0, 5))).join('') + '</div></div>' +
+      (jt.length ? '<p class="ag-dc">Junto, da fila do rodízio (marcado: o próximo; dá para marcar mais um).</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + afOrdena(jt, Object.fromEntries(jt.map(b => [b.id, afVez(b.id)])), Object.fromEntries(jt.map(b => [b.id, afEntrada(b)])), afNC()).map(b => agCk('jt', b.id, !!(f.jt || {})[b.id], b.codigo, (b.local || '') + ' · ' + ult(b.id))).join('') + '</div></div>' : ''); }
   else if (f.tipo === 'projeto') { const pj = pjDe(f.pid); onde = '<p class="ag-dc">' + (Number(pj.porVez) > 0 ? 'Marcados: os ' + Number(pj.porVez) + ' há mais tempo sem coleta.' : 'Todos os pontos do projeto.') + ' Uma amostra por ponto' + (pjAnIds(pj).length > 1 ? ' e por análise' : '') + '.</p><div class="fm-pk"><div class="fm-pkl co-pkl">' + (pj.pontos || []).map(pjPonto).filter(Boolean).map(x => agCk('ppt', x.ref, !!f.ppt[x.ref], x.cod, [PJ_TIPO1[x.tipo], pjUltimaRef(x.ref) ? 'última ' + fmtD(pjUltimaRef(x.ref)).slice(0, 5) : 'nunca coletado'].join(' · '))).join('') + '</div></div>'; }
   else { const pts = pjPontos(); onde = agBl('Ponto', ddHTML('ag:pv', f.pv || '', [['', 'Escolha o ponto']].concat(pts.map(p => [p.ref, (PJ_TIPO1[p.tipo] || 'Ponto') + ' · ' + p.nome])).concat([['outro', 'Outro ponto (poço, torneira…)']]))) + (f.pv === 'outro' ? agBl('Nome do ponto', lcIn('outro', f.outro, ' placeholder="Ex.: Poço 03"')) : ''); }
   return { ico: 'frasco', sub: fmtD(hojeISO()) + ' · ' + S.user.nome, titulo: 'Nova coleta de água', corpo: lcMsg() +
@@ -324,8 +332,16 @@ async function agNovaOk() {
     const refs = (pj.pontos || []).filter(r => f.ppt[r]); if (!refs.length) return lcErro('Marque pelo menos um ponto.');
     refs.forEach(r => { const x = pjPonto(r); if (x) ansSel.forEach(a => regs.push(comAn(Object.assign({}, base, { pontoRef: r, pontoNome: x.nome, bebIds: r.indexOf('beb:') === 0 ? [r.slice(4)] : [], rodada: rodada }), a))); });
   } else if (tipo === 'recoleta') {
-    const ids = agRecoletasPend().filter(r => f.recs[r.c.id]).map(r => r.c.id); if (!ids.length) return lcErro('Marque a recoleta que está lançando.');
-    ids.forEach(id => { const o = S.aguacol.find(x => x.id === id); if (o) regs.push(Object.assign({}, base, { pontoRef: o.pontoRef, pontoNome: o.pontoNome, bebIds: agBebIds(o), recoletaDe: o.id })); });
+    const sel = agRecoletasPend().filter(r => f.recs[r.key]); if (!sel.length) return lcErro('Marque a recoleta que está lançando.');
+    const rb = new Set(), rodIds = new Set(agBebs().map(b => b.id));
+    sel.forEach(r => { const o = r.c;
+      if (r.beb) { rb.add(r.beb); regs.push(Object.assign({}, base, { pontoRef: 'beb:' + r.beb, pontoNome: r.nome, bebIds: [r.beb], recoletaDe: o.id })); }
+      else { agBebIds(o).forEach(id => rb.add(id)); regs.push(Object.assign({}, base, { pontoRef: o.pontoRef, pontoNome: o.pontoNome, bebIds: agBebIds(o), recoletaDe: o.id })); } });
+    /* v0.6.54: junto vai o próximo da fila (rodízio); a recoleta de bebedouro do rodízio ocupa a vez da coleta do calendário */
+    const junto = agBebs().filter(b => (f.jt || {})[b.id] && !rb.has(b.id)), liga = junto.length || Array.from(rb).some(id => rodIds.has(id)) ? (f.oc ? { projetoId: 'legado', ocorrencia: f.oc } : pjVinculoLegado(f.data)) : {};
+    regs.forEach(o => { if (agBebIds(o).some(id => rodIds.has(id))) Object.assign(o, liga); }); /* revisor: recoleta de caixa d'água não ocupa o rodízio */
+    const rj = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    junto.forEach(b => regs.push(Object.assign({}, base, liga, { tipoColeta: 'rodizio', pontoRef: 'beb:' + b.id, pontoNome: agNome(b), bebIds: [b.id], rodada: rj })));
   }
   if (!regs.length) return lcErro('Nada para lançar.');
   if (!lcTravar()) return;
@@ -418,7 +434,7 @@ async function agCfgOk() {
 /* ======================= eventos ======================= */
 DD_AO.ag = (k, v) => {
   const f = S.fm; if (!f) return; f.sujo = true; f.msg = '';
-  if (k === 'tipo') f.tipo = v; else if (k === 'pv') f.pv = v; else if (k === 'an') f.an = v; else if (k === 'lab') f.lab = v; else if (k === 'envlab') f.lab = v; else if (k === 'res') f.res = v; else if (k === 'grav') f.grav = v;
+  if (k === 'tipo') { f.tipo = v; if (v === 'recoleta') { f.jt = {}; afJunto(f.recs || {}).forEach(b => { f.jt[b.id] = true; }); } } else if (k === 'pv') f.pv = v; else if (k === 'an') f.an = v; else if (k === 'lab') f.lab = v; else if (k === 'envlab') f.lab = v; else if (k === 'res') f.res = v; else if (k === 'grav') f.grav = v;
   gvDesenha(true);
 };
 document.addEventListener('click', ev => {
@@ -428,7 +444,7 @@ document.addEventListener('click', ev => {
   if (a === 'ag-tudo') { agTudo(); return; }
   if (a === 'ag-nova') { if (!agPode()) return; lcAbrir(agNovoEstado(t.getAttribute('data-tipo') || '', t.getAttribute('data-oc') || '', t.getAttribute('data-pid') || ''), volta); }
   else if (a === 'ag-nova-ok') agNovaOk();
-  else if (a === 'ag-ck' && f) { const g = t.getAttribute('data-g'); if (g === 'bebs') f.bebs[id] = !f.bebs[id]; else if (g === 'recs') f.recs[id] = !f.recs[id]; else if (g === 'ppt') f.ppt[id] = !f.ppt[id]; else if (g === 'pan') f.pan[id] = !f.pan[id]; else if (g === 'pt') { f.pontos[id] = !f.pontos[id]; f.avisado = ''; } else if (g === 'an') { f.ans[id] = !f.ans[id]; f.avisado = ''; } else if (g === 'ag') { const i = f.agente.indexOf(id); if (i >= 0) f.agente.splice(i, 1); else f.agente.push(id); } f.sujo = true; f.msg = ''; gvDesenha(true); }
+  else if (a === 'ag-ck' && f) { const g = t.getAttribute('data-g'); if (g === 'bebs') f.bebs[id] = !f.bebs[id]; else if (g === 'recs') f.recs[id] = !f.recs[id]; else if (g === 'jt') { f.jt = f.jt || {}; f.jt[id] = !f.jt[id]; } else if (g === 'ppt') f.ppt[id] = !f.ppt[id]; else if (g === 'pan') f.pan[id] = !f.pan[id]; else if (g === 'pt') { f.pontos[id] = !f.pontos[id]; f.avisado = ''; } else if (g === 'an') { f.ans[id] = !f.ans[id]; f.avisado = ''; } else if (g === 'ag') { const i = f.agente.indexOf(id); if (i >= 0) f.agente.splice(i, 1); else f.agente.push(id); } f.sujo = true; f.msg = ''; gvDesenha(true); }
   else if (a === 'ag-env') { if (!agPode() || !c) return; lcAbrir({ k: 'agEnv', id: c.id, envio: c.envio || '', lab: c.lab || '', os: c.os || '', sol: c.numSolicitacao || '' }, volta); }
   else if (a === 'ag-env-ok') agEnvOk();
   else if (a === 'ag-res') { if (!agPode() || !c) return; lcAbrir({ k: 'agRes', id: c.id, res: c.resultado || 'PENDENTE', laudo: c.laudoEm || hojeISO(), agente: (c.agente || []).slice(), agOutro: c.agenteOutro || '', grav: c.gravidade || '', obs: c.obs || '' }, volta); }
