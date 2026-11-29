@@ -244,15 +244,23 @@ async function cgResOk() {
 /* cópia de trabalho do equipamento durante o concluir: duas diferenças no mesmo equipamento (ex.: pipeta na gaveta e no suporte) não se apagam */
 let CG_EQ_COP = {};
 const cgEqCopia = id => { if (!CG_EQ_COP[id]) { const e = S.almEq.find(x => x.id === id); if (!e) return null; CG_EQ_COP[id] = JSON.parse(JSON.stringify(e)); } return CG_EQ_COP[id]; };
+/* lotes de um material com diferença (o que o concluir lança, uma linha por lote) */
+const cgLinhas = (a, c) => Object.keys(Object.assign({}, (c.esp || {}).lotes, c.lotes)).map(lid => { const l = alIdx().lots[lid]; const e = Number(((c.esp || {}).lotes || {})[lid]) || 0, n = Number((c.lotes || {})[lid]) || 0, d = alR(n - e); return l && d ? { l: l, d: d } : null; }).filter(Boolean);
 async function cgConcluir() { CG_EQ_COP = {};
   const inv = cgAberta(); if (!inv || !alSup()) return; const pr = cgProgresso(inv), rs = inv.resolucoes || {};
   if (pr.recontar.length) { aviso('Ainda há recontagem pedida.', 'erro'); return; }
   const semDec = pr.difs.filter(a => !cgRs(inv, a.k)); if (semDec.length) { aviso('Falta decidir: ' + semDec.slice(0, 3).map(a => a.i.nome).join(', ') + (semDec.length > 3 ? '…' : '') + '.', 'erro'); return; }
+  /* v0.6.59: um material com tantos lotes divergentes que a marca não cabe no mesmo lote do banco recusa ANTES de gravar qualquer coisa (a marca separada reabriria o risco de dobro) */
+  const largo = pr.difs.find(a => a.parte === 'mat' && !(cgLinhas(a, pr.ct[a.k]).length < LC_LOTE_MAX)); if (largo) { aviso(largo.i.nome + ' tem ' + LC_LOTE_MAX + ' ou mais lotes com diferença: conclua com ajuste pelo item (um ajuste por vez) e conte de novo.', 'erro'); return; }
   if (S._cgConc) return; S._cgConc = true;
   const res = { contados: pr.feitos, total: pr.total, difs: pr.difs.length, bateramNaRecontagem: pr.al.filter(a => pr.ct[a.k] && !cgDif(pr.ct[a.k]) && (pr.ct[a.k].ant || []).length).length, erros: 0, ajustes: [] };
+  /* v0.6.59: cada material grava JUNTO com a marca `lancados.<material>` da contagem (mesmo lote do banco). Se a conexão cai no meio, o que já entrou
+     tem marca e é pulado na próxima vez (antes gravava em dobro, porque as linhas vêm do que foi contado e não do saldo de agora). */
+  const ja = inv.lancados || {}, marca = (k, txt, erro) => ({ tipo: 'update', col: 'sv2_alm_inv', id: inv.id, dados: { ['lancados.' + cgChave(k)]: { ts: nowISO(), txt: txt || '', erro: !!erro, nCont: cgNAnt(pr.ct[k]) } } });
   try {
     for (const a of pr.difs) {
       const c = pr.ct[a.k], r = cgRs(inv, a.k);
+      const feito = ja[cgChave(a.k)]; if (feito && (feito.nCont == null || feito.nCont === cgNAnt(c))) { if (feito.txt) res.ajustes.push(feito.txt); if (feito.erro) res.erros++; continue; } /* já lançado numa tentativa anterior */
       if (a.parte !== 'mat') {
         const e = cgEqCopia(a.e.id); if (!e) continue; const mot = 'Contagem ' + inv.numero + ': ' + (r.tipo === 'nao_achado' ? 'não encontrado' : r.tipo) + (r.obs ? ' · ' + r.obs : '');
         let patch = {}, ev;
@@ -263,12 +271,12 @@ async function cgConcluir() { CG_EQ_COP = {};
           ev = { tipo: 'quantidade', data: hojeISO(), texto: mot + ' · ' + onde + ' ' + esp + ' → ' + c.cont, antes: { qtdLocal: e.qtdLocal || {}, qtdPos: e.qtdPos || {} }, depois: patch }; res.ajustes.push(e.nome + ' (' + onde + ') → ' + c.cont + ' (' + r.tipo + ')'); }
         else { if (r.tipo === 'nao_achado') patch = { naoAchado: inv.numero }; ev = { tipo: 'inventario', data: hojeISO(), texto: mot }; res.ajustes.push(eqNomeC(e) + ': ' + (r.tipo === 'nao_achado' ? 'não encontrado' : r.tipo)); }
         const hist = (e.hist || []).concat([Object.assign({ ts: nowISO(), porId: S.user.id, porNome: S.user.nome }, ev)]); Object.assign(e, patch, { hist: hist });
-        await Data.col('sv2_alm_equip').update(e.id, Object.assign({}, patch, { hist: hist, atualizadoEm: nowISO() }));
+        await lcLote([{ tipo: 'update', col: 'sv2_alm_equip', id: e.id, dados: Object.assign({}, patch, { hist: hist, atualizadoEm: nowISO() }) }, marca(a.k, res.ajustes[res.ajustes.length - 1])]);
         Audit.log({ acao: 'equip_inventario', entidade: 'almox_equip', entidadeId: e.id, resumo: eqNomeC(e) + ': ' + mot, depois: patch });
         continue;
       }
       const i = alItem(a.i.id); if (!i) continue;
-      const linhas = Object.keys(Object.assign({}, (c.esp || {}).lotes, c.lotes)).map(lid => { const l = alIdx().lots[lid]; const e = Number(((c.esp || {}).lotes || {})[lid]) || 0, n = Number((c.lotes || {})[lid]) || 0, d = alR(n - e); return l && d ? { l: l, d: d } : null; }).filter(Boolean);
+      const linhas = cgLinhas(a, c);
       if (r.tipo === 'saida_retro') {
         const grupo = linhas.filter(x => x.d < 0).length > 1 ? uid() : '', ops = []; /* v0.6.58: todas as linhas deste material entram num lote só do banco (ou todas, ou nenhuma) */
         for (const x of linhas) {
@@ -278,12 +286,13 @@ async function cgConcluir() { CG_EQ_COP = {};
               retroativa: { invId: inv.id, contagem: inv.numero, lancadaEm: hojeISO() }, erro: { tipo: 'saida_nao_lancada', responsavelId: r.respId || '', responsavelNome: r.respNome || '', reclamacao: r.reclamacao || '', registradoPor: S.user.nome, ts: nowISO() } }));
           } else ops.push(lcMovOp(uid(), { tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: x.l.id, lote: x.l.lote || '', validade: x.l.validade || '', qtd: x.d, preco: x.l.preco || 0, motivo: 'Contagem ' + inv.numero + ': sobra no lote', data: hojeISO(), criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome }));
         }
-        if (ops.length) await lcLote(ops);
-        res.erros++; res.ajustes.push(i.nome + ': saída esquecida de ' + fmtD(r.data) + (r.respNome ? ' (' + r.respNome + ')' : ''));
+        const txtSr = i.nome + ': saída esquecida de ' + fmtD(r.data) + (r.respNome ? ' (' + r.respNome + ')' : '');
+        ops.push(marca(a.k, txtSr, true)); await lcLote(ops); /* as movimentações vão primeiro; a marca fecha o lote */
+        res.erros++; res.ajustes.push(txtSr);
         if (r.respId && r.respId !== S.user.id) Notif.send({ nivel: 'aviso', titulo: 'Saída não lançada: ' + i.nome, texto: 'Na contagem ' + inv.numero + ', faltou ' + alQ(-cgDif(c)) + ' ' + (i.un || '') + ' de ' + i.nome + '. A saída de ' + fmtD(r.data) + ' foi lançada agora e ficou registrada como erro de lançamento' + (r.reclamacao ? '. Reclamação de ' + S.user.nome + ': ' + r.reclamacao : '') + '.', para: [r.respId], refTipo: 'inventario', refId: inv.id }).catch(() => {});
       } else {
         const ls = linhas.map(x => ({ lotRef: x.l.id, lote: x.l.lote, validade: x.l.validade, qtd: x.d, preco: x.l.preco }));
-        if (ls.length) { await lcAplicar({ acao: 'ajuste', refId: i.id, linhas: ls, motivo: 'Contagem ' + inv.numero + ': ' + r.tipo + (r.obs ? ' · ' + r.obs : ''), data: hojeISO() }, null); res.ajustes.push(i.nome + ' ' + ls.map(l => (l.qtd > 0 ? '+' : '') + alQ(l.qtd)).join(' ') + ' (' + r.tipo + ')'); }
+        if (ls.length) { const txtAj = i.nome + ' ' + ls.map(l => (l.qtd > 0 ? '+' : '') + alQ(l.qtd)).join(' ') + ' (' + r.tipo + ')'; await lcAplicar({ acao: 'ajuste', refId: i.id, linhas: ls, motivo: 'Contagem ' + inv.numero + ': ' + r.tipo + (r.obs ? ' · ' + r.obs : ''), data: hojeISO(), extras: [marca(a.k, txtAj)] }, null); res.ajustes.push(txtAj); }
       }
     }
     /* equipamento que estava marcado "não encontrado" e foi achado: tira a marca */

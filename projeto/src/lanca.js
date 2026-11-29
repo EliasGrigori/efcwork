@@ -167,7 +167,7 @@ async function lcAplicar(p, aprov) {
   if (p.acao === 'prazo_aberto') { const i = alItem(p.refId); if (!i) throw new Error('Item não encontrado.'); await Data.col('sv2_alm_itens').update(p.refId, Object.assign({ prazoAberto: p.dias || 0 }, marca)); Audit.log({ acao: 'editar_item_almox', entidade: 'almox_item', entidadeId: p.refId, resumo: 'Prazo depois de aberto de ' + i.nome + ': ' + (p.dias ? p.dias + ' dia(s)' : 'sem prazo'), antes: { prazoAberto: i.prazoAberto || 0 }, depois: { prazoAberto: p.dias || 0 } }); return; }
   if (p.acao === 'ajuste') {
     const i = alItem(p.refId); if (!i) throw new Error('Item não encontrado.');
-    await lcLote(p.linhas.map(l => lcMovOp(uid(), Object.assign({ tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: l.lotRef, lote: l.lote || '', validade: l.validade || '', qtd: l.qtd, preco: l.preco || 0, motivo: p.motivo, data: p.data, criadoEm: agora, por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca))));
+    await lcLote(p.linhas.map(l => lcMovOp(uid(), Object.assign({ tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: l.lotRef, lote: l.lote || '', validade: l.validade || '', qtd: l.qtd, preco: l.preco || 0, motivo: p.motivo, data: p.data, criadoEm: agora, por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca))).concat(p.extras || []));
     Audit.log({ acao: 'ajuste_almox', entidade: 'almox_item', entidadeId: i.id, resumo: 'Ajuste de ' + i.nome + ': ' + p.linhas.map(l => (l.lote || 's/ lote') + ' ' + (l.qtd > 0 ? '+' : '') + alQ(l.qtd)).join(', ') + ' · ' + p.motivo + (aprov ? ' (pedido de ' + quem + ')' : ''), depois: { linhas: p.linhas, motivo: p.motivo } }); return;
   }
   if (p.acao === 'saida_crit_venc') {
