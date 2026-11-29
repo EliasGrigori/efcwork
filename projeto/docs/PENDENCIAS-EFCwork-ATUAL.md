@@ -1,0 +1,89 @@
+# Pendências · EFCwork e Vértice Docs (lista viva)
+
+Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
+
+Última atualização: 29/11/2026 07:2x (os 3 ATUAL no GitHub, projeto/docs) · no ar: Cwork v0.6.59 (efcwork 5fc3e48) + Vértice v0.6.87. **Esta é a lista CURTA: só o que ainda falta.** Tudo o que já foi feito ([x]) e o histórico dos itens está em `ARQUIVO-PENDENCIAS-EFCwork-e-Vertice-completo.md` (no GitHub: `projeto/docs/PENDENCIAS-EFCwork-e-Vertice.md`, igual).
+
+## A. Para a conversa do Vértice (o Elias leva)
+- [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
+- [ ] **O código do Vértice mora agora em `efcwork/vertice/fonte/`** (depois de publicada a P5): a conversa do Vértice clona o efcwork e publica na pasta `vertice/`. Está na memória do Vértice (registro de 26/11, 16:57).
+- [ ] **Nota `NOTA-DO-CWORK-para-o-Vertice-P3c-regras.md`** (P3c): o formato que as regras aceitam na P4 (ficha, `versaoPartes`, pedaços um por gravação, ler por id para conta comum, testar consulta em lista).
+- [ ] **Nota `NOTA-DO-CWORK-para-o-Vertice-P3-respostas.md`**: porta sem `contaTeste`; `recursos` novo; 3 perguntas (limpa o estado na troca de conta? a navegação cria passos no voltar do celular? nomes dos caches do sw).
+- [ ] **Modo de teste sem login** (decisão de 26/11 10:12): nada vai para o Firebase, tudo fica só no aparelho.
+- [ ] **ITEM 195 · pedir para editar e salvar:** uma opção que a pessoa aciona e que leva ao processo de edição e mudança de versão (quem aprova: Principal ou Líder ★). Desenhar com o Elias; o Cwork pode receber esse pedido (aviso/aprovação) numa versão futura.
+- [ ] **Alça dourada (`menu-alca`, App.jsx/estilo-base.css):** fica em cima dos números das linhas da planilha e se estica quando o Elias mexe nas linhas. Sugestão: dentro do Cwork (classe `em-cwork`), a alça só aparece numa faixa de 6 px na borda ao passar o mouse, ou some e o menu abre pelo botão do alto.
+- [ ] **Vários Vértices abertos ao mesmo tempo (feito no Cwork na v0.6.35, até 10 abas):** [feito na etapa 2: o documento e o pedido mandam o nome] o Vértice deve mandar a mensagem 'arquivo' também quando abre um documento pelo Cwork (#/abrir), para o Cwork saber que a aba já tem arquivo. dois Vértices no mesmo aparelho não podem gravar o mesmo arquivo ao mesmo tempo (aviso "aberto em outra aba" ou só leitura na segunda), e cada um avisa o nome do arquivo dele.
+- [ ] **pastas() (P3b, v0.6.35):** a porta devolve, por pasta, { nome, ler, editar, salvar }; o Vértice mostra só as pastas com ler, e só salva onde salvar = true; avisa quando recebe `cwork:usuario`.
+- [ ] **Ligações futuras (item 1.8 do pedido):** preencher formulário, abrir procedimento, programações no Kanban do Vértice com relatórios no fichário do Cwork.
+
+## B. Para esta conversa (Cwork), na ordem aprovada
+- [ ] **PROJETO NOVO (decisão do Elias, 28/11 16:36) · Coletas de campo + app de monitoramento:** o Elias tem um projeto novo para as coletas de campo. Tudo o que é de campo fica guardado para ele: **Etiquetas de campo** e a **folha de campo das coletas avulsas** saem da lista de próximos passos do Cwork. Junto, integrar no Cwork o app de monitoramento que está no GitHub, do mesmo jeito que o Vértice. Vem **antes do Sabiá**. Repositório do app de monitoramento, ordem e plano: decidir com o Elias por questionário quando a tarefa começar (nada decidido além disto).
+- [ ] **ITEM 185 · ícone do Vértice no menu:** o Elias vai mandar o print do ícone que quer.
+- [ ] Da matriz, funções "must" que faltam: Relatórios › Coletas em aberto (Conversas construída na v0.6.51 e no ar).
+- [ ] **Regras [R8] (v0.6.50):** rodar `GUIA-SIMULADOR-v0.6.50.md` e colar `REGRAS-FIRESTORE-EFCwork-v0.6.50-PROPOSTA.txt` (o Elias).
+- [ ] **Conferir Administração › Pessoas depois da v0.6.50:** quem tinha Cloro, Apontamentos, Documentos ou Qualidade desmarcados deixa de ver essas áreas.
+- [ ] **v0.6.50 sem revisor novo** (publicada por ordem do Elias): passar um revisor quando ele quiser.
+- [ ] **Ideia (não pedida):** pôr a conferência de rótulos lado a lado no `medir.js` da família, para valer em todos os apps.
+- [ ] Matriz: conferir as 169 linhas "Janela …" e 4 outras "should" marcadas como não.
+- [ ] Estudo de rapidez (`ESTUDO-rapidez-EFCwork-v0.6.33.md`): só depois da integração.
+
+- [ ] **Cadeias em Word (BIOAGRI, H2O):** em espera; o Elias vai refazer em planilha no Vértice.
+
+## C. Pedidos pequenos e perguntas ao Elias
+- [ ] **Rótulos por laboratório:** os modelos no Vértice ("até quinta") prontos? Anexar em Coletas › Laboratórios.
+
+## D. O Elias confere (Firebase e uso real)
+- [ ] **Roteiro do lote no Firebase real (`ROTEIRO-LOTE-FIREBASE-v0.6.59.md`, 9 passos):** rodar com conta e materiais de teste e colar as respostas; se os passos 4 e 5 (entrada de 10 e de 11 materiais) passarem, decidir se sobe o `LC_LOTE_MAX` (hoje 10).
+- [ ] **v0.6.59 no ar:** Administração › Sobre mostra 0.6.59; no celular, concluir uma contagem com 2 ou 3 diferenças (uma saída esquecida, uma perda por lote) e conferir Movimentações (um lançamento por diferença) e o resumo da contagem; se der "negado", dizer em que passo (é a primeira vez que a contagem grava a marca `lancados` junto).
+- [ ] **v0.6.58 no ar:** Administração › Sobre mostra 0.6.58 (a leitura do site logo depois do push ainda mostrava 0.6.50); no celular, Almoxarifado › uma saída que pega 2 lotes (ex.: pedir mais do que tem no primeiro lote) e conferir que as duas partes aparecem em Movimentações com o mesmo grupo; um ajuste de saldo em 2 lotes; uma entrada com 2 materiais e preço novo (o preço do item muda). Se algo der "negado", dizer em que passo (as regras são as mesmas, mas é a primeira vez que o app grava várias de uma vez).
+- [ ] **v0.6.57 no ar (depois de publicada):** no seu celular, errar a senha 5 vezes com uma conta de teste e ver "Tente de novo em 4:59"; o Esqueci a senha abre; depois de 5 minutos entrar com a senha certa e ver o aviso das senhas erradas.
+- [ ] **v0.6.56 no ar (depois de publicada):** no celular, Coletas › Amostras sem "N amostras" na barra; passar uma tarefa para um liderado com "Conferir quando terminar" marcada e ver que ela termina em "Para conferir"; abrir a 7ª aba do Vértice no celular (aviso de 6); escrever @ numa conversa no celular e ver as iniciais.
+- [ ] **v0.6.55 no ar (depois de publicada):** Coletas › Envio › Remessas mostra as de água; enviar uma coleta de água pelo Enviar (Carro de linha) e ver os papéis; NF numa remessa de água; um Colaborador com data de ontem vira pedido.
+- [ ] **v0.6.54 no ar (depois de publicada):** Coletas › Água › Rodízio dos bebedouros: as Próximas coletas fazem sentido com os seus bebedouros de verdade; Confirmar uma e ver a lista guardada; Coletas › Cadastros › Pontos de água: os bebedouros aparecem; tirar e voltar um de teste com motivo.
+- [ ] **Etapa 1 no ar (v0.6.41 + Vértice v0.6.75), roteiro curto das regras:** (1) no PC, com a sua conta: Vértice Docs › crie uma planilha › Arquivo › Documento interno › Etiquetas; em Documentos internos, a coluna Nuvem chega em "Na nuvem · versão 1"; (2) no celular ou em outro navegador, com a sua conta, o mesmo documento aparece em Documentos internos › Etiquetas; (3) com uma conta de Colaborador, abrir pelo Cwork: só as pastas liberadas em Administração › Pastas do Vértice; (4) se algo der "negado", dizer em que passo. Também: Administração › Sobre mostra 0.6.41.
+- [ ] **Depois da P5 no ar:** o menu Vértice Docs abre o endereço novo; um arquivo antigo do Vértice continua lá; no celular, desinstalar o ícone antigo do Vértice (o novo abre pelo Cwork).
+- [ ] **Regras v0.6.36 (publicadas):** se ainda não rodou os 17 testes do GUIA-SIMULADOR-v0.6.36.md, rodar e dizer o resultado.
+- [ ] **v0.6.38 no ar (primeira com aviso):** no PC e no celular instalado, a janela "Versão nova do app" aparece sozinha; "Depois" leva ao pé do menu; "Atualizar" volta na mesma tela.
+- [ ] **v0.6.38 · regra e SDK:** entrar com a conta, abrir telas com dados, abrir o Vértice e um PDF; Administração › Sobre: "Firebase (SDK) 13.4.0" e "Regra de segurança: ligada · nada barrado". Se aparecer "barrou", me diga.
+- [ ] **v0.6.38 · abas antigas:** quem tiver duas abas do EFCwork abertas no PC verá a nova esperar com o aviso "Outra aba ou janela do EFCwork ainda está na versão anterior…" até atualizar ou fechar a outra.
+- [ ] Almoxarifado › Entrada com um Colaborador no EFClaudian (regras da v0.6.33 coladas em 26/11).
+- [ ] Via assinada (foto) numa remessa e abrir a mesma remessa em outro aparelho.
+- [ ] Site publicado mostra v0.6.36; o menu Vértice Docs abre em tela inteira com a conta, sem pedir senha; dois arquivos em duas abas; no celular, o voltar sai do Vértice.
+- [ ] Numa tabela (Almoxarifado), buscar e marcar itens de três buscas; a janela do filtro não treme.
+- [ ] Uma tarefa passada para você (Principal) conclui direto; uma parada em "Para conferir" tem Concluir.
+- [ ] "Esqueci a senha" e primeiro acesso no Firebase real.
+
+- [ ] **v0.6.39 no ar:** a janela "Versão nova do app" aparece; o botão dourado fica parado e o brilho passa uma vez quando o mouse chega (PC); letras um pouco maiores sem texto cortado no seu celular; no Escuro, título e linha da aba lisos e fundo sem roxo.
+
+- [ ] **v0.6.40 no ar:** Coletas › Cadastros abre as 6 listas; cadastrar um laboratório com endereço e ver o rótulo em Envio › Laboratórios; editar uma fazenda; desativar e reativar um talhão de teste. Dizer se alguém ainda cadastra pelo EFClaudian.
+
+- [ ] **Etiquetas de verdade (v0.6.43):** no Vértice, criar a sua planilha da etiqueta (igual à do EFClaudian, com o cabeçalho escrito, uma por laboratório se quiser) na pasta Etiquetas; marcar os campos em Arquivo › Campos do Cwork; ligar em Coletas › Cadastros › Modelos de etiqueta; imprimir pelo ícone em Amostras. Dizer se a letra (Helvetica no Vértice, Cambria no EFClaudian) incomoda.
+
+- [ ] **Kit na água (v0.6.46, no ar):** numa coleta de água enviada, "Ver a remessa" › ícone dos papéis › imprimir; conferir a cadeia preenchida com os pontos, a hora e o coletor.
+
+- [ ] **Kit (v0.6.44):** em Coletas › Envio › Laboratórios, trocar cada papel antigo pelo do Vértice (lixeira e Anexar papel); imprimir os papéis de uma remessa e conferir que a ficha sai preenchida.
+
+- [ ] **Conversas no ar (depois de publicar a v0.6.51):** escrever numa conversa de apontamento no Cwork; a outra pessoa recebe o aviso no sino e toca para abrir; comentar num cartão do Kanban do Vértice aberto pelo Cwork e ver o aviso do responsável.
+
+- [ ] **Vértice v0.6.86 no ar (conferir):** no PC, Documentos internos › Pôr um arquivo aqui: a planilha sai de Planilhas; mandar uma planilha das abas para a lixeira e ver que o documento da rede continua no outro aparelho; Tirar da rede: pergunta, volta para Planilhas, some de Documentos internos e dos Impressos do Cwork no outro aparelho; na Lixeira, Restaurar devolve à rede.
+
+- [ ] **Cwork v0.6.52 no ar (conferir):** no celular de verdade, escrever @ e as letras de um nome no meio de uma palavra (teclado do Android); conferir que o chamado recebe "Chamaram você" no sino dele e abre a conversa.
+
+## E. Defeitos abertos
+- [ ] **(do revisor da v0.6.54, só leitura):** se algum app ainda regravar `ativoDesde` quando o bebedouro volta da manutenção no Cloro, ele volta à água sozinho (no Cwork só o "Liberar" do cadastro pendente grava). Com o EFClaudian descontinuado, não deve acontecer.
+- [ ] **Sobra do revisor da v0.6.53 (pequena):** o pedido com várias folhas fica na lista do aparelho (`efcwork-dr-pedidos`, com os dados de cada folha) até 30 dias; com muitas remessas pode encher o espaço do navegador. Pensar em guardar menos ou tirar quando todas as folhas responderem.
+- [ ] **Auditoria do Vértice, lente Código:** `quadro/Quadro.jsx` cresceu 1126 → 1132 contra a base v0.6.37 (de antes da v0.6.87). Pede decisão do dono pela regra do Método Sabiá.
+- [ ] **`t_v0633` oscila** às vezes no passo "o pedido ficou anotado neste aparelho" (passa ao repetir).
+- [ ] **Regra de segurança (CSP) nos apps irmãos (revisor da v0.6.38):** Vértice, Sabiá e EFClaudian estão no mesmo endereço (eliasgrigori.github.io) e sem regra; um script posto num deles alcança o Cwork e o login guardado no aparelho. Pôr regra igual neles (cada um na sua conversa) e, a longo prazo, um endereço próprio para o Cwork.
+- [ ] **Não voltar o SDK do Firebase para o 10.12.0:** depois da v0.6.38 o banco do aparelho está no formato 18; uma versão com SDK antigo abre sem cache e o que foi gravado sem internet fica parado. Se a regra quebrar algo no site, corrigir com versão nova.
+- [ ] **Voltar do celular com várias abas do Vértice (revisor, v0.6.35):** se o Vértice criar passos no histórico, o voltar anda primeiro o quadro mais recente, que pode estar escondido. Testar no celular de verdade.
+- [ ] `t_v067` "as datas do mês aparecem marcadas": falha também na v0.6.33 em 26/11 (ligado à data). Anterior à v0.6.34.
+- [ ] **Teto de 10 gravações por lote (v0.6.58):** as regras consultam o perfil 2 vezes por gravação e o Firebase aceita 20 consultas por lote; acima de 10, vão vários lotes de 10 disparados juntos (a parte pode ficar pela metade só nesse caso raro, mais de 10 movimentações de uma vez; a entrada põe as movimentações primeiro). Provar no Firebase real (um kit grande) e, se aceitar, subir `LC_LOTE_MAX`.
+- [ ] **Entrada depende de preço e solicitação (v0.6.58):** se o preço do item ou a baixa da solicitação for recusado, o lote cai e a entrada não grava (pelas regras, quem lança pode os dois). Só saber.
+- [ ] **Vértice v0.6.81 no ar:** no Cwork, trocar o tema para Escuro: o Vértice troca junto e a planilha fica branca; Opções › "Área de trabalho escura no tema escuro" escurece; um arquivo em "Recebidos do Cwork" mostra o aviso e o Mover; imprimir pela folha aberta mostra "Preenchido no Vértice" na remessa.
+- [ ] **v0.6.46.1 no ar:** imprimir a FICHA DE ENVIO IBRA - SOLO pelo kit; não deve mais aparecer "O Cwork pediu a versão 10…". Melhor ainda: trocar no kit o papel antigo pelo "Vértice · Fichas e custódias · …".
+- [ ] **v0.6.46.2 no ar:** em Amostras, imprimir etiqueta de uma amostra sem modelo: abre "Ligar modelo de etiqueta"; escolher a "ETI 001 · Etiquetas SOLO + RAIZ" e o laboratório; "Salvar e imprimir".
+- [ ] **v0.6.47 + Vértice v0.6.82 no ar:** em Documentos › Impressos, Importar um PDF (vai para o Vértice, coluna Guardado: Vértice); abrir, imprimir e baixar; no Vértice, Documentos externos mostra o mesmo PDF; no celular, "Abrir o PDF". Com um Colaborador, só as pastas liberadas.
+- [ ] **Espaço da nuvem do Vértice (v0.6.48):** o "de 150 MB" conta só a versão atual de cada documento; as versões antigas (pedaços em `vtd_partes`, que nunca mudam) ficam para sempre. Se encher, pensar numa limpeza de versões antigas (mexe nas regras do Firestore: alto risco).
+- [ ] **Roteiro da v0.6.48 (Elias, no site):** (1) Documentos › Impressos, abra um PDF antigo ("Guardado: Cwork") › Levar para o Vértice › escolha a pasta › Levar: abre a gaveta do Vértice e o antigo sai da lista; (2) um Excel antigo › Levar: o Vértice abre a planilha na pasta; salve; volte aos Impressos (até 1 min) e ele aparece como "Guardado: Vértice"; (3) o kit do laboratório que usava esse papel imprime o do Vértice; (4) com uma conta de Colaborador, o kit continua imprimindo; (5) Administração › Backup: o arquivo traz vtd_arquivos e vtd_partes. Se algo der "negado", dizer em que passo.
+- [ ] **`tools/contrato/confere-ponte.js` (v0.6.16):** não roda mais (a proteção de scripts do Cwork barra o script injetado). Refazer com o conferente embutido, ou aposentar (o t_v0649 e o t_v0681v já provam a ponte de verdade).
