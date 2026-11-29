@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-z99fWXJrMtMzraC8kD0xF3TVa1vNjTDdtqK6f+oo1oQ=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-hEY3aTRIcKdkBdMZuR1TzW5k30gwYoqzAEFNvITY+Es=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2334,6 +2334,7 @@ body:has(#gv) .pp-bar{display:none}
 .en-ck input{width:18px;height:18px;accent-color:var(--a)}
 .en-msg{min-height:20px;margin:0;color:var(--cr);font-size:14px}
 .en-bt{height:46px;font-size:16px}
+.en-bt.en-esp{font-variant-numeric:tabular-nums} /* v0.6.57: o tempo que falta não pula de largura a cada segundo */
 .en-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.en-bts .bt{justify-content:center;width:100%} /* v0.6.29: Voltar e Enviar lado a lado, do mesmo tamanho */
 .en-msg.ok{color:var(--ok)}
 .en-rod{margin-top:14px;font-size:13px;color:var(--tx3);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -2882,7 +2883,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.56';
+const VERSAO = '0.6.57';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -15965,6 +15966,58 @@ const EN_ERROS = {
   'auth/email-already-in-use': 'Este login já existe.', 'auth/weak-password': 'Senha fraca: use no mínimo 8 caracteres.'
 };
 const enErro = e => EN_ERROS[e && e.code] || 'Não foi possível entrar agora. Tente de novo.';
+/* v0.6.57 · espera depois de senhas erradas (decisões do Elias de 29/11 03:3x, questionário):
+   5 senhas erradas seguidas no MESMO login e no MESMO aparelho → espera; a espera cresce: 5, 15 e 60 minutos (depois fica em 60);
+   depois de cada espera a pessoa tem de novo 5 tentativas. Acertar a senha zera tudo. Enquanto espera, o botão Entrar fica apagado com o
+   tempo que falta; o "Esqueci a senha" continua. Ao entrar, a pessoa vê quantas senhas erradas houve na conta dela neste aparelho.
+   Limite (dito ao Elias): é proteção da tela do Cwork neste aparelho; o próprio Firebase também trava depois de muitas tentativas. */
+const EN_TENT_MAX = 5, EN_ESPERAS = [5, 15, 60], EN_TENT_K = 'cw-en-tent';
+const enTentLe = () => { try { const o = JSON.parse(Store.get(EN_TENT_K) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const enTentGrava = o => { try { Store.set(EN_TENT_K, JSON.stringify(o)); } catch {} };
+/* revisor: a mesma forma que o signIn usa (slugLogin tira acento e símbolo); e-mail só em minúsculas. Assim "joana silva" e "joana.silva!" são o mesmo login */
+const enTentChave = l => { const x = String(l || '').trim(); return x.indexOf('@') >= 0 ? x.toLowerCase() : slugLogin(x); };
+const enTentDe = l => { const k = enTentChave(l); return k ? (enTentLe()[k] || null) : null; };
+/* quantos milissegundos faltam para poder tentar de novo (0 = pode) */
+/* revisor: se o relógio do aparelho mudou e a hora guardada passou da espera do nível, ela é regravada (o tempo volta a andar e nunca passa da espera do nível) */
+const enEspera = l => { const k = enTentChave(l), o = enTentLe(), t = k && o[k]; if (!t || !t.ate) return 0; const r = Number(t.ate) - Date.now(); if (r <= 0) return 0;
+  const max = EN_ESPERAS[Math.max(0, Math.min((t.nivel || 1), EN_ESPERAS.length) - 1)] * 60000; if (r > max) { t.ate = Date.now() + max; o[k] = t; enTentGrava(o); return max; } return r; };
+const enRelogio = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+const EN_ERRO_SENHA = /invalid-credential|wrong-password|user-not-found|invalid-login-credentials/; /* revisor: e-mail mal escrito (invalid-email) não é senha errada */
+/* uma senha errada: soma; no 5º erro começa a espera do nível seguinte. Devolve a espera em minutos (0 = ainda não) */
+function enTentErrou(l) {
+  const k = enTentChave(l); if (!k) return 0; const o = enTentLe(), t = o[k] || { n: 0, total: 0, nivel: 0, ate: 0 };
+  t.n = (t.n || 0) + 1; t.total = (t.total || 0) + 1; let min = 0;
+  if (t.n >= EN_TENT_MAX) { t.nivel = Math.min((t.nivel || 0) + 1, EN_ESPERAS.length); min = EN_ESPERAS[t.nivel - 1]; t.ate = Date.now() + min * 60000; t.n = 0; }
+  o[k] = t; enTentGrava(o); return min;
+}
+/* acertou: zera os registros da conta e devolve quantas senhas erradas houve desde a última entrada. Junta o que foi digitado com o login e o
+   e-mail da pessoa (revisor: antes de entrar a tela não sabe que "joana.silva" e o e-mail dela são a mesma conta) */
+function enTentAcertou(l, u) {
+  const o = enTentLe(), ks = Array.from(new Set([enTentChave(l), u && u.login ? enTentChave(u.login) : '', u && u.email ? enTentChave(u.email) : ''].filter(Boolean)));
+  let n = 0; ks.forEach(k => { if (o[k]) { n += o[k].total || 0; delete o[k]; } }); enTentGrava(o); return n;
+}
+const enTentFaltam = l => { const t = enTentDe(l); return EN_TENT_MAX - ((t && t.n) || 0); };
+/* o botão Entrar acompanha o login escrito: apagado com o tempo que falta, ou normal */
+let enRelogioT = 0;
+function enBotaoEspera() {
+  clearInterval(enRelogioT); enRelogioT = 0;
+  const f = document.querySelector('[data-form="en-entrar"]'), i = $('#en-login'); if (!f || !i) return;
+  const bt = f.querySelector('button[type=submit]'); if (!bt || bt.dataset.ocupado === '1') return;
+  const passo = () => {
+    if (!document.body.contains(bt)) { clearInterval(enRelogioT); enRelogioT = 0; return; }
+    const r = enEspera(i.value);
+    if (r > 0) { bt.disabled = true; bt.classList.add('en-esp'); bt.textContent = 'Tente de novo em ' + enRelogio(r); if (!S._enMsgEsp) { S._enMsgEsp = true; enMsg('Muitas senhas erradas. Por segurança, espere para tentar de novo, ou use “Esqueci a senha”.'); } }
+    else { if (bt.classList.contains('en-esp')) { bt.disabled = false; bt.classList.remove('en-esp'); bt.textContent = 'Entrar'; if (S._enMsgEsp) enMsg(''); } S._enMsgEsp = false; clearInterval(enRelogioT); enRelogioT = 0; }
+  };
+  passo(); if (enEspera(i.value) > 0) enRelogioT = setInterval(passo, 1000);
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'en-login' && e.target.closest('[data-form="en-entrar"]')) { if (S._enMsgEsp) enMsg(''); S._enMsgEsp = false; enBotaoEspera(); } }); /* revisor: a mensagem da espera sai junto com o botão */
+/* o aviso das senhas erradas aparece quando o app já abriu com a conta */
+/* revisor: o registro só é apagado quando o app já abriu com a conta (internet lenta ou conta bloqueada não perdem o número); espera até 60 s */
+function enAvisoTentativas(l) {
+  let k = 0; const t = setInterval(() => { if (!S.user && ++k <= 240) return; clearInterval(t); if (!S.user) return;
+    const n = enTentAcertou(l, S.user); if (n) aviso('Houve ' + n + (n === 1 ? ' senha errada' : ' senhas erradas') + ' na sua conta neste aparelho desde a última entrada. Se não foi você, troque a senha em Meu perfil.', 'erro'); }, 250);
+}
 
 /* v0.4.2 — tela de entrar com a garota-propaganda (aprovada em 07/11/2026, jeito A):
    tema Escuro = "Revista" (palavra gigante atrás e na frente da foto + faixa dourada com as áreas);
@@ -16079,7 +16132,7 @@ function enPolen() {
   mede(); addEventListener('resize', mede); document.addEventListener('visibilitychange', vis);
   if (Mov.reduzido()) { for (let i = 0; i < 3; i++) desenha(0); return; } raf = requestAnimationFrame(passo);
 }
-function enDepois() { try { enPolen(); } catch (e) { console.error(e); } const i = $('#en-login'); if (i && !i.value) { try { i.focus(); } catch {} } else { const s = $('#en-senha'); if (s) try { s.focus(); } catch {} } }
+function enDepois() { try { enPolen(); } catch (e) { console.error(e); } try { enBotaoEspera(); } catch (e) { console.error(e); } const i = $('#en-login'); if (i && !i.value) { try { i.focus(); } catch {} } else { const s = $('#en-senha'); if (s) try { s.focus(); } catch {} } }
 function enMsg(t, ok) { const m = $('#en-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('ok', !!ok); } }
 
 document.addEventListener('click', e => {
@@ -16096,12 +16149,22 @@ document.addEventListener('submit', async e => {
     const login = $('#en-login').value.trim(), senha = $('#en-senha').value;
     if (!login || !senha) return enMsg('Preencha o usuário e a senha.');
     const semArroba = login.indexOf('@') < 0 && /(gmail|hotmail|outlook|yahoo|icloud)\.com|\.com\.br$/i.test(login); /* v0.4.7: só avisa DEPOIS de falhar (há logins antigos escritos assim) */
-    bt.disabled = true; bt.textContent = 'Entrando…'; enMsg('');
+    if (enEspera(login) > 0) { S._enMsgEsp = false; enBotaoEspera(); return; } /* v0.6.57: na espera, nem chega a perguntar ao Firebase */
+    bt.disabled = true; bt.dataset.ocupado = '1'; bt.textContent = 'Entrando…'; enMsg(''); S._enMsgEsp = false;
     try {
       if ($('#en-lembrar').checked) Store.set('cw-ultimo-login', login); else Store.del('cw-ultimo-login');
       const id = await Data.auth.signIn(login, senha);
+      enAvisoTentativas(login);
       if (DEMO) await csCarregaUsuario(id);
-    } catch (er) { enMsg(semArroba ? 'Login ou senha incorretos. Parece um e-mail sem o @: se for e-mail, digite completo (ex.: nome@gmail.com).' : enErro(er)); bt.disabled = false; bt.textContent = 'Entrar'; }
+    } catch (er) {
+      bt.dataset.ocupado = ''; bt.disabled = false; bt.textContent = 'Entrar';
+      /* só senha errada conta; sem internet ou o bloqueio do próprio Firebase não contam */
+      const errou = EN_ERRO_SENHA.test(er && er.code || ''), min = errou ? enTentErrou(login) : 0, faltam = errou ? enTentFaltam(login) : 0;
+      const base = semArroba ? 'Login ou senha incorretos. Parece um e-mail sem o @: se for e-mail, digite completo (ex.: nome@gmail.com).' : enErro(er);
+      if (min) { enMsg('Muitas senhas erradas. Por segurança, espere ' + min + ' minutos para tentar de novo, ou use “Esqueci a senha”.'); S._enMsgEsp = true; }
+      else enMsg(base + (errou && faltam <= 2 ? ' ' + (faltam === 1 ? 'Mais 1 erro e' : 'Mais ' + faltam + ' erros e') + ' a entrada espera ' + EN_ESPERAS[Math.min((enTentDe(login) || {}).nivel || 0, EN_ESPERAS.length - 1)] + ' minutos.' : ''));
+      enBotaoEspera();
+    }
     return;
   }
   /* primeiro acesso */
@@ -16121,7 +16184,7 @@ document.addEventListener('submit', async e => {
   } catch (er) { enMsg(enErro(er)); bt.disabled = false; bt.textContent = 'Criar e entrar'; }
 });
 /* v0.6.29 (varredura S2): antes o "Esqueci a senha" só dizia para pedir ao Administrador, que não tem como trocar a senha de outra pessoa */
-function enRecupAbre() { const l = $('#en-login'); S._enRlogin = l ? l.value.trim() : ''; S._enModo = 'recup'; csCamadaAbre('recup', () => { S._enModo = ''; render(); }); render(); const i = $('#en-rlogin'); if (i) try { i.focus(); } catch {} }
+function enRecupAbre() { S._enMsgEsp = false; /* revisor: ao voltar, a mensagem da espera aparece de novo com o botão */ const l = $('#en-login'); S._enRlogin = l ? l.value.trim() : ''; S._enModo = 'recup'; csCamadaAbre('recup', () => { S._enModo = ''; render(); }); render(); const i = $('#en-rlogin'); if (i) try { i.focus(); } catch {} }
 async function enRecuperar(bt) {
   const ent = ($('#en-rlogin').value || '').trim(); S._enRlogin = ent;
   if (!ent) return enMsg('Digite o seu usuário ou o e-mail.');

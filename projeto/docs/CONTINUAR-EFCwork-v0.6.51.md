@@ -1,8 +1,9 @@
-# EFCwork · CONTINUAR (29/11 03:2x) · NO AR: Cwork v0.6.56 + Vértice v0.6.87
+# EFCwork · CONTINUAR (29/11 04:1x) · NO AR: Cwork v0.6.57 + Vértice v0.6.87
 
 Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que fazer.
 
 ## 0. Estado
+- **NO AR desde 29/11 04:1x ("Pode publicar" às 04:11): Cwork v0.6.57 · espera depois de senhas erradas** (o Vértice segue v0.6.87). ITENS **384 a 390 todos Aprovados**. Último ITEM usado: **390**. Seção 2p. Firebase: nada muda. **Próximo passo: questionário** (candidatas: coletas de campo + monitoramento; defeito do Almoxarifado com vários lotes; sobras das pendências).
 - **NO AR desde 29/11 03:2x ("Pode publicar" às 03:19): Cwork v0.6.56 · pacote das pequenas já decididas** (o Vértice segue v0.6.87; efcwork 5ea23bc). ITENS **378 a 383 todos Aprovados**. Último ITEM usado: **383**. Seção 2o. Firebase: nada muda. **Próximo passo: questionário** (candidatas em PENDENCIAS seção B: bloqueio por tentativas no login; Relatórios › Coletas em aberto, cancelado em 20/11; projeto de coletas de campo + monitoramento; sobras).
 - **NO AR desde 29/11 02:1x ("pode publicar" às 02:07): Cwork v0.6.55 · remessas de água junto das outras** (o Vértice segue v0.6.87; efcwork 652ec14). ITENS **370 a 377 todos Aprovados**. Último ITEM usado: **377**. Seção 2n. Firebase: nada muda. Antes dela, no ar a v0.6.54 (fila do rodízio, 729ab4c). **Próximo passo: decidir por questionário na conversa nova** (candidatas em PENDENCIAS seção B: bloqueio por tentativas no login; pacote das pequenas decididas; Relatórios › Coletas em aberto; projeto de coletas de campo + monitoramento).
 - **NO AR desde 28/11 22:4x ("Pode publicar" às 22:34; efcwork 729ab4c): Cwork v0.6.54 · fila do rodízio da água** (o Vértice segue v0.6.87). ITENS **358 a 369 todos Aprovados**. Último ITEM usado: **369**. Seção 2m. Firebase: nada muda. **Próxima tarefa: v0.6.55 (remessas de água junto das outras + histórico na aba Coletas), autorizada ("iniciar o próximo passo").**
@@ -32,6 +33,10 @@ Substitui o CONTINUAR-EFCwork-v0.6.46.md. Quem ler só este arquivo sabe o que f
 1. (feito) Respostas da página da v0.6.51: todas aprovadas.
 2. (feito em 28/11) publicação: montar o Cwork (`python3 tools/montar.py`) e o Vértice (`cd vertice/fonte && npm ci && node scripts/build.mjs`), copiar `vertice/fonte/dist/*` para `vertice/` e o `dist/` do Cwork para a raiz (seção 4), rodar `t_v0636v` (agora passa), commit e push. Modelo: **Sonnet 5.5 · médio**.
 3. Perguntas da página (sem código): @nome como no EFClaudian? conversa também na Análise de problemas e nas Tarefas? Próximo passo (nada decidido) só por questionário (opções: Relatórios › Coletas em aberto, Etiquetas de campo, sobras das pendências, parar).
+
+## 2p. O que a v0.6.57 faz (espera depois de senhas erradas)
+- `entrar.js`: 5 senhas erradas no mesmo login e aparelho → espera 5/15/60 min (`EN_TENT_MAX`, `EN_ESPERAS`, registro `cw-en-tent`); `enTentChave` usa `slugLogin` (igual ao signIn); `enEspera` nunca passa da espera do nível; botão "Tente de novo em m:ss" (`enBotaoEspera`); Esqueci a senha liberado; aviso ao entrar (`enAvisoTentativas`, soma usuário + e-mail). **Ao mexer no submit do en-entrar, conferir `enEspera` antes de chamar o Firebase e só contar senha errada.**
+- Teste: `t_v0657` (`CEL=1`, `ESCURO=1`, `EFC_DIST`, `TELAS`). Página `tools/visual/v0657/pagina.py`.
 
 ## 2o. O que a v0.6.56 faz (pequenas decididas)
 - `tabela.css`: no celular `.tb-bar>.tb-cont` some (item 44). `tarefas.js`: caixinha `confere` no `LC_FORM.tfEd` (só para outra pessoa, desligada; classe `tf-ck`, 44 px no toque). `conversa.css`: iniciais do @ 14 px no celular e 12 px até 399 px. `janelas.js`: `jnMax()` 10 PC / 6 celular. `remdocs.js`: `drLaudoChegou(k)`, `drPendLimpa()` (pedido de várias folhas sai quando o laudo chega ou em 30 dias), chamada em `coOuveColetas`/`agOuveColetas`. Backup com vtd_* já era assim desde a v0.6.48. **Ao criar tela nova com caixinha no celular, dar `min-height:44px` à linha.**

@@ -1,0 +1,8 @@
+<ul>
+<li>Teste novo <code>t_v0657</code>: 34 ok no PC e no celular Escuro. Contra o app no ar falha logo no 5º erro (hoje a 5ª senha errada não faz esperar e a senha certa entra em seguida).</li>
+<li>Bateria inteira (103 testes): só as duas falhas que já existiam (<code>t_v067</code>, datas; <code>t_v0636v</code>, precisa do clone antigo do EFCdocs). Rodados de novo depois das correções do revisor: <code>t_v0629</code> (acesso e senha) 23, <code>t_v042</code> (tela de entrar) 36, <code>t_v0638</code> (regra de segurança) 22, <code>t_v0637</code> 51, <code>t_v010</code> 41, <code>t_v0626</code> 27, <code>t_v0614</code> 47, <code>t_html_seg</code> ok.</li>
+<li>Medidor estrito: 0 defeitos, os mesmos 73 ajustes de antes.</li>
+<li>Revisor novo (um agente que não viu a conversa): nada bloqueante; 2 importantes e 4 detalhes, todos corrigidos e com teste. Os importantes: (1) com o relógio do celular mudado, o botão podia ficar parado em "60:00" por horas; agora a espera nunca passa da do nível e o tempo sempre anda; (2) escrever o mesmo login de outro jeito ("joana silva", "joana.silva!") pulava a espera; agora conta como o mesmo login, do mesmo jeito que a entrada usa.</li>
+<li>Firebase: nada muda (tudo fica no aparelho; nenhuma regra nova).</li>
+<li>Sem provar: o Firebase real e o seu celular de verdade.</li>
+</ul>

@@ -20,6 +20,7 @@
 .en-ck input{width:18px;height:18px;accent-color:var(--a)}
 .en-msg{min-height:20px;margin:0;color:var(--cr);font-size:14px}
 .en-bt{height:46px;font-size:16px}
+.en-bt.en-esp{font-variant-numeric:tabular-nums} /* v0.6.57: o tempo que falta não pula de largura a cada segundo */
 .en-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.en-bts .bt{justify-content:center;width:100%} /* v0.6.29: Voltar e Enviar lado a lado, do mesmo tamanho */
 .en-msg.ok{color:var(--ok)}
 .en-rod{margin-top:14px;font-size:13px;color:var(--tx3);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
