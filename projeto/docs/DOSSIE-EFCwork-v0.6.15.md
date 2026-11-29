@@ -1693,4 +1693,4 @@ Painel do rateio → Relatórios › Rateio (próxima tarefa). Insumo por amostr
 - **Firebase:** nada muda. Sem provar: Firebase real e celular de verdade.
 - **Página:** `docs/aprovacao-efcwork-v0.6.57-espera-login.html` (artefato https://claude.ai/artifact/9DdhfXSWar6vK1GBB5VP8z; `tools/visual/v0657/pagina.py`, fotos `tools/visual/v0657/fotos` pelo `t_v0657` com TELAS, HOJE com `EFC_DIST=..`). ITENS **384 a 390**. Último ITEM usado: **390**.
 - **29/11 04:11 · respostas do Elias:** ITENS 384 a 390 **todos Aprovados**, sem comentário (inclui a decisão minha do 386: 5 tentativas de novo depois de cada espera), com "Pode publicar e irmos para a próxima etapa".
-- **29/11 04:1x · PUBLICADA: Cwork v0.6.57 (o Vértice segue v0.6.87), push em main.** App montado igual byte a byte ao testado; raiz: `index.html` e `sw.js` (cache efcwork-0.6.57). Próximo passo: questionário.
+- **29/11 04:1x · PUBLICADA: Cwork v0.6.57 (o Vértice segue v0.6.87), efcwork 6f1745e, push em main.** App montado igual byte a byte ao testado; raiz: `index.html` e `sw.js` (cache efcwork-0.6.57). Próximo passo: questionário.
