@@ -90,8 +90,19 @@ async function drImp(k, id) {
 /* ---------- pedido e resposta com o Vértice (caixa de troca do aparelho) ---------- */
 const DR_VALIDADE = 30 * 864e5;
 const drPendLe = () => { try { return JSON.parse(localStorage.getItem(DR_PEND) || '{}') || {}; } catch { return {}; } };
-/* lê, muda e grava na hora (duas abas não apagam o pedido uma da outra); tira o que passou de 30 dias */
-function drPendMuda(fn) { const p = drPendLe(), r = fn(p); Object.keys(p).forEach(id => { if (Date.now() - Date.parse(p[id].em || 0) > DR_VALIDADE) delete p[id]; }); try { localStorage.setItem(DR_PEND, JSON.stringify(p)); } catch {} return r; }
+/* v0.6.56 (decisão do Elias de 28/11 20:27): o pedido fica guardado até chegar o laudo da remessa ou 30 dias, o que vier primeiro.
+   "Chegou o laudo" = todas as amostras da remessa (sem as canceladas) com o laudo: no campo, "Laudo recebido"; na água, o resultado registrado.
+   Remessa que este aparelho não carregou (fora do teto de 3.000/1.000) não conta como chegada: o pedido espera os 30 dias. */
+function drLaudoChegou(k) {
+  if (!k) return false; const ag = typeof remAgua === 'function' && remAgua(k);
+  if (ag ? !Array.isArray(S.aguacol) : !Array.isArray(S.coletas)) return false;
+  const l = (ag ? arColetas(k) : coLote(k)).filter(c => c.situacao !== 'cancelada'); if (!l.length) return false;
+  return l.every(c => ag ? !!c.resultado && c.resultado !== 'PENDENTE' : !!c.laudo);
+}
+/* lê, muda e grava na hora (duas abas não apagam o pedido uma da outra); tira o que passou de 30 dias e o que já tem o laudo */
+function drPendMuda(fn) { const p = drPendLe(), r = fn(p); Object.keys(p).forEach(id => { if (Date.now() - Date.parse(p[id].em || 0) > DR_VALIDADE || drLaudoChegou(p[id].k)) delete p[id]; }); try { localStorage.setItem(DR_PEND, JSON.stringify(p)); } catch {} return r; }
+/* chamado quando as amostras ou as coletas de água mudam (o laudo pode ter chegado por outro aparelho) */
+function drPendLimpa() { try { if (Object.keys(drPendLe()).length) drPendMuda(() => {}); } catch (e) { console.warn('dr', e); } }
 const drTrava = f => navigator.locks && navigator.locks.request ? navigator.locks.request('efcwork-dr', f) : f();
 async function drPedido(k, x, dd, tent, pidVelho) {
   if (!ptTem()) return aviso('Este navegador não tem a caixa de troca com o Vértice: use Abrir no Vértice e preencha lá.', 'erro');
@@ -143,7 +154,7 @@ function drRespostas() {
         const x = drItens(q.k).find(y => y.id === q.item);
         if (x && x.d) { aviso('O Vértice deste aparelho ainda não tinha o modelo de ' + q.nome + ': levei o modelo. Toque em "Ver e imprimir" quando ele avisar.'); await drPedido(q.k, x, q.dd, 1, i.pedido); }
       } else aviso('Não deu para preencher ' + q.nome + ': ' + (DR_ERRO[i.erro] || i.erro || 'o Vértice recusou') + '.', 'erro');
-      await EFDPonte.apagar(i.pid); if (!(i.ok && fid)) drPendMuda(p => { delete p[i.pedido]; }); /* v0.6.53: com várias folhas o pedido continua (as outras folhas ainda respondem); sai sozinho em 30 dias */
+      await EFDPonte.apagar(i.pid); if (!(i.ok && fid)) drPendMuda(p => { delete p[i.pedido]; }); /* v0.6.53: com várias folhas o pedido continua (as outras folhas ainda respondem); v0.6.56: sai quando o laudo chega ou em 30 dias */
     }
   }).catch(e => console.warn('dr', e)).finally(() => { S._drOcup = false; });
 }

@@ -80,14 +80,16 @@ function tfGaveta(id) {
 
 /* ---------- nova e editar ---------- */
 const tfPessoas = () => S.users.filter(u => !u.bloqueado && u.ativo !== false && u.perfil !== 'visitante' && (isPrincipal(S.user) || u.id === S.user.id || (u.superiores || []).indexOf(S.user.id) >= 0)).sort((a, b) => (a.id !== S.user.id) - (b.id !== S.user.id) || cmpTxt(a.nome, b.nome));
-function tfNova() { if (!podeLancar(S.user)) return; lcAbrir({ k: 'tfEd', id: '', titulo: '', descricao: '', resp: S.user.id, prazo: hojeISO(), hora: '', repete: '' }); }
-function tfEditar(id) { const t = tfDe(id); if (!t || !tfPodeEditar(t)) return; lcAbrir({ k: 'tfEd', id: t.id, titulo: t.titulo || '', descricao: t.descricao || '', resp: t.respId, prazo: t.prazo || '', hora: t.hora || '', repete: t.repete || '' }, () => tfAbre(t.id)); }
+function tfNova() { if (!podeLancar(S.user)) return; lcAbrir({ k: 'tfEd', id: '', titulo: '', descricao: '', resp: S.user.id, prazo: hojeISO(), hora: '', repete: '', confere: '0' }); }
+function tfEditar(id) { const t = tfDe(id); if (!t || !tfPodeEditar(t)) return; lcAbrir({ k: 'tfEd', id: t.id, titulo: t.titulo || '', descricao: t.descricao || '', resp: t.respId, prazo: t.prazo || '', hora: t.hora || '', repete: t.repete || '', confere: t.confere ? '1' : '0' }, () => tfAbre(t.id)); }
 LC_FORM.tfEd = f => {
   const ps = tfPessoas(), dica = f.repete && f.prazo ? 'Depois de ' + fmtD(f.prazo) + ', a próxima será em ' + fmtD(tfPasso(f.prazo, f.repete)) + (f.repete === 'semanal' || f.repete === 'quinzenal' ? ' (' + DIAS[new Date(f.prazo + 'T12:00:00').getDay()] + ')' : '') + '. Ao concluir uma, a seguinte aparece sozinha.' : '';
   const c = lcMsg() + lcBl('O que fazer', lcIn('titulo', f.titulo, ' maxlength="120" placeholder="ex.: Conferir o cloro dos bebedouros"')) + lcBl('Detalhes', lcTx('descricao', f.descricao, 'opcional')) +
     (tfPodeDar() && ps.length > 1 ? lcBl('Para quem', ddHTML('tf:resp', f.resp, ps.map(u => [u.id, u.nome + (u.id === S.user.id ? ' (eu)' : '')])), isPrincipal(S.user) ? '' : 'você e os seus liderados') : '') +
     '<div class="fm-g cl-fm2">' + lcBl(f.repete ? 'Primeira vez' : 'Prazo', lcData('prazo', f.prazo, true)) + lcBl('Hora', '<input class="fm-i" type="time" data-fm="hora" value="' + esc(f.hora || '') + '">', 'opcional') + '</div>' +
-    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '');
+    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '') +
+    /* v0.6.56 (decisão do Elias de 28/11): a caixinha do EFClaudian, desligada no começo; só aparece quando a tarefa é para outra pessoa */
+    (tfPodeDar() && f.resp && f.resp !== S.user.id ? '<label class="fm-ck tf-ck"><input type="checkbox" data-fm="confere"' + (f.confere === '1' ? ' checked' : '') + '> Conferir quando terminar</label>' : '');
   return { ico: 'relogio', sub: 'Meu dia', titulo: f.id ? 'Editar a tarefa' : 'Nova tarefa ou rotina', corpo: c, rodape: lcPe('tf-ed-ok', f.id ? 'Salvar' : 'Criar') };
 };
 function tfEdOk() {
@@ -98,7 +100,7 @@ function tfEdOk() {
   if (f.repete && !f.prazo) return lcErro('Uma rotina precisa da data da primeira vez.');
   if (!f.id && f.prazo && f.prazo < hojeISO()) return lcErro('O prazo não pode ser antes de hoje.');
   if (!lcTravar()) return;
-  const x = f.id ? tfDe(f.id) : null, o = { titulo, descricao: String(f.descricao || '').trim(), respId: ru.id, respNome: ru.nome, prazo: f.prazo || '', hora: f.hora || '', repete: f.repete || '', alteradoEm: nowISO() };
+  const x = f.id ? tfDe(f.id) : null, o = { titulo, descricao: String(f.descricao || '').trim(), respId: ru.id, respNome: ru.nome, prazo: f.prazo || '', hora: f.hora || '', repete: f.repete || '', confere: ru.id !== S.user.id && f.confere === '1', alteradoEm: nowISO() };
   const avisa = id => { if (ru.id !== S.user.id && (!x || x.respId !== ru.id)) Notif.send({ nivel: 'aviso', titulo: (o.repete ? 'Rotina para você: ' : 'Tarefa para você: ') + titulo, texto: (o.prazo ? (o.repete ? 'Começa em ' : 'Prazo ') + fmtD(o.prazo) + (o.hora ? ' às ' + o.hora : '') + '. ' : '') + (o.repete ? 'Repete ' + TF_REP_CURTO[o.repete] + '. ' : '') + 'Passada por ' + S.user.nome + '.', para: [ru.id], refTipo: 'tarefa', refId: id }).catch(() => {}); };
   if (x) {
     o.hist = tfHist(x, x.respId !== ru.id ? 'Passou para ' + ru.nome : 'Editou a tarefa'); if (o.repete && !x.serieId) o.serieId = x.id;
@@ -158,7 +160,7 @@ function tfCancOk() {
 DD_AO.tf = (k, v) => {
   if (k === 'ver') { S.tfVer = v; S.tfTodas = false; render(); return; }
   if (!S.fm) return; S.fm.sujo = true;
-  if (k === 'resp') S.fm.resp = v; else if (k === 'repete') { S.fm.repete = v; gvDesenha(true); } else if (k === 'alcance') S.fm.alcance = v;
+  if (k === 'resp') { S.fm.resp = v; gvDesenha(true); } else if (k === 'repete') { S.fm.repete = v; gvDesenha(true); } else if (k === 'alcance') S.fm.alcance = v;
 };
 document.addEventListener('change', e => { const t = e.target; if (t && t.getAttribute && t.getAttribute('data-fm') === 'prazo' && S.fm && S.fm.k === 'tfEd' && S.fm.repete) gvDesenha(true); });
 document.addEventListener('click', e => {

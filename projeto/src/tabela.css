@@ -10,6 +10,8 @@
 .tb-flt.on{border-color:var(--a)}
 .tb-flt .ic{width:16px;height:16px}
 .tb-cont{font-size:14px;color:var(--tx3);display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+/* v0.6.56 (item 44, decisão do Elias de 28/11): no celular a barra da tabela não mostra "N amostras"; o PC continua igual */
+@media(max-width:899px){.tb-bar>.tb-cont{display:none}}
 .tb-sp{flex:1}
 .tb-painel{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg1)}
 .tb-pf{display:flex;flex-direction:column;gap:4px;min-width:200px}

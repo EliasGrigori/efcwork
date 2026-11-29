@@ -17,7 +17,8 @@ const JN_APPS = {
   docs: { nome: 'Vértice Docs', url: JN_RAIZ + '/efcwork/vertice/', multi: true, /* v0.6.36 (P5): era /EFCdocs/ */ podeNova: () => true },
   sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' }
 };
-const JN_MAX = 10; /* proteção de memória do aparelho: cada aba do Vértice é um app inteiro */
+/* proteção de memória do aparelho: cada aba do Vértice é um app inteiro. v0.6.56 (decisão do Elias de 28/11): 10 no PC, 6 no celular */
+const jnMax = () => innerWidth < 900 ? 6 : 10;
 const jnApp = id => JN_APPS[String(id).split('~')[0]];
 const jnBase = id => String(id).split('~')[0];
 const jnEhToque = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
@@ -113,7 +114,7 @@ function jnAbrir(id, rota, nova, aba) { /* aba: uma aba certa (o mesmo documento
   }
   let fr = alvo && jnFr(alvo);
   if (!fr) {
-    if (a.multi && jnDoApp(id).length >= JN_MAX) { aviso('Já há ' + JN_MAX + ' abas do ' + a.nome + ' abertas. Feche uma para abrir outra.', 'erro'); return; }
+    if (a.multi && jnDoApp(id).length >= jnMax()) { aviso('Já há ' + jnMax() + ' abas do ' + a.nome + ' abertas. Feche uma para abrir outra.', 'erro'); return; }
     if (!alvo) { const n = jnDoApp(id).length ? ++S.jnSeq : 1; alvo = a.multi && n > 1 ? id + '~' + n : id; while (jnFr(alvo) || S.jnAbertas.indexOf(alvo) >= 0) alvo = id + '~' + (++S.jnSeq); }
     const i = S.jnAbertas.indexOf(S.jnAtiva); /* a aba nova entra logo depois da aba da frente (como no navegador) */
     if (S.jnAbertas.indexOf(alvo) < 0) S.jnAbertas.splice(i >= 0 ? i + 1 : S.jnAbertas.length, 0, alvo);

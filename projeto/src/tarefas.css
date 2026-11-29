@@ -8,3 +8,8 @@
 .tf-gh em{font-style:normal;margin-left:4px}
 .tf-gh+.tf-li{border-top:0}
 .tf-esp{margin-left:auto;align-self:center;color:var(--tx3)}
+
+/* v0.6.56: caixinha "Conferir quando terminar": no toque, a linha inteira tem 44 px (como a presença dos Treinamentos) */
+/* a caixinha fica na mesma margem dos campos de cima (o navegador põe 4 px à esquerda do quadradinho) */
+.tf-ck input{margin-left:0}
+@media(max-width:899px){.tf-ck{min-height:44px}}

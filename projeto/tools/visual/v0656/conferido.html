@@ -1,0 +1,7 @@
+<ul>
+<li>Teste novo <code>t_v0656</code>: 25 ok no PC, no celular (390 e 412 px) e no Escuro, com o Vértice de verdade no mesmo endereço. Contra o app no ar falha nos itens 378, 379 e 380 (a prova do antes).</li>
+<li>Bateria inteira (102 testes): só as duas falhas que já existiam (<code>t_v067</code>, datas; <code>t_v0636v</code>, precisa do clone antigo do EFCdocs). O <code>t_v0639</code> (escala de letras), que falhava desde a v0.6.52 por causa dos 13 px, agora passa. O <code>t_v06141</code> oscila em paralelo e passa sozinho.</li>
+<li>Medidor estrito: 0 defeitos, os mesmos 73 ajustes de antes. Segurança do HTML (<code>t_html_seg</code>): ok. Auditoria visual: a caixinha da tarefa começa na mesma margem dos campos e, no celular, tem 44 px de toque.</li>
+<li>Firebase: nada muda (a regra de <code>sv2_tarefas</code> não limita campos; <code>confere</code> já era gravado pelo EFClaudian).</li>
+<li>Sem provar: o Firebase real e o seu celular de verdade.</li>
+</ul>

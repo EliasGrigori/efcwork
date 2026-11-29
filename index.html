@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-qRnK+8GPEzTSA32Y4i4Un+8tWMO4Mjt2Glc/5Tof7r4=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-z99fWXJrMtMzraC8kD0xF3TVa1vNjTDdtqK6f+oo1oQ=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -515,6 +515,8 @@ button.cs-sync:focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .tb-flt.on{border-color:var(--a)}
 .tb-flt .ic{width:16px;height:16px}
 .tb-cont{font-size:14px;color:var(--tx3);display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+/* v0.6.56 (item 44, decisão do Elias de 28/11): no celular a barra da tabela não mostra "N amostras"; o PC continua igual */
+@media(max-width:899px){.tb-bar>.tb-cont{display:none}}
 .tb-sp{flex:1}
 .tb-painel{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg1)}
 .tb-pf{display:flex;flex-direction:column;gap:4px;min-width:200px}
@@ -2447,6 +2449,11 @@ body:has(#gv) .pp-bar{display:none}
 .tf-gh+.tf-li{border-top:0}
 .tf-esp{margin-left:auto;align-self:center;color:var(--tx3)}
 
+/* v0.6.56: caixinha "Conferir quando terminar": no toque, a linha inteira tem 44 px (como a presença dos Treinamentos) */
+/* a caixinha fica na mesma margem dos campos de cima (o navegador põe 4 px à esquerda do quadradinho) */
+.tf-ck input{margin-left:0}
+@media(max-width:899px){.tf-ck{min-height:44px}}
+
 /* ===== areas.css ===== */
 /* EFCwork · areas.css — Prefixo: ar- */
 .ar-vz{padding:32px 16px}
@@ -2815,7 +2822,9 @@ body.jn-fora-on .vn{display:none}
 .cv-mn .cv-mn-av{width:28px;height:28px;font-size:12px;overflow:hidden}
 .cv-mn .cv-mn-av img{width:100%;height:100%;object-fit:cover;display:block}
 .cv-mn li.on,.cv-mn li:hover{background:var(--bg2)}
-@media(max-width:899px){.cv-mn{left:0;right:0;min-width:0}.cv-mn li{min-height:44px}.cv-mn .cv-mn-av{width:32px;height:32px;font-size:13px}}
+@media(max-width:899px){.cv-mn{left:0;right:0;min-width:0}.cv-mn li{min-height:44px}.cv-mn .cv-mn-av{width:32px;height:32px;font-size:14px}}
+/* v0.6.56 (decisão do Elias de 28/11): a letra das iniciais acompanha a largura, só com tamanhos da escala: 12 px no celular estreito, 14 px no largo */
+@media(max-width:399px){.cv-mn .cv-mn-av{font-size:12px}}
 
 </style>
 </head>
@@ -2873,7 +2882,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.55';
+const VERSAO = '0.6.56';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -6661,7 +6670,7 @@ const coDif = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T1
 const CO_LIM = 3000;
 Object.assign(S, { _coTudo: false, _coOff: null });
 const coTeto = () => !S._coTudo && (S.coletas || []).length >= CO_LIM;
-const coOuveColetas = re => { S._coOff = csOuve('sv2_coletas', l => { S.coletas = l; re(); }, S._coTudo ? {} : { order: 'data', limit: CO_LIM }); };
+const coOuveColetas = re => { S._coOff = csOuve('sv2_coletas', l => { S.coletas = l; re(); if (typeof drPendLimpa === 'function') drPendLimpa(); }, S._coTudo ? {} : { order: 'data', limit: CO_LIM }); };
 const coReColetas = () => { S.colCarregado = true; if (S.rota.area === 'coletas' || S.rota.area === 'inicio' || S.rota.area === 'rateios' || S.rota.area === 'relatorios') render(); };
 function coTudo() { if (S._coTudo) return; S._coTudo = true; if (S._coOff) S._coOff(); aviso('Carregando todas as amostras…'); coOuveColetas(coReColetas); }
 /* nº das amostras novas: com o teto, uma amostra antiga (fora das 3.000) pode ter o mesmo nº; confere no servidor antes de gravar e muda o nº se já existir */
@@ -7096,7 +7105,7 @@ const agCmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', 
 const AG_LIM = 1000;
 Object.assign(S, { _agTudo: false, _agOff: null, _agRe: null });
 const agTeto = () => !S._agTudo && (S.aguacol || []).length >= AG_LIM;
-const agOuveColetas = re => { S._agRe = re; S._agOff = csOuve('sv2_aguacol', l => { S.aguacol = l; re(); if (typeof acLimparUmaVez === 'function') acLimparUmaVez(); }, S._agTudo ? {} : { order: 'data', limit: AG_LIM }); };
+const agOuveColetas = re => { S._agRe = re; S._agOff = csOuve('sv2_aguacol', l => { S.aguacol = l; re(); if (typeof acLimparUmaVez === 'function') acLimparUmaVez(); if (typeof drPendLimpa === 'function') drPendLimpa(); }, S._agTudo ? {} : { order: 'data', limit: AG_LIM }); };
 function agTudo() { if (S._agTudo) return; S._agTudo = true; if (S._agOff) S._agOff(); aviso('Carregando todas as coletas de água…'); agOuveColetas(S._agRe); }
 CS_CARGAS.push(() => {
   const re = () => { S.agCarregado = true; if (S.rota.area === 'coletas' || S.rota.area === 'inicio' || S.rota.area === 'rateios' || S.rota.area === 'relatorios') render(); else if (S.gv) gvDesenha(); };
@@ -9890,7 +9899,8 @@ const JN_APPS = {
   docs: { nome: 'Vértice Docs', url: JN_RAIZ + '/efcwork/vertice/', multi: true, /* v0.6.36 (P5): era /EFCdocs/ */ podeNova: () => true },
   sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' }
 };
-const JN_MAX = 10; /* proteção de memória do aparelho: cada aba do Vértice é um app inteiro */
+/* proteção de memória do aparelho: cada aba do Vértice é um app inteiro. v0.6.56 (decisão do Elias de 28/11): 10 no PC, 6 no celular */
+const jnMax = () => innerWidth < 900 ? 6 : 10;
 const jnApp = id => JN_APPS[String(id).split('~')[0]];
 const jnBase = id => String(id).split('~')[0];
 const jnEhToque = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };
@@ -9986,7 +9996,7 @@ function jnAbrir(id, rota, nova, aba) { /* aba: uma aba certa (o mesmo documento
   }
   let fr = alvo && jnFr(alvo);
   if (!fr) {
-    if (a.multi && jnDoApp(id).length >= JN_MAX) { aviso('Já há ' + JN_MAX + ' abas do ' + a.nome + ' abertas. Feche uma para abrir outra.', 'erro'); return; }
+    if (a.multi && jnDoApp(id).length >= jnMax()) { aviso('Já há ' + jnMax() + ' abas do ' + a.nome + ' abertas. Feche uma para abrir outra.', 'erro'); return; }
     if (!alvo) { const n = jnDoApp(id).length ? ++S.jnSeq : 1; alvo = a.multi && n > 1 ? id + '~' + n : id; while (jnFr(alvo) || S.jnAbertas.indexOf(alvo) >= 0) alvo = id + '~' + (++S.jnSeq); }
     const i = S.jnAbertas.indexOf(S.jnAtiva); /* a aba nova entra logo depois da aba da frente (como no navegador) */
     if (S.jnAbertas.indexOf(alvo) < 0) S.jnAbertas.splice(i >= 0 ? i + 1 : S.jnAbertas.length, 0, alvo);
@@ -10826,8 +10836,19 @@ async function drImp(k, id) {
 /* ---------- pedido e resposta com o Vértice (caixa de troca do aparelho) ---------- */
 const DR_VALIDADE = 30 * 864e5;
 const drPendLe = () => { try { return JSON.parse(localStorage.getItem(DR_PEND) || '{}') || {}; } catch { return {}; } };
-/* lê, muda e grava na hora (duas abas não apagam o pedido uma da outra); tira o que passou de 30 dias */
-function drPendMuda(fn) { const p = drPendLe(), r = fn(p); Object.keys(p).forEach(id => { if (Date.now() - Date.parse(p[id].em || 0) > DR_VALIDADE) delete p[id]; }); try { localStorage.setItem(DR_PEND, JSON.stringify(p)); } catch {} return r; }
+/* v0.6.56 (decisão do Elias de 28/11 20:27): o pedido fica guardado até chegar o laudo da remessa ou 30 dias, o que vier primeiro.
+   "Chegou o laudo" = todas as amostras da remessa (sem as canceladas) com o laudo: no campo, "Laudo recebido"; na água, o resultado registrado.
+   Remessa que este aparelho não carregou (fora do teto de 3.000/1.000) não conta como chegada: o pedido espera os 30 dias. */
+function drLaudoChegou(k) {
+  if (!k) return false; const ag = typeof remAgua === 'function' && remAgua(k);
+  if (ag ? !Array.isArray(S.aguacol) : !Array.isArray(S.coletas)) return false;
+  const l = (ag ? arColetas(k) : coLote(k)).filter(c => c.situacao !== 'cancelada'); if (!l.length) return false;
+  return l.every(c => ag ? !!c.resultado && c.resultado !== 'PENDENTE' : !!c.laudo);
+}
+/* lê, muda e grava na hora (duas abas não apagam o pedido uma da outra); tira o que passou de 30 dias e o que já tem o laudo */
+function drPendMuda(fn) { const p = drPendLe(), r = fn(p); Object.keys(p).forEach(id => { if (Date.now() - Date.parse(p[id].em || 0) > DR_VALIDADE || drLaudoChegou(p[id].k)) delete p[id]; }); try { localStorage.setItem(DR_PEND, JSON.stringify(p)); } catch {} return r; }
+/* chamado quando as amostras ou as coletas de água mudam (o laudo pode ter chegado por outro aparelho) */
+function drPendLimpa() { try { if (Object.keys(drPendLe()).length) drPendMuda(() => {}); } catch (e) { console.warn('dr', e); } }
 const drTrava = f => navigator.locks && navigator.locks.request ? navigator.locks.request('efcwork-dr', f) : f();
 async function drPedido(k, x, dd, tent, pidVelho) {
   if (!ptTem()) return aviso('Este navegador não tem a caixa de troca com o Vértice: use Abrir no Vértice e preencha lá.', 'erro');
@@ -10879,7 +10900,7 @@ function drRespostas() {
         const x = drItens(q.k).find(y => y.id === q.item);
         if (x && x.d) { aviso('O Vértice deste aparelho ainda não tinha o modelo de ' + q.nome + ': levei o modelo. Toque em "Ver e imprimir" quando ele avisar.'); await drPedido(q.k, x, q.dd, 1, i.pedido); }
       } else aviso('Não deu para preencher ' + q.nome + ': ' + (DR_ERRO[i.erro] || i.erro || 'o Vértice recusou') + '.', 'erro');
-      await EFDPonte.apagar(i.pid); if (!(i.ok && fid)) drPendMuda(p => { delete p[i.pedido]; }); /* v0.6.53: com várias folhas o pedido continua (as outras folhas ainda respondem); sai sozinho em 30 dias */
+      await EFDPonte.apagar(i.pid); if (!(i.ok && fid)) drPendMuda(p => { delete p[i.pedido]; }); /* v0.6.53: com várias folhas o pedido continua (as outras folhas ainda respondem); v0.6.56: sai quando o laudo chega ou em 30 dias */
     }
   }).catch(e => console.warn('dr', e)).finally(() => { S._drOcup = false; });
 }
@@ -16265,14 +16286,16 @@ function tfGaveta(id) {
 
 /* ---------- nova e editar ---------- */
 const tfPessoas = () => S.users.filter(u => !u.bloqueado && u.ativo !== false && u.perfil !== 'visitante' && (isPrincipal(S.user) || u.id === S.user.id || (u.superiores || []).indexOf(S.user.id) >= 0)).sort((a, b) => (a.id !== S.user.id) - (b.id !== S.user.id) || cmpTxt(a.nome, b.nome));
-function tfNova() { if (!podeLancar(S.user)) return; lcAbrir({ k: 'tfEd', id: '', titulo: '', descricao: '', resp: S.user.id, prazo: hojeISO(), hora: '', repete: '' }); }
-function tfEditar(id) { const t = tfDe(id); if (!t || !tfPodeEditar(t)) return; lcAbrir({ k: 'tfEd', id: t.id, titulo: t.titulo || '', descricao: t.descricao || '', resp: t.respId, prazo: t.prazo || '', hora: t.hora || '', repete: t.repete || '' }, () => tfAbre(t.id)); }
+function tfNova() { if (!podeLancar(S.user)) return; lcAbrir({ k: 'tfEd', id: '', titulo: '', descricao: '', resp: S.user.id, prazo: hojeISO(), hora: '', repete: '', confere: '0' }); }
+function tfEditar(id) { const t = tfDe(id); if (!t || !tfPodeEditar(t)) return; lcAbrir({ k: 'tfEd', id: t.id, titulo: t.titulo || '', descricao: t.descricao || '', resp: t.respId, prazo: t.prazo || '', hora: t.hora || '', repete: t.repete || '', confere: t.confere ? '1' : '0' }, () => tfAbre(t.id)); }
 LC_FORM.tfEd = f => {
   const ps = tfPessoas(), dica = f.repete && f.prazo ? 'Depois de ' + fmtD(f.prazo) + ', a próxima será em ' + fmtD(tfPasso(f.prazo, f.repete)) + (f.repete === 'semanal' || f.repete === 'quinzenal' ? ' (' + DIAS[new Date(f.prazo + 'T12:00:00').getDay()] + ')' : '') + '. Ao concluir uma, a seguinte aparece sozinha.' : '';
   const c = lcMsg() + lcBl('O que fazer', lcIn('titulo', f.titulo, ' maxlength="120" placeholder="ex.: Conferir o cloro dos bebedouros"')) + lcBl('Detalhes', lcTx('descricao', f.descricao, 'opcional')) +
     (tfPodeDar() && ps.length > 1 ? lcBl('Para quem', ddHTML('tf:resp', f.resp, ps.map(u => [u.id, u.nome + (u.id === S.user.id ? ' (eu)' : '')])), isPrincipal(S.user) ? '' : 'você e os seus liderados') : '') +
     '<div class="fm-g cl-fm2">' + lcBl(f.repete ? 'Primeira vez' : 'Prazo', lcData('prazo', f.prazo, true)) + lcBl('Hora', '<input class="fm-i" type="time" data-fm="hora" value="' + esc(f.hora || '') + '">', 'opcional') + '</div>' +
-    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '');
+    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '') +
+    /* v0.6.56 (decisão do Elias de 28/11): a caixinha do EFClaudian, desligada no começo; só aparece quando a tarefa é para outra pessoa */
+    (tfPodeDar() && f.resp && f.resp !== S.user.id ? '<label class="fm-ck tf-ck"><input type="checkbox" data-fm="confere"' + (f.confere === '1' ? ' checked' : '') + '> Conferir quando terminar</label>' : '');
   return { ico: 'relogio', sub: 'Meu dia', titulo: f.id ? 'Editar a tarefa' : 'Nova tarefa ou rotina', corpo: c, rodape: lcPe('tf-ed-ok', f.id ? 'Salvar' : 'Criar') };
 };
 function tfEdOk() {
@@ -16283,7 +16306,7 @@ function tfEdOk() {
   if (f.repete && !f.prazo) return lcErro('Uma rotina precisa da data da primeira vez.');
   if (!f.id && f.prazo && f.prazo < hojeISO()) return lcErro('O prazo não pode ser antes de hoje.');
   if (!lcTravar()) return;
-  const x = f.id ? tfDe(f.id) : null, o = { titulo, descricao: String(f.descricao || '').trim(), respId: ru.id, respNome: ru.nome, prazo: f.prazo || '', hora: f.hora || '', repete: f.repete || '', alteradoEm: nowISO() };
+  const x = f.id ? tfDe(f.id) : null, o = { titulo, descricao: String(f.descricao || '').trim(), respId: ru.id, respNome: ru.nome, prazo: f.prazo || '', hora: f.hora || '', repete: f.repete || '', confere: ru.id !== S.user.id && f.confere === '1', alteradoEm: nowISO() };
   const avisa = id => { if (ru.id !== S.user.id && (!x || x.respId !== ru.id)) Notif.send({ nivel: 'aviso', titulo: (o.repete ? 'Rotina para você: ' : 'Tarefa para você: ') + titulo, texto: (o.prazo ? (o.repete ? 'Começa em ' : 'Prazo ') + fmtD(o.prazo) + (o.hora ? ' às ' + o.hora : '') + '. ' : '') + (o.repete ? 'Repete ' + TF_REP_CURTO[o.repete] + '. ' : '') + 'Passada por ' + S.user.nome + '.', para: [ru.id], refTipo: 'tarefa', refId: id }).catch(() => {}); };
   if (x) {
     o.hist = tfHist(x, x.respId !== ru.id ? 'Passou para ' + ru.nome : 'Editou a tarefa'); if (o.repete && !x.serieId) o.serieId = x.id;
@@ -16343,7 +16366,7 @@ function tfCancOk() {
 DD_AO.tf = (k, v) => {
   if (k === 'ver') { S.tfVer = v; S.tfTodas = false; render(); return; }
   if (!S.fm) return; S.fm.sujo = true;
-  if (k === 'resp') S.fm.resp = v; else if (k === 'repete') { S.fm.repete = v; gvDesenha(true); } else if (k === 'alcance') S.fm.alcance = v;
+  if (k === 'resp') { S.fm.resp = v; gvDesenha(true); } else if (k === 'repete') { S.fm.repete = v; gvDesenha(true); } else if (k === 'alcance') S.fm.alcance = v;
 };
 document.addEventListener('change', e => { const t = e.target; if (t && t.getAttribute && t.getAttribute('data-fm') === 'prazo' && S.fm && S.fm.k === 'tfEd' && S.fm.repete) gvDesenha(true); });
 document.addEventListener('click', e => {
