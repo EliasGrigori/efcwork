@@ -130,6 +130,14 @@ function lcVoltaCamada() {
 function lcFimSo() { const v = S.fm && S.fm.volta; S.fm = null; S.gvForm = false; if (v) v(); else gvFecharSo(); }
 /* depois de gravar: fecha o formulário (volta para o detalhe de onde saiu) e devolve o histórico */
 function lcFim(depois) { lcFimSo(); csCamadaSaiu('fm', depois); }
+/* v0.6.58: várias gravações do almoxarifado de uma vez (ajuste, saída, entrada): ou entram todas, ou nenhuma (lote do banco).
+   Antes cada lote ia num pedido separado; com a conexão caindo no meio ficava só uma parte e o saldo errado. */
+const lcMovOp = (id, dados) => ({ tipo: 'set', col: 'sv2_alm_mov', id: id, dados: dados });
+/* até 10 gravações vão juntas e atômicas: as regras do Firestore consultam o perfil 2 vezes por gravação e um lote só aceita 20 consultas.
+   Acima de 10 (raro: kit enorme), vão vários lotes de 10, todos disparados juntos (sem esperar um ao outro, para que sem internet todos entrem na fila do aparelho).
+   Quem monta `ops` põe as movimentações primeiro e os acertos (preço, solicitação) depois: até 10 movimentações ficam sempre num lote só. Se o Firebase real aceitar mais, é só subir o LC_LOTE_MAX. */
+const LC_LOTE_MAX = 10;
+function lcLote(ops) { const g = []; for (let i = 0; i < ops.length; i += LC_LOTE_MAX) g.push(Data.lote(ops.slice(i, i + LC_LOTE_MAX))); return Promise.all(g).then(() => ops.length); }
 function lcGrava(ps, okMsg, depois) {
   lcFim(depois); aviso(okMsg);
   Promise.all(ps).catch(e => { console.error(e); aviso(svErro(e), 'erro'); });
@@ -159,14 +167,14 @@ async function lcAplicar(p, aprov) {
   if (p.acao === 'prazo_aberto') { const i = alItem(p.refId); if (!i) throw new Error('Item não encontrado.'); await Data.col('sv2_alm_itens').update(p.refId, Object.assign({ prazoAberto: p.dias || 0 }, marca)); Audit.log({ acao: 'editar_item_almox', entidade: 'almox_item', entidadeId: p.refId, resumo: 'Prazo depois de aberto de ' + i.nome + ': ' + (p.dias ? p.dias + ' dia(s)' : 'sem prazo'), antes: { prazoAberto: i.prazoAberto || 0 }, depois: { prazoAberto: p.dias || 0 } }); return; }
   if (p.acao === 'ajuste') {
     const i = alItem(p.refId); if (!i) throw new Error('Item não encontrado.');
-    for (const l of p.linhas) await Data.col('sv2_alm_mov').set(uid(), Object.assign({ tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: l.lotRef, lote: l.lote || '', validade: l.validade || '', qtd: l.qtd, preco: l.preco || 0, motivo: p.motivo, data: p.data, criadoEm: agora, por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca));
+    await lcLote(p.linhas.map(l => lcMovOp(uid(), Object.assign({ tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: l.lotRef, lote: l.lote || '', validade: l.validade || '', qtd: l.qtd, preco: l.preco || 0, motivo: p.motivo, data: p.data, criadoEm: agora, por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca))));
     Audit.log({ acao: 'ajuste_almox', entidade: 'almox_item', entidadeId: i.id, resumo: 'Ajuste de ' + i.nome + ': ' + p.linhas.map(l => (l.lote || 's/ lote') + ' ' + (l.qtd > 0 ? '+' : '') + alQ(l.qtd)).join(', ') + ' · ' + p.motivo + (aprov ? ' (pedido de ' + quem + ')' : ''), depois: { linhas: p.linhas, motivo: p.motivo } }); return;
   }
   if (p.acao === 'saida_crit_venc') {
     const i = alItem(p.itemId); if (!i) throw new Error('Item não encontrado.');
     const a = alAlocar(i.id, Number(p.qtd) || 1, p.lotId); if (a.erro) throw new Error(a.erro);
     const crit = { st: 'confirmada', porId: S.user.id, porNome: S.user.nome, ts: nowISO(), vencido: true, aprovId: aprov ? aprov.id : '' }, grupo = a.partes.length > 1 ? uid() : '';
-    for (const pt of a.partes) await Data.col('sv2_alm_mov').set(uid(), Object.assign({ tipo: p.tipo === 'abrir' ? 'abrir' : 'saida', itemId: i.id, itemNome: i.nome, lotRef: pt.l.id, lote: pt.l.lote, validade: pt.l.validade, qtd: pt.q, preco: pt.l.preco, motivo: p.motivo, obs: p.obs || '', data: p.data, grupo: grupo, vencidoMotivo: p.vencMot, critico: crit, criadoEm: nowISO(), por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca));
+    await lcLote(a.partes.map(pt => lcMovOp(uid(), Object.assign({ tipo: p.tipo === 'abrir' ? 'abrir' : 'saida', itemId: i.id, itemNome: i.nome, lotRef: pt.l.id, lote: pt.l.lote, validade: pt.l.validade, qtd: pt.q, preco: pt.l.preco, motivo: p.motivo, obs: p.obs || '', data: p.data, grupo: grupo, vencidoMotivo: p.vencMot, critico: crit, criadoEm: nowISO(), por: aprov ? aprov.solicitanteId : S.user.id, porNome: quem }, marca))));
     Audit.log({ acao: 'saida_almox', entidade: 'almox_item', entidadeId: i.id, resumo: 'Saída de lote VENCIDO de produto crítico: ' + alQ(p.qtd) + ' ' + (i.un || '') + ' de ' + i.nome + ' · ' + p.motivo + ' · liberada por ' + S.user.nome + (aprov ? ' (pedido de ' + quem + ')' : ''), depois: p }); return;
   }
   if (p.acao === 'corrigir_mov' || p.acao === 'anular_mov') {
@@ -258,16 +266,16 @@ function lcSaidaOk() {
   if (!lcTravar()) return;
   const guardar = f.motivo === '__outro' && f.guardar !== '0' && alMotivos('item:' + i.id).indexOf(mot) < 0; /* antes de gravar: a saída nova entraria nos "da equipe" */
   alMinAvisa([{ i: i, q: q }]); /* antes de gravar: o saldo ainda é o de antes */
-  const grupo = a.partes.length > 1 ? uid() : '', critObj = crit ? alCritNovo(venc) : null, ps = [], ids = [];
+  const grupo = a.partes.length > 1 ? uid() : '', critObj = crit ? alCritNovo(venc) : null, ops = [], ids = [];
   a.partes.forEach(p => {
     const o = { tipo: 'saida', itemId: i.id, itemNome: i.nome, lotRef: p.l.id, lote: p.l.lote, validade: p.l.validade, qtd: p.q, preco: p.l.preco, criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome, motivo: mot, obs: String(f.obs || '').trim(), data: f.data, grupo: grupo };
     if (alVencido(p.l)) o.vencidoMotivo = String(f.vencMot).trim(); if (critObj) o.critico = critObj;
-    const mid = uid(); ids.push(mid); ps.push(Data.col('sv2_alm_mov').set(mid, o));
+    const mid = uid(); ids.push(mid); ops.push(lcMovOp(mid, o));
   });
   Audit.log({ acao: 'saida_almox', entidade: 'almox_item', entidadeId: i.id, resumo: 'Saída: ' + alQ(q) + ' ' + (i.un || '') + ' de ' + i.nome + ' · ' + mot + (venc ? ' · LOTE VENCIDO: ' + String(f.vencMot).trim() : '') + (crit ? ' · PRODUTO CRÍTICO' + (critObj.st === 'pendente' ? ' (aguardando confirmação)' : ' (lote vencido confirmado pelo líder)') : ''), depois: { qtd: q, motivo: mot, lotes: a.partes.map(p => p.l.lote || 's/ lote'), critico: critObj ? critObj.st : '' } });
   alMotivoUsado('item:' + i.id, mot, guardar);
   if (critObj && critObj.st === 'pendente') alCritAvisar([{ i: i, q: q, mot: mot }], ids[0]);
-  lcGrava(ps, 'Saída registrada: ' + alQ(q) + ' ' + (i.un || '') + ' de ' + i.nome + '.' + (critObj && critObj.st === 'pendente' ? ' Produto crítico: aguardando confirmação.' : ''));
+  lcGrava([lcLote(ops)], 'Saída registrada: ' + alQ(q) + ' ' + (i.un || '') + ' de ' + i.nome + '.' + (critObj && critObj.st === 'pendente' ? ' Produto crítico: aguardando confirmação.' : ''));
 }
 
 /* ---------- saída de vários materiais (favorito ou montada na hora) — regras do alKitOk do EFClaudian ---------- */
@@ -299,11 +307,11 @@ function lcMultiOk() {
   if (!lcTravar()) return;
   const ctx = f.favId ? 'kit:' + f.favId : 'combo', guardarMot = f.motivo === '__outro' && f.guardar !== '0' && alMotivos(ctx).indexOf(mot) < 0;
   alMinAvisa(usar.map(u => ({ i: u.i, q: u.q })));
-  const grupo = uid(), ps = [], crits = [], nome = fav ? fav.nome : salvar ? nomeFav : ''; let critId = '';
+  const grupo = uid(), ops = [], crits = [], nome = fav ? fav.nome : salvar ? nomeFav : ''; let critId = '';
   usar.forEach(u => u.a.partes.forEach(p => {
     const o = { tipo: 'saida', itemId: u.i.id, itemNome: u.i.nome, lotRef: p.l.id, lote: p.l.lote, validade: p.l.validade, qtd: p.q, preco: p.l.preco, criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome, motivo: mot, obs: String(f.obs || '').trim(), data: f.data, grupo: grupo, kit: nome };
     if (f.lab) o.lab = f.lab; if (u.i.critico) o.critico = { st: 'pendente' };
-    const mid = uid(); if (u.i.critico && !critId) critId = mid; ps.push(Data.col('sv2_alm_mov').set(mid, o));
+    const mid = uid(); if (u.i.critico && !critId) critId = mid; ops.push(lcMovOp(mid, o));
   }));
   usar.filter(u => u.i.critico).forEach(u => crits.push({ i: u.i, q: u.q, mot: mot }));
   const pr = S.almPref || {}, favs = Array.isArray(pr.favs) ? pr.favs.slice() : [], itens = usar.map(u => ({ itemId: u.i.id, qtd: u.q }));
@@ -312,7 +320,7 @@ function lcMultiOk() {
   Audit.log({ acao: 'saida_almox', entidade: 'almox_kit', entidadeId: f.favId || grupo, resumo: 'Saída ' + (nome ? 'do favorito ' + nome : 'de vários itens') + ': ' + usar.map(u => alQ(u.q) + ' ' + u.i.nome).join(', ') + ' · ' + mot + (f.obs ? ' · ' + String(f.obs).trim() : '') + (crits.length ? ' · PRODUTO CRÍTICO aguardando confirmação: ' + crits.map(x => x.i.nome).join(', ') : ''), depois: { itens: usar.map(u => ({ item: u.i.nome, qtd: u.q })), motivo: mot, obs: String(f.obs || '').trim() } });
   alMotivoUsado(ctx, mot, guardarMot);
   if (crits.length) alCritAvisar(crits, critId);
-  lcGrava(ps, (nome ? 'Saída do favorito ' + nome + ' registrada.' : 'Saída de ' + usar.length + ' materiais registrada.') + (salvar ? ' Favorito guardado.' : '') + (crits.length ? ' Produto crítico: aguardando confirmação.' : ''));
+  lcGrava([lcLote(ops)], (nome ? 'Saída do favorito ' + nome + ' registrada.' : 'Saída de ' + usar.length + ' materiais registrada.') + (salvar ? ' Favorito guardado.' : '') + (crits.length ? ' Produto crítico: aguardando confirmação.' : ''));
 }
 /* lote vencido de produto crítico, por quem não é líder: vira pedido */
 async function lcCritPedir() {
@@ -409,14 +417,15 @@ function lcEntradaOk() {
     prontas.push({ i: i, q: alR(q), pr: pr, lote: String(l.lote || '').trim(), validade: l.validade || '' });
   }
   if (!lcTravar()) return;
-  const ps = [], grupo = uid(), sol = f.solId ? S.almSol.find(x => x.id === f.solId) : null;
+  const ops = [], acertos = [], grupo = uid(), sol = f.solId ? S.almSol.find(x => x.id === f.solId) : null;
   prontas.forEach(x => {
-    ps.push(Data.col('sv2_alm_mov').set(uid(), { tipo: 'entrada', itemId: x.i.id, itemNome: x.i.nome, lote: x.lote, validade: x.validade, qtd: x.q, preco: x.pr > 0 ? x.pr : (Number(x.i.preco) || 0), doc: String(f.doc || '').trim(), data: f.data, grupo: grupo, solId: f.solId || '', criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome }));
-    if (x.pr > 0 && x.pr !== Number(x.i.preco)) ps.push(Data.col('sv2_alm_itens').update(x.i.id, { preco: x.pr }));
+    ops.push(lcMovOp(uid(), { tipo: 'entrada', itemId: x.i.id, itemNome: x.i.nome, lote: x.lote, validade: x.validade, qtd: x.q, preco: x.pr > 0 ? x.pr : (Number(x.i.preco) || 0), doc: String(f.doc || '').trim(), data: f.data, grupo: grupo, solId: f.solId || '', criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome }));
+    if (x.pr > 0 && x.pr !== Number(x.i.preco)) acertos.push({ tipo: 'update', col: 'sv2_alm_itens', id: x.i.id, dados: { preco: x.pr } });
   });
-  if (sol && sol.situacao === 'pendente') ps.push(Data.col('sv2_alm_sol').update(sol.id, { situacao: 'atendida', atendidaEm: f.data, atendidaPor: S.user.nome, entradaGrupo: grupo }));
+  if (sol && sol.situacao === 'pendente') acertos.push({ tipo: 'update', col: 'sv2_alm_sol', id: sol.id, dados: { situacao: 'atendida', atendidaEm: f.data, atendidaPor: S.user.nome, entradaGrupo: grupo } });
+  acertos.forEach(x => ops.push(x)); /* movimentações primeiro, preço e solicitação depois */
   Audit.log({ acao: 'entrada_almox', entidade: 'almox_entrada', entidadeId: grupo, resumo: 'Entrada' + (f.doc ? ' (doc. ' + String(f.doc).trim() + ')' : '') + ': ' + prontas.map(x => alQ(x.q) + ' ' + x.i.nome + (x.lote ? ' lote ' + x.lote : '')).join(', ') + (sol ? ' · solicitação ' + sol.numero + ' atendida' : ''), depois: { linhas: prontas.map(x => ({ itemId: x.i.id, qtd: x.q, lote: x.lote, validade: x.validade, preco: x.pr })) } });
-  const n = prontas.length; lcGrava(ps, 'Entrada registrada (' + n + ' item' + (n > 1 ? 's' : '') + ').' + (sol ? ' Solicitação ' + sol.numero + ' atendida.' : ''));
+  const n = prontas.length; lcGrava([lcLote(ops)], 'Entrada registrada (' + n + ' item' + (n > 1 ? 's' : '') + ').' + (sol ? ' Solicitação ' + sol.numero + ' atendida.' : ''));
 }
 
 /* ---------- ajuste pela contagem ---------- */

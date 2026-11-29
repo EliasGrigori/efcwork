@@ -270,14 +270,15 @@ async function cgConcluir() { CG_EQ_COP = {};
       const i = alItem(a.i.id); if (!i) continue;
       const linhas = Object.keys(Object.assign({}, (c.esp || {}).lotes, c.lotes)).map(lid => { const l = alIdx().lots[lid]; const e = Number(((c.esp || {}).lotes || {})[lid]) || 0, n = Number((c.lotes || {})[lid]) || 0, d = alR(n - e); return l && d ? { l: l, d: d } : null; }).filter(Boolean);
       if (r.tipo === 'saida_retro') {
-        const grupo = linhas.filter(x => x.d < 0).length > 1 ? uid() : '';
+        const grupo = linhas.filter(x => x.d < 0).length > 1 ? uid() : '', ops = []; /* v0.6.58: todas as linhas deste material entram num lote só do banco (ou todas, ou nenhuma) */
         for (const x of linhas) {
           if (x.d < 0) {
             const q = Math.min(-x.d, Math.max(0, x.l.saldo)); if (!(q > 0)) continue;
-            await Data.col('sv2_alm_mov').set(uid(), { tipo: 'saida', itemId: i.id, itemNome: i.nome, lotRef: x.l.id, lote: x.l.lote, validade: x.l.validade, qtd: alR(q), preco: x.l.preco, motivo: r.motivo, obs: 'Saída esquecida, achada na contagem ' + inv.numero + (r.obs ? ' · ' + r.obs : ''), data: r.data, grupo: grupo, criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome,
-              retroativa: { invId: inv.id, contagem: inv.numero, lancadaEm: hojeISO() }, erro: { tipo: 'saida_nao_lancada', responsavelId: r.respId || '', responsavelNome: r.respNome || '', reclamacao: r.reclamacao || '', registradoPor: S.user.nome, ts: nowISO() } });
-          } else await Data.col('sv2_alm_mov').set(uid(), { tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: x.l.id, lote: x.l.lote || '', validade: x.l.validade || '', qtd: x.d, preco: x.l.preco || 0, motivo: 'Contagem ' + inv.numero + ': sobra no lote', data: hojeISO(), criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome });
+            ops.push(lcMovOp(uid(), { tipo: 'saida', itemId: i.id, itemNome: i.nome, lotRef: x.l.id, lote: x.l.lote, validade: x.l.validade, qtd: alR(q), preco: x.l.preco, motivo: r.motivo, obs: 'Saída esquecida, achada na contagem ' + inv.numero + (r.obs ? ' · ' + r.obs : ''), data: r.data, grupo: grupo, criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome,
+              retroativa: { invId: inv.id, contagem: inv.numero, lancadaEm: hojeISO() }, erro: { tipo: 'saida_nao_lancada', responsavelId: r.respId || '', responsavelNome: r.respNome || '', reclamacao: r.reclamacao || '', registradoPor: S.user.nome, ts: nowISO() } }));
+          } else ops.push(lcMovOp(uid(), { tipo: 'ajuste', itemId: i.id, itemNome: i.nome, lotRef: x.l.id, lote: x.l.lote || '', validade: x.l.validade || '', qtd: x.d, preco: x.l.preco || 0, motivo: 'Contagem ' + inv.numero + ': sobra no lote', data: hojeISO(), criadoEm: nowISO(), por: S.user.id, porNome: S.user.nome }));
         }
+        if (ops.length) await lcLote(ops);
         res.erros++; res.ajustes.push(i.nome + ': saída esquecida de ' + fmtD(r.data) + (r.respNome ? ' (' + r.respNome + ')' : ''));
         if (r.respId && r.respId !== S.user.id) Notif.send({ nivel: 'aviso', titulo: 'Saída não lançada: ' + i.nome, texto: 'Na contagem ' + inv.numero + ', faltou ' + alQ(-cgDif(c)) + ' ' + (i.un || '') + ' de ' + i.nome + '. A saída de ' + fmtD(r.data) + ' foi lançada agora e ficou registrada como erro de lançamento' + (r.reclamacao ? '. Reclamação de ' + S.user.nome + ': ' + r.reclamacao : '') + '.', para: [r.respId], refTipo: 'inventario', refId: inv.id }).catch(() => {});
       } else {
