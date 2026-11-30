@@ -15,7 +15,9 @@ const JN_RAIZ = /^https?:$/.test(location.protocol) ? location.origin : 'https:/
 /* multi: o app abre em várias abas; url pode virar um "get" (o vertice.js escolhe o endereço conforme quem entrou) */
 const JN_APPS = {
   docs: { nome: 'Vértice Docs', url: JN_RAIZ + '/efcwork/vertice/', multi: true, /* v0.6.36 (P5): era /EFCdocs/ */ podeNova: () => true },
-  sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' }
+  sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' },
+  /* v0.6.66 (Monitoramento na pasta efcwork/monitoramento): o quadro libera o GPS e a câmera, que o app usa no campo */
+  monitoramento: { nome: 'Monitoramento', url: JN_RAIZ + '/efcwork/monitoramento/', allow: 'geolocation; camera; clipboard-read; clipboard-write; fullscreen' }
 };
 /* proteção de memória do aparelho: cada aba do Vértice é um app inteiro. v0.6.56 (decisão do Elias de 28/11): 10 no PC, 6 no celular */
 const jnMax = () => innerWidth < 900 ? 6 : 10;
@@ -121,7 +123,7 @@ function jnAbrir(id, rota, nova, aba) { /* aba: uma aba certa (o mesmo documento
     delete S.jnNome[alvo]; delete S.jnOcupada[alvo];
     if (!$('.jn-fr')) jnDesenha();
     fr = document.createElement('iframe'); fr.setAttribute('data-j', alvo); fr.setAttribute('aria-label', a.nome); /* sem title: o navegador mostrava a dica por cima do app */
-    fr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); fr.src = a.url + (rota || ''); fr.setAttribute('data-url', a.url);
+    fr.setAttribute('allow', a.allow || 'clipboard-read; clipboard-write; fullscreen'); fr.src = a.url + (rota || ''); fr.setAttribute('data-url', a.url);
     fr.addEventListener('load', () => { fr._carregou = true; try { fr.contentWindow.addEventListener('focus', () => jnMostra(false)); } catch (e) {} });
     $('.jn-fr').appendChild(fr);
   } else if (rota) {

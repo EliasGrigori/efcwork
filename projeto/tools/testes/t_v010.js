@@ -27,14 +27,14 @@ const conf = (c, msg) => { if (c) { ok++; console.log('  ok  ' + msg); } else { 
   conf(await p.isVisible('.cs-lado'), 'depois do primeiro acesso entra no app');
   const h1 = await p.textContent('.cs-ph h1');
   conf(/^(Bom dia|Boa tarde|Boa noite), Joana$/.test(h1.trim()), 'Início saúda pelo primeiro nome: "' + h1.trim() + '"');
-  conf((await p.$$('.cs-nav .cs-it:not(.cs-app-l)')).length === 9 && (await p.$$('.cs-nav .cs-app-l')).length === 1 && await p.isVisible('.cs-adm') && !(await p.$('.cs-pe .cs-it')), 'menu lateral: Início + 7 áreas (v0.6.34: Vértice Docs virou área) + Relatórios, o Sabiá em Apps da família e Administração no alto (v0.6.31)');
+  conf((await p.$$('.cs-nav .cs-it:not(.cs-app-l)')).length === 10 && (await p.$$('.cs-nav .cs-app-l')).length === 1 && await p.isVisible('.cs-adm') && !(await p.$('.cs-pe .cs-it')), 'menu lateral: Início + 8 áreas (v0.6.34: Vértice Docs virou área; v0.6.66: Monitoramento também) + Relatórios, o Sabiá em Apps da família e Administração no alto (v0.6.31)');
   conf(/Cwork Quality/.test(await p.textContent('.cs-cw')) && /Cwork Quality/.test(await p.textContent('.cs-rod')), '"Cwork Quality" no pé do menu e da página');
   conf(/Administração/.test(await p.textContent('.cs-emp')) && /Empresa não configurada/.test(await p.textContent('.cs-emp')), 'sem empresa configurada: Administração e "Empresa não configurada" (v0.6.31)');
   await p.screenshot({ path: path.join(SHOTS, 'pc-claro-inicio.png') });
   /* áreas e abas */
   const rotas = await p.evaluate(() => AREAS.map(a => ({ id: a.id, abas: a.abas.filter(x => !x.oculta).map(x => x.id) }))); /* v0.3.2: telas de ação (oculta) não contam como aba */
   for (const r of rotas) {
-    if (r.id === 'vertice') continue; /* v0.6.35: o Vértice abre em tela inteira (não é tela do Cwork); provado em t_v0634 */
+    if (r.id === 'vertice' || r.id === 'monitoramento') continue; /* v0.6.35: o Vértice abre em tela inteira (não é tela do Cwork); provado em t_v0634. v0.6.66: o Monitoramento também (t_v0666) */
     for (const aba of (r.abas.length ? r.abas : [''])) {
       await p.evaluate(h => { location.hash = h; }, '#/' + r.id + (aba ? '/' + aba : '')); await p.waitForTimeout(120);
       const t = await p.textContent('.cs-ph h1');

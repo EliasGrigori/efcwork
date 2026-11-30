@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Pe/CWGRBkyKbzqVZ3c9sLzkH0PJtICp0a0fxZOaRgl4=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Wx+tqmk+gap1KytKcrepjk1b162YDjFNeCPVIyWu4fI=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2938,7 +2938,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.65';
+const VERSAO = '0.6.66';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -9997,7 +9997,9 @@ const JN_RAIZ = /^https?:$/.test(location.protocol) ? location.origin : 'https:/
 /* multi: o app abre em várias abas; url pode virar um "get" (o vertice.js escolhe o endereço conforme quem entrou) */
 const JN_APPS = {
   docs: { nome: 'Vértice Docs', url: JN_RAIZ + '/efcwork/vertice/', multi: true, /* v0.6.36 (P5): era /EFCdocs/ */ podeNova: () => true },
-  sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' }
+  sabia: { nome: 'Sabiá', url: JN_RAIZ + '/EFC-Sabi--Quiz/' },
+  /* v0.6.66 (Monitoramento na pasta efcwork/monitoramento): o quadro libera o GPS e a câmera, que o app usa no campo */
+  monitoramento: { nome: 'Monitoramento', url: JN_RAIZ + '/efcwork/monitoramento/', allow: 'geolocation; camera; clipboard-read; clipboard-write; fullscreen' }
 };
 /* proteção de memória do aparelho: cada aba do Vértice é um app inteiro. v0.6.56 (decisão do Elias de 28/11): 10 no PC, 6 no celular */
 const jnMax = () => innerWidth < 900 ? 6 : 10;
@@ -10103,7 +10105,7 @@ function jnAbrir(id, rota, nova, aba) { /* aba: uma aba certa (o mesmo documento
     delete S.jnNome[alvo]; delete S.jnOcupada[alvo];
     if (!$('.jn-fr')) jnDesenha();
     fr = document.createElement('iframe'); fr.setAttribute('data-j', alvo); fr.setAttribute('aria-label', a.nome); /* sem title: o navegador mostrava a dica por cima do app */
-    fr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); fr.src = a.url + (rota || ''); fr.setAttribute('data-url', a.url);
+    fr.setAttribute('allow', a.allow || 'clipboard-read; clipboard-write; fullscreen'); fr.src = a.url + (rota || ''); fr.setAttribute('data-url', a.url);
     fr.addEventListener('load', () => { fr._carregou = true; try { fr.contentWindow.addEventListener('focus', () => jnMostra(false)); } catch (e) {} });
     $('.jn-fr').appendChild(fr);
   } else if (rota) {
@@ -10362,6 +10364,41 @@ csAppsFamilia = function (n) {
   const tudo = CS_APPS.slice(); CS_APPS.splice(0, CS_APPS.length, ...tudo.filter(a => a.id !== 'docs'));
   try { return vtAppsOrig.apply(this, arguments); } finally { CS_APPS.splice(0, CS_APPS.length, ...tudo); }
 };
+
+/* ===== monitora.js ===== */
+/* EFCwork · monitora.js — v0.6.66 · o Monitoramento dentro do Cwork, igual ao Vértice (Etapa 0 do PLANO-MONITORAMENTO-NO-CWORK;
+   ITEM 483 reprovado em 30/11 13:51: "monitoramento tem que ser igual ao vértice"). Prefixo: mn.
+   - O app mora em /efcwork/monitoramento/ (manifesto, ícones e sw.js próprios; o sw do Cwork deixa essa pasta passar).
+   - Item do menu principal, logo abaixo do Vértice Docs; tocar abre a tela inteira com abas no alto (janelas.js, app
+     'monitoramento', com GPS e câmera liberados no quadro). Ctrl + clique segue para uma aba do navegador.
+   - Quem vê: Administrador e Líder (como o Vértice), até nascer a atribuição "Monitoramento" em Pessoas (Etapa 7).
+   - O tema: o Monitoramento (v0.6.23 em diante) lê o <html data-tema> do Cwork e troca junto (ITEM 484). */
+Object.assign(ICS, {
+  monitora: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>'
+});
+const mnLiga = () => !!S.user && !S.user.precisaCompletar && isSup(S.user);
+{ const i = AREAS.findIndex(a => a.id === 'vertice');
+  AREAS.splice(i >= 0 ? i + 1 : AREAS.length - 1, 0, { id: 'monitoramento', nome: 'Monitoramento', ic: 'monitora', get negada() { return !!S.user && !mnLiga(); }, abas: [] }); }
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href="#/monitoramento"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+  e.preventDefault(); e.stopPropagation(); if (!mnLiga()) return;
+  jnDepoisDoMenu(() => jnAbrir('monitoramento')); /* o menu do celular sai da pilha do voltar antes */
+}, true);
+/* chegou no endereço #/monitoramento (link, recarregar, Ctrl + clique): volta para onde estava e abre a tela inteira, sem passo no voltar */
+TELAS.monitoramento = () => '';
+let mnDe = '#/inicio';
+const mnRenderOrig = render;
+render = function () {
+  const r = S.rota;
+  if (r && r.area === 'monitoramento' && (!S.user || mnDe === '#/monitoramento')) mnDe = '#/inicio';
+  if (S.user && r && r.area === 'monitoramento') {
+    try { history.replaceState(history.state, '', mnDe); } catch {} S.rota = csLeRota();
+    if (mnLiga()) setTimeout(() => jnAbrir('monitoramento'), 0);
+  } else if (S.user && r && r.area && r.area !== 'monitoramento' && !/^#\/monitoramento(\/|$)/.test(location.hash)) mnDe = location.hash || '#/inicio';
+  mnRenderOrig.apply(this, arguments);
+};
+/* quem perde o acesso (saiu, trocou de conta, deixou de ser Líder) tem a janela fechada */
+setInterval(() => { if (!mnLiga() && S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0) { jnTira('monitoramento'); } }, 2000);
 
 /* ===== etiquetas.js ===== */
 /* EFCwork · etiquetas.js — Etiquetas das amostras feitas no Vértice (v0.6.43, etapa 3, EM APROVAÇÃO). Prefixo: et.

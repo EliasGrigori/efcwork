@@ -1,0 +1,13 @@
+# Monitoramento · v0.6.23
+
+Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
+
+- Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
+- Imagens de satélite: Esri World Imagery (atribuição no mapa).
+- Novidades da v0.6.23: aberto pelo EFCwork (efcwork/monitoramento), segue o tema Claro ou Escuro do Cwork e troca junto.
+- Novidades da v0.6.22: tocar de novo numa área já aberta não faz o mapa tremer.
+- Novidades da v0.6.21: girar o mapa também na área, no pivô, na visita, em Talhões, no editor do pivô, nos pontos fixos, na Fazenda e nas ruas.
+- Novidades da v0.6.20: consertos (avisos do pivô e do lado em curva, ícone da aba, Nova rua no Sem cultivo) e nenhum nome de pessoa real no código.
+- Novidades da v0.6.19: girar o mapa no editor do desenho e no mapa geral (dois dedos; no PC, Shift + arrastar e botões de 15°; botão do norte), com motor próprio escrito do zero sobre o Leaflet.
+- Novidades da v0.6.18: editar as áreas depois de cadastradas (canto no meio de cada lado, apagar um canto, mover e girar a área, aviso de lados cruzados), editar o pivô inteiro (centro, raio e divisas) e o histórico do desenho (as visitas antigas aparecem com o desenho do dia delas).
+- Traz também a v0.6.15 (Nada encontrado, Não olhei, distância e mínimo de pontos) e a v0.6.14 (histórico dos parâmetros das pragas).

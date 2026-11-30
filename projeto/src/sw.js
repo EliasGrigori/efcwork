@@ -55,6 +55,9 @@ self.addEventListener('fetch', ev => {
   if (u.origin === self.location.origin && u.pathname.indexOf('/efcquiz/') >= 0) return;
   /* v0.6.34 (P5 item 1): o Vértice vai morar em /efcwork/vertice/ e tem o sw.js dele; este não guarda nada de lá (senão, sem internet, o Cwork abriria a tela do Vértice) */
   if (u.origin === self.location.origin && (u.pathname.indexOf('/efcwork/vertice/') === 0 || u.pathname === '/efcwork/vertice')) return; /* v0.6.36: também sem a barra final */
+  /* v0.6.66: o Monitoramento mora em /efcwork/monitoramento/ e tem o sw.js dele (cache "monitoramento-"); este não responde por ele
+     (antes de o Monitoramento registrar o dele, sem internet, o Cwork abria a própria tela no endereço do Monitoramento) */
+  if (u.origin === self.location.origin && (u.pathname.indexOf('/efcwork/monitoramento/') === 0 || u.pathname === '/efcwork/monitoramento')) return;
   const fonte = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   /* Firestore / login: sempre direto (nunca guardar) */
   if (!fonte && (/googleapis\.com$|firebaseio\.com$|identitytoolkit|securetoken/.test(u.hostname) || u.pathname.indexOf('/google.firestore') >= 0)) return;

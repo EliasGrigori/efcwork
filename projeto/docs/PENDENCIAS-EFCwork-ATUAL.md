@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 30/11/2026 07:xx · no ar: Cwork v0.6.60 + Vértice v0.6.87 · v0.6.60 (restaurar backup) publicada 30/11 · v0.6.61 publicada 30/11. **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 30/11/2026 14:xx · no ar: Cwork v0.6.65 + Vértice v0.6.87 · construída: Cwork v0.6.66 (Monitoramento na pasta). **Esta é a lista CURTA: só o que ainda falta.**
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -97,3 +97,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **v0.6.64 publicada 30/11, ITENS 416 a 420 aprovados.** Sobras do crítico (Detalhe): tabela (960 px) e botões (380 px) com bordas direitas diferentes no PC; 'Concluir' estreito ao lado de 'Desfazer' no PC; ícones de restaurar e desfazer parecidos. Teste antigo `t_v0660` corrigido (esperava '1 áreas').
 - [ ] **Regras do Firebase:** o Elias perguntou (30/11 10:06) se eu publico. Não posso (sem acesso ao projeto dele; não há conector). Ele disse às 10:40 que já postou as regras; falta confirmar o que ele colou (v0.6.61) e fazer os testes do `GUIA-SIMULADOR-v0.6.61.md`.
 - [ ] **Rodada Cwork pedida em 30/11 10:50:** v0.6.65 modo de teste (PUBLICADA) → v0.6.66 documentos ligados ao Vértice (Cwork guarda só a ligação e abre; depois o modo documento do Vértice) → v0.6.67 integração do app de monitoramento no Cwork (falta o endereço do repositório no GitHub). Relatório 'Coletas em aberto' NÃO entra agora. ITEM 185 (ícone do Vértice) dispensado. Roteiro do lote no Firebase vai para o Grok (enviado 30/11). ITEM 195 (pedir para editar) fica depois do 6; item 12 (conferir no celular) vira lista única, sem versão.
+
+- [ ] **Monitoramento no Cwork (plano em `PLANO-MONITORAMENTO-NO-CWORK.md`):** Etapa 0 construída: Cwork v0.6.66 + Monitoramento v0.6.23 na pasta e PUBLICADA em 30/11 14:4x (ITENS 482, 484 a 488 aprovados). Falta o Elias conferir no celular: menu, janela, GPS e tema trocando junto. Depois: Etapas 1 a 10 do plano, cada uma por questionário.
+- [ ] Perguntar ao Elias antes da Etapa 2: as 3 dúvidas do ITEM 479 (código da partição é o do Cwork, digitado? cultura por partição? hectares digitados e contrato no pivô inteiro?); os nomes dos pivôs encostados em RU01 a RU03 (na hora da ligação).
+- [ ] Elias (opcional): subir o `monitoramento-v0.6.22-PUBLICAR.zip` no repositório antigo EliasGrigori/Monitoramento (eu só tenho leitura lá). Enquanto os dois endereços existirem, usam o MESMO banco no aparelho (ITEM 486): melhor usar só o novo.
