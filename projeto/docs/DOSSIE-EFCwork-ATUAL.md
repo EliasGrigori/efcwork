@@ -7,7 +7,7 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.63 + Vértice v0.6.87. **v0.6.61 publicada 30/11 (ITENS 402 a 407 aprovados; último ITEM usado: 407).** `t_v061` consertado em 30/11 (data fixa numa quarta; app sem mudança, publicado 30/11 08:1x, efcwork d291cef). Sem versão na fila; próximo passo se decide por questionário.
+- No ar: Cwork v0.6.64 + Vértice v0.6.87. **v0.6.61 publicada 30/11 (ITENS 402 a 407 aprovados; último ITEM usado: 407).** `t_v061` consertado em 30/11 (data fixa numa quarta; app sem mudança, publicado 30/11 08:1x, efcwork d291cef). Sem versão na fila; próximo passo se decide por questionário.
 - Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -121,3 +121,6 @@
 
 ## v0.6.63 · restaurador lê o backup do EFClaudian (publicada 30/11 por 'pode publicar'; sem respostas por item)
 - Elias mandou o backup real do EFClaudian (`colecoes`, sem assinatura, `semAcesso:['appdata']`, 53 áreas, 27,7 MB). `rsValida` agora usa `colecoes` para app que não é EFCwork (EFCwork segue só com `cols` assinado); `colecoes` com assinatura é recusado; aviso do `semAcesso`; aviso de sem assinatura reescrito. `t_v0663` 11 ok (4 falhavam). Bateria: só `t_v0636v` (`t_v034` oscila por carga). Arquivo real: prévia em 1,5 s, 40 áreas. Página `aprovacao-efcwork-v0.6.63-backup-efclaudian.html`, ITENS 413 a 415 (último: 415). Crítico visual não rodado (só 2 linhas de aviso).
+
+## v0.6.64 · 5 detalhes da restauração (publicada 30/11; ITENS 416 a 420 aprovados)
+- `CABECALHO-v0.6.64.md`; `t_v0664` 48 ok (30 falhavam). Olho na senha (`rs-ver`, dentro do campo), tabela da prévia até 960 px, cinzas com `--tx2` (7:1), 'Restaurar N registro(s)' e frase no singular, ícone novo `desfaz`. Crítico visual 2 rodadas (1ª: olho solto, Importante, corrigido). Bateria: só `t_v0636v`; `t_v0660` ajustado para o singular. Página `aprovacao-efcwork-v0.6.64-detalhes-restauracao-2.html`, ITENS 416 a 420 (último: 420).
