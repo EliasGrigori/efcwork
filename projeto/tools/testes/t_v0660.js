@@ -120,7 +120,7 @@ const etapa = p => p.evaluate(() => S._rs && S._rs.etapa);
   await p.evaluate(() => { const c = document.querySelector('[data-rs-col]'); });
   const iT = await p.evaluate(() => RS_ARQ.v.cols.findIndex(c => c.n === 'sv2_tarefas'));
   await p.click('[data-rs-col="' + iT + '"]'); await esp(p, 300);
-  conf(/Vai entrar: 2 registros novos em 1 áreas/.test(await p.evaluate(() => $('.rs').textContent)), 'desmarcar uma área tira os registros dela do total');
+  conf(/Vai entrar: 2 registros novos em 1 área\./.test(await p.evaluate(() => $('.rs').textContent)), 'desmarcar uma área tira os registros dela do total');
   await p.click('[data-rs-col="' + iT + '"]'); await esp(p, 300);
   conf(await p.evaluate(() => typeof vnPreenchido === 'function' && vnPreenchido()), 'com a prévia aberta, o aviso de versão nova pergunta antes de atualizar');
 
