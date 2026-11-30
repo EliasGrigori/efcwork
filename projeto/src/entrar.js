@@ -133,14 +133,15 @@ function enTela() {
     '<label class="cp">E-mail<input id="en-email" type="email" autocomplete="email"><small>Para recuperar a senha.</small></label>' +
     '<label class="cp">Senha<input id="en-senha" type="password" autocomplete="new-password" required><small>No mínimo ' + esc(SENHA_MIN) + ' caracteres.</small></label>' +
     '<label class="cp">Repita a senha<input id="en-senha2" type="password" autocomplete="new-password" required></label>' +
-    '<p class="en-msg" id="en-msg" role="alert"></p><button class="bt pr en-bt" type="submit">Criar e entrar</button></form>'
+    '<p class="en-msg" id="en-msg" role="alert"></p><button class="bt pr en-bt" type="submit">Criar e entrar</button></form>' + (DEMO ? '<button type="button" class="bt en-bt en-demo" data-act="cs-sair-demo">Sair da demonstração</button>' : '')
     :
     '<h2>Entrar</h2><p>Use o login que o administrador da empresa criou para você.</p>' +
     '<form class="en-form" data-form="en-entrar" novalidate>' +
     '<label class="cp">Usuário ou e-mail<input id="en-login" autocomplete="username" autocapitalize="none" value="' + esc(Store.get('cw-ultimo-login') || '') + '" required></label>' +
     '<label class="cp">Senha<span class="en-sen"><input id="en-senha" type="password" autocomplete="current-password" required><button type="button" class="bt ic-so" data-act="en-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label>' +
     '<div class="en-lin"><label class="en-ck"><input type="checkbox" id="en-lembrar"' + (Store.get('cw-ultimo-login') ? ' checked' : '') + '> Lembrar usuário</label><button type="button" class="en-esq" data-act="en-esqueci">Esqueci a senha</button></div>' +
-    '<p class="en-msg" id="en-msg" role="alert">' + esc(S._erroEntrar || '') + '</p><button class="bt pr en-bt" type="submit">Entrar</button></form>';
+    '<p class="en-msg" id="en-msg" role="alert">' + esc(S._erroEntrar || '') + '</p><button class="bt pr en-bt" type="submit">Entrar</button></form>' +
+    '<button type="button" class="bt en-bt en-demo" data-act="' + (DEMO ? 'cs-sair-demo' : 'en-demo') + '">' + (DEMO ? 'Sair da demonstração' : 'Testar sem entrar (demonstração)') + '</button>';
   return '<div class="en ' + (escuro ? 'en-rev' : 'en-avi') + (c.padrao ? ' padrao' : '') + '" style="--n:' + n + ';--h:' + (n > 6 ? Math.ceil(n / 2) : n) + (c.foto && c.recorte ? ';--foto:url(' + c.foto + ')' : '') + '">' +
     '<section class="en-arte">' + enArte(c, escuro) + '</section>' +
     '<section class="en-lado"><div class="en-caixa">' +
@@ -173,6 +174,28 @@ function enPolen() {
   mede(); addEventListener('resize', mede); document.addEventListener('visibilitychange', vis);
   if (Mov.reduzido()) { for (let i = 0; i < 3; i++) desenha(0); return; } raf = requestAnimationFrame(passo);
 }
+/* v0.6.65: a demonstração pede uma senha padrão. É só uma porteira para o app de teste (os dados são de exemplo e ficam neste aparelho);
+   a conferência é feita aqui mesmo, sem Firebase. Guardamos só a impressão digital (SHA-256) da senha, não a senha escrita. */
+const DEMO_SENHA_SHA = '43c27b4e263fa191a6a7ec198cd4d5b47d17413c49d77dc533a01720707e3202';
+function enDemoPede() {
+  if ($('#cf')) return; S._cfSim = null;
+  const d = document.createElement('div'); d.id = 'cf'; d.className = 'cf-fundo';
+  d.innerHTML = '<form class="cf-caixa en-dem" data-fm="en-demo" novalidate role="dialog" aria-modal="true" aria-labelledby="cf-t"><span class="cf-ic">' + ic('escudo') + '</span><h2 id="cf-t">Senha da demonstração</h2>' +
+    '<p>A demonstração usa dados de exemplo, só neste aparelho. Digite a senha padrão para entrar.</p>' +
+    '<label class="cp">Senha<span class="en-sen"><input id="en-dsenha" type="password" autocomplete="off" maxlength="40"><button type="button" class="bt ic-so" data-act="en-dver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label>' +
+    '<p class="en-msg" id="en-dmsg" role="alert"></p>' +
+    '<div class="cf-bts"><button type="button" class="bt" data-act="cf-nao">Cancelar</button><button type="submit" class="bt pr" data-act="en-demo-ok">Entrar na demonstração</button></div></form>';
+  document.body.appendChild(d); setTimeout(() => { const i = $('#en-dsenha'); if (i) i.focus(); }, 0);
+}
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="en-dver"]'); if (!t) return; const i = $('#en-dsenha'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; });
+document.addEventListener('submit', async e => {
+  const f = e.target.closest && e.target.closest('[data-fm="en-demo"]'); if (!f) return; e.preventDefault();
+  const i = $('#en-dsenha'), m = $('#en-dmsg'), v = i ? i.value : ''; if (!m) return;
+  if (!v) { m.textContent = 'Digite a senha da demonstração.'; if (i) i.focus(); return; }
+  let ok = false; try { ok = (await bkSha(v)) === DEMO_SENHA_SHA; } catch (er) { ok = false; }
+  if (!ok) { m.textContent = 'Senha da demonstração incorreta.'; if (i) { i.select(); i.focus(); } return; }
+  try { Store.set('sv2-demo', '1'); } catch (er) {} location.replace(location.pathname);
+});
 function enDepois() { try { enPolen(); } catch (e) { console.error(e); } try { enBotaoEspera(); } catch (e) { console.error(e); } const i = $('#en-login'); if (i && !i.value) { try { i.focus(); } catch {} } else { const s = $('#en-senha'); if (s) try { s.focus(); } catch {} } }
 function enMsg(t, ok) { const m = $('#en-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('ok', !!ok); } }
 

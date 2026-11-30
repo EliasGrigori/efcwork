@@ -186,7 +186,7 @@ async function csNuvemAtualiza() {
 }
 function csTopo() {
   /* v0.4.15 (Nº 46): o aviso da nuvem virou botão; abre a gaveta com "Atualizar agora". No celular fica só o ícone (cor = situação) */
-  const off = S.conexao === false, t = csTema(), con = DEMO ? '<span class="cs-sync">Demonstração</span>' : '<button type="button" class="cs-sync' + (off ? ' off' : '') + '" data-act="cs-nuvem" aria-label="Nuvem: ' + (off ? 'sem internet' : 'sincronizado') + '. Abrir" title="Nuvem · atualizar agora">' + ic('nuvem') + '<i></i><span>' + (off ? 'Sem internet · guardando no aparelho' : 'Sincronizado') + '</span></button>';
+  const off = S.conexao === false, t = csTema(), con = DEMO ? '<button type="button" class="cs-sync cs-demo" data-act="cs-sair-demo" title="Sair da demonstração">Demonstração · sair</button>' : '<button type="button" class="cs-sync' + (off ? ' off' : '') + '" data-act="cs-nuvem" aria-label="Nuvem: ' + (off ? 'sem internet' : 'sincronizado') + '. Abrir" title="Nuvem · atualizar agora">' + ic('nuvem') + '<i></i><span>' + (off ? 'Sem internet · guardando no aparelho' : 'Sincronizado') + '</span></button>';
   const fer = '<button type="button" class="cs-busca" data-act="cs-busca" aria-label="Buscar (tecla /)">' + ic('lupa') + '<span>Buscar documento, material, coleta…</span><kbd>/</kbd></button><span class="cs-sp"></span>' + con +
     '<button type="button" class="bt ic-so" data-act="cs-tema" aria-label="' + (t === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro') + '" title="' + (t === 'escuro' ? 'Tema claro' : 'Tema escuro') + '">' + ic(t === 'escuro' ? 'sol' : 'lua') + '</button>' +
     '<button type="button" class="bt ic-so cs-sino" data-act="cs-sino" aria-label="Avisos" title="Avisos">' + ic('sino') + (function () { const n = typeof snConta === 'function' ? snConta() : 0; return '<span class="cs-bdg" id="sn-n"' + (n ? '' : ' hidden') + '>' + (n > 99 ? '99+' : n) + '</span>'; })() + '</button>';
@@ -259,6 +259,8 @@ document.addEventListener('click', e => {
   else if (a === 'cs-emp') ir('adm', 'empresa');
   else if (a === 'cs-sino') snAbrir();
   else if (a === 'cs-nuvem') { S._nuvemRes = null; gvAbrir(csNuvemGaveta); }
+  else if (a === 'cs-sair-demo') csConfirma({ titulo: 'Sair da demonstração?', texto: 'Você volta ao app de verdade. Os dados de exemplo ficam guardados neste aparelho e voltam se você entrar na demonstração de novo.', sim: 'Sair da demonstração', nao: 'Ficar' }, () => { try { Store.del('sv2-demo'); } catch (e) {} location.replace(location.pathname); });
+  else if (a === 'en-demo') enDemoPede();
   else if (a === 'cs-nuvem-atu') csNuvemAtualiza();
 });
 

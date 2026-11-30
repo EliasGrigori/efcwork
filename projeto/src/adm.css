@@ -20,3 +20,5 @@
 .adm-emp .adm-en{margin-top:0;max-width:none}
 .pn .en-msg:empty{display:none}
 @media(max-width:1099px){.adm-emp{grid-template-columns:1fr}}
+
+.adm-demo{margin-top:14px}

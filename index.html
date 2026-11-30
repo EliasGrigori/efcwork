@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Dlmlqlul+TYfpXvDIjaaOaCu6NCf/WEZ1SZ3JCMbogg=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Pe/CWGRBkyKbzqVZ3c9sLzkH0PJtICp0a0fxZOaRgl4=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -501,6 +501,9 @@ button.cs-sync:focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .cs-adm b{font-weight:600;font-size:14px}.cs-adm small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:900px){.m-ic .cs-adm{display:flex;border:0;min-height:38px;height:38px}.m-ic .cs-adm small{display:none}}
 .cs-lado .cs-adm{opacity:1}
+
+@media (max-width:600px){button.cs-demo{display:none}}
+button.cs-demo{border-color:var(--bd);color:var(--ok)}
 
 /* ===== tabela.css ===== */
 /* EFCwork · tabela.css — tabela padrão, janela retrátil, gaveta e impressão. Prefixos: tb-, dd-, gv- */
@@ -2421,6 +2424,11 @@ body:has(#gv) .pp-bar{display:none}
 @media(min-width:900px) and (max-height:880px){.en-caixa{padding:22px 26px 18px;gap:8px}.en-caixa h2{font-size:26px}.en-form{gap:9px;margin-top:2px}.en-mk{margin-bottom:2px}}
 .en-form .cp small{font-size:12px} /* v0.6.29: dica do campo com o mesmo tamanho das outras letras pequenas da caixa (era 11,7 px) */
 
+/* v0.6.65: entrar na demonstração sem digitar ?demo=1 */
+.en-demo{width:100%;margin-top:8px}
+/* v0.6.65: pergunta da senha da demonstração (usa a caixa de confirmação) */
+.en-dem .cp{margin-top:4px}.en-dem .en-msg{color:var(--cr)}.en-dem .en-msg{min-height:0}.en-dem .en-msg:empty{display:none}.en-dem .cf-bts .bt{height:44px}
+
 /* ===== inicio.css ===== */
 /* EFCwork · inicio.css — Prefixo: ini- */
 .ini-gr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -2536,6 +2544,8 @@ body:has(#gv) .pp-bar{display:none}
 .adm-emp .adm-en{margin-top:0;max-width:none}
 .pn .en-msg:empty{display:none}
 @media(max-width:1099px){.adm-emp{grid-template-columns:1fr}}
+
+.adm-demo{margin-top:14px}
 
 /* ===== pessoas.css ===== */
 .pes-cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
@@ -2928,7 +2938,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.64';
+const VERSAO = '0.6.65';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -3586,7 +3596,7 @@ async function csNuvemAtualiza() {
 }
 function csTopo() {
   /* v0.4.15 (Nº 46): o aviso da nuvem virou botão; abre a gaveta com "Atualizar agora". No celular fica só o ícone (cor = situação) */
-  const off = S.conexao === false, t = csTema(), con = DEMO ? '<span class="cs-sync">Demonstração</span>' : '<button type="button" class="cs-sync' + (off ? ' off' : '') + '" data-act="cs-nuvem" aria-label="Nuvem: ' + (off ? 'sem internet' : 'sincronizado') + '. Abrir" title="Nuvem · atualizar agora">' + ic('nuvem') + '<i></i><span>' + (off ? 'Sem internet · guardando no aparelho' : 'Sincronizado') + '</span></button>';
+  const off = S.conexao === false, t = csTema(), con = DEMO ? '<button type="button" class="cs-sync cs-demo" data-act="cs-sair-demo" title="Sair da demonstração">Demonstração · sair</button>' : '<button type="button" class="cs-sync' + (off ? ' off' : '') + '" data-act="cs-nuvem" aria-label="Nuvem: ' + (off ? 'sem internet' : 'sincronizado') + '. Abrir" title="Nuvem · atualizar agora">' + ic('nuvem') + '<i></i><span>' + (off ? 'Sem internet · guardando no aparelho' : 'Sincronizado') + '</span></button>';
   const fer = '<button type="button" class="cs-busca" data-act="cs-busca" aria-label="Buscar (tecla /)">' + ic('lupa') + '<span>Buscar documento, material, coleta…</span><kbd>/</kbd></button><span class="cs-sp"></span>' + con +
     '<button type="button" class="bt ic-so" data-act="cs-tema" aria-label="' + (t === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro') + '" title="' + (t === 'escuro' ? 'Tema claro' : 'Tema escuro') + '">' + ic(t === 'escuro' ? 'sol' : 'lua') + '</button>' +
     '<button type="button" class="bt ic-so cs-sino" data-act="cs-sino" aria-label="Avisos" title="Avisos">' + ic('sino') + (function () { const n = typeof snConta === 'function' ? snConta() : 0; return '<span class="cs-bdg" id="sn-n"' + (n ? '' : ' hidden') + '>' + (n > 99 ? '99+' : n) + '</span>'; })() + '</button>';
@@ -3659,6 +3669,8 @@ document.addEventListener('click', e => {
   else if (a === 'cs-emp') ir('adm', 'empresa');
   else if (a === 'cs-sino') snAbrir();
   else if (a === 'cs-nuvem') { S._nuvemRes = null; gvAbrir(csNuvemGaveta); }
+  else if (a === 'cs-sair-demo') csConfirma({ titulo: 'Sair da demonstração?', texto: 'Você volta ao app de verdade. Os dados de exemplo ficam guardados neste aparelho e voltam se você entrar na demonstração de novo.', sim: 'Sair da demonstração', nao: 'Ficar' }, () => { try { Store.del('sv2-demo'); } catch (e) {} location.replace(location.pathname); });
+  else if (a === 'en-demo') enDemoPede();
   else if (a === 'cs-nuvem-atu') csNuvemAtualiza();
 });
 
@@ -16179,14 +16191,15 @@ function enTela() {
     '<label class="cp">E-mail<input id="en-email" type="email" autocomplete="email"><small>Para recuperar a senha.</small></label>' +
     '<label class="cp">Senha<input id="en-senha" type="password" autocomplete="new-password" required><small>No mínimo ' + esc(SENHA_MIN) + ' caracteres.</small></label>' +
     '<label class="cp">Repita a senha<input id="en-senha2" type="password" autocomplete="new-password" required></label>' +
-    '<p class="en-msg" id="en-msg" role="alert"></p><button class="bt pr en-bt" type="submit">Criar e entrar</button></form>'
+    '<p class="en-msg" id="en-msg" role="alert"></p><button class="bt pr en-bt" type="submit">Criar e entrar</button></form>' + (DEMO ? '<button type="button" class="bt en-bt en-demo" data-act="cs-sair-demo">Sair da demonstração</button>' : '')
     :
     '<h2>Entrar</h2><p>Use o login que o administrador da empresa criou para você.</p>' +
     '<form class="en-form" data-form="en-entrar" novalidate>' +
     '<label class="cp">Usuário ou e-mail<input id="en-login" autocomplete="username" autocapitalize="none" value="' + esc(Store.get('cw-ultimo-login') || '') + '" required></label>' +
     '<label class="cp">Senha<span class="en-sen"><input id="en-senha" type="password" autocomplete="current-password" required><button type="button" class="bt ic-so" data-act="en-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label>' +
     '<div class="en-lin"><label class="en-ck"><input type="checkbox" id="en-lembrar"' + (Store.get('cw-ultimo-login') ? ' checked' : '') + '> Lembrar usuário</label><button type="button" class="en-esq" data-act="en-esqueci">Esqueci a senha</button></div>' +
-    '<p class="en-msg" id="en-msg" role="alert">' + esc(S._erroEntrar || '') + '</p><button class="bt pr en-bt" type="submit">Entrar</button></form>';
+    '<p class="en-msg" id="en-msg" role="alert">' + esc(S._erroEntrar || '') + '</p><button class="bt pr en-bt" type="submit">Entrar</button></form>' +
+    '<button type="button" class="bt en-bt en-demo" data-act="' + (DEMO ? 'cs-sair-demo' : 'en-demo') + '">' + (DEMO ? 'Sair da demonstração' : 'Testar sem entrar (demonstração)') + '</button>';
   return '<div class="en ' + (escuro ? 'en-rev' : 'en-avi') + (c.padrao ? ' padrao' : '') + '" style="--n:' + n + ';--h:' + (n > 6 ? Math.ceil(n / 2) : n) + (c.foto && c.recorte ? ';--foto:url(' + c.foto + ')' : '') + '">' +
     '<section class="en-arte">' + enArte(c, escuro) + '</section>' +
     '<section class="en-lado"><div class="en-caixa">' +
@@ -16219,6 +16232,28 @@ function enPolen() {
   mede(); addEventListener('resize', mede); document.addEventListener('visibilitychange', vis);
   if (Mov.reduzido()) { for (let i = 0; i < 3; i++) desenha(0); return; } raf = requestAnimationFrame(passo);
 }
+/* v0.6.65: a demonstração pede uma senha padrão. É só uma porteira para o app de teste (os dados são de exemplo e ficam neste aparelho);
+   a conferência é feita aqui mesmo, sem Firebase. Guardamos só a impressão digital (SHA-256) da senha, não a senha escrita. */
+const DEMO_SENHA_SHA = '43c27b4e263fa191a6a7ec198cd4d5b47d17413c49d77dc533a01720707e3202';
+function enDemoPede() {
+  if ($('#cf')) return; S._cfSim = null;
+  const d = document.createElement('div'); d.id = 'cf'; d.className = 'cf-fundo';
+  d.innerHTML = '<form class="cf-caixa en-dem" data-fm="en-demo" novalidate role="dialog" aria-modal="true" aria-labelledby="cf-t"><span class="cf-ic">' + ic('escudo') + '</span><h2 id="cf-t">Senha da demonstração</h2>' +
+    '<p>A demonstração usa dados de exemplo, só neste aparelho. Digite a senha padrão para entrar.</p>' +
+    '<label class="cp">Senha<span class="en-sen"><input id="en-dsenha" type="password" autocomplete="off" maxlength="40"><button type="button" class="bt ic-so" data-act="en-dver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label>' +
+    '<p class="en-msg" id="en-dmsg" role="alert"></p>' +
+    '<div class="cf-bts"><button type="button" class="bt" data-act="cf-nao">Cancelar</button><button type="submit" class="bt pr" data-act="en-demo-ok">Entrar na demonstração</button></div></form>';
+  document.body.appendChild(d); setTimeout(() => { const i = $('#en-dsenha'); if (i) i.focus(); }, 0);
+}
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="en-dver"]'); if (!t) return; const i = $('#en-dsenha'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; });
+document.addEventListener('submit', async e => {
+  const f = e.target.closest && e.target.closest('[data-fm="en-demo"]'); if (!f) return; e.preventDefault();
+  const i = $('#en-dsenha'), m = $('#en-dmsg'), v = i ? i.value : ''; if (!m) return;
+  if (!v) { m.textContent = 'Digite a senha da demonstração.'; if (i) i.focus(); return; }
+  let ok = false; try { ok = (await bkSha(v)) === DEMO_SENHA_SHA; } catch (er) { ok = false; }
+  if (!ok) { m.textContent = 'Senha da demonstração incorreta.'; if (i) { i.select(); i.focus(); } return; }
+  try { Store.set('sv2-demo', '1'); } catch (er) {} location.replace(location.pathname);
+});
 function enDepois() { try { enPolen(); } catch (e) { console.error(e); } try { enBotaoEspera(); } catch (e) { console.error(e); } const i = $('#en-login'); if (i && !i.value) { try { i.focus(); } catch {} } else { const s = $('#en-senha'); if (s) try { s.focus(); } catch {} } }
 function enMsg(t, ok) { const m = $('#en-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('ok', !!ok); } }
 
@@ -16798,7 +16833,7 @@ function admCsp() {
 }
 function admSobre() {
   const l = [['App', APP_NOME + ' · ' + APP_APELIDO], ['Família', APP_FAMILIA], ['Versão', 'v' + VERSAO], ['Firebase (SDK)', typeof firebase !== 'undefined' && firebase.SDK_VERSION ? firebase.SDK_VERSION : '-'], ['Regra de segurança', admCsp()], ['Dados', DEMO ? 'Demonstração (só neste navegador)' : 'Firebase do EFClaudian (mesmas coleções)'], ['Empresa', (S.empresa && S.empresa.nome) || 'não configurada']];
-  return '<section class="pn adm-uma"><div class="hd"><h3>Sobre</h3></div><dl class="adm-dl">' + l.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section>';
+  return '<section class="pn adm-uma"><div class="hd"><h3>Sobre</h3></div><dl class="adm-dl">' + l.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' + (DEMO ? '<div class="adm-demo"><button type="button" class="bt" data-act="cs-sair-demo">Sair da demonstração</button></div>' : '') + '</section>';
 }
 TELAS.adm = function (aba) {
   const t = { empresa: 'Empresa', atividade: 'Atividade', sobre: 'Sobre' }[aba] || 'Empresa'; /* v0.6.31: a aba Aparência saiu; o tema fica no botão de lua/sol do topo */

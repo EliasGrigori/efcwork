@@ -79,7 +79,7 @@ function admCsp() {
 }
 function admSobre() {
   const l = [['App', APP_NOME + ' · ' + APP_APELIDO], ['Família', APP_FAMILIA], ['Versão', 'v' + VERSAO], ['Firebase (SDK)', typeof firebase !== 'undefined' && firebase.SDK_VERSION ? firebase.SDK_VERSION : '-'], ['Regra de segurança', admCsp()], ['Dados', DEMO ? 'Demonstração (só neste navegador)' : 'Firebase do EFClaudian (mesmas coleções)'], ['Empresa', (S.empresa && S.empresa.nome) || 'não configurada']];
-  return '<section class="pn adm-uma"><div class="hd"><h3>Sobre</h3></div><dl class="adm-dl">' + l.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl></section>';
+  return '<section class="pn adm-uma"><div class="hd"><h3>Sobre</h3></div><dl class="adm-dl">' + l.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' + (DEMO ? '<div class="adm-demo"><button type="button" class="bt" data-act="cs-sair-demo">Sair da demonstração</button></div>' : '') + '</section>';
 }
 TELAS.adm = function (aba) {
   const t = { empresa: 'Empresa', atividade: 'Atividade', sobre: 'Sobre' }[aba] || 'Empresa'; /* v0.6.31: a aba Aparência saiu; o tema fica no botão de lua/sol do topo */
