@@ -47,7 +47,7 @@ async function novoAp(p, o) {
 
   console.log('v0.6.1 3.4 — rodapé do detalhe sem texto cortado (PC):');
   await p.evaluate(() => { const a = S.apont.find(x => x.grav === 'grave'); apAbre(a.id); }); await esp(p, 600);
-  const pe = await p.evaluate(() => { const l = [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => ({ w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height), t: Math.round(b.getBoundingClientRect().top), cort: b.scrollWidth > b.clientWidth + 1, txt: b.textContent.trim() })); return l; });
+  const pe = await p.evaluate(() => { const l = [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => ({ w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height), t: Math.round(b.getBoundingClientRect().top), cort: (() => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > b.clientWidth + 1; })(), /* 30/11: mede só o texto; o brilho (::after) do botão principal passa pelo scrollWidth quando o mouse está em cima e dava falso 'cortado' */ txt: b.textContent.trim() })); return l; });
   conf(pe.length === 4 && pe.some(x => /Mudar gravidade/.test(x.txt)), '4 botões no rodapé (Não procede, Mudar gravidade, Abrir NC, Resolver)');
   conf(pe.every(x => !x.cort), 'nenhum texto cortado: ' + pe.map(x => x.txt + ' ' + x.w + 'px' + (x.cort ? ' CORTADO' : '')).join(' · '));
   conf(pe.every(x => x.w === pe[0].w && x.h === pe[0].h), 'mesma largura e mesma altura nos 4 (opção A: duas linhas de dois)');

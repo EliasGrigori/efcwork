@@ -12,7 +12,8 @@ async function abre(b, w, h) {
   const cel = w < 600, p = await (await b.newContext({ viewport: { width: w, height: h || 900 }, hasTouch: cel, isMobile: cel })).newPage(); p._er = [];
   p.on('pageerror', e => p._er.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/gstatic|fonts|net::ERR/.test(m.text())) p._er.push(m.text()); });
   await p.route(/gstatic|fonts\.g/, r => r.abort());
-  await p.goto(URL); await esp(p, 400);
+  /* 30/11/2026: o relógio fica numa quarta-feira. A lista abre em "Esta semana" (começa na segunda): numa segunda ou terça o teste via menos cartões e falhava sem defeito no app. */
+  await p.clock.install({ time: new Date('2026-12-02T10:00:00-03:00') }); await p.goto(URL); await esp(p, 400);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 700);
   return p;
