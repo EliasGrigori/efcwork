@@ -1080,6 +1080,9 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .inp:disabled{background:transparent;border-style:dashed;border-color:var(--atx3);color:var(--atx2);-webkit-text-fill-color:var(--atx2);opacity:1;cursor:default} /* revisor 3: o Safari do iPhone não clareia o texto; a borda tracejada aparece também no escuro */
 /* v0.6.21 · revisor 1 a 3: a coluna criada para o giro não toma toques fora dos botões e fica por baixo dos painéis e listas da tela */
 .mon-ctl-giro{pointer-events:none;z-index:450}.mon-ctl-giro .ib{pointer-events:auto}
+
+/* v0.6.24 · ITEM 452: Abrir a cópia, chave para trocar o que está diferente no app (mesma forma da chave Conexão) */
+.cp-tr{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)}.cp-tr span{flex:1}.cp-tr small{display:block;color:var(--atx3);font-size:12.5px}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <div class="sheet cheia" id="gsh" style="z-index:900"></div><div class="sheet" id="gsh2" style="z-index:910"></div><div class="ft-fund" id="fg" style="z-index:950"></div><div class="toast" id="toast" role="status" style="z-index:990"></div>
@@ -1119,7 +1122,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.23';
+const VERSAO = '0.6.24';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2234,6 +2237,10 @@ const Dados = (function () {
   const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico']; /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
   /* C2: o talhão é o cadastro oficial do EFCwork (sv2_talhoes), sem o prefixo mon_. As áreas do mapa saem dele. */
   const NA_NUVEM = { talhoes: 'sv2_talhoes' };
+  /* v0.6.24 · ITEM 453: nome do banco do aparelho no modo sem login. NUNCA MUDAR: um nome novo abre um banco vazio e o antigo
+     fica sem ninguém ler. É o mesmo nos dois endereços (/Monitoramento/ e /efcwork/monitoramento/, mesmo site: ITEM 486).
+     Se um dia precisar mudar, migrar antes (abrir o antigo e copiar tudo) e aceitar o nome antigo nas cópias. */
+  const BANCO_LOCAL = 'monitoramento-demo-v6';
   let n = 0; const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
   const limpa = o => JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v)));
 
@@ -2242,7 +2249,8 @@ const Dados = (function () {
     const fdb = op.fdb || null, serverTs = op.serverTimestamp || (() => new Date().toISOString());
     const guarda = op.guarda || { ler: () => Promise.resolve(null), gravar: () => Promise.resolve() }; /* persistência do modo local */
     const mem = {}, obs = {}, fila = [], filaObs = [];
-    let online = true, seguradas = [];
+    let online = true, seguradas = [], aoMudar = null; /* v0.6.24: avisa quando algo é gravado (o celular deixa de estar "como novo") */
+    const mudou = nome => { if (aoMudar) try { aoMudar(nome); } catch (e) {} };
     const avisaFila = () => filaObs.slice().forEach(f => f(fila.slice()));
     /* v0.6.4 · o item da fila leva o que foi gravado (op, coleção, id, documento), para entrar na cópia de segurança */
     const entra = (t, p, conteudo) => {
@@ -2278,15 +2286,23 @@ const Dados = (function () {
       return {
         watch(cb) { const w = cb; (obs[nome] = obs[nome] || []).push(w); carrega(nome).then(() => { if ((obs[nome] || []).indexOf(w) >= 0) cb(mem[nome].slice()); }); return () => { obs[nome] = (obs[nome] || []).filter(x => x !== w); }; },
         add(o, rot) { const id = uid(); const p = this.set(id, o, rot); p.docId = id; return p; },
+        /* v0.6.24 · revisor A3: `gravado` resolve quando já está no aparelho (sem esperar o "sem sinal" simulado liberar) */
         set(id, o, rot) {
-          const p = carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); mem[nome].push(Object.assign({ id: id }, limpa(o))); avisa(nome); return salva(nome); }).then(confirma).then(() => id);
-          const q = entra(rot || nome, p, { op: 'set', col: nome, id: id, doc: limpa(o) }); q.docId = id; return q;
+          const g = carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); mem[nome].push(Object.assign({ id: id }, limpa(o))); avisa(nome); mudou(nome); return salva(nome); });
+          const q = entra(rot || nome, g.then(confirma).then(() => id), { op: 'set', col: nome, id: id, doc: limpa(o) }); q.docId = id; q.gravado = g.then(() => id); return q;
         },
         update(id, patch, rot) {
-          const p = carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); if (!x) throw new Error('não encontrado: ' + id); Object.assign(x, limpa(patch)); avisa(nome); return salva(nome); }).then(confirma);
-          return entra(rot || nome, p, { op: 'update', col: nome, id: id, doc: limpa(patch) });
+          const g = carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); if (!x) throw new Error('não encontrado: ' + id); Object.assign(x, limpa(patch)); avisa(nome); mudou(nome); return salva(nome); });
+          const q = entra(rot || nome, g.then(confirma), { op: 'update', col: nome, id: id, doc: limpa(patch) }); q.gravado = g; return q;
         },
-        remove(id) { tiraCarga(nome, id); return carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); avisa(nome); return salva(nome); }); },
+        /* v0.6.24 · revisor A11: vários documentos de uma vez (abrir uma cópia), uma gravação só no aparelho e um item só na fila */
+        lote(docs, rot) {
+          const l = (docs || []).filter(x => x && x.id).map(x => limpa(x));
+          const g = carrega(nome).then(() => { const ids = {}; l.forEach(x => { ids[x.id] = 1; }); mem[nome] = mem[nome].filter(x => !ids[x.id]).concat(l); avisa(nome); mudou(nome); return salva(nome); }).then(r => { if (r === null) throw new Error('não coube no celular'); }); /* guardaIDB.gravar devolve null quando não grava */
+          const q = entra(rot || nome, g.then(confirma).then(() => l.length)); q.gravado = g.then(() => l.length); return q;
+        },
+        quantos() { return carrega(nome).then(() => mem[nome].length); },
+        remove(id) { tiraCarga(nome, id); return carrega(nome).then(() => { mem[nome] = mem[nome].filter(x => x.id !== id); avisa(nome); mudou(nome); return salva(nome); }); },
         get(id) { return carrega(nome).then(() => { const x = mem[nome].find(y => y.id === id); return x ? limpa(x) : null; }); },
         all() { return carrega(nome).then(() => mem[nome].map(limpa)); }
       };
@@ -2296,7 +2312,8 @@ const Dados = (function () {
       fila: { lista: () => fila.slice(), watch(cb) { filaObs.push(cb); cb(fila.slice()); return () => { const i = filaObs.indexOf(cb); if (i >= 0) filaObs.splice(i, 1); }; } },
       /* só no modo local: liga/desliga o "sem sinal" (no Firestore quem decide é a rede) */
       online: { get: () => online, set(v) { online = !!v; if (online) { const s = seguradas; seguradas = []; s.forEach(f => f()); } } },
-      novoId: uid
+      novoId: uid,
+      quandoMudar(f) { aoMudar = f; }
     };
   }
   /* persistência do modo local no aparelho (IndexedDB); fora do navegador cai para memória */
@@ -2311,7 +2328,7 @@ const Dados = (function () {
     return { ler: k => tx('readonly', s => s.get(k)).catch(() => null), gravar: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null),
       apagar: k => tx('readwrite', s => s.delete(k)).then(() => true).catch(() => false), limpar: () => tx('readwrite', s => s.clear()).then(() => true).catch(() => false) };
   }
-  return { criar, guardaIDB, PREFIXO, COLECOES, NA_NUVEM };
+  return { criar, guardaIDB, PREFIXO, COLECOES, NA_NUVEM, BANCO_LOCAL };
 })();
 if (typeof module !== 'undefined') module.exports = Dados;
 
@@ -3723,7 +3740,7 @@ async function salvarVisita() {
   /* o aviso sai depois da troca de tela; se a nuvem recusar, esse aviso vem por último (não pode ser coberto) */
   let mostrou = false; const recusa = 'A nuvem não aceitou a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
   if (r.grande) { setTimeout(() => toast('A visita passa do limite da nuvem (fotos demais). Ela fica no celular: veja em Sincronização'), 300); return; }
-  setTimeout(() => { mostrou = true; if (!M.recusada) toast(DB.online.get() ? 'Visita guardada e enviando' : 'Visita guardada. Sai quando houver sinal'); }, 300);
+  setTimeout(() => { mostrou = true; if (!M.recusada) toast(!DB.online.get() ? 'Visita guardada. Sai quando houver sinal' : Mon.modoLocal ? 'Visita salva neste celular' : 'Visita guardada e enviando') /* v0.6.24 · ITEM 452: sem login nada vai para a nuvem (o "sem sinal" da demonstração continua simulando o campo) */; }, 300);
   M.recusada = false; r.enviada.then(x => { if (x.ok) return; M.recusada = true; if (mostrou) toast(recusa); else setTimeout(() => toast(recusa), 320); });
 }
 /* sair agora e continuar depois (almoço): pausa, guarda no aparelho e volta ao mapa, que mostra o aviso da visita em aberto */
@@ -3811,13 +3828,15 @@ const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares
 T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 
 /* ---- Sincronização ---- */
-const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">Tudo enviado.</div>'; };
-T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', on ? 'Conectado' : 'Sem sinal: guardando no celular') + '<div class="form larg">' +
+const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada na fila. Tudo fica salvo só neste celular.' : 'Tudo enviado.') + '</div>'; };
+/* v0.6.24 · ITEM 452: sem login (demonstração e, por enquanto, dentro do Cwork) nada vai para a nuvem: a tela não pode dizer "Conectado" */
+const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'));
+T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
   (loc ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
-  '<div id="caixa" class="caixa"></div>' + copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Na fila para enviar · ' + DB.fila.lista().length + '</div><div id="fila" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' + filaHTML() + '</div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">Tudo o que você grava fica no celular e sai sozinho quando houver sinal. Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
+  '<div id="caixa" class="caixa"></div>' + copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Na fila para enviar · ' + DB.fila.lista().length + '</div><div id="fila" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' + filaHTML() + '</div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? 'Sem login, nada vai para a nuvem: tudo fica só neste celular. Faça a cópia de segurança de vez em quando.' : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · visitas guardadas no celular que a nuvem ainda não confirmou, com o motivo e "Tentar de novo" */
 const MOTIVO = { grande: 'Passa do limite da nuvem (fotos demais). Fica no celular até as fotos irem em documento próprio', 'permission-denied': 'A nuvem recusou (permissão)', unavailable: 'Sem sinal' };
-I.sync = () => { refCaixa(); refEspaco(); };
+I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
 /* v0.6.3 · quanto o app ocupa no celular e quanto o navegador deixa usar (as fotos da visita em aberto agora usam esse espaço) */
 const tamTxt = b => (b >= 1e9 ? virg(b / 1e9, 1) + ' GB' : b >= 1e6 ? virg(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
 function refEspaco() {
@@ -3825,7 +3844,7 @@ function refEspaco() {
   if (!st || !st.estimate) { e.innerHTML = '<span>Espaço no celular</span><b>o navegador não informa</b>'; return; }
   Promise.all([st.estimate(), st.persisted ? st.persisted().catch(() => false) : Promise.resolve(false)]).then(([q, fixo]) => {
     const el = $('#esp'); if (!el) return; const livre = Math.max(0, (q.quota || 0) - (q.usage || 0));
-    el.innerHTML = '<span>Usado pelo app</span><b>' + tamTxt(q.usage || 0) + '</b><span>Ainda cabe</span><b>' + tamTxt(livre) + '</b><span>Guardado de vez</span><b>' + (fixo ? 'sim' : 'não (o navegador pode apagar se o celular encher)') + '</b>';
+    el.innerHTML = '<span>Usado pelo app</span><b>' + tamTxt(q.usage || 0) + '</b><span>Ainda cabe</span><b>' + tamTxt(livre) + '</b><span>Guardado de vez</span><b>' + (fixo ? 'sim' : 'não') /* v0.6.24: o porquê e o que fazer estão na Cópia de segurança */ + '</b>';
   }).catch(() => { const el = $('#esp'); if (el) el.innerHTML = '<span>Espaço no celular</span><b>o navegador não informa</b>'; });
 }
 function refCaixa() {
@@ -3835,7 +3854,7 @@ function refCaixa() {
   }, () => { el.innerHTML = '<div class="aviso D">Não deu para ler as visitas guardadas no celular.</div>'; });
 }
 function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? 'Visita enviada' : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
-function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = 'Na fila para enviar · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'; } }
+function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = 'Na fila para enviar · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); } }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -5462,10 +5481,12 @@ function pivSemCultDesenha(m, cen, partes) {
    navegador, o celular quebrar ou for trocado, "Abrir uma cópia" devolve tudo ao app, sem duplicar (cada coisa tem o seu número).
    Entra na cópia: as visitas da caixa de saída (esperando a nuvem), a visita em aberto (rascunho e fotos) e o que está
    na fila de envio com conteúdo (anotações, talhões, pragas...).
-   Uso: Copia.montar({ versao, modo, banco, visitas, aberta, fila, em }) → objeto; Copia.texto(c) → texto do arquivo;
+   v0.6.24 · ITEM 452 (formato 2): sem login nada vai para a nuvem, então a cópia leva também `tudo` = { coleção: [documentos] },
+   tudo o que está no celular (cadastros, visitas, anotações, pragas, ajustes). O formato 1 (só o que esperava a nuvem) ainda abre.
+   Uso: Copia.montar({ versao, modo, banco, visitas, aberta, fila, tudo, em }) → objeto; Copia.texto(c) → texto do arquivo;
         Copia.ler(texto) → { ok, c } ou { ok: false, erro }; Copia.resumo(c) → contagens; Copia.nome(ms) → nome do arquivo. */
 const Copia = (function () {
-  const TIPO = 'monitoramento-copia', V = 1;
+  const TIPO = 'monitoramento-copia', V = 2, V_MIN = 1; /* lê do formato 1 ao 2 */
   const limpa = o => JSON.parse(JSON.stringify(o == null ? null : o));
   const doisD = n => (n < 10 ? '0' : '') + n;
   /* horário local do aparelho, para o nome do arquivo bater com o relógio da pessoa */
@@ -5477,32 +5498,47 @@ const Copia = (function () {
     const naCaixa = {}; visitas.forEach(x => { naCaixa[x.col + '/' + x.id] = 1; });
     const fila = (o.fila || []).filter(x => x && x.carga && x.carga.id && x.carga.col && !naCaixa[x.carga.col + '/' + x.carga.id]).map(x => ({ t: x.t, d: x.d, op: x.carga.op === 'update' ? 'update' : 'set', col: x.carga.col, id: x.carga.id, doc: limpa(x.carga.doc) }));
     const ab = o.aberta && o.aberta.rascunho ? { rascunho: limpa(o.aberta.rascunho), fotos: limpa(o.aberta.fotos || {}) } : null;
-    return { tipo: TIPO, v: V, versao: o.versao || '', modo: o.modo || '', banco: o.banco || '', em: new Date(o.em || Date.now()).toISOString(), visitas: visitas, aberta: ab, fila: fila };
+    const c = { tipo: TIPO, v: V, versao: o.versao || '', modo: o.modo || '', banco: o.banco || '', em: new Date(o.em || Date.now()).toISOString(), visitas: visitas, aberta: ab, fila: fila };
+    /* tudo: a visita que ainda está na caixa fica só em `visitas` (é ela que espera a nuvem) */
+    if (o.tudo) { c.tudo = {}; Object.keys(o.tudo).forEach(k => { c.tudo[k] = (o.tudo[k] || []).filter(x => x && x.id && !naCaixa[k + '/' + x.id]).map(limpa); }); }
+    return c;
   }
   const texto = c => JSON.stringify(c);
   function ler(t) {
     let c; try { c = JSON.parse(String(t || '').replace(/^﻿/, '')); } catch (e) { return { ok: false, erro: 'Este arquivo não é uma cópia do Monitoramento (não deu para ler).' }; }
     if (!c || c.tipo !== TIPO) return { ok: false, erro: 'Este arquivo não é uma cópia do Monitoramento.' };
-    if (c.v !== V) return { ok: false, erro: 'Esta cópia é de uma versão mais nova do app. Atualize o app e abra de novo.' };
+    /* v0.6.24 · ITEM 453: formato antigo e formato novo têm mensagens diferentes */
+    if (!Number.isInteger(c.v) || c.v < V_MIN) return { ok: false, erro: 'Esta cópia é de um formato antigo, que este app não lê mais.' };
+    if (c.v > V) return { ok: false, erro: 'Esta cópia é de uma versão mais nova do app. Atualize o app e abra de novo.' };
     if (!Array.isArray(c.visitas) || !Array.isArray(c.fila)) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
+    if (c.tudo != null && (typeof c.tudo !== 'object' || Object.keys(c.tudo).some(k => !Array.isArray(c.tudo[k]) || c.tudo[k].some(x => !x || !x.id)))) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
     if (c.visitas.some(x => !x || !x.id || !x.col || !x.doc) || c.fila.some(x => !x || !x.id || !x.col)) return { ok: false, erro: 'A cópia está incompleta (o arquivo pode ter sido cortado).' };
     return { ok: true, c: c };
   }
   function resumo(c) {
     const ab = c && c.aberta && c.aberta.rascunho, nf = ab ? Object.keys(c.aberta.fotos || {}).reduce((s, k) => s + ((c.aberta.fotos[k] || []).length), 0) : 0;
+    const td = {}; let nt = 0; if (c && c.tudo) Object.keys(c.tudo).forEach(k => { td[k] = c.tudo[k].length; nt += td[k]; });
     return { visitas: c ? c.visitas.length : 0, aberta: !!ab, abertaArea: ab ? ab.areaId : null, abertaPontos: ab ? (ab.pontos || []).length : 0, abertaFotos: nf, fila: c ? c.fila.length : 0,
-      total: c ? c.visitas.length + (ab ? 1 : 0) + c.fila.length : 0 };
+      tudo: c && c.tudo ? nt : null, tudoCols: td, total: c ? c.visitas.length + (ab ? 1 : 0) + c.fila.length + nt : 0 };
+  }
+  /* "17 talhões, 2 pivôs, 41 visitas, 2 anotações e 25 outros cadastros" */
+  const NOMES = { talhoes: ['talhão', 'talhões'], pivos: ['pivô', 'pivôs'], visitas: ['visita', 'visitas'], notas: ['anotação', 'anotações'] };
+  function fraseTudo(td) {
+    const p = []; let out = 0; Object.keys(td || {}).forEach(k => { if (!NOMES[k]) out += td[k]; });
+    ['talhoes', 'pivos', 'visitas', 'notas'].forEach(k => { const n = (td || {})[k]; if (n) p.push(n + ' ' + NOMES[k][n === 1 ? 0 : 1]); });
+    if (out) p.push(out + (out === 1 ? ' outro cadastro' : ' outros cadastros'));
+    return junta(p);
   }
   /* frase do que há para guardar: "2 visitas, a visita em aberto do TD03 e 1 anotação ou cadastro" */
   function frase(r, nomeArea) {
-    const p = [];
+    const p = []; if (r.tudo) p.push('tudo o que está só neste celular (' + fraseTudo(r.tudoCols) + ')');
     if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita esperando a nuvem' : ' visitas esperando a nuvem'));
     if (r.aberta) p.push('a visita em aberto' + (nomeArea ? ' do ' + nomeArea : ''));
     if (r.fila) p.push(r.fila + (r.fila === 1 ? ' anotação ou cadastro na fila' : ' anotações ou cadastros na fila'));
     return junta(p);
   }
   const junta = p => (p.length > 1 ? p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1] : (p[0] || ''));
-  return { TIPO, V, nome, montar, texto, ler, resumo, frase, junta };
+  return { TIPO, V, V_MIN, nome, montar, texto, ler, resumo, frase, fraseTudo, junta };
 })();
 if (typeof module !== 'undefined') module.exports = Copia;
 
@@ -5552,7 +5588,7 @@ const BATV = { api: false, nivel: null, carregando: false, tela: null, faixa: nu
 const BAT_CHAVE = 'monitoramento-bateria';
 const batFeita = () => { try { const o = JSON.parse(localStorage.getItem(BAT_CHAVE) || 'null'); return o && (o.feita === 15 || o.feita === 10) ? o.feita : null; } catch (e) { return null; } };
 const batMarca = f => { try { if (f == null) localStorage.removeItem(BAT_CHAVE); else localStorage.setItem(BAT_CHAVE, JSON.stringify({ feita: f, em: Date.now() })); } catch (e) {} };
-const modoCopia = () => (Mon.modoLocal ? 'demonstracao' : 'nuvem'), bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || 'monitoramento-demo-v6') : 'nuvem' + projetoNuvem());
+const modoCopia = () => (Mon.modoLocal ? 'demonstracao' : 'nuvem'), bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || Dados.BANCO_LOCAL) : 'nuvem' + projetoNuvem());
 /* revisor K: no modo nuvem, a cópia leva o projeto do Firebase (cópia de outra fazenda não entra) */
 const projetoNuvem = () => { try { const f = Mon.op && Mon.op.fdb, o = f && f.app && f.app.options; return o && o.projectId ? ':' + o.projectId : ''; } catch (e) { return ''; } };
 
@@ -5569,13 +5605,26 @@ async function abertaParaCopia() {
    fotos que não puderam ser lidas são contadas e aparecem no aviso */
 async function montaCopia() {
   let vis = []; if (SAIDA) { try { vis = await SAIDA.lista(); } catch (e) { throw new Error('não deu para ler as visitas guardadas no celular. Tente de novo'); } }
-  const ab = await abertaParaCopia(), c = Copia.montar({ versao: VERSAO, modo: modoCopia(), banco: bancoCopia(), visitas: vis, aberta: ab, fila: DB.fila.lista() });
+  const ab = await abertaParaCopia(), td = await tudoParaCopia(), c = Copia.montar({ versao: VERSAO, modo: modoCopia(), banco: bancoCopia(), visitas: vis, aberta: ab, fila: DB.fila.lista(), tudo: td });
   c.faltamFotos = ab ? ab.faltam : 0; return c;
 }
+/* v0.6.24 · ITEM 452: sem login nada vai para a nuvem; a cópia leva tudo o que está no celular (todas as coleções) */
+async function tudoParaCopia() {
+  if (!Mon.modoLocal) return null; const td = {};
+  for (const n of Dados.COLECOES) { try { td[n] = await DB.col(n).all(); } catch (e) { throw new Error('não deu para ler o que está guardado no celular. Tente de novo'); } }
+  return td;
+}
+const nadaTxt = () => (Mon.modoLocal ? 'Não há nada guardado neste celular.' : 'Tudo já foi para a nuvem.');
 /* quanto há para guardar agora (a regra da bateria só obriga se houver alguma coisa) */
-async function pendente() { const r = await contaPendente(); return r.visitas + (r.aberta ? 1 : 0) + r.fila; }
+async function pendente() { const r = await contaPendente(); return r.visitas + (r.aberta ? 1 : 0) + r.fila + (r.tudo || 0); }
 /* o que há para guardar, sem contar duas vezes a visita que está na caixa e também na fila */
-async function contaPendente() { const vis = SAIDA ? await SAIDA.lista().catch(() => []) : [], ab = rascunhoCru(); const c = Copia.montar({ visitas: vis, fila: DB.fila.lista() }); return { visitas: c.visitas.length, aberta: !!ab, abertaArea: ab && ab.areaId, fila: c.fila.length }; }
+async function contaPendente() { const vis = SAIDA ? await SAIDA.lista().catch(() => []) : [], ab = rascunhoCru(); const c = Copia.montar({ visitas: vis, fila: DB.fila.lista() }), td = await contaTudo(vis); return { visitas: c.visitas.length, aberta: !!ab, abertaArea: ab && ab.areaId, fila: c.fila.length, tudo: td ? td.n : null, tudoCols: td ? td.cols : {} }; }
+/* revisor A4: só conta (sem copiar os documentos), a cada mudança da bateria; se não der para ler, conta 1 (melhor pedir a cópia do que dizer que não há nada) */
+async function contaTudo(vis) {
+  if (!Mon.modoLocal) return null; const cols = {}; let n = 0, caixa = (vis || []).filter(x => x.col === 'visitas').length;
+  for (const k of Dados.COLECOES) { let q = 1; try { q = await DB.col(k).quantos(); } catch (e) {} if (k === 'visitas') q = Math.max(0, q - caixa); cols[k] = q; n += q; }
+  return { n: n, cols: cols };
+}
 
 /* baixa o arquivo; devolve { nome, r } ou lança erro */
 async function fazerCopia() {
@@ -5594,8 +5643,13 @@ async function enviarCopia() {
 }
 
 /* ---- Sincronização · Cópia de segurança ---- */
-const copiaSecao = () => '<div id="cps" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Cópia de segurança</b><small id="cps-t" style="display:block;color:var(--atx3);font-size:12.5px">Guarda num arquivo o que ainda não foi para a nuvem. Serve se o navegador for limpo ou o celular for trocado.</small></div>' +
-  '<div class="lin"><button class="btn" data-act="copiaFaz">' + ico('baixar') + 'Fazer a cópia</button><button class="btn" data-act="copiaAbre">' + ico('abrir') + 'Abrir uma cópia</button></div><small id="cps-b" style="color:var(--atx3);font-size:12.5px">' + batLinha() + '</small></div>';
+const copiaSecao = () => '<div id="cps" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Cópia de segurança</b><small id="cps-t" style="display:block;color:var(--atx3);font-size:12.5px">' + (Mon.modoLocal ? 'Guarda num arquivo tudo o que está só neste celular (cadastros, visitas e anotações).' : 'Guarda num arquivo o que ainda não foi para a nuvem.') + ' Serve se o navegador for limpo ou o celular for trocado.</small></div>' +
+  '<div class="lin"><button class="btn" data-act="copiaFaz">' + ico('baixar') + 'Fazer a cópia</button><button class="btn" data-act="copiaAbre">' + ico('abrir') + 'Abrir uma cópia</button></div><small id="cps-p" style="color:var(--awa);font-size:12.5px" hidden></small><small id="cps-b" style="color:var(--atx3);font-size:12.5px">' + batLinha() + '</small></div>';
+/* v0.6.24 · ITEM 452: quando o navegador não garante guardar de vez, a seção avisa (a cópia é o que protege) */
+const persistido = () => { try { const st = navigator.storage; return st && st.persisted ? st.persisted().catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+function refPersiste() { persistido().then(j => { const e = $('#cps-p'); if (!e) return; e.hidden = j !== false; e.textContent = j === false ? 'O navegador não garantiu guardar de vez: se o celular encher, ele pode apagar os dados. Faça a cópia de vez em quando.' : ''; }); }
+/* pede de novo no toque (alguns navegadores só atendem quando a pessoa toca em algo) */
+const pedePersistir = () => persistido().then(j => { if (j === false && navigator.storage.persist) return navigator.storage.persist().catch(() => false); }).then(refPersiste, refPersiste);
 function batLinha() {
   if (SO_PC()) return 'A regra da bateria vale só no celular.';
   if (!BATV.api) return 'Este navegador não informa a bateria (o iPhone não informa): faça a cópia por aqui antes de a bateria acabar.';
@@ -5603,8 +5657,8 @@ function batLinha() {
 }
 const refCopiaSecao = () => { const b = $('#cps-b'); if (b) b.textContent = batLinha(); };
 async function copiaPelaSync() {
-  if (BATV.fazendo) return; BATV.fazendo = true; const bt = $('[data-act=copiaFaz]'); if (bt) bt.classList.add('des');
-  try { const n = await pendente(); if (!n) { toast('Nada para copiar: tudo já foi para a nuvem'); return; }
+  if (BATV.fazendo) return; BATV.fazendo = true; const bt = $('[data-act=copiaFaz]'); if (bt) bt.classList.add('des'); pedePersistir();
+  try { const n = await pendente(); if (!n) { toast('Nada para copiar: ' + nadaTxt().replace(/^./, x => x.toLowerCase()).replace(/\.$/, '')); return; }
     shCopiaFeita(await fazerCopia());
   } catch (e) { toast('Não deu para fazer a cópia: ' + ((e && e.message) || e)); }
   finally { BATV.fazendo = false; const b2 = $('[data-act=copiaFaz]'); if (b2) b2.classList.remove('des'); }
@@ -5618,16 +5672,40 @@ function abrirCopia() { const i = $('#copin'); if (!i) return; i.value = ''; i.c
 async function copiaEscolhida(arq) {
   if (!arq) return; let t; try { t = await arq.text(); } catch (e) { toast('Não deu para ler o arquivo'); return; }
   const r = Copia.ler(t); if (!r.ok) { toast(r.erro); return; }
-  if (r.c.modo !== modoCopia() || r.c.banco !== bancoCopia()) { toast(r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra no app da fazenda' : 'Esta cópia é do app da fazenda e não entra na demonstração'); return; }
-  COPIA_LIDA = r.c; const s = Copia.resumo(r.c), em = new Date(r.c.em), dia = fmtD(new Date(em - em.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' às ' + em.toTimeString().slice(0, 5), a = s.aberta ? area(s.abertaArea) : null; /* revisor J: o dia também no horário local */
+  /* v0.6.24 · ITEM 453: modo diferente e banco diferente têm mensagens próprias (antes, outro banco culpava a demonstração) */
+  if (r.c.modo !== modoCopia()) { toast(r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra no app da fazenda' : 'Esta cópia é do app da fazenda e não entra na demonstração'); return; }
+  if (r.c.banco !== bancoCopia()) { toast(Mon.modoLocal ? 'Esta cópia foi feita com outro banco do aparelho (' + (r.c.banco || 'sem nome') + '), de outra versão do app, e não entra aqui' : 'Esta cópia é de outro projeto da nuvem (outra fazenda) e não entra aqui'); return; }
+  if (r.c.tudo) Object.keys(r.c.tudo).forEach(k => { if (Dados.COLECOES.indexOf(k) < 0) delete r.c.tudo[k]; }); /* revisor A7: coleção que este app não conhece não entra nas contas */
+  const cmp = await comparaTudo(r.c.tudo); COPIA_LIDA = r.c; COPIA_TROCA = !!(cmp && cmp.dif && celNovo()); const s = Copia.resumo(r.c), em = new Date(r.c.em), dia = fmtD(new Date(em - em.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' às ' + em.toTimeString().slice(0, 5), a = s.aberta ? area(s.abertaArea) : null; /* revisor J: o dia também no horário local */
   sheet('gsh2', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Abrir a cópia<small>Feita em ' + esc(dia) + '</small></h1></div><div class="form">' +
-    (s.total ? '<div class="kv"><span>Visitas esperando a nuvem</span><b>' + s.visitas + '</b><span>Visita em aberto</span><b>' + (s.aberta ? esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') : 'nenhuma') + '</b><span>Anotações e cadastros</span><b>' + s.fila + '</b></div>' +
-      '<p style="margin:0;color:var(--atx3);font-size:13px">Nada fica repetido: volta só o que não está no app (cada coisa tem o seu número). Uma visita que já foi salva não volta a ficar aberta.' + (r.c.fila.some(x => x.op === 'update') ? ' As alterações de cadastro que estavam esperando a nuvem voltam por cima.' : '') + '</p><div class="lin"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="copiaDevolve">Devolver ao app</button></div>'
+    (s.total ? (cmp ? '<div class="kv"><span>Tudo o que estava no celular</span><b>' + cmp.total + '</b><span>Faltam neste app</span><b>' + cmp.faltam + '</b><span>Diferentes do app</span><b>' + cmp.dif + '</b></div>' +
+      (cmp.dif ? '<div class="cp-tr"><span><b>' + (cmp.dif === 1 ? 'Trocar o diferente pelo da cópia' : 'Trocar os ' + cmp.dif + ' diferentes pelos da cópia') + '</b><small>' + (COPIA_TROCA ? 'Este celular ainda não tinha nada seu, por isso já vem ligado: volta como estava na cópia' : 'Desligado, o que já está no app fica como está. Celular limpo ou trocado: ligue') + '</small></span><button class="sw2' + (COPIA_TROCA ? ' on' : '') + '" id="cp-troca" data-act="cpTroca" aria-label="Trocar os diferentes pelos da cópia" aria-pressed="' + COPIA_TROCA + '"></button></div>' : '') +
+        (s.visitas || s.aberta ? '<div class="kv"><span>Visitas guardadas sem sinal</span><b>' + s.visitas + '</b><span>Visita em aberto</span><b>' + (s.aberta ? esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') : 'nenhuma') + '</b></div>' : '') +
+        '<p style="margin:0;color:var(--atx3);font-size:13px">Nada fica repetido: cada coisa tem o seu número. O que foi apagado depois da cópia volta ao app. Uma visita que já foi salva não volta a ficar aberta.</p>'
+      : '<div class="kv"><span>Visitas esperando a nuvem</span><b>' + s.visitas + '</b><span>Visita em aberto</span><b>' + (s.aberta ? esc(a ? a.nome : 'área que não existe mais') + ' · ' + s.abertaPontos + (s.abertaPontos === 1 ? ' ponto' : ' pontos') : 'nenhuma') + '</b><span>Anotações e cadastros</span><b>' + s.fila + '</b></div>' +
+      '<p style="margin:0;color:var(--atx3);font-size:13px">Nada fica repetido: volta só o que não está no app (cada coisa tem o seu número). Uma visita que já foi salva não volta a ficar aberta.' + (r.c.fila.some(x => x.op === 'update') ? ' As alterações de cadastro que estavam esperando a nuvem voltam por cima.' : '') + '</p>') + '<div class="lin"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="copiaDevolve">Devolver ao app</button></div>'
       : '<p style="margin:0">Esta cópia está vazia: quando ela foi feita, tudo já tinha ido para a nuvem.</p><div class="lin"><button class="btn" data-act="fecha">Fechar</button></div>') + '</div>');
 }
+/* v0.6.24 · ITEM 452: o que da cópia falta no app e o que está diferente (a ordem dos campos não conta) */
+let COPIA_TROCA = false; const CEL_NOVO = 'monitoramento-como-novo';
+const celNovo = () => { try { return localStorage.getItem(CEL_NOVO) === '1'; } catch (e) { return false; } };
+const ordena = v => (Array.isArray(v) ? v.map(ordena) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((a, x) => { a[x] = ordena(v[x]); return a; }, {}) : v);
+const estavel = o => { const c = Object.assign({}, o); delete c.id; return JSON.stringify(ordena(c)); }; /* revisor A9: só o id do documento fica de fora */
+async function comparaTudo(td) {
+  if (!td) return null; const r = { total: 0, faltam: 0, dif: 0 };
+  for (const col of Object.keys(td)) { if (Dados.COLECOES.indexOf(col) < 0) continue;
+    for (const x of td[col]) { r.total++; let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) r.faltam++; else if (estavel(y) !== estavel(x)) r.dif++; } }
+  return r;
+}
+function trocaCopia() { COPIA_TROCA = !COPIA_TROCA; const b = $('#cp-troca'); if (b) { b.classList.toggle('on', COPIA_TROCA); b.setAttribute('aria-pressed', String(COPIA_TROCA)); } }
 async function devolverCopia() {
-  const c = COPIA_LIDA; if (!c) return; COPIA_LIDA = null; const bt = $('[data-act=copiaDevolve]'); if (bt) bt.classList.add('des');
-  let vis = 0, ab = '', fl = 0, falhou = 0; const ja = (col, id) => DB.col(col).get(id).then(x => !!x, () => false);
+  const c = COPIA_LIDA, troca = COPIA_TROCA; if (!c) return; COPIA_LIDA = null; COPIA_TROCA = false; const bt = $('[data-act=copiaDevolve]'); if (bt) bt.classList.add('des');
+  let vis = 0, ab = '', fl = 0, falhou = 0, td = 0, tr = 0; const ja = (col, id) => DB.col(col).get(id).then(x => !!x, () => false);
+  /* 0. tudo o que estava no celular (formato 2, sem login): volta o que falta; o diferente só se a pessoa ligou "Trocar";
+     revisor A11: uma gravação por coleção (DB.col().lote); revisor A3: espera só a gravação no aparelho (.gravado), não o "sem sinal" simulado */
+  if (c.tudo) for (const col of Object.keys(c.tudo)) { if (Dados.COLECOES.indexOf(col) < 0) continue; const vai = []; let nf = 0, nt = 0;
+    for (const x of c.tudo[col]) { let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) { vai.push(x); nf++; } else if (troca && estavel(y) !== estavel(x)) { vai.push(x); nt++; } }
+    if (!vai.length) continue; try { const q = DB.col(col).lote(vai, 'Cópia'); await (q.gravado || q); td += nf; tr += nt; } catch (e) { falhou += vai.length; } }
   const naCaixa = {}; try { (await SAIDA.lista()).forEach(x => { naCaixa[x.id] = 1; }); } catch (e) {}
   /* 1. visitas: só as que não estão no app nem na caixa; voltam para a caixa com o mesmo número (revisor A: uma cópia velha não regrava o que já está salvo) */
   for (const x of c.visitas) { try { if (naCaixa[x.id] || await ja(x.col, x.id)) continue; await SAIDA.guardar(x.id, x.col, x.doc, x.rot); vis++; } catch (e) { falhou++; } }
@@ -5647,8 +5725,10 @@ async function devolverCopia() {
     }
   }
   /* 3. anotações e cadastros: o que não está no app volta inteiro; alteração de cadastro (update) volta por cima, se o cadastro existe */
-  for (const x of c.fila) { try { const tem = await ja(x.col, x.id); if (x.op === 'update') { if (tem) { await DB.col(x.col).update(x.id, x.doc, x.t); fl++; } continue; } if (tem) continue; await DB.col(x.col).set(x.id, x.doc, x.t); fl++; } catch (e) { falhou++; } }
-  const p = []; if (vis) p.push(vis + (vis === 1 ? ' visita' : ' visitas')); if (ab === 'voltou' || ab === 'semfotos') p.push('a visita em aberto'); if (fl) p.push(fl + (fl === 1 ? ' anotação ou cadastro' : ' anotações ou cadastros'));
+  /* revisor A2: com `tudo`, a fila não volta (o `tudo` já tem o valor final; um update velho passaria por cima do que está no app) */
+  const g = q => q.gravado || q;
+  if (!c.tudo) for (const x of c.fila) { try { const tem = await ja(x.col, x.id); if (x.op === 'update') { if (tem) { await g(DB.col(x.col).update(x.id, x.doc, x.t)); fl++; } continue; } if (tem) continue; await g(DB.col(x.col).set(x.id, x.doc, x.t)); fl++; } catch (e) { falhou++; } }
+  const p = []; if (td) p.push(td + (td === 1 ? ' cadastro ou registro' : ' cadastros e registros')); if (tr) p.push(tr + (tr === 1 ? ' trocado pelo da cópia' : ' trocados pelos da cópia')); if (vis) p.push(vis + (vis === 1 ? ' visita' : ' visitas')); if (ab === 'voltou' || ab === 'semfotos') p.push('a visita em aberto'); if (fl) p.push(fl + (fl === 1 ? ' anotação ou cadastro' : ' anotações ou cadastros'));
   const extra = (ab === 'outra' ? '. A visita em aberto da cópia não voltou: já há outra aberta. Salve ou descarte a atual e abra a cópia de novo' : ab === 'semarea' ? '. A visita em aberto da cópia não voltou: a área dela não existe neste app' : ab === 'semfotos' ? '. Algumas fotos não couberam' : ab === 'cheia' ? '. A visita em aberto não coube na memória' : '') + (falhou ? '. ' + falhou + (falhou === 1 ? ' item não voltou (tente abrir a cópia de novo)' : ' itens não voltaram (tente abrir a cópia de novo)') : '');
   layers.length = 0; $('#gsh2').classList.remove('open'); setTimeout(syncHist, 0);
   toast((p.length ? 'Voltaram ao app: ' + Copia.junta(p) : 'Nada mudou: o app já tinha tudo o que estava na cópia') + extra);
@@ -5686,7 +5766,7 @@ const refBatNivel = () => { const t = $('#bat-t'); if (t && BATV.nivel != null) 
 async function batObriga(faixa) {
   BATV.tela = 'obriga'; BATV.faixa = faixa; const r = await contaPendente();
   if (BATV.tela !== 'obriga') return;
-  batMostra(batTopo(BATV.nivel, 'C') + '<p>Faça a cópia do que ainda não foi para a nuvem: ' + esc(Copia.frase(r, nomeAberta(r))) + '. Ela vai para a pasta Downloads do celular.</p>' +
+  batMostra(batTopo(BATV.nivel, 'C') + '<p>Faça a cópia ' + (Mon.modoLocal ? 'de' : 'do que ainda não foi para a nuvem:') + ' ' + esc(Copia.frase(r, nomeAberta(r))) + '. Ela vai para a pasta Downloads do celular.</p>' +
     '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>');
 }
 async function batBloqueia() {
@@ -5702,14 +5782,14 @@ async function batBloqueia() {
   if (BATV.tela !== 'bloqueia') return; const n = await pendente(); if (BATV.tela !== 'bloqueia') return;
   const g = BATV.guardou, txt = g === 'falhou' ? 'Não deu para guardar a visita em aberto: a memória do celular está cheia. Faça a cópia.' : g ? (g.ponto ? 'O ponto que estava aberto foi salvo como estava e a' : 'A') + ' visita do ' + esc(g.nome) + ' foi guardada para continuar depois.' : '';
   batMostra(batTopo(BATV.nivel, 'D') + '<p>Para não arriscar os dados, o app fica parado até o celular ir para o carregador.' + (txt ? ' ' + txt : '') + '</p>' +
-    (n ? '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>' : '<p style="color:var(--atx3);font-size:13px">Tudo já foi para a nuvem.</p>'));
+    (n ? '<div class="lin" id="bat-b"><button class="btn pr" data-act="batCopia">' + ico('baixar') + 'Fazer a cópia</button></div>' : '<p style="color:var(--atx3);font-size:13px">' + nadaTxt() + '</p>'));
 }
 let BAT_FAZ = false; /* revisor L: separado do "Fazer a cópia" da Sincronização */
 async function batCopia() {
   if (BAT_FAZ) return; BAT_FAZ = true; const bt = $('#bat [data-act=batCopia]'); if (bt) { bt.classList.add('des'); bt.lastChild.textContent = 'Fazendo a cópia'; }
   try {
     const n = await pendente(); const tela = BATV.tela;
-    if (!n) { if (tela === 'obriga') { batMarca(BATV.faixa); batPronta('Tudo já foi para a nuvem: não há nada para copiar.'); } else { const b = $('#bat-b'); if (b) b.outerHTML = '<p style="color:var(--atx3);font-size:13px">Tudo já foi para a nuvem.</p>'; } return; }
+    if (!n) { if (tela === 'obriga') { batMarca(BATV.faixa); batPronta(nadaTxt().replace(/\.$/, '') + ': não há nada para copiar.'); } else { const b = $('#bat-b'); if (b) b.outerHTML = '<p style="color:var(--atx3);font-size:13px">' + nadaTxt() + '</p>'; } return; }
     const f = await fazerCopia(); if (tela === 'obriga') batMarca(BATV.faixa); else if (batFeita() == null || batFeita() > 10) batMarca(10);
     batPronta('Cópia feita: ' + esc(f.nome) + ', na pasta Downloads.' + esc(avisoFalta(f.r)), tela === 'bloqueia');
   } catch (e) {
@@ -5826,6 +5906,7 @@ document.addEventListener('click', e => {
   if (a === 'copiaFaz') { copiaPelaSync(); return; }
   if (a === 'copiaAbre') { abrirCopia(); return; }
   if (a === 'copiaDevolve') { devolverCopia(); return; }
+  if (a === 'cpTroca') { trocaCopia(); return; } /* v0.6.24 */
   if (a === 'copiaEnvia') { enviarCopia(); return; }
   if (a === 'batCopia') { batCopia(); return; }
   if (a === 'batOk') { batFecha(); return; }
@@ -5912,14 +5993,15 @@ function refTela(n) {
 }
 async function iniciar(op) {
   op = op || {}; Mon.modoLocal = !op.fdb; Mon.op = op;
-  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { guarda: Dados.guardaIDB(op.banco || 'monitoramento-demo-v6') /* v0.5.0: demonstração nova, com as pragas no estilo Cropwise */ });
+  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
   if (op.usuario) D.cfg.usuario = op.usuario;
-  if (Mon.modoLocal) await Seed.aplicar(DB, hojeStr());
+  /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
+  if (Mon.modoLocal) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
   await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(() => ofereceRetomar(true), 400);
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
-  const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || 'monitoramento-demo-v6') + '-caixa');
+  const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria() }); SAIDA.reenviar();
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
