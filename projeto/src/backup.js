@@ -5,12 +5,16 @@
    Caminho fixo: no Chrome e no Edge do computador o app guarda a pasta escolhida (File System Access, no IndexedDB) e o botão "Salvar"
    grava direto nela, sem janela. No celular o navegador não deixa isso: o arquivo vai para Downloads, que também é um lugar fixo.
    v0.6.48 (resposta do Elias, 28/11): leva também os documentos do Vértice (vtd_arquivos e vtd_partes).
-   Fora de sv2_login e sv2_recup (sem leitura da lista pelas regras). Fotos entram só se a pessoa marcar. Nenhuma coleção nova. */
+   Fora de sv2_login e sv2_recup (sem leitura da lista pelas regras). Fotos entram só se a pessoa marcar. Nenhuma coleção nova.
+   v0.6.60: o arquivo novo leva `assinatura` (SHA-256 de cols); o Restaurar está em restaurar.js. */
 const BK_COLS = ['sv2_meta', 'sv2_users', 'sv2_notifs', 'sv2_audit', 'sv2_aprov', 'sv2_resumos', 'sv2_chat', 'sv2_cfg', 'sv2_docs', 'sv2_caixas', 'sv2_lanc', 'sv2_bebs', 'sv2_cloro', 'sv2_cloro_falta',
   'sv2_talhoes', 'sv2_analises', 'sv2_etqmodelos', 'sv2_prog', 'sv2_coletas', 'sv2_aguacol', 'sv2_rodizio', 'sv2_aguaproj', 'sv2_aguaponto', 'sv2_proc', 'sv2_proc_pag', 'sv2_apont', 'sv2_rnc', 'sv2_rnc_plano',
   'sv2_rnc_gut', 'sv2_analise', 'sv2_alm_itens', 'sv2_alm_mov', 'sv2_alm_sol', 'sv2_alm_pref', 'sv2_conquistas', 'sv2_alm_equip', 'sv2_alm_cal', 'sv2_alm_inv', 'sv2_alm_transf', 'sv2_normas', 'sv2_normas_ed',
   'sv2_bugs', 'sv2_bugs_seq', 'sv2_tarefas', 'efd_docs', 'efd_partes', 'vtd_arquivos', 'sv2_impressos', 'sv2_envio_imp', 'sv2_treinos', 'sv2_rem_docs'];
 const BK_FOTOS = ['sv2_avatar', 'sv2_cloro_foto', 'sv2_agua_foto', 'sv2_fotos', 'sv2_rnc_foto', 'sv2_alm_equip_foto', 'sv2_alm_foto', 'sv2_bugs_foto', 'sv2_rem_arq'];
+/* v0.6.60: o que o "Restaurar" aceita (o resto do arquivo é ignorado). sv2_audit NÃO volta: o histórico de auditoria não pode ser refeito por arquivo. */
+const BK_RESTAURA = BK_COLS.filter(n => n !== 'sv2_audit').concat(['vtd_partes'], BK_FOTOS);
+const bkSha = async txt => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); };
 const bkPode = () => !!S.user && isPrincipal(S.user);
 const bkTemPasta = () => typeof window.showDirectoryPicker === 'function';
 const bkDois = n => String(n).padStart(2, '0');
@@ -50,13 +54,24 @@ async function bkPartesVt(cols, falhas, lim) {
   try { for (let i = 0; i < ids.length; i += 6) (await lim(Promise.all(ids.slice(i, i + 6).map(id => Data.col('vtd_partes').get(id))), 30000)).forEach((p, j) => { if (p) l.push(Object.assign({ id: ids[i + j] }, p)); }); cols.vtd_partes = l; }
   catch (e) { falhas.vtd_partes = (e && (e.code || e.message)) || 'erro'; }
 }
-function bkArquivo(r, comFotos) {
+/* v0.6.60: o arquivo leva uma assinatura (SHA-256 do texto de "cols"). O Restaurar recalcula e recusa arquivo mexido ou quebrado.
+   Detecta alteração sem querer; não impede quem sabe programar de fabricar um (o app roda no navegador). A proteção de verdade são as regras do Firebase e as duas senhas. */
+async function bkArquivo(r, comFotos) {
   const agora = new Date(), resumo = {}; Object.keys(r.cols).forEach(n => { resumo[n] = r.cols[n].length; });
-  const pac = { app: 'EFCwork', versao: VERSAO, geradoEm: agora.toISOString(), geradoPor: (S.user && S.user.login) || '', modo: DEMO ? 'demonstracao' : 'nuvem', comFotos: !!comFotos, resumo: resumo, falhas: r.falhas, cols: r.cols };
+  const cab = { app: 'EFCwork', versao: VERSAO, geradoEm: agora.toISOString(), geradoPor: (S.user && S.user.login) || '', modo: DEMO ? 'demonstracao' : 'nuvem', comFotos: !!comFotos, resumo: resumo, falhas: r.falhas };
   /* Timestamp do Firestore vira texto; sem isso o JSON sairia como {seconds, nanoseconds} */
   /* o JSON.stringify chama o toJSON do Timestamp antes do substituto; por isso olha o valor original (this[k]). Referência de documento vira o caminho. */
-  const txt = JSON.stringify(pac, function (k, v) { const o = this[k]; if (o && typeof o === 'object') { if (typeof o.toDate === 'function') return o.toDate().toISOString(); if (o.firestore && typeof o.path === 'string') return o.path; } return v; });
-  return { nome: bkNome(agora), blob: new Blob([txt], { type: 'application/json' }), docs: Object.keys(resumo).reduce((s, n) => s + resumo[n], 0), cols: Object.keys(resumo).length, falhas: Object.keys(r.falhas) };
+  const txtCols = JSON.stringify(r.cols, function (k, v) { const o = this[k]; if (o && typeof o === 'object') { if (typeof o.toDate === 'function') return o.toDate().toISOString(); if (o.firestore && typeof o.path === 'string') return o.path; } return v; });
+  let ass = null; try { ass = { alg: 'sha256', cols: await bkSha(txtCols) }; } catch (e) { console.warn('assinatura', e); }
+  if (ass) cab.assinatura = ass;
+  const topo = JSON.stringify(cab), txt = topo.slice(0, -1) + ',"cols":' + txtCols + '}';
+  return { nome: bkNome(agora), blob: new Blob([txt], { type: 'application/json' }), docs: Object.keys(resumo).reduce((s, n) => s + resumo[n], 0), cols: Object.keys(resumo).length, falhas: Object.keys(r.falhas), assinado: !!ass };
+}
+/* entrega o arquivo: na pasta fixa (se houver) ou em Downloads; devolve "onde" (usada pelo Salvar backup e pela cópia de segurança do Restaurar) */
+async function bkEntrega(f, h) {
+  if (h) { try { const fh = await h.getFileHandle(f.nome, { create: true }), w = await fh.createWritable(); await w.write(f.blob); await w.close(); return 'na pasta "' + h.name + '"'; } catch (e) { h = null; } }
+  const url = URL.createObjectURL(f.blob); ipSalvar(url, f.nome); setTimeout(() => URL.revokeObjectURL(url), 60000); /* celular lento: o arquivo grande demora a começar a baixar */
+  return bkTemPasta() ? 'em Downloads (a pasta não respondeu)' : 'em Downloads';
 }
 
 /* a mensagem fica no estado (S._bkMsg): a tela é redesenhada depois do backup e a mensagem não pode sumir junto */
@@ -70,9 +85,7 @@ async function bkSalvar(bt) {
   bt.disabled = true; bt.textContent = 'Lendo…'; bkMsg('');
   try {
     const r = await bkLer(comFotos, (a, b) => { bt.textContent = 'Lendo… ' + a + ' de ' + b; });
-    const f = bkArquivo(r, comFotos); let onde = '';
-    if (h) { try { const fh = await h.getFileHandle(f.nome, { create: true }), w = await fh.createWritable(); await w.write(f.blob); await w.close(); onde = 'na pasta "' + h.name + '"'; } catch (e) { h = null; } }
-    if (!h) { const url = URL.createObjectURL(f.blob); ipSalvar(url, f.nome); setTimeout(() => URL.revokeObjectURL(url), 60000); /* celular lento: o arquivo grande demora a começar a baixar */ onde = bkTemPasta() ? 'em Downloads (a pasta não respondeu)' : 'em Downloads'; }
+    const f = await bkArquivo(r, comFotos), onde = await bkEntrega(f, h);
     Store.set('cw-bk-ultimo', JSON.stringify({ em: new Date().toISOString(), nome: f.nome, docs: f.docs, tam: f.blob.size, onde: onde }));
     Audit.log({ acao: 'backup', entidade: 'backup', resumo: 'Backup salvo: ' + f.nome + ' (' + f.docs + ' registros)' });
     bkMsg('Pronto: ' + f.nome + ' (' + f.docs + ' registros, ' + bkTam(f.blob.size) + ') salvo ' + onde + '.' + (f.falhas.length ? ' Sem leitura: ' + f.falhas.join(', ') + '.' : ''), !f.falhas.length);
@@ -104,7 +117,7 @@ function bkTela() {
 if (bkTemPasta()) CS_CARGAS.push(() => { bkPasta('readonly').then(h => { const n = h ? h.name : ''; if (n !== S._bkPasta) { S._bkPasta = n; if (S.rota && S.rota.area === 'adm' && S.rota.aba === 'backup') render(); } }); });
 
 const bkAdmOrig = TELAS.adm;
-TELAS.adm = aba => aba === 'backup' ? cabecalho({ titulo: 'Backup', abaNome: 'Backup', meta: [metaPl('só o Principal vê', '', 'cadeado')] }) + bkTela() : bkAdmOrig(aba);
+TELAS.adm = aba => aba === 'backup' ? cabecalho({ titulo: 'Backup', abaNome: 'Backup', meta: [metaPl('só o Principal vê', '', 'cadeado')] }) + bkTela() + (typeof rsTela === 'function' ? rsTela() : '') : (typeof rsSai === 'function' && rsSai(), bkAdmOrig(aba));
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="bk-"]'); if (!t) return;
   const a = t.getAttribute('data-act');

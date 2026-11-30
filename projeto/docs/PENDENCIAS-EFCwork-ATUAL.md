@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 29/11/2026 07:2x (os 3 ATUAL no GitHub, projeto/docs) · no ar: Cwork v0.6.59 (efcwork 5fc3e48) + Vértice v0.6.87. **Esta é a lista CURTA: só o que ainda falta.** Tudo o que já foi feito ([x]) e o histórico dos itens está em `ARQUIVO-PENDENCIAS-EFCwork-e-Vertice-completo.md` (no GitHub: `projeto/docs/PENDENCIAS-EFCwork-e-Vertice.md`, igual).
+Última atualização: 30/11/2026 07:xx · no ar: Cwork v0.6.60 + Vértice v0.6.87 · v0.6.60 (restaurar backup) publicada 30/11. **Esta é a lista CURTA: só o que ainda falta.**
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -17,6 +17,8 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Ligações futuras (item 1.8 do pedido):** preencher formulário, abrir procedimento, programações no Kanban do Vértice com relatórios no fichário do Cwork.
 
 ## B. Para esta conversa (Cwork), na ordem aprovada
+- [ ] **v0.6.60 · Restaurar backup (publicada 30/11; ITENS 391 a 401 aprovados) — o que o Elias faz:** (2) colar `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console do Firebase e fazer os testes negativos do `GUIA-SIMULADOR-v0.6.60.md`; (3) prova real (passo 8 do guia): criar 2 tarefas TESTE → Salvar backup → apagar no console → restaurar só Tarefas → Desfazer; conferir também a mensagem "too many document access calls" (se vier, baixar `RS_LOTE`); (4) mandar um backup real do EFClaudian (nunca vi um) para conferir o formato.
+- [ ] **v0.6.60 · anotados pelo revisor, sem mexer (decidir por questionário):** congelar `restauradoPor/restauradoEm` nos updates de cada área (fecha o limite do ITEM 401); mostrar contas e perfis na prévia de Pessoas; limpar `RS_ARQ` ao expirar a sessão e pôr os registros sem código válido na lista "ficaram de fora"; reabilitar sozinho o campo de senha quando a trava de 5 min acaba; texto do Desfazer sobre registro depois regravado com `set` (perde a marca e não é apagado); `t_v061` falha igual no app no ar (2 falhas antigas: cartões da NC no PC e no celular): investigar numa tarefa à parte.
 - [ ] **PROJETO NOVO (decisão do Elias, 28/11 16:36) · Coletas de campo + app de monitoramento:** o Elias tem um projeto novo para as coletas de campo. Tudo o que é de campo fica guardado para ele: **Etiquetas de campo** e a **folha de campo das coletas avulsas** saem da lista de próximos passos do Cwork. Junto, integrar no Cwork o app de monitoramento que está no GitHub, do mesmo jeito que o Vértice. Vem **antes do Sabiá**. Repositório do app de monitoramento, ordem e plano: decidir com o Elias por questionário quando a tarefa começar (nada decidido além disto).
 - [ ] **ITEM 185 · ícone do Vértice no menu:** o Elias vai mandar o print do ícone que quer.
 - [ ] Da matriz, funções "must" que faltam: Relatórios › Coletas em aberto (Conversas construída na v0.6.51 e no ar).
@@ -33,7 +35,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Rótulos por laboratório:** os modelos no Vértice ("até quinta") prontos? Anexar em Coletas › Laboratórios.
 
 ## D. O Elias confere (Firebase e uso real)
-- [ ] **Roteiro do lote no Firebase real (`ROTEIRO-LOTE-FIREBASE-v0.6.59.md`, 9 passos):** rodar com conta e materiais de teste e colar as respostas; se os passos 4 e 5 (entrada de 10 e de 11 materiais) passarem, decidir se sobe o `LC_LOTE_MAX` (hoje 10).
+- [ ] **Roteiro do lote no Firebase real (`ROTEIRO-LOTE-FIREBASE-v0.6.59.md`, 9 passos; versão para o Grok em `ROTEIRO-GROK-LOTE-v0.6.59.md`, 12 itens, feita em 29/11 07:4x a pedido do Elias):** rodar com conta e materiais de teste e colar as respostas (no Grok, os itens 7 e 8 são a entrada de 10 e de 11 materiais); se os passos 4 e 5 (entrada de 10 e de 11 materiais) passarem, decidir se sobe o `LC_LOTE_MAX` (hoje 10).
 - [ ] **v0.6.59 no ar:** Administração › Sobre mostra 0.6.59; no celular, concluir uma contagem com 2 ou 3 diferenças (uma saída esquecida, uma perda por lote) e conferir Movimentações (um lançamento por diferença) e o resumo da contagem; se der "negado", dizer em que passo (é a primeira vez que a contagem grava a marca `lancados` junto).
 - [ ] **v0.6.58 no ar:** Administração › Sobre mostra 0.6.58 (a leitura do site logo depois do push ainda mostrava 0.6.50); no celular, Almoxarifado › uma saída que pega 2 lotes (ex.: pedir mais do que tem no primeiro lote) e conferir que as duas partes aparecem em Movimentações com o mesmo grupo; um ajuste de saldo em 2 lotes; uma entrada com 2 materiais e preço novo (o preço do item muda). Se algo der "negado", dizer em que passo (as regras são as mesmas, mas é a primeira vez que o app grava várias de uma vez).
 - [ ] **v0.6.57 no ar (depois de publicada):** no seu celular, errar a senha 5 vezes com uma conta de teste e ver "Tente de novo em 4:59"; o Esqueci a senha abre; depois de 5 minutos entrar com a senha certa e ver o aviso das senhas erradas.
@@ -71,7 +73,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 ## E. Defeitos abertos
 - [ ] **(do revisor da v0.6.54, só leitura):** se algum app ainda regravar `ativoDesde` quando o bebedouro volta da manutenção no Cloro, ele volta à água sozinho (no Cwork só o "Liberar" do cadastro pendente grava). Com o EFClaudian descontinuado, não deve acontecer.
-- [ ] **Sobra do revisor da v0.6.53 (pequena):** o pedido com várias folhas fica na lista do aparelho (`efcwork-dr-pedidos`, com os dados de cada folha) até 30 dias; com muitas remessas pode encher o espaço do navegador. Pensar em guardar menos ou tirar quando todas as folhas responderem.
+- [x] **Sobra do revisor da v0.6.53:** já resolvida na v0.6.56 (ITEM 383): o pedido sai do aparelho quando todas as amostras da remessa têm laudo (água: resultado registrado) ou em 30 dias; conferido de novo em 29/11 (`t_v0656` 25 ok). Fica só a ideia de guardar menos dados por pedido, sem urgência.
 - [ ] **Auditoria do Vértice, lente Código:** `quadro/Quadro.jsx` cresceu 1126 → 1132 contra a base v0.6.37 (de antes da v0.6.87). Pede decisão do dono pela regra do Método Sabiá.
 - [ ] **`t_v0633` oscila** às vezes no passo "o pedido ficou anotado neste aparelho" (passa ao repetir).
 - [ ] **Regra de segurança (CSP) nos apps irmãos (revisor da v0.6.38):** Vértice, Sabiá e EFClaudian estão no mesmo endereço (eliasgrigori.github.io) e sem regra; um script posto num deles alcança o Cwork e o login guardado no aparelho. Pôr regra igual neles (cada um na sua conversa) e, a longo prazo, um endereço próprio para o Cwork.

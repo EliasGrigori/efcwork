@@ -80,6 +80,7 @@ function vnPreenchido() {
   if (r && (!ppIgual(e.ans, r.analiseIds) || !ppIgual(e.areas, r.areas))) return true;
   if (S.auAp && S.auAp.ed) return true;                                          /* correção na apresentação da auditoria */
   if (S.fed && JSON.stringify(S.fed.l) !== S.fed.l0) return true;                /* marcas na foto */
+  if (S._rs && ['previa', 'senha2', 'lendo', 'gravando', 'desfazendo'].indexOf(S._rs.etapa) >= 0) return true; /* restaurar backup: prévia aberta ou gravando */
   return vnDigitado();
 }
 function vnRisco(pendente) {

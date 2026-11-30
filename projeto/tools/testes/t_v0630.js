@@ -49,7 +49,7 @@ const srv = require('child_process').spawn('python3', ['-m', 'http.server', '876
 
   console.log('— datas do Firestore (Timestamp tem toJSON) e referência de documento');
   const ts = await p.evaluate(async () => { const T = { toDate: () => new Date('2026-11-20T12:00:00Z'), toJSON: () => ({ seconds: 1, nanoseconds: 0 }) }, R = { firestore: {}, path: 'sv2_users/abc', toJSON: () => ({ x: 1 }) };
-    const f = bkArquivo({ cols: { sv2_x: [{ id: 'a', em: T, ref: R, lista: [T] }] }, falhas: {} }, false); const o = JSON.parse(await f.blob.text()); return o.cols.sv2_x[0]; });
+    const f = await bkArquivo({ cols: { sv2_x: [{ id: 'a', em: T, ref: R, lista: [T] }] }, falhas: {} }, false); const o = JSON.parse(await f.blob.text()); return o.cols.sv2_x[0]; });
   conf(ts.em === '2026-11-20T12:00:00.000Z' && ts.lista[0] === ts.em && ts.ref === 'sv2_users/abc', 'Timestamp vira data em texto e a referência vira o caminho: ' + JSON.stringify(ts));
 
   console.log('— quem não é Administrador');

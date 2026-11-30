@@ -1,7 +1,7 @@
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.59';
+const VERSAO = '0.6.60';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -436,6 +436,28 @@ const Data = (function () {
       const b = fdb.batch();
       ops.forEach(o => { const ref = fdb.collection(o.col).doc(o.id); if (o.tipo === 'set') b.set(ref, Object.assign(clean(o.dados), { srv: firebase.firestore.FieldValue.serverTimestamp() })); else b.update(ref, o.dados); });
       return b.commit().then(() => ops.length);
+    },
+    /* v0.6.60 (restaurar backup): só CRIA (quem já existe não entra aqui: o chamador conferiu). Cada registro leva a marca de quem restaurou e quando
+       (hora do servidor), para as regras deixarem apagar só estes, só em 48 h (Desfazer). A hora original do servidor (`srv`) vira `srvOriginal`. */
+    restaurarLote(ops, lote) {
+      /* devolve { criados: [ids], pulados: [ids] }: quem já existe NÃO é tocado (a conferência é refeita no servidor, na hora de gravar) */
+      const base = (o) => { const d = Object.assign({}, o.dados); delete d.id; if (typeof d.srv === 'string') d.srvOriginal = d.srv; delete d.srv; return d; };
+      if (DEMO) {
+        const criados = [], pulados = [];
+        ops.forEach(o => { const a = dLoad(o.col); if (a.some(x => x.id === o.id)) { pulados.push(o.id); return; } a.push(Object.assign({ id: o.id }, clean(base(o)), { restauradoPor: S.user.id, restauradoEm: nowISO(), restauradoLote: lote })); dSave(o.col, a); dNotify(o.col); criados.push(o.id); });
+        return Promise.resolve({ criados: criados, pulados: pulados });
+      }
+      const T = firebase.firestore.FieldValue.serverTimestamp();
+      return fdb.runTransaction(async t => {
+        const refs = ops.map(o => fdb.collection(o.col).doc(o.id)), snaps = await Promise.all(refs.map(r => t.get(r))), criados = [], pulados = [];
+        snaps.forEach((sn, i) => { if (sn.exists) { pulados.push(ops[i].id); return; } t.set(refs[i], Object.assign(clean(base(ops[i])), { srv: T, restauradoPor: S.user.id, restauradoEm: T, restauradoLote: lote })); criados.push(ops[i].id); });
+        return { criados: criados, pulados: pulados };
+      });
+    },
+    /* só para o Desfazer da restauração (as regras só deixam apagar o que foi restaurado por esta pessoa nas últimas 48 h) */
+    apagarLote(ops) {
+      if (DEMO) { ops.forEach(o => { dSave(o.col, dLoad(o.col).filter(x => x.id !== o.id)); dNotify(o.col); }); return Promise.resolve(ops.length); }
+      const b = fdb.batch(); ops.forEach(o => b.delete(fdb.collection(o.col).doc(o.id))); return b.commit().then(() => ops.length);
     },
     async firstSetup(profile) {
       if (DEMO) { await col('sv2_users').set(profile.id, profile); Store.set('sv2demo_setup', '1'); return; }
