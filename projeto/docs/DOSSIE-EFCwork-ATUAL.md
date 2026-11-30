@@ -7,7 +7,7 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.61 + Vértice v0.6.87. **v0.6.61 publicada 30/11 (ITENS 402 a 407 aprovados; último ITEM usado: 407).** `t_v061` consertado em 30/11 (data fixa numa quarta; app sem mudança, publicado 30/11 08:1x, efcwork d291cef). Sem versão na fila; próximo passo se decide por questionário.
+- No ar: Cwork v0.6.62 + Vértice v0.6.87. **v0.6.61 publicada 30/11 (ITENS 402 a 407 aprovados; último ITEM usado: 407).** `t_v061` consertado em 30/11 (data fixa numa quarta; app sem mudança, publicado 30/11 08:1x, efcwork d291cef). Sem versão na fila; próximo passo se decide por questionário.
 - Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -114,7 +114,7 @@
 - **Página:** `docs/aprovacao-efcwork-v0.6.61-ajustes-restauracao.html` (ITENS **402 a 407**; gerador `/home/claude/gera/pagina61.py`). Último ITEM usado: **407**.
 - **30/11 07:56 · respostas do Elias:** ITENS 402 a 407 **todos Aprovados**, sem comentário; "Aprovado pode publicar e iniciar a prx etapa. Pode continuar com controle de qualidade". Publicada a seguir (push em main). As regras v0.6.61 só valem depois que ele colar no console.
 
-## v0.6.62 · detalhes visuais da restauração (30/11 08:xx–09:xx, NÃO publicada)
+## v0.6.62 · detalhes visuais da restauração (publicada 30/11, efcwork 3462014)
 - Cabeçalho `CABECALHO-v0.6.62.md`. `t_v0662` 36 ok (24 falhavam na v0.6.61). Bateria de 110: só `t_v0636v` de sempre (`t_v0635f` e `t_v0637` falharam só por carga em paralelo e passaram sozinhos). Medidor --estrito: 0 defeitos, igual à v0.6.61 (`medidor-v0.6.62.txt`). Crítico visual (1 rodada, só fotos): nenhum Bloqueante/Importante.
 - Mudanças: `restaurar.css` (campo da senha com `var(--bg1)`; pares de botões em grade de 2 colunas iguais, máx. 380 px; caixinhas próprias de 2 px com tique; foco visível) e `restaurar.js` (Concluir `bt pr`; ícone `recoleta` no Restaurar). VERSAO 0.6.62. Fotos em `tools/visual/v0662/fotos.js`.
-- Página: `aprovacao-efcwork-v0.6.62-detalhes-restauracao.html`, ITENS 408 a 412 (último usado: 412). Aguardando respostas.
+- Página: `aprovacao-efcwork-v0.6.62-detalhes-restauracao.html`, ITENS 408 a 412 (último usado: 412). ITENS 408 a 412 aprovados.
