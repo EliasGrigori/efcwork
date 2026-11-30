@@ -66,17 +66,21 @@ async function rsValida(j) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) { r.erro = 'Este arquivo não é um backup do EFCwork nem do EFClaudian.'; return r; }
   r.app = typeof j.app === 'string' ? j.app : ''; r.versao = typeof j.versao === 'string' ? j.versao : ''; r.geradoEm = typeof j.geradoEm === 'string' ? j.geradoEm : '';
   if (!/EFC/i.test(r.app)) { r.erro = 'Este arquivo não é um backup do EFCwork nem do EFClaudian' + (r.app ? ' (vem de "' + r.app.slice(0, 40) + '")' : ' (não diz de qual app veio)') + '.'; return r; }
-  if (!j.cols || typeof j.cols !== 'object' || Array.isArray(j.cols)) { r.erro = 'O arquivo não traz os registros (falta a parte "cols").'; return r; }
+  /* v0.6.63: o EFCwork guarda os registros em "cols"; o EFClaudian (backup de verdade, conferido em 30/11) guarda em "colecoes" */
+  const ehObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const fonte = r.app === 'EFCwork' ? (ehObj(j.cols) ? j.cols : null) : (ehObj(j.colecoes) ? j.colecoes : ehObj(j.cols) ? j.cols : null);
+  if (!fonte) { r.erro = 'O arquivo não traz os registros (falta a parte "' + (r.app === 'EFCwork' ? 'cols' : 'colecoes') + '").'; return r; }
+  if (j.assinatura && fonte !== j.cols) { r.erro = 'A assinatura do arquivo não combina com o formato dele. Não vou usar.'; return r; }
   if (j.assinatura) {
     if (!j.assinatura.cols || typeof crypto === 'undefined' || !crypto.subtle) { r.erro = typeof crypto === 'undefined' || !crypto.subtle ? 'Este navegador não consegue conferir a assinatura do arquivo. Abra o app pelo endereço seguro (https).' : 'A assinatura do arquivo está incompleta.'; return r; }
     let h = ''; try { h = await bkSha(JSON.stringify(j.cols)); } catch (e) { r.erro = 'Não deu para conferir a assinatura do arquivo.'; return r; }
     if (h !== j.assinatura.cols) { r.erro = 'O arquivo foi alterado ou ficou incompleto depois de salvo (a assinatura não confere). Não vou usar.'; return r; }
     r.assinatura = 'ok';
   } else if (r.app === 'EFCwork' && rsVersaoNum(r.versao) >= rsVersaoNum('0.6.60')) { r.erro = 'Este backup do EFCwork deveria ter assinatura e não tem. Não vou usar.'; return r; }
-  else r.avisos.push('O arquivo não tem assinatura (backup antigo ou do EFClaudian): só conferi o formato.');
-  if (r.app !== 'EFCwork') r.avisos.push('Veio do ' + r.app + ': o formato foi conferido só pelo que o EFCwork já grava.');
-  Object.keys(j.cols).forEach(n => {
-    const l = j.cols[n];
+  else r.avisos.push('O arquivo não tem assinatura (backup antigo ou do EFClaudian): não dá para conferir se foi alterado. Só vale o que está dentro dele.');
+  if (Array.isArray(j.semAcesso) && j.semAcesso.length) r.avisos.push('O backup avisa que não conseguiu guardar: ' + j.semAcesso.slice(0, 8).map(x => String(x).slice(0, 40)).join(', ') + '. Isso não vai voltar.');
+  Object.keys(fonte).forEach(n => {
+    const l = fonte[n];
     if (BK_RESTAURA.indexOf(n) < 0) { r.ignoradas.push(n); return; }
     if (!Array.isArray(l)) { r.ignoradas.push(n); return; }
     const docs = [], vistos = new Set(), lista = []; let inval = 0;
