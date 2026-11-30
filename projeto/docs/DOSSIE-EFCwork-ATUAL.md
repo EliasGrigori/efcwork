@@ -7,7 +7,7 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.65 + Vértice v0.6.87 + Monitoramento v0.6.21 (EliasGrigori/Monitoramento). **Construída: Cwork v0.6.66 + pasta efcwork/monitoramento com o Monitoramento v0.6.23. ITENS 482, 484, 485, 486 aprovados; 483 reprovado e refeito no 487; 488 = tema. 487 e 488 aprovados com o "pode publicar" do Elias (30/11 14:47): PUBLICADA. Último ITEM usado: 488 (série única Cwork + Monitoramento).**
+- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.24** (publicada 30/11 16:46, efcwork 3947084; respostas da página 489 a 499 ainda não coladas) + Vértice v0.6.87. **Publicada em 30/11 19:5x: Monitoramento v0.6.25 · pivô em 2 etapas e as partes (ITENS 500 a 507 aprovados). Último ITEM usado: 507; próximo: 508 (série única Cwork + Monitoramento).**
 - Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -53,18 +53,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.61 foram para o fim do ARQUIVO em 30/11; buscar com grep "v0.6.57".)
-
-## v0.6.62 · detalhes visuais da restauração (publicada 30/11, efcwork 3462014)
-- Cabeçalho `CABECALHO-v0.6.62.md`. `t_v0662` 36 ok (24 falhavam na v0.6.61). Bateria de 110: só `t_v0636v` de sempre (`t_v0635f` e `t_v0637` falharam só por carga em paralelo e passaram sozinhos). Medidor --estrito: 0 defeitos, igual à v0.6.61 (`medidor-v0.6.62.txt`). Crítico visual (1 rodada, só fotos): nenhum Bloqueante/Importante.
-- Mudanças: `restaurar.css` (campo da senha com `var(--bg1)`; pares de botões em grade de 2 colunas iguais, máx. 380 px; caixinhas próprias de 2 px com tique; foco visível) e `restaurar.js` (Concluir `bt pr`; ícone `recoleta` no Restaurar). VERSAO 0.6.62. Fotos em `tools/visual/v0662/fotos.js`.
-- Página: `aprovacao-efcwork-v0.6.62-detalhes-restauracao.html`, ITENS 408 a 412 (último usado: 412). ITENS 408 a 412 aprovados.
-
-## v0.6.63 · restaurador lê o backup do EFClaudian (publicada 30/11 por 'pode publicar'; sem respostas por item)
-- Elias mandou o backup real do EFClaudian (`colecoes`, sem assinatura, `semAcesso:['appdata']`, 53 áreas, 27,7 MB). `rsValida` agora usa `colecoes` para app que não é EFCwork (EFCwork segue só com `cols` assinado); `colecoes` com assinatura é recusado; aviso do `semAcesso`; aviso de sem assinatura reescrito. `t_v0663` 11 ok (4 falhavam). Bateria: só `t_v0636v` (`t_v034` oscila por carga). Arquivo real: prévia em 1,5 s, 40 áreas. Página `aprovacao-efcwork-v0.6.63-backup-efclaudian.html`, ITENS 413 a 415 (último: 415). Crítico visual não rodado (só 2 linhas de aviso).
-
-## v0.6.64 · 5 detalhes da restauração (publicada 30/11; ITENS 416 a 420 aprovados)
-- `CABECALHO-v0.6.64.md`; `t_v0664` 48 ok (30 falhavam). Olho na senha (`rs-ver`, dentro do campo), tabela da prévia até 960 px, cinzas com `--tx2` (7:1), 'Restaurar N registro(s)' e frase no singular, ícone novo `desfaz`. Crítico visual 2 rodadas (1ª: olho solto, Importante, corrigido). Bateria: só `t_v0636v`; `t_v0660` ajustado para o singular. Página `aprovacao-efcwork-v0.6.64-detalhes-restauracao-2.html`, ITENS 416 a 420 (último: 420).
+(As tarefas v0.6.57 a v0.6.64 foram para o fim do ARQUIVO em 30/11; buscar com grep "v0.6.64".)
 
 ## v0.6.65 · botão da demonstração (30/11, PUBLICADA: commit 0d06aac)
 - `CABECALHO-v0.6.65.md`; `t_v0665` 40 ok (H6: senha padrão). Botão 'Testar sem entrar (demonstração)' na tela de entrar (`en-demo`: grava `sv2-demo` e recarrega sem ?demo=1); sair: faixa do topo 'Demonstração · sair' no PC, Administração › Sobre no celular e tela de primeiro acesso da demonstração (`cs-sair-demo`, com confirmação; mantém os dados de exemplo). Nenhuma chamada ao Firebase depois do toque. Crítico visual: sem Bloqueante (a ilustração 'cortada' era a foto rolada; diálogo padrão não mexido). Bateria de 111: só `t_v0636v`. Página `aprovacao-efcwork-v0.6.65-demonstracao.html`, ITENS 421 a 423 aprovados (último: 423). Elias, no ITEM 421: 'senha padrão, sem firebase' → o botão pergunta a senha padrão antes de entrar (`enDemoPede` em entrar.js; conferida no aparelho por SHA-256 `DEMO_SENHA_SHA`, sem Firebase; a senha escrita NÃO está no código: foi dita ao Elias na entrega). Esc/Cancelar ficam no real. Bateria de 111: só `t_v0636v` (de sempre); `t_v0635f` oscila em paralelo e passa sozinho. Medidor estrito igual ao da v0.6.64 (24 ajustes antigos, nenhum novo).
@@ -95,3 +84,28 @@
 - Testes: Monitoramento `t_v0623` (4 falhas na 0.6.22, 12 ok na 0.6.23); suíte 42 sem falha (t_v041 oscilou em paralelo). Auditoria visual Mapa/Semana/Notas/Mais igual à 0.6.22; varredura sem achado (sem a lista do dono). Cwork `t_v0666` 27 ok (com `MON_DIR` da v0.6.23); `t_v010` conta 10 itens e pula 'monitoramento' como pula 'vertice'; suíte 112 ok menos t_v0636v (antigo). Medidor 0 defeitos.
 - Página: `docs/aprovacao-efcwork-v0.6.66-refeita-menu-e-tema.html` (`tools/visual/v0666/fotos-r1.js`, `pagina-r1.py`).
 - **30/11 14:47 · "Pode publicar aí para a próxima etapa"** (lido como 487 e 488 aprovados). Publicado: raiz do efcwork (Cwork 0.6.66) + pasta `monitoramento/` (Monitoramento 0.6.23).
+
+## Monitoramento v0.6.24 · dados seguros (Etapa 1 do PLANO; 30/11 15:21 → 16:3x; Opus 5.5 · alto, trilho completo) — PUBLICADA 30/11 16:46 (ITENS 489 a 499)
+- 15:03 conversa nova; 15:0x questionário: Etapa 1 confirmada; A1 e B1 faltavam (pedidas). 15:21 "pode iniciar" sem os arquivos: questionário, ele anexou às 15:23.
+- Fonte: `monitoramento-v0.6.23-fonte.zip` do pacote leve (não o da A1). Detalhe de R-001 e R-002 lido na página do Prompt 2 (A1).
+- Prova do antes: `t_v0624` na 0.6.23 = 11 falhas. Depois: 43 conferências ok. `t_v064` ajustado em 2 pontos (bateria sem login e janela da cópia), com a razão no teste. Suíte do Monitoramento: 43 arquivos sem falha.
+- Mudanças: `dados.js` (BANCO_LOCAL fixo; `lote`, `quantos`, `.gravado`, aviso de gravação), `copia.js` (formato 2 com `tudo`; lê o 1; mensagem de formato antigo), `telas4.js` (cópia com tudo, Abrir a cópia com Faltam/Diferentes e a chave Trocar, aviso do armazenamento persistente, bateria sem login, mensagem de outro banco), `telas3.js` e `telas2.js` (textos "Salvo só neste celular"), `app.js` (marca de celular "como novo"), `estilo.css` (linha da chave).
+- Revisor novo (Sonnet 5.5, sem a conversa): 12 achados, 0 Bloqueante; corrigidos A2, A3, A4, A5 (parte), A7, A9, A10, A11 com teste; A1 virou o ITEM 493 e A6 o ITEM 494; textos de nuvem da caixa ficam para o ITEM 458; A8 dispensado; A12 contestado (nome da trava da visita tem de ficar igual ao do endereço antigo).
+- Auditoria visual das telas mexidas: 28 estados zerados (igual à 0.6.23). Rapidez: montar a cópia 3 ms; devolver 161 ms. Varredura: zero (sem a lista do dono).
+- Página: `aprovacao-monitoramento-v0.6.24.html` (ITENS 489 a 498 + 499 = publicar). Roteiro do Grok: `ROTEIRO-GROK-Monitoramento-v0.6.24.md` (19 passos).
+- Publicação (30/11 16:46, "pode publicar"): clone do efcwork, copiados só `monitoramento/index.html`, `sw.js` e `README.md` (o resto idêntico); `t_v0666` com `MON_DIR` = 27 ok, 0 falha; commit 3947084 em main; endereço conferido (sw `monitoramento-0.6.24`). As respostas item a item da página não foram coladas.
+- NÃO provado: Android de verdade (guardar de vez, pasta Downloads), cópia grande, iPhone, (o `t_v0666` rodou na publicação: ok). A cópia nova não abre no endereço antigo /Monitoramento/ (esperado; ITEM 498).
+
+## Monitoramento v0.6.25 · pivô em 2 etapas e as partes (Etapa 2 do PLANO; 30/11 17:59 → 20:xx; Opus 5.5 · alto, trilho completo) — APROVADA E PUBLICADA (30/11 19:5x; ITENS 500 a 507 todos aprovados)
+- 17:59 "Pode iniciar" com as respostas do ITEM 479: códigos? (um cadastro só, sem retrabalho nos dois lugares); partes podem ter culturas diferentes e pousio; JD08 partido em JD08.1 e JD08.2 (meio não plantado); o pivô não fixa (arrastar até a borda descentraliza; sugestão dele: 2 etapas); "contrato" não é condizente, só os hectares digitados (medida descalibrada); pivô de 16 ha deu 10 no app; quer conferir a calibração.
+- Questionário 18:0x: **um registro só**; JD08: **ele manda o print**; calibração: **raio pelos hectares**; **2 versões** (v0.6.25 fixar + partes; v0.6.26 calibração).
+- Prova do antes: `t_v0625` na v0.6.24 = 17 falhas (centro andou 664 m no novo e 559 m no existente).
+- Feito no Monitoramento: 2 etapas (Fixar, Mudar o lugar, Esc uma camada por vez), código digitado por parte, cultura por parte e Em pousio (cultura POUSIO; no mapa cinza, fora do Monitorar, conta como ocupado), hectares digitados no talhão com haHist e culturaHist, até 12 partes, contrato e Ajustar retirados, "Hectares" no detalhe. Defeito antigo consertado: "Nome da cultura" sempre visível (desde a v0.6.13).
+- Revisor novo (Sonnet 5.5, sem a conversa): 13 achados, 0 Bloqueante, 7 Importantes; todos os 7 corrigidos com teste (R1 a R10); 9 e 12 dispensados.
+- Testes: `t_v0625` 43 ok; suíte do Monitoramento 44 sem falha (6 testes antigos ajustados com a razão; t_v041 oscila em paralelo). Auditoria visual 64 estados zerados. Cwork `t_v0666` com `MON_DIR` da 0.6.25: 27 ok.
+- Página: `aprovacao-monitoramento-v0.6.25.html` (ITENS 500 a 507; 506 = regra "um registro só", muda a Etapa 9 do PLANO; 507 = publicar). Roteiro: `ROTEIRO-GROK-Monitoramento-v0.6.25.md` (27 passos).
+- Pasta `efcwork/monitoramento` já preparada no clone (index.html, sw.js 0.6.25, README), SEM commit: publicar só com "pode publicar".
+- NÃO provado: dedo de verdade nas alças com o mapa solto; iPhone; JD08 fatia ou anel; a medida (v0.6.26).
+- **30/11 19:49 · respostas:** ITENS 500 a 507 todos **Aprovados** (506 = regra "um registro só" vale; muda a Etapa 9 do PLANO). Questionário 19:5x: **pode publicar**; próxima = **v0.6.26 medida**; sobre os 16 ha: "eu creio que me equivoquei, aparenta estar bem preciso" (a medida parece certa: confirmar por questionário se a v0.6.26 ainda é preciso); JD08: **ele manda o print**.
+- Publicação: `t_v0666` com `MON_DIR` da 0.6.25 = 27 ok; sobem `monitoramento/index.html`, `sw.js`, `README.md` + os 3 ATUAL e o PLANO em `projeto/docs/` + a página e o roteiro.
+- 19:58 o envio foi interrompido pelo Elias (nada subiu; conferido: origin/main em 3947084). 19:59 print do PIVÔ 02 (parte 02C): o vazio é uma **fatia** entre duas partes plantadas (relevo impede plantar e a passagem do pivô); ele não conseguiu cadastrar porque o editor não divide uma parte que já existe. Questionário 20:0x: **pode publicar**; próxima = **v0.6.26 · Dividir uma parte do pivô que já existe** (calibração sai do plano: a medida parece precisa); a fatia vazia = **talhão com código, Em pousio**.

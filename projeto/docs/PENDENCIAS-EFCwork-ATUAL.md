@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 30/11/2026 14:xx · no ar: Cwork v0.6.65 + Vértice v0.6.87 · construída: Cwork v0.6.66 (Monitoramento na pasta). **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 30/11/2026 19:5x · no ar: Cwork v0.6.66 + Monitoramento v0.6.25 (publicado 19:5x) + Vértice v0.6.87. **Esta é a lista CURTA: só o que ainda falta.**
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -35,9 +35,14 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Cadeias em Word (BIOAGRI, H2O):** em espera; o Elias vai refazer em planilha no Vértice.
 
 ## C. Pedidos pequenos e perguntas ao Elias
+- [x] **Página da v0.6.25 (ITENS 500 a 507):** todos aprovados em 30/11 19:49; publicada.
+- [x] **Print (PIVÔ 02C, 30/11 19:59):** é fatia; a fatia vazia vira talhão com código, Em pousio. Falta dividir uma parte que já existe: v0.6.26.
+- [x] **Pivô de 16 ha que deu 10 no app:** o Elias diz que se equivocou e a medida parece precisa (30/11 19:5x). A v0.6.26 (raio pelos hectares) fica a confirmar.
+- [ ] **Respostas da página da v0.6.24 (ITENS 489 a 499):** ainda não coladas (493, 494 e 496 seguem como propostas).
 - [ ] **Rótulos por laboratório:** os modelos no Vértice ("até quinta") prontos? Anexar em Coletas › Laboratórios.
 
 ## D. O Elias confere (Firebase e uso real)
+- [ ] **Monitoramento v0.6.25 (depois de publicada):** no celular de verdade, Novo pivô › Fixar › arrastar o mapa até uma borda (o pivô fica); arrastar as alças com o dedo; Roteiro do Grok `ROTEIRO-GROK-Monitoramento-v0.6.25.md` (27 passos).
 - [ ] **Roteiro do lote no Firebase real (`ROTEIRO-LOTE-FIREBASE-v0.6.59.md`, 9 passos; versão para o Grok em `ROTEIRO-GROK-LOTE-v0.6.59.md`, 12 itens, feita em 29/11 07:4x a pedido do Elias):** rodar com conta e materiais de teste e colar as respostas (no Grok, os itens 7 e 8 são a entrada de 10 e de 11 materiais); se os passos 4 e 5 (entrada de 10 e de 11 materiais) passarem, decidir se sobe o `LC_LOTE_MAX` (hoje 10).
 - [ ] **v0.6.59 no ar:** Administração › Sobre mostra 0.6.59; no celular, concluir uma contagem com 2 ou 3 diferenças (uma saída esquecida, uma perda por lote) e conferir Movimentações (um lançamento por diferença) e o resumo da contagem; se der "negado", dizer em que passo (é a primeira vez que a contagem grava a marca `lancados` junto).
 - [ ] **v0.6.58 no ar:** Administração › Sobre mostra 0.6.58 (a leitura do site logo depois do push ainda mostrava 0.6.50); no celular, Almoxarifado › uma saída que pega 2 lotes (ex.: pedir mais do que tem no primeiro lote) e conferir que as duas partes aparecem em Movimentações com o mesmo grupo; um ajuste de saldo em 2 lotes; uma entrada com 2 materiais e preço novo (o preço do item muda). Se algo der "negado", dizer em que passo (as regras são as mesmas, mas é a primeira vez que o app grava várias de uma vez).
@@ -101,3 +106,12 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] **Monitoramento no Cwork (plano em `PLANO-MONITORAMENTO-NO-CWORK.md`):** Etapa 0 construída: Cwork v0.6.66 + Monitoramento v0.6.23 na pasta e PUBLICADA em 30/11 14:4x (ITENS 482, 484 a 488 aprovados). Falta o Elias conferir no celular: menu, janela, GPS e tema trocando junto. Depois: Etapas 1 a 10 do plano, cada uma por questionário.
 - [ ] Perguntar ao Elias antes da Etapa 2: as 3 dúvidas do ITEM 479 (código da partição é o do Cwork, digitado? cultura por partição? hectares digitados e contrato no pivô inteiro?); os nomes dos pivôs encostados em RU01 a RU03 (na hora da ligação).
 - [ ] Elias (opcional): subir o `monitoramento-v0.6.22-PUBLICAR.zip` no repositório antigo EliasGrigori/Monitoramento (eu só tenho leitura lá). Enquanto os dois endereços existirem, usam o MESMO banco no aparelho (ITEM 486): melhor usar só o novo.
+
+## C. Monitoramento (v0.6.24 em diante)
+- [x] **v0.6.24 · dados seguros:** publicada em 30/11 16:46.
+- [ ] **v0.6.24:** colar as respostas da página (ITENS 489 a 499; regras 493, 494 e 496 ainda propostas) e passar `ROTEIRO-GROK-Monitoramento-v0.6.24.md` ao Grok.
+- [ ] **Agora que a v0.6.24 está no ar:** fazer uma cópia em Mais › Sincronização no celular onde estão RU01, RU02 e RU03 (agora ela leva tudo) e guardar o arquivo fora do celular.
+- [ ] **Endereço antigo /Monitoramento/:** a cópia nova (formato 2) não abre lá. Usar só o endereço do Cwork; o Elias decide se tira o antigo do ar.
+- [ ] **Para o ITEM 458 (v0.6.27):** textos de nuvem que sobraram sem login: "Guardadas no celular, esperando a nuvem", "aguardando a confirmação", "Tentar de novo", "A nuvem não aceitou", "Na fila para enviar" (achado A5 do revisor da v0.6.24).
+- [ ] **Ideia (ITEM 494, se ele quiser):** guardar o que foi apagado, para a cópia não trazer de volta.
+- [ ] **Antes da v0.6.25 (ITEM 479):** perguntar por questionário as 3 dúvidas da partição do pivô.
