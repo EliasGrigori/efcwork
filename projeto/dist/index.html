@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-YEPTy0Hq7XnGfuWx++IJWPFGsUP+++q97qLrcdMhj3k=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-FH2KNjYE5kqbZuWPkJBhIvZ8KC7e8S6QiUYd2gngCbE=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2577,7 +2577,7 @@ body:has(#gv) .pp-bar{display:none}
 .rs-barra{height:6px;border-radius:3px;background:var(--bd);overflow:hidden}
 .rs-barra i{display:block;height:100%;background:var(--a);transform-origin:left center;transform:scaleX(0);transition:transform 150ms ease-out}
 .rs-ult{border-top:1px solid var(--bd);padding-top:14px;display:grid;gap:10px}.rs-ult p{margin:0}
-@media (max-width:600px){.rs-fim .rs-l{grid-template-columns:minmax(0,1fr) 52px 68px}.rs-l{grid-template-columns:28px minmax(0,1fr) 44px 44px 52px;gap:6px;padding:0 10px;font-size:12px}.rs .cp{max-width:none}}
+@media (max-width:600px){.rs .bk-bts.rs-col{grid-template-columns:1fr}.rs .bk-bts .bt{min-width:0}.rs-fim .rs-l{grid-template-columns:minmax(0,1fr) 52px 68px}.rs-l{grid-template-columns:28px minmax(0,1fr) 44px 44px 52px;gap:6px;padding:0 10px;font-size:12px}.rs .cp{max-width:none}}
 @media (prefers-reduced-motion:reduce){.rs-barra i{transition:none}}
 .rs .cpo{grid-template-columns:minmax(0,1fr)}.rs-tb{min-width:0;max-width:100%}
 
@@ -2909,7 +2909,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.60';
+const VERSAO = '0.6.61';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -17216,10 +17216,20 @@ const RS_NOMES = { sv2_users: 'Pessoas e permissões', sv2_notifs: 'Avisos', sv2
 const rsNome = n => RS_NOMES[n] || (BK_FOTOS.indexOf(n) >= 0 ? 'Fotos · ' : '') + n;
 const rsEFoto = n => BK_FOTOS.indexOf(n) >= 0;
 let RS_ARQ = null; /* o arquivo lido e a prévia (fora de S: é grande e não deve ser copiado nem mostrado em depuração) */
+const rsReg = n => rsN(n) + (n === 1 ? ' registro' : ' registros');
 const rsN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const rsAberto = () => !!(S._rs && S._rs.okEm && Date.now() - S._rs.okEm < RS_ABERTO);
 const rsOcupado = () => !!(S._rs && (S._rs.etapa === 'lendo' || S._rs.etapa === 'gravando' || S._rs.etapa === 'desfazendo'));
-function rsSai() { if (S._rs && !rsOcupado()) { S._rs = null; RS_ARQ = null; } }
+function rsSai() { if (rsOcupado()) return; RS_ARQ = null; if (S._rs && S._rs.etapa !== 'fim') S._rs = null; } /* v0.6.61: o arquivo sai da memória; o resultado de uma restauração feita fica */
+/* v0.6.61: relógios da tela (a trava da senha acabar e os 10 minutos sem uso), refeitos a cada desenho */
+let RS_TT = 0, RS_TA = 0;
+const rsNaTela = () => !!(S.rota && S.rota.area === 'adm' && S.rota.aba === 'backup');
+function rsRelogios(trava) {
+  clearTimeout(RS_TT); clearTimeout(RS_TA);
+  if (trava) RS_TT = setTimeout(() => { if (rsNaTela() && !rsOcupado()) render(); }, trava + 300);
+  if (S._rs && S._rs.okEm && !rsOcupado() && S._rs.etapa !== 'fim') RS_TA = setTimeout(() => { if (rsAberto() || rsOcupado() || !S._rs || S._rs.etapa === 'fim') return; S._rs = null; RS_ARQ = null; if (rsNaTela()) render(); }, Math.max(0, S._rs.okEm + RS_ABERTO - Date.now()) + 300);
+}
+window.addEventListener('hashchange', () => { if (!/^#\/adm\/backup/.test(location.hash)) rsSai(); });
 const rsMsg = (t, ok) => { if (S._rs) S._rs.msg = t ? [t, !!ok] : null; const m = $('#rs-msg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
 
 /* ---------- guardar a lista do Desfazer (IndexedDB do aparelho, no mesmo banco do backup) ---------- */
@@ -17273,9 +17283,10 @@ async function rsValida(j) {
     const l = j.cols[n];
     if (BK_RESTAURA.indexOf(n) < 0) { r.ignoradas.push(n); return; }
     if (!Array.isArray(l)) { r.ignoradas.push(n); return; }
-    const docs = [], vistos = new Set(); let inval = 0;
-    l.forEach(d => { if (!d || typeof d !== 'object' || Array.isArray(d) || !rsIdOk(d.id) || vistos.has(d.id)) { inval++; return; } let tam = 0; try { tam = JSON.stringify(d).length; } catch (e) { inval++; return; } if (tam > RS_DOC_MAX) { inval++; return; } vistos.add(d.id); docs.push(d); });
-    r.invalidosTotal += inval; if (l.length) r.cols.push({ n: n, label: rsNome(n), total: l.length, docs: docs, invalidos: inval });
+    const docs = [], vistos = new Set(), lista = []; let inval = 0;
+    const fora = (d, motivo) => { inval++; if (lista.length < 5000) lista.push([n, d && typeof d === 'object' && typeof d.id === 'string' ? d.id.slice(0, 120) : '(sem código)', motivo]); }; /* v0.6.61: vão para a lista "ficaram de fora" */
+    l.forEach(d => { if (!d || typeof d !== 'object' || Array.isArray(d)) return fora(d, 'não é um registro'); if (d.id === undefined || d.id === null || d.id === '') return fora(d, 'sem código'); if (!rsIdOk(d.id)) return fora(d, 'código inválido'); if (vistos.has(d.id)) return fora(d, 'código repetido'); let tam = 0; try { tam = JSON.stringify(d).length; } catch (e) { return fora(d, 'não deu para ler'); } if (tam > RS_DOC_MAX) return fora(d, 'grande demais'); vistos.add(d.id); docs.push(d); });
+    r.invalidosTotal += inval; if (l.length) r.cols.push({ n: n, label: rsNome(n), total: l.length, docs: docs, invalidos: inval, invLista: lista });
   });
   if (!r.cols.length) { r.erro = 'O arquivo não tem nenhum registro de uma área que o app restaura.'; return r; }
   r.ok = true; return r;
@@ -17308,6 +17319,12 @@ async function rsLerArq(file) {
     RS_ARQ = { nome: file.name, tam: file.size, v: v };
     S._rs.etapa = 'previa'; render();
   } catch (e) { console.error(e); S._rs.etapa = 'arquivo'; S._rs.erro = 'Não deu para montar a prévia agora. Confira a internet e tente de novo.'; render(); }
+}
+/* v0.6.61: quem entra em Pessoas e com qual perfil (para conferir antes de gravar) */
+function rsPessoas() {
+  const c = RS_ARQ && RS_ARQ.v.cols.find(x => x.n === 'sv2_users'); if (!c || !c.novos.length) return '';
+  const q = {}; c.novos.forEach(d => { const k = PERFIL_NOMES[d.perfil] || 'sem perfil'; q[k] = (q[k] || 0) + 1; });
+  return 'Entram ' + rsN(c.novos.length) + (c.novos.length === 1 ? ' pessoa: ' : ' pessoas: ') + Object.keys(q).map(k => esc(k) + ' (' + rsN(q[k]) + ')').join(', ') + '. ';
 }
 const rsSel = () => RS_ARQ ? RS_ARQ.v.cols.filter(c => c.marcado && c.novos.length) : [];
 const rsTotalSel = () => rsSel().reduce((s, c) => s + c.novos.length, 0);
@@ -17367,8 +17384,8 @@ async function rsRestaurar() {
   pulados.forEach(x => conflitos.push(x)); /* o que passou a existir entre a prévia e a gravação também fica como "já existia" */
   const negou = falhas.length;
   Audit.log({ acao: 'restaurar', entidade: 'backup', resumo: 'Restauração concluída (' + lote + '): entraram ' + Object.keys(res).reduce((t, k) => t + res[k].entrou, 0) + ', ficaram de fora ' + negou + ' e ' + conflitos.length + ' já existiam' });
-  const entrouN = Object.keys(res).reduce((t, k) => t + res[k].entrou, 0);
-  S._rs.fim = { lote: lote, entrou: entrouN, falhas: falhas, res: Object.keys(res).map(k => res[k]), conflitos: conflitos.length, listaConflitos: conflitos, nome: RS_ARQ.nome, seg: seg };
+  const entrouN = Object.keys(res).reduce((t, k) => t + res[k].entrou, 0), invalidos = []; RS_ARQ.v.cols.filter(c => c.marcado).forEach(c => (c.invLista || []).forEach(x => invalidos.push(x)));
+  S._rs.fim = { lote: lote, entrou: entrouN, falhas: falhas, res: Object.keys(res).map(k => res[k]), conflitos: conflitos.length, listaConflitos: conflitos, invalidos: invalidos, nome: RS_ARQ.nome, seg: seg };
   S._rs.etapa = 'fim'; RS_ARQ = null; render();
 }
 
@@ -17394,15 +17411,16 @@ const rsMsgUlt = t => { const m = $('#rs-msg-ult'); if (m) m.textContent = t; };
 
 /* ---------- a lista dos que ficaram de fora ---------- */
 function rsBaixaLista(f) {
-  const l = ['Restauração ' + f.lote + ' · arquivo ' + f.nome, '', 'JÁ EXISTIAM (não foram alterados): ' + f.conflitos].concat(f.listaConflitos, ['', 'NÃO ENTRARAM (' + f.falhas.length + '): coleção/id · motivo'], f.falhas.map(x => x[0] + '/' + x[1] + ' · ' + x[2]));
+  const l = ['Restauração ' + f.lote + ' · arquivo ' + f.nome, '', 'JÁ EXISTIAM (não foram alterados): ' + f.conflitos].concat(f.listaConflitos, ['', 'NÃO ENTRARAM (' + f.falhas.length + '): coleção/id · motivo'], f.falhas.map(x => x[0] + '/' + x[1] + ' · ' + x[2]), ['', 'SEM CÓDIGO VÁLIDO (' + (f.invalidos || []).length + '): coleção/código · motivo'], (f.invalidos || []).map(x => x[0] + '/' + x[1] + ' · ' + x[2]));
   const url = URL.createObjectURL(new Blob([l.join('\n')], { type: 'text/plain;charset=utf-8' })); ipSalvar(url, 'restauracao-' + f.lote + '-lista.txt'); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /* ---------- a tela ---------- */
 function rsTela() {
   if (!bkPode()) return '';
-  if (S._rs && S._rs.okEm && !rsAberto() && !rsOcupado() && S._rs.etapa !== 'fim') S._rs = null; /* passou de 10 min aberta: fecha */
+  if (S._rs && S._rs.okEm && !rsAberto() && !rsOcupado() && S._rs.etapa !== 'fim') { S._rs = null; RS_ARQ = null; } /* passou de 10 min aberta: fecha e solta o arquivo */
   if (S._rsUlt === undefined) { S._rsUlt = null; rsCarregaUlt(); }
+  if (!rsTrava() && S._rs && S._rs.msg && /fechada por 5 minutos|errada demais/.test(S._rs.msg[0])) S._rs.msg = null; /* v0.6.61: a trava acabou, o aviso sai */
   const e = S._rs || { etapa: 'fechado' }, et = e.etapa;
   const msg = '<p class="en-msg' + (e.msg && e.msg[1] ? ' ok' : '') + '" id="rs-msg" role="status">' + esc(e.msg ? e.msg[0] : '') + '</p>';
   let c = '';
@@ -17422,20 +17440,21 @@ function rsTela() {
       '<div class="rs-tb" role="table"><div class="rs-l rs-h" role="row"><span></span><span>Área</span><span>Arquivo</span><span>Novos</span><span>Existem</span></div>' +
       v.cols.map((x, i) => '<label class="rs-l' + (x.semLeitura ? ' sem' : '') + '" role="row"><input type="checkbox" data-rs-col="' + esc(i) + '"' + (x.marcado ? ' checked' : '') + (!x.novos.length ? ' disabled' : '') + ' aria-label="' + esc(x.label) + '"><span class="rs-n" title="' + esc(x.n) + '">' + esc(x.label) + (x.semLeitura ? '<small>sem leitura: ' + esc(x.semLeitura) + '</small>' : x.invalidos ? '<small>' + esc(x.invalidos) + ' sem código válido, ficam de fora</small>' : '') + '</span><span>' + rsN(x.total) + '</span><span><b>' + rsN(x.novos.length) + '</b></span><span>' + rsN(x.existem || 0) + '</span></label>').join('') + '</div>' +
       (v.ignoradas.length ? '<p class="ini-vz">Ignorado (o app não restaura): ' + esc(v.ignoradas.join(', ')) + '. A auditoria nunca é restaurada.</p>' : '') +
-      '<p class="rs-res">Vai entrar: <b>' + rsN(tot) + '</b> registros novos em ' + rsSel().length + ' áreas. Ficam como estão: <b>' + rsN(conf) + '</b> que já existem.</p>' + (RS_ARQ.v.cols.some(x => x.n === 'sv2_users' && x.marcado) ? '<p class="rs-av">' + ic('alerta') + '<span>Pessoas: volta só o perfil. As contas de login (senhas) não voltam.</span></p>' : '') +
+      '<p class="rs-res">Vai entrar: <b>' + rsN(tot) + '</b> registros novos em ' + rsSel().length + ' áreas. Ficam como estão: <b>' + rsN(conf) + '</b> que já existem.</p>' + (RS_ARQ.v.cols.some(x => x.n === 'sv2_users' && x.marcado) ? '<p class="rs-av">' + ic('alerta') + '<span>' + rsPessoas() + 'Volta só o perfil: as contas de login (senhas) não voltam.</span></p>' : '') +
       '<div class="bk-bts"><button type="button" class="bt pr" data-act="rs-restaurar"' + (tot ? '' : ' disabled') + '>' + ic('entra') + 'Restaurar ' + rsN(tot) + '</button><button type="button" class="bt" data-act="rs-outro">Outro arquivo</button></div>' + msg;
   }
   else if (et === 'senha2') c = senha('rs-senha2', 'Restaurar agora', 'Última confirmação: digite a senha de novo. Antes de gravar, o app baixa uma cópia de segurança do que existe agora.');
   else if (et === 'fim' && e.fim) {
     const f = e.fim, mal = f.res.filter(x => x.negou || x.erro);
-    c = '<p class="rs-res">Pronto: entraram <b>' + rsN(f.entrou) + '</b> registros. Já existiam e não foram alterados: <b>' + rsN(f.conflitos) + '</b>. Não entraram: <b>' + rsN(f.falhas.length) + '</b>.</p>' +
+    c = '<p class="rs-res">Pronto: ' + (f.entrou === 1 ? 'entrou' : 'entraram') + ' <b>' + rsN(f.entrou) + '</b> ' + (f.entrou === 1 ? 'registro' : 'registros') + '. Já existiam e não foram alterados: <b>' + rsN(f.conflitos) + '</b>. Não entraram: <b>' + rsN(f.falhas.length) + '</b>.' + ((f.invalidos || []).length ? ' Sem código válido: <b>' + rsN(f.invalidos.length) + '</b>.' : '') + '</p>' +
       '<div class="rs-tb rs-fim" role="table"><div class="rs-l rs-h" role="row"><span>Área</span><span>Entrou</span><span>Não entrou</span></div>' + f.res.map(x => '<div class="rs-l" role="row"><span class="rs-n" title="' + esc(x.n) + '">' + esc(x.label) + (x.motivo ? '<small>' + esc(x.motivo) + '</small>' : '') + '</span><span><b>' + rsN(x.entrou) + '</b></span><span>' + rsN(x.negou + x.erro) + '</span></div>').join('') + '</div>' +
-      (mal.some(x => x.negou) ? '<p class="rs-av">' + ic('alerta') + '<span>O Firebase negou a gravação em algumas áreas. Confira se as regras novas (v0.6.60) já foram coladas no console.</span></p>' : '') +
+      (mal.some(x => x.negou) ? '<p class="rs-av">' + ic('alerta') + '<span>O Firebase negou a gravação em algumas áreas. Confira se as regras novas (v0.6.61) já foram coladas no console.</span></p>' : '') +
       '<p class="ini-vz">Cópia de segurança do que existia antes: ' + esc(f.seg) + ' (em Downloads).</p>' +
-      '<div class="bk-bts">' + (f.conflitos || f.falhas.length ? '<button type="button" class="bt" data-act="rs-lista">' + ic('baixar') + 'Baixar a lista dos que ficaram de fora</button>' : '') + '<button type="button" class="bt" data-act="rs-fecha">Concluir</button></div>';
+      '<div class="bk-bts rs-col">' + (f.conflitos || f.falhas.length || (f.invalidos || []).length ? '<button type="button" class="bt" data-act="rs-lista">' + ic('baixar') + 'Baixar a lista do que ficou de fora</button>' : '') + '<button type="button" class="bt" data-act="rs-fecha">Concluir</button></div>';
   }
   const u = S._rsUlt && S.user && S._rsUlt.por === S.user.id ? S._rsUlt : null, ate = u ? Date.parse(u.em) + RS_DESFAZ : 0;
-  const card = u && !rsOcupado() ? '<div class="rs-ult"><p><b>Última restauração:</b> ' + esc(bkQuando(u.em)) + ', ' + rsN(u.itens.length) + ' registros (' + esc(u.arquivo || '') + '). Dá para desfazer até ' + esc(bkQuando(new Date(ate).toISOString())) + '.</p><div class="bk-bts"><button type="button" class="bt" data-act="rs-desfazer">' + ic('volta') + 'Desfazer a restauração</button></div><p class="en-msg" id="rs-msg-ult" role="status"></p></div>' : '';
+  const card = u && !rsOcupado() ? '<div class="rs-ult"><p><b>Última restauração:</b> ' + esc(bkQuando(u.em)) + ', ' + rsReg(u.itens.length) + ' (' + esc(u.arquivo || '') + '). Dá para desfazer até ' + esc(bkQuando(new Date(ate).toISOString())) + '.</p><div class="bk-bts"><button type="button" class="bt" data-act="rs-desfazer">' + ic('volta') + 'Desfazer a restauração</button></div><p class="en-msg" id="rs-msg-ult" role="status"></p></div>' : '';
+  rsRelogios(trava);
   return '<div class="rs-fx"><section class="pn rs"><div class="hd"><h3>Restaurar um backup</h3></div><div class="cpo">' + c + card + '</div></section></div>';
 }
 
@@ -17451,7 +17470,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'rs-restaurar') { if (e && e.etapa === 'previa' && rsTotalSel() && rsAberto()) { e.etapa = 'senha2'; e.msg = null; render(); setTimeout(() => { const i = $('#rs-senha'); if (i) i.focus(); }, 0); } }
   else if (a === 'rs-senha2') { if (e && e.etapa === 'senha2') { if (!rsAberto()) { S._rs = null; RS_ARQ = null; render(); return; } if (await rsConfere(t)) rsRestaurar(); else if (rsTrava()) { e.etapa = 'previa'; render(); } } }
   else if (a === 'rs-lista') { if (e && e.fim) rsBaixaLista(e.fim); }
-  else if (a === 'rs-desfazer') { const u = S._rsUlt; if (u) csConfirma({ titulo: 'Desfazer a restauração?', texto: 'Vai apagar os ' + rsN(u.itens.length) + ' registros que entraram nesta restauração, e só eles. Se alguém já alterou algum deles depois, a alteração também se perde.', sim: 'Desfazer', nao: 'Manter' }, () => rsDesfazer()); }
+  else if (a === 'rs-desfazer') { const u = S._rsUlt; if (u) csConfirma({ titulo: 'Desfazer a restauração?', texto: 'Apaga só ' + (u.itens.length === 1 ? 'o registro' : 'os ' + rsN(u.itens.length) + ' registros') + ' desta restauração. Se algum foi alterado depois, a alteração se perde (ou ele fica e entra em "não apagados").', sim: 'Desfazer', nao: 'Manter' }, () => rsDesfazer()); }
 });
 document.addEventListener('change', ev => {
   const t = ev.target; if (!t || !bkPode()) return;

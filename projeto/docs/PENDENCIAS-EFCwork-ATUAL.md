@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 30/11/2026 07:xx · no ar: Cwork v0.6.60 + Vértice v0.6.87 · v0.6.60 (restaurar backup) publicada 30/11. **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 30/11/2026 07:xx · no ar: Cwork v0.6.60 + Vértice v0.6.87 · v0.6.60 (restaurar backup) publicada 30/11 · v0.6.61 publicada 30/11. **Esta é a lista CURTA: só o que ainda falta.**
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -18,7 +18,10 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 ## B. Para esta conversa (Cwork), na ordem aprovada
 - [ ] **v0.6.60 · Restaurar backup (publicada 30/11; ITENS 391 a 401 aprovados) — o que o Elias faz:** (2) colar `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console do Firebase e fazer os testes negativos do `GUIA-SIMULADOR-v0.6.60.md`; (3) prova real (passo 8 do guia): criar 2 tarefas TESTE → Salvar backup → apagar no console → restaurar só Tarefas → Desfazer; conferir também a mensagem "too many document access calls" (se vier, baixar `RS_LOTE`); (4) mandar um backup real do EFClaudian (nunca vi um) para conferir o formato.
-- [ ] **v0.6.60 · anotados pelo revisor, sem mexer (decidir por questionário):** congelar `restauradoPor/restauradoEm` nos updates de cada área (fecha o limite do ITEM 401); mostrar contas e perfis na prévia de Pessoas; limpar `RS_ARQ` ao expirar a sessão e pôr os registros sem código válido na lista "ficaram de fora"; reabilitar sozinho o campo de senha quando a trava de 5 min acaba; texto do Desfazer sobre registro depois regravado com `set` (perde a marca e não é apagado); `t_v061` falha igual no app no ar (2 falhas antigas: cartões da NC no PC e no celular): investigar numa tarefa à parte.
+- [ ] **v0.6.61 (no ar) — o que o Elias faz:** colar `REGRAS-FIRESTORE-EFCwork-v0.6.61-PROPOSTA.txt` (substitui as da v0.6.60) e fazer os testes 1 a 7e de `GUIA-SIMULADOR-v0.6.61.md`; passar `ROTEIRO-GROK-RESTAURAR-v0.6.60.md` ao Grok e colar a resposta.
+- [ ] **Próxima na fila (decidida 30/11): v0.6.62 · cartões das Não conformidades** (`t_v061`: "os cartões trazem categoria, setor, gravidade, situação e o selo da NC" e "celular: os cartões aparecem"; falha desde a v0.6.59 ou antes), com o cabeçalho do controle de qualidade.
+- [ ] **Detalhes do crítico da v0.6.61 (fora do assunto, decidir por questionário):** campo de senha com fundo cinza no tema claro; Continuar/Cancelar com larguras diferentes; caixinhas desmarcadas muito claras no claro; "Baixar a lista" e "Concluir" com o mesmo peso; ícone de baixar no botão "Restaurar".
+- [ ] **Testes que oscilam:** `t_v06141` (texto "Resolver" cortado às vezes), `t_v034`, `t_v0646` (remessa de água, falhou uma vez na v0.6.59 e na v0.6.60): olhar numa tarefa à parte.
 - [ ] **PROJETO NOVO (decisão do Elias, 28/11 16:36) · Coletas de campo + app de monitoramento:** o Elias tem um projeto novo para as coletas de campo. Tudo o que é de campo fica guardado para ele: **Etiquetas de campo** e a **folha de campo das coletas avulsas** saem da lista de próximos passos do Cwork. Junto, integrar no Cwork o app de monitoramento que está no GitHub, do mesmo jeito que o Vértice. Vem **antes do Sabiá**. Repositório do app de monitoramento, ordem e plano: decidir com o Elias por questionário quando a tarefa começar (nada decidido além disto).
 - [ ] **ITEM 185 · ícone do Vértice no menu:** o Elias vai mandar o print do ícone que quer.
 - [ ] Da matriz, funções "must" que faltam: Relatórios › Coletas em aberto (Conversas construída na v0.6.51 e no ar).
