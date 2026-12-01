@@ -772,6 +772,8 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .est{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .est button{border:1px solid var(--abd);background:var(--ab1);border-radius:var(--r);height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600;transition:background-color .15s,border-color .15s,color .15s}
 .est button .ic{width:28px;height:28px}
+.aqui,.aqui-n{min-height:64px;border-bottom:1px solid var(--abd)}.aqui{background:var(--aaS)}.aqui-n{color:var(--atx2)}.aqui .ic{color:var(--aaTx)}.aqui-b{flex:none;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:var(--rs);background:var(--ouro);border:1px solid #c99d48;color:#1c1406;font-size:12.5px;font-weight:600}
+.est.falta button{border-color:var(--awa)}
 .est button.on{border-color:var(--aa);background:var(--aaS);color:var(--aaTx)}
 .faixa{display:flex;gap:8px;overflow:auto;padding-bottom:2px}
 .faixa .ft{flex:none;width:92px;height:92px;border-radius:var(--rs);overflow:hidden;position:relative;border:1px solid var(--abd)}
@@ -1127,7 +1129,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.28';
+const VERSAO = '0.6.29';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -1138,7 +1140,7 @@ desce:'<path d="M6 9l6 6 6-6"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',fech
 filtro:'<path d="M4 6h16M7 12h10M10 18h4"/>',camadas:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5" opacity=".5"/>',
 cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',mapa:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
 semana:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',nota:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>',
-menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',gps:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',vibra:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6"/>',gps:'<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 pino:'<path d="M12 21s-6-5.5-6-10.5a6 6 0 0 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
 play:'<path d="M7 5l12 7-12 7z"/>',pausa:'<path d="M8 5v14M16 5v14"/>',trava:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',para:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
 desfaz:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',mover:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',girar:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',norte:'<path d="M12 3l4.2 9h-8.4z" fill="currentColor"/><path d="M12 21l-4.2-9h8.4z"/>',girarE:'<path d="M6.5 9.5a7 7 0 1 1-1 5"/><path d="M4.5 4.5v5h5"/>',girarD:'<path d="M17.5 9.5a7 7 0 1 0 1 5"/><path d="M19.5 4.5v5h-5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
@@ -3186,6 +3188,27 @@ function euLiga(m, cb) {
 function euDesliga() { if (EU.w != null && navigator.geolocation) navigator.geolocation.clearWatch(EU.w); if (EU.m && EU.m.euSai) { try { EU.m.euSai(); } catch (e) {} } Object.assign(EU, { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false }); }
 /* posição boa para usar agora: chegou há menos de 15 s */
 const euFresco = () => !!EU.pos && Date.now() - EU.t < 15000;
+/* v0.6.29 · ITEM 467: vibrar no campo (chave "Vibrar no campo" em Mais, ligada no começo). No iPhone o navegador não vibra. */
+const VIBRA_K = 'monitoramento-vibrar', podeVibrar = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+let vibraMem = null; /* revisor R6: sem poder gravar no celular, a escolha vale nesta sessão */
+const vibrarLigado = () => { if (vibraMem != null) return vibraMem; try { return localStorage.getItem(VIBRA_K) !== 'nao'; } catch (e) { return true; } };
+function vibrarMuda(on) { vibraMem = on; try { localStorage.setItem(VIBRA_K, on ? 'sim' : 'nao'); } catch (e) {} }
+function vibra(p) { if (!vibrarLigado() || !podeVibrar()) return false; try { return navigator.vibrate(p); } catch (e) { return false; } }
+/* v0.6.29 · ITENS 469 e 475: em qual área a pessoa está, pela mesma regra da trava (dentro, ou até a folga da borda); dentro de verdade ganha */
+function areaOnde(pos) {
+  if (!pos) return null; const folga = (typeof Motor !== 'undefined' && Motor.PADRAO.folga) || 10; let melhor = null, md = Infinity;
+  D.areas.forEach(a => { (a.aneis && a.aneis.length ? a.aneis : [a.poly]).forEach(P => { if (!P || P.length < 3) return; const d = Geo.dentro(pos, P) ? -1 : Motor.aBorda(pos, P); if (d <= folga && d < md) { md = d; melhor = a; } }); });
+  return melhor;
+}
+/* a posição de agora: a da visita ou a do "Onde estou", se for recente; senão pede uma leitura ao GPS (no PC não pede) */
+/* revisor R1: só a visita em andamento conta (a guardada para depois não diz onde a pessoa está agora) */
+const visitaViva = () => !!(M.mo && M.ativa && !M.salvo && !M.deixada);
+const PREC_ONDE = 30; /* revisor R3: leitura pior que ±30 m não afirma o talhão (talhões encostados) */
+function posAgora(cb) {
+  if (visitaViva() && M.pos && !M.semGps && (M.prec || 0) <= PREC_ONDE) return cb(M.pos); if (euFresco() && (EU.prec || 0) <= PREC_ONDE) return cb(EU.pos);
+  if (!navigator.geolocation || SO_PC()) return cb(null);
+  try { navigator.geolocation.getCurrentPosition(p => cb(p.coords.accuracy <= PREC_ONDE ? [p.coords.latitude, p.coords.longitude] : null), () => cb(null), { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }); } catch (e) { cb(null); }
+}
 /* zoom pela precisão: posição grosseira (PC pela internet) não vai até o zoom de rua */
 const euZoom = (m, prec) => (prec > 100 ? Math.min(m.map.getZoom(), 15) : Math.max(m.map.getZoom(), 17));
 const euErroTxt = () => (EU.erro === 1 ? 'A localização está bloqueada para este app. Libere nas configurações do navegador' : 'Sem sinal do GPS agora');
@@ -3462,7 +3485,7 @@ function abrirPonto(i) {
   const ft = fotos ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + fotos[0] + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>'
     : p.foto ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%">' + fotoSVG(val, i + a.id.length) + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + ' · imagem ilustrativa</span></button>'
     : '<div class="pt-ft" style="padding:16px;text-align:center;color:var(--atx3);font-size:14px;background:var(--ab2)">' + ico('cam') + '<div>Sem foto neste ponto</div></div>';
-  const est = ['Vegetativo', 'Floração', 'Frutificação', 'Colheita'][p.estadio == null ? 2 : p.estadio];
+  const est = p.estadio == null ? 'Estádio não marcado' : ['Vegetativo', 'Floração', 'Frutificação', 'Colheita'][p.estadio];
   sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Ponto ' + p.ordem + ' de ' + nP + '</h2><small>' + esc(a.nome) + ' · visita ' + fmtD(v.data) + ' · ' + esc(p.hora || '') + (dia.pes.length > 1 ? ' · ' + esc(p._pes) : '') + '</small></div><span class="pil ' + (nivelPt(p, x.ind, a)) + '">' + NOMESEV[nivelPt(p, x.ind, a)] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
     '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>Estádio</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
 }
@@ -3542,11 +3565,16 @@ function barraMon() {
   const agora = Date.now(), velha = e.ultLeitura && agora - e.ultLeitura > 60000 ? Math.round((agora - e.ultLeitura) / 60000) : 0;
   st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : (naAreaMon() ? 'Dentro do ' : 'Fora do ') + M.a.nome;
   const fora = M.run && !M.semGps && !!M.pos && !naAreaMon(); st.classList.toggle('fora', fora);
+  /* v0.6.29 · ITEM 467: vibração dupla quando muda entre Dentro e Fora (no máximo uma a cada 15 s, para a borda não ficar vibrando) */
+  if (M.run && !M.semGps && M.pos) { const dentro = !fora; if (M.dentroAnt !== undefined && dentro !== M.dentroAnt && Date.now() - (M.tVibraArea || 0) > 15000) { M.tVibraArea = Date.now(); vibra([90, 80, 90]); } M.dentroAnt = dentro; }
   if (dot) { dot.classList.toggle('off', M.semGps || !M.run); dot.classList.toggle('fora', fora); }
   sub.textContent = !M.run ? 'O tempo pausado não conta' : M.semGps ? 'Mais de 2 min sem sinal fica fora da conta' :
     'GPS ligado, gravando' + (velha ? ' · última leitura há ' + velha + ' min' : M.prec ? ' · ±' + Math.round(M.prec) + ' m' : '') + (M.wake ? ' · tela acesa' : '');
   $('#mtm').textContent = hm(e.msDentro); $('#md').textContent = Math.round(e.distM); $('#mi').textContent = M.pontos.length; contaMon(); distMon(); /* v0.6.15 · "3 de 4 pontos" e a distância do último ponto */
 }
+/* o GPS parou de responder: vibração longa uma vez, se continuar sem sinal por 8 s (ITEM 467; o celular avisa falhas de um instante) */
+const GPS_VIBRA_MS = 8000;
+function gpsErro(err) { if (err && err.code === 3) return; const antes = M.semGps; M.semGps = true; if (M.mo) M.mo.semSinal(Date.now()); if (!antes && M.pos) { clearTimeout(M.tVibraGps); M.tVibraGps = setTimeout(() => { if (M.semGps && visitaViva()) vibra(500); }, GPS_VIBRA_MS); } /* revisor R5 */ barraMon(); }
 function gpsPos(c, prec) {
   const t = Date.now(); M.pos = c; M.prec = prec; M.semGps = false; S.mapa && S.mapa.eu(c, prec);
   if (M.mo) {
@@ -3640,7 +3668,7 @@ async function telaAcesa() {
 function visMon() { if (!M.mo || M.salvo) return; const t = Date.now(); if (document.visibilityState === 'hidden') { M.mo.oculto(t); guardaMon(true); } else { M.mo.visivel(t); telaAcesa(); barraMon(); } }
 I.monitorar = (n, p) => {
   const a = area(p.id), g = p.retomar ? guardada() : null;
-  Object.assign(M, { a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estPadrao: g ? g.estPadrao : M.estPadrao, deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) });
+  Object.assign(M, { a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estPadrao: g ? (g.estPadrao != null ? g.estPadrao : (g.pontos.length ? g.pontos[g.pontos.length - 1].estadio : null)) : null, dentroAnt: undefined, tVibraArea: 0, deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) });
   /* v0.6.3 · as fotos voltam do banco do navegador sem travar a tela; salvar a visita espera por elas */
   M.fotosProntas = Promise.all(M.pontos.map(q => fotosGuardadas(q, M.vid).then(f => { q.fotos = f; q.fotosOk = !!f.length; }))).then(() => {
     /* foto que não chegou a ser guardada (o app caiu logo depois de salvar o ponto): avisa, em vez de sumir calado */
@@ -3656,12 +3684,12 @@ I.monitorar = (n, p) => {
   $('#bpa').innerHTML = M.run ? ico('pausa') + 'Pausar' : ico('play') + 'Continuar';
   M.tm = setInterval(() => { if (!$('#mtm') || !M.mo) return; M.mo.batida(Date.now()); barraMon(); }, 1000);
   /* sem timeout: celular parado pode ficar sem leitura nova, e isso não é falta de sinal */
-  if (navigator.geolocation) M.gps = navigator.geolocation.watchPosition(pos => { try { Rumo.gps(pos.coords); } catch (e) {} gpsPos([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy); }, err => { if (err && err.code === 3) return; M.semGps = true; if (M.mo) M.mo.semSinal(Date.now()); barraMon(); }, { enableHighAccuracy: true, maximumAge: 0 });
+  if (navigator.geolocation) M.gps = navigator.geolocation.watchPosition(pos => { try { Rumo.gps(pos.coords); } catch (e) {} gpsPos([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy); }, gpsErro, { enableHighAccuracy: true, maximumAge: 0 });
   else { M.semGps = true; }
   pegaTrava().then(ok => { if (!ok && M.ativa && !M.salvo) { M.salvo = true; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); setTimeout(avisoOutraAba, 300); } });
   document.addEventListener('visibilitychange', visMon); telaAcesa(); barraMon(); faixaLinhas(); if (g) { guardaMon(true); toast(g.deixada ? 'Visita retomada. O tempo fora contou como pausa' : 'Atividade retomada: ' + a.nome); } else guardaMon(true);
   window.addEventListener('resize', faixaLinhas);
-  n._fim = () => { M.ativa = false; soltaTrava(); window.removeEventListener('resize', faixaLinhas); window.removeEventListener('beforeunload', M.antesFechar); if (!M.salvo && !M.deixada && !M.pontos.length) limpaGuarda(); clearInterval(M.tm); document.removeEventListener('visibilitychange', visMon); if (M.gps != null && navigator.geolocation) navigator.geolocation.clearWatch(M.gps); M.gps = null; try { if (M.wake) M.wake.release(); } catch (e) {} M.wake = null; };
+  n._fim = () => { M.ativa = false; clearTimeout(M.tVibraGps); soltaTrava(); window.removeEventListener('resize', faixaLinhas); window.removeEventListener('beforeunload', M.antesFechar); if (!M.salvo && !M.deixada && !M.pontos.length) limpaGuarda(); clearInterval(M.tm); document.removeEventListener('visibilitychange', visMon); if (M.gps != null && navigator.geolocation) navigator.geolocation.clearWatch(M.gps); M.gps = null; try { if (M.wake) M.wake.release(); } catch (e) {} M.wake = null; };
   /* ITEM 209 (22/11): depois que a pessoa entrou na área, sair da atividade sempre pede confirmação */
   S.stack[S.stack.length - 1].guard = () => {
     if (M.salvo) return false; const e = M.mo ? M.mo.estado() : null, entrou = !!(e && e.entradas.length), n = M.pontos.length; if (!n && !entrou) return false;
@@ -3685,7 +3713,7 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? 2 : M.estPadrao, fotos: [], v: {} }; pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
+  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? null : M.estPadrao, fotos: [], v: {} }; /* v0.6.29 · ITEM 470: o primeiro ponto vem sem estádio; os seguintes repetem o anterior */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>'); pfBody();
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
@@ -3705,9 +3733,11 @@ function pfBody() {
     '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasDe(M.a).filter(g => (g.indicadores || []).length).map(g => pragaPontoHTML(g, c)).join('') + '</div>'; /* v0.6.15 · "Não olhei" por praga */
   $('#pf').scrollTop = sc;
 }
-function salvarPonto() {
-  if (!M.cur) return; M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
-  const p = M.cur, n = M.pontos.length + 1; M.estPadrao = p.estadio; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true);
+function salvarPonto(forcado) {
+  if (!M.cur) return;
+  /* v0.6.29 · ITEM 470: sem estádio não salva (só a bateria a 5% salva como está) */
+  if (M.cur.estadio == null && !forcado) { const e = $('#pf .est'); if (e) { e.classList.add('falta'); e.scrollIntoView({ block: 'center', behavior: REDUZ_MOV() ? 'auto' : 'smooth' }); } toast('Toque no estádio da planta antes de salvar'); return false; } M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
+  const p = M.cur, n = M.pontos.length + 1; M.estPadrao = p.estadio; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true); vibra(60); /* v0.6.29 · ITEM 467 */
   /* v0.6.2 · M40-03: o aviso de memória cheia não fica escondido atrás do "Ponto salvo" */
   toast('Ponto ' + n + ' salvo' + (M.guardaFalhou ? ', mas a memória do celular está cheia: a visita não está sendo guardada' : ''));
   if (nf) guardaFotos(p).then(ok => { if (!ok && !semAntes && !M.salvo) toast('Ponto ' + n + ' salvo, mas as fotos não couberam na memória do celular'); });
@@ -3733,11 +3763,11 @@ function finalizar() {
   sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Finalizar visita<small>' + esc(M.a.nome) + '</small></h1></div><div class="form larg">' +
     '<div class="mon-res">' + big(hm(e.msDentro), 'dentro da área') + big(hm(e.msTotal), 'tempo total') + big(Math.round(e.distM) + ' m', 'distância') + big(n, n === 1 ? 'ponto' : 'pontos') + '</div>' +
     (extra.length ? '<div class="mon-ext">' + esc(extra.join(' · ')) + '</div>' : '') +
-    amostraFinal() + (n ? '<div class="aviso C">Depois de salvar, a visita aparece no mapa e na Semana.</div>' : '<div class="aviso D">Marque pelo menos um ponto antes de salvar.</div>') +
-    '<button class="btn mon-copia" data-act="copiaTeste">' + ico('nota') + 'Copiar o resultado para conferir com o cronômetro</button></div>' +
+    amostraFinal() + (n ? '<div class="aviso C">Depois de salvar, a visita aparece no mapa e na Semana.</div>' : '<div class="aviso D">Marque pelo menos um ponto antes de salvar.</div>') + '</div>' +
     '<div class="rodape"><button class="btn" data-act="fecha">Continuar</button><button class="btn pr ' + (n ? '' : 'des') + '" data-act="salvaVisita">' + ico('check') + 'Salvar visita</button></div>');
 }
-async function copiaTeste() { const t = textoTeste(); try { await navigator.clipboard.writeText(t); toast('Resultado copiado'); } catch (e) { sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Resultado do teste</h1></div><div class="form larg"><textarea class="inp" style="min-height:260px" readonly>' + esc(t) + '</textarea></div>'); } }
+const CONF_K = 'monitoramento-conferencia'; let confMem = null; const conferencia = () => { if (confMem) return confMem; try { return JSON.parse(localStorage.getItem(CONF_K) || 'null'); } catch (e) { return null; } };
+async function copiaTeste() { const cf = conferencia(); if (!cf) { toast('Nenhuma visita salva neste celular ainda'); return; } const t = cf.texto; try { await navigator.clipboard.writeText(t); toast('Resultado copiado'); } catch (e) { sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Resultado do teste</h1></div><div class="form larg"><textarea class="inp" style="min-height:260px" readonly>' + esc(t) + '</textarea></div>'); } }
 /* v0.4.0: a visita vai primeiro para a caixa de saída do aparelho (Saida) e só depois para a nuvem; o guardado da
    atividade só é apagado quando a caixa confirma que guardou. A conta sai de uma cópia do motor: se não der para
    guardar, a visita continua aberta como estava. */
@@ -3757,6 +3787,7 @@ async function salvarVisita() {
     pontos: M.pontos, amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
   let r;
   try { r = await SAIDA.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast('Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
+  confMem = { area: a.nome, quando: new Date().toISOString(), texto: textoTeste() }; try { localStorage.setItem(CONF_K, JSON.stringify(confMem)); } catch (e) {} /* revisor R6: se não couber, vale nesta sessão */ /* v0.6.29 · ITEM 468: a conferência fica em Mais › Sobre */
   M.mo.encerrar(fim.fim); M.salvo = true; limpaGuarda(); layers.length = 0; S.stack = [{ t: 'mapa' }]; mostrar(-1);
   /* o aviso sai depois da troca de tela; se a nuvem recusar, esse aviso vem por último (não pode ser coberto) */
   let mostrou = false; const recusa = 'Não deu para enviar a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
@@ -3774,7 +3805,7 @@ async function deixarMon(forcado) {
   if (!M.mo || M.salvo || M.salvando) return false;
   /* se, enquanto guardava, a pessoa voltou à visita ou abriu um ponto, não sai (o ponto em andamento não se perde) */
   if (M.cur || (!forcado && (!layers.some(f => f.sheet === 'sh') || !$('#sh [data-act=deixaVisita]')))) return false; const t = Date.now(), antes = M.mo.exportar(), run = M.run;
-  M.run = false; M.mo.deixar(t); M.deixada = true; guardaMon(true);
+  M.run = false; M.mo.deixar(t); M.deixada = true; clearTimeout(M.tVibraGps); guardaMon(true);
   /* confere que o que ficou no aparelho é ESTA gravação (com a memória cheia sobraria o rascunho antigo) */
   const gg = guardada();
   if (!gg || !gg.deixada || gg.em !== M.ultGuarda || M.semFotos) {
@@ -3830,12 +3861,18 @@ function semLista() {
 
 /* ---- Anotações ---- */
 const notasOrd = () => D.notas.slice().sort((a, b) => (a.data < b.data ? 1 : -1));
-const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + (n.avisar ? ' · equipe avisada' : '') + '</small></div>' + (n.avisar ? ico('nuvem', 'sp') : '') + '</div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
+/* v0.6.29 · ITEM 475: o estado escrito, no lugar do ícone da nuvem. Sem login nada sai do celular (ITEM 452). */
+const notaEspera = n => DB.fila.lista().some(x => x.carga && x.carga.col === 'notas' && x.carga.id === n.id);
+const notaEstado = n => (Mon.modoLocal ? 'salva só neste celular' + (n.avisar ? ' (o aviso à equipe precisa de login)' : '') : notaEspera(n) ? 'esperando internet' : 'enviada' + (n.avisar ? ' · equipe avisada' : ''));
+const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + ' · ' + notaEstado(n) + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
 T.notas = () => '<div class="tela" data-s="notas">' + topoRaiz('Anotações', 'Ocorrências com assunto e aviso') + '<div class="lista" id="nl">' + notasLista() + '</div><div class="rodape"><button class="btn pr" data-act="novaNota">' + ico('mais') + 'Nova anotação</button></div><div class="sheet cheia" id="sh"></div></div>';
 let NF = { fotos: [], loc: null };
 function formNota() {
-  NF = { fotos: [], loc: D.areas[0] && D.areas[0].id };
-  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Nova anotação</h1></div><div class="form larg"><label class="fld"><span>Assunto</span><input class="inp" id="n-ass" placeholder="Ex.: Cigarrinha na borda do TD02" autocomplete="off"></label><div id="n-loc">' + ddHTML('nloc', 'Local', D.areas.map(a => [a.id, a.nome]), NF.loc) + '</div><label class="fld"><span>O que você viu</span><textarea class="inp" id="n-txt" placeholder="Descreva rapidamente"></textarea></label><div class="faixa" id="n-fx"><button class="ft add" data-act="camera">' + ico('cam') + '<span>Foto</span></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Avisar a equipe</b><small style="display:block;color:var(--atx3);font-size:12.5px">Quem monitora este local recebe o aviso</small></span><button class="sw2 on" id="n-av" data-act="swl" aria-label="Avisar a equipe"></button></div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="salvaNota">Salvar anotação</button></div>');
+  /* v0.6.29 · ITEM 475: começa na área onde a pessoa está; longe de todas, na última área aberta */
+  const ult = S.A && area(S.A.id) ? S.A.id : null, ini = visitaViva() && M.a ? M.a.id : ult;
+  NF = { fotos: [], loc: ini || (D.areas[0] && D.areas[0].id), mexeu: false };
+  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Nova anotação</h1></div><div class="form larg"><label class="fld"><span>Assunto</span><input class="inp" id="n-ass" placeholder="Ex.: Cigarrinha na borda do TD02" autocomplete="off"></label><div id="n-loc">' + ddHTML('nloc', 'Local', D.areas.map(a => [a.id, a.nome]), NF.loc) + '</div><label class="fld"><span>O que você viu</span><textarea class="inp" id="n-txt" placeholder="Descreva rapidamente"></textarea></label><div class="faixa" id="n-fx"><button class="ft add" data-act="camera">' + ico('cam') + '<span>Foto</span></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Avisar a equipe</b><small style="display:block;color:var(--atx3);font-size:12.5px">' + (Mon.modoLocal ? 'Precisa de login: sem ele, fica só marcado na anotação' : 'Quem monitora este local recebe o aviso') + '</small></span><button class="sw2 on" id="n-av" data-act="swl" aria-label="Avisar a equipe"></button></div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="salvaNota">Salvar anotação</button></div>');
+  posAgora(pos => { const a = areaOnde(pos), el = $('#n-loc'); if (!a || NF.mexeu || !el || !$('#n-ass')) return; NF.loc = a.id; el.innerHTML = ddHTML('nloc', 'Local', D.areas.map(x => [x.id, x.nome]), NF.loc); }); /* revisor R2: depois que a gaveta existe */
 }
 function salvarNota() {
   const as = $('#n-ass').value.trim(); if (!as) { toast('Escreva o assunto da anotação'); $('#n-ass').focus(); return; }
@@ -3845,8 +3882,14 @@ function salvarNota() {
 
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
-const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+/* v0.6.29 · ITEM 467: a chave da vibração */
+const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
+/* v0.6.29 · ITEM 468: Sobre, com a conferência da última visita (antes era um botão no Finalizar) */
+T.sobre = () => { const cf = conferencia(); return '<div class="tela" data-s="sobre">' + topo('Sobre') + '<div class="form larg"><div class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"><span>Versão</span><b>' + esc(VERSAO) + '</b></div>' +
+  '<div style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Conferência da última visita</b><small style="display:block;color:var(--atx3);font-size:12.5px">' + (cf ? esc(cf.area) + ' · ' + diaHora(cf.quando) + '. Tempo, distância, pontos e GPS, para conferir com um cronômetro.' : 'Nenhuma visita salva neste celular ainda.') + '</small></div>' +
+  (cf ? '<button class="btn" data-act="copiaTeste">' + ico('nota') + 'Copiar o resultado da última visita</button>' : '') + '</div></div><div class="sheet cheia" id="sh"></div></div>'; };
 
 /* ---- Sincronização ---- */
 /* com login, "sem sinal" é o do próprio celular; sem login, só o simulado da demonstração (revisor da v0.6.28) */
@@ -3891,7 +3934,7 @@ function refCaixa() {
   SAIDA.lista().then(l => poe(l.sort((x, y) => (x.em < y.em ? -1 : 1))), () => poe([], true));
 }
 function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita enviada') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
-function refFila() { refCaixa(); refSync(); const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); }
+function refFila() { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); /* revisor R4 */ refCaixa(); refSync(); const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -5276,6 +5319,7 @@ function naoAvaliar(pid) {
 const pontoMexido = c => Object.keys(c.v).some(k => c.v[k] != null && c.v[k] !== 0); /* revisor 3: "Não olhei" não é número anotado */
 function nadaEncontrado(forca) {
   const c = M.cur; if (!c) return;
+  if (c.estadio == null) { salvarPonto(); return; } /* v0.6.29 · ITEM 470: pede o estádio antes */
   if (!forca && pontoMexido(c)) {
     const f = $('#nada'); if (!f) return;
     f.innerHTML = '<div class="aviso C">Esta planta já tem números anotados. "Nada encontrado" põe tudo em zero e salva o ponto.</div><div class="lin"><button class="btn" data-act="nadaVolta">Voltar</button><button class="btn pr" data-act="nadaOk">' + ico('check') + 'Zerar e salvar</button></div>';
@@ -6020,7 +6064,7 @@ async function batBloqueia() {
   /* a visita em andamento é guardada para continuar depois (o tempo parado vira pausa);
      revisor B: um ponto aberto é salvo como está (com o que já foi contado e as fotos) antes, para não ficar só na memória */
   if (M.mo && !M.salvo && !M.salvando && M.ativa && !M.deixada) {
-    const a = M.a, tinhaPonto = !!M.cur; if (M.cur) salvarPonto();
+    const a = M.a, tinhaPonto = !!M.cur; if (M.cur) salvarPonto(true);
     BATV.guardou = (await deixarMon(true)) ? { nome: a.nome, ponto: tinhaPonto } : 'falhou';
   }
   if (BATV.tela !== 'bloqueia') return; const n = await pendente(); if (BATV.tela !== 'bloqueia') return;
@@ -6069,13 +6113,20 @@ function setDD(id, v) {
   else if (/^pfcu\d+$/.test(id)) pfCultEscolhe(+id.slice(4), v);
   else if (id === 'pfdp' || id === 'pfdn') { PF.dv = PF.dv || {}; PF.dv[id === 'pfdp' ? 'id' : 'm'] = v; const a = $('#pf-dva'); if (a) a.innerHTML = ''; } /* v0.6.26: Dividir uma parte */ /* v0.6.25: a cultura de cada parte do pivô */
   else if (id === 'tcult') { const F = TF, w = $('#t-co-w'); /* v0.6.25 · revisor 13: o "pcult" do pivô saiu (cultura por parte) */ F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); } /* v0.6.13 · ITEM 375 */
-  else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') NF.loc = v; else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
+  else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') { NF.loc = v; NF.mexeu = true; } else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
   else if (/^pgt\d+$/.test(id)) { pgLe(); PG.inds[+id.slice(3)].tipo = v; pgInds(); }
 }
 function abrirEscolher() {
   const g = $('#gsh'), L = linhasSemana(), ab = guardada();
-  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'sem visita') + '</span></button>'; }).join('') + '</div>';
+  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div id="gsh-aqui"></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.a.pivoId && pivo(r.a.pivoId) ? ' · ' + esc(pivo(r.a.pivoId).nome) : '') + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'sem visita') + '</span></button>'; }).join('') + '</div>';
   g.classList.add('open'); const f = () => g.classList.remove('open'); f.sheet = 'gsh'; layers.push(f);
+  /* v0.6.29 · ITEM 469: no alto, o talhão onde a pessoa está */
+  const ga = $('#gsh-aqui'), vez = (ga.dataset.vez = String(Date.now()));
+  if (!navigator.geolocation || SO_PC()) return; /* revisor R8: o espaço do alto fica reservado enquanto procura, e a lista não pula */
+  ga.innerHTML = '<div class="row aqui-n">' + ico('gps') + '<div class="g"><b>Procurando onde você está</b><small>O talhão em que você estiver aparece aqui</small></div></div>';
+  posAgora(pos => { const el = $('#gsh-aqui'), a = areaOnde(pos); if (!el || el.dataset.vez !== vez || !g.classList.contains('open')) return;
+    if (!a) { el.innerHTML = '<div class="row aqui-n">' + ico('gps') + '<div class="g"><b>Você não está em nenhum talhão</b><small>' + (pos ? 'Escolha abaixo' : 'Sem GPS bom agora: escolha abaixo') + '</small></div></div>'; return; }
+    el.innerHTML = '<button class="row aqui" data-act="monit" data-v="' + esc(a.id) + '">' + ico('gps') + '<div class="g"><b>Você está no ' + esc(a.nome) + '</b><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + '</small></div><span class="aqui-b">Monitorar agora</span></button>'; });
 }
 let fotoCtx = null;
 /* v0.5.0 · o número do indicador também pode ser digitado (17 folhas não precisam de 17 toques) */
@@ -6148,6 +6199,7 @@ document.addEventListener('click', e => {
   if (a === 'pausa') { pausaMon(); return; }
   if (a === 'travar') { travaMon(true); return; }
   if (a === 'copiaTeste') { copiaTeste(); return; }
+  if (a === 'vibrar') { const on = !vibrarLigado(); vibrarMuda(on); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); if (on) vibra(60); return; }
   /* v0.6.4 · cópia de segurança e bateria */
   if (a === 'copiaFaz') { copiaPelaSync(); return; }
   if (a === 'copiaAbre') { abrirCopia(); return; }
