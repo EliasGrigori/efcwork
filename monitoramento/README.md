@@ -1,9 +1,10 @@
-# Monitoramento · v0.6.25
+# Monitoramento · v0.6.26
 
 Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
 
 - Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
 - Imagens de satélite: Esri World Imagery (atribuição no mapa).
+- Novidades da v0.6.26: dividir uma parte de um pivô que já existe em 2 ou 3 (código, cultura ou Em pousio, hectares); a parte antiga fica desativada com o motivo e as visitas dela continuam guardadas.
 - Novidades da v0.6.25: o cadastro do pivô em 2 etapas (pôr no lugar e Fixar; depois o mapa mexe sem levar o pivô); cada parte com o código digitado, a sua cultura ou "Em pousio" e os hectares digitados; até 12 partes; o "contrato" e o "Ajustar as divisas" saíram.
 - Novidades da v0.6.24: dados seguros. Sem login, a tela diz "Salvo só neste celular"; a cópia de segurança leva tudo o que está no celular e, ao abrir, mostra o que falta e o que está diferente; aviso quando o navegador não garante guardar de vez; nome do banco do aparelho fixo e mensagens certas para cópias de outro banco ou de formato antigo.
 - Novidades da v0.6.23: aberto pelo EFCwork (efcwork/monitoramento), segue o tema Claro ou Escuro do Cwork e troca junto.

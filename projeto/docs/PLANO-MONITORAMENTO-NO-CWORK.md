@@ -1,6 +1,6 @@
 # Plano · Monitoramento dentro do EFCwork (decidido com o Elias em 30/11/2026, 12h42 a 13h30)
 
-Etapa 0 publicada em 30/11; Etapa 1 (v0.6.24) publicada em 30/11 16:46; Etapa 2 (v0.6.25) aprovada e publicada em 30/11 19:5x (ITENS 500 a 507); o resto ainda não. Cada etapa: Modelo e Esforço em negrito, esperar "pode iniciar", página de aprovação fracionada, publicar só com "pode publicar".
+Etapa 0 publicada em 30/11; Etapa 1 (v0.6.24) publicada em 30/11 16:46; Etapa 2 (v0.6.25) aprovada e publicada em 30/11 20:0x (ITENS 500 a 507, efcwork e8d93cb); v0.6.26 (dividir uma parte) aprovada e publicada em 01/12 07:1x; o resto ainda não. Cada etapa: Modelo e Esforço em negrito, esperar "pode iniciar", página de aprovação fracionada, publicar só com "pode publicar".
 
 ## Decisões do Elias
 1. O Monitoramento passa a morar numa PASTA dentro do repositório do Cwork (`efcwork/monitoramento`), como o Vértice (`efcwork/vertice`): manifesto, ícone e service worker próprios (instalador próprio). O repositório `EliasGrigori/Monitoramento` (hoje no ar a v0.6.21) vira cópia de guarda.
@@ -21,7 +21,7 @@ O Elias disse: "o ideal é a gente fazer o que ficou pendente da última convers
 | 0 | PUBLICADA (30/11 14:4x): Cwork v0.6.66 + pasta `efcwork/monitoramento` com o Monitoramento v0.6.23. Item do menu principal abaixo do Vértice Docs (igual ao Vértice; ITEM 483 reprovado e refeito no 487), janela com abas com GPS e câmera, sw do Cwork deixa a pasta passar, Monitoramento segue o tema do Cwork (v0.6.23, ITEM 488). ITENS 482, 484 a 488 aprovados. | Sonnet 5.5 · médio, refeito em Opus 5.5 · médio |
 | 1 | PUBLICADA (30/11 16:46, efcwork 3947084, ITENS 489 a 499): Monitoramento v0.6.24 · dados seguros: 452 (demonstração diz "Salvo só neste celular"; cópia leva tudo; armazenamento persistente) e 453 (nome do banco fixo; mensagens para cópia de outro banco) | Opus 5.5 · alto |
 | 2 | PUBLICADA (30/11 19:5x, ITENS 500 a 507 aprovados): v0.6.25 · pivô em 2 etapas (Fixar) e as partes (código digitado, cultura, Em pousio, hectares digitados, até 12); contrato e Ajustar saíram | Opus 5.5 · alto |
-| 2b | v0.6.26 · Dividir uma parte do pivô que já existe (2 ou 3 partes, código, cultura, pousio, hectares; a parte antiga desativada com motivo e histórico). Escolhida em 30/11 20:0x (print do PIVÔ 02C: fatia; a fatia vazia com código, Em pousio). A calibração saiu (a medida parece precisa) | Opus 5.5 · médio |
+| 2b | PUBLICADA (01/12 07:1x, ITENS 508 a 511 aprovados): v0.6.26 · Dividir uma parte do pivô que já existe (2 ou 3 partes, código, cultura, pousio, hectares; a parte antiga desativada com motivo e histórico). Escolhida em 30/11 20:0x (print do PIVÔ 02C: fatia; a fatia vazia com código, Em pousio). A calibração saiu (a medida parece precisa) | Opus 5.5 · médio |
 | 3 | v0.6.27 · Retomar o desenho (438) e hectares cultivados (439) | Opus 5.5 · médio |
 | 4 | v0.6.28 · consertos pequenos 454, 455, 456, 457, 458, 462, 463, 471 (em 454, o rótulo "Qual é a outra cultura?") | Sonnet 5.5 · médio |
 | 5 | v0.6.29 · campo: 465 a 470, 472, 475, 476 (pode dividir em duas) | Opus 5.5 · médio |

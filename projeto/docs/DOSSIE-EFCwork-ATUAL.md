@@ -7,7 +7,7 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.24** (publicada 30/11 16:46, efcwork 3947084; respostas da página 489 a 499 ainda não coladas) + Vértice v0.6.87. **Publicada em 30/11 19:5x: Monitoramento v0.6.25 · pivô em 2 etapas e as partes (ITENS 500 a 507 aprovados). Último ITEM usado: 507; próximo: 508 (série única Cwork + Monitoramento).**
+- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.25** (publicada 30/11 20:0x, efcwork e8d93cb) + Vértice v0.6.87. **Publicada em 01/12 07:1x: Monitoramento v0.6.26 · dividir uma parte do pivô (ITENS 508 a 511 aprovados). Último ITEM usado: 511; próximo: 512.**
 - Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -53,11 +53,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.64 foram para o fim do ARQUIVO em 30/11; buscar com grep "v0.6.64".)
-
-## v0.6.65 · botão da demonstração (30/11, PUBLICADA: commit 0d06aac)
-- `CABECALHO-v0.6.65.md`; `t_v0665` 40 ok (H6: senha padrão). Botão 'Testar sem entrar (demonstração)' na tela de entrar (`en-demo`: grava `sv2-demo` e recarrega sem ?demo=1); sair: faixa do topo 'Demonstração · sair' no PC, Administração › Sobre no celular e tela de primeiro acesso da demonstração (`cs-sair-demo`, com confirmação; mantém os dados de exemplo). Nenhuma chamada ao Firebase depois do toque. Crítico visual: sem Bloqueante (a ilustração 'cortada' era a foto rolada; diálogo padrão não mexido). Bateria de 111: só `t_v0636v`. Página `aprovacao-efcwork-v0.6.65-demonstracao.html`, ITENS 421 a 423 aprovados (último: 423). Elias, no ITEM 421: 'senha padrão, sem firebase' → o botão pergunta a senha padrão antes de entrar (`enDemoPede` em entrar.js; conferida no aparelho por SHA-256 `DEMO_SENHA_SHA`, sem Firebase; a senha escrita NÃO está no código: foi dita ao Elias na entrega). Esc/Cancelar ficam no real. Bateria de 111: só `t_v0636v` (de sempre); `t_v0635f` oscila em paralelo e passa sozinho. Medidor estrito igual ao da v0.6.64 (24 ajustes antigos, nenhum novo).
-- Elias (30/11): decidiu a rodada Cwork v0.6.65 → v0.6.66 (documentos ligados ao Vértice) → v0.6.67 (integração do monitoramento); sem 'Coletas em aberto'; Grok roda o lote no Firebase.
+(As tarefas v0.6.57 a v0.6.65 foram para o fim do ARQUIVO em 30/11; buscar com grep "v0.6.65".)
 
 ## Monitoramento no Cwork · decisões de 30/11 12:42 a 13:xx (planejamento, nada construído)
 - Pacotes recebidos: PARTE1-Campo-v0_6_22 (fonte, docs, roteiros) e PARTE2-Gabarito. Repositório: EliasGrigori/Monitoramento (público; no ar a v0.6.21; v0.6.22 aprovada, ITEM 481, ZIP PUBLICAR ainda a subir). Leitura em /tmp/mon/p1 e clone em /home/claude/eliasgrigori/monitoramento.
@@ -109,3 +105,11 @@
 - **30/11 19:49 · respostas:** ITENS 500 a 507 todos **Aprovados** (506 = regra "um registro só" vale; muda a Etapa 9 do PLANO). Questionário 19:5x: **pode publicar**; próxima = **v0.6.26 medida**; sobre os 16 ha: "eu creio que me equivoquei, aparenta estar bem preciso" (a medida parece certa: confirmar por questionário se a v0.6.26 ainda é preciso); JD08: **ele manda o print**.
 - Publicação: `t_v0666` com `MON_DIR` da 0.6.25 = 27 ok; sobem `monitoramento/index.html`, `sw.js`, `README.md` + os 3 ATUAL e o PLANO em `projeto/docs/` + a página e o roteiro.
 - 19:58 o envio foi interrompido pelo Elias (nada subiu; conferido: origin/main em 3947084). 19:59 print do PIVÔ 02 (parte 02C): o vazio é uma **fatia** entre duas partes plantadas (relevo impede plantar e a passagem do pivô); ele não conseguiu cadastrar porque o editor não divide uma parte que já existe. Questionário 20:0x: **pode publicar**; próxima = **v0.6.26 · Dividir uma parte do pivô que já existe** (calibração sai do plano: a medida parece precisa); a fatia vazia = **talhão com código, Em pousio**.
+- 20:0x publicada (efcwork **e8d93cb**). O endereço no ar não pôde ser conferido daqui (sem acesso ao site): o Elias confere em Mais › rodapé.
+
+## Monitoramento v0.6.26 · dividir uma parte do pivô (20:08 → 21:xx; Opus 5.5 · alto, trilho completo) — APROVADA E PUBLICADA (01/12 07:1x; ITENS 508 a 511 todos aprovados)
+- Pedido: o print do PIVÔ 02C (fatia sem plantio entre duas partes, por relevo) e o questionário 20:0x (Dividir parte; a fatia vazia com código, Em pousio; calibração fora).
+- Prova do antes: `t_v0626` falha na 0.6.25 desde o A1. Feito: botão "Dividir uma parte" no editor do pivô que já existe; janela (parte e 2 ou 3); partes novas no mesmo lugar com código, cultura ou pousio, hectares; aviso com Desfazer (só a divisão); ao salvar, as novas viram talhões e a antiga fica desativada ("Dividido em ...", visitas guardadas); detalhe com "Situação" e "Veio de".
+- Revisor novo: 6 Importantes, todos corrigidos com teste. `t_v0626` 30 ok; suíte 45 sem falha; auditoria visual 52 zerados; Cwork `t_v0666` 27 ok.
+- Página `aprovacao-monitoramento-v0.6.26.html` (508 a 511; 511 = publicar). Roteiro `ROTEIRO-GROK-Monitoramento-v0.6.26.md` (14 passos). Pasta `efcwork/monitoramento` preparada no clone, sem commit.
+- **01/12 07:11 · respostas:** ITENS 508 a 511 todos Aprovados; publicada (511). `t_v0666` com a pasta 0.6.26: 27 ok (30/11).
