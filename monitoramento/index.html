@@ -810,7 +810,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 @keyframes pinIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .pin{animation:pinIn .25s var(--eo) backwards;animation-delay:calc(var(--i)*18ms)}
 .faixa-sync{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:14px;border-bottom:1px solid var(--abd);background:var(--ab2)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--aok);flex:none}.dot.off{background:var(--acr)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--aok);flex:none}.dot.off{background:var(--acr)}.dot.fora{background:var(--awa)}
 .top .dd{flex:1;min-width:0}.top .ddb{box-shadow:none;height:44px}
 .prot{font-size:11.5px;color:var(--atx3);padding:2px 8px;border:1px solid var(--abd);border-radius:10px;white-space:nowrap}
 @media (min-width:900px){
@@ -1127,7 +1127,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.27';
+const VERSAO = '0.6.28';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2046,7 +2046,7 @@ const Exporta = (function () {
     return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + xml(titulo) + '</name>' + ESTILOS + '\n' + feicoes.map(pm).join('\n') + '\n</Document></kml>\n';
   }
   function geojson(feicoes) {
-    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ nome: f.nome }, f.desc ? { descricao: f.desc } : {}),
+    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ name: f.nome, nome: f.nome } /* v0.6.28 · ITEM 463 */, f.desc ? { descricao: f.desc } : {}),
       geometry: f.ponto ? { type: 'Point', coordinates: [r7(f.ponto[1]), r7(f.ponto[0])] } : { type: 'Polygon', coordinates: f.aneis.map((A, i) => gira(fecha(A), !i).map(p => [r7(p[1]), r7(p[0])])) } })) }, null, 1) + '\n';
   }
   /* nome de arquivo sem acento nem símbolo: "TD03 contorno.kml" → "TD03-contorno.kml" */
@@ -2370,6 +2370,7 @@ const Saida = (function () {
   }
   function criar(op) {
     const g = op.guarda || memoria(), db = op.db, enviando = {};
+    const avisa = id => { try { if (op.saiu) op.saiu(id); } catch (e) {} }; /* v0.6.28: a lista se refaz DEPOIS que a visita sai da caixa */
     /* marca o erro no próprio registro (se ele ainda estiver lá) */
     const marca = (id, erro) => g.pegar(id).then(x => (x ? g.por(id, Object.assign(x, { erro: erro, tent: (x.tent || 0) + 1, quando: new Date().toISOString() })) : null)).catch(() => null);
     function envia(it) {
@@ -2377,7 +2378,7 @@ const Saida = (function () {
       const fim = r => { delete enviando[it.id]; return r; };
       if (tamanho(it.doc) > LIMITE) return Promise.resolve(fim({ ok: false, erro: 'grande' }));
       const p = Promise.resolve().then(() => db.col(it.col).set(it.id, it.doc, it.rot))
-        .then(() => g.tirar(it.id).then(() => fim({ ok: true }), () => fim({ ok: true })),
+        .then(() => g.tirar(it.id).then(() => { const r = fim({ ok: true }); avisa(it.id); return r; }, () => fim({ ok: true })),
           e => { const c = String((e && (e.code || e.message)) || e); return marca(it.id, c).then(() => fim({ ok: false, erro: c })); });
       enviando[it.id] = p; return p;
     }
@@ -2392,7 +2393,8 @@ const Saida = (function () {
       /* manda de novo tudo o que está guardado (menos o que é grande demais: esse nunca passaria) */
       reenviar() { return g.todos().then(l => Promise.all(l.filter(x => x.erro !== 'grande').map(envia))).catch(() => []); },
       tentar(id) { return g.pegar(id).then(x => (x ? envia(x) : { ok: true })); },
-      lista() { return g.todos(); }
+      lista() { return g.todos(); },
+      enviando(id) { return !!enviando[id]; }
     };
   }
   return { criar, memoria, guardaIDB, LIMITE };
@@ -3144,11 +3146,11 @@ function escondeSuave(el, esconde) {
   el.classList.add('mon-sai'); el._someT = setTimeout(() => { el.hidden = true; el.classList.remove('mon-sai'); }, 150);
 }
 /* v0.6.5 · M40-12: o aviso não cobre a faixa da visita, o filtro do mapa nem o aviso da visita em aberto: desce para logo abaixo deles */
-const TOAST_EVITA = '.mon-fx, [data-dd=filtro], #mab.on';
+const TOAST_EVITA = '.mon-fx, [data-dd=filtro], #mab.on, .mon-dist'; /* v0.6.28 · ITEM 457 */
 /* revisor K: só conta o que está à vista (não coberto por uma gaveta) e que fica embaixo do aviso também na horizontal */
 function toastTopo(e) {
   e.style.top = ''; const base = parseFloat(getComputedStyle(e).top) || 0, tr = e.getBoundingClientRect(); let topo = base; const tela = view() && view().lastElementChild;
-  if (tela) tela.querySelectorAll(TOAST_EVITA).forEach(x => { const r = x.getBoundingClientRect(); if (!r.height || r.top >= base + 60 || r.bottom <= 0) return;
+  if (tela) tela.querySelectorAll(TOAST_EVITA).forEach(x => { const r = x.getBoundingClientRect(); if (!r.height || r.top >= Math.max(base, topo) + 60 || r.bottom <= 0) return; /* v0.6.28 · ITEM 457: um embaixo do outro (faixa de duas linhas e a etiqueta) */
     if (r.right < tr.left || r.left > tr.right) return; const q = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, (Math.max(r.left, tr.left) + Math.min(r.right, tr.right)) / 2)), r.top + r.height / 2); if (q && !x.contains(q)) return;
     topo = Math.max(topo, r.bottom + 8); });
   if (topo !== base) e.style.top = Math.round(topo) + 'px';
@@ -3528,12 +3530,19 @@ function faixaLinhas() {
   l.classList.remove('mon-2l'); g.textContent = 'Dentro do ' + M.a.nome; const corta = g.scrollWidth > g.clientWidth + 1; g.textContent = t; nums.forEach(([e, a]) => { if (e) e.textContent = a; });
   l.classList.toggle('mon-2l', corta);
 }
+/* v0.6.28 · ITEM 471: a MESMA regra na faixa e na trava do ponto: o motor confirmou a entrada, ou a posição está no desenho
+   ou até a folga (10 m) para fora dele. O tempo "dentro" continua sendo o do motor. */
+function naAreaMon() {
+  if (M.mo && M.mo.estado().dentro) return true; if (!M.pos || !M.a) return false;
+  const aneis = M.a.aneis && M.a.aneis.length ? M.a.aneis : [M.a.poly], folga = Motor.PADRAO.folga || 10;
+  return aneis.some(P => Geo.dentro(M.pos, P) || Motor.aBorda(M.pos, P) <= folga);
+}
 function barraMon() {
   if (!M.mo || !$('#gst')) return; const e = M.mo.estado(), st = $('#gst'), sub = $('#gsub'), dot = $('#gdot');
   const agora = Date.now(), velha = e.ultLeitura && agora - e.ultLeitura > 60000 ? Math.round((agora - e.ultLeitura) / 60000) : 0;
-  st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : (e.dentro ? 'Dentro do ' : 'Fora do ') + M.a.nome;
-  st.classList.toggle('fora', M.run && !M.semGps && !!M.pos && !e.dentro);
-  if (dot) dot.classList.toggle('off', M.semGps || !M.run);
+  st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : (naAreaMon() ? 'Dentro do ' : 'Fora do ') + M.a.nome;
+  const fora = M.run && !M.semGps && !!M.pos && !naAreaMon(); st.classList.toggle('fora', fora);
+  if (dot) { dot.classList.toggle('off', M.semGps || !M.run); dot.classList.toggle('fora', fora); }
   sub.textContent = !M.run ? 'O tempo pausado não conta' : M.semGps ? 'Mais de 2 min sem sinal fica fora da conta' :
     'GPS ligado, gravando' + (velha ? ' · última leitura há ' + velha + ' min' : M.prec ? ' · ±' + Math.round(M.prec) + ' m' : '') + (M.wake ? ' · tela acesa' : '');
   $('#mtm').textContent = hm(e.msDentro); $('#md').textContent = Math.round(e.distM); $('#mi').textContent = M.pontos.length; contaMon(); distMon(); /* v0.6.15 · "3 de 4 pontos" e a distância do último ponto */
@@ -3675,8 +3684,7 @@ function marcar() {
   if (M.salvando || layers.some(f => f.sheet === 'sh') || Date.now() - (M.tSalvo || 0) < 600) return;
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
-  const aneis = M.a.aneis && M.a.aneis.length ? M.a.aneis : [M.a.poly], folga = Motor.PADRAO.folga || 10;
-  if (!((M.mo && M.mo.estado().dentro) || aneis.some(P => Geo.dentro(M.pos, P) || Motor.aBorda(M.pos, P) <= folga))) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
+  if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
   const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? 2 : M.estPadrao, fotos: [], v: {} }; pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>'); pfBody();
 }
@@ -3751,9 +3759,9 @@ async function salvarVisita() {
   try { r = await SAIDA.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast('Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
   M.mo.encerrar(fim.fim); M.salvo = true; limpaGuarda(); layers.length = 0; S.stack = [{ t: 'mapa' }]; mostrar(-1);
   /* o aviso sai depois da troca de tela; se a nuvem recusar, esse aviso vem por último (não pode ser coberto) */
-  let mostrou = false; const recusa = 'A nuvem não aceitou a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
-  if (r.grande) { setTimeout(() => toast('A visita passa do limite da nuvem (fotos demais). Ela fica no celular: veja em Sincronização'), 300); return; }
-  setTimeout(() => { mostrou = true; if (!M.recusada) toast(!DB.online.get() ? 'Visita guardada. Sai quando houver sinal' : Mon.modoLocal ? 'Visita salva neste celular' : 'Visita guardada e enviando') /* v0.6.24 · ITEM 452: sem login nada vai para a nuvem (o "sem sinal" da demonstração continua simulando o campo) */; }, 300);
+  let mostrou = false; const recusa = 'Não deu para enviar a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
+  if (r.grande) { setTimeout(() => toast('A visita ficou grande demais (fotos demais). Ela fica no celular: veja em Sincronização'), 300); return; }
+  setTimeout(() => { mostrou = true; if (!M.recusada) toast(!temSinal() ? 'Visita guardada. Sai quando houver sinal' : Mon.modoLocal ? 'Visita salva neste celular' : 'Visita guardada e enviando') /* v0.6.24 · ITEM 452: sem login nada vai para a nuvem (o "sem sinal" da demonstração continua simulando o campo) */; }, 300);
   M.recusada = false; r.enviada.then(x => { if (x.ok) return; M.recusada = true; if (mostrou) toast(recusa); else setTimeout(() => toast(recusa), 320); });
 }
 /* sair agora e continuar depois (almoço): pausa, guarda no aparelho e volta ao mapa, que mostra o aviso da visita em aberto */
@@ -3837,18 +3845,19 @@ function salvarNota() {
 
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
-const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Fila de envio e conexão']];
+const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão']];
 T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 
 /* ---- Sincronização ---- */
-const filaHTML = () => { const f = DB.fila.lista(); return f.length ? f.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + fmtD(x.d.slice(0, 10)) + ' ' + x.d.slice(11, 16) + '</small></div>' + ico('nuvem', 'sp') + '</div>').join('') : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada na fila. Tudo fica salvo só neste celular.' : 'Tudo enviado.') + '</div>'; };
+/* com login, "sem sinal" é o do próprio celular; sem login, só o simulado da demonstração (revisor da v0.6.28) */
+const temSinal = () => DB.online.get() && (Mon.modoLocal || navigator.onLine !== false);
 /* v0.6.24 · ITEM 452: sem login (demonstração e, por enquanto, dentro do Cwork) nada vai para a nuvem: a tela não pode dizer "Conectado" */
-const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (DB.online.get() ? 'Conectado' : 'Sem sinal: guardando no celular'));
+const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (temSinal() ? 'Conectado' : 'Sem sinal: guardando no celular'));
 T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
   (loc ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
-  '<div id="caixa" class="caixa"></div>' + copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Na fila para enviar · ' + DB.fila.lista().length + '</div><div id="fila" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' + filaHTML() + '</div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? 'Sem login, nada vai para a nuvem: tudo fica só neste celular. Faça a cópia de segurança de vez em quando.' : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
-/* v0.4.0 · visitas guardadas no celular que a nuvem ainda não confirmou, com o motivo e "Tentar de novo" */
-const MOTIVO = { grande: 'Passa do limite da nuvem (fotos demais). Fica no celular até as fotos irem em documento próprio', 'permission-denied': 'A nuvem recusou (permissão)', unavailable: 'Sem sinal' };
+  copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.' : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
+/* v0.4.0 · por que uma visita guardada ainda não saiu; com erro, há "Tentar de novo" */
+const MOTIVO = { grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Sem permissão para enviar', unavailable: 'Sem sinal' };
 I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
 /* v0.6.3 · quanto o app ocupa no celular e quanto o navegador deixa usar (as fotos da visita em aberto agora usam esse espaço) */
 const tamTxt = b => (b >= 1e9 ? virg(b / 1e9, 1) + ' GB' : b >= 1e6 ? virg(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
@@ -3857,17 +3866,32 @@ function refEspaco() {
   if (!st || !st.estimate) { e.innerHTML = '<span>Espaço no celular</span><b>o navegador não informa</b>'; return; }
   Promise.all([st.estimate(), st.persisted ? st.persisted().catch(() => false) : Promise.resolve(false)]).then(([q, fixo]) => {
     const el = $('#esp'); if (!el) return; const livre = Math.max(0, (q.quota || 0) - (q.usage || 0));
-    el.innerHTML = '<span>Usado pelo app</span><b>' + tamTxt(q.usage || 0) + '</b><span>Ainda cabe</span><b>' + tamTxt(livre) + '</b><span>Guardado de vez</span><b>' + (fixo ? 'sim' : 'não') /* v0.6.24: o porquê e o que fazer estão na Cópia de segurança */ + '</b>';
+    el.innerHTML = '<span>Usado pelo app</span><b>' + tamTxt(q.usage || 0) + '</b><span>Ainda cabe</span><b>' + tamTxt(livre) + '</b><span>Guardado de vez</span><b>' + (fixo ? 'sim' : 'não: ' + (matchMedia('(display-mode: standalone)').matches ? 'faça a cópia de vez em quando' : 'instale o app na tela inicial')) /* v0.6.28 · ITEM 458: diz o que fazer */ + '</b>';
   }).catch(() => { const el = $('#esp'); if (el) el.innerHTML = '<span>Espaço no celular</span><b>o navegador não informa</b>'; });
 }
-function refCaixa() {
-  const el = $('#caixa'); if (!el || !SAIDA) return;
-  SAIDA.lista().then(l => { if (!$('#caixa')) return; l.sort((x, y) => (x.em < y.em ? -1 : 1));
-    el.innerHTML = l.length ? '<div class="gr" style="padding:0">Guardadas no celular, esperando a nuvem · ' + l.length + '</div><div style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden;margin-bottom:12px">' + l.map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + (x.erro ? ' · ' + esc(MOTIVO[x.erro] || 'Não enviada: ' + x.erro) : ' · aguardando a confirmação') + '</small></div>' + (x.erro === 'grande' ? '' : '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>') + '</div>').join('') + '</div>' : '';
-  }, () => { el.innerHTML = '<div class="aviso D">Não deu para ler as visitas guardadas no celular.</div>'; });
+/* v0.6.28 · ITEM 458: o que ainda espera, numa lista só e com o estado escrito. A visita da caixa de saída também passa pela
+   fila de gravação: aparece uma vez (pela caixa, que sabe o erro). Sem login nada vai para a nuvem (ITEM 452). */
+const estadoEspera = (fem, indo) => (Mon.modoLocal ? 'Salv' + fem + ' só neste celular' : 'Guardad' + fem + (!temSinal() ? ', sai quando tiver internet' : indo ? ', enviando' : ', ainda não saiu'));
+/* hora do celular (a fila guarda em UTC) */
+const diaHora = iso => { const d = new Date(iso), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+/* "Tentar de novo": com erro, ou parada sem ninguém mandando */
+const podeTentar = x => x.erro !== 'grande' && (!!x.erro || (temSinal() && !SAIDA.enviando(x.id)));
+function listaEsperaHTML(vis, falhou) {
+  const ids = {}; vis.forEach(x => { ids[x.col + '/' + x.id] = 1; });
+  const fila = DB.fila.lista().filter(x => !(x.carga && ids[x.carga.col + '/' + x.carga.id]));
+  const linhas = vis.map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + ' · ' + esc(x.erro ? MOTIVO[x.erro] || 'Não enviada: ' + x.erro : estadoEspera('a', SAIDA.enviando(x.id))) + '</small></div>' + (podeTentar(x) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>' : '') + '</div>')
+    .concat(fila.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + diaHora(x.d) + ' · ' + estadoEspera('o', true) + '</small></div></div>'));
+  return { n: linhas.length, html: linhas.join('') || (falhou ? '' : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada esperando. Tudo fica salvo só neste celular.' : 'Tudo enviado.') + '</div>') };
 }
-function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? 'Visita enviada' : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
-function refFila() { refCaixa(); refSync(); const f = $('#fila'); if (f) { f.innerHTML = filaHTML(); $('#fila-t').textContent = 'Na fila para enviar · ' + DB.fila.lista().length; const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); } }
+let esperaVez = 0;
+function refCaixa() {
+  if (!$('#fila')) return; const vez = ++esperaVez;
+  const poe = (vis, falhou) => { const el = $('#fila'), tt = $('#fila-t'); if (!el || !tt || vez !== esperaVez) return; const r = listaEsperaHTML(vis, falhou); el.innerHTML = (falhou ? '<div class="aviso D">Não deu para ler as visitas guardadas no celular.</div>' : '') + r.html; tt.textContent = falhou ? 'Esperando' : 'Esperando · ' + r.n; };
+  if (!SAIDA) { poe([]); return; }
+  SAIDA.lista().then(l => poe(l.sort((x, y) => (x.em < y.em ? -1 : 1))), () => poe([], true));
+}
+function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita enviada') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
+function refFila() { refCaixa(); refSync(); const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -3898,7 +3922,8 @@ function talsLista() {
    leva o mapa até o talhão e destaca; tocar de novo abre o talhão. Tocar no talhão do mapa escolhe a linha. */
 const TS = { sel: null };
 const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo para abrir');
-T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return '<div class="tela" data-s="tals">' + topo('Talhões', at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : '')) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div><div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div></div>'; };
+const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : ''); }; /* v0.6.28 · ITEM 455 */
+T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div><div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div></div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
 function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
@@ -3929,7 +3954,7 @@ function talEscolhe(id, doMapa) {
   desenhaTals(); const a = areaDeTalhao(t); S.mapa.fit(a.aneis && a.aneis.length ? a.aneis.flat() : a.poly, { padding: [28, 28], maxZoom: 18 });
 }
 /* dados mudaram: refaz a lista e o mapa, sem perder o foco do teclado (revisor 2) */
-function refTals() { const tl = $('#tl'); if (!tl) return; const foco = document.activeElement && tl.contains(document.activeElement); tl.innerHTML = talsLista(); desenhaTals(); if (foco) { const r = tl.querySelector('.row.sel'); if (r) r.focus({ preventScroll: true }); } }
+function refTals() { const tl = $('#tl'); if (!tl) return; const sub = $('.tela[data-s=tals] .top h1 small'); if (sub) sub.textContent = talsSub(); const foco = document.activeElement && tl.contains(document.activeElement); tl.innerHTML = talsLista(); desenhaTals(); if (foco) { const r = tl.querySelector('.row.sel'); if (r) r.focus({ preventScroll: true }); } }
 /* v0.6.12 · resumo das partes sem cultivo de uma área: "2 ruas, centro" */
 const scResumo = a => { const rs = a.ruas || [], n = rs.filter(r => !r.div && !r.pv).length, np = rs.filter(r => r.pv).length, nd = rs.some(r => r.div), pv = a.pivoId ? pivo(a.pivoId) : null, c = pv && +pv.centroM > 0;
   return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', np ? (np === 1 ? '1 estrada do pivô' : np + ' estradas do pivô') : '', nd ? 'divisas' : '', c ? 'centro' : ''].filter(Boolean).join(', '); }; /* v0.6.18: separa as ruas do talhão, as do pivô e as divisas */
@@ -4243,12 +4268,12 @@ function poligonosDoArquivo(nome, txt) {
     const x = new DOMParser().parseFromString(txt.replace(/,\s+/g, ','), 'application/xml'), tag = (el, n) => [...el.getElementsByTagNameNS('*', n)], pms = tag(x, 'Placemark');
     pms.forEach((pm, k) => { const nm = (tag(pm, 'name')[0] || {}).textContent || 'Polígono ' + (k + 1);
       tag(pm, 'Polygon').forEach(pg => { const ob = tag(pg, 'outerBoundaryIs')[0] || pg, co = tag(ob, 'coordinates')[0]; if (!co) return;
-        const a = co.textContent.trim().split(/\s+/).map(t => t.split(',').map(Number)).filter(v => v.length >= 2 && isFinite(v[0]) && isFinite(v[1])).map(v => [v[1], v[0]]); if (a.length > 2) out.push({ nome: nm.trim(), poly: fecha(a) }); }); });
+        const a = co.textContent.trim().split(/\s+/).map(t => t.split(',').map(Number)).filter(v => v.length >= 2 && isFinite(v[0]) && isFinite(v[1])).map(v => [v[1], v[0]]); if (a.length > 2) out.push({ nome: nm.trim(), poly: fecha(a), buracos: tag(pg, 'innerBoundaryIs').reduce((q, ib) => q + tag(ib, 'LinearRing').length, 0) }); }); }); /* v0.6.28 · ITEM 456 */
   } else {
     const j = JSON.parse(txt), fs = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ geometry: j, properties: {} }];
     fs.forEach((f, k) => { const g = f.geometry || {}, nm = (f.properties && (f.properties.name || f.properties.nome || f.properties.codigo)) || 'Polígono ' + (k + 1);
       const geos = g.type === 'GeometryCollection' ? g.geometries || [] : [g];
-      geos.forEach(gg => { const pols = gg.type === 'Polygon' ? [gg.coordinates] : gg.type === 'MultiPolygon' ? gg.coordinates : []; pols.forEach(pc => { const a = (pc[0] || []).filter(v => Array.isArray(v) && v[0] != null && v[1] != null).map(v => [+v[1], +v[0]]); if (a.length > 2) out.push({ nome: String(nm), poly: fecha(a) }); }); }); });
+      geos.forEach(gg => { const pols = gg.type === 'Polygon' ? [gg.coordinates] : gg.type === 'MultiPolygon' ? gg.coordinates : []; pols.forEach(pc => { const a = (pc[0] || []).filter(v => Array.isArray(v) && v[0] != null && v[1] != null).map(v => [+v[1], +v[0]]); if (a.length > 2) out.push({ nome: String(nm), poly: fecha(a), buracos: pc.length - 1 }); }); }); });
   }
   /* descarta o que não pode ser um talhão desta fazenda: coordenada impossível (UTM, lat/lng trocados), mais de 5.000 ha ou longe demais */
   const ref = D.cfg.centro || (D.areas[0] && Geo.centro(D.areas[0].poly));
@@ -4264,7 +4289,7 @@ function lerArquivo(f) {
 function usaImportado(k) {
   let P = TF.imp[k].poly; if (P.length > 60) P = Geo.simplificar(P.concat([P[0]]), 1.5).slice(0, -1); if (P.length > 80) P = Geo.simplificar(P.concat([P[0]]), 4).slice(0, -1);
   TF.cant = P.map(p => [p[0], p[1]]); TF.arcos = {}; TF.fonte = 'arquivo'; TF.mexeu = true; TF.modo = 'cantos'; const dd = $('[data-dd=modo] .ddb b'); if (dd) dd.textContent = 'Marcar cantos';
-  S.mapa.map.fitBounds(L.latLngBounds(TF.cant), { animate: false, padding: [60, 60] }); desenhoRender(); toast('Contorno importado: arraste os cantos se precisar');
+  S.mapa.map.fitBounds(L.latLngBounds(TF.cant), { animate: false, padding: [60, 60] }); desenhoRender(); const bu = TF.imp[k].buracos || 0; toast(bu ? 'Contorno importado. ' + (bu === 1 ? '1 buraco do arquivo não foi usado' : bu + ' buracos do arquivo não foram usados') + ': a área entrou inteira' : 'Contorno importado: arraste os cantos se precisar'); /* v0.6.28 · ITEM 456: só avisa */
 }
 function caminhar() {
   if (!navigator.geolocation) { toast('Este aparelho não tem GPS'); return; }
@@ -4872,7 +4897,7 @@ const culturasItens = atual => culturasTodas(atual ? [atual] : []).map(c => [c, 
 /* a cultura escrita à mão: "feijão-guandu" vira "Feijão-guandu" */
 /* revisor I3 (a): "mamao" escrito à mão vira o "Mamão" que já existe (senão o campo mostraria outra cultura ao voltar) */
 const cultEscrita = id => { const t = capital((($('#' + id) || {}).value || '').trim()); return t ? culturasTodas().find(c => Catalogo.canon(c) === Catalogo.canon(t)) || t : ''; };
-function cultOutraHTML(id, mostra) { return '<label class="fld cult-o" id="' + id + '-w"' + (mostra ? '' : ' hidden') + '><span>Nome da cultura</span><input class="inp" id="' + id + '" autocomplete="off" placeholder="Ex.: Pitaya"></label>'; }
+function cultOutraHTML(id, mostra) { return '<label class="fld cult-o" id="' + id + '-w"' + (mostra ? '' : ' hidden') + '><span>Qual é a outra cultura?</span><input class="inp" id="' + id + '" autocomplete="off" placeholder="Ex.: Pitaya"></label>'; }
 /* as pragas que valem para a área (a cultura do talhão); praga sem culturas vale para todas */
 const pragasDe = a => D.pragas.filter(p => !a || !a.cultura || Catalogo.daCultura(p, a.cultura));
 /* revisor I3 (b): o cadastro tem pragas por cultura, mas nenhuma desta cultura: avisa no Ponto (o nome da cultura pode estar escrito de outro jeito) */
@@ -5180,7 +5205,7 @@ function impPrevia() {
     (paree.length ? '<div class="gr0">Atenção: já existe praga com o mesmo nome nesta cultura</div>' + paree.map(x => '<div class="imp-l"><div class="g"><b>' + esc(x.nome) + '</b><small>Já existe "' + esc(x.ex.nome) + '" (' + esc(culturasTxt(x.ex)) + '). As duas vão aparecer no Ponto.</small></div></div>').join('') : '') +
     (atual.length ? '<div class="gr0">Já existem e recebem o que falta</div>' + atual.map(linha).join('') : '') +
     (novas.length ? '<div class="gr0">Pragas novas</div>' + novas.map(linha).join('') : '') + (nada ? '<div class="aviso">O cadastro já está igual à planilha. Nada para gravar.</div>' : '') + '</div>' +
-    '<div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr' + (nada ? ' des' : '') + '" data-act="impGrava">' + ico('importar') + 'Gravar ' + plural(novas.length + atual.length, 'praga', 'pragas') + '</button></div>');
+    '<div class="rodape">' + (nada ? '<button class="btn" data-act="fecha">Fechar</button>' : '<button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="impGrava">' + ico('importar') + 'Gravar ' + plural(novas.length + atual.length, 'praga', 'pragas') + '</button>') + '</div>'); /* v0.6.28 · ITEM 462 */
 }
 function impGrava() {
   const pl = IMP.plano; if (!pl || IMP.gravando) return; IMP.gravando = true; let n = 0;
@@ -5751,7 +5776,7 @@ const Copia = (function () {
   /* frase do que há para guardar: "2 visitas, a visita em aberto do TD03 e 1 anotação ou cadastro" */
   function frase(r, nomeArea) {
     const p = []; if (r.tudo) p.push('tudo o que está só neste celular (' + fraseTudo(r.tudoCols) + ')');
-    if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita esperando a nuvem' : ' visitas esperando a nuvem'));
+    if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita guardada' : ' visitas guardadas'));
     if (r.aberta) p.push('a visita em aberto' + (nomeArea ? ' do ' + nomeArea : ''));
     if (r.fila) p.push(r.fila + (r.fila === 1 ? ' anotação ou cadastro na fila' : ' anotações ou cadastros na fila'));
     return junta(p);
@@ -6223,11 +6248,12 @@ async function iniciar(op) {
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
-  SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria() }); SAIDA.reenviar();
+  SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria(), saiu: () => refCaixa() }); SAIDA.reenviar();
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
   /* manda de novo quando o sinal volta; e o aviso do mapa acompanha o que outra aba guardou */
-  window.addEventListener('online', () => SAIDA.reenviar().then(refCaixa));
+  window.addEventListener('online', () => { refFila(); SAIDA.reenviar().then(refCaixa); });
+  window.addEventListener('offline', () => refFila());
   window.addEventListener('storage', ev => { if (ev.key === 'monitoramento-atividade') avisoAberta(); });
   /* v0.6.4 · cópia de segurança: arquivo escolhido em "Abrir uma cópia"; regra da bateria (só onde o navegador informa) */
   $('#copin').addEventListener('change', ev => copiaEscolhida(ev.target.files && ev.target.files[0]));
