@@ -26,7 +26,7 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  conf(await p.evaluate(() => VERSAO) === '0.6.67', 'versão 0.6.67');
+  conf(/^0\.6\.(6[7-9]|[7-9]\d)$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.67 ou mais nova'); /* v0.6.68: a versão sobe */
   /* ---- a porta */
   const u = await p.evaluate(() => window.CworkPonteMonitoramento && window.CworkPonteMonitoramento.usuario());
   conf(!!u && u.nome === 'Joana Silva' && !!u.uid, 'a porta do Monitoramento diz quem entrou (' + JSON.stringify(u) + ')');

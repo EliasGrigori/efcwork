@@ -230,6 +230,8 @@ function csBaixo() {
 /* ---------- desenhar ---------- */
 function render() {
   const app = $('#app'); if (!app) return;
+  /* v0.6.69 · a abertura do index.html fica até o app estar pronto (não recomeça o movimento); o aviso de outra aba vai dentro dela */
+  if (!S.pronto && app.querySelector('#ab')) { const ab = app.querySelector('#ab'); let pr = ab.querySelector('.cs-preso'); if (S._bancoPreso && !pr) { pr = document.createElement('small'); pr.className = 'cs-preso'; pr.textContent = 'Outra aba ou janela do ' + APP_NOME + ' ainda está na versão anterior. Para terminar de abrir, toque em Atualizar nela ou feche-a.'; ab.appendChild(pr); } else if (!S._bancoPreso && pr) pr.remove(); return; }
   if (!S.pronto) { app.innerHTML = '<div class="cs-carregando">' + ic('broto') + '<span>Abrindo o ' + APP_NOME + '…</span>' + (S._bancoPreso ? '<small class="cs-preso">Outra aba ou janela do ' + esc(APP_NOME) + ' ainda está na versão anterior. Para terminar de abrir, toque em Atualizar nela ou feche-a.</small>' : '') + '</div>'; return; } /* v0.6.38 */
   if (!S.user || enTrocaPendente()) { app.innerHTML = enTela(); /* v0.6.29: a pessoa nova cria a senha antes de ver o app */ try { enDepois(); } catch (e) { console.error(e); } return; }
   const ar = csArea(S.rota.area), f = TELAS[ar.id];

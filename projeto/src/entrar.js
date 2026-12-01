@@ -86,17 +86,22 @@ function enGuardaCache() {
   try { Store.set('cw-entrar', JSON.stringify(c)); } catch {}
 }
 const EN_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', EN_IDA = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg>';
+/* v0.6.68 (efeito da opção 2, escolhido em 01/12 18:08): os quatro símbolos da família (Cwork, Monitoramento, Vértice e Sabiá),
+   grandes, dourados e apagados, no fundo da arte, atrás da palavra, da foto e dos avisos; entram uma vez. A caixa não muda. */
+/* texto fixo (sem variáveis dentro do HTML: t_html_seg) */
+const EN_FAMILIA = '<div class="en-familia" aria-hidden="true"><i class="f0" style="--i:0"><svg viewBox="0 0 48 48"><path d="M24 44V24" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M24 26C24 16 17 11 8 11c0 9 6 15 16 15z" fill="currentColor"/><path d="M24 22C24 12 31 7 40 7c0 9-6 15-16 15z" fill="currentColor"/></svg></i><i class="f1" style="--i:1"><svg viewBox="0 0 48 48"><path d="M24 43s-13-11-13-22a13 13 0 0 1 26 0c0 11-13 22-13 22z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="21" r="4.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></i><i class="f2" style="--i:2"><svg viewBox="0 0 48 48"><path d="M24 7 6 40h36z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></i><i class="f3" style="--i:3"><svg viewBox="0 0 48 48"><path d="M7 31c2-10 10-16 19-16 3 0 6 1 8 3l8-2-5 6c1 2 1 4 1 6 0 8-7 13-15 13-5 0-9-2-12-5l-9 3 5-8z" fill="currentColor"/></svg></i></div>';
+const enFamilia = () => EN_FAMILIA;
 function enArte(c, escuro) {
   const ft = c.foto ? '<div class="en-ft' + (c.recorte ? '' : ' moldura') + '" data-px="14"><img src="' + c.foto + '" alt="">' + (c.recorte ? '<i class="en-br"></i>' : '') + '</div>' : '';
   if (escuro) {
     const n = c.palavra.length, meio = Math.ceil(n / 2);
     const pal = cls => '<div class="en-pal' + cls + '" aria-hidden="true">' + c.palavra.split('').map((l, i) => (i === meio && n > 6 ? '<br>' : '') + '<span style="--i:' + i + '">' + esc(l) + '</span>').join('') + '</div>';
     const fx = c.faixa.map(x => '<span>' + esc(x) + '</span>').join('');
-    return '<div class="en-fundo"></div><canvas class="en-polen" aria-hidden="true"></canvas>' + enDiz() + pal('') + ft + /* v0.6.14 (13/11): a palavra fica só atrás da foto, sem cortar o rosto */
+    return '<div class="en-fundo"></div>' + enFamilia() + '<canvas class="en-polen" aria-hidden="true"></canvas>' + enDiz() + pal('') + ft + /* v0.6.14 (13/11): a palavra fica só atrás da foto, sem cortar o rosto */
       '<div class="en-faixa" aria-hidden="true"><div>' + fx + '</div></div><i class="en-luz"></i>';
   }
   const pos = ['a', 'b', 'c'];
-  return '<div class="en-fundo"></div><canvas class="en-polen" aria-hidden="true"></canvas>' + enDiz() + '<div class="en-arco" data-px="5"></div>' + ft +
+  return '<div class="en-fundo"></div>' + enFamilia() + '<canvas class="en-polen" aria-hidden="true"></canvas>' + enDiz() + '<div class="en-arco" data-px="5"></div>' + ft +
     c.avisos.map((x, i) => '<div class="en-chip ' + pos[i] + '" data-px="' + [18, 22, 16][i] + '" aria-hidden="true"><i class="' + (i === 1 ? 'ida' : 'ok') + '">' + (i === 1 ? EN_IDA : EN_OK) + '</i><span><b>' + esc(x[0]) + '</b><small>' + esc(x[1] || '') + '</small></span></div>').join('');
 }
 /* v0.6.14 (Modelo 4 · Pólen, escolhido em 13/11/2026): uma linha diz o que é o app; entra palavra por palavra saindo do desfoque */

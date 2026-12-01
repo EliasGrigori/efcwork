@@ -1,9 +1,10 @@
-# Monitoramento · v0.7.0
+# Monitoramento · v0.7.1
 
 Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
 
 - Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
 - Imagens de satélite: Esri World Imagery (atribuição no mapa).
+- Novidades da v0.7.1: a abertura da família (ícone novo com o pino, tela do Android azul-noite e a fusão dos símbolos ao abrir).
 - Novidades da v0.7.0 (a Ligação): dentro do Cwork, entra com o login do Cwork e mostra os talhões do cadastro (só leitura); o desenho do talhão e as visitas ficam no celular, num banco de cada pessoa; aberto sozinho, continua a demonstração.
 - Novidades da v0.6.31: só textos e ajustes do PC: "Avisar a equipe" diz que só vale com a nuvem; frases mais claras (Semana, cor do mapa, hectares informados e medidos no mapa); o Salvar da Nova praga diz o que falta; no PC, "Atividades" na barra lateral e a Semana com no máximo 720 px.
 - Novidades da v0.6.30: pragas do dia por cultura (o Ponto abre só elas, com "Mais pragas"); "ponto" em todos os números; dias por extenso e a situação escrita na Semana; triângulo no talhão em Dano; letras e cinza mais fortes para o sol; fechar o Ponto com números pergunta antes.
