@@ -22,8 +22,8 @@ O Elias disse: "o ideal é a gente fazer o que ficou pendente da última convers
 | 1 | PUBLICADA (30/11 16:46, efcwork 3947084, ITENS 489 a 499): Monitoramento v0.6.24 · dados seguros: 452 (demonstração diz "Salvo só neste celular"; cópia leva tudo; armazenamento persistente) e 453 (nome do banco fixo; mensagens para cópia de outro banco) | Opus 5.5 · alto |
 | 2 | PUBLICADA (30/11 19:5x, ITENS 500 a 507 aprovados): v0.6.25 · pivô em 2 etapas (Fixar) e as partes (código digitado, cultura, Em pousio, hectares digitados, até 12); contrato e Ajustar saíram | Opus 5.5 · alto |
 | 2b | PUBLICADA (01/12 07:1x, ITENS 508 a 511 aprovados): v0.6.26 · Dividir uma parte do pivô que já existe (2 ou 3 partes, código, cultura, pousio, hectares; a parte antiga desativada com motivo e histórico). Escolhida em 30/11 20:0x (print do PIVÔ 02C: fatia; a fatia vazia com código, Em pousio). A calibração saiu (a medida parece precisa) | Opus 5.5 · médio |
-| 3 | v0.6.27 · Retomar o desenho (438) e hectares cultivados (439) | Opus 5.5 · médio |
-| 4 | v0.6.28 · consertos pequenos 454, 455, 456, 457, 458, 462, 463, 471 (em 454, o rótulo "Qual é a outra cultura?") | Sonnet 5.5 · médio |
+| 3 | PUBLICADA (01/12 09:0x, ITENS 512 a 515): v0.6.27 · Retomar o desenho (438) e hectares nas listas: os DIGITADOS (439 mudado por questionário em 01/12) | Opus 5.5 · médio |
+| 4 | PRÓXIMA (conversa nova, decidida 01/12): v0.6.28 · consertos pequenos 454, 455, 456, 457, 458, 462, 463, 471 (em 454, o rótulo "Qual é a outra cultura?") | Sonnet 5.5 · médio |
 | 5 | v0.6.29 · campo: 465 a 470, 472, 475, 476 (pode dividir em duas) | Opus 5.5 · médio |
 | 6 | v0.6.30 · textos e PC: 474, 477, 478 | Sonnet 5.5 · médio |
 | fora | 459 limpar features.csv e mapeamento; 460 fontes embutidas e termos do Esri; 461 arquivo LICENCAS; 464 o lugar da demonstração é do Elias? | Sonnet 5.5 · baixo |

@@ -1127,7 +1127,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.26';
+const VERSAO = '0.6.27';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -3012,6 +3012,9 @@ const talhaoAtivo = t => t.ativo !== false && !t.fim;
 const UTIL_CACHE = new Map();
 function utilCache(t, ruas, cen, an) { const k = t.geo + '|' + JSON.stringify(ruas) + '|' + (cen ? cen.c.join(',') + ':' + cen.r : ''); if (UTIL_CACHE.has(k)) return UTIL_CACHE.get(k);
   let u = Cultivo.util(an, ruas, cen); if (u && !(u.m2.fora >= 1)) u = null; if (UTIL_CACHE.size > 400) UTIL_CACHE.clear(); UTIL_CACHE.set(k, u); return u; }
+/* v0.6.25: vale o hectare digitado (o do talhão, o mesmo do cadastro do Cwork). Um "contrato" digitado antes da v0.6.25 (contratoHa,
+   guardado no pivô) ainda vale até a parte ser salva no editor novo (aí o talhão ganha haHist e o número passa para ele) */
+const haDig = t => { if (t && Array.isArray(t.haHist) && t.haHist.length) return +t.hectares || 0; const pv = t && t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null, c = pv && pv.contratoHa && t.id ? +pv.contratoHa[t.id] : 0; return c > 0 ? c : +t.hectares || 0; };
 function areaDeTalhao(t) {
   const an = Geo.decodifica(t.geo), pg = t.pivoGeo || null, haDes = t.geoHa != null ? t.geoHa : +Geo.areaHaAneis(an).toFixed(2);
   /* v0.6.12 · ITEM 344 (b): ruas e centro do pivô saem da área. Os hectares passam a ser os cultivados (a mesma proporção sobre os
@@ -3019,7 +3022,7 @@ function areaDeTalhao(t) {
   const pv = pg ? pivo(pg.pivoId) : null, ruas = Cultivo.ruasDe(t).concat(pg && pv ? Cultivo.ruasSetor(pv, pg.rumo0, pg.rumo1) : []), /* v0.6.18: estradas do pivô e das divisas */ cen = pv && +pv.centroM > 0 && pv.centro ? { c: pv.centro, r: +pv.centroM } : null;
   const u = (ruas.length || cen) && an.length ? utilCache(t, ruas, cen, an) : null, ha = u && u.m2.desenho > 0 ? +(haDes * u.m2.util / u.m2.desenho).toFixed(2) : haDes;
   return { id: t.id, nome: t.codigo, tipo: pg ? 'setor' : 'talhao', pivoId: pg ? pg.pivoId : null, rumo0: pg ? pg.rumo0 : null, rumo1: pg ? pg.rumo1 : null,
-    poly: an[0] || [], aneis: an, ha, haDesenho: haDes, util: u ? u.aneis : null, semCult: u && u.fora.length ? u.fora : null, ruas, hectares: t.hectares, cultura: capital(t.cultura), variedade: capital(t.variedade),
+    poly: an[0] || [], aneis: an, ha, haDig: (h => (h > 0 ? h : ha))(haDig(t)), /* v0.6.27 · ITEM 439: o que as listas e o mapa mostram (o digitado; sem ele, o do desenho) */ haDesenho: haDes, util: u ? u.aneis : null, semCult: u && u.fora.length ? u.fora : null, ruas, hectares: t.hectares, cultura: capital(t.cultura), variedade: capital(t.variedade),
     metodologia: t.metodologia || 'padrao', prazoDias: t.prazoDias || 7, fazenda: t.fazenda || '', pivo: t.pivo || '' };
 }
 /* v0.6.2 · forma que aparece no mapa (o que fica gravado não muda):
@@ -3333,7 +3336,7 @@ const refGeral = () => { if (S.mapa && $('#fsum')) { filtroGeral(); desenhaGeral
 function resumoHTML(a) {
   const v = Sev.ultimaVisita(D.visitas, a.id), est = estado(a), noMapa = ['mapa', 'pivo'].includes(S.stack[S.stack.length - 1].t), x = noMapa ? indDoFiltro(a, v) : piorInd(a, v);
   const lei = v && x ? Sev.resultado(v, x.ind, a.metodologia) : { v: null, n: null }, nv = noMapa ? nivelFiltro(a, S.indG) : est.nivel;
-  return '<div class="grip"></div><div class="sh-h"><div style="flex:1;min-width:0"><h2>' + esc(a.nome) + '</h2><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + ' · ' + virg(a.ha) + ' ha' + (v ? ' · ' + v.pontos.length + (v.pontos.length === 1 ? ' planta' : ' plantas') : '') + '</small></div><span class="pil ' + nv + '">' + NOMESEV[nv] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
+  return '<div class="grip"></div><div class="sh-h"><div style="flex:1;min-width:0"><h2>' + esc(a.nome) + '</h2><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + ' · ' + virg(a.haDig || a.ha) + ' ha' + (v ? ' · ' + v.pontos.length + (v.pontos.length === 1 ? ' planta' : ' plantas') : '') + '</small></div><span class="pil ' + nv + '">' + NOMESEV[nv] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
     '<div class="sh-b">' + (v && x && lei.v != null ? regua(lei.v, lei.ind || x.ind, x.nome + (Sev.tipoDe(x.ind) === 'media' ? ' · média de ' : ' · em ') + lei.amostras + (lei.amostras === 1 ? ' planta' : ' plantas'), a) : (v ? '<div style="color:var(--atx3)">' + (nv === 'S' ? 'Nesta visita não foi avaliada nenhuma praga com Controle e Dano.' : 'Este indicador não foi avaliado nesta visita.') + '</div>' : '<div style="color:var(--atx3)">Sem visita registrada.</div>')) +
     '<div class="kv"><span>Última visita</span><b>' + (v ? (est.dias === 0 ? 'hoje' : est.dias === 1 ? 'ontem' : 'há ' + est.dias + ' dias') + ' (' + fmtD(v.data) + ')' : '—') + '</b><span>Próxima</span><b>' + (v ? prox(est.venc) : 'agora') + '</b></div></div>' +
     '<div class="sh-f"><div class="lin"><button class="btn" data-act="abrir" data-v="' + esc(a.id) + '">' + ico('mapa') + 'Abrir ' + (a.tipo === 'setor' ? 'setor' : 'talhão') + '</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>';
@@ -3483,7 +3486,7 @@ function dadosMon(a, dia) {
   const hs = v => (v.pontos || []).map(p => horaPt(p.hora)).filter(Boolean).sort();
   /* revisor 12: o começo é o mais cedo e o fim é o mais tarde (não a última amostra da lista) */
   const ini = vs.map(v => horaDe(v.inicio) || hs(v)[0] || '').filter(Boolean).sort()[0] || '', fim = vs.map(v => horaDe(v.fim) || hs(v).pop() || '').filter(Boolean).sort().pop() || '';
-  return { n, tempo, dist, porAm: n ? tempo / n : 0, dens: n ? a.ha / n : 0, pes: dia.pes.map(q => q.nome), ini, fim };
+  return { n, tempo, dist, porAm: n ? tempo / n : 0, dens: n ? (a.haDig || a.ha) / n : 0, pes: dia.pes.map(q => q.nome), ini, fim };
 }
 function cartaoMon(a, dia) {
   const d = dadosMon(a, dia), pl = (n, s, p) => n + ' ' + (n === 1 ? s : p);
@@ -3505,7 +3508,7 @@ const GUARDA = 'monitoramento-atividade';
 /* a trilha do motor vira trechos: depois de pausa, lacuna ou salto aceito começa um trecho novo (o mapa não liga a reta) */
 const trechosDe = tr => { const out = []; tr.forEach(q => { if (q[3] || !out.length) out.push([]); out[out.length - 1].push([q[0], q[1]]); }); return out; };
 const hm = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s % 60).padStart(2, '0'); };
-T.monitorar = p => { const a = area(p.id); return '<div class="tela" data-s="mon">' + topo('Monitorando ' + a.nome, a.cultura + ' · ' + virg(a.ha) + ' ha', '<button class="ib" data-act="fim" aria-label="Finalizar">' + ico('check') + '</button>') +
+T.monitorar = p => { const a = area(p.id); return '<div class="tela" data-s="mon">' + topo('Monitorando ' + a.nome, a.cultura + ' · ' + virg(a.haDig || a.ha) + ' ha', '<button class="ib" data-act="fim" aria-label="Finalizar">' + ico('check') + '</button>') +
   '<div class="faixa-sync mon-fx"><div class="mon-l1"><i class="dot" id="gdot"></i><b id="gst">Procurando o GPS</b><span class="cnt"><span><b id="mi">0</b><i id="mil"> pontos</i></span><span><b id="md">0</b> m</span><span><b id="mtm">00:00</b> dentro</span></span></div>' +
   '<div class="mon-l2" id="gsub">GPS ligado, gravando · tela acesa até Finalizar</div></div>' +
   '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-dist" id="mdist" hidden><b></b><small></small></div><div class="sobre mon-ctl"><button class="ib" data-act="centra" aria-label="Centralizar em mim">' + ico('gps') + '</button><button class="ib" data-act="travar" aria-label="Travar a tela">' + ico('trava') + '</button></div>' +
@@ -3878,9 +3881,6 @@ const codigoNoPadrao = n => /^[A-Z]+\s*\d{2}/.test(String(n || '').toUpperCase()
    dois hectares: o do documento (digitado) e o do desenho, com aviso quando passam de 5% de diferença (ITEM 204). */
 /* v0.6.18 · ITEM 403: com partes sem cultivo, a diferença é do cultivado contra os hectares digitados */
 const haParaDif = t => { if (!t.geo) return t.geoHa; const ar = areaDeTalhao(t); return ar && ar.util ? ar.ha : t.geoHa; };
-/* v0.6.25: vale o hectare digitado (o do talhão, o mesmo do cadastro do Cwork). Um "contrato" digitado antes da v0.6.25 (contratoHa,
-   guardado no pivô) ainda vale até a parte ser salva no editor novo (aí o talhão ganha haHist e o número passa para ele) */
-const haDig = t => { if (t && Array.isArray(t.haHist) && t.haHist.length) return +t.hectares || 0; const pv = t && t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null, c = pv && pv.contratoHa && t.id ? +pv.contratoHa[t.id] : 0; return c > 0 ? c : +t.hectares || 0; };
 const difHa = t => { const h = haDig(t); return t.geoHa && h ? (haParaDif(t) - h) / h : 0; };
 const FONTE = { gpsp: 'GPS, onde você estava', cantos: 'cantos marcados no mapa', gps: 'caminhando a borda com o GPS', pivo: 'setor de pivô', arquivo: 'arquivo importado' };
 const cmpCod = (a, b) => String(a.codigo || '').localeCompare(String(b.codigo || ''), 'pt-BR', { numeric: true });
@@ -3892,7 +3892,7 @@ function talsLista() {
     const sel = TS.sel === t.id;
     return '<button class="row' + (sel ? ' sel' : '') + '" data-act="talAb" data-v="' + esc(t.id) + '"' + (sel ? ' aria-current="true"' : '') + '>' + miniForma(sem ? null : areaDeTalhao(t), null) + '<div class="g"><b>' + esc(t.codigo) + '</b><small>' + (sel ? TAL_DICA() : esc([capital(t.cultura), t.pivo].filter(Boolean).join(' · '))) + '</small></div>' +
       (sem ? '<span class="tal-tag sem">Sem lugar no mapa</span>' : Math.abs(d) > .05 ? '<span class="tal-tag dif">Desenho ' + virg(t.geoHa, 1) + ' ha</span>' : '') +
-      '<span class="tal-ha">' + virg(t.hectares || 0, 1) + ' ha</span>' + ico('dir', 'sp') + '</button>'; }).join('');
+      '<span class="tal-ha">' + virg(haDig(t) || (sem ? 0 : areaDeTalhao(t).ha), 1) + ' ha</span>' /* v0.6.27 · revisor 11: o mesmo número do mapa */ + ico('dir', 'sp') + '</button>'; }).join('');
 }
 /* v0.6.6 · lista lateral como na Cropwise: o mapa com todos os talhões (em cima no celular, ao lado no PC); tocar na linha
    leva o mapa até o talhão e destaca; tocar de novo abre o talhão. Tocar no talhão do mapa escolhe a linha. */
@@ -3909,7 +3909,7 @@ function desenhaTals(primeiro) {
   const m = S.mapa; if (!m || !$('#tsmm')) return; const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */
   if (TS.sel && !at.some(a => a.id === TS.sel)) TS.sel = null; /* revisor 6: o talhão escolhido sumiu (apagado em outro aparelho) */
   m.limpar(!primeiro);
-  m.areas(at, { estado: a => ({ nivel: a.id === TS.sel ? 'A' : 'X', rot: virg(a.ha, 1) + ' ha' }), sel: TS.sel, esmaecer: a => TS.sel && a.id !== TS.sel, onClick: a => talEscolhe(a.id, true) });
+  m.areas(at, { estado: a => ({ nivel: a.id === TS.sel ? 'A' : 'X', rot: virg(a.haDig || a.ha, 1) + ' ha' }), sel: TS.sel, esmaecer: a => TS.sel && a.id !== TS.sel, onClick: a => talEscolhe(a.id, true) });
 }
 /* marca ou desmarca uma linha no lugar (revisor 4: sem recriar a lista, o fundo e o texto trocam suave) */
 function marcaLinha(id, on) {
@@ -3961,6 +3961,7 @@ const pfPtAjusta = () => { while (PF.pt.length < PF.n) PF.pt.push(ptNova(PF.pt.l
 const pfPivoCen = () => (PF.etapa === 1 || !PF.cen ? (c => [c.lat, c.lng])(S.mapa.map.getCenter()) : PF.cen);
 T.piv = p => {
   if (!(p && p.id && pivCarrega(p.id))) Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cortes: cortesIguais(3), mexeu: false, etapa: 1, cen: null, pt: [], tentou: false, divM: 0, divM0: 0, divRuim: false, motivo: '', cenAntes: null, sair: false }); /* revisor 1: nada da edição passa para o novo */
+  if (p && p.retomar) PF.retomado = desAplica(PF, 'piv'); /* v0.6.27 · ITEM 438 */
   pfPtAjusta();
   return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '') + '<div class="passos" id="pf-pas"></div><div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div></div>' +
     '<div id="pf-corpo" style="display:flex;flex-direction:column;gap:12px"></div></div><div class="rodape" id="pf-rod"></div><div class="sheet" id="sh"></div></div>';
@@ -4066,9 +4067,10 @@ function desenhaKvPiv() {
 }
 I.piv = n => {
   S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
-  if (PF.id) { PF.etapa = 2; PF.cen = PF.centro0.slice(); ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); }
+  if (PF.retomado) { PF.retomado = false; PF.mexeu = PF.mexeu || !!PF.id; if (PF.cen) ma.setView(PF.cen, 16, { animate: false }); }
+  else if (PF.id) { PF.etapa = 2; PF.cen = PF.centro0.slice(); ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); }
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); }
-  pivGuarda(); pfCorpo();
+  pivGuarda(); pfCorpo(); setTimeout(desMarcaBase, 0);
 };
 /* Fixar: o centro fica guardado; Mudar o lugar: volta para a etapa 1 com o centro na mira */
 function pfFixa() {
@@ -4112,11 +4114,12 @@ T.tal = p => { if (p && (p.alvo === 'fazenda' || p.alvo === 'estrutura')) { cons
     motivo: '', avisou80: false, pilha: [], extrasMexeu: false, outros: t && t.geo ? Geo.decodifica(t.geo).slice(1) : [], ruas: t ? Cultivo.ruasDe(t).filter(r => r.pts.length > 1) : [], /* v0.6.16: revisor I1, I4 e I5 */
     cant: t && t.geo ? Geo.decodifica(t.geo)[0] : [], arcos: {}, ladoSel: null, arcoLarg: null, modo: t && t.pivoGeo ? 'setor' : 'cantos', andando: false, trilha: [], pivoId: t && t.pivoGeo ? t.pivoGeo.pivoId : (D.pivos[0] || {}).id || null, r0: t && t.pivoGeo ? t.pivoGeo.rumo0 : 0, r1: t && t.pivoGeo ? t.pivoGeo.rumo1 : 90, fonte: t && t.geoFonte || 'cantos', voou: false, voouBom: false });
   const ac = arcosLe(t); if (ac && !t.pivoGeo) { TF.cant = ac.cant; TF.arcos = ac.arcos; } /* v0.6.17: os cantos e as curvas guardados */
+  TF.retomado = !!(p && p.retomar && desAplica(TF, 'tal')); /* v0.6.27 · ITEM 438 */
   return '<div class="tela" data-s="tal">' + topo(t ? 'Desenho do ' + t.codigo : 'Novo talhão', '') + '<div class="passos" id="pas"></div><div id="tcorpo" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div><div class="rodape" id="trod"></div><div class="sheet" id="sh"></div></div>'; };
 I.tal = n => {
   S.stack[S.stack.length - 1].guard = () => { if (ehEst() ? (TF.mexeu || (!TF.eid && (TF.cant.length || (TF.alvo === 'estrutura' && (($('#t-n') && $('#t-n').value.trim()) || TF.nome))))) : (!TF.id && (TF.nome || TF.cant.length) || TF.id && TF.mexeu)) { sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar o que você preencheu?</h2></div><div class="sh-b"><div style="color:var(--atx2)">' + (ehEst() ? (TF.eid ? 'O novo lugar ainda não foi salvo.' : 'A estrutura ainda não foi salva.') : TF.id ? 'O novo lugar ainda não foi salvo.' : 'O talhão ainda não foi salvo.') + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; } return false; };
   n._fim = () => { if (TF.gps != null && navigator.geolocation) navigator.geolocation.clearWatch(TF.gps); TF.gps = null; TF.andando = false; euDesliga(); };
-  TF.mexeu = false; tPasso();
+  TF.mexeu = !!TF.retomado; TF.retomado = false; tPasso(); setTimeout(desMarcaBase, 0); /* v0.6.27: retomado conta como não salvo */
 };
 function tPasso() {
   { const tt = $('#toast'); if (tt && tt.classList.contains('on')) { clearTimeout(toastT); tt.classList.remove('on'); } } /* crítico 2-4: o aviso do editor não vai para o Revisar */
@@ -4670,7 +4673,7 @@ const AT_DIAS = 30;
 const semAcento = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const atBate = (...ts) => { const q = semAcento(AT.busca).trim(); return !q || ts.some(t => semAcento(t).indexOf(q) >= 0); };
 const plantasTxt = n => n + (n === 1 ? ' planta' : ' plantas');
-const haCult = a => virg(a.ha) + ' ha' + (a.cultura ? ' · ' + a.cultura : '');
+const haCult = a => virg(a.haDig || a.ha) + ' ha' /* v0.6.27 · ITEM 439: os digitados */ + (a.cultura ? ' · ' + a.cultura : '');
 /* nome do dia no cabeçalho: Hoje, Ontem, ou "sex, 21/11" */
 function atDiaTxt(d) {
   const n = Sev.diasDesde(d, hojeStr());
@@ -4718,7 +4721,7 @@ function atTabelaHTML() {
   const cmpNome = (x, y) => String(x.a.nome).localeCompare(String(y.a.nome), 'pt-BR', { numeric: true });
   const cmp = { nome: cmpNome, ult: (x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : cmpNome(x, y)), amo: (x, y) => y.n - x.n || cmpNome(x, y), sit: (x, y) => AT_PESO[x.nivel] - AT_PESO[y.nivel] || cmpNome(x, y) }[AT.ord];
   l.sort((x, y) => (AT.inv ? -1 : 1) * cmp(x, y));
-  const ha = l.reduce((s, r) => s + (+r.a.ha || 0), 0);
+  const ha = l.reduce((s, r) => s + (+(r.a.haDig || r.a.ha) || 0), 0);
   const th = (k, t, cl) => '<th class="' + (cl || '') + '" aria-sort="' + (AT.ord === k ? ((k === 'nome' || k === 'sit') !== AT.inv ? 'ascending' : 'descending') : 'none') + '"><button data-act="atOrd" data-v="' + k + '"' + (AT.ord === k ? ' class="on"' : '') + '>' + t + (AT.ord === k ? ico('desce', 'at-s' + (AT.inv ? ' inv' : '')) : '') + '</button></th>';
   const tot = '<div class="gr">' + l.length + (l.length === 1 ? ' talhão · ' : ' talhões · ') + virg(ha) + ' ha</div>';
   if (!D.areas.length) return '<div class="at-vazio">Nenhum talhão com lugar no mapa ainda.</div>'; /* revisor 9 */
@@ -5210,7 +5213,7 @@ function amLimpa(c) {
 }
 const amostragem = () => amLimpa(D.cfg);
 /* mínimo de pontos de uma área: hectares ÷ hectares por ponto, para cima; pelo menos 1 */
-const pontosMin = (a, am) => Math.max(1, Math.ceil((+(a && a.ha) || 0) / (am || amostragem()).haPorPonto - 1e-9));
+const pontosMin = (a, am) => Math.max(1, Math.ceil((+(a && (a.haDig || a.ha)) || 0) / (am || amostragem()).haPorPonto - 1e-9)); /* v0.6.27: sobre os hectares digitados */
 /* os parâmetros da visita em andamento: fixados no começo (mudar a configuração no meio não muda a visita aberta) */
 const amVisita = () => M.amostra || (M.amostra = amostragem());
 const amDaGuardada = g => (g && g.amostra ? amLimpa(g.amostra) : amostragem());
@@ -5270,7 +5273,7 @@ function pragaPontoHTML(g, c) {
 /* resumo da amostragem no Finalizar (só avisa) */
 function amostraFinal() {
   const am = amVisita(), n = M.pontos.length, min = pontosMin(M.a, am), perto = pontosPerto(M.pontos, am.metrosEntre), out = [];
-  if (n && n < min) out.push('<div class="aviso C">' + (min - n === 1 ? 'Falta 1 ponto' : 'Faltam ' + (min - n) + ' pontos') + ' para o mínimo deste talhão (' + min + ' para ' + virg(M.a.ha) + '\u00a0ha, 1 ponto a cada ' + haTxt(am.haPorPonto) + '\u00a0ha). Dá para salvar assim se você percorreu a área inteira: o caminho fica no mapa.</div>');
+  if (n && n < min) out.push('<div class="aviso C">' + (min - n === 1 ? 'Falta 1 ponto' : 'Faltam ' + (min - n) + ' pontos') + ' para o mínimo deste talhão (' + min + ' para ' + virg(M.a.haDig || M.a.ha) + '\u00a0ha, 1 ponto a cada ' + haTxt(am.haPorPonto) + '\u00a0ha). Dá para salvar assim se você percorreu a área inteira: o caminho fica no mapa.</div>');
   if (perto) out.push('<div class="aviso C">' + (perto === 1 ? '1 ponto ficou' : perto + ' pontos ficaram') + ' a menos de ' + am.metrosEntre + ' m do anterior.</div>');
   return out.join('');
 }
@@ -5619,6 +5622,77 @@ function pivSemCultDesenha(m, cen, partes) {
   partes.forEach((q, k) => { const t = D.talhoes.find(x => x.id === PF.setIds[k]), ruas = (t ? Cultivo.ruasDe(t) : []).concat(Cultivo.ruasDoPivo(pv), PF.divM > 0 ? Cultivo.divisas(cen, R, q.rumo0, q.rumo1, PF.divM) : []), cn = +pv.centroM > 0 ? { c: cen, r: +pv.centroM } : null;
     if (!ruas.length && !cn) return; const u = Cultivo.util([q.poly], ruas, cn); (u ? u.fora : []).forEach(f => L.polygon(f, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo)); });
 }
+
+/* ===== desenho.js ===== */
+/* Monitoramento · desenho.js — v0.6.27 · ITEM 438: guardar o desenho em andamento e oferecer "Retomar" (como a visita, regra 7).
+   O que fica guardado (localStorage, chave DESENHO): o editor do talhão (TF, só talhão, não fazenda nem estrutura) ou o editor do pivô (PF),
+   quando o que está na tela é diferente do que abriu. A cada 1,5 s e quando o app vai para o fundo. Saindo do editor (salvou, descartou ou
+   cancelou), o guardado some. Ao abrir o app, depois da visita em aberto (que tem a preferência), pergunta "Continuar o desenho do X?".
+   No celular e no PC (escolha do Elias, 01/12). Pequeno: só números e textos, sem fotos. */
+const DESENHO = 'monitoramento-desenho';
+const DES_FORA = { gps: 1, andando: 1, imp: 1, pilha: 1, voou: 1, voouBom: 1, voando: 1, avisou80: 1, tentou: 1, sair: 1, dv: 1, cenVivo: 1, mapaGiro: 1, mexeuMapa: 1, ladoSel: 1, arcoLarg: 1 }; /* revisor 7: girar ou mexer no mapa não é mudança do desenho */ /* o que não se guarda (vivo só nesta tela) */
+/* só números, textos e listas e objetos simples: peças do mapa (camadas, marcadores) ficam de fora */
+const desCopia = o => JSON.parse(JSON.stringify(o, (k, v) => (k && DES_FORA[k]) || (v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) ? undefined : v)); /* a mesma lista em dois campos continua nos dois */
+const DES = { base: null, ativo: false, ret: null, ultimo: null, pendente: !!(() => { try { return localStorage.getItem('monitoramento-desenho'); } catch (e) { return null; } })(), tocou: false }; /* revisor 2: um guardado de antes espera a resposta da pergunta */
+const desLe = () => { try { const o = JSON.parse(localStorage.getItem(DESENHO) || 'null'); return o && o.v === 1 && (o.alvo === 'tal' || o.alvo === 'piv') && o.dados ? o : null; } catch (e) { return null; } };
+const desApaga = () => { try { localStorage.removeItem(DESENHO); } catch (e) { /* sem armazenamento: nada a apagar */ } DES.ativo = false; DES.ultimo = null; DES.pendente = false; };
+/* o editor que está na tela agora (ou null) */
+function desAgora() {
+  const it = S.stack.slice().reverse().find(x => x.t === 'tal' || x.t === 'piv'); /* o editor pode estar por baixo de outra tela: o desenho continua aberto */
+  if (it && it.t === 'tal' && TF.alvo === 'talhao' && document.querySelector('.tela[data-s=tal]')) return { alvo: 'tal', id: TF.id || null, nome: TF.nome || '', dados: desCopia(TF) };
+  if (it && it.t === 'piv' && document.querySelector('.tela[data-s=piv]')) return { alvo: 'piv', id: PF.id || null, nome: PF.nome || '', dados: desCopia(PF) };
+  return null;
+}
+/* revisor 3: a marca da última gravação do talhão ou do pivô, para saber se mudou depois de guardado */
+function desRef(alvo, id) { if (!id) return ''; if (alvo === 'tal') { const t = D.talhoes.find(x => x.id === id) || {}; return String(t.geoEm || t.editadoEm || ''); } const pv = pivo(id) || {}; return String(pv.editadoEm || pv.criadoEm || ''); }
+/* o retrato de quando o editor abriu: só o que mudar depois dele é guardado */
+function desMarcaBase() { try { const a = desAgora(); DES.base = a ? JSON.stringify(a.dados) : null; } catch (e) { DES.base = null; } }
+function desGuarda() { try { desGuarda0(); } catch (e) { /* guardar o desenho nunca pode atrapalhar a tela */ } }
+function desGuarda0() {
+  const a = desAgora();
+  if (!a) { if (DES.ativo) desApaga(); DES.base = null; return; } /* saiu do editor: salvou ou descartou */
+  if (DES.pendente) return; /* revisor 2: o desenho de antes ainda não foi respondido; não grava por cima */
+  const j = JSON.stringify(a.dados); if (DES.base === null) { DES.base = j; return; }
+  if (j === DES.base && !DES.ativo) return; /* abriu e não mexeu */
+  if (j === DES.ultimo) return; /* revisor 6: grava só o que mudou */
+  try { localStorage.setItem(DESENHO, JSON.stringify({ v: 1, em: Date.now(), alvo: a.alvo, id: a.id, nome: a.nome, ref: desRef(a.alvo, a.id), dados: a.dados })); DES.ativo = true; DES.ultimo = j; } catch (e) { /* memória cheia: segue sem guardar */ }
+}
+setInterval(desGuarda, 1500);
+addEventListener('pagehide', desGuarda); document.addEventListener('visibilitychange', () => { if (document.hidden) desGuarda(); });
+/* ao abrir o app: a visita em aberto primeiro; o desenho quando não houver outra janela aberta na tela */
+function ofereceDesenho(tentativas = 8) {
+  const g = desLe(); if (!g) { DES.pendente = false; return; }
+  const ocupado = document.querySelector('.sheet.open') || (S.stack[S.stack.length - 1] || {}).t !== 'mapa' || S.stack.length > 1;
+  if (ocupado) { if (tentativas > 0) setTimeout(() => ofereceDesenho(tentativas - 1), 1500); return; } /* sem resposta, o guardado continua para a próxima vez */
+  DES.confirma = false; DES.tocou = false; const mudou = g.id && (g.ref || '') !== desRef(g.alvo, g.id);
+  const nome = g.nome || (g.alvo === 'piv' ? 'pivô novo' : 'talhão novo'), oQue = g.alvo === 'piv' ? (g.id ? 'o editor do ' + nome : 'o ' + nome) : 'o desenho do ' + nome;
+  sheet('gsh2', '<div class="grip"></div><div class="sh-h"><h2>Continuar o desenho do ' + esc(nome) + '?</h2></div><div class="sh-b"><div style="color:var(--atx2)" id="des-txt">' +
+    'Ficou aberto sem salvar, ' + esc(quandoGuardou(g.em)) + '. Continue de onde parou ou descarte ' + esc(oQue) + '.' + (mudou ? ' Atenção: o ' + esc(nome) + ' foi salvo de novo depois disso (aqui ou em outro aparelho); continuar põe este desenho por cima.' : '') + '</div></div>' +
+    '<div class="sh-f" id="des-f"><div class="lin"><button class="btn cr" data-act="desDescarta">Descartar</button><button class="btn pr" data-act="desRetoma">Continuar</button></div></div>');
+}
+/* Descartar pede a confirmação (a segunda vez apaga) */
+function desDescarta() {
+  if (DES.tocou) return; const g = desLe(), tx = $('#des-txt'), f = $('#des-f'); if (!g) { if (layers.length) layers.pop()(); return; }
+  if (!DES.confirma) { DES.confirma = true; if (tx) tx.textContent = 'Descartar apaga o que não foi salvo do ' + (g.nome || 'desenho') + '. Não dá para desfazer.'; if (f) f.querySelector('[data-act=desDescarta]').textContent = 'Descartar de vez'; return; }
+  DES.confirma = false; DES.tocou = true; desApaga(); if (layers.length) layers.pop()(); toast('Desenho descartado');
+}
+function desRetoma() {
+  if (DES.tocou) return; DES.tocou = true; /* revisor 1: dois toques rápidos não abrem duas vezes */
+  const g = desLe(); DES.confirma = false; DES.pendente = false; if (layers.length) layers.pop()(); if (!g) return;
+  if (g.alvo === 'tal' && g.id && !D.talhoes.some(t => t.id === g.id)) { desApaga(); toast('Esse talhão não existe mais neste celular'); return; }
+  if (g.alvo === 'piv' && g.id && !pivo(g.id)) { desApaga(); toast('Esse pivô não existe mais neste celular'); return; }
+  DES.ret = g; DES.ativo = true; go(g.alvo, g.id ? { id: g.id, retomar: true } : { retomar: true });
+}
+/* chamado pelos editores (T.tal e T.piv) depois de montar o estado de sempre: põe o que estava guardado por cima */
+function desAplica(F, alvo) {
+  const g = DES.ret; if (!g || g.alvo !== alvo) return false; DES.ret = null;
+  DES.base = JSON.stringify(desCopia(F)); /* o retrato é o de abrir de novo: o retomado já conta como mudança */
+  Object.assign(F, g.dados);
+  if (alvo === 'tal' && F.modo === 'setor' && !pivo(F.pivoId)) { F.modo = 'cantos'; F.pivoId = (D.pivos[0] || {}).id || null; } /* revisor 8: o pivô foi apagado */
+  return true;
+}
+/* revisor 5: ao trocar de tela (salvou, descartou, cancelou), confere na hora, sem esperar o próximo 1,5 s */
+const _mostrarDes = mostrar; mostrar = function (dir) { const r = _mostrarDes.apply(this, arguments); setTimeout(desGuarda, 0); return r; };
 
 /* ===== copia.js ===== */
 /* Monitoramento · copia.js — cópia de segurança do que ainda não foi para a nuvem (v0.6.4, 23/11/2026). Prefixo: Copia.
@@ -6088,7 +6162,7 @@ document.addEventListener('click', e => {
   if (a === 'impSel') { voltar(); usaImportado(+v); return; }
   if (a === 'usaGps') { if (!navigator.geolocation) { toast('Este aparelho não tem GPS'); return; } navigator.geolocation.getCurrentPosition(p => { S.mapa.map.setView([p.coords.latitude, p.coords.longitude], 16); }, () => toast('Sem GPS agora'), { enableHighAccuracy: true, timeout: 15000 }); return; }
   if (a === 'salvaPiv') { if (t.classList.contains('des')) return; salvarPivo(); return; }
-  if (a === 'pfDiv') { pivDivAlterna(); return; } /* v0.6.18 */ if (a === 'pfFixa') { if (!t.classList.contains('des')) pfFixa(); return; } if (a === 'pfSolta') { pfSolta(); return; } if (a === 'pfDivide') { if (!t.classList.contains('des')) pfDivAbre(); else toast('O pivô já tem ' + PF.n + ' partes: o limite é ' + PF_MAX); return; } if (a === 'pfDivOk') { pfDivOk(); return; } if (a === 'pfDivDesfaz') { pfDivDesfaz(); return; } /* v0.6.26 */ if (a === 'pfCancela') { PF.sair = true; voltar(); PF.sair = false; return; } /* v0.6.25: Cancelar sai do cadastro (com pergunta); o Esc volta uma etapa */
+  if (a === 'pfDiv') { pivDivAlterna(); return; } /* v0.6.18 */ if (a === 'pfFixa') { if (!t.classList.contains('des')) pfFixa(); return; } if (a === 'pfSolta') { pfSolta(); return; } if (a === 'pfDivide') { if (!t.classList.contains('des')) pfDivAbre(); else toast('O pivô já tem ' + PF.n + ' partes: o limite é ' + PF_MAX); return; } if (a === 'pfDivOk') { pfDivOk(); return; } if (a === 'pfDivDesfaz') { pfDivDesfaz(); return; } /* v0.6.26 */ if (a === 'desRetoma') { desRetoma(); return; } if (a === 'desDescarta') { desDescarta(); return; } /* v0.6.27 */ if (a === 'pfCancela') { PF.sair = true; voltar(); PF.sair = false; return; } /* v0.6.25: Cancelar sai do cadastro (com pergunta); o Esc volta uma etapa */
   if (a === 'tprox') {
     if (TF.passo === 0 && ehEst()) { fazLeDados(); const er = fazVal(); if (er) { $('#t-av').innerHTML = '<div class="aviso D">' + esc(er) + '</div>'; return; } }
     else if (TF.passo === 0) { tLeDados(); const er = tVal(); if (er) { $('#t-av').innerHTML = '<div class="aviso D">' + esc(er) + '</div>'; return; } }
@@ -6146,7 +6220,7 @@ async function iniciar(op) {
   if (Mon.modoLocal) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
   await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = areasPousio(D.talhoes); /* v0.6.25 */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
-  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(() => ofereceRetomar(true), 400);
+  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria() }); SAIDA.reenviar();

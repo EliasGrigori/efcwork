@@ -2,7 +2,7 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 30/11/2026 21:xx · no ar: Cwork v0.6.66 + Monitoramento v0.6.25 (publicado 20:0x, e8d93cb) + Vértice v0.6.87 · Monitoramento v0.6.26 publicado em 01/12 07:1x. **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 30/11/2026 21:xx · no ar: Cwork v0.6.66 + Monitoramento v0.6.25 (publicado 20:0x, e8d93cb) + Vértice v0.6.87 · Monitoramento v0.6.26 publicado em 01/12 07:1x (41d794e) · Monitoramento v0.6.27 publicado em 01/12 09:0x. **Esta é a lista CURTA: só o que ainda falta.**
 
 ## A. Para a conversa do Vértice (o Elias leva)
 - [ ] **NOVO (27/11 06:59) · Todos os documentos só no Vértice:** nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`. Hospedar tudo lá (internos e externos); o Cwork guarda só a ligação; versão nova vale sozinha; PDF baixa e imprime direto; planilha e Word abrem em modo documento, só aquela aba ou folha, só os campos desbloqueados. Junta a P4 com os ITENS 195 e 196.
@@ -38,6 +38,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [x] **Página da v0.6.25 (ITENS 500 a 507):** todos aprovados em 30/11 19:49; publicada.
 - [x] **Print (PIVÔ 02C, 30/11 19:59):** é fatia; a fatia vazia vira talhão com código, Em pousio. Dividir uma parte que já existe: v0.6.26 construída.
 - [x] **Página da v0.6.26 (ITENS 508 a 511):** todos aprovados em 01/12 07:11; publicada.
+- [x] **Página da v0.6.27:** 512, 513 e 514 aprovados em 01/12 09:04; o 515 confirmado por questionário; publicada em 01/12 09:0x.
 - [ ] **No celular:** dividir o PIVÔ 02C de verdade (só no aparelho até a Etapa 7) e conferir Mais › rodapé "versão 0.6.26".
 - [ ] **Conferir no celular que a v0.6.25 está no ar** (Mais › rodapé "versão 0.6.25"): daqui não deu para abrir o site.
 - [x] **Pivô de 16 ha que deu 10 no app:** o Elias diz que se equivocou e a medida parece precisa (30/11 19:5x). A v0.6.26 (raio pelos hectares) fica a confirmar.

@@ -7,7 +7,7 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.25** (publicada 30/11 20:0x, efcwork e8d93cb) + Vértice v0.6.87. **Publicada em 01/12 07:1x: Monitoramento v0.6.26 · dividir uma parte do pivô (ITENS 508 a 511 aprovados). Último ITEM usado: 511; próximo: 512.**
+- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.26** (publicada 01/12 07:1x, efcwork 41d794e) + Vértice v0.6.87. **Publicada em 01/12 09:0x: Monitoramento v0.6.27 · Retomar o desenho e hectares digitados. Último ITEM usado: 515; próximo: 516.**
 - Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -53,15 +53,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.65 foram para o fim do ARQUIVO em 30/11; buscar com grep "v0.6.65".)
-
-## Monitoramento no Cwork · decisões de 30/11 12:42 a 13:xx (planejamento, nada construído)
-- Pacotes recebidos: PARTE1-Campo-v0_6_22 (fonte, docs, roteiros) e PARTE2-Gabarito. Repositório: EliasGrigori/Monitoramento (público; no ar a v0.6.21; v0.6.22 aprovada, ITEM 481, ZIP PUBLICAR ainda a subir). Leitura em /tmp/mon/p1 e clone em /home/claude/eliasgrigori/monitoramento.
-- Elias: o Monitoramento será app ANEXADO igual ao Vértice, com instalador próprio (manifesto/escopo/sw próprios), para dar acesso SÓ àquela tela a um colaborador, que loga e trabalha só por lá.
-- Respostas por questionário: (1) PASTA dentro do efcwork (efcwork/monitoramento, como o Vértice); (2) acesso por NOVA ATRIBUIÇÃO 'Monitoramento' em Pessoas (não / só ver / alterar), mesmo usuário e senha do Cwork; (3) ORDEM: correções 452 e 453 do Monitoramento, depois a ligação; (4) 'Ler primeiro, gravar depois de provar' (regras mon_* provadas no Simulador antes de liberar a gravação).
-- Elias (texto livre): as ÁREAS (cadastro e desenho de talhões/pivôs) são feitas no Monitoramento; os LANÇAMENTOS e a PROGRAMAÇÃO continuam no Cwork como hoje: NÃO fazer tela de programação/tarefas no Monitoramento (o colaborador já sabe que o que fazer está no Cwork). Mais na frente: coleta de solo no mesmo app, aproveitando o que foi feito para pragas.
-- Elias: as áreas e pontos criados no Monitoramento até agora são FICTÍCIOS, exceto RU01, RU02, RU03 e 'os piores encostados' (frase ditada, a confirmar o que significa). Quer EXCLUIR as outras no futuro próximo SEM GERAR RASTRO. Ideia a propor: na ligação com a nuvem NÃO subir os de teste (só os escolhidos), então nada de teste chega à nuvem; a limpeza local é só no aparelho. Conflito com as regras 'nenhuma visita se perde' e 'histórico do desenho nunca se perde': confirmar com ele que vale só para dado de teste.
-- Achado nas regras do Firestore (v0.6.61): as atribuições por área só barram a GRAVAÇÃO de quem é 'só ver' (campo soVer); a leitura das áreas não é barrada pelas regras (a tela some no app). Para mon_* dá para fazer regra mais forte (exigir a atribuição); avisar o Elias que o 'não' das outras áreas é só do app.
+(As tarefas v0.6.57 a v0.6.65 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
 ## v0.6.66 · Monitoramento na pasta efcwork/monitoramento (Etapa 0 do PLANO-MONITORAMENTO-NO-CWORK; 30/11 12:58 → 14:xx; Sonnet 5.5 · médio, a pedido; parte em Opus) — PUBLICADA 30/11 14:4x (482, 484 a 488 aprovados; 483 reprovado e refeito no 487)
 - Partes recebidas às 13:07 (A1 e B1 lidas; A2 a A5 e B2 a B7 são histórico e gabarito, não abertas).
@@ -113,3 +105,12 @@
 - Revisor novo: 6 Importantes, todos corrigidos com teste. `t_v0626` 30 ok; suíte 45 sem falha; auditoria visual 52 zerados; Cwork `t_v0666` 27 ok.
 - Página `aprovacao-monitoramento-v0.6.26.html` (508 a 511; 511 = publicar). Roteiro `ROTEIRO-GROK-Monitoramento-v0.6.26.md` (14 passos). Pasta `efcwork/monitoramento` preparada no clone, sem commit.
 - **01/12 07:11 · respostas:** ITENS 508 a 511 todos Aprovados; publicada (511). `t_v0666` com a pasta 0.6.26: 27 ok (30/11).
+- Publicada em 01/12 07:1x (efcwork **41d794e**).
+
+## Monitoramento v0.6.27 · Retomar o desenho e hectares digitados (01/12 07:12 → 08:xx; Opus 5.5, trilho completo) — APROVADA E PUBLICADA (01/12 09:0x; 512 a 514 aprovados, 515 confirmado por questionário)
+- 07:12 "Pode publicar e iniciar a próxima etapa". Questionário 07:1x: continuar nesta conversa (recomendei conversa nova); hectares nas listas = **os digitados** (o ITEM 439 pedia os cultivados; às 17h59 de 30/11 ele disse que valem os digitados); Retomar = talhão e pivô, celular e PC, a visita primeiro.
+- Prova do antes: `t_v0627` na 0.6.26 = 15 falhas. Feito: `desenho.js` novo (guardar a cada 1,5 s, perguntar ao abrir, Continuar/Descartar com confirmação, aviso se foi salvo de novo); hectares digitados em Talhões (lista e mapa), janela da área, topo da visita, Atividades; o mínimo de pontos sobre os digitados (ITEM 513, separado para ele poder reprovar).
+- Revisor novo: 4 Importantes + 7 detalhes; corrigidos com teste. `t_v0627` 29 ok; suíte 46 sem falha; auditoria visual zerada; Cwork `t_v0666` 27 ok.
+- Página `aprovacao-monitoramento-v0.6.27.html` (512 a 515; 515 = publicar). Roteiro `ROTEIRO-GROK-Monitoramento-v0.6.27.md` (12 passos). Pasta `efcwork/monitoramento` preparada no clone, sem commit.
+- **01/12 09:04 · respostas:** ITENS 512, 513 e 514 Aprovados; **515 (publicar) sem resposta**: não publicado, pergunta feita por questionário.
+- 09:0x questionário: **pode publicar** (e "Pode publicar" escrito); próxima = **v0.6.28 · consertos pequenos em conversa nova** (Sonnet 5.5 · médio).
