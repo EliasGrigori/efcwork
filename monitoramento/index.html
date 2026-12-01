@@ -1094,6 +1094,9 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* v0.6.24 · ITEM 452: Abrir a cópia, chave para trocar o que está diferente no app (mesma forma da chave Conexão) */
 .cp-tr{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)}.cp-tr span{flex:1}.cp-tr small{display:block;color:var(--atx3);font-size:12.5px}
+
+/* v0.7.0 · dentro do Cwork: a lista de Talhões diz onde se cadastra talhão novo */
+.cw-nota{margin:0;padding:12px 16px;border-top:1px solid var(--abd);background:var(--ab1);color:var(--atx2);font-size:14px;text-align:center}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <div class="sheet cheia" id="gsh" style="z-index:900"></div><div class="sheet" id="gsh2" style="z-index:910"></div><div class="ft-fund" id="fg" style="z-index:950"></div><div class="toast" id="toast" role="status" style="z-index:990"></div>
@@ -1133,7 +1136,10 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.31';
+const VERSAO = '0.7.0';
+/* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
+   fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
+const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2252,6 +2258,11 @@ const Dados = (function () {
      fica sem ninguém ler. É o mesmo nos dois endereços (/Monitoramento/ e /efcwork/monitoramento/, mesmo site: ITEM 486).
      Se um dia precisar mudar, migrar antes (abrir o antigo e copiar tudo) e aceitar o nome antigo nas cópias. */
   const BANCO_LOCAL = 'monitoramento-demo-v6';
+  /* v0.7.0 · dentro do Cwork, o aparelho guarda do talhão só o desenho (geo*, pivoGeo); todo o resto é do cadastro do Cwork
+     (Coletas › Cadastros) e só muda lá. Revisor 5: lista fechada do que fica no aparelho, em vez de uma lista do que não fica. */
+  const DO_APARELHO = k => k === 'pivoGeo' || /^geo/.test(k);
+  const NO_CWORK_NOVO = 'Talhão novo se cadastra no Cwork, em Coletas › Cadastros';
+  const NO_CWORK_CAD = 'Código, hectares, cultura e situação do talhão mudam no Cwork, em Coletas › Cadastros';
   let n = 0; const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
   const limpa = o => JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v)));
 
@@ -2278,8 +2289,44 @@ const Dados = (function () {
     const avisa = nome => (obs[nome] || []).slice().forEach(w => w(mem[nome].slice()));
     const salva = nome => guarda.gravar(PREFIXO + nome, mem[nome]);
 
-    function col(nome) {
+    /* v0.7.0 · a Ligação: dentro do Cwork os talhões vêm do cadastro do Cwork pela porta (só leitura). O aparelho guarda,
+       por talhão, só o que é do Monitoramento (desenho, ruas, prazo...); o cadastro sempre vence. Talhão novo, apagar e mudar
+       código, hectares, cultura ou situação recusam: isso é no Cwork. */
+    const ponte = op.ponte || null; let talPonte = null;
+    function ponteTalhoes(base) {
+      let rem = null, off = null; const ov = {}, obsP = []; /* ov: o que está no aparelho, por id (atualizado na hora, sem esperar o watch: revisor 9) */
+      const tira = o => { const x = {}; Object.keys(o || {}).forEach(k => { if (DO_APARELHO(k)) x[k] = o[k]; }); return x; }; /* revisor 5: lista fechada (só o desenho) */
+      const junta = () => (rem || []).map(r => Object.assign({}, r, ov[r.id] ? tira(ov[r.id]) : {}, { id: r.id, doCwork: true }));
+      const avisaP = () => { if (rem) obsP.slice().forEach(w => { try { w(junta()); } catch (e) { console.error('talhoes', e); } }); };
+      base.watch(l => { Object.keys(ov).forEach(k => { delete ov[k]; }); (l || []).forEach(x => { ov[x.id] = tira(x); }); avisaP(); });
+      const pronto = new Promise(res => {
+        /* revisor 2: nada que dê errado aqui pode voltar para o Cwork (ele pararia de mandar os talhões) */
+        const recebe = l => { try { rem = JSON.parse(JSON.stringify(Array.isArray(l) ? l : [])).filter(x => x && x.id); } catch (e) { rem = rem || []; } res(); avisaP(); };
+        const prazo = setTimeout(() => { if (!rem) { recebe([]); if (op.aoAtrasar) try { op.aoAtrasar(); } catch (e) {} } }, 8000); /* a porta não respondeu: abre vazio, avisa e atualiza quando chegar */
+        try { off = ponte.talhoes(l => { clearTimeout(prazo); try { recebe(l); } catch (e) { console.error('talhoes', e); } }); } catch (e) { clearTimeout(prazo); recebe([]); }
+        /* revisor 3: a tela recarregou ou fechou: o Cwork para de ouvir por esta tela */
+        try { window.addEventListener('pagehide', () => { try { if (typeof off === 'function') off(); } catch (e) {} }); } catch (e) {}
+      });
+      const rm = id => (rem || []).find(x => x.id === id);
+      const mudaCad = (id, o) => { const r = rm(id); return Object.keys(o || {}).some(k => k !== 'id' && !DO_APARELHO(k) && o[k] !== undefined && JSON.stringify(o[k] == null ? null : o[k]) !== JSON.stringify(r[k] == null ? null : r[k])); };
+      const confere = (id, o) => pronto.then(() => { if (!rm(id)) throw new Error(NO_CWORK_NOVO); if (mudaCad(id, o)) throw new Error(NO_CWORK_CAD); });
+      const grava = (id, x, rot) => { ov[id] = x; avisaP(); return base.set(id, x, rot); };
+      return {
+        watch(cb) { obsP.push(cb); pronto.then(() => { if (obsP.indexOf(cb) >= 0) cb(junta()); }); return () => { const i = obsP.indexOf(cb); if (i >= 0) obsP.splice(i, 1); }; },
+        add() { return Promise.reject(new Error(NO_CWORK_NOVO)); },
+        set(id, o, rot) { return confere(id, o).then(() => grava(id, tira(o), rot)); },
+        update(id, patch, rot) { return confere(id, patch).then(() => grava(id, Object.assign({}, ov[id] || {}, tira(patch)), rot)); },
+        /* abrir uma cópia: entra só o desenho dos talhões que existem no Cwork; devolve quantos entraram */
+        lote(docs, rot) { const q = pronto.then(() => { const l = (docs || []).filter(d => d && d.id && rm(d.id)).map(d => Object.assign({ id: d.id }, tira(d))); l.forEach(d => { ov[d.id] = tira(d); }); const r = base.lote(l, rot); return Promise.resolve(r.gravado || r).then(() => l.length); }); q.gravado = q; return q; },
+        quantos() { return pronto.then(() => Object.keys(ov).filter(id => rm(id)).length); }, /* revisor 6: "só neste celular" = os desenhos */
+        remove() { return Promise.reject(new Error('Talhão só se apaga ou desativa no Cwork, em Coletas › Cadastros')); },
+        get(id) { return pronto.then(() => junta().find(x => x.id === id) || null); },
+        all() { return pronto.then(junta); }
+      };
+    }
+    function col(nome, cru) {
       if (COLECOES.indexOf(nome) < 0) throw new Error('coleção desconhecida: ' + nome);
+      if (ponte && nome === 'talhoes' && !cru) return talPonte || (talPonte = ponteTalhoes(col('talhoes', true)));
       if (fdb) {
         const c = () => fdb.collection(NA_NUVEM[nome] || PREFIXO + nome);
         const doc = d => Object.assign({ id: d.id }, d.data());
@@ -3232,7 +3279,7 @@ function euVai() {
 }
 const NAV = [['mapa', 'mapa', 'Mapa'], ['semana', 'semana', 'Semana'], ['mon', null, 'Monitorar'], ['notas', 'nota', 'Notas'], ['mais', 'menu', 'Mais']];
 const navHTML = () => NAV.map(n => n[0] === 'mon' ? '<button class="mon" data-act="mon"><i>' + ico('play') + '</i><span>Monitorar</span></button>' : '<button data-act="root" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1]) + n[2] + '</button>').join('');
-const railHTML = () => '<div class="logo">Monitoramento<small>' + esc((D.cfg && D.cfg.fazenda) || 'Demonstração') + '</small></div>' + NAV.map(n => '<button class="it" data-act="' + (n[0] === 'mon' ? 'mon' : 'root') + '" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1] || 'play') + n[2] + '</button>').join('') + '<button class="it" data-act="go" data-v="ativ" data-n="ativ">' + ico('lista') + 'Atividades</button>'; /* v0.6.31 · ITEM 478 */
+const railHTML = () => '<div class="logo">Monitoramento<small>' + esc((D.cfg && D.cfg.fazenda) || (Mon.ponte ? 'Talhões do Cwork' : 'Demonstração')) + '</small></div>' + NAV.map(n => '<button class="it" data-act="' + (n[0] === 'mon' ? 'mon' : 'root') + '" data-v="' + n[0] + '" data-n="' + n[0] + '">' + ico(n[1] || 'play') + n[2] + '</button>').join('') + '<button class="it" data-act="go" data-v="ativ" data-n="ativ">' + ico('lista') + 'Atividades</button>'; /* v0.6.31 · ITEM 478 */
 const setNav = () => { const r = S.stack[0] && S.stack[0].t, k = S.stack.some((e, i) => i > 0 && e.t === 'ativ') ? 'ativ' : r; $$('[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === (b.closest('#rail') ? k : r))); }; /* v0.6.31: as Atividades têm botão próprio na barra do PC */
 const view = () => $('#view');
 function matarTela(old) {
@@ -3305,7 +3352,7 @@ const padSheet = () => (innerWidth >= 900 ? { paddingTopLeft: [30, 70], paddingB
 const prox = ev => prazoTxt(ev, true);
 
 /* ---- Mapa geral ---- */
-T.mapa = () => '<div class="tela" data-s="mapa">' + topoRaiz((D.cfg.fazenda || 'Fazenda Demonstração'), (D.cfg.local || 'Dados inventados'), '<button class="ib" data-act="go" data-v="ativ" aria-label="Atividades" title="Atividades recentes e tabela dos talhões">' + ico('lista') + '</button>') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl" style="top:auto;bottom:30px"><button class="ib" data-act="medir" aria-pressed="false" aria-label="Medir distância e área" title="Medir distância e área">' + ico('regua') + '</button><button class="ib" data-act="haloAb" aria-pressed="false" aria-label="Halos" title="Halos (faixas em volta dos talhões)">' + ico('halo') + '</button><button class="ib" data-act="verTodos" aria-label="Ver todos os talhões" title="Ver todos os talhões">' + ico('enquadra') + '</button><button class="ib" data-act="euVai" aria-label="Onde estou" title="Onde estou">' + ico('gps') + '</button></div>' + medBarHTML() +
+T.mapa = () => '<div class="tela" data-s="mapa">' + topoRaiz((D.cfg.fazenda || (Mon.ponte ? 'Monitoramento' : 'Fazenda Demonstração')), (D.cfg.local || (Mon.ponte ? 'Talhões do Cwork' : 'Dados inventados')), /* v0.7.0 */ '<button class="ib" data-act="go" data-v="ativ" aria-label="Atividades" title="Atividades recentes e tabela dos talhões">' + ico('lista') + '</button>') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl" style="top:auto;bottom:30px"><button class="ib" data-act="medir" aria-pressed="false" aria-label="Medir distância e área" title="Medir distância e área">' + ico('regua') + '</button><button class="ib" data-act="haloAb" aria-pressed="false" aria-label="Halos" title="Halos (faixas em volta dos talhões)">' + ico('halo') + '</button><button class="ib" data-act="verTodos" aria-label="Ver todos os talhões" title="Ver todos os talhões">' + ico('enquadra') + '</button><button class="ib" data-act="euVai" aria-label="Onde estou" title="Onde estou">' + ico('gps') + '</button></div>' + medBarHTML() +
   '<div class="sobre mon-ab" id="mab" role="status" aria-live="polite"></div><div class="sobre" style="left:8px;top:8px;width:min(340px,calc(100% - 16px))"><div class="dd" data-dd="filtro"><button class="ddb" data-act="dd" data-id="filtro">' + ico('filtro') + '<b id="fsum"></b>' + ico('desce', 'ch') + '</button>' +
   '<div class="ddl" style="padding:12px;overflow:visible;max-height:none"><div style="display:flex;flex-direction:column;gap:10px"><div id="f-cult"></div><div id="f-ind"></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Só atrasados</span><button class="sw2" id="f-atr" data-act="sw" data-id="atr" aria-label="Só atrasados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Mostrar encerrados</span><button class="sw2" id="f-enc" data-act="sw" data-id="enc" aria-label="Mostrar encerrados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Fazenda e estruturas</span><button class="sw2" id="f-fz" data-act="sw" data-id="fz" aria-label="Fazenda e estruturas"></button></div>' +
   '<div style="border-top:1px solid var(--abd);padding-top:10px"><div class="tag" style="margin-bottom:6px">Cores, pelo último monitoramento</div><div id="f-leg" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div></div></div></div></div></div><div class="sheet" id="sh"></div></div></div>';
@@ -3343,7 +3390,7 @@ function avisoAberta() {
 /* v0.6.10 · pedido do dono (23/11, 19h15: "abrir o mapa mais perto dos meus lotes"; escolha: "Onde parei"): o mapa geral abre no lugar
    e no zoom em que foi deixado neste aparelho. Na primeira vez (ou sem lugar guardado), enquadra só os talhões, de perto, sem contar
    pontos fixos e estruturas, e com folga para o filtro em cima. Sem talhão nenhum, nada é guardado. */
-const VISTA_CH = 'monitoramento-vista';
+const VISTA_CH = 'monitoramento-vista' + SUF_LOCAL;
 function vistaLe() { try { const v = JSON.parse(localStorage.getItem(VISTA_CH) || 'null'); if (v && Array.isArray(v.c) && v.c.length === 2 && isFinite(v.c[0]) && isFinite(v.c[1]) && Math.abs(v.c[0]) <= 90 && Math.abs(v.c[1]) <= 180 && isFinite(v.z) && v.z >= 3 && v.z <= 20) return v; } catch (e) {} return null; }
 /* revisor 8: grava assim que o mapa para (sair logo depois de mexer não perde o lugar) */
 function vistaGuarda(m) { if (S.mapa !== m || !D.areas.length) return; const c = m.map.getCenter(); try { localStorage.setItem(VISTA_CH, JSON.stringify({ c: [+c.lat.toFixed(6), +c.lng.toFixed(6)], z: +m.map.getZoom().toFixed(2) })); } catch (e) {} }
@@ -3531,13 +3578,13 @@ function cartaoMon(a, dia) {
 
 /* ===== telas2.js ===== */
 /* Monitoramento · telas2.js — Monitorar (GPS, pontos, fotos), Semana e Anotações. */
-const usuario = () => (D.cfg && D.cfg.usuario) || 'Monitor da demonstração'; /* v0.6.20 · auditoria: sem nome de pessoa real no código */
+const usuario = () => (D.cfg && D.cfg.usuario) || (Mon.ponte ? 'Monitor' : 'Monitor da demonstração'); /* v0.6.20 · auditoria: sem nome de pessoa real no código */
 const ESTADIOS = [['vegetativo', 'Vegetativo'], ['floracao', 'Floração'], ['frutificacao', 'Frutificação'], ['colheita', 'Colheita']];
 function nivelPtTodas(p, a) { let r = null; INDS().forEach(x => { r = Sev.pior(r, Sev.nivelPonto(p, x.ind, a.metodologia)); }); return r || 'X'; }
 
 /* ---- Monitorar ---- (C1: o motor de entrada e saída cuida do tempo, da distância e do dentro/fora; a tela só mostra) */
 const M = { a: null, pontos: [], caminho: [], pos: null, prec: null, d: 0, run: true, tm: null, gps: null, semGps: false, seguir: true, cur: null, salvo: false, mo: null, wake: null, trava: false, inicio: null, ultGuarda: 0, ativa: false, pedindo: false };
-const GUARDA = 'monitoramento-atividade';
+const GUARDA = 'monitoramento-atividade' + SUF_LOCAL;
 /* a trilha do motor vira trechos: depois de pausa, lacuna ou salto aceito começa um trecho novo (o mapa não liga a reta) */
 const trechosDe = tr => { const out = []; tr.forEach(q => { if (q[3] || !out.length) out.push([]); out[out.length - 1].push([q[0], q[1]]); }); return out; };
 const hm = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s % 60).padStart(2, '0'); };
@@ -3606,7 +3653,7 @@ function guardaMon(forca) {
 /* v0.6.3 · as fotos da visita em aberto ficam no banco grande do navegador (IndexedDB), e não mais no localStorage,
    que só aceita uns 5 MB por site. O rascunho da visita (pequeno, sem fotos) continua no localStorage, que se lê na hora.
    Fotos guardadas por uma versão antiga, no localStorage, ainda são lidas (e passam para o banco na próxima gravação). */
-const FOTOS_IDB = (typeof window !== 'undefined' && window.MONITORAMENTO_SEM_IDB) ? undefined : Dados.guardaIDB('monitoramento-fotos-abertas');
+const FOTOS_IDB = (typeof window !== 'undefined' && window.MONITORAMENTO_SEM_IDB) ? undefined : Dados.guardaIDB('monitoramento-fotos-abertas' + SUF_LOCAL);
 /* chave no localStorage (versões antigas e o caminho sem banco) e no banco (com o id da visita: fotos de outra visita nunca se misturam) */
 const chaveFoto = i => GUARDA + '-f' + i, chaveFotoIDB = (vid, i) => GUARDA + '-' + vid + '-f' + i;
 function guardaLS(k, fotos) { try { localStorage.setItem(k, JSON.stringify(fotos)); return true; } catch (e) { return false; } }
@@ -3774,7 +3821,7 @@ function finalizar() {
     amostraFinal() + (n ? '<div class="aviso C">Depois de salvar, a visita aparece no mapa e na Semana.</div>' : '<div class="aviso D">Marque pelo menos um ponto antes de salvar.</div>') + '</div>' +
     '<div class="rodape"><button class="btn" data-act="fecha">Continuar</button><button class="btn pr ' + (n ? '' : 'des') + '" data-act="salvaVisita">' + ico('check') + 'Salvar visita</button></div>');
 }
-const CONF_K = 'monitoramento-conferencia'; let confMem = null; const conferencia = () => { if (confMem) return confMem; try { return JSON.parse(localStorage.getItem(CONF_K) || 'null'); } catch (e) { return null; } };
+const CONF_K = 'monitoramento-conferencia' + SUF_LOCAL; let confMem = null; const conferencia = () => { if (confMem) return confMem; try { return JSON.parse(localStorage.getItem(CONF_K) || 'null'); } catch (e) { return null; } };
 async function copiaTeste() { const cf = conferencia(); if (!cf) { toast('Nenhuma visita salva neste celular ainda'); return; } const t = cf.texto; try { await navigator.clipboard.writeText(t); toast('Resultado copiado'); } catch (e) { sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Resultado do teste</h1></div><div class="form larg"><textarea class="inp" style="min-height:260px" readonly>' + esc(t) + '</textarea></div>'); } }
 /* v0.4.0: a visita vai primeiro para a caixa de saída do aparelho (Saida) e só depois para a nuvem; o guardado da
    atividade só é apagado quando a caixa confirma que guardou. A conta sai de uma cópia do motor: se não der para
@@ -3871,7 +3918,7 @@ function semLista() {
 const notasOrd = () => D.notas.slice().sort((a, b) => (a.data < b.data ? 1 : -1));
 /* v0.6.29 · ITEM 475: o estado escrito, no lugar do ícone da nuvem. Sem login nada sai do celular (ITEM 452). */
 const notaEspera = n => DB.fila.lista().some(x => x.carga && x.carga.col === 'notas' && x.carga.id === n.id);
-const notaEstado = n => (Mon.modoLocal ? 'salva só neste celular' + (n.avisar ? ' (o aviso à equipe precisa de login)' : '') : notaEspera(n) ? 'esperando internet' : 'enviada' + (n.avisar ? ' · equipe avisada' : ''));
+const notaEstado = n => (Mon.modoLocal ? 'salva só neste celular' + (n.avisar ? (Mon.ponte ? ' (o aviso à equipe sai quando a nuvem estiver ligada)' : ' (o aviso à equipe precisa de login)') : '') /* v0.7.0 · revisor 11 */ : notaEspera(n) ? 'esperando internet' : 'enviada' + (n.avisar ? ' · equipe avisada' : ''));
 const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + ' · ' + notaEstado(n) + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
 T.notas = () => '<div class="tela" data-s="notas">' + topoRaiz('Anotações', 'Ocorrências com assunto e aviso') + '<div class="lista" id="nl">' + notasLista() + '</div><div class="rodape"><button class="btn pr" data-act="novaNota">' + ico('mais') + 'Nova anotação</button></div><div class="sheet cheia" id="sh"></div></div>';
 let NF = { fotos: [], loc: null };
@@ -3891,11 +3938,11 @@ function salvarNota() {
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(Mon.ponte && m[0] === 'piv')).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
 /* v0.6.29 · ITEM 468: Sobre, com a conferência da última visita (antes era um botão no Finalizar) */
-T.sobre = () => { const cf = conferencia(); return '<div class="tela" data-s="sobre">' + topo('Sobre') + '<div class="form larg"><div class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"><span>Versão</span><b>' + esc(VERSAO) + '</b></div>' +
+T.sobre = () => { const cf = conferencia(); return '<div class="tela" data-s="sobre">' + topo('Sobre') + '<div class="form larg"><div class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"><span>Versão</span><b>' + esc(VERSAO) + '</b></div>' + (Mon.ponte ? '<div class="aviso C">Dentro do Cwork: os talhões vêm do cadastro do Cwork. Visitas, pragas, anotações e desenhos ficam só neste celular, até a nuvem ser ligada. Faça a cópia de segurança de vez em quando.</div>' : '') + /* v0.7.0 */
   '<div style="border:1px solid var(--abd);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px"><div><b>Conferência da última visita</b><small style="display:block;color:var(--atx3);font-size:12.5px">' + (cf ? esc(cf.area) + ' · ' + diaHora(cf.quando) + '. Tempo, distância, pontos e GPS, para conferir com um cronômetro.' : 'Nenhuma visita salva neste celular ainda.') + '</small></div>' +
   (cf ? '<button class="btn" data-act="copiaTeste">' + ico('nota') + 'Copiar o resultado da última visita</button>' : '') + '</div></div><div class="sheet cheia" id="sh"></div></div>'; };
 
@@ -3905,8 +3952,8 @@ const temSinal = () => DB.online.get() && (Mon.modoLocal || navigator.onLine !==
 /* v0.6.24 · ITEM 452: sem login (demonstração e, por enquanto, dentro do Cwork) nada vai para a nuvem: a tela não pode dizer "Conectado" */
 const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (temSinal() ? 'Conectado' : 'Sem sinal: guardando no celular'));
 T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
-  (loc ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
-  copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.' : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
+  (loc && !Mon.ponte ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
+  copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? (Mon.ponte ? 'Dentro do Cwork, por enquanto, só os talhões vêm da nuvem: o resto fica salvo só neste celular. Faça a cópia de segurança de vez em quando.' : 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.') : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · por que uma visita guardada ainda não saiu; com erro, há "Tentar de novo" */
 const MOTIVO = { grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Sem permissão para enviar', unavailable: 'Sem sinal' };
 I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
@@ -3974,7 +4021,7 @@ function talsLista() {
 const TS = { sel: null };
 const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo para abrir');
 const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : ''); }; /* v0.6.28 · ITEM 455 */
-T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div><div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div></div>'; };
+T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. Aqui você marca o lugar no mapa.</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
 function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
@@ -4016,7 +4063,7 @@ T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '
     kv('Hectares', virg(haDig(t), 2) + ' ha') + /* v0.6.25: só os hectares digitados (o contrato saiu) */ (t.geo ? kv('Hectares medidos no mapa', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv(ar && ar.util ? 'Diferença do cultivado' : 'Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc((FONTE[t.geoFonte] || '—') + segueTxt(t.geoArcos, t.geoCantos ? Geo.decodifica(t.geoCantos)[0].length : 0))) : '') +
     (t.inicio ? kv('Desde', fmtD(t.inicio) + '/' + t.inicio.slice(0, 4)) : '') + '</div>' +
     (t.geo ? '<button class="btn" data-act="talSem" data-v="' + esc(t.id) + '" style="width:100%">' + ico('retang') + (ar && ar.util ? 'Partes sem cultivo (' + scResumo(ar) + ')' : 'Ruas' + (t.pivoGeo ? ' e centro do pivô' : '') + ' sem cultivo') + '</button>' : '') +
-    (t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
+    (!Mon.ponte && t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
     (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O mapa mede ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que os hectares informados' + '. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
     '</div><div class="rodape">' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
 I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo))); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
@@ -4454,7 +4501,7 @@ const estruturasLista = () => D.estruturas.filter(e => e.id !== 'fazenda').slice
 /* a estrutura (ou a fazenda) como "área" para o mapa e a miniatura */
 const estArea = e => { const an = e.geo ? Geo.decodifica(e.geo) : []; return { id: e.id, nome: e.nome || estTipo(e.cat)[1], poly: an[0] || [], aneis: an, ha: e.ha }; };
 const FZ = { sel: null };
-const FAZ_NOME = () => D.cfg.fazenda || (typeof Mon !== 'undefined' && Mon.modoLocal ? 'Fazenda Demonstração' : 'Fazenda'); /* revisor 18: na nuvem, nada de "Demonstração" */
+const FAZ_NOME = () => D.cfg.fazenda || (typeof Mon !== 'undefined' && Mon.modoLocal && !Mon.ponte ? 'Fazenda Demonstração' : 'Fazenda'); /* revisor 18: na nuvem, nada de "Demonstração" */
 const estLugar = e => (e.geo ? virg(e.ha || 0, 2) + ' ha' : e.pos ? 'ponto' : 'sem lugar no mapa');
 /* v0.6.7 revisor 3: trocar entre ponto e contorno guarda o que já foi marcado em cada forma (voltar não perde nada) */
 function estTrocaForma(v) { if (v === TF.forma) return; TF.guardaF = TF.guardaF || {}; TF.guardaF[TF.forma] = TF.cant; TF.forma = v; TF.cant = TF.guardaF[v] || []; if (v === 'ponto') TF.modo = 'cantos'; }
@@ -5757,11 +5804,11 @@ function pivSemCultDesenha(m, cen, partes) {
    quando o que está na tela é diferente do que abriu. A cada 1,5 s e quando o app vai para o fundo. Saindo do editor (salvou, descartou ou
    cancelou), o guardado some. Ao abrir o app, depois da visita em aberto (que tem a preferência), pergunta "Continuar o desenho do X?".
    No celular e no PC (escolha do Elias, 01/12). Pequeno: só números e textos, sem fotos. */
-const DESENHO = 'monitoramento-desenho';
+const DESENHO = 'monitoramento-desenho' + SUF_LOCAL;
 const DES_FORA = { gps: 1, andando: 1, imp: 1, pilha: 1, voou: 1, voouBom: 1, voando: 1, avisou80: 1, tentou: 1, sair: 1, dv: 1, cenVivo: 1, mapaGiro: 1, mexeuMapa: 1, ladoSel: 1, arcoLarg: 1 }; /* revisor 7: girar ou mexer no mapa não é mudança do desenho */ /* o que não se guarda (vivo só nesta tela) */
 /* só números, textos e listas e objetos simples: peças do mapa (camadas, marcadores) ficam de fora */
 const desCopia = o => JSON.parse(JSON.stringify(o, (k, v) => (k && DES_FORA[k]) || (v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) ? undefined : v)); /* a mesma lista em dois campos continua nos dois */
-const DES = { base: null, ativo: false, ret: null, ultimo: null, pendente: !!(() => { try { return localStorage.getItem('monitoramento-desenho'); } catch (e) { return null; } })(), tocou: false }; /* revisor 2: um guardado de antes espera a resposta da pergunta */
+const DES = { base: null, ativo: false, ret: null, ultimo: null, pendente: !!(() => { try { return localStorage.getItem(DESENHO); } catch (e) { return null; } })(), tocou: false }; /* revisor 2: um guardado de antes espera a resposta da pergunta */
 const desLe = () => { try { const o = JSON.parse(localStorage.getItem(DESENHO) || 'null'); return o && o.v === 1 && (o.alvo === 'tal' || o.alvo === 'piv') && o.dados ? o : null; } catch (e) { return null; } };
 const desApaga = () => { try { localStorage.removeItem(DESENHO); } catch (e) { /* sem armazenamento: nada a apagar */ } DES.ativo = false; DES.ultimo = null; DES.pendente = false; };
 /* o editor que está na tela agora (ou null) */
@@ -5935,7 +5982,7 @@ const BATV = { api: false, nivel: null, carregando: false, tela: null, faixa: nu
 const BAT_CHAVE = 'monitoramento-bateria';
 const batFeita = () => { try { const o = JSON.parse(localStorage.getItem(BAT_CHAVE) || 'null'); return o && (o.feita === 15 || o.feita === 10) ? o.feita : null; } catch (e) { return null; } };
 const batMarca = f => { try { if (f == null) localStorage.removeItem(BAT_CHAVE); else localStorage.setItem(BAT_CHAVE, JSON.stringify({ feita: f, em: Date.now() })); } catch (e) {} };
-const modoCopia = () => (Mon.modoLocal ? 'demonstracao' : 'nuvem'), bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || Dados.BANCO_LOCAL) : 'nuvem' + projetoNuvem());
+const modoCopia = () => (Mon.ponte ? 'cwork' : Mon.modoLocal ? 'demonstracao' : 'nuvem') /* v0.7.0 */, bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || Dados.BANCO_LOCAL) : 'nuvem' + projetoNuvem());
 /* revisor K: no modo nuvem, a cópia leva o projeto do Firebase (cópia de outra fazenda não entra) */
 const projetoNuvem = () => { try { const f = Mon.op && Mon.op.fdb, o = f && f.app && f.app.options; return o && o.projectId ? ':' + o.projectId : ''; } catch (e) { return ''; } };
 
@@ -6020,8 +6067,8 @@ async function copiaEscolhida(arq) {
   if (!arq) return; let t; try { t = await arq.text(); } catch (e) { toast('Não deu para ler o arquivo'); return; }
   const r = Copia.ler(t); if (!r.ok) { toast(r.erro); return; }
   /* v0.6.24 · ITEM 453: modo diferente e banco diferente têm mensagens próprias (antes, outro banco culpava a demonstração) */
-  if (r.c.modo !== modoCopia()) { toast(r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra no app da fazenda' : 'Esta cópia é do app da fazenda e não entra na demonstração'); return; }
-  if (r.c.banco !== bancoCopia()) { toast(Mon.modoLocal ? 'Esta cópia foi feita com outro banco do aparelho (' + (r.c.banco || 'sem nome') + '), de outra versão do app, e não entra aqui' : 'Esta cópia é de outro projeto da nuvem (outra fazenda) e não entra aqui'); return; }
+  if (r.c.modo !== modoCopia()) { toast(r.c.modo === 'cwork' ? 'Esta cópia é do Monitoramento dentro do Cwork e só entra lá' : r.c.modo === 'demonstracao' ? 'Esta cópia é da demonstração e não entra ' + (Mon.ponte ? 'no Monitoramento do Cwork' : 'no app da fazenda') : 'Esta cópia é do app da fazenda e não entra ' + (Mon.ponte ? 'no Monitoramento do Cwork' : 'na demonstração')); return; }
+  if (r.c.banco !== bancoCopia()) { toast(Mon.ponte ? 'Esta cópia é de outra pessoa do Cwork e não entra aqui' : Mon.modoLocal ? 'Esta cópia foi feita com outro banco do aparelho (' + (r.c.banco || 'sem nome') + '), de outra versão do app, e não entra aqui' : 'Esta cópia é de outro projeto da nuvem (outra fazenda) e não entra aqui'); return; }
   if (r.c.tudo) Object.keys(r.c.tudo).forEach(k => { if (Dados.COLECOES.indexOf(k) < 0) delete r.c.tudo[k]; }); /* revisor A7: coleção que este app não conhece não entra nas contas */
   const cmp = await comparaTudo(r.c.tudo); COPIA_LIDA = r.c; COPIA_TROCA = !!(cmp && cmp.dif && celNovo()); const s = Copia.resumo(r.c), em = new Date(r.c.em), dia = fmtD(new Date(em - em.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' às ' + em.toTimeString().slice(0, 5), a = s.aberta ? area(s.abertaArea) : null; /* revisor J: o dia também no horário local */
   sheet('gsh2', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Abrir a cópia<small>Feita em ' + esc(dia) + '</small></h1></div><div class="form">' +
@@ -6034,7 +6081,7 @@ async function copiaEscolhida(arq) {
       : '<p style="margin:0">Esta cópia está vazia: quando ela foi feita, tudo já tinha ido para a nuvem.</p><div class="lin"><button class="btn" data-act="fecha">Fechar</button></div>') + '</div>');
 }
 /* v0.6.24 · ITEM 452: o que da cópia falta no app e o que está diferente (a ordem dos campos não conta) */
-let COPIA_TROCA = false; const CEL_NOVO = 'monitoramento-como-novo';
+let COPIA_TROCA = false; const CEL_NOVO = 'monitoramento-como-novo' + SUF_LOCAL;
 const celNovo = () => { try { return localStorage.getItem(CEL_NOVO) === '1'; } catch (e) { return false; } };
 const ordena = v => (Array.isArray(v) ? v.map(ordena) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((a, x) => { a[x] = ordena(v[x]); return a; }, {}) : v);
 const estavel = o => { const c = Object.assign({}, o); delete c.id; return JSON.stringify(ordena(c)); }; /* revisor A9: só o id do documento fica de fora */
@@ -6051,7 +6098,7 @@ async function devolverCopia() {
   /* 0. tudo o que estava no celular (formato 2, sem login): volta o que falta; o diferente só se a pessoa ligou "Trocar";
      revisor A11: uma gravação por coleção (DB.col().lote); revisor A3: espera só a gravação no aparelho (.gravado), não o "sem sinal" simulado */
   if (c.tudo) for (const col of Object.keys(c.tudo)) { if (Dados.COLECOES.indexOf(col) < 0) continue; const vai = []; let nf = 0, nt = 0;
-    for (const x of c.tudo[col]) { let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) { vai.push(x); nf++; } else if (troca && estavel(y) !== estavel(x)) { vai.push(x); nt++; } }
+    for (const x of c.tudo[col]) { let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) { if (Mon.ponte && col === 'talhoes') continue; /* v0.7.0 · revisor 5: talhão que não existe no Cwork não volta (nem conta) */ vai.push(x); nf++; } else if (troca && estavel(y) !== estavel(x)) { vai.push(x); nt++; } }
     if (!vai.length) continue; try { const q = DB.col(col).lote(vai, 'Cópia'); await (q.gravado || q); td += nf; tr += nt; } catch (e) { falhou += vai.length; } }
   const naCaixa = {}; try { (await SAIDA.lista()).forEach(x => { naCaixa[x.id] = 1; }); } catch (e) {}
   /* 1. visitas: só as que não estão no app nem na caixa; voltam para a caixa com o mesmo número (revisor A: uma cópia velha não regrava o que já está salvo) */
@@ -6154,7 +6201,7 @@ async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(
 /* ===== app.js ===== */
 /* Monitoramento · app.js — eventos, início e ponto de integração. Prefixo: Mon.
    Standalone: abre sozinho no modo local (demonstração). No EFCwork: Monitoramento.iniciar({ fdb, usuario, serverTimestamp, raiz }). */
-const Mon = { modoLocal: true };
+const Mon = { modoLocal: true, ponte: false };
 let SAIDA = null; /* caixa de saída das visitas (saida.js) */
 function fecharDDs(salvo) { $$('.dd.open').forEach(d => { if (d !== salvo && !(salvo && d.contains(salvo))) { d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); } }); }
 function setDD(id, v) {
@@ -6352,11 +6399,11 @@ function refTela(n) {
   else if (cur.t === 'semana') { const sl = $('#sl'); if (sl) sl.innerHTML = semLista(); } else if (cur.t === 'notas') { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); } else if (cur.t === 'prg') { if (!document.activeElement || document.activeElement.id !== 'prg-b') prgFiltroRefaz(); prgRefaz(); } /* v0.6.13: o filtro de cultura acompanha o cadastro */
 }
 async function iniciar(op) {
-  op = op || {}; Mon.modoLocal = !op.fdb; Mon.op = op;
-  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
+  op = op || {}; Mon.modoLocal = !op.fdb; Mon.ponte = !!op.ponte; Mon.op = op;
+  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { ponte: op.ponte || null, aoAtrasar: () => toast('Os talhões do Cwork ainda não chegaram. Confira a internet: eles aparecem assim que chegarem.'), guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
   if (op.usuario) D.cfg.usuario = op.usuario;
   /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
-  if (Mon.modoLocal) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
+  if (Mon.modoLocal && !Mon.ponte) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
   await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = areasPousio(D.talhoes); /* v0.6.25 */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
@@ -6368,13 +6415,28 @@ async function iniciar(op) {
   /* manda de novo quando o sinal volta; e o aviso do mapa acompanha o que outra aba guardou */
   window.addEventListener('online', () => { refFila(); SAIDA.reenviar().then(refCaixa); });
   window.addEventListener('offline', () => refFila());
-  window.addEventListener('storage', ev => { if (ev.key === 'monitoramento-atividade') avisoAberta(); });
+  window.addEventListener('storage', ev => { if (ev.key === GUARDA) avisoAberta(); });
   /* v0.6.4 · cópia de segurança: arquivo escolhido em "Abrir uma cópia"; regra da bateria (só onde o navegador informa) */
   $('#copin').addEventListener('change', ev => copiaEscolhida(ev.target.files && ev.target.files[0]));
   DB.fila.watch(() => { if (BATV.tela) batAvalia(); }); batLigar();
 }
 window.Monitoramento = { iniciar, versao: typeof VERSAO !== 'undefined' ? VERSAO : '', _estado: { S, D, M, TF } };
-if (!window.MONITORAMENTO_MANUAL) iniciar();
+/* v0.7.0 · a Ligação: aberto dentro do Cwork (quadro do mesmo site), pergunta pela porta quem entrou, igual ao Vértice.
+   Com alguém que pode: os talhões do Cwork e um banco do aparelho só desta pessoa (separado da demonstração).
+   Porta sem ninguém: pede para entrar no Cwork. Sem porta (aberto sozinho): a demonstração de sempre. */
+const portaCwork = () => { try { return (window.parent !== window && window.parent.CworkPonteMonitoramento) || null; } catch (e) { return null; } };
+const uidPorta = pc => { try { const u = pc.usuario(); return u && u.uid ? { uid: String(u.uid), nome: String(u.nome || '') } : null; } catch (e) { return null; } };
+function semCwork(txt) { $('#app').innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--atx2);grid-column:1/-1">' + esc(txt) + '</div>'; }
+/* revisor 4: num quadro do Cwork (mesmo site, em /efcwork/) sem a porta = Cwork antigo guardado no aparelho: não abre a demonstração lá dentro */
+const noCworkAntigo = () => { try { return window.parent !== window && /\/efcwork\/(index\.html)?$/.test(window.parent.location.pathname); } catch (e) { return false; } };
+function abrir() {
+  const pc = portaCwork(); if (!pc) return noCworkAntigo() ? semCwork('Atualize o Cwork para abrir o Monitoramento: feche e abra o Cwork de novo.') : iniciar();
+  const u = uidPorta(pc); if (!u) { semCwork('Entre no Cwork para abrir o Monitoramento.'); setInterval(() => { if (uidPorta(pc)) location.reload(); }, 3000); return; } /* revisor 10: quando a pessoa entra, abre sozinho */
+  iniciar({ ponte: pc, usuario: u.nome, banco: 'monitoramento-cwork-' + u.uid.replace(/[^\w-]/g, '') });
+  /* trocou a pessoa no Cwork (ou saiu) sem fechar a janela: abre de novo, com o banco de quem entrou */
+  setInterval(() => { const n = uidPorta(pc); if (!n || n.uid !== u.uid) location.reload(); }, 3000);
+}
+if (!window.MONITORAMENTO_MANUAL) abrir();
 
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>

@@ -34,7 +34,8 @@ const comoLider = (p, atrib, soVer) => p.evaluate(([a, s]) => Data.col('sv2_user
   console.log('— Pessoas: cada área com Não vê · Só ver · Ver e alterar');
   await vai(p, '#/adm/pessoas'); await p.click('[data-act="pes-novo"]'); await esp(500);
   const f = await p.evaluate(() => [...document.querySelectorAll('#gv .pes-ar')].map(r => ({ t: r.querySelector('span').textContent, v: r.querySelector('.dd-b').textContent.trim(), n: r.querySelectorAll('li[role=option]').length })));
-  conf(f.length === 7 && f.every(x => x.v === 'Não vê' && x.n === 3), 'as 7 áreas com a janela retrátil de 3 escolhas, começando em "Não vê": ' + f.map(x => x.t + '=' + x.v + '/' + x.n).join(', '));
+  /* v0.6.67: a 8ª área é o Monitoramento, com 2 escolhas (Não vê, Ver e alterar): não existe "Só ver" para quem lança visita */
+  conf(f.length === 8 && f.filter(x => x.t !== 'Monitoramento').every(x => x.v === 'Não vê' && x.n === 3) && f.some(x => x.t === 'Monitoramento' && x.v === 'Não vê' && x.n === 2), 'as 7 áreas com a janela retrátil de 3 escolhas, mais o Monitoramento com 2, começando em "Não vê": ' + f.map(x => x.t + '=' + x.v + '/' + x.n).join(', '));
   await p.evaluate(() => { const s = (c, v) => { const i = document.querySelector('#gv [data-fm="' + c + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
     s('nome', 'Maria Souza'); s('login', 'maria.souza'); s('senha', 'segredo12'); });
   await p.click('[data-act="pes-ed-ok"]'); await esp(200);

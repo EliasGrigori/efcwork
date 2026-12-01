@@ -37,7 +37,7 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  conf(await p.evaluate(() => VERSAO) === '0.6.66', 'versão 0.6.66');
+  conf(/^0\.6\.(6[6-9]|[7-9]\d)$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.66 ou mais nova'); /* v0.6.67: a versão sobe; o resto do teste continua valendo */
   const it = await p.$('.cs-nav a.cs-it[href="#/monitoramento"]');
   conf(!!it, 'o Monitoramento é um item do menu principal (como o Vértice Docs)');
   conf(!(await p.$('a.cs-app-l[data-app="monitoramento"]')), 'e não está em Apps da família');
@@ -86,7 +86,7 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
     conf(t !== 'EFCwork', 'sem internet, ' + modo.replace(/-/g, ' ') + ': o endereço do Monitoramento NÃO mostra a tela do Cwork (título "' + t + '")');
     if (modo === 'depois-de-visitar') {
       conf(t === 'Monitoramento', 'sem internet, depois de visitar: abre o Monitoramento guardado');
-      conf((await q.evaluate(() => caches.keys())).sort().join() === ['efcwork-0.6.66', MON_CACHE, 'monitoramento-quadros-v1'].sort().join(), 'os dois guardadores convivem, cada um no seu cache');
+      conf((await q.evaluate(() => caches.keys())).sort().join() === ['efcwork-' + (fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'base.js'), 'utf8').match(/const VERSAO = '([^']+)'/) || [])[1] /* v0.6.67: o cache acompanha a versão */, MON_CACHE, 'monitoramento-quadros-v1'].sort().join(), 'os dois guardadores convivem, cada um no seu cache');
     }
     await c2.setOffline(false); await q.goto(base + '/efcwork/', { waitUntil: 'domcontentloaded' }); await esp(q, 500);
     conf(await q.title() === 'EFCwork', 'o Cwork segue abrindo a tela dele em /efcwork/');

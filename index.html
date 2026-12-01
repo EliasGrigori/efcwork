@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Wx+tqmk+gap1KytKcrepjk1b162YDjFNeCPVIyWu4fI=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-0STrKeF84bqYsIpUEqjpcqihxmkBkmCLTzC/7lEjsUk=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2938,7 +2938,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.66';
+const VERSAO = '0.6.67';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -10371,12 +10371,34 @@ csAppsFamilia = function (n) {
    - O app mora em /efcwork/monitoramento/ (manifesto, ícones e sw.js próprios; o sw do Cwork deixa essa pasta passar).
    - Item do menu principal, logo abaixo do Vértice Docs; tocar abre a tela inteira com abas no alto (janelas.js, app
      'monitoramento', com GPS e câmera liberados no quadro). Ctrl + clique segue para uma aba do navegador.
-   - Quem vê: Administrador e Líder (como o Vértice), até nascer a atribuição "Monitoramento" em Pessoas (Etapa 7).
+   - Quem vê: Administrador, Líder e quem tem a atribuição "Monitoramento" em Pessoas (v0.6.67, Etapa 7).
    - O tema: o Monitoramento (v0.6.23 em diante) lê o <html data-tema> do Cwork e troca junto (ITEM 484). */
 Object.assign(ICS, {
   monitora: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>'
 });
-const mnLiga = () => !!S.user && !S.user.precisaCompletar && isSup(S.user);
+/* v0.6.67 (Etapa 7, a Ligação; questionário de 01/12 16:2x): abrem o Administrador, o Líder ★ e quem tem a atribuição
+   "Monitoramento" em Pessoas. Cadastro antigo, sem nenhuma atribuição marcada, NÃO ganha o Monitoramento sozinho. */
+const mnTemAtrib = u => !!u && !atribLegado(u) && u.atrib.monitoramento === true;
+const mnLiga = () => !!S.user && !S.user.precisaCompletar && !S.user.bloqueado && (isSup(S.user) || mnTemAtrib(S.user));
+/* ---------- a porta (igual à do Vértice): quem entrou e os talhões do cadastro (sv2_talhoes), só leitura ----------
+   O Monitoramento (quadro do mesmo site) pergunta aqui; ele não carrega o Firebase. As regras de hoje já deixam
+   todo usuário ativo ler sv2_talhoes: nenhuma regra nova nesta versão. Gravar na nuvem é a v0.7.1 (mon_*). */
+let mnOuvindo = [];
+const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
+window.CworkPonteMonitoramento = {
+  versao: 1, recursos: ['talhoes'],
+  usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u) }; },
+  talhoes(cb) {
+    if (typeof cb !== 'function' || !mnLiga()) return () => {};
+    let off = null, vivo = true; const tira = () => { vivo = false; try { off && off(); } catch {} mnOuvindo = mnOuvindo.filter(x => x !== tira); };
+    /* revisor 2: erro do lado do Monitoramento não corta a escuta (ele mesmo desliga ao recarregar ou fechar: 'pagehide');
+       a janela fechada é limpa pelo relógio abaixo (mnDesliga) */
+    const manda = l => { if (!vivo) return; try { cb((l || []).map(t => Object.assign({}, t))); } catch (e) { console.warn('Monitoramento', e); } };
+    /* revisor 2: erro do Firestore (rede, permissão) não manda lista vazia: guarda a última e tenta de novo em 15 s */
+    const liga = () => { if (!vivo) return; try { off = Data.col('sv2_talhoes').watch(manda, { onError: () => { off = null; setTimeout(() => { if (vivo && mnLiga()) liga(); }, 15000); } }); } catch (e) { console.error('Monitoramento', e); } };
+    liga(); mnOuvindo.push(tira); return tira;
+  }
+};
 { const i = AREAS.findIndex(a => a.id === 'vertice');
   AREAS.splice(i >= 0 ? i + 1 : AREAS.length - 1, 0, { id: 'monitoramento', nome: 'Monitoramento', ic: 'monitora', get negada() { return !!S.user && !mnLiga(); }, abas: [] }); }
 document.addEventListener('click', e => {
@@ -10398,7 +10420,7 @@ render = function () {
   mnRenderOrig.apply(this, arguments);
 };
 /* quem perde o acesso (saiu, trocou de conta, deixou de ser Líder) tem a janela fechada */
-setInterval(() => { if (!mnLiga() && S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0) { jnTira('monitoramento'); } }, 2000);
+setInterval(() => { if (!mnLiga() && S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0) { jnTira('monitoramento'); } if (mnOuvindo.length && !(S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0)) mnDesliga(); /* v0.6.67: janela fechada, a porta para de ouvir */ }, 2000);
 
 /* ===== etiquetas.js ===== */
 /* EFCwork · etiquetas.js — Etiquetas das amostras feitas no Vértice (v0.6.43, etapa 3, EM APROVAÇÃO). Prefixo: et.
@@ -16931,7 +16953,7 @@ csIniciar();
    e grava a ligação login → e-mail em sv2_login, como o EFClaudian. */
 const pesVe = () => !!S.user && isSup(S.user);
 const pesPode = () => !!S.user && isPrincipal(S.user);
-const PES_ATRIB = [['coletas', 'Coletas'], ['rateios', 'Rateios'], ['cloro', 'Cloro'], ['apont', 'Apontamentos e auditoria'], ['docs', 'Documentos'], ['qualidade', 'Qualidade'], ['almox', 'Almoxarifado']];
+const PES_ATRIB = [['coletas', 'Coletas'], ['rateios', 'Rateios'], ['cloro', 'Cloro'], ['apont', 'Apontamentos e auditoria'], ['docs', 'Documentos'], ['qualidade', 'Qualidade'], ['almox', 'Almoxarifado'], ['monitoramento', 'Monitoramento']]; /* v0.6.67: o Monitoramento (Não vê ou Ver e alterar; o Líder ★ e o Administrador sempre abrem) */
 const PES_PERFIL = [['secundario', 'Colaborador'], ['lider', 'Líder ★'], ['principal', 'Administrador'], ['visitante', 'Consulta (só vê)']];
 const pesPerfilK = u => u.perfil === 'secundario' && u.estrela ? 'lider' : u.perfil === 'principal_temp' ? 'principal' : (u.perfil || 'secundario');
 const pesSit = u => u.bloqueado || u.ativo === false ? 'bloqueado' : u.status === 'ausente' ? 'ausente' : 'ativo';
@@ -16939,8 +16961,8 @@ const PES_SIT = { ativo: ['Ativo', 'ok'], ausente: ['Ausente', 'wa'], bloqueado:
 const pesSitPill = u => { const s = PES_SIT[pesSit(u)]; return '<span class="pill ' + esc(s[1]) + '">' + esc(s[0]) + '</span>'; };
 /* v0.6.50: Não vê · Só ver · Ver e alterar por área (sover.js) */
 const PES_NIVEL = [['nao', 'Não vê'], ['ver', 'Só ver'], ['alt', 'Ver e alterar']];
-const pesNivel = (u, id) => !atribLegado(u) && u.atrib[id] !== true ? 'nao' : soVer(u, id) ? 'ver' : 'alt';
-const pesAtribTxt = u => isPrincipal(u) ? 'Todas' : (atribLegado(u) && !(u.soVer && Object.keys(u.soVer).length) ? 'Todas' : PES_ATRIB.filter(a => pesNivel(u, a[0]) !== 'nao').map(a => a[1] + (pesNivel(u, a[0]) === 'ver' ? ' (só ver)' : '')).join(', ') || 'Nenhuma');
+const pesNivel = (u, id) => id === 'monitoramento' ? (!atribLegado(u) && u.atrib.monitoramento === true ? 'alt' : 'nao') /* v0.6.67: cadastro antigo não ganha sozinho */ : !atribLegado(u) && u.atrib[id] !== true ? 'nao' : soVer(u, id) ? 'ver' : 'alt';
+const pesAtribTxt = u => isPrincipal(u) ? 'Todas' : (atribLegado(u) && !(u.soVer && Object.keys(u.soVer).length) ? (isSupGeral(u) ? 'Todas' : 'Todas, menos o Monitoramento') /* revisor 7: o Líder ★ abre sempre */ : PES_ATRIB.filter(a => pesNivel(u, a[0]) !== 'nao').map(a => a[1] + (pesNivel(u, a[0]) === 'ver' ? ' (só ver)' : '')).join(', ') || 'Nenhuma');
 const pesSupTxt = u => (Array.isArray(u.superiores) ? u.superiores : []).map(nomeDe).join(', ');
 const pesAdmsAtivos = () => S.users.filter(u => isPrincipal(u) && pesSit(u) !== 'bloqueado');
 
@@ -16967,7 +16989,7 @@ function pesGaveta(id) {
     ['Superiores', pesSupTxt(u) || (isPrincipal(u) ? '' : 'os Administradores (ninguém marcado)')], ['Atribuições', pesAtribTxt(u)], ['Liderados', liderados.join(', ')], ['Cadastrado', u.criadoEm ? fmtD(diaLocal(u.criadoEm)) + (u.criadoPorNome ? ' · ' + u.criadoPorNome : '') : '']];
   let c = gvCampos(rows.filter(r => r[1]));
   if (u.perfil === 'visitante') c += lcAv('Perfil Consulta: vê as áreas marcadas, mas não lança nem altera nada.');
-  if (atribLegado(u) && !isPrincipal(u)) c += lcAv('Sem áreas escolhidas: vê e altera todas. Para limitar, edite e escolha área por área.');
+  if (atribLegado(u) && !isPrincipal(u)) c += lcAv('Sem áreas escolhidas: vê e altera todas' + (isSupGeral(u) ? '' : ', menos o Monitoramento') + '. Para limitar, edite e escolha área por área.');
   const cab = pesPode() ? '<button type="button" class="bt ic-so" data-act="pes-editar" data-id="' + esc(u.id) + '" title="Editar" aria-label="Editar">' + ic('lapis') + '</button>' : '';
   const pe = pesPode() && !eu ? (u.bloqueado ? '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="pes-liberar" data-id="' + esc(u.id) + '">' + ic('ok') + 'Liberar o acesso</button>'
     : '<span class="au-pesp"></span><button type="button" class="bt" data-act="pes-bloq" data-id="' + esc(u.id) + '">' + ic('cadeado') + 'Bloquear o acesso</button>') : '';
@@ -16990,7 +17012,7 @@ LC_FORM.pesEd = f => {
     (novo ? lcBl('Senha inicial', '<span class="pes-sen">' + lcIn('senha', f.senha, ' type="password" maxlength="40" autocomplete="new-password" placeholder="mínimo ' + esc(SENHA_MIN) + ' caracteres"') + '<button type="button" class="bt ic-so" data-act="pes-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span>', 'vale só para o primeiro acesso') : '') +
     apPasso(2, 'O que pode fazer') + lcBl('Perfil', ddHTML('pes:perfil', f.perfil, PES_PERFIL)) +
     lcAv(adm ? 'Administrador vê e altera tudo, cadastra pessoas e decide qualquer pedido.' : f.perfil === 'lider' ? 'Líder ★ lança, decide os pedidos dos liderados e vê os relatórios.' : f.perfil === 'visitante' ? 'Consulta vê as áreas marcadas, mas não lança nem altera nada.' : 'Colaborador lança; o que precisa de aprovação vai para os superiores.') +
-    (adm ? '' : lcBl('Áreas', '<div class="pes-ars">' + PES_ATRIB.map(a => { const v = f.perfil === 'visitante' && f.at[a[0]] === 'alt' ? 'ver' : (f.at[a[0]] || 'nao'); return '<div class="pes-ar"><span>' + esc(a[1]) + '</span>' + ddHTML('pes:at.' + a[0], v, f.perfil === 'visitante' ? PES_NIVEL.slice(0, 2) : PES_NIVEL) + '</div>'; }).join('') + '</div>', f.perfil === 'visitante' ? 'Consulta só vê' : 'só ver: olha e imprime, não lança nem altera')) +
+    (adm ? '' : lcBl('Áreas', '<div class="pes-ars">' + PES_ATRIB.filter(a => !(a[0] === 'monitoramento' && (f.perfil === 'lider' || f.perfil === 'visitante'))).map(a => { const mn = a[0] === 'monitoramento', v = mn ? (f.at[a[0]] === 'nao' ? 'nao' : 'alt') : f.perfil === 'visitante' && f.at[a[0]] === 'alt' ? 'ver' : (f.at[a[0]] || 'nao'); return '<div class="pes-ar"><span>' + esc(a[1]) + '</span>' + ddHTML('pes:at.' + a[0], (mn && !f.at[a[0]]) ? 'nao' : v, mn ? [PES_NIVEL[0], PES_NIVEL[2]] : f.perfil === 'visitante' ? PES_NIVEL.slice(0, 2) : PES_NIVEL) + '</div>'; }).join('') + '</div>', f.perfil === 'visitante' ? 'Consulta só vê' : 'só ver: olha e imprime, não lança nem altera' + (f.perfil === 'lider' ? '. O Líder ★ sempre abre o Monitoramento' : ''))) +
     (adm ? '' : apPasso(3, 'A quem responde') + (sups.length ? lcBl('Superiores', '<div class="pes-cks">' + sups.map(u => ck('sup.' + u.id, f.sup[u.id] === '1', u.nome + ' (' + perfilLabel(u) + ')')).join('') + '</div>', 'recebem os pedidos de aprovação') : lcAv('Ainda não há Líder ★ nem Administrador para marcar. Sem superior, os pedidos vão para os Administradores.')));
   return { ico: 'pessoas', sub: 'Administração · Pessoas', titulo: novo ? 'Nova pessoa' : 'Editar ' + (f.nome || ''), corpo: c, rodape: lcPe('pes-ed-ok', novo ? 'Cadastrar' : 'Salvar') };
 };
@@ -17003,7 +17025,7 @@ async function pesEdOk() {
     if (S.users.some(u => slugLogin(u.login) === login)) return lcErro('Já existe uma pessoa com o login ' + login + '.');
     if (String(f.senha || '').length < SENHA_MIN) return lcErro('A senha inicial precisa de no mínimo ' + SENHA_MIN + ' caracteres.');
   }
-  const atrib = {}, soVerM = {}; PES_ATRIB.forEach(a => { const v = (f.at || {})[a[0]] || 'nao'; atrib[a[0]] = v !== 'nao'; if (v === 'ver' && f.perfil !== 'visitante') soVerM[a[0]] = true; });
+  const atrib = {}, soVerM = {}; PES_ATRIB.forEach(a => { const v = (f.at || {})[a[0]] || 'nao'; atrib[a[0]] = v !== 'nao' && !(a[0] === 'monitoramento' && (f.perfil === 'visitante' || f.perfil === 'lider')); /* revisor 8: escondida para o Líder e a Consulta, grava falso (não volta sozinha) */ if (a[0] === 'monitoramento') return; if (v === 'ver' && f.perfil !== 'visitante') soVerM[a[0]] = true; });
   if (!adm && !Object.values(atrib).some(Boolean)) return lcErro('Escolha pelo menos uma área que a pessoa vê.');
   const x = novo ? null : userById(f.id);
   if (x && isPrincipal(x) && !adm && pesAdmsAtivos().length <= 1) return lcErro('Este é o único Administrador. Cadastre outro antes de mudar o perfil dele.');

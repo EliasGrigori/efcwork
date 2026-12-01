@@ -11,7 +11,7 @@
    e grava a ligação login → e-mail em sv2_login, como o EFClaudian. */
 const pesVe = () => !!S.user && isSup(S.user);
 const pesPode = () => !!S.user && isPrincipal(S.user);
-const PES_ATRIB = [['coletas', 'Coletas'], ['rateios', 'Rateios'], ['cloro', 'Cloro'], ['apont', 'Apontamentos e auditoria'], ['docs', 'Documentos'], ['qualidade', 'Qualidade'], ['almox', 'Almoxarifado']];
+const PES_ATRIB = [['coletas', 'Coletas'], ['rateios', 'Rateios'], ['cloro', 'Cloro'], ['apont', 'Apontamentos e auditoria'], ['docs', 'Documentos'], ['qualidade', 'Qualidade'], ['almox', 'Almoxarifado'], ['monitoramento', 'Monitoramento']]; /* v0.6.67: o Monitoramento (Não vê ou Ver e alterar; o Líder ★ e o Administrador sempre abrem) */
 const PES_PERFIL = [['secundario', 'Colaborador'], ['lider', 'Líder ★'], ['principal', 'Administrador'], ['visitante', 'Consulta (só vê)']];
 const pesPerfilK = u => u.perfil === 'secundario' && u.estrela ? 'lider' : u.perfil === 'principal_temp' ? 'principal' : (u.perfil || 'secundario');
 const pesSit = u => u.bloqueado || u.ativo === false ? 'bloqueado' : u.status === 'ausente' ? 'ausente' : 'ativo';
@@ -19,8 +19,8 @@ const PES_SIT = { ativo: ['Ativo', 'ok'], ausente: ['Ausente', 'wa'], bloqueado:
 const pesSitPill = u => { const s = PES_SIT[pesSit(u)]; return '<span class="pill ' + esc(s[1]) + '">' + esc(s[0]) + '</span>'; };
 /* v0.6.50: Não vê · Só ver · Ver e alterar por área (sover.js) */
 const PES_NIVEL = [['nao', 'Não vê'], ['ver', 'Só ver'], ['alt', 'Ver e alterar']];
-const pesNivel = (u, id) => !atribLegado(u) && u.atrib[id] !== true ? 'nao' : soVer(u, id) ? 'ver' : 'alt';
-const pesAtribTxt = u => isPrincipal(u) ? 'Todas' : (atribLegado(u) && !(u.soVer && Object.keys(u.soVer).length) ? 'Todas' : PES_ATRIB.filter(a => pesNivel(u, a[0]) !== 'nao').map(a => a[1] + (pesNivel(u, a[0]) === 'ver' ? ' (só ver)' : '')).join(', ') || 'Nenhuma');
+const pesNivel = (u, id) => id === 'monitoramento' ? (!atribLegado(u) && u.atrib.monitoramento === true ? 'alt' : 'nao') /* v0.6.67: cadastro antigo não ganha sozinho */ : !atribLegado(u) && u.atrib[id] !== true ? 'nao' : soVer(u, id) ? 'ver' : 'alt';
+const pesAtribTxt = u => isPrincipal(u) ? 'Todas' : (atribLegado(u) && !(u.soVer && Object.keys(u.soVer).length) ? (isSupGeral(u) ? 'Todas' : 'Todas, menos o Monitoramento') /* revisor 7: o Líder ★ abre sempre */ : PES_ATRIB.filter(a => pesNivel(u, a[0]) !== 'nao').map(a => a[1] + (pesNivel(u, a[0]) === 'ver' ? ' (só ver)' : '')).join(', ') || 'Nenhuma');
 const pesSupTxt = u => (Array.isArray(u.superiores) ? u.superiores : []).map(nomeDe).join(', ');
 const pesAdmsAtivos = () => S.users.filter(u => isPrincipal(u) && pesSit(u) !== 'bloqueado');
 
@@ -47,7 +47,7 @@ function pesGaveta(id) {
     ['Superiores', pesSupTxt(u) || (isPrincipal(u) ? '' : 'os Administradores (ninguém marcado)')], ['Atribuições', pesAtribTxt(u)], ['Liderados', liderados.join(', ')], ['Cadastrado', u.criadoEm ? fmtD(diaLocal(u.criadoEm)) + (u.criadoPorNome ? ' · ' + u.criadoPorNome : '') : '']];
   let c = gvCampos(rows.filter(r => r[1]));
   if (u.perfil === 'visitante') c += lcAv('Perfil Consulta: vê as áreas marcadas, mas não lança nem altera nada.');
-  if (atribLegado(u) && !isPrincipal(u)) c += lcAv('Sem áreas escolhidas: vê e altera todas. Para limitar, edite e escolha área por área.');
+  if (atribLegado(u) && !isPrincipal(u)) c += lcAv('Sem áreas escolhidas: vê e altera todas' + (isSupGeral(u) ? '' : ', menos o Monitoramento') + '. Para limitar, edite e escolha área por área.');
   const cab = pesPode() ? '<button type="button" class="bt ic-so" data-act="pes-editar" data-id="' + esc(u.id) + '" title="Editar" aria-label="Editar">' + ic('lapis') + '</button>' : '';
   const pe = pesPode() && !eu ? (u.bloqueado ? '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="pes-liberar" data-id="' + esc(u.id) + '">' + ic('ok') + 'Liberar o acesso</button>'
     : '<span class="au-pesp"></span><button type="button" class="bt" data-act="pes-bloq" data-id="' + esc(u.id) + '">' + ic('cadeado') + 'Bloquear o acesso</button>') : '';
@@ -70,7 +70,7 @@ LC_FORM.pesEd = f => {
     (novo ? lcBl('Senha inicial', '<span class="pes-sen">' + lcIn('senha', f.senha, ' type="password" maxlength="40" autocomplete="new-password" placeholder="mínimo ' + esc(SENHA_MIN) + ' caracteres"') + '<button type="button" class="bt ic-so" data-act="pes-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span>', 'vale só para o primeiro acesso') : '') +
     apPasso(2, 'O que pode fazer') + lcBl('Perfil', ddHTML('pes:perfil', f.perfil, PES_PERFIL)) +
     lcAv(adm ? 'Administrador vê e altera tudo, cadastra pessoas e decide qualquer pedido.' : f.perfil === 'lider' ? 'Líder ★ lança, decide os pedidos dos liderados e vê os relatórios.' : f.perfil === 'visitante' ? 'Consulta vê as áreas marcadas, mas não lança nem altera nada.' : 'Colaborador lança; o que precisa de aprovação vai para os superiores.') +
-    (adm ? '' : lcBl('Áreas', '<div class="pes-ars">' + PES_ATRIB.map(a => { const v = f.perfil === 'visitante' && f.at[a[0]] === 'alt' ? 'ver' : (f.at[a[0]] || 'nao'); return '<div class="pes-ar"><span>' + esc(a[1]) + '</span>' + ddHTML('pes:at.' + a[0], v, f.perfil === 'visitante' ? PES_NIVEL.slice(0, 2) : PES_NIVEL) + '</div>'; }).join('') + '</div>', f.perfil === 'visitante' ? 'Consulta só vê' : 'só ver: olha e imprime, não lança nem altera')) +
+    (adm ? '' : lcBl('Áreas', '<div class="pes-ars">' + PES_ATRIB.filter(a => !(a[0] === 'monitoramento' && (f.perfil === 'lider' || f.perfil === 'visitante'))).map(a => { const mn = a[0] === 'monitoramento', v = mn ? (f.at[a[0]] === 'nao' ? 'nao' : 'alt') : f.perfil === 'visitante' && f.at[a[0]] === 'alt' ? 'ver' : (f.at[a[0]] || 'nao'); return '<div class="pes-ar"><span>' + esc(a[1]) + '</span>' + ddHTML('pes:at.' + a[0], (mn && !f.at[a[0]]) ? 'nao' : v, mn ? [PES_NIVEL[0], PES_NIVEL[2]] : f.perfil === 'visitante' ? PES_NIVEL.slice(0, 2) : PES_NIVEL) + '</div>'; }).join('') + '</div>', f.perfil === 'visitante' ? 'Consulta só vê' : 'só ver: olha e imprime, não lança nem altera' + (f.perfil === 'lider' ? '. O Líder ★ sempre abre o Monitoramento' : ''))) +
     (adm ? '' : apPasso(3, 'A quem responde') + (sups.length ? lcBl('Superiores', '<div class="pes-cks">' + sups.map(u => ck('sup.' + u.id, f.sup[u.id] === '1', u.nome + ' (' + perfilLabel(u) + ')')).join('') + '</div>', 'recebem os pedidos de aprovação') : lcAv('Ainda não há Líder ★ nem Administrador para marcar. Sem superior, os pedidos vão para os Administradores.')));
   return { ico: 'pessoas', sub: 'Administração · Pessoas', titulo: novo ? 'Nova pessoa' : 'Editar ' + (f.nome || ''), corpo: c, rodape: lcPe('pes-ed-ok', novo ? 'Cadastrar' : 'Salvar') };
 };
@@ -83,7 +83,7 @@ async function pesEdOk() {
     if (S.users.some(u => slugLogin(u.login) === login)) return lcErro('Já existe uma pessoa com o login ' + login + '.');
     if (String(f.senha || '').length < SENHA_MIN) return lcErro('A senha inicial precisa de no mínimo ' + SENHA_MIN + ' caracteres.');
   }
-  const atrib = {}, soVerM = {}; PES_ATRIB.forEach(a => { const v = (f.at || {})[a[0]] || 'nao'; atrib[a[0]] = v !== 'nao'; if (v === 'ver' && f.perfil !== 'visitante') soVerM[a[0]] = true; });
+  const atrib = {}, soVerM = {}; PES_ATRIB.forEach(a => { const v = (f.at || {})[a[0]] || 'nao'; atrib[a[0]] = v !== 'nao' && !(a[0] === 'monitoramento' && (f.perfil === 'visitante' || f.perfil === 'lider')); /* revisor 8: escondida para o Líder e a Consulta, grava falso (não volta sozinha) */ if (a[0] === 'monitoramento') return; if (v === 'ver' && f.perfil !== 'visitante') soVerM[a[0]] = true; });
   if (!adm && !Object.values(atrib).some(Boolean)) return lcErro('Escolha pelo menos uma área que a pessoa vê.');
   const x = novo ? null : userById(f.id);
   if (x && isPrincipal(x) && !adm && pesAdmsAtivos().length <= 1) return lcErro('Este é o único Administrador. Cadastre outro antes de mudar o perfil dele.');
