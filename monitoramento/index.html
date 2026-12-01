@@ -667,9 +667,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	}
 
 /* ===== estilo.css ===== */
-:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atx3:#746c55;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
+:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atx3:#655d4b;--atxS:#4a4434;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
 --mE:#2e8b57;--mC:#d9a227;--mD:#cf4a3c;--mX:#9aa0a6;--mS:#cfd3d8;--fd:'Fraunces',Georgia,serif;--f:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;--r:10px;--rs:7px;--eo:cubic-bezier(.22,1,.36,1);--sh:0 10px 30px rgba(20,15,5,.16)}
-:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atx3:#948c7c;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atx3:#a59d8c;--atxS:#cfc7b6;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{height:100%;margin:0;overflow:hidden}body{margin:0;position:fixed;inset:0;width:100%;overflow:clip}
 body{background:var(--ab0);color:var(--atx);font:16px/1.4 var(--f)}
@@ -773,6 +773,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .est button{border:1px solid var(--abd);background:var(--ab1);border-radius:var(--r);height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600;transition:background-color .15s,border-color .15s,color .15s}
 .est button .ic{width:28px;height:28px}
 .aqui,.aqui-n{min-height:64px;border-bottom:1px solid var(--abd)}.aqui{background:var(--aaS)}.aqui-n{color:var(--atx2)}.aqui .ic{color:var(--aaTx)}.aqui-b{flex:none;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:var(--rs);background:var(--ouro);border:1px solid #c99d48;color:#1c1406;font-size:12.5px;font-weight:600}
+.mais-pr{margin:8px 0}.mais-pr .btn{flex:1;min-width:0}.mais-pr .btn.on{border-color:var(--aa);background:var(--aaS)}.mais-pr [aria-expanded=true] .ic{transform:rotate(180deg)}
 .est.falta button{border-color:var(--awa)}
 .est button.on{border-color:var(--aa);background:var(--aaS);color:var(--aaTx)}
 .faixa{display:flex;gap:8px;overflow:auto;padding-bottom:2px}
@@ -843,7 +844,8 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 :root[data-t=escuro] .leaflet-control-attribution{background:rgba(18,21,36,.75)!important;color:#bbb}
 .mon-area{cursor:pointer;transition:fill-opacity .25s}
 .mon-rot{background:none;border:0;text-align:center;pointer-events:none;color:#fff;font:700 11.5px/1.15 var(--f);text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000,0 1px 3px #000;transition:opacity .25s}
-.mon-rot b{display:block;font-size:12.5px;white-space:nowrap}.mon-rot span{display:block;font-weight:600;font-size:11.5px}.mon-rot.esm{opacity:.55}
+.mon-rot b{display:inline-block;font-size:13.5px;white-space:nowrap}.mon-rot .alerta{display:inline-block;width:15px;height:15px;margin-right:3px;vertical-align:-2px;filter:drop-shadow(0 0 2px #000)}.mon-rot .alerta svg{width:15px;height:15px;fill:#fff}
+.sit{font-weight:600}.sit.D{color:var(--acr)}.sit.C{color:var(--awa)}.sit.E{color:var(--aok)}.mon-rot span{display:block;font-weight:600;font-size:12.5px} /* v0.6.30 · ITEM 476 */.mon-rot.esm{opacity:.55}
 .mon-pino{background:none;border:0}.mon-pino svg.pn-s{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35));transition:transform .15s var(--eo);transform-origin:50% 100%}
 .mon-pino.sel svg.pn-s{transform:scale(1.22)}
 .pn-f{position:absolute;left:20px;top:-3px;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.3);display:grid;place-items:center}
@@ -874,7 +876,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
    duas linhas (.mon-2l, decidido uma vez ao abrir a visita): a altura não muda quando o texto do estado muda (revisor E) */
 .mon-l1{display:flex;align-items:center;gap:2px 8px}.mon-l1>b{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mon-l1.mon-2l{flex-wrap:wrap}.mon-l1.mon-2l>b{flex:1 0 calc(100% - 17px)}.mon-l1.mon-2l .cnt{flex-basis:100%;justify-content:flex-end}.mon-l1>b.fora{color:var(--awa)}
-.mon-l1 .cnt{gap:8px;flex:none}.mon-l1 .cnt i{font-style:normal}.mon-l2{font-size:12.5px;color:var(--atx3);padding-left:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon-l1 .cnt{gap:8px;flex:none}.mon-l1 .cnt i{font-style:normal}.mon-l2{font-size:14px;color:var(--atxS);padding-left:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mon-ctl{right:8px;top:8px;display:flex;flex-direction:column;gap:8px}.mon-ctl .ib{background:var(--ab1);border:1px solid var(--abd);box-shadow:0 2px 8px rgba(20,15,5,.1)}
 .mon-trava{position:absolute;inset:0;z-index:700;background:color-mix(in srgb,var(--ab0) 86%,transparent);display:grid;place-items:center;padding:24px;animation:mon-ap .15s ease-out both}
 .mon-trava[hidden]{display:none}
@@ -1129,7 +1131,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.6.29';
+const VERSAO = '0.6.30';
 
 /* ===== icones.js ===== */
 /* Monitoramento · icones.js — ícones do módulo (traço de 24 px, cor herdada) e atalhos. Os 4 estádios têm ícone próprio. Prefixo: ico/P. */
@@ -2875,7 +2877,7 @@ const Mapa = (function () {
           const reg = { a, pg, mk: null, nivel: e.nivel, fora: !!esm || e.nivel === 'F', un: a.pivoId || a.id, ex: [] };
           /* v0.6.12 · partes sem cultivo (ruas e centro do pivô): escuras e tracejadas por cima do talhão, sem toque */
           if (a.semCult && o.semCult !== false) a.semCult.forEach(q => reg.ex.push(L.polygon(q, { color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc' }).addTo(grupo))); /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
-          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias + ' d')) + '</span>' /* revisor 5: nome com escape */, iconSize: [90, 30], iconAnchor: [45, 15] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
+          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
         });
         api.rotulosAuto(); api._areaAgrupa(false);
         if (api._entra) { const novos = []; grupo.eachLayer(l => { const el = l.getElement && l.getElement(); if (el && !el.classList.contains('mon-sai')) novos.push(el); }); novos.forEach(e => e.classList.add('mon-entra')); setTimeout(() => novos.forEach(e => e.classList.remove('mon-entra')), 160); api._entra = false; }
@@ -3187,6 +3189,10 @@ function euLiga(m, cb) {
 }
 function euDesliga() { if (EU.w != null && navigator.geolocation) navigator.geolocation.clearWatch(EU.w); if (EU.m && EU.m.euSai) { try { EU.m.euSai(); } catch (e) {} } Object.assign(EU, { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false }); }
 /* posição boa para usar agora: chegou há menos de 15 s */
+/* v0.6.30 · ITEM 465: dias por extenso ("há 3 dias", "atrasado 14 dias") */
+const plDias = n => n + (n === 1 ? ' dia' : ' dias');
+const haDias = n => (n < 0 ? 'data à frente' : n === 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + plDias(n));
+const prazoTxt = (v, fem) => (v < 0 ? 'atrasad' + (fem ? 'a ' : 'o ') + plDias(-v) : v === 0 ? (fem ? 'vence hoje' : 'hoje') : 'em ' + plDias(v));
 const euFresco = () => !!EU.pos && Date.now() - EU.t < 15000;
 /* v0.6.29 · ITEM 467: vibrar no campo (chave "Vibrar no campo" em Mais, ligada no começo). No iPhone o navegador não vibra. */
 const VIBRA_K = 'monitoramento-vibrar', podeVibrar = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
@@ -3294,7 +3300,7 @@ function piorInd(a, v, cat) {
 const indDoFiltro = (a, v) => (/^cat:/.test(S.indG) ? piorInd(a, v, S.indG.slice(4)) : S.indG !== 'todas' ? INDS().find(i => i.id === S.indG) : piorInd(a, v));
 const indSelA = a => { const x = INDS().find(i => i.id === S.indA); return x || piorInd(a, Sev.ultimaVisita(D.visitas, a.id)); }; /* revisor 20: o dia inteiro */
 const padSheet = () => (innerWidth >= 900 ? { paddingTopLeft: [30, 70], paddingBottomRight: [400, 30] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, 270] });
-const prox = ev => (ev < 0 ? 'atrasada ' + (-ev) + ' d' : ev === 0 ? 'vence hoje' : 'em ' + ev + ' d');
+const prox = ev => prazoTxt(ev, true);
 
 /* ---- Mapa geral ---- */
 T.mapa = () => '<div class="tela" data-s="mapa">' + topoRaiz((D.cfg.fazenda || 'Fazenda Demonstração'), (D.cfg.local || 'Dados inventados'), '<button class="ib" data-act="go" data-v="ativ" aria-label="Atividades" title="Atividades recentes e tabela dos talhões">' + ico('lista') + '</button>') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl" style="top:auto;bottom:30px"><button class="ib" data-act="medir" aria-pressed="false" aria-label="Medir distância e área" title="Medir distância e área">' + ico('regua') + '</button><button class="ib" data-act="haloAb" aria-pressed="false" aria-label="Halos" title="Halos (faixas em volta dos talhões)">' + ico('halo') + '</button><button class="ib" data-act="verTodos" aria-label="Ver todos os talhões" title="Ver todos os talhões">' + ico('enquadra') + '</button><button class="ib" data-act="euVai" aria-label="Onde estou" title="Onde estou">' + ico('gps') + '</button></div>' + medBarHTML() +
@@ -3361,8 +3367,8 @@ const refGeral = () => { if (S.mapa && $('#fsum')) { filtroGeral(); desenhaGeral
 function resumoHTML(a) {
   const v = Sev.ultimaVisita(D.visitas, a.id), est = estado(a), noMapa = ['mapa', 'pivo'].includes(S.stack[S.stack.length - 1].t), x = noMapa ? indDoFiltro(a, v) : piorInd(a, v);
   const lei = v && x ? Sev.resultado(v, x.ind, a.metodologia) : { v: null, n: null }, nv = noMapa ? nivelFiltro(a, S.indG) : est.nivel;
-  return '<div class="grip"></div><div class="sh-h"><div style="flex:1;min-width:0"><h2>' + esc(a.nome) + '</h2><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + ' · ' + virg(a.haDig || a.ha) + ' ha' + (v ? ' · ' + v.pontos.length + (v.pontos.length === 1 ? ' planta' : ' plantas') : '') + '</small></div><span class="pil ' + nv + '">' + NOMESEV[nv] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
-    '<div class="sh-b">' + (v && x && lei.v != null ? regua(lei.v, lei.ind || x.ind, x.nome + (Sev.tipoDe(x.ind) === 'media' ? ' · média de ' : ' · em ') + lei.amostras + (lei.amostras === 1 ? ' planta' : ' plantas'), a) : (v ? '<div style="color:var(--atx3)">' + (nv === 'S' ? 'Nesta visita não foi avaliada nenhuma praga com Controle e Dano.' : 'Este indicador não foi avaliado nesta visita.') + '</div>' : '<div style="color:var(--atx3)">Sem visita registrada.</div>')) +
+  return '<div class="grip"></div><div class="sh-h"><div style="flex:1;min-width:0"><h2>' + esc(a.nome) + '</h2><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + ' · ' + virg(a.haDig || a.ha) + ' ha' + (v ? ' · ' + v.pontos.length + (v.pontos.length === 1 ? ' ponto' : ' pontos') : '') + '</small></div><span class="pil ' + nv + '">' + NOMESEV[nv] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
+    '<div class="sh-b">' + (v && x && lei.v != null ? regua(lei.v, lei.ind || x.ind, x.nome + (Sev.tipoDe(x.ind) === 'media' ? ' · média de ' : ' · em ') + lei.amostras + (lei.amostras === 1 ? ' ponto' : ' pontos'), a) : (v ? '<div style="color:var(--atx3)">' + (nv === 'S' ? 'Nesta visita não foi avaliada nenhuma praga com Controle e Dano.' : 'Este indicador não foi avaliado nesta visita.') + '</div>' : '<div style="color:var(--atx3)">Sem visita registrada.</div>')) +
     '<div class="kv"><span>Última visita</span><b>' + (v ? (est.dias === 0 ? 'hoje' : est.dias === 1 ? 'ontem' : 'há ' + est.dias + ' dias') + ' (' + fmtD(v.data) + ')' : '—') + '</b><span>Próxima</span><b>' + (v ? prox(est.venc) : 'agora') + '</b></div></div>' +
     '<div class="sh-f"><div class="lin"><button class="btn" data-act="abrir" data-v="' + esc(a.id) + '">' + ico('mapa') + 'Abrir ' + (a.tipo === 'setor' ? 'setor' : 'talhão') + '</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>';
 }
@@ -3441,7 +3447,7 @@ function camPanel() {
 /* v0.6.8 · caminhamentos por pessoa: com duas ou mais pessoas no dia, cada uma liga e desliga a sua trilha e as suas amostras */
 function camPessoas() {
   const d = diaSel(); if (!d || d.pes.length < 2) return '';
-  return '<div class="tag" style="margin:10px 0 2px">Caminhamentos</div>' + d.pes.map(q => '<div style="display:flex;align-items:center;gap:10px;min-height:44px"><i class="pes-c" style="background:' + q.cor + '"></i><span style="flex:1;font-size:15px;min-width:0">' + esc(q.nome) + '<small style="display:block;color:var(--atx3);font-size:12.5px">' + q.n + (q.n === 1 ? ' amostra' : ' amostras') + '</small></span><button class="sw2 ' + (S.oculto && S.oculto[q.nome] ? '' : 'on') + '" data-act="swp" data-v="' + esc(q.nome) + '" aria-label="Mostrar ' + esc(q.nome) + '"></button></div>').join('');
+  return '<div class="tag" style="margin:10px 0 2px">Caminhamentos</div>' + d.pes.map(q => '<div style="display:flex;align-items:center;gap:10px;min-height:44px"><i class="pes-c" style="background:' + q.cor + '"></i><span style="flex:1;font-size:15px;min-width:0">' + esc(q.nome) + '<small style="display:block;color:var(--atx3);font-size:12.5px">' + q.n + (q.n === 1 ? ' ponto' : ' pontos') + '</small></span><button class="sw2 ' + (S.oculto && S.oculto[q.nome] ? '' : 'on') + '" data-act="swp" data-v="' + esc(q.nome) + '" aria-label="Mostrar ' + esc(q.nome) + '"></button></div>').join('');
 }
 const legPes = d => (d && d.pes.length > 1 ? '<div class="tag" style="margin:8px 0 4px">Caminhamentos</div><div style="display:flex;flex-direction:column;gap:3px">' + d.pes.map(q => '<span' + (S.oculto && S.oculto[q.nome] ? ' style="opacity:.45"' : '') + '><i class="pes-c" style="background:' + q.cor + '"></i> ' + esc(q.nome) + ' · ' + q.n + '</span>').join('') + '</div>' : '');
 /* v0.5.0 · a legenda mostra os limites no formato do indicador (0,5 folha por planta, 20 %) e vale para cada planta */
@@ -3496,8 +3502,8 @@ function abrirResumoArea() {
   const vals = valsVisita(a, v);
   sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
 }
-/* v0.6.8 · cartão "Monitoramento" (como na Cropwise): responsáveis, horário, amostras, distância, tempo na área,
-   tempo médio por amostra e densidade amostral (hectares por amostra). O tempo é o de dentro da área (minDentro);
+/* v0.6.8 · cartão "Monitoramento" (como na Cropwise): responsáveis, horário, pontos, distância, tempo na área,
+   tempo médio por ponto e pontos por área (v0.6.30: "1 ponto a cada X ha"). O tempo é o de dentro da área (minDentro);
    visita antiga sem ele usa o tempo total (minutos). */
 const fmtMin = m => { if (!(m > 0)) return '—'; let t = Math.round(m * 60); if (t >= 600) t = Math.round(t / 60) * 60; /* revisor 13: arredonda (de 10 min para cima, ao minuto) */
   const h = Math.floor(t / 3600), mi = Math.floor(t % 3600 / 60), sg = t % 60; return h ? h + ' h ' + String(mi).padStart(2, '0') + ' min' : mi ? mi + ' min' + (sg ? ' ' + sg + ' s' : '') : sg + ' s'; };
@@ -3516,9 +3522,9 @@ function dadosMon(a, dia) {
 function cartaoMon(a, dia) {
   const d = dadosMon(a, dia), pl = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   return '<div class="cart-mon"><div class="tag">Monitoramento</div><div class="kv"><span>' + (d.pes.length > 1 ? 'Responsáveis' : 'Responsável') + '</span><b>' + esc(Sev.listaNomes(d.pes)) + '</b>' +
-    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Amostras</span><b>' + pl(d.n, 'planta', 'plantas') + '</b>' +
-    '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por amostra</span><b>' + fmtMin(d.porAm) + '</b>' +
-    '<span>Densidade amostral</span><b>' + (d.n ? virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha por amostra' : '—') + '</b></div></div>';
+    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Pontos</span><b>' + pl(d.n, 'ponto', 'pontos') + '</b>' +
+    '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por ponto</span><b>' + fmtMin(d.porAm) + '</b>' +
+    '<span>Pontos por área</span><b>' + (d.n ? '1 ponto a cada ' + virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha' : '—') + '</b></div></div>'; /* v0.6.30 · ITEM 472 */
 }
 
 /* ===== telas2.js ===== */
@@ -3714,7 +3720,7 @@ function marcar() {
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
   const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? null : M.estPadrao, fotos: [], v: {} }; /* v0.6.29 · ITEM 470: o primeiro ponto vem sem estádio; os seguintes repetem o anterior */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
-  M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>'); pfBody();
+  M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>', () => { M.cur = null; }); M.maisAb = false; M.descOk = false; guardaPonto(); pfBody(); /* v0.6.30: fechar no X descarta o ponto aberto (a bateria não salva depois) */
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
    média → quantas unidades atacadas na planta (sem teto, dá para digitar); porcentagem → quantas de `base` avaliadas;
@@ -3730,7 +3736,7 @@ function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
     '<div class="fld"><span>Estádio da planta</span><div class="est">' + ESTADIOS.map((e, k) => '<button class="' + (c.estadio === k ? 'on' : '') + '" data-act="est" data-v="' + k + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>' +
-    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasDe(M.a).filter(g => (g.indicadores || []).length).map(g => pragaPontoHTML(g, c)).join('') + '</div>'; /* v0.6.15 · "Não olhei" por praga */
+    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasPontoHTML(c) + '</div>'; /* v0.6.15 · "Não olhei" por praga */
   $('#pf').scrollTop = sc;
 }
 function salvarPonto(forcado) {
@@ -3854,7 +3860,7 @@ T.semana = () => {
 };
 function semLista() {
   const L = linhasSemana(), d = S.dsel;
-  const g = (t, arr) => arr.length ? '<div class="gr">' + t + ' · ' + arr.length + '</div>' + arr.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="abrir" data-v="' + esc(r.a.id) + '"><i class="sw ' + (w === 'X' ? '' : w) + '" style="width:12px;height:12px;border-radius:4px;' + (w === 'X' ? 'background:var(--mX)' : '') + '"></i><div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.e.visita ? ' · última visita há ' + r.e.dias + ' d' : ' · sem visita') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'agora') + '</span>' + ico('dir', 'sp') + '</button>'; }).join('') : '';
+  const g = (t, arr) => arr.length ? '<div class="gr">' + t + ' · ' + arr.length + '</div>' + arr.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="abrir" data-v="' + esc(r.a.id) + '"><i class="sw ' + (w === 'X' ? '' : w) + '" style="width:12px;height:12px;border-radius:4px;' + (w === 'X' ? 'background:var(--mX)' : '') + '"></i><div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + ' · <b class="sit ' + w + '">' + (NOMESEV[w] || 'Sem visita') + '</b>' + (r.e.visita ? ' · última visita ' + haDias(r.e.dias) : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? prazoTxt(v) : 'agora') + '</span>' + ico('dir', 'sp') + '</button>'; }).join('') : '';
   if (d >= 0) { const a = L.filter(r => d === 0 ? r.venc <= 0 : r.venc === d); return a.length ? g(d === 0 ? 'Atrasados e de hoje' : 'Vencem neste dia', a) : '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma área vence neste dia.</div>'; }
   return g('Atrasados', L.filter(r => r.venc < 0)) + g('Hoje', L.filter(r => r.venc === 0)) + g('Próximos dias', L.filter(r => r.venc > 0));
 }
@@ -3882,7 +3888,7 @@ function salvarNota() {
 
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
-const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Amostragem', 'Pontos por área e distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
+const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
 T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.map(m => '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
@@ -4740,7 +4746,7 @@ const AT_DIAS = 30;
 /* busca sem acento e sem maiúscula ("acai" acha "Açaí") */
 const semAcento = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const atBate = (...ts) => { const q = semAcento(AT.busca).trim(); return !q || ts.some(t => semAcento(t).indexOf(q) >= 0); };
-const plantasTxt = n => n + (n === 1 ? ' planta' : ' plantas');
+const plantasTxt = n => n + (n === 1 ? ' ponto' : ' pontos'); /* v0.6.30 · ITEM 472 */
 const haCult = a => virg(a.haDig || a.ha) + ' ha' /* v0.6.27 · ITEM 439: os digitados */ + (a.cultura ? ' · ' + a.cultura : '');
 /* nome do dia no cabeçalho: Hoje, Ontem, ou "sex, 21/11" */
 function atDiaTxt(d) {
@@ -4794,10 +4800,10 @@ function atTabelaHTML() {
   const tot = '<div class="gr">' + l.length + (l.length === 1 ? ' talhão · ' : ' talhões · ') + virg(ha) + ' ha</div>';
   if (!D.areas.length) return '<div class="at-vazio">Nenhum talhão com lugar no mapa ainda.</div>'; /* revisor 9 */
   if (!l.length) return tot + '<div class="at-vazio">Nenhum talhão com esse filtro.</div>';
-  return tot + '<table class="at-t"><thead><tr>' + th('nome', 'Talhão') + th('ult', 'Última') + th('amo', 'Plantas', 'n') + th('sit', 'Situação') + '</tr></thead><tbody>' + l.map(r => {
+  return tot + '<table class="at-t"><thead><tr>' + th('nome', 'Talhão') + th('ult', 'Última') + th('amo', 'Pontos', 'n') + th('sit', 'Situação') + '</tr></thead><tbody>' + l.map(r => {
     const dd = r.data ? Sev.diasDesde(r.data, hojeStr()) : null;
     return '<tr data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><td><button class="at-nm" data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><b>' + esc(r.a.nome) + '</b><small>' + esc(haCult(r.a)) + '</small></button></td>' +
-      '<td>' + (r.data ? '<b>' + fmtD(r.data) + '</b><small>' + (dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + dd + ' d') + '</small>' : '<small>sem visita</small>') + '</td><td class="n">' + (r.data ? r.n : '—') + '</td><td><span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span></td></tr>';
+      '<td>' + (r.data ? '<b>' + fmtD(r.data) + '</b><small>' + (dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + plDias(dd)) + '</small>' : '<small>sem visita</small>') + '</td><td class="n">' + (r.data ? r.n : '—') + '</td><td><span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span></td></tr>';
   }).join('') + '</tbody></table>';
 }
 function atFiltrosHTML() {
@@ -4970,7 +4976,7 @@ function prgLista() {
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   if (!D.pragas.length) return '<div class="vazio-prg">Nenhuma praga cadastrada. Use <b>Do catálogo</b> para trazer as pragas de uma cultura.</div>';
   if (!l.length) return '<div class="vazio-prg">Nenhuma praga encontrada.</div>';
-  return l.map(p => '<button class="row" data-act="prgAb" data-v="' + esc(p.id) + '">' + (p.foto ? '<img class="prg-mi" src="' + esc(p.foto) + '" alt="">' : '') + '<div class="g"><b>' + esc(p.nome) + '</b><small>' + esc((p.categoria || '') + ' · ' + culturasTxt(p)) + '</small></div>' +
+  return doDiaLinha() + l.map(p => '<button class="row" data-act="prgAb" data-v="' + esc(p.id) + '">' + (p.foto ? '<img class="prg-mi" src="' + esc(p.foto) + '" alt="">' : '') + '<div class="g"><b>' + esc(p.nome) + '</b><small>' + esc((p.categoria || '') + ' · ' + culturasTxt(p)) + '</small></div>' +
     prgSelos(p) + ico('dir', 'sp') + '</button>').join('');
 }
 function prgRefaz(suave) { const pl = $('#pl'); if (pl) { pl.innerHTML = prgLista(); if (suave) entra(pl); } }
@@ -5020,7 +5026,7 @@ function formPraga(p) {
   const html = '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>' + (p ? 'Editar praga' : 'Nova praga') + '</h1></div><div class="form larg"><label class="fld"><span>Nome popular</span><input class="inp" id="pg-n" placeholder="Ex.: Nematoide" autocomplete="off" value="' + esc(p ? p.nome : '') + '"></label><div id="pg-av"></div><label class="fld"><span>Nome científico</span><input class="inp" id="pg-s" value="' + esc(p ? p.cientifico || '' : '') + '"></label>' +
     ddHTML('pgc', 'Categoria', [['Inseto', 'Inseto'], ['Ácaro', 'Ácaro'], ['Doença', 'Doença'], ['Nematoide', 'Nematoide'], ['Inimigo natural', 'Inimigo natural']], PG.cat) + pgCultHTML() +
     '<div id="pg-is"></div><div id="pg-mot"></div><button class="btn" data-act="pgMais">' + ico('mais') + 'Adicionar indicador</button>' +
-    '<label class="fld"><span>Observação</span><textarea class="inp" id="pg-obs" placeholder="Ex.: conferir a espécie no campo">' + esc(p ? p.obs || '' : '') + '</textarea></label>' + (p ? pgMudancaHTML() : '') + '<div class="aviso C" id="pg-lim">Cada amostra é uma planta. Os limites de Controle e Dano valem para o resultado da visita inteira: a média das plantas, ou a porcentagem. Sem limite, a praga é contada, mas não pinta o mapa.</div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr des" id="pg-sv" data-act="salvaPraga">Salvar</button></div>';
+    '<label class="fld"><span>Observação</span><textarea class="inp" id="pg-obs" placeholder="Ex.: conferir a espécie no campo">' + esc(p ? p.obs || '' : '') + '</textarea></label>' + (p ? pgMudancaHTML() : '') + '<div class="aviso C" id="pg-lim">Cada ponto é uma planta. Os limites de Controle e Dano valem para o resultado da visita inteira: a média das plantas, ou a porcentagem. Sem limite, a praga é contada, mas não pinta o mapa.</div></div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr des" id="pg-sv" data-act="salvaPraga">Salvar</button></div>';
   if (p) sheetTroca('sh', html); else sheet('sh', html);
   $('#pg-n').oninput = pgValida; pgInds(); pgMudancaLiga();
 }
@@ -5339,6 +5345,57 @@ function pragaPontoHTML(g, c) {
   return '<div class="pr-g' + (na ? ' na' : '') + '" data-p="' + esc(g.id) + '"><div class="pr-gh"><b class="pr-gn">' + esc(g.nome) + '</b><button class="na-b' + (na ? ' on' : '') + '" data-act="naoAv" data-v="' + esc(g.id) + '" aria-pressed="' + na + '">Não olhei</button></div>' +
     (na ? '<div class="pr-na">Não avaliada nesta planta: fica fora da média</div>' : indsPraga(g).map(i => linhaInd(i, c.v[i.id])).join('')) + '</div>';
 }
+/* v0.6.30 · revisor R1: fechar o Ponto (X, Voltar do celular, Esc) com números ou fotos pergunta antes de descartar (regra do dono de 05/11) */
+const pontoTemAlgo = c => !!c && (pontoMexido(c) || (c.fotos || []).length > 0);
+function guardaPonto() {
+  const i = layers.length - 1, fecha = layers[i]; if (!fecha || fecha.sheet !== 'sh') return;
+  const g = () => { if (M.cur && pontoTemAlgo(M.cur) && !M.descOk) { layers.push(g); setTimeout(syncHist, 0); pontoPergunta(); return; } M.descOk = false; fecha(); };
+  g.sheet = 'sh'; layers[i] = g;
+}
+function pontoPergunta() {
+  const pf = $('#pf'); if (!pf || $('#pt-desc')) return;
+  pf.insertAdjacentHTML('afterbegin', '<div id="pt-desc"><div class="aviso C">Este ponto tem números ou fotos que ainda não foram salvos. Descartar?</div><div class="lin"><button class="btn" data-act="ptFica">Voltar ao ponto</button><button class="btn" data-act="ptDescarta">' + ico('lixo') + 'Descartar ponto</button></div></div>');
+  pf.scrollTop = 0; entra($('#pt-desc'));
+}
+/* v0.6.30 · ITEM 466: as pragas do dia da cultura abrem; as outras ficam em "Mais pragas", com "Não olhei as outras" */
+const doDiaDe = cult => { const d = ((D.cfg || {}).doDia || {})[Catalogo.canon(cult || '')]; return Array.isArray(d) && d.length ? d : null; };
+function pontoDivide(a) {
+  const todas = pragasDe(a).filter(g => (g.indicadores || []).length), dia = doDiaDe(a && a.cultura);
+  const prim = dia ? todas.filter(g => dia.indexOf(g.id) >= 0) : todas;
+  return prim.length && prim.length < todas.length ? { prim, outras: todas.filter(g => prim.indexOf(g) < 0) } : { prim: todas, outras: [] };
+}
+function pragasPontoHTML(c) {
+  const d = pontoDivide(M.a); if (!d.outras.length) return d.prim.map(g => pragaPontoHTML(g, c)).join('');
+  const todasNa = outrasFeito(c, d);
+  return d.prim.map(g => pragaPontoHTML(g, c)).join('') + '<div class="lin mais-pr"><button class="btn" data-act="maisPragas" aria-expanded="' + !!M.maisAb + '">' + ico('desce') + (M.maisAb ? 'Fechar as outras' : 'Mais pragas · ' + d.outras.length) + '</button>' +
+    '<button class="btn' + (todasNa ? ' on' : '') + '" data-act="naoOutras" aria-pressed="' + todasNa + '">' + (todasNa ? 'Olhei as outras' : 'Não olhei as outras') + '</button></div>' + (M.maisAb ? d.outras.map(g => pragaPontoHTML(g, c)).join('') : '');
+}
+/* marca como "Não olhei" as outras que ainda estão em zero (o que já foi contado fica); de novo, desfaz */
+/* revisor R2: "feito" = nenhuma das outras ficou em zero sem ser olhada (as contadas continuam como estão) */
+const pragaContada = (c, g) => indsPraga(g).some(i => c.v[i.id]);
+const outrasFeito = (c, d) => d.outras.some(g => naoOlhada(c, g)) && d.outras.every(g => naoOlhada(c, g) || pragaContada(c, g));
+function naoOutras() {
+  const c = M.cur; if (!c) return; const d = pontoDivide(M.a), feito = outrasFeito(c, d); let n = 0;
+  d.outras.forEach(g => { if (feito) { if (naoOlhada(c, g)) indsPraga(g).forEach(i => { c.v[i.id] = 0; }); } else if (!pragaContada(c, g) && !naoOlhada(c, g)) { indsPraga(g).forEach(i => { c.v[i.id] = null; }); n++; } });
+  pfBody(); if (!feito) toast(n === 1 ? '1 praga ficou fora da média deste ponto' : n + ' pragas ficaram fora da média deste ponto');
+}
+/* Pragas › (cultura) › "Pragas do dia": quais abrem primeiro no Ponto */
+let DDIA = null;
+function doDiaLinha() {
+  if (PRG.cult === 'Todas') return ''; const l = pragasDe({ cultura: PRG.cult }).filter(g => (g.indicadores || []).length), n = l.length, d = doDiaDe(PRG.cult), m = d ? l.filter(g => d.indexOf(g.id) >= 0).length : 0; /* revisor R3: só as que ainda existem */
+  return '<button class="row" data-act="doDiaAbre" style="min-height:64px">' + ico('lista') + '<div class="g"><b>Pragas do dia · ' + esc(PRG.cult) + '</b><small>' + (m ? m + ' de ' + n + ' abrem primeiro no Ponto; as outras ficam em "Mais pragas"' : 'Nenhuma marcada: todas abrem no Ponto') + '</small></div>' + ico('dir', 'sp') + '</button>';
+}
+function doDiaAbre() {
+  const l = pragasDe({ cultura: PRG.cult }).filter(g => (g.indicadores || []).length).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); DDIA = new Set((doDiaDe(PRG.cult) || []).filter(id => l.some(g => g.id === id)));
+  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Pragas do dia<small>' + esc(PRG.cult) + ': as marcadas abrem primeiro no Ponto</small></h1></div><div class="lista">' +
+    l.map(g => '<div class="row" style="min-height:56px"><div class="g"><b>' + esc(g.nome) + '</b></div><button class="sw2 ' + (DDIA.has(g.id) ? 'on' : '') + '" data-act="doDiaMarca" data-v="' + esc(g.id) + '" role="switch" aria-checked="' + DDIA.has(g.id) + '" aria-label="' + esc(g.nome) + '"></button></div>').join('') +
+    '</div><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="doDiaOk">' + ico('check') + 'Salvar</button></div>');
+}
+function doDiaMarca(t) { const id = t.dataset.v; if (DDIA.has(id)) DDIA.delete(id); else DDIA.add(id); t.classList.toggle('on', DDIA.has(id)); t.setAttribute('aria-checked', DDIA.has(id)); }
+function doDiaOk() {
+  const k = Catalogo.canon(PRG.cult), novo = Object.assign({}, (D.cfg || {}).doDia || {}); if (DDIA.size) novo[k] = [...DDIA]; else delete novo[k];
+  const gr = Object.assign({}, D.cfg); delete gr.usuario; delete gr.srv; gr.doDia = novo; D.cfg.doDia = novo; DB.col('config').set('geral', gr, 'Pragas do dia'); /* revisor R4: como em Pontos da visita (set com a cópia) */ voltar(); prgRefaz(true); toast(DDIA.size ? (DDIA.size === 1 ? '1 praga do dia' : DDIA.size + ' pragas do dia') + ' na ' + PRG.cult : 'Todas as pragas abrem no Ponto da ' + PRG.cult);
+}
 /* resumo da amostragem no Finalizar (só avisa) */
 function amostraFinal() {
   const am = amVisita(), n = M.pontos.length, min = pontosMin(M.a, am), perto = pontosPerto(M.pontos, am.metrosEntre), out = [];
@@ -5348,7 +5405,7 @@ function amostraFinal() {
 }
 
 /* ---- Mais › Amostragem: os dois parâmetros, editáveis ---- */
-T.amos = () => '<div class="tela" data-s="amos">' + topo('Amostragem', 'Pontos por área e distância entre eles') + '<div class="form" id="amf">' + amosHTML() + '</div></div>';
+T.amos = () => '<div class="tela" data-s="amos">' + topo('Pontos da visita', 'Quantos pontos por área e a distância entre eles') + '<div class="form" id="amf">' + amosHTML() + '</div></div>';
 function amosHTML() {
   const am = amostragem(), n3 = Math.max(1, Math.ceil(3 / am.haPorPonto - 1e-9)), ex = 'um talhão de 3\u00a0ha pede ' + n3 + (n3 === 1 ? ' ponto' : ' pontos'); /* revisor: exemplo em português simples */
   const passo = (id, txt, sub) => '<div class="am-l"><div class="g"><b>' + txt + '</b><small>' + sub + '</small></div><div class="step am-s"><button data-act="amPasso" data-k="' + id + '" data-d="-1" aria-label="Menos">−</button><b id="am-' + id + '">' + (id === 'ha' ? haTxt(am.haPorPonto) + ' ha' : am.metrosEntre ? am.metrosEntre + ' m' : 'Sem aviso') + '</b><button data-act="amPasso" data-k="' + id + '" data-d="1" aria-label="Mais">+</button></div></div>';
@@ -5370,7 +5427,7 @@ function amosPasso(k, d) {
   /* regra 16: toda mudança fica registrada (antes, depois, quem e quando); a lista só cresce */
   const h = (Array.isArray(D.cfg.amostragemHist) ? D.cfg.amostragemHist : []).concat([{ em: new Date().toISOString(), quem: usuario(), campo: k === 'ha' ? 'haPorPonto' : 'metrosEntre', antes: atual, depois: n }]);
   g.amostragemHist = h; D.cfg.amostragemHist = h;
-  DB.col('config').set('geral', g, 'Amostragem'); const f = $('#amf'); if (f) f.innerHTML = amosHTML();
+  DB.col('config').set('geral', g, 'Pontos da visita'); const f = $('#amf'); if (f) f.innerHTML = amosHTML();
 }
 
 /* ===== telas12.js ===== */
@@ -6118,7 +6175,7 @@ function setDD(id, v) {
 }
 function abrirEscolher() {
   const g = $('#gsh'), L = linhasSemana(), ab = guardada();
-  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div id="gsh-aqui"></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.a.pivoId && pivo(r.a.pivoId) ? ' · ' + esc(pivo(r.a.pivoId).nome) : '') + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? (v < 0 ? 'atrasado ' + (-v) + ' d' : v === 0 ? 'hoje' : 'em ' + v + ' d') : 'sem visita') + '</span></button>'; }).join('') + '</div>';
+  g.innerHTML = '<div class="top"><button class="ib" data-act="gfecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Monitorar<small>Escolha o talhão ou setor</small></h1></div><div id="gsh-aqui"></div><div class="lista">' + L.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="monit" data-v="' + esc(r.a.id) + '">' + miniForma(r.a, Mapa.HEX[w] || Mapa.HEX.X) + '<div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + (r.a.pivoId && pivo(r.a.pivoId) ? ' · ' + esc(pivo(r.a.pivoId).nome) : '') + (ab && ab.areaId === r.a.id ? ' · visita em aberto' : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? prazoTxt(v) : 'sem visita') + '</span></button>'; }).join('') + '</div>';
   g.classList.add('open'); const f = () => g.classList.remove('open'); f.sheet = 'gsh'; layers.push(f);
   /* v0.6.29 · ITEM 469: no alto, o talhão onde a pessoa está */
   const ga = $('#gsh-aqui'), vez = (ga.dataset.vez = String(Date.now()));
@@ -6199,6 +6256,9 @@ document.addEventListener('click', e => {
   if (a === 'pausa') { pausaMon(); return; }
   if (a === 'travar') { travaMon(true); return; }
   if (a === 'copiaTeste') { copiaTeste(); return; }
+  if (a === 'ptFica') { const x = $('#pt-desc'); if (x) x.remove(); return; } if (a === 'ptDescarta') { M.descOk = true; voltar(); return; } /* revisor R1 */
+  if (a === 'maisPragas') { M.maisAb = !M.maisAb; pfBody(); return; } if (a === 'naoOutras') { naoOutras(); return; } /* v0.6.30 · ITEM 466 */
+  if (a === 'doDiaAbre') { doDiaAbre(); return; } if (a === 'doDiaMarca') { doDiaMarca(t); return; } if (a === 'doDiaOk') { doDiaOk(); return; }
   if (a === 'vibrar') { const on = !vibrarLigado(); vibrarMuda(on); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); if (on) vibra(60); return; }
   /* v0.6.4 · cópia de segurança e bateria */
   if (a === 'copiaFaz') { copiaPelaSync(); return; }
