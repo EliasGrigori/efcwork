@@ -163,11 +163,11 @@ await caso('V24-03 (refeito): celular, Documentos internos: barra numa linha que
   certo(await q.locator('.col-menu[data-col-aberta=situacao]').count() === 1, 'o menu da Situação não abriu');
   await c.ctx.close();
 });
-await caso('V24-04: "Apagar para sempre" da Lixeira com contraste de pelo menos 4,5', async () => {
+await caso('V24-04 (v0.6.89: agora ícone): "Apagar para sempre" da Lixeira com contraste de pelo menos 4,5 (ícone)', async () => {
   const c = await abre(); const q = c.page;
   await q.goto(BASE + '#/lixeira'); await espera(900);
   await q.locator('.tb-arq tr.arq').first().hover(); await espera(200); /* com o mouse na linha o fundo escurece (o Grok mediu assim) */
-  const k = await q.locator('.btn.apagar').first().evaluate((b) => {
+  const k = await q.locator('[data-apagar-sempre]').first().evaluate((b) => {
     /* lê a cor pelo canvas (vale para rgb, rgba e color-mix) e mistura as camadas de fundo semitransparentes */
     const cv = document.createElement('canvas').getContext('2d');
     const rgba = (t) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = t; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };

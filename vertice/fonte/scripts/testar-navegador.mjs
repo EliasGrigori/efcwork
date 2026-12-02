@@ -2008,9 +2008,10 @@ await caso('v0.4.4.1: Lixeira com "Apagar para sempre" que pergunta antes (sem o
   await p.locator('.arq .iconbtn[aria-label^="Mandar para a lixeira"]').first().click();
   await p.goto(BASE + '#/lixeira');
   await p.waitForSelector('.arq');
-  igual(await p.locator('.arq .iconbtn:not([data-detalhes])').count(), 0, 'sobrou botão só com X');
-  const b = p.locator('.arq .btn.apagar');
-  certo((await b.innerText()).includes('Apagar para sempre'));
+  /* v0.6.89 (decisão do Elias, 02/12): o botão de texto virou o ícone de lixeira; nenhum X solto */
+  igual(await p.locator('.arq .iconbtn:not([data-detalhes]):not([data-apagar-sempre])').count(), 0, 'sobrou botão só com X');
+  const b = p.locator('.arq [data-apagar-sempre]');
+  certo((await b.getAttribute('aria-label')).includes('Apagar para sempre'));
   await b.click();
   await p.waitForSelector('.janela');
   const t = await p.locator('.janela').innerText();
@@ -2195,10 +2196,8 @@ await caso('v0.4.4.2: aviso com Desfazer some ao trocar de página; fica atrás 
   await p.click('.rail a[href="#/lixeira"]');
   await p.waitForTimeout(250);
   igual(await p.locator('.toast').count(), 0, 'o aviso com Desfazer acompanhou a troca de página');
-  /* Apagar para sempre com borda */
-  await p.waitForSelector('.arq .btn.apagar');
-  const bd = await p.locator('.arq .btn.apagar').evaluate((el) => { const c = getComputedStyle(el); return { w: c.borderTopWidth, st: c.borderTopStyle }; });
-  igual(bd.w, '1px'); igual(bd.st, 'solid');
+  /* v0.6.89: Apagar para sempre é o ícone de lixeira (antes: botão com borda) */
+  await p.waitForSelector('.arq [data-apagar-sempre]');
   const hs = await p.locator('.arq .btn').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
   certo(new Set(hs).size === 1, 'botões da Lixeira de alturas diferentes: ' + hs);
   /* z-index do aviso fica abaixo do fundo das janelas */

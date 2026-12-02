@@ -157,7 +157,7 @@ export function LinhaArquivo({ f, cx, lixeira, semTipo, extra }) {
           <span className="acoes">
             <BotaoDetalhes nome={f.nome} extra={extra} />
             <button type="button" className="btn sm" disabled={!!bloq('arquivo.restaurar')} onClick={() => cx.restaurar(f)}><Icone n="restaurar" />Restaurar</button>
-            <button type="button" className="btn sm apagar" aria-label={'Apagar para sempre: ' + f.nome} title={bloq('arquivo.excluirDeVez') || 'Apagar para sempre'} disabled={!!bloq('arquivo.excluirDeVez')} onClick={() => cx.excluirDeVez(f)}><Icone n="lixeira" />Apagar para sempre</button>
+            <button type="button" className="iconbtn apagar-ic" data-apagar-sempre aria-label={'Apagar para sempre: ' + f.nome} title={bloq('arquivo.excluirDeVez') || 'Apagar para sempre'} disabled={!!bloq('arquivo.excluirDeVez')} onClick={() => cx.excluirDeVez(f)}><Icone n="lixeira" /></button>{/* v0.6.89 (decisão do Elias, 02/12): só o ícone de lixeira, em vermelho; o aviso que pergunta antes continua */}
           </span>
         ) : (
           <span className="acoes">
