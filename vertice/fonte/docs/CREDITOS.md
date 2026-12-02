@@ -64,6 +64,8 @@ O resto do app (grade, motor de fórmulas, leitura e gravação de .xlsx, ZIP, P
 | De onde | O que | Onde entrou |
 |---|---|---|
 | EFCwork v0.6.15 (pacote `vertice-layout-v0.6.15.zip`, do Elias) | `efc-layout.css` e `efc-layout.js`: tela parada, selo do total, ferramentas na linha das abas, esqueleto, botão dourado | `src/layout/` (v0.6.20) |
+| WordCraft (github.com/storytold/wordcraft, MIT ou Apache-2.0), lido em 02/12/2026 | catálogo das funções do Word (`crates/engine/src/catalog.rs`) e regras medidas no Word (`docs/layout-parity.md`, `crates/layout/src/flow.rs`: espaço entre parágrafos é o maior, espaçamento contextual, espaço antes no alto da folha, órfãs e viúvas ligadas por padrão). Nenhum código copiado: as regras foram reescritas em JavaScript | `docs/estudos/word-2026-12-02/`, `src/documento/paginar.js` (provas de 02/12) |
+| ProseMirror (prosemirror-model, -state, -view, -transform; MIT, Marijn Haverbeke), dependência aprovada pelo Elias em 02/12/2026 (W-04) | editor do texto do Documento; carrega só no Documento | `src/documento/esquema.js` |
 
 ## Regra
 

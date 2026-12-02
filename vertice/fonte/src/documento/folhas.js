@@ -1,0 +1,52 @@
+/* Vértice Docs · Documento (prova 1, 02/12/2026): monta as folhas para ver (cabeçalho, corpo repartido e rodapé). */
+import { desenharParagrafo, desenharTabela, PX } from './paginar.js';
+
+function desenharBlocos(doc, blocos, E, largura, numero) {
+  const d = doc.createElement('div');
+  for (const b of blocos) {
+    if (b.tipo === 'p') d.appendChild(desenharParagrafo(doc, b, E, numero).el);
+    else if (b.nome === 'w:tbl') d.appendChild(desenharTabela(doc, b.bruto, E, largura));
+  }
+  return d;
+}
+
+/** altura (pt) que os blocos ocupam desenhados na largura dada */
+export function alturaDe(doc, blocos, E, largura) {
+  const d = desenharBlocos(doc, blocos, E, largura, () => '1');
+  d.style.cssText = `position:absolute;left:-10000px;width:${largura}pt`;
+  doc.body.appendChild(d);
+  const h = d.getBoundingClientRect().height / PX;
+  d.remove();
+  return h;
+}
+
+export function montarFolhas(doc, { folhas, medidas, pag, E, cab = [], rod = [], topo, base }) {
+  const largura = pag.largura - pag.esq - pag.dir;
+  const porBloco = new Map(medidas.map((m) => [m.i, m]));
+  const lista = doc.createElement('div');
+  lista.className = 'dc-folhas';
+  folhas.forEach((fl, n) => {
+    const f = doc.createElement('div');
+    f.className = 'dc-folha';
+    f.style.cssText = `position:relative;width:${pag.largura}pt;height:${pag.altura}pt;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);margin:0 auto 18px;overflow:hidden;color:#000`;
+    const c = desenharBlocos(doc, cab, E, largura, () => String(n + 1));
+    c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+    f.appendChild(c);
+    const r = desenharBlocos(doc, rod, E, largura, () => String(n + 1));
+    r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+    f.appendChild(r);
+    for (const pedaco of fl) {
+      const m = porBloco.get(pedaco.bloco);
+      const alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
+      const janela = doc.createElement('div');
+      janela.style.cssText = `position:absolute;left:${pag.esq}pt;top:${topo + pedaco.y}pt;width:${largura}pt;height:${alto + 0.5}pt;overflow:hidden`;
+      const copia = m.el.cloneNode(true);
+      copia.style.marginTop = -m.linhas[pedaco.de].topo + 'pt';
+      if (m.tipo === 'tabela') copia.style.width = largura + 'pt';
+      janela.appendChild(copia);
+      f.appendChild(janela);
+    }
+    lista.appendChild(f);
+  });
+  return lista;
+}
