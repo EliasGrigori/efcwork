@@ -1,4 +1,4 @@
-# Dossiê EFCwork · ATUAL (curto) — 29/11/2026
+# Dossiê EFCwork · ATUAL (curto) — 02/12/2026
 
 **Leia só este.** O dossiê completo (v0.6.1 a v0.6.59, 1722 linhas, cerca de 400 KB) foi guardado em `ARQUIVO-DOSSIE-EFCwork-completo.md` (no GitHub, `EliasGrigori/efcwork`, é o arquivo `projeto/docs/DOSSIE-EFCwork-v0.6.15.md`, igual a este). Ele **não é lido inteiro**: abrir só para buscar algo específico, por exemplo `grep -n "ITEM 331" ARQUIVO-DOSSIE-EFCwork-completo.md` ou pela versão, e ler só aquele trecho. Decisão do Elias de 29/11 07:0x: depois de publicado, o que o GitHub guarda não precisa ficar na frente; o que vale agora fica no topo.
 
@@ -7,8 +7,9 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.66 + pasta efcwork/monitoramento com o **Monitoramento v0.6.26** (publicada 01/12 07:1x, efcwork 41d794e) + Vértice v0.6.87. **Publicada em 01/12 09:0x: Monitoramento v0.6.27 · Retomar o desenho e hectares digitados. Último ITEM usado: 515; próximo: 516.**
-- Falta o Elias: colar as regras `REGRAS-FIRESTORE-EFCwork-v0.6.60-PROPOSTA.txt` no console e testar no Simulador (`GUIA-SIMULADOR-v0.6.60.md`); conferir Administração › Sobre (0.6.59) e rodar `ROTEIRO-LOTE-FIREBASE-v0.6.59.md`.
+- No ar: Cwork v0.6.70 + Monitoramento v0.7.3 (efcwork 890003a, 02/12 06:xx) + Vértice v0.6.93.
+- No ar também: Monitoramento v0.7.3 · consertos do mapa (efcwork 890003a).
+- Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.3 e v0.7.2.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
 ## Índice do arquivo (número da linha no arquivo completo)
@@ -55,62 +56,43 @@
 
 (As tarefas v0.6.57 a v0.6.65 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
-## v0.6.66 · Monitoramento na pasta efcwork/monitoramento (Etapa 0 do PLANO-MONITORAMENTO-NO-CWORK; 30/11 12:58 → 14:xx; Sonnet 5.5 · médio, a pedido; parte em Opus) — PUBLICADA 30/11 14:4x (482, 484 a 488 aprovados; 483 reprovado e refeito no 487)
-- Partes recebidas às 13:07 (A1 e B1 lidas; A2 a A5 e B2 a B7 são histórico e gabarito, não abertas).
-- Questionário 30/11 13:0x: abrir pela **janela com abas, liberando GPS e câmera** (escolha do Elias); ícone **só para Administrador e Líder**.
-- **Correção minha (ITEM 484):** eu disse que o quadro barrava o GPS; o teste mostrou que no Chromium um quadro do mesmo endereço já recebe o GPS (regra padrão 'self'). O `allow` ficou como garantia explícita; iPhone não provado.
-- Prova do antes: sem internet e sem ter visitado o Monitoramento, o sw do Cwork devolvia a tela do Cwork em /efcwork/monitoramento/ (título "EFCwork").
-- Mudanças: `sw.js` deixa passar /efcwork/monitoramento/ (como o Vértice); `janelas.js` app `monitoramento` com `allow` próprio (geolocation; camera); `casca.js` CS_APPS com o ícone (48 px do icon-192); `base.js` 0.6.66; pasta `monitoramento/` na raiz do repositório = `monitoramento-v0.6.22-PUBLICAR.zip` sem mudança (sem a pasta carga/).
-- Testes: `t_v0666` 22 ok (precisa de `MON_DIR`); `t_v010` e `t_v069` passaram a contar 2 apps; suíte 112: t_v034, t_v049, t_v0654 oscilaram em paralelo e passam sozinhos; t_v0636v com as 2 falhas antigas. Medidor --estrito: 0 defeitos, igual à v0.6.65.
-- Achado (ITEM 486): IndexedDB é por site, então /Monitoramento/ (0.6.21) e /efcwork/monitoramento/ (0.6.22) usam o MESMO banco "monitoramento" no mesmo navegador; conferido que o formato dos dados não mudou entre as duas (só VERSAO e mapa.js). Levar para o ITEM 453 (v0.6.23).
-- Página: `docs/aprovacao-efcwork-v0.6.66-monitoramento-na-pasta.html` (`tools/visual/v0666/fotos.js` e `pagina.py`).
-- NÃO provado: https real, iPhone, Android instalado pelo endereço novo, GPS e câmera reais.
-- **30/11 13:51 · respostas:** 482, 485, 486 Aprovados. **483 Reprovado:** "Não, monitoramento tem que ser igual ao vértice, devo ter entendido errado sua pergunta" (ele não quer em Apps da família: quer item do menu principal como o Vértice Docs). **484 Aprovado com comentário:** deve obedecer aos layouts do Cwork e compartilhar o mesmo tema, como o Vértice.
-- Questionário 13:5x: o tema vira o **Monitoramento v0.6.23** (a fila anda uma casa: dados seguros = v0.6.24; PLANO renumerado); refazer em Opus 5.5 · médio.
-- Refeito: `src/monitora.js` (novo, prefixo mn; modelo do vertice.js): área 'monitoramento' logo após 'vertice', ícone de linha `monitora` (marcador), `negada` = só Admin/Líder (isSup), clique abre `jnAbrir('monitoramento')`, #/monitoramento volta e abre a janela, perde o acesso = janela fecha. CS_APPS voltou ao original (só o Sabiá). `montar.py` com o módulo depois de 'vertice'.
-- Monitoramento v0.6.23 (fonte em /home/claude/mon nesta conversa; entregue no pacote): `ui.js` `temaDoCwork()` lê `<html data-tema>` do pai do mesmo site, MutationObserver troca junto, `temaIc` apagado com a dica; `app.js` ignora o toque no tema dentro do Cwork e não grava; `index.html` pré-pinta com o tema do Cwork; `estilo.css` estado apagado. Cores, letras e cantos já eram os da família (conferido).
-- Testes: Monitoramento `t_v0623` (4 falhas na 0.6.22, 12 ok na 0.6.23); suíte 42 sem falha (t_v041 oscilou em paralelo). Auditoria visual Mapa/Semana/Notas/Mais igual à 0.6.22; varredura sem achado (sem a lista do dono). Cwork `t_v0666` 27 ok (com `MON_DIR` da v0.6.23); `t_v010` conta 10 itens e pula 'monitoramento' como pula 'vertice'; suíte 112 ok menos t_v0636v (antigo). Medidor 0 defeitos.
-- Página: `docs/aprovacao-efcwork-v0.6.66-refeita-menu-e-tema.html` (`tools/visual/v0666/fotos-r1.js`, `pagina-r1.py`).
-- **30/11 14:47 · "Pode publicar aí para a próxima etapa"** (lido como 487 e 488 aprovados). Publicado: raiz do efcwork (Cwork 0.6.66) + pasta `monitoramento/` (Monitoramento 0.6.23).
+## Cwork v0.6.67 + Monitoramento v0.7.0 · a Ligação (01/12 16:19 →; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (549 a 555) e PUBLICADAS (01/12 17:5x, efcwork c99f6ff; sw efcwork-0.6.67 e monitoramento-0.7.0 conferidos no ar)
+- Questionário 01/12 16:2x: porta igual ao Vértice (sem Firebase no Monitoramento, sem regra nova); visitas no celular, banco por pessoa, separado da demonstração; desenho do talhão real só no aparelho; atribuição "Monitoramento" em Pessoas (cadastro antigo não ganha sozinho).
+- Cwork: monitora.js (porta CworkPonteMonitoramento; quem abre = Administrador, Líder ★ e atribuição), pessoas.js (linha Monitoramento), base.js 0.6.67. Fonte mudada no pacote: cwork-v0.6.67-fonte.zip (ainda não está no GitHub).
+- Provas: t_v070 (32 ok; 17 falhas na v0.6.31) e t_v0667 (22 ok; falha na porta na v0.6.66). Suíte do Monitoramento 51 sem falha; Cwork 115 com 4 falhas ANTIGAS (iguais na v0.6.66: t_v047, t_v0621, t_v0624, t_v0636v). Visual 28 estados dentro do Cwork zerados; 300 talhões: abre em 175 ms.
+- Revisor novo: 0 bloqueante, 5 importantes, 7 detalhes: reproduzidos e consertados.
+- NÃO provado: Firebase real (login, App Check, leitura de sv2_talhoes); celular de verdade; EFClaudian editando pessoa pode apagar a atribuição.
+- Publicar os DOIS juntos (Cwork na raiz + monitoramento/). Plano de volta: Cwork v0.6.66 + Monitoramento v0.6.31.
 
-## Monitoramento v0.6.24 · dados seguros (Etapa 1 do PLANO; 30/11 15:21 → 16:3x; Opus 5.5 · alto, trilho completo) — PUBLICADA 30/11 16:46 (ITENS 489 a 499)
-- 15:03 conversa nova; 15:0x questionário: Etapa 1 confirmada; A1 e B1 faltavam (pedidas). 15:21 "pode iniciar" sem os arquivos: questionário, ele anexou às 15:23.
-- Fonte: `monitoramento-v0.6.23-fonte.zip` do pacote leve (não o da A1). Detalhe de R-001 e R-002 lido na página do Prompt 2 (A1).
-- Prova do antes: `t_v0624` na 0.6.23 = 11 falhas. Depois: 43 conferências ok. `t_v064` ajustado em 2 pontos (bateria sem login e janela da cópia), com a razão no teste. Suíte do Monitoramento: 43 arquivos sem falha.
-- Mudanças: `dados.js` (BANCO_LOCAL fixo; `lote`, `quantos`, `.gravado`, aviso de gravação), `copia.js` (formato 2 com `tudo`; lê o 1; mensagem de formato antigo), `telas4.js` (cópia com tudo, Abrir a cópia com Faltam/Diferentes e a chave Trocar, aviso do armazenamento persistente, bateria sem login, mensagem de outro banco), `telas3.js` e `telas2.js` (textos "Salvo só neste celular"), `app.js` (marca de celular "como novo"), `estilo.css` (linha da chave).
-- Revisor novo (Sonnet 5.5, sem a conversa): 12 achados, 0 Bloqueante; corrigidos A2, A3, A4, A5 (parte), A7, A9, A10, A11 com teste; A1 virou o ITEM 493 e A6 o ITEM 494; textos de nuvem da caixa ficam para o ITEM 458; A8 dispensado; A12 contestado (nome da trava da visita tem de ficar igual ao do endereço antigo).
-- Auditoria visual das telas mexidas: 28 estados zerados (igual à 0.6.23). Rapidez: montar a cópia 3 ms; devolver 161 ms. Varredura: zero (sem a lista do dono).
-- Página: `aprovacao-monitoramento-v0.6.24.html` (ITENS 489 a 498 + 499 = publicar). Roteiro do Grok: `ROTEIRO-GROK-Monitoramento-v0.6.24.md` (19 passos).
-- Publicação (30/11 16:46, "pode publicar"): clone do efcwork, copiados só `monitoramento/index.html`, `sw.js` e `README.md` (o resto idêntico); `t_v0666` com `MON_DIR` = 27 ok, 0 falha; commit 3947084 em main; endereço conferido (sw `monitoramento-0.6.24`). As respostas item a item da página não foram coladas.
-- NÃO provado: Android de verdade (guardar de vez, pasta Downloads), cópia grande, iPhone, (o `t_v0666` rodou na publicação: ok). A cópia nova não abre no endereço antigo /Monitoramento/ (esperado; ITEM 498).
+## Cwork v0.6.68 · símbolos da família no fundo da tela de entrar (01/12 18:09 →; trilho leve) — AGUARDANDO APROVAÇÃO (ITENS 556 a 558)
+- Decisão 18:08: a tela de entrar de hoje continua; entra só o efeito de fundo da opção 2 (prancha de Design das telas de entrar).
+- entrar.js (enFamilia na camada de arte, nos dois temas) e entrar.css (.en-familia: z-index 1, pointer-events none, aria-hidden, entra uma vez em 500 ms com 40 ms entre eles; opacidade .13 no Claro e .17 no Escuro; posições próprias no celular). A caixa não muda (o teste compara o HTML com o da v0.6.67).
+- Teste t_v0668: 27 ok; 5 falhas na v0.6.67. NÃO provado: celular de verdade.
 
-## Monitoramento v0.6.25 · pivô em 2 etapas e as partes (Etapa 2 do PLANO; 30/11 17:59 → 20:xx; Opus 5.5 · alto, trilho completo) — APROVADA E PUBLICADA (30/11 19:5x; ITENS 500 a 507 todos aprovados)
-- 17:59 "Pode iniciar" com as respostas do ITEM 479: códigos? (um cadastro só, sem retrabalho nos dois lugares); partes podem ter culturas diferentes e pousio; JD08 partido em JD08.1 e JD08.2 (meio não plantado); o pivô não fixa (arrastar até a borda descentraliza; sugestão dele: 2 etapas); "contrato" não é condizente, só os hectares digitados (medida descalibrada); pivô de 16 ha deu 10 no app; quer conferir a calibração.
-- Questionário 18:0x: **um registro só**; JD08: **ele manda o print**; calibração: **raio pelos hectares**; **2 versões** (v0.6.25 fixar + partes; v0.6.26 calibração).
-- Prova do antes: `t_v0625` na v0.6.24 = 17 falhas (centro andou 664 m no novo e 559 m no existente).
-- Feito no Monitoramento: 2 etapas (Fixar, Mudar o lugar, Esc uma camada por vez), código digitado por parte, cultura por parte e Em pousio (cultura POUSIO; no mapa cinza, fora do Monitorar, conta como ocupado), hectares digitados no talhão com haHist e culturaHist, até 12 partes, contrato e Ajustar retirados, "Hectares" no detalhe. Defeito antigo consertado: "Nome da cultura" sempre visível (desde a v0.6.13).
-- Revisor novo (Sonnet 5.5, sem a conversa): 13 achados, 0 Bloqueante, 7 Importantes; todos os 7 corrigidos com teste (R1 a R10); 9 e 12 dispensados.
-- Testes: `t_v0625` 43 ok; suíte do Monitoramento 44 sem falha (6 testes antigos ajustados com a razão; t_v041 oscila em paralelo). Auditoria visual 64 estados zerados. Cwork `t_v0666` com `MON_DIR` da 0.6.25: 27 ok.
-- Página: `aprovacao-monitoramento-v0.6.25.html` (ITENS 500 a 507; 506 = regra "um registro só", muda a Etapa 9 do PLANO; 507 = publicar). Roteiro: `ROTEIRO-GROK-Monitoramento-v0.6.25.md` (27 passos).
-- Pasta `efcwork/monitoramento` já preparada no clone (index.html, sw.js 0.6.25, README), SEM commit: publicar só com "pode publicar".
-- NÃO provado: dedo de verdade nas alças com o mapa solto; iPhone; JD08 fatia ou anel; a medida (v0.6.26).
-- **30/11 19:49 · respostas:** ITENS 500 a 507 todos **Aprovados** (506 = regra "um registro só" vale; muda a Etapa 9 do PLANO). Questionário 19:5x: **pode publicar**; próxima = **v0.6.26 medida**; sobre os 16 ha: "eu creio que me equivoquei, aparenta estar bem preciso" (a medida parece certa: confirmar por questionário se a v0.6.26 ainda é preciso); JD08: **ele manda o print**.
-- Publicação: `t_v0666` com `MON_DIR` da 0.6.25 = 27 ok; sobem `monitoramento/index.html`, `sw.js`, `README.md` + os 3 ATUAL e o PLANO em `projeto/docs/` + a página e o roteiro.
-- 19:58 o envio foi interrompido pelo Elias (nada subiu; conferido: origin/main em 3947084). 19:59 print do PIVÔ 02 (parte 02C): o vazio é uma **fatia** entre duas partes plantadas (relevo impede plantar e a passagem do pivô); ele não conseguiu cadastrar porque o editor não divide uma parte que já existe. Questionário 20:0x: **pode publicar**; próxima = **v0.6.26 · Dividir uma parte do pivô que já existe** (calibração sai do plano: a medida parece precisa); a fatia vazia = **talhão com código, Em pousio**.
-- 20:0x publicada (efcwork **e8d93cb**). O endereço no ar não pôde ser conferido daqui (sem acesso ao site): o Elias confere em Mais › rodapé.
+## Cwork v0.6.69 + Monitoramento v0.7.1 · a abertura da família (01/12 19:0x →; Opus 5.5 · alto) — APROVADA (576 a 582) e PUBLICADAS (01/12 19:4x, efcwork da0cf3d; sw efcwork-0.6.69 e monitoramento-0.7.1 conferidos no ar; t_v0666 27, t_v0667 22, t_v0668 27, t_v0669 13 ok)
+- Desenho aprovado em duas rodadas (ITENS 559 a 575): ícone C, Android azul-noite #0b0d16, fusão com rastro (~1,2 s), linha em espiral se demorar, Monitoramento no pino, Vértice no triângulo (nota em NOTA-Vertice-abertura/), Sabiá só símbolo.
+- Cwork: src/index.html (abertura no HTML, gerada por tools/abertura/abertura.py; o aviso "Abrindo o EFCwork… se não sair" fica e só aparece depois de 4 s), casca.js (render não refaz a abertura antes de pronto), estaticos (4 PNG por tools/abertura/icones.js; manifesto #0b0d16). Leva a v0.6.68 (símbolos no fundo da tela de entrar), aprovada e não publicada.
+- Testes: t_v0669 13 ok (falha na v0.6.68); t_v071 9 ok (falha na v0.7.0). Suítes: Cwork 117, só as 4 antigas; Monitoramento 52 sem falha.
+- NÃO provado: celular de verdade (o Android pode guardar a cor antiga da tela de abertura até reinstalar).
 
-## Monitoramento v0.6.26 · dividir uma parte do pivô (20:08 → 21:xx; Opus 5.5 · alto, trilho completo) — APROVADA E PUBLICADA (01/12 07:1x; ITENS 508 a 511 todos aprovados)
-- Pedido: o print do PIVÔ 02C (fatia sem plantio entre duas partes, por relevo) e o questionário 20:0x (Dividir parte; a fatia vazia com código, Em pousio; calibração fora).
-- Prova do antes: `t_v0626` falha na 0.6.25 desde o A1. Feito: botão "Dividir uma parte" no editor do pivô que já existe; janela (parte e 2 ou 3); partes novas no mesmo lugar com código, cultura ou pousio, hectares; aviso com Desfazer (só a divisão); ao salvar, as novas viram talhões e a antiga fica desativada ("Dividido em ...", visitas guardadas); detalhe com "Situação" e "Veio de".
-- Revisor novo: 6 Importantes, todos corrigidos com teste. `t_v0626` 30 ok; suíte 45 sem falha; auditoria visual 52 zerados; Cwork `t_v0666` 27 ok.
-- Página `aprovacao-monitoramento-v0.6.26.html` (508 a 511; 511 = publicar). Roteiro `ROTEIRO-GROK-Monitoramento-v0.6.26.md` (14 passos). Pasta `efcwork/monitoramento` preparada no clone, sem commit.
-- **01/12 07:11 · respostas:** ITENS 508 a 511 todos Aprovados; publicada (511). `t_v0666` com a pasta 0.6.26: 27 ok (30/11).
-- Publicada em 01/12 07:1x (efcwork **41d794e**).
 
-## Monitoramento v0.6.27 · Retomar o desenho e hectares digitados (01/12 07:12 → 08:xx; Opus 5.5, trilho completo) — APROVADA E PUBLICADA (01/12 09:0x; 512 a 514 aprovados, 515 confirmado por questionário)
-- 07:12 "Pode publicar e iniciar a próxima etapa". Questionário 07:1x: continuar nesta conversa (recomendei conversa nova); hectares nas listas = **os digitados** (o ITEM 439 pedia os cultivados; às 17h59 de 30/11 ele disse que valem os digitados); Retomar = talhão e pivô, celular e PC, a visita primeiro.
-- Prova do antes: `t_v0627` na 0.6.26 = 15 falhas. Feito: `desenho.js` novo (guardar a cada 1,5 s, perguntar ao abrir, Continuar/Descartar com confirmação, aviso se foi salvo de novo); hectares digitados em Talhões (lista e mapa), janela da área, topo da visita, Atividades; o mínimo de pontos sobre os digitados (ITEM 513, separado para ele poder reprovar).
-- Revisor novo: 4 Importantes + 7 detalhes; corrigidos com teste. `t_v0627` 29 ok; suíte 46 sem falha; auditoria visual zerada; Cwork `t_v0666` 27 ok.
-- Página `aprovacao-monitoramento-v0.6.27.html` (512 a 515; 515 = publicar). Roteiro `ROTEIRO-GROK-Monitoramento-v0.6.27.md` (12 passos). Pasta `efcwork/monitoramento` preparada no clone, sem commit.
-- **01/12 09:04 · respostas:** ITENS 512, 513 e 514 Aprovados; **515 (publicar) sem resposta**: não publicado, pergunta feita por questionário.
-- 09:0x questionário: **pode publicar** (e "Pode publicar" escrito); próxima = **v0.6.28 · consertos pequenos em conversa nova** (Sonnet 5.5 · médio).
+## Cwork v0.6.70 + Monitoramento v0.7.2 · gravar na nuvem (01/12 19:48 → 02/12 03:1x; Opus 5.5 · alto, trilho completo, revisor novo e crítico visual) — APROVADA (583 a 590) E PUBLICADA (57676eb; o Elias autorizou publicar antes de colar as regras). Números: tempo do passo 1 ao 8 ≈ 2 h 50 de trabalho (19:48 → 22:3x, mais a espera da aprovação); defeitos depois da entrega: 0 até agora
+- Questionário 19:5x (todas as recomendadas): todos com acesso veem; pragas, configuração, pivôs e estruturas só Líder ★ e Administrador; o que estava só no celular sobe sozinho uma vez; fotos em versão própria.
+- Cwork: a porta do Monitoramento ganhou `nuvem` (versão 2; lista fechada mon_*; porUid e testeConta carimbados pelo Cwork; Colaborador barrado nas coleções do Líder; outra pessoa barrada; watch sem acesso responde com erro). Regras [R10] em REGRAS-FIRESTORE-EFCwork-v0.6.70-PROPOSTA.txt + GUIA-SIMULADOR-v0.6.70.md.
+- Monitoramento: nuvem.js; visitas, anotações e pontos fixos pela caixa de saída; subir uma vez por coleção; configuração por campo; botões do Líder somem para o Colaborador; textos "A nuvem recusou".
+- Provas: t_v072 33 ok (13 falhas na v0.7.1); t_v0670 26 ok (19 falhas na v0.6.69); suíte do Monitoramento 53 sem falha; Cwork 116: só os 4 antigos; t_v0667 ajustado (escutas não acumulam). Auditoria visual PONTE 28 sem achado; medidor do Cwork 0 defeitos; varredura sem nada novo.
+- Revisor novo (Sonnet, sem a conversa): 1 bloqueante + 10 importantes + 4 detalhes; 8 consertos provados antes e depois; contestados com prova: marcaIntacta existe no arquivo (linha 89), apagarLote é apagar simples, Visitante não recebe a atribuição; anotados: leitura de todas as visitas com fotos, pragas repetidas entre Líderes, dado de conta de teste visível.
+- Crítico visual (só prints, 2 rodadas): 3 consertos (pontos duplos, texto da recusa, 44 px); sobrou só Detalhe.
+- Controle de qualidade chamado pelo Elias às 21:12: cabeçalho preenchido e enviado; diferença com o método avisada (emulador bloqueado: Simulador no lugar).
+- Pedido 21:14: pacote PARA-O-VERTICE-01-12.zip entregue.
+- NÃO provado: regras no emulador; Firebase real; celular de verdade; visita real de campo (lista dentro de lista).
+
+## Monitoramento v0.7.3 · consertos do mapa (02/12 03:50 → 05:xx; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (591 a 602, 02/12 06:02) e PUBLICADA (efcwork 890003a)
+- ITEM 593 aprovado com comentário: "os botões feios lá embaixo, muito grandes e largos, não têm nem para quê" e pediu depois uma varredura sem cara de IA; questionário 06:0x: era o "Usar minha posição como centro": saiu, ficou o ícone de GPS no canto do mapa (t_v073, t_v0625 a t_v0627, t_v0619 ok; auditoria 24 estados sem achado). Números: tempo do passo 1 ao 8 ≈ 2 h 15 (03:50 → 06:0x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
+- Começou como v0.7.3 · fotos (03:25, "pode iniciar"): antes provado (t_v074, 22 falhas na v0.7.2) e questionário 03:2x (visitas e anotações; só a foto do ponto tocado; guardar 300 vistas; foto da praga fica). Parada às 03:4x por relatos do Elias; questionário: consertos primeiro (fotos = v0.7.4, código guardado em FOTOS-v0.7.4-em-andamento.patch; cadastro = v0.7.5).
+- Relatos 03:38 a 03:48 (prints): canto abaixo da mira em qualquer zoom; pivô das áreas do Cwork não cadastra; mapa abre muito longe. Questionário 03:4x: lista dos talhões do pivô; onde estou, desenho no desenho; sem GPS último lugar visto e voa; os três na v0.7.3.
+- Mira reproduzida (caixa 40 px menor depois de nascer: canto gravado 20 px abaixo). Pivô: dentro do Cwork, "Novo pivô" sumia e quando salvava criava talhões novos (recusados) e dizia "salvo".
+- Feito: mapa.js (ResizeObserver; Mapa.sob; fim de zoom de mapa desmontado), abre.js (novo), pivcw.js (novo), telas1/3/5, app.js, ui.js (euVai religa), estilo.css. Cwork: só o teste t_v0666.
+- Provas: t_v073 33 ok (16 falhas na v0.7.2); suíte 54 sem falha; Cwork t_v0666 27, t_v0667, t_v0669, t_v0670 26 ok. Auditoria visual 36 estados sem piora; 44 no Cwork sem achado. 874 → 878 KB.
+- Revisor novo (Sonnet, sem a conversa): 0 bloqueante, 6 importantes, 8 detalhes. Consertados com teste (escrito depois do conserto): voltar no meio do salvar, recusa depois dos 6 s, falha parcial, partes = talhões, GPS desliga depois de achar, cultura do pivô, aviso do editor. Dispensados/anotados: último lugar sem talhão (escolha do Elias), lista de pivôs antes da nuvem, "mexeu" só no mapa, getCenter num quadro antes do ResizeObserver.
+- NÃO provado: a causa no celular do Elias; GPS e bateria de verdade; Firebase real (pivô em mon_pivos precisa das regras); celular de verdade.

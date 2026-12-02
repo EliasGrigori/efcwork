@@ -1,6 +1,6 @@
 # Plano · Monitoramento dentro do EFCwork (decidido com o Elias em 30/11/2026, 12h42 a 13h30)
 
-Etapa 0 publicada em 30/11; Etapa 1 (v0.6.24) publicada em 30/11 16:46; Etapa 2 (v0.6.25) aprovada e publicada em 30/11 20:0x (ITENS 500 a 507, efcwork e8d93cb); v0.6.26 (dividir uma parte) aprovada e publicada em 01/12 07:1x; o resto ainda não. Cada etapa: Modelo e Esforço em negrito, esperar "pode iniciar", página de aprovação fracionada, publicar só com "pode publicar".
+Etapa 8a (v0.7.3 consertos) publicada em 02/12 06:xx. Etapa 0 publicada em 30/11; Etapa 1 (v0.6.24) publicada em 30/11 16:46; Etapa 2 (v0.6.25) aprovada e publicada em 30/11 20:0x (ITENS 500 a 507, efcwork e8d93cb); v0.6.26 (dividir uma parte) aprovada e publicada em 01/12 07:1x; o resto ainda não. Cada etapa: Modelo e Esforço em negrito, esperar "pode iniciar", página de aprovação fracionada, publicar só com "pode publicar".
 
 ## Decisões do Elias
 1. O Monitoramento passa a morar numa PASTA dentro do repositório do Cwork (`efcwork/monitoramento`), como o Vértice (`efcwork/vertice`): manifesto, ícone e service worker próprios (instalador próprio). O repositório `EliasGrigori/Monitoramento` (hoje no ar a v0.6.21) vira cópia de guarda.
@@ -23,13 +23,16 @@ O Elias disse: "o ideal é a gente fazer o que ficou pendente da última convers
 | 2 | PUBLICADA (30/11 19:5x, ITENS 500 a 507 aprovados): v0.6.25 · pivô em 2 etapas (Fixar) e as partes (código digitado, cultura, Em pousio, hectares digitados, até 12); contrato e Ajustar saíram | Opus 5.5 · alto |
 | 2b | PUBLICADA (01/12 07:1x, ITENS 508 a 511 aprovados): v0.6.26 · Dividir uma parte do pivô que já existe (2 ou 3 partes, código, cultura, pousio, hectares; a parte antiga desativada com motivo e histórico). Escolhida em 30/11 20:0x (print do PIVÔ 02C: fatia; a fatia vazia com código, Em pousio). A calibração saiu (a medida parece precisa) | Opus 5.5 · médio |
 | 3 | PUBLICADA (01/12 09:0x, ITENS 512 a 515): v0.6.27 · Retomar o desenho (438) e hectares nas listas: os DIGITADOS (439 mudado por questionário em 01/12) | Opus 5.5 · médio |
-| 4 | PRÓXIMA (conversa nova, decidida 01/12): v0.6.28 · consertos pequenos 454, 455, 456, 457, 458, 462, 463, 471 (em 454, o rótulo "Qual é a outra cultura?") | Sonnet 5.5 · médio |
-| 5 | v0.6.29 · campo: 465 a 470, 472, 475, 476 (pode dividir em duas) | Opus 5.5 · médio |
-| 6 | v0.6.30 · textos e PC: 474, 477, 478 | Sonnet 5.5 · médio |
+| 4 | PUBLICADA (01/12 11:4x (efcwork e7189d7), ITENS 516 a 527 aprovados): v0.6.28 · consertos pequenos 454, 455, 456 (só avisa), 457, 458, 462, 463, 471 (vale a regra da trava, bolinha amarela) | Sonnet 5.5 · médio |
+| 5 | PUBLICADA (01/12 13:2x, efcwork 09f1ddb, ITENS 528 a 534 aprovados): v0.6.29 · campo parte 1: 467, 468, 469, 470, 475 (dividida em duas por questionário) | Opus 5.5 · médio |
+| 5b | PUBLICADA (01/12, ITENS 535 a 543, efcwork 984d257): v0.6.30 · campo parte 2: 465, 466, 472, 476 (+ o ponto fechado no X que a bateria salva, achado do revisor) | Opus 5.5 · médio |
+| 6 | PUBLICADA (01/12, ITENS 544 a 548, efcwork 9379ed8): v0.6.31 · textos e PC: 474, 477, 478 | Sonnet 5.5 · médio |
 | fora | 459 limpar features.csv e mapeamento; 460 fontes embutidas e termos do Esri; 461 arquivo LICENCAS; 464 o lugar da demonstração é do Elias? | Sonnet 5.5 · baixo |
-| 7 | Ligação: v0.7.0 entrar com o login do Cwork e só LER os talhões + atribuição "Monitoramento" em Pessoas (Cwork) + regras `mon_*` de leitura para o Elias colar | Opus 5.5 · alto, trilho completo, revisor novo |
-| 8 | v0.7.1 gravar visitas, pragas, anotações, pontos fixos e pivôs em `mon_*` (só depois do Simulador); fotos em documento próprio; fila da cópia de segurança | Opus 5.5 · alto, trilho completo |
-| 9 | v0.7.2 gravar no cadastro (`sv2_talhoes`): o desenho (`geo*`) e, com o ITEM 506, também criar talhões e gravar hectares e cultura (um registro só); só líder ou Principal; só as áreas escolhidas | Opus 5.5 · alto, trilho completo |
+| 7 | PUBLICADA (01/12 17:5x, ITENS 549 a 555, efcwork c99f6ff): Ligação v0.7.0 + Cwork v0.6.67: porta igual ao Vértice, só LER os talhões, desenho e visitas no celular (banco por pessoa), atribuição "Monitoramento" em Pessoas. Regras `mon_*` ficaram para a v0.7.1 (decisão de 01/12) | Opus 5.5 · alto, trilho completo, revisor novo |
+| 8 | ENTREGUE (01/12 22:xx, ITENS 583 a 590): v0.7.2 + Cwork v0.6.70 · gravar na nuvem: visitas, anotações, pontos fixos (pela caixa), pragas, configuração, pivôs, estruturas e histórico em `mon_*` pela porta; regras [R10]; publicar depois do Simulador. Fotos em registro próprio ficaram para versão própria (questionário 19:5x); a v0.7.1 virou a abertura | Opus 5.5 · alto, trilho completo |
+| 8a | PUBLICADA (02/12 06:xx, efcwork 890003a, ITENS 591 a 602 aprovados): v0.7.3 consertos do mapa (relatos de 02/12 03:38 a 03:48): canto na mira; pivô das áreas do Cwork (cada parte = um talhão do Cwork, grava só o desenho); todo mapa abre no GPS | Opus 5.5 · alto, trilho completo |
+| 8b | v0.7.4 fotos em registro próprio (decidido 02/12 03:1x; questionário 03:2x: visitas e anotações, só a foto do ponto tocado, 300 vistas no celular, foto da praga fica): código pela metade em FOTOS-v0.7.4-em-andamento.patch | Opus 5.5 · alto, trilho completo |
+| 9 | v0.7.5 gravar no cadastro (`sv2_talhoes`): o desenho (`geo*`) e, com o ITEM 506, também criar talhões e gravar hectares e cultura (um registro só); só líder ou Principal; só as áreas escolhidas | Opus 5.5 · alto, trilho completo |
 | 10 | Prova com dois celulares de verdade no mesmo talhão (Grok + Elias) | — |
 | depois | coleta de solo no Monitoramento; limpeza dos dados de teste; antiga v0.6.66 do Cwork (documentos ligados ao Vértice; nota `NOTA-DO-CWORK-para-o-Vertice-documentos-so-no-Vertice.md`) | a combinar |
 
