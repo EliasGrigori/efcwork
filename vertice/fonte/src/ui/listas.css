@@ -112,3 +112,7 @@
 .app:not(.cel) .internos .tb-arq .c-situacao { width: 170px; } /* com a coluna Nuvem, a Situação encolhe para o Nome não sumir */
 @media (max-width: 1240px) { .app:not(.cel) .internos .tb-arq .c-quando { display: none; } }
 .app.cel .tb-arq .c-nuvem { display: none; }
+/* v0.6.90 (defeito do Elias, 02/12 03:41, celular dentro do Cwork): o dedo em cima da lista não rolava a página.
+   A caixa da tabela (.efl-tabela-rola, overflow auto + overscroll-behavior contain, feita para a tabela rolar por dentro no PC)
+   prendia o arrasto no celular, onde a tabela não tem altura própria. Abaixo de 900 px quem rola é a página. */
+@media (max-width: 899.98px) { .efl-tabela-rola { overflow: visible; overscroll-behavior: auto; } }

@@ -34,7 +34,7 @@ import { FormaView, JanelaForma, valoresLigados } from './formasUi.jsx';
 import * as I from './inserir.js';
 import { JanelaTabela, JanelaStatus, JanelaLink, JanelaBotao, JanelaImagem } from './inserirUi.jsx';
 import { usarTabelaViva } from './tabelaUi.jsx';
-import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js';
+import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
 import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */
 import { lerImagem } from './imagem.js';
@@ -429,7 +429,7 @@ export function Planilha({ arquivo, cx }) {
   }, [somenteLeitura, cx, c, c.calcExcel]);
   const aplicarLote = (lote, rotulo) => (lote.vazio ? false : mudar(lote.mudancas(), rotulo));
   /* v0.6.19: tabelas vivas (crescer ao digitar, Tab, alça, aba Design da Tabela) */
-  const tv = usarTabelaViva({ c, abaId, ativa: sel.ativa, mudar, selecionar, avisar: cx.avisar, somenteLeitura, desfazer: () => cx.executar('editar.desfazer'), ler: () => ({ textoDe: textoDeDados, x: xDados }) }); /* v0.6.40: ler para refazer os outros filtros */
+  const tv = usarTabelaViva({ c, abaId, ativa: sel.ativa, mudar, selecionar, avisar: cx.avisar, somenteLeitura, desfazer: () => cx.executar('editar.desfazer'), ler: () => ({ textoDe: textoDeDados, x: xDados }) }); /* v0.6.40: ler para refazer os outros filtros */ const andarTecla = usarEnterExcel({ sel, setSel, andar, tv, mescla: (l, col) => mesclaEm(mesc, l, col), linhas, colunas, mostrarCelula }); /* v0.6.88: Enter e Tab como no Excel */
   const contaCelulas = (fs) => fs.reduce((n, f) => n + (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1), 0);
   const nomeSel = () => (sel.faixas.length > 1 ? `${sel.faixas.length} faixas` : textoFaixa(faixa).replace(/:?\b[A-Z]+1048576\b/, '').replace(/^A(\d+):XFD\1$/, 'linha $1'));
 
@@ -558,7 +558,7 @@ export function Planilha({ arquivo, cx }) {
       flushSync(() => setEdit(null));
       voltarFocoGrade();
       if (e.abaId !== abaId) trocarAba(e.abaId, true);
-      else if (mover && !(tab && tv.aoTab(e.l, e.c, mover[1] < 0))) andar(mover[0], mover[1]);
+      else if (mover) andarTecla(mover[0], mover[1], tab);
       return true;
     }
     if (texto.startsWith('=') && texto.length > 1) {
@@ -666,7 +666,7 @@ export function Planilha({ arquivo, cx }) {
     if (r.aviso) cx.avisar(r.aviso, { ic: 'info' });
     else if (avisoTabela) cx.avisar(avisoTabela, { ic: 'tabela', acao: { rotulo: 'Desfazer', fazer: () => cx.executar('editar.desfazer') } });
     if (e.abaId !== abaId) trocarAba(e.abaId, true);
-    else if (mover && !(tab && tv.aoTab(e.l, e.c, mover[1] < 0))) andar(mover[0], mover[1]);
+    else if (mover) andarTecla(mover[0], mover[1], tab);
     return true;
   };
   const confirmarRef = useRef(confirmar);
@@ -1379,8 +1379,8 @@ export function Planilha({ arquivo, cx }) {
     if (k === 'F2' && ev.shiftKey && !somenteLeitura) { ev.preventDefault(); setJanela({ tipo: 'comentario', l: sel.ativa.l, c: sel.ativa.c }); return; }
     const setas = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     if (setas[k] && !(ev.altKey && ev.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight'))) { ev.preventDefault(); andar(setas[k][0], setas[k][1], { estender: ev.shiftKey, pular: ctrl }); return; } /* v0.6.37: Shift+Alt+→/← agrupa (atalhos.js) */
-    if (k === 'Tab') { ev.preventDefault(); if (!tv.aoTab(sel.ativa.l, sel.ativa.c, ev.shiftKey)) andar(0, ev.shiftKey ? -1 : 1); return; }
-    if (k === 'Enter') { ev.preventDefault(); andar(ev.shiftKey ? -1 : 1, 0); return; }
+    if (k === 'Tab') { ev.preventDefault(); andarTecla(0, ev.shiftKey ? -1 : 1, true); return; }
+    if (k === 'Enter') { ev.preventDefault(); andarTecla(ev.shiftKey ? -1 : 1, 0); return; }
     if (k === 'PageDown' || k === 'PageUp') {
       ev.preventDefault();
       if (ctrl) { trocarAbaVizinha(k === 'PageDown' ? 1 : -1); return; }
