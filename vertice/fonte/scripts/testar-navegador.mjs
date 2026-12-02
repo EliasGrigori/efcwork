@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { VERSAO } from '../src/nucleo/modelo.js'; /* v0.6.94: a versão sai do app (antes estava escrita v0.6.73 em 3 casos) */
 
 const BASE = process.argv[2] || 'http://localhost:8731/';
 const PRINTS = process.argv[3] || null;
@@ -97,18 +98,18 @@ console.log('EFCdocs — testes no navegador em ' + BASE);
 
 /* ---------- 1. abertura, menu e quadro ---------- */
 let { ctx, p } = await novaPagina();
-await caso('abre sem erro, o menu mostra Vértice Docs v0.6.73', async () => {
+await caso('abre sem erro, o menu mostra a versão do app', async () => {
   await p.goto(BASE);
   await p.waitForSelector('[data-versao]');
-  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs v0.6.73'), 'menu sem v0.6.73');
+  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs ' + VERSAO), 'menu sem ' + VERSAO);
   /* v0.6.20 (R2 da família): as telas de lista não têm mais o rodapé do app */
   igual(await p.locator('.foot').count(), 0, 'o rodapé do app devia sair das telas de lista');
   await p.waitForTimeout(700);
   igual(await p.locator('#abertura').count(), 0, 'tela de abertura não saiu');
 });
-await caso('menu: Pastas e Documentos externos com "em breve" explicado', async () => {
+await caso('menu: Pastas com "em breve" explicado (Documentos externos existe desde a v0.6.82)', async () => {
   const em = p.locator('.rail .rn .em');
-  igual(await em.count(), 2);
+  igual(await em.count(), 1);
   igual((await em.first().innerText()).trim(), 'em breve');
   certo((await p.locator('.rail a[href="#/pastas"]').getAttribute('title')).includes('v0.8.0'));
   await p.click('.rail a[href="#/pastas"]');
@@ -1905,7 +1906,7 @@ await caso('v0.4.4: Opções em seções que abrem e fecham; cabeçalho mostra o
   const alt = (await p.locator('.opcoes').boundingBox()).height;
   certo(alt < 320, 'Opções alta demais fechada: ' + alt);
   certo((await p.locator('.op-sec[data-sec=tema] .res').innerText()).length > 2, 'sem o tema no cabeçalho');
-  certo((await p.locator('.op-sec[data-sec=sobre] .res').innerText()).includes('Vértice Docs v0.6.73'));
+  certo((await p.locator('.op-sec[data-sec=sobre] .res').innerText()).includes('Vértice Docs ' + VERSAO));
   await p.locator('.op-sec[data-sec=tema] .op-cab').click();
   igual(await p.locator('.tema-b').count(), 2, 'v0.6.15: Claro e Escuro');
   await p.locator('.tema-b[data-tema=dark]').click();
@@ -4410,7 +4411,7 @@ await caso('v0.6.8: Arquivo › Versões abre a linha do tempo; a versão aparec
   await digitarEm(p, 'B2', ['5']);
   await cmd(p, 'arquivo.versoes').catch(async () => { await p.click('.tabs .tab:has-text("Arquivo")'); await cmd(p, 'arquivo.versoes'); });
   await p.waitForSelector('.linha-tempo'); await p.keyboard.press('Escape');
-  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs v0.6.73'));
+  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs ' + VERSAO));
 });
 await caso('v0.6.8: celular: no painel com peças dá para pôr mais (botões no fim) e a lista rola', async () => {
   const ctx2 = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -5105,7 +5106,7 @@ await caso('v0.6.17 (Ponte 2): marcar campos pelo painel (nomes efc_), compartil
   await p.goto(BASE + '#/internos'); await p.waitForSelector('.internos .abre'); await p.locator('.internos .abre').first().click(); await p.waitForSelector('.pl-cv'); await p.waitForTimeout(400);
   await celula(p, 'B3'); const modelo = await p.locator('.pl-cap').getAttribute('aria-label');
   await ctx.close();
-  igual(`${painel.conta}|${painel.os}|${painel.cabem}`, '6 de 32 marcados|B3|Lista de amostras · cabem 3 linhas');
+  igual(`${painel.conta}|${painel.os}|${painel.cabem}`, '6 de 60 marcados|B3|Lista de amostras · cabem 3 linhas'); /* v0.6.94: o contrato EFD (igual ao do Cwork) passou o limite de campos de 32 para 60 (CAMPOS_MAX) */
   igual(JSON.stringify(doc.erros) + doc.preenche + '|' + doc.campos, '[]docs|envio.caixas,coleta.data,coleta.os,amostras[].n,amostras[].identificacao,amostras[].data', 'a ficha passa no contrato com os campos');
   certo(/4 folhas · 4 páginas/.test(sub), '2 folhas × lista de 4 em 3 casas = 4 folhas: ' + sub);
   certo(pagina1.includes('OS-0412') && pagina1.includes('12/11/2026') && pagina1.includes('T03-A') && !pagina1.includes('T04-A') && !pagina1.includes('modelo') && !pagina1.includes('exemplo'), 'folha 1 preenchida: ' + pagina1.replace(/\s+/g, ' '));

@@ -191,7 +191,7 @@ await caso('R9 · histórico na gaveta: do mais antigo para o mais novo, com a g
   const m = await p.evaluate(() => [...document.querySelectorAll('[data-gaveta] .efl-tl > li')].map((li) => li.className.trim() + ':' + li.querySelector('b').firstChild.textContent.trim()));
   certo(JSON.stringify(m) === JSON.stringify(['ok:Criado', 'ok:Mandado para o Cwork', 'at:Recebido pelo Cwork']), JSON.stringify(m));
   const sit = await p.locator('[data-gaveta] [data-gv-sit] .efl-pilula').allInnerTexts();
-  certo(sit.length === 2 && sit[1].startsWith('Na caixa do Cwork'), 'situações na gaveta: ' + JSON.stringify(sit));
+  certo(sit.length >= 2 && sit.some((x) => x.startsWith('Na caixa do Cwork')), 'situações na gaveta: ' + JSON.stringify(sit)); /* v0.6.94: desde a v0.6.75 a gaveta também mostra a nuvem ("Só neste aparelho") */
   await p.keyboard.press('Escape');
 });
 await caso('R8/R9 · painel do arquivo aberto: mesmo cabeçalho da gaveta, situação com ponto e histórico', async () => {
@@ -235,7 +235,7 @@ await caso('Kanban novo · ao mover um cartão de coluna, os vizinhos deslizam (
   certo(ctxM.erros.length === 0, ctxM.erros.join(' | ')); await ctxM.ctx.close();
 });
 await caso('Páginas que vão chegar · cabeçalho da família (R5), trilha em cima e o plano em linhas, sem caixa de aviso', async () => {
-  for (const [r, nome] of [['pastas', 'Pastas'], ['externos', 'Documentos externos']]) {
+  for (const [r, nome] of [['pastas', 'Pastas']]) { /* v0.6.94: Documentos externos virou página de verdade na v0.6.82 */
     await p.goto(BASE + '#/' + r); await espera(400);
     const m = await p.evaluate(() => ({ cab: document.querySelector('.pg-cab').getBoundingClientRect().height, tit: document.querySelector('.pg-tit').textContent, trilha: (document.querySelector('[data-trilha]') || {}).textContent, linhas: document.querySelectorAll('.plano-l').length, cartoes: document.querySelectorAll('.card.plano').length, selo: document.querySelector('.aviso-breve').textContent }));
     certo(m.cab >= 66 && m.tit === nome, JSON.stringify(m)); certo(m.trilha === 'Organizar / ' + nome, 'trilha: ' + m.trilha); certo(m.linhas >= 4 && m.cartoes === 0, JSON.stringify(m)); certo(m.selo.includes('v0.8.0'), m.selo);
@@ -270,7 +270,7 @@ await caso('R10 · enquanto os arquivos não chegam: 6 linhas cinzas e "Carregan
   certo(!m.vazio, 'mostrou "nada ainda" antes de os arquivos chegarem'); certo(!m.selo, 'mostrou total antes de os arquivos chegarem');
   certo(m.anim === 'eflPulsa', 'o esqueleto não pulsa: ' + m.anim);
   await q.waitForSelector('.tb-arq tr.arq', { timeout: 5000 });
-  certo(await q.locator('[data-esqueleto]').count() === 0, 'o esqueleto ficou'); certo((await limpo(q.locator('[data-cont]'))).includes('20 planilhas'), await limpo(q.locator('[data-cont]')));
+  certo(await q.locator('[data-esqueleto]').count() === 0, 'o esqueleto ficou'); certo((await limpo(q.locator('[data-cont]'))).includes('14 planilhas'), await limpo(q.locator('[data-cont]'))); /* v0.6.94: desde a v0.6.86 as planilhas dos Documentos internos não entram em Planilhas (14 = a semente sem as internas) */
   await a.ctx.close();
 });
 await caso('R10 · com o banco rápido o esqueleto não pisca', async () => {

@@ -97,7 +97,9 @@ const FAIXAS = {
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%']] },
       { nome: 'Janela', itens: [['gm', 'congelar']] }, ...GRUPOS_EXIBIR] },
   ],
-  docx: [ABA_ARQUIVO,
+  docx: [ABA_ARQUIVO, /* v0.6.94: até o editor chegar (v0.7.0) só a aba Arquivo aparece; as outras ficam guardadas em docxFuturo (nenhum código lê) */
+  ],
+  docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
       { nome: 'Fonte', itens: [['lin', ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.corFonte']]] },
       { nome: 'Parágrafo', itens: [['lin', ['formatar.lista', 'formatar.numerada', 'formatar.esquerda', 'formatar.centro', 'formatar.direita']]] },
@@ -143,7 +145,7 @@ const FAIXAS = {
 
 export const BARRA_CURTA = {
   planilha: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.preenchimento', 'formatar.moeda', 'formatar.porcentagem', '|', 'formula.inserir', 'formula.autosoma', 'exibir.congelar'],
-  docx: ['editar.desfazer', 'editar.refazer', '|', 'formatar.negrito', 'formatar.italico', 'formatar.titulo', 'formatar.lista', '|', 'inserir.tabela', 'inserir.imagem', 'inserir.campo'],
+  docx: [], /* v0.6.94: volta com o editor (v0.7.0); era desfazer, refazer, negrito, itálico, título, lista, tabela, imagem... */
   postits: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'inserir.postit', 'inserir.forma', 'inserir.seta', 'inserir.proximo', '|', 'formatar.preenchimento', 'editar.excluir', '|', 'organizar.kanban', 'exibir.ajustar'],
 };
 
@@ -444,7 +446,7 @@ function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
 /* A faixa nunca passa da tela: o que não cabe vai para "Mais" (as larguras dos grupos são medidas e guardadas) */
 function Faixa({ aba, cx, flutua, cel, estilo }) {
   const abas = abasDoModulo(cx.mod, cx.contexto);
-  const atual = abas.find((a) => a.id === aba) || abas[1];
+  const atual = abas.find((a) => a.id === aba) || abas[1] || abas[0]; /* v0.6.94: o Documento só tem Arquivo até a v0.7.0 */
   const prim = (PRINCIPAL[cx.mod] || {})[atual.id];
   const ref = useRef(null);
   const larguras = useRef({});
@@ -526,7 +528,7 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
 /* v0.4.9 (L07): no celular, uma barra só com o que mais se usa (como no Excel do Android); o botão "Abas" abre as abas e a faixa completa */
 const BARRA_CEL = {
   planilha: ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.corFonte', 'formatar.preenchimento', '|', 'formatar.centro', 'formatar.moeda', 'formula.autosoma', '|', 'editar.desfazer', 'editar.refazer'],
-  docx: ['formatar.negrito', 'formatar.italico', 'formatar.titulo', 'formatar.lista', '|', 'inserir.tabela', 'inserir.imagem', '|', 'editar.desfazer', 'editar.refazer'],
+  docx: [], /* v0.6.94: volta com o editor (v0.7.0) */
   postits: ['inserir.postit', 'inserir.forma', 'inserir.seta', 'inserir.proximo', '|', 'formatar.preenchimento', 'editar.excluir', '|', 'editar.desfazer', 'editar.refazer'],
 };
 function BarraCurta({ cx, soIcones, cel, abasAbertas, aoAbas }) {
