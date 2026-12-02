@@ -41,7 +41,8 @@ export function lerLogin(win) {
     if (!u || !u.uid) return null;
     return { uid: String(u.uid).slice(0, 128), nome: String(u.nome || '').trim().slice(0, 80), perfil: perfilDoCwork(u), perfilCwork: String(u.perfil || ''), estrela: !!u.estrela, contaTeste: !!u.contaTeste,
       /* v0.6.76: soDocumento = só entra pelo documento ligado (ITEM 195); semSalvar = não atualiza o modelo (ITEM 196) */
-      ...(u.acesso === 'documento' ? { soDocumento: true } : {}), ...(u.salvar === false ? { semSalvar: true } : {}) };
+      ...(u.acesso === 'documento' ? { soDocumento: true } : {}), ...(u.salvar === false ? { semSalvar: true } : {}),
+      ...(lerPastas(p) ? { pastas: lerPastas(p) } : {}) }; /* v0.6.99: as 5 pastas com { nome, ler, editar, salvar } (Administração › Pastas do Vértice) */
   } catch { return null; }
 }
 
@@ -65,3 +66,21 @@ export function aoMudarLogin(fazer, win = typeof window !== 'undefined' ? window
     return parar;
   } catch { return () => {}; }
 }
+
+/* ---------- v0.6.99 (pendência 4 do pacote do Cwork): pastas() ----------
+   O Cwork diz, para cada uma das 5 pastas, se a pessoa lê, edita e salva. Sem a porta, sem pastas() ou com a lista vazia,
+   nada muda (como antes). Pasta fora da lista do Cwork (Recebidos do Cwork, "Sem pasta") não é afetada. A cada cwork:usuario
+   o App relê o login (aoMudarLogin), então a lista nova vale na hora. */
+export function lerPastas(p) {
+  try {
+    if (!p || typeof p.pastas !== 'function') return null;
+    const l = p.pastas();
+    if (!Array.isArray(l) || !l.length) return null;
+    return l.filter((x) => x && x.nome).slice(0, 50).map((x) => ({ nome: String(x.nome).slice(0, 80), ler: !!x.ler, editar: !!x.editar, salvar: !!x.salvar }));
+  } catch { return null; }
+}
+const pastaDoLogin = (login, nome) => (login && login.pastas ? login.pastas.find((x) => x.nome === nome) : null);
+/** A pessoa vê a pasta? (sem lista do Cwork: vê; pasta que o Cwork não conhece: vê) */
+export function pastaVisivel(login, nome) { const p = pastaDoLogin(login, nome); return !p || p.ler; }
+/** A pessoa pode guardar arquivo na pasta? (precisa salvar no Cwork e, com lista, a pasta dizer salvar) */
+export function podeSalvarNaPasta(login, nome, podeSalvar = true) { if (!podeSalvar) return false; const p = pastaDoLogin(login, nome); return !p || p.salvar; }

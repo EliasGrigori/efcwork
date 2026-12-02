@@ -13,7 +13,7 @@ import { SUBABAS, PODE_COMPARTILHAR, estadoDoc, linhasDoResumo, textoDoResumo, n
 import { camposDoLivro, divergencias } from '../ponte/campos.js';
 import { SUBABA_RECEBIDOS, podeSalvarNoCwork } from '../ponte/usarPonte.js';
 import { comoTirar } from '../nucleo/separar.js';
-import { ponteDoCwork } from '../nucleo/loginCwork.js';
+import { ponteDoCwork, pastaVisivel, podeSalvarNaPasta } from '../nucleo/loginCwork.js'; import { loginDoCwork } from '../nucleo/quem.js'; /* v0.6.99: pastas() */
 
 const copiar = async (texto, avisar, oQue) => {
   try { await navigator.clipboard.writeText(texto); avisar(`${oQue} copiado.`, { ic: 'check' }); } catch { avisar('Não deu para copiar aqui. Selecione o texto e use Ctrl+C.', { ic: 'aviso' }); }
@@ -58,11 +58,12 @@ export function DocsInternos({ fichas, estado, cx, acrescentar, editar, lendo, n
   const colunas = colunasInternos(estado, nuvem);
   const st = usarTabela('internos');
   /* v0.6.24 · os filtros das colunas valem como o da tela: para todas as sub-abas e nos contadores delas */
-  const base = aplicarFiltro([...todos].sort((a, b) => (b.alteradoEm || '').localeCompare(a.alteradoEm || '')), FILTRO_PADRAO);
+  const lg = loginDoCwork(), vistos = todos.filter((x) => !x.pastaNome || pastaVisivel(lg, x.pastaNome)); /* v0.6.99: só as pastas que a pessoa lê */
+  const base = aplicarFiltro([...vistos].sort((a, b) => (b.alteradoEm || '').localeCompare(a.alteradoEm || '')), FILTRO_PADRAO);
   const internos = filtrarPorColunas(base, colunas, st);
   const comColunas = temFiltroDeColuna(st);
   const [escolhida, setSub] = useState(null);
-  const abas = [...SUBABAS, ...new Set(todos.map((x) => x.pastaNome).filter((n) => !SUBABAS.includes(n)))];
+  const abas = [...SUBABAS.filter((n) => pastaVisivel(lg, n)), ...new Set(vistos.map((x) => x.pastaNome).filter((n) => !SUBABAS.includes(n)))];
   const qt = (n) => internos.filter((x) => x.pastaNome === n).length;
   /* sem a aba "Todas" (pedido do Elias em 13/11): abre na primeira sub-aba que tem documento */
   const sub = escolhida && abas.includes(escolhida) ? escolhida : abas.find(qt) || abas[0];
@@ -152,7 +153,7 @@ export function JanelaInterno({ ficha, fichas, aoSalvar, aoFechar, depois }) {
         )}
         <label className="campo"><span>Sub-aba</span>
           <select value={sub} data-int-subaba onChange={(ev) => setSub(ev.target.value)}>
-            {SUBABAS.map((n) => <option key={n} value={n}>{n}</option>)}
+            {SUBABAS.filter((n) => podeSalvarNaPasta(loginDoCwork(), n)).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
         <label className="campo"><span>Código (opcional, até 20 letras)</span>
