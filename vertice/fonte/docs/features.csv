@@ -543,3 +543,4 @@ F541;Arquivos;lixeira;"Apagar para sempre na Lixeira é o ícone de lixeira em v
 F542;Quadro;tema;"Tema escuro com a área clara: o quadro todo fica de uma cor só (troca Quadro/Kanban e o Kanban também claros)";funciona;"v0.6.91 (varredura CQ de 01/12)";manter;v0.6.91
 F543;Planilha;segmentação;"Tema escuro: a segmentação segue a folha (clara com a área clara; escura com Área de trabalho escura)";funciona;"v0.6.91 (varredura CQ de 01/12)";manter;v0.6.91
 F544;Arquivos;lixeira;"Lixeira com as ações em ícone no canto direito (Detalhes, Restaurar, Apagar para sempre); o nome ganha espaço";funciona;"v0.6.92 (comentário do Elias no V89-01, 02/12)";manter;v0.6.92
+F545;Planilha;excel;"Aviso ao abrir um Excel: curto, com o botão Ver o que veio, acima das abas das folhas; sai quando a pessoa começa a trabalhar";funciona;"v0.6.93 (varredura CQ de 01/12)";manter;v0.6.93
