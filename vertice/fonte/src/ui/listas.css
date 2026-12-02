@@ -59,10 +59,6 @@
 .tb-arq .c-codigo { width: 110px; font-variant-numeric: tabular-nums; }
 .tb-arq .c-situacao { width: 250px; }
 .tb-arq .c-acoes { width: 92px; padding: 0 6px; text-align: right; }
-.pg-lixeira .tb-arq .c-acoes { width: 352px; padding: 0 10px; }
-/* botões lado a lado: mesma linha, altura e largura */
-.pg-lixeira .tb-arq .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
-.pg-lixeira .tb-arq .acoes .btn.sm { justify-content: center; }
 .internos .tb-arq .c-acoes { width: 52px; }
 .tb-arq .acoes { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .tb-arq .acoes .iconbtn { width: 36px; height: 36px; color: var(--text-dim); }
@@ -102,11 +98,7 @@
 .app.cel .internos .tb-arq .c-acoes { width: 52px; }
 .app.cel .tb-arq .c-situacao { width: 132px; white-space: normal; border-left: 0; padding: 0 4px; }
 .app.cel .tb-arq .c-situacao .int-estado { white-space: normal; display: inline-block; line-height: 1.2; }
-.app.cel .pg-lixeira .tb-arq, .app.cel .pg-lixeira .tb-arq tbody, .app.cel .pg-lixeira .tb-arq tr.arq, .app.cel .pg-lixeira .tb-arq td { display: block; width: auto; }
 .app.cel .pg-lixeira .tb-arq td.c-tipo, .app.cel .pg-lixeira .tb-arq td.c-quando { display: none; }
-.app.cel .pg-lixeira .tb-arq td { height: auto; border-bottom: 0; }
-.app.cel .pg-lixeira .tb-arq td.c-acoes { padding: 0 12px 10px; text-align: left; border-bottom: 1px solid var(--border); }
-.app.cel .pg-lixeira .tb-arq .acoes .btn.sm { height: 44px; min-height: 44px; }
 /* v0.6.75 (P4): coluna Nuvem em Documentos internos (no celular sai da linha; aparece nos detalhes) */
 .tb-arq .c-nuvem { width: 168px; white-space: nowrap; }
 .app:not(.cel) .internos .tb-arq .c-situacao { width: 170px; } /* com a coluna Nuvem, a Situação encolhe para o Nome não sumir */
@@ -116,3 +108,7 @@
    A caixa da tabela (.efl-tabela-rola, overflow auto + overscroll-behavior contain, feita para a tabela rolar por dentro no PC)
    prendia o arrasto no celular, onde a tabela não tem altura própria. Abaixo de 900 px quem rola é a página. */
 @media (max-width: 899.98px) { .efl-tabela-rola { overflow: visible; overscroll-behavior: auto; } }
+/* v0.6.92: a Lixeira usa as mesmas ações em ícone das outras listas (Detalhes, Restaurar, Apagar para sempre), no canto direito;
+   antes eram dois botões de texto numa coluna de 352 px (no celular, numa linha embaixo do nome) */
+.pg-lixeira .tb-arq .c-acoes { width: 130px; }
+.app.cel .pg-lixeira .tb-arq .c-acoes { width: 140px; }

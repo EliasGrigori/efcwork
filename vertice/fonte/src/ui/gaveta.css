@@ -54,7 +54,7 @@
 
 /* o botão Detalhes entra como primeiro das ações: as colunas de ações crescem para caber */
 .tb-arq .c-acoes { width: 130px; } /* v0.6.20 parte 3: com 92 px o terceiro botão (lixeira) ficava cortado fora da coluna */
-.pg-lixeira .tb-arq .c-acoes { width: 396px; }
+.pg-lixeira .tb-arq .c-acoes { width: 130px; } /* v0.6.92: antes 396 px (dois botões de texto); agora três ícones, igual às outras listas */
 .pg-lixeira .tb-arq .acoes { grid-template-columns: auto 1fr 1fr; }
 .internos .tb-arq .c-acoes { width: 92px; }
 .app.cel .internos .tb-arq .c-acoes { width: 100px; }

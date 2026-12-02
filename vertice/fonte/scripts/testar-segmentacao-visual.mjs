@@ -61,11 +61,17 @@ await caso('valor sem linhas: borda contínua e texto cinza legível (antes: bor
 await ctx.close();
 
 ({ p, ctx } = await abrir('dark'));
-await caso('tema escuro: caixa na cor do tema, marcado em azul e distinto do desmarcado', async () => {
+/* v0.6.91: a segmentação segue a FOLHA (como pedia a v0.6.43: "acompanha a grade"). Desde a v0.6.81 a folha fica clara no escuro;
+   com Aparência › "Área de trabalho escura" a folha e a segmentação ficam escuras. Este caso mede as duas. */
+await caso('tema escuro: caixa na cor da folha (clara; escura com "Área de trabalho escura"), marcado em azul e distinto do desmarcado', async () => {
+  const clara = await estilo(p, '[data-seg="Fruta"]', ['background-color']);
+  certo(luz(rgb(clara['background-color'])) > 0.85, 'caixa escura sobre a folha clara: ' + clara['background-color']);
+  await p.evaluate(() => document.body.classList.add('area-escura')); await p.waitForTimeout(150);
   const cx = await estilo(p, '[data-seg="Fruta"]', ['background-color', 'box-shadow']);
   const on = await estilo(p, '[data-seg="Fruta"] [data-seg-item="Mamão"]', ['background-color']);
   const off = await estilo(p, '[data-seg="Fruta"] [data-seg-item="Acerola"]', ['background-color']);
-  certo(luz(rgb(cx['background-color'])) < 0.4, 'caixa clara no escuro: ' + cx['background-color']);
+  await p.evaluate(() => document.body.classList.remove('area-escura'));
+  certo(luz(rgb(cx['background-color'])) < 0.4, 'caixa clara com a área escura: ' + cx['background-color']);
   certo(cx['box-shadow'] === 'none', 'sombra no escuro');
   const [r, , b] = rgb(on['background-color']);
   certo(b - r >= 20, 'marcado não é azul: ' + on['background-color']);

@@ -535,5 +535,10 @@ body[data-theme=dark] .qd-quebra-folha span, body[data-theme=dark] .qd-quebra-ar
 .qi-fase.com-nota { right: 22px; }
 
 /* v0.6.81 (decisão do Elias, 27/11): no tema escuro, a área do quadro fica clara como uma folha; Aparência › "Área de trabalho escura" deixa escura */
-body[data-theme=dark]:not(.area-escura) .qd-area { --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe7; --border: #d8d6cf; --border-light: #c9c6bd; --text: #1f1f1f; --text-muted: #555b66; --text-dim: #77736a; --qd-traco: #c9c6bd; background-color: #ffffff; color: #1f1f1f; }
+body[data-theme=dark]:not(.area-escura) .qd-area, body[data-theme=dark]:not(.area-escura) .sup-postits.qd { --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe7; --border: #d8d6cf; --border-light: #c9c6bd; --text: #1f1f1f; --text-muted: #555b66; --text-dim: #77736a; --qd-traco: #c9c6bd; background-color: #ffffff; color: #1f1f1f; }
 body[data-theme=dark]:not(.area-escura) .qd-area.com-cor { background-color: color-mix(in srgb, var(--qd-cor) 10%, #ffffff); }
+
+/* v0.6.91 (varredura CQ de 01/12): no tema escuro com a área clara, o quadro todo fica de uma cor só: a troca Quadro/Kanban
+   e o Kanban (fundo e colunas) seguem a folha clara, como a área do Quadro (regra do v0.6.81 acima, agora também em .sup-postits.qd) */
+body[data-theme=dark]:not(.area-escura) .sup-postits.qd .kb-col { background: rgba(255, 255, 255, .55); border-color: rgba(0, 0, 0, .05); box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset; background-color: #f6f5f1; }
+body[data-theme=dark]:not(.area-escura) .sup-postits.qd .kb-arrastando .kb-col.alvo { background: #eceae3; }
