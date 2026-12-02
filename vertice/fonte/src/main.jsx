@@ -28,12 +28,6 @@ createRoot(document.getElementById('raiz')).render(<App />);
 iniciarPwa();
 instalarFluidez();
 
-/* tira a tela de abertura (fica pelo menos 450 ms para não piscar) */
-const abertura = document.getElementById('abertura');
-if (abertura) {
-  const espera = Math.max(0, 450 - performance.now());
-  requestAnimationFrame(() => setTimeout(() => {
-    abertura.classList.add('sai');
-    setTimeout(() => abertura.remove(), 320);
-  }, espera));
-}
+/* v0.6.96: tira a abertura da família assim que a primeira tela monta (a nota do Cwork: "se o app ficar pronto antes, ela sai na hora") */
+const abertura = document.getElementById('ab');
+if (abertura) requestAnimationFrame(() => { abertura.classList.add('sai'); setTimeout(() => abertura.remove(), 250); });

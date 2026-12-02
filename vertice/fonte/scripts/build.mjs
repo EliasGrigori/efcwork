@@ -65,8 +65,8 @@ writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
   display: 'standalone',
   orientation: 'any',
   /* mesma cor do meio da tela de abertura: o app instalado não pisca outro tom ao abrir (achado 5 do Grok) */
-  background_color: '#10222e',
-  theme_color: '#10222e',
+  background_color: '#0b0d16', /* v0.6.96: cor da abertura da família (também no tema Claro, decisão do Elias) */
+  theme_color: '#0b0d16',
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -82,7 +82,7 @@ for (const [de, para, fim] of [['src/fontes/extra', 'assets/fontes', /\.(woff2|t
 const texturas = readdirSync(join(dist, 'assets/texturas')).map((f) => 'assets/texturas/' + f);
 /* v0.6.15: as fontes embutidas também vão para o cache do app (funciona sem internet) */
 const fontes = assets.filter((f) => f.endsWith('.woff2')).map((f) => 'assets/' + f);
-const arquivos = ['./', ...['apple-touch-icon.png', 'logo-abertura.png', 'assets/' + css, 'assets/' + js, ...fontes, ...texturas, 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'index.html', 'manifest.webmanifest'].map((f) => './' + f)];
+const arquivos = ['./', ...['apple-touch-icon.png', 'assets/' + css, 'assets/' + js, ...fontes, ...texturas, 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'index.html', 'manifest.webmanifest'].map((f) => './' + f)];
 const sw = readFileSync(join(raiz, 'scripts/sw.modelo.js'), 'utf8')
   .replace('{{VERSAO}}', 'vertice-' + versao) /* v0.6.74 (P5): prefixo próprio no endereço novo (o sw antigo de /EFCdocs/ usa efcdocs-) */
   .replace('{{ARQUIVOS}}', JSON.stringify(arquivos, null, 2));
