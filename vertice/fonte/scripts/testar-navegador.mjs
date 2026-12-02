@@ -111,7 +111,7 @@ await caso('abre sem erro, o menu mostra a versão do app', async () => {
   /* v0.6.20 (R2 da família): as telas de lista não têm mais o rodapé do app */
   igual(await p.locator('.foot').count(), 0, 'o rodapé do app devia sair das telas de lista');
   await p.waitForTimeout(700);
-  igual(await p.locator('#abertura').count(), 0, 'tela de abertura não saiu');
+  igual(await p.locator('#ab, #abertura').count(), 0, 'tela de abertura não saiu'); /* v0.6.96: abertura da família (#ab) */
 });
 await caso('menu: Pastas com "em breve" explicado (Documentos externos existe desde a v0.6.82)', async () => {
   const em = p.locator('.rail .rn .em');
