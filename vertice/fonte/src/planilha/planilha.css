@@ -454,3 +454,6 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 .pl-jsub .campo-t select { height: 36px; }
 .pl-jsub .janela-r .sp { flex: 1; }
 .app.cel .pl-jsub .campo-t select { height: 44px; }
+/* v0.6.93 (varredura CQ de 01/12): no PC, com a planilha aberta, os avisos sobem acima das abas das folhas e da barra de baixo
+   (antes cobriam as abas, o "+" e o zoom); no celular já ficavam acima */
+body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }

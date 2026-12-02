@@ -443,7 +443,7 @@ export function App() {
   }, [banco, recarregar, avisar]);
 
   /** Cria um arquivo já com conteúdo (ex.: a conta desenhada vira um quadro) e abre. */
-  const criarCom = useCallback(async (tipo, nome, conteudo, aviso, original) => {
+  const criarCom = useCallback(async (tipo, nome, conteudo, aviso, original, acao) => { /* v0.6.93: acao = botão no aviso ("Ver o que veio") */
     if (semPermissaoRef.current && semPermissaoRef.current('arquivo.criar')) { avisar(SEM_PERMISSAO, { ic: 'cadeado' }); return null; } /* v0.6.73: o Visitante não cria nem importando */
     try {
       const a = criarArquivo({ tipo, nome, autor: eu() });
@@ -453,7 +453,7 @@ export function App() {
       if (original) await guardarOriginal(a.ficha.id, { nome: original.name, tipo: original.type, blob: original });
       await recarregar();
       irPara('arq/' + a.ficha.id);
-      avisar(aviso ? aviso.replace('{nome}', a.ficha.nome) : `"${a.ficha.nome}" foi criado. A planilha continua igual.`, { ic: 'check', longo: !!aviso });
+      avisar(aviso ? aviso.replace('{nome}', a.ficha.nome) : `"${a.ficha.nome}" foi criado. A planilha continua igual.`, acao ? { ic: 'check', acao } : { ic: 'check', longo: !!aviso });
       return true;
     } catch (e) {
       avisar(e.message, { ic: 'aviso' });
@@ -791,7 +791,7 @@ export function App() {
       {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
       {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}
       <SoltarArquivo avisar={avisar} aoExcel={(f) => { const b = bloqueado('arquivo.abrir'); if (b) { avisar(b, { ic: 'aviso' }); return; } setArquivoSolto(f); setAbrirExcel(true); }} />
-      {abrirExcel && <JanelaAbrirExcel arquivoInicial={arquivoSolto} aoFechar={() => { setAbrirExcel(false); setArquivoSolto(null); }} aoAbrir={(conteudo, nome, original) => { setAbrirExcel(false); setArquivoSolto(null); criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel. O que veio e o que ficou de fora: Arquivo › O que veio do Excel.', original); }} />}
+      {abrirExcel && <JanelaAbrirExcel arquivoInicial={arquivoSolto} aoFechar={() => { setAbrirExcel(false); setArquivoSolto(null); }} aoAbrir={(conteudo, nome, original) => { setAbrirExcel(false); setArquivoSolto(null); criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executar('arquivo.relatorioExcel') }); }} />}
       {linhaTempo && aberto && <LinhaDoTempo h={aberto.h} aoIr={irParaPasso} aoFechar={() => setLinhaTempo(false)} />}
       <Avisos lista={avisos} tirar={tirarAviso} menu={cel ? 'cel' : menuEf} />
     </div>
