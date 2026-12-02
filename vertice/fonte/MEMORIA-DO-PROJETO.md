@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO · Vértice Docs (EFCdocs)
 
-Atualizado em 02/12/2026 (lote v0.6.97 a v0.6.101) · antes, 01/12/2026 (varredura das v0.6.74 a v0.6.87, feitas pela conversa do Cwork) · Organizada pelo modelo do Método Sabiá 2.1 · No ar: **v0.6.103** (aprovada e publicada em 02/12/2026, 18:49; antes v0.6.97 a v0.6.102 às 15:49 e v0.6.88 a v0.6.96 de manhã) · Varredura do Word aprovada (W-01 a W-06) · Provas 1 e 2 do Documento e **v0.6.104** (1ª parte da v0.7.0) entregues para aprovação (ramo `lote0703`) · Esperando escolha: desenho do "Pedir para editar"
+Atualizado em 02/12/2026 (lote v0.6.97 a v0.6.101) · antes, 01/12/2026 (varredura das v0.6.74 a v0.6.87, feitas pela conversa do Cwork) · Organizada pelo modelo do Método Sabiá 2.1 · No ar: **v0.6.103** (aprovada e publicada em 02/12/2026, 18:49; antes v0.6.97 a v0.6.102 às 15:49 e v0.6.88 a v0.6.96 de manhã) · Varredura do Word aprovada (W-01 a W-06) · Provas 1 e 2 do Documento aprovadas e publicadas na fonte (02/12 20:47; o app não muda) · **v0.6.104** (1ª parte da v0.7.0) entregue para aprovação e **0.7.0b** em andamento (ramo `lote0703`) · Esperando escolha: desenho do "Pedir para editar"
 
 Arquivo único com tudo que foi feito, o que falta e as versões. Ler antes de qualquer trabalho. Sobe junto com cada versão. Nunca guardar aqui dado real, senha ou chave.
 
@@ -869,3 +869,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
     - tecla num POP de 4 páginas: 17 ms (mediana), 34 ms (pior).
   - **Lição:** um parágrafo que vai inteiro para a folha seguinte não leva o espaço antes no alto dela (como o LibreOffice). O WordCraft diz que o Word pode deixar parte; conferir no Word do Elias.
   - **Não provado:** o Word de verdade, as fontes do Windows, o iPhone e o Safari, documento muito grande (mais de 50 páginas).
+- 02/12/2026 (20:47) · **Elias aprovou P-01, P-02 e P-03** e disse "pode publicar e iniciar a próxima etapa". Publicado só o aprovado: os commits das provas foram trazidos para o main (main 9b833ac; o app publicado continua v0.6.103, mesmo arquivo app-U3WXBZVS.js). A v0.6.104 espera a página dela. Começou a 0.7.0b (formatação), em cima da v0.6.104, sem publicar.
