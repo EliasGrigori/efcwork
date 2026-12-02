@@ -2,7 +2,7 @@
 import { TIPOS, ativos, naLixeira, maisRecentes } from '../nucleo/modelo.js';
 import { LIMITE_DEMO } from '../nucleo/banco.js';
 import { deEdicao } from '../nucleo/separar.js'; /* v0.6.86: o que está na rede não aparece nas abas de edição */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icone, dataHora, usarEsc } from './comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
 import { dadosDoArquivo } from './gaveta.jsx';
@@ -221,6 +221,25 @@ export function Inicio({ fichas, cx, demo, lendo }) {
   );
 }
 
+/* v0.6.104: traz uma cópia de um .docx como documento novo (o original não muda) */
+function AbrirWord({ cx }) {
+  const campo = useRef(null);
+  const ler = async (f) => {
+    if (!f) return;
+    try {
+      const { conteudoDoDocx } = await import('../documento/conteudo.js');
+      const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
+      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" veio do Word. O que o Vértice ainda não edita fica guardado e volta igual no Salvar como Word.');
+    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
+  };
+  return (
+    <>
+      <input ref={campo} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
+      <button type="button" className="btn" data-abrir-word disabled={!!cx.bloqueado('arquivo.novoDocumento')} data-dica="Abrir do Word|Traz uma cópia de um arquivo .docx como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
+    </>
+  );
+}
+
 const TITULO_TIPO = { planilha: 'Planilhas', docx: 'Documentos', postits: 'Quadros' };
 export function ListaDoTipo({ tipo, fichas, cx, demo, lendo }) {
   const lista = maisRecentes(ativos(fichas).filter((f) => f.tipo === tipo && deEdicao(f)));
@@ -233,7 +252,7 @@ export function ListaDoTipo({ tipo, fichas, cx, demo, lendo }) {
           {chega && <span className="efl-selo pg-breve" title={`O editor de ${TIPOS[tipo].nome.toLowerCase()} chega na ${chega}. Já dá para criar, renomear e organizar.`}><Icone n="info" />Editor na {chega}</span>}
           <SeloDemo fichas={fichas} demo={demo} cx={cx} />
         </>}
-        acoes={<BotoesNovo tipos={[tipo]} cx={cx} />}
+        acoes={<>{tipo === 'docx' && <AbrirWord cx={cx} />}<BotoesNovo tipos={[tipo]} cx={cx} /></>}
         vazio={`Nenhum${tipo === 'postits' ? ' quadro' : tipo === 'docx' ? ' documento' : 'a planilha'} ainda.`} />
     </div>
   );

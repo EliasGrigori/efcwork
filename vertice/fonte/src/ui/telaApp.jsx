@@ -68,7 +68,7 @@ export function telaDoApp(q) {
                 <span className="sts">
                   {ficha.tipo === 'planilha' && <StatusPlanilha st={st.planilha} />}
                   {ficha.tipo === 'planilha' && st.zoom && st.zoom !== 1 ? <span className="some-cel">Zoom <b>{Math.round(st.zoom * 100)}%</b></span> : null}
-                  {ficha.tipo === 'docx' && <span>Página <b>1</b> de <b>1</b> · <b>0</b> palavras</span>}
+                  {ficha.tipo === 'docx' && st.documento && <span data-dc-status>Página <b>{st.documento.pagina}</b> de <b>{st.documento.paginas}</b> · <b>{st.documento.palavras.toLocaleString('pt-BR')}</b> {st.documento.palavras === 1 ? 'palavra' : 'palavras'}</span>} {/* v0.6.104 */}
                   {ficha.tipo === 'postits' && (
                     <>
                       {st.sel ? <span className="some-cel"><b>{st.sel}</b> {st.sel === 1 ? 'selecionado' : 'selecionados'}</span> : null}

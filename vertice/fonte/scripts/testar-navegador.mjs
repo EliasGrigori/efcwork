@@ -1907,7 +1907,9 @@ await caso('v0.4.4: lista de Planilhas com um botão Nova planilha e o filtro; D
   await p.click('.rail a[href="#/docx"]');
   await p.waitForSelector('[data-novo=docx]');
   const t = await p.locator('.pagina').innerText();
-  igual((t.match(/v0\.7\.0/g) || []).length, 1, 'a versão do editor aparece demais: ' + t); // v0.6.20 (R5 da família): só o selo "Editor na v0.7.0" na linha de pílulas
+  /* v0.6.104: o editor chegou; o selo "Editor na v0.7.0" saiu de propósito. Fica: nenhuma versão repetida na lista e o "Abrir do Word" */
+  igual((t.match(/v0\.7\.0/g) || []).length, 0, 'ainda fala de versão do editor: ' + t);
+  igual(await p.locator('[data-abrir-word]').count(), 1);
 });
 await caso('v0.4.4: Opções em seções que abrem e fecham; cabeçalho mostra o que está escolhido; "Tema" abre direto na seção', async () => {
   await p.goto(BASE + '#/');

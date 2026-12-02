@@ -37,6 +37,8 @@ const r = await build({
   loader: { '.js': 'jsx', '.woff2': 'file' },
   outdir: join(dist, 'assets'),
   entryNames: 'app-[hash]',
+  splitting: true, /* v0.6.104: o editor do Documento (ProseMirror) vira uma parte à parte, que só baixa ao abrir um Documento */
+  chunkNames: 'parte-[hash]',
   assetNames: 'app-[hash]',
   metafile: true,
   legalComments: 'none',
@@ -45,7 +47,8 @@ const r = await build({
 });
 
 const assets = readdirSync(join(dist, 'assets'));
-const js = assets.find((f) => f.endsWith('.js'));
+const js = assets.find((f) => /^app-.*\.js$/.test(f));
+const partes = assets.filter((f) => /^parte-.*\.js$/.test(f)).map((f) => 'assets/' + f); /* v0.6.104: vão no cache do app (o Documento abre sem internet) */
 const css = assets.find((f) => f.endsWith('.css'));
 
 for (const f of readdirSync(join(raiz, 'publico'))) copyFileSync(join(raiz, 'publico', f), join(dist, f));
@@ -83,7 +86,7 @@ for (const [de, para, fim] of [['src/fontes/extra', 'assets/fontes', /\.(woff2|t
 const texturas = readdirSync(join(dist, 'assets/texturas')).map((f) => 'assets/texturas/' + f);
 /* v0.6.15: as fontes embutidas também vão para o cache do app (funciona sem internet) */
 const fontes = assets.filter((f) => f.endsWith('.woff2')).map((f) => 'assets/' + f);
-const arquivos = ['./', ...['apple-touch-icon.png', 'assets/' + css, 'assets/' + js, ...fontes, ...texturas, 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'index.html', 'manifest.webmanifest'].map((f) => './' + f)];
+const arquivos = ['./', ...['apple-touch-icon.png', 'assets/' + css, 'assets/' + js, ...partes, ...fontes, ...texturas, 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'index.html', 'manifest.webmanifest'].map((f) => './' + f)];
 const sw = readFileSync(join(raiz, 'scripts/sw.modelo.js'), 'utf8')
   .replace('{{VERSAO}}', 'vertice-' + versao) /* v0.6.74 (P5): prefixo próprio no endereço novo (o sw antigo de /EFCdocs/ usa efcdocs-) */
   .replace('{{ARQUIVOS}}', JSON.stringify(arquivos, null, 2));
@@ -95,6 +98,7 @@ for (const f of readdirSync(join(raiz, 'src/fontes'))) if (f.endsWith('.txt')) c
 const kb = (f) => (statSync(join(dist, f)).size / 1024).toFixed(1) + ' KB';
 console.log(`Vértice Docs (EFCdocs) ${versao} montado em dist/`);
 console.log(`  assets/${js}  ${kb('assets/' + js)}`);
+for (const p of partes) console.log(`  ${p}  ${kb(p)}`);
 console.log(`  assets/${css} ${kb('assets/' + css)}`);
 console.log(`  (leitor de Excel no trabalhador: ${(codigoTrab.length / 1024).toFixed(1)} KB dentro do app)`);
 void r;

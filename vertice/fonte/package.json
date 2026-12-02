@@ -1,6 +1,6 @@
 {
   "name": "efcdocs",
-  "version": "0.6.103",
+  "version": "0.6.104",
   "private": true,
   "description": "EFCdocs: Planilha, Documento e Post-its (PWA). Código-fonte; o app publicado fica na raiz do repositório.",
   "type": "module",
@@ -36,6 +36,8 @@
     "test:pastascwork": "node scripts/testar-pastas-cwork.mjs",
     "test:arquivoabrir": "node scripts/testar-arquivo-abrir.mjs",
     "test:csp": "node scripts/testar-csp.mjs",
+    "test:documento": "node scripts/testar-documento.mjs",
+    "test:paginacao": "node scripts/testar-paginacao.mjs",
     "test:analise": "node scripts/testar-analise.mjs",
     "test:postits": "node scripts/testar-quadro.mjs",
     "test:rolagem": "node scripts/testar-rolagem.mjs",
@@ -58,6 +60,9 @@
     "test:flutuantes": "node scripts/testar-flutuantes-v0646.mjs"
   },
   "dependencies": {
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.2",
+    "prosemirror-keymap": "1.2.3",
     "prosemirror-model": "1.25.13",
     "prosemirror-state": "1.4.4",
     "prosemirror-transform": "1.12.7",

@@ -1,10 +1,10 @@
 /* Vértice Docs · Documento (prova 1, 02/12/2026): monta as folhas para ver (cabeçalho, corpo repartido e rodapé). */
 import { desenharParagrafo, desenharTabela, PX } from './paginar.js';
 
-function desenharBlocos(doc, blocos, E, largura, numero) {
+export function desenharBlocosFolha(doc, blocos, E, largura, numero, imagem = null) {
   const d = doc.createElement('div');
   for (const b of blocos) {
-    if (b.tipo === 'p') d.appendChild(desenharParagrafo(doc, b, E, numero).el);
+    if (b.tipo === 'p') d.appendChild(desenharParagrafo(doc, b, E, numero, imagem).el);
     else if (b.nome === 'w:tbl') d.appendChild(desenharTabela(doc, b.bruto, E, largura));
   }
   return d;
@@ -12,7 +12,7 @@ function desenharBlocos(doc, blocos, E, largura, numero) {
 
 /** altura (pt) que os blocos ocupam desenhados na largura dada */
 export function alturaDe(doc, blocos, E, largura) {
-  const d = desenharBlocos(doc, blocos, E, largura, () => '1');
+  const d = desenharBlocosFolha(doc, blocos, E, largura, () => '1');
   d.style.cssText = `position:absolute;left:-10000px;width:${largura}pt`;
   doc.body.appendChild(d);
   const h = d.getBoundingClientRect().height / PX;
@@ -29,10 +29,10 @@ export function montarFolhas(doc, { folhas, medidas, pag, E, cab = [], rod = [],
     const f = doc.createElement('div');
     f.className = 'dc-folha';
     f.style.cssText = `position:relative;width:${pag.largura}pt;height:${pag.altura}pt;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);margin:0 auto 18px;overflow:hidden;color:#000`;
-    const c = desenharBlocos(doc, cab, E, largura, () => String(n + 1));
+    const c = desenharBlocosFolha(doc, cab, E, largura, () => String(n + 1));
     c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
     f.appendChild(c);
-    const r = desenharBlocos(doc, rod, E, largura, () => String(n + 1));
+    const r = desenharBlocosFolha(doc, rod, E, largura, () => String(n + 1));
     r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
     f.appendChild(r);
     for (const pedaco of fl) {

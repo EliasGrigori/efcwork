@@ -36,19 +36,20 @@ function estiloTrecho(el, r) {
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
-export function desenharParagrafo(doc, p, E, numero = () => '1') {
-  const { p: f, r } = E.paragrafo(p.pPr);
+export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null) {
+  const { p: f, r } = pronto || E.paragrafo(p.pPr);
   const el = doc.createElement('div');
   el.className = 'dc-p';
   const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, r.fonte, r.pt) * f.linha.mult : f.linha.pt;
   el.style.cssText = `margin:0;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
-  if (f.marcador) { const m = doc.createElement('span'); m.textContent = f.marcador; m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`; el.appendChild(m); }
+  if (f.marcador) { const m = doc.createElement('span'); m.setAttribute('data-marcador', ''); m.textContent = f.marcador; m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`; el.appendChild(m); }
   for (const it of p.itens) {
     if (it.tipo === 'texto') { const s = doc.createElement('span'); s.textContent = it.texto; estiloTrecho(s, E.trecho(r, it.rPr)); el.appendChild(s); continue; }
     const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(it.bruto);
-    if (ext) { const b = doc.createElement('span'); b.className = 'dc-img'; b.style.cssText = `display:inline-block;vertical-align:baseline;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;background:#c87828`; el.appendChild(b); continue; }
+    if (ext) { const src = imagem && imagem(it.bruto); const b = doc.createElement(src ? 'img' : 'span'); b.className = 'dc-img'; b.setAttribute('data-um', ''); if (src) b.src = src; b.style.cssText = `display:inline-block;vertical-align:baseline;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;${src ? '' : 'background:#c87828'}`; el.appendChild(b); continue; }
     const s = doc.createElement('span');
+    s.setAttribute('data-um', '');
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : it.texto;
     if (it.nome === 'w:hyperlink') s.style.textDecoration = 'underline';
     el.appendChild(s);
@@ -85,53 +86,80 @@ export function desenharTabela(doc, bruto, E, larguraPt) {
   return t;
 }
 
-/** linhas de um elemento desenhado: [{ topo, altura, texto }] (pt, relativos ao elemento) */
-function linhasDe(doc, el) {
+/** linhas de um elemento desenhado: [{ topo, altura, texto? }] (pt, relativos ao elemento).
+    Rápido: um retângulo por pedaço de linha (getClientRects); o texto de cada linha só quando pedido (teste). */
+function linhasDe(doc, el, comTexto = false) {
   const base = el.getBoundingClientRect().top;
   const r = doc.createRange(), tops = [];
+  const marca = (q, t) => { if (!q || (!q.width && !q.height)) return; const y = Math.round((q.top - base) / PX * 10) / 10; let l = tops.find((x) => Math.abs(x.y - y) < 2); if (!l) { l = { y, texto: '' }; tops.push(l); } if (t) l.texto += t; };
   const w = doc.createTreeWalker(el, 4);
   let n;
   while ((n = w.nextNode())) {
-    for (let i = 0; i < n.data.length; i++) {
-      r.setStart(n, i); r.setEnd(n, i + 1);
-      const q = r.getClientRects()[0];
-      if (!q) continue;
-      const topo = Math.round((q.top - base) / PX * 10) / 10;
-      let l = tops.find((x) => Math.abs(x.y - topo) < 2);
-      if (!l) { l = { y: topo, texto: '' }; tops.push(l); }
-      l.texto += n.data[i];
-    }
+    if (!n.data.length) continue;
+    if (comTexto) for (let i = 0; i < n.data.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); marca(r.getClientRects()[0], n.data[i]); }
+    else { r.selectNodeContents(n); for (const q of r.getClientRects()) marca(q); }
   }
-  for (const img of el.querySelectorAll('.dc-img')) { const q = img.getBoundingClientRect(); const y = Math.round((q.top - base) / PX * 10) / 10; if (!tops.some((x) => Math.abs(x.y - y) < 2)) tops.push({ y, texto: '' }); }
-  tops.sort((a, b) => a.y - b.y);
+  for (const img of el.querySelectorAll('.dc-img')) marca(img.getBoundingClientRect());
+  tops.sort((a, b2) => a.y - b2.y);
   const alt = el.getBoundingClientRect().height / PX;
-  return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/​/g, '') }));
+  return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
 }
 
-/** mede todos os blocos com a largura do corpo da página. */
-export function medir(doc, corpo, E, pag) {
+/** posição (em unidades do ProseMirror, a partir do começo do parágrafo) do 1º caractere da linha que começa em "topo" (pt) */
+export function posDaLinha(doc, el, topo) {
+  const base = el.getBoundingClientRect().top, r = doc.createRange();
+  let pos = 0;
+  const visita = (no) => {
+    for (const f of no.childNodes) {
+      if (f.nodeType === 1 && f.hasAttribute('data-marcador')) continue;
+      if (f.nodeType === 1 && f.hasAttribute('data-um')) { const q = f.getBoundingClientRect(); if ((q.top - base) / PX >= topo - 1) return pos; pos += 1; continue; }
+      if (f.nodeType === 3) {
+        for (let i = 0; i < f.data.length; i++) { if (f.data[i] === '\u200b') continue; r.setStart(f, i); r.setEnd(f, i + 1); const q = r.getClientRects()[0]; if (q && (q.top - base) / PX >= topo - 1) return pos; pos += 1; }
+        continue;
+      }
+      const x = visita(f); if (x != null) return x;
+    }
+    return null;
+  };
+  return visita(el) ?? pos;
+}
+
+/** mede todos os blocos com a largura do corpo da página.
+    opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
+export function medir(doc, corpo, E, pag, opcoes = {}) {
+  const { cache = null, textos = false, imagem = null } = opcoes;
   const largura = pag.largura - pag.esq - pag.dir;
   const caixa = doc.createElement('div');
   caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`;
   doc.body.appendChild(caixa);
+  if (E.zerar) E.zerar();
   const out = corpo.blocos.map((b, i) => {
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
+      const chave = cache && 't' + b.bruto;
+      if (chave && cache.has(chave)) return { ...cache.get(chave), i };
       const t = desenharTabela(doc, b.bruto, E, largura); caixa.appendChild(t);
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
-      return { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, unir: false };
+      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0 };
+      if (chave) cache.set(chave, m);
+      return m;
     }
+    const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
+    const chave = cache && !textos && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '']) : null;
+    if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
-    if (b.tipo === 'p') ({ el, f } = desenharParagrafo(doc, b, E));
+    if (b.tipo === 'p') ({ el, f } = desenharParagrafo(doc, b, E, undefined, imagem, f0));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
       const dentro = (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || '';
       const ps = filhos(dentro).filter((x) => x.nome === 'w:p').map((x) => lerParagrafo(dentro, x));
-      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E); f = f || d.f; el.appendChild(d.el); }
+      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     caixa.appendChild(el);
-    return { i, tipo: 'p', el, f, linhas: linhasDe(doc, el), antes: f.antes || 0, depois: f.depois || 0 };
+    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0 };
+    if (chave) cache.set(chave, m);
+    return m;
   });
   caixa.remove();
   return out.filter(Boolean);
@@ -175,7 +203,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
       if (y + tudo + g2 + precisa > alturaCorpo && tudo <= alturaCorpo) { nova(); g = vao(m, ant); }
     }
     if ((f.manterLinhas || m.tipo === 'tabela' && false) && y > 0 && y + g + total(m) > alturaCorpo) { nova(); g = vao(m, ant); }
-    let i = 0;
+    let i = 0, movido = false;
     y += g;
     const L = m.linhas.length;
     while (i < L) {
@@ -189,11 +217,13 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
       }
       if (n === 0 && y === 0) n = Math.max(1, j - i); /* não cabe nem numa folha vazia: vai assim mesmo */
       if (n > 0) {
-        folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? g : 0 });
+        /* o 1º pedaço que foi parar no alto de uma folha nova não leva o espaço antes (como o LibreOffice; o Word pode deixar parte:
+           conferir no Word de verdade) */
+        folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0 });
         y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0);
         i += n;
       }
-      if (i < L) nova();
+      if (i < L) { nova(); if (i === 0) movido = true; }
     }
     ant = m;
   }

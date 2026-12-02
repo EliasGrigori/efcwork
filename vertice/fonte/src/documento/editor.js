@@ -1,0 +1,189 @@
+/* Vértice Docs · Documento (v0.6.104, 1ª parte da v0.7.0): o editor de verdade, em folhas.
+   Carrega à parte (só quando um Documento abre): ProseMirror + paginação.
+   - o texto fica num ProseMirror só, por cima das folhas desenhadas atrás;
+   - a cada mudança, mede os parágrafos fora da tela (paginar.js, o mesmo da prova 1) e põe enfeites (decorações):
+     o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
+     do tamanho certo para a próxima linha cair no alto da folha seguinte;
+   - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
+import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
+import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
+import { history, undo, redo } from 'prosemirror-history';
+import { keymap } from 'prosemirror-keymap';
+import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
+import { esquema, paraPm, dePm } from './esquema.js';
+import { lerEstilos, lerPagina, familiaCss } from './estilos.js';
+import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, PX } from './paginar.js';
+import { alturaDe, desenharBlocosFolha } from './folhas.js';
+import { parteTexto } from './conteudo.js';
+
+export const VAO = 18; /* pt entre uma folha e outra na tela */
+
+/** imagens do documento: r:embed → word/_rels/document.xml.rels → word/media/... → endereço data: */
+function resolvedorDeImagens(c) {
+  const rels = parteTexto(c, 'word/_rels/document.xml.rels');
+  const alvo = new Map([...rels.matchAll(/<Relationship\b[^>]*\bId="([^"]+)"[^>]*\bTarget="([^"]+)"/g)].map((m) => [m[1], 'word/' + m[2].replace(/^\.\//, '').replace(/^\/word\//, '')]));
+  const cache = new Map();
+  return (bruto) => {
+    const id = (/r:embed="([^"]+)"/.exec(bruto) || [])[1];
+    if (!id) return null;
+    if (cache.has(id)) return cache.get(id);
+    const p = c.partes.find((x) => x.nome === alvo.get(id));
+    const tipo = p && /\.png$/i.test(p.nome) ? 'image/png' : p && /\.gif$/i.test(p.nome) ? 'image/gif' : 'image/jpeg';
+    const url = p && p.b64 ? `data:${tipo};base64,${p.b64}` : null;
+    cache.set(id, url);
+    return url;
+  };
+}
+
+/** estilo de um parágrafo para o ProseMirror (o mesmo que o medidor usa, senão as linhas quebram diferente) */
+function cssDoParagrafo(f, r, lh) {
+  return `font-family:${familiaCss(r.fonte)};font-size:${r.pt}pt;${r.negrito ? 'font-weight:700;' : ''}${r.italico ? 'font-style:italic;' : ''}${r.cor ? 'color:' + r.cor + ';' : ''}`
+    + `white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${lh}`
+    + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
+}
+
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {} } = {}) {
+  const doc = alvo.ownerDocument;
+  const E = lerEstilos({ estilos: parteTexto(conteudo, 'word/styles.xml'), numeracao: parteTexto(conteudo, 'word/numbering.xml'), tema: parteTexto(conteudo, 'word/theme/theme1.xml') });
+  const imagem = resolvedorDeImagens(conteudo);
+  const sect = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
+  const pag = lerPagina(sect ? sect.bruto : '');
+  const largura = pag.largura - pag.esq - pag.dir;
+  const relsCab = parteTexto(conteudo, 'word/_rels/document.xml.rels');
+  const parteDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sect ? sect.bruto : '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? parteTexto(conteudo, 'word/' + m[1]) : ''; };
+  const cab = lerCabecalho(parteDe('header')), rod = lerCabecalho(parteDe('footer'));
+  const hCab = alturaDe(doc, cab, E, largura), hRod = alturaDe(doc, rod, E, largura);
+  const topo = Math.max(pag.cima, pag.cab + hCab), base = Math.max(pag.baixo, pag.rod + hRod), alturaCorpo = pag.altura - topo - base;
+  const ajustes = parteTexto(conteudo, 'word/settings.xml');
+  const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
+  const cacheMedidas = new Map();
+  let corpoBase = conteudo.corpo;
+
+  /* ---------- paginação viva ---------- */
+  const chave = new PluginKey('folhas');
+  let ultimoResultado = { folhas: [[]], n: 1 };
+  function calcular(pmDoc) {
+    const corpo = dePm(pmDoc, corpoBase);
+    const medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem });
+    if (cacheMedidas.size > 4000) cacheMedidas.clear();
+    const folhas = paginar(medidas, alturaCorpo, regras);
+    const porBloco = new Map(medidas.map((m) => [m.i, m]));
+    const decos = [];
+    /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
+    const posBloco = [];
+    pmDoc.forEach((n, pos) => posBloco.push({ n, pos }));
+    folhas.forEach((fl, k) => {
+      fl.forEach((pedaco, j) => {
+        const m = porBloco.get(pedaco.bloco), alvoPm = posBloco[pedaco.bloco];
+        if (!alvoPm) return;
+        if (pedaco.de === 0) {
+          const attrs = { style: `margin-top:${pedaco.vao}pt` };
+          if (m.tipo === 'p') {
+            const f = m.f, r = m.r;
+            const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
+            attrs.style += ';' + cssDoParagrafo(f, r, lh);
+            if (f.marcador) { attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${-(f.primeira || 0)}pt`; }
+          }
+          decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
+        }
+        /* fim da folha: o vão que leva a próxima linha para o alto da folha seguinte */
+        const ultimo = j === fl.length - 1 && k < folhas.length - 1;
+        if (!ultimo) return;
+        const alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
+        const vao = pag.altura + VAO - (pedaco.y + alto) - topo;
+        const prox = folhas[k + 1][0];
+        const el = doc.createElement('div');
+        el.className = 'dc-vao'; el.setAttribute('contenteditable', 'false'); el.style.height = vao + topo + 'pt';
+        if (prox.bloco === pedaco.bloco && m.tipo === 'p') {
+          const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo);
+          const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
+          decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true }));
+        } else if (prox.bloco === pedaco.bloco) {
+          decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo }] }));
+        } else {
+          const prox2 = posBloco[prox.bloco];
+          if (prox2) decos.push(Decoration.widget(prox2.pos, el, { side: -1, key: 'b' + k + ':' + (vao + topo).toFixed(1) }));
+        }
+      });
+    });
+    ultimoResultado = { folhas, n: folhas.length };
+    return DecorationSet.create(pmDoc, decos);
+  }
+  const folhasPlugin = new Plugin({
+    key: chave,
+    state: { init: (_, st) => calcular(st.doc), apply: (tr, velho, _, novo) => (tr.docChanged ? calcular(novo.doc) : velho.map(tr.mapping, tr.doc)) },
+    props: { decorations: (st) => chave.getState(st) },
+  });
+
+  /* tabela (ilha): desenhada só para ver; quando a folha acaba no meio dela, um vão entre as linhas da tabela */
+  const nodeViews = {
+    ilhaBloco: (node, view, getPos, decos) => {
+      const dom = doc.createElement('div');
+      dom.className = 'dc-ilha'; dom.setAttribute('contenteditable', 'false'); dom.setAttribute('data-ilha', node.attrs.nome);
+      const desenhar = (dd) => {
+        dom.textContent = '';
+        if (node.attrs.nome === 'w:tbl') {
+          const t = desenharTabela(doc, node.attrs.bruto, E, largura);
+          const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
+          for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
+          dom.appendChild(t);
+        } else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto;
+      };
+      desenhar(decos);
+      return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
+    },
+    ilhaInline: (node) => {
+      const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(node.attrs.bruto);
+      if (ext) { const src = imagem(node.attrs.bruto); const im = doc.createElement(src ? 'img' : 'span'); im.className = 'dc-img'; if (src) im.src = src; im.style.cssText = `display:inline-block;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;vertical-align:baseline`; return { dom: im, ignoreMutation: () => true }; }
+      const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
+      if (node.attrs.nome === 'w:hyperlink') s.style.textDecoration = 'underline';
+      return { dom: s, ignoreMutation: () => true };
+    },
+  };
+
+  /* Enter: o parágrafo novo herda o formato, mas não o XML original nem a identidade do Word */
+  const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
+  const tab = (st, dispatch) => { if (dispatch) dispatch(st.tr.insertText('\t')); return true; };
+  const estado = EditorState.create({
+    doc: paraPm(conteudo.corpo, esquema, E),
+    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Tab: tab }), keymap(baseKeymap), folhasPlugin],
+  });
+  let espera = null, palavras = 0;
+  const contar = (d) => { palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length; };
+  /* a folha onde está o cursor: pela altura do cursor dentro do papel */
+  const informar = () => {
+    let pagina = 1;
+    try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras });
+  };
+  const view = new EditorView(alvo, {
+    state: estado,
+    nodeViews,
+    editable: () => podeEditar(),
+    attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
+    dispatchTransaction(tr) {
+      const novo = view.state.apply(tr);
+      view.updateState(novo);
+      if (tr.docChanged) contar(novo.doc);
+      informar();
+      if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(() => { espera = null; aoMudar(dePm(view.state.doc, corpoBase)); }, 400); }
+    },
+  });
+  contar(view.state.doc);
+  informar();
+
+  return {
+    view,
+    geometria: { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod },
+    folhas: () => ultimoResultado.n,
+    /** o corpo mudou por fora (desfazer do app, outra aba): troca o documento sem perder o lugar */
+    trocar(corpo) { corpoBase = corpo; view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar(); },
+    /** grava já o que está pendente (sair da página, salvar agora) */
+    descarregar() { if (espera) { clearTimeout(espera); espera = null; aoMudar(dePm(view.state.doc, corpoBase)); } },
+    corpo: () => dePm(view.state.doc, corpoBase),
+    destruir() { clearTimeout(espera); view.destroy(); },
+    desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),
+  };
+}
+
+export { PX };

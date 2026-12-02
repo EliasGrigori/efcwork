@@ -15,7 +15,8 @@ const idDe = (page, tipo) => page.evaluate(async (tp) => { const db = await new 
     const abas = await page.locator('.tabs .tab').allInnerTexts(); const fmt = await page.locator('[data-cmd^="formatar."], [data-cmd="editar.colar"]').count();
     certo(abas.length === 1 && /Arquivo/.test(abas[0]), 'abas: ' + abas.join(', ')); certo(fmt === 0, fmt + ' botões de editar');
   });
-  await caso('3. PC, Documento: o aviso "chega na v0.7.0" continua', async () => { certo(/v0\.7\.0/.test(await page.locator('.pagina, .wk-main').first().innerText()), 'sem o aviso'); });
+  /* v0.6.104: o editor chegou; o aviso "chega na v0.7.0" saiu de propósito (aprovação W-01 e "pode iniciar" de 02/12). No lugar, a folha. */
+  await caso('3. PC, Documento: abre a folha do editor (o aviso "chega na v0.7.0" saiu com a v0.6.104)', async () => { await page.waitForSelector('.dc-folha', { timeout: 15000 }); certo(!/chega na v0\.7\.0/.test(await page.locator('.pagina, .wk-main, .dc-area').first().innerText()), 'o aviso antigo continua'); });
   await page.goto(BASE + '#/arq/' + await idDe(page, 'planilha')); await page.waitForSelector('.pl-cv'); await espera(500);
   await caso('4. Planilha: o botão com bolinha (ainda não existe) explica na dica quando chega', async () => {
     await page.locator('.tabs .tab:has-text("Inserir")').click(); await espera(300);

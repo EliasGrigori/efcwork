@@ -28,6 +28,7 @@ import { criarArquivo, VERSAO } from '../../src/nucleo/modelo.js';
 import { PorId, chegaNa } from '../../src/nucleo/comandos.js';
 import * as Q from '../../src/quadro/modelo.js';
 import * as D from '../../src/docx/modelo.js';
+import { docxDoConteudo, documentoDeAntigo } from '../../src/documento/conteudo.js'; /* v0.6.104 */
 import { montarPdfFolhas } from '../../src/quadro/pdf.js';
 import { lerXlsx } from '../../src/planilha/xlsx/ler.js';
 import { normalizarPlanilha } from '../../src/planilha/modelo.js';
@@ -194,6 +195,15 @@ export async function rodarIdaEVolta({ saida, gravarGuardados = false } = {}) {
   const wordLigado = !!word && !chegaNa(word, 'docx');
   const temConferenteDocx = existsSync(join(AQUI, 'conferir-docx.py'));
   nota('Documento em Word', !wordLigado || temConferenteDocx, wordLigado ? (temConferenteDocx ? 'exportar Word ligado e com conferente' : 'o comando Exportar Word LIGOU e ainda não há conferir-docx.py: fazer o conferente antes de entregar') : 'ainda não existe (chega na v0.7.0); a trava está armada');
+  /* v0.6.104: o Documento salva Word: o documento inventado (formato antigo) passa para o Word e o python-docx confere */
+  if (wordLigado && temConferenteDocx && temPy) {
+    const docxBytes = await docxDoConteudo(documentoDeAntigo(documentoInventado()));
+    writeFileSync(join(out, 'documento.docx'), docxBytes);
+    writeFileSync(join(out, 'documento-esperado.json'), JSON.stringify({ textos: esperadoDocumento().textos }));
+    const r = spawnSync('python3', [join(AQUI, 'conferir-docx.py'), join(out, 'documento.docx'), join(out, 'documento-esperado.json')], { encoding: 'utf8' });
+    for (const l of (r.stdout || '').split('\n').filter(Boolean)) nota('Documento em Word (python-docx)', !/^FALHA/.test(l), l.replace(/^(ok|FALHA)\s+/, ''));
+    if (r.status !== 0 && !/FALHA/.test(r.stdout || '')) nota('Documento em Word (python-docx)', false, 'não rodou: ' + String(r.stderr || '').slice(-200));
+  }
 
   /* 1. a rede do .xlsx está no lugar */
   const rede = existsSync(join(AQUI, 'conferir.mjs')) && existsSync(join(RAIZ, 'testes/fidelidade/rede-completa.mjs'));

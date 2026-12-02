@@ -6,6 +6,7 @@ import { EditorEmBreve, EmBreve, Inicio, ListaDoTipo, Lixeira } from './paginas.
 import { Planilha } from '../planilha/Planilha.jsx';
 import { Quadro } from '../quadro/Quadro.jsx';
 import { TIPOS } from '../nucleo/modelo.js';
+import { Documento } from '../documento/Documento.jsx';
 import { TelaEtiquetas, TelaPedido } from '../ponte/camposUi.jsx';
 import { irPara } from './comum.jsx';
 
@@ -18,7 +19,9 @@ export function conteudoDaRota(q) {
       ? <Quadro key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
       : t === 'planilha'
         ? <Planilha key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
-        : <EditorEmBreve tipo={t} />;
+        : t === 'docx'
+          ? <Documento key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} /> /* v0.6.104 */
+          : <EditorEmBreve tipo={t} />;
   } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true" />;
   else if (pidPedido && /^et/.test(pidPedido)) conteudo = <TelaEtiquetas key={pidPedido} pid={pidPedido.slice(2)} banco={banco} fichas={fichas} avisar={avisar} />; /* v0.6.78 (etapa 3): etiquetas das amostras */
   else if (pidPedido) conteudo = pidPedido === 'local' && !ponte.pedidoLocal ? <div className="pagina" aria-busy="true" /> : <TelaPedido key={pidPedido} pid={pidPedido} local={pidPedido === 'local' ? ponte.pedidoLocal : null} banco={banco} avisar={avisar} aoSair={(doc) => irPara(pidPedido === 'local' ? (ponte.pedidoLocal.semMenus ? 'documento/' : 'arq/') + ponte.pedidoLocal.docId : doc ? 'documento/' + doc : '')} />;
