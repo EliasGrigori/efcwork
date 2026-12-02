@@ -43,7 +43,7 @@ const conteudo = await p.evaluate(() => new Promise((ok, erro) => {
   }; };
 }));
 caso('arquivo do quadro lido do navegador', !!conteudo && Object.keys(conteudo.itens).length >= 5);
-await p.addScriptTag({ content: pacote.outputFiles[0].text });
+await p.evaluate(pacote.outputFiles[0].text); /* v0.6.102: a regra de segurança da v0.6.101 barra script escrito na página; o ajudante do teste entra pelo DevTools */
 const pdf = await p.evaluate(async (c) => {
   if (window.QD.fontesProntas) await window.QD.fontesProntas();
   const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 2000;

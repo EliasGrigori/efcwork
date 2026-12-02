@@ -59,7 +59,7 @@ const conteudo = await p.evaluate(() => new Promise((ok, erro) => {
     ok(lista.sort((a, b) => Object.keys(b.itens).length - Object.keys(a.itens).length)[0]);
   }; };
 }));
-await p.addScriptTag({ content: pacote.outputFiles[0].text });
+await p.evaluate(pacote.outputFiles[0].text); /* v0.6.102: a regra de segurança da v0.6.101 barra script escrito na página; o ajudante do teste entra pelo DevTools */
 const png = await p.evaluate(async (c) => {
   await window.QD.fontesProntas(c); const imagens = await window.QD.carregarImagens(c);
   const its = Object.values(c.itens), mx = Math.min(...its.map((i) => i.x)) - 30, my = Math.min(...its.map((i) => i.y)) - 30;
