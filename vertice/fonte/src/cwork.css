@@ -161,3 +161,11 @@ body[data-theme=papel] .tabs .tab.active, body[data-theme=dark] .tabs .tab.activ
 .acesso-cartao p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-dim); }
 .acesso-marca { width: 64px; height: 64px; }
 .acesso-cartao .btn { min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; text-decoration: none; }
+
+/* v0.6.98 (pendência 6 do pacote do Cwork): dentro do Cwork a alça do menu escondido é só uma faixa de 6 px na borda
+   (antes 7 px à vista e 9 px de pegar, com sombra, por cima dos números das linhas da planilha); chegando o mouse ou tocando, ela sai como antes */
+.em-cwork .menu-alca { width: 6px; box-shadow: none; opacity: .8; }
+.em-cwork .menu-alca::before { width: 6px; }
+.em-cwork .menu-alca svg { pointer-events: none; } /* a seta (16 px) passava da faixa e pegava o toque por cima dos números */
+.em-cwork .menu-alca:hover, .em-cwork .menu-alca:focus-visible { width: 22px; opacity: 1; box-shadow: 2px 2px 9px rgba(12, 28, 38, .38); }
+.em-cwork .menu-alca.puxa { width: 30px; opacity: 1; }
