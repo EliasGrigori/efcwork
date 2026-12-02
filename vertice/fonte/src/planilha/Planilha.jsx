@@ -34,7 +34,7 @@ import { FormaView, JanelaForma, valoresLigados } from './formasUi.jsx';
 import * as I from './inserir.js';
 import { JanelaTabela, JanelaStatus, JanelaLink, JanelaBotao, JanelaImagem } from './inserirUi.jsx';
 import { usarTabelaViva } from './tabelaUi.jsx';
-import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */
+import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
 import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */
 import { lerImagem } from './imagem.js';
@@ -64,7 +64,7 @@ import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, Jan
 const Z_MIN = 0.5, Z_MAX = 2;
 const CORES_FOLHA_CLARA = {
   fundo: '#ffffff', fundoHex: '#ffffff', texto: '#1f1f1f', textoFraco: '#777777', grade: '#c9c9c9', borda: '#1f1f1f',
-  cab: '#f3f4f6', cabTexto: '#555b66', cabSel: '#dbe7f6', cabSelTexto: '#1d4f91', cabLinha: '#c9ccd1',
+  cab: '#f3f4f6', cabTexto: '#555b66', cabSel: '#dbe7f6', cabSelTexto: '#1d4f91', cabLinha: '#c9ccd1', filtroTexto: '#1a5bd6',
   sel: '#1a73e8', selFundo: 'rgba(26,115,232,.12)', congelado: '#9aa3ad', spill: '#1a73e8',
 };
 const vazioOuTexto = (v) => v == null || v === '';
@@ -87,7 +87,7 @@ function lerCores(el) {
   return {
     fundo, fundoHex: fundo.startsWith('#') ? fundo : '#ffffff', texto: v('--text', '#1f1f1f'), textoFraco: v('--text-muted', '#777'),
     grade: corDaGrade(v('--border', '#dadcdf'), fundo.startsWith('#') ? fundo : '#ffffff'), borda: v('--text', '#1f1f1f'),
-    cab: v('--surface-2', '#f3f4f6'), cabTexto: v('--text-muted', '#555'), cabSel: v('--primary-soft', 'rgba(26,115,232,.16)'), cabSelTexto: v('--text', '#111'), cabLinha: v('--border-light', '#ccc'),
+    cab: v('--surface-2', '#f3f4f6'), cabTexto: v('--text-muted', '#555'), cabSel: v('--primary-soft', 'rgba(26,115,232,.16)'), cabSelTexto: v('--text', '#111'), cabLinha: v('--border-light', '#ccc'), filtroTexto: corDoFiltro(fundo), /* v0.6.97 */
     sel: prim, selFundo: v('--primary-soft', 'rgba(26,115,232,.12)'), congelado: v('--text-dim', '#999'), spill: prim,
   };
 }

@@ -6,7 +6,7 @@ import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
 import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra } from './regras.js';
-import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js';
+import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
 
 /** Estilo da célula com as regras de cor (formatação condicional) por cima. */
@@ -654,6 +654,7 @@ function desenharSelecao(p, q) {
 
 function desenharCabecalhos(p, mesc) {
   const { ctx, G, cores, sel, familia } = p;
+  const filtradas = p.c && p.abaId ? faixasFiltradas(p.c.abas[p.abaId], tabelasVivasDaAba(p.c, p.abaId)) : []; /* v0.6.97: números das linhas filtradas em azul, como no Excel */
   const { W, H, hw, hh, z } = G;
   const mL = G.mL || 0, mC = G.mC || 0; /* v0.6.37: margem da barra dos grupos */
   ctx.fillStyle = cores.cab;
@@ -701,7 +702,7 @@ function desenharCabecalhos(p, mesc) {
     if (y > H || y + h < hh) return;
     ctx.fillStyle = cores.cab; ctx.fillRect(mL, y, hw - mL, h);
     if (destaqueL(l)) { ctx.fillStyle = cores.cabSel; ctx.fillRect(mL, y, hw - mL, h); ctx.fillStyle = cores.sel; ctx.fillRect(hw - 2, y, 2, h); }
-    ctx.fillStyle = destaqueL(l) ? cores.cabSelTexto : cores.cabTexto;
+    ctx.fillStyle = destaqueL(l) ? cores.cabSelTexto : filtradas.length && filtradas.some((f) => l >= f.l1 && l <= f.l2) ? (cores.filtroTexto || '#1a5bd6') : cores.cabTexto;
     ctx.fillText(String(l + 1), mL + (hw - mL) / 2, y + h / 2 + 1);
     ctx.fillStyle = cores.cabLinha;
     ctx.fillRect(mL, Math.round(y + h) - 1, hw - mL, 1);

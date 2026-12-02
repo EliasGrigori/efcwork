@@ -5,6 +5,7 @@
    Excel (não idênticos pixel a pixel). Estilo próprio do arquivo (nome que não é TableStyle…) não é desenhado: volta igual ao salvar.
    A formatação posta na própria célula vale por cima da tabela, como no Excel. */
 import { lerTema, aplicarTint } from './xlsx/estilos.js';
+import { listraDeLinha } from './linhasFiltradas.js';
 
 export const FAMILIAS = [['Light', 'Claro', 21], ['Medium', 'Médio', 28], ['Dark', 'Escuro', 11]];
 export const ESTILO_PADRAO = 'TableStyleMedium2'; // o que o Excel usa ao criar uma tabela
@@ -99,7 +100,7 @@ function pecasProprias(t) {
  * Estilo que a tabela dá à célula (l, col): { fundo, cor, b, bd, bdcs, bdc } ou null.
  * Ordem do Excel (de baixo para cima): todo, listra de coluna, listra de linha, última coluna, primeira coluna, títulos, totais.
  */
-export function estiloDaTabela(t, l, col, tema) {
+export function estiloDaTabela(t, l, col, tema, ocL) { /* v0.6.97: ocL = linhas escondidas (as listras contam só as visíveis) */
   if (l < t.l1 || l > t.l2 || col < t.c1 || col > t.c2 || !temEstiloVivo(t)) return null;
   const P = lerNomeEstilo(t.est.nome) ? pecasEmCache(t.est.nome, tema) : pecasProprias(t);
   if (!P) return null;
@@ -120,7 +121,7 @@ export function estiloDaTabela(t, l, col, tema) {
   };
   usar(P.todo, t);
   if (ehDado && est.lc && (col - t.c1) % 2 === 0) usar(P.c1, { l1: d0, l2: dN, c1: col, c2: col });
-  if (ehDado && est.ll && (l - d0) % 2 === 0) usar(P.l1, { l1: l, l2: l, c1: t.c1, c2: t.c2 });
+  if (ehDado && est.ll && listraDeLinha(t, l, ocL)) usar(P.l1, { l1: l, l2: l, c1: t.c1, c2: t.c2 });
   if (est.uc && col === t.c2) usar(P.uc, { l1: t.l1, l2: t.l2, c1: col, c2: col });
   if (est.pc && col === t.c1) usar(P.pc, { l1: t.l1, l2: t.l2, c1: col, c2: col });
   if (ehCab) usar(P.cab, { l1: l, l2: l, c1: t.c1, c2: t.c2 });
@@ -147,7 +148,7 @@ export function tabelasVivasDaAba(c, abaId) {
 export function estiloDeTabelaEm(c, abaId, l, col) {
   const lista = tabelasVivasDaAba(c, abaId);
   if (!lista) return null;
-  for (const t of lista) if (l >= t.l1 && l <= t.l2 && col >= t.c1 && col <= t.c2) return estiloDaTabela(t, l, col, coresDoTema(c));
+  for (const t of lista) if (l >= t.l1 && l <= t.l2 && col >= t.c1 && col <= t.c2) return estiloDaTabela(t, l, col, coresDoTema(c), c.abas[abaId] && c.abas[abaId].ocL);
   return null;
 }
 
