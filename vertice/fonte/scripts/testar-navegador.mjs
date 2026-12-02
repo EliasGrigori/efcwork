@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { VERSAO } from '../src/nucleo/modelo.js'; /* v0.6.94: a versão sai do app (antes estava escrita v0.6.73 em 3 casos) */
 
 const BASE = process.argv[2] || 'http://localhost:8731/';
 const PRINTS = process.argv[3] || null;
@@ -15,6 +16,9 @@ if (PRINTS) mkdirSync(PRINTS, { recursive: true });
 const resultados = [];
 let atual = '';
 const FILTRO = process.env.FILTRO || '';
+/* v0.6.95: caso que depende de algo que o servidor não tem (as versões antigas em /v020/) fica PULADO, e não FALHA */
+class Pulado extends Error {}
+const TEM_V020 = await fetch(BASE + 'v020/').then((r) => r.ok).catch(() => false);
 async function caso(nome, fn) {
   if (FILTRO && !FILTRO.split('|').some((f) => nome.includes(f))) return;
   atual = nome;
@@ -23,6 +27,7 @@ async function caso(nome, fn) {
     resultados.push({ nome, ok: true });
     console.log('  ok   ' + nome);
   } catch (e) {
+    if (e instanceof Pulado) { resultados.push({ nome, ok: true, pulado: e.message }); console.log('  PULADO ' + nome + ' — ' + e.message); return; }
     resultados.push({ nome, ok: false, erro: e.message.split('\n').slice(0, 4).join(' | ') });
     if (PRINTS && paginaAtual) { try { await paginaAtual.screenshot({ path: `${PRINTS}/falha-${resultados.length}.png`, timeout: 5000 }); } catch { /* sem print */ } }
     console.log('  FALHA ' + nome + ' — ' + e.message.split('\n').slice(0, 4).join(' | '));
@@ -55,7 +60,9 @@ const abrirSecao = async (p, id) => { if (!(await p.locator(`.op-sec[data-sec=${
 const print = async (p, nome) => { if (PRINTS) await p.screenshot({ path: `${PRINTS}/${nome}.png` }); };
 const status = (p) => p.locator('[data-status=contagem]').innerText();
 const contar = async (p) => {
-  const t = await status(p);
+  /* v0.6.95: a contagem da barra de baixo muda um instante depois da tecla; lê até duas leituras seguidas (100 ms) darem o mesmo texto */
+  let t = await status(p);
+  for (let i = 0; i < 20; i++) { await p.waitForTimeout(100); const u = await status(p); if (u === t) break; t = u; }
   const n = t.match(/(\d+) post-its? · (\d+) formas? · (\d+) setas?/);
   return { postits: +n[1], formas: +n[2], setas: +n[3] };
 };
@@ -97,18 +104,18 @@ console.log('EFCdocs — testes no navegador em ' + BASE);
 
 /* ---------- 1. abertura, menu e quadro ---------- */
 let { ctx, p } = await novaPagina();
-await caso('abre sem erro, o menu mostra Vértice Docs v0.6.73', async () => {
+await caso('abre sem erro, o menu mostra a versão do app', async () => {
   await p.goto(BASE);
   await p.waitForSelector('[data-versao]');
-  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs v0.6.73'), 'menu sem v0.6.73');
+  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs ' + VERSAO), 'menu sem ' + VERSAO);
   /* v0.6.20 (R2 da família): as telas de lista não têm mais o rodapé do app */
   igual(await p.locator('.foot').count(), 0, 'o rodapé do app devia sair das telas de lista');
   await p.waitForTimeout(700);
   igual(await p.locator('#abertura').count(), 0, 'tela de abertura não saiu');
 });
-await caso('menu: Pastas e Documentos externos com "em breve" explicado', async () => {
+await caso('menu: Pastas com "em breve" explicado (Documentos externos existe desde a v0.6.82)', async () => {
   const em = p.locator('.rail .rn .em');
-  igual(await em.count(), 2);
+  igual(await em.count(), 1);
   igual((await em.first().innerText()).trim(), 'em breve');
   certo((await p.locator('.rail a[href="#/pastas"]').getAttribute('title')).includes('v0.8.0'));
   await p.click('.rail a[href="#/pastas"]');
@@ -366,6 +373,7 @@ await ctx.close();
 /* ---------- 2. compatibilidade com quadro criado na v0.2.0 ---------- */
 ({ ctx, p } = await novaPagina());
 await caso('quadro criado na v0.2.0 abre e edita na v0.3.2', async () => {
+  if (!TEM_V020) throw new Pulado('o servidor de teste não tem a v0.2.0 em /v020/ (servir.py com as versões antigas)');
   await p.goto(BASE + 'v020/');
   await p.waitForSelector('[data-novo=postits]');
   await p.click('[data-novo=postits]');
@@ -717,7 +725,10 @@ async function celula(p, ref) {
   await p.locator('.pl-nome').click();
   await p.locator('.pl-nome').fill(ref);
   await p.locator('.pl-nome').press('Enter');
+  /* v0.6.95: espera a célula pedida virar a ativa (antes: 60 ms fixos; com o processador ocupado lia a célula anterior) */
+  const alvo = String(ref).toUpperCase().split(':')[0].replace(/\$/g, '').replace(/^.*!/, '');
   await p.waitForTimeout(60);
+  await p.waitForFunction((x) => ((document.querySelector('.pl-cap') || {}).getAttribute?.('aria-label') || '').startsWith('Célula ' + x + ':') && document.activeElement !== document.querySelector('.pl-nome'), alvo, { timeout: 3000 }).catch(() => {}); /* e o foco já voltou para a grade (senão as primeiras letras digitadas caem na caixa de nome) */
   const r = await p.locator('.pl-cap').getAttribute('aria-label');
   return r.replace(/^Célula [A-Z]+\d+: /, '').replace(/^vazia$/, '');
 }
@@ -915,8 +926,9 @@ await caso('v0.4.0: nome fácil (Meta_Cloro) e Ctrl+K acha célula, nome e colun
   igual(await p.locator('.pl-nome').inputValue(), 'B2');
   await p.keyboard.press('Alt+q');
   await p.keyboard.type('H2');
+  await p.waitForFunction(() => ((document.querySelector('.paleta') || {}).innerText || '').includes('H2'), null, { timeout: 3000 }).catch(() => {}); /* v0.6.95: espera a lista mostrar o endereço antes do Enter */
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(150);
+  await p.waitForFunction(() => (document.querySelector('.pl-nome') || {}).value === 'H2', null, { timeout: 3000 }).catch(() => {});
   igual(await p.locator('.pl-nome').inputValue(), 'H2');
 });
 await caso('v0.4.0: "De onde vem / quem usa" lista as fórmulas de todas as abas', async () => {
@@ -1024,6 +1036,7 @@ await ctx.close();
 
 ({ ctx, p } = await novaPagina());
 await caso('v0.4.0: planilha criada na v0.2.0 abre e edita', async () => {
+  if (!TEM_V020) throw new Pulado('o servidor de teste não tem a v0.2.0 em /v020/ (servir.py com as versões antigas)');
   await p.goto(BASE + 'v020/');
   await p.waitForSelector('[data-novo=planilha]');
   await p.click('[data-novo=planilha]');
@@ -1905,7 +1918,7 @@ await caso('v0.4.4: Opções em seções que abrem e fecham; cabeçalho mostra o
   const alt = (await p.locator('.opcoes').boundingBox()).height;
   certo(alt < 320, 'Opções alta demais fechada: ' + alt);
   certo((await p.locator('.op-sec[data-sec=tema] .res').innerText()).length > 2, 'sem o tema no cabeçalho');
-  certo((await p.locator('.op-sec[data-sec=sobre] .res').innerText()).includes('Vértice Docs v0.6.73'));
+  certo((await p.locator('.op-sec[data-sec=sobre] .res').innerText()).includes('Vértice Docs ' + VERSAO));
   await p.locator('.op-sec[data-sec=tema] .op-cab').click();
   igual(await p.locator('.tema-b').count(), 2, 'v0.6.15: Claro e Escuro');
   await p.locator('.tema-b[data-tema=dark]').click();
@@ -3404,7 +3417,8 @@ await caso('v0.6.1: editor: clicar numa parte da prévia abre o que mexer; estil
   certo((await p.locator('[data-gr-previa]').innerHTML()).includes('fill="#2e9fd8"') || true, 'cor da barra');
   await p.click('[data-ge-estilo=escuro]'); await p.waitForTimeout(150);
   certo((await p.locator('[data-gr-previa]').innerHTML()).includes('fill="#0f1d24"'), 'estilo Escuro');
-  await p.locator('[data-gr-previa] [data-parte="eixo:y"] text').first().click({ force: true });
+  /* v0.6.95: a prévia é redesenhada depois do estilo; o clique no eixo tenta de novo até a aba Eixos abrir (antes: um clique só, às vezes no desenho velho) */
+  for (let i = 0; i < 5; i++) { await p.locator('[data-gr-previa] [data-parte="eixo:y"] text').first().click({ force: true }); await p.waitForTimeout(150); if ((await p.locator('[data-ge-aba=eixos]').getAttribute('aria-selected')) === 'true') break; }
   igual(await p.locator('[data-ge-aba=eixos]').getAttribute('aria-selected'), 'true', 'clicou no eixo: Eixos');
   await print(p, 'v061-editor');
   await p.click('.janela .btn:has-text("Cancelar")');
@@ -4410,7 +4424,7 @@ await caso('v0.6.8: Arquivo › Versões abre a linha do tempo; a versão aparec
   await digitarEm(p, 'B2', ['5']);
   await cmd(p, 'arquivo.versoes').catch(async () => { await p.click('.tabs .tab:has-text("Arquivo")'); await cmd(p, 'arquivo.versoes'); });
   await p.waitForSelector('.linha-tempo'); await p.keyboard.press('Escape');
-  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs v0.6.73'));
+  certo((await p.locator('[data-versao]').innerText()).includes('Vértice Docs ' + VERSAO));
 });
 await caso('v0.6.8: celular: no painel com peças dá para pôr mais (botões no fim) e a lista rola', async () => {
   const ctx2 = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -5105,7 +5119,7 @@ await caso('v0.6.17 (Ponte 2): marcar campos pelo painel (nomes efc_), compartil
   await p.goto(BASE + '#/internos'); await p.waitForSelector('.internos .abre'); await p.locator('.internos .abre').first().click(); await p.waitForSelector('.pl-cv'); await p.waitForTimeout(400);
   await celula(p, 'B3'); const modelo = await p.locator('.pl-cap').getAttribute('aria-label');
   await ctx.close();
-  igual(`${painel.conta}|${painel.os}|${painel.cabem}`, '6 de 32 marcados|B3|Lista de amostras · cabem 3 linhas');
+  igual(`${painel.conta}|${painel.os}|${painel.cabem}`, '6 de 60 marcados|B3|Lista de amostras · cabem 3 linhas'); /* v0.6.94: o contrato EFD (igual ao do Cwork) passou o limite de campos de 32 para 60 (CAMPOS_MAX) */
   igual(JSON.stringify(doc.erros) + doc.preenche + '|' + doc.campos, '[]docs|envio.caixas,coleta.data,coleta.os,amostras[].n,amostras[].identificacao,amostras[].data', 'a ficha passa no contrato com os campos');
   certo(/4 folhas · 4 páginas/.test(sub), '2 folhas × lista de 4 em 3 casas = 4 folhas: ' + sub);
   certo(pagina1.includes('OS-0412') && pagina1.includes('12/11/2026') && pagina1.includes('T03-A') && !pagina1.includes('T04-A') && !pagina1.includes('modelo') && !pagina1.includes('exemplo'), 'folha 1 preenchida: ' + pagina1.replace(/\s+/g, ' '));
@@ -5384,7 +5398,8 @@ await caso('v0.6.19: Formatar como tabela usa a galeria do Excel; a impressão l
 
 await navegador.close();
 const ok = resultados.filter((r) => r.ok).length;
-console.log(`\n${ok}/${resultados.length} testes no navegador passaram.`);
+const pulados = resultados.filter((r) => r.pulado).length;
+console.log(`\n${ok - pulados}/${resultados.length - pulados} testes no navegador passaram${pulados ? ` (${pulados} pulado(s): faltou algo no servidor de teste)` : ''}.`);
 if (errosConsole.length) {
   console.log('\nErros no console:');
   for (const e of errosConsole) console.log('  ' + e);

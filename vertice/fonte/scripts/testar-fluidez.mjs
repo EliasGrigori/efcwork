@@ -126,7 +126,7 @@ await caso('a) Quadro aberto: abas da faixa e as visões Quadro e Kanban', async
 await caso('a) Documento aberto: abas da faixa', async () => {
   await p.goto(BASE + '#/docx'); await espera(700); await p.locator('.tb-arq tr.arq .abre').first().click(); await espera(1200);
   const abas = await p.locator('.tabs .tab').allInnerTexts();
-  if (!abas.length) { mapa.push({ area: 'Documento (arquivo aberto)', aba: '(sem abas: o editor chega na v0.7.0)', movimento: 'a tela do arquivo entra deslizando (250 ms)', ok: true }); return; }
+  if (abas.length <= 1) { mapa.push({ area: 'Documento (arquivo aberto)', aba: '(só a aba Arquivo: o editor chega na v0.7.0; v0.6.94)', movimento: 'a tela do arquivo entra deslizando (250 ms)', ok: true }); return; }
   for (let i = abas.length - 1; i >= 0; i--) await trocaAba('Documento (arquivo aberto)', 'faixa · ' + abas[i], () => p.locator('.tabs .tab').nth(i).click(), '.ribbon', '.tabs > .fz-ind');
 });
 
