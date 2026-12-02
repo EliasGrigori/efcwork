@@ -16,6 +16,9 @@ if (PRINTS) mkdirSync(PRINTS, { recursive: true });
 const resultados = [];
 let atual = '';
 const FILTRO = process.env.FILTRO || '';
+/* v0.6.95: caso que depende de algo que o servidor não tem (as versões antigas em /v020/) fica PULADO, e não FALHA */
+class Pulado extends Error {}
+const TEM_V020 = await fetch(BASE + 'v020/').then((r) => r.ok).catch(() => false);
 async function caso(nome, fn) {
   if (FILTRO && !FILTRO.split('|').some((f) => nome.includes(f))) return;
   atual = nome;
@@ -24,6 +27,7 @@ async function caso(nome, fn) {
     resultados.push({ nome, ok: true });
     console.log('  ok   ' + nome);
   } catch (e) {
+    if (e instanceof Pulado) { resultados.push({ nome, ok: true, pulado: e.message }); console.log('  PULADO ' + nome + ' — ' + e.message); return; }
     resultados.push({ nome, ok: false, erro: e.message.split('\n').slice(0, 4).join(' | ') });
     if (PRINTS && paginaAtual) { try { await paginaAtual.screenshot({ path: `${PRINTS}/falha-${resultados.length}.png`, timeout: 5000 }); } catch { /* sem print */ } }
     console.log('  FALHA ' + nome + ' — ' + e.message.split('\n').slice(0, 4).join(' | '));
@@ -56,7 +60,9 @@ const abrirSecao = async (p, id) => { if (!(await p.locator(`.op-sec[data-sec=${
 const print = async (p, nome) => { if (PRINTS) await p.screenshot({ path: `${PRINTS}/${nome}.png` }); };
 const status = (p) => p.locator('[data-status=contagem]').innerText();
 const contar = async (p) => {
-  const t = await status(p);
+  /* v0.6.95: a contagem da barra de baixo muda um instante depois da tecla; lê até duas leituras seguidas (100 ms) darem o mesmo texto */
+  let t = await status(p);
+  for (let i = 0; i < 20; i++) { await p.waitForTimeout(100); const u = await status(p); if (u === t) break; t = u; }
   const n = t.match(/(\d+) post-its? · (\d+) formas? · (\d+) setas?/);
   return { postits: +n[1], formas: +n[2], setas: +n[3] };
 };
@@ -367,6 +373,7 @@ await ctx.close();
 /* ---------- 2. compatibilidade com quadro criado na v0.2.0 ---------- */
 ({ ctx, p } = await novaPagina());
 await caso('quadro criado na v0.2.0 abre e edita na v0.3.2', async () => {
+  if (!TEM_V020) throw new Pulado('o servidor de teste não tem a v0.2.0 em /v020/ (servir.py com as versões antigas)');
   await p.goto(BASE + 'v020/');
   await p.waitForSelector('[data-novo=postits]');
   await p.click('[data-novo=postits]');
@@ -718,7 +725,10 @@ async function celula(p, ref) {
   await p.locator('.pl-nome').click();
   await p.locator('.pl-nome').fill(ref);
   await p.locator('.pl-nome').press('Enter');
+  /* v0.6.95: espera a célula pedida virar a ativa (antes: 60 ms fixos; com o processador ocupado lia a célula anterior) */
+  const alvo = String(ref).toUpperCase().split(':')[0].replace(/\$/g, '').replace(/^.*!/, '');
   await p.waitForTimeout(60);
+  await p.waitForFunction((x) => ((document.querySelector('.pl-cap') || {}).getAttribute?.('aria-label') || '').startsWith('Célula ' + x + ':') && document.activeElement !== document.querySelector('.pl-nome'), alvo, { timeout: 3000 }).catch(() => {}); /* e o foco já voltou para a grade (senão as primeiras letras digitadas caem na caixa de nome) */
   const r = await p.locator('.pl-cap').getAttribute('aria-label');
   return r.replace(/^Célula [A-Z]+\d+: /, '').replace(/^vazia$/, '');
 }
@@ -916,8 +926,9 @@ await caso('v0.4.0: nome fácil (Meta_Cloro) e Ctrl+K acha célula, nome e colun
   igual(await p.locator('.pl-nome').inputValue(), 'B2');
   await p.keyboard.press('Alt+q');
   await p.keyboard.type('H2');
+  await p.waitForFunction(() => ((document.querySelector('.paleta') || {}).innerText || '').includes('H2'), null, { timeout: 3000 }).catch(() => {}); /* v0.6.95: espera a lista mostrar o endereço antes do Enter */
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(150);
+  await p.waitForFunction(() => (document.querySelector('.pl-nome') || {}).value === 'H2', null, { timeout: 3000 }).catch(() => {});
   igual(await p.locator('.pl-nome').inputValue(), 'H2');
 });
 await caso('v0.4.0: "De onde vem / quem usa" lista as fórmulas de todas as abas', async () => {
@@ -1025,6 +1036,7 @@ await ctx.close();
 
 ({ ctx, p } = await novaPagina());
 await caso('v0.4.0: planilha criada na v0.2.0 abre e edita', async () => {
+  if (!TEM_V020) throw new Pulado('o servidor de teste não tem a v0.2.0 em /v020/ (servir.py com as versões antigas)');
   await p.goto(BASE + 'v020/');
   await p.waitForSelector('[data-novo=planilha]');
   await p.click('[data-novo=planilha]');
@@ -3405,7 +3417,8 @@ await caso('v0.6.1: editor: clicar numa parte da prévia abre o que mexer; estil
   certo((await p.locator('[data-gr-previa]').innerHTML()).includes('fill="#2e9fd8"') || true, 'cor da barra');
   await p.click('[data-ge-estilo=escuro]'); await p.waitForTimeout(150);
   certo((await p.locator('[data-gr-previa]').innerHTML()).includes('fill="#0f1d24"'), 'estilo Escuro');
-  await p.locator('[data-gr-previa] [data-parte="eixo:y"] text').first().click({ force: true });
+  /* v0.6.95: a prévia é redesenhada depois do estilo; o clique no eixo tenta de novo até a aba Eixos abrir (antes: um clique só, às vezes no desenho velho) */
+  for (let i = 0; i < 5; i++) { await p.locator('[data-gr-previa] [data-parte="eixo:y"] text').first().click({ force: true }); await p.waitForTimeout(150); if ((await p.locator('[data-ge-aba=eixos]').getAttribute('aria-selected')) === 'true') break; }
   igual(await p.locator('[data-ge-aba=eixos]').getAttribute('aria-selected'), 'true', 'clicou no eixo: Eixos');
   await print(p, 'v061-editor');
   await p.click('.janela .btn:has-text("Cancelar")');
@@ -5385,7 +5398,8 @@ await caso('v0.6.19: Formatar como tabela usa a galeria do Excel; a impressão l
 
 await navegador.close();
 const ok = resultados.filter((r) => r.ok).length;
-console.log(`\n${ok}/${resultados.length} testes no navegador passaram.`);
+const pulados = resultados.filter((r) => r.pulado).length;
+console.log(`\n${ok - pulados}/${resultados.length - pulados} testes no navegador passaram${pulados ? ` (${pulados} pulado(s): faltou algo no servidor de teste)` : ''}.`);
 if (errosConsole.length) {
   console.log('\nErros no console:');
   for (const e of errosConsole) console.log('  ' + e);
