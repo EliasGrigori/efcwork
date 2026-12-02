@@ -1068,7 +1068,8 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 /* v0.6.16 · editar as áreas: alça do meio do lado, mover e girar, histórico do desenho */
 .pf-pts{display:flex;flex-direction:column;gap:6px} /* v0.6.25 · partes do pivô: Código, Cultura e Hectares lado a lado, mesma altura */
 .pf-pt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.75fr);gap:6px;align-items:center}
-.pf-pt .inp,.pf-pt .ddb{padding:0 10px}.pf-cab span{font-size:12.5px;color:var(--atx3);font-weight:600}
+.pf-pt .inp,.pf-pt .ddb{padding:0 10px}
+.pf-pt.pf-pc{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.pf-inf{font-size:12.5px;color:var(--atx2);line-height:1.3} /* v0.7.3: parte do pivô ligada a um talhão do Cwork */.pf-cab span{font-size:12.5px;color:var(--atx3);font-weight:600}
 .pf-fixo{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--abd);border-radius:var(--rs);background:var(--ab1)}
 .pf-fixo .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pf-fixo small{color:var(--atx2);font-size:12.5px}.pf-fixo .btn{flex:none}
 .mira[hidden]{display:none}.cult-o[hidden]{display:none} /* v0.6.25: o "Nome da cultura" só aparece com "Outra cultura" (desde a v0.6.13 o hidden perdia para o .fld{display:flex}) */
@@ -1139,7 +1140,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.2';
+const VERSAO = '0.7.3';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -2904,6 +2905,9 @@ const Mapa = (function () {
           A.x = (A.x * A.ps.length + B.x * B.ps.length) / n; A.y = (A.y * A.ps.length + B.y * B.ps.length) / n; A.ps = A.ps.concat(B.ps); gs.splice(j, 1); mudou = true; break; } } }
     return gs.map(g => g.ps);
   }
+  /* v0.7.3: o mapa que vai até a pessoa (abre.js) anima o zoom; se a tela trocar no meio, o fim da animação chegava num mapa já
+     desmontado (erro '_leaflet_pos'). O fim da animação de um mapa desmontado não faz nada. */
+  if (!L.Map.prototype._monZt) { const zt = L.Map.prototype._onZoomTransitionEnd; L.Map.prototype._onZoomTransitionEnd = function () { if (!this._mapPane || !this._container) return; return zt.apply(this, arguments); }; L.Map.prototype._monZt = true; }
   function criar(el, op) {
     op = op || {};
     const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90, preferCanvas: false, tap: true, maxZoom: TILES.maxZoom, zoomAnimation: true }).setView(op.centro || [-5.2731, -38.1547], op.zoom || 15);
@@ -3071,9 +3075,22 @@ const Mapa = (function () {
         const sv = n.querySelector('svg'), mostra = g => { n.classList.toggle('on2', !!g); n.tabIndex = g ? 0 : -1; n.setAttribute('aria-hidden', g ? 'false' : 'true'); sv.style.transform = g ? 'rotate(' + g.toFixed(1) + 'deg)' : ''; };
         mostra(Giro.ang(map)); api._giroOff = Giro.ouvir(map, mostra);
       },
-      destroy() { if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
+      /* v0.7.3 · relato do Elias (02/12, 03:38): o lugar do mapa que está debaixo do meio de um elemento da tela (a mira). Vale com o
+         mapa girado e mesmo se a caixa do mapa mudou de tamanho; sem o elemento na tela, o meio do mapa. */
+      sob(alvo) {
+        const r = alvo && alvo.getBoundingClientRect && alvo.getBoundingClientRect(); if (!r || !r.width || !r.height) { const c = map.getCenter(); return [c.lat, c.lng]; }
+        const x = r.left + r.width / 2, y = r.top + r.height / 2, mc = el.getBoundingClientRect();
+        /* a mira no meio da caixa do mapa: o meio exato do mapa (sem a sobra de meio pixel do arredondamento do Leaflet) */
+        if (Math.abs(x - (mc.left + mc.width / 2)) <= 1.5 && Math.abs(y - (mc.top + mc.height / 2)) <= 1.5) { const c = map.getCenter(); return [c.lat, c.lng]; }
+        const ll = map.containerPointToLatLng(map.mouseEventToContainerPoint({ clientX: x, clientY: y })); return [ll.lat, ll.lng];
+      },
+      destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
     };
     map.on('zoomend', () => { api.rotulosAuto(); api.fzPerto(); api._pinDesenha(false); api._areaAgrupa(true); }); /* v0.6.11: reagrupa os talhões */ /* v0.6.10: reagrupa os pinos */
+    /* v0.7.3 · relato do Elias (02/12, 03:38, "o ponto sai embaixo no X"): a caixa do mapa pode mudar de tamanho sem a janela mudar
+       (barra que aparece, letra que carrega, a faixa de abas do Cwork). O Leaflet guardava o tamanho antigo e o meio dele ficava abaixo
+       da mira. Agora o mapa percebe a mudança e se acerta, mantendo o mesmo lugar no meio. */
+    try { if (typeof ResizeObserver !== 'undefined') { api._ro = new ResizeObserver(() => { if (!map._loaded || !map._mapPane || !el.isConnected) return; const n = L.point(el.clientWidth, el.clientHeight); if (!n.x || !n.y || n.equals(map.getSize())) return; /* só quando mudou de verdade (invalidar sem mudança faz o meio perder a exatidão) */ try { map.invalidateSize({ animate: false }); } catch (e) {} }); api._ro.observe(el); } } catch (e) {}
     return api;
   }
   /* forma desenhada de uma área: a tela troca por formaArea (setor de pivô redondo, talhão com vários pedaços) */
@@ -3255,14 +3272,14 @@ try { if (temaDoCwork()) new MutationObserver(() => temaAplica(temaDoCwork())).o
 /* v0.6.1 · "Onde estou": o ponto azul liga o GPS enquanto a tela está aberta e desliga ao sair dela (não grava nada) */
 const EU = { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false };
 function euLiga(m, cb) {
-  euDesliga(); if (!navigator.geolocation || !m) return false; EU.m = m; EU.cb = cb || null;
+  const ab = EU.m === m && EU.abre; euDesliga(); if (!navigator.geolocation || !m) return false; EU.m = m; EU.cb = cb || null; EU.abre = ab;
   EU.w = navigator.geolocation.watchPosition(p => { try { Rumo.gps(p.coords); } catch (e) {} EU.pos = [p.coords.latitude, p.coords.longitude]; EU.prec = Math.round(p.coords.accuracy); EU.t = Date.now(); EU.erro = null; if (S.mapa === EU.m) EU.m.eu(EU.pos, EU.prec); if (EU.cb) EU.cb(); },
     e => { EU.erro = e.code; if (e.code !== 3) EU.pos = null; const cb = EU.cb; if (cb) cb();
       /* permissão negada: o GPS desliga, e o próximo "Onde estou" pede de novo (a pessoa pode ter liberado) */
       if (e.code === 1 && EU.w != null) { navigator.geolocation.clearWatch(EU.w); EU.w = null; EU.m = null; EU.esperando = false; } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   return true;
 }
-function euDesliga() { if (EU.w != null && navigator.geolocation) navigator.geolocation.clearWatch(EU.w); if (EU.m && EU.m.euSai) { try { EU.m.euSai(); } catch (e) {} } Object.assign(EU, { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false }); }
+function euDesliga() { if (EU.w != null && navigator.geolocation) navigator.geolocation.clearWatch(EU.w); if (EU.m && EU.m.euSai) { try { EU.m.euSai(); } catch (e) {} } Object.assign(EU, { w: null, m: null, pos: null, prec: null, t: 0, erro: null, cb: null, voou: false, esperando: false, abre: false }); }
 /* posição boa para usar agora: chegou há menos de 15 s */
 /* v0.6.30 · ITEM 465: dias por extenso ("há 3 dias", "atrasado 14 dias") */
 const plDias = n => n + (n === 1 ? ' dia' : ' dias');
@@ -3300,7 +3317,7 @@ function euVai() {
   if (EU.m === m && euFresco()) { voa(); return; }
   if (EU.esperando && EU.m === m) return; /* já está procurando: um toque basta */
   const antes = EU.m === m ? EU.cb : null;
-  if (EU.m !== m) euLiga(m); EU.voou = false; EU.esperando = true; toast('Procurando sua posição');
+  if (EU.m !== m || EU.w == null) euLiga(m); /* v0.7.3: o GPS do abrir pode ter parado depois do voo */ EU.voou = false; EU.esperando = true; toast('Procurando sua posição');
   EU.cb = () => { if (antes) antes(); if (!EU.esperando) return; if (EU.pos) { EU.esperando = false; EU.voou = true; voa(); } else if (EU.erro != null && EU.erro !== 3) { EU.esperando = false; toast(euErroTxt()); } };
 }
 const NAV = [['mapa', 'mapa', 'Mapa'], ['semana', 'semana', 'Semana'], ['mon', null, 'Monitorar'], ['notas', 'nota', 'Notas'], ['mais', 'menu', 'Mais']];
@@ -3350,6 +3367,52 @@ function sheet(id, html, aoFechar) {
 function sheetTroca(id, html, aoFechar) {
   const e = $('#' + id); e.innerHTML = html; const i = layers.findIndex(f => f.sheet === id);
   if (i >= 0) { layers[i] = Object.assign(() => { e.classList.remove('open'); if (aoFechar) aoFechar(); }, { sheet: id }); } else sheet(id, null, aoFechar); e.classList.add('open');
+}
+
+/* ===== abre.js ===== */
+/* Monitoramento · abre.js — v0.7.3 · todo mapa abre onde a pessoa está. Prefixo: abre.
+   Relato do Elias (02/12/2026 03:48): "o mapa deve abrir onde eu estou em qualquer tela do monitoramento; está abrindo em outro
+   local muito longe". Causa: sem talhão desenhado, todo mapa nascia num ponto fixo do código, de antes da fazenda.
+   Questionário de 02/12 03:4x (as recomendadas):
+   - todo mapa abre na posição do GPS; a tela de um talhão ou pivô que já tem desenho abre no desenho (quem chama não liga o voo);
+   - enquanto o GPS não chega: o último lugar em que a pessoa deixou um mapa; quando chega, o mapa vai sozinho até ela,
+     só se ela ainda não mexeu no mapa (tocar, arrastar, pinçar ou a rodinha do mouse contam como mexer).
+   Substitui, no mapa geral, o "Onde parei" da v0.6.10 (que agora é só o lugar enquanto o GPS não chega). */
+const ABRE_CH = 'monitoramento-lugar' + SUF_LOCAL;
+const ABRE_ANTIGO = [-5.2731, -38.1547]; /* o ponto antigo: só se não houver mais nada */
+function abreLe() {
+  try { const v = JSON.parse(localStorage.getItem(ABRE_CH) || 'null'); if (v && Array.isArray(v.c) && v.c.length === 2 && isFinite(v.c[0]) && isFinite(v.c[1]) && Math.abs(v.c[0]) <= 90 && Math.abs(v.c[1]) <= 180 && isFinite(v.z) && v.z >= 3 && v.z <= 20) return v; } catch (e) {}
+  return null;
+}
+/* onde o mapa nasce enquanto o GPS não chega: o último lugar visto (qualquer mapa) › o do mapa geral › o da configuração › os talhões › o ponto antigo */
+function abreInicio(z) {
+  const v = abreLe() || (typeof vistaLe === 'function' ? vistaLe() : null); if (v) return { centro: v.c, zoom: v.z };
+  if (D.cfg && Array.isArray(D.cfg.centro)) return { centro: D.cfg.centro, zoom: D.cfg.zoom || z || 15 };
+  const p = typeof todosPoly === 'function' ? todosPoly() : []; if (p.length) { const b = L.latLngBounds(p).getCenter(); return { centro: [b.lat, b.lng], zoom: z || 15 }; }
+  return { centro: ABRE_ANTIGO, zoom: z || 15 };
+}
+/* guarda o lugar a cada parada do mapa (o próximo mapa, sem GPS, abre aqui) */
+function abreGuarda(m) { if (S.mapa !== m) return; const c = m.map.getCenter(); try { localStorage.setItem(ABRE_CH, JSON.stringify({ c: [+c.lat.toFixed(6), +c.lng.toFixed(6)], z: +m.map.getZoom().toFixed(2) })); } catch (e) {} }
+/* liga o GPS do mapa (o ponto azul) e leva o mapa até a pessoa uma vez, se ela ainda não mexeu nele.
+   z = o zoom de chegada; op.nao() = não voar agora (ex.: a pessoa já marcou um canto). Devolve quem mexeu (para o teste e o editor). */
+/* revisor 5: o GPS liga só para achar a pessoa; depois do voo (ou se ela mexeu no mapa) ele para, e para também quando o app sai da
+   frente. O ponto azul fica onde estava; o "Onde estou" religa o GPS. */
+function abreParaGps() { if (EU.w != null && !EU.esperando && navigator.geolocation) { navigator.geolocation.clearWatch(EU.w); EU.w = null; EU.t = 0; /* a posição deixa de ser 'de agora' (quem precisa pede de novo ao GPS) */ } }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && EU.abre) abreParaGps(); });
+function abreEmMim(m, z, op) {
+  op = op || {}; const map = m.map, el = map.getContainer(), st = { mexeu: false, voou: false };
+  const mexe = () => { st.mexeu = true; if (EU.m === m) abreParaGps(); }; el.addEventListener('pointerdown', mexe, { capture: true, passive: true }); el.addEventListener('wheel', mexe, { capture: true, passive: true });
+  map.on('moveend', () => abreGuarda(m));
+  const vai = () => {
+    if (S.mapa !== m || !map._loaded || !map._mapPane || !el.isConnected || st.mexeu || st.voou || !EU.pos || EU.prec > 5000 || (op.nao && op.nao())) return; /* mais de 5 km de erro: não adianta ir */
+    st.voou = true; const bom = EU.prec <= 100; map.setView(EU.pos, bom ? Math.max(z || 17, 15) : Math.min(z || 17, 15), { animate: !REDUZ_MOV() });
+    if (!bom) toast('Posição aproximada (±' + (EU.prec >= 1000 ? virg(EU.prec / 1000, 1).replace(/,0$/, '') + ' km' : EU.prec + ' m') + ')');
+    if (bom) setTimeout(() => { if (EU.m === m) abreParaGps(); }, 0); /* com a posição boa, o GPS já fez o trabalho */
+  };
+  if (EU.m === m) { const antes = EU.cb; EU.cb = () => { if (antes) antes(); vai(); }; } else euLiga(m, vai);
+  EU.abre = true; if (op.nao && op.nao()) abreParaGps();
+  if (euFresco()) setTimeout(vai, 0);
+  return st;
 }
 
 /* ===== telas1.js ===== */
@@ -3424,10 +3487,10 @@ function vistaGuarda(m) { if (S.mapa !== m || !D.areas.length) return; const c =
 const enquadraTalhoes = (m, animar) => { const p = talhoesPoly(); if (p.length) m.fit(p, { animar, maxZoom: 18, paddingTopLeft: [8, 64], paddingBottomRight: [8, 8] }); };
 /* revisor 2: o lugar guardado vale se algum talhão aparece nele, mesmo sem nenhum canto à vista (zoom no meio de um talhão grande) */
 const vistaTemTalhao = b => D.areas.some(a => L.latLngBounds(a.aneis && a.aneis.length > 1 ? a.aneis.flat() : a.poly).intersects(b));
-I.mapa = n => { MED.on = false; MED.g = null; if (n) n._fim = () => { euDesliga(); medirFecha(); }; const vs = vistaLe(); S.mapa = Mapa.criar($('#mm'), vs ? { centro: vs.c, zoom: vs.z, giro: true } : { centro: (D.cfg.centro) || [-5.2731, -38.1547], zoom: D.cfg.zoom || 15, giro: true }); S.mapa.giroBotoes($('#mp .mon-ctl'), { primeiro: true }); /* v0.6.19 · ITEM 420: abre sempre com o norte para cima */ filtroGeral(); desenhaGeral();
+I.mapa = n => { MED.on = false; MED.g = null; if (n) n._fim = () => { euDesliga(); medirFecha(); }; const lv = abreLe(), vs = lv || vistaLe(); /* v0.7.3: o último lugar visto em qualquer mapa */ S.mapa = Mapa.criar($('#mm'), vs ? { centro: vs.c, zoom: vs.z, giro: true } : Object.assign(abreInicio(15), { giro: true })); /* v0.7.3: sem o ponto fixo antigo */ S.mapa.giroBotoes($('#mp .mon-ctl'), { primeiro: true }); /* v0.6.19 · ITEM 420: abre sempre com o norte para cima */ filtroGeral(); desenhaGeral();
   /* o lugar guardado só vale se mostra pelo menos um talhão (senão o mapa abriria num lugar vazio, longe dos lotes) */
-  if (!vs || (D.areas.length && !vistaTemTalhao(S.mapa.map.getBounds()))) enquadraTalhoes(S.mapa, false);
-  { const m = S.mapa; m.map.on('moveend', () => vistaGuarda(m)); } S.mapa.map.on('click', ev => { fecharDDs(); if (MED.on) medirPonto([ev.latlng.lat, ev.latlng.lng]); });
+  if (!vs || (!lv && D.areas.length && !vistaTemTalhao(S.mapa.map.getBounds()))) enquadraTalhoes(S.mapa, false);
+  { const m = S.mapa; m.map.on('moveend', () => vistaGuarda(m)); abreEmMim(m, 17); /* v0.7.3: vai até a pessoa quando o GPS chegar */ } S.mapa.map.on('click', ev => { fecharDDs(); if (MED.on) medirPonto([ev.latlng.lat, ev.latlng.lng]); });
   /* revisor 11: com o filtro aberto, o toque só fecha o filtro (vê antes de o clique fechar) */
   $('#mm').addEventListener('pointerdown', () => { MED.ddAberto = !!document.querySelector('.dd.open'); }, true); avisoAberta(); };
 /* v0.6.0 · C12 · Limite de dias (como na legenda da Cropwise): fica na configuração geral, vale para todos */
@@ -3964,7 +4027,7 @@ function salvarNota() {
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(Mon.ponte && m[0] === 'piv') && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(m[0] === 'piv' && !nvPodeFazenda()) /* v0.7.3: dentro do Cwork o pivô volta (pivcw.js); o colaborador não vê */ && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
 /* v0.6.29 · ITEM 468: Sobre, com a conferência da última visita (antes era um botão no Finalizar) */
@@ -4049,11 +4112,12 @@ const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo p
 const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : ''); }; /* v0.6.28 · ITEM 455 */
 T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. Aqui você marca o lugar no mapa.</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
-I.tals = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
-function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
+I.tals = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3: o GPS do mapa desliga ao sair */ setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
+function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
   const sel = TS.sel && at.find(a => a.id === TS.sel), alvo = sel ? [sel] : at;
-  if (alvo.length) S.mapa.fit(alvo.flatMap(a => a.aneis && a.aneis.length ? a.aneis.flat() : a.poly), { animar: false, padding: sel ? [28, 28] : [16, 16], maxZoom: 18 });
-  if (sel) { const r = $('#tl .row.sel'); if (r) r.scrollIntoView({ block: 'nearest' }); } }
+  if (alvo.length && (sel || !abreLe())) S.mapa.fit(alvo.flatMap(a => a.aneis && a.aneis.length ? a.aneis.flat() : a.poly), { animar: false, padding: sel ? [28, 28] : [16, 16], maxZoom: 18 });
+  if (sel) { const r = $('#tl .row.sel'); if (r) r.scrollIntoView({ block: 'nearest' }); }
+  abreEmMim(S.mapa, 16, { nao: () => !!TS.sel }); /* v0.7.3: abre onde a pessoa está (voltando de um talhão escolhido, fica nele) */ }
 function desenhaTals(primeiro) {
   const m = S.mapa; if (!m || !$('#tsmm')) return; const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */
   if (TS.sel && !at.some(a => a.id === TS.sel)) TS.sel = null; /* revisor 6: o talhão escolhido sumiu (apagado em outro aparelho) */
@@ -4107,18 +4171,18 @@ const cultItensPousio = atual => { const l = culturasItens(atual); l.splice(l.le
 const cortesIguais = n => Array.from({ length: n }, (_, k) => k * 360 / n);
 const ptNova = k => { const a = PF.pt[k - 1] || {}; return { cod: '', cult: a.cult || 'Acerola', ha: '', outra: !!a.outra, cultTxt: a.cultTxt || '' }; }; /* revisor 3: a nova parte copia a cultura escrita também */
 const pfPtAjusta = () => { while (PF.pt.length < PF.n) PF.pt.push(ptNova(PF.pt.length)); PF.pt.length = PF.n; };
-const pfPivoCen = () => (PF.etapa === 1 || !PF.cen ? (c => [c.lat, c.lng])(S.mapa.map.getCenter()) : PF.cen);
+const pfPivoCen = () => (PF.etapa === 1 || !PF.cen ? S.mapa.sob($('#pf-mira')) : PF.cen); /* v0.7.3: o centro é o que está debaixo da mira */
 T.piv = p => {
   if (!(p && p.id && pivCarrega(p.id))) Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cortes: cortesIguais(3), mexeu: false, etapa: 1, cen: null, pt: [], tentou: false, divM: 0, divM0: 0, divRuim: false, motivo: '', cenAntes: null, sair: false }); /* revisor 1: nada da edição passa para o novo */
   if (p && p.retomar) PF.retomado = desAplica(PF, 'piv'); /* v0.6.27 · ITEM 438 */
   pfPtAjusta();
-  return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '') + '<div class="passos" id="pf-pas"></div><div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div></div>' +
+  return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '') + '<div class="passos" id="pf-pas"></div><div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div><div class="sobre mon-ctl" style="top:8px;left:8px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div></div>' + /* v0.7.3 · ITEM 593 (comentário do Elias): sai o botão largo "Usar minha posição como centro"; fica o ícone, como nas outras telas */
     '<div id="pf-corpo" style="display:flex;flex-direction:column;gap:12px"></div></div><div class="rodape" id="pf-rod"></div><div class="sheet" id="sh"></div></div>';
 };
 /* v0.6.13 · ITEM 375: a lista de culturas (culturasItens) mudou para a telas9.js: catálogo + as em uso + "Outra cultura" */
 const letra = k => String.fromCharCode(65 + k);
 const pfVelha = k => !!(PF.id && PF.setIds && PF.setIds[k]); /* v0.6.26: parte que já é talhão (o código não muda) */
-const pfCodigo = k => (pfVelha(k) ? (PF.cods || [])[k] : (PF.pt[k] || {}).cod) || '';
+const pfCodigo = k => (pcLiga() ? pcCod(k) : pfVelha(k) ? (PF.cods || [])[k] : (PF.pt[k] || {}).cod) || '';
 /* as partes: Código, Cultura e Hectares lado a lado (cabeçalho uma vez só) */
 function pfPartesHTML() {
   const linha = (pt, k) => '<div class="pf-pt"><input class="inp" id="pf-c' + k + '" aria-label="Código da parte ' + (k + 1) + '" value="' + esc(pfCodigo(k)) + '" placeholder="' + esc(pt.ph || (PF.nome || 'JD08') + '.' + (k + 1)) + '" autocomplete="off" maxlength="20" style="text-transform:uppercase"' + (pfVelha(k) ? ' disabled' : '') + '>' +
@@ -4131,14 +4195,14 @@ function pfCorpo() {
   $('#pf-pas').innerHTML = ['Pôr no lugar', 'Organizar as partes'].map((t, i) => '<div class="' + (i + 1 === e ? 'on' : i + 1 < e ? 'ok' : '') + '"' + (i + 1 === e ? ' aria-current="step"' : '') + '><i></i>' + (i + 1) + '. ' + t + '</div>').join(''); /* revisor 11 */
   const mira = $('#pf-mira'); if (mira) mira.hidden = e !== 1;
   if (e === 1) {
-    corpo.innerHTML = '<p class="dica">Mova o mapa até o centro do pivô e acerte o raio. Depois toque em Fixar: o mapa fica livre e o pivô não sai do lugar.</p><button class="btn" data-act="usaGps">' + ico('gps') + 'Usar minha posição como centro</button>' +
-      '<div class="lin"><label class="fld" style="flex:1"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: Pivô 3" autocomplete="off" value="' + esc(PF.nome) + '"' + (PF.id ? ' disabled' : '') + '></label><label class="fld" style="flex:1"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label></div><div id="pf-av"></div><div class="kv" id="pf-kv"></div>';
+    corpo.innerHTML = '<p class="dica">Mova o mapa até o centro do pivô e acerte o raio. Depois toque em Fixar: o mapa fica livre e o pivô não sai do lugar.</p>' +
+      '<div class="lin">' + (pcLiga() ? pcNomeHTML() : '<label class="fld" style="flex:1"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: Pivô 3" autocomplete="off" value="' + esc(PF.nome) + '"' + (PF.id ? ' disabled' : '') + '></label>') + '<label class="fld" style="flex:1"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label></div><div id="pf-av"></div><div class="kv" id="pf-kv"></div>';
     rod.innerHTML = '<button class="btn" data-act="pfCancela">Cancelar</button><button class="btn pr" id="pf-fx" data-act="pfFixa">' + ico('trava') + 'Fixar o pivô aqui</button>';
   } else {
     corpo.innerHTML = '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome || 'Pivô') + ' fixo</b><small>Raio de ' + PF.raio + ' m · o centro e o raio mudam em Mudar o lugar</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
       '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: o ângulo de cada uma muda em Editar o desenho.' : PF.n < 2 ? 'Com uma parte só, não há divisa.' : 'Arraste as alças da borda para pôr cada divisa no lugar real.') + '</p>' +
-      (PF.id ? '' : '<div class="fld"><span>Partes dentro do pivô</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">' + PF.n + '</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>') +
-      pfPartesHTML() + (PF.id ? pfDivHTML() : '') + '<p class="dica" id="pf-pou"' + (PF.pt.some(x => x.cult === POUSIO && !x.outra) ? '' : ' hidden') + '>Parte em pousio: fica no mapa, em cinza, e sai das listas de monitorar.</p><div id="pf-av"></div>' + /* revisor, leitor novato */ (PF.id ? pivExtrasHTML() + motivoHTML('pf-mot', PF.motivo || '') : '');
+      (PF.id ? '' : pcLiga() ? '<p class="dica">' + plural(PF.n, 'parte', 'partes') + ': ' + (PF.n === 1 ? 'o talhão' : 'os talhões') + ' do ' + esc(PF.nome) + ' no Cwork.</p>' : '<div class="fld"><span>Partes dentro do pivô</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">' + PF.n + '</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>') +
+      (pcLiga() ? pcPartesHTML() : pfPartesHTML()) + (PF.id ? pfDivHTML() : '') + '<p class="dica" id="pf-pou"' + (PF.pt.some(x => x.cult === POUSIO && !x.outra) ? '' : ' hidden') + '>Parte em pousio: fica no mapa, em cinza, e sai das listas de monitorar.</p><div id="pf-av"></div>' + /* revisor, leitor novato */ (PF.id ? pivExtrasHTML() + motivoHTML('pf-mot', PF.motivo || '') : '');
     rod.innerHTML = '<button class="btn" data-act="pfCancela">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button>';
   }
   pfLiga(); prevPiv();
@@ -4168,6 +4232,7 @@ const pfCultDe = k => { const pt = PF.pt[k]; if (!pt.outra) return pt.cult; cons
 const pfHaNum = k => { const v = PF.pt[k].ha; return typeof v === 'number' ? v : numBR(v); };
 /* o que falta para salvar as partes (código, repetido, já usado, hectares, cultura escrita) */
 function pfFalta() {
+  if (pcLiga()) return pcFalta(); /* v0.7.3: dentro do Cwork, cada parte é um talhão que já existe */
   for (let k = 0; k < PF.n; k++) {
     const cod = pfCodigo(k).toUpperCase(), ct = pfCultDe(k), h = pfHaNum(k);
     if (!pfVelha(k)) {
@@ -4215,15 +4280,17 @@ function desenhaKvPiv() {
   const b = $('#pf-sv'); if (b) { const des = !PF.nome || usado || fino || raioRuim || !!PF.divRuim || (!!PF.id && !PF.mexeu); b.classList.toggle('des', des); b.setAttribute('aria-disabled', des ? 'true' : 'false'); } /* revisor D12: sem mudança, nada a salvar; v0.6.20 · Grok 112 */
 }
 I.piv = n => {
-  S.mapa = Mapa.criar($('#pvmap'), { centro: (PF.id ? PF.centro0 : D.cfg.centro) || [-5.2731, -38.1547], zoom: 16, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
+  if (n) n._fim = () => euDesliga(); /* v0.7.3 */
+  S.mapa = Mapa.criar($('#pvmap'), PF.id ? { centro: PF.centro0, zoom: 16, giro: true } : Object.assign(abreInicio(16), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
   if (PF.retomado) { PF.retomado = false; PF.mexeu = PF.mexeu || !!PF.id; if (PF.cen) ma.setView(PF.cen, 16, { animate: false }); }
   else if (PF.id) { PF.etapa = 2; PF.cen = PF.centro0.slice(); ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); }
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); }
+  if (!PF.id && !PF.retomado && !PF.cen) abreEmMim(S.mapa, 16, { nao: () => PF.etapa !== 1 }); /* v0.7.3: o pivô novo abre onde a pessoa está */
   pivGuarda(); pfCorpo(); setTimeout(desMarcaBase, 0);
 };
 /* Fixar: o centro fica guardado; Mudar o lugar: volta para a etapa 1 com o centro na mira */
 function pfFixa() {
-  if (!S.mapa) return; if (!PF.nome) { const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">Digite o nome do pivô antes de fixar.</div>'; entra(av.firstChild); } const i = $('#pf-n'); if (i) i.focus(); return; }
+  if (!S.mapa) return; if (!PF.nome) { const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">' + (pcLiga() ? 'Escolha o pivô do Cwork antes de fixar.' : 'Digite o nome do pivô antes de fixar.') + '</div>'; entra(av.firstChild); } const i = $('#pf-n'); if (i) i.focus(); return; }
   const c = pfPivoCen(); PF.cen = PF.cenAntes && Geo.dist(c, PF.cenAntes) < 1 ? PF.cenAntes.slice() : c.slice(); /* revisor 10: Mudar o lugar e Fixar sem mexer não muda o centro */
   PF.cenAntes = null; PF.etapa = 2; if (PF.id && Geo.dist(PF.cen, PF.centro0) > 0.5) PF.mexeu = true; pfCorpo();
 }
@@ -4238,6 +4305,7 @@ function pfVolta() {
 function mudaNPiv(d) { PF.n = Math.max(1, Math.min(PF_MAX, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); pfPtAjusta(); pfCorpo(); }
 function salvarPivo() {
   if (PF.etapa !== 2) return;
+  if (pcLiga()) { pcSalva(); return; } /* v0.7.3: dentro do Cwork grava só o desenho nos talhões escolhidos */
   const f = pfFalta(); if (f) { PF.tentou = true; desenhaKvPiv(); const i = $('#pf-' + (f.campo === 'c' ? 'c' : f.campo === 'co' ? 'co' : 'ha') + f.k); if (i && !i.disabled) i.focus(); return; }
   if (PF.id) { salvarPivoEd(); return; } /* v0.6.16: editar o pivô inteiro */
   const cen = [+PF.cen[0].toFixed(6), +PF.cen[1].toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), hoje = hojeStr(), agora = new Date().toISOString(), quem = usuario();
@@ -4349,8 +4417,8 @@ function setorLivre(pv) {
   return melhor && melhor[1] - melhor[0] >= 5 ? [melhor[0] % 360, melhor[1] % 360] : [0, 90];
 }
 function iniciaDesenho() {
-  const ref = TF.cant.length ? Geo.centro(TF.cant) : (D.cfg.centro || [-5.2731, -38.1547]);
-  S.mapa = Mapa.criar($('#dmm'), { centro: ref, zoom: 17, giro: true }); const mp = S.mapa.map;
+  const ini = TF.cant.length ? { centro: Geo.centro(TF.cant), zoom: 17 } : abreInicio(17); /* v0.7.3: sem o ponto fixo antigo */
+  S.mapa = Mapa.criar($('#dmm'), { centro: ini.centro, zoom: ini.zoom, giro: true }); const mp = S.mapa.map; { const m1 = S.mapa; mp.on('moveend', () => abreGuarda(m1)); }
   /* v0.6.19 · ITEM 420: o mapa gira (dois dedos; no PC, Shift + arrastar ou os botões); enquanto o editor está aberto, o giro continua ao voltar de outra etapa */
   if (TF.mapaGiro) Giro.para(mp, TF.mapaGiro); Giro.ouvir(mp, g => { TF.mapaGiro = g; }); S.mapa.giroBotoes($('#deu'));
   if (TF.cant.length > 2) mp.fitBounds(L.latLngBounds(TF.cant), { animate: false, paddingTopLeft: [40, 90], paddingBottomRight: [70, 190] }); /* v0.6.16 · crítico 7: os cantos de baixo não ficam atrás dos botões */ else if (TF.cant.length === 1) mp.setView(TF.cant[0], 18, { animate: false }); /* v0.6.7 revisor 5 */ else if (D.areas.length) { mp.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); mp.setZoom(Math.min(18, mp.getZoom() + 1), { animate: false }); }
@@ -4362,10 +4430,10 @@ function iniciaDesenho() {
   /* voa uma vez só, e só se a pessoa ainda não mexeu no mapa nem marcou canto, e com a posição boa (até 100 m) */
   const m0 = S.mapa; TF.mexeuMapa = false; TF.voando = false; TF.voou = false; TF.voouBom = false; /* mapa novo: pode voar de novo */ mp.on('dragstart', () => { TF.mexeuMapa = true; }); mp.on('zoomstart', () => { if (!TF.voando) TF.mexeuMapa = true; }); mp.on('moveend', () => { TF.voando = false; });
   /* v0.6.2 · ITEM 277: no PC (posição pela internet) também abre no lugar, aproximado e sem zoom de rua; quando o sinal melhora, chega mais perto */
-  euLiga(m0, () => { if (S.mapa !== m0 || !EU.pos || TF.mexeuMapa || TF.id || TF.cant.length || TF.modo === 'setor') return;
+  euLiga(m0, () => { if (S.mapa !== m0 || !EU.pos || TF.mexeuMapa || TF.cant.length || TF.modo === 'setor') return; /* v0.7.3: o talhão do Cwork ainda sem desenho também abre onde a pessoa está (relato do Elias, 02/12 03:48) */
     const bom = EU.prec <= 100; if (TF.voou && (TF.voouBom || !bom)) return; if (EU.prec > 5000) return; /* mais de 5 km de erro: não adianta ir */
     TF.voou = true; TF.voouBom = bom; TF.voando = true; mp.setView(EU.pos, bom ? 18 : 15, { animate: !REDUZ_MOV() }); if (!bom) toast('Posição aproximada (±' + (EU.prec >= 1000 ? virg(EU.prec / 1000, 1).replace(/,0$/, '') + ' km' : EU.prec + ' m') + '). Ajuste o mapa até ' + (TF.alvo === 'fazenda' ? 'a fazenda' : TF.alvo === 'estrutura' ? 'a estrutura' : 'o talhão')); });
-  if (!TF.id && !TF.cant.length) setTimeout(() => { if (S.mapa === m0 && !EU.pos && !TF.voou && !TF.mexeuMapa && !TF.cant.length) toast(EU.erro === 1 ? euErroTxt() : 'Sem sinal do GPS ainda. O mapa abriu nos talhões que já existem'); }, 8000);
+  if (!TF.cant.length) setTimeout(() => { if (S.mapa === m0 && !EU.pos && !TF.voou && !TF.mexeuMapa && !TF.cant.length) toast(EU.erro === 1 ? euErroTxt() : 'Sem sinal do GPS ainda. O mapa abriu no último lugar visto'); }, 8000);
   mp.on('click', ev => { if (TF.modo !== 'cantos' || (S._lupaFim && Date.now() - S._lupaFim < 400)) return; fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([ev.latlng.lat, ev.latlng.lng]); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); });
   /* toque longo: lupa para escolher o ponto com precisão */
   const el = $('#dmm'); let st = null, mini = null;
@@ -4447,9 +4515,9 @@ function salvarTalhao() {
 /* ---- Pontos fixos ---- */
 T.pfx = () => '<div class="tela" data-s="pfx">' + topo('Pontos fixos', 'Toque no mapa para marcar um ponto') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sheet" id="sh"></div></div></div>';
 let FX = { tipo: 'Pluviômetro', tmp: null, mk: null };
-I.pfx = () => {
-  S.mapa = Mapa.criar($('#mm'), { giro: true, centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15 }); const m = S.mapa; m.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · pontos fixos */
-  m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo); if (D.areas.length) m.fit(todosPoly(), { animar: false });
+I.pfx = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3 */
+  S.mapa = Mapa.criar($('#mm'), Object.assign(abreInicio(15), { giro: true })); const m = S.mapa; m.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · pontos fixos */
+  m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo); if (D.areas.length && !abreLe()) m.fit(todosPoly(), { animar: false }); abreEmMim(m, 17); /* v0.7.3: sem GPS, o último lugar visto */ /* v0.7.3 */
   m.map.on('click', ev => {
     FX.tmp = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]; if (FX.mk) m.map.removeLayer(FX.mk); FX.mk = L.circleMarker(FX.tmp, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#d9b46a', fillOpacity: 1 }).addTo(m.map);
     const sug = 'PL-' + String(D.fixos.filter(f => f.tipo === 'Pluviômetro').length + 1).padStart(2, '0');
@@ -4541,11 +4609,12 @@ function fazLista() {
 }
 T.faz = p => { FZ.sel = (p && p.sel) || null; return '<div class="tela" data-s="faz">' + topo('Fazenda', 'Contorno e estruturas') + '<div class="tals-split"><div class="mapa tals-m" id="fzm"><div class="mapael" id="fzmm"></div></div><div class="lista" id="fzl">' + fazLista() + '</div></div>' +
   '<div class="rodape"><button class="btn" data-act="fzContorno">' + ico('fazenda') + (fazContorno() ? 'Refazer o contorno' : 'Marcar o contorno') + '</button><button class="btn pr" data-act="fzNova">' + ico('mais') + 'Nova estrutura</button></div></div>'; };
-I.faz = n => { setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'faz') fazMapa(); }, REDUZ_MOV() ? 0 : 250); };
+I.faz = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3 */ setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'faz') fazMapa(); }, REDUZ_MOV() ? 0 : 250); };
 function fazMapa() {
-  if (!$('#fzmm') || S.mapa) return; S.mapa = Mapa.criar($('#fzmm'), { centro: D.cfg.centro || [-5.2731, -38.1547], zoom: 15, giro: true }); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaFaz('primeiro');
+  if (!$('#fzmm') || S.mapa) return; S.mapa = Mapa.criar($('#fzmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaFaz('primeiro');
   const f = fazContorno(), sel = FZ.sel && fazItem(FZ.sel), pts = sel ? fazPts(sel) : f ? Geo.decodifica(f.geo).flat() : D.areas.flatMap(a => a.poly).concat(D.estruturas.flatMap(fazPts));
   if (pts.length) S.mapa.fit(pts.length === 1 ? [pts[0], pts[0]] : pts, { animar: false, padding: [20, 20], maxZoom: 18 });
+  else abreEmMim(S.mapa, 16); /* v0.7.3: fazenda ainda sem desenho abre onde a pessoa está */
 }
 const fazItem = id => D.estruturas.find(e => e.id === id);
 const fazPts = e => (e.geo ? Geo.decodifica(e.geo).flat() : e.pos ? [e.pos] : []);
@@ -5895,6 +5964,79 @@ function desAplica(F, alvo) {
 /* revisor 5: ao trocar de tela (salvou, descartou, cancelou), confere na hora, sem esperar o próximo 1,5 s */
 const _mostrarDes = mostrar; mostrar = function (dir) { const r = _mostrarDes.apply(this, arguments); setTimeout(desGuarda, 0); return r; };
 
+/* ===== pivcw.js ===== */
+/* Monitoramento · pivcw.js — v0.7.3 · o pivô das áreas que vêm do Cwork. Prefixo: pc.
+   Relato do Elias (02/12/2026 03:38): "não estou conseguindo cadastrar o pivô das áreas que vieram do Cwork". Causa: dentro do
+   Cwork o "Novo pivô" sumia do Mais (v0.7.0) e, ao salvar, cada parte virava um talhão NOVO, que o Cwork recusa (talhão novo só se
+   cadastra no Cwork), e mesmo assim a tela dizia "Pivô salvo".
+   Questionário de 02/12 03:4x: cada parte é LIGADA a um talhão que já existe no Cwork, escolhido numa lista (janela retrátil) com os
+   talhões daquele pivô; o Monitoramento grava nele só o desenho (geo*, pivoGeo). Código, cultura e hectares vêm do Cwork e só mudam
+   lá. Parte sem talhão no Cwork não deixa salvar e avisa para cadastrar primeiro no Cwork.
+   Vale dentro do Cwork (Mon.ponte) e só para o pivô novo; editar e dividir um pivô continuam fora do Cwork, como na v0.7.0. */
+const pcLiga = () => !!Mon.ponte && !PF.id;
+const pcNorm = s => String(s || '').trim().toUpperCase();
+/* os talhões ativos do Cwork de um pivô, na ordem do código */
+const pcTalhoes = nome => D.talhoes.filter(t => t.doCwork && t.ativo !== false && pcNorm(t.pivo) && pcNorm(t.pivo) === pcNorm(nome)).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true }));
+/* os pivôs anotados no Cwork que ainda não estão no mapa (nenhum pivô do Monitoramento com o mesmo nome) */
+const pcPivos = () => { const ja = {}; D.pivos.forEach(p => { ja[pcNorm(p.nome)] = 1; }); const n = {}; D.talhoes.forEach(t => { const k = pcNorm(t.pivo); if (t.doCwork && t.ativo !== false && k && !ja[k]) n[k] = 1; }); return Object.keys(n).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })); };
+const pcTal = id => D.talhoes.find(t => t.id === id) || null;
+/* revisor 2: talhão desenhado como parte de um pivô que não chegou a existir (a nuvem recusou depois): pode ser ligado de novo */
+const pcSolto = t => !!(t && t.pivoGeo && t.pivoGeo.pivoId && !D.pivos.some(p => p.id === t.pivoGeo.pivoId));
+const pcCod = k => { const t = pcTal((PF.pt[k] || {}).tal); return t ? String(t.codigo || '') : ''; };
+/* etapa 1: o nome do pivô é escolhido numa lista (não se digita) */
+function pcNomeHTML() {
+  const l = pcPivos();
+  if (!l.length && !PF.nome) return '<div class="aviso C">Nenhum pivô do Cwork falta pôr no mapa. O pivô de cada talhão se anota no Cwork, em Coletas › Cadastros.</div>';
+  const it = [['', 'Escolha o pivô']].concat((PF.nome && l.indexOf(PF.nome) < 0 ? [PF.nome] : []).concat(l).map(n => [n, n + ' · ' + plural(pcTalhoes(n).length, 'talhão', 'talhões')]));
+  return '<div class="fld" style="flex:1"><span>Pivô do Cwork</span>' + ddHTML('pfpv', '', it, PF.nome || '', { aria: 'Pivô do Cwork' }) + '</div>';
+}
+/* escolher o pivô: as partes vêm com os talhões dele (um por parte, na ordem do código) */
+function pcEscolhePivo(nome) {
+  PF.nome = pcNorm(nome); const l = PF.nome ? pcTalhoes(PF.nome) : [];
+  PF.n = Math.max(1, Math.min(PF_MAX, l.length || 1)); PF.cortes = cortesIguais(PF.n); PF.pt = []; pfPtAjusta(); PF.pt.forEach((pt, k) => { pt.tal = l[k] ? l[k].id : ''; });
+  PF.tentou = false; pfCorpo();
+}
+/* etapa 2: em cada parte, a lista dos talhões do pivô; ao lado, a cultura e os hectares do Cwork (só para ler) */
+function pcPartesHTML() {
+  const l = pcTalhoes(PF.nome), it = [['', 'Escolha o talhão']].concat(l.map(t => [t.id, t.codigo]));
+  const info = k => { const t = pcTal(PF.pt[k].tal); return t ? esc(capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') : 'Sem talhão'; };
+  return '<div class="pf-pts" role="group" aria-label="Partes do pivô"><div class="pf-pt pf-pc pf-cab"><span>Talhão do Cwork</span><span>Cultura e hectares (do Cwork)</span></div>' +
+    PF.pt.map((pt, k) => '<div class="pf-pt pf-pc">' + ddHTML('pftal' + k, '', it, pt.tal || '', { aria: 'Talhão da parte ' + (k + 1) }) + '<small class="pf-inf" id="pf-inf' + k + '">' + info(k) + '</small></div>').join('') + '</div>' +
+    (l.length ? '' : '<div class="aviso D">O ' + esc(PF.nome) + ' não tem talhão ativo no Cwork.</div>');
+}
+function pcTalEscolhe(k, v) { const pt = PF.pt[k]; if (!pt) return; pt.tal = v || ''; PF.tentou = false; const i = $('#pf-inf' + k); if (i) { const t = pcTal(pt.tal); i.textContent = t ? (capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') : 'Sem talhão'; } prevPiv(); }
+/* o que falta: cada parte com um talhão do Cwork, sem repetir, e ainda sem lugar no mapa */
+function pcFalta() {
+  for (let k = 0; k < PF.n; k++) {
+    const id = (PF.pt[k] || {}).tal, t = pcTal(id);
+    if (!t) return { k, campo: 'tal', txt: 'Escolha o talhão do Cwork da parte ' + (k + 1) + '. Se ele não está na lista, cadastre primeiro no Cwork, em Coletas › Cadastros, com o pivô ' + PF.nome + '.' };
+    if (PF.pt.some((x, j) => j < k && x.tal === id)) return { k, campo: 'tal', txt: 'O ' + t.codigo + ' está em duas partes.' };
+    if (t.geo && !pcSolto(t)) return { k, campo: 'tal', txt: 'O ' + t.codigo + ' já tem lugar no mapa. Para mudar, abra o próprio talhão em Talhões.' };
+  }
+  return null;
+}
+/* salvar: primeiro o pivô (na nuvem do Monitoramento); se a nuvem recusar, nada é gravado nos talhões e a tela continua.
+   Sem resposta em 6 s (sem sinal), segue: o pivô fica esperando a internet e os desenhos ficam no celular, como sempre. */
+async function pcSalva() {
+  if (PF.salvando) return; const f = pcFalta(); if (f) { PF.tentou = true; desenhaKvPiv(); return; }
+  PF.salvando = true; const b = $('#pf-sv'); if (b) { b.classList.add('des'); b.lastChild.textContent = 'Salvando'; }
+  const volta = txt => { PF.salvando = false; if (b) { b.classList.remove('des'); b.lastChild.textContent = 'Salvar pivô'; } const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">' + esc(txt) + '</div>'; entra(av.firstChild); } };
+  const cen = [+PF.cen[0].toFixed(6), +PF.cen[1].toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), agora = new Date().toISOString(), quem = usuario();
+  const cult = (PF.pt.map(x => pcTal(x.tal)).find(t => t && pcNorm(t.cultura) !== POUSIO) || {}).cultura || ''; /* revisor 13 */
+  const nome = PF.nome, pv = Promise.resolve(DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: cult, criadoEm: agora, criadoPor: quem }, 'Pivô ' + PF.nome));
+  const r = await Promise.race([pv.then(() => 'ok', e => e || new Error('recusou')), new Promise(ok => setTimeout(() => ok('espera'), 6000))]);
+  if (r === 'espera') pv.catch(e => { const c = (e && e.code) || ''; toast('A nuvem recusou o pivô ' + nome + (c === 'permission-denied' ? ' (falta colar as regras no Firebase)' : '') + '. Os talhões ficaram com o desenho; depois de resolver, faça o pivô de novo em Mais › Novo pivô.'); }); /* revisor 2 */
+  if (r !== 'ok' && r !== 'espera') { const c = (r && r.code) || ''; volta(c === 'permission-denied' ? 'A nuvem recusou o pivô: falta colar as regras do Monitoramento no Firebase. Nada foi salvo.' : c === 'so-lider' ? NV_SO_LIDER_TXT + '.' : 'O pivô não foi salvo: ' + ((r && r.message) || 'tente de novo') + '.'); return; }
+  let falhou = 0;
+  const pts = PF.pt.slice(), n = PF.n;
+  for (let k = 0; k < partes.length; k++) {
+    const s = partes[k], poly = s.poly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
+    try { await DB.col('talhoes').update(pts[k].tal, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: quem, geoP: 6, pivoGeo: { pivoId: id, rumo0: Math.round(s.rumo0 * 10) / 10, rumo1: Math.round(s.rumo1 * 10) / 10 } }, 'Lugar do ' + ((pcTal(pts[k].tal) || {}).codigo || '')); } catch (e) { falhou++; }
+  }
+  PF.salvando = false; const top = S.stack[S.stack.length - 1]; if (top && top.t === 'piv') { S.stack.pop(); mostrar(-1); } /* revisor 1: se a pessoa já saiu, não volta outra tela */
+  toast(falhou ? 'Pivô ' + nome + ' salvo, mas ' + plural(falhou, 'talhão ficou', 'talhões ficaram') + ' sem o desenho. Abra cada um em Talhões e marque o lugar como parte do ' + nome : 'Pivô ' + nome + ' salvo: ' + plural(n, 'talhão ganhou', 'talhões ganharam') + ' o lugar no mapa' + (r === 'espera' ? ' (o pivô sobe para a nuvem quando houver internet)' : ''));
+}
+
 /* ===== copia.js ===== */
 /* Monitoramento · copia.js — cópia de segurança do que ainda não foi para a nuvem (v0.6.4, 23/11/2026). Prefixo: Copia.
    A cópia é um arquivo .json que vai para a pasta Downloads do celular (fora do navegador): se alguém limpar os dados do
@@ -6328,6 +6470,7 @@ function setDD(id, v) {
   else if (id === 'estforma') { fazLeDados(); estTrocaForma(v); tPasso(); }
   else if (id === 'tpiv') { const pv = pivo(v); if (pv) { TF.pivoId = v; const [r0, r1] = setorLivre(pv); TF.r0 = r0; TF.r1 = r1; TF.mexeu = true; S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); desenhoRender(); } }
   else if (/^pfcu\d+$/.test(id)) pfCultEscolhe(+id.slice(4), v);
+  else if (id === 'pfpv') pcEscolhePivo(v); else if (/^pftal\d+$/.test(id)) pcTalEscolhe(+id.slice(5), v); /* v0.7.3: pivô das áreas do Cwork */
   else if (id === 'pfdp' || id === 'pfdn') { PF.dv = PF.dv || {}; PF.dv[id === 'pfdp' ? 'id' : 'm'] = v; const a = $('#pf-dva'); if (a) a.innerHTML = ''; } /* v0.6.26: Dividir uma parte */ /* v0.6.25: a cultura de cada parte do pivô */
   else if (id === 'tcult') { const F = TF, w = $('#t-co-w'); /* v0.6.25 · revisor 13: o "pcult" do pivô saiu (cultura por parte) */ F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); } /* v0.6.13 · ITEM 375 */
   else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') { NF.loc = v; NF.mexeu = true; } else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
@@ -6469,7 +6612,7 @@ document.addEventListener('click', e => {
   }
   if (a === 'tant') { if (TF.andando) caminhar(); TF.passo--; tPasso(); return; }
   if (a === 'desfaz') { if (TF.modo !== 'andar' && TF.pilha && TF.pilha.length) desfazTF(); else if (TF.cant.length) { TF.arcos = Edita.arcosApaga(TF.arcos, TF.cant.length - 1, TF.cant.length); TF.cant.pop(); TF.mexeu = true; } /* revisor 3: as curvas acompanham */ desenhoRender(); return; } /* v0.6.16: desfaz a última mudança (canto, meio, apagar, mover, girar) */
-  if (a === 'marcaC') { if (TF.modo === 'andar') { caminhar(); return; } if (TF.modo === 'arquivo') { $('#tarq').click(); return; } const c = S.mapa.map.getCenter(); fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([c.lat, c.lng]); /* v0.6.17 · revisor 1 */ TF.mexeu = true; if (soPonto()) TF.fonte = 'cantos'; desenhoRender(); return; }
+  if (a === 'marcaC') { if (TF.modo === 'andar') { caminhar(); return; } if (TF.modo === 'arquivo') { $('#tarq').click(); return; } const c = S.mapa.sob($('#mira')); /* v0.7.3: o ponto debaixo da mira desenhada */ fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push([c[0], c[1]]); /* v0.6.17 · revisor 1 */ TF.mexeu = true; if (soPonto()) TF.fonte = 'cantos'; desenhoRender(); return; }
   if (a === 'salvaTal') { if (ehEst()) salvarEstrutura(); else salvarTalhao(); return; }
   /* v0.6.7 · Fazenda */
   if (a === 'fzAb') { fazEscolhe(v); return; }

@@ -18,7 +18,9 @@ const srv = http.createServer((q, r) => {
 });
 let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
 const esp = (p, ms) => p.waitForTimeout(ms || 350);
-const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(() => r("ok"), e => r("erro" + e.code), { timeout: 4000 }))';
+/* Monitoramento v0.7.3: o mapa liga o GPS sozinho (watchPosition); no Chromium de teste, um segundo pedido sem aceitar a posição
+   recente espera para sempre (só no emulador). Aceitar a posição de até 1 min prova do mesmo jeito que o quadro tem o GPS. */
+const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(() => r("ok"), e => r("erro" + e.code), { timeout: 4000, maximumAge: 60000 }))';
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = 'http://localhost:' + srv.address().port;
   const b = await chromium.launch();
