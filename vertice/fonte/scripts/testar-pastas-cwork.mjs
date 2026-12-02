@@ -25,6 +25,8 @@ const abas = () => f.locator('.int-abas [role=tab]').allInnerTexts().then((l) =>
 await caso('1. Documentos internos: a pasta que a pessoa não lê (Fichas e custódias) some, e os arquivos dela também', async () => {
   const a = await abas(); certo(!a.includes('Fichas e custódias'), 'abas: ' + a.join(', ')); certo(a.includes('Etiquetas'), 'sem Etiquetas');
   certo(!(await f.locator('text=FIC-010').count()), 'o arquivo da pasta escondida aparece');
+  /* v0.6.101 (conserto da v0.6.99): o que a pessoa não pode ver não conta como filtro */
+  certo(!/total filtrado/.test(await f.locator('body').innerText()), 'sem filtro nenhum, o cabeçalho diz "total filtrado"');
 });
 await caso('2. Documentos externos: só pastas que a pessoa lê; Importar PDF só oferece as pastas onde ela salva', async () => {
   await f.evaluate(() => { location.hash = '#/externos'; }); await f.waitForSelector('.int-abas'); await espera(500);

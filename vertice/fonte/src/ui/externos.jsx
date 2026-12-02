@@ -51,7 +51,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
   }, []);
   return (
     <div className="pagina pg-lista internos externos">
-      <CabPagina titulo="Documentos externos" meta={<SeloTotal n={lista0.length} total={todos.length} unidade={['PDF', 'PDFs']} lendo={lendo} />}>
+      <CabPagina titulo="Documentos externos" meta={<SeloTotal n={lista0.length} total={vistos.length} unidade={['PDF', 'PDFs']} lendo={lendo} />}>
         {pode && destinos.length > 0 && <button type="button" className="btn pg-novo" data-ext-importar onClick={() => setImportar({ pasta: destinos.includes(sub) ? sub : destinos[Math.min(1, destinos.length - 1)] })}><Icone n="importar" />Importar PDF</button>}
       </CabPagina>
       <div className="efl-abas-linha">
@@ -65,7 +65,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
         <div className="efl-ferramentas">{temAlgoParaLimpar(st) && <LimparFiltros tabela="externos" />}</div>
       </div>
       <TabelaArquivos nome="externos" rotulo={'Documentos externos: ' + sub} colunas={colunas} itens={lista} base={base.filter((x) => pastaDe(x) === sub)} unidade={['PDF', 'PDFs']} lendo={lendo} reinicia={sub + '|' + f.q + '|' + f.ordem}
-        vazio={todos.length ? `Nenhum PDF em ${sub}.` : 'Os PDFs que vêm de fora (certificados, laudos, normas, POPs em PDF) ficam aqui, separados pelas 5 pastas. Use "Importar PDF" (ou a foto de um papel).'}
+        vazio={vistos.length ? `Nenhum PDF em ${sub}.` : 'Os PDFs que vêm de fora (certificados, laudos, normas, POPs em PDF) ficam aqui, separados pelas 5 pastas. Use "Importar PDF" (ou a foto de um papel).'}
         detalhe={(x) => dadosDoArquivo(x, cx, { situacoes: [{ tom: x.nuvem && x.nuvem.versao ? 'ok' : '', texto: situacaoNuvem(nuvem, x) }], acoes: [
           { id: 'ver', rotulo: 'Ver o PDF', ic: 'pdf', tipo: 'ouro', fazer: () => setVer(x.id) },
           { id: 'subaba', rotulo: 'Pasta e código', ic: 'renomear', fazer: () => editar(x) },

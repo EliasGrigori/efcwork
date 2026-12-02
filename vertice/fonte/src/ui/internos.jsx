@@ -72,7 +72,7 @@ export function DocsInternos({ fichas, estado, cx, acrescentar, editar, lendo, n
   const recebidos = sub === SUBABA_RECEBIDOS, move = recebidos && (!nuvem || nuvem.pode);
   return (
     <div className={'pagina pg-lista internos' + (move ? ' int-rec' : '')}>
-      <CabPagina titulo="Documentos internos" meta={<SeloTotal n={internos.length} total={todos.length} unidade={['documento', 'documentos']} lendo={lendo} />}>
+      <CabPagina titulo="Documentos internos" meta={<SeloTotal n={internos.length} total={vistos.length} unidade={['documento', 'documentos']} lendo={lendo} />}>
         <button type="button" className="btn pg-novo" data-int-acrescentar onClick={acrescentar}><Icone n="plus" />Pôr um arquivo aqui</button>
       </CabPagina>
       <div className="efl-abas-linha">
@@ -89,7 +89,7 @@ export function DocsInternos({ fichas, estado, cx, acrescentar, editar, lendo, n
       </div>
       {recebidos && lista.length > 0 && <p className="int-receb" data-int-receb>Estes modelos chegaram do Cwork e ficam só neste aparelho. Mova cada um para uma das 5 pastas para ele subir à nuvem e aparecer nos outros aparelhos.</p>}
       <TabelaArquivos nome="internos" rotulo={'Documentos internos: ' + sub} colunas={colunas} itens={lista} base={base.filter((x) => x.pastaNome === sub)} unidade={['documento', 'documentos']} lendo={lendo} reinicia={sub + '|' + f.q + '|' + f.ordem + '|' + f.tipo}
-        vazio={todos.length ? (internos.length ? `Nada em ${sub}.` : 'Nenhum documento com esse filtro.') : 'Ponha aqui as etiquetas, fichas, formulários, fluxogramas e POPs que vão para o Cwork: "Pôr um arquivo aqui" ou, com o arquivo aberto, Arquivo › Documento interno.'}
+        vazio={vistos.length ? (internos.length ? `Nada em ${sub}.` : 'Nenhum documento com esse filtro.') : 'Ponha aqui as etiquetas, fichas, formulários, fluxogramas e POPs que vão para o Cwork: "Pôr um arquivo aqui" ou, com o arquivo aberto, Arquivo › Documento interno.'}
         detalhe={(x) => {
           const e = situacaoInterno(estado, x);
           const erroN = nuvem && nuvem.erro ? nuvem.erro(x.id) : null;
