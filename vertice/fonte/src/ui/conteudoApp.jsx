@@ -1,0 +1,31 @@
+/* Vértice Docs v0.6.103 (item 10 do pacote de 01/12): qual tela vai no meio do app, pela rota. Tirado do App.jsx sem mudar o código.
+   q: o que o App passa a cada desenho. */
+import { DocsExternos } from './externos.jsx';
+import { DocsInternos } from './internos.jsx';
+import { EditorEmBreve, EmBreve, Inicio, ListaDoTipo, Lixeira } from './paginas.jsx';
+import { Planilha } from '../planilha/Planilha.jsx';
+import { Quadro } from '../quadro/Quadro.jsx';
+import { TIPOS } from '../nucleo/modelo.js';
+import { TelaEtiquetas, TelaPedido } from '../ponte/camposUi.jsx';
+import { irPara } from './comum.jsx';
+
+export function conteudoDaRota(q) {
+  const { aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota } = q;
+  let conteudo;
+  if (aberto) {
+    const t = aberto.arquivo.ficha.tipo;
+    conteudo = t === 'postits'
+      ? <Quadro key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
+      : t === 'planilha'
+        ? <Planilha key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
+        : <EditorEmBreve tipo={t} />;
+  } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true" />;
+  else if (pidPedido && /^et/.test(pidPedido)) conteudo = <TelaEtiquetas key={pidPedido} pid={pidPedido.slice(2)} banco={banco} fichas={fichas} avisar={avisar} />; /* v0.6.78 (etapa 3): etiquetas das amostras */
+  else if (pidPedido) conteudo = pidPedido === 'local' && !ponte.pedidoLocal ? <div className="pagina" aria-busy="true" /> : <TelaPedido key={pidPedido} pid={pidPedido} local={pidPedido === 'local' ? ponte.pedidoLocal : null} banco={banco} avisar={avisar} aoSair={(doc) => irPara(pidPedido === 'local' ? (ponte.pedidoLocal.semMenus ? 'documento/' : 'arq/') + ponte.pedidoLocal.docId : doc ? 'documento/' + doc : '')} />;
+  else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
+  else if (TIPOS[rota]) conteudo = <ListaDoTipo tipo={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
+  else if (rota === 'lixeira') conteudo = <Lixeira fichas={fichas} lendo={lendo} cx={cx} />;
+  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas') conteudo = <EmBreve qual={rota} />;
+  else conteudo = <Inicio fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
+  return conteudo;
+}
