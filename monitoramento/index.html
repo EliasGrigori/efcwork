@@ -912,6 +912,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .mon-ab .btn.sm{height:44px;flex:none}
 .sh-f .lin+.lin{margin-top:8px}
 .caixa .row small.er{color:var(--acr)}
+@media (pointer:coarse){.caixa .row .btn{min-height:44px}} /* v0.7.2 · crítico: Tentar de novo com 44 px no toque */
 .leg .tag{color:var(--atx2)}
 /* v0.4.1 · quadros do mapa (Leaflet) e zoom dentro da regra de durações */
 .leaflet-fade-anim .leaflet-tile{transition:opacity .25s linear}
@@ -1138,7 +1139,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.1';
+const VERSAO = '0.7.2';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -2295,6 +2296,7 @@ const Dados = (function () {
        por talhão, só o que é do Monitoramento (desenho, ruas, prazo...); o cadastro sempre vence. Talhão novo, apagar e mudar
        código, hectares, cultura ou situação recusam: isso é no Cwork. */
     const ponte = op.ponte || null; let talPonte = null;
+    const nuvem = op.nuvem || null; /* v0.7.2: a porta do Cwork com 'nuvem' (lê e grava mon_*) */
     function ponteTalhoes(base) {
       let rem = null, off = null; const ov = {}, obsP = []; /* ov: o que está no aparelho, por id (atualizado na hora, sem esperar o watch: revisor 9) */
       const tira = o => { const x = {}; Object.keys(o || {}).forEach(k => { if (DO_APARELHO(k)) x[k] = o[k]; }); return x; }; /* revisor 5: lista fechada (só o desenho) */
@@ -2329,6 +2331,28 @@ const Dados = (function () {
     function col(nome, cru) {
       if (COLECOES.indexOf(nome) < 0) throw new Error('coleção desconhecida: ' + nome);
       if (ponte && nome === 'talhoes' && !cru) return talPonte || (talPonte = ponteTalhoes(col('talhoes', true)));
+      /* v0.7.2 · gravar na nuvem: dentro do Cwork novo, as coleções mon_* vão pela porta (o Cwork grava no Firestore com o login
+         de quem entrou). O talhão continua como na v0.7.0: cadastro do Cwork + o desenho guardado no aparelho (vai para a nuvem
+         na v0.7.3). Visitas, anotações e pontos fixos passam pela caixa de saída (app.js): a nuvem recusando, nada se perde. */
+      if (nuvem && nome !== 'talhoes') {
+        const vem = p => Promise.resolve(p); /* a promessa vem do Cwork (outra janela): embrulha numa daqui */
+        return {
+          watch(cb) {
+            let viu = false; const off = nuvem.watch(nome, l => { viu = true; if (op.aoAceitar) try { op.aoAceitar(nome); } catch (e) {} cb(Array.isArray(l) ? l : []); }, cod => { if (op.aoRecusar) try { op.aoRecusar(nome, cod); } catch (e) {} if (!viu) { viu = true; cb([]); } });
+            /* a tela recarregou ou fechou: o Cwork para de ouvir por esta tela (como nos talhões, revisor 3 da v0.7.0) */
+            const tira = () => { try { if (typeof off === 'function') off(); } catch (e) {} }; try { window.addEventListener('pagehide', tira); } catch (e) {}
+            return () => { try { window.removeEventListener('pagehide', tira); } catch (e) {} tira(); };
+          },
+          add(o, rot) { const id = uid(); const p = this.set(id, o, rot); p.docId = id; return p; },
+          set(id, o, rot) { const d = limpa(o); delete d.id; const p = entra(rot || nome, vem(nuvem.set(nome, id, d, op.uid)).then(() => id), { op: 'set', col: nome, id: id, doc: d }); p.docId = id; p.gravado = p; return p; },
+          update(id, patch, rot) { const d = limpa(patch); const p = entra(rot || nome, vem(nuvem.update(nome, id, d, op.uid)), { op: 'update', col: nome, id: id, doc: d }); p.gravado = p; return p; },
+          lote(docs, rot) { const l = (docs || []).filter(x => x && x.id).map(x => limpa(x)); const q = entra(rot || nome, Promise.all(l.map(x => { const d = Object.assign({}, x); delete d.id; return vem(nuvem.set(nome, x.id, d, op.uid)); })).then(() => l.length)); q.gravado = q; return q; },
+          quantos() { return vem(nuvem.all(nome)).then(l => (l || []).length); },
+          remove(id) { tiraCarga(nome, id); return vem(nuvem.remove(nome, id, op.uid)); },
+          get(id) { return vem(nuvem.get(nome, id)); },
+          all() { return vem(nuvem.all(nome)).then(l => l || []); }
+        };
+      }
       if (fdb) {
         const c = () => fdb.collection(NA_NUVEM[nome] || PREFIXO + nome);
         const doc = d => Object.assign({ id: d.id }, d.data());
@@ -3410,7 +3434,7 @@ I.mapa = n => { MED.on = false; MED.g = null; if (n) n._fim = () => { euDesliga(
 const PASSOS_DIAS = [0, 3, 5, 7, 10, 14, 21, 30, 45, 60];
 function mudaLimDias(d) {
   const k = PASSOS_DIAS.indexOf(limDias()), i = Math.max(0, Math.min(PASSOS_DIAS.length - 1, (k < 0 ? 0 : k) + d)), n = PASSOS_DIAS[i]; if (n === limDias()) return;
-  const g = Object.assign({}, D.cfg); delete g.usuario; delete g.srv; g.limiteDias = n; D.cfg.limiteDias = n; DB.col('config').set('geral', g, 'Limite de dias'); refGeral();
+  const g = Object.assign({}, D.cfg); delete g.usuario; delete g.srv; g.limiteDias = n; D.cfg.limiteDias = n; if (nvPodeFazenda()) nvCfg(g, { limiteDias: n }, 'Limite de dias'); refGeral(); /* v0.7.2: o colaborador muda só na tela dele */
 }
 const refGeral = () => { if (S.mapa && $('#fsum')) { filtroGeral(); desenhaGeral(); avisoAberta(); } };
 
@@ -3678,7 +3702,7 @@ function fotosGuardadas(p, vid) {
    do navegador (Web Locks), que se solta sozinha quando a visita acaba ou a aba fecha (mesmo com o app no fundo). Antes de
    começar, continuar ou descartar, o app pergunta se outra aba está com a trava. Sem a Web Locks (navegador antigo), fica como antes. */
 /* revisor D: a demonstração e o app da fazenda (mesmo endereço) têm travas separadas */
-const travaNome = () => 'monitoramento-visita:' + (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || 'demo') : 'nuvem');
+const travaNome = () => 'monitoramento-visita:' + (Mon.modoLocal || Mon.ponte ? ((Mon.op && Mon.op.banco) || 'demo') : 'nuvem');
 const temLocks = () => typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function';
 let TRAVA_SEGURA = false; /* revisor C: seLivre já pegou a trava e está abrindo a visita */
 /* pega a trava para a visita aberta agora (I.monitorar). Revisor B: se a concessão chega depois de a pessoa já ter saído
@@ -3921,7 +3945,7 @@ const notasOrd = () => D.notas.slice().sort((a, b) => (a.data < b.data ? 1 : -1)
 /* v0.6.29 · ITEM 475: o estado escrito, no lugar do ícone da nuvem. Sem login nada sai do celular (ITEM 452). */
 const notaEspera = n => DB.fila.lista().some(x => x.carga && x.carga.col === 'notas' && x.carga.id === n.id);
 const notaEstado = n => (Mon.modoLocal ? 'salva só neste celular' + (n.avisar ? (Mon.ponte ? ' (o aviso à equipe sai quando a nuvem estiver ligada)' : ' (o aviso à equipe precisa de login)') : '') /* v0.7.0 · revisor 11 */ : notaEspera(n) ? 'esperando internet' : 'enviada' + (n.avisar ? ' · equipe avisada' : ''));
-const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + fmtD(n.data) + ' · ' + esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : '') + ' · ' + notaEstado(n) + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
+const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + [fmtD(n.data), esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : ''), notaEstado(n)].filter(Boolean).join(' · ') /* v0.7.2 · crítico: sem dois pontos seguidos sem local */ + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
 T.notas = () => '<div class="tela" data-s="notas">' + topoRaiz('Anotações', 'Ocorrências com assunto e aviso') + '<div class="lista" id="nl">' + notasLista() + '</div><div class="rodape"><button class="btn pr" data-act="novaNota">' + ico('mais') + 'Nova anotação</button></div><div class="sheet cheia" id="sh"></div></div>';
 let NF = { fotos: [], loc: null };
 function formNota() {
@@ -3934,13 +3958,13 @@ function formNota() {
 function salvarNota() {
   const as = $('#n-ass').value.trim(); if (!as) { toast('Escreva o assunto da anotação'); $('#n-ass').focus(); return; }
   const doc = { assunto: as, areaId: NF.loc, data: hojeStr(), avisar: $('#n-av').classList.contains('on'), texto: $('#n-txt').value.trim(), fotos: NF.fotos, autor: usuario() };
-  DB.col('notas').add(doc, 'Anotação: ' + as); voltar(); toast('Anotação salva');
+  nvGrava('notas', doc, 'Anotação: ' + as).catch(() => toast('A anotação não foi guardada: tente de novo')); voltar(); toast('Anotação salva'); /* v0.7.2: na nuvem, pela caixa */
 }
 
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(Mon.ponte && m[0] === 'piv')).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(Mon.ponte && m[0] === 'piv') && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
 /* v0.6.29 · ITEM 468: Sobre, com a conferência da última visita (antes era um botão no Finalizar) */
@@ -3952,12 +3976,12 @@ T.sobre = () => { const cf = conferencia(); return '<div class="tela" data-s="so
 /* com login, "sem sinal" é o do próprio celular; sem login, só o simulado da demonstração (revisor da v0.6.28) */
 const temSinal = () => DB.online.get() && (Mon.modoLocal || navigator.onLine !== false);
 /* v0.6.24 · ITEM 452: sem login (demonstração e, por enquanto, dentro do Cwork) nada vai para a nuvem: a tela não pode dizer "Conectado" */
-const syncSub = () => (Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (temSinal() ? 'Conectado' : 'Sem sinal: guardando no celular'));
+const syncSub = () => (Mon.recusou ? 'A nuvem recusou: guardando no celular' : Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (temSinal() ? 'Conectado' : 'Sem sinal: guardando no celular'));
 T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
   (loc && !Mon.ponte ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
   copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? (Mon.ponte ? 'Dentro do Cwork, por enquanto, só os talhões vêm da nuvem: o resto fica salvo só neste celular. Faça a cópia de segurança de vez em quando.' : 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.') : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · por que uma visita guardada ainda não saiu; com erro, há "Tentar de novo" */
-const MOTIVO = { grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Sem permissão para enviar', unavailable: 'Sem sinal' };
+const MOTIVO = { grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Não enviada: a nuvem recusou. Fica neste celular', unavailable: 'Sem sinal', 'so-lider': 'Só o Líder ou o Administrador muda isso', 'sem-acesso': 'Sem acesso ao Monitoramento', 'outra-pessoa': 'Outra pessoa entrou no Cwork: sai quando você voltar' };
 I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
 /* v0.6.3 · quanto o app ocupa no celular e quanto o navegador deixa usar (as fotos da visita em aberto agora usam esse espaço) */
 const tamTxt = b => (b >= 1e9 ? virg(b / 1e9, 1) + ' GB' : b >= 1e6 ? virg(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
@@ -3990,7 +4014,7 @@ function refCaixa() {
   if (!SAIDA) { poe([]); return; }
   SAIDA.lista().then(l => poe(l.sort((x, y) => (x.em < y.em ? -1 : 1))), () => poe([], true));
 }
-function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Visita enviada') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
+function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Enviado') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
 function refFila() { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); /* revisor R4 */ refCaixa(); refSync(); const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); }
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
@@ -5008,7 +5032,7 @@ const pontoAvisoCult = a => a && a.cultura && D.pragas.some(p => (p.culturas || 
 const culturasTxt = p => { const l = p.culturas || []; return !l.length ? 'todas as culturas' : l.length <= 2 ? l.join(', ') : l[0] + ' e mais ' + (l.length - 1); };
 const semLimite = p => !Sev.naoPinta(p) && (p.indicadores || []).length > 0 && !Sev.contam(p, 'padrao').length;
 T.prg = () => '<div class="tela" data-s="prg">' + topo('Pragas', 'Cadastro e limites') + '<div class="prg-fl" id="pfl">' + prgFiltroHTML() + '</div><div class="lista" id="pl">' + prgLista() + '</div>' +
-  '<div class="rodape r3"><button class="btn" data-act="catAbre">' + ico('livro') + 'Do catálogo</button><button class="btn" data-act="impAbre">' + ico('importar') + 'Importar</button><button class="btn pr" data-act="novaPraga">' + ico('mais') + 'Nova praga</button></div><div class="sheet cheia" id="sh"></div>' +
+  (nvPodeFazenda() ? '<div class="rodape r3"><button class="btn" data-act="catAbre">' + ico('livro') + 'Do catálogo</button><button class="btn" data-act="impAbre">' + ico('importar') + 'Importar</button><button class="btn pr" data-act="novaPraga">' + ico('mais') + 'Nova praga</button></div>' : '') /* v0.7.2: o colaborador não vê o que não pode usar */ + '<div class="sheet cheia" id="sh"></div>' +
   '<input type="file" id="prg-ft" accept="image/*" hidden><input type="file" id="imp-arq" accept=".json,application/json" hidden></div>';
 function prgFiltroHTML() {
   const cs = culturasTodas().filter(c => D.pragas.some(p => (p.culturas || []).some(x => Catalogo.canon(x) === Catalogo.canon(c))));
@@ -5025,7 +5049,7 @@ function prgLista() {
   /* revisor A4: o filtro mostra o que aparece no Ponto daquela cultura (inclui as que valem para todas) */
   const l = D.pragas.filter(p => (PRG.cult === 'Todas' || Catalogo.daCultura(p, PRG.cult)) && (!b || semAcento(p.nome + ' ' + (p.cientifico || '')).indexOf(b) >= 0) && (PRG.sit === 'todas' || prgSit(p)[PRG.sit]))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  if (!D.pragas.length) return '<div class="vazio-prg">Nenhuma praga cadastrada. Use <b>Do catálogo</b> para trazer as pragas de uma cultura.</div>';
+  if (!D.pragas.length) return '<div class="vazio-prg">' + (nvPodeFazenda() ? 'Nenhuma praga cadastrada. Use <b>Do catálogo</b> para trazer as pragas de uma cultura.' : 'Nenhuma praga cadastrada. Quem cadastra é o Líder ou o Administrador.') + '</div>';
   if (!l.length) return '<div class="vazio-prg">Nenhuma praga encontrada.</div>';
   return doDiaLinha() + l.map(p => '<button class="row" data-act="prgAb" data-v="' + esc(p.id) + '">' + (p.foto ? '<img class="prg-mi" src="' + esc(p.foto) + '" alt="">' : '') + '<div class="g"><b>' + esc(p.nome) + '</b><small>' + esc((p.categoria || '') + ' · ' + culturasTxt(p)) + '</small></div>' +
     prgSelos(p) + ico('dir', 'sp') + '</button>').join('');
@@ -5106,7 +5130,7 @@ function abrirPraga(id) {
     '<div class="kv"><span>Categoria</span><b>' + esc(p.categoria || '') + '</b><span>Culturas</span><b>' + esc(culturasTxt(p).replace(/^t/, 'T')) + '</b></div>' +
     prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Limites de Controle e Dano', { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
     (p.obs ? '<div class="prg-obs"><b>Observação</b><p>' + esc(p.obs) + '</p></div>' : '') + fonte + prgHistResumo(p) + '</div>' +
-    '<div class="rodape"><button class="btn" data-act="prgFoto" data-v="' + esc(p.id) + '">' + ico('cam') + (p.foto ? 'Trocar foto' : 'Pôr foto') + '</button><button class="btn pr" data-act="prgEd" data-v="' + esc(p.id) + '">' + ico('lapis') + 'Editar</button></div>');
+    (nvPodeFazenda() ? '<div class="rodape"><button class="btn" data-act="prgFoto" data-v="' + esc(p.id) + '">' + ico('cam') + (p.foto ? 'Trocar foto' : 'Pôr foto') + '</button><button class="btn pr" data-act="prgEd" data-v="' + esc(p.id) + '">' + ico('lapis') + 'Editar</button></div>' : '')); /* v0.7.2 */
 }
 /* ---- foto da praga (ITEM 376): reduzida como a do ponto, mas menor (lado de 640 px), porque viaja com o cadastro ---- */
 let FOTO_PRG = null;
@@ -5445,7 +5469,7 @@ function doDiaAbre() {
 function doDiaMarca(t) { const id = t.dataset.v; if (DDIA.has(id)) DDIA.delete(id); else DDIA.add(id); t.classList.toggle('on', DDIA.has(id)); t.setAttribute('aria-checked', DDIA.has(id)); }
 function doDiaOk() {
   const k = Catalogo.canon(PRG.cult), novo = Object.assign({}, (D.cfg || {}).doDia || {}); if (DDIA.size) novo[k] = [...DDIA]; else delete novo[k];
-  const gr = Object.assign({}, D.cfg); delete gr.usuario; delete gr.srv; gr.doDia = novo; D.cfg.doDia = novo; DB.col('config').set('geral', gr, 'Pragas do dia'); /* revisor R4: como em Pontos da visita (set com a cópia) */ voltar(); prgRefaz(true); toast(DDIA.size ? (DDIA.size === 1 ? '1 praga do dia' : DDIA.size + ' pragas do dia') + ' na ' + PRG.cult : 'Todas as pragas abrem no Ponto da ' + PRG.cult);
+  const gr = Object.assign({}, D.cfg); delete gr.usuario; delete gr.srv; gr.doDia = novo; D.cfg.doDia = novo; nvCfg(gr, { doDia: novo }, 'Pragas do dia'); /* revisor R4: como em Pontos da visita (set com a cópia) */ voltar(); prgRefaz(true); toast(DDIA.size ? (DDIA.size === 1 ? '1 praga do dia' : DDIA.size + ' pragas do dia') + ' na ' + PRG.cult : 'Todas as pragas abrem no Ponto da ' + PRG.cult);
 }
 /* resumo da amostragem no Finalizar (só avisa) */
 function amostraFinal() {
@@ -5478,7 +5502,7 @@ function amosPasso(k, d) {
   /* regra 16: toda mudança fica registrada (antes, depois, quem e quando); a lista só cresce */
   const h = (Array.isArray(D.cfg.amostragemHist) ? D.cfg.amostragemHist : []).concat([{ em: new Date().toISOString(), quem: usuario(), campo: k === 'ha' ? 'haPorPonto' : 'metrosEntre', antes: atual, depois: n }]);
   g.amostragemHist = h; D.cfg.amostragemHist = h;
-  DB.col('config').set('geral', g, 'Pontos da visita'); const f = $('#amf'); if (f) f.innerHTML = amosHTML();
+  nvCfg(g, k === 'ha' ? { haPorPonto: n, amostragemHist: h } : { metrosEntre: n, amostragemHist: h }, 'Pontos da visita'); const f = $('#amf'); if (f) f.innerHTML = amosHTML();
 }
 
 /* ===== telas12.js ===== */
@@ -5984,7 +6008,7 @@ const BATV = { api: false, nivel: null, carregando: false, tela: null, faixa: nu
 const BAT_CHAVE = 'monitoramento-bateria';
 const batFeita = () => { try { const o = JSON.parse(localStorage.getItem(BAT_CHAVE) || 'null'); return o && (o.feita === 15 || o.feita === 10) ? o.feita : null; } catch (e) { return null; } };
 const batMarca = f => { try { if (f == null) localStorage.removeItem(BAT_CHAVE); else localStorage.setItem(BAT_CHAVE, JSON.stringify({ feita: f, em: Date.now() })); } catch (e) {} };
-const modoCopia = () => (Mon.ponte ? 'cwork' : Mon.modoLocal ? 'demonstracao' : 'nuvem') /* v0.7.0 */, bancoCopia = () => (Mon.modoLocal ? ((Mon.op && Mon.op.banco) || Dados.BANCO_LOCAL) : 'nuvem' + projetoNuvem());
+const modoCopia = () => (Mon.ponte ? 'cwork' : Mon.modoLocal ? 'demonstracao' : 'nuvem') /* v0.7.0 */, bancoCopia = () => (Mon.modoLocal || Mon.ponte ? ((Mon.op && Mon.op.banco) || Dados.BANCO_LOCAL) : 'nuvem' + projetoNuvem());
 /* revisor K: no modo nuvem, a cópia leva o projeto do Firebase (cópia de outra fazenda não entra) */
 const projetoNuvem = () => { try { const f = Mon.op && Mon.op.fdb, o = f && f.app && f.app.options; return o && o.projectId ? ':' + o.projectId : ''; } catch (e) { return ''; } };
 
@@ -6006,6 +6030,7 @@ async function montaCopia() {
 }
 /* v0.6.24 · ITEM 452: sem login nada vai para a nuvem; a cópia leva tudo o que está no celular (todas as coleções) */
 async function tudoParaCopia() {
+  if (Mon.nuvem) { try { return { talhoes: await DB.col('talhoes').all() }; } catch (e) { throw new Error('não deu para ler o desenho dos talhões. Tente de novo'); } } /* v0.7.2: na nuvem, só o desenho ainda mora no celular */
   if (!Mon.modoLocal) return null; const td = {};
   for (const n of Dados.COLECOES) { try { td[n] = await DB.col(n).all(); } catch (e) { throw new Error('não deu para ler o que está guardado no celular. Tente de novo'); } }
   return td;
@@ -6099,7 +6124,11 @@ async function devolverCopia() {
   let vis = 0, ab = '', fl = 0, falhou = 0, td = 0, tr = 0; const ja = (col, id) => DB.col(col).get(id).then(x => !!x, () => false);
   /* 0. tudo o que estava no celular (formato 2, sem login): volta o que falta; o diferente só se a pessoa ligou "Trocar";
      revisor A11: uma gravação por coleção (DB.col().lote); revisor A3: espera só a gravação no aparelho (.gravado), não o "sem sinal" simulado */
-  if (c.tudo) for (const col of Object.keys(c.tudo)) { if (Dados.COLECOES.indexOf(col) < 0) continue; const vai = []; let nf = 0, nt = 0;
+  /* v0.7.2 · revisor 6: na nuvem, a cópia não escreve por cima do que é da fazenda toda (pragas, configuração, pivôs, estruturas):
+     volta o desenho dos talhões e, pela caixa, as visitas, anotações e pontos fixos que a nuvem não tem */
+  if (c.tudo && Mon.nuvem) for (const col of NV_CAIXA) { const naCx = {}; try { (await SAIDA.lista()).forEach(x => { naCx[x.col + '/' + x.id] = 1; }); } catch (e) {}
+    for (const x of (c.tudo[col] || [])) { if (!x || !x.id || naCx[col + '/' + x.id] || await ja(col, x.id)) continue; const d = Object.assign({}, x); delete d.id; try { await SAIDA.guardar(x.id, col, d, 'Cópia'); td++; } catch (e) { falhou++; } } }
+  if (c.tudo) for (const col of Object.keys(c.tudo)) { if (Dados.COLECOES.indexOf(col) < 0 || (Mon.nuvem && col !== 'talhoes')) continue; const vai = []; let nf = 0, nt = 0;
     for (const x of c.tudo[col]) { let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) { if (Mon.ponte && col === 'talhoes') continue; /* v0.7.0 · revisor 5: talhão que não existe no Cwork não volta (nem conta) */ vai.push(x); nf++; } else if (troca && estavel(y) !== estavel(x)) { vai.push(x); nt++; } }
     if (!vai.length) continue; try { const q = DB.col(col).lote(vai, 'Cópia'); await (q.gravado || q); td += nf; tr += nt; } catch (e) { falhou += vai.length; } }
   const naCaixa = {}; try { (await SAIDA.lista()).forEach(x => { naCaixa[x.id] = 1; }); } catch (e) {}
@@ -6200,10 +6229,90 @@ function batPronta(msg, parado) {
 }
 async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(); }
 
+/* ===== nuvem.js ===== */
+/* Monitoramento · nuvem.js — v0.7.2 · gravar na nuvem (Etapa 8 do PLANO-MONITORAMENTO-NO-CWORK). Prefixo: Nv.
+   Decidido por questionário em 01/12/2026 19:5x:
+   - quem tem o Monitoramento vê o que todos gravaram (visitas, anotações, pontos fixos);
+   - pragas, configuração, histórico, pivôs e estruturas só o Líder ou o Administrador mudam (o Cwork e as regras barram;
+     aqui as telas avisam antes, para ninguém preencher à toa);
+   - o que já estava só neste celular (v0.7.0 e v0.7.1) sobe sozinho UMA vez; o banco antigo do celular não é apagado;
+   - fotos continuam dentro da visita (limite de 1 MB); fotos em registro próprio ficam para outra versão.
+   Só vale dentro do Cwork novo (porta com o recurso 'nuvem'). Sem ele, tudo como na v0.7.0 (só neste celular). */
+const NV_CAIXA = ['visitas', 'notas', 'fixos'];
+const NV_LIDER = ['pragas', 'config', 'historico', 'pivos', 'estruturas'];
+const NV_SO_LIDER_TXT = 'Só o Líder ou o Administrador muda isso no Monitoramento';
+/* o que muda a fazenda toda (pragas, Pragas do dia, estruturas, divisas do pivô) */
+const NV_ACOES_LIDER = ['novaPraga', 'salvaPraga', 'prgEd', 'prgFoto', 'prgFotoTira', 'catAbre', 'catAdd', 'impAbre', 'impGrava', 'prgConf', 'prgSemLim', 'doDiaAbre', 'fzNova', 'fzEdita', 'fzApaga', 'fzApagaOk', 'fzContorno', 'pfDiv'];
+const NV_TELAS_LIDER = ['faz', 'amos'];
+const nvPodeFazenda = () => !Mon.nuvem || !!Mon.lider;
+/* a porta do Cwork que grava na nuvem (Cwork v0.6.70 em diante) */
+const nvDaPorta = pc => { try { return pc && pc.nuvem && pc.recursos && Array.prototype.indexOf.call(pc.recursos, 'nuvem') >= 0 ? pc.nuvem : null; } catch (e) { return null; } };
+/* a nuvem recusou ler (regras mon_* ainda não coladas no Firebase): avisa uma vez; o que for gravado espera na caixa */
+function nvRecusou(nome, cod) {
+  if (cod !== 'permission-denied' || Mon.recusou) return;
+  Mon.recusou = true; toast('A nuvem recusou o Monitoramento (falta liberar o acesso no Firebase). O que você gravar fica neste celular e sobe depois.');
+  try { refFila(); } catch (e) {}
+}
+/* revisor 15: colaram as regras com o app aberto: a nuvem voltou a entregar */
+function nvAceitou() { if (!Mon.recusou) return; Mon.recusou = false; try { refFila(); } catch (e) {} }
+/* anotação e ponto fixo: na nuvem, pela caixa de saída (como a visita); fora dela, direto no banco do celular */
+function nvGrava(col, doc, rot) {
+  if (Mon.nuvem && SAIDA) { const id = DB.novoId(); return SAIDA.guardar(id, col, doc, rot).then(() => id); }
+  return Promise.resolve(DB.col(col).add(doc, rot));
+}
+/* o que estava só neste celular (banco da pessoa, v0.7.0 e v0.7.1) sobe uma vez. Só vai o que a nuvem ainda não tem e o que
+   não está na caixa; visitas, anotações e pontos fixos pela caixa (com o mesmo número: nada repete); o resto só se for Líder.
+   Revisor 1: a leitura do banco antigo que FALHA (celular lento, outra aba) não conta como "vazio": para e tenta na próxima vez.
+   Revisor 2: a marca é por coleção; o que a pessoa ainda não pode mandar (pragas de quem não é Líder) fica esperando.
+   Sem conseguir ler a nuvem (recusou, sem sinal), tenta de novo na próxima vez que o app abrir. */
+const nvMarca = col => 'monitoramento-subiu:' + col + SUF_LOCAL;
+async function nvSobeCelular(banco) {
+  if (!banco) return null; const g = Dados.guardaIDB(banco); if (!g) return null;
+  const cols = NV_CAIXA.concat(Mon.lider ? NV_LIDER : []).filter(c => { try { return !localStorage.getItem(nvMarca(c)); } catch (e) { return false; } });
+  if (!cols.length) return null;
+  let caixa = []; try { caixa = await SAIDA.lista(); } catch (e) { return null; }
+  const naCaixa = {}; caixa.forEach(x => { naCaixa[x.col + '/' + x.id] = 1; });
+  let n = 0;
+  for (const col of cols) {
+    const cru = await g.ler(Dados.PREFIXO + col); /* undefined = nunca gravou; null = a leitura falhou (guardaIDB) */
+    if (cru === null) break;
+    const loc = Array.isArray(cru) ? cru : [];
+    let tem = {}; if (loc.length) { try { (await DB.col(col).all()).forEach(x => { tem[x.id] = 1; }); } catch (e) { break; } }
+    let falhou = 0;
+    for (const x of loc) {
+      if (!x || !x.id || tem[x.id] || naCaixa[col + '/' + x.id]) continue;
+      const d = Object.assign({}, x); delete d.id;
+      try {
+        if (NV_CAIXA.indexOf(col) >= 0) { const a = col === 'visitas' && typeof area === 'function' ? area(x.areaId) : null; await SAIDA.guardar(x.id, col, d, col === 'visitas' ? 'Visita ' + (a ? a.nome : '') : col === 'notas' ? 'Anotação: ' + (x.assunto || '') : 'Ponto fixo ' + (x.nome || '')); }
+        else await DB.col(col).set(x.id, d, 'Deste celular');
+        n++;
+      } catch (e) { falhou++; }
+    }
+    if (!falhou) try { localStorage.setItem(nvMarca(col), new Date().toISOString()); } catch (e) {}
+  }
+  if (n) toast(n + (n === 1 ? ' registro que estava só neste celular foi' : ' registros que estavam só neste celular foram') + ' para a nuvem');
+  try { refFila(); } catch (e) {}
+  return { n: n };
+}
+/* revisor 3 e 8: a configuração da fazenda é um documento só ("geral"). Na nuvem grava só o campo que mudou (dois Líderes mudando
+   coisas diferentes não apagam um ao outro) e avisa se a nuvem recusar (a tela volta ao que está na nuvem). */
+function nvCfg(g, campos, rot) {
+  const falhou = e => { toast('A configuração não foi para a nuvem: ' + (MOTIVO[(e && e.code) || ''] || 'tente de novo')); };
+  if (!Mon.nuvem || !D.cfgTem) return Promise.resolve(DB.col('config').set('geral', g, rot)).catch(falhou);
+  return Promise.resolve(DB.col('config').update('geral', campos, rot)).catch(e => ((e && e.code) === 'not-found' ? DB.col('config').set('geral', g, rot) : Promise.reject(e))).catch(falhou);
+}
+/* o colaborador não vê os botões do que não pode usar (regra do Elias de 09/11: o que não tem permissão some); o aviso do clique fica de reserva */
+function nvMarcaTela() {
+  try {
+    document.documentElement.classList.toggle('nv-colab', !nvPodeFazenda());
+    if (!document.getElementById('nv-css')) { const st = document.createElement('style'); st.id = 'nv-css'; st.textContent = NV_ACOES_LIDER.map(a => '.nv-colab [data-act="' + a + '"]').join(',') + '{display:none!important}'; document.head.appendChild(st); }
+  } catch (e) {}
+}
+
 /* ===== app.js ===== */
 /* Monitoramento · app.js — eventos, início e ponto de integração. Prefixo: Mon.
    Standalone: abre sozinho no modo local (demonstração). No EFCwork: Monitoramento.iniciar({ fdb, usuario, serverTimestamp, raiz }). */
-const Mon = { modoLocal: true, ponte: false };
+const Mon = { modoLocal: true, ponte: false, nuvem: false, lider: false, recusou: false };
 let SAIDA = null; /* caixa de saída das visitas (saida.js) */
 function fecharDDs(salvo) { $$('.dd.open').forEach(d => { if (d !== salvo && !(salvo && d.contains(salvo))) { d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); } }); }
 function setDD(id, v) {
@@ -6251,6 +6360,8 @@ function descartaOkAcao() { const outra = S.retOutra && area(S.retOutra); S.retO
 function retomaAbAcao() { const g = guardada(); if (g) { layers.length = 0; S.stack.push({ t: 'monitorar', p: { id: g.areaId, retomar: true } }); mostrar(1); } else avisoAberta(); }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
+  /* v0.7.2: na nuvem, o que muda a fazenda toda é do Líder ou do Administrador (avisa antes de abrir) */
+  if (t && !nvPodeFazenda() && (NV_ACOES_LIDER.indexOf(t.dataset.act) >= 0 || (t.dataset.act === 'go' && NV_TELAS_LIDER.indexOf(t.dataset.v) >= 0))) { e.preventDefault(); toast(NV_SO_LIDER_TXT); return; }
   if (!t) { if (!e.target.closest('.dd')) fecharDDs(); return; }
   const a = t.dataset.act, v = t.dataset.v;
   if (a === 'monit' || a === 'retoma' || a === 'retomaAb' || a === 'retDescartaOk' || a === 'euVai' || a === 'centra') Rumo.pedir(); /* v0.6.6: a bússola do iPhone só liga com permissão, pedida num toque */
@@ -6370,7 +6481,7 @@ document.addEventListener('click', e => {
   if (a === 'fzApagaOk') { fazApaga(v, true); return; }
   if (a === 'descarta') { layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
   if (a === 'ptipo') { FX.tipo = v; $$('.pfsel').forEach(b => b.classList.toggle('on', b === t)); return; }
-  if (a === 'salvaFixo') { DB.col('fixos').add({ tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')); voltar(); S.mapa.fixos(D.fixos, iconeFixo); toast('Ponto fixo salvo'); return; }
+  if (a === 'salvaFixo') { nvGrava('fixos', { tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')).catch(() => toast('O ponto fixo não foi guardado: tente de novo')); voltar(); S.mapa.fixos(D.fixos, iconeFixo); toast('Ponto fixo salvo'); return; }
   if (a === 'novaPraga') { formPraga(); return; }
   if (a === 'prgEd') { const pg = D.pragas.find(x => x.id === v); if (pg) formPraga(pg); return; } if (a === 'prgFoto') { prgFoto(v); return; } if (a === 'prgFotoTira') { prgFotoTira(v); return; } /* v0.6.13 */
   if (a === 'pgCult') { pgCultTroca(v); return; } if (a === 'pgCultMais') { PG.todasC = true; const w = $('#pg-cs'); if (w) { w.parentNode.outerHTML = pgCultHTML(); entra($('#pg-cs')); } return; } if (a === 'catAbre') { catAbre(); return; } if (a === 'catCult') { catCultura(v); return; } if (a === 'catTg') { catTroca(+v); return; }
@@ -6401,17 +6512,19 @@ function refTela(n) {
   else if (cur.t === 'semana') { const sl = $('#sl'); if (sl) sl.innerHTML = semLista(); } else if (cur.t === 'notas') { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); } else if (cur.t === 'prg') { if (!document.activeElement || document.activeElement.id !== 'prg-b') prgFiltroRefaz(); prgRefaz(); } /* v0.6.13: o filtro de cultura acompanha o cadastro */
 }
 async function iniciar(op) {
-  op = op || {}; Mon.modoLocal = !op.fdb; Mon.ponte = !!op.ponte; Mon.op = op;
-  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { ponte: op.ponte || null, aoAtrasar: () => toast('Os talhões do Cwork ainda não chegaram. Confira a internet: eles aparecem assim que chegarem.'), guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
+  op = op || {}; const nv = op.fdb ? null : nvDaPorta(op.ponte); /* v0.7.2: Cwork novo, a porta grava na nuvem */
+  Mon.nuvem = !!nv; Mon.lider = !!op.lider; Mon.modoLocal = !op.fdb && !nv; Mon.ponte = !!op.ponte; Mon.op = op; nvMarcaTela();
+  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { ponte: op.ponte || null, nuvem: nv, aoRecusar: nvRecusou, aoAceitar: nvAceitou, uid: op.uid || '', aoAtrasar: () => toast('Os talhões do Cwork ainda não chegaram. Confira a internet: eles aparecem assim que chegarem.'), guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
   if (op.usuario) D.cfg.usuario = op.usuario;
   /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
   if (Mon.modoLocal && !Mon.ponte) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
-  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = areasPousio(D.talhoes); /* v0.6.25 */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
+  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); D.cfgTem = !!g; /* v0.7.2: nvCfg */ } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = areasPousio(D.talhoes); /* v0.6.25 */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); tiraAbertura(); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria(), saiu: () => refCaixa() }); SAIDA.reenviar();
+  if (Mon.nuvem) setTimeout(() => { nvSobeCelular(op.banco).catch(e => console.warn('subir', e)); }, 1500); /* v0.7.2: o que estava só neste celular sobe uma vez */
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
   /* manda de novo quando o sinal volta; e o aviso do mapa acompanha o que outra aba guardou */
@@ -6427,7 +6540,7 @@ window.Monitoramento = { iniciar, versao: typeof VERSAO !== 'undefined' ? VERSAO
    Com alguém que pode: os talhões do Cwork e um banco do aparelho só desta pessoa (separado da demonstração).
    Porta sem ninguém: pede para entrar no Cwork. Sem porta (aberto sozinho): a demonstração de sempre. */
 const portaCwork = () => { try { return (window.parent !== window && window.parent.CworkPonteMonitoramento) || null; } catch (e) { return null; } };
-const uidPorta = pc => { try { const u = pc.usuario(); return u && u.uid ? { uid: String(u.uid), nome: String(u.nome || '') } : null; } catch (e) { return null; } };
+const uidPorta = pc => { try { const u = pc.usuario(); return u && u.uid ? { uid: String(u.uid), nome: String(u.nome || ''), lider: u.lider === true } : null; } catch (e) { return null; } };
 /* v0.7.1 · a abertura da família sai quando o app está pronto (some em 250 ms; se o app ficou pronto antes, o movimento é pulado) */
 function tiraAbertura() { const ab = document.getElementById('ab'); if (!ab) return; ab.classList.add('sai'); setTimeout(() => ab.remove(), REDUZ_MOV() ? 0 : 250); }
 function semCwork(txt) { tiraAbertura(); $('#app').innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--atx2);grid-column:1/-1">' + esc(txt) + '</div>'; }
@@ -6436,9 +6549,9 @@ const noCworkAntigo = () => { try { return window.parent !== window && /\/efcwor
 function abrir() {
   const pc = portaCwork(); if (!pc) return noCworkAntigo() ? semCwork('Atualize o Cwork para abrir o Monitoramento: feche e abra o Cwork de novo.') : iniciar();
   const u = uidPorta(pc); if (!u) { semCwork('Entre no Cwork para abrir o Monitoramento.'); setInterval(() => { if (uidPorta(pc)) location.reload(); }, 3000); return; } /* revisor 10: quando a pessoa entra, abre sozinho */
-  iniciar({ ponte: pc, usuario: u.nome, banco: 'monitoramento-cwork-' + u.uid.replace(/[^\w-]/g, '') });
+  iniciar({ ponte: pc, usuario: u.nome, lider: u.lider, uid: u.uid, banco: 'monitoramento-cwork-' + u.uid.replace(/[^\w-]/g, '') });
   /* trocou a pessoa no Cwork (ou saiu) sem fechar a janela: abre de novo, com o banco de quem entrou */
-  setInterval(() => { const n = uidPorta(pc); if (!n || n.uid !== u.uid) location.reload(); }, 3000);
+  setInterval(() => { const n = uidPorta(pc); if (!n || n.uid !== u.uid || n.lider !== u.lider) location.reload(); }, 3000); /* v0.7.2: virou ou deixou de ser Líder */
 }
 if (!window.MONITORAMENTO_MANUAL) abrir();
 

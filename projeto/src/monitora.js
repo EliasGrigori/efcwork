@@ -14,11 +14,23 @@ const mnTemAtrib = u => !!u && !atribLegado(u) && u.atrib.monitoramento === true
 const mnLiga = () => !!S.user && !S.user.precisaCompletar && !S.user.bloqueado && (isSup(S.user) || mnTemAtrib(S.user));
 /* ---------- a porta (igual à do Vértice): quem entrou e os talhões do cadastro (sv2_talhoes), só leitura ----------
    O Monitoramento (quadro do mesmo site) pergunta aqui; ele não carrega o Firebase. As regras de hoje já deixam
-   todo usuário ativo ler sv2_talhoes: nenhuma regra nova nesta versão. Gravar na nuvem é a v0.7.1 (mon_*). */
+   todo usuário ativo ler sv2_talhoes. Gravar na nuvem (mon_*) entrou na v0.6.70: ver `nuvem` abaixo. */
 let mnOuvindo = [];
+const MN_COLS = ['pragas', 'pivos', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico'];
+const MN_LIDER = ['pragas', 'pivos', 'estruturas', 'config', 'historico'];
+const mnLimpo = o => JSON.parse(JSON.stringify(o == null ? null : o)); /* nada do quadro fica preso a objetos do Cwork, e vice-versa */
+const mnCarimbo = o => { const x = mnLimpo(o) || {}; delete x.id; delete x.srv; x.porUid = String(S.user.id); if (S.user.contaTeste) x.testeConta = true; else delete x.testeConta; return x; };
+const mnPode = (nome, ler, uid) => {
+  if (MN_COLS.indexOf(nome) < 0) return Promise.reject(new Error('Coleção fora do Monitoramento: ' + nome));
+  if (!mnLiga()) return Promise.reject(Object.assign(new Error('Sem acesso ao Monitoramento'), { code: 'sem-acesso' }));
+  /* revisor 9: aparelho dividido; a gravação de quem saiu não vai com o login de quem entrou (fica na caixa dele) */
+  if (uid && String(uid) !== String(S.user.id)) return Promise.reject(Object.assign(new Error('Outra pessoa entrou no Cwork'), { code: 'outra-pessoa' }));
+  if (!ler && MN_LIDER.indexOf(nome) >= 0 && !isSup(S.user)) return Promise.reject(Object.assign(new Error('Só o Líder ou o Administrador muda isso'), { code: 'so-lider' }));
+  return Promise.resolve();
+};
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  versao: 1, recursos: ['talhoes'],
+  versao: 2, recursos: ['talhoes', 'nuvem'], /* v0.6.70: a versão 2 da porta grava na nuvem */
   usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u) }; },
   talhoes(cb) {
     if (typeof cb !== 'function' || !mnLiga()) return () => {};
@@ -29,6 +41,30 @@ window.CworkPonteMonitoramento = {
     /* revisor 2: erro do Firestore (rede, permissão) não manda lista vazia: guarda a última e tenta de novo em 15 s */
     const liga = () => { if (!vivo) return; try { off = Data.col('sv2_talhoes').watch(manda, { onError: () => { off = null; setTimeout(() => { if (vivo && mnLiga()) liga(); }, 15000); } }); } catch (e) { console.error('Monitoramento', e); } };
     liga(); mnOuvindo.push(tira); return tira;
+  },
+  /* v0.6.70 (Monitoramento v0.7.2 · gravar na nuvem; questionário de 01/12 19:5x): o Monitoramento lê e grava as coleções
+     mon_* por aqui (lista fechada). Quem tem o Monitoramento vê o de todos; visitas, anotações e pontos fixos qualquer um com
+     acesso grava; pragas, configuração, histórico, pivôs e estruturas só o Líder ou o Administrador. As regras mon_* do
+     Firestore dizem o mesmo (REGRAS-FIRESTORE-...-v0.6.70-PROPOSTA.txt); sem elas coladas, a nuvem recusa e o Monitoramento
+     guarda o que dá no celular. Cada gravação leva porUid (quem gravou) e, na conta de teste, testeConta. */
+  nuvem: {
+    colecoes: MN_COLS.slice(), soLider: MN_LIDER.slice(),
+    watch(nome, cb, aoErro) {
+      if (typeof cb !== 'function') return () => {};
+      /* revisor 10: sem acesso (ou coleção de fora) responde com o erro, para a tela não ficar esperando */
+      if (!mnLiga() || MN_COLS.indexOf(nome) < 0) { setTimeout(() => { try { if (typeof aoErro === 'function') aoErro(mnLiga() ? 'fora-da-lista' : 'sem-acesso'); } catch {} }, 0); return () => {}; }
+      let off = null, vivo = true; const tira = () => { vivo = false; try { off && off(); } catch {} mnOuvindo = mnOuvindo.filter(x => x !== tira); };
+      const manda = l => { if (!vivo) return; try { cb(mnLimpo(l || [])); } catch (e) { console.warn('Monitoramento', e); } };
+      const erro = e => { off = null; if (!vivo) return; try { if (typeof aoErro === 'function') aoErro(String((e && e.code) || 'erro')); } catch {} setTimeout(() => { if (vivo && mnLiga()) liga(); }, 15000); };
+      const liga = () => { if (!vivo) return; try { off = Data.col('mon_' + nome).watch(manda, { onError: erro }); } catch (e) { erro(e); } };
+      liga(); mnOuvindo.push(tira); return tira;
+    },
+    set(nome, id, doc, uid) { return mnPode(nome, false, uid).then(() => Data.col('mon_' + nome).set(String(id), mnCarimbo(doc))).then(() => String(id)); },
+    update(nome, id, patch, uid) { return mnPode(nome, false, uid).then(() => { const p = mnLimpo(patch); delete p.srv; delete p.porUid; delete p.testeConta; return Data.col('mon_' + nome).update(String(id), p); }).then(() => true); },
+    remove(nome, id, uid) { return mnPode(nome, false, uid).then(() => Data.apagarLote([{ col: 'mon_' + nome, id: String(id) }])).then(() => true); },
+    get(nome, id) { return mnPode(nome, true).then(() => Data.col('mon_' + nome).get(String(id))).then(d => (d ? mnLimpo(d) : null)); },
+    all(nome) { return mnPode(nome, true).then(() => Data.col('mon_' + nome).all()).then(mnLimpo); },
+    novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   }
 };
 { const i = AREAS.findIndex(a => a.id === 'vertice');

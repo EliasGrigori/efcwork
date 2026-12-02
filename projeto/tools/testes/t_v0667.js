@@ -47,8 +47,10 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
     const n2 = await p.evaluate(async () => { let n = 0; const off = window.CworkPonteMonitoramento.talhoes(() => { n++; if (n === 1) throw new Error('teste'); }); await new Promise(r => setTimeout(r, 300)); await Data.col('sv2_talhoes').update('TZ02', { cultura: 'MAMAO' }); await new Promise(r => setTimeout(r, 500)); off(); return n; });
     conf(n2 >= 2, 'revisor 2 · um erro de quem ouve não corta a escuta (' + n2 + ' entregas)');
     /* revisor 3: recarregar a tela do Monitoramento (sw novo, F5) não deixa escuta esquecida no Cwork */
+    const n0 = await p.evaluate(() => mnOuvindo.length); /* v0.6.70: com a nuvem, uma tela aberta ouve os talhões e as coleções mon_* */
     for (let k = 0; k < 2; k++) { await p.evaluate(() => jnFr('monitoramento').contentWindow.location.reload()); await esp(p, 2500); }
-    conf(await p.evaluate(() => mnOuvindo.length) === 1, 'revisor 3 · recarregou a tela duas vezes: continua uma escuta só (' + await p.evaluate(() => mnOuvindo.length) + ')');
+    const n1 = await p.evaluate(() => mnOuvindo.length);
+    conf(n0 >= 1 && n1 === n0, 'revisor 3 · recarregou a tela duas vezes: as escutas não se acumulam (' + n0 + ' antes, ' + n1 + ' depois)');
     await p.evaluate(() => { jnTira('monitoramento'); jnIr('efcwork'); }); await esp(p, 2600);
     conf(await p.evaluate(() => mnOuvindo.length) === 0, 'fechou a janela: a porta para de ouvir (sem ouvinte esquecido)');
   }
