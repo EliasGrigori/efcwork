@@ -13,6 +13,7 @@ import { filtrarPorColunas, temAlgoParaLimpar } from './tabelaColunas.js';
 import { Situacao, dadosDoArquivo } from './gaveta.jsx';
 import { situacaoNuvem } from './internos.jsx';
 import { SUBABAS } from '../ponte/ponte.js';
+import { pastaVisivel, podeSalvarNaPasta } from '../nucleo/loginCwork.js'; import { loginDoCwork } from '../nucleo/quem.js'; /* v0.6.99: pastas() */
 import './externos.css';
 
 /* "Abrir" um PDF (de qualquer lista do Vértice) vem para cá: App manda para #/externos e pede para ver */
@@ -30,10 +31,11 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
   const [f] = useFiltro('externos');
   const colunas = colunasExternos(nuvem);
   const st = usarTabela('externos');
-  const base = aplicarFiltro([...todos].sort((a, b) => (b.alteradoEm || '').localeCompare(a.alteradoEm || '')), FILTRO_PADRAO);
+  const lg = loginDoCwork(), destinos = SUBABAS.filter((n) => podeSalvarNaPasta(lg, n)), vistos = todos.filter((x) => !x.pastaNome || pastaVisivel(lg, x.pastaNome)); /* v0.6.99: só as pastas que a pessoa lê */
+  const base = aplicarFiltro([...vistos].sort((a, b) => (b.alteradoEm || '').localeCompare(a.alteradoEm || '')), FILTRO_PADRAO);
   const lista0 = filtrarPorColunas(base, colunas, st);
   const [escolhida, setSub] = useState(null);
-  const abas = [...SUBABAS, ...new Set(todos.map((x) => x.pastaNome || 'Sem pasta').filter((n) => !SUBABAS.includes(n)))];
+  const abas = [...SUBABAS.filter((n) => pastaVisivel(lg, n)), ...new Set(vistos.map((x) => x.pastaNome || 'Sem pasta').filter((n) => !SUBABAS.includes(n)))];
   const pastaDe = (x) => x.pastaNome || 'Sem pasta';
   const qt = (n) => lista0.filter((x) => pastaDe(x) === n).length;
   const sub = escolhida && abas.includes(escolhida) ? escolhida : abas.find(qt) || abas[0];
@@ -49,8 +51,8 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
   }, []);
   return (
     <div className="pagina pg-lista internos externos">
-      <CabPagina titulo="Documentos externos" meta={<SeloTotal n={lista0.length} total={todos.length} unidade={['PDF', 'PDFs']} lendo={lendo} />}>
-        {pode && <button type="button" className="btn pg-novo" data-ext-importar onClick={() => setImportar({ pasta: SUBABAS.includes(sub) ? sub : SUBABAS[1] })}><Icone n="importar" />Importar PDF</button>}
+      <CabPagina titulo="Documentos externos" meta={<SeloTotal n={lista0.length} total={vistos.length} unidade={['PDF', 'PDFs']} lendo={lendo} />}>
+        {pode && destinos.length > 0 && <button type="button" className="btn pg-novo" data-ext-importar onClick={() => setImportar({ pasta: destinos.includes(sub) ? sub : destinos[Math.min(1, destinos.length - 1)] })}><Icone n="importar" />Importar PDF</button>}
       </CabPagina>
       <div className="efl-abas-linha">
         <div className="int-abas" role="tablist" aria-label="Pastas dos documentos externos">
@@ -63,7 +65,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
         <div className="efl-ferramentas">{temAlgoParaLimpar(st) && <LimparFiltros tabela="externos" />}</div>
       </div>
       <TabelaArquivos nome="externos" rotulo={'Documentos externos: ' + sub} colunas={colunas} itens={lista} base={base.filter((x) => pastaDe(x) === sub)} unidade={['PDF', 'PDFs']} lendo={lendo} reinicia={sub + '|' + f.q + '|' + f.ordem}
-        vazio={todos.length ? `Nenhum PDF em ${sub}.` : 'Os PDFs que vêm de fora (certificados, laudos, normas, POPs em PDF) ficam aqui, separados pelas 5 pastas. Use "Importar PDF" (ou a foto de um papel).'}
+        vazio={vistos.length ? `Nenhum PDF em ${sub}.` : 'Os PDFs que vêm de fora (certificados, laudos, normas, POPs em PDF) ficam aqui, separados pelas 5 pastas. Use "Importar PDF" (ou a foto de um papel).'}
         detalhe={(x) => dadosDoArquivo(x, cx, { situacoes: [{ tom: x.nuvem && x.nuvem.versao ? 'ok' : '', texto: situacaoNuvem(nuvem, x) }], acoes: [
           { id: 'ver', rotulo: 'Ver o PDF', ic: 'pdf', tipo: 'ouro', fazer: () => setVer(x.id) },
           { id: 'subaba', rotulo: 'Pasta e código', ic: 'renomear', fazer: () => editar(x) },
@@ -131,7 +133,7 @@ export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar }) {
           <div className="ext-par">
             <label className="campo"><span>Nome</span><input value={nome} maxLength={120} data-ext-nome onChange={(ev) => setNome(ev.target.value)} /></label>
             <label className="campo"><span>Pasta</span>
-              <select value={onde} data-ext-pasta onChange={(ev) => setOnde(ev.target.value)}>{SUBABAS.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+              <select value={onde} data-ext-pasta onChange={(ev) => setOnde(ev.target.value)}>{SUBABAS.filter((n) => podeSalvarNaPasta(loginDoCwork(), n)).map((n) => <option key={n} value={n}>{n}</option>)}</select>
             </label>
           </div>
         )}

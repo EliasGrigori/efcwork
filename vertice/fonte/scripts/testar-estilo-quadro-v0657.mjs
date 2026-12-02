@@ -93,7 +93,7 @@ if (temCaixa && temMenu) {
       ok(lista.sort((a, b) => Object.keys(b.itens).length - Object.keys(a.itens).length)[0]);
     }; };
   }));
-  await p.addScriptTag({ content: pacote.outputFiles[0].text });
+  await p.evaluate(pacote.outputFiles[0].text); /* v0.6.102: a regra de segurança da v0.6.101 barra script escrito na página; o ajudante do teste entra pelo DevTools */
   const r = await p.evaluate(async (c) => {
     await window.QD.fontesProntas(c);
     const imagens = await window.QD.carregarImagens(c);

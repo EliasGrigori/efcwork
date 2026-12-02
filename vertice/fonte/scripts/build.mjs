@@ -2,6 +2,7 @@
    node scripts/build.mjs  →  dist/ com index.html, sw.js, manifest, ícones e assets/ com nomes por conteúdo. */
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, copyFileSync, statSync } from 'node:fs';
+import { comCsp } from './csp.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,7 +50,7 @@ const css = assets.find((f) => f.endsWith('.css'));
 
 for (const f of readdirSync(join(raiz, 'publico'))) copyFileSync(join(raiz, 'publico', f), join(dist, f));
 
-const index = readFileSync(join(raiz, 'scripts/index.modelo.html'), 'utf8')
+const index = comCsp(readFileSync(join(raiz, 'scripts/index.modelo.html'), 'utf8')) /* v0.6.101: regra de segurança (CSP) */
   .replace('{{CSS}}', './assets/' + css)
   .replace('{{JS}}', './assets/' + js);
 writeFileSync(join(dist, 'index.html'), index);

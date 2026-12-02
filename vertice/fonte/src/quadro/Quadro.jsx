@@ -11,6 +11,7 @@ import { limitesDoQuadro } from './desenho.js';
 import { exportarPdf, exportarPng, imprimir, quadroVazio, pdfDoQuadro } from './exportar.js';
 import { ItemView, CamadaSetas, PontosLigacao, Alca, BarraSelecao, Minimapa, Temporizador, JanelaCores, JanelaFormas, JanelaLocalizar, JanelaModelos, Ferramentas, CoresCelular, Assistente, PainelTarefa, PainelLegenda, PortalPainel } from './partes.jsx';
 import { KanbanVista } from './Kanban.jsx';
+import { Z_MIN, Z_MAX, limitarZ, COM_TEXTO, COM_COR, LIGAVEL, NOME_TIPO, clipQ } from './comumQuadro.js'; import { criarGestos } from './gestosQuadro.js'; import { usarRodaETeclado } from './tecladoQuadro.js'; import { barraDaSelecao } from './barraQuadro.jsx'; import { painelDoQuadro } from './painelQuadro.jsx'; /* v0.6.102 */
 import { derivar, mudancasLegenda, alturaLegenda } from './legenda.js';
 import { resumoTarefa, hojeISO, mudancasOrdenarGut, mudancasTarefa, valorGut } from './tarefa.js';
 import { problemas } from './assistente.js';
@@ -19,16 +20,7 @@ import { manterCentro, usarItemVisivel, rolarNaBorda } from './celular.js';
 import { definirArquivoDaConversa, avisarConversa, cartaoDaRota, tirarCartaoDaRota } from '../ponte/conversa.js'; /* v0.6.85: conversa do cartão pelo Cwork */
 import { JanelaAssinatura } from '../ui/assinatura.jsx'; import { estiloDoFundo, JanelaFundo, fundoValido } from './fundo.jsx'; /* v0.6.50 */ import { JanelaTitulo } from './postitUi.jsx'; import { JanelaImprimirQuadro } from './imprimirUi.jsx'; import { CartaoComentario, pedirComentarioDo, respostaNova } from './comentarioQuadro.jsx'; import { trataLayoutQuadro, valorLayoutQuadro } from './layoutQuadro.js'; import { CamadaQuebras } from './quebrasUi.jsx'; import { proximaSelecaoTudo } from './selecao.js'; import { trataEstiloQuadro, valorEstiloQuadro } from './estiloQuadro.js'; import { lembrarEtiquetas, raiasPorEtiqueta } from './etiquetas.js'; /* v0.6.66 (N1) */ import { lembrarFluxo, quemAgora } from './fluxoKanban.js'; import { registrarTudo } from './historico.js'; import { fazerIrmao, setaDoPai } from './mapaMental.js'; /* v0.6.68 e v0.6.69 (R44); v0.6.71 (Q1) */ import { trataArrumar, valorArrumar, AVISO_TRAVADO } from './arrumar.js'; import { ehImpQPadrao } from './impressaoQuadro.js'; import { mudancasTitulo, mudancasFeito, mostraCaixas, estaFeito, tituloDe } from './postit.js'; /* v0.6.51 */
 
-const Z_MIN = 0.2, Z_MAX = 3;
-const limitarZ = (z) => Math.max(Z_MIN, Math.min(Z_MAX, z));
-const COM_TEXTO = (it) => it && it.tipo !== 'imagem' && it.tipo !== 'legenda' && it.tipo !== 'assinatura';
-const COM_COR = (it) => it && ['postit', 'processo', 'decisao', 'inicio', 'dados', 'raia'].includes(it.tipo);
-const LIGAVEL = (it) => it && !Q.ehFundo(it) && it.tipo !== 'legenda';
-const NOME_TIPO = (it) => Q.TIPOS_ITEM[it.tipo].nome;
-
-/* área de transferência do quadro (vale entre quadros do mesmo aparelho) */
-let clipInterno = null;
-let marcaClip = '';
+/* v0.6.102: Z_MIN, limitarZ, COM_TEXTO, COM_COR, LIGAVEL, NOME_TIPO e a área de transferência (clipQ) moram em comumQuadro.js */
 
 function lerImagem(arquivo, max = 1200) {
   return new Promise((ok, erro) => {
@@ -234,17 +226,17 @@ export function Quadro({ arquivo, cx }) {
 
   const copiar = useCallback((recortar) => {
     if (!selValida.itens.length) { avisoSelecione(); return; }
-    clipInterno = Q.copiar(c, selValida.itens);
-    marcaClip = clipInterno.itens.map((i) => i.texto).join('\n') || ' ';
+    clipQ.interno = Q.copiar(c, selValida.itens);
+    clipQ.marca = clipQ.interno.itens.map((i) => i.texto).join('\n') || ' ';
     /* v0.4.9: a rubrica vai junto, mas só no armazenamento deste aparelho (nunca na área de transferência do sistema, que leva só o nome);
        se não couber, a cópia segue sem a rubrica */
-    try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipInterno, marca: marcaClip })); }
-    catch { try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipInterno, marca: marcaClip, itens: clipInterno.itens.map((i) => { if (i.tipo !== 'assinatura') return i; const { rub, ...resto } = i; return resto; }) })); } catch { /* cheio */ } }
-    try { navigator.clipboard && navigator.clipboard.writeText(marcaClip).catch(() => {}); } catch { /* sem permissão */ }
+    try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca })); }
+    catch { try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca, itens: clipQ.interno.itens.map((i) => { if (i.tipo !== 'assinatura') return i; const { rub, ...resto } = i; return resto; }) })); } catch { /* cheio */ } }
+    try { navigator.clipboard && navigator.clipboard.writeText(clipQ.marca).catch(() => {}); } catch { /* sem permissão */ }
     if (recortar) {
       aplicarQ(Q.mudancasExcluir(c, selValida.itens), 'Recortar', 'recortou');
       setSel({ itens: [], seta: null });
-    } else cx.avisar(`${clipInterno.itens.length} ${clipInterno.itens.length === 1 ? 'item copiado' : 'itens copiados'}.`, { ic: 'copiar' });
+    } else cx.avisar(`${clipQ.interno.itens.length} ${clipQ.interno.itens.length === 1 ? 'item copiado' : 'itens copiados'}.`, { ic: 'copiar' });
   }, [c, selValida, aplicarQ, cx]);
 
   const colarClip = useCallback((clip) => {
@@ -278,12 +270,12 @@ export function Quadro({ arquivo, cx }) {
     aplicarQ(r.mudancas, 'Colar', 'colou');
     setSel({ itens: r.ids, seta: null });
     /* a próxima colagem sai um pouco mais adiante, em vez de cair em cima desta */
-    if (clip.marca) marcaClip = clip.marca; /* depois de recarregar a marca vem do aparelho; sem isso a 2ª colagem não era reconhecida */
-    clipInterno = { itens: clip.itens.map((i) => ({ ...i, x: i.x + desl.x, y: i.y + desl.y })), setas: clip.setas || [], ...(clip.marca ? { marca: clip.marca } : {}) };
+    if (clip.marca) clipQ.marca = clip.marca; /* depois de recarregar a marca vem do aparelho; sem isso a 2ª colagem não era reconhecida */
+    clipQ.interno = { itens: clip.itens.map((i) => ({ ...i, x: i.x + desl.x, y: i.y + desl.y })), setas: clip.setas || [], ...(clip.marca ? { marca: clip.marca } : {}) };
   }, [c, selValida, aplicarQ, cx, area]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const colar = useCallback(() => {
-    let clip = clipInterno;
+    let clip = clipQ.interno;
     if (!clip) { try { clip = JSON.parse(localStorage.getItem('efcdocs:clip-quadro') || 'null'); } catch { clip = null; } }
     colarClip(clip);
   }, [colarClip]);
@@ -544,418 +536,16 @@ export function Quadro({ arquivo, cx }) {
     if (it && it.texto !== e.valor) aplicarQ(Q.mudancasCampo(c, [it.id], { texto: e.valor.slice(0, 2000) }), 'Editar texto', 'editou texto', { juntar: criouRef.current === it.id });
   };
 
-  /* ---------- toque e mouse no quadro ---------- */
-  const aoBaixar = (ev) => {
-    if (editando) return; /* o blur do campo salva */
-    const el = ev.target;
-    if (el.closest('.qd-barra,.qd-mini,.qd-timer,.qd-zoom,.qd-vistas,.qd-vazio,.qd-modo,.qd-ferr,.qd-lamp,.qd-assist,.qd-cores-cel')) return;
-    descidas.current = [descidas.current[1], ev.timeStamp];
-    toques.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (toques.current.size === 2) {
-      const [a, b] = [...toques.current.values()];
-      const r = areaRef.current.getBoundingClientRect();
-      gesto.current = { tipo: 'pinca', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, c0: { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top }, v0: viewRef.current };
-      setArrasto(null);
-      return;
-    }
-    if (toques.current.size > 2) return;
-    /* o ponteiro só é "preso" quando o arrasto começa (assim o duplo clique chega no item ou na seta) */
-    const p = paraMundo(ev.clientX, ev.clientY);
-    const base = { x0: ev.clientX, y0: ev.clientY, moveu: false, pid: ev.pointerId };
-    if (ev.button === 1 || espaco.current) { gesto.current = { tipo: 'pan', ...base, v0: viewRef.current }; return; }
+  const { aoBaixar, aoMover, aoSoltar, aoDuploClique } = criarGestos({ aplicarQ, areaRef, arrasto, c, cd, comecarEdicao, descidas, editando, espaco, gesto, ligar, modo, paraMundo, proximo, selValida, setArrasto, setEditando, setModo, setSel, setView, somenteLeitura, toques, viewRef }); /* v0.6.102: toque e mouse em gestosQuadro.js */
 
-    const ponto = el.closest('[data-ponto]');
-    const alca = el.closest('[data-alca]');
-    const itemEl = el.closest('[data-item]');
-    const setaEl = el.closest('[data-seta]');
-
-    if (ponto && !somenteLeitura) {
-      const de = ponto.dataset.de, lado = ponto.dataset.ponto;
-      gesto.current = { tipo: 'ligar', ...base, de, lado, inicio: ancora(c.itens[de], lado) };
-      ev.preventDefault();
-      return;
-    }
-    if (alca && !somenteLeitura) {
-      const it = c.itens[alca.dataset.alca];
-      gesto.current = { tipo: 'tamanho', ...base, id: it.id, w0: it.w, h0: it.h };
-      return;
-    }
-    if (modo && modo.tipo === 'seta') {
-      if (itemEl && LIGAVEL(c.itens[itemEl.dataset.item])) {
-        const id = itemEl.dataset.item;
-        if (!modo.de) setModo({ tipo: 'seta', de: id });
-        else if (id !== modo.de) { ligar(modo.de, id); setModo(null); }
-      }
-      gesto.current = null;
-      return;
-    }
-    if (modo && modo.tipo === 'pincel' && itemEl) {
-      const id = itemEl.dataset.item;
-      const it = c.itens[id];
-      const campos = { fonte: modo.estilo.fonte, alinh: modo.estilo.alinh };
-      if (modo.estilo.cor && it.tipo !== 'texto' && it.tipo !== 'imagem') campos.cor = modo.estilo.cor;
-      aplicarQ(Q.mudancasCampo(c, [id], campos), 'Pincel de formatação', 'formatou');
-      setModo(null);
-      setSel({ itens: [id], seta: null });
-      gesto.current = null;
-      return;
-    }
-    if (itemEl) {
-      const id = itemEl.dataset.item;
-      if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
-        setSel((s) => ({ itens: s.itens.includes(id) ? s.itens.filter((x) => x !== id) : [...s.itens, id], seta: null }));
-        gesto.current = null;
-        return;
-      }
-      let ids = selValida.itens;
-      if (!ids.includes(id)) { ids = [id]; setSel({ itens: [id], seta: null }); }
-      /* raia e página levam junto o que está dentro delas */
-      const levar = new Set(ids);
-      for (const rid of ids) {
-        const r = c.itens[rid];
-        if (r && Q.ehFundo(r)) for (const o of Q.listaItens(c)) {
-          if (Q.ehFundo(o)) continue;
-          const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2;
-          if (cxo >= r.x && cxo <= r.x + r.w && cyo >= r.y && cyo <= r.y + r.h) levar.add(o.id);
-        }
-      }
-      gesto.current = somenteLeitura || ![...levar].some((i) => c.itens[i] && !c.itens[i].trava) ? null : { tipo: 'mover', ...base, ids: [...levar].filter((i) => !(c.itens[i] && c.itens[i].trava)) }; /* v0.6.59: travado não se arrasta */
-      return;
-    }
-    if (setaEl) {
-      setSel({ itens: [], seta: setaEl.dataset.seta });
-      gesto.current = null;
-      return;
-    }
-    if (ev.pointerType === 'mouse' && ev.button === 0) gesto.current = { tipo: 'area', ...base, a: p, somar: ev.shiftKey };
-    else gesto.current = { tipo: 'pan', ...base, v0: viewRef.current };
-  };
-
-  const aoMover = (ev) => {
-    if (toques.current.has(ev.pointerId)) toques.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const g = gesto.current;
-    if (!g) return;
-    if (g.tipo === 'pinca') {
-      if (toques.current.size < 2) return;
-      const [a, b] = [...toques.current.values()];
-      const r = areaRef.current.getBoundingClientRect();
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const cAtual = { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
-      const z = limitarZ(g.v0.z * (d / g.d0));
-      const wx = (g.c0.x - g.v0.x) / g.v0.z, wy = (g.c0.y - g.v0.y) / g.v0.z;
-      setView({ z, x: cAtual.x - wx * z, y: cAtual.y - wy * z });
-      return;
-    }
-    const dx = ev.clientX - g.x0, dy = ev.clientY - g.y0;
-    if (!g.moveu && Math.hypot(dx, dy) < (ev.pointerType === 'touch' ? 6 : 3)) return;
-    if (!g.moveu) { try { areaRef.current.setPointerCapture(g.pid); } catch { /* sem captura */ } }
-    g.moveu = true;
-    const z = viewRef.current.z;
-    if (g.tipo === 'pan') setView({ ...g.v0, x: g.v0.x + dx, y: g.v0.y + dy });
-    else if (g.tipo === 'mover') { setArrasto({ tipo: 'mover', ids: g.ids, ...encaixar(g.ids, (dx + (g.px || 0)) / z, (dy + (g.py || 0)) / z, z, ev.altKey) }); rolarNaBorda(g, ev, areaRef.current, gesto, setView, aoMover); } /* v0.6.32 (PL11) */
-    else if (g.tipo === 'tamanho') { const mn = Q.tamanhoMinimo(c.itens[g.id]); setArrasto({ tipo: 'tamanho', id: g.id, w: Math.max(mn.w, Math.round(g.w0 + dx / z)), h: Math.max(mn.h, Math.round(g.h0 + dy / z)) }); }
-    else if (g.tipo === 'ligar') {
-      const p = paraMundo(ev.clientX, ev.clientY);
-      const alvo = itemNoPonto(Q.listaItens(c).filter((i) => LIGAVEL(i)), p, g.de);
-      /* a linha "gruda" no centro do item de destino; solta no vazio cria um item novo ali */
-      setArrasto({ tipo: 'ligar', de: g.inicio, p: alvo ? { x: alvo.x + alvo.w / 2, y: alvo.y + alvo.h / 2 } : p, alvo: alvo ? alvo.id : null });
-    } else if (g.tipo === 'area') setArrasto({ tipo: 'area', a: g.a, b: paraMundo(ev.clientX, ev.clientY) });
-  };
-
-  /* alinhamento automático: o centro do que está sendo arrastado encaixa no centro de outro item
-     (tolerância de 7 px na tela) e aparece uma linha guia. Alt solta o encaixe. */
-  const encaixar = (ids, dx, dy, z, livre) => {
-    if (livre) return { dx, dy, guias: [] };
-    const movidos = ids.map((id) => c.itens[id]).filter(Boolean);
-    const bb = limites(movidos.map((it) => ({ ...it, x: it.x + dx, y: it.y + dy })));
-    if (!bb) return { dx, dy, guias: [] };
-    const cx0 = bb.x + bb.w / 2, cy0 = bb.y + bb.h / 2, tol = 7 / z;
-    let mx = null, my = null;
-    for (const o of Q.listaItens(c)) {
-      if (ids.includes(o.id) || Q.ehFundo(o)) continue;
-      const ox = o.x + o.w / 2, oy = o.y + o.h / 2;
-      if (Math.abs(ox - cx0) < tol && (!mx || Math.abs(ox - cx0) < Math.abs(mx.v - cx0))) mx = { v: ox, o };
-      if (Math.abs(oy - cy0) < tol && (!my || Math.abs(oy - cy0) < Math.abs(my.v - cy0))) my = { v: oy, o };
-    }
-    const ndx = mx ? dx + (mx.v - cx0) : dx, ndy = my ? dy + (my.v - cy0) : dy;
-    const guias = [];
-    if (mx) { const y1 = Math.min(bb.y + ndy - dy, mx.o.y), y2 = Math.max(bb.y + bb.h + ndy - dy, mx.o.y + mx.o.h); guias.push({ x: mx.v, y: y1 - 16, h: y2 - y1 + 32 }); }
-    if (my) { const x1 = Math.min(bb.x + ndx - dx, my.o.x), x2 = Math.max(bb.x + bb.w + ndx - dx, my.o.x + my.o.w); guias.push({ y: my.v, x: x1 - 16, w: x2 - x1 + 32 }); }
-    return { dx: ndx, dy: ndy, guias };
-  };
-
-  const aoSoltar = (ev) => {
-    toques.current.delete(ev.pointerId);
-    const g = gesto.current;
-    if (!g) return;
-    if (g.tipo === 'pinca') { if (toques.current.size === 0) gesto.current = null; return; }
-    gesto.current = null;
-    const a = arrasto;
-    setArrasto(null);
-    if (ev.type === 'pointercancel') return;
-    if (g.tipo === 'mover' && g.moveu && a && a.tipo === 'mover') {
-      const n = g.ids.length;
-      aplicarQ(Q.mudancasMover(c, g.ids, a.dx, a.dy), n === 1 ? 'Mover ' + NOME_TIPO(c.itens[g.ids[0]]).toLowerCase() : `Mover ${n} itens`, 'moveu');
-    } else if (g.tipo === 'tamanho' && g.moveu && a && a.tipo === 'tamanho') {
-      aplicarQ(Q.mudancasCampo(c, [g.id], { w: a.w, h: a.h }), 'Mudar tamanho', 'redimensionou');
-    } else if (g.tipo === 'ligar') {
-      if (!g.moveu) proximo(g.de, g.lado);
-      else if (a && a.alvo) ligar(g.de, a.alvo);
-      else if (a) {
-        /* soltou no vazio: cria um item igual ali, já ligado */
-        const base = c.itens[g.de];
-        const tipo = Q.tipoDoProximo(base);
-        const t = Q.TIPOS_ITEM[tipo];
-        const w = base.tipo === tipo ? base.w : t.w, h = base.tipo === tipo ? base.h : t.h;
-        const novo = Q.novoItem(c, tipo, { x: Math.round(a.p.x - w / 2), y: Math.round(a.p.y - h / 2), w, h, ...(base.tipo === tipo && base.cor ? { cor: base.cor } : {}) });
-        const c2 = { ...c, itens: { ...c.itens, [novo.item.id]: novo.item } };
-        const s = Q.novaSeta(c2, g.de, novo.item.id);
-        aplicarQ({ ...novo.mudancas, ...s.mudancas }, 'Novo item ligado', 'criou item');
-        setSel({ itens: [novo.item.id], seta: null });
-        setEditando({ id: novo.item.id, valor: '' });
-      }
-    } else if (g.tipo === 'area') {
-      if (g.moveu && a && a.tipo === 'area') {
-        const ids = itensNoRet(Q.listaItens(cd), normalizarRet(a.a, a.b));
-        setSel((s) => ({ itens: g.somar ? [...new Set([...s.itens, ...ids])] : ids, seta: null }));
-      } else setSel({ itens: [], seta: null });
-    } else if (g.tipo === 'pan' && !g.moveu) setSel({ itens: [], seta: null });
-  };
-
-  /* dois cliques só valem se os dois toques foram no quadro (um toque no "Fluxograma" do quadro vazio
-     seguido de um toque na forma nova, no mesmo lugar, não abre a edição) */
-  const aoDuploClique = (ev) => {
-    if (somenteLeitura || modo) return;
-    if (ev.timeStamp - descidas.current[0] > 700) return;
-    const itemEl = ev.target.closest('[data-item]');
-    const setaEl = ev.target.closest('[data-seta]');
-    const alvoItem = itemEl && c.itens[itemEl.dataset.item];
-    /* raia e página: dois toques no título trocam o nome; no resto da área, criam um post-it ali */
-    const noTitulo = !!ev.target.closest('.qi-raia-h, .qi-pg-h');
-    if (alvoItem && !(Q.ehFundo(alvoItem) && !noTitulo)) { comecarEdicao(alvoItem); return; }
-    if (setaEl) { const s = c.setas[setaEl.dataset.seta]; setSel({ itens: [], seta: s.id }); setEditando({ seta: s.id, valor: s.rotulo || '' }); return; }
-    if (ev.target.closest('.qd-barra,.qd-mini,.qd-timer,.qd-zoom,.qd-vistas,.qd-vazio,.qd-ok-cel,.qd-ferr,.qd-lamp,.qd-assist,.qd-cores-cel')) return;
-    const p = paraMundo(ev.clientX, ev.clientY);
-    const t = Q.TIPOS_ITEM.postit;
-    const r = Q.novoItem(c, 'postit', { x: Math.round(p.x - t.w / 2), y: Math.round(p.y - t.h / 2) });
-    aplicarQ(r.mudancas, 'Novo post-it', 'criou item', { criou: r.item.id });
-    setSel({ itens: [r.item.id], seta: null });
-    setEditando({ id: r.item.id, valor: '' });
-  };
-
-  /* roda do mouse: rola o quadro; com Ctrl, zoom no ponto do mouse */
-  useEffect(() => {
-    const el = areaRef.current;
-    if (!el) return undefined;
-    const roda = (ev) => {
-      if (ev.target.closest('.qd-barra,.qd-timer,.qd-assist,textarea')) return;
-      ev.preventDefault();
-      const r = el.getBoundingClientRect();
-      if (ev.ctrlKey || ev.metaKey) zoomEm(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
-      else { const d = deltaEmPx(ev, area.h * 0.85), mover = (px, py) => setView((v) => ({ ...v, x: v.x - px, y: v.y - py })); if (rodaDeMouse(ev)) andarSuave(el, d.dx, d.dy, mover); else mover(d.dx, d.dy); } /* v0.6.27: o clique da roda desliza o quadro (o touchpad segue direto) */
-    };
-    el.addEventListener('wheel', roda, { passive: false });
-    return () => el.removeEventListener('wheel', roda);
-  }, [vista, area]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* teclado do quadro */
-  useEffect(() => {
-    const tecla = (ev) => {
-      if (cx.temJanela || janela) return;
-      if (/^(input|textarea|select)$/i.test(ev.target.tagName) || ev.target.isContentEditable) return;
-      if (ev.key === ' ' && vista === 'quadro') { espaco.current = true; return; }
-      const ctrl = ev.ctrlKey || ev.metaKey;
-      const k = ev.key.toLowerCase();
-      if (ev.key === 'Escape') { setModo(null); setSel({ itens: [], seta: null }); return; }
-      if (somenteLeitura) return;
-      if (ev.key === 'Delete' || ev.key === 'Backspace') { if (selValida.itens.length || selValida.seta) { ev.preventDefault(); excluir(); } return; }
-      if (ctrl && k === 'c') { if (selValida.itens.length) { ev.preventDefault(); copiar(false); } return; }
-      if (ctrl && k === 'x') { if (selValida.itens.length) { ev.preventDefault(); copiar(true); } return; }
-      if (ctrl && k === 'd') { ev.preventDefault(); duplicar(); return; }
-      if (ctrl && k === 'a') { ev.preventDefault(); trata('editar.selecionarTudo'); return; }
-      /* v0.6.24.1 (V05, decisão do Elias): iguais à planilha (Excel em português): Ctrl+N/Ctrl+2 negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+B salva */
-      if (ctrl && k === 'b') { ev.preventDefault(); cx.executar('arquivo.salvar'); return; } else if (ctrl && (k === 'n' || k === '2' || k === 'i' || k === 's') && selValida.itens.length) { ev.preventDefault(); trata(k === 'n' || k === '2' ? 'formatar.negrito' : k === 'i' ? 'formatar.italico' : 'formatar.sublinhado'); return; }
-      if (ev.key === 'Enter' && ev.shiftKey && umItem && vista === 'quadro' && LIGAVEL(umItem)) { ev.preventDefault(); fazerIrmao({ c, id: umItem.id, aplicarQ, setSel, setEditando, mostrarItem, avisar: cx.avisar }); return; } /* v0.6.71 (Q1): Shift+Enter cria o irmão */ if ((ev.key === 'Enter' || ev.key === 'F2') && umItem) { ev.preventDefault(); comecarEdicao(umItem); return; }
-      if (ev.key === 'Tab' && umItem && vista === 'quadro') { ev.preventDefault(); proximo(umItem.id, ev.shiftKey ? 'b' : 'r'); return; }
-      const setas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-      if (setas[ev.key] && selValida.itens.length && vista === 'quadro') {
-        ev.preventDefault();
-        const passo = ev.shiftKey ? 10 : 1;
-        aplicarQ(Q.mudancasMover(c, selValida.itens, setas[ev.key][0] * passo, setas[ev.key][1] * passo), 'Mover com o teclado', 'moveu');
-      }
-    };
-    const solta = (ev) => { if (ev.key === ' ') espaco.current = false; };
-    const aoColar = (ev) => {
-      if (cx.temJanela || janela || somenteLeitura) return;
-      if (/^(input|textarea)$/i.test(ev.target.tagName) || ev.target.isContentEditable) return;
-      const dt = ev.clipboardData;
-      if (!dt) return;
-      const img = [...dt.files].find((f) => /^image\//.test(f.type));
-      if (img) { ev.preventDefault(); escolherImagem(img); return; }
-      const texto = dt.getData('text/plain');
-      const interno = clipInterno || (() => { try { return JSON.parse(localStorage.getItem('efcdocs:clip-quadro') || 'null'); } catch { return null; } })();
-      const marca = clipInterno ? marcaClip : (interno && interno.marca);
-      if (interno && (!texto || texto === marca)) { ev.preventDefault(); colarClip(interno); return; }
-      if (texto && texto.trim()) {
-        ev.preventDefault();
-        const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-        const MAX_COLAR = 200;
-        const sobrou = Math.max(0, linhas.length - MAX_COLAR);
-        linhas.length = Math.min(linhas.length, MAX_COLAR);
-        /* com itens no quadro, os colados entram abaixo de tudo; sem nada, no meio da tela */
-        const miolo = Q.listaItens(c).filter((i) => !Q.ehFundo(i));
-        const lim = miolo.length ? limites(miolo) : null;
-        let c2 = c;
-        const mud = {};
-        const ids = [];
-        const ctr = centroVisivel();
-        linhas.forEach((l, i) => {
-          const r = Q.novoItem(c2, 'postit', lim
-            ? { x: Math.round(lim.x + (i % 5) * 190), y: Math.round(lim.y + lim.h + 60 + Math.floor(i / 5) * 150), texto: l.slice(0, 500) }
-            : { x: Math.round(ctr.x - 85 + (i % 5) * 190), y: Math.round(ctr.y - 65 + Math.floor(i / 5) * 150), texto: l.slice(0, 500) });
-          Object.assign(mud, r.mudancas);
-          c2 = { ...c2, seq: r.mudancas.seq, itens: { ...c2.itens, [r.item.id]: r.item } };
-          ids.push(r.item.id);
-        });
-        aplicarQ(mud, linhas.length === 1 ? 'Colar texto' : `Colar ${linhas.length} linhas como post-its`, 'colou');
-        setSel({ itens: ids, seta: null });
-        if (sobrou) cx.avisar(`Colei as primeiras ${MAX_COLAR} linhas. Sobraram ${sobrou}: cole de novo o resto.`, { ic: 'info' });
-        else if (lim && ids.length) setTimeout(() => mostrarItem(c2.itens[ids[0]]), 40);
-      }
-    };
-    addEventListener('keydown', tecla);
-    addEventListener('keyup', solta);
-    addEventListener('paste', aoColar);
-    return () => { removeEventListener('keydown', tecla); removeEventListener('keyup', solta); removeEventListener('paste', aoColar); };
-  });
-
+  usarRodaETeclado({ aplicarQ, area, areaRef, c, centroVisivel, colarClip, comecarEdicao, copiar, cx, duplicar, escolherImagem, espaco, excluir, janela, mostrarItem, proximo, selValida, setEditando, setModo, setSel, setView, somenteLeitura, trata, umItem, vista, zoomEm }); /* v0.6.102: roda do mouse e teclado em tecladoQuadro.js */
   /* celular: faixa de baixo com "Editar" e as cores, só quando o que está escolhido tem cor */
   const itensSel = selValida.itens.map((id) => c.itens[id]).filter(Boolean);
   const faixaCores = cx.cel && vista === 'quadro' && !somenteLeitura && !arrasto && !editando && !modo && itensSel.length > 0 && itensSel.some(COM_COR);
   usarItemVisivel(cx.cel && vista === 'quadro', areaRef, selValida.itens, !arrasto && !editando, setView); /* v0.6.32 (PL10) */
 
-  /* ---------- barra da seleção ---------- */
-  let barra = null;
-  if (vista === 'quadro' && !arrasto && !editando && !modo && (selValida.itens.length || selValida.seta)) {
-    const z = view.z;
-    let caixa = null, botoes = [], rotuloExcluir = '';
-    if (selValida.seta) {
-      const s = c.setas[selValida.seta];
-      const a = c.itens[s.de.id], b = c.itens[s.para.id];
-      caixa = limites([a, b]);
-      rotuloExcluir = 'Excluir a seta';
-      botoes = [
-        { id: 'rotulo', ic: 'texto', titulo: 'Escrever na seta (ex.: Sim, Não)', fazer: () => setEditando({ seta: s.id, valor: s.rotulo || '' }) },
-        { id: 'estilo', ic: { cotovelo: 'setaReta', reta: 'setaCurva', curva: 'setaCotovelo' }[s.estilo || 'cotovelo'], titulo: { cotovelo: 'Seta reta', reta: 'Seta curva', curva: 'Seta em cotovelo' }[s.estilo || 'cotovelo'], fazer: () => mudarSeta({ estilo: { cotovelo: 'reta', reta: 'curva', curva: 'cotovelo' }[s.estilo || 'cotovelo'] }, 'Estilo da seta') }, ...(s.rotulo ? [{ id: 'rotuloModo', ic: 'textoLinha', on: s.rotuloModo === 'linha', titulo: s.rotuloModo === 'linha' ? 'Texto numa etiqueta no meio' : 'Texto acompanhando a linha', fazer: () => mudarSeta({ rotuloModo: s.rotuloModo === 'linha' ? 'etiqueta' : 'linha' }, 'Texto da seta') }] : []), /* v0.6.52 */
-        { id: 'inverter', ic: 'inverter', titulo: 'Inverter o sentido', fazer: () => mudarSeta({ de: s.para, para: s.de }, 'Inverter seta') },
-        { id: 'pontas', ic: 'pontas', titulo: { fim: 'Ponta nos dois lados', ambas: 'Sem ponta (só linha)', nenhuma: 'Ponta só no fim' }[s.pontas || 'fim'], fazer: () => mudarSeta({ pontas: { fim: 'ambas', ambas: 'nenhuma', nenhuma: 'fim' }[s.pontas || 'fim'] }, 'Pontas da seta') },
-      ];
-    } else {
-      const its = selValida.itens.map((id) => cv.itens[id]).filter(Boolean);
-      caixa = limites(its);
-      const temCor = its.some(COM_COR);
-      rotuloExcluir = its.length === 1 ? 'Excluir ' + NOME_TIPO(its[0]).toLowerCase() : `Excluir ${its.length} itens`;
-      if (temCor) botoes.push({ id: 'cor', cor: Q.COR[(its.find((it) => it.cor) || {}).cor] || '#fff', titulo: 'Cor', fazer: () => setJanela('cores') });
-      if (its.length === 1) {
-        const it = its[0];
-        if (COM_TEXTO(it)) botoes.push({ id: 'editar', ic: 'renomear', titulo: 'Escrever (Enter)', fazer: () => comecarEdicao(it) }); if (it.tipo === 'postit' && !somenteLeitura) botoes.push({ id: 'titulo', ic: 'titulo', titulo: tituloDe(it) ? 'Mudar o título' : 'Título', on: !!tituloDe(it), fazer: () => setJanela('titulo') });
-        if (it.tipo === 'assinatura') botoes.push({ id: 'editar', ic: 'assinatura', titulo: 'Nome e rubrica (Enter)', fazer: () => comecarEdicao(it) });
-        if (LIGAVEL(it)) {
-          botoes.push({ id: 'proximo', ic: 'conector', titulo: 'Próximo passo já ligado (Tab; Shift+Tab embaixo)', fazer: () => proximo(it.id) }); if (setaDoPai(c, it.id)) botoes.push({ id: 'irmao', ic: 'irmao', titulo: 'Cartão irmão (Shift+Enter)', fazer: () => fazerIrmao({ c, id: it.id, aplicarQ, setSel, setEditando, mostrarItem, avisar: cx.avisar }) }); /* v0.6.71 (Q1) */
-          botoes.push({ id: 'ligar', ic: 'seta', titulo: 'Ligar com seta: toque depois no destino', fazer: () => setModo({ tipo: 'seta', de: it.id }) });
-        }
-        botoes.push({ id: 'comentar', ic: 'comentario', titulo: it.nota ? 'Ver ou mudar o comentário' : 'Comentário', on: !!it.nota, fazer: pedirComentario });
-      } else {
-        botoes.push({ id: 'frente', ic: 'frente', titulo: 'Trazer para a frente', fazer: () => trata('organizar.frente') });
-      }
-      botoes.push({ id: 'duplicar', ic: 'dupl', titulo: 'Duplicar (Ctrl+D)', fazer: duplicar });
-      if (cx.cel || !cx.painelAberto) botoes.push({ id: 'detalhes', ic: 'painel', titulo: 'Detalhes no painel', fazer: cx.abrirPainel });
-    }
-    if (caixa && !somenteLeitura) {
-      const ancoraBarra = { x: view.x + (caixa.x + caixa.w / 2) * z, topo: view.y + caixa.y * z, base: view.y + (caixa.y + caixa.h) * z };
-      barra = <BarraSelecao ancora={ancoraBarra} area={area} botoes={botoes} onExcluir={excluir} rotuloExcluir={rotuloExcluir} fixa={cx.cel} folga={cx.cel && faixaCores ? 74 : 64} />;
-    }
-  }
-
-  /* ---------- painel lateral: o que está selecionado ---------- */
-  const secaoPainel = (
-    <div className="side-s qd-painel">
-      {umItem ? (
-        <>
-          <h4>{NOME_TIPO(umItem)}{umItem.cod ? ' · ' + umItem.cod : ''}</h4>
-          <dl>
-            {umItem.cod && <><dt>Código</dt><dd>{umItem.cod}</dd></>}
-            <dt>Tipo</dt><dd>{NOME_TIPO(umItem)}</dd>
-            {umItem.texto && <><dt>Texto</dt><dd>{umItem.texto}</dd></>}
-            <dt>Ligações</dt><dd>{Q.setasDoItem(c, umItem.id).length}</dd>
-          </dl>
-          {COM_COR(umItem) && (
-            <div className="qd-cores-mini" role="group" aria-label="Cor">
-              {Q.CORES.map(([id, hex, nome]) => (
-                <button key={id} type="button" disabled={somenteLeitura} className={umItem.cor === id ? 'on' : ''} title={nome} aria-label={'Cor ' + nome} style={{ background: hex }} onClick={() => mudarCampo({ cor: id }, 'Cor', [umItem.id])} />
-              ))}
-            </div>
-          )}
-          {umItem.tipo === 'postit' && <PainelTarefa key={umItem.id} it={umItem} c={c} hoje={hoje} bloqueado={somenteLeitura} aoMudar={(campos) => aplicarQ(mudarTarefa(umItem.id, campos), 'Tarefa do post-it', 'editou tarefa')} />}
-          {umItem.tipo === 'legenda' && <PainelLegenda key={umItem.id} it={umItem} c={c} bloqueado={somenteLeitura} aoMudar={(tipo, campo, valor) => aplicarQ(mudarLegenda(umItem.id, tipo, campo, valor), 'Texto da legenda', 'editou legenda')} />}
-          {umItem.tipo === 'pagina' && <p className="qd-dica">Itens dentro desta página: {Q.itensDaPagina(c, umItem).length}. Arraste pelo título para levar tudo junto. No PDF, cada página vira uma folha.</p>}
-          {(umItem.tipo === 'postit' || Q.noKanban(c, umItem)) && ( /* v0.6.68: a atividade ligada também muda de coluna pelo painel (teclado) */
-            <label className="campo-t">Coluna do Kanban
-              <select value={umItem.col} disabled={somenteLeitura || !!umItem.trava} onChange={(ev) => aplicarQ(Q.mudancasMoverKanban(c, umItem.id, ev.target.value), 'Mudar de coluna', 'moveu')}>
-                {c.colunas.map((k) => <option key={k.id} value={k.id}>{k.nome}</option>)}
-              </select>
-            </label>
-          )}
-          <div className="chips">
-            <button type="button" className="chipb" disabled={somenteLeitura} onClick={pedirComentario}><Icone n="comentario" />{umItem.nota ? 'Comentário' : 'Comentar'}</button>
-            <button type="button" className="chipb" disabled={somenteLeitura} onClick={pedirLink}><Icone n="link" />{umItem.link ? 'Link' : 'Pôr link'}</button>
-          </div>
-          {umItem.nota && <p className="qd-nota">{umItem.nota}</p>}
-        </>
-      ) : selValida.seta ? (() => {
-        const s = c.setas[selValida.seta];
-        const a = c.itens[s.de.id], b = c.itens[s.para.id];
-        return (
-          <>
-            <h4>Seta</h4>
-            <dl>
-              <dt>De</dt><dd>{a.cod || a.texto || NOME_TIPO(a)}</dd>
-              <dt>Para</dt><dd>{b.cod || b.texto || NOME_TIPO(b)}</dd>
-              <dt>Texto</dt><dd>{s.rotulo || '—'}</dd>
-            </dl>
-            <div className="chips">
-              {[['cotovelo', 'Cotovelo'], ['reta', 'Reta'], ['curva', 'Curva']].map(([v, n]) => <button key={v} type="button" disabled={somenteLeitura} className={'chipb' + ((s.estilo || 'cotovelo') === v ? ' on' : '')} onClick={() => mudarSeta({ estilo: v }, 'Estilo da seta')}>{n}</button>)}
-            </div>
-            <div className="chips">
-              {[['fim', 'Ponta no fim'], ['ambas', 'Duas pontas'], ['nenhuma', 'Sem ponta']].map(([v, n]) => <button key={v} type="button" disabled={somenteLeitura} className={'chipb' + ((s.pontas || 'fim') === v ? ' on' : '')} onClick={() => mudarSeta({ pontas: v }, 'Pontas da seta')}>{n}</button>)}
-            </div>{s.rotulo && <div className="chips" aria-label="Texto da seta">{[['etiqueta', 'Texto em etiqueta'], ['linha', 'Texto na linha']].map(([v, n]) => <button key={v} type="button" disabled={somenteLeitura} data-rotulo-modo={v} className={'chipb' + ((s.rotuloModo === 'linha' ? 'linha' : 'etiqueta') === v ? ' on' : '')} onClick={() => mudarSeta({ rotuloModo: v }, 'Texto da seta')}>{n}</button>)}</div>}
-          </>
-        );
-      })() : selValida.itens.length > 1 ? (
-        <>
-          <h4>{selValida.itens.length} itens</h4>
-          <div className="qd-cores-mini" role="group" aria-label="Cor">
-            {Q.CORES.map(([id, hex, nome]) => <button key={id} type="button" disabled={somenteLeitura} title={nome} aria-label={'Cor ' + nome} style={{ background: hex }} onClick={() => mudarCampo({ cor: id }, 'Cor', selValida.itens.filter((i) => COM_COR(c.itens[i])))} />)}
-          </div>
-        </>
-      ) : (
-        <>
-          <h4>Quadro</h4>
-          <dl>
-            <dt>Post-its</dt><dd>{Q.contagem(c).postits}</dd>
-            <dt>Formas</dt><dd>{Q.contagem(c).formas}</dd>
-            <dt>Setas</dt><dd>{Q.contagem(c).setas}</dd>
-            {Q.contagem(c).paginas > 0 && <><dt>Páginas</dt><dd>{Q.contagem(c).paginas}</dd></>}
-            <dt>Pendências</dt><dd>{pendencias.length}</dd>
-            <dt>Colunas</dt><dd>{c.colunas.map((k) => k.nome).join(' · ')}</dd>
-            <dt>Próximo código</dt><dd>{Q.codigo(c.seq + 1)}</dd>
-          </dl>
-          <p className="qd-dica">Dois toques no vazio criam um post-it. Arraste as setinhas em volta de um item até outro para ligar. Tab cria o próximo passo; Delete apaga.</p>
-        </>
-      )}
-    </div>
-  );
-
+  const barra = barraDaSelecao({ aplicarQ, area, arrasto, c, comecarEdicao, cv, cx, duplicar, editando, excluir, faixaCores, modo, mostrarItem, mudarSeta, pedirComentario, proximo, selValida, setEditando, setJanela, setModo, setSel, somenteLeitura, trata, view, vista }); /* v0.6.102: barra da seleção em barraQuadro.jsx */
+  const secaoPainel = painelDoQuadro({ aplicarQ, c, hoje, mudarCampo, mudarLegenda, mudarSeta, mudarTarefa, pedirComentario, pedirLink, pendencias, selValida, somenteLeitura, umItem }); /* v0.6.102: painel lateral em painelQuadro.jsx */
   const zi = (it, i) => (Q.ehFundo(it) ? 1 + i : 100 + i);
   const ligando = arrasto && arrasto.tipo === 'ligar' ? { de: arrasto.de, p: arrasto.p } : null;
   const retArea = arrasto && arrasto.tipo === 'area' ? normalizarRet(arrasto.a, arrasto.b) : null;
