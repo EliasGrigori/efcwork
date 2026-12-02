@@ -58,6 +58,10 @@
     "test:flutuantes": "node scripts/testar-flutuantes-v0646.mjs"
   },
   "dependencies": {
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.44.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
