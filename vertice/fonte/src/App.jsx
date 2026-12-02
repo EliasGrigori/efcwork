@@ -38,59 +38,15 @@ import { SoltarArquivo } from './ui/soltar.jsx';
 import { usarPonte, podeSalvarNoCwork } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
 import { DocsInternos, JanelaInterno, ResumoEnvio } from './ui/internos.jsx'; import { DocsExternos, verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
 import { PainelCampos, TelaPedido, TelaEtiquetas } from './ponte/camposUi.jsx';
+import { usePwa, abrirConteudo } from './ui/appPartes.jsx'; import { usarTecladoDoCelular } from './ui/tecladoCelular.js'; import { conteudoDaRota } from './ui/conteudoApp.jsx'; import { telaDoApp } from './ui/telaApp.jsx'; /* v0.6.103 */
 
-/* v0.6.20 (R5): nas telas de lista o título grande fica na página; a barra de cima mostra o caminho */
-const TRILHA = { '': '', planilha: 'Meus arquivos', docx: 'Meus arquivos', postits: 'Meus arquivos', internos: 'Organizar', pastas: 'Organizar', externos: 'Organizar', lixeira: '' };
-const TITULOS = { '': 'Início', planilha: 'Planilhas', docx: 'Documentos', postits: 'Quadros', lixeira: 'Lixeira', pastas: 'Pastas', externos: 'Documentos externos', internos: 'Documentos internos' };
+/* v0.6.103: TRILHA, TITULOS, usePwa, abrirConteudo e AlcaMenu moram em ui/appPartes.jsx */
 const NOVO_POR_CMD = { 'arquivo.novaPlanilha': 'planilha', 'arquivo.novoDocumento': 'docx', 'arquivo.novoQuadro': 'postits' };
 const DO_MODULO = { planilha: 'da planilha', docx: 'do documento', postits: 'do quadro' };
 
-function usePwa() {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const f = () => tick((n) => n + 1);
-    pwa.ouvintes.add(f);
-    return () => pwa.ouvintes.delete(f);
-  }, []);
-  return pwa;
-}
-
-const abrirConteudo = (ficha, conteudo) => (ficha.tipo === 'postits' ? normalizarQuadro(conteudo) : ficha.tipo === 'planilha' ? normalizarPlanilha(conteudo) : conteudo);
-
-/* v0.4.9: alça do menu escondido. Fina por padrão; ao chegar o mouse (ou ao tocar) sai para fora e mostra a seta;
-   dá para puxar para a direita ou só tocar. */
-function AlcaMenu({ aoAbrir }) {
-  const [puxa, setPuxa] = useState(false);
-  const ini = useRef(null);
-  const solta = () => { ini.current = null; setPuxa(false); };
-  return (
-    <button type="button" className={'menu-alca' + (puxa ? ' puxa' : '')} data-menu-alca aria-label="Mostrar o menu lateral" title="Mostrar o menu lateral (toque ou puxe para a direita)"
-      onClick={aoAbrir}
-      onPointerDown={(ev) => { ini.current = ev.clientX; setPuxa(true); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } }}
-      onPointerMove={(ev) => { if (ini.current != null && ev.clientX - ini.current > 28) { solta(); aoAbrir(); } }}
-      onPointerUp={solta} onPointerCancel={solta}>
-      <Icone n="chevronDir" />
-    </button>
-  );
-}
 
 export function App() {
-  /* Teclado do celular: o app acompanha a parte da tela que sobra (visualViewport) e a página não sobe,
-     para a célula que está sendo digitada continuar à vista. */
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-    const ajustar = () => {
-      const r = document.documentElement;
-      const encolheu = vv.scale <= 1.01 && window.innerHeight - vv.height > 80;
-      if (encolheu) { r.style.setProperty('--vvh', Math.round(vv.height) + 'px'); if (window.scrollY || vv.offsetTop) window.scrollTo(0, 0); }
-      else r.style.removeProperty('--vvh');
-    };
-    vv.addEventListener('resize', ajustar);
-    vv.addEventListener('scroll', ajustar);
-    ajustar();
-    return () => { vv.removeEventListener('resize', ajustar); vv.removeEventListener('scroll', ajustar); document.documentElement.style.removeProperty('--vvh'); };
-  }, []);
+  usarTecladoDoCelular(); /* v0.6.103: teclado do celular (visualViewport) em ui/tecladoCelular.js */
 
   const demo = ehDemo();
   const estadoPwa = usePwa();
@@ -690,22 +646,7 @@ export function App() {
     return c;
   }, [fichas]);
 
-  let conteudo;
-  if (aberto) {
-    const t = aberto.arquivo.ficha.tipo;
-    conteudo = t === 'postits'
-      ? <Quadro key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
-      : t === 'planilha'
-        ? <Planilha key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} />
-        : <EditorEmBreve tipo={t} />;
-  } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true" />;
-  else if (pidPedido && /^et/.test(pidPedido)) conteudo = <TelaEtiquetas key={pidPedido} pid={pidPedido.slice(2)} banco={banco} fichas={fichas} avisar={avisar} />; /* v0.6.78 (etapa 3): etiquetas das amostras */
-  else if (pidPedido) conteudo = pidPedido === 'local' && !ponte.pedidoLocal ? <div className="pagina" aria-busy="true" /> : <TelaPedido key={pidPedido} pid={pidPedido} local={pidPedido === 'local' ? ponte.pedidoLocal : null} banco={banco} avisar={avisar} aoSair={(doc) => irPara(pidPedido === 'local' ? (ponte.pedidoLocal.semMenus ? 'documento/' : 'arq/') + ponte.pedidoLocal.docId : doc ? 'documento/' + doc : '')} />;
-  else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
-  else if (TIPOS[rota]) conteudo = <ListaDoTipo tipo={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
-  else if (rota === 'lixeira') conteudo = <Lixeira fichas={fichas} lendo={lendo} cx={cx} />;
-  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas') conteudo = <EmBreve qual={rota} />;
-  else conteudo = <Inicio fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
+  const conteudo = conteudoDaRota({ aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota }); /* v0.6.103: em ui/conteudoApp.jsx */
 
   const salvo = aberto ? { sujo: aberto.sujo, texto: aberto.sujo ? 'Salvando…' : 'Salvo ' + hora(aberto.salvoEm) } : null;
   const ultimo = aberto && podeDesfazer(aberto.h) ? rotuloDesfazer(aberto.h) : '';
@@ -716,84 +657,5 @@ export function App() {
   if (docMd || pidRota || (login && login.soDocumento) || (pidPedido && (pidPedido !== 'local' || (ponte.pedidoLocal && ponte.pedidoLocal.semMenus)))) { /* v0.6.76: modo documento (e o pedido do Cwork) */
     return <TelaSemMenus doc={docMd} pidRota={pidRota} login={login} pergunta={pergunta} fecharPergunta={() => setPergunta(null)} avisos={avisos} tirarAviso={tirarAviso} pedido={pidPedido ? conteudo : null}
       banco={banco} fichas={fichas} lendo={lendo} avisar={avisar} perguntar={setPergunta} canal={canal} resumo={ponte.resumo} fecharResumo={ponte.fecharResumo} preencherDoResumo={ponte.preencherDoResumo} />; }
-  return (
-    <div className={'app' + (cel ? ' cel' : '')} data-menu={menuEf} data-menu-auto={menuAuto ? '' : undefined} data-layout={prefs.layout} data-faixa={prefs.faixa}>
-      {!cel && menuEf !== 'oculto' && <Menu rota={rota} modAtual={mod} cont={contagem} prefs={prefs} cx={cx} />}
-      {!cel && menuEf === 'oculto' && (
-        <AlcaMenu aoAbrir={() => (menuAuto ? setMenuNaPlanilha(true) : cx.executar('exibir.menuCompleto'))} />
-      )}
-      <div className="col">
-        {estadoPwa.aviso && (
-          <button type="button" className="faixa-aviso nova" onClick={atualizarAgora}><Icone n="atualizar" />Versão nova pronta. Toque para atualizar.</button>
-        )}
-        {aberto && travado && travado.motivo === 'outraAba' && (
-          <div className={'faixa-aviso trava' + (piscando ? ' piscar' : '')} role="alert">
-            <Icone n="aviso" /><span>Aberto em outra aba. Aqui fica só para ver.</span>
-            <button type="button" className="btn sm" onClick={editarAqui}>Editar aqui</button>
-          </div>
-        )}
-        {aberto && travado && travado.motivo === 'conflito' && (
-          <div className="faixa-aviso trava" role="alert">
-            <Icone n="aviso" /><span>Outra aba gravou este arquivo enquanto você editava aqui. Sua última mudança <b>ainda não foi gravada</b>. Escolha:</span>
-            <button type="button" className="btn sm" onClick={async () => { await recarregarAberto(); setTravado(null); avisar('Carregada a versão gravada pela outra aba.', { ic: 'check' }); }}>Ver a versão gravada</button>
-            <button type="button" className="btn sm" onClick={() => { const a = abertoRef.current; setTravado(null); if (a) salvar(a, 'gravou por cima', true); postar({ t: 'assumir', arq: a && a.arquivo.ficha.id }); avisar('Gravada a sua versão. A outra aba passou a só ver.', { ic: 'check' }); }}>Gravar a minha por cima</button>
-          </div>
-        )}
-        <DicasComandos mod={mod} />
-        <Topo titulo={TITULOS[rota] || 'Vértice Docs'} trilha={TRILHA[rota]} ficha={ficha} salvo={salvo} prefs={prefs} cx={cx} cel={cel}
-          aba={aba} setAba={setAba} faixaTemp={faixaTemp} setFaixaTemp={setFaixaTemp} abrirGaveta={() => (!cel && menuEf === 'oculto' ? (menuAuto ? setMenuNaPlanilha(true) : cx.executar('exibir.menuCompleto')) : setGaveta(true))} />
-        <div className="work">
-          <main className="wk-main" id="conteudo">{conteudo}</main>
-          {aberto && prefs.painel && (
-            <Painel aberto={aberto} cx={cx} fechar={() => setPref('painel', false)}
-              extra={ficha.tipo === 'postits' || ficha.tipo === 'planilha' ? <div className="painel-extra" ref={setAlvoPainel} /> : null} />
-          )}
-          {aberto && ponte.resumo && ponte.resumo.docId === ficha.id && <ResumoEnvio resumo={ponte.resumo} conteudo={aberto.arquivo.conteudo} avisar={avisar} aoFechar={ponte.fecharResumo} aoPreencher={() => ponte.preencherDoResumo(aberto.arquivo.conteudo)} />}
-          {aberto && camposAbertos && ficha.tipo === 'planilha' && <PainelCampos etiqueta={ficha.pastaNome === 'Etiquetas'} conteudo={aberto.arquivo.conteudo} sel={st.planilha ? { abaId: st.planilha.abaId, faixa: st.planilha.faixa } : null} travado={!!travado || !!(st.planilha && st.planilha.somenteLeitura)}
-            aoMudar={(mud, rotulo) => aplicarDiff(criarDiff(aberto.arquivo, mud, rotulo), 'campo do Cwork')} aoFechar={() => setCamposAbertos(false)} />}
-        </div>
-        {cel && !aberto ? (
-          <BarraCelular rota={rota} cont={contagem} abrirGaveta={() => setGaveta(true)} />
-        ) : !aberto ? null : (
-          <footer className={'foot' + (aberto && ficha.tipo === 'planilha' && !(st.planilha && st.planilha.calc) ? ' sem-conta' : '')} aria-label="Barra de status">
-            {aberto ? (
-              <>
-                <span className="some-cel"><b>{TIPOS[ficha.tipo].nome}</b></span>
-                <span className="some-cel foot-salvo">{aberto.sujo ? 'Salvando…' : <>{/* v0.6.15 (F05 aprovado): o certo se desenha a cada gravação */}<svg key={aberto.salvoEm || 0} className="foot-certo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{'Salvo neste aparelho às ' + hora(aberto.salvoEm)}</>}</span>
-                {ultimo && <button type="button" className="some-cel foot-desfazer" title="Ver a linha do tempo do desfazer" onClick={() => setLinhaTempo(true)}>Desfazer: {ultimo}</button>}
-                <span className="sts">
-                  {ficha.tipo === 'planilha' && <StatusPlanilha st={st.planilha} />}
-                  {ficha.tipo === 'planilha' && st.zoom && st.zoom !== 1 ? <span className="some-cel">Zoom <b>{Math.round(st.zoom * 100)}%</b></span> : null}
-                  {ficha.tipo === 'docx' && <span>Página <b>1</b> de <b>1</b> · <b>0</b> palavras</span>}
-                  {ficha.tipo === 'postits' && (
-                    <>
-                      {st.sel ? <span className="some-cel"><b>{st.sel}</b> {st.sel === 1 ? 'selecionado' : 'selecionados'}</span> : null}
-                      <span data-status="contagem"><b>{st.postits || 0}</b> {st.postits === 1 ? 'post-it' : 'post-its'} · <b>{st.formas || 0}</b> {st.formas === 1 ? 'forma' : 'formas'} · <b>{st.setas || 0}</b> {st.setas === 1 ? 'seta' : 'setas'}{st.paginas > 0 && <> · <b>{st.paginas}</b> {st.paginas === 1 ? 'página' : 'páginas'}</>}</span>
-                      {st.zoom ? <span className="some-cel">Zoom <b>{Math.round(st.zoom * 100)}%</b></span> : null}
-                    </>
-                  )}
-                  {aberto.tamanho && <span className="some-cel">Tamanho: <b>{tamanhoLegivel(aberto.tamanho.bytesFinal)}</b></span>}
-                  {!cel && (ficha.tipo === 'planilha' || ficha.tipo === 'postits') && <span className="foot-verif" ref={setAlvoRodape} />}
-                </span>
-              </>
-            ) : null}
-          </footer>
-        )}
-      </div>
-      {gaveta && (
-        <>
-          <div className="gav-fundo" onClick={() => setGaveta(false)} />
-          <Menu rota={rota} modAtual={mod} cont={contagem} prefs={prefs} cx={cx} gaveta fechar={() => setGaveta(false)} />
-        </>
-      )}
-      {paleta && <Paleta mod={mod} cx={cx} aoFechar={() => setPaleta(false)} />}
-      {opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
-      {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
-      {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}
-      <SoltarArquivo avisar={avisar} aoExcel={(f) => { const b = bloqueado('arquivo.abrir'); if (b) { avisar(b, { ic: 'aviso' }); return; } setArquivoSolto(f); setAbrirExcel(true); }} />
-      {abrirExcel && <JanelaAbrirExcel arquivoInicial={arquivoSolto} aoFechar={() => { setAbrirExcel(false); setArquivoSolto(null); }} aoAbrir={(conteudo, nome, original) => { setAbrirExcel(false); setArquivoSolto(null); criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executar('arquivo.relatorioExcel') }); }} />}
-      {linhaTempo && aberto && <LinhaDoTempo h={aberto.h} aoIr={irParaPasso} aoFechar={() => setLinhaTempo(false)} />}
-      <Avisos lista={avisos} tirar={tirarAviso} menu={cel ? 'cel' : menuEf} />
-    </div>
-  );
+  return telaDoApp({ aba, aberto, abertoRef, abrirExcel, aplicarDiff, arquivoSolto, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarCom, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setArquivoSolto, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo }); /* v0.6.103: a tela em ui/telaApp.jsx */
 }
