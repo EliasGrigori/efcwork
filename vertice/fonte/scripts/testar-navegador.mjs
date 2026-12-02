@@ -2009,7 +2009,7 @@ await caso('v0.4.4.1: Lixeira com "Apagar para sempre" que pergunta antes (sem o
   await p.goto(BASE + '#/lixeira');
   await p.waitForSelector('.arq');
   /* v0.6.89 (decisão do Elias, 02/12): o botão de texto virou o ícone de lixeira; nenhum X solto */
-  igual(await p.locator('.arq .iconbtn:not([data-detalhes]):not([data-apagar-sempre])').count(), 0, 'sobrou botão só com X');
+  igual(await p.locator('.arq .iconbtn:not([data-detalhes]):not([data-apagar-sempre]):not([data-restaurar])').count(), 0, 'sobrou botão só com X'); /* v0.6.92: Restaurar também é ícone */
   const b = p.locator('.arq [data-apagar-sempre]');
   certo((await b.getAttribute('aria-label')).includes('Apagar para sempre'));
   await b.click();
@@ -2198,8 +2198,8 @@ await caso('v0.4.4.2: aviso com Desfazer some ao trocar de página; fica atrás 
   igual(await p.locator('.toast').count(), 0, 'o aviso com Desfazer acompanhou a troca de página');
   /* v0.6.89: Apagar para sempre é o ícone de lixeira (antes: botão com borda) */
   await p.waitForSelector('.arq [data-apagar-sempre]');
-  const hs = await p.locator('.arq .btn').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
-  certo(new Set(hs).size === 1, 'botões da Lixeira de alturas diferentes: ' + hs);
+  const hs = await p.locator('.arq .acoes .iconbtn').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().height))); /* v0.6.92: as ações da Lixeira são ícones */
+  certo(hs.length && new Set(hs).size === 1, 'botões da Lixeira de alturas diferentes: ' + hs);
   /* z-index do aviso fica abaixo do fundo das janelas */
   const z = await p.evaluate(() => [parseInt(getComputedStyle(document.querySelector('.toasts')).zIndex), 80]);
   certo(z[0] < z[1], 'aviso acima do fundo: ' + z);

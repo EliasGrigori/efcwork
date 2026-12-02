@@ -36,3 +36,9 @@
 .pl-jseg-erro { margin: 4px 0 0; color: var(--crit); font-size: 12px; }
 .pl-seg .pl-obj-alca { right: 2px; bottom: 2px; border-radius: 0; z-index: 1; background: var(--seg-azul); } /* dentro do cartão (o cartão corta o que passa da borda) */
 @media (pointer: coarse) { .pl-seg .pl-obj-alca { right: 2px; bottom: 2px; } }
+
+/* v0.6.91 (varredura CQ de 01/12): no tema escuro a folha fica clara (v0.6.81), então a segmentação também fica clara,
+   como no Excel; com Aparência › "Área de trabalho escura" ela continua escura, junto com a folha */
+body[data-theme=dark]:not(.area-escura) .pl-seg { --surface: #ffffff; --surface-2: #f4f4f2; --text: #1f1f1f; --text-muted: #555b66;
+  --seg-azul: #4472c4; --seg-on: color-mix(in srgb, #4472c4 26%, #ffffff); --seg-on-linha: color-mix(in srgb, #4472c4 62%, #ffffff);
+  --seg-linha: color-mix(in srgb, #1f1f1f 24%, #ffffff); --seg-off-linha: color-mix(in srgb, #1f1f1f 16%, #ffffff); color: #1f1f1f; }

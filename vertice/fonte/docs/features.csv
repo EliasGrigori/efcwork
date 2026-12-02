@@ -540,3 +540,6 @@ F538;Núcleo;cwork;"Login do Cwork pela interface combinada (sem Firebase no Vé
 F539;Planilha;teclado;"Tab, Tab, Enter volta para a coluna onde começaram os Tabs, na linha de baixo (como o Excel)";funciona;"v0.6.88 (varredura CQ de 01/12)";manter;v0.6.88
 F540;Planilha;teclado;"Enter, Shift+Enter, Tab e Shift+Tab dentro de uma seleção de várias células andam só lá dentro e pulam linhas ocultas; a seleção continua (como o Excel)";funciona;"v0.6.88 (varredura CQ de 01/12)";manter;v0.6.88
 F541;Arquivos;lixeira;"Apagar para sempre na Lixeira é o ícone de lixeira em vermelho (pergunta antes)";funciona;"v0.6.89 (decisão do Elias, 02/12)";manter;v0.6.89
+F542;Quadro;tema;"Tema escuro com a área clara: o quadro todo fica de uma cor só (troca Quadro/Kanban e o Kanban também claros)";funciona;"v0.6.91 (varredura CQ de 01/12)";manter;v0.6.91
+F543;Planilha;segmentação;"Tema escuro: a segmentação segue a folha (clara com a área clara; escura com Área de trabalho escura)";funciona;"v0.6.91 (varredura CQ de 01/12)";manter;v0.6.91
+F544;Arquivos;lixeira;"Lixeira com as ações em ícone no canto direito (Detalhes, Restaurar, Apagar para sempre); o nome ganha espaço";funciona;"v0.6.92 (comentário do Elias no V89-01, 02/12)";manter;v0.6.92

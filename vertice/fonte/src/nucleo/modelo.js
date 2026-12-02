@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.90'; /* lote de 02/12: v0.6.88 (Enter e Tab como no Excel), v0.6.89 (Lixeira com ícone), v0.6.90 (rolar a lista no celular) */
+export const VERSAO = 'v0.6.92'; /* lote de 02/12: v0.6.91 (tema escuro de uma cor só) e v0.6.92 (Lixeira com ações no canto direito) */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 
