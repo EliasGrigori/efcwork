@@ -125,7 +125,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         }
       });
     });
-    ultimoResultado = { folhas, n: folhas.length };
+    ultimoResultado = { folhas, n: folhas.length, medidas };
     return DecorationSet.create(pmDoc, decos);
   }
   const folhasPlugin = new Plugin({
@@ -218,6 +218,34 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),
+    /** v0.6.106: as folhas para imprimir, com as mesmas quebras da tela (cada pedaço é o bloco medido, recortado nas linhas dele) */
+    folhasParaImprimir() {
+      const porBloco = new Map(ultimoResultado.medidas.map((m) => [m.i, m]));
+      const caixa = (css) => { const d = doc.createElement('div'); d.style.cssText = css; return d; };
+      const raiz = doc.createElement('div');
+      raiz.className = 'dc-imprimir';
+      ultimoResultado.folhas.forEach((fl, k) => {
+        const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000`);
+        pg.className = 'dc-pg';
+        const numero = () => String(k + 1);
+        const c = desenharBlocosFolha(doc, cab, E, largura, numero, imagem); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+        const r = desenharBlocosFolha(doc, rod, E, largura, numero, imagem); r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+        const corpo = caixa(`position:absolute;left:${pag.esq}pt;top:${topo}pt;width:${largura}pt;height:${alturaCorpo + 2}pt`);
+        for (const ped of fl) {
+          const m = porBloco.get(ped.bloco);
+          if (!m) continue;
+          const alto = m.linhas.slice(ped.de, ped.ate).reduce((t, l) => t + l.altura, 0);
+          const pedaco = caixa(`position:absolute;left:0;top:${ped.y}pt;width:${largura}pt;height:${alto + 0.5}pt;overflow:hidden`);
+          const el = m.el.cloneNode(true);
+          el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
+          pedaco.appendChild(el);
+          corpo.appendChild(pedaco);
+        }
+        pg.append(c, r, corpo);
+        raiz.appendChild(pg);
+      });
+      return { raiz, largura: pag.largura, altura: pag.altura, folhas: ultimoResultado.n };
+    },
   };
 }
 

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
+import { imprimirFolhas } from './imprimirDoc.js';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -84,6 +85,14 @@ export function Documento({ arquivo, cx }) {
     cx.registrarEditor({
       trata: (id) => {
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        /* v0.6.106: imprimir e PDF com as mesmas folhas da tela; o PDF sai pela janela de imprimir ("Salvar como PDF") */
+        if (id === 'arquivo.imprimir' || id === 'arquivo.exportarPDF') {
+          const e = edRef.current;
+          if (!e) return true;
+          if (id === 'arquivo.exportarPDF') cxRef.current.avisar('Na janela de imprimir, em "Destino", escolha "Salvar como PDF".', { ic: 'pdf' });
+          imprimirFolhas(e.folhasParaImprimir(), arquivo.ficha.nome || 'Documento');
+          return true;
+        }
         if (id === 'arquivo.salvar') { if (edRef.current) edRef.current.descarregar(); return false; }
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
         if (id === 'exibir.zoom100') { setZoom(100); return true; }
