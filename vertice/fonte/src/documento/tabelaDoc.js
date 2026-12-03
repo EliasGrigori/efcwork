@@ -44,9 +44,10 @@ const pr = (bruto, f, nome) => { const k = filhosBrutos(bruto, f.dentroIni, f.de
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** o formato do parágrafo da célula: o estilo da tabela vale onde o estilo do parágrafo não disse nada (o Word faz assim;
     é por isso que a "Tabela com grade" tira o espaço depois do parágrafo dentro da tabela) */
-export function comEstiloDaTabela(E, pPr, estilo) {
+export function comEstiloDaTabela(E, pPr, estilo, conds = []) {
   const final = E.paragrafo(pPr);
   if (!estilo || !E.temEstilo || !E.temEstilo(estilo) || !E.doEstilo) return final;
+  const orig = { p: final.p, r: final.r };
   const base = E.base(), tab = E.doEstilo(estilo);
   const idP = (/<w:pStyle w:val="([^"]+)"/.exec(pPr || '') || [])[1] || E.idPadrao();
   const doP = E.doEstilo(idP);
@@ -54,6 +55,12 @@ export function comEstiloDaTabela(E, pPr, estilo) {
   for (const [alvo, de, b, t] of [[p, doP.p, base.p, tab.p], [r, doP.r, base.r, tab.r], [rMarca, doP.r, base.r, tab.r]]) {
     for (const k of Object.keys(t)) {
       if (igual(de[k], b[k]) && igual(alvo[k], de[k]) && !igual(t[k], b[k])) alvo[k] = t[k];
+    }
+  }
+  /* v0.6.117: por cima, a formatação condicional da célula (cabeçalho em negrito e branco, tiras...), onde o parágrafo não disse nada */
+  for (const c of conds) {
+    for (const [alvo, de, b, t, o] of [[p, doP.p, base.p, c.p, orig.p], [r, doP.r, base.r, c.r, orig.r], [rMarca, doP.r, base.r, c.r, orig.r]]) {
+      for (const k of Object.keys(t)) if (igual(de[k], b[k]) && igual(o[k], de[k])) alvo[k] = t[k];
     }
   }
   return { p, r, rMarca };
@@ -105,6 +112,41 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
   }));
 
   const nLin = mapa.length, nCol = cols.length || Math.max(1, ...mapa.map((l) => l.cel.reduce((a, o) => a + o.span, 0)));
+  /* v0.6.117: o que a tabela liga do estilo (tblLook: cabeçalho, total, tiras, 1ª e última coluna) e as partes do estilo de cada célula */
+  const cond = estilo && E.condicional ? E.condicional(estilo) : null;
+  const lk = em(tblPr, 'tblLook'), hx = lk && lk.a.val ? parseInt(lk.a.val, 16) : 0x04a0;
+  const liga = (at, bit) => (lk && lk.a[at] != null ? lk.a[at] === '1' || lk.a[at] === 'true' : !!(hx & bit));
+  const look = { cab: liga('firstRow', 0x20), tot: liga('lastRow', 0x40), c1: liga('firstColumn', 0x80), cN: liga('lastColumn', 0x100), semH: liga('noHBand', 0x200), semV: liga('noVBand', 0x400) };
+  const tiposDe = (i, ult, col, span) => {
+    if (!cond || !cond.tipos.size) return [];
+    const fim = col + span >= nCol, cab = look.cab && i === 0, tot = look.tot && ult === nLin - 1, t = ['wholeTable'];
+    if (!look.semV && !(look.c1 && col === 0) && !(look.cN && fim)) t.push(Math.floor((col - (look.c1 ? 1 : 0)) / cond.bandaCol) % 2 ? 'band2Vert' : 'band1Vert');
+    if (!look.semH && !cab && !tot) t.push(Math.floor((i - (look.cab ? 1 : 0)) / cond.bandaLin) % 2 ? 'band2Horz' : 'band1Horz');
+    if (cab) t.push('firstRow');
+    if (tot) t.push('lastRow');
+    if (look.c1 && col === 0) t.push('firstCol');
+    if (look.cN && fim) t.push('lastCol');
+    if (cab && look.c1 && col === 0) t.push('nwCell');
+    if (cab && look.cN && fim) t.push('neCell');
+    if (tot && look.c1 && col === 0) t.push('swCell');
+    if (tot && look.cN && fim) t.push('seCell');
+    return t.filter((x) => cond.tipos.has(x));
+  };
+  /* as bordas e o fundo das partes do estilo: dentro da parte (a linha toda, a coluna toda) valem as bordas internas dela */
+  const LINHA_TODA = new Set(['wholeTable', 'band1Vert', 'band2Vert', 'firstCol', 'lastCol']), COLUNA_TODA = new Set(['wholeTable', 'band1Horz', 'band2Horz', 'firstRow', 'lastRow']);
+  const doEstiloNa = (tipos, i, ult, col, span) => {
+    const b = {};
+    let fundo;
+    for (const tp of tipos) for (const tc of cond.tipos.get(tp).tcPr) {
+      const s = em(tc, 'shd');
+      if (s && s.a.fill) fundo = s.a.fill === 'auto' ? '' : '#' + s.a.fill;
+      const x = bordas(filho(tc, 'tcBorders')), lt = LINHA_TODA.has(tp), ct = COLUNA_TODA.has(tp);
+      const top = lt && i > 0 ? x.insideH : x.top, bottom = lt && ult < nLin - 1 ? x.insideH : x.bottom;
+      const left = ct && col > 0 ? x.insideV : x.left, right = ct && col + span < nCol ? x.insideV : x.right;
+      for (const [k, v] of [['top', top], ['bottom', bottom], ['left', left], ['right', right]]) if (v) b[k] = v;
+    }
+    return { b, fundo };
+  };
   mapa.forEach((l, i) => {
     const linha = doc.createElement('tr');
     const h = em(l.trPr, 'trHeight');
@@ -118,15 +160,16 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
       if (o.linhas > 1) td.rowSpan = o.linhas;
       const ult = i + (o.linhas || 1) - 1;
       const bC = bordas(filho(o.tcPr, 'tcBorders'));
+      const tipos = tiposDe(i, ult, o.col, o.span), dE = tipos.length ? doEstiloNa(tipos, i, ult, o.col, o.span) : { b: {} };
       const lado = {
-        top: bC.top ?? (i === 0 ? bTab.top : bTab.insideH),
-        bottom: bC.bottom ?? (ult === nLin - 1 ? bTab.bottom : bTab.insideH),
-        left: bC.left ?? (o.col === 0 ? bTab.left : bTab.insideV),
-        right: bC.right ?? (o.col + o.span >= nCol ? bTab.right : bTab.insideV),
+        top: bC.top ?? dE.b.top ?? (i === 0 ? bTab.top : bTab.insideH),
+        bottom: bC.bottom ?? dE.b.bottom ?? (ult === nLin - 1 ? bTab.bottom : bTab.insideH),
+        left: bC.left ?? dE.b.left ?? (o.col === 0 ? bTab.left : bTab.insideV),
+        right: bC.right ?? dE.b.right ?? (o.col + o.span >= nCol ? bTab.right : bTab.insideV),
       };
       const m = margens(filho(o.tcPr, 'tcMar'), mTab);
       const shd = em(o.tcPr, 'shd');
-      const fundo = shd && shd.a.fill && shd.a.fill !== 'auto' ? '#' + shd.a.fill : '';
+      const fundo = shd && shd.a.fill ? (shd.a.fill !== 'auto' ? '#' + shd.a.fill : '') : dE.fundo || '';
       const va = em(o.tcPr, 'vAlign')?.a.val;
       td.style.cssText = LADOS.map((k) => `border-${k}:${lado[k] || 'none'}`).join(';')
         + `;padding:${m.top}pt ${m.right}pt ${m.bottom}pt ${m.left}pt;vertical-align:${va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : 'top'}`
@@ -137,7 +180,7 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
       filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f, j) => {
         if (f.nome === 'w:p') {
           const pp = lerParagrafo(bruto, f);
-          const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo)).el;
+          const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))).el;
           el.setAttribute('data-f', j);
           caixa.appendChild(el);
         } else if (f.nome === 'w:tbl') {

@@ -12,10 +12,12 @@ import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
-import { GradeTabela } from '../documento/janelaTabela.jsx'; /* v0.6.113 */
+import { GradeTabela, GaleriaEstilosTab } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
+/* v0.6.117: as cores claras do sombreamento (as que mais se usam em formulário) */
+const CORES_CLARAS_TAB = [['F2F2F2', 'Cinza claro'], ['D9D9D9', 'Cinza 15%'], ['DEEAF6', 'Azul claro'], ['D9E2F3', 'Azul acinzentado claro'], ['E2EFD9', 'Verde claro'], ['FFF2CC', 'Amarelo claro'], ['FBE4D5', 'Laranja claro'], ['EDEDED', 'Cinza 7%']];
 export const MENUS_FAIXA = {
   inserir: { nome: 'Inserir', ic: 'inserir', dica: 'Inserir|Põe uma linha, uma coluna ou uma aba nova na planilha.', itens: ['planilha.inserirLinha', 'planilha.inserirColuna', '-', 'planilha.novaAba'] },
   excluir: { nome: 'Excluir', ic: 'lixeira', dica: 'Excluir|Tira a linha ou a coluna da célula escolhida.', itens: ['planilha.excluirLinha', 'planilha.excluirColuna'] },
@@ -102,6 +104,13 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'tabelaDoc.selecionar|celula', nome: 'Selecionar Célula', ic: 'n:selCelula' }, { id: 'tabelaDoc.selecionar|coluna', nome: 'Selecionar Coluna', ic: 'n:selColuna' }, { id: 'tabelaDoc.selecionar|linha', nome: 'Selecionar Linha', ic: 'n:selLinha' }, { id: 'tabelaDoc.selecionar|tabela', nome: 'Selecionar Tabela', ic: 'tabela' }] },
   excluirTabDoc: { nome: 'Excluir', ic: 'n:excluirTab', dica: 'Excluir|Tira as colunas, as linhas ou a tabela inteira do cursor.',
     itens: [{ id: 'tabelaDoc.excluir|colunas', nome: 'Excluir Colunas', ic: 'n:colunaMenos' }, { id: 'tabelaDoc.excluir|linhas', nome: 'Excluir Linhas', ic: 'n:linhaMenos' }, { id: 'tabelaDoc.excluir|tabela', nome: 'Excluir Tabela', ic: 'n:excluirTab' }] },
+  /* v0.6.117 (0.7.1c): Design da Tabela › Estilos (galeria), Sombreamento e Bordas, como no Word */
+  estilosTabDoc: { nome: 'Estilos de Tabela', ic: 'n:tabEstilos', valor: 'valor.estiloTabDoc', dica: 'Estilos de Tabela|Cabeçalho, tiras e bordas prontos; ligue e desligue as partes em Opções de Estilo.',
+    topo: (p) => createElement(GaleriaEstilosTab, p), larga: () => 300, itens: [{ id: 'tabelaDoc.estilo|nenhum', nome: 'Limpar estilo da tabela' }] },
+  sombreamentoDoc: { nome: 'Sombreamento', ic: 'n:balde', dica: 'Sombreamento|Pinta o fundo das células escolhidas.',
+    itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }, '-', { cab: 'Cores claras' }, ...CORES_CLARAS_TAB.map(([h, nome]) => ({ id: 'tabelaDoc.sombrear|' + h, nome, cor: '#' + h })), { cab: 'Cores padrão' }, ...CORES_DOC.map(([h, nome]) => ({ id: 'tabelaDoc.sombrear|' + h, nome, cor: '#' + h }))] },
+  bordasTabDoc: { nome: 'Bordas', ic: 'n:bordas', dica: 'Bordas|Põe ou tira as bordas das células escolhidas (linha simples de ½ pt).',
+    itens: [{ id: 'tabelaDoc.bordas|inferior', nome: 'Borda Inferior', ic: 'n:bdInf' }, { id: 'tabelaDoc.bordas|superior', nome: 'Borda Superior', ic: 'n:bdSup' }, { id: 'tabelaDoc.bordas|esquerda', nome: 'Borda Esquerda', ic: 'n:bdEsq' }, { id: 'tabelaDoc.bordas|direita', nome: 'Borda Direita', ic: 'n:bdDir' }, '-', { id: 'tabelaDoc.bordas|nenhuma', nome: 'Sem Borda', ic: 'n:bdNenhuma' }, { id: 'tabelaDoc.bordas|todas', nome: 'Todas as Bordas', ic: 'n:bdTodas' }, { id: 'tabelaDoc.bordas|externas', nome: 'Bordas Externas', ic: 'n:bdExternas' }, { id: 'tabelaDoc.bordas|internas', nome: 'Bordas Internas', ic: 'n:bdInternas' }, '-', { id: 'tabelaDoc.bordas|horizInterna', nome: 'Borda Horizontal Interna', ic: 'n:bdHoriz' }, { id: 'tabelaDoc.bordas|vertInterna', nome: 'Borda Vertical Interna', ic: 'n:bdVert' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },

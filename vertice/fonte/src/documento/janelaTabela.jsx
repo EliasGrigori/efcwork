@@ -3,6 +3,7 @@
    Inserir Tabela (número de colunas e de linhas). No toque, quadradinhos de 44 px e uma grade menor, para caber no celular. */
 import { useState } from 'react';
 import { Janela } from '../ui/comum.jsx';
+import { AMOSTRAS_TABELA } from './amostrasTabela.js';
 
 const toque = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -82,5 +83,29 @@ export function JanelaDividirCelulas({ aoOk, aoFechar }) {
         </section>
       </div>
     </Janela>
+  );
+}
+
+/** v0.6.117: Design da Tabela › Estilos de Tabela: a galeria de miniaturas (4 linhas × 5 colunas, como as do Word) */
+export function GaleriaEstilosTab({ executar, fechar, bloq, valor }) {
+  const mini = (a) => {
+    const L = 4, C = 5, cel = [];
+    for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
+      const cab = i === 0, col1 = j === 0 && !cab && a.col1, tira = !cab && (i % 2 === 1);
+      const fundo = cab && a.cab ? a.cab : col1 ? a.col1 : tira && a.tira ? a.tira : a.fundo || '';
+      const bd = a.borda && !a.so ? `1px solid #${a.borda}` : 'none';
+      const s = { background: fundo ? '#' + fundo : 'transparent', borderRight: j < C - 1 ? bd : 'none', borderBottom: i < L - 1 ? (cab && a.cabBaixo ? `1.5px solid #${a.cabBaixo}` : !cab && a.linhaTira ? `1px solid #${a.linhaTira}` : bd) : 'none' };
+      const traco = cab ? (a.cabTexto ? '#' + a.cabTexto : a.cabNeg ? '#3a3a3a' : '#8a8a8a') : col1 ? '#ffffff' : '#a8a8a8';
+      cel.push(<span key={i + ':' + j} style={s}><i style={{ background: traco, height: cab || a.cabNeg && j === 0 ? 2 : 1 }} /></span>);
+    }
+    return <span className="dc-est-mini" style={{ border: a.borda ? `1px solid #${a.borda === 'FFFFFF' ? 'D9E2F3' : a.borda}` : '1px solid transparent' }}>{cel}</span>;
+  };
+  return (
+    <div className="dc-est-galeria" data-galeria-estilos role="group" aria-label="Estilos de tabela">
+      {AMOSTRAS_TABELA.map((e) => (
+        <button key={e.k} type="button" disabled={!!bloq} className={valor === e.k ? 'on' : ''} data-estilo-tab={e.k} title={e.pt} aria-label={e.pt} aria-pressed={valor === e.k}
+          onClick={() => { fechar(); executar('tabelaDoc.estilo|' + e.k); }}>{mini(e.a)}</button>
+      ))}
+    </div>
   );
 }

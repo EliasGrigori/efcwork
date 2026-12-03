@@ -12,7 +12,8 @@ import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
-import { comandoTabela } from './comandosTabela.js';
+import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
+import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -224,9 +225,10 @@ export function criarComandos(ctx) {
     'pagina.quebra': () => fazer(F.quebraDePagina(st())),
     /* v0.6.113 (0.7.1a): Inserir › Tabela (grade: "3x2"; sem valor, a janela Inserir Tabela) */
     /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
-    ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela'].map((k) => ['tabelaDoc.' + k, (v) => {
+    ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela',
+      'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela */
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
-      const r = comandoTabela(st(), 'tabelaDoc.' + k, v);
+      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId });
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
       return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
@@ -262,6 +264,14 @@ export function criarComandos(ctx) {
     return fazer(closeHistory(tr.scrollIntoView()));
   }
   const porTabela = (c, l) => ctx.view.editable && inserirTabela(c, l);
+  /** v0.6.117: o estilo de tabela pronto entra no styles.xml se faltar; devolve o id dele */
+  function estiloId(k) {
+    const est = ESTILOS_TABELA.find((e) => e.k === k);
+    if (!est) return null;
+    const g = garantirEstiloTabela(ctx.parte('word/styles.xml'), est);
+    if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
+    return g.id;
+  }
   const porDividir = (c, l) => ctx.view.editable && ACOES['tabelaDoc.dividir'](`${c}x${l}`); /* v0.6.115 */
 
   const numero = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
@@ -322,6 +332,9 @@ export function criarComandos(ctx) {
     const e = estado();
     const sect = F.sectPos(st().doc), pg = F.paginaAtual(sect ? sect.node.attrs.bruto : '');
     switch (id) {
+      case 'tabelaDoc.cabecalho': case 'tabelaDoc.total': case 'tabelaDoc.tirasLinhas': case 'tabelaDoc.primeiraCol': case 'tabelaDoc.ultimaCol': case 'tabelaDoc.tirasColunas': {
+        const i = tabelaDaSelecao(st()); return i ? opcaoLigada(lerLook(i.t.attrs.cabeca), id) : false; } /* v0.6.117 */
+      case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
       case 'formatar.negrito': return !!e.negrito;
       case 'formatar.italico': return !!e.italico;
       case 'formatar.sublinhado': return !!e.sublinhado;

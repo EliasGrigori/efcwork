@@ -5,6 +5,7 @@
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import * as G from './tabelaGrade.js';
+import { lerLook, comLook, comEstilo, OPCOES_LOOK, comFundo, comBordas, ladosDaBorda } from './estilosTabela.js';
 
 /** a tabela da seleção: { pos, t, g, q (retângulo), varias (a seleção vai de uma célula a outra) } ou null */
 export function tabelaDaSelecao(state) {
@@ -41,7 +42,7 @@ function trocar(state, i, g, r, c) {
 export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
 
 /** os comandos; devolvem { tr } ou { aviso } */
-export function comandoTabela(state, id, v) {
+export function comandoTabela(state, id, v, { estiloId } = {}) {
   const i = tabelaDaSelecao(state);
   if (!i) return { aviso: 'Ponha o cursor numa tabela.' };
   const { g, q, t } = i, ultR = t.childCount - 1, ultC = g.W.length - 1;
@@ -53,6 +54,25 @@ export function comandoTabela(state, id, v) {
     return tr ? { tr } : {};
   }
   if (id === 'tabelaDoc.excluir' && v === 'tabela') return { tr: trocar(state, i, null) };
+  /* v0.6.117: Design da Tabela. Estilo e opções mudam só a cabeça da tabela (tblPr); a seleção fica onde estava */
+  const cabeca = (nova) => ({ tr: state.tr.setNodeMarkup(i.pos, null, { ...t.attrs, cabeca: nova }) });
+  if (id === 'tabelaDoc.estilo') {
+    if (v === 'nenhum') return cabeca(t.attrs.cabeca.replace(/<w:tblStyle\b[^>]*\/>/, ''));
+    const est = estiloId ? estiloId(v) : null;
+    return est ? cabeca(comLook(comEstilo(t.attrs.cabeca, est), lerLook(t.attrs.cabeca))) : {};
+  }
+  const opcao = OPCOES_LOOK.find((o) => o[0] === id);
+  if (opcao) { const look = lerLook(t.attrs.cabeca); return cabeca(comLook(t.attrs.cabeca, { ...look, [opcao[1]]: !look[opcao[1]] })); }
+  if (id === 'tabelaDoc.sombrear' || id === 'tabelaDoc.bordas') {
+    if (!g.ok) return { aviso: AVISO_TORTA };
+    for (const c of g.cels) {
+      if (c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0) continue;
+      const f = id === 'tabelaDoc.sombrear' ? (x) => comFundo(x, v && v !== 'auto' ? v.replace('#', '') : null) : (x) => comBordas(x, ladosDaBorda(v, c, q));
+      G.mudarTcPr(c, f);
+    }
+    const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, t.attrs));
+    return { tr: tr.setSelection(TextSelection.create(tr.doc, Math.min(state.selection.anchor, tr.doc.content.size), Math.min(state.selection.head, tr.doc.content.size))) };
+  }
   if (!g.ok) return { aviso: AVISO_TORTA };
   const s = state.schema;
   switch (id) {

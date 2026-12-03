@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115 */
+import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -197,7 +197,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_LAYOUT_TABELA_DOC] : [])];
+  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : [])];
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({
@@ -327,7 +327,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   const atual = m.valor && cx.valorDe ? cx.valorDe(m.valor) : undefined; /* parte 3: a lista marca o que vale hoje (margens, papel, congelado...) */
   const lista = aberto && (
     <ListaFaixa ancora={ref} fechar={() => setAberto(false)} rotulo={m.nome} larga={m.larga && m.larga()}>
-      {m.topo && m.topo({ fechar: () => setAberto(false), executar: cx.executar, bloq: cx.bloqueado(base(cmds[0])) })}
+      {m.topo && m.topo({ fechar: () => setAberto(false), executar: cx.executar, bloq: cx.bloqueado(base(cmds[0])), valor: m.valor && cx.valorDe ? cx.valorDe(m.valor) : undefined })}
       {itens.map((x, i) => {
         if (x === '-') return <span className="rb-lista-sep" key={'s' + i} />;
         if (x.cab) return <span className="rb-lista-cab" key={'c' + i}>{x.cab}</span>;
