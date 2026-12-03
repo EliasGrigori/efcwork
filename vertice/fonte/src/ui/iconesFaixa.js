@@ -283,10 +283,17 @@ export const NOVOS = {
   zoomPagina: '<rect x="6" y="3.5" width="12" height="17" rx="2"/><path class="t" d="M9 8h6M9 11.5h6M9 15h4"/>',
   zoomLargura: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M6.5 12h11M8.5 10l-2 2 2 2M15.5 10l2 2-2 2"/>',
   tamanhoPapel: '<path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.5 3.5v5h5"/><path class="t" d="M9 13h6M9 16.5h4"/>',
+  /* v0.6.107: Documento (Edição, Maiúsculas e minúsculas, Mostrar tudo, Ampliar e Reduzir) */
+  substituir: '<circle cx="9.5" cy="9.5" r="5"/><path d="M13.2 13.2l3 3"/><path class="t" d="M14 19.5h6.5M18 17l2.5 2.5L18 22"/>',
+  caixaLetras: '<path d="M3.5 18l4-11 4 11M5 14h5"/><path class="t" d="M20.5 13.5v4.5M20.5 15.5a2.5 2.5 0 1 0 0 1"/>',
+  marcas: '<path d="M14 4.5v15M17.5 4.5v15M17.5 4.5H11a4 4 0 0 0 0 8h3"/>',
+  ampliar: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path class="t" d="M8 10.5h5M10.5 8v5"/>',
+  reduzir: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path class="t" d="M8 10.5h5"/>',
 };
 
 /* comando → ícone (um para cada) */
 export const MAPA = {
+  'editar.substituir': 'substituir', 'formatar.caixa': 'caixaLetras', 'exibir.marcas': 'marcas', 'exibir.ampliar': 'ampliar', 'exibir.reduzir': 'reduzir', 'inserir.removerLink': 'linkTirar',
   'formatar.justificar': 'ajus', 'formatar.tachado': 'tachado', 'formatar.subscrito': 'subscrito', 'formatar.sobrescrito': 'sobrescrito', 'formatar.realce': 'realce',
   'formatar.listaNiveis': 'listaNiveis', 'formatar.maisRecuo': 'recuoMais', 'formatar.menosRecuo': 'recuoMenos', 'formatar.espacamento': 'espacamento',
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',

@@ -5,7 +5,11 @@
 import { TextSelection } from 'prosemirror-state';
 import * as F from './formatar.js';
 import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista } from './partesDoc.js';
-import { filhoXml, atributo } from './docx/propsXml.js';
+import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
+import { esquema, cssDoTrecho } from './esquema.js';
+import { escapar } from './docx/xmlBruto.js';
+import * as Ed from './edicaoDoc.js';
+import { criarBusca } from './buscaDoc.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -62,6 +66,74 @@ export function criarComandos(ctx) {
   const alinhar = (jc) => () => { const atual = { left: 'esquerda', center: 'centro', right: 'direita', both: 'justificar' }[jc]; return pars(F.ALINHAR(ctx.E(), estado().alin === atual && jc !== 'left' ? 'left' : jc)); };
   const ligar = (k, fn) => () => trechos(fn(!estado()[k]));
 
+  /* ---------- v0.6.107: link ---------- */
+  const RELS = 'word/_rels/document.xml.rels';
+  /** o link no cursor (escolhido, ou encostado nele): { node, pos } */
+  function linkNoCursor() {
+    const s = st().selection;
+    if (s.node && Ed.ehLink(s.node)) return { node: s.node, pos: s.from };
+    const $f = s.$from;
+    if (Ed.ehLink($f.nodeAfter)) return { node: $f.nodeAfter, pos: $f.pos };
+    if (Ed.ehLink($f.nodeBefore)) return { node: $f.nodeBefore, pos: $f.pos - $f.nodeBefore.nodeSize };
+    return null;
+  }
+  const rPrDoTrecho = (marks) => { const m = marks.find((x) => x.type.name === 'formato'); return m ? m.attrs.rPr : ''; };
+  /** dados para a janela do link: texto escolhido (ou do link) e o endereço, se for um link */
+  function dadosDoLink() {
+    const l = linkNoCursor();
+    if (l) return { texto: l.node.attrs.texto, endereco: Ed.enderecoDoLink(l.node.attrs.bruto, ctx.parte(RELS)), editando: true };
+    const s = st().selection;
+    return { texto: s.empty ? '' : st().doc.textBetween(s.from, s.to, ' ', ' '), endereco: '', editando: false };
+  }
+  /** põe (ou troca) o link: o texto vira um <w:hyperlink> com o estilo Hyperlink do Word */
+  function porLink(texto, url) {
+    const u = Ed.normalizarEndereco(url), t = String(texto || '').trim() ? texto : u.replace(/^mailto:/, '');
+    if (!u || !ctx.view.editable) return false;
+    const est = Ed.garantirEstiloLink(ctx.parte('word/styles.xml'));
+    ctx.mudarParte('word/styles.xml', est.xml);
+    let alvoAttr;
+    if (u.startsWith('#')) alvoAttr = `w:anchor="${escapar(u.slice(1)).replace(/"/g, '&quot;')}"`;
+    else { const r = Ed.garantirRelLink(ctx.parte(RELS), u); ctx.mudarParte(RELS, r.xml); alvoAttr = `r:id="${r.id}"`; }
+    const l = linkNoCursor(), s = st().selection;
+    const marks = s.empty ? (st().storedMarks || s.$from.marks()) : (s.$from.nodeAfter ? s.$from.nodeAfter.marks : s.$from.marks());
+    const rPr = porRPr(rPrDoTrecho(marks), 'w:rStyle', `<w:rStyle w:val="${est.id}"/>`);
+    const bruto = `<w:hyperlink ${alvoAttr} w:history="1"><w:r>${rPr}<w:t xml:space="preserve">${escapar(t)}</w:t></w:r></w:hyperlink>`;
+    const no = esquema.nodes.ilhaInline.create({ bruto, nome: 'w:hyperlink', texto: t });
+    const tr = st().tr;
+    if (l) tr.replaceWith(l.pos, l.pos + l.node.nodeSize, no); else tr.replaceSelectionWith(no, false);
+    return fazer(tr.scrollIntoView());
+  }
+  /** Remover link: o texto fica, com a formatação que tinha (menos o estilo de link) */
+  function tirarLink() {
+    const l = linkNoCursor();
+    if (!l || !ctx.view.editable) return false;
+    const rPr0 = (/<w:r\b[^>]*>\s*(<w:rPr>[\s\S]*?<\/w:rPr>)/.exec(l.node.attrs.bruto) || [])[1] || '';
+    const rPr = porRPr(rPr0, 'w:rStyle', null);
+    const par = st().doc.resolve(l.pos).parent, E = ctx.E(), rp = E.paragrafo(par.attrs.pPr, { semNumero: true }).r;
+    const marca = rPr ? [esquema.marks.formato.create({ rPr, css: cssDoTrecho(E.trecho(rp, rPr), rp) })] : [];
+    if (!l.node.attrs.texto) return fazer(st().tr.delete(l.pos, l.pos + l.node.nodeSize));
+    return fazer(st().tr.replaceWith(l.pos, l.pos + l.node.nodeSize, esquema.text(l.node.attrs.texto, marca)));
+  }
+  /** Ctrl+clique num link abre o endereço numa aba nova */
+  function abrirLink(node, ev) {
+    if (!Ed.ehLink(node) || !(ev.ctrlKey || ev.metaKey)) return false;
+    const u = Ed.enderecoDoLink(node.attrs.bruto, ctx.parte(RELS));
+    if (u && !u.startsWith('#') && /^(https?:|mailto:)/i.test(u)) window.open(u, '_blank', 'noopener');
+    return true;
+  }
+  const busca = criarBusca(() => ctx.view);
+  /* o cursor que o navegador acabou de mudar (Ctrl+Home, por exemplo) e o editor ainda não leu */
+  function pegarCursor() {
+    const v = ctx.view, ds = v.dom.ownerDocument.getSelection();
+    if (!ds || !ds.anchorNode || !v.dom.contains(ds.anchorNode) || !v.dom.contains(ds.focusNode)) return;
+    try {
+      const a = v.posAtDOM(ds.anchorNode, ds.anchorOffset), b = v.posAtDOM(ds.focusNode, ds.focusOffset);
+      if (a !== v.state.selection.anchor || b !== v.state.selection.head) v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, a, b)));
+    } catch { /* fica a seleção do editor */ }
+  }
+  let marcas = false;
+  const mostrarMarcas = () => { marcas = !marcas; ctx.view.dom.classList.toggle('dc-marcas', marcas); ctx.view.dispatch(ctx.view.state.tr); return true; }; /* a transação vazia avisa a faixa */
+
   const ACOES = {
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
@@ -84,6 +156,15 @@ export function criarComandos(ctx) {
     'formatar.espacoAntes': () => pars(F.ESPACO('antes', estado().antes > 0 ? 0 : 12)),
     'formatar.espacoDepois': () => pars(F.ESPACO('depois', estado().depois > 0 ? 0 : 12)),
     'formatar.estilo': (v) => v && estilo(v),
+    /* v0.6.107: edição */
+    'editar.selecionarTudo': () => fazer(Ed.selecionarTudo(st())),
+    'formatar.caixa': (v) => fazer(Ed.mudarCaixa(st(), v || 'ciclo')),
+    'inserir.link': () => { if (ctx.aoJanela) ctx.aoJanela('link', dadosDoLink()); return true; },
+    'inserir.removerLink': () => tirarLink(),
+    /* antes de abrir o painel, o editor pega a posição do cursor que o navegador acabou de mudar (Ctrl+Home, clique): a busca começa dali */
+    'editar.localizar': () => { pegarCursor(); if (ctx.aoJanela) ctx.aoJanela('localizar', { substituir: false }); return true; },
+    'editar.substituir': () => { pegarCursor(); if (ctx.aoJanela) ctx.aoJanela('localizar', { substituir: true }); return true; },
+    'exibir.marcas': mostrarMarcas,
     /* área de transferência pelos botões (o teclado usa a do navegador direto) */
     'editar.copiar': () => { ctx.view.focus(); document.execCommand('copy'); return true; },
     'editar.recortar': () => { ctx.view.focus(); document.execCommand('cut'); return true; },
@@ -107,12 +188,13 @@ export function criarComandos(ctx) {
     } catch { if (ctx.aoAviso) ctx.aoAviso('O navegador não deixou o botão ler o que foi copiado. Use Ctrl+V para colar.'); }
   }
 
+  const SO_LER = new Set(['editar.localizar', 'editar.selecionarTudo', 'exibir.marcas', 'editar.copiar']);
   /** o comando da faixa ("id" ou "id|valor"); devolve true se o Documento tratou */
   function comando(idCheio) {
     const k = idCheio.indexOf('|'), id = k < 0 ? idCheio : idCheio.slice(0, k), v = k < 0 ? undefined : idCheio.slice(k + 1);
     const a = ACOES[id];
     if (!a) return false;
-    if (!ctx.view.editable) return true;
+    if (!ctx.view.editable && !SO_LER.has(id)) return true;
     a(v);
     return true;
   }
@@ -143,6 +225,8 @@ export function criarComandos(ctx) {
       case 'valor.orientacaoDoc': return pg.orientacao;
       case 'valor.papelDoc': return pg.papel;
       case 'valor.corFonte': return e.cor;
+      case 'exibir.marcas': return marcas;
+      case 'inserir.removerLink': return undefined;
       default: return undefined;
     }
   }
@@ -166,6 +250,15 @@ export function criarComandos(ctx) {
     /* Tab numa lista (no começo do item, ou com vários itens escolhidos) desce um nível; Shift+Tab sobe */
     Tab: (s, d) => { if (estado().lista && (noComeco() || varios())) return em('formatar.maisRecuo')(); if (d) d(s.tr.insertText('\t')); return true; },
     'Shift-Tab': () => (estado().lista ? em('formatar.menosRecuo')() : true),
+    /* v0.6.107 */
+    'Shift-Enter': () => (ctx.view.editable && fazer(Ed.quebraDeLinha(st())), true),
+    'Alt-Shift-ArrowUp': () => (ctx.view.editable && fazer(Ed.moverParagrafo(st(), -1)), true),
+    'Alt-Shift-ArrowDown': () => (ctx.view.editable && fazer(Ed.moverParagrafo(st(), 1)), true),
+    'Mod-ArrowUp': () => (fazer(Ed.pularParagrafo(st(), -1)), true),
+    'Mod-ArrowDown': () => (fazer(Ed.pularParagrafo(st(), 1)), true),
+    'Shift-F3': () => (ctx.view.editable && fazer(Ed.mudarCaixa(st(), 'ciclo')), true),
+    'Mod-l': () => ACOES['editar.localizar'](), 'Mod-f': () => ACOES['editar.localizar'](), 'Mod-u': () => (ctx.view.editable ? ACOES['editar.substituir']() : ACOES['editar.localizar']()),
+    'Mod-*': mostrarMarcas,
   };
   /* Enter num item vazio da lista e Backspace no começo do item: o item sai da lista (como no Word) */
   const sairDaLista = () => { const p = parAtual(); if (!p || !estado().lista || !noComeco()) return false; if (ctx.view.editable) pars(F.LISTA(null)); return true; };
@@ -179,5 +272,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d) };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink };
 }

@@ -54,7 +54,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : it.texto;
-    if (it.nome === 'w:hyperlink') s.style.textDecoration = 'underline';
+    if (it.nome === 'w:hyperlink') { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }
   if (!el.textContent) el.appendChild(doc.createTextNode('​'));
