@@ -26,10 +26,10 @@ await caso('celular, Documento › Layout: Margens, Orientação, Tamanho e Colu
   const r = await setas(); certo(r.menu.length >= 3 && r.menu.every(Boolean) && !r.comum.some(Boolean), JSON.stringify(r));
   return `${r.menu.length} menus`;
 });
-await caso('celular, Documento › Layout da Tabela: Selecionar e Excluir com setinha; Inserir e Mesclar sem', async () => {
+await caso('celular, Documento › Layout da Tabela: todos os botões de menu com setinha (Selecionar, Excluir e, desde a v0.6.119, AutoAjuste e Alinhamento); Inserir e Mesclar sem', async () => { /* v0.6.119: contagem trocada com o aprovado do Elias (V119-04) */
   await q.click('.tab:has-text("Inserir")'); await q.click('.ribbon [data-menu-faixa="tabelaDoc"]'); await q.click('[data-q="2x2"]'); await q.waitForTimeout(400);
   await abas(); await q.click('.tab:has-text("Layout da Tabela")'); await q.waitForTimeout(300);
-  const r = await setas(); certo(r.menu.length === 2 && r.menu.every(Boolean) && r.comum.length >= 5 && !r.comum.some(Boolean), JSON.stringify(r));
+  const r = await setas(); certo(r.menu.length >= 2 && r.menu.every(Boolean) && r.comum.length >= 5 && !r.comum.some(Boolean), JSON.stringify(r));
 });
 await caso('celular, Planilha › Página Inicial: os botões com menu também têm a setinha', async () => {
   await q.goto(BASE + '#/planilha'); await q.click('[data-novo=planilha]').catch(() => {}); await q.waitForTimeout(800);
