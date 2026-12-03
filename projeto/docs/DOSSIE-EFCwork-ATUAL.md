@@ -11,8 +11,8 @@
 - No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada, c5038aa); Vértice v0.6.110 (outra conversa, bd7c007).
 - No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada, a586516).
 - No ar também: Monitoramento v0.7.6 + Cwork v0.6.72 · fotos em registro próprio (ITENS 622 a 628 aprovados 03/12 14:24, publicada); Vértice v0.6.113 (outra conversa).
-- No ar também: Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (629, 630, 632 a 636 aprovados 03/12 16:23; 631 sem resposta; publicada).
-- Falta o Elias: confirmar o ITEM 631; colar as regras v0.6.72 pelo PC e fazer o Simulador (v0.6.70, v0.6.72 e os 3 da v0.6.73); Grok com os roteiros.
+- No ar também: Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (629 a 636 aprovados 03/12 16:23 e 16:3x; publicada, ef3173f).
+- Falta o Elias: colar as regras v0.6.72 pelo PC e fazer o Simulador (v0.6.70, v0.6.72 e os 3 da v0.6.73); Grok com os roteiros.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
 ## Índice do arquivo (número da linha no arquivo completo)
@@ -92,7 +92,7 @@
 - Provas: t_v076 com 38 ok (27 falhas na v0.7.5); t_v0672 com 14 ok (8 falhas na v0.6.71; ponta a ponta no modo demonstração); suítes sem falha nova; visual 60 estados sem achado. NÃO provado: a regra no Firebase de verdade; foto real de celular; duas abas.
 - Números do passo 1 ao 8: ≈ 1 h 20 de trabalho (13:07 → 14:24, com a aprovação); defeitos depois da entrega: 0 até agora.
 - Publicada 03/12 14:3x (efcwork 393c467; caches efcwork 0.6.72 e monitoramento-0.7.6 conferidos no ar). Questionário de fechamento: próxima = v0.7.7 · cadastro na nuvem, numa conversa nova.
-## Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (03/12 14:38 → 16:2x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (629, 630, 632 a 636; 631 sem resposta) E PUBLICADA (03/12 16:3x)
+## Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (03/12 14:38 → 16:2x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (629 a 636) E PUBLICADA (03/12 16:3x, ef3173f)
 - Começou com Sonnet 5.5; no questionário o Elias trocou para Opus 5.5 (o código foi todo feito no Opus).
 - Questionário 14:4x (as 3 recomendadas): o desenho vai para o cadastro do talhão (sv2_talhoes, só geo… e pivoGeo; sem regra nova); só o Líder ★ e o Administrador desenham (o Líder ★ com Coletas "só ver" não, como nas regras [R8]); os desenhos de antes, o Líder marca quais sobem.
 - Monitoramento: dados.js (ponteTalhoes guarda no aparelho só o que espera a nuvem, com o motivo, e os desenhos de antes; manda pela porta; histórico juntado; desenho mais novo de outro aparelho não é sobrescrito); desnv.js novo (Sincronização › Esperando e "Desenhos só neste celular"; avisos; Talhões com a linha; botões de desenho somem para quem não desenha). Cwork: porta versão 4 com desenho(id, campos, uid) e Auditoria; ícone com a forma de qualquer talhão (monliga.js, data-forma).
@@ -101,5 +101,5 @@
 - Ajustes em teste: t_v076 aceitava só a versão 0.7.6 (agora a seguinte também).
 - NÃO provado: Firebase de verdade (GUIA-SIMULADOR-v0.6.73, 3 testes); celular real; dois Líderes ao mesmo tempo; histórico sem limite; corrida antiga do "Ir a este talhão".
 - Números do passo 1 ao 8: ≈ 1 h 45 (14:38 → 16:23, com a aprovação); defeitos depois da entrega: 0 até agora.
-- 03/12 16:23: o Elias respondeu a página (631 sem resposta) e disse "Pode publicar e iniciar a próxima etapa". Publicada; próxima etapa por questionário.
+- 03/12 16:23: o Elias respondeu a página (631 sem resposta) e disse "Pode publicar e iniciar a próxima etapa". Publicada (ef3173f; caches conferidos no ar). Questionário 16:3x: 631 aprovado; próxima = varredura sem cara de IA (Opus 5.5 · médio).
 

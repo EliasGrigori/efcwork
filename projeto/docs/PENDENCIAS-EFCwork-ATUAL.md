@@ -5,12 +5,12 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 Última atualização: 03/12/2026 16:3x · no ar: Cwork v0.6.73 + Monitoramento v0.7.7 + Vértice v0.6.113 (publicada 03/12 16:3x). **Esta é a lista CURTA: só o que ainda falta.**
 
 ## 0. Agora · Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
-- [x] Página respondida 16:23 (629, 630, 632 a 636 aprovados) e PUBLICADA. [ ] O ITEM 631 (a nuvem recusou: o desenho fica no celular, com o motivo) ficou sem resposta: confirmar por questionário.
+- [x] Página respondida 16:23 (629, 630, 632 a 636 aprovados; 631 aprovado por questionário 16:3x) e PUBLICADA (ef3173f).
 - [ ] Grok com `ROTEIRO-GROK-Monitoramento-v0.7.7-Cwork-v0.6.73.md`; Elias, no Simulador, os 3 testes do `GUIA-SIMULADOR-v0.6.73.md` (só conferem a regra de talhões que já vale).
 - [ ] No celular onde estão RU01, RU02 e RU03: Sincronização › "Desenhos só neste celular" › marcar os de verdade › Mandar.
 - [ ] NÃO provado na v0.7.7: Firebase de verdade; celular real; dois Líderes desenhando o mesmo talhão ao mesmo tempo.
 - [ ] Anotados do revisor da v0.7.7: a contagem da cópia de segurança não inclui os desenhos esperando; o histórico de desenhos não tem limite (passando de ~800 mil caracteres o desenho fica no celular, com o motivo); editar e salvar um desenho antigo faz ele subir (é o Líder trabalhando nele). Já vinha de antes: o "Ir a este talhão" do Cwork pode abrir o detalhe em vez do mapa quando o talhão ganha o desenho sozinho logo depois do pedido (t_v0671 oscila sob carga, igual na v0.7.6).
-- [ ] DEPOIS, por questionário: varredura sem cara de IA; limpeza dos dados de teste.
+- [ ] PRÓXIMA (questionário 16:3x): varredura sem cara de IA (Opus 5.5 · médio). Depois: limpeza dos dados de teste.
 
 ## 0b. Monitoramento v0.7.6 + Cwork v0.6.72 (ITENS 622 a 628 aprovados, PUBLICADA 03/12)
 - [x] Página respondida (622 a 628 aprovados, 03/12 14:24) e PUBLICADA (393c467).
