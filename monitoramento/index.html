@@ -831,6 +831,14 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
  .toast{top:20px}
  .est button{height:84px}
  .form.larg{max-width:560px;margin:0 auto;width:100%}
+ /* v0.7.8 · ITEM 638: no PC, os botões de baixo da tela ficam à direita, todos da mesma largura (200 px) e com 36 px de altura.
+    Os rodapés de dentro das janelas da direita (.sheet) e o de Ruas sem cultivo (com campos) continuam como estavam. */
+ .tela>.rodape:not(.sc-pe){justify-content:flex-end}
+ .tela>.rodape:not(.sc-pe) .btn{flex:0 0 auto;min-width:200px;height:36px;padding:0 14px}
+ /* v0.7.8 · ITEM 644: detalhe do talhão no PC: os dados numa coluna de 400 px à esquerda e o mapa grande à direita (só com desenho) */
+ .tela[data-s=talDet] .form.larg.tdg{max-width:none;display:grid;grid-template-columns:400px minmax(0,1fr);align-content:start;column-gap:20px}
+ .form.tdg>#tdm{grid-column:2;grid-row:1/span 30;height:auto!important;min-height:calc(100dvh - 150px)}
+ .form.tdg>:not(#tdm){grid-column:1}
  .tela.sheetlado .mapa{margin-right:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} /* M60-06: a bolinha do interruptor é ::after */
@@ -1140,7 +1148,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.7';
+const VERSAO = '0.7.8';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -4239,7 +4247,7 @@ function refTals() { const tl = $('#tl'); if (!tl) return; const sub = $('.tela[
 const scResumo = a => { const rs = a.ruas || [], n = rs.filter(r => !r.div && !r.pv).length, np = rs.filter(r => r.pv).length, nd = rs.some(r => r.div), pv = a.pivoId ? pivo(a.pivoId) : null, c = pv && +pv.centroM > 0;
   return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', np ? (np === 1 ? '1 estrada do pivô' : np + ' estradas do pivô') : '', nd ? 'divisas' : '', c ? 'centro' : ''].filter(Boolean).join(', '); }; /* v0.6.18: separa as ruas do talhão, as do pivô e as divisas */
 T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '<div class="tela" data-s="talDet">' + topo('Talhão', '') + '<div class="form larg"><div class="aviso D">Este talhão não existe mais (pode ter sido apagado em outro aparelho).</div></div></div>'; const d = difHa(t), kv = (k, v) => '<span>' + k + '</span><b>' + v + '</b>', ar = t.geo ? areaDeTalhao(t) : null; /* v0.6.12 */
-  return '<div class="tela" data-s="talDet">' + topo(t.codigo || '', capital(t.cultura)) + '<div class="form larg">' +
+  return '<div class="tela" data-s="talDet">' + topo(t.codigo || '', capital(t.cultura)) + '<div class="form larg' + (t.geo ? ' tdg' : '') /* v0.7.8 · ITEM 644 */ + '">' +
     (t.geo ? '<div id="tdm" style="height:200px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div>' : '<div class="aviso D">Este talhão ainda não tem o lugar marcado no mapa. Sem isso, o app não sabe quando a pessoa entra ou sai dele.' + (desPode() ? '' : ' ' + DES_SO_LIDER) + '</div>') +
     '<div class="kv">' + kv('Código', esc(t.codigo)) + kv('Cultura', esc(capital(t.cultura)) + (t.variedade ? ' · ' + esc(capital(t.variedade)) : '')) + (t.pivo ? kv('Pivô', esc(t.pivo)) : '') + (talhaoAtivo(t) ? '' : kv('Situação', 'Desativado' + (t.motivoInativo ? ' · ' + esc(t.motivoInativo) : ''))) + (t.divididoDe ? kv('Veio de', esc(t.divididoDe) + ' (dividido; desativado)') : '') + /* v0.6.26: o talhão dividido diz em quais partes */
     kv('Hectares', virg(haDig(t), 2) + ' ha') + /* v0.6.25: só os hectares digitados (o contrato saiu) */ (t.geo ? kv('Hectares medidos no mapa', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv(ar && ar.util ? 'Diferença do cultivado' : 'Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc((FONTE[t.geoFonte] || '—') + segueTxt(t.geoArcos, t.geoCantos ? Geo.decodifica(t.geoCantos)[0].length : 0))) : '') +
@@ -5084,19 +5092,21 @@ T.semc = p => {
   return '<div class="tela" data-s="semc">' + topo('Sem cultivo · ' + (t.codigo || ''), pv ? 'Ruas e centro do ' + pv.nome : 'Ruas (carreadores)') +
     '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre sc-dica" id="sc-dica"></div></div>' +
     '<div class="rodape sc-pe"><div class="sc-num" id="sc-num" aria-live="polite"></div>' +
-    (pv ? '<label class="fld"><span>A rua vale para</span><select class="inp" id="sc-v"><option value="t">Só o talhão</option><option value="p">O pivô inteiro</option></select></label>' : '') + /* v0.6.18: numa linha só dela */
+    (pv ? '<div id="sc-v">' + ddHTML('scv', 'A rua vale para', SC_ESC, 't', { sobe: true }) + '</div>' : '') + /* v0.6.18: numa linha só dela · v0.7.8: janela retrátil, como as outras escolhas do app (era o único seletor do navegador) */
     '<div class="lin sc-campos"><label class="fld"><span>Largura da rua (m)</span><input class="inp" id="sc-l" inputmode="decimal" value="' + virg(Cultivo.LARG_PADRAO, 0) + '"></label>' +
     (pv ? '<label class="fld"><span>Raio do centro (m)</span><input class="inp" id="sc-c" inputmode="decimal" placeholder="0" value="' + (SC.centroM ? virg(SC.centroM, SC.centroM % 1 ? 1 : 0) : '') + '"></label>' : '') + '</div>' +
     '<div class="aviso D" id="sc-av" style="display:none"></div>' +
     '<div class="lin sc-bt"><button class="ib" data-act="scDesfaz" aria-label="Desfazer o último ponto" title="Desfazer o último ponto">' + ico('desfaz') + '</button><button class="ib" data-act="scApaga" aria-label="Apagar a rua escolhida" title="Apagar a rua escolhida">' + ico('lixo') + '</button><button class="btn" data-act="scNova">' + ico('mais') + 'Nova rua</button><button class="btn pr" data-act="scSalva">Salvar</button></div>' +
     '</div><div class="sheet" id="sh"></div></div>';
 };
+/* v0.7.8 · "A rua vale para" (só no setor de pivô): a janela retrátil mostra SC.escopo */
+const SC_ESC = [['t', 'Só o talhão'], ['p', 'O pivô inteiro']];
+function scVale(v) { SC.escopo = v; const d = document.querySelector('[data-dd=scv]'); if (!d) return; const b = d.querySelector('.ddb b'); if (b) b.textContent = (SC_ESC.find(x => x[0] === v) || SC_ESC[0])[1]; d.querySelectorAll('.ddl>button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v)); }
 I.semc = (n, p) => {
   const t = scTal(); if (!t) return; const an = Geo.decodifica(t.geo);
   S.stack[S.stack.length - 1].guard = () => { if (!SC.mexeu) return false; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>Descartar as mudanças?</h2></div><div class="sh-b"><div style="color:var(--atx2)">As ruas e o centro ainda não foram salvos.</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">Continuar editando</button><button class="btn cr" data-act="descarta">Descartar</button></div></div>'); return true; };
   S.mapa = Mapa.criar($('#mm'), { centro: Geo.centro(an[0]), zoom: 17, giro: true }); const m = S.mapa; m.giroBotoes(null, { pos: 'top:auto;bottom:30px', primeiro: true }); /* v0.6.21: o aviso preto ocupa o alto */
   const pvf = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null; m.map.fitBounds(L.latLngBounds(pvf && pvf.centro ? Geo.fatia(pvf.centro, (pvf.raioM || pvf.raio) * 1.05, 0, 360) : an.flat()), { padding: [24, 24], animate: false }); /* v0.6.18: no setor, o pivô inteiro à vista */
-  const sv = $('#sc-v'); if (sv) sv.onchange = () => { SC.escopo = sv.value; if (SC.sel >= 0) { SC.ruas[SC.sel].pv = sv.value === 'p'; SC.mexeu = true; scDesenha(); } };
   SC.g = L.layerGroup().addTo(m.map);
   /* revisor 6: aqui o toque duplo não aproxima (viraria dois pontos no mesmo lugar) */
   m.map.doubleClickZoom.disable();
@@ -5113,18 +5123,18 @@ function scAviso(txt) { const av = $('#sc-av'); if (!av) return; const novo = av
    Com uma rua escolhida, todo toque continua essa rua, também em cima de outra (junção em T). Rua com 1 ponto nunca perde a vez. */
 function scToque(q, px) {
   if (SC.sel < 0 && px) { const m = S.mapa.map, perto = SC.ruas.findIndex(r => r.pts.length >= 2 && r.pts.slice(1).some((b2, k) => { const a = m.latLngToContainerPoint(r.pts[k]), b = m.latLngToContainerPoint(b2); return L.LineUtil.pointToSegmentDistance(px, a, b) <= 22; }));
-    if (perto >= 0) { SC.sel = perto; const li = $('#sc-l'), r = SC.ruas[perto], sv = $('#sc-v'); if (li) li.value = virg(r.larg, r.larg % 1 ? 1 : 0); if (sv) { sv.value = r.pv ? 'p' : 't'; SC.escopo = sv.value; } scDesenha(); if (r.pv) toast('Estrada do pivô: mudar aqui muda todas as áreas do pivô'); return; } }
+    if (perto >= 0) { SC.sel = perto; const li = $('#sc-l'), r = SC.ruas[perto]; if (li) li.value = virg(r.larg, r.larg % 1 ? 1 : 0); if ($('#sc-v')) scVale(r.pv ? 'p' : 't'); scDesenha(); if (r.pv) toast('Estrada do pivô: mudar aqui muda todas as áreas do pivô'); return; } }
   scPonto(q);
 }
 function scPonto(q) {
   const l = scLarg(); if (isNaN(l)) { scAviso('A largura da rua precisa de um número de 2 a 50 metros.'); return; } scAviso('');
   if (SC.sel >= 0) { const r = SC.ruas[SC.sel], u = r.pts[r.pts.length - 1]; if (u && Geo.dist(u, q) < 1) return; } /* revisor 6: ponto em cima do anterior não entra */
-  if (SC.sel < 0) { const sv = $('#sc-v'); SC.ruas.push({ pts: [], larg: l, pv: !!sv && sv.value === 'p' }); SC.sel = SC.ruas.length - 1; }
+  if (SC.sel < 0) { SC.ruas.push({ pts: [], larg: l, pv: !!$('#sc-v') && SC.escopo === 'p' }); SC.sel = SC.ruas.length - 1; }
   SC.ruas[SC.sel].pts.push(q); SC.mexeu = true; scDesenha();
 }
 function scDesfaz() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const r = SC.ruas[SC.sel]; r.pts.pop(); if (!r.pts.length) { SC.ruas.splice(SC.sel, 1); SC.sel = -1; } SC.mexeu = true; scDesenha(); }
 function scApaga() { if (SC.sel < 0) { toast('Toque numa rua para escolher'); return; } const doPv = SC.ruas[SC.sel].pv; SC.ruas.splice(SC.sel, 1); SC.sel = -1; SC.mexeu = true; scDesenha(); toast(doPv ? 'Estrada do pivô apagada: sai de todas as áreas do pivô' : 'Rua apagada'); } /* v0.6.18 · revisor 7 */
-function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } const tinha = SC.sel >= 0; SC.sel = -1; const sv = $('#sc-v'); if (sv && tinha) { sv.value = 't'; SC.escopo = 't'; } scDesenha(); /* revisor 7: rua nova começa só do talhão; v0.6.20 · Grok D8: se nenhuma rua estava escolhida, vale o que a pessoa escolheu antes de tocar em Nova rua */ toast('Toque no mapa, longe das outras ruas, para começar'); }
+function scNova() { if (SC.sel >= 0 && SC.ruas[SC.sel].pts.length < 2) { toast('Marque pelo menos 2 pontos na rua'); return; } const tinha = SC.sel >= 0; SC.sel = -1; if ($('#sc-v') && tinha) scVale('t'); scDesenha(); /* revisor 7: rua nova começa só do talhão; v0.6.20 · Grok D8: se nenhuma rua estava escolhida, vale o que a pessoa escolheu antes de tocar em Nova rua */ toast('Toque no mapa, longe das outras ruas, para começar'); }
 /* desenha o talhão, as faixas das ruas (a escolhida em dourado), os pontos dela e o centro; atualiza os números */
 function scDesenha(primeira) {
   const m = S.mapa, t = scTal(); if (!m || !SC.g || !t) return; const an = Geo.decodifica(t.geo), pv = t.pivoGeo ? pivo(t.pivoGeo.pivoId) : null;
@@ -6848,6 +6858,7 @@ let SAIDA = null; /* caixa de saída das visitas (saida.js) */
 function fecharDDs(salvo) { $$('.dd.open').forEach(d => { if (d !== salvo && !(salvo && d.contains(salvo))) { d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); } }); }
 function setDD(id, v) {
   const cur = S.stack[S.stack.length - 1].t;
+  if (id === 'scv') { SC.escopo = v; if (SC.sel >= 0) { SC.ruas[SC.sel].pv = v === 'p'; SC.mexeu = true; scDesenha(); } return; } /* v0.7.8: Ruas sem cultivo */
   if (id === 'cult') { S.cult = v; refGeral(); }
   else if (id === 'indG') { S.indG = v; if (cur === 'mapa') refGeral(); else if (cur === 'pivo') { desenhaPivo(); if (S.pvSel) $('#sh').innerHTML = resumoHTML(area(S.pvSel)); } }
   else if (id === 'indA') { S.indA = v; desenhaArea(); if (typeof S.pt === 'number') abrirPonto(S.pt); }

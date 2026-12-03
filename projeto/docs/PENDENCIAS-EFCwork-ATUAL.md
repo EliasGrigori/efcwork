@@ -4,7 +4,12 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 Última atualização: 03/12/2026 16:3x · no ar: Cwork v0.6.73 + Monitoramento v0.7.7 + Vértice v0.6.113 (publicada 03/12 16:3x). **Esta é a lista CURTA: só o que ainda falta.**
 
-## 0. Agora · Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
+## 00. Agora
+- [x] Varredura v0.7.8 aprovada (638, 644, 647) e PUBLICADA 03/12 17:3x.
+- [ ] PRÓXIMA (pedido 17:17, print do PIVO 05 menor que o real): editar o pivô inteiro dentro do Cwork (raio e centro). Por questionário.
+- [ ] Elias decide: tirar do ar o endereço antigo /Monitoramento/ (ainda abre a v0.6.21; foi ele que apareceu no print de 16:27).
+
+## 0. Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
 - [x] Página respondida 16:23 (629, 630, 632 a 636 aprovados; 631 aprovado por questionário 16:3x) e PUBLICADA (ef3173f).
 - [ ] Grok com `ROTEIRO-GROK-Monitoramento-v0.7.7-Cwork-v0.6.73.md`; Elias, no Simulador, os 3 testes do `GUIA-SIMULADOR-v0.6.73.md` (só conferem a regra de talhões que já vale).
 - [ ] No celular onde estão RU01, RU02 e RU03: Sincronização › "Desenhos só neste celular" › marcar os de verdade › Mandar.

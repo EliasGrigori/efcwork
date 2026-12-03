@@ -103,3 +103,10 @@
 - Números do passo 1 ao 8: ≈ 1 h 45 (14:38 → 16:23, com a aprovação); defeitos depois da entrega: 0 até agora.
 - 03/12 16:23: o Elias respondeu a página (631 sem resposta) e disse "Pode publicar e iniciar a próxima etapa". Publicada (ef3173f; caches conferidos no ar). Questionário 16:3x: 631 aprovado; próxima = varredura sem cara de IA (Opus 5.5 · médio).
 
+## Monitoramento v0.7.8 · varredura sem cara de IA (03/12 16:3x → 17:3x; Opus 5.5 · médio, trilho leve) — APROVADA (638, 644, 647) E PUBLICADA
+- Questionário 16:3x: 631 aprovado; próxima = varredura (aqui mesmo, contra a recomendação de conversa nova).
+- 16:27: o Elias mandou um print do detalhe do talhão no PC (mapa minúsculo, botões gigantes). Era do app antigo /Monitoramento/ (v0.6.21, confirmado no repositório), mas o mesmo desenho existia na v0.7.7.
+- Varredura: 388 estados por programa sem achado; achados de olho no PC: rodapé esticado (5 opções, 637 a 641), detalhe do talhão (5 opções, 642 a 646), seletor do navegador em Ruas (647). Não era defeito: a lista "Monitorar" escondida no PC (ITEM 251).
+- Respostas 17:12: 638 (rodapé à direita, mesma largura) "Perfeito"; 644 (dados à esquerda, mapa à direita); 647; os outros reprovados (640 sem resposta).
+- Provas: t_v078 (8 falhas na v0.7.7, ok); suíte 59 só t_v0616; auditoria 116 estados zero; Cwork t_v0671/t_v0673 ok.
+- 17:17: o Elias relatou que não consegue mudar o tamanho do PIVO 05 dentro do Cwork (print: o círculo menor que o pivô real). Próxima tarefa.
