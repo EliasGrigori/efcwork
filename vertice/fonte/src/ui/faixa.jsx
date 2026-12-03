@@ -34,7 +34,7 @@ const semPincel = (itens) => itens.map(([t, x]) => [t, Array.isArray(x) ? x.filt
 /* v0.6.2: o botão principal de cada aba (um só, cheio de cor nos estilos B e E) */
 const PRINCIPAL = {
   planilha: { arquivo: 'arquivo.exportarExcel', inicio: 'editar.colar', inserir: 'inserir.grafico', layout: 'impressao.configurar', formulas: 'formula.inserir', dados: 'dados.validacao', revisao: 'editar.comentar', exibir: 'exibir.congelar', grafico: 'grafico.editar' },
-  docx: { arquivo: 'arquivo.exportarWord', inicio: 'editar.colar', inserir: 'pagina.quebra', revisao: 'editar.comentar', exibir: 'exibir.zoom100' }, /* v0.6.105 */
+  docx: { arquivo: 'arquivo.exportarWord', inicio: 'editar.colar', revisao: 'editar.comentar', exibir: 'exibir.zoom100' }, /* v0.6.105; v0.6.114 (S1): o Inserir sem principal (a Quebra de página aparecia preenchida no celular) */
   postits: { arquivo: 'arquivo.exportarImagem', inicio: 'editar.colar', inserir: 'inserir.postit', layout: 'impressao.configurar', organizar: 'organizar.kanban', revisao: 'editar.comentar', exibir: 'exibir.ajustar' },
 };
 
