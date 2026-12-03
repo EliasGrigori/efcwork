@@ -1,6 +1,6 @@
 {
   "name": "efcdocs",
-  "version": "0.6.104",
+  "version": "0.6.110",
   "private": true,
   "description": "EFCdocs: Planilha, Documento e Post-its (PWA). Código-fonte; o app publicado fica na raiz do repositório.",
   "type": "module",
@@ -37,6 +37,7 @@
     "test:arquivoabrir": "node scripts/testar-arquivo-abrir.mjs",
     "test:csp": "node scripts/testar-csp.mjs",
     "test:documento": "node scripts/testar-documento.mjs",
+    "test:arquivodoc": "node scripts/testar-arquivo-doc.mjs",
     "test:fidelidadedoc": "node scripts/testar-fidelidade-doc.mjs",
     "test:paginacao": "node scripts/testar-paginacao.mjs",
     "test:analise": "node scripts/testar-analise.mjs",

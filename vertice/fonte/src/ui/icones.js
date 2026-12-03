@@ -193,4 +193,6 @@ Object.assign(ICONES, {
   tela: '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>',
   desfazer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   refazer: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  repetir: '<path d="M17 4.5 20 7.5l-3 3"/><path d="M20 7.5H9a5 5 0 0 0 0 10h2"/><path d="M15 14.5h4M17 12.5v4"/>', /* v0.6.110 */
+  fechar: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 12.5l5 5M14.5 12.5l-5 5"/>', /* v0.6.110 */
 });

@@ -551,6 +551,7 @@ export function App() {
       case 'editar.desfazer': desfazerOuRefazer(false); return;
       case 'editar.refazer': desfazerOuRefazer(true); return;
       case 'editar.historico': case 'arquivo.versoes': setLinhaTempo(true); return;
+      case 'arquivo.fechar': { const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar'); if (atual) irPara(atual.arquivo.ficha.tipo); return; } /* v0.6.110: grava o que falta e volta para a lista */
       case 'exibir.faixaTudo': setPref('faixa', 'tudo'); setFaixaTemp(false); return;
       case 'exibir.faixaAbas': setPref('faixa', 'abas'); setFaixaTemp(false); return;
       case 'exibir.faixaOculta':

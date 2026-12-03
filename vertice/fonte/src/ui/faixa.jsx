@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
+import { ABA_ARQUIVO_DOC } from './faixaDoc.js'; /* v0.6.110 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -100,7 +101,7 @@ const FAIXAS = {
       { nome: 'Janela', itens: [['gm', 'congelar']] }, ...GRUPOS_EXIBIR] },
   ],
   /* v0.6.105 (2ª parte da v0.7.0): o Documento ganha as abas do Word com o que já funciona; o resto continua guardado em docxFuturo */
-  docx: [ABA_ARQUIVO,
+  docx: [ABA_ARQUIVO_DOC,
     { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: [['gm', 'colarDoc'], ...semPincel(GRUPO_TRANSFERENCIA.itens).slice(1)] }, /* o Pincel de Formatação do Documento fica para depois; v0.6.108: Colar com "Manter somente texto" */
       { nome: 'Fonte', itens: [['pilha', [
         [['cx', 'fonteDoc'], ['cx', 'tamanhoDoc'], 'formatar.aumentarFonte', 'formatar.diminuirFonte', '|', 'formatar.limpar'],
@@ -167,7 +168,7 @@ const FAIXAS = {
 
 export const BARRA_CURTA = {
   planilha: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.preenchimento', 'formatar.moeda', 'formatar.porcentagem', '|', 'formula.inserir', 'formula.autosoma', 'exibir.congelar'],
-  docx: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.lista', 'formatar.numerada', '|', 'formatar.esquerda', 'formatar.centro', '|', 'pagina.quebra'], /* v0.6.105 */
+  docx: ['editar.desfazer', 'editar.refazer', 'editar.repetir', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.lista', 'formatar.numerada', '|', 'formatar.esquerda', 'formatar.centro', '|', 'pagina.quebra'], /* v0.6.105 */
   postits: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'inserir.postit', 'inserir.forma', 'inserir.seta', 'inserir.proximo', '|', 'formatar.preenchimento', 'editar.excluir', '|', 'organizar.kanban', 'exibir.ajustar'],
 };
 
@@ -228,7 +229,7 @@ export const ROTULO_CURTO = {
   'inserir.proximo': 'Próximo passo', 'inserir.irmao': 'Irmão', 'dados.dinamica': 'Tabela dinâmica', 'dados.duplicados': 'Duplicados',
   'dados.validacao': 'Validação', 'dados.textoColunas': 'Texto para colunas', 'dados.agrupar': 'Agrupar', 'dados.desagrupar': 'Desagrupar', 'dados.subtotal': 'Subtotal', 'inserir.segmentacao': 'Segmentação de dados', 'dados.mostrarDetalhe': 'Mostrar detalhe', 'dados.ocultarDetalhe': 'Ocultar detalhe', 'dados.limparEstrutura': 'Limpar estrutura', 'dados.circular': 'Circular inválidos', 'dados.limparCirculos': 'Limpar círculos', 'dados.estatistica': 'Estatística', 'dados.amostra': 'Amostragem', 'formatar.condicional': 'Formatação condicional', 'editar.localizar': 'Localizar',
   'arquivo.exportarPDF': 'Exportar PDF', 'arquivo.interno': 'Documento interno', 'arquivo.camposCwork': 'Campos do Cwork', 'arquivo.compartilharCwork': 'Compartilhar com o Cwork', 'arquivo.exportarImagem': 'Exportar PNG', 'arquivo.lancar': 'Lançar na pasta',
-  'arquivo.abrir': 'Abrir Excel', 'arquivo.exportarExcel': 'Salvar como Excel', 'arquivo.relatorioExcel': 'O que veio do Excel', 'arquivo.baixarOriginal': 'Baixar original',
+  'arquivo.abrir': 'Abrir Excel', 'arquivo.abrirWord': 'Abrir', 'arquivo.informacoes': 'Informações', 'arquivo.fechar': 'Fechar', 'editar.repetir': 'Repetir', 'arquivo.exportarExcel': 'Salvar como Excel', 'arquivo.relatorioExcel': 'O que veio do Excel', 'arquivo.baixarOriginal': 'Baixar original',
   'editar.comentar': 'Comentário', 'revisao.comentarios': 'Comentários', 'organizar.temporizador': 'Temporizador', 'revisao.comparar': 'Comparar',
   'revisao.concluir': 'Concluir revisão', 'pagina.cabecalho': 'Cabeçalho do POP', 'pagina.orientacao': 'Orientação',
   'exibir.congelar': 'Congelar', 'exibir.grade': 'Linhas de grade', 'exibir.leitura': 'Modo leitura',

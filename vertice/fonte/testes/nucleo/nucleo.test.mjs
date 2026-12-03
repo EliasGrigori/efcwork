@@ -10,7 +10,7 @@ import { pode, PERFIS, MATRIZ } from '../../src/nucleo/perfis.js';
 import { normalizarPrefs, prefsPadrao, TEMAS, AMOSTRAS, estiloDaFaixa } from '../../src/nucleo/prefs.js';
 import { ehDemo, chave, ler, gravar } from '../../src/nucleo/armazem.js';
 
-test('versão é v0.6.109', () => assert.equal(VERSAO, 'v0.6.109'));
+test('versão é v0.6.110', () => assert.equal(VERSAO, 'v0.6.110'));
 
 test('pegar e por não mexem no original', () => {
   const o = { a: { b: 1 } };
@@ -143,7 +143,9 @@ test('comandos da planilha chegam na v0.4.0 (menos os das próximas versões)', 
   assert.equal(chegaNa(PorId['arquivo.exportarExcel'], 'planilha'), null);
   assert.equal(chegaNa(PorId['arquivo.abrir'], 'planilha'), null);
   assert.equal(chegaNa(PorId['arquivo.abrir'], null), null);
-  assert.equal(chegaNa(PorId['arquivo.abrir'], 'docx'), 'v0.7.0');
+  /* v0.6.110 (0.7.0f): no Documento o Abrir é o do Word e já funciona; o Abrir do Excel (pela busca) abre o Excel como planilha nova */
+  assert.equal(chegaNa(PorId['arquivo.abrirWord'], 'docx'), null);
+  assert.equal(chegaNa(PorId['arquivo.abrir'], 'docx'), null);
 });
 
 test('comandos do quadro continuam funcionando', () => {

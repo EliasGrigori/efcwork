@@ -3,6 +3,7 @@
    Atalhos conferidos na página "Atalhos de teclado do Word" do suporte da Microsoft em português (02/12/2026):
    Ctrl+N negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+Q/E/G/J alinhar, Ctrl+[ e Ctrl+] tamanho, Ctrl+B salvar. */
 import { TextSelection } from 'prosemirror-state';
+import { redo } from 'prosemirror-history';
 import * as F from './formatar.js';
 import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista } from './partesDoc.js';
 import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
@@ -150,7 +151,19 @@ export function criarComandos(ctx) {
   let marcas = false;
   const mostrarMarcas = () => { marcas = !marcas; ctx.view.dom.classList.toggle('dc-marcas', marcas); ctx.view.dispatch(ctx.view.state.tr); return true; }; /* a transação vazia avisa a faixa */
 
+  /* v0.6.110 (0.7.0f): Repetir (F4, e Ctrl+Y quando não há o que refazer), como no Word: refaz a última formatação
+     no que está escolhido agora. Repete o que muda o texto escolhido; abrir janela, colar ou procurar não. */
+  let ultimo = null;
+  const NAO_REPETE = new Set(['formatar.paragrafo', 'formatar.valorNumeracao']);
+  const REPETE = (id) => !NAO_REPETE.has(id) && (id.startsWith('formatar.') || id === 'pagina.quebra' || id === 'inserir.paginaBranco');
+  function repetir() {
+    if (!ctx.view.editable) return true;
+    if (!ultimo) { if (ctx.aoAviso) ctx.aoAviso('Nada para repetir ainda. Repetir refaz a última formatação no que estiver escolhido.'); return true; }
+    ultimo.fazer();
+    return true;
+  }
   const ACOES = {
+    'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
     'formatar.sublinhado': ligar('sublinhado', F.SUBLINHADO),
@@ -229,7 +242,7 @@ export function criarComandos(ctx) {
 
   const SO_LER = new Set(['editar.localizar', 'editar.selecionarTudo', 'exibir.marcas', 'editar.copiar']);
   /** v0.6.108: o que as janelas devolvem */
-  const porParagrafo = (m) => ctx.view.editable && pars(F.PARAGRAFO(ctx.E(), m));
+  const porParagrafo = (m) => { if (!ctx.view.editable) return false; ultimo = { nome: 'formatar.paragrafo', fazer: () => pars(F.PARAGRAFO(ctx.E(), m)) }; return pars(F.PARAGRAFO(ctx.E(), m)); };
   const porPagina = (valores) => ctx.view.editable && pagina({ valores });
   const definirValor = ({ modo, valor }) => (modo === 'continuar' ? continuarAnterior() : reiniciar(Math.max(0, Math.round(valor) || 1)));
   /** Ctrl+clique fora de link escolhe a frase (como no Word) */
@@ -252,7 +265,8 @@ export function criarComandos(ctx) {
     const a = ACOES[id];
     if (!a) return false;
     if (!ctx.view.editable && !SO_LER.has(id)) return true;
-    a(v);
+    const r = a(v);
+    if (r !== false && REPETE(id)) ultimo = { nome: id, fazer: () => a(v) };
     return true;
   }
 
@@ -294,7 +308,7 @@ export function criarComandos(ctx) {
   }
 
   /* ---------- teclado ---------- */
-  const em = (id, v) => () => { if (!ctx.view.editable) return true; ACOES[id](v); return true; };
+  const em = (id, v) => () => { if (!ctx.view.editable) return true; comando(v === undefined ? id : id + '|' + v); return true; };
   const parAtual = () => { const $f = st().selection.$from; return $f.parent.type.name === 'paragrafo' ? $f.parent : null; };
   const noComeco = () => { const s = st().selection; return s.empty && s.$from.parentOffset === 0; };
   const varios = () => F.paragrafosDa(st()).length > 1;
@@ -309,6 +323,9 @@ export function criarComandos(ctx) {
     'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
     'Mod-Enter': em('pagina.quebra'),
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },
+    /* v0.6.110: F4 repete; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word) */
+    F4: () => repetir(),
+    'Mod-y': (s, d) => redo(s, d) || repetir(),
     /* Tab numa lista (no começo do item, ou com vários itens escolhidos) desce um nível; Shift+Tab sobe */
     Tab: (s, d) => { if (estado().lista && (noComeco() || varios())) return em('formatar.maisRecuo')(); if (d) d(s.tr.insertText('\t')); return true; },
     'Shift-Tab': () => (estado().lista ? em('formatar.menosRecuo')() : true),

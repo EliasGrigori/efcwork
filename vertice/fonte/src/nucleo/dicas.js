@@ -234,6 +234,10 @@ export const DESCRICAO = {
   'arquivo.baixarOriginal': 'Baixa o arquivo do Excel exatamente como veio, sem as mudanças feitas aqui (com macros, imagens e tudo que o Vértice Docs não traz).',
   'arquivo.relatorioExcel': 'Mostra o que veio do arquivo do Excel e o que ficou de fora (macros, gráficos, tabelas dinâmicas...).',
   'arquivo.exportarWord': 'Gera um arquivo do Word (.docx).',
+  'arquivo.abrirWord': 'Traz uma cópia de um arquivo .docx como documento novo. O original não muda.', /* v0.6.110 */
+  'arquivo.informacoes': 'Onde o arquivo está, quem criou e quem alterou, contagem de páginas, palavras e caracteres, e as propriedades do Word (título, assunto, autor, palavras-chave).',
+  'arquivo.fechar': 'Fecha o documento e volta para a lista. O que foi escrito já está salvo.',
+  'editar.repetir': 'Faz de novo a última formatação no que estiver escolhido (F4). O Ctrl+Y também repete quando não há nada para refazer.',
   'arquivo.abrir': 'Abre um arquivo do Excel (.xlsx ou .xlsm) como planilha nova. O arquivo original não muda; antes de abrir, o relatório mostra o que vem e o que fica de fora.',
   'arquivo.imprimir': 'Imprime. Na planilha abre a prévia com as páginas, a escala e os títulos repetidos.',
   'impressao.configurar': 'Abre Imprimir e PDF: papel, margens, escala, títulos repetidos, cabeçalho e rodapé, com prévia.',

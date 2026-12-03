@@ -212,7 +212,22 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
   });
   ctx.view = view;
-  function gravar() { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p); }
+  function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
+  /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
+  function estatisticas() {
+    const d = view.state.doc;
+    let texto = d.textBetween(0, d.content.size, '\n', ''), paragrafos = 0; /* ilha (tabela, desenho) não vira caractere */
+    d.forEach((n) => {
+      if (n.type.name === 'paragrafo' && n.textContent.trim()) paragrafos++;
+      if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:tbl') {
+        /* cada parágrafo da tabela: o texto dos w:t juntos (sem espaço a mais entre os pedaços) */
+        const ps = (n.attrs.bruto.match(/<w:p[\s>][\s\S]*?<\/w:p>/g) || []).map((p) => (p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map((x) => x.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')).join(''));
+        texto += '\n' + ps.join('\n'); paragrafos += ps.filter((x) => x.trim()).length;
+      }
+    });
+    const linhas = (ultimoResultado.medidas || []).reduce((t, m) => t + (m.linhas ? m.linhas.length : 0), 0);
+    return { paginas: ultimoResultado.n, palavras, caracteres: texto.replace(/[\n\t]/g, '').length, semEspaco: texto.replace(/\s/g, '').length, paragrafos, linhas };
+  }
   contar(view.state.doc);
   informar();
 
@@ -230,6 +245,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     descarregar() { if (espera) { clearTimeout(espera); gravar(); } },
     corpo: () => dePm(view.state.doc, corpoBase),
     partes: () => partes,
+    estatisticas,
+    /** v0.6.110: troca partes sem mexer no texto (Propriedades) e grava já, com o nome do passo no desfazer */
+    gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
     busca: cmds.busca,

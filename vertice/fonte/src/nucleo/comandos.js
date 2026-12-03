@@ -9,6 +9,7 @@ const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3
 const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
 const V606 = 'v0.6.106'; /* 3ª parte da v0.7.0: imprimir e PDF do Documento */
 const V608 = 'v0.6.108'; /* 5ª parte da v0.7.0: parágrafo e página em números, bibliotecas de listas */
+const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
 const porModulo = (planilha, docx, postits) => ({ planilha, docx, postits });
@@ -25,7 +26,10 @@ export const COMANDOS = [
   C('arquivo.novoQuadro', 'Novo quadro de post-its', 'postits', { sin: ['criar quadro', 'kanban', 'fluxograma', 'post-it'], acao: 'arquivo.criar' }),
   C('arquivo.renomear', 'Renomear', 'renomear', { sin: ['mudar nome', 'trocar nome', 'título'], acao: 'arquivo.renomear', ed: true }),
   C('arquivo.lixeira', 'Mandar para a lixeira', 'lixeira', { sin: ['apagar arquivo', 'excluir arquivo', 'deletar', 'remover rascunho'], acao: 'arquivo.lixeira', ed: true }),
-  C('arquivo.abrir', 'Abrir arquivo do Excel', 'abrir', { sin: ['importar', 'abrir arquivo', 'xlsx', 'xlsm', 'excel', 'carregar planilha'], chega: porModulo(null, V7, null), mods: ['*'], acao: 'arquivo.criar' }), /* v0.6.73: abrir do Excel cria arquivo */
+  C('arquivo.abrir', 'Abrir arquivo do Excel', 'abrir', { sin: ['importar', 'abrir arquivo', 'xlsx', 'xlsm', 'excel', 'carregar planilha'], mods: ['*'], acao: 'arquivo.criar' }), /* v0.6.73: abrir do Excel cria arquivo; v0.6.110: no Documento o Arquivo mostra o Abrir do Word, e este (pela busca) abre o Excel como planilha nova */
+  C('arquivo.abrirWord', 'Abrir do Word', 'abrir', { sin: ['abrir documento', 'abrir arquivo', 'docx', 'word', 'importar word'], chega: V610, mods: ['docx'], acao: 'arquivo.criar' }), /* v0.6.110 */
+  C('arquivo.informacoes', 'Informações e Propriedades', 'info', { sin: ['propriedades', 'título do documento', 'autor', 'palavras-chave', 'estatísticas', 'contar palavras', 'quantas páginas', 'detalhes do arquivo'], chega: V610, mods: ['docx'] }), /* v0.6.110 */
+  C('arquivo.fechar', 'Fechar', 'fechar', { sin: ['fechar documento', 'sair do arquivo', 'voltar para a lista'], chega: V610, mods: ['docx'] }), /* v0.6.110 */
   C('arquivo.exportarExcel', 'Salvar como Excel', 'excel', { sin: ['exportar excel', 'xlsx', 'baixar planilha', 'baixar excel'], chega: V5, mods: ['planilha'], acao: 'exportar' }),
   C('arquivo.baixarOriginal', 'Baixar o original', 'baixar', { sin: ['arquivo original', 'excel original', 'como veio', 'devolver original'], mods: ['planilha'], acao: 'exportar' }),
   C('arquivo.relatorioExcel', 'O que veio do Excel', 'info', { sin: ['relatório da importação', 'compatibilidade', 'o que ficou de fora'], mods: ['planilha'] }),
@@ -35,7 +39,7 @@ export const COMANDOS = [
   C('arquivo.exportarImagem', 'Exportar imagem (PNG)', 'imagem', { sin: ['png', 'jpg', 'foto do quadro', 'print'], mods: ['postits'], acao: 'exportar' }),
   C('arquivo.imprimir', 'Imprimir', 'imprimir', { sin: ['impressora'], chega: porModulo(V6, V606, null), acao: 'exportar' }),
   /* v0.6.8 (Grok): na planilha já abre a linha do tempo (o que foi feito, para voltar a um passo); versões salvas chegam na v0.7.0 */
-  C('arquivo.versoes', 'Versões e revisões', 'historico', { sin: ['histórico', 'revisão antiga', 'versão anterior', 'linha do tempo'], chega: porModulo(null, V7, null), mods: ['docx', 'planilha'] }),
+  C('arquivo.versoes', 'Versões e revisões', 'historico', { sin: ['histórico', 'revisão antiga', 'versão anterior', 'linha do tempo'], chega: porModulo(null, V610, null), mods: ['docx', 'planilha'] }), /* v0.6.110: no Documento abre a linha do tempo, como na Planilha (versões salvas: v0.7.5) */
   /* v0.6.16 (Ponte 1): documentos internos e compartilhar com o EFCwork pela caixa de troca do aparelho */
   C('arquivo.interno', 'Documento interno', 'pasta', { sin: ['sub-aba', 'código do documento', 'etiqueta', 'ficha', 'formulário', 'fluxograma', 'pop'], mods: ['planilha', 'postits', 'docx'], acao: 'arquivo.renomear', ed: true }),
   C('arquivo.camposCwork', 'Campos do Cwork', 'tabela', { sin: ['preencher sozinho', 'campos', 'nome de célula', 'efc_', 'marcar campo', 'cwork'], mods: ['planilha'], acao: 'planilha.editar', ed: true }),
@@ -45,6 +49,7 @@ export const COMANDOS = [
 
   C('editar.desfazer', 'Desfazer', 'desfazer', { sin: ['voltar', 'ctrl z'], atalho: 'Ctrl+Z', ed: true }),
   C('editar.refazer', 'Refazer', 'refazer', { sin: ['ctrl y'], atalho: 'Ctrl+Y', ed: true }),
+  C('editar.repetir', 'Repetir', 'repetir', { sin: ['repetir formatação', 'fazer de novo', 'f4', 'repetir última ação'], atalho: 'F4', chega: V610, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.110 (0.7.0f), como no Word */
   C('editar.colar', 'Colar', 'colar', { sin: ['ctrl v'], atalho: 'Ctrl+V', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),

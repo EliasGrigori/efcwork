@@ -1,13 +1,13 @@
 id;aba;grupo;funcao;nome_word_en;id_wordcraft;prioridade;versao_proposta;situacao_vertice;no_vertice_hoje;reaproveita;repetida_de
 W001;Arquivo;Bastidores;Novo;New;file.new;P1;v0.7.0;casca pronta;Novo (menu e Início);;
-W002;Arquivo;Bastidores;Abrir;Open;file.open;P1;v0.7.0;falta;;;
-W003;Arquivo;Bastidores;Salvar;Save;file.save;P1;v0.7.0;falta;;;
-W004;Arquivo;Bastidores;Salvar como;Save As;file.saveAs;P1;v0.7.0;falta;;;
+W002;Arquivo;Bastidores;Abrir;Open;file.open;P1;v0.7.0;funciona;v0.6.110: Arquivo › Abrir do Word;;
+W003;Arquivo;Bastidores;Salvar;Save;file.save;P1;v0.7.0;funciona;Ctrl+B e o salvar sozinho a cada mudança (v0.6.104);;
+W004;Arquivo;Bastidores;Salvar como;Save As;file.saveAs;P1;v0.7.0;funciona;Salvar como Word (v0.6.104);;
 W005;Arquivo;Bastidores;Imprimir;Print;file.print;P1;v0.7.0;funciona;v0.6.106: Imprimir com as folhas da tela (Ctrl+P);impressão da Planilha (imprimirLivro);
 W006;Arquivo;Bastidores;Imprimir marcações;Print Markup;file.printMarkup;P2;v0.7.5;falta;;;
-W007;Arquivo;Bastidores;Fechar;Close;file.close;P1;v0.7.0;casca pronta;Fechar o arquivo;;
-W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;falta;;;
-W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;falta;;;
+W007;Arquivo;Bastidores;Fechar;Close;file.close;P1;v0.7.0;funciona;v0.6.110: Arquivo › Fechar;;
+W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;funciona;v0.6.110: Arquivo › Informações;;
+W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110: Propriedades no docProps/core.xml;;
 W010;Arquivo;Bastidores;Exportar PDF;Export PDF;file.exportPdf;P1;v0.7.0;funciona;v0.6.106: Exportar PDF pela janela de imprimir ("Salvar como PDF"), escolha do Elias em 02/12;PDF da Planilha (impressaoPdf);
 W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;falta;;PNG do Quadro;
 W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;casca pronta;Opções;;
@@ -22,12 +22,12 @@ W020;Arquivo;Bastidores;Recuperar não salvos;Recover Unsaved;file.recover;P1;v0
 W021;Arquivo;Bastidores;Novo a partir de modelo;New from Template;file.newFromTemplate;P2;v0.7.7;falta;;;
 W022;Arquivo;Bastidores;Salvar como modelo;Save as Template;file.saveTemplate;P2;v0.7.7;falta;;;
 W023;Arquivo;Bastidores;Modelos pessoais;Personal Templates;file.listTemplates;P2;v0.7.7;falta;;;
-W024;Acesso Rápido;Barra;Desfazer;Undo;edit.undo;P1;v0.7.0;casca pronta;Desfazer da casca (será refeito dentro do editor);;
-W025;Acesso Rápido;Barra;Lista do desfazer;Undo List;edit.undoTo;P1;v0.7.0;casca pronta;Linha do tempo do desfazer (será refeito dentro do editor);linha do tempo do desfazer;
-W026;Acesso Rápido;Barra;Refazer;Redo;edit.redo;P1;v0.7.0;casca pronta;Refazer da casca (será refeito dentro do editor);;
-W027;Acesso Rápido;Barra;Repetir;Repeat;edit.repeat;P1;v0.7.0;falta;;;
-W028;Acesso Rápido;Barra;Salvamento automático;AutoSave;file.autosave;P1;v0.7.0;falta;;;
-W029;Barra de título;Pesquisa;Pesquisar (Diga-me);Search (Tell Me);tools.search;P1;v0.7.0;casca pronta;O que você quer fazer? (Ctrl+K);;
+W024;Acesso Rápido;Barra;Desfazer;Undo;edit.undo;P1;v0.7.0;funciona;Documento desde a v0.6.104 (editor e barra);;
+W025;Acesso Rápido;Barra;Lista do desfazer;Undo List;edit.undoTo;P1;v0.7.0;funciona;v0.6.110: também em Arquivo › Versões;linha do tempo do desfazer;
+W026;Acesso Rápido;Barra;Refazer;Redo;edit.redo;P1;v0.7.0;funciona;Documento desde a v0.6.104;;
+W027;Acesso Rápido;Barra;Repetir;Repeat;edit.repeat;P1;v0.7.0;funciona;v0.6.110: F4, botão e Ctrl+Y sem nada para refazer;;
+W028;Acesso Rápido;Barra;Salvamento automático;AutoSave;file.autosave;P1;v0.7.0;funciona;o Vértice salva sozinho a cada mudança (v0.6.104);;
+W029;Barra de título;Pesquisa;Pesquisar (Diga-me);Search (Tell Me);tools.search;P1;v0.7.0;funciona;O que você quer fazer? (Alt Q);;
 W030;Página Inicial;Área de Transferência;Colar;Paste;edit.paste;P1;v0.7.0;funciona;v0.6.105: botão Colar (lê a área de transferência; se o navegador negar, avisa para usar Ctrl+V);;
 W031;Página Inicial;Área de Transferência;Colar só o texto;Paste Keep Text Only;edit.pasteText;P1;v0.7.0;funciona;v0.6.108: Colar › Manter somente texto (e Ctrl+Shift+V);;
 W032;Página Inicial;Área de Transferência;Colar mesclando formatação;Paste Merge Formatting;edit.pasteMerge;P2;v0.7.7;falta;;;
@@ -313,7 +313,7 @@ W311;Revisão;Proteger;Bloquear autores;Block Authors;review.blockAuthors;fora;f
 W312;Revisão;Proteger;Restringir edição;Restrict Editing;review.restrict;P1;v0.7.4;falta;;células liberadas do modo documento;
 W313;Revisão;Tinta;Ocultar tinta;Hide Ink;review.hideInk;P3;v0.8.0;falta;;;
 W314;Exibir;Modos de Exibição;Modo de leitura;Read Mode;view.readMode;P3;v0.7.8;falta;;;
-W315;Exibir;Modos de Exibição;Layout de impressão;Print Layout;view.printLayout;P1;v0.7.0;falta;;;
+W315;Exibir;Modos de Exibição;Layout de impressão;Print Layout;view.printLayout;P1;v0.7.0;funciona;o Documento já é em folhas (v0.6.104);;
 W316;Exibir;Modos de Exibição;Layout da Web;Web Layout;view.webLayout;P3;v0.7.8;falta;;;
 W317;Exibir;Modos de Exibição;Estrutura de tópicos;Outline;view.outline;P3;v0.7.8;falta;;;
 W318;Exibir;Modos de Exibição;Rascunho;Draft;view.draft;P3;v0.7.8;falta;;;
@@ -340,7 +340,7 @@ W338;Exibir;Janela;Rolagem sincronizada;Synchronous Scrolling;view.syncScroll;P3
 W339;Exibir;Janela;Alternar janelas;Switch Windows;view.switchWindows;P3;v0.7.8;falta;;;
 W340;Exibir;Macros;Macros;Macros;tools.macros;fora;fora;falta;;;
 W341;Exibir;Macros;Gravar macro;Record Macro;tools.recordMacro;fora;fora;falta;;;
-W342;Exibir;SharePoint;Propriedades;Properties;file.properties;P1;v0.7.0;falta;;;W009
+W342;Exibir;SharePoint;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110 (mesma janela do W009);;W009
 W343;Modo de Leitura;Exibir;Largura da coluna;Column Width;view.readColumnWidth;P3;v0.7.8;falta;;;
 W344;Modo de Leitura;Exibir;Cor da página;Page Color;view.readPageColor;P3;v0.7.8;falta;;;
 W345;Modo de Leitura;Exibir;Layout;Layout;view.readLayout;P3;v0.7.8;falta;;;
@@ -522,4 +522,4 @@ W520;Ferramentas;Personalizar;Personalizar a faixa;Customize Ribbon;tools.custom
 W521;Ferramentas;Personalizar;Personalizar teclado;Customize Keyboard;tools.customizeKeyboard;fora;fora;falta;;;
 W522;Ferramentas;Proteção;Criptografar com senha;Encrypt with Password;file.encrypt;fora;fora;falta;;;
 W523;Ferramentas;Modelos;Modelos e suplementos;Templates and Add-ins;tools.templates;fora;fora;falta;;;
-W524;Ferramentas;Modos de Exibição;Tela inteira;Full Screen View;view.fullScreenView;P1;v0.7.0;casca pronta;Tela cheia;;
+W524;Ferramentas;Modos de Exibição;Tela inteira;Full Screen View;view.fullScreenView;P1;v0.7.0;funciona;v0.6.110: Exibir › Tela cheia, conferida no Documento;;
