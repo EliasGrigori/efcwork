@@ -355,13 +355,13 @@ W353;Desenvolvedor;Controles;Controle de seletor de data;Date Picker Content Con
 W354;Desenvolvedor;Controles;Controle de seção repetida;Repeating Section Content Control;developer.repeatingSection;P1;v0.7.4;falta;;;
 W355;Desenvolvedor;Controles;Modo de design;Design Mode;developer.designMode;P1;v0.7.4;falta;;;
 W356;Desenvolvedor;Controles;Propriedades;Properties;developer.properties;P1;v0.7.4;falta;;;
-W357;Design da Tabela;Opções de Estilo de Tabela;Opções de estilo de tabela;Table Style Options;table.look;P1;v0.7.1;falta;;;
-W358;Design da Tabela;Estilos de Tabela;Estilos de tabela;Table Styles;table.style;P1;v0.7.1;falta;;estilos de tabela da Planilha;
+W357;Design da Tabela;Opções de Estilo de Tabela;Opções de estilo de tabela;Table Style Options;table.look;P1;v0.7.1;funciona;v0.6.117: F596;;
+W358;Design da Tabela;Estilos de Tabela;Estilos de tabela;Table Styles;table.style;P1;v0.7.1;funciona;v0.6.117: F596;estilos de tabela da Planilha;
 W359;Design da Tabela;Estilos de Tabela;Novo estilo de tabela;New Table Style;table.newStyle;P2;v0.7.7;falta;;;
 W360;Design da Tabela;Estilos de Tabela;Modificar estilo de tabela;Modify Table Style;table.modifyStyle;P2;v0.7.7;falta;;;
 W361;Design da Tabela;Estilos de Tabela;Excluir estilo de tabela;Delete Table Style;table.deleteStyle;P2;v0.7.7;falta;;;
-W362;Design da Tabela;Estilos de Tabela;Sombreamento;Shading;table.shading;P1;v0.7.1;falta;;;
-W363;Design da Tabela;Bordas;Bordas;Borders;table.borders;P1;v0.7.1;falta;;bordas da Planilha;
+W362;Design da Tabela;Estilos de Tabela;Sombreamento;Shading;table.shading;P1;v0.7.1;funciona;v0.6.117: F597;;
+W363;Design da Tabela;Bordas;Bordas;Borders;table.borders;P1;v0.7.1;funciona;v0.6.117: F597;bordas da Planilha;
 W364;Design da Tabela;Bordas;Pincel de bordas;Border Painter;table.borderPainter;P1;v0.7.1;falta;;;
 W365;Layout da Tabela;Tabela;Selecionar tabela;Select Table;table.selectTable;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
 W366;Layout da Tabela;Tabela;Selecionar linha;Select Row;table.selectRow;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
@@ -385,15 +385,15 @@ W383;Layout da Tabela;Mesclar;Mesclar células;Merge Cells;table.merge;P1;v0.7.1
 W384;Layout da Tabela;Mesclar;Dividir células;Split Cells;table.split;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F594);;
 W385;Layout da Tabela;Mesclar;Dividir tabela;Split Table;table.splitTable;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F594);;
 W386;Layout da Tabela;Tamanho da Célula;AutoAjuste;AutoFit;table.autofit;P1;v0.7.1;falta;;;
-W387;Layout da Tabela;Tamanho da Célula;Altura da linha;Row Height;table.rowHeight;P1;v0.7.1;falta;;;
-W388;Layout da Tabela;Tamanho da Célula;Largura da coluna;Column Width;table.columnWidth;P1;v0.7.1;falta;;;
-W389;Layout da Tabela;Tamanho da Célula;Distribuir linhas;Distribute Rows;table.distributeRows;P1;v0.7.1;falta;;;
-W390;Layout da Tabela;Tamanho da Célula;Distribuir colunas;Distribute Columns;table.distributeColumns;P1;v0.7.1;falta;;;
+W387;Layout da Tabela;Tamanho da Célula;Altura da linha;Row Height;table.rowHeight;P1;v0.7.1;funciona;v0.6.118: F599;;
+W388;Layout da Tabela;Tamanho da Célula;Largura da coluna;Column Width;table.columnWidth;P1;v0.7.1;funciona;v0.6.118: F599;;
+W389;Layout da Tabela;Tamanho da Célula;Distribuir linhas;Distribute Rows;table.distributeRows;P1;v0.7.1;funciona;v0.6.118: F599;;
+W390;Layout da Tabela;Tamanho da Célula;Distribuir colunas;Distribute Columns;table.distributeColumns;P1;v0.7.1;funciona;v0.6.118: F599;;
 W391;Layout da Tabela;Alinhamento;Alinhamento;Alignment;table.cellAlign;P1;v0.7.1;falta;;;
 W392;Layout da Tabela;Alinhamento;Direção do texto;Text Direction;table.textDirection;P1;v0.7.1;falta;;;
 W393;Layout da Tabela;Alinhamento;Margens da célula;Cell Margins;table.cellMargins;P1;v0.7.1;falta;;;
 W394;Layout da Tabela;Dados;Classificar;Sort;table.sort;P1;v0.7.1;falta;;classificar da Planilha;
-W395;Layout da Tabela;Dados;Repetir linhas de cabeçalho;Repeat Header Rows;table.repeatHeader;P1;v0.7.1;falta;;;
+W395;Layout da Tabela;Dados;Repetir linhas de cabeçalho;Repeat Header Rows;table.repeatHeader;P1;v0.7.1;funciona;v0.6.118: F600;;
 W396;Layout da Tabela;Dados;Converter em texto;Convert to Text;table.toText;P1;v0.7.1;falta;;;
 W397;Layout da Tabela;Dados;Fórmula;Formula;table.formula;P2;v0.7.6;falta;;;
 W398;Equação;Ferramentas;Equação;Equation;insert.equation;P3;v0.8.0;falta;;;W183
