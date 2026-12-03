@@ -110,3 +110,5 @@
 - Respostas 17:12: 638 (rodapé à direita, mesma largura) "Perfeito"; 644 (dados à esquerda, mapa à direita); 647; os outros reprovados (640 sem resposta).
 - Provas: t_v078 (8 falhas na v0.7.7, ok); suíte 59 só t_v0616; auditoria 116 estados zero; Cwork t_v0671/t_v0673 ok.
 - 17:17: o Elias relatou que não consegue mudar o tamanho do PIVO 05 dentro do Cwork (print: o círculo menor que o pivô real). Próxima tarefa.
+- Questionário 03/12 17:4x (as 4 recomendadas): o editor muda RAIO E CENTRO (as partes e as divisas continuam); os talhões de fatia do pivô ACOMPANHAM SOZINHOS (o desenho de antes vai para "Desenhos anteriores"; talhão desenhado à mão não muda); só o LÍDER ★ e o ADMINISTRADOR editam (sem regra nova); fazer numa CONVERSA NOVA com Opus 5.5 · alto, trilho completo e revisor novo.
+- Publicada a v0.7.8 em 03/12 17:3x (efcwork 2058176, depois do Vértice v0.6.115 da outra conversa); cache monitoramento-0.7.8 conferido no ar.

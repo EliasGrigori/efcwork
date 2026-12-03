@@ -6,7 +6,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 ## 00. Agora
 - [x] Varredura v0.7.8 aprovada (638, 644, 647) e PUBLICADA 03/12 17:3x.
-- [ ] PRÓXIMA (pedido 17:17, print do PIVO 05 menor que o real): editar o pivô inteiro dentro do Cwork (raio e centro). Por questionário.
+- [ ] PRÓXIMA (pedido 17:17, print do PIVO 05 menor que o real): editar o pivô inteiro dentro do Cwork. Questionário 03/12 17:4x (as 4 recomendadas): o editor muda RAIO E CENTRO (as partes e as divisas continuam); os talhões de fatia do pivô ACOMPANHAM SOZINHOS (o desenho de antes vai para "Desenhos anteriores"; talhão desenhado à mão não muda); só o LÍDER ★ e o ADMINISTRADOR editam (sem regra nova); fazer numa CONVERSA NOVA com Opus 5.5 · alto, trilho completo e revisor novo.
 - [ ] Elias decide: tirar do ar o endereço antigo /Monitoramento/ (ainda abre a v0.6.21; foi ele que apareceu no print de 16:27).
 
 ## 0. Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
