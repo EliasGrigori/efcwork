@@ -27,11 +27,12 @@ const GRUPOS_EXIBIR = [
   { nome: 'Do Vértice', itens: [['gm', 'vtBarra'], ['gm', 'vtMenu'], ['gm', 'vtLayout'], ['gm', 'vtAparencia'], ['g', 'exibir.telaCheia']] },
 ];
 const GRUPO_TRANSFERENCIA = { nome: 'Área de transferência', itens: [['g', 'editar.colar'], ['col', ['editar.recortar', 'editar.copiar', 'editar.pincel']]] };
+const semPincel = (itens) => itens.map(([t, x]) => [t, Array.isArray(x) ? x.filter((i) => i !== 'editar.pincel') : x]); /* v0.6.105 */
 
 /* v0.6.2: o botão principal de cada aba (um só, cheio de cor nos estilos B e E) */
 const PRINCIPAL = {
   planilha: { arquivo: 'arquivo.exportarExcel', inicio: 'editar.colar', inserir: 'inserir.grafico', layout: 'impressao.configurar', formulas: 'formula.inserir', dados: 'dados.validacao', revisao: 'editar.comentar', exibir: 'exibir.congelar', grafico: 'grafico.editar' },
-  docx: { arquivo: 'arquivo.exportarWord', inicio: 'editar.colar', inserir: 'inserir.tabela', layout: 'pagina.margens', revisao: 'editar.comentar', exibir: 'exibir.leitura' },
+  docx: { arquivo: 'arquivo.exportarWord', inicio: 'editar.colar', inserir: 'pagina.quebra', revisao: 'editar.comentar', exibir: 'exibir.zoom100' }, /* v0.6.105 */
   postits: { arquivo: 'arquivo.exportarImagem', inicio: 'editar.colar', inserir: 'inserir.postit', layout: 'impressao.configurar', organizar: 'organizar.kanban', revisao: 'editar.comentar', exibir: 'exibir.ajustar' },
 };
 
@@ -97,7 +98,22 @@ const FAIXAS = {
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%']] },
       { nome: 'Janela', itens: [['gm', 'congelar']] }, ...GRUPOS_EXIBIR] },
   ],
-  docx: [ABA_ARQUIVO, /* v0.6.94: até o editor chegar (v0.7.0) só a aba Arquivo aparece; as outras ficam guardadas em docxFuturo (nenhum código lê) */
+  /* v0.6.105 (2ª parte da v0.7.0): o Documento ganha as abas do Word com o que já funciona; o resto continua guardado em docxFuturo */
+  docx: [ABA_ARQUIVO,
+    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: semPincel(GRUPO_TRANSFERENCIA.itens) }, /* o Pincel de Formatação do Documento fica para depois */
+      { nome: 'Fonte', itens: [['pilha', [
+        [['cx', 'fonteDoc'], ['cx', 'tamanhoDoc'], 'formatar.aumentarFonte', 'formatar.diminuirFonte', '|', 'formatar.limpar'],
+        ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.tachado', 'formatar.subscrito', 'formatar.sobrescrito', '|', ['menu', 'realceDoc'], ['menu', 'corFonteDoc']]]]] },
+      { nome: 'Parágrafo', itens: [['pilha', [
+        ['formatar.lista', ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo'],
+        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]] },
+      { nome: 'Estilos', itens: [['gm', 'estilosDoc']] }] },
+    { id: 'inserir', nome: 'Inserir', grupos: [
+      { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] }] },
+    { id: 'layout', nome: 'Layout', grupos: [
+      { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']] }] },
+    { id: 'exibir', nome: 'Exibir', grupos: [
+      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']]] }, ...GRUPOS_EXIBIR] },
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
@@ -145,7 +161,7 @@ const FAIXAS = {
 
 export const BARRA_CURTA = {
   planilha: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.preenchimento', 'formatar.moeda', 'formatar.porcentagem', '|', 'formula.inserir', 'formula.autosoma', 'exibir.congelar'],
-  docx: [], /* v0.6.94: volta com o editor (v0.7.0); era desfazer, refazer, negrito, itálico, título, lista, tabela, imagem... */
+  docx: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.lista', 'formatar.numerada', '|', 'formatar.esquerda', 'formatar.centro', '|', 'pagina.quebra'], /* v0.6.105 */
   postits: ['editar.desfazer', 'editar.refazer', 'editar.historico', '|', 'inserir.postit', 'inserir.forma', 'inserir.seta', 'inserir.proximo', '|', 'formatar.preenchimento', 'editar.excluir', '|', 'organizar.kanban', 'exibir.ajustar'],
 };
 
@@ -326,7 +342,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   if (m.direto) {
     return (
       <span className="rb-duplo">
-        <BotaoCmd id={m.direto} tipo="s" cx={cx} rotulo={m.nome} />
+        <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />
         <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta} aria-haspopup="menu" aria-expanded={aberto}
           disabled={todosBloq} onClick={() => setAberto(!aberto)}><Icone n="chevronBaixo" className="rb-seta" /></button>
         {lista}
@@ -528,7 +544,7 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
 /* v0.4.9 (L07): no celular, uma barra só com o que mais se usa (como no Excel do Android); o botão "Abas" abre as abas e a faixa completa */
 const BARRA_CEL = {
   planilha: ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.corFonte', 'formatar.preenchimento', '|', 'formatar.centro', 'formatar.moeda', 'formula.autosoma', '|', 'editar.desfazer', 'editar.refazer'],
-  docx: [], /* v0.6.94: volta com o editor (v0.7.0) */
+  docx: ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.lista', 'formatar.numerada', 'formatar.centro', '|', 'editar.desfazer', 'editar.refazer'], /* v0.6.105 */
   postits: ['inserir.postit', 'inserir.forma', 'inserir.seta', 'inserir.proximo', '|', 'formatar.preenchimento', 'editar.excluir', '|', 'editar.desfazer', 'editar.refazer'],
 };
 function BarraCurta({ cx, soIcones, cel, abasAbertas, aoAbas }) {

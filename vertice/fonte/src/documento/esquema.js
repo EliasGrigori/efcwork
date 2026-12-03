@@ -3,7 +3,7 @@
    (fechado, com o XML original num atributo), e o formato de cada trecho vai numa marca com o rPr original. */
 import { Schema } from 'prosemirror-model';
 import { juntar } from './docx/lerDocx.js';
-import { familiaCss } from './estilos.js';
+import { familiaCss, POSICAO_K } from './estilos.js';
 
 export const esquema = new Schema({
   nodes: {
@@ -31,13 +31,15 @@ export const esquema = new Schema({
 export function cssDoTrecho(r, base) {
   let c = '';
   if (r.fonte !== base.fonte) c += `font-family:${familiaCss(r.fonte)};`;
-  if (r.pt !== base.pt) c += `font-size:${r.pt}pt;`;
+  if (r.pt !== base.pt || r.posicao) c += `font-size:${r.posicao ? r.pt * POSICAO_K : r.pt}pt;`;
   if (!!r.negrito !== !!base.negrito) c += `font-weight:${r.negrito ? 700 : 400};`;
   if (!!r.italico !== !!base.italico) c += `font-style:${r.italico ? 'italic' : 'normal'};`;
-  if (r.sublinhado) c += 'text-decoration:underline;';
-  if (r.tachado) c += 'text-decoration:line-through;';
-  if (r.cor && r.cor !== base.cor) c += `color:${r.cor};`;
+  const deco = [r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ');
+  if (deco || base.sublinhado || base.tachado) c += `text-decoration:${deco || 'none'};`;
+  if ((r.cor || '') !== (base.cor || '')) c += `color:${r.cor || '#000'};`;
   if (r.caps) c += 'text-transform:uppercase;';
+  if (r.posicao) c += `vertical-align:${r.posicao};`;
+  if (r.realce) c += `background-color:${r.realce};`;
   return c;
 }
 

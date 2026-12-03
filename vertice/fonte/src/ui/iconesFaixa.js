@@ -267,10 +267,30 @@ export const NOVOS = {
   fnMat: '<rect class="t" x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 7.5h8"/><path d="M8 12h2M12 10.9v2.2M10.9 12h2.2M15 12h1.2M8 16.2h2M11 16.2h2M15 15.4l1.2 1.6M16.2 15.4 15 17"/>',
   fnEst: '<path d="M3.5 19.5h17"/><path class="t" d="M4 19.5c3.5 0 4.2-13 8-13s4.5 13 8 13z"/><path d="M12 6.5v13"/>',
   fnMais: '<path class="t" d="M5 5a1.5 1.5 0 0 1 1.5-1.5H18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M5 17.5A1.5 1.5 0 0 1 6.5 16H19"/><circle class="f" cx="9" cy="10" r="1"/><circle class="f" cx="12.3" cy="10" r="1"/><circle class="f" cx="15.6" cy="10" r="1"/>',
+  /* v0.6.105: Documento (Página Inicial, Layout e Exibir do Word) */
+  ajus: '<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>',
+  tachado: '<path d="M16.5 7.2A4.3 3 0 0 0 12 5c-2.5 0-4.3 1.3-4.3 3 0 1.2.9 2 2.4 2.6M8 16.3A4.6 3 0 0 0 12.3 19c2.6 0 4.4-1.3 4.4-3.1 0-.7-.3-1.3-.8-1.8"/><path d="M4.5 12h15"/>',
+  subscrito: '<path d="M4 6l8 10M12 6l-8 10"/><path class="t" d="M15.5 14.8a2 2 0 0 1 4 .2c0 1.6-4 2.6-4 4.5h4"/>',
+  sobrescrito: '<path d="M4 9l8 10M12 9l-8 10"/><path class="t" d="M15.5 5.3a2 2 0 0 1 4 .2c0 1.6-4 2.6-4 4.5h4"/>',
+  realce: '<path class="t" d="M14.5 4.5l5 5-6.6 6.6-5-5z"/><path d="M7.9 11.1l-1.9 5 1.9 1.9 5-1.9M6 16.1 4 18"/><path class="barra b-realce" d="M4 21h16" stroke-width="2.4"/>',
+  listaNiveis: '<path d="M9 6h11M12 12h8M15 18h5"/><path class="t" d="M4 4.5h1.5v3M4 7.5h3"/><circle class="f" cx="8" cy="12" r="1"/><circle class="f" cx="11" cy="18" r="1"/>',
+  recuoMais: '<path d="M4 5h16M11 10h9M11 14h9M4 19h16"/><path class="t" d="M4 9.5l3 2.5-3 2.5z"/>',
+  recuoMenos: '<path d="M4 5h16M11 10h9M11 14h9M4 19h16"/><path class="t" d="M7 9.5l-3 2.5 3 2.5z"/>',
+  espacamento: '<path d="M11 6h9M11 10h9M11 14h9M11 18h9"/><path d="M5.5 4.5v15M3.5 6.5l2-2 2 2M3.5 17.5l2 2 2-2"/>',
+  estilosDoc: '<path class="t" d="M4.5 4.5h15v6h-15z"/><path d="M7.5 7.5h6M4.5 14h15M4.5 18h10"/>',
+  paginaBranco: '<path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.5 3.5v5h5"/><path class="t" d="M12 11.5v6M9 14.5h6"/>',
+  reiniciarNum: '<path d="M4 6.5h1.5v4M4 10.5h3"/><path d="M11 6h9M11 12h9M11 18h9"/><path class="t" d="M4.5 17a2.5 2.5 0 1 0 1-2"/><path d="M4 13.6v1.6h1.6"/>',
+  zoomPagina: '<rect x="6" y="3.5" width="12" height="17" rx="2"/><path class="t" d="M9 8h6M9 11.5h6M9 15h4"/>',
+  zoomLargura: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M6.5 12h11M8.5 10l-2 2 2 2M15.5 10l2 2-2 2"/>',
+  tamanhoPapel: '<path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.5 3.5v5h5"/><path class="t" d="M9 13h6M9 16.5h4"/>',
 };
 
 /* comando → ícone (um para cada) */
 export const MAPA = {
+  'formatar.justificar': 'ajus', 'formatar.tachado': 'tachado', 'formatar.subscrito': 'subscrito', 'formatar.sobrescrito': 'sobrescrito', 'formatar.realce': 'realce',
+  'formatar.listaNiveis': 'listaNiveis', 'formatar.maisRecuo': 'recuoMais', 'formatar.menosRecuo': 'recuoMenos', 'formatar.espacamento': 'espacamento',
+  'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
+  'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'arquivo.baixarOriginal': 'baixar', 'arquivo.relatorioExcel': 'relatorio', 'arquivo.exportarPDF': 'pdf', 'arquivo.imprimir': 'imprimir',
   'arquivo.versoes': 'versoes', 'arquivo.lancar': 'lancar', 'arquivo.lixeira': 'lixeira', 'arquivo.interno': 'interno', 'arquivo.camposCwork': 'camposCwork', 'arquivo.compartilharCwork': 'cwork',

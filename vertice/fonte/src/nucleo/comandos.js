@@ -6,6 +6,7 @@
 import { VERSAO } from './modelo.js';
 
 const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3', V625 = 'v0.6.25', V7 = 'v0.7.0', V8 = 'v0.8.0';
+const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
 const DEPOIS = 'depois da v1.0.0';
 const porModulo = (planilha, docx, postits) => ({ planilha, docx, postits });
 const C = (id, nome, ic, extra = {}) => ({ id, nome, ic, sin: [], mods: ['*'], ...extra });
@@ -41,9 +42,9 @@ export const COMANDOS = [
 
   C('editar.desfazer', 'Desfazer', 'desfazer', { sin: ['voltar', 'ctrl z'], atalho: 'Ctrl+Z', ed: true }),
   C('editar.refazer', 'Refazer', 'refazer', { sin: ['ctrl y'], atalho: 'Ctrl+Y', ed: true }),
-  C('editar.colar', 'Colar', 'colar', { sin: ['ctrl v'], atalho: 'Ctrl+V', chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V7, null) }),
+  C('editar.colar', 'Colar', 'colar', { sin: ['ctrl v'], atalho: 'Ctrl+V', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),
   C('editar.pincel', 'Pincel de formatação', 'pincel', { sin: ['copiar formato', 'copiar cor'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
   C('editar.localizar', 'Localizar e substituir', 'busca', { sin: ['procurar', 'achar', 'substituir'], chega: porModulo(V4, V7, null) }),
   C('editar.comentar', 'Comentário', 'comentario', { sin: ['comentar', 'nota', 'observação'], chega: porModulo(V51, V7, null), acao: 'quadro.editar' }),
@@ -72,22 +73,22 @@ export const COMANDOS = [
   C('planilha.novaAba', 'Nova aba', 'plus', { sin: ['nova folha', 'adicionar aba', 'nova planilha dentro'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('planilha.cabecalho', 'Esta linha é o cabeçalho', 'titulo', { sin: ['títulos das colunas', 'linha de títulos'], mods: ['planilha'], acao: 'planilha.editar' }),
 
-  C('formatar.negrito', 'Negrito', 'negrito', { sin: ['ctrl n', 'grosso'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('formatar.italico', 'Itálico', 'italico', { sin: ['ctrl i', 'inclinado'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('formatar.sublinhado', 'Sublinhado', 'sublinhado', { sin: ['ctrl s', 'grifar'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('formatar.tachado', 'Tachado', 'sublinhado', { sin: ['riscado', 'risco no meio', 'strike'], mods: ['planilha'] }), /* v0.6.23: Ctrl+5 */
-  C('formatar.corFonte', 'Cor da fonte', 'corfonte', { sin: ['cor do texto', 'letra colorida'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
+  C('formatar.negrito', 'Negrito', 'negrito', { sin: ['ctrl n', 'grosso'], chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('formatar.italico', 'Itálico', 'italico', { sin: ['ctrl i', 'inclinado'], chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('formatar.sublinhado', 'Sublinhado', 'sublinhado', { sin: ['ctrl s', 'grifar'], chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('formatar.tachado', 'Tachado', 'sublinhado', { sin: ['riscado', 'risco no meio', 'strike'], mods: ['planilha', 'docx'], acao: 'quadro.editar' }), /* v0.6.23: Ctrl+5 */
+  C('formatar.corFonte', 'Cor da fonte', 'corfonte', { sin: ['cor do texto', 'letra colorida'], chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('formatar.preenchimento', 'Cor de preenchimento', 'balde', { sin: ['fundo', 'pintar célula', 'cor do post-it'], chega: porModulo(V4, null, null), mods: ['planilha', 'postits'], acao: 'quadro.editar' }),
   C('formatar.bordas', 'Bordas', 'borda', { sin: ['linha da célula', 'contorno'], chega: V4, mods: ['planilha'] }),
-  C('formatar.esquerda', 'Alinhar à esquerda', 'aesq', { chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('formatar.centro', 'Centralizar', 'acen', { sin: ['meio'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('formatar.direita', 'Alinhar à direita', 'adir', { chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
+  C('formatar.esquerda', 'Alinhar à esquerda', 'aesq', { chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('formatar.centro', 'Centralizar', 'acen', { sin: ['meio'], chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
+  C('formatar.direita', 'Alinhar à direita', 'adir', { chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   /* v0.6.21 (faixa igual ao Excel): alinhamento na vertical e o tamanho da letra direto na faixa */
   C('formatar.cima', 'Alinhar em cima', 'acima', { sin: ['alinhar no topo', 'vertical'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.meio', 'Alinhar no meio', 'ameio', { sin: ['centralizar na vertical', 'vertical'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.baixo', 'Alinhar embaixo', 'abaixo', { sin: ['alinhar na base', 'vertical'], mods: ['planilha'], acao: 'planilha.editar' }),
-  C('formatar.aumentarFonte', 'Aumentar o tamanho da letra', 'letraMais', { sin: ['fonte maior', 'letra maior'], mods: ['planilha'], acao: 'planilha.editar' }),
-  C('formatar.diminuirFonte', 'Diminuir o tamanho da letra', 'letraMenos', { sin: ['fonte menor', 'letra menor'], mods: ['planilha'], acao: 'planilha.editar' }),
+  C('formatar.aumentarFonte', 'Aumentar o tamanho da letra', 'letraMais', { sin: ['fonte maior', 'letra maior'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
+  C('formatar.diminuirFonte', 'Diminuir o tamanho da letra', 'letraMenos', { sin: ['fonte menor', 'letra menor'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
   C('formatar.quebrar', 'Quebrar texto', 'quebra', { sin: ['várias linhas na célula'], chega: V4, mods: ['planilha'] }),
   C('formatar.mesclar', 'Mesclar células', 'mesclar', { sin: ['juntar células', 'unir'], chega: V4, mods: ['planilha'] }),
   C('formatar.moeda', 'Formato moeda (R$)', 'moeda', { sin: ['dinheiro', 'reais', 'contábil'], chega: V4, mods: ['planilha'] }),
@@ -97,11 +98,30 @@ export const COMANDOS = [
   C('formatar.menosCasas', 'Menos casas decimais', 'menosdec', { sin: ['diminuir casas', 'menos decimais', 'arredondar visual'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.formatoNumero', 'Formato de número', 'formatar', { sin: ['formatar células', 'ctrl 1', 'data', 'hora', 'código de formato'], atalho: 'Ctrl+1', mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.fonte', 'Fonte e tamanho', 'titulo', { sin: ['tamanho da letra', 'tipo de letra', 'arial', 'calibri'], mods: ['planilha'], acao: 'planilha.editar' }),
-  C('formatar.limpar', 'Limpar formatos', 'x', { sin: ['tirar formatação', 'apagar formato'], mods: ['planilha'], acao: 'planilha.editar' }),
+  C('formatar.limpar', 'Limpar formatos', 'x', { sin: ['tirar formatação', 'apagar formato'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
   C('formatar.condicional', 'Formatação condicional', 'condicional', { sin: ['formatação condicional', 'destacar regra', 'pintar se', 'cor automática'], chega: V51, mods: ['planilha'], acao: 'planilha.editar' }),
-  C('formatar.lista', 'Lista com marcadores', 'lista', { sin: ['tópicos', 'bolinhas'], chega: V7, mods: ['docx'] }),
-  C('formatar.numerada', 'Lista numerada', 'numerada', { sin: ['numeração'], chega: V7, mods: ['docx'] }),
+  C('formatar.lista', 'Lista com marcadores', 'lista', { sin: ['tópicos', 'bolinhas'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.numerada', 'Lista numerada', 'numerada', { sin: ['numeração'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.titulo', 'Estilo título', 'titulo', { sin: ['cabeçalho', 'título 1', 'heading'], chega: V7, mods: ['docx'] }),
+  /* v0.6.105 (2ª parte da v0.7.0): o resto da Página Inicial do Word no Documento */
+  C('formatar.justificar', 'Justificar', 'aesq', { sin: ['ctrl j', 'alinhar dos dois lados', 'justificado'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.subscrito', 'Subscrito', 'letraMenos', { sin: ['índice embaixo', 'h2o'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.sobrescrito', 'Sobrescrito', 'letraMais', { sin: ['expoente', 'índice em cima', 'm²'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.realce', 'Cor de realce do texto', 'balde', { sin: ['marca-texto', 'grifar', 'destacar', 'amarelo'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.fonteDoc', 'Fonte', 'titulo', { sin: ['tipo de letra', 'letra', 'calibri', 'arial', 'times'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.tamanhoDoc', 'Tamanho da fonte', 'titulo', { sin: ['tamanho da letra', 'letra maior', 'letra menor'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.listaNiveis', 'Lista de vários níveis', 'numerada', { sin: ['1.1', 'subitem', 'lista 1 1.1 1.1.1', 'níveis', 'tópicos numerados'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.reiniciarNumeracao', 'Reiniciar em 1', 'numerada', { sin: ['recomeçar numeração', 'voltar para 1', 'reiniciar numeração'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.maisRecuo', 'Aumentar recuo', 'aesq', { sin: ['recuo', 'tab', 'descer nível da lista', 'afastar da margem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.menosRecuo', 'Diminuir recuo', 'aesq', { sin: ['recuo', 'shift tab', 'subir nível da lista', 'aproximar da margem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.espacamento', 'Espaçamento entre linhas', 'aesq', { sin: ['entrelinhas', 'espaço entre linhas', '1,5', 'espaço duplo'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.espacoAntes', 'Espaço antes do parágrafo', 'aesq', { sin: ['espaço em cima', 'adicionar espaço antes', 'remover espaço antes'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.espacoDepois', 'Espaço depois do parágrafo', 'aesq', { sin: ['espaço embaixo', 'adicionar espaço depois', 'remover espaço depois'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.estilo', 'Estilos', 'titulo', { sin: ['normal', 'título 1', 'título 2', 'título 3', 'heading', 'cabeçalho'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.paginaBranco', 'Página em branco', 'quebrapag', { sin: ['folha em branco', 'página nova'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.tamanho', 'Tamanho do papel', 'margens', { sin: ['a4', 'carta', 'ofício', 'a5', 'tamanho da folha'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('exibir.umaPagina', 'Uma página', 'ajustar', { sin: ['ver a página inteira', 'zoom página'], chega: V605, mods: ['docx'] }),
+  C('exibir.larguraPagina', 'Largura da página', 'ajustar', { sin: ['zoom largura', 'encher a tela'], chega: V605, mods: ['docx'] }),
 
   C('inserir.tabela', 'Tabela', 'tabela', { sin: ['formatar como tabela', 'grade'], chega: porModulo(V61, V7, null), mods: ['planilha', 'docx'] }),
   C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
@@ -229,9 +249,9 @@ export const COMANDOS = [
   C('impressao.grade', 'Imprimir linhas de grade', 'grade', { sin: ['grade no papel', 'imprimir grade'], mods: ['planilha'] }),
   C('impressao.titulosLC', 'Imprimir letras e números', 'titulo', { sin: ['imprimir títulos', 'a b c no papel', 'cabeçalhos de linha e coluna'], mods: ['planilha'] }),
   C('impressao.cabecalho', 'Cabeçalho e rodapé', 'cabecalho', { sin: ['rodapé', 'número da página'], mods: ['planilha', 'postits'], acao: 'exportar' }),
-  C('pagina.orientacao', 'Orientação da página', 'orientacao', { sin: ['retrato', 'paisagem'], chega: V7, mods: ['docx'] }),
-  C('pagina.margens', 'Margens', 'margens', { chega: V7, mods: ['docx'] }),
-  C('pagina.quebra', 'Quebra de página', 'quebrapag', { chega: V7, mods: ['docx'] }),
+  C('pagina.orientacao', 'Orientação da página', 'orientacao', { sin: ['retrato', 'paisagem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.margens', 'Margens', 'margens', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.quebra', 'Quebra de página', 'quebrapag', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.cabecalho', 'Cabeçalho do POP', 'cabecalho', { sin: ['código', 'revisão', 'elaborado por'], chega: V7, mods: ['docx'] }),
   C('pagina.sumario', 'Sumário', 'sumario', { sin: ['índice'], chega: V7, mods: ['docx'] }),
 
@@ -252,7 +272,7 @@ export const COMANDOS = [
   C('exibir.mesa', 'Papel sobre a mesa (sombras e contorno)', 'relevo', { sin: ['sombra', 'contorno', 'moldura', 'borda', 'sombreamento', 'acabamento'] }),
   C('exibir.relevo', 'Relevo nas barras', 'relevo', { sin: ['sombra', 'efeito 3d', 'destaque'] }),
   C('exibir.telaCheia', 'Tela cheia', 'tela', { sin: ['maximizar', 'esconder tudo'] }),
-  C('exibir.zoom', 'Zoom', 'zoommais', { sin: ['aumentar', 'diminuir', 'ampliar', '100%'], chega: porModulo(V4, V7, null) }),
+  C('exibir.zoom', 'Zoom', 'zoommais', { sin: ['aumentar', 'diminuir', 'ampliar', '100%'], chega: porModulo(V4, V605, null) }),
   C('exibir.ajustar', 'Ajustar à tela', 'ajustar', { sin: ['ver tudo', 'caber na tela', 'enquadrar'], mods: ['postits'] }),
   C('exibir.codigos', 'Mostrar códigos (Q-001)', 'codigo', { sin: ['número do post-it', 'q-001', 'código'], mods: ['postits'] }),
   C('formatar.fonteQ', 'Letra do item (quadro)', 'fonte', { sin: ['fonte', 'letra', 'tipo de letra', 'caveat', 'manuscrita', 'letra à mão', 'serifa', 'máquina de escrever'], mods: ['postits'] }), /* v0.6.57 */
@@ -263,7 +283,7 @@ export const COMANDOS = [
   C('exibir.caixas', 'Caixinhas de feito', 'check', { sin: ['feito', 'concluído', 'checklist', 'marcar tarefa'], mods: ['postits'] }),
   C('exibir.quebras', 'Quebras de página', 'quebrapag', { sin: ['quebra', 'folha', 'tracejado da impressão', 'área de impressão'], mods: ['postits'] }),
   C('exibir.fundo', 'Fundo do quadro', 'grade', { sin: ['bolinhas', 'quadriculado', 'linhas', 'cor do fundo', 'papel de fundo'], mods: ['postits'] }),
-  C('exibir.zoom100', 'Zoom 100%', 'zoommais', { sin: ['tamanho real', 'voltar o zoom', '100%'], mods: ['planilha'] }),
+  C('exibir.zoom100', 'Zoom 100%', 'zoommais', { sin: ['tamanho real', 'voltar o zoom', '100%'], mods: ['planilha', 'docx'] }),
   C('exibir.congelar', 'Congelar painéis', 'congelar', { sin: ['fixar linha', 'travar cabeçalho', 'congelar cabeçalho'], chega: V4, mods: ['planilha'] }),
   C('exibir.abaGrafico', 'Aba Gráfico', 'grafico', { sin: ['aba do gráfico', 'faixa do gráfico', 'aba automática', 'esconder aba gráfico'], mods: ['planilha'], chega: V4 }),
   C('exibir.folhaClara', 'Folha clara', 'tema', { sin: ['grade branca', 'fundo branco', 'planilha clara'], chega: V4, mods: ['planilha'] }),

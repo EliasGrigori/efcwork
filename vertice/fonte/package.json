@@ -12,7 +12,7 @@
     "test:planilha": "node --test testes/planilha/*.test.mjs",
     "test:excel": "node --test testes/excel/*.test.mjs",
     "test:quadro": "node --test testes/quadro/*.test.mjs",
-    "test:documento": "node --test testes/documento/*.test.mjs",
+    "test:documento:unidade": "node --test testes/documento/*.test.mjs",
     "test:ferramentas": "node --test testes/ferramentas/*.test.mjs",
     "test:fidelidade": "node --test testes/fidelidade/fidelidade-comparar.test.mjs testes/fidelidade/ida-e-volta.test.mjs testes/fidelidade/rede-completa.mjs",
     "test:idaevolta": "node scripts/fidelidade/ida-e-volta.mjs",

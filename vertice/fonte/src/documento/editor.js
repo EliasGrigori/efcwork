@@ -14,6 +14,8 @@ import { esquema, paraPm, dePm } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss } from './estilos.js';
 import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, PX } from './paginar.js';
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
+import { criarComandos } from './comandosDoc.js';
+import { sectPos } from './formatar.js';
 import { parteTexto } from './conteudo.js';
 
 export const VAO = 18; /* pt entre uma folha e outra na tela */
@@ -42,27 +44,44 @@ function cssDoParagrafo(f, r, lh) {
     + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
 }
 
-export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {} } = {}) {
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null } = {}) {
   const doc = alvo.ownerDocument;
-  const E = lerEstilos({ estilos: parteTexto(conteudo, 'word/styles.xml'), numeracao: parteTexto(conteudo, 'word/numbering.xml'), tema: parteTexto(conteudo, 'word/theme/theme1.xml') });
+  /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
+  let partes = conteudo.partes, partesMudaram = false;
+  const parte = (nome) => parteTexto({ partes }, nome);
+  let E = null;
+  const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml') }); };
+  refazerEstilos();
   const imagem = resolvedorDeImagens(conteudo);
-  const sect = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
-  const pag = lerPagina(sect ? sect.bruto : '');
-  const largura = pag.largura - pag.esq - pag.dir;
-  const relsCab = parteTexto(conteudo, 'word/_rels/document.xml.rels');
-  const parteDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sect ? sect.bruto : '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? parteTexto(conteudo, 'word/' + m[1]) : ''; };
-  const cab = lerCabecalho(parteDe('header')), rod = lerCabecalho(parteDe('footer'));
-  const hCab = alturaDe(doc, cab, E, largura), hRod = alturaDe(doc, rod, E, largura);
-  const topo = Math.max(pag.cima, pag.cab + hCab), base = Math.max(pag.baixo, pag.rod + hRod), alturaCorpo = pag.altura - topo - base;
-  const ajustes = parteTexto(conteudo, 'word/settings.xml');
+  const relsCab = parte('word/_rels/document.xml.rels');
+  const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map();
   let corpoBase = conteudo.corpo;
+  /* a folha (tamanho, margens, cabeçalho e rodapé) sai do <w:sectPr>; v0.6.105: muda quando a pessoa troca margens, orientação ou papel */
+  let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0;
+  const geometria = {};
+  function medirFolha(sectBruto) {
+    sectAtual = sectBruto;
+    pag = lerPagina(sectBruto || '');
+    largura = pag.largura - pag.esq - pag.dir;
+    const parteDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sectBruto || '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? parte('word/' + m[1]) : ''; };
+    cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
+    hCab = alturaDe(doc, cab, E, largura); hRod = alturaDe(doc, rod, E, largura);
+    topo = Math.max(pag.cima, pag.cab + hCab); base = Math.max(pag.baixo, pag.rod + hRod); alturaCorpo = pag.altura - topo - base;
+    cacheMedidas.clear();
+    geo++;
+    Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo });
+  }
+  const sect0 = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
+  medirFolha(sect0 ? sect0.bruto : '');
 
   /* ---------- paginação viva ---------- */
   const chave = new PluginKey('folhas');
   let ultimoResultado = { folhas: [[]], n: 1 };
   function calcular(pmDoc) {
+    const s = sectPos(pmDoc), sb = s ? s.node.attrs.bruto : '';
+    if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
     const medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem });
     if (cacheMedidas.size > 4000) cacheMedidas.clear();
@@ -143,10 +162,16 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
 
   /* Enter: o parágrafo novo herda o formato, mas não o XML original nem a identidade do Word */
   const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
-  const tab = (st, dispatch) => { if (dispatch) dispatch(st.tr.insertText('\t')); return true; };
+  /* v0.6.105: a formatação (faixa e atalhos do Word) */
+  const ctx = {
+    view: null, E: () => E, parte, aoAtalho, aoAviso,
+    mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
+    mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },
+  };
+  const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Tab: tab }), keymap(baseKeymap), folhasPlugin],
+    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin],
   });
   let espera = null, palavras = 0;
   const contar = (d) => { palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length; };
@@ -154,7 +179,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const informar = () => {
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras });
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo });
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -166,21 +191,31 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       view.updateState(novo);
       if (tr.docChanged) contar(novo.doc);
       informar();
-      if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(() => { espera = null; aoMudar(dePm(view.state.doc, corpoBase)); }, 400); }
+      if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(gravar, 400); }
     },
   });
+  ctx.view = view;
+  function gravar() { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p); }
   contar(view.state.doc);
   informar();
 
   return {
     view,
-    geometria: { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod },
+    geometria,
     folhas: () => ultimoResultado.n,
     /** o corpo mudou por fora (desfazer do app, outra aba): troca o documento sem perder o lugar */
-    trocar(corpo) { corpoBase = corpo; view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar(); },
+    trocar(corpo, novasPartes) {
+      corpoBase = corpo;
+      if (novasPartes && novasPartes !== partes) { partes = novasPartes; partesMudaram = false; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; }
+      view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar();
+    },
     /** grava já o que está pendente (sair da página, salvar agora) */
-    descarregar() { if (espera) { clearTimeout(espera); espera = null; aoMudar(dePm(view.state.doc, corpoBase)); } },
+    descarregar() { if (espera) { clearTimeout(espera); gravar(); } },
     corpo: () => dePm(view.state.doc, corpoBase),
+    partes: () => partes,
+    /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
+    comando: (id) => cmds.comando(id),
+    ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),
   };

@@ -2,6 +2,25 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  /* v0.6.105: Documento */
+  'formatar.justificar': 'Alinha o parágrafo nas duas margens, como em jornal.',
+  'formatar.subscrito': 'Letra pequena embaixo da linha, como no H2O.',
+  'formatar.sobrescrito': 'Letra pequena em cima da linha, como no m².',
+  'formatar.realce': 'Pinta o fundo do texto escolhido, como um marca-texto.',
+  'formatar.fonteDoc': 'O tipo de letra do texto escolhido.',
+  'formatar.tamanhoDoc': 'O tamanho da letra do texto escolhido.',
+  'formatar.listaNiveis': 'Lista com subitens numerados: 1, 1.1, 1.1.1 (como nos POPs). Tab desce um nível.',
+  'formatar.reiniciarNumeracao': 'Faz a lista voltar a contar do 1 a partir deste item.',
+  'formatar.maisRecuo': 'Afasta o parágrafo da margem; numa lista, desce um nível.',
+  'formatar.menosRecuo': 'Aproxima o parágrafo da margem; numa lista, sobe um nível.',
+  'formatar.espacamento': 'O espaço entre as linhas do parágrafo (1,0, 1,15, 1,5, 2,0...).',
+  'formatar.espacoAntes': 'Põe ou tira 12 pt de espaço antes do parágrafo.',
+  'formatar.espacoDepois': 'Põe ou tira 12 pt de espaço depois do parágrafo.',
+  'formatar.estilo': 'Normal para o texto; Título 1, 2 e 3 para as seções.',
+  'inserir.paginaBranco': 'Põe uma página inteira em branco no lugar do cursor.',
+  'pagina.tamanho': 'O tamanho da folha: A4, Carta, Ofício, A5 ou A3.',
+  'exibir.umaPagina': 'Mostra a página inteira na tela.',
+  'exibir.larguraPagina': 'A folha ocupa toda a largura da tela.',
   'editar.desfazer': 'Volta o último passo. Dá para voltar até 200 passos.',
   'editar.refazer': 'Refaz o passo que você acabou de desfazer.',
   'editar.historico': 'Lista os passos com nome e volta até o que você escolher.',
@@ -234,6 +253,27 @@ export const DESCRICAO = {
 
 /** Frases próprias de um módulo (no quadro, colar e copiar não falam de fórmula nem de Excel). */
 export const DESCRICAO_MOD = {
+  /* v0.6.105: no Documento, como no Word */
+  docx: {
+    'formatar.corFonte': 'Muda a cor do texto escolhido. Fica igual no Word.',
+    'formatar.limpar': 'Tira negrito, cores e tamanhos do texto escolhido e volta o parágrafo ao estilo Normal.',
+    'formatar.aumentarFonte': 'Deixa o texto escolhido um tamanho maior (a lista de tamanhos do Word).',
+    'formatar.diminuirFonte': 'Deixa o texto escolhido um tamanho menor (a lista de tamanhos do Word).',
+    'formatar.tachado': 'Passa um risco no meio do texto escolhido.',
+    'formatar.esquerda': 'Alinha o parágrafo na margem esquerda.',
+    'formatar.centro': 'Centraliza o parágrafo entre as margens.',
+    'formatar.direita': 'Alinha o parágrafo na margem direita.',
+    'formatar.lista': 'Põe marcadores (•) nos parágrafos escolhidos. Tab desce um nível; Enter num item vazio sai da lista.',
+    'formatar.numerada': 'Numera os parágrafos escolhidos (1, 2, 3). Tab desce um nível (a, b, c).',
+    'pagina.quebra': 'Começa uma página nova no lugar do cursor. Backspace logo depois tira a quebra.',
+    'pagina.margens': 'O espaço em branco em volta do texto: Normal, Estreita, Moderada ou Larga.',
+    'pagina.orientacao': 'Página em pé (retrato) ou deitada (paisagem). As margens giram junto, como no Word.',
+    'exibir.zoom': 'Aproxima ou afasta a folha na tela, sem mudar o documento.',
+    'exibir.zoom100': 'Volta a folha ao tamanho real na tela.',
+    'editar.colar': 'Cola o que foi copiado no lugar do cursor, com a formatação.',
+    'editar.recortar': 'Tira o texto escolhido e guarda para colar em outro lugar.',
+    'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
+  },
   postits: {
     'editar.colar': 'Cola aqui o post-it ou o texto que você copiou. Cada linha de texto vira um post-it.',
     'editar.recortar': 'Tira o item do quadro e guarda para colar em outro lugar.',
@@ -271,7 +311,14 @@ export const ATALHOS = {
     /* v0.6.24.1 (V05): iguais aos da planilha (Excel em português) */
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
   },
-  docx: { ...COMUNS },
+  /* v0.6.105: atalhos do Word em português (página "Atalhos de teclado do Word" do suporte da Microsoft, 02/12/2026) */
+  docx: {
+    ...COMUNS,
+    'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
+    'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',
+    'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
+    'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter',
+  },
 };
 
 /** Tudo o que o balão mostra para um comando. */

@@ -10,6 +10,11 @@ const liga = (no) => !!no && !(no.a.val === '0' || no.a.val === 'false' || no.a.
 const GEMEAS = { Calibri: 'Carlito', Cambria: 'Caladea', Arial: 'Liberation Sans', 'Times New Roman': 'Liberation Serif', 'Courier New': 'Liberation Mono' };
 export const familiaCss = (f) => [f, GEMEAS[f], 'Liberation Sans', 'Arial', 'sans-serif'].filter(Boolean).map((x) => (/\s/.test(x) && x !== 'sans-serif' ? `"${x}"` : x)).join(', ');
 
+/* v0.6.105: subscrito e sobrescrito ficam com 65% do tamanho (perto do Word) */
+export const POSICAO_K = 0.65;
+export { REALCES } from './listasDoc.js';
+import { REALCES } from './listasDoc.js';
+
 /** junta as propriedades de um nó pPr ou rPr por cima de um objeto */
 function aplicarP(o, pPr) {
   if (!pPr) return o;
@@ -42,10 +47,28 @@ function aplicarR(o, rPr, tema) {
   const sz = filho(rPr, 'sz'); if (sz) o.pt = Number(sz.a.val) / 2;
   for (const [k, n] of [['negrito', 'b'], ['italico', 'i'], ['caps', 'caps'], ['tachado', 'strike']]) { const x = filho(rPr, n); if (x) o[k] = liga(x); }
   const u = filho(rPr, 'u'); if (u) o.sublinhado = u.a.val && u.a.val !== 'none';
-  const c = filho(rPr, 'color'); if (c && c.a.val && c.a.val !== 'auto') o.cor = '#' + c.a.val;
+  const c = filho(rPr, 'color'); if (c && c.a.val) o.cor = c.a.val === 'auto' ? null : '#' + c.a.val; /* v0.6.105: "Automática" volta ao preto */
   const e = filho(rPr, 'spacing'); if (e) o.espaco = tw(e.a.val);
+  const va = filho(rPr, 'vertAlign'); if (va) o.posicao = va.a.val === 'subscript' ? 'sub' : va.a.val === 'superscript' ? 'super' : null;
+  const h = filho(rPr, 'highlight'); if (h) o.realce = h.a.val && h.a.val !== 'none' ? (REALCES[h.a.val] || null) : null;
   return o;
 }
+
+/* número de um nível da lista no formato do Word (1, a, i, A, I, 01) */
+const romano = (n) => [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce((s, [v, l]) => { while (n >= v) { s += l; n -= v; } return s; }, '');
+const letra = (n) => { const k = Math.max(1, n); return String.fromCharCode(97 + ((k - 1) % 26)).repeat(Math.ceil(k / 26)); };
+export function numeroNo(n, fmt) {
+  switch (fmt) {
+    case 'lowerLetter': return letra(n);
+    case 'upperLetter': return letra(n).toUpperCase();
+    case 'lowerRoman': return romano(n);
+    case 'upperRoman': return romano(n).toUpperCase();
+    case 'decimalZero': return n < 10 ? '0' + n : String(n);
+    default: return String(n);
+  }
+}
+/* marcador: as letras das fontes de símbolo (Symbol, Wingdings) viram o desenho comum mais parecido */
+const marca = (t) => { const c = t ? t.codePointAt(0) : 0; if (!c || (c >= 0xf000 && c <= 0xf0ff)) return '•'; return t === 'o' ? '◦' : t === '§' ? '▪' : t; };
 
 export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   const fontesTema = { maior: (/<a:majorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri', menor: (/<a:minorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri' };
@@ -87,10 +110,16 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
           const ind = em(lv, 'pPr/ind');
           const esq0 = em(pPr, 'ind');
           if (ind && !esq0) { const q = aplicarP({}, filho(lv, 'pPr')); Object.assign(p, q); }
-          const chave = p.numId + ':' + (p.nivel || 0), n = (contadores.get(chave) ?? (Number(em(lv, 'start')?.a.val ?? 1) - 1)) + 1;
-          contadores.set(chave, n);
+          /* v0.6.105: um contador por nível; subir de nível zera os de baixo; "%1.%2." usa o número de cada nível (1.1, 1.2...) */
+          const niveis = filhos(nums.get(p.numId), 'lvl'), doNivel = (k) => niveis.find((l) => Number(l.a.ilvl) === k);
+          const inicio = (k) => Number(em(doNivel(k), 'start')?.a.val ?? 1);
+          const nv = p.nivel || 0, cont = contadores.get(p.numId) || [];
+          cont[nv] = (cont[nv] ?? inicio(nv) - 1) + 1;
+          for (let k = nv + 1; k < 9; k++) cont[k] = undefined;
+          contadores.set(p.numId, cont);
           const fmt = em(lv, 'numFmt')?.a.val, txt = em(lv, 'lvlText')?.a.val || '';
-          p.marcador = fmt === 'bullet' ? '•' : txt.replace(/%\d/, String(n));
+          p.marcador = fmt === 'bullet' ? marca(txt) : txt.replace(/%(\d)/g, (_, d) => numeroNo(cont[d - 1] ?? inicio(d - 1), em(doNivel(d - 1), 'numFmt')?.a.val));
+          p.lista = fmt === 'bullet' ? 'marcadores' : 'numero';
         }
       }
       return { p, r };

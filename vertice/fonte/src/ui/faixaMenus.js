@@ -11,6 +11,7 @@ import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
+import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES } from '../documento/listasDoc.js'; /* v0.6.105 */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
 export const MENUS_FAIXA = {
@@ -63,6 +64,26 @@ export const MENUS_FAIXA = {
   vtMenu: { nome: 'Menu lateral', ic: 'n:menuCompleto', marcaLigado: true, dica: 'Menu lateral|Completo, só com os ícones ou escondido.', itens: ['exibir.menuCompleto', 'exibir.menuIcones', 'exibir.menuOculto'] },
   vtLayout: { nome: 'Layout', ic: 'n:layoutA', marcaLigado: true, dica: 'Layout|O painel do lado e os dois jeitos de arrumar a tela.', itens: ['exibir.painel', '-', 'exibir.layoutA', 'exibir.layoutB'] },
   vtAparencia: { nome: 'Aparência', ic: 'n:tema', marcaLigado: true, dica: 'Aparência|Tema claro ou escuro, área de trabalho, relevo e mesa.', itens: ['exibir.tema', 'exibir.areaEscura', 'exibir.relevo', 'exibir.mesa'] },
+  /* v0.6.105: Documento, nos lugares do Word (Página Inicial › Fonte e Parágrafo, Estilos, Layout › Configurar Página, Exibir › Zoom) */
+  corFonteDoc: { nome: 'Cor da fonte', ic: 'n:corfonte', direto: 'formatar.corFonte', seta: 'Escolher a cor da fonte', valor: 'valor.corFonte', dica: 'Cor da fonte|Muda a cor do texto escolhido.',
+    itens: [{ id: 'formatar.corFonte|auto', v: '', nome: 'Automática' }, '-', { cab: 'Cores padrão' }, ...CORES_DOC.map(([h, nome]) => ({ id: 'formatar.corFonte|' + h, v: '#' + h, nome, cor: '#' + h }))] },
+  realceDoc: { nome: 'Cor de realce', ic: 'n:realce', direto: 'formatar.realce', seta: 'Escolher a cor de realce', dica: 'Cor de realce do texto|Pinta o fundo do texto, como um marca-texto.',
+    itens: [...REALCES_DOC.map(([k, nome]) => ({ id: 'formatar.realce|' + k, nome, cor: REALCES[k] })), '-', { id: 'formatar.realce|nenhum', nome: 'Sem cor' }] },
+  numeradaDoc: { nome: 'Numeração', ic: 'numerada', direto: 'formatar.numerada', seta: 'Mais opções de numeração', dica: 'Numeração|Lista 1, 2, 3; ou recomeça do 1 a partir deste item.',
+    itens: ['formatar.numerada', 'formatar.listaNiveis', '-', 'formatar.reiniciarNumeracao'] },
+  espacamentoDoc: { nome: 'Espaçamento', ic: 'n:espacamento', valor: 'valor.espacamento', dica: 'Espaçamento de linha e parágrafo|O espaço entre as linhas e antes ou depois do parágrafo.',
+    itens: [...ESPACAMENTOS.map((v) => ({ id: 'formatar.espacamento|' + v, v, nome: String(v.toFixed(v === 1.15 ? 2 : 1)).replace('.', ',') })), '-', 'formatar.espacoAntes', 'formatar.espacoDepois'] },
+  estilosDoc: { nome: 'Estilos', ic: 'n:estilosDoc', valor: 'valor.estiloDoc', dica: 'Estilos|Normal para o texto; Título 1, 2 e 3 para as seções (aparecem no sumário).',
+    itens: [{ id: 'formatar.estilo|normal', v: 'normal', nome: 'Normal' }, { id: 'formatar.estilo|t1', v: 't1', nome: 'Título 1' }, { id: 'formatar.estilo|t2', v: 't2', nome: 'Título 2' }, { id: 'formatar.estilo|t3', v: 't3', nome: 'Título 3' }] },
+  margensDoc: { nome: 'Margens', ic: 'n:margens', valor: 'valor.margensDoc', dica: 'Margens|O espaço em branco em volta do texto, em todas as páginas.',
+    itens: Object.entries(MARGENS_DOC).map(([k, m]) => ({ id: 'pagina.margens|' + k, v: k, nome: m.nome, dica: `${m.nome}|${m.dica}` })) },
+  orientacaoDoc: { nome: 'Orientação', ic: 'n:orientacao', valor: 'valor.orientacaoDoc', dica: 'Orientação|Página em pé (retrato) ou deitada (paisagem).',
+    itens: [{ id: 'pagina.orientacao|retrato', v: 'retrato', nome: 'Retrato' }, { id: 'pagina.orientacao|paisagem', v: 'paisagem', nome: 'Paisagem' }] },
+  papelDoc: { nome: 'Tamanho', ic: 'n:tamanhoPapel', valor: 'valor.papelDoc', dica: 'Tamanho|O tamanho da folha.',
+    itens: Object.entries(PAPEIS_DOC).map(([k, p]) => ({ id: 'pagina.tamanho|' + k, v: k, nome: p.nome, dica: `${p.nome}|${p.dica}` })) },
+  quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
+  zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
+    itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },
   limpar: { nome: 'Limpar', ic: 'n:limparFormato', dica: 'Limpar|Apaga só o que está escrito ou só a aparência da célula.', itens: ['planilha.limparConteudo', 'formatar.limpar'] },
 };
 
@@ -84,6 +105,17 @@ export const CAIXAS_FAIXA = {
     nome: 'Tamanho da letra', cmd: 'formatar.fonte', valor: 'valor.tamanho', largura: 50, estreita: true, dica: 'Tamanho da letra|O tamanho da letra da célula escolhida.',
     mostra: (v) => String(v || 11),
     opcoes: () => TAMANHOS_LETRA.map((t) => ({ id: 'formatar.fonte|t:' + t, v: t, nome: String(t) })),
+  },
+  /* v0.6.105: Documento (fonte e tamanho do texto escolhido; cada fonte aparece escrita nela mesma) */
+  fonteDoc: {
+    nome: 'Fonte', cmd: 'formatar.fonteDoc', valor: 'valor.fonteDoc', largura: 140, dica: 'Fonte|O tipo de letra do texto escolhido.',
+    mostra: (v) => v || 'Calibri',
+    opcoes: () => FONTES_DOC.map((f) => ({ id: 'formatar.fonteDoc|' + f, v: f, nome: f, estilo: { fontFamily: `'${f}', var(--f)` } })),
+  },
+  tamanhoDoc: {
+    nome: 'Tamanho da fonte', cmd: 'formatar.tamanhoDoc', valor: 'valor.tamanhoDoc', largura: 52, estreita: true, dica: 'Tamanho da fonte|O tamanho da letra do texto escolhido.',
+    mostra: (v) => String(v || 11).replace('.', ','),
+    opcoes: () => TAMANHOS_DOC.map((t) => ({ id: 'formatar.tamanhoDoc|' + t, v: t, nome: String(t).replace('.', ',') })),
   },
   numero: {
     nome: 'Formato do número', cmd: 'formatar.formatoNumero', valor: 'valor.numero', largura: 150, dica: 'Formato do número|Como o número aparece: moeda, data, porcentagem e outros.',
