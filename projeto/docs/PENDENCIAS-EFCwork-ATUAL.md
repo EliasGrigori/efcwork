@@ -18,7 +18,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] No celular: Novo pivô com os pivôs de verdade (acertar o raio na etapa 1); conferir a mira no zoom máximo.
 - [ ] Grok: `ROTEIRO-GROK-Monitoramento-v0.7.4.md`, depois `ROTEIRO-GROK-Monitoramento-v0.7.3.md`, v0.7.2, v0.7.0 e abertura v0.6.69.
 - [ ] Anotados do revisor da v0.7.3 (decidir por questionário se quiser): último lugar visto pode não mostrar talhão; lista de pivôs antes de a nuvem responder pode repetir; tocar só nos botões de fora do mapa não conta como "mexeu".
-- [ ] DEPOIS (ordem a decidir por questionário): v0.7.6 · fotos em registro próprio (`FOTOS-v0.7.6-em-andamento.patch`); v0.7.7 · cadastro e desenho na nuvem; limpeza dos dados de teste.
+- [ ] PRÓXIMA (decidida 03/12 12:3x): v0.7.6 · fotos em registro próprio (`FOTOS-v0.7.6-em-andamento.patch`); v0.7.7 · cadastro e desenho na nuvem; limpeza dos dados de teste.
 - [ ] Anotado pelo revisor da v0.7.2: cada abertura baixa todas as visitas com fotos (resolve na v0.7.5); pragas iguais de dois Líderes podem repetir; o que a conta de teste grava aparece para todos; visita real com lista dentro de lista não provada.
 
 ## A. Para a conversa do Vértice (o Elias leva)

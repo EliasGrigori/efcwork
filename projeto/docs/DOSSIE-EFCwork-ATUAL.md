@@ -108,3 +108,4 @@
 - 03/12 11:25: o Elias pediu para publicar o Vértice v0.6.110 por aqui; a conversa do Vértice já tinha publicado (bd7c007; vertice-v0.6.110 no ar).
 - Lição: `cp -r` de um atalho copiou só o atalho (a "v0.7.4 de antes" era a pasta de trabalho); a versão anterior se tira do ZIP do fonte.
 - Números do passo 1 ao 8: ≈ 1 h 50 de trabalho (10:21 → 12:1x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
+- Questionário de fechamento (03/12 12:3x): a próxima tarefa é a v0.7.6 · fotos em registro próprio, numa conversa nova.
