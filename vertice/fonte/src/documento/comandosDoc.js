@@ -346,7 +346,7 @@ export function criarComandos(ctx) {
       case 'tabelaDoc.cabecalho': case 'tabelaDoc.total': case 'tabelaDoc.tirasLinhas': case 'tabelaDoc.primeiraCol': case 'tabelaDoc.ultimaCol': case 'tabelaDoc.tirasColunas': {
         const i = tabelaDaSelecao(st()); return i ? opcaoLigada(lerLook(i.t.attrs.cabeca), id) : false; } /* v0.6.117 */
       case 'tabelaDoc.repetirCabecalho': { const i = tabelaDaSelecao(st()); return i ? temCabecalho(i.t.child(0).attrs.cabeca) : false; } /* v0.6.118 */
-      case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); const h = i && alturaDe(i.t.child(i.q.r0).attrs.cabeca); return h ? cm(h / 20) : ''; }
+      case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const h = alturaDe(i.t.child(i.q.r0).attrs.cabeca); if (h) return cm(h / 20); const m = alturas(i.pos, i.q.r0, i.q.r0); return m && m[0] ? cm(m[0]) : ''; } /* automática: a altura que a linha tem na tela, como o Word */
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
       case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
       case 'formatar.negrito': return !!e.negrito;

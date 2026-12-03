@@ -74,7 +74,7 @@ await caso('Opções de Estilo: desligar Linha de Cabeçalho tira o azul da 1ª 
 });
 
 await caso('Sombreamento: a célula escolhida fica amarela-clara (o resto do estilo fica)', async () => {
-  await naCelula(4); await menu('sombreamentoDoc', 'tabelaDoc.sombrear|FFF2CC');
+  await naCelula(4); await aba('Design da Tabela'); await p.click('.ribbon [data-menu-faixa="sombreamentoDoc"]'); await p.click('[data-cor-sombra="FFF2CC"]'); await espera(300); /* v0.6.118: a paleta virou quadradinhos */
   const c = await corDe(4), cab = await corDe(0);
   certo(c.fundo === 'rgb(255, 242, 204)' && cab.fundo === AZUL, JSON.stringify({ c, cab }));
 });

@@ -109,3 +109,15 @@ export function GaleriaEstilosTab({ executar, fechar, bloq, valor }) {
     </div>
   );
 }
+
+/** v0.6.118: Design da Tabela › Sombreamento: as cores em quadradinhos com contorno (claras e padrão), como a paleta do Word */
+export function PaletaSombreamento({ executar, fechar, bloq, cores }) {
+  return (
+    <div className="dc-paleta" data-paleta-sombra role="group" aria-label="Cores de sombreamento">
+      {cores.map(([cab, lista]) => [<span key={cab} className="dc-paleta-cab">{cab}</span>, ...lista.map(([h, nome]) => (
+        <button key={h} type="button" disabled={!!bloq} data-cor-sombra={h} title={nome} aria-label={nome} style={{ background: '#' + h }}
+          onClick={() => { fechar(); executar('tabelaDoc.sombrear|' + h); }} />
+      ))])}
+    </div>
+  );
+}
