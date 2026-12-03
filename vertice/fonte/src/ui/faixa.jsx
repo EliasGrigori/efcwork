@@ -113,6 +113,7 @@ const FAIXAS = {
       { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', 'editar.selecionarTudo']]] }] }, /* v0.6.107 */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
+      { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, /* v0.6.113 */
       { nome: 'Links', itens: [['g', 'inserir.link']] }] },
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
@@ -274,13 +275,13 @@ export function BotaoCmd({ id, tipo = 'g', cx, rotulo, prim, soIcone }) {
 
 /** Lista que nasce do botão (cresce a partir dele e fecha encolhendo — regra de fluidez, letra c).
     Fecha com Esc (uma camada), com clique fora e ao escolher; as setas do teclado andam pelos itens. */
-function ListaFaixa({ ancora, fechar, rotulo, estreita, children }) {
+function ListaFaixa({ ancora, fechar, rotulo, estreita, larga, children }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {
     const a = ancora.current;
     if (!a) return;
-    const r = a.getBoundingClientRect(), larg = estreita ? 76 : 232;
+    const r = a.getBoundingClientRect(), larg = estreita ? 76 : larga || 232; /* v0.6.113: lista mais larga (a grade da Tabela no toque) */
     const left = Math.max(8, Math.min(r.left, innerWidth - larg - 8));
     setPos({ left, top: r.bottom + 4, minWidth: Math.max(larg, estreita ? 0 : r.width), maxHeight: Math.max(160, innerHeight - r.bottom - 16), origem: (r.left - left + 12) + 'px 0' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,7 +326,8 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   const fam = (m.direto || (cmds[0] ? base(cmds[0]) : '')).split('.')[0] || undefined; /* v0.6.31: cor da família pelo 1º comando da lista */
   const atual = m.valor && cx.valorDe ? cx.valorDe(m.valor) : undefined; /* parte 3: a lista marca o que vale hoje (margens, papel, congelado...) */
   const lista = aberto && (
-    <ListaFaixa ancora={ref} fechar={() => setAberto(false)} rotulo={m.nome}>
+    <ListaFaixa ancora={ref} fechar={() => setAberto(false)} rotulo={m.nome} larga={m.larga && m.larga()}>
+      {m.topo && m.topo({ fechar: () => setAberto(false), executar: cx.executar, bloq: cx.bloqueado(base(cmds[0])) })}
       {itens.map((x, i) => {
         if (x === '-') return <span className="rb-lista-sep" key={'s' + i} />;
         if (x.cab) return <span className="rb-lista-cab" key={'c' + i}>{x.cab}</span>;

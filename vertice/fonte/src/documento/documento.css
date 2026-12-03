@@ -85,3 +85,15 @@
   .dc-lst-simbolos .btn, .dc-lst-niveis .btn { min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 560px) { .dc-jan-lst .dc-grade { grid-template-columns: 1fr; } }
+
+/* v0.6.113 (0.7.1a): tabela editável (o desenho vem da tabela medida) e a grade do Inserir › Tabela */
+.dc-texto table.dc-tab-ed { border-spacing: 0; }
+.dc-texto table.dc-tab-ed td { box-sizing: border-box; overflow-wrap: break-word; }
+.dc-texto table.dc-tab-ed td > .dc-p { margin: 0; }
+.dc-grade-tab { padding: 6px 8px 4px; }
+.dc-grade-rot { display: block; font-size: 12px; font-weight: 600; margin: 0 0 6px; color: var(--text); }
+.dc-grade-q { display: grid; gap: 3px; outline-offset: 3px; }
+.dc-grade-q button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--border-light, var(--border)); border-radius: 3px; background: var(--surface); cursor: pointer; }
+.dc-grade-q button.on { background: color-mix(in srgb, var(--primary) 32%, var(--surface)); border-color: var(--primary); }
+.janela [data-janela-tabela] .rg-campo.campo { grid-template-columns: minmax(0, 1fr) 96px; }
+@media (pointer: coarse) { .dc-grade-q { gap: 4px; } .dc-grade-q button { width: 44px; height: 44px; border-radius: 6px; } }

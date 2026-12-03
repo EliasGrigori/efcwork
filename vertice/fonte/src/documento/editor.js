@@ -17,6 +17,7 @@ import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
 import { textoDaTabela } from './tabelaDoc.js';
+import { decosDaTabela, vaoNaTabela } from './tabelaVista.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
@@ -119,6 +120,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
               }
             }
           }
+          /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
+          if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
         }
         /* fim da folha: o vão que leva a próxima linha para o alto da folha seguinte */
@@ -133,6 +136,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo);
           const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
           decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true }));
+        } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
+          decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, prox.de, vao + topo, 't' + k + ':' + prox.de + ':' + (vao + topo).toFixed(1)));
         } else if (prox.bloco === pedaco.bloco) {
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo }] }));
         } else {
@@ -183,7 +188,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
-    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela,
+    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura,
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },
   };
@@ -195,9 +200,15 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let espera = null, palavras = 0;
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
   const PALAVRA = /[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu;
+  /* v0.6.113: o texto de cada parágrafo; na tabela editável conta também o texto de link e campo (como contava a tabela só para ver) */
+  const textoPar = (n, pai, leaf) => n.textBetween(0, n.content.size, ' ', pai && pai.type.name === 'celula' ? (f) => f.attrs.texto || leaf : leaf);
   const contar = (d) => {
-    palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(PALAVRA) || []).length;
-    d.forEach((n) => { if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:tbl') palavras += (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length; });
+    palavras = 0;
+    d.descendants((n, pos, pai) => {
+      if (n.type.name === 'paragrafo') { palavras += (textoPar(n, pai, ' ').match(PALAVRA) || []).length; return false; }
+      if (n.type.name === 'ilhaBloco') { if (n.attrs.nome === 'w:tbl') palavras += (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length; return false; }
+      return true;
+    });
   };
   /* a folha onde está o cursor: pela altura do cursor dentro do papel */
   const informar = () => {
@@ -225,14 +236,15 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
   function estatisticas() {
     const d = view.state.doc;
-    let texto = d.textBetween(0, d.content.size, '\n', ''), paragrafos = 0; /* ilha (tabela, desenho) não vira caractere */
-    d.forEach((n) => {
-      if (n.type.name === 'paragrafo' && n.textContent.trim()) paragrafos++;
+    let texto = '', paragrafos = 0; /* ilha (desenho, campo de bloco) não vira caractere */
+    d.descendants((n, pos, pai) => {
+      if (n.type.name === 'paragrafo') { const s = textoPar(n, pai, ''); texto += s + '\n'; if (s.trim()) paragrafos++; return false; } /* v0.6.113: os da tabela editável também */
       if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:tbl') {
         /* cada parágrafo da tabela: o texto dos w:t juntos (sem espaço a mais entre os pedaços) */
         const ps = (n.attrs.bruto.match(/<w:p[\s>][\s\S]*?<\/w:p>/g) || []).map((p) => (p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map((x) => x.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')).join(''));
         texto += '\n' + ps.join('\n'); paragrafos += ps.filter((x) => x.trim()).length;
       }
+      return n.type.name !== 'ilhaBloco';
     });
     const linhas = (ultimoResultado.medidas || []).reduce((t, m) => t + (m.linhas ? m.linhas.length : 0), 0);
     return { paginas: ultimoResultado.n, palavras, caracteres: texto.replace(/[\n\t]/g, '').length, semEspaco: texto.replace(/\s/g, '').length, paragrafos, linhas };
@@ -265,6 +277,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porPagina: (v) => cmds.porPagina(v),
     definirValor: (o) => cmds.definirValor(o),
     porListaPropria: (tipo, niveis) => cmds.porListaPropria(tipo, niveis), /* v0.6.112 */
+    porTabela: (c, l) => cmds.porTabela(c, l), /* v0.6.113 */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),

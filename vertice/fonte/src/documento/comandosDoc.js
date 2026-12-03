@@ -7,10 +7,11 @@ import { redo } from 'prosemirror-history';
 import * as F from './formatar.js';
 import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista, niveisDaLista } from './partesDoc.js';
 import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
-import { esquema, cssDoTrecho } from './esquema.js';
+import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
+import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -220,11 +221,39 @@ export function criarComandos(ctx) {
     'editar.recortar': () => { ctx.view.focus(); document.execCommand('cut'); return true; },
     'editar.colar': () => { colar(); return true; },
     'pagina.quebra': () => fazer(F.quebraDePagina(st())),
+    /* v0.6.113 (0.7.1a): Inserir › Tabela (grade: "3x2"; sem valor, a janela Inserir Tabela) */
+    'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
     'inserir.paginaBranco': () => fazer(F.quebraDePagina(st(), { branca: true })),
     'pagina.margens': (v) => v && F.MARGENS_DOC[v] && pagina({ margens: v }),
     'pagina.orientacao': (v) => (v === 'retrato' || v === 'paisagem') && pagina({ orientacao: v }),
     'pagina.tamanho': (v) => v && F.PAPEIS_DOC[v] && pagina({ papel: v }),
   };
+
+  /** tabela nova no lugar do cursor, como no Word: no começo do parágrafo, antes dele; no fim, depois; no meio, o parágrafo se divide.
+      Sempre fica um parágrafo depois da tabela, e o cursor vai para a 1ª célula. Um passo só no Desfazer. */
+  function inserirTabela(colunas, linhas) {
+    if (celulaDoCursor(st())) { if (ctx.aoAviso) ctx.aoAviso('Tabela dentro de tabela chega numa próxima parte da v0.7.1.'); return false; }
+    const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
+    if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
+    const xml = novaTabelaXml(colunas, linhas, ctx.largura(), g.id || '');
+    const tabela = paraPm({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: xml, texto: '' }] }, esquema).firstChild;
+    const s = st(), { $from } = s.selection;
+    const tr = s.tr;
+    if (!s.selection.empty) tr.deleteSelection();
+    const $p = tr.doc.resolve(tr.mapping.map($from.pos));
+    if ($p.parent.type.name !== 'paragrafo') return false;
+    let onde;
+    /* duas tabelas encostadas viram uma só no Word: logo depois de outra tabela, a nova vai depois deste parágrafo */
+    if ($p.parentOffset === 0) onde = $p.depth === 1 && $p.index(0) > 0 && tr.doc.child($p.index(0) - 1).type.name === 'tabela' ? $p.after() : $p.before();
+    else if ($p.parentOffset === $p.parent.content.size) onde = $p.after();
+    else { tr.split($p.pos, 1, [{ type: esquema.nodes.paragrafo, attrs: { ...$p.parent.attrs, abre: '<w:p>', bruto: '', assin: '' } }]); onde = tr.mapping.map($p.pos, -1) + 1; }
+    tr.insert(onde, tabela);
+    const depois = onde + tabela.nodeSize, prox = tr.doc.resolve(depois).nodeAfter;
+    if (!prox || prox.type.name !== 'paragrafo') tr.insert(depois, esquema.nodes.paragrafo.create({ abre: '<w:p>', pPr: $p.parent.attrs.pPr.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/, ''), bruto: '', assin: '' }));
+    tr.setSelection(TextSelection.create(tr.doc, onde + 4));
+    return fazer(tr.scrollIntoView());
+  }
+  const porTabela = (c, l) => ctx.view.editable && inserirTabela(c, l);
 
   const numero = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
   const marcadorAtual = () => { const el = ctx.view.domAtPos(st().selection.from).node; const p = el && (el.closest ? el : el.parentElement).closest('.dc-p'); return p ? p.getAttribute('data-marcador') || '' : ''; };
@@ -335,8 +364,8 @@ export function criarComandos(ctx) {
     F4: () => repetir(),
     'Mod-y': (s, d) => redo(s, d) || repetir(),
     /* Tab numa lista (no começo do item, ou com vários itens escolhidos) desce um nível; Shift+Tab sobe */
-    Tab: (s, d) => { if (estado().lista && (noComeco() || varios())) return em('formatar.maisRecuo')(); if (d) d(s.tr.insertText('\t')); return true; },
-    'Shift-Tab': () => (estado().lista ? em('formatar.menosRecuo')() : true),
+    Tab: (s, d) => { if (irCelula(1)(s, d)) return true; if (estado().lista && (noComeco() || varios())) return em('formatar.maisRecuo')(); if (d) d(s.tr.insertText('\t')); return true; },
+    'Shift-Tab': (s, d) => irCelula(-1)(s, d) || (estado().lista ? em('formatar.menosRecuo')() : true), /* v0.6.113: na tabela, Tab e Shift+Tab andam pelas células */
     /* v0.6.107 */
     'Shift-Enter': () => (ctx.view.editable && fazer(Ed.quebraDeLinha(st())), true),
     'Alt-Shift-ArrowUp': () => (ctx.view.editable && fazer(Ed.moverParagrafo(st(), -1)), true),
@@ -359,5 +388,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, frase };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, frase };
 }

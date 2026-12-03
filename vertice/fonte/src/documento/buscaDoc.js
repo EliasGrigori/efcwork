@@ -3,6 +3,7 @@
    na folha; o atual fica mais forte. Substituir mantém a formatação do texto trocado; Substituir tudo é um passo só no Desfazer. */
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { CAIXAS } from './tabelaPm.js';
 
 export const chaveBusca = new PluginKey('busca');
 const escapar = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -13,7 +14,7 @@ export function acharTodos(doc, q, { caso = false, palavra = false } = {}) {
   if (!q) return out;
   const rx = new RegExp((palavra ? '(?<![\\p{L}\\p{N}_])' : '') + escapar(q) + (palavra ? '(?![\\p{L}\\p{N}_])' : ''), 'g' + (caso ? '' : 'i') + 'u');
   doc.descendants((n, pos) => {
-    if (n.type.name !== 'paragrafo') return n.type.name === 'doc';
+    if (n.type.name !== 'paragrafo') return CAIXAS.has(n.type.name); /* v0.6.113: procura também nas células */
     /* o texto do parágrafo, pedaço por pedaço; ilha vira um separador que não casa com nada */
     let txt = '';
     const mapa = [];

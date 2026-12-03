@@ -11,6 +11,8 @@ import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
+import { createElement } from 'react';
+import { GradeTabela } from '../documento/janelaTabela.jsx'; /* v0.6.113 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -92,6 +94,9 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'pagina.orientacao|retrato', v: 'retrato', nome: 'Retrato' }, { id: 'pagina.orientacao|paisagem', v: 'paisagem', nome: 'Paisagem' }] },
   papelDoc: { nome: 'Tamanho', ic: 'n:tamanhoPapel', valor: 'valor.papelDoc', dica: 'Tamanho|O tamanho da folha.',
     itens: Object.entries(PAPEIS_DOC).map(([k, p]) => ({ id: 'pagina.tamanho|' + k, v: k, nome: p.nome, dica: `${p.nome}|${p.dica}` })), fim: { id: 'pagina.configurar|papel', nome: 'Mais Tamanhos de Papel…' } },
+  /* v0.6.113 (0.7.1a): Inserir › Tabela, como no Word: a grade em cima e Inserir Tabela… embaixo */
+  tabelaDoc: { nome: 'Tabela', ic: 'tabela', dica: 'Tabela|Escolha na grade quantas colunas e linhas; ou Inserir Tabela… para dizer o número.',
+    topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },
