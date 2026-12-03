@@ -3,7 +3,7 @@
    Atalhos conferidos na página "Atalhos de teclado do Word" do suporte da Microsoft em português (02/12/2026):
    Ctrl+N negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+Q/E/G/J alinhar, Ctrl+[ e Ctrl+] tamanho, Ctrl+B salvar. */
 import { TextSelection } from 'prosemirror-state';
-import { redo } from 'prosemirror-history';
+import { redo, closeHistory } from 'prosemirror-history';
 import * as F from './formatar.js';
 import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista, niveisDaLista } from './partesDoc.js';
 import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
@@ -228,7 +228,7 @@ export function criarComandos(ctx) {
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
       const r = comandoTabela(st(), 'tabelaDoc.' + k, v);
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
-      return r && r.tr ? fazer(r.tr) : false;
+      return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
     'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
     'inserir.paginaBranco': () => fazer(F.quebraDePagina(st(), { branca: true })),
@@ -259,7 +259,7 @@ export function criarComandos(ctx) {
     const depois = onde + tabela.nodeSize, prox = tr.doc.resolve(depois).nodeAfter;
     if (!prox || prox.type.name !== 'paragrafo') tr.insert(depois, esquema.nodes.paragrafo.create({ abre: '<w:p>', pPr: $p.parent.attrs.pPr.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/, ''), bruto: '', assin: '' }));
     tr.setSelection(TextSelection.create(tr.doc, onde + 4));
-    return fazer(tr.scrollIntoView());
+    return fazer(closeHistory(tr.scrollIntoView()));
   }
   const porTabela = (c, l) => ctx.view.editable && inserirTabela(c, l);
   const porDividir = (c, l) => ctx.view.editable && ACOES['tabelaDoc.dividir'](`${c}x${l}`); /* v0.6.115 */

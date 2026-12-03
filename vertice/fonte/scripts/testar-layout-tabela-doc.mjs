@@ -30,14 +30,17 @@ const naCelula = async (k) => { await celula(k).click(); await p.keyboard.press(
 const cmd = async (id) => { await aba('Layout da Tabela'); await p.click(`.ribbon [data-cmd="${id}"]`); await espera(300); };
 const menu = async (m, id) => { await aba('Layout da Tabela'); await p.click(`.ribbon [data-menu-faixa="${m}"]`); await p.click(`.rb-lista [data-cmd="${id}"]`); await espera(300); };
 
-await p.goto(BASE + '#/docx');
-await p.click('[data-novo=docx]');
-await p.waitForSelector('.dc-texto[contenteditable=true]');
-await p.click('.dc-texto');
-await p.keyboard.type('Registro de cloro'); await p.keyboard.press('Enter'); await espera(300);
-await aba('Inserir'); await p.click('.ribbon [data-menu-faixa="tabelaDoc"]'); await p.click('[data-q="3x3"]'); await espera(400);
-for (const [i, t] of ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'].entries()) { await p.keyboard.type(t); if (i < 8) await p.keyboard.press('Tab'); }
-await espera(400);
+async function abrirNovo() {
+  await p.goto(BASE + '#/docx');
+  await p.click('[data-novo=docx]');
+  await p.waitForSelector('.dc-texto[contenteditable=true]');
+  await p.click('.dc-texto');
+  await p.keyboard.type('Registro de cloro'); await p.keyboard.press('Enter'); await espera(300);
+  await aba('Inserir'); await p.click('.ribbon [data-menu-faixa="tabelaDoc"]'); await p.click('[data-q="3x3"]'); await espera(400);
+  for (const [i, t] of ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'].entries()) { await p.keyboard.type(t); if (i < 8) await p.keyboard.press('Tab'); }
+  await espera(400);
+}
+await abrirNovo();
 
 await caso('a aba "Layout da Tabela" aparece com o cursor na tabela e some fora dela', async () => {
   const dentro = !!(await p.$('.tab:has-text("Layout da Tabela")'));
@@ -204,6 +207,19 @@ await caso('formulário do Word (células juntas e fundo): Inserir Abaixo na tab
   certo(depois[3] === antes[3] + 1 && JSON.stringify(depois.filter((_, k) => k !== 3)) === JSON.stringify(antes.filter((_, k) => k !== 3)), JSON.stringify({ antes, depois }));
   certo(Number(txt) >= 1, 'LibreOffice ' + txt);
   return `linhas da tabela de itens: ${antes[3]} → ${depois[3]}`;
+});
+
+await caso('dois comandos seguidos (Inserir Abaixo e Inserir à Direita) são dois passos no Ctrl+Z', async () => {
+  await abrirNovo();
+  const t0 = await tabela();
+  await naCelula(4); await aba('Layout da Tabela');
+  await p.evaluate(() => { document.querySelector('.ribbon [data-cmd="tabelaDoc.inserirAbaixo"]').click(); document.querySelector('.ribbon [data-cmd="tabelaDoc.inserirDireita"]').click(); });
+  await espera(300);
+  await p.keyboard.press('Control+z'); await espera(300);
+  const t1 = await tabela();
+  await p.keyboard.press('Control+z'); await espera(300);
+  const t2 = await tabela();
+  certo(t1.length === 4 && t1[0].split('|').length === 3 && JSON.stringify(t2) === JSON.stringify(t0), JSON.stringify({ t0, t1, t2 }));
 });
 
 await caso('sem erro na página', async () => { certo(!erros.length, erros.slice(0, 3).join(' | ')); });

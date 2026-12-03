@@ -78,7 +78,7 @@ export function JanelaDividirCelulas({ aoOk, aoFechar }) {
         <section className="rg-cartao">
           {campo('Número de colunas', c, setC, 'colunas')}
           {campo('Número de linhas', l, setL, 'linhas')}
-          <p className="dc-nota">A célula do cursor vira várias. Numa célula junta, volta às partes dela.</p>
+          <p className="dc-nota">A célula do cursor vira várias. Numa célula mesclada, ela volta às partes de antes.</p>
         </section>
       </div>
     </Janela>
