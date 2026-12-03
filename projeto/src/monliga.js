@@ -76,9 +76,28 @@ function mlFatiaSVG(x) {
   const caminho = pts.map((q, i) => (i ? 'L' : 'M') + (ox + (q[0] - mx) * s).toFixed(1) + ' ' + (oy + (q[1] - my) * s).toFixed(1)).join(' ') + 'Z';
   return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + esc(caminho) + '" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 }
-const mlIconeSVG = t => { const f = mlFormaDe(t); return f ? mlFatiaSVG(f.x) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICS.monitora + '</svg>'; };
+/* v0.6.73 · o desenho do talhão (geo, gravado pelo Monitoramento: polilinha do Google com 6 casas; vários pedaços separados por espaço) */
+function mlAneis(g) {
+  if (typeof g !== 'string' || !g) return [];
+  return g.split(' ').filter(Boolean).map(str => {
+    if (!/^[\x3f-\x7e]+$/.test(str)) return null; const pts = []; let i = 0, la = 0, lo = 0;
+    const um = () => { let r = 0, f = 1, c; do { if (i >= str.length) return null; c = str.charCodeAt(i++) - 63; r += (c & 31) * f; f *= 32; } while (c >= 32); return r % 2 ? -(r + 1) / 2 : r / 2; };
+    while (i < str.length) { const a = um(), o = um(); if (a == null || o == null) return null; la += a; lo += o; pts.push([la / 1e6, lo / 1e6]); }
+    return pts.length >= 3 && pts.every(q => Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180) ? pts : null;
+  }).filter(Boolean);
+}
+/* a forma desenhada no quadradinho (norte para cima), cada pedaço um contorno, do tamanho da caixa */
+function mlGeoSVG(an) {
+  const k = Math.cos(an[0][0][0] * Math.PI / 180), xy = an.map(A => A.map(q => [q[1] * k, -q[0]])), tudo = [].concat.apply([], xy);
+  const xs = tudo.map(q => q[0]), ys = tudo.map(q => q[1]), mx = Math.min.apply(null, xs), my = Math.min.apply(null, ys), w = Math.max.apply(null, xs) - mx || 1e-9, h = Math.max.apply(null, ys) - my || 1e-9, s = 16 / Math.max(w, h);
+  const ox = 2 + (16 - w * s) / 2, oy = 2 + (16 - h * s) / 2;
+  return '<svg viewBox="0 0 20 20" aria-hidden="true">' + xy.map(A => '<path d="' + esc(A.map((q, i) => (i ? 'L' : 'M') + (ox + (q[0] - mx) * s).toFixed(1) + ' ' + (oy + (q[1] - my) * s).toFixed(1)).join(' ') + 'Z') + '" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>').join('') + '</svg>';
+}
+/* v0.6.73: o desenho vale primeiro (inclusive o feito à mão num talhão que veio de uma parte); sem desenho, a fatia da parte; sem nada, o alfinete */
+const mlForma = t => { const an = mlAneis(t && t.geo); if (an.length) return { tipo: 'geo', svg: mlGeoSVG(an) }; const f = mlFormaDe(t); return f ? { tipo: 'parte', svg: mlFatiaSVG(f.x) } : { tipo: 'alfinete', svg: '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICS.monitora + '</svg>' }; };
+const mlIconeSVG = t => mlForma(t).svg;
 /* o botão (tabela e detalhe); só para quem tem o Monitoramento */
-const mlBotao = t => mlPode() && t ? '<button type="button" class="bt ic-so ml-ir" data-act="ml-ir" data-id="' + esc(t.id) + '" title="Ir a este talhão no Monitoramento" aria-label="Ir ao ' + esc(t.codigo || 'talhão') + ' no Monitoramento">' + mlIconeSVG(t) + '</button>' : '';
+const mlBotao = t => mlPode() && t ? '<button type="button" class="bt ic-so ml-ir" data-act="ml-ir" data-id="' + esc(t.id) + '" data-forma="' + mlForma(t).tipo + '" title="Ir a este talhão no Monitoramento" aria-label="Ir ao ' + esc(t.codigo || 'talhão') + ' no Monitoramento">' + mlIconeSVG(t) + '</button>' : '';
 function mlIr(id) {
   const t = (S.talhoes || []).find(x => x.id === id); if (!t || !mlPode()) return;
   csConfirma({ titulo: 'Ir a este talhão no Monitoramento?', texto: 'O Monitoramento abre no ' + (t.codigo || 'talhão') + '.', sim: 'Ir ao talhão', nao: 'Ficar aqui' }, () => mnIrTalhao(t.id));

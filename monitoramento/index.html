@@ -765,7 +765,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .passos div{flex:1;font-size:12.5px;font-weight:600;color:var(--atx3)}.passos div i{display:block;height:4px;border-radius:2px;background:var(--abd);margin-bottom:5px;position:relative;overflow:hidden}
 .passos div i::after{content:'';position:absolute;inset:0;background:var(--aa);opacity:0;transition:opacity .25s} /* v0.6.20 · auditoria: a barra da etapa acende pela opacidade (antes animava a cor de fundo) */
 .passos div.on{color:var(--aaTx)}.passos div.on i::after,.passos div.ok i::after{opacity:1}
-.rodape{display:flex;gap:8px;padding:10px 14px;background:var(--ab1);border-top:1px solid var(--abd);flex:none}.rodape .btn{flex:1}
+.rodape{display:flex;gap:8px;padding:10px 14px;background:var(--ab1);border-top:1px solid var(--abd);flex:none}.rodape .btn{flex:1}.rodape[hidden]{display:none} /* v0.7.7 */
 .step{display:flex;align-items:center;border:1px solid var(--abd);border-radius:var(--rs);overflow:hidden;background:var(--ab1)}
 .step button{width:48px;height:44px;border:0;background:var(--ab2);font-size:22px;font-weight:600}
 .step button:active{background:var(--aaS)}.step b{flex:1;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
@@ -1140,7 +1140,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.6';
+const VERSAO = '0.7.7';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -2304,28 +2304,93 @@ const Dados = (function () {
     function ponteTalhoes(base) {
       let rem = null, off = null; const ov = {}, obsP = []; /* ov: o que está no aparelho, por id (atualizado na hora, sem esperar o watch: revisor 9) */
       const tira = o => { const x = {}; Object.keys(o || {}).forEach(k => { if (DO_APARELHO(k)) x[k] = o[k]; }); return x; }; /* revisor 5: lista fechada (só o desenho) */
-      const junta = () => (rem || []).map(r => Object.assign({}, r, ov[r.id] ? tira(ov[r.id]) : {}, { id: r.id, doCwork: true }));
+      /* v0.7.7 · o desenho na nuvem (questionário de 03/12 14:4x): com a porta do Cwork v0.6.73 ('desenho'), o desenho vai para o
+         próprio cadastro do talhão (sv2_talhoes), só pelo Líder ou o Administrador, e vale em todos os aparelhos. O aparelho guarda
+         só o que ainda não subiu: mt[id].sobe (esperando a nuvem; erro = o motivo da última recusa) ou o desenho antigo, de antes
+         desta versão, que o Líder escolhe se sobe (mt[id].fica = escolheu deixar só neste celular). */
+      const dz = (() => { try { return ponte && typeof ponte.desenho === 'function' && Array.prototype.indexOf.call(ponte.recursos || [], 'desenho') >= 0 ? ponte : null; } catch (e) { return null; } })();
+      const podeDes = !!(dz && op.podeDesenhar), mt = {}, ver = {}, indo = {}, deNovo = {};
+      const semDes = r => { const x = {}; Object.keys(r || {}).forEach(k => { if (!DO_APARELHO(k)) x[k] = r[k]; }); return x; };
+      /* o que o aparelho mostra: o que espera subir; o antigo onde a nuvem não tem desenho; e, para o Líder, o antigo ainda não escolhido */
+      /* revisor I1: registro do aparelho sem contorno não esconde o da nuvem · revisor I4: quem deixou de poder desenhar vê a nuvem */
+      const usaLocal = r => { const x = ov[r.id]; if (!x) return false; if (!dz) return true; if (!x.geo) return false; if (!r.geo) return true; if (!podeDes) return false; const m = mt[r.id] || {}; return !!m.sobe || !m.fica; };
+      const junta = () => (rem || []).map(r => (usaLocal(r) ? Object.assign(dz ? semDes(r) : Object.assign({}, r), tira(ov[r.id]), { id: r.id, doCwork: true }) : Object.assign({}, r, { id: r.id, doCwork: true })));
       const avisaP = () => { if (rem) obsP.slice().forEach(w => { try { w(junta()); } catch (e) { console.error('talhoes', e); } }); };
-      base.watch(l => { Object.keys(ov).forEach(k => { delete ov[k]; }); (l || []).forEach(x => { ov[x.id] = tira(x); }); avisaP(); });
+      const avisaD = () => { if (op.aoDesenho) try { op.aoDesenho(); } catch (e) {} };
+      let leuOk; const leu = new Promise(r => { leuOk = r; }); /* o que o aparelho guardava já foi lido (a nuvem pode chegar antes) */
+      base.watch(l => { Object.keys(ov).forEach(k => { delete ov[k]; delete mt[k]; }); (l || []).forEach(x => { ov[x.id] = tira(x); mt[x.id] = { sobe: x._sobe === true, erro: x._erro || '', fica: x._fica === true, forca: x._forca === true }; }); leuOk(); avisaP(); avisaD(); });
+      let chegouOk; const chegou = new Promise(r => { chegouOk = r; }); /* revisor I6: os talhões vieram de verdade do Cwork (não o prazo de 8 s) */
       const pronto = new Promise(res => {
         /* revisor 2: nada que dê errado aqui pode voltar para o Cwork (ele pararia de mandar os talhões) */
         const recebe = l => { try { rem = JSON.parse(JSON.stringify(Array.isArray(l) ? l : [])).filter(x => x && x.id); } catch (e) { rem = rem || []; } res(); avisaP(); };
         const prazo = setTimeout(() => { if (!rem) { recebe([]); if (op.aoAtrasar) try { op.aoAtrasar(); } catch (e) {} } }, 8000); /* a porta não respondeu: abre vazio, avisa e atualiza quando chegar */
-        try { off = ponte.talhoes(l => { clearTimeout(prazo); try { recebe(l); } catch (e) { console.error('talhoes', e); } }); } catch (e) { clearTimeout(prazo); recebe([]); }
+        try { off = ponte.talhoes(l => { clearTimeout(prazo); try { recebe(l); } catch (e) { console.error('talhoes', e); } chegouOk(); }); } catch (e) { clearTimeout(prazo); recebe([]); }
         /* revisor 3: a tela recarregou ou fechou: o Cwork para de ouvir por esta tela */
         try { window.addEventListener('pagehide', () => { try { if (typeof off === 'function') off(); } catch (e) {} }); } catch (e) {}
       });
       const rm = id => (rem || []).find(x => x.id === id);
       const mudaCad = (id, o) => { const r = rm(id); return Object.keys(o || {}).some(k => k !== 'id' && !DO_APARELHO(k) && o[k] !== undefined && JSON.stringify(o[k] == null ? null : o[k]) !== JSON.stringify(r[k] == null ? null : r[k])); };
       const confere = (id, o) => pronto.then(() => { if (!rm(id)) throw new Error(NO_CWORK_NOVO); if (mudaCad(id, o)) throw new Error(NO_CWORK_CAD); });
-      const grava = (id, x, rot) => { ov[id] = x; avisaP(); return base.set(id, x, rot); };
+      /* v0.7.7: o Líder grava e o desenho sobe; os outros (e o Cwork antigo, sem 'desenho') guardam só neste aparelho, como antes */
+      const guarda = (id, x, rot) => { const m = mt[id] || {}; return base.set(id, Object.assign({}, x, m.sobe ? { _sobe: true } : {}, m.erro ? { _erro: m.erro } : {}, m.fica ? { _fica: true } : {}, m.forca ? { _forca: true } : {}), rot); };
+      const grava = (id, x, rot) => { ov[id] = x; ver[id] = (ver[id] || 0) + 1; mt[id] = { sobe: podeDes }; avisaP(); const g = guarda(id, x, rot); if (podeDes) Promise.resolve(g.gravado || g).then(() => manda(id), () => manda(id)); avisaD(); return g; };
+      /* o desenho que vai: os campos que o aparelho tem (revisor B2: o que ele não tem fica como está na nuvem). O histórico junta o da
+         nuvem e o do aparelho, e o desenho da nuvem que é trocado entra nele (nada do histórico se perde) */
+      const CAMPOS = ['geo', 'geoP', 'geoHa', 'geoFonte', 'geoEm', 'geoPor', 'pivoGeo', 'geoCantos', 'geoArcos', 'geoRuas'];
+      const hk = e => JSON.stringify([e && e.geo, e && e.ate]);
+      function campos(x, r) {
+        const c = {}; CAMPOS.concat(Object.keys(x || {}).filter(DO_APARELHO)).forEach(k => { if (k !== 'geoHist' && x[k] !== undefined) c[k] = x[k]; });
+        const h = [], visto = {}; (Array.isArray(r && r.geoHist) ? r.geoHist : []).concat(Array.isArray(x.geoHist) ? x.geoHist : []).forEach(e => { if (e && !visto[hk(e)]) { visto[hk(e)] = 1; h.push(e); } });
+        if (r && r.geo && r.geo !== c.geo && !h.some(e => e.geo === r.geo) && typeof Edita !== 'undefined') h.push(Edita.registro(r, op.quem || '', 'Trocado pelo desenho guardado neste celular'));
+        if (h.length) c.geoHist = h.sort((a, b) => (String(a.ate || '') < String(b.ate || '') ? -1 : 1)); return JSON.parse(JSON.stringify(c));
+      }
+      const DES_MAX = 800000; /* o registro do Firestore vai até 1 MB; o cadastro do talhão leva o resto */
+      async function manda(id) {
+        if (!dz || !podeDes) return; if (indo[id]) { deNovo[id] = true; return; }
+        indo[id] = true; avisaD(); const v = ver[id];
+        try {
+          await chegou; const x = ov[id], m = mt[id]; if (!x || !m || !m.sobe) return;
+          const r = rm(id); if (!r) throw Object.assign(new Error('O talhão não existe mais no Cwork'), { code: 'not-found' });
+          /* revisor I3: outro aparelho desenhou depois deste desenho (e ele não partiu do de lá): não passa por cima; volta para a escolha */
+          if (!m.forca && r.geo && r.geo !== x.geo && r.geoEm && x.geoEm && String(r.geoEm) > String(x.geoEm) && !(Array.isArray(x.geoHist) ? x.geoHist : []).some(e => e && e.geo === r.geo)) {
+            mt[id] = {}; await Promise.resolve(guarda(id, x, 'Desenho só neste celular')).catch(() => {}); if (op.aoRecusarDesenho) try { op.aoRecusarDesenho(id, 'mais-novo'); } catch (e) {} return;
+          }
+          const c = campos(x, r); if (JSON.stringify(c).length > DES_MAX) throw Object.assign(new Error('desenho grande demais'), { code: 'grande' });
+          await Promise.resolve(dz.desenho(id, c, op.uid));
+          Object.assign(r, c); /* a nuvem confirmou: o aparelho já mostra o que foi (sem esperar a escuta do Cwork) */
+          if (ver[id] === v) { delete ov[id]; delete mt[id]; await Promise.resolve(base.remove(id)).catch(() => {}); } /* desenhou de novo no meio: o mais novo sobe a seguir */
+        } catch (e) {
+          const cod = String((e && e.code) || 'erro');
+          if (ver[id] === v && mt[id] && mt[id].sobe) { mt[id].erro = cod; Promise.resolve(guarda(id, ov[id], 'Desenho esperando')).catch(() => {}); if (op.aoRecusarDesenho) try { op.aoRecusarDesenho(id, cod); } catch (x) {} }
+        } finally { indo[id] = false; avisaP(); avisaD(); if (deNovo[id]) { deNovo[id] = false; manda(id); } }
+      }
+      /* o que só este aparelho tem e é igual ao da nuvem sai sem perguntar (o mesmo desenho, ligado em dois aparelhos) */
+      const chave = o => JSON.stringify(['geo', 'pivoGeo', 'geoRuas', 'geoCantos', 'geoArcos'].map(k => (o && o[k] != null ? o[k] : null)));
+      const histTem = (x, r) => { const n = {}; (Array.isArray(r.geoHist) ? r.geoHist : []).forEach(e => { n[hk(e)] = 1; }); return (Array.isArray(x.geoHist) ? x.geoHist : []).every(e => !e || n[hk(e)]); };
+      async function limpaIguais() { await chegou; await leu; for (const id of Object.keys(ov)) { const r = rm(id), m = mt[id] || {}; if (r && r.geo && !indo[id] && !m.sobe /* revisor B1: só a confirmação da nuvem tira o que espera */ && chave(ov[id]) === chave(r) && histTem(ov[id], r)) { delete ov[id]; delete mt[id]; await Promise.resolve(base.remove(id)).catch(() => {}); } } avisaP(); avisaD(); }
+      /* ao abrir: o que esperava a nuvem sobe de novo (com o mesmo conteúdo) */
+      if (dz) chegou.then(limpaIguais).then(() => Object.keys(mt).forEach(id => { if (mt[id].sobe) manda(id); })).catch(e => console.warn('desenho', e));
       return {
         watch(cb) { obsP.push(cb); pronto.then(() => { if (obsP.indexOf(cb) >= 0) cb(junta()); }); return () => { const i = obsP.indexOf(cb); if (i >= 0) obsP.splice(i, 1); }; },
         add() { return Promise.reject(new Error(NO_CWORK_NOVO)); },
         set(id, o, rot) { return confere(id, o).then(() => grava(id, tira(o), rot)); },
-        update(id, patch, rot) { return confere(id, patch).then(() => grava(id, Object.assign({}, ov[id] || {}, tira(patch)), rot)); },
+        /* v0.7.7: a mudança parte do desenho que a pessoa vê (o da nuvem, quando não há um deste aparelho): ruas e histórico continuam */
+        update(id, patch, rot) { return confere(id, patch).then(() => { const r = rm(id), b = ov[id] && usaLocal(r) ? ov[id] : dz ? tira(r) : ov[id] || {}; return grava(id, Object.assign({}, b, tira(patch)), rot); }); },
         /* abrir uma cópia: entra só o desenho dos talhões que existem no Cwork; devolve quantos entraram */
-        lote(docs, rot) { const q = pronto.then(() => { const l = (docs || []).filter(d => d && d.id && rm(d.id)).map(d => Object.assign({ id: d.id }, tira(d))); l.forEach(d => { ov[d.id] = tira(d); }); const r = base.lote(l, rot); return Promise.resolve(r.gravado || r).then(() => l.length); }); q.gravado = q; return q; },
+        lote(docs, rot) { const q = pronto.then(() => { const l = (docs || []).filter(d => d && d.id && rm(d.id) && !(dz && (!d.geo || (mt[d.id] || {}).sobe))).map(d => Object.assign({ id: d.id }, tira(d))); /* revisor I1: na nuvem, só o que tem contorno e não está esperando para subir */ l.forEach(d => { ov[d.id] = tira(d); delete mt[d.id]; ver[d.id] = (ver[d.id] || 0) + 1; }); const r = base.lote(l, rot); return Promise.resolve(r.gravado || r).then(() => l.length); }); q.gravado = q; return q; },
+        /* v0.7.7 · a tela Sincronização: o que espera a nuvem e o que está só neste aparelho (desenho antigo) */
+        desenhos() {
+          if (!dz) return []; return Object.keys(ov).filter(id => rm(id)).map(id => { const r = rm(id), m = mt[id] || {};
+            return { id, codigo: r.codigo || id, local: Object.assign(semDes(r), tira(ov[id]), { id }), sobe: !!m.sobe, erro: m.erro || '', indo: !!indo[id], fica: !!m.fica, nuvemTem: !!r.geo }; });
+        },
+        tentar(id) { if (!podeDes || !mt[id] || !mt[id].sobe) return Promise.resolve(false); mt[id].erro = ''; avisaD(); return manda(id).then(() => !ov[id]); },
+        podeDesenhar: podeDes,
+        /* o Líder marcou quais desenhos antigos sobem; os outros ficam só neste aparelho */
+        escolhe(marcados) {
+          if (!podeDes) return Promise.resolve(0); const sim = {}; (marcados || []).forEach(id => { sim[id] = 1; }); let n = 0;
+          return Promise.all(Object.keys(ov).filter(id => rm(id) && !(mt[id] || {}).sobe).map(id => { if (sim[id]) { n++; mt[id] = { sobe: true, forca: true }; ver[id] = (ver[id] || 0) + 1; return Promise.resolve(guarda(id, ov[id], 'Desenho para a nuvem')).then(() => { manda(id); }); } /* o Líder escolheu: vai mesmo com outro desenho na nuvem · revisor I5: não espera a nuvem */ mt[id] = { fica: true }; return guarda(id, ov[id], 'Desenho só neste celular'); }))
+            .then(() => { avisaP(); avisaD(); return n; });
+        },
         quantos() { return pronto.then(() => Object.keys(ov).filter(id => rm(id)).length); }, /* revisor 6: "só neste celular" = os desenhos */
         remove() { return Promise.reject(new Error('Talhão só se apaga ou desativa no Cwork, em Coletas › Cadastros')); },
         get(id) { return pronto.then(() => junta().find(x => x.id === id) || null); },
@@ -4061,10 +4126,10 @@ const temSinal = () => DB.online.get() && (Mon.modoLocal || navigator.onLine !==
 const syncSub = () => (Mon.recusou ? 'A nuvem recusou: guardando no celular' : Mon.modoLocal ? (DB.online.get() ? 'Salvo só neste celular' : 'Sem sinal (simulado) · salvo só neste celular') : (temSinal() ? 'Conectado' : 'Sem sinal: guardando no celular'));
 T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div class="tela" data-s="sync">' + topo('Sincronização', syncSub()) + '<div class="form larg">' +
   (loc && !Mon.ponte ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
-  copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? (Mon.ponte ? 'Dentro do Cwork, por enquanto, só os talhões vêm da nuvem: o resto fica salvo só neste celular. Faça a cópia de segurança de vez em quando.' : 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.') : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
+  copiaSecao() + '<div id="des-s" style="display:none;flex-direction:column;gap:10px"></div><div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? (Mon.ponte ? 'Dentro do Cwork, por enquanto, só os talhões vêm da nuvem: o resto fica salvo só neste celular. Faça a cópia de segurança de vez em quando.' : 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.') : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · por que uma visita guardada ainda não saiu; com erro, há "Tentar de novo" */
 const MOTIVO = { 'esperando-fotos': 'Esperando as fotos subirem; sai depois delas', grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Não enviada: a nuvem recusou. Fica neste celular', unavailable: 'Sem sinal', 'so-lider': 'Só o Líder ou o Administrador muda isso', 'sem-acesso': 'Sem acesso ao Monitoramento', 'outra-pessoa': 'Outra pessoa entrou no Cwork: sai quando você voltar' };
-I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
+I.sync = () => { refDes(); refEspaco(); refPersiste(); }; /* v0.7.7: refDes também refaz a lista Esperando */
 /* v0.6.3 · quanto o app ocupa no celular e quanto o navegador deixa usar (as fotos da visita em aberto agora usam esse espaço) */
 const tamTxt = b => (b >= 1e9 ? virg(b / 1e9, 1) + ' GB' : b >= 1e6 ? virg(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
 function refEspaco() {
@@ -4091,6 +4156,7 @@ function listaEsperaHTML(vis, falhou) {
   const dono = k => vis.find(y => y.col !== FC && y.id === k); /* as fotos de cada visita ou anotação numa linha só, logo depois dela */
   const linhas = vis.filter(x => x.col !== FC).map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + ' · ' + esc(x.erro ? MOTIVO[x.erro] || 'Não enviada: ' + x.erro : estadoEspera('a', SAIDA.enviando(x.id))) + '</small></div>' + (podeTentar(x) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>' : '') + '</div>')
     .concat(Object.keys(porDono).map(k => { const e = erroDe[k]; return '<div class="row"><div class="g"><b>' + nfTxt(porDono[k]) + '</b><small' + (e ? ' class="er"' : '') + '>' + (dono(k) ? 'de: ' + esc(dono(k).rot) + ' · ' : 'de uma visita já enviada · ') + esc(e ? MOTIVO[e.erro] || 'Não enviadas: ' + e.erro : estadoEspera('a', false)) + '</small></div>' + (e && podeTentar(e) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(e.id) + '">Tentar de novo</button>' : '') + '</div>'; }))
+    .concat(desEsperaLinhas()) /* v0.7.7: os desenhos que esperam a nuvem */
     .concat(fila.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + diaHora(x.d) + ' · ' + estadoEspera('o', true) + '</small></div></div>'));
   return { n: linhas.length, html: linhas.join('') || (falhou ? '' : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada esperando. Tudo fica salvo só neste celular.' : 'Tudo enviado.') + '</div>') };
 }
@@ -4128,14 +4194,14 @@ function talsLista() {
     const sel = TS.sel === t.id;
     return '<button class="row' + (sel ? ' sel' : '') + '" data-act="talAb" data-v="' + esc(t.id) + '"' + (sel ? ' aria-current="true"' : '') + '>' + miniForma(sem ? null : areaDeTalhao(t), null) + '<div class="g"><b>' + esc(t.codigo) + '</b><small>' + (sel ? TAL_DICA() : esc([capital(t.cultura), t.pivo].filter(Boolean).join(' · '))) + '</small></div>' +
       (sem ? '<span class="tal-tag sem">Sem lugar no mapa</span>' : Math.abs(d) > .05 ? '<span class="tal-tag dif">Desenho ' + virg(t.geoHa, 1) + ' ha</span>' : '') +
-      '<span class="tal-ha">' + virg(haDig(t) || (sem ? 0 : areaDeTalhao(t).ha), 1) + ' ha</span>' /* v0.6.27 · revisor 11: o mesmo número do mapa */ + ico('dir', 'sp') + '</button>'; }).join('') + semHTML;
+      '<span class="tal-ha">' + virg(haDig(t) || (sem ? 0 : areaDeTalhao(t).ha), 1) + ' ha</span>' /* v0.6.27 · revisor 11: o mesmo número do mapa */ + ico('dir', 'sp') + '</button>'; }).join('') + semHTML + desTalsLinha(); /* v0.7.7 */
 }
 /* v0.6.6 · lista lateral como na Cropwise: o mapa com todos os talhões (em cima no celular, ao lado no PC); tocar na linha
    leva o mapa até o talhão e destaca; tocar de novo abre o talhão. Tocar no talhão do mapa escolhe a linha. */
 const TS = { sel: null };
 const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo para abrir');
 const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : ''); }; /* v0.6.28 · ITEM 455 */
-T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. Aqui você marca o lugar no mapa.</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
+T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. ' + (desPode() ? 'Aqui você marca o lugar no mapa.' : DES_SO_LIDER) + '</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3: o GPS do mapa desliga ao sair */ setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
 function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(pcPousioTodo()); /* revisor 5 · v0.7.4: com as partes sem talhão */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
@@ -4174,14 +4240,14 @@ const scResumo = a => { const rs = a.ruas || [], n = rs.filter(r => !r.div && !r
   return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', np ? (np === 1 ? '1 estrada do pivô' : np + ' estradas do pivô') : '', nd ? 'divisas' : '', c ? 'centro' : ''].filter(Boolean).join(', '); }; /* v0.6.18: separa as ruas do talhão, as do pivô e as divisas */
 T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '<div class="tela" data-s="talDet">' + topo('Talhão', '') + '<div class="form larg"><div class="aviso D">Este talhão não existe mais (pode ter sido apagado em outro aparelho).</div></div></div>'; const d = difHa(t), kv = (k, v) => '<span>' + k + '</span><b>' + v + '</b>', ar = t.geo ? areaDeTalhao(t) : null; /* v0.6.12 */
   return '<div class="tela" data-s="talDet">' + topo(t.codigo || '', capital(t.cultura)) + '<div class="form larg">' +
-    (t.geo ? '<div id="tdm" style="height:200px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div>' : '<div class="aviso D">Este talhão ainda não tem o lugar marcado no mapa. Sem isso, o app não sabe quando a pessoa entra ou sai dele.</div>') +
+    (t.geo ? '<div id="tdm" style="height:200px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);position:relative;flex:none"></div>' : '<div class="aviso D">Este talhão ainda não tem o lugar marcado no mapa. Sem isso, o app não sabe quando a pessoa entra ou sai dele.' + (desPode() ? '' : ' ' + DES_SO_LIDER) + '</div>') +
     '<div class="kv">' + kv('Código', esc(t.codigo)) + kv('Cultura', esc(capital(t.cultura)) + (t.variedade ? ' · ' + esc(capital(t.variedade)) : '')) + (t.pivo ? kv('Pivô', esc(t.pivo)) : '') + (talhaoAtivo(t) ? '' : kv('Situação', 'Desativado' + (t.motivoInativo ? ' · ' + esc(t.motivoInativo) : ''))) + (t.divididoDe ? kv('Veio de', esc(t.divididoDe) + ' (dividido; desativado)') : '') + /* v0.6.26: o talhão dividido diz em quais partes */
     kv('Hectares', virg(haDig(t), 2) + ' ha') + /* v0.6.25: só os hectares digitados (o contrato saiu) */ (t.geo ? kv('Hectares medidos no mapa', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv(ar && ar.util ? 'Diferença do cultivado' : 'Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc((FONTE[t.geoFonte] || '—') + segueTxt(t.geoArcos, t.geoCantos ? Geo.decodifica(t.geoCantos)[0].length : 0))) : '') +
     (t.inicio ? kv('Desde', fmtD(t.inicio) + '/' + t.inicio.slice(0, 4)) : '') + '</div>' +
     (t.geo ? '<button class="btn" data-act="talSem" data-v="' + esc(t.id) + '" style="width:100%">' + ico('retang') + (ar && ar.util ? 'Partes sem cultivo (' + scResumo(ar) + ')' : 'Ruas' + (t.pivoGeo ? ' e centro do pivô' : '') + ' sem cultivo') + '</button>' : '') +
     (!Mon.ponte && t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
     (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O mapa mede ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que os hectares informados' + '. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
-    '</div><div class="rodape">' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
+    '</div><div class="rodape"' + (!desPode() && !t.geo ? ' hidden' : '') /* v0.7.7: sem nada para fazer, sem rodapé */ + '>' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
 I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo))); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
 
 /* ---- C2 · Pivô em 2 etapas (v0.6.25 · ITEM 479; pedido do Elias, 30/11, 17h59) ----
@@ -6118,6 +6184,7 @@ const PCL = { id: '', tal: '' };
 /* os talhões ativos do pivô que ainda estão sem lugar no mapa (ou com lugar solto, de um pivô que não existe) */
 const pcCandidatos = a => { const p = pivo(a.pivoId); return p ? pcTalhoes(p.nome).filter(t => !t.geo || pcSolto(t)) : []; };
 function pcLigarAbre(id) {
+  if (typeof desPode === 'function' && !desPode()) { toast(DES_SO_LIDER); return; } /* v0.7.7 · revisor: tocar na área em pousio no mapa também chegava aqui */
   const a = (D.pousio || []).find(x => x.id === id && x.semTalhao); if (!a) return;
   const l = pcCandidatos(a); PCL.id = id; PCL.tal = l.length === 1 ? l[0].id : ''; /* só um candidato: já vem escolhido; vários: a pessoa escolhe */
   const corpo = l.length
@@ -6611,6 +6678,76 @@ function nvMarcaTela() {
   } catch (e) {}
 }
 
+/* ===== desnv.js ===== */
+/* Monitoramento · desnv.js — v0.7.7 · o desenho dos talhões na nuvem (com o Cwork v0.6.73). Prefixo: des.
+   Questionário de 03/12/2026 14:4x (as três recomendadas):
+   - o desenho vai para o próprio cadastro do talhão no Cwork (sv2_talhoes: geo*, pivoGeo), sem regra nova no Firebase;
+   - só o Líder ou o Administrador desenha e muda; quem tem o Monitoramento vê o desenho em qualquer aparelho;
+   - os desenhos de antes desta versão, que estão só no celular, o Líder marca quais sobem (os de teste nunca sobem sozinhos).
+   A parte de dados (o que sobe, o que fica, o histórico) está em dados.js (ponteTalhoes). Aqui: a tela Sincronização, os avisos e
+   os botões de desenho que somem para quem não pode desenhar. */
+const DES_ACOES = ['talMarca', 'talSem', 'psAb', 'psLiga']; /* desenhar, ruas sem cultivo e ligar uma parte do pivô */
+const desDaPorta = pc => { try { return !!(pc && typeof pc.desenho === 'function' && Array.prototype.indexOf.call(pc.recursos || [], 'desenho') >= 0); } catch (e) { return false; } };
+/* pode marcar o lugar no mapa: fora do Cwork novo, todos (como antes); dentro dele, só o Líder ou o Administrador */
+const desPode = () => !Mon.desenho || !!Mon.desenha;
+const DES_SO_LIDER = 'Só o Líder ou o Administrador marca o lugar no mapa.';
+const MOTIVO_DES = { 'permission-denied': 'a nuvem recusou (as regras do Firebase ainda não foram coladas, ou esta conta não pode mudar este talhão)', 'mais-novo': 'outro aparelho desenhou este talhão depois; o seu ficou só neste celular, para você escolher', 'so-lider': 'só o Líder ou o Administrador muda o desenho', 'sem-acesso': 'sem acesso ao Monitoramento', 'outra-pessoa': 'outra pessoa entrou no Cwork', 'not-found': 'o talhão não existe mais no Cwork', grande: 'o desenho ficou grande demais para a nuvem', 'campo-fora': 'o Cwork não aceitou o desenho', unavailable: 'sem sinal' };
+const desMotivo = c => MOTIVO_DES[c] || 'não foi (' + c + ')';
+const desLista = () => { try { const c = DB && DB.col('talhoes'); return Mon.desenho && c && typeof c.desenhos === 'function' ? c.desenhos() : []; } catch (e) { return []; } };
+/* os botões que somem (regra de 09/11: o que não tem permissão some) */
+function desMarcaTela() {
+  try {
+    document.documentElement.classList.toggle('nv-semdes', !desPode());
+    if (!document.getElementById('des-css')) { const st = document.createElement('style'); st.id = 'des-css'; st.textContent = DES_ACOES.map(a => '.nv-semdes [data-act="' + a + '"]').join(',') + '{display:none!important}'; document.head.appendChild(st); }
+  } catch (e) {}
+}
+/* ---- avisos ---- */
+const DESAV = {};
+function desRecusou(id, cod) {
+  if (DESAV[id + '|' + cod]) return; DESAV[id + '|' + cod] = 1; /* uma vez por talhão e motivo, enquanto o app está aberto */
+  const t = D.talhoes.find(x => x.id === id);
+  toast('O desenho do ' + ((t && t.codigo) || 'talhão') + ' não foi para a nuvem: ' + desMotivo(cod) + '. Ele fica neste celular; veja em Sincronização.');
+}
+function desAvisaAntigos() {
+  const n = desLista().filter(d => !d.sobe && !d.fica).length; if (!n) return;
+  toast((n === 1 ? '1 desenho de talhão está' : n + ' desenhos de talhão estão') + ' só neste celular. Em Sincronização você escolhe quais vão para a nuvem.');
+}
+function desTentaTodos() { desLista().filter(d => d.sobe && !d.indo).forEach(d => { DB.col('talhoes').tentar(d.id); }); }
+/* ---- Sincronização: o que espera entra na lista "Esperando" (uma lista só, ITEM 458); a escolha dos antigos é um bloco à parte ---- */
+function desEsperaLinhas() {
+  if (!Mon.desenha) return []; /* revisor I4: quem deixou de poder desenhar não tem o que mandar */
+  return desLista().filter(d => d.sobe).map(d => '<div class="row"><div class="g"><b>Desenho do ' + esc(d.codigo) + '</b><small' + (d.erro && !d.indo ? ' class="er"' : '') + '>' +
+    (d.indo ? 'Enviando' : d.erro ? 'Não foi: ' + esc(desMotivo(d.erro)) + '. Fica neste celular' : 'Guardado, ainda não saiu') + '</small></div>' +
+    (!d.indo ? '<button class="btn sm" data-act="desTenta" data-v="' + esc(d.id) + '">Tentar de novo</button>' : '') + '</div>');
+}
+const DESM = new Set();
+function desEscolhaHTML() {
+  if (!Mon.desenha) return ''; const l = desLista().filter(d => !d.sobe); if (!l.length) return '';
+  [...DESM].forEach(id => { if (!l.some(x => x.id === id)) DESM.delete(id); }); /* revisor: o que saiu da lista sai da marcação */
+  const txt = d => (d.fica ? 'Você deixou só neste celular' : d.nuvemTem ? 'Diferente do desenho que está na nuvem' : 'A nuvem ainda não tem desenho deste talhão');
+  return '<div class="gr" style="padding:0">Desenhos só neste celular · ' + l.length + '</div><div class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden">' +
+    l.map(d => '<div class="row" style="min-height:56px">' + miniForma(areaDeTalhao(d.local), null) + '<div class="g"><b>' + esc(d.codigo) + '</b><small>' + esc(txt(d)) + '</small></div><button class="sw2 ' + (DESM.has(d.id) ? 'on' : '') + '" data-act="desMarca" data-v="' + esc(d.id) + '" role="switch" aria-checked="' + DESM.has(d.id) + '" aria-label="Mandar o ' + esc(d.codigo) + ' para a nuvem"></button></div>').join('') +
+    '</div><p style="color:var(--atx3);font-size:12.5px;margin:0">Marque os que são de verdade. Os outros continuam só neste celular e não aparecem nos outros aparelhos.</p>' +
+    (DESM.size ? '<button class="btn pr" data-act="desManda" style="width:100%">' + ico('nuvem') + (DESM.size === 1 ? 'Mandar 1 desenho para a nuvem' : 'Mandar ' + DESM.size + ' desenhos para a nuvem') + '</button>'
+      /* revisor: sem nenhum marcado, dá para dizer "nenhum é de verdade" (o aviso da abertura para de aparecer) */
+      : l.some(d => !d.fica) ? '<button class="btn" data-act="desManda" style="width:100%">' + (l.filter(d => !d.fica).length === 1 ? 'Deixar o desenho só neste celular' : 'Deixar os ' + l.filter(d => !d.fica).length + ' só neste celular') + '</button>' : '');
+}
+function refDes() {
+  const el = $('#des-s'); if (el) { const h = desEscolhaHTML(); el.innerHTML = h; el.style.display = h ? 'flex' : 'none'; }
+  try { refCaixa(); } catch (e) {}
+}
+function desMarca(t) { const id = t.dataset.v; if (DESM.has(id)) DESM.delete(id); else DESM.add(id); refDes(); }
+function desManda() {
+  const ids = [...DESM]; DESM.clear();
+  DB.col('talhoes').escolhe(ids).then(n => { toast(n ? (n === 1 ? '1 desenho indo para a nuvem' : n + ' desenhos indo para a nuvem') : 'Os desenhos ficaram só neste celular'); refDes(); }, () => toast('Não deu para guardar a escolha: tente de novo'));
+}
+function desTenta(id) { DB.col('talhoes').tentar(id).then(ok => { if (ok) toast('Desenho enviado'); refDes(); }); refDes(); }
+/* Talhões: o Líder vê quantos desenhos estão só neste celular e vai à escolha */
+function desTalsLinha() {
+  if (!Mon.desenha) return ''; const n = desLista().filter(d => !d.sobe && !d.fica).length; if (!n) return '';
+  return '<button class="row" data-act="go" data-v="sync"><i class="mini-f">' + ico('nuvem') + '</i><div class="g"><b>' + (n === 1 ? '1 desenho só neste celular' : n + ' desenhos só neste celular') + '</b><small>Escolha quais vão para a nuvem</small></div>' + ico('dir', 'sp') + '</button>';
+}
+
 /* ===== fotonv.js ===== */
 /* Monitoramento · fotonv.js — v0.7.6 · fotos em registro próprio (Etapa 8b do PLANO-MONITORAMENTO-NO-CWORK). Prefixo: Fv.
    Decidido por questionário em 02/12/2026 03:2x (todas as recomendadas):
@@ -6852,6 +6989,7 @@ document.addEventListener('click', e => {
   if (a === 'talSem') { go('semc', { id: v }); return; } /* v0.6.12 */
   if (a === 'scDesfaz') { scDesfaz(); return; } if (a === 'scApaga') { scApaga(); return; } if (a === 'scNova') { scNova(); return; } if (a === 'scSalva') { scSalva(); return; }
   if (a === 'talMarca') { go('tal', { id: v }); return; }
+  if (a === 'desTenta') { desTenta(v); return; } if (a === 'desMarca') { desMarca(t); return; } if (a === 'desManda') { desManda(); return; } /* v0.7.7 */
   if (a === 'arcoPivo') { arcoPivoAplica(v); return; } if (a === 'arcoReto') { if (!t.classList.contains('des')) arcoRetoAplica(); return; } /* v0.6.17 · lado em curva */
   if (a === 'pivEdita') { go('piv', { id: v }); return; } if (a === 'cantoApaga') { if (!t.classList.contains('des')) cantoApaga(); return; } /* v0.6.16 */
   if (a === 'impSel') { voltar(); usaImportado(+v); return; }
@@ -6909,8 +7047,9 @@ function refTela(n) {
 }
 async function iniciar(op) {
   op = op || {}; const nv = op.fdb ? null : nvDaPorta(op.ponte); /* v0.7.2: Cwork novo, a porta grava na nuvem */
-  Mon.nuvem = !!nv; Mon.lider = !!op.lider; Mon.modoLocal = !op.fdb && !nv; Mon.ponte = !!op.ponte; Mon.op = op; nvMarcaTela();
-  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { ponte: op.ponte || null, nuvem: nv, aoRecusar: nvRecusou, aoAceitar: nvAceitou, uid: op.uid || '', aoAtrasar: () => toast('Os talhões do Cwork ainda não chegaram. Confira a internet: eles aparecem assim que chegarem.'), guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
+  Mon.nuvem = !!nv; Mon.lider = !!op.lider; Mon.modoLocal = !op.fdb && !nv; Mon.ponte = !!op.ponte; Mon.op = op;
+  Mon.desenho = !!nv && desDaPorta(op.ponte); Mon.desenha = Mon.desenho && op.desenha === true; /* v0.7.7: o desenho dos talhões na nuvem (Cwork v0.6.73) */ nvMarcaTela(); desMarcaTela();
+  DB = Dados.criar(op.fdb ? { fdb: op.fdb, serverTimestamp: op.serverTimestamp } : { ponte: op.ponte || null, nuvem: nv, aoRecusar: nvRecusou, aoAceitar: nvAceitou, uid: op.uid || '', aoAtrasar: () => toast('Os talhões do Cwork ainda não chegaram. Confira a internet: eles aparecem assim que chegarem.'), podeDesenhar: Mon.desenha, quem: op.usuario || '', aoDesenho: () => refDes(), aoRecusarDesenho: desRecusou, guarda: Dados.guardaIDB(op.banco || Dados.BANCO_LOCAL) /* v0.5.0: demonstração nova; v0.6.24: nome fixo (ITEM 453) */ });
   if (op.usuario) D.cfg.usuario = op.usuario;
   /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
   if (Mon.modoLocal && !Mon.ponte) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
@@ -6923,10 +7062,11 @@ async function iniciar(op) {
   /* v0.7.5: o que a v0.7.2 deixou na caixa com as fotos dentro é separado antes de mandar de novo */
   (Mon.nuvem ? Fv.migraCaixa().catch(() => 0) : Promise.resolve(0)).then(() => SAIDA.reenviar()).then(() => refCaixa());
   if (Mon.nuvem) setTimeout(() => { nvSobeCelular(op.banco).catch(e => console.warn('subir', e)); }, 1500); /* v0.7.2: o que estava só neste celular sobe uma vez */
+  if (Mon.desenha) setTimeout(desAvisaAntigos, 2600); /* v0.7.7: os desenhos de antes, só neste celular: o Líder escolhe quais sobem */
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
   /* manda de novo quando o sinal volta; e o aviso do mapa acompanha o que outra aba guardou */
-  window.addEventListener('online', () => { refFila(); SAIDA.reenviar().then(refCaixa); });
+  window.addEventListener('online', () => { refFila(); SAIDA.reenviar().then(refCaixa); if (Mon.desenha) desTentaTodos(); });
   window.addEventListener('offline', () => refFila());
   window.addEventListener('storage', ev => { if (ev.key === GUARDA) avisoAberta(); });
   /* v0.6.4 · cópia de segurança: arquivo escolhido em "Abrir uma cópia"; regra da bateria (só onde o navegador informa) */
@@ -6938,7 +7078,7 @@ window.Monitoramento = { iniciar, versao: typeof VERSAO !== 'undefined' ? VERSAO
    Com alguém que pode: os talhões do Cwork e um banco do aparelho só desta pessoa (separado da demonstração).
    Porta sem ninguém: pede para entrar no Cwork. Sem porta (aberto sozinho): a demonstração de sempre. */
 const portaCwork = () => { try { return (window.parent !== window && window.parent.CworkPonteMonitoramento) || null; } catch (e) { return null; } };
-const uidPorta = pc => { try { const u = pc.usuario(); return u && u.uid ? { uid: String(u.uid), nome: String(u.nome || ''), lider: u.lider === true } : null; } catch (e) { return null; } };
+const uidPorta = pc => { try { const u = pc.usuario(); return u && u.uid ? { uid: String(u.uid), nome: String(u.nome || ''), lider: u.lider === true, desenha: u.desenha === true } : null; } catch (e) { return null; } };
 /* v0.7.1 · a abertura da família sai quando o app está pronto (some em 250 ms; se o app ficou pronto antes, o movimento é pulado) */
 function tiraAbertura() { const ab = document.getElementById('ab'); if (!ab) return; ab.classList.add('sai'); setTimeout(() => ab.remove(), REDUZ_MOV() ? 0 : 250); }
 function semCwork(txt) { tiraAbertura(); $('#app').innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--atx2);grid-column:1/-1">' + esc(txt) + '</div>'; }
@@ -6947,9 +7087,9 @@ const noCworkAntigo = () => { try { return window.parent !== window && /\/efcwor
 function abrir() {
   const pc = portaCwork(); if (!pc) return noCworkAntigo() ? semCwork('Atualize o Cwork para abrir o Monitoramento: feche e abra o Cwork de novo.') : iniciar();
   const u = uidPorta(pc); if (!u) { semCwork('Entre no Cwork para abrir o Monitoramento.'); setInterval(() => { if (uidPorta(pc)) location.reload(); }, 3000); return; } /* revisor 10: quando a pessoa entra, abre sozinho */
-  iniciar({ ponte: pc, usuario: u.nome, lider: u.lider, uid: u.uid, banco: 'monitoramento-cwork-' + u.uid.replace(/[^\w-]/g, '') });
+  iniciar({ ponte: pc, usuario: u.nome, lider: u.lider, desenha: u.desenha, uid: u.uid, banco: 'monitoramento-cwork-' + u.uid.replace(/[^\w-]/g, '') });
   /* trocou a pessoa no Cwork (ou saiu) sem fechar a janela: abre de novo, com o banco de quem entrou */
-  setInterval(() => { const n = uidPorta(pc); if (!n || n.uid !== u.uid || n.lider !== u.lider) location.reload(); }, 3000); /* v0.7.2: virou ou deixou de ser Líder */
+  setInterval(() => { const n = uidPorta(pc); if (!n || n.uid !== u.uid || n.lider !== u.lider || n.desenha !== u.desenha) location.reload(); }, 3000); /* v0.7.2: virou ou deixou de ser Líder · v0.7.7: ou deixou de poder desenhar */
 }
 if (!window.MONITORAMENTO_MANUAL) abrir();
 

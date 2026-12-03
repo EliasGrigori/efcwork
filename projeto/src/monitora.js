@@ -28,9 +28,16 @@ const mnPode = (nome, ler, uid) => {
   if (!ler && MN_LIDER.indexOf(nome) >= 0 && !isSup(S.user)) return Promise.reject(Object.assign(new Error('Só o Líder ou o Administrador muda isso'), { code: 'so-lider' }));
   return Promise.resolve();
 };
+/* v0.6.73 (Monitoramento v0.7.7 · o desenho na nuvem; questionário de 03/12 14:4x): o desenho do talhão mora no próprio cadastro
+   (sv2_talhoes: só os campos geo… e pivoGeo; código, hectares, cultura e o resto só mudam em Coletas › Cadastros). Desenha quem
+   cadastra talhão nas regras ([R8]: o Administrador, ou o Líder ★ com Coletas liberado). Nenhuma regra nova no Firebase. */
+const mnCampoDes = k => k === 'pivoGeo' || /^geo[A-Za-z]*$/.test(k);
+const mnDesenha = () => mnLiga() && isSupGeral(S.user) && !(typeof soVer === 'function' && soVer(S.user, 'coletas'));
+const MN_DES_MAX = 800000; /* o registro do Firestore vai até 1 MB; o cadastro do talhão leva o resto */
+const mnErro = (cod, txt) => Object.assign(new Error(txt), { code: cod });
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  versao: 3, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo'], /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js) */
+  versao: 4, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo', 'desenho'], /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js); v0.6.73: a 4 grava o desenho */
   /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
   irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },
   /* v0.6.71: o Monitoramento ouve aqui o talhão que o Cwork pediu para abrir (o pedido que chegou antes de ele abrir é entregue agora) */
@@ -40,7 +47,25 @@ window.CworkPonteMonitoramento = {
     mnAlvoCb = cb; const tira = () => { if (mnAlvoCb === cb) mnAlvoCb = null; if (mnAlvoTira === tira) mnAlvoTira = null; mnOuvindo = mnOuvindo.filter(x => x !== tira); }; mnAlvoTira = tira; mnOuvindo.push(tira);
     if (mnAlvoPend) setTimeout(mnEntregaAlvo, 0); return tira;
   },
-  usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u) }; },
+  usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u), desenha: mnDesenha() }; },
+  /* v0.6.73: o Monitoramento grava o desenho de um talhão (lista fechada de campos). Recusas com code: sem-acesso, outra-pessoa,
+     so-lider, campo-fora, grande, not-found; e as do Firestore (permission-denied...). */
+  desenho(id, campos, uid) {
+    if (!mnLiga()) return Promise.reject(mnErro('sem-acesso', 'Sem acesso ao Monitoramento'));
+    if (uid && String(uid) !== String(S.user.id)) return Promise.reject(mnErro('outra-pessoa', 'Outra pessoa entrou no Cwork'));
+    if (!mnDesenha()) return Promise.reject(mnErro('so-lider', 'Só o Líder ★ ou o Administrador muda o desenho do talhão'));
+    const c = mnLimpo(campos) || {}, ks = Object.keys(c);
+    if (!ks.length || ks.some(k => !mnCampoDes(k))) return Promise.reject(mnErro('campo-fora', 'O desenho só muda os campos do desenho'));
+    if (JSON.stringify(c).length > MN_DES_MAX) return Promise.reject(mnErro('grande', 'Desenho grande demais'));
+    const tid = String(id), t = (S.talhoes || []).find(x => x.id === tid);
+    return (t ? Promise.resolve(t) : Data.col('sv2_talhoes').get(tid)).then(d => { /* o cadastro já aberto no Cwork dispensa a leitura */
+      if (!d) throw mnErro('not-found', 'O talhão não existe mais no Cwork');
+      return Data.col('sv2_talhoes').update(tid, c);
+    }).then(() => {
+      try { Audit.log({ acao: 'desenho_talhao', entidade: 'talhao', entidadeId: tid, resumo: 'Desenhou o talhão ' + ((t && t.codigo) || tid) + ' no Monitoramento' }); } catch (e) { console.warn('auditoria', e); }
+      return true;
+    }, e => { throw (e && e.code ? e : mnErro(/nf|No document/i.test(String(e && e.message)) ? 'not-found' : 'erro', String((e && e.message) || e))); });
+  },
   talhoes(cb) {
     if (typeof cb !== 'function' || !mnLiga()) return () => {};
     let off = null, vivo = true; const tira = () => { vivo = false; try { off && off(); } catch {} mnOuvindo = mnOuvindo.filter(x => x !== tira); };

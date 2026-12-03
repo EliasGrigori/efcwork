@@ -2,17 +2,24 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 03/12/2026 15:xx · no ar: Cwork v0.6.72 + Monitoramento v0.7.6 + Vértice v0.6.113 (publicada 03/12 14:3x). **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 03/12/2026 16:3x · no ar: Cwork v0.6.73 + Monitoramento v0.7.7 + Vértice v0.6.113 (publicada 03/12 16:3x). **Esta é a lista CURTA: só o que ainda falta.**
 
-## 0. Agora · Monitoramento v0.7.6 + Cwork v0.6.72 (ITENS 622 a 628 aprovados, PUBLICADA 03/12)
-- [x] Página respondida (622 a 628 aprovados, 03/12 14:24) e PUBLICADA.
-- [ ] PRÓXIMA (decidida 03/12 14:3x, conversa nova): v0.7.7 · cadastro e desenho na nuvem. Depois, por questionário: varredura sem cara de IA; limpeza dos dados de teste.
+## 0. Agora · Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
+- [x] Página respondida 16:23 (629, 630, 632 a 636 aprovados) e PUBLICADA. [ ] O ITEM 631 (a nuvem recusou: o desenho fica no celular, com o motivo) ficou sem resposta: confirmar por questionário.
+- [ ] Grok com `ROTEIRO-GROK-Monitoramento-v0.7.7-Cwork-v0.6.73.md`; Elias, no Simulador, os 3 testes do `GUIA-SIMULADOR-v0.6.73.md` (só conferem a regra de talhões que já vale).
+- [ ] No celular onde estão RU01, RU02 e RU03: Sincronização › "Desenhos só neste celular" › marcar os de verdade › Mandar.
+- [ ] NÃO provado na v0.7.7: Firebase de verdade; celular real; dois Líderes desenhando o mesmo talhão ao mesmo tempo.
+- [ ] Anotados do revisor da v0.7.7: a contagem da cópia de segurança não inclui os desenhos esperando; o histórico de desenhos não tem limite (passando de ~800 mil caracteres o desenho fica no celular, com o motivo); editar e salvar um desenho antigo faz ele subir (é o Líder trabalhando nele). Já vinha de antes: o "Ir a este talhão" do Cwork pode abrir o detalhe em vez do mapa quando o talhão ganha o desenho sozinho logo depois do pedido (t_v0671 oscila sob carga, igual na v0.7.6).
+- [ ] DEPOIS, por questionário: varredura sem cara de IA; limpeza dos dados de teste.
+
+## 0b. Monitoramento v0.7.6 + Cwork v0.6.72 (ITENS 622 a 628 aprovados, PUBLICADA 03/12)
+- [x] Página respondida (622 a 628 aprovados, 03/12 14:24) e PUBLICADA (393c467).
 - [ ] Elias (Firebase, pelo PC): colar `REGRAS-FIRESTORE-EFCwork-v0.6.72-PROPOSTA.txt` (substitui a v0.6.70) e fazer os testes dos GUIAS v0.6.70 (7) e v0.6.72 (5). Sem isso nada do Monitoramento grava na nuvem (pivô, visita, foto).
 - [ ] Grok: `ROTEIRO-GROK-Monitoramento-v0.7.6-Cwork-v0.6.72.md`.
 - [ ] NÃO provado na v0.7.6: a regra mon_fotos no Firebase de verdade; foto real de celular; duas abas guardando as fotos vistas (a lista das 300 pode perder entradas).
 - [ ] Anotados do revisor da v0.7.6: alguém com o Monitoramento pode, de má-fé, ocupar o número da foto de outra pessoa (a regra não confere o dono); foto que subiu antes de a visita ser descartada fica solta na nuvem; já vinha de antes: um envio em andamento pode tirar da caixa uma versão mais nova da mesma visita.
 - [x] Cwork v0.6.71 + Monitoramento v0.7.5 aprovada (612 a 621) e publicada (a586516).
-- [ ] Anotados do revisor da v0.7.5: no Cwork, um talhão com monParte desenhado à mão ainda mostra a fatia no ícone; o pivô da v0.7.4 (só `semTalhao`) não sabe das partes ligadas antes desta versão; o ícone só sabe a forma de talhões de pivô até a v0.7.7.
+- [ ] Anotados do revisor da v0.7.5: o pivô da v0.7.4 (só `semTalhao`) não sabe das partes ligadas antes desta versão. [resolvidos na v0.7.7: o ícone com monParte desenhado à mão e a forma de qualquer talhão]
 - [x] v0.7.4 publicada (c5038aa, 03/12 10:2x). [x] Vértice v0.6.110: a outra conversa já publicou (bd7c007).
 - [ ] Anotados do revisor da v0.7.4 (limites aceitos): [resolvido na v0.7.5 para o Líder: a ligação vai para a nuvem; quem não é Líder liga só no aparelho]; não existe "desligar"; talhão redesenhado com outro ângulo ou desativado ainda conta como ligado; `semTalhao` do pivô não é limpo (o pivô em nuvem não se edita dentro do Cwork); o formato de `irPara` não está combinado com o Cwork.
 - [ ] NÃO provado na v0.7.4: regras do Firebase aceitando `semTalhao` em `mon_pivos`; `irPara` num Cwork de verdade; celular real.
@@ -21,7 +28,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] No celular: Novo pivô com os pivôs de verdade (acertar o raio na etapa 1); conferir a mira no zoom máximo.
 - [ ] Grok: `ROTEIRO-GROK-Monitoramento-v0.7.4.md`, depois `ROTEIRO-GROK-Monitoramento-v0.7.3.md`, v0.7.2, v0.7.0 e abertura v0.6.69.
 - [ ] Anotados do revisor da v0.7.3 (decidir por questionário se quiser): último lugar visto pode não mostrar talhão; lista de pivôs antes de a nuvem responder pode repetir; tocar só nos botões de fora do mapa não conta como "mexeu".
-- [ ] DEPOIS (por questionário): v0.7.7 · cadastro e desenho na nuvem; limpeza dos dados de teste.
+- [ ] DEPOIS (por questionário): limpeza dos dados de teste.
 - [ ] Anotado pelo revisor da v0.7.2: cada abertura baixa todas as visitas com fotos (resolve na v0.7.5); pragas iguais de dois Líderes podem repetir; o que a conta de teste grava aparece para todos; visita real com lista dentro de lista não provada.
 
 ## A. Para a conversa do Vértice (o Elias leva)

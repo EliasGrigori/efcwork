@@ -1,4 +1,4 @@
-# Dossiê EFCwork · ATUAL (curto) — 02/12/2026
+# Dossiê EFCwork · ATUAL (curto) — 03/12/2026
 
 **Leia só este.** O dossiê completo (v0.6.1 a v0.6.59, 1722 linhas, cerca de 400 KB) foi guardado em `ARQUIVO-DOSSIE-EFCwork-completo.md` (no GitHub, `EliasGrigori/efcwork`, é o arquivo `projeto/docs/DOSSIE-EFCwork-v0.6.15.md`, igual a este). Ele **não é lido inteiro**: abrir só para buscar algo específico, por exemplo `grep -n "ITEM 331" ARQUIVO-DOSSIE-EFCwork-completo.md` ou pela versão, e ler só aquele trecho. Decisão do Elias de 29/11 07:0x: depois de publicado, o que o GitHub guarda não precisa ficar na frente; o que vale agora fica no topo.
 
@@ -11,7 +11,8 @@
 - No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada, c5038aa); Vértice v0.6.110 (outra conversa, bd7c007).
 - No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada, a586516).
 - No ar também: Monitoramento v0.7.6 + Cwork v0.6.72 · fotos em registro próprio (ITENS 622 a 628 aprovados 03/12 14:24, publicada); Vértice v0.6.113 (outra conversa).
-- Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.4, v0.7.3 e v0.7.2.
+- No ar também: Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (629, 630, 632 a 636 aprovados 03/12 16:23; 631 sem resposta; publicada).
+- Falta o Elias: confirmar o ITEM 631; colar as regras v0.6.72 pelo PC e fazer o Simulador (v0.6.70, v0.6.72 e os 3 da v0.6.73); Grok com os roteiros.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
 ## Índice do arquivo (número da linha no arquivo completo)
@@ -56,28 +57,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.69 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
-
-## Cwork v0.6.70 + Monitoramento v0.7.2 · gravar na nuvem (01/12 19:48 → 02/12 03:1x; Opus 5.5 · alto, trilho completo, revisor novo e crítico visual) — APROVADA (583 a 590) E PUBLICADA (57676eb; o Elias autorizou publicar antes de colar as regras). Números: tempo do passo 1 ao 8 ≈ 2 h 50 de trabalho (19:48 → 22:3x, mais a espera da aprovação); defeitos depois da entrega: 0 até agora
-- Questionário 19:5x (todas as recomendadas): todos com acesso veem; pragas, configuração, pivôs e estruturas só Líder ★ e Administrador; o que estava só no celular sobe sozinho uma vez; fotos em versão própria.
-- Cwork: a porta do Monitoramento ganhou `nuvem` (versão 2; lista fechada mon_*; porUid e testeConta carimbados pelo Cwork; Colaborador barrado nas coleções do Líder; outra pessoa barrada; watch sem acesso responde com erro). Regras [R10] em REGRAS-FIRESTORE-EFCwork-v0.6.70-PROPOSTA.txt + GUIA-SIMULADOR-v0.6.70.md.
-- Monitoramento: nuvem.js; visitas, anotações e pontos fixos pela caixa de saída; subir uma vez por coleção; configuração por campo; botões do Líder somem para o Colaborador; textos "A nuvem recusou".
-- Provas: t_v072 33 ok (13 falhas na v0.7.1); t_v0670 26 ok (19 falhas na v0.6.69); suíte do Monitoramento 53 sem falha; Cwork 116: só os 4 antigos; t_v0667 ajustado (escutas não acumulam). Auditoria visual PONTE 28 sem achado; medidor do Cwork 0 defeitos; varredura sem nada novo.
-- Revisor novo (Sonnet, sem a conversa): 1 bloqueante + 10 importantes + 4 detalhes; 8 consertos provados antes e depois; contestados com prova: marcaIntacta existe no arquivo (linha 89), apagarLote é apagar simples, Visitante não recebe a atribuição; anotados: leitura de todas as visitas com fotos, pragas repetidas entre Líderes, dado de conta de teste visível.
-- Crítico visual (só prints, 2 rodadas): 3 consertos (pontos duplos, texto da recusa, 44 px); sobrou só Detalhe.
-- Controle de qualidade chamado pelo Elias às 21:12: cabeçalho preenchido e enviado; diferença com o método avisada (emulador bloqueado: Simulador no lugar).
-- Pedido 21:14: pacote PARA-O-VERTICE-01-12.zip entregue.
-- NÃO provado: regras no emulador; Firebase real; celular de verdade; visita real de campo (lista dentro de lista).
-
-## Monitoramento v0.7.3 · consertos do mapa (02/12 03:50 → 05:xx; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (591 a 602, 02/12 06:02) e PUBLICADA (efcwork 890003a)
-- ITEM 593 aprovado com comentário: "os botões feios lá embaixo, muito grandes e largos, não têm nem para quê" e pediu depois uma varredura sem cara de IA; questionário 06:0x: era o "Usar minha posição como centro": saiu, ficou o ícone de GPS no canto do mapa (t_v073, t_v0625 a t_v0627, t_v0619 ok; auditoria 24 estados sem achado). Números: tempo do passo 1 ao 8 ≈ 2 h 15 (03:50 → 06:0x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
-- Começou como v0.7.3 · fotos (03:25, "pode iniciar"): antes provado (t_v074, 22 falhas na v0.7.2) e questionário 03:2x (visitas e anotações; só a foto do ponto tocado; guardar 300 vistas; foto da praga fica). Parada às 03:4x por relatos do Elias; questionário: consertos primeiro (fotos = v0.7.5, código guardado em FOTOS-v0.7.5-em-andamento.patch; cadastro = v0.7.6).
-- Relatos 03:38 a 03:48 (prints): canto abaixo da mira em qualquer zoom; pivô das áreas do Cwork não cadastra; mapa abre muito longe. Questionário 03:4x: lista dos talhões do pivô; onde estou, desenho no desenho; sem GPS último lugar visto e voa; os três na v0.7.3.
-- Mira reproduzida (caixa 40 px menor depois de nascer: canto gravado 20 px abaixo). Pivô: dentro do Cwork, "Novo pivô" sumia e quando salvava criava talhões novos (recusados) e dizia "salvo".
-- Feito: mapa.js (ResizeObserver; Mapa.sob; fim de zoom de mapa desmontado), abre.js (novo), pivcw.js (novo), telas1/3/5, app.js, ui.js (euVai religa), estilo.css. Cwork: só o teste t_v0666.
-- Provas: t_v073 33 ok (16 falhas na v0.7.2); suíte 54 sem falha; Cwork t_v0666 27, t_v0667, t_v0669, t_v0670 26 ok. Auditoria visual 36 estados sem piora; 44 no Cwork sem achado. 874 → 878 KB.
-- Revisor novo (Sonnet, sem a conversa): 0 bloqueante, 6 importantes, 8 detalhes. Consertados com teste (escrito depois do conserto): voltar no meio do salvar, recusa depois dos 6 s, falha parcial, partes = talhões, GPS desliga depois de achar, cultura do pivô, aviso do editor. Dispensados/anotados: último lugar sem talhão (escolha do Elias), lista de pivôs antes da nuvem, "mexeu" só no mapa, getCenter num quadro antes do ResizeObserver.
-- NÃO provado: a causa no celular do Elias; GPS e bateria de verdade; Firebase real (pivô em mon_pivos precisa das regras); celular de verdade.
+(As tarefas v0.6.57 a v0.7.3 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
 ## 02/12 06:35 a 06:5x · pedido novo e decisões (antes de qualquer código)
 - Elias (print do pivô): "só tenho 2 talhões plantados … um quadrante são 4 talhões, 2 plantados e 2 em pousio, que nem estão cadastrados de verdade no Cwork"; quer escolher a quantidade de partes. Hoje o app força 1 parte por talhão do Cwork (v0.7.3, `pivcw.js`).
@@ -112,3 +92,14 @@
 - Provas: t_v076 com 38 ok (27 falhas na v0.7.5); t_v0672 com 14 ok (8 falhas na v0.6.71; ponta a ponta no modo demonstração); suítes sem falha nova; visual 60 estados sem achado. NÃO provado: a regra no Firebase de verdade; foto real de celular; duas abas.
 - Números do passo 1 ao 8: ≈ 1 h 20 de trabalho (13:07 → 14:24, com a aprovação); defeitos depois da entrega: 0 até agora.
 - Publicada 03/12 14:3x (efcwork 393c467; caches efcwork 0.6.72 e monitoramento-0.7.6 conferidos no ar). Questionário de fechamento: próxima = v0.7.7 · cadastro na nuvem, numa conversa nova.
+## Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (03/12 14:38 → 16:2x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (629, 630, 632 a 636; 631 sem resposta) E PUBLICADA (03/12 16:3x)
+- Começou com Sonnet 5.5; no questionário o Elias trocou para Opus 5.5 (o código foi todo feito no Opus).
+- Questionário 14:4x (as 3 recomendadas): o desenho vai para o cadastro do talhão (sv2_talhoes, só geo… e pivoGeo; sem regra nova); só o Líder ★ e o Administrador desenham (o Líder ★ com Coletas "só ver" não, como nas regras [R8]); os desenhos de antes, o Líder marca quais sobem.
+- Monitoramento: dados.js (ponteTalhoes guarda no aparelho só o que espera a nuvem, com o motivo, e os desenhos de antes; manda pela porta; histórico juntado; desenho mais novo de outro aparelho não é sobrescrito); desnv.js novo (Sincronização › Esperando e "Desenhos só neste celular"; avisos; Talhões com a linha; botões de desenho somem para quem não desenha). Cwork: porta versão 4 com desenho(id, campos, uid) e Auditoria; ícone com a forma de qualquer talhão (monliga.js, data-forma).
+- Revisor novo (Sonnet, sem a conversa): 2 bloqueantes, 6 importantes, 8 detalhes; corrigidos B1, B2, I1, I3 a I6 (testes escritos depois do conserto, menos I5 só lido) e 5 detalhes; I2 contestado com prova (pcAutoAlvos só age em talhão ligado de propósito). Detalhes em MUDANCA-v0.7.7.md.
+- Provas: t_v077 com 50 ok (19 falhas na v0.7.6); t_v0673 com 20 ok (falha na v0.6.72); suíte do Monitoramento 58, só t_v0616; Cwork 119, só as antigas + t_v034 e t_v0671 oscilando sob carga (a t_v0671 falha igual com a v0.7.6; sozinhas passam). Medidor do Cwork 0 defeitos, mesmos 25 ajustes da v0.6.72 (um passo do medidor, que já falhava na v0.6.72, consertado). Visual das telas novas (390 px, claro e escuro) sem achado; corrigido o botão da escolha dourado sem nada marcado. Varredura sensível: nada novo.
+- Ajustes em teste: t_v076 aceitava só a versão 0.7.6 (agora a seguinte também).
+- NÃO provado: Firebase de verdade (GUIA-SIMULADOR-v0.6.73, 3 testes); celular real; dois Líderes ao mesmo tempo; histórico sem limite; corrida antiga do "Ir a este talhão".
+- Números do passo 1 ao 8: ≈ 1 h 45 (14:38 → 16:23, com a aprovação); defeitos depois da entrega: 0 até agora.
+- 03/12 16:23: o Elias respondeu a página (631 sem resposta) e disse "Pode publicar e iniciar a próxima etapa". Publicada; próxima etapa por questionário.
+

@@ -659,7 +659,7 @@
      "espera": 800
     },
     {
-     "eval": "ccNovo()",
+     "eval": "const cfn=document.querySelector('#cf [data-act=cf-nao]'); if(cfn) cfn.click(); ccNovo()",
      "espera": 600
     }
    ]
@@ -676,7 +676,11 @@
      "espera": 800
     },
     {
-     "eval": "ccNovo(); mlEscolhe(S.fm,'PV1|1'); gvDesenha(true)",
+     "eval": "const cfn=document.querySelector('#cf [data-act=cf-nao]'); if(cfn) cfn.click(); if(S.fm){ S.fm.sujo=false; lcFimSo(); }",
+     "espera": 500
+    },
+    {
+     "eval": "ccNovo(); if(S.fm){ mlEscolhe(S.fm,'PV1|1'); gvDesenha(true); }",
      "espera": 600
     }
    ]
