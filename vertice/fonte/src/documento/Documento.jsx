@@ -2,11 +2,13 @@
    O editor (ProseMirror e a paginação) carrega à parte, só quando um Documento abre. Aqui ficam as folhas de fundo
    (cabeçalho, rodapé e número da página), o salvar no aparelho e o "Exportar Word". */
 import { useEffect, useRef, useState } from 'react';
-import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo } from './conteudo.js';
+import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
+import { JanelaInfo } from './janelaInfo.jsx';
+import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -48,6 +50,8 @@ export function Documento({ arquivo, cx }) {
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const area = useRef(null);
   const ultimo = useRef(c && c.corpo);
+  const ultimasPartes = useRef(c && c.partes); /* v0.6.110: desfazer só das Propriedades troca as partes sem mexer no texto */
+  const campoWord = useRef(null);
   const edRef = useRef(null);
   const cxRef = useRef(cx); cxRef.current = cx;
 
@@ -60,7 +64,7 @@ export function Documento({ arquivo, cx }) {
     import('./editor.js').then((m) => {
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
-        aoMudar: (corpo, partes) => { ultimo.current = corpo; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, 'Texto'); },
+        aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); },
         aoAtalho: (id) => cxRef.current.executar(id),
@@ -75,7 +79,10 @@ export function Documento({ arquivo, cx }) {
   }, [novo, arquivo.ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* o corpo mudou por fora (desfazer do app, linha do tempo, outra aba): o editor recebe o novo */
-  useEffect(() => { if (ed && novo && c.corpo !== ultimo.current) { ultimo.current = c.corpo; ed.trocar(c.corpo, c.partes); } }, [ed, novo, c && c.corpo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ed || !novo || (c.corpo === ultimo.current && c.partes === ultimasPartes.current)) return;
+    ultimo.current = c.corpo; ultimasPartes.current = c.partes; ed.trocar(c.corpo, c.partes);
+  }, [ed, novo, c && c.corpo, c && c.partes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado]);
 
   useEffect(() => {
@@ -89,6 +96,15 @@ export function Documento({ arquivo, cx }) {
     cx.registrarEditor({
       trata: (id) => {
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
+        if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }
+        if (id === 'arquivo.informacoes') {
+          const e = edRef.current;
+          if (!e) return true;
+          e.descarregar();
+          setJanela({ tipo: 'info', dados: { est: e.estatisticas(), props: lerPropriedades(e.partes()) }, k: Date.now() });
+          return true;
+        }
         /* v0.6.106: imprimir e PDF com as mesmas folhas da tela; o PDF sai pela janela de imprimir ("Salvar como PDF") */
         if (id === 'arquivo.imprimir' || id === 'arquivo.exportarPDF') {
           const e = edRef.current;
@@ -140,6 +156,19 @@ export function Documento({ arquivo, cx }) {
   const alturaTotal = g ? n * (g.pag.altura + ed.vao) - ed.vao : 842;
   const podeEditar = !cx.travado && cx.pode('planilha.editar');
   const fecharJanela = () => { setJanela(null); if (ed) ed.view.focus(); };
+  const lerWord = async (f) => {
+    if (!f) return;
+    try {
+      const novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
+      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" veio do Word. O que o Vértice ainda não edita fica guardado e volta igual no Salvar como Word.');
+    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
+  };
+  const salvarProps = (valores) => {
+    setJanela(null);
+    const quem = arquivo.ficha.alteradoPor || '';
+    if (ed && ed.gravarPartes((p) => comPropriedades(p, valores, { quem }), 'Propriedades')) cx.avisar('Propriedades salvas. Elas vão dentro do arquivo no Salvar como Word.', { ic: 'check' });
+    if (ed) ed.view.focus();
+  };
   return (
     <>
     <div ref={area} className="sup sup-docx dc-area" data-documento>
@@ -160,6 +189,8 @@ export function Documento({ arquivo, cx }) {
     )}
     {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
+    <input ref={campoWord} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );

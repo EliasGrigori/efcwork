@@ -188,6 +188,11 @@ export const NOVOS = {
   trocar: '<path d="M4.5 9h13M14.5 6l3 3-3 3M19.5 15h-13M9.5 12l-3 3 3 3"/>',
   estilos: '<rect class="t" x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  /* v0.6.110 (0.7.0f): Arquivo do Documento e Repetir */
+  infoDoc: '<circle class="t" cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/>',
+  fecharDoc: `<path class="t" d="${FOLHA}"/><path d="${DOBRA}"/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/>`,
+  abrirWord: `<path class="t" d="${FOLHA}"/><path d="${DOBRA}"/><path d="M12 18v-6M9.5 14.5 12 12l2.5 2.5"/>`,
+  repetir: '<path d="M17 4.5 20 7.5l-3 3"/><path d="M20 7.5H9a5 5 0 0 0 0 10h2"/><path class="t" d="M15 14.5h4M17 12.5v4"/>',
   /* Documento e Quadro de post-its (v0.6.2: mesmo traço e mesmo toque de cor) */
   word: `<path class="t" d="${FOLHA}"/><path d="${DOBRA}"/><path d="M8 12.2l1.2 5 1.8-4.1 1.8 4.1 1.2-5" stroke-width="1.4"/>`,
   imagemArq: `<path class="t" d="${FOLHA}"/><path d="${DOBRA}"/><circle cx="10.2" cy="12.6" r="1.1"/><path d="M7.8 18l3.2-3.2 2 2 1.4-1.4 2.6 2.6" stroke-width="1.4"/>`,
@@ -299,6 +304,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'arquivo.abrirWord': 'abrirWord', 'arquivo.informacoes': 'infoDoc', 'arquivo.fechar': 'fecharDoc', 'editar.repetir': 'repetir', /* v0.6.110 */
   'arquivo.baixarOriginal': 'baixar', 'arquivo.relatorioExcel': 'relatorio', 'arquivo.exportarPDF': 'pdf', 'arquivo.imprimir': 'imprimir',
   'arquivo.versoes': 'versoes', 'arquivo.lancar': 'lancar', 'arquivo.lixeira': 'lixeira', 'arquivo.interno': 'interno', 'arquivo.camposCwork': 'camposCwork', 'arquivo.compartilharCwork': 'cwork',
   'editar.colar': 'colar', 'editar.recortar': 'recortar', 'editar.copiar': 'copiar', 'editar.pincel': 'pincel',
