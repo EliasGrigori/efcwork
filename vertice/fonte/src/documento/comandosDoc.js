@@ -11,6 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
+import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
 import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
@@ -227,14 +228,35 @@ export function criarComandos(ctx) {
     /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
     ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela',
       'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas',
-      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas', 'alinhar', 'direcao', 'margens', 'autoajuste'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
+      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas', 'alinhar', 'direcao', 'margens', 'autoajuste', 'classificar', 'converterTexto'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
       if (k === 'margens' && !v) { const i = tabelaDaSelecao(st()); if (i && ctx.aoJanela) ctx.aoJanela('margensCelula', { margens: margensDe(i.t.attrs.cabeca) }); return true; } /* v0.6.119 */
+      /* v0.6.120: Dados › Classificar e Converter em Texto (sem valor: a janela) */
+      if (k === 'classificar' || k === 'converterTexto') {
+        const i = tabelaDaSelecao(st());
+        if (!i) { if (ctx.aoAviso) ctx.aoAviso('Ponha o cursor numa tabela.'); return false; }
+        if (!v) { if (ctx.aoJanela) ctx.aoJanela(k === 'classificar' ? 'classificar' : 'converterTexto', k === 'classificar' ? infoClassificar(i) : {}); return true; }
+        const r2 = k === 'classificar' ? classificar(st(), i, v) : tabelaParaTexto(st(), i, v);
+        if (r2.aviso && ctx.aoAviso) ctx.aoAviso(r2.aviso);
+        return r2.tr ? fazer(closeHistory(r2.tr)) : false;
+      }
       const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId, alturas, alinharPar: (pPr, jc) => F.ALINHAR(ctx.E(), jc)(pPr), largura: ctx.largura(), naturais });
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
       return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
     'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
+    /* v0.6.120: Inserir › Tabela › Converter Texto em Tabela (sem valor: a janela; valor "separador|colunas") */
+    'inserir.textoEmTabela': (v) => {
+      const sel = paragrafosEscolhidos(st());
+      if (sel.aviso) { if (ctx.aoAviso) ctx.aoAviso(sel.aviso); return false; }
+      if (!v) { if (ctx.aoJanela) ctx.aoJanela('textoEmTabela', { pars: sel.pars }); return true; }
+      const [sep, nc] = String(v).split('|'), n = Math.max(1, Math.min(63, Number(nc) || colunasSugeridas(sel.pars, sep)));
+      const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
+      if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
+      const modelo = paraPm({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: novaTabelaXml(n, 1, ctx.largura(), g.id || ''), texto: '' }] }, esquema).firstChild;
+      const r = textoParaTabela(st(), sel, sep, n, modelo);
+      return r.tr ? fazer(closeHistory(r.tr)) : false;
+    },
     'inserir.paginaBranco': () => fazer(F.quebraDePagina(st(), { branca: true })),
     'pagina.margens': (v) => v && F.MARGENS_DOC[v] && pagina({ margens: v }),
     'pagina.orientacao': (v) => (v === 'retrato' || v === 'paisagem') && pagina({ orientacao: v }),

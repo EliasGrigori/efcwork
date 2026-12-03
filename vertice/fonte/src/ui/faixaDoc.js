@@ -20,7 +20,7 @@ export const ABA_LAYOUT_TABELA_DOC = {
     /* v0.6.119: AutoAjuste e o grupo Alinhamento em colunas de botões pequenos, para a aba caber em 1366 px sem mandar Dados para o "Mais" */
     { nome: 'Tamanho da Célula', itens: [['pilha', [[['num', 'alturaLinhaDoc']], [['num', 'larguraColDoc']]]], ['col', ['tabelaDoc.distribuirLinhas', 'tabelaDoc.distribuirColunas', ['menu', 'autoAjusteDoc']]]] },
     { nome: 'Alinhamento', itens: [['col', [['menu', 'alinharCelDoc'], 'tabelaDoc.direcao', 'tabelaDoc.margens']]] },
-    { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho']] },
+    { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho'], ['col', ['tabelaDoc.classificar', 'tabelaDoc.converterTexto']]] }, /* v0.6.120: Classificar e Converter em Texto; Repetir continua grande (com nome em 1366 px) */
   ],
 };
 

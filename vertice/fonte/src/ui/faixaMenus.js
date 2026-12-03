@@ -98,7 +98,7 @@ export const MENUS_FAIXA = {
     itens: Object.entries(PAPEIS_DOC).map(([k, p]) => ({ id: 'pagina.tamanho|' + k, v: k, nome: p.nome, dica: `${p.nome}|${p.dica}` })), fim: { id: 'pagina.configurar|papel', nome: 'Mais Tamanhos de Papel…' } },
   /* v0.6.113 (0.7.1a): Inserir › Tabela, como no Word: a grade em cima e Inserir Tabela… embaixo */
   tabelaDoc: { nome: 'Tabela', ic: 'tabela', dica: 'Tabela|Escolha na grade quantas colunas e linhas; ou Inserir Tabela… para dizer o número.',
-    topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }] },
+    topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }, { id: 'inserir.textoEmTabela', nome: 'Converter Texto em Tabela…', ic: 'n:textoEmTabela' }] }, /* v0.6.120 */
   /* v0.6.115 (0.7.1b): Layout da Tabela › Selecionar e Excluir, como no Word */
   selecionarTabDoc: { nome: 'Selecionar', ic: 'n:selCelula', dica: 'Selecionar|Escolhe a célula, a coluna, a linha ou a tabela inteira do cursor.',
     itens: [{ id: 'tabelaDoc.selecionar|celula', nome: 'Selecionar Célula', ic: 'n:selCelula' }, { id: 'tabelaDoc.selecionar|coluna', nome: 'Selecionar Coluna', ic: 'n:selColuna' }, { id: 'tabelaDoc.selecionar|linha', nome: 'Selecionar Linha', ic: 'n:selLinha' }, { id: 'tabelaDoc.selecionar|tabela', nome: 'Selecionar Tabela', ic: 'tabela' }] },

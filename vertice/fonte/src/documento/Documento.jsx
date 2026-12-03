@@ -10,6 +10,7 @@ import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.j
 import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
 import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from './janelaTabela.jsx';
+import { JanelaClassificar, JanelaConverterTexto, JanelaTextoEmTabela } from './janelaDadosTabela.jsx'; /* v0.6.120 */
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -201,6 +202,10 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
+    {ed && janela && ['classificar', 'converterTexto', 'textoEmTabela'].includes(janela.tipo) && (() => { /* v0.6.120: Dados da tabela; OK manda o comando com o valor (um passo no Desfazer) */
+      const [J, id] = { classificar: [JanelaClassificar, 'tabelaDoc.classificar'], converterTexto: [JanelaConverterTexto, 'tabelaDoc.converterTexto'], textoEmTabela: [JanelaTextoEmTabela, 'inserir.textoEmTabela'] }[janela.tipo];
+      return <J key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando(id + '|' + v); ed.view.focus(); }} />;
+    })()}
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );
