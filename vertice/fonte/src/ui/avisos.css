@@ -1,0 +1,12 @@
+/* Vértice Docs v0.6.111 (S1 da v0.6.110): botão do aviso ("Ver o que veio", "Desfazer") com alvo mínimo de
+   28 px no PC e 44 px no toque, sem o aviso crescer (margem negativa). Separado do estilo-base.css, que está no limite. */
+.toast button {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  margin: -4px -6px -4px auto;
+  border-radius: 6px;
+}
+@media (pointer: coarse) {
+  .toast button { min-height: 44px; margin-top: -12px; margin-bottom: -12px; }
+}
