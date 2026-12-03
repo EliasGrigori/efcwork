@@ -1,0 +1,150 @@
+/* Vértice Docs · Documento (v0.6.115, 2ª parte da v0.7.1): o Layout da Tabela do Word.
+   Selecionar (célula, coluna, linha, tabela), inserir linhas e colunas (acima, abaixo, à esquerda, à direita),
+   excluir (colunas, linhas, tabela), mesclar e dividir células, dividir tabela. Cada um é um passo só no Desfazer.
+   As células escolhidas (de uma célula até outra, arrastando ou pelo Selecionar) ficam pintadas; Delete limpa o texto delas. */
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
+import { Decoration, DecorationSet } from 'prosemirror-view';
+import * as G from './tabelaGrade.js';
+
+/** a tabela da seleção: { pos, t, g, q (retângulo), varias (a seleção vai de uma célula a outra) } ou null */
+export function tabelaDaSelecao(state) {
+  const cel = ($p) => { for (let d = $p.depth; d > 1; d--) if ($p.node(d).type.name === 'celula') return { pos: $p.before(d), tabPos: $p.before(d - 2), t: $p.node(d - 2) }; return null; };
+  const h = cel(state.selection.$head);
+  if (!h) return null;
+  const a0 = cel(state.selection.$anchor), a = a0 && a0.tabPos === h.tabPos ? a0 : h;
+  const g = G.lerGrade(h.t);
+  const q = G.retangulo(g, a.pos - h.tabPos, h.pos - h.tabPos);
+  return q && { pos: h.tabPos, t: h.t, g, q, varias: a.pos !== h.pos };
+}
+
+const textoDe = (doc, abs, lado) => { const n = doc.nodeAt(abs); return TextSelection.findFrom(doc.resolve(lado < 0 ? abs + 1 : abs + n.nodeSize - 1), lado < 0 ? 1 : -1, true); };
+/** escolhe de uma célula (posição relativa à tabela) até outra */
+function escolher(state, pos, de, ate) {
+  const a = textoDe(state.doc, pos + de, -1), b = textoDe(state.doc, pos + ate, 1);
+  return a && b ? state.tr.setSelection(TextSelection.create(state.doc, a.anchor, b.head)) : null;
+}
+
+/** troca a tabela pela grade nova (null: a tabela sai) e põe o cursor na célula (r, c) */
+function trocar(state, i, g, r, c) {
+  const tr = state.tr;
+  if (!g) {
+    tr.delete(i.pos, i.pos + i.t.nodeSize);
+    return tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(i.pos, tr.doc.content.size)))).scrollIntoView();
+  }
+  const nova = G.montarTabela(state.schema, g, i.t.attrs);
+  tr.replaceWith(i.pos, i.pos + i.t.nodeSize, nova);
+  const rel = G.posNaGrade(nova, Math.max(0, Math.min(r, nova.childCount - 1)), Math.max(0, Math.min(c, g.W.length - 1)));
+  if (rel != null) tr.setSelection(TextSelection.near(tr.doc.resolve(i.pos + rel + 1)));
+  return tr.scrollIntoView();
+}
+
+export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
+
+/** os comandos; devolvem { tr } ou { aviso } */
+export function comandoTabela(state, id, v) {
+  const i = tabelaDaSelecao(state);
+  if (!i) return { aviso: 'Ponha o cursor numa tabela.' };
+  const { g, q, t } = i, ultR = t.childCount - 1, ultC = g.W.length - 1;
+  const cobre = (r, c) => G.posNaGrade(t, r, c);
+  if (id === 'tabelaDoc.selecionar') {
+    const de = { celula: [i.q.celAtual && G.posNaGrade(t, i.q.linhaAtual, q.celAtual.c0), null], linha: [cobre(q.r0, 0), cobre(q.r1, ultC)], coluna: [cobre(0, q.c0), cobre(ultR, q.c1)], tabela: [cobre(0, 0), cobre(ultR, ultC)] }[v];
+    if (!de) return {};
+    const tr = escolher(state, i.pos, de[0], de[1] ?? de[0]);
+    return tr ? { tr } : {};
+  }
+  if (id === 'tabelaDoc.excluir' && v === 'tabela') return { tr: trocar(state, i, null) };
+  if (!g.ok) return { aviso: AVISO_TORTA };
+  const s = state.schema;
+  switch (id) {
+    /* quantas linhas (ou colunas) entram: as escolhidas; com o cursor numa célula só, uma (como no Word) */
+    case 'tabelaDoc.inserirAcima': G.inserirLinhas(s, g, q.r0, i.varias ? q.r1 - q.r0 + 1 : 1, q.r0); return { tr: trocar(state, i, g, q.r0, q.c0) };
+    case 'tabelaDoc.inserirAbaixo': G.inserirLinhas(s, g, q.r1 + 1, i.varias ? q.r1 - q.r0 + 1 : 1, q.r1); return { tr: trocar(state, i, g, q.r1 + 1, q.c0) };
+    case 'tabelaDoc.inserirEsquerda': G.inserirColunas(s, g, q.c0, i.varias ? q.c1 - q.c0 + 1 : 1, q.c0); return { tr: trocar(state, i, g, q.r0, q.c0) };
+    case 'tabelaDoc.inserirDireita': G.inserirColunas(s, g, q.c1 + 1, i.varias ? q.c1 - q.c0 + 1 : 1, q.c1); return { tr: trocar(state, i, g, q.r0, q.c1 + 1) };
+    case 'tabelaDoc.excluir': {
+      if (v === 'linhas') return { tr: trocar(state, i, G.excluirLinhas(g, q.r0, q.r1), q.r0, q.c0) };
+      if (v === 'colunas') return { tr: trocar(state, i, G.excluirColunas(g, q.c0, q.c1), q.r0, q.c0) };
+      return {};
+    }
+    case 'tabelaDoc.mesclar':
+      if (!i.varias) return { aviso: 'Escolha duas ou mais células para mesclar: arraste de uma até a outra, ou use Selecionar.' };
+      return G.mesclar(g, q) ? { tr: trocar(state, i, g, q.r0, q.c0) } : { aviso: 'Essas células não formam um retângulo.' };
+    case 'tabelaDoc.dividir': {
+      if (i.varias) return { aviso: 'Para dividir, ponha o cursor numa célula só.' };
+      const [n, m] = (v || '2x1').split('x').map(Number), cel = q.celAtual;
+      if (!(n >= 1 && m >= 1) || n * m < 2) return {};
+      return G.dividir(s, g, cel, n, m) ? { tr: trocar(state, i, g, cel.r0, cel.c0) } : { aviso: `Esta célula junta ocupa ${cel.cs} coluna(s) e ${cel.rs} linha(s): divida num número que caiba nelas.` };
+    }
+    case 'tabelaDoc.dividirTabela': {
+      const r = q.linhaAtual, par = s.nodes.paragrafo.create({ abre: '<w:p>', pPr: '', bruto: '', assin: '' });
+      const tr = state.tr;
+      if (r === 0) { tr.insert(i.pos, par); return { tr: tr.setSelection(TextSelection.create(tr.doc, i.pos + 1)).scrollIntoView() }; }
+      const [a, b] = G.dividirGrade(s, g, r);
+      tr.replaceWith(i.pos, i.pos + t.nodeSize, [G.montarTabela(s, a, t.attrs), par, G.montarTabela(s, b, t.attrs)]);
+      const p = i.pos + tr.doc.child(tr.doc.resolve(i.pos).index(0)).nodeSize + 1;
+      return { tr: tr.setSelection(TextSelection.create(tr.doc, p)).scrollIntoView() };
+    }
+    default: return null;
+  }
+}
+
+/** as células do retângulo: [{ abs, node }] (as escondidas de célula junta também) */
+function celulasDo(state, i) {
+  const out = [];
+  for (const [rel, { cel, r }] of i.g.porPos) {
+    if (r < i.q.r0 || r > i.q.r1 || cel.c0 < i.q.c0 || cel.c0 + cel.cs - 1 > i.q.c1) continue;
+    out.push({ abs: i.pos + rel, node: state.doc.nodeAt(i.pos + rel) });
+  }
+  return out.sort((a, b) => a.abs - b.abs);
+}
+/** apaga o texto das células escolhidas (fica um parágrafo vazio em cada, com o formato do 1º) */
+function limpar(state, i) {
+  const tr = state.tr, cs = celulasDo(state, i);
+  for (const { abs, node } of [...cs].reverse()) {
+    const p0 = node.firstChild;
+    tr.replaceWith(abs + 1, abs + node.nodeSize - 1, state.schema.nodes.paragrafo.create({ abre: '<w:p>', pPr: p0 && p0.type.name === 'paragrafo' ? p0.attrs.pPr : '', bruto: '', assin: '' }));
+  }
+  return tr.setSelection(TextSelection.create(tr.doc, cs[0].abs + 2));
+}
+
+/* as células escolhidas ficam pintadas (a seleção comum do navegador some dentro da tabela, senão pintaria linha por linha) */
+export const chaveSelTabela = new PluginKey('selTabela');
+export const selecaoTabela = new Plugin({
+  key: chaveSelTabela,
+  props: {
+    decorations(state) {
+      const i = tabelaDaSelecao(state);
+      if (!i || !i.varias) return null;
+      const d = [Decoration.node(i.pos, i.pos + i.t.nodeSize, { class: 'dc-tab-esc' })];
+      for (const { abs, node } of celulasDo(state, i)) d.push(Decoration.node(abs, abs + node.nodeSize, { class: 'dc-cel-esc' }));
+      return DecorationSet.create(state.doc, d);
+    },
+    /* clique no espaço vazio de uma célula alta: o cursor vai para o fim do texto dela (o navegador mandava para a célula do lado) */
+    handleClick(view, pos, ev) {
+      const td = ev.target && ev.target.nodeType === 1 && ev.target.matches('.dc-tab-ed td, .dc-tab-ed td > div:not(.dc-p)') ? ev.target.closest('td') : null;
+      if (!td) return false;
+      let p;
+      try { p = view.posAtDOM(td, 0); } catch { return false; }
+      const $p = view.state.doc.resolve(p);
+      if ($p.parent.type.name !== 'celula') return false;
+      const fim = TextSelection.findFrom(view.state.doc.resolve($p.end()), -1, true);
+      if (!fim) return false;
+      view.dispatch(view.state.tr.setSelection(ev.shiftKey ? TextSelection.create(view.state.doc, view.state.selection.anchor, fim.head) : fim));
+      return true;
+    },
+    handleKeyDown(view, ev) {
+      if (ev.key !== 'Backspace' && ev.key !== 'Delete') return false;
+      const i = tabelaDaSelecao(view.state);
+      if (!i || !i.varias) return false;
+      view.dispatch(limpar(view.state, i).scrollIntoView());
+      return true;
+    },
+    handleTextInput(view, from, to, texto) {
+      const i = tabelaDaSelecao(view.state);
+      if (!i || !i.varias) return false;
+      const tr = limpar(view.state, i);
+      view.dispatch(tr.insertText(texto).scrollIntoView());
+      return true;
+    },
+  },
+});

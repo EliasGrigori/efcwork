@@ -12,6 +12,7 @@ import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
+import { comandoTabela } from './comandosTabela.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -222,6 +223,13 @@ export function criarComandos(ctx) {
     'editar.colar': () => { colar(); return true; },
     'pagina.quebra': () => fazer(F.quebraDePagina(st())),
     /* v0.6.113 (0.7.1a): Inserir › Tabela (grade: "3x2"; sem valor, a janela Inserir Tabela) */
+    /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
+    ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela'].map((k) => ['tabelaDoc.' + k, (v) => {
+      if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
+      const r = comandoTabela(st(), 'tabelaDoc.' + k, v);
+      if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
+      return r && r.tr ? fazer(r.tr) : false;
+    }])),
     'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
     'inserir.paginaBranco': () => fazer(F.quebraDePagina(st(), { branca: true })),
     'pagina.margens': (v) => v && F.MARGENS_DOC[v] && pagina({ margens: v }),
@@ -254,6 +262,7 @@ export function criarComandos(ctx) {
     return fazer(tr.scrollIntoView());
   }
   const porTabela = (c, l) => ctx.view.editable && inserirTabela(c, l);
+  const porDividir = (c, l) => ctx.view.editable && ACOES['tabelaDoc.dividir'](`${c}x${l}`); /* v0.6.115 */
 
   const numero = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
   const marcadorAtual = () => { const el = ctx.view.domAtPos(st().selection.from).node; const p = el && (el.closest ? el : el.parentElement).closest('.dc-p'); return p ? p.getAttribute('data-marcador') || '' : ''; };
@@ -388,5 +397,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, frase };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, frase };
 }

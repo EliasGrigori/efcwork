@@ -11,6 +11,7 @@ const V606 = 'v0.6.106'; /* 3ª parte da v0.7.0: imprimir e PDF do Documento */
 const V608 = 'v0.6.108'; /* 5ª parte da v0.7.0: parágrafo e página em números, bibliotecas de listas */
 const V612 = 'v0.6.112'; /* fecha a v0.7.0: janelas de listas do Word */
 const V613 = 'v0.6.113'; /* 0.7.1a: tabela editável e Inserir › Tabela */
+const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
@@ -152,6 +153,16 @@ export const COMANDOS = [
   C('exibir.larguraPagina', 'Largura da página', 'ajustar', { sin: ['zoom largura', 'encher a tela'], chega: V605, mods: ['docx'] }),
 
   C('inserir.tabela', 'Tabela', 'tabela', { sin: ['formatar como tabela', 'grade'], chega: porModulo(V61, V613, null), mods: ['planilha', 'docx'] }),
+  /* v0.6.115 (0.7.1b): Layout da Tabela do Documento (aparece com o cursor numa tabela) */
+  C('tabelaDoc.selecionar', 'Selecionar na tabela', 'tabela', { sin: ['selecionar célula', 'selecionar coluna', 'selecionar linha', 'selecionar tabela', 'escolher coluna'], chega: V615, mods: ['docx'] }),
+  C('tabelaDoc.inserirAcima', 'Inserir Acima', 'tabela', { sin: ['linha acima', 'nova linha em cima', 'inserir linha'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.inserirAbaixo', 'Inserir Abaixo', 'tabela', { sin: ['linha abaixo', 'nova linha embaixo', 'inserir linha'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.inserirEsquerda', 'Inserir à Esquerda', 'tabela', { sin: ['coluna à esquerda', 'nova coluna', 'inserir coluna'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.inserirDireita', 'Inserir à Direita', 'tabela', { sin: ['coluna à direita', 'nova coluna', 'inserir coluna'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.excluir', 'Excluir na tabela', 'tabela', { sin: ['excluir linha', 'excluir coluna', 'apagar tabela', 'tirar linha', 'tirar coluna'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.mesclar', 'Mesclar Células', 'tabela', { sin: ['juntar células', 'unir células', 'mesclar'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.dividir', 'Dividir Células', 'tabela', { sin: ['separar células', 'desmesclar', 'dividir célula'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.dividirTabela', 'Dividir Tabela', 'tabela', { sin: ['partir tabela', 'separar tabela', 'duas tabelas'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
   /* v0.6.19 (Tabelas vivas): aba contextual "Design da Tabela" (aparece com a célula dentro de uma tabela) */
   C('tabela.nome', 'Nome da tabela', 'renomear', { sin: ['renomear tabela', 'mudar nome da tabela'], mods: ['planilha'], ed: true }),

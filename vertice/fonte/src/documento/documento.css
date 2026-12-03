@@ -97,3 +97,8 @@
 .dc-grade-q button.on { background: color-mix(in srgb, var(--primary) 32%, var(--surface)); border-color: var(--primary); }
 .janela [data-janela-tabela] .rg-campo.campo { grid-template-columns: minmax(0, 1fr) 96px; }
 @media (pointer: coarse) { .dc-grade-q { gap: 4px; } .dc-grade-q button { width: 44px; height: 44px; border-radius: 6px; } }
+
+/* v0.6.115 (0.7.1b): células escolhidas (de uma célula até outra): pintadas; a seleção do navegador some dentro da tabela */
+.dc-texto table.dc-tab-esc ::selection { background: transparent; }
+.dc-texto table.dc-tab-ed td.dc-cel-esc { box-shadow: inset 0 0 0 999px rgba(66, 110, 190, .22); }
+.dc-texto table.dc-tab-esc { caret-color: transparent; }
