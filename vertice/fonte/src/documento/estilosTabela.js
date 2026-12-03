@@ -127,3 +127,22 @@ export function ladosDaBorda(tipo, cel, q) {
   }
   return o;
 }
+
+/* ---------- v0.6.118: trPr (altura da linha, repetir cabeçalho) ---------- */
+const ORDEM_TR = ['cnfStyle', 'divId', 'gridBefore', 'gridAfter', 'wBefore', 'wAfter', 'cantSplit', 'trHeight', 'tblHeader', 'tblCellSpacing', 'jc', 'hidden'];
+/** a cabeça da linha (o que vem antes da 1ª célula: trPr, tblPrEx) com um filho do trPr trocado (xml null: tira) */
+export function noTrPr(cabeca, nome, xml) {
+  let c = cabeca || '';
+  if (!/<w:trPr\b/.test(c)) { if (!xml) return c; c = c + '<w:trPr></w:trPr>'; }
+  c = c.replace(/<w:trPr\s*\/>/, '<w:trPr></w:trPr>');
+  return c.replace(/<w:trPr>([\s\S]*?)<\/w:trPr>/, (todo, dentro) => {
+    let d = dentro.replace(new RegExp(`<w:${nome}\\b[^>]*\\/>`), '');
+    if (xml) {
+      const depois = ORDEM_TR.slice(ORDEM_TR.indexOf(nome) + 1), m = new RegExp(`<w:(${depois.join('|')})\\b`).exec(d);
+      d = m ? d.slice(0, m.index) + xml + d.slice(m.index) : d + xml;
+    }
+    return d ? `<w:trPr>${d}</w:trPr>` : '';
+  });
+}
+export const temCabecalho = (cabeca) => { const m = /<w:tblHeader\b([^>]*)\/>/.exec(cabeca || ''); return !!m && !/w:val="(0|false)"/.test(m[1]); };
+export const alturaDe = (cabeca) => { const m = /<w:trHeight\b[^>]*w:val="(\d+)"/.exec(cabeca || ''); return m ? Number(m[1]) : 0; };

@@ -5,7 +5,7 @@
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import * as G from './tabelaGrade.js';
-import { lerLook, comLook, comEstilo, OPCOES_LOOK, comFundo, comBordas, ladosDaBorda } from './estilosTabela.js';
+import { lerLook, comLook, comEstilo, OPCOES_LOOK, comFundo, comBordas, ladosDaBorda, noTrPr, temCabecalho } from './estilosTabela.js';
 
 /** a tabela da seleção: { pos, t, g, q (retângulo), varias (a seleção vai de uma célula a outra) } ou null */
 export function tabelaDaSelecao(state) {
@@ -42,7 +42,7 @@ function trocar(state, i, g, r, c) {
 export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
 
 /** os comandos; devolvem { tr } ou { aviso } */
-export function comandoTabela(state, id, v, { estiloId } = {}) {
+export function comandoTabela(state, id, v, { estiloId, alturas } = {}) {
   const i = tabelaDaSelecao(state);
   if (!i) return { aviso: 'Ponha o cursor numa tabela.' };
   const { g, q, t } = i, ultR = t.childCount - 1, ultC = g.W.length - 1;
@@ -63,6 +63,48 @@ export function comandoTabela(state, id, v, { estiloId } = {}) {
   }
   const opcao = OPCOES_LOOK.find((o) => o[0] === id);
   if (opcao) { const look = lerLook(t.attrs.cabeca); return cabeca(comLook(t.attrs.cabeca, { ...look, [opcao[1]]: !look[opcao[1]] })); }
+  /* v0.6.118: Layout › Tamanho da Célula e Dados. As linhas mudam só a cabeça delas (trPr) */
+  const linhas = (de, ate, f) => {
+    const tr = state.tr;
+    t.forEach((l, off, r) => { if (r >= de && r <= ate) tr.setNodeMarkup(i.pos + 1 + off, null, { ...l.attrs, cabeca: f(l.attrs.cabeca, r) }); });
+    return { tr };
+  };
+  const tw = (cm) => Math.round(cm * 567);
+  if (id === 'tabelaDoc.repetirCabecalho') {
+    if (q.r0 !== 0) return { aviso: 'Repetir Linhas de Cabeçalho vale para a 1ª linha (ou as primeiras): ponha o cursor nela.' };
+    let todas = true;
+    t.forEach((l, off, r) => { if (r <= q.r1 && !temCabecalho(l.attrs.cabeca)) todas = false; });
+    return linhas(0, q.r1, (c) => noTrPr(c, 'tblHeader', todas ? null : '<w:tblHeader/>'));
+  }
+  if (id === 'tabelaDoc.altura') {
+    const cm = Number(String(v).replace(',', '.'));
+    if (!Number.isFinite(cm) || cm < 0) return {};
+    return linhas(q.r0, q.r1, (c) => noTrPr(c, 'trHeight', cm > 0 ? `<w:trHeight w:val="${tw(cm)}"/>` : null));
+  }
+  if (id === 'tabelaDoc.distribuirLinhas') {
+    const [a, b] = q.r0 === q.r1 ? [0, t.childCount - 1] : [q.r0, q.r1];
+    const hs = alturas ? alturas(i.pos, a, b) : null;
+    if (!hs || !hs.length) return {};
+    /* a altura da mais alta: assim todas ficam iguais sem cortar o texto de nenhuma */
+    const alta = Math.max(...hs);
+    return linhas(a, b, (c) => noTrPr(c, 'trHeight', `<w:trHeight w:val="${Math.round(alta * 20)}"/>`));
+  }
+  if (id === 'tabelaDoc.largura' || id === 'tabelaDoc.distribuirColunas') {
+    if (!g.ok) return { aviso: AVISO_TORTA };
+    if (id === 'tabelaDoc.largura') {
+      const cm = Number(String(v).replace(',', '.'));
+      if (!Number.isFinite(cm) || cm <= 0) return {};
+      for (let c = q.c0; c <= q.c1; c++) g.W[c] = tw(cm);
+    } else {
+      const [a, b] = q.c0 === q.c1 ? [0, g.W.length - 1] : [q.c0, q.c1];
+      const soma = g.W.slice(a, b + 1).reduce((x, y) => x + y, 0), n = b - a + 1, cada = Math.floor(soma / n);
+      for (let c = a; c <= b; c++) g.W[c] = c === b ? soma - cada * (n - 1) : cada;
+    }
+    g.gradeMudou = true;
+    for (const c of g.cels) c.mudou = true;
+    const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, t.attrs));
+    return { tr: tr.setSelection(TextSelection.create(tr.doc, Math.min(state.selection.anchor, tr.doc.content.size), Math.min(state.selection.head, tr.doc.content.size))) };
+  }
   if (id === 'tabelaDoc.sombrear' || id === 'tabelaDoc.bordas') {
     if (!g.ok) return { aviso: AVISO_TORTA };
     for (const c of g.cels) {

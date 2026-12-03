@@ -16,6 +16,9 @@ export const ABA_LAYOUT_TABELA_DOC = {
     { nome: 'Tabela', itens: [['gm', 'selecionarTabDoc']] },
     { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['g', 'tabelaDoc.inserirAbaixo'], ['g', 'tabelaDoc.inserirEsquerda'], ['g', 'tabelaDoc.inserirDireita']] },
     { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },
+    /* v0.6.118: Tamanho da Célula e Dados */
+    { nome: 'Tamanho da Célula', itens: [['pilha', [[['num', 'alturaLinhaDoc']], [['num', 'larguraColDoc']]]], ['col', ['tabelaDoc.distribuirLinhas', 'tabelaDoc.distribuirColunas']]] },
+    { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho']] },
   ],
 };
 

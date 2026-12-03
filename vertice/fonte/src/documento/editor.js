@@ -17,7 +17,7 @@ import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
 import { textoDaTabela } from './tabelaDoc.js';
-import { decosDaTabela, vaoNaTabela } from './tabelaVista.js';
+import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
@@ -140,6 +140,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true }));
         } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
           decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, prox.de, vao + topo, 't' + k + ':' + prox.de + ':' + (vao + topo).toFixed(1)));
+          if (prox.cab) decos.push(...cabecalhoNaTabela(alvoPm.n, alvoPm.pos, prox.de, m.el, prox.cab, 'c' + k + ':' + prox.de)); /* v0.6.118 */
         } else if (prox.bloco === pedaco.bloco) {
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo }] }));
         } else {
@@ -306,6 +307,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
           pedaco.appendChild(el);
           corpo.appendChild(pedaco);
+          if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */
+            const c2 = caixa(`position:absolute;left:0;top:${ped.y - ped.altCab}pt;width:${largura}pt;height:${ped.altCab + 0.5}pt;overflow:hidden`);
+            const t2 = m.el.cloneNode(true); t2.style.position = 'relative'; t2.style.top = '0'; t2.style.margin = '0';
+            c2.appendChild(t2); corpo.appendChild(c2);
+          }
         }
         pg.append(c, r, corpo);
         raiz.appendChild(pg);

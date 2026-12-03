@@ -152,6 +152,7 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
     const h = em(l.trPr, 'trHeight');
     if (h && Number(h.a.val)) linha.style.height = tw(h.a.val) + 'pt'; /* "pelo menos" (o padrão do Word); "exata" corta abaixo */
     const exata = h && h.a.hRule === 'exact';
+    const tc = em(l.trPr, 'tblHeader'); if (tc && tc.a.val !== '0' && tc.a.val !== 'false') linha.setAttribute('data-cab', ''); /* v0.6.118: repete no alto de cada folha */
     l.cel.forEach((o, k) => {
       if (o.junta) return;
       const td = doc.createElement('td');

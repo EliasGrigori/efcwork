@@ -120,6 +120,9 @@ export const MENUS_FAIXA = {
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */
 /* v0.6.108: campos de número com setinhas (Layout › Parágrafo do Word) */
 export const NUMEROS_FAIXA = {
+  /* v0.6.118: Layout da Tabela › Tamanho da Célula */
+  alturaLinhaDoc: { nome: 'Altura da linha', rotulo: 'Altura', cmd: 'tabelaDoc.altura', valor: 'valor.alturaLinhaDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 55, dica: 'Altura|A altura mínima das linhas escolhidas (em cm; 0 volta ao automático).' },
+  larguraColDoc: { nome: 'Largura da coluna', rotulo: 'Largura', cmd: 'tabelaDoc.largura', valor: 'valor.larguraColDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0.1, max: 55, dica: 'Largura|A largura das colunas escolhidas (em cm).' },
   recuoEsq: { nome: 'Recuo à esquerda', rotulo: 'Esquerda', cmd: 'formatar.recuoEsq', valor: 'valor.recuoEsq', unidade: 'cm', passo: 0.1, casas: 2, min: -10, max: 50, dica: 'Recuo à esquerda|Afasta o parágrafo da margem esquerda (em cm).' },
   recuoDir: { nome: 'Recuo à direita', rotulo: 'Direita', cmd: 'formatar.recuoDir', valor: 'valor.recuoDir', unidade: 'cm', passo: 0.1, casas: 2, min: -10, max: 50, dica: 'Recuo à direita|Afasta o parágrafo da margem direita (em cm).' },
   espAntes: { nome: 'Espaçamento antes', rotulo: 'Antes', cmd: 'formatar.espAntes', valor: 'valor.espAntes', unidade: 'pt', passo: 6, casas: 1, min: 0, max: 1584, dica: 'Espaçamento antes|O espaço em cima do parágrafo (em pontos).' },
