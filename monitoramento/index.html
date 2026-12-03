@@ -1140,7 +1140,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.4';
+const VERSAO = '0.7.5';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -5967,7 +5967,13 @@ function desAplica(F, alvo) {
 const _mostrarDes = mostrar; mostrar = function (dir) { const r = _mostrarDes.apply(this, arguments); setTimeout(desGuarda, 0); return r; };
 
 /* ===== pivcw.js ===== */
-/* Monitoramento · pivcw.js — v0.7.4 · o pivô das áreas que vêm do Cwork. Prefixo: pc.
+/* Monitoramento · pivcw.js — v0.7.5 · o pivô das áreas que vêm do Cwork. Prefixo: pc.
+   v0.7.5 (com o Cwork v0.6.71; questionário de 03/12 10:3x, todas as recomendadas): a ligação parte↔talhão vai para a nuvem.
+   O pivô novo grava `partes [{k, rumo0, rumo1, tal}]` (tal = id do talhão do Cwork, '' em pousio); o Ligar grava o tal da parte
+   no pivô (só o Líder ou o Administrador gravam pivô); o talhão que o Cwork cadastrou com `monParte {pivoId, k}` (pergunta "Já
+   está desenhado no Monitoramento?") e o talhão que outro aparelho ligou ganham o desenho sozinhos (pcAutoLiga), sem
+   escrever por cima de um desenho feito à mão. A porta versão 3 traz `irPara` (abre Cadastros no Cwork) e `alvo` (o Cwork pede
+   para abrir um talhão aqui: pcAlvo).
    v0.7.4 (relato do Elias, 02/12 06:35: "só tenho 2 talhões plantados … um quadrante são 4 partes, 2 plantadas e 2 em pousio que nem estão
    cadastradas no Cwork"): o pivô aceita de 1 a 12 partes (+/−), com ou sem talhão do Cwork. Parte sem talhão = "Em pousio (sem talhão no
    Cwork)": só no desenho do pivô (documento `pivos`, campo semTalhao), em cinza, fora das listas de monitorar; o Monitoramento não cadastra
@@ -6011,8 +6017,8 @@ const pcTemSem = () => PF.pt.some(x => !x.tal);
 const pcPorta = () => (Mon.op && Mon.op.ponte) || null;
 const pcPodeIr = () => { const pc = pcPorta(); return !!(pc && typeof pc.irPara === 'function'); };
 const pcIrBotao = pivo => pcPodeIr() ? '<button class="btn" data-act="pcIr" data-v="' + esc(pivo) + '" style="margin-top:8px">' + ico('dir') + 'Abrir Cadastros no Cwork</button>' : '';
-function pcIr(pivo) { try { pcPorta().irPara('cadastros', { pivo }); } catch (e) { toast('Não consegui abrir o Cwork daqui. Abra Coletas › Cadastros por lá.'); } }
-const pcAvisoHTML = () => '<div class="aviso C" id="pf-cw"' + (pcTemSem() ? '' : ' hidden') + '>O Monitoramento não cadastra talhão. A parte em pousio fica só no desenho do pivô (em cinza no mapa, depois de salvar). Para cadastrar o talhão, abra o Cwork, em Coletas › Cadastros, com o pivô ' + esc(PF.nome) + '; depois, em Talhões, toque na parte e escolha Ligar a um talhão do Cwork.' + pcIrBotao(PF.nome) + '</div>';
+function pcIr(v) { const a = /^sem:/.test(v) ? (D.pousio || []).find(x => x.id === v) : null; const d = a ? { pivo: a.pivo, pivoId: a.pivoId, k: +v.split(':').pop() } : { pivo: v }; try { pcPorta().irPara('cadastros', d); } catch (e) { toast('Não consegui abrir o Cwork daqui. Abra Coletas › Cadastros por lá.'); } }
+const pcAvisoHTML = () => '<div class="aviso C" id="pf-cw"' + (pcTemSem() ? '' : ' hidden') + '>O Monitoramento não cadastra talhão. A parte em pousio fica só no desenho do pivô (em cinza no mapa, depois de salvar). Depois de salvar o pivô, cadastre o talhão no Cwork (Coletas › Cadastros › Novo talhão) e escolha a parte em "Já está desenhado no Monitoramento?": ele ganha o lugar sozinho.' + pcIrBotao(PF.nome) + '</div>';
 /* talhões do pivô, ainda sem lugar no mapa, que nenhuma parte escolheu: ficam sem lugar até serem ligados (aviso, não impede salvar) */
 const pcFora = () => { const us = {}; PF.pt.slice(0, PF.n).forEach(x => { if (x.tal) us[x.tal] = 1; }); return pcTalhoes(PF.nome).filter(t => !us[t.id] && (!t.geo || pcSolto(t))); };
 const pcForaHTML = () => { const f = pcFora(); return '<div class="aviso C" id="pf-fora"' + (f.length ? '' : ' hidden') + '>' + (f.length ? f.map(t => esc(t.codigo)).join(', ') + (f.length > 1 ? ' não estão em nenhuma parte e ficam' : ' não está em nenhuma parte e fica') + ' sem lugar no mapa até ' + (f.length > 1 ? 'serem ligados' : 'ser ligado') + '. Aumente o número de partes ou escolha em outra parte.' : '') + '</div>'; };
@@ -6046,7 +6052,7 @@ async function pcSalva() {
   const cen = [+PF.cen[0].toFixed(6), +PF.cen[1].toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), agora = new Date().toISOString(), quem = usuario();
   const sem = []; PF.pt.slice(0, PF.n).forEach((x, k) => { if (!x.tal) sem.push({ k, rumo0: Math.round(partes[k].rumo0 * 10) / 10, rumo1: Math.round(partes[k].rumo1 * 10) / 10 }); }); /* v0.7.4: a parte sem talhão só existe no desenho do pivô */
   const cult = (PF.pt.map(x => pcTal(x.tal)).find(t => t && pcNorm(t.cultura) !== POUSIO) || {}).cultura || ''; /* revisor 13 */
-  const nome = PF.nome, pv = Promise.resolve(DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: cult, semTalhao: sem, criadoEm: agora, criadoPor: quem }, 'Pivô ' + PF.nome));
+  const nome = PF.nome, pv = Promise.resolve(DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: cult, semTalhao: sem, partes: PF.pt.slice(0, PF.n).map((x, k) => ({ k, rumo0: Math.round(partes[k].rumo0 * 10) / 10, rumo1: Math.round(partes[k].rumo1 * 10) / 10, tal: x.tal || '' })), criadoEm: agora, criadoPor: quem }, 'Pivô ' + PF.nome));
   const r = await Promise.race([pv.then(() => 'ok', e => e || new Error('recusou')), new Promise(ok => setTimeout(() => ok('espera'), 6000))]);
   if (r === 'espera') pv.catch(e => { const c = (e && e.code) || ''; toast('A nuvem recusou o pivô ' + nome + (c === 'permission-denied' ? ' (falta colar as regras no Firebase)' : '') + '. Os talhões ficaram com o desenho; depois de resolver, faça o pivô de novo em Mais › Novo pivô.'); }); /* revisor 2 */
   if (r !== 'ok' && r !== 'espera') { const c = (r && r.code) || ''; volta(c === 'permission-denied' ? 'A nuvem recusou o pivô: falta colar as regras do Monitoramento no Firebase. Nada foi salvo.' : c === 'so-lider' ? NV_SO_LIDER_TXT + '.' : 'O pivô não foi salvo: ' + ((r && r.message) || 'tente de novo') + '.'); return; }
@@ -6064,13 +6070,17 @@ async function pcSalva() {
 
 /* v0.7.4 · as partes do pivô sem talhão no Cwork viram "áreas de pousio" no desenho (cinza, fora das listas de monitorar).
    Uma parte deixa de ser "sem talhão" quando algum talhão (mesmo desativado) ganha o desenho dela (pivoGeo com o mesmo pivô e ângulo, comparado em círculo: 359,9 e 0 são o mesmo corte). */
-const pcLigada = (p, x) => D.talhoes.some(t => t.pivoGeo && t.pivoGeo.pivoId === p.id && (d => Math.min(d, 360 - d) < 0.2)(Math.abs(t.pivoGeo.rumo0 - x.rumo0) % 360));
+const pcMesmoCorte = (a, b) => (d => Math.min(d, 360 - d) < 0.2)(Math.abs(a - b) % 360);
+/* v0.7.5: as partes que o pivô conhece na nuvem: `partes` (pivô feito na v0.7.5 em diante, todas) ou `semTalhao` (v0.7.4, só as de pousio) */
+const pcPartesPivo = p => (Array.isArray(p && p.partes) ? p.partes : Array.isArray(p && p.semTalhao) ? p.semTalhao : []).filter(x => x && x.rumo0 != null && x.rumo1 != null);
+/* ligada: a nuvem diz qual talhão (tal), o Cwork cadastrou um talhão para ela (monParte) ou um talhão deste aparelho tem o desenho dela */
+const pcLigada = (p, x) => !!(x.tal && pcTal(x.tal)) || D.talhoes.some(t => (t.monParte && t.monParte.pivoId === p.id && +t.monParte.k === +x.k && (!t.geo || t.geoFonte === 'pivo')) || /* revisor D: com desenho à mão, a parte continua cinza */ (t.pivoGeo && t.pivoGeo.pivoId === p.id && pcMesmoCorte(t.pivoGeo.rumo0, x.rumo0)));
 function areasSemTalhao() {
   const r = [];
   (D.pivos || []).forEach(p => {
-    const R = +(p.raioM || p.raio) || 0; if (!Array.isArray(p.semTalhao) || !p.centro || !(R > 0)) return;
-    p.semTalhao.forEach(x => {
-      if (!x || x.rumo0 == null || x.rumo1 == null || pcLigada(p, x)) return;
+    const R = +(p.raioM || p.raio) || 0; if (!p.centro || !(R > 0)) return;
+    pcPartesPivo(p).forEach(x => {
+      if (pcLigada(p, x)) return;
       const poly = Geo.setor(p.centro, R, x.rumo0, x.rumo1, 6);
       r.push({ id: 'sem:' + p.id + ':' + x.k, nome: p.nome + ' · parte ' + (x.k + 1), tipo: 'setor', pivoId: p.id, rumo0: x.rumo0, rumo1: x.rumo1, poly, aneis: [poly], ha: 0, haDig: 0, haDesenho: 0, util: null, semCult: null, ruas: [], hectares: 0,
         cultura: 'Pousio', variedade: '', metodologia: 'padrao', prazoDias: 7, fazenda: '', pivo: p.nome, encerrado: true, pousio: true, semTalhao: true });
@@ -6087,8 +6097,8 @@ function pcLigarAbre(id) {
   const a = (D.pousio || []).find(x => x.id === id && x.semTalhao); if (!a) return;
   const l = pcCandidatos(a); PCL.id = id; PCL.tal = l.length === 1 ? l[0].id : ''; /* só um candidato: já vem escolhido; vários: a pessoa escolhe */
   const corpo = l.length
-    ? '<p class="dica">' + esc(a.nome) + ' está em pousio, só no desenho. Escolha o talhão do Cwork que fica com este lugar no mapa. O desenho fica guardado neste aparelho.</p>' + ddHTML('psl', 'Talhão do Cwork', (l.length > 1 ? [['', 'Escolha o talhão']] : []).concat(l.map(t => [t.id, t.codigo])), PCL.tal, { aria: 'Talhão do Cwork' }) + '<p class="dica" id="psl-inf">' + pcInfoTal(PCL.tal) + '</p>'
-    : '<div class="aviso C">Nenhum talhão do ' + esc(a.pivo) + ' no Cwork está esperando lugar no mapa. Para cadastrar, abra o Cwork, em Coletas › Cadastros, com o pivô ' + esc(a.pivo) + '. Depois volte aqui e ligue esta parte.' + pcIrBotao(a.pivo) + '</div>';
+    ? '<p class="dica">' + esc(a.nome) + ' está em pousio, só no desenho. Escolha o talhão do Cwork que fica com este lugar no mapa.</p>' + ddHTML('psl', 'Talhão do Cwork', (l.length > 1 ? [['', 'Escolha o talhão']] : []).concat(l.map(t => [t.id, t.codigo])), PCL.tal, { aria: 'Talhão do Cwork' }) + '<p class="dica" id="psl-inf">' + pcInfoTal(PCL.tal) + '</p>'
+    : '<div class="aviso C">Nenhum talhão do ' + esc(a.pivo) + ' no Cwork está esperando lugar no mapa. Cadastre no Cwork, em Coletas › Cadastros › Novo talhão, e escolha ' + esc(a.nome) + ' em "Já está desenhado no Monitoramento?": o talhão novo ganha este lugar sozinho.' + pcIrBotao(a.id) + '</div>';
   sheet('gsh2', '<div class="grip"></div><div class="sh-h"><h2>Ligar a um talhão do Cwork</h2></div><div class="sh-b" style="display:flex;flex-direction:column;gap:12px">' + corpo + '</div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">' + (l.length ? 'Cancelar' : 'Fechar') + '</button>' + (l.length ? '<button class="btn pr" data-act="psLiga">' + ico('check') + 'Ligar</button>' : '') + '</div></div>');
 }
 const pcInfoTal = id => { const t = pcTal(id); return t ? esc(capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') + ' (do Cwork)' : ''; };
@@ -6099,9 +6109,66 @@ async function pcLigarOk() {
   if (!pcCandidatos(a).some(c => c.id === t.id)) { voltar(); toast('O ' + t.codigo + ' já tem lugar no mapa. Abra a parte de novo.'); return; } /* ficou ligado em outro lugar enquanto a janela estava aberta */
   const poly = Geo.setor(p.centro, +(p.raioM || p.raio), a.rumo0, a.rumo1, 6).map(q => [+q[0].toFixed(6), +q[1].toFixed(6)]), agora = new Date().toISOString();
   voltar();
-  try { await DB.col('talhoes').update(t.id, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: usuario(), geoP: 6, pivoGeo: { pivoId: p.id, rumo0: a.rumo0, rumo1: a.rumo1 } }, 'Lugar do ' + t.codigo); toast(t.codigo + ' ganhou o lugar da ' + a.nome.replace(/^.* · /, '') + ' no mapa'); }
-  catch (e) { toast('Não deu para ligar ao ' + t.codigo + ': ' + ((e && e.message) || 'tente de novo')); }
+  try { await DB.col('talhoes').update(t.id, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: usuario(), geoP: 6, pivoGeo: { pivoId: p.id, rumo0: a.rumo0, rumo1: a.rumo1 } }, 'Lugar do ' + t.codigo); }
+  catch (e) { toast('Não deu para ligar ao ' + t.codigo + ': ' + ((e && e.message) || 'tente de novo')); return; }
+  const parte = a.nome.replace(/^.* · /, ''), k = +a.id.split(':').pop();
+  /* v0.7.5: a ligação vai para a nuvem (outros aparelhos e o Cwork ficam sabendo); só o Líder ou o Administrador gravam pivô */
+  if (!Mon.nuvem || !Mon.lider) { toast(t.codigo + ' ganhou o lugar da ' + parte + ' neste aparelho. ' + (Mon.nuvem ? 'Só o Líder ou o Administrador gravam a ligação na nuvem: em outro aparelho a parte ainda aparece sem talhão.' : '')); return; }
+  try { let fresco = null; try { fresco = await DB.col('pivos').get(p.id); } catch (e) {} /* revisor A: lê o pivô de novo na nuvem antes de regravar a lista (outra ligação pode ter chegado) */
+    await DB.col('pivos').update(p.id, { partes: pcPartesComTal(fresco || p, k, t.id) }, 'Ligação da ' + parte + ' do ' + p.nome); toast(t.codigo + ' ganhou o lugar da ' + parte + ' no mapa'); }
+  catch (e) { toast(t.codigo + ' ganhou o lugar da ' + parte + ' neste aparelho, mas a nuvem recusou a ligação' + (((e && e.code) || '') === 'permission-denied' ? ' (falta colar as regras no Firebase)' : '') + '.'); }
 }
+/* v0.7.5: a lista de partes do pivô com o talhão da parte k marcado (o pivô da v0.7.4 só conhecia as partes em pousio) */
+const pcPartesComTal = (p, k, tal) => pcPartesPivo(p).map(x => ({ k: +x.k, rumo0: x.rumo0, rumo1: x.rumo1, tal: +x.k === +k ? tal : (x.tal || '') }));
+/* v0.7.5 · ligar sozinho: talhão sem desenho (ou com desenho solto, de um pivô que não existe) que o Cwork cadastrou para uma parte
+   (monParte) ou que outro aparelho ligou (partes[].tal) ganha o desenho da parte. Nunca escreve por cima de desenho feito à mão. */
+const PCA = { rodando: false, tentou: {} };
+function pcAutoAlvos() {
+  const r = [];
+  D.talhoes.forEach(t => {
+    if (t.geo && !(pcSolto(t) && t.geoFonte === 'pivo')) return; /* revisor C: desenho à mão nunca é trocado, nem com um pivoGeo antigo */
+    let p = null, x = null;
+    if (t.monParte && t.monParte.pivoId) { p = pivo(t.monParte.pivoId); x = p && pcPartesPivo(p).find(y => +y.k === +t.monParte.k); }
+    if (!x) (D.pivos || []).some(q => { const y = pcPartesPivo(q).find(z => z.tal === t.id); if (y) { p = q; x = y; } return !!y; });
+    const ocupada = p && x && D.talhoes.some(o => o.id !== t.id && o.geo && o.pivoGeo && o.pivoGeo.pivoId === p.id && pcMesmoCorte(o.pivoGeo.rumo0, x.rumo0)); /* revisor B: a parte já tem outro talhão neste aparelho: não sobrepõe */
+    if (p && x && !ocupada && p.centro && +(p.raioM || p.raio) > 0 && !PCA.tentou[t.id + '|' + p.id + '|' + x.k]) r.push({ t, p, x });
+  });
+  return r;
+}
+function pcAutoLiga() {
+  if (!Mon.ponte || PCA.rodando) return; const l = pcAutoAlvos(); if (!l.length) return;
+  PCA.rodando = true; const agora = new Date().toISOString();
+  (async () => {
+    let n = 0;
+    for (const { t, p, x } of l) {
+      PCA.tentou[t.id + '|' + p.id + '|' + x.k] = 1; /* uma tentativa por talhão e parte nesta abertura (sem voltas sem fim) */
+      const poly = Geo.setor(p.centro, +(p.raioM || p.raio), x.rumo0, x.rumo1, 6).map(q => [+q[0].toFixed(6), +q[1].toFixed(6)]);
+      try { await DB.col('talhoes').update(t.id, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: usuario() || 'Cwork', geoP: 6, pivoGeo: { pivoId: p.id, rumo0: x.rumo0, rumo1: x.rumo1 } }, 'Lugar do ' + t.codigo); n++; }
+      catch (e) { console.warn('ligar sozinho', t.codigo, e); }
+    }
+    PCA.rodando = false;
+    if (n) toast(n === 1 ? l[0].t.codigo + ' ganhou sozinho o lugar da parte ' + (+l[0].x.k + 1) + ' do ' + l[0].p.nome + ' no mapa' : plural(n, 'talhão ganhou', 'talhões ganharam') + ' sozinhos o lugar das partes dos pivôs');
+    if (pcAutoAlvos().length) pcAutoLiga();
+  })();
+}
+/* v0.7.5 · o Cwork pediu para abrir um talhão (ícone com a forma, no Cadastro de talhões do Cwork) */
+function pcAlvo(a) {
+  const id = a && a.talhao; if (!id) return;
+  const vai = (n) => {
+    const t = D.talhoes.find(x => x.id === id);
+    if (!t) { if (n < 20) setTimeout(() => vai(n + 1), 500); else toast('Este talhão ainda não chegou do Cwork. Confira a internet.'); return; }
+    /* revisor F: janela aberta com algo digitado não fecha sem a pessoa */
+    if ([...document.querySelectorAll('.open input, .open textarea')].some(e => e.type !== 'checkbox' && e.type !== 'radio' && e.type !== 'hidden' && String(e.value || '').trim())) { toast('Termine ou feche a janela aberta e toque de novo no ícone do talhão no Cwork.'); return; }
+    while (layers.length) layers.pop()(); /* fecha gavetas e listas abertas; as telas de baixo continuam na pilha (o Voltar volta para elas) */
+    if (S.stack.length > 1 && S.stack[S.stack.length - 1].t === 'talDet') { S.stack.pop(); mostrar(-1); } /* revisor H: pedidos seguidos não empilham detalhes */
+    const top = S.stack[S.stack.length - 1];
+    if (!t.geo) { go('talDet', { id }); return; }
+    if (!top || top.t !== 'tals') go('tals', { sel: id });
+    setTimeout(() => { try { talEscolhe(id, true); } catch (e) {} }, 400);
+  };
+  vai(0);
+}
+function pcOuveAlvo() { const pc = pcPorta(); if (!pc || typeof pc.alvo !== 'function') return; try { const off = pc.alvo(a => { try { pcAlvo(a); } catch (e) { console.warn('alvo', e); } }); window.addEventListener('pagehide', () => { try { if (typeof off === 'function') off(); } catch (e) {} }); } catch (e) { console.warn('alvo', e); } }
 
 /* ===== copia.js ===== */
 /* Monitoramento · copia.js — cópia de segurança do que ainda não foi para a nuvem (v0.6.4, 23/11/2026). Prefixo: Copia.
@@ -6728,9 +6795,9 @@ async function iniciar(op) {
   if (op.usuario) D.cfg.usuario = op.usuario;
   /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
   if (Mon.modoLocal && !Mon.ponte) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
-  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); D.cfgTem = !!g; /* v0.7.2: nvCfg */ } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = pcPousioTodo(); /* v0.6.25 · v0.7.4: com as partes do pivô sem talhão */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
+  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); D.cfgTem = !!g; /* v0.7.2: nvCfg */ } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = pcPousioTodo(); if (Mon.ponte) setTimeout(pcAutoLiga, 0); /* v0.6.25 · v0.7.4: com as partes do pivô sem talhão */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
-  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); tiraAbertura(); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
+  $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); if (Mon.ponte) setTimeout(pcOuveAlvo, 300); /* v0.7.5 */ tiraAbertura(); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
   SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria(), saiu: () => refCaixa() }); SAIDA.reenviar();

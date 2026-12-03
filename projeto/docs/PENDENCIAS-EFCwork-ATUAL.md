@@ -2,19 +2,23 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 03/12/2026 10:xx · no ar: Cwork v0.6.70 + Monitoramento v0.7.4 + Vértice (outra conversa). **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 03/12/2026 13:xx · no ar: Cwork v0.6.71 + Monitoramento v0.7.5 + Vértice v0.6.110; Cwork v0.6.71 + Monitoramento v0.7.5 publicada (03/12 12:2x). **Esta é a lista CURTA: só o que ainda falta.**
 
-## 0. Agora · v0.7.4 pivô com partes livres (ITENS 603 a 611 aprovados, PUBLICADA 03/12)
-- [x] Página da v0.7.4 respondida (603 a 611 aprovados, 03/12 10:1x) e PUBLICADA.
-- [ ] ITEM 611 APROVADO · PRÓXIMA TAREFA: Cwork v0.6.71 · pergunta "já está dimensionado?" no cadastro de talhão + ícone-direcionador que leva ao Monitoramento + `irPara` na porta. Elias pode mandar a foto do ícone. Mexe no Cwork.
-- [ ] Anotados do revisor da v0.7.4 (limites aceitos): a ligação parte↔talhão fica só no aparelho até a v0.7.6 (outro aparelho vê "sem talhão" e a lista de Ligar pode oferecer talhão já ligado); não existe "desligar"; talhão redesenhado com outro ângulo ou desativado ainda conta como ligado; `semTalhao` do pivô não é limpo (o pivô em nuvem não se edita dentro do Cwork); o formato de `irPara` não está combinado com o Cwork.
+## 0. Agora · Cwork v0.6.71 + Monitoramento v0.7.5 (ITENS 612 a 621 aprovados, PUBLICADA 03/12)
+- [x] Página respondida (612 a 621 aprovados, 03/12 12:13) e PUBLICADA.
+- [ ] Elias: no celular, Novo talhão com uma parte de um pivô de verdade e conferir o desenho no Monitoramento (depois de colar as regras).
+- [ ] Grok: `ROTEIRO-GROK-Cwork-v0.6.71-Monitoramento-v0.7.5.md` (o passo 10 é o segundo aparelho).
+- [ ] NÃO provado: Firebase de verdade com `monParte` (sv2_talhoes) e `partes` (mon_pivos); as regras não têm lista de campos, então não precisam mudar. Também não provado: dois Líderes cadastrando na mesma parte ao mesmo tempo (sem trava na nuvem); celular real.
+- [ ] Anotados do revisor da v0.7.5: no Cwork, um talhão com monParte desenhado à mão ainda mostra a fatia no ícone; o pivô da v0.7.4 (só `semTalhao`) não sabe das partes ligadas antes desta versão; o ícone só sabe a forma de talhões de pivô até a v0.7.7.
+- [x] v0.7.4 publicada (c5038aa, 03/12 10:2x). [x] Vértice v0.6.110: a outra conversa já publicou (bd7c007).
+- [ ] Anotados do revisor da v0.7.4 (limites aceitos): [resolvido na v0.7.5 para o Líder: a ligação vai para a nuvem; quem não é Líder liga só no aparelho]; não existe "desligar"; talhão redesenhado com outro ângulo ou desativado ainda conta como ligado; `semTalhao` do pivô não é limpo (o pivô em nuvem não se edita dentro do Cwork); o formato de `irPara` não está combinado com o Cwork.
 - [ ] NÃO provado na v0.7.4: regras do Firebase aceitando `semTalhao` em `mon_pivos`; `irPara` num Cwork de verdade; celular real.
 - [ ] Pedido do Elias (06:02): varredura do método "sem cara de IA" nas telas (decidir quando e como por questionário).
 - [ ] Elias, pelo PC: colar `REGRAS-FIRESTORE-EFCwork-v0.6.70-PROPOSTA.txt` e os 7 testes do `GUIA-SIMULADOR-v0.6.70.md`. Sem isso o Monitoramento no Cwork diz "A nuvem recusou" e o pivô novo não salva (nada fica pela metade).
 - [ ] No celular: Novo pivô com os pivôs de verdade (acertar o raio na etapa 1); conferir a mira no zoom máximo.
 - [ ] Grok: `ROTEIRO-GROK-Monitoramento-v0.7.4.md`, depois `ROTEIRO-GROK-Monitoramento-v0.7.3.md`, v0.7.2, v0.7.0 e abertura v0.6.69.
 - [ ] Anotados do revisor da v0.7.3 (decidir por questionário se quiser): último lugar visto pode não mostrar talhão; lista de pivôs antes de a nuvem responder pode repetir; tocar só nos botões de fora do mapa não conta como "mexeu".
-- [ ] PRÓXIMA (decidida 02/12 ~09:0x): Cwork v0.6.71 · pergunta e ícone. DEPOIS (ordem a decidir por questionário): v0.7.5 · fotos em registro próprio (`FOTOS-v0.7.5-em-andamento.patch`); v0.7.6 · cadastro e desenho na nuvem; limpeza dos dados de teste.
+- [ ] DEPOIS (ordem a decidir por questionário): v0.7.6 · fotos em registro próprio (`FOTOS-v0.7.6-em-andamento.patch`); v0.7.7 · cadastro e desenho na nuvem; limpeza dos dados de teste.
 - [ ] Anotado pelo revisor da v0.7.2: cada abertura baixa todas as visitas com fotos (resolve na v0.7.5); pragas iguais de dois Líderes podem repetir; o que a conta de teste grava aparece para todos; visita real com lista dentro de lista não provada.
 
 ## A. Para a conversa do Vértice (o Elias leva)

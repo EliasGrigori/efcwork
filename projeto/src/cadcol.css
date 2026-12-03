@@ -5,3 +5,9 @@
 .cc-rj>div:last-child{border-bottom:0}
 .cc-rj small{color:var(--tx2);margin-left:6px}
 .cc-rj b{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* v0.6.71 · o ícone com a forma da área, ao lado do código (monliga.js) */
+.ml-cel{display:inline-flex;align-items:center;gap:6px}
+.bt.ml-ir{color:var(--a)}
+.ml-cel .bt.ml-ir{width:32px;height:32px;min-height:32px} /* na tabela, do tamanho da linha; no detalhe, igual aos outros ícones do cabeçalho */
+.bt.ml-ir svg{width:20px;height:20px}
+@media (pointer:coarse){.ml-cel .bt.ml-ir{width:36px;height:36px;min-height:36px}}

@@ -52,7 +52,7 @@ function ccTela(t) {
   const base = { id: 'cc-' + v, titulo: CC_VISTAS.find(x => x[0] === v)[1], unidade: um[2], unidade1: um[1], linhas: l, aoClicar: id => ccAbre(v, id), vazio: 'Nada cadastrado com este filtro.',
     antesIcones: ccPode() && v === 'analises' ? ccIcBt('cc-reaj', 'ajuste', 'Reajustar preços') : '' };
   const cols = {
-    talhoes: [{ k: 'cod', rot: 'Código', v: x => x.codigo || '', cls: 'forte', fixa: true }, { k: 'faz', rot: 'Fazenda', v: x => { const f = pgFazenda(x.codigo); return f ? f.nome || f.prefixo : ''; } }, { k: 'piv', rot: 'Pivô', v: x => x.pivo || '' },
+    talhoes: [{ k: 'cod', rot: 'Código', v: x => x.codigo || '', cls: 'forte', fixa: true, html: x => '<span class="ml-cel">' + mlBotao(x) + '<span>' + esc(x.codigo || '') + '</span></span>' }, /* v0.6.71: o ícone com a forma (monliga.js) */ { k: 'faz', rot: 'Fazenda', v: x => { const f = pgFazenda(x.codigo); return f ? f.nome || f.prefixo : ''; } }, { k: 'piv', rot: 'Pivô', v: x => x.pivo || '' },
       { k: 'cul', rot: 'Cultura', v: x => x.cultura || '' }, { k: 'var', rot: 'Variedade', v: x => x.variedade || '' }, { k: 'ha', rot: 'Hectares', tipo: 'num', dec: 2, v: x => Number(x.hectares) || 0, total: true },
       { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }],
     analises: [{ k: 'mat', rot: 'Material', v: x => CC_MAT_TXT(x.tipo) }, { k: 'nm', rot: 'Análise', v: x => x.nome || '', cls: 'forte' }, { k: 'lab', rot: 'Laboratório', v: x => x.lab || '' }, { k: 'vl', rot: 'Valor', tipo: 'num', v: x => Number(x.valor) || 0, html: x => esc(brl(x.valor)) }, { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }],
@@ -92,13 +92,13 @@ function ccGaveta(v, id) {
     av = x.noCad ? '' : lcAv('Este laboratório aparece nas análises mas não está na lista de laboratórios. Salvar o cadastro o põe na lista.', 'wa'); }
   else if (v === 'tipos') { tit = x.nome; rows = [['Gera amostras de', pgGera(x.nome).map(CC_MAT_TXT).join(' + ')], ['Pontos por ha', x.pontosPorHa ? String(x.pontosPorHa) : ''], ['Situação', ccSit(x) + ccMot(x)]]; }
   else if (v === 'fazendas') { tit = x.nome || x.prefixo; rows = [['Unidade', x.unidade === 'filial' ? 'Filial' : 'Matriz'], ['CNPJ', x.cnpj], ['Endereço', x.end], ['Bairro', x.bairro], ['Cidade', [x.cidade, x.uf].filter(Boolean).join(' · ')], ['CEP', x.cep], ['Contato', x.contato], ['Talhões ativos', String((S.talhoes || []).filter(t => t.ativo !== false && (pgPartes(t.codigo) || {}).prefixo === x.prefixo).length)], ['Situação', ccSit(x) + ccMot(x)]]; }
-  const cab = ccPode() ? ccIcBt('cc-editar', 'lapis', 'Editar o cadastro', v + '|' + id) + (ccAtivo(x) ? '' : ccIcBt('cc-reativar', 'recontar', 'Reativar', v + '|' + id)) : '';
+  const cab = (v === 'talhoes' ? mlBotao(x) : '') + (ccPode() ? ccIcBt('cc-editar', 'lapis', 'Editar o cadastro', v + '|' + id) + (ccAtivo(x) ? '' : ccIcBt('cc-reativar', 'recontar', 'Reativar', v + '|' + id)) : '');
   return { ico: ico, sub: sub, titulo: tit, pill: ccPill(x), cabAcoes: cab, lixeira: ccPode() && ccAtivo(x) ? { act: 'cc-desat', id: v + '|' + id, titulo: 'Desativar' } : null, corpo: gvCampos(rows.filter(r => r[1])) + av };
 }
 
 /* ---------- formulários ---------- */
 function ccNovo() { if (!ccPode()) return; const v = S.ccVista;
-  const f = { talhoes: { codigo: '', pivo: '', hectares: '', cultura: '', variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '' }, analises: { tipo: 'SOLO', nome: '', sigla: '', lab: '', valor: '' },
+  const f = { talhoes: { mparte: '', codigo: '', pivo: '', hectares: '', cultura: '', variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '' }, analises: { tipo: 'SOLO', nome: '', sigla: '', lab: '', valor: '' },
     labs: Object.assign({ nome: '', prazo: '', modelo: 'simples' }, CC_END0), tipos: { nome: '', gera: { SOLO: '1' }, pontosPorHa: '' }, fazendas: Object.assign({ prefixo: '', nome: '', unidade: 'matriz' }, CC_END0) }[v];
   if (f) lcAbrir(Object.assign({ k: 'ccEd', v: v, id: '' }, f));
 }
@@ -134,7 +134,7 @@ function ccEndLe(f) {
 LC_FORM.ccEd = f => {
   const novo = !f.id, v = f.v, dois = h => '<div class="fm-g cl-fm2">' + h + '</div>'; let c = lcMsg(), tit = '';
   if (v === 'talhoes') { tit = novo ? 'Novo talhão' : 'Editar ' + f.codigo; const tl = S.talhoes || [];
-    c += apPasso(1, 'O talhão') + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : ccFixo('Código', f.codigo)) + lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo)))) +
+    c += apPasso(1, 'O talhão') + mlPerguntaHTML(f) + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : ccFixo('Código', f.codigo)) + (f.mparte ? ccFixo('Pivô', f.pivo) : lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo))))) +
       dois(lcBl('Cultura', lcIn('cultura', f.cultura, ' maxlength="30" list="cc-dl-cul" placeholder="ex.: MAMÃO"') + ccDl('cc-dl-cul', tl.map(t => t.cultura))) + lcBl('Variedade', lcIn('variedade', f.variedade, ' maxlength="30" list="cc-dl-var" placeholder="ex.: TAINUNG"') + ccDl('cc-dl-var', tl.map(t => t.variedade)))) +
       lcBl('Hectares', lcIn('hectares', f.hectares, ' inputmode="decimal" placeholder="ex.: 4,5"')) +
       apPasso(2, 'Pontos por hectare', 'só se este talhão for diferente do tipo de coleta') + '<div class="fm-g cc-fm3">' + lcBl('Solo', lcIn('ptsSolo', f.ptsSolo, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Folha', lcIn('ptsFolha', f.ptsFolha, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Fruta', lcIn('ptsFruta', f.ptsFruta, ' inputmode="decimal" placeholder="do tipo"')) + '</div>'; }
@@ -169,9 +169,11 @@ function ccOk() {
     if (pts.some(p => p[1] !== null && (isNaN(p[1]) || p[1] < 0))) return lcErro('Pontos por hectare: um número, ou vazio para usar o do tipo.');
     if (novo && !pgFazenda(cod)) return lcErro('Não há fazenda com o prefixo ' + ((pgPartes(cod) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
     const o = { pivo: ccTxt(f.pivo), hectares: ha, cultura: ccTxt(f.cultura).toUpperCase(), variedade: ccTxt(f.variedade).toUpperCase() }; pts.forEach(p => { o[p[0]] = p[1] || 0; });
+    const mp = novo ? mlConfere(f) : { ok: null }; if (mp.erro) return lcErro(mp.erro); if (mp.ok) { o.monParte = mp.ok; o.pivo = mp.pivo; }
+    if (!novo) { const x0 = ccAchar('talhoes', f.id); if (x0 && x0.monParte) { const pv = mlPivo(x0.monParte.pivoId); if (pv && tbNorm(pv.nome) !== tbNorm(o.pivo)) o.monParte = null; } } /* revisor E: mudou de pivô, deixa de ser a parte do desenho */ /* v0.6.71: "Já está desenhado no Monitoramento?" */
     if (!lcTravar()) return;
     if (novo) { const id = Data.novoId('sv2_talhoes'); Object.assign(o, { codigo: cod, ativo: true, criadoEm: nowISO(), criadoPor: S.user.id });
-      Audit.log({ acao: 'criar_cadastro', entidade: 'talhao', entidadeId: id, resumo: 'Cadastrou o talhão ' + cod }); lcGrava([Data.col('sv2_talhoes').set(id, o)], 'Talhão cadastrado.', volta(id)); }
+      Audit.log({ acao: 'criar_cadastro', entidade: 'talhao', entidadeId: id, resumo: 'Cadastrou o talhão ' + cod + (o.monParte ? ' (parte ' + (o.monParte.k + 1) + ' do ' + o.pivo + ', desenhada no Monitoramento)' : '') }); lcGrava([Data.col('sv2_talhoes').set(id, o)], 'Talhão cadastrado.', volta(id)); }
     else { Audit.log({ acao: 'editar_cadastro', entidade: 'talhao', entidadeId: f.id, resumo: 'Alterou o talhão ' + f.codigo }); f.volta = null; lcGrava([Data.col('sv2_talhoes').update(f.id, o)], 'Talhão salvo.', volta(f.id)); }
   } else if (v === 'analises') {
     const nome = ccTxt(f.nome).toUpperCase(), vl = ccNum(f.valor), x = novo ? null : ccAchar(v, f.id);
@@ -265,6 +267,7 @@ function ccReajOk() {
 DD_AO.cc = (k, v) => {
   if (k === 'vista') { S.ccVista = v; render(); return; }
   const f = S.fm; if (!f) return; f.sujo = true; f.msg = '';
+  if (k === 'mparte') { mlEscolhe(f, v); gvDesenha(true); return; } /* v0.6.71: a parte do pivô do Monitoramento */
   if (k === 'tipo') f.tipo = v; else if (k === 'lab') f.lab = v; else if (k === 'modelo') f.modelo = v; else if (k === 'unidade') f.unidade = v; else if (k === 'rlab') f.lab = v; else if (k === 'rmat') f.mat = v;
   gvDesenha(true);
 };

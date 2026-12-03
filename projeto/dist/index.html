@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-7nObkRX3T7ZaGF2q/Q0RdInvDhvkVZCwf0bfkLY1hiw=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-i3SKEjE+iPKpWK0a4Htp2TovEXq8pZgYHo4krRJ/EQ0=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -1250,6 +1250,12 @@ div.cb-hc{cursor:default}
 .cc-rj>div:last-child{border-bottom:0}
 .cc-rj small{color:var(--tx2);margin-left:6px}
 .cc-rj b{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* v0.6.71 · o ícone com a forma da área, ao lado do código (monliga.js) */
+.ml-cel{display:inline-flex;align-items:center;gap:6px}
+.bt.ml-ir{color:var(--a)}
+.ml-cel .bt.ml-ir{width:32px;height:32px;min-height:32px} /* na tabela, do tamanho da linha; no detalhe, igual aos outros ícones do cabeçalho */
+.bt.ml-ir svg{width:20px;height:20px}
+@media (pointer:coarse){.ml-cel .bt.ml-ir{width:36px;height:36px;min-height:36px}}
 
 /* ===== documentos.css ===== */
 /* EFCwork · documentos.css — área Documentos (v0.5). Prefixo dc. Só tokens. */
@@ -2955,7 +2961,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.70';
+const VERSAO = '0.6.71';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -8415,7 +8421,7 @@ function ccTela(t) {
   const base = { id: 'cc-' + v, titulo: CC_VISTAS.find(x => x[0] === v)[1], unidade: um[2], unidade1: um[1], linhas: l, aoClicar: id => ccAbre(v, id), vazio: 'Nada cadastrado com este filtro.',
     antesIcones: ccPode() && v === 'analises' ? ccIcBt('cc-reaj', 'ajuste', 'Reajustar preços') : '' };
   const cols = {
-    talhoes: [{ k: 'cod', rot: 'Código', v: x => x.codigo || '', cls: 'forte', fixa: true }, { k: 'faz', rot: 'Fazenda', v: x => { const f = pgFazenda(x.codigo); return f ? f.nome || f.prefixo : ''; } }, { k: 'piv', rot: 'Pivô', v: x => x.pivo || '' },
+    talhoes: [{ k: 'cod', rot: 'Código', v: x => x.codigo || '', cls: 'forte', fixa: true, html: x => '<span class="ml-cel">' + mlBotao(x) + '<span>' + esc(x.codigo || '') + '</span></span>' }, /* v0.6.71: o ícone com a forma (monliga.js) */ { k: 'faz', rot: 'Fazenda', v: x => { const f = pgFazenda(x.codigo); return f ? f.nome || f.prefixo : ''; } }, { k: 'piv', rot: 'Pivô', v: x => x.pivo || '' },
       { k: 'cul', rot: 'Cultura', v: x => x.cultura || '' }, { k: 'var', rot: 'Variedade', v: x => x.variedade || '' }, { k: 'ha', rot: 'Hectares', tipo: 'num', dec: 2, v: x => Number(x.hectares) || 0, total: true },
       { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }],
     analises: [{ k: 'mat', rot: 'Material', v: x => CC_MAT_TXT(x.tipo) }, { k: 'nm', rot: 'Análise', v: x => x.nome || '', cls: 'forte' }, { k: 'lab', rot: 'Laboratório', v: x => x.lab || '' }, { k: 'vl', rot: 'Valor', tipo: 'num', v: x => Number(x.valor) || 0, html: x => esc(brl(x.valor)) }, { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }],
@@ -8455,13 +8461,13 @@ function ccGaveta(v, id) {
     av = x.noCad ? '' : lcAv('Este laboratório aparece nas análises mas não está na lista de laboratórios. Salvar o cadastro o põe na lista.', 'wa'); }
   else if (v === 'tipos') { tit = x.nome; rows = [['Gera amostras de', pgGera(x.nome).map(CC_MAT_TXT).join(' + ')], ['Pontos por ha', x.pontosPorHa ? String(x.pontosPorHa) : ''], ['Situação', ccSit(x) + ccMot(x)]]; }
   else if (v === 'fazendas') { tit = x.nome || x.prefixo; rows = [['Unidade', x.unidade === 'filial' ? 'Filial' : 'Matriz'], ['CNPJ', x.cnpj], ['Endereço', x.end], ['Bairro', x.bairro], ['Cidade', [x.cidade, x.uf].filter(Boolean).join(' · ')], ['CEP', x.cep], ['Contato', x.contato], ['Talhões ativos', String((S.talhoes || []).filter(t => t.ativo !== false && (pgPartes(t.codigo) || {}).prefixo === x.prefixo).length)], ['Situação', ccSit(x) + ccMot(x)]]; }
-  const cab = ccPode() ? ccIcBt('cc-editar', 'lapis', 'Editar o cadastro', v + '|' + id) + (ccAtivo(x) ? '' : ccIcBt('cc-reativar', 'recontar', 'Reativar', v + '|' + id)) : '';
+  const cab = (v === 'talhoes' ? mlBotao(x) : '') + (ccPode() ? ccIcBt('cc-editar', 'lapis', 'Editar o cadastro', v + '|' + id) + (ccAtivo(x) ? '' : ccIcBt('cc-reativar', 'recontar', 'Reativar', v + '|' + id)) : '');
   return { ico: ico, sub: sub, titulo: tit, pill: ccPill(x), cabAcoes: cab, lixeira: ccPode() && ccAtivo(x) ? { act: 'cc-desat', id: v + '|' + id, titulo: 'Desativar' } : null, corpo: gvCampos(rows.filter(r => r[1])) + av };
 }
 
 /* ---------- formulários ---------- */
 function ccNovo() { if (!ccPode()) return; const v = S.ccVista;
-  const f = { talhoes: { codigo: '', pivo: '', hectares: '', cultura: '', variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '' }, analises: { tipo: 'SOLO', nome: '', sigla: '', lab: '', valor: '' },
+  const f = { talhoes: { mparte: '', codigo: '', pivo: '', hectares: '', cultura: '', variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '' }, analises: { tipo: 'SOLO', nome: '', sigla: '', lab: '', valor: '' },
     labs: Object.assign({ nome: '', prazo: '', modelo: 'simples' }, CC_END0), tipos: { nome: '', gera: { SOLO: '1' }, pontosPorHa: '' }, fazendas: Object.assign({ prefixo: '', nome: '', unidade: 'matriz' }, CC_END0) }[v];
   if (f) lcAbrir(Object.assign({ k: 'ccEd', v: v, id: '' }, f));
 }
@@ -8497,7 +8503,7 @@ function ccEndLe(f) {
 LC_FORM.ccEd = f => {
   const novo = !f.id, v = f.v, dois = h => '<div class="fm-g cl-fm2">' + h + '</div>'; let c = lcMsg(), tit = '';
   if (v === 'talhoes') { tit = novo ? 'Novo talhão' : 'Editar ' + f.codigo; const tl = S.talhoes || [];
-    c += apPasso(1, 'O talhão') + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : ccFixo('Código', f.codigo)) + lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo)))) +
+    c += apPasso(1, 'O talhão') + mlPerguntaHTML(f) + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : ccFixo('Código', f.codigo)) + (f.mparte ? ccFixo('Pivô', f.pivo) : lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo))))) +
       dois(lcBl('Cultura', lcIn('cultura', f.cultura, ' maxlength="30" list="cc-dl-cul" placeholder="ex.: MAMÃO"') + ccDl('cc-dl-cul', tl.map(t => t.cultura))) + lcBl('Variedade', lcIn('variedade', f.variedade, ' maxlength="30" list="cc-dl-var" placeholder="ex.: TAINUNG"') + ccDl('cc-dl-var', tl.map(t => t.variedade)))) +
       lcBl('Hectares', lcIn('hectares', f.hectares, ' inputmode="decimal" placeholder="ex.: 4,5"')) +
       apPasso(2, 'Pontos por hectare', 'só se este talhão for diferente do tipo de coleta') + '<div class="fm-g cc-fm3">' + lcBl('Solo', lcIn('ptsSolo', f.ptsSolo, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Folha', lcIn('ptsFolha', f.ptsFolha, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Fruta', lcIn('ptsFruta', f.ptsFruta, ' inputmode="decimal" placeholder="do tipo"')) + '</div>'; }
@@ -8532,9 +8538,11 @@ function ccOk() {
     if (pts.some(p => p[1] !== null && (isNaN(p[1]) || p[1] < 0))) return lcErro('Pontos por hectare: um número, ou vazio para usar o do tipo.');
     if (novo && !pgFazenda(cod)) return lcErro('Não há fazenda com o prefixo ' + ((pgPartes(cod) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
     const o = { pivo: ccTxt(f.pivo), hectares: ha, cultura: ccTxt(f.cultura).toUpperCase(), variedade: ccTxt(f.variedade).toUpperCase() }; pts.forEach(p => { o[p[0]] = p[1] || 0; });
+    const mp = novo ? mlConfere(f) : { ok: null }; if (mp.erro) return lcErro(mp.erro); if (mp.ok) { o.monParte = mp.ok; o.pivo = mp.pivo; }
+    if (!novo) { const x0 = ccAchar('talhoes', f.id); if (x0 && x0.monParte) { const pv = mlPivo(x0.monParte.pivoId); if (pv && tbNorm(pv.nome) !== tbNorm(o.pivo)) o.monParte = null; } } /* revisor E: mudou de pivô, deixa de ser a parte do desenho */ /* v0.6.71: "Já está desenhado no Monitoramento?" */
     if (!lcTravar()) return;
     if (novo) { const id = Data.novoId('sv2_talhoes'); Object.assign(o, { codigo: cod, ativo: true, criadoEm: nowISO(), criadoPor: S.user.id });
-      Audit.log({ acao: 'criar_cadastro', entidade: 'talhao', entidadeId: id, resumo: 'Cadastrou o talhão ' + cod }); lcGrava([Data.col('sv2_talhoes').set(id, o)], 'Talhão cadastrado.', volta(id)); }
+      Audit.log({ acao: 'criar_cadastro', entidade: 'talhao', entidadeId: id, resumo: 'Cadastrou o talhão ' + cod + (o.monParte ? ' (parte ' + (o.monParte.k + 1) + ' do ' + o.pivo + ', desenhada no Monitoramento)' : '') }); lcGrava([Data.col('sv2_talhoes').set(id, o)], 'Talhão cadastrado.', volta(id)); }
     else { Audit.log({ acao: 'editar_cadastro', entidade: 'talhao', entidadeId: f.id, resumo: 'Alterou o talhão ' + f.codigo }); f.volta = null; lcGrava([Data.col('sv2_talhoes').update(f.id, o)], 'Talhão salvo.', volta(f.id)); }
   } else if (v === 'analises') {
     const nome = ccTxt(f.nome).toUpperCase(), vl = ccNum(f.valor), x = novo ? null : ccAchar(v, f.id);
@@ -8628,6 +8636,7 @@ function ccReajOk() {
 DD_AO.cc = (k, v) => {
   if (k === 'vista') { S.ccVista = v; render(); return; }
   const f = S.fm; if (!f) return; f.sujo = true; f.msg = '';
+  if (k === 'mparte') { mlEscolhe(f, v); gvDesenha(true); return; } /* v0.6.71: a parte do pivô do Monitoramento */
   if (k === 'tipo') f.tipo = v; else if (k === 'lab') f.lab = v; else if (k === 'modelo') f.modelo = v; else if (k === 'unidade') f.unidade = v; else if (k === 'rlab') f.lab = v; else if (k === 'rmat') f.mat = v;
   gvDesenha(true);
 };
@@ -10417,7 +10426,16 @@ const mnPode = (nome, ler, uid) => {
 };
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  versao: 2, recursos: ['talhoes', 'nuvem'], /* v0.6.70: a versão 2 da porta grava na nuvem */
+  versao: 3, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo'], /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js) */
+  /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
+  irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },
+  /* v0.6.71: o Monitoramento ouve aqui o talhão que o Cwork pediu para abrir (o pedido que chegou antes de ele abrir é entregue agora) */
+  alvo(cb) {
+    if (typeof cb !== 'function') return () => {};
+    if (mnAlvoTira) mnAlvoTira(); /* um ouvinte só: o quadro recarregado troca o anterior (as escutas não se acumulam) */
+    mnAlvoCb = cb; const tira = () => { if (mnAlvoCb === cb) mnAlvoCb = null; if (mnAlvoTira === tira) mnAlvoTira = null; mnOuvindo = mnOuvindo.filter(x => x !== tira); }; mnAlvoTira = tira; mnOuvindo.push(tira);
+    if (mnAlvoPend) setTimeout(mnEntregaAlvo, 0); return tira;
+  },
   usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u) }; },
   talhoes(cb) {
     if (typeof cb !== 'function' || !mnLiga()) return () => {};
@@ -10476,6 +10494,124 @@ render = function () {
 };
 /* quem perde o acesso (saiu, trocou de conta, deixou de ser Líder) tem a janela fechada */
 setInterval(() => { if (!mnLiga() && S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0) { jnTira('monitoramento'); } if (mnOuvindo.length && !(S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0)) mnDesliga(); /* v0.6.67: janela fechada, a porta para de ouvir */ }, 2000);
+/* v0.6.71 · o ícone com a forma (monliga.js): abre o Monitoramento no talhão. Se ele ainda não está aberto, o pedido espera
+   até ele ouvir (porta.alvo); um pedido só, o último. */
+let mnAlvoCb = null, mnAlvoPend = null, mnAlvoTira = null;
+function mnEntregaAlvo() {
+  if (mnAlvoPend && Date.now() - mnAlvoPend.em > 120000) mnAlvoPend = null; /* revisor G: pedido de mais de 2 minutos não vale (o Monitoramento foi fechado antes de abrir) */
+  if (!mnAlvoPend || !mnAlvoCb) return; const a = mnAlvoPend; mnAlvoPend = null;
+  try { mnAlvoCb(mnLimpo(a)); } catch (e) { console.warn('Monitoramento', e); mnAlvoCb = null; mnAlvoPend = a; } /* o quadro antigo sumiu: espera o novo ouvir */
+}
+function mnIrTalhao(id) {
+  if (!mlPode()) return; mnAlvoPend = { talhao: String(id), em: Date.now() };
+  jnAbrir('monitoramento'); mnEntregaAlvo();
+}
+/* v0.6.71 · o Monitoramento pediu Cadastros: o Cwork vem para a frente, em Coletas › Cadastros › Talhões; quem cadastra (Líder ★ ou
+   Administrador) já recebe o Novo talhão com o pivô e, se a parte veio e está livre, a resposta de "Já está desenhado no Monitoramento?" */
+function mnIrCadastros(d) {
+  if (typeof jnIr === 'function' && S.jnAtiva && S.jnAtiva !== 'efcwork') jnIr('efcwork');
+  S.ccVista = 'talhoes'; ir('coletas', 'cadastros');
+  setTimeout(() => {
+    if (!ccPode()) { aviso('Só o Líder ★ ou o Administrador cadastra talhão.'); return; }
+    if (S.fm) { aviso('Termine ou feche o formulário aberto e cadastre o talhão em Novo talhão.'); return; } /* não passa por cima */
+    ccNovo(); const f = S.fm; if (!f || f.v !== 'talhoes') return;
+    f.pivo = String(d.pivo || '').slice(0, 30);
+    if (d.pivoId && d.k != null) { if (mlLivres().some(x => x.id === d.pivoId + '|' + d.k)) mlEscolhe(f, d.pivoId + '|' + d.k); else aviso('Essa parte do ' + (d.pivo || 'pivô') + ' já ganhou um talhão.'); }
+    gvDesenha(true);
+  }, 300);
+}
+
+/* ===== monliga.js ===== */
+/* EFCwork · monliga.js — v0.6.71 · o cadastro de talhão conversa com o Monitoramento (com o Monitoramento v0.7.5). Prefixo: ml.
+   Pedido do Elias (02/12 06:5x): "no cwork eu fui cadastrar uma nova área, vai ter a sugestão perguntando se aquela área já tá
+   dimensionada e, se eu disser que sim, ele vai me dar as sugestões de áreas que estão dimensionadas mas não têm um talhão
+   cadastrado"; e um direcionador: o ícone com o formato da área que, ao tocar, pergunta se quer ir àquele talhão.
+   Questionário de 03/12 10:3x (todas as recomendadas): Cwork e Monitoramento juntos; ao escolher a parte, o Cwork preenche o pivô
+   e os hectares (dá para corrigir); o ícone fica na tabela de Talhões e no detalhe; talhão sem forma conhecida mostra o alfinete.
+   - De onde vem: mon_pivos (o pivô do Monitoramento: centro, raioM e `partes [{k, rumo0, rumo1, tal}]` ou, no pivô da v0.7.4,
+     `semTalhao [{k, rumo0, rumo1}]`). rumo0/rumo1: graus a partir do norte, no sentido do relógio; k: número da parte (0 = parte 1).
+   - "Já está desenhado no Monitoramento?": só no Novo talhão, só para quem tem o Monitoramento e só se houver parte livre
+     (sem `tal` e sem talhão com `monParte` apontando para ela). O talhão novo grava `monParte {pivoId, k}`; o Monitoramento,
+     ao recebê-lo, dá a ele o desenho da parte sozinho.
+   - Ícone: a forma da parte (quando o Cwork sabe: monParte ou `partes[].tal`) ou o alfinete; tocar pergunta e abre o
+     Monitoramento no talhão (porta: `alvo`). Quem não tem o Monitoramento não vê ícone nem pergunta.
+   - Sem as regras mon_* coladas no Firebase, a leitura de mon_pivos é recusada: sem pergunta e com o alfinete, nada quebra. */
+S.monPivos = [];
+const mlPode = () => typeof mnLiga === 'function' && mnLiga();
+CS_CARGAS.push(() => {
+  S.monPivos = []; if (!mlPode()) return;
+  let off = null, vivo = true;
+  /* revisor J: com um formulário aberto não redesenha (quem digita não perde o foco); a lista nova vale na próxima abertura */
+  const muda = l => { S.monPivos = Array.isArray(l) ? l : []; if (S.rota && S.rota.area === 'coletas' && !S.fm) { try { render(); } catch (e) { console.error(e); } } };
+  /* revisor I: erro (rede, regras ainda não coladas) tenta de novo em 15 s, como a porta */
+  const liga = () => { if (!vivo || !mlPode()) return; try { off = Data.col('mon_pivos').watch(muda, { onError: () => { off = null; setTimeout(liga, 15000); } }); } catch (e) { console.warn('mon_pivos', e); setTimeout(liga, 15000); } };
+  liga(); S._desl.push(() => { vivo = false; try { off && off(); } catch (e) {} });
+});
+const mlPartes = p => (Array.isArray(p && p.partes) ? p.partes : Array.isArray(p && p.semTalhao) ? p.semTalhao : []).filter(x => x && x.rumo0 != null && x.rumo1 != null);
+const mlRaio = p => +((p && (p.raioM || p.raio)) || 0);
+const mlHa = (p, x) => { const R = mlRaio(p), g = Math.max(0, Math.min(360, (+x.rumo1) - (+x.rumo0))); return R > 0 ? Math.round(Math.PI * R * R * g / 360 / 100) / 100 : 0; };
+const mlPivo = id => (S.monPivos || []).find(p => p.id === id) || null;
+/* as partes que ainda não têm talhão: o Novo talhão oferece estas */
+function mlLivres(semId) {
+  const r = [], tl = S.talhoes || [];
+  (S.monPivos || []).slice().sort((a, b) => cmpTxt(a.nome, b.nome)).forEach(p => {
+    if (!p.centro || !(mlRaio(p) > 0)) return;
+    mlPartes(p).forEach(x => {
+      if (x.tal) return;
+      if (tl.some(t => t.id !== semId && t.monParte && t.monParte.pivoId === p.id && +t.monParte.k === +x.k)) return;
+      r.push({ id: p.id + '|' + x.k, p: p, x: x, ha: mlHa(p, x), rot: (p.nome || 'Pivô') + ' · parte ' + (+x.k + 1) + ' · ' + numBR(mlHa(p, x)) + ' ha' });
+    });
+  });
+  return r;
+}
+const mlParte = ref => { const i = String(ref || '').lastIndexOf('|'); if (i < 0) return null; const p = mlPivo(ref.slice(0, i)), k = +ref.slice(i + 1); const x = p && mlPartes(p).find(y => +y.k === k); return p && x ? { p: p, x: x } : null; };
+/* o bloco do formulário (cadcol.js, Novo talhão) */
+function mlPerguntaHTML(f) {
+  if (!mlPode() || f.id) return '';
+  const l = mlLivres(); if (!l.length && !f.mparte) return '';
+  return lcBl('Já está desenhado no Monitoramento?', ddHTML('cc:mparte', f.mparte || '', [['', 'Não']].concat(l.map(x => [x.id, 'Sim · ' + x.rot])))) +
+    (f.mparte ? '<p class="ag-dc">O talhão ganha o desenho desta parte no Monitoramento. O pivô vem do desenho; confira os hectares.</p>' : '');
+}
+function mlEscolhe(f, v) {
+  const antes = mlParte(f.mparte); f.mparte = v || '';
+  if (antes && f.pivo === (antes.p.nome || '') && f.hectares === numBR(mlHa(antes.p, antes.x))) { f.pivo = ''; f.hectares = ''; } /* revisor L: o que veio da parte anterior sai */
+  const a = mlParte(f.mparte); if (!a) { f.mparte = ''; return; }
+  f.pivo = a.p.nome || ''; f.hectares = numBR(mlHa(a.p, a.x));
+}
+/* ao cadastrar: a parte escolhida ainda está livre? devolve o monParte ou o texto do erro */
+function mlConfere(f) {
+  if (!f.mparte) return { ok: null };
+  if (!mlLivres().some(x => x.id === f.mparte)) return { erro: 'Esta parte do pivô já ganhou um talhão. Escolha outra em "Já está desenhado no Monitoramento?" ou responda Não.' };
+  const a = mlParte(f.mparte); return { ok: { pivoId: a.p.id, k: +a.x.k }, pivo: a.p.nome || '' };
+}
+/* ---------- o ícone com a forma ---------- */
+function mlFormaDe(t) {
+  if (!t) return null;
+  if (t.monParte && t.monParte.pivoId) { const p = mlPivo(t.monParte.pivoId), x = p && mlPartes(p).find(y => +y.k === +t.monParte.k); if (x) return { p: p, x: x }; }
+  for (const p of (S.monPivos || [])) { const x = mlPartes(p).find(y => y.tal === t.id); if (x) return { p: p, x: x }; }
+  return null;
+}
+/* a fatia do pivô desenhada no quadradinho (norte para cima), do tamanho da caixa */
+function mlFatiaSVG(x) {
+  const a0 = +x.rumo0, g = Math.max(1, Math.min(360, (+x.rumo1) - a0)), pts = g >= 359.9 ? [] : [[0, 0]];
+  const passos = Math.max(2, Math.ceil(g / 10)); for (let i = 0; i <= passos; i++) { const r = (a0 + g * i / passos) * Math.PI / 180; pts.push([Math.sin(r), -Math.cos(r)]); }
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), mx = Math.min.apply(null, xs), my = Math.min.apply(null, ys), w = Math.max.apply(null, xs) - mx || 1, h = Math.max.apply(null, ys) - my || 1, s = 16 / Math.max(w, h);
+  const ox = 2 + (16 - w * s) / 2, oy = 2 + (16 - h * s) / 2;
+  const caminho = pts.map((q, i) => (i ? 'L' : 'M') + (ox + (q[0] - mx) * s).toFixed(1) + ' ' + (oy + (q[1] - my) * s).toFixed(1)).join(' ') + 'Z';
+  return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + esc(caminho) + '" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+}
+const mlIconeSVG = t => { const f = mlFormaDe(t); return f ? mlFatiaSVG(f.x) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICS.monitora + '</svg>'; };
+/* o botão (tabela e detalhe); só para quem tem o Monitoramento */
+const mlBotao = t => mlPode() && t ? '<button type="button" class="bt ic-so ml-ir" data-act="ml-ir" data-id="' + esc(t.id) + '" title="Ir a este talhão no Monitoramento" aria-label="Ir ao ' + esc(t.codigo || 'talhão') + ' no Monitoramento">' + mlIconeSVG(t) + '</button>' : '';
+function mlIr(id) {
+  const t = (S.talhoes || []).find(x => x.id === id); if (!t || !mlPode()) return;
+  csConfirma({ titulo: 'Ir a este talhão no Monitoramento?', texto: 'O Monitoramento abre no ' + (t.codigo || 'talhão') + '.', sim: 'Ir ao talhão', nao: 'Ficar aqui' }, () => mnIrTalhao(t.id));
+}
+/* na fase de captura: o toque no ícone não abre o detalhe da linha */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act="ml-ir"]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); mlIr(b.getAttribute('data-id'));
+}, true);
 
 /* ===== etiquetas.js ===== */
 /* EFCwork · etiquetas.js — Etiquetas das amostras feitas no Vértice (v0.6.43, etapa 3, EM APROVAÇÃO). Prefixo: et.

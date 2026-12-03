@@ -30,7 +30,16 @@ const mnPode = (nome, ler, uid) => {
 };
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  versao: 2, recursos: ['talhoes', 'nuvem'], /* v0.6.70: a versão 2 da porta grava na nuvem */
+  versao: 3, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo'], /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js) */
+  /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
+  irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },
+  /* v0.6.71: o Monitoramento ouve aqui o talhão que o Cwork pediu para abrir (o pedido que chegou antes de ele abrir é entregue agora) */
+  alvo(cb) {
+    if (typeof cb !== 'function') return () => {};
+    if (mnAlvoTira) mnAlvoTira(); /* um ouvinte só: o quadro recarregado troca o anterior (as escutas não se acumulam) */
+    mnAlvoCb = cb; const tira = () => { if (mnAlvoCb === cb) mnAlvoCb = null; if (mnAlvoTira === tira) mnAlvoTira = null; mnOuvindo = mnOuvindo.filter(x => x !== tira); }; mnAlvoTira = tira; mnOuvindo.push(tira);
+    if (mnAlvoPend) setTimeout(mnEntregaAlvo, 0); return tira;
+  },
   usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u) }; },
   talhoes(cb) {
     if (typeof cb !== 'function' || !mnLiga()) return () => {};
@@ -89,3 +98,29 @@ render = function () {
 };
 /* quem perde o acesso (saiu, trocou de conta, deixou de ser Líder) tem a janela fechada */
 setInterval(() => { if (!mnLiga() && S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0) { jnTira('monitoramento'); } if (mnOuvindo.length && !(S.jnAbertas && S.jnAbertas.indexOf('monitoramento') >= 0)) mnDesliga(); /* v0.6.67: janela fechada, a porta para de ouvir */ }, 2000);
+/* v0.6.71 · o ícone com a forma (monliga.js): abre o Monitoramento no talhão. Se ele ainda não está aberto, o pedido espera
+   até ele ouvir (porta.alvo); um pedido só, o último. */
+let mnAlvoCb = null, mnAlvoPend = null, mnAlvoTira = null;
+function mnEntregaAlvo() {
+  if (mnAlvoPend && Date.now() - mnAlvoPend.em > 120000) mnAlvoPend = null; /* revisor G: pedido de mais de 2 minutos não vale (o Monitoramento foi fechado antes de abrir) */
+  if (!mnAlvoPend || !mnAlvoCb) return; const a = mnAlvoPend; mnAlvoPend = null;
+  try { mnAlvoCb(mnLimpo(a)); } catch (e) { console.warn('Monitoramento', e); mnAlvoCb = null; mnAlvoPend = a; } /* o quadro antigo sumiu: espera o novo ouvir */
+}
+function mnIrTalhao(id) {
+  if (!mlPode()) return; mnAlvoPend = { talhao: String(id), em: Date.now() };
+  jnAbrir('monitoramento'); mnEntregaAlvo();
+}
+/* v0.6.71 · o Monitoramento pediu Cadastros: o Cwork vem para a frente, em Coletas › Cadastros › Talhões; quem cadastra (Líder ★ ou
+   Administrador) já recebe o Novo talhão com o pivô e, se a parte veio e está livre, a resposta de "Já está desenhado no Monitoramento?" */
+function mnIrCadastros(d) {
+  if (typeof jnIr === 'function' && S.jnAtiva && S.jnAtiva !== 'efcwork') jnIr('efcwork');
+  S.ccVista = 'talhoes'; ir('coletas', 'cadastros');
+  setTimeout(() => {
+    if (!ccPode()) { aviso('Só o Líder ★ ou o Administrador cadastra talhão.'); return; }
+    if (S.fm) { aviso('Termine ou feche o formulário aberto e cadastre o talhão em Novo talhão.'); return; } /* não passa por cima */
+    ccNovo(); const f = S.fm; if (!f || f.v !== 'talhoes') return;
+    f.pivo = String(d.pivo || '').slice(0, 30);
+    if (d.pivoId && d.k != null) { if (mlLivres().some(x => x.id === d.pivoId + '|' + d.k)) mlEscolhe(f, d.pivoId + '|' + d.k); else aviso('Essa parte do ' + (d.pivo || 'pivô') + ' já ganhou um talhão.'); }
+    gvDesenha(true);
+  }, 300);
+}

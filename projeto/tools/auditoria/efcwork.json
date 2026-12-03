@@ -616,6 +616,87 @@
      "espera": 500
     }
    ]
+  },
+  {
+   "nome": "Cadastro de talhões com o ícone do Monitoramento (v0.6.71)",
+   "passos": [
+    {
+     "eval": "(async()=>{await Data.col('sv2_cfg').set('coletas',{fazendas:[{prefixo:'TX',nome:'Fazenda Teste',unidade:'matriz',ativo:true}],tipos:[]});await Data.col('sv2_talhoes').set('T1',{codigo:'TX0101',pivo:'PIVO 77',hectares:7,cultura:'ACEROLA',variedade:'',ativo:true});await Data.col('sv2_talhoes').set('T2',{codigo:'TX0201',pivo:'',hectares:3,cultura:'GOIABA',variedade:'',ativo:true});await Data.col('mon_pivos').set('PV1',{nome:'PIVO 77',centro:[-5.27,-38.15],raioM:300,n:4,partes:[0,1,2,3].map(k=>({k,rumo0:k*90,rumo1:(k+1)*90,tal:k===0?'T1':''}))});})()",
+     "espera": 600
+    },
+    {
+     "eval": "S.ccVista='talhoes'; location.hash='#/coletas/cadastros'",
+     "espera": 800
+    }
+   ]
+  },
+  {
+   "nome": "Ir a este talhão no Monitoramento? (v0.6.71)",
+   "passos": [
+    {
+     "eval": "(async()=>{await Data.col('sv2_cfg').set('coletas',{fazendas:[{prefixo:'TX',nome:'Fazenda Teste',unidade:'matriz',ativo:true}],tipos:[]});await Data.col('sv2_talhoes').set('T1',{codigo:'TX0101',pivo:'PIVO 77',hectares:7,cultura:'ACEROLA',variedade:'',ativo:true});await Data.col('sv2_talhoes').set('T2',{codigo:'TX0201',pivo:'',hectares:3,cultura:'GOIABA',variedade:'',ativo:true});await Data.col('mon_pivos').set('PV1',{nome:'PIVO 77',centro:[-5.27,-38.15],raioM:300,n:4,partes:[0,1,2,3].map(k=>({k,rumo0:k*90,rumo1:(k+1)*90,tal:k===0?'T1':''}))});})()",
+     "espera": 600
+    },
+    {
+     "eval": "S.ccVista='talhoes'; location.hash='#/coletas/cadastros'",
+     "espera": 800
+    },
+    {
+     "eval": "mlIr('T1')",
+     "espera": 500
+    }
+   ]
+  },
+  {
+   "nome": "Novo talhão com a pergunta do Monitoramento (v0.6.71)",
+   "passos": [
+    {
+     "eval": "(async()=>{await Data.col('sv2_cfg').set('coletas',{fazendas:[{prefixo:'TX',nome:'Fazenda Teste',unidade:'matriz',ativo:true}],tipos:[]});await Data.col('sv2_talhoes').set('T1',{codigo:'TX0101',pivo:'PIVO 77',hectares:7,cultura:'ACEROLA',variedade:'',ativo:true});await Data.col('sv2_talhoes').set('T2',{codigo:'TX0201',pivo:'',hectares:3,cultura:'GOIABA',variedade:'',ativo:true});await Data.col('mon_pivos').set('PV1',{nome:'PIVO 77',centro:[-5.27,-38.15],raioM:300,n:4,partes:[0,1,2,3].map(k=>({k,rumo0:k*90,rumo1:(k+1)*90,tal:k===0?'T1':''}))});})()",
+     "espera": 600
+    },
+    {
+     "eval": "S.ccVista='talhoes'; location.hash='#/coletas/cadastros'",
+     "espera": 800
+    },
+    {
+     "eval": "ccNovo()",
+     "espera": 600
+    }
+   ]
+  },
+  {
+   "nome": "Novo talhão com a parte escolhida (v0.6.71)",
+   "passos": [
+    {
+     "eval": "(async()=>{await Data.col('sv2_cfg').set('coletas',{fazendas:[{prefixo:'TX',nome:'Fazenda Teste',unidade:'matriz',ativo:true}],tipos:[]});await Data.col('sv2_talhoes').set('T1',{codigo:'TX0101',pivo:'PIVO 77',hectares:7,cultura:'ACEROLA',variedade:'',ativo:true});await Data.col('sv2_talhoes').set('T2',{codigo:'TX0201',pivo:'',hectares:3,cultura:'GOIABA',variedade:'',ativo:true});await Data.col('mon_pivos').set('PV1',{nome:'PIVO 77',centro:[-5.27,-38.15],raioM:300,n:4,partes:[0,1,2,3].map(k=>({k,rumo0:k*90,rumo1:(k+1)*90,tal:k===0?'T1':''}))});})()",
+     "espera": 600
+    },
+    {
+     "eval": "S.ccVista='talhoes'; location.hash='#/coletas/cadastros'",
+     "espera": 800
+    },
+    {
+     "eval": "ccNovo(); mlEscolhe(S.fm,'PV1|1'); gvDesenha(true)",
+     "espera": 600
+    }
+   ]
+  },
+  {
+   "nome": "Detalhe do talhão com o ícone (v0.6.71)",
+   "passos": [
+    {
+     "eval": "(async()=>{await Data.col('sv2_cfg').set('coletas',{fazendas:[{prefixo:'TX',nome:'Fazenda Teste',unidade:'matriz',ativo:true}],tipos:[]});await Data.col('sv2_talhoes').set('T1',{codigo:'TX0101',pivo:'PIVO 77',hectares:7,cultura:'ACEROLA',variedade:'',ativo:true});await Data.col('sv2_talhoes').set('T2',{codigo:'TX0201',pivo:'',hectares:3,cultura:'GOIABA',variedade:'',ativo:true});await Data.col('mon_pivos').set('PV1',{nome:'PIVO 77',centro:[-5.27,-38.15],raioM:300,n:4,partes:[0,1,2,3].map(k=>({k,rumo0:k*90,rumo1:(k+1)*90,tal:k===0?'T1':''}))});})()",
+     "espera": 600
+    },
+    {
+     "eval": "S.ccVista='talhoes'; location.hash='#/coletas/cadastros'",
+     "espera": 800
+    },
+    {
+     "eval": "ccAbre('talhoes','T1')",
+     "espera": 600
+    }
+   ]
   }
  ],
  "ignorar": [

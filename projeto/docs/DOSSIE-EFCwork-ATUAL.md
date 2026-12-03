@@ -8,7 +8,8 @@
 
 ## Onde estamos
 - No ar: Cwork v0.6.70 + Monitoramento v0.7.3 · consertos do mapa (efcwork 890003a, 02/12 06:xx) + Vértice v0.6.93.
-- No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada).
+- No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada, c5038aa); Vértice v0.6.110 (outra conversa, bd7c007).
+- No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada).
 - Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.4, v0.7.3 e v0.7.2.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -54,12 +55,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.67 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
-
-## Cwork v0.6.68 · símbolos da família no fundo da tela de entrar (01/12 18:09 →; trilho leve) — AGUARDANDO APROVAÇÃO (ITENS 556 a 558)
-- Decisão 18:08: a tela de entrar de hoje continua; entra só o efeito de fundo da opção 2 (prancha de Design das telas de entrar).
-- entrar.js (enFamilia na camada de arte, nos dois temas) e entrar.css (.en-familia: z-index 1, pointer-events none, aria-hidden, entra uma vez em 500 ms com 40 ms entre eles; opacidade .13 no Claro e .17 no Escuro; posições próprias no celular). A caixa não muda (o teste compara o HTML com o da v0.6.67).
-- Teste t_v0668: 27 ok; 5 falhas na v0.6.67. NÃO provado: celular de verdade.
+(As tarefas v0.6.57 a v0.6.68 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
 ## Cwork v0.6.69 + Monitoramento v0.7.1 · a abertura da família (01/12 19:0x →; Opus 5.5 · alto) — APROVADA (576 a 582) e PUBLICADAS (01/12 19:4x, efcwork da0cf3d; sw efcwork-0.6.69 e monitoramento-0.7.1 conferidos no ar; t_v0666 27, t_v0667 22, t_v0668 27, t_v0669 13 ok)
 - Desenho aprovado em duas rodadas (ITENS 559 a 575): ícone C, Android azul-noite #0b0d16, fusão com rastro (~1,2 s), linha em espiral se demorar, Monitoramento no pino, Vértice no triângulo (nota em NOTA-Vertice-abertura/), Sabiá só símbolo.
@@ -102,3 +98,13 @@
 - Números do passo 1 ao 8: tempo gasto ≈ 2 h 05 (06:48 → 08:5x, sem contar a espera da aprovação); defeitos achados depois da entrega: 0 até agora (a preencher na próxima conversa).
 - Questionário de fechamento (02/12 ~09:0x): próxima tarefa = Cwork v0.6.71 · pergunta "já está dimensionado?" e ícone-direcionador (opção recomendada escolhida pelo Elias). Modelo/esforço sugerido: Opus 5.5 · alto.
 - 03/12 10:1x: o Elias aprovou todos os ITENS (603 a 611, o 611 era "a confirmar") e disse "Pode publicar". Publicada a pasta monitoramento/ (sw monitoramento-0.7.4). Defeitos achados depois da entrega: 0 até agora.
+
+## Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (03/12 10:21 → 13:xx; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (612 a 621, todos, 03/12 12:13) e PUBLICADA
+- Questionário 03/12 10:3x (as 4 recomendadas): Cwork e Monitoramento juntos (fotos viram v0.7.6, cadastro na nuvem v0.7.7); a parte preenche pivô e hectares; ícone na tabela e no detalhe; alfinete sem forma.
+- Cwork: Novo talhão com "Já está desenhado no Monitoramento?" (partes livres de mon_pivos; grava monParte {pivoId, k}); ícone com a forma (ou alfinete) que pergunta "Ir a este talhão no Monitoramento?"; porta versão 3 (irPara, alvo). Arquivo novo src/monliga.js.
+- Monitoramento: pivô grava partes [{k, rumo0, rumo1, tal}]; Ligar grava na nuvem (Líder); talhão com monParte ou ligado em outro aparelho ganha o desenho sozinho (nunca troca desenho à mão); abre no talhão pedido pelo Cwork.
+- Revisor novo: 0 bloqueante, 6 importantes, 6 detalhes; corrigidos A, C a J e L; B em parte; K contestado (o Cwork não apaga talhão). Detalhes em docs/MUDANCA-v0.7.5.md.
+- Provas: t_v075 com 29 ok (14 falhas na v0.7.4); t_v0671 com 24 ok (falha na v0.6.70); suítes sem falha nova; visual sem achado novo; regras sem mudança. NÃO provado: o Firebase de verdade com os campos novos; dois Líderes ao mesmo tempo; celular real.
+- 03/12 11:25: o Elias pediu para publicar o Vértice v0.6.110 por aqui; a conversa do Vértice já tinha publicado (bd7c007; vertice-v0.6.110 no ar).
+- Lição: `cp -r` de um atalho copiou só o atalho (a "v0.7.4 de antes" era a pasta de trabalho); a versão anterior se tira do ZIP do fonte.
+- Números do passo 1 ao 8: ≈ 1 h 50 de trabalho (10:21 → 12:1x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
