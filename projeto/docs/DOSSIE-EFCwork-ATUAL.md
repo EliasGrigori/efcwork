@@ -111,3 +111,4 @@
 - Achado nos prints: o ícone da câmera do "Sem foto neste ponto" cobria o texto (já vinha de antes; corrigido, ITEM 626).
 - Provas: t_v076 com 38 ok (27 falhas na v0.7.5); t_v0672 com 14 ok (8 falhas na v0.6.71; ponta a ponta no modo demonstração); suítes sem falha nova; visual 60 estados sem achado. NÃO provado: a regra no Firebase de verdade; foto real de celular; duas abas.
 - Números do passo 1 ao 8: ≈ 1 h 20 de trabalho (13:07 → 14:24, com a aprovação); defeitos depois da entrega: 0 até agora.
+- Publicada 03/12 14:3x (efcwork 393c467; caches efcwork 0.6.72 e monitoramento-0.7.6 conferidos no ar). Questionário de fechamento: próxima = v0.7.7 · cadastro na nuvem, numa conversa nova.

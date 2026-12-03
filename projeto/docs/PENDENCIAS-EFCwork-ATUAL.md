@@ -6,7 +6,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 
 ## 0. Agora · Monitoramento v0.7.6 + Cwork v0.6.72 (ITENS 622 a 628 aprovados, PUBLICADA 03/12)
 - [x] Página respondida (622 a 628 aprovados, 03/12 14:24) e PUBLICADA.
-- [ ] Próxima tarefa por questionário: v0.7.7 · cadastro e desenho na nuvem; varredura sem cara de IA; limpeza dos dados de teste.
+- [ ] PRÓXIMA (decidida 03/12 14:3x, conversa nova): v0.7.7 · cadastro e desenho na nuvem. Depois, por questionário: varredura sem cara de IA; limpeza dos dados de teste.
 - [ ] Elias (Firebase, pelo PC): colar `REGRAS-FIRESTORE-EFCwork-v0.6.72-PROPOSTA.txt` (substitui a v0.6.70) e fazer os testes dos GUIAS v0.6.70 (7) e v0.6.72 (5). Sem isso nada do Monitoramento grava na nuvem (pivô, visita, foto).
 - [ ] Grok: `ROTEIRO-GROK-Monitoramento-v0.7.6-Cwork-v0.6.72.md`.
 - [ ] NÃO provado na v0.7.6: a regra mon_fotos no Firebase de verdade; foto real de celular; duas abas guardando as fotos vistas (a lista das 300 pode perder entradas).
