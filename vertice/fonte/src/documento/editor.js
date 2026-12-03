@@ -18,6 +18,8 @@ import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
 import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela } from './tabelaVista.js';
+import { selecaoTabela } from './comandosTabela.js';
+import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
@@ -195,7 +197,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, buscaPlugin],
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, buscaPlugin],
   });
   let espera = null, palavras = 0;
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -214,7 +216,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const informar = () => {
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo });
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !!celulaDoCursor(view.state) }); /* v0.6.115: a faixa mostra o Layout da Tabela */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -278,6 +280,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     definirValor: (o) => cmds.definirValor(o),
     porListaPropria: (tipo, niveis) => cmds.porListaPropria(tipo, niveis), /* v0.6.112 */
     porTabela: (c, l) => cmds.porTabela(c, l), /* v0.6.113 */
+    porDividir: (c, l) => cmds.porDividir(c, l), /* v0.6.115 */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),

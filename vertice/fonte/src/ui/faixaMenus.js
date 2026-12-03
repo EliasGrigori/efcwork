@@ -97,6 +97,11 @@ export const MENUS_FAIXA = {
   /* v0.6.113 (0.7.1a): Inserir › Tabela, como no Word: a grade em cima e Inserir Tabela… embaixo */
   tabelaDoc: { nome: 'Tabela', ic: 'tabela', dica: 'Tabela|Escolha na grade quantas colunas e linhas; ou Inserir Tabela… para dizer o número.',
     topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }] },
+  /* v0.6.115 (0.7.1b): Layout da Tabela › Selecionar e Excluir, como no Word */
+  selecionarTabDoc: { nome: 'Selecionar', ic: 'n:selCelula', dica: 'Selecionar|Escolhe a célula, a coluna, a linha ou a tabela inteira do cursor.',
+    itens: [{ id: 'tabelaDoc.selecionar|celula', nome: 'Selecionar Célula', ic: 'n:selCelula' }, { id: 'tabelaDoc.selecionar|coluna', nome: 'Selecionar Coluna', ic: 'n:selColuna' }, { id: 'tabelaDoc.selecionar|linha', nome: 'Selecionar Linha', ic: 'n:selLinha' }, { id: 'tabelaDoc.selecionar|tabela', nome: 'Selecionar Tabela', ic: 'tabela' }] },
+  excluirTabDoc: { nome: 'Excluir', ic: 'n:excluirTab', dica: 'Excluir|Tira as colunas, as linhas ou a tabela inteira do cursor.',
+    itens: [{ id: 'tabelaDoc.excluir|colunas', nome: 'Excluir Colunas', ic: 'n:colunaMenos' }, { id: 'tabelaDoc.excluir|linhas', nome: 'Excluir Linhas', ic: 'n:linhaMenos' }, { id: 'tabelaDoc.excluir|tabela', nome: 'Excluir Tabela', ic: 'n:excluirTab' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },

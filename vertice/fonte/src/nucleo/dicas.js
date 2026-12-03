@@ -298,6 +298,13 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'tabelaDoc.inserirAcima': 'Põe uma linha em cima da linha do cursor (ou tantas quantas estiverem escolhidas).', /* v0.6.115 */
+    'tabelaDoc.inserirAbaixo': 'Põe uma linha embaixo da linha do cursor (ou tantas quantas estiverem escolhidas).',
+    'tabelaDoc.inserirEsquerda': 'Põe uma coluna à esquerda; a tabela continua com a mesma largura.',
+    'tabelaDoc.inserirDireita': 'Põe uma coluna à direita; a tabela continua com a mesma largura.',
+    'tabelaDoc.mesclar': 'Junta as células escolhidas numa só, com o texto de todas.',
+    'tabelaDoc.dividir': 'Divide a célula do cursor em colunas e linhas; numa célula junta, volta às partes dela.',
+    'tabelaDoc.dividirTabela': 'Parte a tabela em duas, a partir da linha do cursor, com um parágrafo entre elas.',
     'inserir.tabela': 'Escolha na grade quantas colunas e linhas (ou abra Inserir Tabela). Tab anda pelas células; na última, cria uma linha.', /* v0.6.113 */
     'editar.selecionarTudo': 'Escolhe o documento inteiro.',
     'inserir.link': 'Liga o texto escolhido a um site ou e-mail. Ctrl+clique no link abre.',

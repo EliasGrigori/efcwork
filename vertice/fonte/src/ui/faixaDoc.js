@@ -9,3 +9,12 @@ export const ABA_ARQUIVO_DOC = {
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.compartilharCwork']] },
   ],
 };
+
+/* v0.6.115 (0.7.1b): aba que aparece com o cursor numa tabela do Documento, como o "Layout da Tabela" do Word */
+export const ABA_LAYOUT_TABELA_DOC = {
+  id: 'layoutTabela', nome: 'Layout da Tabela', contextual: true, grupos: [
+    { nome: 'Tabela', itens: [['gm', 'selecionarTabDoc']] },
+    { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['g', 'tabelaDoc.inserirAbaixo'], ['g', 'tabelaDoc.inserirEsquerda'], ['g', 'tabelaDoc.inserirDireita']] },
+    { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },
+  ],
+};

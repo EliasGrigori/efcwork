@@ -9,7 +9,7 @@ import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
-import { JanelaInserirTabela } from './janelaTabela.jsx';
+import { JanelaInserirTabela, JanelaDividirCelulas } from './janelaTabela.jsx';
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -68,7 +68,7 @@ export function Documento({ arquivo, cx }) {
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); },
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela }); },
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
@@ -199,6 +199,7 @@ export function Documento({ arquivo, cx }) {
       return <J dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={({ tipo, niveis }) => { setJanela(null); ed.porListaPropria(tipo, niveis); ed.view.focus(); }} />;
     })()}
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );

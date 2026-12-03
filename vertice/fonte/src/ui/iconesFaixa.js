@@ -8,6 +8,17 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.115 (0.7.1b): Layout da Tabela do Documento */
+  linhaAcima: '<rect x="3.5" y="9.5" width="17" height="11" rx="2"/><path d="M3.5 15h17M9.5 9.5v11M15 9.5v11"/><rect class="t" x="3.5" y="3.5" width="17" height="4" rx="1"/><path d="M12 3.5v4"/>',
+  linhaAbaixo: '<rect x="3.5" y="3.5" width="17" height="11" rx="2"/><path d="M3.5 9h17M9.5 3.5v11M15 3.5v11"/><rect class="t" x="3.5" y="16.5" width="17" height="4" rx="1"/><path d="M12 16.5v4"/>',
+  colunaEsq: '<rect x="9.5" y="3.5" width="11" height="17" rx="2"/><path d="M15 3.5v17M9.5 9.5h11M9.5 15h11"/><rect class="t" x="3.5" y="3.5" width="4" height="17" rx="1"/><path d="M3.5 12h4"/>',
+  colunaDir: '<rect x="3.5" y="3.5" width="11" height="17" rx="2"/><path d="M9 3.5v17M3.5 9.5h11M3.5 15h11"/><rect class="t" x="16.5" y="3.5" width="4" height="17" rx="1"/><path d="M16.5 12h4"/>',
+  selCelula: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15"/><rect class="t" x="9.5" y="9.5" width="5.5" height="5"/>',
+  selColuna: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15"/><rect class="t" x="9.5" y="4.5" width="5.5" height="15"/>',
+  selLinha: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15"/><rect class="t" x="3.5" y="9.5" width="17" height="5"/>',
+  excluirTab: '<rect x="3.5" y="4.5" width="13" height="11" rx="2"/><path d="M3.5 10h13M10 4.5v11"/><path d="M15 15l5 5M20 15l-5 5"/>',
+  dividirCel: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M12 5.5v3M12 15.5v3"/><path d="M9.5 12H6M7.5 10.5 6 12l1.5 1.5M14.5 12H18M16.5 10.5 18 12l-1.5 1.5"/>',
+  dividirTab: '<rect x="3.5" y="3.5" width="17" height="7" rx="1.5"/><path d="M12 3.5v7"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.5"/><path d="M12 13.5v7"/><path class="t" d="M3.5 12h17" stroke-dasharray="2 2"/>',
   /* v0.6.21 parte 3: Classificar de A a Z e de Z a A, Limpar filtro, papel, imprimir grade e letras, zoom 100% */
   az: '<path d="M7 4.5v15M4 16.5l3 3 3-3"/><path class="t" d="M13.5 10.5l2.5-6 2.5 6M14.3 8.6h3.4"/><path d="M13.5 13.5h5l-5 6h5"/>',
   za: '<path d="M7 4.5v15M4 16.5l3 3 3-3"/><path d="M13.5 4.5h5l-5 6h5"/><path class="t" d="M13.5 19.5l2.5-6 2.5 6M14.3 17.6h3.4"/>',
@@ -304,6 +315,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'tabelaDoc.inserirAcima': 'linhaAcima', 'tabelaDoc.inserirAbaixo': 'linhaAbaixo', 'tabelaDoc.inserirEsquerda': 'colunaEsq', 'tabelaDoc.inserirDireita': 'colunaDir', 'tabelaDoc.mesclar': 'mesclar', 'tabelaDoc.dividir': 'dividirCel', 'tabelaDoc.dividirTabela': 'dividirTab', /* v0.6.115 */
   'arquivo.abrirWord': 'abrirWord', 'arquivo.informacoes': 'infoDoc', 'arquivo.fechar': 'fecharDoc', 'editar.repetir': 'repetir', /* v0.6.110 */
   'arquivo.baixarOriginal': 'baixar', 'arquivo.relatorioExcel': 'relatorio', 'arquivo.exportarPDF': 'pdf', 'arquivo.imprimir': 'imprimir',
   'arquivo.versoes': 'versoes', 'arquivo.lancar': 'lancar', 'arquivo.lixeira': 'lixeira', 'arquivo.interno': 'interno', 'arquivo.camposCwork': 'camposCwork', 'arquivo.compartilharCwork': 'cwork',
@@ -352,4 +364,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

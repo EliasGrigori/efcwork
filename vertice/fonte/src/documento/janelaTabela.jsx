@@ -59,3 +59,28 @@ export function JanelaInserirTabela({ aoOk, aoFechar }) {
     </Janela>
   );
 }
+
+/** v0.6.115: Layout da Tabela › Dividir Células (número de colunas e de linhas, como no Word) */
+export function JanelaDividirCelulas({ aoOk, aoFechar }) {
+  const [c, setC] = useState('2');
+  const [l, setL] = useState('1');
+  const ok = () => aoOk(inteiro(c, 1, 63) || 2, inteiro(l, 1, 100) || 1);
+  const campo = (rot, v, set, dado) => (
+    <label className="campo rg-campo dc-num"><span>{rot}</span>
+      <span className="dc-num-c"><input type="text" inputMode="numeric" value={v} data-campo={dado} onChange={(e) => set(e.target.value.replace(/[^\d]/g, ''))}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} /></span>
+    </label>
+  );
+  return (
+    <Janela titulo="Dividir Células" icone="tabela" aoFechar={aoFechar} classe="rg-jan dc-jan"
+      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
+      <div className="janela-c" data-janela-tabela data-janela-dividir>
+        <section className="rg-cartao">
+          {campo('Número de colunas', c, setC, 'colunas')}
+          {campo('Número de linhas', l, setL, 'linhas')}
+          <p className="dc-nota">A célula do cursor vira várias. Numa célula junta, volta às partes dela.</p>
+        </section>
+      </div>
+    </Janela>
+  );
+}
