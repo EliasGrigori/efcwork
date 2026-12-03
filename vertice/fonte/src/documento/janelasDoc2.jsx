@@ -1,0 +1,166 @@
+/* Vértice Docs · Documento (v0.6.108, 5ª parte da v0.7.0): as janelas Parágrafo, Configurar Página e Definir valor da numeração,
+   com os mesmos campos do Word em português (cm para recuo e margem, pt para espaçamento). Só o que a pessoa mudou é gravado. */
+import { useEffect, useRef, useState } from 'react';
+import { Janela } from '../ui/comum.jsx';
+import { PAPEIS_DOC } from './listasDoc.js';
+
+const CM = 72 / 2.54;
+const TW_CM = 1440 / 2.54;
+const fmt = (n, casas = 2) => (Math.round(n * 10 ** casas) / 10 ** casas).toString().replace('.', ',');
+const num = (t) => { const n = Number(String(t).replace(',', '.').replace(/[^\d.-]/g, '')); return String(t).trim() !== '' && Number.isFinite(n) ? n : null; };
+
+function Numero({ rotulo, valor, setValor, unidade, dado, min }) {
+  return (
+    <label className="campo rg-campo dc-num">
+      <span>{rotulo}</span>
+      <span className="dc-num-c">
+        <input type="text" inputMode="decimal" value={valor} data-campo={dado} onChange={(e) => setValor(e.target.value)}
+          onBlur={() => { const n = num(valor); if (n != null && min != null && n < min) setValor(fmt(min)); }} />
+        <small>{unidade}</small>
+      </span>
+    </label>
+  );
+}
+const Escolha = ({ rotulo, valor, setValor, opcoes, dado }) => (
+  <label className="campo rg-campo"><span>{rotulo}</span>
+    <select value={valor} data-campo={dado} onChange={(e) => setValor(e.target.value)}>{opcoes.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+  </label>
+);
+const Marca = ({ rotulo, valor, setValor, dado }) => (
+  <label className="dc-marca"><input type="checkbox" checked={valor} data-campo={dado} onChange={(e) => setValor(e.target.checked)} /> {rotulo}</label>
+);
+const Rodape = ({ aoFechar, ok, rotuloOk = 'OK' }) => (
+  <>
+    <span style={{ flex: 1 }} />
+    <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
+    <button type="button" className="btn sm primary" data-janela-ok onClick={ok}>{rotuloOk}</button>
+  </>
+);
+
+/** Parágrafo (Página Inicial › Parágrafo e Layout › Parágrafo, na setinha do canto) */
+export function JanelaParagrafo({ par, aoOk, aoFechar }) {
+  const ent0 = !par.linha ? 'multiplos' : par.linha.tipo === 'exata' ? 'exatamente' : par.linha.tipo === 'minima' ? 'pelomenos'
+    : Math.abs(par.linha.mult - 1) < 0.01 ? 'simples' : Math.abs(par.linha.mult - 1.5) < 0.01 ? '1,5' : Math.abs(par.linha.mult - 2) < 0.01 ? 'duplo' : 'multiplos';
+  const em0 = !par.linha ? '1' : par.linha.tipo === 'auto' ? fmt(par.linha.mult) : fmt(par.linha.pt, 1);
+  const esp0 = (par.primeira || 0) > 0 ? 'primeira' : (par.primeira || 0) < 0 ? 'deslocamento' : 'nenhum';
+  const ini = {
+    alin: { both: 'both', center: 'center', right: 'right', end: 'right' }[par.alin] || 'left',
+    esq: fmt((par.esq || 0) / CM), dir: fmt((par.dir || 0) / CM), especial: esp0, por: fmt(Math.abs(par.primeira || 0) / CM),
+    antes: fmt(par.antes || 0, 1), depois: fmt(par.depois || 0, 1), entre: ent0, em: em0,
+    contextual: !!par.contextual, viuvas: par.viuvas !== false, manterProx: !!par.manterProx, manterLinhas: !!par.manterLinhas, quebraAntes: !!par.quebraAntes,
+  };
+  const [v, setV] = useState(ini);
+  const muda = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
+  const ok = () => {
+    const m = {};
+    if (v.alin !== ini.alin) m.alin = v.alin;
+    for (const k of ['esq', 'dir', 'antes', 'depois']) if (v[k] !== ini[k] && num(v[k]) != null) m[k] = num(v[k]);
+    if (v.especial !== ini.especial || v.por !== ini.por) { m.especial = v.especial; m.por = num(v.por) || 0; }
+    if (v.entre !== ini.entre || v.em !== ini.em) { m.entre = v.entre; m.em = num(v.em) || 1; }
+    for (const k of ['contextual', 'viuvas', 'manterProx', 'manterLinhas', 'quebraAntes']) if (v[k] !== ini[k]) m[k] = v[k];
+    aoOk(m);
+  };
+  const usaEm = v.entre === 'multiplos' || v.entre === 'exatamente' || v.entre === 'pelomenos';
+  return (
+    <Janela titulo="Parágrafo" icone="aesq" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<Rodape aoFechar={aoFechar} ok={ok} />}>
+      <div className="janela-c" data-janela-paragrafo>
+        <section className="rg-cartao"><h3>Geral</h3>
+          <Escolha rotulo="Alinhamento" valor={v.alin} setValor={muda('alin')} dado="alin" opcoes={[['left', 'Esquerda'], ['center', 'Centralizado'], ['right', 'Direita'], ['both', 'Justificado']]} />
+        </section>
+        <section className="rg-cartao"><h3>Recuo</h3>
+          <div className="dc-grade">
+            <Numero rotulo="Esquerda" valor={v.esq} setValor={muda('esq')} unidade="cm" dado="esq" />
+            <Numero rotulo="Direita" valor={v.dir} setValor={muda('dir')} unidade="cm" dado="dir" />
+            <Escolha rotulo="Especial" valor={v.especial} setValor={muda('especial')} dado="especial" opcoes={[['nenhum', '(nenhum)'], ['primeira', 'Primeira linha'], ['deslocamento', 'Deslocamento']]} />
+            {v.especial !== 'nenhum' && <Numero rotulo="Por" valor={v.por} setValor={muda('por')} unidade="cm" dado="por" min={0} />}
+          </div>
+        </section>
+        <section className="rg-cartao"><h3>Espaçamento</h3>
+          <div className="dc-grade">
+            <Numero rotulo="Antes" valor={v.antes} setValor={muda('antes')} unidade="pt" dado="antes" min={0} />
+            <Numero rotulo="Depois" valor={v.depois} setValor={muda('depois')} unidade="pt" dado="depois" min={0} />
+            <Escolha rotulo="Entre linhas" valor={v.entre} setValor={muda('entre')} dado="entre" opcoes={[['simples', 'Simples'], ['1,5', '1,5 linha'], ['duplo', 'Duplo'], ['pelomenos', 'Pelo menos'], ['exatamente', 'Exatamente'], ['multiplos', 'Múltiplos']]} />
+            {usaEm && <Numero rotulo="Em" valor={v.em} setValor={muda('em')} unidade={v.entre === 'multiplos' ? '' : 'pt'} dado="em" min={0} />}
+          </div>
+          <Marca rotulo="Não adicionar espaço entre parágrafos do mesmo estilo" valor={v.contextual} setValor={muda('contextual')} dado="contextual" />
+        </section>
+        <section className="rg-cartao"><h3>Quebras de linha e de página</h3>
+          <Marca rotulo="Controle de linhas órfãs/viúvas" valor={v.viuvas} setValor={muda('viuvas')} dado="viuvas" />
+          <Marca rotulo="Manter com o próximo" valor={v.manterProx} setValor={muda('manterProx')} dado="manterProx" />
+          <Marca rotulo="Manter linhas juntas" valor={v.manterLinhas} setValor={muda('manterLinhas')} dado="manterLinhas" />
+          <Marca rotulo="Quebra de página antes" valor={v.quebraAntes} setValor={muda('quebraAntes')} dado="quebraAntes" />
+        </section>
+      </div>
+    </Janela>
+  );
+}
+
+/** Configurar Página (Layout › Configurar Página, na setinha do canto; "Margens Personalizadas" e "Mais Tamanhos de Papel") */
+export function JanelaPagina({ pg, aoOk, aoFechar }) {
+  const c = (tw) => fmt(tw / TW_CM);
+  const ini = { t: c(pg.m.t || 1417), b: c(pg.m.b || 1417), l: c(pg.m.l || 1701), r: c(pg.m.r || 1701), orient: pg.orientacao, papel: pg.papel || 'outro', w: c(pg.w), h: c(pg.h), cab: c(pg.cab), rod: c(pg.rod) };
+  const [v, setV] = useState(ini);
+  const muda = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
+  const ref = useRef(null);
+  useEffect(() => { const el = ref.current && ref.current.querySelector(`[data-secao="${pg.aba}"]`); if (el) { el.scrollIntoView({ block: 'nearest' }); const i = el.querySelector('input,select'); if (i) i.focus(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const escolherPapel = (k) => setV((o) => {
+    if (k === 'outro') return { ...o, papel: k };
+    const p = PAPEIS_DOC[k], deitada = o.orient === 'paisagem';
+    return { ...o, papel: k, w: c(deitada ? p.h : p.w), h: c(deitada ? p.w : p.h) };
+  });
+  const virar = (o2) => setV((o) => (o.orient === o2 ? o : { ...o, orient: o2, w: o.h, h: o.w, t: o.l, r: o.t, b: o.r, l: o.b }));
+  const ok = () => {
+    const tw = (t) => Math.round(Math.max(0, num(t) ?? 0) * TW_CM);
+    const valores = { margens: { t: tw(v.t), b: tw(v.b), l: tw(v.l), r: tw(v.r) }, w: tw(v.w), h: tw(v.h), cab: tw(v.cab), rod: tw(v.rod) };
+    if (valores.w < 1440 || valores.h < 1440) return;
+    aoOk(valores);
+  };
+  return (
+    <Janela titulo="Configurar Página" icone="margens" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<Rodape aoFechar={aoFechar} ok={ok} />}>
+      <div className="janela-c" ref={ref} data-janela-pagina>
+        <section className="rg-cartao" data-secao="margens"><h3>Margens</h3>
+          <div className="dc-grade">
+            <Numero rotulo="Superior" valor={v.t} setValor={muda('t')} unidade="cm" dado="t" min={0} />
+            <Numero rotulo="Inferior" valor={v.b} setValor={muda('b')} unidade="cm" dado="b" min={0} />
+            <Numero rotulo="Esquerda" valor={v.l} setValor={muda('l')} unidade="cm" dado="l" min={0} />
+            <Numero rotulo="Direita" valor={v.r} setValor={muda('r')} unidade="cm" dado="r" min={0} />
+          </div>
+          <div className="dc-seg" role="radiogroup" aria-label="Orientação">
+            {[['retrato', 'Retrato'], ['paisagem', 'Paisagem']].map(([k, n]) => <button key={k} type="button" role="radio" aria-checked={v.orient === k} className={'btn sm' + (v.orient === k ? ' on' : '')} data-orient={k} onClick={() => virar(k)}>{n}</button>)}
+          </div>
+        </section>
+        <section className="rg-cartao" data-secao="papel"><h3>Papel</h3>
+          <Escolha rotulo="Tamanho do papel" valor={v.papel} setValor={escolherPapel} dado="papel" opcoes={[...Object.entries(PAPEIS_DOC).map(([k, p]) => [k, `${p.nome} (${p.dica})`]), ['outro', 'Personalizado']]} />
+          <div className="dc-grade">
+            <Numero rotulo="Largura" valor={v.w} setValor={(x) => setV((o) => ({ ...o, w: x, papel: 'outro' }))} unidade="cm" dado="w" min={2.54} />
+            <Numero rotulo="Altura" valor={v.h} setValor={(x) => setV((o) => ({ ...o, h: x, papel: 'outro' }))} unidade="cm" dado="h" min={2.54} />
+          </div>
+        </section>
+        <section className="rg-cartao" data-secao="layout"><h3>Da borda até</h3>
+          <div className="dc-grade">
+            <Numero rotulo="Cabeçalho" valor={v.cab} setValor={muda('cab')} unidade="cm" dado="cab" min={0} />
+            <Numero rotulo="Rodapé" valor={v.rod} setValor={muda('rod')} unidade="cm" dado="rod" min={0} />
+          </div>
+        </section>
+      </div>
+    </Janela>
+  );
+}
+
+/** Definir valor da numeração (Numeração › Definir Valor de Numeração) */
+export function JanelaValorLista({ dados, aoOk, aoFechar }) {
+  const [modo, setModo] = useState('nova');
+  const [valor, setValor] = useState(String(dados.valor || 1));
+  const ok = () => aoOk({ modo, valor: num(valor) || 1 });
+  return (
+    <Janela titulo="Definir valor da numeração" icone="numerada" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<Rodape aoFechar={aoFechar} ok={ok} />}>
+      <div className="janela-c" data-janela-valor>
+        <section className="rg-cartao">
+          <label className="dc-marca"><input type="radio" name="dc-valor" checked={modo === 'nova'} data-campo="nova" onChange={() => setModo('nova')} /> Iniciar nova lista</label>
+          <label className="dc-marca"><input type="radio" name="dc-valor" checked={modo === 'continuar'} data-campo="continuar" onChange={() => setModo('continuar')} /> Continuar da lista anterior</label>
+          {modo === 'nova' && <Numero rotulo="Definir valor para" valor={valor} setValor={setValor} unidade="" dado="valor" min={0} />}
+        </section>
+      </div>
+    </Janela>
+  );
+}

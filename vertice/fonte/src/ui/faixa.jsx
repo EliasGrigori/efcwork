@@ -11,6 +11,7 @@ import { Icone, usarEsc } from './comum.jsx';
 import { Letras } from './letras.jsx';
 import { dicaDoComando } from '../nucleo/dicas.js';
 import { MENUS_FAIXA, CAIXAS_FAIXA } from './faixaMenus.js';
+import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */
 
 /* item: ['g', id, rótulo?] botão grande · ['col', [ids]] coluna de pequenos · ['lin', [ids]] linha de ícones ·
    ['pilha', [filas]] duas linhas (v0.6.21) · dentro de col e de pilha: ['menu', chave] botão com lista; na pilha: ['v', 'comando|valor'] ícone que já leva o valor ·
@@ -100,20 +101,22 @@ const FAIXAS = {
   ],
   /* v0.6.105 (2ª parte da v0.7.0): o Documento ganha as abas do Word com o que já funciona; o resto continua guardado em docxFuturo */
   docx: [ABA_ARQUIVO,
-    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: semPincel(GRUPO_TRANSFERENCIA.itens) }, /* o Pincel de Formatação do Documento fica para depois */
+    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: [['gm', 'colarDoc'], ...semPincel(GRUPO_TRANSFERENCIA.itens).slice(1)] }, /* o Pincel de Formatação do Documento fica para depois; v0.6.108: Colar com "Manter somente texto" */
       { nome: 'Fonte', itens: [['pilha', [
         [['cx', 'fonteDoc'], ['cx', 'tamanhoDoc'], 'formatar.aumentarFonte', 'formatar.diminuirFonte', '|', 'formatar.limpar'],
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.tachado', 'formatar.subscrito', 'formatar.sobrescrito', '|', ['menu', 'caixaDoc'], ['menu', 'realceDoc'], ['menu', 'corFonteDoc']]]]] },
       { nome: 'Parágrafo', itens: [['pilha', [
-        ['formatar.lista', ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
-        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]] },
+        [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
+        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]], janela: 'formatar.paragrafo' },
       { nome: 'Estilos', itens: [['gm', 'estilosDoc']] },
       { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', 'editar.selecionarTudo']]] }] }, /* v0.6.107 */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Links', itens: [['g', 'inserir.link']] }] },
     { id: 'layout', nome: 'Layout', grupos: [
-      { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']] }] },
+      { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
+      /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
+      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }] },
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
       ...GRUPOS_EXIBIR] },
@@ -198,7 +201,7 @@ export function abasDoModulo(mod, ctx = {}) {
     grupos: aba.grupos.map((g) => ({
       ...g,
       itens: g.itens.map(([tipo, x, r]) => [tipo, tipo === 'pilha'
-        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
+        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'num' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
         : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
         .filter(([tipo, x]) => (tipo === 'gm' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
     })).filter((g) => g.itens.length),
@@ -344,8 +347,8 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   );
   if (m.direto) {
     return (
-      <span className="rb-duplo">
-        <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />
+      <span className={'rb-duplo' + (grande ? ' grande' : '')}>
+        {grande ? <BotaoCmd id={m.direto} cx={cx} rotulo={m.nome} /> : <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />}
         <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta} aria-haspopup="menu" aria-expanded={aberto}
           disabled={todosBloq} onClick={() => setAberto(!aberto)}><Icone n="chevronBaixo" className="rb-seta" /></button>
         {lista}
@@ -431,6 +434,7 @@ function LinhaPilha({ itens, b }) {
               ? <BotaoValor key={x[1]} id={x[1]} cx={b.cx} />
               : x[0] === 'menu'
                 ? <BotaoMenuFaixa key={x[1]} chave={x[1]} cx={b.cx} soIcone />
+                : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} />
                 : <BotaoCmd key={x[1]} id={x[1]} tipo="s" {...b} rotulo={ROTULO_CURTO[x[1]]} />)}
     </div>
   );
@@ -458,6 +462,7 @@ function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
               </div>)}
       </div>
       <div className="rb-n">{g.nome}</div>
+      {g.janela && <LancadorGrupo id={g.janela} nome={g.nome + ': mais opções'} cx={cx} />}
     </div>
   );
 }

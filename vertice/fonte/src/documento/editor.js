@@ -191,6 +191,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     nodeViews,
     editable: () => podeEditar(),
     handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev),
+    handleClick: (v, pos, ev) => cmds.frase(pos, ev), /* v0.6.108: Ctrl+clique escolhe a frase */
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
     dispatchTransaction(tr) {
       const novo = view.state.apply(tr);
@@ -223,6 +224,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     comando: (id) => cmds.comando(id),
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),
+    porParagrafo: (m) => cmds.porParagrafo(m),
+    porPagina: (v) => cmds.porPagina(v),
+    definirValor: (o) => cmds.definirValor(o),
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),

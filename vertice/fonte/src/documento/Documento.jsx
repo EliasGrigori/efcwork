@@ -6,6 +6,7 @@ import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo } from './conteudo.j
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
+import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -157,6 +158,9 @@ export function Documento({ arquivo, cx }) {
         aoOk={(t, u) => { setJanela(null); ed.porLink(t, u); }}
         aoRemover={() => { setJanela(null); ed.comando('inserir.removerLink'); }} />
     )}
+    {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );
 }

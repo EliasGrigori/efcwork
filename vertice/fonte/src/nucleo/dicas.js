@@ -2,6 +2,15 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  /* v0.6.108: Documento (parágrafo, página e listas) */
+  'formatar.recuoEsq': 'Afasta o parágrafo da margem esquerda, em cm.',
+  'formatar.recuoDir': 'Afasta o parágrafo da margem direita, em cm.',
+  'formatar.espAntes': 'O espaço em cima do parágrafo, em pontos.',
+  'formatar.espDepois': 'O espaço embaixo do parágrafo, em pontos.',
+  'formatar.paragrafo': 'Tudo do parágrafo numa janela: recuo da primeira linha, entre linhas exato, manter com o próximo, linhas órfãs e viúvas.',
+  'pagina.configurar': 'Margens, papel e distância do cabeçalho e do rodapé, com os números que você quiser.',
+  'formatar.valorNumeracao': 'Escolhe o número em que a lista começa, ou faz ela continuar a lista de cima.',
+  'editar.colarTexto': 'Cola só as letras, sem negrito, cores e tamanhos (Ctrl+Shift+V).',
   /* v0.6.107: Documento (edição) */
   'editar.substituir': 'Troca uma palavra por outra: uma de cada vez ou todas de uma vez.',
   'inserir.removerLink': 'Tira o link e deixa o texto.',
@@ -330,7 +339,7 @@ export const ATALHOS = {
     'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',
     'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
     'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'arquivo.imprimir': 'Ctrl+P',
-    'editar.localizar': 'Ctrl+L', 'editar.substituir': 'Ctrl+U', 'editar.selecionarTudo': 'Ctrl+A', 'formatar.caixa': 'Shift+F3', 'exibir.marcas': 'Ctrl+Shift+*',
+    'editar.localizar': 'Ctrl+L', 'editar.substituir': 'Ctrl+U', 'editar.colarTexto': 'Ctrl+Shift+V', 'editar.selecionarTudo': 'Ctrl+A', 'formatar.caixa': 'Shift+F3', 'exibir.marcas': 'Ctrl+Shift+*',
   },
 };
 

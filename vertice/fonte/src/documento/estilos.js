@@ -94,6 +94,8 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   const nraiz = numeracao ? arvore(numeracao) : null;
   const abstratos = new Map(filhos(nraiz, 'abstractNum').map((a) => [a.a.abstractNumId, a]));
   const nums = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, abstratos.get(em(n, 'abstractNumId')?.a.val)]));
+  /* v0.6.108: "Definir valor da numeração" e "Reiniciar em 1" gravam <w:lvlOverride><w:startOverride> na num */
+  const recomeca = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, new Map(filhos(n, 'lvlOverride').filter((o) => em(o, 'startOverride')).map((o) => [Number(o.a.ilvl), Number(em(o, 'startOverride').a.val)]))]));
   const contadores = new Map();
   return {
     tema: fontesTema,
@@ -112,7 +114,7 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
           if (ind && !esq0) { const q = aplicarP({}, filho(lv, 'pPr')); Object.assign(p, q); }
           /* v0.6.105: um contador por nível; subir de nível zera os de baixo; "%1.%2." usa o número de cada nível (1.1, 1.2...) */
           const niveis = filhos(nums.get(p.numId), 'lvl'), doNivel = (k) => niveis.find((l) => Number(l.a.ilvl) === k);
-          const inicio = (k) => Number(em(doNivel(k), 'start')?.a.val ?? 1);
+          const inicio = (k) => recomeca.get(p.numId)?.get(k) ?? Number(em(doNivel(k), 'start')?.a.val ?? 1);
           const nv = p.nivel || 0, cont = contadores.get(p.numId) || [];
           cont[nv] = (cont[nv] ?? inicio(nv) - 1) + 1;
           for (let k = nv + 1; k < 9; k++) cont[k] = undefined;

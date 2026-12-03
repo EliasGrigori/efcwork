@@ -56,6 +56,7 @@ export function estadoDoc(state, E, partes) {
     alin: { both: 'justificar', center: 'centro', right: 'direita', end: 'direita' }[b.p.alin] || 'esquerda',
     estilo, lista, nivel: ilvl, numId, espacamento: b.p.linha && b.p.linha.tipo === 'auto' ? Math.round(b.p.linha.mult * 100) / 100 : null,
     antes: b.p.antes || 0, depois: b.p.depois || 0,
+    par: b.p, /* v0.6.108: tudo do parágrafo, para a janela Parágrafo e os números do Layout */
   };
 }
 
@@ -160,6 +161,37 @@ export const NIVEL = (sentido) => (pPr) => {
   const id = atributo(np, 'w:numPr', 'w:numId', 'w:val'), lv = Number(atributo(np, 'w:numPr', 'w:ilvl', 'w:val') || 0);
   return LISTA(id, Math.min(8, Math.max(0, lv + sentido)))(pPr);
 };
+/* ---------- v0.6.108: os números do Layout › Parágrafo e a janela Parágrafo ---------- */
+const twips = (pt) => String(Math.round(pt * 20));
+export const CM = 72 / 2.54; /* pontos num centímetro */
+/** Recuo à esquerda ou à direita, em cm */
+export const RECUO_CM = (lado, cm) => (pPr) => comAttr(pPr, 'w:ind', lado === 'esq' ? { 'w:left': twips(Math.max(-50, cm) * CM), 'w:start': null } : { 'w:right': twips(Math.max(-50, cm) * CM), 'w:end': null });
+/* liga ou desliga (keepNext, keepLines, widowControl, pageBreakBefore, contextualSpacing): igual ao estilo não grava nada */
+const ligaP = (E, pPr, nome, chave, ligar) => {
+  const doEstilo = !!(E.paragrafo(porPPr(pPr, nome, null), { semNumero: true }).p[chave] ?? (chave === 'viuvas'));
+  return porPPr(pPr, nome, ligar === doEstilo ? null : ligar ? `<${nome}/>` : `<${nome} w:val="0"/>`);
+};
+/** a janela Parágrafo: só o que a pessoa mudou (m) é gravado */
+export const PARAGRAFO = (E, m) => (pPr0) => {
+  let pPr = pPr0;
+  if (m.alin) pPr = ALINHAR(E, m.alin)(pPr);
+  if (m.esq != null) pPr = RECUO_CM('esq', m.esq)(pPr);
+  if (m.dir != null) pPr = RECUO_CM('dir', m.dir)(pPr);
+  if (m.especial) pPr = comAttr(pPr, 'w:ind', m.especial === 'primeira' ? { 'w:firstLine': twips(m.por * CM), 'w:hanging': null, 'w:firstLineChars': null, 'w:hangingChars': null }
+    : m.especial === 'deslocamento' ? { 'w:hanging': twips(m.por * CM), 'w:firstLine': null, 'w:firstLineChars': null, 'w:hangingChars': null } : { 'w:firstLine': null, 'w:hanging': null, 'w:firstLineChars': null, 'w:hangingChars': null });
+  if (m.antes != null) pPr = comAttr(pPr, 'w:spacing', { 'w:before': twips(m.antes), 'w:beforeAutospacing': null, 'w:beforeLines': null });
+  if (m.depois != null) pPr = comAttr(pPr, 'w:spacing', { 'w:after': twips(m.depois), 'w:afterAutospacing': null, 'w:afterLines': null });
+  if (m.entre) {
+    const [line, rule] = m.entre === 'simples' ? [240, 'auto'] : m.entre === '1,5' ? [360, 'auto'] : m.entre === 'duplo' ? [480, 'auto'] : m.entre === 'multiplos' ? [Math.round(240 * m.em), 'auto']
+      : [Math.round(m.em * 20), m.entre === 'exatamente' ? 'exact' : 'atLeast'];
+    pPr = comAttr(pPr, 'w:spacing', { 'w:line': String(line), 'w:lineRule': rule });
+  }
+  for (const [k, nome] of [['contextual', 'w:contextualSpacing'], ['viuvas', 'w:widowControl'], ['manterProx', 'w:keepNext'], ['manterLinhas', 'w:keepLines'], ['quebraAntes', 'w:pageBreakBefore']]) {
+    if (m[k] != null) pPr = ligaP(E, pPr, nome, k, m[k]);
+  }
+  return pPr;
+};
+
 /* Limpar formatação do parágrafo: volta ao Normal (fica só a seção, se o parágrafo fecha uma) */
 export const PARAGRAFO_NORMAL = () => (pPr) => { const s = filhoXml(pPr, 'w:pPr', 'w:sectPr'); return s ? `<w:pPr>${s}</w:pPr>` : ''; };
 
@@ -188,7 +220,7 @@ export function sectPos(doc) {
   return achado;
 }
 const tagDe = (s, nome) => filhoXml(s, 'w:sectPr', nome);
-export function sectCom(bruto, { papel, orientacao, margens }) {
+export function sectCom(bruto, { papel, orientacao, margens, valores }) {
   let s = bruto || '<w:sectPr/>';
   const pgSz = tagDe(s, 'w:pgSz') || '<w:pgSz w:w="11906" w:h="16838"/>';
   const pgMar = tagDe(s, 'w:pgMar') || '<w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>';
@@ -203,8 +235,16 @@ export function sectCom(bruto, { papel, orientacao, margens }) {
     m = orientacao === 'paisagem' ? { t: m.l, r: m.t, b: m.r, l: m.b } : { t: m.r, r: m.b, b: m.l, l: m.t };
   }
   if (margens) { const g = MARGENS_DOC[margens]; m = { t: g.t, r: g.r, b: g.b, l: g.l }; }
+  /* v0.6.108: a janela Configurar Página manda os números (em twips) */
+  const extra = {};
+  if (valores) {
+    if (valores.margens) m = { ...m, ...valores.margens };
+    if (valores.w && valores.h) [w, h] = [valores.w, valores.h];
+    if (valores.cab != null) extra['w:header'] = String(valores.cab);
+    if (valores.rod != null) extra['w:footer'] = String(valores.rod);
+  }
   const novaSz = comAtributos(pgSz, { 'w:w': String(w), 'w:h': String(h), 'w:orient': w > h ? 'landscape' : null });
-  const novaMar = comAtributos(pgMar, { 'w:top': String(m.t), 'w:right': String(m.r), 'w:bottom': String(m.b), 'w:left': String(m.l) });
+  const novaMar = comAtributos(pgMar, { 'w:top': String(m.t), 'w:right': String(m.r), 'w:bottom': String(m.b), 'w:left': String(m.l), ...extra });
   s = porSect(porSect(s, 'w:pgSz', novaSz), 'w:pgMar', novaMar);
   return s;
 }
@@ -217,5 +257,5 @@ export function paginaAtual(bruto) {
   const papel = (Object.entries(PAPEIS_DOC).find(([, p]) => Math.abs(p.w - cw) < 30 && Math.abs(p.h - ch) < 30) || [''])[0];
   const m = { t: n('w:pgMar', 'w:top'), r: n('w:pgMar', 'w:right'), b: n('w:pgMar', 'w:bottom'), l: n('w:pgMar', 'w:left') };
   const margens = (Object.entries(MARGENS_DOC).find(([, g]) => ['t', 'r', 'b', 'l'].every((k) => Math.abs(g[k] - m[k]) < 15)) || [''])[0];
-  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens };
+  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens, w, h, m, cab: n('w:pgMar', 'w:header') || 708, rod: n('w:pgMar', 'w:footer') || 708 };
 }

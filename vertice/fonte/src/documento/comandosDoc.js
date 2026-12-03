@@ -20,29 +20,29 @@ export function criarComandos(ctx) {
   const estado = () => { if (memo.s !== st()) memo = { s: st(), v: F.estadoDoc(st(), ctx.E(), ctx.parte) }; return memo.v; };
 
   /* listas: o tipo pedido entra (ou sai, se já é dele) em todos os parágrafos escolhidos */
-  function lista(tipo) {
+  function lista(tipo, op = null) {
     const ps = F.paragrafosDa(st());
     const tipos = ps.map(({ node }) => tipoDaLista(ctx.parte('word/numbering.xml'), atributo(filhoXml(node.attrs.pPr, 'w:pPr', 'w:numPr'), 'w:numPr', 'w:numId', 'w:val')));
     const normal = idNormal(ctx.parte('word/styles.xml'));
     const estiloDe = (pPr) => atributo(pPr, 'w:pPr', 'w:pStyle', 'w:val') || normal;
-    if (tipos.every((t) => t === tipo)) {
+    if (!op && tipos.every((t) => t === tipo)) {
       /* sai da lista; quem tinha ido para o Parágrafo da Lista volta ao Normal (como no Word) */
       const pl = garantirParagrafoLista(ctx.parte('word/styles.xml')).id;
       return pars((pPr) => { const sem = F.LISTA(null)(pPr); return estiloDe(sem) === pl ? F.ESTILO(normal, normal)(sem) : sem; });
     }
     ctx.mudarPartes(comParteNumeracao);
-    const g = garantirLista(ctx.parte('word/numbering.xml'), tipo);
+    const g = garantirLista(ctx.parte('word/numbering.xml'), tipo, op || {});
     ctx.mudarParte('word/numbering.xml', g.xml);
     /* parágrafo Normal que vira lista passa para o Parágrafo da Lista (recuo, sem espaço entre os itens), como no Word */
     let pl = null;
     if (ps.some(({ node }) => estiloDe(node.attrs.pPr) === normal)) { const x = garantirParagrafoLista(ctx.parte('word/styles.xml')); ctx.mudarParte('word/styles.xml', x.xml); pl = x.id; }
     return pars((pPr) => { let novo = F.LISTA(g.numId)(pPr); if (pl && estiloDe(novo) === normal) novo = F.ESTILO(pl, normal)(novo); return novo; });
   }
-  /* Reiniciar em 1: uma lista nova (mesmo desenho) a partir deste parágrafo, até o fim da lista */
-  function reiniciar() {
-    const { numId } = estado();
+  /* Reiniciar em 1 (ou Definir valor da numeração): uma lista nova (mesmo desenho) a partir deste parágrafo, até o fim da lista */
+  function reiniciar(valor = 1) {
+    const { numId, nivel } = estado();
     if (!numId) return false;
-    const g = garantirLista(ctx.parte('word/numbering.xml'), null, { reiniciarDe: numId });
+    const g = garantirLista(ctx.parte('word/numbering.xml'), null, { reiniciarDe: numId, valor, nivelDoValor: nivel || 0 });
     ctx.mudarParte('word/numbering.xml', g.xml);
     const inicio = st().selection.$from.before(1), alvo = [];
     st().doc.forEach((node, pos) => { if (pos >= inicio && node.type.name === 'paragrafo' && atributo(filhoXml(node.attrs.pPr, 'w:pPr', 'w:numPr'), 'w:numPr', 'w:numId', 'w:val') === numId) alvo.push({ node, pos }); });
@@ -61,6 +61,22 @@ export function criarComandos(ctx) {
     const novo = F.sectCom(s.node.attrs.bruto, mudar);
     if (novo === s.node.attrs.bruto) return true;
     return fazer(st().tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+  }
+  /* "Continuar da lista anterior": o item passa para a lista do item de cima que tem o mesmo tipo */
+  function continuarAnterior() {
+    const { numId, lista: tipo } = estado();
+    if (!numId) return false;
+    const inicio = st().selection.$from.before(1), xml = ctx.parte('word/numbering.xml');
+    let anterior = null;
+    st().doc.forEach((node, pos) => {
+      if (pos >= inicio || node.type.name !== 'paragrafo') return;
+      const id = atributo(filhoXml(node.attrs.pPr, 'w:pPr', 'w:numPr'), 'w:numPr', 'w:numId', 'w:val');
+      if (id && id !== numId && tipoDaLista(xml, id) === tipo) anterior = id;
+    });
+    if (!anterior) return false;
+    const alvo = [];
+    st().doc.forEach((node, pos) => { if (pos >= inicio && node.type.name === 'paragrafo' && atributo(filhoXml(node.attrs.pPr, 'w:pPr', 'w:numPr'), 'w:numPr', 'w:numId', 'w:val') === numId) alvo.push({ node, pos }); });
+    return pars((pPr) => F.LISTA(anterior)(pPr), alvo);
   }
   const nivelOuRecuo = (sentido) => (estado().lista ? pars(F.NIVEL(sentido)) : pars(F.RECUO(ctx.E(), sentido)));
   const alinhar = (jc) => () => { const atual = { left: 'esquerda', center: 'centro', right: 'direita', both: 'justificar' }[jc]; return pars(F.ALINHAR(ctx.E(), estado().alin === atual && jc !== 'left' ? 'left' : jc)); };
@@ -149,8 +165,25 @@ export function criarComandos(ctx) {
     'formatar.realce': (v) => trechos(F.REALCE(v === undefined ? (ctx.ultimoRealce || 'yellow') : v === 'nenhum' ? null : (ctx.ultimoRealce = v))),
     'formatar.limpar': () => { const tr = F.mudarTrechos(st(), ctx.E(), F.SEM_FORMATO()); if (tr) ctx.view.dispatch(tr); return pars(F.PARAGRAFO_NORMAL()); },
     'formatar.esquerda': alinhar('left'), 'formatar.centro': alinhar('center'), 'formatar.direita': alinhar('right'), 'formatar.justificar': alinhar('both'),
-    'formatar.lista': () => lista('marcadores'), 'formatar.numerada': () => lista('numerada'), 'formatar.listaNiveis': () => lista('niveis'),
-    'formatar.reiniciarNumeracao': reiniciar,
+    /* v0.6.108: a biblioteca de marcadores e de números ('formatar.lista|■', 'formatar.numerada|upperRoman|%1.') */
+    'formatar.lista': (v) => lista('marcadores', v ? { marca: v } : null),
+    'formatar.numerada': (v) => { if (!v) return lista('numerada'); const [fmt, txt] = v.split('|'); return lista('numerada', { fmt, txt }); },
+    'formatar.listaNiveis': () => lista('niveis'),
+    'formatar.reiniciarNumeracao': () => reiniciar(1),
+    'formatar.valorNumeracao': () => {
+      if (!estado().numId) { if (ctx.aoAviso) ctx.aoAviso('Ponha o cursor num item de uma lista numerada.'); return true; }
+      const ns = marcadorAtual().match(/\d+/g);
+      if (ctx.aoJanela) ctx.aoJanela('valorLista', { valor: ns ? Number(ns[ns.length - 1]) : 1 });
+      return true;
+    },
+    /* v0.6.108: os números do Layout › Parágrafo e as janelas Parágrafo e Configurar Página */
+    'formatar.recuoEsq': (v) => numero(v) != null && pars(F.RECUO_CM('esq', numero(v))),
+    'formatar.recuoDir': (v) => numero(v) != null && pars(F.RECUO_CM('dir', numero(v))),
+    'formatar.espAntes': (v) => numero(v) != null && pars(F.ESPACO('antes', Math.max(0, numero(v)))),
+    'formatar.espDepois': (v) => numero(v) != null && pars(F.ESPACO('depois', Math.max(0, numero(v)))),
+    'formatar.paragrafo': () => { if (ctx.aoJanela) ctx.aoJanela('paragrafo', { ...estado().par }); return true; },
+    'pagina.configurar': (v) => { const s = F.sectPos(st().doc); if (ctx.aoJanela) ctx.aoJanela('pagina', { aba: v || 'margens', ...F.paginaAtual(s ? s.node.attrs.bruto : '') }); return true; },
+    'editar.colarTexto': () => { colarTexto(); return true; },
     'formatar.maisRecuo': () => nivelOuRecuo(1), 'formatar.menosRecuo': () => nivelOuRecuo(-1),
     'formatar.espacamento': (v) => Number(v) > 0 && pars(F.ESPACAMENTO(Number(v))),
     'formatar.espacoAntes': () => pars(F.ESPACO('antes', estado().antes > 0 ? 0 : 12)),
@@ -176,6 +209,12 @@ export function criarComandos(ctx) {
     'pagina.tamanho': (v) => v && F.PAPEIS_DOC[v] && pagina({ papel: v }),
   };
 
+  const numero = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
+  const marcadorAtual = () => { const el = ctx.view.domAtPos(st().selection.from).node; const p = el && (el.closest ? el : el.parentElement).closest('.dc-p'); return p ? p.getAttribute('data-marcador') || '' : ''; };
+  async function colarTexto() {
+    ctx.view.focus();
+    try { ctx.view.pasteText(await navigator.clipboard.readText()); } catch { if (ctx.aoAviso) ctx.aoAviso('O navegador não deixou o botão ler o que foi copiado. Use Ctrl+Shift+V para colar só o texto.'); }
+  }
   async function colar() {
     ctx.view.focus();
     try {
@@ -189,6 +228,24 @@ export function criarComandos(ctx) {
   }
 
   const SO_LER = new Set(['editar.localizar', 'editar.selecionarTudo', 'exibir.marcas', 'editar.copiar']);
+  /** v0.6.108: o que as janelas devolvem */
+  const porParagrafo = (m) => ctx.view.editable && pars(F.PARAGRAFO(ctx.E(), m));
+  const porPagina = (valores) => ctx.view.editable && pagina({ valores });
+  const definirValor = ({ modo, valor }) => (modo === 'continuar' ? continuarAnterior() : reiniciar(Math.max(0, Math.round(valor) || 1)));
+  /** Ctrl+clique fora de link escolhe a frase (como no Word) */
+  function frase(pos, ev) {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey) return false;
+    const $p = st().doc.resolve(pos), par = $p.parent;
+    if (par.type.name !== 'paragrafo') return false;
+    const ini0 = $p.start(), texto = par.textBetween(0, par.content.size, '\uFFFC', '\uFFFC'), k = pos - ini0;
+    let a = k, b = k;
+    while (a > 0 && !/[.!?]\s/.test(texto.slice(a - 2, a))) a--;
+    while (b < texto.length && !/[.!?]/.test(texto[b])) b++;
+    if (b < texto.length) b++;
+    while (b < texto.length && /\s/.test(texto[b])) b++;
+    fazer(st().tr.setSelection(TextSelection.create(st().doc, ini0 + a, ini0 + b)));
+    return true;
+  }
   /** o comando da faixa ("id" ou "id|valor"); devolve true se o Documento tratou */
   function comando(idCheio) {
     const k = idCheio.indexOf('|'), id = k < 0 ? idCheio : idCheio.slice(0, k), v = k < 0 ? undefined : idCheio.slice(k + 1);
@@ -199,6 +256,7 @@ export function criarComandos(ctx) {
     return true;
   }
 
+  const cm = (pt) => Math.round(((pt || 0) / F.CM) * 100) / 100;
   /** o que a faixa mostra: botão aceso (true/false) ou o valor de uma caixa */
   function ligado(id) {
     const e = estado();
@@ -226,6 +284,10 @@ export function criarComandos(ctx) {
       case 'valor.papelDoc': return pg.papel;
       case 'valor.corFonte': return e.cor;
       case 'exibir.marcas': return marcas;
+      case 'valor.recuoEsq': return cm(e.par && e.par.esq);
+      case 'valor.recuoDir': return cm(e.par && e.par.dir);
+      case 'valor.espAntes': return Math.round((e.antes || 0) * 10) / 10;
+      case 'valor.espDepois': return Math.round((e.depois || 0) * 10) / 10;
       case 'inserir.removerLink': return undefined;
       default: return undefined;
     }
@@ -272,5 +334,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, frase };
 }
