@@ -8,6 +8,10 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.118: Layout da Tabela › Tamanho da Célula e Dados */
+  distLinhas: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17"/><path class="t" d="M12 5v2.6M12 16.4V19"/>',
+  distColunas: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17"/><path class="t" d="M5 12h2.6M16.4 12H19"/>',
+  repetirCab: '<rect class="t" x="3.5" y="3.5" width="17" height="4.5" rx="1"/><rect x="3.5" y="3.5" width="17" height="7.5" rx="1.5"/><rect class="t" x="3.5" y="13" width="17" height="3" rx="1"/><rect x="3.5" y="13" width="17" height="7.5" rx="1.5"/>',
   /* v0.6.117: Design da Tabela › Bordas (o tracejado é a grade; a linha cheia é a borda que entra) */
   bdInf: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 20h16"/>',
   bdSup: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16"/>',
@@ -326,6 +330,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'tabelaDoc.distribuirLinhas': 'distLinhas', 'tabelaDoc.distribuirColunas': 'distColunas', 'tabelaDoc.repetirCabecalho': 'repetirCab', /* v0.6.118 */
   'tabelaDoc.inserirAcima': 'linhaAcima', 'tabelaDoc.inserirAbaixo': 'linhaAbaixo', 'tabelaDoc.inserirEsquerda': 'colunaEsq', 'tabelaDoc.inserirDireita': 'colunaDir', 'tabelaDoc.mesclar': 'mesclar', 'tabelaDoc.dividir': 'dividirCel', 'tabelaDoc.dividirTabela': 'dividirTab', /* v0.6.115 */
   'arquivo.abrirWord': 'abrirWord', 'arquivo.informacoes': 'infoDoc', 'arquivo.fechar': 'fecharDoc', 'editar.repetir': 'repetir', /* v0.6.110 */
   'arquivo.baixarOriginal': 'baixar', 'arquivo.relatorioExcel': 'relatorio', 'arquivo.exportarPDF': 'pdf', 'arquivo.imprimir': 'imprimir',

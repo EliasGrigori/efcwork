@@ -298,6 +298,9 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'tabelaDoc.distribuirLinhas': 'Deixa as linhas escolhidas (ou todas) com a mesma altura.', /* v0.6.118 */
+    'tabelaDoc.distribuirColunas': 'Deixa as colunas escolhidas (ou todas) com a mesma largura.',
+    'tabelaDoc.repetirCabecalho': 'A 1ª linha (ou as primeiras) aparece de novo no alto de cada folha quando a tabela passa de uma folha.',
     'tabelaDoc.cabecalho': 'Liga ou desliga o destaque da 1ª linha do estilo de tabela.', /* v0.6.117 */
     'tabelaDoc.total': 'Liga ou desliga o destaque da última linha do estilo de tabela.',
     'tabelaDoc.tirasLinhas': 'Pinta uma linha sim, outra não, como no estilo de tabela escolhido.',

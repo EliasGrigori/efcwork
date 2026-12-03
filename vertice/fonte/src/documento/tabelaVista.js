@@ -52,3 +52,14 @@ export function vaoNaTabela(doc, node, pos, linha, altura, chave) {
   tr.className = 'dc-vao'; tr.setAttribute('contenteditable', 'false'); tr.style.cssText = `height:${altura}pt;border:0`;
   return Decoration.widget(p, tr, { side: -1, key: chave, ignoreSelection: true });
 }
+
+/** v0.6.118: as linhas de cabeçalho (Repetir Linhas de Cabeçalho) desenhadas de novo depois do vão, só para ver (cópia da tabela medida) */
+export function cabecalhoNaTabela(node, pos, linha, el, n, chave) {
+  let p = pos + 1;
+  for (let i = 0; i < linha && i < node.childCount; i++) p += node.child(i).nodeSize;
+  return [...el.rows].slice(0, n).map((tr, k) => {
+    const c = tr.cloneNode(true);
+    c.classList.add('dc-cab-rep'); c.setAttribute('contenteditable', 'false'); c.setAttribute('aria-hidden', 'true');
+    return Decoration.widget(p, c, { side: -1 + (k + 1) * 0.001, key: chave + ':' + k + ':' + c.textContent.length, ignoreSelection: true });
+  });
+}

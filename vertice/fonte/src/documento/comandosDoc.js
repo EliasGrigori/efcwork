@@ -13,7 +13,7 @@ import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
-import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela } from './estilosTabela.js';
+import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -226,9 +226,10 @@ export function criarComandos(ctx) {
     /* v0.6.113 (0.7.1a): Inserir › Tabela (grade: "3x2"; sem valor, a janela Inserir Tabela) */
     /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
     ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela',
-      'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela */
+      'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas',
+      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
-      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId });
+      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId, alturas });
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
       return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
@@ -264,6 +265,16 @@ export function criarComandos(ctx) {
     return fazer(closeHistory(tr.scrollIntoView()));
   }
   const porTabela = (c, l) => ctx.view.editable && inserirTabela(c, l);
+  /** v0.6.118: a altura (pt) das linhas a..b da tabela em pos, medida na tela (para Distribuir Linhas) */
+  function alturas(pos, a, b) {
+    const dom = ctx.view.nodeDOM(pos), n = st().doc.nodeAt(pos);
+    if (!dom || !n) return null;
+    const pt = n.attrs.cabeca && [...n.attrs.cabeca.matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].reduce((s, m) => s + Number(m[1]) / 20, 0);
+    const escala = pt ? dom.getBoundingClientRect().width / pt : 1.333;
+    const out = [];
+    n.forEach((l, off, r) => { if (r >= a && r <= b) { const d = ctx.view.nodeDOM(pos + 1 + off); if (d) out.push(d.getBoundingClientRect().height / escala); } });
+    return out;
+  }
   /** v0.6.117: o estilo de tabela pronto entra no styles.xml se faltar; devolve o id dele */
   function estiloId(k) {
     const est = ESTILOS_TABELA.find((e) => e.k === k);
@@ -334,6 +345,9 @@ export function criarComandos(ctx) {
     switch (id) {
       case 'tabelaDoc.cabecalho': case 'tabelaDoc.total': case 'tabelaDoc.tirasLinhas': case 'tabelaDoc.primeiraCol': case 'tabelaDoc.ultimaCol': case 'tabelaDoc.tirasColunas': {
         const i = tabelaDaSelecao(st()); return i ? opcaoLigada(lerLook(i.t.attrs.cabeca), id) : false; } /* v0.6.117 */
+      case 'tabelaDoc.repetirCabecalho': { const i = tabelaDaSelecao(st()); return i ? temCabecalho(i.t.child(0).attrs.cabeca) : false; } /* v0.6.118 */
+      case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); const h = i && alturaDe(i.t.child(i.q.r0).attrs.cabeca); return h ? cm(h / 20) : ''; }
+      case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
       case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
       case 'formatar.negrito': return !!e.negrito;
       case 'formatar.italico': return !!e.italico;

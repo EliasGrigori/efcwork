@@ -144,7 +144,8 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem }); caixa.appendChild(t);
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
-      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0 };
+      const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
+      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, cab: cab < 0 ? 0 : cab };
       if (chave) cache.set(chave, m);
       return m;
     }
@@ -236,7 +237,11 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     let i = 0, movido = false;
     y += g;
     const L = m.linhas.length;
+    /* v0.6.118: tabela com "Repetir Linhas de Cabeçalho": no alto de cada folha seguinte, as linhas de cabeçalho de novo */
+    const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
     while (i < L) {
+      let cabAqui = 0;
+      if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
       let h = y, j = i;
       while (j < L && h + m.linhas[j].altura <= alturaCorpo + 0.01) { h += m.linhas[j].altura; j++; }
       let n = j - i;
@@ -245,11 +250,11 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
         if (n === 1 && i === 0 && resto > 1) n = 0; /* órfã: 1 linha sozinha no pé da folha */
         else if (resto - n === 1 && n > 1) n -= 1; /* viúva: 1 linha sozinha no alto da folha seguinte */
       }
-      if (n === 0 && y === 0) n = Math.max(1, j - i); /* não cabe nem numa folha vazia: vai assim mesmo */
+      if (n === 0 && y === cabAqui) n = Math.max(1, j - i); /* não cabe nem numa folha vazia: vai assim mesmo */
       if (n > 0) {
         /* o 1º pedaço que foi parar no alto de uma folha nova não leva o espaço antes (como o LibreOffice; o Word pode deixar parte:
            conferir no Word de verdade) */
-        folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0 });
+        folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0, ...(cabAqui ? { cab: nCab, altCab: cabAqui } : {}) });
         y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0);
         i += n;
       }
