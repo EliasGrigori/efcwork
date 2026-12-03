@@ -75,12 +75,12 @@ W073;Página Inicial;Fonte;Circundar caracteres;Enclose Characters;format.enclos
 W074;Página Inicial;Parágrafo;Marcadores;Bullets;para.bullets;P1;v0.7.0;funciona;v0.6.105: Marcadores;;
 W075;Página Inicial;Parágrafo;Numeração;Numbering;para.numbering;P1;v0.7.0;funciona;v0.6.105: Numeração;;
 W076;Página Inicial;Parágrafo;Lista de vários níveis;Multilevel List;para.multilevel;P1;v0.7.0;funciona;v0.6.105: Lista de vários níveis (1 / 1.1 / 1.1.1);;
-W077;Página Inicial;Parágrafo;Definir nova lista de vários níveis;Define New Multilevel List;list.define;P1;v0.7.0;falta;;;
+W077;Página Inicial;Parágrafo;Definir nova lista de vários níveis;Define New Multilevel List;list.define;P1;v0.7.0;funciona;v0.6.112: janela Definir Nova Lista de Vários Níveis (F587);;
 W078;Página Inicial;Parágrafo;Biblioteca de listas;Multilevel List Library;list.multilevelPreset;P1;v0.7.0;funciona;v0.6.108: Biblioteca de Marcadores (7) e de Numeração (7);;
 W079;Página Inicial;Parágrafo;Alterar nível da lista;Change List Level;para.listLevel;P1;v0.7.0;funciona;v0.6.105: Tab e Shift+Tab mudam o nível;;
 W080;Página Inicial;Parágrafo;Reiniciar numeração;Restart Numbering;para.restartNumbering;P1;v0.7.0;funciona;v0.6.105: Reiniciar em 1;;
-W081;Página Inicial;Parágrafo;Definir novo marcador;Define New Bullet;para.defineBullet;P1;v0.7.0;parcial;v0.6.108: Marcador escolhido na biblioteca (sem janela de desenho novo);;
-W082;Página Inicial;Parágrafo;Definir novo formato de número;Define New Number Format;para.defineNumber;P1;v0.7.0;parcial;v0.6.108: Formato de número escolhido na biblioteca (sem janela de formato novo);;
+W081;Página Inicial;Parágrafo;Definir novo marcador;Define New Bullet;para.defineBullet;P1;v0.7.0;funciona;v0.6.112: janela Definir Novo Marcador (F585; imagem como marcador fica fora);;
+W082;Página Inicial;Parágrafo;Definir novo formato de número;Define New Number Format;para.defineNumber;P1;v0.7.0;funciona;v0.6.112: janela Definir Novo Formato de Número (F586);;
 W083;Página Inicial;Parágrafo;Definir valor da numeração;Set Numbering Value;para.setNumberingValue;P1;v0.7.0;funciona;v0.6.108: Definir valor da numeração (iniciar em n ou continuar a lista anterior);;
 W084;Página Inicial;Parágrafo;Diminuir recuo;Decrease Indent;para.outdent;P1;v0.7.0;funciona;v0.6.105: Diminuir recuo;;
 W085;Página Inicial;Parágrafo;Aumentar recuo;Increase Indent;para.indent;P1;v0.7.0;funciona;v0.6.105: Aumentar recuo;;

@@ -8,6 +8,7 @@ import { imprimirFolhas } from './imprimirDoc.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
+import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -191,6 +192,11 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
     <input ref={campoWord} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
+    {ed && janela && ['novoMarcador', 'novoNumero', 'novaNiveis'].includes(janela.tipo) && (() => {
+      /* v0.6.112: as três janelas de listas do Word; OK aplica a lista nos parágrafos escolhidos (um passo no Desfazer) */
+      const J = { novoMarcador: JanelaNovoMarcador, novoNumero: JanelaNovoNumero, novaNiveis: JanelaNovaNiveis }[janela.tipo];
+      return <J dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={({ tipo, niveis }) => { setJanela(null); ed.porListaPropria(tipo, niveis); ed.view.focus(); }} />;
+    })()}
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );

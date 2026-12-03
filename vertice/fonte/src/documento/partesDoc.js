@@ -55,7 +55,18 @@ const NUMS = ['decimal', 'lowerLetter', 'lowerRoman'];
 /* v0.6.108: bibliotecas do Word (o nível 1 da lista escolhida; os de baixo seguem o padrão) */
 export const BIBLIOTECA_MARCAS = ['•', '○', '■', '◆', '➢', '✓', '–'];
 export const BIBLIOTECA_NUMEROS = [['decimal', '%1.'], ['decimal', '%1)'], ['upperRoman', '%1.'], ['upperLetter', '%1.'], ['lowerLetter', '%1)'], ['lowerLetter', '%1.'], ['lowerRoman', '%1.']];
+/* v0.6.112: nível definido na janela (Novo Marcador, Novo Formato de Número, Nova Lista de Vários Níveis).
+   d: { fmt, txt, jc, esq, pend (twips), fonte, cor, negrito, inicio } */
+const escXml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export function nivelProprio(i, d) {
+  const rFonts = d.fonte ? `<w:rFonts w:ascii="${escXml(d.fonte)}" w:hAnsi="${escXml(d.fonte)}" w:cs="${escXml(d.fonte)}" w:hint="default"/>` : '';
+  const rPr = rFonts || d.negrito || d.cor ? `<w:rPr>${rFonts}${d.negrito ? '<w:b/>' : ''}${d.cor ? `<w:color w:val="${escXml(d.cor)}"/>` : ''}</w:rPr>` : '';
+  return `<w:lvl w:ilvl="${i}"><w:start w:val="${Math.max(0, Math.round(d.inicio ?? 1))}"/><w:numFmt w:val="${escXml(d.fmt || 'decimal')}"/><w:lvlText w:val="${escXml(d.txt ?? '')}"/><w:lvlJc w:val="${escXml(d.jc || 'left')}"/><w:pPr><w:ind w:left="${Math.max(0, Math.round(d.esq ?? 720 * (i + 1)))}" w:hanging="${Math.max(0, Math.round(d.pend ?? 360))}"/></w:pPr>${rPr}</w:lvl>`;
+}
+/** um número curto que muda quando a definição muda (para não repetir a mesma lista no numbering.xml) */
+const resumo = (o) => { let h = 5381; for (const c of JSON.stringify(o)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 function nivel(tipo, i, op = {}) {
+  if (op.niveis) { const d = op.niveis[i]; if (d) return nivelProprio(i, d); if (tipo === 'niveis') return nivelProprio(i, { fmt: 'decimal', txt: `%${i + 1}.` }); }
   if (tipo === 'marcadores') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${i === 0 && op.marca ? op.marca : MARCAS[i % 3]}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
   if (tipo === 'numerada') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${i === 0 && op.fmt ? op.fmt : NUMS[i % 3]}"/><w:lvlText w:val="${i === 0 && op.txt ? op.txt : `%${i + 1}.`}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
   /* vários níveis (1 / 1.1 / 1.1.1), como a lista "1. 1.1. 1.1.1." da biblioteca do Word */
@@ -67,7 +78,7 @@ const NOME_LISTA = { marcadores: 'Vertice Marcadores', numerada: 'Vertice Numera
 const maior = (xml, re) => Math.max(0, ...[...xml.matchAll(re)].map((m) => Number(m[1]) || 0));
 
 /** o nome da definição (tipo + variante da biblioteca) */
-const nomeDa = (tipo, op = {}) => NOME_LISTA[tipo] + (op.marca ? ' ' + op.marca : op.fmt ? ' ' + op.fmt + ' ' + op.txt : '');
+const nomeDa = (tipo, op = {}) => NOME_LISTA[tipo] + (op.niveis ? ' P' + resumo(op.niveis) : op.marca ? ' ' + op.marca : op.fmt ? ' ' + op.fmt + ' ' + op.txt : '');
 
 /** que tipo de lista é o numId (marcadores, numerada, niveis ou null), olhando o nível 0 */
 export function tipoDaLista(xml, numId) {
@@ -126,4 +137,21 @@ export function comParteNumeracao(partes) {
     return p;
   });
   return [...out, { nome: 'word/numbering.xml', texto: CAB + `<w:numbering ${W}></w:numbering>` }];
+}
+
+/** v0.6.112: os 9 níveis da lista (para abrir as janelas com a lista do cursor, como o Word). null se não há lista. */
+export function niveisDaLista(xml, numId) {
+  if (!xml || !numId || numId === '0') return null;
+  const num = new RegExp(`<w:num w:numId="${numId}"[^>]*>[\\s\\S]*?<w:abstractNumId w:val="(\\d+)"`).exec(xml);
+  const abs = num && new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="${num[1]}"[^>]*>([\\s\\S]*?)</w:abstractNum>`).exec(xml);
+  if (!abs) return null;
+  const des = (t) => (t == null ? t : t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  const val = (lv, el, at = 'w:val') => { const m = new RegExp(`<${el}\\b[^>]*\\s${at}="([^"]*)"`).exec(lv); return m ? des(m[1]) : null; };
+  return Array.from({ length: 9 }, (_, i) => {
+    const lv = (new RegExp(`<w:lvl w:ilvl="${i}"[^>]*>([\\s\\S]*?)</w:lvl>`).exec(abs[1]) || [])[1];
+    if (!lv) return null;
+    const cor = val(lv, 'w:color');
+    return { fmt: val(lv, 'w:numFmt') || 'decimal', txt: val(lv, 'w:lvlText') ?? '', jc: val(lv, 'w:lvlJc') || 'left', esq: Number(val(lv, 'w:ind', 'w:left') ?? val(lv, 'w:ind', 'w:start') ?? 720 * (i + 1)),
+      pend: Number(val(lv, 'w:ind', 'w:hanging') ?? 360), fonte: val(lv, 'w:rFonts', 'w:ascii') || '', cor: cor && cor !== 'auto' ? cor : '', negrito: /<w:b\/>|<w:b w:val="(1|true|on)"/.test(lv), inicio: Number(val(lv, 'w:start') ?? 1) };
+  });
 }

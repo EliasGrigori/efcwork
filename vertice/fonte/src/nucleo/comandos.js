@@ -9,6 +9,7 @@ const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3
 const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
 const V606 = 'v0.6.106'; /* 3ª parte da v0.7.0: imprimir e PDF do Documento */
 const V608 = 'v0.6.108'; /* 5ª parte da v0.7.0: parágrafo e página em números, bibliotecas de listas */
+const V612 = 'v0.6.112'; /* fecha a v0.7.0: janelas de listas do Word */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
@@ -140,6 +141,10 @@ export const COMANDOS = [
   C('formatar.espDepois', 'Espaçamento depois', 'aesq', { sin: ['espaço depois', 'espaço embaixo', 'pt depois'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.paragrafo', 'Parágrafo…', 'aesq', { sin: ['configurações de parágrafo', 'recuo primeira linha', 'deslocamento', 'entre linhas exatamente', 'manter com o próximo', 'órfãs e viúvas'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.configurar', 'Configurar Página…', 'margens', { sin: ['margens personalizadas', 'tamanho personalizado', 'mais tamanhos de papel', 'distância do cabeçalho'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  /* v0.6.112 (fecha a v0.7.0): as três janelas de listas do Word */
+  C('formatar.novoMarcador', 'Definir Novo Marcador…', 'lista', { sin: ['marcador novo', 'símbolo do marcador', 'mudar a bolinha', 'marcador personalizado'], chega: V612, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.novoFormatoNumero', 'Definir Novo Formato de Número…', 'numerada', { sin: ['formato de número', 'etapa 1', 'número personalizado', 'item 1'], chega: V612, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.novaListaNiveis', 'Definir Nova Lista de Vários Níveis…', 'numerada', { sin: ['lista de níveis nova', 'níveis personalizados', '1.1.1 personalizado', 'recuo dos níveis'], chega: V612, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.valorNumeracao', 'Definir Valor de Numeração…', 'numerada', { sin: ['começar em', 'continuar numeração', 'continuar lista anterior', 'número inicial'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
   C('editar.colarTexto', 'Manter somente texto', 'colar', { sin: ['colar sem formatação', 'colar só o texto', 'ctrl shift v'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
   C('exibir.umaPagina', 'Uma página', 'ajustar', { sin: ['ver a página inteira', 'zoom página'], chega: V605, mods: ['docx'] }),
