@@ -61,7 +61,8 @@ export function lerParagrafo(xml, p) {
     if (d) itens.push(...d);
     else itens.push(t || { tipo: 'ilha', bruto, nome: f.nome, texto: textoVisivel(bruto) });
   }
-  return { tipo: 'p', abre: p.abre, pPr, itens: juntar(itens), bruto: xml.slice(p.ini, p.fim), assin: assinatura(pPr, itens) };
+  /* v0.6.113: <w:p/> (parágrafo vazio fechado) abre como <w:p>, senão o parágrafo escrito saía "<w:p/>texto</w:p>" (XML quebrado) */
+  return { tipo: 'p', abre: p.vazio ? p.abre.replace(/\s*\/>$/, '>') : p.abre, pPr, itens: juntar(itens), bruto: xml.slice(p.ini, p.fim), assin: assinatura(pPr, itens) };
 }
 
 /** document.xml → { antes, depois, blocos } */

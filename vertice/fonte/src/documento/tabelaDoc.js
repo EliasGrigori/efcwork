@@ -110,9 +110,10 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
     const h = em(l.trPr, 'trHeight');
     if (h && Number(h.a.val)) linha.style.height = tw(h.a.val) + 'pt'; /* "pelo menos" (o padrão do Word); "exata" corta abaixo */
     const exata = h && h.a.hRule === 'exact';
-    for (const o of l.cel) {
-      if (o.junta) continue;
+    l.cel.forEach((o, k) => {
+      if (o.junta) return;
       const td = doc.createElement('td');
+      td.setAttribute('data-cel', i + ':' + k); /* v0.6.113: a tabela editável copia o desenho de cada célula (tabelaVista.js) */
       if (o.span > 1) td.colSpan = o.span;
       if (o.linhas > 1) td.rowSpan = o.linhas;
       const ult = i + (o.linhas || 1) - 1;
@@ -133,16 +134,18 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
       const caixa = exata ? doc.createElement('div') : td;
       if (exata) { caixa.style.cssText = `max-height:${tw(h.a.val)}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;
-      for (const f of filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim)) {
+      filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f, j) => {
         if (f.nome === 'w:p') {
           const pp = lerParagrafo(bruto, f);
-          caixa.appendChild(desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo)).el);
+          const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo)).el;
+          el.setAttribute('data-f', j);
+          caixa.appendChild(el);
         } else if (f.nome === 'w:tbl') {
           caixa.appendChild(desenharTabela(doc, bruto.slice(f.ini, f.fim), E, largCel, desenharParagrafo, { modo, imagem }));
         }
-      }
+      });
       linha.appendChild(td);
-    }
+    });
     t.appendChild(linha);
   });
   return t;

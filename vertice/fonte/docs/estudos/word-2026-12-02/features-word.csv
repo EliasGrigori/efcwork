@@ -137,7 +137,7 @@ W135;Página Inicial;Editor;Editor (sugestões);Editor;review.editor;P2;v0.7.5;f
 W136;Inserir;Páginas;Folha de rosto;Cover Page;insert.coverPage;P2;v0.7.7;falta;;;
 W137;Inserir;Páginas;Página em branco;Blank Page;insert.blankPage;P1;v0.7.0;funciona;v0.6.105: Página em branco;;
 W138;Inserir;Páginas;Quebra de página;Page Break;insert.pageBreak;P1;v0.7.0;funciona;v0.6.105: Quebra de página (Ctrl+Enter; Backspace logo depois tira);;
-W139;Inserir;Tabelas;Inserir tabela;Insert Table;insert.table;P1;v0.7.1;falta;;;
+W139;Inserir;Tabelas;Inserir tabela;Insert Table;insert.table;P1;v0.7.1;funciona;v0.6.113: grade e janela Inserir Tabela, tabela editável com Tab (F588 e F589);;
 W140;Inserir;Tabelas;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;falta;;;
 W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;falta;;;
 W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;fora;falta;;;

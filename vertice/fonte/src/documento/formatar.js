@@ -10,6 +10,7 @@ import { porRPr, porPPr, porSect, filhoXml, atributo, comAtributos, partes as pa
 import { estilosDoArquivo, idNormal, tipoDaLista } from './partesDoc.js';
 
 import { TAMANHOS_DOC, MARGENS_DOC, PAPEIS_DOC } from './listasDoc.js';
+import { CAIXAS } from './tabelaPm.js';
 export * from './listasDoc.js';
 const TAB = 708; /* parada de tabulação padrão (1,25 cm): o Aumentar recuo anda de uma em uma */
 
@@ -21,7 +22,7 @@ const base = (E, p) => E.paragrafo(p.attrs.pPr, { semNumero: true });
 /** os parágrafos da seleção: [{ node, pos }] */
 export function paragrafosDa(state) {
   const { from, to } = state.selection, out = [];
-  state.doc.nodesBetween(from, to, (n, pos) => { if (n.type.name === 'paragrafo') { out.push({ node: n, pos }); return false; } return n.type.name === 'doc'; });
+  state.doc.nodesBetween(from, to, (n, pos) => { if (n.type.name === 'paragrafo') { out.push({ node: n, pos }); return false; } return CAIXAS.has(n.type.name); }); /* v0.6.113: e os das células */
   return out;
 }
 

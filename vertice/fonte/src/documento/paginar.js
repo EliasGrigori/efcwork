@@ -77,6 +77,9 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     el.appendChild(s);
   }
   if (!el.textContent) el.appendChild(doc.createTextNode('​'));
+  /* v0.6.113: parágrafo que termina numa quebra de linha (Shift+Enter): a marca ¶ fica na linha de baixo, como no Word e no LibreOffice
+     (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
+  else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
   return { el, f, r };
 }
 

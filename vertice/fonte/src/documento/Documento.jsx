@@ -9,6 +9,7 @@ import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
+import { JanelaInserirTabela } from './janelaTabela.jsx';
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -197,6 +198,7 @@ export function Documento({ arquivo, cx }) {
       const J = { novoMarcador: JanelaNovoMarcador, novoNumero: JanelaNovoNumero, novaNiveis: JanelaNovaNiveis }[janela.tipo];
       return <J dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={({ tipo, niveis }) => { setJanela(null); ed.porListaPropria(tipo, niveis); ed.view.focus(); }} />;
     })()}
+    {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );

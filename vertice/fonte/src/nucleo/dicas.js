@@ -298,6 +298,7 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'inserir.tabela': 'Escolha na grade quantas colunas e linhas (ou abra Inserir Tabela). Tab anda pelas células; na última, cria uma linha.', /* v0.6.113 */
     'editar.selecionarTudo': 'Escolhe o documento inteiro.',
     'inserir.link': 'Liga o texto escolhido a um site ou e-mail. Ctrl+clique no link abre.',
     'arquivo.exportarPDF': 'Abre a janela de imprimir já pronta: em "Destino", escolha "Salvar como PDF". Sai igual às folhas da tela, com texto que dá para pesquisar.',
@@ -347,6 +348,7 @@ export const ATALHOS = {
     'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
     'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'arquivo.imprimir': 'Ctrl+P',
     'editar.localizar': 'Ctrl+L', 'editar.substituir': 'Ctrl+U', 'editar.colarTexto': 'Ctrl+Shift+V', 'editar.selecionarTudo': 'Ctrl+A', 'formatar.caixa': 'Shift+F3', 'exibir.marcas': 'Ctrl+Shift+*',
+    'inserir.tabela': undefined, /* v0.6.113: o Ctrl+Alt+T é da Planilha */
   },
 };
 

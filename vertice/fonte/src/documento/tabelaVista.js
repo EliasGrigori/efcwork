@@ -1,0 +1,54 @@
+/* Vértice Docs · Documento (v0.6.113, 1ª parte da v0.7.1): a tabela editável na tela fica igual à tabela medida.
+   A medida (paginar.js › tabelaDoc.js) desenha a tabela fora da tela a partir do XML; aqui os estilos dessa tabela medida
+   (largura, bordas, margens, fundo, altura das linhas, células juntas e o formato de cada parágrafo) vão para os nós
+   do ProseMirror como enfeites (decorações). Assim as linhas da tela têm a mesma altura que a paginação usou. */
+import { Decoration } from 'prosemirror-view';
+
+/** os enfeites de um parágrafo a partir do parágrafo medido (formato, recuo, linha e o número da lista) */
+function doParagrafo(pe) {
+  const a = { style: pe.style.cssText };
+  const mk = pe.querySelector(':scope > [data-marcador]');
+  const t = mk && mk.firstChild;
+  if (t) {
+    a['data-marcador'] = t.textContent;
+    const s = t.style || {};
+    a.style += `;--dc-mw:${mk.style.minWidth || '18pt'}` + (s.fontFamily ? `;--dc-mf:${s.fontFamily.replace(/;/g, '')}` : '') + (s.fontSize ? `;--dc-ms:${s.fontSize}` : '')
+      + (s.fontWeight ? `;--dc-mb:${s.fontWeight}` : '') + (s.fontStyle ? `;--dc-mi:${s.fontStyle}` : '') + (s.color ? `;--dc-mc:${s.color}` : '');
+  }
+  return a;
+}
+
+/** enfeites das linhas, células e parágrafos da tabela que começa em pos (el: a tabela medida) */
+export function decosDaTabela(node, pos, el) {
+  const out = [];
+  const linhas = el && el.rows ? el.rows : [];
+  node.forEach((linha, offL, i) => {
+    const pL = pos + 1 + offL, tr = linhas[i];
+    if (tr && tr.style.cssText) out.push(Decoration.node(pL, pL + linha.nodeSize, { style: tr.style.cssText }));
+    linha.forEach((cel, offC, k) => {
+      const pC = pL + 1 + offC;
+      const td = tr && tr.querySelector(`:scope > td[data-cel="${i}:${k}"]`);
+      /* célula que continua a de cima (vMerge): a de cima ocupa o lugar dela (rowspan) */
+      if (!td) { out.push(Decoration.node(pC, pC + cel.nodeSize, { style: 'display:none' })); return; }
+      const a = { style: td.style.cssText };
+      if (td.colSpan > 1) a.colspan = String(td.colSpan);
+      if (td.rowSpan > 1) a.rowspan = String(td.rowSpan);
+      out.push(Decoration.node(pC, pC + cel.nodeSize, a));
+      cel.forEach((par, offP, j) => {
+        if (par.type.name !== 'paragrafo') return;
+        const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);
+        if (pe) out.push(Decoration.node(pC + 1 + offP, pC + 1 + offP + par.nodeSize, doParagrafo(pe)));
+      });
+    });
+  });
+  return out;
+}
+
+/** o vão de fim de folha antes da linha "linha" da tabela (a linha seguinte começa no alto da próxima folha) */
+export function vaoNaTabela(doc, node, pos, linha, altura, chave) {
+  let p = pos + 1;
+  for (let i = 0; i < linha && i < node.childCount; i++) p += node.child(i).nodeSize;
+  const tr = doc.createElement('tr');
+  tr.className = 'dc-vao'; tr.setAttribute('contenteditable', 'false'); tr.style.cssText = `height:${altura}pt;border:0`;
+  return Decoration.widget(p, tr, { side: -1, key: chave, ignoreSelection: true });
+}

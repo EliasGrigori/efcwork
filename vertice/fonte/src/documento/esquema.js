@@ -5,6 +5,7 @@ import { Schema } from 'prosemirror-model';
 import { juntar } from './docx/lerDocx.js';
 import { familiaCss, POSICAO_K, lhTrechoCss } from './estilos.js';
 import { textoVisivel } from './docx/xmlBruto.js';
+import { tabelaParaPm, tabelaDePm, gradeDe } from './tabelaPm.js';
 
 /* v0.6.109: a razão da linha simples de cada fonte (o editor mede no navegador e avisa aqui) */
 let razaoLinha = null;
@@ -20,6 +21,12 @@ export const esquema = new Schema({
     ilhaBloco: { group: 'bloco', atom: true, selectable: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
       toDOM: (n) => ['div', { class: 'dc-ilha', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false' }, n.attrs.texto],
       parseDOM: [{ tag: 'div[data-bruto]', getAttrs: (d) => ({ bruto: d.getAttribute('data-bruto'), nome: d.getAttribute('data-ilha') || 'w:sdt', texto: d.textContent }) }] },
+    /* v0.6.113 (0.7.1a): a tabela editável. O XML que o editor não mexe vai nos atributos (abre e cabeca: tblPr/tblGrid, trPr, tcPr);
+       bordas, larguras e células juntas vêm da medida (decorações), igual à tabela desenhada na folha */
+    tabela: { group: 'bloco', content: 'linha+', isolating: true, attrs: { abre: { default: '<w:tbl>' }, cabeca: { default: '' }, bruto: { default: '' }, assin: { default: '' } },
+      toDOM: (n) => ['table', { class: 'dc-tab dc-tab-ed' }, ['colgroup', ...gradeDe(n.attrs.cabeca).map((w) => ['col', { style: `width:${w}pt` }])], ['tbody', 0]] },
+    linha: { content: 'celula+', attrs: { abre: { default: '<w:tr>' }, cabeca: { default: '' } }, toDOM: () => ['tr', 0] },
+    celula: { content: '(paragrafo | ilhaBloco)+', isolating: true, attrs: { abre: { default: '<w:tc>' }, cabeca: { default: '' } }, toDOM: () => ['td', 0] },
     text: { group: 'inline' },
     ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
       toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false' }, n.attrs.texto],
@@ -51,8 +58,9 @@ export function cssDoTrecho(r, base) {
 
 /** modelo do .docx → documento do ProseMirror (E: os estilos do arquivo, para o estilo de tela de cada trecho) */
 export function paraPm(corpo, s = esquema, E = null) {
-  const blocos = corpo.blocos.map((b) => {
+  const blocos = corpo.blocos.map(function bloco(b) {
     const rp = E && b.tipo === 'p' ? E.paragrafo(b.pPr, { semNumero: true }).r : null;
+    if (b.tipo !== 'p' && b.nome === 'w:tbl') { const t = tabelaParaPm(b, s, bloco); if (t) return t; }
     if (b.tipo !== 'p') return s.nodes.ilhaBloco.create({ bruto: b.bruto, nome: b.nome, texto: b.texto });
     /* v0.6.109: o texto da ilha é refeito do XML (documentos guardados antes ficam com a regra nova) */
     const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: textoVisivel(i.bruto) })]
@@ -62,17 +70,23 @@ export function paraPm(corpo, s = esquema, E = null) {
   return s.nodes.doc.create(null, blocos);
 }
 
+/** um nó parágrafo → parágrafo do modelo */
+function paragrafoDePm(n) {
+  const itens = [];
+  n.forEach((f) => {
+    if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '' }); }
+    else itens.push({ tipo: 'ilha', bruto: f.attrs.bruto, nome: f.attrs.nome, texto: f.attrs.texto });
+  });
+  return { tipo: 'p', abre: n.attrs.abre, pPr: n.attrs.pPr, bruto: n.attrs.bruto, assin: n.attrs.assin, itens: juntar(itens) };
+}
+
 /** documento do ProseMirror → corpo do modelo (antes e depois do corpo vêm do original) */
 export function dePm(doc, original) {
   const blocos = [];
   doc.forEach((n) => {
     if (n.type.name === 'ilhaBloco') { blocos.push({ tipo: 'ilha', nome: n.attrs.nome, bruto: n.attrs.bruto, texto: n.attrs.texto }); return; }
-    const itens = [];
-    n.forEach((f) => {
-      if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '' }); }
-      else itens.push({ tipo: 'ilha', bruto: f.attrs.bruto, nome: f.attrs.nome, texto: f.attrs.texto });
-    });
-    blocos.push({ tipo: 'p', abre: n.attrs.abre, pPr: n.attrs.pPr, bruto: n.attrs.bruto, assin: n.attrs.assin, itens: juntar(itens) });
+    if (n.type.name === 'tabela') { blocos.push(tabelaDePm(n, paragrafoDePm)); return; }
+    blocos.push(paragrafoDePm(n));
   });
   return { antes: original.antes, depois: original.depois, blocos };
 }
