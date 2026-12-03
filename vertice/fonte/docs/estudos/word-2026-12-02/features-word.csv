@@ -3,12 +3,12 @@ W001;Arquivo;Bastidores;Novo;New;file.new;P1;v0.7.0;casca pronta;Novo (menu e In
 W002;Arquivo;Bastidores;Abrir;Open;file.open;P1;v0.7.0;falta;;;
 W003;Arquivo;Bastidores;Salvar;Save;file.save;P1;v0.7.0;falta;;;
 W004;Arquivo;Bastidores;Salvar como;Save As;file.saveAs;P1;v0.7.0;falta;;;
-W005;Arquivo;Bastidores;Imprimir;Print;file.print;P1;v0.7.0;falta;;impressão da Planilha (imprimirLivro);
+W005;Arquivo;Bastidores;Imprimir;Print;file.print;P1;v0.7.0;funciona;v0.6.106: Imprimir com as folhas da tela (Ctrl+P);impressão da Planilha (imprimirLivro);
 W006;Arquivo;Bastidores;Imprimir marcações;Print Markup;file.printMarkup;P2;v0.7.5;falta;;;
 W007;Arquivo;Bastidores;Fechar;Close;file.close;P1;v0.7.0;casca pronta;Fechar o arquivo;;
 W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;falta;;;
 W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;falta;;;
-W010;Arquivo;Bastidores;Exportar PDF;Export PDF;file.exportPdf;P1;v0.7.0;falta;;PDF da Planilha (impressaoPdf);
+W010;Arquivo;Bastidores;Exportar PDF;Export PDF;file.exportPdf;P1;v0.7.0;funciona;v0.6.106: Exportar PDF pela janela de imprimir ("Salvar como PDF"), escolha do Elias em 02/12;PDF da Planilha (impressaoPdf);
 W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;falta;;PNG do Quadro;
 W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;casca pronta;Opções;;
 W013;Arquivo;Opções;Numerais;Numerals;view.numeral;P3;v0.7.8;falta;;;

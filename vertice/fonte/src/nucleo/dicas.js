@@ -273,6 +273,8 @@ export const DESCRICAO_MOD = {
     'editar.colar': 'Cola o que foi copiado no lugar do cursor, com a formatação.',
     'editar.recortar': 'Tira o texto escolhido e guarda para colar em outro lugar.',
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
+    'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
+    'arquivo.exportarPDF': 'Abre a janela de imprimir já pronta: em "Destino", escolha "Salvar como PDF". Sai igual às folhas da tela, com texto que dá para pesquisar.',
   },
   postits: {
     'editar.colar': 'Cola aqui o post-it ou o texto que você copiou. Cada linha de texto vira um post-it.',
@@ -317,7 +319,7 @@ export const ATALHOS = {
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
     'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',
     'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
-    'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter',
+    'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'arquivo.imprimir': 'Ctrl+P',
   },
 };
 
