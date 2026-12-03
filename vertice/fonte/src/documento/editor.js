@@ -28,8 +28,8 @@ import { parteTexto } from './conteudo.js';
 export const VAO = 18; /* pt entre uma folha e outra na tela */
 
 /** imagens do documento: r:embed → word/_rels/document.xml.rels → word/media/... → endereço data: */
-function resolvedorDeImagens(c) {
-  const rels = parteTexto(c, 'word/_rels/document.xml.rels');
+function resolvedorDeImagens(c, relsNome = 'word/_rels/document.xml.rels') { /* v0.6.120 (D-93): o cabeçalho e o rodapé têm os rels deles */
+  const rels = parteTexto(c, relsNome);
   const alvo = new Map([...rels.matchAll(/<Relationship\b[^>]*\bId="([^"]+)"[^>]*\bTarget="([^"]+)"/g)].map((m) => [m[1], 'word/' + m[2].replace(/^\.\//, '').replace(/^\/word\//, '')]));
   const cache = new Map();
   return (bruto) => {
@@ -68,14 +68,17 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cacheMedidas = new Map();
   let corpoBase = conteudo.corpo;
   /* a folha (tamanho, margens, cabeçalho e rodapé) sai do <w:sectPr>; v0.6.105: muda quando a pessoa troca margens, orientação ou papel */
-  let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0;
+  let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0, imagemCab = null, imagemRod = null;
   const geometria = {};
   function medirFolha(sectBruto) {
     sectAtual = sectBruto;
     pag = lerPagina(sectBruto || '');
     largura = pag.largura - pag.esq - pag.dir;
-    const parteDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sectBruto || '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? parte('word/' + m[1]) : ''; };
+    const alvoDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sectBruto || '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? m[1] : ''; };
+    const parteDe = (tipo) => { const a = alvoDe(tipo); return a ? parte('word/' + a) : ''; };
     cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
+    /* v0.6.120 (D-93): a imagem do cabeçalho (o logotipo) vem dos rels do cabeçalho, não dos do documento */
+    imagemCab = alvoDe('header') ? resolvedorDeImagens(conteudo, `word/_rels/${alvoDe('header')}.rels`) : imagem; imagemRod = alvoDe('footer') ? resolvedorDeImagens(conteudo, `word/_rels/${alvoDe('footer')}.rels`) : imagem;
     hCab = alturaDe(doc, cab, E, largura); hRod = alturaDe(doc, rod, E, largura);
     /* v0.6.109: sem cabeçalho (ou rodapé), o texto começa na margem: a distância do cabeçalho só vale quando ele existe */
     topo = cab.length ? Math.max(pag.cima, pag.cab + hCab) : pag.cima; base = rod.length ? Math.max(pag.baixo, pag.rod + hRod) : pag.baixo; alturaCorpo = pag.altura - topo - base;
@@ -108,7 +111,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         if (pedaco.de === 0) {
           const attrs = { style: `margin-top:${pedaco.vao}pt` };
           if (m.tipo === 'p') {
-            const f = m.f, r = m.r;
+            const f = m.f, r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
             const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
             attrs.style += ';' + cssDoParagrafo(f, r, lh);
             if (f.marcador) {
@@ -166,7 +169,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const desenhar = (dd) => {
         dom.textContent = '';
         if (node.attrs.nome === 'w:tbl') {
-          const t = desenharTabela(doc, node.attrs.bruto, E, largura, { modo: regras.modo, imagem });
+          const des = () => desenharTabela(doc, node.attrs.bruto, E, largura, { modo: regras.modo, imagem });
+          const t = E.comFoto ? E.comFoto(node.attrs.bruto, des) : des(); /* v0.6.120 (D-93): sem andar a numeração das listas (antes a lista da tabela de dentro ia de 10 a 18) */
           const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
           for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
           dom.appendChild(t);
@@ -285,7 +289,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
-    desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),
+    desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, blocos === cab ? imagemCab : blocos === rod ? imagemRod : imagem),
     /** v0.6.106: as folhas para imprimir, com as mesmas quebras da tela (cada pedaço é o bloco medido, recortado nas linhas dele) */
     folhasParaImprimir() {
       const porBloco = new Map(ultimoResultado.medidas.map((m) => [m.i, m]));
@@ -296,8 +300,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000`);
         pg.className = 'dc-pg';
         const numero = () => String(k + 1);
-        const c = desenharBlocosFolha(doc, cab, E, largura, numero, imagem); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
-        const r = desenharBlocosFolha(doc, rod, E, largura, numero, imagem); r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+        const c = desenharBlocosFolha(doc, cab, E, largura, numero, imagemCab); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+        const r = desenharBlocosFolha(doc, rod, E, largura, numero, imagemRod); r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
         const corpo = caixa(`position:absolute;left:${pag.esq}pt;top:${topo}pt;width:${largura}pt;height:${alturaCorpo + 2}pt`);
         for (const ped of fl) {
           const m = porBloco.get(ped.bloco);

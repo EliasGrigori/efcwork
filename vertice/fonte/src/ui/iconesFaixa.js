@@ -8,6 +8,9 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.120: Layout da Tabela › Dados e Converter Texto em Tabela */
+  converterTexto: '<rect x="3.5" y="3.5" width="9" height="8" rx="1"/><path d="M3.5 7.5h9M8 3.5v8"/><path class="t" d="M13.5 14h7M13.5 17h7M13.5 20h4.5"/><path d="M7 13.5v3.5a2 2 0 0 0 2 2h2.5M10.5 17.3l1.7 1.7-1.7 1.7"/>',
+  textoEmTabela: '<path class="t" d="M3.5 5h7M3.5 8h7M3.5 11h4.5"/><rect x="12.5" y="12.5" width="8" height="8" rx="1"/><path d="M12.5 16.5h8M16.5 12.5v8"/><path d="M16 4.5h1.5a2 2 0 0 1 2 2V9M17.8 7.4 19.5 9l1.7-1.6"/>',
   /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
   alinharCel: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path class="t" d="M8 10.5h8M9.5 13.5h5"/><path d="M8 10.5h8M9.5 13.5h5"/>',
   direcaoTexto: '<path d="M6 19V7.5l3.5-3.5L13 7.5V19M6 13h7"/><path d="M18 5v14M15.8 16.8 18 19l2.2-2.2"/>',
@@ -342,6 +345,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
   'tabelaDoc.cabecalho': 'opCab', 'tabelaDoc.total': 'opTot', 'tabelaDoc.tirasLinhas': 'opTirasL', 'tabelaDoc.primeiraCol': 'opCol1', 'tabelaDoc.ultimaCol': 'opColN', 'tabelaDoc.tirasColunas': 'opTirasC', /* v0.6.118 */
   'tabelaDoc.distribuirLinhas': 'distLinhas', 'tabelaDoc.distribuirColunas': 'distColunas', 'tabelaDoc.repetirCabecalho': 'repetirCab', /* v0.6.118 */
@@ -394,4 +398,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

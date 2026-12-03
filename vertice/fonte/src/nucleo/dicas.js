@@ -298,6 +298,9 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'tabelaDoc.classificar': 'Põe as linhas da tabela em ordem de texto, número ou data, por até 3 colunas.', /* v0.6.120 */
+    'tabelaDoc.converterTexto': 'A tabela vira texto: cada linha um parágrafo, com tabulação, ponto e vírgula ou outro sinal entre as células.',
+    'inserir.textoEmTabela': 'Os parágrafos escolhidos viram tabela, separando as colunas pela tabulação, pelo ponto e vírgula ou outro sinal.',
     'tabelaDoc.direcao': 'Gira o texto das células escolhidas: de cima para baixo, de baixo para cima, e volta ao normal.', /* v0.6.119 */
     'tabelaDoc.margens': 'O espaço entre a borda e o texto de todas as células da tabela (em cm).',
     'tabelaDoc.distribuirLinhas': 'Deixa as linhas escolhidas (ou todas) com a mesma altura.', /* v0.6.118 */

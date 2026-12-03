@@ -4,7 +4,7 @@
       linhas órfãs e viúvas, quebra de página antes; tabela quebra entre linhas da tabela;
    3. monta as folhas para ver: cabeçalho, corpo e rodapé, com o número da página.
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
-import { desenharTabela as desenharTabelaDoc } from './tabelaDoc.js';
+import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
@@ -47,9 +47,14 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   const r = vazio && pr.rMarca ? pr.rMarca : pr.r; /* v0.6.109: parágrafo vazio tem a altura da marca ¶ */
   const el = doc.createElement('div');
   el.className = 'dc-p';
-  const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, r.fonte, r.pt) * f.linha.mult : f.linha.pt;
+  /* v0.6.120 (D-93): no Word a altura da linha vem do texto dela e da marca ¶, não da letra do estilo. Quando todo o texto tem letra própria
+     (cada trecho já leva a altura dele), a linha "vazia" do parágrafo fica do tamanho da marca ¶: texto de 7 pt num estilo de 10 pt não ganha linha de 10 pt */
+  const proprio = !vazio && pr.rMarca && p.itens.every((it) => it.tipo !== 'texto' || !it.texto || (() => { const rr = E.trecho(r, it.rPr); return rr.fonte !== r.fonte || rr.pt !== r.pt; })());
+  const rl = proprio ? pr.rMarca : r;
+  const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
   el.style.cssText = `margin:0;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
+  if (proprio) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
   if (f.marcador) {
     const m = doc.createElement('span'); m.setAttribute('data-marcador', '');
@@ -65,7 +70,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
       const s = doc.createElement('span'); s.textContent = it.texto;
       const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
       /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
-      if (rr.fonte !== r.fonte || rr.pt !== r.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
+      if (rr.fonte !== rl.fonte || rr.pt !== rl.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
       el.appendChild(s); continue;
     }
     const des = elementoDoDesenho(doc, it.bruto, imagem); /* v0.6.109: flutuante não ocupa lugar na linha */
@@ -80,7 +85,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   /* v0.6.113: parágrafo que termina numa quebra de linha (Shift+Enter): a marca ¶ fica na linha de baixo, como no Word e no LibreOffice
      (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
-  return { el, f, r };
+  return { el, f, r, rl: proprio ? rl : null };
 }
 
 /** tabela (ilha) desenhada só para ver e medir: linhas, células e o texto de cada parágrafo */
@@ -141,7 +146,9 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
       const chave = cache && 't' + b.bruto;
       if (chave && cache.has(chave)) return { ...cache.get(chave), i };
+      if (E.fotografar) E.fotografar(b.bruto);
       const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem }); caixa.appendChild(t);
+      ajustarVerticais(t); /* v0.6.120 (D-93): texto em pé quebra na altura da linha */
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
@@ -153,7 +160,8 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     const chave = cache && !textos && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
-    if (b.tipo === 'p') ({ el, f } = desenharParagrafo(doc, b, E, undefined, imagem, f0));
+    let rl = null;
+    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, b, E, undefined, imagem, f0));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
       const dentro = (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || '';
@@ -162,7 +170,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     }
     caixa.appendChild(el);
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
-    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
+    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
     if (chave) cache.set(chave, m);
     return m;
   });

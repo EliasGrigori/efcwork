@@ -5,7 +5,7 @@ export function desenharBlocosFolha(doc, blocos, E, largura, numero, imagem = nu
   const d = doc.createElement('div');
   for (const b of blocos) {
     if (b.tipo === 'p') d.appendChild(desenharParagrafo(doc, b, E, numero, imagem).el);
-    else if (b.nome === 'w:tbl') d.appendChild(desenharTabela(doc, b.bruto, E, largura));
+    else if (b.nome === 'w:tbl') d.appendChild(desenharTabela(doc, b.bruto, E, largura, { imagem })); /* v0.6.120 (D-93): o logotipo dentro da tabela do cabeçalho */
   }
   return d;
 }

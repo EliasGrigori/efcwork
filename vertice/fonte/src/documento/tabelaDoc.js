@@ -185,9 +185,14 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
           const pp = lerParagrafo(bruto, f);
           const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))).el;
           el.setAttribute('data-f', j);
+          /* v0.6.120 (D-93): no texto em pé, o recuo do parágrafo vai ao longo da linha (em cima e embaixo), não dos lados */
+          if (escrita) { const s = el.style; s.paddingInlineStart = s.paddingLeft; s.paddingInlineEnd = s.paddingRight; s.paddingLeft = '0pt'; s.paddingRight = '0pt'; }
+          else el.style.marginRight = '-1pt'; /* v0.6.120 (D-93): o Word deixa caber o texto que passa por um fio (0,01 pt); o navegador quebrava a linha */
           caixa.appendChild(el);
         } else if (f.nome === 'w:tbl') {
-          caixa.appendChild(desenharTabela(doc, bruto.slice(f.ini, f.fim), E, largCel, desenharParagrafo, { modo, imagem }));
+          const sub = bruto.slice(f.ini, f.fim);
+          if (E.fotografar) E.fotografar(sub); /* v0.6.120 (D-93): a tabela de dentro fica ilha no editor e é desenhada de novo na tela */
+          caixa.appendChild(desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }));
         }
       });
       linha.appendChild(td);
@@ -195,6 +200,31 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
     t.appendChild(linha);
   });
   return t;
+}
+
+/** v0.6.120 (D-93): o texto em pé (Direção do Texto) quebra na altura da linha, como no Word: a linha fica da altura que as outras
+    células pedem, e o texto em pé se ajeita nela em mais de uma coluna de letras. Só cresce a linha quando nem assim cabe na largura.
+    Precisa da tabela já no documento (fora da tela serve); a altura fica no estilo da célula e vai junto para a tabela da tela. */
+export function ajustarVerticais(t) {
+  const vs = [...t.querySelectorAll('td')].filter((td) => /writing-mode:\s*(vertical|sideways)/.test(td.style.cssText) && !/;\s*height:/.test(';' + td.style.cssText)).reverse();
+  if (!vs.length) return;
+  /* 1) sem o texto em pé (todas de uma vez: uma linha com várias células em pé não pode crescer por causa das outras), a altura que sobra */
+  const guardado = vs.map((td) => [...td.children].map((f) => [f, f.style.display]));
+  guardado.flat().forEach(([f]) => { f.style.display = 'none'; });
+  const livre = vs.map((td) => { const cs = getComputedStyle(td); return Math.max(0, td.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)); });
+  guardado.flat().forEach(([f, d]) => { f.style.display = d; });
+  vs.forEach((td, k) => { td.style.height = livre[k] + 'px'; });
+  /* 2) o texto quebra nessa altura; se nem em várias colunas de letras cabe na largura, a linha cresce só o necessário */
+  vs.forEach((td, k) => {
+    const cabe = (h) => { td.style.height = h + 'px'; return td.scrollWidth <= td.clientWidth + 1; };
+    let h = livre[k];
+    if (!cabe(h)) {
+      td.style.height = ''; let lo = h, hi = Math.max(h, td.getBoundingClientRect().height);
+      for (let n = 0; n < 8 && hi - lo > 1; n++) { const m = (lo + hi) / 2; if (cabe(m)) hi = m; else lo = m; }
+      h = hi;
+    }
+    td.style.height = (h * 0.75).toFixed(2) + 'pt';
+  });
 }
 
 /** o texto da tabela, para contar palavras */

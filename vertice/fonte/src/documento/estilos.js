@@ -96,6 +96,8 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   /* v0.6.108: "Definir valor da numeração" e "Reiniciar em 1" gravam <w:lvlOverride><w:startOverride> na num */
   const recomeca = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, new Map(filhos(n, 'lvlOverride').filter((o) => em(o, 'startOverride')).map((o) => [Number(o.a.ilvl), Number(em(o, 'startOverride').a.val)]))]));
   const contadores = new Map();
+  const fotos = new Map(); /* v0.6.120 (D-93): os contadores das listas na hora em que a medida desenhou cada tabela (para a tela desenhar com os mesmos números) */
+  const copia = (m) => new Map([...m].map(([k, v]) => [k, [...v]]));
   /* v0.6.109: o tblPr de um estilo de tabela, do estilo-base até ele (para bordas e margens das células) */
   const tabelas = (id, visto = new Set()) => { const st = porId.get(id); if (!st || visto.has(id)) return []; visto.add(id); const b = em(st, 'basedOn'); return [...(b ? tabelas(b.a.val, visto) : []), filho(st, 'tblPr')].filter(Boolean); };
   /* v0.6.117: a formatação condicional do estilo de tabela (tblStylePr: linha de cabeçalho, tiras, 1ª coluna...), do estilo-base até ele */
@@ -152,13 +154,21 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
           p.lista = fmt === 'bullet' ? 'marcadores' : 'numero';
           /* v0.6.112: a letra, a cor e o negrito do número ou do marcador (rPr do nível) e o alinhamento dele (lvlJc) */
           const lrPr = filho(lv, 'rPr');
-          p.marcadorR = lrPr ? aplicarR({ ...r }, lrPr, fontesTema) : null;
+          /* v0.6.120 (D-93): o número da lista tem a letra da marca ¶ (e por cima a do nível), como no Word */
+          p.marcadorR = lrPr ? aplicarR({ ...rMarca }, lrPr, fontesTema) : em(pPr, 'rPr') ? { ...rMarca } : null;
           p.marcadorJc = em(lv, 'lvlJc')?.a.val || 'left';
         }
       }
       return { p, r, rMarca };
     },
     zerar: () => contadores.clear(),
+    fotografar: (k) => { if (fotos.size > 300) fotos.clear(); fotos.set(k, copia(contadores)); },
+    /** desenha com os contadores que a medida tinha ao desenhar k (sem andar a numeração do resto) */
+    comFoto: (k, f) => {
+      const foto = fotos.get(k), salvo = copia(contadores);
+      if (foto) { contadores.clear(); for (const [a, b] of foto) contadores.set(a, [...b]); }
+      try { return f(); } finally { contadores.clear(); for (const [a, b] of salvo) contadores.set(a, b); }
+    },
     trecho: (base, rPrXml) => aplicarR({ ...base }, rPrXml ? arvore(rPrXml) : null, fontesTema),
   };
 }

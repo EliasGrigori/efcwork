@@ -139,7 +139,7 @@ W137;Inserir;Páginas;Página em branco;Blank Page;insert.blankPage;P1;v0.7.0;fu
 W138;Inserir;Páginas;Quebra de página;Page Break;insert.pageBreak;P1;v0.7.0;funciona;v0.6.105: Quebra de página (Ctrl+Enter; Backspace logo depois tira);;
 W139;Inserir;Tabelas;Inserir tabela;Insert Table;insert.table;P1;v0.7.1;funciona;v0.6.113: grade e janela Inserir Tabela, tabela editável com Tab (F588 e F589);;
 W140;Inserir;Tabelas;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;falta;;;
-W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;falta;;;
+W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;funciona;v0.6.120: Inserir › Tabela › Converter Texto em Tabela (F606);;
 W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;fora;falta;;;
 W143;Inserir;Tabelas;Tabelas rápidas;Quick Tables;table.quick;P1;v0.7.1;falta;;;
 W144;Inserir;Ilustrações;Imagens;Pictures;insert.picture;P1;v0.7.3;falta;;imagens da Planilha (formas);
@@ -392,9 +392,9 @@ W390;Layout da Tabela;Tamanho da Célula;Distribuir colunas;Distribute Columns;t
 W391;Layout da Tabela;Alinhamento;Alinhamento;Alignment;table.cellAlign;P1;v0.7.1;funciona;v0.6.119: as 9 posições (F602);;
 W392;Layout da Tabela;Alinhamento;Direção do texto;Text Direction;table.textDirection;P1;v0.7.1;funciona;v0.6.119: normal, de cima para baixo, de baixo para cima (F602);;
 W393;Layout da Tabela;Alinhamento;Margens da célula;Cell Margins;table.cellMargins;P1;v0.7.1;funciona;v0.6.119: margens padrão da tabela em cm (F602);;
-W394;Layout da Tabela;Dados;Classificar;Sort;table.sort;P1;v0.7.1;falta;;classificar da Planilha;
+W394;Layout da Tabela;Dados;Classificar;Sort;table.sort;P1;v0.7.1;funciona;v0.6.120: até 3 colunas, texto, número ou data (F604);classificar da Planilha;
 W395;Layout da Tabela;Dados;Repetir linhas de cabeçalho;Repeat Header Rows;table.repeatHeader;P1;v0.7.1;funciona;v0.6.118: F600;;
-W396;Layout da Tabela;Dados;Converter em texto;Convert to Text;table.toText;P1;v0.7.1;falta;;;
+W396;Layout da Tabela;Dados;Converter em texto;Convert to Text;table.toText;P1;v0.7.1;funciona;v0.6.120: tabulação, ponto e vírgula, parágrafo ou outro (F605);;
 W397;Layout da Tabela;Dados;Fórmula;Formula;table.formula;P2;v0.7.6;falta;;;
 W398;Equação;Ferramentas;Equação;Equation;insert.equation;P3;v0.8.0;falta;;;W183
 W399;Equação;Ferramentas;Equação à tinta;Ink Equation;insert.inkEquation;fora;fora;falta;;;W184
