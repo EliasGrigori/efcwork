@@ -3,7 +3,12 @@
    (fechado, com o XML original num atributo), e o formato de cada trecho vai numa marca com o rPr original. */
 import { Schema } from 'prosemirror-model';
 import { juntar } from './docx/lerDocx.js';
-import { familiaCss, POSICAO_K } from './estilos.js';
+import { familiaCss, POSICAO_K, lhTrechoCss } from './estilos.js';
+import { textoVisivel } from './docx/xmlBruto.js';
+
+/* v0.6.109: a razão da linha simples de cada fonte (o editor mede no navegador e avisa aqui) */
+let razaoLinha = null;
+export const definirRazaoLinha = (f) => { razaoLinha = f; };
 
 export const esquema = new Schema({
   nodes: {
@@ -40,6 +45,7 @@ export function cssDoTrecho(r, base) {
   if (r.caps) c += 'text-transform:uppercase;';
   if (r.posicao) c += `vertical-align:${r.posicao};`;
   if (r.realce) c += `background-color:${r.realce};`;
+  if (razaoLinha && (r.fonte !== base.fonte || r.pt !== base.pt)) c += `line-height:${lhTrechoCss(razaoLinha(r.fonte))};`;
   return c;
 }
 
@@ -48,7 +54,8 @@ export function paraPm(corpo, s = esquema, E = null) {
   const blocos = corpo.blocos.map((b) => {
     const rp = E && b.tipo === 'p' ? E.paragrafo(b.pPr, { semNumero: true }).r : null;
     if (b.tipo !== 'p') return s.nodes.ilhaBloco.create({ bruto: b.bruto, nome: b.nome, texto: b.texto });
-    const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: i.texto })]
+    /* v0.6.109: o texto da ilha é refeito do XML (documentos guardados antes ficam com a regra nova) */
+    const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: textoVisivel(i.bruto) })]
       : i.texto ? [s.text(i.texto, i.rPr ? [s.marks.formato.create({ rPr: i.rPr, css: rp ? cssDoTrecho(E.trecho(rp, i.rPr), rp) : '' })] : [])] : []));
     return s.nodes.paragrafo.create({ abre: b.abre, pPr: b.pPr, bruto: b.bruto, assin: b.assin }, inl);
   });

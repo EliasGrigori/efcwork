@@ -37,6 +37,7 @@
     "test:arquivoabrir": "node scripts/testar-arquivo-abrir.mjs",
     "test:csp": "node scripts/testar-csp.mjs",
     "test:documento": "node scripts/testar-documento.mjs",
+    "test:fidelidadedoc": "node scripts/testar-fidelidade-doc.mjs",
     "test:paginacao": "node scripts/testar-paginacao.mjs",
     "test:analise": "node scripts/testar-analise.mjs",
     "test:postits": "node scripts/testar-quadro.mjs",

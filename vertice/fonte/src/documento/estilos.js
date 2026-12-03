@@ -10,6 +10,15 @@ const liga = (no) => !!no && !(no.a.val === '0' || no.a.val === 'false' || no.a.
 const GEMEAS = { Calibri: 'Carlito', Cambria: 'Caladea', Arial: 'Liberation Sans', 'Times New Roman': 'Liberation Serif', 'Courier New': 'Liberation Mono' };
 export const familiaCss = (f) => [f, GEMEAS[f], 'Liberation Sans', 'Arial', 'sans-serif'].filter(Boolean).map((x) => (/\s/.test(x) && x !== 'sans-serif' ? `"${x}"` : x)).join(', ');
 
+/* v0.6.109: a altura de linha de cada trecho segue a regra do parágrafo (múltiplos da linha simples da fonte do trecho, ou exata).
+   O parágrafo guarda a regra em duas variáveis de CSS; o trecho de letra diferente calcula a dele com a razão da fonte. */
+export function varsLinha(f) {
+  if (f.linha && f.linha.tipo === 'exata') return { '--dc-lhm': '0', '--dc-lhx': f.linha.pt + 'pt' };
+  if (f.linha && f.linha.tipo === 'auto') return { '--dc-lhm': String(f.linha.mult), '--dc-lhx': '0pt' };
+  return { '--dc-lhm': '1', '--dc-lhx': '0pt' };
+}
+export const lhTrechoCss = (razao) => `calc(var(--dc-lhm, 1) * ${razao.toFixed(4)} * 1em + var(--dc-lhx, 0pt))`;
+
 /* v0.6.105: subscrito e sobrescrito ficam com 65% do tamanho (perto do Word) */
 export const POSICAO_K = 0.65;
 export { REALCES } from './listasDoc.js';
@@ -97,15 +106,24 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   /* v0.6.108: "Definir valor da numeração" e "Reiniciar em 1" gravam <w:lvlOverride><w:startOverride> na num */
   const recomeca = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, new Map(filhos(n, 'lvlOverride').filter((o) => em(o, 'startOverride')).map((o) => [Number(o.a.ilvl), Number(em(o, 'startOverride').a.val)]))]));
   const contadores = new Map();
+  /* v0.6.109: o tblPr de um estilo de tabela, do estilo-base até ele (para bordas e margens das células) */
+  const tabelas = (id, visto = new Set()) => { const st = porId.get(id); if (!st || visto.has(id)) return []; visto.add(id); const b = em(st, 'basedOn'); return [...(b ? tabelas(b.a.val, visto) : []), filho(st, 'tblPr')].filter(Boolean); };
   return {
     tema: fontesTema,
+    estiloTabela: (id) => tabelas(id),
+    /* v0.6.109: para o estilo de tabela valer por baixo do estilo do parágrafo (ordem do Word: padrões, estilo da tabela, estilo do parágrafo) */
+    base: () => base,
+    doEstilo: (id) => doEstilo(id),
+    idPadrao: () => (padrao ? padrao.a.styleId : null),
+    temEstilo: (id) => porId.has(id),
     /** formato de um parágrafo a partir do XML do pPr (texto) */
     paragrafo(pPrXml, { semNumero = false } = {}) {
       const pPr = pPrXml ? arvore(pPrXml) : null;
       const id = em(pPr, 'pStyle')?.a.val || padrao?.a.styleId || 'Normal';
       const e = doEstilo(id);
       const p = aplicarP({ ...e.p, estilo: id }, pPr);
-      const r = aplicarR({ ...e.r }, em(pPr, 'rPr'), fontesTema);
+      /* v0.6.109: o rPr de dentro do pPr é só da marca do parágrafo (¶): vale para o parágrafo vazio, não para os trechos de texto */
+      const r = { ...e.r }, rMarca = aplicarR({ ...e.r }, em(pPr, 'rPr'), fontesTema);
       if (p.numId && p.numId !== '0' && nums.get(p.numId) && !semNumero) {
         const lv = filhos(nums.get(p.numId), 'lvl').find((l) => Number(l.a.ilvl) === (p.nivel || 0));
         if (lv) {
@@ -124,7 +142,7 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
           p.lista = fmt === 'bullet' ? 'marcadores' : 'numero';
         }
       }
-      return { p, r };
+      return { p, r, rMarca };
     },
     zerar: () => contadores.clear(),
     trecho: (base, rPrXml) => aplicarR({ ...base }, rPrXml ? arvore(rPrXml) : null, fontesTema),

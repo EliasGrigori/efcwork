@@ -4,14 +4,16 @@
       linhas órfãs e viúvas, quebra de página antes; tabela quebra entre linhas da tabela;
    3. monta as folhas para ver: cabeçalho, corpo e rodapé, com o número da página.
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
-import { POSICAO_K, familiaCss, lerPagina } from './estilos.js';
+import { desenharTabela as desenharTabelaDoc } from './tabelaDoc.js';
+import { elementoDoDesenho } from './desenhoDoc.js';
+import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 
 const PX = 4 / 3;
 const alturaNormal = new Map();
 /** altura de uma linha "simples" da fonte (o que o Word chama de espaçamento 1,0), em pt */
-function linhaSimples(doc, fonte, pt) {
+export function linhaSimples(doc, fonte, pt) {
   const k = fonte + '|' + pt;
   if (!alturaNormal.has(k)) {
     const d = doc.createElement('div');
@@ -40,17 +42,26 @@ function estiloTrecho(el, r) {
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
 export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null) {
-  const { p: f, r } = pronto || E.paragrafo(p.pPr);
+  const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
+  const vazio = !p.itens.some((it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n'));
+  const r = vazio && pr.rMarca ? pr.rMarca : pr.r; /* v0.6.109: parágrafo vazio tem a altura da marca ¶ */
   const el = doc.createElement('div');
   el.className = 'dc-p';
   const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, r.fonte, r.pt) * f.linha.mult : f.linha.pt;
   el.style.cssText = `margin:0;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
+  for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
   if (f.marcador) { const m = doc.createElement('span'); m.setAttribute('data-marcador', ''); m.textContent = f.marcador; m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`; el.appendChild(m); }
   for (const it of p.itens) {
-    if (it.tipo === 'texto') { const s = doc.createElement('span'); s.textContent = it.texto; estiloTrecho(s, E.trecho(r, it.rPr)); el.appendChild(s); continue; }
-    const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(it.bruto);
-    if (ext) { const src = imagem && imagem(it.bruto); const b = doc.createElement(src ? 'img' : 'span'); b.className = 'dc-img'; b.setAttribute('data-um', ''); if (src) b.src = src; b.style.cssText = `display:inline-block;vertical-align:baseline;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;${src ? '' : 'background:#c87828'}`; el.appendChild(b); continue; }
+    if (it.tipo === 'texto') {
+      const s = doc.createElement('span'); s.textContent = it.texto;
+      const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
+      /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
+      if (rr.fonte !== r.fonte || rr.pt !== r.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
+      el.appendChild(s); continue;
+    }
+    const des = elementoDoDesenho(doc, it.bruto, imagem); /* v0.6.109: flutuante não ocupa lugar na linha */
+    if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : it.texto;
@@ -62,31 +73,9 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
 }
 
 /** tabela (ilha) desenhada só para ver e medir: linhas, células e o texto de cada parágrafo */
-export function desenharTabela(doc, bruto, E, larguraPt) {
-  const t = doc.createElement('table');
-  t.style.cssText = `border-collapse:collapse;table-layout:fixed;width:${larguraPt}pt`;
-  const tbl = filhos(bruto)[0];
-  for (const tr of filhos(bruto, tbl.dentroIni, tbl.dentroFim).filter((x) => x.nome === 'w:tr')) {
-    const linha = doc.createElement('tr');
-    for (const tc of filhos(bruto, tr.dentroIni, tr.dentroFim).filter((x) => x.nome === 'w:tc')) {
-      const xml = bruto.slice(tc.ini, tc.fim);
-      if (/<w:vMerge\/>|<w:vMerge w:val="continue"/.test(xml)) { const td0 = doc.createElement('td'); td0.style.cssText = 'border:0.5pt solid #000;padding:0 5.4pt'; linha.appendChild(td0); continue; }
-      const td = doc.createElement('td');
-      const w = /<w:tcW w:w="(\d+)" w:type="dxa"/.exec(xml);
-      if (w) td.style.width = w[1] / 20 + 'pt';
-      td.style.cssText += ';border:0.5pt solid #000;padding:0 5.4pt;vertical-align:top';
-      for (const p of filhos(bruto, tc.dentroIni, tc.dentroFim).filter((x) => x.nome === 'w:p')) {
-        const pp = lerParagrafo(bruto, p);
-        const tem = /w:pStyle/.test(pp.pPr);
-        const { el } = desenharParagrafo(doc, { ...pp, pPr: tem ? pp.pPr : pp.pPr.replace('<w:pPr>', '<w:pPr><w:pStyle w:val="TableGrid"/>') || '<w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' }, E);
-        if (!tem) { el.style.lineHeight = linhaSimples(doc, 'Liberation Sans', 11) + 'pt'; }
-        td.appendChild(el);
-      }
-      linha.appendChild(td);
-    }
-    t.appendChild(linha);
-  }
-  return t;
+/** v0.6.109: a tabela agora é desenhada em tabelaDoc.js (grade, células juntas, bordas, recuo, altura das linhas) */
+export function desenharTabela(doc, bruto, E, larguraPt, opcoes = {}) {
+  return desenharTabelaDoc(doc, bruto, E, larguraPt, desenharParagrafo, opcoes);
 }
 
 /** linhas de um elemento desenhado: [{ topo, altura, texto? }] (pt, relativos ao elemento).
@@ -102,7 +91,7 @@ function linhasDe(doc, el, comTexto = false) {
     if (comTexto) for (let i = 0; i < n.data.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); marca(r.getClientRects()[0], n.data[i]); }
     else { r.selectNodeContents(n); for (const q of r.getClientRects()) marca(q); }
   }
-  for (const img of el.querySelectorAll('.dc-img')) marca(img.getBoundingClientRect());
+  for (const img of el.querySelectorAll('.dc-img:not(.dc-ancora .dc-img)')) marca(img.getBoundingClientRect());
   tops.sort((a, b2) => a.y - b2.y);
   const alt = el.getBoundingClientRect().height / PX;
   return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
@@ -141,7 +130,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
       const chave = cache && 't' + b.bruto;
       if (chave && cache.has(chave)) return { ...cache.get(chave), i };
-      const t = desenharTabela(doc, b.bruto, E, largura); caixa.appendChild(t);
+      const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem }); caixa.appendChild(t);
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
       const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0 };

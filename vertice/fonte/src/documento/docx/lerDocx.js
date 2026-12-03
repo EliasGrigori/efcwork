@@ -31,6 +31,24 @@ function lerTrecho(xml, r) {
   return { tipo: 'texto', texto, rPr };
 }
 
+/* v0.6.109: trecho com quebra (<w:br/>, <w:cr/>) no meio do texto, como "Fortaleza<w:br/>Tel": vira texto com o formato
+   do trecho e a quebra sozinha num trecho com o mesmo rPr (antes o trecho todo virava ilha e perdia o tamanho da letra) */
+const QUEBRAS = new Set(['w:br', 'w:cr']);
+function dividirTrecho(xml, r) {
+  const fs = filhos(xml, r.dentroIni, r.dentroFim);
+  let rPr = '';
+  const out = [];
+  for (const f of fs) {
+    if (f.nome === 'w:rPr') { rPr = xml.slice(f.ini, f.fim); continue; }
+    if (QUEBRAS.has(f.nome)) { const b = '<w:r>' + rPr + xml.slice(f.ini, f.fim) + '</w:r>'; out.push({ tipo: 'ilha', bruto: b, nome: 'w:r', texto: textoVisivel(b) }); continue; }
+    if (!DO_TEXTO.has(f.nome)) return null;
+    const t = f.nome === 'w:t' ? desescapar(xml.slice(f.dentroIni, f.dentroFim)) : f.nome === 'w:tab' ? '\t' : '';
+    const u = out[out.length - 1];
+    if (u && u.tipo === 'texto') u.texto += t; else out.push({ tipo: 'texto', texto: t, rPr });
+  }
+  return out.some((i) => i.tipo === 'ilha') ? out : null;
+}
+
 export function lerParagrafo(xml, p) {
   const fs = filhos(xml, p.dentroIni, p.dentroFim);
   let pPr = '';
@@ -39,7 +57,9 @@ export function lerParagrafo(xml, p) {
     const bruto = xml.slice(f.ini, f.fim);
     if (f.nome === 'w:pPr') { pPr = bruto; continue; }
     const t = f.nome === 'w:r' ? lerTrecho(xml, f) : null;
-    itens.push(t || { tipo: 'ilha', bruto, nome: f.nome, texto: textoVisivel(bruto) });
+    const d = !t && f.nome === 'w:r' ? dividirTrecho(xml, f) : null;
+    if (d) itens.push(...d);
+    else itens.push(t || { tipo: 'ilha', bruto, nome: f.nome, texto: textoVisivel(bruto) });
   }
   return { tipo: 'p', abre: p.abre, pPr, itens: juntar(itens), bruto: xml.slice(p.ini, p.fim), assin: assinatura(pPr, itens) };
 }
