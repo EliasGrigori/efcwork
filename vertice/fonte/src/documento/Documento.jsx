@@ -9,7 +9,7 @@ import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
-import { JanelaInserirTabela, JanelaDividirCelulas } from './janelaTabela.jsx';
+import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from './janelaTabela.jsx';
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -200,6 +200,7 @@ export function Documento({ arquivo, cx }) {
     })()}
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'valorLista' && <JanelaValorLista dados={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.definirValor(o); ed.view.focus(); }} />}
     </>
   );

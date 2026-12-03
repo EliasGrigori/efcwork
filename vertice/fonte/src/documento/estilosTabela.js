@@ -146,3 +146,30 @@ export function noTrPr(cabeca, nome, xml) {
 }
 export const temCabecalho = (cabeca) => { const m = /<w:tblHeader\b([^>]*)\/>/.exec(cabeca || ''); return !!m && !/w:val="(0|false)"/.test(m[1]); };
 export const alturaDe = (cabeca) => { const m = /<w:trHeight\b[^>]*w:val="(\d+)"/.exec(cabeca || ''); return m ? Number(m[1]) : 0; };
+
+/* ---------- v0.6.119: tblPr (margens da célula, autoajuste) e o que mostrar na faixa ---------- */
+const ORDEM_TBL = ['tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize', 'tblStyleColBandSize', 'tblW', 'jc', 'tblCellSpacing', 'tblInd', 'tblBorders', 'shd', 'tblLayout', 'tblCellMar', 'tblLook', 'tblCaption', 'tblDescription'];
+/** a cabeça da tabela com um filho do tblPr trocado (xml null: tira), na ordem do Word */
+export function noTblPr(cabeca, nome, xml) {
+  let c = cabeca || '';
+  if (!/<w:tblPr\b/.test(c)) c = '<w:tblPr></w:tblPr>' + c;
+  c = c.replace(/<w:tblPr\s*\/>/, '<w:tblPr></w:tblPr>');
+  return c.replace(/<w:tblPr>([\s\S]*?)<\/w:tblPr>/, (todo, dentro) => {
+    let d = dentro.replace(new RegExp(`<w:${nome}\\b[^>]*\\/>|<w:${nome}\\b[^>]*>[\\s\\S]*?<\\/w:${nome}>`), '');
+    if (xml) {
+      const depois = ORDEM_TBL.slice(ORDEM_TBL.indexOf(nome) + 1), m = new RegExp(`<w:(${depois.join('|')})\\b`).exec(d);
+      d = m ? d.slice(0, m.index) + xml + d.slice(m.index) : d + xml;
+    }
+    return `<w:tblPr>${d}</w:tblPr>`;
+  });
+}
+/** margens da célula da tabela (tblCellMar) em twips: { top, bottom, left, right } (sem dizer: as do Word, 0 e 108) */
+export function margensDe(cabeca) {
+  const m = /<w:tblCellMar>([\s\S]*?)<\/w:tblCellMar>/.exec(cabeca || ''), o = { top: 0, bottom: 0, left: 108, right: 108 };
+  if (m) for (const x of m[1].matchAll(/<w:(top|bottom|left|right|start|end)\b[^>]*w:w="(\d+)"/g)) o[x[1] === 'start' ? 'left' : x[1] === 'end' ? 'right' : x[1]] = Number(x[2]);
+  return o;
+}
+export const comMargens = (cabeca, o) => noTblPr(cabeca, 'tblCellMar', `<w:tblCellMar>${['top', 'left', 'bottom', 'right'].map((k) => `<w:${k} w:w="${Math.round(o[k])}" w:type="dxa"/>`).join('')}</w:tblCellMar>`);
+/** direção do texto da célula: lrTb (normal), tbRl (de cima para baixo), btLr (de baixo para cima) */
+export const direcaoDe = (tcPr) => (/<w:textDirection w:val="(\w+)"/.exec(tcPr || '') || [])[1] || 'lrTb';
+export const PROXIMA_DIRECAO = { lrTb: 'tbRl', tbRl: 'btLr', btLr: 'lrTb', tbRlV: 'btLr', tbLrV: 'lrTb', lrTbV: 'tbRl' };

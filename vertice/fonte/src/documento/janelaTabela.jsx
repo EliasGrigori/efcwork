@@ -121,3 +121,44 @@ export function PaletaSombreamento({ executar, fechar, bloq, cores }) {
     </div>
   );
 }
+
+/** v0.6.119: Layout da Tabela › Alinhamento: as 9 posições do Word (em cima, no meio, embaixo × esquerda, centro, direita) */
+const POSICOES = [['tl', 'Em cima, à esquerda'], ['tc', 'Em cima, no centro'], ['tr', 'Em cima, à direita'], ['cl', 'No meio, à esquerda'], ['cc', 'No meio, no centro'], ['cr', 'No meio, à direita'], ['bl', 'Embaixo, à esquerda'], ['bc', 'Embaixo, no centro'], ['br', 'Embaixo, à direita']];
+export function GradeAlinhar({ executar, fechar, bloq, valor }) {
+  return (
+    <div className="dc-alinhar" data-grade-alinhar role="group" aria-label="Alinhamento na célula">
+      {POSICOES.map(([k, nome]) => (
+        <button key={k} type="button" disabled={!!bloq} data-alinhar={k} title={nome} aria-label={nome} aria-pressed={valor === k} className={valor === k ? 'on' : undefined}
+          onClick={() => { fechar(); executar('tabelaDoc.alinhar|' + k); }}>
+          <span className={`dc-al dc-av-${k[0]} dc-ah-${k[1]}`}><i /><i /><i /></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** v0.6.119: Layout da Tabela › Margens da Célula (as margens padrão das células da tabela, em cm; no Word fica em Opções de Tabela) */
+export function JanelaMargensCelula({ margens, aoOk, aoFechar }) {
+  const cm = (tw) => String(Math.round((tw / 567) * 100) / 100).replace('.', ',');
+  const [v, setV] = useState({ top: cm(margens.top), bottom: cm(margens.bottom), left: cm(margens.left), right: cm(margens.right) });
+  const num = (t) => { const n = Number(String(t).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.min(n, 5) : null; };
+  const ok = () => { const o = {}; for (const k of Object.keys(v)) { const n = num(v[k]); if (n == null) return; o[k] = n; } aoOk(o); };
+  const campo = (rot, k) => (
+    <label className="campo rg-campo dc-num"><span>{rot}</span>
+      <span className="dc-num-c"><input type="text" inputMode="decimal" value={v[k]} data-campo={'margem-' + k} onChange={(e) => { const t = e.target.value; if (/^[\d,.]*$/.test(t)) setV({ ...v, [k]: t }); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} /><span className="dc-num-u">cm</span></span>
+    </label>
+  );
+  return (
+    <Janela titulo="Margens da Célula" icone="n:margensCel" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-margens"
+      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
+      <div className="janela-c" data-janela-tabela data-janela-margens>
+        <section className="rg-cartao">
+          <h3>Margens padrão das células</h3>
+          <div className="dc-grade">{campo('Superior', 'top')}{campo('Inferior', 'bottom')}{campo('Esquerda', 'left')}{campo('Direita', 'right')}</div>
+          <p className="dc-nota">Valem para todas as células da tabela.</p>
+        </section>
+      </div>
+    </Janela>
+  );
+}

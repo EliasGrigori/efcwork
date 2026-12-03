@@ -8,6 +8,11 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
+  alinharCel: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path class="t" d="M8 10.5h8M9.5 13.5h5"/><path d="M8 10.5h8M9.5 13.5h5"/>',
+  direcaoTexto: '<path d="M6 19V7.5l3.5-3.5L13 7.5V19M6 13h7"/><path d="M18 5v14M15.8 16.8 18 19l2.2-2.2"/>',
+  margensCel: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1" stroke-dasharray="1.6 1.6"/><path class="t" d="M9.2 10h5.6M9.2 12h5.6M9.2 14h3.6"/>',
+  autoAjuste: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M12 5.5v13"/><path d="M5.5 12h4.5M8.5 10.5 10 12l-1.5 1.5M18.5 12H14M15.5 10.5 14 12l1.5 1.5"/>',
   /* v0.6.118: as 6 Opções de Estilo de Tabela, cada uma com a parte pintada (no celular não há nome) */
   opCab: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M3.5 14h17M9.5 9v10.5M15 9v10.5"/>',
   opTot: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="3.5" y="15" width="17" height="4.5" rx="1"/><path d="M3.5 10h17M9.5 4.5V15M15 4.5V15"/>',
@@ -337,6 +342,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
   'tabelaDoc.cabecalho': 'opCab', 'tabelaDoc.total': 'opTot', 'tabelaDoc.tirasLinhas': 'opTirasL', 'tabelaDoc.primeiraCol': 'opCol1', 'tabelaDoc.ultimaCol': 'opColN', 'tabelaDoc.tirasColunas': 'opTirasC', /* v0.6.118 */
   'tabelaDoc.distribuirLinhas': 'distLinhas', 'tabelaDoc.distribuirColunas': 'distColunas', 'tabelaDoc.repetirCabecalho': 'repetirCab', /* v0.6.118 */
   'tabelaDoc.inserirAcima': 'linhaAcima', 'tabelaDoc.inserirAbaixo': 'linhaAbaixo', 'tabelaDoc.inserirEsquerda': 'colunaEsq', 'tabelaDoc.inserirDireita': 'colunaDir', 'tabelaDoc.mesclar': 'mesclar', 'tabelaDoc.dividir': 'dividirCel', 'tabelaDoc.dividirTabela': 'dividirTab', /* v0.6.115 */
@@ -388,4 +394,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

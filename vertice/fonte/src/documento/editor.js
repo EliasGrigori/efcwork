@@ -282,6 +282,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porListaPropria: (tipo, niveis) => cmds.porListaPropria(tipo, niveis), /* v0.6.112 */
     porTabela: (c, l) => cmds.porTabela(c, l), /* v0.6.113 */
     porDividir: (c, l) => cmds.porDividir(c, l), /* v0.6.115 */
+    porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),

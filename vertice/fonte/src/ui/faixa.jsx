@@ -321,7 +321,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   const ref = useRef(null);
   const itens = (typeof m.itens === 'function' ? m.itens() : m.itens).concat(m.fim ? ['-', { ...m.fim, fim: true }] : []);
   const base = (x) => (typeof x === 'string' ? x : x.id).split('|')[0];
-  const cmds = itens.filter((x) => x !== '-' && !x.cab);
+  const cmds = itens.filter((x) => x !== '-' && !x.cab).concat(m.cmd && !itens.length ? [m.cmd] : []); /* v0.6.119: menu só com o topo (grade) diz o comando dele */
   const todosBloq = cmds.every((x) => cx.bloqueado(base(x)));
   const fam = (m.direto || (cmds[0] ? base(cmds[0]) : '')).split('.')[0] || undefined; /* v0.6.31: cor da família pelo 1º comando da lista */
   const atual = m.valor && cx.valorDe ? cx.valorDe(m.valor) : undefined; /* parte 3: a lista marca o que vale hoje (margens, papel, congelado...) */

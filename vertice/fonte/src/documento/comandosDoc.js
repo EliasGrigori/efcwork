@@ -13,7 +13,7 @@ import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
-import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe } from './estilosTabela.js';
+import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
   const st = () => ctx.view.state;
@@ -227,9 +227,10 @@ export function criarComandos(ctx) {
     /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
     ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela',
       'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas',
-      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
+      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas', 'alinhar', 'direcao', 'margens', 'autoajuste'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
-      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId, alturas });
+      if (k === 'margens' && !v) { const i = tabelaDaSelecao(st()); if (i && ctx.aoJanela) ctx.aoJanela('margensCelula', { margens: margensDe(i.t.attrs.cabeca) }); return true; } /* v0.6.119 */
+      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId, alturas, alinharPar: (pPr, jc) => F.ALINHAR(ctx.E(), jc)(pPr), largura: ctx.largura(), naturais });
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
       return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
@@ -275,6 +276,28 @@ export function criarComandos(ctx) {
     n.forEach((l, off, r) => { if (r >= a && r <= b) { const d = ctx.view.nodeDOM(pos + 1 + off); if (d) out.push(d.getBoundingClientRect().height / escala); } });
     return out;
   }
+  /** v0.6.119: AutoAjuste do Conteúdo: a largura (pt) que cada coluna pede para o texto não quebrar, medida numa cópia da tabela
+      solta (table-layout automático) dentro da largura do texto */
+  function naturais(pos, g) {
+    const dom = ctx.view.nodeDOM(pos);
+    if (!dom || !dom.ownerDocument) return null;
+    const total = g.W.reduce((a, b) => a + b, 0) / 20, escala = dom.getBoundingClientRect().width / (total || 1);
+    const caixa = dom.ownerDocument.createElement('div'), raiz = ctx.view.dom, cs = getComputedStyle(raiz);
+    /* fora do editor (o ProseMirror não vê), mas com a letra do texto: sem isso a medida sai com a letra da página e as colunas ficam estreitas */
+    caixa.style.cssText = `position:absolute;left:-99999px;top:0;visibility:hidden;width:${ctx.largura() * escala}px;font:${cs.font};letter-spacing:${cs.letterSpacing};word-spacing:${cs.wordSpacing}`;
+    const c = dom.cloneNode(true);
+    c.querySelectorAll('colgroup, tr.dc-vao, tr.dc-cab-rep').forEach((x) => x.remove());
+    c.style.tableLayout = 'auto'; c.style.width = 'auto'; c.style.maxWidth = '100%';
+    c.querySelectorAll('td').forEach((td) => { td.style.width = 'auto'; });
+    caixa.appendChild(c); (raiz.parentNode || dom.ownerDocument.body).appendChild(caixa);
+    const larg = g.W.map(() => 0);
+    [...c.rows].forEach((tr, r) => {
+      let col = 0;
+      [...tr.children].forEach((td) => { if (td.style.display === 'none') { col += Number(td.getAttribute('colspan') || 1); return; } const cs = td.colSpan || 1; if (cs === 1 && col < larg.length) larg[col] = Math.max(larg[col], td.getBoundingClientRect().width / escala); col += cs; });
+    });
+    caixa.remove();
+    return larg.map((w, k) => (w ? Math.ceil(w) + 1 : g.W[k] / 20)); /* 1 pt de folga, para o arredondamento não quebrar a linha */
+  }
   /** v0.6.117: o estilo de tabela pronto entra no styles.xml se faltar; devolve o id dele */
   function estiloId(k) {
     const est = ESTILOS_TABELA.find((e) => e.k === k);
@@ -284,6 +307,7 @@ export function criarComandos(ctx) {
     return g.id;
   }
   const porDividir = (c, l) => ctx.view.editable && ACOES['tabelaDoc.dividir'](`${c}x${l}`); /* v0.6.115 */
+  const porMargens = (m) => ctx.view.editable && ACOES['tabelaDoc.margens']([m.top, m.bottom, m.left, m.right].join(';')); /* v0.6.119: cm */
 
   const numero = (v) => { const n = Number(String(v ?? '').replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
   const marcadorAtual = () => { const el = ctx.view.domAtPos(st().selection.from).node; const p = el && (el.closest ? el : el.parentElement).closest('.dc-p'); return p ? p.getAttribute('data-marcador') || '' : ''; };
@@ -348,6 +372,7 @@ export function criarComandos(ctx) {
       case 'tabelaDoc.repetirCabecalho': { const i = tabelaDaSelecao(st()); return i ? temCabecalho(i.t.child(0).attrs.cabeca) : false; } /* v0.6.118 */
       case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const h = alturaDe(i.t.child(i.q.r0).attrs.cabeca); if (h) return cm(h / 20); const m = alturas(i.pos, i.q.r0, i.q.r0); return m && m[0] ? cm(m[0]) : ''; } /* automática: a altura que a linha tem na tela, como o Word */
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
+      case 'valor.alinhCelDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const va = (/<w:vAlign w:val="(\w+)"/.exec(i.q.celAtual.tcPr || '') || [])[1]; const al = estado().alin; return ({ center: 'c', bottom: 'b' }[va] || 't') + ({ centro: 'c', direita: 'r' }[al] || 'l'); } /* v0.6.119: a posição da célula do cursor na grade */
       case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
       case 'formatar.negrito': return !!e.negrito;
       case 'formatar.italico': return !!e.italico;
@@ -424,5 +449,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, frase };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase };
 }

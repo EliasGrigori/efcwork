@@ -17,7 +17,9 @@ export const ABA_LAYOUT_TABELA_DOC = {
     { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['g', 'tabelaDoc.inserirAbaixo'], ['g', 'tabelaDoc.inserirEsquerda'], ['g', 'tabelaDoc.inserirDireita']] },
     { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },
     /* v0.6.118: Tamanho da Célula e Dados */
-    { nome: 'Tamanho da Célula', itens: [['pilha', [[['num', 'alturaLinhaDoc']], [['num', 'larguraColDoc']]]], ['col', ['tabelaDoc.distribuirLinhas', 'tabelaDoc.distribuirColunas']]] },
+    /* v0.6.119: AutoAjuste e o grupo Alinhamento em colunas de botões pequenos, para a aba caber em 1366 px sem mandar Dados para o "Mais" */
+    { nome: 'Tamanho da Célula', itens: [['pilha', [[['num', 'alturaLinhaDoc']], [['num', 'larguraColDoc']]]], ['col', ['tabelaDoc.distribuirLinhas', 'tabelaDoc.distribuirColunas', ['menu', 'autoAjusteDoc']]]] },
+    { nome: 'Alinhamento', itens: [['col', [['menu', 'alinharCelDoc'], 'tabelaDoc.direcao', 'tabelaDoc.margens']]] },
     { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho']] },
   ],
 };

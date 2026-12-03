@@ -14,6 +14,7 @@ const V613 = 'v0.6.113'; /* 0.7.1a: tabela editável e Inserir › Tabela */
 const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
+const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
@@ -180,6 +181,11 @@ export const COMANDOS = [
   C('tabelaDoc.distribuirLinhas', 'Distribuir Linhas', 'tabela', { sin: ['linhas iguais', 'mesma altura'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.distribuirColunas', 'Distribuir Colunas', 'tabela', { sin: ['colunas iguais', 'mesma largura'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.repetirCabecalho', 'Repetir Linhas de Cabeçalho', 'tabela', { sin: ['repetir cabeçalho', 'cabeçalho em todas as páginas', 'título da tabela em cada folha'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
+  /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
+  C('tabelaDoc.alinhar', 'Alinhamento na célula', 'tabela', { sin: ['centralizar na célula', 'alinhar no meio da célula', 'texto no meio da célula'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.direcao', 'Direção do Texto', 'tabela', { sin: ['texto em pé', 'texto vertical', 'girar texto'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.margens', 'Margens da Célula', 'tabela', { sin: ['espaço dentro da célula', 'margem da célula'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.autoajuste', 'AutoAjuste', 'tabela', { sin: ['ajustar ao conteúdo', 'ajustar à janela', 'largura fixa'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.dividirTabela', 'Dividir Tabela', 'tabela', { sin: ['partir tabela', 'separar tabela', 'duas tabelas'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
   /* v0.6.19 (Tabelas vivas): aba contextual "Design da Tabela" (aparece com a célula dentro de uma tabela) */

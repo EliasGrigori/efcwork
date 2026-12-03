@@ -12,7 +12,7 @@ import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
-import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117; v0.6.118 */
+import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -112,6 +112,11 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }] },
   bordasTabDoc: { nome: 'Bordas', ic: 'n:bordas', dica: 'Bordas|Põe ou tira as bordas das células escolhidas (linha simples de ½ pt).',
     itens: [{ id: 'tabelaDoc.bordas|inferior', nome: 'Borda Inferior', ic: 'n:bdInf' }, { id: 'tabelaDoc.bordas|superior', nome: 'Borda Superior', ic: 'n:bdSup' }, { id: 'tabelaDoc.bordas|esquerda', nome: 'Borda Esquerda', ic: 'n:bdEsq' }, { id: 'tabelaDoc.bordas|direita', nome: 'Borda Direita', ic: 'n:bdDir' }, '-', { id: 'tabelaDoc.bordas|nenhuma', nome: 'Sem Borda', ic: 'n:bdNenhuma' }, { id: 'tabelaDoc.bordas|todas', nome: 'Todas as Bordas', ic: 'n:bdTodas' }, { id: 'tabelaDoc.bordas|externas', nome: 'Bordas Externas', ic: 'n:bdExternas' }, { id: 'tabelaDoc.bordas|internas', nome: 'Bordas Internas', ic: 'n:bdInternas' }, '-', { id: 'tabelaDoc.bordas|horizInterna', nome: 'Borda Horizontal Interna', ic: 'n:bdHoriz' }, { id: 'tabelaDoc.bordas|vertInterna', nome: 'Borda Vertical Interna', ic: 'n:bdVert' }] },
+  /* v0.6.119 (0.7.1d): Layout da Tabela › Alinhamento (as 9 posições) e AutoAjuste */
+  alinharCelDoc: { nome: 'Alinhamento', ic: 'n:alinharCel', dica: 'Alinhamento|Põe o texto das células escolhidas em cima, no meio ou embaixo, e à esquerda, no centro ou à direita.',
+    topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
+  autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
+    itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },

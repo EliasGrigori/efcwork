@@ -384,14 +384,14 @@ W382;Layout da Tabela;Linhas e Colunas;Inserir à direita;Insert Right;table.ins
 W383;Layout da Tabela;Mesclar;Mesclar células;Merge Cells;table.merge;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F594);;
 W384;Layout da Tabela;Mesclar;Dividir células;Split Cells;table.split;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F594);;
 W385;Layout da Tabela;Mesclar;Dividir tabela;Split Table;table.splitTable;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F594);;
-W386;Layout da Tabela;Tamanho da Célula;AutoAjuste;AutoFit;table.autofit;P1;v0.7.1;falta;;;
+W386;Layout da Tabela;Tamanho da Célula;AutoAjuste;AutoFit;table.autofit;P1;v0.7.1;funciona;v0.6.119: AutoAjuste do Conteúdo, da Janela e Largura Fixa (F603);;
 W387;Layout da Tabela;Tamanho da Célula;Altura da linha;Row Height;table.rowHeight;P1;v0.7.1;funciona;v0.6.118: F599;;
 W388;Layout da Tabela;Tamanho da Célula;Largura da coluna;Column Width;table.columnWidth;P1;v0.7.1;funciona;v0.6.118: F599;;
 W389;Layout da Tabela;Tamanho da Célula;Distribuir linhas;Distribute Rows;table.distributeRows;P1;v0.7.1;funciona;v0.6.118: F599;;
 W390;Layout da Tabela;Tamanho da Célula;Distribuir colunas;Distribute Columns;table.distributeColumns;P1;v0.7.1;funciona;v0.6.118: F599;;
-W391;Layout da Tabela;Alinhamento;Alinhamento;Alignment;table.cellAlign;P1;v0.7.1;falta;;;
-W392;Layout da Tabela;Alinhamento;Direção do texto;Text Direction;table.textDirection;P1;v0.7.1;falta;;;
-W393;Layout da Tabela;Alinhamento;Margens da célula;Cell Margins;table.cellMargins;P1;v0.7.1;falta;;;
+W391;Layout da Tabela;Alinhamento;Alinhamento;Alignment;table.cellAlign;P1;v0.7.1;funciona;v0.6.119: as 9 posições (F602);;
+W392;Layout da Tabela;Alinhamento;Direção do texto;Text Direction;table.textDirection;P1;v0.7.1;funciona;v0.6.119: normal, de cima para baixo, de baixo para cima (F602);;
+W393;Layout da Tabela;Alinhamento;Margens da célula;Cell Margins;table.cellMargins;P1;v0.7.1;funciona;v0.6.119: margens padrão da tabela em cm (F602);;
 W394;Layout da Tabela;Dados;Classificar;Sort;table.sort;P1;v0.7.1;falta;;classificar da Planilha;
 W395;Layout da Tabela;Dados;Repetir linhas de cabeçalho;Repeat Header Rows;table.repeatHeader;P1;v0.7.1;funciona;v0.6.118: F600;;
 W396;Layout da Tabela;Dados;Converter em texto;Convert to Text;table.toText;P1;v0.7.1;falta;;;
