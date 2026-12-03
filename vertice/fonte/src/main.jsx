@@ -6,6 +6,7 @@ import './estilo-base.css';
 import './quadro/quadro.css';
 import './planilha/planilha.css';
 import './ui/assinatura.css';
+import './ui/avisos.css'; /* v0.6.111 */
 import './camadas.css';
 import './cwork.css';
 import './layout/efc-movimento.css';

@@ -582,3 +582,4 @@ F580;Documento;arquivo;Abrir do Word pelo Arquivo: cópia do .docx como document
 F581;Documento;arquivo;Fechar: grava o que falta e volta para a lista dos documentos;funciona;Ctrl+W é do navegador (fecha a aba);manter;v0.6.110 (W007)
 F582;Documento;editar;"Repetir (F4, botão na barra curta e busca): refaz a última formatação no que está escolhido; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word)";funciona;"Repete formatação, estilo, lista, recuo, Parágrafo e quebra de página; texto digitado não se repete";manter;v0.6.110 (W027)
 F583;Documento;exibir;Tela inteira (Exibir › Do Vértice) no Documento;funciona;conferida na v0.6.110;manter;v0.6.110 (W524)
+F584;App;visual;Botão do aviso (Ver o que veio, Desfazer) com área de 28 px no PC e 44 px no toque, sem o aviso crescer;funciona;S1 da v0.6.110;manter;v0.6.111
