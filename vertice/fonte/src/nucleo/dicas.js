@@ -298,6 +298,12 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'tabelaDoc.cabecalho': 'Liga ou desliga o destaque da 1ª linha do estilo de tabela.', /* v0.6.117 */
+    'tabelaDoc.total': 'Liga ou desliga o destaque da última linha do estilo de tabela.',
+    'tabelaDoc.tirasLinhas': 'Pinta uma linha sim, outra não, como no estilo de tabela escolhido.',
+    'tabelaDoc.primeiraCol': 'Liga ou desliga o destaque da 1ª coluna do estilo de tabela.',
+    'tabelaDoc.ultimaCol': 'Liga ou desliga o destaque da última coluna do estilo de tabela.',
+    'tabelaDoc.tirasColunas': 'Pinta uma coluna sim, outra não, como no estilo de tabela escolhido.',
     'tabelaDoc.inserirAcima': 'Põe uma linha em cima da linha do cursor (ou tantas quantas estiverem escolhidas).', /* v0.6.115 */
     'tabelaDoc.inserirAbaixo': 'Põe uma linha embaixo da linha do cursor (ou tantas quantas estiverem escolhidas).',
     'tabelaDoc.inserirEsquerda': 'Põe uma coluna à esquerda; a tabela continua com a mesma largura.',

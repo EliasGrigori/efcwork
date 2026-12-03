@@ -18,3 +18,12 @@ export const ABA_LAYOUT_TABELA_DOC = {
     { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },
   ],
 };
+
+/* v0.6.117 (0.7.1c): aba que aparece com o cursor numa tabela do Documento, como o "Design da Tabela" do Word */
+export const ABA_DESIGN_TABELA_DOC = {
+  id: 'designTabela', nome: 'Design da Tabela', contextual: true, grupos: [
+    { nome: 'Opções de Estilo de Tabela', itens: [['col', ['tabelaDoc.cabecalho', 'tabelaDoc.total', 'tabelaDoc.tirasLinhas']], ['col', ['tabelaDoc.primeiraCol', 'tabelaDoc.ultimaCol', 'tabelaDoc.tirasColunas']]] },
+    { nome: 'Estilos de Tabela', itens: [['gm', 'estilosTabDoc'], ['gm', 'sombreamentoDoc']] },
+    { nome: 'Bordas', itens: [['gm', 'bordasTabDoc']] },
+  ],
+};

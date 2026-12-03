@@ -12,6 +12,7 @@ const V608 = 'v0.6.108'; /* 5ª parte da v0.7.0: parágrafo e página em número
 const V612 = 'v0.6.112'; /* fecha a v0.7.0: janelas de listas do Word */
 const V613 = 'v0.6.113'; /* 0.7.1a: tabela editável e Inserir › Tabela */
 const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
+const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
@@ -162,6 +163,16 @@ export const COMANDOS = [
   C('tabelaDoc.excluir', 'Excluir na tabela', 'tabela', { sin: ['excluir linha', 'excluir coluna', 'apagar tabela', 'tirar linha', 'tirar coluna'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.mesclar', 'Mesclar Células', 'tabela', { sin: ['juntar células', 'unir células', 'mesclar'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.dividir', 'Dividir Células', 'tabela', { sin: ['separar células', 'desmesclar', 'dividir célula'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
+  /* v0.6.117 (0.7.1c): Design da Tabela do Documento */
+  C('tabelaDoc.estilo', 'Estilo de tabela', 'tabela', { sin: ['estilos de tabela', 'tabela colorida', 'cabeçalho azul', 'tabela com tiras'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.sombrear', 'Sombreamento', 'tabela', { sin: ['cor de fundo da célula', 'pintar célula', 'fundo da tabela'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.bordas', 'Bordas da tabela', 'tabela', { sin: ['borda', 'tirar borda', 'linha da tabela', 'sem borda'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.cabecalho', 'Linha de Cabeçalho', 'tabela', { sin: ['cabeçalho da tabela', 'primeira linha'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.total', 'Linha de Total', 'tabela', { sin: ['última linha', 'linha de totais'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.tirasLinhas', 'Linhas em Tiras', 'tabela', { sin: ['linhas listradas', 'zebrado'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.primeiraCol', 'Primeira Coluna', 'tabela', { sin: ['coluna em negrito'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.ultimaCol', 'Última Coluna', 'tabela', { sin: ['coluna final'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
+  C('tabelaDoc.tirasColunas', 'Colunas em Tiras', 'tabela', { sin: ['colunas listradas'], chega: V617, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.dividirTabela', 'Dividir Tabela', 'tabela', { sin: ['partir tabela', 'separar tabela', 'duas tabelas'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
   /* v0.6.19 (Tabelas vivas): aba contextual "Design da Tabela" (aparece com a célula dentro de uma tabela) */

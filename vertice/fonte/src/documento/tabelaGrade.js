@@ -205,6 +205,13 @@ export function dividirGrade(s, g, r) {
   return [a, b];
 }
 
+/** v0.6.117: muda o tcPr da célula (e das partes de baixo dela, se for junta na vertical): fundo, bordas */
+export function mudarTcPr(cel, f) {
+  cel.tcPr = f(cel.tcPr);
+  for (const o of cel.cont.values()) o.cabeca = f(o.cabeca);
+  cel.mudou = true;
+}
+
 /* ---------- o retângulo escolhido ---------- */
 /** o retângulo (linhas e colunas da grade) que vai da célula do começo da seleção à do fim, crescendo até não cortar
     nenhuma célula junta (como o Word). { r0, r1, c0, c1, celAtual } */

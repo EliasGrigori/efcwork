@@ -98,9 +98,29 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   const contadores = new Map();
   /* v0.6.109: o tblPr de um estilo de tabela, do estilo-base até ele (para bordas e margens das células) */
   const tabelas = (id, visto = new Set()) => { const st = porId.get(id); if (!st || visto.has(id)) return []; visto.add(id); const b = em(st, 'basedOn'); return [...(b ? tabelas(b.a.val, visto) : []), filho(st, 'tblPr')].filter(Boolean); };
+  /* v0.6.117: a formatação condicional do estilo de tabela (tblStylePr: linha de cabeçalho, tiras, 1ª coluna...), do estilo-base até ele */
+  const condicionais = (id) => {
+    const cadeia = [];
+    for (let x = porId.get(id), visto = new Set(); x && !visto.has(x.a.styleId); x = porId.get(em(x, 'basedOn')?.a.val)) { visto.add(x.a.styleId); cadeia.unshift(x); }
+    const tipos = new Map();
+    let bandaLin = 1, bandaCol = 1;
+    for (const st of cadeia) {
+      const tp = filho(st, 'tblPr');
+      if (em(tp, 'tblStyleRowBandSize')) bandaLin = Number(em(tp, 'tblStyleRowBandSize').a.val) || 1;
+      if (em(tp, 'tblStyleColBandSize')) bandaCol = Number(em(tp, 'tblStyleColBandSize').a.val) || 1;
+      for (const c of filhos(st, 'tblStylePr')) {
+        const o = tipos.get(c.a.type) || { tcPr: [], p: {}, r: {} };
+        o.p = aplicarP(o.p, filho(c, 'pPr')); o.r = aplicarR(o.r, filho(c, 'rPr'), fontesTema);
+        if (filho(c, 'tcPr')) o.tcPr.push(filho(c, 'tcPr'));
+        tipos.set(c.a.type, o);
+      }
+    }
+    return { tipos, bandaLin, bandaCol };
+  };
   return {
     tema: fontesTema,
     estiloTabela: (id) => tabelas(id),
+    condicional: (id) => condicionais(id),
     /* v0.6.109: para o estilo de tabela valer por baixo do estilo do parágrafo (ordem do Word: padrões, estilo da tabela, estilo do parágrafo) */
     base: () => base,
     doEstilo: (id) => doEstilo(id),

@@ -8,6 +8,17 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.117: Design da Tabela › Bordas (o tracejado é a grade; a linha cheia é a borda que entra) */
+  bdInf: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 20h16"/>',
+  bdSup: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16"/>',
+  bdEsq: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4v16"/>',
+  bdDir: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M20 4v16"/>',
+  bdTodas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16v16H4zM12 4v16M4 12h16"/>',
+  bdNenhuma: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/>',
+  bdExternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16v16H4z"/>',
+  bdInternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M12 4v16M4 12h16"/>',
+  bdHoriz: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 12h16"/>',
+  bdVert: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M12 4v16"/>',
   /* v0.6.115 (0.7.1b): Layout da Tabela do Documento */
   linhaAcima: '<rect x="3.5" y="11" width="17" height="9.5" rx="2"/><path d="M3.5 15.75h17M9.5 11v9.5M15 11v9.5"/><rect class="t" x="3.5" y="3.5" width="17" height="5.5" rx="1.5"/><path d="M12 4.5v3.5M10.25 6.25h3.5"/>',
   linhaAbaixo: '<rect x="3.5" y="3.5" width="17" height="9.5" rx="2"/><path d="M3.5 8.25h17M9.5 3.5V13M15 3.5V13"/><rect class="t" x="3.5" y="15" width="17" height="5.5" rx="1.5"/><path d="M12 16v3.5M10.25 17.75h3.5"/>',
@@ -364,4 +375,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
