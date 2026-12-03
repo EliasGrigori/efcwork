@@ -26,7 +26,7 @@ export const COMANDOS = [
   C('arquivo.baixarOriginal', 'Baixar o original', 'baixar', { sin: ['arquivo original', 'excel original', 'como veio', 'devolver original'], mods: ['planilha'], acao: 'exportar' }),
   C('arquivo.relatorioExcel', 'O que veio do Excel', 'info', { sin: ['relatório da importação', 'compatibilidade', 'o que ficou de fora'], mods: ['planilha'] }),
   C('arquivo.salvar', 'Salvar agora', 'check', { sin: ['gravar', 'salvar'], mods: ['planilha', 'docx', 'postits'] }), /* v0.6.23: Ctrl+B do Excel em português */
-  C('arquivo.exportarWord', 'Exportar Word', 'docx', { sin: ['salvar como word', 'docx'], chega: V7, mods: ['docx'] }),
+  C('arquivo.exportarWord', 'Salvar como Word', 'docx', { sin: ['exportar word', 'salvar como word', 'docx', 'baixar word', 'baixar documento'], chega: 'v0.6.104', mods: ['docx'] }), /* v0.6.104 */
   C('arquivo.exportarPDF', 'Exportar PDF', 'pdf', { sin: ['pdf', 'baixar pdf', 'gerar pdf', 'paisagem'], chega: porModulo(V6, V7, null), acao: 'exportar' }),
   C('arquivo.exportarImagem', 'Exportar imagem (PNG)', 'imagem', { sin: ['png', 'jpg', 'foto do quadro', 'print'], mods: ['postits'], acao: 'exportar' }),
   C('arquivo.imprimir', 'Imprimir', 'imprimir', { sin: ['impressora'], chega: porModulo(V6, V7, null), acao: 'exportar' }),

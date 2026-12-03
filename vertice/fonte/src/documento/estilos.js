@@ -75,13 +75,13 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   return {
     tema: fontesTema,
     /** formato de um parágrafo a partir do XML do pPr (texto) */
-    paragrafo(pPrXml) {
+    paragrafo(pPrXml, { semNumero = false } = {}) {
       const pPr = pPrXml ? arvore(pPrXml) : null;
       const id = em(pPr, 'pStyle')?.a.val || padrao?.a.styleId || 'Normal';
       const e = doEstilo(id);
       const p = aplicarP({ ...e.p, estilo: id }, pPr);
       const r = aplicarR({ ...e.r }, em(pPr, 'rPr'), fontesTema);
-      if (p.numId && p.numId !== '0' && nums.get(p.numId)) {
+      if (p.numId && p.numId !== '0' && nums.get(p.numId) && !semNumero) {
         const lv = filhos(nums.get(p.numId), 'lvl').find((l) => Number(l.a.ilvl) === (p.nivel || 0));
         if (lv) {
           const ind = em(lv, 'pPr/ind');
@@ -95,6 +95,7 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
       }
       return { p, r };
     },
+    zerar: () => contadores.clear(),
     trecho: (base, rPrXml) => aplicarR({ ...base }, rPrXml ? arvore(rPrXml) : null, fontesTema),
   };
 }

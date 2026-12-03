@@ -4,13 +4,13 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.103'; /* v0.6.103: App.jsx com folga (799 para 661 linhas), sem mudar o que faz */
+export const VERSAO = 'v0.6.104'; /* v0.6.104 (1ª parte da v0.7.0): o Documento abre de verdade, em folhas, e abre e salva Word */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 
 export const TIPOS = {
   planilha: { nome: 'Planilha', novo: 'Nova planilha', padrao: 'Planilha sem título', chega: null },
-  docx: { nome: 'Documento', novo: 'Novo documento', padrao: 'Documento sem título', chega: 'v0.7.0' },
+  docx: { nome: 'Documento', novo: 'Novo documento', padrao: 'Documento sem título', chega: null }, /* v0.6.104: o editor chegou (1ª parte da v0.7.0) */
   postits: { nome: 'Quadro', novo: 'Novo quadro', padrao: 'Quadro sem título', chega: null },
   /* v0.6.82: PDF importado (Documentos externos); não se cria em branco, só se importa (nucleo/pdf.js) */
   pdf: { nome: 'PDF', novo: 'Importar PDF', padrao: 'PDF sem título', chega: null, soImporta: true },

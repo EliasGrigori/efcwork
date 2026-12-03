@@ -18,5 +18,7 @@ export const corpoXml = (c) => c.antes + c.blocos.map((b) => (b.tipo === 'p' ? p
 
 export async function gravarDocx(modelo) {
   const xml = corpoXml(modelo.corpo);
-  return criarZip(modelo.partes.map((p) => (p.nome === 'word/document.xml' ? { nome: p.nome, dados: xml } : p)));
+  const tem = modelo.partes.some((p) => p.nome === 'word/document.xml');
+  const partes = modelo.partes.map((p) => (p.nome === 'word/document.xml' ? { nome: p.nome, dados: xml } : p));
+  return criarZip(tem ? partes : [...partes, { nome: 'word/document.xml', dados: xml }]);
 }

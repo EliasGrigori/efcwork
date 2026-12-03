@@ -15,7 +15,7 @@ window.provaPaginas = async (b64, opcoes = {}) => {
   const cab = lerCabecalho(parte('word/header1.xml')), rod = lerCabecalho(parte('word/footer1.xml'));
   const hCab = alturaDe(document, cab, E, largura), hRod = alturaDe(document, rod, E, largura);
   const topo = Math.max(pag.cima, pag.cab + hCab), base = Math.max(pag.baixo, pag.rod + hRod);
-  const medidas = medir(document, m.corpo, E, pag);
+  const medidas = medir(document, m.corpo, E, pag, { textos: true });
   const ajustes = parte('word/settings.xml');
   const folhas = paginar(medidas, pag.altura - topo - base, { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15), ...opcoes });
   const porBloco = new Map(medidas.map((x) => [x.i, x]));

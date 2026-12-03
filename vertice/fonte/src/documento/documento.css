@@ -1,0 +1,15 @@
+/* Vértice Docs · Documento (v0.6.104): a área das folhas. A folha é sempre branca (como no Word), nos dois temas. */
+.dc-area { position: absolute; inset: 0; overflow: auto; background: var(--surface-3); padding: 22px 12px 40px; }
+.dc-moldura { margin: 0 auto; }
+.dc-papel { position: relative; color: #000; }
+.dc-folha { position: absolute; left: 0; background: #fff; box-shadow: 0 2px 10px #0000002e; border-radius: 2px; overflow: hidden; pointer-events: none; }
+.dc-folha .dc-cab, .dc-folha .dc-rod { position: absolute; }
+.dc-texto { position: relative; outline: none; caret-color: #000; white-space: pre-wrap; word-wrap: break-word; }
+.dc-texto:focus, .dc-texto:focus-visible { outline: none; box-shadow: none; }
+.dc-texto .dc-p { margin: 0; }
+.dc-texto .dc-p[data-marcador]::before { content: attr(data-marcador); display: inline-block; min-width: var(--dc-mw, 18pt); text-indent: 0; }
+.dc-texto .dc-ilha-i { background: #eef3fb; border-radius: 2px; cursor: default; }
+.dc-texto .dc-ilha { cursor: default; }
+.dc-texto .dc-vao { display: block; pointer-events: none; }
+.dc-texto ::selection { background: #b9d2f3; }
+.dc-carregando { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 13px; }

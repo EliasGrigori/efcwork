@@ -3,29 +3,51 @@
    (fechado, com o XML original num atributo), e o formato de cada trecho vai numa marca com o rPr original. */
 import { Schema } from 'prosemirror-model';
 import { juntar } from './docx/lerDocx.js';
+import { familiaCss } from './estilos.js';
 
 export const esquema = new Schema({
   nodes: {
     doc: { content: 'bloco+' },
     paragrafo: { group: 'bloco', content: 'inline*', attrs: { abre: { default: '<w:p>' }, pPr: { default: '' }, bruto: { default: '' }, assin: { default: '' } },
-      toDOM: () => ['p', { class: 'dc-p' }, 0] },
+      toDOM: (n) => ['p', { class: 'dc-p', 'data-ppr': n.attrs.pPr }, 0],
+      /* colar: de dentro do Vértice o formato do parágrafo vem junto; de fora, vira Normal. Nunca leva a identidade do Word (abre) */
+      parseDOM: [{ tag: 'p.dc-p', getAttrs: (d) => ({ pPr: d.getAttribute('data-ppr') || '' }) }, { tag: 'p' }, { tag: 'li' }, { tag: 'h1' }, { tag: 'h2' }, { tag: 'h3' }, { tag: 'h4' }, { tag: 'div', priority: 1 }] },
     ilhaBloco: { group: 'bloco', atom: true, selectable: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
-      toDOM: (n) => ['div', { class: 'dc-ilha', 'data-ilha': n.attrs.nome, contenteditable: 'false' }, n.attrs.texto] },
+      toDOM: (n) => ['div', { class: 'dc-ilha', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false' }, n.attrs.texto],
+      parseDOM: [{ tag: 'div[data-bruto]', getAttrs: (d) => ({ bruto: d.getAttribute('data-bruto'), nome: d.getAttribute('data-ilha') || 'w:sdt', texto: d.textContent }) }] },
     text: { group: 'inline' },
     ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
-      toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, contenteditable: 'false' }, n.attrs.texto] },
+      toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false' }, n.attrs.texto],
+      parseDOM: [{ tag: 'span[data-bruto]', getAttrs: (d) => ({ bruto: d.getAttribute('data-bruto'), nome: d.getAttribute('data-ilha') || 'w:r', texto: d.textContent }) }] },
   },
   marks: {
-    formato: { attrs: { rPr: {} }, toDOM: () => ['span', 0] },
+    /* o formato de um trecho: o rPr original (vai para o .docx) e o estilo de tela calculado dele (css) */
+    formato: { attrs: { rPr: {}, css: { default: '' } }, toDOM: (m) => ['span', { 'data-rpr': m.attrs.rPr, style: m.attrs.css }, 0],
+      parseDOM: [{ tag: 'span[data-rpr]', getAttrs: (d) => ({ rPr: d.getAttribute('data-rpr'), css: d.getAttribute('style') || '' }) }] },
   },
 });
 
-/** modelo do .docx → documento do ProseMirror */
-export function paraPm(corpo, s = esquema) {
+/** estilo de tela de um trecho (o que o rPr muda por cima do parágrafo) */
+export function cssDoTrecho(r, base) {
+  let c = '';
+  if (r.fonte !== base.fonte) c += `font-family:${familiaCss(r.fonte)};`;
+  if (r.pt !== base.pt) c += `font-size:${r.pt}pt;`;
+  if (!!r.negrito !== !!base.negrito) c += `font-weight:${r.negrito ? 700 : 400};`;
+  if (!!r.italico !== !!base.italico) c += `font-style:${r.italico ? 'italic' : 'normal'};`;
+  if (r.sublinhado) c += 'text-decoration:underline;';
+  if (r.tachado) c += 'text-decoration:line-through;';
+  if (r.cor && r.cor !== base.cor) c += `color:${r.cor};`;
+  if (r.caps) c += 'text-transform:uppercase;';
+  return c;
+}
+
+/** modelo do .docx → documento do ProseMirror (E: os estilos do arquivo, para o estilo de tela de cada trecho) */
+export function paraPm(corpo, s = esquema, E = null) {
   const blocos = corpo.blocos.map((b) => {
+    const rp = E && b.tipo === 'p' ? E.paragrafo(b.pPr, { semNumero: true }).r : null;
     if (b.tipo !== 'p') return s.nodes.ilhaBloco.create({ bruto: b.bruto, nome: b.nome, texto: b.texto });
     const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: i.texto })]
-      : i.texto ? [s.text(i.texto, i.rPr ? [s.marks.formato.create({ rPr: i.rPr })] : [])] : []));
+      : i.texto ? [s.text(i.texto, i.rPr ? [s.marks.formato.create({ rPr: i.rPr, css: rp ? cssDoTrecho(E.trecho(rp, i.rPr), rp) : '' })] : [])] : []));
     return s.nodes.paragrafo.create({ abre: b.abre, pPr: b.pPr, bruto: b.bruto, assin: b.assin }, inl);
   });
   return s.nodes.doc.create(null, blocos);

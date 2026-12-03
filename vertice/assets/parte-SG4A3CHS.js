@@ -1,0 +1,1 @@
+import{b as a,f as b,g as c,h as d,i as e,j as f,k as g,l as h}from"./parte-3ZAS3NFZ.js";import"./parte-MGCXDDPL.js";export{b as conteudoDoDocx,h as documentoDeAntigo,g as documentoEmBranco,f as docxDoConteudo,e as ehDocumentoNovo,a as escapar,d as parteTexto,c as partesBinarias};
