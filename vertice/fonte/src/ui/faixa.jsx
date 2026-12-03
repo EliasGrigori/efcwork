@@ -103,17 +103,20 @@ const FAIXAS = {
     { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: semPincel(GRUPO_TRANSFERENCIA.itens) }, /* o Pincel de Formatação do Documento fica para depois */
       { nome: 'Fonte', itens: [['pilha', [
         [['cx', 'fonteDoc'], ['cx', 'tamanhoDoc'], 'formatar.aumentarFonte', 'formatar.diminuirFonte', '|', 'formatar.limpar'],
-        ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.tachado', 'formatar.subscrito', 'formatar.sobrescrito', '|', ['menu', 'realceDoc'], ['menu', 'corFonteDoc']]]]] },
+        ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.tachado', 'formatar.subscrito', 'formatar.sobrescrito', '|', ['menu', 'caixaDoc'], ['menu', 'realceDoc'], ['menu', 'corFonteDoc']]]]] },
       { nome: 'Parágrafo', itens: [['pilha', [
-        ['formatar.lista', ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo'],
+        ['formatar.lista', ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]] },
-      { nome: 'Estilos', itens: [['gm', 'estilosDoc']] }] },
+      { nome: 'Estilos', itens: [['gm', 'estilosDoc']] },
+      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', 'editar.selecionarTudo']]] }] }, /* v0.6.107 */
     { id: 'inserir', nome: 'Inserir', grupos: [
-      { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] }] },
+      { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
+      { nome: 'Links', itens: [['g', 'inserir.link']] }] },
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']] }] },
     { id: 'exibir', nome: 'Exibir', grupos: [
-      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']]] }, ...GRUPOS_EXIBIR] },
+      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
+      ...GRUPOS_EXIBIR] },
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,

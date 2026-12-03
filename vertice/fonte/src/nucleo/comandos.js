@@ -8,6 +8,7 @@ import { VERSAO } from './modelo.js';
 const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3', V625 = 'v0.6.25', V7 = 'v0.7.0', V8 = 'v0.8.0';
 const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
 const V606 = 'v0.6.106'; /* 3ª parte da v0.7.0: imprimir e PDF do Documento */
+const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
 const porModulo = (planilha, docx, postits) => ({ planilha, docx, postits });
 const C = (id, nome, ic, extra = {}) => ({ id, nome, ic, sin: [], mods: ['*'], ...extra });
@@ -47,12 +48,12 @@ export const COMANDOS = [
   C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),
   C('editar.pincel', 'Pincel de formatação', 'pincel', { sin: ['copiar formato', 'copiar cor'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
-  C('editar.localizar', 'Localizar e substituir', 'busca', { sin: ['procurar', 'achar', 'substituir'], chega: porModulo(V4, V7, null) }),
+  C('editar.localizar', 'Localizar e substituir', 'busca', { sin: ['procurar', 'achar', 'substituir'], chega: porModulo(V4, V607, null) }),
   C('editar.comentar', 'Comentário', 'comentario', { sin: ['comentar', 'nota', 'observação'], chega: porModulo(V51, V7, null), acao: 'quadro.editar' }),
   C('revisao.comentarios', 'Comentários da aba', 'comentario', { sin: ['ver comentários', 'lista de notas', 'anotações'], chega: V51, mods: ['planilha'] }),
   C('editar.duplicar', 'Duplicar', 'dupl', { sin: ['cópia', 'ctrl d'], atalho: 'Ctrl+D', mods: ['postits'], acao: 'quadro.editar' }),
   C('editar.excluir', 'Excluir a seleção', 'lixeira', { sin: ['apagar post-it', 'apagar seta', 'delete', 'remover'], atalho: 'Delete', mods: ['postits'], acao: 'quadro.editar' }),
-  C('editar.selecionarTudo', 'Selecionar tudo', 'selecao', { sin: ['ctrl a', 'marcar tudo'], atalho: 'Ctrl+A', mods: ['postits', 'planilha'] }),
+  C('editar.selecionarTudo', 'Selecionar tudo', 'selecao', { sin: ['ctrl a', 'marcar tudo'], atalho: 'Ctrl+A', mods: ['postits', 'planilha', 'docx'] }),
   C('editar.historico', 'Linha do tempo do desfazer', 'historico', { sin: ['voltar vários passos', 'histórico de ações', 'desfazer até'], ed: true }),
   C('editar.colarValores', 'Colar só os valores', 'colar', { sin: ['colar especial', 'colar valor', 'sem fórmula'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('editar.preencherBaixo', 'Preencher para baixo', 'setaBaixo', { sin: ['ctrl d', 'copiar para baixo'], atalho: 'Ctrl+D', mods: ['planilha'], acao: 'planilha.editar' }),
@@ -121,6 +122,12 @@ export const COMANDOS = [
   C('formatar.estilo', 'Estilos', 'titulo', { sin: ['normal', 'título 1', 'título 2', 'título 3', 'heading', 'cabeçalho'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.paginaBranco', 'Página em branco', 'quebrapag', { sin: ['folha em branco', 'página nova'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.tamanho', 'Tamanho do papel', 'margens', { sin: ['a4', 'carta', 'ofício', 'a5', 'tamanho da folha'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('editar.substituir', 'Substituir', 'busca', { sin: ['trocar', 'substituir tudo', 'ctrl u', 'trocar palavra'], chega: V607, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.removerLink', 'Remover link', 'link', { sin: ['tirar link', 'desfazer link', 'tirar hiperlink'], chega: V607, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.caixa', 'Maiúsculas e minúsculas', 'titulo', { sin: ['caixa alta', 'tudo maiúsculo', 'tudo minúsculo', 'shift f3', 'primeira letra maiúscula'], chega: V607, mods: ['docx'], acao: 'planilha.editar' }),
+  C('exibir.marcas', 'Mostrar tudo', 'titulo', { sin: ['¶', 'marcas de parágrafo', 'mostrar ocultar', 'pilcrow', 'quebras'], chega: V607, mods: ['docx'] }),
+  C('exibir.ampliar', 'Ampliar', 'ajustar', { sin: ['zoom mais', 'aumentar zoom', 'aproximar'], chega: V607, mods: ['docx'] }),
+  C('exibir.reduzir', 'Reduzir', 'ajustar', { sin: ['zoom menos', 'diminuir zoom', 'afastar'], chega: V607, mods: ['docx'] }),
   C('exibir.umaPagina', 'Uma página', 'ajustar', { sin: ['ver a página inteira', 'zoom página'], chega: V605, mods: ['docx'] }),
   C('exibir.larguraPagina', 'Largura da página', 'ajustar', { sin: ['zoom largura', 'encher a tela'], chega: V605, mods: ['docx'] }),
 
@@ -160,7 +167,7 @@ export const COMANDOS = [
   C('painel.excluir', 'Excluir a peça', 'lixeira', { sin: ['apagar peça', 'tirar do painel'], mods: ['planilha'], ed: true }),
   C('painel.pdf', 'PDF do painel', 'pdf', { sin: ['imprimir painel', 'baixar painel', 'pdf de uma página'], mods: ['planilha'] }),
   C('inserir.grafico', 'Gráfico', 'grafico', { sin: ['inserir gráfico', 'novo gráfico', 'velocímetro', 'chart', 'colunas', 'pizza', 'barras', 'linhas', 'dashboard'], chega: porModulo(V6, V7, V7) }),
-  C('inserir.link', 'Link', 'link', { sin: ['hiperlink', 'endereço', 'ir para aba'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
+  C('inserir.link', 'Link', 'link', { sin: ['hiperlink', 'endereço', 'ir para aba'], chega: porModulo(V61, V607, null), acao: 'quadro.editar' }),
   C('inserir.tirarLink', 'Tirar o link', 'lixeira', { sin: ['remover link', 'remover hiperlink', 'apagar link', 'desfazer link'], mods: ['planilha'], ed: true }),
   C('inserir.formas', 'Forma', 'forma', { sin: ['formas', 'seta', 'retângulo', 'caixa de texto', 'painel', 'desenho', 'shape', 'círculo', 'balão'], chega: V61, mods: ['planilha'] }),
   C('inserir.botao', 'Botão que leva a outra aba', 'botao', { sin: ['botão', 'navegação', 'macro', 'atalho de aba'], chega: V61, mods: ['planilha'] }),

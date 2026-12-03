@@ -13,3 +13,21 @@
 .dc-texto .dc-vao { display: block; pointer-events: none; }
 .dc-texto ::selection { background: #b9d2f3; }
 .dc-carregando { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 13px; }
+/* v0.6.107: link, Localizar e Mostrar tudo (¶) */
+.dc-texto .dc-ilha-i.dc-link { background: none; color: #0563c1; text-decoration: underline; }
+.dc-texto .dc-achado { background: #fde68a; border-radius: 1px; }
+.dc-texto .dc-achado-atual { background: #f59e0b; color: #111; }
+.dc-texto.dc-marcas .dc-p::after { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; text-decoration: none; padding-left: 1px; pointer-events: none; }
+.dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::after { content: none; }
+.dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::before { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; pointer-events: none; }
+.dc-texto.dc-marcas .dc-quebra::after { content: '······ Quebra de página ······'; position: absolute; white-space: nowrap; color: #5b84c4; font: 400 8pt/1.6 Arial, sans-serif; padding-left: 2px; pointer-events: none; }
+.dc-texto.dc-marcas .dc-br::before { content: '↵'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; pointer-events: none; }
+.dc-busca { position: absolute; top: 10px; right: 18px; z-index: 6; width: 360px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: var(--sh-jan); }
+.dc-busca .linha { display: flex; gap: 6px; align-items: center; }
+.dc-busca input[type=text] { flex: 1; min-width: 0; height: 34px; }
+.dc-busca .conta { font-size: 12px; color: var(--text-muted); min-width: 64px; text-align: right; }
+.dc-busca .op { font-size: 12px; display: flex; gap: 12px; color: var(--text-muted); }
+.dc-busca .op label { display: flex; gap: 4px; align-items: center; }
+.dc-busca .dc-vira, .dc-busca .dc-baixo { display: inline-flex; transform: rotate(-90deg); }
+.dc-busca .dc-baixo { transform: rotate(90deg); }
+.dc-busca .conta { min-width: 52px; }

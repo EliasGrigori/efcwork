@@ -47,6 +47,10 @@ export const escapar = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 /** Todo o texto visível de um pedaço (os w:t e os w:tab), para mostrar uma ilha sem editar. */
 export function textoVisivel(bruto) {
   let s = '';
-  bruto.replace(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:delText(?:\s[^>]*)?>[^<]*<\/w:delText>/g, (m, t) => { if (t !== undefined) s += desescapar(t); else if (m === '<w:tab/>') s += '\t'; return ''; });
+  /* v0.6.107: quebra de linha (<w:br/>, Shift+Enter) e <w:cr/> viram uma linha nova; a quebra de página e a de coluna não */
+  bruto.replace(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:cr\/>|<w:br(?:\s[^>]*)?\/>|<w:delText(?:\s[^>]*)?>[^<]*<\/w:delText>/g, (m, t) => {
+    if (t !== undefined) s += desescapar(t); else if (m === '<w:tab/>') s += '\t'; else if (m === '<w:cr/>' || (m.startsWith('<w:br') && !/w:type="(page|column)"/.test(m))) s += '\n';
+    return '';
+  });
   return s;
 }

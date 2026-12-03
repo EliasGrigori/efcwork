@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
+import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -42,6 +43,7 @@ export function Documento({ arquivo, cx }) {
   const [escala, setEscala] = useState(1);
   const [geo, setGeo] = useState(0);
   const [zoom, setZoom] = useState('auto');
+  const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const area = useRef(null);
   const ultimo = useRef(c && c.corpo);
@@ -62,6 +64,7 @@ export function Documento({ arquivo, cx }) {
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); },
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
+        aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
       });
       e.vao = m.VAO;
       edRef.current = e;
@@ -97,6 +100,7 @@ export function Documento({ arquivo, cx }) {
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
         if (id === 'exibir.zoom100') { setZoom(100); return true; }
         if (id === 'exibir.umaPagina') { setZoom('pagina'); return true; }
+        if (id === 'exibir.ampliar' || id === 'exibir.reduzir') { const atual = Math.round(escalaRef.current * 100); setZoom(id === 'exibir.ampliar' ? (ZOOMS.find((z) => z > atual) || 500) : ([...ZOOMS].reverse().find((z) => z < atual) || 10)); return true; }
         if (id === 'exibir.larguraPagina') { setZoom('largura'); return true; }
         if (id.startsWith('exibir.zoom')) {
           const v = id.split('|')[1] || 'mais', atual = Math.round(escalaRef.current * 100);
@@ -133,7 +137,10 @@ export function Documento({ arquivo, cx }) {
   const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
   const alturaTotal = g ? n * (g.pag.altura + ed.vao) - ed.vao : 842;
+  const podeEditar = !cx.travado && cx.pode('planilha.editar');
+  const fecharJanela = () => { setJanela(null); if (ed) ed.view.focus(); };
   return (
+    <>
     <div ref={area} className="sup sup-docx dc-area" data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div className="dc-moldura" style={g ? { width: g.pag.largura * PT * escala, height: alturaTotal * PT * escala } : undefined}>
@@ -144,5 +151,12 @@ export function Documento({ arquivo, cx }) {
       </div>
       </div>
     </div>
+    {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
+    {ed && janela && janela.tipo === 'link' && (
+      <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}
+        aoOk={(t, u) => { setJanela(null); ed.porLink(t, u); }}
+        aoRemover={() => { setJanela(null); ed.comando('inserir.removerLink'); }} />
+    )}
+    </>
   );
 }

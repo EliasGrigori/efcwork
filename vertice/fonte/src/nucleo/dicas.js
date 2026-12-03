@@ -2,6 +2,13 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  /* v0.6.107: Documento (edição) */
+  'editar.substituir': 'Troca uma palavra por outra: uma de cada vez ou todas de uma vez.',
+  'inserir.removerLink': 'Tira o link e deixa o texto.',
+  'formatar.caixa': 'Muda as letras do texto escolhido: maiúsculas, minúsculas ou a primeira de cada palavra.',
+  'exibir.marcas': 'Mostra os sinais de fim de parágrafo (¶), de quebra de linha e de quebra de página. Não sai na impressão.',
+  'exibir.ampliar': 'Aproxima a folha na tela.',
+  'exibir.reduzir': 'Afasta a folha na tela.',
   /* v0.6.105: Documento */
   'formatar.justificar': 'Alinha o parágrafo nas duas margens, como em jornal.',
   'formatar.subscrito': 'Letra pequena embaixo da linha, como no H2O.',
@@ -274,6 +281,9 @@ export const DESCRICAO_MOD = {
     'editar.recortar': 'Tira o texto escolhido e guarda para colar em outro lugar.',
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
+    'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'editar.selecionarTudo': 'Escolhe o documento inteiro.',
+    'inserir.link': 'Liga o texto escolhido a um site ou e-mail. Ctrl+clique no link abre.',
     'arquivo.exportarPDF': 'Abre a janela de imprimir já pronta: em "Destino", escolha "Salvar como PDF". Sai igual às folhas da tela, com texto que dá para pesquisar.',
   },
   postits: {
@@ -320,6 +330,7 @@ export const ATALHOS = {
     'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',
     'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
     'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'arquivo.imprimir': 'Ctrl+P',
+    'editar.localizar': 'Ctrl+L', 'editar.substituir': 'Ctrl+U', 'editar.selecionarTudo': 'Ctrl+A', 'formatar.caixa': 'Shift+F3', 'exibir.marcas': 'Ctrl+Shift+*',
   },
 };
 

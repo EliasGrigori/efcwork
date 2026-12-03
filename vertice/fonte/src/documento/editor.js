@@ -15,7 +15,9 @@ import { lerEstilos, lerPagina, familiaCss } from './estilos.js';
 import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, PX } from './paginar.js';
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
-import { sectPos } from './formatar.js';
+import { sectPos, ehQuebra } from './formatar.js';
+import { buscaPlugin } from './buscaDoc.js';
+import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
 
 export const VAO = 18; /* pt entre uma folha e outra na tela */
@@ -44,7 +46,7 @@ function cssDoParagrafo(f, r, lh) {
     + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
 }
 
-export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null } = {}) {
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null } = {}) {
   const doc = alvo.ownerDocument;
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
   let partes = conteudo.partes, partesMudaram = false;
@@ -155,7 +157,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(node.attrs.bruto);
       if (ext) { const src = imagem(node.attrs.bruto); const im = doc.createElement(src ? 'img' : 'span'); im.className = 'dc-img'; if (src) im.src = src; im.style.cssText = `display:inline-block;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;vertical-align:baseline`; return { dom: im, ignoreMutation: () => true }; }
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
-      if (node.attrs.nome === 'w:hyperlink') s.style.textDecoration = 'underline';
+      /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
+      if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
+      if (ehQuebra(node)) s.classList.add('dc-quebra');
+      if (node.attrs.texto === '\n') s.classList.add('dc-br');
       return { dom: s, ignoreMutation: () => true };
     },
   };
@@ -164,14 +169,14 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
-    view: null, E: () => E, parte, aoAtalho, aoAviso,
+    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela,
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },
   };
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin],
+    plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, buscaPlugin],
   });
   let espera = null, palavras = 0;
   const contar = (d) => { palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length; };
@@ -185,6 +190,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     state: estado,
     nodeViews,
     editable: () => podeEditar(),
+    handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev),
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
     dispatchTransaction(tr) {
       const novo = view.state.apply(tr);
@@ -215,6 +221,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     partes: () => partes,
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
+    busca: cmds.busca,
+    porLink: (t, u) => cmds.porLink(t, u),
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),
