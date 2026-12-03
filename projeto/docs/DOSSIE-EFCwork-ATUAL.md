@@ -9,7 +9,8 @@
 ## Onde estamos
 - No ar: Cwork v0.6.70 + Monitoramento v0.7.3 · consertos do mapa (efcwork 890003a, 02/12 06:xx) + Vértice v0.6.93.
 - No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada, c5038aa); Vértice v0.6.110 (outra conversa, bd7c007).
-- No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada).
+- No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada, a586516).
+- No ar também: Monitoramento v0.7.6 + Cwork v0.6.72 · fotos em registro próprio (ITENS 622 a 628 aprovados 03/12 14:24, publicada); Vértice v0.6.113 (outra conversa).
 - Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.4, v0.7.3 e v0.7.2.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -55,14 +56,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.68 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
-
-## Cwork v0.6.69 + Monitoramento v0.7.1 · a abertura da família (01/12 19:0x →; Opus 5.5 · alto) — APROVADA (576 a 582) e PUBLICADAS (01/12 19:4x, efcwork da0cf3d; sw efcwork-0.6.69 e monitoramento-0.7.1 conferidos no ar; t_v0666 27, t_v0667 22, t_v0668 27, t_v0669 13 ok)
-- Desenho aprovado em duas rodadas (ITENS 559 a 575): ícone C, Android azul-noite #0b0d16, fusão com rastro (~1,2 s), linha em espiral se demorar, Monitoramento no pino, Vértice no triângulo (nota em NOTA-Vertice-abertura/), Sabiá só símbolo.
-- Cwork: src/index.html (abertura no HTML, gerada por tools/abertura/abertura.py; o aviso "Abrindo o EFCwork… se não sair" fica e só aparece depois de 4 s), casca.js (render não refaz a abertura antes de pronto), estaticos (4 PNG por tools/abertura/icones.js; manifesto #0b0d16). Leva a v0.6.68 (símbolos no fundo da tela de entrar), aprovada e não publicada.
-- Testes: t_v0669 13 ok (falha na v0.6.68); t_v071 9 ok (falha na v0.7.0). Suítes: Cwork 117, só as 4 antigas; Monitoramento 52 sem falha.
-- NÃO provado: celular de verdade (o Android pode guardar a cor antiga da tela de abertura até reinstalar).
-
+(As tarefas v0.6.57 a v0.6.69 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
 ## Cwork v0.6.70 + Monitoramento v0.7.2 · gravar na nuvem (01/12 19:48 → 02/12 03:1x; Opus 5.5 · alto, trilho completo, revisor novo e crítico visual) — APROVADA (583 a 590) E PUBLICADA (57676eb; o Elias autorizou publicar antes de colar as regras). Números: tempo do passo 1 ao 8 ≈ 2 h 50 de trabalho (19:48 → 22:3x, mais a espera da aprovação); defeitos depois da entrega: 0 até agora
 - Questionário 19:5x (todas as recomendadas): todos com acesso veem; pragas, configuração, pivôs e estruturas só Líder ★ e Administrador; o que estava só no celular sobe sozinho uma vez; fotos em versão própria.
@@ -109,3 +103,11 @@
 - Lição: `cp -r` de um atalho copiou só o atalho (a "v0.7.4 de antes" era a pasta de trabalho); a versão anterior se tira do ZIP do fonte.
 - Números do passo 1 ao 8: ≈ 1 h 50 de trabalho (10:21 → 12:1x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
 - Questionário de fechamento (03/12 12:3x): a próxima tarefa é a v0.7.6 · fotos em registro próprio, numa conversa nova.
+
+## Monitoramento v0.7.6 + Cwork v0.6.72 · fotos em registro próprio (03/12 13:07 → 15:xx; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (622 a 628, todos, 03/12 14:24) e PUBLICADA
+- O Elias disse "Pode iniciar" (13:07) nesta mesma conversa. As decisões vinham do questionário de 02/12 03:2x. O código pela metade (patch das fotos) foi aplicado sobre a v0.7.5 e terminado: a foto na tela do ponto, a Sincronização, o teste com fotos válidas e sem internet de verdade.
+- O Cwork v0.6.72 entrou porque a porta tem uma lista fechada: 'fotos' (mon_fotos) e a regra nova [R11] (REGRAS v0.6.72 substitui a v0.6.70; GUIA-SIMULADOR-v0.6.72 com 5 testes).
+- Revisor novo: 0 bloqueante, 4 importantes, 7 detalhes. A visita só sobe depois das fotos; a linha das fotos mostra o motivo e o Tentar; cada motivo tem o seu texto; prazo de 15 s; a numeração continua; limite de 890 mil caracteres. D contestado com prova na regra; G dispensado e anotado.
+- Achado nos prints: o ícone da câmera do "Sem foto neste ponto" cobria o texto (já vinha de antes; corrigido, ITEM 626).
+- Provas: t_v076 com 38 ok (27 falhas na v0.7.5); t_v0672 com 14 ok (8 falhas na v0.6.71; ponta a ponta no modo demonstração); suítes sem falha nova; visual 60 estados sem achado. NÃO provado: a regra no Firebase de verdade; foto real de celular; duas abas.
+- Números do passo 1 ao 8: ≈ 1 h 20 de trabalho (13:07 → 14:24, com a aprovação); defeitos depois da entrega: 0 até agora.

@@ -16,7 +16,7 @@ const mnLiga = () => !!S.user && !S.user.precisaCompletar && !S.user.bloqueado &
    O Monitoramento (quadro do mesmo site) pergunta aqui; ele não carrega o Firebase. As regras de hoje já deixam
    todo usuário ativo ler sv2_talhoes. Gravar na nuvem (mon_*) entrou na v0.6.70: ver `nuvem` abaixo. */
 let mnOuvindo = [];
-const MN_COLS = ['pragas', 'pivos', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico'];
+const MN_COLS = ['pragas', 'pivos', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'fotos']; /* v0.6.72: 'fotos' = mon_fotos, uma foto por registro (Monitoramento v0.7.6); grava quem tem acesso, como as visitas */
 const MN_LIDER = ['pragas', 'pivos', 'estruturas', 'config', 'historico'];
 const mnLimpo = o => JSON.parse(JSON.stringify(o == null ? null : o)); /* nada do quadro fica preso a objetos do Cwork, e vice-versa */
 const mnCarimbo = o => { const x = mnLimpo(o) || {}; delete x.id; delete x.srv; x.porUid = String(S.user.id); if (S.user.contaTeste) x.testeConta = true; else delete x.testeConta; return x; };
@@ -60,6 +60,7 @@ window.CworkPonteMonitoramento = {
     colecoes: MN_COLS.slice(), soLider: MN_LIDER.slice(),
     watch(nome, cb, aoErro) {
       if (typeof cb !== 'function') return () => {};
+      if (nome === 'fotos') { setTimeout(() => { try { if (typeof aoErro === 'function') aoErro('fora-da-lista'); } catch {} }, 0); return () => {}; } /* v0.6.72: as fotos não se escutam (cada uma vem quando alguém toca o ponto) */
       /* revisor 10: sem acesso (ou coleção de fora) responde com o erro, para a tela não ficar esperando */
       if (!mnLiga() || MN_COLS.indexOf(nome) < 0) { setTimeout(() => { try { if (typeof aoErro === 'function') aoErro(mnLiga() ? 'fora-da-lista' : 'sem-acesso'); } catch {} }, 0); return () => {}; }
       let off = null, vivo = true; const tira = () => { vivo = false; try { off && off(); } catch {} mnOuvindo = mnOuvindo.filter(x => x !== tira); };
@@ -72,7 +73,7 @@ window.CworkPonteMonitoramento = {
     update(nome, id, patch, uid) { return mnPode(nome, false, uid).then(() => { const p = mnLimpo(patch); delete p.srv; delete p.porUid; delete p.testeConta; return Data.col('mon_' + nome).update(String(id), p); }).then(() => true); },
     remove(nome, id, uid) { return mnPode(nome, false, uid).then(() => Data.apagarLote([{ col: 'mon_' + nome, id: String(id) }])).then(() => true); },
     get(nome, id) { return mnPode(nome, true).then(() => Data.col('mon_' + nome).get(String(id))).then(d => (d ? mnLimpo(d) : null)); },
-    all(nome) { return mnPode(nome, true).then(() => Data.col('mon_' + nome).all()).then(mnLimpo); },
+    all(nome) { if (nome === 'fotos') return Promise.reject(Object.assign(new Error('As fotos não se leem todas de uma vez'), { code: 'fora-da-lista' })); return mnPode(nome, true).then(() => Data.col('mon_' + nome).all()).then(mnLimpo); },
     novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   }
 };

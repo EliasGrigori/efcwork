@@ -1140,7 +1140,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.5';
+const VERSAO = '0.7.6';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -2258,6 +2258,9 @@ const Dados = (function () {
   const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico']; /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
   /* C2: o talhão é o cadastro oficial do EFCwork (sv2_talhoes), sem o prefixo mon_. As áreas do mapa saem dele. */
   const NA_NUVEM = { talhoes: 'sv2_talhoes' };
+  /* v0.7.5 · fotos em registro próprio: só dentro do Cwork novo (nuvem). Fica FORA de COLECOES de propósito: o app escuta todas
+     as COLECOES ao abrir, e as fotos nunca são baixadas todas (cada uma vem quando alguém toca o ponto). */
+  const SO_NA_NUVEM = ['fotos'];
   /* v0.6.24 · ITEM 453: nome do banco do aparelho no modo sem login. NUNCA MUDAR: um nome novo abre um banco vazio e o antigo
      fica sem ninguém ler. É o mesmo nos dois endereços (/Monitoramento/ e /efcwork/monitoramento/, mesmo site: ITEM 486).
      Se um dia precisar mudar, migrar antes (abrir o antigo e copiar tudo) e aceitar o nome antigo nas cópias. */
@@ -2330,7 +2333,7 @@ const Dados = (function () {
       };
     }
     function col(nome, cru) {
-      if (COLECOES.indexOf(nome) < 0) throw new Error('coleção desconhecida: ' + nome);
+      if (COLECOES.indexOf(nome) < 0 && !(nuvem && SO_NA_NUVEM.indexOf(nome) >= 0)) throw new Error('coleção desconhecida: ' + nome);
       if (ponte && nome === 'talhoes' && !cru) return talPonte || (talPonte = ponteTalhoes(col('talhoes', true)));
       /* v0.7.2 · gravar na nuvem: dentro do Cwork novo, as coleções mon_* vão pela porta (o Cwork grava no Firestore com o login
          de quem entrou). O talhão continua como na v0.7.0: cadastro do Cwork + o desenho guardado no aparelho (vai para a nuvem
@@ -2339,6 +2342,7 @@ const Dados = (function () {
         const vem = p => Promise.resolve(p); /* a promessa vem do Cwork (outra janela): embrulha numa daqui */
         return {
           watch(cb) {
+            if (SO_NA_NUVEM.indexOf(nome) >= 0) throw new Error('as fotos não se escutam: cada uma vem quando alguém toca o ponto');
             let viu = false; const off = nuvem.watch(nome, l => { viu = true; if (op.aoAceitar) try { op.aoAceitar(nome); } catch (e) {} cb(Array.isArray(l) ? l : []); }, cod => { if (op.aoRecusar) try { op.aoRecusar(nome, cod); } catch (e) {} if (!viu) { viu = true; cb([]); } });
             /* a tela recarregou ou fechou: o Cwork para de ouvir por esta tela (como nos talhões, revisor 3 da v0.7.0) */
             const tira = () => { try { if (typeof off === 'function') off(); } catch (e) {} }; try { window.addEventListener('pagehide', tira); } catch (e) {}
@@ -2351,7 +2355,7 @@ const Dados = (function () {
           quantos() { return vem(nuvem.all(nome)).then(l => (l || []).length); },
           remove(id) { tiraCarga(nome, id); return vem(nuvem.remove(nome, id, op.uid)); },
           get(id) { return vem(nuvem.get(nome, id)); },
-          all() { return vem(nuvem.all(nome)).then(l => l || []); }
+          all() { if (SO_NA_NUVEM.indexOf(nome) >= 0) return Promise.reject(new Error('as fotos não se leem todas de uma vez')); return vem(nuvem.all(nome)).then(l => l || []); }
         };
       }
       if (fdb) {
@@ -2413,7 +2417,7 @@ const Dados = (function () {
     return { ler: k => tx('readonly', s => s.get(k)).catch(() => null), gravar: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null),
       apagar: k => tx('readwrite', s => s.delete(k)).then(() => true).catch(() => false), limpar: () => tx('readwrite', s => s.clear()).then(() => true).catch(() => false) };
   }
-  return { criar, guardaIDB, PREFIXO, COLECOES, NA_NUVEM, BANCO_LOCAL };
+  return { criar, guardaIDB, PREFIXO, COLECOES, NA_NUVEM, BANCO_LOCAL, SO_NA_NUVEM };
 })();
 if (typeof module !== 'undefined') module.exports = Dados;
 
@@ -2426,7 +2430,7 @@ if (typeof module !== 'undefined') module.exports = Dados;
    Cada visita é um registro próprio no aparelho (gravar e apagar um por um, sem lista em memória): duas abas ou uma
    leitura que falhou não apagam o que a outra guardou (achado 1 do revisor, 22/11).
    Documento acima do limite do Firestore (1 MB, por fotos demais) não é mandado: fica marcado como "grande" e aparece
-   na Sincronização (as fotos irão em documento próprio na C3).
+   na Sincronização. v0.7.5: dentro do Cwork, cada foto vai num registro próprio (fotonv.js), então a visita não chega a 1 MB.
    Uso: const s = Saida.criar({ db, guarda }); s.guardar(id, col, doc, rotulo) → { id, enviada }; s.reenviar(); s.lista().
    `guarda` = { pegar(id), por(id, v), tirar(id), todos() }, que REJEITAM quando não conseguem (Saida.guardaIDB ou Saida.memoria). */
 const Saida = (function () {
@@ -2462,18 +2466,28 @@ const Saida = (function () {
           e => { const c = String((e && (e.code || e.message)) || e); return marca(it.id, c).then(() => fim({ ok: false, erro: c })); });
       enviando[it.id] = p; return p;
     }
+    /* v0.7.6 · revisor A: a visita (ou anotação) só vai depois das fotos dela: se alguma foto ainda está na caixa, espera */
+    const idsFotos = d => [].concat(...(((d && d.pontos) || []).map(q => (q && q.fotoIds) || [])), (d && d.fotoIds) || []);
+    const naCaixa = () => g.todos().then(l => { const m = {}; l.forEach(x => { m[x.id] = 1; }); return m; }, () => ({}));
+    const depoisDasFotos = (it, na) => idsFotos(it.doc).some(id => na[id]) ? Promise.resolve({ ok: false, erro: 'esperando-fotos' }) : envia(it);
     return {
       LIMITE: LIMITE,
       /* guarda no aparelho e só então manda; se não conseguir guardar, rejeita (quem chamou mantém a visita aberta) */
-      guardar(id, col, doc, rot) {
+      guardar(id, col, doc, rot, fotos) {
         const it = { id: id, col: col, doc: copia(doc), rot: rot || col, em: new Date().toISOString(), bytes: tamanho(doc) };
         if (it.bytes > LIMITE) it.erro = 'grande';
-        return comPrazo(g.por(id, it)).then(() => ({ id: id, grande: it.bytes > LIMITE, enviada: envia(it) }));
+        /* fotos: a promessa do envio das fotos desta visita (v0.7.6); a visita sai só depois e só se nenhuma ficou na caixa */
+        return comPrazo(g.por(id, it)).then(() => ({ id: id, grande: it.bytes > LIMITE, enviada: fotos ? Promise.resolve(fotos).catch(() => null).then(naCaixa).then(na => depoisDasFotos(it, na)) : envia(it) }));
       },
       /* manda de novo tudo o que está guardado (menos o que é grande demais: esse nunca passaria) */
-      reenviar() { return g.todos().then(l => Promise.all(l.filter(x => x.erro !== 'grande').map(envia))).catch(() => []); },
-      tentar(id) { return g.pegar(id).then(x => (x ? envia(x) : { ok: true })); },
+      /* v0.7.6: primeiro as fotos; depois o resto, menos a visita que ainda tem foto na caixa */
+      reenviar() { return g.todos().then(l => { const ok = l.filter(x => x.erro !== 'grande'), f = ok.filter(x => x.col === 'fotos'), r = ok.filter(x => x.col !== 'fotos');
+        return Promise.all(f.map(envia)).then(rf => naCaixa().then(na => Promise.all(r.map(x => depoisDasFotos(x, na))).then(rr => rf.concat(rr)))); }).catch(() => []); },
+      /* v0.7.6: a visita só vai sem foto na caixa; a foto que passou puxa o resto (as outras fotos e depois a visita) */
+      tentar(id) { const api = this; return g.pegar(id).then(x => !x ? { ok: true } : x.col === 'fotos' ? envia(x).then(r => (r.ok ? api.reenviar().then(() => r) : r)) : naCaixa().then(na => depoisDasFotos(x, na))); },
       lista() { return g.todos(); },
+      /* v0.7.5: um registro guardado (a foto que ainda não subiu abre daqui) */
+      pegar(id) { return g.pegar(id); },
       enviando(id) { return !!enviando[id]; }
     };
   }
@@ -3625,10 +3639,15 @@ const indTab = (vals, a, jaEscala) => S.viz === 'tab'
 const vizDD = () => ddHTML('viz', 'Ver como', [['reg', 'Réguas'], ['tab', 'Tabela']], S.viz);
 function abrirPonto(i) {
   const a = S.A, dia = diaSel(), p = dia && dia.pontos.find(q => q.i === i), x = indSelA(a); if (!p) return; const v = p._v, nP = (dia.pes.find(q => q.nome === p._pes) || { n: 0 }).n; S.pt = i; S.ptKey = p._key; desenhaArea();
-  const fotos = p.fotos && p.fotos.length ? p.fotos : null, val = valPt(p, x.ind);
-  const ft = fotos ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + fotos[0] + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>'
+  /* v0.7.6: na nuvem a foto mora no seu registro (p.fotoIds); vem só agora, ao tocar o ponto (memória, celular ou nuvem) */
+  const ids = !(p.fotos && p.fotos.length) && p.fotoIds && p.fotoIds.length ? p.fotoIds : null, jaVeio = ids && typeof Fv !== 'undefined' ? Fv.naMemoria(ids[0]) : null;
+  const fotos = p.fotos && p.fotos.length ? p.fotos : jaVeio ? [jaVeio] : null, val = valPt(p, x.ind);
+  const ftBt = src => '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + src + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>';
+  const ftTx = t => '<div class="pt-ft" id="ptft"' + (ids ? ' data-fid="' + esc(ids[0]) + '"' : '') + ' style="padding:16px;text-align:center;color:var(--atx3);font-size:14px;background:var(--ab2)"><span style="display:inline-block;width:28px;height:28px">' + ico('cam') + '</span><div>' + esc(t) + '</div></div>';
+  if (ids && !fotos) setTimeout(() => Fv.foto(ids[0]).then(r => { const e = $('#ptft'); if (!e || e.getAttribute('data-fid') !== ids[0]) return; e.outerHTML = r.img ? ftBt(r.img) : ftTx(Fv.motivo(r.erro)); }), 0);
+  const ft = ids && !fotos ? ftTx('Abrindo a foto') : fotos ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + fotos[0] + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>'
     : p.foto ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%">' + fotoSVG(val, i + a.id.length) + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + ' · imagem ilustrativa</span></button>'
-    : '<div class="pt-ft" style="padding:16px;text-align:center;color:var(--atx3);font-size:14px;background:var(--ab2)">' + ico('cam') + '<div>Sem foto neste ponto</div></div>';
+    : ftTx('Sem foto neste ponto'); /* v0.7.6: o ícone da câmera ficava do tamanho do quadro e escondia o texto */
   const est = p.estadio == null ? 'Estádio não marcado' : ['Vegetativo', 'Floração', 'Frutificação', 'Colheita'][p.estadio];
   sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Ponto ' + p.ordem + ' de ' + nP + '</h2><small>' + esc(a.nome) + ' · visita ' + fmtD(v.data) + ' · ' + esc(p.hora || '') + (dia.pes.length > 1 ? ' · ' + esc(p._pes) : '') + '</small></div><span class="pil ' + (nivelPt(p, x.ind, a)) + '">' + NOMESEV[nivelPt(p, x.ind, a)] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
     '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>Estádio</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
@@ -3930,14 +3949,14 @@ async function salvarVisita() {
     /* o caminho vai como texto (o Firestore recusa lista dentro de lista); cortes = onde começa cada trecho */
     pontos: M.pontos, amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
   let r;
-  try { r = await SAIDA.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast('Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
+  try { r = await Fv.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); /* v0.7.6: na nuvem, cada foto num registro */ } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast(e && e.code === 'grande' ? e.message : 'Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
   confMem = { area: a.nome, quando: new Date().toISOString(), texto: textoTeste() }; try { localStorage.setItem(CONF_K, JSON.stringify(confMem)); } catch (e) {} /* revisor R6: se não couber, vale nesta sessão */ /* v0.6.29 · ITEM 468: a conferência fica em Mais › Sobre */
   M.mo.encerrar(fim.fim); M.salvo = true; limpaGuarda(); layers.length = 0; S.stack = [{ t: 'mapa' }]; mostrar(-1);
   /* o aviso sai depois da troca de tela; se a nuvem recusar, esse aviso vem por último (não pode ser coberto) */
   let mostrou = false; const recusa = 'Não deu para enviar a visita do ' + a.nome + '. Ela fica no celular: veja em Sincronização';
   if (r.grande) { setTimeout(() => toast('A visita ficou grande demais (fotos demais). Ela fica no celular: veja em Sincronização'), 300); return; }
   setTimeout(() => { mostrou = true; if (!M.recusada) toast(!temSinal() ? 'Visita guardada. Sai quando houver sinal' : Mon.modoLocal ? 'Visita salva neste celular' : 'Visita guardada e enviando') /* v0.6.24 · ITEM 452: sem login nada vai para a nuvem (o "sem sinal" da demonstração continua simulando o campo) */; }, 300);
-  M.recusada = false; r.enviada.then(x => { if (x.ok) return; M.recusada = true; if (mostrou) toast(recusa); else setTimeout(() => toast(recusa), 320); });
+  M.recusada = false; r.enviada.then(x => { if (x.ok || x.erro === 'esperando-fotos') return; /* v0.7.6: esperando as fotos não é recusa (a Sincronização mostra) */ M.recusada = true; if (mostrou) toast(recusa); else setTimeout(() => toast(recusa), 320); });
 }
 /* sair agora e continuar depois (almoço): pausa, guarda no aparelho e volta ao mapa, que mostra o aviso da visita em aberto */
 /* v0.6.4 · forcado = a bateria chegou a 5%: guarda sem a pergunta (com um ponto aberto não sai, para o ponto não se perder) */
@@ -4044,7 +4063,7 @@ T.sync = () => { const on = DB.online.get(), loc = Mon.modoLocal; return '<div c
   (loc && !Mon.ponte ? '<div style="display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--abd);border-radius:var(--rs);padding:0 12px;background:var(--ab1)"><span style="flex:1"><b>Conexão</b><small style="display:block;color:var(--atx3);font-size:12.5px">Demonstração: simula estar sem sinal no campo</small></span><button class="sw2 ' + (on ? 'on' : '') + '" data-act="onoff" aria-label="Conexão"></button></div>' : '') +
   copiaSecao() + '<div class="gr" style="padding:0" id="fila-t">Esperando</div><div id="fila" class="caixa" style="border:1px solid var(--abd);border-radius:var(--r);overflow:hidden"></div><div id="esp" class="kv" style="border:1px solid var(--abd);border-radius:var(--r);padding:12px"></div><p style="color:var(--atx3);font-size:12.5px;margin:0">' + (loc ? (Mon.ponte ? 'Dentro do Cwork, por enquanto, só os talhões vêm da nuvem: o resto fica salvo só neste celular. Faça a cópia de segurança de vez em quando.' : 'Sem login, nada sai deste celular: tudo fica salvo só nele. Faça a cópia de segurança de vez em quando.') : 'Tudo o que você grava fica no celular e sai sozinho quando houver sinal.') + ' Os mapas já abertos ficam guardados; na primeira vez em cada fazenda é preciso internet.</p></div></div>'; };
 /* v0.4.0 · por que uma visita guardada ainda não saiu; com erro, há "Tentar de novo" */
-const MOTIVO = { grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Não enviada: a nuvem recusou. Fica neste celular', unavailable: 'Sem sinal', 'so-lider': 'Só o Líder ou o Administrador muda isso', 'sem-acesso': 'Sem acesso ao Monitoramento', 'outra-pessoa': 'Outra pessoa entrou no Cwork: sai quando você voltar' };
+const MOTIVO = { 'esperando-fotos': 'Esperando as fotos subirem; sai depois delas', grande: 'Fotos demais: fica salva só neste celular', 'permission-denied': 'Não enviada: a nuvem recusou. Fica neste celular', unavailable: 'Sem sinal', 'so-lider': 'Só o Líder ou o Administrador muda isso', 'sem-acesso': 'Sem acesso ao Monitoramento', 'outra-pessoa': 'Outra pessoa entrou no Cwork: sai quando você voltar' };
 I.sync = () => { refCaixa(); refEspaco(); refPersiste(); };
 /* v0.6.3 · quanto o app ocupa no celular e quanto o navegador deixa usar (as fotos da visita em aberto agora usam esse espaço) */
 const tamTxt = b => (b >= 1e9 ? virg(b / 1e9, 1) + ' GB' : b >= 1e6 ? virg(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
@@ -4066,7 +4085,12 @@ const podeTentar = x => x.erro !== 'grande' && (!!x.erro || (temSinal() && !SAID
 function listaEsperaHTML(vis, falhou) {
   const ids = {}; vis.forEach(x => { ids[x.col + '/' + x.id] = 1; });
   const fila = DB.fila.lista().filter(x => !(x.carga && ids[x.carga.col + '/' + x.carga.id]));
-  const linhas = vis.map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + ' · ' + esc(x.erro ? MOTIVO[x.erro] || 'Não enviada: ' + x.erro : estadoEspera('a', SAIDA.enviando(x.id))) + '</small></div>' + (podeTentar(x) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>' : '') + '</div>')
+  /* v0.7.6: as fotos que esperam (registro próprio) entram na linha da visita ou anotação dona delas: "3 fotos" */
+  const FC = typeof Fv !== 'undefined' ? Fv.COL : 'fotos', porDono = {}, nfTxt = n => n === 1 ? '1 foto' : n + ' fotos';
+  const erroDe = {}; vis.filter(x => x.col === FC).forEach(x => { const k = (x.doc && x.doc.donoId) || ''; porDono[k] = (porDono[k] || 0) + 1; if (x.erro && !erroDe[k]) erroDe[k] = x; }); /* revisor B: a linha das fotos mostra o motivo e o Tentar de novo */
+  const dono = k => vis.find(y => y.col !== FC && y.id === k); /* as fotos de cada visita ou anotação numa linha só, logo depois dela */
+  const linhas = vis.filter(x => x.col !== FC).map(x => '<div class="row"><div class="g"><b>' + esc(x.rot) + '</b><small' + (x.erro ? ' class="er"' : '') + '>' + fmtD(x.doc.data || x.em.slice(0, 10)) + ' · ' + esc(x.erro ? MOTIVO[x.erro] || 'Não enviada: ' + x.erro : estadoEspera('a', SAIDA.enviando(x.id))) + '</small></div>' + (podeTentar(x) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(x.id) + '">Tentar de novo</button>' : '') + '</div>')
+    .concat(Object.keys(porDono).map(k => { const e = erroDe[k]; return '<div class="row"><div class="g"><b>' + nfTxt(porDono[k]) + '</b><small' + (e ? ' class="er"' : '') + '>' + (dono(k) ? 'de: ' + esc(dono(k).rot) + ' · ' : 'de uma visita já enviada · ') + esc(e ? MOTIVO[e.erro] || 'Não enviadas: ' + e.erro : estadoEspera('a', false)) + '</small></div>' + (e && podeTentar(e) ? '<button class="btn sm" data-act="caixaTenta" data-v="' + esc(e.id) + '">Tentar de novo</button>' : '') + '</div>'; }))
     .concat(fila.map(x => '<div class="row"><div class="g"><b>' + esc(x.t) + '</b><small>' + diaHora(x.d) + ' · ' + estadoEspera('o', true) + '</small></div></div>'));
   return { n: linhas.length, html: linhas.join('') || (falhou ? '' : '<div style="padding:16px;color:var(--atx3)">' + (Mon.modoLocal ? 'Nada esperando. Tudo fica salvo só neste celular.' : 'Tudo enviado.') + '</div>') };
 }
@@ -6213,7 +6237,9 @@ const Copia = (function () {
   function resumo(c) {
     const ab = c && c.aberta && c.aberta.rascunho, nf = ab ? Object.keys(c.aberta.fotos || {}).reduce((s, k) => s + ((c.aberta.fotos[k] || []).length), 0) : 0;
     const td = {}; let nt = 0; if (c && c.tudo) Object.keys(c.tudo).forEach(k => { td[k] = c.tudo[k].length; nt += td[k]; });
-    return { visitas: c ? c.visitas.length : 0, aberta: !!ab, abertaArea: ab ? ab.areaId : null, abertaPontos: ab ? (ab.pontos || []).length : 0, abertaFotos: nf, fila: c ? c.fila.length : 0,
+    /* v0.7.5: as fotos que esperam a nuvem em registro próprio (Cwork) contam à parte, não como visitas */
+    const fts = c ? c.visitas.filter(x => x.col === 'fotos').length : 0;
+    return { visitas: c ? c.visitas.length - fts : 0, fotos: fts, aberta: !!ab, abertaArea: ab ? ab.areaId : null, abertaPontos: ab ? (ab.pontos || []).length : 0, abertaFotos: nf, fila: c ? c.fila.length : 0,
       tudo: c && c.tudo ? nt : null, tudoCols: td, total: c ? c.visitas.length + (ab ? 1 : 0) + c.fila.length + nt : 0 };
   }
   /* "17 talhões, 2 pivôs, 41 visitas, 2 anotações e 25 outros cadastros" */
@@ -6228,6 +6254,7 @@ const Copia = (function () {
   function frase(r, nomeArea) {
     const p = []; if (r.tudo) p.push('tudo o que está só neste celular (' + fraseTudo(r.tudoCols) + ')');
     if (r.visitas) p.push(r.visitas + (r.visitas === 1 ? ' visita guardada' : ' visitas guardadas'));
+    if (r.fotos) p.push(r.fotos + (r.fotos === 1 ? ' foto' : ' fotos'));
     if (r.aberta) p.push('a visita em aberto' + (nomeArea ? ' do ' + nomeArea : ''));
     if (r.fila) p.push(r.fila + (r.fila === 1 ? ' anotação ou cadastro na fila' : ' anotações ou cadastros na fila'));
     return junta(p);
@@ -6312,9 +6339,9 @@ async function tudoParaCopia() {
 }
 const nadaTxt = () => (Mon.modoLocal ? 'Não há nada guardado neste celular.' : 'Tudo já foi para a nuvem.');
 /* quanto há para guardar agora (a regra da bateria só obriga se houver alguma coisa) */
-async function pendente() { const r = await contaPendente(); return r.visitas + (r.aberta ? 1 : 0) + r.fila + (r.tudo || 0); }
+async function pendente() { const r = await contaPendente(); return r.visitas + (r.fotos || 0) + (r.aberta ? 1 : 0) + r.fila + (r.tudo || 0); }
 /* o que há para guardar, sem contar duas vezes a visita que está na caixa e também na fila */
-async function contaPendente() { const vis = SAIDA ? await SAIDA.lista().catch(() => []) : [], ab = rascunhoCru(); const c = Copia.montar({ visitas: vis, fila: DB.fila.lista() }), td = await contaTudo(vis); return { visitas: c.visitas.length, aberta: !!ab, abertaArea: ab && ab.areaId, fila: c.fila.length, tudo: td ? td.n : null, tudoCols: td ? td.cols : {} }; }
+async function contaPendente() { const vis = SAIDA ? await SAIDA.lista().catch(() => []) : [], ab = rascunhoCru(); const c = Copia.montar({ visitas: vis, fila: DB.fila.lista() }), td = await contaTudo(vis); const fts = c.visitas.filter(x => x.col === 'fotos').length; /* v0.7.5 */ return { visitas: c.visitas.length - fts, fotos: fts, aberta: !!ab, abertaArea: ab && ab.areaId, fila: c.fila.length, tudo: td ? td.n : null, tudoCols: td ? td.cols : {} }; }
 /* revisor A4: só conta (sem copiar os documentos), a cada mudança da bateria; se não der para ler, conta 1 (melhor pedir a cópia do que dizer que não há nada) */
 async function contaTudo(vis) {
   if (!Mon.modoLocal) return null; const cols = {}; let n = 0, caixa = (vis || []).filter(x => x.col === 'visitas').length;
@@ -6402,13 +6429,13 @@ async function devolverCopia() {
   /* v0.7.2 · revisor 6: na nuvem, a cópia não escreve por cima do que é da fazenda toda (pragas, configuração, pivôs, estruturas):
      volta o desenho dos talhões e, pela caixa, as visitas, anotações e pontos fixos que a nuvem não tem */
   if (c.tudo && Mon.nuvem) for (const col of NV_CAIXA) { const naCx = {}; try { (await SAIDA.lista()).forEach(x => { naCx[x.col + '/' + x.id] = 1; }); } catch (e) {}
-    for (const x of (c.tudo[col] || [])) { if (!x || !x.id || naCx[col + '/' + x.id] || await ja(col, x.id)) continue; const d = Object.assign({}, x); delete d.id; try { await SAIDA.guardar(x.id, col, d, 'Cópia'); td++; } catch (e) { falhou++; } } }
+    for (const x of (c.tudo[col] || [])) { if (!x || !x.id || naCx[col + '/' + x.id] || await ja(col, x.id)) continue; const d = Object.assign({}, x); delete d.id; try { await Fv.guardar(x.id, col, d, 'Cópia'); td++; } catch (e) { falhou++; } } }
   if (c.tudo) for (const col of Object.keys(c.tudo)) { if (Dados.COLECOES.indexOf(col) < 0 || (Mon.nuvem && col !== 'talhoes')) continue; const vai = []; let nf = 0, nt = 0;
     for (const x of c.tudo[col]) { let y = null; try { y = await DB.col(col).get(x.id); } catch (e) {} if (!y) { if (Mon.ponte && col === 'talhoes') continue; /* v0.7.0 · revisor 5: talhão que não existe no Cwork não volta (nem conta) */ vai.push(x); nf++; } else if (troca && estavel(y) !== estavel(x)) { vai.push(x); nt++; } }
     if (!vai.length) continue; try { const q = DB.col(col).lote(vai, 'Cópia'); await (q.gravado || q); td += nf; tr += nt; } catch (e) { falhou += vai.length; } }
   const naCaixa = {}; try { (await SAIDA.lista()).forEach(x => { naCaixa[x.id] = 1; }); } catch (e) {}
   /* 1. visitas: só as que não estão no app nem na caixa; voltam para a caixa com o mesmo número (revisor A: uma cópia velha não regrava o que já está salvo) */
-  for (const x of c.visitas) { try { if (naCaixa[x.id] || await ja(x.col, x.id)) continue; await SAIDA.guardar(x.id, x.col, x.doc, x.rot); vis++; } catch (e) { falhou++; } }
+  for (const x of c.visitas) { try { if (x.col === Fv.COL && !Mon.nuvem) continue; /* cópia do Cwork aberta fora dele: as fotos soltas não têm onde ficar */ if (naCaixa[x.id] || await ja(x.col, x.id)) continue; await Fv.guardar(x.id, x.col, x.doc, x.rot); if (x.col !== Fv.COL) vis++; } catch (e) { falhou++; } } /* v0.7.5: as fotos da caixa voltam com ela, sem contar como visitas */
   /* 2. visita em aberto: não volta se já foi salva (está no app ou na caixa), se a área não existe neste app ou se há outra aberta */
   if (c.aberta && c.aberta.rascunho) {
     const r = c.aberta.rascunho, agora = rascunhoCru(), a = area(r.areaId);
@@ -6511,7 +6538,7 @@ async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(
    - pragas, configuração, histórico, pivôs e estruturas só o Líder ou o Administrador mudam (o Cwork e as regras barram;
      aqui as telas avisam antes, para ninguém preencher à toa);
    - o que já estava só neste celular (v0.7.0 e v0.7.1) sobe sozinho UMA vez; o banco antigo do celular não é apagado;
-   - fotos continuam dentro da visita (limite de 1 MB); fotos em registro próprio ficam para outra versão.
+   - até a v0.7.5 as fotos iam dentro da visita (limite de 1 MB); na v0.7.6 cada foto vai num registro próprio (fotonv.js).
    Só vale dentro do Cwork novo (porta com o recurso 'nuvem'). Sem ele, tudo como na v0.7.0 (só neste celular). */
 const NV_CAIXA = ['visitas', 'notas', 'fixos'];
 const NV_LIDER = ['pragas', 'config', 'historico', 'pivos', 'estruturas'];
@@ -6532,7 +6559,7 @@ function nvRecusou(nome, cod) {
 function nvAceitou() { if (!Mon.recusou) return; Mon.recusou = false; try { refFila(); } catch (e) {} }
 /* anotação e ponto fixo: na nuvem, pela caixa de saída (como a visita); fora dela, direto no banco do celular */
 function nvGrava(col, doc, rot) {
-  if (Mon.nuvem && SAIDA) { const id = DB.novoId(); return SAIDA.guardar(id, col, doc, rot).then(() => id); }
+  if (Mon.nuvem && SAIDA) { const id = DB.novoId(); return Fv.guardar(id, col, doc, rot).then(() => id); } /* v0.7.6: as fotos da anotação vão em registros próprios */
   return Promise.resolve(DB.col(col).add(doc, rot));
 }
 /* o que estava só neste celular (banco da pessoa, v0.7.0 e v0.7.1) sobe uma vez. Só vai o que a nuvem ainda não tem e o que
@@ -6558,7 +6585,7 @@ async function nvSobeCelular(banco) {
       if (!x || !x.id || tem[x.id] || naCaixa[col + '/' + x.id]) continue;
       const d = Object.assign({}, x); delete d.id;
       try {
-        if (NV_CAIXA.indexOf(col) >= 0) { const a = col === 'visitas' && typeof area === 'function' ? area(x.areaId) : null; await SAIDA.guardar(x.id, col, d, col === 'visitas' ? 'Visita ' + (a ? a.nome : '') : col === 'notas' ? 'Anotação: ' + (x.assunto || '') : 'Ponto fixo ' + (x.nome || '')); }
+        if (NV_CAIXA.indexOf(col) >= 0) { const a = col === 'visitas' && typeof area === 'function' ? area(x.areaId) : null; await Fv.guardar(x.id, col, d, col === 'visitas' ? 'Visita ' + (a ? a.nome : '') : col === 'notas' ? 'Anotação: ' + (x.assunto || '') : 'Ponto fixo ' + (x.nome || '')); }
         else await DB.col(col).set(x.id, d, 'Deste celular');
         n++;
       } catch (e) { falhou++; }
@@ -6583,6 +6610,98 @@ function nvMarcaTela() {
     if (!document.getElementById('nv-css')) { const st = document.createElement('style'); st.id = 'nv-css'; st.textContent = NV_ACOES_LIDER.map(a => '.nv-colab [data-act="' + a + '"]').join(',') + '{display:none!important}'; document.head.appendChild(st); }
   } catch (e) {}
 }
+
+/* ===== fotonv.js ===== */
+/* Monitoramento · fotonv.js — v0.7.6 · fotos em registro próprio (Etapa 8b do PLANO-MONITORAMENTO-NO-CWORK). Prefixo: Fv.
+   Decidido por questionário em 02/12/2026 03:2x (todas as recomendadas):
+   - visitas e anotações: cada foto vira um registro próprio na nuvem (mon_fotos); a visita e a anotação levam só os números
+     (fotoIds) e quantas são (nf). Assim a visita não passa mais do limite de 1 MB do Firestore ("Fotos demais");
+   - a foto só vem da nuvem quando alguém toca o ponto (abrir o app não baixa foto nenhuma);
+   - as últimas 300 fotos vistas ficam guardadas no celular (abrem sem internet); as mais antigas saem sozinhas;
+   - a foto da praga continua dentro do cadastro da praga (uma só e pequena).
+   Só vale dentro do Cwork novo (Mon.nuvem). Na demonstração e fora do Cwork, as fotos continuam dentro da visita, como antes.
+   O número de cada foto nasce da visita (ou anotação), do ponto e da posição: mandar de novo sobrescreve, não duplica. */
+const Fv = (function () {
+  const COL = 'fotos';
+  const DONOS = { visitas: 'visita', notas: 'nota' };
+  const ehFoto = x => typeof x === 'string' && /^data:image\//.test(x);
+  const copia = o => JSON.parse(JSON.stringify(o));
+  /* ---- separar: a visita (ou anotação) sem as fotos dentro + um registro por foto ---- */
+  function separa(id, col, doc) {
+    const d = copia(doc || {}), fotos = [], de = DONOS[col];
+    const regs = (lista, base, extra, de0) => lista.map((img, k) => { const n = (de0 || 0) + k, fid = base + '-f' + n; /* revisor F: continua depois das que já existiam */ fotos.push({ id: fid, doc: Object.assign({ de: de, donoId: id, n: n, img: img, areaId: d.areaId || null, dia: d.data || null }, extra) }); return fid; });
+    if (col === 'visitas') {
+      d.pontos = (d.pontos || []).map(p => {
+        const f = (p.fotos || []).filter(ehFoto); if (!f.length) return p;
+        const ids = (p.fotoIds || []).concat(regs(f, id + '-p' + p.i, { ponto: p.i }, (p.fotoIds || []).length));
+        return Object.assign({}, p, { fotos: [], fotoIds: ids, nf: ids.length });
+      });
+    } else if (col === 'notas') {
+      const f = (d.fotos || []).filter(ehFoto);
+      if (f.length) { d.fotoIds = (d.fotoIds || []).concat(regs(f, id, {}, (d.fotoIds || []).length)); d.nf = d.fotoIds.length; d.fotos = []; }
+    }
+    return { doc: d, fotos: fotos };
+  }
+  const temDentro = (col, doc) => !!DONOS[col] && /"data:image\//.test(JSON.stringify(doc || {}));
+  /* ---- guardar na caixa: primeiro as fotos, depois a visita (quem abre a visita já acha as fotos) ----
+     Se uma foto não couber no celular, rejeita (quem chamou mantém a visita aberta). Fora da nuvem, a caixa de sempre. */
+  async function guardar(id, col, doc, rot) {
+    if (!Mon.nuvem || !temDentro(col, doc)) return SAIDA.guardar(id, col, doc, rot);
+    const s = separa(id, col, doc);
+    if (s.fotos.some(f => String(f.doc.img).length >= api.IMG_MAX)) throw Object.assign(new Error('Uma foto passou do tamanho que a nuvem aceita. Tire a foto de novo.'), { code: 'grande' }); /* revisor I: a regra recusa a partir de 900 mil */
+    const vao = []; for (const f of s.fotos) vao.push((await SAIDA.guardar(f.id, COL, f.doc, 'Foto · ' + (rot || col))).enviada);
+    return SAIDA.guardar(id, col, s.doc, rot, Promise.all(vao)); /* revisor A: a visita só sai depois das fotos */
+  }
+  /* a visita da v0.7.2 que ficou esperando na caixa com as fotos dentro (às vezes "grande"): separa e manda de novo */
+  async function migraCaixa() {
+    if (!Mon.nuvem || !SAIDA) return 0; let l = []; try { l = await SAIDA.lista(); } catch (e) { return 0; }
+    let n = 0; for (const x of l) { if (!temDentro(x.col, x.doc)) continue; try { await guardar(x.id, x.col, x.doc, x.rot); n++; } catch (e) {} }
+    return n;
+  }
+  /* ---- as fotos já vistas, guardadas no celular (as últimas MAX) ---- */
+  const api = { MAX: 300, IMG_MAX: 890000, PRAZO: 15000 };
+  let banco; const bd = () => (banco !== undefined ? banco : (banco = Dados.guardaIDB('monitoramento-fotos-vistas' + SUF_LOCAL) || null));
+  let fila = Promise.resolve(); const emOrdem = f => (fila = fila.then(f, f)); /* a lista da ordem é gravada uma de cada vez */
+  const mem = {}, indo = {}, memOrd = [];
+  const lembra = (id, img) => { if (!mem[id]) { memOrd.push(id); while (memOrd.length > api.MAX) delete mem[memOrd.shift()]; } mem[id] = img; return img; }; /* revisor H: a memória da sessão também guarda só as últimas */
+  function guarda(id, img, jaTem) {
+    const g = bd(); if (!g) return Promise.resolve();
+    return emOrdem(async () => {
+      if (!jaTem && (await g.gravar('f:' + id, img)) == null) return; /* não coube: fica só nesta sessão */
+      const o = ((await g.ler('ordem')) || []).filter(x => x !== id); o.push(id);
+      while (o.length > api.MAX) { const v = o.shift(); await g.apagar('f:' + v); delete mem[v]; }
+      await g.gravar('ordem', o);
+    });
+  }
+  /* a foto que já está guardada no celular, sem ir à nuvem (null se não está) */
+  api.guardada = id => { const g = bd(); return g ? g.ler('f:' + id).then(v => (ehFoto(v) ? v : null), () => null) : Promise.resolve(null); };
+  /* a que esta sessão já tem na memória (para mostrar na hora, sem piscar) */
+  api.naMemoria = id => mem[id] || null;
+  /* a foto: memória › caixa do celular (ainda não subiu) › guardada no celular › nuvem. Devolve { img } ou { erro } */
+  api.foto = function (id) {
+    if (mem[id]) return Promise.resolve({ img: mem[id] });
+    if (indo[id]) return indo[id];
+    const vem = (async () => {
+      try { const x = SAIDA && SAIDA.pegar ? await SAIDA.pegar(id) : null; if (x && x.doc && ehFoto(x.doc.img)) return { img: lembra(id, x.doc.img) }; } catch (e) {}
+      const g = await api.guardada(id); if (g) { lembra(id, g); guarda(id, g, true); return { img: g }; } /* vista de novo: vai para o fim da fila */
+      if (!Mon.nuvem) return { erro: 'sem-nuvem' };
+      try {
+        const d = await Promise.race([DB.col(COL).get(id), new Promise((ok, nao) => setTimeout(() => nao(Object.assign(new Error('demorou'), { code: 'demorou' })), api.PRAZO))]); /* revisor E */
+        if (!d || !ehFoto(d.img)) return { erro: 'nao-chegou' };
+        lembra(id, d.img); guarda(id, d.img); return { img: d.img };
+      } catch (e) { return { erro: String((e && e.code) || 'erro') }; }
+    })();
+    indo[id] = vem; vem.then(() => { delete indo[id]; }); return vem;
+  };
+  /* o texto de quando a foto não veio */
+  api.motivo = e => (e === 'permission-denied' ? 'A nuvem recusou a foto. Ela abre quando o acesso for liberado no Firebase'
+    : e === 'nao-chegou' ? 'A foto ainda não chegou à nuvem. Toque no ponto de novo daqui a pouco'
+    : e === 'sem-nuvem' ? 'Esta foto fica na nuvem do Cwork: abra o Monitoramento dentro do Cwork para ver'
+    : e === 'sem-acesso' || e === 'outra-pessoa' ? 'Sem acesso ao Monitoramento nesta conta para ver a foto'
+    : e === 'unavailable' || e === 'demorou' || e === 'erro' ? 'Sem internet: a foto abre quando houver sinal'
+    : 'A foto não abriu (' + e + '). Toque no ponto de novo'); /* revisor C: cada motivo com o seu texto */
+  return Object.assign(api, { COL, separa, guardar, migraCaixa, temDentro });
+})();
 
 /* ===== app.js ===== */
 /* Monitoramento · app.js — eventos, início e ponto de integração. Prefixo: Mon.
@@ -6688,7 +6807,7 @@ document.addEventListener('click', e => {
   if (a === 'atAbre') { $('#gsh').classList.remove('open'); layers.length = 0; S.stack.push({ t: 'area', p: { id: v, dia: t.dataset.d || null } }); mostrar(1); return; }
   if (a === 'fdia') { escolheDia(+v); return; } /* revisor 1: 'dia' é da Semana */
   if (a === 'swp') { S.oculto = S.oculto || {}; S.oculto[v] = !S.oculto[v]; t.classList.toggle('on', !S.oculto[v]); fechaShArea(); S.pt = null; desenhaArea(); return; }
-  if (a === 'fotoG') { const dia = diaSel(), p = dia && dia.pontos.find(q => q.i === +v); if (!p) return; const pOrd = p.ordem != null ? p.ordem : p.i, x = indSelA(S.A), val = valPt(p, x.ind); $('#fg').innerHTML = (p.fotos && p.fotos.length ? '<img src="' + p.fotos[0] + '" alt="" style="max-width:min(92%,640px);max-height:70%;border-radius:10px">' : fotoSVG(val || 0, +v + S.A.id.length)) + '<div style="font-weight:600">' + esc(S.A.nome) + ' · ponto ' + pOrd + ' · ' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</div>' + (p.fotos && p.fotos.length ? '' : '<div style="font-size:12.5px;opacity:.75">Imagem ilustrativa da demonstração</div>') + '<button class="btn" style="margin-top:6px" data-act="fgfecha">Fechar</button>'; $('#fg').classList.add('on'); const f = () => $('#fg').classList.remove('on'); layers.push(f); return; }
+  if (a === 'fotoG') { const dia = diaSel(), p = dia && dia.pontos.find(q => q.i === +v); if (!p) return; const pOrd = p.ordem != null ? p.ordem : p.i, x = indSelA(S.A), val = valPt(p, x.ind); const fv = p.fotos && p.fotos.length ? p.fotos[0] : p.fotoIds && p.fotoIds.length && typeof Fv !== 'undefined' ? Fv.naMemoria(p.fotoIds[0]) : null; /* v0.7.6 */ $('#fg').innerHTML = (fv ? '<img src="' + fv + '" alt="" style="max-width:min(92%,640px);max-height:70%;border-radius:10px">' : fotoSVG(val || 0, +v + S.A.id.length)) + '<div style="font-weight:600">' + esc(S.A.nome) + ' · ponto ' + pOrd + ' · ' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</div>' + (fv ? '' : '<div style="font-size:12.5px;opacity:.75">Imagem ilustrativa da demonstração</div>') + '<button class="btn" style="margin-top:6px" data-act="fgfecha">Fechar</button>'; $('#fg').classList.add('on'); const f = () => $('#fg').classList.remove('on'); layers.push(f); return; }
   if (a === 'fgfecha') { voltar(); return; }
   /* monitorar */
   if (a === 'pausa') { pausaMon(); return; }
@@ -6800,7 +6919,9 @@ async function iniciar(op) {
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); if (Mon.ponte) setTimeout(pcOuveAlvo, 300); /* v0.7.5 */ tiraAbertura(); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */
   const gs = Saida.guardaIDB(op.fdb ? 'monitoramento-caixa-nuvem' : (op.banco || Dados.BANCO_LOCAL) + '-caixa');
-  SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria(), saiu: () => refCaixa() }); SAIDA.reenviar();
+  SAIDA = Saida.criar({ db: DB, guarda: gs || Saida.memoria(), saiu: () => refCaixa() });
+  /* v0.7.5: o que a v0.7.2 deixou na caixa com as fotos dentro é separado antes de mandar de novo */
+  (Mon.nuvem ? Fv.migraCaixa().catch(() => 0) : Promise.resolve(0)).then(() => SAIDA.reenviar()).then(() => refCaixa());
   if (Mon.nuvem) setTimeout(() => { nvSobeCelular(op.banco).catch(e => console.warn('subir', e)); }, 1500); /* v0.7.2: o que estava só neste celular sobe uma vez */
   /* v0.4.1 · pede ao navegador para não apagar sozinho o que está guardado (visitas em aberto e caixa) quando o celular fica sem espaço */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(j => { if (!j) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) {}
