@@ -1,1 +1,0 @@
-import{c as a,g as b,h as c,i as d,j as e,k as f,l as g,m as h}from"./parte-XU6SBVEM.js";import"./parte-MGCXDDPL.js";export{b as conteudoDoDocx,h as documentoDeAntigo,g as documentoEmBranco,f as docxDoConteudo,e as ehDocumentoNovo,a as escapar,d as parteTexto,c as partesBinarias};
