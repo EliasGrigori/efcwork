@@ -31,3 +31,29 @@
 .dc-busca .dc-vira, .dc-busca .dc-baixo { display: inline-flex; transform: rotate(-90deg); }
 .dc-busca .dc-baixo { transform: rotate(90deg); }
 .dc-busca .conta { min-width: 52px; }
+/* v0.6.108: janelas Parágrafo, Configurar Página e Definir valor */
+.dc-jan .rg-cartao h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.dc-jan .dc-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.dc-jan .dc-num-c { display: flex; align-items: center; gap: 6px; }
+.dc-jan .dc-num-c input { flex: 1; min-width: 0; text-align: right; }
+.dc-jan .dc-num-c small { min-width: 18px; color: var(--text-muted); }
+.dc-jan .dc-marca { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; }
+.dc-jan .dc-seg { display: flex; gap: 6px; margin-top: 10px; }
+.dc-jan .dc-seg .btn.on { background: var(--accent-soft, #f3e7c9); border-color: var(--accent, #b8892e); }
+/* v0.6.108: faixa — campo de número com setinhas e a setinha do canto do grupo */
+.ribbon .rb-num { display: inline-flex; align-items: center; gap: 4px; height: 28px; font-size: 12px; color: var(--text); }
+.ribbon .rb-num-r { min-width: 52px; color: var(--text-muted); }
+.ribbon .rb-num input { width: 46px; height: 24px; padding: 0 4px; text-align: right; font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.ribbon .rb-num-u { width: 16px; color: var(--text-muted); }
+.ribbon .rb-num-s { display: inline-flex; flex-direction: column; }
+.ribbon .rb-num-s button { width: 16px; height: 12px; padding: 0; border: 0; background: none; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }
+.ribbon .rb-num-s button:hover { color: var(--text); }
+.ribbon .rb-num-s button:first-child svg { transform: rotate(180deg); }
+.ribbon .rb-num-s svg { width: 10px; height: 10px; }
+.ribbon .rb-g { position: relative; }
+.ribbon .rb-lanca { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }
+.ribbon .rb-lanca:hover { background: var(--hover, rgba(0,0,0,.06)); color: var(--text); }
+.ribbon .rb-lanca svg { width: 12px; height: 12px; }
+/* v0.6.108: botão grande com setinha embaixo (Colar do Word) */
+.ribbon .rb-duplo.grande { display: inline-flex; flex-direction: column; align-items: stretch; }
+.ribbon .rb-duplo.grande .rb-so-seta { width: 100%; height: 16px; min-height: 16px; padding: 0; justify-content: center; }

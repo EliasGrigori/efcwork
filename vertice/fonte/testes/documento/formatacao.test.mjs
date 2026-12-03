@@ -62,16 +62,18 @@ test('vários níveis: 1. / 1.1. / 1.2. / 2. / 2.1. (subir de nível zera o de b
   assert.deepEqual([q(0), q(1), q(1), q(2), q(0)], ['1.', 'a.', 'b.', 'i.', '2.']);
 });
 
+/* v0.6.108: paginaAtual também devolve os números (para a janela Configurar Página); aqui conferimos as três escolhas */
+const tres = ({ papel, orientacao, margens }) => ({ papel, orientacao, margens });
 test('página: paisagem gira folha e margens; margens Normal do Word; tamanho Carta mantém a orientação', () => {
   const s0 = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/><w:cols w:space="708"/></w:sectPr>';
   const s1 = F.sectCom(s0, { orientacao: 'paisagem' });
   assert.match(s1, /<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"\/>/);
   assert.match(s1, /w:top="1701" w:right="1417" w:bottom="1701" w:left="1417" w:header="708"/);
-  assert.deepEqual(F.paginaAtual(s1), { papel: 'a4', orientacao: 'paisagem', margens: '' });
+  assert.deepEqual(tres(F.paginaAtual(s1)), { papel: 'a4', orientacao: 'paisagem', margens: '' });
   const s2 = F.sectCom(s1, { papel: 'carta' });
   assert.match(s2, /<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"\/>/);
   const s3 = F.sectCom(F.sectCom(s2, { orientacao: 'retrato' }), { margens: 'estreita' });
-  assert.deepEqual(F.paginaAtual(s3), { papel: 'carta', orientacao: 'retrato', margens: 'estreita' });
+  assert.deepEqual(tres(F.paginaAtual(s3)), { papel: 'carta', orientacao: 'retrato', margens: 'estreita' });
   assert.ok(s3.indexOf('<w:pgSz') < s3.indexOf('<w:pgMar') && s3.indexOf('<w:pgMar') < s3.indexOf('<w:cols'));
 });
 

@@ -11,7 +11,7 @@ import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
-import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES } from '../documento/listasDoc.js'; /* v0.6.105 */
+import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
 export const MENUS_FAIXA = {
@@ -72,18 +72,23 @@ export const MENUS_FAIXA = {
   caixaDoc: { nome: 'Maiúsculas e minúsculas', ic: 'n:caixaLetras', dica: 'Maiúsculas e minúsculas|Muda as letras do texto escolhido (Shift+F3 troca em volta).',
     itens: [{ id: 'formatar.caixa|frase', nome: 'Primeira letra da frase em maiúscula.' }, { id: 'formatar.caixa|minusculas', nome: 'minúsculas' }, { id: 'formatar.caixa|maiusculas', nome: 'MAIÚSCULAS' },
       { id: 'formatar.caixa|palavras', nome: 'Colocar Cada Palavra Em Maiúscula' }, { id: 'formatar.caixa|alternar', nome: 'aLTERNAR mAIÚSC./mINÚSC.' }] },
-  numeradaDoc: { nome: 'Numeração', ic: 'numerada', direto: 'formatar.numerada', seta: 'Mais opções de numeração', dica: 'Numeração|Lista 1, 2, 3; ou recomeça do 1 a partir deste item.',
-    itens: ['formatar.numerada', 'formatar.listaNiveis', '-', 'formatar.reiniciarNumeracao'] },
+  /* v0.6.108: Biblioteca de Marcadores e de Numeração, como no Word */
+  marcadoresDoc: { nome: 'Marcadores', ic: 'lista', direto: 'formatar.lista', seta: 'Biblioteca de marcadores', dica: 'Marcadores|Põe um marcador em cada parágrafo; na setinha, escolha o desenho.',
+    itens: [{ cab: 'Biblioteca de Marcadores' }, ...MARCAS_DOC.map(([m, nome]) => ({ id: 'formatar.lista|' + m, nome: `${m}   ${nome}` }))] },
+  numeradaDoc: { nome: 'Numeração', ic: 'numerada', direto: 'formatar.numerada', seta: 'Biblioteca de numeração', dica: 'Numeração|Lista 1, 2, 3; na setinha, outros números, recomeçar e definir o valor.',
+    itens: [{ cab: 'Biblioteca de Numeração' }, ...NUMEROS_DOC.map(([fmt, txt, nome]) => ({ id: `formatar.numerada|${fmt}|${txt}`, nome })), '-', 'formatar.listaNiveis', '-', 'formatar.reiniciarNumeracao', 'formatar.valorNumeracao'] },
+  colarDoc: { nome: 'Colar', ic: 'colar', direto: 'editar.colar', seta: 'Opções de colagem', dica: 'Colar|Cola o que foi copiado; na setinha, cola só o texto.',
+    itens: [{ id: 'editar.colar', nome: 'Manter formatação' }, { id: 'editar.colarTexto', nome: 'Manter somente texto' }] },
   espacamentoDoc: { nome: 'Espaçamento', ic: 'n:espacamento', valor: 'valor.espacamento', dica: 'Espaçamento de linha e parágrafo|O espaço entre as linhas e antes ou depois do parágrafo.',
     itens: [...ESPACAMENTOS.map((v) => ({ id: 'formatar.espacamento|' + v, v, nome: String(v.toFixed(v === 1.15 ? 2 : 1)).replace('.', ',') })), '-', 'formatar.espacoAntes', 'formatar.espacoDepois'] },
   estilosDoc: { nome: 'Estilos', ic: 'n:estilosDoc', valor: 'valor.estiloDoc', dica: 'Estilos|Normal para o texto; Título 1, 2 e 3 para as seções (aparecem no sumário).',
     itens: [{ id: 'formatar.estilo|normal', v: 'normal', nome: 'Normal' }, { id: 'formatar.estilo|t1', v: 't1', nome: 'Título 1' }, { id: 'formatar.estilo|t2', v: 't2', nome: 'Título 2' }, { id: 'formatar.estilo|t3', v: 't3', nome: 'Título 3' }] },
   margensDoc: { nome: 'Margens', ic: 'n:margens', valor: 'valor.margensDoc', dica: 'Margens|O espaço em branco em volta do texto, em todas as páginas.',
-    itens: Object.entries(MARGENS_DOC).map(([k, m]) => ({ id: 'pagina.margens|' + k, v: k, nome: m.nome, dica: `${m.nome}|${m.dica}` })) },
+    itens: Object.entries(MARGENS_DOC).map(([k, m]) => ({ id: 'pagina.margens|' + k, v: k, nome: m.nome, dica: `${m.nome}|${m.dica}` })), fim: { id: 'pagina.configurar|margens', nome: 'Margens Personalizadas…' } },
   orientacaoDoc: { nome: 'Orientação', ic: 'n:orientacao', valor: 'valor.orientacaoDoc', dica: 'Orientação|Página em pé (retrato) ou deitada (paisagem).',
     itens: [{ id: 'pagina.orientacao|retrato', v: 'retrato', nome: 'Retrato' }, { id: 'pagina.orientacao|paisagem', v: 'paisagem', nome: 'Paisagem' }] },
   papelDoc: { nome: 'Tamanho', ic: 'n:tamanhoPapel', valor: 'valor.papelDoc', dica: 'Tamanho|O tamanho da folha.',
-    itens: Object.entries(PAPEIS_DOC).map(([k, p]) => ({ id: 'pagina.tamanho|' + k, v: k, nome: p.nome, dica: `${p.nome}|${p.dica}` })) },
+    itens: Object.entries(PAPEIS_DOC).map(([k, p]) => ({ id: 'pagina.tamanho|' + k, v: k, nome: p.nome, dica: `${p.nome}|${p.dica}` })), fim: { id: 'pagina.configurar|papel', nome: 'Mais Tamanhos de Papel…' } },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },
@@ -91,6 +96,14 @@ export const MENUS_FAIXA = {
 };
 
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */
+/* v0.6.108: campos de número com setinhas (Layout › Parágrafo do Word) */
+export const NUMEROS_FAIXA = {
+  recuoEsq: { nome: 'Recuo à esquerda', rotulo: 'Esquerda', cmd: 'formatar.recuoEsq', valor: 'valor.recuoEsq', unidade: 'cm', passo: 0.1, casas: 2, min: -10, max: 50, dica: 'Recuo à esquerda|Afasta o parágrafo da margem esquerda (em cm).' },
+  recuoDir: { nome: 'Recuo à direita', rotulo: 'Direita', cmd: 'formatar.recuoDir', valor: 'valor.recuoDir', unidade: 'cm', passo: 0.1, casas: 2, min: -10, max: 50, dica: 'Recuo à direita|Afasta o parágrafo da margem direita (em cm).' },
+  espAntes: { nome: 'Espaçamento antes', rotulo: 'Antes', cmd: 'formatar.espAntes', valor: 'valor.espAntes', unidade: 'pt', passo: 6, casas: 1, min: 0, max: 1584, dica: 'Espaçamento antes|O espaço em cima do parágrafo (em pontos).' },
+  espDepois: { nome: 'Espaçamento depois', rotulo: 'Depois', cmd: 'formatar.espDepois', valor: 'valor.espDepois', unidade: 'pt', passo: 6, casas: 1, min: 0, max: 1584, dica: 'Espaçamento depois|O espaço embaixo do parágrafo (em pontos).' },
+};
+
 export const CAIXAS_FAIXA = {
   fonteQ: { /* v0.6.57: letra do item no quadro (fontesQ.js); cada letra aparece escrita nela mesma e só é baixada ao abrir a lista */
     nome: 'Letra', cmd: 'formatar.fonteQ', valor: 'valor.fonteQ', largura: 150, dica: 'Letra|O tipo de letra do post-it, da forma ou do texto escolhido.',

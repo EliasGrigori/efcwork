@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.107'; /* v0.6.107 (4ª parte da v0.7.0): edição do Documento (localizar e substituir, link, maiúsculas e minúsculas, teclado do Word, mostrar tudo); v0.6.106 (3ª parte da v0.7.0): imprimir e PDF do Documento com as folhas da tela; v0.6.105 (2ª parte da v0.7.0): formatação do Documento (fonte, parágrafo, listas, estilos, página, zoom); v0.6.104: o Documento abre de verdade, em folhas, e abre e salva Word */
+export const VERSAO = 'v0.6.108'; /* v0.6.108 (5ª parte da v0.7.0): Layout › Parágrafo em números, janelas Parágrafo e Configurar Página, bibliotecas de listas e Definir valor da numeração, Colar só o texto; v0.6.107 (4ª parte da v0.7.0): edição do Documento (localizar e substituir, link, maiúsculas e minúsculas, teclado do Word, mostrar tudo); v0.6.106 (3ª parte da v0.7.0): imprimir e PDF do Documento com as folhas da tela; v0.6.105 (2ª parte da v0.7.0): formatação do Documento (fonte, parágrafo, listas, estilos, página, zoom); v0.6.104: o Documento abre de verdade, em folhas, e abre e salva Word */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

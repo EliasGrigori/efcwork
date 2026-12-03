@@ -8,6 +8,7 @@ import { VERSAO } from './modelo.js';
 const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3', V625 = 'v0.6.25', V7 = 'v0.7.0', V8 = 'v0.8.0';
 const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
 const V606 = 'v0.6.106'; /* 3ª parte da v0.7.0: imprimir e PDF do Documento */
+const V608 = 'v0.6.108'; /* 5ª parte da v0.7.0: parágrafo e página em números, bibliotecas de listas */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
 const DEPOIS = 'depois da v1.0.0';
 const porModulo = (planilha, docx, postits) => ({ planilha, docx, postits });
@@ -128,6 +129,14 @@ export const COMANDOS = [
   C('exibir.marcas', 'Mostrar tudo', 'titulo', { sin: ['¶', 'marcas de parágrafo', 'mostrar ocultar', 'pilcrow', 'quebras'], chega: V607, mods: ['docx'] }),
   C('exibir.ampliar', 'Ampliar', 'ajustar', { sin: ['zoom mais', 'aumentar zoom', 'aproximar'], chega: V607, mods: ['docx'] }),
   C('exibir.reduzir', 'Reduzir', 'ajustar', { sin: ['zoom menos', 'diminuir zoom', 'afastar'], chega: V607, mods: ['docx'] }),
+  C('formatar.recuoEsq', 'Recuo à esquerda', 'aesq', { sin: ['recuo esquerdo', 'afastar da margem', 'cm'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.recuoDir', 'Recuo à direita', 'aesq', { sin: ['recuo direito', 'margem direita do parágrafo'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.espAntes', 'Espaçamento antes', 'aesq', { sin: ['espaço antes', 'espaço em cima', 'pt antes'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.espDepois', 'Espaçamento depois', 'aesq', { sin: ['espaço depois', 'espaço embaixo', 'pt depois'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.paragrafo', 'Parágrafo…', 'aesq', { sin: ['configurações de parágrafo', 'recuo primeira linha', 'deslocamento', 'entre linhas exatamente', 'manter com o próximo', 'órfãs e viúvas'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.configurar', 'Configurar Página…', 'margens', { sin: ['margens personalizadas', 'tamanho personalizado', 'mais tamanhos de papel', 'distância do cabeçalho'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.valorNumeracao', 'Definir Valor de Numeração…', 'numerada', { sin: ['começar em', 'continuar numeração', 'continuar lista anterior', 'número inicial'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
+  C('editar.colarTexto', 'Manter somente texto', 'colar', { sin: ['colar sem formatação', 'colar só o texto', 'ctrl shift v'], chega: V608, mods: ['docx'], acao: 'planilha.editar' }),
   C('exibir.umaPagina', 'Uma página', 'ajustar', { sin: ['ver a página inteira', 'zoom página'], chega: V605, mods: ['docx'] }),
   C('exibir.larguraPagina', 'Largura da página', 'ajustar', { sin: ['zoom largura', 'encher a tela'], chega: V605, mods: ['docx'] }),
 

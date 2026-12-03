@@ -19,3 +19,7 @@ export const PAPEIS_DOC = { a4: { nome: 'A4', w: 11906, h: 16838, dica: '21 × 2
 /* as cores de realce que o Word guarda pelo nome (w:highlight) */
 export const REALCES = { yellow: '#ffff00', green: '#00ff00', cyan: '#00ffff', magenta: '#ff00ff', blue: '#0000ff', red: '#ff0000', darkBlue: '#000080', darkCyan: '#008080',
   darkGreen: '#008000', darkMagenta: '#800080', darkRed: '#800000', darkYellow: '#808000', darkGray: '#808080', lightGray: '#c0c0c0', black: '#000000', white: '#ffffff' };
+/* v0.6.108: Biblioteca de Marcadores e de Numeração (o nível 1 da lista) */
+export const MARCAS_DOC = [['•', 'Ponto'], ['○', 'Círculo'], ['■', 'Quadrado'], ['◆', 'Losango'], ['➢', 'Seta'], ['✓', 'Visto'], ['–', 'Traço']];
+export const NUMEROS_DOC = [['decimal', '%1.', '1.  2.  3.'], ['decimal', '%1)', '1)  2)  3)'], ['upperRoman', '%1.', 'I.  II.  III.'], ['upperLetter', '%1.', 'A.  B.  C.'],
+  ['lowerLetter', '%1)', 'a)  b)  c)'], ['lowerLetter', '%1.', 'a.  b.  c.'], ['lowerRoman', '%1.', 'i.  ii.  iii.']];

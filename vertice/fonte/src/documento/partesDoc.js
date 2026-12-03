@@ -52,9 +52,12 @@ export function garantirParagrafoLista(xml) {
 /* ---------- listas ---------- */
 const MARCAS = ['•', '◦', '▪'];
 const NUMS = ['decimal', 'lowerLetter', 'lowerRoman'];
-function nivel(tipo, i) {
-  if (tipo === 'marcadores') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${MARCAS[i % 3]}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
-  if (tipo === 'numerada') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${NUMS[i % 3]}"/><w:lvlText w:val="%${i + 1}."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
+/* v0.6.108: bibliotecas do Word (o nível 1 da lista escolhida; os de baixo seguem o padrão) */
+export const BIBLIOTECA_MARCAS = ['•', '○', '■', '◆', '➢', '✓', '–'];
+export const BIBLIOTECA_NUMEROS = [['decimal', '%1.'], ['decimal', '%1)'], ['upperRoman', '%1.'], ['upperLetter', '%1.'], ['lowerLetter', '%1)'], ['lowerLetter', '%1.'], ['lowerRoman', '%1.']];
+function nivel(tipo, i, op = {}) {
+  if (tipo === 'marcadores') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${i === 0 && op.marca ? op.marca : MARCAS[i % 3]}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
+  if (tipo === 'numerada') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${i === 0 && op.fmt ? op.fmt : NUMS[i % 3]}"/><w:lvlText w:val="${i === 0 && op.txt ? op.txt : `%${i + 1}.`}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
   /* vários níveis (1 / 1.1 / 1.1.1), como a lista "1. 1.1. 1.1.1." da biblioteca do Word */
   const txt = Array.from({ length: i + 1 }, (_, k) => `%${k + 1}`).join('.') + '.';
   const esq = [360, 792, 1224, 1728, 2232, 2736, 3240, 3744, 4320][i], pend = [360, 432, 504, 648, 792, 936, 1080, 1224, 1440][i];
@@ -62,6 +65,9 @@ function nivel(tipo, i) {
 }
 const NOME_LISTA = { marcadores: 'Vertice Marcadores', numerada: 'Vertice Numeracao', niveis: 'Vertice Niveis' };
 const maior = (xml, re) => Math.max(0, ...[...xml.matchAll(re)].map((m) => Number(m[1]) || 0));
+
+/** o nome da definição (tipo + variante da biblioteca) */
+const nomeDa = (tipo, op = {}) => NOME_LISTA[tipo] + (op.marca ? ' ' + op.marca : op.fmt ? ' ' + op.fmt + ' ' + op.txt : '');
 
 /** que tipo de lista é o numId (marcadores, numerada, niveis ou null), olhando o nível 0 */
 export function tipoDaLista(xml, numId) {
@@ -71,7 +77,7 @@ export function tipoDaLista(xml, numId) {
   const abs = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="${num[1]}"[^>]*>([\\s\\S]*?)</w:abstractNum>`).exec(xml);
   if (!abs) return null;
   const nome = (/<w:name w:val="([^"]*)"/.exec(abs[1]) || [])[1];
-  const achado = Object.entries(NOME_LISTA).find(([, v]) => v === nome);
+  const achado = Object.entries(NOME_LISTA).find(([, v]) => nome === v || (nome || '').startsWith(v + ' '));
   if (achado) return achado[0];
   const lv0 = (/<w:lvl w:ilvl="0"[^>]*>([\s\S]*?)<\/w:lvl>/.exec(abs[1]) || [])[1] || '';
   const lv1 = (/<w:lvl w:ilvl="1"[^>]*>([\s\S]*?)<\/w:lvl>/.exec(abs[1]) || [])[1] || '';
@@ -80,17 +86,17 @@ export function tipoDaLista(xml, numId) {
 }
 
 /** a lista do tipo existe no numbering.xml? senão, acrescenta. Devolve { xml, numId }. reiniciar: uma "num" nova que volta a contar do 1 */
-export function garantirLista(xml, tipo, { reiniciarDe = null } = {}) {
+export function garantirLista(xml, tipo, { reiniciarDe = null, valor = 1, nivelDoValor = 0, ...op } = {}) {
   let x = xml && /<\/w:numbering>/.test(xml) ? xml : CAB + `<w:numbering ${W}></w:numbering>`;
   let absId = null;
   if (reiniciarDe) absId = (new RegExp(`<w:num w:numId="${reiniciarDe}"[^>]*>[\\s\\S]*?<w:abstractNumId w:val="(\\d+)"`).exec(x) || [])[1] || null;
   if (!absId) {
-    const nome = NOME_LISTA[tipo];
+    const nome = nomeDa(tipo, op);
     const tem = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="(\\d+)"[^>]*>(?:(?!</w:abstractNum>)[\\s\\S])*?<w:name w:val="${nome}"`).exec(x);
     if (tem) absId = tem[1];
     else {
       absId = String(maior(x, /w:abstractNumId="(\d+)"/g) + 1);
-      const abs = `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="${tipo === 'niveis' ? 'multilevel' : 'hybridMultilevel'}"/><w:name w:val="${nome}"/>${Array.from({ length: 9 }, (_, i) => nivel(tipo, i)).join('')}</w:abstractNum>`;
+      const abs = `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="${tipo === 'niveis' ? 'multilevel' : 'hybridMultilevel'}"/><w:name w:val="${nome}"/>${Array.from({ length: 9 }, (_, i) => nivel(tipo, i, op)).join('')}</w:abstractNum>`;
       /* abstractNum vem antes de todos os num (ordem do Word) */
       const primeiroNum = x.search(/<w:num\s/);
       x = primeiroNum >= 0 ? x.slice(0, primeiroNum) + abs + x.slice(primeiroNum) : x.replace(/<w:numIdMacAtCleanup\b|<\/w:numbering>/, (m) => abs + m);
@@ -101,7 +107,7 @@ export function garantirLista(xml, tipo, { reiniciarDe = null } = {}) {
     }
   }
   const numId = String(maior(x, /<w:num w:numId="(\d+)"/g) + 1);
-  const num = `<w:num w:numId="${numId}"><w:abstractNumId w:val="${absId}"/>${reiniciarDe ? '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>' : ''}</w:num>`;
+  const num = `<w:num w:numId="${numId}"><w:abstractNumId w:val="${absId}"/>${reiniciarDe ? `<w:lvlOverride w:ilvl="${nivelDoValor}"><w:startOverride w:val="${valor}"/></w:lvlOverride>` : ''}</w:num>`;
   x = x.replace(/<w:numIdMacAtCleanup\b|<\/w:numbering>/, (m) => num + m);
   return { xml: x, numId };
 }
