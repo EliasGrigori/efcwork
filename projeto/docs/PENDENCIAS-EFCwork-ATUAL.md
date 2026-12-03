@@ -2,11 +2,13 @@
 
 Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conversa ou para o fim, para nada ficar para trás. Atualizado a cada mudança e enviado junto. Marque [x] quando estiver feito.
 
-Última atualização: 03/12/2026 16:3x · no ar: Cwork v0.6.73 + Monitoramento v0.7.7 + Vértice v0.6.113 (publicada 03/12 16:3x). **Esta é a lista CURTA: só o que ainda falta.**
+Última atualização: 03/12/2026 20:1x · no ar: Cwork v0.6.73 + Monitoramento v0.7.8 + Vértice v0.6.118 (outra conversa). Monitoramento v0.7.9 publicada 03/12 20:3x. **Esta é a lista CURTA: só o que ainda falta.**
 
 ## 00. Agora
 - [x] Varredura v0.7.8 aprovada (638, 644, 647) e PUBLICADA 03/12 17:3x.
-- [ ] PRÓXIMA (pedido 17:17, print do PIVO 05 menor que o real): editar o pivô inteiro dentro do Cwork. Questionário 03/12 17:4x (as 4 recomendadas): o editor muda RAIO E CENTRO (as partes e as divisas continuam); os talhões de fatia do pivô ACOMPANHAM SOZINHOS (o desenho de antes vai para "Desenhos anteriores"; talhão desenhado à mão não muda); só o LÍDER ★ e o ADMINISTRADOR editam (sem regra nova); fazer numa CONVERSA NOVA com Opus 5.5 · alto, trilho completo e revisor novo.
+- [x] Monitoramento v0.7.9 · editar o pivô inteiro dentro do Cwork: APROVADA (648 a 651, 20:28) e PUBLICADA (03/12 20:3x).
+- [ ] Depois da v0.7.9: Grok com `ROTEIRO-GROK-Monitoramento-v0.7.9.md`; no celular, acertar o PIVO 05 (abrir uma fatia › Editar o PIVO 05 inteiro). NÃO provado: Firebase de verdade, celular real (a alça com o dedo), dois Líderes ao mesmo tempo. Anotados do revisor: a contagem do aviso vem antes da nuvem confirmar (a recusa aparece em Sincronização); vizinho com lado colado que foi para a borda nova antes de o pivô ser recusado deixa de acompanhar; vizinho desativado com lado colado também acompanha; ao diminuir o raio, o centro sem cultivo pode passar da metade sem aviso.
+- [x] (feito na v0.7.9) Pedido 17:17, print do PIVO 05 menor que o real: editar o pivô inteiro dentro do Cwork. Questionário 03/12 17:4x (as 4 recomendadas): o editor muda RAIO E CENTRO (as partes e as divisas continuam); os talhões de fatia do pivô ACOMPANHAM SOZINHOS (o desenho de antes vai para "Desenhos anteriores"; talhão desenhado à mão não muda); só o LÍDER ★ e o ADMINISTRADOR editam (sem regra nova); fazer numa CONVERSA NOVA com Opus 5.5 · alto, trilho completo e revisor novo.
 - [ ] Elias decide: tirar do ar o endereço antigo /Monitoramento/ (ainda abre a v0.6.21; foi ele que apareceu no print de 16:27).
 
 ## 0. Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (APROVADA e PUBLICADA 03/12 16:3x)
@@ -15,7 +17,7 @@ Arquivo pedido pelo Elias em 26/11/2026 11:41: tudo o que fica para outra conver
 - [ ] No celular onde estão RU01, RU02 e RU03: Sincronização › "Desenhos só neste celular" › marcar os de verdade › Mandar.
 - [ ] NÃO provado na v0.7.7: Firebase de verdade; celular real; dois Líderes desenhando o mesmo talhão ao mesmo tempo.
 - [ ] Anotados do revisor da v0.7.7: a contagem da cópia de segurança não inclui os desenhos esperando; o histórico de desenhos não tem limite (passando de ~800 mil caracteres o desenho fica no celular, com o motivo); editar e salvar um desenho antigo faz ele subir (é o Líder trabalhando nele). Já vinha de antes: o "Ir a este talhão" do Cwork pode abrir o detalhe em vez do mapa quando o talhão ganha o desenho sozinho logo depois do pedido (t_v0671 oscila sob carga, igual na v0.7.6).
-- [ ] PRÓXIMA (questionário 16:3x): varredura sem cara de IA (Opus 5.5 · médio). Depois: limpeza dos dados de teste.
+- [x] Varredura sem cara de IA: feita na v0.7.8. [ ] Depois da v0.7.9: limpeza dos dados de teste (por questionário).
 
 ## 0b. Monitoramento v0.7.6 + Cwork v0.6.72 (ITENS 622 a 628 aprovados, PUBLICADA 03/12)
 - [x] Página respondida (622 a 628 aprovados, 03/12 14:24) e PUBLICADA (393c467).

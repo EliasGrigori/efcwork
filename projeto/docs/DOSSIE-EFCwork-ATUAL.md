@@ -12,6 +12,7 @@
 - No ar também: Cwork v0.6.71 + Monitoramento v0.7.5 · talhão novo já desenhado (ITENS 612 a 621 aprovados 03/12 12:13, publicada, a586516).
 - No ar também: Monitoramento v0.7.6 + Cwork v0.6.72 · fotos em registro próprio (ITENS 622 a 628 aprovados 03/12 14:24, publicada); Vértice v0.6.113 (outra conversa).
 - No ar também: Monitoramento v0.7.7 + Cwork v0.6.73 · o desenho dos talhões na nuvem (629 a 636 aprovados 03/12 16:23 e 16:3x; publicada, ef3173f).
+- No ar também: Monitoramento v0.7.8 · varredura (638, 644, 647; efcwork 2058176). No ar também: Monitoramento v0.7.9 · editar o pivô inteiro dentro do Cwork (648 a 651 aprovados 03/12 20:28; publicada).
 - Falta o Elias: colar as regras v0.6.72 pelo PC e fazer o Simulador (v0.6.70, v0.6.72 e os 3 da v0.6.73); Grok com os roteiros.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
@@ -58,11 +59,6 @@
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
 (As tarefas v0.6.57 a v0.7.3 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
-
-## 02/12 06:35 a 06:5x · pedido novo e decisões (antes de qualquer código)
-- Elias (print do pivô): "só tenho 2 talhões plantados … um quadrante são 4 talhões, 2 plantados e 2 em pousio, que nem estão cadastrados de verdade no Cwork"; quer escolher a quantidade de partes. Hoje o app força 1 parte por talhão do Cwork (v0.7.3, `pivcw.js`).
-- Questionário 06:5x: parte sem talhão = ele sabe que o Cwork não deixa criar daqui; quer aviso que informe isso e leve ao Cwork (Coletas › Cadastros) para cadastrar e voltar; a função continua possível; mais tarde, no cadastro de talhão do Cwork, uma pergunta "este talhão já está dimensionado?" poderia encaminhá-lo (leitura ambígua: CONFIRMAR). Ligar depois: pela parte do pivô (recomendado). Ordem: agora, antes das fotos: **v0.7.4 = pivô com partes livres; v0.7.5 = fotos; v0.7.6 = cadastro na nuvem**. Onde: conversa nova, com todo o material (pacote leve + texto para colar).
-- Nada foi construído; v0.7.3 publicada e intacta (efcwork 890003a).
 
 ## Monitoramento v0.7.4 · pivô com quantidade livre de partes (02/12 06:48 → 08:5x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (603 a 611, 03/12 10:1x) e PUBLICADA
 - Pedido (06:35) e questionário 06:5x: parte sem talhão = "Em pousio (sem talhão no Cwork)", só no desenho, cinza; o Monitoramento não cadastra talhão, o aviso leva ao Cwork (Coletas › Cadastros) e a função continua possível; depois, em Talhões, "Ligar a um talhão do Cwork". Resposta do Elias (opção 2, com o print do ícone): a pergunta "já está dimensionado?" no cadastro do talhão do Cwork (listar áreas dimensionadas sem talhão) e o ícone-direcionador (forma da área) que pergunta "quer ir a esse talhão?" são uma funcionalidade NOVA no Cwork: versão própria v0.6.71, não construída (ITEM 611).
@@ -112,3 +108,13 @@
 - 17:17: o Elias relatou que não consegue mudar o tamanho do PIVO 05 dentro do Cwork (print: o círculo menor que o pivô real). Próxima tarefa.
 - Questionário 03/12 17:4x (as 4 recomendadas): o editor muda RAIO E CENTRO (as partes e as divisas continuam); os talhões de fatia do pivô ACOMPANHAM SOZINHOS (o desenho de antes vai para "Desenhos anteriores"; talhão desenhado à mão não muda); só o LÍDER ★ e o ADMINISTRADOR editam (sem regra nova); fazer numa CONVERSA NOVA com Opus 5.5 · alto, trilho completo e revisor novo.
 - Publicada a v0.7.8 em 03/12 17:3x (efcwork 2058176, depois do Vértice v0.6.115 da outra conversa); cache monitoramento-0.7.8 conferido no ar.
+
+## Monitoramento v0.7.9 · editar o pivô inteiro dentro do Cwork (03/12 17:41 → 20:1x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (648 a 651) E PUBLICADA
+- 17:41: o Elias disse "o parabéns foi testado e implementado, pode iniciar" numa conversa nova; ela abriu no Sonnet 5.5 e, por questionário, ele trocou para o Opus 5.5 · alto antes de qualquer código. O add_repo do efcwork com envio foi NEGADO (o do EFC-Claude-Base, só leitura, aceito); o efcwork foi clonado só para ler e testar.
+- Questionário 18:0x (as 4 recomendadas): botão no detalhe de cada fatia; raio no campo e na alça da borda; talhão com lado colado na borda: só esse lado acompanha; ruas sem cultivo: só o aviso.
+- Antes provado: no Cwork, a fatia não tinha "Editar o … inteiro" (trava `!Mon.ponte` em telas3.js).
+- Feito: src/pivcwed.js (raio, centro, prévia com o círculo de antes tracejado, alça, salvar o pivô primeiro e depois cada fatia com o de antes em geoHist; refazSegue para o lado colado); telas3.js desvia para ele com PF.cwEd; fora do Cwork nada muda. Sem regra nova.
+- Revisor novo (Sonnet, sem a conversa): 0 bloqueante, 6 importantes, 6 detalhes; corrigidos A (rascunho com Salvando preso), B (Esc durante o salvamento), C em parte (aviso de salvamento pela metade, ITEM 651), D (Cwork sem desenho na nuvem: sem botão), F (prévia com os ângulos de cada fatia) e o Salvar preso; anotados E e 5 detalhes (docs/MUDANCA-v0.7.9.md).
+- Provas: t_v079 48 ok (9 falhas na v0.7.8); suíte do Monitoramento 60, só t_v0616; Cwork t_v0666 27, t_v0671 24, t_v0673 20 ok; varredura sensível zero; prints no celular e no PC, claro e escuro. NÃO provado: Firebase de verdade; celular real; dois Líderes; o PIVO 05 de verdade.
+- Números do passo 1 ao 8: ≈ 2 h 30 (17:41 → 20:1x, com uma pausa sem resposta); defeitos depois da entrega: a preencher.
+- 03/12 20:28: o Elias aprovou todos os ITENS (648 a 651) e disse "Pode publicar iniciar". add_repo com envio aceito; publicada só a pasta monitoramento/ (cache monitoramento-0.7.9), depois do Vértice v0.6.119 da outra conversa. Próxima: limpeza dos dados de teste, por questionário.
