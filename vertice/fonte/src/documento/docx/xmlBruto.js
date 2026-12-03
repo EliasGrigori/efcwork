@@ -47,6 +47,10 @@ export const escapar = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 /** Todo o texto visível de um pedaço (os w:t e os w:tab), para mostrar uma ilha sem editar. */
 export function textoVisivel(bruto) {
   let s = '';
+  /* v0.6.109: o texto de dentro de desenhos e caixas de texto não é texto da linha (e o "plano B" em VML repetia o mesmo texto);
+     a caixinha de marcar do formulário do Word (FORMCHECKBOX) aparece como ☐ ou ☒ */
+  bruto = bruto.replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>|<w:drawing\b[\s\S]*?<\/w:drawing>|<w:pict\b[\s\S]*?<\/w:pict>|<w:txbxContent\b[\s\S]*?<\/w:txbxContent>/g, '')
+    .replace(/<w:checkBox>([\s\S]*?)<\/w:checkBox>/g, (m, d) => `<w:t>${/<w:checked(?: w:val="(?:1|true)")?\/>/.test(d) || (!/<w:checked\b/.test(d) && /<w:default w:val="(?:1|true)"\/>/.test(d)) ? '☒' : '☐'}</w:t>`);
   /* v0.6.107: quebra de linha (<w:br/>, Shift+Enter) e <w:cr/> viram uma linha nova; a quebra de página e a de coluna não */
   bruto.replace(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:cr\/>|<w:br(?:\s[^>]*)?\/>|<w:delText(?:\s[^>]*)?>[^<]*<\/w:delText>/g, (m, t) => {
     if (t !== undefined) s += desescapar(t); else if (m === '<w:tab/>') s += '\t'; else if (m === '<w:cr/>' || (m.startsWith('<w:br') && !/w:type="(page|column)"/.test(m))) s += '\n';

@@ -10,12 +10,14 @@ import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
 import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
-import { esquema, paraPm, dePm } from './esquema.js';
-import { lerEstilos, lerPagina, familiaCss } from './estilos.js';
-import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, PX } from './paginar.js';
+import { esquema, paraPm, dePm, definirRazaoLinha } from './esquema.js';
+import { lerEstilos, lerPagina, familiaCss, varsLinha } from './estilos.js';
+import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX } from './paginar.js';
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
+import { textoDaTabela } from './tabelaDoc.js';
+import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
@@ -43,11 +45,13 @@ function resolvedorDeImagens(c) {
 function cssDoParagrafo(f, r, lh) {
   return `font-family:${familiaCss(r.fonte)};font-size:${r.pt}pt;${r.negrito ? 'font-weight:700;' : ''}${r.italico ? 'font-style:italic;' : ''}${r.cor ? 'color:' + r.cor + ';' : ''}`
     + `white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${lh}`
-    + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
+    + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`
+    + ';' + Object.entries(varsLinha(f)).map(([k, v]) => `${k}:${v}`).join(';');
 }
 
 export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null } = {}) {
   const doc = alvo.ownerDocument;
+  definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
   let partes = conteudo.partes, partesMudaram = false;
   const parte = (nome) => parteTexto({ partes }, nome);
@@ -70,7 +74,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const parteDe = (tipo) => { const id = (new RegExp(`<w:${tipo}Reference w:type="default" r:id="([^"]+)"`).exec(sectBruto || '') || [])[1]; const m = id && new RegExp(`Id="${id}"[^>]*Target="([^"]+)"`).exec(relsCab); return m ? parte('word/' + m[1]) : ''; };
     cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
     hCab = alturaDe(doc, cab, E, largura); hRod = alturaDe(doc, rod, E, largura);
-    topo = Math.max(pag.cima, pag.cab + hCab); base = Math.max(pag.baixo, pag.rod + hRod); alturaCorpo = pag.altura - topo - base;
+    /* v0.6.109: sem cabeçalho (ou rodapé), o texto começa na margem: a distância do cabeçalho só vale quando ele existe */
+    topo = cab.length ? Math.max(pag.cima, pag.cab + hCab) : pag.cima; base = rod.length ? Math.max(pag.baixo, pag.rod + hRod) : pag.baixo; alturaCorpo = pag.altura - topo - base;
     cacheMedidas.clear();
     geo++;
     Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo });
@@ -85,7 +90,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const s = sectPos(pmDoc), sb = s ? s.node.attrs.bruto : '';
     if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
-    const medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem });
+    const medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo });
     if (cacheMedidas.size > 4000) cacheMedidas.clear();
     const folhas = paginar(medidas, alturaCorpo, regras);
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
@@ -144,7 +149,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const desenhar = (dd) => {
         dom.textContent = '';
         if (node.attrs.nome === 'w:tbl') {
-          const t = desenharTabela(doc, node.attrs.bruto, E, largura);
+          const t = desenharTabela(doc, node.attrs.bruto, E, largura, { modo: regras.modo, imagem });
           const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
           for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
           dom.appendChild(t);
@@ -154,8 +159,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
     },
     ilhaInline: (node) => {
-      const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(node.attrs.bruto);
-      if (ext) { const src = imagem(node.attrs.bruto); const im = doc.createElement(src ? 'img' : 'span'); im.className = 'dc-img'; if (src) im.src = src; im.style.cssText = `display:inline-block;width:${ext[1] / 12700}pt;height:${ext[2] / 12700}pt;vertical-align:baseline`; return { dom: im, ignoreMutation: () => true }; }
+      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar) */
+      if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
       if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
@@ -179,7 +184,12 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     plugins: [history(), keymap({ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, buscaPlugin],
   });
   let espera = null, palavras = 0;
-  const contar = (d) => { palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length; };
+  /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
+  const PALAVRA = /[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu;
+  const contar = (d) => {
+    palavras = (d.textBetween(0, d.content.size, ' ', ' ').match(PALAVRA) || []).length;
+    d.forEach((n) => { if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:tbl') palavras += (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length; });
+  };
   /* a folha onde está o cursor: pela altura do cursor dentro do papel */
   const informar = () => {
     let pagina = 1;
