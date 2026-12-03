@@ -110,3 +110,14 @@
 .dc-est-mini { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 7px); width: 52px; margin: 0 auto; }
 .dc-est-mini > span { display: flex; align-items: center; justify-content: center; }
 .dc-est-mini i { display: block; width: 60%; }
+
+/* v0.6.118: no celular, os campos de número da faixa (Altura, Largura, recuos) com 44 px de toque; as setinhas somem (o teclado de números faz o papel) */
+.app.cel .ribbon .rb-num { height: 44px; margin-right: 12px; }
+.app.cel .ribbon .rb-num input { height: 44px; width: 58px; font-size: 15px; }
+.app.cel .ribbon .rb-num-s { display: none; }
+/* v0.6.118: a paleta do Sombreamento (quadradinhos com contorno, para as cores claras aparecerem no fundo creme) */
+.dc-paleta { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px 8px 6px; }
+.dc-paleta-cab { grid-column: 1 / -1; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+.dc-paleta button { height: 26px; min-width: 26px; padding: 0; border: 1px solid rgba(0, 0, 0, .28); border-radius: 4px; cursor: pointer; }
+.dc-paleta button:focus-visible, .dc-paleta button:hover { outline: 2px solid var(--primary); outline-offset: 1px; }
+.app.cel .dc-paleta button { height: 44px; }

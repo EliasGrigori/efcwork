@@ -8,21 +8,28 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  /* v0.6.118: as 6 Opções de Estilo de Tabela, cada uma com a parte pintada (no celular não há nome) */
+  opCab: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M3.5 14h17M9.5 9v10.5M15 9v10.5"/>',
+  opTot: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="3.5" y="15" width="17" height="4.5" rx="1"/><path d="M3.5 10h17M9.5 4.5V15M15 4.5V15"/>',
+  opTirasL: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="t" x="3.5" y="8.25" width="17" height="3.75"/><rect class="t" x="3.5" y="15.75" width="17" height="3.75"/><path d="M3.5 8.25h17M3.5 12h17M3.5 15.75h17"/>',
+  opCol1: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="3.5" y="4.5" width="5" height="15" rx="1"/><path d="M8.5 9.5h12M8.5 14.5h12M14.5 4.5v15"/>',
+  opColN: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="f" x="15.5" y="4.5" width="5" height="15" rx="1"/><path d="M3.5 9.5h12M3.5 14.5h12M9.5 4.5v15"/>',
+  opTirasC: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect class="t" x="7.75" y="4.5" width="4.25" height="15"/><rect class="t" x="16.25" y="4.5" width="4.25" height="15"/><path d="M7.75 4.5v15M12 4.5v15M16.25 4.5v15"/>',
   /* v0.6.118: Layout da Tabela › Tamanho da Célula e Dados */
   distLinhas: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17"/><path class="t" d="M12 5v2.6M12 16.4V19"/>',
   distColunas: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17"/><path class="t" d="M5 12h2.6M16.4 12H19"/>',
   repetirCab: '<rect class="t" x="3.5" y="3.5" width="17" height="4.5" rx="1"/><rect x="3.5" y="3.5" width="17" height="7.5" rx="1.5"/><rect class="t" x="3.5" y="13" width="17" height="3" rx="1"/><rect x="3.5" y="13" width="17" height="7.5" rx="1.5"/>',
   /* v0.6.117: Design da Tabela › Bordas (o tracejado é a grade; a linha cheia é a borda que entra) */
-  bdInf: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 20h16"/>',
-  bdSup: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16"/>',
-  bdEsq: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4v16"/>',
-  bdDir: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M20 4v16"/>',
-  bdTodas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16v16H4zM12 4v16M4 12h16"/>',
-  bdNenhuma: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/>',
-  bdExternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 4h16v16H4z"/>',
-  bdInternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M12 4v16M4 12h16"/>',
-  bdHoriz: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M4 12h16"/>',
-  bdVert: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".55"/><path d="M12 4v16"/>',
+  bdInf: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 20h16" stroke-width="2.2"/>',
+  bdSup: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 4h16" stroke-width="2.2"/>',
+  bdEsq: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 4v16" stroke-width="2.2"/>',
+  bdDir: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M20 4v16" stroke-width="2.2"/>',
+  bdTodas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-width="2.2"/>',
+  bdNenhuma: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/>',
+  bdExternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 4h16v16H4z" stroke-width="2.2"/>',
+  bdInternas: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M12 4v16M4 12h16" stroke-width="2.2"/>',
+  bdHoriz: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M4 12h16" stroke-width="2.2"/>',
+  bdVert: '<path d="M4 4h16v16H4zM12 4v16M4 12h16" stroke-dasharray="1 2.2" opacity=".5"/><path d="M12 4v16" stroke-width="2.2"/>',
   /* v0.6.115 (0.7.1b): Layout da Tabela do Documento */
   linhaAcima: '<rect x="3.5" y="11" width="17" height="9.5" rx="2"/><path d="M3.5 15.75h17M9.5 11v9.5M15 11v9.5"/><rect class="t" x="3.5" y="3.5" width="17" height="5.5" rx="1.5"/><path d="M12 4.5v3.5M10.25 6.25h3.5"/>',
   linhaAbaixo: '<rect x="3.5" y="3.5" width="17" height="9.5" rx="2"/><path d="M3.5 8.25h17M9.5 3.5V13M15 3.5V13"/><rect class="t" x="3.5" y="15" width="17" height="5.5" rx="1.5"/><path d="M12 16v3.5M10.25 17.75h3.5"/>',
@@ -330,6 +337,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
+  'tabelaDoc.cabecalho': 'opCab', 'tabelaDoc.total': 'opTot', 'tabelaDoc.tirasLinhas': 'opTirasL', 'tabelaDoc.primeiraCol': 'opCol1', 'tabelaDoc.ultimaCol': 'opColN', 'tabelaDoc.tirasColunas': 'opTirasC', /* v0.6.118 */
   'tabelaDoc.distribuirLinhas': 'distLinhas', 'tabelaDoc.distribuirColunas': 'distColunas', 'tabelaDoc.repetirCabecalho': 'repetirCab', /* v0.6.118 */
   'tabelaDoc.inserirAcima': 'linhaAcima', 'tabelaDoc.inserirAbaixo': 'linhaAbaixo', 'tabelaDoc.inserirEsquerda': 'colunaEsq', 'tabelaDoc.inserirDireita': 'colunaDir', 'tabelaDoc.mesclar': 'mesclar', 'tabelaDoc.dividir': 'dividirCel', 'tabelaDoc.dividirTabela': 'dividirTab', /* v0.6.115 */
   'arquivo.abrirWord': 'abrirWord', 'arquivo.informacoes': 'infoDoc', 'arquivo.fechar': 'fecharDoc', 'editar.repetir': 'repetir', /* v0.6.110 */

@@ -12,7 +12,7 @@ import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
-import { GradeTabela, GaleriaEstilosTab } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117 */
+import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117; v0.6.118 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -108,7 +108,8 @@ export const MENUS_FAIXA = {
   estilosTabDoc: { nome: 'Estilos de Tabela', ic: 'n:tabEstilos', valor: 'valor.estiloTabDoc', dica: 'Estilos de Tabela|Cabeçalho, tiras e bordas prontos; ligue e desligue as partes em Opções de Estilo.',
     topo: (p) => createElement(GaleriaEstilosTab, p), larga: () => 300, itens: [{ id: 'tabelaDoc.estilo|nenhum', nome: 'Limpar estilo da tabela' }] },
   sombreamentoDoc: { nome: 'Sombreamento', ic: 'n:balde', dica: 'Sombreamento|Pinta o fundo das células escolhidas.',
-    itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }, '-', { cab: 'Cores claras' }, ...CORES_CLARAS_TAB.map(([h, nome]) => ({ id: 'tabelaDoc.sombrear|' + h, nome, cor: '#' + h })), { cab: 'Cores padrão' }, ...CORES_DOC.map(([h, nome]) => ({ id: 'tabelaDoc.sombrear|' + h, nome, cor: '#' + h }))] },
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cores: [['Cores claras', CORES_CLARAS_TAB], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }] },
   bordasTabDoc: { nome: 'Bordas', ic: 'n:bordas', dica: 'Bordas|Põe ou tira as bordas das células escolhidas (linha simples de ½ pt).',
     itens: [{ id: 'tabelaDoc.bordas|inferior', nome: 'Borda Inferior', ic: 'n:bdInf' }, { id: 'tabelaDoc.bordas|superior', nome: 'Borda Superior', ic: 'n:bdSup' }, { id: 'tabelaDoc.bordas|esquerda', nome: 'Borda Esquerda', ic: 'n:bdEsq' }, { id: 'tabelaDoc.bordas|direita', nome: 'Borda Direita', ic: 'n:bdDir' }, '-', { id: 'tabelaDoc.bordas|nenhuma', nome: 'Sem Borda', ic: 'n:bdNenhuma' }, { id: 'tabelaDoc.bordas|todas', nome: 'Todas as Bordas', ic: 'n:bdTodas' }, { id: 'tabelaDoc.bordas|externas', nome: 'Bordas Externas', ic: 'n:bdExternas' }, { id: 'tabelaDoc.bordas|internas', nome: 'Bordas Internas', ic: 'n:bdInternas' }, '-', { id: 'tabelaDoc.bordas|horizInterna', nome: 'Borda Horizontal Interna', ic: 'n:bdHoriz' }, { id: 'tabelaDoc.bordas|vertInterna', nome: 'Borda Vertical Interna', ic: 'n:bdVert' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },

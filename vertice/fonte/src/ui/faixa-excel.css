@@ -85,10 +85,10 @@
 .rbb.rb-abre.aberto .rb-seta { transform: rotate(180deg); }
 
 /* v0.6.116 (S1 da v0.6.115): na faixa só com ícones (estilo E, o do celular), o botão que abre menu ganha uma setinha
-   no canto de baixo, à direita (a seta ao lado do nome some junto com o nome); no PC, com nome, nada muda */
+   embaixo do ícone, no meio (a seta ao lado do nome some junto com o nome; no canto direito ela batia na setinha "↘" das janelas); no PC, com nome, nada muda */
 .ribbon[data-estilo=E] .rb-abre { position: relative; }
 .ribbon[data-estilo=E] .rb-abre::after {
-  content: ''; position: absolute; right: 3px; bottom: 4px; width: 0; height: 0; pointer-events: none;
+  content: ''; position: absolute; left: 50%; bottom: 3px; margin-left: -3.5px; width: 0; height: 0; pointer-events: none;
   border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid var(--text-dim);
 }
 .ribbon[data-estilo=E] .rb-abre.aberto::after { border-top-color: var(--primary); }
