@@ -1140,7 +1140,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.3';
+const VERSAO = '0.7.4';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -4097,13 +4097,14 @@ const FONTE = { gpsp: 'GPS, onde você estava', cantos: 'cantos marcados no mapa
 const cmpCod = (a, b) => String(a.codigo || '').localeCompare(String(b.codigo || ''), 'pt-BR', { numeric: true });
 const pivoNome = id => (pivo(id) || {}).nome || '';
 function talsLista() {
-  const at = D.talhoes.filter(talhaoAtivo).sort(cmpCod);
-  if (!at.length) return '<div style="padding:16px;color:var(--atx3)">Nenhum talhão cadastrado.</div>';
+  const at = D.talhoes.filter(talhaoAtivo).sort(cmpCod), sv = (D.pousio || []).filter(a => a.semTalhao); /* v0.7.4: partes do pivô sem talhão no Cwork */
+  if (!at.length && !sv.length) return '<div style="padding:16px;color:var(--atx3)">Nenhum talhão cadastrado.</div>';
+  const semHTML = sv.map(a => '<button class="row" data-act="psAb" data-v="' + esc(a.id) + '">' + miniForma(a, 'var(--atx3)') + '<div class="g"><b>' + esc(a.nome) + '</b><small>Pousio · sem talhão no Cwork</small></div><span class="tal-tag">Ligar</span>' + ico('dir', 'sp') + '</button>').join('');
   return at.map(t => { const sem = !t.geo, d = difHa(t);
     const sel = TS.sel === t.id;
     return '<button class="row' + (sel ? ' sel' : '') + '" data-act="talAb" data-v="' + esc(t.id) + '"' + (sel ? ' aria-current="true"' : '') + '>' + miniForma(sem ? null : areaDeTalhao(t), null) + '<div class="g"><b>' + esc(t.codigo) + '</b><small>' + (sel ? TAL_DICA() : esc([capital(t.cultura), t.pivo].filter(Boolean).join(' · '))) + '</small></div>' +
       (sem ? '<span class="tal-tag sem">Sem lugar no mapa</span>' : Math.abs(d) > .05 ? '<span class="tal-tag dif">Desenho ' + virg(t.geoHa, 1) + ' ha</span>' : '') +
-      '<span class="tal-ha">' + virg(haDig(t) || (sem ? 0 : areaDeTalhao(t).ha), 1) + ' ha</span>' /* v0.6.27 · revisor 11: o mesmo número do mapa */ + ico('dir', 'sp') + '</button>'; }).join('');
+      '<span class="tal-ha">' + virg(haDig(t) || (sem ? 0 : areaDeTalhao(t).ha), 1) + ' ha</span>' /* v0.6.27 · revisor 11: o mesmo número do mapa */ + ico('dir', 'sp') + '</button>'; }).join('') + semHTML;
 }
 /* v0.6.6 · lista lateral como na Cropwise: o mapa com todos os talhões (em cima no celular, ao lado no PC); tocar na linha
    leva o mapa até o talhão e destaca; tocar de novo abre o talhão. Tocar no talhão do mapa escolhe a linha. */
@@ -4113,16 +4114,16 @@ const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filte
 T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. Aqui você marca o lugar no mapa.</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3: o GPS do mapa desliga ao sair */ setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
-function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
+function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(pcPousioTodo()); /* revisor 5 · v0.7.4: com as partes sem talhão */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
   const sel = TS.sel && at.find(a => a.id === TS.sel), alvo = sel ? [sel] : at;
   if (alvo.length && (sel || !abreLe())) S.mapa.fit(alvo.flatMap(a => a.aneis && a.aneis.length ? a.aneis.flat() : a.poly), { animar: false, padding: sel ? [28, 28] : [16, 16], maxZoom: 18 });
   if (sel) { const r = $('#tl .row.sel'); if (r) r.scrollIntoView({ block: 'nearest' }); }
   abreEmMim(S.mapa, 16, { nao: () => !!TS.sel }); /* v0.7.3: abre onde a pessoa está (voltando de um talhão escolhido, fica nele) */ }
 function desenhaTals(primeiro) {
-  const m = S.mapa; if (!m || !$('#tsmm')) return; const at = areasDeTalhoes(D.talhoes).concat(areasPousio(D.talhoes)); /* revisor 5 */
+  const m = S.mapa; if (!m || !$('#tsmm')) return; const at = areasDeTalhoes(D.talhoes).concat(pcPousioTodo()); /* revisor 5 · v0.7.4: com as partes sem talhão */
   if (TS.sel && !at.some(a => a.id === TS.sel)) TS.sel = null; /* revisor 6: o talhão escolhido sumiu (apagado em outro aparelho) */
   m.limpar(!primeiro);
-  m.areas(at, { estado: a => ({ nivel: a.id === TS.sel ? 'A' : 'X', rot: virg(a.haDig || a.ha, 1) + ' ha' }), sel: TS.sel, esmaecer: a => TS.sel && a.id !== TS.sel, onClick: a => talEscolhe(a.id, true) });
+  m.areas(at, { estado: a => ({ nivel: a.id === TS.sel ? 'A' : 'X', rot: a.semTalhao ? 'sem talhão' : virg(a.haDig || a.ha, 1) + ' ha' }), sel: TS.sel, esmaecer: a => TS.sel && a.id !== TS.sel, onClick: a => talEscolhe(a.id, true) });
 }
 /* marca ou desmarca uma linha no lugar (revisor 4: sem recriar a lista, o fundo e o texto trocam suave) */
 function marcaLinha(id, on) {
@@ -4132,6 +4133,7 @@ function marcaLinha(id, on) {
 }
 /* escolher um talhão: o mapa vai até ele e a linha fica marcada; tocar (ou Enter) de novo na linha abre */
 function talEscolhe(id, doMapa) {
+  if (/^sem:/.test(id)) { pcLigarAbre(id); return; } /* v0.7.4: parte do pivô sem talhão */
   const t = D.talhoes.find(x => x.id === id); if (!t) return;
   if (!t.geo || !$('#tsmm')) { go('talDet', { id }); return; }
   if (TS.sel === id && !doMapa) { go('talDet', { id }); return; }
@@ -4175,7 +4177,7 @@ const pfPivoCen = () => (PF.etapa === 1 || !PF.cen ? S.mapa.sob($('#pf-mira')) :
 T.piv = p => {
   if (!(p && p.id && pivCarrega(p.id))) Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cortes: cortesIguais(3), mexeu: false, etapa: 1, cen: null, pt: [], tentou: false, divM: 0, divM0: 0, divRuim: false, motivo: '', cenAntes: null, sair: false }); /* revisor 1: nada da edição passa para o novo */
   if (p && p.retomar) PF.retomado = desAplica(PF, 'piv'); /* v0.6.27 · ITEM 438 */
-  pfPtAjusta();
+  pfPtAjusta(); if (pcLiga()) PF.pt.forEach(pt => { if (pt.tal && !pcTal(pt.tal)) pt.tal = ''; }); /* v0.7.4: rascunho retomado com um talhão que saiu do Cwork */
   return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '') + '<div class="passos" id="pf-pas"></div><div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div><div class="sobre mon-ctl" style="top:8px;left:8px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div></div>' + /* v0.7.3 · ITEM 593 (comentário do Elias): sai o botão largo "Usar minha posição como centro"; fica o ícone, como nas outras telas */
     '<div id="pf-corpo" style="display:flex;flex-direction:column;gap:12px"></div></div><div class="rodape" id="pf-rod"></div><div class="sheet" id="sh"></div></div>';
 };
@@ -4201,7 +4203,7 @@ function pfCorpo() {
   } else {
     corpo.innerHTML = '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome || 'Pivô') + ' fixo</b><small>Raio de ' + PF.raio + ' m · o centro e o raio mudam em Mudar o lugar</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
       '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: o ângulo de cada uma muda em Editar o desenho.' : PF.n < 2 ? 'Com uma parte só, não há divisa.' : 'Arraste as alças da borda para pôr cada divisa no lugar real.') + '</p>' +
-      (PF.id ? '' : pcLiga() ? '<p class="dica">' + plural(PF.n, 'parte', 'partes') + ': ' + (PF.n === 1 ? 'o talhão' : 'os talhões') + ' do ' + esc(PF.nome) + ' no Cwork.</p>' : '<div class="fld"><span>Partes dentro do pivô</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">' + PF.n + '</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>') +
+      (PF.id ? '' : '<div class="fld"><span>Partes dentro do pivô</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">' + PF.n + '</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>') +
       (pcLiga() ? pcPartesHTML() : pfPartesHTML()) + (PF.id ? pfDivHTML() : '') + '<p class="dica" id="pf-pou"' + (PF.pt.some(x => x.cult === POUSIO && !x.outra) ? '' : ' hidden') + '>Parte em pousio: fica no mapa, em cinza, e sai das listas de monitorar.</p><div id="pf-av"></div>' + /* revisor, leitor novato */ (PF.id ? pivExtrasHTML() + motivoHTML('pf-mot', PF.motivo || '') : '');
     rod.innerHTML = '<button class="btn" data-act="pfCancela">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button>';
   }
@@ -4252,7 +4254,7 @@ const alca = (k, cls) => L.divIcon({ className: 'mon-alca' + (cls ? ' ' + cls : 
 /* revisor 7 (v0.6.25): a parte k vai da divisa k até a próxima, sem reordenar (o código digitado fica sempre na mesma parte) */
 const partesPF = (cen, passo = PASSO_ARCO) => { const c = PF.cortes, n = c.length; return c.map((r0, k) => { let r1 = n === 1 ? r0 + 360 : c[(k + 1) % n]; while (r1 <= r0) r1 += 360; const poly = Geo.setor(cen, PF.raio || 1, r0, r1, passo); return { rumo0: ((r0 % 360) + 360) % 360, rumo1: ((r0 % 360) + 360) % 360 + (r1 - r0), poly, ha: Geo.areaHa(poly) }; }); };
 function prevPiv() {
-  const m = S.mapa; if (!m) return; const cen = pfPivoCen(), um = PF.etapa === 1; if (um) PF.cenVivo = cen; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), rot = k => pfCodigo(k) || (PF.nome ? PF.nome + '.' + (k + 1) : letra(k));
+  const m = S.mapa; if (!m) return; const cen = pfPivoCen(), um = PF.etapa === 1; if (um) PF.cenVivo = cen; m.limpar(); const partes = PF.id ? partesEd(cen) : partesPF(cen), rot = k => pfCodigo(k) || (pcLiga() && PF.nome ? 'Parte ' + (k + 1) : PF.nome ? PF.nome + '.' + (k + 1) : letra(k)); /* v0.7.4: parte sem talhão do Cwork */
   if (PF.id && (Geo.dist(cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0)) PF.mexeu = true; /* v0.6.16: mexeu no centro ou no raio */
   partes.forEach(s => { L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: um ? .3 : .45, interactive: false }).addTo(m.grupo); }); pivSemCultDesenha(m, cen, partes); /* v0.6.18 */
   if (!um) L.circleMarker(cen, { radius: 5, color: '#fff', weight: 2, fillColor: '#2b2a25', fillOpacity: 1, interactive: false }).addTo(m.grupo); /* o centro fixo (a mira só existe na etapa 1) */
@@ -4302,7 +4304,7 @@ function pfVolta() {
   if (PF.etapa === 2 && !PF.id) { pfSolta(); PF.cenAntes = null; return true; } /* volta à etapa 1 de verdade: o próximo Esc pergunta e sai */
   return false;
 }
-function mudaNPiv(d) { PF.n = Math.max(1, Math.min(PF_MAX, PF.n + d)); PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); pfPtAjusta(); pfCorpo(); }
+function mudaNPiv(d) { const n1 = Math.max(1, Math.min(PF_MAX, PF.n + d)), saiu = pcLiga() ? pcSaiu(n1) : ''; PF.n = n1; PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); pfPtAjusta(); pfCorpo(); if (saiu) toast(saiu); }
 function salvarPivo() {
   if (PF.etapa !== 2) return;
   if (pcLiga()) { pcSalva(); return; } /* v0.7.3: dentro do Cwork grava só o desenho nos talhões escolhidos */
@@ -5965,13 +5967,17 @@ function desAplica(F, alvo) {
 const _mostrarDes = mostrar; mostrar = function (dir) { const r = _mostrarDes.apply(this, arguments); setTimeout(desGuarda, 0); return r; };
 
 /* ===== pivcw.js ===== */
-/* Monitoramento · pivcw.js — v0.7.3 · o pivô das áreas que vêm do Cwork. Prefixo: pc.
+/* Monitoramento · pivcw.js — v0.7.4 · o pivô das áreas que vêm do Cwork. Prefixo: pc.
+   v0.7.4 (relato do Elias, 02/12 06:35: "só tenho 2 talhões plantados … um quadrante são 4 partes, 2 plantadas e 2 em pousio que nem estão
+   cadastradas no Cwork"): o pivô aceita de 1 a 12 partes (+/−), com ou sem talhão do Cwork. Parte sem talhão = "Em pousio (sem talhão no
+   Cwork)": só no desenho do pivô (documento `pivos`, campo semTalhao), em cinza, fora das listas de monitorar; o Monitoramento não cadastra
+   talhão (isso é do Cwork, Coletas › Cadastros); depois a parte se liga a um talhão do Cwork, em Talhões (pcLigarAbre, pcLigarEscolhe e pcLigarOk).
    Relato do Elias (02/12/2026 03:38): "não estou conseguindo cadastrar o pivô das áreas que vieram do Cwork". Causa: dentro do
    Cwork o "Novo pivô" sumia do Mais (v0.7.0) e, ao salvar, cada parte virava um talhão NOVO, que o Cwork recusa (talhão novo só se
    cadastra no Cwork), e mesmo assim a tela dizia "Pivô salvo".
    Questionário de 02/12 03:4x: cada parte é LIGADA a um talhão que já existe no Cwork, escolhido numa lista (janela retrátil) com os
    talhões daquele pivô; o Monitoramento grava nele só o desenho (geo*, pivoGeo). Código, cultura e hectares vêm do Cwork e só mudam
-   lá. Parte sem talhão no Cwork não deixa salvar e avisa para cadastrar primeiro no Cwork.
+   lá. (v0.7.3 não deixava salvar parte sem talhão; a v0.7.4 deixa, como pousio, desde que ao menos uma parte tenha talhão.)
    Vale dentro do Cwork (Mon.ponte) e só para o pivô novo; editar e dividir um pivô continuam fora do Cwork, como na v0.7.0. */
 const pcLiga = () => !!Mon.ponte && !PF.id;
 const pcNorm = s => String(s || '').trim().toUpperCase();
@@ -5996,20 +6002,36 @@ function pcEscolhePivo(nome) {
   PF.n = Math.max(1, Math.min(PF_MAX, l.length || 1)); PF.cortes = cortesIguais(PF.n); PF.pt = []; pfPtAjusta(); PF.pt.forEach((pt, k) => { pt.tal = l[k] ? l[k].id : ''; });
   PF.tentou = false; pfCorpo();
 }
-/* etapa 2: em cada parte, a lista dos talhões do pivô; ao lado, a cultura e os hectares do Cwork (só para ler) */
+/* etapa 2: em cada parte, a lista dos talhões do pivô; ao lado, a cultura e os hectares do Cwork (só para ler).
+   v0.7.4: a primeira opção é "Em pousio (sem talhão no Cwork)": a parte fica só no desenho. */
+const PC_SEM = 'Em pousio'; /* o texto inteiro, "Em pousio (sem talhão no Cwork)", fica na linha ao lado (a lista fechada é estreita no celular) */
+const pcInfo = k => { const t = pcTal((PF.pt[k] || {}).tal); return t ? esc(capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') : 'Em pousio (sem talhão no Cwork): só no desenho do pivô'; };
+const pcTemSem = () => PF.pt.some(x => !x.tal);
+/* v0.7.4: se o Cwork oferecer a função irPara na porta (Cwork v0.6.71), o aviso ganha o botão que leva a Coletas › Cadastros; sem ela, só o caminho escrito */
+const pcPorta = () => (Mon.op && Mon.op.ponte) || null;
+const pcPodeIr = () => { const pc = pcPorta(); return !!(pc && typeof pc.irPara === 'function'); };
+const pcIrBotao = pivo => pcPodeIr() ? '<button class="btn" data-act="pcIr" data-v="' + esc(pivo) + '" style="margin-top:8px">' + ico('dir') + 'Abrir Cadastros no Cwork</button>' : '';
+function pcIr(pivo) { try { pcPorta().irPara('cadastros', { pivo }); } catch (e) { toast('Não consegui abrir o Cwork daqui. Abra Coletas › Cadastros por lá.'); } }
+const pcAvisoHTML = () => '<div class="aviso C" id="pf-cw"' + (pcTemSem() ? '' : ' hidden') + '>O Monitoramento não cadastra talhão. A parte em pousio fica só no desenho do pivô (em cinza no mapa, depois de salvar). Para cadastrar o talhão, abra o Cwork, em Coletas › Cadastros, com o pivô ' + esc(PF.nome) + '; depois, em Talhões, toque na parte e escolha Ligar a um talhão do Cwork.' + pcIrBotao(PF.nome) + '</div>';
+/* talhões do pivô, ainda sem lugar no mapa, que nenhuma parte escolheu: ficam sem lugar até serem ligados (aviso, não impede salvar) */
+const pcFora = () => { const us = {}; PF.pt.slice(0, PF.n).forEach(x => { if (x.tal) us[x.tal] = 1; }); return pcTalhoes(PF.nome).filter(t => !us[t.id] && (!t.geo || pcSolto(t))); };
+const pcForaHTML = () => { const f = pcFora(); return '<div class="aviso C" id="pf-fora"' + (f.length ? '' : ' hidden') + '>' + (f.length ? f.map(t => esc(t.codigo)).join(', ') + (f.length > 1 ? ' não estão em nenhuma parte e ficam' : ' não está em nenhuma parte e fica') + ' sem lugar no mapa até ' + (f.length > 1 ? 'serem ligados' : 'ser ligado') + '. Aumente o número de partes ou escolha em outra parte.' : '') + '</div>'; };
+function pcAtualizaFora() { const e = $('#pf-fora'); if (!e) return; e.outerHTML = pcForaHTML(); }
 function pcPartesHTML() {
-  const l = pcTalhoes(PF.nome), it = [['', 'Escolha o talhão']].concat(l.map(t => [t.id, t.codigo]));
-  const info = k => { const t = pcTal(PF.pt[k].tal); return t ? esc(capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') : 'Sem talhão'; };
+  const l = pcTalhoes(PF.nome), it = [['', PC_SEM]].concat(l.map(t => [t.id, t.codigo]));
   return '<div class="pf-pts" role="group" aria-label="Partes do pivô"><div class="pf-pt pf-pc pf-cab"><span>Talhão do Cwork</span><span>Cultura e hectares (do Cwork)</span></div>' +
-    PF.pt.map((pt, k) => '<div class="pf-pt pf-pc">' + ddHTML('pftal' + k, '', it, pt.tal || '', { aria: 'Talhão da parte ' + (k + 1) }) + '<small class="pf-inf" id="pf-inf' + k + '">' + info(k) + '</small></div>').join('') + '</div>' +
-    (l.length ? '' : '<div class="aviso D">O ' + esc(PF.nome) + ' não tem talhão ativo no Cwork.</div>');
+    PF.pt.map((pt, k) => '<div class="pf-pt pf-pc">' + ddHTML('pftal' + k, '', it, pt.tal || '', { aria: 'Talhão da parte ' + (k + 1) }) + '<small class="pf-inf" id="pf-inf' + k + '">' + pcInfo(k) + '</small></div>').join('') + '</div>' +
+    pcAvisoHTML() + pcForaHTML() + (l.length ? '' : '<div class="aviso D">O ' + esc(PF.nome) + ' não tem talhão ativo no Cwork.</div>');
 }
-function pcTalEscolhe(k, v) { const pt = PF.pt[k]; if (!pt) return; pt.tal = v || ''; PF.tentou = false; const i = $('#pf-inf' + k); if (i) { const t = pcTal(pt.tal); i.textContent = t ? (capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') : 'Sem talhão'; } prevPiv(); }
-/* o que falta: cada parte com um talhão do Cwork, sem repetir, e ainda sem lugar no mapa */
+function pcTalEscolhe(k, v) { const pt = PF.pt[k]; if (!pt) return; pt.tal = v || ''; PF.tentou = false; const i = $('#pf-inf' + k); if (i) i.innerHTML = pcInfo(k); const av = $('#pf-cw'); if (av) av.hidden = !pcTemSem(); pcAtualizaFora(); prevPiv(); }
+/* v0.7.4: ao diminuir o número de partes, avisa que talhões escolhidos nas partes que saíram voltaram para fora */
+function pcSaiu(n1) { const c = PF.pt.slice(n1, PF.n).filter(x => x.tal).map(x => (pcTal(x.tal) || {}).codigo).filter(Boolean); return c.length ? 'Saiu a parte com o ' + c.join(', ') + '. Escolha-o de novo em outra parte, se quiser.' : ''; }
+/* o que falta: ao menos uma parte com talhão do Cwork; os talhões escolhidos não se repetem e ainda estão sem lugar no mapa (parte em pousio é livre) */
 function pcFalta() {
+  if (!PF.pt.slice(0, PF.n).some(x => x.tal)) return { k: 0, campo: 'tal', txt: 'Escolha pelo menos um talhão do Cwork para o ' + PF.nome + '. Se ele não está na lista, cadastre primeiro no Cwork, em Coletas › Cadastros, com o pivô ' + PF.nome + '.' };
   for (let k = 0; k < PF.n; k++) {
-    const id = (PF.pt[k] || {}).tal, t = pcTal(id);
-    if (!t) return { k, campo: 'tal', txt: 'Escolha o talhão do Cwork da parte ' + (k + 1) + '. Se ele não está na lista, cadastre primeiro no Cwork, em Coletas › Cadastros, com o pivô ' + PF.nome + '.' };
+    const id = (PF.pt[k] || {}).tal; if (!id) continue; const t = pcTal(id);
+    if (!t) return { k, campo: 'tal', txt: 'O talhão da parte ' + (k + 1) + ' não está mais no Cwork. Escolha de novo.' };
     if (PF.pt.some((x, j) => j < k && x.tal === id)) return { k, campo: 'tal', txt: 'O ' + t.codigo + ' está em duas partes.' };
     if (t.geo && !pcSolto(t)) return { k, campo: 'tal', txt: 'O ' + t.codigo + ' já tem lugar no mapa. Para mudar, abra o próprio talhão em Talhões.' };
   }
@@ -6022,19 +6044,63 @@ async function pcSalva() {
   PF.salvando = true; const b = $('#pf-sv'); if (b) { b.classList.add('des'); b.lastChild.textContent = 'Salvando'; }
   const volta = txt => { PF.salvando = false; if (b) { b.classList.remove('des'); b.lastChild.textContent = 'Salvar pivô'; } const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">' + esc(txt) + '</div>'; entra(av.firstChild); } };
   const cen = [+PF.cen[0].toFixed(6), +PF.cen[1].toFixed(6)], partes = partesPF(cen, 6), id = DB.novoId(), agora = new Date().toISOString(), quem = usuario();
+  const sem = []; PF.pt.slice(0, PF.n).forEach((x, k) => { if (!x.tal) sem.push({ k, rumo0: Math.round(partes[k].rumo0 * 10) / 10, rumo1: Math.round(partes[k].rumo1 * 10) / 10 }); }); /* v0.7.4: a parte sem talhão só existe no desenho do pivô */
   const cult = (PF.pt.map(x => pcTal(x.tal)).find(t => t && pcNorm(t.cultura) !== POUSIO) || {}).cultura || ''; /* revisor 13 */
-  const nome = PF.nome, pv = Promise.resolve(DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: cult, criadoEm: agora, criadoPor: quem }, 'Pivô ' + PF.nome));
+  const nome = PF.nome, pv = Promise.resolve(DB.col('pivos').set(id, { nome: PF.nome, centro: cen, raioM: PF.raio, n: PF.n, cultura: cult, semTalhao: sem, criadoEm: agora, criadoPor: quem }, 'Pivô ' + PF.nome));
   const r = await Promise.race([pv.then(() => 'ok', e => e || new Error('recusou')), new Promise(ok => setTimeout(() => ok('espera'), 6000))]);
   if (r === 'espera') pv.catch(e => { const c = (e && e.code) || ''; toast('A nuvem recusou o pivô ' + nome + (c === 'permission-denied' ? ' (falta colar as regras no Firebase)' : '') + '. Os talhões ficaram com o desenho; depois de resolver, faça o pivô de novo em Mais › Novo pivô.'); }); /* revisor 2 */
   if (r !== 'ok' && r !== 'espera') { const c = (r && r.code) || ''; volta(c === 'permission-denied' ? 'A nuvem recusou o pivô: falta colar as regras do Monitoramento no Firebase. Nada foi salvo.' : c === 'so-lider' ? NV_SO_LIDER_TXT + '.' : 'O pivô não foi salvo: ' + ((r && r.message) || 'tente de novo') + '.'); return; }
   let falhou = 0;
-  const pts = PF.pt.slice(), n = PF.n;
+  const pts = PF.pt.slice(0, PF.n);
   for (let k = 0; k < partes.length; k++) {
+    if (!pts[k].tal) continue; /* v0.7.4: parte em pousio sem talhão: nada a gravar no Cwork */
     const s = partes[k], poly = s.poly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
     try { await DB.col('talhoes').update(pts[k].tal, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: quem, geoP: 6, pivoGeo: { pivoId: id, rumo0: Math.round(s.rumo0 * 10) / 10, rumo1: Math.round(s.rumo1 * 10) / 10 } }, 'Lugar do ' + ((pcTal(pts[k].tal) || {}).codigo || '')); } catch (e) { falhou++; }
   }
   PF.salvando = false; const top = S.stack[S.stack.length - 1]; if (top && top.t === 'piv') { S.stack.pop(); mostrar(-1); } /* revisor 1: se a pessoa já saiu, não volta outra tela */
-  toast(falhou ? 'Pivô ' + nome + ' salvo, mas ' + plural(falhou, 'talhão ficou', 'talhões ficaram') + ' sem o desenho. Abra cada um em Talhões e marque o lugar como parte do ' + nome : 'Pivô ' + nome + ' salvo: ' + plural(n, 'talhão ganhou', 'talhões ganharam') + ' o lugar no mapa' + (r === 'espera' ? ' (o pivô sobe para a nuvem quando houver internet)' : ''));
+  const nl = pts.filter(x => x.tal).length;
+  toast(falhou ? 'Pivô ' + nome + ' salvo, mas ' + plural(falhou, 'talhão ficou', 'talhões ficaram') + ' sem o desenho. Abra cada um em Talhões e marque o lugar como parte do ' + nome : 'Pivô ' + nome + ' salvo: ' + plural(nl, 'talhão ganhou', 'talhões ganharam') + ' o lugar no mapa' + (sem.length ? ' e ' + plural(sem.length, 'parte ficou', 'partes ficaram') + ' em pousio, sem talhão' : '') + (r === 'espera' ? ' (o pivô sobe para a nuvem quando houver internet)' : ''));
+}
+
+/* v0.7.4 · as partes do pivô sem talhão no Cwork viram "áreas de pousio" no desenho (cinza, fora das listas de monitorar).
+   Uma parte deixa de ser "sem talhão" quando algum talhão (mesmo desativado) ganha o desenho dela (pivoGeo com o mesmo pivô e ângulo, comparado em círculo: 359,9 e 0 são o mesmo corte). */
+const pcLigada = (p, x) => D.talhoes.some(t => t.pivoGeo && t.pivoGeo.pivoId === p.id && (d => Math.min(d, 360 - d) < 0.2)(Math.abs(t.pivoGeo.rumo0 - x.rumo0) % 360));
+function areasSemTalhao() {
+  const r = [];
+  (D.pivos || []).forEach(p => {
+    const R = +(p.raioM || p.raio) || 0; if (!Array.isArray(p.semTalhao) || !p.centro || !(R > 0)) return;
+    p.semTalhao.forEach(x => {
+      if (!x || x.rumo0 == null || x.rumo1 == null || pcLigada(p, x)) return;
+      const poly = Geo.setor(p.centro, R, x.rumo0, x.rumo1, 6);
+      r.push({ id: 'sem:' + p.id + ':' + x.k, nome: p.nome + ' · parte ' + (x.k + 1), tipo: 'setor', pivoId: p.id, rumo0: x.rumo0, rumo1: x.rumo1, poly, aneis: [poly], ha: 0, haDig: 0, haDesenho: 0, util: null, semCult: null, ruas: [], hectares: 0,
+        cultura: 'Pousio', variedade: '', metodologia: 'padrao', prazoDias: 7, fazenda: '', pivo: p.nome, encerrado: true, pousio: true, semTalhao: true });
+    });
+  });
+  return r;
+}
+const pcPousioTodo = () => areasPousio(D.talhoes).concat(areasSemTalhao());
+/* o Elias cadastrou o talhão no Cwork: ligar a parte a ele (grava só o desenho, como pcSalva) */
+const PCL = { id: '', tal: '' };
+/* os talhões ativos do pivô que ainda estão sem lugar no mapa (ou com lugar solto, de um pivô que não existe) */
+const pcCandidatos = a => { const p = pivo(a.pivoId); return p ? pcTalhoes(p.nome).filter(t => !t.geo || pcSolto(t)) : []; };
+function pcLigarAbre(id) {
+  const a = (D.pousio || []).find(x => x.id === id && x.semTalhao); if (!a) return;
+  const l = pcCandidatos(a); PCL.id = id; PCL.tal = l.length === 1 ? l[0].id : ''; /* só um candidato: já vem escolhido; vários: a pessoa escolhe */
+  const corpo = l.length
+    ? '<p class="dica">' + esc(a.nome) + ' está em pousio, só no desenho. Escolha o talhão do Cwork que fica com este lugar no mapa. O desenho fica guardado neste aparelho.</p>' + ddHTML('psl', 'Talhão do Cwork', (l.length > 1 ? [['', 'Escolha o talhão']] : []).concat(l.map(t => [t.id, t.codigo])), PCL.tal, { aria: 'Talhão do Cwork' }) + '<p class="dica" id="psl-inf">' + pcInfoTal(PCL.tal) + '</p>'
+    : '<div class="aviso C">Nenhum talhão do ' + esc(a.pivo) + ' no Cwork está esperando lugar no mapa. Para cadastrar, abra o Cwork, em Coletas › Cadastros, com o pivô ' + esc(a.pivo) + '. Depois volte aqui e ligue esta parte.' + pcIrBotao(a.pivo) + '</div>';
+  sheet('gsh2', '<div class="grip"></div><div class="sh-h"><h2>Ligar a um talhão do Cwork</h2></div><div class="sh-b" style="display:flex;flex-direction:column;gap:12px">' + corpo + '</div><div class="sh-f"><div class="lin"><button class="btn" data-act="fecha">' + (l.length ? 'Cancelar' : 'Fechar') + '</button>' + (l.length ? '<button class="btn pr" data-act="psLiga">' + ico('check') + 'Ligar</button>' : '') + '</div></div>');
+}
+const pcInfoTal = id => { const t = pcTal(id); return t ? esc(capital(String(t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+t.hectares > 0 ? virg(+t.hectares) + ' ha' : 'sem hectares') + ' (do Cwork)' : ''; };
+function pcLigarEscolhe(v) { PCL.tal = v; const i = $('#psl-inf'); if (i) i.innerHTML = pcInfoTal(v); }
+async function pcLigarOk() {
+  if (!PCL.tal) { toast('Escolha o talhão do Cwork.'); return; }
+  const a = (D.pousio || []).find(x => x.id === PCL.id && x.semTalhao), t = pcTal(PCL.tal), p = a && pivo(a.pivoId); if (!a || !t || !p) { voltar(); return; }
+  if (!pcCandidatos(a).some(c => c.id === t.id)) { voltar(); toast('O ' + t.codigo + ' já tem lugar no mapa. Abra a parte de novo.'); return; } /* ficou ligado em outro lugar enquanto a janela estava aberta */
+  const poly = Geo.setor(p.centro, +(p.raioM || p.raio), a.rumo0, a.rumo1, 6).map(q => [+q[0].toFixed(6), +q[1].toFixed(6)]), agora = new Date().toISOString();
+  voltar();
+  try { await DB.col('talhoes').update(t.id, { geo: Geo.codifica(poly), geoHa: +Geo.areaHa(poly).toFixed(2), geoFonte: 'pivo', geoEm: agora, geoPor: usuario(), geoP: 6, pivoGeo: { pivoId: p.id, rumo0: a.rumo0, rumo1: a.rumo1 } }, 'Lugar do ' + t.codigo); toast(t.codigo + ' ganhou o lugar da ' + a.nome.replace(/^.* · /, '') + ' no mapa'); }
+  catch (e) { toast('Não deu para ligar ao ' + t.codigo + ': ' + ((e && e.message) || 'tente de novo')); }
 }
 
 /* ===== copia.js ===== */
@@ -6470,7 +6536,7 @@ function setDD(id, v) {
   else if (id === 'estforma') { fazLeDados(); estTrocaForma(v); tPasso(); }
   else if (id === 'tpiv') { const pv = pivo(v); if (pv) { TF.pivoId = v; const [r0, r1] = setorLivre(pv); TF.r0 = r0; TF.r1 = r1; TF.mexeu = true; S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); desenhoRender(); } }
   else if (/^pfcu\d+$/.test(id)) pfCultEscolhe(+id.slice(4), v);
-  else if (id === 'pfpv') pcEscolhePivo(v); else if (/^pftal\d+$/.test(id)) pcTalEscolhe(+id.slice(5), v); /* v0.7.3: pivô das áreas do Cwork */
+  else if (id === 'pfpv') pcEscolhePivo(v); else if (/^pftal\d+$/.test(id)) pcTalEscolhe(+id.slice(5), v); else if (id === 'psl') pcLigarEscolhe(v); /* v0.7.3: pivô das áreas do Cwork */
   else if (id === 'pfdp' || id === 'pfdn') { PF.dv = PF.dv || {}; PF.dv[id === 'pfdp' ? 'id' : 'm'] = v; const a = $('#pf-dva'); if (a) a.innerHTML = ''; } /* v0.6.26: Dividir uma parte */ /* v0.6.25: a cultura de cada parte do pivô */
   else if (id === 'tcult') { const F = TF, w = $('#t-co-w'); /* v0.6.25 · revisor 13: o "pcult" do pivô saiu (cultura por parte) */ F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); } /* v0.6.13 · ITEM 375 */
   else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') { NF.loc = v; NF.mexeu = true; } else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
@@ -6596,6 +6662,7 @@ document.addEventListener('click', e => {
   if (a === 'onoff') { DB.online.set(!DB.online.get()); const s = $('.tela[data-s=sync]'); if (s) { s.querySelector('.sw2').classList.toggle('on', DB.online.get()); } refFila(); if (DB.online.get()) SAIDA.reenviar().then(() => { if ($('.tela[data-s=sync]')) refCaixa(); }); return; } /* M60-05 */
   if (a === 'pn') { mudaNPiv(+t.dataset.d); return; }
   if (a === 'talAb') { talEscolhe(v); return; }
+  if (a === 'pcIr') { pcIr(v); return; } if (a === 'psAb') { pcLigarAbre(v); return; } if (a === 'psLiga') { pcLigarOk(); return; } /* v0.7.4 */
   if (a === 'talSem') { go('semc', { id: v }); return; } /* v0.6.12 */
   if (a === 'scDesfaz') { scDesfaz(); return; } if (a === 'scApaga') { scApaga(); return; } if (a === 'scNova') { scNova(); return; } if (a === 'scSalva') { scSalva(); return; }
   if (a === 'talMarca') { go('tal', { id: v }); return; }
@@ -6661,7 +6728,7 @@ async function iniciar(op) {
   if (op.usuario) D.cfg.usuario = op.usuario;
   /* v0.6.24 · ITEM 452: "como novo" = a demonstração acabou de nascer neste aparelho e nada foi gravado depois (ao abrir uma cópia, a troca já vem ligada) */
   if (Mon.modoLocal && !Mon.ponte) { const semeou = await Seed.aplicar(DB, hojeStr()); try { if (semeou) localStorage.setItem(CEL_NOVO, '1'); } catch (e) {} DB.quandoMudar(() => { try { localStorage.removeItem(CEL_NOVO); } catch (e) {} }); }
-  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); D.cfgTem = !!g; /* v0.7.2: nvCfg */ } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = areasPousio(D.talhoes); /* v0.6.25 */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
+  await Promise.all(Dados.COLECOES.map(n => new Promise(res => { let primeiro = true; DB.col(n).watch(l => { if (n === 'config') { const g = l.find(x => x.id === 'geral'); D.cfg = Object.assign({}, g || {}, op.usuario ? { usuario: op.usuario } : {}); D.cfgTem = !!g; /* v0.7.2: nvCfg */ } else if (n === 'talhoes' || n === 'pivos') { D[n] = l; D.areas = areasDeTalhoes(D.talhoes); D.encerradas = areasEncerradas(D.talhoes); D.pousio = pcPousioTodo(); /* v0.6.25 · v0.7.4: com as partes do pivô sem talhão */ } /* v0.6.12: o centro do pivô muda a área dos setores */ else D[n] = l; if (n === 'pragas' || n === 'historico') Hist.liga(D.pragas, D.historico); /* v0.6.14 · ITEM 382: cada indicador sabe o que valia em cada data */ if (primeiro) { primeiro = false; res(); } else refTela(n); }); })));
   DB.fila.watch(refFila);
   $('#nav').innerHTML = navHTML(); $('#rail').innerHTML = railHTML(); root('mapa'); tiraAbertura(); setTimeout(async () => { try { await ofereceRetomar(true); } finally { setTimeout(() => ofereceDesenho(), 600); } }, 400); /* v0.6.27 · ITEM 438: o desenho depois da visita (revisor 4) */
   /* caixa de saída: o que ficou sem confirmação (sem sinal, app fechado, nuvem recusou) é enviado de novo, com o mesmo número */

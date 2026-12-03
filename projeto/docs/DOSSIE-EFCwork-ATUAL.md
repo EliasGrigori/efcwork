@@ -7,9 +7,9 @@
 **Regra de manutenção deste arquivo:** a cada versão nova, registrar a tarefa no fim; quando passar de 5 tarefas, mandar a mais antiga para o fim do `ARQUIVO-DOSSIE-EFCwork-completo.md` (a ordem é cronológica) e deixar aqui as 5 últimas.
 
 ## Onde estamos
-- No ar: Cwork v0.6.70 + Monitoramento v0.7.3 (efcwork 890003a, 02/12 06:xx) + Vértice v0.6.93.
-- No ar também: Monitoramento v0.7.3 · consertos do mapa (efcwork 890003a).
-- Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.3 e v0.7.2.
+- No ar: Cwork v0.6.70 + Monitoramento v0.7.3 · consertos do mapa (efcwork 890003a, 02/12 06:xx) + Vértice v0.6.93.
+- No ar também: Monitoramento v0.7.4 · pivô com partes livres (ITENS 603 a 611 aprovados 03/12 10:1x, publicada).
+- Falta o Elias: colar as regras [R10] pelo PC e fazer o Simulador; Grok com os roteiros v0.7.4, v0.7.3 e v0.7.2.
 - Próximo passo: sempre por questionário (ver CONTINUAR-EFCwork-ATUAL.md).
 
 ## Índice do arquivo (número da linha no arquivo completo)
@@ -54,15 +54,7 @@
 
 # As 5 últimas tarefas (cópia fiel do arquivo completo)
 
-(As tarefas v0.6.57 a v0.6.65 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
-
-## Cwork v0.6.67 + Monitoramento v0.7.0 · a Ligação (01/12 16:19 →; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (549 a 555) e PUBLICADAS (01/12 17:5x, efcwork c99f6ff; sw efcwork-0.6.67 e monitoramento-0.7.0 conferidos no ar)
-- Questionário 01/12 16:2x: porta igual ao Vértice (sem Firebase no Monitoramento, sem regra nova); visitas no celular, banco por pessoa, separado da demonstração; desenho do talhão real só no aparelho; atribuição "Monitoramento" em Pessoas (cadastro antigo não ganha sozinho).
-- Cwork: monitora.js (porta CworkPonteMonitoramento; quem abre = Administrador, Líder ★ e atribuição), pessoas.js (linha Monitoramento), base.js 0.6.67. Fonte mudada no pacote: cwork-v0.6.67-fonte.zip (ainda não está no GitHub).
-- Provas: t_v070 (32 ok; 17 falhas na v0.6.31) e t_v0667 (22 ok; falha na porta na v0.6.66). Suíte do Monitoramento 51 sem falha; Cwork 115 com 4 falhas ANTIGAS (iguais na v0.6.66: t_v047, t_v0621, t_v0624, t_v0636v). Visual 28 estados dentro do Cwork zerados; 300 talhões: abre em 175 ms.
-- Revisor novo: 0 bloqueante, 5 importantes, 7 detalhes: reproduzidos e consertados.
-- NÃO provado: Firebase real (login, App Check, leitura de sv2_talhoes); celular de verdade; EFClaudian editando pessoa pode apagar a atribuição.
-- Publicar os DOIS juntos (Cwork na raiz + monitoramento/). Plano de volta: Cwork v0.6.66 + Monitoramento v0.6.31.
+(As tarefas v0.6.57 a v0.6.67 e as decisões de 30/11 12:42 foram para o fim do ARQUIVO; buscar com grep.)
 
 ## Cwork v0.6.68 · símbolos da família no fundo da tela de entrar (01/12 18:09 →; trilho leve) — AGUARDANDO APROVAÇÃO (ITENS 556 a 558)
 - Decisão 18:08: a tela de entrar de hoje continua; entra só o efeito de fundo da opção 2 (prancha de Design das telas de entrar).
@@ -89,10 +81,24 @@
 
 ## Monitoramento v0.7.3 · consertos do mapa (02/12 03:50 → 05:xx; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (591 a 602, 02/12 06:02) e PUBLICADA (efcwork 890003a)
 - ITEM 593 aprovado com comentário: "os botões feios lá embaixo, muito grandes e largos, não têm nem para quê" e pediu depois uma varredura sem cara de IA; questionário 06:0x: era o "Usar minha posição como centro": saiu, ficou o ícone de GPS no canto do mapa (t_v073, t_v0625 a t_v0627, t_v0619 ok; auditoria 24 estados sem achado). Números: tempo do passo 1 ao 8 ≈ 2 h 15 (03:50 → 06:0x, com a espera da aprovação); defeitos depois da entrega: 0 até agora.
-- Começou como v0.7.3 · fotos (03:25, "pode iniciar"): antes provado (t_v074, 22 falhas na v0.7.2) e questionário 03:2x (visitas e anotações; só a foto do ponto tocado; guardar 300 vistas; foto da praga fica). Parada às 03:4x por relatos do Elias; questionário: consertos primeiro (fotos = v0.7.4, código guardado em FOTOS-v0.7.4-em-andamento.patch; cadastro = v0.7.5).
+- Começou como v0.7.3 · fotos (03:25, "pode iniciar"): antes provado (t_v074, 22 falhas na v0.7.2) e questionário 03:2x (visitas e anotações; só a foto do ponto tocado; guardar 300 vistas; foto da praga fica). Parada às 03:4x por relatos do Elias; questionário: consertos primeiro (fotos = v0.7.5, código guardado em FOTOS-v0.7.5-em-andamento.patch; cadastro = v0.7.6).
 - Relatos 03:38 a 03:48 (prints): canto abaixo da mira em qualquer zoom; pivô das áreas do Cwork não cadastra; mapa abre muito longe. Questionário 03:4x: lista dos talhões do pivô; onde estou, desenho no desenho; sem GPS último lugar visto e voa; os três na v0.7.3.
 - Mira reproduzida (caixa 40 px menor depois de nascer: canto gravado 20 px abaixo). Pivô: dentro do Cwork, "Novo pivô" sumia e quando salvava criava talhões novos (recusados) e dizia "salvo".
 - Feito: mapa.js (ResizeObserver; Mapa.sob; fim de zoom de mapa desmontado), abre.js (novo), pivcw.js (novo), telas1/3/5, app.js, ui.js (euVai religa), estilo.css. Cwork: só o teste t_v0666.
 - Provas: t_v073 33 ok (16 falhas na v0.7.2); suíte 54 sem falha; Cwork t_v0666 27, t_v0667, t_v0669, t_v0670 26 ok. Auditoria visual 36 estados sem piora; 44 no Cwork sem achado. 874 → 878 KB.
 - Revisor novo (Sonnet, sem a conversa): 0 bloqueante, 6 importantes, 8 detalhes. Consertados com teste (escrito depois do conserto): voltar no meio do salvar, recusa depois dos 6 s, falha parcial, partes = talhões, GPS desliga depois de achar, cultura do pivô, aviso do editor. Dispensados/anotados: último lugar sem talhão (escolha do Elias), lista de pivôs antes da nuvem, "mexeu" só no mapa, getCenter num quadro antes do ResizeObserver.
 - NÃO provado: a causa no celular do Elias; GPS e bateria de verdade; Firebase real (pivô em mon_pivos precisa das regras); celular de verdade.
+
+## 02/12 06:35 a 06:5x · pedido novo e decisões (antes de qualquer código)
+- Elias (print do pivô): "só tenho 2 talhões plantados … um quadrante são 4 talhões, 2 plantados e 2 em pousio, que nem estão cadastrados de verdade no Cwork"; quer escolher a quantidade de partes. Hoje o app força 1 parte por talhão do Cwork (v0.7.3, `pivcw.js`).
+- Questionário 06:5x: parte sem talhão = ele sabe que o Cwork não deixa criar daqui; quer aviso que informe isso e leve ao Cwork (Coletas › Cadastros) para cadastrar e voltar; a função continua possível; mais tarde, no cadastro de talhão do Cwork, uma pergunta "este talhão já está dimensionado?" poderia encaminhá-lo (leitura ambígua: CONFIRMAR). Ligar depois: pela parte do pivô (recomendado). Ordem: agora, antes das fotos: **v0.7.4 = pivô com partes livres; v0.7.5 = fotos; v0.7.6 = cadastro na nuvem**. Onde: conversa nova, com todo o material (pacote leve + texto para colar).
+- Nada foi construído; v0.7.3 publicada e intacta (efcwork 890003a).
+
+## Monitoramento v0.7.4 · pivô com quantidade livre de partes (02/12 06:48 → 08:5x; Opus 5.5 · alto, trilho completo, revisor novo) — APROVADA (603 a 611, 03/12 10:1x) e PUBLICADA
+- Pedido (06:35) e questionário 06:5x: parte sem talhão = "Em pousio (sem talhão no Cwork)", só no desenho, cinza; o Monitoramento não cadastra talhão, o aviso leva ao Cwork (Coletas › Cadastros) e a função continua possível; depois, em Talhões, "Ligar a um talhão do Cwork". Resposta do Elias (opção 2, com o print do ícone): a pergunta "já está dimensionado?" no cadastro do talhão do Cwork (listar áreas dimensionadas sem talhão) e o ícone-direcionador (forma da área) que pergunta "quer ir a esse talhão?" são uma funcionalidade NOVA no Cwork: versão própria v0.6.71, não construída (ITEM 611).
+- Feito: 1 a 12 partes (− e +) dentro do Cwork; `semTalhao` no doc do pivô; áreas virtuais de pousio; Ligar (candidatos: talhões do pivô ainda sem lugar; pré-escolha só com 1; confere de novo ao ligar); avisos (Cwork, talhão de fora, parte tirada); circular `pcLigada`; rascunho com talhão sumido.
+- Revisor novo: 0 bloqueante, 5 importantes, 4 detalhes; corrigidos o que era real, anotado o limite "ligação só no aparelho até a v0.7.6", contestado "editar pivô com semTalhao" (botão só sem ponte).
+- Provas: t_v074 45 ok (16 falhas na v0.7.3); suíte 55 só com t_v0616 C8 (já falha na v0.7.3); Cwork t_v0666 a t_v0670 ok; visual 60 estados no Cwork + 144 e 96 na demonstração, zero; varredura sensível zero; 904 → 914 KB. NÃO provado: regras do Firebase com `semTalhao`; `irPara` no Cwork real; celular real; ligar em 2 aparelhos.
+- Números do passo 1 ao 8: tempo gasto ≈ 2 h 05 (06:48 → 08:5x, sem contar a espera da aprovação); defeitos achados depois da entrega: 0 até agora (a preencher na próxima conversa).
+- Questionário de fechamento (02/12 ~09:0x): próxima tarefa = Cwork v0.6.71 · pergunta "já está dimensionado?" e ícone-direcionador (opção recomendada escolhida pelo Elias). Modelo/esforço sugerido: Opus 5.5 · alto.
+- 03/12 10:1x: o Elias aprovou todos os ITENS (603 a 611, o 611 era "a confirmar") e disse "Pode publicar". Publicada a pasta monitoramento/ (sw monitoramento-0.7.4). Defeitos achados depois da entrega: 0 até agora.
