@@ -172,9 +172,11 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
       const shd = em(o.tcPr, 'shd');
       const fundo = shd && shd.a.fill ? (shd.a.fill !== 'auto' ? '#' + shd.a.fill : '') : dE.fundo || '';
       const va = em(o.tcPr, 'vAlign')?.a.val;
+      const dir = em(o.tcPr, 'textDirection')?.a.val; /* v0.6.119: Direção do Texto (de cima para baixo, de baixo para cima) */
+      const escrita = dir === 'tbRl' || dir === 'tbRlV' ? ';writing-mode:vertical-rl' : dir === 'btLr' ? ';writing-mode:sideways-lr' : '';
       td.style.cssText = LADOS.map((k) => `border-${k}:${lado[k] || 'none'}`).join(';')
         + `;padding:${m.top}pt ${m.right}pt ${m.bottom}pt ${m.left}pt;vertical-align:${va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : 'top'}`
-        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${tw(h.a.val)}pt;overflow:hidden` : '');
+        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${tw(h.a.val)}pt;overflow:hidden` : '') + escrita;
       const caixa = exata ? doc.createElement('div') : td;
       if (exata) { caixa.style.cssText = `max-height:${tw(h.a.val)}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;

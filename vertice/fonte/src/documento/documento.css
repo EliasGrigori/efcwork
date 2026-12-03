@@ -121,3 +121,22 @@
 .dc-paleta button { height: 26px; min-width: 26px; padding: 0; border: 1px solid rgba(0, 0, 0, .28); border-radius: 4px; cursor: pointer; }
 .dc-paleta button:focus-visible, .dc-paleta button:hover { outline: 2px solid var(--primary); outline-offset: 1px; }
 .app.cel .dc-paleta button { height: 44px; }
+
+/* v0.6.119 (0.7.1d): Layout da Tabela › Alinhamento: 3 × 3 botões, cada um com três tracinhos no lugar do texto */
+.dc-alinhar { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; padding: 6px 8px; justify-content: center; }
+.dc-alinhar button { height: 40px; padding: 4px; border: 1px solid var(--border-light, var(--border)); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.dc-alinhar button:hover, .dc-alinhar button:focus-visible { border-color: var(--primary); }
+.app.cel .dc-alinhar { grid-template-columns: repeat(3, 48px); } .app.cel .dc-alinhar button { height: 48px; }
+.dc-al { display: flex; flex-direction: column; gap: 2px; height: 100%; width: 100%; }
+.dc-al i { display: block; height: 2px; border-radius: 1px; background: var(--text-muted); width: 70%; }
+.dc-al i:nth-child(2) { width: 50%; } .dc-al i:nth-child(3) { width: 62%; }
+.dc-av-t { justify-content: flex-start; } .dc-av-c { justify-content: center; } .dc-av-b { justify-content: flex-end; }
+.dc-ah-l { align-items: flex-start; } .dc-ah-c { align-items: center; } .dc-ah-r { align-items: flex-end; }
+.dc-alinhar button.on { border-color: var(--primary); background: var(--primary-soft, var(--surface-2)); }
+.dc-alinhar button.on .dc-al i { background: var(--primary); }
+.dc-jan-margens .dc-grade { gap: 10px 32px; }
+.dc-jan-margens .dc-grade .campo { margin: 0; }
+.janela.dc-jan-margens [data-janela-tabela] .rg-campo.campo { grid-template-columns: 64px 104px; }
+.app.cel .dc-jan-margens .dc-grade { grid-template-columns: 1fr; }
+.app.cel .janela.dc-jan-margens [data-janela-tabela] .rg-campo.campo { grid-template-columns: minmax(0, 1fr) 120px; }
+.app.cel .dc-jan-margens .dc-num-c input { min-height: 44px; }

@@ -5,7 +5,7 @@
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import * as G from './tabelaGrade.js';
-import { lerLook, comLook, comEstilo, OPCOES_LOOK, comFundo, comBordas, ladosDaBorda, noTrPr, temCabecalho } from './estilosTabela.js';
+import { lerLook, comLook, comEstilo, OPCOES_LOOK, comFundo, comBordas, ladosDaBorda, noTrPr, temCabecalho, noTcPr, noTblPr, comMargens, direcaoDe, PROXIMA_DIRECAO } from './estilosTabela.js';
 
 /** a tabela da seleção: { pos, t, g, q (retângulo), varias (a seleção vai de uma célula a outra) } ou null */
 export function tabelaDaSelecao(state) {
@@ -42,7 +42,7 @@ function trocar(state, i, g, r, c) {
 export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
 
 /** os comandos; devolvem { tr } ou { aviso } */
-export function comandoTabela(state, id, v, { estiloId, alturas } = {}) {
+export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, largura, naturais } = {}) {
   const i = tabelaDaSelecao(state);
   if (!i) return { aviso: 'Ponha o cursor numa tabela.' };
   const { g, q, t } = i, ultR = t.childCount - 1, ultC = g.W.length - 1;
@@ -103,6 +103,56 @@ export function comandoTabela(state, id, v, { estiloId, alturas } = {}) {
     g.gradeMudou = true;
     for (const c of g.cels) c.mudou = true;
     const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, t.attrs));
+    return { tr: tr.setSelection(TextSelection.create(tr.doc, Math.min(state.selection.anchor, tr.doc.content.size), Math.min(state.selection.head, tr.doc.content.size))) };
+  }
+  /* v0.6.119: Margens da Célula (da tabela toda, como na janela Opções de Tabela do Word) */
+  if (id === 'tabelaDoc.margens') {
+    const [cima, baixo, esq, dir] = String(v || '').split(';').map((x) => Number(String(x).replace(',', '.')));
+    if (![cima, baixo, esq, dir].every((x) => Number.isFinite(x) && x >= 0)) return {};
+    return cabeca(comMargens(t.attrs.cabeca, { top: cima * 567, bottom: baixo * 567, left: esq * 567, right: dir * 567 }));
+  }
+  /* v0.6.119: Alinhamento (vertical no tcPr, horizontal nos parágrafos da célula) e Direção do Texto, nas células escolhidas */
+  if (id === 'tabelaDoc.alinhar' || id === 'tabelaDoc.direcao') {
+    if (!g.ok) return { aviso: AVISO_TORTA };
+    const dentro = g.cels.filter((c) => !(c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0));
+    if (id === 'tabelaDoc.direcao') {
+      const nova = PROXIMA_DIRECAO[direcaoDe(q.celAtual.tcPr)] || 'tbRl';
+      for (const c of dentro) G.mudarTcPr(c, (x) => noTcPr(x, 'textDirection', nova === 'lrTb' ? null : `<w:textDirection w:val="${nova}"/>`));
+    } else {
+      const [vt, hz] = [v && v[0], v && v[1]];
+      const va = { t: null, c: 'center', b: 'bottom' }[vt], jc = { l: 'left', c: 'center', r: 'right' }[hz];
+      if (va === undefined || !jc) return {};
+      const par = (n) => (n.type.name === 'paragrafo' && alinharPar ? n.type.create({ ...n.attrs, pPr: alinharPar(n.attrs.pPr, jc), bruto: '', assin: '' }, n.content, n.marks) : n);
+      const mapa = (f) => { const o = []; (Array.isArray(f) ? f : f.content || []).forEach((n) => o.push(par(n))); return o; };
+      for (const c of dentro) {
+        G.mudarTcPr(c, (x) => noTcPr(x, 'vAlign', va ? `<w:vAlign w:val="${va}"/>` : null));
+        c.conteudo = mapa(c.conteudo);
+        for (const o of c.cont.values()) o.conteudo = mapa(o.conteudo);
+      }
+    }
+    const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, t.attrs));
+    return { tr: tr.setSelection(TextSelection.create(tr.doc, Math.min(state.selection.anchor, tr.doc.content.size), Math.min(state.selection.head, tr.doc.content.size))) };
+  }
+  /* v0.6.119: AutoAjuste do Conteúdo (colunas do tamanho do texto), da Janela (largura do texto da folha) e Largura Fixa da Coluna */
+  if (id === 'tabelaDoc.autoajuste') {
+    if (!g.ok) return { aviso: AVISO_TORTA };
+    const total = g.W.reduce((a, b) => a + b, 0), larg = (largura || total / 20) * 20;
+    let cab = t.attrs.cabeca;
+    if (v === 'janela') {
+      g.W = g.W.map((w) => Math.max(1, Math.floor((w * larg) / total))); g.W[g.W.length - 1] += Math.round(larg) - g.W.reduce((a, b) => a + b, 0);
+      cab = noTblPr(noTblPr(cab, 'tblW', '<w:tblW w:w="5000" w:type="pct"/>'), 'tblLayout', null);
+    } else if (v === 'conteudo') {
+      const nat = naturais ? naturais(i.pos, g) : null;
+      if (!nat) return {};
+      const soma = nat.reduce((a, b) => a + b, 0), k = soma > larg / 20 ? larg / 20 / soma : 1;
+      g.W = nat.map((w) => Math.max(20, Math.round(w * k * 20)));
+      cab = noTblPr(noTblPr(cab, 'tblW', '<w:tblW w:w="0" w:type="auto"/>'), 'tblLayout', null);
+    } else if (v === 'fixa') {
+      cab = noTblPr(noTblPr(cab, 'tblW', `<w:tblW w:w="${total}" w:type="dxa"/>`), 'tblLayout', '<w:tblLayout w:type="fixed"/>');
+    } else return {};
+    g.gradeMudou = true;
+    for (const c of g.cels) c.mudou = true;
+    const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, { ...t.attrs, cabeca: cab }));
     return { tr: tr.setSelection(TextSelection.create(tr.doc, Math.min(state.selection.anchor, tr.doc.content.size), Math.min(state.selection.head, tr.doc.content.size))) };
   }
   if (id === 'tabelaDoc.sombrear' || id === 'tabelaDoc.bordas') {
