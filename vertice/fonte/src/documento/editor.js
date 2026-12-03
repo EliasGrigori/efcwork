@@ -108,7 +108,16 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
             const f = m.f, r = m.r;
             const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
             attrs.style += ';' + cssDoParagrafo(f, r, lh);
-            if (f.marcador) { attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${-(f.primeira || 0)}pt`; }
+            if (f.marcador) {
+              attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${m.marcadorLarg != null ? m.marcadorLarg : -(f.primeira || 0)}pt`;
+              /* v0.6.112: letra, cor e negrito do nível; centro e direita puxam o número para trás (largura medida no paginar) */
+              const mr = f.marcadorR;
+              if (mr) attrs.style += `;--dc-mf:${familiaCss(mr.fonte).replace(/;/g, '')};--dc-ms:${mr.pt}pt;--dc-mb:${mr.negrito ? 700 : 400};--dc-mi:${mr.italico ? 'italic' : 'normal'}${mr.cor ? ';--dc-mc:' + mr.cor : ''}`;
+              if (f.marcadorJc === 'center' || f.marcadorJc === 'right') {
+                const t = m.el.querySelector('[data-marcador] > span'), w = t ? t.offsetWidth : 0;
+                attrs.style += `;--dc-mx:${-(f.marcadorJc === 'center' ? w / 2 : w)}px`;
+              }
+            }
           }
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
         }
@@ -255,6 +264,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porParagrafo: (m) => cmds.porParagrafo(m),
     porPagina: (v) => cmds.porPagina(v),
     definirValor: (o) => cmds.definirValor(o),
+    porListaPropria: (tipo, niveis) => cmds.porListaPropria(tipo, niveis), /* v0.6.112 */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); view.destroy(); },
     desenharBlocosFolha: (blocos, numero) => desenharBlocosFolha(doc, blocos, E, largura, numero, imagem),

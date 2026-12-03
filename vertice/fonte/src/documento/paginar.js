@@ -51,7 +51,15 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   el.style.cssText = `margin:0;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
-  if (f.marcador) { const m = doc.createElement('span'); m.setAttribute('data-marcador', ''); m.textContent = f.marcador; m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`; el.appendChild(m); }
+  if (f.marcador) {
+    const m = doc.createElement('span'); m.setAttribute('data-marcador', '');
+    m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`;
+    /* v0.6.112: letra e cor do marcador (rPr do nível) e o alinhamento (lvlJc): centro e direita puxam o número para trás do ponto, como no Word */
+    const t = doc.createElement('span'); t.textContent = f.marcador;
+    if (f.marcadorR) estiloTrecho(t, f.marcadorR);
+    if (f.marcadorJc === 'center' || f.marcadorJc === 'right') { t.style.display = 'inline-block'; t.style.transform = `translateX(${f.marcadorJc === 'center' ? -50 : -100}%)`; }
+    m.appendChild(t); el.appendChild(m);
+  }
   for (const it of p.itens) {
     if (it.tipo === 'texto') {
       const s = doc.createElement('span'); s.textContent = it.texto;
@@ -138,7 +146,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '']) : null;
+    const chave = cache && !textos && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     if (b.tipo === 'p') ({ el, f } = desenharParagrafo(doc, b, E, undefined, imagem, f0));
@@ -149,7 +157,8 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     caixa.appendChild(el);
-    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0 };
+    const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
+    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
     if (chave) cache.set(chave, m);
     return m;
   });
@@ -157,6 +166,22 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
   /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
   for (const m of out) if (m && m.tipo === 'p') m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]);
   return out.filter(Boolean);
+}
+
+/* v0.6.112: número maior que o recuo pendurado ("Etapa II:", "1.a.1."): como no Word, o texto pula para a próxima parada
+   de tabulação padrão (a cada 36 pt da margem), em vez de encostar no número. Devolve a largura nova da caixa do número (pt) ou null. */
+const TAB_PADRAO = 36;
+function larguraDoMarcador(el, f) {
+  if (!f || !f.marcador) return null;
+  const mk = el.querySelector(':scope > [data-marcador]'), t = mk && mk.firstChild;
+  if (!t) return null;
+  const w = t.offsetWidth / PX, x0 = (f.esq || 0) + (f.primeira || 0);
+  const fim = x0 + (f.marcadorJc === 'center' ? w / 2 : f.marcadorJc === 'right' ? 0 : w);
+  if (fim <= (f.esq || 0) + 0.5) return null;
+  const inicio = (Math.floor(fim / TAB_PADRAO) + 1) * TAB_PADRAO;
+  const larg = Math.round((inicio - x0) * 100) / 100;
+  mk.style.minWidth = larg + 'pt';
+  return larg;
 }
 
 const QUEBRA = /<w:br\b[^>]*w:type="page"/;

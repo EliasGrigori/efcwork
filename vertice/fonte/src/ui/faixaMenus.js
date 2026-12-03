@@ -74,9 +74,12 @@ export const MENUS_FAIXA = {
       { id: 'formatar.caixa|palavras', nome: 'Colocar Cada Palavra Em Maiúscula' }, { id: 'formatar.caixa|alternar', nome: 'aLTERNAR mAIÚSC./mINÚSC.' }] },
   /* v0.6.108: Biblioteca de Marcadores e de Numeração, como no Word */
   marcadoresDoc: { nome: 'Marcadores', ic: 'lista', direto: 'formatar.lista', seta: 'Biblioteca de marcadores', dica: 'Marcadores|Põe um marcador em cada parágrafo; na setinha, escolha o desenho.',
-    itens: [{ cab: 'Biblioteca de Marcadores' }, ...MARCAS_DOC.map(([m, nome]) => ({ id: 'formatar.lista|' + m, nome: `${m}   ${nome}` }))] },
+    itens: [{ cab: 'Biblioteca de Marcadores' }, ...MARCAS_DOC.map(([m, nome]) => ({ id: 'formatar.lista|' + m, nome: `${m}   ${nome}` })), '-', 'formatar.novoMarcador'] },
   numeradaDoc: { nome: 'Numeração', ic: 'numerada', direto: 'formatar.numerada', seta: 'Biblioteca de numeração', dica: 'Numeração|Lista 1, 2, 3; na setinha, outros números, recomeçar e definir o valor.',
-    itens: [{ cab: 'Biblioteca de Numeração' }, ...NUMEROS_DOC.map(([fmt, txt, nome]) => ({ id: `formatar.numerada|${fmt}|${txt}`, nome })), '-', 'formatar.listaNiveis', '-', 'formatar.reiniciarNumeracao', 'formatar.valorNumeracao'] },
+    itens: [{ cab: 'Biblioteca de Numeração' }, ...NUMEROS_DOC.map(([fmt, txt, nome]) => ({ id: `formatar.numerada|${fmt}|${txt}`, nome })), '-', 'formatar.listaNiveis', '-', 'formatar.novoFormatoNumero', 'formatar.reiniciarNumeracao', 'formatar.valorNumeracao'] },
+  /* v0.6.112: Lista de Vários Níveis com a setinha, como no Word */
+  niveisDoc: { nome: 'Lista de Vários Níveis', ic: 'numerada', direto: 'formatar.listaNiveis', seta: 'Lista de vários níveis', dica: 'Lista de Vários Níveis|Lista 1 / 1.1 / 1.1.1; na setinha, defina uma lista sua.',
+    itens: [{ cab: 'Biblioteca de Listas' }, { id: 'formatar.listaNiveis', nome: '1.  1.1.  1.1.1.' }, '-', 'formatar.novaListaNiveis'] },
   colarDoc: { nome: 'Colar', ic: 'colar', direto: 'editar.colar', seta: 'Opções de colagem', dica: 'Colar|Cola o que foi copiado; na setinha, cola só o texto.',
     itens: [{ id: 'editar.colar', nome: 'Manter formatação' }, { id: 'editar.colarTexto', nome: 'Manter somente texto' }] },
   espacamentoDoc: { nome: 'Espaçamento', ic: 'n:espacamento', valor: 'valor.espacamento', dica: 'Espaçamento de linha e parágrafo|O espaço entre as linhas e antes ou depois do parágrafo.',

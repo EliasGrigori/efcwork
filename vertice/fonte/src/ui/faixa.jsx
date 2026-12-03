@@ -107,7 +107,7 @@ const FAIXAS = {
         [['cx', 'fonteDoc'], ['cx', 'tamanhoDoc'], 'formatar.aumentarFonte', 'formatar.diminuirFonte', '|', 'formatar.limpar'],
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', 'formatar.tachado', 'formatar.subscrito', 'formatar.sobrescrito', '|', ['menu', 'caixaDoc'], ['menu', 'realceDoc'], ['menu', 'corFonteDoc']]]]] },
       { nome: 'Parágrafo', itens: [['pilha', [
-        [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], 'formatar.listaNiveis', '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
+        [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], ['menu', 'niveisDoc'], '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]], janela: 'formatar.paragrafo' },
       { nome: 'Estilos', itens: [['gm', 'estilosDoc']] },
       { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', 'editar.selecionarTudo']]] }] }, /* v0.6.107 */

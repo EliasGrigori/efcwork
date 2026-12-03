@@ -5,7 +5,7 @@
 import { TextSelection } from 'prosemirror-state';
 import { redo } from 'prosemirror-history';
 import * as F from './formatar.js';
-import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista } from './partesDoc.js';
+import { garantirTitulo, garantirLista, garantirParagrafoLista, comParteNumeracao, idNormal, tipoDaLista, niveisDaLista } from './partesDoc.js';
 import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
 import { esquema, cssDoTrecho } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
@@ -154,7 +154,7 @@ export function criarComandos(ctx) {
   /* v0.6.110 (0.7.0f): Repetir (F4, e Ctrl+Y quando não há o que refazer), como no Word: refaz a última formatação
      no que está escolhido agora. Repete o que muda o texto escolhido; abrir janela, colar ou procurar não. */
   let ultimo = null;
-  const NAO_REPETE = new Set(['formatar.paragrafo', 'formatar.valorNumeracao']);
+  const NAO_REPETE = new Set(['formatar.paragrafo', 'formatar.valorNumeracao', 'formatar.novoMarcador', 'formatar.novoFormatoNumero', 'formatar.novaListaNiveis']);
   const REPETE = (id) => !NAO_REPETE.has(id) && (id.startsWith('formatar.') || id === 'pagina.quebra' || id === 'inserir.paginaBranco');
   function repetir() {
     if (!ctx.view.editable) return true;
@@ -183,6 +183,10 @@ export function criarComandos(ctx) {
     'formatar.numerada': (v) => { if (!v) return lista('numerada'); const [fmt, txt] = v.split('|'); return lista('numerada', { fmt, txt }); },
     'formatar.listaNiveis': () => lista('niveis'),
     'formatar.reiniciarNumeracao': () => reiniciar(1),
+    /* v0.6.112 (fecha a v0.7.0): as três janelas de listas do Word abrem com a lista do cursor */
+    'formatar.novoMarcador': () => { if (ctx.aoJanela) ctx.aoJanela('novoMarcador', { niveis: niveisAtuais('marcadores') }); return true; },
+    'formatar.novoFormatoNumero': () => { if (ctx.aoJanela) ctx.aoJanela('novoNumero', { niveis: niveisAtuais('numerada') }); return true; },
+    'formatar.novaListaNiveis': () => { if (ctx.aoJanela) ctx.aoJanela('novaNiveis', { niveis: niveisAtuais('niveis'), nivel: estado().nivel || 0 }); return true; },
     'formatar.valorNumeracao': () => {
       if (!estado().numId) { if (ctx.aoAviso) ctx.aoAviso('Ponha o cursor num item de uma lista numerada.'); return true; }
       const ns = marcadorAtual().match(/\d+/g);
@@ -244,6 +248,10 @@ export function criarComandos(ctx) {
   /** v0.6.108: o que as janelas devolvem */
   const porParagrafo = (m) => { if (!ctx.view.editable) return false; ultimo = { nome: 'formatar.paragrafo', fazer: () => pars(F.PARAGRAFO(ctx.E(), m)) }; return pars(F.PARAGRAFO(ctx.E(), m)); };
   const porPagina = (valores) => ctx.view.editable && pagina({ valores });
+  /* v0.6.112: a lista do cursor, se for do tipo da janela (senão a janela abre com o padrão do Word) */
+  const niveisAtuais = (tipo) => { const { numId, lista: t } = estado(); return numId && (t === tipo || (tipo === 'numerada' && t === 'niveis')) ? niveisDaLista(ctx.parte('word/numbering.xml'), numId) : null; };
+  /** aplica a lista definida na janela nos parágrafos escolhidos (um passo no Desfazer) */
+  const porListaPropria = (tipo, niveis) => { if (!ctx.view.editable) return false; return lista(tipo, { niveis }); };
   const definirValor = ({ modo, valor }) => (modo === 'continuar' ? continuarAnterior() : reiniciar(Math.max(0, Math.round(valor) || 1)));
   /** Ctrl+clique fora de link escolhe a frase (como no Word) */
   function frase(pos, ev) {
@@ -351,5 +359,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, frase };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, frase };
 }

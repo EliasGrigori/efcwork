@@ -23,3 +23,27 @@ export const REALCES = { yellow: '#ffff00', green: '#00ff00', cyan: '#00ffff', m
 export const MARCAS_DOC = [['•', 'Ponto'], ['○', 'Círculo'], ['■', 'Quadrado'], ['◆', 'Losango'], ['➢', 'Seta'], ['✓', 'Visto'], ['–', 'Traço']];
 export const NUMEROS_DOC = [['decimal', '%1.', '1.  2.  3.'], ['decimal', '%1)', '1)  2)  3)'], ['upperRoman', '%1.', 'I.  II.  III.'], ['upperLetter', '%1.', 'A.  B.  C.'],
   ['lowerLetter', '%1)', 'a)  b)  c)'], ['lowerLetter', '%1.', 'a.  b.  c.'], ['lowerRoman', '%1.', 'i.  ii.  iii.']];
+
+/* número de um nível da lista no formato do Word (1, a, i, A, I, 01) */
+export const romano = (n) => [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce((s, [v, l]) => { while (n >= v) { s += l; n -= v; } return s; }, '');
+const letra = (n) => { const k = Math.max(1, n); return String.fromCharCode(97 + ((k - 1) % 26)).repeat(Math.ceil(k / 26)); };
+export function numeroNo(n, fmt) {
+  switch (fmt) {
+    case 'lowerLetter': return letra(n);
+    case 'upperLetter': return letra(n).toUpperCase();
+    case 'lowerRoman': return romano(n);
+    case 'upperRoman': return romano(n).toUpperCase();
+    case 'decimalZero': return n < 10 ? '0' + n : String(n);
+    default: return String(n);
+  }
+}
+
+/* v0.6.112 (fecha a v0.7.0): janelas Definir Novo Marcador, Novo Formato de Número e Nova Lista de Vários Níveis */
+export const ESTILOS_NUMERO = [['decimal', '1, 2, 3, ...'], ['upperRoman', 'I, II, III, ...'], ['lowerRoman', 'i, ii, iii, ...'], ['upperLetter', 'A, B, C, ...'], ['lowerLetter', 'a, b, c, ...'], ['decimalZero', '01, 02, 03, ...']];
+export const SIMBOLOS_MARCADOR = ['•', '○', '■', '□', '◆', '◇', '▪', '▫', '●', '◦', '➢', '➤', '►', '▸', '→', '⇒', '✓', '✔', '✗', '★', '☆', '♦', '–', '—', '·', '¤', '§', '❖', '❑', '✱'];
+export const ALINHAMENTOS_LISTA = [['left', 'Esquerda'], ['center', 'Centralizado'], ['right', 'Direita']];
+/** o texto que aparece no lugar do número, com os números de cada nível (ex.: "Etapa %1:" e [3] = "Etapa 3:") */
+export const rotuloDoNivel = (txt, niveis, conta) => String(txt || '').replace(/%(\d)/g, (_, d) => numeroNo(conta[d - 1] || 1, (niveis[d - 1] || {}).fmt || 'decimal'));
+/** a lista de vários níveis padrão do Word (1. / 1.1. / 1.1.1.), em twips */
+export const NIVEIS_PADRAO = () => Array.from({ length: 9 }, (_, i) => ({ fmt: 'decimal', txt: Array.from({ length: i + 1 }, (_, k) => `%${k + 1}`).join('.') + '.', jc: 'left',
+  esq: [360, 792, 1224, 1728, 2232, 2736, 3240, 3744, 4320][i], pend: [360, 432, 504, 648, 792, 936, 1080, 1224, 1440][i] }));

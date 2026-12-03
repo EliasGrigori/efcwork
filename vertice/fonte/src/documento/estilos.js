@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (prova 1, 02/12/2026): o formato de cada parágrafo e de cada trecho, como o Word calcula.
    Ordem do Word: padrões do documento (docDefaults), o estilo do parágrafo (com os estilos em que ele se baseia),
    a numeração, e por cima o que está escrito no próprio parágrafo ou trecho. Medidas em pontos (pt). */
+import { numeroNo } from './listasDoc.js';
 import { arvore, filho, filhos, em } from '../planilha/xlsx/xmlArvore.js';
 
 const tw = (v) => (v == null ? null : Number(v) / 20);
@@ -63,19 +64,8 @@ function aplicarR(o, rPr, tema) {
   return o;
 }
 
-/* número de um nível da lista no formato do Word (1, a, i, A, I, 01) */
-const romano = (n) => [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce((s, [v, l]) => { while (n >= v) { s += l; n -= v; } return s; }, '');
-const letra = (n) => { const k = Math.max(1, n); return String.fromCharCode(97 + ((k - 1) % 26)).repeat(Math.ceil(k / 26)); };
-export function numeroNo(n, fmt) {
-  switch (fmt) {
-    case 'lowerLetter': return letra(n);
-    case 'upperLetter': return letra(n).toUpperCase();
-    case 'lowerRoman': return romano(n);
-    case 'upperRoman': return romano(n).toUpperCase();
-    case 'decimalZero': return n < 10 ? '0' + n : String(n);
-    default: return String(n);
-  }
-}
+/* v0.6.112: numeroNo mudou para listasDoc.js (as janelas de listas mostram a prévia sem carregar o editor) */
+export { numeroNo } from './listasDoc.js';
 /* marcador: as letras das fontes de símbolo (Symbol, Wingdings) viram o desenho comum mais parecido */
 const marca = (t) => { const c = t ? t.codePointAt(0) : 0; if (!c || (c >= 0xf000 && c <= 0xf0ff)) return '•'; return t === 'o' ? '◦' : t === '§' ? '▪' : t; };
 
@@ -140,6 +130,10 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
           const fmt = em(lv, 'numFmt')?.a.val, txt = em(lv, 'lvlText')?.a.val || '';
           p.marcador = fmt === 'bullet' ? marca(txt) : txt.replace(/%(\d)/g, (_, d) => numeroNo(cont[d - 1] ?? inicio(d - 1), em(doNivel(d - 1), 'numFmt')?.a.val));
           p.lista = fmt === 'bullet' ? 'marcadores' : 'numero';
+          /* v0.6.112: a letra, a cor e o negrito do número ou do marcador (rPr do nível) e o alinhamento dele (lvlJc) */
+          const lrPr = filho(lv, 'rPr');
+          p.marcadorR = lrPr ? aplicarR({ ...r }, lrPr, fontesTema) : null;
+          p.marcadorJc = em(lv, 'lvlJc')?.a.val || 'left';
         }
       }
       return { p, r, rMarca };
