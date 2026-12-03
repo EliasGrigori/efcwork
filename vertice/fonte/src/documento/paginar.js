@@ -4,7 +4,7 @@
       linhas órfãs e viúvas, quebra de página antes; tabela quebra entre linhas da tabela;
    3. monta as folhas para ver: cabeçalho, corpo e rodapé, com o número da página.
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
-import { familiaCss, lerPagina } from './estilos.js';
+import { POSICAO_K, familiaCss, lerPagina } from './estilos.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 
@@ -27,12 +27,15 @@ function linhaSimples(doc, fonte, pt) {
 
 function estiloTrecho(el, r) {
   el.style.fontFamily = familiaCss(r.fonte);
-  el.style.fontSize = r.pt + 'pt';
+  el.style.fontSize = (r.posicao ? r.pt * POSICAO_K : r.pt) + 'pt';
   if (r.negrito) el.style.fontWeight = '700';
   if (r.italico) el.style.fontStyle = 'italic';
-  if (r.sublinhado) el.style.textDecoration = 'underline';
+  const deco = [r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ');
+  if (deco) el.style.textDecoration = deco;
   if (r.cor) el.style.color = r.cor;
   if (r.caps) el.style.textTransform = 'uppercase';
+  if (r.posicao) el.style.verticalAlign = r.posicao; /* v0.6.105: subscrito e sobrescrito */
+  if (r.realce) el.style.backgroundColor = r.realce;
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
@@ -162,7 +165,16 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     return m;
   });
   caixa.remove();
+  /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
+  for (const m of out) if (m && m.tipo === 'p') m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]);
   return out.filter(Boolean);
+}
+
+const QUEBRA = /<w:br\b[^>]*w:type="page"/;
+export function terminaEmQuebra(b) {
+  if (!b || b.tipo !== 'p') return false;
+  const k = b.itens.findIndex((it) => it.tipo === 'ilha' && QUEBRA.test(it.bruto));
+  return k >= 0 && b.itens.slice(k + 1).every((it) => (it.tipo === 'texto' ? !it.texto : !it.texto && !/<w:t[ >]/.test(it.bruto)));
 }
 
 /** distribui as linhas nas folhas. opcoes.antesNoTopo: o Word tira o espaço antes no alto da folha? */
@@ -191,6 +203,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   for (let k = 0; k < medidas.length; k++) {
     const m = medidas[k], f = m.f || {};
     quebrou = false;
+    if (ant && ant.quebraDepois) { if (y > 0 || folha().length) nova(); quebrou = true; }
     if (f.quebraAntes && y > 0) { nova(); quebrou = true; }
     let g = vao(m, ant);
     const tudo = g + total(m);

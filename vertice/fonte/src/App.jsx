@@ -494,7 +494,7 @@ export function App() {
     const cmd = PorId[id];
     if (!cmd) return semPermissao(id, ficha);
     if (id === 'editar.historico') return aberto && (podeDesfazer(aberto.h) || podeRefazer(aberto.h)) ? '' : 'Nada no histórico ainda';
-    if (mod === 'planilha' && cmd.acao === 'quadro.editar') return semPermissao('planilha.editar', ficha);
+    if ((mod === 'planilha' || mod === 'docx') && cmd.acao === 'quadro.editar') return semPermissao('planilha.editar', ficha);
     if (id === 'editar.desfazer') return aberto && podeDesfazer(aberto.h) ? '' : 'Nada para desfazer';
     if (id === 'editar.refazer') return aberto && podeRefazer(aberto.h) ? '' : 'Nada para refazer';
     if (id === 'arquivo.novo' && !mod) return '';

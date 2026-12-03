@@ -8,7 +8,10 @@ import './documento.css';
 
 const PT = 4 / 3;
 
-function Folhas({ ed, n }) {
+/* v0.6.105: zoom do Exibir (como o do Word): 'auto' cabe na largura no celular e fica em 100% no PC */
+const ZOOMS = [50, 75, 100, 125, 150, 200];
+
+function Folhas({ ed, n, geo }) {
   const ref = useRef(null);
   useEffect(() => {
     const caixa = ref.current;
@@ -25,7 +28,7 @@ function Folhas({ ed, n }) {
       f.append(c, r);
       caixa.appendChild(f);
     }
-  }, [ed, n]);
+  }, [ed, n, geo]);
   return <div ref={ref} aria-hidden="true" />;
 }
 
@@ -36,6 +39,9 @@ export function Documento({ arquivo, cx }) {
   const [ed, setEd] = useState(null);
   const [n, setN] = useState(1);
   const [escala, setEscala] = useState(1);
+  const [geo, setGeo] = useState(0);
+  const [zoom, setZoom] = useState('auto');
+  const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const area = useRef(null);
   const ultimo = useRef(c && c.corpo);
   const edRef = useRef(null);
@@ -50,9 +56,11 @@ export function Documento({ arquivo, cx }) {
     import('./editor.js').then((m) => {
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
-        aoMudar: (corpo) => { ultimo.current = corpo; cxRef.current.aplicar({ 'conteudo.corpo': corpo }, 'Texto'); },
+        aoMudar: (corpo, partes) => { ultimo.current = corpo; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); cxRef.current.setStatus({ documento: info }); },
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); },
+        aoAtalho: (id) => cxRef.current.executar(id),
+        aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
       });
       e.vao = m.VAO;
       edRef.current = e;
@@ -62,13 +70,13 @@ export function Documento({ arquivo, cx }) {
   }, [novo, arquivo.ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* o corpo mudou por fora (desfazer do app, linha do tempo, outra aba): o editor recebe o novo */
-  useEffect(() => { if (ed && novo && c.corpo !== ultimo.current) { ultimo.current = c.corpo; ed.trocar(c.corpo); } }, [ed, novo, c && c.corpo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ed && novo && c.corpo !== ultimo.current) { ultimo.current = c.corpo; ed.trocar(c.corpo, c.partes); } }, [ed, novo, c && c.corpo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado]);
 
   useEffect(() => {
     const exportar = async () => {
       if (edRef.current) edRef.current.descarregar();
-      const atual = edRef.current ? { ...c, corpo: edRef.current.corpo() } : c;
+      const atual = edRef.current ? { ...c, partes: edRef.current.partes(), corpo: edRef.current.corpo() } : c;
       const bytes = await docxDoConteudo(atual);
       baixar(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), String(arquivo.ficha.nome || 'documento').replace(/[\\/:*?"<>|]/g, '_') + '.docx');
       cxRef.current.avisar('Documento salvo como Word (.docx). O que o Vértice ainda não edita foi junto, como veio.', { ic: 'check' });
@@ -77,9 +85,23 @@ export function Documento({ arquivo, cx }) {
       trata: (id) => {
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
         if (id === 'arquivo.salvar') { if (edRef.current) edRef.current.descarregar(); return false; }
-        return false;
+        /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
+        if (id === 'exibir.zoom100') { setZoom(100); return true; }
+        if (id === 'exibir.umaPagina') { setZoom('pagina'); return true; }
+        if (id === 'exibir.larguraPagina') { setZoom('largura'); return true; }
+        if (id.startsWith('exibir.zoom')) {
+          const v = id.split('|')[1] || 'mais', atual = Math.round(escalaRef.current * 100);
+          setZoom(v === 'mais' ? (ZOOMS.find((z) => z > atual) || 500) : v === 'menos' ? ([...ZOOMS].reverse().find((z) => z < atual) || 10) : /^\d+$/.test(v) ? Number(v) : v);
+          return true;
+        }
+        return edRef.current ? edRef.current.comando(id) : false;
       },
-      ligado: () => undefined,
+      ligado: (id) => {
+        if (id === 'valor.zoomDoc') return typeof zoomRef.current === 'number' ? String(zoomRef.current) : zoomRef.current;
+        if (id === 'exibir.umaPagina') return zoomRef.current === 'pagina';
+        if (id === 'exibir.larguraPagina') return zoomRef.current === 'largura';
+        return edRef.current ? edRef.current.ligado(id) : undefined;
+      },
     });
     const sair = (ev) => { if ((ev.type === 'pagehide' || document.visibilityState === 'hidden') && edRef.current) edRef.current.descarregar(); };
     addEventListener('pagehide', sair); document.addEventListener('visibilitychange', sair);
@@ -90,19 +112,24 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     const a = area.current;
     if (!a || !ed) return undefined;
-    const ajustar = () => setEscala(Math.min(1, Math.max(0.3, (a.clientWidth - 24) / (ed.geometria.pag.largura * PT))));
+    const ajustar = () => {
+      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24) / (pag.largura * PT);
+      const e = zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
+      setEscala(Math.min(5, Math.max(0.1, e)));
+    };
     ajustar();
     const ro = new ResizeObserver(ajustar); ro.observe(a);
     return () => ro.disconnect();
-  }, [ed]);
+  }, [ed, zoom, geo]);
+  const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
   const alturaTotal = g ? n * (g.pag.altura + ed.vao) - ed.vao : 842;
   return (
     <div ref={area} className="sup sup-docx dc-area" data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div className="dc-moldura" style={g ? { width: g.pag.largura * PT * escala, height: alturaTotal * PT * escala } : undefined}>
-      <div className="dc-papel" style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala < 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0' } : { width: 794, height: 1123 }}>
-        {ed && <Folhas ed={ed} n={n} />}
+      <div className="dc-papel" style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0' } : { width: 794, height: 1123 }}>
+        {ed && <Folhas ed={ed} n={n} geo={geo} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: g.pag.esq * PT, top: g.topo * PT, width: g.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>

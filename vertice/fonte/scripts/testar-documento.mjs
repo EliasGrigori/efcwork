@@ -103,6 +103,7 @@ await caso('editar e Salvar como Word: o texto novo vai e as ilhas voltam iguais
   await alvo.click({ position: { x: 2, y: 6 } }); await p.keyboard.press('Home');
   await p.keyboard.type('(revisado) ');
   await espera(900);
+  await p.click('.tab:has-text("Arquivo")'); /* v0.6.105: o Documento tem outras abas; o Salvar como Word fica na Arquivo */
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-cmd="arquivo.exportarWord"]')]);
   const bytes = new Uint8Array(readFileSync(await dl.path()));
   const novo = await lerDocx(bytes), orig = await lerDocx(new Uint8Array(readFileSync(POP)));

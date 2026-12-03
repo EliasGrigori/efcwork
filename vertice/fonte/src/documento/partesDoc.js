@@ -1,0 +1,123 @@
+/* Vértice Docs · Documento (v0.6.105, 2ª parte da v0.7.0): estilos e listas que o documento precisa ter.
+   Um .docx só traz os estilos e as listas que usa. Quando a pessoa pede "Título 1" ou "Numeração" num arquivo que não tem,
+   o Vértice acrescenta a definição (como o Word faz) em word/styles.xml e word/numbering.xml, sem mexer no que já estava. */
+const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+
+/** estilo de título do Word (o mesmo do documento em branco do Vértice) */
+export const estiloTitulo = (n, id = 'Ttulo' + n) => {
+  const [pt, antes] = [[16, 240], [13, 40], [12, 40]][n - 1];
+  return `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="0"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:hAnsiTheme="majorHAnsi"/><w:color w:val="2F5496"/><w:sz w:val="${pt * 2}"/></w:rPr></w:style>`;
+};
+
+/** os estilos de parágrafo do arquivo: [{ id, nome }] (nome é o interno do Word: "Normal", "heading 1"...) */
+export function estilosDoArquivo(xml) {
+  return [...String(xml || '').matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)]
+    .filter((m) => /w:type="paragraph"/.test(m[1]))
+    .map((m) => ({ id: (/w:styleId="([^"]*)"/.exec(m[1]) || [])[1], nome: (/<w:name w:val="([^"]*)"/.exec(m[2]) || [])[1] || '', padrao: /w:default="(1|true)"/.test(m[1]) }));
+}
+
+/** id do estilo Normal (o padrão do arquivo) */
+export function idNormal(xml) {
+  const ls = estilosDoArquivo(xml);
+  return (ls.find((s) => s.padrao) || ls.find((s) => s.nome.toLowerCase() === 'normal') || { id: 'Normal' }).id;
+}
+
+/** o estilo Título n existe? senão, acrescenta. Devolve { xml, id } */
+export function garantirTitulo(xml, n) {
+  const ls = estilosDoArquivo(xml);
+  const tem = ls.find((s) => s.nome.toLowerCase() === 'heading ' + n);
+  if (tem) return { xml, id: tem.id };
+  const ids = new Set(ls.map((s) => s.id));
+  let id = 'Ttulo' + n, k = 1;
+  while (ids.has(id)) id = 'Ttulo' + n + '_' + k++;
+  const base = xml && /<\/w:styles>/.test(xml) ? xml : CAB + `<w:styles ${W}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`;
+  /* o Título se baseia no Normal do arquivo, qualquer que seja o id dele */
+  return { xml: base.replace(/<\/w:styles>\s*$/, estiloTitulo(n, id).replace('w:basedOn w:val="Normal"', `w:basedOn w:val="${idNormal(base)}"`) + '</w:styles>'), id };
+}
+
+/** o estilo "Parágrafo da Lista" (List Paragraph): o Word põe nele o parágrafo Normal que vira lista (recuo e sem espaço entre os itens) */
+export function garantirParagrafoLista(xml) {
+  const ls = estilosDoArquivo(xml);
+  const tem = ls.find((s) => s.nome.toLowerCase() === 'list paragraph');
+  if (tem) return { xml, id: tem.id };
+  const ids = new Set(ls.map((s) => s.id));
+  let id = 'PargrafodaLista', k = 1;
+  while (ids.has(id)) id = 'PargrafodaLista_' + k++;
+  const base = xml && /<\/w:styles>/.test(xml) ? xml : CAB + `<w:styles ${W}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`;
+  const def = `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="List Paragraph"/><w:basedOn w:val="${idNormal(base)}"/><w:uiPriority w:val="34"/><w:qFormat/><w:pPr><w:ind w:left="720"/><w:contextualSpacing/></w:pPr></w:style>`;
+  return { xml: base.replace(/<\/w:styles>\s*$/, def + '</w:styles>'), id };
+}
+
+/* ---------- listas ---------- */
+const MARCAS = ['•', '◦', '▪'];
+const NUMS = ['decimal', 'lowerLetter', 'lowerRoman'];
+function nivel(tipo, i) {
+  if (tipo === 'marcadores') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${MARCAS[i % 3]}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
+  if (tipo === 'numerada') return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${NUMS[i % 3]}"/><w:lvlText w:val="%${i + 1}."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
+  /* vários níveis (1 / 1.1 / 1.1.1), como a lista "1. 1.1. 1.1.1." da biblioteca do Word */
+  const txt = Array.from({ length: i + 1 }, (_, k) => `%${k + 1}`).join('.') + '.';
+  const esq = [360, 792, 1224, 1728, 2232, 2736, 3240, 3744, 4320][i], pend = [360, 432, 504, 648, 792, 936, 1080, 1224, 1440][i];
+  return `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="${txt}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${esq}" w:hanging="${pend}"/></w:pPr></w:lvl>`;
+}
+const NOME_LISTA = { marcadores: 'Vertice Marcadores', numerada: 'Vertice Numeracao', niveis: 'Vertice Niveis' };
+const maior = (xml, re) => Math.max(0, ...[...xml.matchAll(re)].map((m) => Number(m[1]) || 0));
+
+/** que tipo de lista é o numId (marcadores, numerada, niveis ou null), olhando o nível 0 */
+export function tipoDaLista(xml, numId) {
+  if (!xml || !numId || numId === '0') return null;
+  const num = new RegExp(`<w:num w:numId="${numId}"[^>]*>[\\s\\S]*?<w:abstractNumId w:val="(\\d+)"`).exec(xml);
+  if (!num) return null;
+  const abs = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="${num[1]}"[^>]*>([\\s\\S]*?)</w:abstractNum>`).exec(xml);
+  if (!abs) return null;
+  const nome = (/<w:name w:val="([^"]*)"/.exec(abs[1]) || [])[1];
+  const achado = Object.entries(NOME_LISTA).find(([, v]) => v === nome);
+  if (achado) return achado[0];
+  const lv0 = (/<w:lvl w:ilvl="0"[^>]*>([\s\S]*?)<\/w:lvl>/.exec(abs[1]) || [])[1] || '';
+  const lv1 = (/<w:lvl w:ilvl="1"[^>]*>([\s\S]*?)<\/w:lvl>/.exec(abs[1]) || [])[1] || '';
+  if (/<w:numFmt w:val="bullet"/.test(lv0)) return 'marcadores';
+  return /%1\.%2/.test(lv1) ? 'niveis' : 'numerada';
+}
+
+/** a lista do tipo existe no numbering.xml? senão, acrescenta. Devolve { xml, numId }. reiniciar: uma "num" nova que volta a contar do 1 */
+export function garantirLista(xml, tipo, { reiniciarDe = null } = {}) {
+  let x = xml && /<\/w:numbering>/.test(xml) ? xml : CAB + `<w:numbering ${W}></w:numbering>`;
+  let absId = null;
+  if (reiniciarDe) absId = (new RegExp(`<w:num w:numId="${reiniciarDe}"[^>]*>[\\s\\S]*?<w:abstractNumId w:val="(\\d+)"`).exec(x) || [])[1] || null;
+  if (!absId) {
+    const nome = NOME_LISTA[tipo];
+    const tem = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="(\\d+)"[^>]*>(?:(?!</w:abstractNum>)[\\s\\S])*?<w:name w:val="${nome}"`).exec(x);
+    if (tem) absId = tem[1];
+    else {
+      absId = String(maior(x, /w:abstractNumId="(\d+)"/g) + 1);
+      const abs = `<w:abstractNum w:abstractNumId="${absId}"><w:multiLevelType w:val="${tipo === 'niveis' ? 'multilevel' : 'hybridMultilevel'}"/><w:name w:val="${nome}"/>${Array.from({ length: 9 }, (_, i) => nivel(tipo, i)).join('')}</w:abstractNum>`;
+      /* abstractNum vem antes de todos os num (ordem do Word) */
+      const primeiroNum = x.search(/<w:num\s/);
+      x = primeiroNum >= 0 ? x.slice(0, primeiroNum) + abs + x.slice(primeiroNum) : x.replace(/<w:numIdMacAtCleanup\b|<\/w:numbering>/, (m) => abs + m);
+    }
+    if (!reiniciarDe) {
+      const usa = new RegExp(`<w:num w:numId="(\\d+)"[^>]*>\\s*<w:abstractNumId w:val="${absId}"\\s*/>\\s*</w:num>`).exec(x);
+      if (usa) return { xml: x, numId: usa[1] };
+    }
+  }
+  const numId = String(maior(x, /<w:num w:numId="(\d+)"/g) + 1);
+  const num = `<w:num w:numId="${numId}"><w:abstractNumId w:val="${absId}"/>${reiniciarDe ? '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>' : ''}</w:num>`;
+  x = x.replace(/<w:numIdMacAtCleanup\b|<\/w:numbering>/, (m) => num + m);
+  return { xml: x, numId };
+}
+
+/** documento sem word/numbering.xml: põe a parte, a ligação (rels) e o tipo ([Content_Types].xml) */
+export function comParteNumeracao(partes) {
+  if (partes.some((p) => p.nome === 'word/numbering.xml')) return partes;
+  const out = partes.map((p) => {
+    if (p.nome === 'word/_rels/document.xml.rels' && p.texto != null && !/relationships\/numbering"/.test(p.texto)) {
+      const id = 'rId' + (maior(p.texto, /Id="rId(\d+)"/g) + 1);
+      return { ...p, texto: p.texto.replace('</Relationships>', `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`) };
+    }
+    if (p.nome === '[Content_Types].xml' && p.texto != null && !/\/word\/numbering\.xml/.test(p.texto)) {
+      return { ...p, texto: p.texto.replace('</Types>', '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>') };
+    }
+    return p;
+  });
+  return [...out, { nome: 'word/numbering.xml', texto: CAB + `<w:numbering ${W}></w:numbering>` }];
+}
