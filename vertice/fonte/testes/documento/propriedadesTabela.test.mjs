@@ -67,3 +67,11 @@ test('excluir células: deslocar para a esquerda e para cima; a célula do fim f
   r = deslocarCelulas(em(st, cs[0], cs[1]), 'esquerda'); /* A1 e B1 */
   assert.deepEqual(linhas(st.apply(r.tr)), ['C1||', 'A2|B2|C2', 'A3|B3|C3']);
 });
+
+/* v0.6.123: a caneta das bordas (estilo, espessura, cor) */
+import { comBordas } from '../../src/documento/estilosTabela.js';
+test('caneta: Bordas com estilo, espessura e cor; sem caneta, a linha simples de ½ pt de antes', () => {
+  assert.equal(comBordas('<w:tcPr></w:tcPr>', { top: true }, { val: 'dashed', sz: 12, cor: 'C00000' }), '<w:tcPr><w:tcBorders><w:top w:val="dashed" w:sz="12" w:space="0" w:color="C00000"/></w:tcBorders></w:tcPr>');
+  assert.equal(comBordas('<w:tcPr></w:tcPr>', { left: true }), '<w:tcPr><w:tcBorders><w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>');
+  assert.match(comBordas('<w:tcPr></w:tcPr>', { top: true, bottom: 'nil' }, { val: 'double', sz: 6 }), /<w:top w:val="double" w:sz="6"[^>]*w:color="auto"\/><w:bottom w:val="nil"\/>/);
+});
