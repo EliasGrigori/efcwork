@@ -16,7 +16,7 @@ const arColetas = k => (typeof agAtivas === 'function' ? agAtivas() : []).filter
 const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio });
 /* o lote de uma remessa (campo ou água) e o nome de cada amostra */
 const remLote = k => remAgua(k) ? arColetas(k).map(arAmostra) : coLote(k);
-const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c);
+const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c && c.talhaoEnviado ? Object.assign({}, c, { talhao: c.talhaoEnviado }) : c); /* v0.6.75 */
 
 /* v0.6.55: o Enviar de Coletas leva as de água (coletas.js) e as remessas de água entram em Coletas › Envio › Remessas */
 const arNaoEnviadas = () => (typeof agAtivas === 'function' ? agAtivas() : []).filter(c => !c.envio && !coRetroPend(c.id, 'sv2_aguacol')) /* revisor: a que espera a confirmação do envio retroativo não volta a aparecer */.sort((a, b) => String(a.data).localeCompare(String(b.data)) || cmpTxt(a.pontoNome, b.pontoNome));

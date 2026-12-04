@@ -110,7 +110,7 @@ function ptResumoEnvio(k, dd, d) {
   tx('usuario.nome', S.user && S.user.nome); o['hoje.data'] = hojeISO(); o['hoje.hora'] = new Date().toTimeString().slice(0, 5);
   if (d) { tx('doc.codigo', d.codigo); if (d.rev) o['doc.rev'] = d.rev; }
   if (l.length) o['amostras[]'] = l.slice(0, 200).map((c, n) => { const r = { n: n + 1 }, p = (k2, v) => { v = String(v == null ? '' : v).trim(); if (v) r[k2] = v.slice(0, 120); };
-    r._id = c.id; p('identificacao', c.identificacao || c.identif || remNomeAm(c)); if (/^\d{4}-\d{2}-\d{2}/.test(c.data || '')) r.data = String(c.data).slice(0, 10); p('analise', c.analiseNome || c.sigla); p('ponto', remNomeAm(c)); p('talhao', c.talhao); p('produto', c.cultura);
+    r._id = c.id; p('identificacao', c.identificacao || c.identif || remNomeAm(c)); if (/^\d{4}-\d{2}-\d{2}/.test(c.data || '')) r.data = String(c.data).slice(0, 10); p('analise', c.analiseNome || c.sigla); p('ponto', remNomeAm(c)); p('talhao', c.talhaoEnviado || c.talhao); p('produto', c.cultura);
     /* v0.6.45 (dicionário 2): mais dados de cada amostra, para ele escolher a coluna no Vértice */
     if (/^\d{2}:\d{2}$/.test(c.hora || '')) r.hora = c.hora; p('material', ptMaterial(c.tipo)); if (c.prof && c.prof !== 'N/A') p('profundidade', c.prof); p('estadio', c.estadio); p('coletor', c.coletor); p('os', c.os); p('obs', c.obs); return r; });
   /* v0.6.45: com grupos, guarda as folhas (uma por material + análise) para o pedido; o _id só serve para separar as amostras */

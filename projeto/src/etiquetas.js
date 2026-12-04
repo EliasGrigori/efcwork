@@ -21,7 +21,7 @@ function etDados(c) {
   const cp = c.tipo === 'COMPOSTO', tr = v => (v == null || v === '' ? '-' : String(v));
   /* o cabeçalho fica escrito no próprio modelo do Vértice (ITEM 277); a observação vem da amostra, no Cwork (ITEM 279) */
   return {
-    material: c.tipo === 'NEMATOIDE' ? 'SOLO + RAIZ' : c.tipo, analise: tr(c.analiseNome), cultura: tr(cult), variedade: tr(vari), talhao: tr(c.talhao || c.loteComp),
+    material: c.tipo === 'NEMATOIDE' ? 'SOLO + RAIZ' : c.tipo, analise: tr(c.analiseNome), cultura: tr(cult), variedade: tr(vari), talhao: tr(c.talhaoEnviado || c.talhao || c.loteComp),
     profundidade: tr(c.prof), data: c.data || '-', responsavel: tr(c.coletor), estadio: tr(c.estadio), obs: tr(cp ? (c.dadosCompl || c.obs) : c.obs), semana: tr(c.semana),
     laboratorio: tr(c.lab), identificacao: cp ? (c.identif || 'COMPOSTO') : (c.identificacao || (String(cult || '') + ' ' + (c.maturacao || '')).trim() || '-'),
     fertilizante: tr(c.fertilizante), fabricacao: c.dataFabr || '-', rastreabilidade: tr(c.rastreabilidade), hora: tr(c.hora), os: tr(c.os)

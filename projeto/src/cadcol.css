@@ -11,3 +11,6 @@
 .ml-cel .bt.ml-ir{width:32px;height:32px;min-height:32px} /* na tabela, do tamanho da linha; no detalhe, igual aos outros ícones do cabeçalho */
 .bt.ml-ir svg{width:20px;height:20px}
 @media (pointer:coarse){.ml-cel .bt.ml-ir{width:36px;height:36px;min-height:36px}}
+/* v0.6.75 · "Trocar" ao lado do código: mesma linha e mesma altura do campo */
+.tc-qr .bt{height:var(--campo);flex:none}
+#tc-res{display:flex;flex-direction:column;gap:8px}

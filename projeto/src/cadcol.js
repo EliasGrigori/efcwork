@@ -62,7 +62,7 @@ function ccTela(t) {
     fazendas: [{ k: 'nm', rot: 'Fazenda', v: x => x.nome || x.prefixo, cls: 'forte' }, { k: 'un', rot: 'Unidade', v: x => x.unidade === 'filial' ? 'Filial' : 'Matriz' }, { k: 'cid', rot: 'Cidade', v: x => [x.cidade, x.uf].filter(Boolean).join(' · ') },
       { k: 'nt', rot: 'Talhões', tipo: 'num', v: x => (S.talhoes || []).filter(t => t.ativo !== false && (pgPartes(t.codigo) || {}).prefixo === x.prefixo).length }, { k: 'st', rot: 'Situação', v: ccSit, html: ccPill }]
   }[v];
-  const busca = { talhoes: x => [x.codigo, x.pivo, x.cultura, x.variedade].join(' '), analises: x => [x.nome, x.sigla, x.lab, CC_MAT_TXT(x.tipo)].join(' '), labs: x => [x.nome, x.cid].join(' '), tipos: x => x.nome, fazendas: x => [x.nome, x.cidade].join(' ') }[v];
+  const busca = { talhoes: x => [x.codigo, x.pivo, x.cultura, x.variedade].concat(tcAntes(x).map(a => a.cod)).join(' '), analises: x => [x.nome, x.sigla, x.lab, CC_MAT_TXT(x.tipo)].join(' '), labs: x => [x.nome, x.cid].join(' '), tipos: x => x.nome, fazendas: x => [x.nome, x.cidade].join(' ') }[v];
   return h + tbHTML(Object.assign(base, { cols: cols, busca: busca }));
 }
 
@@ -85,7 +85,7 @@ function ccGaveta(v, id) {
   if (v === 'talhoes') { const f = pgFazenda(x.codigo), tp = ccTipos();
     tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'sem fazenda para o prefixo ' + ((pgPartes(x.codigo) || {}).prefixo || '')], ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
       ['Pontos por ha', [['SOLO', 'ptsSolo', 'Solo'], ['FOLHA', 'ptsFolha', 'Folha'], ['FRUTA VERDE', 'ptsFruta', 'Fruta']].map(p => p[2] + ' ' + (ccPts(x, p[1]) || ((tp.find(y => y.nome === p[0]) || {}).pontosPorHa || '—') + ' (do tipo)')).join(' · ')],
-      ['Amostras', String((S.coletas || []).filter(c => c.talhao === x.codigo).length) + ' carregadas'], ['Situação', ccSit(x) + ccMot(x)]]; }
+      ['Amostras', String((S.coletas || []).filter(c => c.talhao === x.codigo).length) + ' carregadas'], ['Situação', ccSit(x) + ccMot(x)], ['Código anterior', tcAntes(x).map(a => a.cod + ' (até ' + fmtD(a.ate) + ')').join(', ')]]; av = tcAvisoHTML(x); /* v0.6.75 */ }
   else if (v === 'analises') { tit = x.nome; rows = [['Material', CC_MAT_TXT(x.tipo)], ['Sigla', x.sigla], ['Laboratório', x.lab], ['Valor', brl(x.valor) + (x.rev ? ' · preço nº ' + (x.rev + 1) : '')], ['Situação', ccSit(x) + ccMot(x)]]; }
   else if (v === 'labs') { ico = 'predio'; tit = x.nome; const i = x.info;
     rows = [['Razão social', i.nome], ['CNPJ', i.cnpj], ['Endereço', i.end], ['Bairro', i.bairro], ['Cidade', x.cid], ['CEP', i.cep], ['Contato', i.contato], ['Prazo do laudo', (x.prazo || CO_LAUDO_PADRAO) + ' dias' + (x.prazo ? '' : ' (padrão)')], ['Etiqueta da fruta', x.modelo === 'completa' ? 'Completa (cultura + talhão + sigla)' : 'Simples (cultura + maturação)'], ['Análises ativas', String(x.nAn)], ['Situação', ccSit(x) + ccMot(x)]];
@@ -134,7 +134,7 @@ function ccEndLe(f) {
 LC_FORM.ccEd = f => {
   const novo = !f.id, v = f.v, dois = h => '<div class="fm-g cl-fm2">' + h + '</div>'; let c = lcMsg(), tit = '';
   if (v === 'talhoes') { tit = novo ? 'Novo talhão' : 'Editar ' + f.codigo; const tl = S.talhoes || [];
-    c += apPasso(1, 'O talhão') + mlPerguntaHTML(f) + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : ccFixo('Código', f.codigo)) + (f.mparte ? ccFixo('Pivô', f.pivo) : lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo))))) +
+    c += apPasso(1, 'O talhão') + mlPerguntaHTML(f) + dois((novo ? lcBl('Código', lcIn('codigo', f.codigo, ' maxlength="20" placeholder="RU11TAI24" style="text-transform:uppercase"')) : lcBl('Código', '<div class="fm-qr tc-qr"><input class="fm-i" value="' + esc(f.codigo) + '" disabled><button type="button" class="bt" data-act="tc-abre">Trocar</button></div>')) /* v0.6.75: talcod.js */ + (f.mparte ? ccFixo('Pivô', f.pivo) : lcBl('Pivô', lcIn('pivo', f.pivo, ' maxlength="30" list="cc-dl-piv" placeholder="ex.: Pivô 2"') + ccDl('cc-dl-piv', tl.map(t => t.pivo))))) +
       dois(lcBl('Cultura', lcIn('cultura', f.cultura, ' maxlength="30" list="cc-dl-cul" placeholder="ex.: MAMÃO"') + ccDl('cc-dl-cul', tl.map(t => t.cultura))) + lcBl('Variedade', lcIn('variedade', f.variedade, ' maxlength="30" list="cc-dl-var" placeholder="ex.: TAINUNG"') + ccDl('cc-dl-var', tl.map(t => t.variedade)))) +
       lcBl('Hectares', lcIn('hectares', f.hectares, ' inputmode="decimal" placeholder="ex.: 4,5"')) +
       apPasso(2, 'Pontos por hectare', 'só se este talhão for diferente do tipo de coleta') + '<div class="fm-g cc-fm3">' + lcBl('Solo', lcIn('ptsSolo', f.ptsSolo, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Folha', lcIn('ptsFolha', f.ptsFolha, ' inputmode="decimal" placeholder="do tipo"')) + lcBl('Fruta', lcIn('ptsFruta', f.ptsFruta, ' inputmode="decimal" placeholder="do tipo"')) + '</div>'; }
@@ -165,6 +165,7 @@ function ccOk() {
     const cod = ccTxt(f.codigo).toUpperCase().replace(/\s+/g, ''), ha = ccNum(f.hectares), pts = ['ptsSolo', 'ptsFolha', 'ptsFruta'].map(k => [k, ccNum(f[k])]);
     if (novo && !/^[A-Z]+\d{2}/.test(cod)) return lcErro('O código começa com o prefixo da fazenda e o número do talhão (ex.: RU11TAI24).');
     if (novo && (S.talhoes || []).some(t => String(t.codigo).toUpperCase() === cod)) return lcErro('Já existe o talhão ' + cod + '.');
+    const era = novo && (S.talhoes || []).find(t => tcAntes(t).some(a => a.cod === cod)); if (era) return lcErro(cod + ' já foi o código do talhão ' + era.codigo + ': use outro.'); /* v0.6.75 */
     if (ha === null || isNaN(ha) || ha <= 0) return lcErro('Os hectares são um número maior que zero (ex.: 4,5).');
     if (pts.some(p => p[1] !== null && (isNaN(p[1]) || p[1] < 0))) return lcErro('Pontos por hectare: um número, ou vazio para usar o do tipo.');
     if (novo && !pgFazenda(cod)) return lcErro('Não há fazenda com o prefixo ' + ((pgPartes(cod) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
