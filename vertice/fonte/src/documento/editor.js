@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha } from './estilos.js';
-import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa } from './paginar.js';
+import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js';
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -24,8 +24,7 @@ import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
-import * as CR from './cabecalhoRodape.js'; /* v0.6.126 (0.7.2a) */
-import { abrirEdicao } from './cabecalhoVista.js';
+import { parteDe as parteCR } from './cabecalhoRefs.js'; /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
 
@@ -77,7 +76,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     sectAtual = sectBruto;
     pag = lerPagina(sectBruto || '');
     largura = pag.largura - pag.esq - pag.dir;
-    const alvoDe = (tipo) => CR.parteDe(sectBruto, parte('word/_rels/document.xml.rels'), tipo).replace(/^word\//, ''); /* v0.6.126: os rels de agora (o cabeçalho novo entra neles) */
+    const alvoDe = (tipo) => parteCR(sectBruto, parte('word/_rels/document.xml.rels'), tipo).replace(/^word\//, ''); /* v0.6.126: os rels de agora (o cabeçalho novo entra neles) */
     const parteDe = (tipo) => { const a = alvoDe(tipo); return a ? parte('word/' + a) : ''; };
     cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
     /* v0.6.120 (D-93): a imagem do cabeçalho (o logotipo) vem dos rels do cabeçalho, não dos do documento */
@@ -270,8 +269,14 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     box.style.left = pag.esq + 'pt'; box.style.width = largura + 'pt';
     if (tipo === 'header') { box.style.top = topoFolha + pag.cab + 'pt'; box.style.bottom = ''; } else { box.style.top = ''; box.style.bottom = `calc(100% - ${topoFolha + pag.altura - pag.rod}pt)`; }
   }
+  let M = null, carga = null; /* S1: { abrirEdicao, CR }, carregados na 1ª vez que o cabeçalho abre */
+  const carregar = () => carga || (carga = import('./cabecalhoVista.js').then((m) => { M = { abrirEdicao: m.abrirEdicao, CR: m.CR }; return M; }));
+  /** roda já se a edição está carregada; senão, carrega e roda (o comando responde na hora) */
+  const comCarga = (f) => (...a) => { if (M) return f(...a); carregar().then(() => f(...a)); return true; };
   function editarCabecalho(tipo, k = paginaAtual - 1) {
     if (!podeEditar()) return false;
+    if (!M) { carregar().then(() => editarCabecalho(tipo, k)); return true; }
+    const { CR, abrirEdicao } = M;
     if (edicao) fecharCabecalho();
     const papel = alvo.parentElement;
     k = Math.max(0, Math.min(ultimoResultado.n - 1, k | 0));
@@ -290,7 +295,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const numero = Object.assign(() => String(k + 1), { total: () => String(ultimoResultado.n) });
     edicao = { tipo, k, box, fixo, eraVazio: !blocos.length };
     posicionar();
-    const vista = abrirEdicao({ doc, raiz: box, blocos, E, largura, imagem: tipo === 'header' ? imagemCab : imagemRod, numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
+    const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho };
+    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: tipo === 'header' ? imagemCab : imagemRod, numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
     box.appendChild(etiqueta);
     edicao.vista = vista;
     ctx.view = vista.view; /* a faixa (letra, negrito, tabela) passa a valer no cabeçalho */
@@ -313,10 +319,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   }
   /** grava o que vai dentro do cabeçalho (ou rodapé): cria a parte e a referência se faltar; um passo no Desfazer do app */
   function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo]) {
+    const { CR } = M; /* chamado só com a edição carregada */
     const s = sectPos(view.state.doc);
     if (!s) { if (aoAviso) aoAviso('Este documento não tem seção: não dá para pôr cabeçalho.'); return false; }
     const sect = s.node.attrs.bruto;
-    let nome = CR.parteDe(sect, parte('word/_rels/document.xml.rels'), tipo), novas = partes, novoSect = sect;
+    let nome = parteCR(sect, parte('word/_rels/document.xml.rels'), tipo), novas = partes, novoSect = sect;
     if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId); }
     const velho = parteTexto({ partes: novas }, nome);
     novas = CR.comParte(novas, nome, CR.xmlDaParte(tipo, dentro, CR.abreDe(velho)));
@@ -327,28 +334,31 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     clearTimeout(espera); gravar(rotulo);
     return true;
   }
-  const dentroAtual = (tipo) => { const s = sectPos(view.state.doc), nome = s && CR.parteDe(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo); return nome ? CR.dentroDe(parte(nome)) : ''; };
+  const dentroAtual = (tipo) => { const { CR } = M; const s = sectPos(view.state.doc), nome = s && parteCR(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo); return nome ? CR.dentroDe(parte(nome)) : ''; };
   ctx.cabRod = {
     editar: (tipo) => editarCabecalho(tipo),
     fechar: () => fecharCabecalho(),
     ir: (tipo) => { const k = edicao ? edicao.k : paginaAtual - 1; return editarCabecalho(tipo, k); },
     editando: () => (edicao ? edicao.tipo : null),
     /** Cabeçalho › Em branco / Em branco (três partes): troca o que havia (como o Word) e abre a edição */
-    modelo(tipo, k) { const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(largura * 20))) && editarCabecalho(tipo, pg); },
+    modelo: comCarga((tipo, k) => { const { CR } = M; const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(largura * 20))) && editarCabecalho(tipo, pg); }),
     /** Número de Página: 'alto-centro', 'pe-direita', 'pe-xy' (Página X de Y no centro do pé) */
-    numero(v) {
+    numero: comCarga((v) => {
+      const { CR } = M;
       const [onde, jc] = String(v || 'pe-centro').split('-'), tipo = onde === 'alto' ? 'header' : 'footer', pg = edicao ? edicao.k : paginaAtual - 1;
       if (edicao) fecharCabecalho();
       return porCabRod(tipo, jc === 'xy' ? CR.paragrafoNumero('centro', true) : CR.paragrafoNumero(jc || 'centro'), 'Número de Página') && editarCabecalho(tipo, pg);
-    },
-    tirarNumeros() {
+    }),
+    tirarNumeros: comCarga(() => {
+      const { CR } = M;
       if (edicao) fecharCabecalho();
       let tirou = false;
       for (const tipo of ['header', 'footer']) { const d = dentroAtual(tipo); if (CR.temNumero(d)) { porCabRod(tipo, CR.semNumeros(d), 'Remover Números de Página'); tirou = true; } }
       if (!tirou && aoAviso) aoAviso('Não há número de página no cabeçalho nem no rodapé.');
       return tirou;
-    },
-    remover(tipo) {
+    }),
+    remover: comCarga((tipo) => {
+      const { CR } = M;
       if (edicao) fecharCabecalho(false);
       const s = sectPos(view.state.doc), novo = s ? CR.semReferencia(s.node.attrs.bruto, tipo) : '';
       if (!s || novo === s.node.attrs.bruto) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
@@ -356,7 +366,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
       view.focus();
       return true;
-    },
+    }),
     /** distância do cabeçalho (ou rodapé) até a borda da folha, em cm */
     distancia(tipo, cm) {
       const s = sectPos(view.state.doc), tw = Math.round(Number(String(cm).replace(',', '.')) * 567);

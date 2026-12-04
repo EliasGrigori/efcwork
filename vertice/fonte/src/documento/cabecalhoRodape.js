@@ -10,22 +10,8 @@ const REL = { header: 'http://schemas.openxmlformats.org/officeDocument/2006/rel
 const CT = { header: 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', footer: 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml' };
 const RELS = 'word/_rels/document.xml.rels';
 const texto = (partes, nome) => (partes.find((p) => p.nome === nome) || {}).texto || '';
-const refRe = (tipo) => new RegExp(`<w:${tipo}Reference\\b(?=[^>]*w:type="default")[^>]*\\/>`, 'g');
-
-/** o r:id da referência padrão do cabeçalho (tipo 'header') ou do rodapé ('footer') na seção; '' se não tem */
-export function referencia(sect, tipo) {
-  const m = (String(sect || '').match(refRe(tipo)) || [])[0];
-  return m ? (/r:id="([^"]+)"/.exec(m) || [])[1] || '' : '';
-}
-
-/** o nome da parte ('word/header1.xml') que a seção usa; '' se não tem */
-export function parteDe(sect, rels, tipo) {
-  const id = referencia(sect, tipo);
-  if (!id) return '';
-  const tag = (String(rels || '').match(/<Relationship\b[^>]*\/?>/g) || []).find((t) => new RegExp(`\\bId="${id}"`).test(t));
-  const alvo = tag && (/\bTarget="([^"]+)"/.exec(tag) || [])[1];
-  return alvo ? 'word/' + alvo.replace(/^\.\//, '').replace(/^\/?word\//, '') : '';
-}
+import { refRe, referencia, parteDe } from './cabecalhoRefs.js'; /* v0.6.126 (S1): a parte que o editor usa ao abrir fica à parte */
+export { referencia, parteDe };
 
 /** a seção com a referência padrão nova (troca a que havia); o cabeçalho vem antes do rodapé, como o Word exige */
 export function comReferencia(sect, tipo, rId) {

@@ -2,22 +2,18 @@
    Um ProseMirror pequeno, por cima do cabeçalho daquela folha, com o mesmo esquema do corpo: a faixa (letra, negrito, alinhamento,
    tabela) vale nele porque o editor troca o ctx.view enquanto ele está aberto. O desenho de cada parágrafo e de cada tabela
    é o mesmo da folha (paginar.js), posto por decorações. */
-import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
-import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
-import { history, undo, redo } from 'prosemirror-history';
-import { keymap } from 'prosemirror-keymap';
-import { baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
-import { esquema, paraPm, dePm } from './esquema.js';
-import { desenharParagrafo, desenharTabela, desenharCaixa } from './paginar.js';
-import { decosDaTabela } from './tabelaVista.js';
-import { selecaoTabela } from './comandosTabela.js';
-import { elementoDoDesenho } from './desenhoDoc.js';
+/* S1: o ProseMirror e o desenho vêm do editor (deps), não daqui: assim esta carga leva só o código do cabeçalho
+   e o editor continua numa parte só (se este arquivo importasse o ProseMirror, ele viraria uma parte dividida entre os dois). */
+import * as CR from './cabecalhoRodape.js'; /* v0.6.126 (S1): vem junto, na mesma carga, só quando o cabeçalho abre */
+export { CR };
 
 const VAZIO = { tipo: 'p', abre: '<w:p>', pPr: '', itens: [], bruto: '', assin: '' };
 
-/** abre a edição dentro de "raiz". blocos: os do cabeçalho (lerCabecalho); css(f, r, lh): o estilo do parágrafo do corpo.
+/** abre a edição dentro de "raiz". deps: as peças do ProseMirror e do desenho, que o editor passa. blocos: os do cabeçalho (lerCabecalho); css(f, r, lh): o estilo do parágrafo do corpo.
     Devolve { view, blocos(), destruir() } */
-export function abrirEdicao({ doc, raiz, blocos, E, largura, imagem, numero, css, teclas = {}, editavel = () => true, aoSair, aoMudar = () => {} }) {
+export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numero, css, teclas = {}, editavel = () => true, aoSair, aoMudar = () => {} }) {
+  const { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock,
+    esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho } = deps;
   const base = { antes: '', depois: '', blocos: blocos.length ? blocos : [VAZIO] };
   const chave = new PluginKey('cabecalhoVista');
   function enfeitar(pmDoc) {
