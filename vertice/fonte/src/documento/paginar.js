@@ -77,7 +77,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
-    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : it.texto;
+    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : /w:instr="\s*NUMPAGES\b/.test(it.bruto) && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink') { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }

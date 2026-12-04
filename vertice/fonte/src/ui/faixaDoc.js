@@ -34,3 +34,13 @@ export const ABA_DESIGN_TABELA_DOC = {
     { nome: 'Bordas', itens: [['col', [['menu', 'estiloCanetaDoc'], ['menu', 'espessuraDoc'], ['menu', 'corCanetaDoc']]], ['gm', 'bordasTabDoc'], ['g', 'tabelaDoc.pincel']] }, /* v0.6.123: a caneta e o Pincel de Bordas, como no Word */
   ],
 };
+
+/* v0.6.126 (0.7.2a): aba que aparece enquanto o cabeçalho ou o rodapé está aberto, como a "Cabeçalho e Rodapé" do Word */
+export const ABA_CABECALHO_DOC = {
+  id: 'cabecalhoRodape', nome: 'Cabeçalho e Rodapé', contextual: true, grupos: [
+    { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] },
+    { nome: 'Navegação', itens: [['col', ['cabecalho.irCabecalho', 'cabecalho.irRodape']]] },
+    { nome: 'Posição', itens: [['pilha', [[['num', 'distCabDoc']], [['num', 'distRodDoc']]]]] },
+    { nome: 'Fechar', itens: [['g', 'cabecalho.fechar']] },
+  ],
+};

@@ -1,0 +1,76 @@
+/* Vértice Docs · Documento (v0.6.126, 0.7.2a): a edição do cabeçalho ou do rodapé na própria folha, como no Word.
+   Um ProseMirror pequeno, por cima do cabeçalho daquela folha, com o mesmo esquema do corpo: a faixa (letra, negrito, alinhamento,
+   tabela) vale nele porque o editor troca o ctx.view enquanto ele está aberto. O desenho de cada parágrafo e de cada tabela
+   é o mesmo da folha (paginar.js), posto por decorações. */
+import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
+import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
+import { history, undo, redo } from 'prosemirror-history';
+import { keymap } from 'prosemirror-keymap';
+import { baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
+import { esquema, paraPm, dePm } from './esquema.js';
+import { desenharParagrafo, desenharTabela, desenharCaixa } from './paginar.js';
+import { decosDaTabela } from './tabelaVista.js';
+import { selecaoTabela } from './comandosTabela.js';
+import { elementoDoDesenho } from './desenhoDoc.js';
+
+const VAZIO = { tipo: 'p', abre: '<w:p>', pPr: '', itens: [], bruto: '', assin: '' };
+
+/** abre a edição dentro de "raiz". blocos: os do cabeçalho (lerCabecalho); css(f, r, lh): o estilo do parágrafo do corpo.
+    Devolve { view, blocos(), destruir() } */
+export function abrirEdicao({ doc, raiz, blocos, E, largura, imagem, numero, css, teclas = {}, editavel = () => true, aoSair, aoMudar = () => {} }) {
+  const base = { antes: '', depois: '', blocos: blocos.length ? blocos : [VAZIO] };
+  const chave = new PluginKey('cabecalhoVista');
+  function enfeitar(pmDoc) {
+    const corpo = dePm(pmDoc, base), decos = [];
+    let i = 0;
+    pmDoc.forEach((n, pos) => {
+      const b = corpo.blocos[i++];
+      if (!b) return;
+      if (n.type.name === 'paragrafo') {
+        const m = desenharParagrafo(doc, b, E, numero, imagem), r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r;
+        const lh = m.f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
+        decos.push(Decoration.node(pos, pos + n.nodeSize, { style: css(m.f, r, lh) }));
+      } else if (n.type.name === 'tabela') {
+        const el = desenharTabela(doc, b.bruto, E, largura, { imagem });
+        decos.push(Decoration.node(pos, pos + n.nodeSize, { style: el.style.cssText }), ...decosDaTabela(n, pos, el));
+      }
+    });
+    return DecorationSet.create(pmDoc, decos);
+  }
+  const enfeites = new Plugin({
+    key: chave,
+    state: { init: (_, st) => enfeitar(st.doc), apply: (tr, velho, _, novo) => (tr.docChanged ? enfeitar(novo.doc) : velho.map(tr.mapping, tr.doc)) },
+    props: { decorations: (st) => chave.getState(st) },
+  });
+  const nodeViews = {
+    ilhaBloco: (node) => { const d = doc.createElement('div'); d.className = 'dc-ilha'; d.setAttribute('contenteditable', 'false'); return { dom: d, ignoreMutation: () => true }; },
+    ilhaInline: (node) => {
+      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* o logotipo e as caixas do cabeçalho */
+      if (des) return { dom: des, ignoreMutation: () => true };
+      const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome);
+      const b = node.attrs.bruto || '';
+      s.textContent = /w:instr="\s*PAGE\b/.test(b) ? numero() : /w:instr="\s*NUMPAGES\b/.test(b) && numero.total ? numero.total() : node.attrs.texto;
+      if (/w:instr="\s*(PAGE|NUMPAGES)\b/.test(b)) s.classList.add('dc-campo');
+      return { dom: s, ignoreMutation: () => true };
+    },
+  };
+  const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
+  let view = null, mudou = false;
+  const estado = EditorState.create({
+    doc: paraPm(base, esquema, E),
+    plugins: [selecaoTabela, history(), keymap({ ...teclas, Escape: () => { aoSair(); return true; }, 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(createParagraphNear, liftEmptyBlock, novoParagrafo) }), keymap(baseKeymap), enfeites],
+  });
+  view = new EditorView(raiz, {
+    state: estado,
+    nodeViews,
+    editable: editavel,
+    attributes: { class: 'dc-texto dc-cr-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do cabeçalho ou do rodapé' },
+    dispatchTransaction(tr) { view.updateState(view.state.apply(tr)); if (tr.docChanged) mudou = true; aoMudar(); },
+  });
+  return {
+    view,
+    blocos: () => dePm(view.state.doc, base).blocos,
+    mudou: () => mudou, /* abrir e fechar sem escrever não regrava a parte (a do Word fica igual, letra por letra) */
+    destruir: () => view.destroy(),
+  };
+}

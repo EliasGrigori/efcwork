@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V6126 = 'v0.6.126'; /* 0.7.2a: Cabeçalho, Rodapé e Número de Página */
 const V6125 = 'v0.6.125'; /* 0.7.1i: Desenhar Tabela e Borracha */
 const V624 = 'v0.6.124'; /* 0.7.1h: Tabelas Rápidas */
 const V623 = 'v0.6.123'; /* 0.7.1g: Pincel de Bordas, caneta e Exibir Linhas de Grade */
@@ -188,6 +189,20 @@ export const COMANDOS = [
   C('tabelaDoc.repetirCabecalho', 'Repetir Linhas de Cabeçalho', 'tabela', { sin: ['repetir cabeçalho', 'cabeçalho em todas as páginas', 'título da tabela em cada folha'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
   /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
   /* v0.6.120: Layout da Tabela › Dados e Inserir › Tabela › Converter Texto em Tabela */
+  /* v0.6.126 (0.7.2a): Cabeçalho, Rodapé e Número de Página */
+  C('inserir.cabecalho', 'Cabeçalho', 'n:cabecalho', { sin: ['cabeçalho', 'topo da página', 'título em todas as páginas'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.rodape', 'Rodapé', 'n:rodape', { sin: ['rodapé', 'pé da página'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.numeroPagina', 'Número de Página', 'n:numeroPagina', { sin: ['número de página', 'numerar páginas', 'página x de y', 'paginação'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('cabecalho.editar', 'Editar Cabeçalho', 'n:cabecalho', { sin: ['mudar cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('rodape.editar', 'Editar Rodapé', 'n:rodape', { sin: ['mudar rodapé'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('cabecalho.remover', 'Remover Cabeçalho', 'n:cabecalho', { sin: ['apagar cabeçalho', 'tirar cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('rodape.remover', 'Remover Rodapé', 'n:rodape', { sin: ['apagar rodapé', 'tirar rodapé'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.removerNumeros', 'Remover Números de Página', 'n:numeroPagina', { sin: ['tirar número de página'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('cabecalho.fechar', 'Fechar Cabeçalho e Rodapé', 'n:fecharCabRod', { sin: ['voltar ao texto', 'sair do cabeçalho'], chega: V6126, mods: ['docx'] }),
+  C('cabecalho.irCabecalho', 'Ir para Cabeçalho', 'n:irCabecalho', { sin: ['ir para o cabeçalho'], chega: V6126, mods: ['docx'] }),
+  C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
+  C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('cabecalho.distRod', 'Distância do Rodapé', 'n:rodape', { sin: ['altura do rodapé', 'margem do rodapé'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.desenhar', 'Desenhar Tabela', 'tabela', { sin: ['lápis', 'desenhar tabela', 'dividir célula com traço'], chega: V6125, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.125 */
   C('tabelaDoc.borracha', 'Borracha', 'tabela', { sin: ['apagar linha da tabela', 'juntar células', 'borracha'], chega: V6125, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.tabelaRapida', 'Tabelas Rápidas', 'tabela', { sin: ['tabela pronta', 'modelo de tabela', 'calendário', 'lista de verificação', 'checklist'], chega: V624, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.124 */

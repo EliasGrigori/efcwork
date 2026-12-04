@@ -158,15 +158,15 @@ W156;Inserir;Links;Remover link;Remove Link;insert.removeLink;P1;v0.7.0;funciona
 W157;Inserir;Links;Indicador;Bookmark;insert.bookmark;P2;v0.7.6;falta;;;
 W158;Inserir;Links;Referência cruzada;Cross-reference;insert.crossReference;P2;v0.7.6;falta;;;
 W159;Inserir;Comentários;Comentário;Comment;review.newComment;P2;v0.7.5;falta;;comentários do Quadro;
-W160;Inserir;Cabeçalho e Rodapé;Cabeçalho;Header;insert.header;P1;v0.7.2;falta;;;
-W161;Inserir;Cabeçalho e Rodapé;Rodapé;Footer;insert.footer;P1;v0.7.2;falta;;;
-W162;Inserir;Cabeçalho e Rodapé;Número de página;Page Number;insert.pageNumber;P1;v0.7.2;falta;;;
-W163;Inserir;Cabeçalho e Rodapé;Editar cabeçalho;Edit Header;insert.editHeader;P1;v0.7.2;falta;;;
-W164;Inserir;Cabeçalho e Rodapé;Editar rodapé;Edit Footer;insert.editFooter;P1;v0.7.2;falta;;;
-W165;Inserir;Cabeçalho e Rodapé;Remover cabeçalho;Remove Header;insert.removeHeader;P1;v0.7.2;falta;;;
-W166;Inserir;Cabeçalho e Rodapé;Remover rodapé;Remove Footer;insert.removeFooter;P1;v0.7.2;falta;;;
+W160;Inserir;Cabeçalho e Rodapé;Cabeçalho;Header;insert.header;P1;v0.7.2;funciona;v0.6.126: Em branco e Em branco (três partes); editado na folha (F617);;
+W161;Inserir;Cabeçalho e Rodapé;Rodapé;Footer;insert.footer;P1;v0.7.2;funciona;v0.6.126: Em branco e Em branco (três partes); editado na folha (F617);;
+W162;Inserir;Cabeçalho e Rodapé;Número de página;Page Number;insert.pageNumber;P1;v0.7.2;funciona;v0.6.126: no alto ou no pé (esquerda, centro, direita) e Página X de Y (F618);;
+W163;Inserir;Cabeçalho e Rodapé;Editar cabeçalho;Edit Header;insert.editHeader;P1;v0.7.2;funciona;v0.6.126: duplo clique no alto da folha ou o menu (F617);;
+W164;Inserir;Cabeçalho e Rodapé;Editar rodapé;Edit Footer;insert.editFooter;P1;v0.7.2;funciona;v0.6.126: duplo clique no pé da folha ou o menu (F617);;
+W165;Inserir;Cabeçalho e Rodapé;Remover cabeçalho;Remove Header;insert.removeHeader;P1;v0.7.2;funciona;v0.6.126 (F617);;
+W166;Inserir;Cabeçalho e Rodapé;Remover rodapé;Remove Footer;insert.removeFooter;P1;v0.7.2;funciona;v0.6.126 (F617);;
 W167;Inserir;Cabeçalho e Rodapé;Formatar números de página;Format Page Numbers;layout.pageNumberFormat;P1;v0.7.2;falta;;;
-W168;Inserir;Cabeçalho e Rodapé;Fechar cabeçalho e rodapé;Close Header and Footer;insert.closeHeader;P1;v0.7.2;falta;;;
+W168;Inserir;Cabeçalho e Rodapé;Fechar cabeçalho e rodapé;Close Header and Footer;insert.closeHeader;P1;v0.7.2;funciona;v0.6.126: botão, Esc, duplo clique no texto ou o Fechar da etiqueta (F619);;
 W169;Inserir;Cabeçalho e Rodapé;Primeira página diferente;Different First Page;layout.differentFirstPage;P1;v0.7.2;falta;;;
 W170;Inserir;Cabeçalho e Rodapé;Páginas pares e ímpares diferentes;Different Odd & Even;layout.differentOddEven;P1;v0.7.2;falta;;;
 W171;Inserir;Cabeçalho e Rodapé;Vincular ao anterior;Link to Previous;layout.linkToPrevious;P1;v0.7.2;falta;;;
@@ -470,11 +470,11 @@ W468;Formato da Forma;Estilos de WordArt;Efeito de texto: transformar;Text Effec
 W469;Formato da Forma;Texto;Direção do texto;Text Direction;shape.textDirection;P1;v0.7.3;falta;;;
 W470;Formato da Forma;Texto;Alinhar texto;Align Text;shape.alignText;P1;v0.7.3;falta;;;
 W471;Formato da Forma;Texto;Criar vínculo;Create Link;shape.link;P2;v0.7.7;falta;;;
-W472;Cabeçalho e Rodapé;Navegação;Ir para cabeçalho;Go to Header;insert.editHeader;P1;v0.7.2;falta;;;W163
-W473;Cabeçalho e Rodapé;Navegação;Ir para rodapé;Go to Footer;insert.editFooter;P1;v0.7.2;falta;;;W164
+W472;Cabeçalho e Rodapé;Navegação;Ir para cabeçalho;Go to Header;insert.editHeader;P1;v0.7.2;funciona;v0.6.126 (F619);;W163
+W473;Cabeçalho e Rodapé;Navegação;Ir para rodapé;Go to Footer;insert.editFooter;P1;v0.7.2;funciona;v0.6.126 (F619);;W164
 W474;Cabeçalho e Rodapé;Navegação;Seção anterior;Previous Section;hf.previous;P1;v0.7.2;falta;;;
 W475;Cabeçalho e Rodapé;Navegação;Próxima seção;Next Section;hf.next;P1;v0.7.2;falta;;;
-W476;Cabeçalho e Rodapé;Posição;Distância do cabeçalho;Header from Top;hf.position;P1;v0.7.2;falta;;;
+W476;Cabeçalho e Rodapé;Posição;Distância do cabeçalho;Header from Top;hf.position;P1;v0.7.2;funciona;v0.6.126: distância do cabeçalho e do rodapé em cm (F619);;
 W477;Edição (teclado);Teclado;Digitar texto;Type Text;text.insert;P1;v0.7.0;funciona;v0.6.107: Digitar texto (editor da v0.6.104);;
 W478;Edição (teclado);Teclado;Novo parágrafo (Enter);New Paragraph;text.newParagraph;P1;v0.7.0;funciona;v0.6.107: Enter (v0.6.104);;
 W479;Edição (teclado);Teclado;Quebra de linha (Shift+Enter);Line Break;text.lineBreak;P1;v0.7.0;funciona;v0.6.107: Shift+Enter: quebra de linha (<w:br/>);;

@@ -125,6 +125,15 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
   autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
+  /* v0.6.126 (0.7.2a): Inserir › Cabeçalho e Rodapé, como no Word */
+  cabecalhoDoc: { nome: 'Cabeçalho', ic: 'n:cabecalho', dica: 'Cabeçalho|O texto que se repete no alto de todas as páginas. Duplo clique no alto da folha também abre.',
+    itens: [{ id: 'inserir.cabecalho|branco', nome: 'Em branco' }, { id: 'inserir.cabecalho|tres', nome: 'Em branco (três partes)' }, '-', { id: 'cabecalho.editar', nome: 'Editar Cabeçalho' }, { id: 'cabecalho.remover', nome: 'Remover Cabeçalho' }] },
+  rodapeDoc: { nome: 'Rodapé', ic: 'n:rodape', dica: 'Rodapé|O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
+    itens: [{ id: 'inserir.rodape|branco', nome: 'Em branco' }, { id: 'inserir.rodape|tres', nome: 'Em branco (três partes)' }, '-', { id: 'rodape.editar', nome: 'Editar Rodapé' }, { id: 'rodape.remover', nome: 'Remover Rodapé' }] },
+  numeroPaginaDoc: { nome: 'Número de Página', ic: 'n:numeroPagina', dica: 'Número de Página|Numera as páginas no alto ou no pé; troca o que havia ali.',
+    itens: [{ cab: 'Início da Página' }, { id: 'inserir.numeroPagina|alto-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|alto-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|alto-direita', nome: 'À direita' },
+      { cab: 'Fim da Página' }, { id: 'inserir.numeroPagina|pe-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|pe-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|pe-direita', nome: 'À direita' }, { id: 'inserir.numeroPagina|pe-xy', nome: 'Página X de Y' },
+      '-', { id: 'inserir.removerNumeros', nome: 'Remover Números de Página' }] },
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },
@@ -134,6 +143,9 @@ export const MENUS_FAIXA = {
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */
 /* v0.6.108: campos de número com setinhas (Layout › Parágrafo do Word) */
 export const NUMEROS_FAIXA = {
+  /* v0.6.126: Cabeçalho e Rodapé › Posição */
+  distCabDoc: { nome: 'Distância do cabeçalho', rotulo: 'Cabeçalho', cmd: 'cabecalho.distCab', valor: 'valor.distCabDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do cabeçalho|Do alto da folha até o cabeçalho (em cm).' },
+  distRodDoc: { nome: 'Distância do rodapé', rotulo: 'Rodapé', cmd: 'cabecalho.distRod', valor: 'valor.distRodDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do rodapé|Do pé da folha até o rodapé (em cm).' },
   /* v0.6.118: Layout da Tabela › Tamanho da Célula */
   alturaLinhaDoc: { nome: 'Altura da linha', rotulo: 'Altura', cmd: 'tabelaDoc.altura', valor: 'valor.alturaLinhaDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 55, dica: 'Altura|A altura mínima das linhas escolhidas (em cm; 0 volta ao automático).' },
   larguraColDoc: { nome: 'Largura da coluna', rotulo: 'Largura', cmd: 'tabelaDoc.largura', valor: 'valor.larguraColDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0.1, max: 55, dica: 'Largura|A largura das colunas escolhidas (em cm).' },

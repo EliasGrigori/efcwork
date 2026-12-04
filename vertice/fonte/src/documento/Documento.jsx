@@ -33,8 +33,9 @@ function Folhas({ ed, n, geo }) {
       f.className = 'dc-folha';
       f.setAttribute('data-folha', String(k + 1));
       f.style.cssText = `top:${k * (pag.altura + ed.vao)}pt;width:${pag.largura}pt;height:${pag.altura}pt`;
-      const c = ed.desenharBlocosFolha(cab, () => String(k + 1)); c.className = 'dc-cab'; c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
-      const r = ed.desenharBlocosFolha(rod, () => String(k + 1)); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+      const numero = Object.assign(() => String(k + 1), { total: () => String(n) }); /* v0.6.126: "Página X de Y" */
+      const c = ed.desenharBlocosFolha(cab, numero); c.className = 'dc-cab'; c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+      const r = ed.desenharBlocosFolha(rod, numero); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
       f.append(c, r);
       caixa.appendChild(f);
     }
@@ -71,7 +72,7 @@ export function Documento({ arquivo, cx }) {
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela }); },
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
@@ -161,6 +162,28 @@ export function Documento({ arquivo, cx }) {
   const alturaTotal = g ? n * (g.pag.altura + ed.vao) - ed.vao : 842;
   const podeEditar = !cx.travado && cx.pode('planilha.editar');
   const fecharJanela = () => { setJanela(null); if (ed) ed.view.focus(); };
+  /* v0.6.126 (0.7.2a): duplo clique no alto (ou no pé) da folha abre o cabeçalho (ou rodapé) ali, como no Word; no texto, fecha.
+     O clique no alto ou no pé não chega ao texto (senão o cursor pula e a tela rola antes do segundo clique) */
+  const zonaDoCabecalho = (ev, papel) => {
+    const folha = [...papel.querySelectorAll('.dc-folha')].find((f) => { const r = f.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY <= r.bottom; });
+    if (!folha || !g) return null;
+    const k = Number(folha.getAttribute('data-folha')) - 1, dentro = (ev.clientY - folha.getBoundingClientRect().top) / escala / PT;
+    return { k, tipo: dentro < g.topo ? 'header' : dentro > g.pag.altura - g.base ? 'footer' : null };
+  };
+  const cabecalhoNoClique = (ev) => {
+    if (!ed || !podeEditar || ev.button !== 0 || ev.target.closest('.dc-cr-edicao')) return;
+    const z = zonaDoCabecalho(ev, ev.currentTarget);
+    if (!z || !z.tipo) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (ev.detail >= 2) ed.editarCabecalho(z.tipo, z.k);
+  };
+  const cabecalhoNoDuploClique = (ev) => {
+    if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao')) return;
+    const z = zonaDoCabecalho(ev, ev.currentTarget);
+    if (!z) return;
+    if (z.tipo && ed.editandoCabecalho() !== z.tipo) ed.editarCabecalho(z.tipo, z.k); /* toque duplo no celular */
+    else if (!z.tipo && ed.editandoCabecalho()) ed.fecharCabecalho();
+  };
   const lerWord = async (f) => {
     if (!f) return;
     try {
@@ -179,7 +202,7 @@ export function Documento({ arquivo, cx }) {
     <div ref={area} className="sup sup-docx dc-area" data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div className="dc-moldura" style={g ? { width: g.pag.largura * PT * escala, height: alturaTotal * PT * escala } : undefined}>
-      <div className="dc-papel" style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0' } : { width: 794, height: 1123 }}>
+      <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: g.pag.esq * PT, top: g.topo * PT, width: g.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
