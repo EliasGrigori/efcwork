@@ -29,6 +29,7 @@ const paragrafo = ([t, o]) => {
 
 /** o XML de uma forma flutuante nova. prst: a forma do Word; x e y (pt, da margem e do alto do parágrafo); caixa: Caixa de Texto */
 export function xmlForma({ prst = 'rect', w = 72, h = 72, x = 0, y = 0, z = 251659264, id = 1, caixa = false, modelo = null, flipH = false, flipV = false, setas = null }) {
+  /* como no Word: a forma desenhada fica Na Frente do Texto; a caixa pronta entra com o texto em volta (Quadrado) */
   const linha = ehLinha(prst);
   const m = modelo && MODELOS_CAIXA.find((k) => k.k === modelo);
   const nome = caixa || m ? `Caixa de Texto ${id}` : linha ? `Conector ${id}` : `Forma ${id}`;
@@ -55,7 +56,7 @@ export function xmlForma({ prst = 'rect', w = 72, h = 72, x = 0, y = 0, z = 2516
   return `<w:r><mc:AlternateContent xmlns:mc="${NS.mc}"><mc:Choice xmlns:wps="${NS.wps}" Requires="wps"><w:drawing><wp:anchor xmlns:wp="${NS.wp}" distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="${z}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">`
     + '<wp:simplePos x="0" y="0"/>'
     + `<wp:positionH relativeFrom="column"><wp:posOffset>${Math.round(x * EMU)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(y * EMU)}</wp:posOffset></wp:positionV>`
-    + `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="${esc(nome)}"/><wp:cNvGraphicFramePr/>`
+    + `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${m ? '<wp:wrapSquare wrapText="bothSides"/>' : '<wp:wrapNone/>'}<wp:docPr id="${id}" name="${esc(nome)}"/><wp:cNvGraphicFramePr/>`
     + `<a:graphic xmlns:a="${NS.a}"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp>${caixa || m ? '<wps:cNvSpPr txBox="1"/>' : linha ? '<wps:cNvCnPr/>' : '<wps:cNvSpPr/>'}`
     + `<wps:spPr>${xf}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>${preench}${contorno}</wps:spPr>${estilo}${texto}${corpo}</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
 }
@@ -120,7 +121,7 @@ export function comCorpoTexto(bruto, at) {
   });
 }
 /** põe o lugar do texto (wps:txbx) na forma que não tem */
-export const comTexto = (bruto) => (/<wps:txbx>/.test(bruto) ? bruto : bruto.replace(/<wps:bodyPr\b/, '<wps:txbx><w:txbxContent><w:p/></w:txbxContent></wps:txbx><wps:bodyPr'));
+export const comTexto = (bruto) => (/<wps:txbx>/.test(bruto) ? bruto : bruto.replace(/<wps:bodyPr\b/, `<wps:txbx><w:txbxContent>${/<wps:cNvSpPr\b[^>]*txBox="1"/.test(bruto) ? '<w:p/>' : '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>'}</w:txbxContent></wps:txbx><wps:bodyPr`)); /* na forma, o texto centralizado, como no Word */
 /** troca os parágrafos de dentro (o XML de cada um) */
 export const comParagrafos = (bruto, xml) => bruto.replace(/<w:txbxContent>[\s\S]*?<\/w:txbxContent>/, `<w:txbxContent>${xml || '<w:p/>'}</w:txbxContent>`);
 

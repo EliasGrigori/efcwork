@@ -65,7 +65,7 @@ test('Formato da Forma: preenchimento, contorno, estilos, Alterar Forma, texto (
   assert.equal(lerForma(M.comContorno(b, { cor: '' })).linha, null);
   /* a ordem do spPr: xfrm, geometria, preenchimento, contorno */
   assert.match(b, /<\/a:xfrm><a:prstGeom prst="hexagon"><a:avLst\/><\/a:prstGeom><a:solidFill><a:srgbClr val="FFC000"\/><\/a:solidFill><a:ln w="38100">/);
-  b = M.comTexto(b); assert.equal(lerForma(b).texto, '<w:p/>');
+  b = M.comTexto(b); assert.equal(lerForma(b).texto, '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>'); /* na forma, centralizado como no Word */
   b = M.comParagrafos(b, '<w:p><w:r><w:t>Lote</w:t></w:r></w:p>'); assert.match(lerForma(b).texto, /Lote/);
   b = M.comCorpoTexto(b, { vert: 'vert270', anchor: 'b', lIns: 10 });
   const f = lerForma(b); assert.equal(f.vert, 'vert270'); assert.equal(f.ancoraTexto, 'b'); assert.equal(f.ins.l, 10);

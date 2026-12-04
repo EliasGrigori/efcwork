@@ -100,10 +100,11 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   } else {
     const ns = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'dc-forma-svg');
-    svg.setAttribute('viewBox', `0 0 ${Math.max(0.01, w)} ${Math.max(0.01, h)}`);
+    const sw = Math.max(1, w), sh = Math.max(1, h); /* linha deitada ou em pé: altura (ou largura) 0 apagava o desenho */
+    svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`);
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.setAttribute('aria-hidden', 'true');
-    svg.style.cssText = `position:absolute;left:0;top:0;width:${w}pt;height:${h}pt;overflow:visible;pointer-events:none${f.flipH || f.flipV ? `;transform:scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})` : ''}`;
+    svg.style.cssText = `position:absolute;left:0;top:${h < 1 ? -0.5 : 0}pt;width:${sw}pt;height:${sh}pt;overflow:visible;pointer-events:none${f.flipH || f.flipV ? `;transform:scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})` : ''}`;
     let caminhos;
     if (defs) { const r = caminhosDaForma(defs, w, h, f.adj); caminhos = r.caminhos; caixaTexto = r.texto; }
     else if (f.prst === 'ellipse' || f.prst === 'flowChartConnector') caminhos = [{ d: `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`, fill: 'norm', stroke: true }];
