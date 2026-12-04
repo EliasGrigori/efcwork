@@ -159,7 +159,7 @@ export function JanelaFormatarForma({ dados, aoOk, aoFechar }) {
             <span className="dc-gi-cab">Preenchimento</span>
             <label className="dc-marcar"><input type="checkbox" checked={semFundo} data-campo="sem-fundo" onChange={(e) => setSemFundo(e.target.checked)} /><span>Sem preenchimento</span></label>
             <label className="campo rg-campo"><span>Cor</span><input type="color" disabled={semFundo} value={fundo} data-campo="fundo" onChange={(e) => setFundo(e.target.value)} /></label>
-            <label className="campo rg-campo"><span>Transparência ({transp}%)</span><input type="range" min="0" max="100" disabled={semFundo} value={transp} data-campo="transp" onChange={(e) => setTransp(Number(e.target.value))} /></label>
+            <label className="campo rg-campo"><span>Transparência</span><span className="dc-transp"><input type="range" min="0" max="100" disabled={semFundo} value={transp} data-campo="transp" onChange={(e) => setTransp(Number(e.target.value))} /><b>{transp}%</b></span></label>
           </section>}
           <section className="rg-cartao dc-forma-campos">
             <span className="dc-gi-cab">Linha</span>
@@ -172,7 +172,7 @@ export function JanelaFormatarForma({ dados, aoOk, aoFechar }) {
         {aba === 'texto' && <section className="rg-cartao dc-forma-campos">
           <label className="campo rg-campo"><span>Alinhamento vertical</span><select value={ancora} data-campo="ancora" onChange={(e) => setAncora(e.target.value)}><option value="t">Em cima</option><option value="ctr">No meio</option><option value="b">Embaixo</option></select></label>
           <label className="campo rg-campo"><span>Direção do texto</span><select value={vert} data-campo="vert" onChange={(e) => setVert(e.target.value)}><option value="horz">Horizontal</option><option value="vert">Girar 90°</option><option value="vert270">Girar 270°</option></select></label>
-          <div className="dc-layout-dist"><span className="dc-nota">Margens internas (cm)</span>{campoIns('l', 'Esquerda')}{campoIns('r', 'Direita')}{campoIns('t', 'Superior')}{campoIns('b', 'Inferior')}</div>
+          <div className="dc-layout-dist"><span className="dc-gi-cab">Margens internas (cm)</span>{campoIns('l', 'Esquerda')}{campoIns('r', 'Direita')}{campoIns('t', 'Superior')}{campoIns('b', 'Inferior')}</div>
         </section>}
       </div>
     </Janela>

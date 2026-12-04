@@ -385,7 +385,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .app.cel .dc-layout-lin select, .app.cel .dc-layout-lin input, .app.cel .dc-layout-quebras button, .app.cel [data-janela-compactar] .dc-marcar { min-height: 44px; }
 
 /* v0.6.134 (0.7.3d): Formas e Caixa de Texto: a galeria, o desenhar na folha, o texto dentro e o painel */
-.dc-gf { padding: 6px; max-height: min(70vh, 560px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.dc-gf { padding: 6px; max-height: calc(100vh - 240px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--primary, #b8892e) transparent; /* (crítico) cresce até perto do rodapé e rola */ display: flex; flex-direction: column; gap: 6px; }
 .dc-gf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 2px; }
 .dc-gf-grade button { display: grid; place-items: center; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); cursor: pointer; --dc-gf-fundo: color-mix(in srgb, var(--primary, #b8892e) 18%, transparent); }
 .dc-gf-grade button:hover { border-color: var(--border); background: var(--surface-2, rgba(0,0,0,.04)); }
@@ -405,3 +405,14 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-forma-campos { display: grid; gap: 8px; }
 .dc-forma-campos input[type="color"] { width: 56px; height: 32px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
 .app.cel .dc-forma-campos input, .app.cel .dc-forma-campos select, .app.cel .dc-forma-campos .dc-marcar { min-height: 44px; }
+
+/* v0.6.134 (crítico): celular sem estourar; controles da janela Formatar Forma no padrão do app */
+.app.cel .dc-gi-grade.c7 { grid-template-columns: repeat(4, 1fr); }
+.app.cel [data-janela-forma] .dc-layout-dist { grid-template-columns: 1fr; }
+[data-janela-forma] input[type="checkbox"], [data-janela-forma] input[type="range"] { accent-color: var(--primary, #b8892e); }
+[data-janela-forma] input[type="range"] { width: 100%; }
+[data-janela-forma] select { min-height: 32px; padding: 0 28px 0 10px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.8'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center / 14px; color: var(--text); font: inherit; appearance: none; }
+.tema-escuro [data-janela-forma] input, [data-tema="escuro"] [data-janela-forma] input { color-scheme: dark; }
+.dc-gc-mini { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.dc-forma-edicao { display: flex; flex-direction: column; }
+.dc-transp { display: flex; align-items: center; gap: 10px; } .dc-transp b { min-width: 3em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
