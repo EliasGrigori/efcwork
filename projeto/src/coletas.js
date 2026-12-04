@@ -169,7 +169,7 @@ function coAbre(id) {
     return { ico: 'frasco', cabAcoes: pode && k ? coAnxBt(k) : '', sub: (CO_TXT[c.tipo] || c.tipo) + ' · ' + (c.analiseNome || c.sigla || ''), titulo: coNome(c), pill: alPill(s.txt, s.cor),
       corpo: tlFluido('col-' + c.id, coEtapas(c)) +
         (k ? coAnexosHTML(coLote(k), k) + '<button type="button" class="bt lk co-vl" data-act="co-lote" data-k="' + esc(k) + '">' + ic('caixa') + 'Ver a remessa (' + coLote(k).length + (coLote(k).length === 1 ? ' amostra)' : ' amostras)') + '</button>' : '') +
-        '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]),
+        '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]) + (typeof ptcFichaHTML === 'function' ? ptcFichaHTML(c) : ''), /* v0.6.81: pontos de coleta */
       rodape: pe };
   });
   render();

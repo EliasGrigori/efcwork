@@ -125,6 +125,7 @@ function pgNovaColeta(mat, b) {
     loteComp: b.loteComp || '', dataFabr: b.dataFabr || '', identif: b.identif || '', fertilizante: b.fertilizante || '', dadosCompl: b.dadosCompl || '',
     envio: '', os: '', numAm: '', enviado: false, laudo: false, obsEnvio: '', progId: b.progId || '', loteId: b.loteId || '', situacao: 'ativa', canceladaMotivo: '',
     compra: 'pendente', pedidoSankhya: '', dataSolicitacao: '', solicitadoPor: '', solicitadoPorNome: '', nf: '', criadoEm: nowISO(), criadoPor: S.user.id, criadoPorNome: S.user.nome };
+  if (b.pontosCol) o.pontosCol = b.pontosCol; /* v0.6.80 (ptsam.js) */
   if (mat === 'FRUTA') { o.rastreabilidade = b.rastreabilidade != null ? b.rastreabilidade : pgRastreio(b.data, b.talhao); o.identificacao = pgIdentFinal(b.identBase ? b.identBase : pgIdentBase(b.talhao, lab, b.maturacao, b.cultura), lab, o.sigla); }
   return o;
 }
@@ -301,10 +302,19 @@ function pgAbre(id) {
 const PG_PT_ROT = { 'SOLO': 'Solo', 'SOLO+RAIZ': 'Solo e raiz', 'RAIZ': 'Raiz', 'FOLHA': 'Folha', 'FRUTA VERDE': 'Fruta' };
 const pgPtsN = p => { const n = Number(p.pontos) > 0 ? Number(p.pontos) : Number(pgPontos(p.tipo, p.talhao)); return n > 0 ? Math.min(300, Math.round(n)) : 0; };
 const pgPtsPode = (p, t) => !!t && !!t.geo && typeof mlPode === 'function' && mlPode() && typeof mnIrPontos === 'function' && !pgSoComposto(p.tipo) && pgPtsN(p) > 0;
+/* v0.6.83: vão junto as outras áreas que ainda faltam coletar do mesmo tipo (uma por talhão, a de data mais próxima), com a
+   quantidade de cada uma, para a folha impressa do Monitoramento sair com várias áreas e os mesmos pontos */
+function pgPtsOutras(p, t) {
+  const vistos = new Set([t.id]);
+  return pgPendentes().filter(x => x.id !== p.id && x.tipo === p.tipo).sort((a, b) => String(a.data || '9999').localeCompare(String(b.data || '9999'))).reduce((l, x) => {
+    const u = pgTalhao(x.talhao); if (l.length >= 80 || !u || vistos.has(u.id) || !pgPtsPode(x, u)) return l;
+    vistos.add(u.id); l.push({ id: u.id, n: pgPtsN(x), prog: x.id, antes: ptcIds(x).slice(1) }); return l;
+  }, []);
+}
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-act="pg-pontos"]'); if (!b) return;
   const p = pgTodas().find(x => x.id === b.getAttribute('data-id')), t = p && pgTalhao(p.talhao); if (!p || !pgPtsPode(p, t)) return;
-  mnIrPontos(t.id, { n: pgPtsN(p), prog: p.id, rot: PG_PT_ROT[p.tipo] || p.tipo });
+  mnIrPontos(t.id, { n: pgPtsN(p), prog: p.id, rot: PG_PT_ROT[p.tipo] || p.tipo, corte: ptcCorte(p), antes: ptcIds(p).slice(1), outras: pgPtsOutras(p, t) });
 });
 
 /* ---------- Desprogramar (v0.4.9) ---------- */
@@ -343,7 +353,7 @@ LC_FORM.pgcd = f => {
     '<p class="gv-h">1 · Áreas · <span id="pg-n">' + ps.length + ' marcada(s)</span></p>' +
     '<div class="co-selb"><button type="button" class="bt lk" data-act="pg-todas">Marcar as ' + l.length + '</button><button type="button" class="bt lk" data-act="pg-limpa">Limpar</button></div>' +
     (l.length > 6 ? '<div class="fm-pk"><label class="tb-busca">' + ic('lupa') + '<input type="search" data-pk data-pgq value="' + esc(f.q || '') + '" placeholder="Buscar talhão ou tipo" aria-label="Buscar talhão ou tipo"></label>' : '<div class="fm-pk">') + '<div class="fm-pkl co-pkl">' + l.map(p => { const on = !!f.sel[p.id], bu = tbNorm([p.talhao, p.tipo].join(' ')), q = tbNorm(f.q || '').trim(), vis = !q || q.split(/\s+/).every(w => bu.indexOf(w) >= 0); return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="pg-ck" data-id="' + esc(p.id) + '" aria-pressed="' + on + '" data-busca="' + esc(bu) + '"' + (vis ? '' : ' hidden') + '><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span class="pg-cdi"><b>' + esc(p.talhao) + '</b><small>' + esc([p.tipo, p.data ? pgDiaTxt(p.data) : 'sem dia definido'].join(' · ')) + '</small></span>' + (p.data ? alPill(pgQuando(p).txt, pgQuando(p).cor) : '') + '</button>'; }).join('') + '</div><p class="tb-nada fm-pkv" hidden>Nada encontrado.</p></div>' +
-    (ps.length ? pgResumo(ps) : '') +
+    (ps.length ? pgResumo(ps) + ptcFormHTML(f, ps.filter(p => pgCdNovas(p).ids.length)) : '') +
     '<p class="gv-h">2 · Quando e quem</p><div class="fm-g">' + lcBl('Data da coleta', lcData('data', f.data)) + lcBl('Coletores', pgDdLivre('pgcol', f.col, pgEquipes().concat(S.users.map(u => u.nome))) + pgLivreIn(f, 'col', 'Ex.: Equipe A')) + '</div>' +
     '<p class="gv-h">3 · Campo</p><div class="fm-g">' + (prof ? lcBl('Profundidade', pgDdLivre('pgprof', f.prof, profs.concat(pgProfsTodas()).concat(['N/A']), 'Outra (digitar)') + pgLivreIn(f, 'prof', 'Ex.: 40-60'), 'solo e raiz') : '') +
       (est ? lcBl('Estádio', pgDdLivre('pgest', f.est, PG_ESTADIOS) + pgLivreIn(f, 'est', 'Ex.: PÓS-COLHEITA')) : '') + '</div>' +
@@ -359,21 +369,23 @@ async function pgCdOk() {
   const semAn = ps.filter(p => !pgCdAnalises(p).ids.length); if (semAn.length) return lcErro('Sem análise cadastrada para: ' + semAn.map(p => p.tipo + ' ' + p.talhao).join(', ') + '. Cadastre a análise em Coletas › Cadastros e lance de novo. Nada foi gravado.');
   if (ps.some(p => pgPedeProf(p.tipo) && !p.prof) && !d.prof) return lcErro('Informe a profundidade (solo e raiz).');
   { const bl = []; ps.forEach(p => pgGera(p.tipo).forEach(g => { const m = rzBarrar(g, p.talhao, d.data); if (m && bl.indexOf(m) < 0) bl.push(m); })); if (bl.length) return lcErro(bl.slice(0, 3).join(' ')); }
+  { const e = ptcErro(f, ps.filter(p => pgCdNovas(p).ids.length)); if (e) return lcErro(e); } /* v0.6.80: pontos de coleta */
   if (!lcTravar()) return;
   const ops = [], logs = []; let n = 0;
   try {
     for (const p of ps) {
       const ca = pgCdNovas(p), lote = ca.ids.length > 1 ? pgLoteId() : '', pontos = p.pontos || pgPontos(p.tipo, p.talhao);
       const prof = d.prof || p.prof || '', coletor = d.coletor || p.coletor || '', estadio = d.estadio || p.estadio || ''; let k = 0;
+      const pc = ca.ids.length ? ptcPara(f, p) : null;
       for (const aid of ca.ids) {
         const an = pgAnalises().find(a => a.id === aid); if (!an) continue; const cp = an.tipo === 'COMPOSTO';
-        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote }) });
+        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote, pontosCol: pc }) });
         k++;
       }
       if (!k && ca.existem.length) continue;
       if (!k) throw new Error('Nenhuma amostra gravada para ' + p.tipo + ' ' + p.talhao + ' (análise não encontrada).');
       if (!p._rz) ops.push({ col: 'sv2_prog', tipo: 'update', id: p.id, dados: { coletadaEm: d.data, coletadaPor: S.user.nome, coletadaReg: nowISO(), coletor: coletor, prof: prof, estadio: estadio } });
-      const kk = k; logs.push(() => Audit.log({ acao: p._rz ? 'coletado_plano' : 'coletado_programacao', entidade: p._rz ? 'coleta' : 'programacao', entidadeId: p._rz ? p.talhao : p.id, resumo: 'Coletado: ' + p.tipo + ' ' + p.talhao + ' em ' + fmtD(d.data) + (coletor ? ' por ' + coletor : '') + ' · ' + kk + ' amostra(s)', depois: { coletadaEm: d.data, coletor: coletor, prof: prof, estadio: estadio, amostras: kk } }));
+      const kk = k; logs.push(() => Audit.log({ acao: p._rz ? 'coletado_plano' : 'coletado_programacao', entidade: p._rz ? 'coleta' : 'programacao', entidadeId: p._rz ? p.talhao : p.id, resumo: 'Coletado: ' + p.tipo + ' ' + p.talhao + ' em ' + fmtD(d.data) + (coletor ? ' por ' + coletor : '') + ' · ' + kk + ' amostra(s)' + ptcResumo(pc), depois: { coletadaEm: d.data, coletor: coletor, prof: prof, estadio: estadio, amostras: kk, pontos: pc ? { ok: pc.ok, n: pc.n, just: pc.just } : null } }));
       n += k;
     }
     await coIdsSeguros(ops); for (let i = 0; i < ops.length; i += 450) await Data.lote(ops.slice(i, i + 450));
@@ -423,7 +435,7 @@ async function pgAvOk() {
   if (cp && !up(f.lote)) return lcErro('Informe a pilha / lote do composto.');
   const ids = pgAnsDo(m).filter(a => f.ans[a.id]).map(a => a.id); if (!ids.length) return lcErro('Marque pelo menos uma análise.');
   const prof = pgLivreVal(f, 'prof'); if ((m === 'SOLO' || m === 'NEMATOIDE') && !prof) return lcErro('Informe a profundidade.');
-  if (!cp) { const b = rzBarrar(m, tal, f.data); if (b) return lcErro(b); }
+  if (!cp) { const b = rzBarrar(m, tal, f.data) || ptcAvulsaBarra(m, tal, f.data); if (b) return lcErro(b); }
   if (!lcTravar()) return;
   const lote = ids.length > 1 ? pgLoteId() : '', ops = [];
   const comum = { data: f.data, talhao: tal, coletor: pgLivreVal(f, 'col'), prof: prof || (m === 'SOLO' || m === 'NEMATOIDE' ? '' : 'N/A'), estadio: fr || cp ? '' : pgLivreVal(f, 'est'), obs: up(f.obs), cultura: outro ? up(f.cult) : '', variedade: outro ? up(f.vari) : '', lab: f.lab || '', loteId: lote };

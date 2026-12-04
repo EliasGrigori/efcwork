@@ -96,6 +96,12 @@ window.CworkPonteMonitoramento = {
     const liga = () => { if (!vivo) return; try { off = Data.col('sv2_talhoes').watch(manda, { onError: () => { off = null; setTimeout(() => { if (vivo && mnLiga()) liga(); }, 15000); } }); } catch (e) { console.error('Monitoramento', e); } };
     liga(); mnOuvindo.push(tira); return tira;
   },
+  /* v0.6.82 (Monitoramento v0.7.18): pontos por hectare dos tipos de coleta, para os pontos pedidos sem programação (o do talhão
+     já vai no cadastro dele) */
+  pontosTipo() {
+    if (!mnLiga()) return null; const l = pgCfg().tipos || [], de = n => Number((l.find(x => x.nome === n) || {}).pontosPorHa) || 0;
+    return { solo: de('SOLO') || de('SOLO+RAIZ'), folha: de('FOLHA'), fruta: de('FRUTA VERDE') };
+  },
   /* v0.6.70 (Monitoramento v0.7.2 · gravar na nuvem; questionário de 01/12 19:5x): o Monitoramento lê e grava as coleções
      mon_* por aqui (lista fechada). Quem tem o Monitoramento vê o de todos; visitas, anotações e pontos fixos qualquer um com
      acesso grava; pragas, configuração, histórico, pivôs e estruturas só o Líder ou o Administrador. As regras mon_* do
@@ -159,7 +165,7 @@ function mnIrTalhao(id) {
 }
 /* v0.6.77: a programação de coleta abre os pontos de coleta do talhão (Monitoramento v0.7.14; o mais antigo só abre o talhão) */
 function mnIrPontos(id, o) {
-  if (!mlPode()) return; o = o || {}; mnAlvoPend = { talhao: String(id), pontos: { n: Number(o.n) || 0, prog: String(o.prog || ''), rot: String(o.rot || '') }, em: Date.now() };
+  if (!mlPode()) return; o = o || {}; mnAlvoPend = { talhao: String(id), pontos: { n: Number(o.n) || 0, prog: String(o.prog || ''), rot: String(o.rot || ''), corte: String(o.corte || ''), antes: Array.isArray(o.antes) ? o.antes.map(String) : [], outras: Array.isArray(o.outras) ? o.outras : [] }, em: Date.now() };
   jnAbrir('monitoramento'); mnEntregaAlvo();
 }
 /* v0.6.71 · o Monitoramento pediu Cadastros: o Cwork vem para a frente, em Coletas › Cadastros › Talhões; quem cadastra (Líder ★ ou
