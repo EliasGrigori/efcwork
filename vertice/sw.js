@@ -2,22 +2,22 @@
    Guarda a TELA do app no aparelho para abrir sem internet. Os arquivos do usuário ficam no IndexedDB, fora deste cache.
    REGRA DE CONVIVÊNCIA: EFClaudian, EFCquiz e EFCdocs dividem o mesmo site. Este arquivo só mexe em
    caches que começam com "vertice-" (até a v0.6.73, "efcdocs-"); nunca lê, troca nem apaga cache de outro app. */
-const VERSAO = 'vertice-v0.6.122';
+const VERSAO = 'vertice-v0.6.125';
 const PREFIXO = 'vertice-'; /* v0.6.74: era efcdocs- (endereço antigo); os caches efcdocs-* ficam para o sw antigo */
 const ARQUIVOS = [
   "./",
   "./apple-touch-icon.png",
-  "./assets/app-RR6EBHC5.css",
-  "./assets/app-EMSAYYFT.js",
+  "./assets/app-HU5BPUVZ.css",
+  "./assets/app-52T7CDNT.js",
+  "./assets/parte-3JNUAYZM.js",
+  "./assets/parte-JAOOWUZK.js",
   "./assets/parte-MAWFJRB3.js",
   "./assets/parte-MGCXDDPL.js",
-  "./assets/parte-NYZB7UC2.js",
   "./assets/parte-OMFZCURD.js",
   "./assets/parte-OV2B6MMX.js",
   "./assets/parte-PGVE53UF.js",
   "./assets/parte-PKPX5LJA.js",
   "./assets/parte-PMHC4LEL.js",
-  "./assets/parte-REYW3JGR.js",
   "./assets/parte-W2DEWMRP.js",
   "./assets/parte-W57TMESN.js",
   "./assets/app-5VSMB6GO.woff2",
