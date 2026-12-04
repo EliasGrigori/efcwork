@@ -2,6 +2,7 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'objetos.painel': 'Lista as imagens, formas e gráficos da página: escolher, renomear, ocultar e mudar a ordem.',
   /* v0.6.108: Documento (parágrafo, página e listas) */
   'formatar.recuoEsq': 'Afasta o parágrafo da margem esquerda, em cm.',
   'formatar.recuoDir': 'Afasta o parágrafo da margem direita, em cm.',
