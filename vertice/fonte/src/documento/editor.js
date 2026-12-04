@@ -229,7 +229,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     editable: () => podeEditar(),
     handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev),
     handleClick: (v, pos, ev) => cmds.frase(pos, ev), /* v0.6.108: Ctrl+clique escolhe a frase */
-    handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev) }, /* v0.6.123: Pincel de Bordas */
+    handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev), pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
     dispatchTransaction(tr) {
       const novo = view.state.apply(tr);

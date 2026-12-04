@@ -197,7 +197,7 @@ html[data-caneta-estilo="dotDash"] .ribbon [data-menu-faixa="estiloCanetaDoc"] s
 html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-l { transform: translateY(-1.5px); }
 html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-d { display: inline; transform: translateY(-1.5px); }
 .rb-lista-it.dc-caneta-dotDash::after { border-top: 0; height: 2px; background: repeating-linear-gradient(90deg, var(--text) 0 8px, transparent 8px 11px, var(--text) 11px 13px, transparent 13px 16px); }
-.ribbon .rbb.on[data-cmd="tabelaDoc.pincel"], .ribbon .on[data-cmd="tabelaDoc.linhasGrade"], .ribbon [data-cmd="tabelaDoc.pincel"][aria-pressed="true"], .ribbon [data-cmd="tabelaDoc.linhasGrade"][aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary, #b8892e) !important; background: color-mix(in srgb, var(--primary, #b8892e) 22%, transparent) !important; }
+.ribbon .on[data-cmd="tabelaDoc.desenhar"], .ribbon .on[data-cmd="tabelaDoc.borracha"], .ribbon .rbb.on[data-cmd="tabelaDoc.pincel"], .ribbon .on[data-cmd="tabelaDoc.linhasGrade"], .ribbon [data-cmd="tabelaDoc.pincel"][aria-pressed="true"], .ribbon [data-cmd="tabelaDoc.linhasGrade"][aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary, #b8892e) !important; background: color-mix(in srgb, var(--primary, #b8892e) 22%, transparent) !important; }
 .dc-paleta button { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
 .rb-lista-it.dc-esp-2::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 1px solid color-mix(in srgb, var(--text) 35%, transparent); }
 .rb-lista-it.dc-esp-4::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 1px solid color-mix(in srgb, var(--text) 60%, transparent); }
@@ -217,3 +217,9 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-rapida-mini { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; margin-bottom: 4px; }
 .dc-rapida-mini td { border: 1px solid; font: 7px/1.25 Arial, sans-serif; color: #000; padding: 1px 2px; height: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .app.cel .dc-rapidas { grid-template-columns: 1fr; } .app.cel .dc-rapida { min-height: 44px; }
+
+/* v0.6.125 (0.7.1i): Desenhar Tabela (Lápis) e Borracha */
+.dc-texto.dc-lapis table.dc-tab-ed td { cursor: crosshair; touch-action: none; }
+.dc-texto.dc-borracha table.dc-tab-ed td { cursor: cell; touch-action: none; }
+.dc-traco-lapis { position: fixed; z-index: 60; height: 0; border-top: 1px dashed #7a8699; transform-origin: 0 0; pointer-events: none; } /* cor fixa: a folha é branca nos dois temas */
+.dc-traco-lapis.vale { border-top: 2px solid #2f6fd1; margin-top: -1px; } /* a borda nova, no meio da célula */
