@@ -132,3 +132,49 @@ export function JanelaCompactar({ simular, aoOk, aoFechar }) {
     </Janela>
   );
 }
+
+/** v0.6.134 (0.7.3d): Formatar Forma (o painel do Word numa janela): Preenchimento e Linha, e Caixa de Texto.
+    dados: { fundo, alfa, linha: { cor, w, traco } | null, ancora, vert, ins: {l,t,r,b} (pt), texto, linhaSo } */
+export function JanelaFormatarForma({ dados, aoOk, aoFechar }) {
+  const [aba, setAba] = useState('preenchimento');
+  const [semFundo, setSemFundo] = useState(!dados.fundo);
+  const [fundo, setFundo] = useState(dados.fundo || '#4472C4');
+  const [transp, setTransp] = useState(Math.round((1 - (dados.alfa == null ? 1 : dados.alfa)) * 100));
+  const [semLinha, setSemLinha] = useState(!dados.linha);
+  const [linha, setLinha] = useState(dados.linha || { cor: '#000000', w: 0.75, traco: 'solid' });
+  const [ancora, setAncora] = useState(dados.ancora || 't');
+  const [vert, setVert] = useState(dados.vert || 'horz');
+  const [ins, setIns] = useState(dados.ins || { l: 7.2, t: 3.6, r: 7.2, b: 3.6 });
+  const ok = () => aoOk(JSON.stringify({ ...(dados.linhaSo ? {} : { fundo: semFundo ? '' : fundo, alfa: 1 - transp / 100 }), linha: semLinha ? { cor: '' } : { cor: linha.cor, w: Number(String(linha.w).replace(',', '.')) || 0.75, traco: linha.traco }, ...(dados.linhaSo ? {} : { ancora, vert, ins }) }));
+  const campoIns = (k, nome) => <label className="campo rg-campo" key={k}><span>{nome}</span><input type="text" inputMode="decimal" value={cm(ins[k])} data-campo={'ins-' + k} onChange={(e) => setIns({ ...ins, [k]: pt(e.target.value) || 0 })} /></label>;
+  return (
+    <Janela titulo="Formatar Forma" icone="n:painelForma" aoFechar={aoFechar} classe="rg-jan dc-jan"
+      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
+      <div className="janela-c" data-janela-forma>
+        {!dados.linhaSo && <div className="dc-seg" role="tablist" aria-label="Partes da forma" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          {[['preenchimento', 'Preenchimento e Linha'], ['texto', 'Caixa de Texto']].map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={aba === k} className={'btn sm' + (aba === k ? ' on' : '')} data-aba={k} onClick={() => setAba(k)}>{n}</button>)}
+        </div>}
+        {aba === 'preenchimento' && <>
+          {!dados.linhaSo && <section className="rg-cartao dc-forma-campos">
+            <span className="dc-gi-cab">Preenchimento</span>
+            <label className="dc-marcar"><input type="checkbox" checked={semFundo} data-campo="sem-fundo" onChange={(e) => setSemFundo(e.target.checked)} /><span>Sem preenchimento</span></label>
+            <label className="campo rg-campo"><span>Cor</span><input type="color" disabled={semFundo} value={fundo} data-campo="fundo" onChange={(e) => setFundo(e.target.value)} /></label>
+            <label className="campo rg-campo"><span>Transparência ({transp}%)</span><input type="range" min="0" max="100" disabled={semFundo} value={transp} data-campo="transp" onChange={(e) => setTransp(Number(e.target.value))} /></label>
+          </section>}
+          <section className="rg-cartao dc-forma-campos">
+            <span className="dc-gi-cab">Linha</span>
+            <label className="dc-marcar"><input type="checkbox" checked={semLinha} data-campo="sem-linha" onChange={(e) => setSemLinha(e.target.checked)} /><span>Sem linha</span></label>
+            <label className="campo rg-campo"><span>Cor</span><input type="color" disabled={semLinha} value={linha.cor} data-campo="linha-cor" onChange={(e) => setLinha({ ...linha, cor: e.target.value })} /></label>
+            <label className="campo rg-campo"><span>Espessura (pt)</span><input type="text" inputMode="decimal" disabled={semLinha} value={String(linha.w).replace('.', ',')} data-campo="linha-w" onChange={(e) => setLinha({ ...linha, w: e.target.value })} /></label>
+            <label className="campo rg-campo"><span>Traço</span><select disabled={semLinha} value={linha.traco === 'sysDash' || linha.traco === 'lgDash' ? 'dash' : linha.traco} data-campo="linha-traco" onChange={(e) => setLinha({ ...linha, traco: e.target.value })}>{[['solid', 'Contínuo'], ['dash', 'Tracejado'], ['sysDot', 'Pontilhado'], ['dashDot', 'Traço e ponto']].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+          </section>
+        </>}
+        {aba === 'texto' && <section className="rg-cartao dc-forma-campos">
+          <label className="campo rg-campo"><span>Alinhamento vertical</span><select value={ancora} data-campo="ancora" onChange={(e) => setAncora(e.target.value)}><option value="t">Em cima</option><option value="ctr">No meio</option><option value="b">Embaixo</option></select></label>
+          <label className="campo rg-campo"><span>Direção do texto</span><select value={vert} data-campo="vert" onChange={(e) => setVert(e.target.value)}><option value="horz">Horizontal</option><option value="vert">Girar 90°</option><option value="vert270">Girar 270°</option></select></label>
+          <div className="dc-layout-dist"><span className="dc-nota">Margens internas (cm)</span>{campoIns('l', 'Esquerda')}{campoIns('r', 'Direita')}{campoIns('t', 'Superior')}{campoIns('b', 'Inferior')}</div>
+        </section>}
+      </div>
+    </Janela>
+  );
+}

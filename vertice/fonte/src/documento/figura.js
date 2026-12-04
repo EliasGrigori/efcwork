@@ -20,16 +20,17 @@ function eixo(bruto, nome) {
 
 /** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
 export function lerFigura(bruto) {
-  if (!bruto || !/<pic:pic\b/.test(bruto)) return null;
+  const forma = !!bruto && /<wps:wsp\b/.test(bruto) && !/<wpg:wgp\b/.test(bruto) && !/<pic:pic\b/.test(bruto); /* v0.6.134: a forma também */
+  if (!bruto || !(/<pic:pic\b/.test(bruto) || forma)) return null;
   const anc = /<wp:anchor\b([^>]*)>/.exec(bruto);
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
-  const spPr = (/<pic:spPr\b[\s\S]*?<\/pic:spPr>/.exec(bruto) || [''])[0];
+  const spPr = forma ? (/<wps:spPr\b[^>]*\/>|<wps:spPr\b[\s\S]*?<\/wps:spPr>/.exec(bruto) || [''])[0] : (/<pic:spPr\b[\s\S]*?<\/pic:spPr>/.exec(bruto) || [''])[0];
   const xfrm = (/<a:xfrm\b[^>]*>/.exec(spPr) || [''])[0];
   const blip = (/<a:blip\b[^>]*\/>|<a:blip\b[^>]*>[\s\S]*?<\/a:blip>/.exec(bruto) || [''])[0];
   const src = (/<a:srcRect\b[^>]*>/.exec(bruto) || [''])[0];
   const ln = (/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/.exec(spPr) || [''])[0];
   const f = {
-    flut: !!anc,
+    tipo: forma ? 'forma' : 'imagem', flut: !!anc,
     w: ext ? ext[1] / EMU : 0, h: ext ? ext[2] / EMU : 0,
     rot: num(/\brot="(-?\d+)"/, xfrm) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
     corte: { l: num(/\bl="(-?\d+)"/, src) / 100000, t: num(/\bt="(-?\d+)"/, src) / 100000, r: num(/\br="(-?\d+)"/, src) / 100000, b: num(/\bb="(-?\d+)"/, src) / 100000 },
@@ -41,7 +42,7 @@ export function lerFigura(bruto) {
     borda: null,
   };
   f.desbotado = Math.abs(f.brilho - 0.7) < 0.01 && Math.abs(f.contraste + 0.7) < 0.01;
-  if (ln && !/<a:noFill\/>/.test(ln) && /<a:solidFill>/.test(ln)) {
+  if (!forma && ln && !/<a:noFill\/>/.test(ln) && /<a:solidFill>/.test(ln)) {
     f.borda = { w: num(/<a:ln\b[^>]*\bw="(\d+)"/, ln, 9525) / EMU, cor: '#' + ((/<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(ln) || [])[1] || '000000'),
       traco: (/<a:prstDash val="(\w+)"/.exec(ln) || [])[1] || 'solid', dupla: /cmpd="dbl"/.test(ln) };
   }
@@ -112,7 +113,7 @@ export const zDaFigura = (f) => (f.atras ? -Math.max(1, 2000000000 - Math.min(f.
 /** troca (ou põe) atributos no a:xfrm da figura (pic:spPr); valor null tira o atributo */
 export function comXfrm(bruto, attrs) {
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto) || [0, 0, 0];
-  return bruto.replace(/<pic:spPr\b([^>]*?)\/>|<pic:spPr\b([^>]*)>([\s\S]*?)<\/pic:spPr>/, (m, aVazio, aCheio, dentro) => {
+  return bruto.replace(/<(pic|wps):spPr\b([^>]*?)\/>|<(pic|wps):spPr\b([^>]*)>([\s\S]*?)<\/(?:pic|wps):spPr>/, (m, p1, aVazio, p2, aCheio, dentro) => {
     let d = dentro || '';
     if (!/<a:xfrm\b/.test(d)) d = `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${ext[1]}" cy="${ext[2]}"/></a:xfrm>` + d;
     d = d.replace(/<a:xfrm\b([^>]*?)(\/?)>/, (x, at, fecha) => {
@@ -120,7 +121,8 @@ export function comXfrm(bruto, attrs) {
       for (const [k, v] of Object.entries(attrs)) { s = s.replace(new RegExp(`\\s${k}="[^"]*"`), ''); if (v != null && v !== '' && v !== 0 && v !== false) s += ` ${k}="${v === true ? 1 : v}"`; }
       return `<a:xfrm${s}${fecha}>`;
     });
-    return `<pic:spPr${aVazio != null ? aVazio : aCheio}>${d}</pic:spPr>`;
+    const pre = p1 || p2;
+    return `<${pre}:spPr${aVazio != null ? aVazio : aCheio}>${d}</${pre}:spPr>`;
   });
 }
 /** girar (graus, 0 a 360) */

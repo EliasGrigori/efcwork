@@ -3,6 +3,7 @@
    forma no tamanho pedido. Só cálculo: sem tela. */
 const GRAU = 60000;
 const rad = (a) => (a / GRAU) * Math.PI / 180;
+const fx = (v) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)); /* sem o "-0.00" */
 
 /** as variáveis que toda forma conhece (w, h, ss, hc, vc, cd4...) */
 function basicas(w, h) {
@@ -52,10 +53,10 @@ export function caminhosDaForma(def, w, h, adj = {}) {
     let d = '', cx = 0, cy = 0;
     const pt = (x, y) => [n(x) * kx, n(y) * ky];
     for (const c of p.c) {
-      if (c[0] === 'M') { [cx, cy] = pt(c[1], c[2]); d += `M${cx.toFixed(2)} ${cy.toFixed(2)}`; }
-      else if (c[0] === 'L') { [cx, cy] = pt(c[1], c[2]); d += `L${cx.toFixed(2)} ${cy.toFixed(2)}`; }
-      else if (c[0] === 'Q') { const [x1, y1] = pt(c[1], c[2]), [x2, y2] = pt(c[3], c[4]); d += `Q${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`; cx = x2; cy = y2; }
-      else if (c[0] === 'C') { const [x1, y1] = pt(c[1], c[2]), [x2, y2] = pt(c[3], c[4]), [x3, y3] = pt(c[5], c[6]); d += `C${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)} ${x3.toFixed(2)} ${y3.toFixed(2)}`; cx = x3; cy = y3; }
+      if (c[0] === 'M') { [cx, cy] = pt(c[1], c[2]); d += `M${fx(cx)} ${fx(cy)}`; }
+      else if (c[0] === 'L') { [cx, cy] = pt(c[1], c[2]); d += `L${fx(cx)} ${fx(cy)}`; }
+      else if (c[0] === 'Q') { const [x1, y1] = pt(c[1], c[2]), [x2, y2] = pt(c[3], c[4]); d += `Q${fx(x1)} ${fx(y1)} ${fx(x2)} ${fx(y2)}`; cx = x2; cy = y2; }
+      else if (c[0] === 'C') { const [x1, y1] = pt(c[1], c[2]), [x2, y2] = pt(c[3], c[4]), [x3, y3] = pt(c[5], c[6]); d += `C${fx(x1)} ${fx(y1)} ${fx(x2)} ${fx(y2)} ${fx(x3)} ${fx(y3)}`; cx = x3; cy = y3; }
       else if (c[0] === 'Z') d += 'Z';
       else if (c[0] === 'A') {
         /* arcTo do ECMA: a elipse de raios wR e hR, do ângulo stAng (visto na elipse) andando swAng, a partir do ponto de agora */
@@ -64,14 +65,14 @@ export function caminhosDaForma(def, w, h, adj = {}) {
         const t1 = ang(st), t2 = ang(st + sw);
         const ox = cx - wR * Math.cos(t1), oy = cy - hR * Math.sin(t1);
         const ex = ox + wR * Math.cos(t2), ey = oy + hR * Math.sin(t2);
-        if (!wR || !hR) { d += `L${ex.toFixed(2)} ${ey.toFixed(2)}`; cx = ex; cy = ey; continue; }
+        if (!wR || !hR) { d += `L${fx(ex)} ${fx(ey)}`; cx = ex; cy = ey; continue; }
         const grande = Math.abs(sw) > 10800000 ? 1 : 0, sentido = sw > 0 ? 1 : 0;
         if (Math.abs(sw) >= 21600000 - 1) { /* volta inteira: duas metades (o SVG não fecha um arco de 360°) */
           const mx = ox + wR * Math.cos(t1 + Math.PI), my = oy + hR * Math.sin(t1 + Math.PI);
-          d += `A${wR.toFixed(2)} ${hR.toFixed(2)} 0 1 ${sentido} ${mx.toFixed(2)} ${my.toFixed(2)}A${wR.toFixed(2)} ${hR.toFixed(2)} 0 1 ${sentido} ${cx.toFixed(2)} ${cy.toFixed(2)}`;
+          d += `A${fx(wR)} ${fx(hR)} 0 1 ${sentido} ${fx(mx)} ${fx(my)}A${fx(wR)} ${fx(hR)} 0 1 ${sentido} ${fx(cx)} ${fx(cy)}`;
           continue;
         }
-        d += `A${wR.toFixed(2)} ${hR.toFixed(2)} 0 ${grande} ${sentido} ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+        d += `A${fx(wR)} ${fx(hR)} 0 ${grande} ${sentido} ${fx(ex)} ${fx(ey)}`;
         cx = ex; cy = ey;
       }
     }

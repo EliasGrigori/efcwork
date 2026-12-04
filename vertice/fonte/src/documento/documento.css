@@ -383,3 +383,25 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-layout-tam { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .app.cel .dc-layout-quebras { grid-template-columns: repeat(2, 1fr); } .app.cel .dc-layout-dist { grid-template-columns: 1fr 1fr; }
 .app.cel .dc-layout-lin select, .app.cel .dc-layout-lin input, .app.cel .dc-layout-quebras button, .app.cel [data-janela-compactar] .dc-marcar { min-height: 44px; }
+
+/* v0.6.134 (0.7.3d): Formas e Caixa de Texto: a galeria, o desenhar na folha, o texto dentro e o painel */
+.dc-gf { padding: 6px; max-height: min(70vh, 560px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.dc-gf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 2px; }
+.dc-gf-grade button { display: grid; place-items: center; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); cursor: pointer; --dc-gf-fundo: color-mix(in srgb, var(--primary, #b8892e) 18%, transparent); }
+.dc-gf-grade button:hover { border-color: var(--border); background: var(--surface-2, rgba(0,0,0,.04)); }
+.app.cel .dc-gf-grade { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .app.cel .dc-gf-grade button { height: 44px; }
+.dc-gi-grade.c2 { grid-template-columns: repeat(2, 1fr); } .dc-gi-grade.c7 { grid-template-columns: repeat(7, 1fr); }
+.dc-gc-mini { display: flex; flex-direction: column; gap: 3px; justify-content: center; width: 92px; height: 46px; padding: 6px 8px; box-sizing: border-box; border-radius: 3px; background: #fff; color: #333; }
+.dc-gc-mini b { display: block; height: 4px; width: 60%; background: currentColor; border-radius: 2px; } .dc-gc-mini i { display: block; height: 2px; width: 90%; background: currentColor; opacity: .55; border-radius: 1px; }
+.dc-gef { display: grid; place-items: center; width: 34px; height: 26px; border: 1.5px solid; border-radius: 5px; font: 600 10px/1 Calibri, Carlito, sans-serif; }
+.app.cel .dc-gef { width: 40px; height: 32px; }
+.dc-papel.dc-desenhando, .dc-papel.dc-desenhando .dc-texto, .dc-papel.dc-desenhando * { cursor: crosshair !important; }
+.dc-papel.dc-desenhando { touch-action: none; }
+.dc-forma-previa { position: absolute; z-index: 30; border: 1.5px dashed #4472c4; background: rgba(68, 114, 196, .12); pointer-events: none; box-sizing: border-box; }
+.dc-forma-previa.linha { height: 0; border-width: 1.5px 0 0; background: none; transform-origin: 0 0; }
+.dc-forma-edicao { position: absolute; z-index: 25; box-sizing: border-box; outline: 1.5px dashed #865f1f; outline-offset: 2px; }
+.dc-forma-edicao .dc-texto { min-height: inherit; }
+.dc-img-sel.dc-sel-forma .dc-forma { pointer-events: auto; }
+.dc-forma-campos { display: grid; gap: 8px; }
+.dc-forma-campos input[type="color"] { width: 56px; height: 32px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.app.cel .dc-forma-campos input, .app.cel .dc-forma-campos select, .app.cel .dc-forma-campos .dc-marcar { min-height: 44px; }

@@ -5,10 +5,16 @@
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
 import { lerFigura, cssDaFigura, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 const EMU = 12700;
+/* v0.6.134 (0.7.3d): o desenho das formas (formasDoc.js) carrega só quando o documento tem forma ou ao inserir a 1ª; até lá, o desenho de antes */
+let FORMAS = null;
+export const registrarFormas = (m) => { FORMAS = m; };
+export const formasCarregadas = () => FORMAS;
+const elementoForma = (...a) => (FORMAS ? FORMAS.elementoForma(...a) : null);
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b/.test(bruto || '') && !/<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também */
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b/.test(bruto || '') && !/<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também; v0.6.134: e a forma */
+export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */
 export const tamanhoEmu = (bruto) => { const m = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto || ''); return m ? { cx: +m[1], cy: +m[2] } : null; };
 /** troca o tamanho no wp:extent e no a:ext da figura */
@@ -24,6 +30,10 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
   const fig = lerFigura(bruto);
+  if (!ehFlutuante(bruto) && fig && fig.tipo === 'forma') { /* v0.6.134: forma alinhada com o texto */
+    const fe = elementoForma(doc, bruto, w, h, caixaDeTexto);
+    if (fe) { fe.classList.add('dc-img'); fe.style.display = 'inline-block'; fe.style.verticalAlign = 'baseline'; if (fig.rot) fe.style.transform = `rotate(${fig.rot}deg)`; return fe; }
+  }
   if (!ehFlutuante(bruto)) {
     const src = imagem && imagem(bruto);
     const b = doc.createElement(src ? 'img' : 'span');
@@ -36,8 +46,12 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   const ancora = doc.createElement('span');
   ancora.className = 'dc-ancora';
   ancora.style.cssText = 'display:inline-block;position:relative;width:0;height:0;vertical-align:top;overflow:visible';
-  const src = fig && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
+  const src = fig && fig.tipo === 'imagem' && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
   if (src) return imagemFlutuante(doc, ancora, fig, src, bruto, opc);
+  if (fig && fig.tipo === 'forma') { /* v0.6.134 (0.7.3d): a forma flutuante, posta como a imagem (quebra, posição, ordem, giro) */
+    const fe = elementoForma(doc, bruto, w, h, caixaDeTexto);
+    if (fe) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, fe);
+  }
   const pos = (eixo) => { const m = new RegExp(`<wp:position${eixo} relativeFrom="(\\w+)">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>`).exec(bruto); return m ? { de: m[1], v: Number(m[2]) / EMU } : null; };
   const ph = pos('H'), pv = pos('V');
   if (ph && pv && /<wps:wsp\b/.test(bruto) && ['column', 'margin', 'character'].includes(ph.de) && ['paragraph', 'line'].includes(pv.de)) {
@@ -50,12 +64,15 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
 /* v0.6.133 (0.7.3c): a imagem flutuante. Quadrado, Comprimido, Através e Superior e Inferior viram "float" do navegador (o texto
    contorna o retângulo da imagem, pelo lado maior); Atrás e Na Frente do Texto ficam por cima (ou por baixo) do texto, sem mexer nas
    linhas. A posição vem da margem (não do recuo do parágrafo). */
-function imagemFlutuante(doc, ancora, f, src, bruto, opc) {
+function imagemFlutuante(doc, ancora, f, src, bruto, opc, conteudo = null) {
   const G = geometriaFig(), x = xNaColuna(f), yf = yDaFigura(f);
   let y = yf.de === 'paragrafo' ? yf.y : opc.yRel != null ? opc.yRel : yf.y - (G.cab || 0); /* sem o yRel: é o cabeçalho (começa na distância do cabeçalho) */
-  const img = doc.createElement('img');
-  img.className = 'dc-img'; img.src = src; img.alt = altDe(bruto); img.draggable = false;
-  img.style.cssText = `display:block;${cssDaFigura(f, f.w, f.h, true)}`;
+  let img = conteudo;
+  if (!img) {
+    img = doc.createElement('img');
+    img.className = 'dc-img'; img.src = src; img.alt = altDe(bruto); img.draggable = false;
+    img.style.cssText = `display:block;${cssDaFigura(f, f.w, f.h, true)}`;
+  } else img.classList.add('dc-img'); /* v0.6.134: a forma (o conteúdo já desenhado) */
   const caixa = doc.createElement('span');
   caixa.className = 'dc-flut';
   caixa.setAttribute('data-quebra', f.quebra);

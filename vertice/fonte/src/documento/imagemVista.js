@@ -19,9 +19,11 @@ export function imagemSelecionada(state) {
     des: o <img> (alinhada com o texto) ou a âncora da flutuante; ed: { view, podeEditar, largura } */
 export function vistaDaImagem(doc, node, getPos, des, ed) {
   let caixa, img, dom;
-  if (des.tagName === 'IMG') {
+  if (!des.classList.contains('dc-ancora')) {
     img = des; caixa = doc.createElement('span'); caixa.appendChild(img); dom = caixa;
-  } else { dom = des; caixa = des.querySelector('.dc-flut'); img = caixa.querySelector('img'); caixa.classList.add('dc-flutuante'); }
+  } else { dom = des; caixa = des.querySelector('.dc-flut'); img = caixa.querySelector('.dc-img'); caixa.classList.add('dc-flutuante'); }
+  const forma = img.classList.contains('dc-forma'); /* v0.6.134: a forma (sem corte; os cantos não travam a proporção) */
+  if (forma) { caixa.classList.add('dc-sel-forma'); caixa.addEventListener('dblclick', (ev) => { if (!ed.podeEditar() || !ed.editarTexto) return; ev.preventDefault(); ev.stopPropagation(); ed.editarTexto(getPos()); }); } /* duplo clique escreve dentro, como no Word */
   caixa.classList.add('dc-img-sel');
   dom.setAttribute('data-bruto', node.attrs.bruto); /* como as outras ilhas (toDOM): o XML do Word à vista para conferir */
   caixa.setAttribute('contenteditable', 'false');
@@ -40,6 +42,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     const k = escala(), dx = (ev.clientX - a.x) / k * (a.lado.includes('w') ? -1 : 1), dy = (ev.clientY - a.y) / k * (a.lado.includes('n') ? -1 : 1);
     const lim = (v, max) => Math.min(max, Math.max(MIN_PT, v));
     if (a.lado.length === 1) return a.lado === 'e' || a.lado === 'w' ? { w: lim(a.wPt + dx, ed.largura()), h: a.hPt } : { w: a.wPt, h: lim(a.hPt + dy, 2000) };
+    if (forma && !ev.shiftKey) return { w: lim(a.wPt + dx, ed.largura() * 3), h: lim(a.hPt + dy, 2000) }; /* forma: canto livre (Shift trava), como no Word */
     const kk = Math.abs(dx) / a.wPt >= Math.abs(dy) / a.hPt ? (a.wPt + dx) / a.wPt : (a.hPt + dy) / a.hPt;
     const kf = Math.min(ed.largura() / a.wPt, Math.max(MIN_PT / Math.min(a.wPt, a.hPt), kk));
     return { w: a.wPt * kf, h: a.hPt * kf };
@@ -87,6 +90,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
 
   /* ---- Cortar: a figura inteira clarinha atrás, a parte que fica por cima e as 8 alças pretas; Enter, Esc ou Cortar de novo termina ---- */
   function abrirCorte() {
+    if (forma) return;
     const f = fig(), c = f.corte, FW = f.w / Math.max(0.01, 1 - c.l - c.r), FH = f.h / Math.max(0.01, 1 - c.t - c.b);
     corte = { f, l: c.l, t: c.t, r: c.r, b: c.b, FW, FH, lado: null, cssImg: img.style.cssText, cssCaixa: caixa.style.cssText };
     corte.tecla = (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fecharCorte(true); } };
@@ -133,7 +137,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     dom,
     selectNode: () => { if (ed.podeEditar()) caixa.classList.add('sel'); },
     deselectNode: () => { if (corte) fecharCorte(true); caixa.classList.remove('sel'); },
-    stopEvent: (ev) => !!(ev.target && ev.target.closest && (ev.target.closest('[data-alca]') || (corte && ev.target.closest('.dc-img-sel')) || (/^(pointer|mouse)/.test(ev.type) && caixa.classList.contains('sel') && caixa.classList.contains('dc-flutuante') && ev.target.closest('.dc-img-sel')))),
+    stopEvent: (ev) => !!(ev.target && ev.target.closest && ((forma && ev.type === 'dblclick') || ev.target.closest('[data-alca]') || (corte && ev.target.closest('.dc-img-sel')) || (/^(pointer|mouse)/.test(ev.type) && caixa.classList.contains('sel') && caixa.classList.contains('dc-flutuante') && ev.target.closest('.dc-img-sel')))),
     ignoreMutation: () => true,
   };
 }
