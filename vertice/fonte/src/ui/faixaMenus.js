@@ -133,7 +133,7 @@ export const MENUS_FAIXA = {
   numeroPaginaDoc: { nome: 'Número de Página', ic: 'n:numeroPagina', dica: 'Número de Página|Numera as páginas no alto ou no pé; troca o que havia ali.',
     itens: [{ cab: 'Início da Página' }, { id: 'inserir.numeroPagina|alto-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|alto-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|alto-direita', nome: 'À direita' },
       { cab: 'Fim da Página' }, { id: 'inserir.numeroPagina|pe-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|pe-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|pe-direita', nome: 'À direita' }, { id: 'inserir.numeroPagina|pe-xy', nome: 'Página X de Y' },
-      '-', { id: 'inserir.removerNumeros', nome: 'Remover Números de Página' }] },
+      '-', { id: 'inserir.formatarNumeros', nome: 'Formatar Números de Página…' }, { id: 'inserir.removerNumeros', nome: 'Remover Números de Página' }] }, /* v0.6.128: Formatar */
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova no lugar do cursor.', itens: ['pagina.quebra'] },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },

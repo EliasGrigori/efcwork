@@ -13,6 +13,7 @@ import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from '
 import { JanelaClassificar, JanelaConverterTexto, JanelaTextoEmTabela } from './janelaDadosTabela.jsx'; /* v0.6.120 */
 import { JanelaExcluirCelulas, JanelaPropriedadesTabela } from './janelaPropriedades.jsx'; /* v0.6.122 */
 import { JanelaTabelasRapidas } from './janelaTabelasRapidas.jsx'; /* v0.6.124 */
+import { JanelaNumeroPagina } from './janelaCabecalho.jsx'; /* v0.6.128 */
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -27,15 +28,14 @@ function Folhas({ ed, n, geo }) {
     const caixa = ref.current;
     if (!caixa || !ed) return;
     caixa.textContent = '';
-    const { pag, cab, rod, largura } = ed.geometria;
+    const { pag, largura } = ed.geometria;
     for (let k = 0; k < n; k++) {
       const f = document.createElement('div');
       f.className = 'dc-folha';
       f.setAttribute('data-folha', String(k + 1));
       f.style.cssText = `top:${k * (pag.altura + ed.vao)}pt;width:${pag.largura}pt;height:${pag.altura}pt`;
-      const numero = Object.assign(() => String(k + 1), { total: () => String(n) }); /* v0.6.126: "Página X de Y" */
-      const c = ed.desenharBlocosFolha(cab, numero); c.className = 'dc-cab'; c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
-      const r = ed.desenharBlocosFolha(rod, numero); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+      const c = ed.desenharCabRod('header', k); c.className = 'dc-cab'; /* v0.6.128: o da primeira página e o número no formato da seção */ c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+      const r = ed.desenharCabRod('footer', k); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
       f.append(c, r);
       caixa.appendChild(f);
     }
@@ -227,6 +227,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'numeroPagina' && <JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} />}
     {ed && janela && janela.tipo === 'tabelasRapidas' && <JanelaTabelasRapidas key={janela.k} aoFechar={fecharJanela} aoOk={(k) => { setJanela(null); ed.comando('inserir.tabelaRapida|' + k); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'excluirCelulas' && <JanelaExcluirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.excluir|' + v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'propriedadesTabela' && <JanelaPropriedadesTabela key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.propriedades|' + v); ed.view.focus(); }} />}

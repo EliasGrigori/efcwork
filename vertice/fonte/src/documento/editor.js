@@ -24,7 +24,7 @@ import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
-import { parteDe as parteCR } from './cabecalhoRefs.js'; /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
+import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
 
@@ -71,22 +71,29 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let corpoBase = conteudo.corpo;
   /* a folha (tamanho, margens, cabeçalho e rodapé) sai do <w:sectPr>; v0.6.105: muda quando a pessoa troca margens, orientação ou papel */
   let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0, imagemCab = null, imagemRod = null;
+  let primeira = false, cabP = [], rodP = [], imagemCabP = null, imagemRodP = null, numeracao = { fmt: 'decimal', inicio: null }; /* v0.6.128 (0.7.2b) */
   const geometria = {};
   function medirFolha(sectBruto) {
     sectAtual = sectBruto;
     pag = lerPagina(sectBruto || '');
     largura = pag.largura - pag.esq - pag.dir;
-    const alvoDe = (tipo) => parteCR(sectBruto, parte('word/_rels/document.xml.rels'), tipo).replace(/^word\//, ''); /* v0.6.126: os rels de agora (o cabeçalho novo entra neles) */
-    const parteDe = (tipo) => { const a = alvoDe(tipo); return a ? parte('word/' + a) : ''; };
-    cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
+    const alvoDe = (tipo, kind = 'default') => parteCR(sectBruto, parte('word/_rels/document.xml.rels'), tipo, kind).replace(/^word\//, ''); /* v0.6.126: os rels de agora (o cabeçalho novo entra neles) */
+    const parteDe = (tipo, kind) => { const a = alvoDe(tipo, kind); return a ? parte('word/' + a) : ''; };
     /* v0.6.120 (D-93): a imagem do cabeçalho (o logotipo) vem dos rels do cabeçalho, não dos do documento */
-    imagemCab = alvoDe('header') ? resolvedorDeImagens(conteudo, `word/_rels/${alvoDe('header')}.rels`) : imagem; imagemRod = alvoDe('footer') ? resolvedorDeImagens(conteudo, `word/_rels/${alvoDe('footer')}.rels`) : imagem;
-    hCab = alturaDe(doc, cab, E, largura); hRod = alturaDe(doc, rod, E, largura);
-    /* v0.6.109: sem cabeçalho (ou rodapé), o texto começa na margem: a distância do cabeçalho só vale quando ele existe */
-    topo = cab.length ? Math.max(pag.cima, pag.cab + hCab) : pag.cima; base = rod.length ? Math.max(pag.baixo, pag.rod + hRod) : pag.baixo; alturaCorpo = pag.altura - topo - base;
+    const imagemDe = (tipo, kind) => (alvoDe(tipo, kind) ? resolvedorDeImagens({ partes }, `word/_rels/${alvoDe(tipo, kind)}.rels`) : imagem);
+    cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
+    imagemCab = imagemDe('header'); imagemRod = imagemDe('footer');
+    /* v0.6.128 (0.7.2b): Primeira Página Diferente (o cabeçalho e o rodapé "first") e o formato dos números das páginas */
+    primeira = temPrimeira(sectBruto); numeracao = lerNumeracao(sectBruto);
+    cabP = primeira ? lerCabecalho(parteDe('header', 'first')) : []; rodP = primeira ? lerCabecalho(parteDe('footer', 'first')) : [];
+    imagemCabP = imagemDe('header', 'first'); imagemRodP = imagemDe('footer', 'first');
+    hCab = Math.max(alturaDe(doc, cab, E, largura), cabP.length ? alturaDe(doc, cabP, E, largura) : 0); hRod = Math.max(alturaDe(doc, rod, E, largura), rodP.length ? alturaDe(doc, rodP, E, largura) : 0);
+    /* v0.6.109: sem cabeçalho (ou rodapé), o texto começa na margem: a distância do cabeçalho só vale quando ele existe.
+       v0.6.128: com a primeira página diferente, o corpo usa a altura do cabeçalho mais alto nas folhas todas (L-41) */
+    topo = cab.length || cabP.length ? Math.max(pag.cima, pag.cab + hCab) : pag.cima; base = rod.length || rodP.length ? Math.max(pag.baixo, pag.rod + hRod) : pag.baixo; alturaCorpo = pag.altura - topo - base;
     cacheMedidas.clear();
     geo++;
-    Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo });
+    Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo, primeira, numeracao });
   }
   const sect0 = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
   medirFolha(sect0 ? sect0.bruto : '');
@@ -261,6 +268,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     return { paginas: ultimoResultado.n, palavras, caracteres: texto.replace(/[\n\t]/g, '').length, semEspaco: texto.replace(/\s/g, '').length, paragrafos, linhas };
   }
   /* ---------- v0.6.126 (0.7.2a): Cabeçalho, Rodapé e Número de Página ---------- */
+  /** v0.6.128: o que vale na folha k (0 = a primeira): o tipo da referência, os blocos, a imagem e o número no formato da seção */
+  const kindDa = (k) => (primeira && k === 0 ? 'first' : 'default');
+  const blocosDa = (tipo, k) => (kindDa(k) === 'first' ? (tipo === 'header' ? cabP : rodP) : (tipo === 'header' ? cab : rod));
+  const imagemDa = (tipo, k) => (kindDa(k) === 'first' ? (tipo === 'header' ? imagemCabP : imagemRodP) : (tipo === 'header' ? imagemCab : imagemRod));
+  const numeroDa = (k) => Object.assign(() => formatarNumero((numeracao.inicio != null ? numeracao.inicio : 1) + k, numeracao.fmt), { total: () => String(ultimoResultado.n) });
   const NOME_CR = { header: 'Cabeçalho', footer: 'Rodapé' };
   /** a caixa da edição em cima do cabeçalho (ou rodapé) da folha k, em pt dentro do papel */
   function posicionar() {
@@ -284,19 +296,20 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     box.className = 'dc-cr-edicao'; box.setAttribute('data-cr', tipo);
     /* a etiqueta com o botão Fechar: um jeito de voltar sempre à vista, também no celular */
     const etiqueta = doc.createElement('div'); etiqueta.className = 'dc-cr-rotulo dentro'; /* dentro da folha, do outro lado da linha, como no Word (na margem não cabia o Fechar) */ etiqueta.setAttribute('contenteditable', 'false');
-    const nomeEl = doc.createElement('span'); nomeEl.textContent = NOME_CR[tipo];
+    const kind = kindDa(k);
+    const nomeEl = doc.createElement('span'); nomeEl.textContent = NOME_CR[tipo] + (kind === 'first' ? ' da Primeira Página' : ''); /* como o Word */
     const fechar = doc.createElement('button'); fechar.type = 'button'; fechar.setAttribute('data-cr-fechar', ''); fechar.textContent = 'Fechar'; fechar.title = 'Fechar Cabeçalho e Rodapé (Esc)';
     fechar.addEventListener('mousedown', (e) => e.preventDefault()); fechar.addEventListener('click', () => fecharCabecalho());
     etiqueta.append(nomeEl, fechar);
     papel.appendChild(box); papel.classList.add('dc-editando-cr');
     const fixo = papel.querySelector(`.dc-folha[data-folha="${k + 1}"] .${tipo === 'header' ? 'dc-cab' : 'dc-rod'}`);
     if (fixo) fixo.style.visibility = 'hidden';
-    const blocos = tipo === 'header' ? cab : rod;
-    const numero = Object.assign(() => String(k + 1), { total: () => String(ultimoResultado.n) });
-    edicao = { tipo, k, box, fixo, eraVazio: !blocos.length };
+    const blocos = blocosDa(tipo, k);
+    const numero = numeroDa(k);
+    edicao = { tipo, k, kind, box, fixo, eraVazio: !blocos.length };
     posicionar();
     const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho };
-    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: tipo === 'header' ? imagemCab : imagemRod, numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
+    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
     box.appendChild(etiqueta);
     edicao.vista = vista;
     ctx.view = vista.view; /* a faixa (letra, negrito, tabela) passa a valer no cabeçalho */
@@ -308,23 +321,23 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /** fecha a edição; gravar=false (desfazer do app) só fecha */
   function fecharCabecalho(gravarAgora = true) {
     if (!edicao) return false;
-    const { tipo, vista, box, fixo, eraVazio } = edicao;
+    const { tipo, kind, vista, box, fixo, eraVazio } = edicao;
     const blocos = vista.blocos();
     edicao = null; ctx.view = view;
     vista.destruir(); box.remove(); alvo.parentElement.classList.remove('dc-editando-cr');
     if (fixo) fixo.style.visibility = '';
-    if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''));
+    if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), undefined, kind);
     view.focus(); informar();
     return true;
   }
   /** grava o que vai dentro do cabeçalho (ou rodapé): cria a parte e a referência se faltar; um passo no Desfazer do app */
-  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo]) {
+  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo], kind = 'default') {
     const { CR } = M; /* chamado só com a edição carregada */
     const s = sectPos(view.state.doc);
     if (!s) { if (aoAviso) aoAviso('Este documento não tem seção: não dá para pôr cabeçalho.'); return false; }
     const sect = s.node.attrs.bruto;
-    let nome = parteCR(sect, parte('word/_rels/document.xml.rels'), tipo), novas = partes, novoSect = sect;
-    if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId); }
+    let nome = parteCR(sect, parte('word/_rels/document.xml.rels'), tipo, kind), novas = partes, novoSect = sect;
+    if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId, kind); }
     const velho = parteTexto({ partes: novas }, nome);
     novas = CR.comParte(novas, nome, CR.xmlDaParte(tipo, dentro, CR.abreDe(velho)));
     partes = novas; partesMudaram = true; cacheMedidas.clear(); sectAtual = null;
@@ -334,37 +347,65 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     clearTimeout(espera); gravar(rotulo);
     return true;
   }
-  const dentroAtual = (tipo) => { const { CR } = M; const s = sectPos(view.state.doc), nome = s && parteCR(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo); return nome ? CR.dentroDe(parte(nome)) : ''; };
+  const dentroAtual = (tipo, kind = 'default') => { const s = sectPos(view.state.doc), nome = s && parteCR(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo, kind); return nome ? M.CR.dentroDe(parte(nome)) : ''; };
   ctx.cabRod = {
     editar: (tipo) => editarCabecalho(tipo),
     fechar: () => fecharCabecalho(),
     ir: (tipo) => { const k = edicao ? edicao.k : paginaAtual - 1; return editarCabecalho(tipo, k); },
     editando: () => (edicao ? edicao.tipo : null),
     /** Cabeçalho › Em branco / Em branco (três partes): troca o que havia (como o Word) e abre a edição */
-    modelo: comCarga((tipo, k) => { const { CR } = M; const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(largura * 20))) && editarCabecalho(tipo, pg); }),
+    modelo: comCarga((tipo, k) => { const { CR } = M; const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(largura * 20)), undefined, kindDa(pg)) && editarCabecalho(tipo, pg); }), /* v0.6.128: na primeira página diferente, vale o da folha */
     /** Número de Página: 'alto-centro', 'pe-direita', 'pe-xy' (Página X de Y no centro do pé) */
     numero: comCarga((v) => {
       const { CR } = M;
       const [onde, jc] = String(v || 'pe-centro').split('-'), tipo = onde === 'alto' ? 'header' : 'footer', pg = edicao ? edicao.k : paginaAtual - 1;
       if (edicao) fecharCabecalho();
-      return porCabRod(tipo, jc === 'xy' ? CR.paragrafoNumero('centro', true) : CR.paragrafoNumero(jc || 'centro'), 'Número de Página') && editarCabecalho(tipo, pg);
+      return porCabRod(tipo, jc === 'xy' ? CR.paragrafoNumero('centro', true) : CR.paragrafoNumero(jc || 'centro'), 'Número de Página', kindDa(pg)) && editarCabecalho(tipo, pg);
     }),
     tirarNumeros: comCarga(() => {
       const { CR } = M;
       if (edicao) fecharCabecalho();
       let tirou = false;
-      for (const tipo of ['header', 'footer']) { const d = dentroAtual(tipo); if (CR.temNumero(d)) { porCabRod(tipo, CR.semNumeros(d), 'Remover Números de Página'); tirou = true; } }
+      for (const tipo of ['header', 'footer']) for (const kind of ['default', 'first']) { const d = dentroAtual(tipo, kind); if (CR.temNumero(d)) { porCabRod(tipo, CR.semNumeros(d), 'Remover Números de Página', kind); tirou = true; } }
       if (!tirou && aoAviso) aoAviso('Não há número de página no cabeçalho nem no rodapé.');
       return tirou;
     }),
     remover: comCarga((tipo) => {
       const { CR } = M;
       if (edicao) fecharCabecalho(false);
-      const s = sectPos(view.state.doc), novo = s ? CR.semReferencia(s.node.attrs.bruto, tipo) : '';
+      const s = sectPos(view.state.doc), novo = s ? CR.semReferencia(CR.semReferencia(s.node.attrs.bruto, tipo), tipo, 'first') : ''; /* v0.6.128: o da primeira página também */
       if (!s || novo === s.node.attrs.bruto) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
       sectAtual = null;
       view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
       view.focus();
+      return true;
+    }),
+    /** v0.6.128 (0.7.2b): liga ou desliga a Primeira Página Diferente; com a edição aberta, ela continua na mesma folha (com o cabeçalho que vale lá) */
+    temPrimeira: () => primeira,
+    primeira: comCarga(() => {
+      const s = sectPos(view.state.doc);
+      if (!s) return false;
+      const ab = edicao ? { tipo: edicao.tipo, k: edicao.k } : null;
+      if (edicao) fecharCabecalho();
+      const s2 = sectPos(view.state.doc);
+      sectAtual = null;
+      view.dispatch(view.state.tr.setNodeMarkup(s2.pos, null, { ...s2.node.attrs, bruto: M.CR.comPrimeira(s2.node.attrs.bruto, !primeira) }));
+      if (ab) editarCabecalho(ab.tipo, ab.k); else view.focus();
+      return true;
+    }),
+    /** v0.6.128: Formatar Números de Página: { fmt, inicio } */
+    dadosNumeracao: () => ({ ...numeracao }),
+    numeracao: comCarga((v) => {
+      let o; try { o = JSON.parse(v); } catch { return false; }
+      const s = sectPos(view.state.doc);
+      if (!s) return false;
+      const novo = M.CR.comNumeracao(s.node.attrs.bruto, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) });
+      if (novo === s.node.attrs.bruto) return true;
+      const ab = edicao ? { tipo: edicao.tipo, k: edicao.k } : null;
+      if (edicao) fecharCabecalho();
+      const s2 = sectPos(view.state.doc);
+      view.dispatch(view.state.tr.setNodeMarkup(s2.pos, null, { ...s2.node.attrs, bruto: M.CR.comNumeracao(s2.node.attrs.bruto, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) }) }));
+      if (ab) editarCabecalho(ab.tipo, ab.k); else view.focus();
       return true;
     }),
     /** distância do cabeçalho (ou rodapé) até a borda da folha, em cm */
@@ -415,6 +456,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); if (edicao) fecharCabecalho(false); view.destroy(); },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
+    /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
+    desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, largura, numeroDa(k), imagemDa(tipo, k)),
     fecharCabecalho: () => fecharCabecalho(),
     editandoCabecalho: () => (edicao ? edicao.tipo : null),
     desenharBlocosFolha: (blocos, numero) => /* numero.total(): o total de folhas (NUMPAGES) */ desenharBlocosFolha(doc, blocos, E, largura, numero, blocos === cab ? imagemCab : blocos === rod ? imagemRod : imagem),
@@ -427,9 +470,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       ultimoResultado.folhas.forEach((fl, k) => {
         const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000`);
         pg.className = 'dc-pg';
-        const numero = Object.assign(() => String(k + 1), { total: () => String(ultimoResultado.n) }); /* v0.6.126: "Página X de Y" */
-        const c = desenharBlocosFolha(doc, cab, E, largura, numero, imagemCab); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
-        const r = desenharBlocosFolha(doc, rod, E, largura, numero, imagemRod); r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+        const numero = numeroDa(k); /* v0.6.126: "Página X de Y"; v0.6.128: o formato da seção */
+        const c = desenharBlocosFolha(doc, blocosDa('header', k), E, largura, numero, imagemDa('header', k)); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
+        const r = desenharBlocosFolha(doc, blocosDa('footer', k), E, largura, numero, imagemDa('footer', k)); r.style.cssText = `position:absolute;left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
         const corpo = caixa(`position:absolute;left:${pag.esq}pt;top:${topo}pt;width:${largura}pt;height:${alturaCorpo + 2}pt`);
         for (const ped of fl) {
           const m = porBloco.get(ped.bloco);

@@ -40,6 +40,7 @@ export const ABA_CABECALHO_DOC = {
   id: 'cabecalhoRodape', nome: 'Cabeçalho e Rodapé', contextual: true, grupos: [
     { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] },
     { nome: 'Navegação', itens: [['col', ['cabecalho.irCabecalho', 'cabecalho.irRodape']]] },
+    { nome: 'Opções', itens: [['col', ['cabecalho.primeira']]] }, /* v0.6.128 */
     { nome: 'Posição', itens: [['pilha', [[['num', 'distCabDoc']], [['num', 'distRodDoc']]]]] },
     { nome: 'Fechar', itens: [['g', 'cabecalho.fechar']] },
   ],
