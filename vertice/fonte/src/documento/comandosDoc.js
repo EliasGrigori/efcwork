@@ -413,7 +413,7 @@ export function criarComandos(ctx) {
     const h = typeof document !== 'undefined' && document.documentElement;
     if (!h) return;
     h.style.setProperty('--dc-caneta-cor', caneta.cor === 'auto' ? 'currentColor' : '#' + caneta.cor);
-    h.style.setProperty('--dc-caneta-w', Math.min(4, Math.max(1, (caneta.sz / 8) * 1.6)) + 'px');
+    h.style.setProperty('--dc-caneta-w', Math.min(4.2, 2.2 + caneta.sz / 12) + 'px');
     h.setAttribute('data-caneta-estilo', caneta.val);
   }
   /** v0.6.123: com o Pincel de Bordas ligado, clicar perto de uma borda da célula pinta aquele lado com a caneta (como no Word) */
