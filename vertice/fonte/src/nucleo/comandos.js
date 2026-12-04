@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V6130 = 'v0.6.130'; /* 0.7.2d: Marca d'água */
 const V6129 = 'v0.6.129'; /* 0.7.2c: Páginas Pares e Ímpares Diferentes */
 const V6128 = 'v0.6.128'; /* 0.7.2b: Primeira Página Diferente e Formatar Números de Página */
 const V6126 = 'v0.6.126'; /* 0.7.2a: Cabeçalho, Rodapé e Número de Página */
@@ -205,6 +206,9 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  C('design.marca', "Marca D'água", 'n:marcaDagua', { sin: ['marca d agua', 'marca dágua', 'cópia não controlada', 'obsoleto', 'rascunho', 'confidencial', 'carimbo no fundo'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.130 */
+  C('design.marcaPersonalizada', "Marca D'água Personalizada", 'n:marcaDagua', { sin: ['marca d agua com imagem', 'logotipo no fundo', 'marca d agua com texto'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }),
+  C('design.removerMarca', "Remover Marca D'água", 'n:marcaDagua', { sin: ['tirar marca d agua', 'apagar marca d agua'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.paresImpares', 'Páginas Pares e Ímpares Diferentes', 'n:paresImpares', { sin: ['frente e verso', 'página par', 'página ímpar', 'número espelhado'], chega: V6129, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.129 */
   C('inserir.formatarNumeros', 'Formatar Números de Página', 'n:numeroPagina', { sin: ['algarismo romano', 'começar a numeração em', 'numeração das páginas'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.distRod', 'Distância do Rodapé', 'n:rodape', { sin: ['altura do rodapé', 'margem do rodapé'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),

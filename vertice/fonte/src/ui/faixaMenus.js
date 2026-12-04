@@ -130,6 +130,11 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'inserir.cabecalho|branco', nome: 'Em branco' }, { id: 'inserir.cabecalho|tres', nome: 'Em branco (três partes)' }, '-', { id: 'cabecalho.editar', nome: 'Editar Cabeçalho' }, { id: 'cabecalho.remover', nome: 'Remover Cabeçalho' }] },
   rodapeDoc: { nome: 'Rodapé', ic: 'n:rodape', dica: 'Rodapé|O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
     itens: [{ id: 'inserir.rodape|branco', nome: 'Em branco' }, { id: 'inserir.rodape|tres', nome: 'Em branco (três partes)' }, '-', { id: 'rodape.editar', nome: 'Editar Rodapé' }, { id: 'rodape.remover', nome: 'Remover Rodapé' }] },
+  /* v0.6.130 (0.7.2d): Design › Marca D'água (os textos de controle de qualidade e os do Word em português) */
+  marcaDaguaDoc: { nome: "Marca D'água", ic: 'n:marcaDagua', dica: "Marca D'água|Um texto clarinho (ou uma imagem) atrás do texto, em todas as folhas.",
+    itens: [{ cab: 'Controle de qualidade' }, { id: 'design.marca|copia', nome: 'CÓPIA NÃO CONTROLADA' }, { id: 'design.marca|obsoleto', nome: 'OBSOLETO' }, { id: 'design.marca|rascunho', nome: 'RASCUNHO' }, { id: 'design.marca|confidencial', nome: 'CONFIDENCIAL' }, { id: 'design.marca|modelo', nome: 'MODELO' },
+      { cab: 'Do Word' }, { id: 'design.marca|naoCopiar', nome: 'NÃO COPIAR' }, { id: 'design.marca|urgente', nome: 'URGENTE' }, { id: 'design.marca|exemplo', nome: 'EXEMPLO' },
+      '-', { id: 'design.marcaPersonalizada', nome: "Marca D'água Personalizada…" }, { id: 'design.removerMarca', nome: "Remover Marca D'água" }] },
   numeroPaginaDoc: { nome: 'Número de Página', ic: 'n:numeroPagina', dica: 'Número de Página|Numera as páginas no alto ou no pé; troca o que havia ali.',
     itens: [{ cab: 'Início da Página' }, { id: 'inserir.numeroPagina|alto-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|alto-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|alto-direita', nome: 'À direita' },
       { cab: 'Fim da Página' }, { id: 'inserir.numeroPagina|pe-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|pe-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|pe-direita', nome: 'À direita' }, { id: 'inserir.numeroPagina|pe-xy', nome: 'Página X de Y' },

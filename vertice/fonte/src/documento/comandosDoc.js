@@ -18,6 +18,8 @@ import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, co
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
 import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
+/** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
+export const MARCAS_PRONTAS = { copia: 'CÓPIA NÃO CONTROLADA', obsoleto: 'OBSOLETO', rascunho: 'RASCUNHO', confidencial: 'CONFIDENCIAL', modelo: 'MODELO', naoCopiar: 'NÃO COPIAR', urgente: 'URGENTE', exemplo: 'EXEMPLO' };
 import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
@@ -288,6 +290,10 @@ export function criarComandos(ctx) {
     /* v0.6.128 (0.7.2b): Primeira Página Diferente e Formatar Números de Página (sem valor: a janela; valor: { fmt, inicio }) */
     'cabecalho.primeira': () => ctx.cabRod.primeira(),
     'cabecalho.paresImpares': () => ctx.cabRod.pares(), /* v0.6.129 */
+    /* v0.6.130 (0.7.2d): Design › Marca D'água: os textos prontos (diagonal, cinza-claro, semitransparente, como no Word), a janela e Remover */
+    'design.marca': (v) => { if (!v) return false; const t = MARCAS_PRONTAS[v]; return ctx.cabRod.marca(t ? { tipo: 'texto', texto: t, fonte: 'Calibri', tamanho: 'auto', cor: 'silver', semi: true, diagonal: true } : v); },
+    'design.marcaPersonalizada': () => { if (ctx.aoJanela) ctx.aoJanela('marcaDagua', ctx.cabRod.dadosMarca()); return true; },
+    'design.removerMarca': () => ctx.cabRod.removerMarca(),
     'inserir.formatarNumeros': (v) => { if (v) return ctx.cabRod.numeracao(v); if (ctx.aoJanela) ctx.aoJanela('numeroPagina', ctx.cabRod.dadosNumeracao()); return true; },
     'tabelaDoc.borracha': () => { ferramenta(borracha ? null : 'borracha'); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },

@@ -24,6 +24,7 @@ import { elementoDoDesenho } from './desenhoDoc.js';
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
+import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130 (0.7.2d) */
 import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temParesImpares, kindDaFolha } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
@@ -73,6 +74,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0, imagemCab = null, imagemRod = null;
   let primeira = false, cabP = [], rodP = [], imagemCabP = null, imagemRodP = null, numeracao = { fmt: 'decimal', inicio: null }; /* v0.6.128 (0.7.2b) */
   let pares = false, cabPar = [], rodPar = [], imagemCabPar = null, imagemRodPar = null; /* v0.6.129 (0.7.2c) */
+  let marcas = { default: null, first: null, even: null }; /* v0.6.130 (0.7.2d): a marca d'água de cada cabeçalho */
   const geometria = {};
   function medirFolha(sectBruto) {
     sectAtual = sectBruto;
@@ -82,15 +84,18 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const parteDe = (tipo, kind) => { const a = alvoDe(tipo, kind); return a ? parte('word/' + a) : ''; };
     /* v0.6.120 (D-93): a imagem do cabeçalho (o logotipo) vem dos rels do cabeçalho, não dos do documento */
     const imagemDe = (tipo, kind) => (alvoDe(tipo, kind) ? resolvedorDeImagens({ partes }, `word/_rels/${alvoDe(tipo, kind)}.rels`) : imagem);
-    cab = lerCabecalho(parteDe('header')); rod = lerCabecalho(parteDe('footer'));
+    /* v0.6.130: a marca d'água fica no cabeçalho (forma VML); sai dele para desenhar e editar, e volta ao gravar (porCabRod) */
+    const cabDe = (kind) => { const x = parteDe('header', kind); marcas[kind] = lerMarca(x); return lerCabecalho(semMarca(x)); };
+    marcas = { default: null, first: null, even: null };
+    cab = cabDe('default'); rod = lerCabecalho(parteDe('footer'));
     imagemCab = imagemDe('header'); imagemRod = imagemDe('footer');
     /* v0.6.128 (0.7.2b): Primeira Página Diferente (o cabeçalho e o rodapé "first") e o formato dos números das páginas */
     primeira = temPrimeira(sectBruto); numeracao = lerNumeracao(sectBruto);
-    cabP = primeira ? lerCabecalho(parteDe('header', 'first')) : []; rodP = primeira ? lerCabecalho(parteDe('footer', 'first')) : [];
+    cabP = primeira ? cabDe('first') : []; rodP = primeira ? lerCabecalho(parteDe('footer', 'first')) : [];
     imagemCabP = imagemDe('header', 'first'); imagemRodP = imagemDe('footer', 'first');
     /* v0.6.129 (0.7.2c): Páginas Pares e Ímpares Diferentes (no settings.xml) e o cabeçalho e rodapé "even" */
     pares = temParesImpares(parte('word/settings.xml'));
-    cabPar = pares ? lerCabecalho(parteDe('header', 'even')) : []; rodPar = pares ? lerCabecalho(parteDe('footer', 'even')) : [];
+    cabPar = pares ? cabDe('even') : []; rodPar = pares ? lerCabecalho(parteDe('footer', 'even')) : [];
     imagemCabPar = imagemDe('header', 'even'); imagemRodPar = imagemDe('footer', 'even');
     const alt = (bs) => (bs.length ? alturaDe(doc, bs, E, largura) : 0);
     hCab = Math.max(alt(cab), alt(cabP), alt(cabPar)); hRod = Math.max(alt(rod), alt(rodP), alt(rodPar));
@@ -345,7 +350,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     return true;
   }
   /** grava o que vai dentro do cabeçalho (ou rodapé): cria a parte e a referência se faltar; um passo no Desfazer do app */
-  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo], kind = 'default') {
+  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo], kind = 'default', { gravarJa = true, marca = false, prep = null } = {}) {
     const { CR } = M; /* chamado só com a edição carregada */
     const s = sectPos(view.state.doc);
     if (!s) { if (aoAviso) aoAviso('Este documento não tem seção: não dá para pôr cabeçalho.'); return false; }
@@ -353,14 +358,18 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let nome = parteCR(sect, parte('word/_rels/document.xml.rels'), tipo, kind), novas = partes, novoSect = sect;
     if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId, kind); }
     const velho = parteTexto({ partes: novas }, nome);
+    if (prep) { const r = prep(novas, nome); novas = r.partes; dentro = r.dentro; } /* v0.6.130: a imagem da marca d'água nos rels do cabeçalho */
+    /* v0.6.130: quem troca o que vai no cabeçalho (edição, modelos, números) não leva a marca d'água junto: ela volta aqui */
+    if (!marca && tipo === 'header') { const m = CR.trechosDaMarca(velho)[0]; if (m && !CR.trechosDaMarca(dentro).length) dentro = CR.comMarca(dentro, m); }
     novas = CR.comParte(novas, nome, CR.xmlDaParte(tipo, dentro, CR.abreDe(velho)));
     partes = novas; partesMudaram = true; cacheMedidas.clear(); sectAtual = null;
     const tr = view.state.tr.setMeta(chave, true);
     if (novoSect !== sect) tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novoSect });
     view.dispatch(tr);
-    clearTimeout(espera); gravar(rotulo);
+    if (gravarJa) { clearTimeout(espera); gravar(rotulo); }
     return true;
   }
+  const KINDS = ['default', 'first', 'even'];
   const dentroAtual = (tipo, kind = 'default') => { const s = sectPos(view.state.doc), nome = s && parteCR(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo, kind); return nome ? M.CR.dentroDe(parte(nome)) : ''; };
   ctx.cabRod = {
     editar: (tipo) => editarCabecalho(tipo),
@@ -387,10 +396,14 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     remover: comCarga((tipo) => {
       const { CR } = M;
       if (edicao) fecharCabecalho(false);
-      const s = sectPos(view.state.doc), novo = s ? CR.semReferencia(CR.semReferencia(CR.semReferencia(s.node.attrs.bruto, tipo), tipo, 'first'), tipo, 'even') : ''; /* v0.6.128: o da primeira página também; v0.6.129: e o das pares */
-      if (!s || novo === s.node.attrs.bruto) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
+      /* v0.6.130: a marca d'água não vai junto: o cabeçalho que tem marca fica vazio, só com ela (como no Word) */
+      const comMarca = tipo === 'header' ? KINDS.filter((kd) => CR.trechosDaMarca(dentroAtual('header', kd)).length) : [];
+      for (const kd of comMarca) porCabRod('header', CR.comMarca('<w:p/>', CR.trechosDaMarca(dentroAtual('header', kd))[0]), 'Remover Cabeçalho', kd, { gravarJa: false, marca: true });
+      const s = sectPos(view.state.doc), novo = s ? KINDS.filter((kd) => !comMarca.includes(kd)).reduce((b, kd) => CR.semReferencia(b, tipo, kd), s.node.attrs.bruto) : ''; /* v0.6.128: o da primeira página também; v0.6.129: e o das pares */
+      if (!s || (novo === s.node.attrs.bruto && !comMarca.length)) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
       sectAtual = null;
-      view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+      if (novo !== s.node.attrs.bruto) view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+      if (comMarca.length) { clearTimeout(espera); gravar('Remover Cabeçalho'); }
       view.focus();
       return true;
     }),
@@ -419,6 +432,39 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       /* grava um pouco depois: duas gravações no mesmo instante (a do cabeçalho que fechou e esta) faziam o app devolver as partes de antes e fechar a edição */
       clearTimeout(espera); espera = setTimeout(() => gravar('Páginas Pares e Ímpares'), 400);
       if (ab) editarCabecalho(ab.tipo, ab.k); else view.focus();
+      return true;
+    }),
+    /** v0.6.130 (0.7.2d): Marca d'água. dados: { tipo: 'texto', texto, fonte, cor, semi, diagonal, tamanho } ou
+        { tipo: 'imagem', b64, ext, largura, altura (px), escala, desbotar }; vai em todos os cabeçalhos da seção (primeira página e pares também) */
+    temMarca: () => !!(marcas.default || marcas.first || marcas.even),
+    dadosMarca: () => {
+      const kd = KINDS.find((x) => marcas[x]), m = kd && marcas[kd];
+      if (!m) return null;
+      const res = kd === 'first' ? imagemCabP : kd === 'even' ? imagemCabPar : imagemCab;
+      return m.tipo === 'imagem' ? { ...m, url: res ? res(`r:embed="${m.rId}"`) : null } : { ...m };
+    },
+    marca: comCarga((v) => {
+      const { CR } = M;
+      let d = v;
+      if (typeof v === 'string') { try { d = JSON.parse(v); } catch { return false; } }
+      if (!d || d.tipo === 'nenhuma') return ctx.cabRod.removerMarca();
+      if (!podeEditar() || !sectPos(view.state.doc)) return false;
+      if (d.tipo === 'texto' ? !String(d.texto || '').trim() : !(d.b64 && d.largura > 0 && d.altura > 0)) return false;
+      if (edicao) fecharCabecalho();
+      const kinds = KINDS.filter((kd) => kd === 'default' || (kd === 'first' && primeira) || (kd === 'even' && pares));
+      CR.marcaNosCabecalhos(d, kinds, pag, partes, (p) => { partes = p; partesMudaram = true; }, (prep, kind) => porCabRod('header', '', "Marca D'água", kind, { gravarJa: false, marca: true, prep }));
+      clearTimeout(espera); gravar("Marca D'água");
+      view.focus();
+      return true;
+    }),
+    removerMarca: comCarga(() => {
+      const { CR } = M;
+      if (edicao) fecharCabecalho();
+      let tirou = false;
+      for (const kind of KINDS) { const d = dentroAtual('header', kind); if (CR.trechosDaMarca(d).length) { porCabRod('header', CR.semMarca(d), "Remover Marca D'água", kind, { gravarJa: false, marca: true }); tirou = true; } }
+      if (!tirou) { if (aoAviso) aoAviso("Este documento não tem marca d'água."); return false; }
+      clearTimeout(espera); gravar("Remover Marca D'água");
+      view.focus();
       return true;
     }),
     /** v0.6.128: Formatar Números de Página: { fmt, inicio } */
@@ -491,6 +537,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
     desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, largura, numeroDa(k), imagemDa(tipo, k)),
     fecharCabecalho: () => fecharCabecalho(),
+    /** v0.6.130 (0.7.2d): a marca d'água da folha k (a do cabeçalho que vale lá), ou null */
+    desenharMarca: (k) => desenharMarca(doc, marcas[kindDa(k)], pag, imagemDa('header', k)),
     editandoCabecalho: () => (edicao ? edicao.tipo : null),
     desenharBlocosFolha: (blocos, numero) => /* numero.total(): o total de folhas (NUMPAGES) */ desenharBlocosFolha(doc, blocos, E, largura, numero, blocos === cab ? imagemCab : blocos === rod ? imagemRod : imagem),
     /** v0.6.106: as folhas para imprimir, com as mesmas quebras da tela (cada pedaço é o bloco medido, recortado nas linhas dele) */
@@ -522,6 +570,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
             c2.appendChild(t2); corpo.appendChild(c2);
           }
         }
+        const marca = desenharMarca(doc, marcas[kindDa(k)], pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
+        if (marca) pg.appendChild(marca);
         pg.append(c, r, corpo);
         raiz.appendChild(pg);
       });

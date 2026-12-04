@@ -1,7 +1,7 @@
 /* Vértice Docs · Documento (v0.6.104, 1ª parte da v0.7.0): a tela do Documento.
    O editor (ProseMirror e a paginação) carrega à parte, só quando um Documento abre. Aqui ficam as folhas de fundo
    (cabeçalho, rodapé e número da página), o salvar no aparelho e o "Exportar Word". */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
@@ -13,7 +13,10 @@ import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from '
 import { JanelaClassificar, JanelaConverterTexto, JanelaTextoEmTabela } from './janelaDadosTabela.jsx'; /* v0.6.120 */
 import { JanelaExcluirCelulas, JanelaPropriedadesTabela } from './janelaPropriedades.jsx'; /* v0.6.122 */
 import { JanelaTabelasRapidas } from './janelaTabelasRapidas.jsx'; /* v0.6.124 */
-import { JanelaNumeroPagina } from './janelaCabecalho.jsx'; /* v0.6.128 */
+/* v0.6.128: Formatar Números de Página; v0.6.130: Marca D'água Personalizada. As duas janelas só carregam quando abrem (o Documento não cresce) */
+const janelasCab = () => import('./janelaCabecalho.jsx');
+const JanelaNumeroPagina = lazy(() => janelasCab().then((m) => ({ default: m.JanelaNumeroPagina })));
+const JanelaMarcaDagua = lazy(() => janelasCab().then((m) => ({ default: m.JanelaMarcaDagua })));
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -36,6 +39,8 @@ function Folhas({ ed, n, geo }) {
       f.style.cssText = `top:${k * (pag.altura + ed.vao)}pt;width:${pag.largura}pt;height:${pag.altura}pt`;
       const c = ed.desenharCabRod('header', k); c.className = 'dc-cab'; /* v0.6.128: o da primeira página e o número no formato da seção */ c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
       const r = ed.desenharCabRod('footer', k); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
+      const m = ed.desenharMarca(k); /* v0.6.130: a marca d'água, atrás do cabeçalho e do texto */
+      if (m) f.appendChild(m);
       f.append(c, r);
       caixa.appendChild(f);
     }
@@ -228,7 +233,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
-    {ed && janela && janela.tipo === 'numeroPagina' && <JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} />}
+    {ed && janela && janela.tipo === 'marcaDagua' && <Suspense fallback={null}><JanelaMarcaDagua key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('design.marca|' + v); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'numeroPagina' && <Suspense fallback={null}><JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'tabelasRapidas' && <JanelaTabelasRapidas key={janela.k} aoFechar={fecharJanela} aoOk={(k) => { setJanela(null); ed.comando('inserir.tabelaRapida|' + k); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'excluirCelulas' && <JanelaExcluirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.excluir|' + v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'propriedadesTabela' && <JanelaPropriedadesTabela key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.propriedades|' + v); ed.view.focus(); }} />}

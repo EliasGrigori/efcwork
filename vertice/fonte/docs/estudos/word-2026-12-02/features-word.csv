@@ -205,7 +205,7 @@ W203;Design;Formatação do Documento;Fontes;Fonts;design.themeFonts;P2;v0.7.7;f
 W204;Design;Formatação do Documento;Espaçamento entre parágrafos;Paragraph Spacing;design.paragraphSpacing;P2;v0.7.7;falta;;;
 W205;Design;Formatação do Documento;Efeitos;Effects;design.effects;P2;v0.7.7;falta;;;
 W206;Design;Formatação do Documento;Definir como padrão;Set as Default;design.setDefault;P2;v0.7.7;falta;;;
-W207;Design;Plano de Fundo da Página;Marca d'água;Watermark;design.watermark;P1;v0.7.2;falta;;;
+W207;Design;Plano de Fundo da Página;Marca d'água;Watermark;design.watermark;P1;v0.7.2;funciona;v0.6.130 (F623);;
 W208;Design;Plano de Fundo da Página;Cor da página;Page Color;design.pageColor;P2;v0.7.7;falta;;;
 W209;Design;Plano de Fundo da Página;Bordas da página;Page Borders;design.pageBorders;P2;v0.7.7;falta;;;
 W210;Layout;Configurar Página;Margens;Margins;layout.margins;P1;v0.7.0;funciona;v0.6.105: Margens (Normal, Estreita, Moderada, Larga);;

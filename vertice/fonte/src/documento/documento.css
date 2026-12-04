@@ -254,3 +254,25 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 [data-janela-numeros] .dc-num { grid-template-columns: auto 96px; justify-content: start; }
 [data-janela-numeros] .dc-num-c input { flex: none; width: 96px; text-align: left; }
 [data-janela-numeros] .dc-num > span:first-child { white-space: nowrap; }
+/* v0.6.130 (0.7.2d): a marca d'água fica atrás do cabeçalho e do texto; a janela Marca D'água Personalizada */
+.dc-folha .dc-marca { position: absolute; pointer-events: none; }
+.dc-folha .dc-marca svg { display: block; overflow: visible; }
+[data-janela-marca] .rg-cartao > * + * { margin-top: 12px; }
+[data-janela-marca] .dc-seg { margin-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+[data-janela-marca] .dc-seg[aria-label="Layout"] { grid-template-columns: repeat(2, 1fr); }
+[data-janela-marca] .rg-campo input, [data-janela-marca] .rg-campo select { width: 100%; min-width: 0; }
+.dc-marca-lin { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; } /* na mesma coluna e com o mesmo rótulo dos campos (rg-campo) */
+.dc-marca-lin > span { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.app.cel .dc-marca-lin.cores { grid-template-columns: 1fr; gap: 6px; } /* no celular as 5 cores (44 px) não cabem ao lado do rótulo: ficam embaixo dele, numa linha */
+.dc-marca-cores { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dc-marca-cores .dc-cor { width: 28px; height: 28px; padding: 0; border-radius: 8px; border: 1px solid var(--border, #ccc); background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); cursor: pointer; } /* o fio claro de dentro: o preto aparece no tema escuro */
+[data-janela-marca] input[list]::-webkit-calendar-picker-indicator { display: none !important; } /* as sugestões aparecem ao digitar; a seta cheia não combinava com a das listas */
+.dc-marca-cores .dc-cor.on { outline: 2px solid var(--primary, #b8892e); outline-offset: 2px; }
+.dc-marcar { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.dc-marcar input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary, #b8892e); }
+.dc-marca-img { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dc-marca-img img { width: 96px; height: 64px; object-fit: contain; border: 1px solid var(--border-light, var(--border)); border-radius: 8px; background: #fff; }
+.dc-jan .dc-erro { color: var(--danger, #b3261e); margin: 8px 0 0; }
+.app.cel .dc-marca-cores .dc-cor { width: 44px; height: 44px; min-width: 44px; flex: none; }
+.app.cel .dc-marcar { min-height: 44px; }
+.app.cel [data-janela-marca] .rg-campo input, .app.cel [data-janela-marca] .rg-campo select { min-height: 44px; }

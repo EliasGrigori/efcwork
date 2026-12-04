@@ -12,7 +12,8 @@ const RELS = 'word/_rels/document.xml.rels';
 const texto = (partes, nome) => (partes.find((p) => p.nome === nome) || {}).texto || '';
 import { refRe, referencia, parteDe } from './cabecalhoRefs.js'; /* v0.6.126 (S1): a parte que o editor usa ao abrir fica à parte */
 import { porSect } from './docx/propsXml.js';
-export { referencia, parteDe };
+import { semMarca, trechosDaMarca } from './marcaDagua.js'; /* v0.6.130 */
+export { referencia, parteDe, semMarca, trechosDaMarca };
 
 /** a seção com a referência nova (troca a que havia do mesmo tipo e kind); o cabeçalho vem antes do rodapé, como o Word exige */
 export function comReferencia(sect, tipo, rId, kind = 'default') {
@@ -67,8 +68,10 @@ export function dentroDe(xml) {
 }
 /** a parte inteira; parte sem parágrafo nenhum ganha um vazio (o Word exige) */
 export function xmlDaParte(tipo, dentro, abre = '') {
-  const raiz = RAIZ[tipo], a = abre && abre.startsWith('<' + raiz) ? abre : `<${raiz} ${NS}>`;
-  const d = dentro || '', fimOk = /<w:p[\s>/]/.test(d) && !/<\/w:tbl>\s*$/.test(d); /* termina num parágrafo (depois de tabela o Word exige um) */
+  const raiz = RAIZ[tipo], d = dentro || '';
+  let a = abre && abre.startsWith('<' + raiz) ? abre : `<${raiz} ${NS}>`;
+  if (/<[vo]:/.test(d)) a = comNsVml(a); /* v0.6.130: a marca d'água é VML */
+  const fimOk = /<w:p[\s>/]/.test(d) && !/<\/w:tbl>\s*$/.test(d); /* termina num parágrafo (depois de tabela o Word exige um) */
   return CAB + a + (fimOk ? d : d + '<w:p/>') + `</${raiz}>`;
 }
 
@@ -123,4 +126,85 @@ export function comParesImpares(settings, ligar) {
   let pos = fim;
   for (const m of s.matchAll(/<([\w:]+)[\s/>]/g)) { if (m.index > 0 && DEPOIS_PARES.includes(m[1]) && m.index < pos) { pos = m.index; break; } }
   return s.slice(0, pos) + '<w:evenAndOddHeaders/>' + s.slice(pos);
+}
+
+/* ---------- v0.6.130 (0.7.2d): Marca d'água (a forma VML que o Word põe no cabeçalho) ---------- */
+const FORMA_TEXTO = '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="custom" o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0"/><v:textpath on="t" fitshape="t"/><v:handles><v:h position="#0,bottomRight" xrange="6629,14971"/></v:handles><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype>';
+const FORMA_IMAGEM = '<v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75" o:preferrelative="t" path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f"><v:stroke joinstyle="miter"/><v:formulas><v:f eqn="if lineDrawn pixelLineWidth 0"/><v:f eqn="sum @0 1 0"/><v:f eqn="sum 0 0 @1"/><v:f eqn="prod @2 1 2"/><v:f eqn="prod @3 21600 pixelWidth"/><v:f eqn="prod @3 21600 pixelHeight"/><v:f eqn="sum @0 0 1"/><v:f eqn="prod @6 1 2"/><v:f eqn="prod @7 21600 pixelWidth"/><v:f eqn="sum @8 21600 0"/><v:f eqn="prod @7 21600 pixelHeight"/><v:f eqn="sum @10 21600 0"/></v:formulas><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/><o:lock v:ext="edit" aspectratio="t"/></v:shapetype>';
+const NS_VML = { v: 'urn:schemas-microsoft-com:vml', o: 'urn:schemas-microsoft-com:office:office' };
+const r2 = (n) => Math.round(n * 100) / 100;
+const lugar = (w, h, rot) => `position:absolute;margin-left:0;margin-top:0;width:${r2(w)}pt;height:${r2(h)}pt;${rot ? `rotation:${rot};` : ''}z-index:-251654144;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin`;
+const dentroDoTrecho = (x) => `<w:r><w:rPr><w:noProof/></w:rPr><w:pict>${x}</w:pict></w:r>`;
+
+/** o trecho da marca d'água de texto (como o Word: diagonal é rotation:315; semitransparente é opacidade .5) */
+export function trechoMarcaTexto({ texto, fonte = 'Calibri', cor = 'silver', semi = true, diagonal = true, w, h }, n = 1) {
+  return dentroDoTrecho(FORMA_TEXTO + `<v:shape id="PowerPlusWaterMarkObject${n}" o:spid="_x0000_s${2048 + n}" type="#_x0000_t136" style="${lugar(w, h, diagonal ? 315 : 0)}" o:allowincell="f" fillcolor="${escapar(cor)}" stroked="f">${semi ? '<v:fill opacity=".5"/>' : ''}<v:textpath style="font-family:&quot;${escapar(fonte)}&quot;;font-size:1pt" string="${escapar(texto)}"/></v:shape>`);
+}
+/** o trecho da marca d'água de imagem (Desbotar é o "gain" e o "blacklevel" do Word) */
+export function trechoMarcaImagem({ rId, desbotar = true, w, h }, n = 1) {
+  return dentroDoTrecho(FORMA_IMAGEM + `<v:shape id="WordPictureWatermark${n}" o:spid="_x0000_s${2060 + n}" type="#_x0000_t75" style="${lugar(w, h, 0)}" o:allowincell="f"><v:imagedata r:id="${rId}" o:title=""${desbotar ? ' gain="19661f" blacklevel="22938f"' : ''}/></v:shape>`);
+}
+/** troca (ou tira, com trecho vazio) a marca d'água do que vai dentro do cabeçalho: ela entra no primeiro parágrafo, logo depois do pPr */
+export function comMarca(dentro, trecho) {
+  let d = semMarca(dentro || '');
+  if (!trecho) return d;
+  if (!/<w:p[\s>/]/.test(d)) d += '<w:p/>';
+  return d.replace(/<w:p\b[^>]*>(?:\s*<w:pPr\s*\/>|\s*<w:pPr\b[\s\S]*?<\/w:pPr>)?/, (m) => (/\/>$/.test(m) && !/<w:pPr/.test(m) ? m.slice(0, -2) + '>' + trecho + '</w:p>' : m + trecho));
+}
+/** a abertura da raiz com os prefixos v: e o: (a forma VML precisa deles) */
+export const comNsVml = (abre) => Object.entries(NS_VML).reduce((a, [p, u]) => (new RegExp(`\\sxmlns:${p}=`).test(a) ? a : a.replace(/\s*(\/?)>$/, ` xmlns:${p}="${u}"$1>`)), abre);
+
+/** a imagem vai uma vez para word/media; { partes, alvo: 'media/marcaDagua1.png' } */
+export function comMidia(partes, b64, ext = 'png') {
+  const e = ext === 'jpg' ? 'jpeg' : ext, nomes = new Set(partes.map((p) => p.nome));
+  let n = 1;
+  while (nomes.has(`word/media/marcaDagua${n}.${e}`)) n++;
+  let novas = [...partes, { nome: `word/media/marcaDagua${n}.${e}`, b64 }];
+  const ct = texto(novas, '[Content_Types].xml');
+  if (ct && !new RegExp(`Extension="${e}"`, 'i').test(ct)) novas = comParte(novas, '[Content_Types].xml', ct.replace(/<\/Types>\s*$/, `<Default Extension="${e}" ContentType="image/${e}"/></Types>`));
+  return { partes: novas, alvo: `media/marcaDagua${n}.${e}` };
+}
+/** a ligação da imagem nos rels do cabeçalho (word/_rels/header1.xml.rels; cria se faltar): { partes, rId } */
+export function comRelImagem(partes, nomeParte, alvo) {
+  const nomeRels = nomeParte.replace(/^word\//, 'word/_rels/') + '.rels';
+  const rels = texto(partes, nomeRels) || CAB + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+  const ids = new Set([...rels.matchAll(/\bId="([^"]+)"/g)].map((m) => m[1]));
+  let k = 1;
+  while (ids.has('rIdM' + k)) k++;
+  const rId = 'rIdM' + k;
+  return { partes: comParte(partes, nomeRels, rels.replace(/<\/Relationships>\s*$/, `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${alvo}"/></Relationships>`)), rId };
+}
+
+/** o tamanho (pt) da forma de texto, como o Word faz: Automático enche a margem (na diagonal, a forma girada cabe nela);
+    com tamanho, a letra tem esse tamanho. larguraDe(texto, fonte, px) mede o texto (canvas) */
+export function tamanhoDaMarca({ texto, fonte = 'Calibri', tamanho = 'auto', diagonal = true }, pag, larguraDe) {
+  const natural = Math.max(1, larguraDe(texto, fonte, 100)) / 100; /* largura por ponto de letra */
+  const r = 1.25 / natural; /* altura / largura da forma */
+  if (tamanho !== 'auto' && +tamanho > 0) return { w: natural * +tamanho, h: 1.25 * +tamanho };
+  const larg = pag.largura - pag.esq - pag.dir, alt = pag.altura - pag.cima - pag.baixo;
+  const w = diagonal ? (0.95 * Math.min(larg, alt)) / Math.SQRT1_2 / (1 + r) : 0.95 * larg;
+  return { w, h: w * r };
+}
+/** o tamanho (pt) da forma de imagem: Automático enche a largura da margem (sem passar da altura); senão, a escala do tamanho natural (96 ppp) */
+export function tamanhoDaImagem({ largura, altura, escala = 'auto' }, pag) {
+  const larg = pag.largura - pag.esq - pag.dir, alt = pag.altura - pag.cima - pag.baixo;
+  if (escala !== 'auto' && +escala > 0) return { w: largura * 0.75 * +escala / 100, h: altura * 0.75 * +escala / 100 };
+  const f = Math.min(larg / largura, alt / altura);
+  return { w: largura * f, h: altura * f };
+}
+/** a largura do texto (px) na letra pedida (canvas), para o tamanho Automático */
+let lapis = null;
+const larguraDoTexto = (texto, fonte, px) => { if (!lapis) lapis = document.createElement('canvas').getContext('2d'); lapis.font = `${px}px "${fonte}", Calibri, Carlito, sans-serif`; return lapis.measureText(texto).width; };
+/** põe a marca d'água (d: texto ou imagem) em cada cabeçalho da seção (kinds): a imagem vai antes para word/media (porPartes)
+    e porCab(prep, kind) grava cada cabeçalho */
+export function marcaNosCabecalhos(d, kinds, pag, partes, porPartes, porCab) {
+  let medida, alvo = null;
+  if (d.tipo === 'texto') medida = tamanhoDaMarca(d, pag, larguraDoTexto);
+  else { medida = tamanhoDaImagem(d, pag); const r = comMidia(partes, d.b64, d.ext); porPartes(r.partes); alvo = r.alvo; }
+  kinds.forEach((kind, i) => porCab((ps, nome) => {
+    const dentro = dentroDe(texto(ps, nome));
+    if (d.tipo === 'texto') return { partes: ps, dentro: comMarca(dentro, trechoMarcaTexto({ ...d, ...medida }, i + 1)) };
+    const r = comRelImagem(ps, nome, alvo);
+    return { partes: r.partes, dentro: comMarca(dentro, trechoMarcaImagem({ rId: r.rId, desbotar: d.desbotar !== false, ...medida }, i + 1)) };
+  }, kind));
 }
