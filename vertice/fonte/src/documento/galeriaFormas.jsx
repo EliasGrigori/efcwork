@@ -52,7 +52,7 @@ export function GaleriaFormas({ executar, fechar, bloq, cmd = 'inserir.formaDoc'
 export const GaleriaAlterarForma = (p) => GaleriaFormas({ ...p, cmd: 'formaDoc.trocar' });
 
 const MINI_CAIXA = {
-  simples: { background: '#fff', border: '1px solid #000' }, citacao: { background: '#FFF8E1', fontStyle: 'italic', color: '#7F6000' }, destaque: { background: '#DEEAF6', color: '#1F4E79' },
+  simples: { background: '#fff', border: '1px solid #555' }, citacao: { background: '#FFF8E1', fontStyle: 'italic', color: '#7F6000' }, destaque: { background: '#DEEAF6', color: '#1F4E79' },
   atencao: { background: '#FFF2CC', border: '1px solid #BF9000', color: '#7F6000' }, naoConforme: { background: '#FBE4E4', border: '1px solid #C00000', color: '#C00000' },
   barraLateral: { background: '#F2F2F2', color: '#2E6E3C' }, titulo: { background: '#fff', border: '1.5px solid #2E6E3C', color: '#2E6E3C' }, nota: { color: '#595959', fontStyle: 'italic' },
 };
@@ -61,7 +61,7 @@ export function GaleriaCaixaTexto({ executar, fechar, bloq }) {
   const modelos = [['simples', 'Caixa de Texto Simples'], ['titulo', 'Caixa com Título'], ['destaque', 'Destaque'], ['citacao', 'Citação'], ['atencao', 'Atenção'], ['naoConforme', 'Não Conformidade'], ['barraLateral', 'Barra Lateral'], ['nota', 'Nota']];
   return (
     <div className="dc-gi" data-galeria-caixa role="group" aria-label="Caixas de texto prontas">
-      <span className="dc-gi-cab">Internas</span>
+      <span className="dc-gi-cab">Modelos prontos</span>
       <div className="dc-gi-grade c2">
         {modelos.map(([k, n]) => <button key={k} type="button" disabled={!!bloq} title={n} aria-label={n} data-caixa-modelo={k} onClick={() => { fechar(); executar('inserir.caixaTexto|' + k); }}>
           <span className="dc-gc-mini" style={MINI_CAIXA[k]}><b /><i /><i /></span><small>{n}</small></button>)}

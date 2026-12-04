@@ -5,7 +5,7 @@
      o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
-import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
+import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
 import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -312,7 +312,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* escrever dentro da forma ou da caixa de texto (formasEditar.js, só ao usar): um ProseMirror pequeno por cima do texto dela, o mesmo do cabeçalho */
   let edForma = null;
   const internos = {
-    view, doc, alvo, carregar: () => carregar(), cmds, ctx, podeEditar, informar, lerCabecalho, paragrafoXml, cssDoParagrafo, PX, ehForma,
+    view, doc, alvo, carregar: () => carregar(), cmds, ctx, NodeSelection, podeEditar, informar, lerCabecalho, paragrafoXml, cssDoParagrafo, PX, ehForma,
     E: () => E, imagem: () => imagem, estado: () => edForma, guardar: (x) => { edForma = x; },
     deps: () => ({ EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho }),
   };

@@ -188,7 +188,7 @@ export function desenhar(ed, prst, opc = {}) {
     doc.addEventListener('pointermove', move, true);
     doc.addEventListener('pointerup', cima, true);
     doc.addEventListener('keydown', tecla, true);
-    if (opc.aviso !== false) ed.aviso(linha ? 'Arraste na folha para desenhar a linha (Esc cancela).' : 'Arraste na folha para desenhar a forma; um clique faz uma de 2,54 cm (Esc cancela).');
+    /* (crítico) sem aviso: a cruz no lugar do cursor já diz o que fazer, como no Word */
   }));
 }
 
@@ -221,13 +221,14 @@ export async function editarTexto(I, pos) {
   let n = view.state.doc.nodeAt(pos);
   if (!n || !I.ehForma(n.attrs.bruto)) return false;
   if (!/<wps:txbx>/.test(n.attrs.bruto)) { view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...n.attrs, bruto: comTexto(n.attrs.bruto) })); n = view.state.doc.nodeAt(pos); }
+  if (!(view.state.selection.node && view.state.selection.from === pos)) view.dispatch(view.state.tr.setSelection(I.NodeSelection.create(view.state.doc, pos))); /* (crítico) a aba Formato da Forma continua à vista */
   const dom = view.nodeDOM(pos), t = dom && dom.querySelector('.dc-forma-texto');
   if (!t) return false;
   const papel = alvo.parentElement, k = papel.offsetWidth ? papel.getBoundingClientRect().width / papel.offsetWidth : 1;
   const rt = t.getBoundingClientRect(), rp = papel.getBoundingClientRect(), wPt = rt.width / k / PX;
   const box = doc.createElement('div');
   box.className = 'dc-forma-edicao';
-  box.style.cssText = `left:${(rt.left - rp.left) / k}px;top:${(rt.top - rp.top) / k}px;width:${rt.width / k}px;min-height:${rt.height / k}px;color:${getComputedStyle(t).color}`;
+  box.style.cssText = `left:${(rt.left - rp.left) / k}px;top:${(rt.top - rp.top) / k}px;width:${rt.width / k}px;min-height:${rt.height / k}px;color:${getComputedStyle(t).color};justify-content:${getComputedStyle(t).justifyContent}`; /* (crítico) no meio fica no meio também ao escrever */
   papel.appendChild(box); t.style.visibility = 'hidden';
   const dentro = (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(n.attrs.bruto) || ['', ''])[1];
   const blocos = I.lerCabecalho(`<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${dentro}</w:hdr>`);

@@ -31,7 +31,7 @@ const folha = (p) => p.$eval('.dc-folha', (f) => { const r = f.getBoundingClient
 async function desenhar(p, prst, x0, y0, x1, y1, cel) {
   await aba(p, 'Inserir'); await verFim(p, cel); await p.click('.ribbon [data-menu-faixa="formasDoc"]'); await p.waitForTimeout(700);
   await p.click(`[data-forma-gal="${prst}"]`); await p.waitForTimeout(250);
-  if (cel) { await p.touchscreen.tap(x0, y0); } else { await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 4 }); await p.mouse.up(); }
+  await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 4 }); await p.mouse.up(); /* também no celular: arrastar (um toque faz a de 2,54 cm) */
   await p.waitForTimeout(700);
 }
 const escolher = async (p, prst) => { const f = await p.$(`.dc-texto .dc-forma[data-forma="${prst}"]`); const r = await f.boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(350); };
