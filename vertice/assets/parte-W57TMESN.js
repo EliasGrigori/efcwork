@@ -1,1 +1,0 @@
-import{c as a,i as b,j as c,k as d,l as e,m as f,n as g,o as h}from"./parte-OMFZCURD.js";import"./parte-MGCXDDPL.js";export{b as conteudoDoDocx,h as documentoDeAntigo,g as documentoEmBranco,f as docxDoConteudo,e as ehDocumentoNovo,a as escapar,d as parteTexto,c as partesBinarias};

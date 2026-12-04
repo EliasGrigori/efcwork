@@ -1,0 +1,1 @@
+import{e as b,f as c,g as d,h as e,i as f,j as g,k as h}from"./parte-2K56AHDF.js";import"./parte-DQCPTFZD.js";import{c as a}from"./parte-ABVXXSYO.js";import"./parte-S5HU5CQU.js";export{b as conteudoDoDocx,h as documentoDeAntigo,g as documentoEmBranco,f as docxDoConteudo,e as ehDocumentoNovo,a as escapar,d as parteTexto,c as partesBinarias};
