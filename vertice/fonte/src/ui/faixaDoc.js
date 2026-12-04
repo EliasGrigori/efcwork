@@ -53,7 +53,7 @@ export const ABA_FORMATO_IMAGEM_DOC = {
     { nome: 'Ajustar', itens: [['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] },
     { nome: 'Estilos de Imagem', itens: [['gm', 'estilosImgDoc'], ['col', [['menu', 'bordaImgDoc'], ['menu', 'espessuraImgDoc'], ['menu', 'tracoImgDoc']]]] },
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
-    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */
     { nome: 'Tamanho', itens: [['g', 'imagemDoc.cortar'], ['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };
@@ -65,7 +65,7 @@ export const ABA_FORMATO_FORMA_DOC = {
     { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']]], janela: 'formaDoc.painel' },
     { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]]] },
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
-    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */
     { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };

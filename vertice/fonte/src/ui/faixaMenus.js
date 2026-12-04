@@ -128,6 +128,15 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
   autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
+  /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
+  selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
+    itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },
+  alinharObjDoc: { nome: 'Alinhar', ic: 'n:alinharObj', valor: 'valor.refAlinhar', dica: 'Alinhar|Alinha a forma ou imagem na página ou na margem; com várias escolhidas (Ctrl + clique), umas com as outras.',
+    itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),
+      '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },
+      '-', { id: 'objetos.alinhar|ref:pagina', v: 'pagina', nome: 'Alinhar à Página' }, { id: 'objetos.alinhar|ref:margem', v: 'margem', nome: 'Alinhar à Margem' }, { id: 'objetos.alinhar|ref:objetos', v: 'objetos', nome: 'Alinhar Objetos Selecionados' }] },
+  agruparObjDoc: { nome: 'Agrupar', ic: 'n:agruparObj', dica: 'Agrupar|Junta as formas e imagens escolhidas (Ctrl + clique) numa só, que move e muda de tamanho junto.',
+    itens: [{ id: 'objetos.agrupar|agrupar', nome: 'Agrupar' }, { id: 'objetos.agrupar|desagrupar', nome: 'Desagrupar' }] },
   /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; Formato da Forma */
   formasDoc: { cmd: 'inserir.formaDoc', nome: 'Formas', ic: 'n:formasDoc', dica: 'Formas|Linhas, setas, retângulos, fluxograma, estrelas e balões: escolha e arraste na folha.',
     topo: (p) => createElement(GaleriaFormas, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 340 : 330), itens: [] },

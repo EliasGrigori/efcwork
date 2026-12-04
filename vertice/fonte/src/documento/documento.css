@@ -419,3 +419,22 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 /* v0.6.134 (crítico, rodada 2): a seta de traço nas listas e a grade das margens */
 .janela [data-janela-forma] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 14px !important; padding-right: 34px !important; appearance: none !important; -webkit-appearance: none !important; }
 .dc-layout-dist .dc-gi-cab { grid-column: 1 / -1; }
+/* v0.6.135 (0.7.3e): vários objetos escolhidos, Selecionar Objetos (laço) e o Painel de Seleção */
+.dc-texto .dc-multi .dc-flut, .dc-texto .dc-multi.dc-img-sel { outline: 1.5px dashed #865f1f; outline-offset: 2px; }
+.dc-papel.dc-sel-objetos .dc-texto { cursor: default; }
+.dc-papel.dc-sel-objetos .dc-texto .dc-p, .dc-papel.dc-sel-objetos .dc-texto table { pointer-events: none; }
+.dc-papel.dc-sel-objetos .dc-texto .dc-flut, .dc-papel.dc-sel-objetos .dc-texto .dc-img-sel { pointer-events: auto; cursor: pointer; }
+.dc-laco { position: absolute; z-index: 30; border: 1px dashed #4472c4; background: rgba(68, 114, 196, .1); pointer-events: none; }
+.dc-texto [data-oculto] { display: none; }
+.dc-painel-sel { position: absolute; top: 10px; right: 18px; z-index: 6; width: 280px; max-height: calc(100% - 20px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: var(--sh-jan); }
+.dc-painel-sel header { display: flex; align-items: center; justify-content: space-between; }
+.dc-painel-sel .dc-ps-acoes { display: flex; gap: 6px; }
+.dc-painel-sel ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.dc-painel-sel li { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.dc-painel-sel li.on { background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
+.dc-painel-sel .dc-ps-nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.dc-painel-sel .dc-ps-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dc-painel-sel .dc-ps-nome span.oculto { opacity: .5; }
+.dc-painel-sel .dc-ps-nome input { flex: 1; min-width: 0; font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.dc-painel-sel footer { display: flex; gap: 6px; justify-content: flex-end; }
+.app.cel .dc-painel-sel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50%; }
+.app.cel .dc-painel-sel button, .app.cel .dc-painel-sel .dc-ps-nome { min-height: 44px; }

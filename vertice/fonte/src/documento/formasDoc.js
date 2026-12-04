@@ -141,3 +141,52 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   }
   return d;
 }
+
+/* ---- v0.6.135 (0.7.3e): o grupo do Word (wpg:wgp): as formas e imagens de dentro, cada uma no lugar dela, na escala do grupo ---- */
+const filhosDoGrupo = (xml) => {
+  const out = [], re = /<(wps:wsp|pic:pic|wpg:grpSp)\b/g;
+  let m, fim = 0;
+  const dentro = (/<wpg:wgp\b[^>]*>([\s\S]*)<\/wpg:wgp>/.exec(xml) || ['', ''])[1];
+  while ((m = re.exec(dentro))) {
+    if (m.index < fim) continue;
+    const tag = m[1], abre = new RegExp(`<${tag}\\b`, 'g'), fecha = new RegExp(`</${tag}>`, 'g');
+    let nivel = 0, i = m.index, j = -1;
+    abre.lastIndex = i; fecha.lastIndex = i;
+    for (;;) { /* o fim do elemento (o grupo de dentro pode ter outro) */
+      const a = abre.exec(dentro), f = fecha.exec(dentro);
+      if (!f) break;
+      if (a && a.index < f.index) { nivel++; abre.lastIndex = a.index + 1; fecha.lastIndex = a.index + 1; continue; }
+      nivel--; abre.lastIndex = f.index + 1; fecha.lastIndex = f.index + 1;
+      if (nivel === 0) { j = f.index + f[0].length; break; }
+    }
+    if (j < 0) break;
+    out.push({ tag, xml: dentro.slice(i, j) }); fim = j; re.lastIndex = j;
+  }
+  return out;
+};
+const xfrmDe = (xml) => {
+  const x = (/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/.exec(xml) || [''])[0], n = (re) => Number((re.exec(x) || [])[1] || 0);
+  return { x: n(/<a:off x="(-?\d+)"/), y: n(/<a:off [^>]*y="(-?\d+)"/), w: n(/<a:ext cx="(\d+)"/), h: n(/<a:ext [^>]*cy="(\d+)"/), chX: n(/<a:chOff x="(-?\d+)"/), chY: n(/<a:chOff [^>]*y="(-?\d+)"/), chW: n(/<a:chExt cx="(\d+)"/), chH: n(/<a:chExt [^>]*cy="(\d+)"/), rot: n(/\brot="(-?\d+)"/) / 60000 };
+};
+export const ehGrupo = (bruto) => /<wpg:wgp\b/.test(bruto || '');
+/** o desenho do grupo (w × h em pt). imagem(xml): o endereço da figura de uma pic:pic de dentro */
+export function elementoGrupo(doc, bruto, w, h, caixaDeTexto = null, imagem = null) {
+  const g = doc.createElement('div');
+  g.className = 'dc-forma dc-grupo';
+  g.setAttribute('data-forma', 'grupo');
+  g.style.cssText = `position:relative;width:${w}pt;height:${h}pt;line-height:normal;font-size:12pt;overflow:visible`;
+  const gx = xfrmDe((/<wpg:grpSpPr\b[\s\S]*?<\/wpg:grpSpPr>/.exec(bruto) || [''])[0]);
+  const kx = gx.chW ? w / (gx.chW / 12700) : 1, ky = gx.chH ? h / (gx.chH / 12700) : 1;
+  for (const f of filhosDoGrupo(bruto)) {
+    const t = xfrmDe(f.xml), x = ((t.x - gx.chX) / 12700) * kx, y = ((t.y - gx.chY) / 12700) * ky, fw = (t.w / 12700) * kx, fh = (t.h / 12700) * ky;
+    let el = null;
+    if (f.tag === 'wps:wsp') el = elementoForma(doc, f.xml, fw, fh, caixaDeTexto);
+    else if (f.tag === 'pic:pic') { const src = imagem && imagem(f.xml); if (src) { el = doc.createElement('img'); el.src = src; el.alt = ''; el.draggable = false; el.style.cssText = `display:block;width:${fw}pt;height:${fh}pt`; } }
+    else if (f.tag === 'wpg:grpSp') el = elementoGrupo(doc, `<wpg:wgp>${f.xml.replace(/^<wpg:grpSp\b[^>]*>|<\/wpg:grpSp>$/g, '').replace(/<wpg:grpSpPr>/, '<wpg:grpSpPr>')}</wpg:wgp>`, fw, fh, caixaDeTexto, imagem);
+    if (!el) continue;
+    el.style.position = 'absolute'; el.style.left = x + 'pt'; el.style.top = y + 'pt';
+    if (t.rot) el.style.transform = `rotate(${t.rot}deg)`;
+    g.appendChild(el);
+  }
+  return g;
+}

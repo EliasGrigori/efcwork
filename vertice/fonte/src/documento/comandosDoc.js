@@ -319,6 +319,11 @@ export function criarComandos(ctx) {
     'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
     'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
     'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
+    /* v0.6.135 (0.7.3e): Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
+    'editar.selecionarObjetos': () => { ctx.objetos.modo(); if (ctx.aoAviso && ctx.objetos.ativo()) ctx.aoAviso('Clique numa forma ou imagem, ou arraste um laço em volta de várias (Esc sai).'); return true; },
+    'objetos.painel': (v) => { if (v) { const [a, pos, x] = String(v).split('|'); if (a === 'selecionar') return ctx.objetos.selecionar(pos); if (a === 'nome') return ctx.objetos.renomear(pos, x); if (a === 'ocultar') return ctx.objetos.ocultar(pos, x === '1'); return false; } if (ctx.aoJanela) ctx.aoJanela('painelSelecao', null); return true; },
+    'objetos.alinhar': (v) => (v ? (ctx.objetos.alinhar(v), true) : false),
+    'objetos.agrupar': (v) => (ctx.objetos.agrupar(v || 'agrupar'), true),
     /* v0.6.134 (0.7.3d): Formas, Caixa de Texto e Formato da Forma */
     'inserir.formaDoc': (v) => (v ? (ctx.formaDoc.desenhar(v), true) : false),
     'inserir.caixaTexto': (v) => (ctx.formaDoc.caixaTexto(v || 'desenhar'), true),
@@ -605,6 +610,8 @@ export function criarComandos(ctx) {
       case 'valor.srcImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.src() : '';
       case 'valor.bordaPesoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? String(Math.round(f.borda.w * 100) / 100) : ''; }
       case 'valor.bordaTracoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? ({ sysDash: 'dash', lgDash: 'dash', dot: 'sysDot' }[f.borda.traco] || f.borda.traco) : ''; }
+      case 'editar.selecionarObjetos': return !!ctx.objetos && ctx.objetos.ativo(); /* v0.6.135 */
+      case 'valor.refAlinhar': { const r = ctx.objetos ? ctx.objetos.referencia() : 'auto'; return r === 'auto' ? (ctx.objetos && ctx.objetos.quantos() > 1 ? 'objetos' : 'margem') : r; }
       case 'valor.formaDoc': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f || null; } /* v0.6.134 */
       case 'valor.contornoFormaPeso': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f && f.linha ? String(Math.round(f.linha.w * 100) / 100) : ''; }
       case 'valor.contornoFormaTraco': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f && f.linha ? ({ sysDash: 'dash', lgDash: 'dash', dot: 'sysDot' }[f.linha.traco] || f.linha.traco) : ''; }

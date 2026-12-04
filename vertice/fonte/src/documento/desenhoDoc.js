@@ -13,7 +13,8 @@ const elementoForma = (...a) => (FORMAS ? FORMAS.elementoForma(...a) : null);
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b/.test(bruto || '') && !/<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também; v0.6.134: e a forma */
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
+export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(bruto || '');
 export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */
 export const tamanhoEmu = (bruto) => { const m = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto || ''); return m ? { cx: +m[1], cy: +m[2] } : null; };
@@ -47,9 +48,11 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   ancora.className = 'dc-ancora';
   ancora.style.cssText = 'display:inline-block;position:relative;width:0;height:0;vertical-align:top;overflow:visible';
   const src = fig && fig.tipo === 'imagem' && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
+  if (src && /<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* v0.6.135: oculta no Painel de Seleção */
   if (src) return imagemFlutuante(doc, ancora, fig, src, bruto, opc);
-  if (fig && fig.tipo === 'forma') { /* v0.6.134 (0.7.3d): a forma flutuante, posta como a imagem (quebra, posição, ordem, giro) */
-    const fe = elementoForma(doc, bruto, w, h, caixaDeTexto);
+  if (fig && (fig.tipo === 'forma' || (fig.tipo === 'grupo' && FORMAS))) { /* v0.6.134 (0.7.3d): a forma flutuante, posta como a imagem (quebra, posição, ordem, giro); v0.6.135: e o grupo */
+    if (/<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* Painel de Seleção › Ocultar */
+    const fe = fig.tipo === 'grupo' ? FORMAS.elementoGrupo(doc, bruto, w, h, caixaDeTexto, imagem) : elementoForma(doc, bruto, w, h, caixaDeTexto);
     if (fe) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, fe);
   }
   const pos = (eixo) => { const m = new RegExp(`<wp:position${eixo} relativeFrom="(\\w+)">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>`).exec(bruto); return m ? { de: m[1], v: Number(m[2]) / EMU } : null; };

@@ -20,14 +20,15 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, registrarFormas } from './desenhoDoc.js';
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas } from './desenhoDoc.js';
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
+import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
-  if (!/<wps:wsp\b/.test(tudo)) return Promise.resolve();
+  if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.resolve();
   return import('./formasDoc.js').then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js';
@@ -213,6 +214,22 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ultimoResultado = { folhas, n: folhas.length, medidas };
     return DecorationSet.create(pmDoc, decos);
   }
+  /* v0.6.135 (0.7.3e): vários objetos escolhidos juntos (Ctrl ou Shift + clique, ou o laço do Selecionar Objetos) */
+  const chaveMulti = new PluginKey('multiObjetos');
+  const multiPlugin = new Plugin({
+    key: chaveMulti,
+    state: {
+      init: () => [],
+      apply: (tr, velho) => {
+        const m = tr.getMeta(chaveMulti);
+        if (m) return m;
+        let l = tr.docChanged ? velho.map((p) => tr.mapping.map(p)).filter((p) => { const n = tr.doc.nodeAt(p); return n && n.type.name === 'ilhaInline'; }) : velho;
+        if (tr.selectionSet && l.length) l = []; /* clique simples (ou fora): escolhe só aquela, como no Word */
+        return l;
+      },
+    },
+    props: { decorations: (st) => { const l = chaveMulti.getState(st); return l.length ? DecorationSet.create(st.doc, l.map((p) => Decoration.node(p, p + 1, { class: 'dc-multi' }))) : null; } },
+  });
   const folhasPlugin = new Plugin({
     key: chave,
     state: { init: (_, st) => calcular(st.doc), apply: (tr, velho, _, novo) => (tr.docChanged || tr.getMeta(chave) ? calcular(novo.doc) : velho.map(tr.mapping, tr.doc)) }, /* v0.6.126: o cabeçalho mudou (a meta refaz a folha) */
@@ -241,7 +258,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
       if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
-        const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos) });
+        const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos), alternar: (pos) => alternar(pos) });
         return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }
       if (des) return { dom: des, ignoreMutation: () => true };
@@ -265,7 +282,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, buscaPlugin],
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin],
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -285,7 +302,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehForma(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -309,6 +326,16 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
   /* v0.6.134 (0.7.3d): Formas e Caixa de Texto */
   ctx.formaDoc = criarFormas({ view, esquema, podeEditar, aviso: (m) => aoAviso && aoAviso(m), papel: () => alvo.parentElement, largura: () => largura, editandoCabecalho: () => !!edicao, editarTexto: (pos) => editarTextoForma(pos) });
+  const multi = () => chaveMulti.getState(view.state) || [];
+  const alternar = (pos) => { /* Ctrl ou Shift + clique: junta (ou tira) da escolha; a seleção comum fica no último */
+    const s = imagemSelecionada(view.state), atual = multi().length ? multi() : s ? [s.from] : [];
+    const l = atual.includes(pos) ? atual.filter((p) => p !== pos) : [...atual, pos];
+    const alvoSel = l.length ? l[l.length - 1] : null;
+    let tr = view.state.tr.setMeta(chaveMulti, l.length > 1 ? l : []);
+    if (alvoSel != null) tr = tr.setSelection(NodeSelection.create(tr.doc, alvoSel));
+    view.dispatch(tr); view.focus();
+  };
+  ctx.objetos = criarObjetos({ view, esquema, multi, porMulti: (l) => view.dispatch(view.state.tr.setMeta(chaveMulti, l)), alternar, papel: () => alvo.parentElement, geometria: () => geometria, podeEditar, aviso: (m) => aoAviso && aoAviso(m), aoModo: () => informar() });
   /* escrever dentro da forma ou da caixa de texto (formasEditar.js, só ao usar): um ProseMirror pequeno por cima do texto dela, o mesmo do cabeçalho */
   let edForma = null;
   const internos = {
@@ -580,6 +607,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
+    objetos: ctx.objetos, /* v0.6.135: o Painel de Seleção */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),

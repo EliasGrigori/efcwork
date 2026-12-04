@@ -20,6 +20,7 @@ const JanelaMarcaDagua = lazy(() => janelasCab().then((m) => ({ default: m.Janel
 const JanelaTextoAlt = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaTextoAlt }))); /* v0.6.131 */
 const JanelaLayoutImagem = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaLayoutImagem }))); /* v0.6.133 */
 const JanelaCompactar = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaCompactar })));
+const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
 const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSimbolo })));
@@ -65,6 +66,7 @@ export function Documento({ arquivo, cx }) {
   const [escala, setEscala] = useState(1);
   const [geo, setGeo] = useState(0);
   const [zoom, setZoom] = useState('auto');
+  const [painelSel, setPainelSel] = useState(false); /* v0.6.135: Painel de Seleção */
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const area = useRef(null);
@@ -88,7 +90,7 @@ export function Documento({ arquivo, cx }) {
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma, formaDoc: !!info.forma }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
-        aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
+        aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : setJanela({ tipo, dados, k: Date.now() })),
       });
       e.vao = m.VAO;
       edRef.current = e;
@@ -223,6 +225,7 @@ export function Documento({ arquivo, cx }) {
       </div>
       </div>
     </div>
+    {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}
