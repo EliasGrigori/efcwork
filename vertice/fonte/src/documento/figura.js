@@ -21,8 +21,9 @@ function eixo(bruto, nome) {
 /** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
 export function lerFigura(bruto) {
   const grupo = !!bruto && /<wpg:wgp\b/.test(bruto); /* v0.6.135: o grupo também */
+  const grafico = !!bruto && !grupo && /<c:chart\b/.test(bruto); /* v0.6.136: e o gráfico */
   const forma = !!bruto && !grupo && /<wps:wsp\b/.test(bruto) && !/<pic:pic\b/.test(bruto); /* v0.6.134: a forma também */
-  if (!bruto || !(/<pic:pic\b/.test(bruto) || forma || grupo)) return null;
+  if (!bruto || !(/<pic:pic\b/.test(bruto) || forma || grupo || grafico)) return null;
   const anc = /<wp:anchor\b([^>]*)>/.exec(bruto);
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   const spPr = grupo ? (/<wpg:grpSpPr\b[\s\S]*?<\/wpg:grpSpPr>/.exec(bruto) || [''])[0] : forma ? (/<wps:spPr\b[^>]*\/>|<wps:spPr\b[\s\S]*?<\/wps:spPr>/.exec(bruto) || [''])[0] : (/<pic:spPr\b[\s\S]*?<\/pic:spPr>/.exec(bruto) || [''])[0];
@@ -31,7 +32,7 @@ export function lerFigura(bruto) {
   const src = (/<a:srcRect\b[^>]*>/.exec(bruto) || [''])[0];
   const ln = (/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/.exec(spPr) || [''])[0];
   const f = {
-    tipo: grupo ? 'grupo' : forma ? 'forma' : 'imagem', flut: !!anc,
+    tipo: grafico ? 'grafico' : grupo ? 'grupo' : forma ? 'forma' : 'imagem', flut: !!anc,
     w: ext ? ext[1] / EMU : 0, h: ext ? ext[2] / EMU : 0,
     rot: num(/\brot="(-?\d+)"/, xfrm) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
     corte: { l: num(/\bl="(-?\d+)"/, src) / 100000, t: num(/\bt="(-?\d+)"/, src) / 100000, r: num(/\br="(-?\d+)"/, src) / 100000, b: num(/\bb="(-?\d+)"/, src) / 100000 },
@@ -43,7 +44,7 @@ export function lerFigura(bruto) {
     borda: null,
   };
   f.desbotado = Math.abs(f.brilho - 0.7) < 0.01 && Math.abs(f.contraste + 0.7) < 0.01;
-  if (!forma && !grupo && ln && !/<a:noFill\/>/.test(ln) && /<a:solidFill>/.test(ln)) {
+  if (!forma && !grupo && !grafico && ln && !/<a:noFill\/>/.test(ln) && /<a:solidFill>/.test(ln)) {
     f.borda = { w: num(/<a:ln\b[^>]*\bw="(\d+)"/, ln, 9525) / EMU, cor: '#' + ((/<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(ln) || [])[1] || '000000'),
       traco: (/<a:prstDash val="(\w+)"/.exec(ln) || [])[1] || 'solid', dupla: /cmpd="dbl"/.test(ln) };
   }

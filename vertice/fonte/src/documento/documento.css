@@ -443,3 +443,32 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .app.cel .dc-painel-sel ul { min-height: 92px; flex: 1 1 auto; } .app.cel .dc-painel-sel > header, .app.cel .dc-painel-sel > .dc-ps-acoes, .app.cel .dc-painel-sel > footer { flex: none; } /* duas linhas da lista sempre à vista */
 .app.cel .dc-painel-sel { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto minmax(92px, 1fr); } .app.cel .dc-painel-sel > header, .app.cel .dc-painel-sel > ul, .app.cel .dc-painel-sel > .dc-nota { grid-column: 1 / -1; } .app.cel .dc-painel-sel > ul { grid-row: 3; } .app.cel .dc-painel-sel > footer { grid-row: 2; grid-column: 2; border: 0; padding: 0; } .app.cel .dc-ps-rot { display: none; } .app.cel .dc-painel-sel footer .btn { min-width: 44px; justify-content: center; } /* Avançar e Recuar na linha de Mostrar/Ocultar */
 .dc-ps-rot { margin-left: 4px; }
+
+/* v0.6.136 (0.7.3f): o gráfico na folha, a janela do Gráfico (mini planilha e prévia) e a dos Ícones */
+.dc-texto .dc-grafico svg { display: block; }
+.dc-jan-grafico { width: min(920px, calc(100vw - 24px)); }
+[data-janela-grafico] > * + * { margin-top: 10px; }
+.dc-graf-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-graf-tipos button, .dc-ic-cats button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.dc-graf-tipos button.on, .dc-ic-cats button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 16%, var(--surface)); font-weight: 600; }
+.dc-graf-corpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; }
+.dc-graf-grade { overflow: auto; max-height: 300px; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.dc-graf-lin { display: flex; }
+.dc-graf-lin input { width: 92px; min-width: 92px; height: 30px; padding: 0 6px; border: 0; border-right: 1px solid var(--border-light, var(--border)); border-bottom: 1px solid var(--border-light, var(--border)); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; box-sizing: border-box; }
+.dc-graf-lin input.cab { background: var(--surface-2, rgba(0,0,0,.035)); font-weight: 600; }
+.dc-graf-lin input:focus { outline: 2px solid var(--primary, #b8892e); outline-offset: -2px; }
+.dc-graf-mais { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dc-graf-previa { display: grid; gap: 8px; align-content: start; }
+.dc-graf-svg { background: #fff; border-radius: 8px; border: 1px solid var(--border-light, var(--border)); overflow: hidden; }
+.dc-graf-svg svg { display: block; width: 100%; height: auto; }
+.app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; } .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
+.dc-jan-icones { width: min(760px, calc(100vw - 24px)); }
+[data-janela-icones] > * + * { margin-top: 10px; }
+.dc-ic-topo input { width: 100%; min-height: 36px; padding: 0 12px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
+.dc-ic-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.dc-ic-cats button { white-space: nowrap; }
+.dc-ic-lista { max-height: min(52vh, 420px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
+.dc-ic-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; margin-top: 4px; }
+.dc-ic-grade button { display: grid; place-items: center; height: 48px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--text); cursor: pointer; }
+.dc-ic-grade button:hover { border-color: var(--border); background: var(--surface-2, rgba(0,0,0,.04)); }
+.dc-ic-grade button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }

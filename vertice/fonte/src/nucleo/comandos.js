@@ -16,6 +16,7 @@ const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
+const V6136 = 'v0.6.136'; /* 0.7.3f: Gráfico e Ícones */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -211,6 +212,13 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  /* v0.6.136 (0.7.3f): Inserir › Gráfico e Ícones; Design do Gráfico */
+  C('inserir.icone', 'Ícones', 'n:iconesDoc', { sin: ['ícone', 'figura pronta', 'desenho pronto', 'símbolo de segurança', 'pictograma'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
+  C('graficoDoc.editarDados', 'Editar Dados', 'n:editarDados', { sin: ['dados do gráfico', 'mudar os números do gráfico'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
+  C('graficoDoc.tipo', 'Alterar Tipo de Gráfico', 'n:alterarTipoGraf', { sin: ['tipo do gráfico', 'trocar o gráfico'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
+  C('graficoDoc.titulo', 'Título do Gráfico', 'n:tituloGraf', { sin: ['título do gráfico'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
+  C('graficoDoc.legenda', 'Legenda', 'n:legendaGraf', { sin: ['legenda do gráfico'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
+  C('graficoDoc.rotulos', 'Rótulos de Dados', 'n:rotulosGraf', { sin: ['valores no gráfico', 'números nas barras'], chega: V6136, mods: ['docx'], acao: 'planilha.editar' }),
   /* v0.6.135 (0.7.3e): Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
   C('editar.selecionarObjetos', 'Selecionar Objetos', 'n:selecionarObj', { sin: ['escolher várias formas', 'laço', 'selecionar imagens', 'escolher imagem atrás do texto'], chega: V6135, mods: ['docx'] }),
   C('objetos.painel', 'Painel de Seleção', 'n:painelSel', { sin: ['lista de formas', 'ocultar imagem', 'mostrar imagem', 'nome da forma', 'ordem das formas'], chega: V6135, mods: ['docx'] }),
@@ -309,7 +317,7 @@ export const COMANDOS = [
   C('painel.mudar', 'Mudar a peça', 'renomear', { sin: ['editar peça', 'mudar número', 'mudar texto'], mods: ['planilha'], ed: true }),
   C('painel.excluir', 'Excluir a peça', 'lixeira', { sin: ['apagar peça', 'tirar do painel'], mods: ['planilha'], ed: true }),
   C('painel.pdf', 'PDF do painel', 'pdf', { sin: ['imprimir painel', 'baixar painel', 'pdf de uma página'], mods: ['planilha'] }),
-  C('inserir.grafico', 'Gráfico', 'grafico', { sin: ['inserir gráfico', 'novo gráfico', 'velocímetro', 'chart', 'colunas', 'pizza', 'barras', 'linhas', 'dashboard'], chega: porModulo(V6, V7, V7) }),
+  C('inserir.grafico', 'Gráfico', 'grafico', { sin: ['inserir gráfico', 'novo gráfico', 'velocímetro', 'chart', 'colunas', 'pizza', 'barras', 'linhas', 'dashboard', 'colocar gráfico no documento'], chega: porModulo(V6, V6136, V7) }), /* v0.6.136: no Documento também */
   C('inserir.link', 'Link', 'link', { sin: ['hiperlink', 'endereço', 'ir para aba'], chega: porModulo(V61, V607, null), acao: 'quadro.editar' }),
   C('inserir.tirarLink', 'Tirar o link', 'lixeira', { sin: ['remover link', 'remover hiperlink', 'apagar link', 'desfazer link'], mods: ['planilha'], ed: true }),
   C('inserir.formas', 'Forma', 'forma', { sin: ['formas', 'seta', 'retângulo', 'caixa de texto', 'painel', 'desenho', 'shape', 'círculo', 'balão'], chega: V61, mods: ['planilha'] }),

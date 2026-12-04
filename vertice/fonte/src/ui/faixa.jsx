@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -113,7 +113,7 @@ const FAIXAS = {
       { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', ['menu', 'selecionarDoc']]]] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção) */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
-      { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc']] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas */
+      { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc'], ['col', ['inserir.icone', 'inserir.grafico']]] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas; v0.6.136: Ícones e Gráfico */
       { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['gm', 'caixaTextoDoc'], ['col', ['inserir.assinatura', 'inserir.dataHora']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
     { id: 'design', nome: 'Design', grupos: [{ nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc']] }] }, /* v0.6.130 (0.7.2d): como no Word 365 */
     { id: 'layout', nome: 'Layout', grupos: [
@@ -198,7 +198,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : [])]; /* v0.6.134: Formato da Forma */ /* v0.6.126; v0.6.131: Formato da Imagem */
+  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : [])]; /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({

@@ -25,11 +25,14 @@ import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './i
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
+import { criarGraficos, registrarCom, ehGrafico } from './graficoVista.js'; /* v0.6.136 (0.7.3f) */
+let MOD_GRAF = null;
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
-  if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.resolve();
-  return import('./formasDoc.js').then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
+  const graf = /<c:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : Promise.resolve(); /* v0.6.136: o desenho do gráfico */
+  if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return graf;
+  return graf.then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
@@ -76,6 +79,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml') }); };
   refazerEstilos();
   let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
+  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); /* v0.6.136: o gráfico se desenha com as partes de agora */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map();
@@ -302,7 +306,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -324,6 +328,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* v0.6.131 (0.7.3a): Inserir › Imagens e Formato da Imagem */
   ctx.imagemDoc = criarImagens({ view, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
     largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
+  /* v0.6.136 (0.7.3f): Gráfico e Ícones */
+  const porPartesDoc = (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); };
+  ctx.graficoDoc = criarGraficos({ view, esquema, partes: () => partes, porPartes: porPartesDoc, podeEditar, aviso: (m) => aoAviso && aoAviso(m), largura: () => largura });
+  ctx.iconesDoc = async (nomes) => { if (!podeEditar() || !nomes.length) return false; const I = await import('./iconesInserir.js'); let id = 0; view.state.doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); }); const r = await I.trechosDosIcones(partes, nomes, () => ++id); porPartesDoc(r.partes); const nos = r.trechos.map((b) => esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' })); let tr = view.state.tr; for (const n of nos.reverse()) tr = tr.replaceSelectionWith(n, false); view.dispatch(tr.scrollIntoView()); view.focus(); return true; };
   /* v0.6.134 (0.7.3d): Formas e Caixa de Texto */
   ctx.formaDoc = criarFormas({ view, esquema, podeEditar, aviso: (m) => aoAviso && aoAviso(m), papel: () => alvo.parentElement, largura: () => largura, editandoCabecalho: () => !!edicao, editarTexto: (pos) => editarTextoForma(pos) });
   const multi = () => chaveMulti.getState(view.state) || [];
@@ -608,6 +616,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
     objetos: ctx.objetos, /* v0.6.135: o Painel de Seleção */
+    graficos: ctx.graficoDoc, /* v0.6.136 */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),
