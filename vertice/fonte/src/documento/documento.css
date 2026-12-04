@@ -412,7 +412,10 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 [data-janela-forma] input[type="checkbox"], [data-janela-forma] input[type="range"] { accent-color: var(--primary, #b8892e); }
 [data-janela-forma] input[type="range"] { width: 100%; }
 [data-janela-forma] select { min-height: 32px; padding: 0 28px 0 10px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.8'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center / 14px; color: var(--text); font: inherit; appearance: none; }
-.tema-escuro [data-janela-forma] input, [data-tema="escuro"] [data-janela-forma] input { color-scheme: dark; }
+[data-theme="dark"] [data-janela-forma] input, [data-theme="dark"] [data-janela-forma] select { color-scheme: dark; }
 .dc-gc-mini { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
 .dc-forma-edicao { display: flex; flex-direction: column; }
 .dc-transp { display: flex; align-items: center; gap: 10px; } .dc-transp b { min-width: 3em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* v0.6.134 (crítico, rodada 2): a seta de traço nas listas e a grade das margens */
+.janela [data-janela-forma] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 14px !important; padding-right: 34px !important; appearance: none !important; -webkit-appearance: none !important; }
+.dc-layout-dist .dc-gi-cab { grid-column: 1 / -1; }
