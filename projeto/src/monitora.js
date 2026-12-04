@@ -35,9 +35,29 @@ const mnCampoDes = k => k === 'pivoGeo' || /^geo[A-Za-z]*$/.test(k);
 const mnDesenha = () => mnLiga() && isSupGeral(S.user) && !(typeof soVer === 'function' && soVer(S.user, 'coletas'));
 const MN_DES_MAX = 800000; /* o registro do Firestore vai até 1 MB; o cadastro do talhão leva o resto */
 const mnErro = (cod, txt) => Object.assign(new Error(txt), { code: cod });
+/* v0.6.74 (Monitoramento v0.7.10 · limpeza dos dados de teste; questionários de 03/12 20:3x e 21:0x): só o Administrador apaga,
+   e só o registro que tem a marca de conta de teste (testeConta, que o Cwork põe em toda gravação da conta de teste). Cada registro
+   é lido de novo aqui antes de apagar (o quadro não decide o que tem marca). Apaga em lotes de 10 (as regras leem o perfil em cada
+   exclusão, e o Firebase aceita poucas leituras por lote). Uma linha na Auditoria por chamada. A regra [R12] diz o mesmo no Firebase.
+   Devolve { apagados, semMarca, falhou, erro } (erro = o código da primeira recusa, ex.: permission-denied). */
+const MN_LOTE = 10;
+async function mnApagaTeste(nome, ids, uid) {
+  if (MN_COLS.indexOf(nome) < 0) throw mnErro('fora-da-lista', 'Coleção fora do Monitoramento: ' + nome);
+  if (!mnLiga()) throw mnErro('sem-acesso', 'Sem acesso ao Monitoramento');
+  if (uid && String(uid) !== String(S.user.id)) throw mnErro('outra-pessoa', 'Outra pessoa entrou no Cwork');
+  if (!isPrincipal(S.user)) throw mnErro('so-adm', 'Só o Administrador apaga os dados de teste');
+  const todos = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))], lista = todos.slice(0, 500), ok = [], semMarca = [], falhou = todos.slice(500); let erro = todos.length > 500 ? 'demais' : ''; /* revisor 7: o que passa de 500 volta como não foi */
+  for (const id of lista) { let d = null; try { d = await Data.col('mon_' + nome).get(id); } catch (e) { falhou.push(id); erro = erro || String((e && e.code) || 'erro'); continue; } if (!d) continue; /* já não existe */ if (d.testeConta === true) ok.push(id); else semMarca.push(id); }
+  const apagados = [];
+  for (let i = 0; i < ok.length; i += MN_LOTE) { const p = ok.slice(i, i + MN_LOTE); try { await Data.apagarLote(p.map(id => ({ col: 'mon_' + nome, id }))); apagados.push(...p); }
+    catch (e) { erro = erro || String((e && e.code) || 'erro'); /* revisor 6: o lote é tudo ou nada; um registro que mudou no meio derruba os 10, então tenta um por um */
+      if ((e && e.code) === 'permission-denied' && p.length > 1) { for (const id of p) { try { await Data.apagarLote([{ col: 'mon_' + nome, id }]); apagados.push(id); } catch (e2) { falhou.push(id); } } } else falhou.push(...p); } }
+  if (apagados.length) try { Audit.log({ acao: 'monitoramento_limpeza', entidade: 'mon_' + nome, entidadeId: apagados.slice(0, 20).join(','), resumo: 'Apagou ' + apagados.length + (apagados.length === 1 ? ' registro' : ' registros') + ' de teste do Monitoramento (mon_' + nome + ')' }); } catch (e) { console.warn('auditoria', e); }
+  return { apagados, semMarca, falhou, erro: falhou.length ? erro : '' };
+}
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  versao: 4, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo', 'desenho'], /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js); v0.6.73: a 4 grava o desenho */
+  versao: 5, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo', 'desenho', 'limpeza'], /* v0.6.74: a 5 apaga os dados de teste (só o Administrador; só o que tem a marca testeConta) */ /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js); v0.6.73: a 4 grava o desenho */
   /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
   irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },
   /* v0.6.71: o Monitoramento ouve aqui o talhão que o Cwork pediu para abrir (o pedido que chegou antes de ele abrir é entregue agora) */
@@ -47,7 +67,7 @@ window.CworkPonteMonitoramento = {
     mnAlvoCb = cb; const tira = () => { if (mnAlvoCb === cb) mnAlvoCb = null; if (mnAlvoTira === tira) mnAlvoTira = null; mnOuvindo = mnOuvindo.filter(x => x !== tira); }; mnAlvoTira = tira; mnOuvindo.push(tira);
     if (mnAlvoPend) setTimeout(mnEntregaAlvo, 0); return tira;
   },
-  usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u), desenha: mnDesenha() }; },
+  usuario() { const u = S.user; if (!mnLiga() || !u || !u.id) return null; return { uid: String(u.id), nome: String(u.nome || ''), perfil: String(u.perfil || ''), lider: isSup(u), desenha: mnDesenha(), adm: isPrincipal(u) }; },
   /* v0.6.73: o Monitoramento grava o desenho de um talhão (lista fechada de campos). Recusas com code: sem-acesso, outra-pessoa,
      so-lider, campo-fora, grande, not-found; e as do Firestore (permission-denied...). */
   desenho(id, campos, uid) {
@@ -97,6 +117,7 @@ window.CworkPonteMonitoramento = {
     set(nome, id, doc, uid) { return mnPode(nome, false, uid).then(() => Data.col('mon_' + nome).set(String(id), mnCarimbo(doc))).then(() => String(id)); },
     update(nome, id, patch, uid) { return mnPode(nome, false, uid).then(() => { const p = mnLimpo(patch); delete p.srv; delete p.porUid; delete p.testeConta; return Data.col('mon_' + nome).update(String(id), p); }).then(() => true); },
     remove(nome, id, uid) { return mnPode(nome, false, uid).then(() => Data.apagarLote([{ col: 'mon_' + nome, id: String(id) }])).then(() => true); },
+    apagaTeste(nome, ids, uid) { return mnApagaTeste(nome, ids, uid); },
     get(nome, id) { return mnPode(nome, true).then(() => Data.col('mon_' + nome).get(String(id))).then(d => (d ? mnLimpo(d) : null)); },
     all(nome) { if (nome === 'fotos') return Promise.reject(Object.assign(new Error('As fotos não se leem todas de uma vez'), { code: 'fora-da-lista' })); return mnPode(nome, true).then(() => Data.col('mon_' + nome).all()).then(mnLimpo); },
     novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -141,6 +162,7 @@ function mnIrTalhao(id) {
 function mnIrCadastros(d) {
   if (typeof jnIr === 'function' && S.jnAtiva && S.jnAtiva !== 'efcwork') jnIr('efcwork');
   S.ccVista = 'talhoes'; ir('coletas', 'cadastros');
+  if (d.lista) return; /* v0.6.74 (limpeza dos dados de teste): só a lista dos talhões, para desativar os de teste */
   setTimeout(() => {
     if (!ccPode()) { aviso('Só o Líder ★ ou o Administrador cadastra talhão.'); return; }
     if (S.fm) { aviso('Termine ou feche o formulário aberto e cadastre o talhão em Novo talhão.'); return; } /* não passa por cima */
