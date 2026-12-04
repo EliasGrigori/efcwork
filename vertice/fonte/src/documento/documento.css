@@ -178,8 +178,30 @@
 @media (hover: none) { .dc-jan .dc-seg .btn:not(.on):hover, .dc-jan .dc-opcoes .btn:not(.on):hover { border-color: var(--border-light, var(--border)); box-shadow: none; background: var(--surface, transparent); } }
 
 /* v0.6.123 (0.7.1g): Exibir Linhas de Grade (só na tela) e Pincel de Bordas; amostra da linha no menu Estilo da Caneta */
-.dc-texto.dc-grade table.dc-tab-ed td { outline: 1px dashed #8fb3dd; outline-offset: -1px; }
+.dc-texto.dc-grade table.dc-tab-ed td { /* o tracejado vai no fundo: a borda de verdade fica por cima e esconde a grade onde existe (como no Word) */
+  background-image: repeating-linear-gradient(90deg, #8fb3dd 0 3px, transparent 3px 6px), repeating-linear-gradient(90deg, #8fb3dd 0 3px, transparent 3px 6px), repeating-linear-gradient(180deg, #8fb3dd 0 3px, transparent 3px 6px), repeating-linear-gradient(180deg, #8fb3dd 0 3px, transparent 3px 6px) !important;
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100% !important; background-position: top left, bottom left, top left, top right !important; background-repeat: no-repeat !important; background-origin: border-box !important; }
 .dc-texto.dc-pincel table.dc-tab-ed td { cursor: crosshair; }
 .rb-lista-it.dc-caneta-single::after, .rb-lista-it.dc-caneta-dashed::after, .rb-lista-it.dc-caneta-dotted::after, .rb-lista-it.dc-caneta-double::after, .rb-lista-it.dc-caneta-dotDash::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 2px solid var(--text); }
 .rb-lista-it.dc-caneta-dashed::after { border-top-style: dashed; } .rb-lista-it.dc-caneta-dotted::after { border-top-style: dotted; }
 .rb-lista-it.dc-caneta-double::after { border-top: 4px double var(--text); } .rb-lista-it.dc-caneta-dotDash::after { border-top-style: dashed; border-top-width: 2px; }
+
+/* v0.6.123 (crítico): os botões da caneta mostram a escolhida; amostras de Traço e ponto e da Espessura; Pincel ligado bem marcado; contorno nas cores */
+.ribbon [data-menu-faixa="corCanetaDoc"] svg .t { stroke: var(--dc-caneta-cor, currentColor); }
+.ribbon [data-menu-faixa="espessuraDoc"] svg .cn-w { stroke-width: var(--dc-caneta-w, 1.2px); }
+.ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-d { display: none; }
+html[data-caneta-estilo="dashed"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-l { stroke-dasharray: 3.5 2.5; }
+html[data-caneta-estilo="dotted"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-l { stroke-dasharray: 0.1 2.6; stroke-linecap: round; stroke-width: 2; }
+html[data-caneta-estilo="dotDash"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-l { stroke-dasharray: 4 2 0.1 2; stroke-linecap: round; }
+html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-l { transform: translateY(-1.5px); }
+html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] svg .cn-d { display: inline; transform: translateY(-1.5px); }
+.rb-lista-it.dc-caneta-dotDash::after { border-top: 0; height: 2px; background: repeating-linear-gradient(90deg, var(--text) 0 8px, transparent 8px 11px, var(--text) 11px 13px, transparent 13px 16px); }
+.ribbon [data-cmd="tabelaDoc.pincel"][aria-pressed="true"], .ribbon [data-cmd="tabelaDoc.linhasGrade"][aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 18%, transparent); }
+.dc-paleta button { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
+.rb-lista-it.dc-esp-2::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 0.33px solid var(--text); }
+.rb-lista-it.dc-esp-4::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 0.67px solid var(--text); }
+.rb-lista-it.dc-esp-6::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 1px solid var(--text); }
+.rb-lista-it.dc-esp-8::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 1.33px solid var(--text); }
+.rb-lista-it.dc-esp-12::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 2px solid var(--text); }
+.rb-lista-it.dc-esp-18::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 3px solid var(--text); }
+.rb-lista-it.dc-esp-24::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 4px solid var(--text); }

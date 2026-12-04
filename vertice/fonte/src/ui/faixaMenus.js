@@ -114,7 +114,7 @@ export const MENUS_FAIXA = {
   estiloCanetaDoc: { nome: 'Estilo da Caneta', ic: 'n:estiloCaneta', valor: 'valor.estiloCaneta', dica: 'Estilo da Caneta|O tipo de linha das bordas: simples, tracejada, pontilhada, dupla.',
     itens: [['single', 'Linha simples'], ['dashed', 'Tracejada'], ['dotted', 'Pontilhada'], ['double', 'Dupla'], ['dotDash', 'Traço e ponto']].map(([k, n]) => ({ id: 'tabelaDoc.estiloCaneta|' + k, v: k, nome: n, classe: 'dc-caneta-' + k })) },
   espessuraDoc: { nome: 'Espessura da Caneta', curto: 'Espessura', ic: 'n:espessura', valor: 'valor.espessura', dica: 'Espessura da Caneta|A grossura das bordas, de ¼ a 3 pt.',
-    itens: [[2, '¼ pt'], [4, '½ pt'], [6, '¾ pt'], [8, '1 pt'], [12, '1 ½ pt'], [18, '2 ¼ pt'], [24, '3 pt']].map(([k, n]) => ({ id: 'tabelaDoc.espessura|' + k, v: String(k), nome: n })) },
+    itens: [[2, '¼ pt'], [4, '½ pt'], [6, '¾ pt'], [8, '1 pt'], [12, '1 ½ pt'], [18, '2 ¼ pt'], [24, '3 pt']].map(([k, n]) => ({ id: 'tabelaDoc.espessura|' + k, v: String(k), nome: n, classe: 'dc-esp-' + k })) },
   corCanetaDoc: { nome: 'Cor da Caneta', curto: 'Cor', ic: 'n:corCaneta', valor: 'valor.corCaneta', dica: 'Cor da Caneta|A cor das bordas que você põe com Bordas ou com o Pincel.',
     topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'tabelaDoc.corCaneta', rotulo: 'Cor da caneta', cores: [['Cores padrão', CORES_DOC]] }), larga: () => 260,
     itens: [{ id: 'tabelaDoc.corCaneta|auto', v: '', nome: 'Automática' }] },
