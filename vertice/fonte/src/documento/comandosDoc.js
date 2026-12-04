@@ -11,6 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
+const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
@@ -18,6 +19,7 @@ import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
 import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
+  let caneta = { val: 'single', sz: 4, cor: 'auto' }, pincel = false, grade = false; /* v0.6.123: a caneta das bordas, o Pincel e as linhas de grade */
   const st = () => ctx.view.state;
   const fazer = (tr) => { if (!tr) return false; ctx.view.dispatch(tr); ctx.view.focus(); return true; };
   const trechos = (muda) => fazer(F.mudarTrechos(st(), ctx.E(), muda));
@@ -254,11 +256,17 @@ export function criarComandos(ctx) {
         if (r2.aviso && ctx.aoAviso) ctx.aoAviso(r2.aviso);
         return r2.tr ? fazer(closeHistory(r2.tr)) : false;
       }
-      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { estiloId, alturas, alinharPar: (pPr, jc) => F.ALINHAR(ctx.E(), jc)(pPr), largura: ctx.largura(), naturais });
+      const r = comandoTabela(st(), 'tabelaDoc.' + k, v, { caneta, estiloId, alturas, alinharPar: (pPr, jc) => F.ALINHAR(ctx.E(), jc)(pPr), largura: ctx.largura(), naturais });
       if (r && r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso);
       return r && r.tr ? fazer(closeHistory(r.tr)) : false; /* cada comando da tabela é um passo só no Desfazer, mesmo um logo depois do outro */
     }])),
     'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
+    /* v0.6.123: Design da Tabela › Bordas: a caneta (estilo, espessura, cor) e o Pincel de Bordas; Layout › Exibir Linhas de Grade */
+    'tabelaDoc.estiloCaneta': (v) => { if (!ESTILOS_CANETA.includes(v)) return false; caneta = { ...caneta, val: v }; ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.espessura': (v) => { const n = Number(v); if (!ESPESSURAS.includes(n)) return false; caneta = { ...caneta, sz: n }; ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.pincel': () => { pincel = !pincel; ctx.view.dom.classList.toggle('dc-pincel', pincel); ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
     /* v0.6.120: Inserir › Tabela › Converter Texto em Tabela (sem valor: a janela; valor "separador|colunas") */
     'inserir.textoEmTabela': (v) => {
       const sel = paragrafosEscolhidos(st());
@@ -399,6 +407,24 @@ export function criarComandos(ctx) {
 
   const cm = (pt) => Math.round(((pt || 0) / F.CM) * 100) / 100;
   /** o que a faixa mostra: botão aceso (true/false) ou o valor de uma caixa */
+  /** v0.6.123: com o Pincel de Bordas ligado, clicar perto de uma borda da célula pinta aquele lado com a caneta (como no Word) */
+  function pincelar(ev) {
+    if (!pincel || !ctx.view.editable) return false;
+    const td = ev.target && ev.target.closest && ev.target.closest('table.dc-tab-ed td');
+    if (!td) return false;
+    const r = td.getBoundingClientRect(), d = { superior: ev.clientY - r.top, inferior: r.bottom - ev.clientY, esquerda: ev.clientX - r.left, direita: r.right - ev.clientX };
+    const lado = Object.keys(d).sort((a, b) => d[a] - d[b])[0];
+    let pos; try { pos = ctx.view.posAtDOM(td, 0); } catch { return false; }
+    const s0 = st(), sel = TextSelection.near(s0.doc.resolve(Math.min(pos, s0.doc.content.size)));
+    const s1 = s0.apply(s0.tr.setSelection(sel));
+    const res = comandoTabela(s1, 'tabelaDoc.bordas', lado, { caneta });
+    ev.preventDefault();
+    if (!res || !res.tr) return true;
+    const tr = s0.tr.setSelection(sel); res.tr.steps.forEach((x) => tr.step(x));
+    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(sel.from, tr.doc.content.size)))); /* a tabela trocada tem as mesmas posições: o cursor fica na célula */
+    fazer(closeHistory(tr));
+    return true;
+  }
   function ligado(id) {
     const e = estado();
     const sect = F.sectPos(st().doc), pg = F.paginaAtual(sect ? sect.node.attrs.bruto : '');
@@ -408,6 +434,11 @@ export function criarComandos(ctx) {
       case 'tabelaDoc.repetirCabecalho': { const i = tabelaDaSelecao(st()); return i ? temCabecalho(i.t.child(0).attrs.cabeca) : false; } /* v0.6.118 */
       case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const h = alturaDe(i.t.child(i.q.r0).attrs.cabeca); if (h) return cm(h / 20); const m = alturas(i.pos, i.q.r0, i.q.r0); return m && m[0] ? cm(m[0]) : ''; } /* automática: a altura que a linha tem na tela, como o Word */
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
+      case 'tabelaDoc.pincel': return pincel; /* v0.6.123 */
+      case 'tabelaDoc.linhasGrade': return grade;
+      case 'valor.estiloCaneta': return caneta.val;
+      case 'valor.espessura': return String(caneta.sz);
+      case 'valor.corCaneta': return caneta.cor === 'auto' ? '' : '#' + caneta.cor;
       case 'valor.alinhCelDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const va = (/<w:vAlign w:val="(\w+)"/.exec(i.q.celAtual.tcPr || '') || [])[1]; const al = estado().alin; return ({ center: 'c', bottom: 'b' }[va] || 't') + ({ centro: 'c', direita: 'r' }[al] || 'l'); } /* v0.6.119: a posição da célula do cursor na grade */
       case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
       case 'formatar.negrito': return !!e.negrito;
@@ -447,6 +478,7 @@ export function criarComandos(ctx) {
   const noComeco = () => { const s = st().selection; return s.empty && s.$from.parentOffset === 0; };
   const varios = () => F.paragrafosDa(st()).length > 1;
   const teclas = {
+    Escape: () => { if (!pincel) return false; pincel = false; ctx.view.dom.classList.remove('dc-pincel'); ctx.view.dispatch(ctx.view.state.tr); return true; }, /* v0.6.123: Esc solta o Pincel de Bordas */
     'Mod-n': em('formatar.negrito'), 'Shift-Mod-b': em('formatar.negrito'), 'Mod-i': em('formatar.italico'), 'Mod-s': em('formatar.sublinhado'),
     'Mod-q': em('formatar.esquerda'), 'Mod-e': em('formatar.centro'), 'Mod-g': em('formatar.direita'), 'Mod-j': em('formatar.justificar'),
     'Mod-]': () => (ctx.view.editable && trechos(F.CRESCER(ctx.E(), 1, { umPonto: true })), true),
@@ -485,5 +517,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar };
 }

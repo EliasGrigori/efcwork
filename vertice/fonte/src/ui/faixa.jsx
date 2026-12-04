@@ -340,7 +340,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
         const marcado = (!puro && x.v !== undefined && x.v === atual) || ligado;
         return (
           <button key={id} type="button" data-fam={base(x).split('.')[0]} role={!puro && x.v !== undefined ? 'menuitemradio' : m.marcaLigado ? 'menuitemcheckbox' : 'menuitem'} aria-checked={(!puro && x.v !== undefined) || m.marcaLigado ? marcado : undefined}
-            className={'rb-lista-it' + (m.classe ? ' ' + m.classe : '') + (x.fim ? ' fim' : '') + (marcado ? ' on' : '')} data-cmd={id} data-dica={x.dica} disabled={!!bloq} title={bloq || undefined}
+            className={'rb-lista-it' + (m.classe ? ' ' + m.classe : '') + (x.classe ? ' ' + x.classe : '') + (x.fim ? ' fim' : '') + (marcado ? ' on' : '')} data-cmd={id} data-dica={x.dica} disabled={!!bloq} title={bloq || undefined}
             onClick={() => { setAberto(false); cx.executar(id); }}>
             {ic && <Icone n={ic} />}{!puro && x.cor && <i className="rb-cor-ponto" style={{ background: x.cor }} aria-hidden="true" />}<span>{puro ? cmd.nome : x.nome}</span>{(puro || id === m.direto) && info.atalho && <kbd>{info.atalho}</kbd>}{marcado && <Icone n="check" className="ok" />}
           </button>

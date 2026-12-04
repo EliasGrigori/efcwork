@@ -105,11 +105,12 @@ export function noTcPr(tcPr, nome, xml) {
 }
 const LADOS_TC = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV', 'tl2br', 'tr2bl'];
 /** muda os lados do tcBorders (lados: { top: xml|null|'nil' }); o resto fica */
-export function comBordas(tcPr, lados) {
+export function comBordas(tcPr, lados, caneta = null) { /* v0.6.123: a caneta (estilo, espessura em oitavos de pt, cor) */
   const atual = (/<w:tcBorders>([\s\S]*?)<\/w:tcBorders>/.exec(tcPr || '') || [])[1] || '';
   const tem = {};
   for (const m of atual.matchAll(/<w:(\w+)\b[^>]*\/>/g)) tem[m[1] === 'start' ? 'left' : m[1] === 'end' ? 'right' : m[1]] = m[0].replace(/^<w:(start|end)\b/, (s, n) => (n === 'start' ? '<w:left' : '<w:right'));
-  for (const [k, v] of Object.entries(lados)) tem[k] = v === 'nil' ? `<w:${k} w:val="nil"/>` : v ? borda(k, 'auto', 4) : undefined;
+  const c = caneta || {};
+  for (const [k, v] of Object.entries(lados)) tem[k] = v === 'nil' ? `<w:${k} w:val="nil"/>` : v ? borda(k, c.cor || 'auto', c.sz || 4, c.val || 'single') : undefined;
   const dentro = LADOS_TC.map((k) => tem[k]).filter(Boolean).join('');
   return noTcPr(tcPr, 'tcBorders', dentro ? `<w:tcBorders>${dentro}</w:tcBorders>` : null);
 }

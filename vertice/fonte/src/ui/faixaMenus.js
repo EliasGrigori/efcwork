@@ -110,7 +110,15 @@ export const MENUS_FAIXA = {
   sombreamentoDoc: { nome: 'Sombreamento', ic: 'n:balde', dica: 'Sombreamento|Pinta o fundo das células escolhidas.',
     topo: (p) => createElement(PaletaSombreamento, { ...p, cores: [['Cores claras', CORES_CLARAS_TAB], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
     itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }] },
-  bordasTabDoc: { nome: 'Bordas', ic: 'n:bordas', dica: 'Bordas|Põe ou tira as bordas das células escolhidas (linha simples de ½ pt).',
+  /* v0.6.123: Design da Tabela › Bordas: a caneta (estilo, espessura, cor), como no Word */
+  estiloCanetaDoc: { nome: 'Estilo da Caneta', ic: 'n:estiloCaneta', valor: 'valor.estiloCaneta', dica: 'Estilo da Caneta|O tipo de linha das bordas: simples, tracejada, pontilhada, dupla.',
+    itens: [['single', 'Linha simples'], ['dashed', 'Tracejada'], ['dotted', 'Pontilhada'], ['double', 'Dupla'], ['dotDash', 'Traço e ponto']].map(([k, n]) => ({ id: 'tabelaDoc.estiloCaneta|' + k, v: k, nome: n, classe: 'dc-caneta-' + k })) },
+  espessuraDoc: { nome: 'Espessura da Caneta', curto: 'Espessura', ic: 'n:espessura', valor: 'valor.espessura', dica: 'Espessura da Caneta|A grossura das bordas, de ¼ a 3 pt.',
+    itens: [[2, '¼ pt'], [4, '½ pt'], [6, '¾ pt'], [8, '1 pt'], [12, '1 ½ pt'], [18, '2 ¼ pt'], [24, '3 pt']].map(([k, n]) => ({ id: 'tabelaDoc.espessura|' + k, v: String(k), nome: n })) },
+  corCanetaDoc: { nome: 'Cor da Caneta', curto: 'Cor', ic: 'n:corCaneta', valor: 'valor.corCaneta', dica: 'Cor da Caneta|A cor das bordas que você põe com Bordas ou com o Pincel.',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'tabelaDoc.corCaneta', rotulo: 'Cor da caneta', cores: [['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'tabelaDoc.corCaneta|auto', v: '', nome: 'Automática' }] },
+  bordasTabDoc: { nome: 'Bordas', ic: 'n:bordas', dica: 'Bordas|Põe ou tira as bordas das células escolhidas, com a caneta escolhida (estilo, espessura e cor).',
     itens: [{ id: 'tabelaDoc.bordas|inferior', nome: 'Borda Inferior', ic: 'n:bdInf' }, { id: 'tabelaDoc.bordas|superior', nome: 'Borda Superior', ic: 'n:bdSup' }, { id: 'tabelaDoc.bordas|esquerda', nome: 'Borda Esquerda', ic: 'n:bdEsq' }, { id: 'tabelaDoc.bordas|direita', nome: 'Borda Direita', ic: 'n:bdDir' }, '-', { id: 'tabelaDoc.bordas|nenhuma', nome: 'Sem Borda', ic: 'n:bdNenhuma' }, { id: 'tabelaDoc.bordas|todas', nome: 'Todas as Bordas', ic: 'n:bdTodas' }, { id: 'tabelaDoc.bordas|externas', nome: 'Bordas Externas', ic: 'n:bdExternas' }, { id: 'tabelaDoc.bordas|internas', nome: 'Bordas Internas', ic: 'n:bdInternas' }, '-', { id: 'tabelaDoc.bordas|horizInterna', nome: 'Borda Horizontal Interna', ic: 'n:bdHoriz' }, { id: 'tabelaDoc.bordas|vertInterna', nome: 'Borda Vertical Interna', ic: 'n:bdVert' }] },
   /* v0.6.119 (0.7.1d): Layout da Tabela › Alinhamento (as 9 posições) e AutoAjuste */
   alinharCelDoc: { nome: 'Alinhamento', ic: 'n:alinharCel', dica: 'Alinhamento|Põe o texto das células escolhidas em cima, no meio ou embaixo, e à esquerda, no centro ou à direita.',

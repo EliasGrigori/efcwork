@@ -42,7 +42,7 @@ function trocar(state, i, g, r, c) {
 export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
 
 /** os comandos; devolvem { tr } ou { aviso } */
-export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, largura, naturais } = {}) {
+export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, largura, naturais, caneta } = {}) {
   const i = tabelaDaSelecao(state);
   if (!i) return { aviso: 'Ponha o cursor numa tabela.' };
   const { g, q, t } = i, ultR = t.childCount - 1, ultC = g.W.length - 1;
@@ -159,7 +159,7 @@ export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, lar
     if (!g.ok) return { aviso: AVISO_TORTA };
     for (const c of g.cels) {
       if (c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0) continue;
-      const f = id === 'tabelaDoc.sombrear' ? (x) => comFundo(x, v && v !== 'auto' ? v.replace('#', '') : null) : (x) => comBordas(x, ladosDaBorda(v, c, q));
+      const f = id === 'tabelaDoc.sombrear' ? (x) => comFundo(x, v && v !== 'auto' ? v.replace('#', '') : null) : (x) => comBordas(x, ladosDaBorda(v, c, q), caneta);
       G.mudarTcPr(c, f);
     }
     const tr = state.tr.replaceWith(i.pos, i.pos + t.nodeSize, G.montarTabela(state.schema, g, t.attrs));
