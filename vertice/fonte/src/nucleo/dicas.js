@@ -2,6 +2,7 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'inserir.icone': 'Põe desenhos simples prontos (segurança, qualidade, campo, setas e mais), que você pode pintar e mudar de tamanho.',
   'objetos.painel': 'Lista as imagens, formas e gráficos da página: escolher, renomear, ocultar e mudar a ordem.',
   /* v0.6.108: Documento (parágrafo, página e listas) */
   'formatar.recuoEsq': 'Afasta o parágrafo da margem esquerda, em cm.',
@@ -308,6 +309,11 @@ export const DESCRICAO_MOD = {
     'inserir.dataHora': 'A data ou a hora de agora no formato escolhido; com "Atualizar automaticamente", o Word atualiza ao abrir.',
     'imagemDoc.alterar': 'Troca a figura por outra do aparelho, com a mesma largura.', /* v0.6.131 */
     'imagemDoc.redefinir': 'Volta a imagem ao tamanho dela (cabendo na largura do texto).',
+    'graficoDoc.editarDados': 'Abre a mini planilha do gráfico para mudar os números, as categorias e as séries.',
+    'graficoDoc.tipo': 'Troca o tipo do gráfico (colunas, barras, linha, pizza e outros) sem perder os dados.',
+    'graficoDoc.titulo': 'Mostra ou esconde o título em cima do gráfico.',
+    'graficoDoc.legenda': 'Escolhe onde fica a legenda com as cores das séries.',
+    'graficoDoc.rotulos': 'Mostra o valor em cima de cada barra, ponto ou fatia.',
     'imagemDoc.textoAlt': 'Descreve a imagem para quem usa leitor de tela, ou marca como decorativa.',
     'design.marca': "Um texto clarinho atrás do texto, em todas as folhas: CÓPIA NÃO CONTROLADA, OBSOLETO, RASCUNHO e outros; ou uma imagem.", /* v0.6.130 */
     'design.marcaPersonalizada': "Escolha o texto, a fonte, a cor e se vai na diagonal; ou uma imagem, desbotada ou não.",

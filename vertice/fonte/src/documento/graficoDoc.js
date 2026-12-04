@@ -89,6 +89,13 @@ export function gradeDoXml(xml) {
   return { g: { t, titulo: (P.titulo && P.titulo.texto) || '', legenda: leg, rotulos: ser.some(({ S }) => S.rotulos && S.rotulos.val) }, grade };
 }
 
+const CACHE = new Map();
+/** o desenho guardado (o mesmo gráfico no mesmo tamanho não é desenhado de novo a cada medida da folha) */
+export function svgCache(xml, w, h) {
+  const k = xml.length + ':' + xml.slice(-200) + ':' + Math.round(w) + 'x' + Math.round(h);
+  if (!CACHE.has(k)) { if (CACHE.size > 60) CACHE.clear(); CACHE.set(k, svgDoXml(xml, w, h)); }
+  return CACHE.get(k);
+}
 /** o desenho (SVG em texto) do XML do gráfico, no tamanho w × h (pt) */
 export function svgDoXml(xml, w, h) {
   const r = planoDoXml(xml);
@@ -121,6 +128,12 @@ export function comGraficoPartes(partes, xml, xlsxB64, rIdAntigo = null) {
       if (!/Extension="xlsx"/i.test(ct)) ct = ct.replace(/<\/Types>\s*$/, '<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></Types>');
       novas = comParte(novas, '[Content_Types].xml', ct);
     }
+  }
+  if (rIdAntigo) { /* o gráfico mudou: a ligação ganha outro nome, para a tela desenhar de novo (a parte continua a mesma) */
+    const rels = texto(novas, RELS), ids = new Set([...rels.matchAll(/\bId="([^"]+)"/g)].map((m) => m[1]));
+    let k = 1; while (ids.has('rIdGraf' + k)) k++;
+    novas = comParte(novas, RELS, rels.replace(new RegExp(`(<Relationship\\b[^>]*\\bId=")${rIdAntigo}"`), `$1rIdGraf${k}"`));
+    rId = 'rIdGraf' + k;
   }
   const base = nomeGraf.replace(/^word\/charts\//, ''), relsGraf = `word/charts/_rels/${base}.rels`;
   const antigoXl = (/Target="\.\.\/embeddings\/([^"]+)"/.exec(texto(novas, relsGraf)) || [])[1];

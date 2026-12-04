@@ -319,6 +319,14 @@ export function criarComandos(ctx) {
     'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
     'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
     'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
+    /* v0.6.136 (0.7.3f): Gráfico, Ícones e Design do Gráfico */
+    'inserir.grafico': (v) => { if (v) { ctx.graficoDoc.inserir(v); return true; } Promise.all([ctx.graficoDoc.carregar(), ctx.graficoDoc.dados()]).then(([G, d]) => { if (ctx.aoJanela) ctx.aoJanela('grafico', { dados: { ...d, g: { ...d.g } }, G, novo: true }); }); return true; },
+    'graficoDoc.editarDados': (v) => { if (v) { ctx.graficoDoc.editar(v); return true; } if (!ctx.graficoDoc.selecionado()) return false; Promise.all([ctx.graficoDoc.carregar(), ctx.graficoDoc.dados()]).then(([G, d]) => d && ctx.aoJanela && ctx.aoJanela('grafico', { dados: d, G, novo: false })); return true; },
+    'graficoDoc.tipo': (v) => (v ? ctx.graficoDoc.tipo(v) : false),
+    'graficoDoc.titulo': (v) => (v ? ctx.graficoDoc.titulo(v) : false),
+    'graficoDoc.legenda': (v) => (v ? ctx.graficoDoc.legenda(v) : false),
+    'graficoDoc.rotulos': (v) => (v ? ctx.graficoDoc.rotulos(v) : false),
+    'inserir.icone': (v) => { if (v) { let l = []; try { l = JSON.parse(v); } catch { return false; } ctx.iconesDoc(l); return true; } import('./iconesInserir.js').then((I) => ctx.aoJanela && ctx.aoJanela('icones', { I })); return true; },
     /* v0.6.135 (0.7.3e): Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
     'editar.selecionarObjetos': () => { ctx.objetos.modo(); if (ctx.aoAviso && ctx.objetos.ativo()) ctx.aoAviso('Clique numa forma ou imagem, ou arraste um laço em volta de várias (Esc sai).'); return true; },
     'objetos.painel': (v) => { if (v) { const [a, pos, x] = String(v).split('|'); if (a === 'selecionar') return ctx.objetos.selecionar(pos); if (a === 'nome') return ctx.objetos.renomear(pos, x); if (a === 'ocultar') return ctx.objetos.ocultar(pos, x === '1'); return false; } if (ctx.aoJanela) ctx.aoJanela('painelSelecao', null); return true; },

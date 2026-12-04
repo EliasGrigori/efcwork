@@ -10,10 +10,23 @@ let FORMAS = null;
 export const registrarFormas = (m) => { FORMAS = m; };
 export const formasCarregadas = () => FORMAS;
 const elementoForma = (...a) => (FORMAS ? FORMAS.elementoForma(...a) : null);
+/* v0.6.136 (0.7.3f): o desenho do gráfico (graficoDoc.js) também só carrega quando o documento tem gráfico ou ao inserir o 1º */
+let GRAF = null;
+export const registrarGraficos = (m) => { GRAF = m; };
+function elementoGrafico(doc, bruto, w, h) {
+  if (!GRAF || !/drawingml\/2006\/chart"/.test(bruto)) return null;
+  const d = doc.createElement('div');
+  d.className = 'dc-grafico';
+  d.setAttribute('data-forma', 'grafico');
+  d.style.cssText = `position:relative;width:${w}pt;height:${h}pt;line-height:normal;overflow:hidden;background:#fff`;
+  const svg = GRAF.svg(bruto, w, h);
+  if (svg) { d.innerHTML = svg; const s = d.firstElementChild; if (s) { s.setAttribute('width', '100%'); s.setAttribute('height', '100%'); s.style.display = 'block'; } }
+  return d;
+}
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<c:chart\b/.test(bruto || ''); /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
 export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(bruto || '');
 export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */
@@ -31,6 +44,7 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
   const fig = lerFigura(bruto);
+  if (!ehFlutuante(bruto) && fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h); if (ge) { ge.classList.add('dc-img'); ge.style.display = 'inline-block'; ge.style.verticalAlign = 'baseline'; return ge; } } /* v0.6.136 */
   if (!ehFlutuante(bruto) && fig && fig.tipo === 'forma') { /* v0.6.134: forma alinhada com o texto */
     const fe = elementoForma(doc, bruto, w, h, caixaDeTexto);
     if (fe) { fe.classList.add('dc-img'); fe.style.display = 'inline-block'; fe.style.verticalAlign = 'baseline'; if (fig.rot) fe.style.transform = `rotate(${fig.rot}deg)`; return fe; }
@@ -50,6 +64,7 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   const src = fig && fig.tipo === 'imagem' && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
   if (src && /<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* v0.6.135: oculta no Painel de Seleção */
   if (src) return imagemFlutuante(doc, ancora, fig, src, bruto, opc);
+  if (fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h); if (ge) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, ge); } /* v0.6.136: o gráfico flutuante */
   if (fig && (fig.tipo === 'forma' || (fig.tipo === 'grupo' && FORMAS))) { /* v0.6.134 (0.7.3d): a forma flutuante, posta como a imagem (quebra, posição, ordem, giro); v0.6.135: e o grupo */
     if (/<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* Painel de Seleção › Ocultar */
     const fe = fig.tipo === 'grupo' ? FORMAS.elementoGrupo(doc, bruto, w, h, caixaDeTexto, imagem) : elementoForma(doc, bruto, w, h, caixaDeTexto);

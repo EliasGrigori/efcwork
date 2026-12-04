@@ -128,6 +128,15 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
   autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
+  /* v0.6.136 (0.7.3f): Design do Gráfico, como no Word */
+  tipoGrafDoc: { nome: 'Alterar Tipo de Gráfico', curto: 'Alterar Tipo', ic: 'n:alterarTipoGraf', dica: 'Alterar Tipo|Colunas, barras, linha, área, pizza, rosca ou dispersão, com os mesmos dados.',
+    itens: [['colunas', 'Colunas'], ['barras', 'Barras'], ['linha', 'Linha'], ['area', 'Área'], ['pizza', 'Pizza'], ['rosca', 'Rosca'], ['dispersao', 'Dispersão (X Y)'], ['combinado', 'Colunas + Linha']].map(([k, n]) => ({ id: 'graficoDoc.tipo|' + k, nome: n })) },
+  tituloGrafDoc: { nome: 'Título do Gráfico', curto: 'Título', ic: 'n:tituloGraf', dica: 'Título do Gráfico|Mostra ou esconde o título em cima do gráfico (o texto muda em Editar Dados).',
+    itens: [{ id: 'graficoDoc.titulo|nenhum', nome: 'Nenhum' }, { id: 'graficoDoc.titulo|acima', nome: 'Acima do Gráfico' }] },
+  legendaGrafDoc: { nome: 'Legenda', ic: 'n:legendaGraf', dica: 'Legenda|Onde fica a lista das séries com as cores.',
+    itens: [['nao', 'Nenhuma'], ['dir', 'Direita'], ['cima', 'Superior'], ['esq', 'Esquerda'], ['baixo', 'Inferior']].map(([k, n]) => ({ id: 'graficoDoc.legenda|' + k, nome: n })) },
+  rotulosGrafDoc: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
+    itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
   selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
     itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo', ic: 'selecionarTudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },

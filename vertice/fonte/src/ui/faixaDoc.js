@@ -69,3 +69,15 @@ export const ABA_FORMATO_FORMA_DOC = {
     { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };
+
+/* v0.6.136 (0.7.3f): aba que aparece com um gráfico escolhido, como o "Design do Gráfico" do Word */
+export const ABA_DESIGN_GRAFICO_DOC = {
+  id: 'designGrafico', nome: 'Design do Gráfico', contextual: true, grupos: [
+    { nome: 'Dados', itens: [['g', 'graficoDoc.editarDados']] },
+    { nome: 'Tipo', itens: [['gm', 'tipoGrafDoc']] },
+    { nome: 'Layouts de Gráfico', itens: [['col', [['menu', 'tituloGrafDoc'], ['menu', 'legendaGrafDoc'], ['menu', 'rotulosGrafDoc']]]] },
+    { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'girarImgDoc']]]] },
+    { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
+  ],
+};
