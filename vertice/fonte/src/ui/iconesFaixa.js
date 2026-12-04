@@ -8,6 +8,12 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  cabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 7h9M7.5 9.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>', /* v0.6.126: a folha com o texto no alto */
+  rodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 15h9M7.5 17.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>',
+  numeroPagina: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M11 14.5l1.5-1v5"/><path d="M10.5 18.5h3.5"/>',
+  fecharCabRod: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+  irCabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 6.5h9"/><path d="M12 17v-7M9.5 12.5L12 10l2.5 2.5"/>',
+  irRodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 17.5h9"/><path d="M12 7v7M9.5 11.5L12 14l2.5-2.5"/>',
   lapisTabela: '<rect x="3.5" y="8.5" width="11" height="11" rx="1"/><path d="M3.5 14h11"/><path class="t" d="M14 10l5.5-5.5a1.4 1.4 0 0 1 2 2L16 12l-2.6.6z"/>', /* v0.6.125: tabela com o lápis */
   tabelaRapida: '<rect x="3.5" y="7.5" width="13" height="13" rx="1.5"/><path d="M3.5 11.5h13M8 11.5v9"/><path class="t" d="M7.5 7.5V5a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 20.5 5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/>', /* v0.6.124 */
   /* v0.6.123: caneta das bordas, Pincel e linhas de grade */
@@ -355,6 +361,7 @@ export const MAPA = {
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'tabelaDoc.pincel': 'pincelBordas', 'tabelaDoc.linhasGrade': 'linhasGrade', /* v0.6.123 */
+  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', /* v0.6.126 */
   'tabelaDoc.desenhar': 'lapisTabela', 'tabelaDoc.borracha': 'borracha', /* v0.6.125 */
   'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */

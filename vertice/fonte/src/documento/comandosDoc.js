@@ -271,6 +271,20 @@ export function criarComandos(ctx) {
     'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.pincel': () => { ferramenta(pincel ? null : 'pincel'); return true; },
     'tabelaDoc.desenhar': () => { ferramenta(lapis ? null : 'lapis'); return true; }, /* v0.6.125 */
+    /* v0.6.126 (0.7.2a): Inserir › Cabeçalho e Rodapé e a aba Cabeçalho e Rodapé (o trabalho fica no editor: ctx.cabRod) */
+    'inserir.cabecalho': (v) => (v ? ctx.cabRod.modelo('header', v) : ctx.cabRod.editar('header')),
+    'inserir.rodape': (v) => (v ? ctx.cabRod.modelo('footer', v) : ctx.cabRod.editar('footer')),
+    'cabecalho.editar': () => ctx.cabRod.editar('header'),
+    'rodape.editar': () => ctx.cabRod.editar('footer'),
+    'cabecalho.remover': () => ctx.cabRod.remover('header'),
+    'rodape.remover': () => ctx.cabRod.remover('footer'),
+    'inserir.numeroPagina': (v) => (v ? ctx.cabRod.numero(v) : false),
+    'inserir.removerNumeros': () => ctx.cabRod.tirarNumeros(),
+    'cabecalho.fechar': () => ctx.cabRod.fechar(),
+    'cabecalho.irCabecalho': () => ctx.cabRod.ir('header'),
+    'cabecalho.irRodape': () => ctx.cabRod.ir('footer'),
+    'cabecalho.distCab': (v) => ctx.cabRod.distancia('header', v),
+    'cabecalho.distRod': (v) => ctx.cabRod.distancia('footer', v),
     'tabelaDoc.borracha': () => { ferramenta(borracha ? null : 'borracha'); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
     /* v0.6.124: Inserir › Tabela › Tabelas Rápidas (sem valor: a janela; valor: o modelo) */
@@ -515,6 +529,10 @@ export function criarComandos(ctx) {
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
       case 'tabelaDoc.pincel': return pincel; /* v0.6.123 */
       case 'tabelaDoc.desenhar': return lapis; /* v0.6.125 */
+      case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
+      case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
+      case 'cabecalho.irCabecalho': return !!ctx.cabRod && ctx.cabRod.editando() === 'header';
+      case 'cabecalho.irRodape': return !!ctx.cabRod && ctx.cabRod.editando() === 'footer';
       case 'tabelaDoc.borracha': return borracha;
       case 'tabelaDoc.linhasGrade': return grade;
       case 'valor.estiloCaneta': return caneta.val;

@@ -223,3 +223,25 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-texto.dc-borracha table.dc-tab-ed td { cursor: cell; touch-action: none; }
 .dc-traco-lapis { position: fixed; z-index: 60; height: 0; border-top: 1px dashed #7a8699; transform-origin: 0 0; pointer-events: none; } /* cor fixa: a folha é branca nos dois temas */
 .dc-traco-lapis.vale { border-top: 2px solid #2f6fd1; margin-top: -1px; } /* a borda nova, no meio da célula */
+
+/* v0.6.126 (0.7.2a): Cabeçalho e Rodapé editados na folha, como no Word: o texto do corpo fica apagado e o cabeçalho ganha a linha tracejada com o nome */
+.dc-editando-cr [data-dc-editor], .dc-editando-cr .dc-cab, .dc-editando-cr .dc-rod { opacity: .45; }
+.dc-cr-edicao { position: absolute; z-index: 3; color: #000; }
+.dc-cr-edicao .dc-cr-texto { outline: none; min-height: 12pt; }
+.dc-cr-edicao[data-cr="header"] { border-bottom: 1px dashed #2f6fd1; }
+.dc-cr-edicao[data-cr="footer"] { border-top: 1px dashed #2f6fd1; }
+/* a etiqueta: na margem da esquerda, na altura da linha tracejada; com margem estreita, dentro da folha, do outro lado da linha (como no Word).
+   --dc-inv desfaz o encolhimento da folha no celular, para a etiqueta e o Fechar continuarem legíveis e fáceis de tocar */
+.dc-cr-rotulo { position: absolute; right: 100%; margin-right: 6pt; display: flex; align-items: center; gap: 4px; background: #fff; padding-right: 2px; border-radius: 4px; white-space: nowrap; font: 600 11px/1.3 var(--font-ui, system-ui, sans-serif); transform-origin: right center; transform: scale(var(--dc-inv, 1)); user-select: none; }
+.dc-cr-edicao[data-cr="header"] .dc-cr-rotulo { bottom: 0; translate: 0 50%; }
+.dc-cr-edicao[data-cr="footer"] .dc-cr-rotulo { top: 0; translate: 0 -50%; }
+.dc-cr-rotulo.dentro { right: auto; left: 0; margin: 0; transform-origin: left center; }
+.dc-cr-edicao[data-cr="header"] .dc-cr-rotulo.dentro { bottom: auto; top: 100%; translate: 0 3px; transform-origin: left top; }
+.dc-cr-edicao[data-cr="footer"] .dc-cr-rotulo.dentro { top: auto; bottom: 100%; translate: 0 -3px; transform-origin: left bottom; }
+.dc-cr-rotulo span { color: #fff; background: #2f6fd1; padding: 2px 8px; border: 1px solid #2f6fd1; border-radius: 4px; } /* mesma altura do Fechar */
+.dc-cr-rotulo button { font: inherit; line-height: inherit; color: #2f6fd1; background: #fff; border: 1px solid #2f6fd1; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.dc-cr-rotulo button:hover, .dc-cr-rotulo button:focus-visible { background: #2f6fd1; color: #fff; }
+.app.cel .dc-cr-rotulo { right: auto; left: 0; margin: 0; transform-origin: left center; } /* no celular a margem fica pequena: a etiqueta vai para dentro */
+.app.cel .dc-cr-edicao[data-cr="header"] .dc-cr-rotulo { bottom: auto; top: 100%; translate: 0 3px; transform-origin: left top; }
+.app.cel .dc-cr-edicao[data-cr="footer"] .dc-cr-rotulo { top: auto; bottom: 100%; translate: 0 -3px; transform-origin: left bottom; }
+.dc-cr-texto .dc-campo { background: rgba(47, 111, 209, .12); border-radius: 2px; }

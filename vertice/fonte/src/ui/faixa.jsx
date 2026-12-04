@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117 */
+import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -114,7 +114,7 @@ const FAIXAS = {
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, /* v0.6.113 */
-      { nome: 'Links', itens: [['g', 'inserir.link']] }] },
+      { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }] }, /* v0.6.126 */
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
@@ -197,7 +197,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : [])];
+  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : [])]; /* v0.6.126 */
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({
@@ -716,7 +716,7 @@ export function Topo({ titulo, trilha, ficha, salvo, prefs, cx, cel, aba, setAba
     else if (abaAtual.current === 'grafico') setAba(temPainel ? 'painel' : antesDoGrafico.current || 'inicio');
   }, [temGrafico]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.19: a aba "Design da Tabela" não abre sozinha; ao sair da tabela com ela aberta, volta para a Página Inicial */
-  useEffect(() => { if (!temTabela && abaAtual.current === 'tabela') setAba(temPainel ? 'painel' : 'inicio'); }, [temTabela]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!temTabela && abaAtual.current === 'tabela') setAba(temPainel ? 'painel' : 'inicio'); }, [temTabela]); const editaCab = !!(cx.contexto && cx.contexto.cabecalhoDoc); useEffect(() => { if (editaCab) setAba('cabecalhoRodape'); else if (abaAtual.current === 'cabecalhoRodape') setAba('inicio'); }, [editaCab]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.7: na aba Painel a faixa abre a aba "Painel"; ao sair dela volta para a anterior */
   const antesDoPainel = useRef('inicio');
   useEffect(() => {
