@@ -39,11 +39,11 @@ for (const [disp, op] of [['pc', { viewport: { width: 1920, height: 1000 } }], [
     const m = { disp, tema };
     await naCelula(p, 4); await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.waitForTimeout(250);
     await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-design.png` });
-    await p.click('.ribbon [data-menu-faixa="estiloCanetaDoc"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-estilo.png` });
+    await p.click('.ribbon [data-menu-faixa="estiloCanetaDoc"]'); await p.waitForTimeout(700); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-estilo.png` });
     m.estilo_ms = await tempo(p, '.rb-lista [data-cmd="tabelaDoc.estiloCaneta|dashed"]'); await p.waitForTimeout(200);
-    await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="espessuraDoc"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-espessura.png` });
+    await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="espessuraDoc"]'); await p.waitForTimeout(700); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-espessura.png` });
     await p.click('.rb-lista [data-cmd="tabelaDoc.espessura|12"]'); await p.waitForTimeout(200);
-    await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="corCanetaDoc"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-cor.png` });
+    await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="corCanetaDoc"]'); await p.waitForTimeout(700); await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-cor.png` });
     await p.click('[data-paleta-sombra] [data-cor-sombra="0070C0"]'); await p.waitForTimeout(200);
     await p.locator('.dc-texto table.dc-tab-ed td').nth(0).click(); await p.keyboard.down('Shift'); await p.locator('.dc-texto table.dc-tab-ed td').nth(2).click(); await p.keyboard.up('Shift');
     await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="bordasTabDoc"]'); await p.click('.rb-lista [data-cmd="tabelaDoc.bordas|inferior"]'); await p.waitForTimeout(300);

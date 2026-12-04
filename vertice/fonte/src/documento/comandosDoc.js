@@ -20,6 +20,7 @@ import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTab
 
 export function criarComandos(ctx) {
   let caneta = { val: 'single', sz: 4, cor: 'auto' }, pincel = false, grade = false; /* v0.6.123: a caneta das bordas, o Pincel e as linhas de grade */
+  mostrarCaneta();
   const st = () => ctx.view.state;
   const fazer = (tr) => { if (!tr) return false; ctx.view.dispatch(tr); ctx.view.focus(); return true; };
   const trechos = (muda) => fazer(F.mudarTrechos(st(), ctx.E(), muda));
@@ -262,9 +263,9 @@ export function criarComandos(ctx) {
     }])),
     'inserir.tabela': (v) => { const m = /^(\d+)x(\d+)$/.exec(v || ''); if (m) return inserirTabela(Number(m[1]), Number(m[2])); if (ctx.aoJanela) ctx.aoJanela('inserirTabela', {}); return true; },
     /* v0.6.123: Design da Tabela › Bordas: a caneta (estilo, espessura, cor) e o Pincel de Bordas; Layout › Exibir Linhas de Grade */
-    'tabelaDoc.estiloCaneta': (v) => { if (!ESTILOS_CANETA.includes(v)) return false; caneta = { ...caneta, val: v }; ctx.view.dispatch(ctx.view.state.tr); return true; },
-    'tabelaDoc.espessura': (v) => { const n = Number(v); if (!ESPESSURAS.includes(n)) return false; caneta = { ...caneta, sz: n }; ctx.view.dispatch(ctx.view.state.tr); return true; },
-    'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.estiloCaneta': (v) => { if (!ESTILOS_CANETA.includes(v)) return false; caneta = { ...caneta, val: v }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.espessura': (v) => { const n = Number(v); if (!ESPESSURAS.includes(n)) return false; caneta = { ...caneta, sz: n }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.pincel': () => { pincel = !pincel; ctx.view.dom.classList.toggle('dc-pincel', pincel); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
     /* v0.6.120: Inserir › Tabela › Converter Texto em Tabela (sem valor: a janela; valor "separador|colunas") */
@@ -407,12 +408,20 @@ export function criarComandos(ctx) {
 
   const cm = (pt) => Math.round(((pt || 0) / F.CM) * 100) / 100;
   /** o que a faixa mostra: botão aceso (true/false) ou o valor de uma caixa */
+  /** v0.6.123: os botões da caneta mostram a caneta escolhida (a linha do estilo, a grossura e a cor), como no Word */
+  function mostrarCaneta() {
+    const h = typeof document !== 'undefined' && document.documentElement;
+    if (!h) return;
+    h.style.setProperty('--dc-caneta-cor', caneta.cor === 'auto' ? 'currentColor' : '#' + caneta.cor);
+    h.style.setProperty('--dc-caneta-w', Math.min(4, Math.max(1, (caneta.sz / 8) * 1.6)) + 'px');
+    h.setAttribute('data-caneta-estilo', caneta.val);
+  }
   /** v0.6.123: com o Pincel de Bordas ligado, clicar perto de uma borda da célula pinta aquele lado com a caneta (como no Word) */
   function pincelar(ev) {
     if (!pincel || !ctx.view.editable) return false;
     const td = ev.target && ev.target.closest && ev.target.closest('table.dc-tab-ed td');
     if (!td) return false;
-    const r = td.getBoundingClientRect(), d = { superior: ev.clientY - r.top, inferior: r.bottom - ev.clientY, esquerda: ev.clientX - r.left, direita: r.right - ev.clientX };
+    const r = td.getBoundingClientRect(), d = { superior: (ev.clientY - r.top) / r.height, inferior: (r.bottom - ev.clientY) / r.height, esquerda: (ev.clientX - r.left) / r.width, direita: (r.right - ev.clientX) / r.width }; /* proporcional: numa célula baixa e larga (no celular), o toque perto do canto ainda acha o lado */
     const lado = Object.keys(d).sort((a, b) => d[a] - d[b])[0];
     let pos; try { pos = ctx.view.posAtDOM(td, 0); } catch { return false; }
     const s0 = st(), sel = TextSelection.near(s0.doc.resolve(Math.min(pos, s0.doc.content.size)));

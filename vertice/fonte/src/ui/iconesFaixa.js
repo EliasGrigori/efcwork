@@ -9,8 +9,8 @@ const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.
 
 export const NOVOS = {
   /* v0.6.123: caneta das bordas, Pincel e linhas de grade */
-  estiloCaneta: '<path d="M4 7h16"/><path d="M4 12h3M10 12h4M17 12h3"/><path d="M4 17h.01M8 17h.01M12 17h.01M16 17h.01M20 17h.01" stroke-width="2.2"/>',
-  espessura: '<path d="M4 6.5h16" stroke-width="1"/><path d="M4 11.5h16" stroke-width="2"/><path d="M4 17.5h16" stroke-width="3.4"/>',
+  estiloCaneta: '<path class="cn-l" d="M3.5 12h17"/><path class="cn-d" d="M3.5 15h17"/><path d="M5 6.5h4" stroke-width="1"/>',
+  espessura: '<path d="M4 6h16" stroke-width="1"/><path class="cn-w" d="M4 13.5h16"/>',
   corCaneta: '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path class="t" d="M3.5 21.5h17" stroke-width="2.4"/>',
   pincelBordas: '<rect x="3.5" y="11.5" width="9" height="9" rx="1" stroke-dasharray="2 1.6"/><path class="t" d="M3.5 11.5h9"/><path d="M13 11l6.5-6.5a1.6 1.6 0 0 1 2.2 2.2L15.2 13.2 12.5 14z"/>',
   linhasGrade: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5" stroke-dasharray="2.2 1.8"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15" stroke-dasharray="2.2 1.8"/>',

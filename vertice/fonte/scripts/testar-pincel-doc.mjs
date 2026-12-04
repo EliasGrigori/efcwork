@@ -82,18 +82,18 @@ await caso('o traço do pincel é um passo no Desfazer', async () => {
   certo(b.est !== 'dashed' && b2.est === 'dashed', JSON.stringify({ b, b2 }));
 });
 
-await caso('Exibir Linhas de Grade: tracejado claro em todas as células na tela; desligar tira', async () => {
+await caso('Exibir Linhas de Grade: tracejado claro em todas as células na tela (por baixo das bordas de verdade); desligar tira', async () => {
   await naCelula(0); await cmd('tabelaDoc.linhasGrade');
-  const a = await celula(8).evaluate((td) => getComputedStyle(td).outlineStyle), lig = await p.$eval('.ribbon [data-cmd="tabelaDoc.linhasGrade"]', (b) => b.getAttribute('aria-pressed'));
+  const a = await celula(8).evaluate((td) => (/repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage) ? 'dashed' : 'nada')), lig = await p.$eval('.ribbon [data-cmd="tabelaDoc.linhasGrade"]', (b) => b.getAttribute('aria-pressed'));
   await cmd('tabelaDoc.linhasGrade');
-  const d = await celula(8).evaluate((td) => getComputedStyle(td).outlineStyle);
+  const d = await celula(8).evaluate((td) => (/repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage) ? 'dashed' : 'nada'));
   await cmd('tabelaDoc.linhasGrade');
   certo(a === 'dashed' && lig === 'true' && d !== 'dashed', JSON.stringify({ a, lig, d }));
 });
 
 await caso('Imprimir: as linhas de grade não saem (só as bordas de verdade)', async () => {
   await aba('Arquivo'); await p.click('.ribbon [data-cmd="arquivo.imprimir"]'); await espera(500);
-  const r = await p.evaluate(() => { const t = document.querySelector('.dc-imprimir table'); return t ? [...t.querySelectorAll('td')].some((td) => getComputedStyle(td).outlineStyle === 'dashed') : null; });
+  const r = await p.evaluate(() => { const t = document.querySelector('.dc-imprimir table'); return t ? [...t.querySelectorAll('td')].some((td) => /repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage)) : null; });
   await p.evaluate(() => dispatchEvent(new Event('afterprint')));
   certo(r === false, String(r));
 });
