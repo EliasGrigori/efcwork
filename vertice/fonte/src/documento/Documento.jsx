@@ -164,6 +164,7 @@ export function Documento({ arquivo, cx }) {
   const fecharJanela = () => { setJanela(null); if (ed) ed.view.focus(); };
   /* v0.6.126 (0.7.2a): duplo clique no alto (ou no pé) da folha abre o cabeçalho (ou rodapé) ali, como no Word; no texto, fecha.
      O clique no alto ou no pé não chega ao texto (senão o cursor pula e a tela rola antes do segundo clique) */
+  const abriuCab = useRef(0);
   const zonaDoCabecalho = (ev, papel) => {
     const folha = [...papel.querySelectorAll('.dc-folha')].find((f) => { const r = f.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY <= r.bottom; });
     if (!folha || !g) return null;
@@ -175,10 +176,10 @@ export function Documento({ arquivo, cx }) {
     const z = zonaDoCabecalho(ev, ev.currentTarget);
     if (!z || !z.tipo) return;
     ev.preventDefault(); ev.stopPropagation();
-    if (ev.detail >= 2) ed.editarCabecalho(z.tipo, z.k);
+    if (ev.detail >= 2) { abriuCab.current = Date.now(); ed.editarCabecalho(z.tipo, z.k); }
   };
   const cabecalhoNoDuploClique = (ev) => {
-    if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao')) return;
+    if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao') || Date.now() - abriuCab.current < 800) return; /* v0.6.129: o duplo clique que acabou de abrir (a tela pode ter rolado até o cabeçalho) não fecha */
     const z = zonaDoCabecalho(ev, ev.currentTarget);
     if (!z) return;
     if (z.tipo && ed.editandoCabecalho() !== z.tipo) ed.editarCabecalho(z.tipo, z.k); /* toque duplo no celular */

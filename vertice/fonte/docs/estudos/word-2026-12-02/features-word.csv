@@ -168,7 +168,7 @@ W166;Inserir;Cabeçalho e Rodapé;Remover rodapé;Remove Footer;insert.removeFoo
 W167;Inserir;Cabeçalho e Rodapé;Formatar números de página;Format Page Numbers;layout.pageNumberFormat;P1;v0.7.2;funciona;v0.6.128: formato (1, a, A, i, I) e começar em (F621);;
 W168;Inserir;Cabeçalho e Rodapé;Fechar cabeçalho e rodapé;Close Header and Footer;insert.closeHeader;P1;v0.7.2;funciona;v0.6.126: botão, Esc, duplo clique no texto ou o Fechar da etiqueta (F619);;
 W169;Inserir;Cabeçalho e Rodapé;Primeira página diferente;Different First Page;layout.differentFirstPage;P1;v0.7.2;funciona;v0.6.128 (F621);;
-W170;Inserir;Cabeçalho e Rodapé;Páginas pares e ímpares diferentes;Different Odd & Even;layout.differentOddEven;P1;v0.7.2;falta;;;
+W170;Inserir;Cabeçalho e Rodapé;Páginas pares e ímpares diferentes;Different Odd & Even;layout.differentOddEven;P1;v0.7.2;funciona;v0.6.129 (F622);;
 W171;Inserir;Cabeçalho e Rodapé;Vincular ao anterior;Link to Previous;layout.linkToPrevious;P1;v0.7.2;falta;;;
 W172;Inserir;Texto;Caixa de texto;Text Box;insert.textBox;P1;v0.7.3;falta;;texto solto do Quadro;
 W173;Inserir;Texto;Partes rápidas;Quick Parts;insert.quickParts;P2;v0.7.6;falta;;;

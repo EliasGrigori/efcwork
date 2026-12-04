@@ -319,7 +319,12 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
     /* v0.6.128 (crítico): no celular a folha fica pequena e a etiqueta cobria o texto: ela vira uma barra fixa no pé da tela */
     const celular = !!doc.querySelector('.app.cel');
-    if (celular) { etiqueta.classList.add('flutua'); doc.body.appendChild(etiqueta); } else box.appendChild(etiqueta);
+    if (celular) {
+      etiqueta.classList.add('flutua'); doc.body.appendChild(etiqueta);
+      /* v0.6.129 (crítico): editando o rodapé, a barra vai para o alto da área da folha (no pé ela tapava o rodapé em edição) */
+      if (tipo === 'footer') { const a = alvo.closest('.dc-area'), topoArea = a ? a.getBoundingClientRect().top : 0; etiqueta.style.top = Math.max(8, topoArea + 10) + 'px'; etiqueta.style.bottom = 'auto'; }
+      box.scrollIntoView({ block: 'center' });
+    } else box.appendChild(etiqueta);
     edicao.vista = vista;
     ctx.view = vista.view; /* a faixa (letra, negrito, tabela) passa a valer no cabeçalho */
     vista.view.focus();

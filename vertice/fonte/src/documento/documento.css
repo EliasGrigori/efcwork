@@ -247,7 +247,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-cr-texto .dc-campo { background: rgba(47, 111, 209, .12); border-radius: 2px; }
 
 /* v0.6.128 (crítico): no celular, a etiqueta do cabeçalho vira uma barra fixa no pé da tela (não cobre o texto da folha reduzida) */
-.dc-cr-rotulo.flutua { position: fixed; left: 50%; right: auto; top: auto; bottom: 72px; translate: -50% 0; transform: none; margin: 0; z-index: 60; gap: 8px; font-size: 15px; padding: 6px; border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
+.dc-cr-rotulo.flutua { position: fixed; left: 50%; right: auto; top: auto; bottom: 72px; translate: -50% 0; transform: none; margin: 0; z-index: 40;  gap: 8px; font-size: 15px; padding: 6px; border-radius: 12px; background: var(--surface, #fff); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
 .dc-cr-rotulo.flutua span, .dc-cr-rotulo.flutua button { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 9px; }
 /* a janela Formatar Números de Página: campo curto e os formatos em grade */
 [data-janela-numeros] .dc-seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
