@@ -11,6 +11,8 @@ export const NOVOS = {
   cabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 7h9M7.5 9.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>', /* v0.6.126: a folha com o texto no alto */
   rodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 15h9M7.5 17.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>',
   numeroPagina: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M11 14.5l1.5-1v5"/><path d="M10.5 18.5h3.5"/>',
+  simbolo: '<path d="M7 19.5h3.5v-2.2a6 6 0 1 1 3 0v2.2H17"/>', /* v0.6.132: o ômega, como no Word */
+  dataHora: '<rect x="3.5" y="5.5" width="13" height="13" rx="2"/><path d="M3.5 9.5h13M7 3.5v3M13 3.5v3"/><circle class="t" cx="17.5" cy="17" r="4"/><path class="t" d="M17.5 15v2l1.3 1"/>', /* v0.6.132: o calendário com o relógio */
   trocarImagem: '<rect x="3.5" y="5.5" width="13" height="11" rx="1.5"/><path d="M5.5 14.5l3-3 2 2 2-2.5 2 2.5"/><path class="t" d="M18 9.5a3.5 3.5 0 0 1 2.5 3.3v3.2M18.5 14l2 2 2-2"/>', /* v0.6.131: a figura com a seta de trocar */
   redefinirImagem: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/><path d="M7.5 16.5l3-3 2 2 2-2.5 2 2.5"/><path class="t" d="M3 8.5a6 6 0 0 1 6-5.5M3 3v5.5h5.5"/>', /* v0.6.131: a figura com a seta de voltar */
   textoAlt: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path class="t" d="M7 15l2.5-6 2.5 6M7.8 13h3.4M14.5 9.5h3M14.5 12h3M14.5 14.5h2"/>', /* v0.6.131: a moldura com texto */
@@ -367,7 +369,7 @@ export const MAPA = {
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'tabelaDoc.pincel': 'pincelBordas', 'tabelaDoc.linhasGrade': 'linhasGrade', /* v0.6.123 */
-  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', 'cabecalho.primeira': 'primeiraPagina', 'cabecalho.paresImpares': 'paresImpares', 'design.marca': 'marcaDagua', 'imagemDoc.alterar': 'trocarImagem', 'imagemDoc.redefinir': 'redefinirImagem', 'imagemDoc.textoAlt': 'textoAlt', 'design.marcaPersonalizada': 'marcaDagua', 'design.removerMarca': 'marcaDagua', /* v0.6.126; v0.6.128; v0.6.129 */
+  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', 'cabecalho.primeira': 'primeiraPagina', 'cabecalho.paresImpares': 'paresImpares', 'design.marca': 'marcaDagua', 'imagemDoc.alterar': 'trocarImagem', 'imagemDoc.redefinir': 'redefinirImagem', 'imagemDoc.textoAlt': 'textoAlt', 'inserir.maisSimbolos': 'simbolo', 'inserir.dataHora': 'dataHora', 'design.marcaPersonalizada': 'marcaDagua', 'design.removerMarca': 'marcaDagua', /* v0.6.126; v0.6.128; v0.6.129 */
   'tabelaDoc.desenhar': 'lapisTabela', 'tabelaDoc.borracha': 'borracha', /* v0.6.125 */
   'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
