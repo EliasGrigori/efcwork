@@ -12,6 +12,7 @@ import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
+import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
 import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
@@ -268,6 +269,13 @@ export function criarComandos(ctx) {
     'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.pincel': () => { pincel = !pincel; ctx.view.dom.classList.toggle('dc-pincel', pincel); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
+    /* v0.6.124: Inserir › Tabela › Tabelas Rápidas (sem valor: a janela; valor: o modelo) */
+    'inserir.tabelaRapida': (v) => {
+      if (!v) { if (ctx.aoJanela) ctx.aoJanela('tabelasRapidas', {}); return true; }
+      const m = modelosRapidos().find((x) => x.k === v);
+      if (!m) return false;
+      return inserirTabela(0, 0, xmlDoModelo(m, ctx.largura(), estiloId(m.estilo)));
+    },
     /* v0.6.120: Inserir › Tabela › Converter Texto em Tabela (sem valor: a janela; valor "separador|colunas") */
     'inserir.textoEmTabela': (v) => {
       const sel = paragrafosEscolhidos(st());
@@ -288,12 +296,12 @@ export function criarComandos(ctx) {
 
   /** tabela nova no lugar do cursor, como no Word: no começo do parágrafo, antes dele; no fim, depois; no meio, o parágrafo se divide.
       Sempre fica um parágrafo depois da tabela, e o cursor vai para a 1ª célula. Um passo só no Desfazer. */
-  function inserirTabela(colunas, linhas) {
+  function inserirTabela(colunas, linhas, xmlPronto = null) { /* v0.6.124: xmlPronto = a tabela da Tabela Rápida */
     if (celulaDoCursor(st())) { if (ctx.aoAviso) ctx.aoAviso('Tabela dentro de tabela chega numa próxima parte da v0.7.1.'); return false; }
     const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
     if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
-    const xml = novaTabelaXml(colunas, linhas, ctx.largura(), g.id || '');
-    const tabela = paraPm({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: xml, texto: '' }] }, esquema).firstChild;
+    const xml = xmlPronto || novaTabelaXml(colunas, linhas, ctx.largura(), g.id || '');
+    const tabela = paraPm({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: xml, texto: '' }] }, esquema, xmlPronto ? ctx.E() : null).firstChild; /* v0.6.124: com os estilos, o negrito e outros formatos dos trechos da Tabela Rápida aparecem na tela */
     const s = st(), { $from } = s.selection;
     const tr = s.tr;
     if (!s.selection.empty) tr.deleteSelection();
