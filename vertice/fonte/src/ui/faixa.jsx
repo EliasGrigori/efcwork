@@ -119,7 +119,7 @@ const FAIXAS = {
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
-      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }] },
+      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida) */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
       ...GRUPOS_EXIBIR] },

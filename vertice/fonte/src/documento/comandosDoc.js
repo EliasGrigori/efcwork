@@ -319,6 +319,20 @@ export function criarComandos(ctx) {
     'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
     'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
     'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
+    /* v0.6.133 (0.7.3c): o resto do Formato da Imagem e o Organizar (as galerias mandam o valor depois da barra) */
+    'imagemDoc.correcoes': (v) => (v ? ctx.imagemDoc.correcao(v) : false),
+    'imagemDoc.cor': (v) => (v ? ctx.imagemDoc.recolorir(v) : false),
+    'imagemDoc.transparencia': (v) => (v != null && v !== '' ? ctx.imagemDoc.transparencia(v) : false),
+    'imagemDoc.estilo': (v) => (v ? ctx.imagemDoc.estilo(v) : false),
+    'imagemDoc.borda': (v) => (v ? ctx.imagemDoc.borda(v) : false),
+    'imagemDoc.posicao': (v) => (v ? ctx.imagemDoc.posicao(v) : false),
+    'imagemDoc.quebra': (v) => (v ? ctx.imagemDoc.quebra(v) : false),
+    'imagemDoc.avancar': (v) => ctx.imagemDoc.ordem(v || 'avancar'),
+    'imagemDoc.recuar': (v) => ctx.imagemDoc.ordem(v || 'recuar'),
+    'imagemDoc.girar': (v) => (v ? ctx.imagemDoc.girar(v) : false),
+    'imagemDoc.cortar': () => ctx.imagemDoc.cortar(),
+    'imagemDoc.layout': (v) => { if (v) { ctx.imagemDoc.layout(v); return true; } const d = ctx.imagemDoc.dadosLayout(); if (!d) return false; if (ctx.aoJanela) ctx.aoJanela('layoutImagem', d); return true; },
+    'imagemDoc.compactar': (v) => { if (v) { ctx.imagemDoc.compactar(v).then((r) => r && ctx.aoAviso && ctx.aoAviso(r.antes ? `Imagens compactadas: ${Math.round(r.antes / 1024)} KB viraram ${Math.round(r.depois / 1024)} KB.` : 'As imagens já estavam do tamanho certo.')); return true; } if (!ctx.imagemDoc.selecionada()) return false; if (ctx.aoJanela) ctx.aoJanela('compactar', null); return true; },
     /* v0.6.132 (0.7.3b): Inserir › Símbolo (galeria e Mais Símbolos), Data e Hora (texto ou campo DATE) e Linha de Assinatura */
     'inserir.simbolo': (v) => { const w = ctx.view; if (!v || !w.editable) return false; w.dispatch(w.state.tr.insertText(v).scrollIntoView()); w.focus(); return true; },
     'inserir.maisSimbolos': () => (ctx.aoJanela ? (ctx.aoJanela('simbolo', null), true) : false),
@@ -573,6 +587,10 @@ export function criarComandos(ctx) {
       case 'tabelaDoc.desenhar': return lapis; /* v0.6.125 */
       case 'valor.alturaImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.valor('altura') : ''; /* v0.6.131 */
       case 'valor.larguraImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.valor('largura') : '';
+      case 'valor.figuraDoc': return ctx.imagemDoc ? ctx.imagemDoc.figura() : null; /* v0.6.133: as galerias marcam o que a imagem tem */
+      case 'valor.srcImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.src() : '';
+      case 'valor.quebraImgDoc': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f ? f.quebra : ''; }
+      case 'imagemDoc.cortar': return !!ctx.imagemDoc && ctx.imagemDoc.cortando();
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
       case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
       case 'cabecalho.primeira': return !!ctx.cabRod && ctx.cabRod.temPrimeira(); /* v0.6.128 */

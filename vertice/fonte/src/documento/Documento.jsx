@@ -18,6 +18,8 @@ const janelasCab = () => import('./janelaCabecalho.jsx');
 const JanelaNumeroPagina = lazy(() => janelasCab().then((m) => ({ default: m.JanelaNumeroPagina })));
 const JanelaMarcaDagua = lazy(() => janelasCab().then((m) => ({ default: m.JanelaMarcaDagua })));
 const JanelaTextoAlt = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaTextoAlt }))); /* v0.6.131 */
+const JanelaLayoutImagem = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaLayoutImagem }))); /* v0.6.133 */
+const JanelaCompactar = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaCompactar })));
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
 const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSimbolo })));
 const JanelaDataHora = lazy(() => janelasIns().then((m) => ({ default: m.JanelaDataHora })));
@@ -242,6 +244,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'dataHora' && <Suspense fallback={null}><JanelaDataHora key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.dataHora|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'assinatura' && <Suspense fallback={null}><JanelaAssinatura key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.assinatura|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'textoAlt' && <Suspense fallback={null}><JanelaTextoAlt key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.textoAlt|' + v); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'layoutImagem' && <Suspense fallback={null}><JanelaLayoutImagem key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.layout|' + v); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'compactar' && <Suspense fallback={null}><JanelaCompactar key={janela.k} simular={ed.simularCompactar} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.compactar|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'marcaDagua' && <Suspense fallback={null}><JanelaMarcaDagua key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('design.marca|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'numeroPagina' && <Suspense fallback={null}><JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'tabelasRapidas' && <JanelaTabelasRapidas key={janela.k} aoFechar={fecharJanela} aoOk={(k) => { setJanela(null); ed.comando('inserir.tabelaRapida|' + k); ed.view.focus(); }} />}

@@ -49,8 +49,11 @@ export const ABA_CABECALHO_DOC = {
 /* v0.6.131 (0.7.3a): aba que aparece com uma imagem selecionada no Documento, como o "Formato da Imagem" do Word */
 export const ABA_FORMATO_IMAGEM_DOC = {
   id: 'formatoImagem', nome: 'Formato da Imagem', contextual: true, grupos: [
-    { nome: 'Ajustar', itens: [['col', ['imagemDoc.alterar', 'imagemDoc.redefinir']]] },
+    /* v0.6.133 (0.7.3c): Correções, Cor e Transparência; Estilos e Borda; Organizar; Cortar */
+    { nome: 'Ajustar', itens: [['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] },
+    { nome: 'Estilos de Imagem', itens: [['gm', 'estilosImgDoc'], ['col', [['menu', 'bordaImgDoc']]]] },
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
-    { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] },
+    { nome: 'Tamanho', itens: [['g', 'imagemDoc.cortar'], ['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };

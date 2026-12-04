@@ -3,11 +3,12 @@
    do texto, sem quebra) NÃO ocupa lugar na linha: antes ele virava um bloco laranja do tamanho do desenho e empurrava a folha
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
+import { lerFigura, cssDaFigura, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig } from './figura.js';
 const EMU = 12700;
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:inline\b/.test(bruto || '') && /<pic:pic\b/.test(bruto || '');
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b/.test(bruto || '') && !/<wpg:wgp\b/.test(bruto || ''); /* v0.6.133: a flutuante também */
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */
 export const tamanhoEmu = (bruto) => { const m = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto || ''); return m ? { cx: +m[1], cy: +m[2] } : null; };
 /** troca o tamanho no wp:extent e no a:ext da figura */
@@ -16,35 +17,73 @@ const ENT = { '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&amp;': '
 /** a descrição (Texto Alternativo) do wp:docPr */
 export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto || '') || [])[1] || '').replace(/&(quot|apos|lt|gt|amp);/g, (m) => ENT[m]);
 
-/** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null) */
-export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null) {
+/** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null).
+    v0.6.133 (0.7.3c): opc.yRel = o alto da imagem presa à folha, em pt a partir do alto do parágrafo (o editor calcula pelas folhas) */
+export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
+  const fig = lerFigura(bruto);
   if (!ehFlutuante(bruto)) {
     const src = imagem && imagem(bruto);
     const b = doc.createElement(src ? 'img' : 'span');
     b.className = 'dc-img';
-    if (src) { b.src = src; b.alt = altDe(bruto); } /* v0.6.131: o Texto Alternativo */
-    b.style.cssText = `display:inline-block;vertical-align:baseline;width:${w}pt;height:${h}pt;${src ? '' : 'background:#e6e2d6'}`;
+    if (src) { b.src = src; b.alt = altDe(bruto); b.draggable = false; } /* v0.6.131: o Texto Alternativo */
+    b.style.cssText = `display:inline-block;vertical-align:baseline;${fig ? cssDaFigura(fig) : `width:${w}pt;height:${h}pt`};${src ? '' : 'background:#e6e2d6'}`; /* v0.6.133: corte, cores, borda, girar */
     return b;
   }
   const ancora = doc.createElement('span');
   ancora.className = 'dc-ancora';
   ancora.style.cssText = 'display:inline-block;position:relative;width:0;height:0;vertical-align:top;overflow:visible';
+  const src = fig && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
+  if (src) return imagemFlutuante(doc, ancora, fig, src, bruto, opc);
   const pos = (eixo) => { const m = new RegExp(`<wp:position${eixo} relativeFrom="(\\w+)">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>`).exec(bruto); return m ? { de: m[1], v: Number(m[2]) / EMU } : null; };
   const ph = pos('H'), pv = pos('V');
-  const src = /<pic:pic\b/.test(bruto) && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
-  if (src && ph && pv && ['column', 'margin', 'character'].includes(ph.de) && ['paragraph', 'line'].includes(pv.de)) {
-    const im = doc.createElement('img');
-    im.className = 'dc-img';
-    im.src = src;
-    im.style.cssText = `position:absolute;left:${ph.v}pt;top:${pv.v}pt;width:${w}pt;height:${h}pt;pointer-events:none;${/behindDoc="1"/.test(bruto) ? 'opacity:.9' : ''}`;
-    ancora.appendChild(im);
-  } else if (ph && pv && /<wps:wsp\b/.test(bruto) && ['column', 'margin', 'character'].includes(ph.de) && ['paragraph', 'line'].includes(pv.de)) {
+  if (ph && pv && /<wps:wsp\b/.test(bruto) && ['column', 'margin', 'character'].includes(ph.de) && ['paragraph', 'line'].includes(pv.de)) {
     const f = formaDoWord(doc, bruto, w, h, caixaDeTexto);
     if (f) { f.style.left = ph.v + 'pt'; f.style.top = pv.v + 'pt'; ancora.appendChild(f); }
   }
+  return ancora;
+}
+
+/* v0.6.133 (0.7.3c): a imagem flutuante. Quadrado, Comprimido, Através e Superior e Inferior viram "float" do navegador (o texto
+   contorna o retângulo da imagem, pelo lado maior); Atrás e Na Frente do Texto ficam por cima (ou por baixo) do texto, sem mexer nas
+   linhas. A posição vem da margem (não do recuo do parágrafo). */
+function imagemFlutuante(doc, ancora, f, src, bruto, opc) {
+  const G = geometriaFig(), x = xNaColuna(f), yf = yDaFigura(f);
+  let y = yf.de === 'paragrafo' ? yf.y : opc.yRel != null ? opc.yRel : yf.y - (G.cab || 0); /* sem o yRel: é o cabeçalho (começa na distância do cabeçalho) */
+  const img = doc.createElement('img');
+  img.className = 'dc-img'; img.src = src; img.alt = altDe(bruto); img.draggable = false;
+  img.style.cssText = `display:block;${cssDaFigura(f)}`;
+  const caixa = doc.createElement('span');
+  caixa.className = 'dc-flut';
+  caixa.setAttribute('data-quebra', f.quebra);
+  caixa.style.cssText = `display:block;position:relative;line-height:0;font-size:0;width:${f.w}pt;height:${f.h}pt;z-index:${zDaFigura(f)}`;
+  caixa.appendChild(img);
+  caixa.dataset.x = x.toFixed(2); caixa.dataset.y = y.toFixed(2); caixa.dataset.vf = yf.de; caixa.dataset.yf = (yf.de === 'paragrafo' ? y : yf.y).toFixed(2); /* para arrastar: x da margem e y no quadro dela */
+  if (!QUEBRA_FLUTUA.has(f.quebra)) {
+    caixa.style.position = 'absolute'; caixa.style.left = x + 'pt'; caixa.style.top = y + 'pt';
+    ancora.style.cssText = 'display:inline;position:static';
+    ancora.appendChild(caixa);
+    return ancora;
+  }
+  ancora.style.cssText = 'display:inline';
+  ancora.classList.add('dc-ancora-flut');
+  const d = f.dist;
+  y = Math.max(0, y); /* acima do parágrafo não dá para contornar (o float começa na linha da âncora): L-46 */
+  const espEsq = x, espDir = G.largura - x - f.w;
+  const lado = f.quebra === 'superior' || f.lado === 'right' ? 'left' : f.lado === 'left' ? 'right' : espDir >= espEsq ? 'left' : 'right';
+  if (y - d.t > 0.5) { const sp = doc.createElement('span'); sp.className = 'dc-flut-esp'; sp.style.cssText = `float:${lado};width:0;height:${(y - d.t).toFixed(2)}pt`; ancora.appendChild(sp); }
+  const fora = doc.createElement('span');
+  fora.className = 'dc-flut-fora';
+  const vert = `margin-top:${d.t}pt;margin-bottom:${d.b}pt`;
+  if (f.quebra === 'superior') {
+    fora.style.cssText = `display:block;float:left;clear:left;${vert};width:calc(100% + var(--dc-esq, 0pt) + var(--dc-dir, 0pt));margin-left:calc(-1 * var(--dc-esq, 0pt));height:${f.h}pt;line-height:0`;
+    caixa.style.marginLeft = x + 'pt';
+  } else if (lado === 'left') fora.style.cssText = `display:block;float:left;clear:left;${vert};margin-left:calc(${x.toFixed(2)}pt - var(--dc-esq, 0pt));margin-right:${d.r}pt;line-height:0`;
+  else fora.style.cssText = `display:block;float:right;clear:right;${vert};margin-right:calc(100% + var(--dc-esq, 0pt) - ${(x + f.w).toFixed(2)}pt);margin-left:${d.l}pt;line-height:0`;
+  fora.appendChild(caixa);
+  ancora.appendChild(fora);
   return ancora;
 }
 
