@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V6128 = 'v0.6.128'; /* 0.7.2b: Primeira Página Diferente e Formatar Números de Página */
 const V6126 = 'v0.6.126'; /* 0.7.2a: Cabeçalho, Rodapé e Número de Página */
 const V6125 = 'v0.6.125'; /* 0.7.1i: Desenhar Tabela e Borracha */
 const V624 = 'v0.6.124'; /* 0.7.1h: Tabelas Rápidas */
@@ -202,6 +203,8 @@ export const COMANDOS = [
   C('cabecalho.irCabecalho', 'Ir para Cabeçalho', 'n:irCabecalho', { sin: ['ir para o cabeçalho'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
+  C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  C('inserir.formatarNumeros', 'Formatar Números de Página', 'n:numeroPagina', { sin: ['algarismo romano', 'começar a numeração em', 'numeração das páginas'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.distRod', 'Distância do Rodapé', 'n:rodape', { sin: ['altura do rodapé', 'margem do rodapé'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.desenhar', 'Desenhar Tabela', 'tabela', { sin: ['lápis', 'desenhar tabela', 'dividir célula com traço'], chega: V6125, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.125 */
   C('tabelaDoc.borracha', 'Borracha', 'tabela', { sin: ['apagar linha da tabela', 'juntar células', 'borracha'], chega: V6125, mods: ['docx'], acao: 'planilha.editar' }),

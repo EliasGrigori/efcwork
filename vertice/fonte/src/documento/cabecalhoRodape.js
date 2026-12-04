@@ -11,19 +11,29 @@ const CT = { header: 'application/vnd.openxmlformats-officedocument.wordprocessi
 const RELS = 'word/_rels/document.xml.rels';
 const texto = (partes, nome) => (partes.find((p) => p.nome === nome) || {}).texto || '';
 import { refRe, referencia, parteDe } from './cabecalhoRefs.js'; /* v0.6.126 (S1): a parte que o editor usa ao abrir fica à parte */
+import { porSect } from './docx/propsXml.js';
 export { referencia, parteDe };
 
-/** a seção com a referência padrão nova (troca a que havia); o cabeçalho vem antes do rodapé, como o Word exige */
-export function comReferencia(sect, tipo, rId) {
-  let s = String(sect || '<w:sectPr/>').replace(/^<w:sectPr\b([^>]*?)\s*\/>$/, '<w:sectPr$1></w:sectPr>').replace(refRe(tipo), '');
-  const abre = /^<w:sectPr\b[^>]*>/.exec(s)[0], resto = s.slice(abre.length), ref = `<w:${tipo}Reference w:type="default" r:id="${rId}"/>`;
+/** a seção com a referência nova (troca a que havia do mesmo tipo e kind); o cabeçalho vem antes do rodapé, como o Word exige */
+export function comReferencia(sect, tipo, rId, kind = 'default') {
+  let s = String(sect || '<w:sectPr/>').replace(/^<w:sectPr\b([^>]*?)\s*\/>$/, '<w:sectPr$1></w:sectPr>').replace(refRe(tipo, kind), '');
+  const abre = /^<w:sectPr\b[^>]*>/.exec(s)[0], resto = s.slice(abre.length), ref = `<w:${tipo}Reference w:type="${kind}" r:id="${rId}"/>`;
   if (tipo === 'header') return abre + ref + resto;
   const cabs = /^(?:<w:headerReference\b[^>]*\/>)*/.exec(resto)[0];
   return abre + cabs + ref + resto.slice(cabs.length);
 }
 
-/** a seção sem a referência padrão (Remover Cabeçalho / Remover Rodapé) */
-export const semReferencia = (sect, tipo) => String(sect || '').replace(refRe(tipo), '');
+/** a seção sem a referência (Remover Cabeçalho / Remover Rodapé) */
+export const semReferencia = (sect, tipo, kind = 'default') => String(sect || '').replace(refRe(tipo, kind), '');
+
+/* ---------- v0.6.128 (0.7.2b) ---------- */
+/** liga ou desliga a Primeira Página Diferente (<w:titlePg/>, no lugar certo da seção) */
+export const comPrimeira = (sect, ligar) => porSect(sect || '<w:sectPr/>', 'w:titlePg', ligar ? '<w:titlePg/>' : '');
+/** o formato e o começo dos números (<w:pgNumType w:fmt w:start>); decimal sem começo tira a marca */
+export function comNumeracao(sect, { fmt = 'decimal', inicio = null } = {}) {
+  const a = (fmt && fmt !== 'decimal' ? ` w:fmt="${fmt}"` : '') + (inicio != null && inicio >= 0 ? ` w:start="${Math.round(inicio)}"` : '');
+  return porSect(sect || '<w:sectPr/>', 'w:pgNumType', a ? `<w:pgNumType${a}/>` : '');
+}
 
 /** troca (ou acrescenta) uma parte */
 export const comParte = (partes, nome, xml) => (partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto: xml } : p)) : [...partes, { nome, texto: xml }]);

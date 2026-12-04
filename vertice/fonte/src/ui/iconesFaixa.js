@@ -11,6 +11,7 @@ export const NOVOS = {
   cabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 7h9M7.5 9.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>', /* v0.6.126: a folha com o texto no alto */
   rodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 15h9M7.5 17.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>',
   numeroPagina: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M11 14.5l1.5-1v5"/><path d="M10.5 18.5h3.5"/>',
+  primeiraPagina: '<rect x="3.5" y="5.5" width="10" height="14" rx="1.5"/><path class="t" d="M6 8.5h5"/><path d="M16.5 3.5h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-3" stroke-dasharray="2 1.6"/>', /* v0.6.128: a primeira folha com cabeçalho próprio */
   fecharCabRod: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
   irCabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 6.5h9"/><path d="M12 17v-7M9.5 12.5L12 10l2.5 2.5"/>',
   irRodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 17.5h9"/><path d="M12 7v7M9.5 11.5L12 14l2.5-2.5"/>',
@@ -361,7 +362,7 @@ export const MAPA = {
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'tabelaDoc.pincel': 'pincelBordas', 'tabelaDoc.linhasGrade': 'linhasGrade', /* v0.6.123 */
-  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', /* v0.6.126 */
+  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', 'cabecalho.primeira': 'primeiraPagina', /* v0.6.126; v0.6.128 */
   'tabelaDoc.desenhar': 'lapisTabela', 'tabelaDoc.borracha': 'borracha', /* v0.6.125 */
   'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */

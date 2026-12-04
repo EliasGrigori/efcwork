@@ -301,6 +301,8 @@ export const DESCRICAO_MOD = {
     'inserir.cabecalho': 'O texto que se repete no alto de todas as páginas. Duplo clique no alto da folha também abre.', /* v0.6.126 */
     'inserir.rodape': 'O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
     'inserir.numeroPagina': 'Numera as páginas no alto ou no pé, à esquerda, no centro ou à direita; ou "Página X de Y".',
+    'cabecalho.primeira': 'Na primeira página, cabeçalho e rodapé próprios (ou nenhum), como numa capa.', /* v0.6.128 */
+    'inserir.formatarNumeros': 'O jeito dos números das páginas (1, 2, 3; i, ii, iii; a, b, c) e em qual número começar.',
     'cabecalho.fechar': 'Volta ao texto do documento (Esc ou duplo clique no texto também voltam).',
     'tabelaDoc.desenhar': 'Arraste dentro de uma célula para dividi-la: traço deitado faz duas linhas, em pé faz duas colunas. Esc ou clicar de novo solta o lápis.', /* v0.6.125 */
     'tabelaDoc.borracha': 'Clique na borda entre duas células para juntá-las numa só. Esc ou clicar de novo solta a borracha.',
