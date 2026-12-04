@@ -110,6 +110,8 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
       const tp = filho(st, 'tblPr');
       if (em(tp, 'tblStyleRowBandSize')) bandaLin = Number(em(tp, 'tblStyleRowBandSize').a.val) || 1;
       if (em(tp, 'tblStyleColBandSize')) bandaCol = Number(em(tp, 'tblStyleColBandSize').a.val) || 1;
+      /* v0.6.124: o tcPr direto do estilo (o fundo da tabela inteira, como o azul-claro da Grade 5 Escura) vale como wholeTable, antes das partes */
+      if (filho(st, 'tcPr')) { const o = tipos.get('wholeTable') || { tcPr: [], p: {}, r: {} }; o.tcPr.push(filho(st, 'tcPr')); tipos.set('wholeTable', o); }
       for (const c of filhos(st, 'tblStylePr')) {
         const o = tipos.get(c.a.type) || { tcPr: [], p: {}, r: {} };
         o.p = aplicarP(o.p, filho(c, 'pPr')); o.r = aplicarR(o.r, filho(c, 'rPr'), fontesTema);

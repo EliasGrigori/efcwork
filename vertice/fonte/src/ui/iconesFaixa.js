@@ -8,6 +8,7 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  tabelaRapida: '<rect x="3.5" y="7.5" width="13" height="13" rx="1.5"/><path d="M3.5 11.5h13M8 11.5v9"/><path class="t" d="M7.5 7.5V5a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 20.5 5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/>', /* v0.6.124 */
   /* v0.6.123: caneta das bordas, Pincel e linhas de grade */
   estiloCaneta: '<path class="cn-l" d="M3 12h18"/><path class="cn-d" d="M3 15h18"/>',
   espessura: '<path d="M3 6h18" stroke-width="0.8"/><path d="M3 11h18" stroke-width="1.6"/><path class="cn-w" d="M3 17h18"/>',
@@ -406,4 +407,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['tabelaRapida', 'estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

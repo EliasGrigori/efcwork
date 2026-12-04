@@ -206,3 +206,14 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .rb-lista-it.dc-esp-12::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 2px solid color-mix(in srgb, var(--text) 100%, transparent); }
 .rb-lista-it.dc-esp-18::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 3px solid color-mix(in srgb, var(--text) 100%, transparent); }
 .rb-lista-it.dc-esp-24::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 4px solid color-mix(in srgb, var(--text) 100%, transparent); }
+
+/* v0.6.124 (0.7.1h): Tabelas Rápidas */
+.dc-jan-rapidas { width: min(720px, calc(100vw - 24px)); }
+.dc-rapidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.dc-rapida { display: grid; gap: 4px; text-align: left; padding: 10px; border: 1px solid var(--border-light, var(--border)); border-radius: var(--r-card, 10px); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+@media (hover: hover) { .dc-rapida:hover { border-color: var(--primary); } } .dc-rapida:focus-visible { border-color: var(--primary); }
+.dc-rapida { align-content: start; } .dc-rapida-caixa { display: flex; align-items: center; height: 88px; overflow: hidden; } .dc-rapida-caixa > table { flex: 1; margin-bottom: 0; } .app.cel .dc-rapida-caixa { height: auto; } /* a miniatura numa caixa de altura fixa: os nomes ficam alinhados entre as colunas */
+.dc-rapida b { font-size: 13px; } .dc-rapida span { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+.dc-rapida-mini { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; margin-bottom: 4px; }
+.dc-rapida-mini td { border: 1px solid; font: 7px/1.25 Arial, sans-serif; color: #000; padding: 1px 2px; height: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.app.cel .dc-rapidas { grid-template-columns: 1fr; } .app.cel .dc-rapida { min-height: 44px; }

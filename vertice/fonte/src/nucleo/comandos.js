@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V624 = 'v0.6.124'; /* 0.7.1h: Tabelas Rápidas */
 const V623 = 'v0.6.123'; /* 0.7.1g: Pincel de Bordas, caneta e Exibir Linhas de Grade */
 const V622 = 'v0.6.122'; /* 0.7.1f: Propriedades da Tabela e Excluir Células com deslocar */
 const V620 = 'v0.6.120'; /* 0.7.1e: Classificar e Converter (tabela em texto, texto em tabela) */
@@ -186,6 +187,7 @@ export const COMANDOS = [
   C('tabelaDoc.repetirCabecalho', 'Repetir Linhas de Cabeçalho', 'tabela', { sin: ['repetir cabeçalho', 'cabeçalho em todas as páginas', 'título da tabela em cada folha'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
   /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
   /* v0.6.120: Layout da Tabela › Dados e Inserir › Tabela › Converter Texto em Tabela */
+  C('inserir.tabelaRapida', 'Tabelas Rápidas', 'tabela', { sin: ['tabela pronta', 'modelo de tabela', 'calendário', 'lista de verificação', 'checklist'], chega: V624, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.124 */
   C('tabelaDoc.pincel', 'Pincel de Bordas', 'tabela', { sin: ['pincel', 'pintar bordas', 'desenhar borda'], chega: V623, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.123 */
   C('tabelaDoc.linhasGrade', 'Exibir Linhas de Grade', 'tabela', { sin: ['linhas de grade', 'grade da tabela', 'tabela sem borda'], chega: V623, mods: ['docx'] }),
   C('tabelaDoc.estiloCaneta', 'Estilo da Caneta', 'tabela', { sin: ['borda tracejada', 'borda dupla', 'borda pontilhada'], chega: V623, mods: ['docx'] }),

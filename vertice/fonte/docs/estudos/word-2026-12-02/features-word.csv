@@ -141,7 +141,7 @@ W139;Inserir;Tabelas;Inserir tabela;Insert Table;insert.table;P1;v0.7.1;funciona
 W140;Inserir;Tabelas;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;falta;;;
 W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;funciona;v0.6.120: Inserir › Tabela › Converter Texto em Tabela (F606);;
 W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;fora;falta;;;
-W143;Inserir;Tabelas;Tabelas rápidas;Quick Tables;table.quick;P1;v0.7.1;falta;;;
+W143;Inserir;Tabelas;Tabelas rápidas;Quick Tables;table.quick;P1;v0.7.1;funciona;v0.6.124: janela com 5 modelos (F614);;
 W144;Inserir;Ilustrações;Imagens;Pictures;insert.picture;P1;v0.7.3;falta;;imagens da Planilha (formas);
 W145;Inserir;Ilustrações;Imagens online;Online Pictures;insert.onlinePicture;fora;fora;falta;;;
 W146;Inserir;Ilustrações;Formas;Shapes;insert.shape;P1;v0.7.3;falta;;formas da Planilha;
