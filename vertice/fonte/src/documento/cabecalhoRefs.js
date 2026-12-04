@@ -47,3 +47,17 @@ export function formatarNumero(n, fmt = 'decimal') {
   if (fmt === 'upperLetter') return letra(n).toUpperCase();
   return String(n);
 }
+
+/* ---------- v0.6.129 (0.7.2c): Páginas Pares e Ímpares Diferentes (w:evenAndOddHeaders, no word/settings.xml) ---------- */
+/** o documento pede cabeçalho e rodapé diferentes nas páginas pares? */
+export function temParesImpares(settings) {
+  const m = /<w:evenAndOddHeaders\b([^>]*)\/>/.exec(String(settings || ''));
+  return !!m && !DESL.test((/w:val="([^"]*)"/.exec(m[1]) || [])[1] || '');
+}
+/** qual cabeçalho vale na folha k (0 = a primeira): 'first' na capa (com a primeira diferente), 'even' nas de número par (com pares e ímpares), senão 'default'.
+    Como no Word, par e ímpar contam pelo número da página (que pode começar em outro número) */
+export function kindDaFolha(k, { primeira = false, pares = false, inicio = null } = {}) {
+  if (primeira && k === 0) return 'first';
+  if (pares && ((inicio != null ? inicio : 1) + k) % 2 === 0) return 'even';
+  return 'default';
+}

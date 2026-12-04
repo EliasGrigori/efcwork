@@ -287,6 +287,7 @@ export function criarComandos(ctx) {
     'cabecalho.distRod': (v) => ctx.cabRod.distancia('footer', v),
     /* v0.6.128 (0.7.2b): Primeira Página Diferente e Formatar Números de Página (sem valor: a janela; valor: { fmt, inicio }) */
     'cabecalho.primeira': () => ctx.cabRod.primeira(),
+    'cabecalho.paresImpares': () => ctx.cabRod.pares(), /* v0.6.129 */
     'inserir.formatarNumeros': (v) => { if (v) return ctx.cabRod.numeracao(v); if (ctx.aoJanela) ctx.aoJanela('numeroPagina', ctx.cabRod.dadosNumeracao()); return true; },
     'tabelaDoc.borracha': () => { ferramenta(borracha ? null : 'borracha'); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
@@ -535,6 +536,7 @@ export function criarComandos(ctx) {
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
       case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
       case 'cabecalho.primeira': return !!ctx.cabRod && ctx.cabRod.temPrimeira(); /* v0.6.128 */
+      case 'cabecalho.paresImpares': return !!ctx.cabRod && ctx.cabRod.temPares(); /* v0.6.129 */
       case 'tabelaDoc.borracha': return borracha;
       case 'tabelaDoc.linhasGrade': return grade;
       case 'valor.estiloCaneta': return caneta.val;

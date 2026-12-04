@@ -104,3 +104,23 @@ export function semNumeros(dentro) {
 
 /** tem número de página? */
 export const temNumero = (xml) => /w:instr="\s*PAGE\b/.test(String(xml || ''));
+
+/* ---------- v0.6.129 (0.7.2c) ---------- */
+/* a ordem dos filhos de <w:settings> que vêm DEPOIS de <w:evenAndOddHeaders> (o Word confere a ordem) */
+const DEPOIS_PARES = ['w:bookFoldRevPrinting', 'w:bookFoldPrinting', 'w:bookFoldPrintingSheets', 'w:drawingGridHorizontalSpacing', 'w:drawingGridVerticalSpacing', 'w:displayHorizontalDrawingGridEvery',
+  'w:displayVerticalDrawingGridEvery', 'w:doNotUseMarginsForDrawingGridOrigin', 'w:drawingGridHorizontalOrigin', 'w:drawingGridVerticalOrigin', 'w:doNotShadeFormData', 'w:noPunctuationKerning',
+  'w:characterSpacingControl', 'w:printTwoOnOne', 'w:strictFirstAndLastChars', 'w:noLineBreaksAfter', 'w:noLineBreaksBefore', 'w:savePreviewPicture', 'w:doNotValidateAgainstSchema', 'w:saveInvalidXml',
+  'w:ignoreMixedContent', 'w:alwaysShowPlaceholderText', 'w:doNotDemarcateInvalidXml', 'w:saveXmlDataOnly', 'w:useXSLTWhenSaving', 'w:saveThroughXslt', 'w:showXMLTags', 'w:alwaysMergeEmptyNamespace',
+  'w:updateFields', 'w:hdrShapeDefaults', 'w:footnotePr', 'w:endnotePr', 'w:compat', 'w:docVars', 'w:rsids', 'm:mathPr', 'w:attachedSchema', 'w:themeFontLang', 'w:clrSchemeMapping',
+  'w:doNotIncludeSubdocsInStats', 'w:doNotAutoCompressPictures', 'w:forceUpgrade', 'w:captions', 'w:readModeInkLockDown', 'w:smartTagType', 'sl:schemaLibrary', 'w:shapeDefaults',
+  'w:doNotEmbedSmartTags', 'w:decimalSymbol', 'w:listSeparator'];
+/** liga ou desliga Páginas Pares e Ímpares Diferentes no word/settings.xml, no lugar certo */
+export function comParesImpares(settings, ligar) {
+  let s = String(settings || '').replace(/<w:evenAndOddHeaders\b[^>]*\/>/g, '');
+  if (!ligar) return s;
+  const fim = s.search(/<\/w:settings>\s*$/);
+  if (fim < 0) return s;
+  let pos = fim;
+  for (const m of s.matchAll(/<([\w:]+)[\s/>]/g)) { if (m.index > 0 && DEPOIS_PARES.includes(m[1]) && m.index < pos) { pos = m.index; break; } }
+  return s.slice(0, pos) + '<w:evenAndOddHeaders/>' + s.slice(pos);
+}
