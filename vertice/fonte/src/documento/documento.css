@@ -304,20 +304,23 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-girar { position: absolute; display: none; left: 50%; top: -22px; width: 14px; height: 14px; margin-left: -7px; transform: scale(var(--dc-inv, 1)); transform-origin: 50% 100%; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid var(--dc-sel); cursor: grab; touch-action: none; }
 .dc-girar::after { content: ''; position: absolute; left: 50%; top: 12px; width: 1.5px; height: 8px; margin-left: -.75px; background: var(--dc-sel); }
 .dc-img-sel.sel .dc-girar { display: block; }
-.app.cel .dc-alca.lado { display: none !important; }
 .app.cel .dc-girar { width: 44px; height: 44px; top: -50px; margin-left: -22px; background: transparent; border: 0; }
 .app.cel .dc-girar::before { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid var(--dc-sel); }
 .app.cel .dc-girar::after { top: 30px; height: 14px; }
 .dc-img-sel.cortando { outline: 1px solid #000 !important; cursor: default; }
 .dc-img-sel.cortando .dc-alca, .dc-img-sel.cortando .dc-girar { display: none !important; }
-.dc-corte-alca { position: absolute; z-index: 2; transform: scale(var(--dc-inv, 1)); background: #000; border: 1px solid #fff; box-sizing: border-box; touch-action: none; }
+.dc-corte-alca { position: absolute; z-index: 2; transform: scale(var(--dc-inv, 1)); box-sizing: border-box; touch-action: none; }
+.dc-corte-alca::before { content: ''; position: absolute; box-sizing: border-box; border: 0 solid #000; filter: drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #fff); } /* (crítico) cantos em L e barrinhas finas, como no Word */
+.dc-corte-alca.canto::before { inset: 0; } .dc-corte-alca.lado::before { left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: #000; }
+.dc-corte-alca[data-corte="nw"]::before { border-width: 3px 0 0 3px; } .dc-corte-alca[data-corte="ne"]::before { border-width: 3px 3px 0 0; } .dc-corte-alca[data-corte="sw"]::before { border-width: 0 0 3px 3px; } .dc-corte-alca[data-corte="se"]::before { border-width: 0 3px 3px 0; }
+.dc-corte-alca[data-corte="e"]::before, .dc-corte-alca[data-corte="w"]::before { left: 50%; right: auto; top: 0; bottom: 0; width: 3px; height: auto; margin: 0 0 0 -1.5px; }
 .dc-corte-alca.canto { width: 12px; height: 12px; }
 .dc-corte-alca.lado { width: 16px; height: 5px; }
 .dc-corte-alca[data-corte="nw"] { left: -2px; top: -2px; cursor: nwse-resize; } .dc-corte-alca[data-corte="ne"] { right: -2px; top: -2px; cursor: nesw-resize; }
 .dc-corte-alca[data-corte="sw"] { left: -2px; bottom: -2px; cursor: nesw-resize; } .dc-corte-alca[data-corte="se"] { right: -2px; bottom: -2px; cursor: nwse-resize; }
 .dc-corte-alca[data-corte="n"] { left: 50%; top: -2px; margin-left: -8px; cursor: ns-resize; } .dc-corte-alca[data-corte="s"] { left: 50%; bottom: -2px; margin-left: -8px; cursor: ns-resize; }
 .dc-corte-alca[data-corte="e"], .dc-corte-alca[data-corte="w"] { width: 5px; height: 16px; top: 50%; margin-top: -8px; cursor: ew-resize; } .dc-corte-alca[data-corte="e"] { right: -2px; } .dc-corte-alca[data-corte="w"] { left: -2px; }
-.app.cel .dc-corte-alca.canto { width: 20px; height: 20px; } .app.cel .dc-corte-alca.lado { width: 28px; height: 8px; margin-left: -14px; } .app.cel .dc-corte-alca[data-corte="e"], .app.cel .dc-corte-alca[data-corte="w"] { width: 8px; height: 28px; margin: -14px 0 0; }
+.dc-corte-alca.canto { width: 14px; height: 14px; } .app.cel .dc-corte-alca.canto { width: 22px; height: 22px; } .app.cel .dc-corte-alca.lado { width: 30px; height: 22px; margin-left: -15px; } .app.cel .dc-corte-alca[data-corte="n"] { top: -11px; } .app.cel .dc-corte-alca[data-corte="s"] { bottom: -11px; } .app.cel .dc-corte-alca[data-corte="e"], .app.cel .dc-corte-alca[data-corte="w"] { width: 22px; height: 30px; margin: -15px 0 0; } .app.cel .dc-corte-alca[data-corte="e"] { right: -11px; } .app.cel .dc-corte-alca[data-corte="w"] { left: -11px; }
 @media print { .dc-alca, .dc-girar, .dc-corte-alca, .dc-corte-fundo { display: none !important; } .dc-img-sel.sel { outline: 0 !important; } }
 /* v0.6.132 (0.7.3b): a galeria do Símbolo e as janelas Símbolo, Data e Hora e Linha de Assinatura */
 .dc-simbolos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; }
@@ -360,7 +363,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-gi-folha .pos-cl { left: 4px; top: 15px; } .dc-gi-folha .pos-cc { left: 11px; top: 15px; } .dc-gi-folha .pos-cr { right: 4px; top: 15px; }
 .dc-gi-folha .pos-bl { left: 4px; bottom: 4px; } .dc-gi-folha .pos-bc { left: 11px; bottom: 4px; } .dc-gi-folha .pos-br { right: 4px; bottom: 4px; }
 .dc-gi-folha .pos-in { left: 11px; top: 15px; box-shadow: none; }
-.app.cel .dc-gi-grade button { min-height: 44px; }
+.app.cel .dc-gi-grade button { min-height: 44px; min-width: 44px; justify-content: center; }
 .dc-esp-img { font-variant-numeric: tabular-nums; }
 [data-janela-layout] > * + *, [data-janela-compactar] > * + * { margin-top: 10px; }
 [data-janela-layout] .dc-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -374,7 +377,8 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-layout-quebras button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--border-light, var(--border)); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 12px; text-align: center; }
 .dc-layout-quebras button.on { border-color: var(--primary, #b8892e); box-shadow: inset 0 0 0 1px var(--primary, #b8892e); }
 .dc-layout-quebras svg { width: 26px; height: 26px; }
-.dc-layout-dist { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.dc-layout-dist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
+.dc-layout-dist input { min-width: 64px; }
 .dc-layout-dist .dc-nota { grid-column: 1 / -1; }
 .dc-layout-tam { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .app.cel .dc-layout-quebras { grid-template-columns: repeat(2, 1fr); } .app.cel .dc-layout-dist { grid-template-columns: 1fr 1fr; }

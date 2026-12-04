@@ -331,7 +331,7 @@ export function criarComandos(ctx) {
     'imagemDoc.recuar': (v) => ctx.imagemDoc.ordem(v || 'recuar'),
     'imagemDoc.girar': (v) => (v ? ctx.imagemDoc.girar(v) : false),
     'imagemDoc.cortar': () => ctx.imagemDoc.cortar(),
-    'imagemDoc.layout': (v) => { if (v) { ctx.imagemDoc.layout(v); return true; } const d = ctx.imagemDoc.dadosLayout(); if (!d) return false; if (ctx.aoJanela) ctx.aoJanela('layoutImagem', d); return true; },
+    'imagemDoc.layout': (v) => { if (v) { ctx.imagemDoc.layout(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosLayout().then((d) => d && ctx.aoJanela && ctx.aoJanela('layoutImagem', d)); return true; },
     'imagemDoc.compactar': (v) => { if (v) { ctx.imagemDoc.compactar(v).then((r) => r && ctx.aoAviso && ctx.aoAviso(r.antes ? `Imagens compactadas: ${Math.round(r.antes / 1024)} KB viraram ${Math.round(r.depois / 1024)} KB.` : 'As imagens já estavam do tamanho certo.')); return true; } if (!ctx.imagemDoc.selecionada()) return false; if (ctx.aoJanela) ctx.aoJanela('compactar', null); return true; },
     /* v0.6.132 (0.7.3b): Inserir › Símbolo (galeria e Mais Símbolos), Data e Hora (texto ou campo DATE) e Linha de Assinatura */
     'inserir.simbolo': (v) => { const w = ctx.view; if (!v || !w.editable) return false; w.dispatch(w.state.tr.insertText(v).scrollIntoView()); w.focus(); return true; },
@@ -589,6 +589,8 @@ export function criarComandos(ctx) {
       case 'valor.larguraImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.valor('largura') : '';
       case 'valor.figuraDoc': return ctx.imagemDoc ? ctx.imagemDoc.figura() : null; /* v0.6.133: as galerias marcam o que a imagem tem */
       case 'valor.srcImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.src() : '';
+      case 'valor.bordaPesoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? String(Math.round(f.borda.w * 100) / 100) : ''; }
+      case 'valor.bordaTracoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? ({ sysDash: 'dash', lgDash: 'dash', dot: 'sysDot' }[f.borda.traco] || f.borda.traco) : ''; }
       case 'valor.quebraImgDoc': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f ? f.quebra : ''; }
       case 'imagemDoc.cortar': return !!ctx.imagemDoc && ctx.imagemDoc.cortando();
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */

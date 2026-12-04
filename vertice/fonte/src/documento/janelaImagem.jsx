@@ -101,7 +101,7 @@ export function JanelaLayoutImagem({ dados, aoOk, aoFechar }) {
 }
 
 /** Compactar Imagens: só esta ou todas, apagar as áreas cortadas e a resolução; mostra quanto o documento diminui */
-const RESOLUCOES = [[0, 'Manter a resolução original'], [220, 'Alta (220 ppp): boa para imprimir'], [150, 'Impressão (150 ppp): boa para a maioria'], [96, 'Tela e e-mail (96 ppp): arquivo menor']];
+const RESOLUCOES = [[0, 'Manter a resolução original'], [220, 'Alta (220 ppp): melhor para imprimir'], [150, 'Média (150 ppp): boa para a maioria'], [96, 'Baixa (96 ppp): tela e e-mail, arquivo menor']];
 export function JanelaCompactar({ simular, aoOk, aoFechar }) {
   const [so, setSo] = useState(true);
   const [cortadas, setCortadas] = useState(true);
@@ -124,6 +124,7 @@ export function JanelaCompactar({ simular, aoOk, aoFechar }) {
           <label className="dc-marcar"><input type="checkbox" checked={cortadas} data-campo="cortadas" onChange={(e) => setCortadas(e.target.checked)} /><span>Excluir áreas cortadas das imagens</span></label>
         </section>
         <section className="rg-cartao" role="radiogroup" aria-label="Resolução">
+          <span className="dc-gi-cab">Resolução</span>
           {RESOLUCOES.map(([k, n]) => <label key={k} className="dc-marcar"><input type="radio" name="ppp" checked={ppp === k} data-ppp={k} onChange={() => setPpp(k)} /><span>{n}</span></label>)}
         </section>
         <p className="dc-nota" data-conta aria-live="polite">{!conta ? 'Calculando…' : conta.antes ? `As imagens passam de ${kb(conta.antes)} para ${kb(conta.depois)}.` : 'As imagens já estão do tamanho certo para essa resolução.'}</p>
