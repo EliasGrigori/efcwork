@@ -68,7 +68,7 @@ ITENS = [
      '<li><b>Dentro do Cwork (aba)</b> e <b>Android de verdade:</b> não testados.</li>'
      '<li><b>Limites:</b> Classificar não tem "Opções" (sensível a maiúsculas, idioma) nem "Classificar por parágrafos/campos"; Converter Texto em Tabela não tem as opções de AutoAjuste da janela do Word (use o AutoAjuste depois); a caixa flutuante "Certificado" (S1).</li>'
      '<li><b>Ainda não (fim da v0.7.1):</b> Excluir Células com deslocar; Pincel de Bordas e caneta; Propriedades da Tabela; Texto alternativo; Desenhar tabela e Borracha.</li></ul>'
-     '<p>Próxima parte proposta, <b>0.7.1f</b> (fecha a v0.7.1): Propriedades da Tabela (janela com Tabela, Linha, Coluna, Célula e Texto Alt) e Excluir Células com deslocar.</p>',
+     '<p>Próxima parte proposta, <b>0.7.1f</b>: Propriedades da Tabela (janela com Tabela, Linha, Coluna, Célula e Texto Alt) e Excluir Células com deslocar.</p>',
      'De acordo?', [], ''),
 ]
 n = len(ITENS)

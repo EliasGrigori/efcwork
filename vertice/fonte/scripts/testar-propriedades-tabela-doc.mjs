@@ -1,4 +1,4 @@
-/* Vértice Docs v0.6.122 (0.7.1f, fecha a v0.7.1): Propriedades da Tabela (Tabela, Linha, Coluna, Célula, Texto Alt) e Excluir Células
+/* Vértice Docs v0.6.122 (0.7.1f): Propriedades da Tabela (Tabela, Linha, Coluna, Célula, Texto Alt) e Excluir Células
    com deslocar, como no Word (W369, W375). Falha na v0.6.121 (não havia). Confere a tela, o Desfazer, o Word salvo e o LibreOffice.
    Dados inventados. Uso: node scripts/testar-tamanho-tabela-doc.mjs <endereço> */
 import { chromium } from 'playwright';
