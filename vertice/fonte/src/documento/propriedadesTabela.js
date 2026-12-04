@@ -1,4 +1,4 @@
-/* Vértice Docs · Documento (v0.6.122, 6ª parte da v0.7.1, fecha a v0.7.1): Propriedades da Tabela e Excluir Células com deslocar.
+/* Vértice Docs · Documento (v0.6.122, 6ª parte da v0.7.1): Propriedades da Tabela e Excluir Células com deslocar.
    Propriedades: Tabela (largura, alinhamento, recuo), Linha (altura, permitir quebra entre folhas, repetir como cabeçalho),
    Coluna (largura), Célula (alinhamento vertical) e Texto Alt (título e descrição). Um OK é um passo só no Desfazer.
    Excluir Células: deslocar para a esquerda, deslocar para cima, linha inteira, coluna inteira. Ao deslocar, o Word deixa a linha

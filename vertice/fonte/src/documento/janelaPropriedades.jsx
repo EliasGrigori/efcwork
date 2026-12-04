@@ -1,4 +1,4 @@
-/* Vértice Docs · Documento (v0.6.122, fecha a v0.7.1): as janelas Propriedades da Tabela e Excluir Células, como no Word. */
+/* Vértice Docs · Documento (v0.6.122): as janelas Propriedades da Tabela e Excluir Células, como no Word. */
 import { useState } from 'react';
 import { Janela } from '../ui/comum.jsx';
 
