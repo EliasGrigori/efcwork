@@ -176,3 +176,10 @@
 .dc-jan .dc-opcoes .dc-opcao.on::before { border: 4px solid var(--primary, #b8892e); }
 .dc-jan .dc-marca input[type=checkbox] { accent-color: var(--primary, #b8892e); width: 16px; height: 16px; outline: 1px solid var(--text-muted); outline-offset: -1px; border-radius: 3px; }
 @media (hover: none) { .dc-jan .dc-seg .btn:not(.on):hover, .dc-jan .dc-opcoes .btn:not(.on):hover { border-color: var(--border-light, var(--border)); box-shadow: none; background: var(--surface, transparent); } }
+
+/* v0.6.123 (0.7.1g): Exibir Linhas de Grade (só na tela) e Pincel de Bordas; amostra da linha no menu Estilo da Caneta */
+.dc-texto.dc-grade table.dc-tab-ed td { outline: 1px dashed #8fb3dd; outline-offset: -1px; }
+.dc-texto.dc-pincel table.dc-tab-ed td { cursor: crosshair; }
+.rb-lista-it.dc-caneta-single::after, .rb-lista-it.dc-caneta-dashed::after, .rb-lista-it.dc-caneta-dotted::after, .rb-lista-it.dc-caneta-double::after, .rb-lista-it.dc-caneta-dotDash::after { content: ''; flex: none; width: 48px; margin-left: auto; border-top: 2px solid var(--text); }
+.rb-lista-it.dc-caneta-dashed::after { border-top-style: dashed; } .rb-lista-it.dc-caneta-dotted::after { border-top-style: dotted; }
+.rb-lista-it.dc-caneta-double::after { border-top: 4px double var(--text); } .rb-lista-it.dc-caneta-dotDash::after { border-top-style: dashed; border-top-width: 2px; }
