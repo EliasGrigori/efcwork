@@ -20,7 +20,8 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho } from './desenhoDoc.js';
+import { elementoDoDesenho, ehImagemEditavel } from './desenhoDoc.js';
+import { vistaDaImagem, criarImagens, imagemSelecionada } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
@@ -65,7 +66,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let E = null;
   const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml') }); };
   refazerEstilos();
-  const imagem = resolvedorDeImagens(conteudo);
+  let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map();
@@ -199,8 +200,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       desenhar(decos);
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
     },
-    ilhaInline: (node) => {
+    ilhaInline: (node, v, getPos) => {
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto */
+      if (des && des.tagName === 'IMG' && ehImagemEditavel(node.attrs.bruto)) return vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura }); /* v0.6.131: alças */
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
@@ -242,7 +244,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null }); /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -261,6 +263,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
   });
   ctx.view = view;
+  /* v0.6.131 (0.7.3a): Inserir › Imagens e Formato da Imagem */
+  ctx.imagemDoc = criarImagens({ view, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
+    largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
   function estatisticas() {

@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V6131 = 'v0.6.131'; /* 0.7.3a: Imagens e Formato da Imagem */
 const V6130 = 'v0.6.130'; /* 0.7.2d: Marca d'água */
 const V6129 = 'v0.6.129'; /* 0.7.2c: Páginas Pares e Ímpares Diferentes */
 const V6128 = 'v0.6.128'; /* 0.7.2b: Primeira Página Diferente e Formatar Números de Página */
@@ -206,6 +207,11 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  C('imagemDoc.alterar', 'Alterar Imagem', 'n:trocarImagem', { sin: ['trocar imagem', 'trocar foto', 'substituir imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.131 */
+  C('imagemDoc.redefinir', 'Redefinir Imagem e Tamanho', 'n:redefinirImagem', { sin: ['tamanho original da imagem', 'voltar a imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
+  C('imagemDoc.textoAlt', 'Texto Alternativo', 'n:textoAlt', { sin: ['descrição da imagem', 'acessibilidade', 'leitor de tela'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
+  C('imagemDoc.altura', 'Altura da Imagem', 'imagem', { sin: ['tamanho da imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
+  C('imagemDoc.largura', 'Largura da Imagem', 'imagem', { sin: ['tamanho da imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
   C('design.marca', "Marca D'água", 'n:marcaDagua', { sin: ['marca d agua', 'marca dágua', 'cópia não controlada', 'obsoleto', 'rascunho', 'confidencial', 'carimbo no fundo'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.130 */
   C('design.marcaPersonalizada', "Marca D'água Personalizada", 'n:marcaDagua', { sin: ['marca d agua com imagem', 'logotipo no fundo', 'marca d agua com texto'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }),
   C('design.removerMarca', "Remover Marca D'água", 'n:marcaDagua', { sin: ['tirar marca d agua', 'apagar marca d agua'], chega: V6130, mods: ['docx'], acao: 'planilha.editar' }),
@@ -229,7 +235,7 @@ export const COMANDOS = [
   C('tabelaDoc.margens', 'Margens da Célula', 'tabela', { sin: ['espaço dentro da célula', 'margem da célula'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.autoajuste', 'AutoAjuste', 'tabela', { sin: ['ajustar ao conteúdo', 'ajustar à janela', 'largura fixa'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.dividirTabela', 'Dividir Tabela', 'tabela', { sin: ['partir tabela', 'separar tabela', 'duas tabelas'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
-  C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V7, null), acao: 'quadro.editar' }),
+  C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V6131, null), acao: 'quadro.editar' }), /* v0.6.131: no Documento também */
   /* v0.6.19 (Tabelas vivas): aba contextual "Design da Tabela" (aparece com a célula dentro de uma tabela) */
   C('tabela.nome', 'Nome da tabela', 'renomear', { sin: ['renomear tabela', 'mudar nome da tabela'], mods: ['planilha'], ed: true }),
   C('tabela.redimensionar', 'Redimensionar tabela', 'tabela', { sin: ['aumentar tabela', 'mudar tamanho da tabela', 'esticar tabela'], mods: ['planilha'], ed: true }),

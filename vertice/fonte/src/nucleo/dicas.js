@@ -302,6 +302,9 @@ export const DESCRICAO_MOD = {
     'inserir.rodape': 'O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
     'inserir.numeroPagina': 'Numera as páginas no alto ou no pé, à esquerda, no centro ou à direita; ou "Página X de Y".',
     'cabecalho.primeira': 'Na primeira página, cabeçalho e rodapé próprios (ou nenhum), como numa capa.', /* v0.6.128 */
+    'imagemDoc.alterar': 'Troca a figura por outra do aparelho, com a mesma largura.', /* v0.6.131 */
+    'imagemDoc.redefinir': 'Volta a imagem ao tamanho dela (cabendo na largura do texto).',
+    'imagemDoc.textoAlt': 'Descreve a imagem para quem usa leitor de tela, ou marca como decorativa.',
     'design.marca': "Um texto clarinho atrás do texto, em todas as folhas: CÓPIA NÃO CONTROLADA, OBSOLETO, RASCUNHO e outros; ou uma imagem.", /* v0.6.130 */
     'design.marcaPersonalizada': "Escolha o texto, a fonte, a cor e se vai na diagonal; ou uma imagem, desbotada ou não.",
     'design.removerMarca': "Tira a marca d'água de todas as folhas.",

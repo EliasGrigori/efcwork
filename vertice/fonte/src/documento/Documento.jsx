@@ -17,6 +17,7 @@ import { JanelaTabelasRapidas } from './janelaTabelasRapidas.jsx'; /* v0.6.124 *
 const janelasCab = () => import('./janelaCabecalho.jsx');
 const JanelaNumeroPagina = lazy(() => janelasCab().then((m) => ({ default: m.JanelaNumeroPagina })));
 const JanelaMarcaDagua = lazy(() => janelasCab().then((m) => ({ default: m.JanelaMarcaDagua })));
+const JanelaTextoAlt = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaTextoAlt }))); /* v0.6.131 */
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -77,7 +78,7 @@ export function Documento({ arquivo, cx }) {
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
@@ -233,6 +234,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'textoAlt' && <Suspense fallback={null}><JanelaTextoAlt key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.textoAlt|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'marcaDagua' && <Suspense fallback={null}><JanelaMarcaDagua key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('design.marca|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'numeroPagina' && <Suspense fallback={null}><JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'tabelasRapidas' && <JanelaTabelasRapidas key={janela.k} aoFechar={fecharJanela} aoOk={(k) => { setJanela(null); ed.comando('inserir.tabelaRapida|' + k); ed.view.focus(); }} />}

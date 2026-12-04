@@ -45,3 +45,12 @@ export const ABA_CABECALHO_DOC = {
     { nome: 'Fechar', itens: [['g', 'cabecalho.fechar']] },
   ],
 };
+
+/* v0.6.131 (0.7.3a): aba que aparece com uma imagem selecionada no Documento, como o "Formato da Imagem" do Word */
+export const ABA_FORMATO_IMAGEM_DOC = {
+  id: 'formatoImagem', nome: 'Formato da Imagem', contextual: true, grupos: [
+    { nome: 'Ajustar', itens: [['col', ['imagemDoc.alterar', 'imagemDoc.redefinir']]] },
+    { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
+    { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
+  ],
+};

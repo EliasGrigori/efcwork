@@ -6,6 +6,15 @@
 const EMU = 12700;
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
+/* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
+export const ehImagemEditavel = (bruto) => /<wp:inline\b/.test(bruto || '') && /<pic:pic\b/.test(bruto || '');
+/** o tamanho em EMU (12700 por ponto, 360000 por cm) */
+export const tamanhoEmu = (bruto) => { const m = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto || ''); return m ? { cx: +m[1], cy: +m[2] } : null; };
+/** troca o tamanho no wp:extent e no a:ext da figura */
+export const comTamanhoEmu = (bruto, cx, cy) => bruto.replace(/(<wp:extent )cx="\d+" cy="\d+"/, `$1cx="${Math.round(cx)}" cy="${Math.round(cy)}"`).replace(/(<a:ext )cx="\d+" cy="\d+"/, `$1cx="${Math.round(cx)}" cy="${Math.round(cy)}"`);
+const ENT = { '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&amp;': '&' };
+/** a descrição (Texto Alternativo) do wp:docPr */
+export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto || '') || [])[1] || '').replace(/&(quot|apos|lt|gt|amp);/g, (m) => ENT[m]);
 
 /** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null) */
 export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null) {
@@ -16,7 +25,7 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null) {
     const src = imagem && imagem(bruto);
     const b = doc.createElement(src ? 'img' : 'span');
     b.className = 'dc-img';
-    if (src) b.src = src;
+    if (src) { b.src = src; b.alt = altDe(bruto); } /* v0.6.131: o Texto Alternativo */
     b.style.cssText = `display:inline-block;vertical-align:baseline;width:${w}pt;height:${h}pt;${src ? '' : 'background:#e6e2d6'}`;
     return b;
   }

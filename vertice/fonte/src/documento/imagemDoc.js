@@ -1,0 +1,98 @@
+/* Vértice Docs · Documento (v0.6.131, 0.7.3a): Inserir › Imagens e Formato da Imagem, como no Word.
+   A imagem vai "alinhada com o texto" (wp:inline), num trecho (w:r) que o editor guarda como ilha; o arquivo vai para word/media
+   com a ligação em word/_rels/document.xml.rels. Carrega só quando se insere ou formata uma imagem. */
+import { escapar as esc } from './docx/xmlBruto.js';
+
+const escapar = (s) => esc(String(s)).replace(/"/g, '&quot;'); /* vai dentro de atributo: a aspa também */
+
+const TIPOS = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const MAX_ORIGINAL = 25 * 1024 * 1024;
+const LADO_MAX = 1600; /* px: foto maior é reduzida (o documento não fica pesado) */
+const MAX_CHARS = 500000; /* o mesmo limite das imagens da Planilha (cerca de 370 KB) */
+export const EMU_PT = 12700, EMU_CM = 360000;
+
+const abrir = (url) => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => erro(new Error('Não consegui abrir essa imagem.')); im.src = url; });
+
+/** lê a foto ou o desenho do aparelho: { b64, ext ('png' | 'jpeg'), w, h (px, do que fica guardado), nome }.
+    PNG continua PNG (guarda o fundo transparente); o resto, ou o que não couber, vira JPEG (o Word abre os dois) */
+export async function lerImagemDoc(file) {
+  if (!file || !TIPOS.includes(file.type)) throw new Error('Use uma imagem PNG, JPG, WebP ou GIF.');
+  if (file.size > MAX_ORIGINAL) throw new Error('A imagem é grande demais (até 25 MB).');
+  const url = URL.createObjectURL(file);
+  let im;
+  try { im = await abrir(url); } finally { URL.revokeObjectURL(url); }
+  const w0 = im.naturalWidth, h0 = im.naturalHeight;
+  if (!w0 || !h0) throw new Error('Não consegui abrir essa imagem.');
+  const nome = String(file.name || 'Imagem').replace(/\.[^.]+$/, '').slice(0, 80);
+  let k = Math.min(1, LADO_MAX / Math.max(w0, h0));
+  const cv = document.createElement('canvas');
+  for (let volta = 0; volta < 12; volta++) {
+    cv.width = Math.max(1, Math.round(w0 * k)); cv.height = Math.max(1, Math.round(h0 * k));
+    const x = cv.getContext('2d');
+    x.clearRect(0, 0, cv.width, cv.height);
+    if (file.type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); }
+    x.drawImage(im, 0, 0, cv.width, cv.height);
+    const tentativas = file.type === 'image/jpeg' ? [['image/jpeg', 0.86], ['image/jpeg', 0.7]] : [['image/png'], ['image/jpeg', 0.8]];
+    for (const [tipo, q] of tentativas) {
+      if (tipo === 'image/jpeg' && file.type !== 'image/jpeg') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over'; }
+      let src = '';
+      try { src = cv.toDataURL(tipo, q); } catch { src = ''; }
+      if (src.startsWith('data:' + tipo) && src.length <= MAX_CHARS) return { b64: src.slice(src.indexOf(',') + 1), ext: tipo === 'image/png' ? 'png' : 'jpeg', w: cv.width, h: cv.height, nome };
+    }
+    k *= 0.8;
+  }
+  throw new Error('Não consegui deixar a imagem pequena o bastante. Tente uma menor.');
+}
+
+/** o tamanho natural (96 ppp: 1 px = 0,75 pt), reduzido para caber na largura do texto, como o Word faz: { cx, cy } em EMU */
+export function ajustar(wPx, hPx, larguraPt) {
+  let w = wPx * 0.75, h = hPx * 0.75;
+  if (w > larguraPt) { h *= larguraPt / w; w = larguraPt; }
+  return { cx: Math.round(w * EMU_PT), cy: Math.round(h * EMU_PT) };
+}
+
+const texto = (partes, nome) => (partes.find((p) => p.nome === nome) || {}).texto || '';
+const comParte = (partes, nome, xml) => (partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto: xml } : p)) : [...partes, { nome, texto: xml }]);
+const RELS = 'word/_rels/document.xml.rels';
+const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+
+/** o arquivo em word/media/imagemN.ext, o tipo no [Content_Types].xml e a ligação nos rels do documento: { partes, rId } */
+export function comMidiaDoc(partes, b64, ext) {
+  const nomes = new Set(partes.map((p) => p.nome));
+  let n = 1;
+  while (nomes.has(`word/media/imagem${n}.${ext}`)) n++;
+  let novas = [...partes, { nome: `word/media/imagem${n}.${ext}`, b64 }];
+  const ct = texto(novas, '[Content_Types].xml');
+  if (ct && !new RegExp(`Extension="${ext}"`, 'i').test(ct)) novas = comParte(novas, '[Content_Types].xml', ct.replace(/<\/Types>\s*$/, `<Default Extension="${ext}" ContentType="image/${ext}"/></Types>`));
+  const rels = texto(novas, RELS) || CAB + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+  const ids = new Set([...rels.matchAll(/\bId="([^"]+)"/g)].map((m) => m[1]));
+  let k = 1;
+  while (ids.has('rIdImg' + k)) k++;
+  novas = comParte(novas, RELS, rels.replace(/<\/Relationships>\s*$/, `<Relationship Id="rIdImg${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/imagem${n}.${ext}"/></Relationships>`));
+  return { partes: novas, rId: 'rIdImg' + k };
+}
+
+const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main', NS_PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
+const NS_WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+/** o trecho com a imagem alinhada com o texto, como o Word grava (os prefixos ficam no próprio trecho: o documento pode não ter) */
+export function trechoImagem({ rId, cx, cy, id, nome = 'Imagem', descr = '' }) {
+  const n = escapar(`Imagem ${id}`), arq = escapar(nome);
+  return `<w:r><w:drawing><wp:inline xmlns:wp="${NS_WP}" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>`
+    + `<wp:docPr id="${id}" name="${n}" descr="${escapar(descr)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="${NS_A}" noChangeAspect="1"/></wp:cNvGraphicFramePr>`
+    + `<a:graphic xmlns:a="${NS_A}"><a:graphicData uri="${NS_PIC}"><pic:pic xmlns:pic="${NS_PIC}"><pic:nvPicPr><pic:cNvPr id="0" name="${arq}"/><pic:cNvPicPr/></pic:nvPicPr>`
+    + `<pic:blipFill><a:blip xmlns:r="${NS_R}" r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
+    + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+
+/** troca a figura (Alterar Imagem): a ligação nova no a:blip */
+export const comEmbed = (bruto, rId) => bruto.replace(/(<a:blip\b[^>]*\br:embed=")[^"]*"/, `$1${rId}"`);
+
+const DECORATIVA = '{C183D7F6-B498-43B3-948B-1728B52AA6E4}';
+/** Texto Alternativo: a descrição no wp:docPr e "decorativa" (o adec:decorative do Word 365) */
+export function comAlt(bruto, descr, decorativa) {
+  return bruto.replace(/<wp:docPr\b([^>]*?)(\/>|>([\s\S]*?)<\/wp:docPr>)/, (m, attrs) => {
+    const a = /\sdescr="/.test(attrs) ? attrs.replace(/\sdescr="[^"]*"/, decorativa ? '' : ` descr="${escapar(descr)}"`) : attrs + (decorativa ? '' : ` descr="${escapar(descr)}"`);
+    return decorativa ? `<wp:docPr${a}><a:extLst xmlns:a="${NS_A}"><a:ext uri="${DECORATIVA}"><adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst></wp:docPr>` : `<wp:docPr${a}/>`;
+  });
+}
+export const ehDecorativa = (bruto) => /<adec:decorative\b[^>]*val="1"/.test(bruto || '');

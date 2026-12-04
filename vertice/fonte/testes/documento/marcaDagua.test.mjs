@@ -25,6 +25,7 @@ test('escreve a forma do Word (diagonal = rotation:315) no primeiro parágrafo, 
   const d2 = comMarca(d, trechoMarcaTexto({ texto: 'OBSOLETO', semi: false, diagonal: false, cor: '#C00000', w: 400, h: 50 }));
   assert.equal(trechosDaMarca(d2).length, 1);
   assert.deepEqual(lerMarca(d2), { tipo: 'texto', texto: 'OBSOLETO', fonte: 'Calibri', cor: '#C00000', opacidade: 1, w: 400, h: 50, rot: 0 });
+  assert.equal(lerMarca(comMarca('<w:p/>', trechoMarcaTexto({ texto: 'USO "INTERNO" & <A>', w: 9, h: 3 }))).texto, 'USO "INTERNO" & <A>'); /* v0.6.131 (D-96): a aspa dentro do atributo */
   assert.equal(comMarca(d2, ''), '<w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t>Rev. 3</w:t></w:r></w:p><w:p/>');
   assert.match(comMarca('<w:p/>', t), /^<w:p><w:r>[\s\S]*<\/w:r><\/w:p>$/);
   assert.match(comMarca('', t), /^<w:p><w:r>/);

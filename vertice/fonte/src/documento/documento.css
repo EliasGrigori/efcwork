@@ -276,3 +276,19 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .app.cel .dc-marca-cores .dc-cor { width: 44px; height: 44px; min-width: 44px; flex: none; }
 .app.cel .dc-marcar { min-height: 44px; }
 .app.cel [data-janela-marca] .rg-campo input, .app.cel [data-janela-marca] .rg-campo select { min-height: 44px; }
+/* v0.6.131 (0.7.3a): a imagem selecionada, com as 4 alças dos cantos (no celular, 44 px de toque na folha encolhida) */
+.dc-img-sel { position: relative; display: inline-block; line-height: 0; font-size: 0; vertical-align: baseline; }
+.dc-img-sel { --dc-sel: #865f1f; } /* (crítico) a folha é sempre branca: o dourado escuro do tema claro também no escuro */
+.dc-img-sel.sel { outline: 1.5px solid var(--dc-sel); outline-offset: 0; }
+.dc-alca { position: absolute; display: none; width: 11px; height: 11px; box-sizing: border-box; background: #fff; border: 2px solid var(--dc-sel); border-radius: 2px; touch-action: none; transform: translate(-50%, -50%) scale(var(--dc-inv, 1)); }
+.dc-img-sel.sel .dc-alca { display: block; }
+.dc-alca[data-alca="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.dc-alca[data-alca="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.dc-alca[data-alca="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.dc-alca[data-alca="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.app.cel .dc-alca { width: 44px; height: 44px; background: transparent; border: 0; }
+.app.cel .dc-alca::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box; background: #fff; border: 2px solid var(--dc-sel); border-radius: 3px; }
+[data-janela-alt] textarea { width: 100%; box-sizing: border-box; min-height: 96px; resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+[data-janela-alt] .rg-cartao > * + * { margin-top: 10px; }
+.app.cel [data-janela-alt] .dc-marcar { min-height: 44px; }
+.dc-img-sel::selection, .dc-img-sel *::selection { background: transparent; } /* (crítico) sem o azul da seleção do navegador por cima da figura: o contorno e as alças já mostram */

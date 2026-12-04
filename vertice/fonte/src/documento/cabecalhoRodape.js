@@ -134,11 +134,12 @@ const FORMA_IMAGEM = '<v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt
 const NS_VML = { v: 'urn:schemas-microsoft-com:vml', o: 'urn:schemas-microsoft-com:office:office' };
 const r2 = (n) => Math.round(n * 100) / 100;
 const lugar = (w, h, rot) => `position:absolute;margin-left:0;margin-top:0;width:${r2(w)}pt;height:${r2(h)}pt;${rot ? `rotation:${rot};` : ''}z-index:-251654144;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin`;
+const attr = (s) => escapar(String(s)).replace(/"/g, '&quot;'); /* v0.6.131 (D-96): dentro de atributo a aspa também (antes "USO \"INTERNO\"" quebrava o XML) */
 const dentroDoTrecho = (x) => `<w:r><w:rPr><w:noProof/></w:rPr><w:pict>${x}</w:pict></w:r>`;
 
 /** o trecho da marca d'água de texto (como o Word: diagonal é rotation:315; semitransparente é opacidade .5) */
 export function trechoMarcaTexto({ texto, fonte = 'Calibri', cor = 'silver', semi = true, diagonal = true, w, h }, n = 1) {
-  return dentroDoTrecho(FORMA_TEXTO + `<v:shape id="PowerPlusWaterMarkObject${n}" o:spid="_x0000_s${2048 + n}" type="#_x0000_t136" style="${lugar(w, h, diagonal ? 315 : 0)}" o:allowincell="f" fillcolor="${escapar(cor)}" stroked="f">${semi ? '<v:fill opacity=".5"/>' : ''}<v:textpath style="font-family:&quot;${escapar(fonte)}&quot;;font-size:1pt" string="${escapar(texto)}"/></v:shape>`);
+  return dentroDoTrecho(FORMA_TEXTO + `<v:shape id="PowerPlusWaterMarkObject${n}" o:spid="_x0000_s${2048 + n}" type="#_x0000_t136" style="${lugar(w, h, diagonal ? 315 : 0)}" o:allowincell="f" fillcolor="${attr(cor)}" stroked="f">${semi ? '<v:fill opacity=".5"/>' : ''}<v:textpath style="font-family:&quot;${attr(fonte)}&quot;;font-size:1pt" string="${attr(texto)}"/></v:shape>`);
 }
 /** o trecho da marca d'água de imagem (Desbotar é o "gain" e o "blacklevel" do Word) */
 export function trechoMarcaImagem({ rId, desbotar = true, w, h }, n = 1) {

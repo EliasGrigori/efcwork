@@ -19,6 +19,14 @@ import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from 
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
 import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
+/** v0.6.131: o seletor de imagens do aparelho (precisa nascer do toque ou clique no botão) */
+function escolherImagem(fazer) {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
+  i.addEventListener('change', () => { if (i.files && i.files[0]) fazer(i.files[0]); });
+  i.click();
+  return true;
+}
 export const MARCAS_PRONTAS = { copia: 'CÓPIA NÃO CONTROLADA', obsoleto: 'OBSOLETO', rascunho: 'RASCUNHO', confidencial: 'CONFIDENCIAL', modelo: 'MODELO', naoCopiar: 'NÃO COPIAR', urgente: 'URGENTE', exemplo: 'EXEMPLO' };
 import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
 
@@ -292,6 +300,13 @@ export function criarComandos(ctx) {
     'cabecalho.paresImpares': () => ctx.cabRod.pares(), /* v0.6.129 */
     /* v0.6.130 (0.7.2d): Design › Marca D'água: os textos prontos (diagonal, cinza-claro, semitransparente, como no Word), a janela e Remover */
     'design.marca': (v) => { if (!v) return false; const t = MARCAS_PRONTAS[v]; return ctx.cabRod.marca(t ? { tipo: 'texto', texto: t, fonte: 'Calibri', tamanho: 'auto', cor: 'silver', semi: true, diagonal: true } : v); },
+    /* v0.6.131 (0.7.3a): Inserir › Imagens e a aba Formato da Imagem (o arquivo vem do seletor do aparelho) */
+    'inserir.imagem': () => escolherImagem((f) => ctx.imagemDoc.inserir(f)),
+    'imagemDoc.alterar': () => ctx.imagemDoc.selecionada() && escolherImagem((f) => ctx.imagemDoc.alterar(f)),
+    'imagemDoc.redefinir': () => (ctx.imagemDoc.redefinir(), ctx.imagemDoc.selecionada()),
+    'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
+    'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
+    'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
     'design.marcaPersonalizada': () => { if (ctx.aoJanela) ctx.aoJanela('marcaDagua', ctx.cabRod.dadosMarca()); return true; },
     'design.removerMarca': () => ctx.cabRod.removerMarca(),
     'inserir.formatarNumeros': (v) => { if (v) return ctx.cabRod.numeracao(v); if (ctx.aoJanela) ctx.aoJanela('numeroPagina', ctx.cabRod.dadosNumeracao()); return true; },
@@ -539,6 +554,8 @@ export function criarComandos(ctx) {
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
       case 'tabelaDoc.pincel': return pincel; /* v0.6.123 */
       case 'tabelaDoc.desenhar': return lapis; /* v0.6.125 */
+      case 'valor.alturaImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.valor('altura') : ''; /* v0.6.131 */
+      case 'valor.larguraImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.valor('largura') : '';
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
       case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
       case 'cabecalho.primeira': return !!ctx.cabRod && ctx.cabRod.temPrimeira(); /* v0.6.128 */

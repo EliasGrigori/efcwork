@@ -151,6 +151,9 @@ export const NUMEROS_FAIXA = {
   /* v0.6.126: Cabeçalho e Rodapé › Posição */
   distCabDoc: { nome: 'Distância do cabeçalho', rotulo: 'Cabeçalho', cmd: 'cabecalho.distCab', valor: 'valor.distCabDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do cabeçalho|Do alto da folha até o cabeçalho (em cm).' },
   distRodDoc: { nome: 'Distância do rodapé', rotulo: 'Rodapé', cmd: 'cabecalho.distRod', valor: 'valor.distRodDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do rodapé|Do pé da folha até o rodapé (em cm).' },
+  /* v0.6.131: Formato da Imagem › Tamanho (a proporção fica travada, como no Word) */
+  alturaImgDoc: { nome: 'Altura da imagem', rotulo: 'Altura', cmd: 'imagemDoc.altura', valor: 'valor.alturaImgDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0.2, max: 55, dica: 'Altura|A altura da imagem (em cm); a largura acompanha.' },
+  larguraImgDoc: { nome: 'Largura da imagem', rotulo: 'Largura', cmd: 'imagemDoc.largura', valor: 'valor.larguraImgDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0.2, max: 55, dica: 'Largura|A largura da imagem (em cm); a altura acompanha.' },
   /* v0.6.118: Layout da Tabela › Tamanho da Célula */
   alturaLinhaDoc: { nome: 'Altura da linha', rotulo: 'Altura', cmd: 'tabelaDoc.altura', valor: 'valor.alturaLinhaDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 55, dica: 'Altura|A altura mínima das linhas escolhidas (em cm; 0 volta ao automático).' },
   larguraColDoc: { nome: 'Largura da coluna', rotulo: 'Largura', cmd: 'tabelaDoc.largura', valor: 'valor.larguraColDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0.1, max: 55, dica: 'Largura|A largura das colunas escolhidas (em cm).' },
