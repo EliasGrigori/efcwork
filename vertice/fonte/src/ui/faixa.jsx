@@ -110,7 +110,7 @@ const FAIXAS = {
         [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], ['menu', 'niveisDoc'], '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]], janela: 'formatar.paragrafo' },
       { nome: 'Estilos', itens: [['gm', 'estilosDoc']] },
-      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', 'editar.selecionarTudo']]] }] }, /* v0.6.107 */
+      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', ['menu', 'selecionarDoc']]]] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção) */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc']] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas */
@@ -119,7 +119,7 @@ const FAIXAS = {
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
-      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida) */
+      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
       ...GRUPOS_EXIBIR] },

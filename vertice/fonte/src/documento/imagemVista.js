@@ -50,6 +50,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
   const angulo = (ev) => { const r = caixa.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let g = Math.atan2(ev.clientX - cx, cy - ev.clientY) * 180 / Math.PI; g = (g + 360) % 360; return ev.shiftKey ? Math.round(g / 15) * 15 % 360 : Math.round(g); };
   caixa.addEventListener('pointerdown', (ev) => {
     if (!ed.podeEditar() || ev.button > 0) return;
+    if ((ev.ctrlKey || ev.shiftKey) && ed.alternar && !ev.target.closest('[data-alca]')) { ev.preventDefault(); ev.stopPropagation(); ed.alternar(getPos()); return; } /* v0.6.135: escolher vários */
     const h = ev.target.closest('[data-alca]'), sel = caixa.classList.contains('sel');
     if (corte) { if (h && h.hasAttribute('data-corte')) { iniciarCorte(ev, h.getAttribute('data-corte')); } return; }
     if (!h && !(sel && caixa.classList.contains('dc-flutuante'))) return;
@@ -137,7 +138,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     dom,
     selectNode: () => { if (ed.podeEditar()) caixa.classList.add('sel'); },
     deselectNode: () => { if (corte) fecharCorte(true); caixa.classList.remove('sel'); },
-    stopEvent: (ev) => !!(ev.target && ev.target.closest && ((forma && ev.type === 'dblclick') || ev.target.closest('[data-alca]') || (corte && ev.target.closest('.dc-img-sel')) || (/^(pointer|mouse)/.test(ev.type) && caixa.classList.contains('sel') && caixa.classList.contains('dc-flutuante') && ev.target.closest('.dc-img-sel')))),
+    stopEvent: (ev) => !!(ev.target && ev.target.closest && ((/^(pointer|mouse)/.test(ev.type) && (ev.ctrlKey || ev.shiftKey)) || (forma && ev.type === 'dblclick') || ev.target.closest('[data-alca]') || (corte && ev.target.closest('.dc-img-sel')) || (/^(pointer|mouse)/.test(ev.type) && caixa.classList.contains('sel') && caixa.classList.contains('dc-flutuante') && ev.target.closest('.dc-img-sel')))),
     ignoreMutation: () => true,
   };
 }

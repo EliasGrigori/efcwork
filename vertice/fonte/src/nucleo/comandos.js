@@ -16,6 +16,7 @@ const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
+const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
 const V6131 = 'v0.6.131'; /* 0.7.3a: Imagens e Formato da Imagem */
@@ -210,6 +211,11 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  /* v0.6.135 (0.7.3e): Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
+  C('editar.selecionarObjetos', 'Selecionar Objetos', 'n:selecionarObj', { sin: ['escolher várias formas', 'laço', 'selecionar imagens', 'escolher imagem atrás do texto'], chega: V6135, mods: ['docx'] }),
+  C('objetos.painel', 'Painel de Seleção', 'n:painelSel', { sin: ['lista de formas', 'ocultar imagem', 'mostrar imagem', 'nome da forma', 'ordem das formas'], chega: V6135, mods: ['docx'] }),
+  C('objetos.alinhar', 'Alinhar', 'n:alinharObj', { sin: ['alinhar formas', 'distribuir', 'centralizar imagem', 'alinhar à página'], chega: V6135, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('objetos.agrupar', 'Agrupar', 'n:agruparObj', { sin: ['juntar formas', 'desagrupar', 'grupo'], chega: V6135, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; aba Formato da Forma */
   C('inserir.formaDoc', 'Formas', 'n:formasDoc', { sin: ['desenhar forma', 'retângulo', 'círculo', 'seta', 'linha', 'fluxograma', 'estrela', 'balão', 'texto explicativo'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.caixaTexto', 'Caixa de Texto', 'n:caixaTexto', { sin: ['quadro de texto', 'citação', 'destaque', 'barra lateral', 'caixa de aviso'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
