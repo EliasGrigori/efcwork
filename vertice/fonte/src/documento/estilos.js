@@ -14,9 +14,10 @@ export const familiaCss = (f) => [f, GEMEAS[f], 'Liberation Sans', 'Arial', 'san
 /* v0.6.109: a altura de linha de cada trecho segue a regra do parágrafo (múltiplos da linha simples da fonte do trecho, ou exata).
    O parágrafo guarda a regra em duas variáveis de CSS; o trecho de letra diferente calcula a dele com a razão da fonte. */
 export function varsLinha(f) {
-  if (f.linha && f.linha.tipo === 'exata') return { '--dc-lhm': '0', '--dc-lhx': f.linha.pt + 'pt' };
-  if (f.linha && f.linha.tipo === 'auto') return { '--dc-lhm': String(f.linha.mult), '--dc-lhx': '0pt' };
-  return { '--dc-lhm': '1', '--dc-lhx': '0pt' };
+  const rec = { '--dc-esq': (f.esq || 0) + 'pt', '--dc-dir': (f.dir || 0) + 'pt' }; /* v0.6.133: a imagem flutuante conta a partir da margem, não do recuo */
+  if (f.linha && f.linha.tipo === 'exata') return { '--dc-lhm': '0', '--dc-lhx': f.linha.pt + 'pt', ...rec };
+  if (f.linha && f.linha.tipo === 'auto') return { '--dc-lhm': String(f.linha.mult), '--dc-lhx': '0pt', ...rec };
+  return { '--dc-lhm': '1', '--dc-lhx': '0pt', ...rec };
 }
 export const lhTrechoCss = (razao) => `calc(var(--dc-lhm, 1) * ${razao.toFixed(4)} * 1em + var(--dc-lhx, 0pt))`;
 

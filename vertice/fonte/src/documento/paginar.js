@@ -11,6 +11,7 @@ import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 
 const PX = 4 / 3;
+const RE_FLUT = /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/; /* v0.6.133: imagem com o texto em volta */
 const alturaNormal = new Map();
 /** altura de uma linha "simples" da fonte (o que o Word chama de espaçamento 1,0), em pt */
 export function linhaSimples(doc, fonte, pt) {
@@ -41,7 +42,7 @@ function estiloTrecho(el, r) {
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
-export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null) {
+export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
   const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
   const vazio = !p.itens.some((it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n'));
   const r = vazio && pr.rMarca ? pr.rMarca : pr.r; /* v0.6.109: parágrafo vazio tem a altura da marca ¶ */
@@ -52,7 +53,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   const proprio = !vazio && pr.rMarca && p.itens.every((it) => it.tipo !== 'texto' || !it.texto || (() => { const rr = E.trecho(r, it.rPr); return rr.fonte !== r.fonte || rr.pt !== r.pt; })());
   const rl = proprio ? pr.rMarca : r;
   const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
-  el.style.cssText = `margin:0;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
+  el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
   if (proprio) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
@@ -73,7 +74,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
       if (rr.fonte !== rl.fonte || rr.pt !== rl.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
       el.appendChild(s); continue;
     }
-    const des = elementoDoDesenho(doc, it.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* v0.6.109: flutuante não ocupa lugar na linha; v0.6.121: caixa de texto */
+    const des = elementoDoDesenho(doc, it.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel: yRelDe ? yRelDe(it.bruto) : null }); /* v0.6.109: flutuante não ocupa lugar na linha; v0.6.121: caixa de texto */
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
@@ -148,19 +149,37 @@ export function posDaLinha(doc, el, topo) {
 /** mede todos os blocos com a largura do corpo da página.
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
 export function medir(doc, corpo, E, pag, opcoes = {}) {
-  const { cache = null, textos = false, imagem = null } = opcoes;
+  const { cache = null, textos = false, imagem = null, yRel = null } = opcoes;
   const largura = pag.largura - pag.esq - pag.dir;
   const caixa = doc.createElement('div');
   caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`;
   doc.body.appendChild(caixa);
   if (E.zerar) E.zerar();
+  /* v0.6.133 (0.7.3c): a imagem com o texto em volta (float) muda as linhas dos parágrafos seguintes: enquanto ela não acaba, os
+     parágrafos são medidos em sequência (sem o guardado) e com o espaço entre eles */
+  let fimFlut = -1, ultimo = null, fimFluxo = 0;
+  const topoCaixa = () => caixa.getBoundingClientRect().top;
   const out = corpo.blocos.map((b, i) => {
+    const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
+    const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(it.bruto));
+    const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
+    const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
+    if (r && r.el && r.el.parentNode === caixa) {
+      fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
+      if (temFlut) for (const fl of r.el.querySelectorAll('.dc-flut-fora')) fimFlut = Math.max(fimFlut, fl.getBoundingClientRect().bottom - topoCaixa() + parseFloat(fl.style.marginBottom || 0) * PX);
+    }
+    if (r) ultimo = r;
+    return r;
+  });
+  function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
-      const chave = cache && 't' + b.bruto;
+      const chave = cache && !semGuardado && 't' + b.bruto;
       if (chave && cache.has(chave)) return { ...cache.get(chave), i };
       if (E.fotografar) E.fotografar(b.bruto);
-      const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem }); caixa.appendChild(t);
+      const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem });
+      if (depoisAnterior != null) t.style.marginTop = depoisAnterior + 'pt';
+      caixa.appendChild(t);
       ajustarVerticais(t); /* v0.6.120 (D-93): texto em pé quebra na altura da linha */
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
@@ -170,23 +189,24 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;
-    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, b, E, undefined, imagem, f0));
+    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, b, E, undefined, imagem, f0, yRelDe));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
       const dentro = (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || '';
       const ps = filhos(dentro).filter((x) => x.nome === 'w:p').map((x) => lerParagrafo(dentro, x));
       for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
+    if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     caixa.appendChild(el);
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
     const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
     if (chave) cache.set(chave, m);
     return m;
-  });
+  }
   caixa.remove();
   /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
   for (const m of out) if (m && m.tipo === 'p') m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]);

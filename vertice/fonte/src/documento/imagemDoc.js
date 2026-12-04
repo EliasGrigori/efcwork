@@ -120,3 +120,57 @@ export function desenharAssinatura({ signatario, cargo = '', email = '' }) {
   const src = cv.toDataURL('image/png');
   return { b64: src.slice(src.indexOf(',') + 1), wPt, hPt };
 }
+
+/** v0.6.133 (0.7.3c): Compactar Imagens, como no Word: a resolução pelo tamanho que a imagem ocupa na folha (ppp; 0 = mantém)
+    e, se pedido, apaga as áreas cortadas (o corte vira a figura e o a:srcRect sai). brutos: as imagens escolhidas; url(bruto): a figura.
+    Devolve { partes, brutos, antes, depois } (bytes das figuras mexidas). A figura só troca se ficar menor. */
+export async function compactarImagens(partes, brutos, { ppp = 150, cortadas = true } = {}, url, todos = brutos) {
+  const embed = (x2) => (/r:embed="([^"]+)"/.exec(x2) || [])[1];
+  const rels = texto(partes, RELS);
+  const alvoDe = (id) => { const m = new RegExp(`<Relationship\\b[^>]*\\bId="${id}"[^>]*\\bTarget="([^"]+)"`).exec(rels) || new RegExp(`<Relationship\\b[^>]*\\bTarget="([^"]+)"[^>]*\\bId="${id}"`).exec(rels); return m ? 'word/' + m[1].replace(/^\.\//, '').replace(/^\/word\//, '') : null; };
+  let novas = partes, antes = 0, depois = 0;
+  const saida = [...brutos], feitas = new Map();
+  for (let i = 0; i < brutos.length; i++) {
+    const b = brutos[i], id = (/r:embed="([^"]+)"/.exec(b) || [])[1], nome = id && alvoDe(id), p = nome && novas.find((x) => x.nome === nome && x.b64);
+    if (!p) continue;
+    if (feitas.has(id)) continue; /* a mesma figura já foi compactada (outra imagem que usa a mesma) */
+    const ext = /\.png$/i.test(nome) ? 'png' : /\.jpe?g$/i.test(nome) ? 'jpeg' : null;
+    if (!ext) continue;
+    const src = (/<a:srcRect\b[^>]*>/.exec(b) || [''])[0], frac = (k) => Number((new RegExp(`\\b${k}="(-?\\d+)"`).exec(src) || [])[1] || 0) / 100000;
+    const c = { l: frac('l'), t: frac('t'), r: frac('r'), b: frac('b') }, comCorteAqui = cortadas && (c.l || c.t || c.r || c.b);
+    const ext0 = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(b);
+    if (!ext0) continue;
+    let im;
+    try { im = await abrir(url(b)); } catch { continue; }
+    const W = im.naturalWidth, H = im.naturalHeight;
+    const sx = comCorteAqui ? W * c.l : 0, sy = comCorteAqui ? H * c.t : 0, sw = comCorteAqui ? W * (1 - c.l - c.r) : W, sh = comCorteAqui ? H * (1 - c.t - c.b) : H;
+    /* a parte que aparece mede (extent) polegadas; com o corte mantido, a figura inteira mede mais */
+    const polW = ext0[1] / 914400 / (comCorteAqui ? 1 : Math.max(0.01, 1 - c.l - c.r)), polH = ext0[2] / 914400 / (comCorteAqui ? 1 : Math.max(0.01, 1 - c.t - c.b));
+    const k = ppp > 0 ? Math.min(1, (polW * ppp) / sw, (polH * ppp) / sh) : 1;
+    if (k >= 0.999 && !comCorteAqui) continue;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(sw * k)); cv.height = Math.max(1, Math.round(sh * k));
+    const x = cv.getContext('2d');
+    if (ext === 'jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); }
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    const dados = cv.toDataURL(ext === 'png' ? 'image/png' : 'image/jpeg', 0.85), b64 = dados.slice(dados.indexOf(',') + 1);
+    const t0 = Math.floor(p.b64.length * 3 / 4), t1 = Math.floor(b64.length * 3 / 4);
+    if (t1 >= t0 && !comCorteAqui) continue;
+    antes += t0; depois += t1;
+    const usos = todos.filter((x2) => embed(x2) === id).length, nossos = brutos.filter((x2) => embed(x2) === id).length;
+    const outros = usos > 1 && (usos > nossos || comCorteAqui);
+    const semCorte = (x2) => x2.replace(/<a:srcRect\b[^>]*\/>|<a:srcRect\b[^>]*>[\s\S]*?<\/a:srcRect>/, '');
+    /* a figura nova vai numa parte nova (a tela troca a imagem); a velha sai do pacote se mais nada usa */
+    const r = comMidiaDoc(novas, b64, ext);
+    novas = r.partes;
+    saida[i] = comCorteAqui ? semCorte(comEmbed(b, r.rId)) : comEmbed(b, r.rId);
+    if (!outros && usos <= 1) {
+      const outrosRels = novas.filter((x2) => /_rels\/.*\.rels$/.test(x2.nome) && x2.nome !== RELS && x2.texto && x2.texto.includes(nome.replace(/^word\//, '')));
+      if (!outrosRels.length) {
+        novas = novas.filter((x2) => x2.nome !== nome).map((x2) => (x2.nome === RELS ? { nome: RELS, texto: x2.texto.replace(new RegExp(`<Relationship\\b[^>]*\\bId="${id}"[^>]*/>`), '') } : x2));
+      }
+    }
+  }
+  return { partes: novas, brutos: saida, antes, depois };
+}

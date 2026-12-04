@@ -13,7 +13,8 @@ import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
-import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
+import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx';
+import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -126,6 +127,30 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
   autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
+  /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos de Imagem e Organizar (também em Layout › Organizar), como no Word */
+  correcoesImgDoc: { cmd: 'imagemDoc.correcoes', nome: 'Correções', ic: 'n:correcoes', valor: 'valor.figuraDoc', dica: 'Correções|Deixa a imagem mais clara ou mais escura, com mais ou menos contraste.',
+    topo: (p) => createElement(GaleriaCorrecoes, p), larga: () => 300, itens: [] },
+  corImgDoc: { cmd: 'imagemDoc.cor', nome: 'Cor', ic: 'n:corImagem', valor: 'valor.figuraDoc', dica: 'Cor|Tons de cinza, preto e branco ou desbotada (boa para marca no fundo).',
+    topo: (p) => createElement(GaleriaCor, p), larga: () => 300, itens: [] },
+  transparenciaImgDoc: { cmd: 'imagemDoc.transparencia', nome: 'Transparência', ic: 'n:transparencia', valor: 'valor.figuraDoc', dica: 'Transparência|Deixa a imagem mais clarinha, deixando ver o que está atrás.',
+    topo: (p) => createElement(GaleriaTransparencia, p), larga: () => 300, itens: [] },
+  estilosImgDoc: { cmd: 'imagemDoc.estilo', nome: 'Estilos de Imagem', curto: 'Estilos', ic: 'n:estiloImagem', valor: 'valor.figuraDoc', dica: 'Estilos de Imagem|Moldura, sombra, cantos arredondados ou oval, prontos.',
+    topo: (p) => createElement(GaleriaEstilosImg, p), larga: () => 300, itens: [] },
+  bordaImgDoc: { nome: 'Borda da Imagem', curto: 'Borda', ic: 'n:bordaImagem', dica: 'Borda da Imagem|A cor, a espessura e o traço da linha em volta da imagem.',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'imagemDoc.borda', rotulo: 'Cor da borda', cores: [['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'imagemDoc.borda|nenhuma', nome: 'Sem Contorno' }, { cab: 'Espessura' }, ...[[0.25, '¼ pt'], [0.5, '½ pt'], [0.75, '¾ pt'], [1, '1 pt'], [1.5, '1 ½ pt'], [2.25, '2 ¼ pt'], [3, '3 pt'], [4.5, '4 ½ pt'], [6, '6 pt']].map(([k, n]) => ({ id: 'imagemDoc.borda|peso:' + k, nome: n, classe: 'dc-esp-img' })),
+      { cab: 'Traços' }, ...[['solid', 'Contínuo'], ['dash', 'Tracejado'], ['sysDot', 'Pontilhado'], ['dashDot', 'Traço e ponto'], ['lgDash', 'Traço longo']].map(([k, n]) => ({ id: 'imagemDoc.borda|traco:' + k, nome: n }))] },
+  posicaoImgDoc: { nome: 'Posição', ic: 'n:posicaoObj', valor: 'valor.figuraDoc', dica: 'Posição|Põe a imagem num canto, no meio ou na borda da página, com o texto em volta.',
+    topo: (p) => createElement(GradePosicao, p), larga: () => 236, itens: [{ id: 'imagemDoc.layout', nome: 'Mais Opções de Layout…', ic: 'n:posicaoObj' }] },
+  quebraImgDoc: { nome: 'Quebra de Texto Automática', curto: 'Quebra de Texto', ic: 'n:quebraTexto', valor: 'valor.quebraImgDoc', dica: 'Quebra de Texto|Como o texto fica em volta da imagem: na linha, em volta, em cima e embaixo, atrás ou na frente.',
+    itens: [['inline', 'Alinhado com o Texto', 'qbInline'], ['quadrado', 'Quadrado', 'qbQuadrado'], ['comprimido', 'Comprimido', 'qbComprimido'], ['atraves', 'Através', 'qbAtraves'], ['superior', 'Superior e Inferior', 'qbSuperior'], ['atras', 'Atrás do Texto', 'qbAtras'], ['frente', 'Na Frente do Texto', 'qbFrente']]
+      .map(([k, n, ic]) => ({ id: 'imagemDoc.quebra|' + k, v: k, nome: n, ic: 'n:' + ic })).concat(['-', { id: 'imagemDoc.layout', nome: 'Mais Opções de Layout…', ic: 'n:posicaoObj' }]) },
+  avancarImgDoc: { nome: 'Avançar', ic: 'n:avancar', dica: 'Avançar|Põe a imagem por cima das outras (ou na frente do texto).',
+    itens: [{ id: 'imagemDoc.avancar|avancar', nome: 'Avançar', ic: 'n:avancar' }, { id: 'imagemDoc.avancar|frente', nome: 'Trazer para a Frente', ic: 'n:avancar' }, { id: 'imagemDoc.avancar|frenteTexto', nome: 'Trazer para a Frente do Texto', ic: 'n:qbFrente' }] },
+  recuarImgDoc: { nome: 'Recuar', ic: 'n:recuar', dica: 'Recuar|Põe a imagem por baixo das outras (ou atrás do texto).',
+    itens: [{ id: 'imagemDoc.recuar|recuar', nome: 'Recuar', ic: 'n:recuar' }, { id: 'imagemDoc.recuar|tras', nome: 'Enviar para Trás', ic: 'n:recuar' }, { id: 'imagemDoc.recuar|trasTexto', nome: 'Enviar para Trás do Texto', ic: 'n:qbAtras' }] },
+  girarImgDoc: { nome: 'Girar', ic: 'n:girarObj', dica: 'Girar|Gira 90° ou espelha a imagem. A bolinha em cima da imagem gira à mão (Shift: de 15 em 15°).',
+    itens: [{ id: 'imagemDoc.girar|direita', nome: 'Girar 90° à Direita', ic: 'n:gir90d' }, { id: 'imagemDoc.girar|esquerda', nome: 'Girar 90° à Esquerda', ic: 'n:gir90e' }, { id: 'imagemDoc.girar|vertical', nome: 'Inverter Verticalmente', ic: 'n:invV' }, { id: 'imagemDoc.girar|horizontal', nome: 'Inverter Horizontalmente', ic: 'n:invH' }, '-', { id: 'imagemDoc.layout', nome: 'Mais Opções de Rotação…', ic: 'n:girarObj' }] },
   /* v0.6.126 (0.7.2a): Inserir › Cabeçalho e Rodapé, como no Word */
   cabecalhoDoc: { nome: 'Cabeçalho', ic: 'n:cabecalho', dica: 'Cabeçalho|O texto que se repete no alto de todas as páginas. Duplo clique no alto da folha também abre.',
     itens: [{ id: 'inserir.cabecalho|branco', nome: 'Em branco' }, { id: 'inserir.cabecalho|tres', nome: 'Em branco (três partes)' }, '-', { id: 'cabecalho.editar', nome: 'Editar Cabeçalho' }, { id: 'cabecalho.remover', nome: 'Remover Cabeçalho' }] },

@@ -16,6 +16,7 @@ const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
+const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
 const V6131 = 'v0.6.131'; /* 0.7.3a: Imagens e Formato da Imagem */
 const V6130 = 'v0.6.130'; /* 0.7.2d: Marca d'água */
 const V6129 = 'v0.6.129'; /* 0.7.2c: Páginas Pares e Ímpares Diferentes */
@@ -208,6 +209,20 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos, Organizar e Tamanho; Layout › Organizar */
+  C('imagemDoc.correcoes', 'Correções', 'n:correcoes', { sin: ['brilho', 'contraste', 'clarear imagem', 'escurecer imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.cor', 'Cor', 'n:corImagem', { sin: ['tons de cinza', 'preto e branco', 'desbotar', 'recolorir'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.transparencia', 'Transparência', 'n:transparencia', { sin: ['imagem transparente', 'opacidade'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.compactar', 'Compactar Imagens', 'n:compactar', { sin: ['diminuir o arquivo', 'reduzir imagem', 'resolução da imagem', 'arquivo pesado'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.estilo', 'Estilos de Imagem', 'n:estiloImagem', { sin: ['moldura', 'sombra na imagem', 'imagem redonda', 'cantos arredondados'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.borda', 'Borda da Imagem', 'n:bordaImagem', { sin: ['contorno da imagem', 'moldura da imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.posicao', 'Posição', 'n:posicaoObj', { sin: ['posição da imagem', 'imagem no canto', 'centralizar imagem na página'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.quebra', 'Quebra de Texto Automática', 'n:quebraTexto', { sin: ['texto em volta da imagem', 'atrás do texto', 'na frente do texto', 'imagem flutuante', 'quadrado'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.avancar', 'Avançar', 'n:avancar', { sin: ['trazer para a frente', 'ordem da imagem', 'por cima'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.recuar', 'Recuar', 'n:recuar', { sin: ['enviar para trás', 'ordem da imagem', 'por baixo'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.girar', 'Girar', 'n:girarObj', { sin: ['rodar imagem', 'virar imagem', 'espelhar', 'inverter imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.cortar', 'Cortar', 'n:cortar', { sin: ['recortar imagem', 'aparar imagem', 'tirar a borda da foto'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.layout', 'Mais Opções de Layout', 'n:posicaoObj', { sin: ['posição exata da imagem', 'distância do texto', 'rotação da imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('inserir.simbolo', 'Símbolo', 'n:simbolo', { sin: ['grau', 'caractere especial', 'mais ou menos', 'seta', 'ômega', 'travessão'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.132 */
   C('inserir.maisSimbolos', 'Mais Símbolos', 'n:simbolo', { sin: ['espaço não separável', 'hífen não separável', 'hífen opcional', 'caracteres especiais'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.dataHora', 'Data e Hora', 'n:dataHora', { sin: ['data de hoje', 'hora', 'data atual', 'data automática'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),

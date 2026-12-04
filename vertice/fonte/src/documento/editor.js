@@ -21,7 +21,8 @@ import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js'
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho, ehImagemEditavel } from './desenhoDoc.js';
-import { vistaDaImagem, criarImagens, imagemSelecionada } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
+import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
+import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js'; /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
@@ -106,6 +107,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     cacheMedidas.clear();
     geo++;
     Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo, primeira, numeracao, pares });
+    definirGeometriaFig({ largura, esq: pag.esq, dir: pag.dir, cima: pag.cima, baixo: pag.baixo, larguraPag: pag.largura, alturaPag: pag.altura, cab: pag.cab }); /* v0.6.133 */
   }
   const sect0 = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
   medirFolha(sect0 ? sect0.bruto : '');
@@ -113,13 +115,39 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* ---------- paginação viva ---------- */
   const chave = new PluginKey('folhas');
   let ultimoResultado = { folhas: [[]], n: 1 };
+  let yRelAtual = new Map();
+  const mesmoMapa = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.has(k) && Math.abs(b.get(k) - v) < 0.05);
+  /** onde fica cada parágrafo com imagem presa à folha: a distância (pt) do alto do parágrafo ao alto da imagem */
+  function yRelDasFolhas(corpo, folhas) {
+    const r = new Map(), ondeEsta = new Map();
+    folhas.forEach((fl) => fl.forEach((pd) => { if (pd.de === 0 && !ondeEsta.has(pd.bloco)) ondeEsta.set(pd.bloco, topo + pd.y); }));
+    corpo.blocos.forEach((b, i) => {
+      if (b.tipo !== 'p' || !ondeEsta.has(i)) return;
+      for (const it of b.itens) {
+        if (!it.bruto || !/<wp:anchor\b/.test(it.bruto)) continue;
+        const f = lerFigura(it.bruto);
+        if (!f || !f.flut) continue;
+        const y = yDaFigura(f);
+        if (y.de === 'folha') r.set(i + '|' + it.bruto, Math.round((y.y - ondeEsta.get(i)) * 100) / 100);
+      }
+    });
+    return r;
+  }
   function calcular(pmDoc) {
     const s = sectPos(pmDoc), sb = s ? s.node.attrs.bruto : '';
     if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
-    const medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo });
+    let medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yRelAtual });
     if (cacheMedidas.size > 4000) cacheMedidas.clear();
-    const folhas = paginar(medidas, alturaCorpo, regras);
+    let folhas = paginar(medidas, alturaCorpo, regras);
+    /* v0.6.133 (0.7.3c): imagem presa à folha (ou à margem): o alto dela vira distância do parágrafo da âncora; se mudou e a imagem
+       empurra o texto (Quadrado, Comprimido, Através, Superior e Inferior), mede de novo uma vez */
+    const yRel = yRelDasFolhas(corpo, folhas);
+    if (!mesmoMapa(yRel, yRelAtual)) {
+      const empurra = [...yRel.keys()].some((k) => /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
+      yRelAtual = yRel;
+      if (empurra) { medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel }); folhas = paginar(medidas, alturaCorpo, regras); }
+    }
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
     const decos = [];
     /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
@@ -173,6 +201,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         }
       });
     });
+    /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
+    if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
     ultimoResultado = { folhas, n: folhas.length, medidas };
     return DecorationSet.create(pmDoc, decos);
   }
@@ -200,9 +230,13 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       desenhar(decos);
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
     },
-    ilhaInline: (node, v, getPos) => {
-      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto */
-      if (des && des.tagName === 'IMG' && ehImagemEditavel(node.attrs.bruto)) return vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura }); /* v0.6.131: alças */
+    ilhaInline: (node, v, getPos, decos) => {
+      const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
+      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
+      if (des && (des.tagName === 'IMG' || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
+        const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura });
+        return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
+      }
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
@@ -252,7 +286,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     editable: () => podeEditar(),
     handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev),
     handleClick: (v, pos, ev) => cmds.frase(pos, ev), /* v0.6.108: Ctrl+clique escolhe a frase */
-    handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev), pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
+    handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev) || cliqueAtras(v, ev), /* v0.6.133: a imagem atrás do texto */ pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
     dispatchTransaction(tr) {
       const novo = view.state.apply(tr);
@@ -527,6 +561,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
+    simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),
     porParagrafo: (m) => cmds.porParagrafo(m),

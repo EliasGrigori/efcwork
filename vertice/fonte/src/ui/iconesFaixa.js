@@ -8,6 +8,29 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  correcoes: '<circle cx="12" cy="12" r="4"/><path class="t" d="M12 8a4 4 0 0 1 0 8z"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/>', /* v0.6.133 (0.7.3c) */
+  corImagem: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path class="t" d="M12 5.5h6.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H12z"/><path d="M6 15.5l2.5-3 2 2"/>', /* v0.6.133 (0.7.3c) */
+  transparencia: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path class="t" d="M3.5 8H8v4.5H3.5zM8 3.5h4.5V8H8zM12.5 8H17v4.5h-4.5zM8 12.5h4.5V17H8zM17 12.5h3.5V17H17zM12.5 17H17v3.5h-4.5zM3.5 17H8v3.5H5.5a2 2 0 0 1-2-2zM17 3.5h1.5a2 2 0 0 1 2 2V8H17z"/>', /* v0.6.133 (0.7.3c) */
+  compactar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 14.5l2-2 1.5 1.5 1.5-1.5 1 1"/><path class="t" d="M3.5 3.5L7 7M3.5 7V3.5H7M20.5 3.5L17 7M17 3.5h3.5V7M3.5 20.5L7 17M3.5 17v3.5H7M20.5 20.5L17 17M17 20.5h3.5V17"/>', /* v0.6.133 (0.7.3c) */
+  estiloImagem: '<rect x="3.5" y="3.5" width="14" height="14" rx="2"/><path class="t" d="M17.5 7.5h1.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9A1.5 1.5 0 0 1 7.5 19v-1.5"/><path d="M6 14l3-3 2 2 2-2.5 2.5 3"/>', /* v0.6.133 (0.7.3c) */
+  bordaImagem: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect class="t" x="7" y="7" width="10" height="10" rx="1"/><path d="M8.5 15l2-2 1.5 1.5 1.5-1.5 1.5 1.5"/>', /* v0.6.133 (0.7.3c) */
+  posicaoObj: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><rect class="t" x="7" y="6" width="5" height="5" rx="1"/><path d="M14 7h3M14 9.5h3M7 13.5h10M7 16.5h10"/>', /* v0.6.133 (0.7.3c) */
+  quebraTexto: '<rect class="t" x="8.5" y="8" width="7" height="8" rx="1"/><path d="M3.5 4.5h17M3.5 8h3M17.5 8h3M3.5 12h3M17.5 12h3M3.5 16h3M17.5 16h3M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
+  avancar: '<path d="M9.5 14.5H5A1.5 1.5 0 0 1 3.5 13V5A1.5 1.5 0 0 1 5 3.5h8A1.5 1.5 0 0 1 14.5 5v4.5"/><rect class="t" x="9.5" y="9.5" width="11" height="11" rx="1.5"/>', /* v0.6.133 (0.7.3c) */
+  recuar: '<rect class="t" x="3.5" y="3.5" width="11" height="11" rx="1.5"/><rect x="9.5" y="9.5" width="11" height="11" rx="1.5"/>', /* v0.6.133 (0.7.3c) */
+  girarObj: '<path d="M5.2 13.5A7 7 0 1 0 7 7.1"/><path d="M7.5 3v4.3H3.2"/><rect class="t" x="9.5" y="9.5" width="5" height="5" rx="1"/>', /* v0.6.133 (0.7.3c) */
+  cortar: '<rect class="t" x="7" y="7" width="10" height="10"/><path d="M7 3.5V17h13.5M3.5 7H17v13.5"/>', /* v0.6.133 (0.7.3c) */
+  qbInline: '<path d="M3.5 6h17M3.5 18h17M3.5 12h4M16.5 12h4"/><rect class="t" x="9" y="9.5" width="6" height="5" rx="1"/>', /* v0.6.133 (0.7.3c) */
+  qbQuadrado: '<rect class="t" x="8.5" y="8" width="7" height="8" rx="1"/><path d="M3.5 4.5h17M3.5 8h3M17.5 8h3M3.5 12h3M17.5 12h3M3.5 16h3M17.5 16h3M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
+  qbComprimido: '<circle class="t" cx="12" cy="12" r="4"/><path d="M3.5 4.5h17M3.5 8h4.5M16 8h4.5M3.5 12h3.5M17 12h3.5M3.5 16h4.5M16 16h4.5M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
+  qbAtraves: '<path class="t" d="M12 7l4.5 5-4.5 5-4.5-5z"/><path d="M3.5 4.5h17M3.5 8h6M14.5 8h6M3.5 12h3M17 12h3.5M3.5 16h6M14.5 16h6M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
+  qbSuperior: '<rect class="t" x="8" y="8" width="8" height="8" rx="1"/><path d="M3.5 4.5h17M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
+  qbAtras: '<rect class="t" x="7" y="5.5" width="10" height="13" rx="1"/><path d="M3.5 7.5h17M3.5 11h17M3.5 14.5h17M3.5 18h17"/>', /* v0.6.133 (0.7.3c) */
+  qbFrente: '<path d="M3.5 7.5h3M17.5 7.5h3M3.5 11h3M17.5 11h3M3.5 14.5h3M17.5 14.5h3M3.5 18h3M17.5 18h3"/><rect class="t" x="7" y="5.5" width="10" height="13" rx="1"/>', /* v0.6.133 (0.7.3c) */
+  gir90d: '<rect class="t" x="4.5" y="9.5" width="9" height="10" rx="1"/><path d="M11 5.5a7 7 0 0 1 8.5 5"/><path d="M17.3 9.3l2.2 1.7 1.7-2.2"/>', /* v0.6.133 (0.7.3c) */
+  gir90e: '<rect class="t" x="10.5" y="9.5" width="9" height="10" rx="1"/><path d="M13 5.5a7 7 0 0 0-8.5 5"/><path d="M6.7 9.3l-2.2 1.7-1.7-2.2"/>', /* v0.6.133 (0.7.3c) */
+  invV: '<path class="t" d="M5 10.5L12 4l7 6.5z"/><path d="M5 13.5L12 20l7-6.5z"/><path d="M3 12h18" stroke-dasharray="2 2"/>', /* v0.6.133 (0.7.3c) */
+  invH: '<path class="t" d="M10.5 5L4 12l6.5 7z"/><path d="M13.5 5L20 12l-6.5 7z"/><path d="M12 3v18" stroke-dasharray="2 2"/>', /* v0.6.133 (0.7.3c) */
   cabecalho: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 7h9M7.5 9.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>', /* v0.6.126: a folha com o texto no alto */
   rodape: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M7.5 15h9M7.5 17.5h6"/><path d="M4.5 12h15" stroke-dasharray="2 2"/>',
   numeroPagina: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path class="t" d="M11 14.5l1.5-1v5"/><path d="M10.5 18.5h3.5"/>',
@@ -369,7 +392,7 @@ export const MAPA = {
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'tabelaDoc.pincel': 'pincelBordas', 'tabelaDoc.linhasGrade': 'linhasGrade', /* v0.6.123 */
-  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', 'cabecalho.primeira': 'primeiraPagina', 'cabecalho.paresImpares': 'paresImpares', 'design.marca': 'marcaDagua', 'imagemDoc.alterar': 'trocarImagem', 'imagemDoc.redefinir': 'redefinirImagem', 'imagemDoc.textoAlt': 'textoAlt', 'inserir.maisSimbolos': 'simbolo', 'inserir.dataHora': 'dataHora', 'design.marcaPersonalizada': 'marcaDagua', 'design.removerMarca': 'marcaDagua', /* v0.6.126; v0.6.128; v0.6.129 */
+  'inserir.cabecalho': 'cabecalho', 'inserir.rodape': 'rodape', 'inserir.numeroPagina': 'numeroPagina', 'cabecalho.fechar': 'fecharCabRod', 'cabecalho.irCabecalho': 'irCabecalho', 'cabecalho.irRodape': 'irRodape', 'cabecalho.primeira': 'primeiraPagina', 'cabecalho.paresImpares': 'paresImpares', 'design.marca': 'marcaDagua', 'imagemDoc.alterar': 'trocarImagem', 'imagemDoc.redefinir': 'redefinirImagem', 'imagemDoc.textoAlt': 'textoAlt', 'imagemDoc.correcoes': 'correcoes', 'imagemDoc.cor': 'corImagem', 'imagemDoc.transparencia': 'transparencia', 'imagemDoc.compactar': 'compactar', 'imagemDoc.estilo': 'estiloImagem', 'imagemDoc.borda': 'bordaImagem', 'imagemDoc.posicao': 'posicaoObj', 'imagemDoc.quebra': 'quebraTexto', 'imagemDoc.avancar': 'avancar', 'imagemDoc.recuar': 'recuar', 'imagemDoc.girar': 'girarObj', 'imagemDoc.cortar': 'cortar', 'imagemDoc.layout': 'posicaoObj', /* v0.6.133 */ 'inserir.maisSimbolos': 'simbolo', 'inserir.dataHora': 'dataHora', 'design.marcaPersonalizada': 'marcaDagua', 'design.removerMarca': 'marcaDagua', /* v0.6.126; v0.6.128; v0.6.129 */
   'tabelaDoc.desenhar': 'lapisTabela', 'tabelaDoc.borracha': 'borracha', /* v0.6.125 */
   'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
@@ -424,4 +447,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['tabelaRapida', 'estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['qbInline', 'qbQuadrado', 'qbComprimido', 'qbAtraves', 'qbSuperior', 'qbAtras', 'qbFrente', 'gir90d', 'gir90e', 'invV', 'invH', 'avancar', 'recuar', 'posicaoObj', 'tabelaRapida', 'estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

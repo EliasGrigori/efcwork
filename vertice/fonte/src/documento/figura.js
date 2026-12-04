@@ -1,0 +1,156 @@
+/* Vértice Docs · Documento (v0.6.133, 0.7.3c): a imagem como o Word guarda (wp:inline ou wp:anchor) lida para desenhar:
+   quebra de texto, posição, ordem (relativeHeight), girar e espelhar (a:xfrm), corte (a:srcRect), cores (a:lum, a:grayscl,
+   a:biLevel, a:alphaModFix), borda (a:ln), forma (a:prstGeom) e sombra (a:outerShdw). Só lê e monta o CSS: mudar o XML fica
+   em imagemAjustes.js, que carrega só ao usar. */
+const EMU = 12700;
+const num = (re, s, pad = 0) => { const m = re.exec(s || ''); return m ? Number(m[1]) : pad; };
+
+/** a geometria da folha, para posições presas à página ou à margem (o editor atualiza ao medir a folha) */
+const G = { largura: 425.2, esq: 85.05, dir: 85.05, cima: 70.85, baixo: 70.85, larguraPag: 595.3, alturaPag: 841.9 };
+export const definirGeometriaFig = (g) => Object.assign(G, g);
+export const geometriaFig = () => G;
+
+const QUEBRAS = { wrapSquare: 'quadrado', wrapTight: 'comprimido', wrapThrough: 'atraves', wrapTopAndBottom: 'superior' };
+export const QUEBRA_FLUTUA = new Set(['quadrado', 'comprimido', 'atraves', 'superior']);
+
+function eixo(bruto, nome) {
+  const m = new RegExp(`<wp:position${nome} relativeFrom="(\\w+)">\\s*(?:<wp:posOffset>(-?\\d+)</wp:posOffset>|<wp:align>(\\w+)</wp:align>)`).exec(bruto);
+  return m ? { de: m[1], off: m[2] != null ? Number(m[2]) / EMU : null, alin: m[3] || null } : { de: nome === 'H' ? 'column' : 'paragraph', off: 0, alin: null };
+}
+
+/** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
+export function lerFigura(bruto) {
+  if (!bruto || !/<pic:pic\b/.test(bruto)) return null;
+  const anc = /<wp:anchor\b([^>]*)>/.exec(bruto);
+  const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
+  const spPr = (/<pic:spPr\b[\s\S]*?<\/pic:spPr>/.exec(bruto) || [''])[0];
+  const xfrm = (/<a:xfrm\b[^>]*>/.exec(spPr) || [''])[0];
+  const blip = (/<a:blip\b[^>]*\/>|<a:blip\b[^>]*>[\s\S]*?<\/a:blip>/.exec(bruto) || [''])[0];
+  const src = (/<a:srcRect\b[^>]*>/.exec(bruto) || [''])[0];
+  const ln = (/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/.exec(spPr) || [''])[0];
+  const f = {
+    flut: !!anc,
+    w: ext ? ext[1] / EMU : 0, h: ext ? ext[2] / EMU : 0,
+    rot: num(/\brot="(-?\d+)"/, xfrm) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
+    corte: { l: num(/\bl="(-?\d+)"/, src) / 100000, t: num(/\bt="(-?\d+)"/, src) / 100000, r: num(/\br="(-?\d+)"/, src) / 100000, b: num(/\bb="(-?\d+)"/, src) / 100000 },
+    brilho: num(/<a:lum\b[^>]*bright="(-?\d+)"/, blip) / 100000, contraste: num(/<a:lum\b[^>]*contrast="(-?\d+)"/, blip) / 100000,
+    cinza: /<a:grayscl\b/.test(blip), pb: /<a:biLevel\b/.test(blip),
+    alfa: /<a:alphaModFix\b/.test(blip) ? num(/<a:alphaModFix\b[^>]*amt="(\d+)"/, blip, 100000) / 100000 : 1,
+    forma: (/<a:prstGeom prst="(\w+)"/.exec(spPr) || [])[1] || 'rect',
+    sombra: /<a:outerShdw\b/.test(spPr),
+    borda: null,
+  };
+  f.desbotado = Math.abs(f.brilho - 0.7) < 0.01 && Math.abs(f.contraste + 0.7) < 0.01;
+  if (ln && !/<a:noFill\/>/.test(ln) && /<a:solidFill>/.test(ln)) {
+    f.borda = { w: num(/<a:ln\b[^>]*\bw="(\d+)"/, ln, 9525) / EMU, cor: '#' + ((/<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(ln) || [])[1] || '000000'),
+      traco: (/<a:prstDash val="(\w+)"/.exec(ln) || [])[1] || 'solid', dupla: /cmpd="dbl"/.test(ln) };
+  }
+  if (anc) {
+    const a = anc[1];
+    const q = (/<wp:(wrapSquare|wrapTight|wrapThrough|wrapTopAndBottom|wrapNone)\b/.exec(bruto) || [])[1] || 'wrapNone';
+    f.atras = /behindDoc="1"/.test(a);
+    f.quebra = q === 'wrapNone' ? (f.atras ? 'atras' : 'frente') : QUEBRAS[q];
+    f.z = num(/relativeHeight="(\d+)"/, a, 251658240);
+    f.dist = { t: num(/distT="(\d+)"/, a) / EMU, b: num(/distB="(\d+)"/, a) / EMU, l: num(/distL="(\d+)"/, a) / EMU, r: num(/distR="(\d+)"/, a) / EMU };
+    f.lado = (/wrapText="(\w+)"/.exec(bruto) || [])[1] || 'bothSides';
+    f.H = eixo(bruto, 'H'); f.V = eixo(bruto, 'V');
+  } else f.quebra = 'inline';
+  return f;
+}
+
+/** a posição horizontal na coluna (pt, da margem esquerda) */
+export function xNaColuna(f) {
+  const { H, w } = f, col = G.largura;
+  const base = { page: -G.esq, leftMargin: -G.esq, rightMargin: col, margin: 0, column: 0, character: 0, insideMargin: -G.esq, outsideMargin: col }[H.de] ?? 0;
+  const largura = { page: G.larguraPag, leftMargin: G.esq, rightMargin: G.dir, insideMargin: G.esq, outsideMargin: G.dir }[H.de] ?? col;
+  if (H.alin) return base + (H.alin === 'center' ? (largura - w) / 2 : H.alin === 'right' || H.alin === 'outside' ? largura - w : 0);
+  return base + (H.off || 0);
+}
+
+/** a posição vertical: { de: 'paragrafo', y } (pt do alto do parágrafo) ou { de: 'folha', y } (pt do alto da folha) */
+export function yDaFigura(f) {
+  const { V, h } = f;
+  if (V.de === 'paragraph' || V.de === 'line') return { de: 'paragrafo', y: V.alin ? 0 : V.off || 0 };
+  const corpo = G.alturaPag - G.cima - G.baixo;
+  const [base, alt] = { page: [0, G.alturaPag], margin: [G.cima, corpo], topMargin: [0, G.cima], bottomMargin: [G.alturaPag - G.baixo, G.baixo], insideMargin: [G.cima, corpo], outsideMargin: [G.cima, corpo] }[V.de] || [G.cima, corpo];
+  if (V.alin) return { de: 'folha', y: base + (V.alin === 'center' ? (alt - h) / 2 : V.alin === 'bottom' || V.alin === 'outside' ? alt - h : 0) };
+  return { de: 'folha', y: base + (V.off || 0) };
+}
+
+/** o CSS da figura: tamanho, corte, cores, borda, forma, sombra, girar e espelhar */
+export function cssDaFigura(f, w = f.w, h = f.h) {
+  const c = f.corte, partes = [`width:${w}pt`, `height:${h}pt`];
+  if (c.l || c.t || c.r || c.b) partes.push(`object-fit:fill;object-view-box:inset(${c.t * 100}% ${c.r * 100}% ${c.b * 100}% ${c.l * 100}%)`);
+  const filtro = [];
+  if (f.cinza) filtro.push('grayscale(1)');
+  if (f.pb) filtro.push('grayscale(1)', 'contrast(100)');
+  if (f.desbotado) filtro.push('brightness(1.45)', 'contrast(.3)');
+  else {
+    if (f.brilho) filtro.push(`brightness(${(1 + f.brilho).toFixed(3)})`);
+    if (f.contraste) filtro.push(`contrast(${(1 + f.contraste).toFixed(3)})`);
+  }
+  if (filtro.length) partes.push('filter:' + filtro.join(' '));
+  if (f.alfa < 1) partes.push(`opacity:${f.alfa.toFixed(3)}`);
+  if (f.forma === 'ellipse') partes.push('border-radius:50%');
+  else if (f.forma === 'roundRect') partes.push(`border-radius:${(Math.min(w, h) * 0.1667).toFixed(2)}pt`);
+  if (f.borda) {
+    const e = Math.max(0.25, f.borda.w), estilo = f.borda.dupla ? 'double' : { dash: 'dashed', lgDash: 'dashed', sysDash: 'dashed', dot: 'dotted', sysDot: 'dotted', dashDot: 'dashed', lgDashDot: 'dashed' }[f.borda.traco] || 'solid';
+    partes.push(`outline:${f.borda.dupla ? Math.max(e, 3) : e}pt ${estilo} ${f.borda.cor};outline-offset:${-(f.borda.dupla ? Math.max(e, 3) : e) / 2}pt`);
+  }
+  if (f.sombra) partes.push('box-shadow:2pt 3pt 6pt rgba(0,0,0,.35)');
+  const tr = [];
+  if (f.rot) tr.push(`rotate(${f.rot}deg)`);
+  if (f.flipH || f.flipV) tr.push(`scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})`);
+  if (tr.length) partes.push('transform:' + tr.join(' '));
+  return partes.join(';');
+}
+
+/** z-index na folha: na frente do texto pela ordem do Word; atrás do texto, abaixo dele (a .dc-texto isola as camadas) */
+export const zDaFigura = (f) => (f.atras ? -Math.max(1, 2000000000 - Math.min(f.z, 1999999999)) : Math.max(1, Math.min(f.z, 2000000000)));
+
+/* ---- mudanças pequenas que as alças fazem na hora (arrastar, girar, cortar); o resto fica em imagemAjustes.js ---- */
+/** troca (ou põe) atributos no a:xfrm da figura (pic:spPr); valor null tira o atributo */
+export function comXfrm(bruto, attrs) {
+  const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto) || [0, 0, 0];
+  return bruto.replace(/<pic:spPr\b([^>]*?)\/>|<pic:spPr\b([^>]*)>([\s\S]*?)<\/pic:spPr>/, (m, aVazio, aCheio, dentro) => {
+    let d = dentro || '';
+    if (!/<a:xfrm\b/.test(d)) d = `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${ext[1]}" cy="${ext[2]}"/></a:xfrm>` + d;
+    d = d.replace(/<a:xfrm\b([^>]*?)(\/?)>/, (x, at, fecha) => {
+      let s = at;
+      for (const [k, v] of Object.entries(attrs)) { s = s.replace(new RegExp(`\\s${k}="[^"]*"`), ''); if (v != null && v !== '' && v !== 0 && v !== false) s += ` ${k}="${v === true ? 1 : v}"`; }
+      return `<a:xfrm${s}${fecha}>`;
+    });
+    return `<pic:spPr${aVazio != null ? aVazio : aCheio}>${d}</pic:spPr>`;
+  });
+}
+/** girar (graus, 0 a 360) */
+export const comRotacao = (bruto, graus) => { const g = ((Math.round(graus * 100) / 100) % 360 + 360) % 360; return comXfrm(bruto, { rot: g ? Math.round(g * 60000) : null }); };
+/** o corte (frações de 0 a 1 de cada lado) no a:srcRect do pic:blipFill */
+export function comCorte(bruto, c) {
+  const v = (k) => Math.round((c[k] || 0) * 100000);
+  const rect = ['l', 't', 'r', 'b'].some((k) => v(k)) ? `<a:srcRect${['l', 't', 'r', 'b'].map((k) => (v(k) ? ` ${k}="${v(k)}"` : '')).join('')}/>` : '';
+  const sem = bruto.replace(/<a:srcRect\b[^>]*\/>|<a:srcRect\b[^>]*>[\s\S]*?<\/a:srcRect>/, '');
+  return rect ? sem.replace(/(<\/a:blip>|<a:blip\b[^>]*\/>)(\s*)(<a:stretch|<a:tile|<\/pic:blipFill>)/, `$1$2${rect}$3`) : sem;
+}
+/** o tamanho (pt) no wp:extent e no a:ext */
+export const comTamanhoPt = (bruto, w, h) => bruto.replace(/(<wp:extent )cx="\d+" cy="\d+"/, `$1cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"`).replace(/(<a:ext )cx="\d+" cy="\d+"/, `$1cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"`);
+/** a posição da flutuante: x (pt, da margem esquerda; vai presa à coluna) e y (pt, do alto do parágrafo ou da folha) */
+export function comPosicaoXY(bruto, x, y, deFolha) {
+  return bruto
+    .replace(/<wp:positionH\b[\s\S]*?<\/wp:positionH>/, `<wp:positionH relativeFrom="column"><wp:posOffset>${Math.round(x * EMU)}</wp:posOffset></wp:positionH>`)
+    .replace(/<wp:positionV\b[\s\S]*?<\/wp:positionV>/, `<wp:positionV relativeFrom="${deFolha ? 'page' : 'paragraph'}"><wp:posOffset>${Math.round(y * EMU)}</wp:posOffset></wp:positionV>`);
+}
+
+/** qual dos 6 estilos simples (ou 'nenhum') a figura tem, para a galeria marcar; '' se for outro */
+export function estiloDaFigura(f) {
+  if (!f) return '';
+  const b = f.borda, cor = b ? b.cor.replace('#', '').toUpperCase() : '';
+  if (f.forma === 'ellipse' && !b && !f.sombra) return 'oval';
+  if (f.forma === 'roundRect' && !b && !f.sombra) return 'arredondado';
+  if (f.forma !== 'rect') return '';
+  if (!b) return f.sombra ? 'sombra' : 'nenhum';
+  if (!f.sombra && b.dupla && cor === '000000' && Math.abs(b.w - 4.5) < 0.1) return 'dupla';
+  if (!f.sombra && !b.dupla && cor === '000000' && Math.abs(b.w - 1) < 0.1) return 'fina';
+  if (f.sombra && cor === 'FFFFFF' && Math.abs(b.w - 6) < 0.1) return 'molduraBranca';
+  return '';
+}
