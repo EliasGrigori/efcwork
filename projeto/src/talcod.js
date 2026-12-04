@@ -1,4 +1,4 @@
-/* EFCwork · talcod.js — v0.6.75 · trocar o código de um talhão, trocando em tudo. Prefixo: tc.
+/* EFCwork · talcod.js — v0.6.75 e v0.6.76 · trocar o código de um talhão, trocando em tudo. Prefixo: tc.
    Pedido do Elias (03/12): "mudar o código (nome) do talhão no Cwork, TROCANDO EM TUDO (amostras, planos de coleta, rateio, relatórios e
    o que guardar o código), com o antigo no histórico". Até aqui o código não mudava depois de criado.
    Quem guarda o código: sv2_talhoes.codigo, sv2_coletas.talhao, sv2_prog.talhao e sv2_rodizio (areas, progs[período][código],
@@ -14,7 +14,13 @@
    - até 400 registros vão num lote só (ou entram todos, ou nenhum); acima disso vão vários lotes e o talhão guarda trocaPendente
      até o último, para o botão "Terminar a troca" continuar de onde parou;
    - se o banco recusar o lote grande (as regras fazem consultas por gravação e há um limite por lote), vai em lotes de 10, como o
-     almoxarifado já faz, também com trocaPendente. */
+     almoxarifado já faz, também com trocaPendente.
+   v0.6.76 (decisão do Elias, 04/12): a troca pergunta SEMPRE o que acontece com o que já foi coletado.
+   - "Vai para o código novo" (tudo): como na v0.6.75;
+   - "Fica no código antigo" (frente): as amostras já coletadas (com laudo e rateio, que vêm delas) e as programações já coletadas ou
+     canceladas ficam no antigo; as programações que faltam e os planos de coleta vão para o novo. O talhão guarda o código antigo com
+     fica: true; ele continua sendo do talhão (tcDoCodigo), a ficha conta as amostras dele junto e o aviso de sobra só acusa o que foi
+     criado depois da troca (aparelho sem internet). */
 const TC_LOTE = 400, TC_LOTE_MIN = 10;
 const tcCod = v => ccTxt(v).toUpperCase().replace(/\s+/g, '');
 const tcAntes = t => (Array.isArray(t && t.codigosAntes) ? t.codigosAntes : []).filter(x => x && x.cod);
@@ -22,6 +28,19 @@ const tcTem = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 /* já saiu para o laboratório (ou virou compra): o que está escrito nela não muda mais */
 const tcSaiu = c => !!(c.envio || c.enviado || c.os || c.laudo || c.compra === 'solicitado');
 /* códigos que foram deste talhão e hoje não são de nenhum: o que ainda aparecer com eles é sobra (aparelho sem internet, EFClaudian) */
+/* v0.6.76: códigos que ficaram com o passado; o corte é a hora da troca */
+/* revisor 1: vale só a troca mais recente que deixou este código (se ela foi "tudo", não há corte) */
+const tcFica = (t, cod) => { const u = tcAntes(t).filter(a => a.cod === cod).sort((a, b) => String(a.ate || '').localeCompare(String(b.ate || ''))).pop(); return u && u.fica ? String(u.ate || '') : ''; };
+const tcDepois = (c, corte) => c.criadoEm ? String(c.criadoEm) > corte : String(c.data || '') > rzDia(corte);
+const tcProgFeita = (p, cs) => p.situacao === 'cancelada' || !!p.coletadaEm || cs.some(c => c.progId === p.id && c.situacao !== 'cancelada');
+/* o código (atual ou antigo) leva ao talhão: um mapa refeito só quando a lista de talhões muda */
+const TC_ALI = { l: null, m: null };
+function tcDoCodigo(cod) {
+  if (!cod) return null; const l = S.talhoes || [];
+  if (TC_ALI.l !== l) { const m = new Map(); l.forEach(t => { if (t.codigo) m.set(t.codigo, t); }); l.forEach(t => tcAntes(t).forEach(a => { if (!m.has(a.cod)) m.set(a.cod, t); })); TC_ALI.l = l; TC_ALI.m = m; }
+  return TC_ALI.m.get(cod) || null;
+}
+const tcMesmo = (a, b) => a === b || (!!a && !!b && !!tcDoCodigo(a) && tcDoCodigo(a) === tcDoCodigo(b));
 const tcVelhos = t => Array.from(new Set(tcAntes(t).map(x => x.cod))).filter(c => c !== t.codigo && !(S.talhoes || []).some(o => o.codigo === c));
 
 /* o plano de coleta com o código trocado: devolve a gravação (e o que era antes), ou null se o plano não cita o código.
@@ -74,7 +93,7 @@ const tcCita = (a, de, ids) => { const p = a.payload || {}, x = p.antes || {}, y
   return p.area === de || x.talhao === de || y.talhao === de || String(a.refId || '').slice(-de.length - 1) === ':' + de ||
     [a.refId].concat(p.ids || [], (p.itens || []).map(i => i && i.id)).some(i => ids.has(i)); };
 /* o que vai mudar; com { erro } quando não pode. retoma = terminar uma troca (ou trazer sobras): o código novo já é o do talhão */
-async function tcLevanta(id, de, para, motivo, retoma) {
+async function tcLevanta(id, de, para, motivo, retoma, modo) {
   const d = await tcLeNuvem(de), t = d.talhoes.find(x => x.id === id);
   if (!t) return { erro: 'Talhão não encontrado na nuvem.' };
   if (retoma) {
@@ -91,31 +110,36 @@ async function tcLevanta(id, de, para, motivo, retoma) {
       if (c2.length || p2.length || z) return { erro: 'Já há registros com o código ' + para + ' (' + [c2.length ? c2.length + ' amostra(s)' : '', p2.length ? p2.length + ' programação(ões)' : '', z ? z + ' plano(s)' : ''].filter(Boolean).join(', ') + '): juntar dois talhões não se desfaz.' };
     }
   }
-  const amostras = d.coletas.map(c => ({ id: c.id, c: c, up: tcAmostraOp(c, de, para, motivo) }));
+  /* v0.6.76: só daqui para frente (ou terminar uma troca dessas): o já coletado fica; terminando, só o que veio depois da troca */
+  const meio = !!(retoma && t.trocaPendente && t.trocaPendente.de === de), corte = retoma && !(meio && t.trocaPendente.modo === 'tudo') ? tcFica(t, de) : '', frente = retoma ? !!corte : modo === 'frente';
+  const leva = !frente ? d.coletas : corte ? d.coletas.filter(c => tcDepois(c, corte)) : [];
+  const amostras = leva.map(c => ({ id: c.id, c: c, up: tcAmostraOp(c, de, para, motivo) }));
   const etq = amostras.filter(a => a.up.identificacao || a.up.rastreabilidade).map(a => a.id);
-  const ids = new Set(d.coletas.map(c => c.id));
+  const ids = new Set(leva.map(c => c.id));
   const pede = d.pedidos.filter(a => tcCita(a, de, ids));
   if (pede.length) return { erro: 'Decida antes ' + (pede.length === 1 ? 'o pedido que espera' : 'os ' + pede.length + ' pedidos que esperam') + ' aprovação: ' + pede.slice(0, 3).map(a => a.titulo || a.tipo).join('; ') + '.' };
-  const prog = d.prog.map(p => ({ id: p.id, up: Object.assign({ talhao: para }, p.talhaoAntes ? {} : { talhaoAntes: de }) }));
+  /* revisor 3: trazendo sobras, só a programação criada depois da troca (igual à ficha); terminando uma troca, toda a que falta */
+  const progs = frente ? d.prog.filter(p => !tcProgFeita(p, d.coletas) && (!corte || meio || tcDepois(p, corte))) : d.prog;
+  const prog = progs.map(p => ({ id: p.id, up: Object.assign({ talhao: para }, p.talhaoAntes ? {} : { talhaoAntes: de }) }));
   const todos = d.planos.map(r => tcPlanoOp(r, de, para)).filter(Boolean), choques = todos.filter(p => p.choque.length), planos = todos.filter(tcMuda);
   /* começar uma troca com anotação nos dois códigos apagaria uma delas: para aqui. Terminando uma troca, a antiga fica como está. */
   if (!retoma && choques.length) return { erro: 'O plano ' + choques[0].nome + ' (' + choques[0].choque.join(', ') + ') já tem anotação em ' + de + ' e em ' + para + ': juntar apagaria uma delas.' };
-  return { id: id, t: t, de: de, para: para, motivo: motivo, retoma: !!retoma, amostras: amostras, prog: prog, planos: planos, etq: etq, enviadas: amostras.filter(a => tcSaiu(a.c)).length,
+  return { id: id, t: t, de: de, para: para, motivo: motivo, retoma: !!retoma, modo: frente ? 'frente' : 'tudo', ficam: frente ? { amostras: d.coletas.length - leva.length, prog: d.prog.length - progs.length } : null, amostras: amostras, prog: prog, planos: planos, etq: etq, enviadas: amostras.filter(a => tcSaiu(a.c)).length,
     soltas: amostras.filter(a => !tcSaiu(a.c) && a.c.situacao !== 'cancelada').length, guardadas: choques.reduce((n, p) => n + p.choque.length, 0) };
 }
-const tcResumo = x => [x.amostras.length, x.prog.length, x.planos.length, x.etq.length, x.soltas, x.guardadas].join('|');
+const tcResumo = x => [x.modo, x.amostras.length, x.prog.length, x.planos.length, x.etq.length, x.soltas, x.guardadas, x.ficam ? x.ficam.amostras + '/' + x.ficam.prog : ''].join('|');
 const tcNum = (q, um, varios) => q + ' ' + (q === 1 ? um : varios);
 const tcTxtEtiqueta = (soltas, etq) => tcNum(soltas, 'amostra ainda não enviada', 'amostras ainda não enviadas') + ': se a etiqueta já foi impressa, imprima de novo' +
   (etq ? ' (' + tcNum(etq, 'de fruta muda', 'de fruta mudam') + ' de identificação ou rastreabilidade)' : '') + '.';
 /* os lotes de uma troca: o talhão primeiro; se não couber num lote só, ele fica marcado (trocaPendente) até o último */
 function tcOps(x, tam, agora) {
   const tup = {};
-  if (!x.retoma) { tup.codigo = x.para; tup.codigosAntes = tcAntes(x.t).concat([{ cod: x.de, ate: agora, por: S.user.nome, motivo: x.motivo }]); }
+  if (!x.retoma) { tup.codigo = x.para; tup.codigosAntes = tcAntes(x.t).concat([Object.assign({ cod: x.de, ate: agora, por: S.user.nome, motivo: x.motivo }, x.modo === 'frente' ? { fica: true } : {})]); }
   const ops = x.amostras.map(a => ({ col: 'sv2_coletas', tipo: 'update', id: a.id, dados: a.up }))
     .concat(x.prog.map(p => ({ col: 'sv2_prog', tipo: 'update', id: p.id, dados: p.up })))
     .concat(x.planos.map(p => ({ col: 'sv2_rodizio', tipo: 'update', id: p.id, dados: p.up })));
   const umSo = ops.length + 1 <= tam;
-  if (umSo) { if (x.t.trocaPendente) tup.trocaPendente = null; } else tup.trocaPendente = { de: x.de, em: agora };
+  if (umSo) { if (x.t.trocaPendente) tup.trocaPendente = null; } else tup.trocaPendente = { de: x.de, em: agora, modo: x.modo };
   const todas = (Object.keys(tup).length ? [{ col: 'sv2_talhoes', tipo: 'update', id: x.id, dados: tup }] : []).concat(ops);
   if (!umSo) todas.push({ col: 'sv2_talhoes', tipo: 'update', id: x.id, dados: { trocaPendente: null } });
   return todas;
@@ -139,9 +163,9 @@ async function tcGrava(x) {
     }
   }
   Audit.log({ acao: 'trocar_codigo_talhao', entidade: 'talhao', entidadeId: x.id,
-    resumo: (x.retoma ? 'Levou registros que ficaram com o código ' + x.de + ' para ' + x.para : 'Trocou o código do talhão ' + x.de + ' para ' + x.para + ' · ' + x.motivo) + ' · ' + x.amostras.length + ' amostra(s), ' + x.prog.length + ' programação(ões), ' + x.planos.length + ' plano(s)',
+    resumo: (x.retoma ? 'Levou registros que ficaram com o código ' + x.de + ' para ' + x.para : 'Trocou o código do talhão ' + x.de + ' para ' + x.para + ' · ' + x.motivo + (x.modo === 'frente' ? ' · o já coletado ficou no código antigo' : '')) + ' · ' + x.amostras.length + ' amostra(s), ' + x.prog.length + ' programação(ões), ' + x.planos.length + ' plano(s)',
     antes: { codigo: x.de, planos: x.planos.map(p => p.antes), etiquetas: x.amostras.filter(a => x.etq.indexOf(a.id) >= 0).map(a => ({ id: a.id, identificacao: a.c.identificacao || '', rastreabilidade: a.c.rastreabilidade || '' })).slice(0, 200) },
-    depois: { codigo: x.para, amostras: x.amostras.length, programacoes: x.prog.length, planos: x.planos.length } });
+    depois: { codigo: x.para, modo: x.modo, ficaram: x.ficam, amostras: x.amostras.length, programacoes: x.prog.length, planos: x.planos.length } });
   S._pp = null; S._ppEd = null; /* marcações dos planos guardam o código */
   return '';
 }
@@ -150,7 +174,7 @@ async function tcGrava(x) {
 const tcSemRede = () => navigator.onLine === false;
 function tcAbre() {
   const f = S.fm; if (!f || f.k !== 'ccEd' || f.v !== 'talhoes' || !f.id || !ccPode()) return;
-  const id = f.id, vai = () => { const t = ccAchar('talhoes', id); if (!t) return; S.fm = { k: 'tcod', msg: '', sujo: false, volta: () => ccAbre('talhoes', id), id: id, de: t.codigo, novo: '', motivo: '', plano: null }; gvDesenha(true); };
+  const id = f.id, vai = () => { const t = ccAchar('talhoes', id); if (!t) return; S.fm = { k: 'tcod', msg: '', sujo: false, volta: () => ccAbre('talhoes', id), id: id, de: t.codigo, novo: '', motivo: '', modo: '', plano: null }; gvDesenha(true); };
   if (f.sujo) csConfirma({ titulo: 'Descartar o que você preencheu?', texto: 'Para trocar o código, o que foi mudado neste formulário é descartado.', sim: 'Descartar', nao: 'Voltar' }, vai); else vai();
 }
 LC_FORM.tcod = f => {
@@ -158,14 +182,17 @@ LC_FORM.tcod = f => {
   const fa = x ? (pgPartes(x.de) || {}).prefixo : '', fn = x ? (pgPartes(x.para) || {}).prefixo : '';
   return { ico: 'frasco', sub: 'Coletas › Cadastros', titulo: 'Trocar o código do ' + f.de,
     corpo: lcMsg() + '<div class="fm-g cl-fm2">' + lcBl('Código atual', '<input class="fm-i" value="' + esc(f.de) + '" disabled>') + lcBl('Código novo', lcIn('novo', f.novo, ' maxlength="20" placeholder="' + esc(f.de) + '" style="text-transform:uppercase"')) + '</div>' +
-      lcBl('Motivo', lcIn('motivo', f.motivo, ' maxlength="120" placeholder="ex.: código digitado errado"')) +
+      '<div class="fm-g cl-fm2">' + lcBl('Motivo', lcIn('motivo', f.motivo, ' maxlength="120" placeholder="ex.: código digitado errado"')) + lcBl('O que já foi coletado', ddHTML('tc:modo', f.modo, TC_MODOS)) + '</div>' +
       (x ? '<div id="tc-res"><p class="gv-h">Vai mudar de ' + esc(x.de) + ' para ' + esc(x.para) + '</p>' + gvCampos([['Amostras', String(x.amostras.length)], ['Programações', String(x.prog.length)], ['Planos de coleta', String(x.planos.length)]]) +
-          (fa && fn && fa !== fn ? lcAv('O código novo é de outra fazenda (' + esc((pgFazenda(x.para) || {}).nome || fn) + '): todo o histórico deste talhão passa a contar nela.', 'wa') : '') +
+          (x.ficam ? lcAv('Ficam no código antigo: ' + n(x.ficam.amostras, 'amostra', 'amostras') + ' e ' + n(x.ficam.prog, 'programação já coletada', 'programações já coletadas') + '.') : '') +
+          (fa && fn && fa !== fn ? lcAv('O código novo é de outra fazenda (' + esc((pgFazenda(x.para) || {}).nome || fn) + '): ' + (x.modo === 'frente' ? 'daqui para frente o talhão conta nela; o já coletado continua na fazenda de antes.' : 'todo o histórico deste talhão passa a contar nela.'), 'wa') : '') +
           (x.soltas ? lcAv(tcTxtEtiqueta(x.soltas, x.etq.length), 'wa') : '') +
           (x.enviadas ? lcAv(n(x.enviadas, 'amostra já enviada passa a aparecer', 'amostras já enviadas passam a aparecer') + ' com o código novo; a etiqueta e a ficha da remessa saem com o código com que foi.') : '') + '</div>'
-        : lcAv('Troca nas amostras, programações e planos de coleta (rateio e relatórios acompanham). O código antigo fica anotado no talhão. Precisa de internet.')),
+        : lcAv('Troca nas programações e planos de coleta e, se você escolher, nas amostras já coletadas (rateio e relatórios acompanham). O código antigo fica anotado no talhão. Precisa de internet.')),
     rodape: lcPe(x ? 'tc-ok' : 'tc-ver', x ? 'Trocar o código' : 'Conferir') };
 };
+const TC_MODOS = [['', 'Escolha'], ['tudo', 'Vai para o código novo'], ['frente', 'Fica no código antigo']];
+DD_AO.tc = (k, v) => { const f = S.fm; if (k !== 'modo' || !f || f.k !== 'tcod' || f.indo) return; if (f.modo !== v) { f.modo = v; f.plano = null; f.sujo = true; } f.msg = ''; gvDesenha(true); };
 async function tcVer(confirmar) {
   const f = S.fm; if (!f || f.k !== 'tcod' || f.indo || !ccPode()) return;
   const para = tcCod(f.novo), motivo = ccTxt(f.motivo), diz = t => { f.plano = null; return lcErro(t); };
@@ -173,10 +200,11 @@ async function tcVer(confirmar) {
   if (para === f.de) return diz('Esse já é o código do talhão.');
   if (!pgFazenda(para)) return diz('Não há fazenda com o prefixo ' + ((pgPartes(para) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
   if (motivo.length < 3) return diz('Escreva o motivo.');
+  if (f.modo !== 'tudo' && f.modo !== 'frente') return diz('Escolha o que acontece com o que já foi coletado.');
   if (tcSemRede()) return diz('Sem internet: a troca precisa ler tudo direto da nuvem.');
   f.indo = true; f.msg = '';
   try {
-    const x = await tcLevanta(f.id, f.de, para, motivo, false); if (S.fm !== f) return; /* fechou enquanto lia */
+    const x = await tcLevanta(f.id, f.de, para, motivo, false, f.modo); if (S.fm !== f) return; /* fechou enquanto lia */
     if (x.erro) return diz(x.erro);
     /* só grava o que a pessoa viu: código, motivo e contagens iguais aos da conferência */
     const viu = f.plano && f.plano.para === para && tcResumo(f.plano) === tcResumo(x);
@@ -190,7 +218,8 @@ async function tcVer(confirmar) {
 }
 /* no detalhe do talhão: troca que parou no meio, ou registros que chegaram depois com um código antigo */
 function tcSobras(t) {
-  return tcVelhos(t).filter(de => (S.coletas || []).some(c => c.talhao === de) || (S.prog || []).some(p => p.talhao === de && !pgSoComposto(p.tipo)) || (S.rodizios || []).some(r => tcMuda(tcPlanoOp(r, de, t.codigo))));
+  return tcVelhos(t).filter(de => { const corte = tcFica(t, de); /* v0.6.76: o que ficou de propósito não é sobra */
+    return (S.coletas || []).some(c => c.talhao === de && (!corte || tcDepois(c, corte))) || (S.prog || []).some(p => p.talhao === de && !pgSoComposto(p.tipo) && (!corte || (pgSit(p) === 'pendente' && tcDepois(p, corte)))) || (S.rodizios || []).some(r => tcMuda(tcPlanoOp(r, de, t.codigo))); });
 }
 function tcAvisoHTML(t) {
   const meio = t.trocaPendente && t.trocaPendente.de, l = meio ? [meio] : tcSobras(t);

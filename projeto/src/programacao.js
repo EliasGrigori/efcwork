@@ -19,7 +19,7 @@ const PG_ESTADIOS = ['FLORAÇÃO', 'FRUTIFICAÇÃO', 'VEGETATIVO', 'POUSIO'];
 const pgCfg = () => S.cfgCol || {};
 const pgTalhoes = () => S.talhoes || [];
 const pgAnalises = () => S.analises || [];
-const pgTalhao = cod => pgTalhoes().find(t => t.codigo === cod) || null;
+const pgTalhao = cod => pgTalhoes().find(t => t.codigo === cod) || (typeof tcDoCodigo === 'function' ? tcDoCodigo(cod) : null); /* v0.6.76: código antigo que ficou com o passado */
 function pgGera(nome) { const t = (pgCfg().tipos || []).find(x => x.nome === nome); return t && Array.isArray(t.gera) && t.gera.length ? t.gera : (PG_GERA[nome] || [String(nome || '').toUpperCase()].filter(x => CO_TXT[x])); }
 const pgPedeProf = tipo => { const g = pgGera(tipo); return g.indexOf('SOLO') >= 0 || g.indexOf('NEMATOIDE') >= 0; };
 const pgSoComposto = tipo => { const g = pgGera(tipo); return g.length > 0 && g.every(x => x === 'COMPOSTO'); };
@@ -45,11 +45,11 @@ function pgRzProgs() {
 }
 const pgTodas = () => (S.prog || []).concat(pgRzProgs());
 /* amostras de uma programação do plano: as do período, dos materiais do tipo, depois da última recoleta liberada */
-const pgRzCs = p => { const z = p._rz, mats = pgGera(z.r.tipo), lib = rzLib(z.r, z.p, z.a); return S.coletas.filter(c => c.situacao !== 'cancelada' && mats.indexOf(c.tipo) >= 0 && c.talhao === z.a && c.data >= z.p.ini && c.data <= z.p.fim && (!lib || String(c.criadoEm || c.data) > String(lib.ts || ''))); };
+const pgRzCs = p => { const z = p._rz, mats = pgGera(z.r.tipo), lib = rzLib(z.r, z.p, z.a); return S.coletas.filter(c => c.situacao !== 'cancelada' && mats.indexOf(c.tipo) >= 0 && tcMesmo(c.talhao, z.a) && c.data >= z.p.ini && c.data <= z.p.fim && (!lib || String(c.criadoEm || c.data) > String(lib.ts || ''))); };
 const pgCsDe = p => p._rz ? pgRzCs(p) : S.coletas.filter(c => c.progId === p.id);
 const pgPendentes = () => pgTodas().filter(p => pgSit(p) === 'pendente');
 function pgEquipes() { const l = S.coletas.filter(c => c.coletor).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))).map(c => c.coletor.trim()).concat(pgTodas().map(p => (p.coletor || '').trim())); return l.filter((v, i) => v && l.indexOf(v) === i).slice(0, 6); }
-function pgEstadioSug(ps) { if (!ps.length) return ''; const u = ps.map(p => { const c = S.coletas.filter(x => x.talhao === p.talhao && x.estadio).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]; return c ? c.estadio : ''; }); return u.every(v => v && v === u[0]) ? u[0] : ''; }
+function pgEstadioSug(ps) { if (!ps.length) return ''; const u = ps.map(p => { const c = S.coletas.filter(x => tcMesmo(x.talhao, p.talhao) && x.estadio).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]; return c ? c.estadio : ''; }); return u.every(v => v && v === u[0]) ? u[0] : ''; }
 function pgValidaData(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return 'Informe a data da coleta.'; if (v > hojeISO()) return 'A data da coleta não pode ser no futuro.'; if (v < '2000-01-01') return 'Data inválida.'; return ''; }
 /* etiqueta da fruta (modelo do laboratório e fazendas vêm de sv2_cfg/coletas) */
 const pgLabModelo = lab => ((pgCfg().labModelo || {})[lab] === 'completa' ? 'completa' : 'simples');
@@ -59,7 +59,7 @@ const pgFazenda = cod => { const p = pgPartes(cod); return p ? ((pgCfg().fazenda
 const pgMatCurta = m => String(m || 'VERDE').toUpperCase().replace(/^FRUTA\s+/, '') || 'VERDE';
 function pgIdentBase(cod, lab, mat, cultura) { const t = pgTalhao(cod), cult = ((t ? t.cultura : cultura) || '').toUpperCase(); return pgLabModelo(lab) === 'completa' ? (cult + ' ' + pgCodCurto(cod)).trim() : (cult + ' ' + pgMatCurta(mat)).trim(); }
 const pgIdentFinal = (base, lab, sigla) => pgLabModelo(lab) === 'completa' && sigla ? base + ' ' + sigla : base;
-function pgRastreio(iso, cod) { const p = pgPartes(cod), f = pgFazenda(cod); if (!p || !f || !/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return ''; return iso.replace(/-/g, '') + String(f.numero).padStart(2, '0') + p.num; }
+function pgRastreio(iso, cod) { const p = pgPartes(cod), f = pgFazenda(cod); if (!p || !f || !/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return ''; if (f.numero == null || String(f.numero).trim() === '') return ''; /* v0.6.76: fazenda sem número não vira "undefined" */ return iso.replace(/-/g, '') + String(f.numero).padStart(2, '0') + p.num; }
 
 /* ---------- planos de coleta: só as travas (os planos em si continuam no EFClaudian) ---------- */
 const RZ_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -85,7 +85,7 @@ function rzPeriodos(r) {
 const rzPeriodoDe = (r, iso) => rzPeriodos(r).find(p => iso >= p.ini && iso <= p.fim) || null;
 const rzVale = (r, p) => !r.criadoEm || p.fim >= rzDia(r.criadoEm);
 const rzAtivos = () => (S.rodizios || []).filter(r => r.ativo !== false);
-function rzDaArea(mat, area, iso) { for (const r of rzAtivos()) { if (!rzCobre(r, mat) || (r.areas || []).indexOf(area) < 0) continue; const p = rzPeriodoDe(r, iso); if (p && rzVale(r, p)) return { r: r, p: p }; } return null; }
+function rzDaArea(mat, area, iso) { for (const r of rzAtivos()) { if (!rzCobre(r, mat) || ((r.areas || []).indexOf(area) < 0 && !(r.areas || []).some(a => tcMesmo(a, area)))) continue; /* v0.6.76 (revisor 2): o código antigo que ficou com o passado continua sendo do plano */ const p = rzPeriodoDe(r, iso); if (p && rzVale(r, p)) return { r: r, p: p }; } return null; }
 function rzDono(mat, area, iso) { const l = (S.rodizios || []).filter(r => rzCobre(r, mat) && (r.areas || []).indexOf(area) >= 0).sort((a, b) => (a.ativo === false ? 1 : 0) - (b.ativo === false ? 1 : 0)); for (const r of l) { const p = rzPeriodoDe(r, iso); if (p) return { r: r, p: p }; } return null; }
 const rzTrancado = (mat, area, iso) => { const d = rzDono(mat, area, iso); return d && d.r.fechados && d.r.fechados[d.p.k] ? d : null; };
 /* v0.6.15 (regra do Elias, 14/11/2026: "a nova coleta precisa da aprovação do Líder ou do Principal"):
@@ -105,7 +105,7 @@ const rzLiberada = (r, p, area) => !!rzLib(r, p, area);
 const rzLibPend = (r, p, area) => { const l = rzLibBruta(r, p, area); return rzLibSit(l) === 'pendente' ? l : null; };
 const rzLibQuem = l => (l.por ? ' por ' + l.por : '') + (l.ts ? ' em ' + fmtD(String(l.ts).slice(0, 10)) : '') + (l.motivo ? ' (' + l.motivo + ')' : '');
 /* v0.4.7: com recoleta liberada, só contam as amostras registradas DEPOIS da liberação (a anterior fica no histórico) */
-const rzColetasDe = (r, p, area) => { const mat = rzMat(r), lib = rzLib(r, p, area); return S.coletas.filter(c => c.situacao !== 'cancelada' && c.tipo === mat && (c.talhao === area || (mat === 'COMPOSTO' && !c.talhao && c.loteComp === area)) && c.data >= p.ini && c.data <= p.fim && (!lib || String(c.criadoEm || c.data) > String(lib.ts || ''))); };
+const rzColetasDe = (r, p, area) => { const mat = rzMat(r), lib = rzLib(r, p, area); return S.coletas.filter(c => c.situacao !== 'cancelada' && c.tipo === mat && ((mat !== 'COMPOSTO' && tcMesmo(c.talhao, area)) || c.talhao === area || (mat === 'COMPOSTO' && !c.talhao && c.loteComp === area)) && c.data >= p.ini && c.data <= p.fim && (!lib || String(c.criadoEm || c.data) > String(lib.ts || ''))); };
 /* devolve o texto do bloqueio ou '' (igual ao EFClaudian) */
 function rzBarrar(mat, area, iso) {
   const t = rzTrancado(mat, area, iso); if (t) return area + ': o plano de coleta "' + t.r.nome + '" (' + t.p.nome + ') foi encerrado e não aceita mais coleta.';

@@ -1116,16 +1116,18 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 /* v0.7.11 · girar o pivô: Raio e Giro lado a lado, da mesma largura e altura; a faixa de puxar à direita do mapa */
 .gp-lin>.fld{flex:1;min-width:0}
 .gp-cx{display:flex;gap:6px}.gp-cx .inp{flex:1;min-width:0;font-variant-numeric:tabular-nums}.gp-cx .btn{flex:none;width:44px;min-width:44px;height:44px;padding:0;font-size:18px}
-.gp-fx{right:8px;top:60px;bottom:28px;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0;background:var(--ab1);border:1px solid var(--abd);border-radius:var(--r);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;color:var(--atx2)}
-.gp-fx .ic{width:18px;height:18px;pointer-events:none;flex:none}
-.gp-fx i{flex:1;width:24px;margin:6px 0;pointer-events:none;background-image:repeating-linear-gradient(to bottom,var(--atx3) 0,var(--atx3) 1px,transparent 1px,transparent 8px)}
+/* v0.7.13 (OPÇÃO 7, aprovada 04/12): parada é uma pecinha embaixo, apagada; só o toque nela abre (a área de toque é a própria pecinha, a pedido do Elias, para sobrar mapa); aberta cresce para cima; o .gp-ab sai 1,5 s depois de soltar (pivgiro.js) */
+.gp-fx{right:8px;bottom:28px;width:26px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 0;background:var(--ab1);border:1px solid var(--abd);border-radius:var(--r);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;color:var(--atx2);opacity:.45;transition:height .25s,width .15s,opacity .15s,border-color .15s}
+.gp-fx.gp-ab{height:calc(100% - 88px);width:48px;opacity:1;padding:6px 0}
+.gp-fx .ic{width:14px;height:14px;pointer-events:none;flex:none;transition:width .15s,height .15s}.gp-fx.gp-ab .ic{width:18px;height:18px}
+.gp-fx i{flex:1;width:60%;margin:5px 0;pointer-events:none;background-image:repeating-linear-gradient(to bottom,var(--atx3) 0,var(--atx3) 1px,transparent 1px,transparent 8px)}
 .gp-fx.on{border-color:var(--aa)}.gp-fx:focus-visible{outline:2px solid var(--aa);outline-offset:2px}
 .gp-v{right:60px;top:60px;min-width:64px;text-align:center;padding:6px 10px;background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);font:600 15px var(--f);color:var(--atx);font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity .15s}
 .gp-v.on{opacity:1}
 .gp-fx[hidden],.gp-v[hidden]{display:none}
 /* v0.7.12 */
 #pf-centro[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.gp-v{transition:none}}
+@media (prefers-reduced-motion:reduce){.gp-v,.gp-fx,.gp-fx .ic{transition:none}}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1167,7 +1169,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.12';
+const VERSAO = '0.7.13';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -6345,7 +6347,7 @@ function peCorpoHTML() {
   return '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome) + ' fixo</b><small id="pe-sub">' + esc(peSub()) + '</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
     '<div class="lin gp-lin"><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>' + gpCampoHTML() + '</div>' +
     '<div class="aviso C" id="pf-centro"' + (peCentro() ? '>' + esc(peCentroTxt(peCentro())) : ' hidden>') + '</div>' + /* logo embaixo do raio: é ali que se digita */
-    '<p class="dica">Raio: arraste a alça da borda ou digite. Giro: puxe a faixa ao lado do mapa (devagar para acertar fino) ou digite; as partes giram juntas. ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
+    '<p class="dica">Raio: arraste a alça da borda ou digite. Giro: toque na faixa do canto de baixo do mapa e puxe (devagar para acertar fino) ou digite; as partes giram juntas. ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
     (cola.length ? '<p class="dica">' + esc(cola.join(', ')) + (cola.length > 1 ? ' têm' : ' tem') + ' um lado colado na borda do pivô: só esse lado acompanha.</p>' : '') +
     (at.length ? '<div class="aviso C">' + esc(at.map(t => t.codigo).join(', ')) + (at.length > 1 ? ' ainda não estão' : ' ainda não está') + ' no círculo do pivô (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
     (gp.length ? '<div class="aviso C">' + esc(gp.map(t => t.codigo).join(', ')) + (gp.length > 1 ? ' ainda não giraram' : ' ainda não girou') + ' (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
@@ -6513,7 +6515,7 @@ function gpMuda(g, doCampo) {
   const fx = $('#gp-fx'); if (fx) { fx.setAttribute('aria-valuenow', g); fx.setAttribute('aria-valuetext', g ? gpTexto(g) : 'sem giro'); }
   GP.pinta();
 }
-const GP = { quadro: 0, pux: null,
+const GP = { quadro: 0, pux: null, fecha: 0,
   /* redesenho no máximo uma vez por quadro (a faixa manda dezenas de valores por segundo) */
   pinta() { if (GP.quadro) return; GP.quadro = requestAnimationFrame(() => { GP.quadro = 0; if (!PF.cwEd || !S.mapa || !$('#gp-fx')) return; peMexeu(); if (PF.etapa === 2) { peDesenhaPartes(PF.cen); peMoveAlca(); } peKv(); }); },
 };
@@ -6539,11 +6541,15 @@ function gpFaixa() {
     cx.appendChild(fx); cx.appendChild(v);
     let andou = 0;
     const rola = d => { andou += d; const r = $('#gp-riscos'); if (r) r.style.backgroundPositionY = (andou % 8) + 'px'; };
-    const solta = () => { if (!GP.pux) return; GP.pux = null; fx.classList.remove('on'); v.classList.remove('on'); };
+    /* v0.7.13: abre ao toque e fecha 1,5 s depois de soltar (ou de perder o foco do teclado) */
+    const abre = () => { clearTimeout(GP.fecha); fx.classList.add('gp-ab'); };
+    const fechaDepois = () => { clearTimeout(GP.fecha); GP.fecha = setTimeout(() => { if (!GP.pux && document.activeElement !== fx) fx.classList.remove('gp-ab'); }, 1500); };
+    const solta = () => { if (!GP.pux) return; GP.pux = null; fx.classList.remove('on'); v.classList.remove('on'); fechaDepois(); };
+    fx.addEventListener('focus', abre); fx.addEventListener('blur', fechaDepois);
     fx.addEventListener('pointerdown', e => {
       if (PF.salvando || e.button > 0) return; e.preventDefault(); e.stopPropagation();
       try { fx.setPointerCapture(e.pointerId); } catch (x) { /* sem captura: segue enquanto o ponteiro estiver na faixa */ }
-      GP.pux = { id: e.pointerId, y: e.clientY, t: e.timeStamp, ac: PF.giro || 0, v: 0 }; fx.classList.add('on'); v.classList.add('on'); v.textContent = (PF.giro > 0 ? '+' : '') + gpNum(PF.giro) + '°';
+      GP.pux = { id: e.pointerId, y: e.clientY, t: e.timeStamp, ac: PF.giro || 0, v: 0 }; abre(); fx.classList.add('on'); v.classList.add('on'); v.textContent = (PF.giro > 0 ? '+' : '') + gpNum(PF.giro) + '°';
     });
     fx.addEventListener('pointermove', e => {
       const s = GP.pux; if (!s || e.pointerId !== s.id) return; e.preventDefault();

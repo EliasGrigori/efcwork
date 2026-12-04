@@ -79,13 +79,19 @@ function ccPontos(t) {
 }
 
 /* ---------- detalhe (gaveta) ---------- */
+/* v0.6.76: as amostras que ficaram num código antigo (troca "só daqui para frente") contam junto, com o código escrito */
+function ccAmostrasTxt(x) {
+  const cs = S.coletas || [], n = cs.filter(c => c.talhao === x.codigo).length, fic = Array.from(new Set(tcAntes(x).filter(a => a.fica && a.cod !== x.codigo).map(a => a.cod)));
+  const ant = fic.map(cod => [cod, cs.filter(c => c.talhao === cod).length]).filter(a => a[1]), tot = ant.reduce((t, a) => t + a[1], n);
+  return tot + ' carregadas' + (ant.length ? ' (' + ant.map(a => a[1] + ' com o código ' + a[0]).join(', ') + ')' : '');
+}
 function ccAbre(v, id) { gvAbrir(() => ccGaveta(v, id)); }
 function ccGaveta(v, id) {
   const x = ccAchar(v, id); if (!x) return null; let rows = [], tit = '', sub = 'Coletas › Cadastros › ' + CC_VISTAS.find(y => y[0] === v)[1], ico = 'frasco', av = '';
   if (v === 'talhoes') { const f = pgFazenda(x.codigo), tp = ccTipos();
     tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'sem fazenda para o prefixo ' + ((pgPartes(x.codigo) || {}).prefixo || '')], ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
       ['Pontos por ha', [['SOLO', 'ptsSolo', 'Solo'], ['FOLHA', 'ptsFolha', 'Folha'], ['FRUTA VERDE', 'ptsFruta', 'Fruta']].map(p => p[2] + ' ' + (ccPts(x, p[1]) || ((tp.find(y => y.nome === p[0]) || {}).pontosPorHa || '—') + ' (do tipo)')).join(' · ')],
-      ['Amostras', String((S.coletas || []).filter(c => c.talhao === x.codigo).length) + ' carregadas'], ['Situação', ccSit(x) + ccMot(x)], ['Código anterior', tcAntes(x).map(a => a.cod + ' (até ' + fmtD(a.ate) + ')').join(', ')]]; av = tcAvisoHTML(x); /* v0.6.75 */ }
+      ['Amostras', ccAmostrasTxt(x)], ['Situação', ccSit(x) + ccMot(x)], ['Código anterior', tcAntes(x).map(a => a.cod + ' (até ' + fmtD(a.ate) + (a.fica ? '; o já coletado ficou nele' : '') + ')').join(', ')]]; av = tcAvisoHTML(x); /* v0.6.75 */ }
   else if (v === 'analises') { tit = x.nome; rows = [['Material', CC_MAT_TXT(x.tipo)], ['Sigla', x.sigla], ['Laboratório', x.lab], ['Valor', brl(x.valor) + (x.rev ? ' · preço nº ' + (x.rev + 1) : '')], ['Situação', ccSit(x) + ccMot(x)]]; }
   else if (v === 'labs') { ico = 'predio'; tit = x.nome; const i = x.info;
     rows = [['Razão social', i.nome], ['CNPJ', i.cnpj], ['Endereço', i.end], ['Bairro', i.bairro], ['Cidade', x.cid], ['CEP', i.cep], ['Contato', i.contato], ['Prazo do laudo', (x.prazo || CO_LAUDO_PADRAO) + ' dias' + (x.prazo ? '' : ' (padrão)')], ['Etiqueta da fruta', x.modelo === 'completa' ? 'Completa (cultura + talhão + sigla)' : 'Simples (cultura + maturação)'], ['Análises ativas', String(x.nAn)], ['Situação', ccSit(x) + ccMot(x)]];
@@ -99,7 +105,7 @@ function ccGaveta(v, id) {
 /* ---------- formulários ---------- */
 function ccNovo() { if (!ccPode()) return; const v = S.ccVista;
   const f = { talhoes: { mparte: '', codigo: '', pivo: '', hectares: '', cultura: '', variedade: '', ptsSolo: '', ptsFolha: '', ptsFruta: '' }, analises: { tipo: 'SOLO', nome: '', sigla: '', lab: '', valor: '' },
-    labs: Object.assign({ nome: '', prazo: '', modelo: 'simples' }, CC_END0), tipos: { nome: '', gera: { SOLO: '1' }, pontosPorHa: '' }, fazendas: Object.assign({ prefixo: '', nome: '', unidade: 'matriz' }, CC_END0) }[v];
+    labs: Object.assign({ nome: '', prazo: '', modelo: 'simples' }, CC_END0), tipos: { nome: '', gera: { SOLO: '1' }, pontosPorHa: '' }, fazendas: Object.assign({ prefixo: '', numero: '', numMao: false, nome: '', unidade: 'matriz' }, CC_END0) }[v];
   if (f) lcAbrir(Object.assign({ k: 'ccEd', v: v, id: '' }, f));
 }
 function ccEditar(ref, doKit) { const [v, id] = ref.split('|'), x = ccAchar(v, id); if (!x || !ccPode()) return; const s = n => n == null || n === '' || Number(n) === 0 ? '' : String(n).replace('.', ',');
@@ -107,7 +113,7 @@ function ccEditar(ref, doKit) { const [v, id] = ref.split('|'), x = ccAchar(v, i
     analises: () => ({ tipo: x.tipo || 'SOLO', nome: x.nome || '', sigla: x.sigla || '', lab: x.lab || '', valor: x.valor === '' || x.valor == null ? '' : Number(x.valor).toFixed(2).replace('.', ',') }),
     labs: () => Object.assign({ nome: x.nome, prazo: x.prazo ? String(x.prazo) : '', modelo: x.modelo }, ccEndDe(x.info)),
     tipos: () => { const g = {}; pgGera(x.nome).forEach(m => { g[m] = '1'; }); return { nome: x.nome, gera: g, pontosPorHa: s(x.pontosPorHa) }; },
-    fazendas: () => Object.assign({ prefixo: x.prefixo, nome: x.nome || '', unidade: x.unidade === 'filial' ? 'filial' : 'matriz' }, ccEndDe(x)) }[v]();
+    fazendas: () => Object.assign({ prefixo: x.prefixo, numero: x.numero != null && String(x.numero).trim() !== '' ? String(x.numero) : ccNumSug(x.prefixo), numMao: false, nome: x.nome || '', unidade: x.unidade === 'filial' ? 'filial' : 'matriz' }, ccEndDe(x)) }[v]();
   lcAbrir(Object.assign({ k: 'ccEd', v: v, id: id, voltaKit: !!doKit }, f), doKit ? () => ktAbreLab(id) : () => ccAbre(v, id));
 }
 const ccDl = (id, l) => '<datalist id="' + esc(id) + '">' + Array.from(new Set(l.filter(Boolean))).sort(cmpTxt).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>';
@@ -151,7 +157,8 @@ LC_FORM.ccEd = f => {
       apPasso(2, 'Gera amostras de', 'cada coleta vira uma amostra de cada') + '<div class="pes-cks">' + CO_MAT.map(m => '<label class="fm-ck"><input type="checkbox" data-fm="gera.' + esc(m[0]) + '"' + (f.gera[m[0]] === '1' ? ' checked' : '') + '> ' + esc(m[1]) + '</label>').join('') + '</div>'; }
   else if (v === 'fazendas') { tit = novo ? 'Nova fazenda' : 'Editar ' + (f.nome || f.prefixo);
     c += apPasso(1, 'A fazenda') + dois(lcBl('Nome', lcIn('nome', f.nome, ' maxlength="40" placeholder="ex.: Fazenda Boa Vista"')) + lcBl('Unidade', ddHTML('cc:unidade', f.unidade, [['matriz', 'Matriz'], ['filial', 'Filial']]))) +
-      (novo ? lcBl('Letras do código dos talhões', lcIn('prefixo', f.prefixo, ' maxlength="4" placeholder="ex.: RU (de RU11TAI24)" style="text-transform:uppercase"')) : '') +
+      dois((novo ? lcBl('Letras do código dos talhões', lcIn('prefixo', f.prefixo, ' maxlength="4" placeholder="ex.: RU (de RU11TAI24)" style="text-transform:uppercase"')) : '') + /* ITEM 246: no Editar as letras não aparecem */
+        lcBl('Número', lcIn('numero', f.numero, ' maxlength="2" inputmode="numeric"'))) + /* v0.6.76: o número vai na rastreabilidade da fruta */
       apPasso(2, 'Dados e endereço') + ccEndHTML(f, false); }
   return { ico: v === 'labs' ? 'predio' : 'frasco', sub: 'Coletas › Cadastros', titulo: tit, corpo: c, rodape: lcPe('cc-ok', novo ? 'Cadastrar' : 'Salvar') };
 };
@@ -213,8 +220,10 @@ function ccOk() {
     if (!/^[A-Z]{1,4}$/.test(px)) return lcErro('Diga as letras do começo do código dos talhões desta fazenda (de 1 a 4, ex.: RU).'); if (novo && ccFazendas().some(x => x.prefixo === px)) return lcErro('Essas letras já são da ' + (ccFazendas().find(x => x.prefixo === px).nome || px) + '.');
     if (ccTxt(f.nome).length < 2) return lcErro('Escreva o nome da fazenda.');
     if (ccFazendas().some(x => x.prefixo !== px && tbNorm(x.nome) === tbNorm(ccTxt(f.nome)))) return lcErro('Já existe a ' + ccTxt(f.nome) + '.');
+    const nu = ccTxt(f.numero); if (nu && !/^\d{1,2}$/.test(nu)) return lcErro('Número: só algarismos, de 1 a 99.');
     const en = ccEndLe(f); if (en.erro) return lcErro(en.erro);
     const l = (cf.fazendas || []).map(x => Object.assign({}, x)), i = l.findIndex(x => x.prefixo === px), o = Object.assign(i >= 0 ? l[i] : { prefixo: px, ativo: true }, en.o, { nome: ccTxt(f.nome), unidade: f.unidade === 'filial' ? 'filial' : 'matriz' });
+    if (nu && Number(nu) > 0) o.numero = String(Number(nu)).padStart(2, '0'); else if (!nu && i >= 0 && o.numero != null && String(o.numero).trim() !== '') return lcErro('Número: escreva o número da fazenda (ele vai na rastreabilidade da fruta).'); else if (nu) return lcErro('Número: só algarismos, de 1 a 99.');
     if (i < 0) l.push(o); if (!lcTravar()) return;
     Audit.log({ acao: novo ? 'criar_cadastro' : 'editar_cadastro', entidade: 'fazenda', entidadeId: px, resumo: (novo ? 'Cadastrou' : 'Alterou') + ' a fazenda ' + o.nome });
     f.volta = null; lcGrava([ccCfgGrava({ fazendas: l }, cf)], novo ? 'Fazenda cadastrada.' : 'Fazenda salva.', () => { S.cfgCol = Object.assign({ id: 'coletas' }, cf, { fazendas: l }); ccAbre(v, px); });
@@ -265,6 +274,12 @@ function ccReajOk() {
 }
 
 /* ---------- eventos ---------- */
+/* v0.6.76 (pedido do Elias, 04/12): o número da fazenda é sugerido pela posição da primeira letra no alfabeto (RU = 18, JD = 10).
+   Só sugestão: repetir é permitido, sem aviso; depois que a pessoa mexe no número, a sugestão não troca mais. */
+const ccNumSug = px => { const c = String(px || '').trim().toUpperCase().charCodeAt(0); return c >= 65 && c <= 90 ? String(c - 64).padStart(2, '0') : ''; };
+document.addEventListener('input', e => { const t = e.target, f = S.fm; if (!t || !t.getAttribute || !f || f.k !== 'ccEd' || f.v !== 'fazendas') return; const k = t.getAttribute('data-fm');
+  if (k === 'numero') f.numMao = true;
+  else if (k === 'prefixo' && !f.numMao) { f.numero = ccNumSug(f.prefixo); const n = $('#gv [data-fm="numero"]'); if (n) n.value = f.numero; } });
 DD_AO.cc = (k, v) => {
   if (k === 'vista') { S.ccVista = v; render(); return; }
   const f = S.fm; if (!f) return; f.sujo = true; f.msg = '';

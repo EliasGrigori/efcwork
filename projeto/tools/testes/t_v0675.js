@@ -63,7 +63,7 @@ const A = 'TX01TAI24', N = 'TX05TAI24';
   conf(med[0] === med[1] && med[2] === med[3], 'campo e botão na mesma linha e altura (' + med + ')');
   await foto('/1-editar');
   await clica('#gv [data-act="tc-abre"]');
-  const confere = async (novo, motivo) => { await p.fill('#gv [data-fm="novo"]', novo); await p.fill('#gv [data-fm="motivo"]', motivo == null ? 'código digitado errado' : motivo); await esp(p, 1300); await clica('#gv [data-act="tc-ver"], #gv [data-act="tc-ok"]'); };
+  const confere = async (novo, motivo) => { await p.fill('#gv [data-fm="novo"]', novo); await p.fill('#gv [data-fm="motivo"]', motivo == null ? 'código digitado errado' : motivo); await esp(p, 1300); /* v0.6.76: a troca pergunta o que acontece com o já coletado; aqui é sempre "vai para o código novo" */ if (await p.$('#gv [data-dd="tc:modo"]') && await p.evaluate(() => S.fm && S.fm.modo !== 'tudo')) { await p.click('#gv [data-dd="tc:modo"] .dd-b'); await esp(p, 200); await p.click('#gv [data-dd="tc:modo"] li[data-v="tudo"]'); await esp(p, 300); } await clica('#gv [data-act="tc-ver"], #gv [data-act="tc-ok"]'); };
   const recusa = async (novo, re, rot, motivo) => { await confere(novo, motivo); const m = await msg(); conf(re.test(m) && !(await p.$('#tc-res')), rot + ' (' + m + ')'); };
   await recusa(A, /Esse já é o código/, 'o mesmo código: recusa');
   await recusa('ZZ01TAI24', /Não há fazenda com o prefixo ZZ/, 'fazenda sem cadastro: recusa');
