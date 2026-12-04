@@ -55,6 +55,11 @@ for (const [disp, op] of [['pc', { viewport: { width: 1920, height: 1000 } }], [
     await p.keyboard.press('Escape');
     await naCelula(p, 4); await aba(p, 'Layout da Tabela'); await p.click('.ribbon [data-cmd="tabelaDoc.linhasGrade"]'); await p.waitForTimeout(250);
     await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-grade.png` });
+    /* a tabela sem bordas: a grade aparece em tudo (o caso de uso principal) */
+    await naCelula(p, 0); await aba(p, 'Layout da Tabela'); await p.click('.ribbon [data-menu-faixa="selecionarTabDoc"]'); await p.click('.rb-lista [data-cmd="tabelaDoc.selecionar|tabela"]');
+    await aba(p, 'Design da Tabela'); if (disp === 'celular') await rolarFim(p); await p.click('.ribbon [data-menu-faixa="bordasTabDoc"]'); await p.click('.rb-lista [data-cmd="tabelaDoc.bordas|nenhuma"]'); await p.waitForTimeout(300);
+    await p.click('.dc-texto > p:first-of-type'); await p.waitForTimeout(250);
+    await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-grade-sem-borda.png` });
     const extra = await p.evaluate(() => ({ cls: Math.round(globalThis.__cls * 1000) / 1000, longas: globalThis.__longas }));
     medidas.push({ ...m, ...extra });
     await c.close();

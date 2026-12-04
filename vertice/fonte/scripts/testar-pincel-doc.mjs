@@ -82,18 +82,21 @@ await caso('o traço do pincel é um passo no Desfazer', async () => {
   certo(b.est !== 'dashed' && b2.est === 'dashed', JSON.stringify({ b, b2 }));
 });
 
-await caso('Exibir Linhas de Grade: tracejado claro em todas as células na tela (por baixo das bordas de verdade); desligar tira', async () => {
+await caso('Exibir Linhas de Grade: tracejado claro só onde a célula não tem borda (B1 sem bordas sim; C3 com borda não); desligar tira', async () => {
+  /* uma célula sem borda em cima (C3 tem a borda de baixo do pincel e as de dentro da tabela) e a C1 com todas: a grade só onde não há borda */
+  await naCelula(1); await aba('Design da Tabela'); await p.click('.ribbon [data-menu-faixa="bordasTabDoc"]'); await p.click('.rb-lista [data-cmd="tabelaDoc.bordas|nenhuma"]'); await espera(300);
   await naCelula(0); await cmd('tabelaDoc.linhasGrade');
-  const a = await celula(8).evaluate((td) => (/repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage) ? 'dashed' : 'nada')), lig = await p.$eval('.ribbon [data-cmd="tabelaDoc.linhasGrade"]', (b) => b.getAttribute('aria-pressed'));
+  const semBorda = await celula(1).evaluate((td) => getComputedStyle(td, '::before').borderTopStyle + ':' + getComputedStyle(td, '::before').borderTopWidth);
+  const a = await celula(8).evaluate((td) => getComputedStyle(td, '::before').borderTopStyle + ':' + getComputedStyle(td, '::before').borderTopWidth), lig = await p.$eval('.ribbon [data-cmd="tabelaDoc.linhasGrade"]', (b) => b.getAttribute('aria-pressed'));
   await cmd('tabelaDoc.linhasGrade');
-  const d = await celula(8).evaluate((td) => (/repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage) ? 'dashed' : 'nada'));
+  const d = await celula(8).evaluate((td) => getComputedStyle(td, '::before').borderTopStyle + ':' + getComputedStyle(td, '::before').borderTopWidth);
   await cmd('tabelaDoc.linhasGrade');
-  certo(a === 'dashed' && lig === 'true' && d !== 'dashed', JSON.stringify({ a, lig, d }));
+  certo(semBorda === 'dashed:1px' && a !== 'dashed:1px' && lig === 'true' && d !== 'dashed:1px', JSON.stringify({ a, semBorda, lig, d }));
 });
 
 await caso('Imprimir: as linhas de grade não saem (só as bordas de verdade)', async () => {
   await aba('Arquivo'); await p.click('.ribbon [data-cmd="arquivo.imprimir"]'); await espera(500);
-  const r = await p.evaluate(() => { const t = document.querySelector('.dc-imprimir table'); return t ? [...t.querySelectorAll('td')].some((td) => /repeating-linear-gradient/.test(getComputedStyle(td).backgroundImage)) : null; });
+  const r = await p.evaluate(() => { const t = document.querySelector('.dc-imprimir table'); return t ? [...t.querySelectorAll('td')].some((td) => getComputedStyle(td, '::before').borderTopStyle === 'dashed') : null; });
   await p.evaluate(() => dispatchEvent(new Event('afterprint')));
   certo(r === false, String(r));
 });

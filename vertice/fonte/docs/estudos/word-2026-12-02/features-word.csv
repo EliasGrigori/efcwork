@@ -362,12 +362,12 @@ W360;Design da Tabela;Estilos de Tabela;Modificar estilo de tabela;Modify Table 
 W361;Design da Tabela;Estilos de Tabela;Excluir estilo de tabela;Delete Table Style;table.deleteStyle;P2;v0.7.7;falta;;;
 W362;Design da Tabela;Estilos de Tabela;Sombreamento;Shading;table.shading;P1;v0.7.1;funciona;v0.6.117: F597;;
 W363;Design da Tabela;Bordas;Bordas;Borders;table.borders;P1;v0.7.1;funciona;v0.6.117: F597;bordas da Planilha;
-W364;Design da Tabela;Bordas;Pincel de bordas;Border Painter;table.borderPainter;P1;v0.7.1;falta;;;
+W364;Design da Tabela;Bordas;Pincel de bordas;Border Painter;table.borderPainter;P1;v0.7.1;funciona;v0.6.123: pinta o lado clicado com a caneta (F612);;
 W365;Layout da Tabela;Tabela;Selecionar tabela;Select Table;table.selectTable;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
 W366;Layout da Tabela;Tabela;Selecionar linha;Select Row;table.selectRow;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
 W367;Layout da Tabela;Tabela;Selecionar coluna;Select Column;table.selectColumn;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
 W368;Layout da Tabela;Tabela;Selecionar célula;Select Cell;table.selectCell;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F592);;
-W369;Layout da Tabela;Tabela;Exibir linhas de grade;View Gridlines;table.viewGridlines;P1;v0.7.1;falta;;;
+W369;Layout da Tabela;Tabela;Exibir linhas de grade;View Gridlines;table.viewGridlines;P1;v0.7.1;funciona;v0.6.123: tracejado só onde não há borda; não sai no Imprimir (F613);;
 W370;Layout da Tabela;Tabela;Propriedades;Properties;table.properties;P1;v0.7.1;funciona;v0.6.122: Tabela, Linha, Coluna, Célula e Texto Alt (F610);;
 W371;Layout da Tabela;Tabela;Texto alternativo;Alt Text;table.altText;P1;v0.7.1;funciona;v0.6.122: Propriedades › Texto Alt (F610);;
 W372;Layout da Tabela;Tabela;Direção da tabela;Table Direction;table.rtl;P3;v0.7.8;falta;;;

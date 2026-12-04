@@ -31,6 +31,9 @@ export function decosDaTabela(node, pos, el) {
       /* célula que continua a de cima (vMerge): a de cima ocupa o lugar dela (rowspan) */
       if (!td) { out.push(Decoration.node(pC, pC + cel.nodeSize, { style: 'display:none' })); return; }
       const a = { style: td.style.cssText };
+      /* v0.6.123: os lados sem borda, para Exibir Linhas de Grade desenhar só neles (como no Word) */
+      const sem = [['t', 'Top'], ['b', 'Bottom'], ['l', 'Left'], ['r', 'Right']].filter(([, l]) => { const s = td.style['border' + l + 'Style']; return !s || s === 'none' || s === 'hidden' || parseFloat(td.style['border' + l + 'Width']) === 0; }).map(([k]) => k).join(' ');
+      if (sem) a['data-sem'] = sem;
       if (td.colSpan > 1) a.colspan = String(td.colSpan);
       if (td.rowSpan > 1) a.rowspan = String(td.rowSpan);
       out.push(Decoration.node(pC, pC + cel.nodeSize, a));
