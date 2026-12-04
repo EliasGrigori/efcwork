@@ -73,7 +73,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
       if (rr.fonte !== rl.fonte || rr.pt !== rl.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
       el.appendChild(s); continue;
     }
-    const des = elementoDoDesenho(doc, it.bruto, imagem); /* v0.6.109: flutuante não ocupa lugar na linha */
+    const des = elementoDoDesenho(doc, it.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* v0.6.109: flutuante não ocupa lugar na linha; v0.6.121: caixa de texto */
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
@@ -81,11 +81,23 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (it.nome === 'w:hyperlink') { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }
-  if (!el.textContent) el.appendChild(doc.createTextNode('​'));
+  const visivel = [...el.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('dc-ancora'))).map((n) => n.textContent).join(''); /* v0.6.121: o texto da caixa flutuante não conta */
+  if (!visivel) el.appendChild(doc.createTextNode('​'));
   /* v0.6.113: parágrafo que termina numa quebra de linha (Shift+Enter): a marca ¶ fica na linha de baixo, como no Word e no LibreOffice
      (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
-  return { el, f, r, rl: proprio ? rl : null };
+  return { el, f, r, rl: proprio ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
+}
+
+/** v0.6.121 (S1 da v0.6.120): o que vai dentro da caixa de texto do Word (parágrafos e tabelas do w:txbxContent) */
+export function desenharCaixa(doc, xml, E, larguraPt, imagem = null) {
+  const d = doc.createElement('div');
+  d.style.cssText = `width:${larguraPt}pt`;
+  for (const f of filhos(xml)) {
+    if (f.nome === 'w:p') d.appendChild(desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el);
+    else if (f.nome === 'w:tbl') d.appendChild(desenharTabela(doc, xml.slice(f.ini, f.fim), E, larguraPt, { imagem }));
+  }
+  return d;
 }
 
 /** tabela (ilha) desenhada só para ver e medir: linhas, células e o texto de cada parágrafo */
@@ -100,7 +112,8 @@ function linhasDe(doc, el, comTexto = false) {
   const base = el.getBoundingClientRect().top;
   const r = doc.createRange(), tops = [];
   const marca = (q, t) => { if (!q || (!q.width && !q.height)) return; const y = Math.round((q.top - base) / PX * 10) / 10; let l = tops.find((x) => Math.abs(x.y - y) < 2); if (!l) { l = { y, texto: '' }; tops.push(l); } if (t) l.texto += t; };
-  const w = doc.createTreeWalker(el, 4);
+  /* v0.6.121: o texto da caixa flutuante (dentro da âncora) não é linha do parágrafo */
+  const w = doc.createTreeWalker(el, 4, { acceptNode: (x) => (x.parentElement && x.parentElement.closest('.dc-ancora') ? 2 : 1) });
   let n;
   while ((n = w.nextNode())) {
     if (!n.data.length) continue;

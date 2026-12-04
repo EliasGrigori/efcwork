@@ -8,7 +8,7 @@ const EMU = 12700;
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 
 /** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null) */
-export function elementoDoDesenho(doc, bruto, imagem) {
+export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null) {
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
@@ -32,6 +32,44 @@ export function elementoDoDesenho(doc, bruto, imagem) {
     im.src = src;
     im.style.cssText = `position:absolute;left:${ph.v}pt;top:${pv.v}pt;width:${w}pt;height:${h}pt;pointer-events:none;${/behindDoc="1"/.test(bruto) ? 'opacity:.9' : ''}`;
     ancora.appendChild(im);
+  } else if (ph && pv && /<wps:wsp\b/.test(bruto) && ['column', 'margin', 'character'].includes(ph.de) && ['paragraph', 'line'].includes(pv.de)) {
+    const f = formaDoWord(doc, bruto, w, h, caixaDeTexto);
+    if (f) { f.style.left = ph.v + 'pt'; f.style.top = pv.v + 'pt'; ancora.appendChild(f); }
   }
   return ancora;
+}
+
+/* v0.6.120 (S1 da v0.6.120): caixa de texto e linha do Word (wps), presas à coluna e ao parágrafo. Só a 1ª escolha (mc:Choice). */
+const CORES_TEMA = { lt1: '#ffffff', bg1: '#ffffff', dk1: '#000000', tx1: '#000000', lt2: '#e7e6e6', dk2: '#44546a' };
+function corDe(xml) {
+  if (!xml || /<a:noFill\/>/.test(xml)) return null;
+  const s = /<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(xml); if (s) return '#' + s[1];
+  const t = /<a:schemeClr val="(\w+)"/.exec(xml); if (t) return CORES_TEMA[t[1]] || '#000000';
+  const p = /<a:prstClr val="(\w+)"/.exec(xml); if (p) return p[1] === 'white' ? '#ffffff' : '#000000';
+  return null;
+}
+function formaDoWord(doc, bruto, w, h, caixaDeTexto) {
+  const ch = (/<mc:Choice\b[\s\S]*?<\/mc:Choice>/.exec(bruto) || [bruto])[0];
+  const spPr = (/<wps:spPr\b[\s\S]*?<\/wps:spPr>/.exec(ch) || [''])[0];
+  const prst = (/<a:prstGeom prst="(\w+)"/.exec(spPr) || [])[1];
+  const ln = (/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/.exec(spPr) || [''])[0];
+  const lnRef = /<a:lnRef idx="(\d+)"/.exec(ch);
+  const espessura = (Number((/<a:ln w="(\d+)"/.exec(ln) || [])[1]) || 9525) / 12700;
+  const corLinha = ln && /<a:noFill\/>/.test(ln) ? null : corDe(ln) || (lnRef && lnRef[1] !== '0' ? '#000000' : null);
+  const d = doc.createElement('div');
+  d.className = 'dc-forma';
+  if (prst === 'line' || prst === 'straightConnector1') {
+    if (!corLinha || (w > 0 && h > 0)) return null; /* linha inclinada ainda não */
+    d.style.cssText = `position:absolute;pointer-events:none;width:${w || 0}pt;height:${h || 0}pt;${h ? 'border-left' : 'border-top'}:${espessura}pt solid ${corLinha}`;
+    return d;
+  }
+  const tx = /<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(ch);
+  if (prst !== 'rect' && !tx) return null;
+  const fundo = corDe((/<wps:spPr\b[^>]*>([\s\S]*?)(?:<a:ln\b|<\/wps:spPr>)/.exec(spPr) || [])[1] || '');
+  const ins = (k, pad) => (Number((new RegExp(`${k}="(\\d+)"`).exec((/<wps:bodyPr\b[^>]*>/.exec(ch) || [''])[0]) || [])[1]) ?? pad) / 12700;
+  const [l, t, r, b] = [ins('lIns', 91440), ins('tIns', 45720), ins('rIns', 91440), ins('bIns', 45720)];
+  d.style.cssText = `position:absolute;pointer-events:none;box-sizing:border-box;width:${w}pt;height:${h}pt;padding:${t}pt ${r}pt ${b}pt ${l}pt;overflow:visible;`
+    + (fundo ? `background:${fundo};` : '') + (corLinha ? `border:${espessura}pt solid ${corLinha};` : '');
+  if (tx && caixaDeTexto) d.appendChild(caixaDeTexto(tx[1], Math.max(10, w - l - r - (corLinha ? 2 * espessura : 0))));
+  return d;
 }

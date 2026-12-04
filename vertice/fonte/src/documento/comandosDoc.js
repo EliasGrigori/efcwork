@@ -11,6 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { criarBusca } from './buscaDoc.js';
+import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
@@ -228,9 +229,22 @@ export function criarComandos(ctx) {
     /* v0.6.115 (0.7.1b): Layout da Tabela; Dividir Células sem o número abre a janela */
     ...Object.fromEntries(['selecionar', 'inserirAcima', 'inserirAbaixo', 'inserirEsquerda', 'inserirDireita', 'excluir', 'mesclar', 'dividir', 'dividirTabela',
       'estilo', 'sombrear', 'bordas', 'cabecalho', 'total', 'tirasLinhas', 'primeiraCol', 'ultimaCol', 'tirasColunas',
-      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas', 'alinhar', 'direcao', 'margens', 'autoajuste', 'classificar', 'converterTexto'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
+      'repetirCabecalho', 'altura', 'largura', 'distribuirLinhas', 'distribuirColunas', 'alinhar', 'direcao', 'margens', 'autoajuste', 'classificar', 'converterTexto', 'propriedades'].map((k) => ['tabelaDoc.' + k, (v) => { /* v0.6.117: + Design da Tabela; v0.6.118: + Tamanho da Célula */
       if (k === 'dividir' && !v) { if (ctx.aoJanela) ctx.aoJanela('dividirCelulas', {}); return true; }
       if (k === 'margens' && !v) { const i = tabelaDaSelecao(st()); if (i && ctx.aoJanela) ctx.aoJanela('margensCelula', { margens: margensDe(i.t.attrs.cabeca) }); return true; } /* v0.6.119 */
+      /* v0.6.122: Excluir Células (janela) e deslocar; Propriedades da Tabela (janela; o valor é o que a janela mandou, em JSON) */
+      if (k === 'excluir' && (v === 'celulas' || v === 'esquerda' || v === 'cima')) {
+        if (v === 'celulas') { if (tabelaDaSelecao(st()) && ctx.aoJanela) ctx.aoJanela('excluirCelulas', {}); return true; }
+        const r3 = deslocarCelulas(st(), v); if (r3.aviso && ctx.aoAviso) ctx.aoAviso(r3.aviso); return r3.tr ? fazer(closeHistory(r3.tr)) : false;
+      }
+      if (k === 'propriedades') {
+        const i = tabelaDaSelecao(st());
+        if (!i) { if (ctx.aoAviso) ctx.aoAviso('Ponha o cursor numa tabela.'); return false; }
+        if (!v) { if (ctx.aoJanela) ctx.aoJanela('propriedadesTabela', { antes: infoPropriedades(i) }); return true; }
+        let o; try { o = JSON.parse(v); } catch { return false; }
+        const r3 = aplicarPropriedades(st(), o, infoPropriedades(i));
+        return r3.tr ? fazer(closeHistory(r3.tr)) : false;
+      }
       /* v0.6.120: Dados › Classificar e Converter em Texto (sem valor: a janela) */
       if (k === 'classificar' || k === 'converterTexto') {
         const i = tabelaDaSelecao(st());

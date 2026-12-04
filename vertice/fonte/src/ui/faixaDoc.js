@@ -13,8 +13,9 @@ export const ABA_ARQUIVO_DOC = {
 /* v0.6.115 (0.7.1b): aba que aparece com o cursor numa tabela do Documento, como o "Layout da Tabela" do Word */
 export const ABA_LAYOUT_TABELA_DOC = {
   id: 'layoutTabela', nome: 'Layout da Tabela', contextual: true, grupos: [
-    { nome: 'Tabela', itens: [['gm', 'selecionarTabDoc']] },
-    { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['g', 'tabelaDoc.inserirAbaixo'], ['g', 'tabelaDoc.inserirEsquerda'], ['g', 'tabelaDoc.inserirDireita']] },
+    { nome: 'Tabela', itens: [['gm', 'selecionarTabDoc'], ['g', 'tabelaDoc.propriedades']] }, /* v0.6.122: Propriedades, como no Word */
+    /* v0.6.122: como no Word, Inserir Acima grande e Abaixo, à Esquerda e à Direita pequenos em coluna (abre lugar para Propriedades em 1366 px) */
+    { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['col', ['tabelaDoc.inserirAbaixo', 'tabelaDoc.inserirEsquerda', 'tabelaDoc.inserirDireita']]] },
     { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },
     /* v0.6.118: Tamanho da Célula e Dados */
     /* v0.6.119: AutoAjuste e o grupo Alinhamento em colunas de botões pequenos, para a aba caber em 1366 px sem mandar Dados para o "Mais" */

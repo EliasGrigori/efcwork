@@ -157,3 +157,22 @@
 .app.cel .dc-jan .dc-chave-l select, .app.cel .dc-jan .dc-sep-outro { min-height: 44px; }
 
 .dc-jan h3 + .dc-seg { margin-top: 0; } /* v0.6.120: o título do cartão perto dos botões, como "Coluna" e o campo */
+
+/* v0.6.122 (0.7.1f): Propriedades da Tabela e Excluir Células */
+.dc-jan-prop > .janela-c > .dc-seg, .dc-jan-prop .janela-c > .dc-seg { margin: 0 0 10px; }
+.dc-jan .dc-opcoes { display: grid; gap: 6px; }
+.dc-jan .dc-opcoes .dc-opcao { justify-content: flex-start; text-align: left; }
+.dc-jan .dc-opcoes .dc-opcao.on { background: color-mix(in srgb, var(--primary, #b8892e) 24%, transparent); border-color: var(--primary, #b8892e); color: var(--text); }
+.dc-jan .dc-campo-txt { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); margin: 0 0 8px; }
+.dc-jan .dc-campo-txt input, .dc-jan .dc-campo-txt textarea { font: inherit; font-size: 13px; color: var(--text); padding: 6px 8px; border: 1px solid var(--border-light); border-radius: var(--r-ctl); background: var(--surface-2); resize: vertical; }
+.app.cel .dc-jan .dc-opcoes .dc-opcao, .app.cel .dc-jan .dc-campo-txt input { min-height: 44px; }
+.app.cel .dc-jan .dc-num-c input { min-height: 44px; } /* v0.6.122: todos os campos de número das janelas do Documento com 44 px no celular (Inserir Tabela, Dividir Células também) */
+/* v0.6.122 (crítico): abas da janela Propriedades com sublinhado, numa linha; opções do Excluir Células com bolinha de marcar; toque sem realce preso */
+.dc-jan-prop .janela-c > .dc-seg { flex-wrap: nowrap; overflow-x: auto; gap: 2px; border-bottom: 1px solid var(--border-light, var(--border)); margin-bottom: 10px; }
+.dc-jan-prop .janela-c > .dc-seg .btn { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; white-space: nowrap; }
+.dc-jan-prop .janela-c > .dc-seg .btn.on { background: none; border-bottom-color: var(--primary, #b8892e); color: var(--text); }
+.dc-jan-prop section[data-parte] { min-height: 200px; }
+.dc-jan .dc-opcoes .dc-opcao::before { content: ''; flex: none; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; border: 1.5px solid var(--text-muted); box-sizing: border-box; }
+.dc-jan .dc-opcoes .dc-opcao.on::before { border: 4px solid var(--primary, #b8892e); }
+.dc-jan .dc-marca input[type=checkbox] { accent-color: var(--primary, #b8892e); width: 16px; height: 16px; outline: 1px solid var(--text-muted); outline-offset: -1px; border-radius: 3px; }
+@media (hover: none) { .dc-jan .dc-seg .btn:not(.on):hover, .dc-jan .dc-opcoes .btn:not(.on):hover { border-color: var(--border-light, var(--border)); box-shadow: none; background: var(--surface, transparent); } }

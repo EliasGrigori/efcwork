@@ -229,7 +229,7 @@ function AbrirWord({ cx }) {
     try {
       const { conteudoDoDocx } = await import('../documento/conteudo.js');
       const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
-      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" veio do Word. O que o Vértice ainda não edita fica guardado e volta igual no Salvar como Word.');
+      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" aberto do Word.'); /* v0.6.121 (S3) */
     } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
   };
   return (

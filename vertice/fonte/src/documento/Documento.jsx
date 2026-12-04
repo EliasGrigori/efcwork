@@ -11,6 +11,7 @@ import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
 import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from './janelaTabela.jsx';
 import { JanelaClassificar, JanelaConverterTexto, JanelaTextoEmTabela } from './janelaDadosTabela.jsx'; /* v0.6.120 */
+import { JanelaExcluirCelulas, JanelaPropriedadesTabela } from './janelaPropriedades.jsx'; /* v0.6.122 */
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import './documento.css';
 
@@ -163,7 +164,7 @@ export function Documento({ arquivo, cx }) {
     if (!f) return;
     try {
       const novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
-      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" veio do Word. O que o Vértice ainda não edita fica guardado e volta igual no Salvar como Word.');
+      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" aberto do Word.'); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
     } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
   };
   const salvarProps = (valores) => {
@@ -202,6 +203,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'inserirTabela' && <JanelaInserirTabela key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porTabela(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'dividirCelulas' && <JanelaDividirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(c, l) => { setJanela(null); ed.porDividir(c, l); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'margensCelula' && <JanelaMargensCelula key={janela.k} margens={janela.dados.margens} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porMargens(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'excluirCelulas' && <JanelaExcluirCelulas key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.excluir|' + v); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'propriedadesTabela' && <JanelaPropriedadesTabela key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('tabelaDoc.propriedades|' + v); ed.view.focus(); }} />}
     {ed && janela && ['classificar', 'converterTexto', 'textoEmTabela'].includes(janela.tipo) && (() => { /* v0.6.120: Dados da tabela; OK manda o comando com o valor (um passo no Desfazer) */
       const [J, id] = { classificar: [JanelaClassificar, 'tabelaDoc.classificar'], converterTexto: [JanelaConverterTexto, 'tabelaDoc.converterTexto'], textoEmTabela: [JanelaTextoEmTabela, 'inserir.textoEmTabela'] }[janela.tipo];
       return <J key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando(id + '|' + v); ed.view.focus(); }} />;
