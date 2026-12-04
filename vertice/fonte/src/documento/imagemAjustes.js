@@ -137,7 +137,7 @@ export function comBorda(bruto, b) {
     const s = d.replace(RE_LN, '');
     if (b === null) return ordenar(s, '<a:ln><a:noFill/></a:ln>', 'ln');
     const atual = f.borda || { w: 0.75, cor: '#000000', traco: 'solid', dupla: false };
-    return ordenar(s, lnXml({ ...atual, cor: atual.cor.replace('#', ''), ...b, cor: (b.cor || atual.cor).replace('#', '') }), 'ln');
+    return ordenar(s, lnXml({ ...atual, ...b, cor: (b.cor || atual.cor).replace('#', '') }), 'ln');
   });
 }
 

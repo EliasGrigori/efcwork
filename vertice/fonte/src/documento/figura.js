@@ -78,7 +78,7 @@ export function yDaFigura(f) {
 }
 
 /** o CSS da figura: tamanho, corte, cores, borda, forma, sombra, girar e espelhar */
-export function cssDaFigura(f, w = f.w, h = f.h) {
+export function cssDaFigura(f, w = f.w, h = f.h, semGiro = false) {
   const c = f.corte, partes = [`width:${w}pt`, `height:${h}pt`];
   if (c.l || c.t || c.r || c.b) partes.push(`object-fit:fill;object-view-box:inset(${c.t * 100}% ${c.r * 100}% ${c.b * 100}% ${c.l * 100}%)`);
   const filtro = [];
@@ -99,7 +99,7 @@ export function cssDaFigura(f, w = f.w, h = f.h) {
   }
   if (f.sombra) partes.push('box-shadow:2pt 3pt 6pt rgba(0,0,0,.35)');
   const tr = [];
-  if (f.rot) tr.push(`rotate(${f.rot}deg)`);
+  if (f.rot && !semGiro) tr.push(`rotate(${f.rot}deg)`);
   if (f.flipH || f.flipV) tr.push(`scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})`);
   if (tr.length) partes.push('transform:' + tr.join(' '));
   return partes.join(';');
@@ -153,4 +153,10 @@ export function estiloDaFigura(f) {
   if (!f.sombra && !b.dupla && cor === '000000' && Math.abs(b.w - 1) < 0.1) return 'fina';
   if (f.sombra && cor === 'FFFFFF' && Math.abs(b.w - 6) < 0.1) return 'molduraBranca';
   return '';
+}
+
+/** o retângulo que a imagem girada ocupa (o texto contorna ele, como no Word) */
+export function caixaGirada(f) {
+  const t = (f.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t));
+  return { w: f.w * c + f.h * s, h: f.w * s + f.h * c };
 }

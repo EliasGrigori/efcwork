@@ -16,8 +16,8 @@ export const NOVOS = {
   bordaImagem: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect class="t" x="7" y="7" width="10" height="10" rx="1"/><path d="M8.5 15l2-2 1.5 1.5 1.5-1.5 1.5 1.5"/>', /* v0.6.133 (0.7.3c) */
   posicaoObj: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><rect class="t" x="7" y="6" width="5" height="5" rx="1"/><path d="M14 7h3M14 9.5h3M7 13.5h10M7 16.5h10"/>', /* v0.6.133 (0.7.3c) */
   quebraTexto: '<rect class="t" x="8.5" y="8" width="7" height="8" rx="1"/><path d="M3.5 4.5h17M3.5 8h3M17.5 8h3M3.5 12h3M17.5 12h3M3.5 16h3M17.5 16h3M3.5 19.5h17"/>', /* v0.6.133 (0.7.3c) */
-  avancar: '<path d="M9.5 14.5H5A1.5 1.5 0 0 1 3.5 13V5A1.5 1.5 0 0 1 5 3.5h8A1.5 1.5 0 0 1 14.5 5v4.5"/><rect class="t" x="9.5" y="9.5" width="11" height="11" rx="1.5"/>', /* v0.6.133 (0.7.3c) */
-  recuar: '<rect class="t" x="3.5" y="3.5" width="11" height="11" rx="1.5"/><rect x="9.5" y="9.5" width="11" height="11" rx="1.5"/>', /* v0.6.133 (0.7.3c) */
+  avancar: '<path d="M9.5 9.5V5A1.5 1.5 0 0 1 11 3.5h8A1.5 1.5 0 0 1 20.5 5v8a1.5 1.5 0 0 1-1.5 1.5h-4.5"/><rect class="t" x="3.5" y="9.5" width="11" height="11" rx="1.5"/><path d="M9 17.5v-5M6.8 14.5L9 12.3l2.2 2.2"/>', /* v0.6.133 (crítico): a da frente cheia, com a seta para cima */
+  recuar: '<path class="t" d="M9.5 9.5V5A1.5 1.5 0 0 1 11 3.5h8A1.5 1.5 0 0 1 20.5 5v8a1.5 1.5 0 0 1-1.5 1.5h-4.5V9.5z"/><rect x="3.5" y="9.5" width="11" height="11" rx="1.5"/><path d="M9 12.5v5M6.8 15.3L9 17.5l2.2-2.2"/>', /* v0.6.133 (crítico): a de trás cheia, com a seta para baixo */
   girarObj: '<path d="M5.2 13.5A7 7 0 1 0 7 7.1"/><path d="M7.5 3v4.3H3.2"/><rect class="t" x="9.5" y="9.5" width="5" height="5" rx="1"/>', /* v0.6.133 (0.7.3c) */
   cortar: '<rect class="t" x="7" y="7" width="10" height="10"/><path d="M7 3.5V17h13.5M3.5 7H17v13.5"/>', /* v0.6.133 (0.7.3c) */
   qbInline: '<path d="M3.5 6h17M3.5 18h17M3.5 12h4M16.5 12h4"/><rect class="t" x="9" y="9.5" width="6" height="5" rx="1"/>', /* v0.6.133 (0.7.3c) */

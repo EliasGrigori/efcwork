@@ -44,6 +44,7 @@ export function GaleriaTransparencia({ executar, fechar, bloq, valor }) {
   const f = valor || {}, atual = Math.round((1 - (f.alfa == null ? 1 : f.alfa)) * 100);
   return (
     <div className="dc-gi" data-galeria-img="transparencia" role="group" aria-label="Transparência">
+      <span className="dc-gi-cab">Transparência</span>
       <div className="dc-gi-grade c4">
         {TRANSP.map((t) => { const nome = `Transparência: ${t}%`; return <button key={t} type="button" disabled={!!bloq} className={atual === t ? 'on' : undefined} aria-pressed={atual === t} title={nome} aria-label={nome} data-transp={t}
           onClick={() => { fechar(); executar('imagemDoc.transparencia|' + t); }}><Mini src={f.src} estilo={{ opacity: 1 - t / 100 }} moldura={{ background: 'repeating-conic-gradient(#d8d8d8 0 25%, #fff 0 50%) 0 0 / 10px 10px' }} /><small>{t}%</small></button>; })}
@@ -63,9 +64,10 @@ export function GaleriaEstilosImg({ executar, fechar, bloq, valor }) {
   const f = valor || {};
   return (
     <div className="dc-gi" data-galeria-img="estilos" role="group" aria-label="Estilos de imagem">
+      <span className="dc-gi-cab">Estilos de Imagem</span>
       <div className="dc-gi-grade c4">
         {ESTILOS.map(([k, nome, est]) => <button key={k} type="button" disabled={!!bloq} className={f.estilo === k ? 'on' : undefined} aria-pressed={f.estilo === k} title={nome} aria-label={nome} data-estilo-img={k}
-          onClick={() => { fechar(); executar('imagemDoc.estilo|' + k); }}><Mini src={f.src} estilo={est} /></button>)}
+          onClick={() => { fechar(); executar('imagemDoc.estilo|' + k); }}><Mini src={f.src} estilo={est} /><small>{nome.replace(', ', ' ')}</small></button>)}
       </div>
     </div>
   );

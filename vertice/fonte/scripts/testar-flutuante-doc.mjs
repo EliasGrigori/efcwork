@@ -174,12 +174,18 @@ await caso('Girar 90° à Direita e Inverter Horizontalmente: rot="5400000" e fl
   await selecionar();
   await menuItem('girarImgDoc', 'imagemDoc.girar|direita');
   await menuItem('girarImgDoc', 'imagemDoc.girar|horizontal');
-  const b = await bruto(), tr = await p.$eval('.dc-texto .dc-flut img', (i) => i.style.transform);
+  const sobGirada = await p.evaluate(() => { /* (crítico) girada: o texto contorna o retângulo girado, nenhuma letra por cima */
+    const c = document.querySelector('.dc-texto .dc-flut'), r = c.getBoundingClientRect(), rg = document.createRange(); let n = 0;
+    const w = document.createTreeWalker(document.querySelector('.dc-texto'), 4); let t;
+    while ((t = w.nextNode())) { if (!t.data.trim() || t.parentElement.closest('.dc-ancora')) continue; for (let i = 0; i < t.data.length; i += 3) { rg.setStart(t, i); rg.setEnd(t, i + 1); const q = rg.getClientRects()[0]; if (q && q.width && q.right > r.left + 1 && q.left < r.right - 1 && q.bottom > r.top + 1 && q.top < r.bottom - 1) n++; } }
+    return n;
+  });
+  const b = await bruto(), tr = await p.$eval('.dc-texto .dc-flut', (c) => c.style.transform + ' | ' + c.querySelector('img').style.transform); /* a caixa gira com as alças; a figura espelha */
   const g = await p.$eval('.dc-img-sel.sel .dc-girar', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const c = await p.$eval('.dc-img-sel.sel', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(c.x + 200, c.y, { steps: 5 }); await p.mouse.up(); await espera(600);
   const b2 = await bruto();
-  certo(/rot="5400000"/.test(b) && /flipH="1"/.test(b) && /rotate\(90deg\)/.test(tr) && /rot="5400000"/.test(b2), JSON.stringify({ tr, rot: (/rot="\d+"/.exec(b2) || [''])[0] }));
+  certo(/rot="5400000"/.test(b) && /flipH="1"/.test(b) && /rotate\(90deg\)/.test(tr) && /scale\(-1, 1\)/.test(tr) && sobGirada === 0 && /rot="5400000"/.test(b2), JSON.stringify({ tr, sobGirada, rot: (/rot="\d+"/.exec(b2) || [''])[0] }));
 });
 
 await caso('Cortar: as alças pretas na folha; puxar a da direita e Enter corta (a:srcRect r) e a imagem fica mais estreita', async () => {
@@ -210,8 +216,8 @@ await caso('Correções +20/+20, Cor › Tons de Cinza e Transparência 50%: a:l
 await caso('Borda vermelha de 3 pt tracejada, e depois Estilos › Oval Suave: a:ln com FF0000 e prstDash, depois prstGeom ellipse', async () => {
   await selecionar();
   await galeria('bordaImgDoc', '[data-paleta-sombra] [data-cor-sombra="FF0000"]');
-  await selecionar(); await menuItem('bordaImgDoc', 'imagemDoc.borda|peso:3');
-  await selecionar(); await menuItem('bordaImgDoc', 'imagemDoc.borda|traco:dash');
+  await selecionar(); await menuItem('espessuraImgDoc', 'imagemDoc.borda|peso:3');
+  await selecionar(); await menuItem('tracoImgDoc', 'imagemDoc.borda|traco:dash');
   const b = await bruto(), out = await p.$eval('.dc-texto .dc-flut img', (i) => getComputedStyle(i).outlineStyle + ' ' + getComputedStyle(i).outlineColor);
   await selecionar();
   await galeria('estilosImgDoc', '[data-galeria-img="estilos"] [data-estilo-img="oval"]');

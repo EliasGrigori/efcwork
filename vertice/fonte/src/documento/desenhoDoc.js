@@ -3,7 +3,7 @@
    do texto, sem quebra) NÃO ocupa lugar na linha: antes ele virava um bloco laranja do tamanho do desenho e empurrava a folha
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
-import { lerFigura, cssDaFigura, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig } from './figura.js';
+import { lerFigura, cssDaFigura, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 const EMU = 12700;
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
@@ -29,7 +29,8 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
     const b = doc.createElement(src ? 'img' : 'span');
     b.className = 'dc-img';
     if (src) { b.src = src; b.alt = altDe(bruto); b.draggable = false; } /* v0.6.131: o Texto Alternativo */
-    b.style.cssText = `display:inline-block;vertical-align:baseline;${fig ? cssDaFigura(fig) : `width:${w}pt;height:${h}pt`};${src ? '' : 'background:#e6e2d6'}`; /* v0.6.133: corte, cores, borda, girar */
+    const g = fig && fig.rot ? caixaGirada(fig) : null; /* (crítico) girada: ocupa o retângulo girado na linha, sem cobrir o texto */
+    b.style.cssText = `display:inline-block;vertical-align:baseline;${fig ? cssDaFigura(fig) : `width:${w}pt;height:${h}pt`};${src ? '' : 'background:#e6e2d6'}${g ? `;margin:${((g.h - fig.h) / 2).toFixed(2)}pt ${((g.w - fig.w) / 2).toFixed(2)}pt` : ''}`; /* v0.6.133: corte, cores, borda, girar */
     return b;
   }
   const ancora = doc.createElement('span');
@@ -54,15 +55,17 @@ function imagemFlutuante(doc, ancora, f, src, bruto, opc) {
   let y = yf.de === 'paragrafo' ? yf.y : opc.yRel != null ? opc.yRel : yf.y - (G.cab || 0); /* sem o yRel: é o cabeçalho (começa na distância do cabeçalho) */
   const img = doc.createElement('img');
   img.className = 'dc-img'; img.src = src; img.alt = altDe(bruto); img.draggable = false;
-  img.style.cssText = `display:block;${cssDaFigura(f)}`;
+  img.style.cssText = `display:block;${cssDaFigura(f, f.w, f.h, true)}`;
   const caixa = doc.createElement('span');
   caixa.className = 'dc-flut';
   caixa.setAttribute('data-quebra', f.quebra);
-  caixa.style.cssText = `display:block;position:relative;line-height:0;font-size:0;width:${f.w}pt;height:${f.h}pt;z-index:${zDaFigura(f)}`;
+  /* (crítico) girada: a caixa (com as alças) gira junto com a imagem; o texto contorna o retângulo girado */
+  caixa.style.cssText = `display:block;position:relative;line-height:0;font-size:0;width:${f.w}pt;height:${f.h}pt;z-index:${zDaFigura(f)}${f.rot ? `;transform:rotate(${f.rot}deg)` : ''}`;
+  const gz = caixaGirada(f), mx = (gz.w - f.w) / 2, my = (gz.h - f.h) / 2;
   caixa.appendChild(img);
   caixa.dataset.x = x.toFixed(2); caixa.dataset.y = y.toFixed(2); caixa.dataset.vf = yf.de; caixa.dataset.yf = (yf.de === 'paragrafo' ? y : yf.y).toFixed(2); /* para arrastar: x da margem e y no quadro dela */
   if (!QUEBRA_FLUTUA.has(f.quebra)) {
-    caixa.style.position = 'absolute'; caixa.style.left = x + 'pt'; caixa.style.top = y + 'pt';
+    caixa.style.position = 'absolute'; caixa.style.left = x + 'pt'; caixa.style.top = y + 'pt'; /* o giro é em volta do centro, como no Word */
     ancora.style.cssText = 'display:inline;position:static';
     ancora.appendChild(caixa);
     return ancora;
@@ -71,17 +74,19 @@ function imagemFlutuante(doc, ancora, f, src, bruto, opc) {
   ancora.classList.add('dc-ancora-flut');
   const d = f.dist;
   y = Math.max(0, y); /* acima do parágrafo não dá para contornar (o float começa na linha da âncora): L-46 */
-  const espEsq = x, espDir = G.largura - x - f.w;
+  const espEsq = x - mx, espDir = G.largura - x - f.w - mx;
   const lado = f.quebra === 'superior' || f.lado === 'right' ? 'left' : f.lado === 'left' ? 'right' : espDir >= espEsq ? 'left' : 'right';
+  y -= my;
   if (y - d.t > 0.5) { const sp = doc.createElement('span'); sp.className = 'dc-flut-esp'; sp.style.cssText = `float:${lado};width:0;height:${(y - d.t).toFixed(2)}pt`; ancora.appendChild(sp); }
   const fora = doc.createElement('span');
   fora.className = 'dc-flut-fora';
   const vert = `margin-top:${d.t}pt;margin-bottom:${d.b}pt`;
   if (f.quebra === 'superior') {
-    fora.style.cssText = `display:block;float:left;clear:left;${vert};width:calc(100% + var(--dc-esq, 0pt) + var(--dc-dir, 0pt));margin-left:calc(-1 * var(--dc-esq, 0pt));height:${f.h}pt;line-height:0`;
-    caixa.style.marginLeft = x + 'pt';
-  } else if (lado === 'left') fora.style.cssText = `display:block;float:left;clear:left;${vert};margin-left:calc(${x.toFixed(2)}pt - var(--dc-esq, 0pt));margin-right:${d.r}pt;line-height:0`;
-  else fora.style.cssText = `display:block;float:right;clear:right;${vert};margin-right:calc(100% + var(--dc-esq, 0pt) - ${(x + f.w).toFixed(2)}pt);margin-left:${d.l}pt;line-height:0`;
+    fora.style.cssText = `display:block;float:left;clear:left;${vert};width:calc(100% + var(--dc-esq, 0pt) + var(--dc-dir, 0pt));margin-left:calc(-1 * var(--dc-esq, 0pt));height:${gz.h}pt;line-height:0`;
+    caixa.style.marginLeft = x + 'pt'; caixa.style.marginTop = my + 'pt';
+  } else if (lado === 'left') fora.style.cssText = `display:block;float:left;clear:left;${vert};margin-left:calc(${(x - mx).toFixed(2)}pt - var(--dc-esq, 0pt));margin-right:${d.r}pt;line-height:0;width:${gz.w}pt;height:${gz.h}pt`;
+  else fora.style.cssText = `display:block;float:right;clear:right;${vert};margin-right:calc(100% + var(--dc-esq, 0pt) - ${(x + f.w + mx).toFixed(2)}pt);margin-left:${d.l}pt;line-height:0;width:${gz.w}pt;height:${gz.h}pt`;
+  if (f.quebra !== 'superior' && (mx || my)) caixa.style.margin = `${my}pt ${mx}pt`;
   fora.appendChild(caixa);
   ancora.appendChild(fora);
   return ancora;

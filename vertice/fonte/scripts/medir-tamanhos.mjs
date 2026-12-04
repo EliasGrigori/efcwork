@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const p = await nav.newPage({ viewport: { width: 1366, height: 900 } });
+const vistos = new Set();
+p.on('request', (r) => { const m = /assets\/(parte-[^/]+\.js)/.exec(r.url()); if (m) vistos.add(m[1]); });
+p.on('pageerror', (e) => console.log('ERR', String(e)));
+await p.goto(process.argv[2] + '#/docx'); await p.waitForTimeout(800); const antes = new Set(vistos); console.log("inicio total", [...antes].reduce((s,f)=>s+gzipSync(readFileSync(process.argv[3] + "/assets/" + f), { level: 9 }).length,0));
+await p.click('[data-novo=docx]'); await p.waitForSelector('.dc-texto[contenteditable=true]'); await p.waitForTimeout(800);
+const doc = [...vistos].filter((x) => !antes.has(x));
+const tam = (f) => gzipSync(readFileSync(process.argv[3] + '/assets/' + f), { level: 9 }).length;
+console.log('abrir Documento:', doc.map((f) => f + ':' + tam(f)).join(' '), 'total', doc.reduce((s, f) => s + tam(f), 0));
+const a2 = new Set(vistos);
+await p.click('.tab:has-text("Inserir")'); await p.click('.ribbon [data-menu-faixa="cabecalhoDoc"]'); await p.click('.rb-lista [data-cmd="inserir.cabecalho|branco"]'); await p.waitForTimeout(800);
+const cab = [...vistos].filter((x) => !a2.has(x));
+console.log('abrir cabeçalho:', cab.map((f) => f + ':' + tam(f)).join(' '), 'ed', !!(await p.$('.dc-cr-edicao')));
+await nav.close();
