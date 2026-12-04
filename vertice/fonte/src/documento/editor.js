@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha } from './estilos.js';
-import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX } from './paginar.js';
+import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa } from './paginar.js';
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -180,7 +180,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
     },
     ilhaInline: (node) => {
-      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar) */
+      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto */
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
@@ -307,7 +307,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const m = porBloco.get(ped.bloco);
           if (!m) continue;
           const alto = m.linhas.slice(ped.de, ped.ate).reduce((t, l) => t + l.altura, 0);
-          const pedaco = caixa(`position:absolute;left:0;top:${ped.y}pt;width:${largura}pt;height:${alto + 0.5}pt;overflow:hidden`);
+          const inteiro = ped.de === 0 && ped.ate >= m.linhas.length && m.el.querySelector('.dc-ancora > *'); /* v0.6.121 (S1): a caixa flutuante passa da linha do parágrafo: não recorta */
+          const pedaco = caixa(`position:absolute;left:0;top:${ped.y}pt;width:${largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`);
           const el = m.el.cloneNode(true);
           el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
           pedaco.appendChild(el);

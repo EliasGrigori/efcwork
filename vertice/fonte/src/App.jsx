@@ -409,7 +409,7 @@ export function App() {
       if (original) await guardarOriginal(a.ficha.id, { nome: original.name, tipo: original.type, blob: original });
       await recarregar();
       irPara('arq/' + a.ficha.id);
-      avisar(aviso ? aviso.replace('{nome}', a.ficha.nome) : `"${a.ficha.nome}" foi criado. A planilha continua igual.`, acao ? { ic: 'check', acao } : { ic: 'check', longo: !!aviso });
+      avisar(aviso ? aviso.replace('{nome}', a.ficha.nome) : `"${a.ficha.nome}" foi criado. A planilha continua igual.`, acao ? { ic: 'check', acao } : { ic: 'check', longo: !!aviso && aviso.length > 60 }); /* v0.6.121 (S3): aviso curto some no tempo normal */
       return true;
     } catch (e) {
       avisar(e.message, { ic: 'aviso' });

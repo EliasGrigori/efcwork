@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V622 = 'v0.6.122'; /* 0.7.1f: Propriedades da Tabela e Excluir Células com deslocar */
 const V620 = 'v0.6.120'; /* 0.7.1e: Classificar e Converter (tabela em texto, texto em tabela) */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
@@ -184,6 +185,7 @@ export const COMANDOS = [
   C('tabelaDoc.repetirCabecalho', 'Repetir Linhas de Cabeçalho', 'tabela', { sin: ['repetir cabeçalho', 'cabeçalho em todas as páginas', 'título da tabela em cada folha'], chega: V618, mods: ['docx'], acao: 'planilha.editar' }),
   /* v0.6.119: Layout da Tabela › Alinhamento e AutoAjuste */
   /* v0.6.120: Layout da Tabela › Dados e Inserir › Tabela › Converter Texto em Tabela */
+  C('tabelaDoc.propriedades', 'Propriedades da Tabela', 'tabela', { sin: ['propriedades', 'alinhar tabela', 'centralizar tabela', 'texto alternativo', 'quebra de linha entre páginas'], chega: V622, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.122 */
   C('tabelaDoc.classificar', 'Classificar', 'classificar', { sin: ['ordenar tabela', 'ordem alfabética', 'classificar tabela'], chega: V620, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.converterTexto', 'Converter em Texto', 'tabela', { sin: ['tabela em texto', 'tirar a tabela', 'desfazer tabela'], chega: V620, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.textoEmTabela', 'Converter Texto em Tabela', 'tabela', { sin: ['texto em tabela', 'transformar em tabela'], chega: V620, mods: ['docx'], acao: 'planilha.editar' }),

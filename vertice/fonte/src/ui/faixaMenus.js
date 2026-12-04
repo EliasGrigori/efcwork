@@ -103,7 +103,7 @@ export const MENUS_FAIXA = {
   selecionarTabDoc: { nome: 'Selecionar', ic: 'n:selCelula', dica: 'Selecionar|Escolhe a célula, a coluna, a linha ou a tabela inteira do cursor.',
     itens: [{ id: 'tabelaDoc.selecionar|celula', nome: 'Selecionar Célula', ic: 'n:selCelula' }, { id: 'tabelaDoc.selecionar|coluna', nome: 'Selecionar Coluna', ic: 'n:selColuna' }, { id: 'tabelaDoc.selecionar|linha', nome: 'Selecionar Linha', ic: 'n:selLinha' }, { id: 'tabelaDoc.selecionar|tabela', nome: 'Selecionar Tabela', ic: 'tabela' }] },
   excluirTabDoc: { nome: 'Excluir', ic: 'n:excluirTab', dica: 'Excluir|Tira as colunas, as linhas ou a tabela inteira do cursor.',
-    itens: [{ id: 'tabelaDoc.excluir|colunas', nome: 'Excluir Colunas', ic: 'n:colunaMenos' }, { id: 'tabelaDoc.excluir|linhas', nome: 'Excluir Linhas', ic: 'n:linhaMenos' }, { id: 'tabelaDoc.excluir|tabela', nome: 'Excluir Tabela', ic: 'n:excluirTab' }] },
+    itens: [{ id: 'tabelaDoc.excluir|celulas', nome: 'Excluir Células…', ic: 'n:selCelula' }, { id: 'tabelaDoc.excluir|colunas', nome: 'Excluir Colunas', ic: 'n:colunaMenos' }, { id: 'tabelaDoc.excluir|linhas', nome: 'Excluir Linhas', ic: 'n:linhaMenos' }, { id: 'tabelaDoc.excluir|tabela', nome: 'Excluir Tabela', ic: 'n:excluirTab' }] },
   /* v0.6.117 (0.7.1c): Design da Tabela › Estilos (galeria), Sombreamento e Bordas, como no Word */
   estilosTabDoc: { nome: 'Estilos de Tabela', ic: 'n:tabEstilos', valor: 'valor.estiloTabDoc', dica: 'Estilos de Tabela|Cabeçalho, tiras e bordas prontos; ligue e desligue as partes em Opções de Estilo.',
     topo: (p) => createElement(GaleriaEstilosTab, p), larga: () => 300, itens: [{ id: 'tabelaDoc.estilo|nenhum', nome: 'Limpar estilo da tabela' }] },

@@ -8,6 +8,7 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  propriedadesTab: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle class="t" cx="15" cy="6.5" r="2"/><circle class="t" cx="9" cy="12" r="2"/><circle class="t" cx="17" cy="17.5" r="2"/>', /* v0.6.122: ajustes (diferente do Excluir) */
   /* v0.6.120: Layout da Tabela › Dados e Converter Texto em Tabela */
   converterTexto: '<rect x="3.5" y="3.5" width="9" height="8" rx="1"/><path d="M3.5 7.5h9M8 3.5v8"/><path class="t" d="M13.5 14h7M13.5 17h7M13.5 20h4.5"/><path d="M7 13.5v3.5a2 2 0 0 0 2 2h2.5M10.5 17.3l1.7 1.7-1.7 1.7"/>',
   textoEmTabela: '<path class="t" d="M3.5 5h7M3.5 8h7M3.5 11h4.5"/><rect x="12.5" y="12.5" width="8" height="8" rx="1"/><path d="M12.5 16.5h8M16.5 12.5v8"/><path d="M16 4.5h1.5a2 2 0 0 1 2 2V9M17.8 7.4 19.5 9l1.7-1.6"/>',
@@ -345,7 +346,7 @@ export const MAPA = {
   'formatar.estilo': 'estilosDoc', 'inserir.paginaBranco': 'paginaBranco', 'formatar.reiniciarNumeracao': 'reiniciarNum', 'exibir.umaPagina': 'zoomPagina', 'exibir.larguraPagina': 'zoomLargura',
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
-  'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
+  'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
   'tabelaDoc.cabecalho': 'opCab', 'tabelaDoc.total': 'opTot', 'tabelaDoc.tirasLinhas': 'opTirasL', 'tabelaDoc.primeiraCol': 'opCol1', 'tabelaDoc.ultimaCol': 'opColN', 'tabelaDoc.tirasColunas': 'opTirasC', /* v0.6.118 */
   'tabelaDoc.distribuirLinhas': 'distLinhas', 'tabelaDoc.distribuirColunas': 'distColunas', 'tabelaDoc.repetirCabecalho': 'repetirCab', /* v0.6.118 */
