@@ -29,11 +29,11 @@ export function JanelaNumeroPagina({ dados, aoOk, aoFechar }) {
           <h3>Numeração</h3>
           {seg('Numeração das páginas', [['continuar', 'Continuar'], ['comecar', 'Começar em']], modo, setModo, 'modo')}
           {modo === 'comecar' && (
-            <label className="campo rg-campo dc-num"><span>Número da primeira página</span>
+            <label className="campo rg-campo dc-num"><span>Primeiro número</span>
               <span className="dc-num-c"><input type="text" inputMode="numeric" value={ini} data-campo="inicio" autoFocus onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setIni(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} /></span>
             </label>
           )}
-          <p className="dc-nota">Vale para os números de página do cabeçalho e do rodapé; "de Y" continua contando as folhas.</p>
+          <p className="dc-nota">Exemplo: com i, ii, iii e começando em 1, a terceira folha mostra iii.</p>
         </section>
       </div>
     </Janela>

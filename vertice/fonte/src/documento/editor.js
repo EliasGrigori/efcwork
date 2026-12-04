@@ -306,11 +306,13 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     if (fixo) fixo.style.visibility = 'hidden';
     const blocos = blocosDa(tipo, k);
     const numero = numeroDa(k);
-    edicao = { tipo, k, kind, box, fixo, eraVazio: !blocos.length };
+    edicao = { tipo, k, kind, box, fixo, etiqueta, eraVazio: !blocos.length };
     posicionar();
     const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho };
     const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
-    box.appendChild(etiqueta);
+    /* v0.6.128 (crítico): no celular a folha fica pequena e a etiqueta cobria o texto: ela vira uma barra fixa no pé da tela */
+    const celular = !!doc.querySelector('.app.cel');
+    if (celular) { etiqueta.classList.add('flutua'); doc.body.appendChild(etiqueta); } else box.appendChild(etiqueta);
     edicao.vista = vista;
     ctx.view = vista.view; /* a faixa (letra, negrito, tabela) passa a valer no cabeçalho */
     vista.view.focus();
@@ -321,10 +323,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /** fecha a edição; gravar=false (desfazer do app) só fecha */
   function fecharCabecalho(gravarAgora = true) {
     if (!edicao) return false;
-    const { tipo, kind, vista, box, fixo, eraVazio } = edicao;
+    const { tipo, kind, vista, box, fixo, etiqueta, eraVazio } = edicao;
     const blocos = vista.blocos();
     edicao = null; ctx.view = view;
-    vista.destruir(); box.remove(); alvo.parentElement.classList.remove('dc-editando-cr');
+    vista.destruir(); box.remove(); if (etiqueta) etiqueta.remove(); alvo.parentElement.classList.remove('dc-editando-cr');
     if (fixo) fixo.style.visibility = '';
     if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), undefined, kind);
     view.focus(); informar();

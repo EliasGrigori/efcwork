@@ -534,8 +534,6 @@ export function criarComandos(ctx) {
       case 'tabelaDoc.desenhar': return lapis; /* v0.6.125 */
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
       case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
-      case 'cabecalho.irCabecalho': return !!ctx.cabRod && ctx.cabRod.editando() === 'header';
-      case 'cabecalho.irRodape': return !!ctx.cabRod && ctx.cabRod.editando() === 'footer';
       case 'cabecalho.primeira': return !!ctx.cabRod && ctx.cabRod.temPrimeira(); /* v0.6.128 */
       case 'tabelaDoc.borracha': return borracha;
       case 'tabelaDoc.linhasGrade': return grade;
