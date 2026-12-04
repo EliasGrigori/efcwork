@@ -217,8 +217,21 @@ async function tcVer(confirmar) {
   finally { f.indo = false; }
 }
 /* no detalhe do talhão: troca que parou no meio, ou registros que chegaram depois com um código antigo */
+/* v0.6.79 (limite anotado na v0.6.75): o aparelho só guarda as amostras mais novas (até 3.000). Ao abrir um talhão com código
+   antigo, o app pergunta também à nuvem se há amostra com esse código; a resposta vale 1 minuto e redesenha a gaveta se mudar. */
+const TC_NUVEM = {};
+function tcSobrasNuvem(t) {
+  const velhos = tcVelhos(t); if (!velhos.length || tcSemRede() || !t.id) return [];
+  const chave = velhos.join(','), c = TC_NUVEM[t.id], agora = Date.now();
+  if (c && c.chave === chave && (c.indo || agora - c.em < 60000)) return c.cods;
+  const x = TC_NUVEM[t.id] = { chave, em: agora, cods: c && c.chave === chave ? c.cods : [], indo: true };
+  Promise.all(velhos.map(de => Data.col('sv2_coletas').frescos({ igual: ['talhao', de] }).then(l => { const corte = tcFica(t, de); return l.some(y => !corte || tcDepois(y, corte)) ? de : null; }).catch(() => null)))
+    .then(r => { if (TC_NUVEM[t.id] !== x) return; const cods = r.filter(Boolean), mudou = cods.join(',') !== x.cods.join(','); x.cods = cods; x.indo = false; x.em = Date.now(); if (mudou && S.gv && !S.fm) gvDesenha(); });
+  return x.cods;
+}
 function tcSobras(t) {
-  return tcVelhos(t).filter(de => { const corte = tcFica(t, de); /* v0.6.76: o que ficou de propósito não é sobra */
+  const nuvem = tcSobrasNuvem(t);
+  return tcVelhos(t).filter(de => { const corte = tcFica(t, de); /* v0.6.76: o que ficou de propósito não é sobra */ if (nuvem.indexOf(de) >= 0) return true;
     return (S.coletas || []).some(c => c.talhao === de && (!corte || tcDepois(c, corte))) || (S.prog || []).some(p => p.talhao === de && !pgSoComposto(p.tipo) && (!corte || (pgSit(p) === 'pendente' && tcDepois(p, corte)))) || (S.rodizios || []).some(r => tcMuda(tcPlanoOp(r, de, t.codigo))); });
 }
 function tcAvisoHTML(t) {
@@ -255,7 +268,7 @@ async function tcRetomaGrava(id, vistos) {
       if (tcResumo(x) !== tcResumo(v)) { aviso('Os registros mudaram desde a conferência: toque no botão de novo.', 'erro'); return; }
       const erro = await tcGrava(x); if (erro) { aviso(erro, 'erro'); return; }
     }
-    if (vistos.length) aviso('Registros no código ' + vistos[0].para + '.');
+    if (vistos.length) aviso('Registros no código ' + vistos[0].para + '.'); delete TC_NUVEM[id]; /* v0.6.79: pergunta de novo à nuvem */
     if (S.gv && !S.fm) gvDesenha(); render();
   } catch (e) { aviso('Não deu para ler a nuvem. ' + svErro(e), 'erro'); }
   finally { S._tcIndo = false; }

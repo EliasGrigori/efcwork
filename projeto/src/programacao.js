@@ -289,11 +289,23 @@ function pgAbre(id) {
         ['Coletada', p.coletadaEm ? fmtD(p.coletadaEm) + (p.coletadaPor ? ', lançada por ' + p.coletadaPor : '') : ''], ['Cancelada', p.situacao === 'cancelada' ? p.canceladaMotivo || 'sim' : '']]) +
         (cs.length ? '<p class="gv-h">Amostras</p><div class="gv-lotes">' + cs.map(c => { const s = coSit(c); return '<button type="button" class="gv-lote co-am" data-act="co-abre" data-id="' + esc(c.id) + '"><span><b>' + esc(CO_TXT[c.tipo] || c.tipo) + '</b> ' + esc(c.sigla || c.analiseNome || '') + '</span>' + alPill(s.txt, s.cor) + '</button>'; }).join('') + '</div>' : '') +
         (st === 'pendente' ? '<p class="cg-ob">Para tirar da programação, use a lixeira no canto de cima. Para mudar o dia ou quem coleta, desprograme e programe de novo (no plano, é só marcar a área e tocar em Reprogramar).</p>' : ''),
-      rodape: st === 'pendente' && coPode() ? '<button type="button" class="bt pr" data-act="pg-cd" data-id="' + esc(p.id) + '">' + ic('ok') + 'Coletado</button>' : '',
+      rodape: (st === 'pendente' && pgPtsPode(p, t) ? '<button type="button" class="bt" data-act="pg-pontos" data-id="' + esc(p.id) + '">' + ic('monitora') + 'Pontos no mapa</button>' : '') + (st === 'pendente' && coPode() ? '<button type="button" class="bt pr" data-act="pg-cd" data-id="' + esc(p.id) + '">' + ic('ok') + 'Coletado</button>' : ''),
       lixeira: st === 'pendente' && coPode() ? { act: 'pg-desprog', id: p.id, titulo: 'Desprogramar' } : null };
   });
   render();
 }
+
+/* ---------- v0.6.77 · pontos de coleta no mapa (pedido do Elias, 04/12) ----------
+   A programação que falta coletar abre o Monitoramento no talhão com os pontos: n = pontos por hectare × hectares (o mesmo número
+   que a programação mostra). Só com o talhão desenhado no mapa, para quem usa o Monitoramento; composto não tem pontos. */
+const PG_PT_ROT = { 'SOLO': 'Solo', 'SOLO+RAIZ': 'Solo e raiz', 'RAIZ': 'Raiz', 'FOLHA': 'Folha', 'FRUTA VERDE': 'Fruta' };
+const pgPtsN = p => { const n = Number(p.pontos) > 0 ? Number(p.pontos) : Number(pgPontos(p.tipo, p.talhao)); return n > 0 ? Math.min(300, Math.round(n)) : 0; };
+const pgPtsPode = (p, t) => !!t && !!t.geo && typeof mlPode === 'function' && mlPode() && typeof mnIrPontos === 'function' && !pgSoComposto(p.tipo) && pgPtsN(p) > 0;
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act="pg-pontos"]'); if (!b) return;
+  const p = pgTodas().find(x => x.id === b.getAttribute('data-id')), t = p && pgTalhao(p.talhao); if (!p || !pgPtsPode(p, t)) return;
+  mnIrPontos(t.id, { n: pgPtsN(p), prog: p.id, rot: PG_PT_ROT[p.tipo] || p.tipo });
+});
 
 /* ---------- Desprogramar (v0.4.9) ---------- */
 function pgDesprograma(id) {

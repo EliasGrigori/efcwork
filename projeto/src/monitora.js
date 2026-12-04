@@ -157,6 +157,11 @@ function mnIrTalhao(id) {
   if (!mlPode()) return; mnAlvoPend = { talhao: String(id), em: Date.now() };
   jnAbrir('monitoramento'); mnEntregaAlvo();
 }
+/* v0.6.77: a programação de coleta abre os pontos de coleta do talhão (Monitoramento v0.7.14; o mais antigo só abre o talhão) */
+function mnIrPontos(id, o) {
+  if (!mlPode()) return; o = o || {}; mnAlvoPend = { talhao: String(id), pontos: { n: Number(o.n) || 0, prog: String(o.prog || ''), rot: String(o.rot || '') }, em: Date.now() };
+  jnAbrir('monitoramento'); mnEntregaAlvo();
+}
 /* v0.6.71 · o Monitoramento pediu Cadastros: o Cwork vem para a frente, em Coletas › Cadastros › Talhões; quem cadastra (Líder ★ ou
    Administrador) já recebe o Novo talhão com o pivô e, se a parte veio e está livre, a resposta de "Já está desenhado no Monitoramento?" */
 function mnIrCadastros(d) {

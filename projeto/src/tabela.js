@@ -138,10 +138,13 @@ function tbSobe() {
   }
   const tots = bar.querySelector('.tb-tots'); if (tots) tots.remove();
   const abas = $('.cs-ct .cs-abas');
-  if (abas && innerWidth >= 900) { const w = document.createElement('div'); w.className = 'cs-abas-l'; abas.parentNode.insertBefore(w, abas); w.appendChild(abas); bar.classList.add('tb-bar-sobe'); w.appendChild(bar); }
+  if (abas && innerWidth >= 900) { const w = document.createElement('div'); w.className = 'cs-abas-l'; abas.parentNode.insertBefore(w, abas); w.appendChild(abas); bar.classList.add('tb-bar-sobe'); w.appendChild(bar); if (TB_RO) TB_RO.observe(w); }
   tbAperta();
 }
 /* gaveta aberta ou janela estreita: se as abas não cabem, a contagem ("6 itens") sai da linha para as abas caberem */
+/* v0.6.78 (visto na v0.6.74): no PC, abrir a gaveta estreita a tela sem mudar o tamanho da janela, e a conta acima só rodava ao
+   montar a tabela ou ao mudar a janela: a aba "Cadastros" ficava cortada. Agora a linha das abas é vigiada: mudou a largura, confere. */
+const TB_RO = typeof ResizeObserver === 'function' ? (() => { const larg = new WeakMap(); let q = 0; return new ResizeObserver(l => { if (!l.some(e => { const w = Math.round(e.contentRect.width), m = larg.get(e.target) !== w; larg.set(e.target, w); return m; })) return; cancelAnimationFrame(q); q = requestAnimationFrame(tbAperta); }); })() : null;
 function tbAperta() { $$('.cs-abas-l').forEach(w => { w.classList.remove('aperta', 'desce'); const a = w.querySelector('.cs-abas'), nao = () => a && a.scrollWidth > a.clientWidth + 1;
   if (nao()) w.classList.add('aperta'); if (nao()) w.classList.add('desce'); }); } /* ainda não cabe: os ícones descem para baixo das abas (todas as abas à vista) */
 /* mais linhas carregam sozinhas quando o fim da tabela aparece (no lugar do "Mostrar mais") */
