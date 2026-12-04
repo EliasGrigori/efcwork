@@ -13,7 +13,8 @@ export const ABA_ARQUIVO_DOC = {
 /* v0.6.115 (0.7.1b): aba que aparece com o cursor numa tabela do Documento, como o "Layout da Tabela" do Word */
 export const ABA_LAYOUT_TABELA_DOC = {
   id: 'layoutTabela', nome: 'Layout da Tabela', contextual: true, grupos: [
-    { nome: 'Tabela', itens: [['col', [['menu', 'selecionarTabDoc'], 'tabelaDoc.linhasGrade']], ['g', 'tabelaDoc.propriedades']] }, /* v0.6.122: Propriedades; v0.6.123: Selecionar e Exibir Linhas de Grade pequenos, como no Word */
+    { nome: 'Tabela', itens: [['col', [['menu', 'selecionarTabDoc'], 'tabelaDoc.linhasGrade']], ['g', 'tabelaDoc.propriedades']] },
+    { nome: 'Desenhar', itens: [['col', ['tabelaDoc.desenhar', 'tabelaDoc.borracha']]] }, /* v0.6.125: Desenhar Tabela e Borracha, pequenos em coluna para a aba caber em 1366 px */ /* v0.6.122: Propriedades; v0.6.123: Selecionar e Exibir Linhas de Grade pequenos, como no Word */
     /* v0.6.122: como no Word, Inserir Acima grande e Abaixo, à Esquerda e à Direita pequenos em coluna (abre lugar para Propriedades em 1366 px) */
     { nome: 'Linhas e Colunas', itens: [['gm', 'excluirTabDoc'], ['g', 'tabelaDoc.inserirAcima'], ['col', ['tabelaDoc.inserirAbaixo', 'tabelaDoc.inserirEsquerda', 'tabelaDoc.inserirDireita']]] },
     { nome: 'Mesclar', itens: [['g', 'tabelaDoc.mesclar'], ['g', 'tabelaDoc.dividir'], ['g', 'tabelaDoc.dividirTabela']] },

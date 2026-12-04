@@ -17,10 +17,12 @@ import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propri
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
+import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
 import { ESTILOS_TABELA, garantirEstiloTabela, lerLook, opcaoLigada, estiloDaTabela, temCabecalho, alturaDe, margensDe } from './estilosTabela.js';
 
 export function criarComandos(ctx) {
   let caneta = { val: 'single', sz: 4, cor: 'auto' }, pincel = false, grade = false; /* v0.6.123: a caneta das bordas, o Pincel e as linhas de grade */
+  let lapis = false, borracha = false; /* v0.6.125: Desenhar Tabela e Borracha (só um dos três modos de ferramenta fica ligado) */
   mostrarCaneta();
   const st = () => ctx.view.state;
   const fazer = (tr) => { if (!tr) return false; ctx.view.dispatch(tr); ctx.view.focus(); return true; };
@@ -267,7 +269,9 @@ export function criarComandos(ctx) {
     'tabelaDoc.estiloCaneta': (v) => { if (!ESTILOS_CANETA.includes(v)) return false; caneta = { ...caneta, val: v }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.espessura': (v) => { const n = Number(v); if (!ESPESSURAS.includes(n)) return false; caneta = { ...caneta, sz: n }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
     'tabelaDoc.corCaneta': (v) => { if (!(v === 'auto' || /^[0-9A-Fa-f]{6}$/.test(v || ''))) return false; caneta = { ...caneta, cor: v === 'auto' ? 'auto' : v.toUpperCase() }; mostrarCaneta(); ctx.view.dispatch(ctx.view.state.tr); return true; },
-    'tabelaDoc.pincel': () => { pincel = !pincel; ctx.view.dom.classList.toggle('dc-pincel', pincel); ctx.view.dispatch(ctx.view.state.tr); return true; },
+    'tabelaDoc.pincel': () => { ferramenta(pincel ? null : 'pincel'); return true; },
+    'tabelaDoc.desenhar': () => { ferramenta(lapis ? null : 'lapis'); return true; }, /* v0.6.125 */
+    'tabelaDoc.borracha': () => { ferramenta(borracha ? null : 'borracha'); return true; },
     'tabelaDoc.linhasGrade': () => { grade = !grade; ctx.view.dom.classList.toggle('dc-grade', grade); ctx.view.dispatch(ctx.view.state.tr); return true; },
     /* v0.6.124: Inserir › Tabela › Tabelas Rápidas (sem valor: a janela; valor: o modelo) */
     'inserir.tabelaRapida': (v) => {
@@ -424,6 +428,64 @@ export function criarComandos(ctx) {
     h.style.setProperty('--dc-caneta-w', Math.min(4.2, 2.2 + caneta.sz / 12) + 'px');
     h.setAttribute('data-caneta-estilo', caneta.val);
   }
+  /** v0.6.125: liga uma ferramenta da tabela (pincel, lapis, borracha) e desliga as outras; null desliga todas */
+  function ferramenta(qual) {
+    pincel = qual === 'pincel'; lapis = qual === 'lapis'; borracha = qual === 'borracha';
+    const c = ctx.view.dom.classList; c.toggle('dc-pincel', pincel); c.toggle('dc-lapis', lapis); c.toggle('dc-borracha', borracha);
+    ctx.view.dispatch(ctx.view.state.tr);
+  }
+  /** v0.6.125: a posição da 1ª letra de uma célula da tela */
+  function dentroDe(td) { let pos; try { pos = ctx.view.posAtDOM(td, 0); } catch { return null; } const s = st(); return TextSelection.near(s.doc.resolve(Math.min(pos, s.doc.content.size))); }
+  /** v0.6.125: aplica o comando da tabela com uma seleção montada (sem passar pela tela); um passo no Desfazer; devolve true se mudou */
+  function comSelecao(sel, id, v) {
+    const s0 = st(), s1 = s0.apply(s0.tr.setSelection(sel));
+    const res = comandoTabela(s1, id, v, {});
+    if (res && res.aviso && ctx.aoAviso) ctx.aoAviso(res.aviso);
+    if (!res || !res.tr) return false;
+    const tr = s0.tr.setSelection(sel); res.tr.steps.forEach((x) => tr.step(x));
+    if (res.tr.selection) tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(res.tr.selection.from, tr.doc.content.size))));
+    fazer(closeHistory(tr));
+    return true;
+  }
+  /** v0.6.125: o traço que aparece enquanto o Lápis arrasta */
+  function tracoNaTela(de, ate, r) { /* quando o traço já vale, mostra onde a borda nova vai ficar (no meio da célula); antes disso, o traço fino */
+    if (typeof document === 'undefined') return;
+    let el = document.querySelector('.dc-traco-lapis');
+    if (!ate) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); document.body.appendChild(el); }
+    const div = divisaoDoTraco(r, de, ate), dx = ate.x - de.x, dy = ate.y - de.y;
+    el.className = 'dc-traco-lapis' + (div ? ' vale' : '');
+    el.style.cssText = div === '1x2' ? `left:${r.left}px;top:${r.top + r.height / 2}px;width:${r.width}px`
+      : div === '2x1' ? `left:${r.left + r.width / 2}px;top:${r.top}px;width:${r.height}px;transform:rotate(90deg)`
+        : `left:${de.x}px;top:${de.y}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+  }
+  /** v0.6.125: Desenhar Tabela (arrastar dentro da célula divide) e Borracha (clicar numa borda junta as duas células), como no Word */
+  function desenhar(ev) {
+    if (!(lapis || borracha) || !ctx.view.editable) return false;
+    const td = ev.target && ev.target.closest && ev.target.closest('table.dc-tab-ed td');
+    if (!td) { if (ctx.aoAviso) ctx.aoAviso(lapis ? 'O Lápis divide células: arraste dentro de uma célula (deitado: duas linhas; em pé: duas colunas). Esc solta.' : 'A Borracha junta células: clique na borda entre duas células. Esc solta.'); return false; }
+    ev.preventDefault();
+    const r = td.getBoundingClientRect();
+    if (borracha) {
+      const lado = ladoMaisPerto(r, ev.clientX, ev.clientY), p = alemDaBorda(r, lado, ev.clientX, ev.clientY);
+      const outro = document.elementFromPoint(p.x, p.y), td2 = outro && outro.closest && outro.closest('table.dc-tab-ed td');
+      if (!td2 || td2 === td || td2.closest('table') !== td.closest('table')) { if (ctx.aoAviso) ctx.aoAviso('Na borda de fora da tabela não há outra célula para juntar.'); return true; }
+      const a = dentroDe(td), b = dentroDe(td2);
+      if (a && b) comSelecao(TextSelection.create(st().doc, a.from, b.from), 'tabelaDoc.mesclar');
+      return true;
+    }
+    const de = { x: ev.clientX, y: ev.clientY };
+    const mover = (e) => tracoNaTela(de, { x: e.clientX, y: e.clientY }, r);
+    const soltar = (e) => {
+      removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar);
+      tracoNaTela(de, null);
+      if (e.type === 'pointercancel') return;
+      const div = divisaoDoTraco(r, de, { x: e.clientX, y: e.clientY }), a = div && dentroDe(td);
+      if (a) comSelecao(a, 'tabelaDoc.dividir', div);
+    };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+    return true;
+  }
   /** v0.6.123: com o Pincel de Bordas ligado, clicar perto de uma borda da célula pinta aquele lado com a caneta (como no Word) */
   function pincelar(ev) {
     if (!pincel || !ctx.view.editable) return false;
@@ -452,6 +514,8 @@ export function criarComandos(ctx) {
       case 'valor.alturaLinhaDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const h = alturaDe(i.t.child(i.q.r0).attrs.cabeca); if (h) return cm(h / 20); const m = alturas(i.pos, i.q.r0, i.q.r0); return m && m[0] ? cm(m[0]) : ''; } /* automática: a altura que a linha tem na tela, como o Word */
       case 'valor.larguraColDoc': { const i = tabelaDaSelecao(st()); return i && i.g.W[i.q.c0] ? cm(i.g.W[i.q.c0] / 20) : ''; }
       case 'tabelaDoc.pincel': return pincel; /* v0.6.123 */
+      case 'tabelaDoc.desenhar': return lapis; /* v0.6.125 */
+      case 'tabelaDoc.borracha': return borracha;
       case 'tabelaDoc.linhasGrade': return grade;
       case 'valor.estiloCaneta': return caneta.val;
       case 'valor.espessura': return String(caneta.sz);
@@ -495,7 +559,7 @@ export function criarComandos(ctx) {
   const noComeco = () => { const s = st().selection; return s.empty && s.$from.parentOffset === 0; };
   const varios = () => F.paragrafosDa(st()).length > 1;
   const teclas = {
-    Escape: () => { if (!pincel) return false; pincel = false; ctx.view.dom.classList.remove('dc-pincel'); ctx.view.dispatch(ctx.view.state.tr); return true; }, /* v0.6.123: Esc solta o Pincel de Bordas */
+    Escape: () => { if (!pincel && !lapis && !borracha) return false; ferramenta(null); return true; }, /* v0.6.123: Esc solta o Pincel de Bordas; v0.6.125: e o Lápis e a Borracha */
     'Mod-n': em('formatar.negrito'), 'Shift-Mod-b': em('formatar.negrito'), 'Mod-i': em('formatar.italico'), 'Mod-s': em('formatar.sublinhado'),
     'Mod-q': em('formatar.esquerda'), 'Mod-e': em('formatar.centro'), 'Mod-g': em('formatar.direita'), 'Mod-j': em('formatar.justificar'),
     'Mod-]': () => (ctx.view.editable && trechos(F.CRESCER(ctx.E(), 1, { umPonto: true })), true),
@@ -534,5 +598,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar, desenhar };
 }

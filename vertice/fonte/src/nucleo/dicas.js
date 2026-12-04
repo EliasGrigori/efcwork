@@ -298,6 +298,8 @@ export const DESCRICAO_MOD = {
     'editar.copiar': 'Copia o texto escolhido para colar aqui ou em outro programa.',
     'arquivo.imprimir': 'Imprime as folhas do jeito que aparecem na tela: mesmas quebras, cabeçalho e número da página.',
     'editar.localizar': 'Procura uma palavra no documento: todos os achados ficam pintados; Enter vai ao próximo.',
+    'tabelaDoc.desenhar': 'Arraste dentro de uma célula para dividi-la: traço deitado faz duas linhas, em pé faz duas colunas. Esc ou clicar de novo solta o lápis.', /* v0.6.125 */
+    'tabelaDoc.borracha': 'Clique na borda entre duas células para juntá-las numa só. Esc ou clicar de novo solta a borracha.',
     'inserir.tabelaRapida': 'Tabelas prontas para começar: registro com data, lista de verificação, matriz, subtítulos e o calendário do mês.', /* v0.6.124 */
     'tabelaDoc.pincel': 'Clique perto de uma borda da célula para pintá-la com a caneta escolhida. Esc ou clicar de novo solta o pincel.', /* v0.6.123 */
     'tabelaDoc.linhasGrade': 'Mostra na tela linhas tracejadas onde a tabela não tem borda (não saem na impressão).',

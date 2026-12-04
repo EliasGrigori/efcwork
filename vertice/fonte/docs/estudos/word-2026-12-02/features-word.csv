@@ -371,8 +371,8 @@ W369;Layout da Tabela;Tabela;Exibir linhas de grade;View Gridlines;table.viewGri
 W370;Layout da Tabela;Tabela;Propriedades;Properties;table.properties;P1;v0.7.1;funciona;v0.6.122: Tabela, Linha, Coluna, Célula e Texto Alt (F610);;
 W371;Layout da Tabela;Tabela;Texto alternativo;Alt Text;table.altText;P1;v0.7.1;funciona;v0.6.122: Propriedades › Texto Alt (F610);;
 W372;Layout da Tabela;Tabela;Direção da tabela;Table Direction;table.rtl;P3;v0.7.8;falta;;;
-W373;Layout da Tabela;Desenhar;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;falta;;;W140
-W374;Layout da Tabela;Desenhar;Borracha;Eraser;table.eraser;P1;v0.7.1;falta;;;
+W373;Layout da Tabela;Desenhar;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;parcial;v0.6.125: o Lápis divide a célula no meio (deitado: linhas; em pé: colunas); não desenha tabela nova (F615);;W140
+W374;Layout da Tabela;Desenhar;Borracha;Eraser;table.eraser;P1;v0.7.1;funciona;v0.6.125: clicar na borda junta as duas células (F616);;
 W375;Layout da Tabela;Linhas e Colunas;Excluir células;Delete Cells;table.deleteCells;P1;v0.7.1;funciona;v0.6.122: deslocar para a esquerda ou para cima, linha ou coluna inteira (F611);;
 W376;Layout da Tabela;Linhas e Colunas;Excluir linhas;Delete Rows;table.deleteRow;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F593);;
 W377;Layout da Tabela;Linhas e Colunas;Excluir colunas;Delete Columns;table.deleteColumn;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F593);;

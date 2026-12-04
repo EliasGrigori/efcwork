@@ -8,6 +8,7 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  lapisTabela: '<rect x="3.5" y="8.5" width="11" height="11" rx="1"/><path d="M3.5 14h11"/><path class="t" d="M14 10l5.5-5.5a1.4 1.4 0 0 1 2 2L16 12l-2.6.6z"/>', /* v0.6.125: tabela com o lápis */
   tabelaRapida: '<rect x="3.5" y="7.5" width="13" height="13" rx="1.5"/><path d="M3.5 11.5h13M8 11.5v9"/><path class="t" d="M7.5 7.5V5a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 20.5 5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/>', /* v0.6.124 */
   /* v0.6.123: caneta das bordas, Pincel e linhas de grade */
   estiloCaneta: '<path class="cn-l" d="M3 12h18"/><path class="cn-d" d="M3 15h18"/>',
@@ -354,6 +355,7 @@ export const MAPA = {
   'pagina.tamanho': 'tamanhoPapel',
   'arquivo.novo': 'novo', 'arquivo.renomear': 'renomear', 'arquivo.abrir': 'abrir', 'arquivo.exportarExcel': 'excel',
   'tabelaDoc.pincel': 'pincelBordas', 'tabelaDoc.linhasGrade': 'linhasGrade', /* v0.6.123 */
+  'tabelaDoc.desenhar': 'lapisTabela', 'tabelaDoc.borracha': 'borracha', /* v0.6.125 */
   'tabelaDoc.propriedades': 'propriedadesTab', 'tabelaDoc.classificar': 'classificar', 'tabelaDoc.converterTexto': 'converterTexto', 'inserir.textoEmTabela': 'textoEmTabela', /* v0.6.120 */
   'tabelaDoc.direcao': 'direcaoTexto', 'tabelaDoc.margens': 'margensCel', /* v0.6.119 */
   'tabelaDoc.cabecalho': 'opCab', 'tabelaDoc.total': 'opTot', 'tabelaDoc.tirasLinhas': 'opTirasL', 'tabelaDoc.primeiraCol': 'opCol1', 'tabelaDoc.ultimaCol': 'opColN', 'tabelaDoc.tirasColunas': 'opTirasC', /* v0.6.118 */
