@@ -114,7 +114,7 @@ function linhasDe(doc, el, comTexto = false) {
   const r = doc.createRange(), tops = [];
   const marca = (q, t) => { if (!q || (!q.width && !q.height)) return; const y = Math.round((q.top - base) / PX * 10) / 10; let l = tops.find((x) => Math.abs(x.y - y) < 2); if (!l) { l = { y, texto: '' }; tops.push(l); } if (t) l.texto += t; };
   /* v0.6.121: o texto da caixa flutuante (dentro da âncora) não é linha do parágrafo */
-  const w = doc.createTreeWalker(el, 4, { acceptNode: (x) => (x.parentElement && x.parentElement.closest('.dc-ancora') ? 2 : 1) });
+  const w = doc.createTreeWalker(el, 4, { acceptNode: (x) => (x.parentElement && x.parentElement.closest('.dc-ancora, .dc-forma') ? 2 : 1) }); /* v0.6.134: nem o texto de dentro da forma */
   let n;
   while ((n = w.nextNode())) {
     if (!n.data.length) continue;

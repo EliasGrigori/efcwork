@@ -319,6 +319,20 @@ export function criarComandos(ctx) {
     'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
     'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
     'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
+    /* v0.6.134 (0.7.3d): Formas, Caixa de Texto e Formato da Forma */
+    'inserir.formaDoc': (v) => (v ? (ctx.formaDoc.desenhar(v), true) : false),
+    'inserir.caixaTexto': (v) => (ctx.formaDoc.caixaTexto(v || 'desenhar'), true),
+    'formaDoc.trocar': (v) => (v ? ctx.formaDoc.trocar(v) : false),
+    'formaDoc.estilo': (v) => (v ? ctx.formaDoc.estilo(v) : false),
+    'formaDoc.preenchimento': (v) => (v ? ctx.formaDoc.preenchimento(v) : false),
+    'formaDoc.contorno': (v) => (v ? ctx.formaDoc.contorno(v) : false),
+    'formaDoc.espessura': (v) => (v ? ctx.formaDoc.espessura(v) : false),
+    'formaDoc.traco': (v) => (v ? ctx.formaDoc.traco(v) : false),
+    'formaDoc.setas': (v) => (v ? ctx.formaDoc.setas(v) : false),
+    'formaDoc.direcao': (v) => (v ? ctx.formaDoc.direcao(v) : false),
+    'formaDoc.alinharTexto': (v) => (v ? ctx.formaDoc.alinharTexto(v) : false),
+    'formaDoc.editarTexto': () => ctx.formaDoc.editarTexto(),
+    'formaDoc.painel': (v) => { if (v) { ctx.formaDoc.painel(v); return true; } if (!ctx.formaDoc.selecionada()) return false; ctx.formaDoc.dados().then((d) => d && ctx.aoJanela && ctx.aoJanela('formatarForma', d)); return true; },
     /* v0.6.133 (0.7.3c): o resto do Formato da Imagem e o Organizar (as galerias mandam o valor depois da barra) */
     'imagemDoc.correcoes': (v) => (v ? ctx.imagemDoc.correcao(v) : false),
     'imagemDoc.cor': (v) => (v ? ctx.imagemDoc.recolorir(v) : false),
@@ -591,6 +605,12 @@ export function criarComandos(ctx) {
       case 'valor.srcImgDoc': return ctx.imagemDoc ? ctx.imagemDoc.src() : '';
       case 'valor.bordaPesoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? String(Math.round(f.borda.w * 100) / 100) : ''; }
       case 'valor.bordaTracoImg': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f && f.borda ? ({ sysDash: 'dash', lgDash: 'dash', dot: 'sysDot' }[f.borda.traco] || f.borda.traco) : ''; }
+      case 'valor.formaDoc': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f || null; } /* v0.6.134 */
+      case 'valor.contornoFormaPeso': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f && f.linha ? String(Math.round(f.linha.w * 100) / 100) : ''; }
+      case 'valor.contornoFormaTraco': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f && f.linha ? ({ sysDash: 'dash', lgDash: 'dash', dot: 'sysDot' }[f.linha.traco] || f.linha.traco) : ''; }
+      case 'valor.setasForma': { const f = ctx.formaDoc && ctx.formaDoc.figura(); const l = f && f.linha; return l ? (l.inicio !== 'none' && l.fim !== 'none' ? 'ambas' : l.inicio !== 'none' ? 'inicio' : l.fim !== 'none' ? 'fim' : 'nenhuma') : ''; }
+      case 'valor.direcaoForma': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f ? f.vert : ''; }
+      case 'valor.alinharForma': { const f = ctx.formaDoc && ctx.formaDoc.figura(); return f ? f.ancoraTexto : ''; }
       case 'valor.quebraImgDoc': { const f = ctx.imagemDoc && ctx.imagemDoc.figura(); return f ? f.quebra : ''; }
       case 'imagemDoc.cortar': return !!ctx.imagemDoc && ctx.imagemDoc.cortando();
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */

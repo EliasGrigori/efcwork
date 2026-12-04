@@ -1,0 +1,142 @@
+/* Vértice Docs · Documento (v0.6.134, 0.7.3d): as formas do Word (wps:wsp) lidas e desenhadas: a geometria pronta (a:prstGeom,
+   pelas definições do ECMA em formasPresets.js, que carrega só quando o documento tem forma), o preenchimento e o contorno
+   (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
+import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
+
+let PRESETS = null, carregando = null;
+/** as definições das 187 formas (só ao precisar) */
+export function carregarFormas() {
+  if (PRESETS) return Promise.resolve(PRESETS);
+  return carregando || (carregando = import('./formasPresets.js').then((m) => (PRESETS = m.default)));
+}
+export const formasProntas = () => PRESETS;
+
+/* as cores do tema Office (2013 em diante), como o Word usa quando o documento não traz outro tema */
+const TEMA = { dk1: '000000', lt1: 'FFFFFF', dk2: '44546A', lt2: 'E7E6E6', accent1: '4472C4', accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', hlink: '0563C1', folHlink: '954F72' };
+const APELIDO = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, s, l]; };
+const rgb = (h, s, l) => { if (!s) return [l, l, l].map((x) => Math.round(x * 255)); const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((x) => Math.round(x * 255)); };
+/** uma cor do DrawingML (srgbClr, schemeClr ou prstClr com lumMod, lumOff, shade, tint): '#RRGGBB' (e a opacidade) ou null */
+export function corDML(xml) {
+  if (!xml) return null;
+  const m = /<a:(srgbClr|schemeClr|prstClr|sysClr)\b([^>]*?)(\/>|>([\s\S]*?)<\/a:\1>)/.exec(xml);
+  if (!m) return null;
+  const at = m[2], mods = m[4] || '';
+  const val = (/\bval="([^"]+)"/.exec(at) || [])[1] || '';
+  let hex = m[1] === 'srgbClr' ? val : m[1] === 'schemeClr' ? TEMA[APELIDO[val] || val] || '000000' : m[1] === 'sysClr' ? (/lastClr="([0-9A-Fa-f]{6})"/.exec(at) || [])[1] || '000000' : { white: 'FFFFFF', black: '000000', red: 'FF0000', blue: '0000FF', green: '008000', yellow: 'FFFF00', gray: '808080' }[val] || '000000';
+  let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const n = (k) => { const x = new RegExp(`<a:${k} val="(-?\\d+)"`).exec(mods); return x ? Number(x[1]) / 100000 : null; };
+  const sh = n('shade'), ti = n('tint'), lm = n('lumMod'), lo = n('lumOff'), al = n('alpha');
+  if (sh != null) [r, g, b] = [r, g, b].map((x) => Math.round(x * sh));
+  if (ti != null) [r, g, b] = [r, g, b].map((x) => Math.round(255 - (255 - x) * ti));
+  if (lm != null || lo != null) { const [h, s, l] = hsl(r, g, b); [r, g, b] = rgb(h, s, Math.min(1, Math.max(0, l * (lm == null ? 1 : lm) + (lo || 0)))); }
+  return { cor: '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), alfa: al == null ? 1 : al };
+}
+const ESPESSURA_TEMA = [0, 6350, 12700, 19050];
+
+/** o que muda o desenho da forma */
+export function lerForma(bruto) {
+  const ch = (/<mc:Choice\b[\s\S]*?<\/mc:Choice>/.exec(bruto) || [bruto])[0];
+  const wsp = (/<wps:wsp\b[\s\S]*?<\/wps:wsp>/.exec(ch) || [])[0];
+  if (!wsp) return null;
+  const spPr = (/<wps:spPr\b[^>]*\/>|<wps:spPr\b[^>]*>[\s\S]*?<\/wps:spPr>/.exec(wsp) || [''])[0];
+  const estilo = (/<wps:style>[\s\S]*?<\/wps:style>/.exec(wsp) || [''])[0];
+  const geo = /<a:prstGeom prst="(\w+)"/.exec(spPr);
+  const adj = {};
+  for (const g of (/<a:avLst>([\s\S]*?)<\/a:avLst>/.exec(spPr) || ['', ''])[1].matchAll(/<a:gd name="(\w+)" fmla="val (-?\d+)"/g)) adj[g[1]] = Number(g[2]);
+  const ln = (/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/.exec(spPr) || [''])[0];
+  const antesDoLn = spPr.replace(/<a:ln\b[\s\S]*$/, '');
+  /* preenchimento: o do spPr; sem ele, o do estilo (fillRef) */
+  let fundo = null;
+  if (/<a:noFill\/>/.test(antesDoLn)) fundo = null;
+  else if (/<a:solidFill>/.test(antesDoLn)) fundo = corDML((/<a:solidFill>[\s\S]*?<\/a:solidFill>/.exec(antesDoLn) || [''])[0]);
+  else if (/<a:gradFill\b/.test(antesDoLn)) fundo = corDML((/<a:gs\b[\s\S]*?<\/a:gs>/.exec(antesDoLn) || [''])[0]);
+  else { const fr = /<a:fillRef idx="(\d+)">([\s\S]*?)<\/a:fillRef>/.exec(estilo); if (fr && fr[1] !== '0') fundo = corDML(fr[2]); }
+  /* contorno: o do spPr; sem cor nele, o do estilo (lnRef) */
+  let linha = null;
+  const lr = /<a:lnRef idx="(\d+)">([\s\S]*?)<\/a:lnRef>/.exec(estilo);
+  if (!/<a:noFill\/>/.test(ln)) {
+    const c = /<a:solidFill>/.test(ln) ? corDML((/<a:solidFill>[\s\S]*?<\/a:solidFill>/.exec(ln) || [''])[0]) : lr && lr[1] !== '0' ? corDML(lr[2]) : null;
+    if (c) linha = { ...c, w: (Number((/<a:ln\b[^>]*\bw="(\d+)"/.exec(ln) || [])[1]) || ESPESSURA_TEMA[lr ? Number(lr[1]) : 1] || 9525) / 12700,
+      traco: (/<a:prstDash val="(\w+)"/.exec(ln) || [])[1] || 'solid', dupla: /cmpd="dbl"/.test(ln),
+      inicio: (/<a:headEnd\b[^>]*type="(\w+)"/.exec(ln) || [])[1] || 'none', fim: (/<a:tailEnd\b[^>]*type="(\w+)"/.exec(ln) || [])[1] || 'none' };
+  }
+  const xfrm = (/<a:xfrm\b[^>]*>/.exec(spPr) || [''])[0];
+  const body = (/<wps:bodyPr\b[^>]*>/.exec(wsp) || [''])[0];
+  const ins = (k, pad) => { const x = new RegExp(`\\b${k}="(\\d+)"`).exec(body); return (x ? Number(x[1]) : pad) / 12700; };
+  const fonte = corDML((/<a:fontRef\b[^>]*>([\s\S]*?)<\/a:fontRef>/.exec(estilo) || ['', ''])[1]);
+  return {
+    prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), adj, fundo, linha,
+    rot: Number((/\brot="(-?\d+)"/.exec(xfrm) || [])[1] || 0) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
+    caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto: (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(wsp) || [])[1] ?? null,
+    ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
+    ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',
+    corTexto: fonte ? fonte.cor : null,
+  };
+}
+
+const TRACOS = { dash: '4 3', sysDash: '3 1', lgDash: '8 3', dot: '1 2', sysDot: '1 1', dashDot: '4 2 1 2', lgDashDot: '8 3 1 3', sysDashDot: '3 1 1 1' };
+const LINHAS = new Set(['line', 'lineInv', 'straightConnector1', 'bentConnector2', 'bentConnector3', 'bentConnector4', 'bentConnector5', 'curvedConnector2', 'curvedConnector3', 'curvedConnector4', 'curvedConnector5', 'arc', 'leftBracket', 'rightBracket', 'leftBrace', 'rightBrace', 'bracketPair', 'bracePair']);
+export const ehLinha = (prst) => /^(line|lineInv|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(prst);
+let seq = 0;
+
+/** o elemento da forma (w × h em pt): o SVG da geometria e, por cima, o texto de dentro.
+    caixaDeTexto(xml, largura): desenha os parágrafos do w:txbxContent (paginar.js) */
+export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
+  const f = lerForma(bruto);
+  if (!f) return null;
+  const d = doc.createElement('div');
+  d.className = 'dc-forma';
+  d.setAttribute('data-forma', f.prst);
+  d.style.cssText = `position:relative;box-sizing:border-box;width:${w}pt;height:${h}pt;line-height:normal;font-size:12pt;overflow:visible`;
+  const ln = f.linha, esp = ln ? Math.max(0.25, ln.w) : 0;
+  const defs = PRESETS && PRESETS[f.prst];
+  let caixaTexto = { l: 0, t: 0, r: w, b: h };
+  if (f.prst === 'rect' && !(ln && (ln.traco !== 'solid' || ln.dupla))) {
+    /* retângulo simples (a caixa de texto do Word): fundo e borda do próprio elemento, como antes (medida igual à do LibreOffice) */
+    if (f.fundo) d.style.background = f.fundo.cor;
+    if (f.fundo && f.fundo.alfa < 1) d.style.background = f.fundo.cor + Math.round(f.fundo.alfa * 255).toString(16).padStart(2, '0');
+    if (ln) d.style.border = `${esp}pt solid ${ln.cor}`;
+  } else {
+    const ns = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'dc-forma-svg');
+    svg.setAttribute('viewBox', `0 0 ${Math.max(0.01, w)} ${Math.max(0.01, h)}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = `position:absolute;left:0;top:0;width:${w}pt;height:${h}pt;overflow:visible;pointer-events:none${f.flipH || f.flipV ? `;transform:scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})` : ''}`;
+    let caminhos;
+    if (defs) { const r = caminhosDaForma(defs, w, h, f.adj); caminhos = r.caminhos; caixaTexto = r.texto; }
+    else if (f.prst === 'ellipse' || f.prst === 'flowChartConnector') caminhos = [{ d: `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`, fill: 'norm', stroke: true }];
+    else if (ehLinha(f.prst)) caminhos = [{ d: `M0 0L${w} ${h}`, fill: 'none', stroke: true }];
+    else caminhos = [{ d: `M0 0H${w}V${h}H0Z`, fill: 'norm', stroke: true }];
+    const id = 'dcf' + (++seq);
+    let marcas = '';
+    if (ln && (ln.inicio !== 'none' || ln.fim !== 'none')) {
+      const ponta = (k, nome) => `<marker id="${id}${k}" viewBox="0 0 10 10" refX="${k === 'i' ? 1 : 9}" refY="5" markerWidth="${Math.max(3, 6 - esp)}" markerHeight="${Math.max(3, 6 - esp)}" orient="auto-start-reverse">${nome === 'oval' ? '<circle cx="5" cy="5" r="4"/>' : nome === 'diamond' ? '<path d="M5 0L10 5L5 10L0 5Z"/>' : nome === 'arrow' ? '<path d="M0 0L10 5L0 10" fill="none" stroke-width="1.6"/>' : '<path d="M0 0L10 5L0 10Z"/>'}</marker>`;
+      marcas = `<defs style="color:${ln.cor}">${ln.inicio !== 'none' ? ponta('i', ln.inicio) : ''}${ln.fim !== 'none' ? ponta('f', ln.fim) : ''}</defs>`;
+    }
+    svg.innerHTML = marcas + caminhos.map((c, i) => {
+      const fill = c.fill === 'none' || !f.fundo ? 'none' : corDoCaminho(f.fundo.cor, c.fill);
+      const stroke = c.stroke && ln ? ln.cor : 'none';
+      const ultimo = i === caminhos.length - 1 || caminhos.slice(i + 1).every((x) => !x.stroke);
+      return `<path d="${c.d}" fill="${fill}"${f.fundo && f.fundo.alfa < 1 && fill !== 'none' ? ` fill-opacity="${f.fundo.alfa}"` : ''} stroke="${stroke}" stroke-width="${esp}" stroke-linejoin="round"${ln && TRACOS[ln.traco] ? ` stroke-dasharray="${TRACOS[ln.traco].split(' ').map((x) => x * esp).join(' ')}"` : ''}${ln && c.stroke && ultimo && ln.inicio !== 'none' ? ` marker-start="url(#${id}i)"` : ''}${ln && c.stroke && ultimo && ln.fim !== 'none' ? ` marker-end="url(#${id}f)"` : ''} vector-effect="non-scaling-stroke"/>`;
+    }).join('');
+    svg.querySelectorAll('marker path, marker circle').forEach((x) => { x.setAttribute('fill', x.getAttribute('fill') === 'none' ? 'none' : ln.cor); x.setAttribute('stroke', ln.cor); });
+    d.appendChild(svg); /* o giro fica com quem posiciona (a caixa da flutuante gira com as alças) */
+  }
+  if (f.texto != null && caixaDeTexto && !LINHAS.has(f.prst)) {
+    const simples = d.style.border !== '' || d.style.background !== '';
+    const bw = simples && ln ? esp : 0;
+    const L = caixaTexto.l + f.ins.l + bw, T = caixaTexto.t + f.ins.t + bw, R = w - caixaTexto.r + f.ins.r + bw, B = h - caixaTexto.b + f.ins.b + bw;
+    const t = doc.createElement('div');
+    t.className = 'dc-forma-texto';
+    const vert = f.vert === 'vert' || f.vert === 'eaVert' ? 90 : f.vert === 'vert270' ? 270 : 0;
+    const larg = Math.max(10, (vert ? h : w) - L - R);
+    t.style.cssText = `position:absolute;left:${L - bw}pt;top:${T - bw}pt;right:${R - bw}pt;bottom:${B - bw}pt;display:flex;flex-direction:column;justify-content:${{ ctr: 'center', b: 'flex-end' }[f.ancoraTexto] || 'flex-start'};overflow:visible;${f.corTexto ? `color:${f.corTexto};` : ''}`;
+    if (vert) { t.style.writingMode = vert === 90 ? 'vertical-rl' : 'vertical-rl'; if (vert === 270) t.style.transform = 'rotate(180deg)'; }
+    const c = caixaDeTexto(f.texto, larg);
+    if (c) t.appendChild(c);
+    d.appendChild(t);
+  }
+  return d;
+}

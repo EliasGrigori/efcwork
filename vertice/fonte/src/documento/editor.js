@@ -20,9 +20,16 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel } from './desenhoDoc.js';
+import { elementoDoDesenho, ehImagemEditavel, ehForma, registrarFormas } from './desenhoDoc.js';
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
-import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js'; /* v0.6.133 (0.7.3c): a imagem flutuante */
+import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
+import { criarFormas } from './formasVista.js';
+/** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
+export function prepararFormas(conteudo) {
+  const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
+  if (!/<wps:wsp\b/.test(tudo)) return Promise.resolve();
+  return import('./formasDoc.js').then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
+} /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
@@ -233,8 +240,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaInline: (node, v, getPos, decos) => {
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
-      if (des && (des.tagName === 'IMG' || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
-        const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura });
+      if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
+        const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos) });
         return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }
       if (des) return { dom: des, ignoreMutation: () => true };
@@ -278,7 +285,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehForma(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -300,6 +307,18 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* v0.6.131 (0.7.3a): Inserir › Imagens e Formato da Imagem */
   ctx.imagemDoc = criarImagens({ view, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
     largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
+  /* v0.6.134 (0.7.3d): Formas e Caixa de Texto */
+  ctx.formaDoc = criarFormas({ view, esquema, podeEditar, aviso: (m) => aoAviso && aoAviso(m), papel: () => alvo.parentElement, largura: () => largura, editandoCabecalho: () => !!edicao, editarTexto: (pos) => editarTextoForma(pos) });
+  /* escrever dentro da forma ou da caixa de texto (formasEditar.js, só ao usar): um ProseMirror pequeno por cima do texto dela, o mesmo do cabeçalho */
+  let edForma = null;
+  const internos = {
+    view, doc, alvo, carregar: () => carregar(), cmds, ctx, podeEditar, informar, lerCabecalho, paragrafoXml, cssDoParagrafo, PX, ehForma,
+    E: () => E, imagem: () => imagem, estado: () => edForma, guardar: (x) => { edForma = x; },
+    deps: () => ({ EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho }),
+  };
+  const editarTextoForma = (pos) => ctx.formaDoc.modulo().then((F) => F.editarTexto(internos, pos));
+  const fecharTextoForma = () => (edForma && edForma.F ? edForma.F.fecharTexto(internos) : false);
+  ctx.fecharTextoForma = fecharTextoForma;
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
   function estatisticas() {

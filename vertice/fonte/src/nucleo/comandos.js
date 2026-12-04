@@ -16,6 +16,7 @@ const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
+const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
 const V6131 = 'v0.6.131'; /* 0.7.3a: Imagens e Formato da Imagem */
 const V6130 = 'v0.6.130'; /* 0.7.2d: Marca d'água */
@@ -209,6 +210,20 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; aba Formato da Forma */
+  C('inserir.formaDoc', 'Formas', 'n:formasDoc', { sin: ['desenhar forma', 'retângulo', 'círculo', 'seta', 'linha', 'fluxograma', 'estrela', 'balão', 'texto explicativo'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.caixaTexto', 'Caixa de Texto', 'n:caixaTexto', { sin: ['quadro de texto', 'citação', 'destaque', 'barra lateral', 'caixa de aviso'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formaDoc.trocar', 'Alterar Forma', 'n:alterarForma', { sin: ['trocar forma', 'mudar o formato da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.estilo', 'Estilos de Forma', 'n:estiloForma', { sin: ['cor da forma', 'estilo da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.preenchimento', 'Preenchimento da Forma', 'n:balde', { sin: ['cor de fundo da forma', 'sem preenchimento'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.contorno', 'Contorno da Forma', 'n:contornoForma', { sin: ['cor da linha', 'borda da forma', 'sem contorno'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.espessura', 'Espessura do Contorno', 'n:espessura', { sin: ['grossura da linha', 'linha grossa'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.traco', 'Traços do Contorno', 'n:tracos', { sin: ['linha tracejada', 'linha pontilhada'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.setas', 'Setas', 'n:setasLinha', { sin: ['ponta de seta', 'seta na linha'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.direcao', 'Direção do Texto', 'n:direcaoTexto', { sin: ['texto em pé', 'girar o texto da caixa'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.alinharTexto', 'Alinhar Texto', 'n:alinharCel', { sin: ['texto no meio da caixa', 'texto embaixo da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.editarTexto', 'Editar Texto', 'n:editarTextoForma', { sin: ['escrever na forma', 'texto dentro da caixa'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.painel', 'Formatar Forma', 'n:painelForma', { sin: ['painel formatar forma', 'margens da caixa de texto', 'transparência da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos, Organizar e Tamanho; Layout › Organizar */
   C('imagemDoc.correcoes', 'Correções', 'n:correcoes', { sin: ['brilho', 'contraste', 'clarear imagem', 'escurecer imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.cor', 'Cor', 'n:corImagem', { sin: ['tons de cinza', 'preto e branco', 'desbotar', 'recolorir'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),

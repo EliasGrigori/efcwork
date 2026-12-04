@@ -57,3 +57,15 @@ export const ABA_FORMATO_IMAGEM_DOC = {
     { nome: 'Tamanho', itens: [['g', 'imagemDoc.cortar'], ['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };
+
+/* v0.6.134 (0.7.3d): aba que aparece com uma forma ou caixa de texto escolhida, como o "Formato da Forma" do Word */
+export const ABA_FORMATO_FORMA_DOC = {
+  id: 'formatoForma', nome: 'Formato da Forma', contextual: true, grupos: [
+    { nome: 'Inserir Formas', itens: [['gm', 'formasDoc'], ['col', [['menu', 'alterarFormaDoc'], ['menu', 'caixaTextoDoc'], 'formaDoc.editarTexto']]] },
+    { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']]], janela: 'formaDoc.painel' },
+    { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]]] },
+    { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], ['menu', 'girarImgDoc']]]] },
+    { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
+  ],
+};

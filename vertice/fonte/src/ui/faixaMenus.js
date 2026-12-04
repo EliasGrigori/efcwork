@@ -14,7 +14,8 @@ import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59;
 import { createElement } from 'react';
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx';
-import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
+import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */
+import { GaleriaFormas, GaleriaAlterarForma, GaleriaCaixaTexto, GaleriaEstilosForma } from '../documento/galeriaFormas.jsx'; /* v0.6.134 (0.7.3d) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -127,6 +128,31 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GradeAlinhar, p), cmd: 'tabelaDoc.alinhar', valor: 'valor.alinhCelDoc', itens: [] },
   autoAjusteDoc: { nome: 'AutoAjuste', ic: 'n:autoAjuste', dica: 'AutoAjuste|Colunas do tamanho do texto, da largura da folha, ou largura fixa.',
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
+  /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; Formato da Forma */
+  formasDoc: { cmd: 'inserir.formaDoc', nome: 'Formas', ic: 'n:formasDoc', dica: 'Formas|Linhas, setas, retângulos, fluxograma, estrelas e balões: escolha e arraste na folha.',
+    topo: (p) => createElement(GaleriaFormas, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 340 : 330), itens: [] },
+  caixaTextoDoc: { nome: 'Caixa de Texto', ic: 'n:caixaTexto', dica: 'Caixa de Texto|Um quadro com texto que fica onde você puser: prontos (aviso, destaque, citação) ou desenhado.',
+    topo: (p) => createElement(GaleriaCaixaTexto, p), larga: () => 320, itens: [{ id: 'inserir.caixaTexto|desenhar', nome: 'Desenhar Caixa de Texto', ic: 'n:caixaTexto' }] },
+  alterarFormaDoc: { cmd: 'formaDoc.trocar', nome: 'Alterar Forma', curto: 'Alterar', ic: 'n:alterarForma', dica: 'Alterar Forma|Troca o desenho da forma, mantendo tamanho, cores e texto.',
+    topo: (p) => createElement(GaleriaAlterarForma, p), larga: () => 330, itens: [] },
+  estilosFormaDoc: { cmd: 'formaDoc.estilo', nome: 'Estilos de Forma', curto: 'Estilos', ic: 'n:estiloForma', dica: 'Estilos de Forma|Cor de fundo, contorno e letra prontos, nas cores do tema.',
+    topo: (p) => createElement(GaleriaEstilosForma, p), larga: () => 312, itens: [] },
+  preenchimentoFormaDoc: { nome: 'Preenchimento da Forma', curto: 'Preenchimento', ic: 'n:balde', dica: 'Preenchimento|A cor de dentro da forma.',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'formaDoc.preenchimento', rotulo: 'Cor de preenchimento', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['D9D9D9', 'Cinza-claro'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'formaDoc.preenchimento|nenhum', nome: 'Sem Preenchimento' }] },
+  contornoFormaDoc: { nome: 'Contorno da Forma', curto: 'Contorno', ic: 'n:contornoForma', dica: 'Contorno|A cor da linha em volta da forma (ou da linha).',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'formaDoc.contorno', rotulo: 'Cor do contorno', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['A6A6A6', 'Cinza'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'formaDoc.contorno|nenhum', nome: 'Sem Contorno' }] },
+  espessuraFormaDoc: { nome: 'Espessura do Contorno', curto: 'Espessura', ic: 'n:espessura', valor: 'valor.contornoFormaPeso', dica: 'Espessura|A grossura da linha.',
+    itens: [[0.25, '¼ pt', 2], [0.5, '½ pt', 4], [0.75, '¾ pt', 6], [1, '1 pt', 8], [1.5, '1 ½ pt', 12], [3, '3 pt', 24], [6, '6 pt', 24]].map(([k, n, c]) => ({ id: 'formaDoc.espessura|' + k, v: String(k), nome: n, classe: 'dc-esp-' + c })) },
+  tracoFormaDoc: { nome: 'Traços do Contorno', curto: 'Traços', ic: 'n:tracos', valor: 'valor.contornoFormaTraco', dica: 'Traços|Linha contínua, tracejada ou pontilhada.',
+    itens: [['solid', 'Contínuo', 'single'], ['dash', 'Tracejado', 'dashed'], ['sysDot', 'Pontilhado', 'dotted'], ['dashDot', 'Traço e ponto', 'dotDash']].map(([k, n, c]) => ({ id: 'formaDoc.traco|' + k, v: k, nome: n, classe: 'dc-caneta-' + c })) },
+  setasFormaDoc: { nome: 'Setas', ic: 'n:setasLinha', valor: 'valor.setasForma', dica: 'Setas|Ponta de seta no começo, no fim ou nos dois lados da linha.',
+    itens: [['nenhuma', 'Sem Setas'], ['fim', 'Seta no Fim'], ['inicio', 'Seta no Início'], ['ambas', 'Setas nos Dois Lados']].map(([k, n]) => ({ id: 'formaDoc.setas|' + k, v: k, nome: n })) },
+  direcaoFormaDoc: { nome: 'Direção do Texto', curto: 'Direção', ic: 'n:direcaoTexto', valor: 'valor.direcaoForma', dica: 'Direção do Texto|Texto deitado, ou em pé (de cima para baixo ou de baixo para cima).',
+    itens: [['horz', 'Horizontal'], ['vert', 'Girar Todo o Texto 90°'], ['vert270', 'Girar Todo o Texto 270°']].map(([k, n]) => ({ id: 'formaDoc.direcao|' + k, v: k, nome: n })) },
+  alinharFormaDoc: { nome: 'Alinhar Texto', curto: 'Alinhar', ic: 'n:alinharCel', valor: 'valor.alinharForma', dica: 'Alinhar Texto|O texto em cima, no meio ou embaixo da forma.',
+    itens: [['t', 'Em Cima'], ['ctr', 'No Meio'], ['b', 'Embaixo']].map(([k, n]) => ({ id: 'formaDoc.alinharTexto|' + k, v: k, nome: n })) },
   /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos de Imagem e Organizar (também em Layout › Organizar), como no Word */
   correcoesImgDoc: { cmd: 'imagemDoc.correcoes', nome: 'Correções', ic: 'n:correcoes', valor: 'valor.figuraDoc', dica: 'Correções|Deixa a imagem mais clara ou mais escura, com mais ou menos contraste.',
     topo: (p) => createElement(GaleriaCorrecoes, p), larga: () => 300, itens: [] },
@@ -141,7 +167,7 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'imagemDoc.borda|nenhuma', nome: 'Sem Contorno' }] },
   espessuraImgDoc: { nome: 'Espessura da Borda', curto: 'Espessura', ic: 'n:espessura', valor: 'valor.bordaPesoImg', dica: 'Espessura|A grossura da linha em volta da imagem.',
     itens: [[0.25, '¼ pt', 2], [0.5, '½ pt', 4], [1, '1 pt', 8], [1.5, '1 ½ pt', 12], [3, '3 pt', 24], [6, '6 pt', 24]].map(([k, n, c]) => ({ id: 'imagemDoc.borda|peso:' + k, v: String(k), nome: n, classe: 'dc-esp-' + c })) },
-  tracoImgDoc: { nome: 'Traço da Borda', curto: 'Traços', ic: 'n:estiloCaneta', valor: 'valor.bordaTracoImg', dica: 'Traços|Linha contínua, tracejada, pontilhada ou de traço e ponto.',
+  tracoImgDoc: { nome: 'Traço da Borda', curto: 'Traços', ic: 'n:tracos', valor: 'valor.bordaTracoImg', dica: 'Traços|Linha contínua, tracejada, pontilhada ou de traço e ponto.',
     itens: [['solid', 'Contínuo', 'single'], ['dash', 'Tracejado', 'dashed'], ['sysDot', 'Pontilhado', 'dotted'], ['dashDot', 'Traço e ponto', 'dotDash']].map(([k, n, c]) => ({ id: 'imagemDoc.borda|traco:' + k, v: k, nome: n, classe: 'dc-caneta-' + c })) },
   posicaoImgDoc: { nome: 'Posição', ic: 'n:posicaoObj', valor: 'valor.figuraDoc', dica: 'Posição|Põe a imagem num canto, no meio ou na borda da página, com o texto em volta.',
     topo: (p) => createElement(GradePosicao, p), larga: () => 236, itens: [{ id: 'imagemDoc.layout', nome: 'Mais Opções de Layout…', ic: 'n:posicaoObj' }] },

@@ -20,6 +20,7 @@ const JanelaMarcaDagua = lazy(() => janelasCab().then((m) => ({ default: m.Janel
 const JanelaTextoAlt = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaTextoAlt }))); /* v0.6.131 */
 const JanelaLayoutImagem = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaLayoutImagem }))); /* v0.6.133 */
 const JanelaCompactar = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaCompactar })));
+const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
 const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSimbolo })));
 const JanelaDataHora = lazy(() => janelasIns().then((m) => ({ default: m.JanelaDataHora })));
@@ -79,12 +80,12 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     if (!novo || !alvo.current) return undefined;
     let vivo = true, e = null;
-    import('./editor.js').then((m) => {
+    import('./editor.js').then((m) => m.prepararFormas(c).then(() => m)).then((m) => { /* v0.6.134: as formas do Word (geometria) antes de desenhar */
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma, formaDoc: !!info.forma }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => setJanela({ tipo, dados, k: Date.now() }),
@@ -245,6 +246,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'assinatura' && <Suspense fallback={null}><JanelaAssinatura key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.assinatura|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'textoAlt' && <Suspense fallback={null}><JanelaTextoAlt key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.textoAlt|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'layoutImagem' && <Suspense fallback={null}><JanelaLayoutImagem key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.layout|' + v); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'formatarForma' && <Suspense fallback={null}><JanelaFormatarForma key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('formaDoc.painel|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'compactar' && <Suspense fallback={null}><JanelaCompactar key={janela.k} simular={ed.simularCompactar} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('imagemDoc.compactar|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'marcaDagua' && <Suspense fallback={null}><JanelaMarcaDagua key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('design.marca|' + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'numeroPagina' && <Suspense fallback={null}><JanelaNumeroPagina key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.formatarNumeros|' + v); }} /></Suspense>}

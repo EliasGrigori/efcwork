@@ -499,6 +499,7 @@ export function App() {
     if (id === 'editar.refazer') return aberto && podeRefazer(aberto.h) ? '' : 'Nada para refazer';
     if (id === 'arquivo.novo' && !mod) return '';
     if (cmd.soImagem && !(statusEd && statusEd.documento && statusEd.documento.imagem)) return 'Escolha uma imagem primeiro'; /* v0.6.133: Organizar da aba Layout */
+    if (cmd.soForma && !(statusEd && statusEd.documento && statusEd.documento.forma)) return 'Escolha uma forma primeiro'; /* v0.6.134 */
     return cmd.acao && cmd.acao !== 'exportar' ? semPermissao(cmd.acao, ficha) : '';
   }, [aberto, semPermissao, mod, statusEd]);
   /* v0.6.26: o "Desfazer" de um aviso guarda o executar daquela hora; ele pergunta ao bloqueado de agora (senão a 1ª exclusão dizia "Nada para desfazer") */
