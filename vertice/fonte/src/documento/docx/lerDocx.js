@@ -5,7 +5,9 @@ import { lerZip } from '../../planilha/xlsx/zip.js';
 import { filhos, desescapar, textoVisivel } from './xmlBruto.js';
 
 /* filhos de um trecho de texto (w:r) que o editor sabe tratar; w:lastRenderedPageBreak é só lembrete de onde o Word quebrou a página */
-const DO_TEXTO = new Set(['w:t', 'w:tab', 'w:lastRenderedPageBreak']);
+const DO_TEXTO = new Set(['w:t', 'w:tab', 'w:lastRenderedPageBreak', 'w:noBreakHyphen', 'w:softHyphen']);
+/* v0.6.132 (0.7.3b): o hífen não separável e o opcional do Word viram os caracteres deles (U+2011 e U+00AD) e voltam iguais */
+const CARACTERE = { 'w:tab': '\t', 'w:noBreakHyphen': '\u2011', 'w:softHyphen': '\u00AD' };
 
 /** Junta trechos vizinhos com o mesmo formato: a forma comparável de um parágrafo. */
 export function juntar(itens) {
@@ -26,7 +28,7 @@ function lerTrecho(xml, r) {
     if (f.nome === 'w:rPr') { rPr = xml.slice(f.ini, f.fim); continue; }
     if (!DO_TEXTO.has(f.nome)) return null;
     if (f.nome === 'w:t') texto += desescapar(xml.slice(f.dentroIni, f.dentroFim));
-    else if (f.nome === 'w:tab') texto += '\t';
+    else texto += CARACTERE[f.nome] || '';
   }
   return { tipo: 'texto', texto, rPr };
 }
@@ -42,7 +44,7 @@ function dividirTrecho(xml, r) {
     if (f.nome === 'w:rPr') { rPr = xml.slice(f.ini, f.fim); continue; }
     if (QUEBRAS.has(f.nome)) { const b = '<w:r>' + rPr + xml.slice(f.ini, f.fim) + '</w:r>'; out.push({ tipo: 'ilha', bruto: b, nome: 'w:r', texto: textoVisivel(b) }); continue; }
     if (!DO_TEXTO.has(f.nome)) return null;
-    const t = f.nome === 'w:t' ? desescapar(xml.slice(f.dentroIni, f.dentroFim)) : f.nome === 'w:tab' ? '\t' : '';
+    const t = f.nome === 'w:t' ? desescapar(xml.slice(f.dentroIni, f.dentroFim)) : CARACTERE[f.nome] || '';
     const u = out[out.length - 1];
     if (u && u.tipo === 'texto') u.texto += t; else out.push({ tipo: 'texto', texto: t, rPr });
   }

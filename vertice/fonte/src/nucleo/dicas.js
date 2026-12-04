@@ -166,6 +166,7 @@ export const DESCRICAO = {
   'inserir.campo': 'Campo de preencher em formulário.',
   'inserir.checklist': 'Lista de itens para marcar.',
   'inserir.assinatura': 'Linha de assinatura com o nome completo embaixo e a rubrica desenhada ou em foto.',
+  'inserir.dataHora': 'Põe a data ou a hora de agora no formato escolhido.', /* v0.6.132 */
   'inserir.postit': 'Cria um post-it no quadro. Com um cartão escolhido: Tab cria o próximo já ligado ao lado, Shift+Tab embaixo, e Shift+Enter cria o irmão (mesmo cartão de cima).',
   'inserir.forma': 'Formas de fluxograma (atividade, decisão, início, entrada/saída).',
   'inserir.processo': 'Atividade: um passo do processo.',
@@ -302,6 +303,8 @@ export const DESCRICAO_MOD = {
     'inserir.rodape': 'O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
     'inserir.numeroPagina': 'Numera as páginas no alto ou no pé, à esquerda, no centro ou à direita; ou "Página X de Y".',
     'cabecalho.primeira': 'Na primeira página, cabeçalho e rodapé próprios (ou nenhum), como numa capa.', /* v0.6.128 */
+    'inserir.maisSimbolos': 'Todos os símbolos por categoria e os Caracteres Especiais (travessão, espaço e hífen não separáveis).', /* v0.6.132 */
+    'inserir.dataHora': 'A data ou a hora de agora no formato escolhido; com "Atualizar automaticamente", o Word atualiza ao abrir.',
     'imagemDoc.alterar': 'Troca a figura por outra do aparelho, com a mesma largura.', /* v0.6.131 */
     'imagemDoc.redefinir': 'Volta a imagem ao tamanho dela (cabendo na largura do texto).',
     'imagemDoc.textoAlt': 'Descreve a imagem para quem usa leitor de tela, ou marca como decorativa.',

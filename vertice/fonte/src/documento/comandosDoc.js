@@ -19,6 +19,18 @@ import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from 
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
 import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
+/** v0.6.132: a data como texto, ou o campo DATE do Word com o código do formato (o Word atualiza ao abrir) */
+function inserirDataNo(ctx, d) {
+  const w = ctx.view;
+  if (!w.editable || !d || !d.texto) return false;
+  if (!d.atualizar) { w.dispatch(w.state.tr.insertText(d.texto).scrollIntoView()); w.focus(); return true; }
+  const f = w.state.selection.$from.marks().find((m) => m.type.name === 'formato'), rPr = f ? f.attrs.rPr : '';
+  const at = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const bruto = `<w:fldSimple w:instr=" DATE \\@ ${at('"' + d.formato + '"')} "><w:r>${rPr}<w:t xml:space="preserve">${at(d.texto)}</w:t></w:r></w:fldSimple>`;
+  w.dispatch(w.state.tr.replaceSelectionWith(w.state.schema.nodes.ilhaInline.create({ bruto, nome: 'w:fldSimple', texto: d.texto }), true).scrollIntoView());
+  w.focus();
+  return true;
+}
 /** v0.6.131: o seletor de imagens do aparelho (precisa nascer do toque ou clique no botão) */
 function escolherImagem(fazer) {
   const i = document.createElement('input');
@@ -307,6 +319,11 @@ export function criarComandos(ctx) {
     'imagemDoc.textoAlt': (v) => { if (v) { ctx.imagemDoc.textoAlt(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosAlt().then((d) => ctx.aoJanela && ctx.aoJanela('textoAlt', d)); return true; },
     'imagemDoc.altura': (v) => ctx.imagemDoc.tamanho('altura', v),
     'imagemDoc.largura': (v) => ctx.imagemDoc.tamanho('largura', v),
+    /* v0.6.132 (0.7.3b): Inserir › Símbolo (galeria e Mais Símbolos), Data e Hora (texto ou campo DATE) e Linha de Assinatura */
+    'inserir.simbolo': (v) => { const w = ctx.view; if (!v || !w.editable) return false; w.dispatch(w.state.tr.insertText(v).scrollIntoView()); w.focus(); return true; },
+    'inserir.maisSimbolos': () => (ctx.aoJanela ? (ctx.aoJanela('simbolo', null), true) : false),
+    'inserir.dataHora': (v) => { if (!v) return ctx.aoJanela ? (ctx.aoJanela('dataHora', null), true) : false; let d; try { d = JSON.parse(v); } catch { return false; } return inserirDataNo(ctx, d); },
+    'inserir.assinatura': (v) => { if (!v) return ctx.aoJanela ? (ctx.aoJanela('assinatura', null), true) : false; ctx.imagemDoc.assinatura(v); return true; },
     'design.marcaPersonalizada': () => { if (ctx.aoJanela) ctx.aoJanela('marcaDagua', ctx.cabRod.dadosMarca()); return true; },
     'design.removerMarca': () => ctx.cabRod.removerMarca(),
     'inserir.formatarNumeros': (v) => { if (v) return ctx.cabRod.numeracao(v); if (ctx.aoJanela) ctx.aoJanela('numeroPagina', ctx.cabRod.dadosNumeracao()); return true; },
@@ -612,6 +629,7 @@ export function criarComandos(ctx) {
     'Mod->': em('formatar.aumentarFonte'), 'Mod-<': em('formatar.diminuirFonte'),
     'Mod-=': em('formatar.subscrito'), 'Mod-+': em('formatar.sobrescrito'), 'Shift-Mod-=': em('formatar.sobrescrito'),
     'Mod-Space': () => (ctx.view.editable && trechos(F.SEM_FORMATO()), true),
+    'Shift-Mod-Space': em('inserir.simbolo', '\u00A0'), 'Shift-Mod--': em('inserir.simbolo', '\u2011'), 'Shift-Mod-_': em('inserir.simbolo', '\u2011'), /* v0.6.132: espaço e hífen não separáveis, como no Word */
     'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
     'Mod-Enter': em('pagina.quebra'),
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },

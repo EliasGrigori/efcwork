@@ -96,3 +96,27 @@ export function comAlt(bruto, descr, decorativa) {
   });
 }
 export const ehDecorativa = (bruto) => /<adec:decorative\b[^>]*val="1"/.test(bruto || '');
+
+/** v0.6.132 (0.7.3b): a Linha de Assinatura do Word desenhada: o X, a linha, o nome, o cargo e o e-mail embaixo.
+    Fica numa imagem PNG (no Word, a linha de assinatura também é uma figura); { b64, wPt, hPt } */
+export function desenharAssinatura({ signatario, cargo = '', email = '' }) {
+  const linhas = [signatario, cargo, email].map((x) => String(x || '').trim()).filter(Boolean);
+  const K = 4, wPt = 200, hPt = 48 + linhas.length * 15; /* 4 px por ponto: nítida no zoom e na impressão */
+  const cv = document.createElement('canvas');
+  cv.width = wPt * K; cv.height = hPt * K;
+  const x = cv.getContext('2d');
+  x.scale(K, K);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, wPt, hPt);
+  x.fillStyle = '#000'; x.strokeStyle = '#000';
+  x.font = '400 22px Calibri, Carlito, Arial, sans-serif'; x.textBaseline = 'alphabetic';
+  x.fillText('X', 1, 38); /* (crítico) o X e o nome na margem do texto */
+  x.lineWidth = 1; x.beginPath(); x.moveTo(0, 43.5); x.lineTo(wPt - 2, 43.5); x.stroke();
+  linhas.forEach((t, i) => {
+    x.font = `${i === 0 ? 600 : 400} 11px Calibri, Carlito, Arial, sans-serif`;
+    let s = t;
+    while (x.measureText(s).width > wPt - 8 && s.length > 4) s = s.slice(0, -2) + '…';
+    x.fillText(s, 1, 58 + i * 15);
+  });
+  const src = cv.toDataURL('image/png');
+  return { b64: src.slice(src.indexOf(',') + 1), wPt, hPt };
+}

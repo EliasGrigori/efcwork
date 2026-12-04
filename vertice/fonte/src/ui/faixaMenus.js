@@ -12,6 +12,7 @@ import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
+import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx'; /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
@@ -130,6 +131,9 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'inserir.cabecalho|branco', nome: 'Em branco' }, { id: 'inserir.cabecalho|tres', nome: 'Em branco (três partes)' }, '-', { id: 'cabecalho.editar', nome: 'Editar Cabeçalho' }, { id: 'cabecalho.remover', nome: 'Remover Cabeçalho' }] },
   rodapeDoc: { nome: 'Rodapé', ic: 'n:rodape', dica: 'Rodapé|O texto que se repete no pé de todas as páginas. Duplo clique no pé da folha também abre.',
     itens: [{ id: 'inserir.rodape|branco', nome: 'Em branco' }, { id: 'inserir.rodape|tres', nome: 'Em branco (três partes)' }, '-', { id: 'rodape.editar', nome: 'Editar Rodapé' }, { id: 'rodape.remover', nome: 'Remover Rodapé' }] },
+  /* v0.6.132 (0.7.3b): Inserir › Símbolo: os 20 mais usados e Mais Símbolos… (a janela com as categorias e os Caracteres Especiais) */
+  simboloDoc: { nome: 'Símbolo', ic: 'n:simbolo', dica: 'Símbolo|Grau, mais ou menos, setas, marcas de verificação e outros que não estão no teclado.',
+    topo: (p) => createElement(GaleriaSimbolos, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 232), itens: [{ id: 'inserir.maisSimbolos', nome: 'Mais Símbolos…', ic: 'n:simbolo' }] },
   /* v0.6.130 (0.7.2d): Design › Marca D'água (os textos de controle de qualidade e os do Word em português) */
   marcaDaguaDoc: { nome: "Marca D'água", ic: 'n:marcaDagua', dica: "Marca D'água|Um texto clarinho (ou uma imagem) atrás do texto, em todas as folhas.",
     itens: [{ cab: 'Controle de qualidade' }, { id: 'design.marca|copia', nome: 'CÓPIA NÃO CONTROLADA' }, { id: 'design.marca|obsoleto', nome: 'OBSOLETO' }, { id: 'design.marca|rascunho', nome: 'RASCUNHO' }, { id: 'design.marca|confidencial', nome: 'CONFIDENCIAL' }, { id: 'design.marca|modelo', nome: 'MODELO' },

@@ -192,11 +192,11 @@ test('quadro: duplicar leva a rubrica; colar algo de fora com rubrica estranha n
   assert.equal(col.mudancas['itens.' + col.ids[0]].rub, undefined);
 });
 
-test('comando Assinatura: liga no quadro e na planilha agora; no Docx só na v0.7.0', () => {
+test('comando Assinatura: liga no quadro e na planilha; no Docx desde a v0.6.132 (0.7.3b, Linha de Assinatura do Word)', () => {
   const cmd = PorId['inserir.assinatura'];
   assert.equal(chegaNa(cmd, 'postits'), null);
   assert.equal(chegaNa(cmd, 'planilha'), null);
-  assert.equal(chegaNa(cmd, 'docx'), 'v0.7.0');
+  assert.equal(chegaNa(cmd, 'docx'), null); /* v0.6.132: o calendário mudou (era v0.7.0); a Linha de Assinatura do Documento chegou na 0.7.3b */
   for (const m of ['postits', 'planilha', 'docx']) assert.equal(valeNoModulo(cmd, m), true, m);
   assert.equal(cmd.acao, 'quadro.editar', 'o Leitor não insere');
   assert.equal(COMANDOS.filter((x) => x.id === 'inserir.assinatura').length, 1);

@@ -292,3 +292,26 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 [data-janela-alt] .rg-cartao > * + * { margin-top: 10px; }
 .app.cel [data-janela-alt] .dc-marcar { min-height: 44px; }
 .dc-img-sel::selection, .dc-img-sel *::selection { background: transparent; } /* (crítico) sem o azul da seleção do navegador por cima da figura: o contorno e as alças já mostram */
+/* v0.6.132 (0.7.3b): a galeria do Símbolo e as janelas Símbolo, Data e Hora e Linha de Assinatura */
+.dc-simbolos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; }
+.dc-simbolos button, .dc-simb-grade button { display: grid; place-items: center; min-width: 0; height: 38px; padding: 0; border: 1px solid var(--border-light, var(--border)); border-radius: 8px; background: var(--surface); color: var(--text); font: 18px/1 Calibri, Carlito, 'Segoe UI Symbol', sans-serif; cursor: pointer; }
+.dc-simbolos button:hover, .dc-simb-grade button:hover { border-color: var(--primary, #b8892e); }
+[data-janela-simbolo] > * + * { margin-top: 10px; }
+[data-janela-simbolo] .dc-seg { margin-top: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.dc-simb-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; max-height: 260px; overflow: auto; padding: 2px; }
+.dc-simb-grade button.on, .dc-simb-esp button.on, .dc-datas button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 18%, var(--surface)); }
+.dc-simb-esp, .dc-datas { display: grid; gap: 2px; padding: 2px; max-height: clamp(176px, calc(100dvh - 360px), 620px); overflow: auto; overscroll-behavior: contain; } /* (crítico, rodada 2) a lista rola por dentro, no tamanho da tela: o Inserir, o "Atualizar" e o OK ficam sempre à vista */
+.dc-simb-esp button, .dc-datas button { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; text-align: left; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.dc-datas button { grid-template-columns: 1fr; }
+.dc-simb-esp b { font: 16px Calibri, Carlito, sans-serif; text-align: center; }
+.dc-simb-esp small { color: var(--text-muted); }
+.dc-simb-info { color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-janela-data] .rg-cartao > * + *, [data-janela-assinatura] .rg-cartao > * + * { margin-top: 10px; }
+.app.cel .dc-simbolos button, .app.cel .dc-simb-grade button { height: 44px; min-width: 44px; }
+.app.cel .dc-simb-grade { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.app.cel .dc-simb-esp button, .app.cel .dc-datas button { min-height: 44px; }
+.app.cel [data-janela-assinatura] .rg-campo input, .app.cel [data-janela-simbolo] select { min-height: 44px; }
+.dc-simb-pe { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-light, var(--border)); }
+.dc-simb-ver { display: grid; place-items: center; height: 44px; border: 1px solid var(--border-light, var(--border)); border-radius: 8px; background: var(--surface); font: 24px/1 Calibri, Carlito, 'Segoe UI Symbol', sans-serif; }
+.dc-simb-info { display: grid; color: var(--text); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-simb-info small { color: var(--text-muted); font-size: 11px; }

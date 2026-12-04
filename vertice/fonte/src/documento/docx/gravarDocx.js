@@ -5,8 +5,10 @@ import { criarZip } from '../../planilha/xlsx/zip.js';
 import { escapar } from './xmlBruto.js';
 import { assinatura, juntar } from './lerDocx.js';
 
+/* v0.6.132: tabulação, hífen não separável e hífen opcional são elementos próprios no Word */
+const ELEMENTO = { '\t': '<w:tab/>', '\u2011': '<w:noBreakHyphen/>', '\u00AD': '<w:softHyphen/>' };
 function trechoXml(t) {
-  return t.texto.split(/(\t)/).filter(Boolean).map((pd) => '<w:r>' + t.rPr + (pd === '\t' ? '<w:tab/>' : '<w:t xml:space="preserve">' + escapar(pd) + '</w:t>') + '</w:r>').join('');
+  return t.texto.split(/([\t\u2011\u00AD])/).filter(Boolean).map((pd) => '<w:r>' + t.rPr + (ELEMENTO[pd] || '<w:t xml:space="preserve">' + escapar(pd) + '</w:t>') + '</w:r>').join('');
 }
 
 export function paragrafoXml(p) {

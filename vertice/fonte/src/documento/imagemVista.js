@@ -74,23 +74,39 @@ export function criarImagens(ed) {
     return m + 1;
   };
   const ler = async (file) => { const m = await carregar(); try { return { m, li: await m.lerImagemDoc(file) }; } catch (e) { ed.aviso(e.message); return null; } };
-  return {
+  const api = {
     selecionada: () => !!sel(),
     async inserir(file) {
       if (!ed.podeEditar()) return false;
       if (ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr a imagem no texto (imagem no cabeçalho chega depois).'); return false; }
       const r0 = await ler(file);
       if (!r0) return false;
-      const { m, li } = r0, r = m.comMidiaDoc(ed.partes(), li.b64, li.ext);
-      ed.porPartes(r.partes);
-      const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...m.ajustar(li.w, li.h, ed.largura()), id: proximoId(), nome: li.nome }), nome: 'w:r', texto: '' });
-      const v = ed.view;
-      let tr = v.state.tr.replaceSelectionWith(no, false);
-      const pos = tr.selection.from - no.nodeSize;
-      if (tr.doc.nodeAt(pos) && tr.doc.nodeAt(pos).type.name === 'ilhaInline') tr = tr.setSelection(NodeSelection.create(tr.doc, pos));
-      v.dispatch(tr.scrollIntoView()); v.focus();
-      return true;
+      return colocar(r0.m, r0.li.b64, r0.li.ext, r0.m.ajustar(r0.li.w, r0.li.h, ed.largura()), r0.li.nome, '');
     },
+    /** v0.6.132 (0.7.3b): Linha de Assinatura: { signatario, cargo, email } vira a imagem com o X, a linha, o nome e o cargo */
+    async assinatura(v) {
+      let d = v;
+      if (typeof v === 'string') { try { d = JSON.parse(v); } catch { return false; } }
+      if (!d || !String(d.signatario || '').trim() || !ed.podeEditar()) return false;
+      if (ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr a linha de assinatura no texto.'); return false; }
+      const m = await carregar(), a = m.desenharAssinatura(d);
+      return colocar(m, a.b64, 'png', { cx: Math.round(a.wPt * m.EMU_PT), cy: Math.round(a.hPt * m.EMU_PT) }, 'Linha de assinatura', ['Linha de assinatura: ' + d.signatario, d.cargo, d.email].filter(Boolean).join(', '));
+    },
+  };
+  /** a imagem nova no lugar da seleção, já selecionada */
+  function colocar(m, b64, ext, tam, nome, descr) {
+    const r = m.comMidiaDoc(ed.partes(), b64, ext);
+    ed.porPartes(r.partes);
+    const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...tam, id: proximoId(), nome, descr }), nome: 'w:r', texto: '' });
+    const v = ed.view;
+    let tr = v.state.tr.replaceSelectionWith(no, false);
+    const pos = tr.selection.from - no.nodeSize;
+    if (tr.doc.nodeAt(pos) && tr.doc.nodeAt(pos).type.name === 'ilhaInline') tr = tr.setSelection(NodeSelection.create(tr.doc, pos));
+    v.dispatch(tr.scrollIntoView()); v.focus();
+    return true;
+  }
+  return {
+    ...api,
     /** cm de altura ou de largura; a outra acompanha (proporção travada, como no Word) */
     tamanho(eixo, cm) {
       const s = sel(), n = Number(String(cm).replace(',', '.'));

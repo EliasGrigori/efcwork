@@ -15,6 +15,7 @@ const V615 = 'v0.6.115'; /* 0.7.1b: Layout da Tabela */
 const V617 = 'v0.6.117'; /* 0.7.1c: Design da Tabela */
 const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
+const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
 const V6131 = 'v0.6.131'; /* 0.7.3a: Imagens e Formato da Imagem */
 const V6130 = 'v0.6.130'; /* 0.7.2d: Marca d'água */
 const V6129 = 'v0.6.129'; /* 0.7.2c: Páginas Pares e Ímpares Diferentes */
@@ -207,6 +208,9 @@ export const COMANDOS = [
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */
+  C('inserir.simbolo', 'Símbolo', 'n:simbolo', { sin: ['grau', 'caractere especial', 'mais ou menos', 'seta', 'ômega', 'travessão'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.132 */
+  C('inserir.maisSimbolos', 'Mais Símbolos', 'n:simbolo', { sin: ['espaço não separável', 'hífen não separável', 'hífen opcional', 'caracteres especiais'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.dataHora', 'Data e Hora', 'n:dataHora', { sin: ['data de hoje', 'hora', 'data atual', 'data automática'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),
   C('imagemDoc.alterar', 'Alterar Imagem', 'n:trocarImagem', { sin: ['trocar imagem', 'trocar foto', 'substituir imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.131 */
   C('imagemDoc.redefinir', 'Redefinir Imagem e Tamanho', 'n:redefinirImagem', { sin: ['tamanho original da imagem', 'voltar a imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
   C('imagemDoc.textoAlt', 'Texto Alternativo', 'n:textoAlt', { sin: ['descrição da imagem', 'acessibilidade', 'leitor de tela'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }),
@@ -278,7 +282,7 @@ export const COMANDOS = [
   C('inserir.status', 'Coluna de status', 'status', { sin: ['ok não ok', 'situação'], chega: V61, mods: ['planilha'] }),
   C('inserir.campo', 'Campo do formulário', 'campo', { sin: ['campo travado', 'preencher'], chega: V7, mods: ['docx'] }),
   C('inserir.checklist', 'Checklist', 'validacao', { sin: ['lista de verificação', 'caixa de marcar'], chega: V7, mods: ['docx'] }),
-  C('inserir.assinatura', 'Assinatura', 'assinatura', { sin: ['assinar', 'aprovar', 'rubrica', 'linha de assinatura', 'visto'], chega: porModulo(null, V7, null), mods: ['planilha', 'docx', 'postits'], acao: 'quadro.editar' }),
+  C('inserir.assinatura', 'Assinatura', 'assinatura', { sin: ['assinar', 'aprovar', 'rubrica', 'linha de assinatura', 'visto'], chega: porModulo(null, V6132, null), mods: ['planilha', 'docx', 'postits'], acao: 'quadro.editar' }), /* v0.6.132: Linha de Assinatura do Documento */
   C('inserir.postit', 'Post-it', 'postit', { sin: ['nota adesiva', 'cartão', 'adicionar post-it'], mods: ['postits'], acao: 'quadro.editar' }),
   C('inserir.forma', 'Formas', 'forma', { sin: ['retângulo', 'losango', 'decisão', 'fluxograma', 'círculo'], mods: ['postits'], acao: 'quadro.editar' }),
   C('inserir.processo', 'Forma: atividade (etapa)', 'processo', { sin: ['retângulo', 'etapa', 'processo', 'atividade', 'fluxograma'], mods: ['postits'], acao: 'quadro.editar' }),

@@ -114,7 +114,7 @@ const FAIXAS = {
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem']] }, /* v0.6.113; v0.6.131: Imagens */
-      { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }] }, /* v0.6.126 */
+      { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['col', ['inserir.assinatura', 'inserir.dataHora']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
     { id: 'design', nome: 'Design', grupos: [{ nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc']] }] }, /* v0.6.130 (0.7.2d): como no Word 365 */
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
