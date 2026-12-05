@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -122,7 +122,7 @@ const FAIXAS = {
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
-      ...GRUPOS_EXIBIR] },
+      { nome: 'Mostrar', itens: [['g', 'exibir.desenvolvedor']] }, ...GRUPOS_EXIBIR] }, /* v0.6.140: liga a aba Desenvolvedor */
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
@@ -198,7 +198,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(FAIXAS[mod] || []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : [])]; /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
+  const base = [...(FAIXAS[mod] || []), ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : [])]; /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({
@@ -235,7 +235,7 @@ export const ROTULO_CURTO = {
   'editar.comentar': 'Comentário', 'revisao.comentarios': 'Comentários', 'organizar.temporizador': 'Temporizador', 'revisao.comparar': 'Comparar',
   'revisao.concluir': 'Concluir revisão', 'pagina.cabecalho': 'Cabeçalho do POP', 'pagina.orientacao': 'Orientação',
   'exibir.congelar': 'Congelar', 'exibir.grade': 'Linhas de grade', 'exibir.leitura': 'Modo leitura',
-  'exibir.relevo': 'Relevo', 'exibir.mesa': 'Mesa', 'exibir.areaEscura': 'Área escura', 'exibir.telaCheia': 'Tela cheia', 'formatar.titulo': 'Título', 'inserir.campo': 'Campo',
+  'dev.formatado': 'Texto Formatado', 'dev.texto': 'Texto Simples', 'dev.imagem': 'Imagem', 'dev.galeria': 'Galeria de Blocos', 'dev.caixa': 'Caixa de Seleção', 'dev.combinacao': 'Caixa de Combinação', 'dev.lista': 'Lista Suspensa', 'dev.data': 'Seletor de Data', 'dev.repetida': 'Seção Repetida', 'exibir.relevo': 'Relevo', 'exibir.mesa': 'Mesa', 'exibir.areaEscura': 'Área escura', 'exibir.telaCheia': 'Tela cheia', 'formatar.titulo': 'Título', 'inserir.campo': 'Campo',
   'editar.colar': 'Colar', 'inserir.processo': 'Atividade', 'inserir.decisao': 'Decisão', 'inserir.inicio': 'Início/Fim',
   'inserir.dados': 'Entrada/Saída', 'inserir.pagina': 'Página', 'inserir.legenda': 'Legenda', 'inserir.modelo': 'Modelos', 'organizar.ordenarGut': 'Ordenar GUT', 'exibir.ferramentas': 'Barra de ferramentas', 'exibir.assistente': 'Assistente', 'organizar.quadro': 'Quadro livre', 'organizar.frente': 'Para a frente',
   'organizar.tras': 'Para trás', 'exibir.ajustar': 'Ajustar à tela', 'exibir.codigos': 'Códigos Q', 'exibir.fundo': 'Fundo', 'exibir.caixas': 'Caixinhas', 'exibir.quebras': 'Quebras de página', 'formatar.tituloPostit': 'Título',

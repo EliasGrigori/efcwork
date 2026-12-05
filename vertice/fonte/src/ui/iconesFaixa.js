@@ -8,6 +8,18 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  desenvolvedor: '<path d="M8 7l-4.5 5L8 17M16 7l4.5 5L16 17"/><path class="t" d="M13.5 5l-3 14"/>', /* v0.6.140 (0.7.4a) */
+  ccFormatado: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M7 15l2.5-6 2.5 6M7.8 13h3.4"/><path class="t" d="M14 9.5h3.5M14 12.5h3.5M14 15.5h2.5"/>',
+  ccTexto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M7.5 9h5M10 9v6"/><path class="t" d="M14.5 15h2.5"/>',
+  ccImagem: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle class="t" cx="9" cy="9.5" r="1.6"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4"/>',
+  ccGaleria: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect class="t" x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect class="t" x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>',
+  ccCaixa: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path class="t" d="M8 12.5l3 3 5.5-6.5"/>',
+  ccCombinacao: '<rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M6.5 12h6"/><path class="t" d="M15 10.5l1.8 2 1.8-2"/>',
+  ccLista: '<rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><path class="t" d="M15.5 6.5l1.5 1.5 1.5-1.5"/><path d="M5.5 14h9M5.5 17.5h7"/>',
+  ccData: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><rect class="t" x="7" y="12.5" width="3.5" height="3.5" rx=".6"/>',
+  ccRepetida: '<rect x="3.5" y="3.5" width="17" height="6" rx="1.5"/><rect x="3.5" y="11.5" width="17" height="6" rx="1.5" stroke-dasharray="2 1.6"/><path class="t" d="M12 19.5v2M11 20.5h2"/>',
+  modoDesign: '<path d="M4 20l1-4L15.5 5.5l3 3L8 19z"/><path class="t" d="M13.5 7.5l3 3"/><path d="M4 20h5"/>',
+  propsControle: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h3M7 13h3M7 17h3"/><path class="t" d="M12.5 9h4.5M12.5 13h4.5M12.5 17h3"/>',
   secaoAnterior: '<rect x="4" y="3.5" width="16" height="7" rx="1.5"/><rect class="t" x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M12 11.5V9M10 10.5l2-2 2 2"/>', /* v0.6.139 (0.7.2f) */
   secaoProxima: '<rect class="t" x="4" y="3.5" width="16" height="7" rx="1.5"/><rect x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M12 12.5V15M10 13.5l2 2 2-2"/>', /* v0.6.139 */
   vincular: '<path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path class="t" d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/>', /* v0.6.139 */
@@ -464,6 +476,7 @@ export const MAPA = {
   'exibir.tema': 'tema', 'exibir.relevo': 'relevo', 'exibir.mesa': 'mesa', 'exibir.areaEscura': 'tema', 'exibir.telaCheia': 'telaCheia',
   'arquivo.exportarWord': 'word', 'arquivo.exportarImagem': 'imagemArq',
   'formatar.lista': 'lista', 'formatar.numerada': 'numerada', 'formatar.titulo': 'titulo', 'inserir.campo': 'campo', 'inserir.checklist': 'checklist',
+  'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */
   'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.quebraColuna': 'quebraCol', 'pagina.quebraTexto': 'quebraTxtAuto', 'pagina.quebraSecao': 'quebraSecao', 'pagina.colunas': 'colunas', 'pagina.maisColunas': 'colunas', /* v0.6.138 */ 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
   'revisao.controlar': 'controlar', 'revisao.concluir': 'concluir', 'revisao.comparar': 'comparar', 'exibir.leitura': 'leitura',
   'editar.duplicar': 'duplicar', 'editar.excluir': 'lixeira', 'editar.selecionarTudo': 'selecionarTudo',

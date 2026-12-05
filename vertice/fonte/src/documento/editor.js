@@ -44,6 +44,10 @@ import { sectCom } from './formatar.js';
 import { infoSecoes, paginarSecoes, planoDoFluxo } from './colunas.js'; /* v0.6.138 (0.7.2e): seções e colunas */
 import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao } from './secoes.js';
 import { geoSecoes, folhasDasSecoes, parteEfetiva, vinculada } from './secoesFolhas.js'; /* v0.6.139 (0.7.2f): a página de cada seção */
+import { ehControle, lerControle, paragrafosDoBloco } from './controlesDoc.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo */
+import { cliqueNoControle, travaControles } from './comandosControles.js';
+import { filhos as filhosXml } from './docx/xmlBruto.js';
+import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
 export const VAO = 18; /* pt entre uma folha e outra na tela */
@@ -296,6 +300,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
           for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
           dom.appendChild(t);
+        } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
+          const c = lerControle(node.attrs.bruto); dom.classList.add('dc-cc-bloco'); dom.setAttribute('data-tipo', c.tipo); dom.setAttribute('data-titulo', c.titulo || (c.tipo === 'repetida' ? 'Seção repetida' : 'Galeria de blocos'));
+          const xml = paragrafosDoBloco(node.attrs.bruto);
+          for (const f of filhosXml(xml)) if (f.nome === 'w:p') dom.appendChild(desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el);
         } else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto;
       };
       desenhar(decos);
@@ -310,6 +318,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       }
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
+      if (ehControle(node.attrs.bruto)) { const c = lerControle(node.attrs.bruto); s.classList.add('dc-cc'); s.setAttribute('data-tipo', c.tipo); s.setAttribute('data-titulo', c.titulo || ''); if (c.plc) s.classList.add('dc-cc-plc'); } /* v0.6.140 */
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
       if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
       if (ehQuebra(node)) s.classList.add('dc-quebra');
@@ -326,12 +335,13 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const ctx = {
     view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura,
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
+    partes: () => partes, comando: (id) => cmds.comando(id), paragrafoXml: (n) => paragrafoXml(dePm(esquema.nodes.doc.create(null, [n]), { antes: '', depois: '' }).blocos[0]), /* v0.6.140 */
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },
   };
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin],
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m))],
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -357,7 +367,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     state: estado,
     nodeViews,
     editable: () => podeEditar(),
-    handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev),
+    handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev) || (podeEditar() && node.attrs && ehControle(node.attrs.bruto) && !ev.ctrlKey && cliqueNoControle(ctx, nodePos, node, v.nodeDOM(nodePos) || v.dom)), /* v0.6.140: preencher o controle */
     handleClick: (v, pos, ev) => cmds.frase(pos, ev), /* v0.6.108: Ctrl+clique escolhe a frase */
     handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev) || cliqueAtras(v, ev), /* v0.6.133: a imagem atrás do texto */ pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
@@ -375,6 +385,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
   /* v0.6.136 (0.7.3f): Gráfico e Ícones */
   const porPartesDoc = (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); };
+  ctx.porMidia = (p) => porPartesDoc(p); /* v0.6.140: a imagem do controle de imagem */
   ctx.graficoDoc = criarGraficos({ view, esquema, partes: () => partes, porPartes: porPartesDoc, podeEditar, aviso: (m) => aoAviso && aoAviso(m), largura: () => largura });
   ctx.iconesDoc = async (nomes) => { if (!podeEditar() || !nomes.length) return false; const I = await import('./iconesInserir.js'); let id = 0; view.state.doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); }); const r = await I.trechosDosIcones(partes, nomes, () => ++id); porPartesDoc(r.partes); const nos = r.trechos.map((b) => esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' })); let tr = view.state.tr; for (const n of nos.reverse()) tr = tr.replaceSelectionWith(n, false); view.dispatch(tr.scrollIntoView()); view.focus(); return true; };
   /* v0.6.134 (0.7.3d): Formas e Caixa de Texto */

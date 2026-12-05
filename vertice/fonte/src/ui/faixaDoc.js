@@ -46,6 +46,13 @@ export const ABA_CABECALHO_DOC = {
   ],
 };
 
+/* v0.6.140 (0.7.4a): a aba Desenvolvedor, como a do Word (ligada uma vez em Exibir, escondida para quem só escreve) */
+export const ABA_DESENVOLVEDOR_DOC = {
+  id: 'desenvolvedor', nome: 'Desenvolvedor', grupos: [
+    { nome: 'Controles', itens: [['col', ['dev.formatado', 'dev.texto', 'dev.imagem']], ['col', ['dev.galeria', 'dev.caixa', 'dev.combinacao']], ['col', ['dev.lista', 'dev.data', 'dev.repetida']], ['col', ['dev.design', 'dev.propriedades']]] },
+  ],
+};
+
 /* v0.6.131 (0.7.3a): aba que aparece com uma imagem selecionada no Documento, como o "Formato da Imagem" do Word */
 export const ABA_FORMATO_IMAGEM_DOC = {
   id: 'formatoImagem', nome: 'Formato da Imagem', contextual: true, grupos: [

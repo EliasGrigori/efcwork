@@ -508,3 +508,39 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-cr-rotulo.flutua:has(.dc-cr-igual) { display: grid; grid-template-columns: auto auto; justify-content: center; }
 .dc-cr-rotulo.flutua:has(.dc-cr-igual) > span:first-child { grid-column: 1 / -1; justify-content: center; }
 .dc-cr-rotulo span.dc-cr-igual { border-color: transparent; background: #e8f0fc; color: #1f4f9e; } /* etiqueta, não botão (como no Word) */
+/* v0.6.140 (0.7.4a): Controles de Conteúdo, como no Word: um contorno leve ao passar; no Modo de Design, as marcas com o título */
+.dc-texto .dc-ilha-i.dc-cc { background: transparent; border-radius: 2px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 150ms ease, background-color 150ms ease; }
+.dc-texto .dc-ilha-i.dc-cc:hover, .dc-texto .dc-ilha-i.dc-cc.ProseMirror-selectednode { box-shadow: inset 0 0 0 1px #7da2d6; background: #eef4fc; }
+.dc-texto .dc-ilha-i.dc-cc-plc { color: #808080; }
+.dc-texto .dc-ilha-i.dc-cc[data-tipo="caixa"] { padding: 0 1px; }
+.dc-texto .dc-cc-bloco { box-shadow: inset 0 0 0 1px transparent; border-radius: 2px; cursor: pointer; transition: box-shadow 150ms ease; }
+.dc-texto .dc-cc-bloco:hover, .dc-texto .dc-cc-bloco.ProseMirror-selectednode { box-shadow: inset 0 0 0 1px #7da2d6; }
+.dc-texto.dc-design .dc-ilha-i.dc-cc { box-shadow: inset 0 0 0 1px #7da2d6; background: #f3f7fd; }
+.dc-texto.dc-design .dc-ilha-i.dc-cc::before { content: attr(data-titulo); display: inline-block; font: 600 8pt/1.4 Arial, sans-serif; color: #fff; background: #4a78bd; border-radius: 2px 0 0 2px; padding: 0 3px; margin-right: 2px; text-indent: 0; }
+.dc-texto.dc-design .dc-ilha-i.dc-cc[data-titulo=""]::before { content: '▸'; }
+.dc-texto.dc-design .dc-ilha-i.dc-cc::after { content: '◂'; display: inline-block; font: 600 8pt/1.4 Arial, sans-serif; color: #fff; background: #4a78bd; border-radius: 0 2px 2px 0; padding: 0 3px; margin-left: 2px; }
+.dc-texto.dc-design .dc-cc-bloco { box-shadow: inset 0 0 0 1px #7da2d6; }
+.dc-texto.dc-design .dc-cc-bloco::before { content: attr(data-titulo); position: absolute; left: -2px; top: -14px; font: 600 8pt/1.4 Arial, sans-serif; color: #fff; background: #4a78bd; border-radius: 2px; padding: 0 4px; }
+.dc-texto .dc-cc-bloco { position: relative; }
+.dc-cc-painel { position: fixed; z-index: 60; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--sh-jan, 0 8px 28px #0003); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.dc-cc-painel .dc-ccp-cab { font-weight: 600; font-size: 13px; color: var(--text-muted); }
+.dc-cc-painel input[type="text"], .dc-cc-painel input[type="date"], .dc-cc-painel textarea { width: 100%; box-sizing: border-box; min-height: 34px; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; background: var(--surface); color: var(--text); font: inherit; }
+.dc-cc-painel .dc-ccp-linha { display: flex; gap: 6px; align-items: center; }
+.dc-cc-painel .dc-ccp-acoes { display: flex; gap: 6px; justify-content: flex-end; }
+.dc-cc-painel .dc-ccp-lista { display: flex; flex-direction: column; max-height: 240px; overflow: auto; }
+.dc-cc-painel .dc-ccp-item { text-align: left; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.dc-cc-painel .dc-ccp-item:hover, .dc-cc-painel .dc-ccp-item:focus-visible { background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
+.dc-cc-painel .dc-ccp-previa { margin: 0; color: var(--text-muted); }
+.dc-cc-painel .dc-ccp-num { min-width: 18px; color: var(--text-muted); text-align: right; }
+.dc-cc-painel .dc-ccp-arquivo { position: relative; overflow: hidden; align-self: flex-start; }
+.dc-cc-painel .dc-ccp-arquivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dc-cc-painel .dc-ccp-erro { margin: 0; color: #b42318; }
+.app.cel .dc-cc-painel input, .app.cel .dc-cc-painel textarea, .app.cel .dc-cc-painel .dc-ccp-item, .app.cel .dc-cc-painel .btn { min-height: 44px; }
+.dc-jan .dc-cc-itens { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dc-jan .dc-cc-itens li { display: flex; align-items: center; gap: 4px; }
+.dc-jan .dc-cc-itens li span { flex: 1; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .dc-texto .dc-ilha-i.dc-cc, .dc-texto .dc-cc-bloco { transition: none; } }
+[data-theme=dark] .dc-cc-painel input[type="date"] { color-scheme: dark; } /* o ícone do calendário claro no tema escuro */
+.dc-cc-painel input[type="date"] { color-scheme: light; }
+[data-theme=dark] .dc-cc-painel input[type="date"] { color-scheme: dark; }
+.dc-texto .dc-cc-bloco { padding: 0 4px; margin-left: -4px; margin-right: -4px; } /* respiro do lado, sem mudar a altura medida */

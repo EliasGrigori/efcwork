@@ -2,6 +2,18 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'exibir.desenvolvedor': 'Mostra ou esconde a aba Desenvolvedor (campos de formulário). Fica ligada neste aparelho.',
+  'dev.formatado': 'Põe um campo onde se escreve um texto (pode ter várias linhas).',
+  'dev.texto': 'Põe um campo de texto simples, de uma linha (com Propriedades, aceita várias).',
+  'dev.imagem': 'Põe um campo onde se escolhe uma foto.',
+  'dev.galeria': 'Põe um bloco pronto que se troca por outro (Responsável e data, Aprovação, Observações).',
+  'dev.caixa': 'Põe uma caixinha que se marca e desmarca com um clique.',
+  'dev.combinacao': 'Põe uma lista em que também se pode escrever outro valor.',
+  'dev.lista': 'Põe uma lista para escolher um item (os itens mudam em Propriedades).',
+  'dev.data': 'Põe um campo de data com calendário.',
+  'dev.repetida': 'Transforma o parágrafo num item que se repete (+ Item), como numa lista de participantes.',
+  'dev.design': 'Mostra os campos com o nome deles, para escolher e mudar as Propriedades. Desligado, o clique preenche o campo.',
+  'dev.propriedades': 'Título, marca, bloqueio e os itens da lista ou o jeito da data do campo escolhido.',
   'cabecalho.secaoAnterior': 'Vai para o cabeçalho (ou rodapé) da seção de cima.',
   'cabecalho.secaoProxima': 'Vai para o cabeçalho (ou rodapé) da seção de baixo.',
   'cabecalho.vincular': 'Ligado: esta seção usa o mesmo cabeçalho (ou rodapé) da seção de cima. Desligado: ela tem o seu, diferente.',

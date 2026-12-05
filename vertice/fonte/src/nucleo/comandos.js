@@ -19,6 +19,7 @@ const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura
 const V6136 = 'v0.6.136'; /* 0.7.3f: Gráfico e Ícones */
 const V6138 = 'v0.6.138'; /* 0.7.2e: Quebras e Colunas */
 const V6139 = 'v0.6.139'; /* 0.7.2f: seções diferentes */
+const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -416,6 +417,18 @@ export const COMANDOS = [
   C('pagina.orientacao', 'Orientação da página', 'orientacao', { sin: ['retrato', 'paisagem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.margens', 'Margens', 'margens', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebra', 'Quebra de página', 'quebrapag', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('exibir.desenvolvedor', 'Desenvolvedor', 'n:desenvolvedor', { sin: ['guia desenvolvedor', 'aba desenvolvedor', 'controles de conteúdo', 'formulário'], chega: V6140, mods: ['docx'] }),
+  C('dev.formatado', 'Controle de Conteúdo de Texto Formatado', 'n:ccFormatado', { sin: ['campo de texto formatado', 'campo de formulário'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.texto', 'Controle de Conteúdo de Texto Simples', 'n:ccTexto', { sin: ['campo de texto', 'campo para preencher'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.imagem', 'Controle de Conteúdo de Imagem', 'n:ccImagem', { sin: ['campo de foto', 'campo de imagem'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.galeria', 'Controle de Conteúdo da Galeria de Blocos de Construção', 'n:ccGaleria', { sin: ['bloco pronto', 'partes rápidas'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.caixa', 'Controle de Conteúdo de Caixa de Seleção', 'n:ccCaixa', { sin: ['caixinha de marcar', 'checkbox', 'conforme não conforme'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.combinacao', 'Controle de Conteúdo de Caixa de Combinação', 'n:ccCombinacao', { sin: ['lista com texto livre'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.lista', 'Controle de Conteúdo de Lista Suspensa', 'n:ccLista', { sin: ['lista suspensa', 'escolher de uma lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.data', 'Controle de Conteúdo do Seletor de Data', 'n:ccData', { sin: ['campo de data', 'calendário'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.repetida', 'Controle de Conteúdo de Seção Repetida', 'n:ccRepetida', { sin: ['linhas que repetem', 'lista de participantes'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.design', 'Modo de Design', 'n:modoDesign', { sin: ['ver os controles', 'editar os campos'], chega: V6140, mods: ['docx'] }),
+  C('dev.propriedades', 'Propriedades', 'n:propsControle', { sin: ['propriedades do controle', 'título do campo', 'itens da lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebraColuna', 'Quebra de Coluna', 'n:quebraCol', { sin: ['coluna seguinte', 'pular coluna'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebraTexto', 'Quebra Automática de Texto', 'n:quebraTxtAuto', { sin: ['passar para baixo da imagem', 'quebra de linha da imagem'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebraSecao', 'Quebra de Seção', 'n:quebraSecao', { sin: ['seção nova', 'próxima página', 'contínua', 'página par', 'página ímpar'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
