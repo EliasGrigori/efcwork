@@ -160,6 +160,27 @@ function coAnexosHTML(l, k) {
     '<div class="co-ax"><small>Cupom dos Correios</small>' + (cup.length ? cup.map(f => '<button type="button" class="co-cup" data-act="co-foto" data-id="' + esc(f) + '" aria-label="Ver o cupom"><img data-cofoto="' + esc(f) + '" alt="Cupom dos Correios"></button>').join('') : '<b>—</b>') + '</div>' +
     (c0.obsEnvio ? '<div class="co-ax"><small>Observação</small><b>' + esc(c0.obsEnvio) + '</b></div>' : '') + '</div>';
 }
+/* v0.6.81 · na ficha da amostra, os pontos de coleta (pedido do Elias, 04/12): mapinha do talhão com os pontos marcados em verde e os
+   que faltaram em cinza, "12 de 12 pontos" e a justificativa. Os pontos que faltaram só aparecem se o celular guardou o desenho (v0.7.17+). */
+const coPtsSvg = v => v; /* o mapinha só tem números calculados aqui (sem texto do banco) */
+function coPtsHTML(c) {
+  const pc = c && c.pontosCol, N = Math.round(Number(pc && pc.n)) || 0, M = Math.round(Number(pc && pc.marcados)) || 0; if (!pc || typeof pc !== 'object' || !(N > 0)) return ''; /* revisor 4: só números entram no texto */
+  const t = pgTalhao(c.talhao), an = mlAneis(t && t.geo), feitos = (Array.isArray(pc.lista) ? pc.lista : []).map(x => ({ k: x && x.k, pos: pgPtLL(x && (x.pos || x)) })).filter(x => x.pos).map(x => ({ k: x.k, pos: [x.pos.la, x.pos.lo] })), ks = new Set(feitos.map(x => x.k));
+  const todos = Array.isArray(pc.todos) ? pc.todos.map((q, i) => ({ k: i + 1, pos: pgPtLL(q) })).filter(x => x.pos).map(x => ({ k: x.k, pos: [x.pos.la, x.pos.lo] })) : [];
+  let svg = '';
+  const pts = [].concat.apply([], an).concat(feitos.map(x => x.pos)).concat(todos.map(x => x.pos));
+  if (pts.length >= 3) {
+    const k = Math.cos(pts[0][0] * Math.PI / 180), P = q => [q[1] * k, -q[0]], xy = pts.map(P), xs = xy.map(q => q[0]), ys = xy.map(q => q[1]), mx = Math.min.apply(null, xs), my = Math.min.apply(null, ys);
+    const w = Math.max.apply(null, xs) - mx || 1e-9, h = Math.max.apply(null, ys) - my || 1e-9, W = 300, H = 170, s2 = Math.min((W - 24) / w, (H - 24) / h), ox = (W - w * s2) / 2, oy = (H - h * s2) / 2;
+    const X = q => { const v = P(q); return [(ox + (v[0] - mx) * s2).toFixed(1), (oy + (v[1] - my) * s2).toFixed(1)]; };
+    svg = '<svg class="co-ptsmap" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mapa dos pontos de coleta">' +
+      an.map(A => '<path d="' + A.map((q, i) => (i ? 'L' : 'M') + X(q).join(' ')).join(' ') + 'Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.4"/>').join('') +
+      todos.filter(x => !ks.has(x.k)).map(x => { const v = X(x.pos); return '<circle cx="' + esc(v[0]) + '" cy="' + esc(v[1]) + '" r="5" class="co-pt-falta"/>'; }).join('') +
+      feitos.map(x => { const v = X(x.pos); return '<circle cx="' + esc(v[0]) + '" cy="' + esc(v[1]) + '" r="5" class="co-pt-ok"/>'; }).join('') + '</svg>';
+  }
+  return '<p class="gv-h">Pontos de coleta</p><div class="co-pts">' + coPtsSvg(svg) + '<span><b>' + esc(M) + ' de ' + esc(N) + ' pontos</b>' + (pc.modo === 'sorteio' ? ' · sorteados nesta coleta' : '') + '</span>' +
+    (pc.just ? '<small>Justificativa: ' + esc(pc.just) + '</small>' : '') + '</div>';
+}
 function coAbre(id) {
   S._coSel = id; gvAbrir(() => {
     const c = S.coletas.find(x => x.id === id); if (!c) return null; const s = coSit(c), k = coLoteK(c), pode = coPode() && c.situacao !== 'cancelada';
@@ -169,7 +190,11 @@ function coAbre(id) {
     return { ico: 'frasco', cabAcoes: pode && k ? coAnxBt(k) : '', sub: (CO_TXT[c.tipo] || c.tipo) + ' · ' + (c.analiseNome || c.sigla || ''), titulo: coNome(c), pill: alPill(s.txt, s.cor),
       corpo: tlFluido('col-' + c.id, coEtapas(c)) +
         (k ? coAnexosHTML(coLote(k), k) + '<button type="button" class="bt lk co-vl" data-act="co-lote" data-k="' + esc(k) + '">' + ic('caixa') + 'Ver a remessa (' + coLote(k).length + (coLote(k).length === 1 ? ' amostra)' : ' amostras)') + '</button>' : '') +
+<<<<<<< Updated upstream
         '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]) + (typeof ptcFichaHTML === 'function' ? ptcFichaHTML(c) : ''), /* v0.6.81: pontos de coleta */
+=======
+        '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]) + coPtsHTML(c),
+>>>>>>> Stashed changes
       rodape: pe };
   });
   render();

@@ -23,3 +23,7 @@
 .co-fv .bt{position:absolute;top:16px;right:16px}
 @media(max-width:899px){.co-anx{grid-template-columns:1fr 1fr}}
 .co-nada{margin:0;font-size:14px;color:var(--tx3)}
+/* v0.6.81 · pontos de coleta na ficha da amostra */
+.co-pts{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);font-size:14px}
+.co-pts small{color:var(--tx2)}.co-ptsmap{width:100%;max-height:170px;color:var(--tx2)}
+.co-pt-ok{fill:var(--ok);stroke:#fff;stroke-width:1.2}.co-pt-falta{fill:var(--bg0);stroke:var(--tx3,#888);stroke-width:1.4}

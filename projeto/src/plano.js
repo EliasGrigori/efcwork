@@ -106,7 +106,7 @@ LC_FORM.pplanc = f => {
     ptcFormHTML(f, ps.filter(p => ppNovas(p).ids.length)) +
     '<p class="gv-h">2 · Quando e quem</p><div class="fm-g">' + lcBl('Data da coleta', lcData('data', f.data), 'pode ser de dias atrás') + lcBl('Coletores', pgDdLivre('pgcol', f.col, pgEquipes().concat(S.users.map(u => u.nome))) + pgLivreIn(f, 'col', 'Ex.: Equipe A')) + '</div>' +
     (prof || est ? '<p class="gv-h">3 · Campo</p><div class="fm-g">' + (prof ? lcBl('Profundidade', pgDdLivre('pgprof', f.prof, pgProfsDo(x.r.tipo).concat(pgProfsTodas()).concat(['N/A']), 'Outra (digitar)') + pgLivreIn(f, 'prof', 'Ex.: 40-60'), 'solo e raiz') : '') + (est ? lcBl('Estádio', pgDdLivre('pgest', f.est, PG_ESTADIOS) + pgLivreIn(f, 'est', 'Ex.: PÓS-COLHEITA')) : '') + '</div>' : '') +
-    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
+    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + pgPtsHTML(f, ppAlvos(x, f)) /* v0.6.80 (revisor 2): pelo plano também */,
     rodape: lcPe('pp-lanc-ok', 'Lançar ' + ps.length + ' coletada(s)') };
 };
 async function ppLancOk() {
@@ -118,7 +118,11 @@ async function ppLancOk() {
   const semAn = ps.filter(p => !pgCdAnalises(p).ids.length); if (semAn.length) return lcErro('Sem análise cadastrada para ' + x.r.tipo + '. Cadastre a análise em Coletas › Cadastros. Nada foi gravado.');
   if (pgPedeProf(x.r.tipo) && !d.prof && ps.some(p => !p.prof)) return lcErro('Informe a profundidade (solo e raiz).');
   { const bl = []; ps.forEach(p => pgGera(p.tipo).forEach(g => { const m = rzBarrar(g, p.talhao, d.data); if (m && bl.indexOf(m) < 0) bl.push(m); })); if (bl.length) return lcErro(bl.slice(0, 3).join(' ')); }
+<<<<<<< Updated upstream
   { const e = ptcErro(f, ps.filter(p => ppNovas(p).ids.length)); if (e) return lcErro(e); } /* v0.6.80: pontos de coleta */
+=======
+  const pts = pgPtsLanca(f, ps, d.data); if (pts.erro) return lcErro(pts.erro); const pcol = pts.pcol;
+>>>>>>> Stashed changes
   if (!lcTravar()) return;
   const ops = [], logs = []; let n = 0;
   try {
@@ -128,7 +132,11 @@ async function ppLancOk() {
       const pc = ca.ids.length ? ptcPara(f, p) : null;
       for (const aid of ca.ids) {
         const an = pgAnalises().find(a => a.id === aid); if (!an) continue;
+<<<<<<< Updated upstream
         ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: p.talhao, pontos: pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: estadio, obs: [p.obs, d.obs].filter(Boolean).join(', '), progId: p._rz ? '' : (p.id || ''), loteId: lote, pontosCol: pc }) });
+=======
+        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: Object.assign(pgNovaColeta(an.tipo, { data: d.data, talhao: p.talhao, pontos: pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: estadio, obs: [p.obs, d.obs].filter(Boolean).join(', '), progId: p._rz ? '' : (p.id || ''), loteId: lote }), p.id && pcol[p.id] ? { pontosCol: pcol[p.id] } : {}) });
+>>>>>>> Stashed changes
         k++;
       }
       if (!k) continue;
@@ -141,7 +149,7 @@ async function ppLancOk() {
     await coIdsSeguros(ops); for (let i = 0; i < ops.length; i += 450) await Data.lote(ops.slice(i, i + 450));
     logs.forEach(y => { try { y(); } catch (e) {} });
     const sel = ppSel(x.r.id); ps.forEach(p => { delete sel[p.talhao]; });
-    lcFim(); aviso(ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.');
+    pgPtsGasta(pcol); lcFim(); aviso(ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.');
   } catch (e) { lcErro(svErro(e)); }
 }
 
