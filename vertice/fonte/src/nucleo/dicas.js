@@ -2,6 +2,12 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'revisao.excluirComentario': 'Exclui o comentário escolhido e as respostas dele; no menu, os resolvidos ou todos do documento.', /* v0.6.144 */
+  'revisao.excluirResolvidos': 'Exclui de uma vez todos os comentários já resolvidos.',
+  'revisao.excluirTodos': 'Exclui todos os comentários do documento.',
+  'revisao.comentarioAnterior': 'Vai para o comentário de antes no texto.',
+  'revisao.comentarioProximo': 'Vai para o próximo comentário no texto.',
+  'revisao.mostrarComentarios': 'Mostra ou esconde os balões dos comentários na margem direita.',
   'dev.restringir': 'Deixa o documento só para ler, só para comentar ou só para preencher os campos, com senha se quiser (do jeito do Word).',
   'arquivo.proteger': 'Protege o documento: só leitura, só comentários ou só preencher os campos, com senha opcional.',
   'exibir.desenvolvedor': 'Mostra ou esconde a aba Desenvolvedor (campos de formulário). Fica ligada neste aparelho.',
@@ -69,7 +75,7 @@ export const DESCRICAO = {
   'editar.copiar': 'Copia a seleção para colar em outro lugar, no Vértice Docs ou no Excel.',
   'editar.pincel': 'Copia só o formato (cor, bordas, número) e aplica em outra seleção.',
   'editar.localizar': 'Procura um texto e, se quiser, troca por outro.',
-  'editar.comentar': 'Deixa uma observação presa à célula ou ao item.',
+  'editar.comentar': 'Deixa uma observação presa à célula, ao item ou, no Documento, ao texto escolhido (sem nada escolhido, à palavra do cursor).',
   'revisao.comentarios': 'Lista todos os comentários desta aba para ir direto a cada um.',
   'editar.duplicar': 'Faz uma cópia do que está selecionado, logo ao lado.',
   'editar.excluir': 'Apaga o que está selecionado. Dá para desfazer.',

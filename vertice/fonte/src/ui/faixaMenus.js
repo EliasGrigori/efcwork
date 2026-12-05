@@ -144,6 +144,8 @@ export const MENUS_FAIXA = {
     itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),
       '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },
       '-', { id: 'objetos.alinhar|ref:pagina', v: 'pagina', nome: 'Alinhar à Página' }, { id: 'objetos.alinhar|ref:margem', v: 'margem', nome: 'Alinhar à Margem' }, { id: 'objetos.alinhar|ref:objetos', v: 'objetos', nome: 'Alinhar Objetos Selecionados' }] },
+  excluirComDoc: { direto: 'revisao.excluirComentario', seta: 'Mais opções de Excluir', nome: 'Excluir', ic: 'n:excluirCom', dica: 'Excluir|Exclui o comentário escolhido; no menu, os resolvidos ou todos do documento.', /* v0.6.144 (0.7.5a) */
+    itens: [{ id: 'revisao.excluirComentario', nome: 'Excluir', ic: 'n:excluirCom' }, { id: 'revisao.excluirResolvidos', nome: 'Excluir Todos os Comentários Resolvidos' }, { id: 'revisao.excluirTodos', nome: 'Excluir Todos os Comentários do Documento' }] },
   agruparObjDoc: { nome: 'Agrupar', ic: 'n:agruparObj', dica: 'Agrupar|Junta as formas e imagens escolhidas (Ctrl + clique) numa só, que move e muda de tamanho junto.',
     itens: [{ id: 'objetos.agrupar|agrupar', nome: 'Agrupar' }, { id: 'objetos.agrupar|desagrupar', nome: 'Desagrupar' }] },
   /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; Formato da Forma */

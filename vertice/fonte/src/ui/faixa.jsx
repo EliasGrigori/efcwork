@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -114,13 +114,13 @@ const FAIXAS = {
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc'], ['col', ['inserir.icone', 'inserir.grafico']]] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas; v0.6.136: Ícones e Gráfico */
-      { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['gm', 'caixaTextoDoc'], ['col', ['inserir.assinatura', 'inserir.dataHora']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
+      { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Comentários', itens: [['g', 'editar.comentar']] }, /* v0.6.144 */ { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['gm', 'caixaTextoDoc'], ['col', ['inserir.assinatura', 'inserir.dataHora']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
     { id: 'design', nome: 'Design', grupos: [{ nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc']] }] }, /* v0.6.130 (0.7.2d): como no Word 365 */
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'colunasDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
-    { id: 'exibir', nome: 'Exibir', grupos: [
+    ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
       { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
       { nome: 'Mostrar', itens: [['g', 'exibir.desenvolvedor']] }, ...GRUPOS_EXIBIR] }, /* v0.6.140: liga a aba Desenvolvedor */
   ],

@@ -11,9 +11,12 @@ export function lerProtecao(settings) {
   const hash = at(t, 'w:hash') || at(t, 'w:hashValue'), salt = at(t, 'w:salt') || at(t, 'w:saltValue');
   return { edit, ligada: ligada && edit !== 'none', temSenha: !!hash, hash, salt, spin: Number(at(t, 'w:cryptSpinCount') || at(t, 'w:spinCount') || 100000), sid: at(t, 'w:cryptAlgorithmSid') || (/SHA-512/i.test(at(t, 'w:algorithmName')) ? '14' : ''), moderno: !!at(t, 'w:hashValue') };
 }
-/** o que se pode fazer: 'tudo' (sem proteção), 'campos' (só preencher os controles), 'nada' (só leitura e comentários) */
-export const modoDe = (prot) => (!prot || !prot.ligada ? 'tudo' : prot.edit === 'forms' ? 'campos' : 'nada');
+/** o que se pode fazer: 'tudo' (sem proteção), 'campos' (só preencher os controles), 'comentarios' (só comentar; v0.6.144), 'nada' (só leitura) */
+export const modoDe = (prot) => (!prot || !prot.ligada ? 'tudo' : prot.edit === 'forms' ? 'campos' : prot.edit === 'comments' ? 'comentarios' : 'nada');
 export const modoProtecao = (parte) => modoDe(lerProtecao(parte('word/settings.xml')));
 /** os comandos que valem com o documento protegido (abrir a janela, parar a proteção e, no modo de campos, preencher) */
 export const PROTEGIDO_PODE = new Set(['dev.restringir', 'arquivo.proteger', 'protecao.parar']);
 export const CAMPOS_PODE = new Set(['controle.preencher', 'controle.imagem']);
+/** v0.6.144 (0.7.5a): os comandos dos comentários valem também no documento protegido "Comentários"; ir e mostrar valem até no só leitura */
+export const COMENTAR_PODE = new Set(['editar.comentar', 'revisao.novoComentario', 'revisao.excluirComentario', 'revisao.excluirResolvidos', 'revisao.excluirTodos', 'comentario.publicar', 'comentario.cancelar', 'comentario.responder', 'comentario.editar', 'comentario.resolver', 'comentario.reabrir', 'comentario.excluir']);
+export const VER_PODE = new Set(['revisao.comentarioAnterior', 'revisao.comentarioProximo', 'revisao.mostrarComentarios']);

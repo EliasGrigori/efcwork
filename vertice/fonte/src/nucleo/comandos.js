@@ -21,6 +21,7 @@ const V6138 = 'v0.6.138'; /* 0.7.2e: Quebras e Colunas */
 const V6139 = 'v0.6.139'; /* 0.7.2f: seções diferentes */
 const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo */
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
+const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -80,7 +81,7 @@ export const COMANDOS = [
   C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),
   C('editar.pincel', 'Pincel de formatação', 'pincel', { sin: ['copiar formato', 'copiar cor'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
   C('editar.localizar', 'Localizar e substituir', 'busca', { sin: ['procurar', 'achar', 'substituir'], chega: porModulo(V4, V607, null) }),
-  C('editar.comentar', 'Comentário', 'comentario', { sin: ['comentar', 'nota', 'observação'], chega: porModulo(V51, V7, null), acao: 'quadro.editar' }),
+  C('editar.comentar', 'Comentário', 'comentario', { sin: ['comentar', 'nota', 'observação', 'novo comentário'], chega: porModulo(V51, V6144, null), acao: 'quadro.editar' }), /* v0.6.144: no Documento, Novo Comentário */
   C('revisao.comentarios', 'Comentários da aba', 'comentario', { sin: ['ver comentários', 'lista de notas', 'anotações'], chega: V51, mods: ['planilha'] }),
   C('editar.duplicar', 'Duplicar', 'dupl', { sin: ['cópia', 'ctrl d'], atalho: 'Ctrl+D', mods: ['postits'], acao: 'quadro.editar' }),
   C('editar.excluir', 'Excluir a seleção', 'lixeira', { sin: ['apagar post-it', 'apagar seta', 'delete', 'remover'], atalho: 'Delete', mods: ['postits'], acao: 'quadro.editar' }),
@@ -428,6 +429,12 @@ export const COMANDOS = [
   C('dev.lista', 'Controle de Conteúdo de Lista Suspensa', 'n:ccLista', { sin: ['lista suspensa', 'escolher de uma lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.data', 'Controle de Conteúdo do Seletor de Data', 'n:ccData', { sin: ['campo de data', 'calendário'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.repetida', 'Controle de Conteúdo de Seção Repetida', 'n:ccRepetida', { sin: ['linhas que repetem', 'lista de participantes'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('revisao.excluirComentario', 'Excluir Comentário', 'n:excluirCom', { sin: ['apagar comentário', 'tirar comentário', 'excluir'], chega: V6144, mods: ['docx'] }), /* v0.6.144 (0.7.5a) */
+  C('revisao.excluirResolvidos', 'Excluir Todos os Comentários Resolvidos', 'n:excluirCom', { sin: ['apagar resolvidos', 'limpar comentários resolvidos'], chega: V6144, mods: ['docx'] }),
+  C('revisao.excluirTodos', 'Excluir Todos os Comentários do Documento', 'n:excluirCom', { sin: ['apagar todos os comentários', 'limpar comentários'], chega: V6144, mods: ['docx'] }),
+  C('revisao.comentarioAnterior', 'Comentário Anterior', 'n:comAnterior', { sin: ['voltar comentário', 'comentário de cima'], chega: V6144, mods: ['docx'] }),
+  C('revisao.comentarioProximo', 'Próximo Comentário', 'n:comProximo', { sin: ['seguinte comentário', 'comentário de baixo'], chega: V6144, mods: ['docx'] }),
+  C('revisao.mostrarComentarios', 'Mostrar Comentários', 'n:mostrarCom', { sin: ['ver comentários', 'esconder comentários', 'balões'], chega: V6144, mods: ['docx'] }),
   C('dev.restringir', 'Restringir Edição', 'n:restringir', { sin: ['proteger documento', 'só leitura', 'senha', 'bloquear edição', 'só preencher campos'], chega: V6141, mods: ['docx'] }),
   C('arquivo.proteger', 'Proteger Documento', 'n:restringir', { sin: ['restringir edição', 'senha no documento', 'somente leitura'], chega: V6141, mods: ['docx'] }),
   C('dev.design', 'Modo de Design', 'n:modoDesign', { sin: ['ver os controles', 'editar os campos'], chega: V6140, mods: ['docx'] }),
