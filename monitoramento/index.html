@@ -1153,6 +1153,11 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .pt-fb{padding:8px 14px;flex:none}.pt-fb .inp{width:100%}
 .pt-fr{margin:0;padding:8px 14px;flex:none;font-size:13px;color:var(--atx2);border-top:1px solid var(--abd)}
 .tela[data-s=pontos] .sheet{overflow:hidden}
+/* v0.7.23 · ajuste fino: a alça escolhida ganha um anel dourado; os botões − e + do raio e da divisa */
+.mon-alca.af-sel i{box-shadow:0 0 0 4px rgba(217,180,106,.55),0 1px 6px rgba(0,0,0,.35)}
+.mon-alca.dv.af-sel i{width:20px;height:20px;border-width:4px}
+.af-st{width:100%}.af-st button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#af-div[hidden]{display:none}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1194,7 +1199,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.22';
+const VERSAO = '0.7.23';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -2984,6 +2989,31 @@ const Giro = (function () {
    NÃO entrou: ele pinta fora do talhão e trabalha em pixels, não em metros. */
 /* v0.4.1 · com "reduzir movimento" ligado no celular, o mapa não voa nem desliza */
 const REDUZ_MOV = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* v0.7.23 · ITENS 719 a 722 (pedido do Elias, 05/12 06:23; página respondida 08:14): ao VER o pivô no mapa, o miolo sem cultivo vira
+   o furo de uma rosca. As linhas que caem dentro do miolo somem (as divisas e a borda do miolo), o fundo continua escuro como antes e um
+   ponto marca o centro. Ao editar (Editar o pivô e Novo pivô desenham por conta própria) nada muda. roscaCorta devolve os pedaços das
+   linhas dos anéis que ficam a r metros ou mais do centro (conta plana em metros; vale para o tamanho de um pivô). */
+function roscaCorta(aneis, cen, r) {
+  const k = Math.cos(cen[0] * Math.PI / 180), xy = p => [(p[1] - cen[1]) * 111320 * k, (p[0] - cen[0]) * 110540], ll = q => [cen[0] + q[1] / 110540, cen[1] + q[0] / (111320 * k)];
+  const out = []; let cur = null; const fecha = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
+  aneis.forEach(R0 => {
+    if (!R0 || R0.length < 2) return; const R = R0.slice(); const f = R[0], l = R[R.length - 1]; if (f[0] !== l[0] || f[1] !== l[1]) R.push(f); cur = null;
+    for (let i = 0; i + 1 < R.length; i++) {
+      const a = xy(R[i]), b = xy(R[i + 1]), dx = b[0] - a[0], dy = b[1] - a[1], A = dx * dx + dy * dy, B = 2 * (a[0] * dx + a[1] * dy), C = a[0] * a[0] + a[1] * a[1] - r * r;
+      let pd;
+      if (A < 1e-9) pd = C >= 0 ? [[0, 1]] : [];
+      else { const D = B * B - 4 * A * C; if (D <= 0) pd = [[0, 1]]; else { const q = Math.sqrt(D), t1 = (-B - q) / (2 * A), t2 = (-B + q) / (2 * A); pd = [[0, Math.min(1, t1)], [Math.max(0, t2), 1]].filter(x => x[1] - x[0] > 1e-9); } }
+      if (!pd.length) { fecha(); continue; }
+      pd.forEach(([t0, t1]) => { const p0 = t0 === 0 ? R[i] : ll([a[0] + t0 * dx, a[1] + t0 * dy]), p1 = t1 === 1 ? R[i + 1] : ll([a[0] + t1 * dx, a[1] + t1 * dy]); if (cur && t0 === 0) cur.push(p1); else { fecha(); cur = [p0, p1]; } if (t1 < 1) fecha(); });
+    }
+    fecha();
+  });
+  return out;
+}
+/* os anéis de uma forma do Leaflet (um anel, vários anéis ou várias formas com furos) */
+const roscaAneis = f => !Array.isArray(f) || !f.length ? [] : typeof f[0][0] === 'number' ? [f] : f.reduce((s, x) => s.concat(roscaAneis(x)), []);
+/* o miolo do pivô de uma área de setor: { c, r } ou null */
+const roscaMiolo = a => { if (!a || a.tipo !== 'setor' || !a.pivoId || typeof pivo !== 'function') return null; const p = pivo(a.pivoId); return p && p.centro && +p.centroM > 0 ? { c: p.centro, r: +p.centroM } : null; };
 const Mapa = (function () {
   /* SATÉLITE: padrão Esri World Imagery (precisa de atribuição; conferir os termos de uso antes de publicar para a equipe) */
   const TILES = { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attr: 'Imagens © Esri, Maxar, Earthstar Geographics', maxNativeZoom: 18, maxZoom: 20 };
@@ -3083,14 +3113,21 @@ const Mapa = (function () {
       fit(poly, o) { const b = L.latLngBounds(poly); const op2 = Object.assign({ padding: [24, 24], maxZoom: 19 }, o || {}); if ((o && o.animar === false) || REDUZ_MOV()) map.fitBounds(b, Object.assign({}, op2, { animate: false })); /* v0.6.6: sem animação de verdade (antes o zoom ainda animava, e sair da tela no meio dava erro do Leaflet) */ else map.flyToBounds(b, Object.assign({ duration: .5, easeLinearity: .25 }, op2)); },
       /* áreas coloridas pela severidade; rótulo com nome e dias */
       areas(lista, o) {
-        rot.length = 0; const ar = api._ar = { o, lista: [], chave: null, mk: new Map() };
+        rot.length = 0; const ar = api._ar = { o, lista: [], chave: null, mk: new Map(), pontos: new Set() };
         lista.forEach(a => {
           const e = o.estado(a), esm = o.esmaecer && o.esmaecer(a), sel = o.sel === a.id;
-          const pg = L.polygon(Mapa.forma(a), { smoothFactor: 0.2 /* ITEM 279: o Leaflet não simplifica a curva do pivô (antes tirava pontos até 1 px e voltavam as quinas) */, color: '#fff', weight: sel ? 3.5 : 2.2, fillColor: HEX[e.nivel] || HEX.X, fillOpacity: o.neutro ? .05 : esm ? .22 : .68, opacity: esm ? .5 : 1, lineJoin: 'round', className: 'mon-area', interactive: !o.neutro }).addTo(grupo);
+          const mi = roscaMiolo(a), fm = Mapa.forma(a); /* v0.7.23: a rosca */
+          const pg = L.polygon(fm, { stroke: !mi, smoothFactor: 0.2 /* ITEM 279: o Leaflet não simplifica a curva do pivô (antes tirava pontos até 1 px e voltavam as quinas) */, color: '#fff', weight: sel ? 3.5 : 2.2, fillColor: HEX[e.nivel] || HEX.X, fillOpacity: o.neutro ? .05 : esm ? .22 : .68, opacity: esm ? .5 : 1, lineJoin: 'round', className: 'mon-area', interactive: !o.neutro }).addTo(grupo);
           pg.on('click', ev => { L.DomEvent.stopPropagation(ev); if (api.captura) { api.captura([ev.latlng.lat, ev.latlng.lng]); return; } o.onClick && o.onClick(a); }); /* v0.6.9: medindo, o toque marca o ponto */
           const reg = { a, pg, mk: null, nivel: e.nivel, fora: !!esm || e.nivel === 'F', un: a.pivoId || a.id, ex: [] };
           /* v0.6.12 · partes sem cultivo (ruas e centro do pivô): escuras e tracejadas por cima do talhão, sem toque */
-          if (a.semCult && o.semCult !== false) a.semCult.forEach(q => reg.ex.push(L.polygon(q, { color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc' }).addTo(grupo))); /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
+          if (a.semCult && o.semCult !== false) a.semCult.forEach(q => reg.ex.push(L.polygon(q, { stroke: !mi, color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc' }).addTo(grupo)));
+          if (mi) { /* v0.7.23 · ITENS 719 e 720: o contorno do setor e o das partes sem cultivo, menos o que cai dentro do miolo */
+            roscaCorta(roscaAneis(fm), mi.c, mi.r).forEach(ln => reg.ex.push(L.polyline(ln, { color: '#fff', weight: sel ? 3.5 : 2.2, opacity: esm ? .5 : 1, lineJoin: 'round', smoothFactor: 0.2, interactive: false, className: 'mon-ros' }).addTo(grupo)));
+            if (a.semCult && o.semCult !== false) roscaCorta(roscaAneis(a.semCult), mi.c, mi.r + Math.max(0.5, mi.r * 0.01)).forEach(ln => reg.ex.push(L.polyline(ln, { color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', interactive: false, className: 'mon-ros mon-sc' }).addTo(grupo)));
+            if (!a.semCult && a.rumo0 != null) reg.ex.push(L.polygon(Geo.setor(mi.c, mi.r, a.rumo0, a.rumo1, PASSO_ARCO), { stroke: false, fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc mon-ros-f' }).addTo(grupo)); /* a parte em pousio também mostra o furo, para a rosca ficar inteira */
+            if (!ar.pontos.has(a.pivoId)) { ar.pontos.add(a.pivoId); reg.ex.push(L.circleMarker(mi.c, { radius: 2.5, stroke: false, fillColor: '#fff', fillOpacity: esm ? .5 : .9, interactive: false, className: 'mon-ros mon-ros-c' }).addTo(grupo)); } /* ITEM 719 OPÇÃO 4: só um ponto no centro */
+          } /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
           if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
         });
         api.rotulosAuto(); api._areaAgrupa(false);
@@ -4312,7 +4349,10 @@ T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '
     ((Mon.ponte ? pePode() && talhaoAtivo(t) : true) && t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? /* v0.7.9: dentro do Cwork, só o Líder ★ e o Administrador, na fatia ativa */ '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
     (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O mapa mede ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que os hectares informados' + '. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
     '</div><div class="rodape"' + (!desPode() && !t.geo ? ' hidden' : '') /* v0.7.7: sem nada para fazer, sem rodapé */ + '>' + (t.geo ? '<button class="btn" data-act="talBaixa" data-v="' + esc(t.id) + '">' + ico('baixar') + 'Baixar</button>' : '') + '<button class="btn pr" data-act="talMarca" data-v="' + esc(t.id) + '">' + ico('retang') + (t.geo ? (t.pivoGeo ? 'Editar só o ' + esc(t.codigo) : 'Editar o desenho') : 'Marcar o lugar no mapa') + '</button></div></div>'; /* crítico 2, A3: o mesmo rodapé do editor, meio a meio */ }; /* revisor 7: cabe ao lado de "Baixar" num celular de 360 px */
-I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo))); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
+I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#tdm'); if (t && t.geo && el && n.isConnected && !el._leaflet_id) { const ar = areaDeTalhao(t); S.mapa = miniMapa(el, Geo.decodifica(t.geo), m => { const mi = roscaMiolo(ar); /* v0.7.23: a rosca também no detalhe (ITENS 719 a 721) */
+    if (mi) m.grupo.eachLayer(l => { if (l.setStyle) l.setStyle({ stroke: false }); });
+    (ar.semCult || []).forEach(q => L.polygon(q, { stroke: !mi, color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo));
+    if (mi) { roscaCorta(roscaAneis(Mapa.forma(ar)), mi.c, mi.r).forEach(ln => L.polyline(ln, { color: '#fff', weight: 2.2, interactive: false, className: 'mon-ros' }).addTo(m.grupo)); roscaCorta(roscaAneis(ar.semCult || []), mi.c, mi.r + Math.max(0.5, mi.r * 0.01)).forEach(ln => L.polyline(ln, { color: '#fff', weight: 1, dashArray: '3 4', interactive: false, className: 'mon-ros' }).addTo(m.grupo)); L.circleMarker(mi.c, { radius: 2.5, stroke: false, fillColor: '#fff', fillOpacity: .9, interactive: false, className: 'mon-ros mon-ros-c' }).addTo(m.grupo); } }); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
 
 /* ---- C2 · Pivô em 2 etapas (v0.6.25 · ITEM 479; pedido do Elias, 30/11, 17h59) ----
    Etapa 1 · pôr no lugar: o centro é o meio da tela (a mira); "Fixar o pivô aqui" guarda o centro.
@@ -4331,8 +4371,9 @@ const pfPivoCen = () => (PF.etapa === 1 || !PF.cen ? S.mapa.sob($('#pf-mira')) :
 T.piv = p => {
   if (!(p && p.id && pivCarrega(p.id))) Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cortes: cortesIguais(3), mexeu: false, etapa: 1, cen: null, pt: [], tentou: false, divM: 0, divM0: 0, divRuim: false, motivo: '', cenAntes: null, sair: false, cwEd: false }); /* revisor 1: nada da edição passa para o novo */
   else PF.cwEd = peLiga(); /* v0.7.9: dentro do Cwork, o editor muda só o raio e o centro */
+  afZera(); /* v0.7.23 */
   PF.salvando = false; /* v0.7.9 · revisor A e B: nada de um salvamento anterior passa para esta tela */
-  PF.giro = 0; PF.giroRuim = false; PF.div = {}; PF.giroRef = PF.id ? desRef('piv', PF.id) : ''; /* v0.7.11; v0.7.21: divisas */
+  PF.giro = 0; PF.giroRuim = false; PF.div = {}; PF.trocou = false; PF.giroRef = PF.id ? desRef('piv', PF.id) : ''; /* v0.7.11; v0.7.21: divisas */
   if (p && p.retomar) PF.retomado = desAplica(PF, 'piv'); /* v0.6.27 · ITEM 438 */
   PF.giroRuim = false; /* revisor 7: o campo volta mostrando um número válido */
   /* v0.7.11: o giro é somado ao desenho; se o pivô foi salvo depois do rascunho, começar de 0 evita girar duas vezes */
@@ -4359,11 +4400,12 @@ function pfCorpo() {
   const mira = $('#pf-mira'); if (mira) mira.hidden = e !== 1;
   if (e === 1) {
     corpo.innerHTML = '<p class="dica">Mova o mapa até o centro do pivô e acerte o raio. Depois toque em Fixar: o mapa fica livre e o pivô não sai do lugar.</p>' +
-      '<div class="lin">' + (pcLiga() ? pcNomeHTML() : '<label class="fld" style="flex:1"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: Pivô 3" autocomplete="off" value="' + esc(PF.nome) + '"' + (PF.id ? ' disabled' : '') + '></label>') + '<label class="fld" style="flex:1"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label></div><div id="pf-av"></div><div class="kv" id="pf-kv"></div>';
+      '<div class="lin">' + (pcLiga() ? pcNomeHTML() : '<label class="fld" style="flex:1"><span>Nome do pivô</span><input class="inp" id="pf-n" placeholder="Ex.: Pivô 3" autocomplete="off" value="' + esc(PF.nome) + '"' + (PF.id ? ' disabled' : '') + '></label>') + (afPode() ? '<div style="flex:1;min-width:0">' + afRaioHTML() + '</div>' : '<label class="fld" style="flex:1"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>') + '</div><div id="pf-av"></div><div class="kv" id="pf-kv"></div>';
     rod.innerHTML = '<button class="btn" data-act="pfCancela">Cancelar</button><button class="btn pr" id="pf-fx" data-act="pfFixa">' + ico('trava') + 'Fixar o pivô aqui</button>';
   } else {
-    corpo.innerHTML = PF.cwEd ? peCorpoHTML() : '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome || 'Pivô') + ' fixo</b><small>Raio de ' + PF.raio + ' m · o centro e o raio mudam em Mudar o lugar</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
-      '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: o ângulo de cada uma muda em Editar o desenho.' : PF.n < 2 ? 'Com uma parte só, não há divisa.' : 'Arraste as alças da borda para pôr cada divisa no lugar real.') + '</p>' +
+    corpo.innerHTML = PF.cwEd ? peCorpoHTML() : '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome || 'Pivô') + ' fixo</b><small>Raio de ' + virg(PF.raio, PF.raio % 1 ? 1 : 0) + ' m · o centro e o raio mudam em Mudar o lugar</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
+      '<p class="dica">' + (PF.livres ? 'As áreas deste pivô têm espaço entre elas: o ângulo de cada uma muda em Editar o desenho.' : PF.n < 2 ? 'Com uma parte só, não há divisa.' : 'Arraste as alças da borda para pôr cada divisa no lugar real. Para acertar fino, toque numa alça e use − e + ou a faixa do mapa; tocando no mapa, a faixa gira todas as partes.') + '</p>' +
+      (afNovo() && PF.n > 1 && !PF.livres ? '<div class="lin gp-lin">' + gpCampoHTML() + '</div><div class="lin gp-lin" id="af-div" hidden></div>' : '') + /* v0.7.23: giro e ajuste fino também no Novo pivô */
       (PF.id ? '' : '<div class="fld"><span>Partes dentro do pivô</span><div class="step"><button data-act="pn" data-d="-1" aria-label="Menos">−</button><b id="pf-c">' + PF.n + '</b><button data-act="pn" data-d="1" aria-label="Mais">+</button></div></div>') +
       (pcLiga() ? pcPartesHTML() : pfPartesHTML()) + (PF.id ? pfDivHTML() : '') + '<p class="dica" id="pf-pou"' + (PF.pt.some(x => x.cult === POUSIO && !x.outra) ? '' : ' hidden') + '>Parte em pousio: fica no mapa, em cinza, e sai das listas de monitorar.</p><div id="pf-av"></div>' + /* revisor, leitor novato */ (PF.id ? pivExtrasHTML() + motivoHTML('pf-mot', PF.motivo || '') : '');
     rod.innerHTML = '<button class="btn" data-act="pfCancela">Cancelar</button><button class="btn pr" id="pf-sv" data-act="salvaPiv">' + ico('check') + 'Salvar pivô</button>';
@@ -4374,7 +4416,7 @@ function pfCorpo() {
 function pfLiga() {
   const n = $('#pf-n'), r = $('#pf-r'), mt = $('#pf-mot');
   if (n && !PF.id) n.oninput = e => { PF.nome = e.target.value.trim().toUpperCase(); prevPiv(); };
-  if (r) r.oninput = e => { PF.raio = +e.target.value || 0; prevPiv(); };
+  if (r) r.oninput = e => { PF.raio = numBR(e.target.value) || 0; prevPiv(); }; /* v0.7.23: aceita 0,1 m */
   if (mt) mt.oninput = e => { PF.motivo = e.target.value; };
   PF.pt.forEach((pt, k) => {
     const c = $('#pf-c' + k), h = $('#pf-ha' + k), o = $('#pf-co' + k);
@@ -4383,7 +4425,8 @@ function pfLiga() {
     if (o) { o.value = pt.cultTxt || ''; o.oninput = () => { pt.cultTxt = o.value; if (PF.id) PF.mexeu = true; desenhaKvPiv(); }; } /* revisor 3: o texto volta ao redesenhar */
   });
   if (PF.id && !PF.cwEd) pivExtrasLiga();
-  if (PF.cwEd) gpLiga(); /* v0.7.11 */
+  if (PF.cwEd || (afNovo() && PF.etapa === 2)) gpLiga(); /* v0.7.11; v0.7.23: também no Novo pivô */
+  afLiga();
 }
 /* escolha da cultura de uma parte (setDD) */
 function pfCultEscolhe(k, v) {
@@ -4427,8 +4470,10 @@ function prevPiv() {
     mk.on('drag', () => { const p = mk.getLatLng(); let g = Geo.rumo(cen, [p.lat, p.lng]); while (g < q[0]) g += 360; while (g > q[0] + 360) g -= 360; g = Math.round(Math.min(Math.max(g, q[0] + 5), nx[1] - 5 + (nx[0] < q[0] ? 360 : 0)) * 10) / 10; q[1] = g; nx[0] = ((g % 360) + 360) % 360; if (nx[1] <= nx[0]) nx[1] += 360; PF.mexeu = true; mk.setLatLng(Geo.destino(cen, g, PF.raio)); desenhaPartesPiv(cen); });
     mk.on('dragend', () => prevPiv()); });
   if (!um && PF.n > 1 && !PF.livres) PF.cortes.forEach((r, k) => { const mk = L.marker(Geo.destino(cen, r, PF.raio), { icon: alca(k), draggable: true, keyboard: false, autoPan: false }).addTo(m.grupo);
-    mk.on('drag', () => { const q = mk.getLatLng(), g = Math.round(Geo.rumo(cen, [q.lat, q.lng])); PF.cortes[k] = pivPrende(k, g); /* revisor 7: no novo também a divisa não passa da vizinha */ PF.mexeu = true; mk.setLatLng(Geo.destino(cen, PF.cortes[k], PF.raio)); desenhaPartesPiv(cen); });
+    mk.options._af = k; mk.on('dragstart click', () => afEscolhe(k)); /* v0.7.23 */
+    mk.on('drag', () => { const q = mk.getLatLng(), g = gpR1(Geo.rumo(cen, [q.lat, q.lng])); PF.cortes[k] = afN1(pivPrende(k, g)); afDivRender(true); /* v0.7.23: 0,1° (antes de 1 em 1 grau) */ /* revisor 7: no novo também a divisa não passa da vizinha */ PF.mexeu = true; mk.setLatLng(Geo.destino(cen, PF.cortes[k], PF.raio)); desenhaPartesPiv(cen); });
     mk.on('dragend', () => prevPiv()); });
+  if (afNovo()) { gpFaixa(); afMarca(); } /* v0.7.23 */
   desenhaKvPiv(partes);
 }
 /* durante o arraste só redesenha os setores (as alças continuam vivas) */
@@ -4447,7 +4492,7 @@ function desenhaKvPiv() {
 }
 I.piv = n => {
   if (n) n._fim = () => euDesliga(); /* v0.7.3 */
-  S.mapa = Mapa.criar($('#pvmap'), PF.id ? { centro: PF.centro0, zoom: 16, giro: true } : Object.assign(abreInicio(16), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv);
+  S.mapa = Mapa.criar($('#pvmap'), PF.id ? { centro: PF.centro0, zoom: 16, giro: true } : Object.assign(abreInicio(16), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ const ma = S.mapa.map; ma.on('moveend zoomend', prevPiv); ma.on('click', () => { if (PF.etapa === 2) afSolta(); }); /* v0.7.23: tocar no mapa volta a faixa para o giro */
   if (PF.retomado) { PF.retomado = false; PF.mexeu = PF.mexeu || !!PF.id; if (PF.cen) ma.setView(PF.cen, 16, { animate: false }); }
   else if (PF.id) { PF.etapa = 2; PF.cen = PF.centro0.slice(); ma.fitBounds(L.latLngBounds(Geo.fatia(PF.centro0, PF.raio * 1.15, 0, 360)), { animate: false, padding: [26, 26] }); /* crítico 11: alças longe da borda */ ma.setView(PF.centro0, ma.getZoom(), { animate: false }); }
   else if (D.areas.length) { ma.fitBounds(L.latLngBounds(todosPoly()), { animate: false }); ma.setZoom(Math.min(ma.getZoom(), 16), { animate: false }); }
@@ -4464,11 +4509,12 @@ function pfSolta() { if (!S.mapa) return; PF.etapa = 1; PF.cenAntes = PF.cen ? P
 /* Esc e o voltar do celular, uma camada por vez (revisor 2): na etapa 1 de um pivô já fixado, desiste de mudar o lugar;
    na etapa 2 do novo, volta para a etapa 1; com algo digitado, pergunta antes de descartar */
 function pfVolta() {
+  if (afSolta()) return true; /* v0.7.23: solta a divisa (ou o raio) escolhida primeiro */
   if (PF.etapa === 1 && PF.cenAntes) { PF.cen = PF.cenAntes; PF.cenAntes = null; PF.raio = PF.raioAntes; PF.etapa = 2; if (PF.id) PF.mexeu = Geo.dist(PF.cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0 || PF.mexeu; pfCorpo(); return true; }
   if (PF.etapa === 2 && !PF.id) { pfSolta(); PF.cenAntes = null; return true; } /* volta à etapa 1 de verdade: o próximo Esc pergunta e sai */
   return false;
 }
-function mudaNPiv(d) { const n1 = Math.max(1, Math.min(PF_MAX, PF.n + d)), saiu = pcLiga() ? pcSaiu(n1) : ''; PF.n = n1; PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); pfPtAjusta(); pfCorpo(); if (saiu) toast(saiu); }
+function mudaNPiv(d) { afZera(); const n1 = Math.max(1, Math.min(PF_MAX, PF.n + d)), saiu = pcLiga() ? pcSaiu(n1) : ''; PF.n = n1; PF.cortes = cortesIguais(PF.n).map(r => (r + (PF.cortes[0] || 0)) % 360); pfPtAjusta(); pfCorpo(); if (saiu) toast(saiu); }
 function salvarPivo() {
   if (PF.etapa !== 2) return;
   if (PF.cwEd) { peSalva(); return; } /* v0.7.9: dentro do Cwork, só o raio e o centro */
@@ -6173,7 +6219,7 @@ function pcNomeHTML() {
 function pcEscolhePivo(nome) {
   PF.nome = pcNorm(nome); const l = PF.nome ? pcTalhoes(PF.nome) : [];
   PF.n = Math.max(1, Math.min(PF_MAX, l.length || 1)); PF.cortes = cortesIguais(PF.n); PF.pt = []; pfPtAjusta(); PF.pt.forEach((pt, k) => { pt.tal = l[k] ? l[k].id : ''; });
-  PF.tentou = false; pfCorpo();
+  PF.tentou = false; PF.giro = 0; afZera(); pfCorpo(); /* v0.7.23: outro pivô começa sem giro e sem escolha */
 }
 /* etapa 2: em cada parte, a lista dos talhões do pivô; ao lado, a cultura e os hectares do Cwork (só para ler).
    v0.7.4: a primeira opção é "Em pousio (sem talhão no Cwork)": a parte fica só no desenho. */
@@ -6403,6 +6449,29 @@ function peMudaDiv(A, B, g) {
   const p = pivo(PF.id), orig = k => { if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; };
   [ka, kb].forEach(k => { const o = orig(k), a = PF.div[k]; if (!o) return; if (a.r0 != null && gpIgual(a.r0, o[0])) delete a.r0; if (a.r1 != null && gpIgual(a.r1, o[1])) delete a.r1; if (a.r0 == null && a.r1 == null) delete PF.div[k]; });
 }
+/* v0.7.23 · trocar o talhão de uma parte no Editar (pedido do Elias, 05/12 07:00, com print do Novo pivô; questionário 07:2x, opção A).
+   Depois de salvo, às vezes um talhão fica no lugar do outro; girar não resolve. Cada parte ganha a mesma lista do Novo pivô; escolher um
+   talhão (ou uma parte em pousio) que está em outra parte TROCA OS DOIS de lugar. A troca é feita com os ângulos: cada um fica com os
+   ângulos de antes do outro (em PF.div, como as divisas arrastadas), então o desenho das divisas não muda e nada grava antes do Salvar. */
+function peBase(key) { const p = pivo(PF.id); if (key[0] === 't') { const t = D.talhoes.find(x => x.id === key.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === key); return x ? [+x.rumo0, +x.rumo1] : null; }
+const peNomeParte = s => (s.t ? s.t.codigo : 'Em pousio · parte ' + (s.k + 1));
+const peSlots = () => pePartes(PF.cen).map(s => Object.assign(s, { n0: gpN(s.r0) })).sort((a, b) => a.n0 - b.n0);
+function peTrocaHTML() {
+  if (!PF.cen || PF.etapa !== 2) return ''; const ss = peSlots(); if (ss.length < 2) return '';
+  const it = ss.map(s => [peChave(s), peNomeParte(s)]), inf = s => s.t ? esc(capital(String(s.t.cultura || '').toLowerCase()) || 'Sem cultura') + ' · ' + (+s.t.hectares > 0 ? virg(+s.t.hectares) + ' ha' : 'sem hectares') : 'Sem talhão no Cwork';
+  return '<div class="pf-pts" role="group" aria-label="Talhão de cada parte"><div class="pf-pt pf-pc pf-cab"><span>Talhão de cada parte</span><span>Cultura e hectares (do Cwork)</span></div>' +
+    ss.map((s, i) => '<div class="pf-pt pf-pc">' + ddHTML('petr' + i, '', it, peChave(s), { aria: 'Talhão da parte onde está ' + peNomeParte(s) }) + '<small class="pf-inf">' + inf(s) + '</small></div>').join('') + '</div>' +
+    '<p class="dica">Talhão no lugar do outro: na linha dele, escolha o talhão certo; os dois trocam de lugar no mapa. Só grava no Salvar pivô.</p>';
+}
+function peTroca(i, v) {
+  if (PF.salvando) return; const ss = peSlots(), X = ss[i]; if (!X) return; const kx = peChave(X); if (!v || v === kx) return;
+  const Y = ss.find(s => peChave(s) === v); if (!Y) return;
+  const bx = peAj(kx, peBase(kx)), by = peAj(v, peBase(v)); PF.div = PF.div || {};
+  PF.div[kx] = { r0: by[0], r1: by[1] }; PF.div[v] = { r0: bx[0], r1: bx[1] };
+  [kx, v].forEach(k => { const o = peBase(k), a = PF.div[k]; if (o && gpIgual(a.r0, o[0]) && gpIgual(a.r1, o[1])) delete PF.div[k]; }); /* trocar de volta apaga o Salvar */
+  PF.trocou = peTemDiv(); afZera(); peMexeu(); pePrev(); const tr = $('#pe-tr'); if (tr) tr.innerHTML = peTrocaHTML(); const s = $('#pe-sub'); if (s) s.textContent = peSub();
+  toast(peNomeParte(X) + ' e ' + peNomeParte(Y) + ' trocaram de lugar');
+}
 /* para gravar no pivô: cada item de partes/semTalhao recebe os ângulos novos da parte dele (a fatia ligada ou a própria parte em pousio) */
 function peParteNova(p, x) {
   let key = 'k:' + x.k;
@@ -6416,7 +6485,7 @@ function peParteNova(p, x) {
 const peNoLugar = (t, cen, R) => { const q = (Geo.decodifica(t.geo || '')[0] || []).map(x => Geo.dist(cen, x)); return q.length > 2 && Math.min.apply(null, q) < 1 && Math.abs(Math.max.apply(null, q) - R) < 1; };
 const peAtrasadas = () => { const p = pivo(PF.id); return p && p.centro ? pivSetores(PF.id).filter(t => !peNoLugar(t, p.centro, +(p.raioM || p.raio))) : []; };
 const peRaioOk = () => PF.raio >= 20 && PF.raio <= 1000;
-const peSub = () => 'Raio de ' + (peRaioOk() ? PF.raio + ' m · ' + virg(Geo.areaPivoHa(PF.raio)) + ' ha no círculo' : '?') + (PF.raio !== PF.raio0 ? ' (antes ' + PF.raio0 + ' m)' : '') + (PF.giro ? ' · ' + gpTexto(PF.giro) : '') + (peTemDiv() ? ' · divisas mudadas' : '');
+const peSub = () => 'Raio de ' + (peRaioOk() ? virg(PF.raio, PF.raio % 1 ? 1 : 0) + ' m · ' + virg(Geo.areaPivoHa(PF.raio)) + ' ha no círculo' : '?') + (PF.raio !== PF.raio0 ? ' (antes ' + virg(PF.raio0, PF.raio0 % 1 ? 1 : 0) + ' m)' : '') + (PF.giro ? ' · ' + gpTexto(PF.giro) : '') + (peTemDiv() ? (PF.trocou ? ' · talhões trocados' : ' · divisas mudadas') : '');
 /* v0.7.12: o centro sem cultivo maior que a metade do raio (ao diminuir o raio) passava sem aviso */
 const peCentro = () => { const p = pivo(PF.id), c = p ? +p.centroM || 0 : 0; return c > 0 && PF.raio > 0 && c > PF.raio / 2 + 0.05 ? c : 0; };
 const peCentroTxt = c => 'O centro sem cultivo (' + virg(c, c % 1 ? 1 : 0) + ' m) passa da metade deste raio (' + virg(PF.raio / 2, PF.raio % 2 ? 1 : 0) + ' m): depois de salvar, confira em Ruas e centro do pivô sem cultivo.';
@@ -6427,9 +6496,10 @@ const peRuas = () => { const p = pivo(PF.id); return !!((p && Array.isArray(p.ru
 function peCorpoHTML() {
   const ss = pivSetores(PF.id), cola = segueDoPivo(PF.id).map(x => x.t.codigo).filter(Boolean), at = peAtrasadas(), gp = gpPendentes(); PF.atras = at.length > 0 || gp.length > 0;
   return '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome) + ' fixo</b><small id="pe-sub">' + esc(peSub()) + '</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
-    '<div class="lin gp-lin"><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>' + gpCampoHTML() + '</div>' +
+    '<div class="lin gp-lin">' + afRaioHTML() + gpCampoHTML() + '</div><div class="lin gp-lin" id="af-div" hidden></div>' + /* v0.7.23: raio com − e +; a linha da divisa escolhida */
     '<div class="aviso C" id="pf-centro"' + (peCentro() ? '>' + esc(peCentroTxt(peCentro())) : ' hidden>') + '</div>' + /* logo embaixo do raio: é ali que se digita */
-    '<p class="dica">Raio: arraste a alça grande da borda ou digite. ' + (peDivisas(PF.cen).length ? 'Divisas: arraste as bolinhas nas linhas brancas para mudar o tamanho de cada parte. ' : '') + 'Giro: toque na faixa do canto de baixo do mapa e puxe (devagar para acertar fino) ou digite; as partes giram juntas. ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
+    '<div id="pe-tr">' + peTrocaHTML() + '</div>' + /* v0.7.23: trocar o talhão de uma parte */
+    '<p class="dica">Raio: arraste a alça grande da borda, use − e + ou digite. ' + (peDivisas(PF.cen).length ? 'Divisas: arraste as bolinhas nas linhas brancas para mudar o tamanho de cada parte; para acertar fino, toque numa bolinha e use − e + ou a faixa. ' : '') + 'Giro: toque na faixa do canto de baixo do mapa e puxe (devagar para acertar fino) ou digite; as partes giram juntas. A faixa ajusta o que estiver escolhido (a divisa, a alça do raio ou, tocando no mapa, o giro). ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
     (cola.length ? '<p class="dica">' + esc(cola.join(', ')) + (cola.length > 1 ? ' têm' : ' tem') + ' um lado colado na borda do pivô: só esse lado acompanha.</p>' : '') +
     (at.length ? '<div class="aviso C">' + esc(at.map(t => t.codigo).join(', ')) + (at.length > 1 ? ' ainda não estão' : ' ainda não está') + ' no círculo do pivô (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
     (gp.length ? '<div class="aviso C">' + esc(gp.map(t => t.codigo).join(', ')) + (gp.length > 1 ? ' ainda não giraram' : ' ainda não girou') + ' (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
@@ -6447,7 +6517,8 @@ function pePrev() {
     L.circleMarker(cen, { radius: 5, color: '#fff', weight: 2, fillColor: '#2b2a25', fillOpacity: 1, interactive: false }).addTo(m.grupo);
     const rumo = peRumoDaAlca(cen); peRumoAlca = rumo; /* a alça no meio da maior parte, longe das divisas */
     const mk = L.marker(Geo.destino(cen, rumo, PF.raio || 20), { icon: alca(0, 'raio'), draggable: true, keyboard: false, autoPan: false, title: 'Raio' }).addTo(m.grupo);
-    peAlca = mk; mk.on('drag', () => { const q = mk.getLatLng(); PF.raio = Math.min(1000, Math.max(20, Math.round(Geo.dist(cen, [q.lat, q.lng])))); peMexeu(); mk.setLatLng(Geo.destino(cen, peRumoAlca, PF.raio)); const r = $('#pf-r'); if (r) r.value = PF.raio; peDesenhaPartes(cen); peAlcasDiv(cen); peKv(); });
+    mk.options._af = 'raio'; mk.on('dragstart click', () => afEscolhe(null, true)); /* v0.7.23: a faixa e os botões passam a ajustar o raio */
+    peAlca = mk; mk.on('drag', () => { const q = mk.getLatLng(); peRaioPara(Math.min(1000, Math.max(20, Math.round(Geo.dist(cen, [q.lat, q.lng]) * 10) / 10))); afSaida('raio'); });
     mk.on('dragend', () => pePrev());
     peAlcasDiv(cen); /* v0.7.21 · ITEM 716 */
   }
@@ -6458,10 +6529,14 @@ function peAlcasDiv(cen) {
   const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options.title === 'Divisa') m.grupo.removeLayer(l); });
   peDivisas(cen).forEach(d => {
     const dv = L.marker(Geo.destino(cen, d.g, PF.raio || 20), { icon: alca(0, 'dv'), draggable: true, keyboard: false, autoPan: false, title: 'Divisa' }).addTo(m.grupo);
-    dv.on('drag', () => { if (PF.salvando) return; const q = dv.getLatLng(), g = pePrendeDiv(d.A, d.B, Geo.rumo(cen, [q.lat, q.lng])); peMudaDiv(d.A, d.B, g); peMexeu(); dv.setLatLng(Geo.destino(cen, g, PF.raio || 20)); peDesenhaPartes(cen); peMoveAlca(); peKv(); });
+    dv.options._af = peChave(d.A); dv.on('dragstart click', () => afEscolhe(peChave(d.A))); /* v0.7.23: escolhe a divisa para o ajuste fino */
+    dv.on('drag', () => { if (PF.salvando) return; const q = dv.getLatLng(), g = pePrendeDiv(d.A, d.B, Geo.rumo(cen, [q.lat, q.lng])); peMudaDiv(d.A, d.B, g); peMexeu(); dv.setLatLng(Geo.destino(cen, g, PF.raio || 20)); peDesenhaPartes(cen); peMoveAlca(); peKv(); afDivRender(true); });
     dv.on('dragend', () => pePrev());
   });
+  afMarca();
 }
+/* v0.7.23: muda o raio (da alça, dos botões ou da faixa) e redesenha */
+function peRaioPara(r) { const cen = PF.cen; if (!cen) return; PF.raio = r; peMexeu(); if (peAlca) peAlca.setLatLng(Geo.destino(cen, peRumoAlca, PF.raio)); const i = $('#pf-r'); if (i && document.activeElement !== i) i.value = virg(PF.raio, PF.raio % 1 ? 1 : 0); peDesenhaPartes(cen); peAlcasDiv(cen); peKv(); const s = $('#pe-sub'); if (s) s.textContent = peSub(); }
 const peRumoDaAlca = cen => { const pp = pePartes(cen), m = pp.reduce((a, s) => (s.r1 - s.r0 > a.r1 - a.r0 + 0.5 /* v0.7.11: empate fica na mesma parte; sem isso a alça pulava ao girar */ ? s : a), pp[0] || { r0: 0, r1: 90 }); return (m.r0 + m.r1) / 2; };
 function peMoveAlca() { if (!peAlca || !PF.cen) return; peRumoAlca = peRumoDaAlca(PF.cen); peAlca.setLatLng(Geo.destino(PF.cen, peRumoAlca, PF.raio || 20)); }
 /* durante o arraste só as partes e os nomes são redesenhados (a alça continua viva) */
@@ -6494,7 +6569,7 @@ async function peSalva() {
   const tela = S.stack[S.stack.length - 1], guarda0 = tela && tela.guard; if (tela) tela.guard = () => true; /* revisor B: durante o "Salvando", Esc e voltar esperam */
   PF.salvando = true; const b = $('#pf-sv'); if (b) { b.classList.add('des'); b.lastChild.textContent = 'Salvando'; }
   const volta = txt => { if (tela) tela.guard = guarda0; PF.salvando = false; if (b) { b.classList.remove('des'); b.lastChild.textContent = 'Salvar pivô'; } const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">' + esc(txt) + '</div>'; entra(av.firstChild); } };
-  const cen = peR6(PF.cen), R = Math.round(PF.raio), quem = usuario(), agora = new Date().toISOString(), mot = (($('#pf-mot') || {}).value || PF.motivo || '').trim(), nome = PF.nome, id = PF.id;
+  const cen = peR6(PF.cen), R = Math.round(PF.raio * 10) / 10, /* v0.7.23: 0,1 m */ quem = usuario(), agora = new Date().toISOString(), mot = (($('#pf-mot') || {}).value || PF.motivo || '').trim(), nome = PF.nome, id = PF.id;
   const ss = pivSetores(id), p0 = pivo(id) || {}, segue = Geo.dist(cen, PF.centro0) > 0.5 || R !== PF.raio0 || pivSetores(id).some(t => !peNoLugar(t, cen, R)) ? segueDoPivo(id) : []; /* lidos antes de o pivô mudar; só o giro não mexe na borda */
   /* v0.7.11: os ângulos de cada fatia são calculados antes de o pivô mudar (giroUlt muda o que é pendência) */
   /* revisor 2: antes de somar o giro, o pivô é lido de novo; mudou em outro aparelho e ainda não chegou aqui = não grava */
@@ -6605,6 +6680,7 @@ const gpGanho = v => { const t = Math.max(0, Math.min(1, (v - 0.08) / 1.5)); ret
 const gpCampoHTML = () => '<div class="fld"><span id="gp-lb">Giro (graus)</span><div class="gp-cx"><input class="inp" id="gp-g" inputmode="decimal" autocomplete="off" aria-labelledby="gp-lb" value="' + gpNum(PF.giro) + '"><button type="button" class="btn" id="gp-inv" aria-label="Inverter o sentido do giro" title="Inverter o sentido">±</button></div></div>';
 /* um número novo (da faixa, do campo, do ±): redesenha as partes e acende o Salvar */
 function gpMuda(g, doCampo) {
+  if (afNovo() && Array.isArray(PF.cortes)) { const d = g - (PF.giro || 0); if (d) PF.cortes = PF.cortes.map(c => afN1(c + d)); } /* v0.7.23: no Novo pivô o giro gira as divisas direto */
   PF.giro = g; PF.giroRuim = false;
   const i = $('#gp-g'); if (i && !doCampo) i.value = gpNum(g);
   const v = $('#gp-v'); if (v) v.textContent = (g > 0 ? '+' : '') + gpNum(g) + '°';
@@ -6613,7 +6689,7 @@ function gpMuda(g, doCampo) {
 }
 const GP = { quadro: 0, pux: null, fecha: 0,
   /* redesenho no máximo uma vez por quadro (a faixa manda dezenas de valores por segundo) */
-  pinta() { if (GP.quadro) return; GP.quadro = requestAnimationFrame(() => { GP.quadro = 0; if (!PF.cwEd || !S.mapa || !$('#gp-fx')) return; peMexeu(); if (PF.etapa === 2) { peDesenhaPartes(PF.cen); peMoveAlca(); peAlcasDiv(PF.cen); } peKv(); }); },
+  pinta() { if (GP.quadro) return; GP.quadro = requestAnimationFrame(() => { GP.quadro = 0; if (!afPode() || !S.mapa || !$('#gp-fx')) return; if (!PF.cwEd) { PF.mexeu = true; prevPiv(); afSaida(); return; } /* v0.7.23: Novo pivô */ peMexeu(); if (PF.etapa === 2) { peDesenhaPartes(PF.cen); peMoveAlca(); peAlcasDiv(PF.cen); } peKv(); }); },
 };
 function gpLiga() {
   const i = $('#gp-g'), inv = $('#gp-inv');
@@ -6625,7 +6701,7 @@ function gpLiga() {
 }
 /* a faixa mora dentro da caixa do mapa, à direita; só aparece com o pivô fixo */
 function gpFaixa() {
-  const cx = $('#pvbox'); if (!cx || !PF.cwEd) return;
+  const cx = $('#pvbox'); if (!cx || !afPode()) return; /* v0.7.23: também no Novo pivô */
   let fx = $('#gp-fx');
   if (!fx) {
     cx.style.height = '320px';
@@ -6645,12 +6721,14 @@ function gpFaixa() {
     fx.addEventListener('pointerdown', e => {
       if (PF.salvando || e.button > 0) return; e.preventDefault(); e.stopPropagation();
       try { fx.setPointerCapture(e.pointerId); } catch (x) { /* sem captura: segue enquanto o ponteiro estiver na faixa */ }
-      GP.pux = { id: e.pointerId, y: e.clientY, t: e.timeStamp, ac: PF.giro || 0, v: 0 }; abre(); fx.classList.add('on'); v.classList.add('on'); v.textContent = (PF.giro > 0 ? '+' : '') + gpNum(PF.giro) + '°';
+      const al = afAlvo(); GP.pux = { id: e.pointerId, y: e.clientY, t: e.timeStamp, ac: afValor(al), v: 0, al }; abre(); fx.classList.add('on'); v.classList.add('on'); afSaida(al); /* v0.7.23: a faixa ajusta o que está escolhido (giro, divisa ou raio) */
     });
     fx.addEventListener('pointermove', e => {
       const s = GP.pux; if (!s || e.pointerId !== s.id) return; e.preventDefault();
       const dy = s.y - e.clientY, dt = Math.max(8, e.timeStamp - s.t); if (!dy) return; /* para cima é positivo */
-      s.v = s.v * 0.4 + (Math.abs(dy) / dt) * 0.6; s.y = e.clientY; s.t = e.timeStamp; s.ac += dy * gpGanho(s.v); rola(-dy);
+      s.v = s.v * 0.4 + (Math.abs(dy) / dt) * 0.6; s.y = e.clientY; s.t = e.timeStamp; s.ac += dy * gpGanho(s.v) * (s.al === 'raio' ? 5 : 1); rola(-dy); /* raio: devagar 0,1 m, rápido até 6 m por ponto de tela */
+      if (s.al === 'raio') { s.ac = Math.min(1000, Math.max(20, s.ac)); afRaio(s.ac); return; }
+      if (s.al === 'div') { afPoeDiv(s.ac); const real = afValor('div'); if (Math.abs(((afN1(s.ac) - real + 540) % 360) - 180) > 0.15) s.ac = real; return; } /* presa na vizinha, a faixa não acumula além do limite */
       while (s.ac > 180) s.ac -= 360; while (s.ac <= -180) s.ac += 360;
       gpMuda(gpVolta(s.ac) || 0);
     });
@@ -6659,11 +6737,121 @@ function gpFaixa() {
     fx.addEventListener('keydown', e => {
       const passo = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, PageUp: 5, PageDown: -5 }[e.key];
       if (PF.salvando || (passo === undefined && e.key !== 'Home')) return; e.preventDefault(); e.stopPropagation();
+      const al = afAlvo(); if (al !== 'giro') { if (passo !== undefined) afPoe(al, afValor(al) + passo * (e.shiftKey && Math.abs(passo) < 1 ? 10 : 1)); return; } /* v0.7.23: a divisa (graus) e o raio (metros) */
       gpMuda(e.key === 'Home' ? 0 : gpVolta((PF.giro || 0) + passo * (e.shiftKey && Math.abs(passo) < 1 ? 10 : 1)) || 0);
     });
   }
-  const um = PF.etapa === 1; fx.hidden = um; const v = $('#gp-v'); if (v) v.hidden = um;
+  const um = PF.cwEd && PF.etapa === 1; fx.hidden = um; const v = $('#gp-v'); if (v) v.hidden = um; /* v0.7.23: no Novo pivô a etapa 1 usa a faixa para o raio */
+  afSaida();
 }
+
+/* ===== pivfino.js ===== */
+/* Monitoramento · pivfino.js — v0.7.23 · ajuste fino no Novo pivô e no Editar o pivô. Prefixo: af.
+   Pedidos do Elias (05/12 07:00, print do PIVÔ 02 com 460 m; questionários 07:2x e 08:2x):
+   - no pivô grande a divisa "dá pulos muito grandes" e ele não acerta o lugar; o giro fino só existia no Editar;
+   - quer a precisão pela velocidade (a faixa de puxar, como no giro) e botões menos e mais, para a DIVISA e para o RAIO do círculo.
+   Como fica:
+   - a faixa de puxar do mapa ajusta o que está escolhido: tocar (ou arrastar) a bolinha de uma divisa escolhe a divisa; tocar a alça
+     grande escolhe o raio; tocar no mapa (fora das alças) volta ao giro de todas as partes. No Novo pivô, na etapa 1, a faixa ajusta o raio.
+   - com uma divisa escolhida aparece a linha "Divisa entre A e B" com − e + (0,1° por toque; segurado, repete e acelera) e o ângulo,
+     que também se digita. O raio ganha − e + (1 m por toque; a faixa devagar anda 0,1 m) e aceita 0,1 m digitado.
+   - Esc e o voltar do celular soltam a escolha primeiro (uma camada por vez).
+   Nada grava sozinho: tudo vale só no Salvar pivô, como antes. */
+const AF = { sel: null, raio: false, rep: 0, repT: 0 };
+const afNovo = () => !PF.cwEd && !PF.id;
+const afPode = () => PF.cwEd || afNovo();
+const afN1 = a => { const v = gpR1(gpN(+a)); return v >= 360 ? gpR1(v - 360) : v; };
+const afGrau = g => String(gpR1(+g)).replace('.', ',') + '°';
+const afMetro = r => virg(+r, +r % 1 ? 1 : 0) + ' m';
+/* o que a faixa ajusta agora: 'raio', 'div' ou 'giro' */
+function afAlvo() {
+  if (afNovo() && PF.etapa === 1) return 'raio';
+  if (AF.sel != null && afDiv()) return 'div';
+  if (AF.raio && PF.cwEd) return 'raio';
+  return 'giro';
+}
+/* a divisa escolhida: { g (ângulo na tela, com o giro), a, b (nomes das partes dos dois lados) } ou null */
+function afDiv() {
+  if (AF.sel == null || PF.etapa !== 2) return null;
+  if (PF.cwEd) {
+    const d = peDivisas(PF.cen).find(x => peChave(x.A) === AF.sel); if (!d) return null;
+    const nm = s => (s.t ? s.t.codigo : 'pousio');
+    return { g: d.g, a: nm(d.A), b: nm(d.B), d };
+  }
+  const n = PF.cortes.length, k = AF.sel; if (n < 2 || k < 0 || k >= n || PF.livres) return null;
+  const nm = j => (typeof pfCodigo === 'function' && pfCodigo(j)) || (pcLiga() && PF.nome ? 'Parte ' + (j + 1) : letra(j));
+  return { g: PF.cortes[k], a: nm((k - 1 + n) % n), b: nm(k) };
+}
+const afValor = al => (al === 'raio' ? +PF.raio || 0 : al === 'div' ? (afDiv() || {}).g || 0 : PF.giro || 0);
+/* muda o raio (20 a 1.000 m, 0,1 m) */
+function afRaio(v) {
+  const r = Math.min(1000, Math.max(20, Math.round(+v * 10) / 10)); if (!isFinite(r)) return;
+  PF.raio = r; const i = $('#pf-r'); if (i && document.activeElement !== i) i.value = virg(r, r % 1 ? 1 : 0);
+  if (PF.cwEd) peRaioPara(r); else prevPiv();
+  afSaida('raio');
+}
+/* põe a divisa escolhida num ângulo (não passa das vizinhas: 5° de cada lado) */
+function afPoeDiv(g) {
+  const x = afDiv(); if (!x) return;
+  if (PF.cwEd) { const d = x.d, g2 = pePrendeDiv(d.A, d.B, afN1(g)); peMudaDiv(d.A, d.B, g2); peMexeu(); const cen = PF.cen; peDesenhaPartes(cen); peAlcasDiv(cen); peMoveAlca(); peKv(); }
+  else { PF.cortes[AF.sel] = afN1(pivPrende(AF.sel, afN1(g))); PF.mexeu = true; prevPiv(); }
+  afDivRender(true); afSaida('div');
+}
+/* aplica um valor no que a faixa ajusta */
+function afPoe(al, v) { if (al === 'raio') afRaio(v); else if (al === 'div') afPoeDiv(v); else gpMuda(gpVolta(v) || 0); }
+/* o número que aparece ao lado da faixa enquanto ela é puxada */
+function afSaida(al) {
+  const v = $('#gp-v'); if (!v) return; al = al || afAlvo();
+  v.textContent = al === 'raio' ? afMetro(PF.raio) : al === 'div' ? afGrau(afValor('div')) : (PF.giro > 0 ? '+' : '') + gpNum(PF.giro) + '°';
+  const fx = $('#gp-fx'); if (fx) fx.setAttribute('aria-label', al === 'raio' ? 'Mudar o raio: puxe para cima (maior) ou para baixo (menor)' : al === 'div' ? 'Mover a divisa escolhida: puxe para cima ou para baixo' : 'Girar o pivô: puxe para cima ou para baixo');
+}
+/* escolher uma divisa (k no Novo, a chave da parte de antes no Editar), o raio, ou nada (volta ao giro) */
+function afEscolhe(sel, raio) {
+  const mudou = AF.sel !== sel || AF.raio !== !!raio; AF.sel = sel; AF.raio = !!raio && sel == null;
+  if (!mudou) return;
+  afMarca(); afDivRender(); afSaida();
+  const v = $('#gp-v'); if (v && (sel != null || raio)) { v.classList.add('on'); clearTimeout(AF.vT); AF.vT = setTimeout(() => { if (!GP.pux) v.classList.remove('on'); }, 1200); }
+}
+const afSolta = () => { if (AF.sel == null && !AF.raio) return false; afEscolhe(null, false); return true; };
+/* a bolinha escolhida fica marcada (classe 'af-sel' no ícone) */
+function afMarca() {
+  const m = S.mapa; if (!m) return;
+  m.grupo.eachLayer(l => { const el = l.getElement && l.getElement(); if (!el || !l.options || l.options._af == null) return; const on = l.options._af === 'raio' ? AF.raio : l.options._af === AF.sel; el.classList.toggle('af-sel', !!on); });
+}
+/* a linha da divisa escolhida (aparece só com uma divisa escolhida) */
+function afDivHTML() {
+  const x = afDiv(); if (!x) return '';
+  return '<div class="fld"><span id="af-dl">Divisa entre ' + esc(x.a) + ' e ' + esc(x.b) + '</span><div class="step af-st"><button type="button" id="af-dm" aria-label="Voltar a divisa 0,1 grau">−</button>' +
+    '<input class="stp-n" id="af-g" inputmode="decimal" autocomplete="off" aria-labelledby="af-dl" value="' + esc(String(gpR1(x.g)).replace('.', ',')) + '"><button type="button" id="af-dp" aria-label="Avançar a divisa 0,1 grau">+</button></div></div>';
+}
+function afDivRender(soNumero) {
+  const box = $('#af-div'); if (!box) return;
+  if (soNumero) { const i = $('#af-g'), x = afDiv(); if (i && x && document.activeElement !== i) i.value = String(gpR1(x.g)).replace('.', ','); return; }
+  const h = afDivHTML(); box.innerHTML = h; box.hidden = !h; afLigaDiv();
+}
+/* segurar o botão repete: começa depois de 0,4 s e acelera */
+function afRepete(bt, fn) {
+  if (!bt) return; const para = () => { clearTimeout(AF.repT); AF.rep = 0; };
+  bt.addEventListener('pointerdown', e => { if (e.button > 0 || PF.salvando) return; e.preventDefault(); para(); fn(1); let n = 0; const vai = () => { n++; fn(n > 25 ? 10 : n > 10 ? 3 : 1); AF.repT = setTimeout(vai, n > 4 ? 60 : 110); }; AF.repT = setTimeout(vai, 400); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(t => bt.addEventListener(t, para));
+  bt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(1); } });
+}
+function afLigaDiv() {
+  afRepete($('#af-dm'), x => afPoeDiv(afValor('div') - 0.1 * x)); afRepete($('#af-dp'), x => afPoeDiv(afValor('div') + 0.1 * x));
+  const i = $('#af-g'); if (i) { i.oninput = () => { const v = numBR(i.value); if (i.value.trim() !== '' && isFinite(v)) afPoeDiv(v); }; i.onblur = () => afDivRender(true); }
+}
+/* liga os botões do raio e a linha da divisa (chamado depois de montar o corpo) */
+function afLiga() {
+  if (!afPode()) return;
+  afRepete($('#af-rm'), x => afRaio((+PF.raio || 0) - x)); afRepete($('#af-rp'), x => afRaio((+PF.raio || 0) + x));
+  if (AF.sel != null && !afDiv()) AF.sel = null;
+  afDivRender(); afMarca(); afSaida();
+}
+/* o campo do raio com − e + (Novo pivô, etapa 1, e Editar o pivô) */
+const afRaioHTML = () => '<div class="fld"><span id="af-rl">Raio (metros)</span><div class="step af-st"><button type="button" id="af-rm" aria-label="Diminuir o raio 1 metro">−</button>' +
+  '<input class="stp-n" id="pf-r" inputmode="decimal" autocomplete="off" aria-labelledby="af-rl" value="' + esc(virg(+PF.raio || 0, +PF.raio % 1 ? 1 : 0)) + '"><button type="button" id="af-rp" aria-label="Aumentar o raio 1 metro">+</button></div></div>';
+/* tela nova do pivô: começa sem escolha */
+const afZera = () => { AF.sel = null; AF.raio = false; };
 
 /* ===== pontos.js ===== */
 /* Monitoramento · pontos.js — v0.7.14 · pontos de coleta no mapa (pedido do Elias, 04/12/2026).
@@ -7718,7 +7906,7 @@ function setDD(id, v) {
   else if (id === 'estforma') { fazLeDados(); estTrocaForma(v); tPasso(); }
   else if (id === 'tpiv') { const pv = pivo(v); if (pv) { TF.pivoId = v; const [r0, r1] = setorLivre(pv); TF.r0 = r0; TF.r1 = r1; TF.mexeu = true; S.mapa.map.fitBounds(L.latLngBounds(Geo.fatia(pv.centro, pv.raioM, 0, 360)), { animate: false, padding: [40, 40] }); desenhoRender(); } }
   else if (/^pfcu\d+$/.test(id)) pfCultEscolhe(+id.slice(4), v);
-  else if (id === 'pfpv') pcEscolhePivo(v); else if (/^pftal\d+$/.test(id)) pcTalEscolhe(+id.slice(5), v); else if (id === 'psl') pcLigarEscolhe(v); /* v0.7.3: pivô das áreas do Cwork */
+  else if (id === 'pfpv') pcEscolhePivo(v); else if (/^pftal\d+$/.test(id)) pcTalEscolhe(+id.slice(5), v); else if (/^petr\d+$/.test(id)) peTroca(+id.slice(4), v); /* v0.7.23 */ else if (id === 'psl') pcLigarEscolhe(v); /* v0.7.3: pivô das áreas do Cwork */
   else if (id === 'pfdp' || id === 'pfdn') { PF.dv = PF.dv || {}; PF.dv[id === 'pfdp' ? 'id' : 'm'] = v; const a = $('#pf-dva'); if (a) a.innerHTML = ''; } /* v0.6.26: Dividir uma parte */ /* v0.6.25: a cultura de cada parte do pivô */
   else if (id === 'tcult') { const F = TF, w = $('#t-co-w'); /* v0.6.25 · revisor 13: o "pcult" do pivô saiu (cultura por parte) */ F.cultOutra = v === OUTRA_CULT; F.cult = F.cultOutra ? '' : v; escondeSuave(w, !F.cultOutra); if (F.cultOutra) setTimeout(() => { const i = w && w.querySelector('input'); if (i) i.focus(); }, 0); } /* v0.6.13 · ITEM 375 */
   else if (id === 'prgCult') { PRG.cult = v; prgRefaz(true); } else if (id === 'prgSit') { PRG.sit = v; prgRefaz(true); } else if (id === 'nloc') { NF.loc = v; NF.mexeu = true; } else if (id === 'pgc') { pgLe(); PG.cat = v; pgInds(); }
