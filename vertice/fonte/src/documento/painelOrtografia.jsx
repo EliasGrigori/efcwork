@@ -32,7 +32,7 @@ export function PainelEditor({ ed, aoFechar }) {
             <li key={a.id} data-ed-item={t}>
               <button type="button" className="dc-pr-ir" onClick={() => ed.comando('editor.ir|' + json({ de: a.de, ate: a.ate }))}>
                 <span className="dc-pr-tit">{a.nome}</span>
-                <span className="dc-pr-txt">{a.tipo === 'longa' ? a.trecho.slice(0, 60) + '…' : '“' + a.trecho.replace(/￼/g, '') + '”'}{a.troca != null && a.tipo !== 'longa' && <> por <b>“{a.troca}”</b></>}</span>
+                <span className="dc-pr-txt">{a.tipo === 'longa' ? a.trecho.slice(0, 60) + '…' : a.tipo === 'espacoDuplo' ? 'Dois espaços seguidos: deixar um só' : <>“{a.trecho.replace(/\ufffc/g, '')}”{a.troca != null && <> por <b>“{a.troca}”</b></>}</>}</span>
               </button>
               <span className="dc-pr-acoes">
                 {a.troca != null && ed.view.editable && <button type="button" className="btn sm" data-ed-corrigir onClick={() => ed.comando('editor.corrigir|' + json({ de: a.de, ate: a.ate, troca: a.troca }))}><Icone n="check" />Corrigir</button>}
