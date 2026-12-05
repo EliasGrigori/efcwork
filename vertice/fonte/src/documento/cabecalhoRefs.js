@@ -61,3 +61,14 @@ export function kindDaFolha(k, { primeira = false, pares = false, inicio = null 
   if (pares && ((inicio != null ? inicio : 1) + k) % 2 === 0) return 'even';
   return 'default';
 }
+
+/* ---------- v0.6.139 (0.7.2f), em cabecalhoRefs.js desde a v0.6.142: o Vincular ao Anterior ---------- */
+/** a parte que vale na seção s (tipo 'header' ou 'footer', kind 'default' | 'first' | 'even'), seguindo o Vincular ao Anterior:
+    { nome ('' se nenhuma), de (a seção dona da referência, -1 se nenhuma) } */
+export function parteEfetiva(sects, s, rels, tipo, kind) {
+  for (let i = s; i >= 0; i--) { const n = parteDe(sects[i], rels, tipo, kind); if (n) return { nome: n, de: i }; }
+  return { nome: '', de: -1 };
+}
+/** a seção s está ligada à anterior para esse cabeçalho (não tem referência própria)? */
+export const vinculada = (sects, s, rels, tipo, kind) => s > 0 && !parteDe(sects[s], rels, tipo, kind);
+

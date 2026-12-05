@@ -1,0 +1,41 @@
+/* Vértice Docs · Documento (v0.6.142, S1): o pouco dos Controles de Conteúdo que o editor usa já ao abrir (desenhar o controle,
+   a seção repetida, a trava de apagar). O resto (inserir, preencher, Propriedades) fica em controlesDoc.js e carrega no uso. */
+import { Plugin } from 'prosemirror-state';
+
+export const sdtPrDe = (b) => (/<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(b || '') || [])[1] || '';
+export const des = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+export const ehControle = (b) => /^<w:sdt\b/.test(b || '');
+/** o tipo do controle pelo sdtPr */
+export function tipoDoControle(p) {
+  return /<w15:repeatingSection\b/.test(p) ? 'repetida' : /<w:docPart(List|Obj)\b/.test(p) ? 'galeria' : /<w14:checkbox\b/.test(p) ? 'caixa' : /<w:dropDownList\b/.test(p) ? 'lista'
+    : /<w:comboBox\b/.test(p) ? 'combinacao' : /<w:date\b/.test(p) ? 'data' : /<w:picture\b/.test(p) ? 'imagem' : /<w:text\b/.test(p) ? 'texto' : 'formatado';
+}
+/** o que a tela precisa: { tipo, titulo, plc } */
+export function basicoDoControle(b) {
+  const p = sdtPrDe(b);
+  return { tipo: tipoDoControle(p), titulo: des((/<w:alias\b[^>]*w:val="([^"]*)"/.exec(p) || [])[1] || ''), plc: /<w:showingPlcHdr\b/.test(p) };
+}
+export const naoApaga = (b) => /<w:lock w:val="(sdtLocked|sdtContentLocked)"/.test(sdtPrDe(b));
+/** os itens da seção repetida: [{ xml (o sdt do item), paragrafos (XML de dentro), texto }] */
+export function itensDaSecao(b) {
+  const dentro = (/^<w:sdt\b[\s\S]*?<w:sdtContent>([\s\S]*)<\/w:sdtContent><\/w:sdt>$/.exec(b) || [])[1] || '';
+  return [...dentro.matchAll(/<w:sdt>(?:(?!<w:sdt>)[\s\S])*?<w15:repeatingSectionItem\b[\s\S]*?<w:sdtContent>([\s\S]*?)<\/w:sdtContent><\/w:sdt>/g)].map((m) => ({ xml: m[0], paragrafos: m[1], texto: [...m[1].matchAll(/<w:p\b[\s\S]*?<\/w:p>|<w:p\/>/g)].map((p) => [...p[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => des(t[1])).join('')).join('\n') }));
+}
+/** os parágrafos que a tela desenha (os de todos os itens da seção repetida, ou os de dentro de outro controle de bloco) */
+export function paragrafosDoBloco(b) {
+  const itens = /<w15:repeatingSectionItem\b/.test(b) ? itensDaSecao(b) : null;
+  if (itens) return itens.map((i) => i.paragrafos).join('');
+  return (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b) || [])[1] || '';
+}
+/** não deixa apagar o controle que tem "O controle não pode ser excluído" (a não ser pelo próprio controle) */
+const contas = new WeakMap();
+const conta = (doc) => { if (contas.has(doc)) return contas.get(doc); let n = 0; doc.descendants((x) => { if (x.attrs && x.attrs.nome === 'w:sdt' && naoApaga(x.attrs.bruto)) n++; return x.type.name !== 'paragrafo' || x.childCount > 0; }); contas.set(doc, n); return n; };
+export function travaControles(aviso) {
+  return new Plugin({
+    filterTransaction(tr, state) {
+      if (!tr.docChanged || tr.getMeta('controle') || tr.getMeta('history$') || !conta(state.doc)) return true;
+      if (conta(tr.doc) < conta(state.doc)) { if (aviso) aviso('Este controle não pode ser excluído (Propriedades › O controle não pode ser excluído).'); return false; }
+      return true;
+    },
+  });
+}

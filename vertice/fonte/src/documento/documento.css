@@ -550,3 +550,6 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .app.cel .dc-jan [data-janela-restringir] .dc-marca { min-height: 44px; }
 .dc-jan .dc-ccp-erro { margin: 6px 0 0; color: #b42318; font-weight: 600; }
 [data-theme=dark] .dc-jan .dc-ccp-erro { color: #ff8a80; }
+/* v0.6.142 (S2 da v0.6.139): no celular, os campos de número das janelas (Configurar Página, Parágrafo) ficam um por linha: em duas colunas o campo ficava com uns 23 px e o número não aparecia */
+.app.cel .dc-jan .dc-grade { grid-template-columns: 1fr; }
+.app.cel .dc-jan .dc-num-c input { min-width: 96px; min-height: 44px; }

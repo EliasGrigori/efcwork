@@ -1,6 +1,6 @@
 /* Vértice Docs · Documento (v0.6.141, 0.7.4b): Restringir Edição (Desenvolvedor › Proteger) e Proteger Documento (Arquivo),
    como no Word: só leitura, só comentários ou só preencher os campos, com senha opcional. */
-import { lerProtecao, comProtecao, protecaoNova, senhaConfere, EDICOES, modoDe } from './protecaoDoc.js';
+import { lerProtecao, comProtecao, protecaoNova, senhaConfere, EDICOES } from './protecaoDoc.js';
 
 const SETTINGS = 'word/settings.xml';
 export function acoesProtecao({ ctx }) {
@@ -32,7 +32,4 @@ export function acoesProtecao({ ctx }) {
     },
   };
 }
-/** os comandos que valem com o documento protegido (abrir a janela, parar a proteção e, no modo de campos, preencher) */
-export const PROTEGIDO_PODE = new Set(['dev.restringir', 'arquivo.proteger', 'protecao.parar']);
-export const CAMPOS_PODE = new Set(['controle.preencher', 'controle.imagem']);
-export const modoProtecao = (parte) => modoDe(lerProtecao(parte(SETTINGS)));
+export { PROTEGIDO_PODE, CAMPOS_PODE, modoProtecao } from './protecaoLer.js';

@@ -37,17 +37,4 @@ export function porColunas(ctx, fazer, st, o) {
   return fazer(SEC.colunasNaSecao(st(), o));
 }
 
-/** Backspace no começo do parágrafo logo depois de uma quebra de seção: a quebra some (as duas seções viram uma, como no Word) */
-export function apagarSecao(s, d, noComeco) {
-  if (!noComeco()) return false;
-  const $f = s.selection.$from;
-  if ($f.depth !== 1) return false;
-  const i = $f.index(0);
-  if (i === 0) return false;
-  const antes = s.doc.child(i - 1);
-  if (antes.type.name !== 'paragrafo' || !SEC.sectDoPPr(antes.attrs.pPr)) return false;
-  if (d) d(SEC.tirarQuebraSecao(s.tr, $f.before(1) - antes.nodeSize, antes).scrollIntoView());
-  return true;
-}
-
-export const qualColuna = (st, larguraTw) => { const s = SEC.secaoDoCursor(st); return SEC.qualPronta(s ? s.sect : '', larguraTw); };
+export { apagarSecao, qualColuna } from './secoes.js'; /* v0.6.142: moram em secoes.js (o Backspace precisa já ao abrir) */
