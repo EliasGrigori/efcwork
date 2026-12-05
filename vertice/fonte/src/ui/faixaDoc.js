@@ -4,7 +4,7 @@
 export const ABA_ARQUIVO_DOC = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
     { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['g', 'arquivo.fechar']] },
-    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.versoes']] },
+    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.versoes']] }, /* v0.6.141: Proteger Documento */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.compartilharCwork']] },
   ],
@@ -50,6 +50,7 @@ export const ABA_CABECALHO_DOC = {
 export const ABA_DESENVOLVEDOR_DOC = {
   id: 'desenvolvedor', nome: 'Desenvolvedor', grupos: [
     { nome: 'Controles', itens: [['col', ['dev.formatado', 'dev.texto', 'dev.imagem']], ['col', ['dev.galeria', 'dev.caixa', 'dev.combinacao']], ['col', ['dev.lista', 'dev.data', 'dev.repetida']], ['col', ['dev.design', 'dev.propriedades']]] },
+    { nome: 'Proteger', itens: [['g', 'dev.restringir']] }, /* v0.6.141 (0.7.4b) */
   ],
 };
 

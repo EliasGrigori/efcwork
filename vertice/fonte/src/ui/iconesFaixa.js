@@ -8,6 +8,7 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  restringir: '<path d="M6 3.5h8l4 4v4"/><path d="M6 3.5v17h6"/><rect class="t" x="13.5" y="14.5" width="7" height="6" rx="1.2"/><path d="M15 14.5v-1.5a2 2 0 0 1 4 0v1.5"/>', /* v0.6.141 (0.7.4b) */
   desenvolvedor: '<path d="M8 7l-4.5 5L8 17M16 7l4.5 5L16 17"/><path class="t" d="M13.5 5l-3 14"/>', /* v0.6.140 (0.7.4a) */
   ccFormatado: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M7 15l2.5-6 2.5 6M7.8 13h3.4"/><path class="t" d="M14 9.5h3.5M14 12.5h3.5M14 15.5h2.5"/>',
   ccTexto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M7.5 9h5M10 9v6"/><path class="t" d="M14.5 15h2.5"/>',
@@ -476,7 +477,7 @@ export const MAPA = {
   'exibir.tema': 'tema', 'exibir.relevo': 'relevo', 'exibir.mesa': 'mesa', 'exibir.areaEscura': 'tema', 'exibir.telaCheia': 'telaCheia',
   'arquivo.exportarWord': 'word', 'arquivo.exportarImagem': 'imagemArq',
   'formatar.lista': 'lista', 'formatar.numerada': 'numerada', 'formatar.titulo': 'titulo', 'inserir.campo': 'campo', 'inserir.checklist': 'checklist',
-  'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */
+  'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */ 'dev.restringir': 'restringir', 'arquivo.proteger': 'restringir', /* v0.6.141 */
   'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.quebraColuna': 'quebraCol', 'pagina.quebraTexto': 'quebraTxtAuto', 'pagina.quebraSecao': 'quebraSecao', 'pagina.colunas': 'colunas', 'pagina.maisColunas': 'colunas', /* v0.6.138 */ 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
   'revisao.controlar': 'controlar', 'revisao.concluir': 'concluir', 'revisao.comparar': 'comparar', 'exibir.leitura': 'leitura',
   'editar.duplicar': 'duplicar', 'editar.excluir': 'lixeira', 'editar.selecionarTudo': 'selecionarTudo',

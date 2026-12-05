@@ -24,6 +24,7 @@ const JanelaGrafico = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ de
 const JanelaIcones = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ default: m.JanelaIcones })));
 const PainelControle = lazy(() => import('./janelaControles.jsx').then((m) => ({ default: m.PainelControle }))); /* v0.6.140 */
 const JanelaPropsControle = lazy(() => import('./janelaControles.jsx').then((m) => ({ default: m.JanelaPropsControle })));
+const JanelaRestringir = lazy(() => import('./janelaRestringir.jsx').then((m) => ({ default: m.JanelaRestringir }))); /* v0.6.141 */
 const lerDev = () => { try { return localStorage.getItem('efcdocs-desenvolvedor') === '1'; } catch { return false; } };
 const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
@@ -250,6 +251,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'controle' && <Suspense fallback={null}><PainelControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando(v.acao === 'imagem' ? 'controle.imagem|' + JSON.stringify({ pos: v.pos, ...v.valor }) : 'controle.preencher|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'propsControle' && <Suspense fallback={null}><JanelaPropsControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('controle.props|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'restringir' && <Suspense fallback={null}><JanelaRestringir key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoAplicar={(v) => { setJanela(null); ed.comando('protecao.aplicar|' + JSON.stringify(v)); }} aoParar={(s) => { setJanela(null); ed.comando('protecao.parar|' + s); }} /></Suspense>}
     {ed && janela && janela.tipo === 'colunas' && <Suspense fallback={null}><JanelaColunas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porColunas(v); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}

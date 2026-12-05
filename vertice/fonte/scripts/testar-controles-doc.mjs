@@ -45,7 +45,7 @@ await caso('Exibir › Desenvolvedor liga a aba (com os 9 controles, Modo de Des
   const antes = !!(await p.$('.tab:has-text("Desenvolvedor")'));
   await aba('Exibir'); await p.click('.ribbon [data-cmd="exibir.desenvolvedor"]'); await espera(500);
   await aba('Desenvolvedor');
-  const ids = await p.$$eval('.ribbon [data-cmd^="dev."]', (l) => l.map((b) => b.getAttribute('data-cmd')));
+  const ids = await p.$$eval('.ribbon [data-cmd^="dev."]:not([data-cmd="dev.restringir"])', (l) => l.map((b) => b.getAttribute('data-cmd'))); /* v0.6.141: Restringir Edição fica no grupo Proteger */
   await p.reload(); await p.waitForSelector('.dc-texto[contenteditable=true]'); await espera(800);
   const depois = !!(await p.$('.tab:has-text("Desenvolvedor")'));
   certo(!antes && ids.length === 11 && depois, JSON.stringify({ antes, n: ids.length, depois }));

@@ -12,6 +12,7 @@ import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { acoesSecoes, porColunas, apagarSecao, qualColuna } from './comandosSecoes.js'; /* v0.6.138 (0.7.2e) */
 import { acoesControles, ligadoControles } from './comandosControles.js'; /* v0.6.140 (0.7.4a) */
+import { acoesProtecao, PROTEGIDO_PODE, CAMPOS_PODE } from './comandosProtecao.js'; /* v0.6.141 (0.7.4b) */
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes } from './secoes.js';
 import { criarBusca } from './buscaDoc.js';
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
@@ -205,6 +206,7 @@ export function criarComandos(ctx) {
   const ACOES = {
     ...acoesSecoes({ ctx, fazer, st }), /* v0.6.138: Quebras e Colunas */
     ...acoesControles({ ctx, fazer, st }), /* v0.6.140: aba Desenvolvedor */
+    ...acoesProtecao({ ctx }), /* v0.6.141: Restringir Edição */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
@@ -519,7 +521,7 @@ export function criarComandos(ctx) {
     const k = idCheio.indexOf('|'), id = k < 0 ? idCheio : idCheio.slice(0, k), v = k < 0 ? undefined : idCheio.slice(k + 1);
     const a = ACOES[id];
     if (!a) return false;
-    if (!ctx.view.editable && !SO_LER.has(id)) return true;
+    if (!ctx.view.editable && !SO_LER.has(id) && !PROTEGIDO_PODE.has(id) && !(CAMPOS_PODE.has(id) && ctx.campos && ctx.campos())) return true; /* v0.6.141: o que vale com o documento protegido */
     const r = a(v);
     if (r !== false && REPETE(id)) ultimo = { nome: id, fazer: () => a(v) };
     return true;

@@ -544,3 +544,9 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-cc-painel input[type="date"] { color-scheme: light; }
 [data-theme=dark] .dc-cc-painel input[type="date"] { color-scheme: dark; }
 .dc-texto .dc-cc-bloco { padding: 0 4px; margin-left: -4px; margin-right: -4px; } /* respiro do lado, sem mudar a altura medida */
+/* v0.6.141 (0.7.4b): a janela Restringir Edição */
+.dc-jan [data-janela-restringir] select { width: 100%; min-height: 34px; margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; background: var(--surface); color: var(--text); font: inherit; }
+.app.cel .dc-jan [data-janela-restringir] select, .app.cel .dc-jan [data-janela-restringir] input[type="password"] { min-height: 44px; }
+.app.cel .dc-jan [data-janela-restringir] .dc-marca { min-height: 44px; }
+.dc-jan .dc-ccp-erro { margin: 6px 0 0; color: #b42318; font-weight: 600; }
+[data-theme=dark] .dc-jan .dc-ccp-erro { color: #ff8a80; }

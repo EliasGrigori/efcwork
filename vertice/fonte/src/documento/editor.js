@@ -46,6 +46,7 @@ import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsS
 import { geoSecoes, folhasDasSecoes, parteEfetiva, vinculada } from './secoesFolhas.js'; /* v0.6.139 (0.7.2f): a página de cada seção */
 import { ehControle, lerControle, paragrafosDoBloco } from './controlesDoc.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo */
 import { cliqueNoControle, travaControles } from './comandosControles.js';
+import { modoProtecao } from './comandosProtecao.js'; /* v0.6.141 (0.7.4b) */
 import { filhos as filhosXml } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
@@ -86,6 +87,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let E = null;
   const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml') }); };
   refazerEstilos();
+  const podeBase = podeEditar; /* v0.6.141: documento protegido (Restringir Edição) não se edita; no modo de campos, só os controles */
+  podeEditar = () => podeBase() && modoProtecao(parte) === 'tudo';
   let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
   if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); /* v0.6.136: o gráfico se desenha com as partes de agora */
   const ajustes = parte('word/settings.xml');
@@ -367,7 +370,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     state: estado,
     nodeViews,
     editable: () => podeEditar(),
-    handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev) || (podeEditar() && node.attrs && ehControle(node.attrs.bruto) && !ev.ctrlKey && cliqueNoControle(ctx, nodePos, node, v.nodeDOM(nodePos) || v.dom)), /* v0.6.140: preencher o controle */
+    handleClickOn: (v, pos, node, nodePos, ev) => cmds.abrirLink(node, ev) || ((podeEditar() || (podeBase() && modoProtecao(parte) === 'campos')) && node.attrs && ehControle(node.attrs.bruto) && !ev.ctrlKey && cliqueNoControle(ctx, nodePos, node, v.nodeDOM(nodePos) || v.dom)), /* v0.6.140: preencher o controle */
     handleClick: (v, pos, ev) => cmds.frase(pos, ev), /* v0.6.108: Ctrl+clique escolhe a frase */
     handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev) || cliqueAtras(v, ev), /* v0.6.133: a imagem atrás do texto */ pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
     attributes: { class: 'dc-texto', spellcheck: 'true', lang: 'pt-BR', 'aria-label': 'Texto do documento' },
@@ -410,6 +413,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const editarTextoForma = (pos) => ctx.formaDoc.modulo().then((F) => F.editarTexto(internos, pos));
   const fecharTextoForma = () => (edForma && edForma.F ? edForma.F.fecharTexto(internos) : false);
   ctx.fecharTextoForma = fecharTextoForma;
+  ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
+  ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos';
+  if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
   function estatisticas() {
