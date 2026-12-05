@@ -269,7 +269,6 @@ export const DESCRICAO = {
   'pagina.quebra': 'Manda o que vem depois para a página seguinte.',
   'pagina.cabecalho': 'Cabeçalho do POP com logo, código, revisão e data, repetido em todas as páginas.',
   'pagina.sumario': 'Monta o sumário a partir dos títulos.',
-  'revisao.controlar': 'Mostra o que foi mudado em relação à versão anterior.',
   'revisao.concluir': 'Fecha a revisão do documento, com o motivo.',
   'revisao.comparar': 'Compara duas versões (este documento, uma versão do histórico ou um Word) e abre um documento novo com as diferenças marcadas.',
   'arquivo.renomear': 'Muda o nome do arquivo.',
