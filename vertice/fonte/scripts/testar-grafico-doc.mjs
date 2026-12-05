@@ -99,6 +99,17 @@ await caso('Alterar Tipo › Linha, Legenda › Direita, Título › Nenhum e R�
   arq = a;
 });
 
+await caso('o gráfico escolhido tem as 8 alças e não a de girar (como no Word); puxar o canto redesenha no tamanho novo', async () => {
+  await escolherGrafico();
+  const n = await p.$$eval('.dc-texto .dc-sel-grafico.sel .dc-alca', (l) => l.filter((h) => getComputedStyle(h).display !== 'none').length);
+  const gir = await p.$eval('.dc-texto .dc-sel-grafico .dc-girar', (h) => getComputedStyle(h).display).catch(() => 'none');
+  const a = await p.$eval('.dc-texto .dc-sel-grafico [data-alca="se"]', (h) => { const q = h.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
+  const w0 = await p.$eval('.dc-texto .dc-grafico', (d) => d.getBoundingClientRect().width);
+  await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] - 120, a[1] - 60, { steps: 5 }); await p.mouse.up(); await espera(800);
+  const [w1, sw] = await p.$eval('.dc-texto .dc-grafico', (d) => [d.getBoundingClientRect().width, d.querySelector('svg').getBoundingClientRect().width]);
+  certo(n === 8 && gir === 'none' && w1 < w0 - 60 && Math.abs(sw - w1) <= 2, JSON.stringify({ n, gir, w0, w1, sw }));
+});
+
 await caso('Organizar vale para o gráfico: Quebra de Texto › Quadrado', async () => {
   await escolherGrafico(); await menuItem('quebraImgDoc', 'imagemDoc.quebra|quadrado');
   const q = await p.$eval('.dc-texto .dc-flut', (c) => c.getAttribute('data-quebra')).catch(() => '');
