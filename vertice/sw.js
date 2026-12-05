@@ -2,19 +2,18 @@
    Guarda a TELA do app no aparelho para abrir sem internet. Os arquivos do usuário ficam no IndexedDB, fora deste cache.
    REGRA DE CONVIVÊNCIA: EFClaudian, EFCquiz e EFCdocs dividem o mesmo site. Este arquivo só mexe em
    caches que começam com "vertice-" (até a v0.6.73, "efcdocs-"); nunca lê, troca nem apaga cache de outro app. */
-const VERSAO = 'vertice-v0.6.136';
+const VERSAO = 'vertice-v0.6.137';
 const PREFIXO = 'vertice-'; /* v0.6.74: era efcdocs- (endereço antigo); os caches efcdocs-* ficam para o sw antigo */
 const ARQUIVOS = [
   "./",
   "./apple-touch-icon.png",
   "./assets/app-4RGTAVOU.css",
-  "./assets/app-UIJRO226.js",
+  "./assets/app-COUTHFIH.js",
   "./assets/parte-2TJERL7S.js",
   "./assets/parte-36BWMDPR.js",
   "./assets/parte-3EA55NSC.js",
   "./assets/parte-3JNUAYZM.js",
   "./assets/parte-3SKAMX62.js",
-  "./assets/parte-42CSUWCS.js",
   "./assets/parte-47ULGCVG.js",
   "./assets/parte-6FSLQS7M.js",
   "./assets/parte-ABVXXSYO.js",
@@ -27,8 +26,11 @@ const ARQUIVOS = [
   "./assets/parte-DKQUKJSJ.js",
   "./assets/parte-DQCPTFZD.js",
   "./assets/parte-DRH43ARW.js",
+  "./assets/parte-E3WVTOOM.js",
   "./assets/parte-EK7NNKLH.js",
+  "./assets/parte-EYZZGX4J.js",
   "./assets/parte-HEP3BWFK.js",
+  "./assets/parte-JCJZVDV4.js",
   "./assets/parte-JCRKKTUO.js",
   "./assets/parte-KT5UADTD.js",
   "./assets/parte-NGVWJNJV.js",
