@@ -2,6 +2,11 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'revisao.editor': 'Sugestões de escrita: espaço a mais, palavra repetida, pontuação, maiúscula no começo da frase e frase longa.',
+  'revisao.sinonimos': 'Mostra os sinônimos da palavra do cursor; clicar num deles troca a palavra.',
+  'revisao.contarPalavras': 'Páginas, palavras, caracteres, parágrafos e linhas do documento (ou do texto escolhido).',
+  'revisao.autocorrecao': 'O que o Vértice corrige ao digitar: maiúsculas, CAPS LOCK e a lista de trocas (nao por não, (c) por ©).',
+  'revisao.idioma': 'Marca o idioma do texto escolhido para o corretor, ou para não verificar a ortografia.',
   'revisao.controlar': 'Liga e desliga: com ele ligado, o que você digita e apaga fica marcado com o seu nome, para os outros aceitarem ou rejeitarem.',
   'revisao.exibir': 'Como as alterações aparecem: Marcação Simples (o texto como fica, com uma barra na margem), Todas as Marcações, Sem Marcação ou o Original.',
   'revisao.mostrarInsercoes': 'Mostra ou esconde as inserções e exclusões no texto.',
@@ -230,7 +235,7 @@ export const DESCRICAO = {
   'organizar.tras': 'Põe o item por baixo dos outros.',
   'organizar.ordenarGut': 'Ordena cada coluna pela nota GUT (gravidade x urgência x tendência).',
   'organizar.temporizador': 'Relógio para controlar o tempo da reunião.',
-  'revisao.ortografia': 'Confere a escrita do texto.',
+  'revisao.ortografia': 'Abre o Editor: liga ou desliga a ortografia do navegador (sublinhado vermelho, sugestões no botão direito) e mostra as sugestões de escrita do Vértice.',
   'revisao.travar': 'Deixa só as células que você liberar para quem preenche.',
   'exibir.congelar': 'Fixa linhas e colunas no alto e na esquerda enquanto você rola.',
   'exibir.grade': 'Mostra ou esconde as linhas da grade.',

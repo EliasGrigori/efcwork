@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -213,6 +213,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosProtecao.js').then((m) => m.acoesProtecao({ ctx })), ['dev.restringir', 'arquivo.proteger', 'protecao.aplicar', 'protecao.parar']), /* v0.6.141: Restringir Edição */
     ...noUso(() => import('./comandosRevisao.js').then((m) => m.acoesRevisao({ ctx })), [...COMENTAR_PODE, 'revisao.comentarioAnterior', 'revisao.comentarioProximo', 'revisao.mostrarComentarios']), /* v0.6.144 (0.7.5a): Revisão › Comentários */
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
+    ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),

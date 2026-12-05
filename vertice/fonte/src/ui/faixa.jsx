@@ -110,7 +110,7 @@ const FAIXAS = {
         [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], ['menu', 'niveisDoc'], '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'exibir.marcas'],
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc']]]]], janela: 'formatar.paragrafo' },
       { nome: 'Estilos', itens: [['gm', 'estilosDoc']] },
-      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', ['menu', 'selecionarDoc']]]] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção) */
+      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', ['menu', 'selecionarDoc']]]] }, { nome: 'Editor', itens: [['g', 'revisao.editor']] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção); v0.6.146: Editor, como no Word 365 */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['g', 'inserir.paginaBranco'], ['g', 'pagina.quebra']] },
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc'], ['col', ['inserir.icone', 'inserir.grafico']]] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas; v0.6.136: Ícones e Gráfico */

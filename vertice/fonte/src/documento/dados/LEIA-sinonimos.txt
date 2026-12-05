@@ -1,0 +1,12 @@
+Lista de sinônimos em português do Brasil usada pelo Vértice Docs (Revisão › Dicionário de Sinônimos).
+
+Origem: VERO - Verificador Ortográfico do LibreOffice para o português do Brasil (pt_BR), arquivo th_pt_BR.dat
+(repositório LibreOffice/dictionaries, pasta pt_BR). Autor: Raimundo Moura e equipe do projeto VERO.
+Créditos: http://pt-br.libreoffice.org/projetos/projeto-vero-verificador-ortografico/
+
+Licença do original: GNU Lesser General Public License versão 3 (LGPLv3) e Mozilla Public License (MPL), como diz o
+README_pt_BR.txt do pacote. O formato MyThes é de Kevin B. Hendricks (licença BSD, license-thes.readme).
+
+O que o Vértice mudou: só o formato. O arquivo de texto do MyThes virou JSON (cada sentido aparece uma vez; o sinônimo igual
+ao nome do sentido não se repete na lista). Nenhuma palavra foi tirada nem acrescentada. Este arquivo continua sob as mesmas
+licenças do original.

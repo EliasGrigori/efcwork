@@ -618,3 +618,30 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-painel-rev .dc-pr-acoes { display: flex; gap: 4px; justify-content: flex-end; }
 .app.cel .dc-painel-rev { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50%; }
 .app.cel .dc-painel-rev .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+/* v0.6.146 (0.7.5c): os painéis da direita (Editor e Sinônimos) e as janelas Contar Palavras, Idioma e AutoCorreção */
+.dc-painel-rev.dc-painel-dir { left: auto; right: 18px; }
+.dc-ed-bloco { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light, var(--border)); }
+.dc-ed-rodape { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--border-light, var(--border)); padding-top: 8px; }
+.dc-ed-rodape .btn svg { width: 16px; height: 16px; }
+.dc-sin-busca { display: flex; gap: 6px; }
+.dc-sin-busca input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.dc-sin-lista { display: flex; flex-wrap: wrap; gap: 4px; }
+.dc-sin-it { display: inline-flex; align-items: center; border: 1px solid var(--border-light, var(--border)); border-radius: 6px; overflow: hidden; }
+.dc-sin-pal { border: 0; background: none; color: var(--text); font: inherit; padding: 3px 8px; cursor: pointer; }
+.dc-sin-pal:hover:not(:disabled) { background: var(--primary-soft); }
+.dc-sin-ver { border: 0; border-left: 1px solid var(--border-light, var(--border)); background: none; color: var(--text-muted); padding: 3px 5px; cursor: pointer; display: grid; place-items: center; }
+.dc-sin-ver svg { width: 13px; height: 13px; }
+.dc-sin-credito { margin: 0; color: var(--text-muted); font-size: 11px; }
+.dc-contar { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dc-contar th { text-align: left; font-weight: 400; padding: 6px 4px; border-bottom: 1px solid var(--border-light, var(--border)); }
+.dc-contar td { text-align: right; padding: 6px 4px; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--border-light, var(--border)); }
+.dc-idioma-lista { width: 100%; font: inherit; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 4px; }
+.dc-auto-novo { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.dc-auto-novo input { min-width: 0; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.dc-auto-lista { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; }
+.dc-auto-lista li { display: grid; grid-template-columns: 1fr auto 1fr 30px; align-items: center; gap: 8px; padding: 2px 4px; border-bottom: 1px solid var(--border-light, var(--border)); }
+.dc-auto-por { color: var(--text-muted); font-size: 12px; }
+.app.cel .dc-sin-pal, .app.cel .dc-sin-ver { min-height: 40px; }
+.app.cel .dc-auto-lista .btn.ic { min-width: 44px; min-height: 44px; }
+.app.cel .dc-painel-rev > ul { min-height: 110px; flex: 1 1 auto; } .app.cel .dc-painel-rev > header, .app.cel .dc-painel-rev > section, .app.cel .dc-painel-rev > footer, .app.cel .dc-painel-rev > p, .app.cel .dc-painel-rev > form { flex: none; } /* no celular, pelo menos uma sugestão inteira à vista */
+.app.cel .dc-painel-rev { max-height: 62%; }

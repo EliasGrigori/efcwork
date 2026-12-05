@@ -145,6 +145,7 @@ export const MENUS_FAIXA = {
       '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },
       '-', { id: 'objetos.alinhar|ref:pagina', v: 'pagina', nome: 'Alinhar à Página' }, { id: 'objetos.alinhar|ref:margem', v: 'margem', nome: 'Alinhar à Margem' }, { id: 'objetos.alinhar|ref:objetos', v: 'objetos', nome: 'Alinhar Objetos Selecionados' }] },
   /* v0.6.145 (0.7.5b): Revisão › Controle e Alterações, como no Word */
+  idiomaDoc: { nome: 'Idioma', ic: 'n:idioma', dica: 'Idioma|O idioma do texto escolhido para o corretor, ou não verificar a ortografia.', itens: [{ id: 'revisao.idioma', nome: 'Definir Idioma de Revisão…', ic: 'n:idioma' }, { id: 'revisao.autocorrecao', nome: 'Opções de AutoCorreção…', ic: 'n:autocorrecao' }] }, /* v0.6.146 (0.7.5c) */
   mostrarMarcacaoDoc: { nome: 'Mostrar Marcação', ic: 'n:mostrarMarc', marcaLigado: true, dica: 'Mostrar Marcação|Escolha o que aparece: comentários, inserções e exclusões, formatação.', itens: ['revisao.mostrarComentarios', 'revisao.mostrarInsercoes', 'revisao.mostrarFormatacao'] },
   aceitarDoc: { direto: 'revisao.aceitar', seta: 'Mais opções de Aceitar', nome: 'Aceitar', ic: 'n:aceitar', dica: 'Aceitar|Mantém a alteração e vai para a próxima; no menu, só esta ou todas.',
     itens: ['revisao.aceitar', 'revisao.aceitarEsta', 'revisao.aceitarMostradas', 'revisao.aceitarTodas', 'revisao.aceitarTodasParar'] },
