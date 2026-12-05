@@ -4,7 +4,7 @@
    v0.6.133 (0.7.3c): a flutuante também (arrastar para mudar de lugar), as alças dos lados, a alça de girar e o modo Cortar. */
 import { NodeSelection } from 'prosemirror-state';
 import { ehImagemEditavel, tamanhoEmu } from './desenhoDoc.js';
-import { lerFigura, comRotacao, comCorte, comTamanhoPt, comPosicaoXY, cssDaFigura, estiloDaFigura } from './figura.js';
+import { lerFigura, comRotacao, comTamanhoPt, comPosicaoXY, estiloDaFigura } from './figura.js';
 
 const EMU_PT = 12700, EMU_CM = 360000, MIN_PT = 6, PX = 4 / 3;
 const CANTOS = ['nw', 'ne', 'sw', 'se'], LADOS = ['n', 's', 'e', 'w'];
@@ -53,7 +53,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     if (!ed.podeEditar() || ev.button > 0) return;
     if ((ev.ctrlKey || ev.shiftKey) && ed.alternar && !ev.target.closest('[data-alca]')) { ev.preventDefault(); ev.stopPropagation(); ed.alternar(getPos()); return; } /* v0.6.135: escolher vários */
     const h = ev.target.closest('[data-alca]'), sel = caixa.classList.contains('sel');
-    if (corte) { if (h && h.hasAttribute('data-corte')) { iniciarCorte(ev, h.getAttribute('data-corte')); } return; }
+    if (corte) { if (h && h.hasAttribute('data-corte')) { corte.iniciar(ev, h.getAttribute('data-corte')); } return; }
     if (!h && !(sel && caixa.classList.contains('dc-flutuante'))) return;
     ev.preventDefault(); ev.stopPropagation();
     const f = fig();
@@ -63,7 +63,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     try { (h || caixa).setPointerCapture(ev.pointerId); } catch { /* sem captura */ }
   });
   caixa.addEventListener('pointermove', (ev) => {
-    if (corte && corte.lado) return moverCorte(ev);
+    if (corte && corte.lado) return corte.mover(ev);
     if (!arrasto) return;
     const a = arrasto;
     if (a.tipo === 'mover') { const k = escala() / PX; caixa.style.translate = `${(ev.clientX - a.x) / k}px ${(ev.clientY - a.y) / k}px`; caixa.classList.add('movendo'); return; }
@@ -90,55 +90,21 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
   caixa.addEventListener('pointerup', soltar);
   caixa.addEventListener('pointercancel', () => { arrasto = null; caixa.style.translate = ''; img.style.width = ''; img.style.height = ''; img.style.transform = ''; if (corte) corte.lado = null; });
 
-  /* ---- Cortar: a figura inteira clarinha atrás, a parte que fica por cima e as 8 alças pretas; Enter, Esc ou Cortar de novo termina ---- */
-  function abrirCorte() {
-    if (forma) return;
-    const f = fig(), c = f.corte, FW = f.w / Math.max(0.01, 1 - c.l - c.r), FH = f.h / Math.max(0.01, 1 - c.t - c.b);
-    corte = { f, l: c.l, t: c.t, r: c.r, b: c.b, FW, FH, lado: null, cssImg: img.style.cssText, cssCaixa: caixa.style.cssText };
-    corte.tecla = (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fecharCorte(true); } };
-    doc.addEventListener('keydown', corte.tecla, true);
-    caixa.classList.add('cortando');
-    const fant = doc.createElement('img'); fant.className = 'dc-corte-fundo'; fant.src = img.src; fant.alt = ''; fant.draggable = false;
-    caixa.insertBefore(fant, img);
-    for (const a of [...CANTOS, ...LADOS]) { const h = doc.createElement('span'); h.className = 'dc-corte-alca ' + (LADOS.includes(a) ? 'lado' : 'canto'); h.setAttribute('data-alca', 'corte'); h.setAttribute('data-corte', a); caixa.appendChild(h); }
-    desenharCorte();
-  }
-  function desenharCorte() {
-    const k = corte, w = k.FW * (1 - k.l - k.r), h = k.FH * (1 - k.t - k.b);
-    const fant = caixa.querySelector('.dc-corte-fundo');
-    fant.style.cssText = `position:absolute;left:${-k.l * k.FW}pt;top:${-k.t * k.FH}pt;width:${k.FW}pt;height:${k.FH}pt;opacity:.38;pointer-events:none;max-width:none`;
-    img.style.cssText = `display:block;position:relative;${cssDaFigura({ ...k.f, corte: { l: k.l, t: k.t, r: k.r, b: k.b }, rot: 0, flipH: false, flipV: false }, w, h)}`;
-    caixa.style.width = w + 'pt'; caixa.style.height = h + 'pt';
-  }
-  function iniciarCorte(ev, lado) { ev.preventDefault(); ev.stopPropagation(); corte.lado = lado; corte.x = ev.clientX; corte.y = ev.clientY; corte.ini = { l: corte.l, t: corte.t, r: corte.r, b: corte.b }; try { ev.target.setPointerCapture(ev.pointerId); } catch { /* */ } }
-  function moverCorte(ev) {
-    const k = corte, e = escala(), dx = (ev.clientX - k.x) / e / k.FW, dy = (ev.clientY - k.y) / e / k.FH, i = k.ini, MIN = 0.02;
-    if (k.lado.includes('w')) k.l = Math.min(1 - i.r - MIN, Math.max(0, i.l + dx));
-    if (k.lado.includes('e')) k.r = Math.min(1 - i.l - MIN, Math.max(0, i.r - dx));
-    if (k.lado.includes('n')) k.t = Math.min(1 - i.b - MIN, Math.max(0, i.t + dy));
-    if (k.lado.includes('s')) k.b = Math.min(1 - i.t - MIN, Math.max(0, i.b - dy));
-    desenharCorte();
-  }
-  function fecharCorte(salvar = true) {
-    if (!corte) return;
-    const k = corte;
-    corte = null;
-    doc.removeEventListener('keydown', k.tecla, true);
-    caixa.classList.remove('cortando');
-    caixa.querySelectorAll('.dc-corte-fundo, .dc-corte-alca').forEach((x) => x.remove());
-    const c0 = k.f.corte;
-    if (!salvar || ['l', 't', 'r', 'b'].every((x) => Math.abs(k[x] - c0[x]) < 1e-4)) { img.style.cssText = k.cssImg; caixa.style.cssText = k.cssCaixa; return; }
-    let b = comCorte(node.attrs.bruto, { l: k.l, t: k.t, r: k.r, b: k.b });
-    b = comTamanhoPt(b, k.FW * (1 - k.l - k.r), k.FH * (1 - k.t - k.b));
-    if (k.f.flut) b = comPosicaoXY(b, Number(caixa.dataset.x) + (k.l - c0.l) * k.FW, Number(caixa.dataset.yf) + (k.t - c0.t) * k.FH, caixa.dataset.vf === 'folha');
-    gravar(b);
-  }
-  dom._cortar = (ligar) => { if (ligar === false || corte) fecharCorte(ligar !== false); else abrirCorte(); return !!corte; };
-  dom._cortando = () => !!corte;
+  /* ---- Cortar (v0.6.137, S1): o modo de corte fica em imagemCorte.js e carrega no primeiro clique em Cortar ---- */
+  let pedindo = false;
+  const ctxCorte = { doc, caixa, img, fig, escala, gravar, bruto: () => node.attrs.bruto, CANTOS, LADOS, aoFechar: () => { corte = null; } };
+  dom._cortar = (ligar) => {
+    if (ligar === false || corte) { if (corte) corte.fechar(ligar !== false); return false; }
+    if (forma || pedindo) return pedindo;
+    pedindo = true;
+    import('./imagemCorte.js').then((m) => { pedindo = false; if (!corte && caixa.isConnected) corte = m.abrirCorte(ctxCorte); });
+    return true;
+  };
+  dom._cortando = () => !!corte || pedindo;
   return {
     dom,
     selectNode: () => { if (ed.podeEditar()) caixa.classList.add('sel'); },
-    deselectNode: () => { if (corte) fecharCorte(true); caixa.classList.remove('sel'); },
+    deselectNode: () => { if (corte) corte.fechar(true); caixa.classList.remove('sel'); },
     stopEvent: (ev) => !!(ev.target && ev.target.closest && ((/^(pointer|mouse)/.test(ev.type) && (ev.ctrlKey || ev.shiftKey)) || (forma && ev.type === 'dblclick') || ev.target.closest('[data-alca]') || (corte && ev.target.closest('.dc-img-sel')) || (/^(pointer|mouse)/.test(ev.type) && caixa.classList.contains('sel') && caixa.classList.contains('dc-flutuante') && ev.target.closest('.dc-img-sel')))),
     ignoreMutation: () => true,
   };
