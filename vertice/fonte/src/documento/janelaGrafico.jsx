@@ -18,7 +18,7 @@ export function JanelaGrafico({ dados, G, novo, aoOk, aoFechar }) {
   const tirarC = () => nC > 2 && setGrade((x) => x.map((r) => r.slice(0, -1)));
   const ok = () => aoOk(JSON.stringify({ g, grade }));
   return (
-    <Janela titulo={novo ? 'Inserir Gráfico' : 'Editar Dados do Gráfico'} icone="n:graficoDoc" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-grafico"
+    <Janela titulo={novo ? 'Inserir Gráfico' : 'Editar Dados do Gráfico'} icone="n:grafico" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-grafico"
       rodape={<><span className="dc-nota" style={{ flex: 1 }}>Os dados vão junto no arquivo (o Word abre em Editar Dados).</span><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
       <div className="janela-c" data-janela-grafico>
         <div className="dc-graf-tipos" role="radiogroup" aria-label="Tipo de gráfico">

@@ -446,7 +446,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 
 /* v0.6.136 (0.7.3f): o gráfico na folha, a janela do Gráfico (mini planilha e prévia) e a dos Ícones */
 .dc-texto .dc-grafico svg { display: block; }
-.dc-jan-grafico { width: min(920px, calc(100vw - 24px)); }
+.rg-jan.dc-jan-grafico { width: min(920px, calc(100vw - 24px)); }
 [data-janela-grafico] > * + * { margin-top: 10px; }
 .dc-graf-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-graf-tipos button, .dc-ic-cats button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
@@ -455,14 +455,16 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-graf-grade { overflow: auto; max-height: 300px; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
 .dc-graf-lin { display: flex; }
 .dc-graf-lin input { width: 92px; min-width: 92px; height: 30px; padding: 0 6px; border: 0; border-right: 1px solid var(--border-light, var(--border)); border-bottom: 1px solid var(--border-light, var(--border)); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; box-sizing: border-box; }
-.dc-graf-lin input.cab { background: var(--surface-2, rgba(0,0,0,.035)); font-weight: 600; }
+.dc-graf-lin input.cab { background: color-mix(in srgb, var(--text) 5%, var(--surface)); font-weight: 600; }
+.dc-graf-lin input:first-child { position: sticky; left: 0; z-index: 1; } /* a coluna das categorias fica à vista ao rolar, como na planilha */
+.dc-graf-lin:first-child { position: sticky; top: 0; z-index: 2; }
 .dc-graf-lin input:focus { outline: 2px solid var(--primary, #b8892e); outline-offset: -2px; }
 .dc-graf-mais { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .dc-graf-previa { display: grid; gap: 8px; align-content: start; }
 .dc-graf-svg { background: #fff; border-radius: 8px; border: 1px solid var(--border-light, var(--border)); overflow: hidden; }
 .dc-graf-svg svg { display: block; width: 100%; height: auto; }
 .app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; } .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
-.dc-jan-icones { width: min(760px, calc(100vw - 24px)); }
+.rg-jan.dc-jan-icones { width: min(760px, calc(100vw - 24px)); }
 [data-janela-icones] > * + * { margin-top: 10px; }
 .dc-ic-topo input { width: 100%; min-height: 36px; padding: 0 12px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
 .dc-ic-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
