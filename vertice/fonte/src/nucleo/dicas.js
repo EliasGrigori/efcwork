@@ -2,6 +2,16 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'revisao.controlar': 'Liga e desliga: com ele ligado, o que você digita e apaga fica marcado com o seu nome, para os outros aceitarem ou rejeitarem.',
+  'revisao.exibir': 'Como as alterações aparecem: Marcação Simples (o texto como fica, com uma barra na margem), Todas as Marcações, Sem Marcação ou o Original.',
+  'revisao.mostrarInsercoes': 'Mostra ou esconde as inserções e exclusões no texto.',
+  'revisao.mostrarFormatacao': 'Mostra ou esconde as mudanças de formatação controladas.',
+  'revisao.painel': 'Abre a lista de todas as alterações e comentários, com quem fez, para ir até cada uma e aceitar ou rejeitar.',
+  'revisao.opcoes': 'O que mostrar, o modo de exibir e o seu nome nas alterações.',
+  'revisao.aceitar': 'Aceita a alteração do cursor e vai para a próxima; no menu, só esta ou todas.',
+  'revisao.rejeitar': 'Rejeita a alteração do cursor e vai para a próxima; no menu, só esta ou todas.',
+  'revisao.alteracaoAnterior': 'Vai para a alteração controlada de antes.',
+  'revisao.alteracaoProxima': 'Vai para a próxima alteração controlada.', /* v0.6.145 */
   'revisao.excluirComentario': 'Exclui o comentário escolhido e as respostas dele; no menu, os resolvidos ou todos do documento.', /* v0.6.144 */
   'revisao.excluirResolvidos': 'Exclui de uma vez todos os comentários já resolvidos.',
   'revisao.excluirTodos': 'Exclui todos os comentários do documento.',

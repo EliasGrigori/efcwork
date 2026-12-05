@@ -144,6 +144,12 @@ export const MENUS_FAIXA = {
     itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),
       '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },
       '-', { id: 'objetos.alinhar|ref:pagina', v: 'pagina', nome: 'Alinhar à Página' }, { id: 'objetos.alinhar|ref:margem', v: 'margem', nome: 'Alinhar à Margem' }, { id: 'objetos.alinhar|ref:objetos', v: 'objetos', nome: 'Alinhar Objetos Selecionados' }] },
+  /* v0.6.145 (0.7.5b): Revisão › Controle e Alterações, como no Word */
+  mostrarMarcacaoDoc: { nome: 'Mostrar Marcação', ic: 'n:mostrarMarc', marcaLigado: true, dica: 'Mostrar Marcação|Escolha o que aparece: comentários, inserções e exclusões, formatação.', itens: ['revisao.mostrarComentarios', 'revisao.mostrarInsercoes', 'revisao.mostrarFormatacao'] },
+  aceitarDoc: { direto: 'revisao.aceitar', seta: 'Mais opções de Aceitar', nome: 'Aceitar', ic: 'n:aceitar', dica: 'Aceitar|Mantém a alteração e vai para a próxima; no menu, só esta ou todas.',
+    itens: ['revisao.aceitar', 'revisao.aceitarEsta', 'revisao.aceitarMostradas', 'revisao.aceitarTodas', 'revisao.aceitarTodasParar'] },
+  rejeitarDoc: { direto: 'revisao.rejeitar', seta: 'Mais opções de Rejeitar', nome: 'Rejeitar', ic: 'n:rejeitar', dica: 'Rejeitar|Desfaz a alteração e vai para a próxima; no menu, só esta ou todas.',
+    itens: ['revisao.rejeitar', 'revisao.rejeitarEsta', 'revisao.rejeitarMostradas', 'revisao.rejeitarTodas', 'revisao.rejeitarTodasParar'] },
   excluirComDoc: { direto: 'revisao.excluirComentario', seta: 'Mais opções de Excluir', nome: 'Excluir', ic: 'n:excluirCom', dica: 'Excluir|Exclui o comentário escolhido; no menu, os resolvidos ou todos do documento.', /* v0.6.144 (0.7.5a) */
     itens: [{ id: 'revisao.excluirComentario', nome: 'Excluir', ic: 'n:excluirCom' }, { id: 'revisao.excluirResolvidos', nome: 'Excluir Todos os Comentários Resolvidos' }, { id: 'revisao.excluirTodos', nome: 'Excluir Todos os Comentários do Documento' }] },
   agruparObjDoc: { nome: 'Agrupar', ic: 'n:agruparObj', dica: 'Agrupar|Junta as formas e imagens escolhidas (Ctrl + clique) numa só, que move e muda de tamanho junto.',
@@ -253,6 +259,10 @@ export const NUMEROS_FAIXA = {
 };
 
 export const CAIXAS_FAIXA = {
+  /* v0.6.145 (0.7.5b): Revisão › Exibir para Revisão */
+  exibirRevDoc: { nome: 'Exibir para Revisão', cmd: 'revisao.exibir', valor: 'valor.exibirRev', largura: 150, dica: 'Exibir para Revisão|Como as alterações aparecem no texto.',
+    mostra: (v) => ({ simples: 'Marcação Simples', todas: 'Todas as Marcações', nenhuma: 'Sem Marcação', original: 'Original' }[v] || 'Marcação Simples'),
+    opcoes: () => [['simples', 'Marcação Simples'], ['todas', 'Todas as Marcações'], ['nenhuma', 'Sem Marcação'], ['original', 'Original']].map(([v, nome]) => ({ id: 'revisao.exibir|' + v, v, nome })) },
   fonteQ: { /* v0.6.57: letra do item no quadro (fontesQ.js); cada letra aparece escrita nela mesma e só é baixada ao abrir a lista */
     nome: 'Letra', cmd: 'formatar.fonteQ', valor: 'valor.fonteQ', largura: 150, dica: 'Letra|O tipo de letra do post-it, da forma ou do texto escolhido.',
     mostra: (v) => (v === null ? 'Várias' : (FONTES_Q.find((f) => f.id === (v || '')) || FONTES_Q[0]).nome.split(' · ')[0]),

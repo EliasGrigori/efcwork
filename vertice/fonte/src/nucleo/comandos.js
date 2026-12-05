@@ -22,6 +22,7 @@ const V6139 = 'v0.6.139'; /* 0.7.2f: seções diferentes */
 const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo */
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
+const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -384,7 +385,24 @@ export const COMANDOS = [
   C('dados.dinamica', 'Tabela dinâmica', 'tabela', { sin: ['pivot', 'resumo', 'agrupar'], chega: DEPOIS, mods: ['planilha'] }),
 
   C('revisao.ortografia', 'Ortografia', 'ortografia', { sin: ['corretor', 'erros de escrita'], chega: porModulo(V61, V7, null) }),
-  C('revisao.controlar', 'Controlar alterações', 'revisao', { sin: ['marcas de revisão'], chega: V7, mods: ['docx'] }),
+  C('revisao.controlar', 'Controlar Alterações', 'revisao', { sin: ['marcas de revisão', 'controlar mudanças', 'rastrear alterações'], chega: V6145, mods: ['docx'] }), /* v0.6.145 */
+  C('revisao.exibir', 'Exibir para Revisão', 'n:exibirRev', { sin: ['marcação simples', 'todas as marcações', 'sem marcação', 'original', 'ver alterações'], chega: V6145, mods: ['docx'] }), /* v0.6.145 (0.7.5b) */
+  C('revisao.mostrarInsercoes', 'Inserções e Exclusões', 'n:mostrarMarc', { sin: ['mostrar alterações', 'ver o que mudou'], chega: V6145, mods: ['docx'] }),
+  C('revisao.mostrarFormatacao', 'Formatação', 'n:mostrarMarc', { sin: ['mostrar formatação controlada'], chega: V6145, mods: ['docx'] }),
+  C('revisao.painel', 'Painel de Revisão', 'n:painelRev', { sin: ['lista de alterações', 'revisões', 'resumo das alterações'], chega: V6145, mods: ['docx'] }),
+  C('revisao.opcoes', 'Opções de Controle de Alterações', 'n:opcoesRev', { sin: ['nome de usuário', 'como mostrar alterações'], chega: V6145, mods: ['docx'] }),
+  C('revisao.aceitar', 'Aceitar e Avançar para a Próxima', 'n:aceitar', { sin: ['aceitar alteração', 'aprovar mudança'], chega: V6145, mods: ['docx'] }),
+  C('revisao.aceitarEsta', 'Aceitar Esta Alteração', 'n:aceitar', { sin: ['aceitar só esta'], chega: V6145, mods: ['docx'] }),
+  C('revisao.aceitarMostradas', 'Aceitar Todas as Alterações Mostradas', 'n:aceitar', { sin: ['aceitar as mostradas'], chega: V6145, mods: ['docx'] }),
+  C('revisao.aceitarTodas', 'Aceitar Todas as Alterações', 'n:aceitar', { sin: ['aceitar tudo', 'aprovar todas as mudanças'], chega: V6145, mods: ['docx'] }),
+  C('revisao.aceitarTodasParar', 'Aceitar Todas as Alterações e Parar o Controle', 'n:aceitar', { sin: ['aceitar tudo e desligar controle'], chega: V6145, mods: ['docx'] }),
+  C('revisao.rejeitar', 'Rejeitar e Avançar para a Próxima', 'n:rejeitar', { sin: ['rejeitar alteração', 'recusar mudança', 'desfazer alteração'], chega: V6145, mods: ['docx'] }),
+  C('revisao.rejeitarEsta', 'Rejeitar Esta Alteração', 'n:rejeitar', { sin: ['rejeitar só esta'], chega: V6145, mods: ['docx'] }),
+  C('revisao.rejeitarMostradas', 'Rejeitar Todas as Alterações Mostradas', 'n:rejeitar', { sin: ['rejeitar as mostradas'], chega: V6145, mods: ['docx'] }),
+  C('revisao.rejeitarTodas', 'Rejeitar Todas as Alterações', 'n:rejeitar', { sin: ['rejeitar tudo', 'recusar todas as mudanças'], chega: V6145, mods: ['docx'] }),
+  C('revisao.rejeitarTodasParar', 'Rejeitar Todas as Alterações e Parar o Controle', 'n:rejeitar', { sin: ['rejeitar tudo e desligar controle'], chega: V6145, mods: ['docx'] }),
+  C('revisao.alteracaoAnterior', 'Alteração Anterior', 'n:altAnterior', { sin: ['voltar alteração', 'mudança de cima'], chega: V6145, mods: ['docx'] }),
+  C('revisao.alteracaoProxima', 'Próxima Alteração', 'n:altProxima', { sin: ['seguinte alteração', 'mudança de baixo'], chega: V6145, mods: ['docx'] }),
   C('revisao.concluir', 'Concluir revisão', 'assinatura', { sin: ['nova revisão', 'mandar para aprovação'], chega: V7, mods: ['docx'], acao: 'revisao.concluir' }),
   C('revisao.comparar', 'Comparar revisões', 'comparar', { sin: ['diferença entre versões', 'o que mudou'], chega: V7, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),

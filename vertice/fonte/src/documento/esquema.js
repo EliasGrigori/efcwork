@@ -6,6 +6,7 @@ import { juntar } from './docx/lerDocx.js';
 import { familiaCss, POSICAO_K, lhTrechoCss } from './estilos.js';
 import { textoVisivel } from './docx/xmlBruto.js';
 import { tabelaParaPm, tabelaDePm, gradeDe } from './tabelaPm.js';
+import { corDoAutor } from './revisaoModo.js';
 
 /* v0.6.109: a razão da linha simples de cada fonte (o editor mede no navegador e avisa aqui) */
 let razaoLinha = null;
@@ -36,6 +37,11 @@ export const esquema = new Schema({
     /* o formato de um trecho: o rPr original (vai para o .docx) e o estilo de tela calculado dele (css) */
     formato: { attrs: { rPr: {}, css: { default: '' } }, toDOM: (m) => ['span', { 'data-rpr': m.attrs.rPr, style: m.attrs.css }, 0],
       parseDOM: [{ tag: 'span[data-rpr]', getAttrs: (d) => ({ rPr: d.getAttribute('data-rpr'), css: d.getAttribute('style') || '' }) }] },
+    /* v0.6.145 (0.7.5b): alteração controlada (<w:ins>, <w:del>). Não se estende ao digitar do lado (inclusive: false): quem marca o
+       texto novo é o Controlar Alterações. Como aparece depende do modo (classe no editor, CSS) */
+    revisao: { attrs: { t: {}, id: { default: '' }, autor: { default: '' }, data: { default: '' } }, inclusive: false,
+      toDOM: (m) => ['span', { class: 'dc-rev dc-rev-' + m.attrs.t, 'data-rev': m.attrs.t, 'data-rev-autor': m.attrs.autor, style: '--rev-cor:' + corDoAutor(m.attrs.autor), title: (m.attrs.t === 'del' ? 'Excluído por ' : 'Inserido por ') + (m.attrs.autor || 'Autor') }, 0],
+      parseDOM: [{ tag: 'span[data-rev]', getAttrs: (d) => ({ t: d.getAttribute('data-rev') === 'del' ? 'del' : 'ins', autor: d.getAttribute('data-rev-autor') || '' }) }] },
   },
 });
 
@@ -64,7 +70,7 @@ export function paraPm(corpo, s = esquema, E = null) {
     if (b.tipo !== 'p') return s.nodes.ilhaBloco.create({ bruto: b.bruto, nome: b.nome, texto: b.texto });
     /* v0.6.109: o texto da ilha é refeito do XML (documentos guardados antes ficam com a regra nova) */
     const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: textoVisivel(i.bruto) })]
-      : i.texto ? [s.text(i.texto, i.rPr ? [s.marks.formato.create({ rPr: i.rPr, css: rp ? cssDoTrecho(E.trecho(rp, i.rPr), rp) : '' })] : [])] : []));
+      : i.texto ? [s.text(i.texto, [...(i.rPr ? [s.marks.formato.create({ rPr: i.rPr, css: rp ? cssDoTrecho(E.trecho(rp, i.rPr), rp) : '' })] : []), ...(i.rev ? [s.marks.revisao.create(i.rev)] : [])])] : [])); /* v0.6.145: a alteração controlada */
     return s.nodes.paragrafo.create({ abre: b.abre, pPr: b.pPr, bruto: b.bruto, assin: b.assin }, inl);
   });
   return s.nodes.doc.create(null, blocos);
@@ -74,7 +80,7 @@ export function paraPm(corpo, s = esquema, E = null) {
 function paragrafoDePm(n) {
   const itens = [];
   n.forEach((f) => {
-    if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '' }); }
+    if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'), r = f.marks.find((x) => x.type.name === 'revisao'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '', ...(r ? { rev: { t: r.attrs.t, id: r.attrs.id, autor: r.attrs.autor, data: r.attrs.data } } : {}) }); }
     else itens.push({ tipo: 'ilha', bruto: f.attrs.bruto, nome: f.attrs.nome, texto: f.attrs.texto });
   });
   return { tipo: 'p', abre: n.attrs.abre, pPr: n.attrs.pPr, bruto: n.attrs.bruto, assin: n.attrs.assin, itens: juntar(itens) };
