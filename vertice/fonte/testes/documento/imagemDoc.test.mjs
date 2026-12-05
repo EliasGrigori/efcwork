@@ -32,7 +32,7 @@ test('o trecho do Word: alinhado com o texto, com tamanho, descrição e a liga�
   assert.deepEqual(tamanhoEmu(t), { cx: 1000000, cy: 500000 });
   assert.match(t, /<a:ext cx="1000000" cy="500000"\/>/);
   assert.match(comEmbed(b, 'rIdImg9'), /r:embed="rIdImg9"/);
-  assert.equal(ehImagemEditavel(b.replace(/wp:inline/g, 'wp:anchor')), false);
+  assert.equal(ehImagemEditavel(b.replace(/wp:inline/g, 'wp:anchor')), true); /* v0.6.133 (V133-07, aprovado em 04/12): a flutuante também é editável */
 });
 
 test('Texto Alternativo: troca a descrição; decorativa tira a descrição e põe a marca do Word 365', () => {
