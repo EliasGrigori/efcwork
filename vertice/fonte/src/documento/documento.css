@@ -645,3 +645,6 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .app.cel .dc-auto-lista .btn.ic { min-width: 44px; min-height: 44px; }
 .app.cel .dc-painel-rev > ul { min-height: 110px; flex: 1 1 auto; } .app.cel .dc-painel-rev > header, .app.cel .dc-painel-rev > section, .app.cel .dc-painel-rev > footer, .app.cel .dc-painel-rev > p, .app.cel .dc-painel-rev > form { flex: none; } /* no celular, pelo menos uma sugestão inteira à vista */
 .app.cel .dc-painel-rev { max-height: 62%; }
+/* v0.6.145/v0.6.146: com um painel aberto (PC), a folha anda para o lado e o painel fica fora dela, sem tapar o texto */
+.dc-area.com-painel-esq { padding-left: 336px; }
+.dc-area.com-painel-dir { padding-right: 340px; }
