@@ -9,7 +9,9 @@ const liga = (no) => !!no && !(no.a.val === '0' || no.a.val === 'false' || no.a.
 
 /* fontes que o Word cita e as gêmeas de mesma medida que existem no Linux e no Android */
 const GEMEAS = { Calibri: 'Carlito', Cambria: 'Caladea', Arial: 'Liberation Sans', 'Times New Roman': 'Liberation Serif', 'Courier New': 'Liberation Mono' };
-export const familiaCss = (f) => [f, GEMEAS[f], 'Liberation Sans', 'Arial', 'sans-serif'].filter(Boolean).map((x) => (/\s/.test(x) && x !== 'sans-serif' ? `"${x}"` : x)).join(', ');
+/* v0.6.143 (Grok 7): a gêmea livre que vem com o app (fontesDoc.js), só usada quando o aparelho não tem a letra nem a gêmea */
+const LIVRE = { Arial: 'EFC Arimo', Helvetica: 'EFC Arimo', 'Liberation Sans': 'EFC Arimo', 'Times New Roman': 'EFC Tinos', Times: 'EFC Tinos', 'Liberation Serif': 'EFC Tinos', Calibri: 'EFC Carlito', Carlito: 'EFC Carlito' };
+export const familiaCss = (f) => [f, GEMEAS[f], LIVRE[f], 'Liberation Sans', 'Arial', 'EFC Arimo', 'sans-serif'].filter(Boolean).map((x) => (/\s/.test(x) && x !== 'sans-serif' ? `"${x}"` : x)).join(', ');
 
 /* v0.6.109: a altura de linha de cada trecho segue a regra do parágrafo (múltiplos da linha simples da fonte do trecho, ou exata).
    O parágrafo guarda a regra em duas variáveis de CSS; o trecho de letra diferente calcula a dele com a razão da fonte. */

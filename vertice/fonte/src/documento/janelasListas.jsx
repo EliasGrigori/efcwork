@@ -153,7 +153,7 @@ export function JanelaNovaNiveis({ dados, aoOk, aoFechar }) {
         <section className="rg-cartao">
           <h3>Formato do número do nível {nv + 1}</h3>
           <label className="campo rg-campo col"><span>Estilo de número</span>
-            <select value={v.fmt} data-campo="fmt" onChange={(e) => set({ fmt: e.target.value })}>{ESTILOS_NUMERO.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            <select value={v.fmt} data-campo="fmt" onChange={(e) => { /* v0.6.143 (Grok 8): letra ou romano num nível de baixo fica só com o número dele (a), não 1.a); a caixa continua para quem quiser */ const f = e.target.value; set(nv > 0 && v.incluir && f !== 'decimal' && f !== 'decimalZero' ? { fmt: f, incluir: false } : { fmt: f }); }}>{ESTILOS_NUMERO.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
           <div className="dc-grade">
             <label className="campo rg-campo col"><span>Texto antes</span><input type="text" value={v.antes} maxLength={30} data-campo="antes" onChange={(e) => set({ antes: e.target.value.replace(/%/g, '') })} /></label>
             <label className="campo rg-campo col"><span>Texto depois</span><input type="text" value={v.depois} maxLength={30} data-campo="depois" onChange={(e) => set({ depois: e.target.value.replace(/%/g, '') })} /></label>

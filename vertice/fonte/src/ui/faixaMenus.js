@@ -138,7 +138,7 @@ export const MENUS_FAIXA = {
   rotulosGrafDoc: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
     itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
-  selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
+  selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', acende: 'editar.selecionarObjetos', marcaLigado: true, /* v0.6.143 (Grok 6): acende com o laço ligado, como no Word */ dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
     itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo', ic: 'selecionarTudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },
   alinharObjDoc: { nome: 'Alinhar', ic: 'n:alinharObj', valor: 'valor.refAlinhar', dica: 'Alinhar|Alinha a forma ou imagem na página ou na margem; com várias escolhidas (Ctrl + clique), umas com as outras.',
     itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),

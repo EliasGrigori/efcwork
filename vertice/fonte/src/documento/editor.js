@@ -42,7 +42,7 @@ import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130
 import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temParesImpares, kindDaFolha } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
-import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao } from './secoes.js';
+import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao, guardaSecaoFinal } from './secoes.js';
 import { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.139 (0.7.2f): Vincular ao Anterior */
 import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
 const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
@@ -351,7 +351,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m))],
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal],
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -384,7 +384,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     dispatchTransaction(tr) {
       const novo = view.state.apply(tr);
       view.updateState(novo);
-      if (tr.docChanged) contar(novo.doc);
+      if (tr.docChanged) { contar(novo.doc); ctx.fora = false; } /* v0.6.143: a última mudança voltou a ser no texto */
       informar();
       if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(gravar, 400); }
     },
@@ -397,7 +397,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const porPartesDoc = (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); };
   ctx.porMidia = (p) => porPartesDoc(p); /* v0.6.140: a imagem do controle de imagem */
   ctx.graficoDoc = criarGraficos({ view, esquema, partes: () => partes, porPartes: porPartesDoc, podeEditar, aviso: (m) => aoAviso && aoAviso(m), largura: () => largura });
-  ctx.iconesDoc = async (nomes) => { if (!podeEditar() || !nomes.length) return false; const I = await import('./iconesInserir.js'); let id = 0; view.state.doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); }); const r = await I.trechosDosIcones(partes, nomes, () => ++id); porPartesDoc(r.partes); const nos = r.trechos.map((b) => esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' })); let tr = view.state.tr; for (const n of nos.reverse()) tr = tr.replaceSelectionWith(n, false); view.dispatch(tr.scrollIntoView()); view.focus(); return true; };
+  ctx.iconesDoc = async (nomes) => { if (!podeEditar() || !nomes.length) return false; const I = await import('./iconesInserir.js'); let id = 0; view.state.doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); }); const r = await I.trechosDosIcones(partes, nomes, () => ++id); porPartesDoc(r.partes); const nos = r.trechos.map((b) => esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' })); let tr = view.state.tr; if (tr.selection.node) tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(tr.selection.to))); for (const n of nos.reverse()) tr = tr.replaceSelectionWith(n, false); view.dispatch(tr.scrollIntoView()); view.focus(); return true; };
   /* v0.6.134 (0.7.3d): Formas e Caixa de Texto */
   ctx.formaDoc = criarFormas({ view, esquema, podeEditar, aviso: (m) => aoAviso && aoAviso(m), papel: () => alvo.parentElement, largura: () => largura, editandoCabecalho: () => !!edicao, editarTexto: (pos) => editarTextoForma(pos) });
   const multi = () => chaveMulti.getState(view.state) || [];
@@ -725,7 +725,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     partes: () => partes,
     estatisticas,
     /** v0.6.110: troca partes sem mexer no texto (Propriedades) e grava já, com o nome do passo no desfazer */
-    gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; },
+    gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); ctx.fora = true; return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
     objetos: ctx.objetos, /* v0.6.135: o Painel de Seleção */

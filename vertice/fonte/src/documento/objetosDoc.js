@@ -70,12 +70,32 @@ export function desagrupar(bruto, { proximoId }) {
     const xml = m[0], t = parte(xml, /<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/), v = (re) => Number((re.exec(t) || [])[1] || 0);
     const x = gx + ((v(/<a:off x="(-?\d+)"/) - chX) * kx) / EMU, y = gy.y + ((v(/<a:off [^>]*y="(-?\d+)"/) - chY) * ky) / EMU;
     const w = (v(/<a:ext cx="(\d+)"/) * kx) / EMU, h = (v(/<a:ext [^>]*cy="(\d+)"/) * ky) / EMU;
-    const novoXf = (orig) => `<a:xfrm${(/<a:xfrm\b([^>]*)>/.exec(orig) || ['', ''])[1]}><a:off x="0" y="0"/><a:ext cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"/></a:xfrm>`;
+    /* v0.6.143 (Grok 5): o grupo girado (ou espelhado) passa o giro para cada um, em volta do centro do grupo, como no Word */
+    const at0 = (/<a:xfrm\b([^>]*)>/.exec(t) || ['', ''])[1];
+    const giro = girarNoGrupo(g, gx, gy.y, { x, y, w, h }, { rot: v(/\brot="(-?\d+)"/), flipH: /flipH="1"/.test(at0), flipV: /flipV="1"/.test(at0) });
+    const novoXf = () => `<a:xfrm${giro.at(at0)}><a:off x="0" y="0"/><a:ext cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"/></a:xfrm>`;
     const conteudo = xml.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/, novoXf(t));
     const id = proximoId(), forma = /^<wps:wsp/.test(xml);
-    out.push(ancora({ conteudo, uri: forma ? NS.wps : 'http://schemas.openxmlformats.org/drawingml/2006/picture', requer: forma ? 'wps' : null, x, y: deFolha ? gy.y + (y - gy.y) : y, w, h, z: (g.z || 251659264) + out.length, id, nome: `${forma ? 'Forma' : 'Imagem'} ${id}`, quebra: quebraDe(bruto), atras: g.atras, deFolha }));
+    out.push(ancora({ conteudo, uri: forma ? NS.wps : 'http://schemas.openxmlformats.org/drawingml/2006/picture', requer: forma ? 'wps' : null, x: giro.x, y: giro.y, w, h, z: (g.z || 251659264) + out.length, id, nome: `${forma ? 'Forma' : 'Imagem'} ${id}`, quebra: quebraDe(bruto), atras: g.atras, deFolha }));
   }
   return out;
+}
+
+/** o lugar e o giro de um objeto que sai do grupo girado: { x, y, at(atributos do a:xfrm do filho) } */
+export function girarNoGrupo(g, gx, gy, o, c) {
+  const rg = g.rot || 0;
+  if (!rg && !g.flipH && !g.flipV) return { x: o.x, y: o.y, at: (a) => a };
+  const Cx = gx + g.w / 2, Cy = gy + g.h / 2;
+  let px = o.x + o.w / 2, py = o.y + o.h / 2;
+  if (g.flipH) px = 2 * Cx - px;
+  if (g.flipV) py = 2 * Cy - py;
+  const t = (rg * Math.PI) / 180, dx = px - Cx, dy = py - Cy;
+  px = Cx + dx * Math.cos(t) - dy * Math.sin(t); py = Cy + dx * Math.sin(t) + dy * Math.cos(t);
+  const espelho = !!g.flipH !== !!g.flipV;
+  const rot = (((espelho ? -c.rot / 60000 : c.rot / 60000) + rg) % 360 + 360) % 360;
+  const fH = !!c.flipH !== !!g.flipH, fV = !!c.flipV !== !!g.flipV;
+  const at = (a) => a.replace(/\s(rot|flipH|flipV)="[^"]*"/g, '') + (Math.round(rot * 60000) ? ` rot="${Math.round(rot * 60000)}"` : '') + (fH ? ' flipH="1"' : '') + (fV ? ' flipV="1"' : '');
+  return { x: px - o.w / 2, y: py - o.h / 2, at };
 }
 
 /* ---- Alinhar e Distribuir: pelos lugares na tela (o quadro de cada um continua o dele) ---- */

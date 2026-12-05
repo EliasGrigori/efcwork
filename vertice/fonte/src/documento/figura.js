@@ -81,7 +81,15 @@ export function yDaFigura(f) {
 }
 
 /** o CSS da figura: tamanho, corte, cores, borda, forma, sombra, girar e espelhar */
-export function cssDaFigura(f, w = f.w, h = f.h, semGiro = false) {
+/** v0.6.143 (Grok 10): a borda fica fora dos filtros (Tons de Cinza, Transparência): o Word não muda a cor da borda */
+export const bordaAparte = (f) => !!(f && f.borda && (f.cinza || f.pb || f.desbotado || f.brilho || f.contraste || f.alfa < 1));
+export function cssBorda(f, w = f.w, h = f.h) {
+  if (!f.borda) return '';
+  const e = Math.max(0.25, f.borda.w), estilo = f.borda.dupla ? 'double' : { dash: 'dashed', lgDash: 'dashed', sysDash: 'dashed', dot: 'dotted', sysDot: 'dotted', dashDot: 'dashed', lgDashDot: 'dashed' }[f.borda.traco] || 'solid';
+  const raio = f.forma === 'ellipse' ? ';border-radius:50%' : f.forma === 'roundRect' ? `;border-radius:${(Math.min(w, h) * 0.1667).toFixed(2)}pt` : '';
+  return `outline:${f.borda.dupla ? Math.max(e, 3) : e}pt ${estilo} ${f.borda.cor};outline-offset:${-(f.borda.dupla ? Math.max(e, 3) : e) / 2}pt${raio}`;
+}
+export function cssDaFigura(f, w = f.w, h = f.h, semGiro = false, semBorda = false) {
   const c = f.corte, partes = [`width:${w}pt`, `height:${h}pt`];
   if (c.l || c.t || c.r || c.b) partes.push(`object-fit:fill;object-view-box:inset(${c.t * 100}% ${c.r * 100}% ${c.b * 100}% ${c.l * 100}%)`);
   const filtro = [];
@@ -96,10 +104,7 @@ export function cssDaFigura(f, w = f.w, h = f.h, semGiro = false) {
   if (f.alfa < 1) partes.push(`opacity:${f.alfa.toFixed(3)}`);
   if (f.forma === 'ellipse') partes.push('border-radius:50%');
   else if (f.forma === 'roundRect') partes.push(`border-radius:${(Math.min(w, h) * 0.1667).toFixed(2)}pt`);
-  if (f.borda) {
-    const e = Math.max(0.25, f.borda.w), estilo = f.borda.dupla ? 'double' : { dash: 'dashed', lgDash: 'dashed', sysDash: 'dashed', dot: 'dotted', sysDot: 'dotted', dashDot: 'dashed', lgDashDot: 'dashed' }[f.borda.traco] || 'solid';
-    partes.push(`outline:${f.borda.dupla ? Math.max(e, 3) : e}pt ${estilo} ${f.borda.cor};outline-offset:${-(f.borda.dupla ? Math.max(e, 3) : e) / 2}pt`);
-  }
+  if (f.borda && !semBorda) partes.push(cssBorda(f, w, h).replace(/;border-radius:[^;]*$/, ''));
   if (f.sombra) partes.push('box-shadow:2pt 3pt 6pt rgba(0,0,0,.35)');
   const tr = [];
   if (f.rot && !semGiro) tr.push(`rotate(${f.rot}deg)`);

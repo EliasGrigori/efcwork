@@ -57,7 +57,9 @@
 .ribbon[data-aperto] .rb-g { padding-left: 3px; padding-right: 3px; }
 .ribbon[data-aperto]:not([data-estilo=E]) { gap: 1px; }
 .ribbon[data-aperto] .rb-div { margin: 0 1px; background: transparent; }
-.ribbon[data-aperto] .rbs.rb-abre .rb-seta { display: none; }
+/* v0.6.143 (Grok 16): apertada mas ainda com o nome, a setinha fica (menor); antes sumia e o botão de menu parecia um botão comum */
+.ribbon[data-aperto] .rbs.rb-abre .rb-seta { width: 9px; height: 9px; margin-left: 1px; flex: none; }
+.ribbon[data-aperto="2"] .rb-g[data-ultimo] .rb-col .rbs.rb-abre .rb-seta, .ribbon[data-aperto="3"] .rb-col .rbs.rb-abre .rb-seta { display: none; }
 
 /* parte 2: mais dois degraus de aperto antes do "Mais" (o Excel faz igual: primeiro encolhe os botões da ponta direita).
    2 = os botões de coluna do último grupo ficam só com o ícone; 3 = os de todas as colunas */

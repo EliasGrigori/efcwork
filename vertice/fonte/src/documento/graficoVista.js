@@ -27,7 +27,8 @@ export function criarGraficos(ed) {
     else {
       const w = Math.min(ed.largura(), 425), h = Math.round(w * 0.6);
       const no = ed.esquema.nodes.ilhaInline.create({ bruto: M.trechoGrafico({ rId: r.rId, cx: Math.round(w * 12700), cy: Math.round(h * 12700), id: proximoId() }), nome: 'w:r', texto: '' });
-      tr = v.state.tr.replaceSelectionWith(no, false);
+      tr = v.state.tr; if (tr.selection.node) tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(tr.selection.to))); /* v0.6.143 (Grok 1) */
+      tr = tr.replaceSelectionWith(no, false);
       pos = tr.selection.from - no.nodeSize;
     }
     if (tr.doc.nodeAt(pos)) tr = tr.setSelection(NodeSelection.create(tr.doc, pos));

@@ -22,7 +22,8 @@ export function acoesControles({ ctx, fazer, st }) {
     const { $from } = st().selection;
     if ($from.parent.type.name !== 'paragrafo') return aviso('O controle vai num parágrafo do texto.');
     const n = ilhaDe(C.novoControle(tipo, { titulo: '' }), false);
-    const tr = st().tr.replaceSelectionWith(n, false).setMeta('controle', true);
+    const t0 = st().tr; if (t0.selection.node) t0.setSelection(t0.selection.constructor.near(t0.doc.resolve(t0.selection.to))); /* v0.6.143 (Grok 1) */
+    const tr = t0.replaceSelectionWith(n, false).setMeta('controle', true);
     const pos = tr.selection.from - 1;
     return fazer(tr.setSelection(NodeSelection.create(tr.doc, pos)).scrollIntoView());
   };
@@ -71,7 +72,10 @@ export function acoesControles({ ctx, fazer, st }) {
       const o = json(v); if (!o || !o.b64) return false;
       const r = comMidiaDoc(ctx.partes(), o.b64, o.ext === 'png' ? 'png' : 'jpeg');
       let id = 0; st().doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); });
-      const { cx, cy } = ajustar(o.w, o.h, Math.min(ctx.largura(), 200));
+      /* v0.6.143 (Grok 12): a foto cabe no quadro do controle, como no Word (o tamanho da foto que já estava; sem foto, 3,8 × 3,8 cm) */
+      const atual = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec((st().doc.nodeAt(o.pos) || { attrs: {} }).attrs.bruto || '');
+      const caixaW = atual ? +atual[1] / 12700 : 108, caixaH = atual ? +atual[2] / 12700 : 108, k = Math.min(caixaW / Math.max(1, o.w * 0.75), caixaH / Math.max(1, o.h * 0.75));
+      const { cx, cy } = ajustar(o.w * k, o.h * k, Math.min(ctx.largura(), caixaW));
       if (ctx.porMidia) ctx.porMidia(r.partes); else ctx.mudarPartes(() => r.partes);
       return mudarControle(o.pos, (b) => C.comImagem(b, trechoImagem({ rId: r.rId, cx, cy, id: id + 1, nome: o.nome || 'Imagem' })), 'Imagem do controle');
     },

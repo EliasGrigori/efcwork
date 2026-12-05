@@ -53,7 +53,7 @@ export function PainelControle({ dados, aoOk, aoFechar }) {
           <input type="text" value={t} data-campo={'item' + i} onChange={(e) => setItens((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
           {itens.length > 1 && <button type="button" className="btn sm ic" aria-label={`Tirar o item ${i + 1}`} data-tirar={i} onClick={() => setItens((l) => l.filter((_, j) => j !== i))}>×</button>}
         </div>))}
-      <div className="dc-ccp-acoes"><button type="button" className="btn sm" data-mais-item onClick={() => setItens((l) => [...l, ''])}>+ Item</button><button type="button" className="btn sm primary" data-janela-ok onClick={() => ok('itens', itens)}>OK</button></div>
+      <div className="dc-ccp-acoes"><button type="button" className="btn sm" data-mais-item onClick={() => setItens((l) => [...l, l.length ? l[l.length - 1] : ''])} data-dica="Mais um item|Repete o último item, como no Word (depois é só mudar o texto).">+ Item</button><button type="button" className="btn sm primary" data-janela-ok onClick={() => ok('itens', itens)}>OK</button></div>
     </>);
   } else if (d.tipo === 'galeria') {
     corpo = <div className="dc-ccp-lista">{(d.blocos || []).map((b) => <button key={b.id} type="button" className="dc-ccp-item" data-item={b.id} onClick={() => ok('bloco', b.id)}>{b.nome}</button>)}</div>;
