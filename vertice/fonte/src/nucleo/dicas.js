@@ -2,6 +2,11 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'pagina.quebraColuna': 'O texto depois do cursor começa no alto da coluna seguinte (da última coluna, na página seguinte).',
+  'pagina.quebraTexto': 'Separa o texto em volta de uma imagem: o que vem depois começa abaixo da imagem.',
+  'pagina.quebraSecao': 'Começa uma seção nova: na página seguinte, na mesma página, ou na próxima página par ou ímpar. Cada seção pode ter suas colunas.',
+  'pagina.colunas': 'Divide o texto da seção em colunas, como num jornal: uma, duas, três, ou uma estreita e uma larga.',
+  'pagina.maisColunas': 'Escolha o número de colunas, a largura e o espaço de cada uma, e se vai uma linha entre elas.',
   'inserir.icone': 'Põe desenhos simples prontos (segurança, qualidade, campo, setas e mais), que você pode pintar e mudar de tamanho.',
   'objetos.painel': 'Lista as imagens, formas e gráficos da página: escolher, renomear, ocultar e mudar a ordem.',
   /* v0.6.108: Documento (parágrafo, página e listas) */
@@ -396,7 +401,7 @@ export const ATALHOS = {
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
     'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',
     'formatar.aumentarFonte': 'Ctrl+Shift+>', 'formatar.diminuirFonte': 'Ctrl+Shift+<', 'formatar.subscrito': 'Ctrl+=', 'formatar.sobrescrito': 'Ctrl+Shift++',
-    'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'arquivo.imprimir': 'Ctrl+P',
+    'formatar.maisRecuo': 'Tab', 'formatar.menosRecuo': 'Shift+Tab', 'pagina.quebra': 'Ctrl+Enter', 'pagina.quebraColuna': 'Ctrl+Shift+Enter', 'arquivo.imprimir': 'Ctrl+P',
     'editar.localizar': 'Ctrl+L', 'editar.substituir': 'Ctrl+U', 'editar.colarTexto': 'Ctrl+Shift+V', 'editar.selecionarTudo': 'Ctrl+A', 'formatar.caixa': 'Shift+F3', 'exibir.marcas': 'Ctrl+Shift+*',
     'inserir.tabela': undefined, /* v0.6.113: o Ctrl+Alt+T é da Planilha */
   },

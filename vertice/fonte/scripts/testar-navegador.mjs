@@ -19,7 +19,12 @@ const FILTRO = process.env.FILTRO || '';
 /* v0.6.95: caso que depende de algo que o servidor não tem (as versões antigas em /v020/) fica PULADO, e não FALHA */
 class Pulado extends Error {}
 const TEM_V020 = await fetch(BASE + 'v020/').then((r) => r.ok).catch(() => false);
+/* v0.6.138: DE e ATE (números dos casos, a partir de 1) para rodar em duas partes à vista (o limite de um comando é 10 min) */
+const DE = Number(process.env.DE || 0), ATE = Number(process.env.ATE || 1e9);
+let numCaso = 0;
 async function caso(nome, fn) {
+  numCaso++;
+  if (numCaso < DE || numCaso > ATE) return;
   if (FILTRO && !FILTRO.split('|').some((f) => nome.includes(f))) return;
   atual = nome;
   try {

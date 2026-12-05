@@ -10,6 +10,8 @@ import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
 import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
+import { acoesSecoes, porColunas, apagarSecao, qualColuna } from './comandosSecoes.js'; /* v0.6.138 (0.7.2e) */
+import { emTodasAsSecoes, ehQuebraColuna } from './secoes.js';
 import { criarBusca } from './buscaDoc.js';
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
@@ -94,7 +96,7 @@ export function criarComandos(ctx) {
     if (!s) return false;
     const novo = F.sectCom(s.node.attrs.bruto, mudar);
     if (novo === s.node.attrs.bruto) return true;
-    return fazer(st().tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+    return fazer(emTodasAsSecoes(st().tr, st().doc, (b) => F.sectCom(b, mudar))); /* v0.6.138: todas as seções juntas (por seção na v0.6.139) */
   }
   /* "Continuar da lista anterior": o item passa para a lista do item de cima que tem o mesmo tipo */
   function continuarAnterior() {
@@ -196,6 +198,7 @@ export function criarComandos(ctx) {
     return true;
   }
   const ACOES = {
+    ...acoesSecoes({ ctx, fazer, st }), /* v0.6.138: Quebras e Colunas */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
@@ -657,6 +660,7 @@ export function criarComandos(ctx) {
       case 'valor.estiloDoc': return e.estilo || '';
       case 'valor.espacamento': return e.espacamento;
       case 'valor.margensDoc': return pg.margens;
+      case 'valor.colunasDoc': return qualColuna(st(), Math.round(ctx.largura() * 20));
       case 'valor.orientacaoDoc': return pg.orientacao;
       case 'valor.papelDoc': return pg.papel;
       case 'valor.corFonte': return e.cor;
@@ -686,7 +690,7 @@ export function criarComandos(ctx) {
     'Mod-Space': () => (ctx.view.editable && trechos(F.SEM_FORMATO()), true),
     'Shift-Mod-Space': em('inserir.simbolo', '\u00A0'), 'Shift-Mod--': em('inserir.simbolo', '\u2011'), 'Shift-Mod-_': em('inserir.simbolo', '\u2011'), /* v0.6.132: espaço e hífen não separáveis, como no Word */
     'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
-    'Mod-Enter': em('pagina.quebra'),
+    'Mod-Enter': em('pagina.quebra'), 'Shift-Mod-Enter': em('pagina.quebraColuna'), /* v0.6.138: quebra de coluna, como no Word */
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },
     /* v0.6.110: F4 repete; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word) */
     F4: () => repetir(),
@@ -711,10 +715,10 @@ export function criarComandos(ctx) {
   const apagarQuebra = (s, d) => {
     if (!noComeco()) return false;
     const $f = s.selection.$from, antes = s.doc.resolve($f.before()).nodeBefore;
-    if (!antes || antes.type.name !== 'paragrafo' || !F.ehQuebra(antes.lastChild)) return false;
+    if (!antes || antes.type.name !== 'paragrafo' || !(F.ehQuebra(antes.lastChild) || ehQuebraColuna(antes.lastChild))) return false;
     const fim = $f.before() - 1;
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar, desenhar };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d) || apagarSecao(s, d, noComeco), porColunas: (o) => porColunas(ctx, fazer, st, o), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar, desenhar };
 }

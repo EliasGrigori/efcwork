@@ -41,6 +41,9 @@ import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130
 import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temParesImpares, kindDaFolha } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
+import { infoSecoes, paginarSecoes, planoDoFluxo } from './colunas.js'; /* v0.6.138 (0.7.2e): seções e colunas */
+import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO } from './secoes.js';
+const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
 export const VAO = 18; /* pt entre uma folha e outra na tela */
 
@@ -149,17 +152,29 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const s = sectPos(pmDoc), sb = s ? s.node.attrs.bruto : '';
     if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
-    let medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yRelAtual });
+    /* v0.6.138 (0.7.2e): com seções ou colunas, o motor de colunas (colunas.js); o bloco é medido na largura da coluna dele */
+    const SI = infoSecoes(corpo.blocos, largura, SEC), larg = new Map();
+    const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
+    const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, regras)]; };
+    let [medidas, folhas] = rodar(yRelAtual);
+    if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
+      for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
+        let mudou = false;
+        folhas.forEach((fl) => fl.forEach((p) => { if (p.de === 0 && Math.abs(larguraDe(p.bloco) - p.w) > 0.5) { larg.set(p.bloco, p.w); mudou = true; } }));
+        if (!mudou) break;
+        [medidas, folhas] = rodar(yRelAtual);
+      }
+    }
     if (cacheMedidas.size > 4000) cacheMedidas.clear();
-    let folhas = paginar(medidas, alturaCorpo, regras);
     /* v0.6.133 (0.7.3c): imagem presa à folha (ou à margem): o alto dela vira distância do parágrafo da âncora; se mudou e a imagem
        empurra o texto (Quadrado, Comprimido, Através, Superior e Inferior), mede de novo uma vez */
     const yRel = yRelDasFolhas(corpo, folhas);
     if (!mesmoMapa(yRel, yRelAtual)) {
       const empurra = [...yRel.keys()].some((k) => /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
       yRelAtual = yRel;
-      if (empurra) { medidas = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel }); folhas = paginar(medidas, alturaCorpo, regras); }
+      if (empurra) [medidas, folhas] = rodar(yRel);
     }
+    const F = SI.multi ? planoDoFluxo(folhas, medidas, { alturaPag: pag.altura, vaoFolhas: VAO }) : null; /* v0.6.138: o lugar de cada pedaço na coluna */
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
     const decos = [];
     /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
@@ -169,8 +184,14 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       fl.forEach((pedaco, j) => {
         const m = porBloco.get(pedaco.bloco), alvoPm = posBloco[pedaco.bloco];
         if (!alvoPm) return;
+        const pl = F && F.de(k, j);
+        if (pedaco.de > 0 && pl && pl.cauda && m.tipo === 'p') { /* v0.6.138: o resto do parágrafo que passou para outra coluna */
+          const lin = (t) => { const c = doc.createElement('div'); c.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`; c.appendChild(m.el); doc.body.appendChild(c); try { return posDaLinha(doc, m.el, t); } finally { c.remove(); } }; /* o bloco medido fica fora da página: mede no lugar */
+          const a = alvoPm.pos + 1 + lin(m.linhas[pedaco.de].topo), b = pedaco.ate < m.linhas.length ? alvoPm.pos + 1 + lin(m.linhas[pedaco.ate].topo) : alvoPm.pos + alvoPm.n.nodeSize - 1;
+          if (b > a) decos.push(Decoration.inline(a, b, { style: `position:relative;left:${pl.dx}pt;top:${pl.dy}pt`, class: 'dc-cauda' }));
+        }
         if (pedaco.de === 0) {
-          const attrs = { style: `margin-top:${pedaco.vao}pt` };
+          const attrs = { style: `margin-top:${pl ? pl.mt : pedaco.vao}pt` };
           if (m.tipo === 'p') {
             const f = m.f, r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
             const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
@@ -188,14 +209,18 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           }
           /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
           if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }
+          if (pl) attrs.style += `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; /* v0.6.138: a coluna */
+          const sc = m.tipo === 'p' && sectDoPPr(corpo.blocos[pedaco.bloco].pPr), seg = sc && SI.secoes[(SI.secaoDe[pedaco.bloco] ?? 0) + 1];
+          if (seg) attrs['data-secao'] = NOME_SECAO[seg.tipo] || 'Próxima Página'; /* a marca da quebra de seção (com o ¶ ligado) */
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
         }
         /* fim da folha: o vão que leva a próxima linha para o alto da folha seguinte */
         const ultimo = j === fl.length - 1 && k < folhas.length - 1;
         if (!ultimo) return;
         const alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
-        const vao = pag.altura + VAO - (pedaco.y + alto) - topo;
-        const prox = folhas[k + 1][0];
+        const vao = F ? (F.vaoFim.get(k) || 0) - topo : pag.altura + VAO - (pedaco.y + alto) - topo;
+        const prox = (folhas.slice(k + 1).find((x) => x.length) || [])[0]; /* v0.6.138: pula a folha em branco (seção na página par ou ímpar) */
+        if (!prox) return;
         const el = doc.createElement('div');
         el.className = 'dc-vao'; el.setAttribute('contenteditable', 'false'); el.style.height = vao + topo + 'pt';
         if (prox.bloco === pedaco.bloco && m.tipo === 'p') {
@@ -215,7 +240,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     });
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
-    ultimoResultado = { folhas, n: folhas.length, medidas };
+    ultimoResultado = { folhas, n: folhas.length, medidas, linhas: folhas.linhas || [] };
     return DecorationSet.create(pmDoc, decos);
   }
   /* v0.6.135 (0.7.3e): vários objetos escolhidos juntos (Ctrl ou Shift + clique, ou o laço do Selecionar Objetos) */
@@ -270,7 +295,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
       if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
       if (ehQuebra(node)) s.classList.add('dc-quebra');
-      if (node.attrs.texto === '\n') s.classList.add('dc-br');
+      if (/<w:br\b[^>]*w:type="column"/.test(node.attrs.bruto)) s.classList.add('dc-quebra', 'dc-quebra-col'); /* v0.6.138 */
+      if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(node.attrs.bruto)) { s.className = 'dc-ilha-i dc-br dc-br-texto'; s.textContent = ''; s.style.cssText = 'display:block;clear:both;height:0'; } /* a mesma da medida */
+      else if (node.attrs.texto === '\n') s.classList.add('dc-br');
       return { dom: s, ignoreMutation: () => true };
     },
   };
@@ -306,7 +333,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -595,6 +622,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     view,
     geometria,
     folhas: () => ultimoResultado.n,
+    linhasDaFolha: (k) => (ultimoResultado.linhas || [])[k] || [], /* v0.6.138: as linhas entre as colunas da folha k */
     /** o corpo mudou por fora (desfazer do app, outra aba): troca o documento sem perder o lugar */
     trocar(corpo, novasPartes) {
       /* v0.6.129: o app guarda uma cópia das partes (outro objeto, mesmo conteúdo): se nada mudou de verdade, não refaz o editor
@@ -627,6 +655,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porTabela: (c, l) => cmds.porTabela(c, l), /* v0.6.113 */
     porDividir: (c, l) => cmds.porDividir(c, l), /* v0.6.115 */
     porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
+    porColunas: (o) => cmds.porColunas(o), /* v0.6.138: a janela Mais Colunas */
     ligado: (id) => cmds.ligado(id),
     destruir() { clearTimeout(espera); if (edicao) fecharCabecalho(false); view.destroy(); },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
@@ -655,7 +684,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           if (!m) continue;
           const alto = m.linhas.slice(ped.de, ped.ate).reduce((t, l) => t + l.altura, 0);
           const inteiro = ped.de === 0 && ped.ate >= m.linhas.length && m.el.querySelector('.dc-ancora > *'); /* v0.6.121 (S1): a caixa flutuante passa da linha do parágrafo: não recorta */
-          const pedaco = caixa(`position:absolute;left:0;top:${ped.y}pt;width:${largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`);
+          const pedaco = caixa(`position:absolute;left:${ped.x || 0}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
           const el = m.el.cloneNode(true);
           el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
           pedaco.appendChild(el);
@@ -666,6 +695,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
             c2.appendChild(t2); corpo.appendChild(c2);
           }
         }
+        for (const ln of ultimoResultado.linhas[k] || []) corpo.appendChild(caixa(`position:absolute;left:${ln.x}pt;top:${ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`)); /* v0.6.138: linha entre colunas */
         const marca = desenharMarca(doc, marcas[kindDa(k)], pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
         if (marca) pg.appendChild(marca);
         pg.append(c, r, corpo);

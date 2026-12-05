@@ -17,6 +17,7 @@ const V618 = 'v0.6.118'; /* 0.7.1c: Tamanho da Célula e Repetir Cabeçalho */
 const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da Célula, AutoAjuste */
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
 const V6136 = 'v0.6.136'; /* 0.7.3f: Gráfico e Ícones */
+const V6138 = 'v0.6.138'; /* 0.7.2e: Quebras e Colunas */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -411,6 +412,11 @@ export const COMANDOS = [
   C('pagina.orientacao', 'Orientação da página', 'orientacao', { sin: ['retrato', 'paisagem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.margens', 'Margens', 'margens', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebra', 'Quebra de página', 'quebrapag', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.quebraColuna', 'Quebra de Coluna', 'n:quebraCol', { sin: ['coluna seguinte', 'pular coluna'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.quebraTexto', 'Quebra Automática de Texto', 'n:quebraTxtAuto', { sin: ['passar para baixo da imagem', 'quebra de linha da imagem'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.quebraSecao', 'Quebra de Seção', 'n:quebraSecao', { sin: ['seção nova', 'próxima página', 'contínua', 'página par', 'página ímpar'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.colunas', 'Colunas', 'n:colunas', { sin: ['duas colunas', 'três colunas', 'texto em colunas', 'jornal'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
+  C('pagina.maisColunas', 'Mais Colunas…', 'n:colunas', { sin: ['linha entre colunas', 'largura da coluna', 'espaçamento entre colunas'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.cabecalho', 'Cabeçalho do POP', 'cabecalho', { sin: ['código', 'revisão', 'elaborado por'], chega: V7, mods: ['docx'] }),
   C('pagina.sumario', 'Sumário', 'sumario', { sin: ['índice'], chega: V7, mods: ['docx'] }),
 

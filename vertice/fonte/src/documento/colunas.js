@@ -1,0 +1,191 @@
+/* Vértice Docs · Documento (v0.6.138, 0.7.2e): reparte o texto em folhas COM seções e colunas, como o Word.
+   É o mesmo paginar() de paginar.js (as mesmas regras de espaço, "manter com o próximo", linhas órfãs e viúvas), só que o lugar
+   onde o texto cai deixou de ser "a folha" e passou a ser "a coluna da folha":
+   - a seção começa numa folha nova (Próxima Página), na mesma folha (Contínua) ou na próxima folha par ou ímpar (com uma folha
+     em branco no meio, quando precisa, como o Word);
+   - antes de uma seção Contínua, as colunas da seção de cima ficam do mesmo tamanho (o Word "equilibra" as colunas);
+   - a quebra de coluna leva o que vem depois para o alto da coluna seguinte (da última coluna, para a folha seguinte);
+   - na tela (editor), cada bloco é posto na coluna dele por um deslocamento: o texto continua um só, em sequência.
+   Documento de uma seção e uma coluna continua no paginar() de sempre (o editor só usa este quando precisa). */
+
+/** cada pedaço: { bloco, de, ate, y, vao, col, x, w, sec, reg }. info: { secaoDe: [], secoes: [{ tipo, cols: { num, x, w, linha } }] } */
+export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
+  const { somar = false, modo = 15, viuvasPadrao = true, inicio = 1 } = opcoes;
+  const { secaoDe, secoes } = info;
+  const folhas = [[]], regioes = [];
+  let y = 0, ant = null, quebrou = false, c = 0, topoReg = 0, sAt = -1, reg = -1;
+  const folha = () => folhas[folhas.length - 1];
+  const cols = () => (secoes[sAt] || secoes[0]).cols;
+  const abrirRegiao = () => { reg = regioes.length; regioes.push({ k: folhas.length - 1, sec: sAt, topo: topoReg, idx: folha().length }); };
+  const novaPagina = () => { folhas.push([]); y = 0; c = 0; topoReg = 0; abrirRegiao(); };
+  const nova = () => { if (c < cols().num - 1) { c++; y = topoReg; } else novaPagina(); };
+  const noTopo = () => y <= topoReg + 0.001;
+  const vao = (m, a) => {
+    let antes = m.antes, depois = a ? a.depois : 0;
+    if (!a) return antes;
+    const mesmo = a.f && m.f && a.f.estilo === m.f.estilo;
+    if (mesmo && a.f.contextual) depois = 0;
+    if (mesmo && m.f.contextual) antes = 0;
+    if (noTopo()) return quebrou && modo >= 15 ? 0 : Math.max(0, antes - (somar ? 0 : depois));
+    return somar ? antes + depois : Math.max(antes, depois);
+  };
+  const total = (m) => m.linhas.reduce((s, l) => s + l.altura, 0);
+  const fundoDaRegiao = (r) => folha().slice(regioes[r].idx).reduce((mx, p) => Math.max(mx, p.y + alturaPedaco(medidas, p)), regioes[r].topo);
+  const iniciarSecao = (s) => {
+    if (sAt < 0) { sAt = s; abrirRegiao(); return; }
+    const tipo = secoes[s].tipo, vazia = !folha().length;
+    if (tipo === 'continuous') {
+      if (cols().num > 1) equilibrar(folha(), regioes[reg], reg, medidas, cols(), alturaCorpo);
+      topoReg = fundoDaRegiao(reg); y = topoReg; c = 0; sAt = s;
+      if (topoReg >= alturaCorpo - 0.01) novaPagina(); else abrirRegiao();
+      return;
+    }
+    sAt = s;
+    if (tipo === 'nextColumn') { nova(); quebrou = true; return; }
+    if (!vazia) novaPagina(); else { c = 0; y = 0; topoReg = 0; regioes[reg].sec = s; }
+    quebrou = true;
+    const n = folhas.length - 1 + inicio; /* o número desta folha */
+    if ((tipo === 'evenPage' && n % 2 === 1) || (tipo === 'oddPage' && n % 2 === 0)) novaPagina(); /* a folha que fica em branco */
+  };
+  for (let k = 0; k < medidas.length; k++) {
+    const m = medidas[k], f = m.f || {};
+    quebrou = false;
+    const s = secaoDe[m.i] ?? 0;
+    if (s !== sAt) iniciarSecao(s);
+    if (ant && ant.quebraDepois) { if (!noTopo() || folha().length) novaPagina(); quebrou = true; }
+    if (ant && ant.quebraCol) { nova(); quebrou = true; }
+    if (f.quebraAntes && !noTopo()) { novaPagina(); quebrou = true; }
+    let g = vao(m, ant);
+    const tudo = g + total(m);
+    if (f.manterProx && medidas[k + 1] && !noTopo()) {
+      const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);
+      const L2 = p2.linhas.length, min = p2.tipo === 'p' && (p2.f?.viuvas ?? viuvasPadrao) ? (L2 <= 3 ? L2 : 2) : 1;
+      const precisa = p2.linhas.slice(0, min).reduce((s2, l) => s2 + l.altura, 0);
+      if (y + tudo + g2 + precisa > alturaCorpo && tudo <= alturaCorpo - topoReg) { nova(); g = vao(m, ant); }
+    }
+    /* na coluna, a tabela não se divide se couber inteira na coluna seguinte (L-50) */
+    const tabelaInteira = m.tipo === 'tabela' && cols().num > 1 && total(m) <= alturaCorpo - topoReg;
+    if ((f.manterLinhas || tabelaInteira) && !noTopo() && y + g + total(m) > alturaCorpo) { nova(); g = vao(m, ant); }
+    let i = 0, movido = false;
+    y += g;
+    const L = m.linhas.length;
+    const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
+    while (i < L) {
+      let cabAqui = 0;
+      if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
+      let h = y, j = i;
+      while (j < L && h + m.linhas[j].altura <= alturaCorpo + 0.01) { h += m.linhas[j].altura; j++; }
+      let n = j - i;
+      const resto = L - i;
+      if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
+        if (n === 1 && i === 0 && resto > 1) n = 0;
+        else if (resto - n === 1 && n > 1) n -= 1;
+      }
+      if (n === 0 && y <= topoReg + cabAqui + 0.001) n = Math.max(1, j - i);
+      if (n > 0) {
+        const cc = cols();
+        folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0, col: c, x: cc.x[c], w: cc.w[c], sec: sAt, reg, ...(cabAqui ? { cab: nCab, altCab: cabAqui } : {}) });
+        y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0);
+        i += n;
+      }
+      if (i < L) { nova(); if (i === 0) movido = true; }
+    }
+    ant = m;
+  }
+  /* as linhas entre as colunas (w:sep): uma por vão, da altura da coluna mais comprida da região */
+  const linhas = folhas.map(() => []);
+  regioes.forEach((r, id) => {
+    const cc = (secoes[r.sec] || secoes[0]).cols;
+    if (!cc.linha || cc.num < 2) return;
+    const ps = folhas[r.k].filter((p) => p.reg === id);
+    if (!ps.length) return;
+    const fundo = ps.reduce((mx, p) => Math.max(mx, p.y + alturaPedaco(medidas, p)), r.topo);
+    for (let q = 1; q < cc.num; q++) linhas[r.k].push({ x: cc.x[q] - (cc.x[q] - cc.x[q - 1] - cc.w[q - 1]) / 2, y0: r.topo, y1: fundo });
+  });
+  folhas.linhas = linhas;
+  return folhas;
+}
+
+const porI = new WeakMap();
+function medidaDe(medidas, i) {
+  let mp = porI.get(medidas);
+  if (!mp) { mp = new Map(medidas.map((m) => [m.i, m])); porI.set(medidas, mp); }
+  return mp.get(i);
+}
+export const alturaPedaco = (medidas, p) => { const m = medidaDe(medidas, p.bloco); return m ? m.linhas.slice(p.de, p.ate).reduce((s, l) => s + l.altura, 0) : 0; };
+
+/** as colunas da região ficam do mesmo tamanho (antes de uma seção Contínua): a menor altura em que tudo cabe nas colunas */
+function equilibrar(fl, regiao, id, medidas, cc, alturaCorpo) {
+  const ps = fl.slice(regiao.idx).filter((p) => p.reg === id);
+  if (!ps.length || cc.num < 2) return;
+  /* as linhas, em ordem, com o espaço de antes de cada bloco */
+  const itens = [];
+  for (const p of ps) { const m = medidaDe(medidas, p.bloco); for (let l = p.de; l < p.ate; l++) itens.push({ p, l, h: m.linhas[l].altura, g: l === p.de ? p.vao : 0 }); }
+  const soma = itens.reduce((s, it) => s + it.h + it.g, 0), max = alturaCorpo - regiao.topo;
+  const tenta = (H) => {
+    let col = 0, yy = 0; const lugar = [];
+    for (const [k, it] of itens.entries()) {
+      let g = yy === 0 && k > 0 ? 0 : it.g; /* o espaço antes some no alto de cada coluna (a 1ª linha da região fica como estava) */
+      if (yy + g + it.h > H + 0.01 && yy > 0) { col++; yy = 0; g = 0; if (col >= cc.num) return null; }
+      lugar.push({ col, y: yy + g }); yy += g + it.h;
+    }
+    return lugar;
+  };
+  let H = Math.max(1, Math.ceil(soma / cc.num)), lugar = null;
+  for (; H <= max + 1 && !(lugar = tenta(H)); H += 1);
+  if (!lugar) return;
+  /* refaz os pedaços: linhas seguidas do mesmo bloco na mesma coluna viram um pedaço */
+  const novos = [];
+  itens.forEach((it, k) => {
+    const L = lugar[k], ult = novos[novos.length - 1];
+    if (ult && ult.bloco === it.p.bloco && ult.col === L.col && ult.ate === it.l) { ult.ate++; return; }
+    const g = it.l !== it.p.de ? 0 : k === 0 ? it.g : L.y > 0 ? it.g : 0;
+    novos.push({ ...it.p, de: it.l, ate: it.l + 1, y: regiao.topo + L.y, vao: g, col: L.col, x: cc.x[L.col], w: cc.w[L.col] });
+  });
+  fl.splice(regiao.idx, fl.length - regiao.idx, ...novos);
+}
+
+/** a tela (editor): onde cada pedaço está no texto corrido e quanto ele tem de andar para cair no lugar da folha.
+    O texto do editor é um só; a folha k começa em k * (alturaPag + vaoFolhas) (o alto do corpo da folha 0 é o zero).
+    Devolve, por pedaço (chave "k:j"): mt (a margem de cima do bloco), x e w (a coluna), dx e dy (o resto do parágrafo que passou
+    para outra coluna) e, por folha, o vão do fim (altura que leva o texto para a folha seguinte). */
+export function planoDoFluxo(folhas, medidas, { alturaPag, vaoFolhas }) {
+  const passo = alturaPag + vaoFolhas, plano = new Map(), vaoFim = new Map(), xBloco = new Map();
+  let fluxo = 0;
+  const proxima = (k) => { for (let q = k + 1; q < folhas.length; q++) if (folhas[q].length) return { q, p: folhas[q][0] }; return null; };
+  folhas.forEach((fl, k) => {
+    fl.forEach((p, j) => {
+      const alvo = k * passo + p.y, alto = alturaPedaco(medidas, p);
+      if (p.de === 0) { plano.set(k + ':' + j, { mt: alvo - fluxo, x: p.x || 0, w: p.w }); xBloco.set(p.bloco, p.x || 0); fluxo = alvo + alto; }
+      else {
+        const dx = (p.x || 0) - (xBloco.get(p.bloco) || 0), dy = alvo - fluxo;
+        plano.set(k + ':' + j, { dx, dy, cauda: Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05 });
+        fluxo += alto;
+      }
+      if (j === fl.length - 1) {
+        const px = proxima(k);
+        if (!px) return;
+        const m = medidaDe(medidas, px.p.bloco);
+        /* o vão leva ao alto do corpo da folha seguinte (com folha em branco no meio, à próxima folha com texto) */
+        const ate = px.q * passo + (px.p.de === 0 || (m && m.tipo === 'tabela') ? 0 : px.p.y);
+        const h = Math.max(0, ate - fluxo);
+        vaoFim.set(k, h);
+        fluxo += h;
+      }
+    });
+  });
+  return { plano, vaoFim, de: (k, j) => plano.get(k + ':' + j) || null };
+}
+
+/** precisa do motor de seções? (mais de uma seção, alguma com colunas, ou quebra de coluna) */
+export function precisaSecoes(secoesInfo, medidas) {
+  return secoesInfo.secoes.length > 1 || secoesInfo.secoes.some((s) => s.cols.num > 1) || medidas.some((m) => m.quebraCol);
+}
+
+/** as seções do corpo para o motor: { secoes: [{ tipo, cols, sect }], secaoDe: [], multi } (colunas medidas na largura do texto) */
+export function infoSecoes(blocos, largura, ler) {
+  const ss = ler.secoesDoCorpo(blocos), secaoDe = new Array(blocos.length);
+  const secoes = ss.map((s, k) => { for (let i = s.ini; i <= s.fim; i++) secaoDe[i] = k; return { tipo: ler.tipoDaSecao(s.sect), cols: ler.lerColunas(s.sect, largura), sect: s.sect }; });
+  const temCol = blocos.some((b) => b.tipo === 'p' && b.itens.some((it) => it.tipo === 'ilha' && /<w:br\b[^>]*w:type="column"/.test(it.bruto)));
+  return { secoes, secaoDe, multi: secoes.length > 1 || secoes.some((s) => s.cols.num > 1) || temCol };
+}

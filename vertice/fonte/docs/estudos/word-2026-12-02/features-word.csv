@@ -211,8 +211,8 @@ W209;Design;Plano de Fundo da Página;Bordas da página;Page Borders;design.page
 W210;Layout;Configurar Página;Margens;Margins;layout.margins;P1;v0.7.0;funciona;v0.6.105: Margens (Normal, Estreita, Moderada, Larga);;
 W211;Layout;Configurar Página;Orientação;Orientation;layout.orientation;P1;v0.7.0;funciona;v0.6.105: Orientação (as margens giram junto);;
 W212;Layout;Configurar Página;Tamanho;Size;layout.size;P1;v0.7.0;funciona;v0.6.105: Tamanho (A4, Carta, Ofício, A5, A3);;
-W213;Layout;Configurar Página;Colunas;Columns;layout.columns;P1;v0.7.2;falta;;;
-W214;Layout;Configurar Página;Quebras;Breaks;layout.break;P1;v0.7.2;falta;;;
+W213;Layout;Configurar Página;Colunas;Columns;layout.columns;P1;v0.7.2;funciona;v0.6.138: Layout › Colunas (Uma, Duas, Três, Esquerda, Direita e a janela Mais Colunas, com linha entre);;
+W214;Layout;Configurar Página;Quebras;Breaks;layout.break;P1;v0.7.2;funciona;v0.6.138: Layout › Quebras (Página, Coluna, Quebra Automática de Texto e as 4 de Seção);;
 W215;Layout;Configurar Página;Números de linha;Line Numbers;layout.lineNumbers;P2;v0.7.7;falta;;;
 W216;Layout;Configurar Página;Hifenização;Hyphenation;layout.hyphenation;P2;v0.7.7;falta;;;
 W217;Layout;Configurar Página;Ajustar a uma página;Fit One Page;layout.fitOnePage;P2;v0.7.7;falta;;;
@@ -478,7 +478,7 @@ W476;Cabeçalho e Rodapé;Posição;Distância do cabeçalho;Header from Top;hf.
 W477;Edição (teclado);Teclado;Digitar texto;Type Text;text.insert;P1;v0.7.0;funciona;v0.6.107: Digitar texto (editor da v0.6.104);;
 W478;Edição (teclado);Teclado;Novo parágrafo (Enter);New Paragraph;text.newParagraph;P1;v0.7.0;funciona;v0.6.107: Enter (v0.6.104);;
 W479;Edição (teclado);Teclado;Quebra de linha (Shift+Enter);Line Break;text.lineBreak;P1;v0.7.0;funciona;v0.6.107: Shift+Enter: quebra de linha (<w:br/>);;
-W480;Edição (teclado);Teclado;Quebra de coluna;Column Break;text.columnBreak;P1;v0.7.2;falta;;;
+W480;Edição (teclado);Teclado;Quebra de coluna;Column Break;text.columnBreak;P1;v0.7.2;funciona;v0.6.138: Ctrl+Shift+Enter (quebra de coluna);;
 W481;Edição (teclado);Teclado;Tab;Tab;text.tab;P1;v0.7.0;funciona;v0.6.105: Tab (na lista muda o nível);;
 W482;Edição (teclado);Teclado;Caractere de tabulação;Tab Character;text.insertTab;P1;v0.7.0;funciona;v0.6.107: Tab (v0.6.104);;
 W483;Edição (teclado);Teclado;Backspace;Backspace;text.backspace;P1;v0.7.0;funciona;v0.6.107: Backspace (v0.6.104);;

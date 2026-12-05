@@ -117,7 +117,7 @@ const FAIXAS = {
       { nome: 'Links', itens: [['g', 'inserir.link']] }, { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['gm', 'caixaTextoDoc'], ['col', ['inserir.assinatura', 'inserir.dataHora']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
     { id: 'design', nome: 'Design', grupos: [{ nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc']] }] }, /* v0.6.130 (0.7.2d): como no Word 365 */
     { id: 'layout', nome: 'Layout', grupos: [
-      { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
+      { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'colunasDoc'], ['gm', 'quebrasDoc']], janela: 'pagina.configurar' },
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     { id: 'exibir', nome: 'Exibir', grupos: [
