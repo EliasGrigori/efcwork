@@ -139,3 +139,23 @@ test('infoSecoes: precisa do motor de colunas com mais de uma seção, colunas o
   assert.equal(infoSecoes([{ tipo: 'p', pPr: '', itens: [] }, { tipo: 'ilha', nome: 'w:sectPr', bruto: SECT }], 425, ler).multi, false);
   assert.equal(infoSecoes([{ tipo: 'p', pPr: '', itens: [{ tipo: 'ilha', bruto: '<w:r><w:br w:type="column"/></w:r>' }] }, { tipo: 'ilha', nome: 'w:sectPr', bruto: SECT }], 425, ler).multi, true);
 });
+
+/* v0.6.139 (0.7.2f): seções diferentes */
+import { parteEfetiva, vinculada, folhasDasSecoes } from '../../src/documento/secoesFolhas.js';
+const RELS = '<Relationships><Relationship Id="rId8" Target="header1.xml"/><Relationship Id="rId9" Target="header2.xml"/></Relationships>';
+test('parteEfetiva e vinculada: a seção sem referência usa o cabeçalho da de cima (Vincular ao Anterior)', () => {
+  const s0 = '<w:sectPr><w:headerReference w:type="default" r:id="rId8"/></w:sectPr>', s1 = '<w:sectPr/>', s2 = '<w:sectPr><w:headerReference w:type="default" r:id="rId9"/></w:sectPr>';
+  assert.deepEqual(parteEfetiva([s0, s1, s2], 1, RELS, 'header', 'default'), { nome: 'word/header1.xml', de: 0 });
+  assert.deepEqual(parteEfetiva([s0, s1, s2], 2, RELS, 'header', 'default'), { nome: 'word/header2.xml', de: 2 });
+  assert.equal(parteEfetiva([s0, s1], 1, RELS, 'footer', 'default').nome, '');
+  assert.ok(vinculada([s0, s1, s2], 1, RELS, 'header', 'default'));
+  assert.ok(!vinculada([s0, s1, s2], 2, RELS, 'header', 'default'));
+  assert.ok(!vinculada([s0], 0, RELS, 'header', 'default'));
+});
+test('folhasDasSecoes: folhas de tamanhos diferentes uma embaixo da outra, centralizadas; a numeração recomeça na seção com início', () => {
+  const g = (w, h, inicio = null, primeira = false) => ({ pag: { largura: w, altura: h }, numeracao: { fmt: 'decimal', inicio }, primeira, papel: w + 'x' + h });
+  const r = folhasDasSecoes([0, 0, 1, 1], [g(595, 842), g(842, 595, 1, true)], 18, false);
+  assert.equal(r.largura, 842);
+  assert.deepEqual(r.lista.map((f) => [f.top, f.left, f.numero, f.kind]), [[0, 123.5, 1, 'default'], [860, 123.5, 2, 'default'], [1720, 0, 1, 'first'], [2333, 0, 2, 'default']]);
+  assert.equal(r.altura, 2928); assert.equal(r.primeiraDe.get(1), 2);
+});

@@ -2,6 +2,9 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'cabecalho.secaoAnterior': 'Vai para o cabeçalho (ou rodapé) da seção de cima.',
+  'cabecalho.secaoProxima': 'Vai para o cabeçalho (ou rodapé) da seção de baixo.',
+  'cabecalho.vincular': 'Ligado: esta seção usa o mesmo cabeçalho (ou rodapé) da seção de cima. Desligado: ela tem o seu, diferente.',
   'pagina.quebraColuna': 'O texto depois do cursor começa no alto da coluna seguinte (da última coluna, na página seguinte).',
   'pagina.quebraTexto': 'Separa o texto em volta de uma imagem: o que vem depois começa abaixo da imagem.',
   'pagina.quebraSecao': 'Começa uma seção nova: na página seguinte, na mesma página, ou na próxima página par ou ímpar. Cada seção pode ter suas colunas.',

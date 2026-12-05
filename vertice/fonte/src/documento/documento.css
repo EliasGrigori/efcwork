@@ -499,3 +499,12 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-jan .dc-col-previa h3 { flex-basis: 100%; }
 .dc-jan .dc-col-previa .dc-dica { margin: 0; color: var(--text-muted); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .dc-jan .dc-pronta { transition: none; } }
+/* v0.6.139 (0.7.2f): "Igual ao Anterior" ao lado do nome, como o Word; no celular a barra quebra em duas linhas em vez de sair da tela */
+.dc-cr-rotulo span.dc-cr-igual { color: #2f6fd1; background: #fff; }
+.dc-cr-rotulo.flutua { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; white-space: normal; box-sizing: border-box; }
+.dc-cr-rotulo.flutua span, .dc-cr-rotulo.flutua button { min-height: 44px; }
+.dc-cr-rotulo.flutua span, .dc-cr-rotulo.flutua button { white-space: nowrap; }
+.dc-cr-rotulo.flutua span.dc-cr-igual { font-weight: 500; }
+.dc-cr-rotulo.flutua:has(.dc-cr-igual) { display: grid; grid-template-columns: auto auto; justify-content: center; }
+.dc-cr-rotulo.flutua:has(.dc-cr-igual) > span:first-child { grid-column: 1 / -1; justify-content: center; }
+.dc-cr-rotulo span.dc-cr-igual { border-color: transparent; background: #e8f0fc; color: #1f4f9e; } /* etiqueta, não botão (como no Word) */

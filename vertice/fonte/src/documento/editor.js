@@ -42,7 +42,8 @@ import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temPares
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
 import { infoSecoes, paginarSecoes, planoDoFluxo } from './colunas.js'; /* v0.6.138 (0.7.2e): seções e colunas */
-import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO } from './secoes.js';
+import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao } from './secoes.js';
+import { geoSecoes, folhasDasSecoes, parteEfetiva, vinculada } from './secoesFolhas.js'; /* v0.6.139 (0.7.2f): a página de cada seção */
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
 export const VAO = 18; /* pt entre uma folha e outra na tela */
@@ -93,6 +94,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let pares = false, cabPar = [], rodPar = [], imagemCabPar = null, imagemRodPar = null; /* v0.6.129 (0.7.2c) */
   let marcas = { default: null, first: null, even: null }; /* v0.6.130 (0.7.2d): a marca d'água de cada cabeçalho */
   const geometria = {};
+  let G0 = null, FP = null, assinaturaPapel = ''; /* v0.6.139: FP = as folhas de um documento com várias seções */
   function medirFolha(sectBruto) {
     sectAtual = sectBruto;
     pag = lerPagina(sectBruto || '');
@@ -121,6 +123,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     topo = cab.length || cabP.length || cabPar.length ? Math.max(pag.cima, pag.cab + hCab) : pag.cima; base = rod.length || rodP.length || rodPar.length ? Math.max(pag.baixo, pag.rod + hRod) : pag.baixo; alturaCorpo = pag.altura - topo - base;
     cacheMedidas.clear();
     geo++;
+    /* v0.6.139: a mesma geometria no formato das seções (G0 vale quando o documento tem uma seção só) */
+    G0 = { sect: sectBruto, pag, largura, topo, base, alturaCorpo, primeira, numeracao, marcas: { ...marcas },
+      blocos: { 'header|default': cab, 'header|first': cabP, 'header|even': cabPar, 'footer|default': rod, 'footer|first': rodP, 'footer|even': rodPar },
+      imagens: { 'header|default': imagemCab, 'header|first': imagemCabP, 'header|even': imagemCabPar, 'footer|default': imagemRod, 'footer|first': imagemRodP, 'footer|even': imagemRodPar } };
     Object.assign(geometria, { pag, topo, base, alturaCorpo, largura, cab, rod, E, imagem, hCab, hRod, geo, primeira, numeracao, pares });
     definirGeometriaFig({ largura, esq: pag.esq, dir: pag.dir, cima: pag.cima, baixo: pag.baixo, larguraPag: pag.largura, alturaPag: pag.altura, cab: pag.cab }); /* v0.6.133 */
   }
@@ -153,7 +159,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
     /* v0.6.138 (0.7.2e): com seções ou colunas, o motor de colunas (colunas.js); o bloco é medido na largura da coluna dele */
-    const SI = infoSecoes(corpo.blocos, largura, SEC), larg = new Map();
+    const ss = secoesDoCorpo(corpo.blocos); /* v0.6.139: com várias seções, cada uma com a sua página e o seu cabeçalho */
+    const geoS = ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
+    const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
     const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, regras)]; };
     let [medidas, folhas] = rodar(yRelAtual);
@@ -174,7 +182,17 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       yRelAtual = yRel;
       if (empurra) [medidas, folhas] = rodar(yRel);
     }
-    const F = SI.multi ? planoDoFluxo(folhas, medidas, { alturaPag: pag.altura, vaoFolhas: VAO }) : null; /* v0.6.138: o lugar de cada pedaço na coluna */
+    FP = geoS ? folhasDasSecoes(folhas.secoes, geoS, VAO, pares) : null;
+    let ini = null;
+    if (FP) { /* o texto do editor começa no corpo da folha 0; os pedaços das outras seções andam até a margem da sua folha */
+      const f0 = FP.lista[0], rl = f0.left + f0.g.pag.esq, rt = f0.g.topo;
+      folhas.forEach((fl, k) => fl.forEach((p) => { p.xc = p.x; p.xp = p.x + geoS[p.sec].pag.esq - FP.lista[k].g.pag.esq; p.x = p.x + FP.lista[k].left + geoS[p.sec].pag.esq - rl; }));
+      ini = (k) => FP.lista[k].top + FP.lista[k].g.topo - rt;
+      geometria.raiz = { left: rl, top: rt, largura: f0.g.largura }; geometria.papel = { largura: FP.largura, altura: FP.altura };
+    } else { geometria.raiz = null; geometria.papel = null; }
+    const assin = FP ? JSON.stringify([geometria.raiz, geometria.papel, FP.lista.map((f) => f.g.papel + f.top)]) : '';
+    if (assin !== assinaturaPapel) { assinaturaPapel = assin; geo++; geometria.geo = geo; }
+    const F = SI.multi ? planoDoFluxo(folhas, medidas, { alturaPag: pag.altura, vaoFolhas: VAO, inicioFolha: ini }) : null; /* v0.6.138: o lugar de cada pedaço na coluna */
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
     const decos = [];
     /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
@@ -331,7 +349,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* a folha onde está o cursor: pela altura do cursor dentro do papel */
   const informar = () => {
     let pagina = 1;
-    try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); } catch { /* sem cursor */ }
+    try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = FP ? (() => { const y = (c.top - b.top) / esc / PX + geometria.raiz.top; let q = 0; FP.lista.forEach((f, i) => { if (f.top <= y) q = i; }); return q + 1; })() : Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); /* v0.6.139: folhas de tamanhos diferentes */ } catch { /* sem cursor */ }
     paginaAtual = pagina;
     aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
@@ -400,18 +418,28 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   }
   /* ---------- v0.6.126 (0.7.2a): Cabeçalho, Rodapé e Número de Página ---------- */
   /** v0.6.128: o que vale na folha k (0 = a primeira): o tipo da referência, os blocos, a imagem e o número no formato da seção */
-  const kindDa = (k) => kindDaFolha(k, { primeira, pares, inicio: numeracao.inicio }); /* v0.6.129: e as páginas pares */
-  const POR_KIND = () => ({ first: { header: [cabP, imagemCabP], footer: [rodP, imagemRodP] }, even: { header: [cabPar, imagemCabPar], footer: [rodPar, imagemRodPar] }, default: { header: [cab, imagemCab], footer: [rod, imagemRod] } });
-  const blocosDa = (tipo, k) => POR_KIND()[kindDa(k)][tipo][0];
-  const imagemDa = (tipo, k) => POR_KIND()[kindDa(k)][tipo][1];
-  const numeroDa = (k) => Object.assign(() => formatarNumero((numeracao.inicio != null ? numeracao.inicio : 1) + k, numeracao.fmt), { total: () => String(ultimoResultado.n) });
+  const kindDa = (k) => folhaInfo(k).kind; /* v0.6.129: e as páginas pares; v0.6.139: da seção da folha */
+  /** v0.6.139: a folha k: { k, sec, g (geometria da seção), top, left, numero, texto, kind } */
+  function folhaInfo(k) {
+    if (FP && FP.lista[k]) return FP.lista[k];
+    const n = (numeracao.inicio != null ? numeracao.inicio : 1) + k;
+    return { k, sec: 0, g: G0, top: k * (pag.altura + VAO), left: 0, numero: n, texto: formatarNumero(n, numeracao.fmt), kind: kindDaFolha(k, { primeira, pares, inicio: numeracao.inicio }) };
+  }
+  const blocosDa = (tipo, k) => { const f = folhaInfo(k); return f.g.blocos[tipo + '|' + f.kind] || []; };
+  const imagemDa = (tipo, k) => { const f = folhaInfo(k); return f.g.imagens[tipo + '|' + f.kind] || imagem; };
+  const numeroDa = (k) => Object.assign(() => folhaInfo(k).texto, { total: () => String(ultimoResultado.n) });
+  const marcaDa = (k) => { const f = folhaInfo(k); return f.g.marcas[f.kind]; };
+  const kAtual = () => (edicao ? edicao.k : Math.max(0, paginaAtual - 1));
+  /** a seção onde se mexe: a do cabeçalho aberto, ou a do cursor (no PM: { node, pos, emParagrafo, sect }) */
+  const secAlvo = () => { const t = todasAsSecoes(view.state.doc); if (!t.length) return null; if (edicao) return t[folhaInfo(edicao.k).sec] || t[t.length - 1]; return secaoDoCursor(view.state) || t[t.length - 1]; };
+  const porSect = (s, novo, tr = view.state.tr) => porSecao(tr, s, novo);
   const NOME_CR = { header: 'Cabeçalho', footer: 'Rodapé' };
   /** a caixa da edição em cima do cabeçalho (ou rodapé) da folha k, em pt dentro do papel */
   function posicionar() {
     if (!edicao) return;
-    const { tipo, k, box } = edicao, topoFolha = k * (pag.altura + VAO);
-    box.style.left = pag.esq + 'pt'; box.style.width = largura + 'pt';
-    if (tipo === 'header') { box.style.top = topoFolha + pag.cab + 'pt'; box.style.bottom = ''; } else { box.style.top = ''; box.style.bottom = `calc(100% - ${topoFolha + pag.altura - pag.rod}pt)`; }
+    const { tipo, k, box } = edicao, f = folhaInfo(k), pg = f.g.pag, topoFolha = f.top; /* v0.6.139: a folha da seção */
+    box.style.left = f.left + pg.esq + 'pt'; box.style.width = f.g.largura + 'pt';
+    if (tipo === 'header') { box.style.top = topoFolha + pg.cab + 'pt'; box.style.bottom = ''; } else { box.style.top = ''; box.style.bottom = `calc(100% - ${topoFolha + pg.altura - pg.rod}pt)`; }
   }
   let M = null, carga = null; /* S1: { abrirEdicao, CR }, carregados na 1ª vez que o cabeçalho abre */
   const carregar = () => carga || (carga = import('./cabecalhoVista.js').then((m) => { M = { abrirEdicao: m.abrirEdicao, CR: m.CR }; return M; }));
@@ -429,19 +457,22 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /* a etiqueta com o botão Fechar: um jeito de voltar sempre à vista, também no celular */
     const etiqueta = doc.createElement('div'); etiqueta.className = 'dc-cr-rotulo dentro'; /* dentro da folha, do outro lado da linha, como no Word (na margem não cabia o Fechar) */ etiqueta.setAttribute('contenteditable', 'false');
     const kind = kindDa(k);
-    const nomeEl = doc.createElement('span'); nomeEl.textContent = NOME_CR[tipo] + (kind === 'first' ? ' da Primeira Página' : kind === 'even' ? ' de Página Par' : pares ? ' de Página Ímpar' : ''); /* como o Word */
+    const fi = folhaInfo(k), lig = FP && linkado(tipo, kind, fi.sec); /* v0.6.139: a seção e o "Igual ao Anterior", como o Word */
+    const nomeEl = doc.createElement('span'); nomeEl.textContent = NOME_CR[tipo] + (kind === 'first' ? ' da Primeira Página' : kind === 'even' ? ' de Página Par' : pares ? ' de Página Ímpar' : '') + (FP ? ` -Seção ${fi.sec + 1}-` : ''); /* como o Word */
+    const ig = lig ? Object.assign(doc.createElement('span'), { className: 'dc-cr-igual', textContent: 'Igual ao Anterior' }) : null;
+    if (ig) ig.setAttribute('data-cr-igual', '');
     const fechar = doc.createElement('button'); fechar.type = 'button'; fechar.setAttribute('data-cr-fechar', ''); fechar.textContent = 'Fechar'; fechar.title = 'Fechar Cabeçalho e Rodapé (Esc)';
     fechar.addEventListener('mousedown', (e) => e.preventDefault()); fechar.addEventListener('click', () => fecharCabecalho());
-    etiqueta.append(nomeEl, fechar);
+    etiqueta.append(...(ig ? [nomeEl, ig, fechar] : [nomeEl, fechar]));
     papel.appendChild(box); papel.classList.add('dc-editando-cr');
     const fixo = papel.querySelector(`.dc-folha[data-folha="${k + 1}"] .${tipo === 'header' ? 'dc-cab' : 'dc-rod'}`);
     if (fixo) fixo.style.visibility = 'hidden';
     const blocos = blocosDa(tipo, k);
     const numero = numeroDa(k);
-    edicao = { tipo, k, kind, box, fixo, etiqueta, eraVazio: !blocos.length };
+    edicao = { tipo, k, kind, box, fixo, etiqueta, eraVazio: !blocos.length, sec: fi.sec };
     posicionar();
     const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho };
-    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
+    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura: fi.g.largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
     /* v0.6.128 (crítico): no celular a folha fica pequena e a etiqueta cobria o texto: ela vira uma barra fixa no pé da tela */
     const celular = !!doc.querySelector('.app.cel');
     if (celular) {
@@ -460,22 +491,23 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /** fecha a edição; gravar=false (desfazer do app) só fecha */
   function fecharCabecalho(gravarAgora = true) {
     if (!edicao) return false;
-    const { tipo, kind, vista, box, fixo, etiqueta, eraVazio } = edicao;
+    const { tipo, kind, vista, box, fixo, etiqueta, eraVazio, sec } = edicao;
     const blocos = vista.blocos();
     edicao = null; ctx.view = view;
     vista.destruir(); box.remove(); if (etiqueta) etiqueta.remove(); alvo.parentElement.classList.remove('dc-editando-cr');
     if (fixo) fixo.style.visibility = '';
-    if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), undefined, kind);
+    if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), undefined, kind, { sec });
     view.focus(); informar();
     return true;
   }
   /** grava o que vai dentro do cabeçalho (ou rodapé): cria a parte e a referência se faltar; um passo no Desfazer do app */
-  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo], kind = 'default', { gravarJa = true, marca = false, prep = null } = {}) {
+  function porCabRod(tipo, dentro, rotulo = NOME_CR[tipo], kind = 'default', { gravarJa = true, marca = false, prep = null, sec = null } = {}) {
     const { CR } = M; /* chamado só com a edição carregada */
-    const s = sectPos(view.state.doc);
+    const s = sec != null ? todasAsSecoes(view.state.doc)[sec] || secAlvo() : secAlvo(); /* v0.6.139: a seção da folha */
     if (!s) { if (aoAviso) aoAviso('Este documento não tem seção: não dá para pôr cabeçalho.'); return false; }
-    const sect = s.node.attrs.bruto;
-    let nome = parteCR(sect, parte('word/_rels/document.xml.rels'), tipo, kind), novas = partes, novoSect = sect;
+    const sect = s.sect, todas = todasAsSecoes(view.state.doc);
+    /* v0.6.139: com Vincular ao Anterior, a parte é a da seção de cima (mexer nela muda as duas, como no Word) */
+    let nome = parteEfetiva(todas.map((x) => x.sect), Math.max(0, todas.findIndex((x) => x.pos === s.pos)), parte('word/_rels/document.xml.rels'), tipo, kind).nome, novas = partes, novoSect = sect;
     if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId, kind); }
     const velho = parteTexto({ partes: novas }, nome);
     if (prep) { const r = prep(novas, nome); novas = r.partes; dentro = r.dentro; } /* v0.6.130: a imagem da marca d'água nos rels do cabeçalho */
@@ -484,26 +516,28 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     novas = CR.comParte(novas, nome, CR.xmlDaParte(tipo, dentro, CR.abreDe(velho)));
     partes = novas; partesMudaram = true; cacheMedidas.clear(); sectAtual = null;
     const tr = view.state.tr.setMeta(chave, true);
-    if (novoSect !== sect) tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novoSect });
+    if (novoSect !== sect) porSect(s, novoSect, tr);
     view.dispatch(tr);
     if (gravarJa) { clearTimeout(espera); gravar(rotulo); }
     return true;
   }
   const KINDS = ['default', 'first', 'even'];
-  const dentroAtual = (tipo, kind = 'default') => { const s = sectPos(view.state.doc), nome = s && parteCR(s.node.attrs.bruto, parte('word/_rels/document.xml.rels'), tipo, kind); return nome ? M.CR.dentroDe(parte(nome)) : ''; };
+  const idxSec = (s) => Math.max(0, todasAsSecoes(view.state.doc).findIndex((x) => x.pos === s.pos));
+  const linkado = (tipo, kind, sec) => vinculada(todasAsSecoes(view.state.doc).map((x) => x.sect), sec, parte('word/_rels/document.xml.rels'), tipo, kind);
+  const dentroAtual = (tipo, kind = 'default') => { const s = secAlvo(), nome = s && parteEfetiva(todasAsSecoes(view.state.doc).map((x) => x.sect), idxSec(s), parte('word/_rels/document.xml.rels'), tipo, kind).nome; return nome ? M.CR.dentroDe(parte(nome)) : ''; };
   ctx.cabRod = {
     editar: (tipo) => editarCabecalho(tipo),
     fechar: () => fecharCabecalho(),
     ir: (tipo) => { const k = edicao ? edicao.k : paginaAtual - 1; return editarCabecalho(tipo, k); },
     editando: () => (edicao ? edicao.tipo : null),
     /** Cabeçalho › Em branco / Em branco (três partes): troca o que havia (como o Word) e abre a edição */
-    modelo: comCarga((tipo, k) => { const { CR } = M; const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(largura * 20)), undefined, kindDa(pg)) && editarCabecalho(tipo, pg); }), /* v0.6.128: na primeira página diferente, vale o da folha */
+    modelo: comCarga((tipo, k) => { const { CR } = M; const pg = edicao ? edicao.k : paginaAtual - 1; if (edicao) fecharCabecalho(); return porCabRod(tipo, CR.modelo(k, Math.round(folhaInfo(pg).g.largura * 20)), undefined, kindDa(pg), { sec: folhaInfo(pg).sec }) && editarCabecalho(tipo, pg); }), /* v0.6.128: na primeira página diferente, vale o da folha */
     /** Número de Página: 'alto-centro', 'pe-direita', 'pe-xy' (Página X de Y no centro do pé) */
     numero: comCarga((v) => {
       const { CR } = M;
       const [onde, jc] = String(v || 'pe-centro').split('-'), tipo = onde === 'alto' ? 'header' : 'footer', pg = edicao ? edicao.k : paginaAtual - 1;
       if (edicao) fecharCabecalho();
-      return porCabRod(tipo, jc === 'xy' ? CR.paragrafoNumero('centro', true) : CR.paragrafoNumero(jc || 'centro'), 'Número de Página', kindDa(pg)) && editarCabecalho(tipo, pg);
+      return porCabRod(tipo, jc === 'xy' ? CR.paragrafoNumero('centro', true) : CR.paragrafoNumero(jc || 'centro'), 'Número de Página', kindDa(pg), { sec: folhaInfo(pg).sec }) && editarCabecalho(tipo, pg);
     }),
     tirarNumeros: comCarga(() => {
       const { CR } = M;
@@ -519,24 +553,24 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       /* v0.6.130: a marca d'água não vai junto: o cabeçalho que tem marca fica vazio, só com ela (como no Word) */
       const comMarca = tipo === 'header' ? KINDS.filter((kd) => CR.trechosDaMarca(dentroAtual('header', kd)).length) : [];
       for (const kd of comMarca) porCabRod('header', CR.comMarca('<w:p/>', CR.trechosDaMarca(dentroAtual('header', kd))[0]), 'Remover Cabeçalho', kd, { gravarJa: false, marca: true });
-      const s = sectPos(view.state.doc), novo = s ? KINDS.filter((kd) => !comMarca.includes(kd)).reduce((b, kd) => CR.semReferencia(b, tipo, kd), s.node.attrs.bruto) : ''; /* v0.6.128: o da primeira página também; v0.6.129: e o das pares */
-      if (!s || (novo === s.node.attrs.bruto && !comMarca.length)) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
+      const s = secAlvo(), novo = s ? KINDS.filter((kd) => !comMarca.includes(kd)).reduce((b, kd) => CR.semReferencia(b, tipo, kd), s.sect) : ''; /* v0.6.128: o da primeira página também; v0.6.129: e o das pares */
+      if (!s || (novo === s.sect && !comMarca.length)) { if (aoAviso) aoAviso(tipo === 'header' ? 'Este documento não tem cabeçalho.' : 'Este documento não tem rodapé.'); return false; }
       sectAtual = null;
-      if (novo !== s.node.attrs.bruto) view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+      if (novo !== s.sect) view.dispatch(porSect(s, novo));
       if (comMarca.length) { clearTimeout(espera); gravar('Remover Cabeçalho'); }
       view.focus();
       return true;
     }),
     /** v0.6.128 (0.7.2b): liga ou desliga a Primeira Página Diferente; com a edição aberta, ela continua na mesma folha (com o cabeçalho que vale lá) */
-    temPrimeira: () => primeira,
+    temPrimeira: () => !!folhaInfo(kAtual()).g.primeira,
     primeira: comCarga(() => {
-      const s = sectPos(view.state.doc);
+      const s = secAlvo();
       if (!s) return false;
       const ab = edicao ? { tipo: edicao.tipo, k: edicao.k } : null;
       if (edicao) fecharCabecalho();
-      const s2 = sectPos(view.state.doc);
+      const s2 = todasAsSecoes(view.state.doc)[idxSec(s)] || secAlvo();
       sectAtual = null;
-      view.dispatch(view.state.tr.setNodeMarkup(s2.pos, null, { ...s2.node.attrs, bruto: M.CR.comPrimeira(s2.node.attrs.bruto, !primeira) }));
+      view.dispatch(porSect(s2, M.CR.comPrimeira(s2.sect, !folhaInfo(kAtual()).g.primeira)));
       if (ab) editarCabecalho(ab.tipo, ab.k); else view.focus();
       return true;
     }),
@@ -568,7 +602,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       let d = v;
       if (typeof v === 'string') { try { d = JSON.parse(v); } catch { return false; } }
       if (!d || d.tipo === 'nenhuma') return ctx.cabRod.removerMarca();
-      if (!podeEditar() || !sectPos(view.state.doc)) return false;
+      if (!podeEditar() || !secAlvo()) return false;
       if (d.tipo === 'texto' ? !String(d.texto || '').trim() : !(d.b64 && d.largura > 0 && d.altura > 0)) return false;
       if (edicao) fecharCabecalho();
       const kinds = KINDS.filter((kd) => kd === 'default' || (kd === 'first' && primeira) || (kd === 'even' && pares));
@@ -588,32 +622,58 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       return true;
     }),
     /** v0.6.128: Formatar Números de Página: { fmt, inicio } */
-    dadosNumeracao: () => ({ ...numeracao }),
+    dadosNumeracao: () => ({ ...folhaInfo(kAtual()).g.numeracao }),
     numeracao: comCarga((v) => {
       let o; try { o = JSON.parse(v); } catch { return false; }
-      const s = sectPos(view.state.doc);
+      const s = secAlvo();
       if (!s) return false;
-      const novo = M.CR.comNumeracao(s.node.attrs.bruto, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) });
-      if (novo === s.node.attrs.bruto) return true;
+      const novo = M.CR.comNumeracao(s.sect, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) });
+      if (novo === s.sect) return true;
       const ab = edicao ? { tipo: edicao.tipo, k: edicao.k } : null;
       if (edicao) fecharCabecalho();
-      const s2 = sectPos(view.state.doc);
-      view.dispatch(view.state.tr.setNodeMarkup(s2.pos, null, { ...s2.node.attrs, bruto: M.CR.comNumeracao(s2.node.attrs.bruto, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) }) }));
+      const s2 = todasAsSecoes(view.state.doc)[idxSec(s)] || secAlvo();
+      view.dispatch(porSect(s2, M.CR.comNumeracao(s2.sect, { fmt: o.fmt, inicio: o.inicio == null ? null : Number(o.inicio) })));
       if (ab) editarCabecalho(ab.tipo, ab.k); else view.focus();
       return true;
     }),
     /** distância do cabeçalho (ou rodapé) até a borda da folha, em cm */
     distancia(tipo, cm) {
-      const s = sectPos(view.state.doc), tw = Math.round(Number(String(cm).replace(',', '.')) * 567);
+      const s = secAlvo(), tw = Math.round(Number(String(cm).replace(',', '.')) * 567);
       if (!s || !(tw >= 0) || tw > 31680) return false;
-      const novo = sectCom(s.node.attrs.bruto, { valores: tipo === 'header' ? { cab: tw } : { rod: tw } });
-      if (novo === s.node.attrs.bruto) return true;
-      view.dispatch(view.state.tr.setNodeMarkup(s.pos, null, { ...s.node.attrs, bruto: novo }));
+      const novo = sectCom(s.sect, { valores: tipo === 'header' ? { cab: tw } : { rod: tw } });
+      if (novo === s.sect) return true;
+      view.dispatch(porSect(s, novo));
       posicionar();
       if (edicao) edicao.vista.view.focus();
       return true;
     },
-    distanciaAtual: (tipo) => Math.round(((tipo === 'header' ? pag.cab : pag.rod) / 72) * 2.54 * 100) / 100,
+    /* v0.6.139 (0.7.2f): Vincular ao Anterior, Seção Anterior e Próxima Seção, como no Word */
+    vinculado: () => !!(edicao && FP && linkado(edicao.tipo, edicao.kind, edicao.sec)),
+    vincular: comCarga(() => {
+      if (!edicao || !FP || !edicao.sec) { if (aoAviso) aoAviso('Vincular ao Anterior vale da 2ª seção em diante. Ponha antes uma quebra de seção (Layout › Quebras).'); return false; }
+      const { tipo, kind, k, sec } = edicao, { CR } = M, rels = parte('word/_rels/document.xml.rels');
+      const lig = linkado(tipo, kind, sec), ef = parteEfetiva(todasAsSecoes(view.state.doc).map((x) => x.sect), sec, rels, tipo, kind);
+      fecharCabecalho();
+      const s2 = todasAsSecoes(view.state.doc)[sec];
+      let novo;
+      if (lig) { /* desliga: a seção ganha uma cópia própria do que valia (como o Word) */
+        const c = CR.criarParte(partes, tipo), velho = ef.nome ? parte(ef.nome) : '';
+        partes = CR.comParte(c.partes, c.nome, CR.xmlDaParte(tipo, (velho && CR.dentroDe(velho)) || '<w:p/>', CR.abreDe(velho)));
+        novo = CR.comReferencia(s2.sect, tipo, c.rId, kind);
+      } else novo = CR.semReferencia(s2.sect, tipo, kind); /* liga: volta a valer o da seção de cima */
+      partesMudaram = true; cacheMedidas.clear(); sectAtual = null;
+      view.dispatch(porSect(s2, novo).setMeta(chave, true));
+      clearTimeout(espera); gravar('Vincular ao Anterior');
+      editarCabecalho(tipo, k);
+      return true;
+    }),
+    irSecao: (dir) => {
+      if (!edicao) return false;
+      const pg = FP ? FP.primeiraDe.get(edicao.sec + dir) : null;
+      if (pg == null) { if (aoAviso) aoAviso(dir < 0 ? 'Esta já é a primeira seção.' : 'Esta já é a última seção.'); return false; }
+      return editarCabecalho(edicao.tipo, pg);
+    },
+    distanciaAtual: (tipo) => Math.round(((tipo === 'header' ? folhaInfo(kAtual()).g.pag.cab : folhaInfo(kAtual()).g.pag.rod) / 72) * 2.54 * 100) / 100,
   };
   contar(view.state.doc);
   informar();
@@ -660,10 +720,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     destruir() { clearTimeout(espera); if (edicao) fecharCabecalho(false); view.destroy(); },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
     /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
-    desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, largura, numeroDa(k), imagemDa(tipo, k)),
+    desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, folhaInfo(k).g.largura, numeroDa(k), imagemDa(tipo, k)),
+    folhaInfo: (k) => folhaInfo(k), /* v0.6.139: a folha k (seção, tamanho, lugar no papel) */
     fecharCabecalho: () => fecharCabecalho(),
     /** v0.6.130 (0.7.2d): a marca d'água da folha k (a do cabeçalho que vale lá), ou null */
-    desenharMarca: (k) => desenharMarca(doc, marcas[kindDa(k)], pag, imagemDa('header', k)),
+    desenharMarca: (k) => desenharMarca(doc, marcaDa(k), folhaInfo(k).g.pag, imagemDa('header', k)),
     editandoCabecalho: () => (edicao ? edicao.tipo : null),
     desenharBlocosFolha: (blocos, numero) => /* numero.total(): o total de folhas (NUMPAGES) */ desenharBlocosFolha(doc, blocos, E, largura, numero, blocos === cab ? imagemCab : blocos === rod ? imagemRod : imagem),
     /** v0.6.106: as folhas para imprimir, com as mesmas quebras da tela (cada pedaço é o bloco medido, recortado nas linhas dele) */
@@ -673,7 +734,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const raiz = doc.createElement('div');
       raiz.className = 'dc-imprimir';
       ultimoResultado.folhas.forEach((fl, k) => {
+        const fi = folhaInfo(k), { pag, largura, topo, alturaCorpo } = fi.g; /* v0.6.139: cada folha com o tamanho e as margens da sua seção */
         const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000`);
+        pg.setAttribute('data-papel', fi.g.papel || '');
         pg.className = 'dc-pg';
         const numero = numeroDa(k); /* v0.6.126: "Página X de Y"; v0.6.128: o formato da seção */
         const c = desenharBlocosFolha(doc, blocosDa('header', k), E, largura, numero, imagemDa('header', k)); c.style.cssText = `position:absolute;left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
@@ -684,7 +747,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           if (!m) continue;
           const alto = m.linhas.slice(ped.de, ped.ate).reduce((t, l) => t + l.altura, 0);
           const inteiro = ped.de === 0 && ped.ate >= m.linhas.length && m.el.querySelector('.dc-ancora > *'); /* v0.6.121 (S1): a caixa flutuante passa da linha do parágrafo: não recorta */
-          const pedaco = caixa(`position:absolute;left:${ped.x || 0}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
+          const xi = ped.xp != null ? ped.xp : ped.x || 0; /* v0.6.139: na folha, da margem da seção */
+          const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
           const el = m.el.cloneNode(true);
           el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
           pedaco.appendChild(el);
@@ -696,12 +760,13 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           }
         }
         for (const ln of ultimoResultado.linhas[k] || []) corpo.appendChild(caixa(`position:absolute;left:${ln.x}pt;top:${ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`)); /* v0.6.138: linha entre colunas */
-        const marca = desenharMarca(doc, marcas[kindDa(k)], pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
+        const marca = desenharMarca(doc, marcaDa(k), pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
         if (marca) pg.appendChild(marca);
         pg.append(c, r, corpo);
         raiz.appendChild(pg);
       });
-      return { raiz, largura: pag.largura, altura: pag.altura, folhas: ultimoResultado.n };
+      const papeis = FP ? [...new Map(FP.lista.map((f) => [f.g.papel, f.g.pag])).entries()] : null; /* v0.6.139: um @page por tamanho de folha */
+      return { raiz, largura: pag.largura, altura: pag.altura, folhas: ultimoResultado.n, papeis };
     },
   };
 }

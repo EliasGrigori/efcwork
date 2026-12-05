@@ -98,7 +98,7 @@ export function JanelaParagrafo({ par, aoOk, aoFechar }) {
 /** Configurar Página (Layout › Configurar Página, na setinha do canto; "Margens Personalizadas" e "Mais Tamanhos de Papel") */
 export function JanelaPagina({ pg, aoOk, aoFechar }) {
   const c = (tw) => fmt(tw / TW_CM);
-  const ini = { t: c(pg.m.t || 1417), b: c(pg.m.b || 1417), l: c(pg.m.l || 1701), r: c(pg.m.r || 1701), orient: pg.orientacao, papel: pg.papel || 'outro', w: c(pg.w), h: c(pg.h), cab: c(pg.cab), rod: c(pg.rod) };
+  const ini = { t: c(pg.m.t || 1417), b: c(pg.m.b || 1417), l: c(pg.m.l || 1701), r: c(pg.m.r || 1701), orient: pg.orientacao, papel: pg.papel || 'outro', w: c(pg.w), h: c(pg.h), cab: c(pg.cab), rod: c(pg.rod), aplicar: 'secao' };
   const [v, setV] = useState(ini);
   const muda = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   const ref = useRef(null);
@@ -111,7 +111,7 @@ export function JanelaPagina({ pg, aoOk, aoFechar }) {
   const virar = (o2) => setV((o) => (o.orient === o2 ? o : { ...o, orient: o2, w: o.h, h: o.w, t: o.l, r: o.t, b: o.r, l: o.b }));
   const ok = () => {
     const tw = (t) => Math.round(Math.max(0, num(t) ?? 0) * TW_CM);
-    const valores = { margens: { t: tw(v.t), b: tw(v.b), l: tw(v.l), r: tw(v.r) }, w: tw(v.w), h: tw(v.h), cab: tw(v.cab), rod: tw(v.rod) };
+    const valores = { margens: { t: tw(v.t), b: tw(v.b), l: tw(v.l), r: tw(v.r) }, w: tw(v.w), h: tw(v.h), cab: tw(v.cab), rod: tw(v.rod), aplicar: v.aplicar };
     if (valores.w < 1440 || valores.h < 1440) return;
     aoOk(valores);
   };
@@ -142,6 +142,7 @@ export function JanelaPagina({ pg, aoOk, aoFechar }) {
             <Numero rotulo="Rodapé" valor={v.rod} setValor={muda('rod')} unidade="cm" dado="rod" min={0} />
           </div>
         </section>
+        {pg.secoes > 1 && <section className="rg-cartao" data-secao="aplicar"><Escolha rotulo="Aplicar a" valor={v.aplicar} setValor={muda('aplicar')} dado="aplicar" opcoes={[['secao', 'Esta seção'], ['documento', 'No documento inteiro']]} /></section>}{/* v0.6.139: como o Word */}
       </div>
     </Janela>
   );

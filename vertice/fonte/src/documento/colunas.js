@@ -12,12 +12,14 @@
 export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
   const { somar = false, modo = 15, viuvasPadrao = true, inicio = 1 } = opcoes;
   const { secaoDe, secoes } = info;
-  const folhas = [[]], regioes = [];
+  const folhas = [[]], regioes = [], secDaFolha = [secaoDe[medidas[0]?.i] ?? 0];
   let y = 0, ant = null, quebrou = false, c = 0, topoReg = 0, sAt = -1, reg = -1;
+  /* v0.6.139: a altura do corpo é a da seção que começou a folha */
+  const altura = () => { const sc = secoes[secDaFolha[folhas.length - 1]]; return sc && sc.altura != null ? sc.altura : alturaCorpo; };
   const folha = () => folhas[folhas.length - 1];
   const cols = () => (secoes[sAt] || secoes[0]).cols;
   const abrirRegiao = () => { reg = regioes.length; regioes.push({ k: folhas.length - 1, sec: sAt, topo: topoReg, idx: folha().length }); };
-  const novaPagina = () => { folhas.push([]); y = 0; c = 0; topoReg = 0; abrirRegiao(); };
+  const novaPagina = () => { folhas.push([]); secDaFolha.push(sAt); y = 0; c = 0; topoReg = 0; abrirRegiao(); };
   const nova = () => { if (c < cols().num - 1) { c++; y = topoReg; } else novaPagina(); };
   const noTopo = () => y <= topoReg + 0.001;
   const vao = (m, a) => {
@@ -34,15 +36,15 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
   const iniciarSecao = (s) => {
     if (sAt < 0) { sAt = s; abrirRegiao(); return; }
     const tipo = secoes[s].tipo, vazia = !folha().length;
-    if (tipo === 'continuous') {
-      if (cols().num > 1) equilibrar(folha(), regioes[reg], reg, medidas, cols(), alturaCorpo);
+    if (tipo === 'continuous' && (secoes[s].papel || '') === (secoes[secDaFolha[folhas.length - 1]].papel || '')) { /* papel ou orientação diferente: folha nova, como no Word */
+      if (cols().num > 1) equilibrar(folha(), regioes[reg], reg, medidas, cols(), altura());
       topoReg = fundoDaRegiao(reg); y = topoReg; c = 0; sAt = s;
-      if (topoReg >= alturaCorpo - 0.01) novaPagina(); else abrirRegiao();
+      if (topoReg >= altura() - 0.01) novaPagina(); else abrirRegiao();
       return;
     }
     sAt = s;
     if (tipo === 'nextColumn') { nova(); quebrou = true; return; }
-    if (!vazia) novaPagina(); else { c = 0; y = 0; topoReg = 0; regioes[reg].sec = s; }
+    if (!vazia) novaPagina(); else { c = 0; y = 0; topoReg = 0; regioes[reg].sec = s; secDaFolha[folhas.length - 1] = s; }
     quebrou = true;
     const n = folhas.length - 1 + inicio; /* o número desta folha */
     if ((tipo === 'evenPage' && n % 2 === 1) || (tipo === 'oddPage' && n % 2 === 0)) novaPagina(); /* a folha que fica em branco */
@@ -61,20 +63,20 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
       const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);
       const L2 = p2.linhas.length, min = p2.tipo === 'p' && (p2.f?.viuvas ?? viuvasPadrao) ? (L2 <= 3 ? L2 : 2) : 1;
       const precisa = p2.linhas.slice(0, min).reduce((s2, l) => s2 + l.altura, 0);
-      if (y + tudo + g2 + precisa > alturaCorpo && tudo <= alturaCorpo - topoReg) { nova(); g = vao(m, ant); }
+      if (y + tudo + g2 + precisa > altura() && tudo <= altura() - topoReg) { nova(); g = vao(m, ant); }
     }
     /* na coluna, a tabela não se divide se couber inteira na coluna seguinte (L-50) */
-    const tabelaInteira = m.tipo === 'tabela' && cols().num > 1 && total(m) <= alturaCorpo - topoReg;
-    if ((f.manterLinhas || tabelaInteira) && !noTopo() && y + g + total(m) > alturaCorpo) { nova(); g = vao(m, ant); }
+    const tabelaInteira = m.tipo === 'tabela' && cols().num > 1 && total(m) <= altura() - topoReg;
+    if ((f.manterLinhas || tabelaInteira) && !noTopo() && y + g + total(m) > altura()) { nova(); g = vao(m, ant); }
     let i = 0, movido = false;
     y += g;
     const L = m.linhas.length;
     const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
     while (i < L) {
       let cabAqui = 0;
-      if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
+      if (nCab && i >= nCab && y === 0 && altCab < altura() / 2) { cabAqui = altCab; y = altCab; }
       let h = y, j = i;
-      while (j < L && h + m.linhas[j].altura <= alturaCorpo + 0.01) { h += m.linhas[j].altura; j++; }
+      while (j < L && h + m.linhas[j].altura <= altura() + 0.01) { h += m.linhas[j].altura; j++; }
       let n = j - i;
       const resto = L - i;
       if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
@@ -102,7 +104,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     const fundo = ps.reduce((mx, p) => Math.max(mx, p.y + alturaPedaco(medidas, p)), r.topo);
     for (let q = 1; q < cc.num; q++) linhas[r.k].push({ x: cc.x[q] - (cc.x[q] - cc.x[q - 1] - cc.w[q - 1]) / 2, y0: r.topo, y1: fundo });
   });
-  folhas.linhas = linhas;
+  folhas.linhas = linhas; folhas.secoes = secDaFolha;
   return folhas;
 }
 
@@ -149,13 +151,13 @@ function equilibrar(fl, regiao, id, medidas, cc, alturaCorpo) {
     O texto do editor é um só; a folha k começa em k * (alturaPag + vaoFolhas) (o alto do corpo da folha 0 é o zero).
     Devolve, por pedaço (chave "k:j"): mt (a margem de cima do bloco), x e w (a coluna), dx e dy (o resto do parágrafo que passou
     para outra coluna) e, por folha, o vão do fim (altura que leva o texto para a folha seguinte). */
-export function planoDoFluxo(folhas, medidas, { alturaPag, vaoFolhas }) {
-  const passo = alturaPag + vaoFolhas, plano = new Map(), vaoFim = new Map(), xBloco = new Map();
+export function planoDoFluxo(folhas, medidas, { alturaPag, vaoFolhas, inicioFolha = null }) {
+  const passo = alturaPag + vaoFolhas, ini = inicioFolha || ((k) => k * passo), /* v0.6.139: folhas de tamanhos diferentes */ plano = new Map(), vaoFim = new Map(), xBloco = new Map();
   let fluxo = 0;
   const proxima = (k) => { for (let q = k + 1; q < folhas.length; q++) if (folhas[q].length) return { q, p: folhas[q][0] }; return null; };
   folhas.forEach((fl, k) => {
     fl.forEach((p, j) => {
-      const alvo = k * passo + p.y, alto = alturaPedaco(medidas, p);
+      const alvo = ini(k) + p.y, alto = alturaPedaco(medidas, p);
       if (p.de === 0) { plano.set(k + ':' + j, { mt: alvo - fluxo, x: p.x || 0, w: p.w }); xBloco.set(p.bloco, p.x || 0); fluxo = alvo + alto; }
       else {
         const dx = (p.x || 0) - (xBloco.get(p.bloco) || 0), dy = alvo - fluxo;
@@ -167,7 +169,7 @@ export function planoDoFluxo(folhas, medidas, { alturaPag, vaoFolhas }) {
         if (!px) return;
         const m = medidaDe(medidas, px.p.bloco);
         /* o vão leva ao alto do corpo da folha seguinte (com folha em branco no meio, à próxima folha com texto) */
-        const ate = px.q * passo + (px.p.de === 0 || (m && m.tipo === 'tabela') ? 0 : px.p.y);
+        const ate = ini(px.q) + (px.p.de === 0 || (m && m.tipo === 'tabela') ? 0 : px.p.y);
         const h = Math.max(0, ate - fluxo);
         vaoFim.set(k, h);
         fluxo += h;
@@ -183,9 +185,9 @@ export function precisaSecoes(secoesInfo, medidas) {
 }
 
 /** as seções do corpo para o motor: { secoes: [{ tipo, cols, sect }], secaoDe: [], multi } (colunas medidas na largura do texto) */
-export function infoSecoes(blocos, largura, ler) {
+export function infoSecoes(blocos, largura, ler, geos = null) { /* v0.6.139: geos = a geometria de cada seção (largura do texto, altura do corpo, papel) */
   const ss = ler.secoesDoCorpo(blocos), secaoDe = new Array(blocos.length);
-  const secoes = ss.map((s, k) => { for (let i = s.ini; i <= s.fim; i++) secaoDe[i] = k; return { tipo: ler.tipoDaSecao(s.sect), cols: ler.lerColunas(s.sect, largura), sect: s.sect }; });
+  const secoes = ss.map((s, k) => { for (let i = s.ini; i <= s.fim; i++) secaoDe[i] = k; const g = geos && geos[k]; return { tipo: ler.tipoDaSecao(s.sect), cols: ler.lerColunas(s.sect, g ? g.largura : largura), sect: s.sect, altura: g ? g.alturaCorpo : null, papel: g ? g.papel : '' }; });
   const temCol = blocos.some((b) => b.tipo === 'p' && b.itens.some((it) => it.tipo === 'ilha' && /<w:br\b[^>]*w:type="column"/.test(it.bruto)));
   return { secoes, secaoDe, multi: secoes.length > 1 || secoes.some((s) => s.cols.num > 1) || temCol };
 }
