@@ -3,8 +3,8 @@
    Abrir é o do Word (o do Excel continua na busca e nas outras telas) */
 export const ABA_ARQUIVO_DOC = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
-    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['g', 'arquivo.fechar']] },
-    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.versoes']] }, /* v0.6.141: Proteger Documento */
+    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes']], ['g', 'arquivo.fechar']] }, /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
+    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.historicoVersoes']] }, /* v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.compartilharCwork']] },
   ],
@@ -54,6 +54,7 @@ export const ABA_REVISAO_DOC = {
     { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['gm', 'excluirComDoc'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.mostrarComentarios']] },
     { nome: 'Controle', itens: [['g', 'revisao.controlar'], ['pilha', [[['cx', 'exibirRevDoc']]]], ['col', [['menu', 'mostrarMarcacaoDoc'], ['r', 'revisao.painel', 'Painel de Revisão']]]], janela: 'revisao.opcoes' }, /* v0.6.145 (0.7.5b) */
     { nome: 'Alterações', itens: [['gm', 'aceitarDoc'], ['gm', 'rejeitarDoc'], ['col', [['r', 'revisao.alteracaoAnterior', 'Anterior'], ['r', 'revisao.alteracaoProxima', 'Próxima']]]] },
+    { nome: 'Comparar', itens: [['gm', 'compararDoc']] }, /* v0.6.147 (0.7.5d) */
     { nome: 'Proteger', itens: [['g', 'dev.restringir']] },
   ],
 };

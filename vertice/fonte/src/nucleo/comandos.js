@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6147 = 'v0.6.147'; /* 0.7.5d: Comparar, Combinar, Imprimir Marcações e Histórico de Versões */
 const V6146 = 'v0.6.146'; /* 0.7.5c: Ortografia, Sinônimos, Idioma, AutoCorreção, Contar Palavras e Editor */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
@@ -410,7 +411,10 @@ export const COMANDOS = [
   C('revisao.alteracaoAnterior', 'Alteração Anterior', 'n:altAnterior', { sin: ['voltar alteração', 'mudança de cima'], chega: V6145, mods: ['docx'] }),
   C('revisao.alteracaoProxima', 'Próxima Alteração', 'n:altProxima', { sin: ['seguinte alteração', 'mudança de baixo'], chega: V6145, mods: ['docx'] }),
   C('revisao.concluir', 'Concluir revisão', 'assinatura', { sin: ['nova revisão', 'mandar para aprovação'], chega: V7, mods: ['docx'], acao: 'revisao.concluir' }),
-  C('revisao.comparar', 'Comparar revisões', 'comparar', { sin: ['diferença entre versões', 'o que mudou'], chega: V7, mods: ['docx'] }),
+  C('revisao.comparar', 'Comparar', 'comparar', { sin: ['diferença entre versões', 'o que mudou', 'comparar documentos', 'comparar revisões'], chega: V6147, mods: ['docx'] }), /* v0.6.147 (0.7.5d) */
+  C('revisao.combinar', 'Combinar', 'n:combinarDoc', { sin: ['juntar revisões', 'combinar documentos', 'juntar alterações de duas pessoas'], chega: V6147, mods: ['docx'] }),
+  C('arquivo.historicoVersoes', 'Histórico de Versões', 'historico', { sin: ['versões salvas', 'versão anterior', 'restaurar versão', 'histórico'], chega: V6147, mods: ['docx'] }),
+  C('arquivo.imprimirMarcacoes', 'Imprimir Marcações', 'n:imprimirMarc', { sin: ['imprimir com alterações', 'imprimir comentários', 'imprimir sem marcas'], chega: V6147, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),
 
   C('organizar.kanban', 'Kanban', 'kanban', { sin: ['colunas de status', 'a fazer', 'fazendo', 'feito'], mods: ['postits'] }),
