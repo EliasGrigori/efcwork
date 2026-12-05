@@ -618,3 +618,5 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-painel-rev .dc-pr-acoes { display: flex; gap: 4px; justify-content: flex-end; }
 .app.cel .dc-painel-rev { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50%; }
 .app.cel .dc-painel-rev .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+/* v0.6.145: com o Painel de Revisão aberto (PC), a folha anda para a direita e o painel fica na margem, sem tapar o texto */
+.dc-area.com-painel-esq { padding-left: 336px; }

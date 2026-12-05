@@ -31,7 +31,8 @@ const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ de
 const PainelComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.PainelComentarios }))); /* v0.6.144: os balões dos comentários */
 const PainelRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.PainelRevisao }))); /* v0.6.145 */
 const JanelaOpcoesRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.JanelaOpcoesRevisao })));
-const LARG_BALOES = 300; /* px da margem dos balões, à direita da folha (PC) */
+const LARG_BALOES = 300;
+const LARG_PAINEL = 324; /* v0.6.145: o Painel de Revisão abre ao lado da folha (o crítico: por cima, tapava o começo das linhas) */ /* px da margem dos balões, à direita da folha (PC) */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
 const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSimbolo })));
@@ -188,14 +189,14 @@ export function Documento({ arquivo, cx }) {
     const a = area.current;
     if (!a || !ed) return undefined;
     const ajustar = () => {
-      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !cx.cel ? LARG_BALOES : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
+      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !cx.cel ? LARG_BALOES : 0) - (painelRev && !cx.cel ? LARG_PAINEL : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
       const e = zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
       setEscala(Math.min(5, Math.max(0.1, e)));
     };
     ajustar();
     const ro = new ResizeObserver(ajustar); ro.observe(a);
     return () => ro.disconnect();
-  }, [ed, zoom, geo, baloes, cx.cel]);
+  }, [ed, zoom, geo, baloes, cx.cel, painelRev]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
   const alturaTotal = g ? (g.papel ? g.papel.altura : n * (g.pag.altura + ed.vao) - ed.vao) : 842; /* v0.6.139 */
@@ -241,7 +242,7 @@ export function Documento({ arquivo, cx }) {
   };
   return (
     <>
-    <div ref={area} className="sup sup-docx dc-area" data-documento>
+    <div ref={area} className={'sup sup-docx dc-area' + (painelRev && !cx.cel ? ' com-painel-esq' : '')} data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div ref={molduraRef} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
