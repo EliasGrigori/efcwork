@@ -58,6 +58,8 @@ O resto do app (grade, motor de fórmulas, leitura e gravação de .xlsx, ZIP, P
 | Univer 1.4.0 | Apache-2.0 (núcleo); parte "Pro" paga, não usada | teste prático na Fase 0 (planilha de 360 mil células); referência de comportamento para mescladas, bordas e tabela viva. Nenhum código copiado |
 | FortuneSheet | MIT | referência de comportamento (Fase 0). Nenhum código copiado |
 | SheetJS Community Edition | Apache-2.0 | previsto como leitor de .xls, .ods e .csv (pedido de 05/11). Ainda não entrou |
+| Tabler Icons (tabler.io/icons, (c) 2020-2026 Paweł Kuna) | MIT | 312 desenhos de contorno copiados (os caminhos SVG) para Inserir › Ícones do Documento, com o aviso MIT no topo de `src/documento/iconesDoc.js` e o crédito no rodapé da janela (v0.6.136, aprovado pelo Elias no questionário de 04/12/2026) |
+| ECMA-376 (Office Open XML), anexo `presetShapeDefinitions.xml` | norma pública da Ecma International | as medidas (fórmulas de guia e caminhos) das 154 formas do Word, convertidas por `scripts/gerar-formas.py` em `src/documento/formasPresets.js` (v0.6.134); é a definição do próprio formato, não código de terceiros |
 
 ## Peças da própria família
 
