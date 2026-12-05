@@ -43,17 +43,18 @@ function Folhas({ ed, n, geo, lc }) {
     const caixa = ref.current;
     if (!caixa || !ed) return;
     caixa.textContent = '';
-    const { pag, largura } = ed.geometria;
     for (let k = 0; k < n; k++) {
+      const fi = ed.folhaInfo(k), { pag, largura } = fi.g; /* v0.6.139: cada folha com o tamanho e as margens da sua seção */
       const f = document.createElement('div');
       f.className = 'dc-folha';
       f.setAttribute('data-folha', String(k + 1));
-      f.style.cssText = `top:${k * (pag.altura + ed.vao)}pt;width:${pag.largura}pt;height:${pag.altura}pt`;
+      if (ed.geometria.papel) f.setAttribute('data-secao', String(fi.sec + 1));
+      f.style.cssText = `top:${fi.top}pt;left:${fi.left}pt;width:${pag.largura}pt;height:${pag.altura}pt`;
       const c = ed.desenharCabRod('header', k); c.className = 'dc-cab'; /* v0.6.128: o da primeira página e o número no formato da seção */ c.style.cssText = `left:${pag.esq}pt;top:${pag.cab}pt;width:${largura}pt`;
       const r = ed.desenharCabRod('footer', k); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
       const m = ed.desenharMarca(k); /* v0.6.130: a marca d'água, atrás do cabeçalho e do texto */
       if (m) f.appendChild(m);
-      for (const ln of ed.linhasDaFolha(k)) { const d = document.createElement('div'); d.className = 'dc-linha-col'; d.style.cssText = `position:absolute;left:${pag.esq + ln.x}pt;top:${ed.geometria.topo + ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`; f.appendChild(d); } /* v0.6.138: linha entre colunas */
+      for (const ln of ed.linhasDaFolha(k)) { const d = document.createElement('div'); d.className = 'dc-linha-col'; d.style.cssText = `position:absolute;left:${pag.esq + ln.x}pt;top:${fi.g.topo + ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`; f.appendChild(d); } /* v0.6.138: linha entre colunas */
       f.append(c, r);
       caixa.appendChild(f);
     }
@@ -169,7 +170,7 @@ export function Documento({ arquivo, cx }) {
     const a = area.current;
     if (!a || !ed) return undefined;
     const ajustar = () => {
-      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24) / (pag.largura * PT);
+      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga */
       const e = zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
       setEscala(Math.min(5, Math.max(0.1, e)));
     };
@@ -179,7 +180,9 @@ export function Documento({ arquivo, cx }) {
   }, [ed, zoom, geo]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
-  const alturaTotal = g ? n * (g.pag.altura + ed.vao) - ed.vao : 842;
+  const alturaTotal = g ? (g.papel ? g.papel.altura : n * (g.pag.altura + ed.vao) - ed.vao) : 842; /* v0.6.139 */
+  const larguraPapel = g ? (g.papel ? g.papel.largura : g.pag.largura) : 595;
+  const raiz = g ? g.raiz || { left: g.pag.esq, top: g.topo, largura: g.largura } : null;
   const podeEditar = !cx.travado && cx.pode('planilha.editar');
   const fecharJanela = () => { setJanela(null); if (ed) ed.view.focus(); };
   /* v0.6.126 (0.7.2a): duplo clique no alto (ou no pé) da folha abre o cabeçalho (ou rodapé) ali, como no Word; no texto, fecha.
@@ -188,8 +191,8 @@ export function Documento({ arquivo, cx }) {
   const zonaDoCabecalho = (ev, papel) => {
     const folha = [...papel.querySelectorAll('.dc-folha')].find((f) => { const r = f.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY <= r.bottom; });
     if (!folha || !g) return null;
-    const k = Number(folha.getAttribute('data-folha')) - 1, dentro = (ev.clientY - folha.getBoundingClientRect().top) / escala / PT;
-    return { k, tipo: dentro < g.topo ? 'header' : dentro > g.pag.altura - g.base ? 'footer' : null };
+    const k = Number(folha.getAttribute('data-folha')) - 1, dentro = (ev.clientY - folha.getBoundingClientRect().top) / escala / PT, fg = ed.folhaInfo(k).g;
+    return { k, tipo: dentro < fg.topo ? 'header' : dentro > fg.pag.altura - fg.base ? 'footer' : null };
   };
   const cabecalhoNoClique = (ev) => {
     if (!ed || !podeEditar || ev.button !== 0 || ev.target.closest('.dc-cr-edicao')) return;
@@ -222,10 +225,10 @@ export function Documento({ arquivo, cx }) {
     <>
     <div ref={area} className="sup sup-docx dc-area" data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
-      <div className="dc-moldura" style={g ? { width: g.pag.largura * PT * escala, height: alturaTotal * PT * escala } : undefined}>
-      <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
+      <div className="dc-moldura" style={g ? { width: larguraPapel * PT * escala, height: alturaTotal * PT * escala } : undefined}>
+      <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} />}
-        <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: g.pag.esq * PT, top: g.topo * PT, width: g.largura * PT } : { display: 'none' }} />
+        <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>
       </div>

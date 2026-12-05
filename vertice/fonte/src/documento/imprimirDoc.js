@@ -6,7 +6,7 @@
 let limparAnterior = null;
 
 /** monta e chama a janela de imprimir; devolve quando a janela foi chamada */
-export async function imprimirFolhas({ raiz, largura, altura }, titulo) {
+export async function imprimirFolhas({ raiz, largura, altura, papeis = null }, titulo) {
   if (limparAnterior) limparAnterior();
   const st = document.createElement('style');
   st.setAttribute('data-dc-imprimir', '');
@@ -18,7 +18,8 @@ export async function imprimirFolhas({ raiz, largura, altura }, titulo) {
   .dc-imprimir { display: block !important; }
   .dc-imprimir .dc-pg { break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .dc-imprimir .dc-pg:last-child { break-after: auto; page-break-after: auto; }
-}`;
+${(papeis || []).map(([k, p], i) => `  @page pg${i} { size: ${p.largura}pt ${p.altura}pt; margin: 0; }\n  .dc-imprimir .dc-pg[data-papel="${k}"] { page: pg${i}; }`).join('\n')}
+}`; /* v0.6.139: cada folha no papel da sua seção (página com nome, como o Word imprime a seção em paisagem) */
   document.head.appendChild(st);
   document.body.appendChild(raiz);
   const tituloAntes = document.title;

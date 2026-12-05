@@ -18,6 +18,7 @@ const V619 = 'v0.6.119'; /* 0.7.1d: Alinhamento, Direção do Texto, Margens da 
 const V6132 = 'v0.6.132'; /* 0.7.3b: Símbolo, Data e Hora e Linha de Assinatura */
 const V6136 = 'v0.6.136'; /* 0.7.3f: Gráfico e Ícones */
 const V6138 = 'v0.6.138'; /* 0.7.2e: Quebras e Colunas */
+const V6139 = 'v0.6.139'; /* 0.7.2f: seções diferentes */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -210,6 +211,9 @@ export const COMANDOS = [
   C('inserir.removerNumeros', 'Remover Números de Página', 'n:numeroPagina', { sin: ['tirar número de página'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.fechar', 'Fechar Cabeçalho e Rodapé', 'n:fecharCabRod', { sin: ['voltar ao texto', 'sair do cabeçalho'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.irCabecalho', 'Ir para Cabeçalho', 'n:irCabecalho', { sin: ['ir para o cabeçalho'], chega: V6126, mods: ['docx'] }),
+  C('cabecalho.secaoAnterior', 'Anterior', 'n:secaoAnterior', { sin: ['seção anterior', 'cabeçalho da seção de cima'], chega: V6139, mods: ['docx'] }),
+  C('cabecalho.secaoProxima', 'Próxima', 'n:secaoProxima', { sin: ['próxima seção', 'cabeçalho da seção de baixo'], chega: V6139, mods: ['docx'] }),
+  C('cabecalho.vincular', 'Vincular ao Anterior', 'n:vincular', { sin: ['igual ao anterior', 'cabeçalho diferente por seção', 'desvincular'], chega: V6139, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.irRodape', 'Ir para Rodapé', 'n:irRodape', { sin: ['ir para o rodapé'], chega: V6126, mods: ['docx'] }),
   C('cabecalho.distCab', 'Distância do Cabeçalho', 'n:cabecalho', { sin: ['altura do cabeçalho', 'margem do cabeçalho'], chega: V6126, mods: ['docx'], acao: 'planilha.editar' }),
   C('cabecalho.primeira', 'Primeira Página Diferente', 'n:primeiraPagina', { sin: ['capa sem cabeçalho', 'primeira página diferente', 'cabeçalho só na capa'], chega: V6128, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.128 */

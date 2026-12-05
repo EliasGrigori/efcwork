@@ -39,7 +39,7 @@ export const ABA_DESIGN_TABELA_DOC = {
 export const ABA_CABECALHO_DOC = {
   id: 'cabecalhoRodape', nome: 'Cabeçalho e Rodapé', contextual: true, grupos: [
     { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] },
-    { nome: 'Navegação', itens: [['col', ['cabecalho.irCabecalho', 'cabecalho.irRodape']]] },
+    { nome: 'Navegação', itens: [['col', ['cabecalho.irCabecalho', 'cabecalho.irRodape']], ['col', ['cabecalho.secaoAnterior', 'cabecalho.secaoProxima', 'cabecalho.vincular']]] }, /* v0.6.139: Anterior, Próxima e Vincular ao Anterior, como no Word */
     { nome: 'Opções', itens: [['col', ['cabecalho.primeira', 'cabecalho.paresImpares']]] }, /* v0.6.129: as duas opções em coluna, como no Word */ /* v0.6.128: botão grande que fica pressionado (o crítico: o pequeno sozinho deixava um vão) */
     { nome: 'Posição', itens: [['pilha', [[['num', 'distCabDoc']], [['num', 'distRodDoc']]]]] },
     { nome: 'Fechar', itens: [['g', 'cabecalho.fechar']] },

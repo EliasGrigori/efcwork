@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { acoesSecoes, porColunas, apagarSecao, qualColuna } from './comandosSecoes.js'; /* v0.6.138 (0.7.2e) */
-import { emTodasAsSecoes, ehQuebraColuna } from './secoes.js';
+import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes } from './secoes.js';
 import { criarBusca } from './buscaDoc.js';
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
@@ -91,13 +91,17 @@ export function criarComandos(ctx) {
     if (g.xml !== xml) { ctx.mudarParte('word/styles.xml', g.xml); xml = g.xml; }
     return pars(F.ESTILO(g.id, idNormal(xml)));
   }
-  function pagina(mudar) {
-    const s = F.sectPos(st().doc);
+  /** v0.6.139 (0.7.2f): margens, orientação e papel mudam a seção do cursor (como o Word: "Aplicar a: Esta seção");
+      aplicar 'documento' muda todas */
+  function pagina(mudar, aplicar = 'secao') {
+    const s = secaoDoCursor(st());
     if (!s) return false;
-    const novo = F.sectCom(s.node.attrs.bruto, mudar);
-    if (novo === s.node.attrs.bruto) return true;
-    return fazer(emTodasAsSecoes(st().tr, st().doc, (b) => F.sectCom(b, mudar))); /* v0.6.138: todas as seções juntas (por seção na v0.6.139) */
+    if (aplicar === 'documento') return fazer(emTodasAsSecoes(st().tr, st().doc, (b) => F.sectCom(b, mudar)));
+    const novo = F.sectCom(s.sect, mudar);
+    if (novo === s.sect) return true;
+    return fazer(porSecao(st().tr, s, novo));
   }
+  const sectDoCursor = () => { const s = secaoDoCursor(st()); return s ? s.sect : ''; };
   /* "Continuar da lista anterior": o item passa para a lista do item de cima que tem o mesmo tipo */
   function continuarAnterior() {
     const { numId, lista: tipo } = estado();
@@ -235,7 +239,7 @@ export function criarComandos(ctx) {
     'formatar.espAntes': (v) => numero(v) != null && pars(F.ESPACO('antes', Math.max(0, numero(v)))),
     'formatar.espDepois': (v) => numero(v) != null && pars(F.ESPACO('depois', Math.max(0, numero(v)))),
     'formatar.paragrafo': () => { if (ctx.aoJanela) ctx.aoJanela('paragrafo', { ...estado().par }); return true; },
-    'pagina.configurar': (v) => { const s = F.sectPos(st().doc); if (ctx.aoJanela) ctx.aoJanela('pagina', { aba: v || 'margens', ...F.paginaAtual(s ? s.node.attrs.bruto : '') }); return true; },
+    'pagina.configurar': (v) => { if (ctx.aoJanela) ctx.aoJanela('pagina', { aba: v || 'margens', ...F.paginaAtual(sectDoCursor()), secoes: todasAsSecoes(st().doc).length }); return true; }, /* v0.6.139: a seção do cursor */
     'editar.colarTexto': () => { colarTexto(); return true; },
     'formatar.maisRecuo': () => nivelOuRecuo(1), 'formatar.menosRecuo': () => nivelOuRecuo(-1),
     'formatar.espacamento': (v) => Number(v) > 0 && pars(F.ESPACAMENTO(Number(v))),
@@ -308,6 +312,7 @@ export function criarComandos(ctx) {
     'cabecalho.fechar': () => ctx.cabRod.fechar(),
     'cabecalho.irCabecalho': () => ctx.cabRod.ir('header'),
     'cabecalho.irRodape': () => ctx.cabRod.ir('footer'),
+    'cabecalho.vincular': () => ctx.cabRod.vincular(), 'cabecalho.secaoAnterior': () => ctx.cabRod.irSecao(-1), 'cabecalho.secaoProxima': () => ctx.cabRod.irSecao(1), /* v0.6.139 */
     'cabecalho.distCab': (v) => ctx.cabRod.distancia('header', v),
     'cabecalho.distRod': (v) => ctx.cabRod.distancia('footer', v),
     /* v0.6.128 (0.7.2b): Primeira Página Diferente e Formatar Números de Página (sem valor: a janela; valor: { fmt, inicio }) */
@@ -487,7 +492,7 @@ export function criarComandos(ctx) {
   const SO_LER = new Set(['editar.localizar', 'editar.selecionarTudo', 'exibir.marcas', 'editar.copiar']);
   /** v0.6.108: o que as janelas devolvem */
   const porParagrafo = (m) => { if (!ctx.view.editable) return false; ultimo = { nome: 'formatar.paragrafo', fazer: () => pars(F.PARAGRAFO(ctx.E(), m)) }; return pars(F.PARAGRAFO(ctx.E(), m)); };
-  const porPagina = (valores) => ctx.view.editable && pagina({ valores });
+  const porPagina = (valores) => ctx.view.editable && pagina({ valores }, valores && valores.aplicar);
   /* v0.6.112: a lista do cursor, se for do tipo da janela (senão a janela abre com o padrão do Word) */
   const niveisAtuais = (tipo) => { const { numId, lista: t } = estado(); return numId && (t === tipo || (tipo === 'numerada' && t === 'niveis')) ? niveisDaLista(ctx.parte('word/numbering.xml'), numId) : null; };
   /** aplica a lista definida na janela nos parágrafos escolhidos (um passo no Desfazer) */
@@ -606,7 +611,7 @@ export function criarComandos(ctx) {
   }
   function ligado(id) {
     const e = estado();
-    const sect = F.sectPos(st().doc), pg = F.paginaAtual(sect ? sect.node.attrs.bruto : '');
+    const pg = F.paginaAtual(sectDoCursor()); /* v0.6.139: a página da seção do cursor */
     switch (id) {
       case 'tabelaDoc.cabecalho': case 'tabelaDoc.total': case 'tabelaDoc.tirasLinhas': case 'tabelaDoc.primeiraCol': case 'tabelaDoc.ultimaCol': case 'tabelaDoc.tirasColunas': {
         const i = tabelaDaSelecao(st()); return i ? opcaoLigada(lerLook(i.t.attrs.cabeca), id) : false; } /* v0.6.117 */
@@ -634,6 +639,7 @@ export function criarComandos(ctx) {
       case 'valor.distCabDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('header') : ''; /* v0.6.126 */
       case 'valor.distRodDoc': return ctx.cabRod ? ctx.cabRod.distanciaAtual('footer') : '';
       case 'cabecalho.primeira': return !!ctx.cabRod && ctx.cabRod.temPrimeira(); /* v0.6.128 */
+      case 'cabecalho.vincular': return !!ctx.cabRod && ctx.cabRod.vinculado(); /* v0.6.139 */
       case 'cabecalho.paresImpares': return !!ctx.cabRod && ctx.cabRod.temPares(); /* v0.6.129 */
       case 'tabelaDoc.borracha': return borracha;
       case 'tabelaDoc.linhasGrade': return grade;
