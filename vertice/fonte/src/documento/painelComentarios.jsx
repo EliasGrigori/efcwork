@@ -12,12 +12,12 @@ const quando = (d) => { const t = Date.parse(d); if (!t) return ''; const x = ne
 const pararTeclas = { onKeyUp: (e) => e.stopPropagation(), onKeyPress: (e) => e.stopPropagation() };
 
 /** caixa de escrever (comentário novo, resposta ou edição): Ctrl+Enter publica, Esc desiste */
-function Escrever({ inicial = '', rotulo, botao, aoPublicar, aoCancelar, foco = true, pedeNome = false }) {
+function Escrever({ inicial = '', rotulo, botao, aoPublicar, aoCancelar, foco = true, pedeNome = false, limpar = false }) {
   const [t, setT] = useState(inicial);
   const [nome, setNome] = useState('');
   const ref = useRef(null);
   useEffect(() => { if (foco && ref.current) { ref.current.focus({ preventScroll: true }); const n = ref.current.value.length; ref.current.setSelectionRange(n, n); } }, [foco]);
-  const publicar = () => aoPublicar(t, nome.trim());
+  const publicar = () => { aoPublicar(t, nome.trim()); if (limpar) setT(''); }; /* a caixa Responder fica vazia depois de responder (crítico da v0.6.144) */
   return (
     <div className="dc-bal-escrever" onMouseDown={(e) => e.stopPropagation()}>
       {pedeNome && <input className="dc-bal-nome" value={nome} maxLength={60} placeholder="Seu nome (aparece no comentário)" aria-label="Seu nome" data-com-nome onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.stopPropagation()} {...pararTeclas} />}
@@ -59,7 +59,7 @@ function Balao({ c, on, ed, editando, pode, pedeNome, estilo, refEl }) {
         : corpo(c)}
       {c.resolvido && <p className="dc-bal-estado" data-com-resolvido>Resolvido{pode && <button type="button" className="btn sm" data-com-reabrir onClick={(e) => { e.stopPropagation(); cmd('comentario.reabrir', c.id); }}>Reabrir</button>}</p>}
       {(!c.resolvido || on) && c.respostas.map((r) => <div key={r.id} className="dc-bal-resp" data-com-resposta={r.id}>{pessoa(r)}{corpo(r)}</div>)}
-      {on && pode && !novo && !c.resolvido && !editarId && <Escrever key={'r' + c.id} rotulo="Responder" botao="Responder" foco={false} pedeNome={pedeNome} aoCancelar={() => ed.revisao.escolher(null)} aoPublicar={(t, nome) => cmd('comentario.responder', { pai: c.id, texto: t, nome })} />}
+      {on && pode && !novo && !c.resolvido && !editarId && <Escrever key={'r' + c.id} limpar rotulo="Responder" botao="Responder" foco={false} pedeNome={pedeNome} aoCancelar={() => ed.revisao.escolher(null)} aoPublicar={(t, nome) => cmd('comentario.responder', { pai: c.id, texto: t, nome })} />}
     </article>
   );
 }
