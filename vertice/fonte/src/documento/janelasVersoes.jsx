@@ -34,7 +34,7 @@ export function JanelaComparar({ dados, aoOk, aoFechar }) {
       <div className="janela-c" data-janela-comparar={dados.modo}>
         <Origem rotulo="Documento original" nome="original" valor={ori} aoMudar={setOri} versoes={dados.versoes} />
         <Origem rotulo="Documento revisado" nome="revisado" valor={rev} aoMudar={setRev} versoes={dados.versoes} />
-        <label className="campo rg-campo"><span>Rotular as alterações sem marca com</span><input value={rotulo} maxLength={60} data-campo="rotulo" onChange={(e) => setRotulo(e.target.value)} /></label>
+        <label className="campo rg-campo"><span>Nome nas alterações</span><input value={rotulo} maxLength={60} data-campo="rotulo" onChange={(e) => setRotulo(e.target.value)} /></label>
         <p className="dc-dica">{combinar ? 'O resultado abre num documento novo, com as diferenças marcadas, as alterações que o revisado já tinha e os comentários dos dois.' : 'O resultado abre num documento novo, com as diferenças marcadas (Controlar Alterações). As alterações que já estavam nos documentos contam como aceitas.'}</p>
         {erro && <p className="dc-ccp-erro" role="alert">{erro}</p>}
       </div>
