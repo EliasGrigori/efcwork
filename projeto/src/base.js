@@ -1,7 +1,7 @@
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.84';
+const VERSAO = '0.6.85';
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -108,7 +108,11 @@ const emailReal = e => { const s = String(e || '').trim().toLowerCase(); return 
 /* modo demonstração: as mesmas listas das regras do Firestore (06/11) para quem não é líder ★/Administrador, para os testes pegarem permissão negada */
 const DEMO_REGRAS = { sv2_alm_inv: ['contagens', 'folhas'], sv2_alm_equip: ['situacao', 'local', 'posicao', 'guardadoEm', 'sitAntes', 'posAntes', 'restricaoCal', 'qtdLocal', 'qtdGuard', 'trfQtd', 'transito', 'hist', 'atualizadoEm'], sv2_alm_cal: [] };
 const demoSoVer = col => typeof sovNegaCol === 'function' && sovNegaCol(col) ? Promise.reject(Object.assign(new Error('Missing or insufficient permissions. (demonstração: só ver nesta área)'), { code: 'permission-denied' })) : null; /* v0.6.50 [R8] */
-function demoRegraNega(col, chaves) { const l = DEMO_REGRAS[col], u = S.user; if (!l || !u || typeof isSup !== 'function' || isSup(u)) return ''; return chaves.map(k => k.split('.')[0]).find(k => l.indexOf(k) < 0) || ''; }
+/* v0.6.85 (código do talhão livre): caminho de campo EM PEDAÇOS. Um nome com ponto (ex.: o talhão "TX03 (0.1)") partia o caminho
+   'progs.' + período + '.' + código e gravava no lugar errado; com dbCampo('progs', período, código) cada pedaço vale inteiro
+   (FieldPath do Firebase), com qualquer sinal. A chave guardada é a mesma de sempre: o código inteiro. */
+const DB_SEP = '\u001f', dbCampo = (...p) => p.map(String).join(DB_SEP), dbPedacos = k => String(k).indexOf(DB_SEP) >= 0 ? String(k).split(DB_SEP) : String(k).split('.');
+function demoRegraNega(col, chaves) { const l = DEMO_REGRAS[col], u = S.user; if (!l || !u || typeof isSup !== 'function' || isSup(u)) return ''; return chaves.map(k => dbPedacos(k)[0]).find(k => l.indexOf(k) < 0) || ''; }
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const pad = n => String(n).padStart(2, '0');
 const nowISO = () => new Date().toISOString();
@@ -198,12 +202,14 @@ const Data = (function () {
   }
   function dNotify(n) { (watchers[n] || []).forEach(w => w.cb(dView(n, w.o))); }
   function setPath(obj, path, val) {
-    const p = path.split('.'); let o = obj;
+    const p = dbPedacos(path); let o = obj; /* v0.6.85: aceita o caminho em pedaços */
     for (let i = 0; i < p.length - 1; i++) o = (o[p[i]] = o[p[i]] || {});
     o[p[p.length - 1]] = val;
   }
   /* v2.84.0: leitura que não pendura sem internet — tenta a nuvem por até 4 s; sem resposta, usa a cópia guardada no aparelho */
   const fbDoc = d => d && d.exists ? Object.assign({ id: d.id }, d.data()) : null;
+  /* v0.6.85: com algum caminho em pedaços, usa a forma (campo, valor, campo, valor...) com FieldPath; sem nenhum, o objeto como sempre */
+  const fbCampos = patch => { const ks = Object.keys(patch || {}); if (!ks.some(k => k.indexOf(DB_SEP) >= 0)) return [patch]; const a = []; ks.forEach(k => { a.push(k.indexOf(DB_SEP) >= 0 ? new firebase.firestore.FieldPath(...k.split(DB_SEP)) : k, patch[k]); }); return a; };
   function fbGet(ref) {
     const cache = () => ref.get({ source: 'cache' }).then(fbDoc).catch(() => undefined);
     const srv = () => ref.get().then(fbDoc);
@@ -238,7 +244,7 @@ const Data = (function () {
         },
         add(obj) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name); const id = uid(); a.push(Object.assign({ id: id }, clean(obj))); dSave(name, a); dNotify(name); return Promise.resolve(id); },
         set(id, obj) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name).filter(x => x.id !== id); a.push(Object.assign({ id: id }, clean(obj))); dSave(name, a); dNotify(name); return Promise.resolve(id); },
-        update(id, patch) { const sv = demoSoVer(name); if (sv) return sv; const ruim = Object.keys(patch).find(k => /[~*\/\[\]]/.test(k)); if (ruim) return Promise.reject(new Error('Invalid field path (' + ruim + '): o Firestore não aceita ~ * / [ ]')); const nega = demoRegraNega(name, Object.keys(patch)); if (nega) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions (' + nega + ')'), { code: 'permission-denied' })); const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); Object.keys(patch).forEach(k => setPath(it, k, clean({ v: patch[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
+        update(id, patch) { const sv = demoSoVer(name); if (sv) return sv; const ruim = Object.keys(patch).find(k => k.indexOf(DB_SEP) >= 0 ? dbPedacos(k).some(x => !x) : /[~*\/\[\]]/.test(k)); if (ruim) return Promise.reject(new Error('Invalid field path (' + ruim + '): o Firestore não aceita ~ * / [ ] num caminho com ponto, nem pedaço vazio')); const nega = demoRegraNega(name, Object.keys(patch)); if (nega) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions (' + nega + ')'), { code: 'permission-denied' })); const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); Object.keys(patch).forEach(k => setPath(it, k, clean({ v: patch[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
         /* v2.84.0: acrescenta um item numa lista do registro sem regravar a lista inteira (ninguém apaga o passo do outro) */
         push(id, campo, item, extra) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); it[campo] = (Array.isArray(it[campo]) ? it[campo] : []).concat([clean({ v: item }).v]); Object.keys(extra || {}).forEach(k => setPath(it, k, clean({ v: extra[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
         get(id) { return Promise.resolve(dLoad(name).find(x => x.id === id) || null); },
@@ -264,7 +270,7 @@ const Data = (function () {
         const p = fdb.collection(name).doc(id).set(Object.assign(clean(obj), { srv: firebase.firestore.FieldValue.serverTimestamp() })).then(() => id);
         p.docId = id; return p;
       },
-      update(id, patch) { return fdb.collection(name).doc(id).update(patch); },
+      update(id, patch) { return fdb.collection(name).doc(id).update(...fbCampos(patch)); }, /* v0.6.85: caminho em pedaços */
       push(id, campo, item, extra) { const p = Object.assign({}, extra || {}); p[campo] = firebase.firestore.FieldValue.arrayUnion(clean({ v: item }).v); return fdb.collection(name).doc(id).update(p); },
       get(id) { return fbGet(fdb.collection(name).doc(id)); },
       fresco(id) { return fdb.collection(name).doc(id).get({ source: 'server' }).then(fbDoc); }, /* v2.89.1: direto do servidor */
@@ -435,7 +441,7 @@ const Data = (function () {
         return Promise.resolve(ops.length);
       }
       const b = fdb.batch();
-      ops.forEach(o => { const ref = fdb.collection(o.col).doc(o.id); if (o.tipo === 'set') b.set(ref, Object.assign(clean(o.dados), { srv: firebase.firestore.FieldValue.serverTimestamp() })); else b.update(ref, o.dados); });
+      ops.forEach(o => { const ref = fdb.collection(o.col).doc(o.id); if (o.tipo === 'set') b.set(ref, Object.assign(clean(o.dados), { srv: firebase.firestore.FieldValue.serverTimestamp() })); else b.update(ref, ...fbCampos(o.dados)); }); /* v0.6.85 */
       return b.commit().then(() => ops.length);
     },
     /* v0.6.60 (restaurar backup): só CRIA (quem já existe não entra aqui: o chamador conferiu). Cada registro leva a marca de quem restaurou e quando

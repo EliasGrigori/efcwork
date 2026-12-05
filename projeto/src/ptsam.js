@@ -11,7 +11,7 @@ const ptcChaveLS = () => 'monitoramento-pontos' + (S.user && S.user.id ? ':cwork
 function ptcIds(p) {
   const ids = [String(p.id)];
   if (ids[0].indexOf('rz~') === 0 && typeof tcAntes === 'function') {
-    const t = pgTalhao(p.talhao), base = ids[0].slice(0, ids[0].lastIndexOf('~') + 1);
+    const t = pgTalhao(p.talhao), cod = String(p.talhao || ''), base = cod && ids[0].slice(-cod.length) === cod ? ids[0].slice(0, ids[0].length - cod.length) : ids[0].slice(0, ids[0].lastIndexOf('~') + 1); /* v0.6.85: o código pode ter ~ */
     tcAntes(t).forEach(x => { const id = base + x.cod; if (ids.indexOf(id) < 0) ids.push(id); });
   }
   return ids;

@@ -54,8 +54,8 @@ function pgValidaData(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return 'Inf
 /* etiqueta da fruta (modelo do laboratório e fazendas vêm de sv2_cfg/coletas) */
 const pgLabModelo = lab => ((pgCfg().labModelo || {})[lab] === 'completa' ? 'completa' : 'simples');
 const pgPartes = cod => { const m = /^([A-Z]+)\s*(\d{2})/.exec(String(cod || '').toUpperCase()); return m ? { prefixo: m[1], num: m[2] } : null; };
-const pgCodCurto = cod => { const p = pgPartes(cod); return p ? p.prefixo + p.num : String(cod || ''); };
 const pgFazenda = cod => { const p = pgPartes(cod); return p ? ((pgCfg().fazendas || []).find(f => f.prefixo === p.prefixo) || null) : null; };
+const pgCodCurto = cod => { const p = pgPartes(cod); return p ? p.prefixo + p.num : String(cod || ''); }; /* v0.6.85: igual a antes; código livre sem letras + 2 números no começo fica inteiro */
 const pgMatCurta = m => String(m || 'VERDE').toUpperCase().replace(/^FRUTA\s+/, '') || 'VERDE';
 function pgIdentBase(cod, lab, mat, cultura) { const t = pgTalhao(cod), cult = ((t ? t.cultura : cultura) || '').toUpperCase(); return pgLabModelo(lab) === 'completa' ? (cult + ' ' + pgCodCurto(cod)).trim() : (cult + ' ' + pgMatCurta(mat)).trim(); }
 const pgIdentFinal = (base, lab, sigla) => pgLabModelo(lab) === 'completa' && sigla ? base + ' ' + sigla : base;
@@ -238,7 +238,8 @@ const RZ_FREQ = { T: 'trimestral', S: 'semestral', M: 'mensal', W: 'semanal', Q:
 /* rótulo curto da área: prefixo + número (RU11, JD01); se dois ficarem iguais no mesmo plano, mostra mais dígitos */
 function pgRotulos(areas) {
   const curto = a => pgCodCurto(a), conta = {}; areas.forEach(a => { conta[curto(a)] = (conta[curto(a)] || 0) + 1; });
-  const r = {}; areas.forEach(a => { const c = curto(a), m = /^([A-Z]+)(\d+)/.exec(String(a).toUpperCase()); r[a] = conta[c] > 1 && m ? m[1] + m[2].slice(0, 4) : c; }); return r;
+  const r = {}; areas.forEach(a => { const c = curto(a), m = /^([A-Z]+)(\d+)/.exec(String(a).toUpperCase()); r[a] = conta[c] > 1 && m ? m[1] + m[2].slice(0, 4) : c; });
+  const n2 = {}; areas.forEach(a => { n2[r[a]] = (n2[r[a]] || 0) + 1; }); areas.forEach(a => { if (n2[r[a]] > 1) r[a] = String(a); }); /* v0.6.85: ainda iguais (ex.: JD0823522 (1.0) e (0.1)): o código inteiro */ return r;
 }
 const pgRzDe = (r, p, area) => { const g = r.progs && r.progs[p.k] && r.progs[p.k][area]; if (!g) return null; const x = pgRzProgs().find(y => y.id === 'rz~' + r.id + '~' + p.k + '~' + area); return x && pgSit(x) === 'pendente' ? x : null; };
 function pgAreaEstado(r, p, area) {
@@ -278,7 +279,7 @@ function pgAcoes() {
 function pgAbre(id) {
   if (String(id).indexOf('c|') === 0) { const c = S.coletas.find(x => x.id === id.slice(2)); if (c) { S._pgSel = id; coAbre(c.id); } return; }
   S._pgSel = id; gvAbrir(() => {
-    const pt = String(id).split('|'), mat = pt[2] || '', p = pgTodas().find(x => x.id === pt[1]); if (!p) return null;
+    const s0 = String(id).slice(2), i0 = s0.lastIndexOf('|'), um = pgTodas().find(x => x.id === s0), mat = um || i0 < 0 ? '' : s0.slice(i0 + 1), p = um || pgTodas().find(x => x.id === s0.slice(0, i0)); if (!p) return null; /* v0.6.85: o código no id pode ter | */
     const st = pgSit(p), cs = pgCsDe(p).filter(c => !mat || c.tipo === mat), q = st === 'pendente' ? pgQuando(p) : null, ans = (p.analiseIds || []).map(a => pgAnalises().find(x => x.id === a) || {}).filter(x => x.nome && (!mat || x.tipo === mat)).map(x => x.nome), t = pgTalhao(p.talhao);
     const tp = (pgCfg().tipos || []).find(x => x.nome === p.tipo) || {};
     return { ico: 'relogio', sub: 'Programação · ' + pgOrigem(p), titulo: (mat ? String(CO_TXT[mat] || mat).toUpperCase() : (p.tipo || '')) + ' · ' + (p.talhao || ''), pill: st === 'pendente' ? alPill(pgQuando(p).txt, pgQuando(p).cor) : alPill(PG_ST[st][0], PG_ST[st][1]),

@@ -22,7 +22,11 @@
      fica: true; ele continua sendo do talhão (tcDoCodigo), a ficha conta as amostras dele junto e o aviso de sobra só acusa o que foi
      criado depois da troca (aparelho sem internet). */
 const TC_LOTE = 400, TC_LOTE_MIN = 10;
-const tcCod = v => ccTxt(v).toUpperCase().replace(/\s+/g, '');
+/* v0.6.85 (decisão do Elias, 05/12 09:13 e 09:16, "tudo livre"): o código do talhão é livre (não precisa do prefixo de uma fazenda; espaço,
+   ponto, parênteses, barra, | etc.), com uma regra só: não repetir. Guardado como foi escrito, em maiúsculas (como sempre), sem espaço nas pontas
+   nem espaço dobrado. O único nome recusado é o que o Firebase não guarda: começar e terminar com dois sublinhados (__X__). */
+const tcCod = v => ccTxt(v).toUpperCase();
+const tcCodErro = cod => !cod ? 'Escreva o código do talhão.' : /^__.*__$/.test(cod) ? 'O Firebase não guarda um nome que começa e termina com dois sublinhados (__): mude o começo ou o fim.' : '';
 const tcAntes = t => (Array.isArray(t && t.codigosAntes) ? t.codigosAntes : []).filter(x => x && x.cod);
 const tcTem = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 /* já saiu para o laboratório (ou virou compra): o que está escrito nela não muda mais */
@@ -74,8 +78,8 @@ function tcAmostraOp(c, de, para, motivo) {
   if (c.tipo !== 'FRUTA' || tcSaiu(c) || c.situacao === 'cancelada') return o;
   const ca = pgCodCurto(de), cn = pgCodCurto(para), antes = {}, depois = {};
   if (ca !== cn && pgLabModelo(c.lab) === 'completa' && c.identificacao) {
-    const w = String(c.identificacao).split(' '), i = w.indexOf(ca);
-    if (i >= 0) { w[i] = cn; antes.identificacao = c.identificacao; depois.identificacao = o.identificacao = w.join(' '); }
+    const pd = ' ' + String(c.identificacao) + ' ', i = pd.indexOf(' ' + ca + ' '); /* v0.6.85: o código pode ter espaço */
+    if (i >= 0) { antes.identificacao = c.identificacao; depois.identificacao = o.identificacao = (pd.slice(0, i + 1) + cn + pd.slice(i + 1 + ca.length)).slice(1, -1); }
   }
   const fz = pgFazenda(para), ra = pgRastreio(c.data, de), rn = fz && Number(fz.numero) >= 0 && fz.numero !== '' && fz.numero != null ? pgRastreio(c.data, para) : '';
   if (ra && rn && ra !== rn && c.rastreabilidade === ra) { antes.rastreabilidade = ra; depois.rastreabilidade = o.rastreabilidade = rn; }
@@ -102,8 +106,9 @@ async function tcLevanta(id, de, para, motivo, retoma, modo) {
   } else {
     if (t.codigo !== de) return { erro: 'O código do talhão mudou em outro aparelho. Feche e abra de novo.' };
     const outro = d.talhoes.find(x => x.id !== id && x.codigo === de); if (outro) return { erro: 'Há dois talhões com o código ' + de + ': não dá para saber de qual é cada amostra.' };
-    const dono = d.talhoes.find(x => x.id !== id && (x.codigo === para || tcAntes(x).some(a => a.cod === para)));
-    if (dono) return { erro: dono.codigo === para ? 'Já existe o talhão ' + para + '.' : para + ' já foi o código do talhão ' + dono.codigo + ': use outro.' };
+    const igual = c => tcCod(c) === para; /* v0.6.85: sem ligar para maiúscula ou espaço a mais */
+    const dono = d.talhoes.find(x => x.id !== id && (igual(x.codigo) || tcAntes(x).some(a => igual(a.cod))));
+    if (dono) return { erro: igual(dono.codigo) ? 'Já existe o talhão ' + dono.codigo + '.' : para + ' já foi o código do talhão ' + dono.codigo + ': use outro.' };
     if (!tcAntes(t).some(a => a.cod === para)) { /* voltar ao próprio código antigo é permitido */
       const [c2, p2] = await Promise.all([Data.col('sv2_coletas').frescos({ igual: ['talhao', para] }), Data.col('sv2_prog').frescos({ igual: ['talhao', para] })]);
       const z = d.planos.filter(r => tcPlanoOp(r, para, de)).length;
@@ -179,7 +184,7 @@ function tcAbre() {
 }
 LC_FORM.tcod = f => {
   const x = f.plano, n = tcNum;
-  const fa = x ? (pgPartes(x.de) || {}).prefixo : '', fn = x ? (pgPartes(x.para) || {}).prefixo : '';
+  const fa = x ? (pgFazenda(x.de) || {}).prefixo : '', fn = x ? (pgFazenda(x.para) || {}).prefixo : ''; /* v0.6.85: só quando os dois começam com o prefixo de uma fazenda */
   return { ico: 'frasco', sub: 'Coletas › Cadastros', titulo: 'Trocar o código do ' + f.de,
     corpo: lcMsg() + '<div class="fm-g cl-fm2">' + lcBl('Código atual', '<input class="fm-i" value="' + esc(f.de) + '" disabled>') + lcBl('Código novo', lcIn('novo', f.novo, ' maxlength="20" placeholder="' + esc(f.de) + '" style="text-transform:uppercase"')) + '</div>' +
       '<div class="fm-g cl-fm2">' + lcBl('Motivo', lcIn('motivo', f.motivo, ' maxlength="120" placeholder="ex.: código digitado errado"')) + lcBl('O que já foi coletado', ddHTML('tc:modo', f.modo, TC_MODOS)) + '</div>' +
@@ -196,9 +201,9 @@ DD_AO.tc = (k, v) => { const f = S.fm; if (k !== 'modo' || !f || f.k !== 'tcod' 
 async function tcVer(confirmar) {
   const f = S.fm; if (!f || f.k !== 'tcod' || f.indo || !ccPode()) return;
   const para = tcCod(f.novo), motivo = ccTxt(f.motivo), diz = t => { f.plano = null; return lcErro(t); };
-  if (!/^[A-Z]+\d{2}[A-Z0-9_-]*$/.test(para)) return diz('O código começa com o prefixo da fazenda e o número do talhão, só com letras, números, - ou _ (ex.: RU11TAI24).');
+  const ruim = tcCodErro(para); if (ruim) return diz(ruim); /* v0.6.85: código livre; o prefixo da fazenda não é mais exigido */
   if (para === f.de) return diz('Esse já é o código do talhão.');
-  if (!pgFazenda(para)) return diz('Não há fazenda com o prefixo ' + ((pgPartes(para) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
+  { const ja = (S.talhoes || []).find(t => t.id !== f.id && tcCod(t.codigo) === para); if (ja) return diz('Já existe o talhão ' + ja.codigo + '.'); }
   if (motivo.length < 3) return diz('Escreva o motivo.');
   if (f.modo !== 'tudo' && f.modo !== 'frente') return diz('Escolha o que acontece com o que já foi coletado.');
   if (tcSemRede()) return diz('Sem internet: a troca precisa ler tudo direto da nuvem.');

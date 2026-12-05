@@ -82,8 +82,8 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb tbody tr
   console.log('— talhão: novo, código não muda, desativar e reativar');
   await dd(p, 'cc:vista', 'Talhões'); await p.click('[data-act="cc-novo"]'); await esp(250); await foto(p, 'pc-talhao-novo');
   { const a = await alinha(p); conf(!a.length, 'ITEM 241: Novo talhão com campos lado a lado alinhados' + (a.length ? ': ' + a.join('; ') : '')); }
-  await p.fill('#gv [data-fm="codigo"]', 'xx01tai26'); await p.fill('#gv [data-fm="hectares"]', '3,5'); await p.click('#gv [data-act="cc-ok"]'); await esp(200);
-  conf(/Não há fazenda com o prefixo XX/.test(await msg(p)), 'prefixo sem fazenda é barrado: ' + await msg(p));
+  await p.fill('#gv [data-fm="codigo"]', ''); await p.fill('#gv [data-fm="hectares"]', '3,5'); await p.click('#gv [data-act="cc-ok"]'); await esp(200);
+  conf(/Escreva o código/.test(await msg(p)), 'código vazio pede o código (v0.6.85: o código é livre, o prefixo da fazenda não é mais exigido; t_v0685): ' + await msg(p));
   await p.fill('#gv [data-fm="codigo"]', 'ru11tai24'); await p.click('#gv [data-act="cc-ok"]'); await esp(200);
   conf(/Já existe o talhão RU11TAI24/.test(await msg(p)), 'código repetido é barrado');
   await p.fill('#gv [data-fm="codigo"]', 'ru14tai26'); await p.fill('#gv [data-fm="cultura"]', 'mamão'); await p.fill('#gv [data-fm="pivo"]', 'Pivô 3'); await p.click('#gv [data-act="cc-ok"]'); await esp(600);

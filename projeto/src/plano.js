@@ -83,7 +83,7 @@ async function ppProgOk() {
   /* v0.4.7: grava dentro do plano, como o EFClaudian (sv2_rodizio.progs[período][área]) */
   const pk = x.p.k, antes = {}, depois = {}, up = {};
   areas.forEach(a => { const g = { data: f.data, coletor: coletor, pontos: String(pgPontos(x.r.tipo, a.a) || ''), prof: '', estadio: '', por: S.user.nome, em: nowISO(), prazo: f.prazo || '', obs: String(f.obs || '').trim().toUpperCase() };
-    if (x.r.progs && x.r.progs[pk] && x.r.progs[pk][a.a]) antes[a.a] = x.r.progs[pk][a.a]; depois[a.a] = g; up['progs.' + pk + '.' + a.a] = g; });
+    if (x.r.progs && x.r.progs[pk] && x.r.progs[pk][a.a]) antes[a.a] = x.r.progs[pk][a.a]; depois[a.a] = g; up[dbCampo('progs', pk, a.a)] = g; }); /* v0.6.85: o código inteiro, mesmo com ponto */
   const ops = []; areas.forEach(a => { if (a.pr && !a.pr._rz && a.pr.id) { antes[a.a] = antes[a.a] || { id: a.pr.id, data: a.pr.data, coletor: a.pr.coletor }; ops.push(Data.col('sv2_prog').update(a.pr.id, { situacao: 'cancelada', canceladaMotivo: 'Reprogramada no plano', canceladaEm: nowISO(), canceladaPor: S.user.nome })); } });
   try {
     await Data.col('sv2_rodizio').update(x.r.id, up); await Promise.all(ops);
@@ -198,7 +198,7 @@ function ppAjustes(r, p, ar) {
   const lib = (r.liberadas && r.liberadas[p.k]) || {}, libsT = Object.keys(lib).sort((a, b) => String(lib[b].ts || '').localeCompare(String(lib[a].ts || ''))), pend = ppRecPend(r.id, p.k);
   const libP = libsT.filter(a => rzLibSit(lib[a]) === 'pendente'), libs = libsT.filter(a => rzLibSit(lib[a]) !== 'pendente');
   const cols = ar.filter(x => x.k === 'c' && !pend.some(y => y.refId === ppRecRef(r.id, p.k, x.a)));
-  const linhas = pend.map(y => { const a = String(y.refId).split(':').pop(); return '<tr><td>' + esc(a) + '</td><td class="l">' + esc(String(y.descricao || '').split(/ — | · /).slice(1).join(' · ')) + '</td><td>' + esc(y.solicitanteNome || '') + '<small>aguardando confirmação</small></td><td>' + esc(fmtD(String(y.ts).slice(0, 10)).slice(0, 5)) + '</td></tr>'; })
+  const linhas = pend.map(y => { const a = String(y.refId).split(':').slice(2).join(':'); /* v0.6.85: o código pode ter : */ return '<tr><td>' + esc(a) + '</td><td class="l">' + esc(String(y.descricao || '').split(/ — | · /).slice(1).join(' · ')) + '</td><td>' + esc(y.solicitanteNome || '') + '<small>aguardando confirmação</small></td><td>' + esc(fmtD(String(y.ts).slice(0, 10)).slice(0, 5)) + '</td></tr>'; })
     .concat(libs.map(a => { const l = lib[a] || {}; return '<tr' + (l.recusadaEm ? ' class="pp-rcz"' : '') + '><td>' + esc(a) + '</td><td class="l">' + esc(l.motivo || '') + (l.recusadaEm ? '<small>recusada' + (l.recusaMotivo ? ': ' + esc(l.recusaMotivo) : '') + '</small>' : '') + '</td><td>' + esc(l.por || '') + (l.recusadaEm ? '<small>recusada por ' + esc(l.recusadaPor || '') + '</small>' : l.aprovadoPor ? '<small>confirmado por ' + esc(l.aprovadoPor) + '</small>' : '') + '</td><td>' + (l.ts ? esc(fmtD(String(l.ts).slice(0, 10)).slice(0, 5)) : '') + '</td></tr>'; }));
   const rec = cad('Recoletas', esc(p.nome), (libP.length ? ppLibPendHTML(r, p, libP.map(a => ({ a: a, l: lib[a], ja: (rzColetasDe(r, p, a)[0] || {}).data || '' })), !fch) : '') +
     (coPode() && !fch ? (cols.length ? lcBl('Liberar recoleta de', ddHTML('pp:rec:' + r.id, '', [['', 'Escolha a área coletada']].concat(cols.map(x => [x.a, x.a + ' · coletada ' + fmtD(x.d).slice(0, 5)])))) : '<p class="pp-nada">Nenhuma área coletada para liberar.</p>') + (sup ? '' : '<p class="pp-nota">O pedido vai para o Líder ★ ou o Administrador confirmar.</p>') : '') +
@@ -281,7 +281,7 @@ LC_FORM.pprec = f => {
 };
 async function ppRecGrava(pl, ped) {
   const r = ppPlano(pl.rid); if (!r) throw new Error('Plano não encontrado.');
-  const up = {}; up['liberadas.' + pl.pk + '.' + pl.area] = { motivo: pl.motivo, por: ped ? ped.solicitanteNome : S.user.nome, porId: ped ? (ped.solicitanteId || '') : S.user.id, porSup: !ped && isSup(S.user), ts: nowISO(), aprovadoPor: ped ? S.user.nome : '', aprovadoPorId: ped ? S.user.id : '', aprovadoEm: ped ? nowISO() : '' };
+  const up = {}; up[dbCampo('liberadas', pl.pk, pl.area)] = { /* v0.6.85 */ motivo: pl.motivo, por: ped ? ped.solicitanteNome : S.user.nome, porId: ped ? (ped.solicitanteId || '') : S.user.id, porSup: !ped && isSup(S.user), ts: nowISO(), aprovadoPor: ped ? S.user.nome : '', aprovadoPorId: ped ? S.user.id : '', aprovadoEm: ped ? nowISO() : '' };
   await Data.col('sv2_rodizio').update(r.id, up);
   Audit.log({ acao: 'recoleta_rodizio', entidade: 'rodizio', entidadeId: r.id, resumo: 'Recoleta liberada: ' + pl.area + ' no ' + pl.pk + ' (' + (r.nome || r.tipo) + ') · ' + pl.motivo + (ped ? ' · pedido de ' + ped.solicitanteNome : '') });
 }
@@ -321,11 +321,11 @@ function ppLibPendentes() {
 }
 async function ppLibDecide(k, sim, motivo) {
   if (!ppSup()) return false;
-  const [rid, pk, a] = String(k).split('|'), r = ppPlano(rid), l = r && r.liberadas && r.liberadas[pk] && r.liberadas[pk][a];
+  const [rid, pk] = String(k).split('|'), a = String(k).split('|').slice(2).join('|'), r = ppPlano(rid), /* v0.6.85: o código pode ter | */ l = r && r.liberadas && r.liberadas[pk] && r.liberadas[pk][a];
   if (!l || rzLibSit(l) !== 'pendente') { aviso('Este pedido já foi decidido.'); return false; }
-  const base = 'liberadas.' + pk + '.' + a + '.', up = {}, agora = nowISO();
-  if (sim) { up[base + 'aprovadoPor'] = S.user.nome; up[base + 'aprovadoPorId'] = S.user.id; up[base + 'aprovadoEm'] = agora; }
-  else { up[base + 'recusadaPor'] = S.user.nome; up[base + 'recusadaPorId'] = S.user.id; up[base + 'recusadaEm'] = agora; up[base + 'recusaMotivo'] = motivo; }
+  const c = n => dbCampo('liberadas', pk, a, n), up = {}, agora = nowISO(); /* v0.6.85: caminho em pedaços */
+  if (sim) { up[c('aprovadoPor')] = S.user.nome; up[c('aprovadoPorId')] = S.user.id; up[c('aprovadoEm')] = agora; }
+  else { up[c('recusadaPor')] = S.user.nome; up[c('recusadaPorId')] = S.user.id; up[c('recusadaEm')] = agora; up[c('recusaMotivo')] = motivo; }
   try {
     await Data.col('sv2_rodizio').update(rid, up);
     Audit.log({ acao: sim ? 'aprovar_recoleta_rodizio' : 'recusar_recoleta_rodizio', entidade: 'rodizio', entidadeId: rid, resumo: (sim ? 'Aprovou' : 'Recusou') + ' a nova coleta de ' + a + ' no ' + pk + ' (' + (r.nome || r.tipo) + ')' + (l.por ? ', pedida por ' + l.por : '') + (sim ? '' : ' · ' + motivo) });

@@ -1,0 +1,254 @@
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index ded909a..6ba1580 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.84';
++const VERSAO = '0.6.85';
+ const APP_NOME = 'EFCwork';
+ const APP_APELIDO = 'Cwork Quality';
+ const APP_FAMILIA = 'EFClaudian';
+@@ -108,7 +108,11 @@ const emailReal = e => { const s = String(e || '').trim().toLowerCase(); return
+ /* modo demonstração: as mesmas listas das regras do Firestore (06/11) para quem não é líder ★/Administrador, para os testes pegarem permissão negada */
+ const DEMO_REGRAS = { sv2_alm_inv: ['contagens', 'folhas'], sv2_alm_equip: ['situacao', 'local', 'posicao', 'guardadoEm', 'sitAntes', 'posAntes', 'restricaoCal', 'qtdLocal', 'qtdGuard', 'trfQtd', 'transito', 'hist', 'atualizadoEm'], sv2_alm_cal: [] };
+ const demoSoVer = col => typeof sovNegaCol === 'function' && sovNegaCol(col) ? Promise.reject(Object.assign(new Error('Missing or insufficient permissions. (demonstração: só ver nesta área)'), { code: 'permission-denied' })) : null; /* v0.6.50 [R8] */
+-function demoRegraNega(col, chaves) { const l = DEMO_REGRAS[col], u = S.user; if (!l || !u || typeof isSup !== 'function' || isSup(u)) return ''; return chaves.map(k => k.split('.')[0]).find(k => l.indexOf(k) < 0) || ''; }
++/* v0.6.85 (código do talhão livre): caminho de campo EM PEDAÇOS. Um nome com ponto (ex.: o talhão "TX03 (0.1)") partia o caminho
++   'progs.' + período + '.' + código e gravava no lugar errado; com dbCampo('progs', período, código) cada pedaço vale inteiro
++   (FieldPath do Firebase), com qualquer sinal. A chave guardada é a mesma de sempre: o código inteiro. */
++const DB_SEP = '\u001f', dbCampo = (...p) => p.map(String).join(DB_SEP), dbPedacos = k => String(k).indexOf(DB_SEP) >= 0 ? String(k).split(DB_SEP) : String(k).split('.');
++function demoRegraNega(col, chaves) { const l = DEMO_REGRAS[col], u = S.user; if (!l || !u || typeof isSup !== 'function' || isSup(u)) return ''; return chaves.map(k => dbPedacos(k)[0]).find(k => l.indexOf(k) < 0) || ''; }
+ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+ const pad = n => String(n).padStart(2, '0');
+ const nowISO = () => new Date().toISOString();
+@@ -198,12 +202,14 @@ const Data = (function () {
+   }
+   function dNotify(n) { (watchers[n] || []).forEach(w => w.cb(dView(n, w.o))); }
+   function setPath(obj, path, val) {
+-    const p = path.split('.'); let o = obj;
++    const p = dbPedacos(path); let o = obj; /* v0.6.85: aceita o caminho em pedaços */
+     for (let i = 0; i < p.length - 1; i++) o = (o[p[i]] = o[p[i]] || {});
+     o[p[p.length - 1]] = val;
+   }
+   /* v2.84.0: leitura que não pendura sem internet — tenta a nuvem por até 4 s; sem resposta, usa a cópia guardada no aparelho */
+   const fbDoc = d => d && d.exists ? Object.assign({ id: d.id }, d.data()) : null;
++  /* v0.6.85: com algum caminho em pedaços, usa a forma (campo, valor, campo, valor...) com FieldPath; sem nenhum, o objeto como sempre */
++  const fbCampos = patch => { const ks = Object.keys(patch || {}); if (!ks.some(k => k.indexOf(DB_SEP) >= 0)) return [patch]; const a = []; ks.forEach(k => { a.push(k.indexOf(DB_SEP) >= 0 ? new firebase.firestore.FieldPath(...k.split(DB_SEP)) : k, patch[k]); }); return a; };
+   function fbGet(ref) {
+     const cache = () => ref.get({ source: 'cache' }).then(fbDoc).catch(() => undefined);
+     const srv = () => ref.get().then(fbDoc);
+@@ -238,7 +244,7 @@ const Data = (function () {
+         },
+         add(obj) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name); const id = uid(); a.push(Object.assign({ id: id }, clean(obj))); dSave(name, a); dNotify(name); return Promise.resolve(id); },
+         set(id, obj) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name).filter(x => x.id !== id); a.push(Object.assign({ id: id }, clean(obj))); dSave(name, a); dNotify(name); return Promise.resolve(id); },
+-        update(id, patch) { const sv = demoSoVer(name); if (sv) return sv; const ruim = Object.keys(patch).find(k => /[~*\/\[\]]/.test(k)); if (ruim) return Promise.reject(new Error('Invalid field path (' + ruim + '): o Firestore não aceita ~ * / [ ]')); const nega = demoRegraNega(name, Object.keys(patch)); if (nega) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions (' + nega + ')'), { code: 'permission-denied' })); const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); Object.keys(patch).forEach(k => setPath(it, k, clean({ v: patch[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
++        update(id, patch) { const sv = demoSoVer(name); if (sv) return sv; const ruim = Object.keys(patch).find(k => k.indexOf(DB_SEP) >= 0 ? dbPedacos(k).some(x => !x) : /[~*\/\[\]]/.test(k)); if (ruim) return Promise.reject(new Error('Invalid field path (' + ruim + '): o Firestore não aceita ~ * / [ ] num caminho com ponto, nem pedaço vazio')); const nega = demoRegraNega(name, Object.keys(patch)); if (nega) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions (' + nega + ')'), { code: 'permission-denied' })); const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); Object.keys(patch).forEach(k => setPath(it, k, clean({ v: patch[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
+         /* v2.84.0: acrescenta um item numa lista do registro sem regravar a lista inteira (ninguém apaga o passo do outro) */
+         push(id, campo, item, extra) { const sv = demoSoVer(name); if (sv) return sv; const a = dLoad(name); const it = a.find(x => x.id === id); if (!it) return Promise.reject(new Error('nf')); it[campo] = (Array.isArray(it[campo]) ? it[campo] : []).concat([clean({ v: item }).v]); Object.keys(extra || {}).forEach(k => setPath(it, k, clean({ v: extra[k] }).v)); dSave(name, a); dNotify(name); return Promise.resolve(); },
+         get(id) { return Promise.resolve(dLoad(name).find(x => x.id === id) || null); },
+@@ -264,7 +270,7 @@ const Data = (function () {
+         const p = fdb.collection(name).doc(id).set(Object.assign(clean(obj), { srv: firebase.firestore.FieldValue.serverTimestamp() })).then(() => id);
+         p.docId = id; return p;
+       },
+-      update(id, patch) { return fdb.collection(name).doc(id).update(patch); },
++      update(id, patch) { return fdb.collection(name).doc(id).update(...fbCampos(patch)); }, /* v0.6.85: caminho em pedaços */
+       push(id, campo, item, extra) { const p = Object.assign({}, extra || {}); p[campo] = firebase.firestore.FieldValue.arrayUnion(clean({ v: item }).v); return fdb.collection(name).doc(id).update(p); },
+       get(id) { return fbGet(fdb.collection(name).doc(id)); },
+       fresco(id) { return fdb.collection(name).doc(id).get({ source: 'server' }).then(fbDoc); }, /* v2.89.1: direto do servidor */
+@@ -435,7 +441,7 @@ const Data = (function () {
+         return Promise.resolve(ops.length);
+       }
+       const b = fdb.batch();
+-      ops.forEach(o => { const ref = fdb.collection(o.col).doc(o.id); if (o.tipo === 'set') b.set(ref, Object.assign(clean(o.dados), { srv: firebase.firestore.FieldValue.serverTimestamp() })); else b.update(ref, o.dados); });
++      ops.forEach(o => { const ref = fdb.collection(o.col).doc(o.id); if (o.tipo === 'set') b.set(ref, Object.assign(clean(o.dados), { srv: firebase.firestore.FieldValue.serverTimestamp() })); else b.update(ref, ...fbCampos(o.dados)); }); /* v0.6.85 */
+       return b.commit().then(() => ops.length);
+     },
+     /* v0.6.60 (restaurar backup): só CRIA (quem já existe não entra aqui: o chamador conferiu). Cada registro leva a marca de quem restaurou e quando
+diff --git a/projeto/src/cadcol.js b/projeto/src/cadcol.js
+index 76ec66d..b8f0c0c 100644
+--- a/projeto/src/cadcol.js
++++ b/projeto/src/cadcol.js
+@@ -89,7 +89,7 @@ function ccAbre(v, id) { gvAbrir(() => ccGaveta(v, id)); }
+ function ccGaveta(v, id) {
+   const x = ccAchar(v, id); if (!x) return null; let rows = [], tit = '', sub = 'Coletas › Cadastros › ' + CC_VISTAS.find(y => y[0] === v)[1], ico = 'frasco', av = '';
+   if (v === 'talhoes') { const f = pgFazenda(x.codigo), tp = ccTipos();
+-    tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'sem fazenda para o prefixo ' + ((pgPartes(x.codigo) || {}).prefixo || '')], ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
++    tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'O código não começa com o prefixo de uma fazenda'], /* v0.6.85 */ ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
+       ['Pontos por ha', [['SOLO', 'ptsSolo', 'Solo'], ['FOLHA', 'ptsFolha', 'Folha'], ['FRUTA VERDE', 'ptsFruta', 'Fruta']].map(p => p[2] + ' ' + (ccPts(x, p[1]) || ((tp.find(y => y.nome === p[0]) || {}).pontosPorHa || '—') + ' (do tipo)')).join(' · ')],
+       ['Amostras', ccAmostrasTxt(x)], ['Situação', ccSit(x) + ccMot(x)], ['Código anterior', tcAntes(x).map(a => a.cod + ' (até ' + fmtD(a.ate) + (a.fica ? '; o já coletado ficou nele' : '') + ')').join(', ')]]; av = tcAvisoHTML(x); /* v0.6.75 */ }
+   else if (v === 'analises') { tit = x.nome; rows = [['Material', CC_MAT_TXT(x.tipo)], ['Sigla', x.sigla], ['Laboratório', x.lab], ['Valor', brl(x.valor) + (x.rev ? ' · preço nº ' + (x.rev + 1) : '')], ['Situação', ccSit(x) + ccMot(x)]]; }
+@@ -169,13 +169,12 @@ function ccOk() {
+   const f = S.fm; if (!f || !ccPode()) return lcErro('Só o Líder ★ ou o Administrador altera os cadastros.');
+   const v = f.v, novo = !f.id, cf = ccCfg(), volta = id => () => ccAbre(v, id);
+   if (v === 'talhoes') {
+-    const cod = ccTxt(f.codigo).toUpperCase().replace(/\s+/g, ''), ha = ccNum(f.hectares), pts = ['ptsSolo', 'ptsFolha', 'ptsFruta'].map(k => [k, ccNum(f[k])]);
+-    if (novo && !/^[A-Z]+\d{2}/.test(cod)) return lcErro('O código começa com o prefixo da fazenda e o número do talhão (ex.: RU11TAI24).');
+-    if (novo && (S.talhoes || []).some(t => String(t.codigo).toUpperCase() === cod)) return lcErro('Já existe o talhão ' + cod + '.');
+-    const era = novo && (S.talhoes || []).find(t => tcAntes(t).some(a => a.cod === cod)); if (era) return lcErro(cod + ' já foi o código do talhão ' + era.codigo + ': use outro.'); /* v0.6.75 */
++    const cod = tcCod(f.codigo), ha = ccNum(f.hectares), pts = ['ptsSolo', 'ptsFolha', 'ptsFruta'].map(k => [k, ccNum(f[k])]); /* v0.6.85: código livre (talcod.js) */
++    if (novo) { const ruim = tcCodErro(cod); if (ruim) return lcErro(ruim); }
++    { const ja = novo && (S.talhoes || []).find(t => tcCod(t.codigo) === cod); if (ja) return lcErro('Já existe o talhão ' + ja.codigo + '.'); }
++    const era = novo && (S.talhoes || []).find(t => tcAntes(t).some(a => tcCod(a.cod) === cod)); if (era) return lcErro(cod + ' já foi o código do talhão ' + era.codigo + ': use outro.'); /* v0.6.75 */
+     if (ha === null || isNaN(ha) || ha <= 0) return lcErro('Os hectares são um número maior que zero (ex.: 4,5).');
+     if (pts.some(p => p[1] !== null && (isNaN(p[1]) || p[1] < 0))) return lcErro('Pontos por hectare: um número, ou vazio para usar o do tipo.');
+-    if (novo && !pgFazenda(cod)) return lcErro('Não há fazenda com o prefixo ' + ((pgPartes(cod) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
+     const o = { pivo: ccTxt(f.pivo), hectares: ha, cultura: ccTxt(f.cultura).toUpperCase(), variedade: ccTxt(f.variedade).toUpperCase() }; pts.forEach(p => { o[p[0]] = p[1] || 0; });
+     const mp = novo ? mlConfere(f) : { ok: null }; if (mp.erro) return lcErro(mp.erro); if (mp.ok) { o.monParte = mp.ok; o.pivo = mp.pivo; }
+     if (!novo) { const x0 = ccAchar('talhoes', f.id); if (x0 && x0.monParte) { const pv = mlPivo(x0.monParte.pivoId); if (pv && tbNorm(pv.nome) !== tbNorm(o.pivo)) o.monParte = null; } } /* revisor E: mudou de pivô, deixa de ser a parte do desenho */ /* v0.6.71: "Já está desenhado no Monitoramento?" */
+diff --git a/projeto/src/plano.js b/projeto/src/plano.js
+index df0eb97..8ae3e29 100644
+--- a/projeto/src/plano.js
++++ b/projeto/src/plano.js
+@@ -83,7 +83,7 @@ async function ppProgOk() {
+   /* v0.4.7: grava dentro do plano, como o EFClaudian (sv2_rodizio.progs[período][área]) */
+   const pk = x.p.k, antes = {}, depois = {}, up = {};
+   areas.forEach(a => { const g = { data: f.data, coletor: coletor, pontos: String(pgPontos(x.r.tipo, a.a) || ''), prof: '', estadio: '', por: S.user.nome, em: nowISO(), prazo: f.prazo || '', obs: String(f.obs || '').trim().toUpperCase() };
+-    if (x.r.progs && x.r.progs[pk] && x.r.progs[pk][a.a]) antes[a.a] = x.r.progs[pk][a.a]; depois[a.a] = g; up['progs.' + pk + '.' + a.a] = g; });
++    if (x.r.progs && x.r.progs[pk] && x.r.progs[pk][a.a]) antes[a.a] = x.r.progs[pk][a.a]; depois[a.a] = g; up[dbCampo('progs', pk, a.a)] = g; }); /* v0.6.85: o código inteiro, mesmo com ponto */
+   const ops = []; areas.forEach(a => { if (a.pr && !a.pr._rz && a.pr.id) { antes[a.a] = antes[a.a] || { id: a.pr.id, data: a.pr.data, coletor: a.pr.coletor }; ops.push(Data.col('sv2_prog').update(a.pr.id, { situacao: 'cancelada', canceladaMotivo: 'Reprogramada no plano', canceladaEm: nowISO(), canceladaPor: S.user.nome })); } });
+   try {
+     await Data.col('sv2_rodizio').update(x.r.id, up); await Promise.all(ops);
+@@ -198,7 +198,7 @@ function ppAjustes(r, p, ar) {
+   const lib = (r.liberadas && r.liberadas[p.k]) || {}, libsT = Object.keys(lib).sort((a, b) => String(lib[b].ts || '').localeCompare(String(lib[a].ts || ''))), pend = ppRecPend(r.id, p.k);
+   const libP = libsT.filter(a => rzLibSit(lib[a]) === 'pendente'), libs = libsT.filter(a => rzLibSit(lib[a]) !== 'pendente');
+   const cols = ar.filter(x => x.k === 'c' && !pend.some(y => y.refId === ppRecRef(r.id, p.k, x.a)));
+-  const linhas = pend.map(y => { const a = String(y.refId).split(':').pop(); return '<tr><td>' + esc(a) + '</td><td class="l">' + esc(String(y.descricao || '').split(/ — | · /).slice(1).join(' · ')) + '</td><td>' + esc(y.solicitanteNome || '') + '<small>aguardando confirmação</small></td><td>' + esc(fmtD(String(y.ts).slice(0, 10)).slice(0, 5)) + '</td></tr>'; })
++  const linhas = pend.map(y => { const a = String(y.refId).split(':').slice(2).join(':'); /* v0.6.85: o código pode ter : */ return '<tr><td>' + esc(a) + '</td><td class="l">' + esc(String(y.descricao || '').split(/ — | · /).slice(1).join(' · ')) + '</td><td>' + esc(y.solicitanteNome || '') + '<small>aguardando confirmação</small></td><td>' + esc(fmtD(String(y.ts).slice(0, 10)).slice(0, 5)) + '</td></tr>'; })
+     .concat(libs.map(a => { const l = lib[a] || {}; return '<tr' + (l.recusadaEm ? ' class="pp-rcz"' : '') + '><td>' + esc(a) + '</td><td class="l">' + esc(l.motivo || '') + (l.recusadaEm ? '<small>recusada' + (l.recusaMotivo ? ': ' + esc(l.recusaMotivo) : '') + '</small>' : '') + '</td><td>' + esc(l.por || '') + (l.recusadaEm ? '<small>recusada por ' + esc(l.recusadaPor || '') + '</small>' : l.aprovadoPor ? '<small>confirmado por ' + esc(l.aprovadoPor) + '</small>' : '') + '</td><td>' + (l.ts ? esc(fmtD(String(l.ts).slice(0, 10)).slice(0, 5)) : '') + '</td></tr>'; }));
+   const rec = cad('Recoletas', esc(p.nome), (libP.length ? ppLibPendHTML(r, p, libP.map(a => ({ a: a, l: lib[a], ja: (rzColetasDe(r, p, a)[0] || {}).data || '' })), !fch) : '') +
+     (coPode() && !fch ? (cols.length ? lcBl('Liberar recoleta de', ddHTML('pp:rec:' + r.id, '', [['', 'Escolha a área coletada']].concat(cols.map(x => [x.a, x.a + ' · coletada ' + fmtD(x.d).slice(0, 5)])))) : '<p class="pp-nada">Nenhuma área coletada para liberar.</p>') + (sup ? '' : '<p class="pp-nota">O pedido vai para o Líder ★ ou o Administrador confirmar.</p>') : '') +
+@@ -281,7 +281,7 @@ LC_FORM.pprec = f => {
+ };
+ async function ppRecGrava(pl, ped) {
+   const r = ppPlano(pl.rid); if (!r) throw new Error('Plano não encontrado.');
+-  const up = {}; up['liberadas.' + pl.pk + '.' + pl.area] = { motivo: pl.motivo, por: ped ? ped.solicitanteNome : S.user.nome, porId: ped ? (ped.solicitanteId || '') : S.user.id, porSup: !ped && isSup(S.user), ts: nowISO(), aprovadoPor: ped ? S.user.nome : '', aprovadoPorId: ped ? S.user.id : '', aprovadoEm: ped ? nowISO() : '' };
++  const up = {}; up[dbCampo('liberadas', pl.pk, pl.area)] = { /* v0.6.85 */ motivo: pl.motivo, por: ped ? ped.solicitanteNome : S.user.nome, porId: ped ? (ped.solicitanteId || '') : S.user.id, porSup: !ped && isSup(S.user), ts: nowISO(), aprovadoPor: ped ? S.user.nome : '', aprovadoPorId: ped ? S.user.id : '', aprovadoEm: ped ? nowISO() : '' };
+   await Data.col('sv2_rodizio').update(r.id, up);
+   Audit.log({ acao: 'recoleta_rodizio', entidade: 'rodizio', entidadeId: r.id, resumo: 'Recoleta liberada: ' + pl.area + ' no ' + pl.pk + ' (' + (r.nome || r.tipo) + ') · ' + pl.motivo + (ped ? ' · pedido de ' + ped.solicitanteNome : '') });
+ }
+@@ -321,11 +321,11 @@ function ppLibPendentes() {
+ }
+ async function ppLibDecide(k, sim, motivo) {
+   if (!ppSup()) return false;
+-  const [rid, pk, a] = String(k).split('|'), r = ppPlano(rid), l = r && r.liberadas && r.liberadas[pk] && r.liberadas[pk][a];
++  const [rid, pk] = String(k).split('|'), a = String(k).split('|').slice(2).join('|'), r = ppPlano(rid), /* v0.6.85: o código pode ter | */ l = r && r.liberadas && r.liberadas[pk] && r.liberadas[pk][a];
+   if (!l || rzLibSit(l) !== 'pendente') { aviso('Este pedido já foi decidido.'); return false; }
+-  const base = 'liberadas.' + pk + '.' + a + '.', up = {}, agora = nowISO();
+-  if (sim) { up[base + 'aprovadoPor'] = S.user.nome; up[base + 'aprovadoPorId'] = S.user.id; up[base + 'aprovadoEm'] = agora; }
+-  else { up[base + 'recusadaPor'] = S.user.nome; up[base + 'recusadaPorId'] = S.user.id; up[base + 'recusadaEm'] = agora; up[base + 'recusaMotivo'] = motivo; }
++  const c = n => dbCampo('liberadas', pk, a, n), up = {}, agora = nowISO(); /* v0.6.85: caminho em pedaços */
++  if (sim) { up[c('aprovadoPor')] = S.user.nome; up[c('aprovadoPorId')] = S.user.id; up[c('aprovadoEm')] = agora; }
++  else { up[c('recusadaPor')] = S.user.nome; up[c('recusadaPorId')] = S.user.id; up[c('recusadaEm')] = agora; up[c('recusaMotivo')] = motivo; }
+   try {
+     await Data.col('sv2_rodizio').update(rid, up);
+     Audit.log({ acao: sim ? 'aprovar_recoleta_rodizio' : 'recusar_recoleta_rodizio', entidade: 'rodizio', entidadeId: rid, resumo: (sim ? 'Aprovou' : 'Recusou') + ' a nova coleta de ' + a + ' no ' + pk + ' (' + (r.nome || r.tipo) + ')' + (l.por ? ', pedida por ' + l.por : '') + (sim ? '' : ' · ' + motivo) });
+diff --git a/projeto/src/programacao.js b/projeto/src/programacao.js
+index f90ed30..92ea372 100644
+--- a/projeto/src/programacao.js
++++ b/projeto/src/programacao.js
+@@ -54,8 +54,8 @@ function pgValidaData(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return 'Inf
+ /* etiqueta da fruta (modelo do laboratório e fazendas vêm de sv2_cfg/coletas) */
+ const pgLabModelo = lab => ((pgCfg().labModelo || {})[lab] === 'completa' ? 'completa' : 'simples');
+ const pgPartes = cod => { const m = /^([A-Z]+)\s*(\d{2})/.exec(String(cod || '').toUpperCase()); return m ? { prefixo: m[1], num: m[2] } : null; };
+-const pgCodCurto = cod => { const p = pgPartes(cod); return p ? p.prefixo + p.num : String(cod || ''); };
+ const pgFazenda = cod => { const p = pgPartes(cod); return p ? ((pgCfg().fazendas || []).find(f => f.prefixo === p.prefixo) || null) : null; };
++const pgCodCurto = cod => { const p = pgPartes(cod); return p ? p.prefixo + p.num : String(cod || ''); }; /* v0.6.85: igual a antes; código livre sem letras + 2 números no começo fica inteiro */
+ const pgMatCurta = m => String(m || 'VERDE').toUpperCase().replace(/^FRUTA\s+/, '') || 'VERDE';
+ function pgIdentBase(cod, lab, mat, cultura) { const t = pgTalhao(cod), cult = ((t ? t.cultura : cultura) || '').toUpperCase(); return pgLabModelo(lab) === 'completa' ? (cult + ' ' + pgCodCurto(cod)).trim() : (cult + ' ' + pgMatCurta(mat)).trim(); }
+ const pgIdentFinal = (base, lab, sigla) => pgLabModelo(lab) === 'completa' && sigla ? base + ' ' + sigla : base;
+@@ -238,7 +238,8 @@ const RZ_FREQ = { T: 'trimestral', S: 'semestral', M: 'mensal', W: 'semanal', Q:
+ /* rótulo curto da área: prefixo + número (RU11, JD01); se dois ficarem iguais no mesmo plano, mostra mais dígitos */
+ function pgRotulos(areas) {
+   const curto = a => pgCodCurto(a), conta = {}; areas.forEach(a => { conta[curto(a)] = (conta[curto(a)] || 0) + 1; });
+-  const r = {}; areas.forEach(a => { const c = curto(a), m = /^([A-Z]+)(\d+)/.exec(String(a).toUpperCase()); r[a] = conta[c] > 1 && m ? m[1] + m[2].slice(0, 4) : c; }); return r;
++  const r = {}; areas.forEach(a => { const c = curto(a), m = /^([A-Z]+)(\d+)/.exec(String(a).toUpperCase()); r[a] = conta[c] > 1 && m ? m[1] + m[2].slice(0, 4) : c; });
++  const n2 = {}; areas.forEach(a => { n2[r[a]] = (n2[r[a]] || 0) + 1; }); areas.forEach(a => { if (n2[r[a]] > 1) r[a] = String(a); }); /* v0.6.85: ainda iguais (ex.: JD0823522 (1.0) e (0.1)): o código inteiro */ return r;
+ }
+ const pgRzDe = (r, p, area) => { const g = r.progs && r.progs[p.k] && r.progs[p.k][area]; if (!g) return null; const x = pgRzProgs().find(y => y.id === 'rz~' + r.id + '~' + p.k + '~' + area); return x && pgSit(x) === 'pendente' ? x : null; };
+ function pgAreaEstado(r, p, area) {
+@@ -278,7 +279,7 @@ function pgAcoes() {
+ function pgAbre(id) {
+   if (String(id).indexOf('c|') === 0) { const c = S.coletas.find(x => x.id === id.slice(2)); if (c) { S._pgSel = id; coAbre(c.id); } return; }
+   S._pgSel = id; gvAbrir(() => {
+-    const pt = String(id).split('|'), mat = pt[2] || '', p = pgTodas().find(x => x.id === pt[1]); if (!p) return null;
++    const s0 = String(id).slice(2), i0 = s0.lastIndexOf('|'), um = pgTodas().find(x => x.id === s0), mat = um || i0 < 0 ? '' : s0.slice(i0 + 1), p = um || pgTodas().find(x => x.id === s0.slice(0, i0)); if (!p) return null; /* v0.6.85: o código no id pode ter | */
+     const st = pgSit(p), cs = pgCsDe(p).filter(c => !mat || c.tipo === mat), q = st === 'pendente' ? pgQuando(p) : null, ans = (p.analiseIds || []).map(a => pgAnalises().find(x => x.id === a) || {}).filter(x => x.nome && (!mat || x.tipo === mat)).map(x => x.nome), t = pgTalhao(p.talhao);
+     const tp = (pgCfg().tipos || []).find(x => x.nome === p.tipo) || {};
+     return { ico: 'relogio', sub: 'Programação · ' + pgOrigem(p), titulo: (mat ? String(CO_TXT[mat] || mat).toUpperCase() : (p.tipo || '')) + ' · ' + (p.talhao || ''), pill: st === 'pendente' ? alPill(pgQuando(p).txt, pgQuando(p).cor) : alPill(PG_ST[st][0], PG_ST[st][1]),
+diff --git a/projeto/src/ptsam.js b/projeto/src/ptsam.js
+index cf8791e..b818711 100644
+--- a/projeto/src/ptsam.js
++++ b/projeto/src/ptsam.js
+@@ -11,7 +11,7 @@ const ptcChaveLS = () => 'monitoramento-pontos' + (S.user && S.user.id ? ':cwork
+ function ptcIds(p) {
+   const ids = [String(p.id)];
+   if (ids[0].indexOf('rz~') === 0 && typeof tcAntes === 'function') {
+-    const t = pgTalhao(p.talhao), base = ids[0].slice(0, ids[0].lastIndexOf('~') + 1);
++    const t = pgTalhao(p.talhao), cod = String(p.talhao || ''), base = cod && ids[0].slice(-cod.length) === cod ? ids[0].slice(0, ids[0].length - cod.length) : ids[0].slice(0, ids[0].lastIndexOf('~') + 1); /* v0.6.85: o código pode ter ~ */
+     tcAntes(t).forEach(x => { const id = base + x.cod; if (ids.indexOf(id) < 0) ids.push(id); });
+   }
+   return ids;
+diff --git a/projeto/src/talcod.js b/projeto/src/talcod.js
+index e2ff806..d747bcf 100644
+--- a/projeto/src/talcod.js
++++ b/projeto/src/talcod.js
+@@ -22,7 +22,11 @@
+      fica: true; ele continua sendo do talhão (tcDoCodigo), a ficha conta as amostras dele junto e o aviso de sobra só acusa o que foi
+      criado depois da troca (aparelho sem internet). */
+ const TC_LOTE = 400, TC_LOTE_MIN = 10;
+-const tcCod = v => ccTxt(v).toUpperCase().replace(/\s+/g, '');
++/* v0.6.85 (decisão do Elias, 05/12 09:13 e 09:16, "tudo livre"): o código do talhão é livre (não precisa do prefixo de uma fazenda; espaço,
++   ponto, parênteses, barra, | etc.), com uma regra só: não repetir. Guardado como foi escrito, em maiúsculas (como sempre), sem espaço nas pontas
++   nem espaço dobrado. O único nome recusado é o que o Firebase não guarda: começar e terminar com dois sublinhados (__X__). */
++const tcCod = v => ccTxt(v).toUpperCase();
++const tcCodErro = cod => !cod ? 'Escreva o código do talhão.' : /^__.*__$/.test(cod) ? 'O Firebase não guarda um nome que começa e termina com dois sublinhados (__): mude o começo ou o fim.' : '';
+ const tcAntes = t => (Array.isArray(t && t.codigosAntes) ? t.codigosAntes : []).filter(x => x && x.cod);
+ const tcTem = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+ /* já saiu para o laboratório (ou virou compra): o que está escrito nela não muda mais */
+@@ -74,8 +78,8 @@ function tcAmostraOp(c, de, para, motivo) {
+   if (c.tipo !== 'FRUTA' || tcSaiu(c) || c.situacao === 'cancelada') return o;
+   const ca = pgCodCurto(de), cn = pgCodCurto(para), antes = {}, depois = {};
+   if (ca !== cn && pgLabModelo(c.lab) === 'completa' && c.identificacao) {
+-    const w = String(c.identificacao).split(' '), i = w.indexOf(ca);
+-    if (i >= 0) { w[i] = cn; antes.identificacao = c.identificacao; depois.identificacao = o.identificacao = w.join(' '); }
++    const pd = ' ' + String(c.identificacao) + ' ', i = pd.indexOf(' ' + ca + ' '); /* v0.6.85: o código pode ter espaço */
++    if (i >= 0) { antes.identificacao = c.identificacao; depois.identificacao = o.identificacao = (pd.slice(0, i + 1) + cn + pd.slice(i + 1 + ca.length)).slice(1, -1); }
+   }
+   const fz = pgFazenda(para), ra = pgRastreio(c.data, de), rn = fz && Number(fz.numero) >= 0 && fz.numero !== '' && fz.numero != null ? pgRastreio(c.data, para) : '';
+   if (ra && rn && ra !== rn && c.rastreabilidade === ra) { antes.rastreabilidade = ra; depois.rastreabilidade = o.rastreabilidade = rn; }
+@@ -102,8 +106,9 @@ async function tcLevanta(id, de, para, motivo, retoma, modo) {
+   } else {
+     if (t.codigo !== de) return { erro: 'O código do talhão mudou em outro aparelho. Feche e abra de novo.' };
+     const outro = d.talhoes.find(x => x.id !== id && x.codigo === de); if (outro) return { erro: 'Há dois talhões com o código ' + de + ': não dá para saber de qual é cada amostra.' };
+-    const dono = d.talhoes.find(x => x.id !== id && (x.codigo === para || tcAntes(x).some(a => a.cod === para)));
+-    if (dono) return { erro: dono.codigo === para ? 'Já existe o talhão ' + para + '.' : para + ' já foi o código do talhão ' + dono.codigo + ': use outro.' };
++    const igual = c => tcCod(c) === para; /* v0.6.85: sem ligar para maiúscula ou espaço a mais */
++    const dono = d.talhoes.find(x => x.id !== id && (igual(x.codigo) || tcAntes(x).some(a => igual(a.cod))));
++    if (dono) return { erro: igual(dono.codigo) ? 'Já existe o talhão ' + dono.codigo + '.' : para + ' já foi o código do talhão ' + dono.codigo + ': use outro.' };
+     if (!tcAntes(t).some(a => a.cod === para)) { /* voltar ao próprio código antigo é permitido */
+       const [c2, p2] = await Promise.all([Data.col('sv2_coletas').frescos({ igual: ['talhao', para] }), Data.col('sv2_prog').frescos({ igual: ['talhao', para] })]);
+       const z = d.planos.filter(r => tcPlanoOp(r, para, de)).length;
+@@ -179,7 +184,7 @@ function tcAbre() {
+ }
+ LC_FORM.tcod = f => {
+   const x = f.plano, n = tcNum;
+-  const fa = x ? (pgPartes(x.de) || {}).prefixo : '', fn = x ? (pgPartes(x.para) || {}).prefixo : '';
++  const fa = x ? (pgFazenda(x.de) || {}).prefixo : '', fn = x ? (pgFazenda(x.para) || {}).prefixo : ''; /* v0.6.85: só quando os dois começam com o prefixo de uma fazenda */
+   return { ico: 'frasco', sub: 'Coletas › Cadastros', titulo: 'Trocar o código do ' + f.de,
+     corpo: lcMsg() + '<div class="fm-g cl-fm2">' + lcBl('Código atual', '<input class="fm-i" value="' + esc(f.de) + '" disabled>') + lcBl('Código novo', lcIn('novo', f.novo, ' maxlength="20" placeholder="' + esc(f.de) + '" style="text-transform:uppercase"')) + '</div>' +
+       '<div class="fm-g cl-fm2">' + lcBl('Motivo', lcIn('motivo', f.motivo, ' maxlength="120" placeholder="ex.: código digitado errado"')) + lcBl('O que já foi coletado', ddHTML('tc:modo', f.modo, TC_MODOS)) + '</div>' +
+@@ -196,9 +201,9 @@ DD_AO.tc = (k, v) => { const f = S.fm; if (k !== 'modo' || !f || f.k !== 'tcod'
+ async function tcVer(confirmar) {
+   const f = S.fm; if (!f || f.k !== 'tcod' || f.indo || !ccPode()) return;
+   const para = tcCod(f.novo), motivo = ccTxt(f.motivo), diz = t => { f.plano = null; return lcErro(t); };
+-  if (!/^[A-Z]+\d{2}[A-Z0-9_-]*$/.test(para)) return diz('O código começa com o prefixo da fazenda e o número do talhão, só com letras, números, - ou _ (ex.: RU11TAI24).');
++  const ruim = tcCodErro(para); if (ruim) return diz(ruim); /* v0.6.85: código livre; o prefixo da fazenda não é mais exigido */
+   if (para === f.de) return diz('Esse já é o código do talhão.');
+-  if (!pgFazenda(para)) return diz('Não há fazenda com o prefixo ' + ((pgPartes(para) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
++  { const ja = (S.talhoes || []).find(t => t.id !== f.id && tcCod(t.codigo) === para); if (ja) return diz('Já existe o talhão ' + ja.codigo + '.'); }
+   if (motivo.length < 3) return diz('Escreva o motivo.');
+   if (f.modo !== 'tudo' && f.modo !== 'frente') return diz('Escolha o que acontece com o que já foi coletado.');
+   if (tcSemRede()) return diz('Sem internet: a troca precisa ler tudo direto da nuvem.');

@@ -89,7 +89,7 @@ function ccAbre(v, id) { gvAbrir(() => ccGaveta(v, id)); }
 function ccGaveta(v, id) {
   const x = ccAchar(v, id); if (!x) return null; let rows = [], tit = '', sub = 'Coletas › Cadastros › ' + CC_VISTAS.find(y => y[0] === v)[1], ico = 'frasco', av = '';
   if (v === 'talhoes') { const f = pgFazenda(x.codigo), tp = ccTipos();
-    tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'sem fazenda para o prefixo ' + ((pgPartes(x.codigo) || {}).prefixo || '')], ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
+    tit = x.codigo; rows = [['Fazenda', f ? (f.nome || f.prefixo) + (f.unidade === 'filial' ? ' · Filial' : ' · Matriz') : 'O código não começa com o prefixo de uma fazenda'], /* v0.6.85 */ ['Pivô', x.pivo], ['Cultura', [x.cultura, x.variedade].filter(Boolean).join(' · ')], ['Hectares', x.hectares ? numBR(x.hectares, 2) : ''],
       ['Pontos por ha', [['SOLO', 'ptsSolo', 'Solo'], ['FOLHA', 'ptsFolha', 'Folha'], ['FRUTA VERDE', 'ptsFruta', 'Fruta']].map(p => p[2] + ' ' + (ccPts(x, p[1]) || ((tp.find(y => y.nome === p[0]) || {}).pontosPorHa || '—') + ' (do tipo)')).join(' · ')],
       ['Amostras', ccAmostrasTxt(x)], ['Situação', ccSit(x) + ccMot(x)], ['Código anterior', tcAntes(x).map(a => a.cod + ' (até ' + fmtD(a.ate) + (a.fica ? '; o já coletado ficou nele' : '') + ')').join(', ')]]; av = tcAvisoHTML(x); /* v0.6.75 */ }
   else if (v === 'analises') { tit = x.nome; rows = [['Material', CC_MAT_TXT(x.tipo)], ['Sigla', x.sigla], ['Laboratório', x.lab], ['Valor', brl(x.valor) + (x.rev ? ' · preço nº ' + (x.rev + 1) : '')], ['Situação', ccSit(x) + ccMot(x)]]; }
@@ -169,13 +169,12 @@ function ccOk() {
   const f = S.fm; if (!f || !ccPode()) return lcErro('Só o Líder ★ ou o Administrador altera os cadastros.');
   const v = f.v, novo = !f.id, cf = ccCfg(), volta = id => () => ccAbre(v, id);
   if (v === 'talhoes') {
-    const cod = ccTxt(f.codigo).toUpperCase().replace(/\s+/g, ''), ha = ccNum(f.hectares), pts = ['ptsSolo', 'ptsFolha', 'ptsFruta'].map(k => [k, ccNum(f[k])]);
-    if (novo && !/^[A-Z]+\d{2}/.test(cod)) return lcErro('O código começa com o prefixo da fazenda e o número do talhão (ex.: RU11TAI24).');
-    if (novo && (S.talhoes || []).some(t => String(t.codigo).toUpperCase() === cod)) return lcErro('Já existe o talhão ' + cod + '.');
-    const era = novo && (S.talhoes || []).find(t => tcAntes(t).some(a => a.cod === cod)); if (era) return lcErro(cod + ' já foi o código do talhão ' + era.codigo + ': use outro.'); /* v0.6.75 */
+    const cod = tcCod(f.codigo), ha = ccNum(f.hectares), pts = ['ptsSolo', 'ptsFolha', 'ptsFruta'].map(k => [k, ccNum(f[k])]); /* v0.6.85: código livre (talcod.js) */
+    if (novo) { const ruim = tcCodErro(cod); if (ruim) return lcErro(ruim); }
+    { const ja = novo && (S.talhoes || []).find(t => tcCod(t.codigo) === cod); if (ja) return lcErro('Já existe o talhão ' + ja.codigo + '.'); }
+    const era = novo && (S.talhoes || []).find(t => tcAntes(t).some(a => tcCod(a.cod) === cod)); if (era) return lcErro(cod + ' já foi o código do talhão ' + era.codigo + ': use outro.'); /* v0.6.75 */
     if (ha === null || isNaN(ha) || ha <= 0) return lcErro('Os hectares são um número maior que zero (ex.: 4,5).');
     if (pts.some(p => p[1] !== null && (isNaN(p[1]) || p[1] < 0))) return lcErro('Pontos por hectare: um número, ou vazio para usar o do tipo.');
-    if (novo && !pgFazenda(cod)) return lcErro('Não há fazenda com o prefixo ' + ((pgPartes(cod) || {}).prefixo || '') + '. Cadastre a fazenda antes.');
     const o = { pivo: ccTxt(f.pivo), hectares: ha, cultura: ccTxt(f.cultura).toUpperCase(), variedade: ccTxt(f.variedade).toUpperCase() }; pts.forEach(p => { o[p[0]] = p[1] || 0; });
     const mp = novo ? mlConfere(f) : { ok: null }; if (mp.erro) return lcErro(mp.erro); if (mp.ok) { o.monParte = mp.ok; o.pivo = mp.pivo; }
     if (!novo) { const x0 = ccAchar('talhoes', f.id); if (x0 && x0.monParte) { const pv = mlPivo(x0.monParte.pivoId); if (pv && tbNorm(pv.nome) !== tbNorm(o.pivo)) o.monParte = null; } } /* revisor E: mudou de pivô, deixa de ser a parte do desenho */ /* v0.6.71: "Já está desenhado no Monitoramento?" */
