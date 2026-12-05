@@ -116,6 +116,18 @@ await caso('Anterior e Próximo andam pelos comentários (o balão acende e o tr
   certo(a && b && c && a.id !== b.id && c.id === a.id && s1 === 'coleta', JSON.stringify({ a, b, c, s1 }));
 });
 
+await caso('S1 (aprovada): uma linha tracejada liga o balão escolhido ao trecho comentado, e só o escolhido tem linha', async () => {
+  const linhas = await p.$$('[data-bal-liga]');
+  const r = await p.evaluate(() => {
+    const path = document.querySelector('[data-bal-liga] path'), b = path.getBoundingClientRect();
+    const bal = document.querySelector('[data-com-balao].on').getBoundingClientRect(), t = document.querySelector('.dc-texto .dc-com-ativo').getBoundingClientRect(), folhaDir = document.querySelector('.dc-folha').getBoundingClientRect().right;
+    return { dash: getComputedStyle(path).strokeDasharray, esq: b.left, dir: b.right, folhaDir, textoDir: t.right, balEsq: bal.left, balTop: bal.top, balBase: bal.bottom, yTexto: t.top, bTop: b.top, bBase: b.bottom };
+  });
+  certo(linhas.length === 1 && r.dash !== 'none', JSON.stringify({ n: linhas.length, ...r }));
+  certo(r.esq >= r.folhaDir - 60 && r.esq < r.folhaDir && Math.abs(r.dir - r.balEsq) < 3, 'a linha não vai da margem da folha ao balão: ' + JSON.stringify(r));
+  certo(r.bTop >= Math.min(r.yTexto, r.balTop) - 3 && r.bBase <= Math.max(r.yTexto + 24, r.balBase) + 3, 'a linha sai do lugar: ' + JSON.stringify(r));
+});
+
 await caso('Mostrar Comentários esconde e mostra os balões (o botão fica aceso quando mostra)', async () => {
   await botao('revisao.mostrarComentarios'); await espera(300);
   const fora = (await baloes()).length, aceso1 = await p.$eval('.ribbon [data-cmd="revisao.mostrarComentarios"]', (b) => b.getAttribute('aria-pressed'));
@@ -186,8 +198,11 @@ await caso('no celular (390 px), os comentários ficam num painel embaixo, com A
   await fc.setFiles(arq); await q.waitForTimeout(2000);
   const painel = await q.$('[data-painel-comentarios].dc-coms-cel'), r = painel ? await painel.boundingBox() : null, n = await q.$$eval('[data-com-balao]', (l) => l.length);
   await q.screenshot({ path: join(pasta, 'cel.png') });
+  /* S1 da v0.6.147 (aprovada): com o painel embaixo, o contêiner dos avisos fica em cima da tela e não cobre os botões do painel */
+  const av = await q.$eval('.toasts', (e) => { const x = getComputedStyle(e); return { top: x.top, bottom: x.bottom, y: e.getBoundingClientRect().top }; });
   await c.close();
   certo(painel && r.y + r.height > 700 && n === 2, JSON.stringify({ r, n }));
+  certo(av.y < 200, 'o aviso ficou embaixo, sobre o painel: ' + JSON.stringify(av));
 });
 
 await caso('sem erros no console', async () => { certo(!erros.length, erros.slice(0, 3).join(' | ')); });

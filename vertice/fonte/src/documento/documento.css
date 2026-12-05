@@ -562,6 +562,8 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-moldura.com-baloes { position: relative; }
 .dc-coms { position: absolute; top: 0; width: 272px; }
 .dc-bal { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 2px 8px -4px rgba(0, 0, 0, .12); font-size: 13px; line-height: 1.4; cursor: default; transition: top 150ms cubic-bezier(.2, .7, .2, 1), box-shadow 150ms ease, border-color 150ms ease; }
+.dc-bal-liga { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1; }
+.dc-bal-liga path { fill: none; stroke: color-mix(in srgb, var(--primary) 70%, var(--border)); stroke-width: 1; stroke-dasharray: 3 3; }
 .dc-bal.on { border-color: color-mix(in srgb, var(--primary) 70%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent), var(--shadow); z-index: 2; }
 .dc-bal.feito:not(.on) { opacity: .7; }
 .dc-bal-quem { display: flex; align-items: center; gap: 8px; min-height: 28px; }
@@ -648,3 +650,5 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 /* v0.6.145/v0.6.146: com um painel aberto (PC), a folha anda para o lado e o painel fica fora dela, sem tapar o texto */
 .dc-area.com-painel-esq { padding-left: 336px; }
 .dc-area.com-painel-dir { padding-right: 340px; }
+/* v0.6.147 (S1 aprovada): no celular, com um painel embaixo (Comentários, Revisão, Histórico, Objetos), o aviso sobe para cima da tela e não cobre os botões do painel */
+body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel) .toasts[data-menu=cel] { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); }

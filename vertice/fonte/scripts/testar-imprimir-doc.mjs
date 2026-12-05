@@ -69,13 +69,15 @@ for (const [arq, nome, temNumero] of [['pop-teste-documento.docx', 'POP de teste
     await p.click('.tab:has-text("Arquivo")');
     await p.click('.ribbon [data-cmd="arquivo.imprimir"]'); await espera(400);
     certo(await p.evaluate(() => globalThis.__imprimiu) >= 1, 'a janela de imprimir não foi chamada');
-    const pgs = await p.$$eval('.dc-imprimir .dc-pg', (x) => x.length);
+    /* v0.6.147 (V147-09, opção A): com Imprimir Marcações ligado e comentário no documento, sai a folha "Comentários" além das folhas da tela */
+    const pgs = await p.$$eval('.dc-imprimir .dc-pg:not(.dc-pg-coms)', (x) => x.length);
     certo(pgs === tela, `folhas para imprimir ${pgs}, na tela ${tela}`);
   });
   let pdf = null;
+  const extras = await p.evaluate(() => document.querySelectorAll('.dc-imprimir .dc-pg-coms').length);
   await caso(`${nome}: o PDF da impressão tem as mesmas páginas, tamanho A4 e a 1ª linha de cada folha no mesmo lugar`, async () => {
     pdf = await pdfDaImpressao(arq.replace('.docx', ''));
-    certo(pdf.n === tela, `PDF ${pdf.n} páginas, tela ${tela}`);
+    certo(pdf.n === tela + extras, `PDF ${pdf.n} páginas, tela ${tela}${extras ? ' + ' + extras + ' de comentários' : ''}`);
     certo(Math.abs(pdf.w - 595.3) < 2 && Math.abs(pdf.h - 841.9) < 2, `tamanho ${pdf.w} x ${pdf.h}`);
     const erradas = primeiras.map((t, k) => [k + 1, junto(t).slice(0, 24)]).filter(([k, t]) => t && !junto(pdf.paginas[k - 1]).includes(t));
     certo(!erradas.length, 'linha de cima diferente: ' + JSON.stringify(erradas));
@@ -83,9 +85,9 @@ for (const [arq, nome, temNumero] of [['pop-teste-documento.docx', 'POP de teste
   });
   await caso(`${nome}: cabeçalho e rodapé${temNumero ? ' com o número da página' : ''} em cada página do PDF`, async () => {
     /* como no PDF do LibreOffice: "Página k" no rodapé e o código do POP no cabeçalho de cada página */
-    const semNumero = temNumero ? pdf.paginas.map((t, k) => [k + 1, t]).filter(([k, t]) => !new RegExp(`Página ${k}(?!\\d)`).test(t) || !/POP-TESTE-02/.test(t)) : [];
+    const semNumero = temNumero ? pdf.paginas.slice(0, tela).map((t, k) => [k + 1, t]).filter(([k, t]) => !new RegExp(`Página ${k}(?!\\d)`).test(t) || !/POP-TESTE-02/.test(t)) : [];
     certo(!semNumero.length, 'página sem o número: ' + semNumero.map((x) => x[0]).join(', '));
-    certo(pdf.paginas.every((t) => /MODELO NÃO OFICIAL/i.test(t) || /teste/i.test(t)), 'cabeçalho do modelo de teste não apareceu');
+    certo(pdf.paginas.slice(0, tela).every((t) => /MODELO NÃO OFICIAL/i.test(t) || /teste/i.test(t)), 'cabeçalho do modelo de teste não apareceu');
   });
   await caso(`${nome}: fechar a janela de imprimir tira as folhas escondidas e volta o título`, async () => {
     await p.evaluate(() => dispatchEvent(new Event('afterprint')));

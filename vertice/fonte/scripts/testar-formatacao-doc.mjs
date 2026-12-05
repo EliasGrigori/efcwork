@@ -81,7 +81,7 @@ await caso('Numeração e Tab: 1. 2. e o subitem a. (Enter num item vazio sai da
   await p.keyboard.press('Enter'); await p.keyboard.type('Fim da lista');
   await espera(100);
   const ms = (await pars()).slice(2).map((x) => x.m + x.t);
-  certo(JSON.stringify(ms) === JSON.stringify(['1.Ligar a balança', '2.Conferir o nível', 'a.bolha no centro', '3.Pesar o padrão', 'Fim da lista']), JSON.stringify(ms));
+  certo(JSON.stringify(ms) === JSON.stringify(['1.Ligar a balança', '2.Conferir o nível', 'a.Bolha no centro', '3.Pesar o padrão', 'Fim da lista']), JSON.stringify(ms));
 });
 await caso('Lista de vários níveis: 1. / 1.1. / 1.2. / 2.', async () => {
   await p.keyboard.press('Enter');

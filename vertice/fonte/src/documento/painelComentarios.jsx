@@ -96,7 +96,8 @@ export function PainelComentarios({ ed, cel, moldura, larguraPx, podeComentar })
   }
   /* PC: a altura de cada um é a do texto comentado; o escolhido fica no lugar dele e os outros abrem espaço em cima e embaixo */
   const caixa = moldura ? moldura.getBoundingClientRect() : { top: 0 };
-  const yDe = (c) => { try { const p = c.ancora.ini != null ? c.ancora.ini + 1 : c.pos; return ed.view.coordsAtPos(Math.min(p, ed.view.state.doc.content.size)).top - caixa.top; } catch { return 0; } };
+  const cDe = (c) => { try { const p = c.ancora.ini != null ? c.ancora.ini + 1 : c.pos; return ed.view.coordsAtPos(Math.min(p, ed.view.state.doc.content.size)); } catch { return null; } };
+  const yDe = (c) => { const k = cDe(c); return k ? k.top - caixa.top : 0; };
   const ys = lista.map((c) => ({ c, y: Math.max(0, yDe(c) - 6), h: alturas.current.get(c.id) || 72 }));
   const ia = ys.findIndex((x) => x.c.id === String(ativo));
   const top = new Array(ys.length);
@@ -105,8 +106,18 @@ export function PainelComentarios({ ed, cel, moldura, larguraPx, podeComentar })
   for (let i = ancora + 1; i < ys.length; i++) top[i] = Math.max(ys[i].y, top[i - 1] + ys[i - 1].h + VAO);
   for (let i = ancora - 1; i >= 0; i--) top[i] = Math.min(ys[i].y, top[i + 1] - ys[i].h - VAO);
   const desce = top.length && top[0] < 0 ? -top[0] : 0; /* nada acima do papel */
+  /* S1 (v0.6.144, aprovada): como no Word, uma linha tracejada liga o balão escolhido ao trecho comentado (sai da margem da folha, na altura do trecho) */
+  let ligacao = null;
+  if (ia >= 0 && moldura) {
+    const k = cDe(ys[ia].c);
+    if (k) {
+      const ay = k.top - caixa.top + 9, by = top[ia] + desce + 18; /* sai da margem direita da folha, na altura do trecho, e vai ao balão (não passa por cima do texto) */
+      ligacao = <svg className="dc-bal-liga" data-bal-liga aria-hidden="true"><path d={`M -56 ${ay} H -14 L 0 ${by}`} /></svg>;
+    }
+  }
   return (
     <aside className="dc-coms" data-painel-comentarios aria-label="Comentários" style={{ left: larguraPx + 14 }}>
+      {ligacao}
       {ys.map((x, i) => (
         <Balao key={x.c.id} c={x.c} on={x.c.id === String(ativo)} ed={ed} editando={editando} pode={podeComentar} pedeNome={pedeNome}
           estilo={{ top: top[i] + desce }} refEl={(el) => { if (el) els.current.set(x.c.id, el); else els.current.delete(x.c.id); }} />

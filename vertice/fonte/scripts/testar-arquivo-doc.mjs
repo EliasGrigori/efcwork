@@ -48,10 +48,10 @@ await p.keyboard.press('Enter');
 await p.keyboard.type('Primeira segunda terceira quarta');
 await espera(600);
 
-await caso('Arquivo do Documento na ordem do Word: Novo, Abrir, Renomear, Salvar como Word, PDF, Imprimir, Fechar, Informações, Versões; sem "Abrir Excel" e sem bolinha', async () => {
+await caso('Arquivo do Documento na ordem do Word: Novo, Abrir, Renomear, Salvar como Word, PDF, Imprimir, Fechar, Informações, Histórico de Versões; sem "Abrir Excel" e sem bolinha', async () => {
   await aba('Arquivo');
   const ids = await p.$$eval('.ribbon [data-cmd]', (bs) => bs.map((b) => b.getAttribute('data-cmd')));
-  for (const id of ['arquivo.novo', 'arquivo.abrirWord', 'arquivo.renomear', 'arquivo.exportarWord', 'arquivo.exportarPDF', 'arquivo.imprimir', 'arquivo.fechar', 'arquivo.informacoes', 'arquivo.versoes']) certo(ids.includes(id), 'faltou ' + id);
+  for (const id of ['arquivo.novo', 'arquivo.abrirWord', 'arquivo.renomear', 'arquivo.exportarWord', 'arquivo.exportarPDF', 'arquivo.imprimir', 'arquivo.fechar', 'arquivo.informacoes', 'arquivo.historicoVersoes']) certo(ids.includes(id), 'faltou ' + id);
   certo(!ids.includes('arquivo.abrir'), 'ainda mostra Abrir Excel');
   const futuros = await p.$$eval('.ribbon .futuro[data-cmd]', (bs) => bs.map((b) => b.getAttribute('data-cmd')));
   certo(futuros.every((f) => f === 'arquivo.lancar' || f === 'arquivo.compartilharCwork'), 'com bolinha: ' + futuros.join(', '));
@@ -128,14 +128,14 @@ await caso('Repetir também pelo botão e pela busca "repetir" (estilo Título 1
   certo(estilo[1] === estilo[0], 'tamanhos: ' + estilo.join(', '));
 });
 
-await caso('Versões e revisões abre a linha do tempo do desfazer', async () => {
+await caso('Histórico de Versões (Arquivo) abre o painel de versões e fecha (aprovado V147-08, opção A)', async () => {
   await aba('Arquivo');
-  await p.click('.ribbon [data-cmd="arquivo.versoes"]');
-  await p.waitForSelector('.linha-tempo');
-  const n = await p.$$eval('.linha-tempo li, .linha-tempo button', (x) => x.length);
-  await p.keyboard.press('Escape'); await espera(150);
-  certo(n > 2, 'passos: ' + n);
-  return n + ' itens na linha do tempo';
+  await p.click('.ribbon [data-cmd="arquivo.historicoVersoes"]');
+  await p.waitForSelector('[data-painel-versoes]');
+  const tit = await p.$eval('[data-painel-versoes] header b', (x) => x.textContent);
+  await p.click('[data-painel-versoes] [aria-label="Fechar o painel"]'); await espera(150);
+  certo(tit === 'Histórico de Versões' && !(await p.$('[data-painel-versoes]')), 'título: ' + tit);
+  return 'painel aberto e fechado';
 });
 
 await caso('Tela inteira (Exibir) esconde a faixa ou entra em tela cheia, e volta', async () => {

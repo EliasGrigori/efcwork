@@ -17,7 +17,12 @@ const conta = (s, sub) => s.split(sub).length - 1;
 test('o POP de teste tem ilhas de todo tipo (tabela, campo, link, indicador, alteração, imagem, comentário, seção)', async () => {
   const m = await lerDocx(bytes);
   const nomes = new Set([...m.corpo.blocos.filter((b) => b.tipo !== 'p').map((b) => b.nome), ...m.corpo.blocos.flatMap((b) => (b.tipo === 'p' ? b.itens.filter((i) => i.tipo === 'ilha').map((i) => i.nome) : []))]);
-  for (const n of ['w:tbl', 'w:sdt', 'w:sectPr', 'w:hyperlink', 'w:bookmarkStart', 'w:fldSimple', 'w:ins', 'w:commentRangeStart']) assert.ok(nomes.has(n), 'falta ilha ' + n + ' em ' + [...nomes]);
+  for (const n of ['w:tbl', 'w:sdt', 'w:sectPr', 'w:hyperlink', 'w:bookmarkStart', 'w:fldSimple', 'w:commentRangeStart']) assert.ok(nomes.has(n), 'falta ilha ' + n + ' em ' + [...nomes]);
+  /* desde a v0.6.145 a alteração controlada (w:ins) deixou de ser ilha: vira texto com a marca de inserção (aprovado V145-09, opção A) */
+  assert.ok(!nomes.has('w:ins'), 'a alteração controlada não deve ser ilha');
+  let achou = false;
+  paraPm(m.corpo).descendants((no) => { if (no.isText && no.text.includes('texto inserido com controle') && no.marks.some((k) => k.type.name === 'revisao')) achou = true; });
+  assert.ok(achou, 'a alteração deve virar texto com a marca de inserção');
 });
 
 test('sem editar: .docx, modelo, ProseMirror e .docx de novo dão o mesmo document.xml, letra por letra', async () => {
