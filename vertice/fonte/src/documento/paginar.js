@@ -9,6 +9,7 @@ import { elementoDoDesenho } from './desenhoDoc.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
+import { paragrafosDoBloco } from './controlesDoc.js';
 
 const PX = 4 / 3;
 const RE_FLUT = /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/; /* v0.6.133: imagem com o texto em volta */
@@ -198,7 +199,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, b, E, undefined, imagem, f0, yRelDe));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
-      const dentro = (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || '';
+      const dentro = /<w15:repeatingSection\b|<w:docPartList\b/.test(b.bruto) ? paragrafosDoBloco(b.bruto) : (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || ''; /* v0.6.140: os itens da seção repetida */
       const ps = filhos(dentro).filter((x) => x.nome === 'w:p').map((x) => lerParagrafo(dentro, x));
       for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }

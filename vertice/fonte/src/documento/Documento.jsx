@@ -22,6 +22,9 @@ const JanelaLayoutImagem = lazy(() => import('./janelaImagem.jsx').then((m) => (
 const JanelaCompactar = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaCompactar })));
 const JanelaGrafico = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ default: m.JanelaGrafico }))); /* v0.6.136 */
 const JanelaIcones = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ default: m.JanelaIcones })));
+const PainelControle = lazy(() => import('./janelaControles.jsx').then((m) => ({ default: m.PainelControle }))); /* v0.6.140 */
+const JanelaPropsControle = lazy(() => import('./janelaControles.jsx').then((m) => ({ default: m.JanelaPropsControle })));
+const lerDev = () => { try { return localStorage.getItem('efcdocs-desenvolvedor') === '1'; } catch { return false; } };
 const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
@@ -93,7 +96,7 @@ export function Documento({ arquivo, cx }) {
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : setJanela({ tipo, dados, k: Date.now() })),
@@ -142,6 +145,7 @@ export function Documento({ arquivo, cx }) {
         }
         if (id === 'arquivo.salvar') { if (edRef.current) edRef.current.descarregar(); return false; }
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
+        if (id === 'exibir.desenvolvedor') { try { localStorage.setItem('efcdocs-desenvolvedor', lerDev() ? '0' : '1'); } catch { /* sem guardar */ } if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; } /* v0.6.140: a aba Desenvolvedor, ligada uma vez (fica neste aparelho) */
         if (id === 'exibir.zoom100') { setZoom(100); return true; }
         if (id === 'exibir.umaPagina') { setZoom('pagina'); return true; }
         if (id === 'exibir.ampliar' || id === 'exibir.reduzir') { const atual = Math.round(escalaRef.current * 100); setZoom(id === 'exibir.ampliar' ? (ZOOMS.find((z) => z > atual) || 500) : ([...ZOOMS].reverse().find((z) => z < atual) || 10)); return true; }
@@ -156,6 +160,7 @@ export function Documento({ arquivo, cx }) {
       ligado: (id) => {
         if (id === 'valor.zoomDoc') return typeof zoomRef.current === 'number' ? String(zoomRef.current) : zoomRef.current;
         if (id === 'exibir.umaPagina') return zoomRef.current === 'pagina';
+        if (id === 'exibir.desenvolvedor') return lerDev();
         if (id === 'exibir.larguraPagina') return zoomRef.current === 'largura';
         return edRef.current ? edRef.current.ligado(id) : undefined;
       },
@@ -243,6 +248,8 @@ export function Documento({ arquivo, cx }) {
         aoRemover={() => { setJanela(null); ed.comando('inserir.removerLink'); }} />
     )}
     {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'controle' && <Suspense fallback={null}><PainelControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando(v.acao === 'imagem' ? 'controle.imagem|' + JSON.stringify({ pos: v.pos, ...v.valor }) : 'controle.preencher|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'propsControle' && <Suspense fallback={null}><JanelaPropsControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('controle.props|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'colunas' && <Suspense fallback={null}><JanelaColunas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porColunas(v); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
