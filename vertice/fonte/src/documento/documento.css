@@ -457,18 +457,18 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-graf-lin { display: flex; }
 .dc-graf-lin input { width: 92px; min-width: 92px; height: 30px; padding: 0 6px; border: 0; border-right: 1px solid var(--border-light, var(--border)); border-bottom: 1px solid var(--border-light, var(--border)); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; box-sizing: border-box; }
 .dc-graf-lin input.cab { background: color-mix(in srgb, var(--text) 5%, var(--surface)); font-weight: 600; }
-.dc-graf-lin input:first-child { position: sticky; left: 0; z-index: 1; } /* a coluna das categorias fica à vista ao rolar, como na planilha */
+.dc-graf-lin input:first-child { position: sticky; left: 0; z-index: 1; box-shadow: 2px 0 0 var(--border), 6px 0 8px -6px rgba(0,0,0,.25); } /* a coluna das categorias fica à vista ao rolar, como na planilha */
 .dc-graf-lin:first-child { position: sticky; top: 0; z-index: 2; }
 .dc-graf-lin input:focus { outline: 2px solid var(--primary, #b8892e); outline-offset: -2px; }
 .dc-graf-mais { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .dc-graf-previa { display: grid; gap: 8px; align-content: start; }
 .dc-graf-svg { background: #fff; border-radius: 8px; border: 1px solid var(--border-light, var(--border)); overflow: hidden; }
 .dc-graf-svg svg { display: block; width: 100%; height: auto; }
-.app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; } .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
+.app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; width: 70px; min-width: 70px; font-size: 14px; padding: 0 5px; } .app.cel .dc-graf-previa { order: -1; } .app.cel .dc-graf-svg svg { max-height: 170px; } /* no celular: três séries cabem e a prévia fica à vista, acima da planilha */ .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
 .rg-jan.dc-jan-icones { width: min(760px, calc(100vw - 24px)); }
 [data-janela-icones] > * + * { margin-top: 10px; }
 .dc-ic-topo input { width: 100%; min-height: 36px; padding: 0 12px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
-.dc-ic-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.dc-ic-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); padding-right: 30px; } /* a ponta esmaecida avisa que rola */
 .dc-ic-cats button { white-space: nowrap; }
 .dc-ic-lista { max-height: min(52vh, 420px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
 .dc-ic-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; margin-top: 4px; }

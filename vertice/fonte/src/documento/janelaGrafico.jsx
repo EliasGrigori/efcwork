@@ -39,7 +39,7 @@ export function JanelaGrafico({ dados, G, novo, aoOk, aoFechar }) {
           </section>
           <section className="rg-cartao dc-graf-previa" aria-label="Prévia do gráfico">
             <div className="dc-graf-svg" dangerouslySetInnerHTML={{ __html: previa }} />
-            <label className="campo rg-campo"><span>Legenda</span><select value={g.legenda} data-campo="legenda" onChange={(e) => setG({ ...g, legenda: e.target.value })}>{[['baixo', 'Embaixo'], ['dir', 'À direita'], ['cima', 'Em cima'], ['esq', 'À esquerda'], ['nao', 'Sem legenda']].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            <label className="campo rg-campo"><span>Legenda</span><select value={g.legenda} data-campo="legenda" onChange={(e) => setG({ ...g, legenda: e.target.value })}>{[['baixo', 'Inferior'], ['dir', 'Direita'], ['cima', 'Superior'], ['esq', 'Esquerda'], ['nao', 'Nenhuma']].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
             <label className="dc-marcar"><input type="checkbox" checked={!!g.rotulos} data-campo="rotulos" onChange={(e) => setG({ ...g, rotulos: e.target.checked })} /><span>Mostrar os valores (rótulos de dados)</span></label>
           </section>
         </div>
