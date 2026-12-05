@@ -464,7 +464,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-graf-previa { display: grid; gap: 8px; align-content: start; }
 .dc-graf-svg { background: #fff; border-radius: 8px; border: 1px solid var(--border-light, var(--border)); overflow: hidden; }
 .dc-graf-svg svg { display: block; width: 100%; height: auto; }
-.app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; width: 70px; min-width: 70px; font-size: 14px; padding: 0 5px; } .app.cel .dc-graf-previa { order: -1; } .app.cel .dc-graf-svg svg { max-height: 170px; } /* no celular: três séries cabem e a prévia fica à vista, acima da planilha */ .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
+.app.cel .dc-graf-corpo { grid-template-columns: 1fr; } .app.cel .dc-graf-lin input { min-height: 44px; flex: 1 1 0; width: auto; min-width: 62px; font-size: 13px; padding: 0 4px; } .app.cel .dc-graf-lin input:first-child { flex-grow: 1.45; min-width: 92px; } .app.cel .dc-graf-previa { order: -1; } /* no celular: três séries cabem e a prévia fica à vista, acima da planilha */ .app.cel .dc-graf-tipos button, .app.cel .dc-ic-cats button { min-height: 44px; }
 .rg-jan.dc-jan-icones { width: min(760px, calc(100vw - 24px)); }
 [data-janela-icones] > * + * { margin-top: 10px; }
 .dc-ic-topo input { width: 100%; min-height: 36px; padding: 0 12px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
