@@ -57,7 +57,7 @@ for (const [disp, op] of [['pc', { viewport: { width: 1920, height: 1000 } }], [
     await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-editar-dados.png` });
     await p.click('[data-janela-grafico] [data-tipo-graf="combinado"]').catch(() => {}); await p.waitForTimeout(250);
     await p.click('[data-janela-ok]'); await p.waitForTimeout(1500);
-    await p.click('.dc-texto p >> nth=1'); await p.keyboard.press('Control+End'); await p.keyboard.press('Enter');
+    await p.evaluate(() => document.querySelector('.dc-texto').focus()); await p.keyboard.press('Control+End'); await p.keyboard.press('Enter');
     await aba(p, 'Inserir'); await verBotao(p, '[data-cmd="inserir.icone"]'); await p.click('.ribbon [data-cmd="inserir.icone"]'); await p.waitForSelector('[data-janela-icones]'); await p.waitForTimeout(300);
     await p.screenshot({ path: `${PASTA}/depois-${disp}-${tema}-icones.png` });
     await p.fill('[data-campo="busca"]', 'capacete'); await p.waitForTimeout(200); await p.click('[data-icone="helmet"]');

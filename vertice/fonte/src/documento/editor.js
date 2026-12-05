@@ -261,7 +261,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaInline: (node, v, getPos, decos) => {
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
-      if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
+      if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.classList.contains('dc-grafico') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
         const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos), alternar: (pos) => alternar(pos) });
         return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }

@@ -445,7 +445,8 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-ps-rot { margin-left: 4px; }
 
 /* v0.6.136 (0.7.3f): o gráfico na folha, a janela do Gráfico (mini planilha e prévia) e a dos Ícones */
-.dc-texto .dc-grafico svg { display: block; }
+.dc-texto .dc-grafico svg { display: block; width: 100%; height: 100%; }
+.dc-img-sel.dc-sel-grafico .dc-girar { display: none !important; } /* o gráfico do Word não gira */
 .rg-jan.dc-jan-grafico { width: min(920px, calc(100vw - 24px)); }
 [data-janela-grafico] > * + * { margin-top: 10px; }
 .dc-graf-tipos { display: flex; flex-wrap: wrap; gap: 6px; }

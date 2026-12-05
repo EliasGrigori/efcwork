@@ -24,6 +24,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
   } else { dom = des; caixa = des.querySelector('.dc-flut'); img = caixa.querySelector('.dc-img'); caixa.classList.add('dc-flutuante'); }
   const forma = img.classList.contains('dc-forma'); /* v0.6.134: a forma (sem corte; os cantos não travam a proporção) */
   if (forma) { caixa.classList.add('dc-sel-forma'); caixa.addEventListener('dblclick', (ev) => { if (!ed.podeEditar() || !ed.editarTexto) return; ev.preventDefault(); ev.stopPropagation(); ed.editarTexto(getPos()); }); } /* duplo clique escreve dentro, como no Word */
+  if (img.classList.contains('dc-grafico')) caixa.classList.add('dc-sel-grafico'); /* v0.6.136: o gráfico não gira, como no Word */
   caixa.classList.add('dc-img-sel');
   dom.setAttribute('data-bruto', node.attrs.bruto); /* como as outras ilhas (toDOM): o XML do Word à vista para conferir */
   caixa.setAttribute('contenteditable', 'false');
