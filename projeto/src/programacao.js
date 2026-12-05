@@ -330,40 +330,6 @@ function pgDesprograma(id) {
   });
 }
 
-/* ---------- v0.6.80 · os pontos marcados vão junto com a amostra (pedido do Elias, 04/12) ----------
-   As marcas ficam no celular de quem coletou (Monitoramento v0.7.14+, localStorage 'monitoramento-pontos:cwork-<id>', mesmo endereço
-   do Cwork), por programação. Ao lançar Coletado, cada amostra da programação leva pontosCol { n, marcados, modo, lista, just }.
-   Faltou ponto (ou nenhum foi marcado: bateria fraca, outro celular): pode lançar assim mesmo, com JUSTIFICATIVA obrigatória. */
-const PG_PT_CHAVE = () => 'monitoramento-pontos:cwork-' + String(S.user.id).replace(/[^\w-]/g, '');
-function pgPtsMarcas(p) {
-  try { const g = JSON.parse(localStorage.getItem(PG_PT_CHAVE()) || '{}') || {}, e = p && p.id ? g[p.id] : null; return e && e.feitos && typeof e.feitos === 'object' ? e : null; } catch (x) { return null; }
-}
-/* revisor 1: o Firestore não aceita lista dentro de lista: cada lugar vira { la, lo }; revisor 5: número estranho é descartado */
-const pgPtLL = q => { const a = Array.isArray(q) ? q : q && typeof q === 'object' ? [q.la, q.lo] : null, la = a && Number(a[0]), lo = a && Number(a[1]); return a && isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { la: +la.toFixed(7), lo: +lo.toFixed(7) } : null; };
-function pgPtsDe(p, data) {
-  const t = pgTalhao(p.talhao); if (!p.id || !pgPtsPode(p, t)) return null;
-  const n = pgPtsN(p); let e = pgPtsMarcas(p);
-  /* revisor 6: se o número de pontos mudou desde a marcação, as marcas são de outro desenho; revisor 3: marca de mais de 30 dias antes da coleta é de outra coleta (o id de plano se repete) */
-  if (e && Array.isArray(e.pts) && e.pts.length !== n) e = null;
-  const corte = data ? new Date(new Date(data + 'T12:00:00').getTime() - 30 * 864e5).toISOString() : '';
-  const lista = e ? Object.keys(e.feitos).map(Number).filter(k => k >= 1 && k <= n).sort((a, b) => a - b).map(k => { const x = e.feitos[k] || {}, ll = pgPtLL(x.pos); return ll && (!corte || String(x.em || '') >= corte) ? { k: k, em: String(x.em || '').slice(0, 30), la: ll.la, lo: ll.lo, prec: isFinite(+x.prec) && x.prec !== null ? Math.round(+x.prec) : null, dist: isFinite(+x.dist) && x.dist !== null ? Math.round(+x.dist) : null } : null; }).filter(Boolean) : [];
-  const todos = e && Array.isArray(e.pts) && e.pts.length === n ? e.pts.map(pgPtLL) : null; /* v0.6.81: o desenho dos pontos (Monitoramento v0.7.17+) */
-  return Object.assign({ n: n, marcados: lista.length, modo: e && e.modo === 'sorteio' ? 'sorteio' : 'fixos', lista: lista }, todos && todos.every(Boolean) ? { todos: todos } : {});
-}
-/* a justificativa e o que vai para cada amostra; depois de lançar, as marcas usadas saem do celular (revisor 3) */
-function pgPtsLanca(f, ps, data) {
-  const just = String(f.ptJust || '').trim().slice(0, 300), l = ps.map(p => [p, pgPtsDe(p, data)]).filter(x => x[1]);
-  if (l.some(x => x[1].marcados < x[1].n) && just.length < 3) return { erro: 'Faltaram pontos de coleta: escreva o porquê (ex.: bateria fraca).' };
-  const pcol = {}; l.forEach(x => { pcol[x[0].id] = Object.assign(x[1], x[1].marcados < x[1].n ? { just: just } : {}); }); return { pcol: pcol };
-}
-function pgPtsGasta(pcol) { try { const k = PG_PT_CHAVE(), g = JSON.parse(localStorage.getItem(k) || '{}') || {}; let m = false; Object.keys(pcol || {}).forEach(id => { if (g[id]) { delete g[id]; m = true; } }); if (m) localStorage.setItem(k, JSON.stringify(g)); } catch (e) {} }
-function pgPtsHTML(f, ps) {
-  const l = ps.map(p => [p, pgPtsDe(p, f.data)]).filter(x => x[1]); if (!l.length) return '';
-  const falta = l.some(x => x[1].marcados < x[1].n);
-  return '<p class="gv-h">4 · Pontos de coleta</p><div class="pg-pts">' + l.map(x => '<span class="pg-pt' + (x[1].marcados < x[1].n ? ' falta' : '') + '"><b>' + esc(x[0].talhao) + '</b> · ' + esc(CO_TXT[x[0].tipo] || x[0].tipo) + ': ' + esc(x[1].marcados) + ' de ' + esc(x[1].n) + ' pontos marcados</span>').join('') + '</div>' +
-    (falta ? lcBl('Por que faltaram pontos', lcTx('ptJust', f.ptJust, 'Ex.: bateria fraca, marquei noutro celular')) : '');
-}
-
 /* ---------- Coletado (uma ou várias programações) ---------- */
 const pgPendOrd = () => pgPendentes().sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')) || cmpTxt(a.tipo, b.tipo) || cmpTxt(a.talhao, b.talhao));
 const pgSelPs = f => pgPendOrd().filter(p => f.sel[p.id]);
@@ -391,7 +357,7 @@ LC_FORM.pgcd = f => {
     '<p class="gv-h">2 · Quando e quem</p><div class="fm-g">' + lcBl('Data da coleta', lcData('data', f.data)) + lcBl('Coletores', pgDdLivre('pgcol', f.col, pgEquipes().concat(S.users.map(u => u.nome))) + pgLivreIn(f, 'col', 'Ex.: Equipe A')) + '</div>' +
     '<p class="gv-h">3 · Campo</p><div class="fm-g">' + (prof ? lcBl('Profundidade', pgDdLivre('pgprof', f.prof, profs.concat(pgProfsTodas()).concat(['N/A']), 'Outra (digitar)') + pgLivreIn(f, 'prof', 'Ex.: 40-60'), 'solo e raiz') : '') +
       (est ? lcBl('Estádio', pgDdLivre('pgest', f.est, PG_ESTADIOS) + pgLivreIn(f, 'est', 'Ex.: PÓS-COLHEITA')) : '') + '</div>' +
-    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + pgPtsHTML(f, ps),
+    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
     rodape: lcPe('pg-cd-ok', ps.length ? 'Lançar ' + ps.length + ' coletada(s)' : 'Lançar coletadas') };
 };
 async function pgCdOk() {
@@ -403,11 +369,7 @@ async function pgCdOk() {
   const semAn = ps.filter(p => !pgCdAnalises(p).ids.length); if (semAn.length) return lcErro('Sem análise cadastrada para: ' + semAn.map(p => p.tipo + ' ' + p.talhao).join(', ') + '. Cadastre a análise em Coletas › Cadastros e lance de novo. Nada foi gravado.');
   if (ps.some(p => pgPedeProf(p.tipo) && !p.prof) && !d.prof) return lcErro('Informe a profundidade (solo e raiz).');
   { const bl = []; ps.forEach(p => pgGera(p.tipo).forEach(g => { const m = rzBarrar(g, p.talhao, d.data); if (m && bl.indexOf(m) < 0) bl.push(m); })); if (bl.length) return lcErro(bl.slice(0, 3).join(' ')); }
-<<<<<<< Updated upstream
   { const e = ptcErro(f, ps.filter(p => pgCdNovas(p).ids.length)); if (e) return lcErro(e); } /* v0.6.80: pontos de coleta */
-=======
-  const pts = pgPtsLanca(f, ps, d.data); if (pts.erro) return lcErro(pts.erro); const pcol = pts.pcol;
->>>>>>> Stashed changes
   if (!lcTravar()) return;
   const ops = [], logs = []; let n = 0;
   try {
@@ -417,11 +379,7 @@ async function pgCdOk() {
       const pc = ca.ids.length ? ptcPara(f, p) : null;
       for (const aid of ca.ids) {
         const an = pgAnalises().find(a => a.id === aid); if (!an) continue; const cp = an.tipo === 'COMPOSTO';
-<<<<<<< Updated upstream
         ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote, pontosCol: pc }) });
-=======
-        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: Object.assign(pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote }), !cp && pcol[p.id] ? { pontosCol: pcol[p.id] } : {}) });
->>>>>>> Stashed changes
         k++;
       }
       if (!k && ca.existem.length) continue;
@@ -432,7 +390,7 @@ async function pgCdOk() {
     }
     await coIdsSeguros(ops); for (let i = 0; i < ops.length; i += 450) await Data.lote(ops.slice(i, i + 450));
     logs.forEach(x => { try { x(); } catch (e) {} });
-    pgPtsGasta(pcol); lcFim(); const novos = ops.filter(o => o.col === 'sv2_coletas' && o.tipo === 'set').map(o => o.id), txt = ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.';
+    lcFim(); const novos = ops.filter(o => o.col === 'sv2_coletas' && o.tipo === 'set').map(o => o.id), txt = ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.';
     if (typeof etDepoisColetado === 'function') etDepoisColetado(novos, txt); else aviso(txt); /* v0.6.43: o aviso oferece as etiquetas (etiquetas.js) */
   } catch (e) { lcErro(svErro(e)); }
 }

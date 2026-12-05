@@ -57,8 +57,6 @@ async function mnApagaTeste(nome, ids, uid) {
 }
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  /* v0.6.82: quantos pontos de coleta um talhão tem para o material (pontos por hectare do tipo × hectares), para o Monitoramento abrir os pontos sem programação */
-  pontos(id, mat) { if (!mlPode()) return 0; const t = (S.talhoes || []).find(x => x.id === String(id)), tipo = { SOLO: 'SOLO', FOLHA: 'FOLHA', FRUTA: 'FRUTA VERDE' }[mat]; if (!t || !tipo) return 0; const n = Number(pgPontos(tipo, t.codigo)); return n > 0 ? Math.min(300, Math.round(n)) : 0; },
   versao: 5, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo', 'desenho', 'limpeza'], /* v0.6.74: a 5 apaga os dados de teste (só o Administrador; só o que tem a marca testeConta) */ /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js); v0.6.73: a 4 grava o desenho */
   /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
   irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },

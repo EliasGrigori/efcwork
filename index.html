@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-JLBpaN1IDzfw+AIDpNojXc05yFqxxiKrnmTWZEkY3hk=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-reOMpZvZBCj+JPPZ0M3VfVKEZliVT0Q6i9AfXKt2/yo=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -1137,10 +1137,6 @@ div.cb-hc{cursor:default}
 .co-fv .bt{position:absolute;top:16px;right:16px}
 @media(max-width:899px){.co-anx{grid-template-columns:1fr 1fr}}
 .co-nada{margin:0;font-size:14px;color:var(--tx3)}
-/* v0.6.81 · pontos de coleta na ficha da amostra */
-.co-pts{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);font-size:14px}
-.co-pts small{color:var(--tx2)}.co-ptsmap{width:100%;max-height:170px;color:var(--tx2)}
-.co-pt-ok{fill:var(--ok);stroke:#fff;stroke-width:1.2}.co-pt-falta{fill:var(--bg0);stroke:var(--tx3,#888);stroke-width:1.4}
 
 /* ===== agua.css ===== */
 /* Coletas › Água (v0.6.5): caixas dos projetos e acompanhamento na gaveta (OPÇÃO 2) — só tokens */
@@ -2083,7 +2079,6 @@ a.pg-pl{color:inherit;text-decoration:none;cursor:pointer;transition:border-colo
 .pg-rec{position:absolute;top:-6px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--bg1);border:1px solid var(--wa);color:var(--wa);display:grid;place-items:center}
 .pg-rec .ic{width:10px;height:10px;stroke-width:2.4}
 .pg-rec.pend{border-style:dashed;border-color:var(--tx3);color:var(--tx3)} /* v0.6.15: nova coleta aguardando aprovação */
-<<<<<<< Updated upstream
 /* v0.6.80 · pontos de coleta no lançamento (ptsam.js) */
 .ptc-l{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0)}
 .ptc-l li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;font-size:14px}
@@ -2121,11 +2116,6 @@ a.pg-pl{color:inherit;text-decoration:none;cursor:pointer;transition:border-colo
 .ptc-det ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--bd)}
 .ptc-det li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
 .ptc-det li span{color:var(--tx3);text-align:right}
-=======
-/* v0.6.80 · pontos de coleta no Coletado: uma linha por área; a que faltou ponto fica em âmbar */
-.pg-pts{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);font-size:14px;margin-bottom:8px}
-.pg-pt.falta{color:var(--wa,#a5631b)}
->>>>>>> Stashed changes
 
 /* ===== plano.css ===== */
 /* v0.4.6 · página do plano (prefixo pp) */
@@ -3011,11 +3001,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-<<<<<<< Updated upstream
 const VERSAO = '0.6.83';
-=======
-const VERSAO = '0.6.82';
->>>>>>> Stashed changes
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -6991,27 +6977,6 @@ function coAnexosHTML(l, k) {
     '<div class="co-ax"><small>Cupom dos Correios</small>' + (cup.length ? cup.map(f => '<button type="button" class="co-cup" data-act="co-foto" data-id="' + esc(f) + '" aria-label="Ver o cupom"><img data-cofoto="' + esc(f) + '" alt="Cupom dos Correios"></button>').join('') : '<b>—</b>') + '</div>' +
     (c0.obsEnvio ? '<div class="co-ax"><small>Observação</small><b>' + esc(c0.obsEnvio) + '</b></div>' : '') + '</div>';
 }
-/* v0.6.81 · na ficha da amostra, os pontos de coleta (pedido do Elias, 04/12): mapinha do talhão com os pontos marcados em verde e os
-   que faltaram em cinza, "12 de 12 pontos" e a justificativa. Os pontos que faltaram só aparecem se o celular guardou o desenho (v0.7.17+). */
-const coPtsSvg = v => v; /* o mapinha só tem números calculados aqui (sem texto do banco) */
-function coPtsHTML(c) {
-  const pc = c && c.pontosCol, N = Math.round(Number(pc && pc.n)) || 0, M = Math.round(Number(pc && pc.marcados)) || 0; if (!pc || typeof pc !== 'object' || !(N > 0)) return ''; /* revisor 4: só números entram no texto */
-  const t = pgTalhao(c.talhao), an = mlAneis(t && t.geo), feitos = (Array.isArray(pc.lista) ? pc.lista : []).map(x => ({ k: x && x.k, pos: pgPtLL(x && (x.pos || x)) })).filter(x => x.pos).map(x => ({ k: x.k, pos: [x.pos.la, x.pos.lo] })), ks = new Set(feitos.map(x => x.k));
-  const todos = Array.isArray(pc.todos) ? pc.todos.map((q, i) => ({ k: i + 1, pos: pgPtLL(q) })).filter(x => x.pos).map(x => ({ k: x.k, pos: [x.pos.la, x.pos.lo] })) : [];
-  let svg = '';
-  const pts = [].concat.apply([], an).concat(feitos.map(x => x.pos)).concat(todos.map(x => x.pos));
-  if (pts.length >= 3) {
-    const k = Math.cos(pts[0][0] * Math.PI / 180), P = q => [q[1] * k, -q[0]], xy = pts.map(P), xs = xy.map(q => q[0]), ys = xy.map(q => q[1]), mx = Math.min.apply(null, xs), my = Math.min.apply(null, ys);
-    const w = Math.max.apply(null, xs) - mx || 1e-9, h = Math.max.apply(null, ys) - my || 1e-9, W = 300, H = 170, s2 = Math.min((W - 24) / w, (H - 24) / h), ox = (W - w * s2) / 2, oy = (H - h * s2) / 2;
-    const X = q => { const v = P(q); return [(ox + (v[0] - mx) * s2).toFixed(1), (oy + (v[1] - my) * s2).toFixed(1)]; };
-    svg = '<svg class="co-ptsmap" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mapa dos pontos de coleta">' +
-      an.map(A => '<path d="' + A.map((q, i) => (i ? 'L' : 'M') + X(q).join(' ')).join(' ') + 'Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.4"/>').join('') +
-      todos.filter(x => !ks.has(x.k)).map(x => { const v = X(x.pos); return '<circle cx="' + esc(v[0]) + '" cy="' + esc(v[1]) + '" r="5" class="co-pt-falta"/>'; }).join('') +
-      feitos.map(x => { const v = X(x.pos); return '<circle cx="' + esc(v[0]) + '" cy="' + esc(v[1]) + '" r="5" class="co-pt-ok"/>'; }).join('') + '</svg>';
-  }
-  return '<p class="gv-h">Pontos de coleta</p><div class="co-pts">' + coPtsSvg(svg) + '<span><b>' + esc(M) + ' de ' + esc(N) + ' pontos</b>' + (pc.modo === 'sorteio' ? ' · sorteados nesta coleta' : '') + '</span>' +
-    (pc.just ? '<small>Justificativa: ' + esc(pc.just) + '</small>' : '') + '</div>';
-}
 function coAbre(id) {
   S._coSel = id; gvAbrir(() => {
     const c = S.coletas.find(x => x.id === id); if (!c) return null; const s = coSit(c), k = coLoteK(c), pode = coPode() && c.situacao !== 'cancelada';
@@ -7021,11 +6986,7 @@ function coAbre(id) {
     return { ico: 'frasco', cabAcoes: pode && k ? coAnxBt(k) : '', sub: (CO_TXT[c.tipo] || c.tipo) + ' · ' + (c.analiseNome || c.sigla || ''), titulo: coNome(c), pill: alPill(s.txt, s.cor),
       corpo: tlFluido('col-' + c.id, coEtapas(c)) +
         (k ? coAnexosHTML(coLote(k), k) + '<button type="button" class="bt lk co-vl" data-act="co-lote" data-k="' + esc(k) + '">' + ic('caixa') + 'Ver a remessa (' + coLote(k).length + (coLote(k).length === 1 ? ' amostra)' : ' amostras)') + '</button>' : '') +
-<<<<<<< Updated upstream
         '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]) + (typeof ptcFichaHTML === 'function' ? ptcFichaHTML(c) : ''), /* v0.6.81: pontos de coleta */
-=======
-        '<p class="gv-h">Amostra</p>' + gvCampos([['Análise', [c.analiseNome, c.sigla ? '(' + c.sigla + ')' : ''].filter(Boolean).join(' ')], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''], ['Cultura', [c.cultura, c.variedade].filter(Boolean).join(' · ')], ['Identificação', c.identificacao || c.identif], ['Lote do composto', c.loteComp], ['Observação', c.obs], ['Cancelada', c.situacao === 'cancelada' ? c.canceladaMotivo || 'sim' : '']]) + coPtsHTML(c),
->>>>>>> Stashed changes
       rodape: pe };
   });
   render();
@@ -10833,8 +10794,6 @@ async function mnApagaTeste(nome, ids, uid) {
 }
 const mnDesliga = () => { mnOuvindo.forEach(off => { try { off(); } catch {} }); mnOuvindo = []; };
 window.CworkPonteMonitoramento = {
-  /* v0.6.82: quantos pontos de coleta um talhão tem para o material (pontos por hectare do tipo × hectares), para o Monitoramento abrir os pontos sem programação */
-  pontos(id, mat) { if (!mlPode()) return 0; const t = (S.talhoes || []).find(x => x.id === String(id)), tipo = { SOLO: 'SOLO', FOLHA: 'FOLHA', FRUTA: 'FRUTA VERDE' }[mat]; if (!t || !tipo) return 0; const n = Number(pgPontos(tipo, t.codigo)); return n > 0 ? Math.min(300, Math.round(n)) : 0; },
   versao: 5, recursos: ['talhoes', 'nuvem', 'irPara', 'alvo', 'desenho', 'limpeza'], /* v0.6.74: a 5 apaga os dados de teste (só o Administrador; só o que tem a marca testeConta) */ /* v0.6.70: a versão 2 da porta grava na nuvem; v0.6.71: a 3 traz irPara e alvo (monliga.js); v0.6.73: a 4 grava o desenho */
   /* v0.6.71: o Monitoramento pede para abrir Coletas › Cadastros, com o Novo talhão já com o pivô (e a parte, se veio) */
   irPara(onde, d) { if (onde !== 'cadastros' || !mlPode()) return false; d = mnLimpo(d) || {}; setTimeout(() => mnIrCadastros(d), 0); return true; },
@@ -15133,40 +15092,6 @@ function pgDesprograma(id) {
   });
 }
 
-/* ---------- v0.6.80 · os pontos marcados vão junto com a amostra (pedido do Elias, 04/12) ----------
-   As marcas ficam no celular de quem coletou (Monitoramento v0.7.14+, localStorage 'monitoramento-pontos:cwork-<id>', mesmo endereço
-   do Cwork), por programação. Ao lançar Coletado, cada amostra da programação leva pontosCol { n, marcados, modo, lista, just }.
-   Faltou ponto (ou nenhum foi marcado: bateria fraca, outro celular): pode lançar assim mesmo, com JUSTIFICATIVA obrigatória. */
-const PG_PT_CHAVE = () => 'monitoramento-pontos:cwork-' + String(S.user.id).replace(/[^\w-]/g, '');
-function pgPtsMarcas(p) {
-  try { const g = JSON.parse(localStorage.getItem(PG_PT_CHAVE()) || '{}') || {}, e = p && p.id ? g[p.id] : null; return e && e.feitos && typeof e.feitos === 'object' ? e : null; } catch (x) { return null; }
-}
-/* revisor 1: o Firestore não aceita lista dentro de lista: cada lugar vira { la, lo }; revisor 5: número estranho é descartado */
-const pgPtLL = q => { const a = Array.isArray(q) ? q : q && typeof q === 'object' ? [q.la, q.lo] : null, la = a && Number(a[0]), lo = a && Number(a[1]); return a && isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { la: +la.toFixed(7), lo: +lo.toFixed(7) } : null; };
-function pgPtsDe(p, data) {
-  const t = pgTalhao(p.talhao); if (!p.id || !pgPtsPode(p, t)) return null;
-  const n = pgPtsN(p); let e = pgPtsMarcas(p);
-  /* revisor 6: se o número de pontos mudou desde a marcação, as marcas são de outro desenho; revisor 3: marca de mais de 30 dias antes da coleta é de outra coleta (o id de plano se repete) */
-  if (e && Array.isArray(e.pts) && e.pts.length !== n) e = null;
-  const corte = data ? new Date(new Date(data + 'T12:00:00').getTime() - 30 * 864e5).toISOString() : '';
-  const lista = e ? Object.keys(e.feitos).map(Number).filter(k => k >= 1 && k <= n).sort((a, b) => a - b).map(k => { const x = e.feitos[k] || {}, ll = pgPtLL(x.pos); return ll && (!corte || String(x.em || '') >= corte) ? { k: k, em: String(x.em || '').slice(0, 30), la: ll.la, lo: ll.lo, prec: isFinite(+x.prec) && x.prec !== null ? Math.round(+x.prec) : null, dist: isFinite(+x.dist) && x.dist !== null ? Math.round(+x.dist) : null } : null; }).filter(Boolean) : [];
-  const todos = e && Array.isArray(e.pts) && e.pts.length === n ? e.pts.map(pgPtLL) : null; /* v0.6.81: o desenho dos pontos (Monitoramento v0.7.17+) */
-  return Object.assign({ n: n, marcados: lista.length, modo: e && e.modo === 'sorteio' ? 'sorteio' : 'fixos', lista: lista }, todos && todos.every(Boolean) ? { todos: todos } : {});
-}
-/* a justificativa e o que vai para cada amostra; depois de lançar, as marcas usadas saem do celular (revisor 3) */
-function pgPtsLanca(f, ps, data) {
-  const just = String(f.ptJust || '').trim().slice(0, 300), l = ps.map(p => [p, pgPtsDe(p, data)]).filter(x => x[1]);
-  if (l.some(x => x[1].marcados < x[1].n) && just.length < 3) return { erro: 'Faltaram pontos de coleta: escreva o porquê (ex.: bateria fraca).' };
-  const pcol = {}; l.forEach(x => { pcol[x[0].id] = Object.assign(x[1], x[1].marcados < x[1].n ? { just: just } : {}); }); return { pcol: pcol };
-}
-function pgPtsGasta(pcol) { try { const k = PG_PT_CHAVE(), g = JSON.parse(localStorage.getItem(k) || '{}') || {}; let m = false; Object.keys(pcol || {}).forEach(id => { if (g[id]) { delete g[id]; m = true; } }); if (m) localStorage.setItem(k, JSON.stringify(g)); } catch (e) {} }
-function pgPtsHTML(f, ps) {
-  const l = ps.map(p => [p, pgPtsDe(p, f.data)]).filter(x => x[1]); if (!l.length) return '';
-  const falta = l.some(x => x[1].marcados < x[1].n);
-  return '<p class="gv-h">4 · Pontos de coleta</p><div class="pg-pts">' + l.map(x => '<span class="pg-pt' + (x[1].marcados < x[1].n ? ' falta' : '') + '"><b>' + esc(x[0].talhao) + '</b> · ' + esc(CO_TXT[x[0].tipo] || x[0].tipo) + ': ' + esc(x[1].marcados) + ' de ' + esc(x[1].n) + ' pontos marcados</span>').join('') + '</div>' +
-    (falta ? lcBl('Por que faltaram pontos', lcTx('ptJust', f.ptJust, 'Ex.: bateria fraca, marquei noutro celular')) : '');
-}
-
 /* ---------- Coletado (uma ou várias programações) ---------- */
 const pgPendOrd = () => pgPendentes().sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')) || cmpTxt(a.tipo, b.tipo) || cmpTxt(a.talhao, b.talhao));
 const pgSelPs = f => pgPendOrd().filter(p => f.sel[p.id]);
@@ -15194,7 +15119,7 @@ LC_FORM.pgcd = f => {
     '<p class="gv-h">2 · Quando e quem</p><div class="fm-g">' + lcBl('Data da coleta', lcData('data', f.data)) + lcBl('Coletores', pgDdLivre('pgcol', f.col, pgEquipes().concat(S.users.map(u => u.nome))) + pgLivreIn(f, 'col', 'Ex.: Equipe A')) + '</div>' +
     '<p class="gv-h">3 · Campo</p><div class="fm-g">' + (prof ? lcBl('Profundidade', pgDdLivre('pgprof', f.prof, profs.concat(pgProfsTodas()).concat(['N/A']), 'Outra (digitar)') + pgLivreIn(f, 'prof', 'Ex.: 40-60'), 'solo e raiz') : '') +
       (est ? lcBl('Estádio', pgDdLivre('pgest', f.est, PG_ESTADIOS) + pgLivreIn(f, 'est', 'Ex.: PÓS-COLHEITA')) : '') + '</div>' +
-    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + pgPtsHTML(f, ps),
+    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
     rodape: lcPe('pg-cd-ok', ps.length ? 'Lançar ' + ps.length + ' coletada(s)' : 'Lançar coletadas') };
 };
 async function pgCdOk() {
@@ -15206,11 +15131,7 @@ async function pgCdOk() {
   const semAn = ps.filter(p => !pgCdAnalises(p).ids.length); if (semAn.length) return lcErro('Sem análise cadastrada para: ' + semAn.map(p => p.tipo + ' ' + p.talhao).join(', ') + '. Cadastre a análise em Coletas › Cadastros e lance de novo. Nada foi gravado.');
   if (ps.some(p => pgPedeProf(p.tipo) && !p.prof) && !d.prof) return lcErro('Informe a profundidade (solo e raiz).');
   { const bl = []; ps.forEach(p => pgGera(p.tipo).forEach(g => { const m = rzBarrar(g, p.talhao, d.data); if (m && bl.indexOf(m) < 0) bl.push(m); })); if (bl.length) return lcErro(bl.slice(0, 3).join(' ')); }
-<<<<<<< Updated upstream
   { const e = ptcErro(f, ps.filter(p => pgCdNovas(p).ids.length)); if (e) return lcErro(e); } /* v0.6.80: pontos de coleta */
-=======
-  const pts = pgPtsLanca(f, ps, d.data); if (pts.erro) return lcErro(pts.erro); const pcol = pts.pcol;
->>>>>>> Stashed changes
   if (!lcTravar()) return;
   const ops = [], logs = []; let n = 0;
   try {
@@ -15220,11 +15141,7 @@ async function pgCdOk() {
       const pc = ca.ids.length ? ptcPara(f, p) : null;
       for (const aid of ca.ids) {
         const an = pgAnalises().find(a => a.id === aid); if (!an) continue; const cp = an.tipo === 'COMPOSTO';
-<<<<<<< Updated upstream
         ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote, pontosCol: pc }) });
-=======
-        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: Object.assign(pgNovaColeta(an.tipo, { data: d.data, talhao: cp ? '' : p.talhao, loteComp: cp ? p.talhao : '', dataFabr: cp ? p.dataFabr || '' : '', identif: cp ? 'COMPOSTO' : '', fertilizante: cp ? 'COMPOSTO ORGANICO' : '', pontos: cp ? '' : pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: cp ? '' : estadio, obs: [p.obs, d.obs].filter(Boolean).join(' · '), progId: p._rz ? '' : p.id, loteId: lote }), !cp && pcol[p.id] ? { pontosCol: pcol[p.id] } : {}) });
->>>>>>> Stashed changes
         k++;
       }
       if (!k && ca.existem.length) continue;
@@ -15235,7 +15152,7 @@ async function pgCdOk() {
     }
     await coIdsSeguros(ops); for (let i = 0; i < ops.length; i += 450) await Data.lote(ops.slice(i, i + 450));
     logs.forEach(x => { try { x(); } catch (e) {} });
-    pgPtsGasta(pcol); lcFim(); const novos = ops.filter(o => o.col === 'sv2_coletas' && o.tipo === 'set').map(o => o.id), txt = ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.';
+    lcFim(); const novos = ops.filter(o => o.col === 'sv2_coletas' && o.tipo === 'set').map(o => o.id), txt = ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.';
     if (typeof etDepoisColetado === 'function') etDepoisColetado(novos, txt); else aviso(txt); /* v0.6.43: o aviso oferece as etiquetas (etiquetas.js) */
   } catch (e) { lcErro(svErro(e)); }
 }
@@ -15577,7 +15494,7 @@ LC_FORM.pplanc = f => {
     ptcFormHTML(f, ps.filter(p => ppNovas(p).ids.length)) +
     '<p class="gv-h">2 · Quando e quem</p><div class="fm-g">' + lcBl('Data da coleta', lcData('data', f.data), 'pode ser de dias atrás') + lcBl('Coletores', pgDdLivre('pgcol', f.col, pgEquipes().concat(S.users.map(u => u.nome))) + pgLivreIn(f, 'col', 'Ex.: Equipe A')) + '</div>' +
     (prof || est ? '<p class="gv-h">3 · Campo</p><div class="fm-g">' + (prof ? lcBl('Profundidade', pgDdLivre('pgprof', f.prof, pgProfsDo(x.r.tipo).concat(pgProfsTodas()).concat(['N/A']), 'Outra (digitar)') + pgLivreIn(f, 'prof', 'Ex.: 40-60'), 'solo e raiz') : '') + (est ? lcBl('Estádio', pgDdLivre('pgest', f.est, PG_ESTADIOS) + pgLivreIn(f, 'est', 'Ex.: PÓS-COLHEITA')) : '') + '</div>' : '') +
-    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + pgPtsHTML(f, ppAlvos(x, f)) /* v0.6.80 (revisor 2): pelo plano também */,
+    lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
     rodape: lcPe('pp-lanc-ok', 'Lançar ' + ps.length + ' coletada(s)') };
 };
 async function ppLancOk() {
@@ -15589,11 +15506,7 @@ async function ppLancOk() {
   const semAn = ps.filter(p => !pgCdAnalises(p).ids.length); if (semAn.length) return lcErro('Sem análise cadastrada para ' + x.r.tipo + '. Cadastre a análise em Coletas › Cadastros. Nada foi gravado.');
   if (pgPedeProf(x.r.tipo) && !d.prof && ps.some(p => !p.prof)) return lcErro('Informe a profundidade (solo e raiz).');
   { const bl = []; ps.forEach(p => pgGera(p.tipo).forEach(g => { const m = rzBarrar(g, p.talhao, d.data); if (m && bl.indexOf(m) < 0) bl.push(m); })); if (bl.length) return lcErro(bl.slice(0, 3).join(' ')); }
-<<<<<<< Updated upstream
   { const e = ptcErro(f, ps.filter(p => ppNovas(p).ids.length)); if (e) return lcErro(e); } /* v0.6.80: pontos de coleta */
-=======
-  const pts = pgPtsLanca(f, ps, d.data); if (pts.erro) return lcErro(pts.erro); const pcol = pts.pcol;
->>>>>>> Stashed changes
   if (!lcTravar()) return;
   const ops = [], logs = []; let n = 0;
   try {
@@ -15603,11 +15516,7 @@ async function ppLancOk() {
       const pc = ca.ids.length ? ptcPara(f, p) : null;
       for (const aid of ca.ids) {
         const an = pgAnalises().find(a => a.id === aid); if (!an) continue;
-<<<<<<< Updated upstream
         ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: pgNovaColeta(an.tipo, { data: d.data, talhao: p.talhao, pontos: pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: estadio, obs: [p.obs, d.obs].filter(Boolean).join(', '), progId: p._rz ? '' : (p.id || ''), loteId: lote, pontosCol: pc }) });
-=======
-        ops.push({ col: 'sv2_coletas', tipo: 'set', id: pgColIdLivre(pgColId(p, aid, d.data), ops), dados: Object.assign(pgNovaColeta(an.tipo, { data: d.data, talhao: p.talhao, pontos: pontos, analiseId: aid, coletor: coletor, prof: an.tipo === 'SOLO' || an.tipo === 'NEMATOIDE' ? prof : 'N/A', estadio: estadio, obs: [p.obs, d.obs].filter(Boolean).join(', '), progId: p._rz ? '' : (p.id || ''), loteId: lote }), p.id && pcol[p.id] ? { pontosCol: pcol[p.id] } : {}) });
->>>>>>> Stashed changes
         k++;
       }
       if (!k) continue;
@@ -15620,7 +15529,7 @@ async function ppLancOk() {
     await coIdsSeguros(ops); for (let i = 0; i < ops.length; i += 450) await Data.lote(ops.slice(i, i + 450));
     logs.forEach(y => { try { y(); } catch (e) {} });
     const sel = ppSel(x.r.id); ps.forEach(p => { delete sel[p.talhao]; });
-    pgPtsGasta(pcol); lcFim(); aviso(ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.');
+    lcFim(); aviso(ps.length + ' área(s) coletada(s) · ' + n + ' amostra(s) em Amostras.');
   } catch (e) { lcErro(svErro(e)); }
 }
 

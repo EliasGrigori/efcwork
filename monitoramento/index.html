@@ -1136,7 +1136,23 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .pt-pe{align-items:center}.pt-st{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pt-st b{font-size:15px}.pt-st small{color:var(--atx2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-pe .dd{flex:none;width:190px}
 .pt-seta{background:none;border:0}.pt-seta b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f2c14e;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}.pt-seta svg{width:14px;height:14px;fill:#1c1406}
-.pt-tal{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.pt-tal .dd,.pt-tal .btn{width:100%;min-height:44px}
+
+/* v0.7.18 · pontos de coleta no detalhe do talhão */
+.pt-tal{flex:none}.pt-tal .dd{width:100%}.pt-tal .ddl>button[data-v=""]{display:none}
+
+/* v0.7.19 · janela lateral: tela pequena por cima do Mais */
+.sheet.lat{left:auto;right:0;top:0;bottom:0;width:min(380px,calc(100% - 40px));max-height:none;border-radius:0;border:0;border-left:1px solid var(--abd);transform:translateX(105%)}
+.sheet.lat.open{transform:none}
+.sheet.lat .top h1{padding-left:10px}
+.sheet.lat .form{min-height:0}
+.lat-fundo{position:absolute;inset:0;z-index:599;background:rgba(20,15,5,.35);opacity:0;pointer-events:none;transition:opacity .25s var(--eo)}
+.sheet.lat.open~.lat-fundo{opacity:1;pointer-events:auto}
+/* v0.7.20 · escolher as áreas da folha impressa */
+.pt-fg{margin:0;padding:12px 14px 4px;font-size:12.5px;font-weight:600;color:var(--atx3)}
+#ptf-l [hidden]{display:none}#ptf-l .row{flex:none}#ptf-l .row[disabled]{opacity:.55}
+.pt-fb{padding:8px 14px;flex:none}.pt-fb .inp{width:100%}
+.pt-fr{margin:0;padding:8px 14px;flex:none;font-size:13px;color:var(--atx2);border-top:1px solid var(--abd)}
+.tela[data-s=pontos] .sheet{overflow:hidden}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1178,7 +1194,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.19';
+const VERSAO = '0.7.20';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -4151,7 +4167,14 @@ function salvarNota() {
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
-T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(m[0] === 'piv' && !nvPodeFazenda()) /* v0.7.3: dentro do Cwork o pivô volta (pivcw.js); o colaborador não vê */ && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p></div>';
+T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(m[0] === 'piv' && !nvPodeFazenda()) /* v0.7.3: dentro do Cwork o pivô volta (pivcw.js); o colaborador não vê */ && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p><div class="sheet lat" id="sh"></div><div class="lat-fundo" data-act="fecha"></div></div>'; /* v0.7.19 */
+/* v0.7.19 (ITEM 655, comentário do Elias, 03/12: tela que não enche a tela inteira pode ser janela lateral): "Pontos da visita" e
+   "Sobre" abrem por cima do Mais, numa janela na direita; toque fora, Fechar, Esc ou o Voltar do celular fecham. */
+const JAN_LAT = ['amos', 'sobre'];
+function janelaLat(id) {
+  const el = document.createElement('div'); el.innerHTML = T[id]({}); const tela = el.firstElementChild, h1 = tela.querySelector('.top h1'), corpo = tela.querySelector('.form');
+  sheet('sh', '<div class="top"><h1>' + h1.innerHTML + '</h1><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' + corpo.outerHTML);
+}
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
 /* v0.6.29 · ITEM 468: Sobre, com a conferência da última visita (antes era um botão no Finalizar) */
@@ -4284,7 +4307,7 @@ T.talDet = p => { const t = D.talhoes.find(x => x.id === p.id); if (!t) return '
     '<div class="kv">' + kv('Código', esc(t.codigo)) + kv('Cultura', esc(capital(t.cultura)) + (t.variedade ? ' · ' + esc(capital(t.variedade)) : '')) + (t.pivo ? kv('Pivô', esc(t.pivo)) : '') + (talhaoAtivo(t) ? '' : kv('Situação', 'Desativado' + (t.motivoInativo ? ' · ' + esc(t.motivoInativo) : ''))) + (t.divididoDe ? kv('Veio de', esc(t.divididoDe) + ' (dividido; desativado)') : '') + /* v0.6.26: o talhão dividido diz em quais partes */
     kv('Hectares', virg(haDig(t), 2) + ' ha') + /* v0.6.25: só os hectares digitados (o contrato saiu) */ (t.geo ? kv('Hectares medidos no mapa', virg(t.geoHa, 2) + ' ha') + (ar && ar.util ? kv('Hectares cultivados', virg(ar.ha, 2) + ' ha') : '') + kv(ar && ar.util ? 'Diferença do cultivado' : 'Diferença', (d >= 0 ? '+' : '') + virg(d * 100, 1) + '%') + kv('Lugar marcado por', esc((FONTE[t.geoFonte] || '—') + segueTxt(t.geoArcos, t.geoCantos ? Geo.decodifica(t.geoCantos)[0].length : 0))) : '') +
     (t.inicio ? kv('Desde', fmtD(t.inicio) + '/' + t.inicio.slice(0, 4)) : '') + '</div>' +
-    (typeof ptBotaoHTML === 'function' ? ptBotaoHTML(t) : '') /* v0.7.18 */ +
+    (t.geo && talhaoAtivo(t) ? ptTalHTML(t) : '') + /* v0.7.18 */
     (t.geo ? '<button class="btn" data-act="talSem" data-v="' + esc(t.id) + '" style="width:100%">' + ico('retang') + (ar && ar.util ? 'Partes sem cultivo (' + scResumo(ar) + ')' : 'Ruas' + (t.pivoGeo ? ' e centro do pivô' : '') + ' sem cultivo') + '</button>' : '') +
     ((Mon.ponte ? pePode() && talhaoAtivo(t) : true) && t.geo && t.pivoGeo && pivo(t.pivoGeo.pivoId) ? /* v0.7.9: dentro do Cwork, só o Líder ★ e o Administrador, na fatia ativa */ '<button class="btn" data-act="pivEdita" data-v="' + esc(t.pivoGeo.pivoId) + '" style="width:100%">' + ico('pivo') + 'Editar o ' + esc(pivo(t.pivoGeo.pivoId).nome) + ' inteiro</button>' : '') + /* v0.6.16 */
     (t.geo && Math.abs(d) > .05 ? '<div class="aviso D">' + (ar && ar.util ? 'A área cultivada tem ' : 'O mapa mede ') + virg(Math.abs(d) * 100, 1) + '% ' + (d > 0 ? 'a mais' : 'a menos') + ' que os hectares informados' + '. Confira o contorno ou os hectares.</div>' : '') + histDesenhoHTML(t) + /* crítico 16: o aviso fica perto dos hectares */
@@ -6309,7 +6332,9 @@ function pcAlvo(a) {
     const top = S.stack[S.stack.length - 1];
     /* v0.7.14: a programação de coleta do Cwork pediu os pontos de coleta deste talhão */
     if (a.pontos && typeof a.pontos === 'object') { const q = a.pontos; if (!t.geo) { go('talDet', { id }); toast('Este talhão ainda não tem o desenho no mapa: os pontos de coleta precisam dele.'); return; }
-      go('pontos', { id, n: Math.max(1, Math.min(300, Math.round(+q.n || 0))) || 1, prog: String(q.prog || '').slice(0, 80), rot: String(q.rot || '').slice(0, 40) }); return; }
+      go('pontos', { id, n: Math.max(1, Math.min(300, Math.round(+q.n || 0))) || 1, prog: String(q.prog || '').slice(0, 80), rot: String(q.rot || '').slice(0, 40), corte: String(q.corte || '').slice(0, 30), antes: (Array.isArray(q.antes) ? q.antes : []).slice(0, 8).map(x => String(x).slice(0, 80)),
+        /* v0.7.20: as outras áreas programadas (Cwork v0.6.83), para a folha impressa */
+        outras: (Array.isArray(q.outras) ? q.outras : []).slice(0, 80).filter(x => x && x.id).map(x => ({ id: String(x.id).slice(0, 80), n: Math.max(1, Math.min(300, Math.round(+x.n || 0))) || 1, prog: String(x.prog || '').slice(0, 80), antes: (Array.isArray(x.antes) ? x.antes : []).slice(0, 8).map(y => String(y).slice(0, 80)) })) }); return; }
     if (!t.geo) { go('talDet', { id }); return; }
     if (!top || top.t !== 'tals') go('tals', { sel: id });
     setTimeout(() => { try { talEscolhe(id, true); } catch (e) {} }, 400);
@@ -6593,7 +6618,7 @@ function gpFaixa() {
    - o coletor TOCA no ponto; só vale se o GPS estiver dentro da margem;
    - a margem é proporcional à parte de cada ponto (no pivô a fatia é larga na borda e estreita no centro): metade da distância ao
      ponto mais perto, sem passar do raio do círculo de mesma área da parte, e nunca menos de 10 m.
-   Os pontos marcados ficam neste celular (por programação); ainda não vão para a nuvem. */
+   Os pontos marcados ficam neste celular (por programação). v0.7.17: o Cwork copia para a amostra ao lançar "Coletado". */
 const Pontos = (function () {
   const RAD = Math.PI / 180;
   /* sorteio repetível: a mesma semente dá a mesma sequência em qualquer aparelho */
@@ -6651,21 +6676,43 @@ const PT_GUARDA = 'monitoramento-pontos' + (typeof SUF_LOCAL !== 'undefined' ? S
 const PT_MODOS = [['fixos', 'Sempre os mesmos'], ['sorteio', 'Sorteados nesta coleta']];
 const PT = { p: null, pts: [], gps: null, pos: null, prec: null, cam: null, toque: null, chegou: null };
 const ptLe = () => { try { return JSON.parse(localStorage.getItem(PT_GUARDA) || '{}') || {}; } catch (e) { return {}; } };
-const ptChave = p => String(p.prog || ('tal:' + p.id + ':' + (p.mat || '') + ':' + hojeStr()));
-function ptEstado(p) { const g = ptLe()[ptChave(p)]; return { modo: g && g.modo === 'sorteio' ? 'sorteio' : 'fixos', feitos: (g && g.feitos) || {} }; }
-function ptGrava(p, e, abriu) { const g = ptLe(), ant = g[ptChave(p)] || {}; g[ptChave(p)] = { modo: e.modo, feitos: e.feitos, pts: PT.p === p ? PT.pts.map(q => q.pos) : ant.pts, em: abriu && ant.em ? ant.em : new Date().toISOString() }; /* v0.7.17: o desenho dos pontos vai junto, para o Cwork mostrar os que faltaram; só abrir não renova a data (revisor 7) */ const ks = Object.keys(g).sort((a, b) => (Object.keys((g[b] || {}).feitos || {}).length ? 1 : 0) - (Object.keys((g[a] || {}).feitos || {}).length ? 1 : 0) || String(g[b].em || '').localeCompare(String(g[a].em || ''))); ks.slice(120).forEach(x => delete g[x]); /* guarda 120; as com ponto marcado saem por último */ try { localStorage.setItem(PT_GUARDA, JSON.stringify(g)); } catch (e2) {} }
+const ptChave = p => String(p.prog || ('tal:' + p.id + ':' + (p.mat ? p.mat + ':' : '') + hojeStr())); /* v0.7.18: sem programação, cada material tem as suas marcas */
+/* v0.7.17: p.antes = chaves antigas da mesma programação (o talhão do plano trocou de código no Cwork) */
+function ptEstado(p) { const l = ptLe(), c = [ptChave(p)].concat(p.antes || []).find(x => l[x]), g = c ? l[c] : null; return { modo: g && g.modo === 'sorteio' ? 'sorteio' : 'fixos', feitos: (g && g.feitos) || {}, semente: (g && g.semente) || (c && c !== ptChave(p) ? c : ptChave(p)) }; }
+/* v0.7.17: a marca só vale para o ponto em que foi feita (talhão redesenhado ou quantidade mudada mudam os pontos) e se for
+   desta coleta: p.corte (do Cwork) = antes disto a programação nem existia, ou a coleta anterior foi desfeita ou cancelada */
+function ptFeito(q, e) {
+  const m = e.feitos[q.k]; if (!m) return false;
+  if (Array.isArray(m.alvo) && !(Math.abs(m.alvo[0] - q.pos[0]) < 2e-6 && Math.abs(m.alvo[1] - q.pos[1]) < 2e-6)) return false;
+  return !(Date.parse(m.em) <= Date.parse((PT.p && PT.p.corte) || ''));
+}
+/* v0.7.17: junto das marcas vai a lista dos pontos previstos (alvo), que o Cwork copia para a amostra no "Coletado" */
+function ptGrava(p, e) {
+  const g = ptLe(), c = ptChave(p), ant = g[c] || {};
+  const alvo = PT.p === p && PT.pts.length ? PT.pts.map(q => ({ k: q.k, pos: q.pos })) : ant.alvo;
+  g[c] = { modo: e.modo, feitos: e.feitos, semente: e.semente, alvo: alvo, ped: p.n != null ? p.n : ant.ped, em: new Date().toISOString() };
+  /* guarda as 60 coletas mais novas; quem tem ponto marcado só sai depois de quem não tem */
+  const tem = x => Object.keys((g[x] && g[x].feitos) || {}).length ? 1 : 0;
+  Object.keys(g).sort((a, b) => (b === c) - (a === c) || tem(b) - tem(a) || String(g[b].em || '').localeCompare(String(g[a].em || ''))).slice(60).forEach(x => delete g[x]);
+  try { localStorage.setItem(PT_GUARDA, JSON.stringify(g)); return true; }
+  catch (e2) { /* celular sem espaço: solta as listas das outras coletas sem marca e tenta de novo */
+    Object.keys(g).forEach(x => { if (x !== c && !tem(x)) delete g[x]; });
+    try { localStorage.setItem(PT_GUARDA, JSON.stringify(g)); return true; } catch (e3) { toast('Não deu para guardar neste celular: libere espaço'); return false; }
+  }
+}
 const ptDesenho = t => { const ar = areaDeTalhao(t); return ar.util && ar.util.length ? ar.util : ar.aneis; };
-function ptCalcula(p) { const t = D.talhoes.find(x => x.id === p.id), e = ptEstado(p); if (!t || !t.geo) return []; return Pontos.gerar(ptDesenho(t), p.n, { chave: t.id + ':' + p.n, sorteio: e.modo === 'sorteio' ? ptChave(p) : '' }); }
+function ptCalcula(p) { const t = D.talhoes.find(x => x.id === p.id), e = ptEstado(p); if (!t || !t.geo) return []; return Pontos.gerar(ptDesenho(t), p.n, { chave: t.id + ':' + p.n, sorteio: e.modo === 'sorteio' ? e.semente : '' }); }
 T.pontos = p => {
   const t = D.talhoes.find(x => x.id === p.id), e = ptEstado(p);
   if (!t || !t.geo) return '<div class="tela" data-s="pontos">' + topo('Pontos de coleta', '') + '<div class="form larg"><div class="aviso D">' + (t ? 'Este talhão ainda não tem o desenho no mapa: os pontos precisam dele.' : 'Este talhão não existe mais neste celular.') + '</div></div></div>';
   return '<div class="tela" data-s="pontos">' + topo('Pontos de coleta', [t.codigo, p.rot].filter(Boolean).join(' · '), '<button class="ib" data-act="ptImprime" aria-label="Imprimir o mapa dos pontos" title="Imprimir o mapa dos pontos">' + ico('impressora') + '</button>') +
     '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl"><button class="ib" data-act="ptCentra" aria-label="Centralizar em mim">' + ico('gps') + '</button></div></div>' +
-    '<div class="rodape pt-pe"><div class="pt-st"><b id="pt-n"></b><small id="pt-prox"></small></div>' + ddHTML('ptModo', '', PT_MODOS, e.modo, { sobe: true, aria: 'Como os pontos são escolhidos' }) + '</div></div>';
+    '<div class="rodape pt-pe"><div class="pt-st"><b id="pt-n"></b><small id="pt-prox"></small></div>' + ddHTML('ptModo', '', PT_MODOS, e.modo, { sobe: true, aria: 'Como os pontos são escolhidos' }) + '</div><div class="sheet" id="sh"></div></div>';
 };
 I.pontos = (n, p) => {
   const t = D.talhoes.find(x => x.id === p.id), el = n && n.querySelector('#mm'); if (!t || !t.geo || !el || !n.isConnected || el._leaflet_id) return;
-  PT.p = p; PT.pts = ptCalcula(p); PT.toque = null; PT.chegou = null; ptGrava(p, ptEstado(p), true);
+  PT.p = p; PT.pts = ptCalcula(p); PT.toque = null; PT.chegou = null;
+  if (PT.pts.length) ptGrava(p, ptEstado(p)); /* v0.7.17: os pontos previstos ficam guardados mesmo antes da primeira marca */
   const ar = areaDeTalhao(t); S.mapa = Mapa.criar(el, { centro: Geo.centro(ar.poly), zoom: 17 });
   L.polygon(formaArea(ar), { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: .18, interactive: false, smoothFactor: .2 }).addTo(S.mapa.grupo);
   (ar.semCult || []).forEach(q => L.polygon(q, { color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(S.mapa.grupo));
@@ -6678,14 +6725,14 @@ function ptDesenha() {
   const m = S.mapa; if (!m) return; const e = ptEstado(PT.p);
   m.grupo.eachLayer(l => { if (l.options && l.options._pt) m.grupo.removeLayer(l); });
   PT.pts.forEach(q => {
-    const feito = !!e.feitos[q.k];
+    const feito = ptFeito(q, e);
     L.marker(q.pos, { _pt: 1, keyboard: true, title: 'Ponto ' + q.k, icon: L.divIcon({ className: 'pt-mk' + (feito ? ' ok' : ''), html: '<b data-k="' + q.k + '">' + (feito ? ico('check') : q.k) + '</b>', iconSize: [44, 44], iconAnchor: [22, 22] }) })
       .on('click', () => ptToca(q.k)).addTo(m.grupo);
   });
   ptMargem();
 }
 /* a margem aparece só no próximo ponto (o mais perto que falta), para não encher o mapa de círculos */
-function ptProximo() { const e = ptEstado(PT.p), falta = PT.pts.filter(q => !e.feitos[q.k]); if (!falta.length) return null; if (!PT.pos) return falta[0]; let b = falta[0], bv = Infinity; falta.forEach(q => { const v = Geo.dist(PT.pos, q.pos); if (v < bv) { bv = v; b = q; } }); return b; }
+function ptProximo() { const e = ptEstado(PT.p), falta = PT.pts.filter(q => !ptFeito(q, e)); if (!falta.length) return null; if (!PT.pos) return falta[0]; let b = falta[0], bv = Infinity; falta.forEach(q => { const v = Geo.dist(PT.pos, q.pos); if (v < bv) { bv = v; b = q; } }); return b; }
 function ptMargem() { const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options._ptm) m.grupo.removeLayer(l); }); const q = ptProximo(); if (q) L.circle(q.pos, { _ptm: 1, radius: q.raio, color: '#f2c14e', weight: 1.5, dashArray: '4 4', fill: false, interactive: false }).addTo(m.grupo); }
 /* v0.7.15 (pedido do Elias, 04/12): uma seta tracejada vai de onde a pessoa está até o próximo ponto (o mapa fica com o norte para
    cima, então a seta vale sem bússola), e o celular vibra uma vez ao entrar na margem dele */
@@ -6702,7 +6749,7 @@ function ptChegada(q) {
   PT.chegou = k;
 }
 function ptInfo() {
-  const e = ptEstado(PT.p), tot = PT.pts.length, f = PT.pts.filter(q => e.feitos[q.k]).length, q = ptProximo(), a = $('#pt-n'), b = $('#pt-prox'); if (!a) return;
+  const e = ptEstado(PT.p), tot = PT.pts.length, f = PT.pts.filter(q => ptFeito(q, e)).length, q = ptProximo(), a = $('#pt-n'), b = $('#pt-prox'); if (!a) return;
   ptGuia(q); ptChegada(q);
   a.textContent = f + ' de ' + tot + (tot === 1 ? ' ponto coletado' : ' pontos coletados');
   if (!q) b.textContent = 'Todos os pontos coletados.';
@@ -6712,91 +6759,146 @@ function ptInfo() {
 }
 function ptToca(k) {
   const e = ptEstado(PT.p), q = PT.pts.find(x => x.k === k); if (!q) return;
-  if (e.feitos[k]) { /* desmarcar pede um segundo toque */
-    if (PT.toque && PT.toque.k === k && Date.now() - PT.toque.em < 4000) { delete e.feitos[k]; ptGrava(PT.p, e); PT.toque = null; PT.cam = null; ptDesenha(); ptInfo(); toast('Ponto ' + k + ' desmarcado'); }
+  if (ptFeito(q, e)) { /* desmarcar pede um segundo toque */
+    if (PT.toque && PT.toque.k === k && Date.now() - PT.toque.em < 4000) { delete e.feitos[k]; PT.toque = null; if (!ptGrava(PT.p, e)) return; PT.cam = null; ptDesenha(); ptInfo(); toast('Ponto ' + k + ' desmarcado'); }
     else { PT.toque = { k, em: Date.now() }; toast('Toque de novo para desmarcar o ponto ' + k); }
     return;
   }
   if (!PT.pos) { toast('Sem GPS ainda: espere o sinal para marcar o ponto ' + k); return; }
   const dd = Math.round(Geo.dist(PT.pos, q.pos));
   if (dd > q.raio) { toast('Chegue mais perto do ponto ' + k + ': faltam ' + (dd - q.raio) + ' m'); return; }
-  e.feitos[k] = { em: new Date().toISOString(), pos: PT.pos.map(v => +v.toFixed(7)), prec: PT.prec != null ? Math.round(PT.prec) : null, dist: dd };
-  ptGrava(PT.p, e); PT.cam = null; ptDesenha(); ptInfo(); vibra(40);
-  toast(PT.pts.every(x => e.feitos[x.k]) ? 'Ponto ' + k + ' coletado. Todos os pontos coletados.' : 'Ponto ' + k + ' coletado');
+  e.feitos[k] = { em: new Date().toISOString(), alvo: q.pos, pos: PT.pos.map(v => +v.toFixed(7)), prec: PT.prec != null ? Math.round(PT.prec) : null, dist: dd };
+  if (!ptGrava(PT.p, e)) return; /* celular cheio: o aviso de erro fica na tela, sem dizer "coletado" */
+  PT.cam = null; ptDesenha(); ptInfo(); vibra(40);
+  toast(PT.pts.every(x => ptFeito(x, e)) ? 'Ponto ' + k + ' coletado. Todos os pontos coletados.' : 'Ponto ' + k + ' coletado');
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('[data-act]'); if (!b || !PT.p || !$('.tela[data-s=pontos]')) return;
   const a = b.dataset.act;
-  if (a === 'ptImprime') ptImprime();
+  if (a === 'ptImprime') ptFolhaEscolhe();
+  else if (a === 'ptfMarca' && PTF) { const id = b.dataset.v; if (PTF.has(id)) PTF.delete(id); else PTF.add(id); b.setAttribute('aria-checked', PTF.has(id)); const c = b.querySelector('.ck'); if (c) c.classList.toggle('on', PTF.has(id)); ptfResumo(); }
+  else if (a === 'ptfImprime' && PTF && PTF.size) { ptImprime([...PTF]); voltar(); }
   else if (a === 'ptCentra' && PT.pos && S.mapa) S.mapa.map.setView(PT.pos, Math.max(S.mapa.map.getZoom(), 18));
   else if (a === 'ptCentra') toast('Sem GPS ainda');
   else if (a === 'ddsel' && b.dataset.id === 'ptModo') {
     const e = ptEstado(PT.p), v = b.dataset.v === 'sorteio' ? 'sorteio' : 'fixos'; if (v === e.modo) return;
-    if (Object.keys(e.feitos).length) { /* trocar o jeito muda os pontos: com pontos marcados, não troca */ toast('Já há pontos marcados: desmarque todos para trocar.'); const d = $('[data-dd=ptModo] .ddb b'); if (d) d.textContent = PT_MODOS.find(x => x[0] === e.modo)[1]; document.querySelectorAll('[data-dd=ptModo] .ddl>button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === e.modo)); return; }
-    e.modo = v; ptGrava(PT.p, e); PT.pts = ptCalcula(PT.p); ptGrava(PT.p, e); PT.cam = null; ptDesenha(); ptInfo();
+    if (PT.pts.some(q => ptFeito(q, e))) { /* trocar o jeito muda os pontos: com pontos marcados, não troca */ toast('Já há pontos marcados: desmarque todos para trocar.'); const d = $('[data-dd=ptModo] .ddb b'); if (d) d.textContent = PT_MODOS.find(x => x[0] === e.modo)[1]; document.querySelectorAll('[data-dd=ptModo] .ddl>button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === e.modo)); return; }
+    e.modo = v; ptGrava(PT.p, e); PT.pts = ptCalcula(PT.p); ptGrava(PT.p, ptEstado(PT.p)); PT.cam = null; ptDesenha(); ptInfo();
   }
+});
+
+/* ---------- v0.7.18 · pontos de coleta sem programação (pedido do Elias, 04/12) ----------
+   No detalhe do talhão, a janela retrátil "Pontos de coleta" (Solo, Folha ou Fruta). A quantidade segue a mesma conta do Cwork:
+   pontos por hectare do talhão (ou, se o talhão não tiver, do tipo de coleta, que o Cwork informa) × hectares. */
+const PT_MATS = [['solo', 'Solo', 'ptsSolo'], ['folha', 'Folha', 'ptsFolha'], ['fruta', 'Fruta', 'ptsFruta']];
+const PT_ESCOLHA = 'Solo, folha ou fruta';
+function ptPorHa(t, m) {
+  const x = Number(t[m[2]]); if (x > 0) return x;
+  try { const pc = Mon.ponte ? pcPorta() : null, tp = pc && typeof pc.pontosTipo === 'function' ? pc.pontosTipo() : null; return (tp && Number(tp[m[0]])) || 0; } catch (e) { return 0; }
+}
+const ptQtd = (t, m) => { const n = Math.round(ptPorHa(t, m) * (Number(t.hectares) || 0)); return n > 0 ? Math.min(300, n) : 0; };
+function ptTalHTML(t) {
+  return '<div class="pt-tal">' + ddHTML('talPts', 'Pontos de coleta', [['', PT_ESCOLHA]].concat(PT_MATS.map(m => { const n = ptQtd(t, m); return [m[0], m[1] + ' · ' + (n ? n + (n === 1 ? ' ponto' : ' pontos') : 'sem pontos por hectare')]; })), '', { sobe: true }) + '</div>';
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-act=ddsel][data-id=talPts]'); if (!b) return;
+  /* é um botão de abrir, não um campo: a escolha não fica escrita nele */
+  const rot = document.querySelector('[data-dd=talPts] .ddb b'); if (rot) rot.textContent = PT_ESCOLHA;
+  document.querySelectorAll('[data-dd=talPts] .ddl>button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === ''));
+  const m = PT_MATS.find(x => x[0] === b.dataset.v), top = S.stack[S.stack.length - 1]; if (!m || !top || top.t !== 'talDet') return;
+  const t = D.talhoes.find(x => x.id === top.p.id); if (!t) return;
+  const n = ptQtd(t, m);
+  if (!n) { toast(Number(t.hectares) > 0 ? 'Sem pontos por hectare para ' + m[1].toLowerCase() + ': preencha no talhão ou no tipo de coleta, no Cwork' : 'Este talhão está sem os hectares no cadastro'); return; }
+  go('pontos', { id: t.id, n, mat: m[0], rot: m[1] });
 });
 
 /* ---------- v0.7.16 · a folha impressa (pedido do Elias, 04/12: autorizou criar esta folha) ----------
    Para quem vai ao campo sem celular: código do talhão, material, data, o desenho com os pontos numerados e o caminho, a escala e o
-   norte. Desenho em vetor (sem a foto de satélite, que não imprime bem); cabe numa folha A4 em pé. */
-/* v0.7.19 (comentário do Elias no ITEM 697): mapa menor; no pivô, as fatias juntas, 4 por lado da folha (2 × 2), as outras na
-   página seguinte (frente e verso). As outras fatias usam "Sempre os mesmos" e a quantidade do Cwork para o mesmo material. */
-const PT_MAT_ROT = r => /fruta/i.test(r || '') ? 'FRUTA' : /folha/i.test(r || '') ? 'FOLHA' : 'SOLO';
-function ptCartao(t, pts, rot, extra) {
+   norte. Desenho em vetor (sem a foto de satélite, que não imprime bem); folha A4 em pé.
+   v0.7.20 (pedido do Elias, 04/12): escolhe as áreas na hora de imprimir; até 4 por lado da folha, com as fatias do mesmo pivô juntas
+   e já marcadas; o que passar de 4 sai no lado seguinte. Mapa menor. */
+const PT_ROT_MAT = { 'Solo': 'solo', 'Solo e raiz': 'solo', 'Raiz': 'solo', 'Folha': 'folha', 'Fruta': 'fruta' };
+const ptPivoDe = t => (t.pivoGeo && t.pivoGeo.pivoId) || (t.monParte && t.monParte.pivoId) || '';
+const ptTxN = n => n + (n === 1 ? ' ponto' : ' pontos');
+/* as áreas que podem ir na folha: grupo 0 = esta e as fatias do mesmo pivô (na ordem do giro); 1 = outras programadas (o Cwork manda,
+   com a quantidade de cada uma); 2 = os demais talhões desenhados (quantidade pela conta de pontos por hectare). q = o mesmo pedido
+   que abriria o mapa daquela área, para o papel sair com os mesmos pontos do app */
+function ptFolhaAreas() {
+  const p = PT.p, t = p && D.talhoes.find(x => x.id === p.id); if (!t || !t.geo) return [];
+  const prog = new Map((p.outras || []).map(o => [o.id, o])), piv = ptPivoDe(t), m = PT_MATS.find(x => x[0] === (p.mat || PT_ROT_MAT[p.rot] || 'solo'));
+  const ang = x => x.pivoGeo && x.pivoGeo.rumo0 != null ? +x.pivoGeo.rumo0 : 999, cod = (a, b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true });
+  return D.talhoes.filter(x => x.geo && (x.id === t.id || talhaoAtivo(x))).map(x => {
+    const grupo = x.id === t.id || (piv && ptPivoDe(x) === piv) ? 0 : prog.has(x.id) ? 1 : 2, o = prog.get(x.id);
+    const q = x.id === t.id ? p : o ? { id: x.id, n: o.n, prog: o.prog, antes: o.antes, rot: p.rot, mat: p.mat } : { id: x.id, n: ptQtd(x, m), mat: m[0], rot: p.rot };
+    return { id: x.id, x, q, grupo, n: q.n };
+  }).sort((a, b) => a.grupo - b.grupo || (a.grupo ? 0 : ang(a.x) - ang(b.x)) || cod(a.x, b.x));
+}
+/* o desenho de uma área, na medida W × H da caixa dela */
+function ptFolhaMapa(t, lista, W, H) {
   const ar = areaDeTalhao(t), forma = formaArea(ar), aneis = (Array.isArray(forma[0][0]) ? forma : [forma]).map(r => Array.isArray(r[0][0]) ? r[0] : r), sem = (ar.semCult || []).map(q => q[0] || q);
-  const ref = Geo.centro(aneis.flat()), pl = l => Geo.plano(l, ref), A = aneis.map(pl), Sx = sem.map(pl), Q = pl(pts.map(q => q.pos));
+  const ref = Geo.centro(aneis.flat()), pl = l => Geo.plano(l, ref), A = aneis.map(pl), Sx = sem.map(pl), Q = pl(lista.map(q => q.pos));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; A.flat().concat(Q).forEach(v => { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[1]); y1 = Math.max(y1, v[1]); });
-  const W = 340, H = 300, pad = 22, k = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad - 16) / Math.max(1, y1 - y0)), ox = (W - (x1 - x0) * k) / 2, oy = (H - 16 - (y1 - y0) * k) / 2;
-  const X = v => (ox + (v[0] - x0) * k).toFixed(1), Y = v => (oy + (y1 - v[1]) * k).toFixed(1), ps = l => l.map(v => X(v) + ',' + Y(v)).join(' ');
-  const passo = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(m => m * k >= 50) || 1000, e2 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  return '<section class="c"><h2>' + e2(t.codigo) + '</h2><p>' + e2([rot, pts.length + (pts.length === 1 ? ' ponto' : ' pontos'), extra].filter(Boolean).join(' · ')) + '</p>' +
-    '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Source Sans 3,Arial,sans-serif">' +
-    A.map(r => '<polygon points="' + ps(r) + '" fill="#f3efe4" stroke="#1e1b14" stroke-width="1.6"/>').join('') +
-    Sx.map(r => '<polygon points="' + ps(r) + '" fill="#d9d4c7" stroke="#8d846c" stroke-width="1" stroke-dasharray="3 3"/>').join('') +
-    '<polyline points="' + ps(Q) + '" fill="none" stroke="#8d846c" stroke-width="1.2" stroke-dasharray="4 4"/>' +
-    Q.map((v, i) => '<circle cx="' + X(v) + '" cy="' + Y(v) + '" r="9" fill="#fff" stroke="#1e1b14" stroke-width="1.4"/><text x="' + X(v) + '" y="' + Y(v) + '" dy="3.5" text-anchor="middle" font-size="10" font-weight="700">' + pts[i].k + '</text>').join('') +
-    '<g transform="translate(' + (W - 16) + ',22)"><path d="M0 -14 L6 4 L0 0 L-6 4 Z" fill="#1e1b14"/><text y="16" text-anchor="middle" font-size="10" font-weight="700">N</text></g>' +
-    '<g transform="translate(' + pad + ',' + (H - 8) + ')"><path d="M0 0 H' + (passo * k).toFixed(1) + '" stroke="#1e1b14" stroke-width="2"/><path d="M0 -4 V4 M' + (passo * k).toFixed(1) + ' -4 V4" stroke="#1e1b14" stroke-width="1.4"/><text x="' + (passo * k + 6).toFixed(1) + '" y="4" font-size="10">' + passo + ' m</text></g></svg></section>';
+  const pad = 40, k = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad) / Math.max(1, y1 - y0)), ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
+  const X = v => (ox + (v[0] - x0) * k).toFixed(1), Y = v => (oy + (y1 - v[1]) * k).toFixed(1), pts = l => l.map(v => X(v) + ',' + Y(v)).join(' ');
+  const passo = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(m => m * k >= 90) || 1000;
+  const r = lista.length > 60 ? 9 : lista.length > 30 ? 11 : 13;
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Source Sans 3,Arial,sans-serif">' +
+    A.map(a => '<polygon points="' + pts(a) + '" fill="#f3efe4" stroke="#1e1b14" stroke-width="2"/>').join('') +
+    Sx.map(a => '<polygon points="' + pts(a) + '" fill="#d9d4c7" stroke="#8d846c" stroke-width="1" stroke-dasharray="4 4"/>').join('') +
+    '<polyline points="' + pts(Q) + '" fill="none" stroke="#8d846c" stroke-width="1.6" stroke-dasharray="6 5"/>' +
+    Q.map((v, i) => '<circle cx="' + X(v) + '" cy="' + Y(v) + '" r="' + r + '" fill="#fff" stroke="#1e1b14" stroke-width="1.8"/><text x="' + X(v) + '" y="' + Y(v) + '" dy="' + (r * .35).toFixed(1) + '" text-anchor="middle" font-size="' + r + '" font-weight="700">' + lista[i].k + '</text>').join('') +
+    '<g transform="translate(' + (W - 22) + ',32)"><path d="M0 -22 L9 6 L0 0 L-9 6 Z" fill="#1e1b14"/><text y="22" text-anchor="middle" font-size="14" font-weight="700">N</text></g>' +
+    '<g transform="translate(' + pad + ',' + (H - 14) + ')"><path d="M0 0 H' + (passo * k).toFixed(1) + '" stroke="#1e1b14" stroke-width="3"/><path d="M0 -6 V6 M' + (passo * k).toFixed(1) + ' -6 V6" stroke="#1e1b14" stroke-width="2"/><text x="' + (passo * k + 8).toFixed(1) + '" y="5" font-size="13">' + passo + ' m</text></g></svg>';
 }
-function ptFolhaHTML() {
-  const p = PT.p, t = p && D.talhoes.find(x => x.id === p.id); if (!t || !t.geo) return '';
-  const e = ptEstado(p), cards = [ptCartao(t, PT.pts, p.rot, PT_MODOS.find(x => x[0] === e.modo)[1])], pc = ptPonte(), mat = p.mat || PT_MAT_ROT(p.rot);
-  const pv = t.pivoGeo && t.pivoGeo.pivoId; let outras = 0;
-  if (pv && pc) D.talhoes.filter(x => x.id !== t.id && x.geo && x.pivoGeo && x.pivoGeo.pivoId === pv && talhaoAtivo(x)).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))).forEach(x => {
-    let n = 0; try { n = Math.min(300, Math.round(+pc.pontos(x.id, mat)) || 0); } catch (er) {} if (!(n > 0)) return;
-    const q = Pontos.gerar(ptDesenho(x), n, { chave: x.id + ':' + n }); if (q.length) { cards.push(ptCartao(x, q, p.rot, 'Sempre os mesmos')); outras++; } });
-  const pags = []; for (let i = 0; i < cards.length; i += 4) pags.push('<div class="pg">' + cards.slice(i, i + 4).join('') + '</div>');
-  const tit = pv && outras ? 'Pontos de coleta · ' + ((pivo(pv) && pivo(pv).nome) || 'pivô') : 'Pontos de coleta · ' + t.codigo;
-  const e3 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + e3(tit) + '</title><style>@page{size:A4 portrait;margin:12mm}body{margin:0;font-family:"Source Sans 3",Arial,sans-serif;color:#1e1b14}h1{font:600 18px Georgia,serif;margin:0 0 2px}.sub{margin:0 0 8px;font-size:12px;color:#5b5443}' +
-    '.pg{display:grid;grid-template-columns:1fr 1fr;gap:6mm;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}.c{border:1px solid #c9c2b0;border-radius:6px;padding:3mm;break-inside:avoid}.c h2{font:600 14px Georgia,serif;margin:0}.c p{margin:0 0 2px;font-size:11px;color:#5b5443}.c svg{width:100%;height:auto;display:block}</style></head><body>' +
-    '<h1>' + e3(tit) + '</h1><p class="sub">' + e3([p.rot, fmtDA(hojeStr()), cards.length + (cards.length === 1 ? ' área' : ' áreas')].filter(Boolean).join(' · ')) + '. Siga os números; colete perto de cada ponto.</p>' + pags.join('') + '</body></html>';
+function ptFolhaHTML(ids) {
+  const p = PT.p; if (!p) return '';
+  const todas = ptFolhaAreas(), l = todas.filter(a => a.n && (ids || [p.id]).indexOf(a.id) >= 0); if (!l.length) return '';
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const dados = a => ({ lista: a.id === p.id ? PT.pts : ptCalcula(a.q), modo: PT_MODOS.find(x => x[0] === ptEstado(a.q).modo)[1] });
+  const um = l.length === 1, titulo = um ? 'Pontos de coleta · ' + l[0].x.codigo : 'Pontos de coleta', FRASE = 'Siga os números; colete perto de cada ponto.';
+  const cab = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc2(um ? titulo : 'Pontos de coleta · ' + l.map(a => a.x.codigo).join(', ')) + '</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font-family:"Source Sans 3",Arial,sans-serif;color:#1e1b14}h1{font:600 20px Georgia,serif;margin:0 0 4px}h2{font:600 16px Georgia,serif;margin:0}p{margin:0 0 10px;font-size:13px;color:#5b5443}' +
+    'svg{width:100%;height:auto;max-height:190mm;display:block}.lado{height:268mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;page-break-after:always}.lado:last-of-type{break-after:auto;page-break-after:auto}.gr{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:5mm}.gr.dois{grid-template-columns:minmax(0,1fr)}.cx{min-height:0;display:flex;flex-direction:column;border:1px solid #cfc8b6;padding:3mm}.cx p{margin:0 0 2mm;font-size:12px}.cx svg{flex:1;min-height:0;height:100%;max-height:none}.pe{display:flex;justify-content:space-between;margin:3mm 0 0;font-size:11px}</style></head><body>';
+  if (um) { const d = dados(l[0]); return cab + '<h1>' + esc2(titulo) + '</h1><p>' + esc2([p.rot, fmtDA(hojeStr()), ptTxN(d.lista.length), d.modo].filter(Boolean).join(' · ')) + '. ' + FRASE + '</p>' + ptFolhaMapa(l[0].x, d.lista, 700, 700) + '</body></html>'; }
+  const dois = l.length === 2, lados = Math.ceil(l.length / 4);
+  let h = '';
+  for (let i = 0; i < lados; i++) {
+    h += '<section class="lado"><h1>' + titulo + '</h1><p>' + esc2([p.rot, fmtDA(hojeStr())].filter(Boolean).join(' · ')) + '. ' + FRASE + '</p><div class="gr' + (dois ? ' dois' : '') + '">' +
+      l.slice(i * 4, i * 4 + 4).map(a => { const d = dados(a); return '<div class="cx"><h2>' + esc2(a.x.codigo) + '</h2><p>' + esc2(ptTxN(d.lista.length) + ' · ' + d.modo) + '</p>' + ptFolhaMapa(a.x, d.lista, dois ? 700 : 400, dois ? 430 : 480) + '</div>'; }).join('') +
+      '</div><p class="pe"><span>' + l.length + ' áreas</span><span>Lado ' + (i + 1) + ' de ' + lados + '</span></p></section>';
+  }
+  return cab + h + '</body></html>';
 }
-function ptImprime() {
-  const h = ptFolhaHTML(); if (!h) return; const v = document.getElementById('pt-folha'); if (v) v.remove();
+function ptImprime(ids) {
+  const h = ptFolhaHTML(ids); if (!h) return; const v = document.getElementById('pt-folha'); if (v) v.remove();
   const fr = document.createElement('iframe'); fr.id = 'pt-folha'; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-10px;top:-10px';
   fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não deu para abrir a impressão neste aparelho'); } };
   document.body.appendChild(fr); fr.srcdoc = h;
 }
 
-/* ---------- v0.7.18 · os pontos abertos pelo talhão, sem programação (pedido do Elias, 04/12) ----------
-   No detalhe do talhão: janela retrátil Solo / Folha / Fruta e o botão "Pontos de coleta". A quantidade vem do Cwork (pontos por
-   hectare do tipo × hectares do talhão); fora do Cwork, ou sem pontos por hectare, o material não aparece. As marcas ficam no
-   celular por talhão, material e dia (sem programação, não vão para uma amostra). */
-const PT_MATS = [['SOLO', 'Solo'], ['FOLHA', 'Folha'], ['FRUTA', 'Fruta']];
-const ptPonte = () => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento; return pc && typeof pc.pontos === 'function' ? pc : null; } catch (e) { return null; } };
-function ptMatsDe(t) { const pc = ptPonte(); if (!pc || !t || !t.geo) return []; return PT_MATS.map(m => { let n = 0; try { n = Math.round(+pc.pontos(t.id, m[0])) || 0; } catch (e) {} return [m[0], m[1], Math.min(300, n)]; }).filter(m => m[2] > 0); }
-function ptBotaoHTML(t) {
-  const ms = ptMatsDe(t); if (!ms.length) return '';
-  return '<div class="pt-tal">' + ddHTML('ptMat', '', ms.map(m => [m[0], m[1] + ' · ' + m[2] + (m[2] === 1 ? ' ponto' : ' pontos')]), ms[0][0], { aria: 'Material da coleta' }) +
-    '<button class="btn" data-act="ptAbre" data-v="' + esc(t.id) + '">' + ico('gps') + 'Pontos de coleta</button></div>';
+/* v0.7.20 · a janela de escolher as áreas (com um talhão só desenhado, imprime direto) */
+let PTF = null;
+const PT_GRUPOS = ['Esta área', 'Também programadas', 'Outros talhões'];
+function ptFolhaEscolhe() {
+  const l = ptFolhaAreas(); if (l.length < 2) return ptImprime();
+  PTF = new Set(l.filter(a => a.grupo === 0 && a.n).map(a => a.id));
+  const doPivo = l.filter(a => a.grupo === 0).length > 1; let g = -1;
+  sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Imprimir o mapa<small>Até 4 áreas em cada lado da folha</small></h1></div>' +
+    (l.length > 8 ? '<div class="pt-fb"><input class="inp" id="ptf-busca" type="search" placeholder="Procurar talhão" aria-label="Procurar talhão" autocomplete="off"></div>' : '') +
+    '<div class="lista" id="ptf-l">' + l.map(a => {
+      const h = a.grupo !== g ? '<p class="pt-fg" data-g="' + a.grupo + '">' + (a.grupo === 0 && doPivo ? 'Do mesmo pivô' : PT_GRUPOS[a.grupo]) + '</p>' : ''; g = a.grupo;
+      return h + '<button type="button" class="row" data-act="ptfMarca" data-v="' + esc(a.id) + '" data-g="' + a.grupo + '" data-c="' + esc(String(a.x.codigo).toUpperCase()) + '" role="checkbox" aria-checked="' + PTF.has(a.id) + '"' + (a.n ? '' : ' disabled') + '><span class="ck' + (PTF.has(a.id) ? ' on' : '') + '">' + ico('check') + '</span><div class="g"><b>' + esc(a.x.codigo) + '</b><small>' + (a.n ? ptTxN(a.n) : 'Sem pontos por hectare') + '</small></div></button>';
+    }).join('') + '</div><p class="pt-fr" id="ptf-res" aria-live="polite"></p><div class="rodape"><button class="btn" data-act="fecha">Cancelar</button><button class="btn pr" data-act="ptfImprime">' + ico('impressora') + 'Imprimir</button></div>');
+  ptfResumo();
 }
-document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('[data-act=ptAbre]'); if (!b) return;
-  const t = D.talhoes.find(x => x.id === b.dataset.v), ms = ptMatsDe(t); if (!ms.length) return;
-  const sel = document.querySelector('[data-dd=ptMat] .ddl>button[aria-selected=true]'), m = ms.find(x => sel && x[0] === sel.dataset.v) || ms[0];
-  go('pontos', { id: t.id, n: m[2], prog: '', mat: m[0], rot: m[1] });
+function ptfResumo() {
+  const r = $('#ptf-res'), n = PTF ? PTF.size : 0, lados = Math.ceil(n / 4); if (!r) return;
+  r.textContent = !n ? 'Marque pelo menos uma área.' : n + (n === 1 ? ' área · ' : ' áreas · ') + lados + (lados === 1 ? ' lado de folha' : ' lados de folha');
+  const b = $('[data-act=ptfImprime]'); if (b) b.classList.toggle('des', !n);
+}
+document.addEventListener('input', ev => {
+  if (!ev.target || ev.target.id !== 'ptf-busca') return; const v = ev.target.value.trim().toUpperCase(), vivos = new Set();
+  document.querySelectorAll('#ptf-l .row').forEach(e => { const some = v && e.dataset.c.indexOf(v) < 0; e.hidden = !!some; if (!some) vivos.add(e.dataset.g); });
+  document.querySelectorAll('#ptf-l .pt-fg').forEach(e => { e.hidden = !vivos.has(e.dataset.g); });
 });
 
 /* ===== limpeza.js ===== */
@@ -7605,7 +7707,7 @@ document.addEventListener('click', e => {
   if (a === 'root' || a === 'go' || (a === 'mon' && !SO_PC())) { const cur = S.stack[S.stack.length - 1];
     if (cur && cur.t === 'monitorar' && M.cur && layers.some(f => f.sheet === 'sh')) { toast('Salve ou feche o ponto antes de sair da visita'); return; } /* o ponto aberto não se perde */
     if (cur && cur.guard) { while (layers.length) layers.pop()(); if (cur.guard()) return; } }
-  if (a === 'root') { root(v); return; } if (a === 'go') { if (v === 'ativ' && t.closest('#rail')) { if (S.stack[S.stack.length - 1].t === 'ativ') return; S.stack = [S.stack[0]]; } go(v); return; } /* v0.6.31 · revisor 2: o botão da barra do PC não empilha Atividades sobre Atividades */
+  if (a === 'root') { root(v); return; } if (a === 'go') { if (v === 'ativ' && t.closest('#rail')) { if (S.stack[S.stack.length - 1].t === 'ativ') return; S.stack = [S.stack[0]]; } if (JAN_LAT.indexOf(v) >= 0 && S.stack[S.stack.length - 1].t === 'mais' && t.closest('.tela[data-s=mais]')) { if (!layers.length) janelaLat(v); return; } /* v0.7.19 */ go(v); return; } /* v0.6.31 · revisor 2: o botão da barra do PC não empilha Atividades sobre Atividades */
   if (a === 'tema' && temaDoCwork()) return; /* v0.6.23: dentro do Cwork, o tema é o do Cwork */
   if (a === 'tema') { S.tema = S.tema === 'claro' ? 'escuro' : 'claro'; document.documentElement.dataset.t = S.tema; try { localStorage.setItem('monitoramento-tema', S.tema); } catch (e) {} $$('[data-act=tema]').forEach(b => { b.innerHTML = ico(S.tema === 'claro' ? 'lua' : 'sol'); }); return; }
   if ((a === 'mon' || a === 'monit' || a === 'retomaAb') && SO_PC()) { toast('A visita é feita no celular, dentro da área'); return; }
