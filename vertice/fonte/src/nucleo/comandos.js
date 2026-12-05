@@ -20,6 +20,7 @@ const V6136 = 'v0.6.136'; /* 0.7.3f: Gráfico e Ícones */
 const V6138 = 'v0.6.138'; /* 0.7.2e: Quebras e Colunas */
 const V6139 = 'v0.6.139'; /* 0.7.2f: seções diferentes */
 const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo */
+const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -427,6 +428,8 @@ export const COMANDOS = [
   C('dev.lista', 'Controle de Conteúdo de Lista Suspensa', 'n:ccLista', { sin: ['lista suspensa', 'escolher de uma lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.data', 'Controle de Conteúdo do Seletor de Data', 'n:ccData', { sin: ['campo de data', 'calendário'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.repetida', 'Controle de Conteúdo de Seção Repetida', 'n:ccRepetida', { sin: ['linhas que repetem', 'lista de participantes'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
+  C('dev.restringir', 'Restringir Edição', 'n:restringir', { sin: ['proteger documento', 'só leitura', 'senha', 'bloquear edição', 'só preencher campos'], chega: V6141, mods: ['docx'] }),
+  C('arquivo.proteger', 'Proteger Documento', 'n:restringir', { sin: ['restringir edição', 'senha no documento', 'somente leitura'], chega: V6141, mods: ['docx'] }),
   C('dev.design', 'Modo de Design', 'n:modoDesign', { sin: ['ver os controles', 'editar os campos'], chega: V6140, mods: ['docx'] }),
   C('dev.propriedades', 'Propriedades', 'n:propsControle', { sin: ['propriedades do controle', 'título do campo', 'itens da lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebraColuna', 'Quebra de Coluna', 'n:quebraCol', { sin: ['coluna seguinte', 'pular coluna'], chega: V6138, mods: ['docx'], acao: 'planilha.editar' }),

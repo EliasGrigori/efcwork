@@ -2,6 +2,8 @@
    O nome vem do catálogo (comandos.js). Aqui só a frase "o que faz" e os atalhos que de fato funcionam no módulo. */
 
 export const DESCRICAO = {
+  'dev.restringir': 'Deixa o documento só para ler, só para comentar ou só para preencher os campos, com senha se quiser (do jeito do Word).',
+  'arquivo.proteger': 'Protege o documento: só leitura, só comentários ou só preencher os campos, com senha opcional.',
   'exibir.desenvolvedor': 'Mostra ou esconde a aba Desenvolvedor (campos de formulário). Fica ligada neste aparelho.',
   'dev.formatado': 'Põe um campo onde se escreve um texto (pode ter várias linhas).',
   'dev.texto': 'Põe um campo de texto simples, de uma linha (com Propriedades, aceita várias).',

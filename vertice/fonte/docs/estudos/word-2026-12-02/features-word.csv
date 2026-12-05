@@ -13,7 +13,7 @@ W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;fa
 W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;casca pronta;Opções;;
 W013;Arquivo;Opções;Numerais;Numerals;view.numeral;P3;v0.7.8;falta;;;
 W014;Arquivo;Bastidores;Compartilhar;Share;file.share;fora;fora;falta;;;
-W015;Arquivo;Bastidores;Proteger documento;Protect Document;file.protect;P1;v0.7.4;falta;;;
+W015;Arquivo;Bastidores;Proteger documento;Protect Document;file.protect;P1;v0.7.4;funciona;v0.6.141: Arquivo › Proteger Documento;;
 W016;Arquivo;Bastidores;Inspecionar documento;Inspect Document;file.inspect;P3;v0.7.8;falta;;;
 W017;Arquivo;Bastidores;Verificar acessibilidade;Check Accessibility;file.accessibility;P3;v0.7.8;falta;;;
 W018;Arquivo;Bastidores;Verificar compatibilidade;Check Compatibility;file.compatibility;P3;v0.7.8;falta;;;
@@ -310,7 +310,7 @@ W308;Revisão;Alterações;Próxima alteração;Next Change;review.nextChange;P2
 W309;Revisão;Comparar;Comparar;Compare;review.compare;P2;v0.7.5;falta;;;
 W310;Revisão;Comparar;Combinar;Combine;review.combine;P2;v0.7.5;falta;;;
 W311;Revisão;Proteger;Bloquear autores;Block Authors;review.blockAuthors;fora;fora;falta;;;
-W312;Revisão;Proteger;Restringir edição;Restrict Editing;review.restrict;P1;v0.7.4;falta;;células liberadas do modo documento;
+W312;Revisão;Proteger;Restringir edição;Restrict Editing;review.restrict;P1;v0.7.4;funciona;v0.6.141: Desenvolvedor › Restringir Edição (só leitura, comentários, campos; senha do jeito do Word);células liberadas do modo documento;
 W313;Revisão;Tinta;Ocultar tinta;Hide Ink;review.hideInk;P3;v0.8.0;falta;;;
 W314;Exibir;Modos de Exibição;Modo de leitura;Read Mode;view.readMode;P3;v0.7.8;falta;;;
 W315;Exibir;Modos de Exibição;Layout de impressão;Print Layout;view.printLayout;P1;v0.7.0;funciona;o Documento já é em folhas (v0.6.104);;
