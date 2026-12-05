@@ -27,7 +27,7 @@ export function PainelSelecao({ ed, n, aoFechar }) {
       {!lista.length ? <p className="dc-nota">Nenhuma forma ou imagem flutuante nesta página. Imagens alinhadas com o texto não aparecem aqui, como no Word.</p> : (
         <ul role="listbox" aria-label="Objetos do documento">
           {lista.map((o) => (
-            <li key={o.pos} role="option" aria-selected={escolhido.includes(o.pos)} className={escolhido.includes(o.pos) ? 'on' : undefined} data-ps-item={o.nome}>
+            <li key={o.pos} role="option" aria-selected={escolhido.includes(o.pos)} className={[escolhido.includes(o.pos) && 'on', o.oculto && 'oculto'].filter(Boolean).join(' ') || undefined} data-ps-item={o.nome}>
               <button type="button" className="dc-ps-nome" onClick={() => ed.objetos.selecionar(o.pos)} onDoubleClick={() => { setEditando(o.pos); setNome(o.nome); }}>
                 <Icone n={ICONE[o.tipo] || 'n:formasDoc'} />
                 {editando === o.pos ? <input autoFocus value={nome} aria-label="Nome do objeto" onChange={(e) => setNome(e.target.value)} onBlur={() => { ed.objetos.renomear(o.pos, nome).then(refazer); setEditando(null); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditando(null); }} /> : <span className={o.oculto ? 'oculto' : undefined}>{o.nome}</span>}
@@ -38,8 +38,8 @@ export function PainelSelecao({ ed, n, aoFechar }) {
         </ul>
       )}
       <footer>
-        <button type="button" className="btn sm ic" aria-label="Avançar o escolhido" title="Avançar" disabled={!escolhido.length} onClick={() => ordem(escolhido[0], 'imagemDoc.avancar|avancar')}><Icone n="n:avancar" /></button>
-        <button type="button" className="btn sm ic" aria-label="Recuar o escolhido" title="Recuar" disabled={!escolhido.length} onClick={() => ordem(escolhido[0], 'imagemDoc.recuar|recuar')}><Icone n="n:recuar" /></button>
+        <button type="button" className="btn sm" aria-label="Avançar o escolhido" title="Avançar" disabled={!escolhido.length} onClick={() => ordem(escolhido[0], 'imagemDoc.avancar|avancar')}><Icone n="n:avancar" /><span className="dc-ps-rot">Avançar</span></button>
+        <button type="button" className="btn sm" aria-label="Recuar o escolhido" title="Recuar" disabled={!escolhido.length} onClick={() => ordem(escolhido[0], 'imagemDoc.recuar|recuar')}><Icone n="n:recuar" /><span className="dc-ps-rot">Recuar</span></button>
       </footer>
     </aside>
   );

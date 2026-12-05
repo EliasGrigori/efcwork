@@ -433,8 +433,13 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-painel-sel li { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
 .dc-painel-sel li.on { background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
 .dc-painel-sel .dc-ps-nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
-.dc-painel-sel .dc-ps-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dc-painel-sel .dc-ps-nome span.oculto { opacity: .5; }
+.dc-painel-sel .dc-ps-nome svg { width: 18px; height: 18px; flex: none; } /* o desenho do tipo, do tamanho de um ícone */
+.dc-painel-sel .dc-ps-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-painel-sel li.oculto .dc-ps-nome { opacity: .5; } .dc-painel-sel li.oculto .dc-ps-nome span { font-style: italic; }
 .dc-painel-sel .dc-ps-nome input { flex: 1; min-width: 0; font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
-.dc-painel-sel footer { display: flex; gap: 6px; justify-content: flex-end; }
-.app.cel .dc-painel-sel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50%; }
+.dc-painel-sel footer { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid var(--border-light, var(--border)); padding-top: 8px; }
+.app.cel .dc-painel-sel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 46%; } /* baixo, para a folha com os objetos ficar à vista em cima */
 .app.cel .dc-painel-sel button, .app.cel .dc-painel-sel .dc-ps-nome { min-height: 44px; }
+.app.cel .dc-painel-sel ul { min-height: 92px; flex: 1 1 auto; } .app.cel .dc-painel-sel > header, .app.cel .dc-painel-sel > .dc-ps-acoes, .app.cel .dc-painel-sel > footer { flex: none; } /* duas linhas da lista sempre à vista */
+.app.cel .dc-painel-sel { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto minmax(92px, 1fr); } .app.cel .dc-painel-sel > header, .app.cel .dc-painel-sel > ul, .app.cel .dc-painel-sel > .dc-nota { grid-column: 1 / -1; } .app.cel .dc-painel-sel > ul { grid-row: 3; } .app.cel .dc-painel-sel > footer { grid-row: 2; grid-column: 2; border: 0; padding: 0; } .app.cel .dc-ps-rot { display: none; } .app.cel .dc-painel-sel footer .btn { min-width: 44px; justify-content: center; } /* Avançar e Recuar na linha de Mostrar/Ocultar */
+.dc-ps-rot { margin-left: 4px; }

@@ -130,7 +130,7 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'tabelaDoc.autoajuste|conteudo', nome: 'AutoAjuste do Conteúdo' }, { id: 'tabelaDoc.autoajuste|janela', nome: 'AutoAjuste da Janela' }, { id: 'tabelaDoc.autoajuste|fixa', nome: 'Largura Fixa da Coluna' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
   selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
-    itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },
+    itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo', ic: 'selecionarTudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },
   alinharObjDoc: { nome: 'Alinhar', ic: 'n:alinharObj', valor: 'valor.refAlinhar', dica: 'Alinhar|Alinha a forma ou imagem na página ou na margem; com várias escolhidas (Ctrl + clique), umas com as outras.',
     itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),
       '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },
@@ -160,7 +160,7 @@ export const MENUS_FAIXA = {
     itens: [['nenhuma', 'Sem Setas'], ['fim', 'Seta no Fim'], ['inicio', 'Seta no Início'], ['ambas', 'Setas nos Dois Lados']].map(([k, n]) => ({ id: 'formaDoc.setas|' + k, v: k, nome: n })) },
   direcaoFormaDoc: { nome: 'Direção do Texto', curto: 'Direção', ic: 'n:direcaoTexto', valor: 'valor.direcaoForma', dica: 'Direção do Texto|Texto deitado, ou em pé (de cima para baixo ou de baixo para cima).',
     itens: [['horz', 'Horizontal'], ['vert', 'Girar Todo o Texto 90°'], ['vert270', 'Girar Todo o Texto 270°']].map(([k, n]) => ({ id: 'formaDoc.direcao|' + k, v: k, nome: n })) },
-  alinharFormaDoc: { nome: 'Alinhar Texto', curto: 'Alinhar', ic: 'n:alinharCel', valor: 'valor.alinharForma', dica: 'Alinhar Texto|O texto em cima, no meio ou embaixo da forma.',
+  alinharFormaDoc: { nome: 'Alinhar Texto', ic: 'n:alinharCel', valor: 'valor.alinharForma', dica: 'Alinhar Texto|O texto em cima, no meio ou embaixo da forma.',
     itens: [['t', 'Em Cima'], ['ctr', 'No Meio'], ['b', 'Embaixo']].map(([k, n]) => ({ id: 'formaDoc.alinharTexto|' + k, v: k, nome: n })) },
   /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos de Imagem e Organizar (também em Layout › Organizar), como no Word */
   correcoesImgDoc: { cmd: 'imagemDoc.correcoes', nome: 'Correções', ic: 'n:correcoes', valor: 'valor.figuraDoc', dica: 'Correções|Deixa a imagem mais clara ou mais escura, com mais ou menos contraste.',
