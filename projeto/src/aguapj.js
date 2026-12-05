@@ -9,12 +9,10 @@
    - várias análises no mesmo projeto (analiseIds[]; analiseId = a primeira, para o EFClaudian); ao lançar, uma coleta por ponto e por análise. */
 const PJ_TIPOS = [['bebedouro', 'Bebedouros'], ['caixa', 'Caixas d’água'], ['tratamento', 'Tratamento'], ['reservatorio', 'Açudes e reservatórios'], ['bacia', 'Bacias'], ['poco', 'Poços'], ['outro', 'Outros']];
 const PJ_FREQ = [[1, 'Toda semana'], [2, 'Quinzenal (a cada 2 semanas)'], [3, 'A cada 3 semanas'], [4, 'Mensal (a cada 4 semanas)'], [6, 'A cada 6 semanas'], [8, 'Bimestral (a cada 8 semanas)'], [13, 'Trimestral (a cada 13 semanas)'], [26, 'Semestral (a cada 26 semanas)']];
-const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6];
+const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6, 0]; /* v0.6.86: domingo também (pedido do Elias, 05/12) */
 const pjAnIds = p => (Array.isArray(p.analiseIds) && p.analiseIds.length ? p.analiseIds : (p.analiseId ? [p.analiseId] : []));
 const pjAnsTxt = p => pjAnIds(p).map(id => ((S.analises || []).find(a => a.id === id) || {}).nome).filter(Boolean).join(', ') || 'sem análise';
 const pjLab = p => { const an = (S.analises || []).find(a => a.id === pjAnIds(p)[0]); return p.lab || (an ? an.lab : '') || ''; };
-const pjRealinha = p => !!p && (p.legado || (Number(p.porVez) || 0) > 0);
-const pjIntervalo = p => p && p.legado ? agCfg().periodoDias : pjPasso(p);
 const pjPontosTxt = p => { const l = (p.pontos || []).map(pjPonto).filter(Boolean); return l.length <= 6 ? l.map(x => x.cod).join(', ') : l.slice(0, 6).map(x => x.cod).join(', ') + ' e mais ' + (l.length - 6); };
 Object.assign(S, { _pjAvisou: false, _pjMes: '' });
 
@@ -69,8 +67,7 @@ function pjAbre(id) {
   gvAbrir(() => {
     const p = pjDe(id); if (!p) return null; const sup = isSup(S.user), lab = pjLab(p);
     const kv = [['Pontos', pjPontosTxt(p)], ['Como', Number(p.porVez) > 0 ? 'Rodízio: ' + p.porVez + ' por vez, os há mais tempo sem coleta' + (p.legado && p.mesclada !== false ? '; a mesclada depois que todos passaram' : '') : 'Todos os pontos a cada coleta'], ['Próxima', pjOQue(p)],
-      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]]
-      .concat((p.realinhos || []).length ? [['Realinhado', (r => 'a partir de ' + fmtD(r.data) + ', a cada ' + r.passo + ' dias (' + r.porNome + ')')(p.realinhos[p.realinhos.length - 1])]] : []);
+      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]];
     const cab = sup && !p.legado ? '<button type="button" class="bt ic-so" data-act="pj-des" data-id="' + esc(p.id) + '" title="Desativar o projeto" aria-label="Desativar o projeto">' + ic('lixo') + '</button>' : '';
     const corpo = pjCal(p) + (p.legado ? afFilaHTML() : '') + '<p class="gv-h">Projeto</p>' + gvCampos(kv) + '<p class="ag-dc">O aviso para confirmar sai no dia útil anterior, para o Líder ★ responsável pela água e os secundários com Coletas.</p>';
     return { ico: 'calendario', cabAcoes: cab, sub: 'Projeto de coleta de água' + (p.legado ? ' · rodízio com mesclada e recoleta' : ''), titulo: p.nome, corpo: corpo, rodape: sup ? '<button type="button" class="bt" data-act="pj-ed" data-id="' + esc(p.id) + '">' + ic('lapis') + 'Editar</button>' : '' };
@@ -80,37 +77,17 @@ function pjAbre(id) {
 
 /* ======================= formulários ======================= */
 LC_FORM.pjRem = f => { const p = pjDe(f.id); if (!p) return null; const ef = pjEfetiva(p, f.oc);
-  if (f.manuais) return { ico: 'relogio', sub: p.nome + ' · nova data ' + fmtD(f.data), titulo: 'Já há coleta remarcada à mão mais à frente', corpo: lcMsg() + '<p class="ag-dc">Remarcada' + (f.manuais.length > 1 ? 's' : '') + ' à mão: <b>' + f.manuais.map(x => esc(pjDataTxt(x))).join(', ') + '</b>.</p>' +
-      lcAv('"Mudar todas" recalcula todas as seguintes a cada ' + pjIntervalo(p) + ' dias. "Só as automáticas" deixa as remarcadas à mão onde estão.'), rodape: '<button type="button" class="bt" data-act="pj-rea" data-m="auto">Só as automáticas</button><button type="button" class="bt pr" data-act="pj-rea" data-m="todas">Mudar todas</button>' };
   return { ico: 'relogio', sub: p.nome + ' · era ' + pjDataTxt(Object.assign({}, ef, { data: f.oc })), titulo: 'Remarcar a coleta', corpo: lcMsg() +
-    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: laboratório sem coleta na terça"')) +
-    '<p class="ag-dc">' + (pjRealinha(p) ? 'As seguintes passam a contar da nova data: uma a cada ' + pjIntervalo(p) + ' dias' + (p.legado ? ' (mesma sequência: rodízio → mesclada → rodízio, e as recoletas).' : '.') : 'Só esta data muda. As próximas seguem o dia padrão.') + '</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; };
+    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: sem transporte na terça"')) +
+    '<p class="ag-dc">Só esta data muda. As próximas seguem o dia e a frequência do projeto.</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; }; /* v0.6.86: remarcar não realinha mais */
 async function pjRemOk() {
   const f = S.fm, p = f && pjDe(f.id); if (!p || !agPode()) return;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data || '') || f.data < hojeISO()) return lcErro('Escolha uma data de hoje em diante.');
   if (!f.hora) return lcErro('Informe a hora.');
   const mot = String(f.motivo || '').trim(); if (mot.length < 5) return lcErro('Escreva o motivo.');
-  if (pjRealinha(p)) {
-    const manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]);
-    if (manuais.length) { f.manuais = manuais; f.msg = ''; gvDesenha(true); return; }
-    return pjRealinharOk('todas');
-  }
   if (!lcTravar()) return;
   try { await pjMarca(p.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')'); lcFim(); aviso('Coleta remarcada.'); }
   catch (e) { lcErro(svErro(e)); }
-}
-async function pjRealinharOk(modo) {
-  const f = S.fm; if (!f) return; const mot = String(f.motivo || '').trim();
-  if (!lcTravar()) return;
-  try {
-    await pjMarca(f.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')');
-    const p = pjDe(f.id), passo = pjIntervalo(p), manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]).map(x => x.oc);
-    const fixas = modo === 'auto' ? Array.from(new Set((p.fixas || []).concat(manuais))) : (p.fixas || []).filter(x => x <= f.oc);
-    const realinhos = (p.realinhos || []).concat([{ oc: f.oc, data: f.data, passo: passo, modo: modo, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }]);
-    await Data.col('sv2_aguaproj').update(p.id, { realinhos: realinhos, fixas: fixas }); p.realinhos = realinhos; p.fixas = fixas;
-    Audit.log({ acao: 'agua_projeto_realinhar', entidade: 'agua_projeto', entidadeId: p.id, resumo: p.nome + ': a partir de ' + fmtD(f.data) + ', as seguintes a cada ' + passo + ' dias' + (modo === 'auto' ? ' (as remarcadas à mão ficaram no lugar)' : '') + ' · ' + mot });
-    lcFim(); aviso('Coleta remarcada; as seguintes contam da nova data.');
-  } catch (e) { lcErro(svErro(e)); }
 }
 LC_FORM.pjPul = f => { const p = pjDe(f.id); if (!p) return null;
   return { ico: 'x', sub: p.nome + ' · ' + pjDataTxt(pjEfetiva(p, f.oc)), titulo: 'Não vai ter coleta nesta data', corpo: lcMsg() + '<p class="ag-dc">A data sai das pendências e fica registrada com o motivo. As próximas seguem normais.</p>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: feriado, laboratório fechado"')), rodape: lcPe('pj-pul-ok', 'Registrar') }; };
@@ -253,7 +230,6 @@ document.addEventListener('click', ev => {
   else if (a === 'pj-conf') { if (!agPode()) return; pjMarca(id, oc, 'confirmadas', Object.assign({ porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, id === 'legado' ? afCongela(oc) : {}), 'coleta confirmada' + (id === 'legado' ? ' (' + afTxt(afItem(oc)) + ')' : '')).then(ok => { if (ok) { aviso('Coleta confirmada.'); gvDesenha(); render(); } }).catch(e => aviso(svErro(e), 'cr')); }
   else if (a === 'pj-rem') { if (!agPode()) return; const p = pjDe(id), ef = pjEfetiva(p, oc); lcAbrir({ k: 'pjRem', id: id, oc: oc, data: ef.data < hojeISO() ? hojeISO() : ef.data, hora: ef.hora || '08:00', motivo: '' }, volta); }
   else if (a === 'pj-rem-ok') pjRemOk();
-  else if (a === 'pj-rea') pjRealinharOk(t.getAttribute('data-m'));
   else if (a === 'pj-pul') { if (!agPode()) return; lcAbrir({ k: 'pjPul', id: id, oc: oc, motivo: '' }, volta); }
   else if (a === 'pj-pul-ok') pjPulOk();
   else if (a === 'pj-des') { if (!isSup(S.user)) return; lcAbrir({ k: 'pjDes', id: id, motivo: '' }, volta); }

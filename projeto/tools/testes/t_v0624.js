@@ -3,7 +3,7 @@ const { chromium, abre } = require('../visual/moderno-v0615/pagina/lib');
 const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..');
 let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
 (async () => { const br = await chromium.launch();
-  const p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 });
+  const p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 1280, h: 860 }); /* v0.6.86: data fixa (em dezembro o sino também sugere renovar o plano de 2026) */
   await p.evaluate(async () => {
     const A = Data.col('sv2_aprov'), h = hojeISO(), me = S.user.id;
     await Data.col('sv2_users').set('gio', { nome: 'Giovane Sergio da Silva', login: 'giovane', perfil: 'colaborador', ativo: true, superiores: [me] });

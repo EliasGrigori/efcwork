@@ -124,7 +124,7 @@ function coTabAmostras() {
       { k: 'val', rot: 'Valor', tipo: 'num', v: c => Number(c.valor) || 0, html: c => esc(brl(c.valor)), total: 'soma', fmtTotal: brl },
       { k: 'sit', rot: 'Situação', v: c => coSit(c).txt, html: c => { const s = coSit(c); return alPill(s.txt, s.cor); } }] });
 }
-const cmpTxt = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true });
+const cmpTxt = (a, b) => TXT_COL.compare(String(a || ''), String(b || '')); /* v0.6.86: comparador único (base.js) */
 function coRemessas() {
   const g = {}; coAtivas().forEach(c => { const k = coLoteK(c); if (k) (g[k] = g[k] || []).push(c); });
   return Object.keys(g).map(k => { const l = g[k], c0 = l[0], os = Array.from(new Set(l.map(c => c.os).filter(Boolean))), lau = l.filter(c => c.laudo).length, at = l.some(c => coLaudoSit(c) === 'Atrasado');

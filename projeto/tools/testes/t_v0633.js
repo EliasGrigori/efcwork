@@ -108,6 +108,7 @@ const vertFr = p => p.frames().find(f => /\/(EFCdocs|efcwork\/vertice)\//.test(f
   console.log('— Preencher a custódia no Vértice de verdade');
   const cusId = await p.evaluate(() => S.ipDocs.find(d => d.codigo === 'CUS-01').id);
   await p.click('#gv [data-act="dr-imp"][data-id]:not([data-id="__rotulo"])'); await esp(p, 400);
+  await p.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).length >= 1, null, { timeout: 5000 }).catch(() => {}); /* v0.6.86: espera o pedido (antes 400 ms fixos; oscilava com a máquina carregada) */
   conf(await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).length === 1), 'o pedido ficou anotado neste aparelho, esperando a resposta');
   /* o Vértice ainda não tem o modelo: responde sem-documento; o EFCwork leva o original e pede de novo */
   await p.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).some(x => x.tent === 1), null, { timeout: 25000 }).then(() => conf(true, 'sem o modelo no Vértice deste aparelho: o EFCwork levou o original e pediu de novo, sozinho'), () => conf(false, 'sem o modelo no Vértice deste aparelho: o EFCwork levou o original e pediu de novo, sozinho'));

@@ -4,8 +4,7 @@ const AR_PLANO = {
   coletas: ['Amostras numa tabela só, com o tipo no filtro (Solo, Nematoide, Folha, Fruta, Composto, Água)', 'Ciclo da amostra na gaveta: Programação, Coleta, Envio, OS, Laudo arquivado e Compra do serviço', 'NF do pacote, cupom dos Correios e código de rastreio no envio', 'Prazo do laboratório com aviso de atraso; laudo fora da faixa vira não conformidade'],
   rateios: ['Uma tela só, com o tipo (Campo, Água, Calibração) no filtro', 'Emitir a solicitação de compra direto do rateio', 'Painel do rateio em Relatórios'],
   inspecoes: ['Cloro', 'Apontamentos, com o relatório como botão', 'Auditoria interna (RNC)'],
-  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)'],
-  relatorios: ['Coletas em aberto']
+  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)']
 };
 function arEmBreve(ar) {
   const aba = ar.abas.find(x => x.id === S.rota.aba);

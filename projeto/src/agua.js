@@ -107,7 +107,8 @@ const pjDow = iso => new Date(iso + 'T12:00:00').getDay();
 function pjPrimeira(p) { let d = p.inicio || hojeISO(); for (let i = 0; i < 7 && pjDow(d) !== Number(p.dia); i++) d = addDias(d, 1); return d; }
 const pjPasso = p => 7 * Math.max(1, Number(p.cadaSemanas) || 1);
 function pjOcsBase(p, ate) { const out = []; let d = pjPrimeira(p); while (d <= ate && out.length < 600) { out.push(d); d = addDias(d, pjPasso(p)); } return out; }
-function pjOcs(p, ate) {
+/* calendário antigo (até a v0.6.85): realinhos e "fixas". Agora só serve para o PASSADO de um projeto que já foi realinhado. */
+function pjOcsAntigo(p, ate) {
   let l = pjOcsBase(p, ate); const ger = new Set(); let passo = pjPasso(p);
   (p.realinhos || []).forEach(r => {
     const k = l.filter(d => d <= r.oc || pjLancadas(p, d).length || (p.puladas || {})[d]);
@@ -118,6 +119,23 @@ function pjOcs(p, ate) {
     const perto = l.filter(d => ger.has(d) && d !== f && Math.abs(agDif(d, pjEfetiva(p, f).data)) < passo / 2).sort((a, b) => Math.abs(agDif(a, pjEfetiva(p, f).data)) - Math.abs(agDif(b, pjEfetiva(p, f).data)))[0];
     if (perto) l = l.filter(d => d !== perto);
     if (f <= ate && l.indexOf(f) < 0) l.push(f);
+  });
+  return l;
+}
+/* v0.6.86 (Elias, 05/12: "fixada para sempre nas terças"): o calendário segue SÓ o dia da semana, a frequência e o "A partir de" do projeto.
+   Remarcar muda só aquela data (a logística: enviar antes ou depois). Os realinhos antigos (até a v0.6.85; no rodízio contavam de 15 em 15
+   dias e tiravam a coleta da terça) ficam guardados no projeto: valem só para o PASSADO (o que o Elias já viu); de hoje em diante, o dia fixo.
+   Uma coleta já lançada (ou "não houve") fora do calendário ocupa a data do calendário mais perto (menos de meio passo),
+   para essa data não aparecer pendente nem atrasada. */
+function pjOcs(p, ate) {
+  const velho = (p.realinhos || []).length || (p.fixas || []).length, hoje = hojeISO();
+  const antes = velho ? pjOcsAntigo(p, ate).filter(d => d < hoje) : [], cal = pjOcsBase(p, ate).filter(d => !velho || d >= hoje);
+  const passo = pjPasso(p), l = antes.concat(cal), usada = new Set();
+  const feitas = new Set(agAtivas().filter(c => c.projetoId === p.id && c.ocorrencia).map(c => c.ocorrencia).concat(Object.keys(p.puladas || {})));
+  Array.from(feitas).filter(e => e <= ate && cal.indexOf(e) < 0).sort().forEach(e => {
+    const d = cal.filter(x => !usada.has(x) && !feitas.has(x) && Math.abs(agDif(x, e)) < passo / 2).sort((x, y) => Math.abs(agDif(x, e)) - Math.abs(agDif(y, e)))[0];
+    if (d) { usada.add(d); l.splice(l.indexOf(d), 1); }
+    if (l.indexOf(e) < 0) l.push(e);
   });
   return l.sort((a, b) => pjEfetiva(p, a).data.localeCompare(pjEfetiva(p, b).data) || a.localeCompare(b));
 }

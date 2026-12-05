@@ -1,0 +1,590 @@
+diff --git a/projeto/src/agua.js b/projeto/src/agua.js
+index ef0b13f..ecb3179 100644
+--- a/projeto/src/agua.js
++++ b/projeto/src/agua.js
+@@ -107,7 +107,8 @@ const pjDow = iso => new Date(iso + 'T12:00:00').getDay();
+ function pjPrimeira(p) { let d = p.inicio || hojeISO(); for (let i = 0; i < 7 && pjDow(d) !== Number(p.dia); i++) d = addDias(d, 1); return d; }
+ const pjPasso = p => 7 * Math.max(1, Number(p.cadaSemanas) || 1);
+ function pjOcsBase(p, ate) { const out = []; let d = pjPrimeira(p); while (d <= ate && out.length < 600) { out.push(d); d = addDias(d, pjPasso(p)); } return out; }
+-function pjOcs(p, ate) {
++/* calendário antigo (até a v0.6.85): realinhos e "fixas". Agora só serve para o PASSADO de um projeto que já foi realinhado. */
++function pjOcsAntigo(p, ate) {
+   let l = pjOcsBase(p, ate); const ger = new Set(); let passo = pjPasso(p);
+   (p.realinhos || []).forEach(r => {
+     const k = l.filter(d => d <= r.oc || pjLancadas(p, d).length || (p.puladas || {})[d]);
+@@ -119,6 +120,23 @@ function pjOcs(p, ate) {
+     if (perto) l = l.filter(d => d !== perto);
+     if (f <= ate && l.indexOf(f) < 0) l.push(f);
+   });
++  return l;
++}
++/* v0.6.86 (Elias, 05/12: "fixada para sempre nas terças"): o calendário segue SÓ o dia da semana, a frequência e o "A partir de" do projeto.
++   Remarcar muda só aquela data (a logística: enviar antes ou depois). Os realinhos antigos (até a v0.6.85; no rodízio contavam de 15 em 15
++   dias e tiravam a coleta da terça) ficam guardados no projeto: valem só para o PASSADO (o que o Elias já viu); de hoje em diante, o dia fixo.
++   Uma coleta já lançada (ou "não houve") fora do calendário ocupa a data do calendário mais perto (menos de meio passo),
++   para essa data não aparecer pendente nem atrasada. */
++function pjOcs(p, ate) {
++  const velho = (p.realinhos || []).length || (p.fixas || []).length, hoje = hojeISO();
++  const antes = velho ? pjOcsAntigo(p, ate).filter(d => d < hoje) : [], cal = pjOcsBase(p, ate).filter(d => !velho || d >= hoje);
++  const passo = pjPasso(p), l = antes.concat(cal), usada = new Set();
++  const feitas = new Set(agAtivas().filter(c => c.projetoId === p.id && c.ocorrencia).map(c => c.ocorrencia).concat(Object.keys(p.puladas || {})));
++  Array.from(feitas).filter(e => e <= ate && cal.indexOf(e) < 0).sort().forEach(e => {
++    const d = cal.filter(x => !usada.has(x) && !feitas.has(x) && Math.abs(agDif(x, e)) < passo / 2).sort((x, y) => Math.abs(agDif(x, e)) - Math.abs(agDif(y, e)))[0];
++    if (d) { usada.add(d); l.splice(l.indexOf(d), 1); }
++    if (l.indexOf(e) < 0) l.push(e);
++  });
+   return l.sort((a, b) => pjEfetiva(p, a).data.localeCompare(pjEfetiva(p, b).data) || a.localeCompare(b));
+ }
+ const pjLancadas = (p, oc) => agAtivas().filter(c => c.projetoId === p.id && c.ocorrencia === oc);
+diff --git a/projeto/src/aguapj.js b/projeto/src/aguapj.js
+index f39be6d..9bfbef6 100644
+--- a/projeto/src/aguapj.js
++++ b/projeto/src/aguapj.js
+@@ -9,12 +9,10 @@
+    - várias análises no mesmo projeto (analiseIds[]; analiseId = a primeira, para o EFClaudian); ao lançar, uma coleta por ponto e por análise. */
+ const PJ_TIPOS = [['bebedouro', 'Bebedouros'], ['caixa', 'Caixas d’água'], ['tratamento', 'Tratamento'], ['reservatorio', 'Açudes e reservatórios'], ['bacia', 'Bacias'], ['poco', 'Poços'], ['outro', 'Outros']];
+ const PJ_FREQ = [[1, 'Toda semana'], [2, 'Quinzenal (a cada 2 semanas)'], [3, 'A cada 3 semanas'], [4, 'Mensal (a cada 4 semanas)'], [6, 'A cada 6 semanas'], [8, 'Bimestral (a cada 8 semanas)'], [13, 'Trimestral (a cada 13 semanas)'], [26, 'Semestral (a cada 26 semanas)']];
+-const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6];
++const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6, 0]; /* v0.6.86: domingo também (pedido do Elias, 05/12) */
+ const pjAnIds = p => (Array.isArray(p.analiseIds) && p.analiseIds.length ? p.analiseIds : (p.analiseId ? [p.analiseId] : []));
+ const pjAnsTxt = p => pjAnIds(p).map(id => ((S.analises || []).find(a => a.id === id) || {}).nome).filter(Boolean).join(', ') || 'sem análise';
+ const pjLab = p => { const an = (S.analises || []).find(a => a.id === pjAnIds(p)[0]); return p.lab || (an ? an.lab : '') || ''; };
+-const pjRealinha = p => !!p && (p.legado || (Number(p.porVez) || 0) > 0);
+-const pjIntervalo = p => p && p.legado ? agCfg().periodoDias : pjPasso(p);
+ const pjPontosTxt = p => { const l = (p.pontos || []).map(pjPonto).filter(Boolean); return l.length <= 6 ? l.map(x => x.cod).join(', ') : l.slice(0, 6).map(x => x.cod).join(', ') + ' e mais ' + (l.length - 6); };
+ Object.assign(S, { _pjAvisou: false, _pjMes: '' });
+ 
+@@ -69,8 +67,7 @@ function pjAbre(id) {
+   gvAbrir(() => {
+     const p = pjDe(id); if (!p) return null; const sup = isSup(S.user), lab = pjLab(p);
+     const kv = [['Pontos', pjPontosTxt(p)], ['Como', Number(p.porVez) > 0 ? 'Rodízio: ' + p.porVez + ' por vez, os há mais tempo sem coleta' + (p.legado && p.mesclada !== false ? '; a mesclada depois que todos passaram' : '') : 'Todos os pontos a cada coleta'], ['Próxima', pjOQue(p)],
+-      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]]
+-      .concat((p.realinhos || []).length ? [['Realinhado', (r => 'a partir de ' + fmtD(r.data) + ', a cada ' + r.passo + ' dias (' + r.porNome + ')')(p.realinhos[p.realinhos.length - 1])]] : []);
++      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]];
+     const cab = sup && !p.legado ? '<button type="button" class="bt ic-so" data-act="pj-des" data-id="' + esc(p.id) + '" title="Desativar o projeto" aria-label="Desativar o projeto">' + ic('lixo') + '</button>' : '';
+     const corpo = pjCal(p) + (p.legado ? afFilaHTML() : '') + '<p class="gv-h">Projeto</p>' + gvCampos(kv) + '<p class="ag-dc">O aviso para confirmar sai no dia útil anterior, para o Líder ★ responsável pela água e os secundários com Coletas.</p>';
+     return { ico: 'calendario', cabAcoes: cab, sub: 'Projeto de coleta de água' + (p.legado ? ' · rodízio com mesclada e recoleta' : ''), titulo: p.nome, corpo: corpo, rodape: sup ? '<button type="button" class="bt" data-act="pj-ed" data-id="' + esc(p.id) + '">' + ic('lapis') + 'Editar</button>' : '' };
+@@ -80,38 +77,18 @@ function pjAbre(id) {
+ 
+ /* ======================= formulários ======================= */
+ LC_FORM.pjRem = f => { const p = pjDe(f.id); if (!p) return null; const ef = pjEfetiva(p, f.oc);
+-  if (f.manuais) return { ico: 'relogio', sub: p.nome + ' · nova data ' + fmtD(f.data), titulo: 'Já há coleta remarcada à mão mais à frente', corpo: lcMsg() + '<p class="ag-dc">Remarcada' + (f.manuais.length > 1 ? 's' : '') + ' à mão: <b>' + f.manuais.map(x => esc(pjDataTxt(x))).join(', ') + '</b>.</p>' +
+-      lcAv('"Mudar todas" recalcula todas as seguintes a cada ' + pjIntervalo(p) + ' dias. "Só as automáticas" deixa as remarcadas à mão onde estão.'), rodape: '<button type="button" class="bt" data-act="pj-rea" data-m="auto">Só as automáticas</button><button type="button" class="bt pr" data-act="pj-rea" data-m="todas">Mudar todas</button>' };
+   return { ico: 'relogio', sub: p.nome + ' · era ' + pjDataTxt(Object.assign({}, ef, { data: f.oc })), titulo: 'Remarcar a coleta', corpo: lcMsg() +
+-    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: laboratório sem coleta na terça"')) +
+-    '<p class="ag-dc">' + (pjRealinha(p) ? 'As seguintes passam a contar da nova data: uma a cada ' + pjIntervalo(p) + ' dias' + (p.legado ? ' (mesma sequência: rodízio → mesclada → rodízio, e as recoletas).' : '.') : 'Só esta data muda. As próximas seguem o dia padrão.') + '</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; };
++    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: sem transporte na terça"')) +
++    '<p class="ag-dc">Só esta data muda. As próximas seguem o dia e a frequência do projeto.</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; }; /* v0.6.86: remarcar não realinha mais */
+ async function pjRemOk() {
+   const f = S.fm, p = f && pjDe(f.id); if (!p || !agPode()) return;
+   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data || '') || f.data < hojeISO()) return lcErro('Escolha uma data de hoje em diante.');
+   if (!f.hora) return lcErro('Informe a hora.');
+   const mot = String(f.motivo || '').trim(); if (mot.length < 5) return lcErro('Escreva o motivo.');
+-  if (pjRealinha(p)) {
+-    const manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]);
+-    if (manuais.length) { f.manuais = manuais; f.msg = ''; gvDesenha(true); return; }
+-    return pjRealinharOk('todas');
+-  }
+   if (!lcTravar()) return;
+   try { await pjMarca(p.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')'); lcFim(); aviso('Coleta remarcada.'); }
+   catch (e) { lcErro(svErro(e)); }
+ }
+-async function pjRealinharOk(modo) {
+-  const f = S.fm; if (!f) return; const mot = String(f.motivo || '').trim();
+-  if (!lcTravar()) return;
+-  try {
+-    await pjMarca(f.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')');
+-    const p = pjDe(f.id), passo = pjIntervalo(p), manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]).map(x => x.oc);
+-    const fixas = modo === 'auto' ? Array.from(new Set((p.fixas || []).concat(manuais))) : (p.fixas || []).filter(x => x <= f.oc);
+-    const realinhos = (p.realinhos || []).concat([{ oc: f.oc, data: f.data, passo: passo, modo: modo, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }]);
+-    await Data.col('sv2_aguaproj').update(p.id, { realinhos: realinhos, fixas: fixas }); p.realinhos = realinhos; p.fixas = fixas;
+-    Audit.log({ acao: 'agua_projeto_realinhar', entidade: 'agua_projeto', entidadeId: p.id, resumo: p.nome + ': a partir de ' + fmtD(f.data) + ', as seguintes a cada ' + passo + ' dias' + (modo === 'auto' ? ' (as remarcadas à mão ficaram no lugar)' : '') + ' · ' + mot });
+-    lcFim(); aviso('Coleta remarcada; as seguintes contam da nova data.');
+-  } catch (e) { lcErro(svErro(e)); }
+-}
+ LC_FORM.pjPul = f => { const p = pjDe(f.id); if (!p) return null;
+   return { ico: 'x', sub: p.nome + ' · ' + pjDataTxt(pjEfetiva(p, f.oc)), titulo: 'Não vai ter coleta nesta data', corpo: lcMsg() + '<p class="ag-dc">A data sai das pendências e fica registrada com o motivo. As próximas seguem normais.</p>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: feriado, laboratório fechado"')), rodape: lcPe('pj-pul-ok', 'Registrar') }; };
+ async function pjPulOk() {
+@@ -253,7 +230,6 @@ document.addEventListener('click', ev => {
+   else if (a === 'pj-conf') { if (!agPode()) return; pjMarca(id, oc, 'confirmadas', Object.assign({ porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, id === 'legado' ? afCongela(oc) : {}), 'coleta confirmada' + (id === 'legado' ? ' (' + afTxt(afItem(oc)) + ')' : '')).then(ok => { if (ok) { aviso('Coleta confirmada.'); gvDesenha(); render(); } }).catch(e => aviso(svErro(e), 'cr')); }
+   else if (a === 'pj-rem') { if (!agPode()) return; const p = pjDe(id), ef = pjEfetiva(p, oc); lcAbrir({ k: 'pjRem', id: id, oc: oc, data: ef.data < hojeISO() ? hojeISO() : ef.data, hora: ef.hora || '08:00', motivo: '' }, volta); }
+   else if (a === 'pj-rem-ok') pjRemOk();
+-  else if (a === 'pj-rea') pjRealinharOk(t.getAttribute('data-m'));
+   else if (a === 'pj-pul') { if (!agPode()) return; lcAbrir({ k: 'pjPul', id: id, oc: oc, motivo: '' }, volta); }
+   else if (a === 'pj-pul-ok') pjPulOk();
+   else if (a === 'pj-des') { if (!isSup(S.user)) return; lcAbrir({ k: 'pjDes', id: id, motivo: '' }, volta); }
+diff --git a/projeto/src/areas.js b/projeto/src/areas.js
+index f805ee2..78ab7f9 100644
+--- a/projeto/src/areas.js
++++ b/projeto/src/areas.js
+@@ -4,8 +4,7 @@ const AR_PLANO = {
+   coletas: ['Amostras numa tabela só, com o tipo no filtro (Solo, Nematoide, Folha, Fruta, Composto, Água)', 'Ciclo da amostra na gaveta: Programação, Coleta, Envio, OS, Laudo arquivado e Compra do serviço', 'NF do pacote, cupom dos Correios e código de rastreio no envio', 'Prazo do laboratório com aviso de atraso; laudo fora da faixa vira não conformidade'],
+   rateios: ['Uma tela só, com o tipo (Campo, Água, Calibração) no filtro', 'Emitir a solicitação de compra direto do rateio', 'Painel do rateio em Relatórios'],
+   inspecoes: ['Cloro', 'Apontamentos, com o relatório como botão', 'Auditoria interna (RNC)'],
+-  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)'],
+-  relatorios: ['Coletas em aberto']
++  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)']
+ };
+ function arEmBreve(ar) {
+   const aba = ar.abas.find(x => x.id === S.rota.aba);
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index 6ba1580..c6c2a05 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,10 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.85';
++const VERSAO = '0.6.86';
++/* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
++   (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
++const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
+ const APP_NOME = 'EFCwork';
+ const APP_APELIDO = 'Cwork Quality';
+ const APP_FAMILIA = 'EFClaudian';
+diff --git a/projeto/src/casca.js b/projeto/src/casca.js
+index 8012a92..b82af05 100644
+--- a/projeto/src/casca.js
++++ b/projeto/src/casca.js
+@@ -13,7 +13,7 @@ const AREAS = [
+   { id: 'documentos', nome: 'Documentos', ic: 'doc', versao: 'v0.5', parcial: 'documentos, caixas d’água, histórico e impressos prontos aqui; o relatório fica em Relatórios › Documentos', abas: [{ id: 'documentos', nome: 'Documentos' }, { id: 'caixas', nome: 'Caixas d’água' }, { id: 'historico', nome: 'Histórico' }, { id: 'impressos', nome: 'Impressos' }] },
+   { id: 'almox', nome: 'Almoxarifado', ic: 'caixa', versao: 'v0.3', parcial: 'consultar e lançar prontos aqui; cadastro de material, kits, fotos e inventário seguem no EFClaudian', abas: [{ id: 'painel', nome: 'Painel' }, { id: 'materiais', nome: 'Materiais' }, { id: 'movimentacoes', nome: 'Movimentações' }, { id: 'solicitacoes', nome: 'Solicitações' }, { id: 'equipamentos', nome: 'Equipamentos' }, { id: 'contagem', nome: 'Contagem', oculta: true, pai: () => typeof cgDoEq === 'function' && cgDoEq() ? 'equipamentos' : 'materiais' }, { id: 'calibracao', nome: 'Calibração', oculta: true, pai: 'equipamentos' }] },
+   { id: 'qualidade', nome: 'Qualidade', ic: 'escudo', versao: 'v0.7', parcial: 'Não conformidades, Análise de problemas, Treinamentos, Conversas e Bugs e sugestões prontos aqui (a Semana está em Relatórios)', abas: [{ id: 'nc', nome: 'Não conformidades' }, { id: 'analise', nome: 'Análise de problemas' }, { id: 'treinos', nome: 'Treinamentos' }, { id: 'bugs', nome: 'Bugs e sugestões' }] },
+-  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui; Coletas em aberto vem depois', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe()); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
++  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe()); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
+   { id: 'adm', nome: 'Administração', ic: 'eng', rodape: true, abas: [{ id: 'empresa', nome: 'Empresa' }, { id: 'pessoas', nome: 'Pessoas', get negada() { return !!S.user && !pesVe(); } }, { id: 'perfil', nome: 'Meu perfil' }, { id: 'backup', nome: 'Backup', get negada() { return !isPrincipal(S.user); } }, { id: 'atividade', nome: 'Atividade', get negada() { return !isPrincipal(S.user); } }, { id: 'sobre', nome: 'Sobre' }] }
+ ];
+ const csArea = id => AREAS.find(a => a.id === id) || AREAS[0];
+diff --git a/projeto/src/coletas.js b/projeto/src/coletas.js
+index 117835b..d10f59f 100644
+--- a/projeto/src/coletas.js
++++ b/projeto/src/coletas.js
+@@ -124,7 +124,7 @@ function coTabAmostras() {
+       { k: 'val', rot: 'Valor', tipo: 'num', v: c => Number(c.valor) || 0, html: c => esc(brl(c.valor)), total: 'soma', fmtTotal: brl },
+       { k: 'sit', rot: 'Situação', v: c => coSit(c).txt, html: c => { const s = coSit(c); return alPill(s.txt, s.cor); } }] });
+ }
+-const cmpTxt = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true });
++const cmpTxt = (a, b) => TXT_COL.compare(String(a || ''), String(b || '')); /* v0.6.86: comparador único (base.js) */
+ function coRemessas() {
+   const g = {}; coAtivas().forEach(c => { const k = coLoteK(c); if (k) (g[k] = g[k] || []).push(c); });
+   return Object.keys(g).map(k => { const l = g[k], c0 = l[0], os = Array.from(new Set(l.map(c => c.os).filter(Boolean))), lau = l.filter(c => c.laudo).length, at = l.some(c => coLaudoSit(c) === 'Atrasado');
+diff --git a/projeto/src/programacao.js b/projeto/src/programacao.js
+index 92ea372..cd8a0ad 100644
+--- a/projeto/src/programacao.js
++++ b/projeto/src/programacao.js
+@@ -31,7 +31,15 @@ function pgIsoSemana(iso) { const d = new Date(iso + 'T12:00:00'), t = new Date(
+ const pgSemana = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? pgIsoSemana(iso) : '';
+ function pgPtsHa(tipoNome, cod) { const t = (pgCfg().tipos || []).find(x => x.nome === tipoNome), ta = pgTalhao(cod); const k = tipoNome === 'SOLO' || tipoNome === 'SOLO+RAIZ' ? 'ptsSolo' : tipoNome === 'FOLHA' ? 'ptsFolha' : tipoNome === 'FRUTA VERDE' ? 'ptsFruta' : ''; return ta && k && Number(ta[k]) > 0 ? Number(ta[k]) : (t ? t.pontosPorHa : 0); }
+ const pgPontos = (tipoNome, cod) => { const ta = pgTalhao(cod), ph = pgPtsHa(tipoNome, cod); return ph && ta ? Math.round(ph * ta.hectares) : ''; };
+-function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || S.coletas.some(c => c.progId === p.id && c.situacao !== 'cancelada') ? 'coletada' : 'pendente'; }
++/* v0.6.86 (rapidez): as programações que já têm amostra, lidas uma vez (antes, as 1.500 amostras eram percorridas para cada uma das
++   600 programações). Vale enquanto a lista de amostras for a mesma e do mesmo tamanho, e some na próxima volta do navegador. */
++let _pgCom = null;
++function pgComAmostra() {
++  const l = S.coletas || [];
++  if (!_pgCom || _pgCom.l !== l || _pgCom.n !== l.length) { const s = new Set(); l.forEach(c => { if (c.progId && c.situacao !== 'cancelada') s.add(c.progId); }); _pgCom = { l: l, n: l.length, s: s }; Promise.resolve().then(() => { _pgCom = null; }); }
++  return _pgCom.s;
++}
++function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || pgComAmostra().has(p.id) ? 'coletada' : 'pendente'; }
+ /* v0.4.7: as programações do PLANO ficam dentro do próprio plano (sv2_rodizio.progs[período][área] = {data, coletor, pontos, prof, estadio, por, em}),
+    como o EFClaudian grava (sv2_prog fica só para avulsas). Aqui viram programações "virtuais" com id rz~plano~período~área. */
+ function pgRzProgs() {
+diff --git a/projeto/src/tabela.js b/projeto/src/tabela.js
+index 4647cbc..eceb5c0 100644
+--- a/projeto/src/tabela.js
++++ b/projeto/src/tabela.js
+@@ -51,7 +51,7 @@ function tbFiltrar(cfg, o) {
+   if (pal.length) l = l.filter(r => { const t = tbNorm(cfg.busca ? cfg.busca(r) : cfg.cols.map(c => c.v(r)).join(' ')); return pal.every(p => t.indexOf(p) >= 0); });
+   if (st.ordem && !o.semOrdem) {
+     const c = cfg.cols.find(x => x.k === st.ordem.k);
+-    if (c) { const s = st.ordem.dir === 'desc' ? -1 : 1; l = l.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); if (typeof x === 'number' && typeof y === 'number') return (x - y) * s; return String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'pt-BR', { numeric: true }) * s; }); }
++    if (c) { const s = st.ordem.dir === 'desc' ? -1 : 1; l = l.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); if (typeof x === 'number' && typeof y === 'number') return (x - y) * s; return TXT_COL.compare(String(x == null ? '' : x), String(y == null ? '' : y)) * s; /* v0.6.86 */ }); }
+   }
+   /* v0.5 (pedido de 09/11 18:25): grupos separados (ex.: Formulários e Regulatórios); a ordem escolhida vale dentro de cada grupo */
+   if (cfg.grupos && !o.semOrdem) { const ord = cfg.grupos.ordem.map(x => x[0]), gi = r => { const i = ord.indexOf(cfg.grupos.v(r)); return i < 0 ? ord.length : i; }; l = l.slice().sort((a, b) => gi(a) - gi(b)); }
+diff --git a/projeto/tools/testes/t_v047.js b/projeto/tools/testes/t_v047.js
+index f3a2fc3..47df652 100644
+--- a/projeto/tools/testes/t_v047.js
++++ b/projeto/tools/testes/t_v047.js
+@@ -14,6 +14,7 @@ const audit = (p, acao) => p.evaluate(async a => (await Data.col('sv2_audit').al
+ const rz = (p, id) => p.evaluate(i => JSON.parse(JSON.stringify(S.rodizios.find(x => x.id === i) || null)), id);
+ async function entra(p, login) { await p.click('[data-act="cs-sair"]'); await p.waitForTimeout(300); await p.fill('#en-login', login); await p.fill('#en-senha', 'senha1234'); await p.click('[data-form="en-entrar"] button[type=submit]'); await p.waitForTimeout(800); }
+ async function primeiro(p) {
++  await p.clock.install({ time: new Date('2026-11-12T10:00:00-03:00') }); /* v0.6.86: data fixa antes de 1º de dezembro (o teste envelhecia em dezembro) */
+   await p.goto(URL); await p.waitForTimeout(400);
+   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
+   await p.click('[data-form="en-primeiro"] button[type=submit]'); await p.waitForTimeout(700);
+diff --git a/projeto/tools/testes/t_v0621.js b/projeto/tools/testes/t_v0621.js
+index 579ee57..280a431 100644
+--- a/projeto/tools/testes/t_v0621.js
++++ b/projeto/tools/testes/t_v0621.js
+@@ -5,7 +5,7 @@ const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..');
+ let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
+ const caixa = (p, s) => p.evaluate(q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), c: Math.round((r.top + r.bottom) / 2), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height) }; }, s);
+ (async () => { const br = await chromium.launch();
+-  let p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 });
++  let p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 1280, h: 860 });
+   console.log('— Cabeçalho no PC');
+   for (const r of ['inicio', 'coletas/amostras', 'qualidade/bugs', 'almox/materiais']) {
+     await ir(p, r, 900);
+@@ -61,7 +61,7 @@ const caixa = (p, s) => p.evaluate(q => { const e = document.querySelector(q); i
+   await p.context().close();
+ 
+   console.log('— Celular (390 px)');
+-  p = await abre(br, { raiz: RAIZ, w: 390, h: 844 });
++  p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 390, h: 844 });
+   await ir(p, 'coletas/amostras', 900);
+   conf(await p.evaluate(() => !!document.querySelector('.cs-topo [data-act="cs-menu"]') && !document.querySelector('.cs-fer')), 'no celular a barra de cima continua (com o menu) e nada vai para o título');
+   await ir(p, 'relatorios/almox', 1100);
+diff --git a/projeto/tools/testes/t_v0624.js b/projeto/tools/testes/t_v0624.js
+index ece020f..15df1b7 100644
+--- a/projeto/tools/testes/t_v0624.js
++++ b/projeto/tools/testes/t_v0624.js
+@@ -3,7 +3,7 @@ const { chromium, abre } = require('../visual/moderno-v0615/pagina/lib');
+ const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..');
+ let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
+ (async () => { const br = await chromium.launch();
+-  const p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 });
++  const p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 1280, h: 860 }); /* v0.6.86: data fixa (em dezembro o sino também sugere renovar o plano de 2026) */
+   await p.evaluate(async () => {
+     const A = Data.col('sv2_aprov'), h = hojeISO(), me = S.user.id;
+     await Data.col('sv2_users').set('gio', { nome: 'Giovane Sergio da Silva', login: 'giovane', perfil: 'colaborador', ativo: true, superiores: [me] });
+diff --git a/projeto/tools/testes/t_v0633.js b/projeto/tools/testes/t_v0633.js
+index b75c515..f051472 100644
+--- a/projeto/tools/testes/t_v0633.js
++++ b/projeto/tools/testes/t_v0633.js
+@@ -108,6 +108,7 @@ const vertFr = p => p.frames().find(f => /\/(EFCdocs|efcwork\/vertice)\//.test(f
+   console.log('— Preencher a custódia no Vértice de verdade');
+   const cusId = await p.evaluate(() => S.ipDocs.find(d => d.codigo === 'CUS-01').id);
+   await p.click('#gv [data-act="dr-imp"][data-id]:not([data-id="__rotulo"])'); await esp(p, 400);
++  await p.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).length >= 1, null, { timeout: 5000 }).catch(() => {}); /* v0.6.86: espera o pedido (antes 400 ms fixos; oscilava com a máquina carregada) */
+   conf(await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).length === 1), 'o pedido ficou anotado neste aparelho, esperando a resposta');
+   /* o Vértice ainda não tem o modelo: responde sem-documento; o EFCwork leva o original e pede de novo */
+   await p.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('efcwork-dr-pedidos') || '{}')).some(x => x.tent === 1), null, { timeout: 25000 }).then(() => conf(true, 'sem o modelo no Vértice deste aparelho: o EFCwork levou o original e pediu de novo, sozinho'), () => conf(false, 'sem o modelo no Vértice deste aparelho: o EFCwork levou o original e pediu de novo, sozinho'));
+diff --git a/projeto/tools/testes/t_v0636v.js b/projeto/tools/testes/t_v0636v.js
+index 0e09cad..c4e77bc 100644
+--- a/projeto/tools/testes/t_v0636v.js
++++ b/projeto/tools/testes/t_v0636v.js
+@@ -43,7 +43,9 @@ const esp = (p, ms) => p.waitForTimeout(ms);
+   await p.goto(base + '/EFCdocs/'); await esp(p, 3500); /* o Vértice antigo, como está hoje no aparelho de quem já usou */
+   await p.evaluate(() => new Promise((ok, no) => { const q = indexedDB.open('teste-p5', 1); q.onupgradeneeded = () => q.result.createObjectStore('a'); q.onsuccess = () => { const t = q.result.transaction('a', 'readwrite'); t.objectStore('a').put('meu arquivo', 'x'); t.oncomplete = () => ok(); }; q.onerror = no; }));
+   reg = await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname));
+-  conf(reg.indexOf('/EFCdocs/') >= 0, 'antes: o sw.js antigo está instalado em /EFCdocs/ (' + reg.join(', ') + ')');
++  const temVelho = fs.existsSync(path.join(VELHO, 'index.html')); /* v0.6.86: sem o clone do Vértice antigo nesta máquina, as 2 provas que dependem dele são puladas (não é defeito do app) */
++  if (!temVelho) console.log('  pulado  antes: o sw.js antigo em /EFCdocs/ (falta o clone do Vértice v0.6.73 em ' + VELHO + '; use VERTICE_ANTIGO=<pasta>)');
++  else conf(reg.indexOf('/EFCdocs/') >= 0, 'antes: o sw.js antigo está instalado em /EFCdocs/ (' + reg.join(', ') + ')');
+   fase = 2; /* publicado o endereço antigo novo */
+   const navs = []; p.on('framenavigated', f => { if (f === p.mainFrame()) navs.push(f.url().replace(base, '')); });
+   await p.goto(base + '/EFCdocs/?em=cwork#/abrir/p123'); await esp(p, 4000);
+@@ -53,7 +55,8 @@ const esp = (p, ms) => p.waitForTimeout(ms);
+   const ainda = await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('teste-p5', 1); q.onsuccess = () => { const g = q.result.transaction('a').objectStore('a').get('x'); g.onsuccess = () => ok(g.result); }; q.onerror = () => ok(null); }));
+   conf(ainda === 'meu arquivo', 'os arquivos do aparelho continuam (o banco é do site, não da pasta)');
+   const cxs = await p.evaluate(async () => (await caches.keys()).join(','));
+-  conf(/efcdocs-v0\.6\.73/.test(cxs) && cxs.includes('vertice-v' + V_ATUAL), 'o cache antigo e o novo convivem (nenhum apaga o outro) (' + cxs + ')');
++  if (!temVelho) console.log('  pulado  o cache antigo e o novo convivem (falta o clone do Vértice antigo)');
++  else conf(/efcdocs-v0\.6\.73/.test(cxs) && cxs.includes('vertice-v' + V_ATUAL), 'o cache antigo e o novo convivem (nenhum apaga o outro) (' + cxs + ')');
+   navs.length = 0; await p.goto(base + '/EFCdocs/#/arq/abc'); await esp(p, 2500);
+   conf(navs.indexOf('/efcwork/#/vertice') >= 0, 'ícone ou favorito antigo, fora do Cwork: vai para o Cwork, que abre o Vértice em tela inteira (revisor) (' + navs.join(' → ') + ')');
+   await ctx.close();
+diff --git a/projeto/tools/testes/t_v067.js b/projeto/tools/testes/t_v067.js
+index db05c05..9d6ff59 100644
+--- a/projeto/tools/testes/t_v067.js
++++ b/projeto/tools/testes/t_v067.js
+@@ -84,14 +84,14 @@ const fechaTudo = async p => { for (let i = 0; i < 4; i++) { if (await p.$('[dat
+   conf(await p.evaluate(oc => pjSit(pjDe('pc1'), oc) === 'lancada', oc2), 'a data ficou Lançada no calendário do projeto');
+   await fechaTudo(p);
+ 
+-  console.log('Rodízio (legado): remarcar realinha as seguintes:');
++  console.log('Rodízio (legado): remarcar muda só esta data (v0.6.86, pedido do Elias de 05/12):');
+   await p.click('.ag-box[data-id="legado"] .ag-bq'); await esp(p, 500);
+   const ocL = await p.evaluate(() => pjProxima(pjDe('legado')).oc);
+   await p.click('#gv [data-act="pj-rem"]'); await esp(p, 400);
+-  conf(/rodízio → mesclada → rodízio/.test(await p.textContent('#gv')), 'avisa que as seguintes contam da nova data');
++  conf(/Só esta data muda/.test(await p.textContent('#gv')), 'avisa que só esta data muda');
+   await p.evaluate(() => { S.fm.data = addDias(hojeISO(), 3); gvDesenha(true); }); await p.fill('#gv [data-fm="motivo"]', 'Feriado municipal'); await p.click('#gv [data-act="pj-rem-ok"]'); await esp(p, 800);
+   const L = await proj(p, 'legado');
+-  conf(L && L.legado && L.remarcadas[ocL] && (L.realinhos || []).length === 1 && L.realinhos[0].passo === 15, 'o rodízio virou documento, remarcou e realinhou a cada 15 dias');
++  conf(L && L.legado && L.remarcadas[ocL] && !(L.realinhos || []).length && await p.evaluate(oc => pjPendentes(pjDe('legado'), 3).filter(x => x.oc !== oc).every(x => new Date(x.data + 'T12:00:00').getDay() === Number(pjDe('legado').dia)), ocL), 'o rodízio virou documento, remarcou só esta data e as seguintes ficam no dia do projeto');
+   await fechaTudo(p);
+ 
+   console.log('Novo projeto, aviso de repetido, editar e desativar:');
+diff --git a/projeto/tools/testes/t_v0686.js b/projeto/tools/testes/t_v0686.js
+new file mode 100644
+index 0000000..bba952e
+--- /dev/null
++++ b/projeto/tools/testes/t_v0686.js
+@@ -0,0 +1,77 @@
++/* EFCwork · teste da v0.6.86 — sequência de 05/12 (Elias): (1) rodízio dos bebedouros fixo no dia da semana (sem realinho de 15 dias);
++   (2) Relatórios sem "Coletas em aberto"; (4) detalhes da tela de restaurar. ?demo=1
++   Uso: NODE_PATH=$(npm root -g) node tools/testes/t_v0686.js   (EFC_DIST=<pasta> testa outro app, ex.: o no ar, para provar o antes; CEL=1 celular) */
++const { chromium } = require('playwright');
++const path = require('path'), fs = require('fs');
++const RAIZ = path.resolve(__dirname, '..', '..'), DIST = process.env.EFC_DIST ? path.resolve(process.env.EFC_DIST) : path.join(RAIZ, 'dist');
++const URL = 'file://' + path.join(DIST, 'index.html') + '?demo=1', CEL = !!process.env.CEL, TELAS = process.env.TELAS || '';
++let ok = 0, falhas = 0;
++const conf = (c, msg) => { if (c) { ok++; console.log('  ok  ' + msg); } else { falhas++; console.log('  FALHA  ' + msg); } };
++const esp = (p, ms) => p.waitForTimeout(ms || 350);
++const foto = async (p, nome) => { if (TELAS) { fs.mkdirSync(TELAS, { recursive: true }); await p.screenshot({ path: path.join(TELAS, nome + (CEL ? '-cel' : '') + '.png') }); } };
++async function abre(b) {
++  const w = CEL ? 390 : 1280, p = await (await b.newContext({ viewport: { width: w, height: 860 }, hasTouch: CEL, isMobile: CEL })).newPage(); p._er = [];
++  p.on('pageerror', e => p._er.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/gstatic|fonts|net::ERR/.test(m.text())) p._er.push(m.text()); });
++  await p.route(/gstatic|fonts\.g/, r => r.abort());
++  await p.goto(URL); await esp(p, 400);
++  await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
++  await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 700);
++  return p;
++}
++/* O caso do Elias: rodízio quinzenal às terças; um realinho antigo (gravado pela v0.6.85) a cada 15 dias, partindo de uma terça;
++   a coleta foi feita na terça T (como 01/12) e ficou ligada à data do calendário antigo T+1 (quarta). Na v0.6.85 a próxima saía em T+16 (quinta, "dia 17"). */
++const semear = p => p.evaluate(async () => {
++  const C = Data.col.bind(Data), hoje = hojeISO(), velho = '2026-01-01T08:00:00.000Z';
++  let T = addDias(hoje, -4); while (new Date(T + 'T12:00:00').getDay() !== 2) T = addDias(T, -1);
++  for (let i = 1; i <= 4; i++) await C('sv2_bebs').set('t' + i, { codigo: 'B-TESTE ' + i, local: 'Simulador', situacao: 'ativo', descricao: '', criadoEm: velho, criadoPor: 'x', criadoPorNome: 'x' });
++  await C('sv2_analises').set('an1', { tipo: 'AGUA', nome: 'MICROBIOLÓGICA', sigla: 'MIC', lab: 'Aqualab', valor: 85, rev: 0, ativo: true });
++  await C('sv2_aguaproj').set('legado', { legado: true, nome: 'Rodízio dos bebedouros', pontos: ['beb:t1', 'beb:t2', 'beb:t3', 'beb:t4'], porVez: 2, mesclada: true, analiseId: 'an1', analiseIds: ['an1'], lab: '',
++    cadaSemanas: 2, dia: 2, hora: '08:00', inicio: addDias(T, -28), confirmadas: {}, remarcadas: { [addDias(T, -14)]: { data: addDias(T, -14), hora: '09:00', motivo: 'teste antigo', porNome: 'x', ts: velho } }, puladas: {},
++    realinhos: [{ oc: addDias(T, -14), data: addDias(T, -14), passo: 15, modo: 'todas', motivo: 'teste antigo', porNome: 'x', ts: velho }], fixas: [], ativo: true, criadoEm: velho, atualizadoEm: velho });
++  const base = { hora: '08:00', analiseId: 'an1', analiseNome: 'MICROBIOLÓGICA', qtd: 1, coletor: 'Teste', lab: 'Aqualab', envio: '', os: '', resultado: 'CONFORME', obs: '', situacao: 'ativa', valor: 85, agente: [], gravidade: '', criadoEm: velho, criadoPor: 'x', criadoPorNome: 'x', projetoId: 'legado', tipoColeta: 'rodizio' };
++  await C('sv2_aguacol').set('c1', Object.assign({}, base, { data: T, ocorrencia: addDias(T, 1), rodada: 'R1', pontoRef: 'beb:t1', pontoNome: 'B-TESTE 1', bebIds: ['t1'] }));
++  await C('sv2_aguacol').set('c2', Object.assign({}, base, { data: T, ocorrencia: addDias(T, 1), rodada: 'R1', pontoRef: 'beb:t2', pontoNome: 'B-TESTE 2', bebIds: ['t2'] }));
++  await C('sv2_aguacol').set('cA', Object.assign({}, base, { data: addDias(T, -28), ocorrencia: addDias(T, -28), rodada: 'RA', pontoRef: 'beb:t4', pontoNome: 'B-TESTE 4', bebIds: ['t4'] }));
++  await C('sv2_aguacol').set('c0', Object.assign({}, base, { data: addDias(T, -14), ocorrencia: addDias(T, -14), rodada: 'R0', pontoRef: 'beb:t3', pontoNome: 'B-TESTE 3', bebIds: ['t3'] }));
++  return T;
++});
++const dow = iso => new Date(iso + 'T12:00:00').getDay();
++(async () => {
++  const b = await chromium.launch();
++  const p = await abre(b);
++  await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 300);
++  const T = await semear(p); await esp(p, 900);
++  console.log('Rodízio dos bebedouros fixo na terça (caso do Elias, coleta na terça ' + T + '):');
++  const r = await p.evaluate(T => { const L = pjDe('legado'), x = pjProxima(L), l = pjPendentes(L, 4); return { prox: x && x.data, sit: x && x.sit, lista: l.map(y => y.data), atrasadas: l.filter(y => y.sit === 'atrasada').map(y => y.data), fila: typeof afFila === 'function' ? afFila(3).map(it => it.data || it.oc) : [] }; }, T);
++  const somaD = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
++  console.log('    próxima: ' + r.prox + ' (' + ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][dow(r.prox)] + ') · próximas: ' + r.lista.join(', '));
++  conf(r.prox === somaD(T, 14), 'a próxima é a terça duas semanas depois da coleta (' + somaD(T, 14) + '), não a quinta ' + somaD(T, 16));
++  conf(r.lista.length === 4 && r.lista.every(d => dow(d) === 2), 'as 4 próximas caem todas na terça');
++  conf(!r.atrasadas.length, 'a terça da coleta feita não aparece atrasada (a coleta ligada à data antiga a cobre)');
++  conf(r.fila.length && r.fila.every(d => dow(d) === 2), 'Próximas coletas do rodízio (fila) também na terça');
++  /* remarcar: só aquela data */
++  await p.click('.ag-box[data-id="legado"] .ag-bq'); await esp(p, 600);
++  const txtGv = await p.textContent('#gv');
++  conf(!/Realinhado/.test(txtGv), 'o detalhe do projeto não mostra mais "Realinhado"');
++  await foto(p, 'v0686-rodizio-detalhe');
++  const ocL = await p.evaluate(() => pjProxima(pjDe('legado')).oc);
++  await p.click('#gv [data-act="pj-rem"]'); await esp(p, 400);
++  conf(/Só esta data muda/.test(await p.textContent('#gv')), 'Remarcar avisa: só esta data muda');
++  await p.evaluate(() => { S.fm.data = addDias(pjProxima(pjDe('legado')).data, 2); gvDesenha(true); }); await p.fill('#gv [data-fm="motivo"]', 'Sem transporte na terça'); await foto(p, 'v0686-rodizio-remarcar');
++  await p.click('#gv [data-act="pj-rem-ok"]'); await esp(p, 800);
++  const d2 = await p.evaluate(oc => { const L = pjDe('legado'), l = pjPendentes(L, 3); return { n: (L.realinhos || []).length, rem: (L.remarcadas || {})[oc], l: l.map(y => ({ oc: y.oc, data: y.data })) }; }, ocL);
++  conf(d2.rem && d2.n === 1, 'remarcou só esta data e não gravou realinho novo');
++  conf(d2.l[0] && d2.l[0].data === somaD(ocL, 2) && d2.l.slice(1).every(y => dow(y.data) === 2), 'a remarcada fica na quinta; as seguintes continuam na terça');
++  /* domingo no editor */
++  const dias = await p.evaluate(() => typeof PJ_DIAS_UT !== 'undefined' ? PJ_DIAS_UT.slice() : []);
++  conf(dias.indexOf(0) >= 0 && dias.length === 7, 'o "Dia" do projeto vai de segunda a domingo');
++  await p.keyboard.press('Escape'); await esp(p, 300); await p.keyboard.press('Escape'); await esp(p, 300);
++
++  console.log('Relatórios sem "Coletas em aberto":');
++  const txt = await p.evaluate(() => JSON.stringify(typeof AR_PLANO !== 'undefined' ? AR_PLANO : {}) + ' ' + (AREAS.find(a => a.id === 'relatorios') || {}).parcial);
++  conf(!/Coletas em aberto/i.test(txt), 'nenhum texto promete "Coletas em aberto"');
++
++  conf(!p._er.length, 'sem erros no console' + (p._er.length ? ': ' + p._er.slice(0, 2).join(' | ') : ''));
++  await b.close();
++  console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)'); process.exit(falhas ? 1 : 0);
++})();
+diff --git a/projeto/tools/visual/moderno-v0615/pagina/lib.js b/projeto/tools/visual/moderno-v0615/pagina/lib.js
+index ca72b28..8748654 100644
+--- a/projeto/tools/visual/moderno-v0615/pagina/lib.js
++++ b/projeto/tools/visual/moderno-v0615/pagina/lib.js
+@@ -58,6 +58,7 @@ async function abre(br, o) {
+   await fontes(ctx);
+   const p = await ctx.newPage(); p._er = [];
+   p.on('pageerror', e => p._er.push(String(e).slice(0, 300)));
++  if (o.relogio) await p.clock.install({ time: new Date(o.relogio) }); /* v0.6.86: teste com data fixa (não envelhece) */
+   await p.goto(o.url ? o.url + '?demo=1' : 'file://' + path.join(o.raiz, o.arq || 'dist/index.html') + '?demo=1'); /* v0.6.22: o.url para abrir por um servidor (janelas no mesmo endereço) */ await p.waitForTimeout(700);
+   if (await p.$('#en-senha2')) {
+     await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
+diff --git a/projeto/tools/visual/v0756/cap.js b/projeto/tools/visual/v0756/cap.js
+new file mode 100644
+index 0000000..65a58c7
+--- /dev/null
++++ b/projeto/tools/visual/v0756/cap.js
+@@ -0,0 +1,47 @@
++/* Fotos da página de aprovação da v0.6.86 (ITENS 756 a 761): HOJE (o app no ar) e PROPOSTA (a nova), com o caso do Elias
++   (rodízio quinzenal às terças, coleta na terça 01/12, realinho antigo de 15 dias). Uso: node cap.js <dist> <saida> <prefixo> */
++const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
++const [DIST, OUT, PRE] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
++const esp = (p, ms) => p.waitForTimeout(ms || 400);
++const semear = p => p.evaluate(async () => {
++  const C = Data.col.bind(Data), hoje = hojeISO(), velho = '2026-01-01T08:00:00.000Z';
++  let T = addDias(hoje, -4); while (new Date(T + 'T12:00:00').getDay() !== 2) T = addDias(T, -1);
++  const nomes = ['BR 01 · Packing', 'BR 02 · Refeitório', 'BR 03 · Oficina', 'BR 04 · Escritório'];
++  for (let i = 1; i <= 4; i++) await C('sv2_bebs').set('t' + i, { codigo: 'BR 0' + i, local: nomes[i - 1].split(' · ')[1], situacao: 'ativo', descricao: '', criadoEm: velho, criadoPor: 'x', criadoPorNome: 'x' });
++  await C('sv2_analises').set('an1', { tipo: 'AGUA', nome: 'MICROBIOLÓGICA', sigla: 'MIC', lab: 'Laboratório de teste', valor: 85, rev: 0, ativo: true });
++  await C('sv2_aguaproj').set('legado', { legado: true, nome: 'Rodízio dos bebedouros', pontos: ['beb:t1', 'beb:t2', 'beb:t3', 'beb:t4'], porVez: 2, mesclada: true, analiseId: 'an1', analiseIds: ['an1'], lab: '',
++    cadaSemanas: 2, dia: 2, hora: '08:00', inicio: addDias(T, -28), confirmadas: {}, remarcadas: { [addDias(T, -14)]: { data: addDias(T, -14), hora: '09:00', motivo: 'sem transporte', porNome: 'Teste', ts: velho } }, puladas: {},
++    realinhos: [{ oc: addDias(T, -14), data: addDias(T, -14), passo: 15, modo: 'todas', motivo: 'sem transporte', porNome: 'Teste', ts: velho }], fixas: [], ativo: true, criadoEm: velho, atualizadoEm: velho });
++  const base = { hora: '08:00', analiseId: 'an1', analiseNome: 'MICROBIOLÓGICA', qtd: 1, coletor: 'Teste', lab: 'Laboratório de teste', envio: '', os: '', resultado: 'CONFORME', obs: '', situacao: 'ativa', valor: 85, agente: [], gravidade: '', criadoEm: velho, criadoPor: 'x', criadoPorNome: 'x', projetoId: 'legado', tipoColeta: 'rodizio' };
++  const add = (id, d, oc, b) => C('sv2_aguacol').set(id, Object.assign({}, base, { data: d, ocorrencia: oc, rodada: 'R', pontoRef: 'beb:' + b, pontoNome: 'BR 0' + b.slice(1), bebIds: [b], laudoEm: addDias(d, 5) }));
++  await add('cA', addDias(T, -28), addDias(T, -28), 't3'); await add('cB', addDias(T, -28), addDias(T, -28), 't4');
++  await add('c0', addDias(T, -14), addDias(T, -14), 't1'); await add('c0b', addDias(T, -14), addDias(T, -14), 't2');
++  await add('c1', T, addDias(T, 1), 't3'); await add('c2', T, addDias(T, 1), 't4');
++});
++(async () => {
++  const b = await chromium.launch();
++  for (const [vp, w, h] of [['cel', 390, 844], ['pc', 1280, 820]]) {
++    const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: vp === 'cel', isMobile: vp === 'cel', deviceScaleFactor: vp === 'cel' ? 2 : 1 });
++    const p = await ctx.newPage(); await p.route(/gstatic|fonts\.g/, r => r.abort());
++    await p.goto('file://' + path.resolve(DIST, 'index.html') + '?demo=1'); await esp(p, 500);
++    await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
++    await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 800);
++    await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 400); await semear(p); await esp(p, 1000);
++    const caixa = await p.$('.ag-box[data-id="legado"]'); if (caixa) await caixa.screenshot({ path: path.join(OUT, PRE + '-caixa-' + vp + '.png') });
++    await p.click('.ag-box[data-id="legado"] .ag-bq'); await esp(p, 700);
++    await p.screenshot({ path: path.join(OUT, PRE + '-projeto-' + vp + '.png') });
++    const fila = await p.$('#gv .af-l'); if (fila) { await fila.scrollIntoViewIfNeeded(); await esp(p, 300); await p.screenshot({ path: path.join(OUT, PRE + '-fila-' + vp + '.png') }); }
++    if (await p.$('#gv [data-act="pj-rem"]')) { await p.click('#gv [data-act="pj-rem"]'); await esp(p, 600); await p.fill('#gv [data-fm="motivo"]', 'Sem transporte na terça'); await esp(p, 200); await p.screenshot({ path: path.join(OUT, PRE + '-remarcar-' + vp + '.png') }); }
++    await p.evaluate(() => { if (S.fm) lcFim(); if (S.gv) gvFecharSo(); }); await esp(p, 500);
++    if (await p.$('.ag-box[data-id="legado"] .ag-bq')) { await p.click('.ag-box[data-id="legado"] .ag-bq'); await esp(p, 600); }
++    if (await p.$('#gv [data-act="pj-ed"]')) { await p.click('#gv [data-act="pj-ed"]'); await esp(p, 700);
++      const alvo = await p.$('#gv [data-dd="pj:dia"] .dd-b'); if (alvo) { await alvo.scrollIntoViewIfNeeded(); await alvo.click(); await esp(p, 500); }
++      const ul = await p.$('#gv [data-dd="pj:dia"] .dd-l'); if (ul && vp === 'cel') { await p.evaluate(u => { u.scrollTop = u.scrollHeight; }, ul); await esp(p, 300); await ul.screenshot({ path: path.join(OUT, PRE + '-dialista-cel.png') }); }
++      await p.screenshot({ path: path.join(OUT, PRE + '-dia-' + vp + '.png') }); }
++    await p.evaluate(() => { if (S.fm) lcFim(); if (S.gv) gvFecharSo(); }); await esp(p, 500);
++    await p.evaluate(() => { location.hash = '#/inicio'; }); await esp(p, 800);
++    const li = await p.$('.ini-li[href="#/relatorios"]'); if (li) { await li.scrollIntoViewIfNeeded(); await esp(p, 200); await li.screenshot({ path: path.join(OUT, PRE + '-relat-' + vp + '.png') }); }
++    await ctx.close();
++  }
++  await b.close();
++})();
+diff --git a/projeto/tools/visual/v0756/cap2.js b/projeto/tools/visual/v0756/cap2.js
+new file mode 100644
+index 0000000..7bf05d1
+--- /dev/null
++++ b/projeto/tools/visual/v0756/cap2.js
+@@ -0,0 +1,18 @@
++/* Fotos extras: lista do Dia aberta até o Domingo, e Início › Áreas (linha de Relatórios). Uso: node cap2.js <dist> <saida> <prefixo> */
++const { chromium } = require('playwright'); const path = require('path');
++const [DIST, OUT, PRE] = process.argv.slice(2); const esp = (p, ms) => p.waitForTimeout(ms || 400);
++(async () => {
++  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
++  const p = await ctx.newPage(); await p.route(/gstatic|fonts\.g/, r => r.abort());
++  await p.goto('file://' + path.resolve(DIST, 'index.html') + '?demo=1'); await esp(p, 500);
++  await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
++  await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 800);
++  await p.evaluate(() => { location.hash = '#/inicio'; }); await esp(p, 900);
++  const li = await p.$('a.ini-li[href="#/relatorios"]'); if (li) { await li.scrollIntoViewIfNeeded(); await esp(p, 300); await li.screenshot({ path: path.join(OUT, PRE + '-relat-cel.png') }); } else console.log('sem a linha de Relatórios');
++  await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 900);
++  const nv = await p.$('.ag-novo'); if (nv) { await nv.click(); await esp(p, 700);
++    const bt = await p.$('#gv [data-dd="pj:dia"] .dd-b'); await bt.scrollIntoViewIfNeeded(); await bt.click(); await esp(p, 500);
++    const ul = await p.$('#gv [data-dd="pj:dia"] .dd-l'); await p.evaluate(u => { u.scrollTop = u.scrollHeight; const l = u.lastElementChild; if (l) l.scrollIntoView({ block: 'end' }); }, ul); await esp(p, 300);
++    await ul.screenshot({ path: path.join(OUT, PRE + '-dialista-cel.png') }); }
++  await b.close();
++})();
+diff --git a/projeto/tools/visual/v0756/monta.py b/projeto/tools/visual/v0756/monta.py
+new file mode 100644
+index 0000000..7914def
+--- /dev/null
++++ b/projeto/tools/visual/v0756/monta.py
+@@ -0,0 +1,101 @@
++# Página de aprovação da Cwork v0.6.86 (ITENS 756 a 761): sequência de 05/12. Fotos do app de verdade (cap.js: HOJE = no ar, PROPOSTA = nova).
++# Uso: python3 -I monta.py <pasta fotos> <rapidez antes.json> <rapidez nova.json> <saida.html>
++import base64, io, sys, html, json
++from PIL import Image, ImageDraw, ImageFont
++F, RA, RN, OUT = sys.argv[1:5]
++FONTE = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
++
++def faixa(im, txt, larg):
++    im = im.convert('RGB'); im.thumbnail((larg, 4000)); w, h = im.size; fh = max(30, w // 14)
++    o = Image.new('RGB', (w, h + fh), (31, 29, 24)); o.paste(im, (0, fh)); d = ImageDraw.Draw(o)
++    f = ImageFont.truetype(FONTE, int(fh * .5)); tw = d.textlength(txt, font=f); d.text(((w - tw) / 2, fh * .22), txt, fill=(201, 162, 39), font=f)
++    return o
++def foto(nome, txt, larg=480):
++    im = faixa(Image.open('%s/%s.png' % (F, nome)), txt, larg); b = io.BytesIO(); im.save(b, 'WEBP', quality=80)
++    return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
++def anim(pares, larg=480, ms=1600):
++    fr = [faixa(Image.open('%s/%s.png' % (F, n)), t, larg) for n, t in pares]; W = max(x.size[0] for x in fr); H = max(x.size[1] for x in fr)
++    fr = [(lambda c: (c.paste(x, (0, 0)), c)[1])(Image.new('RGB', (W, H), (251, 249, 244))) for x in fr]
++    b = io.BytesIO(); fr[0].save(b, 'WEBP', save_all=True, append_images=fr[1:], duration=ms, loop=0, quality=75, method=4)
++    return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
++def fig(src, leg, cls=''):
++    return '<figure class="%s"><img src="%s" alt="" onclick="amplia(this)"><small>%s</small></figure>' % (cls, src, html.escape(leg))
++def par(n, leg, larg=480, cls=''):
++    return fig(foto('hoje-' + n, 'HOJE', larg), 'HOJE · ' + leg, cls) + fig(foto('nova-' + n, 'PROPOSTA', larg), 'PROPOSTA · ' + leg, cls)
++
++def ms(arq, nome, lento):
++    d = json.load(open(arq)); x = [a for a in d['acoes'] if a['nome'] == nome and a['lento'] == lento][0]; return x['mediana']
++lin = ''
++for nome, rot in [('abrir a ficha de uma programação', 'Abrir a ficha de uma programação'), ('abrir o formulário "Coletado"', 'Abrir o formulário Coletado'), ('abrir Coletas › Programação (600)', 'Abrir Coletas › Programação (a lista)'), ('abrir Coletas › Amostras (1.500)', 'Abrir Coletas › Amostras (a lista)'), ('abrir a ficha de uma amostra', 'Abrir a ficha de uma amostra')]:
++    lin += '<tr><td>%s</td><td>%s ms</td><td><b>%s ms</b></td></tr>' % (html.escape(rot), round(ms(RA, nome, 4)), round(ms(RN, nome, 4)))
++tab = '<table class="tb"><thead><tr><th>Celular 4 vezes mais lento (meta das duas primeiras: 300 ms)</th><th>HOJE</th><th>PROPOSTA</th></tr></thead><tbody>' + lin + '</tbody></table>'
++
++c756 = ('<div class="g4">' + par('caixa-cel', 'Coletas › Água, a caixa do rodízio') + par('projeto-cel', 'o projeto aberto (calendário)') + '</div>'
++        '<p class="ex">O caso montado igual ao seu: rodízio quinzenal às terças, coleta feita na terça 01/12 e uma remarcação antiga que contava de 15 em 15 dias. '
++        'HOJE a próxima sai na quinta 17/12; na PROPOSTA, na terça 15/12, e as seguintes 29/12, 12/01... sempre terça. O dia 2 em verde é a coleta de 01/12, que já tinha ficado ligada à data antiga: o passado fica como estava.</p>'
++        '<div class="g4">' + par('projeto-pc', 'no PC', 900, 'pc') + '</div>')
++c757 = '<div class="g4">' + par('remarcar-cel', 'Remarcar a coleta') + '</div>'
++c758 = '<div class="g4">' + par('dialista-cel', 'Editar projeto › Dia') + '</div>'
++c759 = ('<table class="tb"><thead><tr><th></th><th>Texto</th></tr></thead><tbody>'
++        '<tr><td>HOJE</td><td>o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui; <b>Coletas em aberto vem depois</b></td></tr>'
++        '<tr><td>PROPOSTA</td><td>o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui</td></tr></tbody></table>'
++        '<p class="ex">A lista "O que vem aqui" da tela de Relatórios em construção também deixa de citar Coletas em aberto.</p>')
++c760 = tab + '<p class="ex">Medido com 150 talhões, 600 programações e 1.500 amostras inventadas, no celular simulado 4 vezes mais lento (como um celular simples). Nada muda na tela: a ordem das listas é a mesma.</p>'
++c761 = ('<table class="tb"><thead><tr><th>Teste</th><th>Por que falhava</th><th>Conserto</th></tr></thead><tbody>'
++        '<tr><td>t_v047</td><td>contava que hoje é antes de 1º de dezembro</td><td>data fixa: 12/11/2026</td></tr>'
++        '<tr><td>t_v0621</td><td>esperava "Novembro de 2026" como mês atual</td><td>data fixa: 20/11/2026</td></tr>'
++        '<tr><td>t_v0624</td><td>em dezembro o sino também sugere renovar o plano de 2026 (9 avisos, não 8)</td><td>data fixa: 20/11/2026</td></tr>'
++        '<tr><td>t_v0636v</td><td>precisa de uma cópia do Vértice antigo que não existe nesta máquina</td><td>as 2 provas que dependem dela são puladas, com aviso</td></tr>'
++        '<tr><td>t_v067</td><td>conferia o realinho de 15 dias, que o ITEM 756 tira</td><td>confere o novo: remarcar muda só aquela data</td></tr>'
++        '<tr><td>t_v0633</td><td>esperava 0,4 s fixos; com o computador carregado às vezes não dava</td><td>espera até o pedido aparecer</td></tr></tbody></table>')
++
++ITENS = [
++    (756, 'ap', 'Rodízio dos bebedouros sempre no dia do projeto', 'O calendário segue só o Dia da semana, o Repete (semanal, quinzenal, mensal...) e o "A partir de" do projeto. Coleta feita em outro dia não muda o calendário. Decisão sua (questionário): o app passa a ignorar os realinhos já gravados (nada é apagado). Se havia uma data já confirmada no calendário antigo, ela volta para a terça e pede confirmação de novo. A contagem das terças parte do "A partir de"; se a terça certa for a outra semana, mude o "A partir de" em Editar.', c756, 0),
++    (757, 'ap', 'Remarcar muda só aquela data', 'Para a logística (enviar antes ou depois, transporte): a coleta remarcada vai para o dia escolhido e as próximas continuam no dia do projeto. Os botões "Mudar todas" e "Só as automáticas" saem, porque não existe mais realinhar.', c757, 0),
++    (758, 'ap', 'Domingo no Dia do projeto', 'Pedido seu: de segunda a domingo. Hoje a lista vai de segunda a sábado.', c758, 0),
++    (759, 'ap', 'Tirar o texto de Coletas em aberto', 'Você cancelou Relatórios › Coletas em aberto; os textos param de prometer essa aba.', c759, 0),
++    (760, 'ap', 'Rapidez: ficha da programação e formulário Coletado', 'O app comparava nomes criando um "comparador de português" novo a cada comparação, e conferia as 1.500 amostras para cada uma das 600 programações. Agora usa um comparador só e lê as amostras uma vez. Vale para todas as tabelas que ordenam por nome.', c760, 0),
++    (761, 'ap', 'Os 6 testes antigos consertados', 'Sua regra de 05/12: teste que envelheceu é consertado. Nada muda no app. Todos passam agora.', c761, 0),
++]
++
++def item(n, tipo, tit, txt, corpo, nop):
++    if tipo == 'esc':
++        bts = ''.join('<button type="button" onclick="marca(%d,\'OPÇÃO %d\',this)">OPÇÃO %d</button>' % (n, k, k) for k in range(1, nop + 1)) + '<button type="button" class="rp" onclick="marca(%d,\'Nenhuma\',this)">Nenhuma</button>' % n
++    else:
++        bts = '<button type="button" class="ap" onclick="marca(%d,\'Aprovado\',this)">Aprovado</button><button type="button" class="rp" onclick="marca(%d,\'Reprovado\',this)">Reprovado</button>' % (n, n)
++    return ('<section class="it" data-n="%d"><div class="num">ITEM %d</div><h2>%s</h2><p class="ex">%s</p>%s'
++            '<div class="res">%s</div><p class="esc" id="e%d"></p><textarea id="c%d" placeholder="Comentário (opcional)" oninput="mostra()"></textarea></section>') % (n, n, html.escape(tit), html.escape(txt), corpo, bts, n, n)
++
++pag = '''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
++<title>Cwork v0.6.86 · aprovação</title><style>
++:root{--f:#fbf9f4;--c:#fff;--t:#1f1d18;--s:#6b6558;--b:#e4ded1;--ok:#2e7d4f;--no:#b3261e;--o:#a8841c}
++*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
++main{max-width:980px;margin:0 auto;padding:20px 14px 60px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--s);margin:0 0 8px}
++.it{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:16px;margin:0 0 18px}.num{font-size:30px;color:var(--o);font-weight:800;letter-spacing:.5px}h2{font-size:19px;margin:2px 0 4px}.ex{margin:0 0 12px;color:var(--s)}
++.op{border-top:1px solid var(--b);padding:12px 0 4px}.opn{font-size:26px;font-weight:800;color:var(--t);letter-spacing:.5px}.op h3{margin:0 0 2px;font-size:17px}.op p{margin:0 0 10px;color:var(--s)}
++.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.g4 figure.pc{grid-column:span 2}
++@media(max-width:700px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
++figure{margin:0}figure img{width:100%;border:1px solid var(--b);border-radius:6px;display:block;cursor:zoom-in}figure small{display:block;color:var(--s);margin-top:4px;font-size:13px}
++.res{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}.res button{flex:1 1 120px;height:48px;border-radius:8px;border:1px solid var(--b);background:var(--f);font:700 16px system-ui;cursor:pointer;color:var(--t)}
++.res button.on{background:var(--ok);color:#fff;border-color:var(--ok)}.res button.rp.on{background:var(--no);border-color:var(--no)}
++.esc{margin:0 0 8px;font-weight:700;color:var(--ok);min-height:1.2em}
++textarea{width:100%;min-height:48px;border:1px solid var(--b);border-radius:8px;padding:10px;font:15px system-ui;background:var(--f)}
++.fim{position:sticky;bottom:0;background:var(--f);padding:12px 0}.fim button{width:100%;height:50px;border:0;border-radius:8px;background:var(--o);color:#fff;font:700 17px system-ui;cursor:pointer}
++pre{white-space:pre-wrap;background:var(--c);border:1px solid var(--b);border-radius:8px;padding:12px;font-size:14px}
++.ref{font-size:14px;color:var(--s);background:var(--c);border:1px solid var(--b);border-radius:8px;padding:10px 12px;margin:0 0 18px}.ref b{color:var(--t)}
++#zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:10px;z-index:9}#zoom img{max-width:100%;max-height:100%;border-radius:6px}
++.tb{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}.tb th,.tb td{border:1px solid var(--b);padding:8px;text-align:left;vertical-align:top}.tb th{background:var(--f)}</style></head><body><main><h1>Cwork v0.6.86 · a sequência de 05/12</h1>
++<p class="sub">Rodízio nas terças, texto de Coletas em aberto, rapidez e testes. Fotos do app de verdade (HOJE = Cwork v0.6.85 no ar; PROPOSTA = v0.6.86), com dados inventados. <b>Nada foi publicado.</b> O ITEM 756 mexe em datas: pela sua escolha, só vai ao ar depois do revisor novo (depois de 10/12), a menos que você diga outra coisa. Toque numa imagem para ampliar.</p>
++<div class="ref"><b>Os 5 detalhes da tela de restaurar</b> (senha cinza, Continuar e Cancelar, caixinhas claras, "Baixar a lista" e "Concluir", ícone do Restaurar) <b>já estavam feitos</b>: você aprovou na v0.6.62 (ITENS 408 a 412) e o teste daquela versão passa nos 36 pontos. A linha da lista era antiga; ela sai. Nada a aprovar.</div>
++''' + ''.join(item(*x) for x in ITENS) + '''
++<div class="fim"><button type="button" onclick="copia()">Copiar respostas</button></div><pre id="txt"></pre></main>
++<div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
++<script>
++const R={};function marca(n,v,b){R[n]=v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('e'+n).textContent='Sua resposta: '+v;mostra();}
++function texto(){return 'Respostas · Cwork v0.6.86 (ITENS 756 a 761)\\n'+[...document.querySelectorAll('.it')].map(s=>{const n=s.dataset.n,c=document.getElementById('c'+n).value.trim();return 'ITEM '+n+': '+(R[n]||'sem resposta')+(c?' · '+c:'');}).join('\\n');}
++function mostra(){document.getElementById('txt').textContent=texto();}
++function copia(){const t=texto();mostra();const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{},fb);else fb();}
++function amplia(i){const z=document.getElementById('zoom');z.querySelector('img').src=i.src;z.style.display='flex';}
++document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoom').style.display='none';});mostra();
++</script></body></html>'''
++open(OUT, 'w').write(pag); print('página', OUT, len(pag) // 1024, 'KB')

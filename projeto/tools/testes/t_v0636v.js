@@ -43,7 +43,9 @@ const esp = (p, ms) => p.waitForTimeout(ms);
   await p.goto(base + '/EFCdocs/'); await esp(p, 3500); /* o Vértice antigo, como está hoje no aparelho de quem já usou */
   await p.evaluate(() => new Promise((ok, no) => { const q = indexedDB.open('teste-p5', 1); q.onupgradeneeded = () => q.result.createObjectStore('a'); q.onsuccess = () => { const t = q.result.transaction('a', 'readwrite'); t.objectStore('a').put('meu arquivo', 'x'); t.oncomplete = () => ok(); }; q.onerror = no; }));
   reg = await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname));
-  conf(reg.indexOf('/EFCdocs/') >= 0, 'antes: o sw.js antigo está instalado em /EFCdocs/ (' + reg.join(', ') + ')');
+  const temVelho = fs.existsSync(path.join(VELHO, 'index.html')); /* v0.6.86: sem o clone do Vértice antigo nesta máquina, as 2 provas que dependem dele são puladas (não é defeito do app) */
+  if (!temVelho) console.log('  pulado  antes: o sw.js antigo em /EFCdocs/ (falta o clone do Vértice v0.6.73 em ' + VELHO + '; use VERTICE_ANTIGO=<pasta>)');
+  else conf(reg.indexOf('/EFCdocs/') >= 0, 'antes: o sw.js antigo está instalado em /EFCdocs/ (' + reg.join(', ') + ')');
   fase = 2; /* publicado o endereço antigo novo */
   const navs = []; p.on('framenavigated', f => { if (f === p.mainFrame()) navs.push(f.url().replace(base, '')); });
   await p.goto(base + '/EFCdocs/?em=cwork#/abrir/p123'); await esp(p, 4000);
@@ -53,7 +55,8 @@ const esp = (p, ms) => p.waitForTimeout(ms);
   const ainda = await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('teste-p5', 1); q.onsuccess = () => { const g = q.result.transaction('a').objectStore('a').get('x'); g.onsuccess = () => ok(g.result); }; q.onerror = () => ok(null); }));
   conf(ainda === 'meu arquivo', 'os arquivos do aparelho continuam (o banco é do site, não da pasta)');
   const cxs = await p.evaluate(async () => (await caches.keys()).join(','));
-  conf(/efcdocs-v0\.6\.73/.test(cxs) && cxs.includes('vertice-v' + V_ATUAL), 'o cache antigo e o novo convivem (nenhum apaga o outro) (' + cxs + ')');
+  if (!temVelho) console.log('  pulado  o cache antigo e o novo convivem (falta o clone do Vértice antigo)');
+  else conf(/efcdocs-v0\.6\.73/.test(cxs) && cxs.includes('vertice-v' + V_ATUAL), 'o cache antigo e o novo convivem (nenhum apaga o outro) (' + cxs + ')');
   navs.length = 0; await p.goto(base + '/EFCdocs/#/arq/abc'); await esp(p, 2500);
   conf(navs.indexOf('/efcwork/#/vertice') >= 0, 'ícone ou favorito antigo, fora do Cwork: vai para o Cwork, que abre o Vértice em tela inteira (revisor) (' + navs.join(' → ') + ')');
   await ctx.close();

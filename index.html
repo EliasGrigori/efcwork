@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-lJsakdFFVkOz1HySXCAnrxqWSBu4YuZ4dD6Fi3ecDGY=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-fjYN7plRjxC66LTVpVyNaLp5WWeO7JR3xydvXcahPss=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -3001,7 +3001,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.85';
+const VERSAO = '0.6.86';
+/* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+   (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
+const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
 const APP_NOME = 'EFCwork';
 const APP_APELIDO = 'Cwork Quality';
 const APP_FAMILIA = 'EFClaudian';
@@ -3492,7 +3495,7 @@ const AREAS = [
   { id: 'documentos', nome: 'Documentos', ic: 'doc', versao: 'v0.5', parcial: 'documentos, caixas d’água, histórico e impressos prontos aqui; o relatório fica em Relatórios › Documentos', abas: [{ id: 'documentos', nome: 'Documentos' }, { id: 'caixas', nome: 'Caixas d’água' }, { id: 'historico', nome: 'Histórico' }, { id: 'impressos', nome: 'Impressos' }] },
   { id: 'almox', nome: 'Almoxarifado', ic: 'caixa', versao: 'v0.3', parcial: 'consultar e lançar prontos aqui; cadastro de material, kits, fotos e inventário seguem no EFClaudian', abas: [{ id: 'painel', nome: 'Painel' }, { id: 'materiais', nome: 'Materiais' }, { id: 'movimentacoes', nome: 'Movimentações' }, { id: 'solicitacoes', nome: 'Solicitações' }, { id: 'equipamentos', nome: 'Equipamentos' }, { id: 'contagem', nome: 'Contagem', oculta: true, pai: () => typeof cgDoEq === 'function' && cgDoEq() ? 'equipamentos' : 'materiais' }, { id: 'calibracao', nome: 'Calibração', oculta: true, pai: 'equipamentos' }] },
   { id: 'qualidade', nome: 'Qualidade', ic: 'escudo', versao: 'v0.7', parcial: 'Não conformidades, Análise de problemas, Treinamentos, Conversas e Bugs e sugestões prontos aqui (a Semana está em Relatórios)', abas: [{ id: 'nc', nome: 'Não conformidades' }, { id: 'analise', nome: 'Análise de problemas' }, { id: 'treinos', nome: 'Treinamentos' }, { id: 'bugs', nome: 'Bugs e sugestões' }] },
-  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui; Coletas em aberto vem depois', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe()); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
+  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe()); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
   { id: 'adm', nome: 'Administração', ic: 'eng', rodape: true, abas: [{ id: 'empresa', nome: 'Empresa' }, { id: 'pessoas', nome: 'Pessoas', get negada() { return !!S.user && !pesVe(); } }, { id: 'perfil', nome: 'Meu perfil' }, { id: 'backup', nome: 'Backup', get negada() { return !isPrincipal(S.user); } }, { id: 'atividade', nome: 'Atividade', get negada() { return !isPrincipal(S.user); } }, { id: 'sobre', nome: 'Sobre' }] }
 ];
 const csArea = id => AREAS.find(a => a.id === id) || AREAS[0];
@@ -4058,7 +4061,7 @@ function tbFiltrar(cfg, o) {
   if (pal.length) l = l.filter(r => { const t = tbNorm(cfg.busca ? cfg.busca(r) : cfg.cols.map(c => c.v(r)).join(' ')); return pal.every(p => t.indexOf(p) >= 0); });
   if (st.ordem && !o.semOrdem) {
     const c = cfg.cols.find(x => x.k === st.ordem.k);
-    if (c) { const s = st.ordem.dir === 'desc' ? -1 : 1; l = l.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); if (typeof x === 'number' && typeof y === 'number') return (x - y) * s; return String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'pt-BR', { numeric: true }) * s; }); }
+    if (c) { const s = st.ordem.dir === 'desc' ? -1 : 1; l = l.slice().sort((a, b) => { const x = c.v(a), y = c.v(b); if (typeof x === 'number' && typeof y === 'number') return (x - y) * s; return TXT_COL.compare(String(x == null ? '' : x), String(y == null ? '' : y)) * s; /* v0.6.86 */ }); }
   }
   /* v0.5 (pedido de 09/11 18:25): grupos separados (ex.: Formulários e Regulatórios); a ordem escolhida vale dentro de cada grupo */
   if (cfg.grupos && !o.semOrdem) { const ord = cfg.grupos.ordem.map(x => x[0]), gi = r => { const i = ord.indexOf(cfg.grupos.v(r)); return i < 0 ? ord.length : i; }; l = l.slice().sort((a, b) => gi(a) - gi(b)); }
@@ -6947,7 +6950,7 @@ function coTabAmostras() {
       { k: 'val', rot: 'Valor', tipo: 'num', v: c => Number(c.valor) || 0, html: c => esc(brl(c.valor)), total: 'soma', fmtTotal: brl },
       { k: 'sit', rot: 'Situação', v: c => coSit(c).txt, html: c => { const s = coSit(c); return alPill(s.txt, s.cor); } }] });
 }
-const cmpTxt = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true });
+const cmpTxt = (a, b) => TXT_COL.compare(String(a || ''), String(b || '')); /* v0.6.86: comparador único (base.js) */
 function coRemessas() {
   const g = {}; coAtivas().forEach(c => { const k = coLoteK(c); if (k) (g[k] = g[k] || []).push(c); });
   return Object.keys(g).map(k => { const l = g[k], c0 = l[0], os = Array.from(new Set(l.map(c => c.os).filter(Boolean))), lau = l.filter(c => c.laudo).length, at = l.some(c => coLaudoSit(c) === 'Atrasado');
@@ -7360,7 +7363,8 @@ const pjDow = iso => new Date(iso + 'T12:00:00').getDay();
 function pjPrimeira(p) { let d = p.inicio || hojeISO(); for (let i = 0; i < 7 && pjDow(d) !== Number(p.dia); i++) d = addDias(d, 1); return d; }
 const pjPasso = p => 7 * Math.max(1, Number(p.cadaSemanas) || 1);
 function pjOcsBase(p, ate) { const out = []; let d = pjPrimeira(p); while (d <= ate && out.length < 600) { out.push(d); d = addDias(d, pjPasso(p)); } return out; }
-function pjOcs(p, ate) {
+/* calendário antigo (até a v0.6.85): realinhos e "fixas". Agora só serve para o PASSADO de um projeto que já foi realinhado. */
+function pjOcsAntigo(p, ate) {
   let l = pjOcsBase(p, ate); const ger = new Set(); let passo = pjPasso(p);
   (p.realinhos || []).forEach(r => {
     const k = l.filter(d => d <= r.oc || pjLancadas(p, d).length || (p.puladas || {})[d]);
@@ -7371,6 +7375,23 @@ function pjOcs(p, ate) {
     const perto = l.filter(d => ger.has(d) && d !== f && Math.abs(agDif(d, pjEfetiva(p, f).data)) < passo / 2).sort((a, b) => Math.abs(agDif(a, pjEfetiva(p, f).data)) - Math.abs(agDif(b, pjEfetiva(p, f).data)))[0];
     if (perto) l = l.filter(d => d !== perto);
     if (f <= ate && l.indexOf(f) < 0) l.push(f);
+  });
+  return l;
+}
+/* v0.6.86 (Elias, 05/12: "fixada para sempre nas terças"): o calendário segue SÓ o dia da semana, a frequência e o "A partir de" do projeto.
+   Remarcar muda só aquela data (a logística: enviar antes ou depois). Os realinhos antigos (até a v0.6.85; no rodízio contavam de 15 em 15
+   dias e tiravam a coleta da terça) ficam guardados no projeto: valem só para o PASSADO (o que o Elias já viu); de hoje em diante, o dia fixo.
+   Uma coleta já lançada (ou "não houve") fora do calendário ocupa a data do calendário mais perto (menos de meio passo),
+   para essa data não aparecer pendente nem atrasada. */
+function pjOcs(p, ate) {
+  const velho = (p.realinhos || []).length || (p.fixas || []).length, hoje = hojeISO();
+  const antes = velho ? pjOcsAntigo(p, ate).filter(d => d < hoje) : [], cal = pjOcsBase(p, ate).filter(d => !velho || d >= hoje);
+  const passo = pjPasso(p), l = antes.concat(cal), usada = new Set();
+  const feitas = new Set(agAtivas().filter(c => c.projetoId === p.id && c.ocorrencia).map(c => c.ocorrencia).concat(Object.keys(p.puladas || {})));
+  Array.from(feitas).filter(e => e <= ate && cal.indexOf(e) < 0).sort().forEach(e => {
+    const d = cal.filter(x => !usada.has(x) && !feitas.has(x) && Math.abs(agDif(x, e)) < passo / 2).sort((x, y) => Math.abs(agDif(x, e)) - Math.abs(agDif(y, e)))[0];
+    if (d) { usada.add(d); l.splice(l.indexOf(d), 1); }
+    if (l.indexOf(e) < 0) l.push(e);
   });
   return l.sort((a, b) => pjEfetiva(p, a).data.localeCompare(pjEfetiva(p, b).data) || a.localeCompare(b));
 }
@@ -8010,12 +8031,10 @@ document.addEventListener('change', e => { const t = e.target; if (t && t.getAtt
    - várias análises no mesmo projeto (analiseIds[]; analiseId = a primeira, para o EFClaudian); ao lançar, uma coleta por ponto e por análise. */
 const PJ_TIPOS = [['bebedouro', 'Bebedouros'], ['caixa', 'Caixas d’água'], ['tratamento', 'Tratamento'], ['reservatorio', 'Açudes e reservatórios'], ['bacia', 'Bacias'], ['poco', 'Poços'], ['outro', 'Outros']];
 const PJ_FREQ = [[1, 'Toda semana'], [2, 'Quinzenal (a cada 2 semanas)'], [3, 'A cada 3 semanas'], [4, 'Mensal (a cada 4 semanas)'], [6, 'A cada 6 semanas'], [8, 'Bimestral (a cada 8 semanas)'], [13, 'Trimestral (a cada 13 semanas)'], [26, 'Semestral (a cada 26 semanas)']];
-const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6];
+const PJ_DIAS_UT = [1, 2, 3, 4, 5, 6, 0]; /* v0.6.86: domingo também (pedido do Elias, 05/12) */
 const pjAnIds = p => (Array.isArray(p.analiseIds) && p.analiseIds.length ? p.analiseIds : (p.analiseId ? [p.analiseId] : []));
 const pjAnsTxt = p => pjAnIds(p).map(id => ((S.analises || []).find(a => a.id === id) || {}).nome).filter(Boolean).join(', ') || 'sem análise';
 const pjLab = p => { const an = (S.analises || []).find(a => a.id === pjAnIds(p)[0]); return p.lab || (an ? an.lab : '') || ''; };
-const pjRealinha = p => !!p && (p.legado || (Number(p.porVez) || 0) > 0);
-const pjIntervalo = p => p && p.legado ? agCfg().periodoDias : pjPasso(p);
 const pjPontosTxt = p => { const l = (p.pontos || []).map(pjPonto).filter(Boolean); return l.length <= 6 ? l.map(x => x.cod).join(', ') : l.slice(0, 6).map(x => x.cod).join(', ') + ' e mais ' + (l.length - 6); };
 Object.assign(S, { _pjAvisou: false, _pjMes: '' });
 
@@ -8070,8 +8089,7 @@ function pjAbre(id) {
   gvAbrir(() => {
     const p = pjDe(id); if (!p) return null; const sup = isSup(S.user), lab = pjLab(p);
     const kv = [['Pontos', pjPontosTxt(p)], ['Como', Number(p.porVez) > 0 ? 'Rodízio: ' + p.porVez + ' por vez, os há mais tempo sem coleta' + (p.legado && p.mesclada !== false ? '; a mesclada depois que todos passaram' : '') : 'Todos os pontos a cada coleta'], ['Próxima', pjOQue(p)],
-      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]]
-      .concat((p.realinhos || []).length ? [['Realinhado', (r => 'a partir de ' + fmtD(r.data) + ', a cada ' + r.passo + ' dias (' + r.porNome + ')')(p.realinhos[p.realinhos.length - 1])]] : []);
+      ['Análises', pjAnsTxt(p) + (lab ? ' · ' + lab : '')], ['Quando', pjQuandoTxt(p) + (p._virtual ? '' : ' · desde ' + fmtD(p.inicio))]];
     const cab = sup && !p.legado ? '<button type="button" class="bt ic-so" data-act="pj-des" data-id="' + esc(p.id) + '" title="Desativar o projeto" aria-label="Desativar o projeto">' + ic('lixo') + '</button>' : '';
     const corpo = pjCal(p) + (p.legado ? afFilaHTML() : '') + '<p class="gv-h">Projeto</p>' + gvCampos(kv) + '<p class="ag-dc">O aviso para confirmar sai no dia útil anterior, para o Líder ★ responsável pela água e os secundários com Coletas.</p>';
     return { ico: 'calendario', cabAcoes: cab, sub: 'Projeto de coleta de água' + (p.legado ? ' · rodízio com mesclada e recoleta' : ''), titulo: p.nome, corpo: corpo, rodape: sup ? '<button type="button" class="bt" data-act="pj-ed" data-id="' + esc(p.id) + '">' + ic('lapis') + 'Editar</button>' : '' };
@@ -8081,37 +8099,17 @@ function pjAbre(id) {
 
 /* ======================= formulários ======================= */
 LC_FORM.pjRem = f => { const p = pjDe(f.id); if (!p) return null; const ef = pjEfetiva(p, f.oc);
-  if (f.manuais) return { ico: 'relogio', sub: p.nome + ' · nova data ' + fmtD(f.data), titulo: 'Já há coleta remarcada à mão mais à frente', corpo: lcMsg() + '<p class="ag-dc">Remarcada' + (f.manuais.length > 1 ? 's' : '') + ' à mão: <b>' + f.manuais.map(x => esc(pjDataTxt(x))).join(', ') + '</b>.</p>' +
-      lcAv('"Mudar todas" recalcula todas as seguintes a cada ' + pjIntervalo(p) + ' dias. "Só as automáticas" deixa as remarcadas à mão onde estão.'), rodape: '<button type="button" class="bt" data-act="pj-rea" data-m="auto">Só as automáticas</button><button type="button" class="bt pr" data-act="pj-rea" data-m="todas">Mudar todas</button>' };
   return { ico: 'relogio', sub: p.nome + ' · era ' + pjDataTxt(Object.assign({}, ef, { data: f.oc })), titulo: 'Remarcar a coleta', corpo: lcMsg() +
-    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: laboratório sem coleta na terça"')) +
-    '<p class="ag-dc">' + (pjRealinha(p) ? 'As seguintes passam a contar da nova data: uma a cada ' + pjIntervalo(p) + ' dias' + (p.legado ? ' (mesma sequência: rodízio → mesclada → rodízio, e as recoletas).' : '.') : 'Só esta data muda. As próximas seguem o dia padrão.') + '</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; };
+    '<div class="fm-g">' + agBl('Nova data', lcData('data', f.data, true)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: sem transporte na terça"')) +
+    '<p class="ag-dc">Só esta data muda. As próximas seguem o dia e a frequência do projeto.</p>', rodape: lcPe('pj-rem-ok', 'Remarcar') }; }; /* v0.6.86: remarcar não realinha mais */
 async function pjRemOk() {
   const f = S.fm, p = f && pjDe(f.id); if (!p || !agPode()) return;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data || '') || f.data < hojeISO()) return lcErro('Escolha uma data de hoje em diante.');
   if (!f.hora) return lcErro('Informe a hora.');
   const mot = String(f.motivo || '').trim(); if (mot.length < 5) return lcErro('Escreva o motivo.');
-  if (pjRealinha(p)) {
-    const manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]);
-    if (manuais.length) { f.manuais = manuais; f.msg = ''; gvDesenha(true); return; }
-    return pjRealinharOk('todas');
-  }
   if (!lcTravar()) return;
   try { await pjMarca(p.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')'); lcFim(); aviso('Coleta remarcada.'); }
   catch (e) { lcErro(svErro(e)); }
-}
-async function pjRealinharOk(modo) {
-  const f = S.fm; if (!f) return; const mot = String(f.motivo || '').trim();
-  if (!lcTravar()) return;
-  try {
-    await pjMarca(f.id, f.oc, 'remarcadas', { data: f.data, hora: f.hora, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, 'remarcada para ' + fmtD(f.data) + ' ' + f.hora + ' (' + mot + ')');
-    const p = pjDe(f.id), passo = pjIntervalo(p), manuais = pjPendentes(p, 24).filter(x => x.oc > f.oc && (p.remarcadas || {})[x.oc]).map(x => x.oc);
-    const fixas = modo === 'auto' ? Array.from(new Set((p.fixas || []).concat(manuais))) : (p.fixas || []).filter(x => x <= f.oc);
-    const realinhos = (p.realinhos || []).concat([{ oc: f.oc, data: f.data, passo: passo, modo: modo, motivo: mot, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }]);
-    await Data.col('sv2_aguaproj').update(p.id, { realinhos: realinhos, fixas: fixas }); p.realinhos = realinhos; p.fixas = fixas;
-    Audit.log({ acao: 'agua_projeto_realinhar', entidade: 'agua_projeto', entidadeId: p.id, resumo: p.nome + ': a partir de ' + fmtD(f.data) + ', as seguintes a cada ' + passo + ' dias' + (modo === 'auto' ? ' (as remarcadas à mão ficaram no lugar)' : '') + ' · ' + mot });
-    lcFim(); aviso('Coleta remarcada; as seguintes contam da nova data.');
-  } catch (e) { lcErro(svErro(e)); }
 }
 LC_FORM.pjPul = f => { const p = pjDe(f.id); if (!p) return null;
   return { ico: 'x', sub: p.nome + ' · ' + pjDataTxt(pjEfetiva(p, f.oc)), titulo: 'Não vai ter coleta nesta data', corpo: lcMsg() + '<p class="ag-dc">A data sai das pendências e fica registrada com o motivo. As próximas seguem normais.</p>' + agBl('Motivo', lcIn('motivo', f.motivo, ' placeholder="Ex.: feriado, laboratório fechado"')), rodape: lcPe('pj-pul-ok', 'Registrar') }; };
@@ -8254,7 +8252,6 @@ document.addEventListener('click', ev => {
   else if (a === 'pj-conf') { if (!agPode()) return; pjMarca(id, oc, 'confirmadas', Object.assign({ porId: S.user.id, porNome: S.user.nome, ts: nowISO() }, id === 'legado' ? afCongela(oc) : {}), 'coleta confirmada' + (id === 'legado' ? ' (' + afTxt(afItem(oc)) + ')' : '')).then(ok => { if (ok) { aviso('Coleta confirmada.'); gvDesenha(); render(); } }).catch(e => aviso(svErro(e), 'cr')); }
   else if (a === 'pj-rem') { if (!agPode()) return; const p = pjDe(id), ef = pjEfetiva(p, oc); lcAbrir({ k: 'pjRem', id: id, oc: oc, data: ef.data < hojeISO() ? hojeISO() : ef.data, hora: ef.hora || '08:00', motivo: '' }, volta); }
   else if (a === 'pj-rem-ok') pjRemOk();
-  else if (a === 'pj-rea') pjRealinharOk(t.getAttribute('data-m'));
   else if (a === 'pj-pul') { if (!agPode()) return; lcAbrir({ k: 'pjPul', id: id, oc: oc, motivo: '' }, volta); }
   else if (a === 'pj-pul-ok') pjPulOk();
   else if (a === 'pj-des') { if (!isSup(S.user)) return; lcAbrir({ k: 'pjDes', id: id, motivo: '' }, volta); }
@@ -14803,7 +14800,15 @@ function pgIsoSemana(iso) { const d = new Date(iso + 'T12:00:00'), t = new Date(
 const pgSemana = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? pgIsoSemana(iso) : '';
 function pgPtsHa(tipoNome, cod) { const t = (pgCfg().tipos || []).find(x => x.nome === tipoNome), ta = pgTalhao(cod); const k = tipoNome === 'SOLO' || tipoNome === 'SOLO+RAIZ' ? 'ptsSolo' : tipoNome === 'FOLHA' ? 'ptsFolha' : tipoNome === 'FRUTA VERDE' ? 'ptsFruta' : ''; return ta && k && Number(ta[k]) > 0 ? Number(ta[k]) : (t ? t.pontosPorHa : 0); }
 const pgPontos = (tipoNome, cod) => { const ta = pgTalhao(cod), ph = pgPtsHa(tipoNome, cod); return ph && ta ? Math.round(ph * ta.hectares) : ''; };
-function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || S.coletas.some(c => c.progId === p.id && c.situacao !== 'cancelada') ? 'coletada' : 'pendente'; }
+/* v0.6.86 (rapidez): as programações que já têm amostra, lidas uma vez (antes, as 1.500 amostras eram percorridas para cada uma das
+   600 programações). Vale enquanto a lista de amostras for a mesma e do mesmo tamanho, e some na próxima volta do navegador. */
+let _pgCom = null;
+function pgComAmostra() {
+  const l = S.coletas || [];
+  if (!_pgCom || _pgCom.l !== l || _pgCom.n !== l.length) { const s = new Set(); l.forEach(c => { if (c.progId && c.situacao !== 'cancelada') s.add(c.progId); }); _pgCom = { l: l, n: l.length, s: s }; Promise.resolve().then(() => { _pgCom = null; }); }
+  return _pgCom.s;
+}
+function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || pgComAmostra().has(p.id) ? 'coletada' : 'pendente'; }
 /* v0.4.7: as programações do PLANO ficam dentro do próprio plano (sv2_rodizio.progs[período][área] = {data, coletor, pontos, prof, estadio, por, em}),
    como o EFClaudian grava (sv2_prog fica só para avulsas). Aqui viram programações "virtuais" com id rz~plano~período~área. */
 function pgRzProgs() {
@@ -17418,8 +17423,7 @@ const AR_PLANO = {
   coletas: ['Amostras numa tabela só, com o tipo no filtro (Solo, Nematoide, Folha, Fruta, Composto, Água)', 'Ciclo da amostra na gaveta: Programação, Coleta, Envio, OS, Laudo arquivado e Compra do serviço', 'NF do pacote, cupom dos Correios e código de rastreio no envio', 'Prazo do laboratório com aviso de atraso; laudo fora da faixa vira não conformidade'],
   rateios: ['Uma tela só, com o tipo (Campo, Água, Calibração) no filtro', 'Emitir a solicitação de compra direto do rateio', 'Painel do rateio em Relatórios'],
   inspecoes: ['Cloro', 'Apontamentos, com o relatório como botão', 'Auditoria interna (RNC)'],
-  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)'],
-  relatorios: ['Coletas em aberto']
+  documentos: ['Documentos com o resumo no topo', 'Caixas d’água', 'Histórico (lançamentos e correções, com filtro)']
 };
 function arEmBreve(ar) {
   const aba = ar.abas.find(x => x.id === S.rota.aba);

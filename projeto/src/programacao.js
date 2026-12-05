@@ -31,7 +31,15 @@ function pgIsoSemana(iso) { const d = new Date(iso + 'T12:00:00'), t = new Date(
 const pgSemana = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? pgIsoSemana(iso) : '';
 function pgPtsHa(tipoNome, cod) { const t = (pgCfg().tipos || []).find(x => x.nome === tipoNome), ta = pgTalhao(cod); const k = tipoNome === 'SOLO' || tipoNome === 'SOLO+RAIZ' ? 'ptsSolo' : tipoNome === 'FOLHA' ? 'ptsFolha' : tipoNome === 'FRUTA VERDE' ? 'ptsFruta' : ''; return ta && k && Number(ta[k]) > 0 ? Number(ta[k]) : (t ? t.pontosPorHa : 0); }
 const pgPontos = (tipoNome, cod) => { const ta = pgTalhao(cod), ph = pgPtsHa(tipoNome, cod); return ph && ta ? Math.round(ph * ta.hectares) : ''; };
-function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || S.coletas.some(c => c.progId === p.id && c.situacao !== 'cancelada') ? 'coletada' : 'pendente'; }
+/* v0.6.86 (rapidez): as programações que já têm amostra, lidas uma vez (antes, as 1.500 amostras eram percorridas para cada uma das
+   600 programações). Vale enquanto a lista de amostras for a mesma e do mesmo tamanho, e some na próxima volta do navegador. */
+let _pgCom = null;
+function pgComAmostra() {
+  const l = S.coletas || [];
+  if (!_pgCom || _pgCom.l !== l || _pgCom.n !== l.length) { const s = new Set(); l.forEach(c => { if (c.progId && c.situacao !== 'cancelada') s.add(c.progId); }); _pgCom = { l: l, n: l.length, s: s }; Promise.resolve().then(() => { _pgCom = null; }); }
+  return _pgCom.s;
+}
+function pgSit(p) { if (!p || p.situacao === 'cancelada') return 'cancelada'; if (p._rz) return pgRzCs(p).length ? 'coletada' : 'pendente'; return p.coletadaEm || pgComAmostra().has(p.id) ? 'coletada' : 'pendente'; }
 /* v0.4.7: as programações do PLANO ficam dentro do próprio plano (sv2_rodizio.progs[período][área] = {data, coletor, pontos, prof, estadio, por, em}),
    como o EFClaudian grava (sv2_prog fica só para avulsas). Aqui viram programações "virtuais" com id rz~plano~período~área. */
 function pgRzProgs() {

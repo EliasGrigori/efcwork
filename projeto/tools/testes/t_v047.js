@@ -14,6 +14,7 @@ const audit = (p, acao) => p.evaluate(async a => (await Data.col('sv2_audit').al
 const rz = (p, id) => p.evaluate(i => JSON.parse(JSON.stringify(S.rodizios.find(x => x.id === i) || null)), id);
 async function entra(p, login) { await p.click('[data-act="cs-sair"]'); await p.waitForTimeout(300); await p.fill('#en-login', login); await p.fill('#en-senha', 'senha1234'); await p.click('[data-form="en-entrar"] button[type=submit]'); await p.waitForTimeout(800); }
 async function primeiro(p) {
+  await p.clock.install({ time: new Date('2026-11-12T10:00:00-03:00') }); /* v0.6.86: data fixa antes de 1º de dezembro (o teste envelhecia em dezembro) */
   await p.goto(URL); await p.waitForTimeout(400);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await p.waitForTimeout(700);

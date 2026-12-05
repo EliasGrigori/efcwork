@@ -5,7 +5,7 @@ const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..');
 let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
 const caixa = (p, s) => p.evaluate(q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), c: Math.round((r.top + r.bottom) / 2), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height) }; }, s);
 (async () => { const br = await chromium.launch();
-  let p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 });
+  let p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 1280, h: 860 });
   console.log('— Cabeçalho no PC');
   for (const r of ['inicio', 'coletas/amostras', 'qualidade/bugs', 'almox/materiais']) {
     await ir(p, r, 900);
@@ -61,7 +61,7 @@ const caixa = (p, s) => p.evaluate(q => { const e = document.querySelector(q); i
   await p.context().close();
 
   console.log('— Celular (390 px)');
-  p = await abre(br, { raiz: RAIZ, w: 390, h: 844 });
+  p = await abre(br, { relogio: '2026-11-20T10:00:00-03:00', raiz: RAIZ, w: 390, h: 844 });
   await ir(p, 'coletas/amostras', 900);
   conf(await p.evaluate(() => !!document.querySelector('.cs-topo [data-act="cs-menu"]') && !document.querySelector('.cs-fer')), 'no celular a barra de cima continua (com o menu) e nada vai para o título');
   await ir(p, 'relatorios/almox', 1100);

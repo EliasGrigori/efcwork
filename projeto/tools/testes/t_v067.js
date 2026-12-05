@@ -84,14 +84,14 @@ const fechaTudo = async p => { for (let i = 0; i < 4; i++) { if (await p.$('[dat
   conf(await p.evaluate(oc => pjSit(pjDe('pc1'), oc) === 'lancada', oc2), 'a data ficou Lançada no calendário do projeto');
   await fechaTudo(p);
 
-  console.log('Rodízio (legado): remarcar realinha as seguintes:');
+  console.log('Rodízio (legado): remarcar muda só esta data (v0.6.86, pedido do Elias de 05/12):');
   await p.click('.ag-box[data-id="legado"] .ag-bq'); await esp(p, 500);
   const ocL = await p.evaluate(() => pjProxima(pjDe('legado')).oc);
   await p.click('#gv [data-act="pj-rem"]'); await esp(p, 400);
-  conf(/rodízio → mesclada → rodízio/.test(await p.textContent('#gv')), 'avisa que as seguintes contam da nova data');
+  conf(/Só esta data muda/.test(await p.textContent('#gv')), 'avisa que só esta data muda');
   await p.evaluate(() => { S.fm.data = addDias(hojeISO(), 3); gvDesenha(true); }); await p.fill('#gv [data-fm="motivo"]', 'Feriado municipal'); await p.click('#gv [data-act="pj-rem-ok"]'); await esp(p, 800);
   const L = await proj(p, 'legado');
-  conf(L && L.legado && L.remarcadas[ocL] && (L.realinhos || []).length === 1 && L.realinhos[0].passo === 15, 'o rodízio virou documento, remarcou e realinhou a cada 15 dias');
+  conf(L && L.legado && L.remarcadas[ocL] && !(L.realinhos || []).length && await p.evaluate(oc => pjPendentes(pjDe('legado'), 3).filter(x => x.oc !== oc).every(x => new Date(x.data + 'T12:00:00').getDay() === Number(pjDe('legado').dia)), ocL), 'o rodízio virou documento, remarcou só esta data e as seguintes ficam no dia do projeto');
   await fechaTudo(p);
 
   console.log('Novo projeto, aviso de repetido, editar e desativar:');
