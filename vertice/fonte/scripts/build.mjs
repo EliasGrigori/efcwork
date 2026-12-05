@@ -79,7 +79,7 @@ writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
 }, null, 2) + '\n');
 
 /* v0.6.57: letras extras do quadro (baixam só quando usadas; o sw.js guarda depois) e texturas do post-it (pequenas, vão no cache inicial) */
-for (const [de, para, fim] of [['src/fontes/extra', 'assets/fontes', /\.(woff2|txt)$/], ['src/quadro/texturas', 'assets/texturas', /\.png$/]]) {
+for (const [de, para, fim] of [['src/fontes/extra', 'assets/fontes', /\.(woff2|txt)$/], ['src/quadro/texturas', 'assets/texturas', /\.png$/], ['src/documento/dados', 'assets/dados', /\.(json|txt)$/]]) { /* v0.6.146: a lista de sinônimos baixa só no primeiro uso (não vai no cache inicial) */
   mkdirSync(join(dist, para), { recursive: true });
   for (const f of readdirSync(join(raiz, de))) if (fim.test(f)) copyFileSync(join(raiz, de, f), join(dist, para, f));
 }

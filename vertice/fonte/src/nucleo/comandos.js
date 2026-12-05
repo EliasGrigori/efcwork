@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6146 = 'v0.6.146'; /* 0.7.5c: Ortografia, Sinônimos, Idioma, AutoCorreção, Contar Palavras e Editor */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
 const V6134 = 'v0.6.134'; /* 0.7.3d: Formas e Caixa de Texto */
 const V6133 = 'v0.6.133'; /* 0.7.3c: imagem flutuante, girar, cortar, cores, borda e estilos */
@@ -384,7 +385,12 @@ export const COMANDOS = [
   C('dados.amostra', 'Amostragem', 'lista', { sin: ['sortear linhas', 'amostra aleatória', 'sorteio', 'inspeção por amostra'], chega: V625, mods: ['planilha'], acao: 'planilha.editar' }),
   C('dados.dinamica', 'Tabela dinâmica', 'tabela', { sin: ['pivot', 'resumo', 'agrupar'], chega: DEPOIS, mods: ['planilha'] }),
 
-  C('revisao.ortografia', 'Ortografia', 'ortografia', { sin: ['corretor', 'erros de escrita'], chega: porModulo(V61, V7, null) }),
+  C('revisao.ortografia', 'Ortografia e Gramática', 'ortografia', { sin: ['corretor', 'erros de escrita', 'ortografia', 'gramática', 'verificar ortografia'], chega: porModulo(V61, V6146, null) }), /* v0.6.146: no Documento, o painel Editor */
+  C('revisao.editor', 'Editor', 'n:editorRev', { sin: ['sugestões de escrita', 'revisar texto', 'corrigir texto'], chega: V6146, mods: ['docx'] }),
+  C('revisao.sinonimos', 'Dicionário de Sinônimos', 'n:sinonimos', { sin: ['sinônimo', 'outra palavra', 'thesaurus', 'palavra parecida'], chega: V6146, mods: ['docx'] }),
+  C('revisao.contarPalavras', 'Contar Palavras', 'n:contarPalavras', { sin: ['número de palavras', 'quantas palavras', 'caracteres', 'estatísticas'], chega: V6146, mods: ['docx'] }),
+  C('revisao.autocorrecao', 'Opções de AutoCorreção', 'n:autocorrecao', { sin: ['correção automática', 'substituir ao digitar', 'maiúscula automática'], chega: V6146, mods: ['docx'] }),
+  C('revisao.idioma', 'Definir Idioma de Revisão', 'n:idioma', { sin: ['idioma', 'língua do texto', 'não verificar ortografia', 'inglês', 'espanhol'], chega: V6146, mods: ['docx'] }),
   C('revisao.controlar', 'Controlar Alterações', 'revisao', { sin: ['marcas de revisão', 'controlar mudanças', 'rastrear alterações'], chega: V6145, mods: ['docx'] }), /* v0.6.145 */
   C('revisao.exibir', 'Exibir para Revisão', 'n:exibirRev', { sin: ['marcação simples', 'todas as marcações', 'sem marcação', 'original', 'ver alterações'], chega: V6145, mods: ['docx'] }), /* v0.6.145 (0.7.5b) */
   C('revisao.mostrarInsercoes', 'Inserções e Exclusões', 'n:mostrarMarc', { sin: ['mostrar alterações', 'ver o que mudou'], chega: V6145, mods: ['docx'] }),
