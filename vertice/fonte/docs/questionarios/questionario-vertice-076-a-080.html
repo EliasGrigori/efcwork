@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aprovação EFCdocs questionário 0.7.6 a 0.8.0</title>
+<style>
+:root{--bg:#f4f5f7;--sup:#fff;--sup2:#f0f2f5;--borda:#d9dde3;--txt:#1d2330;--mut:#5b6474;--pri:#143c47;--amb:#c9861d;--ok:#1f7a4d;--okf:#e3f3ea;--no:#b42318;--nof:#fdecea;--warn:#8a5a00;--warnf:#fff4dc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1a1f;--sup:#122a31;--sup2:#16343c;--borda:#24454f;--txt:#e9ece8;--mut:#a5b6b9;--pri:#f1a93b;--amb:#f1a93b;--ok:#6cc39c;--okf:#173a2c;--no:#ec8a7c;--nof:#3d1f1c;--warn:#f1c46b;--warnf:#3a2f14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{background:#143c47;color:#ece6d6;padding:18px 16px 14px;border-bottom:3px solid #f1a93b}
+header .in,main{max-width:1180px;margin:0 auto}
+header h1{margin:0;font-size:21px}
+header p{margin:4px 0 0;color:#cfd9d6;font-size:14px}
+main{padding:14px 16px 120px;display:grid;gap:14px}
+.resumo{background:var(--sup);border:1px solid var(--borda);border-radius:8px;padding:12px 14px;display:grid;gap:6px}
+.resumo h2{margin:0;font-size:16px}
+.resumo ul{margin:0;padding-left:18px}
+.nums{display:flex;flex-wrap:wrap;gap:8px}
+.nums span{background:var(--sup2);border:1px solid var(--borda);border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600}
+.grupo{margin:10px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.item{background:var(--sup);border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.item.aprovado{border-color:var(--ok);box-shadow:inset 4px 0 var(--ok)}
+.item.reprovado{border-color:var(--no);box-shadow:inset 4px 0 var(--no)}
+.cab{display:flex;gap:10px;align-items:baseline;padding:12px 14px 4px}
+.cab b.cod{font-size:13px;color:var(--pri);background:var(--sup2);border:1px solid var(--borda);border-radius:6px;padding:1px 7px;flex:none}
+.cab h3{margin:0;font-size:16px}
+.txt{padding:2px 14px 8px;color:var(--txt)}
+.txt p{margin:4px 0}
+.txt .obs{background:var(--warnf);color:var(--txt);border-left:3px solid var(--warn);border-radius:6px;padding:7px 10px;margin-top:6px}
+.txt .q{background:var(--warnf);color:var(--warn);border-radius:6px;padding:6px 9px;font-weight:600;margin-top:6px}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 14px 10px}
+.fotos.um{grid-template-columns:1fr}
+.fotos.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fotos.cel{grid-template-columns:repeat(auto-fill,minmax(180px,240px))}
+.fotos.quatro{grid-template-columns:repeat(4,minmax(0,170px))}
+.fotos.par img,.fotos.quatro img{width:auto;max-width:100%}
+figure{margin:0;display:grid;gap:4px}
+figcaption{font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+figure img{width:100%;border:1px solid var(--borda);border-radius:6px;display:block;cursor:zoom-in;background:#fff}
+.resp{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;padding:10px 14px 12px;border-top:1px solid var(--borda);background:var(--sup2)}
+.resp label.op{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--borda);background:var(--sup);border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
+.resp input[type=radio]{accent-color:var(--pri);width:17px;height:17px}
+.resp label.op.sim:has(input:checked){background:var(--okf);border-color:var(--ok);color:var(--ok)}
+.resp label.op.nao:has(input:checked){background:var(--nof);border-color:var(--no);color:var(--no)}
+.resp textarea{flex:1 1 280px;min-height:38px;border:1px solid var(--borda);border-radius:6px;padding:7px 9px;font:inherit;font-size:14px;background:var(--sup);color:var(--txt);resize:vertical}
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--sup);border-top:1px solid var(--borda);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.barra button{background:#143c47;color:#ece6d6;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer}
+.barra .cont{font-weight:700;color:var(--mut)}
+.barra .ok{color:var(--ok);font-weight:700}
+dialog{border:0;padding:0;max-width:96vw;max-height:94vh;background:transparent}
+dialog img{max-width:96vw;max-height:94vh;display:block}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+@media (max-width:760px){.fotos{grid-template-columns:1fr}.fotos.quatro{grid-template-columns:1fr 1fr}}
+  table.tab { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+  table.tab th, table.tab td { border: 1px solid #d0d7de; padding: 5px 8px; text-align: left; vertical-align: top; }
+  table.tab th { background: #f3f5f7; }
+  .txt code { font-size: 12px; background: #f3f5f7; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>EFCdocs questionário 0.7.6 a 0.8.0 · O que falta do Word depois da aba Revisão · página de aprovação</h1>
+  <p>05/12/2026 · nada vai ao GitHub antes da sua aprovação. Toque numa imagem para ampliar. No fim, "Copiar respostas" e cole na conversa.</p>
+</div></header>
+<main>
+  <section class="resumo">
+    <h2>Resumo</h2>
+    <div class="nums"><span>41 perguntas</span><span>uns 5 segundos cada</span><span>a primeira opção é a recomendada</span></div><ul><li>A aba Revisão (v0.6.144 a v0.6.147) já foi decidida em 05/12 e não entra aqui.</li><li>Depois que você responder, faço os blocos um atrás do outro, no tamanho de lote que escolher no G2, e mando página de aprovação a cada lote.</li><li>Pergunta sem resposta = vale a recomendada.</li></ul>
+  </section>
+  <style>.resp .op{display:inline-flex;gap:6px;align-items:center;margin:3px 10px 3px 0;padding:6px 10px;border:1px solid #d8cfbd;border-radius:8px;cursor:pointer}.resp .op:has(input:checked){background:#f3ecdc;border-color:#b8892e;font-weight:600}.resp{display:flex;flex-wrap:wrap;align-items:center}.resp textarea{flex-basis:100%;margin-top:6px}.rec{color:#3c8a3a;font-size:12px;font-weight:700}</style><h2 class="grupo">Geral</h2>
+<article class="item" data-cod="G1" data-titulo="Ordem depois da aba Revisão">
+  <div class="cab"><b class="cod">G1</b><h3>Ordem depois da aba Revisão</h3></div>
+  <div class="txt"><p>Os cinco blocos do Word que faltam.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="G1" value="A: Como no plano: Referências, Fonte/Parágrafo/Estilos, Exibir, Mala Direta, Equação"><b>A</b> Como no plano: Referências, Fonte/Parágrafo/Estilos, Exibir, Mala Direta, Equação <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="G1" value="B: Fonte/Parágrafo/Estilos primeiro (mais usado no dia a dia)"><b>B</b> Fonte/Parágrafo/Estilos primeiro (mais usado no dia a dia)</label><label class="op"><input type="radio" name="G1" value="C: Pastas e lançamentos (v0.8.0 do app) antes do resto do Word"><b>C</b> Pastas e lançamentos (v0.8.0 do app) antes do resto do Word</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário G1"></textarea></div>
+</article>
+<article class="item" data-cod="G2" data-titulo="Tamanho de cada lote">
+  <div class="cab"><b class="cod">G2</b><h3>Tamanho de cada lote</h3></div>
+  <div class="txt"><p>Quantas versões eu faço antes de você aprovar.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="G2" value="A: Até 4 versões juntas, sem publicar (como agora)"><b>A</b> Até 4 versões juntas, sem publicar (como agora) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="G2" value="B: 2 por vez"><b>B</b> 2 por vez</label><label class="op"><input type="radio" name="G2" value="C: 1 por vez"><b>C</b> 1 por vez</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário G2"></textarea></div>
+</article>
+<article class="item" data-cod="G3" data-titulo="O que ficou fora do Word">
+  <div class="cab"><b class="cod">G3</b><h3>O que ficou fora do Word</h3></div>
+  <div class="txt"><p>Macros, Excel embutido, Imagens online, Ditar, Traduzir, Modelos 3D, Suplementos, Criptografar.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="G3" value="A: Continua fora"><b>A</b> Continua fora <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="G3" value="B: Rever depois da v1.0"><b>B</b> Rever depois da v1.0</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário G3"></textarea></div>
+</article>
+<h2 class="grupo">0.7.6 Referências (40 funções)</h2>
+<article class="item" data-cod="R1" data-titulo="Notas de rodapé e de fim">
+  <div class="cab"><b class="cod">R1</b><h3>Notas de rodapé e de fim</h3></div>
+  <div class="txt"><p>W237 a W241.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R1" value="A: Como no Word: número sozinho, nota no pé da mesma folha; nota de fim no fim"><b>A</b> Como no Word: número sozinho, nota no pé da mesma folha; nota de fim no fim <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R1" value="B: Só nota de fim"><b>B</b> Só nota de fim</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R1"></textarea></div>
+</article>
+<article class="item" data-cod="R2" data-titulo="Sumário">
+  <div class="cab"><b class="cod">R2</b><h3>Sumário</h3></div>
+  <div class="txt"><p>W233 a W236.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R2" value="A: Automático pelos Títulos, modelos do Word e Atualizar"><b>A</b> Automático pelos Títulos, modelos do Word e Atualizar <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R2" value="B: Só um modelo, com Atualizar"><b>B</b> Só um modelo, com Atualizar</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R2"></textarea></div>
+</article>
+<article class="item" data-cod="R3" data-titulo="Clicar no Sumário">
+  <div class="cab"><b class="cod">R3</b><h3>Clicar no Sumário</h3></div>
+  <div class="txt"><p>Leva ao título.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R3" value="A: Sim (Ctrl+clique no PC, toque no celular), como no Word"><b>A</b> Sim (Ctrl+clique no PC, toque no celular), como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R3" value="B: Não, só o número da página"><b>B</b> Não, só o número da página</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R3"></textarea></div>
+</article>
+<article class="item" data-cod="R4" data-titulo="Legendas e Índice de Ilustrações">
+  <div class="cab"><b class="cod">R4</b><h3>Legendas e Índice de Ilustrações</h3></div>
+  <div class="txt"><p>W247 a W249: &quot;Figura 1&quot;, &quot;Tabela 2&quot;.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R4" value="A: Sim: Figura, Tabela e Equação com número sozinho e o índice"><b>A</b> Sim: Figura, Tabela e Equação com número sozinho e o índice <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R4" value="B: Só as legendas, sem índice"><b>B</b> Só as legendas, sem índice</label><label class="op"><input type="radio" name="R4" value="C: Deixar para depois"><b>C</b> Deixar para depois</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R4"></textarea></div>
+</article>
+<article class="item" data-cod="R5" data-titulo="Indicador e Referência Cruzada">
+  <div class="cab"><b class="cod">R5</b><h3>Indicador e Referência Cruzada</h3></div>
+  <div class="txt"><p>W157, W158, W250: &quot;ver Figura 3, página 5&quot;.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R5" value="A: Sim, junto com as legendas"><b>A</b> Sim, junto com as legendas <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R5" value="B: Deixar para depois"><b>B</b> Deixar para depois</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R5"></textarea></div>
+</article>
+<article class="item" data-cod="R6" data-titulo="Citações e Bibliografia">
+  <div class="cab"><b class="cod">R6</b><h3>Citações e Bibliografia</h3></div>
+  <div class="txt"><p>W243 a W246.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R6" value="A: ABNT, APA e Vancouver"><b>A</b> ABNT, APA e Vancouver <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R6" value="B: Só ABNT"><b>B</b> Só ABNT</label><label class="op"><input type="radio" name="R6" value="C: Deixar para depois"><b>C</b> Deixar para depois</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R6"></textarea></div>
+</article>
+<article class="item" data-cod="R7" data-titulo="Índices remissivo e de autoridades">
+  <div class="cab"><b class="cod">R7</b><h3>Índices remissivo e de autoridades</h3></div>
+  <div class="txt"><p>W251 a W256 (o de autoridades é do direito americano).</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R7" value="A: Só o remissivo"><b>A</b> Só o remissivo <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R7" value="B: Os dois"><b>B</b> Os dois</label><label class="op"><input type="radio" name="R7" value="C: Nenhum"><b>C</b> Nenhum</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R7"></textarea></div>
+</article>
+<article class="item" data-cod="R8" data-titulo="Campos">
+  <div class="cab"><b class="cod">R8</b><h3>Campos</h3></div>
+  <div class="txt"><p>Data, página, autor, Atualizar Campos, Alt+F9 (W176, W257, W510 a W517).</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R8" value="A: Como no Word, com os códigos"><b>A</b> Como no Word, com os códigos <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R8" value="B: Só os comuns, sem mostrar códigos"><b>B</b> Só os comuns, sem mostrar códigos</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R8"></textarea></div>
+</article>
+<article class="item" data-cod="R9" data-titulo="Fórmula na tabela">
+  <div class="cab"><b class="cod">R9</b><h3>Fórmula na tabela</h3></div>
+  <div class="txt"><p>W397: =SUM(ABOVE).</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R9" value="A: Sim, as do Word"><b>A</b> Sim, as do Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R9" value="B: Não"><b>B</b> Não</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R9"></textarea></div>
+</article>
+<article class="item" data-cod="R10" data-titulo="Partes Rápidas, AutoTexto e Texto de Arquivo">
+  <div class="cab"><b class="cod">R10</b><h3>Partes Rápidas, AutoTexto e Texto de Arquivo</h3></div>
+  <div class="txt"><p>W173, W174, W182.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="R10" value="A: Sim, guardadas no aparelho (nuvem depois)"><b>A</b> Sim, guardadas no aparelho (nuvem depois) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="R10" value="B: Deixar para depois da nuvem"><b>B</b> Deixar para depois da nuvem</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário R10"></textarea></div>
+</article>
+<h2 class="grupo">0.7.7 Fonte, Parágrafo e Estilos (79)</h2>
+<article class="item" data-cod="F1" data-titulo="Janela Fonte">
+  <div class="cab"><b class="cod">F1</b><h3>Janela Fonte</h3></div>
+  <div class="txt"><p>W060, W068 a W070: espaçamento, escala e posição dos caracteres.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F1" value="A: Completa, como no Word"><b>A</b> Completa, como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F1" value="B: Só o que a faixa tem e o espaçamento"><b>B</b> Só o que a faixa tem e o espaçamento</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F1"></textarea></div>
+</article>
+<article class="item" data-cod="F2" data-titulo="Efeitos raros da Fonte">
+  <div class="cab"><b class="cod">F2</b><h3>Efeitos raros da Fonte</h3></div>
+  <div class="txt"><p>Relevo, Baixo-relevo, Contorno, Guia fonético, Circundar, Tipografia asiática.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F2" value="A: Abrir e guardar do Word sem perder; botão só na janela Fonte"><b>A</b> Abrir e guardar do Word sem perder; botão só na janela Fonte <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F2" value="B: Botão na faixa também"><b>B</b> Botão na faixa também</label><label class="op"><input type="radio" name="F2" value="C: Ignorar"><b>C</b> Ignorar</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F2"></textarea></div>
+</article>
+<article class="item" data-cod="F3" data-titulo="Janela Parágrafo: quebras">
+  <div class="cab"><b class="cod">F3</b><h3>Janela Parágrafo: quebras</h3></div>
+  <div class="txt"><p>W101 a W104: manter com o próximo, linhas juntas, órfãs e viúvas.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F3" value="A: Como no Word"><b>A</b> Como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F3" value="B: Só o controle de órfãs e viúvas"><b>B</b> Só o controle de órfãs e viúvas</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F3"></textarea></div>
+</article>
+<article class="item" data-cod="F4" data-titulo="Bordas, sombreamento e linha horizontal do parágrafo">
+  <div class="cab"><b class="cod">F4</b><h3>Bordas, sombreamento e linha horizontal do parágrafo</h3></div>
+  <div class="txt"><p>W096 a W098.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F4" value="A: Como no Word"><b>A</b> Como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F4" value="B: Só a linha horizontal"><b>B</b> Só a linha horizontal</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F4"></textarea></div>
+</article>
+<article class="item" data-cod="F5" data-titulo="Tabulações">
+  <div class="cab"><b class="cod">F5</b><h3>Tabulações</h3></div>
+  <div class="txt"><p>W100.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F5" value="A: Janela e clicar na régua"><b>A</b> Janela e clicar na régua <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F5" value="B: Só a janela"><b>B</b> Só a janela</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F5"></textarea></div>
+</article>
+<article class="item" data-cod="F6" data-titulo="Estilos">
+  <div class="cab"><b class="cod">F6</b><h3>Estilos</h3></div>
+  <div class="txt"><p>W115 a W123: criar, modificar, painel, inspetor, gerenciar.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F6" value="A: Tudo como no Word"><b>A</b> Tudo como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F6" value="B: Só criar e modificar"><b>B</b> Só criar e modificar</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F6"></textarea></div>
+</article>
+<article class="item" data-cod="F7" data-titulo="Temas da aba Design">
+  <div class="cab"><b class="cod">F7</b><h3>Temas da aba Design</h3></div>
+  <div class="txt"><p>W200 a W206: cores, fontes, conjuntos de estilos.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F7" value="A: Os temas do Word e os do Vértice"><b>A</b> Os temas do Word e os do Vértice <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F7" value="B: Só Cores e Fontes"><b>B</b> Só Cores e Fontes</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F7"></textarea></div>
+</article>
+<article class="item" data-cod="F8" data-titulo="Cor e Bordas da página">
+  <div class="cab"><b class="cod">F8</b><h3>Cor e Bordas da página</h3></div>
+  <div class="txt"><p>W208, W209.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F8" value="A: Como no Word"><b>A</b> Como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F8" value="B: Só cor da página"><b>B</b> Só cor da página</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F8"></textarea></div>
+</article>
+<article class="item" data-cod="F9" data-titulo="Modelos">
+  <div class="cab"><b class="cod">F9</b><h3>Modelos</h3></div>
+  <div class="txt"><p>W021 a W023: Novo a partir de modelo, Salvar como modelo.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F9" value="A: Agora, guardados no aparelho (nuvem depois)"><b>A</b> Agora, guardados no aparelho (nuvem depois) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F9" value="B: Esperar as Pastas"><b>B</b> Esperar as Pastas</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F9"></textarea></div>
+</article>
+<article class="item" data-cod="F10" data-titulo="Hifenização, números de linha, alinhamento vertical">
+  <div class="cab"><b class="cod">F10</b><h3>Hifenização, números de linha, alinhamento vertical</h3></div>
+  <div class="txt"><p>W215, W216, W219, W220, W222.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F10" value="A: Como no Word"><b>A</b> Como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F10" value="B: Deixar para depois"><b>B</b> Deixar para depois</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F10"></textarea></div>
+</article>
+<article class="item" data-cod="F11" data-titulo="Remover plano de fundo e Efeitos artísticos da imagem">
+  <div class="cab"><b class="cod">F11</b><h3>Remover plano de fundo e Efeitos artísticos da imagem</h3></div>
+  <div class="txt"><p>W433, W436.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F11" value="A: Remover fundo simples e uns 6 efeitos"><b>A</b> Remover fundo simples e uns 6 efeitos <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F11" value="B: Fora"><b>B</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F11"></textarea></div>
+</article>
+<article class="item" data-cod="F12" data-titulo="Gradiente e efeitos nas formas">
+  <div class="cab"><b class="cod">F12</b><h3>Gradiente e efeitos nas formas</h3></div>
+  <div class="txt"><p>W461, W464: sombra, brilho, reflexo.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F12" value="A: Sim"><b>A</b> Sim <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F12" value="B: Só gradiente"><b>B</b> Só gradiente</label><label class="op"><input type="radio" name="F12" value="C: Fora"><b>C</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F12"></textarea></div>
+</article>
+<article class="item" data-cod="F13" data-titulo="Letra capitular e Folha de rosto">
+  <div class="cab"><b class="cod">F13</b><h3>Letra capitular e Folha de rosto</h3></div>
+  <div class="txt"><p>W178, W136.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="F13" value="A: As duas, como no Word"><b>A</b> As duas, como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="F13" value="B: Só a capitular"><b>B</b> Só a capitular</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário F13"></textarea></div>
+</article>
+<h2 class="grupo">0.7.8 Exibir e ferramentas (53)</h2>
+<article class="item" data-cod="E1" data-titulo="Modos de exibição">
+  <div class="cab"><b class="cod">E1</b><h3>Modos de exibição</h3></div>
+  <div class="txt"><p>W314 a W318.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E1" value="A: Leitura, Estrutura de Tópicos e Rascunho (Web fica fora)"><b>A</b> Leitura, Estrutura de Tópicos e Rascunho (Web fica fora) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E1" value="B: Só Leitura e Estrutura de Tópicos"><b>B</b> Só Leitura e Estrutura de Tópicos</label><label class="op"><input type="radio" name="E1" value="C: Os quatro"><b>C</b> Os quatro</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E1"></textarea></div>
+</article>
+<article class="item" data-cod="E2" data-titulo="Painel de Navegação">
+  <div class="cab"><b class="cod">E2</b><h3>Painel de Navegação</h3></div>
+  <div class="txt"><p>W325: títulos, páginas e busca.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E2" value="A: Como no Word"><b>A</b> Como no Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E2" value="B: Só a lista de títulos"><b>B</b> Só a lista de títulos</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E2"></textarea></div>
+</article>
+<article class="item" data-cod="E3" data-titulo="Régua">
+  <div class="cab"><b class="cod">E3</b><h3>Régua</h3></div>
+  <div class="txt"><p>W323.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E3" value="A: Com recuos e tabulações de arrastar"><b>A</b> Com recuos e tabulações de arrastar <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E3" value="B: Só mostrar"><b>B</b> Só mostrar</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E3"></textarea></div>
+</article>
+<article class="item" data-cod="E4" data-titulo="Janelas">
+  <div class="cab"><b class="cod">E4</b><h3>Janelas</h3></div>
+  <div class="txt"><p>W334 a W339: Nova janela, Dividir, Lado a lado (o navegador já tem abas).</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E4" value="A: Só Dividir e Lado a lado"><b>A</b> Só Dividir e Lado a lado <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E4" value="B: Todos"><b>B</b> Todos</label><label class="op"><input type="radio" name="E4" value="C: Nenhum"><b>C</b> Nenhum</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E4"></textarea></div>
+</article>
+<article class="item" data-cod="E5" data-titulo="Ler em voz alta e Foco">
+  <div class="cab"><b class="cod">E5</b><h3>Ler em voz alta e Foco</h3></div>
+  <div class="txt"><p>W284, W319, W320.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E5" value="A: Sim, com a voz do navegador"><b>A</b> Sim, com a voz do navegador <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E5" value="B: Fora"><b>B</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E5"></textarea></div>
+</article>
+<article class="item" data-cod="E6" data-titulo="Verificar acessibilidade, Inspecionar, Compatibilidade, Texto alternativo">
+  <div class="cab"><b class="cod">E6</b><h3>Verificar acessibilidade, Inspecionar, Compatibilidade, Texto alternativo</h3></div>
+  <div class="txt"><p>W016 a W018, W285, W286.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E6" value="A: Os quatro"><b>A</b> Os quatro <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E6" value="B: Só acessibilidade e texto alternativo"><b>B</b> Só acessibilidade e texto alternativo</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E6"></textarea></div>
+</article>
+<article class="item" data-cod="E7" data-titulo="Teclado avançado">
+  <div class="cab"><b class="cod">E7</b><h3>Teclado avançado</h3></div>
+  <div class="txt"><p>W491 a W493, W508, W509: Alt+X, F8, Alt+arrastar, acumulador.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="E7" value="A: Alt+X, F8 e Alt+arrastar"><b>A</b> Alt+X, F8 e Alt+arrastar <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="E7" value="B: Todos"><b>B</b> Todos</label><label class="op"><input type="radio" name="E7" value="C: Nenhum"><b>C</b> Nenhum</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário E7"></textarea></div>
+</article>
+<h2 class="grupo">0.7.9 Mala Direta (23)</h2>
+<article class="item" data-cod="M1" data-titulo="De onde vêm os destinatários">
+  <div class="cab"><b class="cod">M1</b><h3>De onde vêm os destinatários</h3></div>
+  <div class="txt"><p>W261 a W264.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="M1" value="A: Uma Planilha do Vértice, ou .xlsx e .csv"><b>A</b> Uma Planilha do Vértice, ou .xlsx e .csv <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="M1" value="B: Só .csv"><b>B</b> Só .csv</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário M1"></textarea></div>
+</article>
+<article class="item" data-cod="M2" data-titulo="Resultado da mesclagem">
+  <div class="cab"><b class="cod">M2</b><h3>Resultado da mesclagem</h3></div>
+  <div class="txt"><p>W279, W280.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="M2" value="A: Um documento com todas as cartas (e PDF)"><b>A</b> Um documento com todas as cartas (e PDF) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="M2" value="B: Um arquivo por pessoa, num ZIP"><b>B</b> Um arquivo por pessoa, num ZIP</label><label class="op"><input type="radio" name="M2" value="C: Os dois"><b>C</b> Os dois</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário M2"></textarea></div>
+</article>
+<article class="item" data-cod="M3" data-titulo="Envelopes e Etiquetas">
+  <div class="cab"><b class="cod">M3</b><h3>Envelopes e Etiquetas</h3></div>
+  <div class="txt"><p>W258, W259.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="M3" value="A: Tamanhos comuns no Brasil (Pimaco, envelopes) e personalizado"><b>A</b> Tamanhos comuns no Brasil (Pimaco, envelopes) e personalizado <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="M3" value="B: Só personalizado"><b>B</b> Só personalizado</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário M3"></textarea></div>
+</article>
+<article class="item" data-cod="M4" data-titulo="Regras da mala direta">
+  <div class="cab"><b class="cod">M4</b><h3>Regras da mala direta</h3></div>
+  <div class="txt"><p>W269: Se... Então, Pular registro.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="M4" value="A: As do Word"><b>A</b> As do Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="M4" value="B: Só Se... Então"><b>B</b> Só Se... Então</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário M4"></textarea></div>
+</article>
+<h2 class="grupo">0.8.0 Equação, SmartArt, WordArt e Desenhar (47)</h2>
+<article class="item" data-cod="Q1" data-titulo="Equação">
+  <div class="cab"><b class="cod">Q1</b><h3>Equação</h3></div>
+  <div class="txt"><p>W183, W398 a W419.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="Q1" value="A: Editor com botões e LaTeX simples, gravando no formato do Word"><b>A</b> Editor com botões e LaTeX simples, gravando no formato do Word <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="Q1" value="B: Só LaTeX"><b>B</b> Só LaTeX</label><label class="op"><input type="radio" name="Q1" value="C: Fora"><b>C</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário Q1"></textarea></div>
+</article>
+<article class="item" data-cod="Q2" data-titulo="SmartArt">
+  <div class="cab"><b class="cod">Q2</b><h3>SmartArt</h3></div>
+  <div class="txt"><p>W149, W448 a W454.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="Q2" value="A: Uns 20 layouts mais usados (lista, processo, ciclo, hierarquia)"><b>A</b> Uns 20 layouts mais usados (lista, processo, ciclo, hierarquia) <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="Q2" value="B: Todos os do Word"><b>B</b> Todos os do Word</label><label class="op"><input type="radio" name="Q2" value="C: Fora"><b>C</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário Q2"></textarea></div>
+</article>
+<article class="item" data-cod="Q3" data-titulo="WordArt">
+  <div class="cab"><b class="cod">Q3</b><h3>WordArt</h3></div>
+  <div class="txt"><p>W177, W465 a W468.</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="Q3" value="A: Estilos e Transformar"><b>A</b> Estilos e Transformar <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="Q3" value="B: Só estilos"><b>B</b> Só estilos</label><label class="op"><input type="radio" name="Q3" value="C: Fora"><b>C</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário Q3"></textarea></div>
+</article>
+<article class="item" data-cod="Q4" data-titulo="Aba Desenhar">
+  <div class="cab"><b class="cod">Q4</b><h3>Aba Desenhar</h3></div>
+  <div class="txt"><p>W189 a W199: caneta, lápis, marca-texto, borracha (bom no toque).</p></div>
+  <div class="resp"><label class="op"><input type="radio" name="Q4" value="A: Sim"><b>A</b> Sim <span class=rec>recomendada</span></label><label class="op"><input type="radio" name="Q4" value="B: Só marca-texto e caneta"><b>B</b> Só marca-texto e caneta</label><label class="op"><input type="radio" name="Q4" value="C: Fora"><b>C</b> Fora</label><textarea placeholder="Comentário (opcional)" aria-label="Comentário Q4"></textarea></div>
+</article>
+</main>
+<div class="barra">
+  <span class="cont" id="cont">0 de 41 respondidos</span>
+  <button type="button" id="copiar">Copiar respostas</button>
+  <span class="ok" id="copiado" hidden>Copiado. Cole na conversa.</span>
+</div>
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+(function(){
+  var CHAVE='efcdocs-aprovacao-questionário 0.7.6 a 0.8.0';
+  var salvo={};
+  try{salvo=JSON.parse(localStorage.getItem(CHAVE)||'{}')}catch(e){salvo={}}
+  var itens=[].slice.call(document.querySelectorAll('.item'));
+  function guardar(){try{localStorage.setItem(CHAVE,JSON.stringify(salvo))}catch(e){}}
+  function atualizar(){
+    var n=0;
+    itens.forEach(function(it){
+      var c=it.dataset.cod, r=salvo[c]&&salvo[c].r;
+      it.classList.toggle('aprovado',r==='APROVADO');
+      it.classList.toggle('reprovado',r==='REPROVADO');
+      if(r)n++;
+    });
+    document.getElementById('cont').textContent=n+' de '+itens.length+' respondidos';
+  }
+  itens.forEach(function(it){
+    var c=it.dataset.cod;
+    salvo[c]=salvo[c]||{};
+    it.querySelectorAll('input[type=radio]').forEach(function(rb){
+      if(salvo[c].r===rb.value)rb.checked=true;
+      rb.addEventListener('change',function(){salvo[c].r=rb.value;guardar();atualizar()});
+    });
+    var ta=it.querySelector('textarea');
+    ta.value=salvo[c].t||'';
+    ta.addEventListener('input',function(){salvo[c].t=ta.value;guardar()});
+  });
+  atualizar();
+  document.getElementById('copiar').addEventListener('click',function(){
+    var linhas=['EFCdocs questionário 0.7.6 a 0.8.0 · respostas ('+new Date().toLocaleDateString('pt-BR')+')',''];
+    itens.forEach(function(it){
+      var c=it.dataset.cod, s=salvo[c]||{};
+      linhas.push(c+' '+it.dataset.titulo+': '+(s.r||'SEM RESPOSTA'));
+      if(s.t&&s.t.trim())linhas.push('  Comentário: '+s.t.trim());
+    });
+    var texto=linhas.join('\n');
+    function feito(){var e=document.getElementById('copiado');e.hidden=false;setTimeout(function(){e.hidden=true},4000)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(texto).then(feito,function(){reserva(texto);feito()})}else{reserva(texto);feito()}
+  });
+  function reserva(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+  var dz=document.getElementById('zoom');
+  document.querySelectorAll('figure img').forEach(function(im){im.addEventListener('click',function(){dz.querySelector('img').src=im.src;dz.showModal()})});
+  dz.addEventListener('click',function(){dz.close()});
+})();
+</script>
+</body>
+</html>
