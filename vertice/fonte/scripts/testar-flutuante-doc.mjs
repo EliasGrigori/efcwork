@@ -218,7 +218,7 @@ await caso('Borda vermelha de 3 pt tracejada, e depois Estilos › Oval Suave: a
   await galeria('bordaImgDoc', '[data-paleta-sombra] [data-cor-sombra="FF0000"]');
   await selecionar(); await menuItem('espessuraImgDoc', 'imagemDoc.borda|peso:3');
   await selecionar(); await menuItem('tracoImgDoc', 'imagemDoc.borda|traco:dash');
-  const b = await bruto(), out = await p.$eval('.dc-texto .dc-flut img', (i) => getComputedStyle(i).outlineStyle + ' ' + getComputedStyle(i).outlineColor);
+  const b = await bruto(), out = await p.$eval('.dc-texto .dc-flut img', (i) => { const c = i.closest('.dc-flut'); const e = getComputedStyle(i).outlineStyle !== 'none' ? i : c; return getComputedStyle(e).outlineStyle + ' ' + getComputedStyle(e).outlineColor; }); /* v0.6.143 (V143-11 A, aprovada 05/12): com Tons de Cinza ou Transparência a borda fica na caixa */
   await selecionar();
   await galeria('estilosImgDoc', '[data-galeria-img="estilos"] [data-estilo-img="oval"]');
   const b2 = await bruto(), raio = await p.$eval('.dc-texto .dc-flut img', (i) => i.style.borderRadius);
