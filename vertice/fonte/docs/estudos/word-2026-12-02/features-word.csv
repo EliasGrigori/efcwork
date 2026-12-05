@@ -4,7 +4,7 @@ W002;Arquivo;Bastidores;Abrir;Open;file.open;P1;v0.7.0;funciona;v0.6.110: Arquiv
 W003;Arquivo;Bastidores;Salvar;Save;file.save;P1;v0.7.0;funciona;Ctrl+B e o salvar sozinho a cada mudança (v0.6.104);;
 W004;Arquivo;Bastidores;Salvar como;Save As;file.saveAs;P1;v0.7.0;funciona;Salvar como Word (v0.6.104);;
 W005;Arquivo;Bastidores;Imprimir;Print;file.print;P1;v0.7.0;funciona;v0.6.106: Imprimir com as folhas da tela (Ctrl+P);impressão da Planilha (imprimirLivro);
-W006;Arquivo;Bastidores;Imprimir marcações;Print Markup;file.printMarkup;P2;v0.7.5;falta;;;
+W006;Arquivo;Bastidores;Imprimir marcações;Print Markup;file.printMarkup;P2;v0.7.5;funciona (não publicada);v0.6.147: Comparar, Combinar, Imprimir Marcações, Histórico de Versões;;
 W007;Arquivo;Bastidores;Fechar;Close;file.close;P1;v0.7.0;funciona;v0.6.110: Arquivo › Fechar;;
 W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;funciona;v0.6.110: Arquivo › Informações;;
 W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110: Propriedades no docProps/core.xml;;
@@ -17,7 +17,7 @@ W015;Arquivo;Bastidores;Proteger documento;Protect Document;file.protect;P1;v0.7
 W016;Arquivo;Bastidores;Inspecionar documento;Inspect Document;file.inspect;P3;v0.7.8;falta;;;
 W017;Arquivo;Bastidores;Verificar acessibilidade;Check Accessibility;file.accessibility;P3;v0.7.8;falta;;;
 W018;Arquivo;Bastidores;Verificar compatibilidade;Check Compatibility;file.compatibility;P3;v0.7.8;falta;;;
-W019;Arquivo;Bastidores;Histórico de versões;Version History;file.versions;P2;v0.7.5;casca pronta;Versões (casca, aba Arquivo);linha do tempo e versões;
+W019;Arquivo;Bastidores;Histórico de versões;Version History;file.versions;P2;v0.7.5;funciona (não publicada);v0.6.147: Comparar, Combinar, Imprimir Marcações, Histórico de Versões;linha do tempo e versões;
 W020;Arquivo;Bastidores;Recuperar não salvos;Recover Unsaved;file.recover;P1;v0.7.0;falta;;;
 W021;Arquivo;Bastidores;Novo a partir de modelo;New from Template;file.newFromTemplate;P2;v0.7.7;falta;;;
 W022;Arquivo;Bastidores;Salvar como modelo;Save as Template;file.saveTemplate;P2;v0.7.7;falta;;;
@@ -133,7 +133,7 @@ W131;Página Inicial;Edição;Selecionar tudo;Select All;select.all;P1;v0.7.0;fu
 W132;Página Inicial;Edição;Selecionar objetos;Select Objects;select.objects;P1;v0.7.3;funciona;v0.6.135 (F628);;
 W133;Página Inicial;Edição;Selecionar formatação semelhante;Select Similar Formatting;select.similar;P3;v0.7.8;falta;;;
 W134;Página Inicial;Voz;Ditar;Dictate;tools.dictate;fora;fora;falta;;;
-W135;Página Inicial;Editor;Editor (sugestões);Editor;review.editor;P2;v0.7.5;falta;;;
+W135;Página Inicial;Editor;Editor (sugestões);Editor;review.editor;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
 W136;Inserir;Páginas;Folha de rosto;Cover Page;insert.coverPage;P2;v0.7.7;falta;;;
 W137;Inserir;Páginas;Página em branco;Blank Page;insert.blankPage;P1;v0.7.0;funciona;v0.6.105: Página em branco;;
 W138;Inserir;Páginas;Quebra de página;Page Break;insert.pageBreak;P1;v0.7.0;funciona;v0.6.105: Quebra de página (Ctrl+Enter; Backspace logo depois tira);;
@@ -157,7 +157,7 @@ W155;Inserir;Links;Link;Link;insert.link;P1;v0.7.0;funciona;v0.6.107: Link (text
 W156;Inserir;Links;Remover link;Remove Link;insert.removeLink;P1;v0.7.0;funciona;v0.6.107: Remover link (na janela do link);;
 W157;Inserir;Links;Indicador;Bookmark;insert.bookmark;P2;v0.7.6;falta;;;
 W158;Inserir;Links;Referência cruzada;Cross-reference;insert.crossReference;P2;v0.7.6;falta;;;
-W159;Inserir;Comentários;Comentário;Comment;review.newComment;P2;v0.7.5;falta;;comentários do Quadro;
+W159;Inserir;Comentários;Comentário;Comment;review.newComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);comentários do Quadro;
 W160;Inserir;Cabeçalho e Rodapé;Cabeçalho;Header;insert.header;P1;v0.7.2;funciona;v0.6.126: Em branco e Em branco (três partes); editado na folha (F617);;
 W161;Inserir;Cabeçalho e Rodapé;Rodapé;Footer;insert.footer;P1;v0.7.2;funciona;v0.6.126: Em branco e Em branco (três partes); editado na folha (F617);;
 W162;Inserir;Cabeçalho e Rodapé;Número de página;Page Number;insert.pageNumber;P1;v0.7.2;funciona;v0.6.126: no alto ou no pé (esquerda, centro, direita) e Página X de Y (F618);;
@@ -279,36 +279,36 @@ W277;Correspondências;Visualizar Resultados;Localizar destinatário;Find Recipi
 W278;Correspondências;Visualizar Resultados;Verificar erros;Check for Errors;mailings.checkErrors;P3;v0.7.9;falta;;;
 W279;Correspondências;Concluir;Concluir e mesclar;Finish & Merge;mailings.finish;P3;v0.7.9;falta;;;
 W280;Correspondências;Concluir;Imprimir documentos;Print Documents;mailings.printDocuments;P3;v0.7.9;falta;;;
-W281;Revisão;Revisão de Texto;Ortografia e gramática;Spelling & Grammar;review.spelling;P2;v0.7.5;falta;;;
-W282;Revisão;Revisão de Texto;Dicionário de sinônimos;Thesaurus;review.thesaurus;P2;v0.7.5;falta;;;
-W283;Revisão;Revisão de Texto;Contar palavras;Word Count;review.wordCount;P2;v0.7.5;falta;;;
+W281;Revisão;Revisão de Texto;Ortografia e gramática;Spelling & Grammar;review.spelling;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
+W282;Revisão;Revisão de Texto;Dicionário de sinônimos;Thesaurus;review.thesaurus;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
+W283;Revisão;Revisão de Texto;Contar palavras;Word Count;review.wordCount;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
 W284;Revisão;Fala;Ler em voz alta;Read Aloud;review.readAloud;P3;v0.7.8;falta;;;
 W285;Revisão;Acessibilidade;Verificar acessibilidade;Check Accessibility;file.accessibility;P3;v0.7.8;falta;;;W017
 W286;Revisão;Acessibilidade;Texto alternativo;Alt Text;view.altTextPane;P3;v0.7.8;falta;;;
 W287;Revisão;Idioma;Traduzir;Translate;review.translate;fora;fora;falta;;;
-W288;Revisão;Idioma;Idioma;Language;review.language;P2;v0.7.5;falta;;;
-W289;Revisão;Comentários;Novo comentário;New Comment;review.newComment;P2;v0.7.5;falta;;comentários do Quadro;W159
-W290;Revisão;Comentários;Excluir;Delete;review.deleteComment;P2;v0.7.5;falta;;;
-W291;Revisão;Comentários;Excluir todos os comentários;Delete All Comments in Document;review.deleteComment;P2;v0.7.5;falta;;;W290
-W292;Revisão;Comentários;Excluir comentários resolvidos;Delete All Resolved Comments;review.deleteComment;P2;v0.7.5;falta;;;W290
-W293;Revisão;Comentários;Anterior;Previous;review.previousComment;P2;v0.7.5;falta;;;
-W294;Revisão;Comentários;Próximo;Next;review.nextComment;P2;v0.7.5;falta;;;
-W295;Revisão;Comentários;Mostrar comentários;Show Comments;review.comments;P2;v0.7.5;falta;;;
-W296;Revisão;Comentários;Resolver;Resolve;review.resolveComment;P2;v0.7.5;falta;;;
-W297;Revisão;Comentários;Responder;Reply;review.reply;P2;v0.7.5;falta;;respostas do Quadro;
-W298;Revisão;Controle;Controlar alterações;Track Changes;review.trackChanges;P2;v0.7.5;falta;;;
-W299;Revisão;Controle;Exibir para revisão;Display for Review;review.markup;P2;v0.7.5;falta;;;
-W300;Revisão;Controle;Mostrar marcações;Show Markup;review.showMarkup;P2;v0.7.5;falta;;;
-W301;Revisão;Controle;Painel de revisão;Reviewing Pane;review.changes;P2;v0.7.5;falta;;;
-W302;Revisão;Controle;Opções de controle de alterações;Track Changes Options;review.trackingOptions;P2;v0.7.5;falta;;;
-W303;Revisão;Alterações;Aceitar;Accept;review.accept;P2;v0.7.5;falta;;;
-W304;Revisão;Alterações;Rejeitar;Reject;review.reject;P2;v0.7.5;falta;;;
-W305;Revisão;Alterações;Aceitar todas;Accept All;review.acceptAll;P2;v0.7.5;falta;;;
-W306;Revisão;Alterações;Rejeitar todas;Reject All;review.rejectAll;P2;v0.7.5;falta;;;
-W307;Revisão;Alterações;Alteração anterior;Previous Change;review.previousChange;P2;v0.7.5;falta;;;
-W308;Revisão;Alterações;Próxima alteração;Next Change;review.nextChange;P2;v0.7.5;falta;;;
-W309;Revisão;Comparar;Comparar;Compare;review.compare;P2;v0.7.5;falta;;;
-W310;Revisão;Comparar;Combinar;Combine;review.combine;P2;v0.7.5;falta;;;
+W288;Revisão;Idioma;Idioma;Language;review.language;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
+W289;Revisão;Comentários;Novo comentário;New Comment;review.newComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);comentários do Quadro;W159
+W290;Revisão;Comentários;Excluir;Delete;review.deleteComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W291;Revisão;Comentários;Excluir todos os comentários;Delete All Comments in Document;review.deleteComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;W290
+W292;Revisão;Comentários;Excluir comentários resolvidos;Delete All Resolved Comments;review.deleteComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;W290
+W293;Revisão;Comentários;Anterior;Previous;review.previousComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W294;Revisão;Comentários;Próximo;Next;review.nextComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W295;Revisão;Comentários;Mostrar comentários;Show Comments;review.comments;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W296;Revisão;Comentários;Resolver;Resolve;review.resolveComment;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W297;Revisão;Comentários;Responder;Reply;review.reply;P2;v0.7.5;funciona (não publicada);v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);respostas do Quadro;
+W298;Revisão;Controle;Controlar alterações;Track Changes;review.trackChanges;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W299;Revisão;Controle;Exibir para revisão;Display for Review;review.markup;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W300;Revisão;Controle;Mostrar marcações;Show Markup;review.showMarkup;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W301;Revisão;Controle;Painel de revisão;Reviewing Pane;review.changes;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W302;Revisão;Controle;Opções de controle de alterações;Track Changes Options;review.trackingOptions;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W303;Revisão;Alterações;Aceitar;Accept;review.accept;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W304;Revisão;Alterações;Rejeitar;Reject;review.reject;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W305;Revisão;Alterações;Aceitar todas;Accept All;review.acceptAll;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W306;Revisão;Alterações;Rejeitar todas;Reject All;review.rejectAll;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W307;Revisão;Alterações;Alteração anterior;Previous Change;review.previousChange;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W308;Revisão;Alterações;Próxima alteração;Next Change;review.nextChange;P2;v0.7.5;funciona (não publicada);v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
+W309;Revisão;Comparar;Comparar;Compare;review.compare;P2;v0.7.5;funciona (não publicada);v0.6.147: Comparar, Combinar, Imprimir Marcações, Histórico de Versões;;
+W310;Revisão;Comparar;Combinar;Combine;review.combine;P2;v0.7.5;funciona (não publicada);v0.6.147: Comparar, Combinar, Imprimir Marcações, Histórico de Versões;;
 W311;Revisão;Proteger;Bloquear autores;Block Authors;review.blockAuthors;fora;fora;falta;;;
 W312;Revisão;Proteger;Restringir edição;Restrict Editing;review.restrict;P1;v0.7.4;funciona;v0.6.141: Desenvolvedor › Restringir Edição (só leitura, comentários, campos; senha do jeito do Word);células liberadas do modo documento;
 W313;Revisão;Tinta;Ocultar tinta;Hide Ink;review.hideInk;P3;v0.8.0;falta;;;
@@ -516,8 +516,8 @@ W514;Edição (teclado);Campos;Bloquear campos;Lock Fields;fields.lock;P2;v0.7.6
 W515;Edição (teclado);Campos;Desbloquear campos;Unlock Fields;fields.unlock;P2;v0.7.6;falta;;;
 W516;Edição (teclado);Campos;Próximo campo;Next Field;fields.next;P2;v0.7.6;falta;;;
 W517;Edição (teclado);Campos;Campo anterior;Previous Field;fields.previous;P2;v0.7.6;falta;;;
-W518;Ferramentas;Revisão de Texto;Opções de AutoCorreção;AutoCorrect Options;tools.autocorrect;P2;v0.7.5;falta;;;
-W519;Ferramentas;Revisão de Texto;Idioma de revisão;Set Proofing Language;review.language;P2;v0.7.5;falta;;;W288
+W518;Ferramentas;Revisão de Texto;Opções de AutoCorreção;AutoCorrect Options;tools.autocorrect;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
+W519;Ferramentas;Revisão de Texto;Idioma de revisão;Set Proofing Language;review.language;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;W288
 W520;Ferramentas;Personalizar;Personalizar a faixa;Customize Ribbon;tools.customizeRibbon;fora;fora;falta;;;
 W521;Ferramentas;Personalizar;Personalizar teclado;Customize Keyboard;tools.customizeKeyboard;fora;fora;falta;;;
 W522;Ferramentas;Proteção;Criptografar com senha;Encrypt with Password;file.encrypt;fora;fora;falta;;;
