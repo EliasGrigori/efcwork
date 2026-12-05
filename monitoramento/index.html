@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-t="claro"><head><meta charset="utf-8"><script>/* v0.6.2 · tema antes do primeiro desenho (sem piscar claro) */try{var t=localStorage.getItem('monitoramento-tema');if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';try{var c=window.parent!==window&&window.parent.document.documentElement.getAttribute('data-tema');if(c==='claro'||c==='escuro')t=c}catch(e){}document.documentElement.dataset.t=t}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121524">
+<html lang="pt-BR" data-t="claro"><head><meta charset="utf-8"><script>/* v0.6.2 · tema antes do primeiro desenho (sem piscar claro) */try{var t=localStorage.getItem('monitoramento-tema');if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';try{var c=window.parent!==window&&window.parent.document.documentElement.getAttribute('data-tema');if(c==='claro'||c==='escuro')t=c}catch(e){}document.documentElement.dataset.t=t}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#121524">
 <title>Monitoramento</title>
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -912,7 +912,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .tal-tag.dif{color:var(--awa);border-color:color-mix(in srgb,var(--awa) 45%,transparent)}
 .dica{margin:0;font-size:12.5px;color:var(--atx2)}
 .mon-alca,.mon-canto44{display:grid;place-items:center}.mon-canto44 b{width:26px;height:26px}.mon-alca i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid #d9b46a;box-shadow:0 1px 6px rgba(0,0,0,.35)}
-.mon-alca.r0 i,.mon-alca.ini i{border-color:#2f8f5b}.mon-alca.r1 i,.mon-alca.fim i{border-color:#c0583c}
+.mon-alca.dv i{width:16px;height:16px;border:3px solid #fff;background:#d9b46a}.mon-alca.r0 i,.mon-alca.ini i{border-color:#2f8f5b}.mon-alca.r1 i,.mon-alca.fim i{border-color:#c0583c}
 /* v0.4.0 · aviso da visita em aberto no mapa geral (guardar e continuar depois) */
 .mon-ab{left:8px;top:60px;width:min(340px,calc(100% - 16px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;background:var(--ab1);border-radius:var(--rs);box-shadow:0 2px 8px rgba(20,15,5,.14);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s var(--eo),transform .25s var(--eo)}
 .mon-ab.on{opacity:1;transform:none;pointer-events:auto}
@@ -1194,7 +1194,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.20';
+const VERSAO = '0.7.21';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -4332,11 +4332,11 @@ T.piv = p => {
   if (!(p && p.id && pivCarrega(p.id))) Object.assign(PF, { id: null, livres: null, setIds: null, cods: null, nome: '', raio: 260, n: 3, cortes: cortesIguais(3), mexeu: false, etapa: 1, cen: null, pt: [], tentou: false, divM: 0, divM0: 0, divRuim: false, motivo: '', cenAntes: null, sair: false, cwEd: false }); /* revisor 1: nada da edição passa para o novo */
   else PF.cwEd = peLiga(); /* v0.7.9: dentro do Cwork, o editor muda só o raio e o centro */
   PF.salvando = false; /* v0.7.9 · revisor A e B: nada de um salvamento anterior passa para esta tela */
-  PF.giro = 0; PF.giroRuim = false; PF.giroRef = PF.id ? desRef('piv', PF.id) : ''; /* v0.7.11 */
+  PF.giro = 0; PF.giroRuim = false; PF.div = {}; PF.giroRef = PF.id ? desRef('piv', PF.id) : ''; /* v0.7.11; v0.7.21: divisas */
   if (p && p.retomar) PF.retomado = desAplica(PF, 'piv'); /* v0.6.27 · ITEM 438 */
   PF.giroRuim = false; /* revisor 7: o campo volta mostrando um número válido */
   /* v0.7.11: o giro é somado ao desenho; se o pivô foi salvo depois do rascunho, começar de 0 evita girar duas vezes */
-  if (PF.id && PF.retomado && PF.giro && PF.giroRef !== desRef('piv', PF.id)) { PF.giro = 0; PF.giroRef = desRef('piv', PF.id); setTimeout(() => toast('O pivô foi salvo depois do seu rascunho: o giro voltou a 0'), 400); }
+  if (PF.id && PF.retomado && (PF.giro || peTemDiv()) && PF.giroRef !== desRef('piv', PF.id)) { PF.giro = 0; PF.div = {}; PF.giroRef = desRef('piv', PF.id); setTimeout(() => toast('O pivô foi salvo depois do seu rascunho: o giro e as divisas voltaram ao que está salvo'), 400); } /* revisor 1 (v0.7.21): as divisas também */
   pfPtAjusta(); if (pcLiga()) PF.pt.forEach(pt => { if (pt.tal && !pcTal(pt.tal)) pt.tal = ''; }); /* v0.7.4: rascunho retomado com um talhão que saiu do Cwork */
   return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '') + '<div class="passos" id="pf-pas"></div><div class="form larg"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div id="pvmap" style="position:absolute;inset:0"></div><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div><div class="sobre mon-ctl" style="top:8px;left:8px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div></div>' + /* v0.7.3 · ITEM 593 (comentário do Elias): sai o botão largo "Usar minha posição como centro"; fica o ícone, como nas outras telas */
     '<div id="pf-corpo" style="display:flex;flex-direction:column;gap:12px"></div></div><div class="rodape" id="pf-rod"></div><div class="sheet" id="sh"></div></div>';
@@ -6363,8 +6363,54 @@ const peR6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
 /* o que o desenho mostra é o que será salvo (revisor F): as fatias com os próprios ângulos e as partes em pousio como no mapa
    (pcLigada: parte com talhão desativado ou desenhado à mão não é fatia nem pousio, e não aparece) */
 function pePartes(cen) {
-  const p = pivo(PF.id), seg = (r0, r1, t) => { r0 = +r0; r1 = +r1; while (r1 <= r0) r1 += 360; return { r0, r1, t, poly: Geo.setor(cen, PF.raio || 1, r0, r1, PASSO_ARCO) }; };
-  return pivSetores(PF.id).map(t => { const g = gpAng(t); return seg(g[0], g[1], t); }).concat(p ? gpPartes(pcPartesPivo(p).filter(x => !pcLigada(p, x))).map(x => seg(x.rumo0, x.rumo1, null)) : []);
+  const p = pivo(PF.id), seg = (b, t, k) => { const g = gpGira(b[0], b[1], PF.giro || 0); let r0 = +g[0], r1 = +g[1]; while (r1 <= r0) r1 += 360; return { r0, r1, t, k, poly: Geo.setor(cen, PF.raio || 1, r0, r1, PASSO_ARCO) }; };
+  return pivSetores(PF.id).map(t => seg(peAj('t:' + t.id, gpBase(t)), t, null)).concat(p ? pcPartesPivo(p).filter(x => !pcLigada(p, x)).map(x => seg(peAj('k:' + x.k, [+x.rumo0, +x.rumo1]), null, x.k)) : []);
+}
+/* v0.7.21 · ITEM 716 (pedido do Elias, 04/12 22:40): no Editar, as divisas também se arrastam. PF.div guarda, por parte ('t:' talhão,
+   'k:' parte em pousio), o começo (r0) e/ou o fim (r1) novos, SEM o giro (o giro continua somado por cima). A divisa entre duas partes
+   muda as duas juntas; cada parte fica com pelo menos 5°. Ao salvar, as fatias e as partes do pivô (partes, semTalhao) recebem os ângulos novos. */
+const peTemDiv = () => !!PF.div && Object.keys(PF.div).length > 0;
+function peAj(key, b) {
+  const a = PF.div && PF.div[key]; let r0 = +b[0], r1 = +b[1]; if (!a) return [r0, r1];
+  if (a.r0 != null) r0 = a.r0; if (a.r1 != null) r1 = a.r1; r0 = gpR1(gpN(r0)); r1 = gpR1(r1); while (r1 <= r0) r1 = gpR1(r1 + 360); while (r1 > r0 + 360) r1 = gpR1(r1 - 360); return [r0, r1];
+}
+const peAng = t => { const b = peAj('t:' + t.id, gpBase(t)); return gpGira(b[0], b[1], PF.giro || 0); };
+const peChave = s => s.t ? 't:' + s.t.id : 'k:' + s.k;
+/* as divisas: o fim de uma parte encostado no começo da seguinte (em volta do círculo) */
+function peDivisas(cen) {
+  const pp = pePartes(cen).map(s => Object.assign(s, { n0: gpN(s.r0) })).sort((a, b) => a.n0 - b.n0), n = pp.length, r = [];
+  if (n < 2) return r;
+  pp.forEach((A, i) => { const B = pp[(i + 1) % n]; if (gpIgual(A.r1, B.r0)) r.push({ A, B, g: gpN(B.r0) }); });
+  return r;
+}
+/* o ângulo arrastado fica entre o começo de A e o fim de B, com 5° para cada lado */
+function pePrendeDiv(A, B, g) {
+  const arco = (a, b) => ((b - a) % 360 + 360) % 360, a0 = A.r0, vao = arco(a0, B.r1) || 360, pos = arco(a0, g);
+  let q = pos; if (pos < 5 || pos > vao - 5) q = pos > vao - 5 && pos - (vao - 5) < 360 - pos + 5 ? vao - 5 : 5;
+  return gpR1(gpN(a0 + q));
+}
+/* o ângulo salvo de uma parte ('t:' talhão ou 'k:' parte em pousio), sem divisa nem giro */
+function peOrig(k) { const p = pivo(PF.id); if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; }
+/* revisor 1: antes de gravar, nenhuma parte pode passar por cima de outra, cada uma com pelo menos 5°, e a soma no máximo uma volta */
+function peDivOk() {
+  const pp = pePartes(PF.cen).map(s => ({ a: gpN(s.r0), w: s.r1 - s.r0 })).sort((x, y) => x.a - y.a); if (!pp.length) return true;
+  if (pp.some(s => !(s.w >= 4.99 && s.w <= 360.01)) || pp.reduce((t, s) => t + s.w, 0) > 360.01) return false;
+  return pp.every((s, i) => { if (pp.length < 2) return true; const nx = pp[(i + 1) % pp.length], d = ((nx.a - s.a) % 360 + 360) % 360 || 360; return d >= s.w - 0.01; });
+}
+/* grava a divisa (sem o giro) e tira o que voltou ao lugar de antes */
+function peMudaDiv(A, B, g) {
+  let base = gpR1(gpN(g - (PF.giro || 0))); const ka = peChave(A), kb = peChave(B); PF.div = PF.div || {};
+  { const oa = peOrig(ka); if (oa && Math.abs(((base - oa[1]) % 360 + 540) % 360 - 180) < 1) base = gpR1(gpN(oa[1])); } /* revisor 4: perto (1°) do lugar de antes, volta para ele (o Salvar apaga) */
+  (PF.div[ka] = PF.div[ka] || {}).r1 = base; (PF.div[kb] = PF.div[kb] || {}).r0 = base;
+  const p = pivo(PF.id), orig = k => { if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; };
+  [ka, kb].forEach(k => { const o = orig(k), a = PF.div[k]; if (!o) return; if (a.r0 != null && gpIgual(a.r0, o[0])) delete a.r0; if (a.r1 != null && gpIgual(a.r1, o[1])) delete a.r1; if (a.r0 == null && a.r1 == null) delete PF.div[k]; });
+}
+/* para gravar no pivô: cada item de partes/semTalhao recebe os ângulos novos da parte dele (a fatia ligada ou a própria parte em pousio) */
+function peParteNova(p, x) {
+  let key = 'k:' + x.k;
+  if (pcLigada(p, x)) { const t = (x.tal && D.talhoes.find(y => y.id === x.tal)) || D.talhoes.find(y => (y.monParte && y.monParte.pivoId === p.id && +y.monParte.k === +x.k) || (y.pivoGeo && y.pivoGeo.pivoId === p.id && pcMesmoCorte(gpBase(y)[0], x.rumo0))); key = t ? 't:' + t.id : ''; }
+  const b = key ? peAj(key, [+x.rumo0, +x.rumo1]) : [+x.rumo0, +x.rumo1], g = gpGira(b[0], b[1], PF.giro || 0);
+  return Object.assign({}, x, { rumo0: g[0], rumo1: g[1] });
 }
 /* revisor C: fatias que não estão no círculo do pivô (um salvamento que parou no meio): o Salvar fica aceso para terminar */
 /* com folga de 1 m: o ponto do centro tem de estar no centro e o mais longe, na borda (fatias antigas foram gravadas por caminhos
@@ -6372,12 +6418,12 @@ function pePartes(cen) {
 const peNoLugar = (t, cen, R) => { const q = (Geo.decodifica(t.geo || '')[0] || []).map(x => Geo.dist(cen, x)); return q.length > 2 && Math.min.apply(null, q) < 1 && Math.abs(Math.max.apply(null, q) - R) < 1; };
 const peAtrasadas = () => { const p = pivo(PF.id); return p && p.centro ? pivSetores(PF.id).filter(t => !peNoLugar(t, p.centro, +(p.raioM || p.raio))) : []; };
 const peRaioOk = () => PF.raio >= 20 && PF.raio <= 1000;
-const peSub = () => 'Raio de ' + (peRaioOk() ? PF.raio + ' m · ' + virg(Geo.areaPivoHa(PF.raio)) + ' ha no círculo' : '?') + (PF.raio !== PF.raio0 ? ' (antes ' + PF.raio0 + ' m)' : '') + (PF.giro ? ' · ' + gpTexto(PF.giro) : '');
+const peSub = () => 'Raio de ' + (peRaioOk() ? PF.raio + ' m · ' + virg(Geo.areaPivoHa(PF.raio)) + ' ha no círculo' : '?') + (PF.raio !== PF.raio0 ? ' (antes ' + PF.raio0 + ' m)' : '') + (PF.giro ? ' · ' + gpTexto(PF.giro) : '') + (peTemDiv() ? ' · divisas mudadas' : '');
 /* v0.7.12: o centro sem cultivo maior que a metade do raio (ao diminuir o raio) passava sem aviso */
 const peCentro = () => { const p = pivo(PF.id), c = p ? +p.centroM || 0 : 0; return c > 0 && PF.raio > 0 && c > PF.raio / 2 + 0.05 ? c : 0; };
 const peCentroTxt = c => 'O centro sem cultivo (' + virg(c, c % 1 ? 1 : 0) + ' m) passa da metade deste raio (' + virg(PF.raio / 2, PF.raio % 2 ? 1 : 0) + ' m): depois de salvar, confira em Ruas e centro do pivô sem cultivo.';
 const peCentroRef = () => { const e = $('#pf-centro'); if (!e) return; const c = peCentro(); e.hidden = !c; e.textContent = c ? peCentroTxt(c) : ''; };
-const peMexeu = () => { peCentroRef(); PF.mexeu = Geo.dist(PF.etapa === 1 && PF.cenAntes ? PF.cenAntes : PF.etapa === 1 ? PF.cenVivo || PF.centro0 : PF.cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0 || !!PF.giro || !!PF.atras; };
+const peMexeu = () => { peCentroRef(); PF.mexeu = Geo.dist(PF.etapa === 1 && PF.cenAntes ? PF.cenAntes : PF.etapa === 1 ? PF.cenVivo || PF.centro0 : PF.cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0 || !!PF.giro || peTemDiv() || !!PF.atras; };
 const peRuas = () => { const p = pivo(PF.id); return !!((p && Array.isArray(p.ruas) && p.ruas.length) || pivSetores(PF.id).some(t => Array.isArray(t.geoRuas) && t.geoRuas.length)); };
 /* o corpo da etapa 2: o pivô fixo, o raio, o que acompanha e o motivo */
 function peCorpoHTML() {
@@ -6385,7 +6431,7 @@ function peCorpoHTML() {
   return '<div class="pf-fixo"><div class="g"><b>' + esc(PF.nome) + ' fixo</b><small id="pe-sub">' + esc(peSub()) + '</small></div><button class="btn" data-act="pfSolta">' + ico('mover') + 'Mudar o lugar</button></div>' +
     '<div class="lin gp-lin"><label class="fld"><span>Raio (metros)</span><input class="inp" id="pf-r" inputmode="numeric" value="' + PF.raio + '"></label>' + gpCampoHTML() + '</div>' +
     '<div class="aviso C" id="pf-centro"' + (peCentro() ? '>' + esc(peCentroTxt(peCentro())) : ' hidden>') + '</div>' + /* logo embaixo do raio: é ali que se digita */
-    '<p class="dica">Raio: arraste a alça da borda ou digite. Giro: toque na faixa do canto de baixo do mapa e puxe (devagar para acertar fino) ou digite; as partes giram juntas. ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
+    '<p class="dica">Raio: arraste a alça grande da borda ou digite. ' + (peDivisas(PF.cen).length ? 'Divisas: arraste as bolinhas nas linhas brancas para mudar o tamanho de cada parte. ' : '') + 'Giro: toque na faixa do canto de baixo do mapa e puxe (devagar para acertar fino) ou digite; as partes giram juntas. ' + (ss.length ? esc(ss.map(t => t.codigo).join(', ')) + (ss.length > 1 ? ' acompanham' : ' acompanha') + ' o pivô; o desenho de antes fica em Desenhos anteriores.' : '') + '</p>' +
     (cola.length ? '<p class="dica">' + esc(cola.join(', ')) + (cola.length > 1 ? ' têm' : ' tem') + ' um lado colado na borda do pivô: só esse lado acompanha.</p>' : '') +
     (at.length ? '<div class="aviso C">' + esc(at.map(t => t.codigo).join(', ')) + (at.length > 1 ? ' ainda não estão' : ' ainda não está') + ' no círculo do pivô (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
     (gp.length ? '<div class="aviso C">' + esc(gp.map(t => t.codigo).join(', ')) + (gp.length > 1 ? ' ainda não giraram' : ' ainda não girou') + ' (um salvamento parou no meio). Toque em Salvar pivô para terminar.</div>' : '') +
@@ -6395,7 +6441,7 @@ function peCorpoHTML() {
 /* o desenho: o círculo de antes tracejado, as partes no lugar novo, o centro e a alça do raio */
 function pePrev() {
   const m = S.mapa; if (!m) return; const um = PF.etapa === 1, cen = pfPivoCen(); if (um) PF.cenVivo = cen; m.limpar();
-  PF.mexeu = Geo.dist(PF.etapa === 1 && PF.cenAntes ? PF.cenAntes : cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0 || !!PF.giro || !!PF.atras; /* voltar ao lugar de antes apaga o Salvar de novo */
+  PF.mexeu = Geo.dist(PF.etapa === 1 && PF.cenAntes ? PF.cenAntes : cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0 || !!PF.giro || peTemDiv() || !!PF.atras; /* voltar ao lugar de antes apaga o Salvar de novo */
   peAlca = null; gpFaixa(); peCentroRef();
   L.polygon(Geo.setor(PF.centro0, PF.raio0, 0, 360, PASSO_ARCO), { color: '#fff', weight: 1.5, dashArray: '5 5', fill: false, interactive: false, smoothFactor: 0.2 }).addTo(m.grupo);
   peDesenhaPartes(cen);
@@ -6403,23 +6449,35 @@ function pePrev() {
     L.circleMarker(cen, { radius: 5, color: '#fff', weight: 2, fillColor: '#2b2a25', fillOpacity: 1, interactive: false }).addTo(m.grupo);
     const rumo = peRumoDaAlca(cen); peRumoAlca = rumo; /* a alça no meio da maior parte, longe das divisas */
     const mk = L.marker(Geo.destino(cen, rumo, PF.raio || 20), { icon: alca(0, 'raio'), draggable: true, keyboard: false, autoPan: false, title: 'Raio' }).addTo(m.grupo);
-    peAlca = mk; mk.on('drag', () => { const q = mk.getLatLng(); PF.raio = Math.min(1000, Math.max(20, Math.round(Geo.dist(cen, [q.lat, q.lng])))); peMexeu(); mk.setLatLng(Geo.destino(cen, peRumoAlca, PF.raio)); const r = $('#pf-r'); if (r) r.value = PF.raio; peDesenhaPartes(cen); peKv(); });
+    peAlca = mk; mk.on('drag', () => { const q = mk.getLatLng(); PF.raio = Math.min(1000, Math.max(20, Math.round(Geo.dist(cen, [q.lat, q.lng])))); peMexeu(); mk.setLatLng(Geo.destino(cen, peRumoAlca, PF.raio)); const r = $('#pf-r'); if (r) r.value = PF.raio; peDesenhaPartes(cen); peAlcasDiv(cen); peKv(); });
     mk.on('dragend', () => pePrev());
+    peAlcasDiv(cen); /* v0.7.21 · ITEM 716 */
   }
   peKv();
+}
+/* v0.7.21 · ITEM 716: uma alça em cada divisa (refeitas quando o giro ou o raio mudam) */
+function peAlcasDiv(cen) {
+  const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options.title === 'Divisa') m.grupo.removeLayer(l); });
+  peDivisas(cen).forEach(d => {
+    const dv = L.marker(Geo.destino(cen, d.g, PF.raio || 20), { icon: alca(0, 'dv'), draggable: true, keyboard: false, autoPan: false, title: 'Divisa' }).addTo(m.grupo);
+    dv.on('drag', () => { if (PF.salvando) return; const q = dv.getLatLng(), g = pePrendeDiv(d.A, d.B, Geo.rumo(cen, [q.lat, q.lng])); peMudaDiv(d.A, d.B, g); peMexeu(); dv.setLatLng(Geo.destino(cen, g, PF.raio || 20)); peDesenhaPartes(cen); peMoveAlca(); peKv(); });
+    dv.on('dragend', () => pePrev());
+  });
 }
 const peRumoDaAlca = cen => { const pp = pePartes(cen), m = pp.reduce((a, s) => (s.r1 - s.r0 > a.r1 - a.r0 + 0.5 /* v0.7.11: empate fica na mesma parte; sem isso a alça pulava ao girar */ ? s : a), pp[0] || { r0: 0, r1: 90 }); return (m.r0 + m.r1) / 2; };
 function peMoveAlca() { if (!peAlca || !PF.cen) return; peRumoAlca = peRumoDaAlca(PF.cen); peAlca.setLatLng(Geo.destino(PF.cen, peRumoAlca, PF.raio || 20)); }
 /* durante o arraste só as partes e os nomes são redesenhados (a alça continua viva) */
 function peDesenhaPartes(cen) {
   const m = S.mapa; m.grupo.eachLayer(l => { if (l.options && l.options._pe) m.grupo.removeLayer(l); }); const um = PF.etapa === 1;
-  const antes = PF.giro ? pePartes(cen).map(s => gpN(s.r0 - PF.giro)) : []; /* v0.7.11: as divisas de antes do giro, tracejadas */
+  const antes = PF.giro || peTemDiv() ? peAntes() : []; /* v0.7.11: as divisas de antes do giro, tracejadas (v0.7.21: e de antes de arrastar) */
   pePartes(cen).forEach(s => {
     L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: s.t ? '#d9b46a' : '#8d8a80', fillOpacity: um ? .3 : .45, interactive: false, smoothFactor: 0.2, _pe: 1 }).addTo(m.grupo);
     if (!um) { const mid = Geo.destino(cen, (s.r0 + s.r1) / 2, (PF.raio || 20) * (s.r1 - s.r0 < 50 ? .78 : .55)); L.marker(mid, { interactive: false, _pe: 1, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(s.t ? s.t.codigo : 'Em pousio') + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); }
   });
   antes.forEach(r => L.polyline([cen, Geo.destino(cen, r, PF.raio || 1)], { color: '#fff', weight: 1.5, dashArray: '5 5', interactive: false, _pe: 1 }).addTo(m.grupo));
 }
+/* v0.7.21: as divisas como estavam ao abrir (sem giro e sem arrastar) */
+const peAntes = () => { const p = pivo(PF.id); return pivSetores(PF.id).map(t => gpN(gpBase(t)[0])).concat(p ? pcPartesPivo(p).filter(x => !pcLigada(p, x)).map(x => gpN(+x.rumo0)) : []); };
 /* os números e o botão Salvar */
 function peKv() {
   const um = PF.etapa === 1, sub = $('#pe-sub'); if (sub) sub.textContent = peSub();
@@ -6434,7 +6492,7 @@ async function peSalva() {
   if (PF.salvando || !PF.mexeu || !peRaioOk() || PF.giroRuim) return;
   if (!pePode()) { toast(NV_SO_LIDER_TXT); return; }
   const giro = PF.giro || 0, refAgora = desRef('piv', PF.id);
-  if (PF.giroRef !== undefined && refAgora !== PF.giroRef && giro) { PF.giroRef = refAgora; peDesenhaPartes(PF.cen); const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso C">Este pivô foi salvo em outro aparelho enquanto você editava. Confira o desenho no mapa e toque em Salvar de novo.</div>'; entra(av.firstChild); } return; }
+  if (PF.giroRef !== undefined && refAgora !== PF.giroRef && (giro || peTemDiv())) { /* revisor 1 (v0.7.21): as divisas também */ PF.giroRef = refAgora; peDesenhaPartes(PF.cen); const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso C">Este pivô foi salvo em outro aparelho enquanto você editava. Confira o desenho no mapa e toque em Salvar de novo.</div>'; entra(av.firstChild); } return; }
   const tela = S.stack[S.stack.length - 1], guarda0 = tela && tela.guard; if (tela) tela.guard = () => true; /* revisor B: durante o "Salvando", Esc e voltar esperam */
   PF.salvando = true; const b = $('#pf-sv'); if (b) { b.classList.add('des'); b.lastChild.textContent = 'Salvando'; }
   const volta = txt => { if (tela) tela.guard = guarda0; PF.salvando = false; if (b) { b.classList.remove('des'); b.lastChild.textContent = 'Salvar pivô'; } const av = $('#pf-av'); if (av) { av.innerHTML = '<div class="aviso D">' + esc(txt) + '</div>'; entra(av.firstChild); } };
@@ -6443,21 +6501,23 @@ async function peSalva() {
   /* v0.7.11: os ângulos de cada fatia são calculados antes de o pivô mudar (giroUlt muda o que é pendência) */
   /* revisor 2: antes de somar o giro, o pivô é lido de novo; mudou em outro aparelho e ainda não chegou aqui = não grava */
   let fresco = null;
-  if (giro || gpPendentes().length) {
+  if (giro || peTemDiv() || gpPendentes().length) {
     try { fresco = await Promise.race([DB.col('pivos').get(id), new Promise(ok => setTimeout(() => ok(null), 2500))]); } catch (e) { /* sem sinal: segue com o que está no aparelho */ }
     if (fresco && gpMarca(fresco) !== gpMarca(pivo(id) || {})) { volta('Este pivô mudou em outro aparelho e a mudança ainda está chegando. Nada foi salvo: feche, espere um pouco e abra de novo.'); return; }
   }
+  if (peTemDiv() && !peDivOk()) { volta('As partes ficariam umas por cima das outras: nada foi salvo. Feche e abra o pivô de novo.'); return; } /* revisor 1 (v0.7.21) */
   const desat = giro || gpPendentes().length ? gpDesativados() : []; /* revisor 3 */
-  const alvos = ss.concat(desat).map(t => { const g = gpAng(t); return { t, r0: g[0], r1: g[1], ge: t.geoEm || '', outros: gpOutros(t) /* agora: depois de fechar a tela o PF é de outro pivô */, mudou: !(gpIgual(g[0], t.pivoGeo.rumo0) && gpIgual(g[1], t.pivoGeo.rumo1)) }; });
+  const alvos = ss.concat(desat).map(t => { const g = peAng(t); /* v0.7.21: com as divisas arrastadas */ return { t, r0: g[0], r1: g[1], ge: t.geoEm || '', outros: gpOutros(t) /* agora: depois de fechar a tela o PF é de outro pivô */, mudou: !(gpIgual(g[0], t.pivoGeo.rumo0) && gpIgual(g[1], t.pivoGeo.rumo1)) }; });
   const dados = { centro: cen, raioM: R, editadoEm: agora, editadoPor: quem };
-  const girou = !!giro || alvos.some(a => a.mudou);
+  const div = peTemDiv(), girou = !!giro || alvos.some(a => a.mudou);
   if (girou) {
     dados.giroUlt = { em: agora, quem, graus: giro, itens: alvos.map(a => ({ tal: a.t.id, de0: +a.t.pivoGeo.rumo0, de1: +a.t.pivoGeo.rumo1, para0: a.r0, para1: a.r1, ge: a.ge })) };
-    if (giro) {
-      /* as partes do pivô na nuvem giram junto (a leitura nova de cima, ou o que está no aparelho) */
-      const f = fresco || p0;
-      ['partes', 'semTalhao'].forEach(k => { if (Array.isArray(f[k])) dados[k] = gpPartes(f[k].filter(x => x && x.rumo0 != null && x.rumo1 != null)); });
-    }
+  }
+  if (giro || div) {
+    /* as partes do pivô na nuvem giram junto (a leitura nova de cima, ou o que está no aparelho); v0.7.21: e recebem as divisas novas
+       (também quando só partes em pousio mudaram, sem nenhuma fatia) */
+    const f = Object.assign({ id }, fresco || p0);
+    ['partes', 'semTalhao'].forEach(k => { if (Array.isArray(f[k])) dados[k] = f[k].filter(x => x && x.rumo0 != null && x.rumo1 != null).map(x => peParteNova(f, x)); });
   }
   const pv = Promise.resolve(DB.col('pivos').update(id, dados, 'Pivô ' + nome));
   const r = await Promise.race([pv.then(() => 'ok', e => e || new Error('recusou')), new Promise(ok => setTimeout(() => ok('espera'), 6000))]);
@@ -6472,7 +6532,7 @@ async function peSalva() {
     }
     return { n: n + refazSegue(segue, id, { centro: cen, raioM: R }, quem, agora, mot), falhou };
   };
-  const fecha = () => { PF.salvando = false; PF.mexeu = false; PF.atras = false; PF.giro = 0; if (tela && S.stack[S.stack.length - 1] === tela) { tela.guard = null; S.stack.pop(); mostrar(-1); } };
+  const fecha = () => { PF.salvando = false; PF.mexeu = false; PF.atras = false; PF.giro = 0; PF.div = {}; if (tela && S.stack[S.stack.length - 1] === tela) { tela.guard = null; S.stack.pop(); mostrar(-1); } };
   /* revisor 1: com giro, nenhuma área muda antes de a nuvem confirmar o pivô (se ela recusar, nada fica torto). Sem confirmação agora,
      as áreas giram quando ele subir; se o app fechar antes, o giroUlt marca a pendência e o próximo Salvar termina */
   if (r === 'espera' && girou) {
@@ -6555,7 +6615,7 @@ function gpMuda(g, doCampo) {
 }
 const GP = { quadro: 0, pux: null, fecha: 0,
   /* redesenho no máximo uma vez por quadro (a faixa manda dezenas de valores por segundo) */
-  pinta() { if (GP.quadro) return; GP.quadro = requestAnimationFrame(() => { GP.quadro = 0; if (!PF.cwEd || !S.mapa || !$('#gp-fx')) return; peMexeu(); if (PF.etapa === 2) { peDesenhaPartes(PF.cen); peMoveAlca(); } peKv(); }); },
+  pinta() { if (GP.quadro) return; GP.quadro = requestAnimationFrame(() => { GP.quadro = 0; if (!PF.cwEd || !S.mapa || !$('#gp-fx')) return; peMexeu(); if (PF.etapa === 2) { peDesenhaPartes(PF.cen); peMoveAlca(); peAlcasDiv(PF.cen); } peKv(); }); },
 };
 function gpLiga() {
   const i = $('#gp-g'), inv = $('#gp-inv');
