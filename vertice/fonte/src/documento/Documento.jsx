@@ -37,6 +37,10 @@ const PainelSinonimos = lazy(() => painelOrto().then((m) => ({ default: m.Painel
 const JanelaContarPalavras = lazy(() => painelOrto().then((m) => ({ default: m.JanelaContarPalavras })));
 const JanelaIdioma = lazy(() => painelOrto().then((m) => ({ default: m.JanelaIdioma })));
 const JanelaAutoCorrecao = lazy(() => painelOrto().then((m) => ({ default: m.JanelaAutoCorrecao })));
+const janelasVer = () => import('./janelasVersoes.jsx'); /* v0.6.147: Comparar, Combinar e Histórico de Versões */
+const JanelaComparar = lazy(() => janelasVer().then((m) => ({ default: m.JanelaComparar })));
+const PainelVersoes = lazy(() => janelasVer().then((m) => ({ default: m.PainelVersoes })));
+const lerImpMarc = () => { try { return localStorage.getItem('efcdocs-imprimir-marcacoes') !== '0'; } catch { return true; } };
 const LARG_BALOES = 300; /* px da margem dos balões, à direita da folha (PC) */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
@@ -45,6 +49,8 @@ const JanelaDataHora = lazy(() => janelasIns().then((m) => ({ default: m.JanelaD
 const JanelaAssinatura = lazy(() => janelasIns().then((m) => ({ default: m.JanelaAssinatura })));
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import { guardarNomeDoAparelho } from '../nucleo/quem.js';
+import { novaVersao, comVersao, precisaAuto, conteudoDaVersao, quandoVersao } from './versoesDoc.js'; /* v0.6.147 */
+import { definirModoRev } from './revisaoModo.js';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -102,6 +108,8 @@ export function Documento({ arquivo, cx }) {
   const campoWord = useRef(null);
   const edRef = useRef(null);
   const cxRef = useRef(cx); cxRef.current = cx;
+  const conteudoRef = useRef(c); conteudoRef.current = c; /* v0.6.147: as versões guardadas no documento */
+  const versaoFeita = useRef(false);
 
   /* documento criado antes da v0.6.104 ({ blocos }): vira um documento do Word, com o texto que houver em parágrafos */
   useEffect(() => { if (!novo) cx.aplicar({ conteudo: documentoDeAntigo(c) }, 'Documento do Word', undefined, { limparHistorico: true }); }, [novo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,7 +120,13 @@ export function Documento({ arquivo, cx }) {
     import('./editor.js').then((m) => Promise.all([m.prepararFormas(c), import('./fontesDoc.js').then((F) => F.prepararFontes(c))]).then(() => m)).then((m) => { /* v0.6.143 (Grok 7): as letras de mesmas medidas, quando faltam no aparelho */ /* v0.6.134: as formas do Word (geometria) antes de desenhar */
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
-        aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
+        aoMudar: (corpo, partes, rotulo) => {
+          /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */
+          const cc = conteudoRef.current, vs = !versaoFeita.current && precisaAuto(cc.versoes) ? comVersao(cc.versoes, novaVersao({ corpo: ultimo.current, partes: ultimasPartes.current }, { por: (cxRef.current.eu && cxRef.current.eu().nome) || '', auto: true })) : null;
+          versaoFeita.current = true;
+          ultimo.current = corpo; if (partes) ultimasPartes.current = partes;
+          cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
+        },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
@@ -160,9 +174,26 @@ export function Documento({ arquivo, cx }) {
           const e = edRef.current;
           if (!e) return true;
           if (id === 'arquivo.exportarPDF') cxRef.current.avisar('Na janela de imprimir, em "Destino", escolha "Salvar como PDF".', { ic: 'pdf' });
-          imprimirFolhas(e.folhasParaImprimir(), arquivo.ficha.nome || 'Documento');
+          /* v0.6.147 (W006): Imprimir Marcações ligado sai como está na tela, com uma folha dos comentários no fim; desligado sai o texto final */
+          const marc = lerImpMarc(), m0 = e.alteracoes ? e.alteracoes.modo() : null;
+          if (!marc && e.alteracoes && m0 !== 'nenhuma') e.alteracoes.definirModo('nenhuma');
+          const f = e.folhasParaImprimir();
+          if (!marc && e.alteracoes && m0 !== 'nenhuma') e.alteracoes.definirModo(m0);
+          const coms = marc && e.revisao ? e.revisao.lista().filter((x) => x.pos !== Infinity) : [];
+          if (coms.length) {
+            janelasVer().then((M) => {
+              const d = e.view.state.doc, trecho = (x) => { const a = x.ancora; try { return a.ini != null && a.fim != null ? d.textBetween(a.ini + 1, a.fim, ' ', '') : ''; } catch { return ''; } };
+              for (const pg of M.folhasDeComentarios(document, coms.map((x) => ({ ...x, trecho: trecho(x) })), f)) f.raiz.appendChild(pg);
+              imprimirFolhas({ ...f, folhas: f.folhas + 1 }, arquivo.ficha.nome || 'Documento');
+            });
+            return true;
+          }
+          imprimirFolhas(f, arquivo.ficha.nome || 'Documento');
           return true;
         }
+        if (id === 'arquivo.imprimirMarcacoes') { try { localStorage.setItem('efcdocs-imprimir-marcacoes', lerImpMarc() ? '0' : '1'); } catch { /* sem guardar */ } cxRef.current.avisar(lerImpMarc() ? 'Imprimir Marcações ligado: a impressão sai com as alterações e os comentários.' : 'Imprimir Marcações desligado: a impressão sai com o texto final, sem marcas.', { ic: 'info' }); if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; }
+        if (id === 'arquivo.historicoVersoes') { setPainelDir((x) => (x && x.tipo === 'versoes' ? null : { tipo: 'versoes', k: Date.now() })); return true; }
+        if (id === 'revisao.comparar' || id === 'revisao.combinar') { setJanela({ tipo: 'comparar', dados: { modo: id === 'revisao.combinar' ? 'combinar' : 'comparar', versoes: conteudoRef.current.versoes || [], autor: (cxRef.current.eu && cxRef.current.eu().nome) || '' }, k: Date.now() }); return true; }
         if (id === 'arquivo.salvar') { if (edRef.current) edRef.current.descarregar(); return false; }
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
         if (id === 'exibir.desenvolvedor') { try { localStorage.setItem('efcdocs-desenvolvedor', lerDev() ? '0' : '1'); } catch { /* sem guardar */ } if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; } /* v0.6.140: a aba Desenvolvedor, ligada uma vez (fica neste aparelho) */
@@ -183,6 +214,8 @@ export function Documento({ arquivo, cx }) {
         if (id === 'exibir.desenvolvedor') return lerDev();
         if (id === 'exibir.larguraPagina') return zoomRef.current === 'largura';
         if (id === 'revisao.painel') return painelRevRef.current; /* v0.6.145 */
+        if (id === 'arquivo.imprimirMarcacoes') return lerImpMarc(); /* v0.6.147 */
+        if (id === 'arquivo.historicoVersoes') return !!(painelDirRef.current && painelDirRef.current.tipo === 'versoes');
         if (id === 'revisao.ortografia' || id === 'revisao.editor') return !!(painelDirRef.current && painelDirRef.current.tipo === 'editor'); /* v0.6.146 */
         if (id === 'revisao.sinonimos') return !!(painelDirRef.current && painelDirRef.current.tipo === 'sinonimos');
         return edRef.current ? edRef.current.ligado(id) : undefined;
@@ -243,6 +276,23 @@ export function Documento({ arquivo, cx }) {
       cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" aberto do Word.'); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
     } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
   };
+  /* v0.6.147 (W309, W310): Comparar e Combinar abrem um documento novo com as diferenças em alterações controladas */
+  const fazerComparacao = async (v) => {
+    setJanela(null);
+    try {
+      const [M, C] = await Promise.all([janelasVer(), import('./comparar.js')]);
+      const a = await M.lerOrigem(v.original, { ed, conteudo: c }), b = await M.lerOrigem(v.revisado, { ed, conteudo: c });
+      const data = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+      const r = v.modo === 'combinar' ? C.combinarDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data }) : C.compararDocumentos({ corpoA: a.corpo, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data });
+      const nome = (v.modo === 'combinar' ? 'Combinado - ' : 'Comparação - ') + M.nomeDaOrigem(v.original, arquivo.ficha.nome || 'Documento', c) + ' e ' + M.nomeDaOrigem(v.revisado, arquivo.ficha.nome || 'Documento', c);
+      definirModoRev('todas'); /* o resultado abre com todas as marcações, como no Word */
+      cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".');
+    } catch (e) { cx.avisar('Não deu para comparar: ' + (e && e.message ? e.message : 'arquivo inválido.'), { ic: 'aviso' }); }
+  };
+  const salvarVersao = (motivo) => { if (!ed) return; ed.descarregar(); cx.aplicar({ 'conteudo.versoes': comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo })) }, 'Salvar versão'); cx.avisar('Versão salva.', { ic: 'check' }); };
+  const restaurarVersao = (vv) => { if (!ed) return; ed.descarregar(); const vs = comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo: 'Antes de restaurar a de ' + quandoVersao(vv.em) })); const cc = conteudoDaVersao(vv, { partes: ed.partes() }); cx.aplicar({ 'conteudo.corpo': cc.corpo, 'conteudo.partes': cc.partes, 'conteudo.versoes': vs }, 'Restaurar versão'); cx.avisar('Versão de ' + quandoVersao(vv.em) + ' restaurada. A de antes ficou guardada no histórico.', { ic: 'check' }); };
+  const compararVersao = (vv) => fazerComparacao({ modo: 'comparar', original: { tipo: 'versao', id: vv.id }, revisado: { tipo: 'atual' }, rotulo: (cx.eu && cx.eu().nome) || 'Autor' });
+  const copiaVersao = (vv) => { const cc = conteudoDaVersao(vv, { partes: ed ? ed.partes() : c.partes }); cx.criarCom('docx', ((arquivo.ficha.nome || 'Documento') + ' (versão de ' + quandoVersao(vv.em) + ')').replace(/[/:]/g, '-').slice(0, 120), { v: 1, partes: cc.partes, corpo: cc.corpo }, 'Cópia da versão aberta: "{nome}".'); };
   const salvarProps = (valores) => {
     setJanela(null);
     const quem = arquivo.ficha.alteradoPor || '';
@@ -269,6 +319,8 @@ export function Documento({ arquivo, cx }) {
     {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'editor' && <Suspense fallback={null}><PainelEditor ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'sinonimos' && <Suspense fallback={null}><PainelSinonimos key={painelDir.k} ed={ed} inicial={painelDir.dados && painelDir.dados.palavra} aoFechar={() => setPainelDir(null)} /></Suspense>}
+    {ed && painelDir && painelDir.tipo === 'versoes' && <Suspense fallback={null}><PainelVersoes conteudo={c} podeEditar={podeEditar} aoSalvar={salvarVersao} aoRestaurar={restaurarVersao} aoComparar={compararVersao} aoCopia={copiaVersao} aoFechar={() => setPainelDir(null)} /></Suspense>}
+    {ed && janela && janela.tipo === 'comparar' && <Suspense fallback={null}><JanelaComparar key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={fazerComparacao} /></Suspense>}
     {ed && janela && janela.tipo === 'contarPalavras' && <Suspense fallback={null}><JanelaContarPalavras key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'idioma' && <Suspense fallback={null}><JanelaIdioma key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('idioma.aplicar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'autocorrecao' && <Suspense fallback={null}><JanelaAutoCorrecao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('autocorrecao.salvar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
