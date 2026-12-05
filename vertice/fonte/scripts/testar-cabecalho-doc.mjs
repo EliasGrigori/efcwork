@@ -125,7 +125,16 @@ await caso('Remover Números de Página tira o "Página X de Y"; Remover Cabeça
 
 await caso('abrir e fechar o cabeçalho de um .docx do Word sem escrever não muda a parte (fica igual, letra por letra)', async () => {
   await p.goto(BASE + '#/docx'); await p.waitForTimeout(400);
-  await p.setInputFiles('[data-word-arquivo]', new URL('../testes/amostras/doc-cadeia-texto-em-pe-teste.docx', import.meta.url).pathname);
+  /* v0.6.142 (V141-04, opção A aprovada em 05/12): a ficha vem protegida do Word (só campos) e agora abre protegida; aqui vai uma cópia sem a proteção */
+  const semProtecao = (await import('node:os')).tmpdir() + '/cadeia-sem-protecao.docx'; /* fora do projeto */
+  (await import('node:child_process')).execFileSync('python3', ['-c', `import sys,zipfile,re
+a=zipfile.ZipFile(sys.argv[1]); b=zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED)
+for i in a.infolist():
+  d=a.read(i.filename)
+  if i.filename=='word/settings.xml': d=re.sub(rb'<w:documentProtection\\b[^>]*/>',b'',d)
+  b.writestr(i,d)
+b.close()`, new URL('../testes/amostras/doc-cadeia-texto-em-pe-teste.docx', import.meta.url).pathname, semProtecao]);
+  await p.setInputFiles('[data-word-arquivo]', semProtecao);
   await p.waitForSelector('.dc-texto[contenteditable=true]'); await espera(1500);
   const antes = await p.$eval('.dc-folha[data-folha="1"] .dc-cab', (e) => e.innerHTML.length);
   const q = await papel(1, 'alto'); await p.mouse.dblclick(q.x, q.y); await espera(600);

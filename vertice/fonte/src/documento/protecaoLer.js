@@ -1,0 +1,19 @@
+/* Vértice Docs · Documento (v0.6.142, S1): o pouco da proteção que o editor usa já ao abrir (ler o w:documentProtection e saber o que
+   pode); embaralhar e conferir a senha fica em protecaoDoc.js e carrega no uso. */
+export const EDICOES = { readOnly: 'Sem alterações (Somente leitura)', comments: 'Comentários', forms: 'Preenchendo formulários' };
+export const RE_PROT = /<w:documentProtection\b[^>]*\/>|<w:documentProtection\b[^>]*>[\s\S]*?<\/w:documentProtection>/;
+const at = (t, a) => (new RegExp(`\\b${a}="([^"]*)"`).exec(t) || [])[1] || '';
+/** a proteção do documento: { edit, ligada, temSenha, hash, salt, spin, sid } */
+export function lerProtecao(settings) {
+  const m = RE_PROT.exec(settings || '');
+  if (!m) return { edit: 'none', ligada: false, temSenha: false };
+  const t = m[0], edit = at(t, 'w:edit') || 'none', ligada = /^(1|true|on)$/.test(at(t, 'w:enforcement'));
+  const hash = at(t, 'w:hash') || at(t, 'w:hashValue'), salt = at(t, 'w:salt') || at(t, 'w:saltValue');
+  return { edit, ligada: ligada && edit !== 'none', temSenha: !!hash, hash, salt, spin: Number(at(t, 'w:cryptSpinCount') || at(t, 'w:spinCount') || 100000), sid: at(t, 'w:cryptAlgorithmSid') || (/SHA-512/i.test(at(t, 'w:algorithmName')) ? '14' : ''), moderno: !!at(t, 'w:hashValue') };
+}
+/** o que se pode fazer: 'tudo' (sem proteção), 'campos' (só preencher os controles), 'nada' (só leitura e comentários) */
+export const modoDe = (prot) => (!prot || !prot.ligada ? 'tudo' : prot.edit === 'forms' ? 'campos' : 'nada');
+export const modoProtecao = (parte) => modoDe(lerProtecao(parte('word/settings.xml')));
+/** os comandos que valem com o documento protegido (abrir a janela, parar a proteção e, no modo de campos, preencher) */
+export const PROTEGIDO_PODE = new Set(['dev.restringir', 'arquivo.proteger', 'protecao.parar']);
+export const CAMPOS_PODE = new Set(['controle.preencher', 'controle.imagem']);

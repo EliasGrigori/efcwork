@@ -9,7 +9,7 @@ import { elementoDoDesenho } from './desenhoDoc.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
-import { paragrafosDoBloco } from './controlesDoc.js';
+import { paragrafosDoBloco } from './controlesBase.js';
 
 const PX = 4 / 3;
 const RE_FLUT = /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/; /* v0.6.133: imagem com o texto em volta */

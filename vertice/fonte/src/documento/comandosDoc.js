@@ -10,10 +10,14 @@ import { filhoXml, atributo, porRPr } from './docx/propsXml.js';
 import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
-import { acoesSecoes, porColunas, apagarSecao, qualColuna } from './comandosSecoes.js'; /* v0.6.138 (0.7.2e) */
-import { acoesControles, ligadoControles } from './comandosControles.js'; /* v0.6.140 (0.7.4a) */
-import { acoesProtecao, PROTEGIDO_PODE, CAMPOS_PODE } from './comandosProtecao.js'; /* v0.6.141 (0.7.4b) */
-import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes } from './secoes.js';
+import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
+import { PROTEGIDO_PODE, CAMPOS_PODE } from './protecaoLer.js'; /* v0.6.141 (0.7.4b) */
+/** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
+function noUso(carregar, ids) {
+  let feito = null;
+  const pegar = () => feito || (feito = carregar());
+  return Object.fromEntries(ids.map((id) => [id, (v) => { pegar().then((A) => A[id] && A[id](v)).catch(() => null); return true; }]));
+}
 import { criarBusca } from './buscaDoc.js';
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
@@ -204,9 +208,9 @@ export function criarComandos(ctx) {
     return true;
   }
   const ACOES = {
-    ...acoesSecoes({ ctx, fazer, st }), /* v0.6.138: Quebras e Colunas */
-    ...acoesControles({ ctx, fazer, st }), /* v0.6.140: aba Desenvolvedor */
-    ...acoesProtecao({ ctx }), /* v0.6.141: Restringir Edição */
+    ...noUso(() => Promise.all([import('./comandosSecoes.js'), ctx.carregarMotor ? ctx.carregarMotor() : null]).then(([m]) => ({ ...m.acoesSecoes({ ctx, fazer, st }), porColunas: (o) => m.porColunas(ctx, fazer, st, o) })), ['pagina.quebraColuna', 'pagina.quebraTexto', 'pagina.quebraSecao', 'pagina.colunas', 'pagina.maisColunas', 'porColunas']), /* v0.6.138: Quebras e Colunas */
+    ...noUso(() => import('./comandosControles.js').then((m) => m.acoesControles({ ctx, fazer, st })), ['dev.texto', 'dev.formatado', 'dev.caixa', 'dev.lista', 'dev.combinacao', 'dev.data', 'dev.imagem', 'dev.repetida', 'dev.galeria', 'dev.design', 'dev.propriedades', 'controle.preencher', 'controle.props', 'controle.imagem']), /* v0.6.140: aba Desenvolvedor */
+    ...noUso(() => import('./comandosProtecao.js').then((m) => m.acoesProtecao({ ctx })), ['dev.restringir', 'arquivo.proteger', 'protecao.aplicar', 'protecao.parar']), /* v0.6.141: Restringir Edição */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
@@ -670,7 +674,7 @@ export function criarComandos(ctx) {
       case 'valor.estiloDoc': return e.estilo || '';
       case 'valor.espacamento': return e.espacamento;
       case 'valor.margensDoc': return pg.margens;
-      case 'dev.design': return ligadoControles(id, ctx);
+      case 'dev.design': return !!(ctx.view && ctx.view.dom.classList.contains('dc-design'));
       case 'valor.colunasDoc': return qualColuna(st(), Math.round(ctx.largura() * 20));
       case 'valor.orientacaoDoc': return pg.orientacao;
       case 'valor.papelDoc': return pg.papel;
@@ -731,5 +735,5 @@ export function criarComandos(ctx) {
     if (d) { const tr = s.tr.delete(fim - antes.lastChild.nodeSize, fim); d(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map($f.pos)))).scrollIntoView()); }
     return true;
   };
-  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d) || apagarSecao(s, d, noComeco), porColunas: (o) => porColunas(ctx, fazer, st, o), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar, desenhar };
+  return { comando, ligado, estado, teclas, enterVazio, backspace: (s, d) => sairDaLista() || apagarQuebra(s, d) || apagarSecao(s, d, noComeco), porColunas: (o) => (ctx.view.editable ? ACOES.porColunas(o) : false), busca, porLink, abrirLink, dadosDoLink, porParagrafo, porPagina, definirValor, porListaPropria, porTabela, porDividir, porMargens, frase, pincelar, desenhar };
 }

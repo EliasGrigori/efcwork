@@ -1,6 +1,6 @@
 /* Vértice Docs · Documento (v0.6.140, 0.7.4a): os comandos da aba Desenvolvedor (Controles, Modo de Design, Propriedades)
    e o preencher dos controles (o painel pequeno que abre no clique). */
-import { NodeSelection, TextSelection, Plugin } from 'prosemirror-state';
+import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { esquema } from './esquema.js';
 import * as C from './controlesDoc.js';
 import { textoVisivel } from './docx/xmlBruto.js';
@@ -89,16 +89,5 @@ export function cliqueNoControle(ctx, pos, node, alvo) {
   return true;
 }
 
-/** não deixa apagar o controle que tem "O controle não pode ser excluído" (a não ser pelo próprio controle) */
-const contas = new WeakMap();
-const conta = (doc) => { if (contas.has(doc)) return contas.get(doc); let n = 0; doc.descendants((x) => { if (x.attrs && x.attrs.nome === 'w:sdt' && C.naoApaga(x.attrs.bruto)) n++; return x.type.name !== 'paragrafo' || x.childCount > 0; }); contas.set(doc, n); return n; };
-export function travaControles(aviso) {
-  return new Plugin({
-    filterTransaction(tr, state) {
-      if (!tr.docChanged || tr.getMeta('controle') || tr.getMeta('history$') || !conta(state.doc)) return true;
-      if (conta(tr.doc) < conta(state.doc)) { if (aviso) aviso('Este controle não pode ser excluído (Propriedades › O controle não pode ser excluído).'); return false; }
-      return true;
-    },
-  });
-}
+export { travaControles } from './controlesBase.js'; /* v0.6.142: a trava fica no que carrega ao abrir */
 export { TextSelection };

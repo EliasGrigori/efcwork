@@ -4,7 +4,7 @@
    - a folha k tem a geometria da seção que começa nela; a numeração recomeça na seção que tem w:pgNumType w:start;
    - as folhas de tamanhos diferentes ficam uma embaixo da outra, centralizadas na largura da maior. */
 import { lerPagina } from './estilos.js';
-import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero } from './cabecalhoRefs.js';
+import { temPrimeira, lerNumeracao, formatarNumero } from './cabecalhoRefs.js';
 import { lerCabecalho } from './paginar.js';
 import { alturaDe } from './folhas.js';
 import { lerMarca, semMarca } from './marcaDagua.js';
@@ -12,14 +12,8 @@ import { lerMarca, semMarca } from './marcaDagua.js';
 export const KINDS = ['default', 'first', 'even'];
 const RELS = 'word/_rels/document.xml.rels';
 
-/** a parte que vale na seção s (tipo 'header' ou 'footer', kind 'default' | 'first' | 'even'), seguindo o Vincular ao Anterior:
-    { nome ('' se nenhuma), de (a seção dona da referência, -1 se nenhuma) } */
-export function parteEfetiva(sects, s, rels, tipo, kind) {
-  for (let i = s; i >= 0; i--) { const n = parteCR(sects[i], rels, tipo, kind); if (n) return { nome: n, de: i }; }
-  return { nome: '', de: -1 };
-}
-/** a seção s está ligada à anterior para esse cabeçalho (não tem referência própria)? */
-export const vinculada = (sects, s, rels, tipo, kind) => s > 0 && !parteCR(sects[s], rels, tipo, kind);
+export { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.142: moram em cabecalhoRefs.js (o cabeçalho usa já ao abrir) */
+import { parteEfetiva } from './cabecalhoRefs.js';
 
 const porE = new WeakMap();
 /** a geometria de cada seção: { pag, largura, topo, base, alturaCorpo, primeira, numeracao, blocos, imagens, marcas, donos } (guardada por conteúdo) */

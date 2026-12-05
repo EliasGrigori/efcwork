@@ -4,6 +4,8 @@
    Seção repetida (w15:repeatingSection) e Galeria de blocos de construção (w:docPartList) ficam entre os parágrafos (um bloco).
    Só regras e XML: a tela (preencher, Modo de Design, Propriedades) fica em controlesVista.js. */
 import { escapar } from './docx/xmlBruto.js';
+import { sdtPrDe, des, ehControle, tipoDoControle, naoApaga, itensDaSecao, paragrafosDoBloco } from './controlesBase.js';
+export { ehControle, naoApaga, itensDaSecao, paragrafosDoBloco };
 
 export const NS_W14 = 'http://schemas.microsoft.com/office/word/2010/wordml', NS_W15 = 'http://schemas.microsoft.com/office/word/2012/wordml';
 export const TIPOS_CC = {
@@ -24,15 +26,11 @@ const run = (t, rPr = '') => `<w:r>${rPr}<w:t xml:space="preserve">${escapar(t)}
 export const novoId = () => String(Math.floor(Math.random() * 2 ** 31) * (Math.random() < 0.5 ? -1 : 1) || 1);
 
 /* ---------- ler ---------- */
-const sdtPrDe = (b) => (/<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(b || '') || [])[1] || '';
 const attr = (s, tag, a) => { const m = new RegExp(`<${tag}\\b([^>]*)\\/?>`).exec(s); return m ? (new RegExp(`\\b${a}="([^"]*)"`).exec(m[1]) || [])[1] ?? '' : null; };
-const des = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-export const ehControle = (b) => /^<w:sdt\b/.test(b || '');
 /** o que o controle é: { tipo, titulo, marca, id, bloqueio, plc, marcado, itens: [{ texto, valor }], formato, data, multilinha } */
 export function lerControle(b) {
   const p = sdtPrDe(b);
-  const tipo = /<w15:repeatingSection\b/.test(p) ? 'repetida' : /<w:docPart(List|Obj)\b/.test(p) ? 'galeria' : /<w14:checkbox\b/.test(p) ? 'caixa' : /<w:dropDownList\b/.test(p) ? 'lista'
-    : /<w:comboBox\b/.test(p) ? 'combinacao' : /<w:date\b/.test(p) ? 'data' : /<w:picture\b/.test(p) ? 'imagem' : /<w:text\b/.test(p) ? 'texto' : 'formatado';
+  const tipo = tipoDoControle(p);
   const itens = [...p.matchAll(/<w:listItem\b([^>]*)\/>/g)].map((m) => ({ texto: des((/w:displayText="([^"]*)"/.exec(m[1]) || [])[1] || ''), valor: des((/w:value="([^"]*)"/.exec(m[1]) || [])[1] || '') }));
   return {
     tipo, titulo: des(attr(p, 'w:alias', 'w:val') || ''), marca: des(attr(p, 'w:tag', 'w:val') || ''), id: attr(p, 'w:id', 'w:val') || '',
@@ -46,7 +44,6 @@ export function textoDoControle(b) {
   return [...c.replace(/<w:drawing\b[\s\S]*?<\/w:drawing>/g, '').matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:br\/>/g)].map((m) => (m[1] != null ? des(m[1]) : '\n')).join('');
 }
 /** o controle impede apagar (sdtLocked) ou mudar o conteúdo (contentLocked)? */
-export const naoApaga = (b) => /<w:lock w:val="(sdtLocked|sdtContentLocked)"/.test(sdtPrDe(b));
 export const naoMuda = (b) => /<w:lock w:val="(contentLocked|sdtContentLocked)"/.test(sdtPrDe(b));
 
 /* ---------- montar ---------- */
@@ -138,23 +135,12 @@ export function comPropriedades(b, o) {
 }
 
 /* ---------- Seção repetida ---------- */
-/** os itens da seção repetida: [{ xml (o sdt do item), paragrafos (XML de dentro), texto }] */
-export function itensDaSecao(b) {
-  const dentro = (/^<w:sdt\b[\s\S]*?<w:sdtContent>([\s\S]*)<\/w:sdtContent><\/w:sdt>$/.exec(b) || [])[1] || '';
-  return [...dentro.matchAll(/<w:sdt>(?:(?!<w:sdt>)[\s\S])*?<w15:repeatingSectionItem\b[\s\S]*?<w:sdtContent>([\s\S]*?)<\/w:sdtContent><\/w:sdt>/g)].map((m) => ({ xml: m[0], paragrafos: m[1], texto: [...m[1].matchAll(/<w:p\b[\s\S]*?<\/w:p>|<w:p\/>/g)].map((p) => [...p[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => des(t[1])).join('')).join('\n') }));
-}
 /** refaz a seção repetida com os textos (um item por texto; cada linha vira um parágrafo, com o formato do 1º parágrafo do 1º item) */
 export function comItensDaSecao(b, textos) {
   const itens = itensDaSecao(b), pri = (itens[0] && itens[0].paragrafos) || '<w:p/>';
   const pPr = (/<w:p\b[^>]*>(<w:pPr>[\s\S]*?<\/w:pPr>)/.exec(pri) || [])[1] || '', rPr = (/<w:r\b[^>]*>(<w:rPr>[\s\S]*?<\/w:rPr>)/.exec(pri) || [])[1] || '';
   const novos = (textos.length ? textos : ['']).map((t) => ITEM_REP(String(t).split('\n').map((l) => `<w:p>${pPr}${l ? run(l, rPr) : ''}</w:p>`).join(''))).join('');
   return comConteudo(b, novos);
-}
-/** os parágrafos que a tela desenha (os de todos os itens da seção repetida, ou os de dentro de outro controle de bloco) */
-export function paragrafosDoBloco(b) {
-  const itens = /<w15:repeatingSectionItem\b/.test(b) ? itensDaSecao(b) : null;
-  if (itens) return itens.map((i) => i.paragrafos).join('');
-  return (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b) || [])[1] || '';
 }
 /** troca o bloco pronto da Galeria */
 export const comBlocoPronto = (b, qual) => { const x = BLOCOS_PRONTOS.find((y) => y.id === qual); return x ? comConteudo(b, x.xml) : b; };

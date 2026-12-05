@@ -201,3 +201,17 @@ export function emTodasAsSecoes(tr, doc, f) {
   return tr;
 }
 
+/** Backspace no começo do parágrafo logo depois de uma quebra de seção: a quebra some (as duas seções viram uma, como no Word) */
+export function apagarSecao(s, d, noComeco) {
+  if (!noComeco()) return false;
+  const $f = s.selection.$from;
+  if ($f.depth !== 1) return false;
+  const i = $f.index(0);
+  if (i === 0) return false;
+  const antes = s.doc.child(i - 1);
+  if (antes.type.name !== 'paragrafo' || !sectDoPPr(antes.attrs.pPr)) return false;
+  if (d) d(tirarQuebraSecao(s.tr, $f.before(1) - antes.nodeSize, antes).scrollIntoView());
+  return true;
+}
+
+export const qualColuna = (st, larguraTw) => { const s = secaoDoCursor(st); return qualPronta(s ? s.sect : '', larguraTw); };

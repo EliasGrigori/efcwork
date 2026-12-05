@@ -4,7 +4,8 @@
    com os bytes invertidos e escrito em hexadecimal, passa 100.000 vezes pelo SHA-512 com um sal aleatório; ficam no arquivo só o
    sal e o resultado (w:salt, w:hash), nunca a senha. A senha não é guardada no app nem no projeto. */
 
-export const EDICOES = { readOnly: 'Sem alterações (Somente leitura)', comments: 'Comentários', forms: 'Preenchendo formulários' };
+import { EDICOES, lerProtecao, modoDe, RE_PROT } from './protecaoLer.js';
+export { EDICOES, lerProtecao, modoDe };
 const INICIAL = [0xE1F0, 0x1D0F, 0xCC9C, 0x84C0, 0x110C, 0x0E10, 0xF1CE, 0x313E, 0x1872, 0xE139, 0xD40F, 0x84F9, 0x280C, 0xA96A, 0x4EC3];
 const MATRIZ = [
   [0xAEFC, 0x4DD9, 0x9BB2, 0x2745, 0x4E8A, 0x9D14, 0x2A09], [0x7B61, 0xF6C2, 0xFDA5, 0xEB6B, 0xC6F7, 0x9DCF, 0x2BBF], [0x4563, 0x8AC6, 0x05AD, 0x0B5A, 0x16B4, 0x2D68, 0x5AD0],
@@ -51,16 +52,6 @@ export async function embaralhar(senha, sal, spin = 100000) {
 
 /* ---------- settings.xml ---------- */
 const DEPOIS = ['w:autoFormatOverride', 'w:styleLockTheme', 'w:styleLockQFSet', 'w:defaultTabStop', 'w:autoHyphenation', 'w:consecutiveHyphenLimit', 'w:hyphenationZone', 'w:doNotHyphenateCaps', 'w:showEnvelope', 'w:summaryLength', 'w:clickAndTypeStyle', 'w:defaultTableStyle', 'w:evenAndOddHeaders', 'w:bookFoldRevPrinting', 'w:bookFoldPrinting', 'w:bookFoldPrintingSheets', 'w:drawingGridHorizontalSpacing', 'w:drawingGridVerticalSpacing', 'w:displayHorizontalDrawingGridEvery', 'w:displayVerticalDrawingGridEvery', 'w:doNotUseMarginsForDrawingGridOrigin', 'w:drawingGridHorizontalOrigin', 'w:drawingGridVerticalOrigin', 'w:doNotShadeFormData', 'w:noPunctuationKerning', 'w:characterSpacingControl', 'w:printTwoOnOne', 'w:strictFirstAndLastChars', 'w:noLineBreaksAfter', 'w:noLineBreaksBefore', 'w:savePreviewPicture', 'w:doNotValidateAgainstSchema', 'w:saveInvalidXml', 'w:ignoreMixedContent', 'w:alwaysShowPlaceholderText', 'w:doNotDemarcateInvalidXml', 'w:saveXmlDataOnly', 'w:useXSLTWhenSaving', 'w:saveThroughXslt', 'w:showXMLTags', 'w:alwaysMergeEmptyNamespace', 'w:updateFields', 'w:hdrShapeDefaults', 'w:footnotePr', 'w:endnotePr', 'w:compat', 'w:docVars', 'w:rsids', 'm:mathPr', 'w:attachedSchema', 'w:themeFontLang', 'w:clrSchemeMapping', 'w:doNotIncludeSubdocsInStats', 'w:doNotAutoCompressPictures', 'w:forceUpgrade', 'w:captions', 'w:readModeInkLockDown', 'w:smartTagType', 'sl:schemaLibrary', 'w:shapeDefaults', 'w:doNotEmbedSmartTags', 'w:decimalSymbol', 'w:listSeparator'];
-const RE_PROT = /<w:documentProtection\b[^>]*\/>|<w:documentProtection\b[^>]*>[\s\S]*?<\/w:documentProtection>/;
-const at = (t, a) => (new RegExp(`\\b${a}="([^"]*)"`).exec(t) || [])[1] || '';
-/** a proteção do documento: { edit, ligada, temSenha, hash, salt, spin, sid } */
-export function lerProtecao(settings) {
-  const m = RE_PROT.exec(settings || '');
-  if (!m) return { edit: 'none', ligada: false, temSenha: false };
-  const t = m[0], edit = at(t, 'w:edit') || 'none', ligada = /^(1|true|on)$/.test(at(t, 'w:enforcement'));
-  const hash = at(t, 'w:hash') || at(t, 'w:hashValue'), salt = at(t, 'w:salt') || at(t, 'w:saltValue');
-  return { edit, ligada: ligada && edit !== 'none', temSenha: !!hash, hash, salt, spin: Number(at(t, 'w:cryptSpinCount') || at(t, 'w:spinCount') || 100000), sid: at(t, 'w:cryptAlgorithmSid') || (/SHA-512/i.test(at(t, 'w:algorithmName')) ? '14' : ''), moderno: !!at(t, 'w:hashValue') };
-}
 /** põe (ou tira, com edit null) a proteção no settings.xml, no lugar que o Word pede */
 export function comProtecao(settings, p) {
   let s = settings || '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"></w:settings>';
@@ -88,5 +79,3 @@ export async function senhaConfere(prot, senha) {
   const h = await embaralhar(senha, deB64(prot.salt), prot.spin || 100000);
   return b64(h) === prot.hash;
 }
-/** o que se pode fazer: 'tudo' (sem proteção), 'campos' (só preencher os controles), 'nada' (só leitura e comentários) */
-export const modoDe = (prot) => (!prot || !prot.ligada ? 'tudo' : prot.edit === 'forms' ? 'campos' : 'nada');

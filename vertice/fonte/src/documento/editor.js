@@ -30,9 +30,10 @@ let MOD_GRAF = null;
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
+  const motor = RE_MOTOR.test(tudo) ? carregarMotor().catch(() => null) : null; /* v0.6.142 */
   const graf = /<c:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : Promise.resolve(); /* v0.6.136: o desenho do gráfico */
-  if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return graf;
-  return graf.then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
+  if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.all([graf, motor]);
+  return Promise.all([graf, motor]).then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js';
 import { enderecoDoLink } from './edicaoDoc.js';
@@ -41,12 +42,16 @@ import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130
 import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temParesImpares, kindDaFolha } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
-import { infoSecoes, paginarSecoes, planoDoFluxo } from './colunas.js'; /* v0.6.138 (0.7.2e): seções e colunas */
 import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao } from './secoes.js';
-import { geoSecoes, folhasDasSecoes, parteEfetiva, vinculada } from './secoesFolhas.js'; /* v0.6.139 (0.7.2f): a página de cada seção */
-import { ehControle, lerControle, paragrafosDoBloco } from './controlesDoc.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo */
-import { cliqueNoControle, travaControles } from './comandosControles.js';
-import { modoProtecao } from './comandosProtecao.js'; /* v0.6.141 (0.7.4b) */
+import { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.139 (0.7.2f): Vincular ao Anterior */
+import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
+const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
+import { modoProtecao } from './protecaoLer.js'; /* v0.6.141 (0.7.4b) */
+/* v0.6.142 (S1): o motor de seções e colunas carrega só quando o documento tem seção, coluna ou quebra de coluna */
+let MOTOR = null, motorCarga = null;
+const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
+export const carregarMotor = () => motorCarga || (motorCarga = import('./motorSecoes.js').then((m) => { MOTOR = m; return m; }));
+const RE_MOTOR = /<w:pPr\b[^>]*>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b|<w:cols\b[^>]*w:num="(?:[2-9]|\d\d)"|<w:br\b[^>]*w:type="column"/;
 import { filhos as filhosXml } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
@@ -167,7 +172,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const corpo = dePm(pmDoc, corpoBase);
     /* v0.6.138 (0.7.2e): com seções ou colunas, o motor de colunas (colunas.js); o bloco é medido na largura da coluna dele */
     const ss = secoesDoCorpo(corpo.blocos); /* v0.6.139: com várias seções, cada uma com a sua página e o seu cabeçalho */
-    const geoS = ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
+    if (!MOTOR && (ss.length > 1 || corpo.blocos.some((b) => (b.bruto && RE_MOTOR.test(b.bruto)) || (b.itens && b.itens.some((it) => it.bruto && RE_MOTOR.test(it.bruto)))) || RE_MOTOR.test(ss[0] ? ss[0].sect : ''))) carregarMotor().then(() => { if (view) view.dispatch(view.state.tr.setMeta(chave, true)); }); /* v0.6.142: desenha de novo quando o motor chegar */
+    const { infoSecoes, paginarSecoes, planoDoFluxo, geoSecoes, folhasDasSecoes } = MOTOR || SEM_MOTOR;
+    const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
     const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, regras)]; };
@@ -413,6 +420,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const editarTextoForma = (pos) => ctx.formaDoc.modulo().then((F) => F.editarTexto(internos, pos));
   const fecharTextoForma = () => (edForma && edForma.F ? edForma.F.fecharTexto(internos) : false);
   ctx.fecharTextoForma = fecharTextoForma;
+  ctx.carregarMotor = carregarMotor; /* v0.6.142: Quebras e Colunas esperam o motor antes de mudar o documento */
   ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
   ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos';
   if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
