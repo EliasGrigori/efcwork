@@ -29,6 +29,8 @@ const lerDev = () => { try { return localStorage.getItem('efcdocs-desenvolvedor'
 const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
 const PainelComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.PainelComentarios }))); /* v0.6.144: os balões dos comentários */
+const PainelRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.PainelRevisao }))); /* v0.6.145 */
+const JanelaOpcoesRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.JanelaOpcoesRevisao })));
 const LARG_BALOES = 300; /* px da margem dos balões, à direita da folha (PC) */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
@@ -80,6 +82,8 @@ export function Documento({ arquivo, cx }) {
   const [lc, setLc] = useState(''); /* v0.6.138: as linhas entre as colunas */
   const [zoom, setZoom] = useState('auto');
   const [painelSel, setPainelSel] = useState(false); /* v0.6.135: Painel de Seleção */
+  const [painelRev, setPainelRev] = useState(false); /* v0.6.145: Painel de Revisão */
+  const painelRevRef = useRef(false); painelRevRef.current = painelRev;
   const [baloes, setBaloes] = useState(false); /* v0.6.144: há comentários à mostra (a folha abre espaço à direita para os balões) */
   const molduraRef = useRef(null);
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
@@ -105,7 +109,7 @@ export function Documento({ arquivo, cx }) {
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
-        aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : setJanela({ tipo, dados, k: Date.now() })),
+        aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelRevisao' ? setPainelRev((x) => !x) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão */
         autor: () => { const q = cxRef.current.eu ? cxRef.current.eu() : null; return (q && q.nome) || 'Autor'; }, guardarNome: guardarNomeDoAparelho, /* v0.6.144: quem comenta */
       });
       e.vao = m.VAO;
@@ -170,6 +174,7 @@ export function Documento({ arquivo, cx }) {
         if (id === 'exibir.umaPagina') return zoomRef.current === 'pagina';
         if (id === 'exibir.desenvolvedor') return lerDev();
         if (id === 'exibir.larguraPagina') return zoomRef.current === 'largura';
+        if (id === 'revisao.painel') return painelRevRef.current; /* v0.6.145 */
         return edRef.current ? edRef.current.ligado(id) : undefined;
       },
     });
@@ -251,6 +256,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'icones' && <Suspense fallback={null}><JanelaIcones key={janela.k} I={janela.dados.I} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.icone|' + v); }} /></Suspense>}
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
+    {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
+    {ed && janela && janela.tipo === 'opcoesRevisao' && <Suspense fallback={null}><JanelaOpcoesRevisao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('revisao.aplicarOpcoes|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}

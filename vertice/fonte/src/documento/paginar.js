@@ -4,6 +4,7 @@
       linhas órfãs e viúvas, quebra de página antes; tabela quebra entre linhas da tabela;
    3. monta as folhas para ver: cabeçalho, corpo e rodapé, com o número da página.
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
+import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
@@ -71,6 +72,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (it.tipo === 'texto') {
       const s = doc.createElement('span'); s.textContent = it.texto;
       const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
+      if (it.rev) s.style.cssText += cssRev(it.rev); /* v0.6.145: a alteração controlada aparece (ou some) como no editor */
       /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
       if (rr.fonte !== rl.fonte || rr.pt !== rl.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
       el.appendChild(s); continue;
@@ -177,7 +179,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
     const w = larguraDe ? larguraDe(i) : largura, wk = larguraDe ? w + '|' : '';
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
-      const chave = cache && !semGuardado && 't' + wk + b.bruto;
+      const chave = cache && !semGuardado && 't' + modoRev() + wk + b.bruto; /* v0.6.145: o modo da revisão muda o que aparece */
       if (chave && cache.has(chave)) return { ...cache.get(chave), i };
       if (E.fotografar) E.fotografar(b.bruto);
       const t = desenharTabela(doc, b.bruto, E, w, { modo: opcoes.modo || 15, imagem });
@@ -192,7 +194,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;

@@ -50,6 +50,8 @@ export const ABA_CABECALHO_DOC = {
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [
     { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['gm', 'excluirComDoc'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.mostrarComentarios']] },
+    { nome: 'Controle', itens: [['g', 'revisao.controlar'], ['pilha', [[['cx', 'exibirRevDoc']]]], ['col', [['menu', 'mostrarMarcacaoDoc'], ['r', 'revisao.painel', 'Painel de Revisão']]]], janela: 'revisao.opcoes' }, /* v0.6.145 (0.7.5b) */
+    { nome: 'Alterações', itens: [['gm', 'aceitarDoc'], ['gm', 'rejeitarDoc'], ['col', [['r', 'revisao.alteracaoAnterior', 'Anterior'], ['r', 'revisao.alteracaoProxima', 'Próxima']]]] },
     { nome: 'Proteger', itens: [['g', 'dev.restringir']] },
   ],
 };

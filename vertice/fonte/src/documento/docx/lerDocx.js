@@ -9,28 +9,45 @@ const DO_TEXTO = new Set(['w:t', 'w:tab', 'w:lastRenderedPageBreak', 'w:noBreakH
 /* v0.6.132 (0.7.3b): o hífen não separável e o opcional do Word viram os caracteres deles (U+2011 e U+00AD) e voltam iguais */
 const CARACTERE = { 'w:tab': '\t', 'w:noBreakHyphen': '\u2011', 'w:softHyphen': '\u00AD' };
 
-/** Junta trechos vizinhos com o mesmo formato: a forma comparável de um parágrafo. */
+/* v0.6.145 (0.7.5b): a alteração controlada de um trecho (inserção ou exclusão do Word): { t: 'ins' | 'del', id, autor, data } */
+export const chaveRev = (r) => (r ? `${r.t}|${r.id}|${r.autor}|${r.data}` : '');
+/** Junta trechos vizinhos com o mesmo formato (e a mesma alteração controlada): a forma comparável de um parágrafo. */
 export function juntar(itens) {
   const out = [];
   for (const it of itens) {
     const u = out[out.length - 1];
-    if (it.tipo === 'texto' && u && u.tipo === 'texto' && u.rPr === it.rPr) u.texto += it.texto;
+    if (it.tipo === 'texto' && u && u.tipo === 'texto' && u.rPr === it.rPr && chaveRev(u.rev) === chaveRev(it.rev)) u.texto += it.texto;
     else if (it.tipo !== 'texto' || it.texto) out.push({ ...it });
   }
   return out;
 }
-export const assinatura = (pPr, itens) => JSON.stringify([pPr, juntar(itens).map((i) => (i.tipo === 'texto' ? [i.rPr, i.texto] : [i.bruto]))]);
+export const assinatura = (pPr, itens) => JSON.stringify([pPr, juntar(itens).map((i) => (i.tipo === 'texto' ? (i.rev ? [i.rPr, i.texto, chaveRev(i.rev)] : [i.rPr, i.texto]) : [i.bruto]))]);
 
-function lerTrecho(xml, r) {
+function lerTrecho(xml, r, del = false) {
   const fs = filhos(xml, r.dentroIni, r.dentroFim);
   let rPr = '', texto = '';
   for (const f of fs) {
     if (f.nome === 'w:rPr') { rPr = xml.slice(f.ini, f.fim); continue; }
-    if (!DO_TEXTO.has(f.nome)) return null;
+    if (del && f.nome === 'w:delText') { texto += desescapar(xml.slice(f.dentroIni, f.dentroFim)); continue; } /* v0.6.145: o texto excluído */
+    if (!DO_TEXTO.has(f.nome) || (del && f.nome === 'w:t')) return null;
     if (f.nome === 'w:t') texto += desescapar(xml.slice(f.dentroIni, f.dentroFim));
     else texto += CARACTERE[f.nome] || '';
   }
   return { tipo: 'texto', texto, rPr };
+}
+const atr = (abre, a) => { const m = new RegExp(`\\s${a}="([^"]*)"`).exec(abre); return m ? desescapar(m[1]) : ''; };
+/** v0.6.145 (0.7.5b): <w:ins> e <w:del> só com trechos de texto viram texto editável com a marca da alteração; o resto continua ilha */
+function lerRevisao(xml, f) {
+  const del = f.nome === 'w:del';
+  const rev = { t: del ? 'del' : 'ins', id: atr(f.abre, 'w:id'), autor: atr(f.abre, 'w:author'), data: atr(f.abre, 'w:date') };
+  const out = [];
+  for (const r of filhos(xml, f.dentroIni, f.dentroFim)) {
+    if (r.nome !== 'w:r') return null;
+    const t = lerTrecho(xml, r, del);
+    if (!t) return null;
+    out.push({ ...t, rev });
+  }
+  return out.length ? out : null;
 }
 
 /* v0.6.109: trecho com quebra (<w:br/>, <w:cr/>) no meio do texto, como "Fortaleza<w:br/>Tel": vira texto com o formato
@@ -58,6 +75,8 @@ export function lerParagrafo(xml, p) {
   for (const f of fs) {
     const bruto = xml.slice(f.ini, f.fim);
     if (f.nome === 'w:pPr') { pPr = bruto; continue; }
+    const rv = f.nome === 'w:ins' || f.nome === 'w:del' ? lerRevisao(xml, f) : null; /* v0.6.145 */
+    if (rv) { itens.push(...rv); continue; }
     const t = f.nome === 'w:r' ? lerTrecho(xml, f) : null;
     const d = !t && f.nome === 'w:r' ? dividirTrecho(xml, f) : null;
     if (d) itens.push(...d);

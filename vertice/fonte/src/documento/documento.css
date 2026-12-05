@@ -593,3 +593,28 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-coms-cel .dc-bal-acoes { opacity: 1; }
 .dc-coms-cel .dc-bal-acoes .btn.ic { width: 44px; height: 44px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .dc-bal, .dc-bal-acoes { transition: none; } }
+/* v0.6.145 (0.7.5b): Controlar Alterações. O modo vem do editor (data-rev-modo); a mesma regra vale na medida (revisaoModo.js) */
+.dc-texto[data-rev-modo="simples"] .dc-rev-del, .dc-texto[data-rev-modo="nenhuma"] .dc-rev-del, .dc-texto[data-rev-modo="todas"]:not([data-rev-tipos*="i"]) .dc-rev-del { display: none; }
+.dc-texto[data-rev-modo="original"] .dc-rev-ins { display: none; }
+.dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-ins { color: var(--rev-cor); text-decoration: underline; text-decoration-color: var(--rev-cor); }
+.dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-del { color: var(--rev-cor); text-decoration: line-through; text-decoration-color: var(--rev-cor); }
+.dc-texto p.dc-rev-par { position: relative; }
+.dc-rev-barra { position: absolute; left: -17pt; top: 0; bottom: 0; width: 10pt; cursor: pointer; text-indent: 0; }
+.dc-rev-barra::before { content: ''; position: absolute; left: 4pt; top: 1pt; bottom: 1pt; border-left: 1.5pt solid #d13438; }
+.dc-texto[data-rev-modo="todas"] .dc-rev-barra::before { border-left-color: #8a8886; }
+.dc-rev-barra:hover::before { border-left-width: 2.5pt; }
+/* o Painel de Revisão (à esquerda, como no Word) */
+.dc-painel-rev { position: absolute; top: 10px; left: 12px; z-index: 6; width: 300px; max-height: calc(100% - 20px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13px; }
+.dc-painel-rev > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dc-painel-rev .dc-pr-resumo { margin: 0; color: var(--text-muted); font-size: 12px; }
+.dc-painel-rev ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.dc-painel-rev li { border: 1px solid var(--border-light, var(--border)); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.dc-painel-rev li > button.dc-pr-ir { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.dc-painel-rev .dc-pr-tit { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.dc-painel-rev .dc-pr-cor { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dc-painel-rev .dc-pr-tipo { color: var(--text-muted); font-weight: 400; }
+.dc-painel-rev .dc-pr-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.dc-painel-rev .dc-pr-txt.del { text-decoration: line-through; }
+.dc-painel-rev .dc-pr-acoes { display: flex; gap: 4px; justify-content: flex-end; }
+.app.cel .dc-painel-rev { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 50%; }
+.app.cel .dc-painel-rev .btn { min-height: 44px; min-width: 44px; justify-content: center; }

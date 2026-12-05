@@ -8,6 +8,14 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  exibirRev: '<rect x="4" y="4.5" width="16" height="15" rx="1.5"/><path d="M7.5 9h9M7.5 12.5h5"/><path class="t" d="M14.5 15.5l1.5 1.5 3-3"/>', /* v0.6.145 (0.7.5b): Revisão › Controle e Alterações */
+  mostrarMarc: '<path d="M6 4.5h8l4 4v11H6z"/><path d="M8.5 11h7"/><path class="t" d="M8.5 14.5h7"/><path class="t" d="M3.5 9v8"/>',
+  painelRev: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M9.5 4.5v15"/><path class="t" d="M5.5 8h2M5.5 11h2M5.5 14h2"/><path d="M12 9h6M12 12.5h4"/>',
+  opcoesRev: '<path d="M5 6h9M5 12h5M5 18h9"/><circle class="t" cx="17" cy="12" r="3"/><path d="M17 6.5v2.5M17 15v2.5"/>',
+  aceitar: '<path d="M6 4.5h8l4 4v11H6z"/><path class="t" d="M9 13.5l2.5 2.5 4.5-5"/>',
+  rejeitar: '<path d="M6 4.5h8l4 4v11H6z"/><path class="t" d="M9.5 11l5 5M14.5 11l-5 5"/>',
+  altAnterior: '<path d="M8 5.5h11v13H8"/><path d="M11 9.5h5M11 13h4"/><path class="t" d="M6 12H3M4.5 10.5L3 12l1.5 1.5"/>',
+  altProxima: '<path d="M16 5.5H5v13h11"/><path d="M8 9.5h5M8 13h4"/><path class="t" d="M18 12h3M19.5 10.5L21 12l-1.5 1.5"/>',
   excluirCom: '<path d="M4.5 5.5h11v8h-6l-4 3.5v-3.5h-1z"/><path class="t" d="M16 13.5l5 5M21 13.5l-5 5"/>', /* v0.6.144 (0.7.5a): Revisão › Comentários */
   comAnterior: '<path d="M7.5 4.5h12v8h-6l-4 3.5v-3.5h-2z"/><path class="t" d="M7 20H3M5 18l-2 2 2 2"/>',
   comProximo: '<path d="M4.5 4.5h12v8h-6l-4 3.5v-3.5h-2z"/><path class="t" d="M16 20h5M19 18l2 2-2 2"/>',
@@ -481,7 +489,7 @@ export const MAPA = {
   'exibir.tema': 'tema', 'exibir.relevo': 'relevo', 'exibir.mesa': 'mesa', 'exibir.areaEscura': 'tema', 'exibir.telaCheia': 'telaCheia',
   'arquivo.exportarWord': 'word', 'arquivo.exportarImagem': 'imagemArq',
   'formatar.lista': 'lista', 'formatar.numerada': 'numerada', 'formatar.titulo': 'titulo', 'inserir.campo': 'campo', 'inserir.checklist': 'checklist',
-  'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */ 'dev.restringir': 'restringir', 'arquivo.proteger': 'restringir', /* v0.6.141 */ 'revisao.excluirComentario': 'excluirCom', 'revisao.excluirResolvidos': 'excluirCom', 'revisao.excluirTodos': 'excluirCom', 'revisao.comentarioAnterior': 'comAnterior', 'revisao.comentarioProximo': 'comProximo', 'revisao.mostrarComentarios': 'mostrarCom', /* v0.6.144 */
+  'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */ 'dev.restringir': 'restringir', 'arquivo.proteger': 'restringir', /* v0.6.141 */ 'revisao.excluirComentario': 'excluirCom', 'revisao.excluirResolvidos': 'excluirCom', 'revisao.excluirTodos': 'excluirCom', 'revisao.comentarioAnterior': 'comAnterior', 'revisao.comentarioProximo': 'comProximo', 'revisao.mostrarComentarios': 'mostrarCom', /* v0.6.144 */ 'revisao.exibir': 'exibirRev', 'revisao.mostrarInsercoes': 'mostrarMarc', 'revisao.mostrarFormatacao': 'mostrarMarc', 'revisao.painel': 'painelRev', 'revisao.opcoes': 'opcoesRev', 'revisao.aceitar': 'aceitar', 'revisao.aceitarEsta': 'aceitar', 'revisao.aceitarMostradas': 'aceitar', 'revisao.aceitarTodas': 'aceitar', 'revisao.aceitarTodasParar': 'aceitar', 'revisao.rejeitar': 'rejeitar', 'revisao.rejeitarEsta': 'rejeitar', 'revisao.rejeitarMostradas': 'rejeitar', 'revisao.rejeitarTodas': 'rejeitar', 'revisao.rejeitarTodasParar': 'rejeitar', 'revisao.alteracaoAnterior': 'altAnterior', 'revisao.alteracaoProxima': 'altProxima', /* v0.6.145 */
   'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.quebraColuna': 'quebraCol', 'pagina.quebraTexto': 'quebraTxtAuto', 'pagina.quebraSecao': 'quebraSecao', 'pagina.colunas': 'colunas', 'pagina.maisColunas': 'colunas', /* v0.6.138 */ 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
   'revisao.controlar': 'controlar', 'revisao.concluir': 'concluir', 'revisao.comparar': 'comparar', 'exibir.leitura': 'leitura',
   'editar.duplicar': 'duplicar', 'editar.excluir': 'lixeira', 'editar.selecionarTudo': 'selecionarTudo',
