@@ -28,12 +28,15 @@ const JanelaRestringir = lazy(() => import('./janelaRestringir.jsx').then((m) =>
 const lerDev = () => { try { return localStorage.getItem('efcdocs-desenvolvedor') === '1'; } catch { return false; } };
 const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
+const PainelComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.PainelComentarios }))); /* v0.6.144: os balões dos comentários */
+const LARG_BALOES = 300; /* px da margem dos balões, à direita da folha (PC) */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
 const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSimbolo })));
 const JanelaDataHora = lazy(() => janelasIns().then((m) => ({ default: m.JanelaDataHora })));
 const JanelaAssinatura = lazy(() => janelasIns().then((m) => ({ default: m.JanelaAssinatura })));
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
+import { guardarNomeDoAparelho } from '../nucleo/quem.js';
 import './documento.css';
 
 const PT = 4 / 3;
@@ -77,6 +80,8 @@ export function Documento({ arquivo, cx }) {
   const [lc, setLc] = useState(''); /* v0.6.138: as linhas entre as colunas */
   const [zoom, setZoom] = useState('auto');
   const [painelSel, setPainelSel] = useState(false); /* v0.6.135: Painel de Seleção */
+  const [baloes, setBaloes] = useState(false); /* v0.6.144: há comentários à mostra (a folha abre espaço à direita para os balões) */
+  const molduraRef = useRef(null);
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
   const area = useRef(null);
@@ -101,9 +106,11 @@ export function Documento({ arquivo, cx }) {
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : setJanela({ tipo, dados, k: Date.now() })),
+        autor: () => { const q = cxRef.current.eu ? cxRef.current.eu() : null; return (q && q.nome) || 'Autor'; }, guardarNome: guardarNomeDoAparelho, /* v0.6.144: quem comenta */
       });
       e.vao = m.VAO;
       edRef.current = e;
+      if (e.revisao) { const ver = () => setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); ver(); e.revisao.ouvir(ver); }
       setEd(e);
     });
     return () => { vivo = false; if (e) { e.descarregar(); e.destruir(); } edRef.current = null; };
@@ -176,14 +183,14 @@ export function Documento({ arquivo, cx }) {
     const a = area.current;
     if (!a || !ed) return undefined;
     const ajustar = () => {
-      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga */
+      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !cx.cel ? LARG_BALOES : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
       const e = zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
       setEscala(Math.min(5, Math.max(0.1, e)));
     };
     ajustar();
     const ro = new ResizeObserver(ajustar); ro.observe(a);
     return () => ro.disconnect();
-  }, [ed, zoom, geo]);
+  }, [ed, zoom, geo, baloes, cx.cel]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
   const alturaTotal = g ? (g.papel ? g.papel.altura : n * (g.pag.altura + ed.vao) - ed.vao) : 842; /* v0.6.139 */
@@ -231,17 +238,19 @@ export function Documento({ arquivo, cx }) {
     <>
     <div ref={area} className="sup sup-docx dc-area" data-documento>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
-      <div className="dc-moldura" style={g ? { width: larguraPapel * PT * escala, height: alturaTotal * PT * escala } : undefined}>
+      <div ref={molduraRef} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>
+      {ed && baloes && !cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} moldura={molduraRef.current} larguraPx={larguraPapel * PT * escala} podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
       </div>
     </div>
     {ed && janela && janela.tipo === 'grafico' && <Suspense fallback={null}><JanelaGrafico key={janela.k} dados={janela.dados.dados} G={janela.dados.G} novo={janela.dados.novo} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando((janela.dados.novo ? 'inserir.grafico|' : 'graficoDoc.editarDados|') + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'icones' && <Suspense fallback={null}><JanelaIcones key={janela.k} I={janela.dados.I} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.icone|' + v); }} /></Suspense>}
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
+    {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}

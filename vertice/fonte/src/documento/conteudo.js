@@ -7,6 +7,7 @@ import { lerDocx } from './docx/lerDocx.js';
 import { gravarDocx } from './docx/gravarDocx.js';
 import { textoDoBloco } from '../docx/modelo.js';
 import { escapar } from './docx/xmlBruto.js';
+import { limparComentarios } from './comentariosXml.js'; /* v0.6.144: comentário sem marca (texto apagado) não vai para o Word */
 
 const TEXTO = /\.(xml|rels|vml)$/i;
 const paraB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -22,7 +23,7 @@ export async function conteudoDoDocx(bytes) {
 export const partesBinarias = (c) => c.partes.map((p) => ({ nome: p.nome, dados: p.texto != null ? p.texto : deB64(p.b64) }));
 export const parteTexto = (c, nome) => (c.partes.find((p) => p.nome === nome) || {}).texto || '';
 export const ehDocumentoNovo = (c) => !!(c && c.v === 1 && Array.isArray(c.partes) && c.corpo);
-export const docxDoConteudo = (c) => gravarDocx({ partes: partesBinarias(c), corpo: c.corpo });
+export const docxDoConteudo = (c) => { const l = limparComentarios(c.partes, c.corpo); return gravarDocx({ partes: partesBinarias({ partes: l.partes }), corpo: l.corpo }); };
 
 /* ---------- documento em branco: A4, margens 2,5 cm (cima e baixo) e 3 cm (lados), Calibri 11 como o Word ---------- */
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';

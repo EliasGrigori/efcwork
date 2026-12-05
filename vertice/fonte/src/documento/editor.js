@@ -46,7 +46,7 @@ import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsS
 import { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.139 (0.7.2f): Vincular ao Anterior */
 import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
 const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
-import { modoProtecao } from './protecaoLer.js'; /* v0.6.141 (0.7.4b) */
+import { modoProtecao } from './protecaoLer.js'; import { criarRevisao } from './revisaoVista.js'; /* v0.6.141 (0.7.4b); v0.6.144 (0.7.5a) */
 /* v0.6.142 (S1): o motor de seções e colunas carrega só quando o documento tem seção, coluna ou quebra de coluna */
 let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
@@ -83,7 +83,7 @@ function cssDoParagrafo(f, r, lh) {
     + ';' + Object.entries(varsLinha(f)).map(([k, v]) => `${k}:${v}`).join(';');
 }
 
-export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null } = {}) {
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, autor = () => '', guardarNome = null } = {}) { /* v0.6.144: autor e guardarNome = quem comenta */
   const doc = alvo.ownerDocument;
   definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
@@ -343,7 +343,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
-    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura,
+    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura, autor, guardarNome, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, /* v0.6.144: trocar partes sem refazer os estilos (comentários) */
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
     partes: () => partes, comando: (id) => cmds.comando(id), paragrafoXml: (n) => paragrafoXml(dePm(esquema.nodes.doc.create(null, [n]), { antes: '', depois: '' }).blocos[0]), /* v0.6.140 */
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },
@@ -351,7 +351,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal],
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...criarRevisao(ctx)], /* v0.6.144: a aba Revisão (comentários) */
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -422,8 +422,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   ctx.fecharTextoForma = fecharTextoForma;
   ctx.carregarMotor = carregarMotor; /* v0.6.142: Quebras e Colunas esperam o motor antes de mudar o documento */
   ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
-  ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos';
-  if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
+  ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos'; ctx.podeComentar = () => podeBase() && ['tudo', 'comentarios'].includes(modoProtecao(parte)); ctx.gravarAgora = (rotulo) => { clearTimeout(espera); gravar(rotulo); }; /* v0.6.144: comentar vale na proteção "Comentários" */
+  if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : modoProtecao(parte) === 'comentarios' ? 'Documento protegido: só comentários (Revisão › Novo Comentário).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
   function estatisticas() {
@@ -728,7 +728,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); ctx.fora = true; return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
-    objetos: ctx.objetos, /* v0.6.135: o Painel de Seleção */
+    objetos: ctx.objetos, revisao: ctx.revisao, podeComentar: () => ctx.podeComentar(), /* v0.6.135: o Painel de Seleção; v0.6.144: os comentários (o painel dos balões) */
     graficos: ctx.graficoDoc, /* v0.6.136 */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,

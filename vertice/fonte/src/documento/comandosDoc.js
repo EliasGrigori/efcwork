@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE } from './protecaoLer.js'; /* v0.6.141 (0.7.4b) */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -211,6 +211,7 @@ export function criarComandos(ctx) {
     ...noUso(() => Promise.all([import('./comandosSecoes.js'), ctx.carregarMotor ? ctx.carregarMotor() : null]).then(([m]) => ({ ...m.acoesSecoes({ ctx, fazer, st }), porColunas: (o) => m.porColunas(ctx, fazer, st, o) })), ['pagina.quebraColuna', 'pagina.quebraTexto', 'pagina.quebraSecao', 'pagina.colunas', 'pagina.maisColunas', 'porColunas']), /* v0.6.138: Quebras e Colunas */
     ...noUso(() => import('./comandosControles.js').then((m) => m.acoesControles({ ctx, fazer, st })), ['dev.texto', 'dev.formatado', 'dev.caixa', 'dev.lista', 'dev.combinacao', 'dev.data', 'dev.imagem', 'dev.repetida', 'dev.galeria', 'dev.design', 'dev.propriedades', 'controle.preencher', 'controle.props', 'controle.imagem']), /* v0.6.140: aba Desenvolvedor */
     ...noUso(() => import('./comandosProtecao.js').then((m) => m.acoesProtecao({ ctx })), ['dev.restringir', 'arquivo.proteger', 'protecao.aplicar', 'protecao.parar']), /* v0.6.141: Restringir Edição */
+    ...noUso(() => import('./comandosRevisao.js').then((m) => m.acoesRevisao({ ctx })), [...COMENTAR_PODE, ...VER_PODE]), /* v0.6.144 (0.7.5a): Revisão › Comentários */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
     'formatar.italico': ligar('italico', F.ITALICO),
@@ -525,7 +526,7 @@ export function criarComandos(ctx) {
     const k = idCheio.indexOf('|'), id = k < 0 ? idCheio : idCheio.slice(0, k), v = k < 0 ? undefined : idCheio.slice(k + 1);
     const a = ACOES[id];
     if (!a) return false;
-    if (!ctx.view.editable && !SO_LER.has(id) && !PROTEGIDO_PODE.has(id) && !(CAMPOS_PODE.has(id) && ctx.campos && ctx.campos())) return true; /* v0.6.141: o que vale com o documento protegido */
+    if (!ctx.view.editable && !SO_LER.has(id) && !PROTEGIDO_PODE.has(id) && !VER_PODE.has(id) && !(CAMPOS_PODE.has(id) && ctx.campos && ctx.campos()) && !(COMENTAR_PODE.has(id) && ctx.podeComentar && ctx.podeComentar())) return true; /* v0.6.141: o que vale com o documento protegido; v0.6.144: e os comentários */
     const r = a(v);
     if (r !== false && REPETE(id)) ultimo = { nome: id, fazer: () => a(v) };
     return true;
@@ -675,6 +676,7 @@ export function criarComandos(ctx) {
       case 'valor.espacamento': return e.espacamento;
       case 'valor.margensDoc': return pg.margens;
       case 'dev.design': return !!(ctx.view && ctx.view.dom.classList.contains('dc-design'));
+      case 'revisao.mostrarComentarios': return !!(ctx.revisao && ctx.revisao.mostrar()); /* v0.6.144 */
       case 'valor.colunasDoc': return qualColuna(st(), Math.round(ctx.largura() * 20));
       case 'valor.orientacaoDoc': return pg.orientacao;
       case 'valor.papelDoc': return pg.papel;

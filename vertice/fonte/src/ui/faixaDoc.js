@@ -46,6 +46,14 @@ export const ABA_CABECALHO_DOC = {
   ],
 };
 
+/* v0.6.144 (0.7.5a): a aba Revisão, como a do Word 365 (os grupos chegam por partes: Comentários na 0.7.5a) */
+export const ABA_REVISAO_DOC = {
+  id: 'revisao', nome: 'Revisão', grupos: [
+    { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['gm', 'excluirComDoc'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.mostrarComentarios']] },
+    { nome: 'Proteger', itens: [['g', 'dev.restringir']] },
+  ],
+};
+
 /* v0.6.140 (0.7.4a): a aba Desenvolvedor, como a do Word (ligada uma vez em Exibir, escondida para quem só escreve) */
 export const ABA_DESENVOLVEDOR_DOC = {
   id: 'desenvolvedor', nome: 'Desenvolvedor', grupos: [

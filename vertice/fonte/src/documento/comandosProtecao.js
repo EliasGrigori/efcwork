@@ -16,7 +16,7 @@ export function acoesProtecao({ ctx }) {
       const o = json(v); if (!o || !EDICOES[o.edit]) return false;
       protecaoNova(o.edit, o.senha || '').then((p) => {
         gravar(comProtecao(ctx.parte(SETTINGS), p), 'Restringir Edição');
-        aviso(o.edit === 'forms' ? 'Documento protegido: só dá para preencher os campos.' : o.edit === 'comments' ? 'Documento protegido: só leitura (os comentários chegam com a aba Revisão).' : 'Documento protegido: só leitura.');
+        aviso(o.edit === 'forms' ? 'Documento protegido: só dá para preencher os campos.' : o.edit === 'comments' ? 'Documento protegido: só comentários (Revisão › Novo Comentário).' : 'Documento protegido: só leitura.');
       }).catch((e) => aviso(e.message));
       return true;
     },

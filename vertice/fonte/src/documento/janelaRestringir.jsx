@@ -24,7 +24,7 @@ export function JanelaRestringir({ dados, aoAplicar, aoParar, aoFechar }) {
       <div className="janela-c" data-janela-restringir>
         {d.ligada ? (
           <section className="rg-cartao"><h3>Documento protegido</h3>
-            <p className="dc-dica" data-estado>Este documento está protegido: {d.edit === 'forms' ? 'só dá para preencher os campos (controles de conteúdo).' : d.edit === 'comments' ? 'só comentários (no Vértice, só leitura até a aba Revisão chegar).' : 'só leitura, sem alterações.'}</p>
+            <p className="dc-dica" data-estado>Este documento está protegido: {d.edit === 'forms' ? 'só dá para preencher os campos (controles de conteúdo).' : d.edit === 'comments' ? 'só comentários (o texto não muda; Revisão › Novo Comentário funciona).' : 'só leitura, sem alterações.'}</p>
             {d.temSenha && <label className="campo rg-campo"><span>Senha</span><input type="password" value={s1} data-campo="senha" autoComplete="off" onChange={(e) => setS1(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') aoParar(s1); }} /></label>}
             {erro && <p className="dc-ccp-erro" role="alert">{erro}</p>}
           </section>
