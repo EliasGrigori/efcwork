@@ -8,6 +8,10 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  quebraCol: '<path d="M4.5 4h6M4.5 7.5h6M4.5 11h6"/><path class="t" d="M13.5 13h6M13.5 16.5h6M13.5 20h6"/><path d="M12 3.5v17" stroke-dasharray="2.2 2.2"/>', /* v0.6.138 (0.7.2e) */
+  quebraTxtAuto: '<rect x="3.5" y="4" width="7" height="7" rx="1"/><path d="M13 5h7.5M13 9h7.5M3.5 15h10"/><path class="t" d="M17 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-9M8.5 17l-2 2 2 2"/>', /* v0.6.138 */
+  quebraSecao: '<path d="M6 3.5V8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V3.5M6 20.5V16a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4.5"/><path class="t" d="M3.5 12h17" stroke-dasharray="1 2"/><circle class="f" cx="12" cy="12" r="1.4"/>', /* v0.6.138 */
+  colunas: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M6.5 7.5h4M6.5 10.5h4M6.5 13.5h4M6.5 16.5h4"/><path class="t" d="M13.5 7.5h4M13.5 10.5h4M13.5 13.5h4M13.5 16.5h4"/>', /* v0.6.138 */
   iconesDoc: '<circle cx="8" cy="8" r="4"/><path class="t" d="M16 4l4.5 8h-9z"/><rect x="4" y="14" width="7" height="6.5" rx="1.2"/><path class="t" d="M17.5 14.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>', /* v0.6.136 (0.7.3f) */
   editarDados: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M9 4.5v15"/><path class="t" d="M13 17l4.5-4.5 1.6 1.6-4.5 4.5H13z"/>', /* v0.6.136 (0.7.3f) */
   alterarTipoGraf: '<rect x="3.5" y="11" width="3" height="8" rx=".6"/><rect x="8.5" y="7" width="3" height="12" rx=".6"/><path class="t" d="M14.5 14.5a4.5 4.5 0 1 0 4.5-4.5v4.5z"/>', /* v0.6.136 (0.7.3f) */
@@ -457,7 +461,7 @@ export const MAPA = {
   'exibir.tema': 'tema', 'exibir.relevo': 'relevo', 'exibir.mesa': 'mesa', 'exibir.areaEscura': 'tema', 'exibir.telaCheia': 'telaCheia',
   'arquivo.exportarWord': 'word', 'arquivo.exportarImagem': 'imagemArq',
   'formatar.lista': 'lista', 'formatar.numerada': 'numerada', 'formatar.titulo': 'titulo', 'inserir.campo': 'campo', 'inserir.checklist': 'checklist',
-  'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
+  'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.quebraColuna': 'quebraCol', 'pagina.quebraTexto': 'quebraTxtAuto', 'pagina.quebraSecao': 'quebraSecao', 'pagina.colunas': 'colunas', 'pagina.maisColunas': 'colunas', /* v0.6.138 */ 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
   'revisao.controlar': 'controlar', 'revisao.concluir': 'concluir', 'revisao.comparar': 'comparar', 'exibir.leitura': 'leitura',
   'editar.duplicar': 'duplicar', 'editar.excluir': 'lixeira', 'editar.selecionarTudo': 'selecionarTudo',
   'inserir.postit': 'postit', 'inserir.seta': 'seta', 'inserir.proximo': 'proximo', 'inserir.irmao': 'irmao', 'inserir.texto': 'texto', 'inserir.pagina': 'paginaQ', 'inserir.legenda': 'legenda',

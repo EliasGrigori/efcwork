@@ -78,6 +78,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
+    if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : /w:instr="\s*NUMPAGES\b/.test(it.bruto) && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink') { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
@@ -149,7 +150,7 @@ export function posDaLinha(doc, el, topo) {
 /** mede todos os blocos com a largura do corpo da página.
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
 export function medir(doc, corpo, E, pag, opcoes = {}) {
-  const { cache = null, textos = false, imagem = null, yRel = null } = opcoes;
+  const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
   const largura = pag.largura - pag.esq - pag.dir;
   const caixa = doc.createElement('div');
   caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`;
@@ -173,11 +174,12 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
   });
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
+    const w = larguraDe ? larguraDe(i) : largura, wk = larguraDe ? w + '|' : '';
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
-      const chave = cache && !semGuardado && 't' + b.bruto;
+      const chave = cache && !semGuardado && 't' + wk + b.bruto;
       if (chave && cache.has(chave)) return { ...cache.get(chave), i };
       if (E.fotografar) E.fotografar(b.bruto);
-      const t = desenharTabela(doc, b.bruto, E, largura, { modo: opcoes.modo || 15, imagem });
+      const t = desenharTabela(doc, b.bruto, E, w, { modo: opcoes.modo || 15, imagem });
       if (depoisAnterior != null) t.style.marginTop = depoisAnterior + 'pt';
       caixa.appendChild(t);
       ajustarVerticais(t); /* v0.6.120 (D-93): texto em pé quebra na altura da linha */
@@ -189,7 +191,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? [x.rPr, x.texto] : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;
@@ -201,6 +203,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
+    if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
     caixa.appendChild(el);
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
     const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
@@ -209,7 +212,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
   }
   caixa.remove();
   /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
-  for (const m of out) if (m && m.tipo === 'p') m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]);
+  for (const m of out) if (m && m.tipo === 'p') { m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]); m.quebraCol = terminaEmQuebra(corpo.blocos[m.i], 'column'); } /* v0.6.138: e a de coluna */
   return out.filter(Boolean);
 }
 
@@ -229,10 +232,10 @@ function larguraDoMarcador(el, f) {
   return larg;
 }
 
-const QUEBRA = /<w:br\b[^>]*w:type="page"/;
-export function terminaEmQuebra(b) {
+const QUEBRA = { page: /<w:br\b[^>]*w:type="page"/, column: /<w:br\b[^>]*w:type="column"/ };
+export function terminaEmQuebra(b, tipo = 'page') {
   if (!b || b.tipo !== 'p') return false;
-  const k = b.itens.findIndex((it) => it.tipo === 'ilha' && QUEBRA.test(it.bruto));
+  const k = b.itens.findIndex((it) => it.tipo === 'ilha' && QUEBRA[tipo].test(it.bruto));
   return k >= 0 && b.itens.slice(k + 1).every((it) => (it.tipo === 'texto' ? !it.texto : !it.texto && !/<w:t[ >]/.test(it.bruto)));
 }
 

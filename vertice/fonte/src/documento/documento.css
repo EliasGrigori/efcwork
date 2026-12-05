@@ -22,7 +22,14 @@
 .dc-texto.dc-marcas .dc-p::after { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; text-decoration: none; padding-left: 1px; pointer-events: none; }
 .dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::after { content: none; }
 .dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::before { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; pointer-events: none; }
-.dc-texto.dc-marcas .dc-quebra::after { content: '······ Quebra de página ······'; position: absolute; white-space: nowrap; color: #5b84c4; font: 400 8pt/1.6 Arial, sans-serif; padding-left: 2px; pointer-events: none; }
+.dc-texto.dc-marcas .dc-quebra::after { content: '··········· Quebra de Página ············································································································································································································································································································'; position: absolute; white-space: nowrap; color: #5b84c4; font: 400 8pt/1.6 Arial, sans-serif; padding-left: 2px; pointer-events: none; }
+/* v0.6.138 (0.7.2e): as quebras como no Word, só com o ¶ ligado: a linha pontilhada com o nome vai do fim do texto até a margem */
+.dc-texto.dc-marcas .dc-p:has(.dc-quebra), .dc-texto.dc-marcas .dc-p[data-secao] { overflow-x: clip; }
+.dc-texto.dc-marcas .dc-quebra-col::after { content: '··········· Quebra de Coluna ············································································································································································································································································································'; }
+.dc-texto.dc-marcas .dc-br-texto::before { content: '↵'; position: absolute; color: #5b84c4; font: 400 10pt/1 Arial, sans-serif; pointer-events: none; margin-top: -1.1em; }
+.dc-texto.dc-marcas .dc-p[data-secao]::after { content: '· Quebra de Seção (' attr(data-secao) ') ············································································································································································································································································································'; white-space: nowrap; font: 400 8pt/1.6 Arial, sans-serif; padding-left: 2px; }
+.dc-texto.dc-marcas .dc-p[data-secao]:has(> br.ProseMirror-trailingBreak:only-child)::after { content: none; }
+.dc-texto.dc-marcas .dc-p[data-secao]:has(> br.ProseMirror-trailingBreak:only-child)::before { content: '· Quebra de Seção (' attr(data-secao) ') ············································································································································································································································································································'; white-space: nowrap; font: 400 8pt/1.6 Arial, sans-serif; }
 .dc-texto.dc-marcas .dc-br::before { content: '↵'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; pointer-events: none; }
 .dc-busca { position: absolute; top: 10px; right: 18px; z-index: 6; width: 360px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: var(--sh-jan); }
 .dc-busca .linha { display: flex; gap: 6px; align-items: center; }
@@ -475,3 +482,20 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-ic-grade button { display: grid; place-items: center; height: 48px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--text); cursor: pointer; }
 .dc-ic-grade button:hover { border-color: var(--border); background: var(--surface-2, rgba(0,0,0,.04)); }
 .dc-ic-grade button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
+/* v0.6.138 (0.7.2e): a janela Colunas, como a do Word (Predefinidas, a tabela de larguras e a prévia) */
+.dc-jan .dc-colunas-prontas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.dc-jan .dc-pronta { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
+.dc-jan .dc-pronta:hover { border-color: var(--primary, #b8892e); }
+.dc-jan .dc-pronta.on { background: color-mix(in srgb, var(--primary, #b8892e) 18%, transparent); border-color: var(--primary, #b8892e); }
+.dc-jan .dc-pronta svg, .dc-jan .dc-col-previa svg { color: var(--text-muted); }
+.dc-jan .dc-pronta svg rect, .dc-jan .dc-col-previa svg rect { fill: var(--surface-2, transparent); }
+.dc-jan .dc-col-tab { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
+.dc-jan .dc-col-tab th { font-weight: 600; text-align: left; padding: 2px 6px 6px 0; color: var(--text-muted); }
+.dc-jan .dc-col-tab td { padding: 3px 6px 3px 0; }
+.dc-jan .dc-col-tab td:first-child { width: 40px; color: var(--text-muted); }
+.dc-jan .dc-col-tab input { width: 100%; max-width: 120px; text-align: right; }
+.rg-jan.dc-jan label.dc-col-num { display: grid !important; grid-template-columns: 1fr 96px; align-items: center; gap: 12px; }
+.dc-jan .dc-col-previa { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dc-jan .dc-col-previa h3 { flex-basis: 100%; }
+.dc-jan .dc-col-previa .dc-dica { margin: 0; color: var(--text-muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .dc-jan .dc-pronta { transition: none; } }

@@ -22,6 +22,7 @@ const JanelaLayoutImagem = lazy(() => import('./janelaImagem.jsx').then((m) => (
 const JanelaCompactar = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaCompactar })));
 const JanelaGrafico = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ default: m.JanelaGrafico }))); /* v0.6.136 */
 const JanelaIcones = lazy(() => import('./janelaGrafico.jsx').then((m) => ({ default: m.JanelaIcones })));
+const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
 const JanelaFormatarForma = lazy(() => import('./janelaImagem.jsx').then((m) => ({ default: m.JanelaFormatarForma }))); /* v0.6.134 */
 const janelasIns = () => import('./janelaInserir.jsx'); /* v0.6.132: Símbolo, Data e Hora e Linha de Assinatura */
@@ -36,7 +37,7 @@ const PT = 4 / 3;
 /* v0.6.105: zoom do Exibir (como o do Word): 'auto' cabe na largura no celular e fica em 100% no PC */
 const ZOOMS = [50, 75, 100, 125, 150, 200];
 
-function Folhas({ ed, n, geo }) {
+function Folhas({ ed, n, geo, lc }) {
   const ref = useRef(null);
   useEffect(() => {
     const caixa = ref.current;
@@ -52,10 +53,11 @@ function Folhas({ ed, n, geo }) {
       const r = ed.desenharCabRod('footer', k); r.className = 'dc-rod'; r.style.cssText = `left:${pag.esq}pt;bottom:${pag.rod}pt;width:${largura}pt`;
       const m = ed.desenharMarca(k); /* v0.6.130: a marca d'água, atrás do cabeçalho e do texto */
       if (m) f.appendChild(m);
+      for (const ln of ed.linhasDaFolha(k)) { const d = document.createElement('div'); d.className = 'dc-linha-col'; d.style.cssText = `position:absolute;left:${pag.esq + ln.x}pt;top:${ed.geometria.topo + ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`; f.appendChild(d); } /* v0.6.138: linha entre colunas */
       f.append(c, r);
       caixa.appendChild(f);
     }
-  }, [ed, n, geo]);
+  }, [ed, n, geo, lc]);
   return <div ref={ref} aria-hidden="true" />;
 }
 
@@ -67,6 +69,7 @@ export function Documento({ arquivo, cx }) {
   const [n, setN] = useState(1);
   const [escala, setEscala] = useState(1);
   const [geo, setGeo] = useState(0);
+  const [lc, setLc] = useState(''); /* v0.6.138: as linhas entre as colunas */
   const [zoom, setZoom] = useState('auto');
   const [painelSel, setPainelSel] = useState(false); /* v0.6.135: Painel de Seleção */
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
@@ -89,7 +92,7 @@ export function Documento({ arquivo, cx }) {
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : setJanela({ tipo, dados, k: Date.now() })),
@@ -221,7 +224,7 @@ export function Documento({ arquivo, cx }) {
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div className="dc-moldura" style={g ? { width: g.pag.largura * PT * escala, height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: g.pag.largura * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
-        {ed && <Folhas ed={ed} n={n} geo={geo} />}
+        {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: g.pag.esq * PT, top: g.topo * PT, width: g.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>
@@ -237,6 +240,7 @@ export function Documento({ arquivo, cx }) {
         aoRemover={() => { setJanela(null); ed.comando('inserir.removerLink'); }} />
     )}
     {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'colunas' && <Suspense fallback={null}><JanelaColunas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porColunas(v); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
     <input ref={campoWord} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
