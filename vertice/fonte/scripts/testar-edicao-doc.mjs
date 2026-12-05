@@ -34,7 +34,7 @@ await espera(200);
 
 await caso('faixa: Edição (Localizar, Substituir, Selecionar tudo), Links, Maiúsculas e minúsculas e Mostrar tudo (¶)', async () => {
   await aba('Página Inicial');
-  for (const s of ['[data-cmd="editar.localizar"]', '[data-cmd="editar.substituir"]', '[data-cmd="editar.selecionarTudo"]', '[data-menu-faixa="caixaDoc"]', '[data-cmd="exibir.marcas"]']) certo(await p.$('.ribbon ' + s), 'faltou ' + s);
+  for (const s of ['[data-cmd="editar.localizar"]', '[data-cmd="editar.substituir"]', '[data-menu-faixa="selecionarDoc"]', /* v0.6.135 (V135-06, aprovado): Selecionar Tudo fica no menu Selecionar, como no Word */ '[data-menu-faixa="caixaDoc"]', '[data-cmd="exibir.marcas"]']) certo(await p.$('.ribbon ' + s), 'faltou ' + s);
   await aba('Inserir'); certo(await p.$('.ribbon [data-cmd="inserir.link"]'), 'faltou Link');
   certo(!(await p.$('.ribbon .futuro')), 'botão com bolinha no Inserir');
   await aba('Página Inicial');
@@ -138,7 +138,7 @@ await caso('Mostrar tudo (¶): aparecem os sinais e as folhas e as linhas não m
   certo(sinal === '"¶"' && m0 === m1 && f0 === f1 && aceso === 'true' && !(await p.$('.dc-texto.dc-marcas')), JSON.stringify({ sinal, m0, m1, aceso }));
 });
 await caso('Selecionar tudo (botão) e teclas do navegador: Ctrl+Backspace apaga a palavra', async () => {
-  await p.click('.ribbon [data-cmd="editar.selecionarTudo"]'); await espera(80);
+  await p.click('.ribbon [data-menu-faixa="selecionarDoc"]'); await espera(150); await p.click('.rb-lista [data-cmd="editar.selecionarTudo"]'); await espera(80); /* v0.6.135: pelo menu Selecionar */
   const sel = await p.evaluate(() => getSelection().toString().length);
   const total = (await textos()).join('').length;
   await p.locator('.dc-texto .dc-p').last().click(); await p.keyboard.press('End');
