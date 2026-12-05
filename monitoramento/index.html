@@ -1194,7 +1194,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.21';
+const VERSAO = '0.7.22';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -6389,8 +6389,6 @@ function pePrendeDiv(A, B, g) {
   let q = pos; if (pos < 5 || pos > vao - 5) q = pos > vao - 5 && pos - (vao - 5) < 360 - pos + 5 ? vao - 5 : 5;
   return gpR1(gpN(a0 + q));
 }
-/* o ângulo salvo de uma parte ('t:' talhão ou 'k:' parte em pousio), sem divisa nem giro */
-function peOrig(k) { const p = pivo(PF.id); if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; }
 /* revisor 1: antes de gravar, nenhuma parte pode passar por cima de outra, cada uma com pelo menos 5°, e a soma no máximo uma volta */
 function peDivOk() {
   const pp = pePartes(PF.cen).map(s => ({ a: gpN(s.r0), w: s.r1 - s.r0 })).sort((x, y) => x.a - y.a); if (!pp.length) return true;
@@ -6400,7 +6398,7 @@ function peDivOk() {
 /* grava a divisa (sem o giro) e tira o que voltou ao lugar de antes */
 function peMudaDiv(A, B, g) {
   let base = gpR1(gpN(g - (PF.giro || 0))); const ka = peChave(A), kb = peChave(B); PF.div = PF.div || {};
-  { const oa = peOrig(ka); if (oa && Math.abs(((base - oa[1]) % 360 + 540) % 360 - 180) < 1) base = gpR1(gpN(oa[1])); } /* revisor 4: perto (1°) do lugar de antes, volta para ele (o Salvar apaga) */
+  /* v0.7.22 (pedido do Elias, 05/12 06:18): sem ímã. A divisa fica exatamente onde soltar; só voltando ao ângulo igual ao de antes o Salvar se apaga (abaixo). */
   (PF.div[ka] = PF.div[ka] || {}).r1 = base; (PF.div[kb] = PF.div[kb] || {}).r0 = base;
   const p = pivo(PF.id), orig = k => { if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; };
   [ka, kb].forEach(k => { const o = orig(k), a = PF.div[k]; if (!o) return; if (a.r0 != null && gpIgual(a.r0, o[0])) delete a.r0; if (a.r1 != null && gpIgual(a.r1, o[1])) delete a.r1; if (a.r0 == null && a.r1 == null) delete PF.div[k]; });
