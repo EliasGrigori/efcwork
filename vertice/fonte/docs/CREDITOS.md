@@ -72,3 +72,4 @@ O resto do app (grade, motor de fórmulas, leitura e gravação de .xlsx, ZIP, P
 ## Regra
 
 Antes de copiar qualquer trecho de código aberto para `src/`: conferir a licença, anotar aqui (projeto, arquivo de origem, licença, onde entrou) e manter o aviso de licença exigido (Apache-2.0 pede o aviso e o arquivo NOTICE quando houver). Código sem licença clara não entra.
+| Arimo, Tinos e Carlito (Google Fonts, pacotes @fontsource 5.3.0, recorte latino) | SIL OFL 1.1 | Letras livres com as mesmas medidas de Arial, Times New Roman e Calibri. O Documento só as usa quando o aparelho não tem a letra do Word nem a gêmea Liberation/Carlito (Android, alguns Linux); baixam no primeiro uso, de `assets/fontes/`, com o aviso em `src/fontes/extra/OFL-arimo.txt`, `OFL-tinos.txt` e `OFL-carlito.txt` (v0.6.143, Grok 7) |

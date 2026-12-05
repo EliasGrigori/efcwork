@@ -303,7 +303,8 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-img-sel.dc-flutuante { display: block; }
 .dc-img-sel.dc-flutuante.sel { cursor: move; touch-action: none; }
 .dc-img-sel.movendo { opacity: .72; }
-.dc-alca.lado { width: 9px; height: 9px; border-radius: 50%; }
+.dc-alca.lado { width: 9px; height: 9px; border-radius: 50%; z-index: 1; }
+.dc-alca:not(.lado) { z-index: 2; } /* v0.6.143 (Grok 13): na imagem pequena (celular), onde as áreas de toque se cruzam, vale o canto */
 .dc-alca[data-alca="n"] { left: 50%; top: 0; cursor: ns-resize; }
 .dc-alca[data-alca="s"] { left: 50%; top: 100%; cursor: ns-resize; }
 .dc-alca[data-alca="e"] { left: 100%; top: 50%; cursor: ew-resize; }

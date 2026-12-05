@@ -3,7 +3,7 @@
    - <w:type> diz como a seção COMEÇA: nextPage (padrão), continuous, evenPage, oddPage, nextColumn;
    - <w:cols> diz as colunas: w:num, w:space, w:sep (linha entre) e, com w:equalWidth="0", um <w:col w:w w:space> por coluna.
    Só regras e XML (sem navegador): os testes de regra usam daqui. */
-import { TextSelection } from 'prosemirror-state';
+import { TextSelection, Plugin } from 'prosemirror-state';
 import { filhoXml, atributo, porSect, porPPr } from './docx/propsXml.js';
 import { filhos } from './docx/xmlBruto.js';
 
@@ -184,7 +184,11 @@ export function quebraDeSecao(state, esquema, tipo) {
 /** as colunas de agora valem para a seção do cursor (Layout › Colunas, como no Word: "Aplicar a: Esta seção") */
 export function colunasNaSecao(state, o) {
   const s = secaoDoCursor(state);
-  if (!s) return null;
+  if (!s) { /* v0.6.143 (Grok 3): documento sem o <w:sectPr> do fim (vinha de Selecionar Tudo + Delete): cria o da página padrão, como o Word */
+    const tr = state.tr.insert(state.doc.content.size, state.schema.nodes.ilhaBloco.create({ bruto: SECT_PADRAO, nome: 'w:sectPr', texto: '' }));
+    const s2 = secaoDoCursor(tr);
+    return s2 ? porSecao(tr, s2, comColunas(s2.sect, o)) : null;
+  }
   const novo = comColunas(s.sect, o);
   if (novo === s.sect) return state.tr;
   return porSecao(state.tr, s, novo);
@@ -215,3 +219,17 @@ export function apagarSecao(s, d, noComeco) {
 }
 
 export const qualColuna = (st, larguraTw) => { const s = secaoDoCursor(st); return qualPronta(s ? s.sect : '', larguraTw); };
+
+/* v0.6.143 (Grok 3): a página do documento (o <w:sectPr> do fim do corpo) não se apaga junto com o texto. Selecionar Tudo + Delete
+   levava o sectPr e, depois disso, Colunas, Margens e Orientação não tinham onde gravar. O Word também guarda a página. */
+export const SECT_PADRAO = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/><w:cols w:space="708"/><w:docGrid w:linePitch="360"/></w:sectPr>';
+const sectFinal = (doc) => { const n = doc.lastChild; return n && n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:sectPr' ? n : null; };
+const temSectSolto = (doc) => { let t = false; doc.forEach((n) => { if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:sectPr') t = true; }); return t; };
+export const guardaSecaoFinal = new Plugin({
+  appendTransaction(trs, velho, novo) {
+    if (!trs.some((t) => t.docChanged)) return null;
+    const antes = sectFinal(velho.doc);
+    if (!antes || temSectSolto(novo.doc)) return null;
+    return novo.tr.insert(novo.doc.content.size, antes); /* entra no mesmo passo do Desfazer */
+  },
+});

@@ -37,7 +37,16 @@ export function criarFormas(ed) {
       const m = M.MODELOS_CAIXA.find((x) => x.k === k);
       if (!m) return false;
       const v = ed.view, c = v.coordsAtPos(v.state.selection.from), rt = v.dom.getBoundingClientRect(), k2 = escala() * 4 / 3;
-      return M.colocar(edd(), { prst: 'rect', wPt: m.w, hPt: m.h, esq: m.direita ? rt.left + (ed.largura() - m.w) * k2 : rt.left, topo: c.top + 1, modelo: k });
+      /* v0.6.143 (Grok 15): a caixa pronta não cai por cima das formas e imagens que já estão na folha: desce para baixo delas */
+      const esq = m.direita ? rt.left + (ed.largura() - m.w) * k2 : rt.left, larg = m.w * k2, alt = m.h * k2;
+      const outras = [...v.dom.querySelectorAll('.dc-flut')].map((d) => d.getBoundingClientRect()).filter((r) => r.width && r.height);
+      let topo = c.top + 1;
+      for (let volta = 0; volta < 20; volta++) {
+        const r = outras.find((o) => o.left < esq + larg && o.right > esq && o.top < topo + alt && o.bottom > topo);
+        if (!r) break;
+        topo = r.bottom + 6;
+      }
+      return M.colocar(edd(), { prst: 'rect', wPt: m.w, hPt: m.h, esq, topo, modelo: k });
     },
     trocar: (prst) => mudar((b, M) => M.comGeometria(b, prst)),
     estilo: (k) => mudar((b, M) => M.comEstiloForma(b, k)),

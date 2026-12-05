@@ -1,6 +1,6 @@
 /* Vértice Docs · Documento (v0.6.142, S1): o pouco dos Controles de Conteúdo que o editor usa já ao abrir (desenhar o controle,
    a seção repetida, a trava de apagar). O resto (inserir, preencher, Propriedades) fica em controlesDoc.js e carrega no uso. */
-import { Plugin } from 'prosemirror-state';
+import { Plugin, NodeSelection } from 'prosemirror-state';
 
 export const sdtPrDe = (b) => (/<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(b || '') || [])[1] || '';
 export const des = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -37,5 +37,31 @@ export function travaControles(aviso) {
       if (conta(tr.doc) < conta(state.doc)) { if (aviso) aviso('Este controle não pode ser excluído (Propriedades › O controle não pode ser excluído).'); return false; }
       return true;
     },
+    props: { handleTextInput: digitarNoControle },
   });
+}
+/* v0.6.143 (Grok 2): com o controle escolhido (recém-inserido ou clicado), digitar escreve DENTRO dele, como no Word;
+   antes o ProseMirror trocava o controle pelo texto. Nos controles que não são de texto (caixa, lista, data, imagem, blocos) a tecla não faz nada. */
+let fila = '', indo = false;
+function digitarNoControle(view, de, ate, texto) {
+  const s = view.state.selection;
+  if (!(s instanceof NodeSelection) || !s.node.attrs || !ehControle(s.node.attrs.bruto)) return false;
+  const t = tipoDoControle(sdtPrDe(s.node.attrs.bruto));
+  if (!['texto', 'formatado', 'combinacao'].includes(t)) return true;
+  fila += texto;
+  if (indo) return true;
+  indo = true;
+  import('./controlesDoc.js').then((C) => {
+    indo = false;
+    const add = fila; fila = '';
+    const st = view.state, sel = st.selection;
+    if (!add || !(sel instanceof NodeSelection) || !ehControle(sel.node.attrs.bruto)) return;
+    const b = sel.node.attrs.bruto;
+    if (C.naoMuda(b)) return;
+    const atual = basicoDoControle(b).plc ? '' : (sel.node.attrs.texto || '');
+    const novo = C.comTexto(b, atual + add);
+    const tr = st.tr.setNodeMarkup(sel.from, null, { ...sel.node.attrs, bruto: novo, texto: atual + add }).setMeta('controle', true).setMeta('rotulo', 'Escrever no controle');
+    view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, sel.from)));
+  }, () => { indo = false; fila = ''; });
+  return true;
 }

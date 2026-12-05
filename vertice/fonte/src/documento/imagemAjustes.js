@@ -155,7 +155,7 @@ export const ESTILOS_IMAGEM = {
 export function comEstilo(bruto, k) {
   const e = ESTILOS_IMAGEM[k] || ESTILOS_IMAGEM.nenhum;
   return comSpPr(bruto, (d) => {
-    let s = d.replace(RE_LN, '').replace(RE_EFX, '').replace(/<a:prstGeom\b[^>]*?(?:\/>|>[\s\S]*?<\/a:prstGeom>)|<a:custGeom\b[\s\S]*?<\/a:custGeom>/, '');
+    let s = (e.ln ? d.replace(RE_LN, '') : d).replace(RE_EFX, '') /* v0.6.143 (Grok 9): estilo sem moldura própria não apaga a borda que a pessoa pôs */.replace(/<a:prstGeom\b[^>]*?(?:\/>|>[\s\S]*?<\/a:prstGeom>)|<a:custGeom\b[\s\S]*?<\/a:custGeom>/, '');
     const geo = `<a:prstGeom prst="${e.forma}"><a:avLst/></a:prstGeom>`;
     s = /<\/a:xfrm>|<a:xfrm\b[^>]*\/>/.test(s) ? s.replace(/(<\/a:xfrm>|<a:xfrm\b[^>]*\/>)/, `$1${geo}`) : geo + s;
     if (e.ln) s = ordenar(s, lnXml(e.ln), 'ln');
@@ -167,10 +167,11 @@ export function comEstilo(bruto, k) {
 export function estiloAtual(bruto) {
   const f = lerFigura(bruto);
   if (!f) return '';
-  for (const [k, e] of Object.entries(ESTILOS_IMAGEM)) {
-    const ln = e.ln, b = f.borda;
-    if (f.forma === e.forma && !!e.sombra === f.sombra && (!ln ? !b : b && Math.abs(b.w - ln.w) < 0.1 && b.cor.replace('#', '').toUpperCase() === ln.cor && !!ln.dupla === b.dupla)) return k;
-  }
+  const igual = (b, ln) => b && Math.abs(b.w - ln.w) < 0.1 && b.cor.replace('#', '').toUpperCase() === ln.cor && !!ln.dupla === b.dupla;
+  const todos = Object.entries(ESTILOS_IMAGEM), comMoldura = todos.filter(([, e]) => e.ln);
+  for (const [k, e] of comMoldura) if (f.forma === e.forma && !!e.sombra === f.sombra && igual(f.borda, e.ln)) return k;
+  if (comMoldura.some(([, e]) => igual(f.borda, e.ln))) return ''; /* a moldura de um estilo sem a forma ou a sombra dele */
+  for (const [k, e] of todos) if (!e.ln && f.forma === e.forma && !!e.sombra === f.sombra) return k; /* v0.6.143: a borda da pessoa fica junto */
   return '';
 }
 

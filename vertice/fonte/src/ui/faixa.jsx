@@ -372,8 +372,8 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   }
   return (
     <>
-      <button ref={ref} type="button" className={(soIcone ? 'rbi rb-abre' : 'rbs rb-abre') + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-haspopup="menu" aria-expanded={aberto}
-        aria-label={soIcone ? m.nome : undefined} disabled={todosBloq} title={todosBloq ? cx.bloqueado(base(cmds[0])) : undefined} onClick={() => setAberto(!aberto)}>
+      <button ref={ref} type="button" className={(soIcone ? 'rbi rb-abre' : 'rbs rb-abre') + (aberto ? ' aberto' : '') + (m.acende && cx.ligado && cx.ligado(m.acende) === true ? ' on' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-haspopup="menu" aria-expanded={aberto}
+        aria-label={m.nome} disabled={todosBloq} title={todosBloq ? cx.bloqueado(base(cmds[0])) : undefined} onClick={() => setAberto(!aberto)}>
         <Icone n={m.ic} />{!soIcone && <span className="rot">{m.curto || m.nome}</span>}{!soIcone && <Icone n="chevronBaixo" className="rb-seta" />}
       </button>
       {lista}

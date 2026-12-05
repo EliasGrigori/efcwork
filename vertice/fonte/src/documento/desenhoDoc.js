@@ -3,7 +3,7 @@
    do texto, sem quebra) NÃO ocupa lugar na linha: antes ele virava um bloco laranja do tamanho do desenho e empurrava a folha
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
-import { lerFigura, cssDaFigura, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
+import { lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 const EMU = 12700;
 /* v0.6.134 (0.7.3d): o desenho das formas (formasDoc.js) carrega só quando o documento tem forma ou ao inserir a 1ª; até lá, o desenho de antes */
 let FORMAS = null;
@@ -89,13 +89,13 @@ function imagemFlutuante(doc, ancora, f, src, bruto, opc, conteudo = null) {
   if (!img) {
     img = doc.createElement('img');
     img.className = 'dc-img'; img.src = src; img.alt = altDe(bruto); img.draggable = false;
-    img.style.cssText = `display:block;${cssDaFigura(f, f.w, f.h, true)}`;
+    img.style.cssText = `display:block;${cssDaFigura(f, f.w, f.h, true, bordaAparte(f))}`;
   } else img.classList.add('dc-img'); /* v0.6.134: a forma (o conteúdo já desenhado) */
   const caixa = doc.createElement('span');
   caixa.className = 'dc-flut';
   caixa.setAttribute('data-quebra', f.quebra);
   /* (crítico) girada: a caixa (com as alças) gira junto com a imagem; o texto contorna o retângulo girado */
-  caixa.style.cssText = `display:block;position:relative;line-height:0;font-size:0;width:${f.w}pt;height:${f.h}pt;z-index:${zDaFigura(f)}${f.rot ? `;transform:rotate(${f.rot}deg)` : ''}`;
+  caixa.style.cssText = `display:block;position:relative;line-height:0;font-size:0;width:${f.w}pt;height:${f.h}pt;z-index:${zDaFigura(f)}${f.rot ? `;transform:rotate(${f.rot}deg)` : ''}${!conteudo && bordaAparte(f) ? ';' + cssBorda(f) : ''}`; /* v0.6.143 (Grok 10): a borda na caixa, fora dos filtros da imagem */
   const gz = caixaGirada(f), mx = (gz.w - f.w) / 2, my = (gz.h - f.h) / 2;
   caixa.appendChild(img);
   caixa.dataset.x = x.toFixed(2); caixa.dataset.y = y.toFixed(2); caixa.dataset.vf = yf.de; caixa.dataset.yf = (yf.de === 'paragrafo' ? y : yf.y).toFixed(2); /* para arrastar: x da margem e y no quadro dela */

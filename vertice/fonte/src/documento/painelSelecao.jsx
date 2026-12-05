@@ -28,10 +28,18 @@ export function PainelSelecao({ ed, n, aoFechar }) {
         <ul role="listbox" aria-label="Objetos do documento">
           {lista.map((o) => (
             <li key={o.pos} role="option" aria-selected={escolhido.includes(o.pos)} className={[escolhido.includes(o.pos) && 'on', o.oculto && 'oculto'].filter(Boolean).join(' ') || undefined} data-ps-item={o.nome}>
-              <button type="button" className="dc-ps-nome" onClick={() => ed.objetos.selecionar(o.pos)} onDoubleClick={() => { setEditando(o.pos); setNome(o.nome); }}>
-                <Icone n={ICONE[o.tipo] || 'n:formasDoc'} />
-                {editando === o.pos ? <input autoFocus value={nome} aria-label="Nome do objeto" onChange={(e) => setNome(e.target.value)} onBlur={() => { ed.objetos.renomear(o.pos, nome).then(refazer); setEditando(null); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditando(null); }} /> : <span className={o.oculto ? 'oculto' : undefined}>{o.nome}</span>}
-              </button>
+              {editando === o.pos ? ( /* v0.6.143 (Grok 4): o campo fica fora do botão (o Espaço não fecha), começa com o nome escolhido e as teclas não vão para a folha */
+                <span className="dc-ps-nome dc-ps-editando">
+                  <Icone n={ICONE[o.tipo] || 'n:formasDoc'} />
+                  <input autoFocus value={nome} aria-label="Nome do objeto" onFocus={(e) => e.currentTarget.select()} onChange={(e) => setNome(e.target.value)} onBlur={() => { ed.objetos.renomear(o.pos, nome).then(refazer); setEditando(null); }}
+                    onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.preventDefault(); setEditando(null); } }} onKeyUp={(e) => e.stopPropagation()} onKeyPress={(e) => e.stopPropagation()} />
+                </span>
+              ) : (
+                <button type="button" className="dc-ps-nome" onClick={() => ed.objetos.selecionar(o.pos)} onDoubleClick={() => { setEditando(o.pos); setNome(o.nome); }}>
+                  <Icone n={ICONE[o.tipo] || 'n:formasDoc'} />
+                  <span className={o.oculto ? 'oculto' : undefined}>{o.nome}</span>
+                </button>
+              )}
               <button type="button" className="btn sm ic" data-ps-olho aria-pressed={!o.oculto} aria-label={o.oculto ? 'Mostrar ' + o.nome : 'Ocultar ' + o.nome} title={o.oculto ? 'Mostrar' : 'Ocultar'} onClick={() => ed.objetos.ocultar(o.pos, !o.oculto).then(refazer)}><Icone n={o.oculto ? 'n:olhoFechado' : 'n:olho'} /></button>
             </li>
           ))}

@@ -80,7 +80,8 @@ export function criarFormato(ed) {
     ed.porPartes(r.partes);
     const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...tam, id: proximoId(), nome, descr }), nome: 'w:r', texto: '' });
     const v = ed.view;
-    let tr = v.state.tr.replaceSelectionWith(no, false);
+    let tr = v.state.tr; if (tr.selection.node) tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(tr.selection.to))); /* v0.6.143 (Grok 1) */
+    tr = tr.replaceSelectionWith(no, false);
     const pos = tr.selection.from - no.nodeSize;
     if (tr.doc.nodeAt(pos) && tr.doc.nodeAt(pos).type.name === 'ilhaInline') tr = tr.setSelection(NodeSelection.create(tr.doc, pos));
     v.dispatch(tr.scrollIntoView()); v.focus();

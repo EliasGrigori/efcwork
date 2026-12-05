@@ -92,7 +92,7 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     if (!novo || !alvo.current) return undefined;
     let vivo = true, e = null;
-    import('./editor.js').then((m) => m.prepararFormas(c).then(() => m)).then((m) => { /* v0.6.134: as formas do Word (geometria) antes de desenhar */
+    import('./editor.js').then((m) => Promise.all([m.prepararFormas(c), import('./fontesDoc.js').then((F) => F.prepararFontes(c))]).then(() => m)).then((m) => { /* v0.6.143 (Grok 7): as letras de mesmas medidas, quando faltam no aparelho */ /* v0.6.134: as formas do Word (geometria) antes de desenhar */
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => { ultimo.current = corpo; if (partes) ultimasPartes.current = partes; cxRef.current.aplicar(partes ? { 'conteudo.corpo': corpo, 'conteudo.partes': partes } : { 'conteudo.corpo': corpo }, rotulo || 'Texto'); },
