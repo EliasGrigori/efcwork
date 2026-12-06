@@ -51,6 +51,7 @@ export const ABA_REFERENCIAS_DOC = {
   id: 'referencias', nome: 'Referências', grupos: [
     { nome: 'Sumário', itens: [['gm', 'sumarioDoc'], ['col', [['r', 'referencias.atualizarSumario', 'Atualizar Tabela'], ['menu', 'addTextoDoc']]]] },
     { nome: 'Notas de Rodapé', itens: [['g', 'referencias.nota', 'Inserir Nota de Rodapé'], ['col', [['r', 'referencias.notaFim', 'Inserir Nota de Fim'], ['menu', 'proximaNotaDoc'], ['r', 'referencias.mostrarNotas', 'Mostrar Notas']]]], janela: 'referencias.opcoesNotas' },
+    { nome: 'Legendas', itens: [['g', 'referencias.legenda', 'Inserir Legenda'], ['col', [['r', 'referencias.indiceIlustracoes', 'Inserir Índice de Ilustrações'], ['r', 'referencias.atualizarIndice', 'Atualizar Tabela'], ['r', 'referencias.referenciaCruzada', 'Referência Cruzada']]]] }, /* v0.6.150 (0.7.6b) */
   ],
 };
 

@@ -40,3 +40,21 @@ export function avisarCwork(msg, win = typeof window !== 'undefined' ? window : 
     return true;
   } catch { return false; }
 }
+
+/* v0.6.150 (item 2 da lista do Cwork de 05/12): janela aberta no Vértice escurece a faixa das abas do Cwork.
+   O Vértice avisa { tipo: 'janela', aberta } (contando as janelas abertas) e, quando o Cwork pede { de: 'efcwork', tipo: 'fecharJanela' }
+   (a pessoa tocou na faixa escura), fecha a janela de cima com um Esc. */
+let janelasAbertas = 0;
+export function contarJanela(mais) {
+  const antes = janelasAbertas > 0;
+  janelasAbertas = Math.max(0, janelasAbertas + (mais ? 1 : -1));
+  if (antes !== janelasAbertas > 0) avisarCwork({ tipo: 'janela', aberta: janelasAbertas > 0 });
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.de !== 'efcwork' || d.tipo !== 'fecharJanela' || e.origin !== location.origin || e.source !== window.parent) return;
+    const alvo = document.querySelector('.janela[role=dialog] [data-janela-ok]') ? document.activeElement || document.body : document.body;
+    (alvo || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+}

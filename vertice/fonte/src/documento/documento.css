@@ -688,3 +688,8 @@ body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel
 .dc-campos .dc-cw-rot { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-campos .dc-cw-rot small { color: var(--text-muted); }
 @media (pointer: coarse) { .dc-campos .dc-cw-linha { min-height: 44px; } }
+/* v0.6.150: listas das janelas Indicador e Referência Cruzada */
+.dc-jan .dc-ind-lista { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.dc-jan .dc-ind-lista li { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.dc-jan .dc-ind-lista li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.dc-jan .dc-ind-lista small { color: var(--text-muted); }

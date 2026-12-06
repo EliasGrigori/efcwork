@@ -105,7 +105,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
       el.appendChild(s); continue;
     }
     if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
-    const toc = it.nome === 'w:hyperlink' && /w:anchor="(_Toc[^"]*)"/.exec(it.bruto); /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
+    const toc = it.nome === 'w:hyperlink' && /w:anchor="(_(?:Toc|Ref)[^"]*)"/.exec(it.bruto); /* v0.6.150: e o Índice de Ilustrações (_Ref) */ /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
     if (toc) { el.setAttribute('data-ancora', toc[1]); if (it.texto.includes('\t') && /<w:tab w:val="right"/.test(p.pPr || '')) { comLider(doc, el, s, it.texto, p.pPr); continue; } }
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : /w:instr="\s*NUMPAGES\b/.test(it.bruto) && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */

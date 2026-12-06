@@ -4,6 +4,12 @@
 export const DESCRICAO = {
   'revisao.editor': 'Sugestões de escrita: espaço a mais, palavra repetida, pontuação, maiúscula no começo da frase e frase longa.',
   'revisao.sinonimos': 'Mostra os sinônimos da palavra do cursor; clicar num deles troca a palavra.',
+  'referencias.legenda': 'Põe a legenda numerada (Figura 1, Tabela 1…) abaixo ou acima do item escolhido.',
+  'referencias.indiceIlustracoes': 'Lista as legendas de um rótulo (figuras, tabelas) com o número da página.',
+  'referencias.atualizarIndice': 'Refaz o índice de ilustrações com as legendas e as páginas de agora.',
+  'referencias.referenciaCruzada': 'Põe no texto uma referência a um título, indicador ou legenda (o texto ou a página).',
+  'referencias.atualizarCampos': 'Refaz os números das legendas e as referências cruzadas (F9).',
+  'inserir.indicador': 'Dá um nome a um lugar do documento para ir até ele ou fazer referência.',
   'referencias.nota': 'Põe uma nota no pé da página, com o número no texto.',
   'referencias.notaFim': 'Põe uma nota no fim do documento, com o número no texto.',
   'referencias.proximaNota': 'Vai para a próxima nota de rodapé do documento.',

@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -215,6 +215,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
+    ...noUso(() => import('./comandosLegendas.js').then((m) => m.acoesLegendas({ ctx })), LEGENDAS), /* v0.6.150 (0.7.6b): Legendas, Indicador e Referência Cruzada */
     ...noUso(() => import('./comandosReferencias.js').then((m) => m.acoesReferencias({ ctx })), REFERENCIAS), /* v0.6.148 (0.7.6a): Notas de Rodapé e Sumário */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
@@ -719,7 +720,7 @@ export function criarComandos(ctx) {
     'Mod-=': em('formatar.subscrito'), 'Mod-+': em('formatar.sobrescrito'), 'Shift-Mod-=': em('formatar.sobrescrito'),
     'Mod-Space': () => (ctx.view.editable && trechos(F.SEM_FORMATO()), true),
     'Shift-Mod-Space': em('inserir.simbolo', '\u00A0'), 'Shift-Mod--': em('inserir.simbolo', '\u2011'), 'Shift-Mod-_': em('inserir.simbolo', '\u2011'), /* v0.6.132: espaço e hífen não separáveis, como no Word */
-    'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
+    F9: em('referencias.atualizarCampos'), /* v0.6.150: Atualizar Campos, como no Word */ 'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
     'Mod-Enter': em('pagina.quebra'), 'Shift-Mod-Enter': em('pagina.quebraColuna'), /* v0.6.138: quebra de coluna, como no Word */
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },
     /* v0.6.110: F4 repete; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word) */

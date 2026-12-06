@@ -1,4 +1,5 @@
 /* EFCdocs — peças comuns da tela: ícone, janelas, avisos, rotas e datas. */
+import { contarJanela } from '../nucleo/emCwork.js';
 import { memo, useEffect, useRef, useState } from 'react';
 import { ICONES } from './icones.js';
 import { NOVOS } from './iconesFaixa.js';
@@ -98,6 +99,7 @@ export const camadasAbertas = () => pilhaEsc.length;
 export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo, icone, subtitulo }) {
   const ref = useRef(null);
   usarEsc(aoFechar, true, ref);
+  useEffect(() => { contarJanela(true); return () => contarJanela(false); }, []); /* v0.6.150: o Cwork escurece a faixa das abas junto */
   useEffect(() => {
     const foco = ref.current && (ref.current.querySelector('[data-foco]') || ref.current.querySelector('input,textarea,button.primary,button.perigo,select'));
     if (foco) foco.focus();
