@@ -6,6 +6,8 @@ import { lerCorpo } from './docx/lerDocx.js';
 import { textoVisivel } from './docx/xmlBruto.js';
 import * as L from './legendasXml.js';
 import { titulosDoCorpo, larguraTwips } from './sumarioXml.js';
+import * as W from './camposWord.js'; /* v0.6.152: os campos do Word e a fórmula da tabela também se atualizam no F9 */
+import { gradeDaCelula } from './comandosPartes.js';
 
 const NOME_INI = /<w:bookmarkStart\b[^>]*w:id="(\d+)"[^>]*w:name="([^"]*)"|<w:bookmarkStart\b[^>]*w:name="([^"]*)"[^>]*w:id="(\d+)"/;
 const marcaDe = (bruto) => { const m = NOME_INI.exec(bruto || ''); return m ? { id: m[1] || m[4], nome: m[2] || m[3] } : null; };
@@ -42,6 +44,7 @@ export function acoesLegendas({ ctx }) {
   }
 
   /* ---------- Atualizar Campos (F9) ---------- */
+  const infoCampos = () => { const p = W.propriedades(ctx.parte('docProps/core.xml')), n = v().state.doc.childCount; let palavras = 0; v().state.doc.descendants((x) => { if (x.isText) palavras += (x.text.match(/[\p{L}\p{N}]+/gu) || []).length; return true; }); return { ...p, agora: new Date().toISOString(), total: ctx.paginaDoBloco ? ctx.paginaDoBloco(n - 1) : '1', palavras, usuario: (ctx.autor && ctx.autor()) || '' }; };
   function atualizarCampos(silencioso = false) {
     const st = v().state, lista = [];
     st.doc.descendants((n, pos) => { if (n.type.name === 'ilhaInline' && n.attrs.nome === 'w:fldSimple') lista.push({ chave: pos, bruto: n.attrs.bruto, n }); return n.type.name !== 'ilhaInline'; });
@@ -52,6 +55,8 @@ export function acoesLegendas({ ctx }) {
       if (c.codigo === 'SEQ' && nums.has(x.chave)) novo = nums.get(x.chave);
       else if (c.codigo === 'REF' && marcas.has(c.args[0])) novo = marcas.get(c.args[0]).texto;
       else if (c.codigo === 'PAGEREF' && marcas.has(c.args[0])) novo = pagina(marcas.get(c.args[0]).pos);
+      else if (c.codigo.startsWith('=')) { const f = W.lerFormula(c.instr), g = gradeDaCelula(st, x.chave); if (f && g) novo = W.formatarNumero(W.avaliarFormula(f.formula, g.grade, g.l, g.c), f.fmt); }
+      else if (c.codigo !== 'PAGE') { const r = W.resultadoDoCampo(c.instr, infoCampos()); if (r != null) novo = r; }
       if (novo == null || novo === x.n.attrs.texto) continue;
       const b = L.comResultado(x.bruto, novo);
       tr.setNodeMarkup(x.chave, null, { ...x.n.attrs, bruto: b, texto: textoVisivel(b) }); mudou++;

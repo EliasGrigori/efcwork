@@ -231,3 +231,81 @@ export function JanelaFontes({ dados, cmd, aoEditar, aoFechar }) {
     </Janela>
   );
 }
+
+/* ---------- v0.6.152 (0.7.6d): Campo, Fórmula, Marcar Entrada e Partes Rápidas ---------- */
+export function JanelaCampo({ dados, aoOk, aoFechar }) {
+  const [cod, setCod] = useState('DATE'), [fmt, setFmt] = useState(dados.formatos[0]);
+  const def = dados.campos.find((c) => c[0] === cod) || dados.campos[0], data = /DATE|TIME/.test(cod);
+  const previa = cod === 'PAGE' ? '1 (o número da página onde ficar)' : dados.previa(cod, data ? fmt : '') || '(vazio)';
+  let g = '';
+  return (
+    <Janela titulo="Campo" icone="n:campoWord" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk({ codigo: cod, formato: data ? fmt : '' }), 'Inserir', aoFechar)}>
+      <div className="janela-c" data-janela-campo>
+        <select size={9} value={cod} data-campo="codigo" aria-label="Nome do campo" className="dc-idioma-lista" onChange={(e) => setCod(e.target.value)}>
+          {dados.campos.map(([k, nome, grupo]) => { const cab = grupo !== g ? (g = grupo) : null; return [cab && <option key={'g' + grupo} disabled>— {grupo} —</option>, <option key={k} value={k}>{nome}</option>]; })}
+        </select>
+        <p className="dc-dica">{def[3]}</p>
+        {data && <label className="campo rg-campo"><span>Formato</span><select value={fmt} data-campo="formato" onChange={(e) => setFmt(e.target.value)}>{dados.formatos.map((f) => <option key={f} value={f}>{dados.previa(cod, f) || f}</option>)}</select></label>}
+        <section className="rg-cartao"><h3>Como vai ficar</h3><p className="dc-dica" data-campo-previa>{previa}</p><p className="dc-dica">Código do campo: <code>{data ? `${cod} \\@ "${fmt}"` : cod}</code></p></section>
+        <p className="dc-dica">O campo se atualiza com F9 (Atualizar Campos).</p>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaFormula({ dados, aoOk, aoFechar }) {
+  const [f, setF] = useState(dados.formula || '='), [fmt, setFmt] = useState('');
+  return (
+    <Janela titulo="Fórmula" icone="n:formulaTab" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk({ formula: f, formato: fmt }), 'OK', aoFechar, f.trim().length < 2)}>
+      <div className="janela-c" data-janela-formula>
+        <label className="campo rg-campo"><span>Fórmula (ABOVE = acima, LEFT = à esquerda, ou células como B2:B5)</span><input value={f} data-campo="formula" autoFocus onChange={(e) => setF(e.target.value)} {...parar} /></label>
+        <label className="campo rg-campo"><span>Formato do número</span><select value={fmt} data-campo="formato" onChange={(e) => setFmt(e.target.value)}>{dados.formatos.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="campo rg-campo"><span>Colar função</span><select value="" data-campo="funcao" onChange={(e) => { if (e.target.value) setF((x) => (x.trim() === '=' ? '=' : x) + e.target.value + '()'); }}><option value="">Escolher…</option>{dados.funcoes.map(([k, v]) => <option key={k} value={k}>{k} ({v})</option>)}</select></label>
+        <p className="dc-dica">Como no Word: SUM soma, AVERAGE faz a média, COUNT conta, MAX e MIN, PRODUCT multiplica. A conta se refaz com F9.</p>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaEntrada({ dados, aoOk, aoFechar }) {
+  const [e, setE] = useState(dados.entrada || ''), [s, setS] = useState('');
+  return (
+    <Janela titulo="Marcar Entrada de Índice" icone="n:marcarEntrada" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm" disabled={!e.trim()} data-entrada-todas onClick={() => aoOk({ entrada: e, sub: s, todas: true })}>Marcar Todas</button><button type="button" className="btn sm primary" data-janela-ok disabled={!e.trim()} onClick={() => aoOk({ entrada: e, sub: s })}>Marcar</button></>}>
+      <div className="janela-c" data-janela-entrada>
+        <label className="campo rg-campo"><span>Entrada principal</span><input value={e} maxLength={80} data-campo="entrada" autoFocus onChange={(x) => setE(x.target.value)} {...parar} /></label>
+        <label className="campo rg-campo"><span>Subentrada (opcional)</span><input value={s} maxLength={80} data-campo="sub" onChange={(x) => setS(x.target.value)} {...parar} /></label>
+        <p className="dc-dica">A marca fica escondida no texto (aparece com Mostrar Tudo). Depois, Inserir Índice monta a lista com as páginas.</p>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaPartes({ dados, cmd, aoFechar }) {
+  const [l, setL] = useState(dados.ler()), [q, setQ] = useState('');
+  const vis = l.filter((x) => (!dados.galeria || x.galeria === dados.galeria) && (!q || (x.nome + ' ' + x.texto).toLowerCase().includes(q.toLowerCase())));
+  return (
+    <Janela titulo={dados.galeria === 'AutoTexto' ? 'AutoTexto' : 'Partes Rápidas'} icone="n:partesRapidas" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm primary" data-janela-ok onClick={aoFechar}>Fechar</button></>}>
+      <div className="janela-c" data-janela-partes>
+        <input className="dc-cw-busca" value={q} placeholder="Procurar" aria-label="Procurar" data-campo="busca" onChange={(e) => setQ(e.target.value)} {...parar} />
+        {!vis.length ? <p className="dc-dica" data-partes-vazio>Ainda não há {dados.galeria === 'AutoTexto' ? 'AutoTexto' : 'Partes Rápidas'} neste aparelho. Escolha um trecho do texto e use <b>Salvar Seleção na Galeria</b>.</p> : (
+          <ul className="dc-ind-lista" data-partes>{vis.map((x) => (
+            <li key={x.id} data-parte={x.id}><span><b>{x.nome}</b><small> · {x.galeria} · {x.texto}</small></span>
+              <button type="button" className="btn sm" data-parte-inserir={x.id} onClick={() => { aoFechar(); cmd('partes.inserir|' + x.id); }}>Inserir</button>
+              <button type="button" className="btn sm ic" aria-label={`Excluir ${x.nome}`} title="Excluir" data-parte-excluir={x.id} onClick={() => { cmd('partes.excluir|' + x.id); setTimeout(() => setL(dados.ler()), 60); }}><Icone n="lixeira" /></button></li>))}</ul>)}
+        <p className="dc-dica">Ficam guardadas neste aparelho.</p>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaSalvarParte({ dados, aoOk, aoFechar }) {
+  const [nome, setNome] = useState(dados.nome || ''), [gal, setGal] = useState(dados.galeria || 'Partes Rápidas');
+  return (
+    <Janela titulo="Criar Bloco de Construção" icone="n:partesRapidas" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk({ nome, galeria: gal }), 'OK', aoFechar, !nome.trim())}>
+      <div className="janela-c" data-janela-salvar-parte>
+        <label className="campo rg-campo"><span>Nome</span><input value={nome} maxLength={60} data-campo="nome" autoFocus onChange={(e) => setNome(e.target.value)} {...parar} /></label>
+        <label className="campo rg-campo"><span>Galeria</span><select value={gal} data-campo="galeria" onChange={(e) => setGal(e.target.value)}><option>Partes Rápidas</option><option>AutoTexto</option></select></label>
+      </div>
+    </Janela>
+  );
+}

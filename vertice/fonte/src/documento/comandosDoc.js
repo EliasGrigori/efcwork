@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -215,6 +215,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
+    ...noUso(() => import('./comandosPartes.js').then((m) => m.acoesPartes({ ctx })), PARTES), /* v0.6.152 (0.7.6d): Campos, Fórmula, Índice, Partes Rápidas */
     ...noUso(() => import('./comandosBibliografia.js').then((m) => m.acoesBibliografia({ ctx })), BIBLIOGRAFIA), /* v0.6.151 (0.7.6c): Citações e Bibliografia */
     ...noUso(() => import('./comandosLegendas.js').then((m) => m.acoesLegendas({ ctx })), LEGENDAS), /* v0.6.150 (0.7.6b): Legendas, Indicador e Referência Cruzada */
     ...noUso(() => import('./comandosReferencias.js').then((m) => m.acoesReferencias({ ctx })), REFERENCIAS), /* v0.6.148 (0.7.6a): Notas de Rodapé e Sumário */

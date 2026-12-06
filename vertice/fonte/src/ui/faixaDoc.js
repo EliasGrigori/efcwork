@@ -22,7 +22,7 @@ export const ABA_LAYOUT_TABELA_DOC = {
     /* v0.6.119: AutoAjuste e o grupo Alinhamento em colunas de botões pequenos, para a aba caber em 1366 px sem mandar Dados para o "Mais" */
     { nome: 'Tamanho da Célula', itens: [['pilha', [[['num', 'alturaLinhaDoc']], [['num', 'larguraColDoc']]]], ['col', ['tabelaDoc.distribuirLinhas', 'tabelaDoc.distribuirColunas', ['menu', 'autoAjusteDoc']]]] },
     { nome: 'Alinhamento', itens: [['col', [['menu', 'alinharCelDoc'], 'tabelaDoc.direcao', 'tabelaDoc.margens']]] },
-    { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho'], ['col', ['tabelaDoc.classificar', 'tabelaDoc.converterTexto']]] }, /* v0.6.120: Classificar e Converter em Texto; Repetir continua grande (com nome em 1366 px) */
+    { nome: 'Dados', itens: [['g', 'tabelaDoc.repetirCabecalho'], ['col', ['tabelaDoc.classificar', 'tabelaDoc.converterTexto', 'tabelaDoc.formula']]] }, /* v0.6.152: Fórmula */ /* v0.6.120: Classificar e Converter em Texto; Repetir continua grande (com nome em 1366 px) */
   ],
 };
 
@@ -53,6 +53,7 @@ export const ABA_REFERENCIAS_DOC = {
     { nome: 'Notas de Rodapé', itens: [['g', 'referencias.nota', 'Inserir Nota de Rodapé'], ['col', [['r', 'referencias.notaFim', 'Inserir Nota de Fim'], ['menu', 'proximaNotaDoc'], ['r', 'referencias.mostrarNotas', 'Mostrar Notas']]]], janela: 'referencias.opcoesNotas' },
     { nome: 'Citações e Bibliografia', itens: [['g', 'referencias.inserirCitacao', 'Inserir Citação'], ['col', [['r', 'referencias.gerenciarFontes', 'Gerenciar Fontes'], ['menu', 'estiloBibDoc'], ['menu', 'bibliografiaDoc']]]] }, /* v0.6.151 (0.7.6c) */
     { nome: 'Legendas', itens: [['g', 'referencias.legenda', 'Inserir Legenda'], ['col', [['r', 'referencias.indiceIlustracoes', 'Inserir Índice de Ilustrações'], ['r', 'referencias.atualizarIndice', 'Atualizar Tabela'], ['r', 'referencias.referenciaCruzada', 'Referência Cruzada']]]] }, /* v0.6.150 (0.7.6b) */
+    { nome: 'Índice', itens: [['g', 'referencias.marcarEntrada', 'Marcar Entrada'], ['col', [['r', 'referencias.inserirIndice', 'Inserir Índice'], ['r', 'referencias.atualizarIndiceRem', 'Atualizar Índice']]]] }, /* v0.6.152 (0.7.6d) */
   ],
 };
 

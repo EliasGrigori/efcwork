@@ -8,9 +8,10 @@ import { desenharParagrafo } from './paginar.js';
 import { ehSumario as ehToc } from './sumarioXml.js';
 import { ehIndiceIlustracoes } from './legendasXml.js';
 import { ehBibliografia } from './bibliografiaXml.js';
+import { ehIndiceRemissivo } from './camposWord.js';
 
 /** v0.6.150: o Índice de Ilustrações se desenha e navega do mesmo jeito que o Sumário */
-export const ehSumario = (b) => ehToc(b) || ehIndiceIlustracoes(b) || ehBibliografia(b); /* v0.6.151: e a Bibliografia (os parágrafos de dentro) */
+export const ehSumario = (b) => ehToc(b) || ehIndiceIlustracoes(b) || ehBibliografia(b) || ehIndiceRemissivo(b); /* v0.6.152: e o Índice remissivo; v0.6.151: e a Bibliografia (os parágrafos de dentro) */
 
 /** acha o parágrafo que tem o indicador e põe o cursor nele */
 export function irParaAncora(view, nome) {

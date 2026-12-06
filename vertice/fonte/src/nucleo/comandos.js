@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6152 = 'v0.6.152'; /* 0.7.6d: Índice remissivo, Campos, Fórmula e Partes Rápidas */
 const V6151 = 'v0.6.151'; /* 0.7.6c: Citações e Bibliografia (ABNT, APA, Vancouver) */
 const V6150 = 'v0.6.150'; /* 0.7.6b: Legendas, Índice de Ilustrações, Indicador e Referência Cruzada */
 const V6149 = 'v0.6.149'; /* Campos do Cwork no Word e o pedido de preencher do Cwork */
@@ -452,6 +453,15 @@ export const COMANDOS = [
   C('referencias.bibliografia', 'Bibliografia (com título)', 'n:bibliografiaDoc', { sin: ['bibliografia'], chega: V6151, mods: ['docx'] }),
   C('referencias.inserirBibliografia', 'Inserir Bibliografia', 'n:bibliografiaDoc', { sin: ['bibliografia sem título'], chega: V6151, mods: ['docx'] }),
   C('referencias.atualizarBibliografia', 'Atualizar Citações e Bibliografia', 'n:atualizarSumario', { sin: ['atualizar bibliografia', 'atualizar citações'], chega: V6151, mods: ['docx'] }),
+  C('inserir.campoWord', 'Campo', 'n:campoWord', { sin: ['campo', 'field', 'data automática', 'autor', 'número de páginas', 'código de campo'], chega: V6152, mods: ['docx'] }),
+  C('tabelaDoc.formula', 'Fórmula', 'n:formulaTab', { sin: ['soma na tabela', 'somar coluna', 'média na tabela', '=SUM', 'conta na tabela'], chega: V6152, mods: ['docx'] }),
+  C('referencias.marcarEntrada', 'Marcar Entrada', 'n:marcarEntrada', { sin: ['entrada de índice', 'índice remissivo', 'marcar palavra'], chega: V6152, mods: ['docx'] }),
+  C('referencias.inserirIndice', 'Inserir Índice', 'n:indiceRem', { sin: ['índice remissivo', 'índice de palavras', 'index'], chega: V6152, mods: ['docx'] }),
+  C('referencias.atualizarIndiceRem', 'Atualizar Índice', 'n:atualizarSumario', { sin: ['atualizar índice remissivo'], chega: V6152, mods: ['docx'] }),
+  C('partes.galeria', 'Galeria de Partes Rápidas', 'n:partesRapidas', { sin: ['partes rápidas', 'blocos de construção', 'trechos guardados'], chega: V6152, mods: ['docx'] }),
+  C('partes.autotexto', 'AutoTexto', 'n:partesRapidas', { sin: ['autotexto', 'texto automático'], chega: V6152, mods: ['docx'] }),
+  C('partes.salvarSelecao', 'Salvar Seleção na Galeria de Partes Rápidas', 'n:partesRapidas', { sin: ['guardar trecho', 'salvar bloco'], chega: V6152, mods: ['docx'] }),
+  C('inserir.textoArquivo', 'Texto de Arquivo', 'n:textoArquivo', { sin: ['inserir arquivo', 'juntar documento', 'texto de outro arquivo'], chega: V6152, mods: ['docx'] }),
   C('inserir.indicador', 'Indicador', 'n:indicador', { sin: ['marcador', 'bookmark', 'âncora', 'ir para lugar'], chega: V6150, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),
 
