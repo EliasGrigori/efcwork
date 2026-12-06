@@ -7,6 +7,15 @@ import { ehImagemEditavel, tamanhoEmu, comTamanhoEmu, altDe } from './desenhoDoc
 import { lerFigura, comRotacao, comCorte, comTamanhoPt, comXfrm, xNaColuna, estiloDaFigura } from './figura.js';
 
 const EMU_PT = 12700, EMU_CM = 360000, MIN_PT = 6, PX = 4 / 3;
+/** v0.6.158: tira do documento a figura rId (a do Efeito Artístico anterior) e a ligação dela, quando ninguém mais usa */
+function tirarMidia(partes, rId) {
+  const RELS = 'word/_rels/document.xml.rels', rels = (partes.find((p) => p.nome === RELS) || {}).texto || '';
+  const rel = rId && new RegExp(`<Relationship\\b[^>]*\\bId="${rId}"[^>]*/>`).exec(rels);
+  if (!rel) return partes;
+  const alvo = 'word/' + ((/Target="([^"]+)"/.exec(rel[0]) || [])[1] || '').replace(/^\/?word\//, '');
+  const usado = partes.some((p) => p.texto && p.nome !== RELS && /\.xml$/.test(p.nome) && p.texto.includes(`r:embed="${rId}"`));
+  return usado ? partes : partes.filter((p) => p.nome !== alvo).map((p) => (p.nome === RELS ? { nome: RELS, texto: rels.replace(rel[0], '') } : p));
+}
 
 /** Formato da Imagem: tamanho (cm), o natural (Redefinir), Alterar Imagem e Texto Alternativo; v0.6.133: quebra, posição, ordem,
     girar, cortar, cores, transparência, borda, estilos, Layout e Compactar.
@@ -113,11 +122,41 @@ export function criarFormato(ed) {
       trocar(pos, { ...n.attrs, bruto: comTamanhoEmu(m.comEmbed(comCorte(n.attrs.bruto, {}), r.rId), t.cx, (t.cx * li.h) / li.w) }); /* v0.6.133: a figura nova vem sem o corte da antiga */
       return true;
     },
+    /** v0.6.158 (0.7.7e): Efeitos Artísticos: o efeito nos pixels da original; a figura nova vai no documento e a original fica guardada */
+    async artistico(k) {
+      const s = sel();
+      if (!s || !ed.podeEditar()) return false;
+      const pos = s.from, E = await import('./efeitosArtisticos.js'), m = await carregar(), n0 = ed.view.state.doc.nodeAt(pos);
+      if (!n0 || !ehImagemEditavel(n0.attrs.bruto)) return false;
+      const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
+      const sobra = orig && atual !== orig.rId ? atual : null; /* a figura do efeito anterior sai do documento */
+      if (k === 'nenhum') { if (!orig) return true; ed.porPartes(tirarMidia(ed.partes(), sobra)); trocar(pos, { ...n0.attrs, bruto: E.comArtistico(n0.attrs.bruto, 'nenhum', '', rIdOrig) }); return true; }
+      if (!E.ARTISTICOS.some(([x]) => x === k)) return false;
+      const url = ed.imagem()(m.comEmbed(n0.attrs.bruto, rIdOrig));
+      if (!url) return false;
+      const im = new Image();
+      await new Promise((ok) => { im.onload = ok; im.onerror = ok; im.src = url; });
+      if (!im.naturalWidth) { ed.aviso('Não consegui abrir esta imagem para o efeito.'); return false; }
+      const kk = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.naturalWidth * kk)); cv.height = Math.max(1, Math.round(im.naturalHeight * kk));
+      const g = cv.getContext('2d'); g.drawImage(im, 0, 0, cv.width, cv.height);
+      const px = g.getImageData(0, 0, cv.width, cv.height), alfa = px.data.some((v, i) => i % 4 === 3 && v < 255);
+      E.aplicarArtistico(px, k, Math.max(cv.width, cv.height) / 800); g.putImageData(px, 0, 0);
+      const ext = alfa ? 'png' : 'jpeg', b64 = cv.toDataURL(alfa ? 'image/png' : 'image/jpeg', 0.9).split(',')[1];
+      const r = m.comMidiaDoc(tirarMidia(ed.partes(), sobra), b64, ext);
+      ed.porPartes(r.partes);
+      const n = ed.view.state.doc.nodeAt(pos);
+      if (!n) return false;
+      trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, k, r.rId, rIdOrig) });
+      return true;
+    },
     /** Redefinir Imagem e Tamanho: o tamanho natural da figura, cabendo na largura do texto; tira corte, cores, borda, estilo e giro */
     async redefinir() {
       const s = sel();
       if (!s) return false;
-      const pos = s.from, url = ed.imagem()(s.node.attrs.bruto), m = await carregar(), A = await ajustes();
+      if (/<vtx:original\b/.test(s.node.attrs.bruto)) await this.artistico('nenhum'); /* v0.6.158: volta a figura original (sem o Efeito Artístico) */
+      const s2 = sel(); if (!s2) return false;
+      const pos = s2.from, url = ed.imagem()(s2.node.attrs.bruto), m = await carregar(), A = await ajustes();
       if (!url) return false;
       const im = new Image();
       await new Promise((ok) => { im.onload = ok; im.onerror = ok; im.src = url; });

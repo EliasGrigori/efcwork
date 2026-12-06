@@ -2,6 +2,7 @@
    pelas definições do ECMA em formasPresets.js, que carrega só quando o documento tem forma), o preenchimento e o contorno
    (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
 import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
+import { lerGradiente, lerEfeitos, efeitosAtuais } from './efeitosForma.js';
 
 let PRESETS = null, carregando = null;
 /** as definições das 187 formas (só ao precisar) */
@@ -73,6 +74,7 @@ export function lerForma(bruto) {
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
     ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',
     corTexto: fonte ? fonte.cor : null,
+    grad: /<a:gradFill\b/.test(antesDoLn) ? lerGradiente(antesDoLn, corDML) : null, efeitos: lerEfeitos(spPr, corDML), efeitosK: efeitosAtuais(spPr), /* v0.6.158: Gradiente e Efeitos de Forma */
   };
 }
 
@@ -101,6 +103,32 @@ export function ajustarCadeias(doc) {
   }
 }
 
+/* v0.6.158 (0.7.7e): o gradiente (defs) e os efeitos: sombra externa e brilho no filtro CSS do SVG; sombra interna e bisel num filtro do SVG */
+const rgba = (hex, a) => { const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
+const LUZ_BISEL = { circle: [0.5, 1, 20], relaxedInset: [0.6, 0.8, 14], cross: [0.35, -1, 22], coolSlant: [0.3, 1.2, 30], angle: [0.2, 1.4, 34], softRound: [0.8, 0.9, 12], convex: [0.7, 1.2, 16], slope: [0.4, 1.1, 26], divot: [0.45, -1.1, 18], riblet: [0.25, 0.9, 40], hardEdge: [0.15, 1.5, 40], artDeco: [0.3, -0.9, 28] };
+function defsEfeitos(f, id) {
+  const out = { defs: '', css: '', filtro: false }, e = f.efeitos || {};
+  if (f.grad) {
+    const g = f.grad, st = g.paradas.map((p) => `<stop offset="${p.pos}" stop-color="${p.cor}"${p.alfa < 1 ? ` stop-opacity="${p.alfa}"` : ''}/>`).join('');
+    if (g.tipo === 'radial') out.defs += `<radialGradient id="${id}g" cx=".5" cy=".5" r=".71">${st}</radialGradient>`;
+    else { const a = (g.ang * Math.PI) / 180, c = Math.cos(a) / 2, s = Math.sin(a) / 2; out.defs += `<linearGradient id="${id}g" x1="${0.5 - c}" y1="${0.5 - s}" x2="${0.5 + c}" y2="${0.5 + s}">${st}</linearGradient>`; }
+  }
+  const css = [];
+  if (e.brilho && e.brilho.rad > 0) css.push(`drop-shadow(0 0 ${(e.brilho.rad / 2).toFixed(2)}pt ${rgba(e.brilho.cor, Math.min(1, e.brilho.alfa * 1.6))})`, `drop-shadow(0 0 ${(e.brilho.rad / 2).toFixed(2)}pt ${rgba(e.brilho.cor, e.brilho.alfa)})`);
+  if (e.sombra && e.sombra.tipo === 'ext') css.push(`drop-shadow(${e.sombra.dx}pt ${e.sombra.dy}pt ${(e.sombra.blur / 2).toFixed(2)}pt ${rgba(e.sombra.cor, e.sombra.alfa)})`);
+  out.css = css.join(' ');
+  const int = e.sombra && e.sombra.tipo === 'int' ? e.sombra : null, b = e.bisel;
+  if (int || b) {
+    let fx = '<feMerge result="base"><feMergeNode in="SourceGraphic"/></feMerge>';
+    if (int) fx = `<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feGaussianBlur stdDeviation="${(int.blur / 2).toFixed(2)}"/><feOffset dx="${int.dx}" dy="${int.dy}" result="io"/><feFlood flood-color="${int.cor}" flood-opacity="${int.alfa}"/><feComposite in2="io" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="is"/><feMerge result="base"><feMergeNode in="SourceGraphic"/><feMergeNode in="is"/></feMerge>`;
+    if (b) { const [k, z, ex] = LUZ_BISEL[b.prst] || LUZ_BISEL.circle; fx += `<feGaussianBlur in="SourceAlpha" stdDeviation="${Math.max(0.5, b.w * k).toFixed(2)}" result="bb"/><feSpecularLighting in="bb" surfaceScale="${(Math.max(1, b.h) * z).toFixed(2)}" specularConstant=".9" specularExponent="${ex}" lighting-color="#fff" result="sp"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/><feComposite in="base" in2="sp2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>`; }
+    out.defs += `<filter id="${id}x" x="-10%" y="-10%" width="120%" height="120%">${fx}</filter>`;
+    out.filtro = true;
+  }
+  if (out.defs) out.defs = `<defs>${out.defs}</defs>`;
+  return out;
+}
+
 const TRACOS = { dash: '4 3', sysDash: '3 1', lgDash: '8 3', dot: '1 2', sysDot: '1 1', dashDot: '4 2 1 2', lgDashDot: '8 3 1 3', sysDashDot: '3 1 1 1' };
 const LINHAS = new Set(['line', 'lineInv', 'straightConnector1', 'bentConnector2', 'bentConnector3', 'bentConnector4', 'bentConnector5', 'curvedConnector2', 'curvedConnector3', 'curvedConnector4', 'curvedConnector5', 'arc', 'leftBracket', 'rightBracket', 'leftBrace', 'rightBrace', 'bracketPair', 'bracePair']);
 export const ehLinha = (prst) => /^(line|lineInv|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(prst);
@@ -118,7 +146,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   const ln = f.linha, esp = ln ? Math.max(0.25, ln.w) : 0;
   const defs = PRESETS && PRESETS[f.prst];
   let caixaTexto = { l: 0, t: 0, r: w, b: h };
-  if (f.prst === 'rect' && !(ln && (ln.traco !== 'solid' || ln.dupla))) {
+  const efx = f.efeitos || {}, comEfeito = !!(f.grad || efx.sombra || efx.brilho || efx.bisel); /* v0.6.158: gradiente e efeitos vão no SVG */
+  if (f.prst === 'rect' && !comEfeito && !(ln && (ln.traco !== 'solid' || ln.dupla))) {
     /* retângulo simples (a caixa de texto do Word): fundo e borda do próprio elemento, como antes (medida igual à do LibreOffice) */
     if (f.fundo) d.style.background = f.fundo.cor;
     if (f.fundo && f.fundo.alfa < 1) d.style.background = f.fundo.cor + Math.round(f.fundo.alfa * 255).toString(16).padStart(2, '0');
@@ -142,12 +171,14 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
       const ponta = (k, nome) => `<marker id="${id}${k}" viewBox="0 0 10 10" refX="${k === 'i' ? 1 : 9}" refY="5" markerWidth="${Math.max(3, 6 - esp)}" markerHeight="${Math.max(3, 6 - esp)}" orient="auto-start-reverse">${nome === 'oval' ? '<circle cx="5" cy="5" r="4"/>' : nome === 'diamond' ? '<path d="M5 0L10 5L5 10L0 5Z"/>' : nome === 'arrow' ? '<path d="M0 0L10 5L0 10" fill="none" stroke-width="1.6"/>' : '<path d="M0 0L10 5L0 10Z"/>'}</marker>`;
       marcas = `<defs style="color:${ln.cor}">${ln.inicio !== 'none' ? ponta('i', ln.inicio) : ''}${ln.fim !== 'none' ? ponta('f', ln.fim) : ''}</defs>`;
     }
-    svg.innerHTML = marcas + caminhos.map((c, i) => {
-      const fill = c.fill === 'none' || !f.fundo ? 'none' : corDoCaminho(f.fundo.cor, c.fill);
+    const extra = defsEfeitos(f, id); /* v0.6.158 (0.7.7e): Gradiente, Sombra, Brilho e Bisel */
+    if (extra.css) svg.style.filter = extra.css;
+    svg.innerHTML = marcas + extra.defs + (extra.filtro ? `<g filter="url(#${id}x)">` : '') + caminhos.map((c, i) => {
+      const fill = c.fill === 'none' || !f.fundo ? 'none' : f.grad && c.fill === 'norm' ? `url(#${id}g)` : corDoCaminho(f.fundo.cor, c.fill);
       const stroke = c.stroke && ln ? ln.cor : 'none';
       const ultimo = i === caminhos.length - 1 || caminhos.slice(i + 1).every((x) => !x.stroke);
       return `<path d="${c.d}" fill="${fill}"${f.fundo && f.fundo.alfa < 1 && fill !== 'none' ? ` fill-opacity="${f.fundo.alfa}"` : ''} stroke="${stroke}" stroke-width="${esp}" stroke-linejoin="round"${ln && TRACOS[ln.traco] ? ` stroke-dasharray="${TRACOS[ln.traco].split(' ').map((x) => x * esp).join(' ')}"` : ''}${ln && c.stroke && ultimo && ln.inicio !== 'none' ? ` marker-start="url(#${id}i)"` : ''}${ln && c.stroke && ultimo && ln.fim !== 'none' ? ` marker-end="url(#${id}f)"` : ''} vector-effect="non-scaling-stroke"/>`;
-    }).join('');
+    }).join('') + (extra.filtro ? '</g>' : '');
     svg.querySelectorAll('marker path, marker circle').forEach((x) => { x.setAttribute('fill', x.getAttribute('fill') === 'none' ? 'none' : ln.cor); x.setAttribute('stroke', ln.cor); });
     d.appendChild(svg); /* o giro fica com quem posiciona (a caixa da flutuante gira com as alças) */
   }

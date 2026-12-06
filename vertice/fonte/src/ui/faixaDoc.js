@@ -83,7 +83,7 @@ export const ABA_DESENVOLVEDOR_DOC = {
 export const ABA_FORMATO_IMAGEM_DOC = {
   id: 'formatoImagem', nome: 'Formato da Imagem', contextual: true, grupos: [
     /* v0.6.133 (0.7.3c): Correções, Cor e Transparência; Estilos e Borda; Organizar; Cortar */
-    { nome: 'Ajustar', itens: [['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] },
+    { nome: 'Ajustar', itens: [['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'artisticosImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] }, /* v0.6.158: Efeitos Artísticos */
     { nome: 'Estilos de Imagem', itens: [['gm', 'estilosImgDoc'], ['col', [['menu', 'bordaImgDoc'], ['menu', 'espessuraImgDoc'], ['menu', 'tracoImgDoc']]]] },
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */
@@ -95,7 +95,7 @@ export const ABA_FORMATO_IMAGEM_DOC = {
 export const ABA_FORMATO_FORMA_DOC = {
   id: 'formatoForma', nome: 'Formato da Forma', contextual: true, grupos: [
     { nome: 'Inserir Formas', itens: [['gm', 'formasDoc'], ['col', [['menu', 'alterarFormaDoc'], ['menu', 'caixaTextoDoc'], 'formaDoc.editarTexto']]] },
-    { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']]], janela: 'formaDoc.painel' },
+    { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']], ['gm', 'efeitosFormaDoc']], janela: 'formaDoc.painel' }, /* v0.6.158: Efeitos de Forma */
     { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]], ['col', ['formaDoc.criarVinculo', 'formaDoc.quebrarVinculo']]] }, /* v0.6.157: Criar Vínculo, como no Word */
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */

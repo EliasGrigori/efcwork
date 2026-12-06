@@ -14,8 +14,8 @@ import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59;
 import { createElement } from 'react';
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx';
-import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */
-import { GaleriaFormas, GaleriaAlterarForma, GaleriaCaixaTexto, GaleriaEstilosForma } from '../documento/galeriaFormas.jsx'; /* v0.6.134 (0.7.3d) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
+import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao, GaleriaArtisticos } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */
+import { GaleriaFormas, GaleriaAlterarForma, GaleriaCaixaTexto, GaleriaEstilosForma, GaleriaGradiente, GaleriaEfeitosForma } from '../documento/galeriaFormas.jsx'; /* v0.6.134 (0.7.3d) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
 import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS_DOC, PAPEIS_DOC, REALCES, MARCAS_DOC, NUMEROS_DOC } from '../documento/listasDoc.js'; /* v0.6.105; v0.6.108: bibliotecas de listas */
 
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
@@ -184,9 +184,11 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(GaleriaAlterarForma, p), larga: () => 330, itens: [] },
   estilosFormaDoc: { cmd: 'formaDoc.estilo', nome: 'Estilos de Forma', curto: 'Estilos', ic: 'n:estiloForma', dica: 'Estilos de Forma|Cor de fundo, contorno e letra prontos, nas cores do tema.',
     topo: (p) => createElement(GaleriaEstilosForma, p), larga: () => 312, itens: [] },
-  preenchimentoFormaDoc: { nome: 'Preenchimento da Forma', curto: 'Preenchimento', ic: 'n:balde', dica: 'Preenchimento|A cor de dentro da forma.',
-    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'formaDoc.preenchimento', rotulo: 'Cor de preenchimento', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['D9D9D9', 'Cinza-claro'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
-    itens: [{ id: 'formaDoc.preenchimento|nenhum', nome: 'Sem Preenchimento' }] },
+  preenchimentoFormaDoc: { nome: 'Preenchimento da Forma', curto: 'Preenchimento', ic: 'n:balde', valor: 'valor.formaDoc', dica: 'Preenchimento|A cor de dentro da forma, lisa ou em gradiente.',
+    topo: (p) => createElement('div', null, createElement(PaletaSombreamento, { ...p, cmd: 'formaDoc.preenchimento', rotulo: 'Cor de preenchimento', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['D9D9D9', 'Cinza-claro'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), createElement(GaleriaGradiente, p)), larga: () => 260,
+    itens: [{ id: 'formaDoc.preenchimento|nenhum', nome: 'Sem Preenchimento' }], fim: { id: 'formaDoc.painel', nome: 'Mais Gradientes…' } }, /* v0.6.158: Gradiente */
+  efeitosFormaDoc: { cmd: 'formaDoc.sombra', nome: 'Efeitos de Forma', curto: 'Efeitos', ic: 'n:efeitosForma', valor: 'valor.formaDoc', dica: 'Efeitos de Forma|Sombra, brilho em volta e bisel (relevo nas bordas), como no Word.',
+    topo: (p) => createElement(GaleriaEfeitosForma, p), larga: () => 280, itens: [] }, /* v0.6.158 */
   contornoFormaDoc: { nome: 'Contorno da Forma', curto: 'Contorno', ic: 'n:contornoForma', dica: 'Contorno|A cor da linha em volta da forma (ou da linha).',
     topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'formaDoc.contorno', rotulo: 'Cor do contorno', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['A6A6A6', 'Cinza'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
     itens: [{ id: 'formaDoc.contorno|nenhum', nome: 'Sem Contorno' }] },
@@ -203,6 +205,8 @@ export const MENUS_FAIXA = {
   /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos de Imagem e Organizar (também em Layout › Organizar), como no Word */
   correcoesImgDoc: { cmd: 'imagemDoc.correcoes', nome: 'Correções', ic: 'n:correcoes', valor: 'valor.figuraDoc', dica: 'Correções|Deixa a imagem mais clara ou mais escura, com mais ou menos contraste.',
     topo: (p) => createElement(GaleriaCorrecoes, p), larga: () => 300, itens: [] },
+  artisticosImgDoc: { cmd: 'imagemDoc.artistico', nome: 'Efeitos Artísticos', ic: 'n:artisticos', valor: 'valor.figuraDoc', dica: 'Efeitos Artísticos|Lápis, aquarela, desfoque, mosaico e outros: a imagem fica parecendo desenho ou pintura.',
+    topo: (p) => createElement(GaleriaArtisticos, p), larga: () => 360, itens: [] }, /* v0.6.158 (0.7.7e) */
   corImgDoc: { cmd: 'imagemDoc.cor', nome: 'Cor', ic: 'n:corImagem', valor: 'valor.figuraDoc', dica: 'Cor|Tons de cinza, preto e branco ou desbotada (boa para marca no fundo).',
     topo: (p) => createElement(GaleriaCor, p), larga: () => 300, itens: [] },
   transparenciaImgDoc: { cmd: 'imagemDoc.transparencia', nome: 'Transparência', ic: 'n:transparencia', valor: 'valor.figuraDoc', dica: 'Transparência|Deixa a imagem mais clarinha, deixando ver o que está atrás.',

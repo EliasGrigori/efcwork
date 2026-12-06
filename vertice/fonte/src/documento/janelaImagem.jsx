@@ -140,12 +140,13 @@ export function JanelaFormatarForma({ dados, aoOk, aoFechar }) {
   const [semFundo, setSemFundo] = useState(!dados.fundo);
   const [fundo, setFundo] = useState(dados.fundo || '#4472C4');
   const [transp, setTransp] = useState(Math.round((1 - (dados.alfa == null ? 1 : dados.alfa)) * 100));
+  const [grad, setGrad] = useState(dados.grad ? { on: true, tipo: dados.grad.tipo, ang: Math.round(dados.grad.ang), c2: dados.grad.cores[1] } : { on: false, tipo: 'linear', ang: 90, c2: '#1F3864' }); /* v0.6.158: Gradiente */
   const [semLinha, setSemLinha] = useState(!dados.linha);
   const [linha, setLinha] = useState(dados.linha || { cor: '#000000', w: 0.75, traco: 'solid' });
   const [ancora, setAncora] = useState(dados.ancora || 't');
   const [vert, setVert] = useState(dados.vert || 'horz');
   const [ins, setIns] = useState(dados.ins || { l: 7.2, t: 3.6, r: 7.2, b: 3.6 });
-  const ok = () => aoOk(JSON.stringify({ ...(dados.linhaSo ? {} : { fundo: semFundo ? '' : fundo, alfa: 1 - transp / 100 }), linha: semLinha ? { cor: '' } : { cor: linha.cor, w: Number(String(linha.w).replace(',', '.')) || 0.75, traco: linha.traco }, ...(dados.linhaSo ? {} : { ancora, vert, ins }) }));
+  const ok = () => aoOk(JSON.stringify({ ...(dados.linhaSo ? {} : { fundo: semFundo ? '' : fundo, alfa: 1 - transp / 100, ...(!semFundo && grad.on ? { grad: { tipo: grad.tipo, ang: Number(grad.ang) || 0, cores: [fundo, grad.c2] } } : {}) }), linha: semLinha ? { cor: '' } : { cor: linha.cor, w: Number(String(linha.w).replace(',', '.')) || 0.75, traco: linha.traco }, ...(dados.linhaSo ? {} : { ancora, vert, ins }) }));
   const campoIns = (k, nome) => <label className="campo rg-campo" key={k}><span>{nome}</span><input type="text" inputMode="decimal" value={cm(ins[k])} data-campo={'ins-' + k} onChange={(e) => setIns({ ...ins, [k]: pt(e.target.value) || 0 })} /></label>;
   return (
     <Janela titulo="Formatar Forma" icone="n:painelForma" aoFechar={aoFechar} classe="rg-jan dc-jan"
@@ -158,8 +159,15 @@ export function JanelaFormatarForma({ dados, aoOk, aoFechar }) {
           {!dados.linhaSo && <section className="rg-cartao dc-forma-campos">
             <span className="dc-gi-cab">Preenchimento</span>
             <label className="dc-marcar"><input type="checkbox" checked={semFundo} data-campo="sem-fundo" onChange={(e) => setSemFundo(e.target.checked)} /><span>Sem preenchimento</span></label>
-            <label className="campo rg-campo"><span>Cor</span><input type="color" disabled={semFundo} value={fundo} data-campo="fundo" onChange={(e) => setFundo(e.target.value)} /></label>
-            <label className="campo rg-campo"><span>Transparência</span><span className="dc-transp"><input type="range" min="0" max="100" disabled={semFundo} value={transp} data-campo="transp" onChange={(e) => setTransp(Number(e.target.value))} /><b>{transp}%</b></span></label>
+            <label className="campo rg-campo"><span>Tipo</span><select disabled={semFundo} value={grad.on ? 'gradiente' : 'solido'} data-campo="tipo-fundo" onChange={(e) => setGrad({ ...grad, on: e.target.value === 'gradiente' })}><option value="solido">Sólido</option><option value="gradiente">Gradiente</option></select></label>
+            <label className="campo rg-campo"><span>{grad.on ? 'Cor 1' : 'Cor'}</span><input type="color" disabled={semFundo} value={fundo} data-campo="fundo" onChange={(e) => setFundo(e.target.value)} /></label>
+            {grad.on && !semFundo && <>
+              <label className="campo rg-campo"><span>Cor 2</span><input type="color" value={grad.c2} data-campo="grad-c2" onChange={(e) => setGrad({ ...grad, c2: e.target.value })} /></label>
+              <label className="campo rg-campo"><span>Jeito</span><select value={grad.tipo} data-campo="grad-tipo" onChange={(e) => setGrad({ ...grad, tipo: e.target.value })}><option value="linear">Linear</option><option value="radial">Radial (do centro)</option></select></label>
+              {grad.tipo === 'linear' && <label className="campo rg-campo"><span>Ângulo (°)</span><input type="text" inputMode="numeric" value={grad.ang} data-campo="grad-ang" onChange={(e) => setGrad({ ...grad, ang: e.target.value.replace(/[^\d]/g, '').slice(0, 3) })} /></label>}
+              <span className="dc-ggr-previa" data-previa-gradiente style={{ background: grad.tipo === 'radial' ? `radial-gradient(circle, ${fundo}, ${grad.c2})` : `linear-gradient(${(Number(grad.ang) || 0) + 90}deg, ${fundo}, ${grad.c2})` }} />
+            </>}
+            <label className="campo rg-campo"><span>Transparência</span><span className="dc-transp"><input type="range" min="0" max="100" disabled={semFundo || grad.on} value={transp} data-campo="transp" onChange={(e) => setTransp(Number(e.target.value))} /><b>{transp}%</b></span></label>
           </section>}
           <section className="rg-cartao dc-forma-campos">
             <span className="dc-gi-cab">Linha</span>

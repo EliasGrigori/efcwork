@@ -24,6 +24,7 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6158 = 'v0.6.158'; /* 0.7.7e: Efeitos Artísticos, Gradiente e Efeitos de Forma */
 const V6157 = 'v0.6.157'; /* 0.7.7d: Modelos, Folha de Rosto, Números de Linha, Hifenização, estilos de tabela, caixas ligadas */
 const V6155 = 'v0.6.155'; /* 0.7.7b: Parágrafo (Bordas, Sombreamento, Tabulações, Classificar) e Letra Capitular */
 const V6154 = 'v0.6.154'; /* 0.7.7a: janela Fonte e Área de Transferência */
@@ -250,6 +251,10 @@ export const COMANDOS = [
   C('inserir.caixaTexto', 'Caixa de Texto', 'n:caixaTexto', { sin: ['quadro de texto', 'citação', 'destaque', 'barra lateral', 'caixa de aviso'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
   C('formaDoc.trocar', 'Alterar Forma', 'n:alterarForma', { sin: ['trocar forma', 'mudar o formato da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.estilo', 'Estilos de Forma', 'n:estiloForma', { sin: ['cor da forma', 'estilo da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.gradiente', 'Gradiente', 'n:balde', { sin: ['degradê', 'degrade', 'preenchimento gradiente', 'cor que vai clareando'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.sombra', 'Sombra da Forma', 'n:efeitosForma', { sin: ['efeitos de forma', 'sombra externa', 'sombra interna'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.brilho', 'Brilho da Forma', 'n:efeitosForma', { sin: ['brilho em volta', 'aura', 'glow'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
+  C('formaDoc.bisel', 'Bisel', 'n:efeitosForma', { sin: ['relevo nas bordas', 'efeito 3d', 'chanfro'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.preenchimento', 'Preenchimento da Forma', 'n:balde', { sin: ['cor de fundo da forma', 'sem preenchimento'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.contorno', 'Contorno da Forma', 'n:contornoForma', { sin: ['cor da linha', 'borda da forma', 'sem contorno'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.espessura', 'Espessura do Contorno', 'n:espessura', { sin: ['grossura da linha', 'linha grossa'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
@@ -261,6 +266,7 @@ export const COMANDOS = [
   C('formaDoc.painel', 'Formatar Forma', 'n:painelForma', { sin: ['painel formatar forma', 'margens da caixa de texto', 'transparência da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   /* v0.6.133 (0.7.3c): Formato da Imagem › Ajustar, Estilos, Organizar e Tamanho; Layout › Organizar */
   C('imagemDoc.correcoes', 'Correções', 'n:correcoes', { sin: ['brilho', 'contraste', 'clarear imagem', 'escurecer imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
+  C('imagemDoc.artistico', 'Efeitos Artísticos', 'n:artisticos', { sin: ['efeito de lápis', 'aquarela', 'desfocar imagem', 'mosaico', 'esboço', 'granulado', 'fotocópia', 'efeito de pintura'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.cor', 'Cor', 'n:corImagem', { sin: ['tons de cinza', 'preto e branco', 'desbotar', 'recolorir'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.transparencia', 'Transparência', 'n:transparencia', { sin: ['imagem transparente', 'opacidade'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.compactar', 'Compactar Imagens', 'n:compactar', { sin: ['diminuir o arquivo', 'reduzir imagem', 'resolução da imagem', 'arquivo pesado'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),

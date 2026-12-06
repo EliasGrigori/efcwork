@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { caminhosDaForma } from './formasGeo.js';
 
 import { GRUPOS_FORMAS } from './formasLista.js';
+import { DIRECOES, SOMBRAS, CORES_BRILHO, TAMANHOS_BRILHO, BISEIS } from './efeitosListas.js'; /* v0.6.158 */
 export { GRUPOS_FORMAS };
 
 /* a lista, a geometria e o desenho só carregam ao abrir a galeria (o app não cresce por causa delas) */
@@ -87,3 +88,52 @@ export function GaleriaEstilosForma({ executar, fechar, bloq }) {
     </div>
   );
 }
+
+/* ---- v0.6.158 (0.7.7e): Preenchimento › Gradiente e Efeitos de Forma (Sombra, Brilho, Bisel), como as galerias do Word ---- */
+const misturaHex = (hex, alvo, k) => '#' + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(v + (alvo - v) * k).toString(16).padStart(2, '0'); }).join('');
+/** Gradiente: Variações Claras e Escuras nas 9 direções, a partir da cor de agora */
+export function GaleriaGradiente({ executar, fechar, bloq, valor }) {
+  const base = (valor && valor.fundo && valor.fundo.cor) || '#4472C4';
+  const css = (v, ang) => { const [a, b] = v === 'claro' ? [misturaHex(base, 255, 0.6), base] : [base, misturaHex(base, 0, 0.45)]; return ang == null ? `radial-gradient(circle, ${a}, ${b})` : `linear-gradient(${ang + 90}deg, ${a}, ${b})`; };
+  return (
+    <div className="dc-gi" data-galeria-gradiente role="group" aria-label="Gradiente">
+      <button type="button" className="dc-gi-sem" disabled={!!bloq} data-gradiente="nenhum" onClick={() => { fechar(); executar('formaDoc.gradiente|nenhum'); }}>Sem Gradiente</button>
+      {[['claro', 'Variações Claras'], ['escuro', 'Variações Escuras']].map(([v, nv]) => (
+        <section key={v}><span className="dc-gi-cab">{nv}</span>
+          <div className="dc-gi-grade c3">
+            {DIRECOES.map(([k, n, ang]) => <button key={k} type="button" disabled={!!bloq} title={n} aria-label={`${nv}: ${n}`} data-gradiente={v + ':' + k} onClick={() => { fechar(); executar(`formaDoc.gradiente|${v}:${k}`); }}>
+              <span className="dc-gef dc-ggr" style={{ background: css(v, ang) }} /></button>)}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+/** Efeitos de Forma: Sombra (Externa e Interna), Brilho (cores × tamanhos) e Bisel, numa galeria com três partes */
+export function GaleriaEfeitosForma({ executar, fechar, bloq, valor }) {
+  const [parte, setParte] = useState('sombra');
+  const k = (valor && valor.efeitosK) || {}, base = (valor && valor.fundo && valor.fundo.cor) || '#4472C4';
+  const item = (cmd, v, nome, estilo, on, extra = null) => <button key={v} type="button" disabled={!!bloq} title={nome} aria-label={nome} className={on ? 'on' : undefined} aria-pressed={on} data-efeito={cmd + ':' + v} onClick={() => { fechar(); executar(`formaDoc.${cmd}|${v}`); }}><span className="dc-gef dc-gefx" style={estilo}>{extra}</span></button>;
+  const sombra = ([kk, n, tipo, dist, dir, blur]) => { const dx = Math.cos(dir * Math.PI / 180) * dist, dy = Math.sin(dir * Math.PI / 180) * dist; return item('sombra', kk, n, { background: base, boxShadow: `${tipo === 'int' ? 'inset ' : ''}${dx.toFixed(1)}px ${dy.toFixed(1)}px ${blur}px rgba(0,0,0,${tipo === 'int' ? 0.55 : 0.45})` }, k.sombra === kk); };
+  return (
+    <div className="dc-gi" data-galeria-efeitos-forma role="group" aria-label="Efeitos de forma">
+      <div className="rg-seg" role="tablist" aria-label="Efeito">{[['sombra', 'Sombra'], ['brilho', 'Brilho'], ['bisel', 'Bisel']].map(([p, n]) => <button key={p} type="button" role="tab" aria-selected={parte === p} aria-pressed={parte === p} data-parte-efeito={p} onClick={() => setParte(p)}>{n}</button>)}</div>
+      {parte === 'sombra' && <>
+        <button type="button" className="dc-gi-sem" disabled={!!bloq} data-efeito="sombra:nenhuma" onClick={() => { fechar(); executar('formaDoc.sombra|nenhuma'); }}>Sem Sombra</button>
+        <span className="dc-gi-cab">Externa</span><div className="dc-gi-grade c3">{SOMBRAS.filter((s) => s[2] === 'ext').map(sombra)}</div>
+        <span className="dc-gi-cab">Interna</span><div className="dc-gi-grade c3">{SOMBRAS.filter((s) => s[2] === 'int').map(sombra)}</div>
+      </>}
+      {parte === 'brilho' && <>
+        <button type="button" className="dc-gi-sem" disabled={!!bloq} data-efeito="brilho:nenhum" onClick={() => { fechar(); executar('formaDoc.brilho|nenhum'); }}>Sem Brilho</button>
+        <span className="dc-gi-cab">Variações de Brilho</span>
+        <div className="dc-gi-grade c6">{TAMANHOS_BRILHO.flatMap((pt) => CORES_BRILHO.map(([c, nc]) => item('brilho', `${c}:${pt}`, `Brilho: ${pt} pt; ${nc}`, { background: base, boxShadow: `0 0 ${Math.round(pt * 0.9)}px ${Math.round(pt * 0.35)}px #${c}99` }, k.brilho === `${c}:${pt}`)))}</div>
+      </>}
+      {parte === 'bisel' && <>
+        <button type="button" className="dc-gi-sem" disabled={!!bloq} data-efeito="bisel:nenhum" onClick={() => { fechar(); executar('formaDoc.bisel|nenhum'); }}>Sem Bisel</button>
+        <span className="dc-gi-cab">Bisel</span>
+        <div className="dc-gi-grade c4">{BISEIS.map(([kk, n], i) => item('bisel', kk, n, { background: `radial-gradient(circle at ${30 + (i % 4) * 5}% 28%, ${misturaHex(base, 255, 0.55)}, ${base} ${45 + (i % 3) * 10}%, ${misturaHex(base, 0, 0.35)})`, boxShadow: 'inset 1px 1px 1px rgba(255,255,255,.6), inset -1px -1px 2px rgba(0,0,0,.35)' }, k.bisel === kk))}</div>
+      </>}
+    </div>
+  );
+}
+

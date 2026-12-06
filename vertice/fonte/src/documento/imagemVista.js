@@ -133,7 +133,7 @@ export function cliqueAtras(view, ev) {
 /** Formato da Imagem: o que a faixa pergunta na hora (escolhida, tamanho, figura) fica aqui; os comandos (inserir, quebra, posição,
     cores, estilos, cortar...) ficam em imagemFormato.js, que carrega só no 1º uso (v0.6.133: a parte do Documento não cresce à toa).
     ed: { view, esquema, partes(), porPartes(p), largura(), podeEditar(), aviso(msg), editandoCabecalho(), imagem() } */
-const ASSINCRONOS = ['inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
+const ASSINCRONOS = ['artistico', 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
 export function criarImagens(ed) {
   let F = null;
   const carregar = () => (F ? Promise.resolve(F) : import('./imagemFormato.js').then((m) => (F = m.criarFormato({ ...ed, NodeSelection, sel }))));
@@ -141,7 +141,11 @@ export function criarImagens(ed) {
   const api = {
     selecionada: () => !!sel(),
     valor(eixo) { const s = sel(); if (!s) return ''; const t = tamanhoEmu(s.node.attrs.bruto); return Math.round(((eixo === 'altura' ? t.cy : t.cx) / EMU_CM) * 100) / 100; },
-    figura: () => { const s = sel(); if (!s) return null; const f = lerFigura(s.node.attrs.bruto); return f && { ...f, src: ed.imagem()(s.node.attrs.bruto) || '', estilo: estiloDaFigura(f) }; },
+    figura: () => {
+      const s = sel(); if (!s) return null; const b = s.node.attrs.bruto, f = lerFigura(b); if (!f) return null;
+      const o = /<vtx:original\b[^>]*r:embed="([^"]+)"[^>]*efeito="(\w+)"/.exec(b); /* v0.6.158: Efeitos Artísticos (a original guardada) */
+      return { ...f, src: ed.imagem()(b) || '', estilo: estiloDaFigura(f), artistico: o ? o[2] : 'nenhum', original: o ? ed.imagem()(b.replace(/(<a:blip\b[^>]*\br:embed=")[^"]*"/, `$1${o[1]}"`)) || '' : '' };
+    },
     src: () => { const s = sel(); return s ? ed.imagem()(s.node.attrs.bruto) || '' : ''; },
     /** Cortar: liga e desliga o modo de corte na própria folha */
     cortar(ligar) { const s = sel(); if (!s || !ed.podeEditar()) return false; const dom = ed.view.nodeDOM(s.from); return dom && dom._cortar ? (dom._cortar(ligar), true) : false; },

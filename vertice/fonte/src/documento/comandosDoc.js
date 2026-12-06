@@ -371,6 +371,7 @@ export function criarComandos(ctx) {
     'formaDoc.trocar': (v) => (v ? ctx.formaDoc.trocar(v) : false),
     'formaDoc.estilo': (v) => (v ? ctx.formaDoc.estilo(v) : false),
     'formaDoc.preenchimento': (v) => (v ? ctx.formaDoc.preenchimento(v) : false),
+    ...Object.fromEntries(['gradiente', 'sombra', 'brilho', 'bisel'].map((t) => ['formaDoc.' + t, (v) => (v ? ctx.formaDoc.efeito(t, v) : false)])), 'imagemDoc.artistico': (v) => (v ? ctx.imagemDoc.artistico(v) : false), /* v0.6.158 (0.7.7e): Gradiente, Efeitos de Forma e Efeitos Artísticos */
     'formaDoc.contorno': (v) => (v ? ctx.formaDoc.contorno(v) : false),
     'formaDoc.espessura': (v) => (v ? ctx.formaDoc.espessura(v) : false),
     'formaDoc.traco': (v) => (v ? ctx.formaDoc.traco(v) : false),

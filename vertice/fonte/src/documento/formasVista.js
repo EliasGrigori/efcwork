@@ -26,6 +26,7 @@ export function criarFormas(ed) {
   };
   return {
     selecionada: () => !!sel(),
+    efeito: (tipo, k) => mudar((b, M) => M.comEfeitoForma(b, tipo, k)), /* v0.6.158: Gradiente e Efeitos de Forma */
     figura: () => { const s = sel(), FD = formasCarregadas(); return s && FD ? { ...FD.lerForma(s.node.attrs.bruto), ...(({ w, h }) => ({ w, h }))(lerFigura(s.node.attrs.bruto)) } : null; },
     /** Inserir › Formas: o modo de desenhar na folha */
     desenhar: async (prst) => { if (!ed.podeEditar()) return false; if (ed.editandoCabecalho && ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para desenhar uma forma no texto.'); return false; } const M = await carregar(); return M.desenhar(edd(), prst.split(':')[0], prst.includes(':seta') ? { setas: prst.endsWith('dupla') ? 'ambas' : 'fim' } : {}); },

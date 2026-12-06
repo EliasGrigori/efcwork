@@ -1,5 +1,7 @@
 /* Vértice Docs · Documento (v0.6.133, 0.7.3c): as galerias do Formato da Imagem, como as do Word: cada opção mostra a própria
    imagem escolhida já com o efeito (Correções, Cor, Transparência e Estilos), e a Posição mostra a folha com o lugar. */
+import { useEffect, useRef } from 'react';
+
 const BC = [-40, -20, 0, 20, 40];
 const filtro = (b, c) => [b ? `brightness(${1 + b / 100})` : '', c ? `contrast(${1 + c / 100})` : ''].filter(Boolean).join(' ') || 'none';
 const Mini = ({ src, estilo, moldura }) => (
@@ -92,3 +94,36 @@ export function GradePosicao({ executar, fechar, bloq, valor }) {
     </div>
   );
 }
+
+/* v0.6.158 (0.7.7e): Efeitos Artísticos, os 22 do Word (e o Nenhum): cada miniatura é a própria imagem com o efeito (feito na hora, pequeno) */
+const NOMES_ART = [['nenhum', 'Nenhum'], ['marcador', 'Marcador'], ['lapisCinza', 'Esboço a Lápis em Tons de Cinza'], ['lapis', 'Esboço a Lápis'], ['linhas', 'Desenho de Linha'], ['giz', 'Esboço a Giz'], ['pinceladas', 'Pinceladas'], ['pincel', 'Pincel'], ['brilhoDifuso', 'Brilho Difuso'], ['desfoque', 'Desfoque'], ['telaClara', 'Tela Clara'], ['aquarela', 'Esponja de Aquarela'], ['granulado', 'Granulado do Filme'], ['mosaico', 'Mosaico de Bolhas'], ['vidro', 'Vidro'], ['cimento', 'Cimento'], ['textura', 'Texturizador'], ['gravura', 'Gravura Cruzada'], ['pasteis', 'Pastéis Suaves'], ['plastico', 'Plástico Filme'], ['recorte', 'Recorte'], ['fotocopia', 'Fotocópia'], ['bordasBrilhantes', 'Bordas Brilhantes']];
+function MiniArt({ src, k }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let vivo = true;
+    const cv = ref.current; if (!cv || !src) return undefined;
+    const im = new Image();
+    im.onload = () => import('./efeitosArtisticos.js').then((E) => {
+      if (!vivo) return;
+      const W = 64, H = 48, k2 = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k2, h = im.naturalHeight * k2, g = cv.getContext('2d');
+      g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      if (k !== 'nenhum') { const px = g.getImageData(0, 0, W, H); E.aplicarArtistico(px, k, 0.12); g.putImageData(px, 0, 0); }
+    });
+    im.src = src;
+    return () => { vivo = false; };
+  }, [src, k]);
+  return <span className="dc-gi-mini"><canvas ref={ref} width={64} height={48} /></span>;
+}
+export function GaleriaArtisticos({ executar, fechar, bloq, valor }) {
+  const f = valor || {}, src = f.original || f.src, atual = f.artistico || 'nenhum';
+  return (
+    <div className="dc-gi" data-galeria-img="artisticos" role="group" aria-label="Efeitos artísticos">
+      <span className="dc-gi-cab">Efeitos Artísticos</span>
+      <div className="dc-gi-grade c5">
+        {NOMES_ART.map(([k, nome]) => <button key={k} type="button" disabled={!!bloq} className={atual === k ? 'on' : undefined} aria-pressed={atual === k} title={nome} aria-label={nome} data-artistico={k}
+          onClick={() => { fechar(); executar('imagemDoc.artistico|' + k); }}><MiniArt src={src} k={k} /></button>)}
+      </div>
+    </div>
+  );
+}
+

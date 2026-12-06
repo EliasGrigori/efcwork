@@ -4,6 +4,8 @@
 export const DESCRICAO = {
   'revisao.editor': 'Sugestões de escrita: espaço a mais, palavra repetida, pontuação, maiúscula no começo da frase e frase longa.',
   'revisao.sinonimos': 'Mostra os sinônimos da palavra do cursor; clicar num deles troca a palavra.',
+  'imagemDoc.artistico': 'Deixa a imagem parecendo desenho ou pintura: lápis, giz, aquarela, desfoque, mosaico e outros 17, como no Word.',
+  'formaDoc.sombra': 'Sombra por fora ou por dentro da forma, nas direções do Word.',
   'arquivo.novoModelo': 'Cria um documento novo a partir de um modelo: em branco, POP, relatório, ata ou um modelo seu.',
   'arquivo.salvarModelo': 'Guarda o documento aberto como modelo neste aparelho, para criar outros iguais.',
   'arquivo.modelosPessoais': 'Os modelos que você guardou neste aparelho: criar a partir de um ou excluir.',

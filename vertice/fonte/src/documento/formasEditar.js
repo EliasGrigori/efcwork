@@ -4,6 +4,7 @@
    Carrega só no uso; não importa o ProseMirror (a NodeSelection vem do editor). */
 import { lerForma, carregarFormas, ehLinha } from './formasDoc.js';
 import { lerFigura } from './figura.js';
+import { gradientePronto, gradFillXml, comSombra, comBrilho, comBisel } from './efeitosForma.js';
 
 const EMU = 12700;
 const NS = { wp: 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', a: 'http://schemas.openxmlformats.org/drawingml/2006/main', wps: 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape', mc: 'http://schemas.openxmlformats.org/markup-compatibility/2006', w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main' };
@@ -80,6 +81,17 @@ function porLinha(d, f) {
   const m = /<a:effectLst\b|<a:scene3d\b|<a:sp3d\b|<a:extLst\b/.exec(d);
   return m ? d.slice(0, m.index) + novo + d.slice(m.index) : d + novo;
 }
+/** v0.6.158 (0.7.7e): Gradiente (k: 'claro:baixo'..., 'nenhum') e Efeitos de Forma (sombra, brilho, bisel) */
+export function comEfeitoForma(bruto, tipo, k) {
+  if (tipo === 'gradiente') {
+    const f = lerForma(bruto), base = f && f.fundo ? f.fundo.cor.replace('#', '') : '4472C4';
+    if (k === 'nenhum') return comPreenchimento(bruto, base);
+    const g = gradientePronto(k, base);
+    return g ? comSpPr(bruto, (d) => porFundo(d, gradFillXml(g))) : bruto;
+  }
+  const f = { sombra: comSombra, brilho: comBrilho, bisel: comBisel }[tipo];
+  return f ? comSpPr(bruto, (d) => f(d, k)) : bruto;
+}
 export const comPreenchimento = (bruto, hex) => comSpPr(bruto, (d) => porFundo(d, hex ? `<a:solidFill>${cor(hex)}</a:solidFill>` : '<a:noFill/>'));
 /** contorno: { cor ('' = sem contorno), w (pt), traco, setas: 'nenhuma' | 'inicio' | 'fim' | 'ambas' } (só o que vier) */
 export function comContorno(bruto, o) {
@@ -129,12 +141,13 @@ export const comParagrafos = (bruto, xml) => bruto.replace(/<w:txbxContent>[\s\S
 export function dadosForma(bruto) {
   const f = lerForma(bruto), g = lerFigura(bruto);
   if (!f) return null;
-  return { prst: f.prst, fundo: f.fundo ? f.fundo.cor : '', alfa: f.fundo ? f.fundo.alfa : 1, linha: f.linha ? { cor: f.linha.cor, w: f.linha.w, traco: f.linha.traco } : null, ancora: f.ancoraTexto, vert: f.vert, ins: f.ins, texto: f.texto != null, linhaSo: ehLinha(f.prst), w: g.w, h: g.h, rot: g.rot };
+  return { prst: f.prst, fundo: f.fundo ? f.fundo.cor : '', alfa: f.fundo ? f.fundo.alfa : 1, linha: f.linha ? { cor: f.linha.cor, w: f.linha.w, traco: f.linha.traco } : null, ancora: f.ancoraTexto, vert: f.vert, ins: f.ins, texto: f.texto != null, linhaSo: ehLinha(f.prst), w: g.w, h: g.h, rot: g.rot, grad: f.grad ? { tipo: f.grad.tipo, ang: f.grad.ang, cores: [f.grad.paradas[0].cor, f.grad.paradas[f.grad.paradas.length - 1].cor] } : null };
 }
 /** o OK do painel: { fundo ('' sem), alfa, linha: { cor ('' sem), w, traco }, ancora, vert, ins } */
 export function comPainel(bruto, d) {
   let b = bruto;
   if (d.fundo !== undefined) b = comPreenchimento(b, d.fundo);
+  if (d.grad && d.grad.cores && d.grad.cores.every((c) => /^#?[0-9A-Fa-f]{6}$/.test(c))) b = comSpPr(b, (x) => porFundo(x, gradFillXml(d.grad))); /* v0.6.158: Gradiente no Formatar Forma */
   if (d.fundo && d.alfa != null && d.alfa < 1) b = b.replace(/(<wps:spPr\b[\s\S]*?<a:solidFill>\s*<a:srgbClr val="[0-9A-Fa-f]{6}")\/>/, `$1><a:alpha val="${Math.round(d.alfa * 100000)}"/></a:srgbClr>`);
   if (d.linha) b = comContorno(b, d.linha);
   const corpo = {};

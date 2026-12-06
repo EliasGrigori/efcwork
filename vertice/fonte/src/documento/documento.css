@@ -759,4 +759,11 @@ body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel
 .dc-jan .dc-previa-tab td { min-width: 52px; }
 .dc-num-linha { pointer-events: none; user-select: none; }
 @media (pointer: coarse) { .dc-jan .dc-modelo-lixo { width: 44px; height: 44px; } }
-
+/* v0.6.158 (0.7.7e): galerias do Gradiente, dos Efeitos de Forma e dos Efeitos Artísticos */
+.dc-gi-mini canvas { display: block; width: 100%; height: 100%; border-radius: 3px; }
+.dc-gi-grade.c6 { grid-template-columns: repeat(6, 1fr); }
+.dc-gi .dc-ggr, .dc-gi .dc-gefx { display: block; width: 30px; height: 30px; border-radius: 4px; }
+.dc-gi .dc-gi-sem { display: block; width: 100%; text-align: left; padding: 6px 8px; border-radius: var(--r-chip); font-size: 13px; }
+.dc-gi .dc-gi-sem:hover { background: var(--surface-hover, rgba(0,0,0,.05)); }
+.dc-gi > .rg-seg { margin-bottom: 6px; }
+.dc-jan .dc-ggr-previa { display: block; height: 22px; border-radius: var(--r-chip); border: 1px solid var(--border-light); }
