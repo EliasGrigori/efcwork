@@ -38,7 +38,7 @@ const Rodape = ({ aoFechar, ok, rotuloOk = 'OK' }) => (
 );
 
 /** Parágrafo (Página Inicial › Parágrafo e Layout › Parágrafo, na setinha do canto) */
-export function JanelaParagrafo({ par, aoOk, aoFechar }) {
+export function JanelaParagrafo({ par, aoOk, aoFechar, aoTabs }) { /* v0.6.155: as duas abas do Word e o botão Tabulação */
   const ent0 = !par.linha ? 'multiplos' : par.linha.tipo === 'exata' ? 'exatamente' : par.linha.tipo === 'minima' ? 'pelomenos'
     : Math.abs(par.linha.mult - 1) < 0.01 ? 'simples' : Math.abs(par.linha.mult - 1.5) < 0.01 ? '1,5' : Math.abs(par.linha.mult - 2) < 0.01 ? 'duplo' : 'multiplos';
   const em0 = !par.linha ? '1' : par.linha.tipo === 'auto' ? fmt(par.linha.mult) : fmt(par.linha.pt, 1);
@@ -48,7 +48,10 @@ export function JanelaParagrafo({ par, aoOk, aoFechar }) {
     esq: fmt((par.esq || 0) / CM), dir: fmt((par.dir || 0) / CM), especial: esp0, por: fmt(Math.abs(par.primeira || 0) / CM),
     antes: fmt(par.antes || 0, 1), depois: fmt(par.depois || 0, 1), entre: ent0, em: em0,
     contextual: !!par.contextual, viuvas: par.viuvas !== false, manterProx: !!par.manterProx, manterLinhas: !!par.manterLinhas, quebraAntes: !!par.quebraAntes,
+    nivelTopico: String(par.nivelTopico ?? 9), espelhar: !!par.espelhar, rtl: !!par.rtl, semNumLinha: !!par.semNumLinha, semHifen: !!par.semHifen,
   };
+  if (par.alin === 'distribute') ini.alin = 'distribute';
+  const [aba, setAba] = useState('recuos');
   const [v, setV] = useState(ini);
   const muda = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   const ok = () => {
@@ -57,15 +60,25 @@ export function JanelaParagrafo({ par, aoOk, aoFechar }) {
     for (const k of ['esq', 'dir', 'antes', 'depois']) if (v[k] !== ini[k] && num(v[k]) != null) m[k] = num(v[k]);
     if (v.especial !== ini.especial || v.por !== ini.por) { m.especial = v.especial; m.por = num(v.por) || 0; }
     if (v.entre !== ini.entre || v.em !== ini.em) { m.entre = v.entre; m.em = num(v.em) || 1; }
-    for (const k of ['contextual', 'viuvas', 'manterProx', 'manterLinhas', 'quebraAntes']) if (v[k] !== ini[k]) m[k] = v[k];
+    for (const k of ['contextual', 'viuvas', 'manterProx', 'manterLinhas', 'quebraAntes', 'espelhar', 'rtl', 'semNumLinha', 'semHifen']) if (v[k] !== ini[k]) m[k] = v[k];
+    if (v.nivelTopico !== ini.nivelTopico) m.nivelTopico = Number(v.nivelTopico);
     aoOk(m);
   };
   const usaEm = v.entre === 'multiplos' || v.entre === 'exatamente' || v.entre === 'pelomenos';
   return (
-    <Janela titulo="Parágrafo" icone="aesq" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<Rodape aoFechar={aoFechar} ok={ok} />}>
+    <Janela titulo="Parágrafo" icone="aesq" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<>{aoTabs && <button type="button" className="btn sm" data-paragrafo-tabs onClick={aoTabs}>Tabulação…</button>}<Rodape aoFechar={aoFechar} ok={ok} /></>}>
       <div className="janela-c" data-janela-paragrafo>
+        <div className="rg-seg" role="tablist" aria-label="Abas da janela Parágrafo">
+          <button type="button" role="tab" className={'btn sm' + (aba === 'recuos' ? ' on' : '')} aria-pressed={aba === 'recuos'} data-aba-paragrafo="recuos" onClick={() => setAba('recuos')}>Recuos e espaçamento</button>
+          <button type="button" role="tab" className={'btn sm' + (aba === 'quebras' ? ' on' : '')} aria-pressed={aba === 'quebras'} data-aba-paragrafo="quebras" onClick={() => setAba('quebras')}>Quebras de linha e de página</button>
+        </div>
+        {aba === 'recuos' ? <>
         <section className="rg-cartao"><h3>Geral</h3>
-          <Escolha rotulo="Alinhamento" valor={v.alin} setValor={muda('alin')} dado="alin" opcoes={[['left', 'Esquerda'], ['center', 'Centralizado'], ['right', 'Direita'], ['both', 'Justificado']]} />
+          <div className="dc-grade">
+            <Escolha rotulo="Alinhamento" valor={v.alin} setValor={muda('alin')} dado="alin" opcoes={[['left', 'Esquerda'], ['center', 'Centralizado'], ['right', 'Direita'], ['both', 'Justificado'], ['distribute', 'Distribuído']]} />
+            <Escolha rotulo="Nível do tópico" valor={v.nivelTopico} setValor={muda('nivelTopico')} dado="nivelTopico" opcoes={[['9', 'Corpo de Texto'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), 'Nível ' + (n + 1)])]} />
+            <Escolha rotulo="Direção" valor={v.rtl ? 'rtl' : 'ltr'} setValor={(x) => muda('rtl')(x === 'rtl')} dado="direcao" opcoes={[['ltr', 'Da esquerda para a direita'], ['rtl', 'Da direita para a esquerda']]} />
+          </div>
         </section>
         <section className="rg-cartao"><h3>Recuo</h3>
           <div className="dc-grade">
@@ -74,6 +87,7 @@ export function JanelaParagrafo({ par, aoOk, aoFechar }) {
             <Escolha rotulo="Especial" valor={v.especial} setValor={muda('especial')} dado="especial" opcoes={[['nenhum', '(nenhum)'], ['primeira', 'Primeira linha'], ['deslocamento', 'Deslocamento']]} />
             {v.especial !== 'nenhum' && <Numero rotulo="Por" valor={v.por} setValor={muda('por')} unidade="cm" dado="por" min={0} />}
           </div>
+          <Marca rotulo="Espelhar recuos (interno e externo, para frente e verso)" valor={v.espelhar} setValor={muda('espelhar')} dado="espelhar" />
         </section>
         <section className="rg-cartao"><h3>Espaçamento</h3>
           <div className="dc-grade">
@@ -84,12 +98,18 @@ export function JanelaParagrafo({ par, aoOk, aoFechar }) {
           </div>
           <Marca rotulo="Não adicionar espaço entre parágrafos do mesmo estilo" valor={v.contextual} setValor={muda('contextual')} dado="contextual" />
         </section>
-        <section className="rg-cartao"><h3>Quebras de linha e de página</h3>
+        </> : <>
+        <section className="rg-cartao"><h3>Paginação</h3>
           <Marca rotulo="Controle de linhas órfãs/viúvas" valor={v.viuvas} setValor={muda('viuvas')} dado="viuvas" />
           <Marca rotulo="Manter com o próximo" valor={v.manterProx} setValor={muda('manterProx')} dado="manterProx" />
           <Marca rotulo="Manter linhas juntas" valor={v.manterLinhas} setValor={muda('manterLinhas')} dado="manterLinhas" />
           <Marca rotulo="Quebra de página antes" valor={v.quebraAntes} setValor={muda('quebraAntes')} dado="quebraAntes" />
         </section>
+        <section className="rg-cartao"><h3>Exceções de formatação</h3>
+          <Marca rotulo="Suprimir números de linha" valor={v.semNumLinha} setValor={muda('semNumLinha')} dado="semNumLinha" />
+          <Marca rotulo="Não hifenizar" valor={v.semHifen} setValor={muda('semHifen')} dado="semHifen" />
+        </section>
+        </>}
       </div>
     </Janela>
   );

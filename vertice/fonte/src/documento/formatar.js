@@ -58,6 +58,7 @@ export function estadoDoc(state, E, partes) {
     estilo, lista, nivel: ilvl, numId, espacamento: b.p.linha && b.p.linha.tipo === 'auto' ? Math.round(b.p.linha.mult * 100) / 100 : null,
     antes: b.p.antes || 0, depois: b.p.depois || 0,
     par: b.p, /* v0.6.108: tudo do parágrafo, para a janela Parágrafo e os números do Layout */
+    trecho: r, contorno: todos('contorno'), sombra: todos('sombra'), relevo: todos('relevo'), baixoRelevo: todos('baixoRelevo'), bordaCaractere: todos('borda'), sombreamentoCaractere: ts.length ? ts.every((t) => !!E.trecho(base(E, t.par).r, rPrDe(t.node.marks)).sombreamento) : !!r.sombreamento, /* v0.6.154: a janela Fonte e os efeitos */
   };
 }
 
@@ -187,9 +188,11 @@ export const PARAGRAFO = (E, m) => (pPr0) => {
       : [Math.round(m.em * 20), m.entre === 'exatamente' ? 'exact' : 'atLeast'];
     pPr = comAttr(pPr, 'w:spacing', { 'w:line': String(line), 'w:lineRule': rule });
   }
-  for (const [k, nome] of [['contextual', 'w:contextualSpacing'], ['viuvas', 'w:widowControl'], ['manterProx', 'w:keepNext'], ['manterLinhas', 'w:keepLines'], ['quebraAntes', 'w:pageBreakBefore']]) {
+  for (const [k, nome] of [['contextual', 'w:contextualSpacing'], ['viuvas', 'w:widowControl'], ['manterProx', 'w:keepNext'], ['manterLinhas', 'w:keepLines'], ['quebraAntes', 'w:pageBreakBefore'],
+    ['espelhar', 'w:mirrorIndents'], ['semNumLinha', 'w:suppressLineNumbers'], ['semHifen', 'w:suppressAutoHyphens'], ['rtl', 'w:bidi']]) { /* v0.6.155: Espelhar recuos, Suprimir números de linha, Não hifenizar e a direção */
     if (m[k] != null) pPr = ligaP(E, pPr, nome, k, m[k]);
   }
+  if (m.nivelTopico != null) pPr = porPPr(pPr, 'w:outlineLvl', Number(m.nivelTopico) >= 9 ? null : `<w:outlineLvl w:val="${Number(m.nivelTopico)}"/>`); /* v0.6.155: Nível do tópico (9 = Corpo de Texto) */
   return pPr;
 };
 

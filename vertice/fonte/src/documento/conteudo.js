@@ -41,10 +41,15 @@ const PARTES_EM_BRANCO = [
 const DOC_ANTES = CAB + `<w:document ${W}><w:body>`;
 const SECAO = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/><w:cols w:space="708"/><w:docGrid w:linePitch="360"/></w:sectPr>';
 
+/** v0.6.156: Design › Definir como Padrão guarda os estilos e o tema neste aparelho; o documento novo nasce com eles */
+function partesComPadrao() {
+  let pd = null; try { pd = JSON.parse(localStorage.getItem('vertice-padrao-docx') || 'null'); } catch { pd = null; }
+  return PARTES_EM_BRANCO.map((p) => ({ ...p, texto: pd && p.nome === 'word/styles.xml' && /<w:styles\b/.test(pd.estilos || '') ? pd.estilos : pd && p.nome === 'word/theme/theme1.xml' && /<a:theme\b/.test(pd.tema || '') ? pd.tema : p.texto }));
+}
 export function documentoEmBranco() {
   return {
     v: 1,
-    partes: PARTES_EM_BRANCO.map((p) => ({ ...p })),
+    partes: partesComPadrao(),
     corpo: {
       antes: DOC_ANTES,
       depois: '</w:body></w:document>',

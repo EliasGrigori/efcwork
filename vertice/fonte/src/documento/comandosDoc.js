@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -19,6 +19,8 @@ function noUso(carregar, ids) {
   return Object.fromEntries(ids.map((id) => [id, (v) => { pegar().then((A) => A[id] && A[id](v)).catch(() => null); return true; }]));
 }
 import { criarBusca } from './buscaDoc.js';
+import { CHAVE_CODIGOS } from './camposCodigo.js'; /* v0.6.153 */
+import { criarPincel } from './transferenciaDoc.js'; /* v0.6.154: Pincel de Formatação e o painel da Área de Transferência */
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
 import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propriedadesTabela.js'; /* v0.6.122 */
@@ -59,6 +61,7 @@ export function criarComandos(ctx) {
   const trechos = (muda) => fazer(F.mudarTrechos(st(), ctx.E(), muda));
   const pars = (muda, lista) => fazer(F.mudarParagrafos(st(), ctx.E(), muda, lista));
   let memo = { s: null, v: {} };
+  let pf = null; const pincelFmt = () => pf || (pf = ctx.pincelFmt = criarPincel(ctx, { E: () => ctx.E(), aviso: (m) => (ctx.aoAviso && ctx.aoAviso(m), true), aoMudar: () => ctx.view.dispatch(ctx.view.state.tr.setMeta('addToHistory', false)) })); /* v0.6.154 */
   const estado = () => { if (memo.s !== st()) memo = { s: st(), v: F.estadoDoc(st(), ctx.E(), ctx.parte) }; return memo.v; };
 
   /* listas: o tipo pedido entra (ou sai, se já é dele) em todos os parágrafos escolhidos */
@@ -194,7 +197,7 @@ export function criarComandos(ctx) {
     } catch { /* fica a seleção do editor */ }
   }
   let marcas = false;
-  const mostrarMarcas = () => { marcas = !marcas; ctx.view.dom.classList.toggle('dc-marcas', marcas); ctx.view.dispatch(ctx.view.state.tr); return true; }; /* a transação vazia avisa a faixa */
+  const mostrarMarcas = () => { marcas = !marcas; ctx.view.dom.classList.toggle('dc-marcas', marcas); ctx.view.dispatch(ctx.view.state.tr.setMeta(CHAVE_CODIGOS, { marcas }).setMeta('addToHistory', false)); return true; }; /* a transação avisa a faixa; v0.6.153: e os campos escondidos (XE, TA) aparecem */
 
   /* v0.6.110 (0.7.0f): Repetir (F4, e Ctrl+Y quando não há o que refazer), como no Word: refaz a última formatação
      no que está escolhido agora. Repete o que muda o texto escolhido; abrir janela, colar ou procurar não. */
@@ -215,6 +218,11 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
+    ...noUso(() => import('./comandosEstilos.js').then((m) => m.acoesEstilos({ ctx, pars, trechos, estado })), ESTILOS), /* v0.6.156 (0.7.7c): Estilos e a aba Design */
+    ...noUso(() => import('./comandosParagrafo.js').then((m) => m.acoesParagrafo({ ctx, pars, estado, fazer })), PARAGRAFO), /* v0.6.155 (0.7.7b): Bordas, Sombreamento, Tabulações, Classificar e Letra Capitular */
+    ...noUso(() => import('./comandosFonte.js').then((m) => m.acoesFonte({ ctx, trechos, estado })), FONTE), /* v0.6.154 (0.7.7a): janela Fonte, efeitos, Colar Especial e Área de Transferência */
+    'editar.pincel': () => pincelFmt().botao(), 'formatar.copiarFormato': () => pincelFmt().copiar(), 'formatar.colarFormato': () => pincelFmt().colar(), /* v0.6.154 */
+    ...noUso(() => import('./comandosCodigos.js').then((m) => m.acoesCodigos({ ctx })), CODIGOS), /* v0.6.153 (0.7.6e): códigos de campo e Índice de Autoridades */
     ...noUso(() => import('./comandosPartes.js').then((m) => m.acoesPartes({ ctx })), PARTES), /* v0.6.152 (0.7.6d): Campos, Fórmula, Índice, Partes Rápidas */
     ...noUso(() => import('./comandosBibliografia.js').then((m) => m.acoesBibliografia({ ctx })), BIBLIOGRAFIA), /* v0.6.151 (0.7.6c): Citações e Bibliografia */
     ...noUso(() => import('./comandosLegendas.js').then((m) => m.acoesLegendas({ ctx })), LEGENDAS), /* v0.6.150 (0.7.6b): Legendas, Indicador e Referência Cruzada */
@@ -669,6 +677,8 @@ export function criarComandos(ctx) {
       case 'valor.corCaneta': return caneta.cor === 'auto' ? '' : '#' + caneta.cor;
       case 'valor.alinhCelDoc': { const i = tabelaDaSelecao(st()); if (!i) return ''; const va = (/<w:vAlign w:val="(\w+)"/.exec(i.q.celAtual.tcPr || '') || [])[1]; const al = estado().alin; return ({ center: 'c', bottom: 'b' }[va] || 't') + ({ centro: 'c', direita: 'r' }[al] || 'l'); } /* v0.6.119: a posição da célula do cursor na grade */
       case 'valor.estiloTabDoc': { const i = tabelaDaSelecao(st()); const s = i && estiloDaTabela(i.t.attrs.cabeca); const e2 = s && ESTILOS_TABELA.find((x) => x.id === s); return e2 ? e2.k : s || ''; }
+      case 'formatar.contorno': case 'formatar.sombra': case 'formatar.relevo': case 'formatar.baixoRelevo': case 'formatar.bordaCaractere': case 'formatar.sombreamentoCaractere': return !!e[id.slice(9)]; /* v0.6.154 */
+      case 'editar.pincel': return !!(pf && pf.ativo());
       case 'formatar.negrito': return !!e.negrito;
       case 'formatar.italico': return !!e.italico;
       case 'formatar.sublinhado': return !!e.sublinhado;
@@ -722,7 +732,7 @@ export function criarComandos(ctx) {
     'Mod-=': em('formatar.subscrito'), 'Mod-+': em('formatar.sobrescrito'), 'Shift-Mod-=': em('formatar.sobrescrito'),
     'Mod-Space': () => (ctx.view.editable && trechos(F.SEM_FORMATO()), true),
     'Shift-Mod-Space': em('inserir.simbolo', '\u00A0'), 'Shift-Mod--': em('inserir.simbolo', '\u2011'), 'Shift-Mod-_': em('inserir.simbolo', '\u2011'), /* v0.6.132: espaço e hífen não separáveis, como no Word */
-    F9: () => { if (!ctx.view.editable) return true; comando('referencias.atualizarBibliografia'); comando('referencias.atualizarCampos'); return true; }, /* v0.6.151: e as citações e a bibliografia */ /* v0.6.150: Atualizar Campos, como no Word */ 'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
+    F9: () => { if (!ctx.view.editable) return true; comando('referencias.atualizarBibliografia'); comando('referencias.atualizarCampos'); return true; }, /* v0.6.151: e as citações e a bibliografia */ /* v0.6.150: Atualizar Campos, como no Word */ 'Shift-Mod-c': () => (comando('formatar.copiarFormato'), true), 'Shift-Mod-v': () => (pf && pf.temCopiado() ? (comando('formatar.colarFormato'), true) : false), 'Mod-Alt-v': () => (comando('editar.colarEspecial'), true), 'Mod-d': () => (comando('formatar.janelaFonte'), true), 'Shift-Mod-j': () => (comando('formatar.distribuido'), true), /* v0.6.155 */ 'Shift-Mod-s': () => (comando('estilos.aplicarJanela'), true), 'Shift-Mod-Alt-s': () => (comando('estilos.painel'), true), /* v0.6.156: Aplicar Estilos e o painel, como no Word */ /* v0.6.154: como no Word (sem formatação copiada, o Ctrl+Shift+V continua colando só o texto) */ 'Alt-F9': () => (comando('campos.alternarTodos'), true), 'Shift-F9': () => (comando('campos.alternar'), true), 'Shift-Mod-F9': () => (comando('campos.desvincular'), true), 'Mod-F11': () => (comando('campos.travar'), true), 'Shift-Mod-F11': () => (comando('campos.destravar'), true), F11: () => (comando('campos.proximo'), true), 'Shift-F11': () => (comando('campos.anterior'), true), /* v0.6.153: os códigos de campo, como no Word */ 'Mod-Alt-1': em('formatar.estilo', 't1'), 'Mod-Alt-2': em('formatar.estilo', 't2'), 'Mod-Alt-3': em('formatar.estilo', 't3'),
     'Mod-Enter': em('pagina.quebra'), 'Shift-Mod-Enter': em('pagina.quebraColuna'), /* v0.6.138: quebra de coluna, como no Word */
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },
     /* v0.6.110: F4 repete; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word) */

@@ -4,14 +4,15 @@ import { TextSelection } from 'prosemirror-state';
 import { filhos } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
-import { desenharParagrafo } from './paginar.js';
+import { desenharParagrafo, comLider } from './paginar.js';
 import { ehSumario as ehToc } from './sumarioXml.js';
 import { ehIndiceIlustracoes } from './legendasXml.js';
 import { ehBibliografia } from './bibliografiaXml.js';
 import { ehIndiceRemissivo } from './camposWord.js';
+import { ehIndiceAutoridades } from './autoridadesXml.js';
 
 /** v0.6.150: o Índice de Ilustrações se desenha e navega do mesmo jeito que o Sumário */
-export const ehSumario = (b) => ehToc(b) || ehIndiceIlustracoes(b) || ehBibliografia(b) || ehIndiceRemissivo(b); /* v0.6.152: e o Índice remissivo; v0.6.151: e a Bibliografia (os parágrafos de dentro) */
+export const ehSumario = (b) => ehToc(b) || ehIndiceIlustracoes(b) || ehBibliografia(b) || ehIndiceRemissivo(b) || ehIndiceAutoridades(b); /* v0.6.153: e o Índice de Autoridades; */ /* v0.6.152: e o Índice remissivo; v0.6.151: e a Bibliografia (os parágrafos de dentro) */
 
 /** acha o parágrafo que tem o indicador e põe o cursor nele */
 export function irParaAncora(view, nome) {
@@ -33,7 +34,8 @@ export function desenharSumarioNo(dom, node, view, doc, E, imagem) {
   const xml = paragrafosDoBloco(node.attrs.bruto);
   for (const f of filhos(xml)) {
     if (f.nome !== 'w:p') continue;
-    const d = desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem);
+    const p = lerParagrafo(xml, f), d = desenharParagrafo(doc, p, E, undefined, imagem);
+    if (!d.el.hasAttribute('data-ancora') && /<w:tab w:val="right"/.test(p.pPr || '') && d.el.textContent.includes('\t') && d.el.firstElementChild) { const t = d.el.textContent; [...d.el.children].forEach((x, i) => i && x.remove()); comLider(doc, d.el, d.el.firstElementChild, t, p.pPr); } /* v0.6.153: a linha do Índice de Autoridades (citação, pontinhos e páginas) */
     if (d.el.hasAttribute('data-ancora')) d.el.title = 'Ctrl+clique (ou toque) para ir ao título';
     dom.appendChild(d.el);
   }

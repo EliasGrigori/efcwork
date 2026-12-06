@@ -55,7 +55,7 @@ await caso('janela Parágrafo (setinha do canto): primeira linha 1,25 cm, entre 
   await p.waitForSelector('[data-janela-paragrafo]');
   await p.selectOption('[data-campo="especial"]', 'primeira'); await p.fill('[data-campo="por"]', '1,25');
   await p.selectOption('[data-campo="entre"]', 'exatamente'); await p.fill('[data-campo="em"]', '18');
-  await p.check('[data-campo="manterProx"]');
+  await p.click('[data-aba-paragrafo="quebras"]'); await p.check('[data-campo="manterProx"]'); /* V155-08 A (06/12): o campo fica na aba Quebras de linha e de página, como no Word */
   await p.click('[data-janela-ok]'); await espera(250);
   const l = await linhas(0);
   certo(Math.abs(l[0] - l[1] - 1.25 * PX_CM) < 2 && Math.abs(l[2] - 24) < 1.5, JSON.stringify(l));

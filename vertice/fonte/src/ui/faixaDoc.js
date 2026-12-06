@@ -53,6 +53,7 @@ export const ABA_REFERENCIAS_DOC = {
     { nome: 'Notas de Rodapé', itens: [['g', 'referencias.nota', 'Inserir Nota de Rodapé'], ['col', [['r', 'referencias.notaFim', 'Inserir Nota de Fim'], ['menu', 'proximaNotaDoc'], ['r', 'referencias.mostrarNotas', 'Mostrar Notas']]]], janela: 'referencias.opcoesNotas' },
     { nome: 'Citações e Bibliografia', itens: [['g', 'referencias.inserirCitacao', 'Inserir Citação'], ['col', [['r', 'referencias.gerenciarFontes', 'Gerenciar Fontes'], ['menu', 'estiloBibDoc'], ['menu', 'bibliografiaDoc']]]] }, /* v0.6.151 (0.7.6c) */
     { nome: 'Legendas', itens: [['g', 'referencias.legenda', 'Inserir Legenda'], ['col', [['r', 'referencias.indiceIlustracoes', 'Inserir Índice de Ilustrações'], ['r', 'referencias.atualizarIndice', 'Atualizar Tabela'], ['r', 'referencias.referenciaCruzada', 'Referência Cruzada']]]] }, /* v0.6.150 (0.7.6b) */
+    { nome: 'Índice de Autoridades', itens: [['g', 'referencias.marcarCitacao', 'Marcar Citação'], ['col', [['r', 'referencias.indiceAutoridades', 'Inserir Índice de Autoridades'], ['r', 'referencias.atualizarAutoridades', 'Atualizar Tabela']]]] }, /* v0.6.153 (0.7.6e) */
     { nome: 'Índice', itens: [['g', 'referencias.marcarEntrada', 'Marcar Entrada'], ['col', [['r', 'referencias.inserirIndice', 'Inserir Índice'], ['r', 'referencias.atualizarIndiceRem', 'Atualizar Índice']]]] }, /* v0.6.152 (0.7.6d) */
   ],
 };

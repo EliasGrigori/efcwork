@@ -54,6 +54,23 @@ const JanelaFormula = lazy(() => janelasRef().then((m) => ({ default: m.JanelaFo
 const JanelaEntrada = lazy(() => janelasRef().then((m) => ({ default: m.JanelaEntrada })));
 const JanelaPartes = lazy(() => janelasRef().then((m) => ({ default: m.JanelaPartes })));
 const JanelaSalvarParte = lazy(() => janelasRef().then((m) => ({ default: m.JanelaSalvarParte })));
+const janelasFonte = () => import('./janelasFonte.jsx'); /* v0.6.154 (0.7.7a): janela Fonte, Colar Especial e a Área de Transferência */
+const janelasPar = () => import('./janelasParagrafo.jsx'); /* v0.6.155 (0.7.7b): Tabulação, Bordas e Sombreamento, Classificar, Letra Capitular */
+const janelasEst = () => import('./janelasEstilos.jsx'); /* v0.6.156 (0.7.7c): painel de Estilos, Criar/Modificar, Gerenciar e Aplicar */
+const PainelEstilos = lazy(() => janelasEst().then((m) => ({ default: m.PainelEstilos })));
+const JanelaEstiloDoc = lazy(() => janelasEst().then((m) => ({ default: m.JanelaEstiloDoc })));
+const JanelaGerenciarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaGerenciarEstilos })));
+const JanelaAplicarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaAplicarEstilos })));
+const JanelaTabulacoes = lazy(() => janelasPar().then((m) => ({ default: m.JanelaTabulacoes })));
+const JanelaBordasSombreamento = lazy(() => janelasPar().then((m) => ({ default: m.JanelaBordasSombreamento })));
+const JanelaClassificarTexto = lazy(() => janelasPar().then((m) => ({ default: m.JanelaClassificarTexto })));
+const JanelaCapitular = lazy(() => janelasPar().then((m) => ({ default: m.JanelaCapitular })));
+const JanelaFonteDoc = lazy(() => janelasFonte().then((m) => ({ default: m.JanelaFonteDoc })));
+const JanelaColarEspecial = lazy(() => janelasFonte().then((m) => ({ default: m.JanelaColarEspecial })));
+const PainelTransferencia = lazy(() => janelasFonte().then((m) => ({ default: m.PainelTransferencia })));
+const JanelaEditarCampo = lazy(() => janelasRef().then((m) => ({ default: m.JanelaEditarCampo }))); /* v0.6.153 (0.7.6e) */
+const JanelaMarcarCitacao = lazy(() => janelasRef().then((m) => ({ default: m.JanelaMarcarCitacao })));
+const JanelaIndiceAutoridades = lazy(() => janelasRef().then((m) => ({ default: m.JanelaIndiceAutoridades })));
 const janelasVer = () => import('./janelasVersoes.jsx'); /* v0.6.147: Comparar, Combinar e Histórico de Versões */
 const JanelaComparar = lazy(() => janelasVer().then((m) => ({ default: m.JanelaComparar })));
 const PainelVersoes = lazy(() => janelasVer().then((m) => ({ default: m.PainelVersoes })));
@@ -69,6 +86,7 @@ import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
 import { guardarNomeDoAparelho } from '../nucleo/quem.js';
 import { novaVersao, comVersao, precisaAuto, conteudoDaVersao, quandoVersao } from './versoesDoc.js'; /* v0.6.147 */
 import { definirModoRev } from './revisaoModo.js';
+import { molduraDaFolha } from './estilos.js'; /* v0.6.156: Bordas da Página */
 import './documento.css';
 
 const PT = 4 / 3;
@@ -94,6 +112,8 @@ function Folhas({ ed, n, geo, lc }) {
       const m = ed.desenharMarca(k); /* v0.6.130: a marca d'água, atrás do cabeçalho e do texto */
       if (m) f.appendChild(m);
       for (const ln of ed.linhasDaFolha(k)) { const d = document.createElement('div'); d.className = 'dc-linha-col'; d.style.cssText = `position:absolute;left:${pag.esq + ln.x}pt;top:${fi.g.topo + ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`; f.appendChild(d); } /* v0.6.138: linha entre colunas */
+      const mold = molduraDaFolha(document, pag); if (mold) f.appendChild(mold); /* v0.6.156: Bordas da Página */
+      const fundo = ed.antes && /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(ed.antes()); if (fundo) f.style.background = '#' + fundo[1]; /* v0.6.156: Cor da Página (só na tela, como o Word) */
       f.append(c, r);
       caixa.appendChild(f);
     }
@@ -149,7 +169,7 @@ export function Documento({ arquivo, cx }) {
         aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
-        aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
+        aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
         autor: () => { const q = cxRef.current.eu ? cxRef.current.eu() : null; return (q && q.nome) || 'Autor'; }, guardarNome: guardarNomeDoAparelho, /* v0.6.144: quem comenta */
       });
       e.vao = m.VAO;
@@ -236,6 +256,8 @@ export function Documento({ arquivo, cx }) {
         if (id === 'arquivo.imprimirMarcacoes') return lerImpMarc(); /* v0.6.147 */
         if (id === 'arquivo.historicoVersoes') return !!(painelDirRef.current && painelDirRef.current.tipo === 'versoes');
         if (id === 'revisao.ortografia' || id === 'revisao.editor') return !!(painelDirRef.current && painelDirRef.current.tipo === 'editor'); /* v0.6.146 */
+        if (id === 'estilos.painel') return !!(painelDirRef.current && painelDirRef.current.tipo === 'estilos'); /* v0.6.156 */
+        if (id === 'editar.painelTransferencia') return !!(painelDirRef.current && painelDirRef.current.tipo === 'transferencia'); /* v0.6.154 */
         if (id === 'revisao.sinonimos') return !!(painelDirRef.current && painelDirRef.current.tipo === 'sinonimos');
         return edRef.current ? edRef.current.ligado(id) : undefined;
       },
@@ -336,6 +358,8 @@ export function Documento({ arquivo, cx }) {
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
     {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
+    {ed && painelDir && painelDir.tipo === 'estilos' && <Suspense fallback={null}><PainelEstilos ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>} {/* v0.6.156 */}
+    {ed && painelDir && painelDir.tipo === 'transferencia' && <Suspense fallback={null}><PainelTransferencia ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>} {/* v0.6.154 */}
     {ed && painelDir && painelDir.tipo === 'editor' && <Suspense fallback={null}><PainelEditor ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'campos' && <Suspense fallback={null}><PainelCamposWord ed={ed} conteudo={c} podeEditar={!cx.travado && cx.pode('planilha.editar')} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'sinonimos' && <Suspense fallback={null}><PainelSinonimos key={painelDir.k} ed={ed} inicial={painelDir.dados && painelDir.dados.palavra} aoFechar={() => setPainelDir(null)} /></Suspense>}
@@ -358,6 +382,18 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'campo' && <Suspense fallback={null}><JanelaCampo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('campo.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'formula' && <Suspense fallback={null}><JanelaFormula key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('formula.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'entrada' && <Suspense fallback={null}><JanelaEntrada key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('entrada.marcar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'estiloDoc' && <Suspense fallback={null}><JanelaEstiloDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('estilos.salvar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'gerenciarEstilos' && <Suspense fallback={null}><JanelaGerenciarEstilos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} cmd={(c) => { setJanela(null); ed.comando(c); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'aplicarEstilos' && <Suspense fallback={null}><JanelaAplicarEstilos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(id) => { setJanela(null); ed.view.focus(); ed.comando('estilos.aplicar|' + id); }} aoModificar={(id) => { setJanela(null); ed.comando('estilos.modificar|' + id); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'tabulacoes' && <Suspense fallback={null}><JanelaTabulacoes key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('paragrafo.aplicarTabs|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'bordasSombreamento' && <Suspense fallback={null}><JanelaBordasSombreamento key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('paragrafo.aplicarBordas|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'classificarTexto' && <Suspense fallback={null}><JanelaClassificarTexto key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('classificar.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'capitular' && <Suspense fallback={null}><JanelaCapitular key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('capitular.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'fonteDoc' && <Suspense fallback={null}><JanelaFonteDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.aplicar|' + JSON.stringify(v)); }} aoPadrao={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.padrao|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'colarEspecial' && <Suspense fallback={null}><JanelaColarEspecial key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(f) => { setJanela(null); ed.view.focus(); ed.comando('colar.como|' + f); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'editarCampo' && <Suspense fallback={null}><JanelaEditarCampo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('campos.aplicarEdicao|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'marcarCitacao' && <Suspense fallback={null}><JanelaMarcarCitacao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('citacaoTA.marcar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'indiceAutoridades' && <Suspense fallback={null}><JanelaIndiceAutoridades key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('autoridades.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'salvarParte' && <Suspense fallback={null}><JanelaSalvarParte key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('partes.salvar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'partes' && <Suspense fallback={null}><JanelaPartes key={janela.k} dados={janela.dados} cmd={(c) => ed.comando(c)} aoFechar={() => { fecharJanela(); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
@@ -366,7 +402,7 @@ export function Documento({ arquivo, cx }) {
         aoOk={(t, u) => { setJanela(null); ed.porLink(t, u); }}
         aoRemover={() => { setJanela(null); ed.comando('inserir.removerLink'); }} />
     )}
-    {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} />}
+    {ed && janela && janela.tipo === 'paragrafo' && <JanelaParagrafo par={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.porParagrafo(m); ed.view.focus(); }} aoTabs={() => { setJanela(null); ed.comando('paragrafo.tabulacoes'); }} />}
     {ed && janela && janela.tipo === 'controle' && <Suspense fallback={null}><PainelControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando(v.acao === 'imagem' ? 'controle.imagem|' + JSON.stringify({ pos: v.pos, ...v.valor }) : 'controle.preencher|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'propsControle' && <Suspense fallback={null}><JanelaPropsControle key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('controle.props|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'restringir' && <Suspense fallback={null}><JanelaRestringir key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoAplicar={(v) => { setJanela(null); ed.comando('protecao.aplicar|' + JSON.stringify(v)); }} aoParar={(s) => { setJanela(null); ed.comando('protecao.parar|' + s); }} /></Suspense>}

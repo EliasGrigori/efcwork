@@ -309,3 +309,50 @@ export function JanelaSalvarParte({ dados, aoOk, aoFechar }) {
     </Janela>
   );
 }
+
+/* v0.6.153 (0.7.6e): Editar Campo (o código do campo) */
+export function JanelaEditarCampo({ dados, aoOk, aoFechar }) {
+  const [c, setC] = useState(dados.codigo || '');
+  return (
+    <Janela titulo="Editar Campo" icone="n:codigoCampo" subtitulo={dados.travado ? 'Campo travado: o F9 não muda o resultado' : 'O resultado se refaz ao confirmar'} aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk({ codigo: c, ini: dados.ini }), 'OK', aoFechar, !c.trim())}>
+      <div className="janela-c" data-janela-editar-campo>
+        <label className="campo rg-campo"><span>Código do campo</span><input value={c} data-campo="codigo" autoFocus spellCheck={false} onChange={(e) => setC(e.target.value)} {...parar} /></label>
+        <p className="dc-dica">Exemplos: <code>DATE \@ "dd/MM/yyyy"</code>, <code>PAGE</code>, <code>NUMPAGES</code>, <code>AUTHOR</code>, <code>= SUM(ABOVE)</code>. Alt+F9 mostra o código de todos os campos no texto.</p>
+      </div>
+    </Janela>
+  );
+}
+
+/* v0.6.153 (0.7.6e): Marcar Citação (Índice de Autoridades) */
+export function JanelaMarcarCitacao({ dados, aoOk, aoFechar }) {
+  const [o, setO] = useState({ longa: dados.longa || '', curta: dados.curta || '', categoria: dados.categoria || 1 });
+  const vazio = !o.longa.trim() && !o.curta.trim();
+  return (
+    <Janela titulo="Marcar Citação" icone="n:marcarCitacao" subtitulo="Índice de Autoridades" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm" disabled={vazio} data-citacao-todas onClick={() => aoOk({ ...o, todas: true })}>Marcar Todas</button><button type="button" className="btn sm primary" data-janela-ok disabled={vazio} onClick={() => aoOk(o)}>Marcar</button></>}>
+      <div className="janela-c" data-janela-marcar-citacao>
+        <label className="campo rg-campo"><span>Citação longa (como aparece no índice)</span><textarea rows={3} value={o.longa} maxLength={250} data-campo="longa" autoFocus onChange={(e) => setO({ ...o, longa: e.target.value })} {...parar} /></label>
+        <label className="campo rg-campo"><span>Citação abreviada (como aparece no texto)</span><input value={o.curta} maxLength={120} data-campo="curta" onChange={(e) => setO({ ...o, curta: e.target.value })} {...parar} /></label>
+        <label className="campo rg-campo"><span>Categoria</span><select value={o.categoria} data-campo="categoria" onChange={(e) => setO({ ...o, categoria: Number(e.target.value) })}>{dados.categorias.map((c, i) => <option key={c} value={i + 1}>{c}</option>)}</select></label>
+        {!!(dados.curtas || []).length && <section className="rg-cartao"><h3>Já marcadas</h3><select size={Math.min(5, dados.curtas.length + 1)} data-campo="marcadas" aria-label="Citações já marcadas" className="dc-idioma-lista" value="" onChange={(e) => { const x = dados.curtas[Number(e.target.value)]; if (x) setO({ longa: x.longa, curta: x.curta, categoria: x.categoria }); }}>{dados.curtas.map((x, i) => <option key={i} value={i}>{x.curta}</option>)}</select></section>}
+        <p className="dc-dica">Marcar põe a marca escondida depois do texto escolhido; Marcar Todas procura as outras vezes em que a citação aparece. As marcas aparecem com Mostrar Tudo.</p>
+      </div>
+    </Janela>
+  );
+}
+
+/* v0.6.153 (0.7.6e): Inserir Índice de Autoridades */
+export function JanelaIndiceAutoridades({ dados, aoOk, aoFechar }) {
+  const [o, setO] = useState({ categoria: dados.categoria || 0, passim: dados.passim !== false, lider: dados.lider || 'dot' });
+  return (
+    <Janela titulo="Índice de Autoridades" icone="n:indiceAutoridades" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk(o), 'Inserir', aoFechar)}>
+      <div className="janela-c" data-janela-indice-autoridades>
+        <section className="rg-cartao"><h3>Mostrar</h3>
+          <label className="campo rg-campo"><span>Categoria</span><select value={o.categoria} data-campo="categoria" onChange={(e) => setO({ ...o, categoria: Number(e.target.value) })}><option value={0}>Todas</option>{dados.categorias.map((c, i) => <option key={c} value={i + 1}>{c}{(dados.usadas || []).includes(i + 1) ? '' : ' (sem citações)'}</option>)}</select></label>
+          <label className="dc-marca"><input type="checkbox" checked={o.passim} data-campo="passim" onChange={(e) => setO({ ...o, passim: e.target.checked })} /> Usar passim (5 páginas ou mais)</label>
+          <label className="campo rg-campo"><span>Preenchimento até o número</span><select value={o.lider} data-campo="lider" onChange={(e) => setO({ ...o, lider: e.target.value })}>{LIDERES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        </section>
+        <p className="dc-dica">As citações vêm das marcas feitas com Marcar Citação. Depois de mudar o texto, use Atualizar Tabela.</p>
+      </div>
+    </Janela>
+  );
+}

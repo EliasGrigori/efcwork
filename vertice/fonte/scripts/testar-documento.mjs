@@ -44,7 +44,7 @@ await caso('escrever, Enter e Tab', async () => {
   await p.keyboard.press('Tab');
   await p.keyboard.type('recuado com tab');
   const t = await textos();
-  certo(t.length === 2 && t[0] === 'Objetivo do teste' && t[1] === '\trecuado com tab', JSON.stringify(t));
+  certo(t.length === 2 && t[0] === 'Objetivo do teste' && t[1] === '\tRecuado com tab' /* V155-09 A (06/12): a AutoCorreção põe a maiúscula depois do Tab, como o Word */, JSON.stringify(t));
 });
 await caso('o rodapé conta páginas e palavras', async () => {
   await espera(200);
@@ -57,7 +57,7 @@ await caso('Ctrl+Z desfaz o que acabou de escrever', async () => {
   await p.keyboard.type(' XYZ');
   await p.keyboard.press('Control+z');
   const t = await textos();
-  certo(!t.join('').includes('XYZ') && t[1] === '\trecuado com tab', JSON.stringify(t));
+  certo(!t.join('').includes('XYZ') && t[1] === '\tRecuado com tab', JSON.stringify(t));
 });
 await caso('fica guardado no aparelho: recarregar mostra o mesmo texto', async () => {
   await p.waitForFunction(() => /Desfazer: Texto/.test(document.querySelector('.foot-desfazer')?.textContent || '') && !/Salvando/.test(document.querySelector('.foot-salvo')?.textContent || ''));
@@ -65,7 +65,7 @@ await caso('fica guardado no aparelho: recarregar mostra o mesmo texto', async (
   await p.reload(); await p.waitForSelector('.dc-texto .dc-p');
   await espera(300);
   const t = await textos();
-  certo(t[0] === 'Objetivo do teste' && t[1] === '\trecuado com tab', JSON.stringify(t));
+  certo(t[0] === 'Objetivo do teste' && t[1] === '\tRecuado com tab', JSON.stringify(t));
 });
 await caso('passou da página: nasce a folha 2 e o texto continua no alto dela', async () => {
   await p.locator('.dc-texto .dc-p').last().click(); await p.keyboard.press('End');

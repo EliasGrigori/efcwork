@@ -8,6 +8,54 @@ const JAN = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>';
 const CANTOS = '<path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/>';
 
 export const NOVOS = {
+  maisOpcoes: '<circle cx="6" cy="12" r="1.3"/><circle class="f" cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>', /* v0.6.156 (0.7.7c): Estilos e Design */
+  novoEstilo: '<path d="M5 18.5l4.5-13 4.5 13M6.6 14h5.8"/><path class="t" d="M17.5 13v6M14.5 16h6"/>',
+  inspetorEstilo: '<path d="M5 5.5h9M5 9h6M5 12.5h4"/><circle class="t" cx="15" cy="15" r="3.5"/><path d="M17.5 17.5l2.5 2.5"/>',
+  gerenciarEstilos: '<path d="M5 6h8M5 10h8M5 14h5"/><circle class="t" cx="16.5" cy="15.5" r="2.5"/><path d="M16.5 11.5v1.5M16.5 18v1.5M12.5 15.5H14M19 15.5h1.5"/>',
+  atualizarEstilo: '<path d="M5 6h10M5 10h7"/><path class="t" d="M19 14a5 5 0 0 1-8.6 3.4M11 18v-3h3"/>',
+  temasDoc: '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path class="t" d="M4 10.5h16"/><path d="M7.5 14h5M7.5 16.5h8"/><circle class="f" cx="16.5" cy="7.5" r="1.2"/>',
+  conjuntoEstilos: '<path class="t" d="M5 6h9"/><path d="M5 9.5h6M5 13h14M5 16.5h14M5 20h10"/><path d="M17 4.5l2 2-2 2"/>',
+  coresTema: '<circle cx="12" cy="12" r="7.5"/><circle class="f" cx="9" cy="9.5" r="1.3"/><circle class="f" cx="14.5" cy="8.5" r="1.3"/><circle class="f" cx="16" cy="13.5" r="1.3"/><path class="t" d="M9.5 16.5a2 2 0 0 0 2-2"/>',
+  fontesTema: '<path d="M4 18l4-12 4 12M5.4 14h5.2"/><path class="t" d="M14 18V9.5a2.5 2.5 0 0 1 5 0V18M14 13.5h5"/>',
+  espacoPar: '<path d="M9 6.5h11M9 10h11M9 14h11M9 17.5h11"/><path class="t" d="M5 5v14M3.5 6.5L5 5l1.5 1.5M3.5 17.5L5 19l1.5-1.5"/>',
+  definirPadrao: '<path d="M6 4.5h9l3 3v12H6z"/><path class="t" d="M9 13l2 2 4-4"/>',
+  corPagina: '<path d="M6 4.5h9l3 3v12H6z" fill="currentColor" opacity=".15"/><path d="M6 4.5h9l3 3v12H6z"/><path class="t" d="M9 15.5c1-2 2.5-2 3-2s2 0 3 2"/>',
+  bordasPagina: '<rect x="5" y="3.5" width="14" height="17" rx="1"/><rect class="t" x="7.5" y="6" width="9" height="12" rx=".5" stroke-dasharray="1.6 1.4"/>',
+  bordaInfPar: '<path d="M5 6h14M5 9.5h14M5 13h14" opacity=".45"/><path class="t" d="M4 18.5h16"/>', /* v0.6.155 (0.7.7b): Bordas, Sombreamento, Tabulações, Classificar e Letra Capitular */
+  bordaSupPar: '<path d="M5 11h14M5 14.5h14M5 18h14" opacity=".45"/><path class="t" d="M4 5.5h16"/>',
+  bordaEsqPar: '<path d="M8.5 6h11M8.5 10h11M8.5 14h11M8.5 18h8" opacity=".45"/><path class="t" d="M5 4v16"/>',
+  bordaDirPar: '<path d="M4.5 6h11M4.5 10h11M4.5 14h11M4.5 18h8" opacity=".45"/><path class="t" d="M19 4v16"/>',
+  semBordaPar: '<rect x="4" y="4.5" width="16" height="15" rx="1" stroke-dasharray="2 2" opacity=".55"/><path d="M8 9.5h8M8 13.5h6"/>',
+  todasBordasPar: '<rect class="t" x="4" y="4.5" width="16" height="15" rx="1"/><path class="t" d="M4 12h16"/><path d="M7 8.5h10M7 15.5h8"/>',
+  bordasExtPar: '<rect class="t" x="4" y="4.5" width="16" height="15" rx="1"/><path d="M7 9h10M7 12.5h10M7 16h7"/>',
+  bordasIntPar: '<path d="M6 7h12M6 17h12" opacity=".45"/><path class="t" d="M4 12h16"/>',
+  linhaHorizontal: '<path d="M5 6.5h14M5 9.5h9" opacity=".5"/><path class="t" d="M3.5 13.5h17"/><path d="M5 17.5h14" opacity=".5"/>',
+  bordasSombreamento: '<rect x="4" y="4.5" width="16" height="15" rx="1.5"/><rect class="t" x="7" y="8" width="10" height="8" rx="1" fill="currentColor" opacity=".2"/>',
+  sombreamentoPar: '<path d="M7 10.5l5-5 6 6-5 5z"/><path class="t" d="M5.5 19.5h13"/><path d="M18 14.5c1 1.4 1.5 2.3 1.5 3a1.5 1.5 0 0 1-3 0c0-.7.5-1.6 1.5-3z"/>',
+  tabulacoes: '<path d="M4 6.5h16M4 17.5h16" opacity=".45"/><path class="t" d="M5 12h11M13 9l3 3-3 3"/><path d="M19 9v6"/>',
+  classificarTexto: '<path d="M5 5.5l2.5-1 2.5 1M7.5 4.5v8"/><path class="t" d="M5 15.5h5l-5 4h5"/><path d="M13 6.5h7M13 10.5h5.5M13 14.5h4M13 18.5h2.5"/>',
+  distribuido: '<path d="M4 6h16M4 10h16M4 14h16"/><path class="t" d="M4 18h16"/><path d="M4 17v2M20 17v2"/>',
+  rtl: '<path d="M9 4.5h8M13 4.5v10M15.5 4.5v10M9 4.5a3 3 0 0 0 0 6h4"/><path class="t" d="M20 18.5H5M8 15.5l-3 3 3 3"/>',
+  ltr: '<path d="M8 4.5h8M12 4.5v10M14.5 4.5v10M8 4.5a3 3 0 0 0 0 6h4"/><path class="t" d="M4 18.5h15M16 15.5l3 3-3 3"/>',
+  capitular: '<path class="t" d="M4 15V5h3.5a3.5 3.5 0 0 1 0 7H4"/><path d="M12.5 6h7.5M12.5 10h7.5M12.5 14h7.5M4 18.5h16"/>',
+  capitularMargem: '<path class="t" d="M2.5 15V5H6a3.5 3.5 0 0 1 0 7H2.5"/><path d="M11 6h9M11 10h9M11 14h9M11 18.5h9"/>',
+  janelaFonte: '<path d="M5 18.5l5-13 5 13M7 13.5h6"/><path class="t" d="M16.5 15.5h3.5M18.25 13.75v3.5"/>', /* v0.6.154 (0.7.7a): janela Fonte, efeitos e Área de Transferência */
+  efeitosTexto: '<path d="M5 18.5l5-13 5 13M7 13.5h6"/><path class="t" d="M17 5.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>',
+  efeitoContorno: '<path d="M6 19l5-14h2l5 14h-2.4l-1.2-3.5H9.6L8.4 19z"/><path class="t" d="M10.4 13.2h3.2L12 8.4z"/>',
+  efeitoSombra: '<path d="M5 18l5-13 5 13M7 13h6"/><path class="t" d="M7.5 19.5l5-13 5 13" opacity=".5"/>',
+  efeitoRelevo: '<path d="M5 18l5-13 5 13M7 13h6"/><path class="t" d="M4 6.5l2-2M18 19.5l2-2"/>',
+  efeitoBaixo: '<path d="M5 18l5-13 5 13M7 13h6"/><path class="t" d="M18 4.5l2 2M4 17.5l2 2"/>',
+  bordaCaractere: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path class="t" d="M8 16.5l4-9 4 9M9.4 13.5h5.2"/>',
+  sombreamentoCar: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5" fill="currentColor" opacity=".18" stroke="none"/><path class="t" d="M8 16.5l4-9 4 9M9.4 13.5h5.2"/>',
+  areaTransf: '<rect x="5.5" y="5" width="13" height="15" rx="1.5"/><path d="M9 5V3.5h6V5"/><path class="t" d="M8.5 10h7M8.5 13h7M8.5 16h4"/>',
+  codigoCampo: '<path d="M8 5.5c-2 0-2 1-2 3s-1.5 3.5-2 3.5c.5 0 2 1.5 2 3.5s0 3 2 3"/><path d="M16 5.5c2 0 2 1 2 3s1.5 3.5 2 3.5c-.5 0-2 1.5-2 3.5s0 3-2 3"/><path class="t" d="M10 12h4"/>', /* v0.6.153 (0.7.6e): códigos de campo e Índice de Autoridades */
+  desvincularCampo: '<path d="M4.5 7.5h6v9h-6z"/><path class="t" d="M14 12h6M17 9l3 3-3 3"/>',
+  travarCampo: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><path class="t" d="M12 14.5v2"/>',
+  destravarCampo: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/><path class="t" d="M12 14.5v2"/>',
+  proximoCampo: '<path d="M4.5 8.5h8v7h-8z"/><path class="t" d="M15 12h5M17.5 9.5L20 12l-2.5 2.5"/>',
+  campoAnterior: '<path d="M11.5 8.5h8v7h-8z"/><path class="t" d="M9 12H4M6.5 9.5L4 12l2.5 2.5"/>',
+  marcarCitacao: '<path d="M12 4.5v15M7 8.5h10"/><path d="M5 8.5l-2 5h4zM19 8.5l-2 5h4z"/><path class="t" d="M8.5 19.5h7"/>',
+  indiceAutoridades: '<path d="M5 5v14"/><path class="t" d="M5 7.5h3M5 14h3"/><path d="M10 7.5h9M10 10.5h7M10 14h9M10 17h7"/><path class="t" d="M17 4l1.5 1.5"/>',
   campoWord: '<path d="M4.5 7.5h15v9h-15z"/><path class="t" d="M8 10.5l-1.5 1.5L8 13.5M16 10.5l1.5 1.5-1.5 1.5"/><path d="M11 13.5l2-3"/>', /* v0.6.152 (0.7.6d): Campos, Fórmula, Índice e Partes Rápidas */
   formulaTab: '<rect x="4" y="4.5" width="16" height="15" rx="1.5"/><path d="M4 9.5h16M10 9.5v10"/><path class="t" d="M13 13h4M15 11v4M13 17h4"/>',
   marcarEntrada: '<path d="M5 6.5h10M5 10h7"/><path class="t" d="M14 12.5l5 5-2 2-5-5z"/><path d="M5 13.5h5"/>',
@@ -525,6 +573,10 @@ export const MAPA = {
   'formatar.lista': 'lista', 'formatar.numerada': 'numerada', 'formatar.titulo': 'titulo', 'inserir.campo': 'campo', 'inserir.checklist': 'checklist',
   'exibir.desenvolvedor': 'desenvolvedor', 'dev.formatado': 'ccFormatado', 'dev.texto': 'ccTexto', 'dev.imagem': 'ccImagem', 'dev.galeria': 'ccGaleria', 'dev.caixa': 'ccCaixa', 'dev.combinacao': 'ccCombinacao', 'dev.lista': 'ccLista', 'dev.data': 'ccData', 'dev.repetida': 'ccRepetida', 'dev.design': 'modoDesign', 'dev.propriedades': 'propsControle', /* v0.6.140 */ 'dev.restringir': 'restringir', 'arquivo.proteger': 'restringir', /* v0.6.141 */ 'revisao.excluirComentario': 'excluirCom', 'revisao.excluirResolvidos': 'excluirCom', 'revisao.excluirTodos': 'excluirCom', 'revisao.comentarioAnterior': 'comAnterior', 'revisao.comentarioProximo': 'comProximo', 'revisao.mostrarComentarios': 'mostrarCom', /* v0.6.144 */ 'revisao.exibir': 'exibirRev', 'revisao.mostrarInsercoes': 'mostrarMarc', 'revisao.mostrarFormatacao': 'mostrarMarc', 'revisao.painel': 'painelRev', 'revisao.opcoes': 'opcoesRev', 'revisao.aceitar': 'aceitar', 'revisao.aceitarEsta': 'aceitar', 'revisao.aceitarMostradas': 'aceitar', 'revisao.aceitarTodas': 'aceitar', 'revisao.aceitarTodasParar': 'aceitar', 'revisao.rejeitar': 'rejeitar', 'revisao.rejeitarEsta': 'rejeitar', 'revisao.rejeitarMostradas': 'rejeitar', 'revisao.rejeitarTodas': 'rejeitar', 'revisao.rejeitarTodasParar': 'rejeitar', 'revisao.alteracaoAnterior': 'altAnterior', 'revisao.alteracaoProxima': 'altProxima', /* v0.6.145 */ 'revisao.editor': 'editorRev', 'revisao.sinonimos': 'sinonimos', 'revisao.contarPalavras': 'contarPalavras', 'revisao.autocorrecao': 'autocorrecao', 'revisao.idioma': 'idioma', /* v0.6.146 */ 'revisao.combinar': 'combinarDoc', 'arquivo.imprimirMarcacoes': 'imprimirMarc', /* v0.6.147 */
   'pagina.orientacao': 'orientacao', 'pagina.margens': 'margens', 'pagina.quebra': 'quebraPag', 'pagina.quebraColuna': 'quebraCol', 'pagina.quebraTexto': 'quebraTxtAuto', 'pagina.quebraSecao': 'quebraSecao', 'pagina.colunas': 'colunas', 'pagina.maisColunas': 'colunas', /* v0.6.138 */ 'pagina.cabecalho': 'cabRod', 'pagina.sumario': 'sumario',
+  'estilos.rapido': 'estilosDoc', 'design.cores': 'coresTema', 'design.fontes': 'fontesTema', 'design.conjunto': 'conjuntoEstilos', 'design.espacamento': 'espacoPar', 'estilos.painel': 'estilosDoc', 'estilos.novo': 'novoEstilo', 'estilos.modificar': 'novoEstilo', 'estilos.atualizar': 'atualizarEstilo', 'estilos.gerenciar': 'gerenciarEstilos', 'estilos.aplicarJanela': 'estilosDoc', 'design.padrao': 'definirPadrao', 'design.bordasPagina': 'bordasPagina', 'design.tema': 'temasDoc', 'design.corPagina': 'corPagina', /* v0.6.156 */
+  'paragrafo.borda': 'bordaInfPar', 'paragrafo.linhaHorizontal': 'linhaHorizontal', 'paragrafo.sombreamento': 'sombreamentoPar', 'paragrafo.bordasSombreamento': 'bordasSombreamento', 'paragrafo.tabulacoes': 'tabulacoes', 'formatar.classificarTexto': 'classificarTexto', 'formatar.distribuido': 'distribuido', 'formatar.rtl': 'rtl', 'formatar.ltr': 'ltr', 'inserir.capitular': 'capitular', 'inserir.opcoesCapitular': 'capitular', /* v0.6.155 */
+  'formatar.janelaFonte': 'janelaFonte', 'formatar.contorno': 'efeitoContorno', 'formatar.sombra': 'efeitoSombra', 'formatar.relevo': 'efeitoRelevo', 'formatar.baixoRelevo': 'efeitoBaixo', 'formatar.bordaCaractere': 'bordaCaractere', 'formatar.sombreamentoCaractere': 'sombreamentoCar', 'editar.painelTransferencia': 'areaTransf', /* v0.6.154 */
+  'campos.alternarTodos': 'codigoCampo', 'campos.alternar': 'codigoCampo', 'campos.editar': 'campoWord', 'campos.desvincular': 'desvincularCampo', 'campos.travar': 'travarCampo', 'campos.destravar': 'destravarCampo', 'campos.proximo': 'proximoCampo', 'campos.anterior': 'campoAnterior', 'referencias.marcarCitacao': 'marcarCitacao', 'referencias.indiceAutoridades': 'indiceAutoridades', 'referencias.atualizarAutoridades': 'atualizarSumario', /* v0.6.153 */
   'inserir.campoWord': 'campoWord', 'tabelaDoc.formula': 'formulaTab', 'referencias.marcarEntrada': 'marcarEntrada', 'referencias.inserirIndice': 'indiceRem', 'referencias.atualizarIndiceRem': 'atualizarSumario', 'partes.galeria': 'partesRapidas', 'partes.autotexto': 'partesRapidas', 'partes.salvarSelecao': 'partesRapidas', 'inserir.textoArquivo': 'textoArquivo', /* v0.6.152 */
   'referencias.inserirCitacao': 'citacao', 'referencias.novaFonte': 'fonteBib', 'referencias.gerenciarFontes': 'gerenciarFontes', 'referencias.estiloABNT': 'estiloBib', 'referencias.estiloAPA': 'estiloBib', 'referencias.estiloVancouver': 'estiloBib', 'referencias.referenciasBib': 'bibliografiaDoc', 'referencias.bibliografia': 'bibliografiaDoc', 'referencias.inserirBibliografia': 'bibliografiaDoc', 'referencias.atualizarBibliografia': 'atualizarSumario', /* v0.6.151 */
   'referencias.legenda': 'legendaDoc', 'referencias.indiceIlustracoes': 'indiceIlustracoes', 'referencias.atualizarIndice': 'atualizarSumario', 'referencias.referenciaCruzada': 'referenciaCruzada', 'referencias.atualizarCampos': 'atualizarSumario', 'inserir.indicador': 'indicador', /* v0.6.150 */
@@ -539,4 +591,4 @@ export const MAPA = {
 };
 
 /** v0.6.21 parte 2: desenhos usados pelos botões com lista e pelos tipos de gráfico da faixa (não são comandos do catálogo) */
-export const ICONES_DE_LISTA = ['olho', 'olhoFechado', /* v0.6.135: usados no Painel de Seleção */ 'caixaTexto', 'tracos', 'qbInline', 'qbQuadrado', 'qbComprimido', 'qbAtraves', 'qbSuperior', 'qbAtras', 'qbFrente', 'gir90d', 'gir90e', 'invV', 'invH', 'avancar', 'recuar', 'posicaoObj', 'tabelaRapida', 'estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];
+export const ICONES_DE_LISTA = ['maisOpcoes', 'inspetorEstilo', 'conjuntoEstilos', 'coresTema', 'fontesTema', 'espacoPar', /* v0.6.156 */ 'bordaSupPar', 'bordaEsqPar', 'bordaDirPar', 'semBordaPar', 'todasBordasPar', 'bordasExtPar', 'bordasIntPar', 'capitularMargem', /* v0.6.155: os itens do menu Bordas e Letra Capitular */ 'efeitosTexto', /* v0.6.154: o botão Efeitos de Texto */ 'olho', 'olhoFechado', /* v0.6.135: usados no Painel de Seleção */ 'caixaTexto', 'tracos', 'qbInline', 'qbQuadrado', 'qbComprimido', 'qbAtraves', 'qbSuperior', 'qbAtras', 'qbFrente', 'gir90d', 'gir90e', 'invV', 'invH', 'avancar', 'recuar', 'posicaoObj', 'tabelaRapida', 'estiloCaneta', 'espessura', 'corCaneta', 'textoEmTabela', 'alinharCel', 'autoAjuste', 'bdInf', 'bdSup', 'bdEsq', 'bdDir', 'bdTodas', 'bdNenhuma', 'bdExternas', 'bdInternas', 'bdHoriz', 'bdVert', 'selCelula', 'selColuna', 'selLinha', 'excluirTab', 'gColunas', 'gBarras', 'gLinha', 'gArea', 'gPizza', 'gRosca', 'gDispersao', 'gMais', 'fnSoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais'];

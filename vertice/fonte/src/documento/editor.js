@@ -11,7 +11,7 @@ import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
-import { lerEstilos, lerPagina, familiaCss, varsLinha } from './estilos.js';
+import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha } from './estilos.js'; import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
 import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -52,7 +52,7 @@ let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
 export const carregarMotor = () => motorCarga || (motorCarga = import('./motorSecoes.js').then((m) => { MOTOR = m; return m; }));
 const RE_MOTOR = /<w:pPr\b[^>]*>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b|<w:cols\b[^>]*w:num="(?:[2-9]|\d\d)"|<w:br\b[^>]*w:type="column"/;
-import { filhos as filhosXml } from './docx/xmlBruto.js'; import { ehSumario, desenharSumarioNo } from './sumarioVista.js'; /* v0.6.148: o sumário na tela */
+import { filhos as filhosXml } from './docx/xmlBruto.js'; import { ehSumario, desenharSumarioNo } from './sumarioVista.js'; /* v0.6.148: o sumário na tela */ import { codigosDeCampo } from './camposCodigo.js'; /* v0.6.153: Alt+F9 */
 import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
@@ -227,7 +227,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           if (m.tipo === 'p') {
             const f = m.f, r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
             const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
-            attrs.style += ';' + cssDoParagrafo(f, r, lh);
+            attrs.style += ';' + cssDoParagrafo(f, r, lh) + ';' + cssParExtra(f, m.junta, pl ? pl.mt : pedaco.vao); /* v0.6.155: bordas, sombreamento, capitular */
             if (f.marcador) {
               attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${m.marcadorLarg != null ? m.marcadorLarg : -(f.primeira || 0)}pt`;
               /* v0.6.112: letra, cor e negrito do nível; centro e direita puxam o número para trás (largura medida no paginar) */
@@ -352,7 +352,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx)], /* v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx)], /* v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -423,7 +423,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   ctx.fecharTextoForma = fecharTextoForma;
   ctx.carregarMotor = carregarMotor; /* v0.6.142: Quebras e Colunas esperam o motor antes de mudar o documento */
   ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
-  ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos'; ctx.podeComentar = () => podeBase() && ['tudo', 'comentarios'].includes(modoProtecao(parte)); ctx.gravarAgora = (rotulo) => { clearTimeout(espera); gravar(rotulo); }; ctx.estatisticas = () => estatisticas(); /* v0.6.144: comentar vale na proteção "Comentários"; v0.6.146: Contar Palavras */
+  ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos'; ctx.podeComentar = () => podeBase() && ['tudo', 'comentarios'].includes(modoProtecao(parte)); ctx.gravarAgora = (rotulo) => { clearTimeout(espera); gravar(rotulo); }; ctx.antes = () => corpoBase.antes; ctx.mudarAntes = (f, rotulo) => { const a = f(corpoBase.antes); if (a === corpoBase.antes) return false; corpoBase = { ...corpoBase, antes: a }; clearTimeout(espera); gravar(rotulo); return true; }; /* v0.6.156: Cor da Página (o w:background antes do corpo) */ ctx.estatisticas = () => estatisticas(); /* v0.6.144: comentar vale na proteção "Comentários"; v0.6.146: Contar Palavras */
   if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : modoProtecao(parte) === 'comentarios' ? 'Documento protegido: só comentários (Revisão › Novo Comentário).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
   /* v0.6.110 (0.7.0f): Arquivo › Informações, como as Estatísticas do Word (o texto das tabelas também conta) */
@@ -730,7 +730,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => cmds.comando(id),
     objetos: ctx.objetos, revisao: ctx.revisao, alteracoes: ctx.alteracoes, podeComentar: () => ctx.podeComentar(), /* v0.6.135: o Painel de Seleção; v0.6.144: os comentários (o painel dos balões) */
-    graficos: ctx.graficoDoc, /* v0.6.136 */
+    graficos: ctx.graficoDoc, antes: () => corpoBase.antes, parte: (n) => parte(n), /* v0.6.136; v0.6.156: a Cor da Página e o painel de Estilos */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),
@@ -787,7 +787,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         }
         for (const ln of ultimoResultado.linhas[k] || []) corpo.appendChild(caixa(`position:absolute;left:${ln.x}pt;top:${ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`)); /* v0.6.138: linha entre colunas */
         const marca = desenharMarca(doc, marcaDa(k), pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
-        if (marca) pg.appendChild(marca);
+        if (marca) pg.appendChild(marca); { const mold = molduraDaFolha(doc, pag); if (mold) pg.appendChild(mold); } /* v0.6.156: a borda da página sai na impressão */
         pg.append(c, r, corpo);
         raiz.appendChild(pg);
       });

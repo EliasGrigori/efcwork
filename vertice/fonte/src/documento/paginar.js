@@ -7,7 +7,8 @@
 import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
-import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina } from './estilos.js';
+import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina, cssEfeitos, cssParExtra } from './estilos.js';
+import { ajustarTabsDom } from './tabsDoc.js'; /* v0.6.155 */
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
@@ -46,11 +47,12 @@ function estiloTrecho(el, r) {
   if (r.caps) el.style.textTransform = 'uppercase';
   if (r.posicao) el.style.verticalAlign = r.posicao; /* v0.6.105: subscrito e sobrescrito */
   if (r.realce) el.style.backgroundColor = r.realce;
+  const ef = cssEfeitos(r); if (ef) el.style.cssText += ef; /* v0.6.154: os efeitos da janela Fonte (os mesmos da tela) */
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
 /** v0.6.148 (0.7.6a): a linha do sumário como no Word: o título, os pontinhos (ou traços, ou linha) e o número da página à direita */
-function comLider(doc, el, s, texto, pPr) {
+export function comLider(doc, el, s, texto, pPr) { /* v0.6.153: também a linha do Índice de Autoridades (sem link) */
   const lid = (/<w:tab w:val="right"[^>]*w:leader="(\w+)"/.exec(pPr || '') || [])[1] || 'none', k = texto.lastIndexOf('\t');
   const part = (t) => { const x = doc.createElement('span'); x.textContent = t; return x; };
   el.style.display = 'flex'; el.style.alignItems = 'flex-end'; el.style.gap = '0';
@@ -73,6 +75,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
   el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
+  { const ex = cssParExtra(f, p.junta); if (ex) el.style.cssText += ex; } /* v0.6.155: bordas, sombreamento, distribuído, direção e letra capitular */
   if (proprio) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
   if (f.marcador) {
@@ -194,6 +197,7 @@ export function posDaLinha(doc, el, topo) {
 export function medir(doc, corpo, E, pag, opcoes = {}) {
   const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
   const largura = pag.largura - pag.esq - pag.dir;
+  const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr).p.bordas || null) : 'null');
   const caixa = doc.createElement('div');
   caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`;
   doc.body.appendChild(caixa);
@@ -210,6 +214,10 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (r && r.el && r.el.parentNode === caixa) {
       fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
       if (temFlut) for (const fl of r.el.querySelectorAll('.dc-flut-fora')) fimFlut = Math.max(fimFlut, fl.getBoundingClientRect().bottom - topoCaixa() + parseFloat(fl.style.marginBottom || 0) * PX);
+    }
+    if (r && r.tipo === 'p' && r.f && r.f.capitular && r.el.parentNode === caixa) { /* v0.6.155: a letra capitular flutua (não ocupa linha) e o parágrafo seguinte contorna */
+      fimFlut = Math.max(fimFlut, r.el.getBoundingClientRect().bottom - topoCaixa());
+      return { ...r, linhas: r.linhas.slice(0, 1).map((l) => ({ ...l, altura: 0 })), antes: 0, depois: 0, capitular: true };
     }
     if (r) ultimo = r;
     return r;
@@ -233,11 +241,12 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) + (f0.p.bordas ? '|' + bordaDe(corpo.blocos[i - 1]) + bordaDe(corpo.blocos[i + 1]) : '') : null; /* v0.6.155: a borda dos vizinhos muda o desenho */
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;
-    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, b, E, undefined, imagem, f0, yRelDe));
+    const junta = b.tipo === 'p' && f0.p.bordas ? { cima: bordaDe(corpo.blocos[i - 1]) === JSON.stringify(f0.p.bordas), baixo: bordaDe(corpo.blocos[i + 1]) === JSON.stringify(f0.p.bordas) } : null; /* v0.6.155: a caixa do Word junta os parágrafos com a mesma borda */
+    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, junta ? { ...b, junta } : b, E, undefined, imagem, f0, yRelDe));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
       const dentro = /<w15:repeatingSection\b|<w:docPartList\b/.test(b.bruto) ? paragrafosDoBloco(b.bruto) : (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || ''; /* v0.6.140: os itens da seção repetida */
@@ -247,9 +256,10 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
     caixa.appendChild(el);
+    if (b.tipo === 'p' && f.tabs && f.tabs.length) ajustarTabsDom(el, f); /* v0.6.155: as tabulações do parágrafo (com o texto já na caixa) */
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
     const linhas = linhasDe(doc, el, textos);
-    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas, antes: f.antes || 0, depois: f.depois || 0, marcadorLarg, refs: refsDeNotas(doc, el, linhas) };
+    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas, antes: f.antes || 0, depois: f.depois || 0, marcadorLarg, refs: refsDeNotas(doc, el, linhas), junta };
     if (chave) cache.set(chave, m);
     return m;
   }

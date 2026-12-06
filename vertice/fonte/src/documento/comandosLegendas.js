@@ -51,6 +51,7 @@ export function acoesLegendas({ ctx }) {
     const nums = L.numerosSeq(lista), marcas = new Map(indicadores().map((x) => [x.nome, x]));
     const tr = st.tr; let mudou = 0;
     for (const x of lista) {
+      if (/^<w:fldSimple\b[^>]*\bw:fldLock="(1|true|on)"/.test(x.bruto)) continue; /* v0.6.153: campo travado (Ctrl+F11) não muda, como no Word */
       const c = L.campoSimples(x.bruto); let novo = null;
       if (c.codigo === 'SEQ' && nums.has(x.chave)) novo = nums.get(x.chave);
       else if (c.codigo === 'REF' && marcas.has(c.args[0])) novo = marcas.get(c.args[0]).texto;

@@ -5,6 +5,8 @@ import { numeroNo } from './listasDoc.js';
 import { arvore, filho, filhos, em } from '../planilha/xlsx/xmlArvore.js';
 
 const tw = (v) => (v == null ? null : Number(v) / 20);
+/** v0.6.156: a cor do tema escurecida (themeShade) ou clareada (themeTint), como o Word */
+const tonalizar = (hex, sombra, luz) => { const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)); const s = sombra ? parseInt(sombra, 16) / 255 : 1, l = luz ? parseInt(luz, 16) / 255 : 1; return c.map((v) => Math.round(luz ? v + (255 - v) * (1 - l) : v * s).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 const liga = (no) => !!no && !(no.a.val === '0' || no.a.val === 'false' || no.a.val === 'none');
 
 /* fontes que o Word cita e as gêmeas de mesma medida que existem no Linux e no Android */
@@ -50,7 +52,44 @@ function aplicarP(o, pPr) {
   const jc = filho(pPr, 'jc'); if (jc) o.alin = jc.a.val;
   const np = filho(pPr, 'numPr');
   if (np) { const id = em(np, 'numId'), lv = em(np, 'ilvl'); if (id) o.numId = id.a.val; if (lv) o.nivel = Number(lv.a.val); }
+  /* v0.6.155 (0.7.7b): bordas e sombreamento do parágrafo, tabulações, direção, nível do tópico e letra capitular */
+  const bd = filho(pPr, 'pBdr');
+  if (bd) { const b = { ...(o.bordas || {}) }; for (const lado of ['top', 'left', 'bottom', 'right', 'between']) { const x = filho(bd, lado); if (x) { if (!x.a.val || /^(nil|none)$/.test(x.a.val)) delete b[lado]; else b[lado] = { val: x.a.val, sz: Number(x.a.sz || 4) / 8, espaco: Number(x.a.space || 0), cor: x.a.color && x.a.color !== 'auto' ? '#' + x.a.color : '', sombra: /^(1|true|on)$/.test(x.a.shadow || '') }; } } o.bordas = Object.keys(b).length ? b : null; }
+  const sh = filho(pPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^auto$/i.test(sh.a.fill) ? '#' + sh.a.fill : '';
+  const bi = filho(pPr, 'bidi'); if (bi) o.rtl = liga(bi);
+  const ol = filho(pPr, 'outlineLvl'); if (ol) o.nivelTopico = Number(ol.a.val);
+  for (const [k, n] of [['espelhar', 'mirrorIndents'], ['semNumLinha', 'suppressLineNumbers'], ['semHifen', 'suppressAutoHyphens']]) { const x = filho(pPr, n); if (x) o[k] = liga(x); }
+  const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : null;
+  const tb = filho(pPr, 'tabs');
+  if (tb) { let l = (o.tabs || []).slice(); for (const t of filhos(tb, 'tab')) { const pos = tw(t.a.pos); l = l.filter((x) => Math.abs(x.pos - pos) > 0.5); if (t.a.val !== 'clear') l.push({ pos, tipo: t.a.val || 'left', lider: t.a.leader || 'none' }); } o.tabs = l.sort((x, y) => x.pos - y.pos); }
   return o;
+}
+
+/** v0.6.155 (0.7.7b): o que o parágrafo tem além de recuo e espaço, em CSS (o mesmo na tela e na medida).
+    junta = { cima, baixo }: o parágrafo vizinho tem a mesma borda (o Word desenha uma caixa só); vao = o espaço de cima na tela */
+const TRACO = { single: 'solid', thick: 'solid', double: 'double', dotted: 'dotted', dashed: 'dashed', dashSmallGap: 'dashed', dotDash: 'dashed', dotDotDash: 'dotted', triple: 'double', thinThickSmallGap: 'double', thickThinSmallGap: 'double', wave: 'solid', threeDEmboss: 'ridge', threeDEngrave: 'groove', outset: 'outset', inset: 'inset' };
+export function cssParExtra(f, junta = null, vao = null) {
+  if (!f) return '';
+  let c = '';
+  const lado = (b) => `${Math.max(0.5, (b.val === 'double' || b.val === 'triple' ? Math.max(b.sz, 0.75) * 3 : b.sz)).toFixed(2)}pt ${TRACO[b.val] || 'solid'} ${b.cor || '#000'}`;
+  const bd = f.bordas;
+  if (bd) {
+    const cima = junta && junta.cima, baixo = junta && junta.baixo;
+    const t = cima ? bd.between : bd.top, b = baixo ? null : bd.bottom;
+    if (t) c += `border-top:${lado(t)};padding-top:${t.espaco + (cima && vao ? vao : 0)}pt;`; else if (cima && vao) c += `padding-top:${vao}pt;`;
+    if (cima && vao) c += 'margin-top:0;';
+    if (b) c += `border-bottom:${lado(b)};padding-bottom:${b.espaco}pt;`;
+    const esq = f.esq || 0, dir = f.dir || 0;
+    if (bd.left) c += `border-left:${lado(bd.left)};padding-left:${bd.left.espaco}pt;margin-left:${esq - bd.left.espaco - bd.left.sz}pt;`;
+    if (bd.right) c += `border-right:${lado(bd.right)};padding-right:${bd.right.espaco}pt;margin-right:${dir - bd.right.espaco - bd.right.sz}pt;`;
+    if ((bd.top && bd.top.sombra) || (bd.right && bd.right.sombra)) c += 'box-shadow:2.5pt 2.5pt 0 -0.5pt #000;';
+  }
+  if (f.sombreamento) c += `background-color:${f.sombreamento};`;
+  if (f.alin === 'distribute') c += 'text-align:justify;text-align-last:justify;';
+  if (f.rtl) c += 'direction:rtl;';
+  if (f.capitular) c += f.capitular.tipo === 'margin' ? `float:left;width:0;direction:rtl;text-align:right;white-space:nowrap;margin-left:-${f.capitular.espaco || 0}pt;padding:0;` : `float:left;margin-right:${f.capitular.espaco || 0}pt;padding-left:0;text-indent:0;`;
+  if (f.capitular && f.linha && f.linha.tipo === 'exata') c += `height:${f.linha.pt}pt;max-height:${f.linha.pt}pt;overflow:visible;margin-bottom:0;`; /* a letra ocupa só as linhas pedidas (o resto do parágrafo seguinte não contorna) */ /* na margem: largura zero e o texto escorre para a esquerda */
+  return c;
 }
 
 function aplicarR(o, rPr, tema) {
@@ -61,10 +100,46 @@ function aplicarR(o, rPr, tema) {
   for (const [k, n] of [['negrito', 'b'], ['italico', 'i'], ['caps', 'caps'], ['tachado', 'strike']]) { const x = filho(rPr, n); if (x) o[k] = liga(x); }
   const u = filho(rPr, 'u'); if (u) o.sublinhado = u.a.val && u.a.val !== 'none';
   const c = filho(rPr, 'color'); if (c && c.a.val) o.cor = c.a.val === 'auto' ? null : '#' + c.a.val; /* v0.6.105: "Automática" volta ao preto */
+  if (c && c.a.themeColor && tema && tema.cores) { const k = { text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2', dark1: 'dk1', light1: 'lt1', dark2: 'dk2', light2: 'lt2', hyperlink: 'hlink', followedHyperlink: 'folHlink' }[c.a.themeColor] || c.a.themeColor, base = tema.cores[k]; if (base) o.cor = '#' + tonalizar(base, c.a.themeShade, c.a.themeTint); } /* v0.6.156: a cor do tema (troca junto com Design › Cores) */
   const e = filho(rPr, 'spacing'); if (e) o.espaco = tw(e.a.val);
   const va = filho(rPr, 'vertAlign'); if (va) o.posicao = va.a.val === 'subscript' ? 'sub' : va.a.val === 'superscript' ? 'super' : null;
   const h = filho(rPr, 'highlight'); if (h) o.realce = h.a.val && h.a.val !== 'none' ? (REALCES[h.a.val] || null) : null;
+  /* v0.6.154 (0.7.7a): o resto da janela Fonte do Word (efeitos, sublinhado com estilo e cor, espaçamento, escala, posição, sombreamento e borda) */
+  for (const [k, n] of [['versalete', 'smallCaps'], ['tachadoDuplo', 'dstrike'], ['contorno', 'outline'], ['sombra', 'shadow'], ['relevo', 'emboss'], ['baixoRelevo', 'imprint'], ['oculto', 'vanish']]) { const x = filho(rPr, n); if (x) o[k] = liga(x); }
+  if (u) { o.uEstilo = u.a.val && u.a.val !== 'none' ? u.a.val : ''; o.uCor = u.a.color && u.a.color !== 'auto' ? '#' + u.a.color : ''; }
+  const w = filho(rPr, 'w'); if (w) o.escala = Number(w.a.val) || 100;
+  const ps = filho(rPr, 'position'); if (ps) o.elevar = Number(ps.a.val) / 2 || 0;
+  const k = filho(rPr, 'kern'); if (k) o.kern = Number(k.a.val) / 2 || 0;
+  const sh = filho(rPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^(auto|FFFFFF)$/i.test(sh.a.fill) ? '#' + sh.a.fill : (sh.a.val && /^pct/.test(sh.a.val) ? '#D9D9D9' : '');
+  const bd = filho(rPr, 'bdr'); if (bd) o.borda = !!bd.a.val && bd.a.val !== 'none' && bd.a.val !== 'nil';
+  const em = filho(rPr, 'em'); if (em) o.enfase = em.a.val && em.a.val !== 'none' ? em.a.val : '';
   return o;
+}
+
+/** v0.6.154 (0.7.7a): os efeitos da janela Fonte na tela (o mesmo na medida das folhas e na impressão). Só o que difere da base. */
+const ENFASE = { dot: 'filled dot', comma: 'filled sesame', circle: 'open circle', underDot: 'filled dot' };
+const ESTILO_U = { double: 'double', dotted: 'dotted', dottedHeavy: 'dotted', dash: 'dashed', dashedHeavy: 'dashed', dashLong: 'dashed', dotDash: 'dashed', dotDotDash: 'dotted', wave: 'wavy', wavyHeavy: 'wavy', wavyDouble: 'wavy' };
+export function cssEfeitos(r, base = {}) {
+  let c = '';
+  const dif = (k) => (r[k] || '') !== (base[k] || '');
+  if (dif('versalete')) c += `font-variant:${r.versalete ? 'small-caps' : 'normal'};`;
+  if (['uEstilo', 'uCor', 'tachadoDuplo', 'sublinhado', 'tachado'].some(dif) && (r.uEstilo && r.uEstilo !== 'single' || r.uCor || r.tachadoDuplo)) {
+    const linhas = [r.sublinhado && 'underline', (r.tachado || r.tachadoDuplo) && 'line-through'].filter(Boolean).join(' ') || 'none';
+    c += `text-decoration-line:${linhas};text-decoration-style:${r.tachadoDuplo && !r.sublinhado ? 'double' : ESTILO_U[r.uEstilo] || 'solid'};text-decoration-color:${r.uCor || 'currentColor'};${/Heavy|thick/.test(r.uEstilo || '') ? 'text-decoration-thickness:2px;' : ''}`;
+  }
+  const sombras = [];
+  if (r.sombra) sombras.push('1px 1px 1.5px rgba(0,0,0,.45)');
+  if (r.relevo) sombras.push('-1px -1px 0 #fff', '1px 1px 0 #8a8a8a');
+  if (r.baixoRelevo) sombras.push('1px 1px 0 #fff', '-1px -1px 0 #8a8a8a');
+  if (['sombra', 'relevo', 'baixoRelevo'].some(dif)) c += `text-shadow:${sombras.join(',') || 'none'};`;
+  if (dif('contorno') || dif('relevo') || dif('baixoRelevo')) c += r.contorno ? `-webkit-text-stroke:.6px ${r.cor || '#000'};color:#fff;` : r.relevo || r.baixoRelevo ? 'color:#e8e8e8;-webkit-text-stroke:0;' : '-webkit-text-stroke:0;';
+  if (dif('oculto')) c += r.oculto ? 'display:var(--dc-oculto,none);text-decoration:underline dotted;' : 'display:inline;';
+  if (dif('espaco') || dif('escala')) { const e = (r.espaco || 0) + ((r.escala || 100) - 100) / 100 * 0.45 * (r.pt || 11); c += `letter-spacing:${Math.round(e * 100) / 100}pt;`; }
+  if (dif('elevar') && !r.posicao) c += `vertical-align:${r.elevar || 0}pt;`;
+  if (dif('sombreamento') && !r.realce) c += `background-color:${r.sombreamento || 'transparent'};`;
+  if (dif('borda')) c += r.borda ? 'outline:.75px solid currentColor;outline-offset:0;' : 'outline:none;';
+  if (dif('enfase')) c += r.enfase ? `-webkit-text-emphasis:${ENFASE[r.enfase] || 'filled dot'};text-emphasis:${ENFASE[r.enfase] || 'filled dot'};${r.enfase === 'underDot' ? 'text-emphasis-position:under right;' : ''}` : 'text-emphasis:none;-webkit-text-emphasis:none;';
+  return c;
 }
 
 /* v0.6.112: numeroNo mudou para listasDoc.js (as janelas de listas mostram a prévia sem carregar o editor) */
@@ -74,6 +149,7 @@ const marca = (t) => { const c = t ? t.codePointAt(0) : 0; if (!c || (c >= 0xf00
 
 export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
   const fontesTema = { maior: (/<a:majorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri', menor: (/<a:minorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri' };
+  fontesTema.cores = Object.fromEntries(['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'].map((k) => [k, (new RegExp(`<a:${k}>\\s*<a:(?:srgbClr val|sysClr[^>]*lastClr)="([0-9A-Fa-f]{6})"`).exec(tema || '') || [])[1]]).filter((x) => x[1])); /* v0.6.156 */
   const raiz = estilos ? arvore(estilos) : null;
   const pad = em(raiz, 'docDefaults');
   const base = { p: aplicarP({ antes: 0, depois: 0, linha: { tipo: 'auto', mult: 1 }, esq: 0, dir: 0, primeira: 0 }, em(pad, 'pPrDefault/pPr')), r: aplicarR({ fonte: fontesTema.menor, pt: 10, negrito: false, italico: false }, em(pad, 'rPrDefault/rPr'), fontesTema) };
@@ -91,6 +167,12 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
     }
     cache.set(id, r);
     return r;
+  }
+  /** v0.6.156 (0.7.7c): o estilo de caractere, do estilo-base até ele, por cima do formato do parágrafo */
+  function estiloDeCaractere(id, o, visto = new Set()) {
+    const st = porId.get(id); if (!st || visto.has(id) || st.a.type !== 'character') return o;
+    visto.add(id); const b = em(st, 'basedOn');
+    return aplicarR(b ? estiloDeCaractere(b.a.val, o, visto) : o, filho(st, 'rPr'), fontesTema);
   }
   /* numeração: numId → níveis do abstractNum */
   const nraiz = numeracao ? arvore(numeracao) : null;
@@ -174,11 +256,29 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
       if (foto) { contadores.clear(); for (const [a, b] of foto) contadores.set(a, [...b]); }
       try { return f(); } finally { contadores.clear(); for (const [a, b] of salvo) contadores.set(a, b); }
     },
-    trecho: (base, rPrXml) => aplicarR({ ...base }, rPrXml ? arvore(rPrXml) : null, fontesTema),
+    trecho: (base, rPrXml) => { const t = rPrXml ? arvore(rPrXml) : null, rs = t && filho(t, 'rStyle'); return aplicarR(rs ? estiloDeCaractere(rs.a.val, { ...base }) : { ...base }, t, fontesTema); }, /* v0.6.156: o estilo de caractere (w:rStyle) vem antes do que está no trecho */
   };
 }
 
 /** Página do sectPr (XML): tamanho, margens e distâncias do cabeçalho e do rodapé, em pt. */
+/** v0.6.156: o w:pgBorders: { de: 'page'|'text', lados: { top: { val, sz, espaco, cor } ... } } ou null */
+function bordasDaPagina(pb) {
+  if (!pb) return null;
+  const lados = {};
+  for (const k of ['top', 'left', 'bottom', 'right']) { const x = filho(pb, k); if (x && x.a.val && !/^(nil|none)$/.test(x.a.val)) lados[k] = { val: x.a.val, sz: Number(x.a.sz || 4) / 8, espaco: Number(x.a.space || 0), cor: x.a.color && x.a.color !== 'auto' ? '#' + x.a.color : '', sombra: /^(1|true|on)$/.test(x.a.shadow || '') }; }
+  return Object.keys(lados).length ? { de: pb.a.offsetFrom === 'text' ? 'text' : 'page', lados } : null;
+}
+/** v0.6.156: a moldura da folha (a borda da página), para a tela e a impressão */
+export function molduraDaFolha(doc, pag) {
+  const b = pag && pag.bordas; if (!b) return null;
+  const TR = { single: 'solid', thick: 'solid', double: 'double', dotted: 'dotted', dashed: 'dashed', dotDash: 'dashed', triple: 'double', threeDEmboss: 'ridge', threeDEngrave: 'groove' };
+  const d = doc.createElement('div'); d.className = 'dc-moldura';
+  const lado = (x) => `${Math.max(0.5, x.val === 'double' || x.val === 'triple' ? Math.max(x.sz, 0.75) * 3 : x.sz)}pt ${TR[x.val] || 'solid'} ${x.cor || '#000'}`;
+  const L = b.lados, off = (k, m) => (b.de === 'text' ? Math.max(0, m - (L[k] ? L[k].espaco + L[k].sz : 0)) : (L[k] ? L[k].espaco : 0));
+  d.style.cssText = `position:absolute;pointer-events:none;box-sizing:border-box;top:${off('top', pag.cima)}pt;bottom:${off('bottom', pag.baixo)}pt;left:${off('left', pag.esq)}pt;right:${off('right', pag.dir)}pt;`
+    + ['top', 'left', 'bottom', 'right'].map((k) => (L[k] ? `border-${k}:${lado(L[k])};` : '')).join('') + (Object.values(L).some((x) => x.sombra) ? 'box-shadow:3pt 3pt 0 -0.5pt #000;' : '');
+  return d;
+}
 export function lerPagina(sectPrXml) {
   const s = arvore(sectPrXml || '<w:sectPr/>');
   const sz = filho(s, 'pgSz'), mg = filho(s, 'pgMar');
@@ -186,5 +286,6 @@ export function lerPagina(sectPrXml) {
     largura: tw(sz?.a.w) ?? 595.3, altura: tw(sz?.a.h) ?? 841.9,
     cima: tw(mg?.a.top) ?? 72, baixo: tw(mg?.a.bottom) ?? 72, esq: tw(mg?.a.left) ?? 72, dir: tw(mg?.a.right) ?? 72,
     cab: tw(mg?.a.header) ?? 36, rod: tw(mg?.a.footer) ?? 36,
+    bordas: bordasDaPagina(filho(s, 'pgBorders')), /* v0.6.156: Design › Bordas da Página */
   };
 }

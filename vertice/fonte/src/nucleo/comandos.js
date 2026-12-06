@@ -23,6 +23,10 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6155 = 'v0.6.155'; /* 0.7.7b: Parágrafo (Bordas, Sombreamento, Tabulações, Classificar) e Letra Capitular */
+const V6154 = 'v0.6.154'; /* 0.7.7a: janela Fonte e Área de Transferência */
+const V6153 = 'v0.6.153'; /* 0.7.6e: códigos de campo e Índice de Autoridades */
 const V6152 = 'v0.6.152'; /* 0.7.6d: Índice remissivo, Campos, Fórmula e Partes Rápidas */
 const V6151 = 'v0.6.151'; /* 0.7.6c: Citações e Bibliografia (ABNT, APA, Vancouver) */
 const V6150 = 'v0.6.150'; /* 0.7.6b: Legendas, Índice de Ilustrações, Indicador e Referência Cruzada */
@@ -87,7 +91,7 @@ export const COMANDOS = [
   C('editar.colar', 'Colar', 'colar', { sin: ['ctrl v'], atalho: 'Ctrl+V', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),
-  C('editar.pincel', 'Pincel de formatação', 'pincel', { sin: ['copiar formato', 'copiar cor'], chega: porModulo(V4, V7, null), acao: 'quadro.editar' }),
+  C('editar.pincel', 'Pincel de Formatação', 'pincel', { sin: ['copiar formato', 'copiar cor', 'pincel'], chega: porModulo(V4, V6154, null), /* v0.6.154: e no Documento (era v0.7.0 no plano) */ acao: 'quadro.editar' }),
   C('editar.localizar', 'Localizar e substituir', 'busca', { sin: ['procurar', 'achar', 'substituir'], chega: porModulo(V4, V607, null) }),
   C('editar.comentar', 'Comentário', 'comentario', { sin: ['comentar', 'nota', 'observação', 'novo comentário'], chega: porModulo(V51, V6144, null), acao: 'quadro.editar' }), /* v0.6.144: no Documento, Novo Comentário */
   C('revisao.comentarios', 'Comentários da aba', 'comentario', { sin: ['ver comentários', 'lista de notas', 'anotações'], chega: V51, mods: ['planilha'] }),
@@ -462,6 +466,55 @@ export const COMANDOS = [
   C('partes.autotexto', 'AutoTexto', 'n:partesRapidas', { sin: ['autotexto', 'texto automático'], chega: V6152, mods: ['docx'] }),
   C('partes.salvarSelecao', 'Salvar Seleção na Galeria de Partes Rápidas', 'n:partesRapidas', { sin: ['guardar trecho', 'salvar bloco'], chega: V6152, mods: ['docx'] }),
   C('inserir.textoArquivo', 'Texto de Arquivo', 'n:textoArquivo', { sin: ['inserir arquivo', 'juntar documento', 'texto de outro arquivo'], chega: V6152, mods: ['docx'] }),
+  C('estilos.rapido', 'Estilo da Galeria', 'n:estilosDoc', { sin: ['citação', 'ênfase', 'forte', 'subtítulo', 'sem espaçamento', 'título do livro', 'referência intensa'], chega: V6156, mods: ['docx'] }),
+  C('design.cores', 'Cores do Tema', 'n:coresTema', { sin: ['paleta do documento', 'cores do office'], chega: V6156, mods: ['docx'] }),
+  C('design.fontes', 'Fontes do Tema', 'n:fontesTema', { sin: ['fonte dos títulos', 'fonte do corpo'], chega: V6156, mods: ['docx'] }),
+  C('design.conjunto', 'Conjunto de Estilos', 'n:conjuntoEstilos', { sin: ['jeito dos títulos', 'estilo dos títulos'], chega: V6156, mods: ['docx'] }),
+  C('design.espacamento', 'Espaçamento entre Parágrafos', 'n:espacoPar', { sin: ['espaço entre parágrafos', 'compacto', 'duplo', 'relaxado'], chega: V6156, mods: ['docx'] }),
+  C('estilos.painel', 'Painel de Estilos', 'n:estilosDoc', { sin: ['Ctrl+Alt+Shift+S', 'lista de estilos', 'estilos do documento'], chega: V6156, mods: ['docx'] }),
+  C('estilos.novo', 'Criar um Estilo', 'n:novoEstilo', { sin: ['novo estilo', 'estilo próprio'], chega: V6156, mods: ['docx'] }),
+  C('estilos.modificar', 'Modificar Estilo', 'n:novoEstilo', { sin: ['mudar estilo', 'editar estilo'], chega: V6156, mods: ['docx'] }),
+  C('estilos.atualizar', 'Atualizar Estilo para Corresponder à Seleção', 'n:atualizarEstilo', { sin: ['atualizar estilo', 'estilo igual à seleção'], chega: V6156, mods: ['docx'] }),
+  C('estilos.gerenciar', 'Gerenciar Estilos', 'n:gerenciarEstilos', { sin: ['excluir estilo', 'organizar estilos'], chega: V6156, mods: ['docx'] }),
+  C('estilos.aplicarJanela', 'Aplicar Estilos', 'n:estilosDoc', { sin: ['Ctrl+Shift+S', 'escolher estilo pelo nome'], chega: V6156, mods: ['docx'] }),
+  C('design.padrao', 'Definir como Padrão', 'n:definirPadrao', { sin: ['padrão dos documentos novos', 'salvar estilo padrão'], chega: V6156, mods: ['docx'] }),
+  C('design.bordasPagina', 'Bordas da Página', 'n:bordasPagina', { sin: ['moldura da página', 'borda da folha', 'contorno da página'], chega: V6156, mods: ['docx'] }),
+  C('design.tema', 'Temas', 'n:temasDoc', { sin: ['tema', 'tema do office', 'cores e fontes'], chega: V6156, mods: ['docx'] }),
+  C('design.corPagina', 'Cor da Página', 'n:corPagina', { sin: ['fundo da página', 'cor de fundo da folha'], chega: V6156, mods: ['docx'] }),
+  C('paragrafo.borda', 'Bordas', 'n:bordaInfPar', { sin: ['borda do parágrafo', 'linha embaixo', 'caixa em volta do parágrafo', 'borda inferior'], chega: V6155, mods: ['docx'] }),
+  C('paragrafo.linhaHorizontal', 'Linha Horizontal', 'n:linhaHorizontal', { sin: ['linha separadora', 'traço horizontal', 'risco'], chega: V6155, mods: ['docx'] }),
+  C('paragrafo.sombreamento', 'Sombreamento', 'n:sombreamentoPar', { sin: ['fundo do parágrafo', 'cor de fundo', 'sombrear parágrafo'], chega: V6155, mods: ['docx'] }),
+  C('paragrafo.bordasSombreamento', 'Bordas e Sombreamento', 'n:bordasSombreamento', { sin: ['janela de bordas', 'caixa', 'sombra na borda'], chega: V6155, mods: ['docx'] }),
+  C('paragrafo.tabulacoes', 'Tabulação', 'n:tabulacoes', { sin: ['tabulações', 'paradas de tabulação', 'tab', 'pontinhos até o número', 'alinhar à direita com tab'], chega: V6155, mods: ['docx'] }),
+  C('formatar.classificarTexto', 'Classificar', 'n:classificarTexto', { sin: ['ordem alfabética', 'ordenar parágrafos', 'ordenar lista', 'A a Z'], chega: V6155, mods: ['docx'] }),
+  C('formatar.distribuido', 'Distribuído', 'n:distribuido', { sin: ['Ctrl+Shift+J', 'justificar tudo', 'distribuir letras'], chega: V6155, mods: ['docx'] }),
+  C('formatar.rtl', 'Texto da Direita para a Esquerda', 'n:rtl', { sin: ['árabe', 'hebraico', 'direita para a esquerda'], chega: V6155, mods: ['docx'] }),
+  C('formatar.ltr', 'Texto da Esquerda para a Direita', 'n:ltr', { sin: ['esquerda para a direita'], chega: V6155, mods: ['docx'] }),
+  C('inserir.capitular', 'Letra Capitular', 'n:capitular', { sin: ['capitular', 'letra grande no começo', 'drop cap', 'capitulo'], chega: V6155, mods: ['docx'] }),
+  C('inserir.opcoesCapitular', 'Opções de Letra Capitular', 'n:capitular', { sin: ['letra capitular na margem', 'linhas da capitular'], chega: V6155, mods: ['docx'] }),
+  C('formatar.janelaFonte', 'Fonte', 'n:janelaFonte', { sin: ['Ctrl+D', 'janela fonte', 'opções de fonte', 'versalete', 'sublinhado duplo', 'tachado duplo', 'espaçamento entre caracteres', 'oculto', 'escala do caractere'], chega: V6154, mods: ['docx'] }),
+  C('formatar.contorno', 'Contorno', 'n:efeitoContorno', { sin: ['letra vazada', 'contorno do texto', 'outline'], chega: V6154, mods: ['docx'] }),
+  C('formatar.sombra', 'Sombra', 'n:efeitoSombra', { sin: ['sombra no texto', 'shadow'], chega: V6154, mods: ['docx'] }),
+  C('formatar.relevo', 'Relevo', 'n:efeitoRelevo', { sin: ['alto relevo', 'emboss'], chega: V6154, mods: ['docx'] }),
+  C('formatar.baixoRelevo', 'Baixo-relevo', 'n:efeitoBaixo', { sin: ['entalhado', 'imprint', 'engrave'], chega: V6154, mods: ['docx'] }),
+  C('formatar.bordaCaractere', 'Borda do Caractere', 'n:bordaCaractere', { sin: ['caixa em volta da letra', 'borda na palavra'], chega: V6154, mods: ['docx'] }),
+  C('formatar.sombreamentoCaractere', 'Sombreamento do Caractere', 'n:sombreamentoCar', { sin: ['fundo cinza na palavra', 'sombrear texto'], chega: V6154, mods: ['docx'] }),
+  C('editar.colarEspecial', 'Colar Especial', 'colar', { sin: ['Ctrl+Alt+V', 'colar como', 'colar html', 'colar imagem'], chega: V6154, mods: ['docx'], acao: 'planilha.editar' }),
+  C('editar.colarMesclar', 'Mesclar Formatação', 'colar', { sin: ['colar com a letra daqui', 'colar mesclando'], chega: V6154, mods: ['docx'], acao: 'planilha.editar' }),
+  C('editar.painelTransferencia', 'Área de Transferência', 'n:areaTransf', { sin: ['itens copiados', 'histórico de copiar', 'painel de copiados'], chega: V6154, mods: ['docx'] }),
+  C('formatar.copiarFormato', 'Copiar Formatação', 'pincel', { sin: ['Ctrl+Shift+C'], chega: V6154, mods: ['docx'] }),
+  C('formatar.colarFormato', 'Colar Formatação', 'pincel', { sin: ['Ctrl+Shift+V'], chega: V6154, mods: ['docx'], acao: 'planilha.editar' }),
+  C('campos.alternarTodos', 'Alternar Códigos de Campo', 'n:codigoCampo', { sin: ['Alt+F9', 'mostrar códigos de campo', 'ver código do campo', 'código de campo'], chega: V6153, mods: ['docx'] }),
+  C('campos.alternar', 'Alternar Código deste Campo', 'n:codigoCampo', { sin: ['Shift+F9', 'código do campo do cursor'], chega: V6153, mods: ['docx'] }),
+  C('campos.editar', 'Editar Campo', 'n:campoWord', { sin: ['editar código do campo', 'trocar código do campo'], chega: V6153, mods: ['docx'] }),
+  C('campos.desvincular', 'Desvincular Campos', 'n:desvincularCampo', { sin: ['Ctrl+Shift+F9', 'campo vira texto', 'tirar campo', 'converter campo em texto'], chega: V6153, mods: ['docx'] }),
+  C('campos.travar', 'Bloquear Campos', 'n:travarCampo', { sin: ['Ctrl+F11', 'travar campo', 'campo não atualiza'], chega: V6153, mods: ['docx'] }),
+  C('campos.destravar', 'Desbloquear Campos', 'n:destravarCampo', { sin: ['Ctrl+Shift+F11', 'destravar campo'], chega: V6153, mods: ['docx'] }),
+  C('campos.proximo', 'Próximo Campo', 'n:proximoCampo', { sin: ['F11', 'ir ao próximo campo'], chega: V6153, mods: ['docx'] }),
+  C('campos.anterior', 'Campo Anterior', 'n:campoAnterior', { sin: ['Shift+F11', 'ir ao campo anterior'], chega: V6153, mods: ['docx'] }),
+  C('referencias.marcarCitacao', 'Marcar Citação', 'n:marcarCitacao', { sin: ['índice de autoridades', 'citar lei', 'citação jurídica', 'marcar lei'], chega: V6153, mods: ['docx'] }),
+  C('referencias.indiceAutoridades', 'Inserir Índice de Autoridades', 'n:indiceAutoridades', { sin: ['índice de autoridades', 'lista de leis', 'tabela de autoridades', 'table of authorities'], chega: V6153, mods: ['docx'] }),
+  C('referencias.atualizarAutoridades', 'Atualizar Índice de Autoridades', 'n:atualizarSumario', { sin: ['atualizar índice de autoridades'], chega: V6153, mods: ['docx'] }),
   C('inserir.indicador', 'Indicador', 'n:indicador', { sin: ['marcador', 'bookmark', 'âncora', 'ir para lugar'], chega: V6150, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),
 

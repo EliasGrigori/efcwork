@@ -3,7 +3,7 @@
    (fechado, com o XML original num atributo), e o formato de cada trecho vai numa marca com o rPr original. */
 import { Schema } from 'prosemirror-model';
 import { juntar } from './docx/lerDocx.js';
-import { familiaCss, POSICAO_K, lhTrechoCss } from './estilos.js';
+import { familiaCss, POSICAO_K, lhTrechoCss, cssEfeitos } from './estilos.js';
 import { textoVisivel } from './docx/xmlBruto.js';
 import { tabelaParaPm, tabelaDePm, gradeDe } from './tabelaPm.js';
 import { corDoAutor } from './revisaoModo.js';
@@ -74,8 +74,9 @@ export function cssDoTrecho(r, base) {
   if (r.posicao) c += `vertical-align:${r.posicao};`;
   if (r.realce) c += `background-color:${r.realce};`;
   if (razaoLinha && (r.fonte !== base.fonte || r.pt !== base.pt)) c += `line-height:${lhTrechoCss(razaoLinha(r.fonte))};`;
-  return c;
+  return c + cssEfeitos(r, base);
 }
+
 
 /** modelo do .docx → documento do ProseMirror (E: os estilos do arquivo, para o estilo de tela de cada trecho) */
 export function paraPm(corpo, s = esquema, E = null) {
