@@ -240,22 +240,22 @@ W238;Referências;Notas de Rodapé;Inserir nota de fim;Insert Endnote;references
 W239;Referências;Notas de Rodapé;Próxima nota;Next Footnote;references.nextFootnote;P2;v0.7.6;funciona (não publicada);v0.6.148: Notas de Rodapé e Sumário;;
 W240;Referências;Notas de Rodapé;Mostrar notas;Show Notes;references.notes;P2;v0.7.6;funciona (não publicada);v0.6.148: Notas de Rodapé e Sumário;;
 W241;Referências;Notas de Rodapé;Opções de notas;Footnote Options;references.noteOptions;P2;v0.7.6;funciona (não publicada);v0.6.148: Notas de Rodapé e Sumário;;
-W242;Referências;Pesquisa;Pesquisador;Researcher;references.researcher;fora;fora;falta;;;
-W243;Referências;Citações e Bibliografia;Inserir citação;Insert Citation;references.citation;P2;v0.7.6;falta;;;
-W244;Referências;Citações e Bibliografia;Gerenciar fontes;Manage Sources;references.sources;P2;v0.7.6;falta;;;
-W245;Referências;Citações e Bibliografia;Estilo;Style;references.citationStyle;P2;v0.7.6;falta;;;
-W246;Referências;Citações e Bibliografia;Bibliografia;Bibliography;references.bibliography;P2;v0.7.6;falta;;;
-W247;Referências;Legendas;Inserir legenda;Insert Caption;references.caption;P2;v0.7.6;falta;;;
-W248;Referências;Legendas;Inserir índice de ilustrações;Insert Table of Figures;references.tableOfFigures;P2;v0.7.6;falta;;;
-W249;Referências;Legendas;Atualizar índice de ilustrações;Update Table of Figures;references.updateFigures;P2;v0.7.6;falta;;;
-W250;Referências;Legendas;Referência cruzada;Cross-reference;insert.crossReference;P2;v0.7.6;falta;;;W158
-W251;Referências;Índice;Marcar entrada;Mark Entry;references.markEntry;P2;v0.7.6;falta;;;
-W252;Referências;Índice;Inserir índice;Insert Index;references.index;P2;v0.7.6;falta;;;
-W253;Referências;Índice;Atualizar índice remissivo;Update Index;references.updateIndex;P2;v0.7.6;falta;;;
+W242;Referências;Pesquisa;Pesquisador;Researcher;references.researcher;fora;fora;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W243;Referências;Citações e Bibliografia;Inserir citação;Insert Citation;references.citation;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W244;Referências;Citações e Bibliografia;Gerenciar fontes;Manage Sources;references.sources;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W245;Referências;Citações e Bibliografia;Estilo;Style;references.citationStyle;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W246;Referências;Citações e Bibliografia;Bibliografia;Bibliography;references.bibliography;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W247;Referências;Legendas;Inserir legenda;Insert Caption;references.caption;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W248;Referências;Legendas;Inserir índice de ilustrações;Insert Table of Figures;references.tableOfFigures;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W249;Referências;Legendas;Atualizar índice de ilustrações;Update Table of Figures;references.updateFigures;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W250;Referências;Legendas;Referência cruzada;Cross-reference;insert.crossReference;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;W158
+W251;Referências;Índice;Marcar entrada;Mark Entry;references.markEntry;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W252;Referências;Índice;Inserir índice;Insert Index;references.index;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
+W253;Referências;Índice;Atualizar índice remissivo;Update Index;references.updateIndex;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
 W254;Referências;Índice de Autoridades;Marcar citação;Mark Citation;references.markCitation;P2;v0.7.6;falta;;;
 W255;Referências;Índice de Autoridades;Inserir índice de autoridades;Insert Table of Authorities;references.tableOfAuthorities;P2;v0.7.6;falta;;;
 W256;Referências;Índice de Autoridades;Atualizar índice;Update Table;references.updateAuthorities;P2;v0.7.6;falta;;;
-W257;Referências;Campos;Atualizar campos;Update Fields;references.updateFields;P2;v0.7.6;falta;;;
+W257;Referências;Campos;Atualizar campos;Update Fields;references.updateFields;P2;v0.7.6;funciona (não publicada);v0.6.150 a v0.6.152 (lote 0.7.6);;
 W258;Correspondências;Criar;Envelopes;Envelopes;mailings.envelopes;P3;v0.7.9;falta;;;
 W259;Correspondências;Criar;Etiquetas;Labels;mailings.labels;P3;v0.7.9;falta;;etiquetas da ponte (ponte/etiquetas.js);
 W260;Correspondências;Iniciar Mala Direta;Iniciar mala direta;Start Mail Merge;mailings.start;P3;v0.7.9;falta;;;
