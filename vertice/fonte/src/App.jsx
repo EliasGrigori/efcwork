@@ -549,7 +549,7 @@ export function App() {
       case 'arquivo.renomear': if (atual) perguntarNome(atual.arquivo.ficha); return;
       case 'arquivo.lixeira': if (atual) mandarLixeira(atual.arquivo.ficha); return;
       case 'arquivo.interno': if (atual) ponteRef.current.setJanela({ ficha: atual.arquivo.ficha }); return;
-      case 'arquivo.camposCwork': if (atual && atual.arquivo.ficha.tipo === 'planilha') setCamposAbertos((v) => !v); return;
+      case 'arquivo.camposCwork': if (atual && atual.arquivo.ficha.tipo === 'planilha') setCamposAbertos((v) => !v); else if (editorRef.current && editorRef.current.trata) editorRef.current.trata(id); return; /* v0.6.149: no Word, o painel do Documento */
       case 'editar.desfazer': desfazerOuRefazer(false); return;
       case 'editar.refazer': desfazerOuRefazer(true); return;
       case 'editar.historico': case 'arquivo.versoes': setLinhaTempo(true); return;

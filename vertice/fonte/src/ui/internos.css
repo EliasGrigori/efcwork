@@ -92,3 +92,5 @@
 
 /* v0.6.86 (regra do Elias de 11/11: lado a lado, mesma linha, altura e largura): no celular, os botões da pergunta e da janela do documento interno dividem a linha por igual */
 .app.cel .pergunta .janela-r > .btn, .app.cel .int-janela .janela-r > .btn { flex: 1 1 0; min-width: 0; }
+/* v0.6.149: a cópia preenchida do Word na tela do pedido (o Documento de sempre, numa área com altura) */
+.pd-word { position: relative; height: calc(100dvh - 190px); min-height: 360px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }

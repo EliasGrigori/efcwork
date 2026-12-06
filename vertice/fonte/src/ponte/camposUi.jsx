@@ -1,6 +1,6 @@
 /* Vértice Docs — Ponte 2 (v0.6.17): o painel "Campos do Cwork" (marcar, em cada célula, o dado que o EFCwork preenche)
    e a tela do pedido de impressão (prévia da cópia preenchida, Imprimir, Baixar PDF e a resposta ao EFCwork). */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Icone } from '../ui/comum.jsx';
 import { textoFaixa } from '../planilha/ref.js';
 import { refAbsoluta } from '../planilha/operacoes.js';
@@ -15,6 +15,7 @@ import { guardarFolha } from './rascunhoPedido.js';
 import { irPara } from '../ui/comum.jsx';
 import { CAMPOS_ETIQUETA, camposDaEtiqueta, nomeEtiqueta } from './etiquetas.js';
 import { avisarCwork } from '../nucleo/emCwork.js';
+const PedidoWord = lazy(() => import('../documento/pedidoWord.jsx').then((m) => ({ default: m.PedidoWord }))); /* v0.6.149: o Word que o Cwork pediu */
 
 export { TelaEtiquetas } from './etiquetasUi.jsx'; /* v0.6.78 (etapa 3) */
 
@@ -110,6 +111,14 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
         const item = local || await pegar(pid);
         if (!item || (!local && item.tipo !== 'pedido')) { if (vivo) { setT({ detalhe: 'Este pedido do Cwork não está mais na caixa deste aparelho.' }); setFase('erro'); } return; }
         const arquivo = await banco.abrir(item.docId);
+        if (arquivo && arquivo.ficha.tipo === 'docx' && arquivo.ficha.status !== 'lixeira') { /* v0.6.149: o Word com Campos do Cwork */
+          const [M, C] = await Promise.all([import('../documento/camposDocx.js'), import('../documento/conteudo.js')]);
+          const c = C.ehDocumentoNovo(arquivo.conteudo) ? arquivo.conteudo : null;
+          const r = c ? M.documentoDoPedido(item, c, (lerEstado()[item.docId] || {}).rev) : { erro: 'sem-documento', detalhe: 'Este documento é de uma versão antiga do Vértice: abra-o uma vez no Vértice e peça de novo.' };
+          if (r.erro && !local) { await responder(item, { ok: false, erro: r.erro }); await apagar(item.pid); }
+          if (vivo) { setT({ item, nome: arquivo.ficha.nome, ficha: arquivo.ficha, word: true, paginas: [], ...r }); setFase(r.erro ? 'erro' : 'pronto'); }
+          return;
+        }
         const r = paginasDoPedido(item, arquivo, (lerEstado()[item.docId] || {}).rev);
         if (r.erro && !local) { await responder(item, { ok: false, erro: r.erro }); await apagar(item.pid); }
         if (vivo) { setT({ item, nome: arquivo ? arquivo.ficha.nome : '', ...r }); setFase(r.erro ? 'erro' : 'pronto'); }
@@ -118,9 +127,17 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
     return () => { vivo = false; };
   }, [pid, local, banco]);
   const ocupado = useRef(false); /* v0.6.84 (revisor): o PDF da resposta demora um pouco; um segundo toque não imprime de novo */
+  const edWord = useRef(null), [pgWord, setPgWord] = useState(0);
   const concluir = async (como) => {
     if (ocupado.current) return; ocupado.current = true;
     try {
+      if (t.word) { /* v0.6.149: o Word sai pelas folhas da tela; o PDF pela janela de imprimir (a resposta vai sem o PDF) */
+        if (!edWord.current) return;
+        if (como === 'word') { edWord.current.trata('arquivo.exportarWord'); return; }
+        edWord.current.trata(como === 'pdf' ? 'arquivo.exportarPDF' : 'arquivo.imprimir');
+        if (!local) { await responder(t.item, { ok: true, paginas: pgWord || 1, como }); await apagar(t.item.pid); }
+        setFase('feito'); return;
+      }
       let bytes = null;
       if (como === 'pdf') { bytes = pdfDasPaginas(t.paginas, { titulo: t.nome, imagens: await imagensDasPaginas(t.paginas) }); baixarBytes(bytes, `${String(t.nome || 'ficha').replace(/[\\/:*?"<>|]/g, '_')} - preenchido.pdf`); }
       else await imprimirPaginas(t.paginas, t.nome);
@@ -130,16 +147,17 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
     } catch (e) { avisar('Não deu para ' + (como === 'pdf' ? 'gerar o PDF: ' : 'imprimir: ') + (e.message || e), { ic: 'aviso', longo: true }); }
     finally { ocupado.current = false; }
   };
-  useEffect(() => { if (t.nome) avisarCwork({ tipo: 'arquivo', nome: t.nome, tipoArquivo: 'planilha' }); }, [t.nome]); /* v0.6.76: a aba do Cwork mostra o nome */
+  useEffect(() => { if (t.nome) avisarCwork({ tipo: 'arquivo', nome: t.nome, tipoArquivo: t.word ? 'docx' : 'planilha' }); }, [t.nome]); /* v0.6.76: a aba do Cwork mostra o nome */
   const n = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
   return (
     <div className="pagina pedido" data-pedido={fase}>
       <div className="pd-cab">
         <div>
           <h2 className="pg-tit">{local ? 'Preencher e imprimir' : 'Pedido do Cwork'}</h2>
-          <p className="pd-sub">{fase === 'lendo' ? 'Montando a cópia preenchida…' : t.nome || 'Documento'}{fase === 'pronto' || fase === 'feito' ? ` · ${n(t.folhas, 'folha', 'folhas')} · ${n(t.paginas.length, 'página', 'páginas')}` : ''}</p>
+          <p className="pd-sub">{fase === 'lendo' ? 'Montando a cópia preenchida…' : t.nome || 'Documento'}{fase === 'pronto' || fase === 'feito' ? ` · ${n(t.folhas, 'folha', 'folhas')}${t.word ? (pgWord ? ` · ${n(pgWord, 'página', 'páginas')}` : '') : ` · ${n(t.paginas.length, 'página', 'páginas')}`}` : ''}</p>
         </div>
         <div className="pd-acoes">
+          {(fase === 'pronto' || fase === 'feito') && t.word && <button type="button" className="btn sm" data-pedido-word-baixar onClick={() => concluir('word')}><Icone n="n:baixar" />Baixar Word</button>}
           {fase === 'pronto' && (t.conteudos || []).length === 1 && <button type="button" className="btn sm" data-pedido-escrever="0" onClick={() => { guardarFolha(t.item.docId, { ...t.conteudos[0], pedido: local ? null : t.item, umaFolha: true }); irPara('documento/' + t.item.docId); }}><Icone n="renomear" />Escrever</button>}
           {fase === 'pronto' && <button type="button" className="btn sm" data-pedido-pdf onClick={() => concluir('pdf')}><Icone n="pdf" />Baixar PDF</button>}
           {fase === 'pronto' && <button type="button" className="btn sm primary" data-pedido-imprimir onClick={() => concluir('imprimir')}><Icone n="imprimir" />Imprimir</button>}
@@ -148,7 +166,8 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
       </div>
       {fase === 'erro' && <div className="pd-aviso crit" data-pedido-erro><b>Não deu para imprimir.</b> {t.detalhe}{t.erro && !local ? ' O Cwork foi avisado.' : ''}</div>}
       {fase === 'feito' && <div className="pd-aviso ok"><b>Pronto.</b> {local ? 'A cópia preenchida saiu; o documento guardado continua como modelo.' : 'O Cwork foi avisado; o documento guardado continua como modelo.'}</div>}
-      {fase === 'pronto' && <p className="pd-dica">É uma cópia preenchida só para imprimir: nada disto fica gravado no documento.{local ? '' : ' "Agora não" deixa o pedido esperando na caixa.'}</p>}
+      {fase === 'pronto' && <p className="pd-dica">{t.word ? 'É uma cópia preenchida: dá para escrever à mão no que faltar; nada disto fica gravado no modelo.' : 'É uma cópia preenchida só para imprimir: nada disto fica gravado no documento.'}{local ? '' : ' "Agora não" deixa o pedido esperando na caixa.'}</p>}
+      {(fase === 'pronto' || fase === 'feito') && t.word && <Suspense fallback={<div className="pagina" aria-busy="true" />}><PedidoWord ficha={t.ficha} conteudo={t.conteudo} avisar={avisar} aoEditor={(e) => { edWord.current = e; }} aoPaginas={setPgWord} cel={typeof innerWidth === 'number' && innerWidth < 760} /></Suspense>}
       {(fase === 'pronto' || fase === 'feito') && (t.conteudos || []).length > 1 && (
         <div className="pd-folhas" data-pedido-folhas>
           {/* v0.6.80: uma folha por análise; cada uma pode ser aberta para escrever à mão nas células liberadas */}
@@ -161,7 +180,7 @@ export function TelaPedido({ pid, local, banco, avisar, aoSair }) {
           ))}
         </div>
       )}
-      {(fase === 'pronto' || fase === 'feito') && (t.conteudos || []).length <= 1 && (
+      {(fase === 'pronto' || fase === 'feito') && !t.word && (t.conteudos || []).length <= 1 && (
         <div className="pd-paginas">
           {t.paginas.slice(0, 12).map((p, i) => <div key={i} className="pd-pg" style={{ aspectRatio: `${p.W} / ${p.H}` }} dangerouslySetInnerHTML={{ __html: svgDaPagina(p, { id: 'pd' + i + '_' }) }} />)}
           {t.paginas.length > 12 && <div className="pd-mais">e mais {n(t.paginas.length - 12, 'página', 'páginas')}</div>}

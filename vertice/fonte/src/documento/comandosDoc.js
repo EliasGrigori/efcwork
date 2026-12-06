@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -214,6 +214,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosRevisao.js').then((m) => m.acoesRevisao({ ctx })), [...COMENTAR_PODE, 'revisao.comentarioAnterior', 'revisao.comentarioProximo', 'revisao.mostrarComentarios']), /* v0.6.144 (0.7.5a): Revisão › Comentários */
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
+    ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
     ...noUso(() => import('./comandosReferencias.js').then((m) => m.acoesReferencias({ ctx })), REFERENCIAS), /* v0.6.148 (0.7.6a): Notas de Rodapé e Sumário */
     'editar.repetir': () => repetir(),
     'formatar.negrito': ligar('negrito', F.NEGRITO),
@@ -550,7 +551,12 @@ export function criarComandos(ctx) {
     pincel = qual === 'pincel'; lapis = qual === 'lapis'; borracha = qual === 'borracha';
     const c = ctx.view.dom.classList; c.toggle('dc-pincel', pincel); c.toggle('dc-lapis', lapis); c.toggle('dc-borracha', borracha);
     ctx.view.dispatch(ctx.view.state.tr);
+    /* v0.6.149: o Esc solta a ferramenta mesmo com o foco ainda no botão da faixa (logo depois de ligar) */
+    const doc = ctx.view.dom.ownerDocument;
+    if (escFerramenta) { doc.removeEventListener('keydown', escFerramenta, true); escFerramenta = null; }
+    if (pincel || lapis || borracha) { escFerramenta = (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !doc.querySelector('.janela, [role=dialog], .rb-lista')) { e.preventDefault(); e.stopPropagation(); ferramenta(null); } }; doc.addEventListener('keydown', escFerramenta, true); }
   }
+  let escFerramenta = null;
   /** v0.6.125: a posição da 1ª letra de uma célula da tela */
   function dentroDe(td) { let pos; try { pos = ctx.view.posAtDOM(td, 0); } catch { return null; } const s = st(); return TextSelection.near(s.doc.resolve(Math.min(pos, s.doc.content.size))); }
   /** v0.6.125: aplica o comando da tabela com uma seleção montada (sem passar pela tela); um passo no Desfazer; devolve true se mudou */

@@ -6,7 +6,7 @@ export const ABA_ARQUIVO_DOC = {
     { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes']], ['g', 'arquivo.fechar']] }, /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
     { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.historicoVersoes']] }, /* v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
-    { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.compartilharCwork']] },
+    { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] }, /* v0.6.149: Campos do Cwork também no Word */
   ],
 };
 

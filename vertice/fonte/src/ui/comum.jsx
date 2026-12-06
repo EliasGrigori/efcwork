@@ -168,6 +168,7 @@ export function Avisos({ lista, tirar, menu }) {
             : <Icone n={a.ic || 'info'} />}
           <span>{a.texto}</span>
           {a.acao && <button type="button" onClick={() => { a.acao.fazer(); tirar(a.id); }}>{a.acao.rotulo}</button>}
+          {a.longo && <button type="button" className="toast-x" data-aviso-fechar aria-label="Fechar o aviso" title="Fechar" onClick={() => tirar(a.id)}><Icone n="x" /></button>} {/* v0.6.149: fechar o aviso na hora */}
         </div>
       ))}
     </div>

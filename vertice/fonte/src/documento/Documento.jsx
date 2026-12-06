@@ -33,6 +33,7 @@ const PainelRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ de
 const JanelaOpcoesRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.JanelaOpcoesRevisao })));
 const painelOrto = () => import('./painelOrtografia.jsx'); /* v0.6.146: Editor, Sinônimos, Contar Palavras, Idioma e AutoCorreção */
 const PainelEditor = lazy(() => painelOrto().then((m) => ({ default: m.PainelEditor })));
+const PainelCamposWord = lazy(() => import('./painelCamposWord.jsx').then((m) => ({ default: m.PainelCamposWord }))); /* v0.6.149: Campos do Cwork no Word */
 const PainelSinonimos = lazy(() => painelOrto().then((m) => ({ default: m.PainelSinonimos })));
 const JanelaContarPalavras = lazy(() => painelOrto().then((m) => ({ default: m.JanelaContarPalavras })));
 const JanelaIdioma = lazy(() => painelOrto().then((m) => ({ default: m.JanelaIdioma })));
@@ -165,6 +166,7 @@ export function Documento({ arquivo, cx }) {
     cx.registrarEditor({
       trata: (id) => {
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        if (id === 'arquivo.camposCwork') { setPainelDir((x) => (x && x.tipo === 'campos' ? null : { tipo: 'campos', k: Date.now() })); return true; } /* v0.6.149 */
         /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
         if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }
         if (id === 'arquivo.informacoes') {
@@ -323,6 +325,7 @@ export function Documento({ arquivo, cx }) {
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
     {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'editor' && <Suspense fallback={null}><PainelEditor ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}
+    {ed && painelDir && painelDir.tipo === 'campos' && <Suspense fallback={null}><PainelCamposWord ed={ed} conteudo={c} podeEditar={!cx.travado && cx.pode('planilha.editar')} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'sinonimos' && <Suspense fallback={null}><PainelSinonimos key={painelDir.k} ed={ed} inicial={painelDir.dados && painelDir.dados.palavra} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'versoes' && <Suspense fallback={null}><PainelVersoes conteudo={c} podeEditar={podeEditar} aoSalvar={salvarVersao} aoRestaurar={restaurarVersao} aoComparar={compararVersao} aoCopia={copiaVersao} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && janela && janela.tipo === 'comparar' && <Suspense fallback={null}><JanelaComparar key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={fazerComparacao} /></Suspense>}

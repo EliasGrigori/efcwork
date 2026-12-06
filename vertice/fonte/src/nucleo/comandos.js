@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6149 = 'v0.6.149'; /* Campos do Cwork no Word e o pedido de preencher do Cwork */
 const V6148 = 'v0.6.148'; /* 0.7.6a: Referências › Sumário e Notas de Rodapé */
 const V6147 = 'v0.6.147'; /* 0.7.5d: Comparar, Combinar, Imprimir Marcações e Histórico de Versões */
 const V6146 = 'v0.6.146'; /* 0.7.5c: Ortografia, Sinônimos, Idioma, AutoCorreção, Contar Palavras e Editor */
@@ -72,7 +73,7 @@ export const COMANDOS = [
   C('arquivo.versoes', 'Versões e revisões', 'historico', { sin: ['histórico', 'revisão antiga', 'versão anterior', 'linha do tempo'], chega: porModulo(null, V610, null), mods: ['docx', 'planilha'] }), /* v0.6.110: no Documento abre a linha do tempo, como na Planilha (versões salvas: v0.7.5) */
   /* v0.6.16 (Ponte 1): documentos internos e compartilhar com o EFCwork pela caixa de troca do aparelho */
   C('arquivo.interno', 'Documento interno', 'pasta', { sin: ['sub-aba', 'código do documento', 'etiqueta', 'ficha', 'formulário', 'fluxograma', 'pop'], mods: ['planilha', 'postits', 'docx'], acao: 'arquivo.renomear', ed: true }),
-  C('arquivo.camposCwork', 'Campos do Cwork', 'tabela', { sin: ['preencher sozinho', 'campos', 'nome de célula', 'efc_', 'marcar campo', 'cwork'], mods: ['planilha'], acao: 'planilha.editar', ed: true }),
+  C('arquivo.camposCwork', 'Campos do Cwork', 'tabela', { sin: ['preencher sozinho', 'campos', 'nome de célula', 'efc_', 'marcar campo', 'cwork'], mods: ['planilha', 'docx'], chega: porModulo(null, V6149, null), acao: 'planilha.editar', ed: true }), /* v0.6.149: também no Word */
   C('arquivo.compartilharCwork', 'Compartilhar com o Cwork', 'externo', { sin: ['cwork', 'efcwork', 'mandar para o cwork', 'impressos', 'enviar'], mods: ['planilha', 'postits', 'docx'], chega: porModulo(null, V7, null), acao: 'exportar', ed: true }),
   C('arquivo.lancar', 'Lançar na pasta', 'pasta', { sin: ['lançamento', 'registrar', 'enviar para pasta'], chega: V8, acao: 'lancar' }),
   C('arquivo.cancelar', 'Cancelar com motivo', 'arquivar', { sin: ['cancelar lançamento', 'anular'], chega: V8, acao: 'lancamento.cancelar' }),

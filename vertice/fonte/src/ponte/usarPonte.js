@@ -11,6 +11,9 @@ import { camposDoLivro, camposParaPub } from './campos.js';
 import { pedidoDoResumo } from './pedido.js';
 import { temCaixa, lerEstado, marcarEstado, porNaCaixa, conferirRecebidos, esperandoAqui, pegar, apagar, ouvir } from './caixa.js';
 
+const AVISADOS = new Set();
+/** v0.6.149: true quando o pedido (pid) já foi avisado nesta abertura do app; marca na primeira vez */
+const jaAvisou = (pid) => { if (!pid) return false; if (AVISADOS.has(pid)) return true; AVISADOS.add(pid); return false; };
 export const SUBABA_RECEBIDOS = 'Recebidos do Cwork';
 
 /* quem leva para o Vértice precisa salvar no Cwork (o mesmo que a nuvem usa) */
@@ -41,9 +44,11 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
   useEffect(() => {
     if (!temCaixa()) return undefined;
     /* v0.6.76: no modo documento não há "Abrir" por cima da folha: o Cwork mesmo leva o endereço */
-    const avisarAbrir = (pid, nome) => /^#\/(abrir|documento)\//.test(location.hash) || avisar(`Chegou do Cwork para abrir: ${nome || 'um arquivo'}.`, { ic: 'abrir', acao: { rotulo: 'Abrir', fazer: () => irPara('abrir/' + pid) } });
+    /* v0.6.149: cada pedido avisa uma vez só (antes o aviso voltava a cada troca de tela e parecia preso embaixo) */
+    const depois = (f) => setTimeout(f, 600); /* v0.6.149: o Cwork troca a tela logo depois de avisar; só avisa se a tela não foi para o pedido */
+    const avisarAbrir = (pid, nome) => depois(() => /^#\/(abrir|documento)\//.test(location.hash) || jaAvisou(pid) || avisar(`Chegou do Cwork para abrir: ${nome || 'um arquivo'}.`, { ic: 'abrir', acao: { rotulo: 'Abrir', fazer: () => irPara('abrir/' + pid) } }));
     /* v0.6.17 (Ponte 2): pedido de impressão com os dados do Cwork */
-    const avisarPedido = (i) => { if (/^#\/(abrir|documento|pedido)\//.test(location.hash)) return; const f = fichasRef.current.find((x) => x.id === i.docId); avisar(`O Cwork pediu para imprimir ${f ? '"' + f.nome + '"' : 'um documento'}.`, { ic: 'imprimir', longo: true, acao: { rotulo: 'Ver e imprimir', fazer: () => irPara('pedido/' + i.pid) } }); };
+    const avisarPedido = (i) => depois(() => { if (/^#\/(abrir|documento|pedido)\//.test(location.hash) || jaAvisou(i.pid)) return; const f = fichasRef.current.find((x) => x.id === i.docId); avisar(`O Cwork pediu para imprimir ${f ? '"' + f.nome + '"' : 'um documento'}.`, { ic: 'imprimir', longo: true, acao: { rotulo: 'Ver e imprimir', fazer: () => irPara('pedido/' + i.pid) } }); });
     esperandoAqui().then((l) => { const i = l.filter((x) => x.tipo === 'abrir').pop(); if (i) avisarAbrir(i.pid, i.nomeArquivo); const p = l.filter((x) => x.tipo === 'pedido').pop(); if (p) avisarPedido(p); }).catch(() => {});
     atualizarEstado();
     const parar = ouvir(async (m) => {
@@ -73,11 +78,12 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
         location.replace('#/arq/' + ja.id); return;
       }
       if (!ja) {
-        if (!/\.(xlsx|xlsm)$/i.test(i.nomeArquivo || '')) { avisar(`"${i.nomeArquivo}" é um arquivo que o Vértice ainda não edita (o Documento chega na v0.7.0). Ele continua na caixa.`, { ic: 'aviso', longo: true }); irPara(''); return; }
-        const { lerArquivoExcel } = await import('../planilha/xlsx/abrir.js');
-        const arq = new File([i.original], i.nomeArquivo, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const r = await lerArquivoExcel(arq);
-        const a = criarArquivo({ tipo: 'planilha', nome: i.nomeArquivo.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), autor, id: i.docId });
+        const word = /\.docx$/i.test(i.nomeArquivo || ''); /* v0.6.149: o Word também chega pelo Cwork, como documento */
+        if (!word && !/\.(xlsx|xlsm)$/i.test(i.nomeArquivo || '')) { avisar(`"${i.nomeArquivo}" é um arquivo que o Vértice não edita (ele abre planilhas do Excel e documentos do Word). Ele continua na caixa.`, { ic: 'aviso', longo: true }); irPara(''); return; }
+        const tipoMime = word ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const arq = new File([i.original], i.nomeArquivo, { type: tipoMime });
+        const r = word ? { conteudo: await (await import('../documento/conteudo.js')).conteudoDoDocx(new Uint8Array(i.original)) } : await (await import('../planilha/xlsx/abrir.js')).lerArquivoExcel(arq);
+        const a = criarArquivo({ tipo: word ? 'docx' : 'planilha', nome: i.nomeArquivo.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), autor, id: i.docId });
         a.ficha.pastaNome = lv ? lv.pasta : SUBABA_RECEBIDOS;
         if (lv) { a.ficha.nome = String(lv.nome || a.ficha.nome).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120); if (lv.codigo) a.ficha.codigo = String(lv.codigo).slice(0, 20); }
         a.conteudo = r.conteudo;
@@ -87,8 +93,10 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
         if (lv) { await apagar(pid); avisar(`"${a.ficha.nome}" entrou em ${lv.pasta}. Marque os campos em Arquivo › Campos do Cwork.`, { ic: 'check', longo: true }); location.replace('#/arq/' + a.ficha.id); return; }
       }
       await apagar(pid); /* só depois de guardar */
-      /* v0.6.76: aberto pelo Cwork = modo documento (só a folha, ninguém salva); troca o endereço sem criar passo no voltar */
-      location.replace('#/documento/' + i.docId);
+      /* v0.6.76: aberto pelo Cwork = modo documento (só a folha, ninguém salva); troca o endereço sem criar passo no voltar.
+         v0.6.149: o Word abre no Documento (o modo documento é o da planilha) */
+      const ficha = ja || ((await banco.backend.um(i.docId)) || {}).ficha;
+      location.replace((ficha && ficha.tipo === 'docx' ? '#/arq/' : '#/documento/') + i.docId);
     } catch (e) {
       avisar('Não deu para abrir o que veio do Cwork: ' + (e.message || e), { ic: 'aviso', longo: true });
       irPara('');

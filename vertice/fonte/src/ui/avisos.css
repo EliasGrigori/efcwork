@@ -10,3 +10,8 @@
 @media (pointer: coarse) {
   .toast button { min-height: 44px; margin-top: -12px; margin-bottom: -12px; }
 }
+/* v0.6.149: o X do aviso (fechar na hora): discreto, depois do botão de ação, com o mesmo alvo de toque */
+.toast .toast-x { margin-left: 2px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; opacity: .7; text-decoration: none; }
+.toast .toast-x:hover, .toast .toast-x:focus-visible { opacity: 1; }
+.toast .toast-x svg { width: 16px; height: 16px; }
+.toast button:not(.toast-x) + .toast-x { margin-left: 4px; }
