@@ -121,7 +121,7 @@ export function comCorpoTexto(bruto, at) {
   });
 }
 /** põe o lugar do texto (wps:txbx) na forma que não tem */
-export const comTexto = (bruto) => (/<wps:txbx>/.test(bruto) ? bruto : bruto.replace(/<wps:bodyPr\b/, `<wps:txbx><w:txbxContent>${/<wps:cNvSpPr\b[^>]*txBox="1"/.test(bruto) ? '<w:p/>' : '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>'}</w:txbxContent></wps:txbx><wps:bodyPr`)); /* na forma, o texto centralizado, como no Word */
+export const comTexto = (bruto) => (/<wps:txbx\b/.test(bruto) ? bruto : bruto.replace(/<wps:bodyPr\b/, `<wps:txbx><w:txbxContent>${/<wps:cNvSpPr\b[^>]*txBox="1"/.test(bruto) ? '<w:p/>' : '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>'}</w:txbxContent></wps:txbx><wps:bodyPr`)); /* na forma, o texto centralizado, como no Word */
 /** troca os parágrafos de dentro (o XML de cada um) */
 export const comParagrafos = (bruto, xml) => bruto.replace(/<w:txbxContent>[\s\S]*?<\/w:txbxContent>/, `<w:txbxContent>${xml || '<w:p/>'}</w:txbxContent>`);
 
@@ -220,7 +220,8 @@ export async function editarTexto(I, pos) {
   const { abrirEdicao } = await I.carregar();
   let n = view.state.doc.nodeAt(pos);
   if (!n || !I.ehForma(n.attrs.bruto)) return false;
-  if (!/<wps:txbx>/.test(n.attrs.bruto)) { view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...n.attrs, bruto: comTexto(n.attrs.bruto) })); n = view.state.doc.nodeAt(pos); }
+  if (/<wps:linkedTxbx\b/.test(n.attrs.bruto)) { if (I.aviso) I.aviso('Esta caixa recebe o texto de outra (caixas ligadas): escreva na primeira caixa.'); return false; } /* v0.6.157 */
+  if (!/<wps:txbx\b/.test(n.attrs.bruto)) { view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...n.attrs, bruto: comTexto(n.attrs.bruto) })); n = view.state.doc.nodeAt(pos); }
   if (!(view.state.selection.node && view.state.selection.from === pos)) view.dispatch(view.state.tr.setSelection(I.NodeSelection.create(view.state.doc, pos))); /* (crítico) a aba Formato da Forma continua à vista */
   const dom = view.nodeDOM(pos), t = dom && dom.querySelector('.dc-forma-texto');
   if (!t) return false;

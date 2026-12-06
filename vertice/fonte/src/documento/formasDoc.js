@@ -69,10 +69,36 @@ export function lerForma(bruto) {
     prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), adj, fundo, linha,
     rot: Number((/\brot="(-?\d+)"/.exec(xfrm) || [])[1] || 0) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
     caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto: (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(wsp) || [])[1] ?? null,
+    cadeia: (/<wps:txbx\b[^>]*\bid="(\d+)"/.exec(wsp) || [])[1] || null, ligada: (() => { const m = /<wps:linkedTxbx\b[^>]*\bid="(\d+)"[^>]*\bseq="(\d+)"/.exec(wsp); return m ? { id: m[1], seq: Number(m[2]) } : null; })(), /* v0.6.157: caixas de texto ligadas */
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
     ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',
     corTexto: fonte ? fonte.cor : null,
   };
+}
+
+/* v0.6.157 (0.7.7d): caixas de texto ligadas (Criar Vínculo): o texto da 1ª caixa que não cabe continua nas seguintes, linha inteira por linha inteira */
+const TEXTOS_CADEIA = new Map();
+let pedidoCadeia = 0;
+function agendarCadeias(doc) { const w = doc.defaultView; if (!w || pedidoCadeia) return; pedidoCadeia = w.requestAnimationFrame(() => { pedidoCadeia = 0; ajustarCadeias(doc); }); }
+export function ajustarCadeias(doc) {
+  const grupos = new Map();
+  for (const t of doc.querySelectorAll('[data-cadeia]')) { const raiz = t.closest('.dc-texto, .dc-imprimir, .dc-folhas') || doc.body, k = t.getAttribute('data-cadeia'); if (!grupos.has(raiz)) grupos.set(raiz, new Map()); const g = grupos.get(raiz); if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
+  for (const g of grupos.values()) for (const caixas of g.values()) {
+    caixas.sort((a, b) => Number(a.getAttribute('data-seq')) - Number(b.getAttribute('data-seq')));
+    const t0 = caixas[0]; if (!t0 || t0.getAttribute('data-seq') !== '0' || !t0.firstElementChild) continue;
+    const r0 = t0.getBoundingClientRect(), esc = (r0.width / (t0.offsetWidth || r0.width || 1)) || 1, c0 = t0.firstElementChild, topo = c0.getBoundingClientRect().top;
+    const g2 = doc.createRange(); g2.selectNodeContents(c0);
+    const fundos = [...new Set([...g2.getClientRects()].filter((r) => r.height > 0).map((r) => Math.round((r.bottom - topo) / esc * 10) / 10))].sort((a, b) => a - b);
+    let antes = 0;
+    caixas.forEach((t, i) => {
+      const h = t.clientHeight, cabe = fundos.filter((y) => y <= antes + h + 0.5).pop() ?? antes + h, corte = Math.max(antes, cabe);
+      const c = t.firstElementChild; if (!c) return;
+      if (i > 0) c.style.transform = `translateY(${-antes}px)`;
+      t.style.clipPath = `inset(0 0 ${Math.max(0, h - (corte - antes))}px 0)`;
+      t.style.visibility = '';
+      antes = corte;
+    });
+  }
 }
 
 const TRACOS = { dash: '4 3', sysDash: '3 1', lgDash: '8 3', dot: '1 2', sysDot: '1 1', dashDot: '4 2 1 2', lgDashDot: '8 3 1 3', sysDashDot: '3 1 1 1' };
@@ -125,6 +151,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     svg.querySelectorAll('marker path, marker circle').forEach((x) => { x.setAttribute('fill', x.getAttribute('fill') === 'none' ? 'none' : ln.cor); x.setAttribute('stroke', ln.cor); });
     d.appendChild(svg); /* o giro fica com quem posiciona (a caixa da flutuante gira com as alças) */
   }
+  if (f.cadeia && f.texto != null) TEXTOS_CADEIA.set(f.cadeia, f.texto); /* v0.6.157: a 1ª caixa da cadeia guarda o texto para as ligadas */
+  if (f.ligada && f.texto == null && TEXTOS_CADEIA.has(f.ligada.id)) f.texto = TEXTOS_CADEIA.get(f.ligada.id);
   if (f.texto != null && caixaDeTexto && !LINHAS.has(f.prst)) {
     const simples = d.style.border !== '' || d.style.background !== '';
     const bw = simples && ln ? esp : 0;
@@ -136,6 +164,7 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     t.style.cssText = `position:absolute;left:${L - bw}pt;top:${T - bw}pt;right:${R - bw}pt;bottom:${B - bw}pt;display:flex;flex-direction:column;justify-content:${{ ctr: 'center', b: 'flex-end' }[f.ancoraTexto] || 'flex-start'};overflow:visible;${f.corTexto ? `color:${f.corTexto};` : ''}`;
     if (vert) { t.style.writingMode = vert === 90 ? 'vertical-rl' : 'vertical-rl'; if (vert === 270) t.style.transform = 'rotate(180deg)'; }
     const c = caixaDeTexto(f.texto, larg);
+    if (c && (f.cadeia || f.ligada)) { t.setAttribute('data-cadeia', f.cadeia || f.ligada.id); t.setAttribute('data-seq', String(f.ligada ? f.ligada.seq : 0)); t.style.overflow = 'hidden'; t.style.justifyContent = 'flex-start'; if (f.ligada) t.style.visibility = 'hidden'; agendarCadeias(doc); }
     if (c) t.appendChild(c);
     d.appendChild(t);
   }

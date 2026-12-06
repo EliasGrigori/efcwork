@@ -122,7 +122,7 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'tabelaDoc.excluir|celulas', nome: 'Excluir Células…', ic: 'n:selCelula' }, { id: 'tabelaDoc.excluir|colunas', nome: 'Excluir Colunas', ic: 'n:colunaMenos' }, { id: 'tabelaDoc.excluir|linhas', nome: 'Excluir Linhas', ic: 'n:linhaMenos' }, { id: 'tabelaDoc.excluir|tabela', nome: 'Excluir Tabela', ic: 'n:excluirTab' }] },
   /* v0.6.117 (0.7.1c): Design da Tabela › Estilos (galeria), Sombreamento e Bordas, como no Word */
   estilosTabDoc: { nome: 'Estilos de Tabela', ic: 'n:tabEstilos', valor: 'valor.estiloTabDoc', dica: 'Estilos de Tabela|Cabeçalho, tiras e bordas prontos; ligue e desligue as partes em Opções de Estilo.',
-    topo: (p) => createElement(GaleriaEstilosTab, p), larga: () => 300, itens: [{ id: 'tabelaDoc.estilo|nenhum', nome: 'Limpar estilo da tabela' }] },
+    topo: (p) => createElement(GaleriaEstilosTab, p), larga: () => 300, itens: [{ id: 'tabelaDoc.modificarEstilo', nome: 'Modificar Estilo de Tabela…', ic: 'n:estiloTabela' }, { id: 'tabelaDoc.estilo|nenhum', nome: 'Limpar estilo da tabela' }, { id: 'tabelaDoc.novoEstilo', nome: 'Novo Estilo de Tabela…', ic: 'n:estiloTabela' }, { id: 'tabelaDoc.excluirEstilo', nome: 'Excluir Estilo de Tabela', ic: 'lixeira' }] }, /* v0.6.157: criar, modificar e excluir, como no Word */
   sombreamentoDoc: { nome: 'Sombreamento', ic: 'n:balde', dica: 'Sombreamento|Pinta o fundo das células escolhidas.',
     topo: (p) => createElement(PaletaSombreamento, { ...p, cores: [['Cores claras', CORES_CLARAS_TAB], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
     itens: [{ id: 'tabelaDoc.sombrear|auto', nome: 'Sem Cor' }] },
@@ -244,6 +244,17 @@ export const MENUS_FAIXA = {
     itens: [{ cab: 'Início da Página' }, { id: 'inserir.numeroPagina|alto-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|alto-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|alto-direita', nome: 'À direita' },
       { cab: 'Fim da Página' }, { id: 'inserir.numeroPagina|pe-esquerda', nome: 'À esquerda' }, { id: 'inserir.numeroPagina|pe-centro', nome: 'No centro' }, { id: 'inserir.numeroPagina|pe-direita', nome: 'À direita' }, { id: 'inserir.numeroPagina|pe-xy', nome: 'Página X de Y' },
       '-', { id: 'inserir.formatarNumeros', nome: 'Formatar Números de Página…' }, { id: 'inserir.removerNumeros', nome: 'Remover Números de Página' }] }, /* v0.6.128: Formatar */
+  /* v0.6.157 (0.7.7d): Folha de Rosto (as do Word e as de qualidade), Números de Linha, Hifenização e Direção do Texto */
+  folhaRostoDoc: { nome: 'Folha de Rosto', ic: 'n:folhaRosto', dica: 'Folha de Rosto|Uma capa pronta na primeira página: troque os textos entre colchetes.', itens: [{ cab: 'Do Word' },
+    ...[['simples', 'Simples'], ['faixa', 'Faixa'], ['linhas', 'Linhas'], ['moldura', 'Moldura']].map(([k, n]) => ({ id: 'inserir.folhaRosto|' + k, v: k, nome: n, ic: 'n:folhaRosto' })), { cab: 'Qualidade' },
+    { id: 'inserir.folhaRosto|pop', v: 'pop', nome: 'POP (Procedimento Operacional Padrão)', ic: 'n:folhaRosto' }, { id: 'inserir.folhaRosto|relatorio', v: 'relatorio', nome: 'Relatório Técnico', ic: 'n:folhaRosto' }, { id: 'inserir.folhaRosto|laudo', v: 'laudo', nome: 'Laudo de Análise', ic: 'n:folhaRosto' },
+    '-', { id: 'inserir.removerFolhaRosto', nome: 'Remover Folha de Rosto Atual', ic: 'lixeira' }] },
+  numerosLinhaDoc: { nome: 'Números de Linha', ic: 'n:numerosLinha', dica: 'Números de Linha|Numera as linhas na margem esquerda, para citar trechos com precisão.',
+    itens: [['nenhum', 'Nenhum'], ['continuo', 'Contínuo'], ['pagina', 'Reiniciar Cada Página'], ['secao', 'Reiniciar Cada Seção'], ['suprimir', 'Suprimir no Parágrafo Atual']].map(([k, n]) => ({ id: 'pagina.numerosLinha|' + k, v: k, nome: n })), fim: { id: 'pagina.opcoesNumerosLinha', nome: 'Opções de Numeração de Linha…' } },
+  hifenizacaoDoc: { nome: 'Hifenização', ic: 'n:hifenizacao', dica: 'Hifenização|Divide as palavras longas no fim da linha, com hífen.',
+    itens: [{ id: 'pagina.hifenizacao|nenhuma', v: 'nenhuma', nome: 'Nenhuma' }, { id: 'pagina.hifenizacao|auto', v: 'auto', nome: 'Automática' }], fim: { id: 'pagina.opcoesHifenizacao', nome: 'Opções de Hifenização…' } },
+  direcaoTextoDoc: { nome: 'Direção do Texto', ic: 'n:direcaoTexto', dica: 'Direção do Texto|Gira o texto da caixa ou da célula da tabela do cursor.',
+    itens: [['horz', 'Horizontal'], ['vert', 'Girar Todo o Texto 90°'], ['vert270', 'Girar Todo o Texto 270°']].map(([k, n]) => ({ id: 'pagina.direcaoTexto|' + k, v: k, nome: n })) },
   /* v0.6.138 (0.7.2e): Quebras como no Word (de página e de seção) e Colunas */
   quebrasDoc: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Página, coluna ou seção nova no lugar do cursor.', itens: [{ cab: 'Quebras de Página' },
     { id: 'pagina.quebra', nome: 'Página', ic: 'n:quebraPag', dica: 'Página|Marca o ponto em que termina uma página e começa a outra.' },

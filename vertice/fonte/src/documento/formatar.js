@@ -250,6 +250,7 @@ export function sectCom(bruto, { papel, orientacao, margens, valores }) {
   const novaSz = comAtributos(pgSz, { 'w:w': String(w), 'w:h': String(h), 'w:orient': w > h ? 'landscape' : null });
   const novaMar = comAtributos(pgMar, { 'w:top': String(m.t), 'w:right': String(m.r), 'w:bottom': String(m.b), 'w:left': String(m.l), ...extra });
   s = porSect(porSect(s, 'w:pgSz', novaSz), 'w:pgMar', novaMar);
+  if (valores && valores.vAlign) s = porSect(s, 'w:vAlign', valores.vAlign === 'top' ? null : `<w:vAlign w:val="${valores.vAlign}"/>`); /* v0.6.157: Alinhamento vertical */
   return s;
 }
 /** o que a página é hoje: { papel, orientacao, margens } (as chaves das listas, ou '' se for outro) */
@@ -261,5 +262,5 @@ export function paginaAtual(bruto) {
   const papel = (Object.entries(PAPEIS_DOC).find(([, p]) => Math.abs(p.w - cw) < 30 && Math.abs(p.h - ch) < 30) || [''])[0];
   const m = { t: n('w:pgMar', 'w:top'), r: n('w:pgMar', 'w:right'), b: n('w:pgMar', 'w:bottom'), l: n('w:pgMar', 'w:left') };
   const margens = (Object.entries(MARGENS_DOC).find(([, g]) => ['t', 'r', 'b', 'l'].every((k) => Math.abs(g[k] - m[k]) < 15)) || [''])[0];
-  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens, w, h, m, cab: n('w:pgMar', 'w:header') || 708, rod: n('w:pgMar', 'w:footer') || 708 };
+  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens, w, h, m, cab: n('w:pgMar', 'w:header') || 708, rod: n('w:pgMar', 'w:footer') || 708, vAlign: (/<w:vAlign\b[^>]*w:val="(\w+)"/.exec(s) || [])[1] || 'top' };
 }

@@ -27,6 +27,7 @@ ${(papeis || []).map(([k, p], i) => `  @page pg${i} { size: ${p.largura}pt ${p.a
   document.title = String(titulo || 'Documento').replace(/[\\/:*?"<>|]/g, '_');
   await Promise.all([...raiz.querySelectorAll('img')].map((im) => (im.decode ? im.decode().catch(() => {}) : null)));
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  if (raiz.querySelector('[data-cadeia]')) (await import('./formasDoc.js')).ajustarCadeias(document); /* v0.6.157: as caixas ligadas na impressão */
   const limpar = () => { raiz.remove(); st.remove(); document.title = tituloAntes; removeEventListener('afterprint', limpar); limparAnterior = null; };
   limparAnterior = limpar;
   addEventListener('afterprint', limpar);

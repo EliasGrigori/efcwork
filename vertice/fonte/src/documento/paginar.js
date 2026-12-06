@@ -365,6 +365,18 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     }
     ant = m;
   }
+  /* v0.6.157: Alinhamento vertical da página (Configurar Página › Layout): centralizado ou embaixo empurra o que está na folha */
+  if (opcoes.vAlign === 'center' || opcoes.vAlign === 'bottom' || opcoes.vAlign === 'both') {
+    const alto = (p) => { const m = medidas.find((x) => x.i === p.bloco); return m ? m.linhas.slice(p.de, p.ate).reduce((s2, l) => s2 + l.altura, 0) : 0; };
+    for (const fl of folhas) {
+      if (!fl.length) continue;
+      const u = fl[fl.length - 1], usado = (u.y || 0) + alto(u), sobra = Math.max(0, alturaCorpo - usado), d = opcoes.vAlign === 'center' ? sobra / 2 : sobra;
+      if (d < 0.5) continue;
+      if (opcoes.vAlign === 'both') { if (fl.length < 2) continue; const cada = sobra / (fl.length - 1); fl.forEach((p, i) => { if (i) { p.vao = (p.vao || 0) + cada; p.y = (p.y || 0) + cada * i; } }); continue; } /* justificado: a sobra entre os parágrafos */
+      fl[0].vao = (fl[0].vao || 0) + d;
+      for (const p of fl) p.y = (p.y || 0) + d;
+    }
+  }
   return folhas;
 }
 

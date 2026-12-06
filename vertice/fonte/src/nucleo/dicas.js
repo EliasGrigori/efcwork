@@ -4,6 +4,12 @@
 export const DESCRICAO = {
   'revisao.editor': 'Sugestões de escrita: espaço a mais, palavra repetida, pontuação, maiúscula no começo da frase e frase longa.',
   'revisao.sinonimos': 'Mostra os sinônimos da palavra do cursor; clicar num deles troca a palavra.',
+  'arquivo.novoModelo': 'Cria um documento novo a partir de um modelo: em branco, POP, relatório, ata ou um modelo seu.',
+  'arquivo.salvarModelo': 'Guarda o documento aberto como modelo neste aparelho, para criar outros iguais.',
+  'arquivo.modelosPessoais': 'Os modelos que você guardou neste aparelho: criar a partir de um ou excluir.',
+  'pagina.direcaoTexto': 'Gira o texto da caixa de texto ou da célula da tabela do cursor.',
+  'formaDoc.criarVinculo': 'Liga esta caixa de texto a uma caixa vazia: o texto que não cabe continua nela.',
+  'formaDoc.quebrarVinculo': 'Desliga a caixa seguinte: o texto volta todo para esta caixa.',
   'estilos.painel': 'Abre o painel com os estilos do documento: aplicar, modificar, atualizar, excluir e o Inspetor (Ctrl+Alt+Shift+S).',
   'estilos.novo': 'Cria um estilo com o formato do texto escolhido; ele entra na galeria e no painel.',
   'estilos.modificar': 'Muda o estilo; todo texto com ele muda junto.',

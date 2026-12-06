@@ -24,6 +24,7 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6157 = 'v0.6.157'; /* 0.7.7d: Modelos, Folha de Rosto, Números de Linha, Hifenização, estilos de tabela, caixas ligadas */
 const V6155 = 'v0.6.155'; /* 0.7.7b: Parágrafo (Bordas, Sombreamento, Tabulações, Classificar) e Letra Capitular */
 const V6154 = 'v0.6.154'; /* 0.7.7a: janela Fonte e Área de Transferência */
 const V6153 = 'v0.6.153'; /* 0.7.6e: códigos de campo e Índice de Autoridades */
@@ -481,6 +482,21 @@ export const COMANDOS = [
   C('design.bordasPagina', 'Bordas da Página', 'n:bordasPagina', { sin: ['moldura da página', 'borda da folha', 'contorno da página'], chega: V6156, mods: ['docx'] }),
   C('design.tema', 'Temas', 'n:temasDoc', { sin: ['tema', 'tema do office', 'cores e fontes'], chega: V6156, mods: ['docx'] }),
   C('design.corPagina', 'Cor da Página', 'n:corPagina', { sin: ['fundo da página', 'cor de fundo da folha'], chega: V6156, mods: ['docx'] }),
+  C('arquivo.novoModelo', 'Novo a partir de Modelo', 'n:modelo', { sin: ['modelo', 'template', 'documento a partir de modelo', 'modelo de pop', 'modelo de ata'], chega: V6157, mods: ['docx'], acao: 'arquivo.criar' }),
+  C('arquivo.salvarModelo', 'Salvar como Modelo', 'n:salvarModelo', { sin: ['guardar modelo', 'salvar template', 'virar modelo'], chega: V6157, mods: ['docx'] }),
+  C('arquivo.modelosPessoais', 'Modelos Pessoais', 'n:modelo', { sin: ['meus modelos', 'modelos guardados', 'templates pessoais'], chega: V6157, mods: ['docx'], acao: 'arquivo.criar' }),
+  C('inserir.folhaRosto', 'Folha de Rosto', 'n:folhaRosto', { sin: ['capa', 'página de rosto', 'capa do pop', 'capa do relatório', 'capa do laudo'], chega: V6157, mods: ['docx'] }),
+  C('inserir.removerFolhaRosto', 'Remover Folha de Rosto', 'n:folhaRosto', { sin: ['tirar a capa', 'apagar folha de rosto'], chega: V6157, mods: ['docx'] }),
+  C('pagina.numerosLinha', 'Números de Linha', 'n:numerosLinha', { sin: ['numerar linhas', 'número na margem', 'linhas numeradas'], chega: V6157, mods: ['docx'] }),
+  C('pagina.opcoesNumerosLinha', 'Opções de Numeração de Linha', 'n:numerosLinha', { sin: ['intervalo de numeração', 'iniciar numeração de linha'], chega: V6157, mods: ['docx'] }),
+  C('pagina.hifenizacao', 'Hifenização', 'n:hifenizacao', { sin: ['hífen', 'dividir palavras', 'separação de sílabas', 'hifenizar'], chega: V6157, mods: ['docx'] }),
+  C('pagina.opcoesHifenizacao', 'Opções de Hifenização', 'n:hifenizacao', { sin: ['zona de hifenização', 'hifens consecutivos'], chega: V6157, mods: ['docx'] }),
+  C('pagina.direcaoTexto', 'Direção do Texto', 'n:direcaoTexto', { sin: ['texto vertical', 'girar texto', 'texto em pé na tabela'], chega: V6157, mods: ['docx'] }),
+  C('tabelaDoc.novoEstilo', 'Novo Estilo de Tabela', 'n:estiloTabela', { sin: ['criar estilo de tabela', 'estilo de tabela próprio'], chega: V6157, mods: ['docx'] }),
+  C('tabelaDoc.modificarEstilo', 'Modificar Estilo de Tabela', 'n:estiloTabela', { sin: ['mudar estilo de tabela', 'editar estilo da tabela'], chega: V6157, mods: ['docx'] }),
+  C('tabelaDoc.excluirEstilo', 'Excluir Estilo de Tabela', 'n:estiloTabela', { sin: ['apagar estilo de tabela'], chega: V6157, mods: ['docx'] }),
+  C('formaDoc.criarVinculo', 'Criar Vínculo', 'n:vincular', { sin: ['ligar caixas de texto', 'texto continua na outra caixa', 'vincular caixa'], chega: V6157, mods: ['docx'] }),
+  C('formaDoc.quebrarVinculo', 'Quebrar Vínculo', 'n:desvincular', { sin: ['desligar caixas de texto', 'separar caixas'], chega: V6157, mods: ['docx'] }),
   C('paragrafo.borda', 'Bordas', 'n:bordaInfPar', { sin: ['borda do parágrafo', 'linha embaixo', 'caixa em volta do parágrafo', 'borda inferior'], chega: V6155, mods: ['docx'] }),
   C('paragrafo.linhaHorizontal', 'Linha Horizontal', 'n:linhaHorizontal', { sin: ['linha separadora', 'traço horizontal', 'risco'], chega: V6155, mods: ['docx'] }),
   C('paragrafo.sombreamento', 'Sombreamento', 'n:sombreamentoPar', { sin: ['fundo do parágrafo', 'cor de fundo', 'sombrear parágrafo'], chega: V6155, mods: ['docx'] }),

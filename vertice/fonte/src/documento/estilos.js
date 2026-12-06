@@ -70,7 +70,7 @@ function aplicarP(o, pPr) {
 const TRACO = { single: 'solid', thick: 'solid', double: 'double', dotted: 'dotted', dashed: 'dashed', dashSmallGap: 'dashed', dotDash: 'dashed', dotDotDash: 'dotted', triple: 'double', thinThickSmallGap: 'double', thickThinSmallGap: 'double', wave: 'solid', threeDEmboss: 'ridge', threeDEngrave: 'groove', outset: 'outset', inset: 'inset' };
 export function cssParExtra(f, junta = null, vao = null) {
   if (!f) return '';
-  let c = '';
+  let c = hifenAuto && !f.semHifen ? 'hyphens:auto;-webkit-hyphens:auto;' : '';
   const lado = (b) => `${Math.max(0.5, (b.val === 'double' || b.val === 'triple' ? Math.max(b.sz, 0.75) * 3 : b.sz)).toFixed(2)}pt ${TRACO[b.val] || 'solid'} ${b.cor || '#000'}`;
   const bd = f.bordas;
   if (bd) {
@@ -147,7 +147,10 @@ export { numeroNo } from './listasDoc.js';
 /* marcador: as letras das fontes de símbolo (Symbol, Wingdings) viram o desenho comum mais parecido */
 const marca = (t) => { const c = t ? t.codePointAt(0) : 0; if (!c || (c >= 0xf000 && c <= 0xf0ff)) return '•'; return t === 'o' ? '◦' : t === '§' ? '▪' : t; };
 
-export function lerEstilos({ estilos = '', numeracao = '', tema = '' } = {}) {
+let hifenAuto = false; /* v0.6.157: Layout › Hifenização (do settings.xml; vale para a tela e para a medida) */
+export const hifenLigado = () => hifenAuto;
+export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = null } = {}) {
+  if (ajustes != null) hifenAuto = /<w:autoHyphenation\/>|<w:autoHyphenation w:val="(1|true|on)"/.test(ajustes);
   const fontesTema = { maior: (/<a:majorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri', menor: (/<a:minorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri' };
   fontesTema.cores = Object.fromEntries(['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'].map((k) => [k, (new RegExp(`<a:${k}>\\s*<a:(?:srgbClr val|sysClr[^>]*lastClr)="([0-9A-Fa-f]{6})"`).exec(tema || '') || [])[1]]).filter((x) => x[1])); /* v0.6.156 */
   const raiz = estilos ? arvore(estilos) : null;
@@ -287,5 +290,7 @@ export function lerPagina(sectPrXml) {
     cima: tw(mg?.a.top) ?? 72, baixo: tw(mg?.a.bottom) ?? 72, esq: tw(mg?.a.left) ?? 72, dir: tw(mg?.a.right) ?? 72,
     cab: tw(mg?.a.header) ?? 36, rod: tw(mg?.a.footer) ?? 36,
     bordas: bordasDaPagina(filho(s, 'pgBorders')), /* v0.6.156: Design › Bordas da Página */
+    vAlign: (filho(s, 'vAlign') || { a: {} }).a.val || 'top', /* v0.6.157: Alinhamento vertical da página */
+    numLinha: (() => { const l = filho(s, 'lnNumType'); return l ? { contar: Number(l.a.countBy || 1), inicio: Number(l.a.start || 0) + 1, distancia: l.a.distance ? Number(l.a.distance) / 20 : 18, modo: l.a.restart === 'continuous' ? 'continuo' : l.a.restart === 'newSection' ? 'secao' : 'pagina' } : null; })(), /* v0.6.157: Números de Linha */
   };
 }

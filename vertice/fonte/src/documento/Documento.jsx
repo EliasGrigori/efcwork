@@ -61,6 +61,12 @@ const PainelEstilos = lazy(() => janelasEst().then((m) => ({ default: m.PainelEs
 const JanelaEstiloDoc = lazy(() => janelasEst().then((m) => ({ default: m.JanelaEstiloDoc })));
 const JanelaGerenciarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaGerenciarEstilos })));
 const JanelaAplicarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaAplicarEstilos })));
+const janelasMod = () => import('./janelasModelos.jsx'); /* v0.6.157 (0.7.7d): Modelos, Números de Linha, Hifenização e Estilo de Tabela */
+const JanelaModelos = lazy(() => janelasMod().then((m) => ({ default: m.JanelaModelos })));
+const JanelaSalvarModelo = lazy(() => janelasMod().then((m) => ({ default: m.JanelaSalvarModelo })));
+const JanelaNumerosLinha = lazy(() => janelasMod().then((m) => ({ default: m.JanelaNumerosLinha })));
+const JanelaHifenizacao = lazy(() => janelasMod().then((m) => ({ default: m.JanelaHifenizacao })));
+const JanelaEstiloTabela = lazy(() => janelasMod().then((m) => ({ default: m.JanelaEstiloTabela })));
 const JanelaTabulacoes = lazy(() => janelasPar().then((m) => ({ default: m.JanelaTabulacoes })));
 const JanelaBordasSombreamento = lazy(() => janelasPar().then((m) => ({ default: m.JanelaBordasSombreamento })));
 const JanelaClassificarTexto = lazy(() => janelasPar().then((m) => ({ default: m.JanelaClassificarTexto })));
@@ -87,6 +93,8 @@ import { guardarNomeDoAparelho } from '../nucleo/quem.js';
 import { novaVersao, comVersao, precisaAuto, conteudoDaVersao, quandoVersao } from './versoesDoc.js'; /* v0.6.147 */
 import { definirModoRev } from './revisaoModo.js';
 import { molduraDaFolha } from './estilos.js'; /* v0.6.156: Bordas da Página */
+import { desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */
+const numLinhasAssin = (ed, n) => { if (!ed || !ed.numerosDaFolha) return ''; let s = ''; for (let k = 0; k < (n || 0); k++) { const l = ed.numerosDaFolha(k); if (!l.length && !s) continue; s += k + ':' + l.length + ':' + (l.length ? Math.round(l[l.length - 1].y) : 0) + ';'; } return s; };
 import './documento.css';
 
 const PT = 4 / 3;
@@ -113,6 +121,7 @@ function Folhas({ ed, n, geo, lc }) {
       if (m) f.appendChild(m);
       for (const ln of ed.linhasDaFolha(k)) { const d = document.createElement('div'); d.className = 'dc-linha-col'; d.style.cssText = `position:absolute;left:${pag.esq + ln.x}pt;top:${fi.g.topo + ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`; f.appendChild(d); } /* v0.6.138: linha entre colunas */
       const mold = molduraDaFolha(document, pag); if (mold) f.appendChild(mold); /* v0.6.156: Bordas da Página */
+      if (ed.numerosDaFolha && pag.numLinha) f.appendChild(desenharNumeros(document, ed.numerosDaFolha(k), pag, fi.g.topo, pag.numLinha)); /* v0.6.157: Números de Linha */
       const fundo = ed.antes && /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(ed.antes()); if (fundo) f.style.background = '#' + fundo[1]; /* v0.6.156: Cor da Página (só na tela, como o Word) */
       f.append(c, r);
       caixa.appendChild(f);
@@ -166,7 +175,7 @@ export function Documento({ arquivo, cx }) {
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc(info.linhasCol || ''); cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -201,6 +210,8 @@ export function Documento({ arquivo, cx }) {
         if (id === 'arquivo.camposCwork') { setPainelDir((x) => (x && x.tipo === 'campos' ? null : { tipo: 'campos', k: Date.now() })); return true; } /* v0.6.149 */
         /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
         if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }
+        if (id === 'arquivo.novoModelo' || id === 'arquivo.modelosPessoais') { import('./modelosDoc.js').then((M) => setJanela({ tipo: 'modelos', dados: { prontos: M.MODELOS_PRONTOS.map(({ k, nome, dica }) => ({ k, nome, dica })), pessoais: M.modelosPessoais().map(({ id: i, nome, quando }) => ({ id: i, nome, quando })), aba: id === 'arquivo.modelosPessoais' ? 'pessoais' : 'todos' }, k: Date.now() })); return true; } /* v0.6.157 (0.7.7d): Modelos */
+        if (id === 'arquivo.salvarModelo') { setJanela({ tipo: 'salvarModelo', dados: { nome: arquivo.ficha.nome || 'Modelo' }, k: Date.now() }); return true; }
         if (id === 'arquivo.informacoes') {
           const e = edRef.current;
           if (!e) return true;
@@ -333,6 +344,18 @@ export function Documento({ arquivo, cx }) {
   const salvarVersao = (motivo) => { if (!ed) return; ed.descarregar(); cx.aplicar({ 'conteudo.versoes': comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo })) }, 'Salvar versão'); cx.avisar('Versão salva.', { ic: 'check' }); };
   const restaurarVersao = (vv) => { if (!ed) return; ed.descarregar(); const vs = comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo: 'Antes de restaurar a de ' + quandoVersao(vv.em) })); const cc = conteudoDaVersao(vv, { partes: ed.partes() }); cx.aplicar({ 'conteudo.corpo': cc.corpo, 'conteudo.partes': cc.partes, 'conteudo.versoes': vs }, 'Restaurar versão'); cx.avisar('Versão de ' + quandoVersao(vv.em) + ' restaurada. A de antes ficou guardada no histórico.', { ic: 'check' }); };
   const compararVersao = (vv) => fazerComparacao({ modo: 'comparar', original: { tipo: 'versao', id: vv.id }, revisado: { tipo: 'atual' }, rotulo: (cx.eu && cx.eu().nome) || 'Autor' });
+  /** v0.6.157: Novo a partir de Modelo: em branco, um dos prontos (POP, relatório, ata) ou um pessoal deste aparelho */
+  const criarDoModelo = async (o) => {
+    const M = await import('./modelosDoc.js'), { documentoEmBranco } = await import('./conteudo.js');
+    if (o.tipo === 'pessoal') { const m = M.modelosPessoais().find((x) => String(x.id) === String(o.id)); if (m) cx.criarCom('docx', m.nome, JSON.parse(JSON.stringify(m.conteudo)), '"{nome}" criado a partir do modelo.'); return; }
+    const c = documentoEmBranco();
+    if (o.tipo === 'pronto') {
+      const { lerCorpo } = await import('./docx/lerDocx.js'), p = M.MODELOS_PRONTOS.find((x) => x.k === o.k);
+      if (p) { const blocos = lerCorpo('<w:document><w:body>' + p.corpo().join('') + '</w:body></w:document>').blocos; c.corpo = { ...c.corpo, blocos: [...blocos, c.corpo.blocos[c.corpo.blocos.length - 1]] }; }
+      cx.criarCom('docx', p ? p.nome.replace(/ \(.*\)$/, '') : 'Documento', c, '"{nome}" criado a partir do modelo.'); return;
+    }
+    cx.criarCom('docx', 'Documento', c, '"{nome}" criado.');
+  };
   const copiaVersao = (vv) => { const cc = conteudoDaVersao(vv, { partes: ed ? ed.partes() : c.partes }); cx.criarCom('docx', ((arquivo.ficha.nome || 'Documento') + ' (versão de ' + quandoVersao(vv.em) + ')').replace(/[/:]/g, '-').slice(0, 120), { v: 1, partes: cc.partes, corpo: cc.corpo }, 'Cópia da versão aberta: "{nome}".'); };
   const salvarProps = (valores) => {
     setJanela(null);
@@ -382,6 +405,11 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'campo' && <Suspense fallback={null}><JanelaCampo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('campo.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'formula' && <Suspense fallback={null}><JanelaFormula key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('formula.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'entrada' && <Suspense fallback={null}><JanelaEntrada key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('entrada.marcar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'modelos' && <Suspense fallback={null}><JanelaModelos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoCriar={(o) => { setJanela(null); criarDoModelo(o); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'salvarModelo' && <Suspense fallback={null}><JanelaSalvarModelo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(nome) => { setJanela(null); import('./modelosDoc.js').then((M) => { const erro = M.guardarModelo(nome, { partes: ed.partes(), corpo: ed.corpo() }); cx.avisar(erro || `Modelo "${nome}" guardado neste aparelho. Use Arquivo › Novo a partir de Modelo.`, { ic: erro ? 'aviso' : 'check' }); }); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'numerosLinha' && <Suspense fallback={null}><JanelaNumerosLinha key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('pagina.aplicarNumerosLinha|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'hifenizacao' && <Suspense fallback={null}><JanelaHifenizacao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('pagina.aplicarHifenizacao|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'estiloTabela' && <Suspense fallback={null}><JanelaEstiloTabela key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('tabelaDoc.salvarEstilo|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'estiloDoc' && <Suspense fallback={null}><JanelaEstiloDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('estilos.salvar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'gerenciarEstilos' && <Suspense fallback={null}><JanelaGerenciarEstilos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} cmd={(c) => { setJanela(null); ed.comando(c); }} /></Suspense>}
     {ed && janela && janela.tipo === 'aplicarEstilos' && <Suspense fallback={null}><JanelaAplicarEstilos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(id) => { setJanela(null); ed.view.focus(); ed.comando('estilos.aplicar|' + id); }} aoModificar={(id) => { setJanela(null); ed.comando('estilos.modificar|' + id); }} /></Suspense>}

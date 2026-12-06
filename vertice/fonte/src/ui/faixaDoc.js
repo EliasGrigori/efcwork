@@ -3,7 +3,7 @@
    Abrir é o do Word (o do Excel continua na busca e nas outras telas) */
 export const ABA_ARQUIVO_DOC = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
-    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes']], ['g', 'arquivo.fechar']] }, /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
+    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['col', ['arquivo.novoModelo', 'arquivo.salvarModelo', 'arquivo.modelosPessoais']], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes']], ['g', 'arquivo.fechar']] }, /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
     { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.historicoVersoes']] }, /* v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] }, /* v0.6.149: Campos do Cwork também no Word */
@@ -96,7 +96,7 @@ export const ABA_FORMATO_FORMA_DOC = {
   id: 'formatoForma', nome: 'Formato da Forma', contextual: true, grupos: [
     { nome: 'Inserir Formas', itens: [['gm', 'formasDoc'], ['col', [['menu', 'alterarFormaDoc'], ['menu', 'caixaTextoDoc'], 'formaDoc.editarTexto']]] },
     { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']]], janela: 'formaDoc.painel' },
-    { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]]] },
+    { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]], ['col', ['formaDoc.criarVinculo', 'formaDoc.quebrarVinculo']]] }, /* v0.6.157: Criar Vínculo, como no Word */
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */
     { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },

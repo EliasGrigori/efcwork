@@ -11,7 +11,7 @@ import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
-import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha } from './estilos.js'; import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
+import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
 import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -90,7 +90,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let partes = conteudo.partes, partesMudaram = false;
   const parte = (nome) => parteTexto({ partes }, nome);
   let E = null;
-  const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml') }); };
+  const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml'), ajustes: parte('word/settings.xml') || '' }); }; /* v0.6.157: e a hifenização */
   refazerEstilos();
   const podeBase = podeEditar; /* v0.6.141: documento protegido (Restringir Edição) não se edita; no modo de campos, só os controles */
   podeEditar = () => podeBase() && modoProtecao(parte) === 'tudo';
@@ -177,7 +177,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const NO = NV.preparar(doc, E, corpo, largura); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO })]; };
+    const NO = NV.preparar(doc, E, corpo, largura); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -708,7 +708,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     view,
     geometria,
     folhas: () => ultimoResultado.n,
-    linhasDaFolha: (k) => (ultimoResultado.linhas || [])[k] || [], /* v0.6.138: as linhas entre as colunas da folha k */
+    linhasDaFolha: (k) => (ultimoResultado.linhas || [])[k] || [], numerosDaFolha: (k) => numerosDaFolha(ultimoResultado, k, pag && pag.numLinha), /* v0.6.138: as linhas entre as colunas da folha k; v0.6.157: os Números de Linha */
     /** o corpo mudou por fora (desfazer do app, outra aba): troca o documento sem perder o lugar */
     trocar(corpo, novasPartes) {
       /* v0.6.129: o app guarda uma cópia das partes (outro objeto, mesmo conteúdo): se nada mudou de verdade, não refaz o editor
@@ -787,7 +787,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         }
         for (const ln of ultimoResultado.linhas[k] || []) corpo.appendChild(caixa(`position:absolute;left:${ln.x}pt;top:${ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`)); /* v0.6.138: linha entre colunas */
         const marca = desenharMarca(doc, marcaDa(k), pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
-        if (marca) pg.appendChild(marca); { const mold = molduraDaFolha(doc, pag); if (mold) pg.appendChild(mold); } /* v0.6.156: a borda da página sai na impressão */
+        if (marca) pg.appendChild(marca); { const mold = molduraDaFolha(doc, pag); if (mold) pg.appendChild(mold); if (pag.numLinha) pg.appendChild(desenharNumeros(doc, numerosDaFolha(ultimoResultado, k, pag.numLinha), pag, topo, pag.numLinha)); } /* v0.6.156: a borda da página sai na impressão; v0.6.157: e os Números de Linha */
         pg.append(c, r, corpo);
         raiz.appendChild(pg);
       });
