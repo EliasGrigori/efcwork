@@ -10,9 +10,9 @@ import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
 import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
-import { esquema, paraPm, dePm, definirRazaoLinha } from './esquema.js';
+import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha } from './estilos.js';
-import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js';
+import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -52,7 +52,7 @@ let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
 export const carregarMotor = () => motorCarga || (motorCarga = import('./motorSecoes.js').then((m) => { MOTOR = m; return m; }));
 const RE_MOTOR = /<w:pPr\b[^>]*>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b|<w:cols\b[^>]*w:num="(?:[2-9]|\d\d)"|<w:br\b[^>]*w:type="column"/;
-import { filhos as filhosXml } from './docx/xmlBruto.js';
+import { filhos as filhosXml } from './docx/xmlBruto.js'; import { ehSumario, desenharSumarioNo } from './sumarioVista.js'; /* v0.6.148: o sumário na tela */
 import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
@@ -98,7 +98,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); /* v0.6.136: o gráfico se desenha com as partes de agora */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
-  const cacheMedidas = new Map();
+  const cacheMedidas = new Map(); const NV = criarNotas({ partes: () => partes, get view() { return ctx.view; }, gravarPartes: (f, r) => ctx.gravarPartes(f, r), refazer: () => ctx.refazer() }); /* v0.6.148 */
   let corpoBase = conteudo.corpo;
   /* a folha (tamanho, margens, cabeçalho e rodapé) sai do <w:sectPr>; v0.6.105: muda quando a pessoa troca margens, orientação ou papel */
   let pag, largura, cab, rod, hCab, hRod, topo, base, alturaCorpo, sectAtual = null, geo = 0, imagemCab = null, imagemRod = null;
@@ -177,7 +177,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, regras)]; };
+    const NO = NV.preparar(doc, E, corpo, largura); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO })]; };
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -250,7 +250,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         const ultimo = j === fl.length - 1 && k < folhas.length - 1;
         if (!ultimo) return;
         const alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
-        const vao = F ? (F.vaoFim.get(k) || 0) - topo : pag.altura + VAO - (pedaco.y + alto) - topo;
+        const vao = F ? (F.vaoFim.get(k) || 0) - topo : pag.altura + VAO - (pedaco.y + alto) - topo; const NVd = (pos) => { const w = NV.temNotas() && !F ? NV.widgetDaFolha(k, NV.idsDaFolha(fl, porBloco), pos, alturaCorpo, pedaco.y + alto) : null; if (w) decos.push(w); }; /* v0.6.148: as notas de rodapé desta folha */
         const prox = (folhas.slice(k + 1).find((x) => x.length) || [])[0]; /* v0.6.138: pula a folha em branco (seção na página par ou ímpar) */
         if (!prox) return;
         const el = doc.createElement('div');
@@ -258,7 +258,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         if (prox.bloco === pedaco.bloco && m.tipo === 'p') {
           const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo);
           const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
-          decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true }));
+          decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true })); NVd(alvoPm.pos + 1 + pm);
         } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
           decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, prox.de, vao + topo, 't' + k + ':' + prox.de + ':' + (vao + topo).toFixed(1)));
           if (prox.cab) decos.push(...cabecalhoNaTabela(alvoPm.n, alvoPm.pos, prox.de, m.el, prox.cab, 'c' + k + ':' + prox.de)); /* v0.6.118 */
@@ -266,12 +266,13 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo }] }));
         } else {
           const prox2 = posBloco[prox.bloco];
-          if (prox2) decos.push(Decoration.widget(prox2.pos, el, { side: -1, key: 'b' + k + ':' + (vao + topo).toFixed(1) }));
+          if (prox2) { decos.push(Decoration.widget(prox2.pos, el, { side: -1, key: 'b' + k + ':' + (vao + topo).toFixed(1) })); NVd(prox2.pos); }
         }
       });
     });
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
+    NV.fim({ F, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO }); /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
     ultimoResultado = { folhas, n: folhas.length, medidas, linhas: folhas.linhas || [] };
     return DecorationSet.create(pmDoc, decos);
   }
@@ -310,7 +311,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
           for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
           dom.appendChild(t);
-        } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
+        } else if (ehSumario(node.attrs.bruto)) { desenharSumarioNo(dom, node, view, doc, E, imagem); } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
           const c = lerControle(node.attrs.bruto); dom.classList.add('dc-cc-bloco'); dom.setAttribute('data-tipo', c.tipo); dom.setAttribute('data-titulo', c.titulo || (c.tipo === 'repetida' ? 'Seção repetida' : 'Galeria de blocos'));
           const xml = paragrafosDoBloco(node.attrs.bruto);
           for (const f of filhosXml(xml)) if (f.nome === 'w:p') dom.appendChild(desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el);
@@ -327,7 +328,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }
       if (des) return { dom: des, ignoreMutation: () => true };
-      const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto;
+      const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto; for (const [k, v] of Object.entries(notaDaIlha(node.attrs.bruto))) s.setAttribute(k, v);
       if (ehControle(node.attrs.bruto)) { const c = lerControle(node.attrs.bruto); s.classList.add('dc-cc'); s.setAttribute('data-tipo', c.tipo); s.setAttribute('data-titulo', c.titulo || ''); if (c.plc) s.classList.add('dc-cc-plc'); } /* v0.6.140 */
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
       if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
@@ -343,7 +344,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
-    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura, autor, guardarNome, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, refazer() { cacheMedidas.clear(); ctx.view.dispatch(ctx.view.state.tr.setMeta(chave, true)); }, /* v0.6.144: trocar partes sem refazer os estilos (comentários); v0.6.145: medir de novo (o modo da revisão mudou) */
+    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura, autor, guardarNome, geometria, paginaDoBloco(i) { for (let k = 0; k < ultimoResultado.folhas.length; k++) if (ultimoResultado.folhas[k].some((p) => p.bloco === i)) return folhaInfo(k).texto; return '1'; }, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, refazer() { cacheMedidas.clear(); ctx.view.dispatch(ctx.view.state.tr.setMeta(chave, true)); }, /* v0.6.144: trocar partes sem refazer os estilos (comentários); v0.6.145: medir de novo (o modo da revisão mudou) */
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
     partes: () => partes, comando: (id) => cmds.comando(id), paragrafoXml: (n) => paragrafoXml(dePm(esquema.nodes.doc.create(null, [n]), { antes: '', depois: '' }).blocos[0]), /* v0.6.140 */
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },

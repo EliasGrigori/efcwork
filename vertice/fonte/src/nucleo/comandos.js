@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6148 = 'v0.6.148'; /* 0.7.6a: Referências › Sumário e Notas de Rodapé */
 const V6147 = 'v0.6.147'; /* 0.7.5d: Comparar, Combinar, Imprimir Marcações e Histórico de Versões */
 const V6146 = 'v0.6.146'; /* 0.7.5c: Ortografia, Sinônimos, Idioma, AutoCorreção, Contar Palavras e Editor */
 const V6135 = 'v0.6.135'; /* 0.7.3e: Selecionar Objetos, Painel de Seleção, Alinhar e Agrupar */
@@ -415,6 +416,24 @@ export const COMANDOS = [
   C('revisao.combinar', 'Combinar', 'n:combinarDoc', { sin: ['juntar revisões', 'combinar documentos', 'juntar alterações de duas pessoas'], chega: V6147, mods: ['docx'] }),
   C('arquivo.historicoVersoes', 'Histórico de Versões', 'historico', { sin: ['versões salvas', 'versão anterior', 'restaurar versão', 'histórico'], chega: V6147, mods: ['docx'] }),
   C('arquivo.imprimirMarcacoes', 'Imprimir Marcações', 'n:imprimirMarc', { sin: ['imprimir com alterações', 'imprimir comentários', 'imprimir sem marcas'], chega: V6147, mods: ['docx'] }),
+  C('referencias.nota', 'Inserir Nota de Rodapé', 'n:notaRodape', { sin: ['nota de rodapé', 'rodapé', 'nota', 'citação no pé da página', 'footnote'], chega: V6148, mods: ['docx'] }),
+  C('referencias.notaFim', 'Inserir Nota de Fim', 'n:notaFim', { sin: ['nota de fim', 'nota no final', 'endnote', 'notas finais'], chega: V6148, mods: ['docx'] }),
+  C('referencias.proximaNota', 'Próxima Nota de Rodapé', 'n:proximaNota', { sin: ['ir para nota', 'próxima nota', 'navegar notas'], chega: V6148, mods: ['docx'] }),
+  C('referencias.notaAnterior', 'Nota de Rodapé Anterior', 'n:notaAnterior', { sin: ['nota anterior', 'voltar nota'], chega: V6148, mods: ['docx'] }),
+  C('referencias.proximaNotaFim', 'Próxima Nota de Fim', 'n:proximaNota', { sin: ['próxima nota final'], chega: V6148, mods: ['docx'] }),
+  C('referencias.notaFimAnterior', 'Nota de Fim Anterior', 'n:notaAnterior', { sin: ['nota final anterior'], chega: V6148, mods: ['docx'] }),
+  C('referencias.mostrarNotas', 'Mostrar Notas', 'n:mostrarNotas', { sin: ['ver notas', 'ir para a nota', 'editar nota'], chega: V6148, mods: ['docx'] }),
+  C('referencias.opcoesNotas', 'Notas de Rodapé e Notas de Fim', 'n:opcoesNotas', { sin: ['formato das notas', 'numeração das notas', 'converter notas', 'opções de notas'], chega: V6148, mods: ['docx'] }),
+  C('referencias.sumario1', 'Tabela Automática 1', 'n:sumarioDoc', { sin: ['sumário', 'índice', 'sumário automático', 'tabela de conteúdo', 'toc'], chega: V6148, mods: ['docx'] }),
+  C('referencias.sumario2', 'Tabela Automática 2', 'n:sumarioDoc', { sin: ['sumário conteúdo', 'índice automático'], chega: V6148, mods: ['docx'] }),
+  C('referencias.sumarioManual', 'Tabela Manual', 'n:sumarioManual', { sin: ['sumário manual', 'índice manual'], chega: V6148, mods: ['docx'] }),
+  C('referencias.sumarioPersonalizado', 'Sumário Personalizado…', 'n:sumarioDoc', { sin: ['níveis do sumário', 'líder do sumário', 'personalizar sumário'], chega: V6148, mods: ['docx'] }),
+  C('referencias.atualizarSumario', 'Atualizar Tabela', 'n:atualizarSumario', { sin: ['atualizar sumário', 'atualizar índice', 'atualizar números de página'], chega: V6148, mods: ['docx'] }),
+  C('referencias.removerSumario', 'Remover Sumário', 'n:removerSumario', { sin: ['tirar sumário', 'apagar sumário'], chega: V6148, mods: ['docx'] }),
+  C('referencias.addTexto0', 'Não Mostrar no Sumário', 'n:addTexto', { sin: ['tirar do sumário'], chega: V6148, mods: ['docx'] }),
+  C('referencias.addTexto1', 'Nível 1', 'n:addTexto', { sin: ['título 1 no sumário'], chega: V6148, mods: ['docx'] }),
+  C('referencias.addTexto2', 'Nível 2', 'n:addTexto', { sin: ['título 2 no sumário'], chega: V6148, mods: ['docx'] }),
+  C('referencias.addTexto3', 'Nível 3', 'n:addTexto', { sin: ['título 3 no sumário'], chega: V6148, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),
 
   C('organizar.kanban', 'Kanban', 'kanban', { sin: ['colunas de status', 'a fazer', 'fazendo', 'feito'], mods: ['postits'] }),

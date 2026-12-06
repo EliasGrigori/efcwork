@@ -46,6 +46,14 @@ export const ABA_CABECALHO_DOC = {
   ],
 };
 
+/* v0.6.148 (0.7.6a): a aba Referências, como a do Word 365 (os grupos chegam por partes: Sumário e Notas de Rodapé na 0.7.6a) */
+export const ABA_REFERENCIAS_DOC = {
+  id: 'referencias', nome: 'Referências', grupos: [
+    { nome: 'Sumário', itens: [['gm', 'sumarioDoc'], ['col', [['r', 'referencias.atualizarSumario', 'Atualizar Tabela'], ['menu', 'addTextoDoc']]]] },
+    { nome: 'Notas de Rodapé', itens: [['g', 'referencias.nota', 'Inserir Nota de Rodapé'], ['col', [['r', 'referencias.notaFim', 'Inserir Nota de Fim'], ['menu', 'proximaNotaDoc'], ['r', 'referencias.mostrarNotas', 'Mostrar Notas']]]], janela: 'referencias.opcoesNotas' },
+  ],
+};
+
 /* v0.6.144 (0.7.5a): a aba Revisão, como a do Word 365 (os grupos chegam por partes: Comentários na 0.7.5a) */
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [

@@ -17,6 +17,12 @@ export function idiomaDoTrecho(rPr) {
   return o;
 }
 
+/** v0.6.148 (0.7.6a): a marca de nota de rodapé ou de fim vira data-nota (f ou e) e data-nota-id; o número sai de um contador de CSS */
+export function notaDaIlha(bruto) {
+  const m = bruto && bruto.length < 400 ? /<w:(foot|end)noteReference\b[^>]*?\sw:id="(-?\d+)"/.exec(bruto) : null;
+  return m ? { 'data-nota': m[1] === 'foot' ? 'f' : 'e', 'data-nota-id': m[2] } : {};
+}
+
 /* v0.6.109: a razão da linha simples de cada fonte (o editor mede no navegador e avisa aqui) */
 let razaoLinha = null;
 export const definirRazaoLinha = (f) => { razaoLinha = f; };
@@ -39,7 +45,7 @@ export const esquema = new Schema({
     celula: { content: '(paragrafo | ilhaBloco)+', isolating: true, attrs: { abre: { default: '<w:tc>' }, cabeca: { default: '' } }, toDOM: () => ['td', 0] },
     text: { group: 'inline' },
     ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
-      toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false' }, n.attrs.texto],
+      toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false', ...notaDaIlha(n.attrs.bruto) }, n.attrs.texto],
       parseDOM: [{ tag: 'span[data-bruto]', getAttrs: (d) => ({ bruto: d.getAttribute('data-bruto'), nome: d.getAttribute('data-ilha') || 'w:r', texto: d.textContent }) }] },
   },
   marks: {

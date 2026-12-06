@@ -37,6 +37,10 @@ const PainelSinonimos = lazy(() => painelOrto().then((m) => ({ default: m.Painel
 const JanelaContarPalavras = lazy(() => painelOrto().then((m) => ({ default: m.JanelaContarPalavras })));
 const JanelaIdioma = lazy(() => painelOrto().then((m) => ({ default: m.JanelaIdioma })));
 const JanelaAutoCorrecao = lazy(() => painelOrto().then((m) => ({ default: m.JanelaAutoCorrecao })));
+const janelasRef = () => import('./janelasReferencias.jsx'); /* v0.6.148 (0.7.6a): Notas de Rodapé e Sumário */
+const JanelaOpcoesNotas = lazy(() => janelasRef().then((m) => ({ default: m.JanelaOpcoesNotas })));
+const JanelaSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaSumario })));
+const JanelaAtualizarSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaAtualizarSumario })));
 const janelasVer = () => import('./janelasVersoes.jsx'); /* v0.6.147: Comparar, Combinar e Histórico de Versões */
 const JanelaComparar = lazy(() => janelasVer().then((m) => ({ default: m.JanelaComparar })));
 const PainelVersoes = lazy(() => janelasVer().then((m) => ({ default: m.PainelVersoes })));
@@ -326,6 +330,9 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'idioma' && <Suspense fallback={null}><JanelaIdioma key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('idioma.aplicar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'autocorrecao' && <Suspense fallback={null}><JanelaAutoCorrecao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('autocorrecao.salvar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'opcoesRevisao' && <Suspense fallback={null}><JanelaOpcoesRevisao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('revisao.aplicarOpcoes|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'opcoesNotas' && <Suspense fallback={null}><JanelaOpcoesNotas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarOpcoesNotas|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'sumario' && <Suspense fallback={null}><JanelaSumario key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarSumario|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'atualizarSumario' && <Suspense fallback={null}><JanelaAtualizarSumario key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.comando(m === 'tudo' ? 'referencias.atualizarSumarioTudo' : 'referencias.atualizarSumarioNumeros'); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}

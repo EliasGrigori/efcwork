@@ -652,3 +652,28 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-area.com-painel-dir { padding-right: 340px; }
 /* v0.6.147 (S1 aprovada): no celular, com um painel embaixo (Comentários, Revisão, Histórico, Objetos), o aviso sobe para cima da tela e não cobre os botões do painel */
 body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel) .toasts[data-menu=cel] { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); }
+/* v0.6.148 (0.7.6a): notas de rodapé e de fim. O número da marca vem de um contador (ordem no texto); formato e começo vêm de data-nf, data-ne e do counter-reset do editor */
+.dc-texto { counter-reset: nf 0 ne 0; }
+.dc-texto .dc-ilha-i[data-nota] { background: none; vertical-align: super; font-size: .65em; line-height: 0; color: inherit; cursor: pointer; }
+.dc-texto .dc-ilha-i[data-nota="f"] { counter-increment: nf; }
+.dc-texto .dc-ilha-i[data-nota="e"] { counter-increment: ne; }
+.dc-texto .dc-ilha-i[data-nota="f"]::after { content: counter(nf, decimal); }
+.dc-texto[data-nf="lowerLetter"] .dc-ilha-i[data-nota="f"]::after { content: counter(nf, lower-alpha); }
+.dc-texto[data-nf="upperLetter"] .dc-ilha-i[data-nota="f"]::after { content: counter(nf, upper-alpha); }
+.dc-texto[data-nf="lowerRoman"] .dc-ilha-i[data-nota="f"]::after { content: counter(nf, lower-roman); }
+.dc-texto[data-nf="upperRoman"] .dc-ilha-i[data-nota="f"]::after { content: counter(nf, upper-roman); }
+.dc-texto[data-nf="chicago"] .dc-ilha-i[data-nota="f"]::after { content: counter(nf, disc); }
+.dc-texto .dc-ilha-i[data-nota="e"]::after { content: counter(ne, lower-roman); }
+.dc-texto[data-ne="decimal"] .dc-ilha-i[data-nota="e"]::after { content: counter(ne, decimal); }
+.dc-texto[data-ne="lowerLetter"] .dc-ilha-i[data-nota="e"]::after { content: counter(ne, lower-alpha); }
+.dc-texto[data-ne="upperLetter"] .dc-ilha-i[data-nota="e"]::after { content: counter(ne, upper-alpha); }
+.dc-texto[data-ne="upperRoman"] .dc-ilha-i[data-nota="e"]::after { content: counter(ne, upper-roman); }
+.dc-texto .dc-ilha-i[data-nota].ProseMirror-selectednode, .dc-texto .dc-ilha-i[data-nota]:hover { background: #eef4fc; border-radius: 2px; }
+.dc-notas { z-index: 3; pointer-events: auto; background: transparent; }
+.dc-notas-sep { box-sizing: border-box; position: relative; }
+.dc-notas-sep::before { content: ''; position: absolute; left: 0; top: 7pt; width: 144pt; border-top: 1px solid currentColor; }
+.dc-notas-sep-fim::before { width: 144pt; }
+.dc-nt { position: relative; }
+.dc-nt .dc-nt-p { outline: none; border-radius: 2px; cursor: text; }
+.dc-nt .dc-nt-p:focus { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.dc-nt .dc-nt-n { user-select: none; }

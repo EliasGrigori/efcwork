@@ -13,6 +13,11 @@ import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
 
 const PX = 4 / 3;
+/* v0.6.148 (0.7.6a): notas de rodapé. O editor diz o número de cada nota (num) e a altura dela na folha (altura) */
+let notasAtuais = null;
+export const definirNotas = (n) => { notasAtuais = n; };
+const notaChave = (bruto) => { const m = notasAtuais && bruto && RE_NOTA.exec(bruto); return m ? bruto + '#' + notasAtuais.num(m[1] === 'foot' ? 'f' : 'e', m[2]) : bruto; };
+const RE_NOTA = /<w:(foot|end)noteReference\b[^>]*?\sw:id="(-?\d+)"/;
 const RE_FLUT = /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/; /* v0.6.133: imagem com o texto em volta */
 const alturaNormal = new Map();
 /** altura de uma linha "simples" da fonte (o que o Word chama de espaçamento 1,0), em pt */
@@ -44,6 +49,17 @@ function estiloTrecho(el, r) {
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
+/** v0.6.148 (0.7.6a): a linha do sumário como no Word: o título, os pontinhos (ou traços, ou linha) e o número da página à direita */
+function comLider(doc, el, s, texto, pPr) {
+  const lid = (/<w:tab w:val="right"[^>]*w:leader="(\w+)"/.exec(pPr || '') || [])[1] || 'none', k = texto.lastIndexOf('\t');
+  const part = (t) => { const x = doc.createElement('span'); x.textContent = t; return x; };
+  el.style.display = 'flex'; el.style.alignItems = 'flex-end'; el.style.gap = '0';
+  const a = part(texto.slice(0, k)); a.style.flex = '0 1 auto'; a.style.minWidth = '0';
+  const l = part(''); l.setAttribute('data-lider', lid); l.style.cssText = `flex:1 1 12pt;min-width:12pt;margin:0 2pt 0.3em;height:0;overflow:hidden;${lid === 'none' ? '' : `border-bottom:${lid === 'dot' ? '1.4px dotted' : lid === 'hyphen' ? '1.2px dashed' : '1px solid'} currentColor`}`;
+  const n = part(texto.slice(k + 1)); n.style.flex = 'none'; n.setAttribute('data-um', '');
+  s.remove(); el.append(a, l, n);
+}
+
 export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
   const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
   const vazio = !p.itens.some((it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n'));
@@ -81,9 +97,18 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
+    const mN = notasAtuais && RE_NOTA.exec(it.bruto);
+    if (mN) { /* v0.6.148: o sinal da nota (número pequeno, em cima) */
+      const t = mN[1] === 'foot' ? 'f' : 'e';
+      s.textContent = String(notasAtuais.num(t, mN[2]) || ''); s.setAttribute('data-nota', t); s.setAttribute('data-nota-id', mN[2]);
+      s.style.verticalAlign = 'super'; s.style.fontSize = r.pt * POSICAO_K + 'pt'; s.style.lineHeight = '0';
+      el.appendChild(s); continue;
+    }
     if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
+    const toc = it.nome === 'w:hyperlink' && /w:anchor="(_Toc[^"]*)"/.exec(it.bruto); /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
+    if (toc) { el.setAttribute('data-ancora', toc[1]); if (it.texto.includes('\t') && /<w:tab w:val="right"/.test(p.pPr || '')) { comLider(doc, el, s, it.texto, p.pPr); continue; } }
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : /w:instr="\s*NUMPAGES\b/.test(it.bruto) && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
-    if (it.nome === 'w:hyperlink') { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
+    if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }
   const visivel = [...el.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('dc-ancora'))).map((n) => n.textContent).join(''); /* v0.6.121: o texto da caixa flutuante não conta */
@@ -129,6 +154,20 @@ function linhasDe(doc, el, comTexto = false) {
   tops.sort((a, b2) => a.y - b2.y);
   const alt = el.getBoundingClientRect().height / PX;
   return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
+}
+
+/** v0.6.148: as notas cuja marca cai em cada linha do parágrafo: [{ t, id, linha }] */
+function refsDeNotas(doc, el, linhas) {
+  const marcas = el.querySelectorAll('[data-nota]');
+  if (!marcas.length) return null;
+  const base = el.getBoundingClientRect().top, out = [];
+  for (const sp of marcas) {
+    const y = (sp.getBoundingClientRect().top - base) / PX;
+    let k = 0;
+    for (let i = 0; i < linhas.length; i++) if (linhas[i].topo <= y + 1) k = i;
+    out.push({ t: sp.getAttribute('data-nota'), id: sp.getAttribute('data-nota-id'), linha: k });
+  }
+  return out;
 }
 
 /** posição (em unidades do ProseMirror, a partir do começo do parágrafo) do 1º caractere da linha que começa em "topo" (pt) */
@@ -194,7 +233,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : x.bruto)), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) : null;
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;
@@ -209,7 +248,8 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
     caixa.appendChild(el);
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
-    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas: linhasDe(doc, el, textos), antes: f.antes || 0, depois: f.depois || 0, marcadorLarg };
+    const linhas = linhasDe(doc, el, textos);
+    const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas, antes: f.antes || 0, depois: f.depois || 0, marcadorLarg, refs: refsDeNotas(doc, el, linhas) };
     if (chave) cache.set(chave, m);
     return m;
   }
@@ -253,7 +293,12 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   const { somar = false, modo = 15, viuvasPadrao = true } = opcoes;
   const folhas = [[]];
   let y = 0, ant = null, quebrou = false;
-  const nova = () => { folhas.push([]); y = 0; };
+  /* v0.6.148 (0.7.6a): as notas de rodapé tomam o pé da folha onde está a marca delas (altura de cada nota + o traço de separação) */
+  const nota = opcoes.alturaNota || null, SEP = opcoes.alturaSeparador || 0;
+  let reserva = 0;
+  const notasEm = (m, de, ate) => (nota && m.refs ? m.refs.filter((r) => r.t === 'f' && r.linha >= de && r.linha < ate).reduce((s, r) => s + (nota(r.id) || 0), 0) : 0);
+  const reservaCom = (extra) => (reserva + extra > 0 ? reserva + extra + (reserva === 0 ? SEP : 0) : 0);
+  const nova = () => { folhas.push([]); y = 0; reserva = 0; };
   const folha = () => folhas[folhas.length - 1];
   const vao = (m, a) => {
     let antes = m.antes, depois = a ? a.depois : 0;
@@ -289,8 +334,8 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i;
-      while (j < L && h + m.linhas[j].altura <= alturaCorpo + 0.01) { h += m.linhas[j].altura; j++; }
+      let h = y, j = i, ex = 0;
+      while (j < L && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) <= alturaCorpo + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
       const resto = L - i;
       if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
@@ -303,6 +348,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
            conferir no Word de verdade) */
         folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0, ...(cabAqui ? { cab: nCab, altCab: cabAqui } : {}) });
         y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0);
+        reserva += notasEm(m, i, i + n);
         i += n;
       }
       if (i < L) { nova(); if (i === 0) movido = true; }
