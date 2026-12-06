@@ -27,7 +27,9 @@ CS_CARGAS.push(() => {
 /* ---------- os papéis da remessa e em que pé estão ---------- */
 const drLab = k => k.split('|').slice(1).join('|');
 const drReg = (k, id) => S.drDocs.filter(x => x.k === k && x.item === id && !x.removido).sort((a, b) => String(b.em).localeCompare(String(a.em)));
-const drPreenche = d => !!(d && !d.vtPdf && (d.fonte === 'vertice' || (d.pub && d.pub.preenche === 'docs' && (d.pub.campos || []).length && d.orig && d.orig.formato === 'xlsx'))); /* v0.6.44: papel do Vértice sempre vai pelo pedido */
+/* v0.6.87 (decisão do Elias, 06/12): fim do preenchimento automático. O papel abre no Vértice e a pessoa preenche à mão, com o Resumo do envio
+   (resumo.js) por cima. O pedido e a resposta (drPedido, drRespostas) ficam só para os pedidos antigos que ainda estiverem na caixa. */
+const drPreenche = d => false;
 const drItens = k => ktPapItens(k).map(x => Object.assign({}, x, { exige: true }));
 function drSit(k, x) {
   const r = drReg(k, x.id), ax = r.filter(y => y.tipo === 'foto' || y.tipo === 'pdf'), pr = r.find(y => y.tipo === 'preenchido'), im = r.find(y => y.tipo === 'impresso' || y.tipo === 'aberto');
@@ -83,8 +85,7 @@ async function drImp(k, id) {
   if (x.id === KT_ROTULO && !ktTemEnd(ktInfo(lab))) return aviso('Falta o endereço do laboratório (Envio › Laboratórios), ou anexe o modelo do rótulo feito no Vértice.', 'erro');
   if (x.id === KT_ROTULO && !ktRemOk(ktRemetente(dd.unid))) return aviso('Falta o endereço da unidade (remetente): Administração › Empresa.', 'erro');
   if (x.d && x.d.status === 'obsoleto') return aviso('Obsoleto não sai: ' + x.d.nome + '. Anexe a versão vigente ao kit.', 'erro');
-  await ktSaiUm(k, x, dd);
-  if (ktNoVertice(x) && !drPreenche(x.d)) drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: x.d.id, rev: x.d.rev });
+  await ktSaiUm(k, x, dd); /* v0.6.87: o "aberto no Vértice" é gravado no ktSaiUm */
 }
 
 /* ---------- pedido e resposta com o Vértice (caixa de troca do aparelho) ---------- */

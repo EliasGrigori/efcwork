@@ -1,0 +1,1206 @@
+diff --git a/projeto/src/agua.js b/projeto/src/agua.js
+index ecb3179..1f32c4f 100644
+--- a/projeto/src/agua.js
++++ b/projeto/src/agua.js
+@@ -269,10 +269,11 @@ function agAbre(id) {
+       pe += '<button type="button" class="bt' + (c.resultado === 'PENDENTE' ? ' pr' : '') + '" data-act="ag-res" data-id="' + esc(c.id) + '">' + ic('ok') + (c.resultado === 'PENDENTE' ? 'Registrar resultado' : 'Corrigir resultado') + '</button>';
+       if (!nc && !filha && !c.recoletaPedida && bebs.length) pe += '<button type="button" class="bt" data-act="ag-rec" data-id="' + esc(c.id) + '">' + ic('recontar') + 'Pedir recoleta</button>';
+     }
+-    const cab = isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '';
++    const cab = (pode ? '<button type="button" class="bt ic-so" data-act="ag-frasco" data-id="' + esc(c.id) + '" title="Nº do frasco" aria-label="Nº do frasco">' + ic('lapis') + '</button>' : '') + /* v0.6.87 */
++      (isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '');
+     const a = c.acao, acBl = a ? '<p class="gv-h">Ação corretiva</p><button type="button" class="ac-res" data-act="ac-abre" data-id="' + esc(c.id) + '"><span><b>' + esc(a.responsavelNome || '') + '</b><small>' + esc('prazo ' + fmtD(a.prazo) + ' · ' + (a.etapas || []).length + ' etapa(s)' + (a.orientacao ? ' · ' + a.orientacao : '')) + '</small></span>' + acPill(a) + '</button>' : nc && !canc && isSup(S.user) ? '<p class="gv-h">Ação corretiva</p><button type="button" class="bt pr ac-abrir" data-act="ac-nova" data-id="' + esc(c.id) + '">' + ic('lista') + 'Abrir ação corretiva</button>' : '';
+     return { ico: 'frasco', cabAcoes: cab, sub: (c.analiseNome || '') + ' · ' + agTipoTxt(c), titulo: c.pontoNome || 'Coleta de água', pill: canc ? alPill('Cancelada') : agLaudoAtrasado(c) ? alPill('Laudo atrasado', 'cr') : alPill(c.resultado === 'PENDENTE' ? 'Pendente' : c.resultado === 'CONFORME' ? 'Conforme' : 'Não conforme', c.resultado === 'CONFORME' ? 'ok' : nc ? 'cr' : 'wa'),
+-      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
++      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Nº do frasco', c.frasco || ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
+         ['Recoleta', filha ? 'lançada em ' + fmtD(filha.data) + ' · ' + String(filha.resultado || '').toLowerCase() : c.recoletaPedida ? 'pedida: ' + c.recoletaPedida.motivo + ' · ' + (c.recoletaPedida.porNome || '') + ', ' + fmtDT(c.recoletaPedida.ts) : ''],
+         ['Ação corretiva', !a && nc && !canc && !isSup(S.user) ? 'ainda não aberta (o Líder ★ ou o Administrador abre)' : ''], ['Observação', c.obs], ['Cancelada', canc ? c.canceladaMotivo || 'sim' : '']]) + acBl,
+       rodape: pe };
+@@ -294,7 +295,7 @@ function agNovoEstado(tipo, oc, pid) {
+   const recs = {}; (it && it.tipo === 'recoleta' && t === 'recoleta' && pj ? it.recs : rec).forEach(r => { recs[r.key] = true; });
+   const ppt = {}, pan = {}; if (pj && !pj.legado) { pjSugeridos(pj).forEach(x => { ppt[x.ref] = true; }); pjAnIds(pj).forEach(a => { pan[a] = true; }); }
+   const anP = pj && pjAnIds(pj)[0] && an.some(a => a.id === pjAnIds(pj)[0]) ? pjAnIds(pj)[0] : anPad;
+-  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
++  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', frasco: '', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
+ }
+ function agTipoDica(f) {
+   const p = agPlano();
+@@ -318,7 +319,8 @@ LC_FORM.agNova = f => {
+     '<p class="gv-h">3 · Coleta</p><div class="fm-g">' + agBl('Data', lcData('data', f.data)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' +
+     (f.tipo === 'projeto' && pjAnIds(pjDe(f.pid)).length > 1 ? agBl('Análises', '<div class="fm-pk"><div class="fm-pkl co-pkl">' + pjAnIds(pjDe(f.pid)).map(id => ans.find(a => a.id === id)).filter(Boolean).map(a => agCk('pan', a.id, !!f.pan[a.id], a.nome, a.lab ? 'laboratório ' + a.lab : '')).join('') + '</div></div>') + '<div class="fm-g">' + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O de cada análise']].concat(coLabs().map(x => [x, x])))) + '</div>' :
+     '<div class="fm-g">' + agBl('Análise', ddHTML('ag:an', f.an || '', ans.length ? ans.map(a => [a.id, a.nome]) : [['', 'Cadastre uma análise de Água em Coletas › Cadastros']])) + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O da análise']].concat(coLabs().map(x => [x, x])))) + '</div>') +
+-    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Coletor', lcIn('coletor', f.coletor)) + '</div>' +
++    /* v0.6.87 (pedido do Elias, 06/12): Nº do frasco, opcional; com mais de um frasco, os seguintes seguem a ordem (12, 13, 14…) */
++    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' inputmode="numeric" maxlength="6" placeholder="Opcional"')) + '</div>' + agBl('Coletor', lcIn('coletor', f.coletor)) +
+     (f.oc ? lcAv('Conta como a coleta ' + (f.tipo === 'projeto' ? 'do projeto' : 'do rodízio') + ' de ' + esc(fmtD(f.oc).slice(0, 5)) + '.') : ''),
+     rodape: lcPe('ag-nova-ok', 'Lançar') };
+ };
+@@ -363,6 +365,9 @@ async function agNovaOk() {
+     junto.forEach(b => regs.push(Object.assign({}, base, liga, { tipoColeta: 'rodizio', pontoRef: 'beb:' + b.id, pontoNome: agNome(b), bebIds: [b.id], rodada: rj })));
+   }
+   if (!regs.length) return lcErro('Nada para lançar.');
++  /* v0.6.87: Nº do frasco, na ordem das coletas lançadas (com 2 ou mais amostras por ponto, a faixa: 12–13) */
++  const fr0 = String(f.frasco || '').trim();
++  if (fr0) { if (!/^\d{1,6}$/.test(fr0)) return lcErro('Nº do frasco: só números.'); let s = Number(fr0); regs.forEach(o => { const q = Math.max(1, Number(o.qtd) || 1); o.frasco = q > 1 ? s + '–' + (s + q - 1) : String(s); s += q; }); }
+   if (!lcTravar()) return;
+   try {
+     for (const o of regs) {
+@@ -430,6 +435,16 @@ async function agResOk() {
+     lcFim(); aviso(nc ? 'Salvo. A recoleta entrou no acompanhamento.' : 'Salvo.');
+   } catch (e) { lcErro(svErro(e)); }
+ }
++/* v0.6.87: corrigir o Nº do frasco depois de lançada */
++LC_FORM.agFrasco = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
++  return { ico: 'frasco', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Nº do frasco', corpo: lcMsg() + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' maxlength="20" placeholder="Ex.: 12"')), rodape: lcPe('ag-frasco-ok', 'Salvar') }; };
++async function agFrascoOk() {
++  const f = S.fm, c = f && S.aguacol.find(x => x.id === f.id); if (!c || !agPode()) return;
++  const v = String(f.frasco || '').trim().slice(0, 20); if (v === String(c.frasco || '')) { lcFim(); return; }
++  if (!lcTravar()) return;
++  try { await Data.col('sv2_aguacol').update(c.id, { frasco: v }); Audit.log({ acao: 'alterar_coleta_agua', entidade: 'coleta_agua', entidadeId: c.id, resumo: 'Nº do frasco da coleta de água ' + c.pontoNome + ': ' + (v || 'apagado'), antes: { frasco: c.frasco || '' }, depois: { frasco: v } }); lcFim(); aviso('Salvo.'); }
++  catch (e) { lcErro(svErro(e)); }
++}
+ LC_FORM.agRec = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
+   return { ico: 'recontar', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Pedir recoleta', corpo: lcMsg() + lcAv('A recoleta entra no acompanhamento nos mesmos bebedouros, até ' + agCfg().recoletaDias + ' dias depois do pedido.') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: lcPe('ag-rec-ok', 'Pedir recoleta') }; };
+ async function agRecOk() {
+@@ -482,6 +497,8 @@ document.addEventListener('click', ev => {
+   else if (a === 'ag-res-ok') agResOk();
+   else if (a === 'ag-rec') { if (!agPode() || !c) return; lcAbrir({ k: 'agRec', id: c.id, motivo: '' }, volta); }
+   else if (a === 'ag-rec-ok') agRecOk();
++  else if (a === 'ag-frasco') { if (!agPode() || !c) return; lcAbrir({ k: 'agFrasco', id: c.id, frasco: c.frasco || '' }, volta); }
++  else if (a === 'ag-frasco-ok') agFrascoOk();
+   else if (a === 'ag-canc') { if (!isSup(S.user) || !c) return; lcAbrir({ k: 'agCanc', id: c.id, motivo: '' }, volta); }
+   else if (a === 'ag-canc-ok') agCancOk();
+   else if (a === 'ag-cfg') { if (!isSup(S.user)) return; const g = agCfg(); lcAbrir({ k: 'agCfg', laudo: String(g.laudoDias), rec: String(g.recoletaDias) }, null); }
+diff --git a/projeto/src/aguarem.js b/projeto/src/aguarem.js
+index ebf0d29..c977a0e 100644
+--- a/projeto/src/aguarem.js
++++ b/projeto/src/aguarem.js
+@@ -13,7 +13,7 @@ const remEnvio = k => String(k || '').split('|')[0].replace(/^agua:/, '');
+ const arLoteK = c => c && c.envio && c.situacao !== 'cancelada' ? AR_PRE + c.envio + '|' + (c.lab || '') : '';
+ const arColetas = k => (typeof agAtivas === 'function' ? agAtivas() : []).filter(c => arLoteK(c) === k);
+ /* a coleta de água no formato que o kit e a ponte leem (como uma amostra do campo) */
+-const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio });
++const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio, frasco: c.frasco || '' }); /* v0.6.87: Nº do frasco */
+ /* o lote de uma remessa (campo ou água) e o nome de cada amostra */
+ const remLote = k => remAgua(k) ? arColetas(k).map(arAmostra) : coLote(k);
+ const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c && c.talhaoEnviado ? Object.assign({}, c, { talhao: c.talhaoEnviado }) : c); /* v0.6.75 */
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index c6c2a05..523cc2e 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.86';
++const VERSAO = '0.6.87';
+ /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
+ const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
+diff --git a/projeto/src/kit.js b/projeto/src/kit.js
+index d29fb69..e73fe50 100644
+--- a/projeto/src/kit.js
++++ b/projeto/src/kit.js
+@@ -196,8 +196,8 @@ function ktPapAbre(ks, volta) {
+   if (typeof ivLer === 'function') ivLer().then(() => { if (S.fm && S.fm.k === 'ktPap' && !S.fm._trava) gvDesenha(true); });
+ }
+ /* como cada papel sai: rótulo do sistema e PDF fixo imprimem aqui; planilha e Word abrem no Vértice com os dados da remessa */
+-const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.fonte === 'vertice' ? 'abre no Vértice já preenchido' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : x.d.orig && x.d.orig.formato === 'xlsx' ? (typeof drPreenche === 'function' && drPreenche(x.d) ? 'abre no Vértice já preenchido' : 'abre no Vértice com os dados ao lado') : x.d.orig && x.d.orig.formato === 'docx' ? 'Word: baixa com os dados para copiar' : 'PDF: imprime aqui';
+-const ktNoVertice = x => !!(x.d && x.d.orig && x.d.orig.formato === 'xlsx' && x.d.status !== 'obsoleto');
++const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : ktNoVertice(x) ? 'abre no Vértice · o resumo do envio fica por cima' : x.d.pub ? 'PDF · imprime aqui' : 'sem cópia em PDF'; /* v0.6.87 */
++const ktNoVertice = x => !!(x.d && x.d.orig && (x.d.orig.formato === 'xlsx' || x.d.orig.formato === 'docx') && x.d.status !== 'obsoleto'); /* v0.6.87: o Word também abre no Vértice */
+ LC_FORM.ktPap = f => {
+   const k = f.kRem, lab = k.split('|').slice(1).join('|'), it = ktPapItens(k), i = ktInfo(lab), sup = ktPodeCad();
+   it.forEach(x => { if (!(x.id in f.sel)) f.sel[x.id] = !(x.id === KT_ROTULO && !ktTemEnd(i)); }); /* papel anexado agora (ou que trocou o rótulo do sistema) já vem marcado */
+@@ -210,14 +210,13 @@ LC_FORM.ktPap = f => {
+   if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' remessas neste envio');
+   c += '<div class="fm-pk"><div class="fm-pkl co-pkl">' + it.map(box).join('') + '</div></div>';
+   if (!it.some(x => x.papel === 'doc')) c += '<p class="ag-dc">Este laboratório não tem custódia nem ficha no kit.</p>';
+-  /* v0.6.45 (ITEM 285, 27/11 18:14): com 2 ou mais análises na remessa, pergunta se preenche uma ficha por análise ou tudo numa só */
+-  const ng = typeof ptGrupos === 'function' ? ptGrupos(remLote(k)).length : 1;
+-  if (ng > 1 && it.some(x => f.sel[x.id] && x.d && x.d.fonte === 'vertice')) c += lcBl('Como preencher', ddHTML('kt:modo', f.modo === 'unificada' ? 'unificada' : 'separadas', [['separadas', 'Uma ficha por análise (' + ng + ' fichas)'], ['unificada', 'Tudo numa ficha só']]), ng + ' análises nesta remessa');
++  /* v0.6.87: sem a pergunta "Como preencher" (o preenchimento é à mão, com o Resumo do envio por cima) */
++  /* v0.6.87: abre (ou traz de volta) o Resumo do envio, para preencher à mão */
++  if (typeof rsAbrir === 'function' && remLote(k).length) c += '<button type="button" class="bt lk kt-anx" data-act="kt-rs">' + ic('lista') + 'Ver o resumo do envio</button>';
+   if (sup && ktDocsDoLab(lab).length < KT_DOCS_MAX) c += '<button type="button" class="bt lk kt-anx" data-act="kt-anexar-aqui">' + ic('mais') + 'Anexar papel deste laboratório</button>';
+-  c += '<p class="gv-h">Dados que vão para o papel <small>opcional</small></p>' +
++  /* v0.6.87: só o que o rótulo usa (análise, pontos e observação eram para o preenchimento automático) */
++  c += '<p class="gv-h">Dados do rótulo</p>' +
+     '<div class="fm-g">' + lcBl('Amostras', lcIn('amostras', f.amostras, ' inputmode="numeric" maxlength="4"')) + lcBl('Caixas', lcIn('caixas', f.caixas, ' inputmode="numeric" maxlength="2"')) + '</div>' +
+-    '<div class="fm-g">' + lcBl('Análise', lcIn('analise', f.analise, ' maxlength="140"')) + lcBl('Pontos', lcIn('pontos', f.pontos, ' maxlength="300"')) + '</div>' +
+-    lcBl('Observação', lcTx('obs', f.obs, 'Ex.: urgência, pedido de cotação, contato')) +
+     (((S.empresa || {}).unid || {}).filial ? lcBl('Remetente', ddHTML('kt:unid', f.unid, [['matriz', ktRemetente('matriz').nome], ['filial', ktRemetente('filial').nome]])) : '');
+   const prox = (f.fila || []).length ? it.find(x => x.id === f.fila[0]) : null;
+   return { ico: 'impressora', sub: 'Remessa · ' + ktRemNome(k), titulo: 'Papéis deste envio', corpo: c, rodape: '<button type="button" class="bt" data-act="gv-fecha">Depois</button><span class="au-pesp"></span><button type="button" class="bt pr" data-act="kt-imprimir">' + ic(prox ? 'abre' : 'impressora') + (prox ? 'Abrir o próximo no Vértice' : 'Imprimir') + '</button>' };
+@@ -269,7 +268,17 @@ async function ktImprimir() {
+   await ktSaiUm(k, vert[0], dados);
+   if (!f.fila.length) lcFim(); else aviso('Imprima no Vértice e volte aqui: o próximo papel abre no botão "Abrir o próximo no Vértice".');
+ }
+-/* um papel: rótulo do sistema, PDF, Word ou planilha no Vértice (preenchida, ou com os dados ao lado) */
++/* v0.6.87 (decisão do Elias, 06/12): a planilha ou o Word do laboratório abre no Vértice, para preencher à mão, e o Resumo do envio
++   (resumo.js) fica por cima. O papel feito no Vértice abre no modo documento (o Word, no editor dele); o do Cwork vai pela caixa de troca. */
++async function ktAbreNoVertice(k, x) {
++  const d = x.d;
++  if (d.fonte === 'vertice') { const v = typeof ivDe === 'function' ? ivDe(d.id) : null; if (typeof jnAbrir === 'function') jnAbrir('docs', (v && v.tipo === 'docx' ? '#/arq/' : '#/documento/') + encodeURIComponent(d.id)); }
++  else if (typeof ptAbrirNoVertice === 'function' && typeof ptTem === 'function' && ptTem()) { try { await ptAbrirNoVertice(d, null); } catch (e) { console.error(e); return aviso('Não deu para passar o arquivo ao Vértice: ' + (e.message || e) + '.', 'erro'); } }
++  else return ipNoVertice(d.id, null); /* sem a caixa de troca: baixa o arquivo, como antes */
++  if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: d.id, rev: d.rev });
++  if (typeof rsAbrir === 'function') rsAbrir(k);
++}
++/* um papel: rótulo do sistema, PDF, ou planilha e Word no Vértice (com o Resumo do envio por cima) */
+ async function ktSaiUm(k, x, dados) {
+   const lab = k.split('|').slice(1).join('|'), caixas = Math.max(1, Number(dados.caixas) || 1);
+   if (x.id === KT_ROTULO) { await ktImprimeHTML(ktRotuloHTML(lab, dados.unid, caixas, dados.amostras), 'Rótulo ' + lab + ' ' + remEnvio(k)); if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso' }); return; }
+@@ -280,8 +289,7 @@ async function ktSaiUm(k, x, dados) {
+     if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso', docId: d.id, rev: d.rev });
+     return;
+   }
+-  if (ktNoVertice(x)) { if (typeof drPreenche === 'function' && drPreenche(d)) await drPedido(k, x, dados); else await ipNoVertice(d.id, typeof ptResumoEnvio === 'function' ? ptResumoEnvio(k, dados, d) : null); return; }
+-  if (d.orig && d.orig.formato === 'docx') { await ipNoVertice(d.id, null); return; }
++  if (ktNoVertice(x)) { await ktAbreNoVertice(k, x); return; }
+   if (!d.pub) return aviso('Sem cópia em PDF: ' + d.nome + '.', 'erro');
+   const n = x.copias === 'porCaixa' ? caixas : Number(x.copias) || 1;
+   for (let c = 0; c < n; c++) { await ipImprimir(d.id); await new Promise(r => setTimeout(r, 400)); }
+@@ -313,6 +321,7 @@ document.addEventListener('click', ev => {
+   if (a === 'kt-end') { if (!ktPodeCad()) return; const i = ktInfo(S._ktLab) || {}; lcAbrir(Object.assign({ k: 'ktEnd', lab: S._ktLab }, { nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '' }), volta); }
+   else if (a === 'kt-end-ok') ktEndOk();
+   else if (a === 'kt-anexar') { if (!ktPodeCad()) return; lcAbrir({ k: 'ktAnexar', lab: S._ktLab, docId: '', papel: 'doc' }, volta); }
++  else if (a === 'kt-rs' && f) rsAbrir(f.kRem); /* v0.6.87 */
+   else if (a === 'kt-anexar-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'); lcAbrir({ k: 'ktAnexar', lab: lab, docId: '', papel: 'doc', paiSujo: !!fp.sujo }, () => ktVoltaPap(fp)); }
+   else if (a === 'kt-end-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'), i = ktInfo(lab) || {}; lcAbrir({ k: 'ktEnd', lab: lab, nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '', paiSujo: !!fp.sujo }, () => { fp.sel[KT_ROTULO] = ktTemEnd(ktInfo(lab)); ktVoltaPap(fp); }); }
+   else if (a === 'kt-tira') ktTira(t.getAttribute('data-id'));
+diff --git a/projeto/src/ponte.js b/projeto/src/ponte.js
+index f080c30..169086a 100644
+--- a/projeto/src/ponte.js
++++ b/projeto/src/ponte.js
+@@ -74,7 +74,7 @@ async function ptGrava(i) {
+ async function ptAbrirNoVertice(d, dados) {
+   const buf = await ipArquivo(d, 'orig');
+   if (dados && Object.keys(dados).length) await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'resumo', docId: d.id, dados: dados });
+-  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, 'xlsx'), docId: d.id });
++  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, d.orig.formato === 'docx' ? 'docx' : 'xlsx'), docId: d.id }); /* v0.6.87: o Word também (o Vértice abre Word desde a v0.6.149) */
+   jnAbrir('docs', '#/abrir/' + pid);
+   return pid;
+ }
+diff --git a/projeto/src/remdocs.js b/projeto/src/remdocs.js
+index 0e758d1..8852e56 100644
+--- a/projeto/src/remdocs.js
++++ b/projeto/src/remdocs.js
+@@ -27,7 +27,9 @@ CS_CARGAS.push(() => {
+ /* ---------- os papéis da remessa e em que pé estão ---------- */
+ const drLab = k => k.split('|').slice(1).join('|');
+ const drReg = (k, id) => S.drDocs.filter(x => x.k === k && x.item === id && !x.removido).sort((a, b) => String(b.em).localeCompare(String(a.em)));
+-const drPreenche = d => !!(d && !d.vtPdf && (d.fonte === 'vertice' || (d.pub && d.pub.preenche === 'docs' && (d.pub.campos || []).length && d.orig && d.orig.formato === 'xlsx'))); /* v0.6.44: papel do Vértice sempre vai pelo pedido */
++/* v0.6.87 (decisão do Elias, 06/12): fim do preenchimento automático. O papel abre no Vértice e a pessoa preenche à mão, com o Resumo do envio
++   (resumo.js) por cima. O pedido e a resposta (drPedido, drRespostas) ficam só para os pedidos antigos que ainda estiverem na caixa. */
++const drPreenche = d => false;
+ const drItens = k => ktPapItens(k).map(x => Object.assign({}, x, { exige: true }));
+ function drSit(k, x) {
+   const r = drReg(k, x.id), ax = r.filter(y => y.tipo === 'foto' || y.tipo === 'pdf'), pr = r.find(y => y.tipo === 'preenchido'), im = r.find(y => y.tipo === 'impresso' || y.tipo === 'aberto');
+@@ -83,8 +85,7 @@ async function drImp(k, id) {
+   if (x.id === KT_ROTULO && !ktTemEnd(ktInfo(lab))) return aviso('Falta o endereço do laboratório (Envio › Laboratórios), ou anexe o modelo do rótulo feito no Vértice.', 'erro');
+   if (x.id === KT_ROTULO && !ktRemOk(ktRemetente(dd.unid))) return aviso('Falta o endereço da unidade (remetente): Administração › Empresa.', 'erro');
+   if (x.d && x.d.status === 'obsoleto') return aviso('Obsoleto não sai: ' + x.d.nome + '. Anexe a versão vigente ao kit.', 'erro');
+-  await ktSaiUm(k, x, dd);
+-  if (ktNoVertice(x) && !drPreenche(x.d)) drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: x.d.id, rev: x.d.rev });
++  await ktSaiUm(k, x, dd); /* v0.6.87: o "aberto no Vértice" é gravado no ktSaiUm */
+ }
+ 
+ /* ---------- pedido e resposta com o Vértice (caixa de troca do aparelho) ---------- */
+diff --git a/projeto/src/resumo.css b/projeto/src/resumo.css
+new file mode 100644
+index 0000000..35ee692
+--- /dev/null
++++ b/projeto/src/resumo.css
+@@ -0,0 +1,53 @@
++/* Resumo do envio (v0.6.87): janelinha por cima de tudo, também da janela do Vértice (jn-fr 78, barra 79) */
++.rv{position:fixed;z-index:80;width:min(360px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 60px));display:flex;flex-direction:column;background:var(--bg1);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;box-shadow:0 4px 12px rgba(20,16,8,.12),0 18px 48px rgba(20,16,8,.22);font-family:var(--f);transition:opacity var(--duration-fast,150ms) var(--ease-out,ease),transform var(--duration-normal,250ms) var(--ease-out,ease)}
++.rv.rv-entra,.rv.rv-sai{opacity:0;transform:translateY(12px) scale(.98)}
++.rv.rv-arrasta{transition:none;box-shadow:0 8px 20px rgba(20,16,8,.18),0 30px 70px rgba(20,16,8,.3)}
++.rv-cab{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;border-bottom:1px solid var(--bd);cursor:grab;user-select:none;touch-action:none;border-radius:12px 12px 0 0;background:var(--bg2)}
++.rv.rv-arrasta .rv-cab{cursor:grabbing}
++.rv-alca{color:var(--tx3);display:grid;place-items:center}
++.rv-t{flex:1;min-width:0}
++.rv-t b{display:block;font-size:14px}
++.rv-t small{display:block;color:var(--tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.rv-b{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--rs);background:transparent;color:var(--tx2);cursor:pointer}
++.rv-b:hover{background:var(--aS);color:var(--tx)}
++.rv-b:focus-visible,.rv-v:focus-visible,.rv-c:focus-visible,.rv-aba:focus-visible{outline:2px solid var(--a);outline-offset:1px}
++.rv-recolhido .rv-tps,.rv-recolhido .rv-pts,.rv-recolhido .rv-corpo{display:none}
++.rv-recolhido .rv-cab{border-bottom:0;border-radius:12px}
++.rv-tps{display:flex;align-items:center;gap:4px;padding:8px 6px 0}
++.rv-abas{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
++.rv-abas::-webkit-scrollbar{display:none}
++.rv-aba{flex:0 0 auto;height:32px;padding:0 10px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);color:var(--tx2);font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
++.rv-aba small{color:var(--tx3)}
++.rv-aba[aria-pressed="true"]{background:var(--bg1);border-color:var(--a);color:var(--tx);font-weight:600;box-shadow:inset 0 -2px 0 var(--a)}
++.rv-pts{display:flex;justify-content:center;gap:5px;padding:6px 0 0}
++.rv-pts i{width:6px;height:6px;border-radius:3px;background:var(--bd2);transition:width var(--duration-fast,150ms),background var(--duration-fast,150ms)}
++.rv-pts i.on{width:16px;background:var(--a)}
++.rv-corpo{flex:1;min-height:0;overflow:hidden}
++.rv-tri{display:flex;height:100%;transition:transform var(--duration-normal,250ms) var(--ease-out,ease)}
++.rv-pag{flex:0 0 100%;overflow-y:auto;padding:4px 10px 10px;touch-action:pan-y;max-height:min(450px,calc(100dvh - 160px))}
++.rv-sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin:10px 0 2px}
++.rv-d{display:flex;align-items:center;gap:6px;min-height:34px;border-bottom:1px solid var(--bd)}
++.rv-l{flex:0 0 104px;color:var(--tx2);font-size:14px}
++.rv-v{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--tx);font:inherit;font-size:14px;font-weight:600;padding:6px 4px;border-radius:var(--rs);cursor:copy;overflow-wrap:anywhere}
++.rv-v:hover{background:var(--aS)}
++.rv-gr .rv-v{font-size:18px;color:var(--aTx)}
++.rv-c{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);color:var(--tx2);cursor:pointer}
++.rv-c .ic{width:15px;height:15px}
++.rv-c:hover{color:var(--tx);border-color:var(--bd2)}
++.rv-c.rv-ok{color:var(--ok);border-color:var(--ok);background:var(--okS)}
++.rv-c.rv-erro{color:var(--cr);border-color:var(--cr)}
++.rv-am{list-style:none;margin:0;padding:0}
++.rv-am li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--bd)}
++.rv-n{flex:none;width:22px;padding-top:9px;text-align:right;color:var(--tx3);font-size:12px;font-variant-numeric:tabular-nums}
++.rv-am-c{flex:1;min-width:0}
++.rv-am .rv-d{border-bottom:0;min-height:32px}
++.rv-chs{display:flex;flex-wrap:wrap;gap:4px;padding:0 0 2px 4px}
++.rv-chs:empty{display:none}
++.rv-ch{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);padding:0 2px 0 0}
++.rv-ch .rv-v{flex:none;font-size:14px;font-weight:600;padding:3px 6px}
++.rv-ch .rv-v small{color:var(--tx3);font-weight:400}
++.rv-ch .rv-c{width:26px;height:26px;border:0;background:transparent}
++@media(max-width:699px){.rv{max-height:58dvh}.rv-pag{max-height:calc(58dvh - 120px)}}
++@media(pointer:coarse){.rv-b{width:40px;height:40px}.rv-c{width:36px;height:36px}.rv-ch .rv-c{width:32px;height:32px}.rv-aba{height:36px}}
++@media print{.rv{display:none!important}}
++@media(prefers-reduced-motion:reduce){.rv,.rv-tri,.rv-pts i{transition:none}}
+diff --git a/projeto/src/resumo.js b/projeto/src/resumo.js
+new file mode 100644
+index 0000000..3fb4bf3
+--- /dev/null
++++ b/projeto/src/resumo.js
+@@ -0,0 +1,102 @@
++/* EFCwork · Resumo do envio (v0.6.87, decisão do Elias de 06/12 e protótipo dele "teste-painel-resumo-do-envio.html").
++   Os papéis do laboratório (ficha, cadeia de custódia) são preenchidos À MÃO no Vértice. Ao abrir um papel pelo kit, esta janelinha
++   fica por cima de tudo (também da janela do Vértice), com os dados da remessa: uma página por análise (material + análise), passar o dedo
++   para o lado troca de página, arrastar pelo cabeçalho muda de lugar, o "−" recolhe. Cada dado tem o seu botão de copiar (e tocar no valor
++   também copia), para colar na célula da ficha. Não guarda nada: some ao fechar. Esc e o voltar do celular fecham (é uma camada). */
++const RS_POS = 'efcwork-rv-pos';
++S.rs = null;
++const rsData = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? fmtD(String(iso).slice(0, 10)) : '';
++const rsUm = a => { const s = Array.from(new Set(a.filter(Boolean))); return s.length === 1 ? s[0] : ''; };
++/* as páginas: uma por grupo de mesmo material e mesma análise (as amostras de cada uma numeradas de novo) */
++function rsGrupos(k) {
++  const l = typeof remLote === 'function' ? remLote(k) : [];
++  return (typeof ptGrupos === 'function' ? ptGrupos(l) : [{ tipo: '', analise: '', l: l }]).map(g => {
++    const agua = g.tipo === 'AGUA';
++    const am = g.l.map((c, n) => ({ n: n + 1, id: remNomeAm(c) || '—', data: rsData(c.data), hora: /^\d{2}:\d{2}$/.test(c.hora || '') ? c.hora : '', prof: c.prof && c.prof !== 'N/A' ? String(c.prof) : '', frasco: agua ? String(c.frasco || '') : '' }));
++    return { tipo: g.tipo, material: typeof ptMaterial === 'function' ? ptMaterial(g.tipo) : g.tipo, analise: g.analise || '', agua: agua, n: g.l.length, am: am,
++      data: rsUm(am.map(a => a.data)), hora: rsUm(am.map(a => a.hora)), coletor: Array.from(new Set(g.l.map(c => String(c.coletor || '').trim()).filter(Boolean))).join(', ') };
++  });
++}
++/* abre (ou troca de remessa) a janelinha */
++function rsAbrir(k) {
++  if (!k) return; const gs = rsGrupos(k); if (!gs.length) return aviso('Esta remessa não tem amostras para o resumo.', 'erro');
++  const lab = k.split('|').slice(1).join('|'), env = typeof remEnvio === 'function' ? remEnvio(k) : k.split('|')[0];
++  const novo = !S.rs;
++  S.rs = { k: k, i: 0, rec: false, gs: gs, lab: (typeof ktInfo === 'function' && (ktInfo(lab) || {}).nome) || lab, env: rsData(env) || env, total: gs.reduce((s, g) => s + g.n, 0) };
++  rsDesenha(true);
++  /* a camada entra depois que o formulário do kit fechar (o lcFim tira da pilha tudo o que estiver acima dele) */
++  if (novo) setTimeout(() => { if (S.rs && !csTemCamada('resumo')) csCamadaAbre('resumo', () => { rsTira(); }); }, 500);
++}
++function rsTira() { S.rs = null; const el = $('#rv'); if (el) { el.classList.add('rv-sai'); setTimeout(() => el.remove(), 160); } }
++function rsFechar() { if (!S.rs) return; if (csTemCamada('resumo')) csCamadaSaiu('resumo'); rsTira(); }
++const rsCp = (rot, v, cls) => v === '' || v == null ? '' : '<div class="rv-d' + (cls ? ' ' + cls : '') + '"><span class="rv-l">' + esc(rot) + '</span><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(String(v)) + '">' + esc(String(v)) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(String(v)) + '" aria-label="Copiar ' + esc(rot) + '" title="Copiar">' + ic('copia') + '</button></div>';
++const rsChip = (rot, v) => !v ? '' : '<span class="rv-ch"><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(v) + '"><small>' + esc(rot) + '</small> ' + esc(v) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(v) + '" aria-label="Copiar ' + esc(rot) + ' ' + esc(v) + '" title="Copiar">' + ic('copia') + '</button></span>';
++function rsPagina(g) {
++  const q = g.n + (g.agua ? (g.n === 1 ? ' frasco' : ' frascos') : (g.n === 1 ? ' amostra' : ' amostras'));
++  return '<div class="rv-pag"><div class="rv-sec">Esta análise</div>' +
++    rsCp('Material', g.material) + rsCp('Análise', g.analise) + rsCp('Quantidade', q, 'rv-gr') + rsCp('Data da coleta', g.data) + rsCp('Hora da coleta', g.hora) +
++    '<div class="rv-sec">' + (g.agua ? 'Frascos' : 'Amostras') + '</div><ol class="rv-am">' + g.am.map(a => '<li><span class="rv-n">' + esc(String(a.n)) + '</span><div class="rv-am-c">' +
++      '<div class="rv-d rv-id"><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(a.id) + '">' + esc(a.id) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(a.id) + '" aria-label="Copiar ' + esc(a.id) + '" title="Copiar">' + ic('copia') + '</button></div>' +
++      '<div class="rv-chs">' + rsChip('Frasco', a.frasco) + (g.data ? '' : rsChip('Data', a.data)) + (g.hora ? '' : rsChip('Hora', a.hora)) + rsChip('Prof.', a.prof) + '</div></div></li>').join('') + '</ol>' +
++    '<div class="rv-sec">O envio</div>' + rsCp('Laboratório', S.rs.lab) + rsCp('Data de envio', S.rs.env) + rsCp('Coletor', g.coletor) + rsCp('Total da remessa', String(S.rs.total) + (S.rs.total === 1 ? ' amostra' : ' amostras')) + '</div>';
++}
++function rsHTML() {
++  const r = S.rs, g = r.gs, um = g.length < 2;
++  return '<div class="rv-cab" data-rs="cab"><span class="rv-alca" aria-hidden="true">' + ic('arrasta') + '</span><div class="rv-t"><b>Resumo do envio</b><small>' + esc(r.lab) + ' · envio ' + esc(r.env) + ' · ' + esc(String(r.total)) + (r.total === 1 ? ' amostra' : ' amostras') + '</small></div>' +
++    '<button type="button" class="rv-b" data-act="rv-rec" aria-label="' + (r.rec ? 'Abrir' : 'Recolher') + '" title="' + (r.rec ? 'Abrir' : 'Recolher') + '">' + ic(r.rec ? 'mais' : 'menos') + '</button>' +
++    '<button type="button" class="rv-b" data-act="rv-x" aria-label="Fechar o resumo" title="Fechar">' + ic('x') + '</button></div>' +
++    (um ? '' : '<div class="rv-tps"><button type="button" class="rv-b rv-seta" data-act="rv-ant" aria-label="Análise anterior">' + ic('esq') + '</button><div class="rv-abas" role="group" aria-label="Análise">' +
++      g.map((x, i) => '<button type="button" class="rv-aba" data-act="rv-ir" data-i="' + esc(String(i)) + '" aria-pressed="' + (i === r.i ? 'true' : 'false') + '">' + esc(x.material) + (x.analise ? ' · ' + esc(x.analise) : '') + ' <small>' + esc(String(x.n)) + '</small></button>').join('') +
++      '</div><button type="button" class="rv-b rv-seta" data-act="rv-prox" aria-label="Próxima análise">' + ic('dir') + '</button></div><div class="rv-pts" aria-hidden="true">' + g.map((x, i) => '<i' + (i === r.i ? ' class="on"' : '') + '></i>').join('') + '</div>') +
++    '<div class="rv-corpo"><div class="rv-tri" style="transform:translateX(' + (-100 * r.i) + '%)">' + g.map(rsPagina).join('') + '</div></div>';
++}
++function rsPosLe() { try { const o = JSON.parse(localStorage.getItem(RS_POS) || 'null'); return o && isFinite(o.x) && isFinite(o.y) ? o : null; } catch { return null; } }
++function rsPrende(el, x, y) { const w = el.offsetWidth || 340, h = el.offsetHeight || 60; return [Math.min(Math.max(6, x), innerWidth - w - 6), Math.max(38, Math.min(y, innerHeight - h - 6))]; } /* inteira na tela */
++function rsPoe(el, x, y) { const [a, b] = rsPrende(el, x, y); el.style.left = a + 'px'; el.style.top = b + 'px'; }
++function rsDesenha(inicio) {
++  if (!S.rs) return; let el = $('#rv');
++  if (!el) { el = document.createElement('aside'); el.id = 'rv'; el.className = 'rv rv-entra'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Resumo do envio'); document.body.appendChild(el); rsLiga(el); setTimeout(() => el.classList.remove('rv-entra'), 260); }
++  el.classList.toggle('rv-recolhido', !!S.rs.rec); el.innerHTML = rsHTML();
++  if (inicio) { const p = rsPosLe(), w = Math.min(360, innerWidth - 16), cel = innerWidth < 700;
++    if (p) rsPoe(el, p.x, p.y); else rsPoe(el, cel ? (innerWidth - w) / 2 : innerWidth - w - 24, cel ? innerHeight : 92); } /* no celular, encostada embaixo; no PC, abaixo da barra do Vértice (impressora à vista) */
++  const ab = el.querySelector('.rv-aba[aria-pressed="true"]'); if (ab) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++}
++function rsIr(i) {
++  const r = S.rs; if (!r) return; r.i = (i + r.gs.length) % r.gs.length; const el = $('#rv'); if (!el) return;
++  const tr = el.querySelector('.rv-tri'); if (tr) { tr.style.transition = ''; tr.style.transform = 'translateX(' + (-100 * r.i) + '%)'; }
++  el.querySelectorAll('.rv-aba').forEach((b, k) => b.setAttribute('aria-pressed', String(k === r.i))); el.querySelectorAll('.rv-pts i').forEach((p, k) => p.classList.toggle('on', k === r.i));
++  const ab = el.querySelector('.rv-aba[aria-pressed="true"]'); if (ab) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++}
++/* copiar: a área de cópia do aparelho (o Vértice cola na célula); sem permissão, o jeito antigo */
++async function rsCopia(v, bt) {
++  let ok = false;
++  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(v); ok = true; } } catch {}
++  if (!ok) { const t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove(); }
++  const d = bt && bt.closest('.rv-d,.rv-ch'), c = d && d.querySelector('.rv-c');
++  if (c) { c.innerHTML = ic(ok ? 'ok' : 'x'); c.classList.add(ok ? 'rv-ok' : 'rv-erro'); clearTimeout(c._t); c._t = setTimeout(() => { c.innerHTML = ic('copia'); c.classList.remove('rv-ok', 'rv-erro'); }, 1200); }
++  if (!ok) aviso('Este aparelho não deixou copiar. Selecione o texto e copie.', 'erro');
++}
++function rsLiga(el) {
++  el.addEventListener('click', e => {
++    const t = e.target.closest('[data-act]'); if (!t || !S.rs) return; const a = t.getAttribute('data-act');
++    if (a === 'rv-cp') rsCopia(t.getAttribute('data-v') || '', t);
++    else if (a === 'rv-x') rsFechar();
++    else if (a === 'rv-rec') { S.rs.rec = !S.rs.rec; rsDesenha(); const r = el.getBoundingClientRect(); rsPoe(el, r.left, r.top); }
++    else if (a === 'rv-ant') rsIr(S.rs.i - 1);
++    else if (a === 'rv-prox') rsIr(S.rs.i + 1);
++    else if (a === 'rv-ir') rsIr(Number(t.getAttribute('data-i')) || 0);
++  });
++  /* arrastar pelo cabeçalho (mouse e dedo); não sai da tela; o lugar fica guardado neste aparelho */
++  let px = 0, py = 0, ox = 0, oy = 0, vivo = false;
++  el.addEventListener('pointerdown', e => { const cab = e.target.closest('[data-rs="cab"]'); if (!cab || e.target.closest('button')) return; vivo = true; try { cab.setPointerCapture(e.pointerId); } catch {} const r = el.getBoundingClientRect(); px = e.clientX; py = e.clientY; ox = r.left; oy = r.top; el.classList.add('rv-arrasta'); });
++  el.addEventListener('pointermove', e => { if (vivo) rsPoe(el, ox + e.clientX - px, oy + e.clientY - py); });
++  const solta = () => { if (!vivo) return; vivo = false; el.classList.remove('rv-arrasta'); const r = el.getBoundingClientRect(); try { localStorage.setItem(RS_POS, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {} };
++  el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
++  /* passar o dedo no corpo para o lado troca de análise */
++  let x0 = null, y0 = 0, dx = 0, larg = 1, lado = false;
++  el.addEventListener('pointerdown', e => { const c = e.target.closest('.rv-corpo'); if (!c || !S.rs || S.rs.gs.length < 2) return; x0 = e.clientX; y0 = e.clientY; dx = 0; lado = false; larg = c.clientWidth || 1; });
++  el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; if (!lado && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) lado = true; if (!lado) return; const tr = el.querySelector('.rv-tri'); if (tr) { tr.style.transition = 'none'; tr.style.transform = 'translateX(calc(' + (-100 * S.rs.i) + '% + ' + dx + 'px))'; } });
++  const fim = () => { if (x0 === null) return; x0 = null; if (!lado) return; const tr = el.querySelector('.rv-tri'); if (tr) tr.style.transition = ''; if (Math.abs(dx) > larg * .22) rsIr(S.rs.i + (dx < 0 ? 1 : -1)); else rsIr(S.rs.i); };
++  el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
++}
++window.addEventListener('resize', () => { const el = $('#rv'); if (el) { const r = el.getBoundingClientRect(); rsPoe(el, r.left, r.top); } });
+diff --git a/projeto/tools/montar.py b/projeto/tools/montar.py
+index 23c0fb2..96c637e 100644
+--- a/projeto/tools/montar.py
++++ b/projeto/tools/montar.py
+@@ -9,7 +9,7 @@ import base64, hashlib, os, re, shutil, sys
+ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ SRC, DIST = os.path.join(RAIZ, 'src'), os.path.join(RAIZ, 'dist')
+ # ordem importa: base primeiro (ajudantes, dados), depois a casca e as telas
+-MODULOS = ['movimento', 'base', 'casca', 'servicos', 'planilha', 'tabela', 'almox', 'lanca', 'almcad', 'contagem', 'calibracao', 'lugares', 'nota', 'sino', 'busca', 'coletas', 'agua', 'aguarem', 'aguaac', 'aguapj', 'aguafila', 'cadcol', 'talcod', 'documentos', 'efd', 'efdponte', 'impressos', 'impvt', 'ponte', 'janelas', 'vertice', 'monitora', 'monliga', 'etiquetas', 'kit', 'remdocs', 'fotoed', 'inspecoes', 'apont', 'auditoria', 'auapres', 'analise', 'anp', 'treino', 'nc', 'bugs', 'aprovar', 'programacao', 'ptsam', 'plano', 'rateio', 'relatorios', 'semana', 'almmes', 'reldocs', 'relapont', 'entrar', 'inicio', 'tarefas', 'areas', 'atividade', 'adm', 'pessoas', 'sover', 'backup', 'restaurar', 'foto', 'vertpastas', 'fluidez', 'moderno', 'versao', 'conversa']
++MODULOS = ['movimento', 'base', 'casca', 'servicos', 'planilha', 'tabela', 'almox', 'lanca', 'almcad', 'contagem', 'calibracao', 'lugares', 'nota', 'sino', 'busca', 'coletas', 'agua', 'aguarem', 'aguaac', 'aguapj', 'aguafila', 'cadcol', 'talcod', 'documentos', 'efd', 'efdponte', 'impressos', 'impvt', 'ponte', 'janelas', 'vertice', 'monitora', 'monliga', 'etiquetas', 'kit', 'resumo', 'remdocs', 'fotoed', 'inspecoes', 'apont', 'auditoria', 'auapres', 'analise', 'anp', 'treino', 'nc', 'bugs', 'aprovar', 'programacao', 'ptsam', 'plano', 'rateio', 'relatorios', 'semana', 'almmes', 'reldocs', 'relapont', 'entrar', 'inicio', 'tarefas', 'areas', 'atividade', 'adm', 'pessoas', 'sover', 'backup', 'restaurar', 'foto', 'vertpastas', 'fluidez', 'moderno', 'versao', 'conversa']
+ 
+ # módulos que moram fora de src/ (arquivo comum da família, não duplicar)
+ DE_FORA = {'efd': os.path.join('tools', 'contrato', 'efd-v1.js'), 'efdponte': os.path.join('tools', 'contrato', 'efd-ponte.js'), 'movimento': os.path.join('tools', 'visual', 'efc-movimento.js')}
+diff --git a/projeto/tools/testes/t_v0610.js b/projeto/tools/testes/t_v0610.js
+index 2f0026c..67f3b72 100644
+--- a/projeto/tools/testes/t_v0610.js
++++ b/projeto/tools/testes/t_v0610.js
+@@ -79,8 +79,9 @@ async function semente(p) {
+   conf(await p.evaluate(() => S.fm && S.fm.k === 'ktPap'), 'depois de enviar, abre "Papéis deste envio" (como a etiqueta no EFClaudian)');
+   const sel = await p.evaluate(() => [...document.querySelectorAll('#gv [data-act="kt-ck"]')].map(x => x.querySelector('b').textContent + ':' + x.getAttribute('aria-pressed')).join(' | '));
+   conf(/Rótulo destinatário e remetente:true/.test(sel) && /Ficha de cotação · Laboratório A:true/.test(sel) && /Cadeia de custódia · Laboratório A:true/.test(sel), 'o rótulo, a custódia e a ficha vêm marcados (' + sel + ')');
+-  const v = await p.evaluate(() => ['amostras', 'caixas', 'analise', 'pontos'].map(k => document.querySelector('[data-fm="' + k + '"]').value));
+-  conf(v[0] === '3' && v[1] === '1' && v[2] === 'Solo completo' && /T01A/.test(v[3]) && /T05A/.test(v[3]), 'os dados que vão para o papel já vêm com 3 amostras, a análise e os pontos (' + v.join(' · ') + ')');
++  /* v0.6.87 (ITEM 765): o kit só pede os dados do rótulo (Análise e Pontos saíram com o preenchimento automático) */
++  const v = await p.evaluate(() => ['amostras', 'caixas'].map(k => document.querySelector('[data-fm="' + k + '"]').value).concat([!document.querySelector('[data-fm="analise"]')]));
++  conf(v[0] === '3' && v[1] === '1' && v[2] === true, 'os dados do rótulo já vêm com 3 amostras e 1 caixa, sem Análise e Pontos (' + v.join(' · ') + ')');
+   await p.fill('[data-fm="caixas"]', '2');
+   await p.click('[data-act="kt-imprimir"]'); await esp(p, 2500);
+   const pr = await p.evaluate(() => ({ n: window._pr, html: window._prHTML, ab: window._ab.length, ifr: !!document.querySelector('#ip-imp') }));
+@@ -94,7 +95,7 @@ async function semente(p) {
+   await fecha(p);
+   const k = reg[0].k; await p.evaluate(x => coAbreLote(x), k); await esp(p, 500);
+   t = await p.textContent('#gv');
+-  conf(/Documentos da remessa/.test(t) && /3 de 3 prontos/.test(t) && await p.evaluate(() => [...document.querySelectorAll('#gv .dr-i')].every(x => x.dataset.sit === 'Impresso')), 'a gaveta da remessa mostra os papéis e em que pé estão (v0.6.33: Documentos da remessa, Opção 2)');
++  conf(/Documentos da remessa/.test(t) && /3 de 3 prontos/.test(t) && await p.evaluate(() => [...document.querySelectorAll('#gv .dr-i')].every(x => /^(Impresso|Aberto no Vértice)$/.test(x.dataset.sit))), 'a gaveta da remessa mostra os papéis e em que pé estão (v0.6.33; v0.6.87: a planilha fica "Aberto no Vértice")');
+   await p.evaluate(() => { if (typeof jnIr === 'function') jnIr('efcwork'); }); await esp(p, 300); /* v0.6.44: a custódia (planilha) agora fica no kit e abre o Vértice */
+   await p.click('#gv [data-act="kt-pap"]'); await esp(p, 500);
+   const re = await p.evaluate(() => ({ cx: document.querySelector('[data-fm="caixas"]').value, n: Object.values(S.fm.sel).filter(Boolean).length }));
+@@ -145,7 +146,7 @@ async function semente(p) {
+   await fecha(m); await m.evaluate(() => { S.coEnvVista = 'rem'; render(); }); await esp(m, 300);
+   await m.click('[data-act="co-env"]'); await esp(m, 400); await m.click('[data-act="co-ck"][data-id="a1"]'); await m.click('[data-act="co-env-ok"]'); await esp(m, 1200);
+   const mp = await m.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, campos: [...document.querySelectorAll('#gv .fm-g')].map(g => [...g.querySelectorAll('input')].map(i => Math.round(i.getBoundingClientRect().top) + ':' + Math.round(i.getBoundingClientRect().height) + ':' + Math.round(i.getBoundingClientRect().width)).join('/')) }));
+-  conf(!mp.lado && mp.campos.length >= 2 && mp.campos.every(g => new Set(g.split('/').map(x => x.split(':')[0] + ':' + x.split(':')[1])).size === 1 && new Set(g.split('/').map(x => x.split(':')[2])).size === 1), 'Papéis deste envio no celular: campos lado a lado alinhados e do mesmo tamanho');
++  conf(!mp.lado && mp.campos.length >= 1 && /* v0.6.87: só a linha Amostras e Caixas */ mp.campos.every(g => new Set(g.split('/').map(x => x.split(':')[0] + ':' + x.split(':')[1])).size === 1 && new Set(g.split('/').map(x => x.split(':')[2])).size === 1), 'Papéis deste envio no celular: campos lado a lado alinhados e do mesmo tamanho');
+   conf(m._er.length === 0, 'sem erros no console (celular)' + (m._er.length ? ': ' + m._er.slice(0, 2).join(' | ') : ''));
+   await b.close();
+   console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);
+diff --git a/projeto/tools/testes/t_v0687.js b/projeto/tools/testes/t_v0687.js
+new file mode 100644
+index 0000000..fd73407
+--- /dev/null
++++ b/projeto/tools/testes/t_v0687.js
+@@ -0,0 +1,141 @@
++/* EFCwork v0.6.87 · Resumo do envio por cima do Vértice (decisão do Elias de 06/12; protótipo dele "teste-painel-resumo-do-envio.html"):
++   o papel do laboratório abre no Vértice para preencher À MÃO, a janelinha fica por cima (uma página por análise, cada dado com o seu botão
++   de copiar), o kit não pergunta mais "Como preencher" e não manda dados; Nº do frasco na coleta de água. Modelo de TESTE com marca d'água.
++   Uso: python3 tools/montar.py && NODE_PATH=$(npm root -g) node tools/testes/t_v0687.js   (EFC_DIST=<pasta> testa outro app; CEL=1 celular; TELAS=<pasta> fotos) */
++const { chromium } = require('playwright');
++const path = require('path'), fs = require('fs'), http = require('http');
++const RAIZ = path.resolve(__dirname, '..', '..'), VD = path.resolve(process.env.VERTICE_DIR || path.resolve(RAIZ, '..', 'vertice'));
++const DIST = process.env.EFC_DIST ? path.resolve(process.env.EFC_DIST) : path.join(RAIZ, 'dist'), CEL = !!process.env.CEL, T = process.env.TELAS || '';
++const MODELO = path.join(RAIZ, 'tools/visual/v0681/amostras/teste-duas-abas.xlsx'); /* modelo de TESTE (grade com o nome do campo + marca d'água) */
++const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
++const srv = http.createServer((q, r) => {
++  const u = decodeURIComponent(q.url.split('?')[0].split('#')[0]);
++  let f = u.startsWith('/efcwork/vertice/') ? path.join(VD, u.slice(17)) : u.startsWith('/efcwork/') ? path.join(DIST, u.slice(9)) : '';
++  if (f && (f.endsWith(path.sep) || (fs.existsSync(f) && fs.statSync(f).isDirectory()))) f = path.join(f, 'index.html');
++  if (!f || !fs.existsSync(f)) { r.writeHead(404); return r.end('nada'); }
++  r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
++});
++let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
++const esp = (p, ms) => p.waitForTimeout(ms || 350);
++const foto = async (p, nome) => { if (T) { fs.mkdirSync(T, { recursive: true }); await esp(p, 300); await p.screenshot({ path: path.join(T, nome + (CEL ? '-cel' : '') + '.png') }); } };
++(async () => {
++  await new Promise(ok2 => srv.listen(0, ok2)); const base = 'http://127.0.0.1:' + srv.address().port;
++  const b = await chromium.launch();
++  const vp = CEL ? { width: 390, height: 844 } : { width: 1280, height: 860 };
++  const ctx = await b.newContext({ viewport: vp, hasTouch: CEL, isMobile: CEL, deviceScaleFactor: CEL ? 2 : 1, timezoneId: 'America/Fortaleza', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
++  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
++  const p = await ctx.newPage(); p._er = [];
++  p.on('pageerror', e => p._er.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/gstatic|fonts|net::ERR|Failed to load resource|favicon/.test(m.text())) p._er.push(m.text()); });
++  await p.route(/gstatic|fonts\.g/, r => r.abort());
++  await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
++  await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
++  await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 800);
++  const K = await p.evaluate(async () => {
++    const C = Data.col.bind(Data), h = hojeISO(), d = n => addDias(h, n), env = d(-1), lab = 'Laboratório de teste A';
++    await C('sv2_cfg').set('coletas', { labs: [lab, 'Laboratório de água (teste)'], fazendas: [{ prefixo: 'RU', nome: 'Fazenda (teste)', unidade: 'matriz' }] });
++    const Tl = (id, o) => C('sv2_talhoes').set(id, Object.assign({ pivo: 'Pivô 2', cultura: 'MAMÃO', variedade: 'FORMOSA', ativo: true, hectares: 4 }, o));
++    await Tl('t1', { codigo: 'RU11FOR24' }); await Tl('t2', { codigo: 'RU12FOR24' }); await Tl('t3', { codigo: 'RU13FOR24' });
++    const Kc = (id, o) => C('sv2_coletas').set(id, Object.assign({ situacao: 'ativa', analiseNome: 'SOLO COMPLETO', lab: lab, coletor: 'Coletor de teste', enviado: true, envio: env, criadoEm: nowISO(), criadoPor: S.user.id }, o));
++    await Kc('s1', { tipo: 'SOLO', data: d(-2), hora: '08:15', talhao: 'RU11FOR24', prof: '0-20' }); await Kc('s2', { tipo: 'SOLO', data: d(-2), hora: '08:15', talhao: 'RU12FOR24', prof: '0-20' });
++    await Kc('s3', { tipo: 'SOLO', data: d(-2), hora: '08:15', talhao: 'RU13FOR24', prof: '20-40' });
++    await Kc('f1', { tipo: 'FOLHA', data: d(-3), hora: '07:30', talhao: 'RU11FOR24', analiseNome: 'FOLIAR' }); await Kc('f2', { tipo: 'FOLHA', data: d(-3), hora: '07:30', talhao: 'RU12FOR24', analiseNome: 'FOLIAR' });
++    await C('sv2_analises').set('anA', { tipo: 'AGUA', nome: 'MICROBIOLÓGICA', sigla: 'MIC', lab: 'Laboratório de água (teste)', valor: 85, rev: 0, ativo: true });
++    const A = (id, o) => C('sv2_aguacol').set(id, Object.assign({ analiseId: 'anA', analiseNome: 'MICROBIOLÓGICA', qtd: 1, coletor: 'Coletor de teste', lab: 'Laboratório de água (teste)', envio: env, os: '', resultado: 'PENDENTE', obs: '', situacao: 'ativa', valor: 85, data: d(-1), criadoEm: nowISO(), criadoPor: S.user.id, criadoPorNome: S.user.nome, tipoColeta: 'avulsa', bebIds: [] }, o));
++    await A('a1', { pontoRef: 'x1', pontoNome: 'Poço 01 · torneira', hora: '09:40', frasco: '12' }); await A('a2', { pontoRef: 'x2', pontoNome: 'Reservatório · saída', hora: '10:05', frasco: '13' }); await A('a3', { pontoRef: 'x3', pontoNome: 'Bebedouro do packing', hora: '10:30', frasco: '14' });
++    return { solo: env + '|' + lab, agua: 'agua:' + env + '|Laboratório de água (teste)' };
++  });
++  await esp(p, 700);
++  const tem = await p.evaluate(() => typeof rsAbrir === 'function');
++  console.log('Resumo do envio (' + (CEL ? 'celular' : 'PC') + '):');
++  conf(tem, 'existe a janelinha do Resumo do envio');
++
++  /* o kit: sem "Como preencher", só os dados do rótulo, com "Ver o resumo do envio" */
++  await p.evaluate(k => ktPapAbre([k]), K.solo); await esp(p, 700);
++  const kit = await p.evaluate(() => ({ txt: document.querySelector('#gv').textContent, campos: [...document.querySelectorAll('#gv .fm-r')].map(x => x.textContent.trim()), rs: !!document.querySelector('#gv [data-act="kt-rs"]') }));
++  conf(!/Como preencher/.test(kit.txt), 'o kit não pergunta mais "Como preencher"');
++  conf(/Dados do rótulo/.test(kit.txt) && !kit.campos.some(c => /^(Análise|Pontos|Observação)/.test(c)), 'o kit pede só os dados do rótulo (sem Análise, Pontos e Observação)');
++  conf(kit.rs, 'o kit tem "Ver o resumo do envio"');
++  await foto(p, 'v0687-kit');
++  if (!tem) { await b.close(); srv.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)'); process.exit(1); } /* a versão antiga para aqui (foto do kit de antes) */
++  await p.click('#gv [data-act="kt-rs"]'); await esp(p, 500);
++  conf(!!(await p.$('#rv')), 'o botão abre a janelinha');
++  await p.evaluate(() => { if (S.rs) rsFechar(); if (S.fm) lcFim(); if (S.gv) gvFecharSo(); }); await esp(p, 700);
++
++  /* o papel do laboratório abre no Vértice (modo documento) e a janelinha fica por cima, sem preencher nada */
++  const buf = fs.readFileSync(MODELO).toString('base64');
++  await p.evaluate(a => { const u = Uint8Array.from(atob(a), c => c.charCodeAt(0)); window.ipArquivo = async () => u.buffer; }, buf); /* o arquivo do Cwork vem do armazenamento; aqui, o modelo de teste */
++  const caixa0 = await p.evaluate(async () => (await EFDPonte.esperando('docs')).filter(i => i.tipo === 'resumo' || i.tipo === 'pedido').length);
++  await p.evaluate(k => ktSaiUm(k, { id: 'kp1', nome: 'Ficha de teste do laboratório', papel: 'doc', copias: 1, d: { id: 'dteste687', nome: 'Ficha de teste do laboratório', rev: 1, status: 'vigente', orig: { formato: 'xlsx', nomeArquivo: 'FICHA DE TESTE.xlsx' } } }, { amostras: '5', caixas: '1', unid: 'matriz' }), K.solo);
++  let fr = null; for (let i = 0; i < 60 && !fr; i++) { await esp(p, 250); fr = p.frames().find(f => /\/efcwork\/vertice\/.*#\/documento\/dteste687/.test(f.url())) || null; }
++  await esp(p, 2500);
++  const caixa = await p.evaluate(async () => (await EFDPonte.esperando('docs')).filter(i => i.tipo === 'resumo' || i.tipo === 'pedido').length);
++  conf(!!fr, 'o papel abre no Vértice, no modo documento (para escrever à mão)');
++  conf(caixa === caixa0, 'o Cwork não manda dados para preencher (nem "resumo" nem "pedido" na caixa de troca)');
++  const pos = await p.evaluate(() => { const e = document.querySelector('#rv'); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20, t = document.elementFromPoint(x, y);
++    return { z: Number(getComputedStyle(e).zIndex), fr: Number(getComputedStyle(document.querySelector('.jn-fr')).zIndex), topo: !!(t && t.closest('#rv')), dentro: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
++  conf(pos && pos.z > pos.fr && pos.topo, 'a janelinha fica por cima da janela do Vértice');
++  conf(pos && pos.dentro, 'a janelinha cabe inteira na tela');
++  conf(await p.evaluate(() => (S.drDocs || []).some(x => x.tipo === 'aberto' && x.docId === 'dteste687')), 'a remessa anota "Aberto no Vértice"');
++  await foto(p, 'v0687-vertice-com-resumo');
++
++  /* páginas por análise, cada dado com o seu botão de copiar */
++  const pg = await p.evaluate(() => { const e = document.querySelector('#rv'); return { abas: [...e.querySelectorAll('.rv-aba')].map(x => x.textContent.trim()), txt: e.textContent,
++    semBotao: [...e.querySelectorAll('.rv-d,.rv-ch')].filter(d => !d.querySelector('.rv-c')).length, dados: e.querySelectorAll('.rv-pag')[0].querySelectorAll('.rv-c').length }; });
++  conf(pg.abas.length === 2 && /SOLO COMPLETO/.test(pg.abas.join()) && /FOLIAR/.test(pg.abas.join()), 'uma página por análise (Solo · SOLO COMPLETO e Folha · FOLIAR)');
++  conf(/3 amostras/.test(pg.txt) && /5 amostras/.test(pg.txt), 'quantidade da análise (3) e total da remessa (5)');
++  conf(pg.semBotao === 0 && pg.dados >= 8, 'cada dado tem o seu botão de copiar (' + pg.dados + ' na 1ª página)');
++  conf(!/\bO\.S\b|\bOS\b/.test(pg.txt), 'sem O.S (ela só existe depois que o laboratório recebe)');
++  await p.click('#rv .rv-pag:first-child .rv-d:has(.rv-l:text("Análise")) .rv-c'); await esp(p, 300);
++  const cp1 = await p.evaluate(async () => ({ v: await navigator.clipboard.readText().catch(() => ''), ok: !!document.querySelector('#rv .rv-c.rv-ok') }));
++  conf(cp1.v === 'SOLO COMPLETO' && cp1.ok, 'o botão copia só aquele dado ("SOLO COMPLETO") e mostra o visto');
++  await foto(p, 'v0687-copiado');
++  await p.click('#rv .rv-pag:first-child .rv-id .rv-v >> nth=1'); await esp(p, 300);
++  conf((await p.evaluate(() => navigator.clipboard.readText().catch(() => ''))) === 'RU12FOR24', 'tocar no valor também copia (a 2ª amostra: RU12FOR24)');
++  /* trocar de página: seta e passar o dedo */
++  await p.click('#rv [data-act="rv-prox"]'); await esp(p, 400);
++  await foto(p, 'v0687-folha');
++  conf(await p.evaluate(() => S.rs.i === 1 && /FOLIAR/.test(document.querySelector('#rv .rv-aba[aria-pressed="true"]').textContent)), 'a seta passa para a próxima análise');
++  const c = await (await p.$('#rv .rv-corpo')).boundingBox();
++  await p.mouse.move(c.x + c.width * .3, c.y + 60); await p.mouse.down(); await p.mouse.move(c.x + c.width * .85, c.y + 64, { steps: 8 }); await p.mouse.up(); await esp(p, 450);
++  conf(await p.evaluate(() => S.rs.i === 0), 'passar o dedo para o lado volta para a análise anterior');
++  /* arrastar pelo cabeçalho; recolher */
++  const h0 = await (await p.$('#rv .rv-cab .rv-t')).boundingBox(), r0 = await p.evaluate(() => { const r = document.querySelector('#rv').getBoundingClientRect(); return { l: r.left, t: r.top }; });
++  await p.mouse.move(h0.x + 20, h0.y + 8); await p.mouse.down(); await p.mouse.move(h0.x - 160, h0.y - 200, { steps: 8 }); await p.mouse.up(); await esp(p, 300); /* no celular ela ocupa a largura: só sobe */
++  const r1 = await p.evaluate(() => { const r = document.querySelector('#rv').getBoundingClientRect(); return { l: r.left, t: r.top, g: !!localStorage.getItem('efcwork-rv-pos') }; });
++  conf((Math.abs(r1.l - r0.l) > 30 || Math.abs(r1.t - r0.t) > 30) && r1.g, 'arrasta pelo cabeçalho e o lugar fica guardado neste aparelho');
++  await p.click('#rv [data-act="rv-rec"]'); await esp(p, 300);
++  conf(await p.evaluate(() => document.querySelector('#rv').classList.contains('rv-recolhido') && document.querySelector('#rv .rv-corpo').offsetParent === null), 'o "−" recolhe a janelinha (fica só o cabeçalho)');
++  await foto(p, 'v0687-recolhida');
++  await p.click('#rv [data-act="rv-rec"]'); await esp(p, 300);
++  /* imprimir: a janelinha não sai no papel */
++  await p.emulateMedia({ media: 'print' }); conf(await p.evaluate(() => getComputedStyle(document.querySelector('#rv')).display === 'none'), 'a janelinha não sai na impressão'); await p.emulateMedia({ media: 'screen' });
++  /* Esc (camada): fecha */
++  await esp(p, 600); await p.evaluate(() => document.body.focus()); await p.keyboard.press('Escape'); await esp(p, 500);
++  conf(!(await p.$('#rv')), 'Esc fecha a janelinha (uma camada)');
++
++  /* água: frascos com número, data e hora */
++  console.log('Água e Nº do frasco:');
++  await p.evaluate(() => { if (S.jnAtiva !== 'efcwork') jnIr('efcwork'); }); await esp(p, 400);
++  await p.evaluate(k => rsAbrir(k), K.agua); await esp(p, 500);
++  const ag = await p.evaluate(() => document.querySelector('#rv').textContent);
++  conf(/3 frascos/.test(ag) && /Frasco\s*12/.test(ag) && /09:40/.test(ag), 'a remessa de água mostra 3 frascos, o Nº de cada um e a hora');
++  await foto(p, 'v0687-agua');
++  await p.evaluate(() => rsFechar()); await esp(p, 600);
++  /* lançar: o Nº do frasco segue a ordem */
++  await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 500);
++  await p.evaluate(() => lcAbrir(agNovoEstado('avulsa'))); await esp(p, 500);
++  conf(await p.evaluate(() => [...document.querySelectorAll('#gv .fm-r')].some(x => /Nº do frasco/.test(x.textContent))), 'Nova coleta de água tem o campo "Nº do frasco"');
++  await foto(p, 'v0687-nova-agua');
++  await p.evaluate(() => { Object.assign(S.fm, { pv: 'outro', outro: 'Poço 03', qtd: '2', frasco: '20', an: 'anA' }); }); await p.evaluate(() => agNovaOk()); await esp(p, 900);
++  const nv = await p.evaluate(() => (S.aguacol.find(c => c.pontoNome === 'Poço 03') || {}).frasco);
++  conf(nv === '20–21', 'com 2 amostras por ponto, o frasco fica "20–21" (' + nv + ')');
++  /* corrigir depois */
++  const idA = await p.evaluate(() => (S.aguacol.find(c => c.id === 'a1') || {}).id);
++  await p.evaluate(id => agAbre(id), idA); await esp(p, 600);
++  conf(!!(await p.$('#gv [data-act="ag-frasco"]')), 'a coleta lançada tem o lápis "Nº do frasco"');
++  await p.click('#gv [data-act="ag-frasco"]'); await esp(p, 400); await p.fill('#gv [data-fm="frasco"]', '15'); await p.click('#gv [data-act="ag-frasco-ok"]'); await esp(p, 700);
++  conf(await p.evaluate(() => (S.aguacol.find(c => c.id === 'a1') || {}).frasco === '15'), 'corrige o Nº do frasco depois de lançada');
++  conf(!p._er.length, 'sem erros no console' + (p._er.length ? ': ' + p._er.slice(0, 3).join(' | ') : ''));
++  await b.close(); srv.close();
++  console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)'); process.exit(falhas ? 1 : 0);
++})();
+diff --git a/projeto/tools/testes/telas/cel-claro-inicio.png b/projeto/tools/testes/telas/cel-claro-inicio.png
+index 04b83b8..87b6340 100644
+Binary files a/projeto/tools/testes/telas/cel-claro-inicio.png and b/projeto/tools/testes/telas/cel-claro-inicio.png differ
+diff --git a/projeto/tools/testes/telas/cel-claro-menu.png b/projeto/tools/testes/telas/cel-claro-menu.png
+index f723010..2a70313 100644
+Binary files a/projeto/tools/testes/telas/cel-claro-menu.png and b/projeto/tools/testes/telas/cel-claro-menu.png differ
+diff --git a/projeto/tools/testes/telas/cel-escuro-coletas.png b/projeto/tools/testes/telas/cel-escuro-coletas.png
+index 36bc44d..4311315 100644
+Binary files a/projeto/tools/testes/telas/cel-escuro-coletas.png and b/projeto/tools/testes/telas/cel-escuro-coletas.png differ
+diff --git a/projeto/tools/testes/telas/cel-escuro-entrar.png b/projeto/tools/testes/telas/cel-escuro-entrar.png
+index d15dac1..d54df62 100644
+Binary files a/projeto/tools/testes/telas/cel-escuro-entrar.png and b/projeto/tools/testes/telas/cel-escuro-entrar.png differ
+diff --git a/projeto/tools/testes/telas/pc-claro-coletas.png b/projeto/tools/testes/telas/pc-claro-coletas.png
+index e96a0a1..cddfd2e 100644
+Binary files a/projeto/tools/testes/telas/pc-claro-coletas.png and b/projeto/tools/testes/telas/pc-claro-coletas.png differ
+diff --git a/projeto/tools/testes/telas/pc-claro-empresa.png b/projeto/tools/testes/telas/pc-claro-empresa.png
+index 55c359c..e18e1e6 100644
+Binary files a/projeto/tools/testes/telas/pc-claro-empresa.png and b/projeto/tools/testes/telas/pc-claro-empresa.png differ
+diff --git a/projeto/tools/testes/telas/pc-claro-entrar.png b/projeto/tools/testes/telas/pc-claro-entrar.png
+index be41856..db0c586 100644
+Binary files a/projeto/tools/testes/telas/pc-claro-entrar.png and b/projeto/tools/testes/telas/pc-claro-entrar.png differ
+diff --git a/projeto/tools/testes/telas/pc-claro-inicio.png b/projeto/tools/testes/telas/pc-claro-inicio.png
+index 5cd5903..28fb66c 100644
+Binary files a/projeto/tools/testes/telas/pc-claro-inicio.png and b/projeto/tools/testes/telas/pc-claro-inicio.png differ
+diff --git a/projeto/tools/testes/telas/pc-escuro-coletas.png b/projeto/tools/testes/telas/pc-escuro-coletas.png
+index 49a74af..20db9d5 100644
+Binary files a/projeto/tools/testes/telas/pc-escuro-coletas.png and b/projeto/tools/testes/telas/pc-escuro-coletas.png differ
+diff --git a/projeto/tools/testes/telas/pc-escuro-empresa.png b/projeto/tools/testes/telas/pc-escuro-empresa.png
+index 70b0746..dda4d06 100644
+Binary files a/projeto/tools/testes/telas/pc-escuro-empresa.png and b/projeto/tools/testes/telas/pc-escuro-empresa.png differ
+diff --git a/projeto/tools/testes/telas/v020-cel-claro-gaveta.png b/projeto/tools/testes/telas/v020-cel-claro-gaveta.png
+index ad291a6..4718b3a 100644
+Binary files a/projeto/tools/testes/telas/v020-cel-claro-gaveta.png and b/projeto/tools/testes/telas/v020-cel-claro-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v020-cel-claro-materiais.png b/projeto/tools/testes/telas/v020-cel-claro-materiais.png
+index ad267b0..000f8d6 100644
+Binary files a/projeto/tools/testes/telas/v020-cel-claro-materiais.png and b/projeto/tools/testes/telas/v020-cel-claro-materiais.png differ
+diff --git a/projeto/tools/testes/telas/v020-pc-claro-equip-gaveta.png b/projeto/tools/testes/telas/v020-pc-claro-equip-gaveta.png
+index f0881ba..656368d 100644
+Binary files a/projeto/tools/testes/telas/v020-pc-claro-equip-gaveta.png and b/projeto/tools/testes/telas/v020-pc-claro-equip-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v020-pc-claro-materiais-gaveta.png b/projeto/tools/testes/telas/v020-pc-claro-materiais-gaveta.png
+index a02e6f3..2103501 100644
+Binary files a/projeto/tools/testes/telas/v020-pc-claro-materiais-gaveta.png and b/projeto/tools/testes/telas/v020-pc-claro-materiais-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v020-pc-claro-painel.png b/projeto/tools/testes/telas/v020-pc-claro-painel.png
+index 47a3c1f..b77dad1 100644
+Binary files a/projeto/tools/testes/telas/v020-pc-claro-painel.png and b/projeto/tools/testes/telas/v020-pc-claro-painel.png differ
+diff --git a/projeto/tools/testes/telas/v020-pc-escuro-busca.png b/projeto/tools/testes/telas/v020-pc-escuro-busca.png
+index 622f681..8745d45 100644
+Binary files a/projeto/tools/testes/telas/v020-pc-escuro-busca.png and b/projeto/tools/testes/telas/v020-pc-escuro-busca.png differ
+diff --git a/projeto/tools/testes/telas/v020-pc-escuro-materiais-gaveta.png b/projeto/tools/testes/telas/v020-pc-escuro-materiais-gaveta.png
+index ead5af0..ff7a33b 100644
+Binary files a/projeto/tools/testes/telas/v020-pc-escuro-materiais-gaveta.png and b/projeto/tools/testes/telas/v020-pc-escuro-materiais-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v030-cel-claro-saida.png b/projeto/tools/testes/telas/v030-cel-claro-saida.png
+index e08ba5a..9f0f3ec 100644
+Binary files a/projeto/tools/testes/telas/v030-cel-claro-saida.png and b/projeto/tools/testes/telas/v030-cel-claro-saida.png differ
+diff --git a/projeto/tools/testes/telas/v030-pc-claro-entrada.png b/projeto/tools/testes/telas/v030-pc-claro-entrada.png
+index 40193b6..0b7fb80 100644
+Binary files a/projeto/tools/testes/telas/v030-pc-claro-entrada.png and b/projeto/tools/testes/telas/v030-pc-claro-entrada.png differ
+diff --git a/projeto/tools/testes/telas/v030-pc-claro-saida.png b/projeto/tools/testes/telas/v030-pc-claro-saida.png
+index 9c114d6..bc0bfab 100644
+Binary files a/projeto/tools/testes/telas/v030-pc-claro-saida.png and b/projeto/tools/testes/telas/v030-pc-claro-saida.png differ
+diff --git a/projeto/tools/testes/telas/v030-pc-claro-sino.png b/projeto/tools/testes/telas/v030-pc-claro-sino.png
+index 1d586ae..2cdb3de 100644
+Binary files a/projeto/tools/testes/telas/v030-pc-claro-sino.png and b/projeto/tools/testes/telas/v030-pc-claro-sino.png differ
+diff --git a/projeto/tools/testes/telas/v030-pc-claro-solicitacoes.png b/projeto/tools/testes/telas/v030-pc-claro-solicitacoes.png
+index 2d919f9..9b35885 100644
+Binary files a/projeto/tools/testes/telas/v030-pc-claro-solicitacoes.png and b/projeto/tools/testes/telas/v030-pc-claro-solicitacoes.png differ
+diff --git a/projeto/tools/testes/telas/v030-pc-escuro-saida.png b/projeto/tools/testes/telas/v030-pc-escuro-saida.png
+index b7c7e30..4dfbaeb 100644
+Binary files a/projeto/tools/testes/telas/v030-pc-escuro-saida.png and b/projeto/tools/testes/telas/v030-pc-escuro-saida.png differ
+diff --git a/projeto/tools/testes/telas/v031-cel-claro-descartar.png b/projeto/tools/testes/telas/v031-cel-claro-descartar.png
+index 9ec4a38..cacb559 100644
+Binary files a/projeto/tools/testes/telas/v031-cel-claro-descartar.png and b/projeto/tools/testes/telas/v031-cel-claro-descartar.png differ
+diff --git a/projeto/tools/testes/telas/v031-pc-claro-descartar.png b/projeto/tools/testes/telas/v031-pc-claro-descartar.png
+index 668a826..f9559d0 100644
+Binary files a/projeto/tools/testes/telas/v031-pc-claro-descartar.png and b/projeto/tools/testes/telas/v031-pc-claro-descartar.png differ
+diff --git a/projeto/tools/testes/telas/v031-pc-claro-favoritos.png b/projeto/tools/testes/telas/v031-pc-claro-favoritos.png
+index 7fa69a8..002417e 100644
+Binary files a/projeto/tools/testes/telas/v031-pc-claro-favoritos.png and b/projeto/tools/testes/telas/v031-pc-claro-favoritos.png differ
+diff --git a/projeto/tools/testes/telas/v031-pc-claro-lixeira.png b/projeto/tools/testes/telas/v031-pc-claro-lixeira.png
+index bca93e2..3a639d1 100644
+Binary files a/projeto/tools/testes/telas/v031-pc-claro-lixeira.png and b/projeto/tools/testes/telas/v031-pc-claro-lixeira.png differ
+diff --git a/projeto/tools/testes/telas/v031-pc-claro-tabela-gaveta.png b/projeto/tools/testes/telas/v031-pc-claro-tabela-gaveta.png
+index 59d251f..d49c5e9 100644
+Binary files a/projeto/tools/testes/telas/v031-pc-claro-tabela-gaveta.png and b/projeto/tools/testes/telas/v031-pc-claro-tabela-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v031-pc-escuro-favorito.png b/projeto/tools/testes/telas/v031-pc-escuro-favorito.png
+index 448c885..4226522 100644
+Binary files a/projeto/tools/testes/telas/v031-pc-escuro-favorito.png and b/projeto/tools/testes/telas/v031-pc-escuro-favorito.png differ
+diff --git a/projeto/tools/testes/telas/v032-cel-claro-contar.png b/projeto/tools/testes/telas/v032-cel-claro-contar.png
+index 058680d..14f3110 100644
+Binary files a/projeto/tools/testes/telas/v032-cel-claro-contar.png and b/projeto/tools/testes/telas/v032-cel-claro-contar.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-aberta.png b/projeto/tools/testes/telas/v032-pc-claro-aberta.png
+index 82f9074..5d634ad 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-aberta.png and b/projeto/tools/testes/telas/v032-pc-claro-aberta.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-conferencia.png b/projeto/tools/testes/telas/v032-pc-claro-conferencia.png
+index 89669e5..03bc465 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-conferencia.png and b/projeto/tools/testes/telas/v032-pc-claro-conferencia.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-contando.png b/projeto/tools/testes/telas/v032-pc-claro-contando.png
+index 3f81d61..97de5cc 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-contando.png and b/projeto/tools/testes/telas/v032-pc-claro-contando.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-decidir.png b/projeto/tools/testes/telas/v032-pc-claro-decidir.png
+index 7dd1049..8039ee0 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-decidir.png and b/projeto/tools/testes/telas/v032-pc-claro-decidir.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-historico.png b/projeto/tools/testes/telas/v032-pc-claro-historico.png
+index 314e1b1..3afc806 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-historico.png and b/projeto/tools/testes/telas/v032-pc-claro-historico.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-claro-recontar.png b/projeto/tools/testes/telas/v032-pc-claro-recontar.png
+index 52e3f7f..0c4fd84 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-claro-recontar.png and b/projeto/tools/testes/telas/v032-pc-claro-recontar.png differ
+diff --git a/projeto/tools/testes/telas/v032-pc-escuro-contar.png b/projeto/tools/testes/telas/v032-pc-escuro-contar.png
+index 13e8ac9..7dcbae5 100644
+Binary files a/projeto/tools/testes/telas/v032-pc-escuro-contar.png and b/projeto/tools/testes/telas/v032-pc-escuro-contar.png differ
+diff --git a/projeto/tools/testes/telas/v033-cel-claro-calibracao.png b/projeto/tools/testes/telas/v033-cel-claro-calibracao.png
+index 2c162d4..0351ad9 100644
+Binary files a/projeto/tools/testes/telas/v033-cel-claro-calibracao.png and b/projeto/tools/testes/telas/v033-cel-claro-calibracao.png differ
+diff --git a/projeto/tools/testes/telas/v033-cel-claro-detalhe.png b/projeto/tools/testes/telas/v033-cel-claro-detalhe.png
+index 1e62866..0c9169b 100644
+Binary files a/projeto/tools/testes/telas/v033-cel-claro-detalhe.png and b/projeto/tools/testes/telas/v033-cel-claro-detalhe.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-claro-aberta.png b/projeto/tools/testes/telas/v033-pc-claro-aberta.png
+index 2335c75..b706167 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-claro-aberta.png and b/projeto/tools/testes/telas/v033-pc-claro-aberta.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-claro-agendada.png b/projeto/tools/testes/telas/v033-pc-claro-agendada.png
+index f98d718..6ef61b4 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-claro-agendada.png and b/projeto/tools/testes/telas/v033-pc-claro-agendada.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-claro-calibrado.png b/projeto/tools/testes/telas/v033-pc-claro-calibrado.png
+index bb3b756..ce573aa 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-claro-calibrado.png and b/projeto/tools/testes/telas/v033-pc-claro-calibrado.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-claro-encerrada.png b/projeto/tools/testes/telas/v033-pc-claro-encerrada.png
+index 6cd397e..4fdc9f0 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-claro-encerrada.png and b/projeto/tools/testes/telas/v033-pc-claro-encerrada.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-claro-equip-historico.png b/projeto/tools/testes/telas/v033-pc-claro-equip-historico.png
+index 2a57bcb..716221e 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-claro-equip-historico.png and b/projeto/tools/testes/telas/v033-pc-claro-equip-historico.png differ
+diff --git a/projeto/tools/testes/telas/v033-pc-escuro-encerrada.png b/projeto/tools/testes/telas/v033-pc-escuro-encerrada.png
+index 4153de9..f3f7057 100644
+Binary files a/projeto/tools/testes/telas/v033-pc-escuro-encerrada.png and b/projeto/tools/testes/telas/v033-pc-escuro-encerrada.png differ
+diff --git a/projeto/tools/testes/telas/v034-cel-claro-fluido.png b/projeto/tools/testes/telas/v034-cel-claro-fluido.png
+index 22116c9..5edba69 100644
+Binary files a/projeto/tools/testes/telas/v034-cel-claro-fluido.png and b/projeto/tools/testes/telas/v034-cel-claro-fluido.png differ
+diff --git a/projeto/tools/testes/telas/v034-cel-claro-inventario.png b/projeto/tools/testes/telas/v034-cel-claro-inventario.png
+index 477618f..d52493a 100644
+Binary files a/projeto/tools/testes/telas/v034-cel-claro-inventario.png and b/projeto/tools/testes/telas/v034-cel-claro-inventario.png differ
+diff --git a/projeto/tools/testes/telas/v034-pc-claro-fluido.png b/projeto/tools/testes/telas/v034-pc-claro-fluido.png
+index 7598514..e00eae6 100644
+Binary files a/projeto/tools/testes/telas/v034-pc-claro-fluido.png and b/projeto/tools/testes/telas/v034-pc-claro-fluido.png differ
+diff --git a/projeto/tools/testes/telas/v034-pc-claro-inventario.png b/projeto/tools/testes/telas/v034-pc-claro-inventario.png
+index aca42bb..8c8fdde 100644
+Binary files a/projeto/tools/testes/telas/v034-pc-claro-inventario.png and b/projeto/tools/testes/telas/v034-pc-claro-inventario.png differ
+diff --git a/projeto/tools/testes/telas/v034-pc-claro-nao-encontrado.png b/projeto/tools/testes/telas/v034-pc-claro-nao-encontrado.png
+index 419910f..d503b5e 100644
+Binary files a/projeto/tools/testes/telas/v034-pc-claro-nao-encontrado.png and b/projeto/tools/testes/telas/v034-pc-claro-nao-encontrado.png differ
+diff --git a/projeto/tools/testes/telas/v035-cel-claro-guardar.png b/projeto/tools/testes/telas/v035-cel-claro-guardar.png
+index 4d8cc8e..bcfbbbc 100644
+Binary files a/projeto/tools/testes/telas/v035-cel-claro-guardar.png and b/projeto/tools/testes/telas/v035-cel-claro-guardar.png differ
+diff --git a/projeto/tools/testes/telas/v035-cel-claro-onde-esta.png b/projeto/tools/testes/telas/v035-cel-claro-onde-esta.png
+index f3ccff9..dad8124 100644
+Binary files a/projeto/tools/testes/telas/v035-cel-claro-onde-esta.png and b/projeto/tools/testes/telas/v035-cel-claro-onde-esta.png differ
+diff --git a/projeto/tools/testes/telas/v035-pc-claro-inventario-lugares.png b/projeto/tools/testes/telas/v035-pc-claro-inventario-lugares.png
+index 1ae0d55..6a927ac 100644
+Binary files a/projeto/tools/testes/telas/v035-pc-claro-inventario-lugares.png and b/projeto/tools/testes/telas/v035-pc-claro-inventario-lugares.png differ
+diff --git a/projeto/tools/testes/telas/v035-pc-claro-onde-esta.png b/projeto/tools/testes/telas/v035-pc-claro-onde-esta.png
+index 70c163d..b7579d9 100644
+Binary files a/projeto/tools/testes/telas/v035-pc-claro-onde-esta.png and b/projeto/tools/testes/telas/v035-pc-claro-onde-esta.png differ
+diff --git a/projeto/tools/testes/telas/v035-pc-claro-vidraria-lugares.png b/projeto/tools/testes/telas/v035-pc-claro-vidraria-lugares.png
+index 59b7f4d..a131531 100644
+Binary files a/projeto/tools/testes/telas/v035-pc-claro-vidraria-lugares.png and b/projeto/tools/testes/telas/v035-pc-claro-vidraria-lugares.png differ
+diff --git a/projeto/tools/testes/telas/v035-pc-claro-vidraria-onde.png b/projeto/tools/testes/telas/v035-pc-claro-vidraria-onde.png
+index d74b69d..b48b2d1 100644
+Binary files a/projeto/tools/testes/telas/v035-pc-claro-vidraria-onde.png and b/projeto/tools/testes/telas/v035-pc-claro-vidraria-onde.png differ
+diff --git a/projeto/tools/testes/telas/v035-pc-escuro-onde-esta.png b/projeto/tools/testes/telas/v035-pc-escuro-onde-esta.png
+index 9004334..99965d1 100644
+Binary files a/projeto/tools/testes/telas/v035-pc-escuro-onde-esta.png and b/projeto/tools/testes/telas/v035-pc-escuro-onde-esta.png differ
+diff --git a/projeto/tools/testes/telas/v036-cel-claro-pedir.png b/projeto/tools/testes/telas/v036-cel-claro-pedir.png
+index 6c99737..4f7c25b 100644
+Binary files a/projeto/tools/testes/telas/v036-cel-claro-pedir.png and b/projeto/tools/testes/telas/v036-cel-claro-pedir.png differ
+diff --git a/projeto/tools/testes/telas/v036-pc-claro-aguardando.png b/projeto/tools/testes/telas/v036-pc-claro-aguardando.png
+index ea94ab7..2a60bc8 100644
+Binary files a/projeto/tools/testes/telas/v036-pc-claro-aguardando.png and b/projeto/tools/testes/telas/v036-pc-claro-aguardando.png differ
+diff --git a/projeto/tools/testes/telas/v036-pc-claro-confirmar.png b/projeto/tools/testes/telas/v036-pc-claro-confirmar.png
+index 8f30684..75032f1 100644
+Binary files a/projeto/tools/testes/telas/v036-pc-claro-confirmar.png and b/projeto/tools/testes/telas/v036-pc-claro-confirmar.png differ
+diff --git a/projeto/tools/testes/telas/v036-pc-claro-gota.png b/projeto/tools/testes/telas/v036-pc-claro-gota.png
+index 546acfc..7c1c739 100644
+Binary files a/projeto/tools/testes/telas/v036-pc-claro-gota.png and b/projeto/tools/testes/telas/v036-pc-claro-gota.png differ
+diff --git a/projeto/tools/testes/telas/v040-cel-claro-amostras.png b/projeto/tools/testes/telas/v040-cel-claro-amostras.png
+index f3bf90a..33e271a 100644
+Binary files a/projeto/tools/testes/telas/v040-cel-claro-amostras.png and b/projeto/tools/testes/telas/v040-cel-claro-amostras.png differ
+diff --git a/projeto/tools/testes/telas/v040-cel-claro-ciclo.png b/projeto/tools/testes/telas/v040-cel-claro-ciclo.png
+index f06c431..6da9c77 100644
+Binary files a/projeto/tools/testes/telas/v040-cel-claro-ciclo.png and b/projeto/tools/testes/telas/v040-cel-claro-ciclo.png differ
+diff --git a/projeto/tools/testes/telas/v040-cel-escuro-ciclo.png b/projeto/tools/testes/telas/v040-cel-escuro-ciclo.png
+index da5ca41..0ed582a 100644
+Binary files a/projeto/tools/testes/telas/v040-cel-escuro-ciclo.png and b/projeto/tools/testes/telas/v040-cel-escuro-ciclo.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-amostras.png b/projeto/tools/testes/telas/v040-pc-claro-amostras.png
+index 226d992..0e0e1d9 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-amostras.png and b/projeto/tools/testes/telas/v040-pc-claro-amostras.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-atrasado.png b/projeto/tools/testes/telas/v040-pc-claro-atrasado.png
+index e849908..7daf2d5 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-atrasado.png and b/projeto/tools/testes/telas/v040-pc-claro-atrasado.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-ciclo.png b/projeto/tools/testes/telas/v040-pc-claro-ciclo.png
+index c845871..2a8bce3 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-ciclo.png and b/projeto/tools/testes/telas/v040-pc-claro-ciclo.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-enviada.png b/projeto/tools/testes/telas/v040-pc-claro-enviada.png
+index 4b6a64d..fae861d 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-enviada.png and b/projeto/tools/testes/telas/v040-pc-claro-enviada.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-enviar.png b/projeto/tools/testes/telas/v040-pc-claro-enviar.png
+index dd1e70a..afffb3a 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-enviar.png and b/projeto/tools/testes/telas/v040-pc-claro-enviar.png differ
+diff --git a/projeto/tools/testes/telas/v040-pc-claro-remessa.png b/projeto/tools/testes/telas/v040-pc-claro-remessa.png
+index 9f1aadb..d35b937 100644
+Binary files a/projeto/tools/testes/telas/v040-pc-claro-remessa.png and b/projeto/tools/testes/telas/v040-pc-claro-remessa.png differ
+diff --git a/projeto/tools/testes/telas/v041-cel-claro-aviso.png b/projeto/tools/testes/telas/v041-cel-claro-aviso.png
+index 0739ebd..e145198 100644
+Binary files a/projeto/tools/testes/telas/v041-cel-claro-aviso.png and b/projeto/tools/testes/telas/v041-cel-claro-aviso.png differ
+diff --git a/projeto/tools/testes/telas/v041-cel-claro-escolher.png b/projeto/tools/testes/telas/v041-cel-claro-escolher.png
+index 9efc62a..3119c0d 100644
+Binary files a/projeto/tools/testes/telas/v041-cel-claro-escolher.png and b/projeto/tools/testes/telas/v041-cel-claro-escolher.png differ
+diff --git a/projeto/tools/testes/telas/v041-notinha.png b/projeto/tools/testes/telas/v041-notinha.png
+index 7fb979b..43d4e73 100644
+Binary files a/projeto/tools/testes/telas/v041-notinha.png and b/projeto/tools/testes/telas/v041-notinha.png differ
+diff --git a/projeto/tools/testes/telas/v041-pc-claro-aviso-pedido.png b/projeto/tools/testes/telas/v041-pc-claro-aviso-pedido.png
+index 9ded090..d098a5a 100644
+Binary files a/projeto/tools/testes/telas/v041-pc-claro-aviso-pedido.png and b/projeto/tools/testes/telas/v041-pc-claro-aviso-pedido.png differ
+diff --git a/projeto/tools/testes/telas/v041-pc-claro-remessa-2os.png b/projeto/tools/testes/telas/v041-pc-claro-remessa-2os.png
+index 98fc193..de11c01 100644
+Binary files a/projeto/tools/testes/telas/v041-pc-claro-remessa-2os.png and b/projeto/tools/testes/telas/v041-pc-claro-remessa-2os.png differ
+diff --git a/projeto/tools/testes/telas/v0410-cel-coletado.png b/projeto/tools/testes/telas/v0410-cel-coletado.png
+index 55f2bc1..0a092be 100644
+Binary files a/projeto/tools/testes/telas/v0410-cel-coletado.png and b/projeto/tools/testes/telas/v0410-cel-coletado.png differ
+diff --git a/projeto/tools/testes/telas/v0410-cel-lista-aberta.png b/projeto/tools/testes/telas/v0410-cel-lista-aberta.png
+index 425fe4d..e715c7b 100644
+Binary files a/projeto/tools/testes/telas/v0410-cel-lista-aberta.png and b/projeto/tools/testes/telas/v0410-cel-lista-aberta.png differ
+diff --git a/projeto/tools/testes/telas/v0410-cel-novo-plano.png b/projeto/tools/testes/telas/v0410-cel-novo-plano.png
+index 0dc50b2..b370a2f 100644
+Binary files a/projeto/tools/testes/telas/v0410-cel-novo-plano.png and b/projeto/tools/testes/telas/v0410-cel-novo-plano.png differ
+diff --git a/projeto/tools/testes/telas/v0410-pc-plano.png b/projeto/tools/testes/telas/v0410-pc-plano.png
+index 718c2a7..8fb7c50 100644
+Binary files a/projeto/tools/testes/telas/v0410-pc-plano.png and b/projeto/tools/testes/telas/v0410-pc-plano.png differ
+diff --git a/projeto/tools/testes/telas/v0413-1280.png b/projeto/tools/testes/telas/v0413-1280.png
+index 78d5927..b20212a 100644
+Binary files a/projeto/tools/testes/telas/v0413-1280.png and b/projeto/tools/testes/telas/v0413-1280.png differ
+diff --git a/projeto/tools/testes/telas/v042-adm-entrar.png b/projeto/tools/testes/telas/v042-adm-entrar.png
+index 9b7de3e..3db93ab 100644
+Binary files a/projeto/tools/testes/telas/v042-adm-entrar.png and b/projeto/tools/testes/telas/v042-adm-entrar.png differ
+diff --git a/projeto/tools/testes/telas/v042-claro-cel.png b/projeto/tools/testes/telas/v042-claro-cel.png
+index 54e427e..4ab335d 100644
+Binary files a/projeto/tools/testes/telas/v042-claro-cel.png and b/projeto/tools/testes/telas/v042-claro-cel.png differ
+diff --git a/projeto/tools/testes/telas/v042-claro-pc.png b/projeto/tools/testes/telas/v042-claro-pc.png
+index 29693df..8a5fa09 100644
+Binary files a/projeto/tools/testes/telas/v042-claro-pc.png and b/projeto/tools/testes/telas/v042-claro-pc.png differ
+diff --git a/projeto/tools/testes/telas/v042-escuro-cel.png b/projeto/tools/testes/telas/v042-escuro-cel.png
+index d835899..7dcca31 100644
+Binary files a/projeto/tools/testes/telas/v042-escuro-cel.png and b/projeto/tools/testes/telas/v042-escuro-cel.png differ
+diff --git a/projeto/tools/testes/telas/v042-escuro-moldura.png b/projeto/tools/testes/telas/v042-escuro-moldura.png
+index 0af6421..400fe7d 100644
+Binary files a/projeto/tools/testes/telas/v042-escuro-moldura.png and b/projeto/tools/testes/telas/v042-escuro-moldura.png differ
+diff --git a/projeto/tools/testes/telas/v042-escuro-pc.png b/projeto/tools/testes/telas/v042-escuro-pc.png
+index 7ca9fdd..33b08cd 100644
+Binary files a/projeto/tools/testes/telas/v042-escuro-pc.png and b/projeto/tools/testes/telas/v042-escuro-pc.png differ
+diff --git a/projeto/tools/testes/telas/v043-padrao-claro.png b/projeto/tools/testes/telas/v043-padrao-claro.png
+index 5a74e2a..6ec81ca 100644
+Binary files a/projeto/tools/testes/telas/v043-padrao-claro.png and b/projeto/tools/testes/telas/v043-padrao-claro.png differ
+diff --git a/projeto/tools/testes/telas/v043-padrao-escuro.png b/projeto/tools/testes/telas/v043-padrao-escuro.png
+index 176bc4c..3554ce9 100644
+Binary files a/projeto/tools/testes/telas/v043-padrao-escuro.png and b/projeto/tools/testes/telas/v043-padrao-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v044-cel-avulsa.png b/projeto/tools/testes/telas/v044-cel-avulsa.png
+index 929273c..d2c0018 100644
+Binary files a/projeto/tools/testes/telas/v044-cel-avulsa.png and b/projeto/tools/testes/telas/v044-cel-avulsa.png differ
+diff --git a/projeto/tools/testes/telas/v044-cel-coletado.png b/projeto/tools/testes/telas/v044-cel-coletado.png
+index 5539d52..fdd523b 100644
+Binary files a/projeto/tools/testes/telas/v044-cel-coletado.png and b/projeto/tools/testes/telas/v044-cel-coletado.png differ
+diff --git a/projeto/tools/testes/telas/v044-cel-programacao.png b/projeto/tools/testes/telas/v044-cel-programacao.png
+index 6cabe7b..d9a814a 100644
+Binary files a/projeto/tools/testes/telas/v044-cel-programacao.png and b/projeto/tools/testes/telas/v044-cel-programacao.png differ
+diff --git a/projeto/tools/testes/telas/v044-pc-coletado.png b/projeto/tools/testes/telas/v044-pc-coletado.png
+index cff8335..ff3dcb4 100644
+Binary files a/projeto/tools/testes/telas/v044-pc-coletado.png and b/projeto/tools/testes/telas/v044-pc-coletado.png differ
+diff --git a/projeto/tools/testes/telas/v044-pc-programacao.png b/projeto/tools/testes/telas/v044-pc-programacao.png
+index 1c2edd9..5ea654d 100644
+Binary files a/projeto/tools/testes/telas/v044-pc-programacao.png and b/projeto/tools/testes/telas/v044-pc-programacao.png differ
+diff --git a/projeto/tools/testes/telas/v045-cel-avulsa.png b/projeto/tools/testes/telas/v045-cel-avulsa.png
+index 929273c..5122d45 100644
+Binary files a/projeto/tools/testes/telas/v045-cel-avulsa.png and b/projeto/tools/testes/telas/v045-cel-avulsa.png differ
+diff --git a/projeto/tools/testes/telas/v045-cel-programacao.png b/projeto/tools/testes/telas/v045-cel-programacao.png
+index 18d8375..93a160f 100644
+Binary files a/projeto/tools/testes/telas/v045-cel-programacao.png and b/projeto/tools/testes/telas/v045-cel-programacao.png differ
+diff --git a/projeto/tools/testes/telas/v045-pc-escuro.png b/projeto/tools/testes/telas/v045-pc-escuro.png
+index 5d266cf..8bc7f4e 100644
+Binary files a/projeto/tools/testes/telas/v045-pc-escuro.png and b/projeto/tools/testes/telas/v045-pc-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v045-pc-etapas-gaveta.png b/projeto/tools/testes/telas/v045-pc-etapas-gaveta.png
+index a6942e5..af00af6 100644
+Binary files a/projeto/tools/testes/telas/v045-pc-etapas-gaveta.png and b/projeto/tools/testes/telas/v045-pc-etapas-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v045-pc-gaveta.png b/projeto/tools/testes/telas/v045-pc-gaveta.png
+index cde6090..8163d41 100644
+Binary files a/projeto/tools/testes/telas/v045-pc-gaveta.png and b/projeto/tools/testes/telas/v045-pc-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v045-pc-legenda.png b/projeto/tools/testes/telas/v045-pc-legenda.png
+index fbc1ab5..8ae5dc9 100644
+Binary files a/projeto/tools/testes/telas/v045-pc-legenda.png and b/projeto/tools/testes/telas/v045-pc-legenda.png differ
+diff --git a/projeto/tools/testes/telas/v045-pc-primeiro.png b/projeto/tools/testes/telas/v045-pc-primeiro.png
+index efbe966..e03d18b 100644
+Binary files a/projeto/tools/testes/telas/v045-pc-primeiro.png and b/projeto/tools/testes/telas/v045-pc-primeiro.png differ
+diff --git a/projeto/tools/testes/telas/v046-cel-lancar.png b/projeto/tools/testes/telas/v046-cel-lancar.png
+index 86f419c..e8e1ec2 100644
+Binary files a/projeto/tools/testes/telas/v046-cel-lancar.png and b/projeto/tools/testes/telas/v046-cel-lancar.png differ
+diff --git a/projeto/tools/testes/telas/v046-cel-plano.png b/projeto/tools/testes/telas/v046-cel-plano.png
+index 4ad95f6..e9564fb 100644
+Binary files a/projeto/tools/testes/telas/v046-cel-plano.png and b/projeto/tools/testes/telas/v046-cel-plano.png differ
+diff --git a/projeto/tools/testes/telas/v046-pc-plano-escuro.png b/projeto/tools/testes/telas/v046-pc-plano-escuro.png
+index bf91327..40125f5 100644
+Binary files a/projeto/tools/testes/telas/v046-pc-plano-escuro.png and b/projeto/tools/testes/telas/v046-pc-plano-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v046-pc-plano.png b/projeto/tools/testes/telas/v046-pc-plano.png
+index 52cd5a1..ad145eb 100644
+Binary files a/projeto/tools/testes/telas/v046-pc-plano.png and b/projeto/tools/testes/telas/v046-pc-plano.png differ
+diff --git a/projeto/tools/testes/telas/v047-cel-ajustes.png b/projeto/tools/testes/telas/v047-cel-ajustes.png
+index 4775d9d..c301b22 100644
+Binary files a/projeto/tools/testes/telas/v047-cel-ajustes.png and b/projeto/tools/testes/telas/v047-cel-ajustes.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-ajustes-escuro.png b/projeto/tools/testes/telas/v047-pc-ajustes-escuro.png
+index 0c8e71e..a78ca1a 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-ajustes-escuro.png and b/projeto/tools/testes/telas/v047-pc-ajustes-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-ajustes.png b/projeto/tools/testes/telas/v047-pc-ajustes.png
+index b1e42d7..8d6cad9 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-ajustes.png and b/projeto/tools/testes/telas/v047-pc-ajustes.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-areas-confirma.png b/projeto/tools/testes/telas/v047-pc-areas-confirma.png
+index b1d76c4..085fd8c 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-areas-confirma.png and b/projeto/tools/testes/telas/v047-pc-areas-confirma.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-areas-marcadas.png b/projeto/tools/testes/telas/v047-pc-areas-marcadas.png
+index 2c9fc6b..9f42e2d 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-areas-marcadas.png and b/projeto/tools/testes/telas/v047-pc-areas-marcadas.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-encerrar-confirma.png b/projeto/tools/testes/telas/v047-pc-encerrar-confirma.png
+index d4c9fc9..6dbb27f 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-encerrar-confirma.png and b/projeto/tools/testes/telas/v047-pc-encerrar-confirma.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-encerrar-gaveta.png b/projeto/tools/testes/telas/v047-pc-encerrar-gaveta.png
+index aaa4887..b617951 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-encerrar-gaveta.png and b/projeto/tools/testes/telas/v047-pc-encerrar-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-login-sem-arroba.png b/projeto/tools/testes/telas/v047-pc-login-sem-arroba.png
+index 34f92b4..596410f 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-login-sem-arroba.png and b/projeto/tools/testes/telas/v047-pc-login-sem-arroba.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-recoleta-area.png b/projeto/tools/testes/telas/v047-pc-recoleta-area.png
+index ec1b096..5878dee 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-recoleta-area.png and b/projeto/tools/testes/telas/v047-pc-recoleta-area.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-recoleta-gaveta.png b/projeto/tools/testes/telas/v047-pc-recoleta-gaveta.png
+index 00fa9ad..ebb0e3c 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-recoleta-gaveta.png and b/projeto/tools/testes/telas/v047-pc-recoleta-gaveta.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-recoleta-pedido.png b/projeto/tools/testes/telas/v047-pc-recoleta-pedido.png
+index fedd64a..b1a5366 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-recoleta-pedido.png and b/projeto/tools/testes/telas/v047-pc-recoleta-pedido.png differ
+diff --git a/projeto/tools/testes/telas/v047-pc-sino-renovar.png b/projeto/tools/testes/telas/v047-pc-sino-renovar.png
+index 3f5658d..ce5bec8 100644
+Binary files a/projeto/tools/testes/telas/v047-pc-sino-renovar.png and b/projeto/tools/testes/telas/v047-pc-sino-renovar.png differ
+diff --git a/projeto/tools/testes/telas/v048-cel-escuro.png b/projeto/tools/testes/telas/v048-cel-escuro.png
+index 4412e91..4b38f0f 100644
+Binary files a/projeto/tools/testes/telas/v048-cel-escuro.png and b/projeto/tools/testes/telas/v048-cel-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v048-cel-menu.png b/projeto/tools/testes/telas/v048-cel-menu.png
+index 2e57d16..c279d04 100644
+Binary files a/projeto/tools/testes/telas/v048-cel-menu.png and b/projeto/tools/testes/telas/v048-cel-menu.png differ
+diff --git a/projeto/tools/testes/telas/v048-pc-arrastando.png b/projeto/tools/testes/telas/v048-pc-arrastando.png
+index 0751eae..78d6cd3 100644
+Binary files a/projeto/tools/testes/telas/v048-pc-arrastando.png and b/projeto/tools/testes/telas/v048-pc-arrastando.png differ
+diff --git a/projeto/tools/testes/telas/v048-pc-hover.png b/projeto/tools/testes/telas/v048-pc-hover.png
+index 7541f60..1abb8ad 100644
+Binary files a/projeto/tools/testes/telas/v048-pc-hover.png and b/projeto/tools/testes/telas/v048-pc-hover.png differ
+diff --git a/projeto/tools/testes/telas/v048-pc-travada.png b/projeto/tools/testes/telas/v048-pc-travada.png
+index c786e65..854a2fd 100644
+Binary files a/projeto/tools/testes/telas/v048-pc-travada.png and b/projeto/tools/testes/telas/v048-pc-travada.png differ
+diff --git a/projeto/tools/testes/telas/v049-cel-menu.png b/projeto/tools/testes/telas/v049-cel-menu.png
+index 7eb107c..5bb0590 100644
+Binary files a/projeto/tools/testes/telas/v049-cel-menu.png and b/projeto/tools/testes/telas/v049-cel-menu.png differ
+diff --git a/projeto/tools/testes/telas/v049-cel-novo-plano.png b/projeto/tools/testes/telas/v049-cel-novo-plano.png
+index 0dc50b2..b370a2f 100644
+Binary files a/projeto/tools/testes/telas/v049-cel-novo-plano.png and b/projeto/tools/testes/telas/v049-cel-novo-plano.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-coletado.png b/projeto/tools/testes/telas/v049-pc-coletado.png
+index 6e54152..94b719b 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-coletado.png and b/projeto/tools/testes/telas/v049-pc-coletado.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-desprogramar.png b/projeto/tools/testes/telas/v049-pc-desprogramar.png
+index f65fe20..14c0ea9 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-desprogramar.png and b/projeto/tools/testes/telas/v049-pc-desprogramar.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-gaveta-lixeira.png b/projeto/tools/testes/telas/v049-pc-gaveta-lixeira.png
+index 7041dc5..f4c720c 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-gaveta-lixeira.png and b/projeto/tools/testes/telas/v049-pc-gaveta-lixeira.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-menu-lista.png b/projeto/tools/testes/telas/v049-pc-menu-lista.png
+index d303807..7dc1824 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-menu-lista.png and b/projeto/tools/testes/telas/v049-pc-menu-lista.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-menu-ordenar.png b/projeto/tools/testes/telas/v049-pc-menu-ordenar.png
+index 4de08ce..5e0d93c 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-menu-ordenar.png and b/projeto/tools/testes/telas/v049-pc-menu-ordenar.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-novo-plano-pronto.png b/projeto/tools/testes/telas/v049-pc-novo-plano-pronto.png
+index 1a0f9b1..49d73dc 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-novo-plano-pronto.png and b/projeto/tools/testes/telas/v049-pc-novo-plano-pronto.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-novo-plano.png b/projeto/tools/testes/telas/v049-pc-novo-plano.png
+index 5d61e33..abf8e9e 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-novo-plano.png and b/projeto/tools/testes/telas/v049-pc-novo-plano.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-plano-novo.png b/projeto/tools/testes/telas/v049-pc-plano-novo.png
+index 0719ae0..06f117d 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-plano-novo.png and b/projeto/tools/testes/telas/v049-pc-plano-novo.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-reprogramar.png b/projeto/tools/testes/telas/v049-pc-reprogramar.png
+index ad54fa2..94b8cd7 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-reprogramar.png and b/projeto/tools/testes/telas/v049-pc-reprogramar.png differ
+diff --git a/projeto/tools/testes/telas/v049-pc-total.png b/projeto/tools/testes/telas/v049-pc-total.png
+index fc5fd78..350cd60 100644
+Binary files a/projeto/tools/testes/telas/v049-pc-total.png and b/projeto/tools/testes/telas/v049-pc-total.png differ
+diff --git a/projeto/tools/testes/telas/v051-cel-entrar-sem-nuvem.png b/projeto/tools/testes/telas/v051-cel-entrar-sem-nuvem.png
+index 664a822..2d71ed7 100644
+Binary files a/projeto/tools/testes/telas/v051-cel-entrar-sem-nuvem.png and b/projeto/tools/testes/telas/v051-cel-entrar-sem-nuvem.png differ
+diff --git a/projeto/tools/testes/telas/v051-cel-materiais.png b/projeto/tools/testes/telas/v051-cel-materiais.png
+index 348d74c..6b9e2fd 100644
+Binary files a/projeto/tools/testes/telas/v051-cel-materiais.png and b/projeto/tools/testes/telas/v051-cel-materiais.png differ
+diff --git a/projeto/tools/testes/telas/v051-pc-entrar-sem-nuvem.png b/projeto/tools/testes/telas/v051-pc-entrar-sem-nuvem.png
+index 6b6d8eb..4e9f835 100644
+Binary files a/projeto/tools/testes/telas/v051-pc-entrar-sem-nuvem.png and b/projeto/tools/testes/telas/v051-pc-entrar-sem-nuvem.png differ
+diff --git a/projeto/tools/testes/telas/v060-cel-cloro.png b/projeto/tools/testes/telas/v060-cel-cloro.png
+index 0f77b63..302c487 100644
+Binary files a/projeto/tools/testes/telas/v060-cel-cloro.png and b/projeto/tools/testes/telas/v060-cel-cloro.png differ
+diff --git a/projeto/tools/testes/telas/v060-cel-nova.png b/projeto/tools/testes/telas/v060-cel-nova.png
+index 27cfa2c..5e9b30e 100644
+Binary files a/projeto/tools/testes/telas/v060-cel-nova.png and b/projeto/tools/testes/telas/v060-cel-nova.png differ
+diff --git a/projeto/tools/testes/telas/v060-pc-cloro.png b/projeto/tools/testes/telas/v060-pc-cloro.png
+index 95042a3..8f37ea3 100644
+Binary files a/projeto/tools/testes/telas/v060-pc-cloro.png and b/projeto/tools/testes/telas/v060-pc-cloro.png differ
+diff --git a/projeto/tools/testes/telas/v060-pc-detalhe.png b/projeto/tools/testes/telas/v060-pc-detalhe.png
+index 23befb9..b7f535f 100644
+Binary files a/projeto/tools/testes/telas/v060-pc-detalhe.png and b/projeto/tools/testes/telas/v060-pc-detalhe.png differ
+diff --git a/projeto/tools/testes/telas/v061-cel-apont.png b/projeto/tools/testes/telas/v061-cel-apont.png
+index a184b8b..f2b9b29 100644
+Binary files a/projeto/tools/testes/telas/v061-cel-apont.png and b/projeto/tools/testes/telas/v061-cel-apont.png differ
+diff --git a/projeto/tools/testes/telas/v061-cel-detalhe.png b/projeto/tools/testes/telas/v061-cel-detalhe.png
+index 15529f4..11a4631 100644
+Binary files a/projeto/tools/testes/telas/v061-cel-detalhe.png and b/projeto/tools/testes/telas/v061-cel-detalhe.png differ
+diff --git a/projeto/tools/testes/telas/v061-cel-novo.png b/projeto/tools/testes/telas/v061-cel-novo.png
+index 265781a..caa2348 100644
+Binary files a/projeto/tools/testes/telas/v061-cel-novo.png and b/projeto/tools/testes/telas/v061-cel-novo.png differ
+diff --git a/projeto/tools/testes/telas/v061-pc-apont.png b/projeto/tools/testes/telas/v061-pc-apont.png
+index 9706bac..1cbd883 100644
+Binary files a/projeto/tools/testes/telas/v061-pc-apont.png and b/projeto/tools/testes/telas/v061-pc-apont.png differ
+diff --git a/projeto/tools/testes/telas/v0611-cel-2locais.png b/projeto/tools/testes/telas/v0611-cel-2locais.png
+index 80b546f..54f9dcb 100644
+Binary files a/projeto/tools/testes/telas/v0611-cel-2locais.png and b/projeto/tools/testes/telas/v0611-cel-2locais.png differ
+diff --git a/projeto/tools/testes/telas/v0611-pc-2locais.png b/projeto/tools/testes/telas/v0611-pc-2locais.png
+index f40c853..16b1f33 100644
+Binary files a/projeto/tools/testes/telas/v0611-pc-2locais.png and b/projeto/tools/testes/telas/v0611-pc-2locais.png differ
+diff --git a/projeto/tools/testes/telas/v0611-pc-5locais.png b/projeto/tools/testes/telas/v0611-pc-5locais.png
+index 7985f7c..9c4b0cf 100644
+Binary files a/projeto/tools/testes/telas/v0611-pc-5locais.png and b/projeto/tools/testes/telas/v0611-pc-5locais.png differ
+diff --git a/projeto/tools/testes/telas/v062-cel-apresentacao.png b/projeto/tools/testes/telas/v062-cel-apresentacao.png
+index d81f010..316264f 100644
+Binary files a/projeto/tools/testes/telas/v062-cel-apresentacao.png and b/projeto/tools/testes/telas/v062-cel-apresentacao.png differ
+diff --git a/projeto/tools/testes/telas/v062-cel-nc-escuro.png b/projeto/tools/testes/telas/v062-cel-nc-escuro.png
+index cb4f31c..e9af935 100644
+Binary files a/projeto/tools/testes/telas/v062-cel-nc-escuro.png and b/projeto/tools/testes/telas/v062-cel-nc-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v062-cel-nc.png b/projeto/tools/testes/telas/v062-cel-nc.png
+index b769562..6cbd54f 100644
+Binary files a/projeto/tools/testes/telas/v062-cel-nc.png and b/projeto/tools/testes/telas/v062-cel-nc.png differ
+diff --git a/projeto/tools/testes/telas/v062-cel-tela.png b/projeto/tools/testes/telas/v062-cel-tela.png
+index 22d3ffb..ccfc9e6 100644
+Binary files a/projeto/tools/testes/telas/v062-cel-tela.png and b/projeto/tools/testes/telas/v062-cel-tela.png differ
+diff --git a/projeto/tools/testes/telas/v062-pc-apresentacao-corrigir.png b/projeto/tools/testes/telas/v062-pc-apresentacao-corrigir.png
+index 38c5477..f517b60 100644
+Binary files a/projeto/tools/testes/telas/v062-pc-apresentacao-corrigir.png and b/projeto/tools/testes/telas/v062-pc-apresentacao-corrigir.png differ
+diff --git a/projeto/tools/testes/telas/v062-pc-apresentacao.png b/projeto/tools/testes/telas/v062-pc-apresentacao.png
+index e173417..b6d3131 100644
+Binary files a/projeto/tools/testes/telas/v062-pc-apresentacao.png and b/projeto/tools/testes/telas/v062-pc-apresentacao.png differ
+diff --git a/projeto/tools/testes/telas/v062-pc-escuro.png b/projeto/tools/testes/telas/v062-pc-escuro.png
+index 6dfd04f..eca994c 100644
+Binary files a/projeto/tools/testes/telas/v062-pc-escuro.png and b/projeto/tools/testes/telas/v062-pc-escuro.png differ
+diff --git a/projeto/tools/testes/telas/v062-pc-tela.png b/projeto/tools/testes/telas/v062-pc-tela.png
+index 8156314..d992895 100644
+Binary files a/projeto/tools/testes/telas/v062-pc-tela.png and b/projeto/tools/testes/telas/v062-pc-tela.png differ
+diff --git a/projeto/tools/testes/telas/v063-cel-analise.png b/projeto/tools/testes/telas/v063-cel-analise.png
+index a41ab78..7751b25 100644
+Binary files a/projeto/tools/testes/telas/v063-cel-analise.png and b/projeto/tools/testes/telas/v063-cel-analise.png differ
+diff --git a/projeto/tools/testes/telas/v063-pc-analise.png b/projeto/tools/testes/telas/v063-pc-analise.png
+index ebd650b..30ffdc9 100644
+Binary files a/projeto/tools/testes/telas/v063-pc-analise.png and b/projeto/tools/testes/telas/v063-pc-analise.png differ
+diff --git a/projeto/tools/testes/telas/v064-cel-editor.png b/projeto/tools/testes/telas/v064-cel-editor.png
+index 2a0b1fd..0648d62 100644
+Binary files a/projeto/tools/testes/telas/v064-cel-editor.png and b/projeto/tools/testes/telas/v064-cel-editor.png differ
+diff --git a/projeto/tools/testes/telas/v064-pc-editor.png b/projeto/tools/testes/telas/v064-pc-editor.png
+index f69272d..418cd3d 100644
+Binary files a/projeto/tools/testes/telas/v064-pc-editor.png and b/projeto/tools/testes/telas/v064-pc-editor.png differ
+diff --git a/projeto/tools/testes/telas/v065-cel-agua.png b/projeto/tools/testes/telas/v065-cel-agua.png
+index b8a9dad..e38c6c1 100644
+Binary files a/projeto/tools/testes/telas/v065-cel-agua.png and b/projeto/tools/testes/telas/v065-cel-agua.png differ
+diff --git a/projeto/tools/testes/telas/v065-cel-detalhe.png b/projeto/tools/testes/telas/v065-cel-detalhe.png
+index 5abfd5e..664fc57 100644
+Binary files a/projeto/tools/testes/telas/v065-cel-detalhe.png and b/projeto/tools/testes/telas/v065-cel-detalhe.png differ
+diff --git a/projeto/tools/testes/telas/v065-cel-nova.png b/projeto/tools/testes/telas/v065-cel-nova.png
+index b684013..8830c55 100644
+Binary files a/projeto/tools/testes/telas/v065-cel-nova.png and b/projeto/tools/testes/telas/v065-cel-nova.png differ
+diff --git a/projeto/tools/testes/telas/v066-cel-abrir.png b/projeto/tools/testes/telas/v066-cel-abrir.png
+index 338e63e..e1a4e7e 100644
+Binary files a/projeto/tools/testes/telas/v066-cel-abrir.png and b/projeto/tools/testes/telas/v066-cel-abrir.png differ
+diff --git a/projeto/tools/testes/telas/v066-cel-acao.png b/projeto/tools/testes/telas/v066-cel-acao.png
+index 7313fbc..82eed29 100644
+Binary files a/projeto/tools/testes/telas/v066-cel-acao.png and b/projeto/tools/testes/telas/v066-cel-acao.png differ
+diff --git a/projeto/tools/testes/telas/v066-cel-coleta.png b/projeto/tools/testes/telas/v066-cel-coleta.png
+index e0ef22a..53abd30 100644
+Binary files a/projeto/tools/testes/telas/v066-cel-coleta.png and b/projeto/tools/testes/telas/v066-cel-coleta.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-abrir.png b/projeto/tools/testes/telas/v066-pc-abrir.png
+index 66fb9f4..3c3b585 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-abrir.png and b/projeto/tools/testes/telas/v066-pc-abrir.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-acao.png b/projeto/tools/testes/telas/v066-pc-acao.png
+index 120883e..6722a0a 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-acao.png and b/projeto/tools/testes/telas/v066-pc-acao.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-coleta.png b/projeto/tools/testes/telas/v066-pc-coleta.png
+index 5c6d50c..95cae50 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-coleta.png and b/projeto/tools/testes/telas/v066-pc-coleta.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-concluida.png b/projeto/tools/testes/telas/v066-pc-concluida.png
+index fe24f09..07df20e 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-concluida.png and b/projeto/tools/testes/telas/v066-pc-concluida.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-etapa.png b/projeto/tools/testes/telas/v066-pc-etapa.png
+index 53c1e3b..ada27b1 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-etapa.png and b/projeto/tools/testes/telas/v066-pc-etapa.png differ
+diff --git a/projeto/tools/testes/telas/v066-pc-relform.png b/projeto/tools/testes/telas/v066-pc-relform.png
+index 785c271..5c92fba 100644
+Binary files a/projeto/tools/testes/telas/v066-pc-relform.png and b/projeto/tools/testes/telas/v066-pc-relform.png differ
+diff --git a/projeto/tools/testes/telas/v067-cel-cal.png b/projeto/tools/testes/telas/v067-cel-cal.png
+index 31bfad2..5b85a9f 100644
+Binary files a/projeto/tools/testes/telas/v067-cel-cal.png and b/projeto/tools/testes/telas/v067-cel-cal.png differ
+diff --git a/projeto/tools/testes/telas/v067-cel-editor.png b/projeto/tools/testes/telas/v067-cel-editor.png
+index 9324bd9..88fe7ee 100644
+Binary files a/projeto/tools/testes/telas/v067-cel-editor.png and b/projeto/tools/testes/telas/v067-cel-editor.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-agua.png b/projeto/tools/testes/telas/v067-pc-agua.png
+index 5da03ce..ec6d4ff 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-agua.png and b/projeto/tools/testes/telas/v067-pc-agua.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-cal.png b/projeto/tools/testes/telas/v067-pc-cal.png
+index ba34dae..82279bd 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-cal.png and b/projeto/tools/testes/telas/v067-pc-cal.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-editor.png b/projeto/tools/testes/telas/v067-pc-editor.png
+index c8c1d9b..fd3d0ee 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-editor.png and b/projeto/tools/testes/telas/v067-pc-editor.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-lancar.png b/projeto/tools/testes/telas/v067-pc-lancar.png
+index ccd18d1..0f44eb0 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-lancar.png and b/projeto/tools/testes/telas/v067-pc-lancar.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-pontos.png b/projeto/tools/testes/telas/v067-pc-pontos.png
+index d7b4859..8216940 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-pontos.png and b/projeto/tools/testes/telas/v067-pc-pontos.png differ
+diff --git a/projeto/tools/testes/telas/v067-pc-proj1.png b/projeto/tools/testes/telas/v067-pc-proj1.png
+index df5799d..454e160 100644
+Binary files a/projeto/tools/testes/telas/v067-pc-proj1.png and b/projeto/tools/testes/telas/v067-pc-proj1.png differ
+diff --git a/projeto/tools/visual/v0762/monta.py b/projeto/tools/visual/v0762/monta.py
+new file mode 100644
+index 0000000..d6f97c9
+--- /dev/null
++++ b/projeto/tools/visual/v0762/monta.py
+@@ -0,0 +1,93 @@
++# Página de aprovação da Cwork v0.6.87 (ITENS 762 a 766): Resumo do envio por cima do Vértice + Nº do frasco.
++# Fotos do app de verdade (t_v0687.js com TELAS; HOJE = v0.6.86 no ar, PROPOSTA = v0.6.87), dados inventados, modelo de TESTE com marca d'água.
++# Uso: python3 -I monta.py <pasta fotos> <saida.html>
++import base64, io, sys, html
++from PIL import Image, ImageDraw, ImageFont
++F, OUT = sys.argv[1:3]
++FONTE = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
++def faixa(im, txt, larg):
++    im = im.convert('RGB'); im.thumbnail((larg, 4000)); w, h = im.size; fh = max(30, w // 14)
++    o = Image.new('RGB', (w, h + fh), (31, 29, 24)); o.paste(im, (0, fh)); d = ImageDraw.Draw(o)
++    f = ImageFont.truetype(FONTE, int(fh * .5)); tw = d.textlength(txt, font=f); d.text(((w - tw) / 2, fh * .22), txt, fill=(201, 162, 39), font=f)
++    return o
++def foto(nome, txt, larg=480):
++    im = faixa(Image.open('%s/%s.png' % (F, nome)), txt, larg); b = io.BytesIO(); im.save(b, 'WEBP', quality=80)
++    return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
++def anim(pares, larg=480, ms=1600):
++    fr = [faixa(Image.open('%s/%s.png' % (F, n)), t, larg) for n, t in pares]; W = max(x.size[0] for x in fr); H = max(x.size[1] for x in fr)
++    fr = [(lambda c: (c.paste(x, (0, 0)), c)[1])(Image.new('RGB', (W, H), (251, 249, 244))) for x in fr]
++    b = io.BytesIO(); fr[0].save(b, 'WEBP', save_all=True, append_images=fr[1:], duration=ms, loop=0, quality=75, method=4)
++    return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
++def fig(src, leg, cls=''):
++    return '<figure class="%s"><img src="%s" alt="" onclick="amplia(this)"><small>%s</small></figure>' % (cls, src, html.escape(leg))
++def par(n, leg, larg=480, cls=''):
++    return fig(foto('hoje-' + n, 'HOJE', larg), 'HOJE · ' + leg, cls) + fig(foto('nova-' + n, 'PROPOSTA', larg), 'PROPOSTA · ' + leg, cls)
++
++def item(n, tipo, tit, txt, corpo, nop):
++    if tipo == 'esc':
++        bts = ''.join('<button type="button" onclick="marca(%d,\'OPÇÃO %d\',this)">OPÇÃO %d</button>' % (n, k, k) for k in range(1, nop + 1)) + '<button type="button" class="rp" onclick="marca(%d,\'Nenhuma\',this)">Nenhuma</button>' % n
++    else:
++        bts = '<button type="button" class="ap" onclick="marca(%d,\'Aprovado\',this)">Aprovado</button><button type="button" class="rp" onclick="marca(%d,\'Reprovado\',this)">Reprovado</button>' % (n, n)
++    return ('<section class="it" data-n="%d"><div class="num">ITEM %d</div><h2>%s</h2><p class="ex">%s</p>%s'
++            '<div class="res">%s</div><p class="esc" id="e%d"></p><textarea id="c%d" placeholder="Comentário (opcional)" oninput="mostra()"></textarea></section>') % (n, n, html.escape(tit), html.escape(txt), corpo, bts, n, n)
++
++
++def cel(n, rot, cls=''):
++    return fig(foto(n, rot, 420), rot + ' · celular', cls)
++def pc(n, rot):
++    return fig(foto(n, rot, 900), rot + ' · PC', 'pc')
++H = lambda n: 'hoje/' + n
++c762 = ('<div class="g4">' + fig(foto(H('v0687-kit-cel'), 'HOJE', 420), 'HOJE · o kit manda os dados e o Vértice tenta preencher') + cel('v0687-vertice-com-resumo-cel', 'PROPOSTA') + '</div><div class="g4">' + pc('v0687-vertice-com-resumo', 'PROPOSTA') + '</div>'
++        '<p class="ex">A ficha do laboratório (aqui um modelo de TESTE com marca d\'água) abre no Vértice, dentro do Cwork, e o Resumo do envio fica por cima. Vale para Excel e Word (o Word já abre no Vértice desde a v0.6.149 dele). PDF continua imprimindo direto, como hoje. A remessa anota "Aberto no Vértice".</p>')
++c763 = ('<div class="g4">' + fig(anim([('v0687-vertice-com-resumo-cel', '1 · abre'), ('v0687-copiado-cel', '2 · copia'), ('v0687-folha-cel', '3 · passa para a Folha'), ('v0687-recolhida-cel', '4 · recolhe')], 420, 1700), 'O movimento no celular (imagem animada)') + fig(anim([('v0687-vertice-com-resumo', '1 · abre'), ('v0687-folha', '2 · passa para a Folha'), ('v0687-recolhida', '3 · recolhe')], 900, 1700), 'O movimento no PC (imagem animada)', 'pc') + '</div>'
++        '<p class="ex">Uma página por análise (Solo · SOLO COMPLETO, Folha · FOLIAR...), com a quantidade da análise, a data e a hora, a lista das amostras e o envio (laboratório, data de envio, coletor, total da remessa). Troca de página pelas setas, tocando no nome ou passando o dedo para o lado. Arrasta pelo cabeçalho (o lugar fica guardado no aparelho), o "−" recolhe, o X, o Esc e o voltar do celular fecham. Não sai na impressão. Sem O.S. Nada fica guardado.</p>')
++c764 = ('<div class="g4">' + cel('v0687-copiado-cel', 'PROPOSTA') + pc('v0687-copiado', 'PROPOSTA') + '</div>'
++        '<p class="ex">Cada dado tem o seu botão de copiar, um por um (nunca tudo de uma vez). Depois de copiar, o botão vira um visto por 1 segundo. Tocar no próprio valor também copia. Aí é só colar na célula da ficha.</p>')
++c765 = ('<div class="g4">' + fig(foto(H('v0687-kit-cel'), 'HOJE', 420), 'HOJE · Papéis deste envio') + cel('v0687-kit-cel', 'PROPOSTA') + '</div>'
++        '<p class="ex">Saem a pergunta "Como preencher: uma ficha por análise ou tudo numa só" e os campos Análise, Pontos e Observação, que só serviam para o preenchimento automático. Ficam Amostras e Caixas, que o rótulo usa, com o título "Dados do rótulo". Entra "Ver o resumo do envio", para abrir a janelinha de novo se você fechar.</p>')
++c766 = ('<div class="g4">' + cel('v0687-nova-agua-cel', 'PROPOSTA') + cel('v0687-agua-cel', 'PROPOSTA') + '</div>'
++        '<p class="ex">Campo "Nº do frasco" (opcional) na Nova coleta de água. Lançando vários pontos ou 2 amostras por ponto, os números seguem a ordem (20, 21... ou 20–21). Na coleta lançada, o lápis no alto corrige o número. Na janelinha, a água mostra "3 frascos" e o Nº, a data e a hora de cada um.</p>')
++c767 = ('<table class="tb"><thead><tr><th>Teste</th><th>O que provava</th></tr></thead><tbody>'
++        + ''.join('<tr><td>%s</td><td>%s</td></tr>' % x for x in [('t_v0633', 'pedido e resposta pela caixa de troca'), ('t_v0644', 'papéis do Vértice abrindo já preenchidos'), ('t_v0645', 'uma folha por análise e Como preencher'), ('t_v0646', 'kit da água preenchido'), ('t_v0649', 'PDF preenchido devolvido pelo Vértice'), ('t_v0653v', 'um PDF por folha do pedido'), ('t_v0681v', 'pedido numa planilha com duas abas')])
++        + '</tbody></table><p class="ex">Também acertei o t_v0610 (o kit): agora ele confere só Amostras e Caixas, e aceita "Aberto no Vértice" na gaveta da remessa.</p>')
++ITENS = [
++    (762, 'ap', 'O papel do laboratório abre no Vértice com o Resumo do envio por cima', 'No kit, ao imprimir a ficha ou a cadeia (Excel ou Word), o Cwork abre o arquivo no Vértice sem mandar dados para preencher, e a janelinha aparece por cima.', c762, 0),
++    (763, 'ap', 'A janelinha: uma página por análise, arrastar, recolher', 'Como no seu protótipo, com as cores e os botões do Cwork.', c763, 0),
++    (764, 'ap', 'Um botão de copiar para cada dado', 'Pedido seu de 06/12: copiar dado por dado.', c764, 0),
++    (765, 'ap', 'Kit sem o preenchimento automático', 'Fim do "Como preencher" e dos campos que só serviam para preencher.', c765, 0),
++    (766, 'ap', 'Nº do frasco na coleta de água', 'Campo novo, pedido seu de 06/12.', c766, 0),
++    (767, 'ap', 'Guardar 7 testes que provavam o preenchimento automático', 'Sua regra de 05/12 é consertar teste que envelhece. Estes não envelheceram: eles provavam o pedido ao Vértice e a ficha preenchida sozinha, que saem por decisão sua. Ficam guardados em tools/testes/aposentados (com a explicação), sem rodar. O fluxo novo tem o teste t_v0687 (28 conferências no PC e 28 no celular), e o kit continua no t_v0610.', c767, 0),
++]
++pag = '''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
++<title>Cwork v0.6.87 · aprovação</title><style>
++:root{--f:#fbf9f4;--c:#fff;--t:#1f1d18;--s:#6b6558;--b:#e4ded1;--ok:#2e7d4f;--no:#b3261e;--o:#a8841c}
++*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
++main{max-width:980px;margin:0 auto;padding:20px 14px 60px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--s);margin:0 0 8px}
++.it{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:16px;margin:0 0 18px}.num{font-size:30px;color:var(--o);font-weight:800;letter-spacing:.5px}h2{font-size:19px;margin:2px 0 4px}.ex{margin:0 0 12px;color:var(--s)}
++.op{border-top:1px solid var(--b);padding:12px 0 4px}.opn{font-size:26px;font-weight:800;color:var(--t);letter-spacing:.5px}.op h3{margin:0 0 2px;font-size:17px}.op p{margin:0 0 10px;color:var(--s)}
++.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.g4 figure.pc{grid-column:span 2}
++@media(max-width:700px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
++figure{margin:0}figure img{width:100%;border:1px solid var(--b);border-radius:6px;display:block;cursor:zoom-in}figure small{display:block;color:var(--s);margin-top:4px;font-size:13px}
++.res{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}.res button{flex:1 1 120px;height:48px;border-radius:8px;border:1px solid var(--b);background:var(--f);font:700 16px system-ui;cursor:pointer;color:var(--t)}
++.res button.on{background:var(--ok);color:#fff;border-color:var(--ok)}.res button.rp.on{background:var(--no);border-color:var(--no)}
++.esc{margin:0 0 8px;font-weight:700;color:var(--ok);min-height:1.2em}
++textarea{width:100%;min-height:48px;border:1px solid var(--b);border-radius:8px;padding:10px;font:15px system-ui;background:var(--f)}
++.fim{position:sticky;bottom:0;background:var(--f);padding:12px 0}.fim button{width:100%;height:50px;border:0;border-radius:8px;background:var(--o);color:#fff;font:700 17px system-ui;cursor:pointer}
++pre{white-space:pre-wrap;background:var(--c);border:1px solid var(--b);border-radius:8px;padding:12px;font-size:14px}
++.ref{font-size:14px;color:var(--s);background:var(--c);border:1px solid var(--b);border-radius:8px;padding:10px 12px;margin:0 0 18px}.ref b{color:var(--t)}
++#zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:10px;z-index:9}#zoom img{max-width:100%;max-height:100%;border-radius:6px}
++.tb{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}.tb th,.tb td{border:1px solid var(--b);padding:8px;text-align:left;vertical-align:top}.tb th{background:var(--f)}</style></head><body><main><h1>Cwork v0.6.87 · Resumo do envio por cima do Vértice</h1>
++<p class="sub">Fotos do app de verdade (HOJE = Cwork v0.6.86 no ar; PROPOSTA = v0.6.87), com dados inventados e um modelo de TESTE com marca d\'água no lugar da ficha. <b>Nada foi publicado.</b> Toque numa imagem para ampliar.</p>
++<div class="ref"><b>O que depende do Vértice (zip da outra conversa):</b> hoje a planilha aberta pelo Cwork entra no "modo documento", que só deixa escrever nas células liberadas (na foto, o modelo de teste não tem nenhuma, por isso aparece "aqui é só para imprimir"). O <b>modo preencher</b> (digitar em qualquer célula, trocar de aba, imprimir, não mudar o modelo, nada fica salvo) e o fim da tela Campos do Cwork são da conversa do Vértice. A janelinha do Cwork funciona já, com o Vértice de hoje e com o de depois.</div>
++''' + ''.join(item(*x) for x in ITENS) + '''
++<div class="fim"><button type="button" onclick="copia()">Copiar respostas</button></div><pre id="txt"></pre></main>
++<div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
++<script>
++const R={};function marca(n,v,b){R[n]=v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('e'+n).textContent='Sua resposta: '+v;mostra();}
++function texto(){return 'Respostas · Cwork v0.6.87 (ITENS 762 a 767)\\n'+[...document.querySelectorAll('.it')].map(s=>{const n=s.dataset.n,c=document.getElementById('c'+n).value.trim();return 'ITEM '+n+': '+(R[n]||'sem resposta')+(c?' · '+c:'');}).join('\\n');}
++function mostra(){document.getElementById('txt').textContent=texto();}
++function copia(){const t=texto();mostra();const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{},fb);else fb();}
++function amplia(i){const z=document.getElementById('zoom');z.querySelector('img').src=i.src;z.style.display='flex';}
++document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoom').style.display='none';});mostra();
++</script></body></html>'''
++open(OUT, 'w').write(pag); print('página', OUT, len(pag) // 1024, 'KB')

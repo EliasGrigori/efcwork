@@ -79,8 +79,9 @@ async function semente(p) {
   conf(await p.evaluate(() => S.fm && S.fm.k === 'ktPap'), 'depois de enviar, abre "Papéis deste envio" (como a etiqueta no EFClaudian)');
   const sel = await p.evaluate(() => [...document.querySelectorAll('#gv [data-act="kt-ck"]')].map(x => x.querySelector('b').textContent + ':' + x.getAttribute('aria-pressed')).join(' | '));
   conf(/Rótulo destinatário e remetente:true/.test(sel) && /Ficha de cotação · Laboratório A:true/.test(sel) && /Cadeia de custódia · Laboratório A:true/.test(sel), 'o rótulo, a custódia e a ficha vêm marcados (' + sel + ')');
-  const v = await p.evaluate(() => ['amostras', 'caixas', 'analise', 'pontos'].map(k => document.querySelector('[data-fm="' + k + '"]').value));
-  conf(v[0] === '3' && v[1] === '1' && v[2] === 'Solo completo' && /T01A/.test(v[3]) && /T05A/.test(v[3]), 'os dados que vão para o papel já vêm com 3 amostras, a análise e os pontos (' + v.join(' · ') + ')');
+  /* v0.6.87 (ITEM 765): o kit só pede os dados do rótulo (Análise e Pontos saíram com o preenchimento automático) */
+  const v = await p.evaluate(() => ['amostras', 'caixas'].map(k => document.querySelector('[data-fm="' + k + '"]').value).concat([!document.querySelector('[data-fm="analise"]')]));
+  conf(v[0] === '3' && v[1] === '1' && v[2] === true, 'os dados do rótulo já vêm com 3 amostras e 1 caixa, sem Análise e Pontos (' + v.join(' · ') + ')');
   await p.fill('[data-fm="caixas"]', '2');
   await p.click('[data-act="kt-imprimir"]'); await esp(p, 2500);
   const pr = await p.evaluate(() => ({ n: window._pr, html: window._prHTML, ab: window._ab.length, ifr: !!document.querySelector('#ip-imp') }));
@@ -94,7 +95,7 @@ async function semente(p) {
   await fecha(p);
   const k = reg[0].k; await p.evaluate(x => coAbreLote(x), k); await esp(p, 500);
   t = await p.textContent('#gv');
-  conf(/Documentos da remessa/.test(t) && /3 de 3 prontos/.test(t) && await p.evaluate(() => [...document.querySelectorAll('#gv .dr-i')].every(x => x.dataset.sit === 'Impresso')), 'a gaveta da remessa mostra os papéis e em que pé estão (v0.6.33: Documentos da remessa, Opção 2)');
+  conf(/Documentos da remessa/.test(t) && /3 de 3 prontos/.test(t) && await p.evaluate(() => [...document.querySelectorAll('#gv .dr-i')].every(x => /^(Impresso|Aberto no Vértice)$/.test(x.dataset.sit))), 'a gaveta da remessa mostra os papéis e em que pé estão (v0.6.33; v0.6.87: a planilha fica "Aberto no Vértice")');
   await p.evaluate(() => { if (typeof jnIr === 'function') jnIr('efcwork'); }); await esp(p, 300); /* v0.6.44: a custódia (planilha) agora fica no kit e abre o Vértice */
   await p.click('#gv [data-act="kt-pap"]'); await esp(p, 500);
   const re = await p.evaluate(() => ({ cx: document.querySelector('[data-fm="caixas"]').value, n: Object.values(S.fm.sel).filter(Boolean).length }));
@@ -145,7 +146,7 @@ async function semente(p) {
   await fecha(m); await m.evaluate(() => { S.coEnvVista = 'rem'; render(); }); await esp(m, 300);
   await m.click('[data-act="co-env"]'); await esp(m, 400); await m.click('[data-act="co-ck"][data-id="a1"]'); await m.click('[data-act="co-env-ok"]'); await esp(m, 1200);
   const mp = await m.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, campos: [...document.querySelectorAll('#gv .fm-g')].map(g => [...g.querySelectorAll('input')].map(i => Math.round(i.getBoundingClientRect().top) + ':' + Math.round(i.getBoundingClientRect().height) + ':' + Math.round(i.getBoundingClientRect().width)).join('/')) }));
-  conf(!mp.lado && mp.campos.length >= 2 && mp.campos.every(g => new Set(g.split('/').map(x => x.split(':')[0] + ':' + x.split(':')[1])).size === 1 && new Set(g.split('/').map(x => x.split(':')[2])).size === 1), 'Papéis deste envio no celular: campos lado a lado alinhados e do mesmo tamanho');
+  conf(!mp.lado && mp.campos.length >= 1 && /* v0.6.87: só a linha Amostras e Caixas */ mp.campos.every(g => new Set(g.split('/').map(x => x.split(':')[0] + ':' + x.split(':')[1])).size === 1 && new Set(g.split('/').map(x => x.split(':')[2])).size === 1), 'Papéis deste envio no celular: campos lado a lado alinhados e do mesmo tamanho');
   conf(m._er.length === 0, 'sem erros no console (celular)' + (m._er.length ? ': ' + m._er.slice(0, 2).join(' | ') : ''));
   await b.close();
   console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);

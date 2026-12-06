@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-fjYN7plRjxC66LTVpVyNaLp5WWeO7JR3xydvXcahPss=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BUYWoAdOy8297lAR2Pt2ui5U9nikABeOUcU4OD72fy4=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -1432,6 +1432,61 @@ body.jn-fora-on{overflow:hidden}
 #au-imp .kt-b b{display:block;font-size:19pt;margin-bottom:2mm}
 #au-imp .kt-dest{border-width:2.4pt;font-size:19pt}
 #au-imp .kt-dest b{font-size:23pt}
+
+/* ===== resumo.css ===== */
+/* Resumo do envio (v0.6.87): janelinha por cima de tudo, também da janela do Vértice (jn-fr 78, barra 79) */
+.rv{position:fixed;z-index:80;width:min(360px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 60px));display:flex;flex-direction:column;background:var(--bg1);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;box-shadow:0 4px 12px rgba(20,16,8,.12),0 18px 48px rgba(20,16,8,.22);font-family:var(--f);transition:opacity var(--duration-fast,150ms) var(--ease-out,ease),transform var(--duration-normal,250ms) var(--ease-out,ease)}
+.rv.rv-entra,.rv.rv-sai{opacity:0;transform:translateY(12px) scale(.98)}
+.rv.rv-arrasta{transition:none;box-shadow:0 8px 20px rgba(20,16,8,.18),0 30px 70px rgba(20,16,8,.3)}
+.rv-cab{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;border-bottom:1px solid var(--bd);cursor:grab;user-select:none;touch-action:none;border-radius:12px 12px 0 0;background:var(--bg2)}
+.rv.rv-arrasta .rv-cab{cursor:grabbing}
+.rv-alca{color:var(--tx3);display:grid;place-items:center}
+.rv-t{flex:1;min-width:0}
+.rv-t b{display:block;font-size:14px}
+.rv-t small{display:block;color:var(--tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-b{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--rs);background:transparent;color:var(--tx2);cursor:pointer}
+.rv-b:hover{background:var(--aS);color:var(--tx)}
+.rv-b:focus-visible,.rv-v:focus-visible,.rv-c:focus-visible,.rv-aba:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.rv-recolhido .rv-tps,.rv-recolhido .rv-pts,.rv-recolhido .rv-corpo{display:none}
+.rv-recolhido .rv-cab{border-bottom:0;border-radius:12px}
+.rv-tps{display:flex;align-items:center;gap:4px;padding:8px 6px 0}
+.rv-abas{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.rv-abas::-webkit-scrollbar{display:none}
+.rv-aba{flex:0 0 auto;height:32px;padding:0 10px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);color:var(--tx2);font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.rv-aba small{color:var(--tx3)}
+.rv-aba[aria-pressed="true"]{background:var(--bg1);border-color:var(--a);color:var(--tx);font-weight:600;box-shadow:inset 0 -2px 0 var(--a)}
+.rv-pts{display:flex;justify-content:center;gap:5px;padding:6px 0 0}
+.rv-pts i{width:6px;height:6px;border-radius:3px;background:var(--bd2);transition:width var(--duration-fast,150ms),background var(--duration-fast,150ms)}
+.rv-pts i.on{width:16px;background:var(--a)}
+.rv-corpo{flex:1;min-height:0;overflow:hidden}
+.rv-tri{display:flex;height:100%;transition:transform var(--duration-normal,250ms) var(--ease-out,ease)}
+.rv-pag{flex:0 0 100%;overflow-y:auto;padding:4px 10px 10px;touch-action:pan-y;max-height:min(450px,calc(100dvh - 160px))}
+.rv-sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin:10px 0 2px}
+.rv-d{display:flex;align-items:center;gap:6px;min-height:34px;border-bottom:1px solid var(--bd)}
+.rv-l{flex:0 0 104px;color:var(--tx2);font-size:14px}
+.rv-v{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--tx);font:inherit;font-size:14px;font-weight:600;padding:6px 4px;border-radius:var(--rs);cursor:copy;overflow-wrap:anywhere}
+.rv-v:hover{background:var(--aS)}
+.rv-gr .rv-v{font-size:18px;color:var(--aTx)}
+.rv-c{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);color:var(--tx2);cursor:pointer}
+.rv-c .ic{width:15px;height:15px}
+.rv-c:hover{color:var(--tx);border-color:var(--bd2)}
+.rv-c.rv-ok{color:var(--ok);border-color:var(--ok);background:var(--okS)}
+.rv-c.rv-erro{color:var(--cr);border-color:var(--cr)}
+.rv-am{list-style:none;margin:0;padding:0}
+.rv-am li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--bd)}
+.rv-n{flex:none;width:22px;padding-top:9px;text-align:right;color:var(--tx3);font-size:12px;font-variant-numeric:tabular-nums}
+.rv-am-c{flex:1;min-width:0}
+.rv-am .rv-d{border-bottom:0;min-height:32px}
+.rv-chs{display:flex;flex-wrap:wrap;gap:4px;padding:0 0 2px 4px}
+.rv-chs:empty{display:none}
+.rv-ch{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);padding:0 2px 0 0}
+.rv-ch .rv-v{flex:none;font-size:14px;font-weight:600;padding:3px 6px}
+.rv-ch .rv-v small{color:var(--tx3);font-weight:400}
+.rv-ch .rv-c{width:26px;height:26px;border:0;background:transparent}
+@media(max-width:699px){.rv{max-height:58dvh}.rv-pag{max-height:calc(58dvh - 120px)}}
+@media(pointer:coarse){.rv-b{width:40px;height:40px}.rv-c{width:36px;height:36px}.rv-ch .rv-c{width:32px;height:32px}.rv-aba{height:36px}}
+@media print{.rv{display:none!important}}
+@media(prefers-reduced-motion:reduce){.rv,.rv-tri,.rv-pts i{transition:none}}
 
 /* ===== remdocs.css ===== */
 /* Documentos da remessa (v0.6.33) — só tokens. OPÇÃO 2 aprovada (ITEM 178): etapas por papel. */
@@ -3001,7 +3056,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.86';
+const VERSAO = '0.6.87';
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
 const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
@@ -7525,10 +7580,11 @@ function agAbre(id) {
       pe += '<button type="button" class="bt' + (c.resultado === 'PENDENTE' ? ' pr' : '') + '" data-act="ag-res" data-id="' + esc(c.id) + '">' + ic('ok') + (c.resultado === 'PENDENTE' ? 'Registrar resultado' : 'Corrigir resultado') + '</button>';
       if (!nc && !filha && !c.recoletaPedida && bebs.length) pe += '<button type="button" class="bt" data-act="ag-rec" data-id="' + esc(c.id) + '">' + ic('recontar') + 'Pedir recoleta</button>';
     }
-    const cab = isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '';
+    const cab = (pode ? '<button type="button" class="bt ic-so" data-act="ag-frasco" data-id="' + esc(c.id) + '" title="Nº do frasco" aria-label="Nº do frasco">' + ic('lapis') + '</button>' : '') + /* v0.6.87 */
+      (isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '');
     const a = c.acao, acBl = a ? '<p class="gv-h">Ação corretiva</p><button type="button" class="ac-res" data-act="ac-abre" data-id="' + esc(c.id) + '"><span><b>' + esc(a.responsavelNome || '') + '</b><small>' + esc('prazo ' + fmtD(a.prazo) + ' · ' + (a.etapas || []).length + ' etapa(s)' + (a.orientacao ? ' · ' + a.orientacao : '')) + '</small></span>' + acPill(a) + '</button>' : nc && !canc && isSup(S.user) ? '<p class="gv-h">Ação corretiva</p><button type="button" class="bt pr ac-abrir" data-act="ac-nova" data-id="' + esc(c.id) + '">' + ic('lista') + 'Abrir ação corretiva</button>' : '';
     return { ico: 'frasco', cabAcoes: cab, sub: (c.analiseNome || '') + ' · ' + agTipoTxt(c), titulo: c.pontoNome || 'Coleta de água', pill: canc ? alPill('Cancelada') : agLaudoAtrasado(c) ? alPill('Laudo atrasado', 'cr') : alPill(c.resultado === 'PENDENTE' ? 'Pendente' : c.resultado === 'CONFORME' ? 'Conforme' : 'Não conforme', c.resultado === 'CONFORME' ? 'ok' : nc ? 'cr' : 'wa'),
-      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
+      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Nº do frasco', c.frasco || ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
         ['Recoleta', filha ? 'lançada em ' + fmtD(filha.data) + ' · ' + String(filha.resultado || '').toLowerCase() : c.recoletaPedida ? 'pedida: ' + c.recoletaPedida.motivo + ' · ' + (c.recoletaPedida.porNome || '') + ', ' + fmtDT(c.recoletaPedida.ts) : ''],
         ['Ação corretiva', !a && nc && !canc && !isSup(S.user) ? 'ainda não aberta (o Líder ★ ou o Administrador abre)' : ''], ['Observação', c.obs], ['Cancelada', canc ? c.canceladaMotivo || 'sim' : '']]) + acBl,
       rodape: pe };
@@ -7550,7 +7606,7 @@ function agNovoEstado(tipo, oc, pid) {
   const recs = {}; (it && it.tipo === 'recoleta' && t === 'recoleta' && pj ? it.recs : rec).forEach(r => { recs[r.key] = true; });
   const ppt = {}, pan = {}; if (pj && !pj.legado) { pjSugeridos(pj).forEach(x => { ppt[x.ref] = true; }); pjAnIds(pj).forEach(a => { pan[a] = true; }); }
   const anP = pj && pjAnIds(pj)[0] && an.some(a => a.id === pjAnIds(pj)[0]) ? pjAnIds(pj)[0] : anPad;
-  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
+  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', frasco: '', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
 }
 function agTipoDica(f) {
   const p = agPlano();
@@ -7574,7 +7630,8 @@ LC_FORM.agNova = f => {
     '<p class="gv-h">3 · Coleta</p><div class="fm-g">' + agBl('Data', lcData('data', f.data)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' +
     (f.tipo === 'projeto' && pjAnIds(pjDe(f.pid)).length > 1 ? agBl('Análises', '<div class="fm-pk"><div class="fm-pkl co-pkl">' + pjAnIds(pjDe(f.pid)).map(id => ans.find(a => a.id === id)).filter(Boolean).map(a => agCk('pan', a.id, !!f.pan[a.id], a.nome, a.lab ? 'laboratório ' + a.lab : '')).join('') + '</div></div>') + '<div class="fm-g">' + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O de cada análise']].concat(coLabs().map(x => [x, x])))) + '</div>' :
     '<div class="fm-g">' + agBl('Análise', ddHTML('ag:an', f.an || '', ans.length ? ans.map(a => [a.id, a.nome]) : [['', 'Cadastre uma análise de Água em Coletas › Cadastros']])) + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O da análise']].concat(coLabs().map(x => [x, x])))) + '</div>') +
-    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Coletor', lcIn('coletor', f.coletor)) + '</div>' +
+    /* v0.6.87 (pedido do Elias, 06/12): Nº do frasco, opcional; com mais de um frasco, os seguintes seguem a ordem (12, 13, 14…) */
+    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' inputmode="numeric" maxlength="6" placeholder="Opcional"')) + '</div>' + agBl('Coletor', lcIn('coletor', f.coletor)) +
     (f.oc ? lcAv('Conta como a coleta ' + (f.tipo === 'projeto' ? 'do projeto' : 'do rodízio') + ' de ' + esc(fmtD(f.oc).slice(0, 5)) + '.') : ''),
     rodape: lcPe('ag-nova-ok', 'Lançar') };
 };
@@ -7619,6 +7676,9 @@ async function agNovaOk() {
     junto.forEach(b => regs.push(Object.assign({}, base, liga, { tipoColeta: 'rodizio', pontoRef: 'beb:' + b.id, pontoNome: agNome(b), bebIds: [b.id], rodada: rj })));
   }
   if (!regs.length) return lcErro('Nada para lançar.');
+  /* v0.6.87: Nº do frasco, na ordem das coletas lançadas (com 2 ou mais amostras por ponto, a faixa: 12–13) */
+  const fr0 = String(f.frasco || '').trim();
+  if (fr0) { if (!/^\d{1,6}$/.test(fr0)) return lcErro('Nº do frasco: só números.'); let s = Number(fr0); regs.forEach(o => { const q = Math.max(1, Number(o.qtd) || 1); o.frasco = q > 1 ? s + '–' + (s + q - 1) : String(s); s += q; }); }
   if (!lcTravar()) return;
   try {
     for (const o of regs) {
@@ -7686,6 +7746,16 @@ async function agResOk() {
     lcFim(); aviso(nc ? 'Salvo. A recoleta entrou no acompanhamento.' : 'Salvo.');
   } catch (e) { lcErro(svErro(e)); }
 }
+/* v0.6.87: corrigir o Nº do frasco depois de lançada */
+LC_FORM.agFrasco = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
+  return { ico: 'frasco', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Nº do frasco', corpo: lcMsg() + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' maxlength="20" placeholder="Ex.: 12"')), rodape: lcPe('ag-frasco-ok', 'Salvar') }; };
+async function agFrascoOk() {
+  const f = S.fm, c = f && S.aguacol.find(x => x.id === f.id); if (!c || !agPode()) return;
+  const v = String(f.frasco || '').trim().slice(0, 20); if (v === String(c.frasco || '')) { lcFim(); return; }
+  if (!lcTravar()) return;
+  try { await Data.col('sv2_aguacol').update(c.id, { frasco: v }); Audit.log({ acao: 'alterar_coleta_agua', entidade: 'coleta_agua', entidadeId: c.id, resumo: 'Nº do frasco da coleta de água ' + c.pontoNome + ': ' + (v || 'apagado'), antes: { frasco: c.frasco || '' }, depois: { frasco: v } }); lcFim(); aviso('Salvo.'); }
+  catch (e) { lcErro(svErro(e)); }
+}
 LC_FORM.agRec = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
   return { ico: 'recontar', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Pedir recoleta', corpo: lcMsg() + lcAv('A recoleta entra no acompanhamento nos mesmos bebedouros, até ' + agCfg().recoletaDias + ' dias depois do pedido.') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: lcPe('ag-rec-ok', 'Pedir recoleta') }; };
 async function agRecOk() {
@@ -7738,6 +7808,8 @@ document.addEventListener('click', ev => {
   else if (a === 'ag-res-ok') agResOk();
   else if (a === 'ag-rec') { if (!agPode() || !c) return; lcAbrir({ k: 'agRec', id: c.id, motivo: '' }, volta); }
   else if (a === 'ag-rec-ok') agRecOk();
+  else if (a === 'ag-frasco') { if (!agPode() || !c) return; lcAbrir({ k: 'agFrasco', id: c.id, frasco: c.frasco || '' }, volta); }
+  else if (a === 'ag-frasco-ok') agFrascoOk();
   else if (a === 'ag-canc') { if (!isSup(S.user) || !c) return; lcAbrir({ k: 'agCanc', id: c.id, motivo: '' }, volta); }
   else if (a === 'ag-canc-ok') agCancOk();
   else if (a === 'ag-cfg') { if (!isSup(S.user)) return; const g = agCfg(); lcAbrir({ k: 'agCfg', laudo: String(g.laudoDias), rec: String(g.recoletaDias) }, null); }
@@ -7769,7 +7841,7 @@ const remEnvio = k => String(k || '').split('|')[0].replace(/^agua:/, '');
 const arLoteK = c => c && c.envio && c.situacao !== 'cancelada' ? AR_PRE + c.envio + '|' + (c.lab || '') : '';
 const arColetas = k => (typeof agAtivas === 'function' ? agAtivas() : []).filter(c => arLoteK(c) === k);
 /* a coleta de água no formato que o kit e a ponte leem (como uma amostra do campo) */
-const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio });
+const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio, frasco: c.frasco || '' }); /* v0.6.87: Nº do frasco */
 /* o lote de uma remessa (campo ou água) e o nome de cada amostra */
 const remLote = k => remAgua(k) ? arColetas(k).map(arAmostra) : coLote(k);
 const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c && c.talhaoEnviado ? Object.assign({}, c, { talhao: c.talhaoEnviado }) : c); /* v0.6.75 */
@@ -10303,7 +10375,7 @@ async function ptGrava(i) {
 async function ptAbrirNoVertice(d, dados) {
   const buf = await ipArquivo(d, 'orig');
   if (dados && Object.keys(dados).length) await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'resumo', docId: d.id, dados: dados });
-  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, 'xlsx'), docId: d.id });
+  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, d.orig.formato === 'docx' ? 'docx' : 'xlsx'), docId: d.id }); /* v0.6.87: o Word também (o Vértice abre Word desde a v0.6.149) */
   jnAbrir('docs', '#/abrir/' + pid);
   return pid;
 }
@@ -11393,8 +11465,8 @@ function ktPapAbre(ks, volta) {
   if (typeof ivLer === 'function') ivLer().then(() => { if (S.fm && S.fm.k === 'ktPap' && !S.fm._trava) gvDesenha(true); });
 }
 /* como cada papel sai: rótulo do sistema e PDF fixo imprimem aqui; planilha e Word abrem no Vértice com os dados da remessa */
-const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.fonte === 'vertice' ? 'abre no Vértice já preenchido' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : x.d.orig && x.d.orig.formato === 'xlsx' ? (typeof drPreenche === 'function' && drPreenche(x.d) ? 'abre no Vértice já preenchido' : 'abre no Vértice com os dados ao lado') : x.d.orig && x.d.orig.formato === 'docx' ? 'Word: baixa com os dados para copiar' : 'PDF: imprime aqui';
-const ktNoVertice = x => !!(x.d && x.d.orig && x.d.orig.formato === 'xlsx' && x.d.status !== 'obsoleto');
+const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : ktNoVertice(x) ? 'abre no Vértice · o resumo do envio fica por cima' : x.d.pub ? 'PDF · imprime aqui' : 'sem cópia em PDF'; /* v0.6.87 */
+const ktNoVertice = x => !!(x.d && x.d.orig && (x.d.orig.formato === 'xlsx' || x.d.orig.formato === 'docx') && x.d.status !== 'obsoleto'); /* v0.6.87: o Word também abre no Vértice */
 LC_FORM.ktPap = f => {
   const k = f.kRem, lab = k.split('|').slice(1).join('|'), it = ktPapItens(k), i = ktInfo(lab), sup = ktPodeCad();
   it.forEach(x => { if (!(x.id in f.sel)) f.sel[x.id] = !(x.id === KT_ROTULO && !ktTemEnd(i)); }); /* papel anexado agora (ou que trocou o rótulo do sistema) já vem marcado */
@@ -11407,14 +11479,13 @@ LC_FORM.ktPap = f => {
   if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' remessas neste envio');
   c += '<div class="fm-pk"><div class="fm-pkl co-pkl">' + it.map(box).join('') + '</div></div>';
   if (!it.some(x => x.papel === 'doc')) c += '<p class="ag-dc">Este laboratório não tem custódia nem ficha no kit.</p>';
-  /* v0.6.45 (ITEM 285, 27/11 18:14): com 2 ou mais análises na remessa, pergunta se preenche uma ficha por análise ou tudo numa só */
-  const ng = typeof ptGrupos === 'function' ? ptGrupos(remLote(k)).length : 1;
-  if (ng > 1 && it.some(x => f.sel[x.id] && x.d && x.d.fonte === 'vertice')) c += lcBl('Como preencher', ddHTML('kt:modo', f.modo === 'unificada' ? 'unificada' : 'separadas', [['separadas', 'Uma ficha por análise (' + ng + ' fichas)'], ['unificada', 'Tudo numa ficha só']]), ng + ' análises nesta remessa');
+  /* v0.6.87: sem a pergunta "Como preencher" (o preenchimento é à mão, com o Resumo do envio por cima) */
+  /* v0.6.87: abre (ou traz de volta) o Resumo do envio, para preencher à mão */
+  if (typeof rsAbrir === 'function' && remLote(k).length) c += '<button type="button" class="bt lk kt-anx" data-act="kt-rs">' + ic('lista') + 'Ver o resumo do envio</button>';
   if (sup && ktDocsDoLab(lab).length < KT_DOCS_MAX) c += '<button type="button" class="bt lk kt-anx" data-act="kt-anexar-aqui">' + ic('mais') + 'Anexar papel deste laboratório</button>';
-  c += '<p class="gv-h">Dados que vão para o papel <small>opcional</small></p>' +
+  /* v0.6.87: só o que o rótulo usa (análise, pontos e observação eram para o preenchimento automático) */
+  c += '<p class="gv-h">Dados do rótulo</p>' +
     '<div class="fm-g">' + lcBl('Amostras', lcIn('amostras', f.amostras, ' inputmode="numeric" maxlength="4"')) + lcBl('Caixas', lcIn('caixas', f.caixas, ' inputmode="numeric" maxlength="2"')) + '</div>' +
-    '<div class="fm-g">' + lcBl('Análise', lcIn('analise', f.analise, ' maxlength="140"')) + lcBl('Pontos', lcIn('pontos', f.pontos, ' maxlength="300"')) + '</div>' +
-    lcBl('Observação', lcTx('obs', f.obs, 'Ex.: urgência, pedido de cotação, contato')) +
     (((S.empresa || {}).unid || {}).filial ? lcBl('Remetente', ddHTML('kt:unid', f.unid, [['matriz', ktRemetente('matriz').nome], ['filial', ktRemetente('filial').nome]])) : '');
   const prox = (f.fila || []).length ? it.find(x => x.id === f.fila[0]) : null;
   return { ico: 'impressora', sub: 'Remessa · ' + ktRemNome(k), titulo: 'Papéis deste envio', corpo: c, rodape: '<button type="button" class="bt" data-act="gv-fecha">Depois</button><span class="au-pesp"></span><button type="button" class="bt pr" data-act="kt-imprimir">' + ic(prox ? 'abre' : 'impressora') + (prox ? 'Abrir o próximo no Vértice' : 'Imprimir') + '</button>' };
@@ -11466,7 +11537,17 @@ async function ktImprimir() {
   await ktSaiUm(k, vert[0], dados);
   if (!f.fila.length) lcFim(); else aviso('Imprima no Vértice e volte aqui: o próximo papel abre no botão "Abrir o próximo no Vértice".');
 }
-/* um papel: rótulo do sistema, PDF, Word ou planilha no Vértice (preenchida, ou com os dados ao lado) */
+/* v0.6.87 (decisão do Elias, 06/12): a planilha ou o Word do laboratório abre no Vértice, para preencher à mão, e o Resumo do envio
+   (resumo.js) fica por cima. O papel feito no Vértice abre no modo documento (o Word, no editor dele); o do Cwork vai pela caixa de troca. */
+async function ktAbreNoVertice(k, x) {
+  const d = x.d;
+  if (d.fonte === 'vertice') { const v = typeof ivDe === 'function' ? ivDe(d.id) : null; if (typeof jnAbrir === 'function') jnAbrir('docs', (v && v.tipo === 'docx' ? '#/arq/' : '#/documento/') + encodeURIComponent(d.id)); }
+  else if (typeof ptAbrirNoVertice === 'function' && typeof ptTem === 'function' && ptTem()) { try { await ptAbrirNoVertice(d, null); } catch (e) { console.error(e); return aviso('Não deu para passar o arquivo ao Vértice: ' + (e.message || e) + '.', 'erro'); } }
+  else return ipNoVertice(d.id, null); /* sem a caixa de troca: baixa o arquivo, como antes */
+  if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: d.id, rev: d.rev });
+  if (typeof rsAbrir === 'function') rsAbrir(k);
+}
+/* um papel: rótulo do sistema, PDF, ou planilha e Word no Vértice (com o Resumo do envio por cima) */
 async function ktSaiUm(k, x, dados) {
   const lab = k.split('|').slice(1).join('|'), caixas = Math.max(1, Number(dados.caixas) || 1);
   if (x.id === KT_ROTULO) { await ktImprimeHTML(ktRotuloHTML(lab, dados.unid, caixas, dados.amostras), 'Rótulo ' + lab + ' ' + remEnvio(k)); if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso' }); return; }
@@ -11477,8 +11558,7 @@ async function ktSaiUm(k, x, dados) {
     if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso', docId: d.id, rev: d.rev });
     return;
   }
-  if (ktNoVertice(x)) { if (typeof drPreenche === 'function' && drPreenche(d)) await drPedido(k, x, dados); else await ipNoVertice(d.id, typeof ptResumoEnvio === 'function' ? ptResumoEnvio(k, dados, d) : null); return; }
-  if (d.orig && d.orig.formato === 'docx') { await ipNoVertice(d.id, null); return; }
+  if (ktNoVertice(x)) { await ktAbreNoVertice(k, x); return; }
   if (!d.pub) return aviso('Sem cópia em PDF: ' + d.nome + '.', 'erro');
   const n = x.copias === 'porCaixa' ? caixas : Number(x.copias) || 1;
   for (let c = 0; c < n; c++) { await ipImprimir(d.id); await new Promise(r => setTimeout(r, 400)); }
@@ -11510,6 +11590,7 @@ document.addEventListener('click', ev => {
   if (a === 'kt-end') { if (!ktPodeCad()) return; const i = ktInfo(S._ktLab) || {}; lcAbrir(Object.assign({ k: 'ktEnd', lab: S._ktLab }, { nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '' }), volta); }
   else if (a === 'kt-end-ok') ktEndOk();
   else if (a === 'kt-anexar') { if (!ktPodeCad()) return; lcAbrir({ k: 'ktAnexar', lab: S._ktLab, docId: '', papel: 'doc' }, volta); }
+  else if (a === 'kt-rs' && f) rsAbrir(f.kRem); /* v0.6.87 */
   else if (a === 'kt-anexar-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'); lcAbrir({ k: 'ktAnexar', lab: lab, docId: '', papel: 'doc', paiSujo: !!fp.sujo }, () => ktVoltaPap(fp)); }
   else if (a === 'kt-end-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'), i = ktInfo(lab) || {}; lcAbrir({ k: 'ktEnd', lab: lab, nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '', paiSujo: !!fp.sujo }, () => { fp.sel[KT_ROTULO] = ktTemEnd(ktInfo(lab)); ktVoltaPap(fp); }); }
   else if (a === 'kt-tira') ktTira(t.getAttribute('data-id'));
@@ -11518,6 +11599,110 @@ document.addEventListener('click', ev => {
   else if (a === 'kt-imprimir') ktImprimir();
   else if (a === 'kt-pap') { if (!coPode()) return; ktPapAbre([t.getAttribute('data-k')], volta); }
 });
+
+/* ===== resumo.js ===== */
+/* EFCwork · Resumo do envio (v0.6.87, decisão do Elias de 06/12 e protótipo dele "teste-painel-resumo-do-envio.html").
+   Os papéis do laboratório (ficha, cadeia de custódia) são preenchidos À MÃO no Vértice. Ao abrir um papel pelo kit, esta janelinha
+   fica por cima de tudo (também da janela do Vértice), com os dados da remessa: uma página por análise (material + análise), passar o dedo
+   para o lado troca de página, arrastar pelo cabeçalho muda de lugar, o "−" recolhe. Cada dado tem o seu botão de copiar (e tocar no valor
+   também copia), para colar na célula da ficha. Não guarda nada: some ao fechar. Esc e o voltar do celular fecham (é uma camada). */
+const RS_POS = 'efcwork-rv-pos';
+S.rs = null;
+const rsData = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? fmtD(String(iso).slice(0, 10)) : '';
+const rsUm = a => { const s = Array.from(new Set(a.filter(Boolean))); return s.length === 1 ? s[0] : ''; };
+/* as páginas: uma por grupo de mesmo material e mesma análise (as amostras de cada uma numeradas de novo) */
+function rsGrupos(k) {
+  const l = typeof remLote === 'function' ? remLote(k) : [];
+  return (typeof ptGrupos === 'function' ? ptGrupos(l) : [{ tipo: '', analise: '', l: l }]).map(g => {
+    const agua = g.tipo === 'AGUA';
+    const am = g.l.map((c, n) => ({ n: n + 1, id: remNomeAm(c) || '—', data: rsData(c.data), hora: /^\d{2}:\d{2}$/.test(c.hora || '') ? c.hora : '', prof: c.prof && c.prof !== 'N/A' ? String(c.prof) : '', frasco: agua ? String(c.frasco || '') : '' }));
+    return { tipo: g.tipo, material: typeof ptMaterial === 'function' ? ptMaterial(g.tipo) : g.tipo, analise: g.analise || '', agua: agua, n: g.l.length, am: am,
+      data: rsUm(am.map(a => a.data)), hora: rsUm(am.map(a => a.hora)), coletor: Array.from(new Set(g.l.map(c => String(c.coletor || '').trim()).filter(Boolean))).join(', ') };
+  });
+}
+/* abre (ou troca de remessa) a janelinha */
+function rsAbrir(k) {
+  if (!k) return; const gs = rsGrupos(k); if (!gs.length) return aviso('Esta remessa não tem amostras para o resumo.', 'erro');
+  const lab = k.split('|').slice(1).join('|'), env = typeof remEnvio === 'function' ? remEnvio(k) : k.split('|')[0];
+  const novo = !S.rs;
+  S.rs = { k: k, i: 0, rec: false, gs: gs, lab: (typeof ktInfo === 'function' && (ktInfo(lab) || {}).nome) || lab, env: rsData(env) || env, total: gs.reduce((s, g) => s + g.n, 0) };
+  rsDesenha(true);
+  /* a camada entra depois que o formulário do kit fechar (o lcFim tira da pilha tudo o que estiver acima dele) */
+  if (novo) setTimeout(() => { if (S.rs && !csTemCamada('resumo')) csCamadaAbre('resumo', () => { rsTira(); }); }, 500);
+}
+function rsTira() { S.rs = null; const el = $('#rv'); if (el) { el.classList.add('rv-sai'); setTimeout(() => el.remove(), 160); } }
+function rsFechar() { if (!S.rs) return; if (csTemCamada('resumo')) csCamadaSaiu('resumo'); rsTira(); }
+const rsCp = (rot, v, cls) => v === '' || v == null ? '' : '<div class="rv-d' + (cls ? ' ' + cls : '') + '"><span class="rv-l">' + esc(rot) + '</span><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(String(v)) + '">' + esc(String(v)) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(String(v)) + '" aria-label="Copiar ' + esc(rot) + '" title="Copiar">' + ic('copia') + '</button></div>';
+const rsChip = (rot, v) => !v ? '' : '<span class="rv-ch"><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(v) + '"><small>' + esc(rot) + '</small> ' + esc(v) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(v) + '" aria-label="Copiar ' + esc(rot) + ' ' + esc(v) + '" title="Copiar">' + ic('copia') + '</button></span>';
+function rsPagina(g) {
+  const q = g.n + (g.agua ? (g.n === 1 ? ' frasco' : ' frascos') : (g.n === 1 ? ' amostra' : ' amostras'));
+  return '<div class="rv-pag"><div class="rv-sec">Esta análise</div>' +
+    rsCp('Material', g.material) + rsCp('Análise', g.analise) + rsCp('Quantidade', q, 'rv-gr') + rsCp('Data da coleta', g.data) + rsCp('Hora da coleta', g.hora) +
+    '<div class="rv-sec">' + (g.agua ? 'Frascos' : 'Amostras') + '</div><ol class="rv-am">' + g.am.map(a => '<li><span class="rv-n">' + esc(String(a.n)) + '</span><div class="rv-am-c">' +
+      '<div class="rv-d rv-id"><button type="button" class="rv-v" data-act="rv-cp" data-v="' + esc(a.id) + '">' + esc(a.id) + '</button><button type="button" class="rv-c" data-act="rv-cp" data-v="' + esc(a.id) + '" aria-label="Copiar ' + esc(a.id) + '" title="Copiar">' + ic('copia') + '</button></div>' +
+      '<div class="rv-chs">' + rsChip('Frasco', a.frasco) + (g.data ? '' : rsChip('Data', a.data)) + (g.hora ? '' : rsChip('Hora', a.hora)) + rsChip('Prof.', a.prof) + '</div></div></li>').join('') + '</ol>' +
+    '<div class="rv-sec">O envio</div>' + rsCp('Laboratório', S.rs.lab) + rsCp('Data de envio', S.rs.env) + rsCp('Coletor', g.coletor) + rsCp('Total da remessa', String(S.rs.total) + (S.rs.total === 1 ? ' amostra' : ' amostras')) + '</div>';
+}
+function rsHTML() {
+  const r = S.rs, g = r.gs, um = g.length < 2;
+  return '<div class="rv-cab" data-rs="cab"><span class="rv-alca" aria-hidden="true">' + ic('arrasta') + '</span><div class="rv-t"><b>Resumo do envio</b><small>' + esc(r.lab) + ' · envio ' + esc(r.env) + ' · ' + esc(String(r.total)) + (r.total === 1 ? ' amostra' : ' amostras') + '</small></div>' +
+    '<button type="button" class="rv-b" data-act="rv-rec" aria-label="' + (r.rec ? 'Abrir' : 'Recolher') + '" title="' + (r.rec ? 'Abrir' : 'Recolher') + '">' + ic(r.rec ? 'mais' : 'menos') + '</button>' +
+    '<button type="button" class="rv-b" data-act="rv-x" aria-label="Fechar o resumo" title="Fechar">' + ic('x') + '</button></div>' +
+    (um ? '' : '<div class="rv-tps"><button type="button" class="rv-b rv-seta" data-act="rv-ant" aria-label="Análise anterior">' + ic('esq') + '</button><div class="rv-abas" role="group" aria-label="Análise">' +
+      g.map((x, i) => '<button type="button" class="rv-aba" data-act="rv-ir" data-i="' + esc(String(i)) + '" aria-pressed="' + (i === r.i ? 'true' : 'false') + '">' + esc(x.material) + (x.analise ? ' · ' + esc(x.analise) : '') + ' <small>' + esc(String(x.n)) + '</small></button>').join('') +
+      '</div><button type="button" class="rv-b rv-seta" data-act="rv-prox" aria-label="Próxima análise">' + ic('dir') + '</button></div><div class="rv-pts" aria-hidden="true">' + g.map((x, i) => '<i' + (i === r.i ? ' class="on"' : '') + '></i>').join('') + '</div>') +
+    '<div class="rv-corpo"><div class="rv-tri" style="transform:translateX(' + (-100 * r.i) + '%)">' + g.map(rsPagina).join('') + '</div></div>';
+}
+function rsPosLe() { try { const o = JSON.parse(localStorage.getItem(RS_POS) || 'null'); return o && isFinite(o.x) && isFinite(o.y) ? o : null; } catch { return null; } }
+function rsPrende(el, x, y) { const w = el.offsetWidth || 340, h = el.offsetHeight || 60; return [Math.min(Math.max(6, x), innerWidth - w - 6), Math.max(38, Math.min(y, innerHeight - h - 6))]; } /* inteira na tela */
+function rsPoe(el, x, y) { const [a, b] = rsPrende(el, x, y); el.style.left = a + 'px'; el.style.top = b + 'px'; }
+function rsDesenha(inicio) {
+  if (!S.rs) return; let el = $('#rv');
+  if (!el) { el = document.createElement('aside'); el.id = 'rv'; el.className = 'rv rv-entra'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Resumo do envio'); document.body.appendChild(el); rsLiga(el); setTimeout(() => el.classList.remove('rv-entra'), 260); }
+  el.classList.toggle('rv-recolhido', !!S.rs.rec); el.innerHTML = rsHTML();
+  if (inicio) { const p = rsPosLe(), w = Math.min(360, innerWidth - 16), cel = innerWidth < 700;
+    if (p) rsPoe(el, p.x, p.y); else rsPoe(el, cel ? (innerWidth - w) / 2 : innerWidth - w - 24, cel ? innerHeight : 92); } /* no celular, encostada embaixo; no PC, abaixo da barra do Vértice (impressora à vista) */
+  const ab = el.querySelector('.rv-aba[aria-pressed="true"]'); if (ab) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function rsIr(i) {
+  const r = S.rs; if (!r) return; r.i = (i + r.gs.length) % r.gs.length; const el = $('#rv'); if (!el) return;
+  const tr = el.querySelector('.rv-tri'); if (tr) { tr.style.transition = ''; tr.style.transform = 'translateX(' + (-100 * r.i) + '%)'; }
+  el.querySelectorAll('.rv-aba').forEach((b, k) => b.setAttribute('aria-pressed', String(k === r.i))); el.querySelectorAll('.rv-pts i').forEach((p, k) => p.classList.toggle('on', k === r.i));
+  const ab = el.querySelector('.rv-aba[aria-pressed="true"]'); if (ab) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+/* copiar: a área de cópia do aparelho (o Vértice cola na célula); sem permissão, o jeito antigo */
+async function rsCopia(v, bt) {
+  let ok = false;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(v); ok = true; } } catch {}
+  if (!ok) { const t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove(); }
+  const d = bt && bt.closest('.rv-d,.rv-ch'), c = d && d.querySelector('.rv-c');
+  if (c) { c.innerHTML = ic(ok ? 'ok' : 'x'); c.classList.add(ok ? 'rv-ok' : 'rv-erro'); clearTimeout(c._t); c._t = setTimeout(() => { c.innerHTML = ic('copia'); c.classList.remove('rv-ok', 'rv-erro'); }, 1200); }
+  if (!ok) aviso('Este aparelho não deixou copiar. Selecione o texto e copie.', 'erro');
+}
+function rsLiga(el) {
+  el.addEventListener('click', e => {
+    const t = e.target.closest('[data-act]'); if (!t || !S.rs) return; const a = t.getAttribute('data-act');
+    if (a === 'rv-cp') rsCopia(t.getAttribute('data-v') || '', t);
+    else if (a === 'rv-x') rsFechar();
+    else if (a === 'rv-rec') { S.rs.rec = !S.rs.rec; rsDesenha(); const r = el.getBoundingClientRect(); rsPoe(el, r.left, r.top); }
+    else if (a === 'rv-ant') rsIr(S.rs.i - 1);
+    else if (a === 'rv-prox') rsIr(S.rs.i + 1);
+    else if (a === 'rv-ir') rsIr(Number(t.getAttribute('data-i')) || 0);
+  });
+  /* arrastar pelo cabeçalho (mouse e dedo); não sai da tela; o lugar fica guardado neste aparelho */
+  let px = 0, py = 0, ox = 0, oy = 0, vivo = false;
+  el.addEventListener('pointerdown', e => { const cab = e.target.closest('[data-rs="cab"]'); if (!cab || e.target.closest('button')) return; vivo = true; try { cab.setPointerCapture(e.pointerId); } catch {} const r = el.getBoundingClientRect(); px = e.clientX; py = e.clientY; ox = r.left; oy = r.top; el.classList.add('rv-arrasta'); });
+  el.addEventListener('pointermove', e => { if (vivo) rsPoe(el, ox + e.clientX - px, oy + e.clientY - py); });
+  const solta = () => { if (!vivo) return; vivo = false; el.classList.remove('rv-arrasta'); const r = el.getBoundingClientRect(); try { localStorage.setItem(RS_POS, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {} };
+  el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
+  /* passar o dedo no corpo para o lado troca de análise */
+  let x0 = null, y0 = 0, dx = 0, larg = 1, lado = false;
+  el.addEventListener('pointerdown', e => { const c = e.target.closest('.rv-corpo'); if (!c || !S.rs || S.rs.gs.length < 2) return; x0 = e.clientX; y0 = e.clientY; dx = 0; lado = false; larg = c.clientWidth || 1; });
+  el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; if (!lado && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) lado = true; if (!lado) return; const tr = el.querySelector('.rv-tri'); if (tr) { tr.style.transition = 'none'; tr.style.transform = 'translateX(calc(' + (-100 * S.rs.i) + '% + ' + dx + 'px))'; } });
+  const fim = () => { if (x0 === null) return; x0 = null; if (!lado) return; const tr = el.querySelector('.rv-tri'); if (tr) tr.style.transition = ''; if (Math.abs(dx) > larg * .22) rsIr(S.rs.i + (dx < 0 ? 1 : -1)); else rsIr(S.rs.i); };
+  el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
+}
+window.addEventListener('resize', () => { const el = $('#rv'); if (el) { const r = el.getBoundingClientRect(); rsPoe(el, r.left, r.top); } });
 
 /* ===== remdocs.js ===== */
 /* EFCwork · remdocs.js — Documentos da remessa (v0.6.33). Prefixo: dr (o rd já é do Relatório de documentos).
@@ -11549,7 +11734,9 @@ CS_CARGAS.push(() => {
 /* ---------- os papéis da remessa e em que pé estão ---------- */
 const drLab = k => k.split('|').slice(1).join('|');
 const drReg = (k, id) => S.drDocs.filter(x => x.k === k && x.item === id && !x.removido).sort((a, b) => String(b.em).localeCompare(String(a.em)));
-const drPreenche = d => !!(d && !d.vtPdf && (d.fonte === 'vertice' || (d.pub && d.pub.preenche === 'docs' && (d.pub.campos || []).length && d.orig && d.orig.formato === 'xlsx'))); /* v0.6.44: papel do Vértice sempre vai pelo pedido */
+/* v0.6.87 (decisão do Elias, 06/12): fim do preenchimento automático. O papel abre no Vértice e a pessoa preenche à mão, com o Resumo do envio
+   (resumo.js) por cima. O pedido e a resposta (drPedido, drRespostas) ficam só para os pedidos antigos que ainda estiverem na caixa. */
+const drPreenche = d => false;
 const drItens = k => ktPapItens(k).map(x => Object.assign({}, x, { exige: true }));
 function drSit(k, x) {
   const r = drReg(k, x.id), ax = r.filter(y => y.tipo === 'foto' || y.tipo === 'pdf'), pr = r.find(y => y.tipo === 'preenchido'), im = r.find(y => y.tipo === 'impresso' || y.tipo === 'aberto');
@@ -11605,8 +11792,7 @@ async function drImp(k, id) {
   if (x.id === KT_ROTULO && !ktTemEnd(ktInfo(lab))) return aviso('Falta o endereço do laboratório (Envio › Laboratórios), ou anexe o modelo do rótulo feito no Vértice.', 'erro');
   if (x.id === KT_ROTULO && !ktRemOk(ktRemetente(dd.unid))) return aviso('Falta o endereço da unidade (remetente): Administração › Empresa.', 'erro');
   if (x.d && x.d.status === 'obsoleto') return aviso('Obsoleto não sai: ' + x.d.nome + '. Anexe a versão vigente ao kit.', 'erro');
-  await ktSaiUm(k, x, dd);
-  if (ktNoVertice(x) && !drPreenche(x.d)) drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: x.d.id, rev: x.d.rev });
+  await ktSaiUm(k, x, dd); /* v0.6.87: o "aberto no Vértice" é gravado no ktSaiUm */
 }
 
 /* ---------- pedido e resposta com o Vértice (caixa de troca do aparelho) ---------- */

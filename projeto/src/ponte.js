@@ -74,7 +74,7 @@ async function ptGrava(i) {
 async function ptAbrirNoVertice(d, dados) {
   const buf = await ipArquivo(d, 'orig');
   if (dados && Object.keys(dados).length) await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'resumo', docId: d.id, dados: dados });
-  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, 'xlsx'), docId: d.id });
+  const pid = await EFDPonte.por({ de: PT_APP, para: 'docs', tipo: 'abrir', original: buf, nomeArquivo: d.orig.nomeArquivo || ipNomeArq(d, d.orig.formato === 'docx' ? 'docx' : 'xlsx'), docId: d.id }); /* v0.6.87: o Word também (o Vértice abre Word desde a v0.6.149) */
   jnAbrir('docs', '#/abrir/' + pid);
   return pid;
 }

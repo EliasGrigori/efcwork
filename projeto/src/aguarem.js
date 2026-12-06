@@ -13,7 +13,7 @@ const remEnvio = k => String(k || '').split('|')[0].replace(/^agua:/, '');
 const arLoteK = c => c && c.envio && c.situacao !== 'cancelada' ? AR_PRE + c.envio + '|' + (c.lab || '') : '';
 const arColetas = k => (typeof agAtivas === 'function' ? agAtivas() : []).filter(c => arLoteK(c) === k);
 /* a coleta de água no formato que o kit e a ponte leem (como uma amostra do campo) */
-const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio });
+const arAmostra = c => ({ id: c.id, _agua: true, tipo: 'AGUA', data: c.data, hora: c.hora, analiseNome: c.analiseNome, identificacao: c.pontoNome, pontoNome: c.pontoNome, coletor: c.coletor, os: c.os, obs: c.obs, qtd: c.qtd, lab: c.lab, envio: c.envio, frasco: c.frasco || '' }); /* v0.6.87: Nº do frasco */
 /* o lote de uma remessa (campo ou água) e o nome de cada amostra */
 const remLote = k => remAgua(k) ? arColetas(k).map(arAmostra) : coLote(k);
 const remNomeAm = c => c && c._agua ? c.pontoNome || '' : coNome(c && c.talhaoEnviado ? Object.assign({}, c, { talhao: c.talhaoEnviado }) : c); /* v0.6.75 */

@@ -196,8 +196,8 @@ function ktPapAbre(ks, volta) {
   if (typeof ivLer === 'function') ivLer().then(() => { if (S.fm && S.fm.k === 'ktPap' && !S.fm._trava) gvDesenha(true); });
 }
 /* como cada papel sai: rótulo do sistema e PDF fixo imprimem aqui; planilha e Word abrem no Vértice com os dados da remessa */
-const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.fonte === 'vertice' ? 'abre no Vértice já preenchido' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : x.d.orig && x.d.orig.formato === 'xlsx' ? (typeof drPreenche === 'function' && drPreenche(x.d) ? 'abre no Vértice já preenchido' : 'abre no Vértice com os dados ao lado') : x.d.orig && x.d.orig.formato === 'docx' ? 'Word: baixa com os dados para copiar' : 'PDF: imprime aqui';
-const ktNoVertice = x => !!(x.d && x.d.orig && x.d.orig.formato === 'xlsx' && x.d.status !== 'obsoleto');
+const ktComo = x => !x.d ? 'imprime aqui · uma folha por caixa' : x.d.vtPdf ? 'PDF do Vértice · imprime aqui' : x.d.status === 'obsoleto' ? 'obsoleto: não sai' : ktNoVertice(x) ? 'abre no Vértice · o resumo do envio fica por cima' : x.d.pub ? 'PDF · imprime aqui' : 'sem cópia em PDF'; /* v0.6.87 */
+const ktNoVertice = x => !!(x.d && x.d.orig && (x.d.orig.formato === 'xlsx' || x.d.orig.formato === 'docx') && x.d.status !== 'obsoleto'); /* v0.6.87: o Word também abre no Vértice */
 LC_FORM.ktPap = f => {
   const k = f.kRem, lab = k.split('|').slice(1).join('|'), it = ktPapItens(k), i = ktInfo(lab), sup = ktPodeCad();
   it.forEach(x => { if (!(x.id in f.sel)) f.sel[x.id] = !(x.id === KT_ROTULO && !ktTemEnd(i)); }); /* papel anexado agora (ou que trocou o rótulo do sistema) já vem marcado */
@@ -210,14 +210,13 @@ LC_FORM.ktPap = f => {
   if (f.ks.length > 1) c += lcBl('Remessa', ddHTML('kt:rem', k, f.ks.map(x => [x, ktRemNome(x)])), f.ks.length + ' remessas neste envio');
   c += '<div class="fm-pk"><div class="fm-pkl co-pkl">' + it.map(box).join('') + '</div></div>';
   if (!it.some(x => x.papel === 'doc')) c += '<p class="ag-dc">Este laboratório não tem custódia nem ficha no kit.</p>';
-  /* v0.6.45 (ITEM 285, 27/11 18:14): com 2 ou mais análises na remessa, pergunta se preenche uma ficha por análise ou tudo numa só */
-  const ng = typeof ptGrupos === 'function' ? ptGrupos(remLote(k)).length : 1;
-  if (ng > 1 && it.some(x => f.sel[x.id] && x.d && x.d.fonte === 'vertice')) c += lcBl('Como preencher', ddHTML('kt:modo', f.modo === 'unificada' ? 'unificada' : 'separadas', [['separadas', 'Uma ficha por análise (' + ng + ' fichas)'], ['unificada', 'Tudo numa ficha só']]), ng + ' análises nesta remessa');
+  /* v0.6.87: sem a pergunta "Como preencher" (o preenchimento é à mão, com o Resumo do envio por cima) */
+  /* v0.6.87: abre (ou traz de volta) o Resumo do envio, para preencher à mão */
+  if (typeof rsAbrir === 'function' && remLote(k).length) c += '<button type="button" class="bt lk kt-anx" data-act="kt-rs">' + ic('lista') + 'Ver o resumo do envio</button>';
   if (sup && ktDocsDoLab(lab).length < KT_DOCS_MAX) c += '<button type="button" class="bt lk kt-anx" data-act="kt-anexar-aqui">' + ic('mais') + 'Anexar papel deste laboratório</button>';
-  c += '<p class="gv-h">Dados que vão para o papel <small>opcional</small></p>' +
+  /* v0.6.87: só o que o rótulo usa (análise, pontos e observação eram para o preenchimento automático) */
+  c += '<p class="gv-h">Dados do rótulo</p>' +
     '<div class="fm-g">' + lcBl('Amostras', lcIn('amostras', f.amostras, ' inputmode="numeric" maxlength="4"')) + lcBl('Caixas', lcIn('caixas', f.caixas, ' inputmode="numeric" maxlength="2"')) + '</div>' +
-    '<div class="fm-g">' + lcBl('Análise', lcIn('analise', f.analise, ' maxlength="140"')) + lcBl('Pontos', lcIn('pontos', f.pontos, ' maxlength="300"')) + '</div>' +
-    lcBl('Observação', lcTx('obs', f.obs, 'Ex.: urgência, pedido de cotação, contato')) +
     (((S.empresa || {}).unid || {}).filial ? lcBl('Remetente', ddHTML('kt:unid', f.unid, [['matriz', ktRemetente('matriz').nome], ['filial', ktRemetente('filial').nome]])) : '');
   const prox = (f.fila || []).length ? it.find(x => x.id === f.fila[0]) : null;
   return { ico: 'impressora', sub: 'Remessa · ' + ktRemNome(k), titulo: 'Papéis deste envio', corpo: c, rodape: '<button type="button" class="bt" data-act="gv-fecha">Depois</button><span class="au-pesp"></span><button type="button" class="bt pr" data-act="kt-imprimir">' + ic(prox ? 'abre' : 'impressora') + (prox ? 'Abrir o próximo no Vértice' : 'Imprimir') + '</button>' };
@@ -269,7 +268,17 @@ async function ktImprimir() {
   await ktSaiUm(k, vert[0], dados);
   if (!f.fila.length) lcFim(); else aviso('Imprima no Vértice e volte aqui: o próximo papel abre no botão "Abrir o próximo no Vértice".');
 }
-/* um papel: rótulo do sistema, PDF, Word ou planilha no Vértice (preenchida, ou com os dados ao lado) */
+/* v0.6.87 (decisão do Elias, 06/12): a planilha ou o Word do laboratório abre no Vértice, para preencher à mão, e o Resumo do envio
+   (resumo.js) fica por cima. O papel feito no Vértice abre no modo documento (o Word, no editor dele); o do Cwork vai pela caixa de troca. */
+async function ktAbreNoVertice(k, x) {
+  const d = x.d;
+  if (d.fonte === 'vertice') { const v = typeof ivDe === 'function' ? ivDe(d.id) : null; if (typeof jnAbrir === 'function') jnAbrir('docs', (v && v.tipo === 'docx' ? '#/arq/' : '#/documento/') + encodeURIComponent(d.id)); }
+  else if (typeof ptAbrirNoVertice === 'function' && typeof ptTem === 'function' && ptTem()) { try { await ptAbrirNoVertice(d, null); } catch (e) { console.error(e); return aviso('Não deu para passar o arquivo ao Vértice: ' + (e.message || e) + '.', 'erro'); } }
+  else return ipNoVertice(d.id, null); /* sem a caixa de troca: baixa o arquivo, como antes */
+  if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'aberto', docId: d.id, rev: d.rev });
+  if (typeof rsAbrir === 'function') rsAbrir(k);
+}
+/* um papel: rótulo do sistema, PDF, ou planilha e Word no Vértice (com o Resumo do envio por cima) */
 async function ktSaiUm(k, x, dados) {
   const lab = k.split('|').slice(1).join('|'), caixas = Math.max(1, Number(dados.caixas) || 1);
   if (x.id === KT_ROTULO) { await ktImprimeHTML(ktRotuloHTML(lab, dados.unid, caixas, dados.amostras), 'Rótulo ' + lab + ' ' + remEnvio(k)); if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso' }); return; }
@@ -280,8 +289,7 @@ async function ktSaiUm(k, x, dados) {
     if (typeof drGrava === 'function') drGrava({ k: k, item: x.id, nome: x.nome, tipo: 'impresso', docId: d.id, rev: d.rev });
     return;
   }
-  if (ktNoVertice(x)) { if (typeof drPreenche === 'function' && drPreenche(d)) await drPedido(k, x, dados); else await ipNoVertice(d.id, typeof ptResumoEnvio === 'function' ? ptResumoEnvio(k, dados, d) : null); return; }
-  if (d.orig && d.orig.formato === 'docx') { await ipNoVertice(d.id, null); return; }
+  if (ktNoVertice(x)) { await ktAbreNoVertice(k, x); return; }
   if (!d.pub) return aviso('Sem cópia em PDF: ' + d.nome + '.', 'erro');
   const n = x.copias === 'porCaixa' ? caixas : Number(x.copias) || 1;
   for (let c = 0; c < n; c++) { await ipImprimir(d.id); await new Promise(r => setTimeout(r, 400)); }
@@ -313,6 +321,7 @@ document.addEventListener('click', ev => {
   if (a === 'kt-end') { if (!ktPodeCad()) return; const i = ktInfo(S._ktLab) || {}; lcAbrir(Object.assign({ k: 'ktEnd', lab: S._ktLab }, { nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '' }), volta); }
   else if (a === 'kt-end-ok') ktEndOk();
   else if (a === 'kt-anexar') { if (!ktPodeCad()) return; lcAbrir({ k: 'ktAnexar', lab: S._ktLab, docId: '', papel: 'doc' }, volta); }
+  else if (a === 'kt-rs' && f) rsAbrir(f.kRem); /* v0.6.87 */
   else if (a === 'kt-anexar-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'); lcAbrir({ k: 'ktAnexar', lab: lab, docId: '', papel: 'doc', paiSujo: !!fp.sujo }, () => ktVoltaPap(fp)); }
   else if (a === 'kt-end-aqui' && f) { if (!ktPodeCad()) return; const fp = f, lab = fp.kRem.split('|').slice(1).join('|'), i = ktInfo(lab) || {}; lcAbrir({ k: 'ktEnd', lab: lab, nome: i.nome || '', end: i.end || '', bairro: i.bairro || '', cidade: i.cidade || '', uf: i.uf || '', cep: i.cep || '', contato: i.contato || '', conteudo: i.conteudo || '', paiSujo: !!fp.sujo }, () => { fp.sel[KT_ROTULO] = ktTemEnd(ktInfo(lab)); ktVoltaPap(fp); }); }
   else if (a === 'kt-tira') ktTira(t.getAttribute('data-id'));

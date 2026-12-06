@@ -269,10 +269,11 @@ function agAbre(id) {
       pe += '<button type="button" class="bt' + (c.resultado === 'PENDENTE' ? ' pr' : '') + '" data-act="ag-res" data-id="' + esc(c.id) + '">' + ic('ok') + (c.resultado === 'PENDENTE' ? 'Registrar resultado' : 'Corrigir resultado') + '</button>';
       if (!nc && !filha && !c.recoletaPedida && bebs.length) pe += '<button type="button" class="bt" data-act="ag-rec" data-id="' + esc(c.id) + '">' + ic('recontar') + 'Pedir recoleta</button>';
     }
-    const cab = isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '';
+    const cab = (pode ? '<button type="button" class="bt ic-so" data-act="ag-frasco" data-id="' + esc(c.id) + '" title="Nº do frasco" aria-label="Nº do frasco">' + ic('lapis') + '</button>' : '') + /* v0.6.87 */
+      (isSup(S.user) && !canc ? '<button type="button" class="bt ic-so" data-act="ag-canc" data-id="' + esc(c.id) + '" title="Cancelar a coleta" aria-label="Cancelar a coleta">' + ic('lixo') + '</button>' : '');
     const a = c.acao, acBl = a ? '<p class="gv-h">Ação corretiva</p><button type="button" class="ac-res" data-act="ac-abre" data-id="' + esc(c.id) + '"><span><b>' + esc(a.responsavelNome || '') + '</b><small>' + esc('prazo ' + fmtD(a.prazo) + ' · ' + (a.etapas || []).length + ' etapa(s)' + (a.orientacao ? ' · ' + a.orientacao : '')) + '</small></span>' + acPill(a) + '</button>' : nc && !canc && isSup(S.user) ? '<p class="gv-h">Ação corretiva</p><button type="button" class="bt pr ac-abrir" data-act="ac-nova" data-id="' + esc(c.id) + '">' + ic('lista') + 'Abrir ação corretiva</button>' : '';
     return { ico: 'frasco', cabAcoes: cab, sub: (c.analiseNome || '') + ' · ' + agTipoTxt(c), titulo: c.pontoNome || 'Coleta de água', pill: canc ? alPill('Cancelada') : agLaudoAtrasado(c) ? alPill('Laudo atrasado', 'cr') : alPill(c.resultado === 'PENDENTE' ? 'Pendente' : c.resultado === 'CONFORME' ? 'Conforme' : 'Não conforme', c.resultado === 'CONFORME' ? 'ok' : nc ? 'cr' : 'wa'),
-      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
+      corpo: (canc ? '' : tlFluido('ag-' + c.id, agEtapas(c)) + (typeof arBotaoRemessa === 'function' ? arBotaoRemessa(c) : '')) + '<p class="gv-h">Coleta</p>' + gvCampos([['Semana', c.semana ? 'semana ' + c.semana : ''], ['Tipo', agTipoTxt(c) + (orig ? ' · recoleta de ' + fmtD(orig.data) + ' (' + String(orig.resultado || '').toLowerCase() + ')' : '')], ['Bebedouros', bebs.length > 1 ? bebs.join(', ') : ''], ['Quantidade', c.qtd ? String(c.qtd) : ''], ['Nº do frasco', c.frasco || ''], ['Laboratório', c.lab], ['Valor', c.valor ? brl(c.valor) : ''],
         ['Recoleta', filha ? 'lançada em ' + fmtD(filha.data) + ' · ' + String(filha.resultado || '').toLowerCase() : c.recoletaPedida ? 'pedida: ' + c.recoletaPedida.motivo + ' · ' + (c.recoletaPedida.porNome || '') + ', ' + fmtDT(c.recoletaPedida.ts) : ''],
         ['Ação corretiva', !a && nc && !canc && !isSup(S.user) ? 'ainda não aberta (o Líder ★ ou o Administrador abre)' : ''], ['Observação', c.obs], ['Cancelada', canc ? c.canceladaMotivo || 'sim' : '']]) + acBl,
       rodape: pe };
@@ -294,7 +295,7 @@ function agNovoEstado(tipo, oc, pid) {
   const recs = {}; (it && it.tipo === 'recoleta' && t === 'recoleta' && pj ? it.recs : rec).forEach(r => { recs[r.key] = true; });
   const ppt = {}, pan = {}; if (pj && !pj.legado) { pjSugeridos(pj).forEach(x => { ppt[x.ref] = true; }); pjAnIds(pj).forEach(a => { pan[a] = true; }); }
   const anP = pj && pjAnIds(pj)[0] && an.some(a => a.id === pjAnIds(pj)[0]) ? pjAnIds(pj)[0] : anPad;
-  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
+  return { k: 'agNova', tipo: t, bebs: bebs, jt: jt, recs: recs, ppt: ppt, pan: pan, pid: pj ? pj.id : '', pv: '', outro: '', data: hojeISO(), hora: agAgoraHM(), an: anP, qtd: '1', frasco: '', lab: pj ? pj.lab || '' : '', coletor: S.user.nome, oc: oc || '' };
 }
 function agTipoDica(f) {
   const p = agPlano();
@@ -318,7 +319,8 @@ LC_FORM.agNova = f => {
     '<p class="gv-h">3 · Coleta</p><div class="fm-g">' + agBl('Data', lcData('data', f.data)) + agBl('Hora', lcIn('hora', f.hora, ' type="time"')) + '</div>' +
     (f.tipo === 'projeto' && pjAnIds(pjDe(f.pid)).length > 1 ? agBl('Análises', '<div class="fm-pk"><div class="fm-pkl co-pkl">' + pjAnIds(pjDe(f.pid)).map(id => ans.find(a => a.id === id)).filter(Boolean).map(a => agCk('pan', a.id, !!f.pan[a.id], a.nome, a.lab ? 'laboratório ' + a.lab : '')).join('') + '</div></div>') + '<div class="fm-g">' + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O de cada análise']].concat(coLabs().map(x => [x, x])))) + '</div>' :
     '<div class="fm-g">' + agBl('Análise', ddHTML('ag:an', f.an || '', ans.length ? ans.map(a => [a.id, a.nome]) : [['', 'Cadastre uma análise de Água em Coletas › Cadastros']])) + agBl('Laboratório', ddHTML('ag:lab', f.lab || '', [['', 'O da análise']].concat(coLabs().map(x => [x, x])))) + '</div>') +
-    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Coletor', lcIn('coletor', f.coletor)) + '</div>' +
+    /* v0.6.87 (pedido do Elias, 06/12): Nº do frasco, opcional; com mais de um frasco, os seguintes seguem a ordem (12, 13, 14…) */
+    '<div class="fm-g">' + agBl('Amostras por ponto', lcIn('qtd', f.qtd, ' inputmode="numeric"')) + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' inputmode="numeric" maxlength="6" placeholder="Opcional"')) + '</div>' + agBl('Coletor', lcIn('coletor', f.coletor)) +
     (f.oc ? lcAv('Conta como a coleta ' + (f.tipo === 'projeto' ? 'do projeto' : 'do rodízio') + ' de ' + esc(fmtD(f.oc).slice(0, 5)) + '.') : ''),
     rodape: lcPe('ag-nova-ok', 'Lançar') };
 };
@@ -363,6 +365,9 @@ async function agNovaOk() {
     junto.forEach(b => regs.push(Object.assign({}, base, liga, { tipoColeta: 'rodizio', pontoRef: 'beb:' + b.id, pontoNome: agNome(b), bebIds: [b.id], rodada: rj })));
   }
   if (!regs.length) return lcErro('Nada para lançar.');
+  /* v0.6.87: Nº do frasco, na ordem das coletas lançadas (com 2 ou mais amostras por ponto, a faixa: 12–13) */
+  const fr0 = String(f.frasco || '').trim();
+  if (fr0) { if (!/^\d{1,6}$/.test(fr0)) return lcErro('Nº do frasco: só números.'); let s = Number(fr0); regs.forEach(o => { const q = Math.max(1, Number(o.qtd) || 1); o.frasco = q > 1 ? s + '–' + (s + q - 1) : String(s); s += q; }); }
   if (!lcTravar()) return;
   try {
     for (const o of regs) {
@@ -430,6 +435,16 @@ async function agResOk() {
     lcFim(); aviso(nc ? 'Salvo. A recoleta entrou no acompanhamento.' : 'Salvo.');
   } catch (e) { lcErro(svErro(e)); }
 }
+/* v0.6.87: corrigir o Nº do frasco depois de lançada */
+LC_FORM.agFrasco = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
+  return { ico: 'frasco', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Nº do frasco', corpo: lcMsg() + agBl('Nº do frasco', lcIn('frasco', f.frasco, ' maxlength="20" placeholder="Ex.: 12"')), rodape: lcPe('ag-frasco-ok', 'Salvar') }; };
+async function agFrascoOk() {
+  const f = S.fm, c = f && S.aguacol.find(x => x.id === f.id); if (!c || !agPode()) return;
+  const v = String(f.frasco || '').trim().slice(0, 20); if (v === String(c.frasco || '')) { lcFim(); return; }
+  if (!lcTravar()) return;
+  try { await Data.col('sv2_aguacol').update(c.id, { frasco: v }); Audit.log({ acao: 'alterar_coleta_agua', entidade: 'coleta_agua', entidadeId: c.id, resumo: 'Nº do frasco da coleta de água ' + c.pontoNome + ': ' + (v || 'apagado'), antes: { frasco: c.frasco || '' }, depois: { frasco: v } }); lcFim(); aviso('Salvo.'); }
+  catch (e) { lcErro(svErro(e)); }
+}
 LC_FORM.agRec = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
   return { ico: 'recontar', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Pedir recoleta', corpo: lcMsg() + lcAv('A recoleta entra no acompanhamento nos mesmos bebedouros, até ' + agCfg().recoletaDias + ' dias depois do pedido.') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: lcPe('ag-rec-ok', 'Pedir recoleta') }; };
 async function agRecOk() {
@@ -482,6 +497,8 @@ document.addEventListener('click', ev => {
   else if (a === 'ag-res-ok') agResOk();
   else if (a === 'ag-rec') { if (!agPode() || !c) return; lcAbrir({ k: 'agRec', id: c.id, motivo: '' }, volta); }
   else if (a === 'ag-rec-ok') agRecOk();
+  else if (a === 'ag-frasco') { if (!agPode() || !c) return; lcAbrir({ k: 'agFrasco', id: c.id, frasco: c.frasco || '' }, volta); }
+  else if (a === 'ag-frasco-ok') agFrascoOk();
   else if (a === 'ag-canc') { if (!isSup(S.user) || !c) return; lcAbrir({ k: 'agCanc', id: c.id, motivo: '' }, volta); }
   else if (a === 'ag-canc-ok') agCancOk();
   else if (a === 'ag-cfg') { if (!isSup(S.user)) return; const g = agCfg(); lcAbrir({ k: 'agCfg', laudo: String(g.laudoDias), rec: String(g.recoletaDias) }, null); }
