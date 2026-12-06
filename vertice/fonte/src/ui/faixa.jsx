@@ -121,8 +121,13 @@ const FAIXAS = {
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     ABA_REFERENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
-      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
-      { nome: 'Mostrar', itens: [['g', 'exibir.desenvolvedor']] }, ...GRUPOS_EXIBIR] }, /* v0.6.140: liga a aba Desenvolvedor */
+      /* v0.6.159 (0.7.8a): os grupos do Exibir do Word: Modos de Exibição, Imersivo, Movimento de Página, Mostrar e Zoom (com Várias Páginas) */
+      { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.rascunho']]] },
+      { nome: 'Imersivo', itens: [['g', 'exibir.foco']] },
+      { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['g', 'exibir.desenvolvedor']] }, /* v0.6.140: liga a aba Desenvolvedor */
+      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
+      ...GRUPOS_EXIBIR] },
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
@@ -234,7 +239,7 @@ export const ROTULO_CURTO = {
   'arquivo.abrir': 'Abrir Excel', 'arquivo.abrirWord': 'Abrir', 'arquivo.informacoes': 'Informações', 'arquivo.fechar': 'Fechar', 'editar.repetir': 'Repetir', 'arquivo.exportarExcel': 'Salvar como Excel', 'arquivo.relatorioExcel': 'O que veio do Excel', 'arquivo.baixarOriginal': 'Baixar original',
   'editar.comentar': 'Comentário', 'revisao.comentarios': 'Comentários', 'organizar.temporizador': 'Temporizador', 'revisao.comparar': 'Comparar',
   'revisao.concluir': 'Concluir revisão', 'pagina.cabecalho': 'Cabeçalho do POP', 'pagina.orientacao': 'Orientação',
-  'exibir.congelar': 'Congelar', 'exibir.grade': 'Linhas de grade', 'exibir.leitura': 'Modo leitura',
+  'exibir.congelar': 'Congelar', 'exibir.grade': 'Linhas de grade', 'exibir.leitura': 'Modo de Leitura',
   'dev.formatado': 'Texto Formatado', 'dev.texto': 'Texto Simples', 'dev.imagem': 'Imagem', 'dev.galeria': 'Galeria de Blocos', 'dev.caixa': 'Caixa de Seleção', 'dev.combinacao': 'Caixa de Combinação', 'dev.lista': 'Lista Suspensa', 'dev.data': 'Seletor de Data', 'dev.repetida': 'Seção Repetida', 'exibir.relevo': 'Relevo', 'exibir.mesa': 'Mesa', 'exibir.areaEscura': 'Área escura', 'exibir.telaCheia': 'Tela cheia', 'formatar.titulo': 'Título', 'inserir.campo': 'Campo',
   'editar.colar': 'Colar', 'inserir.processo': 'Atividade', 'inserir.decisao': 'Decisão', 'inserir.inicio': 'Início/Fim',
   'inserir.dados': 'Entrada/Saída', 'inserir.pagina': 'Página', 'inserir.legenda': 'Legenda', 'inserir.modelo': 'Modelos', 'organizar.ordenarGut': 'Ordenar GUT', 'exibir.ferramentas': 'Barra de ferramentas', 'exibir.assistente': 'Assistente', 'organizar.quadro': 'Quadro livre', 'organizar.frente': 'Para a frente',

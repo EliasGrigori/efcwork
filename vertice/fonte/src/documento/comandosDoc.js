@@ -712,6 +712,7 @@ export function criarComandos(ctx) {
       case 'exibir.marcas': return marcas;
       case 'valor.recuoEsq': return cm(e.par && e.par.esq);
       case 'valor.recuoDir': return cm(e.par && e.par.dir);
+      case 'valor.paragrafoRegua': return e.par ? { esq: e.par.esq || 0, dir: e.par.dir || 0, primeira: e.par.primeira || 0, tabs: (e.par.tabs || []).filter((t) => t.tipo !== 'clear').map((t) => ({ pos: t.pos, tipo: t.tipo, lider: t.lider || 'none' })) } : null; /* v0.6.159: a Régua */
       case 'valor.espAntes': return Math.round((e.antes || 0) * 10) / 10;
       case 'valor.espDepois': return Math.round((e.depois || 0) * 10) / 10;
       case 'inserir.removerLink': return undefined;

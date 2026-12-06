@@ -24,6 +24,7 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6159 = 'v0.6.159'; /* 0.7.8a: Exibir (modos, Leitura, Foco, Várias Páginas, Lado a Lado, Régua, Linhas de Grade, Navegação) */
 const V6158 = 'v0.6.158'; /* 0.7.7e: Efeitos Artísticos, Gradiente e Efeitos de Forma */
 const V6157 = 'v0.6.157'; /* 0.7.7d: Modelos, Folha de Rosto, Números de Linha, Hifenização, estilos de tabela, caixas ligadas */
 const V6155 = 'v0.6.155'; /* 0.7.7b: Parágrafo (Bordas, Sombreamento, Tabulações, Classificar) e Letra Capitular */
@@ -614,6 +615,16 @@ export const COMANDOS = [
   C('exibir.areaEscura', 'Área de trabalho escura (no tema escuro)', 'tema', { sin: ['fundo escuro', 'planilha escura', 'quadro escuro', 'área de trabalho', 'fundo branco'] }),
   C('exibir.mesa', 'Papel sobre a mesa (sombras e contorno)', 'relevo', { sin: ['sombra', 'contorno', 'moldura', 'borda', 'sombreamento', 'acabamento'] }),
   C('exibir.relevo', 'Relevo nas barras', 'relevo', { sin: ['sombra', 'efeito 3d', 'destaque'] }),
+  C('exibir.leitura', 'Modo de Leitura', 'n:leitura', { sin: ['ler', 'só ler', 'leitura em tela cheia', 'modo leitura'], chega: V6159, mods: ['docx'] }),
+  C('exibir.impressao', 'Layout de Impressão', 'n:impressao', { sin: ['ver as folhas', 'modo normal', 'layout de página'], chega: V6159, mods: ['docx'] }),
+  C('exibir.web', 'Layout da Web', 'n:web', { sin: ['sem folhas', 'como site', 'página da internet'], chega: V6159, mods: ['docx'] }),
+  C('exibir.rascunho', 'Rascunho', 'n:rascunho', { sin: ['modo rascunho', 'só o texto', 'sem cabeçalho'], chega: V6159, mods: ['docx'] }),
+  C('exibir.foco', 'Foco', 'n:foco', { sin: ['modo foco', 'sem distração', 'esconder a faixa'], chega: V6159, mods: ['docx'] }),
+  C('exibir.vertical', 'Vertical', 'n:vertical', { sin: ['rolar para baixo', 'uma folha embaixo da outra'], chega: V6159, mods: ['docx'] }),
+  C('exibir.ladoALado', 'Lado a Lado', 'n:ladoALado', { sin: ['páginas lado a lado', 'como livro', 'virar página'], chega: V6159, mods: ['docx'] }),
+  C('exibir.variasPaginas', 'Várias Páginas', 'n:variasPaginas', { sin: ['ver todas as páginas', 'duas páginas', 'páginas pequenas'], chega: V6159, mods: ['docx'] }),
+  C('exibir.regua', 'Régua', 'n:regua', { sin: ['mostrar régua', 'recuo na régua', 'tabulação na régua'], chega: V6159, mods: ['docx'] }),
+  C('exibir.navegacao', 'Painel de Navegação', 'n:navegacao', { sin: ['navegação', 'títulos ao lado', 'ir para título', 'miniaturas das páginas', 'pesquisar no documento'], chega: V6159, mods: ['docx'] }),
   C('exibir.telaCheia', 'Tela cheia', 'tela', { sin: ['maximizar', 'esconder tudo'] }),
   C('exibir.zoom', 'Zoom', 'zoommais', { sin: ['aumentar', 'diminuir', 'ampliar', '100%'], chega: porModulo(V4, V605, null) }),
   C('exibir.ajustar', 'Ajustar à tela', 'ajustar', { sin: ['ver tudo', 'caber na tela', 'enquadrar'], mods: ['postits'] }),
@@ -630,11 +641,10 @@ export const COMANDOS = [
   C('exibir.congelar', 'Congelar painéis', 'congelar', { sin: ['fixar linha', 'travar cabeçalho', 'congelar cabeçalho'], chega: V4, mods: ['planilha'] }),
   C('exibir.abaGrafico', 'Aba Gráfico', 'grafico', { sin: ['aba do gráfico', 'faixa do gráfico', 'aba automática', 'esconder aba gráfico'], mods: ['planilha'], chega: V4 }),
   C('exibir.folhaClara', 'Folha clara', 'tema', { sin: ['grade branca', 'fundo branco', 'planilha clara'], chega: V4, mods: ['planilha'] }),
-  C('exibir.grade', 'Linhas de grade', 'grade', { chega: V4, mods: ['planilha'] }),
+  C('exibir.grade', 'Linhas de grade', 'grade', { chega: porModulo(V4, V6159, null), mods: ['planilha', 'docx'], sin: ['grade', 'quadriculado', 'linhas do caderno'] }), /* v0.6.159: também no Documento (Exibir › Linhas de Grade) */
   C('exibir.ferramentas', 'Barra de ferramentas do quadro', 'barraLat', { sin: ['ferramentas', 'barra lateral', 'formas à mão'], mods: ['postits'] }),
   C('exibir.assistente', 'Assistente do quadro', 'lampada', { sin: ['revisar fluxograma', 'pendências', 'erros do fluxo', 'verificar'], mods: ['postits'] }),
   C('exibir.minimapa', 'Minimapa', 'mapa', { sin: ['mapa do quadro', 'visão geral'], mods: ['postits'] }),
-  C('exibir.leitura', 'Modo leitura', 'ver', { chega: V7, mods: ['docx'] }),
 ];
 
 export const PorId = Object.fromEntries(COMANDOS.map((c) => [c.id, c]));

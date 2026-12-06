@@ -1,6 +1,6 @@
 {
   "name": "efcdocs",
-  "version": "0.6.158",
+  "version": "0.6.159",
   "private": true,
   "description": "EFCdocs: Planilha, Documento e Post-its (PWA). Código-fonte; o app publicado fica na raiz do repositório.",
   "type": "module",

@@ -291,6 +291,7 @@ export function lerPagina(sectPrXml) {
     cab: tw(mg?.a.header) ?? 36, rod: tw(mg?.a.footer) ?? 36,
     bordas: bordasDaPagina(filho(s, 'pgBorders')), /* v0.6.156: Design › Bordas da Página */
     vAlign: (filho(s, 'vAlign') || { a: {} }).a.val || 'top', /* v0.6.157: Alinhamento vertical da página */
+    grade: Number((filho(s, 'docGrid') || { a: {} }).a.linePitch || 360) / 20 || 18, /* v0.6.159: Exibir › Linhas de Grade (a altura da linha da grade do documento) */
     numLinha: (() => { const l = filho(s, 'lnNumType'); return l ? { contar: Number(l.a.countBy || 1), inicio: Number(l.a.start || 0) + 1, distancia: l.a.distance ? Number(l.a.distance) / 20 : 18, modo: l.a.restart === 'continuous' ? 'continuo' : l.a.restart === 'newSection' ? 'secao' : 'pagina' } : null; })(), /* v0.6.157: Números de Linha */
   };
 }

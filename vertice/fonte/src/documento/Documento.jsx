@@ -61,6 +61,39 @@ const PainelEstilos = lazy(() => janelasEst().then((m) => ({ default: m.PainelEs
 const JanelaEstiloDoc = lazy(() => janelasEst().then((m) => ({ default: m.JanelaEstiloDoc })));
 const JanelaGerenciarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaGerenciarEstilos })));
 const JanelaAplicarEstilos = lazy(() => janelasEst().then((m) => ({ default: m.JanelaAplicarEstilos })));
+const VistaPaginas = lazy(() => import('./vistasDoc.jsx').then((m) => ({ default: m.VistaPaginas }))); /* v0.6.159 (0.7.8a): Exibir */
+const ModoLeitura = lazy(() => import('./vistasDoc.jsx').then((m) => ({ default: m.ModoLeitura })));
+const ReguaDoc = lazy(() => import('./reguaDoc.jsx').then((m) => ({ default: m.ReguaDoc })));
+const PainelNavegacao = lazy(() => import('./navegacaoDoc.jsx').then((m) => ({ default: m.PainelNavegacao })));
+const CHAVE_EXIBIR = 'vertice-exibir-doc';
+const lerExibir = () => { try { const o = JSON.parse(localStorage.getItem(CHAVE_EXIBIR) || '{}'); return { regua: !!o.regua, nav: !!o.nav }; } catch { return { regua: false, nav: false }; } };
+const guardarExibir = (o) => { try { localStorage.setItem(CHAVE_EXIBIR, JSON.stringify({ regua: !!o.regua, nav: !!o.nav })); } catch { /* sem espaço */ } };
+const EXIBIR_IDS = new Set(['exibir.leitura', 'exibir.impressao', 'exibir.web', 'exibir.rascunho', 'exibir.foco', 'exibir.vertical', 'exibir.ladoALado', 'exibir.variasPaginas', 'exibir.regua', 'exibir.grade', 'exibir.navegacao']);
+function acaoExibir(id, o) {
+  switch (id) {
+    case 'exibir.leitura': return { leitura: true };
+    case 'exibir.impressao': return { modo: 'impressao', vista: null };
+    case 'exibir.web': return { modo: 'web', vista: null };
+    case 'exibir.rascunho': return { modo: 'rascunho', vista: null };
+    case 'exibir.foco': return { foco: !o.foco };
+    case 'exibir.vertical': return { vista: null };
+    case 'exibir.ladoALado': return { vista: o.vista === 'lado' ? null : 'lado', modo: 'impressao' };
+    case 'exibir.variasPaginas': return { vista: 'varias', modo: 'impressao' };
+    case 'exibir.regua': return { regua: !o.regua };
+    case 'exibir.grade': return { grade: !o.grade };
+    case 'exibir.navegacao': return { nav: !o.nav };
+    default: return {};
+  }
+}
+function exibirLigado(id, o) {
+  return { 'exibir.leitura': o.leitura, 'exibir.impressao': o.modo === 'impressao', 'exibir.web': o.modo === 'web', 'exibir.rascunho': o.modo === 'rascunho', 'exibir.foco': o.foco, 'exibir.vertical': o.vista !== 'lado', 'exibir.ladoALado': o.vista === 'lado', 'exibir.variasPaginas': o.vista === 'varias', 'exibir.regua': !!o.regua, 'exibir.grade': o.grade, 'exibir.navegacao': !!o.nav }[id] || false;
+}
+/** Foco: some com a faixa, o menu e a barra de status; Esc ou o botão volta */
+function FocoDoc({ aoSair }) {
+  useEffect(() => { const app = document.querySelector('.app'); if (app) app.classList.add('dc-foco'); return () => { if (app) app.classList.remove('dc-foco'); }; }, []);
+  usarEsc(aoSair, true);
+  return <button type="button" className="dc-foco-sair" data-foco-sair onClick={aoSair} title="Sair do Foco (Esc)"><Icone n="x" />Sair do Foco</button>;
+}
 const janelasMod = () => import('./janelasModelos.jsx'); /* v0.6.157 (0.7.7d): Modelos, Números de Linha, Hifenização e Estilo de Tabela */
 const JanelaModelos = lazy(() => janelasMod().then((m) => ({ default: m.JanelaModelos })));
 const JanelaSalvarModelo = lazy(() => janelasMod().then((m) => ({ default: m.JanelaSalvarModelo })));
@@ -94,15 +127,17 @@ import { novaVersao, comVersao, precisaAuto, conteudoDaVersao, quandoVersao } fr
 import { definirModoRev } from './revisaoModo.js';
 import { molduraDaFolha } from './estilos.js'; /* v0.6.156: Bordas da Página */
 import { desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */
+import { Icone, usarEsc } from '../ui/comum.jsx'; /* v0.6.159: o botão Sair do Foco */
 const numLinhasAssin = (ed, n) => { if (!ed || !ed.numerosDaFolha) return ''; let s = ''; for (let k = 0; k < (n || 0); k++) { const l = ed.numerosDaFolha(k); if (!l.length && !s) continue; s += k + ':' + l.length + ':' + (l.length ? Math.round(l[l.length - 1].y) : 0) + ';'; } return s; };
 import './documento.css';
+import './exibir.css'; /* v0.6.159 (0.7.8a) */
 
 const PT = 4 / 3;
 
 /* v0.6.105: zoom do Exibir (como o do Word): 'auto' cabe na largura no celular e fica em 100% no PC */
 const ZOOMS = [50, 75, 100, 125, 150, 200];
 
-function Folhas({ ed, n, geo, lc }) {
+function Folhas({ ed, n, geo, lc, grade }) {
   const ref = useRef(null);
   useEffect(() => {
     const caixa = ref.current;
@@ -123,10 +158,11 @@ function Folhas({ ed, n, geo, lc }) {
       const mold = molduraDaFolha(document, pag); if (mold) f.appendChild(mold); /* v0.6.156: Bordas da Página */
       if (ed.numerosDaFolha && pag.numLinha) f.appendChild(desenharNumeros(document, ed.numerosDaFolha(k), pag, fi.g.topo, pag.numLinha)); /* v0.6.157: Números de Linha */
       const fundo = ed.antes && /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(ed.antes()); if (fundo) f.style.background = '#' + fundo[1]; /* v0.6.156: Cor da Página (só na tela, como o Word) */
+      if (grade) { const gd = document.createElement('div'); gd.className = 'dc-grade-folha'; const g = pag.grade || 18; gd.style.cssText = `left:${pag.esq}pt;top:${pag.cima}pt;width:${largura}pt;height:${Math.max(0, pag.altura - pag.cima - pag.baixo)}pt;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(${g}pt - 1px),rgba(70,110,170,.38) calc(${g}pt - 1px),rgba(70,110,170,.38) ${g}pt)`; f.appendChild(gd); } /* v0.6.159: Linhas de Grade */
       f.append(c, r);
       caixa.appendChild(f);
     }
-  }, [ed, n, geo, lc]);
+  }, [ed, n, geo, lc, grade]);
   return <div ref={ref} aria-hidden="true" />;
 }
 
@@ -149,6 +185,14 @@ export function Documento({ arquivo, cx }) {
   const molduraRef = useRef(null);
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
+  /* v0.6.159 (0.7.8a): Exibir como no Word: modos (Impressão, Web, Rascunho), Leitura, Foco, Várias Páginas e Lado a Lado, Régua, Linhas de Grade e Painel de Navegação */
+  const [ex, setEx] = useState(() => ({ modo: 'impressao', vista: null, leitura: false, foco: false, grade: false, ...lerExibir() }));
+  const exRef = useRef(ex); exRef.current = ex;
+  const mudarEx = (m) => setEx((o) => { const n = { ...o, ...(typeof m === 'function' ? m(o) : m) }; guardarExibir(n); return n; });
+  const [pagAtual, setPagAtual] = useState(1), [tique, setTique] = useState(0);
+  useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), exibir: JSON.stringify(ex) })); }, [ex]); /* a faixa acende o modo de agora */
+  const rolagemAntes = useRef(null);
+  useEffect(() => { const a = area.current; if (!a) return; if (ex.vista) { if (rolagemAntes.current == null) rolagemAntes.current = a.scrollTop; a.scrollTop = 0; } else if (rolagemAntes.current != null) { a.scrollTop = rolagemAntes.current; rolagemAntes.current = null; } }, [ex.vista]); /* Várias Páginas e Lado a Lado ficam no alto da área */
   const area = useRef(null);
   const ultimo = useRef(c && c.corpo);
   const ultimasPartes = useRef(c && c.partes); /* v0.6.110: desfazer só das Propriedades troca as partes sem mexer no texto */
@@ -175,7 +219,7 @@ export function Documento({ arquivo, cx }) {
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -247,6 +291,8 @@ export function Documento({ arquivo, cx }) {
         if (id === 'arquivo.salvar') { if (edRef.current) edRef.current.descarregar(); return false; }
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
         if (id === 'exibir.desenvolvedor') { try { localStorage.setItem('efcdocs-desenvolvedor', lerDev() ? '0' : '1'); } catch { /* sem guardar */ } if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; } /* v0.6.140: a aba Desenvolvedor, ligada uma vez (fica neste aparelho) */
+        if (/^exibir\.(zoom|umaPagina|larguraPagina|ampliar|reduzir)/.test(id) && exRef.current.vista === 'varias') mudarEx({ vista: null }); /* v0.6.159: o zoom de uma folha sai do Várias Páginas */
+        if (EXIBIR_IDS.has(id)) { mudarEx((o) => acaoExibir(id, o)); return true; } /* v0.6.159 (0.7.8a) */
         if (id === 'exibir.zoom100') { setZoom(100); return true; }
         if (id === 'exibir.umaPagina') { setZoom('pagina'); return true; }
         if (id === 'exibir.ampliar' || id === 'exibir.reduzir') { const atual = Math.round(escalaRef.current * 100); setZoom(id === 'exibir.ampliar' ? (ZOOMS.find((z) => z > atual) || 500) : ([...ZOOMS].reverse().find((z) => z < atual) || 10)); return true; }
@@ -260,6 +306,7 @@ export function Documento({ arquivo, cx }) {
       },
       ligado: (id) => {
         if (id === 'valor.zoomDoc') return typeof zoomRef.current === 'number' ? String(zoomRef.current) : zoomRef.current;
+        if (EXIBIR_IDS.has(id)) return exibirLigado(id, exRef.current); /* v0.6.159 */
         if (id === 'exibir.umaPagina') return zoomRef.current === 'pagina';
         if (id === 'exibir.desenvolvedor') return lerDev();
         if (id === 'exibir.larguraPagina') return zoomRef.current === 'largura';
@@ -344,6 +391,8 @@ export function Documento({ arquivo, cx }) {
   const salvarVersao = (motivo) => { if (!ed) return; ed.descarregar(); cx.aplicar({ 'conteudo.versoes': comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo })) }, 'Salvar versão'); cx.avisar('Versão salva.', { ic: 'check' }); };
   const restaurarVersao = (vv) => { if (!ed) return; ed.descarregar(); const vs = comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo: 'Antes de restaurar a de ' + quandoVersao(vv.em) })); const cc = conteudoDaVersao(vv, { partes: ed.partes() }); cx.aplicar({ 'conteudo.corpo': cc.corpo, 'conteudo.partes': cc.partes, 'conteudo.versoes': vs }, 'Restaurar versão'); cx.avisar('Versão de ' + quandoVersao(vv.em) + ' restaurada. A de antes ficou guardada no histórico.', { ic: 'check' }); };
   const compararVersao = (vv) => fazerComparacao({ modo: 'comparar', original: { tipo: 'versao', id: vv.id }, revisado: { tipo: 'atual' }, rotulo: (cx.eu && cx.eu().nome) || 'Autor' });
+  /** v0.6.159: vai para a página k (Várias Páginas, Lado a Lado e as Páginas do Painel de Navegação) */
+  const irPagina = (k) => { import('./vistasDoc.jsx').then((m) => requestAnimationFrame(() => m.irParaPagina(edRef.current, area.current, k))); };
   /** v0.6.157: Novo a partir de Modelo: em branco, um dos prontos (POP, relatório, ata) ou um pessoal deste aparelho */
   const criarDoModelo = async (o) => {
     const M = await import('./modelosDoc.js'), { documentoEmBranco } = await import('./conteudo.js');
@@ -365,19 +414,24 @@ export function Documento({ arquivo, cx }) {
   };
   return (
     <>
-    <div ref={area} className={'sup sup-docx dc-area' + (painelRev && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '')} data-documento>
+    <div ref={area} className={'sup sup-docx dc-area' + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '')} data-documento data-modo-exibir={ex.modo}>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div ref={molduraRef} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
-        {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} />}
+        {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>
       {ed && baloes && !cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} moldura={molduraRef.current} larguraPx={larguraPapel * PT * escala} podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
       </div>
+      {ed && ex.vista && <Suspense fallback={null}><VistaPaginas ed={ed} modo={ex.vista} versao={geo + ':' + lc + ':' + n} aoAbrir={(k) => { mudarEx({ vista: null }); irPagina(k); }} /></Suspense>}
     </div>
     {ed && janela && janela.tipo === 'grafico' && <Suspense fallback={null}><JanelaGrafico key={janela.k} dados={janela.dados.dados} G={janela.dados.G} novo={janela.dados.novo} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando((janela.dados.novo ? 'inserir.grafico|' : 'graficoDoc.editarDados|') + v); }} /></Suspense>}
     {ed && janela && janela.tipo === 'icones' && <Suspense fallback={null}><JanelaIcones key={janela.k} I={janela.dados.I} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('inserir.icone|' + v); }} /></Suspense>}
+    {ed && ex.regua && !cx.cel && !ex.vista && <Suspense fallback={null}><ReguaDoc ed={ed} area={area.current} pagina={pagAtual} versao={geo + ':' + lc + ':' + n + ':' + escala + ':' + ex.modo + ':' + tique} vertical={ex.modo === 'impressao'} /></Suspense>}
+    {ed && ex.nav && <Suspense fallback={null}><PainelNavegacao ed={ed} versao={geo + ':' + lc + ':' + n} pagina={pagAtual} aoIrPagina={irPagina} aoFechar={() => mudarEx({ nav: false })} /></Suspense>}
+    {ed && ex.leitura && <Suspense fallback={null}><ModoLeitura ed={ed} titulo={arquivo.ficha.nome || 'Documento'} aoFechar={() => { mudarEx({ leitura: false }); ed.view.focus(); }} /></Suspense>}
+    {ed && ex.foco && <FocoDoc aoSair={() => mudarEx({ foco: false })} />}
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
     {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
