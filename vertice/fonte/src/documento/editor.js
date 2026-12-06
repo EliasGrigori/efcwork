@@ -329,7 +329,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       }
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto; for (const [k, v] of Object.entries(notaDaIlha(node.attrs.bruto))) s.setAttribute(k, v);
-      if (ehControle(node.attrs.bruto)) { const c = lerControle(node.attrs.bruto); s.classList.add('dc-cc'); s.setAttribute('data-tipo', c.tipo); s.setAttribute('data-titulo', c.titulo || ''); if (c.plc) s.classList.add('dc-cc-plc'); } /* v0.6.140 */
+      if (ehControle(node.attrs.bruto) && !/<w:citation\/>/.test(node.attrs.bruto)) { const c = lerControle(node.attrs.bruto); s.classList.add('dc-cc'); s.setAttribute('data-tipo', c.tipo); s.setAttribute('data-titulo', c.titulo || ''); if (c.plc) s.classList.add('dc-cc-plc'); } /* v0.6.140 */
       /* v0.6.107: link azul sublinhado (Ctrl+clique abre); quebra de página e de linha com sinal no "Mostrar tudo" */
       if (node.attrs.nome === 'w:hyperlink') { s.classList.add('dc-link'); const u = enderecoDoLink(node.attrs.bruto, parte('word/_rels/document.xml.rels')); if (u) s.title = 'Ctrl+clique para abrir: ' + u; }
       if (ehQuebra(node)) s.classList.add('dc-quebra');

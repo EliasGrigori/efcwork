@@ -161,3 +161,73 @@ export function JanelaReferenciaCruzada({ dados, aoOk, aoFechar }) {
     </Janela>
   );
 }
+
+/* ---------- v0.6.151 (0.7.6c): Citações e Bibliografia ---------- */
+const CAMPOS_FONTE = { livro: ['autores', 'titulo', 'ano', 'edicao', 'local', 'editora'], artigo: ['autores', 'titulo', 'revista', 'ano', 'volume', 'numero', 'paginas'], site: ['autores', 'titulo', 'editora', 'ano', 'url', 'acesso'], relatorio: ['autores', 'titulo', 'ano', 'instituicao', 'local', 'url'], outro: ['autores', 'titulo', 'ano', 'editora', 'local', 'url'] };
+const ROT_FONTE = { autores: 'Autores (um por linha: Sobrenome, Nome; ou o nome da instituição)', titulo: 'Título', ano: 'Ano', edicao: 'Edição', local: 'Cidade', editora: 'Editora', revista: 'Revista', volume: 'Volume', numero: 'Número', paginas: 'Páginas', url: 'Endereço (URL)', acesso: 'Data de acesso', instituicao: 'Instituição', editoraSite: 'Site' };
+const autoresDe = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean).map((s) => (s.includes(',') ? { sobrenome: s.split(',')[0].trim(), nome: s.split(',').slice(1).join(',').trim() } : s.split(/\s+/).length > 1 && !/^[A-ZÀ-Ú]{2,}$/.test(s) ? { sobrenome: s.split(/\s+/).pop(), nome: s.split(/\s+/).slice(0, -1).join(' ') } : { sobrenome: s, nome: '', entidade: true })).slice(0, 20);
+const autoresTexto = (a) => (a || []).map((x) => x.sobrenome + (x.nome ? ', ' + x.nome : '')).join('\n');
+
+export function JanelaFonte({ dados, aoOk, aoFechar }) {
+  const f0 = dados.fonte || { tipo: 'livro', autores: [] };
+  const [f, setF] = useState({ ...f0, autoresT: autoresTexto(f0.autores) }), [pg, setPg] = useState('');
+  const campo = (k) => (k === 'autores'
+    ? <label key={k} className="campo rg-campo"><span>{ROT_FONTE.autores}</span><textarea rows={2} value={f.autoresT} data-campo="autores" onChange={(e) => setF({ ...f, autoresT: e.target.value })} {...parar} /></label>
+    : <label key={k} className="campo rg-campo"><span>{k === 'editora' && f.tipo === 'site' ? ROT_FONTE.editoraSite : ROT_FONTE[k]}</span><input type={k === 'acesso' ? 'date' : 'text'} value={f[k] || ''} maxLength={k === 'url' ? 300 : 200} data-campo={k} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...parar} /></label>);
+  const ok = () => { const { autoresT, ...r } = f; aoOk({ fonte: { ...r, autores: autoresDe(autoresT) }, editar: !!dados.fonte, citar: !!dados.citar, pagina: pg, lista: dados.lista || 'atual' }); };
+  return (
+    <Janela titulo={dados.fonte ? 'Editar Fonte' : 'Criar Fonte'} icone="n:fonteBib" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(ok, dados.citar ? 'Inserir citação' : 'OK', aoFechar, !String(f.titulo || '').trim())}>
+      <div className="janela-c" data-janela-fonte>
+        <label className="campo rg-campo"><span>Tipo de fonte</span><select value={f.tipo} data-campo="tipo" onChange={(e) => setF({ ...f, tipo: e.target.value })}>{Object.entries(dados.ler().tipos).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        {CAMPOS_FONTE[f.tipo].map(campo)}
+        {dados.citar && <label className="campo rg-campo"><span>Página citada (opcional)</span><input value={pg} maxLength={20} data-campo="pagina" onChange={(e) => setPg(e.target.value)} {...parar} /></label>}
+        <p className="dc-dica">A fonte fica no documento e também na Lista Mestra deste aparelho, para usar em outros documentos.</p>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaCitacao({ dados, cmd, aoNova, aoFechar }) {
+  const d = dados.ler(), [tag, setTag] = useState(''), [pg, setPg] = useState('');
+  return (
+    <Janela titulo="Inserir Citação" icone="n:citacao" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<><button type="button" className="btn sm" data-citacao-nova onClick={aoNova}><Icone n="mais" />Adicionar Nova Fonte…</button><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok disabled={!tag} onClick={() => { cmd('referencias.aplicarCitacao|' + JSON.stringify({ tag, pagina: pg })); aoFechar(); }}>Inserir</button></>}>
+      <div className="janela-c" data-janela-citacao>
+        <p className="dc-dica">Estilo: <b>{d.estilos[d.estilo]}</b></p>
+        {!d.atual.length ? <p className="dc-dica">Ainda não há fontes neste documento. Use <b>Adicionar Nova Fonte…</b> (ou copie da Lista Mestra em Gerenciar Fontes).</p> : (
+          <ul className="dc-ind-lista" data-citacao-fontes>{d.atual.map((f) => (
+            <li key={f.tag}><label className="dc-marca"><input type="radio" name="cit" checked={tag === f.tag} data-citar={f.tag} onChange={() => setTag(f.tag)} /> <span>{(f.autores[0] ? f.autores[0].sobrenome + (f.autores.length > 1 ? ' et al.' : '') + ' · ' : '') + f.titulo + (f.ano ? ' (' + f.ano + ')' : '')}</span></label></li>))}</ul>)}
+        <label className="campo rg-campo"><span>Página citada (opcional)</span><input value={pg} maxLength={20} data-campo="pagina" onChange={(e) => setPg(e.target.value)} {...parar} /></label>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaFontes({ dados, cmd, aoEditar, aoFechar }) {
+  const [d, setD] = useState(dados.ler()), [sel, setSel] = useState({ lista: '', tag: '' }), [q, setQ] = useState('');
+  const fazer = (c) => { cmd(c); setTimeout(() => setD(dados.ler()), 80); };
+  const filtra = (l) => l.filter((f) => !q || (f.titulo + ' ' + (f.autores || []).map((a) => a.sobrenome).join(' ')).toLowerCase().includes(q.toLowerCase()));
+  const lista = (nome, l, rot) => (
+    <section className="rg-cartao dc-fontes-col" data-fontes={nome}><h3>{rot} <small>({l.length})</small></h3>
+      <ul className="dc-ind-lista">{filtra(l).map((f) => (
+        <li key={f.tag} className={sel.lista === nome && sel.tag === f.tag ? 'on' : ''}><label className="dc-marca"><input type="radio" name="fte" checked={sel.lista === nome && sel.tag === f.tag} data-fonte={nome + ':' + f.tag} onChange={() => setSel({ lista: nome, tag: f.tag })} /> <span>{nome === 'atual' && d.citadas.includes(f.tag) ? '✓ ' : ''}{(f.autores[0] ? f.autores[0].sobrenome + ' · ' : '') + f.titulo + (f.ano ? ' (' + f.ano + ')' : '')}</span></label></li>))}</ul>
+    </section>);
+  const f = sel.tag ? (sel.lista === 'atual' ? d.atual : d.mestra).find((x) => x.tag === sel.tag) : null;
+  return (
+    <Janela titulo="Gerenciador de Fontes" icone="n:gerenciarFontes" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-larga" rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm primary" data-janela-ok onClick={aoFechar}>Fechar</button></>}>
+      <div className="janela-c" data-janela-fontes>
+        <input className="dc-cw-busca" value={q} placeholder="Procurar fonte" aria-label="Procurar fonte" data-campo="busca" onChange={(e) => setQ(e.target.value)} {...parar} />
+        <div className="dc-fontes">
+          {lista('mestra', d.mestra, 'Lista Mestra (este aparelho)')}
+          <div className="dc-fontes-bt">
+            <button type="button" className="btn sm" disabled={sel.lista !== 'mestra'} data-fonte-copiar="atual" onClick={() => fazer('referencias.copiarFonte|' + JSON.stringify({ tag: sel.tag, para: 'atual' }))}>Copiar →</button>
+            <button type="button" className="btn sm" disabled={sel.lista !== 'atual'} data-fonte-copiar="mestra" onClick={() => fazer('referencias.copiarFonte|' + JSON.stringify({ tag: sel.tag, para: 'mestra' }))}>← Copiar</button>
+            <button type="button" className="btn sm" disabled={!f} data-fonte-editar onClick={() => aoEditar(f, sel.lista)}>Editar…</button>
+            <button type="button" className="btn sm ic" disabled={!f} aria-label="Excluir a fonte" title="Excluir" data-fonte-excluir onClick={() => { fazer('referencias.excluirFonte|' + JSON.stringify({ tag: sel.tag, de: sel.lista })); setSel({ lista: '', tag: '' }); }}><Icone n="lixeira" /></button>
+          </div>
+          {lista('atual', d.atual, 'Lista Atual (este documento)')}
+        </div>
+        <p className="dc-dica">✓ = citada no texto. Estilo: <b>{d.estilos[d.estilo]}</b>.</p>
+      </div>
+    </Janela>
+  );
+}

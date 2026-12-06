@@ -23,6 +23,7 @@ const V6140 = 'v0.6.140'; /* 0.7.4a: aba Desenvolvedor e Controles de Conteúdo 
 const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
+const V6151 = 'v0.6.151'; /* 0.7.6c: Citações e Bibliografia (ABNT, APA, Vancouver) */
 const V6150 = 'v0.6.150'; /* 0.7.6b: Legendas, Índice de Ilustrações, Indicador e Referência Cruzada */
 const V6149 = 'v0.6.149'; /* Campos do Cwork no Word e o pedido de preencher do Cwork */
 const V6148 = 'v0.6.148'; /* 0.7.6a: Referências › Sumário e Notas de Rodapé */
@@ -441,6 +442,16 @@ export const COMANDOS = [
   C('referencias.atualizarIndice', 'Atualizar Índice de Ilustrações', 'n:atualizarSumario', { sin: ['atualizar lista de figuras', 'atualizar índice de figuras'], chega: V6150, mods: ['docx'] }),
   C('referencias.referenciaCruzada', 'Referência Cruzada', 'n:referenciaCruzada', { sin: ['ver figura', 'referência', 'remissão', 'ver página', 'cross reference'], chega: V6150, mods: ['docx'] }),
   C('referencias.atualizarCampos', 'Atualizar Campos', 'n:atualizarSumario', { sin: ['F9', 'atualizar números', 'atualizar referências', 'atualizar legendas'], chega: V6150, mods: ['docx'] }),
+  C('referencias.inserirCitacao', 'Inserir Citação', 'n:citacao', { sin: ['citação', 'citar', 'autor e ano', 'referência no texto'], chega: V6151, mods: ['docx'] }),
+  C('referencias.novaFonte', 'Adicionar Nova Fonte', 'n:fonteBib', { sin: ['fonte', 'livro', 'artigo', 'cadastrar referência'], chega: V6151, mods: ['docx'] }),
+  C('referencias.gerenciarFontes', 'Gerenciar Fontes', 'n:gerenciarFontes', { sin: ['lista mestra', 'fontes', 'referências bibliográficas'], chega: V6151, mods: ['docx'] }),
+  C('referencias.estiloABNT', 'ABNT (NBR 6023)', 'n:estiloBib', { sin: ['estilo abnt', 'norma abnt', 'nbr 6023'], chega: V6151, mods: ['docx'] }),
+  C('referencias.estiloAPA', 'APA (7ª edição)', 'n:estiloBib', { sin: ['estilo apa'], chega: V6151, mods: ['docx'] }),
+  C('referencias.estiloVancouver', 'Vancouver', 'n:estiloBib', { sin: ['estilo vancouver', 'citação numerada'], chega: V6151, mods: ['docx'] }),
+  C('referencias.referenciasBib', 'Referências (com título)', 'n:bibliografiaDoc', { sin: ['referências', 'lista de referências', 'bibliografia abnt'], chega: V6151, mods: ['docx'] }),
+  C('referencias.bibliografia', 'Bibliografia (com título)', 'n:bibliografiaDoc', { sin: ['bibliografia'], chega: V6151, mods: ['docx'] }),
+  C('referencias.inserirBibliografia', 'Inserir Bibliografia', 'n:bibliografiaDoc', { sin: ['bibliografia sem título'], chega: V6151, mods: ['docx'] }),
+  C('referencias.atualizarBibliografia', 'Atualizar Citações e Bibliografia', 'n:atualizarSumario', { sin: ['atualizar bibliografia', 'atualizar citações'], chega: V6151, mods: ['docx'] }),
   C('inserir.indicador', 'Indicador', 'n:indicador', { sin: ['marcador', 'bookmark', 'âncora', 'ir para lugar'], chega: V6150, mods: ['docx'] }),
   C('revisao.travar', 'Proteger planilha', 'cadeado', { sin: ['travar modelo', 'travar', 'bloquear', 'senha', 'desproteger'], /* v0.6.30 (D8): nome do Excel */ chega: V61, mods: ['planilha'] }),
 

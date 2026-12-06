@@ -30,3 +30,5 @@ export const REFERENCIAS = ['referencias.nota', 'referencias.notaFim', 'referenc
 export const CAMPOS_DOC = ['campos.marcar', 'campos.ir', 'campos.tirar'];
 /** v0.6.150 (0.7.6b): Legendas, Índice de Ilustrações, Indicador, Referência Cruzada e Atualizar Campos */
 export const LEGENDAS = ['referencias.legenda', 'referencias.aplicarLegenda', 'referencias.indiceIlustracoes', 'referencias.aplicarIndice', 'referencias.atualizarIndice', 'referencias.atualizarCampos', 'referencias.referenciaCruzada', 'referencias.aplicarReferencia', 'inserir.indicador', 'indicador.adicionar', 'indicador.ir', 'indicador.excluir'];
+/** v0.6.151 (0.7.6c): Citações e Bibliografia */
+export const BIBLIOGRAFIA = ['referencias.inserirCitacao', 'referencias.aplicarCitacao', 'referencias.novaFonte', 'referencias.salvarFonte', 'referencias.gerenciarFontes', 'referencias.copiarFonte', 'referencias.excluirFonte', 'referencias.estiloABNT', 'referencias.estiloAPA', 'referencias.estiloVancouver', 'referencias.bibliografia', 'referencias.referenciasBib', 'referencias.inserirBibliografia', 'referencias.atualizarBibliografia'];

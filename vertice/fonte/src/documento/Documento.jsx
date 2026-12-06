@@ -46,6 +46,9 @@ const JanelaLegenda = lazy(() => janelasRef().then((m) => ({ default: m.JanelaLe
 const JanelaIndiceIlustracoes = lazy(() => janelasRef().then((m) => ({ default: m.JanelaIndiceIlustracoes })));
 const JanelaIndicador = lazy(() => janelasRef().then((m) => ({ default: m.JanelaIndicador })));
 const JanelaReferenciaCruzada = lazy(() => janelasRef().then((m) => ({ default: m.JanelaReferenciaCruzada })));
+const JanelaCitacao = lazy(() => janelasRef().then((m) => ({ default: m.JanelaCitacao }))); /* v0.6.151 (0.7.6c) */
+const JanelaFonte = lazy(() => janelasRef().then((m) => ({ default: m.JanelaFonte })));
+const JanelaFontes = lazy(() => janelasRef().then((m) => ({ default: m.JanelaFontes })));
 const janelasVer = () => import('./janelasVersoes.jsx'); /* v0.6.147: Comparar, Combinar e Histórico de Versões */
 const JanelaComparar = lazy(() => janelasVer().then((m) => ({ default: m.JanelaComparar })));
 const PainelVersoes = lazy(() => janelasVer().then((m) => ({ default: m.PainelVersoes })));
@@ -344,6 +347,9 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'indiceIlustracoes' && <Suspense fallback={null}><JanelaIndiceIlustracoes key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarIndice|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'indicador' && <Suspense fallback={null}><JanelaIndicador key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoAdicionar={(n) => { setJanela(null); ed.view.focus(); ed.comando('indicador.adicionar|' + n); }} aoIr={(n) => { setJanela(null); ed.comando('indicador.ir|' + n); }} aoExcluir={(n) => ed.comando('indicador.excluir|' + n)} /></Suspense>}
     {ed && janela && janela.tipo === 'referenciaCruzada' && <Suspense fallback={null}><JanelaReferenciaCruzada key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('referencias.aplicarReferencia|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'citacao' && <Suspense fallback={null}><JanelaCitacao key={janela.k} dados={janela.dados} cmd={(c) => ed.comando(c)} aoNova={() => setJanela({ tipo: 'fonte', dados: { ...janela.dados, citar: true }, k: Date.now() })} aoFechar={() => { fecharJanela(); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'fonte' && <Suspense fallback={null}><JanelaFonte key={janela.k} dados={janela.dados} aoFechar={() => (janela.dados.volta ? setJanela({ tipo: 'fontes', dados: janela.dados, k: Date.now() }) : fecharJanela())} aoOk={(v) => { const volta = janela.dados.volta; ed.comando('referencias.salvarFonte|' + JSON.stringify(v)); if (volta) setTimeout(() => setJanela({ tipo: 'fontes', dados: janela.dados, k: Date.now() }), 80); else { setJanela(null); ed.view.focus(); } }} /></Suspense>}
+    {ed && janela && janela.tipo === 'fontes' && <Suspense fallback={null}><JanelaFontes key={janela.k} dados={janela.dados} cmd={(c) => ed.comando(c)} aoEditar={(f, lista) => setJanela({ tipo: 'fonte', dados: { ...janela.dados, fonte: f, lista, volta: true, citar: false }, k: Date.now() })} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}
