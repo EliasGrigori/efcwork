@@ -1,0 +1,186 @@
+/* EFCwork · relevo.css — v0.6.88, varredura "sem cara de IA" aprovada pelo Elias em 06/12/2026 (ITENS 768 a 796).
+   As peças são as mesmas no app inteiro: o que foi aprovado em Coletas muda em todas as áreas que usam a peça.
+   Prefixos novos: sg- (segurar para confirmar), tp- (topo da página), tb-rz (largura da coluna), dd-hl (destaque da lista).
+   Ficam de fora: a tela de entrar (.en) e o editor de fotos (.fed), que têm desenho próprio já aprovado. */
+
+/* ---------- relevo da foto do Elias: um pouco mais claro que o fundo, luz fina em cima, sombra macia embaixo ---------- */
+:root{--rv-bg:var(--bg1);--rv-bd:color-mix(in srgb,var(--bd) 60%,transparent);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(60,42,8,.14),0 6px 14px -6px rgba(60,42,8,.28);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1px rgba(60,42,8,.16)}
+:root[data-tema="escuro"]{--rv-bg:color-mix(in srgb,var(--bg2) 88%,var(--tx) 5%);--rv-bd:rgba(255,255,255,.05);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.3),0 2px 3px rgba(0,0,0,.35),0 10px 18px -8px rgba(0,0,0,.7);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.05),0 1px 1px rgba(0,0,0,.4)}
+
+/* ITEM 768/782/790 · altura justa: 34 px no PC e 40 px no toque. Os campos acompanham, para botão e campo lado a lado
+   continuarem na mesma altura (regra de 11/11). */
+:root{--btn:34px;--campo:34px}
+@media (pointer:coarse),(max-width:599px){:root{--btn:40px;--campo:40px}} /* tela estreita: a medida de toque, como era com os 44 px escritos à mão */
+
+/* ITEM 768/782/790 · botões com texto: pílula com relevo; o ícone numa bolinha de um tamanho só (folga de 4 px em volta) */
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt){border-radius:999px;padding:0 14px;gap:7px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);color:var(--tx);
+  transition:transform 80ms ease-out,box-shadow 150ms ease-out,background-color 150ms ease-out,color 150ms ease-out}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):has(>.ic){padding-left:4px}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic{width:calc(var(--btn) - 10px);height:calc(var(--btn) - 10px);padding:calc((var(--btn) - 8px) * .22);box-sizing:border-box;flex:none;
+  border-radius:50%;background:var(--bg1);border:1px solid var(--bd);color:var(--tx2);transition:transform 150ms ease-out}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):hover:not([disabled]){background:color-mix(in srgb,var(--rv-bg) 92%,var(--a) 8%);border-color:var(--rv-bd);color:var(--tx);transform:none;box-shadow:var(--rv-sh)}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):active:not([disabled]){transform:translateY(1px);box-shadow:var(--rv-shp)}
+/* o principal: dourado clarinho, sem o reflexo que passa; a bolinha dourada cheia */
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt){background:color-mix(in srgb,var(--a) 17%,var(--bg1));border-color:color-mix(in srgb,var(--a) 45%,var(--bd));color:var(--aTx);overflow:visible}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)::after{display:none}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic{background:var(--ouro);border-color:transparent;color:var(--onOuro)}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):hover:not([disabled]){background:color-mix(in srgb,var(--a) 24%,var(--bg1));border-color:color-mix(in srgb,var(--a) 45%,var(--bd));color:var(--aTx);filter:none}
+
+/* ITEM 785 · botões só de ícone com relevo (raio 10); ao apertar descem 1 px */
+.bt.ic-so:not(.en .bt):not(.fed .bt){border-radius:10px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);color:var(--tx2);
+  transition:transform 80ms ease-out,box-shadow 80ms ease-out,color 150ms ease-out}
+.bt.ic-so:not(.en .bt):not(.fed .bt):hover:not([disabled]){background:var(--rv-bg);color:var(--aTx)}
+:root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):hover:not([disabled]){background:var(--rv-bg)}
+.bt.ic-so:not(.en .bt):not(.fed .bt):active:not([disabled]){transform:translateY(1px);box-shadow:var(--rv-shp)}
+
+/* ITEM 791 · número no botão: a mesma bolinha do sino, no canto, alargando para os lados com 10 e 100 */
+.bt:has(>.cs-bdg){position:relative;overflow:visible}
+.bt:not(.cs-sino)>.cs-bdg{top:-6px;right:-6px;box-shadow:0 0 0 2px var(--bg0)}
+.bt.ic-so:not(.cs-sino)>.cs-bdg{top:-5px;right:-5px}
+
+/* ITEM 793 · fechar e cancelar com o X avermelhado */
+.bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x){color:var(--cr)}
+.bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){color:var(--cr);background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
+:root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic-x{background:color-mix(in srgb,var(--cr) 14%,var(--bg1));border-color:color-mix(in srgb,var(--cr) 40%,var(--bd));color:var(--cr)}
+
+/* ITEM 770/792 · topo da página: os números como texto simples (sem caixinha); com total em R$, só o total inteiro e a setinha */
+.cs-meta{gap:2px 14px;position:relative}
+.cs-meta .cs-pl,.cs-meta .cs-pl.tb-tp,.cs-meta .cs-pl.tb-tp.fl{background:none;border:0;padding:0;color:var(--tx2);font-size:14px}
+.cs-meta .cs-pl.cr{color:var(--cr)}.cs-meta .cs-pl.wa{color:var(--wa)}
+.cs-meta .cs-pl.tb-tp b{color:var(--tx2);font-weight:600}
+.cs-meta.tp-res>:not(.tp-tot):not(.tp-seta):not(.tp-pn){display:none}
+.tp-tot{font-size:14px;font-weight:600;color:var(--tx2)}
+.tp-seta{position:relative;width:var(--btn);height:var(--btn);margin:calc((22px - var(--btn)) / 2) calc((24px - var(--btn)) / 2);padding:0; /* área de toque do tamanho de um botão; o desenho continua só a seta */border:0;background:none;display:inline-grid;place-items:center;color:var(--tx);cursor:pointer;border-radius:6px}
+.tp-seta .ic{width:18px;height:18px;transform:rotate(90deg);transition:transform 150ms ease-out} /* a mesma seta das listas de escolha */
+.tp-seta[aria-expanded="true"] .ic{transform:rotate(-90deg)}
+.tp-seta i{position:absolute;top:calc(50% - 11px);right:calc(50% - 12px);width:8px;height:8px;border-radius:50%;background:var(--cr);box-shadow:0 0 0 2px var(--bg0)}
+/* a janelinha fica presa ao topo da página e rola junto, ABAIXO da barra de cima (.cs-topo tem z-index 15) */
+.tp-pn{position:absolute;z-index:14;top:100%;left:0;margin-top:6px;min-width:220px;padding:6px;background:var(--bg1);border:1px solid var(--rv-bd);border-radius:10px;
+  box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:tpAbre 150ms ease-out}
+.tp-pn div{display:flex;justify-content:space-between;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
+.tp-pn div b{color:var(--tx);font-weight:600}
+.tp-pn div.cr,.tp-pn div.cr b{color:var(--cr)}.tp-pn div.wa b{color:var(--wa)}
+.tp-pn div.tp-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
+@keyframes tpAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+/* celular: com um botão só, ele sobe para a linha do título */
+@media(max-width:899px){
+  .cs-phr:has(>.cs-acts>.bt:only-child){flex-wrap:nowrap;align-items:flex-end}
+  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-pht{flex:1;min-width:0}
+  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-acts{flex:none;width:auto;margin-left:8px}
+}
+/* ITEM 790 · os botões no lugar de sempre, também no celular, cada um do tamanho do nome (sem sobra) */
+@media(max-width:899px){
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext))){flex:0 1 auto;width:auto}
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.bt{flex:none;min-width:0;padding-right:14px}
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.bt:not(:has(>.ic)){padding-left:14px}
+}
+
+/* ITEM 771 · etiquetas: "Atrasado", "Laudo atrasado", "Sem saldo", "Lote vencido" com bolinha, sem fundo, como as outras */
+:is(.cs-ct,.gv) .pill.cr{background:none;padding:0;font-weight:500;gap:7px;color:var(--cr)}
+:is(.cs-ct,.gv) .pill.cr::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cr)}
+
+/* ITEM 784 · barra de baixo do celular: sem a bolha; só a área aberta tem o quadradinho com relevo atrás do ícone */
+@media(max-width:899px){
+  .mo-pl{display:none}
+  .cs-baixo a,.cs-baixo button{padding-top:0;padding-bottom:0;gap:1px} /* a barra fica da mesma altura de antes (o quadradinho ocupa o espaço da folga) */
+  .cs-baixo a .ic,.cs-baixo button .ic{width:18px;height:18px;box-sizing:content-box;padding:4px 12px;border-radius:10px;border:1px solid transparent;
+    transition:transform 80ms ease-out,box-shadow 150ms ease-out,background-color 150ms ease-out}
+  .cs-baixo a.on .ic{background:var(--rv-bg);border-color:var(--rv-bd);box-shadow:var(--rv-sh);color:var(--a)}
+}
+
+/* ITEM 773 · abas internas numa faixa; a aba aberta é uma peça clara que escorrega (250 ms) da aba anterior até a nova */
+.cs-abas{background:var(--bg2);border-radius:10px;padding:3px;gap:0;border-bottom:0;position:relative}
+.cs-abas-l{border-bottom:0}
+.cs-abas-l.desce>.cs-abas{border-bottom:0}
+.cs-abas a{border-bottom:0;margin:0;border-radius:8px;padding:7px 14px;position:relative;z-index:1}
+.cs-abas a:hover:not(.on){border-bottom-color:transparent}
+.cs-abas a.on{color:var(--tx);border-bottom-color:transparent}
+.cs-abas:not(.fz-abas) a.on{background:var(--bg1);box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.cs-abas .fz-linha{top:3px;bottom:3px;height:auto;background:var(--bg1);border-radius:8px;z-index:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.22),0 6px 14px -8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.cs-abas-l.aperta .cs-abas a{padding-left:10px;padding-right:10px}
+
+/* ITEM 774 · busca por cima com o fundo embaçado (150 ms); a caixa desce de leve (250 ms) */
+.bg-fundo{background:color-mix(in srgb,var(--bg0) 45%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.bg-fundo,.mo-pal.bg-fundo{animation:rlBgF 150ms ease-out}
+.bg-caixa,.mo-pal .bg-caixa{animation:rlBgC 250ms cubic-bezier(.2,.8,.2,1)}
+@keyframes rlBgF{from{opacity:0}}
+@keyframes rlBgC{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+
+/* ITEM 775/787 · listas de escolha: abrem de leve; o destaque é um quadradinho com relevo que escorrega; o visto é dourado */
+.dd-l:not([hidden]){border-radius:10px;border-color:var(--rv-bd);box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);animation:tpAbre 150ms ease-out;transform-origin:top}
+.dd-l li:hover,.dd-l li:focus{background:transparent}
+.dd-l li{position:relative;z-index:1}
+.dd-l li[aria-selected="true"] .ic{color:var(--a)}
+.dd-l.dd-hl::before{content:"";position:absolute;left:4px;right:4px;top:var(--hl-y);height:var(--hl-h);z-index:0;pointer-events:none;border-radius:8px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);box-sizing:border-box;
+  transition:top 150ms ease-out,height 150ms ease-out}
+.fm-c .dd-l.dd-hl::before{left:3px;right:3px}
+.dd-l.dd-hl0::before,.dd-l.dd-fant::before{transition:none}
+
+/* ITEM 776/788/796 · segurar para confirmar (o que não se desfaz) */
+.bt.sg{position:relative;overflow:visible;isolation:isolate;padding-left:14px!important;--p:0;
+  transition:transform 150ms ease-out,box-shadow 250ms ease-out!important;
+  box-shadow:var(--rv-sh),0 calc(var(--p) * 10px) calc(var(--p) * 22px) -10px rgba(0,0,0,.55)!important;
+  background:var(--rv-bg)!important;border-color:var(--rv-bd)!important;color:var(--tx)!important}
+.bt.sg>.ic{display:none}
+.bt.sg.sg-aperta{transform:scale(.97)}
+.sg-tx{display:inline-flex;align-items:center;gap:7px;transition:filter 250ms ease-out,opacity 250ms ease-out}
+.sg-tx .ic{width:16px;height:16px}
+.sg-tx.sg-borra{filter:blur(4px);opacity:0}
+.sg-cor{position:absolute;inset:-1px;border-radius:inherit;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  background:var(--cr);color:var(--onCr);font-weight:600;clip-path:polygon(0 0,0 0,0 100%,0 100%)}
+:root[data-tema="escuro"] .sg-cor{color:var(--bg0)}
+.bt.sg.sg-ok{transform:translateY(-3px) scale(1.03);box-shadow:var(--rv-sh),0 16px 28px -10px rgba(0,0,0,.6)!important}
+.bt.sg.sg-ok .sg-cor{clip-path:none}
+.bt.sg::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0}
+.bt.sg.sg-ok::after{animation:sgAnel 400ms ease-out}
+@keyframes sgAnel{from{opacity:.9;box-shadow:0 0 0 0 color-mix(in srgb,var(--cr) 55%,var(--bg1))}to{opacity:0;box-shadow:0 0 0 12px color-mix(in srgb,var(--cr) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.bt.sg,.sg-tx{transition:none!important}.bt.sg.sg-ok{transform:none}.bt.sg.sg-ok::after{animation:none}}
+
+/* ITEM 777 · a linha que liga os passos da ficha: fina, sem degradê nem brilho, sem sombra nos nós */
+.cb-tubo{left:13px;width:2px;background:var(--bd);box-shadow:none;border-radius:1px}
+.cb-fluido{background:var(--a);border-radius:1px}
+.cb-fluido::after{display:none}
+.cb-tl li.ok:not(.esp) .cb-n{box-shadow:none}
+.cb-in{background:var(--a)}
+
+/* ITEM 778/786/795 · tabela afundada, de ponta a ponta dentro da página, com as divisórias das colunas */
+.tb-w{background:color-mix(in srgb,var(--bg0) 60%,var(--bg1));box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+:root[data-tema="escuro"] .tb-w{box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.tb-t th{background:var(--bg1);box-shadow:0 1px 0 var(--bd),0 8px 14px -10px rgba(0,0,0,.55)}
+.tb-t th,.tb-t td{border-right:1px solid var(--bd)}
+.tb-t th:last-child,.tb-t td:last-child{border-right:0}
+.cs-ct .tb-w:not(.gv .tb-w){border-radius:0;border-left:0;border-right:0;margin-left:-20px;margin-right:-20px;max-width:none;width:calc(100% + 40px)}
+.cs-ct .tb-w:not(.gv .tb-w) .tb-t th:first-child,.cs-ct .tb-w:not(.gv .tb-w) .tb-t td:first-child{padding-left:20px}
+@media(max-width:899px){
+  .cs-ct .tb-w:not(.gv .tb-w){margin-left:-16px;margin-right:-16px;width:calc(100% + 32px)}
+  .cs-ct .tb-w:not(.gv .tb-w) .tb-t th:first-child,.cs-ct .tb-w:not(.gv .tb-w) .tb-t td:first-child{padding-left:16px}
+}
+/* arrastar a borda do título muda a largura; dois cliques (dois toques) deixam do tamanho do maior texto */
+.tb-rz{position:absolute;top:0;bottom:0;right:-1px;width:12px;cursor:col-resize;z-index:3;touch-action:none}
+.tb-rz::after{content:"";position:absolute;top:20%;bottom:20%;right:0;width:2px;border-radius:1px;background:transparent;transition:background-color 150ms ease-out}
+.tb-t th:hover .tb-rz::after{background:var(--bd2)}
+.tb-rz:hover::after,.tb-rz.on::after{background:var(--a)}
+body.tb-larg,body.tb-larg *{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
+.tb-t .tb-cl{overflow:hidden;text-overflow:ellipsis}
+.tb-t th.tb-cl .tb-thi{min-width:0;overflow:hidden}
+.tb-t th.tb-cl .tb-thr{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* ITEM 779 · a janela lateral no PC abre por cima da página (a página não aperta) */
+@media(min-width:1200px){body.gv-aberta .cs-ct{padding-right:20px}}
+.gv{box-shadow:-24px 0 48px rgba(0,0,0,.38)}
+
+/* ITEM 781 · defeito: a lista do "Enviar amostras" encolhia as linhas (coluna flexível com altura máxima) */
+.fm-pkl>*{flex-shrink:0}
+
+@media (prefers-reduced-motion:reduce){.tp-pn,.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before,.tp-seta .ic{transition:none}}
+
+/* v0.6.88 (ITEM 801, pedido do Elias): mais espaço entre os cartões dos projetos da Água e a tabela */
+.ag-boxes{margin-bottom:20px}
+/* v0.6.88 (ITEM 800, pedido do Elias): o aviso vermelho dos formulários vira só um letreiro vermelho, sem caixa */
+.fm-av.cr{background:none;border:0;padding:2px 0;color:var(--cr)}

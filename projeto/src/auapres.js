@@ -59,7 +59,7 @@ function auaEdHTML(r, n) {
   const v = S.auAp.ed.v, campo = (k, rot) => '<label class="au-ac"><span class="fm-r">' + esc(rot) + '</span>' + (k === 'nc' || k === 'enc' ? '<textarea class="fm-i" rows="2" data-aued="' + k + '">' + esc(v[k]) + '</textarea>' : '<input class="fm-i" data-aued="' + k + '" value="' + esc(v[k]) + '" autocomplete="off"' + (k === 'resp' ? ' list="aua-dl-pes"' : '') + '>') + '</label>';
   return '<div class="au-api au-aed"><div class="au-apn0">' + esc(auNum(n.n)) + ' · corrigindo · cada mudança fica no histórico</div><div class="au-aedg">' + AUA_ED.map(x => campo(x[0], x[1])).join('') + '</div>' + auDl('aua-dl-pes', auPessoas()) +
     '<p class="gv-h">Segunda pontuação GUT <small>(opcional · a primeira não muda)</small></p>' + auGutBl(S.auAp.ed.gut, 'aua-gut', '', true) +
-    '<div class="ap-pe"><button type="button" class="bt" data-act="aua-ed">Cancelar</button><button type="button" class="bt pr" data-act="aua-salvar">Salvar correções</button></div></div>';
+    '<div class="ap-pe"><button type="button" class="bt" data-act="aua-ed">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="aua-salvar">Salvar correções</button></div></div>';
 }
 DD_AO.aua = (k, v) => { if (k === 'p' && S.auAp) { S.auAp.p = v; S.auAp.i = 0; S.auAp.foto = 0; S.auAp.ed = null; auAprDesenha(); } };
 function auaEdFecha() { if (!S.auAp) return; S.auAp.ed = null; if (csTemCamada('auaed')) csCamadaSaiu('auaed'); auAprDesenha(); }

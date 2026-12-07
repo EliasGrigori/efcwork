@@ -67,7 +67,7 @@ const ok_ = (p, a) => p.click('[data-act="' + a + '"]').then(() => p.waitForTime
   p = await abre(br, { raiz: RAIZ, w: 390, h: 844 }); await ir(p, 'almox/materiais', 1000);
   await p.evaluate(() => mcNovo()); await p.waitForTimeout(500);
   const al = await p.evaluate(() => ['codigo', 'local', 'un', 'min'].map(c => Math.round(document.querySelector('#gv [data-fm="' + c + '"]').getBoundingClientRect().height)));
-  conf(al.every(h => h === al[0] && h >= 44) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: campos com a mesma altura (' + al + ') e nada rola para o lado');
+  conf(al.every(h => h === al[0] && h >= 40) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: campos com a mesma altura (' + al + ') e nada rola para o lado');
   conf(p._er.length === 0, 'celular sem erro de JavaScript');
   await br.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

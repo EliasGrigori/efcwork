@@ -64,7 +64,7 @@ f.auth.Auth={Persistence:{LOCAL:'l',SESSION:'s'}};f.firestore.FieldValue={server
   await p.evaluate(() => { location.hash = '#/coletas/programacao'; }); await p.waitForTimeout(500);
   await p.click('[data-act="pp-novo"]'); await p.waitForTimeout(500);
   const h1 = await p.evaluate(() => Array.from(document.querySelectorAll('#gv .fm-c .dd-b')).map(e => e.offsetHeight));
-  conf(h1.length >= 4 && h1.every(x => x >= 44), 'Novo plano: listas com 44 px (' + h1.join(', ') + ')');
+  conf(h1.length >= 4 && h1.every(x => x >= 40), 'Novo plano: listas com 40 px (v0.6.88) (' + h1.join(', ') + ')');
   await p.screenshot({ path: path.join(SHOTS, PRE + '-cel-novo-plano.png') });
   await p.click('#gv [data-dd="lc:ppnvfreq"] .dd-b'); await p.waitForTimeout(250);
   const li = await p.evaluate(() => Array.from(document.querySelectorAll('#gv [data-dd="lc:ppnvfreq"] .dd-l li:not(.dd-dica)')).map(e => e.offsetHeight));
@@ -74,7 +74,7 @@ f.auth.Auth={Persistence:{LOCAL:'l',SESSION:'s'}};f.firestore.FieldValue={server
   if (await p.$('#cf [data-act="cf-sim"]')) { await p.click('#cf [data-act="cf-sim"]'); await p.waitForTimeout(300); }
   await p.click('[data-act="pg-cd"]'); await p.waitForTimeout(500);
   const h2 = await p.evaluate(() => Array.from(document.querySelectorAll('#gv .fm-c .dd-b, #gv .fm-c input[type=date], #gv .fm-c input[type=text], #gv .fm-c input:not([type])')).filter(e => e.offsetWidth).map(e => e.offsetHeight));
-  conf(h2.length >= 2 && h2.every(x => x >= 44), 'Coletado: data, coletores e campos com 44 px (' + h2.join(', ') + ')');
+  conf(h2.length >= 2 && h2.every(x => x >= 40), 'Coletado: data, coletores e campos com 40 px (v0.6.88) (' + h2.join(', ') + ')');
   conf(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'nada rola para o lado');
   await p.screenshot({ path: path.join(SHOTS, PRE + '-cel-coletado.png') });
   await p.setViewportSize({ width: 1366, height: 860 }); await p.waitForTimeout(300);

@@ -56,9 +56,9 @@
   .ap-cf{width:56px;height:56px}
   .ap-bar .dd{min-width:0;flex:1}
   .ap-gb{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ap-gbt{min-height:44px}
+  .ap-gbt{min-height:var(--btn)}
   .ap-pe{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ap-pe .bt{min-height:44px}
+  .ap-pe .bt{min-height:var(--btn)}
   .ap-fi{width:96px;height:96px}
   .ap-ft img{width:84px;height:84px}
   .ap-ft .bt{min-height:36px;height:36px;width:36px;top:4px;right:4px}

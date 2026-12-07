@@ -23,7 +23,7 @@
 
 /* com um app na frente (Vértice, Sabiá), o aviso espera o Cwork voltar */
 body.jn-fora-on .vn{display:none}
-@media (pointer:coarse){.vn .bt,.vn-pe{min-height:44px}}
+@media (pointer:coarse){.vn .bt,.vn-pe{min-height:var(--btn)}}
 @media (prefers-reduced-motion:no-preference){
   .vn-cx{animation:vn-surge var(--duration-medium) var(--ease-smooth-out)}
 }

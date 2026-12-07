@@ -122,7 +122,7 @@ const linhas = p => N(p, () => [...document.querySelectorAll('tr[data-act="tb-li
   conf(/Excel e Word entram pelo Vértice/.test(await p.textContent('#gv')), 'Excel não entra pelo Cwork: o aviso manda para o Vértice');
   await p.keyboard.press('Escape'); await esp(p, 300); if (await p.$('.cs-cf, .cf')) { await p.keyboard.press('Enter'); await esp(p, 300); }
   await N(p, () => { if (S.fm) { S.fm.sujo = false; } if (typeof gvFechar === 'function') gvFechar(true); });  await esp(p, 400);
-  await p.click('[data-act="ip-importar"]'); await esp(p, 300);
+  await p.$eval('[data-act="ip-importar"]', e => e.click()); await esp(p, 300); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   await p.click('[data-dd="ip:modo"] .dd-b'); await p.click('[data-dd="ip:modo"] [data-v="link"]'); await esp(p, 200);
   await p.fill('[data-fm="link"]', 'https://exemplo.com/teste'); await p.fill('[data-fm="nome"]', 'Link de teste');
   await p.click('[data-act="ip-ok"]'); await esp(p, 900);
@@ -252,7 +252,7 @@ const linhas = p => N(p, () => [...document.querySelectorAll('tr[data-act="tb-li
   await foto(pc, 'proposta-celular-lista');
   await pc.click('tr[data-id="vt:dpdfcel01"]'); await esp(pc, 700);
   const bt = await N(pc, () => { const x = document.querySelector('#gv [data-act="iv-imprimir"]'); return x ? x.getBoundingClientRect().height : 0; });
-  conf(bt >= 44 && !!(await pc.$('#gv [data-act="iv-ver"]')), 'celular: "Ver o PDF" e Imprimir com 44 px (' + bt + ')');
+  conf(bt >= 40 && !!(await pc.$('#gv [data-act="iv-ver"]')), 'celular: "Ver o PDF" e Imprimir com 40 px (v0.6.88) (' + bt + ')');
   await foto(pc, 'proposta-celular-gaveta');
   await N(pc, () => jnAbrir('docs', '#/externos')); await esp(pc, 5000);
   const vc = vertFr(pc);

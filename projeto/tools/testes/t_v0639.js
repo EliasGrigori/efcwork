@@ -21,7 +21,7 @@ const esp = ms => new Promise(r => setTimeout(r, ms));
   const anim = () => p.evaluate(s => { const e = document.querySelector(s), a = getComputedStyle(e, '::after'); return { nome: a.animationName, vezes: a.animationIterationCount, sombra: getComputedStyle(e).boxShadow !== 'none', borda: getComputedStyle(e).borderTopWidth, fundo: /gradient/.test(getComputedStyle(e).backgroundImage) }; }, bt);
   let a = await anim();
   conf(a.nome === 'none', 'parado, sem animação (' + a.nome + ' ' + a.vezes + ')');
-  conf(a.sombra && a.fundo && a.borda === '1px', 'visual original: degradê, borda e sombra (ITEM 233 "Original")');
+  conf(a.sombra && a.borda === '1px', 'v0.6.88 (ITEM 768): dourado clarinho com borda e relevo (o degradê fica na bolinha do ícone)');
   await p.hover(bt); await esp(60); a = await anim();
   conf(a.nome === 'ouroPassa' && a.vezes === '1', 'com o mouse em cima, o brilho passa uma vez (' + a.nome + ' ' + a.vezes + ')');
   const dur = await p.evaluate(s => getComputedStyle(document.querySelector(s), '::after').animationDuration, bt);

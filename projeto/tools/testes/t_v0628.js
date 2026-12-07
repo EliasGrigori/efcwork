@@ -76,7 +76,7 @@ const cl = (p, a) => p.click('[data-act="' + a + '"]').then(() => p.waitForTimeo
   await p.context().close();
   p = await abre(br, { raiz: RAIZ, w: 390, h: 844 }); await ir(p, 'inicio', 900); await p.evaluate(() => tfNova()); await p.waitForTimeout(500);
   const al = await p.evaluate(() => ['prazo', 'hora'].map(c => Math.round(document.querySelector('#gv [data-fm="' + c + '"]').getBoundingClientRect().height)));
-  conf(al[0] === al[1] && al[0] >= 44 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: Prazo e Hora com a mesma altura (' + al + '), nada rola para o lado');
+  conf(al[0] === al[1] && al[0] >= 40 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: Prazo e Hora com a mesma altura (' + al + '), nada rola para o lado');
   conf(p._er.length === 0, 'celular sem erro de JavaScript');
   await br.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

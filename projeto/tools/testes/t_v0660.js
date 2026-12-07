@@ -196,7 +196,7 @@ const etapa = p => p.evaluate(() => S._rs && S._rs.etapa);
   const bts = await p.evaluate(() => [...document.querySelectorAll('.rs .bk-bts .bt')].map(b => Math.round(b.getBoundingClientRect().height)));
   conf(bts.length >= 2 && new Set(bts).size === 1 && bts[0] >= 36, 'os botões lado a lado têm a mesma altura (' + bts.join(',') + ')');
   await p.click('[data-act="rs-restaurar"]'); await esp(p, 250); await foto(p, 'r9-cel-escuro-senha2', '#gv');
-  conf(await p.evaluate(() => { const i = $('#rs-senha'), b = document.querySelector('[data-act="rs-senha2"]'); return i.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().height >= 36; }), 'celular: campo de senha e botão com área de toque');
+  conf(await p.evaluate(() => { const i = $('#rs-senha'), b = document.querySelector('[data-act="rs-senha2"]'); return i.getBoundingClientRect().height >= 40 && b.getBoundingClientRect().height >= 36; }), 'celular: campo de senha e botão com área de toque');
   await p.fill('#rs-senha', 'senha1234'); await p.click('[data-act="rs-senha2"]'); await esp(p, 3500);
   await foto(p, 'r10-cel-escuro-fim', '#gv');
   conf(await etapa(p) === 'fim' && await cont(p, 'sv2_tarefas') === 3, 'celular: restaura (3 tarefas)');

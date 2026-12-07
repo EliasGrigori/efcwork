@@ -1,7 +1,7 @@
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.87';
+const VERSAO = '0.6.88';
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
 const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
@@ -184,7 +184,7 @@ const ICS = {
 };
 /* v0.6.15 (Grok D10): marca a foto que falhou ao carregar (o CSS mostra um espaço neutro no lugar) */
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.classList.add('img-x'); }, true);
-const ic = (n, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICS[n] || '') + '</svg>';
+const ic = (n, cls) => '<svg class="ic' + (n === 'x' ? ' ic-x' : '') + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICS[n] || '') + '</svg>';
 
 /* ============ DADOS (do EFClaudian v2.102.59) ============ */
 const Data = (function () {

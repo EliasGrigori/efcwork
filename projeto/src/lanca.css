@@ -63,7 +63,7 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 .fm-c .dd-l li{min-height:32px;padding:5px 9px;font-size:14px}
 
 /* v0.4.10 (auditoria aprovada 09/11): no celular, campos de lista e de texto das gavetas com 44 px de toque */
-@media(max-width:599px){#gv .fm-c .dd-b,#gv .pg-ansdd .dd-b,#gv .fm-c input:not([type=checkbox]):not([type=radio]),#gv .fm-c select{height:44px;min-height:44px}#gv .dd-l li:not(.dd-dica){min-height:44px}}
+@media(max-width:599px){#gv .fm-c .dd-b,#gv .pg-ansdd .dd-b,#gv .fm-c input:not([type=checkbox]):not([type=radio]),#gv .fm-c select{height:var(--campo);min-height:var(--campo)}#gv .dd-l li:not(.dd-dica){min-height:44px}}
 /* v0.6.15 (Grok D11): a busca da lista de escolha não encolhe (no celular ficava com 42 px) */
 .fm-pk .tb-busca{flex-shrink:0}
 @media(max-width:899px){.fm-pk .tb-busca{min-height:44px}}

@@ -102,7 +102,7 @@ const comoLider = (p, atrib, soVer) => p.evaluate(([a, s]) => Data.col('sv2_user
   p = await abre(b, 390, 844);
   await vai(p, '#/adm/pessoas'); await p.click('[data-act="pes-novo"]'); await esp(500);
   const c = await p.evaluate(() => { const r = [...document.querySelectorAll('#gv .pes-ar .dd-b')].map(e => e.getBoundingClientRect()); return { h: [...new Set(r.map(x => Math.round(x.height)))], w: [...new Set(r.map(x => Math.round(x.width)))], lado: document.documentElement.scrollWidth > innerWidth + 1 }; });
-  conf(c.h.length === 1 && c.h[0] >= 44 && c.w.length === 1 && !c.lado, 'celular: janelas com 44 px, mesma largura, nada rola de lado (' + c.h + ' × ' + c.w + ')');
+  conf(c.h.length === 1 && c.h[0] >= 40 && c.w.length === 1 && !c.lado, 'celular: janelas com 40 px (v0.6.88), mesma largura, nada rola de lado (' + c.h + ' × ' + c.w + ')');
   await foto(p, 'p4-pessoas-cel');
   conf(p._er.length === 0, 'sem erro de JavaScript no celular' + (p._er.length ? ': ' + p._er[0] : ''));
   await b.close();

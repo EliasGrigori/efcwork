@@ -223,7 +223,7 @@ const naJanela = a => '.vn-jan [data-act="' + a + '"]';
     for (const w of [1280, 390]) {
       ({ ctx, p } = await comAviso(w, w < 600 ? 780 : 800));
       const med = () => p.evaluate(sel => Array.from(document.querySelectorAll(sel)).map(y => Math.round(y.getBoundingClientRect().height)), '.vn-jan button, .vn-pe');
-      const bts = await med(), min = w < 600 ? 44 : 32; e = await est(p);
+      const bts = await med(), min = w < 600 ? 40 : 32; e = await est(p);
       conf(e.aviso && !e.rol && bts.length === 2 && bts[0] === bts[1] && bts[0] >= min, w + ' px: janela sem rolar para o lado, dois botões de mesma altura (' + bts + ')');
       await p.click(naJanela('vn-fecha')); await esp(700);
       if (w < 600) { const ponto = await p.evaluate(() => !!document.querySelector('.cs-so-cel.vn-ponto')); await p.click('.cs-so-cel'); await esp(700); const h = await med(); conf(ponto && h[0] >= 44, 'celular: bolinha no botão do menu e item de 44 px ou mais no pé (' + h + ')'); }

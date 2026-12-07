@@ -131,7 +131,7 @@ async function novoAp(p, o) {
   await vai(c, '#/inspecoes/apontamentos'); await novoAp(c, { grav: 'grave', obs: 'celular grave' });
   await c.evaluate(() => { const a = S.apont.find(x => x.obs === 'celular grave'); apAbre(a.id); }); await esp(c, 700);
   const pc = await c.evaluate(() => [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), cort: b.scrollWidth > b.clientWidth + 1 }; }));
-  conf(pc.length === 4 && pc.every(x => !x.cort && x.h >= 44 && x.w === pc[0].w), 'celular: 4 botões, 44 px de altura, mesma largura, nada cortado');
+  conf(pc.length === 4 && pc.every(x => !x.cort && x.h >= 40 && x.w === pc[0].w), 'celular: 4 botões, 40 px de altura (v0.6.88), mesma largura, nada cortado');
   conf(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: nada arrasta para o lado');
 
   conf(p._er.length === 0 && c._er.length === 0, 'nenhum erro no console' + (p._er.concat(c._er).length ? ': ' + p._er.concat(c._er).join(' | ').slice(0, 300) : ''));

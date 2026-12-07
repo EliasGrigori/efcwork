@@ -31,7 +31,7 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   conf(/Água/.test(await p.textContent('h1')), 'o título é Água');
   conf((await p.textContent('.pn, main')).length > 0 && (await p.$$('.ag-box[data-act="pj-abre"]')).length === 1, 'uma caixa do projeto "Rodízio dos bebedouros" (só leitura)');
   conf(/Próxima:/.test(await p.textContent('.ag-box')) && /Rodízio · BR 02, BR 05/.test(await p.textContent('.ag-box')), 'a caixa mostra a próxima coleta e quais bebedouros');
-  conf(!(await p.$('main .ag-pn, .cs-main .ag-pn')) && /Acompanhamento \(3\)/.test(await p.textContent('[data-act="ag-pend"]')), 'OPÇÃO 2: a tela tem só as caixas e a tabela; o botão "Acompanhamento (3)" fica no topo');
+  conf(!(await p.$('main .ag-pn, .cs-main .ag-pn')) && (await p.textContent('[data-act="ag-pend"] .cs-bdg')) === '3', 'OPÇÃO 2: a tela tem só as caixas e a tabela; o botão "Acompanhamento" fica no topo (v0.6.88: ícone com o 3 na bolinha)');
   await p.click('[data-act="ag-pend"]'); await esp(p, 500);
   const acomp = await p.textContent('#gv');
   conf(/Laudo em até 7 dias/.test(acomp) && /média: Aqualab/.test(acomp), 'a gaveta mostra o prazo do laudo e a média por laboratório');
@@ -171,9 +171,12 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   console.log('Cancelar e prazos:');
   await p.click('.tb-t tbody tr[data-id="g1"]'); await esp(p, 400);
   await p.click('#gv [data-act="ag-canc"]'); await esp(p, 300);
-  await p.fill('#gv [data-fm="motivo"]', 'ab'); await p.click('#gv [data-act="ag-canc-ok"]'); await esp(p, 300);
+  /* v0.6.88 (ITEM 796): cancelar é segurar o botão 1 s (um clique não faz nada) */
+  const segura = async s => { const r = await (await p.$(s)).boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await esp(p, 1150); await p.mouse.up(); await esp(p, 500); };
+  await p.fill('#gv [data-fm="motivo"]', 'ab'); await segura('#gv [data-act="ag-canc-ok"]');
   conf(/motivo/i.test(await p.textContent('#gv .fm-msg')), 'cancelar sem motivo é recusado');
-  await p.fill('#gv [data-fm="motivo"]', 'Duplicada, lançada por engano'); await p.click('#gv [data-act="ag-canc-ok"]'); await esp(p, 500);
+  conf(await p.evaluate(() => { const b = document.querySelector('#gv .bt.sg'); return b && !b.classList.contains('sg-ok') && /Segure para cancelar/.test(b.textContent); }), 'recusado: o botão de segurar volta ao começo');
+  await p.fill('#gv [data-fm="motivo"]', 'Duplicada, lançada por engano'); await segura('#gv [data-act="ag-canc-ok"]');
   const g1 = await col(p, 'g1');
   conf(g1.situacao === 'cancelada' && /Duplicada/.test(g1.canceladaMotivo), 'cancelou com motivo (nada é apagado)');
   conf(/Cancelada/.test(await p.textContent('#gv')) && !(await p.$('#gv [data-act="ag-canc"]')), 'o detalhe mostra Cancelada e a lixeira some');
@@ -197,7 +200,7 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   const m = await abre(b, 390, 800);
   conf(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'a aba Água não arrasta para o lado');
   const bts = await m.evaluate(() => [...document.querySelectorAll('.ag-box .bt, .ag-l .bt, .cs-acts .bt')].map(b => Math.round(b.getBoundingClientRect().height)));
-  conf(bts.length > 0 && bts.every(h => h >= 44), 'botões com 44 px ou mais (' + bts.join(', ') + ')');
+  conf(bts.length > 0 && bts.every(h => h >= 40), 'botões com 40 px ou mais (v0.6.88) (' + bts.join(', ') + ')');
   await m.screenshot({ path: path.join(TELAS, 'v065-cel-agua.png') });
   await m.click('.tb-t tbody tr[data-id="g5"]'); await esp(m, 500);
   conf(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'o detalhe no celular não arrasta para o lado');

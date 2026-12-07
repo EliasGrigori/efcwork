@@ -281,7 +281,7 @@ LC_FORM.auNc = f => {
     auListaBl(f, 'coresp', 'crTxt', 'Corresponsáveis', 'au-dl-pes', 'nome de quem também responde', 6) + auDl('au-dl-pes', auPessoas()) +
     '<div class="fm-g cl-fm2">' + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + lcBl('Sugestão', lcIn('sug', f.sug, ' placeholder="opcional · o que fazer"')) + '</div>';
   return { ico: 'lista', sub: r.numero + ' · ' + (f.id ? 'corrigindo' : 'data, hora e o seu nome entram sozinhos'), titulo: (f.id ? 'Corrigir a ' : 'Registrar a ') + auNum(f.n), corpo: c,
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><span class="au-pesp"></span>' + (f.id ? '' : '<button type="button" class="bt" data-act="au-nc-ok" data-prox="1">Salvar e próxima</button>') + '<button type="button" class="bt pr au-pr0" data-act="au-nc-ok">Salvar</button>' };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><span class="au-pesp"></span>' + (f.id ? '' : '<button type="button" class="bt" data-act="au-nc-ok" data-prox="1">Salvar e próxima</button>') + '<button type="button" class="bt pr au-pr0" data-act="au-nc-ok">Salvar</button>' };
 };
 DD_AO.auf = (k, v) => { if (!S.fm) return; S.fm[k] = v; S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); };
 document.addEventListener('change', async e => {

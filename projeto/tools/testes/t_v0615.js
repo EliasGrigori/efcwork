@@ -115,7 +115,7 @@ async function login(p) {
   const ap = await p.evaluate(() => { const g = (s, f) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[f] : ''; };
     const td = document.querySelector('.tb-t tbody td'); const fam = document.querySelector('.cs-app-l'); const it = document.querySelector('.cs-lado .cs-it:not(.on):not(.cs-app-l):not(.cs-adm)');
     return { icb: g('.tb-bar .bt.ic-so', 'borderTopColor'), icbg: g('.tb-bar .bt.ic-so', 'backgroundColor'), h1: g('.cs-ph h1', 'fontSize'), row: td ? Math.round(td.getBoundingClientRect().height) : 0, linha: td ? getComputedStyle(td).borderRightWidth : '', famOp: fam ? getComputedStyle(fam).opacity : '1', famBd: fam ? getComputedStyle(fam).borderTopWidth : '1px', itOp: it ? getComputedStyle(it).opacity : '' }; });
-  conf(/rgba\(0, 0, 0, 0\)|transparent/.test(ap.icb) && /rgba\(0, 0, 0, 0\)|transparent/.test(ap.icbg), 'ITEM 2: botão só de ícone sem contorno parado');
+  conf(!/rgba\(0, 0, 0, 0\)|transparent/.test(ap.icbg), 'ITEM 2 trocado na v0.6.88 (ITEM 785): botão só de ícone com o relevo (fundo próprio)');
   conf(ap.h1 === '28px', 'ITEM 6: título da página com 28 px (era 26; escala da v0.6.39, ITEM 238)');
   conf(ap.row === 36, 'ITEM 8: linha da tabela com 36 px no PC (' + ap.row + ')');
   conf(ap.linha === '1px', 'pedido do ITEM 8: linha fina entre as colunas');
@@ -124,7 +124,7 @@ async function login(p) {
   await p.evaluate(() => { location.hash = '#/almox/solicitacoes'; }); await p.waitForTimeout(500);
   await p.click('[data-act="lc-sol"]'); await p.waitForTimeout(700); const pk = await p.$$('#gv .fm-pki'); if (pk[0]) { await pk[0].click(); await p.waitForTimeout(500); }
   const fh = await p.evaluate(() => { const i = document.querySelector('#gv input.fm-i:not([type=date]):not(.num)'); i.focus(); return { h: Math.round(i.getBoundingClientRect().height), sh: getComputedStyle(i).boxShadow }; });
-  conf(fh.h === 36 && /3px/.test(fh.sh), 'ITEM 5: campo com 36 px no PC e anel no foco (' + fh.h + ' px)');
+  conf(fh.h === 34 && /3px/.test(fh.sh), 'ITEM 5: campo com 34 px no PC (v0.6.88, ITEM 790: a altura dos botões) e anel no foco (' + fh.h + ' px)');
   await esc(p); await esc(p);
   conf(p._er.length === 0, 'sem erro de JavaScript no PC (' + p._er.slice(0, 2).join(' | ') + ')');
   await p.context().close();

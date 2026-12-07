@@ -99,7 +99,7 @@ const estado = p => p.evaluate(() => { const r = S.rodizios.find(x => x.id === '
   await c.evaluate(() => { location.hash = '#/coletas/plano/r1'; }); await c.waitForTimeout(600);
   await c.click('[data-act="pp-aba"][data-v="aj"]'); await c.waitForTimeout(400);
   const cb = await c.evaluate(() => [...document.querySelectorAll('.pp-lp')[0].querySelectorAll('.pp-lpb .bt')].map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)]; }));
-  conf(cb.length === 2 && cb[0][0] === cb[1][0] && cb[0][1] >= 44 && Math.abs(cb[0][2] - cb[1][2]) <= 1, 'Recusar e Aprovar: mesma linha, 44 px e mesma largura (' + JSON.stringify(cb) + ')');
+  conf(cb.length === 2 && cb[0][0] === cb[1][0] && cb[0][1] >= 40 && Math.abs(cb[0][2] - cb[1][2]) <= 1, 'Recusar e Aprovar: mesma linha, 40 px (v0.6.88, ITEM 790) e mesma largura (' + JSON.stringify(cb) + ')');
   conf(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nada rola para o lado');
   conf(c._er.length === 0, 'sem erro de JavaScript no celular');
   await c.context().close();

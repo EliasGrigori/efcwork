@@ -163,14 +163,14 @@ const novoTr = async (p, o) => {
   await semente(m);
   await vai(m, '#/qualidade/treinos');
   const cab = await m.evaluate(() => [...document.querySelectorAll('.tr-acs .bt')].map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)]; }));
-  conf(cab.length === 2 && cab[0][0] === cab[1][0] && cab[0][1] === cab[1][1] && cab[0][1] >= 44 && Math.abs(cab[0][2] - cab[1][2]) <= 1, 'botões do alto lado a lado: mesma linha, altura 44 e mesma largura ' + JSON.stringify(cab));
+  conf(cab.length === 2 && cab[0][0] === cab[1][0] && cab[0][1] === cab[1][1] && cab[0][1] >= 40 && Math.abs(cab[0][2] - cab[1][2]) <= 1, 'botões do alto lado a lado: mesma linha, altura 40 (v0.6.88) e mesma largura ' + JSON.stringify(cab));
   await novoTr(m, { titulo: 'Segurança no campo', data: '2099-04-02', horas: '2', instrutor: 'Joana Silva', parts: 'Rita Dias\nCaio Reis\nAna Lima' });
   const alin = await m.evaluate(() => ['[data-fm="data"]', '[data-fm="horas"]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)]; }));
   conf(alin[0][0] === alin[1][0] && alin[0][1] === alin[1][1] && alin[0][2] === alin[1][2], 'Data e Duração lado a lado, iguais ' + JSON.stringify(alin));
   await m.click('[data-act="tr-ed-ok"]'); await esp(m, 700);
   await m.evaluate(() => { const x = S.trn[0]; trPres(x.id); }); await esp(m, 500);
   const lin = await m.evaluate(() => { const l = document.querySelector('#gv .tr-lp'), d = l.querySelector('.dd-b'), c = l.querySelector('.fm-ck'); const a = d.getBoundingClientRect(), b = c.getBoundingClientRect(); return { h: Math.round(a.height), mesmaLinha: Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) < 6 }; });
-  conf(lin.h >= 44 && lin.mesmaLinha, 'presença: caixa "Presente" e eficácia na mesma linha, 44 px de altura');
+  conf(lin.h >= 40 && lin.mesmaLinha, 'presença: caixa "Presente" e eficácia na mesma linha, 40 px de altura (v0.6.88)');
   await m.click('[data-act="tr-pres-ok"]'); await esp(m, 600);
   const sem = await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   conf(sem, 'celular: nada rola para o lado');

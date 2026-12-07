@@ -79,7 +79,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   if (await p.$('[data-act="kt-pap-fecha"], #gv')) { await p.keyboard.press('Escape'); await esp(p, 300); }
   console.log('Aba Água:');
   await p.evaluate(() => { location.hash = '#/coletas/agua'; }); await esp(p, 600);
-  conf(/Enviar \(1\)/.test(await p.textContent('header, .cab, main')), 'a aba Água tem "Enviar (1)" (o B-TESTE 2 que falta)');
+  conf((await p.textContent('.cs-acts [data-act="co-env"][data-mat="AGUA"] .cs-bdg').catch(() => '')) === '1', 'a aba Água tem "Enviar" com 1 na bolinha (o B-TESTE 2 que falta; v0.6.88)');
   await p.evaluate(() => agAbre('w2')); await esp(p, 600);
   conf(!!(await p.$('#gv [data-act="co-env"][data-id="a:w2"]')) && !/Informar envio/.test(await p.textContent('#gv')), 'na coleta não enviada o botão é "Enviar" (o mesmo do campo)');
   await p.click('#gv [data-act="co-env"][data-id="a:w2"]'); await esp(p, 600);

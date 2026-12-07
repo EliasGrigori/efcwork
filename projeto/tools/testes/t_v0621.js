@@ -66,7 +66,7 @@ const caixa = (p, s) => p.evaluate(q => { const e = document.querySelector(q); i
   conf(await p.evaluate(() => !!document.querySelector('.cs-topo [data-act="cs-menu"]') && !document.querySelector('.cs-fer')), 'no celular a barra de cima continua (com o menu) e nada vai para o título');
   await ir(p, 'relatorios/almox', 1100);
   const c = await p.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, f: Math.round(document.querySelector('[data-act="am-filtro"]').getBoundingClientRect().height), sec: document.querySelectorAll('.am .sm-sec').length }));
-  conf(!c.lado && c.sec === 7 && c.f >= 44, 'Almoxarifado do mês no celular: sem rolar para o lado, filtro com ' + c.f + ' px');
+  conf(!c.lado && c.sec === 7 && c.f >= 40, 'Almoxarifado do mês no celular: sem rolar para o lado, filtro com ' + c.f + ' px');
   await p.setViewportSize({ width: 1280, height: 860 }); await p.waitForTimeout(600);
   conf(await p.evaluate(() => !document.querySelector('.cs-topo') && !!document.querySelector('.cs-fer')), 'ao alargar a janela para PC, a barra sai e as ferramentas vão para o título');
   conf(p._er.length === 0, 'sem erro de JavaScript' + (p._er.length ? ': ' + p._er[0] : ''));

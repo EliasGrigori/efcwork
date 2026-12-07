@@ -86,14 +86,14 @@ async function primeiro(p) {
   conf(await p.evaluate(() => !/programada a coletar/.test(document.querySelector('.cs-ph').textContent)), 'cabeçalho sem contagem (v0.4.5: tirado a pedido)');
 
   console.log('— Travas dos planos');
-  await p.click('[data-act="pg-cd"]'); await p.waitForTimeout(300);
+  await p.$eval('[data-act="pg-cd"]', e => e.click()); await p.waitForTimeout(300); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   await p.click('#gv [data-act="pg-ck"][data-id="p2"]'); await p.waitForTimeout(150);
   await p.click('#gv [data-act="pg-cd-ok"]'); await p.waitForTimeout(250);
   conf(/foi encerrado/.test(await msg(p)), 'plano encerrado: não aceita coleta da área (igual ao EFClaudian)');
   await p.keyboard.press('Escape'); await p.waitForTimeout(250); if (await p.$('#cf')) await p.click('#cf [data-act="cf-sim"]'); await p.waitForTimeout(250);
 
   console.log('— Coleta avulsa');
-  await p.click('[data-act="pg-av"]'); await p.waitForTimeout(300);
+  await p.$eval('[data-act="pg-av"]', e => e.click()); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC */ await p.waitForTimeout(300);
   conf(/Coleta avulsa · Solo/.test(await gv(p)) && await p.evaluate(() => S.fm.ans.a1 && !S.fm.ans.a6), 'abre em Solo com a primeira análise marcada');
   await dd(p, 'lc:pgtal', 'RU12TAI24'); await dd(p, 'lc:pgprof', '0-20');
   await p.click('#gv [data-act="pg-av-ok"]'); await p.waitForTimeout(250);
@@ -103,7 +103,7 @@ async function primeiro(p) {
   const r2 = await p.evaluate(() => { const cs = S.coletas.filter(c => !c.progId && c.talhao === 'RU11TAI24' && c.tipo === 'SOLO'); return { n: cs.length, lote: cs.length === 2 && cs[0].loteId === cs[1].loteId && !!cs[0].loteId, sig: cs.map(c => c.sigla).sort().join(), prof: cs.map(c => c.prof).join() }; });
   conf(r2.n === 2 && r2.lote && r2.sig === 'MIC,SC' && r2.prof === '0-20,0-20', 'duas análises marcadas = 2 amostras no mesmo lote');
 
-  await p.click('[data-act="pg-av"]'); await p.waitForTimeout(300); await dd(p, 'lc:pgmat', 'Fruta'); await dd(p, 'lc:pgtal', 'RU11TAI24'); await p.waitForTimeout(150);
+  await p.$eval('[data-act="pg-av"]', e => e.click()); /* v0.6.88 (ITEM 779) */ await p.waitForTimeout(300); await dd(p, 'lc:pgmat', 'Fruta'); await dd(p, 'lc:pgtal', 'RU11TAI24'); await p.waitForTimeout(150);
   const id0 = await p.evaluate(() => [document.querySelector('#gv [data-fm="ident"]').value, document.querySelector('#gv [data-fm="rast"]').value]);
   const esp = await p.evaluate(() => hojeISO().replace(/-/g, '') + '18' + '11');
   conf(id0[0] === 'MAMÃO RU11' && id0[1] === esp, 'fruta: identificação e rastreabilidade preenchidas pelo talhão (' + id0.join(' / ') + ')');
@@ -112,7 +112,7 @@ async function primeiro(p) {
   const r3 = await p.evaluate(() => S.coletas.find(c => c.tipo === 'FRUTA'));
   conf(r3 && r3.identificacao === 'MAMÃO RU11 RES' && r3.rastreabilidade === esp && r3.maturacao === 'FRUTA VERDE' && r3.prof === 'N/A', 'fruta gravada com a sigla no fim (etiqueta completa do IBRA)');
 
-  await p.click('[data-act="pg-av"]'); await p.waitForTimeout(300); await dd(p, 'lc:pgmat', 'Composto');
+  await p.$eval('[data-act="pg-av"]', e => e.click()); /* v0.6.88 (ITEM 779) */ await p.waitForTimeout(300); await dd(p, 'lc:pgmat', 'Composto');
   conf(await p.evaluate(() => !document.querySelector('#gv [data-dd="lc:pgtal"]') && S.fm.ans.a5), 'composto: sem talhão, análise marcada');
   await p.click('#gv [data-act="pg-av-ok"]'); await p.waitForTimeout(250);
   conf(/pilha/.test(await msg(p)), 'composto sem pilha / lote: avisa');

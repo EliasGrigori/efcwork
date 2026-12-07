@@ -191,7 +191,7 @@ async function antigo(p, o) {
   await vai(c, '#/documentos/impressos'); await esp(c, 500);
   await c.click('tr[data-id="' + idc + '"]'); await esp(c, 800);
   const h = await N(c, () => { const x = document.querySelector('#gv [data-act="iv-levar"]'); return { h: x ? Math.round(x.getBoundingClientRect().height) : 0, lado: document.documentElement.scrollWidth > innerWidth }; });
-  conf(h.h >= 44 && !h.lado, 'celular: "Levar para o Vértice" com 44 px e nada rola para o lado (' + h.h + ')');
+  conf(h.h >= 40 && !h.lado, 'celular: "Levar para o Vértice" com 40 px (v0.6.88, ITEM 790) e nada rola para o lado (' + h.h + ')');
   await foto(c, 'proposta-celular-gaveta-antigo');
   await c.click('#gv [data-act="iv-levar"]'); await esp(c, 500); await foto(c, 'proposta-celular-levar');
   conf(!c._er.length, 'sem erro de JavaScript no celular' + (c._er.length ? ': ' + c._er.slice(0, 2).join(' | ') : ''));

@@ -69,7 +69,7 @@ const tarefas = n => "j.cols.sv2_tarefas = (j.cols.sv2_tarefas || []).concat([" 
       await p.click('[data-act="rs-ver"]'); const t2 = await p.evaluate(() => $('#rs-senha').type);
       conf(t1 === 'text' && t2 === 'password', k + ' · G5 o olho mostra e esconde (' + t1 + ' → ' + t2 + ')');
       const ci = await rect(p, '#rs-senha'), cb = await rect(p, '[data-act="rs-ver"]');
-      conf(ci && cb && ci.h === cb.h && cb.h >= (w < 600 ? 44 : 36), k + ' · G5 o olho tem a altura do campo (' + JSON.stringify(ci) + ' | ' + JSON.stringify(cb) + ')');
+      conf(ci && cb && ci.h === cb.h && cb.h >= (w < 600 ? 40 : 34), k + ' · G5 o olho tem a altura do campo (' + JSON.stringify(ci) + ' | ' + JSON.stringify(cb) + ')');
     }
     /* prévia */
     await p.evaluate(() => { S._rs = null; render(); }); await esp(p, 200);

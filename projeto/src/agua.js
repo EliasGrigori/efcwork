@@ -236,11 +236,13 @@ function agTabela() {
 function agTela(aba) {
   const p = agPend(), np = agPendLinhas().length, podeCfg = isSup(S.user);
   const ext = ''; /* v0.6.23: sem link para o EFClaudian (só na tela Início, pedido do Elias 20/11) */
-  const acoes = (np ? '<button type="button" class="bt" data-act="ag-pend">' + ic('lista') + 'Acompanhamento (' + np + ')</button>' : '') +
-    (agPode() && arNaoEnviadas().length ? '<button type="button" class="bt" data-act="co-env" data-mat="AGUA">' + ic('sai') + 'Enviar (' + arNaoEnviadas().length + ')</button>' : '') +
-    (agPode() ? '<button type="button" class="bt pr" data-act="ag-nova">' + ic('mais') + 'Nova coleta de água</button>' : '') +
+  /* v0.6.88 (ITENS 782, 790 e 791): nomes curtos (o inteiro no title) e o número na bolinha do canto, a mesma do sino */
+  const bdg = n => '<span class="cs-bdg">' + esc(n > 99 ? '99+' : n) + '</span>', nEnv = arNaoEnviadas().length;
+  const acoes = (np ? '<button type="button" class="bt ic-so" data-act="ag-pend" title="Acompanhamento (' + esc(np) + ')" aria-label="Acompanhamento (' + esc(np) + ')">' + ic('lista') + bdg(np) + '</button>' : '') +
+    (agPode() && nEnv ? '<button type="button" class="bt" data-act="co-env" data-mat="AGUA" title="Enviar (' + esc(nEnv) + ')" aria-label="Enviar (' + esc(nEnv) + ')">' + ic('sai') + 'Enviar' + bdg(nEnv) + '</button>' : '') +
+    (agPode() ? '<button type="button" class="bt pr" data-act="ag-nova" title="Nova coleta de água">' + ic('mais') + 'Nova</button>' : '') +
     (podeCfg ? '<button type="button" class="bt ic-so" data-act="agr-abre" title="Relatório de água por local" aria-label="Relatório de água por local">' + ic('impressora') + '</button>' : '') +
-    (podeCfg ? '<button type="button" class="bt ic-so" data-act="ag-cfg" title="Prazos da água" aria-label="Prazos da água">' + ic('eng') + '</button>' : '') + ext;
+    (podeCfg ? '<button type="button" class="bt ic-so" data-act="ag-cfg" title="Prazos da água" aria-label="Prazos da água">' + ic('relogio') + '</button>' : '') + ext;
   const h = cabecalho({ titulo: aba.nome, abaNome: aba.nome, meta: agMeta(p), acoes: acoes });
   if (!S.agCarregado && !DEMO) return h + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Carregando as coletas de água…</b></div></section>';
   if (!S.bebs.length && !S.caixas.length && !S.aguacol.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhum ponto de água cadastrado.</b><span>Bebedouros e caixas d’água são cadastrados em Inspeções › Cloro e em Documentos › Caixas d’água.</span></div></section>';
@@ -456,7 +458,7 @@ async function agRecOk() {
   catch (e) { lcErro(svErro(e)); }
 }
 LC_FORM.agCanc = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
-  return { ico: 'lixo', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Cancelar a coleta de água', corpo: lcMsg() + lcAv('Ela sai das contagens, mas fica guardada como cancelada, com o motivo.', 'cr') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: lcPe('ag-canc-ok', 'Cancelar a coleta') }; };
+  return { ico: 'lixo', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Cancelar a coleta de água', corpo: lcMsg() + lcAv('Ela sai das contagens, mas fica guardada como cancelada, com o motivo.', 'cr') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button>' + sgBotao('ag-canc-ok', 'Segure para cancelar', 'Cancelada', 'Cancelar a coleta') }; }; /* v0.6.88 (ITEM 796): segurar para confirmar */
 async function agCancOk() {
   const f = S.fm, c = f && S.aguacol.find(x => x.id === f.id); if (!c || !isSup(S.user)) return;
   const m = String(f.motivo || '').trim(); if (m.length < 5) return lcErro('Escreva o motivo (pelo menos 5 letras).');

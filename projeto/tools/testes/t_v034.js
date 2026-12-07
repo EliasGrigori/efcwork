@@ -193,7 +193,7 @@ const estado = p => p.evaluate(() => { const ol = document.querySelector('#gv .c
   await q.waitForTimeout(400);
   conf(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'celular: o inventário não rola para o lado');
   const bh = await q.$$eval('.cg-it [data-act="cg-achei"]', l => Math.min.apply(null, l.map(x => x.getBoundingClientRect().height)));
-  conf(bh >= 44, 'celular: botões Achei / Não achei com altura de toque (' + bh + ' px)');
+  conf(bh >= 40, 'celular: botões Achei / Não achei com altura de toque (' + bh + ' px)');
   await q.screenshot({ path: path.join(SHOTS, 'v034-cel-claro-inventario.png') });
   await q.evaluate(async c => { await Data.col('sv2_alm_cal').set('c1', c); location.hash = '#/almox/calibracao'; }, CAL(1, { cotacaoEm: await q.evaluate(() => hojeISO()) }));
   await q.waitForTimeout(300); await q.click('.cb-card'); await q.waitForTimeout(1400);

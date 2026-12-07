@@ -97,7 +97,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   p = await abre(br, { raiz: RAIZ, w: 390, h: 844 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(600);
   for (const r of ['qualidade/nc', 'qualidade/bugs']) { await ir(p, r, 900);
     const c = await p.evaluate(() => { const b = [...document.querySelectorAll('.cs-acts .bt:not(.ic-so)')].map(e => e.getBoundingClientRect()); return { corta: [...document.querySelectorAll('.cs-acts .bt')].filter(e => e.scrollWidth > e.clientWidth + 1).length, sobra: document.documentElement.scrollWidth > innerWidth, alt: b.map(x => Math.round(x.height)), lar: b.map(x => Math.round(x.width)), top: b.map(x => Math.round(x.top)) }; });
-    conf(!c.sobra && c.alt.every(x => x >= 44), r + ': sem rolar para o lado e botões de toque ≥ 44 px (' + c.alt.join(',') + ')');
+    conf(!c.sobra && c.alt.every(x => x >= 40), r + ': sem rolar para o lado e botões de toque ≥ 40 px (v0.6.88, ITEM 790) (' + c.alt.join(',') + ')');
     conf(c.corta === 0, r + ': nenhum texto de botão cortado');
     conf(c.lar.every(x => Math.abs(x - c.lar[0]) <= 1) && c.top.every(x => x === c.top[0]), r + ': botões lado a lado com a mesma largura (' + c.lar.join(',') + ')'); }
   await p.click('tr[data-id="b3"]'); await p.waitForTimeout(800);

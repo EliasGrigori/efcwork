@@ -150,7 +150,7 @@ const semear = (p, nLocais) => p.evaluate(async n => {
   const f0 = await p.evaluate(() => clFaltas().length); conf(f0 > 0, 'há dias úteis sem verificação (' + f0 + ')');
   await p.evaluate(() => { location.hash = '#/inspecoes/cloro'; }); await esp(p, 500);
   const k = await p.evaluate(() => clFaltas()[0].key);
-  await p.click('.cl-af [data-act="cl-just"]'); await esp(p, 500);
+  await p.$eval('.cl-af [data-act="cl-just"]', e => e.click()); await esp(p, 500); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   await p.fill('#gv [data-fm="motivo"]', 'x'); await p.click('#gv [data-act="cl-just-ok"]'); await esp(p);
   conf(/pelo menos algumas palavras/.test(await p.textContent('#gv .fm-msg')), 'justificar exige motivo de 5 letras ou mais');
   await p.fill('#gv [data-fm="motivo"]', 'feriado local'); await p.click('#gv [data-act="cl-just-ok"]'); await esp(p, 700);

@@ -234,7 +234,7 @@ function lcGaveta() {
   const fn = LC_FORM[f.k]; return fn ? fn(f) : null;
 }
 const LC_FORM = {};
-const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + esc(okTxt) + '</button>';
+const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + esc(okTxt) + '</button>';
 
 /* ---------- saída ---------- */
 LC_FORM.saida = f => {
@@ -250,7 +250,7 @@ LC_FORM.saida = f => {
   if (venc && crit && !alSup()) c += lcAv('<b>Lote vencido de produto crítico.</b> Não sai, nem com motivo: só o Líder libera. Escreva por que precisa e toque em Pedir ao Líder.', 'cr') + lcBl('Por que precisa usar o lote vencido', lcIn('vencMot', f.vencMot));
   else if (venc) c += lcAv('Este lote venceu em ' + fmtD(lotSel.validade) + '. Para usar mesmo assim, diga o motivo.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + (crit ? '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, a saída do lote vencido deste produto crítico</label>' : '');
   c += lcMotivoBl('item:' + i.id) + '<div class="fm-g">' + lcBl('Data da saída', lcData('data', f.data)) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
-  return { ico: 'sai', sub: 'Saída · ' + S.user.nome, titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-sai-ok', 'Registrar saída') };
+  return { ico: 'sai', sub: 'Saída · ' + S.user.nome, titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-sai-ok', 'Registrar saída') };
 };
 function lcSaidaOk() {
   const f = S.fm, i = alItem(f.itemId); if (!i) return;
@@ -348,7 +348,7 @@ LC_FORM.abrir = f => {
   else if (venc && crit) c += lcAv('Este lote venceu em ' + fmtD(sel.validade) + '.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, abrir o frasco vencido deste produto crítico</label>';
   if (d) c += lcAv('Depois de aberto, este item vale ' + d + ' dia(s): o aviso aparece em ' + fmtD(addDias(f.data || hojeISO(), d)) + '.');
   c += '<div class="fm-g">' + lcBl('Data da abertura', lcData('data', f.data)) + lcBl('Para que foi aberto', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
-  return { ico: 'frasco', sub: 'Abrir frasco', titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-abrir-ok', 'Abrir frasco') };
+  return { ico: 'frasco', sub: 'Abrir frasco', titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-abrir-ok', 'Abrir frasco') };
 };
 function lcAbrirOk() {
   const f = S.fm, i = alItem(f.itemId); if (!i) return;
@@ -372,7 +372,7 @@ LC_FORM.fim = f => {
   const m = S.almMov.find(x => x.id === f.movId); if (!m) return null; const sobra = alSaldo(m.itemId);
   return { ico: 'frasco', sub: 'O frasco acabou', titulo: m.itemNome, corpo: lcMsg() + gvCampos([['Lote', m.lote || 'sem lote'], ['Aberto em', fmtD(m.data)]]) +
     lcAv('O consumo fica registrado na data de hoje. ' + (sobra > 0 ? 'Ainda há ' + alQ(sobra) + ' lacrado(s) no estoque.' : 'Não há mais frasco lacrado: o item vai aparecer para comprar.')) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button>' + (sobra > 0 ? '<button type="button" class="bt" data-act="lc-fim-ok" data-id="1">Acabou e abri outro</button>' : '') + '<button type="button" class="bt pr" data-act="lc-fim-ok">Marcar que acabou</button>' };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button>' + (sobra > 0 ? '<button type="button" class="bt" data-act="lc-fim-ok" data-id="1">Acabou e abri outro</button>' : '') + '<button type="button" class="bt pr" data-act="lc-fim-ok">Marcar que acabou</button>' };
 };
 function lcFimOk(abrirOutro) {
   const f = S.fm, m = S.almMov.find(x => x.id === f.movId); if (!m) return; if (!lcTravar()) return;

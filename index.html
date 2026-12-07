@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BUYWoAdOy8297lAR2Pt2ui5U9nikABeOUcU4OD72fy4=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-8otmO1KBsO1MroJHypjlckV+VckF/FtmAx6MywwdntI=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -291,7 +291,7 @@ img.img-x{font-size:0;color:transparent;background:var(--bg2);object-position:-9
 .cs-main{display:flex;flex-direction:column;min-width:0;min-height:100vh}
 .cs-topo{position:sticky;top:0;z-index:15;height:56px;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid var(--bd);background:color-mix(in srgb,var(--bg0) 88%,transparent);backdrop-filter:saturate(1.2) blur(6px)}
 :root[data-tema="escuro"] .cs-topo{background:rgba(11,13,22,.72)}
-.cs-busca{display:flex;align-items:center;gap:8px;height:36px;border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;color:var(--tx3);width:min(380px,100%);background:var(--bg1);cursor:pointer;text-align:left}
+.cs-busca{display:flex;align-items:center;gap:8px;height:var(--campo);border:1px solid var(--bd);border-radius:var(--rs);padding:0 10px;color:var(--tx3);width:min(380px,100%);background:var(--bg1);cursor:pointer;text-align:left}
 .cs-busca span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-busca kbd{font-family:var(--f);font-size:12px;border:1px solid var(--bd2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--tx2)}
 .cs-sp{flex:1}
@@ -341,7 +341,7 @@ button.cs-sync:focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .cs-baixo{display:none}
 .cs-fundo{display:none}
 @media(max-width:899px){
-  .cs-busca{height:44px} .cp input,.cp select{height:44px} /* v0.6.8 (varredura): toque com 44 px */
+  .cs-busca{height:var(--campo)} .cp input,.cp select{height:var(--campo)} /* v0.6.8 (varredura): toque com 44 px; v0.6.88 (ITEM 790): a medida do toque (40 px), igual à dos botões */
   .cs-app{grid-template-columns:1fr}
   .cs-lado{position:fixed;left:0;top:0;bottom:0;width:min(290px,86vw);transform:translateX(-102%);transition:transform var(--duration-medium) var(--ease-smooth-out);box-shadow:0 10px 40px rgba(0,0,0,.25);padding-top:max(14px,env(safe-area-inset-top,0px))}
   .menu-aberto .cs-lado{transform:none}
@@ -817,7 +817,7 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 .fm-c .dd-l li{min-height:32px;padding:5px 9px;font-size:14px}
 
 /* v0.4.10 (auditoria aprovada 09/11): no celular, campos de lista e de texto das gavetas com 44 px de toque */
-@media(max-width:599px){#gv .fm-c .dd-b,#gv .pg-ansdd .dd-b,#gv .fm-c input:not([type=checkbox]):not([type=radio]),#gv .fm-c select{height:44px;min-height:44px}#gv .dd-l li:not(.dd-dica){min-height:44px}}
+@media(max-width:599px){#gv .fm-c .dd-b,#gv .pg-ansdd .dd-b,#gv .fm-c input:not([type=checkbox]):not([type=radio]),#gv .fm-c select{height:var(--campo);min-height:var(--campo)}#gv .dd-l li:not(.dd-dica){min-height:44px}}
 /* v0.6.15 (Grok D11): a busca da lista de escolha não encolhe (no celular ficava com 42 px) */
 .fm-pk .tb-busca{flex-shrink:0}
 @media(max-width:899px){.fm-pk .tb-busca{min-height:44px}}
@@ -1515,7 +1515,7 @@ body.jn-fora-on{overflow:hidden}
 .dr-fv .dr-fva .bt{position:static}
 .dr-fvt{position:absolute;left:16px;bottom:16px;color:var(--onCr);font-size:14px;opacity:.85}
 @media(max-width:899px){
-  .dr-ac .bt{width:44px;height:44px}
+  .dr-ac .bt{width:var(--btn);height:var(--btn)}
 }
 
 /* ===== fotoed.css ===== */
@@ -1729,9 +1729,9 @@ button.cl-li:hover{background:var(--row)}
   .ap-cf{width:56px;height:56px}
   .ap-bar .dd{min-width:0;flex:1}
   .ap-gb{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ap-gbt{min-height:44px}
+  .ap-gbt{min-height:var(--btn)}
   .ap-pe{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ap-pe .bt{min-height:44px}
+  .ap-pe .bt{min-height:var(--btn)}
   .ap-fi{width:96px;height:96px}
   .ap-ft img{width:84px;height:84px}
   .ap-ft .bt{min-height:36px;height:36px;width:36px;top:4px;right:4px}
@@ -1999,7 +1999,7 @@ body.au-apr-on{overflow:hidden}
 .tr-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0 12px;align-items:stretch}
 .tr-add .fm-i{height:var(--campo)}
 .tr-add .bt{height:var(--campo)}
-@media(max-width:899px){.tr-pc .dd-b{height:44px}.tr-add .fm-i,.tr-add .bt{height:44px}}
+@media(max-width:899px){.tr-pc .dd-b{height:var(--campo)}.tr-add .fm-i,.tr-add .bt{height:var(--btn)}}
 /* lista de presença: A4 em pé, preto no branco */
 #au-imp .tr-imp{font-family:Arial,Helvetica,sans-serif;color:#000}
 #au-imp .tr-ie{margin:0 0 2mm;font-size:10pt;color:#000}
@@ -2074,7 +2074,7 @@ body.au-apr-on{overflow:hidden}
 .bs-com p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bs-com-f{margin-top:6px;display:block;width:96px;height:72px;padding:0;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:none;cursor:zoom-in}
 .bs-com-f img{width:100%;height:100%;object-fit:cover;display:block}
-@media(max-width:899px){.bs-com-h .bt{min-height:44px}.bs-pri-dd .dd{max-width:none}}
+@media(max-width:899px){.bs-com-h .bt{min-height:var(--btn)}.bs-pri-dd .dd{max-width:none}}
 @media print{.bs-ic-h{margin:4pt 0 1pt;font-size:8.5pt;font-weight:600}}
 
 /* ===== programacao.css ===== */
@@ -2765,11 +2765,7 @@ body:has(#gv) .pp-bar{display:none}
 /* lista que entra em sequência (sino) */
 .fz-li{animation:fzLi var(--duration-fast) var(--ease-smooth-out) backwards;animation-delay:calc(min(var(--i), 5) * var(--duration-stagger))} /* v0.6.15 (ITEM 18): termina em ~0,45 s */
 @keyframes fzLi{from{opacity:0;transform:translateY(10px) scale(.98)}}
-/* desfoque no fim da lista (Gradual Blur): só quando tem mais embaixo */
-.gv-corpo::after,.cs-lado::after{content:"";position:sticky;bottom:0;display:block;flex:none;height:48px;margin-top:-48px;pointer-events:none;opacity:0;transition:opacity var(--duration-fast) var(--ease-out);
-  -webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);background:linear-gradient(transparent,var(--bg1))}
-.cs-lado::after{background:linear-gradient(transparent,var(--sb))}
-.gv-corpo.fz-mais::after,.cs-lado.fz-mais::after{opacity:1}
+/* v0.6.88 (ITEM 812): o desfoque no fim das janelas saiu (deixava o último dado embaçado e a rolagem não bastava para tirar) */
 /* tema: o ícone novo entra encolhido e desfocado */
 .fz-tema .ic{animation:fzTema var(--icon-swap-dur) var(--icon-swap-ease)}
 @keyframes fzTema{from{opacity:0;filter:blur(var(--icon-swap-blur));transform:scale(var(--icon-swap-start-scale))}}
@@ -2941,6 +2937,194 @@ body:has(#gv) .pp-bar{display:none}
   .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.dd .bt{width:100%}
 }
 
+/* ===== relevo.css ===== */
+/* EFCwork · relevo.css — v0.6.88, varredura "sem cara de IA" aprovada pelo Elias em 06/12/2026 (ITENS 768 a 796).
+   As peças são as mesmas no app inteiro: o que foi aprovado em Coletas muda em todas as áreas que usam a peça.
+   Prefixos novos: sg- (segurar para confirmar), tp- (topo da página), tb-rz (largura da coluna), dd-hl (destaque da lista).
+   Ficam de fora: a tela de entrar (.en) e o editor de fotos (.fed), que têm desenho próprio já aprovado. */
+
+/* ---------- relevo da foto do Elias: um pouco mais claro que o fundo, luz fina em cima, sombra macia embaixo ---------- */
+:root{--rv-bg:var(--bg1);--rv-bd:color-mix(in srgb,var(--bd) 60%,transparent);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(60,42,8,.14),0 6px 14px -6px rgba(60,42,8,.28);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1px rgba(60,42,8,.16)}
+:root[data-tema="escuro"]{--rv-bg:color-mix(in srgb,var(--bg2) 88%,var(--tx) 5%);--rv-bd:rgba(255,255,255,.05);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.3),0 2px 3px rgba(0,0,0,.35),0 10px 18px -8px rgba(0,0,0,.7);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.05),0 1px 1px rgba(0,0,0,.4)}
+
+/* ITEM 768/782/790 · altura justa: 34 px no PC e 40 px no toque. Os campos acompanham, para botão e campo lado a lado
+   continuarem na mesma altura (regra de 11/11). */
+:root{--btn:34px;--campo:34px}
+@media (pointer:coarse),(max-width:599px){:root{--btn:40px;--campo:40px}} /* tela estreita: a medida de toque, como era com os 44 px escritos à mão */
+
+/* ITEM 768/782/790 · botões com texto: pílula com relevo; o ícone numa bolinha de um tamanho só (folga de 4 px em volta) */
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt){border-radius:999px;padding:0 14px;gap:7px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);color:var(--tx);
+  transition:transform 80ms ease-out,box-shadow 150ms ease-out,background-color 150ms ease-out,color 150ms ease-out}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):has(>.ic){padding-left:4px}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic{width:calc(var(--btn) - 10px);height:calc(var(--btn) - 10px);padding:calc((var(--btn) - 8px) * .22);box-sizing:border-box;flex:none;
+  border-radius:50%;background:var(--bg1);border:1px solid var(--bd);color:var(--tx2);transition:transform 150ms ease-out}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):hover:not([disabled]){background:color-mix(in srgb,var(--rv-bg) 92%,var(--a) 8%);border-color:var(--rv-bd);color:var(--tx);transform:none;box-shadow:var(--rv-sh)}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):active:not([disabled]){transform:translateY(1px);box-shadow:var(--rv-shp)}
+/* o principal: dourado clarinho, sem o reflexo que passa; a bolinha dourada cheia */
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt){background:color-mix(in srgb,var(--a) 17%,var(--bg1));border-color:color-mix(in srgb,var(--a) 45%,var(--bd));color:var(--aTx);overflow:visible}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)::after{display:none}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic{background:var(--ouro);border-color:transparent;color:var(--onOuro)}
+.bt.pr:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt):hover:not([disabled]){background:color-mix(in srgb,var(--a) 24%,var(--bg1));border-color:color-mix(in srgb,var(--a) 45%,var(--bd));color:var(--aTx);filter:none}
+
+/* ITEM 785 · botões só de ícone com relevo (raio 10); ao apertar descem 1 px */
+.bt.ic-so:not(.en .bt):not(.fed .bt){border-radius:10px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);color:var(--tx2);
+  transition:transform 80ms ease-out,box-shadow 80ms ease-out,color 150ms ease-out}
+.bt.ic-so:not(.en .bt):not(.fed .bt):hover:not([disabled]){background:var(--rv-bg);color:var(--aTx)}
+:root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):hover:not([disabled]){background:var(--rv-bg)}
+.bt.ic-so:not(.en .bt):not(.fed .bt):active:not([disabled]){transform:translateY(1px);box-shadow:var(--rv-shp)}
+
+/* ITEM 791 · número no botão: a mesma bolinha do sino, no canto, alargando para os lados com 10 e 100 */
+.bt:has(>.cs-bdg){position:relative;overflow:visible}
+.bt:not(.cs-sino)>.cs-bdg{top:-6px;right:-6px;box-shadow:0 0 0 2px var(--bg0)}
+.bt.ic-so:not(.cs-sino)>.cs-bdg{top:-5px;right:-5px}
+
+/* ITEM 793 · fechar e cancelar com o X avermelhado */
+.bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x){color:var(--cr)}
+.bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){color:var(--cr);background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
+:root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
+.bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic-x{background:color-mix(in srgb,var(--cr) 14%,var(--bg1));border-color:color-mix(in srgb,var(--cr) 40%,var(--bd));color:var(--cr)}
+
+/* ITEM 770/792 · topo da página: os números como texto simples (sem caixinha); com total em R$, só o total inteiro e a setinha */
+.cs-meta{gap:2px 14px;position:relative}
+.cs-meta .cs-pl,.cs-meta .cs-pl.tb-tp,.cs-meta .cs-pl.tb-tp.fl{background:none;border:0;padding:0;color:var(--tx2);font-size:14px}
+.cs-meta .cs-pl.cr{color:var(--cr)}.cs-meta .cs-pl.wa{color:var(--wa)}
+.cs-meta .cs-pl.tb-tp b{color:var(--tx2);font-weight:600}
+.cs-meta.tp-res>:not(.tp-tot):not(.tp-seta):not(.tp-pn){display:none}
+.tp-tot{font-size:14px;font-weight:600;color:var(--tx2)}
+.tp-seta{position:relative;width:var(--btn);height:var(--btn);margin:calc((22px - var(--btn)) / 2) calc((24px - var(--btn)) / 2);padding:0; /* área de toque do tamanho de um botão; o desenho continua só a seta */border:0;background:none;display:inline-grid;place-items:center;color:var(--tx);cursor:pointer;border-radius:6px}
+.tp-seta .ic{width:18px;height:18px;transform:rotate(90deg);transition:transform 150ms ease-out} /* a mesma seta das listas de escolha */
+.tp-seta[aria-expanded="true"] .ic{transform:rotate(-90deg)}
+.tp-seta i{position:absolute;top:calc(50% - 11px);right:calc(50% - 12px);width:8px;height:8px;border-radius:50%;background:var(--cr);box-shadow:0 0 0 2px var(--bg0)}
+/* a janelinha fica presa ao topo da página e rola junto, ABAIXO da barra de cima (.cs-topo tem z-index 15) */
+.tp-pn{position:absolute;z-index:14;top:100%;left:0;margin-top:6px;min-width:220px;padding:6px;background:var(--bg1);border:1px solid var(--rv-bd);border-radius:10px;
+  box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:tpAbre 150ms ease-out}
+.tp-pn div{display:flex;justify-content:space-between;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
+.tp-pn div b{color:var(--tx);font-weight:600}
+.tp-pn div.cr,.tp-pn div.cr b{color:var(--cr)}.tp-pn div.wa b{color:var(--wa)}
+.tp-pn div.tp-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
+@keyframes tpAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+/* celular: com um botão só, ele sobe para a linha do título */
+@media(max-width:899px){
+  .cs-phr:has(>.cs-acts>.bt:only-child){flex-wrap:nowrap;align-items:flex-end}
+  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-pht{flex:1;min-width:0}
+  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-acts{flex:none;width:auto;margin-left:8px}
+}
+/* ITEM 790 · os botões no lugar de sempre, também no celular, cada um do tamanho do nome (sem sobra) */
+@media(max-width:899px){
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext))){flex:0 1 auto;width:auto}
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.bt{flex:none;min-width:0;padding-right:14px}
+  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.bt:not(:has(>.ic)){padding-left:14px}
+}
+
+/* ITEM 771 · etiquetas: "Atrasado", "Laudo atrasado", "Sem saldo", "Lote vencido" com bolinha, sem fundo, como as outras */
+:is(.cs-ct,.gv) .pill.cr{background:none;padding:0;font-weight:500;gap:7px;color:var(--cr)}
+:is(.cs-ct,.gv) .pill.cr::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cr)}
+
+/* ITEM 784 · barra de baixo do celular: sem a bolha; só a área aberta tem o quadradinho com relevo atrás do ícone */
+@media(max-width:899px){
+  .mo-pl{display:none}
+  .cs-baixo a,.cs-baixo button{padding-top:0;padding-bottom:0;gap:1px} /* a barra fica da mesma altura de antes (o quadradinho ocupa o espaço da folga) */
+  .cs-baixo a .ic,.cs-baixo button .ic{width:18px;height:18px;box-sizing:content-box;padding:4px 12px;border-radius:10px;border:1px solid transparent;
+    transition:transform 80ms ease-out,box-shadow 150ms ease-out,background-color 150ms ease-out}
+  .cs-baixo a.on .ic{background:var(--rv-bg);border-color:var(--rv-bd);box-shadow:var(--rv-sh);color:var(--a)}
+}
+
+/* ITEM 773 · abas internas numa faixa; a aba aberta é uma peça clara que escorrega (250 ms) da aba anterior até a nova */
+.cs-abas{background:var(--bg2);border-radius:10px;padding:3px;gap:0;border-bottom:0;position:relative}
+.cs-abas-l{border-bottom:0}
+.cs-abas-l.desce>.cs-abas{border-bottom:0}
+.cs-abas a{border-bottom:0;margin:0;border-radius:8px;padding:7px 14px;position:relative;z-index:1}
+.cs-abas a:hover:not(.on){border-bottom-color:transparent}
+.cs-abas a.on{color:var(--tx);border-bottom-color:transparent}
+.cs-abas:not(.fz-abas) a.on{background:var(--bg1);box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.cs-abas .fz-linha{top:3px;bottom:3px;height:auto;background:var(--bg1);border-radius:8px;z-index:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.22),0 6px 14px -8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.cs-abas-l.aperta .cs-abas a{padding-left:10px;padding-right:10px}
+
+/* ITEM 774 · busca por cima com o fundo embaçado (150 ms); a caixa desce de leve (250 ms) */
+.bg-fundo{background:color-mix(in srgb,var(--bg0) 45%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.bg-fundo,.mo-pal.bg-fundo{animation:rlBgF 150ms ease-out}
+.bg-caixa,.mo-pal .bg-caixa{animation:rlBgC 250ms cubic-bezier(.2,.8,.2,1)}
+@keyframes rlBgF{from{opacity:0}}
+@keyframes rlBgC{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+
+/* ITEM 775/787 · listas de escolha: abrem de leve; o destaque é um quadradinho com relevo que escorrega; o visto é dourado */
+.dd-l:not([hidden]){border-radius:10px;border-color:var(--rv-bd);box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);animation:tpAbre 150ms ease-out;transform-origin:top}
+.dd-l li:hover,.dd-l li:focus{background:transparent}
+.dd-l li{position:relative;z-index:1}
+.dd-l li[aria-selected="true"] .ic{color:var(--a)}
+.dd-l.dd-hl::before{content:"";position:absolute;left:4px;right:4px;top:var(--hl-y);height:var(--hl-h);z-index:0;pointer-events:none;border-radius:8px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);box-sizing:border-box;
+  transition:top 150ms ease-out,height 150ms ease-out}
+.fm-c .dd-l.dd-hl::before{left:3px;right:3px}
+.dd-l.dd-hl0::before,.dd-l.dd-fant::before{transition:none}
+
+/* ITEM 776/788/796 · segurar para confirmar (o que não se desfaz) */
+.bt.sg{position:relative;overflow:visible;isolation:isolate;padding-left:14px!important;--p:0;
+  transition:transform 150ms ease-out,box-shadow 250ms ease-out!important;
+  box-shadow:var(--rv-sh),0 calc(var(--p) * 10px) calc(var(--p) * 22px) -10px rgba(0,0,0,.55)!important;
+  background:var(--rv-bg)!important;border-color:var(--rv-bd)!important;color:var(--tx)!important}
+.bt.sg>.ic{display:none}
+.bt.sg.sg-aperta{transform:scale(.97)}
+.sg-tx{display:inline-flex;align-items:center;gap:7px;transition:filter 250ms ease-out,opacity 250ms ease-out}
+.sg-tx .ic{width:16px;height:16px}
+.sg-tx.sg-borra{filter:blur(4px);opacity:0}
+.sg-cor{position:absolute;inset:-1px;border-radius:inherit;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  background:var(--cr);color:var(--onCr);font-weight:600;clip-path:polygon(0 0,0 0,0 100%,0 100%)}
+:root[data-tema="escuro"] .sg-cor{color:var(--bg0)}
+.bt.sg.sg-ok{transform:translateY(-3px) scale(1.03);box-shadow:var(--rv-sh),0 16px 28px -10px rgba(0,0,0,.6)!important}
+.bt.sg.sg-ok .sg-cor{clip-path:none}
+.bt.sg::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0}
+.bt.sg.sg-ok::after{animation:sgAnel 400ms ease-out}
+@keyframes sgAnel{from{opacity:.9;box-shadow:0 0 0 0 color-mix(in srgb,var(--cr) 55%,var(--bg1))}to{opacity:0;box-shadow:0 0 0 12px color-mix(in srgb,var(--cr) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.bt.sg,.sg-tx{transition:none!important}.bt.sg.sg-ok{transform:none}.bt.sg.sg-ok::after{animation:none}}
+
+/* ITEM 777 · a linha que liga os passos da ficha: fina, sem degradê nem brilho, sem sombra nos nós */
+.cb-tubo{left:13px;width:2px;background:var(--bd);box-shadow:none;border-radius:1px}
+.cb-fluido{background:var(--a);border-radius:1px}
+.cb-fluido::after{display:none}
+.cb-tl li.ok:not(.esp) .cb-n{box-shadow:none}
+.cb-in{background:var(--a)}
+
+/* ITEM 778/786/795 · tabela afundada, de ponta a ponta dentro da página, com as divisórias das colunas */
+.tb-w{background:color-mix(in srgb,var(--bg0) 60%,var(--bg1));box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+:root[data-tema="escuro"] .tb-w{box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.tb-t th{background:var(--bg1);box-shadow:0 1px 0 var(--bd),0 8px 14px -10px rgba(0,0,0,.55)}
+.tb-t th,.tb-t td{border-right:1px solid var(--bd)}
+.tb-t th:last-child,.tb-t td:last-child{border-right:0}
+.cs-ct .tb-w:not(.gv .tb-w){border-radius:0;border-left:0;border-right:0;margin-left:-20px;margin-right:-20px;max-width:none;width:calc(100% + 40px)}
+.cs-ct .tb-w:not(.gv .tb-w) .tb-t th:first-child,.cs-ct .tb-w:not(.gv .tb-w) .tb-t td:first-child{padding-left:20px}
+@media(max-width:899px){
+  .cs-ct .tb-w:not(.gv .tb-w){margin-left:-16px;margin-right:-16px;width:calc(100% + 32px)}
+  .cs-ct .tb-w:not(.gv .tb-w) .tb-t th:first-child,.cs-ct .tb-w:not(.gv .tb-w) .tb-t td:first-child{padding-left:16px}
+}
+/* arrastar a borda do título muda a largura; dois cliques (dois toques) deixam do tamanho do maior texto */
+.tb-rz{position:absolute;top:0;bottom:0;right:-1px;width:12px;cursor:col-resize;z-index:3;touch-action:none}
+.tb-rz::after{content:"";position:absolute;top:20%;bottom:20%;right:0;width:2px;border-radius:1px;background:transparent;transition:background-color 150ms ease-out}
+.tb-t th:hover .tb-rz::after{background:var(--bd2)}
+.tb-rz:hover::after,.tb-rz.on::after{background:var(--a)}
+body.tb-larg,body.tb-larg *{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
+.tb-t .tb-cl{overflow:hidden;text-overflow:ellipsis}
+.tb-t th.tb-cl .tb-thi{min-width:0;overflow:hidden}
+.tb-t th.tb-cl .tb-thr{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* ITEM 779 · a janela lateral no PC abre por cima da página (a página não aperta) */
+@media(min-width:1200px){body.gv-aberta .cs-ct{padding-right:20px}}
+.gv{box-shadow:-24px 0 48px rgba(0,0,0,.38)}
+
+/* ITEM 781 · defeito: a lista do "Enviar amostras" encolhia as linhas (coluna flexível com altura máxima) */
+.fm-pkl>*{flex-shrink:0}
+
+@media (prefers-reduced-motion:reduce){.tp-pn,.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before,.tp-seta .ic{transition:none}}
+
+/* v0.6.88 (ITEM 801, pedido do Elias): mais espaço entre os cartões dos projetos da Água e a tabela */
+.ag-boxes{margin-bottom:20px}
+/* v0.6.88 (ITEM 800, pedido do Elias): o aviso vermelho dos formulários vira só um letreiro vermelho, sem caixa */
+.fm-av.cr{background:none;border:0;padding:2px 0;color:var(--cr)}
+
 /* ===== versao.css ===== */
 /* EFCwork · versao.css — aviso de versão nova (prefixo vn). v0.6.37. Movimento só pela escala. */
 .vn-t{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1;flex-wrap:wrap;row-gap:0}
@@ -2967,7 +3151,7 @@ body:has(#gv) .pp-bar{display:none}
 
 /* com um app na frente (Vértice, Sabiá), o aviso espera o Cwork voltar */
 body.jn-fora-on .vn{display:none}
-@media (pointer:coarse){.vn .bt,.vn-pe{min-height:44px}}
+@media (pointer:coarse){.vn .bt,.vn-pe{min-height:var(--btn)}}
 @media (prefers-reduced-motion:no-preference){
   .vn-cx{animation:vn-surge var(--duration-medium) var(--ease-smooth-out)}
 }
@@ -3056,7 +3240,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.87';
+const VERSAO = '0.6.88';
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
 const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
@@ -3239,7 +3423,7 @@ const ICS = {
 };
 /* v0.6.15 (Grok D10): marca a foto que falhou ao carregar (o CSS mostra um espaço neutro no lugar) */
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.classList.add('img-x'); }, true);
-const ic = (n, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICS[n] || '') + '</svg>';
+const ic = (n, cls) => '<svg class="ic' + (n === 'x' ? ' ic-x' : '') + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICS[n] || '') + '</svg>';
 
 /* ============ DADOS (do EFClaudian v2.102.59) ============ */
 const Data = (function () {
@@ -4237,18 +4421,19 @@ function tbHTML(cfg) {
     '<button type="button" class="bt ic-so" data-act="tb-xlsx" data-tb="' + esc(cfg.id) + '" title="Baixar planilha (.xlsx)" aria-label="Baixar planilha (.xlsx)">' + ic('planilha') + '</button>' +
     '<button type="button" class="bt ic-so" data-act="tb-imp" data-tb="' + esc(cfg.id) + '" title="Imprimir" aria-label="Imprimir">' + ic('impressora') + '</button></div>';
   if (st.colsAberto) h += '<div class="tb-painel tb-colsp"><span class="tb-pt">Colunas que aparecem</span>' + tbOrdenadas(cfg).filter(c => !c.fixa).map(c => '<label class="tb-ck"><input type="checkbox" data-tbcol="' + esc(cfg.id) + '" value="' + esc(c.k) + '"' + (st.ocultas.indexOf(c.k) < 0 ? ' checked' : '') + '>' + esc(c.rot) + '</label>').join('') + (st.colOrd.length ? '<button type="button" class="bt lk" data-act="tb-ordpad" data-tb="' + esc(cfg.id) + '">Voltar à ordem original das colunas</button>' : '') + '</div>';
+  const lw = {}; cols.forEach(c => { const w = tbLarg(cfg.id, c.k); if (w) lw[c.k] = w; }); /* v0.6.88 (ITEM 795): largura escolhida pela pessoa, guardada no aparelho */
   h += '<div class="tb-w"><table class="tb-t"><thead><tr class="tb-cab">' + cols.map(c => {
     const o = st.ordem && st.ordem.k === c.k ? st.ordem.dir : '', mk = tbMarcas(cfg, c), ab = mn === c.k;
-    return '<th class="' + (c.tipo === 'num' ? 'n ' : '') + (mk ? 'tb-at ' : '') + (ab ? 'tb-ab' : '') + '" data-tbk="' + esc(c.k) + '"' + (o ? ' aria-sort="' + (o === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="tb-thi">' +
+    return '<th class="' + (c.tipo === 'num' ? 'n ' : '') + (mk ? 'tb-at ' : '') + (ab ? 'tb-ab' : '') + (lw[c.k] ? ' tb-cl' : '') + '" data-tbk="' + esc(c.k) + '"' + tbLargSt(lw[c.k]) + (o ? ' aria-sort="' + (o === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="tb-thi">' +
       '<button type="button" class="tb-thr" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Opções da coluna · arraste para mudar de lugar">' + esc(c.rot) + '</button>' +
-      '<button type="button" class="tb-hm' + (mk ? ' on' : '') + '" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" aria-haspopup="dialog" aria-expanded="' + ab + '" aria-label="Opções da coluna ' + esc(c.rot) + '">' + (mk || '') + '<i class="tb-hv">' + ic('abre') + '</i></button></div></th>';
+      '<button type="button" class="tb-hm' + (mk ? ' on' : '') + '" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" aria-haspopup="dialog" aria-expanded="' + ab + '" aria-label="Opções da coluna ' + esc(c.rot) + '">' + (mk || '') + '<i class="tb-hv">' + ic('abre') + '</i></button></div><span class="tb-rz" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Arraste para mudar a largura · dois cliques: do tamanho do maior texto" aria-hidden="true"></span></th>';
   }).join('') + '</tr></thead><tbody>';
   const carr = !l.length && !(cfg.linhas || []).length && S._carga > 0; /* v0.6.15 (ITEM 16): ainda carregando, não "Nada encontrado." */
   if (carr) h = h.replace('<div class="tb" ', '<div class="tb tb-carr" ').replace(/<span class="tb-cont">[^<]*<\/span>/, '<span class="tb-cont">Carregando…</span>') + tbEsqueleto(cols);
   else if (!l.length) h += '<tr><td colspan="' + cols.length + '" class="tb-vz">' + esc(cfg.vazio || 'Nada encontrado.') + '</td></tr>';
   /* v0.6.15 (Grok D4): coluna de texto com algum valor comprido (mais de 60 letras) corta com "…" */
   const lg = {}; cols.forEach(c => { if (!c.html && c.tipo !== 'num' && l.slice(0, 300).some(r => { const v = c.v(r); return typeof v === 'string' && v.length > 60; })) lg[c.k] = 1; });
-  if (l.length) h += l.map((r, n) => { const id = chave(r); return tbGrupoLinha(cfg, todas, l, n, cols.length) + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + (cfg.selecionado === id ? ' class="sel"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (c.longo || lg[c.k] ? ' tb-lg' : '') + '"' + (c.titulo ? ' title="' + esc(c.titulo(r)) + '"' : c.longo || lg[c.k] ? ' title="' + esc(String(c.v(r) || '')) + '"' : '') + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
+  if (l.length) h += l.map((r, n) => { const id = chave(r); return tbGrupoLinha(cfg, todas, l, n, cols.length) + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + (cfg.selecionado === id ? ' class="sel"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (c.longo || lg[c.k] ? ' tb-lg' : '') + (lw[c.k] ? ' tb-cl' : '') + '"' + tbLargSt(lw[c.k]) + (c.titulo ? ' title="' + esc(c.titulo(r)) + '"' : c.longo || lg[c.k] ? ' title="' + esc(String(c.v(r) || '')) + '"' : '') + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
   h += '</tbody></table>' + (todas.length > l.length ? '<div class="tb-fim" data-tb="' + esc(cfg.id) + '" aria-hidden="true">Carregando mais…</div>' : '') + '</div>';
   h += '<div class="tb-pe" hidden><span>' + (carr ? 'Carregando…' : 'Mostrando <b>' + l.length + '</b> de ' + todas.length) + '</span>' + (cfg.rodape ? '<span>' + cfg.rodape(todas) + '</span>' : '') + (todas.length > l.length ? '<button type="button" class="bt" data-act="tb-mais" data-tb="' + esc(cfg.id) + '">Mostrar mais ' + Math.min(100, todas.length - l.length) + '</button>' : '') + '</div>';
   requestAnimationFrame(() => { tbAlinhaTot(); tbAltura(); });
@@ -4371,6 +4556,48 @@ document.addEventListener('pointerup', () => {
   S._tbEngole = true; setTimeout(() => { S._tbEngole = false; }, 0);
   if (d.alvo) tbMove(d.id, d.k, d.alvo.k, d.alvo.dep);
 });
+
+/* ---------- v0.6.88 (ITEM 795, pedido do Elias: "como no Excel") · largura das colunas ----------
+   Arrastar a borda do título muda a largura (mínimo 48 px; o que não cabe ganha reticências); dois cliques (dois toques no
+   celular) deixam a coluna do tamanho do maior texto. A largura fica guardada neste aparelho, por tela e por coluna. */
+const TB_LARG_K = 'cw-larg', TB_LARG_MIN = 48, TB_LARG_MAX = 640;
+function tbLargChave(id) { return (S.rota.area || '') + '/' + (S.rota.aba || '') + '|' + id; }
+function tbLarg(id, k) { const t = tbLeJ(TB_LARG_K, {}), c = t && t[tbLargChave(id)]; const w = c && Number(c[k]); return w >= TB_LARG_MIN ? Math.min(TB_LARG_MAX, Math.round(w)) : 0; }
+function tbLargGuarda(id, k, w) { const t = tbLeJ(TB_LARG_K, {}) || {}, c = tbLargChave(id); t[c] = Object.assign({}, t[c]); t[c][k] = Math.round(w); try { Store.set(TB_LARG_K, JSON.stringify(t)); } catch (e) {} }
+function tbLargSt(w) { return w ? ' style="width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px"' : ''; }
+function tbLargCelulas(th) { const tr = th.parentNode, i = Array.prototype.indexOf.call(tr.children, th), n = tr.children.length, t = th.closest('table');
+  return [th].concat(Array.from(t.querySelectorAll('tbody tr')).filter(r => r.children.length === n).map(r => r.children[i])); }
+function tbLargAplica(th, w) { tbLargCelulas(th).forEach(el => { el.style.width = el.style.minWidth = el.style.maxWidth = w + 'px'; el.classList.add('tb-cl'); }); }
+function tbLargMede(th) { /* o maior texto da coluna, sem limite de largura */
+  let m = 0; tbLargCelulas(th).forEach(el => { const c = el.cloneNode(true); c.removeAttribute('id'); c.classList.remove('tb-cl', 'tb-lg'); c.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;width:auto;min-width:0;max-width:none;white-space:nowrap'; c.setAttribute('aria-hidden', 'true');
+    c.querySelectorAll('.tb-rz').forEach(z => z.remove()); el.parentNode.appendChild(c); m = Math.max(m, c.scrollWidth); c.remove(); });
+  return Math.max(TB_LARG_MIN, Math.min(TB_LARG_MAX, Math.ceil(m) + 4)); }
+function tbLargAjusta(z) { const th = z.closest('th'); if (!th) return; const w = tbLargMede(th); tbLargAplica(th, w); tbLargGuarda(z.getAttribute('data-tb'), z.getAttribute('data-k'), w); }
+let tbRz = null;
+/* a coluna mudou de largura debaixo do dedo: o toque que o celular manda logo depois cairia no título e abriria o menu */
+function tbRzEngole() { S._tbEngole = true; clearTimeout(S._tbEngT); S._tbEngT = setTimeout(() => { S._tbEngole = false; }, 450); }
+document.addEventListener('pointerdown', e => {
+  const z = e.target.closest && e.target.closest('.tb-rz'); if (!z || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault(); e.stopPropagation(); const th = z.closest('th'); if (!th) return;
+  const agora = Date.now(), ch = z.getAttribute('data-tb') + '|' + z.getAttribute('data-k'), tq = S._tbRzToque; S._tbRzToque = null;
+  if (e.pointerType !== 'mouse' && tq && tq.ch === ch && agora - tq.t < 400) { tbLargAjusta(z); tbRzEngole(); return; } /* dois toques */
+  tbRz = { z: z, th: th, ch: ch, x: e.clientX, w0: th.getBoundingClientRect().width, mexeu: false, toque: e.pointerType !== 'mouse' };
+  z.classList.add('on'); try { z.setPointerCapture(e.pointerId); } catch (er) {}
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!tbRz) return; const dx = e.clientX - tbRz.x; if (!tbRz.mexeu && Math.abs(dx) < 3) return;
+  if (!tbRz.mexeu) { tbRz.mexeu = true; document.body.classList.add('tb-larg'); }
+  e.preventDefault(); tbLargAplica(tbRz.th, Math.max(TB_LARG_MIN, Math.min(TB_LARG_MAX, Math.round(tbRz.w0 + dx))));
+}, true);
+function tbRzSolta() {
+  const r = tbRz; if (!r) return; tbRz = null; r.z.classList.remove('on'); document.body.classList.remove('tb-larg');
+  if (r.mexeu) { tbLargGuarda(r.z.getAttribute('data-tb'), r.z.getAttribute('data-k'), r.th.getBoundingClientRect().width); tbRzEngole(); }
+  else if (r.toque) S._tbRzToque = { ch: r.ch, t: Date.now() };
+}
+document.addEventListener('pointerup', tbRzSolta, true);
+document.addEventListener('pointercancel', tbRzSolta, true);
+document.addEventListener('dblclick', e => { const z = e.target.closest && e.target.closest('.tb-rz'); if (!z) return; e.preventDefault(); e.stopPropagation(); tbLargAjusta(z); }, true);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.tb-rz')) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ---------- janela retrátil (escolha de opção) ---------- */
 /* o = { remover: true } → as opções podem sair da lista: segurar 1,5 s e arrastar até a lixeira que aparece ao lado (DD_RM[prefixo]) */
@@ -5079,7 +5306,7 @@ function lcGaveta() {
   const fn = LC_FORM[f.k]; return fn ? fn(f) : null;
 }
 const LC_FORM = {};
-const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + esc(okTxt) + '</button>';
+const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + esc(okTxt) + '</button>';
 
 /* ---------- saída ---------- */
 LC_FORM.saida = f => {
@@ -5095,7 +5322,7 @@ LC_FORM.saida = f => {
   if (venc && crit && !alSup()) c += lcAv('<b>Lote vencido de produto crítico.</b> Não sai, nem com motivo: só o Líder libera. Escreva por que precisa e toque em Pedir ao Líder.', 'cr') + lcBl('Por que precisa usar o lote vencido', lcIn('vencMot', f.vencMot));
   else if (venc) c += lcAv('Este lote venceu em ' + fmtD(lotSel.validade) + '. Para usar mesmo assim, diga o motivo.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + (crit ? '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, a saída do lote vencido deste produto crítico</label>' : '');
   c += lcMotivoBl('item:' + i.id) + '<div class="fm-g">' + lcBl('Data da saída', lcData('data', f.data)) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
-  return { ico: 'sai', sub: 'Saída · ' + S.user.nome, titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-sai-ok', 'Registrar saída') };
+  return { ico: 'sai', sub: 'Saída · ' + S.user.nome, titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-sai-ok', 'Registrar saída') };
 };
 function lcSaidaOk() {
   const f = S.fm, i = alItem(f.itemId); if (!i) return;
@@ -5193,7 +5420,7 @@ LC_FORM.abrir = f => {
   else if (venc && crit) c += lcAv('Este lote venceu em ' + fmtD(sel.validade) + '.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, abrir o frasco vencido deste produto crítico</label>';
   if (d) c += lcAv('Depois de aberto, este item vale ' + d + ' dia(s): o aviso aparece em ' + fmtD(addDias(f.data || hojeISO(), d)) + '.');
   c += '<div class="fm-g">' + lcBl('Data da abertura', lcData('data', f.data)) + lcBl('Para que foi aberto', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
-  return { ico: 'frasco', sub: 'Abrir frasco', titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-abrir-ok', 'Abrir frasco') };
+  return { ico: 'frasco', sub: 'Abrir frasco', titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-abrir-ok', 'Abrir frasco') };
 };
 function lcAbrirOk() {
   const f = S.fm, i = alItem(f.itemId); if (!i) return;
@@ -5217,7 +5444,7 @@ LC_FORM.fim = f => {
   const m = S.almMov.find(x => x.id === f.movId); if (!m) return null; const sobra = alSaldo(m.itemId);
   return { ico: 'frasco', sub: 'O frasco acabou', titulo: m.itemNome, corpo: lcMsg() + gvCampos([['Lote', m.lote || 'sem lote'], ['Aberto em', fmtD(m.data)]]) +
     lcAv('O consumo fica registrado na data de hoje. ' + (sobra > 0 ? 'Ainda há ' + alQ(sobra) + ' lacrado(s) no estoque.' : 'Não há mais frasco lacrado: o item vai aparecer para comprar.')) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button>' + (sobra > 0 ? '<button type="button" class="bt" data-act="lc-fim-ok" data-id="1">Acabou e abri outro</button>' : '') + '<button type="button" class="bt pr" data-act="lc-fim-ok">Marcar que acabou</button>' };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button>' + (sobra > 0 ? '<button type="button" class="bt" data-act="lc-fim-ok" data-id="1">Acabou e abri outro</button>' : '') + '<button type="button" class="bt pr" data-act="lc-fim-ok">Marcar que acabou</button>' };
 };
 function lcFimOk(abrirOutro) {
   const f = S.fm, m = S.almMov.find(x => x.id === f.movId); if (!m) return; if (!lcTravar()) return;
@@ -7547,11 +7774,13 @@ function agTabela() {
 function agTela(aba) {
   const p = agPend(), np = agPendLinhas().length, podeCfg = isSup(S.user);
   const ext = ''; /* v0.6.23: sem link para o EFClaudian (só na tela Início, pedido do Elias 20/11) */
-  const acoes = (np ? '<button type="button" class="bt" data-act="ag-pend">' + ic('lista') + 'Acompanhamento (' + np + ')</button>' : '') +
-    (agPode() && arNaoEnviadas().length ? '<button type="button" class="bt" data-act="co-env" data-mat="AGUA">' + ic('sai') + 'Enviar (' + arNaoEnviadas().length + ')</button>' : '') +
-    (agPode() ? '<button type="button" class="bt pr" data-act="ag-nova">' + ic('mais') + 'Nova coleta de água</button>' : '') +
+  /* v0.6.88 (ITENS 782, 790 e 791): nomes curtos (o inteiro no title) e o número na bolinha do canto, a mesma do sino */
+  const bdg = n => '<span class="cs-bdg">' + esc(n > 99 ? '99+' : n) + '</span>', nEnv = arNaoEnviadas().length;
+  const acoes = (np ? '<button type="button" class="bt ic-so" data-act="ag-pend" title="Acompanhamento (' + esc(np) + ')" aria-label="Acompanhamento (' + esc(np) + ')">' + ic('lista') + bdg(np) + '</button>' : '') +
+    (agPode() && nEnv ? '<button type="button" class="bt" data-act="co-env" data-mat="AGUA" title="Enviar (' + esc(nEnv) + ')" aria-label="Enviar (' + esc(nEnv) + ')">' + ic('sai') + 'Enviar' + bdg(nEnv) + '</button>' : '') +
+    (agPode() ? '<button type="button" class="bt pr" data-act="ag-nova" title="Nova coleta de água">' + ic('mais') + 'Nova</button>' : '') +
     (podeCfg ? '<button type="button" class="bt ic-so" data-act="agr-abre" title="Relatório de água por local" aria-label="Relatório de água por local">' + ic('impressora') + '</button>' : '') +
-    (podeCfg ? '<button type="button" class="bt ic-so" data-act="ag-cfg" title="Prazos da água" aria-label="Prazos da água">' + ic('eng') + '</button>' : '') + ext;
+    (podeCfg ? '<button type="button" class="bt ic-so" data-act="ag-cfg" title="Prazos da água" aria-label="Prazos da água">' + ic('relogio') + '</button>' : '') + ext;
   const h = cabecalho({ titulo: aba.nome, abaNome: aba.nome, meta: agMeta(p), acoes: acoes });
   if (!S.agCarregado && !DEMO) return h + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Carregando as coletas de água…</b></div></section>';
   if (!S.bebs.length && !S.caixas.length && !S.aguacol.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhum ponto de água cadastrado.</b><span>Bebedouros e caixas d’água são cadastrados em Inspeções › Cloro e em Documentos › Caixas d’água.</span></div></section>';
@@ -7767,7 +7996,7 @@ async function agRecOk() {
   catch (e) { lcErro(svErro(e)); }
 }
 LC_FORM.agCanc = f => { const c = S.aguacol.find(x => x.id === f.id); if (!c) return null;
-  return { ico: 'lixo', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Cancelar a coleta de água', corpo: lcMsg() + lcAv('Ela sai das contagens, mas fica guardada como cancelada, com o motivo.', 'cr') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: lcPe('ag-canc-ok', 'Cancelar a coleta') }; };
+  return { ico: 'lixo', sub: c.pontoNome + ' · coleta de ' + fmtD(c.data), titulo: 'Cancelar a coleta de água', corpo: lcMsg() + lcAv('Ela sai das contagens, mas fica guardada como cancelada, com o motivo.', 'cr') + agBl('Motivo', lcTx('motivo', f.motivo, 'obrigatório')), rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button>' + sgBotao('ag-canc-ok', 'Segure para cancelar', 'Cancelada', 'Cancelar a coleta') }; }; /* v0.6.88 (ITEM 796): segurar para confirmar */
 async function agCancOk() {
   const f = S.fm, c = f && S.aguacol.find(x => x.id === f.id); if (!c || !isSup(S.user)) return;
   const m = String(f.motivo || '').trim(); if (m.length < 5) return lcErro('Escreva o motivo (pelo menos 5 letras).');
@@ -8534,7 +8763,7 @@ function ccTela(t) {
   if (v === 'pontos') return ccPontos(t);
   if (v === 'etiquetas') return etCadTela(t, ddHTML('cc:vista', v, CC_VISTAS));
   const um = CC_UM[v], l = { talhoes: ccTalhoes, analises: ccAnalises, labs: ccLabs, tipos: ccTipos, fazendas: ccFazendas }[v](), at = l.filter(ccAtivo).length;
-  const acoes = ddHTML('cc:vista', v, CC_VISTAS) + (ccPode() ? '<button type="button" class="bt pr" data-act="cc-novo">' + ic('mais') + esc(um[0]) + '</button>' : '');
+  const acoes = ddHTML('cc:vista', v, CC_VISTAS) + (ccPode() ? '<button type="button" class="bt pr" data-act="cc-novo" title="' + esc(um[0]) + '">' + ic('mais') + esc(v === 'talhoes' ? 'Novo' : um[0]) + '</button>' : '');
   const h = cabecalho({ titulo: t.nome, abaNome: t.nome, meta: ['<span>' + at + ' ' + (at === 1 ? um[1] + ' ativ' + (um[3] || 'o') : um[2] + ' ativ' + (um[3] || 'o') + 's') + '</span>'], acoes: acoes });
   const base = { id: 'cc-' + v, titulo: CC_VISTAS.find(x => x[0] === v)[1], unidade: um[2], unidade1: um[1], linhas: l, aoClicar: id => ccAbre(v, id), vazio: 'Nada cadastrado com este filtro.',
     antesIcones: ccPode() && v === 'analises' ? ccIcBt('cc-reaj', 'ajuste', 'Reajustar preços') : '' };
@@ -11373,7 +11602,7 @@ function ktGavLab(nome) {
   const st = !ktTemEnd(i) && !rot ? 'end' : kit.some(x => ktPapel(x) === 'doc') ? 'ok' : 'rot';
   return { ico: 'predio', sub: 'Coletas › Envio › Laboratórios', titulo: nome, pill: alPill(KT_ST[st][0], KT_ST[st][1]),
     cabAcoes: sup ? '<button type="button" class="bt ic-so" data-act="kt-end" title="Endereço do laboratório" aria-label="Editar o endereço">' + ic('lapis') + '</button>' : '', corpo: c,
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Fechar</button><span class="au-pesp"></span>' + (sup && (!rot || ktDocsDoLab(nome).length < KT_DOCS_MAX) ? '<button type="button" class="bt pr" data-act="kt-anexar">' + ic('mais') + 'Anexar papel</button>' : '') };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Fechar</button><span class="au-pesp"></span>' + (sup && (!rot || ktDocsDoLab(nome).length < KT_DOCS_MAX) ? '<button type="button" class="bt pr" data-act="kt-anexar">' + ic('mais') + 'Anexar papel</button>' : '') };
 }
 async function ktTira(id) {
   if (!ktPodeCad()) return; const x = S.ktKit.find(y => y.id === id); if (!x) return;
@@ -13335,7 +13564,7 @@ LC_FORM.auNc = f => {
     auListaBl(f, 'coresp', 'crTxt', 'Corresponsáveis', 'au-dl-pes', 'nome de quem também responde', 6) + auDl('au-dl-pes', auPessoas()) +
     '<div class="fm-g cl-fm2">' + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + lcBl('Sugestão', lcIn('sug', f.sug, ' placeholder="opcional · o que fazer"')) + '</div>';
   return { ico: 'lista', sub: r.numero + ' · ' + (f.id ? 'corrigindo' : 'data, hora e o seu nome entram sozinhos'), titulo: (f.id ? 'Corrigir a ' : 'Registrar a ') + auNum(f.n), corpo: c,
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><span class="au-pesp"></span>' + (f.id ? '' : '<button type="button" class="bt" data-act="au-nc-ok" data-prox="1">Salvar e próxima</button>') + '<button type="button" class="bt pr au-pr0" data-act="au-nc-ok">Salvar</button>' };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><span class="au-pesp"></span>' + (f.id ? '' : '<button type="button" class="bt" data-act="au-nc-ok" data-prox="1">Salvar e próxima</button>') + '<button type="button" class="bt pr au-pr0" data-act="au-nc-ok">Salvar</button>' };
 };
 DD_AO.auf = (k, v) => { if (!S.fm) return; S.fm[k] = v; S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); };
 document.addEventListener('change', async e => {
@@ -13623,7 +13852,7 @@ function auaEdHTML(r, n) {
   const v = S.auAp.ed.v, campo = (k, rot) => '<label class="au-ac"><span class="fm-r">' + esc(rot) + '</span>' + (k === 'nc' || k === 'enc' ? '<textarea class="fm-i" rows="2" data-aued="' + k + '">' + esc(v[k]) + '</textarea>' : '<input class="fm-i" data-aued="' + k + '" value="' + esc(v[k]) + '" autocomplete="off"' + (k === 'resp' ? ' list="aua-dl-pes"' : '') + '>') + '</label>';
   return '<div class="au-api au-aed"><div class="au-apn0">' + esc(auNum(n.n)) + ' · corrigindo · cada mudança fica no histórico</div><div class="au-aedg">' + AUA_ED.map(x => campo(x[0], x[1])).join('') + '</div>' + auDl('aua-dl-pes', auPessoas()) +
     '<p class="gv-h">Segunda pontuação GUT <small>(opcional · a primeira não muda)</small></p>' + auGutBl(S.auAp.ed.gut, 'aua-gut', '', true) +
-    '<div class="ap-pe"><button type="button" class="bt" data-act="aua-ed">Cancelar</button><button type="button" class="bt pr" data-act="aua-salvar">Salvar correções</button></div></div>';
+    '<div class="ap-pe"><button type="button" class="bt" data-act="aua-ed">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="aua-salvar">Salvar correções</button></div></div>';
 }
 DD_AO.aua = (k, v) => { if (k === 'p' && S.auAp) { S.auAp.p = v; S.auAp.i = 0; S.auAp.foto = 0; S.auAp.ed = null; auAprDesenha(); } };
 function auaEdFecha() { if (!S.auAp) return; S.auAp.ed = null; if (csTemCamada('auaed')) csCamadaSaiu('auaed'); auAprDesenha(); }
@@ -13862,13 +14091,13 @@ LC_FORM.anPl = f => {
   return { ico: 'lista', sub: I.sub + ' · só ' + I.resp.nome + ' escreve', titulo: I.titulo, corpo: c, rodape: anPe(I) };
 };
 const anPodeEficAgora = I => I.podeEfic && !anFalta(I).length && anAtivas((I.doc || {}).acoes).every(a => a.st === 'feita') && !(I.doc && I.doc.efic && I.doc.efic.res === 'eficaz');
-const anPe = I => '<button type="button" class="bt" data-act="gv-fecha">Cancelar</button><span class="au-pesp"></span>' + (I && anPodeEficAgora(I) ? '<button type="button" class="bt" data-act="an-efic">Eficácia</button>' : '') + '<button type="button" class="bt ic-so" data-act="an-imp" title="Imprimir a análise" aria-label="Imprimir a análise">' + ic('impressora') + '</button><button type="button" class="bt pr au-pr0" data-act="an-salvar">Salvar</button>';
+const anPe = I => '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><span class="au-pesp"></span>' + (I && anPodeEficAgora(I) ? '<button type="button" class="bt" data-act="an-efic">Eficácia</button>' : '') + '<button type="button" class="bt ic-so" data-act="an-imp" title="Imprimir a análise" aria-label="Imprimir a análise">' + ic('impressora') + '</button><button type="button" class="bt pr au-pr0" data-act="an-salvar">Salvar</button>';
 function anAcCard(I, a, ed) {
   const s = anAcSt(a), t = AN_AC_ST[s], fora = a.st !== 'cancelada' && a.quando && I.r && I.r.prazo && a.quando > I.r.prazo;
   return '<div class="an-ac st-' + s + '"><div class="an-act"><b>' + esc(a.oque) + '</b><span class="pill ' + t[1] + '">' + esc(t[0]) + '</span></div><div class="an-ack">' +
     [['Quem', a.quemNome], ['Quando', fmtD(a.quando) + (fora ? ' · depois do prazo da RNC' : '')], ['Onde', a.onde], ['Por quê', a.porque], ['Como', a.como], ['Quanto', a.quanto]].filter(x => x[1]).map(x => '<span' + (x[0] === 'Quando' && fora ? ' class="cr"' : '') + '><i>' + x[0] + '</i>' + esc(x[1]) + '</span>').join('') + '</div>' +
     (a.st === 'feita' ? '<p class="an-acn">Feita em ' + esc(fmtD(a.feitaEm)) + ' · ' + esc(a.feitaPor || '') + (a.feitaTxt ? ': ' + esc(a.feitaTxt) : '') + '</p>' : '') + (a.st === 'cancelada' ? '<p class="an-acn">Cancelada · ' + esc(a.cancPor || '') + ': ' + esc(a.cancMotivo || '') + '</p>' : '') +
-    (ed && (s === 'aberta' || s === 'atrasada') ? '<div class="ap-pe an-acb"><button type="button" class="bt" data-act="an-ac-ed" data-id="' + esc(a.id) + '">Editar</button><button type="button" class="bt" data-act="an-ac-canc" data-id="' + esc(a.id) + '">Cancelar</button><button type="button" class="bt pr" data-act="an-ac-feita" data-id="' + esc(a.id) + '">Concluir</button></div>' : '') + '</div>';
+    (ed && (s === 'aberta' || s === 'atrasada') ? '<div class="ap-pe an-acb"><button type="button" class="bt" data-act="an-ac-ed" data-id="' + esc(a.id) + '">Editar</button><button type="button" class="bt" data-act="an-ac-canc" data-id="' + esc(a.id) + '">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="an-ac-feita" data-id="' + esc(a.id) + '">Concluir</button></div>' : '') + '</div>';
 }
 function anAcoesHTML(I, ed) { const l = ((I.doc || {}).acoes || []);
   return (l.length ? l.map(a => anAcCard(I, a, ed)).join('') : '<small class="cl-nt">Nenhuma ação ainda.</small>') + (ed ? '<button type="button" class="au-add an-add" data-act="an-ac-nova">' + ic('mais') + 'Nova ação</button>' : ''); }
@@ -15235,8 +15464,8 @@ function pgPlanosHTML() {
 const pgLegenda = () => '<span class="pg-lg"><button type="button" class="pg-i" aria-label="Legenda das cores das áreas">' + ic('excl') + '</button><span class="pg-leg" role="tooltip"><span><i class="pg-ar c"></i>coletada</span><span><i class="pg-ar p"></i>programada</span><span><i class="pg-ar x"></i>programada e atrasada</span><span><i class="pg-ar f"></i>falta</span></span></span>';
 function pgAcoes() {
   const pode = coPode(), np = pgPendentes().length, semCad = !pgTalhoes().length || !pgAnalises().length;
-  return (pode && !semCad ? '<button type="button" class="bt" data-act="pg-av">' + ic('mais') + 'Coleta avulsa</button>' + (np ? '<button type="button" class="bt pr" data-act="pg-cd">' + ic('ok') + 'Coletado</button>' : '') : '') +
-    (ppSup() && !semCad ? '<button type="button" class="bt" data-act="pp-novo">' + ic('mais') + 'Novo plano</button>' : '') +
+  return (pode && !semCad ? '<button type="button" class="bt" data-act="pg-av" title="Coleta avulsa">' + ic('mais') + 'Avulsa</button>' + (np ? '<button type="button" class="bt pr" data-act="pg-cd">' + ic('ok') + 'Coletado</button>' : '') : '') +
+    (ppSup() && !semCad ? '<button type="button" class="bt" data-act="pp-novo" title="Novo plano">' + ic('mais') + 'Plano</button>' : '') +
     '';
 }
 function pgAbre(id) {
@@ -18523,13 +18752,13 @@ function rsTela() {
   const msg = '<p class="en-msg' + (e.msg && e.msg[1] ? ' ok' : '') + '" id="rs-msg" role="status">' + esc(e.msg ? e.msg[0] : '') + '</p>';
   let c = '';
   const trava = rsTrava();
-  const senha = (acao, rot, dica) => '<p class="ini-vz">' + esc(dica) + '</p><label class="cp">Sua senha de login<span class="en-sen"><input type="password" id="rs-senha" autocomplete="current-password" maxlength="128"' + (trava ? ' disabled' : '') + '><button type="button" class="bt ic-so" data-act="rs-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label><div class="bk-bts"><button type="button" class="bt pr" data-act="' + esc(acao) + '"' + (trava ? ' disabled' : '') + '>' + esc(rot) + '</button><button type="button" class="bt" data-act="rs-fecha">Cancelar</button></div>' + msg;
+  const senha = (acao, rot, dica) => '<p class="ini-vz">' + esc(dica) + '</p><label class="cp">Sua senha de login<span class="en-sen"><input type="password" id="rs-senha" autocomplete="current-password" maxlength="128"' + (trava ? ' disabled' : '') + '><button type="button" class="bt ic-so" data-act="rs-ver" aria-label="Mostrar a senha">' + ic('olho') + '</button></span></label><div class="bk-bts"><button type="button" class="bt pr" data-act="' + esc(acao) + '"' + (trava ? ' disabled' : '') + '>' + esc(rot) + '</button><button type="button" class="bt" data-act="rs-fecha">' + ic('x') + 'Cancelar</button></div>' + msg;
   if (et === 'fechado') c = '<p class="ini-vz">Põe de volta os registros de um arquivo de backup (do EFCwork ou do EFClaudian). Só acrescenta o que está faltando: o que já existe no app não é alterado. Pede a sua senha para abrir e de novo antes de gravar.</p>' +
     (e.desfeito ? '<p class="en-msg ok">Restauração desfeita: ' + rsN(e.desfeito.ok) + ' registros apagados' + (e.desfeito.sobrou ? ', ' + rsN(e.desfeito.sobrou) + ' não puderam ser apagados.' : '.') + '</p>' : '') +
     '<div class="bk-bts"><button type="button" class="bt" data-act="rs-abrir">' + ic('cadeado') + 'Abrir a restauração</button></div>' + (trava ? '<p class="en-msg">Senha errada demais. Tente de novo em ' + Math.ceil(trava / 60000) + ' min.</p>' : '');
   else if (et === 'senha1') c = senha('rs-senha1', 'Continuar', 'Confirme que é você para abrir a restauração.');
   else if (et === 'arquivo') c = '<p class="ini-vz">Escolha o arquivo .json do backup. Nada é gravado ainda: primeiro você vê a prévia.</p>' + (e.erro ? '<p class="en-msg">' + esc(e.erro) + '</p>' : '') +
-    '<input type="file" id="rs-arq" accept=".json,application/json" class="rs-in" tabindex="-1" aria-hidden="true"><div class="bk-bts"><button type="button" class="bt pr" data-act="rs-escolher">' + ic('sai') + 'Escolher o arquivo</button><button type="button" class="bt" data-act="rs-fecha">Fechar</button></div>';
+    '<input type="file" id="rs-arq" accept=".json,application/json" class="rs-in" tabindex="-1" aria-hidden="true"><div class="bk-bts"><button type="button" class="bt pr" data-act="rs-escolher">' + ic('sai') + 'Escolher o arquivo</button><button type="button" class="bt" data-act="rs-fecha">' + ic('x') + 'Fechar</button></div>';
   else if (et === 'lendo' || et === 'gravando' || et === 'desfazendo') c = '<p class="ini-vz" id="rs-prog-t" role="status">' + esc(e.prog || '') + '</p><div class="rs-barra" aria-hidden="true"><i id="rs-barra" style="transform:scaleX(' + (e.pct || 0) + ')"></i></div><p class="ini-vz">' + (et === 'gravando' ? 'Não feche esta tela até terminar.' : '') + '</p>';
   else if (et === 'previa' && RS_ARQ) {
     const v = RS_ARQ.v, tot = rsTotalSel(), conf = rsConfSel();
@@ -18763,9 +18992,14 @@ function fzDepois() {
   /* traço da aba */
   const bar = $('.cs-abas'), on = bar && bar.querySelector('a.on');
   if (bar && on) { bar.classList.add('fz-abas'); const l = document.createElement('span'); l.className = 't-abas-linha fz-linha'; l.setAttribute('aria-hidden', 'true'); bar.appendChild(l);
-    const de = S._fzLinha && S._fzLinha.area === ar.id && mudou ? S._fzLinha : null;
+    let de = S._fzLinha && S._fzLinha.area === ar.id && mudou ? S._fzLinha : null, resta = 0;
+    /* v0.6.88 (ITEM 773): a peça da aba aberta escorrega da aba anterior até a nova; se a tela se redesenha no meio do caminho
+       (dados chegando), ela continua de onde estava, sem pular nem recomeçar */
+    const DUR = Mov.ms('--tabs-dur', 250), mv = S._fzAbaMv, ag = performance.now();
+    if (de) S._fzAbaMv = { chave: chave, de: de, t: ag };
+    else if (mv && mv.chave === chave && ag - mv.t < DUR) { const f = (ag - mv.t) / DUR, k = 1 - Math.pow(1 - f, 3); de = { x: mv.de.x + (on.offsetLeft - mv.de.x) * k, w: mv.de.w + (on.offsetWidth - mv.de.w) * k }; resta = DUR - (ag - mv.t); }
     l.style.transition = 'none'; l.style.width = (de ? de.w : on.offsetWidth) + 'px'; l.style.transform = 'translateX(' + (de ? de.x : on.offsetLeft) + 'px)';
-    if (de && fzMov()) { void l.offsetWidth; l.style.transition = ''; l.style.width = on.offsetWidth + 'px'; l.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+    if (de && fzMov()) { void l.offsetWidth; l.style.transition = resta ? 'transform ' + Math.round(resta) + 'ms var(--tabs-ease),width ' + Math.round(resta) + 'ms var(--tabs-ease)' : ''; l.style.width = on.offsetWidth + 'px'; l.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
     S._fzLinha = { area: ar.id, x: on.offsetLeft, w: on.offsetWidth };
   } else S._fzLinha = null;
   if (!mudou || !fzMov()) return;
@@ -19009,6 +19243,152 @@ csTrocaTema = function (t) { fzTemaOrig(t); const b = $('[data-act="cs-tema"]');
   const mnSoltoOrig = typeof tbMenuFechaSolto === 'function' ? tbMenuFechaSolto : null;
   if (mnSoltoOrig) tbMenuFechaSolto = function () { const m = on(12) && document.querySelector('.tb-mn'); if (m) moFantasma(m, 'mo-f-mn', 150, true); return mnSoltoOrig.apply(this, arguments); };
 
+})();
+
+/* ===== relevo.js ===== */
+/* EFCwork · relevo.js — v0.6.88, varredura "sem cara de IA" aprovada pelo Elias em 06/12/2026 (ITENS 768 a 796).
+   Aqui ficam os movimentos e o topo da página: o topo com o total inteiro e a janelinha dos números (ITEM 792),
+   o destaque que escorrega nas listas de escolha (ITENS 775/787) e o segurar para confirmar com as ondinhas (ITEM 796).
+   Os estilos estão em relevo.css. Tudo para com "movimento reduzido". Prefixos: tp-, dd-hl, sg-. */
+
+/* ---------- ITEM 792 · topo: só o total inteiro (sem centavos) e a setinha que abre a janelinha com cada número ---------- */
+S._tpAberto = '';
+function tpInteiro(t) { const m = String(t).match(/R\$\s*([\d.]+)(,\d+)?/); return m ? 'R$ ' + m[1] : t; }
+function tpLinhas(meta) {
+  return Array.from(meta.children).filter(x => !x.classList.contains('tp-tot') && !x.classList.contains('tp-seta') && !x.classList.contains('tp-pn')).map(x => {
+    const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : '', tot = /R\$/.test(t);
+    const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
+    return { rot: tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t, val: tot ? t.replace(/\s*·?\s*(no total|total filtrado).*$/, '') : k ? k[1] : '', c: c, tot: tot };
+  }).filter(l => l.rot);
+}
+function tpResume() {
+  $$('.cs-ct .cs-meta').forEach(m => {
+    if (m.classList.contains('tp-res')) return;
+    const tot = Array.from(m.children).find(x => /R\$/.test(x.textContent || '')); if (!tot) return;
+    const ls = tpLinhas(m); if (!ls.length) return;
+    const chave = S.rota.area + '/' + (S.rota.aba || '');
+    m.classList.add('tp-res');
+    const s = document.createElement('span'); s.className = 'tp-tot num'; s.textContent = tpInteiro(tot.textContent); s.title = tot.textContent.replace(/\s+/g, ' ').trim(); m.insertBefore(s, m.firstChild);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-seta'; b.setAttribute('data-act', 'tp-seta'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'Ver os números'); b.title = 'Ver os números';
+    b.innerHTML = ic('seta') + (ls.some(l => l.c === 'cr') ? '<i aria-hidden="true"></i>' : ''); s.after(b);
+    if (S._tpAberto === chave) tpAbre(m, false);
+  });
+}
+function tpAbre(m, anima) {
+  const b = m.querySelector('.tp-seta'); if (!b || m.querySelector('.tp-pn')) return;
+  const ls = tpLinhas(m), outros = ls.filter(l => !l.tot), tots = ls.filter(l => l.tot);
+  const pn = document.createElement('div'); pn.className = 'tp-pn'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Números da página');
+  if (anima === false) pn.style.animation = 'none';
+  pn.innerHTML = outros.concat(tots).map((l, i) => '<div class="' + l.c + (l.tot && i > 0 ? ' tp-tt' : '') + '"><span>' + esc(l.rot) + '</span><b class="num">' + esc(l.val) + '</b></div>').join('');
+  m.appendChild(pn); b.setAttribute('aria-expanded', 'true');
+  S._tpAberto = S.rota.area + '/' + (S.rota.aba || '');
+  if (!S.camadas.some(c => c.nome === 'topo')) csCamadaAbre('topo', tpFechaSo);
+}
+function tpFechaSo() {
+  S._tpAberto = ''; $$('.tp-pn').forEach(p => p.remove()); $$('.tp-seta').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  const el = S._tpRepassa; S._tpRepassa = null; if (el) requestAnimationFrame(() => { if (el.isConnected) el.click(); }); /* o toque fora que era num botão segue depois */
+}
+function tpFecha() { if (S.camadas.length && S.camadas[S.camadas.length - 1].nome === 'topo') csVolta(); else tpFechaSo(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act="tp-seta"]');
+  if (b) { e.preventDefault(); e.stopPropagation(); const m = b.closest('.cs-meta'); if (m.querySelector('.tp-pn')) tpFecha(); else tpAbre(m, true); return; }
+  if (!S._tpAberto || (e.target.closest && e.target.closest('.tp-pn'))) return;
+  /* tocou fora: fecha a janelinha (uma camada) e, se foi num botão ou link, ele roda logo depois, como no menu da coluna */
+  const alvo = e.target.closest && e.target.closest('button,a[href],[data-act],input,select,textarea,label');
+  if (alvo) { e.preventDefault(); e.stopImmediatePropagation(); S._tpRepassa = alvo; }
+  tpFecha();
+}, true);
+window.addEventListener('hashchange', () => { if (S._tpAberto) { S._tpAberto = ''; S._tpRepassa = null; S.camadas = S.camadas.filter(c => c.nome !== 'topo'); } });
+
+/* ---------- ITENS 775/787 · lista de escolha: o destaque é um quadradinho com relevo que escorrega de um item para o outro ---------- */
+/* o destaque é o ::before da própria lista (nenhum elemento a mais dentro dela: a contagem dos itens não muda) */
+function ddHl(li) {
+  const ul = li && li.closest('.dd-l'); if (!ul || ul.classList.contains('dd-fant') || li.classList.contains('dd-dica')) return;
+  const novo = !ul.classList.contains('dd-hl'); if (novo) ul.classList.add('dd-hl0');
+  ul.style.setProperty('--hl-y', li.offsetTop + 'px'); ul.style.setProperty('--hl-h', li.offsetHeight + 'px'); ul.classList.add('dd-hl');
+  if (novo) { void ul.offsetWidth; ul.classList.remove('dd-hl0'); }
+}
+document.addEventListener('pointerover', e => { const li = e.target.closest && e.target.closest('.dd-l li'); if (li) ddHl(li); });
+document.addEventListener('focusin', e => { const li = e.target.closest && e.target.closest('.dd-l li'); if (li) ddHl(li); });
+
+/* ---------- ITEM 796 · segurar para confirmar (o que não se desfaz) ----------
+   Como no vídeo 2 do Elias: ao apertar o botão afunda; a cor enche da esquerda em 1 s com a PONTA ONDULADA QUE MEXE
+   (ondinhas crescendo), o texto troca de cor por cima da parte cheia e a sombra cresce; ao completar, um anel claro se abre
+   e some, o botão sobe e fica um pouco maior e o texto troca com desfoque. Soltou antes: a cor volta e nada acontece.
+   Uso: sgBotao(ação, 'Segure para cancelar', 'Cancelada', 'Cancelar a coleta'). Teclado: segurar Espaço ou Enter. */
+const SG_MS = 1000;
+const sgTx = txt => '<span class="sg-tx">' + esc(txt) + '</span>';
+function sgBotao(act, txt, feito, titulo) {
+  return '<button type="button" class="bt sg" data-act="' + esc(act) + '" data-sg-feito="' + esc(feito) + '" title="' + esc(titulo || txt) + '" aria-label="' + esc((titulo ? titulo + ': ' : '') + txt.toLowerCase()) + '">' + sgTx(txt) +
+    '<span class="sg-cor" aria-hidden="true">' + sgTx(txt) + '</span></button>';
+}
+let sgAt = null;
+function sgOnda(b, p, t) { /* a borda da cor: uma onda que corre de cima para baixo e cresce enquanto enche */
+  const o = b.querySelector('.sg-cor'); if (!o) return; const W = b.offsetWidth + 2, H = b.offsetHeight + 2;
+  const Amax = Math.max(3, H * .14), A = Amax * Math.min(1, p * 3.5) * (1 - .45 * p), lam = H * 1.15, fase = t / 1000 * Math.PI * 2 * 1.8;
+  const base = p * (W + 2 * Amax) - Amax, pts = ['0px 0px'];
+  for (let y = 0; y <= H; y += 2) pts.push((base + A * Math.sin(y / lam * Math.PI * 2 - fase)).toFixed(1) + 'px ' + y + 'px');
+  pts.push('0px ' + H + 'px'); o.style.clipPath = 'polygon(' + pts.join(',') + ')';
+  b.style.setProperty('--p', p.toFixed(3));
+}
+function sgComeca(b) {
+  if (sgAt || b.classList.contains('sg-ok') || b.disabled) return;
+  const lento = !Mov.reduzido(); b.classList.add('sg-aperta');
+  const at = sgAt = { b: b, t0: performance.now(), p: 0, raf: 0 };
+  const passo = agora => {
+    if (sgAt !== at) return; at.p = Math.min(1, (agora - at.t0) / SG_MS); sgOnda(b, at.p, agora);
+    if (at.p < 1) at.raf = requestAnimationFrame(passo); else { sgAt = null; sgConfirma(b, lento); }
+  };
+  at.raf = requestAnimationFrame(passo);
+}
+function sgSolta() {
+  const at = sgAt; if (!at) return; sgAt = null; cancelAnimationFrame(at.raf); const b = at.b; b.classList.remove('sg-aperta');
+  if (Mov.reduzido()) { sgOnda(b, 0, 0); return; }
+  const p0 = at.p, t0 = performance.now(), volta = agora => { const k = Math.min(1, (agora - t0) / 250), p = p0 * (1 - k) * (1 - k); sgOnda(b, p, agora); if (k < 1 && !sgAt) requestAnimationFrame(volta); };
+  requestAnimationFrame(volta);
+}
+function sgConfirma(b, anima) {
+  b.classList.remove('sg-aperta'); b.classList.add('sg-ok'); b.style.setProperty('--p', 1);
+  const fim = () => { b.dataset.sgArmado = '1'; b.click(); delete b.dataset.sgArmado;
+    /* deu erro (ex.: faltou o motivo) e o botão continua na tela: volta ao começo */
+    setTimeout(() => { if (b.isConnected && document.querySelector('#gv .fm-msg:not(:empty)')) sgVolta(b); }, 60); };
+  if (!anima) { b.querySelector('.sg-tx').textContent = b.getAttribute('data-sg-feito'); fim(); return; }
+  b.querySelectorAll('.sg-tx').forEach(x => x.classList.add('sg-borra'));
+  setTimeout(() => {
+    if (!b.isConnected) return; const novo = '<span class="sg-tx sg-borra">' + ic('ok') + esc(b.getAttribute('data-sg-feito')) + '</span>';
+    const o = b.querySelector('.sg-cor'), tx = b.querySelector(':scope>.sg-tx');
+    if (tx) tx.outerHTML = novo; /* o de baixo troca também (fica escondido pela cor): o botão não muda de tamanho */
+    if (o) o.innerHTML = novo;
+    void b.offsetWidth; b.querySelectorAll('.sg-tx').forEach(n => n.classList.remove('sg-borra'));
+    setTimeout(fim, 250);
+  }, 150);
+}
+function sgVolta(b) {
+  const txt = b.getAttribute('data-sg-txt'); b.classList.remove('sg-ok', 'sg-aperta');
+  b.querySelectorAll('.sg-tx').forEach(x => { x.textContent = txt; x.classList.remove('sg-borra'); }); sgOnda(b, 0, 0);
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('.bt.sg'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!b.getAttribute('data-sg-txt')) b.setAttribute('data-sg-txt', (b.querySelector('.sg-tx') || b).textContent.trim());
+  e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) {} sgComeca(b);
+}, true);
+document.addEventListener('pointerup', sgSolta, true);
+document.addEventListener('pointercancel', sgSolta, true);
+document.addEventListener('keydown', e => {
+  if ((e.key !== ' ' && e.key !== 'Enter') || !e.target.classList || !e.target.classList.contains('sg')) return;
+  e.preventDefault(); if (e.repeat) return; const b = e.target; if (!b.getAttribute('data-sg-txt')) b.setAttribute('data-sg-txt', (b.querySelector('.sg-tx') || b).textContent.trim()); sgComeca(b);
+}, true);
+document.addEventListener('keyup', e => { if ((e.key === ' ' || e.key === 'Enter') && sgAt && sgAt.b === e.target) sgSolta(); }, true);
+/* um toque ou clique sem segurar não faz nada (só quando a cor encheu) */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.bt.sg'); if (b && b.dataset.sgArmado !== '1') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+/* ---------- depois de cada desenho da tela ---------- */
+(function () {
+  const renderOrig = render;
+  render = function () {
+    renderOrig.apply(this, arguments);
+    try { tpResume(); } catch (e) { console.error(e); }
+  };
 })();
 
 /* ===== versao.js ===== */

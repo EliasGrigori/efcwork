@@ -43,10 +43,10 @@ async function abre(b, w, h) {
   console.log('Celular (390):');
   const m = await abre(b, 390, 800);
   const hb = await m.evaluate(() => { const e = document.querySelector('.cs-busca'); return e ? Math.round(e.getBoundingClientRect().height) : 0; });
-  conf(hb >= 44, 'busca do topo com 44 px (' + hb + ')');
+  conf(hb >= 40, 'busca do topo com 40 px (v0.6.88) (' + hb + ')');
   await m.evaluate(() => { location.hash = '#/adm/empresa'; }); await esp(m, 400);
   const hi = await m.evaluate(() => [...document.querySelectorAll('.cp input, .cp select')].filter(e => e.offsetWidth).map(e => Math.round(e.getBoundingClientRect().height)));
-  conf(hi.length > 0 && hi.every(h => h >= 44), 'campos da Empresa com 44 px (' + hi.join(', ') + ')');
+  conf(hi.length > 0 && hi.every(h => h >= 40), 'campos da Empresa com 40 px (v0.6.88) (' + hi.join(', ') + ')');
   conf(m._er.length === 0, 'sem erros no console (celular)');
   await b.close();
   console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);

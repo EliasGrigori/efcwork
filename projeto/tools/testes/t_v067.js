@@ -168,7 +168,7 @@ const fechaTudo = async p => { for (let i = 0; i < 4; i++) { if (await p.$('[dat
   for (const v of [2]) {
     await m.evaluate(() => { S._pjMes = ''; }); await m.click('.ag-box[data-id="pc1"] .ag-bq'); await esp(m, 500);
     const r = await m.evaluate(() => ({ s: document.documentElement.scrollWidth <= innerWidth, h: [...document.querySelectorAll('#gv .pj-ac .bt')].map(x => Math.round(x.getBoundingClientRect().height)) }));
-    conf(r.s && r.h.every(h => h >= 44), 'calendário no celular: sem rolar para o lado, botões 44 px');
+    conf(r.s && r.h.every(h => h >= 40), 'calendário no celular: sem rolar para o lado, botões 40 px (v0.6.88, ITEM 790)');
     await m.screenshot({ path: path.join(TELAS, 'v067-cel-cal.png') });
     await fechaTudo(m);
   }

@@ -62,7 +62,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb tbody tr
 
   let p = await abre(b, 1366, 820);
   console.log('— a tela: lista retrátil escolhe o cadastro');
-  conf(await p.evaluate(() => !!document.querySelector('.cs-ph [data-dd="cc:vista"]') && /Novo talhão/.test(document.querySelector('.cs-ph').textContent)), 'no alto: a lista retrátil (Talhões) e "Novo talhão"');
+  conf(await p.evaluate(() => !!document.querySelector('.cs-ph [data-dd="cc:vista"]') && !!document.querySelector('.cs-ph [data-act="cc-novo"][title="Novo talhão"]')), 'no alto: a lista retrátil (Talhões) e "Novo" (v0.6.88: "Novo talhão" no title)');
   conf((await linhas(p)).join(',') === 'JD03FOR25,JG01ACE23,RU09TAI21,RU11TAI24,RU12TAI24,RU13TAI24', 'ITEM 240: desativado junto dos ativos, na ordem do código: ' + (await linhas(p)).join(','));
   conf(await p.evaluate(() => !document.querySelector('.tb tr.tb-gr')), 'ITEM 240: sem a faixa Ativos/Desativados');
   conf(await p.evaluate(() => /5 talhões ativos/.test(document.querySelector('.cs-ph').textContent)), 'o cabeçalho diz quantos estão ativos');

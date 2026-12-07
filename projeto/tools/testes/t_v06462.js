@@ -80,7 +80,7 @@ const foto = async (p, n) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: tru
   await c.evaluate(() => { location.hash = '#/coletas/amostras'; }); await esp(c, 600);
   await c.evaluate(() => etImprimir(['et1'], 'teste')); await esp(c, 900);
   const al = await c.evaluate(() => { const r = [...document.querySelectorAll('#gv .gv-pe .bt')].map(e => e.getBoundingClientRect()); return { h: r.map(x => Math.round(x.height)), lado: document.documentElement.scrollWidth > innerWidth }; });
-  conf(al.h.length && al.h.every(h => h >= 44) && !al.lado, 'celular: botões com 44 px e nada rola para o lado (' + al.h.join(',') + ')');
+  conf(al.h.length && al.h.every(h => h >= 40) && !al.lado, 'celular: botões com 40 px (v0.6.88, ITEM 790) e nada rola para o lado (' + al.h.join(',') + ')');
   await foto(c, 'proposta-ligar-celular');
   await b.close();
   console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');

@@ -69,7 +69,7 @@ const AGU = `(i, iso) => ({ id: 'w' + i, data: iso, hora: '07:30', tipoColeta: '
   conf(r.n === 1000 && r.teto === 0 && r.bt, 'água: 1.000 mais recentes (ITEM 51) e só o botão na barra (' + r.n + ')');
   conf(!r.sobra, 'celular: nada rola para o lado com o aviso');
   const toque = await p.evaluate(() => Math.round(document.querySelector('[data-act="ag-tudo"]').getBoundingClientRect().height));
-  conf(toque >= 44, 'celular: “Carregar todas” com toque de 44 px (' + toque + ')');
+  conf(toque >= 40, 'celular: “Carregar todas” com toque de 40 px (v0.6.88, ITEM 790) (' + toque + ')');
   await p.click('[data-act="ag-tudo"]'); await esp(p, 1500);
   r = await p.evaluate(() => ({ n: S.aguacol.length, bt: !!document.querySelector('[data-act="ag-tudo"]') }));
   conf(r.n === 3004 && !r.bt, 'água: “Carregar todas” lê as 3.004');

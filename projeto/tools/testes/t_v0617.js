@@ -86,10 +86,10 @@ const somaRateio = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tb
   conf(await p.evaluate(() => innerWidth === 390 && document.documentElement.scrollWidth <= 390), 'a página não afasta nem rola para o lado');
   await p.click('[data-act="rt-emitir"]'); await p.waitForTimeout(600);
   const c = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const a = r('[data-dd="rt:de"] .dd-b'), b = r('[data-dd="rt:alvo"] .dd-b'), n = r('#gv [data-fm="numero"]'), d = r('#gv .fm-fixo'), pe = [...document.querySelectorAll('#gv .gv-pe .bt')].map(e => e.getBoundingClientRect());
-    return { dd: Math.round(a.top) === Math.round(b.top) && Math.round(a.height) === Math.round(b.height) && Math.abs(a.width - b.width) < 2, nd: Math.round(n.top) === Math.round(d.top) && Math.abs(n.height - d.height) < 2, pe: pe.every(x => Math.round(x.height) >= 44) }; });
+    return { dd: Math.round(a.top) === Math.round(b.top) && Math.round(a.height) === Math.round(b.height) && Math.abs(a.width - b.width) < 2, nd: Math.round(n.top) === Math.round(d.top) && Math.abs(n.height - d.height) < 2, pe: pe.every(x => Math.round(x.height) >= 40) }; });
   conf(c.dd, '"Solicitação de" e "Entram" lado a lado, mesma linha, altura e largura');
   conf(c.nd, 'Nº da solicitação e Data na mesma linha e altura');
-  conf(c.pe, 'botões do rodapé com 44 px de toque');
+  conf(c.pe, 'botões do rodapé com 40 px de toque (v0.6.88, ITEM 790)');
   conf(p._er.length === 0, 'sem erro de JavaScript no celular');
   await br.close();
   console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)'); process.exit(falhas ? 1 : 0);

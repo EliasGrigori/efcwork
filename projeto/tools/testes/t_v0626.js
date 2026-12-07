@@ -78,7 +78,7 @@ const msg = p => p.evaluate(() => (document.querySelector('#gv .fm-msg') || {}).
   conf(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: nada rola para o lado');
   await p.click('[data-act="pes-novo"]'); await p.waitForTimeout(500);
   const al = await p.evaluate(() => { const a = document.querySelector('#gv [data-fm="login"]'), b = document.querySelector('#gv [data-fm="cargo"]'); return [Math.round(a.getBoundingClientRect().height), Math.round(b.getBoundingClientRect().height)]; });
-  conf(al[0] === al[1] && al[0] >= 44, 'celular: campos com a mesma altura, 44 px (' + al + ')');
+  conf(al[0] === al[1] && al[0] >= 40, 'celular: campos com a mesma altura, 40 px (v0.6.88) (' + al + ')');
   conf(p._er.length === 0, 'celular sem erro de JavaScript');
   await br.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falhas'); process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

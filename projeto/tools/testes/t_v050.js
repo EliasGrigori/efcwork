@@ -170,7 +170,7 @@ const fm = async (p, campo, v) => { await p.fill('#gv [data-fm="' + campo + '"]'
   p = await abre(b, 390, 844); await vai(p, '#/documentos/documentos');
   const m = await p.evaluate(() => ({ rola: document.documentElement.scrollWidth > innerWidth + 1, vs: Math.round(document.querySelector('.dc-vs').getBoundingClientRect().height), bt: Math.round(document.querySelector('[data-tb="dc-docs"] .tb-bar .ic-so').getBoundingClientRect().height) }));
   conf(!m.rola, 'não rola para o lado');
-  conf(m.vs >= 44 && m.bt >= 44, 'toque confortável (' + m.vs + ', ' + m.bt + ' px)');
+  conf(m.vs >= 40 && m.bt >= 40, 'toque confortável (' + m.vs + ', ' + m.bt + ' px)');
   await p.click('[data-act="dc-vista"][data-v="cal"]'); await p.waitForTimeout(200);
   conf(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && Math.round(document.querySelector('.dc-d').getBoundingClientRect().height) >= 44), 'calendário cabe na tela, dias com 44 px');
   await p.click('[data-act="dc-vista"][data-v="tab"]'); await p.waitForTimeout(150);

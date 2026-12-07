@@ -97,7 +97,7 @@ const extra = async () => { const C = Data.col.bind(Data), ag = d => new Date(Da
   p = await abre(br, { raiz: RAIZ, w: 390, h: 844 }); await p.evaluate('(' + SEM + ')()'); await p.evaluate('(' + extra.toString() + ')()'); await p.waitForTimeout(600);
   await ir(p, 'qualidade/bugs', 900); await p.click('tr[data-id="b2"]'); await p.waitForTimeout(800);
   const c = await p.evaluate(() => { const b = document.querySelector('#gv [data-act="bs-com"]').getBoundingClientRect(), d = document.querySelector('#gv .bs-pri .dd-b').getBoundingClientRect(); return { sobra: document.documentElement.scrollWidth > innerWidth, b: Math.round(b.height), d: Math.round(d.height), dw: Math.round(d.width) }; });
-  conf(!c.sobra && c.b >= 44 && c.d >= 44, 'gaveta sem rolar para o lado; Comentar e Prioridade com 44 px (' + c.b + ', ' + c.d + ')');
+  conf(!c.sobra && c.b >= 40 && c.d >= 40, 'gaveta sem rolar para o lado; Comentar e Prioridade com 40 px (v0.6.88, ITEM 790) (' + c.b + ', ' + c.d + ')');
   await p.click('#gv [data-act="bs-com"]'); await p.waitForTimeout(500);
   conf(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !!document.querySelector('#gv [data-bsfoto-in]')), 'janela de comentário cabe no celular');
   conf(p._er.length === 0, 'sem erro de JavaScript' + (p._er.length ? ': ' + p._er[0] : ''));

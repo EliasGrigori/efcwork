@@ -72,9 +72,9 @@ const vai = async (p, h, t) => { await p.evaluate(x => { location.hash = x; }, h
 
   console.log('Pílulas: bolinha + texto, cor forte só no vermelho (ITEM 7 e 9)');
   const pl = await p.evaluate(() => { const ws = [...document.querySelectorAll('.cs-ct .tb-t .pill')], ok = ws.filter(x => !x.classList.contains('cr')), cr = ws.filter(x => x.classList.contains('cr'));
-    return { n: ok.length, bola: ok.every(x => getComputedStyle(x, '::before').content !== 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)), forte: cr.length > 0 && cr.every(x => !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)) }; });
+    return { n: ok.length, bola: ok.every(x => getComputedStyle(x, '::before').content !== 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)), forte: cr.length > 0 && cr.every(x => getComputedStyle(x, '::before').content !== 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)) }; });
   conf(pl.n > 0 && pl.bola, 'situações comuns: bolinha e texto, sem caixa colorida (' + pl.n + ')');
-  conf(pl.forte, 'vermelho continua com o fundo forte');
+  conf(pl.forte, 'v0.6.88 (ITEM 771): o vermelho também com bolinha e sem fundo, como as outras');
 
   console.log('Busca');
   await p.click('.cs-busca'); await p.waitForTimeout(400);

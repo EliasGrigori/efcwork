@@ -207,11 +207,11 @@ const zipLista = f => execFileSync('python3', ['-c', 'import zipfile,sys,json;z=
   await m.evaluate(async () => { const pdf = '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n'; const buf = new TextEncoder().encode(pdf).buffer; lcAbrir({ k: 'ipEd', antigo: true, id: '', modo: 'arq', nome: 'Controle de cloro', codigo: 'FOR-12', pasta: 'Formulários', arq: { buf: buf, nome: 'cloro.pdf', bytes: buf.byteLength, fmt: 'pdf', paginas: 1, orient: 'retrato' }, pdf: null }); await ipOk(); });
   await vai(m, '#/documentos/impressos'); await esp(m, 500);
   const mc = await m.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, bts: [...document.querySelectorAll('.cs-cab .bt, .cs-acts .bt')].filter(e => e.offsetWidth).map(e => Math.round(e.getBoundingClientRect().height)) }));
-  conf(!mc.lado && mc.bts.length && mc.bts.every(h => h >= 44), 'Impressos sem rolagem lateral e botões com 44 px (' + mc.bts.join(', ') + ')');
+  conf(!mc.lado && mc.bts.length && mc.bts.every(h => h >= 40), 'Impressos sem rolagem lateral e botões com 40 px (v0.6.88, ITEM 790) (' + mc.bts.join(', ') + ')');
   await m.evaluate(() => ipAbre(S.ipDocs[0].id)); await esp(m, 600);
   const mg = await m.evaluate(() => ({ ver: !!document.querySelector('#gv [data-act="ip-ver"]'), prev: !!document.querySelector('#gv [data-ip-prev]'), pe: [...document.querySelectorAll('#gv .gv-pe .bt')].map(e => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)), lado: document.documentElement.scrollWidth > innerWidth }));
   conf(mg.ver && !mg.prev, 'no celular: "Ver o PDF" no lugar da prévia');
-  conf(new Set(mg.pe.map(x => x.split(':')[0])).size === 1 && mg.pe.every(x => Number(x.split(':')[1]) >= 44) && !mg.lado, 'rodapé da gaveta numa linha só, 44 px (' + mg.pe.join(', ') + ')');
+  conf(new Set(mg.pe.map(x => x.split(':')[0])).size === 1 && mg.pe.every(x => Number(x.split(':')[1]) >= 40) && !mg.lado, 'rodapé da gaveta numa linha só, 40 px (v0.6.88, ITEM 790) (' + mg.pe.join(', ') + ')');
   await fecha(m); await m.click('[data-act="cs-menu"]'); await esp(m, 400);
   conf((await m.$$('.cs-app-l')).length === 1 && !!(await m.$('.cs-nav a[href="#/vertice"]')), 'no celular os apps e a área Vértice ficam no mesmo menu');
   conf(m._er.length === 0, 'sem erros no console (celular)' + (m._er.length ? ': ' + m._er.slice(0, 2).join(' | ') : ''));

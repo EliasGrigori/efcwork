@@ -139,7 +139,7 @@ const semear = p => p.evaluate(async png => {
 
   console.log('PC 1280 — Pareto e setores:');
   await p.evaluate(() => { location.hash = '#/inspecoes/apontamentos'; }); await esp(p, 500);
-  await p.click('[data-act="ap-pareto"]'); await esp(p, 600);
+  await p.$eval('[data-act="ap-pareto"]', e => e.click()); await esp(p, 600); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   conf(/Pareto/.test(await p.textContent('#gv h2')) && (await p.$$('#gv .ap-pl')).length > 1, 'o Pareto lista as categorias por quantidade');
   conf(/poucos vitais|Poucos vitais/.test(await p.textContent('#gv')), 'o Pareto explica os poucos vitais');
   await p.evaluate(() => { DD_AO.app('por', 'setor'); }); await esp(p, 400);
@@ -172,14 +172,14 @@ const semear = p => p.evaluate(async png => {
   await c.screenshot({ path: path.join(TELAS, 'v061-cel-apont.png') });
   await c.tap('[data-act="ap-novo"]'); await esp(c, 700);
   const gbc = await c.evaluate(() => { const l = [...document.querySelectorAll('#gv .ap-gbt')].map(b => b.getBoundingClientRect()); return { h: l.every(r => Math.round(r.height) === Math.round(l[0].height)), min: Math.min(...l.map(r => r.height)), w: l.every(r => Math.abs(r.width - l[0].width) <= 1) }; });
-  conf(gbc.h && gbc.w && gbc.min >= 44, 'celular: botões de gravidade do mesmo tamanho e com 44 px ou mais (' + gbc.min + ')');
+  conf(gbc.h && gbc.w && gbc.min >= 40, 'celular: botões de gravidade do mesmo tamanho e com 40 px ou mais (v0.6.88) (' + gbc.min + ')');
   conf(!(await c.evaluate(() => document.documentElement.scrollWidth > innerWidth)) && await c.evaluate(() => innerWidth === 390), 'celular: a gaveta não rola para o lado nem afasta a tela');
   await c.screenshot({ path: path.join(TELAS, 'v061-cel-novo.png') });
   await c.evaluate(() => history.back()); await esp(c, 600);
   if (await c.$('#cf [data-act="cf-sim"]')) { await c.tap('#cf [data-act="cf-sim"]'); await esp(c, 400); }
   await c.evaluate(() => apAbre('ap2')); await esp(c, 700);
   const pec = await c.evaluate(() => { const l = [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => b.getBoundingClientRect()); return { h: l.every(r => Math.round(r.height) === Math.round(l[0].height)), w: l.every(r => Math.abs(r.width - l[0].width) <= 1), min: Math.min(...l.map(r => r.height)), linhas: new Set(l.map(r => Math.round(r.top))).size }; });
-  conf(pec.h && pec.w && pec.min >= 44, 'celular: os botões do rodapé do detalhe ficam do mesmo tamanho (' + JSON.stringify(pec) + ')');
+  conf(pec.h && pec.w && pec.min >= 40, 'celular: os botões do rodapé do detalhe ficam do mesmo tamanho (' + JSON.stringify(pec) + ')');
   await c.screenshot({ path: path.join(TELAS, 'v061-cel-detalhe.png') });
   conf(c._er.length === 0, 'sem erros no console (celular)' + (c._er.length ? ': ' + c._er.slice(0, 2).join(' | ') : ''));
 

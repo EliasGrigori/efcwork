@@ -80,9 +80,14 @@ function fzDepois() {
   /* traço da aba */
   const bar = $('.cs-abas'), on = bar && bar.querySelector('a.on');
   if (bar && on) { bar.classList.add('fz-abas'); const l = document.createElement('span'); l.className = 't-abas-linha fz-linha'; l.setAttribute('aria-hidden', 'true'); bar.appendChild(l);
-    const de = S._fzLinha && S._fzLinha.area === ar.id && mudou ? S._fzLinha : null;
+    let de = S._fzLinha && S._fzLinha.area === ar.id && mudou ? S._fzLinha : null, resta = 0;
+    /* v0.6.88 (ITEM 773): a peça da aba aberta escorrega da aba anterior até a nova; se a tela se redesenha no meio do caminho
+       (dados chegando), ela continua de onde estava, sem pular nem recomeçar */
+    const DUR = Mov.ms('--tabs-dur', 250), mv = S._fzAbaMv, ag = performance.now();
+    if (de) S._fzAbaMv = { chave: chave, de: de, t: ag };
+    else if (mv && mv.chave === chave && ag - mv.t < DUR) { const f = (ag - mv.t) / DUR, k = 1 - Math.pow(1 - f, 3); de = { x: mv.de.x + (on.offsetLeft - mv.de.x) * k, w: mv.de.w + (on.offsetWidth - mv.de.w) * k }; resta = DUR - (ag - mv.t); }
     l.style.transition = 'none'; l.style.width = (de ? de.w : on.offsetWidth) + 'px'; l.style.transform = 'translateX(' + (de ? de.x : on.offsetLeft) + 'px)';
-    if (de && fzMov()) { void l.offsetWidth; l.style.transition = ''; l.style.width = on.offsetWidth + 'px'; l.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+    if (de && fzMov()) { void l.offsetWidth; l.style.transition = resta ? 'transform ' + Math.round(resta) + 'ms var(--tabs-ease),width ' + Math.round(resta) + 'ms var(--tabs-ease)' : ''; l.style.width = on.offsetWidth + 'px'; l.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
     S._fzLinha = { area: ar.id, x: on.offsetLeft, w: on.offsetWidth };
   } else S._fzLinha = null;
   if (!mudou || !fzMov()) return;

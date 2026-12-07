@@ -126,7 +126,7 @@ const fecharTudo = async p => { for (let i = 0; i < 4; i++) { const n = await p.
   await p.click('.cs-acts [data-act="au-apr"]'); await esp(p, 500);
   conf(!!(await p.$('#au-apr')) && /NC 07/.test(await p.textContent('#au-apr .au-apn0')), 'abre em tela cheia, na ordem do relatório (Campo primeiro)');
   const nav = await p.evaluate(() => [...document.querySelectorAll('.au-apnv .bt')].map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-  conf(nav.every(x => x[1] === 36 && x[0] < 160), 'PC: Anterior e Próxima com 36 px de altura e do tamanho do texto (' + nav.map(x => x.join('×')).join(', ') + ')');
+  conf(nav.every(x => x[1] === 34 && x[0] < 160), 'PC: Anterior e Próxima com 34 px (v0.6.88, ITEM 790) de altura e do tamanho do texto (' + nav.map(x => x.join('×')).join(', ') + ')');
   await p.keyboard.press('ArrowRight'); await esp(p, 300);
   conf(/2 de 9/.test(await p.textContent('#au-apr .au-apn0')), 'seta para a direita vai para a próxima NC');
   await p.evaluate(() => DD_AO.aua('p', 'Josineldo')); await esp(p, 300);

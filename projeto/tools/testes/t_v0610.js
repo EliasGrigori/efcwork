@@ -102,7 +102,7 @@ async function semente(p) {
   conf(re.cx === '2' && re.n === 3, 'Reimprimir traz os mesmos papéis e os dados do último envio (' + JSON.stringify(re) + ')');
   await p.evaluate(() => { S.fm.sujo = false; }); await fecha(p);
   console.log('Laboratório sem endereço e sem papel:');
-  await p.click('[data-act="co-env"]'); await esp(p, 400); await p.click('[data-act="co-ck"][data-id="b1"]'); await p.click('[data-act="co-env-ok"]'); await esp(p, 1200);
+  await p.$eval('[data-act="co-env"]', e => e.click()); await esp(p, 400); await p.click('[data-act="co-ck"][data-id="b1"]'); await p.click('[data-act="co-env-ok"]'); await esp(p, 1200); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   const sb = await p.evaluate(() => [...document.querySelectorAll('#gv [data-act="kt-ck"]')].map(x => x.textContent + ':' + x.getAttribute('aria-pressed')).join(' | '));
   conf(/falta o endereço do laboratório:false/.test(sb) && !!(await p.$('#gv [data-act="kt-end-aqui"]')), 'sem endereço: o rótulo vem desmarcado, com "Cadastrar endereço" na linha');
   await p.evaluate(() => { window._pr = 0; }); await p.click('[data-act="kt-imprimir"]'); await esp(p, 400);
@@ -142,9 +142,9 @@ async function semente(p) {
   await m.evaluate(() => ktAbreLab('Laboratório A')); await esp(m, 500);
   const mg = await m.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, rows: [...document.querySelectorAll('#gv .kt-kit .ag-l')].filter(r => r.querySelector('.bt')).map(r => { const a = r.querySelector('.ag-t').getBoundingClientRect(), d = r.querySelector('.bt').getBoundingClientRect(); return Math.round(Math.abs((a.top + a.height / 2) - (d.top + d.height / 2))) + ':' + Math.round(d.height); }), pe: [...document.querySelectorAll('#gv .gv-pe .bt')].map(e => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)) }));
   conf(!mg.lado && mg.rows.length === 1 && mg.rows.every(x => Number(x.split(':')[0]) <= 14 && Number(x.split(':')[1]) >= 40), 'no kit, a lixeira fica na mesma linha do papel (' + mg.rows.join(', ') + ')');
-  conf(new Set(mg.pe.map(x => x.split(':')[0])).size === 1 && mg.pe.every(x => Number(x.split(':')[1]) >= 44), 'rodapé numa linha só, 44 px (' + mg.pe.join(', ') + ')');
+  conf(new Set(mg.pe.map(x => x.split(':')[0])).size === 1 && mg.pe.every(x => Number(x.split(':')[1]) >= 40), 'rodapé numa linha só, 40 px (v0.6.88) (' + mg.pe.join(', ') + ')');
   await fecha(m); await m.evaluate(() => { S.coEnvVista = 'rem'; render(); }); await esp(m, 300);
-  await m.click('[data-act="co-env"]'); await esp(m, 400); await m.click('[data-act="co-ck"][data-id="a1"]'); await m.click('[data-act="co-env-ok"]'); await esp(m, 1200);
+  await m.$eval('[data-act="co-env"]', e => e.click()); await esp(m, 400); await m.click('[data-act="co-ck"][data-id="a1"]'); await m.click('[data-act="co-env-ok"]'); await esp(m, 1200); /* v0.6.88 (ITEM 779): a gaveta abre por cima no PC; o botão da página é tocado direto */
   const mp = await m.evaluate(() => ({ lado: document.documentElement.scrollWidth > innerWidth, campos: [...document.querySelectorAll('#gv .fm-g')].map(g => [...g.querySelectorAll('input')].map(i => Math.round(i.getBoundingClientRect().top) + ':' + Math.round(i.getBoundingClientRect().height) + ':' + Math.round(i.getBoundingClientRect().width)).join('/')) }));
   conf(!mp.lado && mp.campos.length >= 1 && /* v0.6.87: só a linha Amostras e Caixas */ mp.campos.every(g => new Set(g.split('/').map(x => x.split(':')[0] + ':' + x.split(':')[1])).size === 1 && new Set(g.split('/').map(x => x.split(':')[2])).size === 1), 'Papéis deste envio no celular: campos lado a lado alinhados e do mesmo tamanho');
   conf(m._er.length === 0, 'sem erros no console (celular)' + (m._er.length ? ': ' + m._er.slice(0, 2).join(' | ') : ''));

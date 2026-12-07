@@ -64,7 +64,7 @@ const vai = async (p, h, ms) => { await p.evaluate(x => { location.hash = x; }, 
   await esp(p, 250); conf(await p.evaluate(() => !document.querySelector('.cf-fundo')), 'a janela some depois de fechar (150 ms)');
   await vai(p, '#/qualidade/treinos'); await p.click('[data-act="tr-novo"]'); await esp(p, 600);
   await p.click('[data-dd="tr:sit"] .dd-b'); await esp(p, 60);
-  conf(await p.evaluate(() => getComputedStyle(document.querySelector('[data-dd="tr:sit"] .dd-l')).animationName) === 'fzDdAbre', 'lista retrátil abre crescendo do botão');
+  conf(await p.evaluate(() => getComputedStyle(document.querySelector('[data-dd="tr:sit"] .dd-l')).animationName) === 'tpAbre', 'lista retrátil abre de leve (v0.6.88, ITEM 787)');
   await p.click('[data-dd="tr:sit"] [data-v="realizado"]'); await esp(p, 30);
   const fant = await p.evaluate(() => { const g = document.querySelector('.dd-fant'); return g ? { act: g.querySelectorAll('[data-act],[data-v]').length, aria: g.getAttribute('aria-hidden') } : null; });
   conf(fant && fant.act === 0 && fant.aria === 'true', 'ao fechar, uma cópia sem ação encolhe e some');

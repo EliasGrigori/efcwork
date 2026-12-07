@@ -237,7 +237,7 @@ const movs = (p, f) => p.evaluate(f => S.almMov.filter(new Function('m', 'return
   await q.click('.cs-acts [data-act="lc-sai"]'); await q.waitForTimeout(150); await q.click('#gv .fm-pki:has-text("Luva")'); await q.waitForTimeout(100);
   conf(await q.evaluate(() => Math.round(document.getElementById('gv').getBoundingClientRect().width) === innerWidth && document.documentElement.scrollWidth <= innerWidth + 1), 'celular: formulário em tela cheia, sem rolar para o lado');
   const alt = await q.$$eval('#gv .gv-pe .bt', l => l.map(x => Math.round(x.getBoundingClientRect().height)));
-  conf(alt.every(h => h >= 44), 'celular: botões do formulário com 44 px (' + alt.join(',') + ')');
+  conf(alt.every(h => h >= 40), 'celular: botões do formulário com 40 px (v0.6.88, ITEM 790) (' + alt.join(',') + ')');
   await q.screenshot({ path: path.join(SHOTS, 'v030-cel-claro-saida.png') });
   conf(e2.length === 0, 'nenhum erro de JavaScript no celular' + (e2.length ? ': ' + e2.slice(0, 3).join(' | ') : ''));
   await b.close();

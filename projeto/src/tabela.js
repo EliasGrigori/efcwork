@@ -172,18 +172,19 @@ function tbHTML(cfg) {
     '<button type="button" class="bt ic-so" data-act="tb-xlsx" data-tb="' + esc(cfg.id) + '" title="Baixar planilha (.xlsx)" aria-label="Baixar planilha (.xlsx)">' + ic('planilha') + '</button>' +
     '<button type="button" class="bt ic-so" data-act="tb-imp" data-tb="' + esc(cfg.id) + '" title="Imprimir" aria-label="Imprimir">' + ic('impressora') + '</button></div>';
   if (st.colsAberto) h += '<div class="tb-painel tb-colsp"><span class="tb-pt">Colunas que aparecem</span>' + tbOrdenadas(cfg).filter(c => !c.fixa).map(c => '<label class="tb-ck"><input type="checkbox" data-tbcol="' + esc(cfg.id) + '" value="' + esc(c.k) + '"' + (st.ocultas.indexOf(c.k) < 0 ? ' checked' : '') + '>' + esc(c.rot) + '</label>').join('') + (st.colOrd.length ? '<button type="button" class="bt lk" data-act="tb-ordpad" data-tb="' + esc(cfg.id) + '">Voltar à ordem original das colunas</button>' : '') + '</div>';
+  const lw = {}; cols.forEach(c => { const w = tbLarg(cfg.id, c.k); if (w) lw[c.k] = w; }); /* v0.6.88 (ITEM 795): largura escolhida pela pessoa, guardada no aparelho */
   h += '<div class="tb-w"><table class="tb-t"><thead><tr class="tb-cab">' + cols.map(c => {
     const o = st.ordem && st.ordem.k === c.k ? st.ordem.dir : '', mk = tbMarcas(cfg, c), ab = mn === c.k;
-    return '<th class="' + (c.tipo === 'num' ? 'n ' : '') + (mk ? 'tb-at ' : '') + (ab ? 'tb-ab' : '') + '" data-tbk="' + esc(c.k) + '"' + (o ? ' aria-sort="' + (o === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="tb-thi">' +
+    return '<th class="' + (c.tipo === 'num' ? 'n ' : '') + (mk ? 'tb-at ' : '') + (ab ? 'tb-ab' : '') + (lw[c.k] ? ' tb-cl' : '') + '" data-tbk="' + esc(c.k) + '"' + tbLargSt(lw[c.k]) + (o ? ' aria-sort="' + (o === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="tb-thi">' +
       '<button type="button" class="tb-thr" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Opções da coluna · arraste para mudar de lugar">' + esc(c.rot) + '</button>' +
-      '<button type="button" class="tb-hm' + (mk ? ' on' : '') + '" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" aria-haspopup="dialog" aria-expanded="' + ab + '" aria-label="Opções da coluna ' + esc(c.rot) + '">' + (mk || '') + '<i class="tb-hv">' + ic('abre') + '</i></button></div></th>';
+      '<button type="button" class="tb-hm' + (mk ? ' on' : '') + '" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" aria-haspopup="dialog" aria-expanded="' + ab + '" aria-label="Opções da coluna ' + esc(c.rot) + '">' + (mk || '') + '<i class="tb-hv">' + ic('abre') + '</i></button></div><span class="tb-rz" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Arraste para mudar a largura · dois cliques: do tamanho do maior texto" aria-hidden="true"></span></th>';
   }).join('') + '</tr></thead><tbody>';
   const carr = !l.length && !(cfg.linhas || []).length && S._carga > 0; /* v0.6.15 (ITEM 16): ainda carregando, não "Nada encontrado." */
   if (carr) h = h.replace('<div class="tb" ', '<div class="tb tb-carr" ').replace(/<span class="tb-cont">[^<]*<\/span>/, '<span class="tb-cont">Carregando…</span>') + tbEsqueleto(cols);
   else if (!l.length) h += '<tr><td colspan="' + cols.length + '" class="tb-vz">' + esc(cfg.vazio || 'Nada encontrado.') + '</td></tr>';
   /* v0.6.15 (Grok D4): coluna de texto com algum valor comprido (mais de 60 letras) corta com "…" */
   const lg = {}; cols.forEach(c => { if (!c.html && c.tipo !== 'num' && l.slice(0, 300).some(r => { const v = c.v(r); return typeof v === 'string' && v.length > 60; })) lg[c.k] = 1; });
-  if (l.length) h += l.map((r, n) => { const id = chave(r); return tbGrupoLinha(cfg, todas, l, n, cols.length) + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + (cfg.selecionado === id ? ' class="sel"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (c.longo || lg[c.k] ? ' tb-lg' : '') + '"' + (c.titulo ? ' title="' + esc(c.titulo(r)) + '"' : c.longo || lg[c.k] ? ' title="' + esc(String(c.v(r) || '')) + '"' : '') + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
+  if (l.length) h += l.map((r, n) => { const id = chave(r); return tbGrupoLinha(cfg, todas, l, n, cols.length) + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + (cfg.selecionado === id ? ' class="sel"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (c.longo || lg[c.k] ? ' tb-lg' : '') + (lw[c.k] ? ' tb-cl' : '') + '"' + tbLargSt(lw[c.k]) + (c.titulo ? ' title="' + esc(c.titulo(r)) + '"' : c.longo || lg[c.k] ? ' title="' + esc(String(c.v(r) || '')) + '"' : '') + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
   h += '</tbody></table>' + (todas.length > l.length ? '<div class="tb-fim" data-tb="' + esc(cfg.id) + '" aria-hidden="true">Carregando mais…</div>' : '') + '</div>';
   h += '<div class="tb-pe" hidden><span>' + (carr ? 'Carregando…' : 'Mostrando <b>' + l.length + '</b> de ' + todas.length) + '</span>' + (cfg.rodape ? '<span>' + cfg.rodape(todas) + '</span>' : '') + (todas.length > l.length ? '<button type="button" class="bt" data-act="tb-mais" data-tb="' + esc(cfg.id) + '">Mostrar mais ' + Math.min(100, todas.length - l.length) + '</button>' : '') + '</div>';
   requestAnimationFrame(() => { tbAlinhaTot(); tbAltura(); });
@@ -306,6 +307,48 @@ document.addEventListener('pointerup', () => {
   S._tbEngole = true; setTimeout(() => { S._tbEngole = false; }, 0);
   if (d.alvo) tbMove(d.id, d.k, d.alvo.k, d.alvo.dep);
 });
+
+/* ---------- v0.6.88 (ITEM 795, pedido do Elias: "como no Excel") · largura das colunas ----------
+   Arrastar a borda do título muda a largura (mínimo 48 px; o que não cabe ganha reticências); dois cliques (dois toques no
+   celular) deixam a coluna do tamanho do maior texto. A largura fica guardada neste aparelho, por tela e por coluna. */
+const TB_LARG_K = 'cw-larg', TB_LARG_MIN = 48, TB_LARG_MAX = 640;
+function tbLargChave(id) { return (S.rota.area || '') + '/' + (S.rota.aba || '') + '|' + id; }
+function tbLarg(id, k) { const t = tbLeJ(TB_LARG_K, {}), c = t && t[tbLargChave(id)]; const w = c && Number(c[k]); return w >= TB_LARG_MIN ? Math.min(TB_LARG_MAX, Math.round(w)) : 0; }
+function tbLargGuarda(id, k, w) { const t = tbLeJ(TB_LARG_K, {}) || {}, c = tbLargChave(id); t[c] = Object.assign({}, t[c]); t[c][k] = Math.round(w); try { Store.set(TB_LARG_K, JSON.stringify(t)); } catch (e) {} }
+function tbLargSt(w) { return w ? ' style="width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px"' : ''; }
+function tbLargCelulas(th) { const tr = th.parentNode, i = Array.prototype.indexOf.call(tr.children, th), n = tr.children.length, t = th.closest('table');
+  return [th].concat(Array.from(t.querySelectorAll('tbody tr')).filter(r => r.children.length === n).map(r => r.children[i])); }
+function tbLargAplica(th, w) { tbLargCelulas(th).forEach(el => { el.style.width = el.style.minWidth = el.style.maxWidth = w + 'px'; el.classList.add('tb-cl'); }); }
+function tbLargMede(th) { /* o maior texto da coluna, sem limite de largura */
+  let m = 0; tbLargCelulas(th).forEach(el => { const c = el.cloneNode(true); c.removeAttribute('id'); c.classList.remove('tb-cl', 'tb-lg'); c.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;width:auto;min-width:0;max-width:none;white-space:nowrap'; c.setAttribute('aria-hidden', 'true');
+    c.querySelectorAll('.tb-rz').forEach(z => z.remove()); el.parentNode.appendChild(c); m = Math.max(m, c.scrollWidth); c.remove(); });
+  return Math.max(TB_LARG_MIN, Math.min(TB_LARG_MAX, Math.ceil(m) + 4)); }
+function tbLargAjusta(z) { const th = z.closest('th'); if (!th) return; const w = tbLargMede(th); tbLargAplica(th, w); tbLargGuarda(z.getAttribute('data-tb'), z.getAttribute('data-k'), w); }
+let tbRz = null;
+/* a coluna mudou de largura debaixo do dedo: o toque que o celular manda logo depois cairia no título e abriria o menu */
+function tbRzEngole() { S._tbEngole = true; clearTimeout(S._tbEngT); S._tbEngT = setTimeout(() => { S._tbEngole = false; }, 450); }
+document.addEventListener('pointerdown', e => {
+  const z = e.target.closest && e.target.closest('.tb-rz'); if (!z || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault(); e.stopPropagation(); const th = z.closest('th'); if (!th) return;
+  const agora = Date.now(), ch = z.getAttribute('data-tb') + '|' + z.getAttribute('data-k'), tq = S._tbRzToque; S._tbRzToque = null;
+  if (e.pointerType !== 'mouse' && tq && tq.ch === ch && agora - tq.t < 400) { tbLargAjusta(z); tbRzEngole(); return; } /* dois toques */
+  tbRz = { z: z, th: th, ch: ch, x: e.clientX, w0: th.getBoundingClientRect().width, mexeu: false, toque: e.pointerType !== 'mouse' };
+  z.classList.add('on'); try { z.setPointerCapture(e.pointerId); } catch (er) {}
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!tbRz) return; const dx = e.clientX - tbRz.x; if (!tbRz.mexeu && Math.abs(dx) < 3) return;
+  if (!tbRz.mexeu) { tbRz.mexeu = true; document.body.classList.add('tb-larg'); }
+  e.preventDefault(); tbLargAplica(tbRz.th, Math.max(TB_LARG_MIN, Math.min(TB_LARG_MAX, Math.round(tbRz.w0 + dx))));
+}, true);
+function tbRzSolta() {
+  const r = tbRz; if (!r) return; tbRz = null; r.z.classList.remove('on'); document.body.classList.remove('tb-larg');
+  if (r.mexeu) { tbLargGuarda(r.z.getAttribute('data-tb'), r.z.getAttribute('data-k'), r.th.getBoundingClientRect().width); tbRzEngole(); }
+  else if (r.toque) S._tbRzToque = { ch: r.ch, t: Date.now() };
+}
+document.addEventListener('pointerup', tbRzSolta, true);
+document.addEventListener('pointercancel', tbRzSolta, true);
+document.addEventListener('dblclick', e => { const z = e.target.closest && e.target.closest('.tb-rz'); if (!z) return; e.preventDefault(); e.stopPropagation(); tbLargAjusta(z); }, true);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.tb-rz')) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ---------- janela retrátil (escolha de opção) ---------- */
 /* o = { remover: true } → as opções podem sair da lista: segurar 1,5 s e arrastar até a lixeira que aparece ao lado (DD_RM[prefixo]) */

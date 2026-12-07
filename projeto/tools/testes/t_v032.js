@@ -199,7 +199,7 @@ async function entra(p, login) { await p.click('[data-act="cs-sair"]'); await p.
   await q.waitForTimeout(300);
   conf(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'celular: a contagem não rola para o lado');
   const bt = await q.$$eval('.cg-it [data-act="cg-salva"]', l => l.map(x => Math.round(x.getBoundingClientRect().height)));
-  conf(bt.length && bt.every(h => h >= 44), 'celular: botão "Contado" com 44 px');
+  conf(bt.length && bt.every(h => h >= 40), 'celular: botão "Contado" com 40 px (v0.6.88, ITEM 790)');
   await q.screenshot({ path: path.join(SHOTS, 'v032-cel-claro-contar.png') });
   conf(e2.length === 0, 'nenhum erro de JavaScript no celular' + (e2.length ? ': ' + e2.slice(0, 3).join(' | ') : ''));
   await b.close();

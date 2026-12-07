@@ -27,11 +27,7 @@
 /* lista que entra em sequência (sino) */
 .fz-li{animation:fzLi var(--duration-fast) var(--ease-smooth-out) backwards;animation-delay:calc(min(var(--i), 5) * var(--duration-stagger))} /* v0.6.15 (ITEM 18): termina em ~0,45 s */
 @keyframes fzLi{from{opacity:0;transform:translateY(10px) scale(.98)}}
-/* desfoque no fim da lista (Gradual Blur): só quando tem mais embaixo */
-.gv-corpo::after,.cs-lado::after{content:"";position:sticky;bottom:0;display:block;flex:none;height:48px;margin-top:-48px;pointer-events:none;opacity:0;transition:opacity var(--duration-fast) var(--ease-out);
-  -webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);background:linear-gradient(transparent,var(--bg1))}
-.cs-lado::after{background:linear-gradient(transparent,var(--sb))}
-.gv-corpo.fz-mais::after,.cs-lado.fz-mais::after{opacity:1}
+/* v0.6.88 (ITEM 812): o desfoque no fim das janelas saiu (deixava o último dado embaçado e a rolagem não bastava para tirar) */
 /* tema: o ícone novo entra encolhido e desfocado */
 .fz-tema .ic{animation:fzTema var(--icon-swap-dur) var(--icon-swap-ease)}
 @keyframes fzTema{from{opacity:0;filter:blur(var(--icon-swap-blur));transform:scale(var(--icon-swap-start-scale))}}

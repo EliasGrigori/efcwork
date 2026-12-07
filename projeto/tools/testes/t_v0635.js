@@ -84,7 +84,7 @@ const dd = async (p, nome, txt) => { await p.click('[data-dd="' + nome + '"] .dd
   p = await abre(b, base, 390, 800);
   await p.evaluate(() => { location.hash = '#/adm/vertice'; }); await esp(p, 700);
   const m = await p.evaluate(() => ({ rol: document.documentElement.scrollWidth > innerWidth, bts: [...document.querySelectorAll('.vt-ps .bt')].map(x => Math.round(x.getBoundingClientRect().height)) }));
-  conf(!m.rol && m.bts.length === 5 && m.bts.every(h => h >= 44), 'no celular: sem rolagem lateral, botões de 44 px (' + m.bts.join(',') + ')');
+  conf(!m.rol && m.bts.length === 5 && m.bts.every(h => h >= 40), 'no celular: sem rolagem lateral, botões de 40 px (v0.6.88, ITEM 790) (' + m.bts.join(',') + ')');
   if (FOTOS) await p.screenshot({ path: path.join(OUT, 'v0635-cel.png') });
   await p.click('[data-act="vt-pasta"][data-p="Formulários"]'); await esp(p, 400); await dd(p, 'vt:quem', 'Só as pessoas marcadas'); await esp(p, 300);
   if (FOTOS) await p.screenshot({ path: path.join(OUT, 'v0635-cel-gaveta.png') });

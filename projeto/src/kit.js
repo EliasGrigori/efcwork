@@ -104,7 +104,7 @@ function ktGavLab(nome) {
   const st = !ktTemEnd(i) && !rot ? 'end' : kit.some(x => ktPapel(x) === 'doc') ? 'ok' : 'rot';
   return { ico: 'predio', sub: 'Coletas › Envio › Laboratórios', titulo: nome, pill: alPill(KT_ST[st][0], KT_ST[st][1]),
     cabAcoes: sup ? '<button type="button" class="bt ic-so" data-act="kt-end" title="Endereço do laboratório" aria-label="Editar o endereço">' + ic('lapis') + '</button>' : '', corpo: c,
-    rodape: '<button type="button" class="bt" data-act="gv-fecha">Fechar</button><span class="au-pesp"></span>' + (sup && (!rot || ktDocsDoLab(nome).length < KT_DOCS_MAX) ? '<button type="button" class="bt pr" data-act="kt-anexar">' + ic('mais') + 'Anexar papel</button>' : '') };
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Fechar</button><span class="au-pesp"></span>' + (sup && (!rot || ktDocsDoLab(nome).length < KT_DOCS_MAX) ? '<button type="button" class="bt pr" data-act="kt-anexar">' + ic('mais') + 'Anexar papel</button>' : '') };
 }
 async function ktTira(id) {
   if (!ktPodeCad()) return; const x = S.ktKit.find(y => y.id === id); if (!x) return;

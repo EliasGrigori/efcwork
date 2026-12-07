@@ -19,12 +19,12 @@ const mede = p => p.evaluate(() => { const a = document.querySelector('.cs-acts'
   console.log('— Celular 390 px: Almoxarifado › Materiais (3 botões + ícone)'); await vai(p, '/almox/materiais'); let m = await mede(p);
   conf(!m.ext, 'sem o ícone do EFClaudian no cabeçalho (só na Início, 20/11)');
 
-  conf(m.linhas === 1 && m.alturas === 1, 'os 3 botões na mesma linha e com a mesma altura'); conf(m.lar.length === 3 && Math.max.apply(null, m.lar) - Math.min.apply(null, m.lar) <= 1, 'os 3 botões com a mesma largura (' + m.lar.join(' / ') + ')');
+  conf(m.linhas === 1 && m.alturas === 1, 'os 3 botões na mesma linha e com a mesma altura'); conf(m.lar.length === 3 && new Set(m.lar).size > 1, 'v0.6.88 (ITEM 790): os 3 botões cada um do tamanho do nome, sem sobra (' + m.lar.join(' / ') + ')');
   conf(!m.corta && !m.sobra, 'nada cortado e sem rolagem lateral');
   console.log('— Coletas › Envio (lista retrátil + botão)'); await vai(p, '/coletas/envio'); m = await mede(p);
-  conf(m.linhas === 1 && m.lar.length === 2 && Math.abs(m.lar[0] - m.lar[1]) <= 1, 'lista e botão com a mesma largura (' + m.lar.join(' / ') + ')');
+  conf(m.linhas === 1 && m.lar.length === 2, 'v0.6.88 (ITEM 790): lista e botão na mesma linha, cada um do seu tamanho (' + m.lar.join(' / ') + ')');
   console.log('— Coletas › Água (botão com ícones soltos não vira grade)'); await vai(p, '/coletas/agua'); m = await mede(p);
-  conf(m.linhas === 1 && !m.corta, 'o botão “Nova coleta de água” e os ícones seguem numa linha, sem corte'); conf(m.lar[0] > 120, 'o botão principal mantém o tamanho do texto (' + m.lar[0] + ' px)');
+  conf(m.linhas === 1 && !m.corta, 'o botão “Nova coleta de água” e os ícones seguem numa linha, sem corte'); conf(!m.corta, 'v0.6.88 (ITEM 782): o principal vira "Nova", com o nome inteiro à vista (' + m.lar.join(' / ') + ' px)');
   console.log('— Inspeções › Apontamentos (texto grande passa para a linha de baixo)'); await vai(p, '/inspecoes/apontamentos'); m = await mede(p);
   conf(!m.corta && !m.sobra, 'nenhum botão cortado');
   conf(p._er.length === 0, 'sem erro de JavaScript'); await p.context().close();

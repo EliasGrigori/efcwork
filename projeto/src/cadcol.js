@@ -47,7 +47,7 @@ function ccTela(t) {
   if (v === 'pontos') return ccPontos(t);
   if (v === 'etiquetas') return etCadTela(t, ddHTML('cc:vista', v, CC_VISTAS));
   const um = CC_UM[v], l = { talhoes: ccTalhoes, analises: ccAnalises, labs: ccLabs, tipos: ccTipos, fazendas: ccFazendas }[v](), at = l.filter(ccAtivo).length;
-  const acoes = ddHTML('cc:vista', v, CC_VISTAS) + (ccPode() ? '<button type="button" class="bt pr" data-act="cc-novo">' + ic('mais') + esc(um[0]) + '</button>' : '');
+  const acoes = ddHTML('cc:vista', v, CC_VISTAS) + (ccPode() ? '<button type="button" class="bt pr" data-act="cc-novo" title="' + esc(um[0]) + '">' + ic('mais') + esc(v === 'talhoes' ? 'Novo' : um[0]) + '</button>' : '');
   const h = cabecalho({ titulo: t.nome, abaNome: t.nome, meta: ['<span>' + at + ' ' + (at === 1 ? um[1] + ' ativ' + (um[3] || 'o') : um[2] + ' ativ' + (um[3] || 'o') + 's') + '</span>'], acoes: acoes });
   const base = { id: 'cc-' + v, titulo: CC_VISTAS.find(x => x[0] === v)[1], unidade: um[2], unidade1: um[1], linhas: l, aoClicar: id => ccAbre(v, id), vazio: 'Nada cadastrado com este filtro.',
     antesIcones: ccPode() && v === 'analises' ? ccIcBt('cc-reaj', 'ajuste', 'Reajustar preços') : '' };
