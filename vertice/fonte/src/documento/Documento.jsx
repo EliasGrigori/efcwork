@@ -198,7 +198,7 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     const e = edRef.current, on = ex.modo === 'topicos';
     if (e && on !== topicosAntes.current) { e.comando(on ? 'topicos.ligar' : 'topicos.desligar'); topicosAntes.current = on; }
-    if (cxRef.current.setContexto) cxRef.current.setContexto((c) => ({ ...(c || {}), topicosDoc: on }));
+    if (cxRef.current.setContexto) cxRef.current.setContexto({ ...(cxRef.current.contexto || {}), topicosDoc: on, desenvolvedor: lerDev() }); /* o setContexto do app recebe o objeto inteiro */
   }, [ex.modo, ed]);
   /* v0.6.160: Shift+F5 volta aos últimos lugares em que se mexeu (os três últimos, como o Word) */
   const lugaresEdicao = useRef([]), voltaK = useRef(0);

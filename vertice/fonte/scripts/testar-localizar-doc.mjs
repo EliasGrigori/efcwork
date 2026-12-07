@@ -1,6 +1,6 @@
 /* Vértice Docs v0.6.160 (0.7.8b): Estrutura de Tópicos (aba, Promover, Rebaixar, Corpo de Texto, Recolher, Mostrar Nível, Mover,
    Fechar), Localização Avançada (opções, curingas, ^p, Formatar, Realce de Leitura, Localizar em, Substituir Tudo), Ir Para
-   (página, título, linha, +n; F5 e Ctrl+G), Selecionar Texto com Formatação Semelhante, Alt+X, F8 e Shift+F8, Shift+F5.
+   (página, título, linha, +n; F5; o Ctrl+G continua Alinhar à Direita), Selecionar Texto com Formatação Semelhante, Alt+X, F8 e Shift+F8, Shift+F5.
    Falha na v0.6.159. Dados inventados. Uso: node scripts/testar-localizar-doc.mjs <endereço ou pasta> */
 import { chromium } from 'playwright';
 import { mkdtempSync } from 'node:fs';
@@ -125,8 +125,8 @@ await caso('Ir Para: F5 abre a aba Ir Para; Página 3 vai à página 3; Título 
   certo(sel === 'true' && pg === 3 && t2 === 'Escopo' && t3 === 'Procedimento' && /Título 3 de 5/.test(msg), JSON.stringify({ sel, pg, t2, t3, msg }));
 });
 
-await caso('Ir Para › Linha 3 e Ctrl+G', async () => {
-  await noParagrafo('Objetivo'); await p.keyboard.press('Control+g'); await p.waitForSelector('[data-janela-localizar]');
+await caso('Ir Para › Linha 3 (pelo menu Localizar › Ir para)', async () => {
+  await noParagrafo('Objetivo'); await aba('Página Inicial'); await p.click('.ribbon [data-menu-faixa="localizarDoc"]'); await espera(250); await p.click('.rb-lista [data-cmd="editar.irPara"]'); await p.waitForSelector('[data-janela-localizar]');
   await p.selectOption('[data-campo="alvo"]', 'linha'); await p.fill('[data-campo="numero"]', '3'); await p.click('[data-ir="proximo"]'); await espera(500);
   const msg = await p.textContent('[data-la-msg]'); await fechar();
   const y = await p.evaluate(() => { const s = getSelection(), n = s.anchorNode, par = n && (n.nodeType === 3 ? n.parentElement : n).closest('.dc-p'), ps = [...document.querySelectorAll('.dc-texto > .dc-p')]; return [ps.indexOf(par), s.anchorOffset]; });

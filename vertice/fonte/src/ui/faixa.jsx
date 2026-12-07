@@ -121,13 +121,8 @@ const FAIXAS = {
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     ABA_REFERENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
-      /* v0.6.159 (0.7.8a): os grupos do Exibir do Word: Modos de Exibição, Imersivo, Movimento de Página, Mostrar e Zoom (com Várias Páginas) */
-      { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, /* v0.6.160: Estrutura de Tópicos */
-      { nome: 'Imersivo', itens: [['g', 'exibir.foco']] },
-      { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['g', 'exibir.desenvolvedor']] }, /* v0.6.140: liga a aba Desenvolvedor */
-      { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] },
-      ...GRUPOS_EXIBIR] },
+      /* v0.6.159 (0.7.8a): os grupos do Exibir do Word (v0.6.160: Estrutura de Tópicos) */ { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, { nome: 'Imersivo', itens: [['g', 'exibir.foco']] }, { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['g', 'exibir.desenvolvedor']] }, /* v0.6.140: liga a aba Desenvolvedor */ { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] }, ...GRUPOS_EXIBIR] },
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,

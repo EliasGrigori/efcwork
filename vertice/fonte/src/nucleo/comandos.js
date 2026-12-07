@@ -631,7 +631,7 @@ export const COMANDOS = [
   C('topicos.primeiraLinha', 'Mostrar Somente a Primeira Linha', 'n:topicos', { chega: V6160, mods: ['docx'] }),
   C('topicos.fechar', 'Fechar Modo de Estrutura de Tópicos', 'n:topFechar', { sin: ['sair da estrutura de tópicos'], chega: V6160, mods: ['docx'] }),
   C('editar.localizacaoAvancada', 'Localização Avançada', 'n:localizarMais', { sin: ['procurar com opções', 'localizar com formato', 'curinga', 'caracteres especiais', 'localizar e substituir'], chega: V6160, mods: ['docx'] }),
-  C('editar.irPara', 'Ir para', 'n:irPara', { sin: ['ir para página', 'ir para linha', 'ir para indicador', 'ir para tabela', 'f5', 'ctrl g'], chega: V6160, mods: ['docx'] }),
+  C('editar.irPara', 'Ir para', 'n:irPara', { sin: ['ir para página', 'ir para linha', 'ir para indicador', 'ir para tabela', 'f5'], chega: V6160, mods: ['docx'] }),
   C('editar.selecionarSemelhante', 'Selecionar Texto com Formatação Semelhante', 'n:selSemelhante', { sin: ['selecionar parecido', 'selecionar mesmo formato', 'formatação semelhante'], chega: V6160, mods: ['docx'] }),
   C('editar.altX', 'Alternar Código Unicode (Alt+X)', 'n:unicode', { sin: ['alt x', 'código do caractere', 'unicode'], chega: V6160, mods: ['docx'] }),
   C('editar.estender', 'Estender Seleção (F8)', 'n:estender', { sin: ['f8', 'modo de extensão', 'aumentar seleção'], chega: V6160, mods: ['docx'] }),
