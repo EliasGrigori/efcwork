@@ -62,29 +62,27 @@ const bsTipoPill = b => { const t = BS_TIPOS[b.tipo] || BS_TIPOS.bug; return '<s
 function bsFimEm(b) { if (bsAberto(b)) return ''; if (b.finalizadoEm) return b.finalizadoEm; const h = (b.hist || []).filter(x => x.status === b.status).pop(); return (h && h.ts) || b.atualizadoEm || b.ts || ''; }
 
 /* ---------- tela ---------- */
+/* v0.6.93 (ITEM 864, aprovado em 07/12): Em aberto e Finalizados (resolvidos e não procede) são partes na aba, como nas outras tabelas;
+   saem o botão do visto (Finalizados) e o nome "· Finalizados" */
 function bsTela() {
-  const ab = S.bugs.filter(bsAberto).sort((a, b) => String(b.ts).localeCompare(String(a.ts))), fin = S.bugs.filter(b => !bsAberto(b)).sort((a, b) => String(bsFimEm(b)).localeCompare(String(bsFimEm(a))));
-  if (S._bsFin && !fin.length) S._bsFin = false;
-  const vf = S._bsFin, nv = ab.filter(b => (b.status || 'novo') === 'novo').length;
-  const so = bsPode() ? '' : ' · só os seus'; /* ITEM 23 */
-  const meta = vf ? ['<span>' + esc(fin.length) + (fin.length === 1 ? ' finalizado' : ' finalizados') + ' · ' + esc(ab.length) + ' em aberto' + so + '</span>'] : ['<span>' + esc(ab.length) + ' em aberto' + so + '</span>', bsPode() && nv ? metaPl(nv + (nv === 1 ? ' novo para ver' : ' novos para ver'), 'wa', 'alerta') : ''];
-  const tFin = vf ? 'Voltar para os em aberto' : 'Finalizados: resolvidos e não procede (' + fin.length + ')';
+  const l = S.bugs.slice().sort((a, b) => String(bsAberto(a) ? a.ts : bsFimEm(a)).localeCompare(String(bsAberto(b) ? b.ts : bsFimEm(b))) * -1), ab = l.filter(bsAberto), nv = ab.filter(b => (b.status || 'novo') === 'novo').length;
+  const so = bsPode() ? '' : ' (só os seus)'; /* ITEM 23 */
+  const meta = [metaN('Em aberto' + so, ab.length), bsPode() ? metaN('Novos para ver', nv, nv ? 'wa' : '') : '', metaN('Finalizados', l.length - ab.length)];
   const acoes = '<div class="bs-acs"><button type="button" class="bt pr" data-act="bs-novo">' + ic('mais') + 'Reportar ou sugerir</button></div>';
-  /* v0.6.16 (Elias, 15/11): o botão Finalizados fica na barra da tabela, ao lado de Colunas, no mesmo tamanho dos outros; a impressora da barra gera o relatório com descrição e imagens */
-  const antes = fin.length ? '<button type="button" class="bt ic-so bs-fin' + (vf ? ' on' : '') + '" data-act="bs-fin" aria-pressed="' + (vf ? 'true' : 'false') + '" title="' + esc(tFin) + '" aria-label="' + esc(tFin) + '">' + ic('ok') + '</button>' : '';
-  const c = cabecalho({ titulo: vf ? 'Bugs e sugestões · Finalizados' : 'Bugs e sugestões', abaNome: 'Bugs e sugestões', meta: meta.filter(Boolean), acoes: acoes });
-  if (!S.bugs.length) return c + '<section class="pn"><div class="vazio">' + ic('alerta') + '<b>' + (bsPode() ? 'Nenhum problema ou sugestão ainda.' : 'Você ainda não enviou nenhum problema ou sugestão.') + '</b><span>Deu algo errado no app ou tem uma ideia que ajuda no dia a dia? Conte aqui. Um print ajuda muito. O Administrador acompanha e responde.' + (bsPode() ? '' : ' Aqui aparecem só os seus.') + '</span></div></section>';
+  const c = cabecalho({ titulo: 'Bugs e sugestões', abaNome: 'Bugs e sugestões', meta: meta.filter(Boolean), acoes: acoes });
+  if (!S.bugs.length) return c + '<section class="pn"><div class="vazio">' + ic('alerta') + '<b>' + (bsPode() ? 'Nenhum problema ou sugestão ainda.' : 'Você ainda não enviou nenhum problema ou sugestão.') + '</b><span>Deu algo errado no app ou tem uma ideia que ajuda no dia a dia? Conte aqui. Um print ajuda muito. O Administrador acompanha e responde.' + (bsPode() ? '' : ' Aqui aparecem só os seus relatos.') + '</span></div></section>';
   const cols = [{ k: 'nu', rot: 'Nº', tipo: 'num', v: b => Number(b.numero) || null, html: b => esc(bsNum(b)) },
     { k: 'ti', rot: 'Tipo', v: b => (BS_TIPOS[b.tipo] || BS_TIPOS.bug)[0], html: bsTipoPill },
     { k: 'tt', rot: 'Título', v: b => b.titulo || '', cls: 'forte', longo: true, html: b => esc(b.titulo || '') + (b.foto || b.temFoto ? ' <i class="bs-clip" title="Com imagem">' + ic('imagem') + '</i>' : '') },
-    { k: 'pr', rot: 'Prioridade', v: bsPriNome, html: bsPriPill },
+    { k: 'pr', rot: 'Prioridade', v: bsPriNome, html: bsPriPill, partes: ['ab', '*'] },
     { k: 'ar', rot: 'Parte do app', v: b => bsAreaNome(b.area) },
     { k: 'qm', rot: 'Quem', v: b => b.porNome || '' },
-    { k: 'dt', rot: 'Data', tipo: 'data', v: b => b.ts ? diaLocal(b.ts) : '' }];
-  if (vf) cols.push({ k: 'fi', rot: 'Finalizado em', tipo: 'data', v: b => bsFimEm(b) ? diaLocal(bsFimEm(b)) : '' });
-  cols.push({ k: 'st', rot: 'Situação', v: b => (BS_SIT[b.status || 'novo'] || BS_SIT.novo)[0], html: bsSitPill });
-  return c + tbHTML({ id: vf ? 'bs-fin' : 'bs-lista', titulo: vf ? 'Bugs e sugestões finalizados' : 'Bugs e sugestões em aberto', unidade: 'relatos', unidade1: 'relato', linhas: vf ? fin : ab, aoClicar: bsAbre, antesIcones: antes, imprimir: bsPdf,
-    busca: b => [bsNum(b), b.titulo, b.descricao, b.porNome, bsAreaNome(b.area), bsPriNome(b), b.versao, b.versaoResolvido].concat((b.coment || []).map(x => x.texto)).join(' '), vazio: vf ? 'Nada finalizado com este filtro.' : 'Nada em aberto. Os resolvidos e os que não procedem estão em Finalizados (botão ao lado de Colunas, na barra da tabela).', cols: cols });
+    { k: 'dt', rot: 'Data', tipo: 'data', v: b => b.ts ? diaLocal(b.ts) : '', partes: ['ab', '*'] },
+    { k: 'fi', rot: 'Finalizado em', tipo: 'data', v: b => bsFimEm(b) ? diaLocal(bsFimEm(b)) : '', partes: ['fin', '*'] }, /* como antes: em Em aberto a data de envio; nos Finalizados a data em que finalizou (e a prioridade sai) */
+    { k: 'st', rot: 'Situação', v: b => (BS_SIT[b.status || 'novo'] || BS_SIT.novo)[0], html: bsSitPill }];
+  return c + tbHTML({ id: 'bs-lista', titulo: 'Bugs e sugestões', unidade: 'relatos', unidade1: 'relato', linhas: l, aoClicar: bsAbre, imprimir: bsPdf,
+    grupos: { v: b => bsAberto(b) ? 'ab' : 'fin', ordem: [['ab', 'Em aberto'], ['fin', 'Finalizados']], alerta: b => bsPode() && (b.status || 'novo') === 'novo', alertaNome: 'Tem relato novo para ver' },
+    busca: b => [bsNum(b), b.titulo, b.descricao, b.porNome, bsAreaNome(b.area), bsPriNome(b), b.versao, b.versaoResolvido].concat((b.coment || []).map(x => x.texto)).join(' '), vazio: 'Nada com este filtro.', cols: cols });
 }
 const bsQualOrig = TELAS.qualidade;
 TELAS.qualidade = aba => aba === 'bugs' ? bsTela() : bsQualOrig(aba);
@@ -101,13 +99,13 @@ LC_FORM.bsNovo = f => {
       (bug ? lcBl('Prioridade', ddHTML('bs:pri', f.pri || 'media', BS_PRI_OPC)) : '') + lcBl('Em qual parte do app', ddHTML('bs:area', f.area, bsAreasOpc())) + '</div>' +
     apPasso(2, bug ? 'O que aconteceu' : 'Como seria') + lcBl('Título curto', lcIn('titulo', f.titulo, ' maxlength="90" placeholder="' + (bug ? 'ex.: a tabela sobe quando seleciono um item' : 'ex.: filtro por laboratório nos laudos') + '"')) +
     lcBl(bug ? 'Passo a passo, se puder' : 'A ideia e por que ajuda', lcTx('desc', f.desc, bug ? 'o que você fez, o que apareceu e o que esperava' : 'como funcionaria no dia a dia')) +
-    apPasso(3, 'Imagem', 'opcional') + bsFotoBl(f, 'Um print da tela ou uma foto do que aconteceu.') +
-    lcAv('O app anota sozinho a versão (' + esc(bsVersao()) + '), a tela onde você estava e o aparelho. O Administrador recebe o aviso e responde no sino.');
-  return { ico: bug ? 'alerta' : 'mais', sub: 'Qualidade · Bugs e sugestões · ' + S.user.nome, titulo: 'Reportar ou sugerir', corpo: c, rodape: lcPe('bs-novo-ok', 'Enviar') };
+    apPasso(3, 'Imagem', 'opcional') + bsFotoBl(f, '');
+  /* v0.6.93 ITEM 874: as explicações ficam atrás do ícone de informação ao lado do nome da janela */
+  return { ico: bug ? 'alerta' : 'mais', sub: 'Qualidade · Bugs e sugestões · ' + S.user.nome, titulo: 'Reportar ou sugerir', corpo: c, ajuda: 'Uma imagem ajuda: um print da tela ou uma foto do que aconteceu. O app anota sozinho a versão (' + esc(bsVersao()) + '), a tela onde você estava e o aparelho. O Administrador recebe o aviso e responde no sino.', rodape: lcPe('bs-novo-ok', 'Enviar') };
 };
 function bsFotoBl(f, nota) { /* o mesmo bloco no relato novo e no comentário; Marcar nos dois (comentário: ITEM 94; relato: item 49, aprovado pelo Elias em 20/11 08:25) */
   return '<div class="ap-fot">' + (imgSrc(f.foto) ? '<span class="ap-ft"><img src="' + imgSrc(f.foto) + '" alt="Imagem anexada">' + (f.k === 'bsCom' || f.k === 'bsNovo' ? fedMkBt('bs-foto-mk', 0, (f.fMarcas || []).length) : '') + '<button type="button" class="bt ic-so" data-act="bs-foto-x" title="Tirar a imagem" aria-label="Tirar a imagem">' + ic('x') + '</button></span>'
-    : '<label class="bt">' + ic('imagem') + 'Escolher imagem<input type="file" accept="image/*" data-bsfoto-in hidden></label>') + '</div><small class="cl-nt">' + esc(nota) + '</small>';
+    : '<label class="bt">' + ic('imagem') + 'Escolher imagem<input type="file" accept="image/*" data-bsfoto-in hidden></label>') + '</div>' + (nota ? '<small class="cl-nt">' + esc(nota) + '</small>' : '');
 }
 function bsFotoMk() { const f = S.fm; if (!f || (f.k !== 'bsCom' && f.k !== 'bsNovo') || !imgSrc(f.foto)) return;
   fedAbrir({ src: f.foto, base: f.fBase || f.foto, marcas: f.fMarcas || [], sub: f.k === 'bsNovo' ? 'Relato' : 'Comentário' }).then(r => { if (!r || S.fm !== f) return; f.foto = r.img; f.fBase = r.marcas.length ? r.base : ''; f.fMarcas = r.marcas; f.fPor = r.marcadoPor; f.fEm = r.marcadoEm; f.sujo = true; gvDesenha(true); }); }
@@ -262,7 +260,7 @@ async function bsSitOk() {
 
 /* ---------- relatório (A4 deitado): os relatos da tabela, com descrição, andamento e imagem — para mandar para a IA avaliar ---------- */
 async function bsPdf() {
-  const cfg = TB[S._bsFin ? 'bs-fin' : 'bs-lista'], l = cfg ? tbFiltrar(cfg) : []; if (!l.length) { aviso('Nada para imprimir com este filtro.'); return; }
+  const cfg = TB['bs-lista'], l = cfg ? tbFiltrar(cfg) : []; /* v0.6.93: imprime a parte que está na tela */ if (!l.length) { aviso('Nada para imprimir com este filtro.'); return; }
   if (l.some(b => b.temFoto && !bsFotoDe(b))) { aviso('Carregando as imagens…'); await Promise.all(l.map(bsFotoCarrega)); }
   const kv = (k, v) => v ? '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>' : '', e = S.empresa || {};
   const html = '<div class="bs-imp"><div class="au-ic"><b>Bugs e sugestões</b><span>' + esc([e.nome, l.length + (l.length === 1 ? ' relato' : ' relatos'), 'emitido em ' + fmtD(hojeISO()) + ' por ' + S.user.nome, bsVersao()].filter(Boolean).join(' · ')) + '</span></div>' +

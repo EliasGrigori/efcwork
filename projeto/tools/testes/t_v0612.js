@@ -90,7 +90,7 @@ const novoTr = async (p, o) => {
   conf(/Faltou/.test(await gv(p)) && /Eficaz/.test(await gv(p)) && /Não eficaz/.test(await gv(p)), 'gaveta: pílulas Faltou, Eficaz e Não eficaz');
   await fecha(p);
   t = await p.textContent('#conteudo');
-  conf(/1 realizado em/.test(t) && /1,5 h/.test(t) && /50/.test(t), 'tabela e resumo: 1 realizado no ano, 1,5 h e eficácia 50');
+  conf(/1 realizados? em/.test(t) && /* v0.6.93 ITEM 865: o resumo vira linhas do ícone de informação (Realizados em …, Horas em …) */ /1,5 h/.test(t) && /50/.test(t), 'tabela e resumo: 1 realizado no ano, 1,5 h e eficácia 50');
   console.log('Editar:');
   await p.click('.tb tbody tr:has-text("Coleta de amostras")'); await esp(p, 400);
   await p.click('#gv [data-act="tr-editar"]'); await esp(p, 400);

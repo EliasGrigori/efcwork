@@ -169,8 +169,8 @@ const camadas = p => p.evaluate(() => S.camadas.map(c => c.nome).join(','));
   await p.click('#gv [data-act="an-ac-feita"]'); await esp(p, 300); await p.click('#gv [data-act="an-ac-st-ok"]'); await esp(p, 700);
   await p.click('#gv [data-act="an-salvar"]'); await esp(p, 800);
   conf(await p.evaluate(() => { const a = S.anl[0]; return a.causa && a.ishiPri && a.acoes[0].st === 'feita' && a.rev >= 4; }), 'a análise e a ação ficaram em sv2_analise');
-  conf(/Análise completa/.test(await p.textContent('.anp-l')), 'a lista mostra "Análise completa"');
-  await p.click('.anp-li'); await esp(p, 500);
+  conf(/Análise completa/.test(await p.textContent('.tb[data-tb="anp-lista"]')), 'a lista mostra "Análise completa"'); /* v0.6.93 ITEM 863: a tabela padrão no lugar dos cartões */
+  await p.click('.tb[data-tb="anp-lista"] tbody tr[data-act="tb-lin"]'); await esp(p, 500);
   await p.click('#gv [data-act="an-efic"]'); await esp(p, 300); await p.click('#gv [data-act="an-ef-pick"][data-v="eficaz"]'); await p.fill('#gv [data-fm="texto"]', 'lote seguinte sem manchas'); await p.click('#gv [data-act="an-ef-ok"]'); await esp(p, 900);
   conf(await p.evaluate(() => S.anl[0].situacao === 'concluida' && S.anl[0].efic.res === 'eficaz') && await p.evaluate(() => !S.fm), 'eficaz conclui a análise e ela passa a só ver');
   await fecharTudo(p);

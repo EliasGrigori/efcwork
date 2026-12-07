@@ -8,6 +8,7 @@ S._ciAberto = '';
 function hpLinhas(meta) {
   if (!meta) return [];
   const ls = Array.from(meta.children).map(x => {
+    if (x.dataset && x.dataset.rot) return { rot: x.dataset.rot, val: x.dataset.val || '0', c: x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : '', tot: false }; /* v0.6.93 (ITEM 865): nome e valor dados pela tela */
     const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : x.classList.contains('ok') ? 'ok' : '', tot = /R\$/.test(t);
     const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
     const est = tot && / em estoque$/.test(t), rot = est ? 'Valor em estoque' : tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t; /* v0.6.90 ITEM 839 */
@@ -38,13 +39,17 @@ function hpPoe() {
     if (S._ciAberto === hpChave() && !ci.querySelector('.ci-pn')) hpAbre(ci.querySelector('.ci-i'), false);
   });
 }
+/* v0.6.93 (pedido do Elias no ITEM 865): no celular a janelinha passava da borda da direita e os números sumiam; agora ela fica dentro da tela */
+function hpDentro(pn) { const ci = pn.parentElement; if (!ci) return; pn.style.left = ''; const l0 = parseFloat(getComputedStyle(pn).left) || 0, r = ci.getBoundingClientRect(), w = pn.offsetWidth, x0 = r.left + l0, sai = x0 + w - (document.documentElement.clientWidth - 8);
+  if (sai > 0) pn.style.left = (l0 - Math.min(sai, Math.max(0, x0 - 8))) + 'px'; }
+addEventListener('resize', () => $$('.ci-pn').forEach(hpDentro));
 function hpAbre(b, anima) {
   const ph = b.closest('.cs-ph'), ci = b.closest('.ci'); if (!ph || !ci || ci.querySelector('.ci-pn')) return;
   const pn = document.createElement('div'); pn.className = 'ci-pn'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Informações da página');
   if (anima === false) pn.style.animation = 'none';
   pn.innerHTML = hpPainelHTML(ph);
   const cs = hpCores(ph); pn.querySelectorAll('.ci-cor').forEach((d, i) => { if (cs[i]) cs[i].childNodes.forEach(n => d.appendChild(n.cloneNode(true))); }); /* as cores vêm copiadas da própria legenda da tela, nó por nó (sem montar HTML) */
-  ci.appendChild(pn); b.setAttribute('aria-expanded', 'true');
+  ci.appendChild(pn); b.setAttribute('aria-expanded', 'true'); hpDentro(pn);
   S._ciAberto = hpChave();
   if (!S.camadas.some(c => c.nome === 'topo')) csCamadaAbre('topo', hpFechaSo);
 }

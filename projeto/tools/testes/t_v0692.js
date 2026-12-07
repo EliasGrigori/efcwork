@@ -38,7 +38,7 @@ const fim = async (b, er) => { await b.close(); if (er && er.length) { falhas++;
   const escolhe = async t => { const h = await p.evaluateHandle(x => [...document.querySelectorAll('.tb-pdd li')].find(li => li.querySelector('.tb-pd-t').textContent === x), t); const el = h.asElement(); if (!el) return false; if (CEL) await el.tap(); else await el.click(); await esp(p, 700); return true; };
   const nomes = l => (l || []).map(x => x.t + ' ' + x.n).join(' | ');
   console.log('Uma parte por vez (' + (CEL ? 'celular' : 'PC') + '):');
-  conf(await p.evaluate(() => VERSAO) === '0.6.92', 'versão 0.6.92');
+  conf(await p.evaluate(() => VERSAO.localeCompare('0.6.92', 'en', { numeric: true }) >= 0), 'versão 0.6.92 ou seguinte'); /* v0.6.93: não envelhece a cada versão */
 
   /* 854 · Documentos abre na primeira parte (nada guardado ainda) */
   await vai('#/documentos/documentos'); let v = await ve();

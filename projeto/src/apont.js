@@ -212,7 +212,7 @@ function apAbre(id) {
     const hist = (a.hist || []).slice().reverse();
     if (hist.length) corpo += '<p class="gv-h">Histórico</p><div class="ap-hist">' + hist.map(h => '<div><b>' + esc(h.porNome || '') + '</b> · ' + esc(fmtDT(h.ts)) + '<span>' + esc(h.txt || '') + '</span></div>').join('') + '</div>';
     let pe = '';
-    if (sup && ab) pe = '<button type="button" class="bt" data-act="ap-np" data-id="' + esc(a.id) + '">Não procede</button><button type="button" class="bt" data-act="ap-grav" data-id="' + esc(a.id) + '" >Mudar gravidade</button>' +
+    if (sup && ab) pe = '<button type="button" class="bt" data-act="ap-np" data-id="' + esc(a.id) + '">Não procede</button><button type="button" class="bt" data-act="ap-grav" data-id="' + esc(a.id) + '" title="Mudar a gravidade">Gravidade</button>' +
       (a.nc ? (a.nc.fechada ? '' : '<button type="button" class="bt" data-act="ap-nc-fechar" data-id="' + esc(a.id) + '">Fechar NC</button>') : '<button type="button" class="bt" data-act="ap-nc" data-id="' + esc(a.id) + '">Abrir NC</button>') +
       '<button type="button" class="bt pr" data-act="ap-res" data-id="' + esc(a.id) + '">Resolver</button>';
     else if (sup && !ab) pe = '<button type="button" class="bt" data-act="ap-reabrir" data-id="' + esc(a.id) + '">Reabrir</button>';

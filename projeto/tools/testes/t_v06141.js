@@ -48,9 +48,9 @@ async function novoAp(p, o) {
   console.log('v0.6.1 3.4 — rodapé do detalhe sem texto cortado (PC):');
   await p.evaluate(() => { const a = S.apont.find(x => x.grav === 'grave'); apAbre(a.id); }); await esp(p, 600);
   const pe = await p.evaluate(() => { const l = [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => ({ w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height), t: Math.round(b.getBoundingClientRect().top), cort: (() => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > b.clientWidth + 1; })(), /* 30/11: mede só o texto; o brilho (::after) do botão principal passa pelo scrollWidth quando o mouse está em cima e dava falso 'cortado' */ txt: b.textContent.trim() })); return l; });
-  conf(pe.length === 4 && pe.some(x => /Mudar gravidade/.test(x.txt)), '4 botões no rodapé (Não procede, Mudar gravidade, Abrir NC, Resolver)');
+  conf(pe.length === 4 && pe.some(x => x.txt === 'Gravidade'), '4 botões no rodapé (Não procede, Gravidade, Abrir NC, Resolver)'); /* v0.6.93: "Mudar gravidade" virou "Gravidade" (comentário do Elias no ITEM 867) */
   conf(pe.every(x => !x.cort), 'nenhum texto cortado: ' + pe.map(x => x.txt + ' ' + x.w + 'px' + (x.cort ? ' CORTADO' : '')).join(' · '));
-  conf(pe.every(x => x.w === pe[0].w && x.h === pe[0].h), 'mesma largura e mesma altura nos 4 (opção A: duas linhas de dois)');
+  conf(pe.every(x => x.h === pe[0].h), 'mesma altura nos 4, cada um com a largura do nome'); /* v0.6.93 (ITEM 867, regra de 06/12): cada botão com a largura do nome, mesma altura; o principal à direita */
   await fecha(p);
 
   console.log('v0.6.1 9.2 — busca de outra tela abre o detalhe:');
@@ -131,7 +131,7 @@ async function novoAp(p, o) {
   await vai(c, '#/inspecoes/apontamentos'); await novoAp(c, { grav: 'grave', obs: 'celular grave' });
   await c.evaluate(() => { const a = S.apont.find(x => x.obs === 'celular grave'); apAbre(a.id); }); await esp(c, 700);
   const pc = await c.evaluate(() => [...document.querySelectorAll('#gv .ap-pe .bt')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), cort: b.scrollWidth > b.clientWidth + 1 }; }));
-  conf(pc.length === 4 && pc.every(x => !x.cort && x.h >= 40 && x.w === pc[0].w), 'celular: 4 botões, 40 px de altura (v0.6.88), mesma largura, nada cortado');
+  conf(pc.length === 4 && pc.every(x => !x.cort && x.h >= 40), 'celular: 4 botões, 40 px de altura (v0.6.88), nada cortado'); /* v0.6.93 (ITEM 867, regra de 06/12): cada botão com a largura do nome, mesma altura; o principal à direita */
   conf(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'celular: nada arrasta para o lado');
 
   conf(p._er.length === 0 && c._er.length === 0, 'nenhum erro no console' + (p._er.concat(c._er).length ? ': ' + p._er.concat(c._er).join(' | ').slice(0, 300) : ''));

@@ -1,0 +1,475 @@
+diff --git a/projeto/src/analise.css b/projeto/src/analise.css
+index ca007f9..81c4029 100644
+--- a/projeto/src/analise.css
++++ b/projeto/src/analise.css
+@@ -2,14 +2,15 @@
+ .an-ncp{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+ .an-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:14px;min-height:var(--btn)}
+ .an-lin small{color:var(--tx3);font-size:14px}
+-.an-pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+-.an-pdca>div{border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;background:var(--bg1);min-width:0}
+-.an-pdca i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bg2);font-style:normal;font-weight:600;font-size:12px;margin-right:6px;vertical-align:middle}
++/* v0.6.93 ITEM 872: Planejar | Fazer | Checar | Agir com a peça das abas (ITEM 843), numa linha só, sem o texto pequeno */
++.an-pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0;background:var(--bg2);border-radius:10px;padding:3px}
++.an-pdca>div{border:0;border-radius:8px;padding:7px 6px;background:none;min-width:0;text-align:center;white-space:nowrap}
++.an-pdca>div.at{background:var(--bg1);box-shadow:0 1px 2px rgba(0,0,0,.22)}
++.an-pdca i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bg1);font-style:normal;font-weight:600;font-size:12px;margin-right:5px;vertical-align:middle}
+ .an-pdca i .ic{width:13px;height:13px}
+ .an-pdca b{font-weight:600;font-size:14px}
+-.an-pdca small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}
++.an-pdca small{display:none}
+ .an-pdca .ok i{background:var(--ok);color:var(--bg1)}
+-.an-pdca .at{border-color:var(--a)}
+ .an-pdca .at i{background:var(--a);color:var(--aT)}
+ .an-pq{display:flex;flex-direction:column;gap:6px}
+ .an-pq label{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:center}
+@@ -72,7 +73,6 @@
+   .an-ifish .an-fc{color:#000}.an-ifish .an-fh{background:#fff;color:#000}
+ }
+ @media(max-width:899px){
+-  .an-pdca{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .an-pq label{grid-template-columns:minmax(0,1fr);gap:2px}
+   .an-ack{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .anp-li{flex-wrap:wrap;padding:10px 12px}
+@@ -80,3 +80,13 @@
+ }
+ 
+ .an-isp small{text-align:left}
++/* v0.6.93 ITEM 871: o quadro do problema da análise sem caixa */
++.au-cfn.an-cfn{border:0;border-radius:0;background:none;padding:0 0 10px;border-bottom:1px solid var(--bd)}
++/* v0.6.93 ITEM 873: só o que falta, numa linha; a regra atrás do ícone de informação */
++.an-falta{display:flex;align-items:center;gap:6px;font-size:14px;margin:6px 0 10px}
++.an-falta>.ic{width:16px;height:16px;flex:none}
++.an-falta.wa>.ic{color:var(--wa)}.an-falta.ok>.ic{color:var(--ok)}
++.an-falta>span{flex:1;min-width:0}
++.an-falta .ci-i{flex:none;margin:-6px -6px -6px 0}
++.an-aj{margin:-4px 0 12px;font-size:14px;color:var(--tx2)}
++.an-aj[hidden]{display:none}
+diff --git a/projeto/src/analise.js b/projeto/src/analise.js
+index ecf5bc6..00cb6d5 100644
+--- a/projeto/src/analise.js
++++ b/projeto/src/analise.js
+@@ -100,12 +100,14 @@ function anAbrir(ctx, rascunho) {
+ }
+ function anCab(I, d) {
+   const f = anFalta(I, d), F = I.nc ? AU_GUT_FX[I.fx] : null;
+-  let h = I.nc ? '<div class="au-cfn">' + ((I.nc.fotosAntes || [])[0] ? '<span class="au-th">' + auFotoIMG(I.nc.fotosAntes[0]) + '</span>' : '') + '<div><b>' + esc(auNum(I.nc.n) + (I.nc.titulo ? ' · ' + I.nc.titulo : '')) + '</b><span>' + esc(I.nc.nc) + '</span><small>' + esc(auAreaNome(I.nc.area) + ' › ' + I.nc.local) + '</small><div class="an-ncp">' + auGravPill(I.nc) + (auGut(I.nc.id) ? auGutPill(I.nc) : '<span class="pill ' + F[1] + '">Risco ' + esc(F[0]) + ' (pela gravidade)</span>') + '</div></div></div>'
+-    : '<div class="au-cfn"><div><b>' + esc(I.x.titulo) + '</b><span>' + esc(I.x.descricao || '') + '</span><small>' + esc(anpOrigTxt(I.x)) + '</small></div></div>';
++  let h = I.nc ? '<div class="au-cfn an-cfn">' + ((I.nc.fotosAntes || [])[0] ? '<span class="au-th">' + auFotoIMG(I.nc.fotosAntes[0]) + '</span>' : '') + '<div><b>' + esc(auNum(I.nc.n) + (I.nc.titulo ? ' · ' + I.nc.titulo : '')) + '</b><span>' + esc(I.nc.nc) + '</span><small>' + esc(auAreaNome(I.nc.area) + ' › ' + I.nc.local) + '</small><div class="an-ncp">' + auGravPill(I.nc) + (auGut(I.nc.id) ? auGutPill(I.nc) : '<span class="pill ' + F[1] + '">Risco ' + esc(F[0]) + ' (pela gravidade)</span>') + '</div></div></div>'
++    : '<div class="au-cfn an-cfn"><div><b>' + esc(I.x.titulo) + '</b><span>' + esc(I.x.descricao || '') + '</span><small>' + esc(anpOrigTxt(I.x)) + '</small></div></div>';
+   h += '<div class="an-lin"><span>Responsável pela resposta: <b>' + esc(I.resp.nome || '—') + '</b></span>' + (I.podeLider ? '<button type="button" class="bt" data-act="an-resp">Trocar</button>' : '') + '</div>';
+   if (I.nc) h += '<div class="an-lin"><span>Tratamento: <b>' + esc(AN_TRAT[anTrat(I.nc)]) + '</b>' + (I.fx === 'alto' ? ' <small>(risco Alto é sempre com análise)</small>' : '') + '</span>' + (I.podeLider && I.fx !== 'alto' ? '<button type="button" class="bt" data-act="an-trat">Trocar</button>' : '') + '</div>';
+-  h += I.direta ? lcAv('<b>Tratativa direta:</b> diga o que foi feito e quando.' + (f.length ? ' <b>Falta:</b> o que foi feito.' : ' Completa.'), f.length ? 'wa' : '')
+-    : lcAv('<b>' + (I.nc ? 'Risco ' + esc(F[0]) + ':' : 'A análise pede:') + '</b> ' + (I.nc ? 'a análise pede ' : '') + I.pede.map(k => AN_FALTA_TXT[k]).join(', ') + '.' + (f.length ? ' <b>Falta:</b> ' + f.map(k => AN_FALTA_TXT[k]).join(', ') + '.' : ' Completa.'), f.length ? 'wa' : '');
++  /* v0.6.93 ITEM 873: uma linha só com o que falta (em amarelo); o que a análise pede fica atrás do ícone de informação */
++  const regra = I.direta ? '<b>Tratativa direta:</b> diga o que foi feito e quando.' : '<b>' + (I.nc ? 'Risco ' + esc(F[0]) + ':' : 'A análise pede:') + '</b> ' + (I.nc ? 'a análise pede ' : '') + I.pede.map(k => AN_FALTA_TXT[k]).join(', ') + '.';
++  h += '<div class="an-falta' + (f.length ? ' wa' : ' ok') + '">' + ic(f.length ? 'alerta' : 'ok') + '<span>' + (f.length ? '<b>Falta:</b> ' + f.map(k => AN_FALTA_TXT[k]).join(', ') : '<b>Análise completa.</b>') + '</span>' +
++    '<button type="button" class="ci-i" data-act="an-aj" aria-expanded="' + !!S._anAj + '" aria-label="O que a análise pede" title="O que a análise pede">' + ic('info') + '</button></div><p class="an-aj"' + (S._anAj ? '' : ' hidden') + '>' + regra + '</p>';
+   return h + anPdca(I, d);
+ }
+ /* v0.6.53 (sobra do revisor da v0.6.52, ITEM 344): o responsável, que escreve a análise no formulário, também vê e escreve a conversa no fim */
+@@ -314,6 +316,7 @@ async function anImprimir(ctx) {
+ document.addEventListener('click', e => {
+   const t = e.target.closest && e.target.closest('[data-act^="an-"]'); if (!t) return;
+   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id'), f = S.fm, ctx = (f && f.ctx) || S._anCtx;
++  if (a === 'an-aj') { const p = t.closest('.an-falta') && t.closest('.an-falta').nextElementSibling; if (p) { p.hidden = !p.hidden; S._anAj = !p.hidden; t.setAttribute('aria-expanded', String(S._anAj)); } return; } /* v0.6.93 ITEM 873 */
+   if (a === 'an-abrir') { const p = String(id).split('|'); anAbrir({ t: 'nc', rid: p[0], ncId: p[1] }); }
+   else if (a === 'an-salvar') anSalvar();
+   else if (a === 'an-rasc' && f) { let r = null; try { r = JSON.parse(Store.get('cw-an-' + anKey(f.ctx)) || 'null'); } catch {} if (r) { Object.assign(f, anDoEstado(r), { rasc: '', sujo: true }); gvDesenha(true); } }
+diff --git a/projeto/src/anp.js b/projeto/src/anp.js
+index 09a56cd..d79aa36 100644
+--- a/projeto/src/anp.js
++++ b/projeto/src/anp.js
+@@ -5,25 +5,30 @@
+    Nada se apaga: a análise só é cancelada, com motivo. As outras abas da Qualidade continuam no EFClaudian (v0.7). */
+ const ANP_ORIG = { apont: 'Apontamento de campo', recl: 'Reclamação de cliente' };
+ const ANP_SIT = { aberta: ['Aberta', 'wa'], concluida: ['Concluída', 'ok'], cancelada: ['Cancelada', ''] };
+-const ANP_FILTROS = [['aberta', 'Em aberto'], ['concluida', 'Concluídas'], ['cancelada', 'Canceladas'], ['todas', 'Todas']];
+ const anpOrigTxt = x => ANP_ORIG[x.origem] + (x.origemTxt ? ' · ' + x.origemTxt : '') + (x.cliente && x.cliente.nome ? ' · ' + x.cliente.nome + (x.cliente.lote ? ' · ' + x.cliente.lote : '') : '');
+ const anpSitPill = x => { const s = ANP_SIT[x.situacao] || ANP_SIT.aberta; return '<span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>'; };
+ const anpVencida = x => x.situacao === 'aberta' && x.prazo && x.prazo < hojeISO();
+ function anpNovoNumero() { const a = hojeISO().slice(0, 4), n = S.anl.filter(x => String(x.numero || '').indexOf('ANP-' + a + '-') === 0).length + 1; return 'ANP-' + a + '-' + pad(n); }
+ const anpDoApont = apId => S.anl.find(x => x.origem === 'apont' && x.origemId === apId && x.situacao !== 'cancelada') || null;
+ 
++/* v0.6.93 (ITEM 863, aprovado em 07/12): a tabela padrão, com as partes na aba (Em aberto, Concluídas, Canceladas, Todos); saem os cartões e o filtro separado */
++const anpAnTxt = x => { if (x.situacao !== 'aberta') return ''; const I = anInfo({ t: 'anp', id: x.id }), fa = I ? anFalta(I) : []; return fa.length ? (anComecado(x) ? 'Análise incompleta' : 'Sem análise') : 'Análise completa'; };
++const anpAnPill = x => { const t = anpAnTxt(x); return t ? '<span class="pill ' + (t === 'Análise completa' ? 'ok' : t === 'Análise incompleta' ? 'wa' : '') + '">' + esc(t) + '</span>' : ''; };
+ TELAS.qualidade = function (aba) {
+   if (aba !== 'analise') return arEmBreve(csArea('qualidade'));
+-  const u = S.user, f = S.anpF || 'aberta', todas = S.anl.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+-  const lst = todas.filter(x => f === 'todas' || x.situacao === f), ab = todas.filter(x => x.situacao === 'aberta'), venc = ab.filter(anpVencida).length;
+-  const meta = ['<span>' + ab.length + ' em aberto de ' + todas.length + '</span>', venc ? metaPl(venc + (venc === 1 ? ' com prazo vencido' : ' com prazo vencido'), 'cr', 'alerta') : ''];
+-  let h = cabecalho({ titulo: 'Análise de problemas', abaNome: 'Análise de problemas', meta: meta.filter(Boolean), acoes: isSup(u) ? '<button type="button" class="bt pr" data-act="anp-nova">' + ic('mais') + 'Nova análise</button>' : '' });
+-  h += '<div class="au-bar">' + ddHTML('anp:f', f, ANP_FILTROS.map(x => [x[0], x[1] + ' · ' + todas.filter(y => x[0] === 'todas' || y.situacao === x[0]).length])) + '</div>';
+-  if (!lst.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + (f === 'aberta' ? 'Nenhuma análise em aberto.' : 'Nada por aqui.') + '</b><span>A análise nasce de um apontamento de campo ou de uma reclamação de cliente: causa, 5 Porquês, Ishikawa, plano de ação e eficácia.</span></div></section>';
+-  return h + '<section class="pn anp-l">' + lst.map(x => { const I = anInfo({ t: 'anp', id: x.id }), fa = I ? anFalta(I) : [], l = anAtivas(x.acoes), fe = l.filter(a => a.st === 'feita').length;
+-    return '<button type="button" class="anp-li" data-act="anp-abre" data-id="' + esc(x.id) + '"><span class="au-nn">' + esc(String(x.numero || '').replace(/^ANP-\d{4}-/, 'ANP ')) + '</span><span class="tx"><b>' + esc(x.titulo) + '</b><small>' + esc(ANP_ORIG[x.origem] + ' · ' + (x.respNome || '') + ' · prazo ' + fmtD(x.prazo)) + '</small></span><span class="au-pl">' +
+-      anpSitPill(x) + (x.situacao === 'aberta' ? '<span class="pill ' + (fa.length ? (anComecado(x) ? 'wa' : '') : 'ok') + '">' + (fa.length ? (anComecado(x) ? 'Análise incompleta' : 'Sem análise') : 'Análise completa') + '</span>' : '') +
+-      (l.length ? '<span class="pill">' + fe + ' de ' + l.length + (l.length > 1 ? ' ações' : ' ação') + '</span>' : '') + (anpVencida(x) ? '<span class="pill cr">prazo vencido</span>' : '') + '</span></button>'; }).join('') + '</section>';
++  const u = S.user, todas = S.anl.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm))), ab = todas.filter(x => x.situacao === 'aberta'), venc = ab.filter(anpVencida).length;
++  /* ITEM 865: um número por linha no ícone de informação, cada um com o seu nome (zero aparece como zero) */
++  const meta = [metaN('Em aberto', ab.length), metaN('Com prazo vencido', venc, venc ? 'cr' : ''), metaN('Total', todas.length)];
++  const h = cabecalho({ titulo: 'Análise de problemas', abaNome: 'Análise de problemas', meta: meta, acoes: isSup(u) ? '<button type="button" class="bt pr" data-act="anp-nova">' + ic('mais') + 'Nova análise</button>' : '' });
++  if (!todas.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma análise ainda.</b><span>A análise nasce de um apontamento de campo ou de uma reclamação de cliente: causa, 5 Porquês, Ishikawa, plano de ação e eficácia.</span></div></section>';
++  return h + tbHTML({ id: 'anp-lista', titulo: 'Análise de problemas', unidade: 'análises', unidade1: 'análise', linhas: todas, aoClicar: id => anAbrir({ t: 'anp', id: id }),
++    grupos: { v: x => x.situacao === 'concluida' ? 'concluida' : x.situacao === 'cancelada' ? 'cancelada' : 'aberta', ordem: [['aberta', 'Em aberto'], ['concluida', 'Concluídas'], ['cancelada', 'Canceladas']], alerta: anpVencida, alertaNome: 'Tem prazo vencido' },
++    busca: x => [x.numero, x.titulo, x.descricao, x.respNome, x.local, x.causa].join(' '), vazio: 'Nenhuma análise com este filtro.',
++    cols: [{ k: 'nu', rot: 'Nº', v: x => String(x.numero || '').replace(/^ANP-\d{4}-/, 'ANP '), titulo: x => x.numero || '' }, { k: 'pb', rot: 'Problema', v: x => x.titulo || '', cls: 'forte', longo: true },
++      { k: 'or', rot: 'Origem', v: x => ANP_ORIG[x.origem] || '' }, { k: 'rp', rot: 'Responsável', v: x => x.respNome || '' },
++      { k: 'pz', rot: 'Prazo', tipo: 'data', v: x => x.prazo, html: x => x.prazo ? '<span' + (anpVencida(x) ? ' class="nq-venc"' : '') + '>' + esc(fmtD(x.prazo)) + '</span>' : '' },
++      { k: 'an', rot: 'Análise', v: anpAnTxt, html: anpAnPill }, { k: 'ac', rot: 'Ações', v: x => { const l = anAtivas(x.acoes); return l.length ? l.filter(a => a.st === 'feita').length + ' de ' + l.length : ''; } },
++      { k: 'st', rot: 'Situação', v: x => (ANP_SIT[x.situacao] || ANP_SIT.aberta)[0], html: anpSitPill }] });
+ };
+ DD_AO.anp = (k, v) => { if (k === 'f') { S.anpF = v; render(); } else if (S.fm) { S.fm[k] = v; if (k === 'apId') { const a = S.apont.find(y => y.id === v); if (a) Object.assign(S.fm, { titulo: apCat(a.categoria)[1] + ' · ' + a.setor, desc: a.obs || '', local: a.setor || '', data: a.data }); } S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); } };
+ 
+@@ -37,9 +42,8 @@ LC_FORM.anpNova = f => {
+     (ap ? '' : '<div class="fm-g cl-fm2">' + lcBl('Lote / produto', lcIn('lote', f.lote, ' placeholder="ex.: lote 2026-10-14 · mamão formosa"')) + lcBl('Como chegou', lcIn('canal', f.canal, ' list="anp-dl-canal" placeholder="e-mail, telefone, visita…"') + auDl('anp-dl-canal', ['E-mail', 'Telefone', 'WhatsApp', 'Visita', 'Auditoria do cliente'])) + '</div>') +
+     apPasso(2, 'O problema') + lcBl('Problema em uma frase', lcIn('titulo', f.titulo, ' maxlength="200" placeholder="ex.: mamão chegou com manchas de látex"')) + lcBl('O que aconteceu', lcTx('desc', f.desc, 'o que, quando, quanto, como foi percebido')) +
+     '<div class="fm-g cl-fm2">' + lcBl('Local', lcIn('local', f.local, '')) + lcBl('Data do problema', lcData('data', f.data)) + '</div>' +
+-    apPasso(3, 'Quem responde') + '<div class="fm-g cl-fm2">' + lcBl('Responsável pela resposta', ddHTML('anp:resp', f.resp, [['', 'Escolha…']].concat(us.map(u => [u.id, u.nome])))) + lcBl('Prazo da análise', lcData('prazo', f.prazo, true)) + '</div>' +
+-    lcAv('Só o responsável escreve a análise e as ações; todos veem. O responsável recebe o aviso no sino.');
+-  return { ico: 'lista', sub: anpNovoNumero() + ' · ' + S.user.nome, titulo: 'Nova análise de problema', corpo: c, rodape: lcPe('anp-nova-ok', 'Abrir a análise') };
++    apPasso(3, 'Quem responde') + '<div class="fm-g cl-fm2">' + lcBl('Responsável pela resposta', ddHTML('anp:resp', f.resp, [['', 'Escolha…']].concat(us.map(u => [u.id, u.nome])))) + lcBl('Prazo da análise', lcData('prazo', f.prazo, true)) + '</div>';
++  return { ico: 'lista', sub: anpNovoNumero() + ' · ' + S.user.nome, titulo: 'Nova análise de problema', corpo: c, ajuda: 'Só o responsável escreve a análise e as ações; todos veem. O responsável recebe o aviso no sino.' /* v0.6.93 ITEM 874 */, rodape: lcPe('anp-nova-ok', 'Abrir a análise') };
+ };
+ function anpNovaOk() {
+   const f = S.fm; if (!f || !isSup(S.user)) return lcErro('Só o Líder ★ ou o Administrador abre análise.');
+diff --git a/projeto/src/apont.css b/projeto/src/apont.css
+index 1d332c0..c9a0952 100644
+--- a/projeto/src/apont.css
++++ b/projeto/src/apont.css
+@@ -39,10 +39,10 @@
+ .ap-hist>div:last-child{border-bottom:0}
+ .ap-hist b{color:var(--tx2);font-weight:600}
+ .ap-hist span{display:block;color:var(--tx)}
+-/* rodapé do detalhe: botões alinhados, mesma altura e mesma largura (regra do Elias, 11/11) */
+-.ap-pe{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+-.ap-pe .bt{width:100%;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
+-.ap-pe:has(.bt:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))} /* opção A (14/11): com 4 botões, 2 por linha, texto inteiro */
++/* rodapé do detalhe: v0.6.93 (ITEM 867, regra de 06/12) cada botão com a largura do nome, mesma linha e altura; o principal fica à direita
++   (.gv-pe .bt.pr, lanca.css) e, se não couberem numa linha, desce sozinho para a de baixo. Saiu a grade de metades de 14/11. */
++.ap-pe{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:100%}
++.ap-pe .bt{flex:none;width:auto;justify-content:center;white-space:nowrap}
+ .ap-par{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
+ .ap-pl{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr) auto auto;gap:8px;align-items:center;font-size:14px}
+ .ap-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+@@ -57,7 +57,6 @@
+   .ap-bar .dd{min-width:0;flex:1}
+   .ap-gb{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .ap-gbt{min-height:var(--btn)}
+-  .ap-pe{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .ap-pe .bt{min-height:var(--btn)}
+   .ap-fi{width:96px;height:96px}
+   .ap-ft img{width:84px;height:84px}
+diff --git a/projeto/src/apont.js b/projeto/src/apont.js
+index 8a712e8..b308c60 100644
+--- a/projeto/src/apont.js
++++ b/projeto/src/apont.js
+@@ -212,7 +212,7 @@ function apAbre(id) {
+     const hist = (a.hist || []).slice().reverse();
+     if (hist.length) corpo += '<p class="gv-h">Histórico</p><div class="ap-hist">' + hist.map(h => '<div><b>' + esc(h.porNome || '') + '</b> · ' + esc(fmtDT(h.ts)) + '<span>' + esc(h.txt || '') + '</span></div>').join('') + '</div>';
+     let pe = '';
+-    if (sup && ab) pe = '<button type="button" class="bt" data-act="ap-np" data-id="' + esc(a.id) + '">Não procede</button><button type="button" class="bt" data-act="ap-grav" data-id="' + esc(a.id) + '" >Mudar gravidade</button>' +
++    if (sup && ab) pe = '<button type="button" class="bt" data-act="ap-np" data-id="' + esc(a.id) + '">Não procede</button><button type="button" class="bt" data-act="ap-grav" data-id="' + esc(a.id) + '" title="Mudar a gravidade">Gravidade</button>' +
+       (a.nc ? (a.nc.fechada ? '' : '<button type="button" class="bt" data-act="ap-nc-fechar" data-id="' + esc(a.id) + '">Fechar NC</button>') : '<button type="button" class="bt" data-act="ap-nc" data-id="' + esc(a.id) + '">Abrir NC</button>') +
+       '<button type="button" class="bt pr" data-act="ap-res" data-id="' + esc(a.id) + '">Resolver</button>';
+     else if (sup && !ab) pe = '<button type="button" class="bt" data-act="ap-reabrir" data-id="' + esc(a.id) + '">Reabrir</button>';
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index 9720641..0122977 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.92';
++const VERSAO = '0.6.93';
+ /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
+ const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
+ /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+diff --git a/projeto/src/bugs.css b/projeto/src/bugs.css
+index 0311324..b8586b7 100644
+--- a/projeto/src/bugs.css
++++ b/projeto/src/bugs.css
+@@ -1,7 +1,6 @@
+ /* EFCwork · bugs.css — Qualidade › Bugs e sugestões (v0.6.16) */
+ .bs-acs{display:contents}
+-@media(max-width:899px){.cs-acts:has(.bs-acs){flex:1 1 100%;width:100%}.bs-acs{display:flex;gap:8px;width:100%}.bs-acs .bt:not(.ic-so){flex:1 1 0;min-width:0;justify-content:center}}
+-.tb-bar .bt.ic-so.bs-fin.on{border-color:var(--a);color:var(--aTx);background:var(--aS)}
++/* v0.6.93 ITEM 866: no celular o botão tem a largura do nome, à direita (saiu a linha inteira) */
+ .bs-clip{display:inline-flex;vertical-align:-2px;color:var(--tx3)}
+ .bs-clip svg{width:14px;height:14px}
+ .bs-desc{margin:4px 0 14px;font-size:14px;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
+@@ -18,7 +17,7 @@
+   .bs-id ul{margin:0;padding-left:12pt;font-size:8.5pt;color:#333}
+   .bs-if{max-width:70mm;max-height:52mm;object-fit:contain;border:.5pt solid #bbb;border-radius:3pt}
+ }
+-.tb[data-tb="bs-fin"] .tb-t td.tb-lg{max-width:240px}
++.tb[data-tb="bs-lista"] .tb-t td.tb-lg{max-width:240px} /* v0.6.93: Em aberto e Finalizados na mesma tabela (antes só nos Finalizados) */
+ /* v0.6.20 · prioridade (ITEM 25) e comentários (ITEM 29) */
+ .bs-fm-pri>.fm-c:nth-child(3){grid-column:1/-1}
+ /* a linha da prioridade segue a grade dos dados da gaveta (rótulo de 120 px, valor ao lado), no PC e no celular */
+diff --git a/projeto/src/bugs.js b/projeto/src/bugs.js
+index f3ccbce..39a2990 100644
+--- a/projeto/src/bugs.js
++++ b/projeto/src/bugs.js
+@@ -62,29 +62,27 @@ const bsTipoPill = b => { const t = BS_TIPOS[b.tipo] || BS_TIPOS.bug; return '<s
+ function bsFimEm(b) { if (bsAberto(b)) return ''; if (b.finalizadoEm) return b.finalizadoEm; const h = (b.hist || []).filter(x => x.status === b.status).pop(); return (h && h.ts) || b.atualizadoEm || b.ts || ''; }
+ 
+ /* ---------- tela ---------- */
++/* v0.6.93 (ITEM 864, aprovado em 07/12): Em aberto e Finalizados (resolvidos e não procede) são partes na aba, como nas outras tabelas;
++   saem o botão do visto (Finalizados) e o nome "· Finalizados" */
+ function bsTela() {
+-  const ab = S.bugs.filter(bsAberto).sort((a, b) => String(b.ts).localeCompare(String(a.ts))), fin = S.bugs.filter(b => !bsAberto(b)).sort((a, b) => String(bsFimEm(b)).localeCompare(String(bsFimEm(a))));
+-  if (S._bsFin && !fin.length) S._bsFin = false;
+-  const vf = S._bsFin, nv = ab.filter(b => (b.status || 'novo') === 'novo').length;
+-  const so = bsPode() ? '' : ' · só os seus'; /* ITEM 23 */
+-  const meta = vf ? ['<span>' + esc(fin.length) + (fin.length === 1 ? ' finalizado' : ' finalizados') + ' · ' + esc(ab.length) + ' em aberto' + so + '</span>'] : ['<span>' + esc(ab.length) + ' em aberto' + so + '</span>', bsPode() && nv ? metaPl(nv + (nv === 1 ? ' novo para ver' : ' novos para ver'), 'wa', 'alerta') : ''];
+-  const tFin = vf ? 'Voltar para os em aberto' : 'Finalizados: resolvidos e não procede (' + fin.length + ')';
++  const l = S.bugs.slice().sort((a, b) => String(bsAberto(a) ? a.ts : bsFimEm(a)).localeCompare(String(bsAberto(b) ? b.ts : bsFimEm(b))) * -1), ab = l.filter(bsAberto), nv = ab.filter(b => (b.status || 'novo') === 'novo').length;
++  const so = bsPode() ? '' : ' (só os seus)'; /* ITEM 23 */
++  const meta = [metaN('Em aberto' + so, ab.length), bsPode() ? metaN('Novos para ver', nv, nv ? 'wa' : '') : '', metaN('Finalizados', l.length - ab.length)];
+   const acoes = '<div class="bs-acs"><button type="button" class="bt pr" data-act="bs-novo">' + ic('mais') + 'Reportar ou sugerir</button></div>';
+-  /* v0.6.16 (Elias, 15/11): o botão Finalizados fica na barra da tabela, ao lado de Colunas, no mesmo tamanho dos outros; a impressora da barra gera o relatório com descrição e imagens */
+-  const antes = fin.length ? '<button type="button" class="bt ic-so bs-fin' + (vf ? ' on' : '') + '" data-act="bs-fin" aria-pressed="' + (vf ? 'true' : 'false') + '" title="' + esc(tFin) + '" aria-label="' + esc(tFin) + '">' + ic('ok') + '</button>' : '';
+-  const c = cabecalho({ titulo: vf ? 'Bugs e sugestões · Finalizados' : 'Bugs e sugestões', abaNome: 'Bugs e sugestões', meta: meta.filter(Boolean), acoes: acoes });
+-  if (!S.bugs.length) return c + '<section class="pn"><div class="vazio">' + ic('alerta') + '<b>' + (bsPode() ? 'Nenhum problema ou sugestão ainda.' : 'Você ainda não enviou nenhum problema ou sugestão.') + '</b><span>Deu algo errado no app ou tem uma ideia que ajuda no dia a dia? Conte aqui. Um print ajuda muito. O Administrador acompanha e responde.' + (bsPode() ? '' : ' Aqui aparecem só os seus.') + '</span></div></section>';
++  const c = cabecalho({ titulo: 'Bugs e sugestões', abaNome: 'Bugs e sugestões', meta: meta.filter(Boolean), acoes: acoes });
++  if (!S.bugs.length) return c + '<section class="pn"><div class="vazio">' + ic('alerta') + '<b>' + (bsPode() ? 'Nenhum problema ou sugestão ainda.' : 'Você ainda não enviou nenhum problema ou sugestão.') + '</b><span>Deu algo errado no app ou tem uma ideia que ajuda no dia a dia? Conte aqui. Um print ajuda muito. O Administrador acompanha e responde.' + (bsPode() ? '' : ' Aqui aparecem só os seus relatos.') + '</span></div></section>';
+   const cols = [{ k: 'nu', rot: 'Nº', tipo: 'num', v: b => Number(b.numero) || null, html: b => esc(bsNum(b)) },
+     { k: 'ti', rot: 'Tipo', v: b => (BS_TIPOS[b.tipo] || BS_TIPOS.bug)[0], html: bsTipoPill },
+     { k: 'tt', rot: 'Título', v: b => b.titulo || '', cls: 'forte', longo: true, html: b => esc(b.titulo || '') + (b.foto || b.temFoto ? ' <i class="bs-clip" title="Com imagem">' + ic('imagem') + '</i>' : '') },
+-    { k: 'pr', rot: 'Prioridade', v: bsPriNome, html: bsPriPill },
++    { k: 'pr', rot: 'Prioridade', v: bsPriNome, html: bsPriPill, partes: ['ab', '*'] },
+     { k: 'ar', rot: 'Parte do app', v: b => bsAreaNome(b.area) },
+     { k: 'qm', rot: 'Quem', v: b => b.porNome || '' },
+-    { k: 'dt', rot: 'Data', tipo: 'data', v: b => b.ts ? diaLocal(b.ts) : '' }];
+-  if (vf) cols.push({ k: 'fi', rot: 'Finalizado em', tipo: 'data', v: b => bsFimEm(b) ? diaLocal(bsFimEm(b)) : '' });
+-  cols.push({ k: 'st', rot: 'Situação', v: b => (BS_SIT[b.status || 'novo'] || BS_SIT.novo)[0], html: bsSitPill });
+-  return c + tbHTML({ id: vf ? 'bs-fin' : 'bs-lista', titulo: vf ? 'Bugs e sugestões finalizados' : 'Bugs e sugestões em aberto', unidade: 'relatos', unidade1: 'relato', linhas: vf ? fin : ab, aoClicar: bsAbre, antesIcones: antes, imprimir: bsPdf,
+-    busca: b => [bsNum(b), b.titulo, b.descricao, b.porNome, bsAreaNome(b.area), bsPriNome(b), b.versao, b.versaoResolvido].concat((b.coment || []).map(x => x.texto)).join(' '), vazio: vf ? 'Nada finalizado com este filtro.' : 'Nada em aberto. Os resolvidos e os que não procedem estão em Finalizados (botão ao lado de Colunas, na barra da tabela).', cols: cols });
++    { k: 'dt', rot: 'Data', tipo: 'data', v: b => b.ts ? diaLocal(b.ts) : '', partes: ['ab', '*'] },
++    { k: 'fi', rot: 'Finalizado em', tipo: 'data', v: b => bsFimEm(b) ? diaLocal(bsFimEm(b)) : '', partes: ['fin', '*'] }, /* como antes: em Em aberto a data de envio; nos Finalizados a data em que finalizou (e a prioridade sai) */
++    { k: 'st', rot: 'Situação', v: b => (BS_SIT[b.status || 'novo'] || BS_SIT.novo)[0], html: bsSitPill }];
++  return c + tbHTML({ id: 'bs-lista', titulo: 'Bugs e sugestões', unidade: 'relatos', unidade1: 'relato', linhas: l, aoClicar: bsAbre, imprimir: bsPdf,
++    grupos: { v: b => bsAberto(b) ? 'ab' : 'fin', ordem: [['ab', 'Em aberto'], ['fin', 'Finalizados']], alerta: b => bsPode() && (b.status || 'novo') === 'novo', alertaNome: 'Tem relato novo para ver' },
++    busca: b => [bsNum(b), b.titulo, b.descricao, b.porNome, bsAreaNome(b.area), bsPriNome(b), b.versao, b.versaoResolvido].concat((b.coment || []).map(x => x.texto)).join(' '), vazio: 'Nada com este filtro.', cols: cols });
+ }
+ const bsQualOrig = TELAS.qualidade;
+ TELAS.qualidade = aba => aba === 'bugs' ? bsTela() : bsQualOrig(aba);
+@@ -101,13 +99,13 @@ LC_FORM.bsNovo = f => {
+       (bug ? lcBl('Prioridade', ddHTML('bs:pri', f.pri || 'media', BS_PRI_OPC)) : '') + lcBl('Em qual parte do app', ddHTML('bs:area', f.area, bsAreasOpc())) + '</div>' +
+     apPasso(2, bug ? 'O que aconteceu' : 'Como seria') + lcBl('Título curto', lcIn('titulo', f.titulo, ' maxlength="90" placeholder="' + (bug ? 'ex.: a tabela sobe quando seleciono um item' : 'ex.: filtro por laboratório nos laudos') + '"')) +
+     lcBl(bug ? 'Passo a passo, se puder' : 'A ideia e por que ajuda', lcTx('desc', f.desc, bug ? 'o que você fez, o que apareceu e o que esperava' : 'como funcionaria no dia a dia')) +
+-    apPasso(3, 'Imagem', 'opcional') + bsFotoBl(f, 'Um print da tela ou uma foto do que aconteceu.') +
+-    lcAv('O app anota sozinho a versão (' + esc(bsVersao()) + '), a tela onde você estava e o aparelho. O Administrador recebe o aviso e responde no sino.');
+-  return { ico: bug ? 'alerta' : 'mais', sub: 'Qualidade · Bugs e sugestões · ' + S.user.nome, titulo: 'Reportar ou sugerir', corpo: c, rodape: lcPe('bs-novo-ok', 'Enviar') };
++    apPasso(3, 'Imagem', 'opcional') + bsFotoBl(f, '');
++  /* v0.6.93 ITEM 874: as explicações ficam atrás do ícone de informação ao lado do nome da janela */
++  return { ico: bug ? 'alerta' : 'mais', sub: 'Qualidade · Bugs e sugestões · ' + S.user.nome, titulo: 'Reportar ou sugerir', corpo: c, ajuda: 'Uma imagem ajuda: um print da tela ou uma foto do que aconteceu. O app anota sozinho a versão (' + esc(bsVersao()) + '), a tela onde você estava e o aparelho. O Administrador recebe o aviso e responde no sino.', rodape: lcPe('bs-novo-ok', 'Enviar') };
+ };
+ function bsFotoBl(f, nota) { /* o mesmo bloco no relato novo e no comentário; Marcar nos dois (comentário: ITEM 94; relato: item 49, aprovado pelo Elias em 20/11 08:25) */
+   return '<div class="ap-fot">' + (imgSrc(f.foto) ? '<span class="ap-ft"><img src="' + imgSrc(f.foto) + '" alt="Imagem anexada">' + (f.k === 'bsCom' || f.k === 'bsNovo' ? fedMkBt('bs-foto-mk', 0, (f.fMarcas || []).length) : '') + '<button type="button" class="bt ic-so" data-act="bs-foto-x" title="Tirar a imagem" aria-label="Tirar a imagem">' + ic('x') + '</button></span>'
+-    : '<label class="bt">' + ic('imagem') + 'Escolher imagem<input type="file" accept="image/*" data-bsfoto-in hidden></label>') + '</div><small class="cl-nt">' + esc(nota) + '</small>';
++    : '<label class="bt">' + ic('imagem') + 'Escolher imagem<input type="file" accept="image/*" data-bsfoto-in hidden></label>') + '</div>' + (nota ? '<small class="cl-nt">' + esc(nota) + '</small>' : '');
+ }
+ function bsFotoMk() { const f = S.fm; if (!f || (f.k !== 'bsCom' && f.k !== 'bsNovo') || !imgSrc(f.foto)) return;
+   fedAbrir({ src: f.foto, base: f.fBase || f.foto, marcas: f.fMarcas || [], sub: f.k === 'bsNovo' ? 'Relato' : 'Comentário' }).then(r => { if (!r || S.fm !== f) return; f.foto = r.img; f.fBase = r.marcas.length ? r.base : ''; f.fMarcas = r.marcas; f.fPor = r.marcadoPor; f.fEm = r.marcadoEm; f.sujo = true; gvDesenha(true); }); }
+@@ -262,7 +260,7 @@ async function bsSitOk() {
+ 
+ /* ---------- relatório (A4 deitado): os relatos da tabela, com descrição, andamento e imagem — para mandar para a IA avaliar ---------- */
+ async function bsPdf() {
+-  const cfg = TB[S._bsFin ? 'bs-fin' : 'bs-lista'], l = cfg ? tbFiltrar(cfg) : []; if (!l.length) { aviso('Nada para imprimir com este filtro.'); return; }
++  const cfg = TB['bs-lista'], l = cfg ? tbFiltrar(cfg) : []; /* v0.6.93: imprime a parte que está na tela */ if (!l.length) { aviso('Nada para imprimir com este filtro.'); return; }
+   if (l.some(b => b.temFoto && !bsFotoDe(b))) { aviso('Carregando as imagens…'); await Promise.all(l.map(bsFotoCarrega)); }
+   const kv = (k, v) => v ? '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>' : '', e = S.empresa || {};
+   const html = '<div class="bs-imp"><div class="au-ic"><b>Bugs e sugestões</b><span>' + esc([e.nome, l.length + (l.length === 1 ? ' relato' : ' relatos'), 'emitido em ' + fmtD(hojeISO()) + ' por ' + S.user.nome, bsVersao()].filter(Boolean).join(' · ')) + '</span></div>' +
+diff --git a/projeto/src/cabpad.js b/projeto/src/cabpad.js
+index f60253d..89c09d6 100644
+--- a/projeto/src/cabpad.js
++++ b/projeto/src/cabpad.js
+@@ -8,6 +8,7 @@ S._ciAberto = '';
+ function hpLinhas(meta) {
+   if (!meta) return [];
+   const ls = Array.from(meta.children).map(x => {
++    if (x.dataset && x.dataset.rot) return { rot: x.dataset.rot, val: x.dataset.val || '0', c: x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : '', tot: false }; /* v0.6.93 (ITEM 865): nome e valor dados pela tela */
+     const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : x.classList.contains('ok') ? 'ok' : '', tot = /R\$/.test(t);
+     const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
+     const est = tot && / em estoque$/.test(t), rot = est ? 'Valor em estoque' : tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t; /* v0.6.90 ITEM 839 */
+@@ -38,13 +39,17 @@ function hpPoe() {
+     if (S._ciAberto === hpChave() && !ci.querySelector('.ci-pn')) hpAbre(ci.querySelector('.ci-i'), false);
+   });
+ }
++/* v0.6.93 (pedido do Elias no ITEM 865): no celular a janelinha passava da borda da direita e os números sumiam; agora ela fica dentro da tela */
++function hpDentro(pn) { const ci = pn.parentElement; if (!ci) return; pn.style.left = ''; const l0 = parseFloat(getComputedStyle(pn).left) || 0, r = ci.getBoundingClientRect(), w = pn.offsetWidth, x0 = r.left + l0, sai = x0 + w - (document.documentElement.clientWidth - 8);
++  if (sai > 0) pn.style.left = (l0 - Math.min(sai, Math.max(0, x0 - 8))) + 'px'; }
++addEventListener('resize', () => $$('.ci-pn').forEach(hpDentro));
+ function hpAbre(b, anima) {
+   const ph = b.closest('.cs-ph'), ci = b.closest('.ci'); if (!ph || !ci || ci.querySelector('.ci-pn')) return;
+   const pn = document.createElement('div'); pn.className = 'ci-pn'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Informações da página');
+   if (anima === false) pn.style.animation = 'none';
+   pn.innerHTML = hpPainelHTML(ph);
+   const cs = hpCores(ph); pn.querySelectorAll('.ci-cor').forEach((d, i) => { if (cs[i]) cs[i].childNodes.forEach(n => d.appendChild(n.cloneNode(true))); }); /* as cores vêm copiadas da própria legenda da tela, nó por nó (sem montar HTML) */
+-  ci.appendChild(pn); b.setAttribute('aria-expanded', 'true');
++  ci.appendChild(pn); b.setAttribute('aria-expanded', 'true'); hpDentro(pn);
+   S._ciAberto = hpChave();
+   if (!S.camadas.some(c => c.nome === 'topo')) csCamadaAbre('topo', hpFechaSo);
+ }
+diff --git a/projeto/src/casca.js b/projeto/src/casca.js
+index 786fea3..58d6644 100644
+--- a/projeto/src/casca.js
++++ b/projeto/src/casca.js
+@@ -240,12 +240,13 @@ function render() {
+   const foco = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-foco'), sel = foco ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+   app.innerHTML = '<div class="cs-app' + csMenuClasse() + '">' + csLado() + csPux() + '<div class="cs-fundo" data-act="cs-fecha"></div><main class="cs-main" id="conteudo">' + csTopo() + '<div class="cs-ct">' + corpo + '</div><footer class="cs-rod">' + APP_APELIDO + ' · ' + esc((S.empresa && S.empresa.nome) || 'Sua empresa') + '</footer></main>' + csBaixo() + '</div>';
+   csFerPoe(); csIcAba(); if (typeof tbPdAba === 'function') tbPdAba(); /* v0.6.92: a aba mostra a parte da tabela (antes do traço da aba ser medido) */
+-  { const on = document.querySelector('.cs-abas a.on'), bar = on && on.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2); } /* v0.6.12: a aba aberta aparece na faixa, mesmo com várias abas no celular */
++  csAbaCentra(); requestAnimationFrame(csAbaCentra); /* v0.6.12: a aba aberta aparece na faixa, mesmo com várias abas no celular; v0.6.93: de novo depois que o cabeçalho rearruma a faixa (mover a faixa zerava a rolagem e a aba com a parte ficava escondida) */
+   const dep = TELAS[ar.id + ':depois']; if (dep) { try { dep(S.rota.aba); } catch (e) { console.error(e); } }
+   S._puxEntra = false;
+   try { gvDesenha(); } catch (e) { console.error(e); }
+   if (foco) { const el = document.querySelector('[data-foco="' + foco.replace(/"/g, '') + '"]'); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(sel[0], sel[1]); } catch {} } } /* quem estava digitando continua no mesmo campo */
+ }
++function csAbaCentra() { const on = document.querySelector('.cs-abas a.on'), bar = on && on.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2); }
+ function csFechaMenu() { const a = $('.cs-app'); if (a) a.classList.remove('menu-aberto'); }
+ 
+ /* ---------- cliques da casca ---------- */
+diff --git a/projeto/src/nc.js b/projeto/src/nc.js
+index 8a12573..796d8c4 100644
+--- a/projeto/src/nc.js
++++ b/projeto/src/nc.js
+@@ -6,7 +6,7 @@
+    Folha por pessoa: as NCs de um responsável ou corresponsável, em A4 em pé, com o "ciente em ___/___/______". */
+ const NQ_SIT = { vencida: ['Vencida', 'cr'], aberta: ['Aberta', 'wa'], fechada: ['Fechada', 'ok'] };
+ const NQ_GRUPOS = [['vencida', 'Vencidas'], ['aberta', 'Abertas'], ['fechada', 'Fechadas']];
+-const NQ_FOLHA = [['abertas', 'Abertas (inclui as vencidas)'], ['vencidas', 'Só as vencidas'], ['fechadas', 'Fechadas'], ['todas', 'Todas']];
++const NQ_FOLHA = [['abertas', 'Abertas e vencidas'] /* v0.6.93 ITEM 870: cabe inteiro */, ['vencidas', 'Só as vencidas'], ['fechadas', 'Fechadas'], ['todas', 'Todas']];
+ TB_OCULTAS_PADRAO['nq-lista'] = ['co', 'gu', 'tr']; /* Corresponsáveis e Tratamento começam escondidos (estão em Colunas e na gaveta) */
+ 
+ function nqRncSit(r, n) { if (r.situacao === 'fechada' || (n.ret && n.ret.res === 'resolvida')) return 'fechada'; return r.prazo && r.prazo < hojeISO() ? 'vencida' : 'aberta'; }
+@@ -36,7 +36,8 @@ function nqPessoas(l) { const m = new Map(), add = v => { const t = String(v ||
+ /* ---------- tela ---------- */
+ function nqTela() {
+   const l = nqItens(), ab = l.filter(x => x.sit !== 'fechada'), venc = l.filter(x => x.sit === 'vencida').length;
+-  const meta = ['<span>' + ab.length + (ab.length === 1 ? ' aberta' : ' abertas') + ' de ' + esc(l.length) + '</span>', venc ? metaPl(venc + (venc === 1 ? ' vencida' : ' vencidas'), 'cr', 'alerta') : ''];
++  /* v0.6.93 ITEM 865: um número por linha no ícone de informação, cada um com o seu nome (zero aparece como zero) */
++  const meta = [metaN('Em aberto', ab.length), metaN('Vencidas', venc, venc ? 'cr' : ''), metaN('Fechadas', l.length - ab.length)];
+   const acoes = l.length ? '<button type="button" class="bt" data-act="nq-folha" title="Imprimir as NCs de uma pessoa, com o ciente">' + ic('impressora') + 'Folha por pessoa</button>' : '';
+   const c = cabecalho({ titulo: 'Não conformidades', abaNome: 'Não conformidades', meta: meta.filter(Boolean), acoes: acoes });
+   if (!l.length) return c + '<section class="pn"><div class="vazio">' + ic('escudo') + '<b>Nenhuma NC ainda.</b><span>Uma NC nasce de um apontamento (Inspeções › Apontamentos › Abrir NC) ou de uma auditoria interna (Inspeções › Auditoria interna, depois de enviar a RNC).</span></div></section>';
+@@ -63,8 +64,8 @@ function nqAbre(key) { const p = String(key || '').split('|'); if (p[0] === 'ap'
+ LC_FORM.nqFolha = f => {
+   const ps = nqPessoas(nqItens()), n = nqFolhaLista(f).length;
+   const c = lcMsg() + '<div class="fm-g cl-fm2">' + lcBl('Pessoa', ddHTML('nq:pes', f.pes, [['', ps.length ? 'Escolha…' : 'Ninguém nas NCs']].concat(ps.map(p => [p, p])))) + lcBl('Quais', ddHTML('nq:sit', f.sit, NQ_FOLHA)) + '</div>' +
+-    lcAv(f.pes ? '<b>' + n + (n === 1 ? ' NC' : ' NCs') + '</b> de ' + esc(f.pes) + ' (como responsável ou corresponsável). A folha sai com a linha do ciente para a pessoa assinar.' : 'Escolha a pessoa: entram as NCs em que ela é responsável ou corresponsável.');
+-  return { ico: 'impressora', sub: 'Qualidade · Não conformidades', titulo: 'Folha por pessoa', corpo: c, rodape: lcPe('nq-folha-ok', 'Imprimir') };
++    (f.pes ? lcAv('<b>' + n + (n === 1 ? ' NC' : ' NCs') + '</b> de ' + esc(f.pes) + '.') : '');
++  return { ico: 'impressora', sub: 'Qualidade · Não conformidades', titulo: 'Folha por pessoa', corpo: c, ajuda: 'Entram as NCs em que a pessoa é responsável ou corresponsável. A folha sai com a linha do ciente para a pessoa assinar.' /* v0.6.93 ITEM 874 */, rodape: lcPe('nq-folha-ok', 'Imprimir') };
+ };
+ DD_AO.nq = (k, v) => { if (!S.fm) return; S.fm[k] = v; S.fm.msg = ''; gvDesenha(true); };
+ function nqFolhaLista(f) {
+diff --git a/projeto/src/tabela.css b/projeto/src/tabela.css
+index 7c3cbb2..74b76d3 100644
+--- a/projeto/src/tabela.css
++++ b/projeto/src/tabela.css
+@@ -245,3 +245,10 @@ body.tb-arrastando,body.tb-arrastando *{cursor:grabbing!important;user-select:no
+ .tb-pdd .dd-l li.tb-pd-tod{border-top:1px solid var(--bd);margin-top:3px;padding-top:7px}
+ .tb-pdd .dd-l.tb-pd-fica{animation:none}
+ @media (prefers-reduced-motion:reduce){.cs-abas a .tb-ps,.tb-pdb .tb-ps{transition:none}}
++/* v0.6.93 (ITEM 874): a explicação da janela fica atrás do ícone de informação ao lado do nome */
++.gv-tx h2 .gv-aj-b{width:36px;height:36px;margin:-10px -6px -10px 0;vertical-align:middle}
++.gv-tx h2 .gv-aj-b .ic{width:17px;height:17px}
++.gv-aj{margin:0 0 12px;font-size:14px;color:var(--tx2)}
++.gv-aj[hidden]{display:none}
++/* v0.6.93 (ITEM 868): sem o "·" quando o texto pequeno começa a linha */
++.gv-tx>.gv-det.gv-det-ln::before{content:none!important}
+diff --git a/projeto/src/tabela.js b/projeto/src/tabela.js
+index 101189c..31135ec 100644
+--- a/projeto/src/tabela.js
++++ b/projeto/src/tabela.js
+@@ -62,7 +62,7 @@ function tbOrdenadas(cfg) {
+   const o = tbEstado(cfg.id).colOrd; if (!o || !o.length) return cfg.cols.slice();
+   return cfg.cols.map((c, i) => [c, i]).sort((a, b) => { const ia = o.indexOf(a[0].k), ib = o.indexOf(b[0].k); return (ia < 0 ? 1000 + a[1] : ia) - (ib < 0 ? 1000 + b[1] : ib); }).map(x => x[0]);
+ }
+-const tbVisiveis = cfg => { const st = tbEstado(cfg.id); return tbOrdenadas(cfg).filter(c => c.fixa || st.ocultas.indexOf(c.k) < 0); };
++const tbVisiveis = cfg => { const st = tbEstado(cfg.id), pt = cfg.grupos ? tbParte(cfg) : '*'; return tbOrdenadas(cfg).filter(c => (c.fixa || st.ocultas.indexOf(c.k) < 0) && (!c.partes || c.partes.indexOf(pt) >= 0)); }; /* v0.6.93: coluna com c.partes só aparece nessas partes */
+ /* v0.6.15 (Grok D9): "1 impresso", não "1 impressos" — a unidade vai para o singular quando o número é 1 (só a 1ª palavra) */
+ function tbSing(u) { /* cada palavra até a primeira preposição: "itens ativos" → "item ativo"; "pontos de água" → "ponto de água" */
+   const um = w => /ões$/.test(w) ? w.replace(/ões$/, 'ão') : /ãos$/.test(w) ? w.slice(0, -1) : /ais$/.test(w) ? w.replace(/ais$/, 'al') : /éis$/.test(w) ? w.replace(/éis$/, 'el') : /ns$/.test(w) ? w.replace(/ns$/, 'm') : /[rz]es$/.test(w) ? w.slice(0, -2) : w.replace(/s$/, '');
+@@ -200,6 +200,8 @@ function tbGrupoLinha(cfg, todas, l, n, ncol) {
+   const par = g.ordem.find(x => x[0] === k), rot = par ? par[1] : ''; if (!rot) return '';
+   return '<tr class="tb-gr"><td colspan="' + ncol + '"><b>' + esc(rot) + '</b><span>' + todas.filter(r => g.v(r) === k).length + '</span></td></tr>';
+ }
++/* v0.6.93 (ITEM 865): uma linha do ícone de informação com nome e número dados pela tela (zero aparece como zero) */
++const metaN = (rot, n, c) => '<span class="' + esc(c || '') + '" data-rot="' + esc(rot) + '" data-val="' + esc(n) + '">' + esc(n) + ' ' + esc(String(rot).toLowerCase()) + '</span>';
+ /* ---------- v0.6.92 · uma parte por vez (ITENS 854 a 862, aprovados pelo Elias em 07/12) ----------
+    Tabela com partes (cfg.grupos: Formulários/Regulatórios/Desativados…) mostra só a parte escolhida. A aba aberta mostra o nome da parte
+    com a setinha; tocar nela abre a lista das partes (número, bolinha vermelha onde cfg.grupos.alerta acusa algo, visto na escolhida) e,
+@@ -488,16 +490,21 @@ function gvDesenha(forca) {
+   const nova = !g, rol = g && g.querySelector('.gv-corpo') ? g.querySelector('.gv-corpo').scrollTop : 0, mesma = g && g._gvFn === S.gv;
+   if (!g) { g = document.createElement('aside'); g.id = 'gv'; g.className = 'gv gv-entra'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'false'); document.body.appendChild(g); setTimeout(() => g.classList.remove('gv-entra'), Mov.ms('--panel-open-dur', 400) + 20); }
+   gvAnim(0); /* gaveta aberta: o lado da página fica cortado até ela terminar de sair */ /* abre deslizando da lateral (pedido de 06/11) */
++  if (g._gvFn !== S.gv) S._gvAj = false; /* v0.6.93 (ITEM 874): a explicação começa fechada em cada janela */
+   g._gvFn = S.gv;
+   document.body.classList.add('gv-aberta');
+   g.setAttribute('aria-label', o.titulo || 'Detalhe');
+-  g.innerHTML = '<div class="gv-cab">' + (o.ico ? '<span class="ico' + (o.icoCls ? ' ' + o.icoCls : '') + '">' + ic(o.ico) + '</span>' : '') + '<div class="gv-tx"><small></small><h2>' + esc(o.titulo || '') + '</h2>' + (o.pill || '') + (o.sub ? '<span class="gv-det">' + esc(o.sub) + '</span>' : '') + '</div>' +
++  g.innerHTML = '<div class="gv-cab">' + (o.ico ? '<span class="ico' + (o.icoCls ? ' ' + o.icoCls : '') + '">' + ic(o.ico) + '</span>' : '') + '<div class="gv-tx"><small></small><h2>' + esc(o.titulo || '') + (o.ajuda ? '<button type="button" class="ci-i gv-aj-b" data-act="gv-aj" aria-expanded="' + !!S._gvAj + '" aria-label="Explicação" title="Explicação">' + ic('info') + '</button>' : '') + '</h2>' + (o.pill || '') + (o.sub ? '<span class="gv-det">' + esc(o.sub) + '</span>' : '') + '</div>' +
+     (o.cabAcoes || '') + (o.lixeira ? (function (x) { x = typeof x === 'string' ? { act: x } : x; return '<button type="button" class="bt ic-so gv-lx" data-act="' + esc(x.act) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : '') + ' title="' + esc(x.titulo || 'Excluir') + '" aria-label="' + esc(x.titulo || 'Excluir') + '">' + ic('lixo') + '</button>'; })(o.lixeira) : '') +
+-    '<button type="button" class="bt ic-so" data-act="gv-fecha" title="Fechar" aria-label="Fechar">' + ic('x') + '</button></div><div class="gv-corpo">' + (o.corpo || '') + '</div>' + (o.rodape ? '<div class="gv-pe">' + o.rodape + '</div>' : '');
++    '<button type="button" class="bt ic-so" data-act="gv-fecha" title="Fechar" aria-label="Fechar">' + ic('x') + '</button></div><div class="gv-corpo">' + (o.ajuda ? '<p class="gv-aj"' + (S._gvAj ? '' : ' hidden') + '>' + o.ajuda + '</p>' : '') + (o.corpo || '') + '</div>' + (o.rodape ? '<div class="gv-pe">' + o.rodape + '</div>' : '');
+   if (mesma && rol) { const c = g.querySelector('.gv-corpo'); if (c) c.scrollTop = rol; } /* redesenho da mesma gaveta não volta a rolagem para o topo */
+   GV_DEPOIS.forEach(f => { try { f(g, nova || !mesma); } catch (e) { console.error(e); } });
+ }
+ const GV_DEPOIS = []; /* funções chamadas depois de desenhar a gaveta: (elemento, abriuAgora) */
++/* v0.6.93 (ITEM 868): o texto pequeno embaixo do nome que desce para a linha de baixo não começa com "·" */
++function gvDetLinha(g) { (g || document).querySelectorAll('.gv-tx>.gv-det').forEach(d => { const a = d.previousElementSibling; if (a) d.classList.toggle('gv-det-ln', d.getBoundingClientRect().top > a.getBoundingClientRect().top + 6); }); }
++GV_DEPOIS.push(g => { gvDetLinha(g); requestAnimationFrame(() => gvDetLinha(g)); });
++addEventListener('resize', () => gvDetLinha());
+ const gvNums = l => '<div class="gv-kv">' + l.map(x => '<div' + (x[2] ? ' class="' + x[2] + '"' : '') + '><b class="num">' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></div>').join('') + '</div>';
+ const gvCampos = l => '<dl class="gv-fl">' + l.filter(x => x[1] != null && x[1] !== '').map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>';
+ const gvLinha = l => l.length ? '<ol class="gv-tl">' + l.map(x => '<li><span>' + esc(x[0]) + '</span><small>' + esc(x[1]) + '</small></li>').join('') + '</ol>' : '<p class="tb-nada">Sem registros.</p>';
+@@ -565,6 +572,7 @@ document.addEventListener('click', e => {
+     const pf = nome.split(':')[0]; if (DD_AO[pf]) DD_AO[pf](nome.slice(pf.length + 1), v); return;
+   }
+   if (a === 'gv-fecha') { gvFechar(); return; }
++  if (a === 'gv-aj') { const p = document.querySelector('#gv .gv-aj'); if (p) { p.hidden = !p.hidden; S._gvAj = !p.hidden; t.setAttribute('aria-expanded', String(S._gvAj)); } return; } /* v0.6.93 (ITEM 874) */
+   if (a === 'tb-parte') { e.preventDefault(); if (S._tbPdAb === id) ddFecha(); else { ddFecha(); tbPdAbre(id); } return; } /* v0.6.92 (ITEM 855): tocar na aba já aberta abre a lista das partes */
+   const st = id ? tbEstado(id) : null;
+   const k = t.getAttribute('data-k'), cfg = id ? TB[id] : null;
+diff --git a/projeto/src/treino.js b/projeto/src/treino.js
+index 0026beb..32f4d8f 100644
+--- a/projeto/src/treino.js
++++ b/projeto/src/treino.js
+@@ -31,8 +31,8 @@ function trTela() {
+     l = S.trn.slice().sort((a, b) => rk(a) - rk(b) || (rk(a) === 0 ? String(a.data).localeCompare(String(b.data)) : String(b.data).localeCompare(String(a.data))) || String(b.criadoEm).localeCompare(String(a.criadoEm))), ano = hojeISO().slice(0, 4); /* v0.6.15.2: programados do mais próximo (ou atrasado) para o mais distante */
+   const prog = l.filter(x => x.situacao === 'programado'), falta = prog.filter(trFalta).length, fei = l.filter(x => x.situacao === 'realizado' && String(x.data).slice(0, 4) === ano);
+   const h = fei.reduce((s, x) => s + (Number(x.horas) || 0), 0);
+-  const meta = ['<span>' + prog.length + (prog.length === 1 ? ' programado' : ' programados') + '</span>', '<span>' + fei.length + (fei.length === 1 ? ' realizado em ' : ' realizados em ') + ano + (h ? ' · ' + trHoras(Math.round(h * 10) / 10) : '') + '</span>',
+-    falta ? metaPl(falta + (falta === 1 ? ' sem registro' : ' sem registro'), 'wa', 'alerta') : ''];
++  /* v0.6.93 ITEM 865: um número por linha no ícone de informação (antes "Realizado em 2026 · 2 h" juntava a conta e as horas) */
++  const meta = [metaN('Programados', prog.length), metaN('Realizados em ' + ano, fei.length), metaN('Horas em ' + ano, trHoras(Math.round(h * 10) / 10) || '0 h'), falta ? metaN('Sem registro', falta, 'wa') : ''];
+   const acoes = trPode() ? '<div class="tr-acs"><button type="button" class="bt" data-act="tr-importar" title="Importar o resumo exportado pelo Sabiá (.json)">' + ic('baixar') + 'Importar do Sabiá</button>' +
+     '<button type="button" class="bt pr" data-act="tr-novo">' + ic('mais') + 'Novo treinamento</button></div>' : '';
+   let c = cabecalho({ titulo: 'Treinamentos', abaNome: 'Treinamentos', meta: meta.filter(Boolean), acoes: acoes });
+@@ -55,7 +55,7 @@ function trGaveta(id) {
+   const rows = [['Data', fmtD(x.data)], ['Instrutor', x.instrutorNome || ''], ['Horas', trHoras(x.horas)], ['Local', x.local || ''], ['Origem', x.origem === 'sabia' ? 'Sabiá' : 'Registrado aqui']];
+   if (real) { rows.push(['Presentes', pres.length + ' de ' + ps.length]); if (ef.base) rows.push(['Eficácia', ef.sim + ' de ' + ef.base + ' (' + ef.pct + '%)']); }
+   if (q) { rows.push(['Quiz', (q.app === 'sabia' ? 'Sabiá' : 'EFCQuiz') + (q.cod ? ' · ' + q.cod : '')]); if (q.pct != null) rows.push(['Média do quiz', q.pct + '%']); }
+-  rows.push(['Registrado por', (x.criadoPorNome || '') + (x.criadoEm ? ' · ' + fmtD(diaLocal(x.criadoEm)) : '')]);
++  rows.push(['Registrado por', [x.criadoPorNome || '', x.criadoEm ? fmtD(diaLocal(x.criadoEm)) : ''].filter(Boolean).join(' · ')]); /* v0.6.93 ITEM 869: sem o nome, só a data (sem "·" na frente) */
+   let c = '';
+   if (x.situacao === 'cancelado') c += lcAv('<b>Cancelado</b>' + (x.canceladoEm ? ' em ' + fmtD(x.canceladoEm) : '') + (x.canceladoPor ? ' por ' + esc(x.canceladoPor) : '') + ': ' + esc(x.canceladoMotivo || ''), 'cr');
+   else if (trFalta(x)) c += lcAv('A data passou e o treinamento ainda não foi registrado. ' + (trPode() ? 'Toque em <b>Registrar realização</b>.' : 'O Líder ou o Administrador registra.'), 'wa');
+@@ -114,10 +114,9 @@ LC_FORM.trEd = f => {
+     '<div class="fm-g cl-fm2">' + lcBl('Instrutor', lcIn('instrutor', f.instrutor, ' list="tr-dl-ins" maxlength="80"') + '<datalist id="tr-dl-ins">' + nomes.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>') + lcBl('Local', lcIn('local', f.local, ' maxlength="80" placeholder="ex.: refeitório"')) + '</div>' +
+     (novo ? lcBl('Situação', ddHTML('tr:sit', f.sit, [['programado', 'Programado (ainda vai acontecer)'], ['realizado', 'Já realizado']])) : '') +
+     apPasso(2, 'Quem participa') + lcBl('Participantes', '<textarea class="fm-i tr-pt" data-fm="parts" rows="7" placeholder="Um nome por linha">' + esc(f.parts || '') + '</textarea>', 'um por linha') +
+-    lcAv(f.sit === 'realizado' ? 'Quem está na lista entra como presente. Para marcar quem faltou e a eficácia, abra o treinamento depois de salvar.' : 'A lista pode ficar em branco: a lista de presença sai vazia para assinar à mão.') +
+     apPasso(3, 'Documentos e observação') + '<div class="fm-g cl-fm2">' + lcBl(TR_PAPEL.pop, ddHTML('tr:pop', f.pop, opc)) + lcBl(TR_PAPEL.material, ddHTML('tr:mat', f.mat, opc)) + '</div>' +
+     lcBl('Observação', lcTx('obs', f.obs, 'opcional'));
+-  return { ico: 'pessoas', sub: 'Qualidade · Treinamentos', titulo: novo ? 'Novo treinamento' : 'Editar treinamento', corpo: c, rodape: lcPe('tr-ed-ok', novo ? (f.sit === 'realizado' ? 'Registrar' : 'Programar') : 'Salvar') };
++  return { ico: 'pessoas', sub: 'Qualidade · Treinamentos', titulo: novo ? 'Novo treinamento' : 'Editar treinamento', corpo: c, ajuda: f.sit === 'realizado' ? 'Quem está na lista entra como presente. Para marcar quem faltou e a eficácia, abra o treinamento depois de salvar.' : 'A lista de participantes pode ficar em branco: a lista de presença sai vazia para assinar à mão.' /* v0.6.93 ITEM 874 */, rodape: lcPe('tr-ed-ok', novo ? (f.sit === 'realizado' ? 'Registrar' : 'Programar') : 'Salvar') };
+ };
+ function trEdOk() {
+   const f = S.fm; if (!f || !trPode()) return lcErro('Só o Líder ★ ou o Administrador registra treinamento.');

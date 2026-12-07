@@ -6,7 +6,7 @@
    Folha por pessoa: as NCs de um responsável ou corresponsável, em A4 em pé, com o "ciente em ___/___/______". */
 const NQ_SIT = { vencida: ['Vencida', 'cr'], aberta: ['Aberta', 'wa'], fechada: ['Fechada', 'ok'] };
 const NQ_GRUPOS = [['vencida', 'Vencidas'], ['aberta', 'Abertas'], ['fechada', 'Fechadas']];
-const NQ_FOLHA = [['abertas', 'Abertas (inclui as vencidas)'], ['vencidas', 'Só as vencidas'], ['fechadas', 'Fechadas'], ['todas', 'Todas']];
+const NQ_FOLHA = [['abertas', 'Abertas e vencidas'] /* v0.6.93 ITEM 870: cabe inteiro */, ['vencidas', 'Só as vencidas'], ['fechadas', 'Fechadas'], ['todas', 'Todas']];
 TB_OCULTAS_PADRAO['nq-lista'] = ['co', 'gu', 'tr']; /* Corresponsáveis e Tratamento começam escondidos (estão em Colunas e na gaveta) */
 
 function nqRncSit(r, n) { if (r.situacao === 'fechada' || (n.ret && n.ret.res === 'resolvida')) return 'fechada'; return r.prazo && r.prazo < hojeISO() ? 'vencida' : 'aberta'; }
@@ -36,7 +36,8 @@ function nqPessoas(l) { const m = new Map(), add = v => { const t = String(v || 
 /* ---------- tela ---------- */
 function nqTela() {
   const l = nqItens(), ab = l.filter(x => x.sit !== 'fechada'), venc = l.filter(x => x.sit === 'vencida').length;
-  const meta = ['<span>' + ab.length + (ab.length === 1 ? ' aberta' : ' abertas') + ' de ' + esc(l.length) + '</span>', venc ? metaPl(venc + (venc === 1 ? ' vencida' : ' vencidas'), 'cr', 'alerta') : ''];
+  /* v0.6.93 ITEM 865: um número por linha no ícone de informação, cada um com o seu nome (zero aparece como zero) */
+  const meta = [metaN('Em aberto', ab.length), metaN('Vencidas', venc, venc ? 'cr' : ''), metaN('Fechadas', l.length - ab.length)];
   const acoes = l.length ? '<button type="button" class="bt" data-act="nq-folha" title="Imprimir as NCs de uma pessoa, com o ciente">' + ic('impressora') + 'Folha por pessoa</button>' : '';
   const c = cabecalho({ titulo: 'Não conformidades', abaNome: 'Não conformidades', meta: meta.filter(Boolean), acoes: acoes });
   if (!l.length) return c + '<section class="pn"><div class="vazio">' + ic('escudo') + '<b>Nenhuma NC ainda.</b><span>Uma NC nasce de um apontamento (Inspeções › Apontamentos › Abrir NC) ou de uma auditoria interna (Inspeções › Auditoria interna, depois de enviar a RNC).</span></div></section>';
@@ -63,8 +64,8 @@ function nqAbre(key) { const p = String(key || '').split('|'); if (p[0] === 'ap'
 LC_FORM.nqFolha = f => {
   const ps = nqPessoas(nqItens()), n = nqFolhaLista(f).length;
   const c = lcMsg() + '<div class="fm-g cl-fm2">' + lcBl('Pessoa', ddHTML('nq:pes', f.pes, [['', ps.length ? 'Escolha…' : 'Ninguém nas NCs']].concat(ps.map(p => [p, p])))) + lcBl('Quais', ddHTML('nq:sit', f.sit, NQ_FOLHA)) + '</div>' +
-    lcAv(f.pes ? '<b>' + n + (n === 1 ? ' NC' : ' NCs') + '</b> de ' + esc(f.pes) + ' (como responsável ou corresponsável). A folha sai com a linha do ciente para a pessoa assinar.' : 'Escolha a pessoa: entram as NCs em que ela é responsável ou corresponsável.');
-  return { ico: 'impressora', sub: 'Qualidade · Não conformidades', titulo: 'Folha por pessoa', corpo: c, rodape: lcPe('nq-folha-ok', 'Imprimir') };
+    (f.pes ? lcAv('<b>' + n + (n === 1 ? ' NC' : ' NCs') + '</b> de ' + esc(f.pes) + '.') : '');
+  return { ico: 'impressora', sub: 'Qualidade · Não conformidades', titulo: 'Folha por pessoa', corpo: c, ajuda: 'Entram as NCs em que a pessoa é responsável ou corresponsável. A folha sai com a linha do ciente para a pessoa assinar.' /* v0.6.93 ITEM 874 */, rodape: lcPe('nq-folha-ok', 'Imprimir') };
 };
 DD_AO.nq = (k, v) => { if (!S.fm) return; S.fm[k] = v; S.fm.msg = ''; gvDesenha(true); };
 function nqFolhaLista(f) {

@@ -39,10 +39,10 @@
 .ap-hist>div:last-child{border-bottom:0}
 .ap-hist b{color:var(--tx2);font-weight:600}
 .ap-hist span{display:block;color:var(--tx)}
-/* rodapé do detalhe: botões alinhados, mesma altura e mesma largura (regra do Elias, 11/11) */
-.ap-pe{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
-.ap-pe .bt{width:100%;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
-.ap-pe:has(.bt:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))} /* opção A (14/11): com 4 botões, 2 por linha, texto inteiro */
+/* rodapé do detalhe: v0.6.93 (ITEM 867, regra de 06/12) cada botão com a largura do nome, mesma linha e altura; o principal fica à direita
+   (.gv-pe .bt.pr, lanca.css) e, se não couberem numa linha, desce sozinho para a de baixo. Saiu a grade de metades de 14/11. */
+.ap-pe{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:100%}
+.ap-pe .bt{flex:none;width:auto;justify-content:center;white-space:nowrap}
 .ap-par{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 .ap-pl{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr) auto auto;gap:8px;align-items:center;font-size:14px}
 .ap-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
@@ -57,7 +57,6 @@
   .ap-bar .dd{min-width:0;flex:1}
   .ap-gb{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ap-gbt{min-height:var(--btn)}
-  .ap-pe{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ap-pe .bt{min-height:var(--btn)}
   .ap-fi{width:96px;height:96px}
   .ap-ft img{width:84px;height:84px}

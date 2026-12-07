@@ -31,8 +31,8 @@ function trTela() {
     l = S.trn.slice().sort((a, b) => rk(a) - rk(b) || (rk(a) === 0 ? String(a.data).localeCompare(String(b.data)) : String(b.data).localeCompare(String(a.data))) || String(b.criadoEm).localeCompare(String(a.criadoEm))), ano = hojeISO().slice(0, 4); /* v0.6.15.2: programados do mais próximo (ou atrasado) para o mais distante */
   const prog = l.filter(x => x.situacao === 'programado'), falta = prog.filter(trFalta).length, fei = l.filter(x => x.situacao === 'realizado' && String(x.data).slice(0, 4) === ano);
   const h = fei.reduce((s, x) => s + (Number(x.horas) || 0), 0);
-  const meta = ['<span>' + prog.length + (prog.length === 1 ? ' programado' : ' programados') + '</span>', '<span>' + fei.length + (fei.length === 1 ? ' realizado em ' : ' realizados em ') + ano + (h ? ' · ' + trHoras(Math.round(h * 10) / 10) : '') + '</span>',
-    falta ? metaPl(falta + (falta === 1 ? ' sem registro' : ' sem registro'), 'wa', 'alerta') : ''];
+  /* v0.6.93 ITEM 865: um número por linha no ícone de informação (antes "Realizado em 2026 · 2 h" juntava a conta e as horas) */
+  const meta = [metaN('Programados', prog.length), metaN('Realizados em ' + ano, fei.length), metaN('Horas em ' + ano, trHoras(Math.round(h * 10) / 10) || '0 h'), falta ? metaN('Sem registro', falta, 'wa') : ''];
   const acoes = trPode() ? '<div class="tr-acs"><button type="button" class="bt" data-act="tr-importar" title="Importar o resumo exportado pelo Sabiá (.json)">' + ic('baixar') + 'Importar do Sabiá</button>' +
     '<button type="button" class="bt pr" data-act="tr-novo">' + ic('mais') + 'Novo treinamento</button></div>' : '';
   let c = cabecalho({ titulo: 'Treinamentos', abaNome: 'Treinamentos', meta: meta.filter(Boolean), acoes: acoes });
@@ -55,7 +55,7 @@ function trGaveta(id) {
   const rows = [['Data', fmtD(x.data)], ['Instrutor', x.instrutorNome || ''], ['Horas', trHoras(x.horas)], ['Local', x.local || ''], ['Origem', x.origem === 'sabia' ? 'Sabiá' : 'Registrado aqui']];
   if (real) { rows.push(['Presentes', pres.length + ' de ' + ps.length]); if (ef.base) rows.push(['Eficácia', ef.sim + ' de ' + ef.base + ' (' + ef.pct + '%)']); }
   if (q) { rows.push(['Quiz', (q.app === 'sabia' ? 'Sabiá' : 'EFCQuiz') + (q.cod ? ' · ' + q.cod : '')]); if (q.pct != null) rows.push(['Média do quiz', q.pct + '%']); }
-  rows.push(['Registrado por', (x.criadoPorNome || '') + (x.criadoEm ? ' · ' + fmtD(diaLocal(x.criadoEm)) : '')]);
+  rows.push(['Registrado por', [x.criadoPorNome || '', x.criadoEm ? fmtD(diaLocal(x.criadoEm)) : ''].filter(Boolean).join(' · ')]); /* v0.6.93 ITEM 869: sem o nome, só a data (sem "·" na frente) */
   let c = '';
   if (x.situacao === 'cancelado') c += lcAv('<b>Cancelado</b>' + (x.canceladoEm ? ' em ' + fmtD(x.canceladoEm) : '') + (x.canceladoPor ? ' por ' + esc(x.canceladoPor) : '') + ': ' + esc(x.canceladoMotivo || ''), 'cr');
   else if (trFalta(x)) c += lcAv('A data passou e o treinamento ainda não foi registrado. ' + (trPode() ? 'Toque em <b>Registrar realização</b>.' : 'O Líder ou o Administrador registra.'), 'wa');
@@ -114,10 +114,9 @@ LC_FORM.trEd = f => {
     '<div class="fm-g cl-fm2">' + lcBl('Instrutor', lcIn('instrutor', f.instrutor, ' list="tr-dl-ins" maxlength="80"') + '<datalist id="tr-dl-ins">' + nomes.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>') + lcBl('Local', lcIn('local', f.local, ' maxlength="80" placeholder="ex.: refeitório"')) + '</div>' +
     (novo ? lcBl('Situação', ddHTML('tr:sit', f.sit, [['programado', 'Programado (ainda vai acontecer)'], ['realizado', 'Já realizado']])) : '') +
     apPasso(2, 'Quem participa') + lcBl('Participantes', '<textarea class="fm-i tr-pt" data-fm="parts" rows="7" placeholder="Um nome por linha">' + esc(f.parts || '') + '</textarea>', 'um por linha') +
-    lcAv(f.sit === 'realizado' ? 'Quem está na lista entra como presente. Para marcar quem faltou e a eficácia, abra o treinamento depois de salvar.' : 'A lista pode ficar em branco: a lista de presença sai vazia para assinar à mão.') +
     apPasso(3, 'Documentos e observação') + '<div class="fm-g cl-fm2">' + lcBl(TR_PAPEL.pop, ddHTML('tr:pop', f.pop, opc)) + lcBl(TR_PAPEL.material, ddHTML('tr:mat', f.mat, opc)) + '</div>' +
     lcBl('Observação', lcTx('obs', f.obs, 'opcional'));
-  return { ico: 'pessoas', sub: 'Qualidade · Treinamentos', titulo: novo ? 'Novo treinamento' : 'Editar treinamento', corpo: c, rodape: lcPe('tr-ed-ok', novo ? (f.sit === 'realizado' ? 'Registrar' : 'Programar') : 'Salvar') };
+  return { ico: 'pessoas', sub: 'Qualidade · Treinamentos', titulo: novo ? 'Novo treinamento' : 'Editar treinamento', corpo: c, ajuda: f.sit === 'realizado' ? 'Quem está na lista entra como presente. Para marcar quem faltou e a eficácia, abra o treinamento depois de salvar.' : 'A lista de participantes pode ficar em branco: a lista de presença sai vazia para assinar à mão.' /* v0.6.93 ITEM 874 */, rodape: lcPe('tr-ed-ok', novo ? (f.sit === 'realizado' ? 'Registrar' : 'Programar') : 'Salvar') };
 };
 function trEdOk() {
   const f = S.fm; if (!f || !trPode()) return lcErro('Só o Líder ★ ou o Administrador registra treinamento.');

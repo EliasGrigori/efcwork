@@ -16,7 +16,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   conf(['apN1', 'apN2', 'apN3', 'apN4'].every(i => l.indexOf('ap|' + i) >= 0) && l.filter(x => x.indexOf('ap|') === 0).length === 6 && l.filter(x => x.indexOf('au|r1|') === 0).length === 10, 'junta as 6 NCs de apontamentos e as 10 da auditoria enviada (' + l.length + ')');
   conf(l.indexOf('au|r1|n1') > l.indexOf('ap|apN2') && l.indexOf('ap|apN3') > l.indexOf('ap|apN2'), 'NC com retorno "Resolvida" e NC fechada vão para Fechadas');
   conf(l[0] === 'ap|apN1', 'a mais atrasada primeiro (' + l[0] + ')');
-  conf(/vencida/.test(m.meta) && /abertas de 16/.test(m.meta), 'pílulas do cabeçalho: ' + m.meta);
+  conf(/vencidas/.test(m.meta) && /em aberto/.test(m.meta) && /fechadas/.test(m.meta), 'pílulas do cabeçalho (v0.6.93 ITEM 865: Em aberto, Vencidas e Fechadas): ' + m.meta);
   conf(!m.sobra, 'a tabela cabe sem rolar para o lado');
   const pl = await p.evaluate(() => { const tr = document.querySelector('tr[data-id="au|r1|n5"]'); return tr ? { t: tr.textContent, v: !!tr.querySelector('td .nq-venc'), ti: tr.querySelector('td').getAttribute('title') } : {}; });
   conf(/Vencida/.test(pl.t) && /Parcial/.test(pl.t), 'NC com retorno parcial: "Vencida" e "Parcial" (' + String(pl.t).slice(0, 60) + ')');
@@ -49,20 +49,20 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   const b = await p.evaluate(() => ({ cab: [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()), gr: [...document.querySelectorAll('.tb-gr b')].map(e => e.textContent), lin: [...document.querySelectorAll('.tb-t tbody tr[data-id]')].map(e => e.dataset.id), clip: document.querySelectorAll('.bs-clip').length, meta: document.querySelector('.cs-meta').textContent,
     bts: [...document.querySelectorAll('.cs-acts .bt')].map(e => e.getBoundingClientRect()).map(r => [Math.round(r.top), Math.round(r.height)]) }));
   conf(b.cab.join() === 'Nº,Tipo,Título,Prioridade,Parte do app,Quem,Data,Situação', 'colunas: ' + b.cab.join(', '));
-  conf(b.lin.join() === 'b4,b2,b3', 'ITEM 57: a tabela mostra só os em aberto, do mais novo (' + b.lin.join(',') + ')');
+  conf(b.lin.join() === 'b4,b2,b3', 'ITEM 57 (v0.6.93: a parte Em aberto): só os em aberto, do mais novo (' + b.lin.join(',') + ')');
   conf(b.clip === 1, 'o relato com imagem mostra o clipe');
   conf(/novos para ver/.test(b.meta), 'o Administrador vê os novos para ver (' + b.meta + ')');
   conf(b.bts.every(x => x[0] === b.bts[0][0] && x[1] === b.bts[0][1]), 'botões do cabeçalho na mesma linha e altura');
   conf((await p.$$('[data-act="bs-novo"]')).length === 1 && /Reportar ou sugerir/.test(await p.textContent('[data-act="bs-novo"]')), 'ITEM 58: um botão só, "Reportar ou sugerir"');
-  conf(!(await p.$('.cs-acts .ic-so')) && !!(await p.$('.tb-bar .ic-so[data-act="bs-fin"]')), 'ITEM 57 (ajuste 15/11): topo só com "Reportar ou sugerir"; o ícone Finalizados fica na barra da tabela');
-  conf(await p.evaluate(() => { const r = [...document.querySelectorAll('.tb-bar .bt.ic-so')].map(e => e.getBoundingClientRect()); return r.length === 4 && r.every(x => Math.round(x.height) === Math.round(r[0].height) && Math.round(x.width) === Math.round(r[0].width) && Math.round(x.top) === Math.round(r[0].top)); }), 'ícone Finalizados com o mesmo tamanho e linha de Colunas, planilha e impressora');
-  await p.click('[data-act="bs-fin"]'); await p.waitForTimeout(600);
-  const fz = await p.evaluate(() => ({ lin: [...document.querySelectorAll('.tb-t tbody tr[data-id]')].map(e => e.dataset.id), cab: [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()), on: document.querySelector('[data-act="bs-fin"]').getAttribute('aria-pressed'), gr: document.querySelectorAll('.tb-gr').length }));
+  conf(!(await p.$('.cs-acts .ic-so')) && !(await p.$('[data-act="bs-fin"]')) && (await p.evaluate(() => document.querySelector('.cs-abas a.on').firstChild.nodeValue)) === 'Em aberto', 'v0.6.93 ITEM 864: topo só com "Reportar ou sugerir"; sem o ícone Finalizados: Em aberto e Finalizados são partes na aba');
+  conf(await p.evaluate(() => { const r = [...document.querySelectorAll('.tb-bar .bt.ic-so')].map(e => e.getBoundingClientRect()); return r.length === 3 && r.every(x => Math.round(x.height) === Math.round(r[0].height) && Math.round(x.width) === Math.round(r[0].width) && Math.round(x.top) === Math.round(r[0].top)); }), 'ícone Finalizados com o mesmo tamanho e linha de Colunas, planilha e impressora');
+  await p.evaluate(() => tbPdEscolhe('bs-lista', 'fin')); await p.waitForTimeout(600); /* v0.6.93 ITEM 864: a parte Finalizados */
+  const fz = await p.evaluate(() => ({ lin: [...document.querySelectorAll('.tb-t tbody tr[data-id]')].map(e => e.dataset.id), cab: [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()), on: document.querySelector('.cs-abas a.on').firstChild.nodeValue === 'Finalizados' ? 'true' : 'false', gr: document.querySelectorAll('.tb-gr').length }));
   conf(fz.lin.join() === 'b5,b1' && fz.gr === 0, 'Finalizados: resolvidos e não procede juntos, sem grupos, pela data em que finalizaram, a mais recente primeiro (' + fz.lin.join(',') + ')');
   conf(fz.cab.indexOf('Finalizado em') >= 0 && fz.on === 'true', 'coluna "Finalizado em" e o botão fica marcado');
   conf(await p.evaluate(() => { const w = document.querySelector('.tb-w'); return w.scrollWidth <= w.clientWidth + 1; }), 'Finalizados cabem sem rolar para o lado');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-  conf(await p.evaluate(() => !S._bsFin && !!document.querySelector('tr[data-id="b4"]')), 'Esc volta dos Finalizados para os em aberto');
+  await p.evaluate(() => tbPdEscolhe('bs-lista', 'ab')); await p.waitForTimeout(500);
+  conf(await p.evaluate(() => !!document.querySelector('tr[data-id="b4"]')), 'v0.6.93: a parte Em aberto volta aos em aberto');
   await p.click('tr[data-id="b2"]'); await p.waitForTimeout(900);
   const d = await p.evaluate(() => ({ img: !!document.querySelector('#gv .ap-gal img'), tl: document.querySelectorAll('#gv .cb-tl li').length, bts: [...document.querySelectorAll('#gv .ap-pe .bt')].map(e => e.textContent.trim()) }));
   conf(d.img, 'a imagem do relato carrega na gaveta (sv2_bugs_foto)'); conf(d.tl === 2, 'andamento em linha do tempo (enviado + resposta pendente)');

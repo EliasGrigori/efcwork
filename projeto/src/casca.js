@@ -240,12 +240,13 @@ function render() {
   const foco = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-foco'), sel = foco ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   app.innerHTML = '<div class="cs-app' + csMenuClasse() + '">' + csLado() + csPux() + '<div class="cs-fundo" data-act="cs-fecha"></div><main class="cs-main" id="conteudo">' + csTopo() + '<div class="cs-ct">' + corpo + '</div><footer class="cs-rod">' + APP_APELIDO + ' · ' + esc((S.empresa && S.empresa.nome) || 'Sua empresa') + '</footer></main>' + csBaixo() + '</div>';
   csFerPoe(); csIcAba(); if (typeof tbPdAba === 'function') tbPdAba(); /* v0.6.92: a aba mostra a parte da tabela (antes do traço da aba ser medido) */
-  { const on = document.querySelector('.cs-abas a.on'), bar = on && on.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2); } /* v0.6.12: a aba aberta aparece na faixa, mesmo com várias abas no celular */
+  csAbaCentra(); requestAnimationFrame(csAbaCentra); /* v0.6.12: a aba aberta aparece na faixa, mesmo com várias abas no celular; v0.6.93: de novo depois que o cabeçalho rearruma a faixa (mover a faixa zerava a rolagem e a aba com a parte ficava escondida) */
   const dep = TELAS[ar.id + ':depois']; if (dep) { try { dep(S.rota.aba); } catch (e) { console.error(e); } }
   S._puxEntra = false;
   try { gvDesenha(); } catch (e) { console.error(e); }
   if (foco) { const el = document.querySelector('[data-foco="' + foco.replace(/"/g, '') + '"]'); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(sel[0], sel[1]); } catch {} } } /* quem estava digitando continua no mesmo campo */
 }
+function csAbaCentra() { const on = document.querySelector('.cs-abas a.on'), bar = on && on.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2); }
 function csFechaMenu() { const a = $('.cs-app'); if (a) a.classList.remove('menu-aberto'); }
 
 /* ---------- cliques da casca ---------- */

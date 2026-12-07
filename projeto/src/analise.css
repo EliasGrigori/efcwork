@@ -2,14 +2,15 @@
 .an-ncp{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .an-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:14px;min-height:var(--btn)}
 .an-lin small{color:var(--tx3);font-size:14px}
-.an-pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-.an-pdca>div{border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;background:var(--bg1);min-width:0}
-.an-pdca i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bg2);font-style:normal;font-weight:600;font-size:12px;margin-right:6px;vertical-align:middle}
+/* v0.6.93 ITEM 872: Planejar | Fazer | Checar | Agir com a peça das abas (ITEM 843), numa linha só, sem o texto pequeno */
+.an-pdca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0;background:var(--bg2);border-radius:10px;padding:3px}
+.an-pdca>div{border:0;border-radius:8px;padding:7px 6px;background:none;min-width:0;text-align:center;white-space:nowrap}
+.an-pdca>div.at{background:var(--bg1);box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.an-pdca i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bg1);font-style:normal;font-weight:600;font-size:12px;margin-right:5px;vertical-align:middle}
 .an-pdca i .ic{width:13px;height:13px}
 .an-pdca b{font-weight:600;font-size:14px}
-.an-pdca small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}
+.an-pdca small{display:none}
 .an-pdca .ok i{background:var(--ok);color:var(--bg1)}
-.an-pdca .at{border-color:var(--a)}
 .an-pdca .at i{background:var(--a);color:var(--aT)}
 .an-pq{display:flex;flex-direction:column;gap:6px}
 .an-pq label{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:center}
@@ -72,7 +73,6 @@
   .an-ifish .an-fc{color:#000}.an-ifish .an-fh{background:#fff;color:#000}
 }
 @media(max-width:899px){
-  .an-pdca{grid-template-columns:repeat(2,minmax(0,1fr))}
   .an-pq label{grid-template-columns:minmax(0,1fr);gap:2px}
   .an-ack{grid-template-columns:repeat(2,minmax(0,1fr))}
   .anp-li{flex-wrap:wrap;padding:10px 12px}
@@ -80,3 +80,13 @@
 }
 
 .an-isp small{text-align:left}
+/* v0.6.93 ITEM 871: o quadro do problema da análise sem caixa */
+.au-cfn.an-cfn{border:0;border-radius:0;background:none;padding:0 0 10px;border-bottom:1px solid var(--bd)}
+/* v0.6.93 ITEM 873: só o que falta, numa linha; a regra atrás do ícone de informação */
+.an-falta{display:flex;align-items:center;gap:6px;font-size:14px;margin:6px 0 10px}
+.an-falta>.ic{width:16px;height:16px;flex:none}
+.an-falta.wa>.ic{color:var(--wa)}.an-falta.ok>.ic{color:var(--ok)}
+.an-falta>span{flex:1;min-width:0}
+.an-falta .ci-i{flex:none;margin:-6px -6px -6px 0}
+.an-aj{margin:-4px 0 12px;font-size:14px;color:var(--tx2)}
+.an-aj[hidden]{display:none}

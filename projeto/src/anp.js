@@ -5,25 +5,30 @@
    Nada se apaga: a análise só é cancelada, com motivo. As outras abas da Qualidade continuam no EFClaudian (v0.7). */
 const ANP_ORIG = { apont: 'Apontamento de campo', recl: 'Reclamação de cliente' };
 const ANP_SIT = { aberta: ['Aberta', 'wa'], concluida: ['Concluída', 'ok'], cancelada: ['Cancelada', ''] };
-const ANP_FILTROS = [['aberta', 'Em aberto'], ['concluida', 'Concluídas'], ['cancelada', 'Canceladas'], ['todas', 'Todas']];
 const anpOrigTxt = x => ANP_ORIG[x.origem] + (x.origemTxt ? ' · ' + x.origemTxt : '') + (x.cliente && x.cliente.nome ? ' · ' + x.cliente.nome + (x.cliente.lote ? ' · ' + x.cliente.lote : '') : '');
 const anpSitPill = x => { const s = ANP_SIT[x.situacao] || ANP_SIT.aberta; return '<span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>'; };
 const anpVencida = x => x.situacao === 'aberta' && x.prazo && x.prazo < hojeISO();
 function anpNovoNumero() { const a = hojeISO().slice(0, 4), n = S.anl.filter(x => String(x.numero || '').indexOf('ANP-' + a + '-') === 0).length + 1; return 'ANP-' + a + '-' + pad(n); }
 const anpDoApont = apId => S.anl.find(x => x.origem === 'apont' && x.origemId === apId && x.situacao !== 'cancelada') || null;
 
+/* v0.6.93 (ITEM 863, aprovado em 07/12): a tabela padrão, com as partes na aba (Em aberto, Concluídas, Canceladas, Todos); saem os cartões e o filtro separado */
+const anpAnTxt = x => { if (x.situacao !== 'aberta') return ''; const I = anInfo({ t: 'anp', id: x.id }), fa = I ? anFalta(I) : []; return fa.length ? (anComecado(x) ? 'Análise incompleta' : 'Sem análise') : 'Análise completa'; };
+const anpAnPill = x => { const t = anpAnTxt(x); return t ? '<span class="pill ' + (t === 'Análise completa' ? 'ok' : t === 'Análise incompleta' ? 'wa' : '') + '">' + esc(t) + '</span>' : ''; };
 TELAS.qualidade = function (aba) {
   if (aba !== 'analise') return arEmBreve(csArea('qualidade'));
-  const u = S.user, f = S.anpF || 'aberta', todas = S.anl.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
-  const lst = todas.filter(x => f === 'todas' || x.situacao === f), ab = todas.filter(x => x.situacao === 'aberta'), venc = ab.filter(anpVencida).length;
-  const meta = ['<span>' + ab.length + ' em aberto de ' + todas.length + '</span>', venc ? metaPl(venc + (venc === 1 ? ' com prazo vencido' : ' com prazo vencido'), 'cr', 'alerta') : ''];
-  let h = cabecalho({ titulo: 'Análise de problemas', abaNome: 'Análise de problemas', meta: meta.filter(Boolean), acoes: isSup(u) ? '<button type="button" class="bt pr" data-act="anp-nova">' + ic('mais') + 'Nova análise</button>' : '' });
-  h += '<div class="au-bar">' + ddHTML('anp:f', f, ANP_FILTROS.map(x => [x[0], x[1] + ' · ' + todas.filter(y => x[0] === 'todas' || y.situacao === x[0]).length])) + '</div>';
-  if (!lst.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + (f === 'aberta' ? 'Nenhuma análise em aberto.' : 'Nada por aqui.') + '</b><span>A análise nasce de um apontamento de campo ou de uma reclamação de cliente: causa, 5 Porquês, Ishikawa, plano de ação e eficácia.</span></div></section>';
-  return h + '<section class="pn anp-l">' + lst.map(x => { const I = anInfo({ t: 'anp', id: x.id }), fa = I ? anFalta(I) : [], l = anAtivas(x.acoes), fe = l.filter(a => a.st === 'feita').length;
-    return '<button type="button" class="anp-li" data-act="anp-abre" data-id="' + esc(x.id) + '"><span class="au-nn">' + esc(String(x.numero || '').replace(/^ANP-\d{4}-/, 'ANP ')) + '</span><span class="tx"><b>' + esc(x.titulo) + '</b><small>' + esc(ANP_ORIG[x.origem] + ' · ' + (x.respNome || '') + ' · prazo ' + fmtD(x.prazo)) + '</small></span><span class="au-pl">' +
-      anpSitPill(x) + (x.situacao === 'aberta' ? '<span class="pill ' + (fa.length ? (anComecado(x) ? 'wa' : '') : 'ok') + '">' + (fa.length ? (anComecado(x) ? 'Análise incompleta' : 'Sem análise') : 'Análise completa') + '</span>' : '') +
-      (l.length ? '<span class="pill">' + fe + ' de ' + l.length + (l.length > 1 ? ' ações' : ' ação') + '</span>' : '') + (anpVencida(x) ? '<span class="pill cr">prazo vencido</span>' : '') + '</span></button>'; }).join('') + '</section>';
+  const u = S.user, todas = S.anl.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm))), ab = todas.filter(x => x.situacao === 'aberta'), venc = ab.filter(anpVencida).length;
+  /* ITEM 865: um número por linha no ícone de informação, cada um com o seu nome (zero aparece como zero) */
+  const meta = [metaN('Em aberto', ab.length), metaN('Com prazo vencido', venc, venc ? 'cr' : ''), metaN('Total', todas.length)];
+  const h = cabecalho({ titulo: 'Análise de problemas', abaNome: 'Análise de problemas', meta: meta, acoes: isSup(u) ? '<button type="button" class="bt pr" data-act="anp-nova">' + ic('mais') + 'Nova análise</button>' : '' });
+  if (!todas.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma análise ainda.</b><span>A análise nasce de um apontamento de campo ou de uma reclamação de cliente: causa, 5 Porquês, Ishikawa, plano de ação e eficácia.</span></div></section>';
+  return h + tbHTML({ id: 'anp-lista', titulo: 'Análise de problemas', unidade: 'análises', unidade1: 'análise', linhas: todas, aoClicar: id => anAbrir({ t: 'anp', id: id }),
+    grupos: { v: x => x.situacao === 'concluida' ? 'concluida' : x.situacao === 'cancelada' ? 'cancelada' : 'aberta', ordem: [['aberta', 'Em aberto'], ['concluida', 'Concluídas'], ['cancelada', 'Canceladas']], alerta: anpVencida, alertaNome: 'Tem prazo vencido' },
+    busca: x => [x.numero, x.titulo, x.descricao, x.respNome, x.local, x.causa].join(' '), vazio: 'Nenhuma análise com este filtro.',
+    cols: [{ k: 'nu', rot: 'Nº', v: x => String(x.numero || '').replace(/^ANP-\d{4}-/, 'ANP '), titulo: x => x.numero || '' }, { k: 'pb', rot: 'Problema', v: x => x.titulo || '', cls: 'forte', longo: true },
+      { k: 'or', rot: 'Origem', v: x => ANP_ORIG[x.origem] || '' }, { k: 'rp', rot: 'Responsável', v: x => x.respNome || '' },
+      { k: 'pz', rot: 'Prazo', tipo: 'data', v: x => x.prazo, html: x => x.prazo ? '<span' + (anpVencida(x) ? ' class="nq-venc"' : '') + '>' + esc(fmtD(x.prazo)) + '</span>' : '' },
+      { k: 'an', rot: 'Análise', v: anpAnTxt, html: anpAnPill }, { k: 'ac', rot: 'Ações', v: x => { const l = anAtivas(x.acoes); return l.length ? l.filter(a => a.st === 'feita').length + ' de ' + l.length : ''; } },
+      { k: 'st', rot: 'Situação', v: x => (ANP_SIT[x.situacao] || ANP_SIT.aberta)[0], html: anpSitPill }] });
 };
 DD_AO.anp = (k, v) => { if (k === 'f') { S.anpF = v; render(); } else if (S.fm) { S.fm[k] = v; if (k === 'apId') { const a = S.apont.find(y => y.id === v); if (a) Object.assign(S.fm, { titulo: apCat(a.categoria)[1] + ' · ' + a.setor, desc: a.obs || '', local: a.setor || '', data: a.data }); } S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); } };
 
@@ -37,9 +42,8 @@ LC_FORM.anpNova = f => {
     (ap ? '' : '<div class="fm-g cl-fm2">' + lcBl('Lote / produto', lcIn('lote', f.lote, ' placeholder="ex.: lote 2026-10-14 · mamão formosa"')) + lcBl('Como chegou', lcIn('canal', f.canal, ' list="anp-dl-canal" placeholder="e-mail, telefone, visita…"') + auDl('anp-dl-canal', ['E-mail', 'Telefone', 'WhatsApp', 'Visita', 'Auditoria do cliente'])) + '</div>') +
     apPasso(2, 'O problema') + lcBl('Problema em uma frase', lcIn('titulo', f.titulo, ' maxlength="200" placeholder="ex.: mamão chegou com manchas de látex"')) + lcBl('O que aconteceu', lcTx('desc', f.desc, 'o que, quando, quanto, como foi percebido')) +
     '<div class="fm-g cl-fm2">' + lcBl('Local', lcIn('local', f.local, '')) + lcBl('Data do problema', lcData('data', f.data)) + '</div>' +
-    apPasso(3, 'Quem responde') + '<div class="fm-g cl-fm2">' + lcBl('Responsável pela resposta', ddHTML('anp:resp', f.resp, [['', 'Escolha…']].concat(us.map(u => [u.id, u.nome])))) + lcBl('Prazo da análise', lcData('prazo', f.prazo, true)) + '</div>' +
-    lcAv('Só o responsável escreve a análise e as ações; todos veem. O responsável recebe o aviso no sino.');
-  return { ico: 'lista', sub: anpNovoNumero() + ' · ' + S.user.nome, titulo: 'Nova análise de problema', corpo: c, rodape: lcPe('anp-nova-ok', 'Abrir a análise') };
+    apPasso(3, 'Quem responde') + '<div class="fm-g cl-fm2">' + lcBl('Responsável pela resposta', ddHTML('anp:resp', f.resp, [['', 'Escolha…']].concat(us.map(u => [u.id, u.nome])))) + lcBl('Prazo da análise', lcData('prazo', f.prazo, true)) + '</div>';
+  return { ico: 'lista', sub: anpNovoNumero() + ' · ' + S.user.nome, titulo: 'Nova análise de problema', corpo: c, ajuda: 'Só o responsável escreve a análise e as ações; todos veem. O responsável recebe o aviso no sino.' /* v0.6.93 ITEM 874 */, rodape: lcPe('anp-nova-ok', 'Abrir a análise') };
 };
 function anpNovaOk() {
   const f = S.fm; if (!f || !isSup(S.user)) return lcErro('Só o Líder ★ ou o Administrador abre análise.');

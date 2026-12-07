@@ -245,3 +245,10 @@ body.tb-arrastando,body.tb-arrastando *{cursor:grabbing!important;user-select:no
 .tb-pdd .dd-l li.tb-pd-tod{border-top:1px solid var(--bd);margin-top:3px;padding-top:7px}
 .tb-pdd .dd-l.tb-pd-fica{animation:none}
 @media (prefers-reduced-motion:reduce){.cs-abas a .tb-ps,.tb-pdb .tb-ps{transition:none}}
+/* v0.6.93 (ITEM 874): a explicação da janela fica atrás do ícone de informação ao lado do nome */
+.gv-tx h2 .gv-aj-b{width:36px;height:36px;margin:-10px -6px -10px 0;vertical-align:middle}
+.gv-tx h2 .gv-aj-b .ic{width:17px;height:17px}
+.gv-aj{margin:0 0 12px;font-size:14px;color:var(--tx2)}
+.gv-aj[hidden]{display:none}
+/* v0.6.93 (ITEM 868): sem o "·" quando o texto pequeno começa a linha */
+.gv-tx>.gv-det.gv-det-ln::before{content:none!important}

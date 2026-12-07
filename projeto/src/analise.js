@@ -100,12 +100,14 @@ function anAbrir(ctx, rascunho) {
 }
 function anCab(I, d) {
   const f = anFalta(I, d), F = I.nc ? AU_GUT_FX[I.fx] : null;
-  let h = I.nc ? '<div class="au-cfn">' + ((I.nc.fotosAntes || [])[0] ? '<span class="au-th">' + auFotoIMG(I.nc.fotosAntes[0]) + '</span>' : '') + '<div><b>' + esc(auNum(I.nc.n) + (I.nc.titulo ? ' · ' + I.nc.titulo : '')) + '</b><span>' + esc(I.nc.nc) + '</span><small>' + esc(auAreaNome(I.nc.area) + ' › ' + I.nc.local) + '</small><div class="an-ncp">' + auGravPill(I.nc) + (auGut(I.nc.id) ? auGutPill(I.nc) : '<span class="pill ' + F[1] + '">Risco ' + esc(F[0]) + ' (pela gravidade)</span>') + '</div></div></div>'
-    : '<div class="au-cfn"><div><b>' + esc(I.x.titulo) + '</b><span>' + esc(I.x.descricao || '') + '</span><small>' + esc(anpOrigTxt(I.x)) + '</small></div></div>';
+  let h = I.nc ? '<div class="au-cfn an-cfn">' + ((I.nc.fotosAntes || [])[0] ? '<span class="au-th">' + auFotoIMG(I.nc.fotosAntes[0]) + '</span>' : '') + '<div><b>' + esc(auNum(I.nc.n) + (I.nc.titulo ? ' · ' + I.nc.titulo : '')) + '</b><span>' + esc(I.nc.nc) + '</span><small>' + esc(auAreaNome(I.nc.area) + ' › ' + I.nc.local) + '</small><div class="an-ncp">' + auGravPill(I.nc) + (auGut(I.nc.id) ? auGutPill(I.nc) : '<span class="pill ' + F[1] + '">Risco ' + esc(F[0]) + ' (pela gravidade)</span>') + '</div></div></div>'
+    : '<div class="au-cfn an-cfn"><div><b>' + esc(I.x.titulo) + '</b><span>' + esc(I.x.descricao || '') + '</span><small>' + esc(anpOrigTxt(I.x)) + '</small></div></div>';
   h += '<div class="an-lin"><span>Responsável pela resposta: <b>' + esc(I.resp.nome || '—') + '</b></span>' + (I.podeLider ? '<button type="button" class="bt" data-act="an-resp">Trocar</button>' : '') + '</div>';
   if (I.nc) h += '<div class="an-lin"><span>Tratamento: <b>' + esc(AN_TRAT[anTrat(I.nc)]) + '</b>' + (I.fx === 'alto' ? ' <small>(risco Alto é sempre com análise)</small>' : '') + '</span>' + (I.podeLider && I.fx !== 'alto' ? '<button type="button" class="bt" data-act="an-trat">Trocar</button>' : '') + '</div>';
-  h += I.direta ? lcAv('<b>Tratativa direta:</b> diga o que foi feito e quando.' + (f.length ? ' <b>Falta:</b> o que foi feito.' : ' Completa.'), f.length ? 'wa' : '')
-    : lcAv('<b>' + (I.nc ? 'Risco ' + esc(F[0]) + ':' : 'A análise pede:') + '</b> ' + (I.nc ? 'a análise pede ' : '') + I.pede.map(k => AN_FALTA_TXT[k]).join(', ') + '.' + (f.length ? ' <b>Falta:</b> ' + f.map(k => AN_FALTA_TXT[k]).join(', ') + '.' : ' Completa.'), f.length ? 'wa' : '');
+  /* v0.6.93 ITEM 873: uma linha só com o que falta (em amarelo); o que a análise pede fica atrás do ícone de informação */
+  const regra = I.direta ? '<b>Tratativa direta:</b> diga o que foi feito e quando.' : '<b>' + (I.nc ? 'Risco ' + esc(F[0]) + ':' : 'A análise pede:') + '</b> ' + (I.nc ? 'a análise pede ' : '') + I.pede.map(k => AN_FALTA_TXT[k]).join(', ') + '.';
+  h += '<div class="an-falta' + (f.length ? ' wa' : ' ok') + '">' + ic(f.length ? 'alerta' : 'ok') + '<span>' + (f.length ? '<b>Falta:</b> ' + f.map(k => AN_FALTA_TXT[k]).join(', ') : '<b>Análise completa.</b>') + '</span>' +
+    '<button type="button" class="ci-i" data-act="an-aj" aria-expanded="' + !!S._anAj + '" aria-label="O que a análise pede" title="O que a análise pede">' + ic('info') + '</button></div><p class="an-aj"' + (S._anAj ? '' : ' hidden') + '>' + regra + '</p>';
   return h + anPdca(I, d);
 }
 /* v0.6.53 (sobra do revisor da v0.6.52, ITEM 344): o responsável, que escreve a análise no formulário, também vê e escreve a conversa no fim */
@@ -314,6 +316,7 @@ async function anImprimir(ctx) {
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="an-"]'); if (!t) return;
   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id'), f = S.fm, ctx = (f && f.ctx) || S._anCtx;
+  if (a === 'an-aj') { const p = t.closest('.an-falta') && t.closest('.an-falta').nextElementSibling; if (p) { p.hidden = !p.hidden; S._anAj = !p.hidden; t.setAttribute('aria-expanded', String(S._anAj)); } return; } /* v0.6.93 ITEM 873 */
   if (a === 'an-abrir') { const p = String(id).split('|'); anAbrir({ t: 'nc', rid: p[0], ncId: p[1] }); }
   else if (a === 'an-salvar') anSalvar();
   else if (a === 'an-rasc' && f) { let r = null; try { r = JSON.parse(Store.get('cw-an-' + anKey(f.ctx)) || 'null'); } catch {} if (r) { Object.assign(f, anDoEstado(r), { rasc: '', sujo: true }); gvDesenha(true); } }

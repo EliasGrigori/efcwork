@@ -62,7 +62,7 @@ function tbOrdenadas(cfg) {
   const o = tbEstado(cfg.id).colOrd; if (!o || !o.length) return cfg.cols.slice();
   return cfg.cols.map((c, i) => [c, i]).sort((a, b) => { const ia = o.indexOf(a[0].k), ib = o.indexOf(b[0].k); return (ia < 0 ? 1000 + a[1] : ia) - (ib < 0 ? 1000 + b[1] : ib); }).map(x => x[0]);
 }
-const tbVisiveis = cfg => { const st = tbEstado(cfg.id); return tbOrdenadas(cfg).filter(c => c.fixa || st.ocultas.indexOf(c.k) < 0); };
+const tbVisiveis = cfg => { const st = tbEstado(cfg.id), pt = cfg.grupos ? tbParte(cfg) : '*'; return tbOrdenadas(cfg).filter(c => (c.fixa || st.ocultas.indexOf(c.k) < 0) && (!c.partes || c.partes.indexOf(pt) >= 0)); }; /* v0.6.93: coluna com c.partes só aparece nessas partes */
 /* v0.6.15 (Grok D9): "1 impresso", não "1 impressos" — a unidade vai para o singular quando o número é 1 (só a 1ª palavra) */
 function tbSing(u) { /* cada palavra até a primeira preposição: "itens ativos" → "item ativo"; "pontos de água" → "ponto de água" */
   const um = w => /ões$/.test(w) ? w.replace(/ões$/, 'ão') : /ãos$/.test(w) ? w.slice(0, -1) : /ais$/.test(w) ? w.replace(/ais$/, 'al') : /éis$/.test(w) ? w.replace(/éis$/, 'el') : /ns$/.test(w) ? w.replace(/ns$/, 'm') : /[rz]es$/.test(w) ? w.slice(0, -2) : w.replace(/s$/, '');
@@ -200,6 +200,8 @@ function tbGrupoLinha(cfg, todas, l, n, ncol) {
   const par = g.ordem.find(x => x[0] === k), rot = par ? par[1] : ''; if (!rot) return '';
   return '<tr class="tb-gr"><td colspan="' + ncol + '"><b>' + esc(rot) + '</b><span>' + todas.filter(r => g.v(r) === k).length + '</span></td></tr>';
 }
+/* v0.6.93 (ITEM 865): uma linha do ícone de informação com nome e número dados pela tela (zero aparece como zero) */
+const metaN = (rot, n, c) => '<span class="' + esc(c || '') + '" data-rot="' + esc(rot) + '" data-val="' + esc(n) + '">' + esc(n) + ' ' + esc(String(rot).toLowerCase()) + '</span>';
 /* ---------- v0.6.92 · uma parte por vez (ITENS 854 a 862, aprovados pelo Elias em 07/12) ----------
    Tabela com partes (cfg.grupos: Formulários/Regulatórios/Desativados…) mostra só a parte escolhida. A aba aberta mostra o nome da parte
    com a setinha; tocar nela abre a lista das partes (número, bolinha vermelha onde cfg.grupos.alerta acusa algo, visto na escolhida) e,
@@ -488,16 +490,21 @@ function gvDesenha(forca) {
   const nova = !g, rol = g && g.querySelector('.gv-corpo') ? g.querySelector('.gv-corpo').scrollTop : 0, mesma = g && g._gvFn === S.gv;
   if (!g) { g = document.createElement('aside'); g.id = 'gv'; g.className = 'gv gv-entra'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'false'); document.body.appendChild(g); setTimeout(() => g.classList.remove('gv-entra'), Mov.ms('--panel-open-dur', 400) + 20); }
   gvAnim(0); /* gaveta aberta: o lado da página fica cortado até ela terminar de sair */ /* abre deslizando da lateral (pedido de 06/11) */
+  if (g._gvFn !== S.gv) S._gvAj = false; /* v0.6.93 (ITEM 874): a explicação começa fechada em cada janela */
   g._gvFn = S.gv;
   document.body.classList.add('gv-aberta');
   g.setAttribute('aria-label', o.titulo || 'Detalhe');
-  g.innerHTML = '<div class="gv-cab">' + (o.ico ? '<span class="ico' + (o.icoCls ? ' ' + o.icoCls : '') + '">' + ic(o.ico) + '</span>' : '') + '<div class="gv-tx"><small></small><h2>' + esc(o.titulo || '') + '</h2>' + (o.pill || '') + (o.sub ? '<span class="gv-det">' + esc(o.sub) + '</span>' : '') + '</div>' +
+  g.innerHTML = '<div class="gv-cab">' + (o.ico ? '<span class="ico' + (o.icoCls ? ' ' + o.icoCls : '') + '">' + ic(o.ico) + '</span>' : '') + '<div class="gv-tx"><small></small><h2>' + esc(o.titulo || '') + (o.ajuda ? '<button type="button" class="ci-i gv-aj-b" data-act="gv-aj" aria-expanded="' + !!S._gvAj + '" aria-label="Explicação" title="Explicação">' + ic('info') + '</button>' : '') + '</h2>' + (o.pill || '') + (o.sub ? '<span class="gv-det">' + esc(o.sub) + '</span>' : '') + '</div>' +
     (o.cabAcoes || '') + (o.lixeira ? (function (x) { x = typeof x === 'string' ? { act: x } : x; return '<button type="button" class="bt ic-so gv-lx" data-act="' + esc(x.act) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : '') + ' title="' + esc(x.titulo || 'Excluir') + '" aria-label="' + esc(x.titulo || 'Excluir') + '">' + ic('lixo') + '</button>'; })(o.lixeira) : '') +
-    '<button type="button" class="bt ic-so" data-act="gv-fecha" title="Fechar" aria-label="Fechar">' + ic('x') + '</button></div><div class="gv-corpo">' + (o.corpo || '') + '</div>' + (o.rodape ? '<div class="gv-pe">' + o.rodape + '</div>' : '');
+    '<button type="button" class="bt ic-so" data-act="gv-fecha" title="Fechar" aria-label="Fechar">' + ic('x') + '</button></div><div class="gv-corpo">' + (o.ajuda ? '<p class="gv-aj"' + (S._gvAj ? '' : ' hidden') + '>' + o.ajuda + '</p>' : '') + (o.corpo || '') + '</div>' + (o.rodape ? '<div class="gv-pe">' + o.rodape + '</div>' : '');
   if (mesma && rol) { const c = g.querySelector('.gv-corpo'); if (c) c.scrollTop = rol; } /* redesenho da mesma gaveta não volta a rolagem para o topo */
   GV_DEPOIS.forEach(f => { try { f(g, nova || !mesma); } catch (e) { console.error(e); } });
 }
 const GV_DEPOIS = []; /* funções chamadas depois de desenhar a gaveta: (elemento, abriuAgora) */
+/* v0.6.93 (ITEM 868): o texto pequeno embaixo do nome que desce para a linha de baixo não começa com "·" */
+function gvDetLinha(g) { (g || document).querySelectorAll('.gv-tx>.gv-det').forEach(d => { const a = d.previousElementSibling; if (a) d.classList.toggle('gv-det-ln', d.getBoundingClientRect().top > a.getBoundingClientRect().top + 6); }); }
+GV_DEPOIS.push(g => { gvDetLinha(g); requestAnimationFrame(() => gvDetLinha(g)); });
+addEventListener('resize', () => gvDetLinha());
 const gvNums = l => '<div class="gv-kv">' + l.map(x => '<div' + (x[2] ? ' class="' + x[2] + '"' : '') + '><b class="num">' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></div>').join('') + '</div>';
 const gvCampos = l => '<dl class="gv-fl">' + l.filter(x => x[1] != null && x[1] !== '').map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>';
 const gvLinha = l => l.length ? '<ol class="gv-tl">' + l.map(x => '<li><span>' + esc(x[0]) + '</span><small>' + esc(x[1]) + '</small></li>').join('') + '</ol>' : '<p class="tb-nada">Sem registros.</p>';
@@ -565,6 +572,7 @@ document.addEventListener('click', e => {
     const pf = nome.split(':')[0]; if (DD_AO[pf]) DD_AO[pf](nome.slice(pf.length + 1), v); return;
   }
   if (a === 'gv-fecha') { gvFechar(); return; }
+  if (a === 'gv-aj') { const p = document.querySelector('#gv .gv-aj'); if (p) { p.hidden = !p.hidden; S._gvAj = !p.hidden; t.setAttribute('aria-expanded', String(S._gvAj)); } return; } /* v0.6.93 (ITEM 874) */
   if (a === 'tb-parte') { e.preventDefault(); if (S._tbPdAb === id) ddFecha(); else { ddFecha(); tbPdAbre(id); } return; } /* v0.6.92 (ITEM 855): tocar na aba já aberta abre a lista das partes */
   const st = id ? tbEstado(id) : null;
   const k = t.getAttribute('data-k'), cfg = id ? TB[id] : null;

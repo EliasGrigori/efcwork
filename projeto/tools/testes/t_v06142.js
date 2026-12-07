@@ -129,8 +129,8 @@ async function login(p) {
   await p.evaluate(() => { document.documentElement.dataset.tema = 'claro'; });
   await p.evaluate(() => { const a = S.apont.find(x => x.grav === 'grave'); if (a) apAbre(a.id); }); await p.waitForTimeout(700);
   const pe = await p.evaluate(() => [...document.querySelectorAll('#gv .ap-pe .bt')].map(x => { const r = x.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), t: Math.round(r.top), txt: x.textContent.trim(), cort: x.scrollWidth > x.clientWidth + 1 }; }));
-  conf(pe.length === 4 && pe.some(x => /Mudar gravidade/.test(x.txt)), '4 botões, um deles "Mudar gravidade" completo');
-  conf(pe.every(x => !x.cort) && pe.every(x => x.w === pe[0].w && x.h === pe[0].h), 'nenhum texto cortado e os 4 do mesmo tamanho (' + pe.map(x => x.w + '×' + x.h).join(' ') + ')');
+  conf(pe.length === 4 && pe.some(x => x.txt === 'Gravidade'), '4 botões, um deles "Gravidade" completo'); /* v0.6.93 ITEM 867 */
+  conf(pe.every(x => !x.cort) && pe.every(x => x.h === pe[0].h), 'nenhum texto cortado e os 4 da mesma altura (' + pe.map(x => x.w + '×' + x.h).join(' ') + ')'); /* v0.6.93 (ITEM 867, regra de 06/12): cada botão com a largura do nome, mesma altura; o principal à direita */
   conf(new Set(pe.map(x => x.t)).size === 2, 'duas linhas de dois botões');
   await esc(p);
 

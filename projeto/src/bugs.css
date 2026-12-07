@@ -1,7 +1,6 @@
 /* EFCwork · bugs.css — Qualidade › Bugs e sugestões (v0.6.16) */
 .bs-acs{display:contents}
-@media(max-width:899px){.cs-acts:has(.bs-acs){flex:1 1 100%;width:100%}.bs-acs{display:flex;gap:8px;width:100%}.bs-acs .bt:not(.ic-so){flex:1 1 0;min-width:0;justify-content:center}}
-.tb-bar .bt.ic-so.bs-fin.on{border-color:var(--a);color:var(--aTx);background:var(--aS)}
+/* v0.6.93 ITEM 866: no celular o botão tem a largura do nome, à direita (saiu a linha inteira) */
 .bs-clip{display:inline-flex;vertical-align:-2px;color:var(--tx3)}
 .bs-clip svg{width:14px;height:14px}
 .bs-desc{margin:4px 0 14px;font-size:14px;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -18,7 +17,7 @@
   .bs-id ul{margin:0;padding-left:12pt;font-size:8.5pt;color:#333}
   .bs-if{max-width:70mm;max-height:52mm;object-fit:contain;border:.5pt solid #bbb;border-radius:3pt}
 }
-.tb[data-tb="bs-fin"] .tb-t td.tb-lg{max-width:240px}
+.tb[data-tb="bs-lista"] .tb-t td.tb-lg{max-width:240px} /* v0.6.93: Em aberto e Finalizados na mesma tabela (antes só nos Finalizados) */
 /* v0.6.20 · prioridade (ITEM 25) e comentários (ITEM 29) */
 .bs-fm-pri>.fm-c:nth-child(3){grid-column:1/-1}
 /* a linha da prioridade segue a grade dos dados da gaveta (rótulo de 120 px, valor ao lado), no PC e no celular */
