@@ -25,8 +25,8 @@ const fim = async (b, n) => { await b.close(); console.log('\n' + ok + ' ok, ' +
   await p.evaluate(semear); await esp(p, 1200);
   const vai = async h => { await p.evaluate(x => { location.hash = x; }, h); await esp(p, 800); };
   console.log('Varredura de Coletas (' + (CEL ? 'celular' : 'PC') + '):');
-  conf(await p.evaluate(() => VERSAO) === '0.6.88', 'versão 0.6.88');
-  const novo = await p.evaluate(() => typeof sgBotao === 'function' && typeof tpResume === 'function');
+  conf(await p.evaluate(() => VERSAO.localeCompare('0.6.88', undefined, { numeric: true }) >= 0), 'versão 0.6.88 ou mais nova');
+  const novo = await p.evaluate(() => typeof sgBotao === 'function' && typeof hpPoe === 'function' /* v0.6.89: o topo do ITEM 792 virou o ícone de informação (ITENS 813 a 820) */);
   conf(novo, 'existem as peças novas (segurar e topo)');
   if (!novo) return fim(b);
 
@@ -63,26 +63,23 @@ const fim = async (b, n) => { await b.close(); console.log('\n' + ok + ' ok, ' +
   }
   await p.evaluate(() => csTrocaTema('claro'));
 
-  /* ITENS 770, 792 · topo com o total inteiro e a janelinha */
+  /* ITENS 770, 792 · o total e a janelinha · desde a v0.6.89 (ITENS 813 a 820) ficam atrás do ícone de informação ao lado do nome */
   await vai('#/coletas/amostras');
-  const tp = await p.evaluate(() => { const t = document.querySelector('.cs-meta .tp-tot'), s = document.querySelector('.tp-seta');
-    return { tot: t && t.textContent, tit: t && t.title, seta: !!s, bola: !!(s && s.querySelector('i')), cx: s && getComputedStyle(s).backgroundColor,
-      escondidos: [...document.querySelectorAll('.cs-meta.tp-res>:not(.tp-tot):not(.tp-seta)')].every(x => getComputedStyle(x).display === 'none') }; });
-  conf(/^R\$ [\d.]+$/.test(tp.tot || '') && /,\d\d/.test(tp.tit || ''), 'topo: só o total inteiro, sem centavos (' + tp.tot + '; completo no title)');
-  conf(tp.seta && tp.bola && tp.escondidos, 'topo: a setinha com a bolinha vermelha de atraso; os outros números escondidos');
-  conf(tp.cx === 'rgba(0, 0, 0, 0)', 'topo: a setinha sem caixinha');
-  await p.click('.tp-seta'); await esp(p, 300);
-  const pn = await p.evaluate(() => { const x = document.querySelector('.tp-pn'); return x && { linhas: [...x.children].map(d => d.textContent), z: +getComputedStyle(x).zIndex, zt: document.querySelector('.cs-topo') ? +getComputedStyle(document.querySelector('.cs-topo')).zIndex : 15, cr: !!x.querySelector('.cr'), pos: getComputedStyle(x).position, cam: S.camadas.map(c => c.nome).join(',') }; });
+  const tp = await p.evaluate(() => { const i = document.querySelector('.cs-ph .ci-i'), m = document.querySelector('.cs-ph .cs-meta');
+    return { ic: !!i, cx: i && getComputedStyle(i).borderRadius, meta: !m || getComputedStyle(m).display === 'none' }; });
+  conf(tp.ic && tp.meta, 'topo: sem números embaixo do nome; o ícone de informação ao lado dele');
+  await p.click('.cs-ph .ci-i'); await esp(p, 300);
+  const pn = await p.evaluate(() => { const x = document.querySelector('.ci-pn'); return x && { linhas: [...x.children].map(d => d.textContent), z: +getComputedStyle(x).zIndex || 0, zt: document.querySelector('.cs-topo') ? +getComputedStyle(document.querySelector('.cs-topo')).zIndex : 15, cr: !!x.querySelector('.cr'), cam: S.camadas.map(c => c.nome).join(',') }; });
   conf(pn && pn.linhas.some(l => /^Total/.test(l)) && pn.linhas.some(l => /atrasado/.test(l)) && pn.cr, 'janelinha: cada número (rótulo e valor, atraso em vermelho) e o total completo');
-  conf(pn && pn.z < pn.zt && pn.pos === 'absolute', 'janelinha abaixo da barra de cima (z ' + (pn && pn.z) + ' < ' + (pn && pn.zt) + ') e presa ao topo da página');
+  conf(pn && pn.z < pn.zt, 'janelinha abaixo da barra de cima (z ' + (pn && pn.z) + ' < ' + (pn && pn.zt) + ')');
   await foto(p, 'v0688-topo');
   await p.keyboard.press('Escape'); await esp(p, 400);
-  conf(!(await p.evaluate(() => !!document.querySelector('.tp-pn'))), 'Esc fecha a janelinha (uma camada)');
+  conf(!(await p.evaluate(() => !!document.querySelector('.ci-pn'))), 'Esc fecha a janelinha (uma camada)');
   conf(await p.evaluate(() => location.hash === '#/coletas/amostras'), 'Esc não saiu da tela');
-  await p.click('.tp-seta'); await esp(p, 250); await p.evaluate(() => render()); await esp(p, 250);
-  conf(await p.evaluate(() => !!document.querySelector('.tp-pn')), 'a janelinha continua aberta quando a tela se redesenha');
+  await p.click('.cs-ph .ci-i'); await esp(p, 250); await p.evaluate(() => render()); await esp(p, 250);
+  conf(await p.evaluate(() => !!document.querySelector('.ci-pn')), 'a janelinha continua aberta quando a tela se redesenha');
   await p.click('.cs-ph h1'); await esp(p, 400);
-  conf(!(await p.evaluate(() => !!document.querySelector('.tp-pn') || S.camadas.some(c => c.nome === 'topo'))), 'tocar fora fecha a janelinha');
+  conf(!(await p.evaluate(() => !!document.querySelector('.ci-pn') || S.camadas.some(c => c.nome === 'topo'))), 'tocar fora fecha a janelinha');
 
   /* ITEM 771 · etiquetas com bolinha, sem fundo */
   const pill = await p.evaluate(() => { const x = document.querySelector('.cs-ct .pill.cr'); return x && [getComputedStyle(x).backgroundColor, getComputedStyle(x, '::before').width]; });

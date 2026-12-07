@@ -23,7 +23,9 @@ async function abreCel(b) {
   await p.evaluate(() => { location.hash = '#/almox/materiais'; }); await p.waitForTimeout(600);
   return p;
 }
-const abreMenu = async p => { await p.tap('.tb[data-tb="al-mat"] .tb-cab th[data-tbk="nome"] .tb-hm'); await p.waitForTimeout(350); };
+/* v0.6.89 (congelamento, ITENS 821 a 827): com a página rolada, o título das colunas que se vê é o preso embaixo das abas (.hp-th);
+   o toque nele vai para o título de verdade. Sem rolar, é o próprio título. */
+const abreMenu = async p => { const preso = await p.$('.hp-th.on th[data-tbk="nome"] .tb-hm'); await p.tap(preso ? '.hp-th.on th[data-tbk="nome"] .tb-hm' : '.tb[data-tb="al-mat"] .tb-cab th[data-tbk="nome"] .tb-hm'); await p.waitForTimeout(350); };
 const centro = async (p, sel) => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
 
 (async () => {
@@ -56,7 +58,16 @@ const centro = async (p, sel) => p.evaluate(s => { const r = document.querySelec
     await p.touchscreen.tap(lin.x, lin.y); await p.waitForTimeout(600);
     conf(!!(await p.$('#gv [data-act="gv-fecha"]')), 'toque de novo na linha: abre a gaveta');
     await p.evaluate(() => history.back()); await p.waitForTimeout(500);
-  } else conf(false, 'linha visível acima da folha do menu');
+  } else {
+    /* v0.6.89: com o topo parado e o título preso, não sobra linha da tabela à vista acima da folha do menu no celular.
+       O que existe agora é tocar no fundo escuro por cima do título preso: só fecha o menu, sem abrir outro nem a gaveta. */
+    const tp = await p.evaluate(() => { const h = document.querySelector('.hp-in h1'); if (!h || !document.querySelector('.hp-th.on')) return null; const r = h.getBoundingClientRect(); const x = Math.min(innerWidth - 20, r.right + 60), y = r.top + r.height / 2; const e = document.elementFromPoint(x, y); return { x, y, fundo: !!(e && e.classList.contains('tb-mn-fundo')) }; });
+    conf(!!tp && tp.fundo, 'sem linha à vista acima da folha: o topo parado e o título preso ficam embaixo do fundo escuro');
+    if (tp) { await p.touchscreen.tap(tp.x, tp.y); await p.waitForTimeout(700); }
+    const qx = await p.evaluate(() => ({ mn: !!document.querySelector('.tb-mn'), gv: !!document.querySelector('#gv [data-act="gv-fecha"]'), h: location.hash }));
+    conf(!qx.mn && !qx.gv && /#\/almox\/materiais/.test(qx.h), 'toque no fundo por cima do topo parado: só fecha o menu');
+    if (await p.$('.tb-mn')) { await p.evaluate(() => history.back()); await p.waitForTimeout(500); }
+  }
   console.log('Celular — toque no fundo sobre a barra de cima só fecha (não abre a busca):');
   await abreMenu(p); await p.touchscreen.tap(195, 40); await p.waitForTimeout(600);
   conf(!(await p.$('.tb-mn')) && !(await p.$('#bg')), 'toque no fundo em cima da busca: fecha o menu e a busca não abre');

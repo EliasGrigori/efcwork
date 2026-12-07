@@ -1,5 +1,5 @@
 /* EFCwork · suíte da v0.6.15 (parte 2 aprovada em 14/11 12:50): ITEM 16 esqueleto, 17 gota, 18 sino;
-   pedidos do Elias nos comentários: rolagem só na tabela com o cabeçalho congelado (PC), total sem caixas, título entra também ao trocar de aba.
+   pedidos do Elias nos comentários: rolagem só na tabela com o cabeçalho congelado (PC; trocado na v0.6.89 pelo congelamento em dois níveis), total sem caixas, título entra também ao trocar de aba.
    Uso: NODE_PATH=$(npm root -g) node tools/testes/t_v0615c.js */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -32,13 +32,16 @@ async function entra(b, w, h) {
   await p.evaluate(() => { const g = S.coletas; S.coletas = []; render(); S._t = g; });
   conf(await p.evaluate(() => !!document.querySelector('.tb-vz') && !document.querySelector('tr.tb-esq')), 'lista que chegou vazia continua dizendo "Nada encontrado." (sem esqueleto)');
   await p.evaluate(() => { S.coletas = S._t; render(); });
-  console.log('Rolagem só na tabela, cabeçalho congelado (PC)');
+  /* v0.6.89 (ITENS 821 a 827, aprovados em 07/12/2026): a rolagem só na tabela foi trocada pelo congelamento em dois níveis:
+     o topo (nome, botões, abas) fica parado, a página rola abaixo das abas e o título das colunas fica preso embaixo delas. */
+  console.log('Congelamento em dois níveis (PC, v0.6.89)');
   await p.waitForTimeout(300);
-  const r = await p.evaluate(() => { const w = document.querySelector('.cs-ct .tb-w'), rr = w.getBoundingClientRect(); return { mh: parseFloat(w.style.maxHeight), fundo: rr.bottom, rola: w.scrollHeight > w.clientHeight, pag: document.documentElement.scrollHeight - innerHeight }; });
-  conf(r.rola && r.fundo <= 800 - 8 && r.fundo >= 800 - 40, 'a tabela desce até o fundo da janela e rola por dentro (fundo em ' + Math.round(r.fundo) + ' px de 800)');
-  conf(r.pag <= 0 && await p.evaluate(() => document.documentElement.classList.contains('pag-fixa')), 'a página não rola nada (' + r.pag + ' px): quem rola é só a tabela (v0.6.15)');
-  const th = await p.evaluate(async () => { const w = document.querySelector('.cs-ct .tb-w'), th = w.querySelector('thead th'), a = th.getBoundingClientRect().top; w.scrollTop = 400; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return { a: a, d: th.getBoundingClientRect().top, rol: w.scrollTop }; });
-  conf(th.rol > 0 && Math.abs(th.a - th.d) < 1, 'rolando a tabela, o cabeçalho fica parado no alto');
+  const r = await p.evaluate(() => { const w = document.querySelector('.cs-ct .tb-w'), cab = document.querySelector('.cs-main > .cs-ct > .hp-cab'); return { dentro: w.scrollHeight > w.clientHeight + 2 || !!w.style.maxHeight, pag: document.documentElement.scrollHeight - innerHeight, fixa: !!cab && getComputedStyle(cab).position === 'sticky', velha: document.documentElement.classList.contains('pag-fixa') }; });
+  conf(!r.dentro && r.pag > 0 && !r.velha, 'a tabela não rola por dentro: a página rola inteira (' + r.pag + ' px)');
+  conf(r.fixa, 'nome, botões e abas ficam parados no alto');
+  const th = await p.evaluate(async () => { const ab = document.querySelector('.hp-in').getBoundingClientRect().bottom; scrollTo(0, 400); await new Promise(r => setTimeout(r, 400)); const c = document.querySelector('.hp-th.on'), lin = document.querySelector('.hp-in').getBoundingClientRect().bottom; return { rol: scrollY, preso: !!c, enc: c ? Math.abs(c.getBoundingClientRect().top - lin) : 99 }; });
+  conf(th.rol > 0 && th.preso && th.enc < 1, 'rolando a página, o título das colunas fica preso logo abaixo das abas');
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
   console.log('Total sem caixas');
   const t = await p.evaluate(() => { const m = document.querySelector('.cs-meta .tb-tp'), o = document.querySelector('.cs-meta .cs-pl:not(.tb-tp)'); return { tem: !!m, fs: m && getComputedStyle(m).fontSize, fo: o ? getComputedStyle(o).fontSize : (m && getComputedStyle(m).fontSize), velho: !!document.querySelector('.tb-tots') }; });
   conf(t.tem && !t.velho, 'v0.6.15: o total saiu da barra e virou selo do cabeçalho');

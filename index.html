@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-8otmO1KBsO1MroJHypjlckV+VckF/FtmAx6MywwdntI=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-kU14YqAlz3TOKXZlYaSU4NGNXHSR9bh9vCRE72UBBpY=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2907,7 +2907,6 @@ body:has(#gv) .pp-bar{display:none}
 .tb-fim{padding:10px;text-align:center;color:var(--tx3);font-size:14px}
 .cs-rod{display:none}
 @media(max-width:899px){.cs-ct{padding-bottom:96px}} /* espaço da barra de baixo, que antes vinha do rodapé */
-@media(min-width:900px){html.pag-fixa,html.pag-fixa body{overflow:hidden;height:100%}}
 /* ferramentas da tabela na linha das abas (PC) */
 .cs-abas-l{display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid var(--bd)}
 .cs-abas-l>.cs-abas{flex:1;min-width:0;border-bottom:0}
@@ -2918,7 +2917,6 @@ body:has(#gv) .pp-bar{display:none}
 .cs-pl.tb-tp b{font-weight:700;color:var(--tx)}
 .cs-pl.tb-tp.fl{border-color:color-mix(in srgb,var(--a) 45%,var(--bd));background:var(--aS);color:var(--aTx)}
 /* cabeçalhos com a mesma medida em todas as telas (título + linha de pílulas reservada) */
-@media(min-width:900px){.cs-phr{min-height:66px;align-items:flex-end}.cs-pht{min-height:66px;display:flex;flex-direction:column;justify-content:flex-end}.cs-meta{min-height:24px}}
 
 .cs-abas-l.aperta .tb-cont{display:none} /* abas apertadas (gaveta aberta): a contagem sai, as abas ficam */
 .cs-abas-l.desce{flex-wrap:wrap;border-bottom:0;row-gap:6px}.cs-abas-l.desce>.cs-abas{flex:0 0 100%;border-bottom:1px solid var(--bd)}.cs-abas-l.desce>.tb-bar{margin-left:auto;padding-bottom:0}
@@ -2930,11 +2928,7 @@ body:has(#gv) .pp-bar{display:none}
   .cs-ph:has(.cs-ext){position:relative}
   .cs-ph:has(.cs-ext) .cs-bc{padding-right:48px}
   .cs-acts>.cs-ext{position:absolute;top:-12px;right:-10px;margin:0}
-  /* só botões com texto (sem ícone solto) dividem a largura em partes iguais; se o texto de um não couber na parte igual, ele passa para a linha de baixo e ocupa a linha toda */
-  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext))){flex:1 1 100%;width:100%}
-  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.bt,.cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.dd{flex:1 1 18px;box-sizing:border-box;min-width:max-content;justify-content:center;padding-left:8px;padding-right:8px}
-  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.dd{padding:0}
-  .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext)))>.dd .bt{width:100%}
+  /* v0.6.89: os botões já não dividem a largura; ficam na linha de baixo do nome, à direita, cada um do tamanho do nome (cabpad.css) */
 }
 
 /* ===== relevo.css ===== */
@@ -2987,32 +2981,6 @@ body:has(#gv) .pp-bar{display:none}
 .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){color:var(--cr);background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
 :root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
 .bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic-x{background:color-mix(in srgb,var(--cr) 14%,var(--bg1));border-color:color-mix(in srgb,var(--cr) 40%,var(--bd));color:var(--cr)}
-
-/* ITEM 770/792 · topo da página: os números como texto simples (sem caixinha); com total em R$, só o total inteiro e a setinha */
-.cs-meta{gap:2px 14px;position:relative}
-.cs-meta .cs-pl,.cs-meta .cs-pl.tb-tp,.cs-meta .cs-pl.tb-tp.fl{background:none;border:0;padding:0;color:var(--tx2);font-size:14px}
-.cs-meta .cs-pl.cr{color:var(--cr)}.cs-meta .cs-pl.wa{color:var(--wa)}
-.cs-meta .cs-pl.tb-tp b{color:var(--tx2);font-weight:600}
-.cs-meta.tp-res>:not(.tp-tot):not(.tp-seta):not(.tp-pn){display:none}
-.tp-tot{font-size:14px;font-weight:600;color:var(--tx2)}
-.tp-seta{position:relative;width:var(--btn);height:var(--btn);margin:calc((22px - var(--btn)) / 2) calc((24px - var(--btn)) / 2);padding:0; /* área de toque do tamanho de um botão; o desenho continua só a seta */border:0;background:none;display:inline-grid;place-items:center;color:var(--tx);cursor:pointer;border-radius:6px}
-.tp-seta .ic{width:18px;height:18px;transform:rotate(90deg);transition:transform 150ms ease-out} /* a mesma seta das listas de escolha */
-.tp-seta[aria-expanded="true"] .ic{transform:rotate(-90deg)}
-.tp-seta i{position:absolute;top:calc(50% - 11px);right:calc(50% - 12px);width:8px;height:8px;border-radius:50%;background:var(--cr);box-shadow:0 0 0 2px var(--bg0)}
-/* a janelinha fica presa ao topo da página e rola junto, ABAIXO da barra de cima (.cs-topo tem z-index 15) */
-.tp-pn{position:absolute;z-index:14;top:100%;left:0;margin-top:6px;min-width:220px;padding:6px;background:var(--bg1);border:1px solid var(--rv-bd);border-radius:10px;
-  box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:tpAbre 150ms ease-out}
-.tp-pn div{display:flex;justify-content:space-between;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
-.tp-pn div b{color:var(--tx);font-weight:600}
-.tp-pn div.cr,.tp-pn div.cr b{color:var(--cr)}.tp-pn div.wa b{color:var(--wa)}
-.tp-pn div.tp-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
-@keyframes tpAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
-/* celular: com um botão só, ele sobe para a linha do título */
-@media(max-width:899px){
-  .cs-phr:has(>.cs-acts>.bt:only-child){flex-wrap:nowrap;align-items:flex-end}
-  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-pht{flex:1;min-width:0}
-  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-acts{flex:none;width:auto;margin-left:8px}
-}
 /* ITEM 790 · os botões no lugar de sempre, também no celular, cada um do tamanho do nome (sem sobra) */
 @media(max-width:899px){
   .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext))){flex:0 1 auto;width:auto}
@@ -3118,12 +3086,87 @@ body.tb-larg,body.tb-larg *{cursor:col-resize!important;-webkit-user-select:none
 /* ITEM 781 · defeito: a lista do "Enviar amostras" encolhia as linhas (coluna flexível com altura máxima) */
 .fm-pkl>*{flex-shrink:0}
 
-@media (prefers-reduced-motion:reduce){.tp-pn,.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before,.tp-seta .ic{transition:none}}
+@media (prefers-reduced-motion:reduce){.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before{transition:none}}
 
 /* v0.6.88 (ITEM 801, pedido do Elias): mais espaço entre os cartões dos projetos da Água e a tabela */
 .ag-boxes{margin-bottom:20px}
 /* v0.6.88 (ITEM 800, pedido do Elias): o aviso vermelho dos formulários vira só um letreiro vermelho, sem caixa */
 .fm-av.cr{background:none;border:0;padding:2px 0;color:var(--cr)}
+
+/* ===== cabpad.css ===== */
+/* EFCwork · cabpad.css — v0.6.89: cabeçalho padrão (ITENS 813 a 820) e congelamento em dois níveis (ITENS 821 a 827),
+   aprovados pelo Elias em 07/12/2026. Última peça de CSS: vence os cabeçalhos antigos. Prefixos: ci- (ícone de informação), hp- (congelamento; o cg- é da Contagem). */
+
+/* ---------- 813 a 815 · a legenda some; o que ela dizia fica atrás do ícone de informação ao lado do nome ---------- */
+.cs-ph .cs-meta,.cs-ph .pg-lg{display:none}
+.cs-ph .cs-ht{display:flex;align-items:center;gap:10px}
+.cs-ph .cs-ht .ci{margin-bottom:6px}
+.ci{position:relative;display:inline-flex}
+.ci-i{position:relative;width:36px;height:36px;margin:-6px;padding:0;border:0;border-radius:50%;background:none;color:var(--tx2);display:inline-grid;place-items:center;cursor:pointer}
+/* o botão tem 36 px (altura de toque); o desenho é o círculo de 24 px aprovado (ITEM 814), e a margem -6 px mantém o lugar de antes */
+.ci-i::after{content:"";position:absolute;left:6px;top:6px;width:24px;height:24px;box-sizing:border-box;border:1px solid var(--rv-bd,var(--bd2));border-radius:50%;background:var(--rv-bg,var(--bg1));box-shadow:var(--rv-sh,none)}
+.ci-i::before{content:"";position:absolute;inset:-2px} /* área de toque de 40 px */
+.ci-i .ic{position:relative;z-index:1;width:14px;height:14px}
+.ci-i[aria-expanded="true"]{color:var(--tx)}
+.ci-i[aria-expanded="true"]::after{border-color:var(--a)}
+.ci-pn{position:absolute;z-index:14;top:calc(100% + 8px);left:-6px;min-width:240px;max-width:min(320px,calc(100vw - 40px));padding:6px;background:var(--bg1);border:1px solid var(--rv-bd,var(--bd2));border-radius:10px;
+  box-shadow:var(--rv-sh,none),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:ciAbre 150ms ease-out}
+.ci-pn div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
+.ci-pn div b{color:var(--tx);font-weight:600;white-space:nowrap}
+.ci-pn div.cr,.ci-pn div.cr b{color:var(--cr)}
+.ci-pn div.wa b{color:var(--wa)}
+.ci-pn div.ok b{color:var(--ok)}
+.ci-pn div.ci-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
+.ci-pn div.ci-tx span{white-space:normal}
+.ci-pn div.ci-cor{justify-content:flex-start;gap:10px}
+.ci-pn h4{margin:4px 8px 2px;font-size:12px;font-weight:600;color:var(--tx3);letter-spacing:.02em}
+.ci-pn .pg-ar{min-width:22px;height:14px;padding:0}
+@keyframes ciAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+
+/* ---------- 816 a 819 · os botões ficam sempre na linha logo abaixo do nome, encostados à direita ---------- */
+@media(max-width:899px){
+  .cs-ph .cs-phr{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:10px!important;min-height:0!important}
+  .cs-ph .cs-phr>.cs-pht{flex:none!important;width:auto!important;min-height:0!important}
+  .cs-ph .cs-phr>.cs-acts{flex:none!important;width:100%!important;margin:0!important;justify-content:flex-end!important;flex-wrap:wrap!important;min-height:var(--btn)}
+  .cs-ph .cs-acts>*{flex:none!important}
+  .cs-ph .cs-acts>.bt:not(.ic-so),.cs-ph .cs-acts>.dd{width:auto!important}
+}
+@media(min-width:900px){
+  .cs-ph .cs-phr:has(>.cs-fer){grid-template-rows:auto auto;row-gap:10px}
+  .cs-ph .cs-phr:has(>.cs-fer)>.cs-acts{grid-column:1/-1;grid-row:2;justify-self:end;margin:0}
+  .cs-ph .cs-phr:not(:has(>.cs-fer)){flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;min-height:0}
+  .cs-ph .cs-phr:not(:has(>.cs-fer))>.cs-acts{margin:0;justify-content:flex-end}
+  .cs-ph .cs-pht{min-height:0}
+}
+
+/* ---------- 821 a 827 · nível 1: caminho, nome, botões e abas ficam parados; só o que está abaixo das abas rola ----------
+   O bloco .hp-cab é "pegajoso" e tem a altura de antes (a página não pula); o .hp-in é a parte que se vê. */
+.hp-cab{position:sticky;top:var(--hp-top,0px);z-index:13;flex:none;pointer-events:none}
+.hp-in{pointer-events:auto;display:flex;flex-direction:column;gap:12px;position:relative}
+html.hp-rolou .hp-in{background:color-mix(in srgb,var(--bg0) 97%,transparent);-webkit-backdrop-filter:saturate(1.2) blur(8px);backdrop-filter:saturate(1.2) blur(8px)}
+:root[data-tema="escuro"].hp-rolou .hp-in{background:rgba(11,13,22,.97)}
+.hp-in::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--bd);opacity:0;transition:opacity 150ms ease-out;pointer-events:none}
+html.hp-rolou .hp-in::after{opacity:1}
+/* a faixa atrás da barra de cima (que é translúcida) também fica opaca: sem linhas da tabela passando por trás */
+html.hp-rolou .hp-in::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--bg0);pointer-events:none}
+:root[data-tema="escuro"].hp-rolou .hp-in::before{background:rgb(11,13,22)}
+.hp-in .cs-abas{margin:0}
+/* celular: ao rolar, o caminho some e o nome fica menor; no topo tudo volta (150 ms) */
+@media(max-width:899px){
+  .hp-in .cs-bc{max-height:24px;overflow:hidden;transition:max-height 150ms ease-out,opacity 150ms ease-out}
+  .hp-in h1{transition:font-size 150ms ease-out,padding 150ms ease-out}
+  html.hp-rolou .hp-in .cs-bc{max-height:0;opacity:0}
+  html.hp-rolou .hp-in h1{font-size:18px;padding-bottom:4px} /* 18 px: o degrau da escala de letras (ITEM 238) logo abaixo dos 22 px */
+  html.hp-rolou .hp-in{gap:8px}
+  html.hp-medindo .hp-in *,html.hp-medindo .hp-in{transition:none!important}
+}
+@media (prefers-reduced-motion:reduce){.hp-in .cs-bc,.hp-in h1,.hp-in::after,.ci-pn{transition:none!important;animation:none!important}}
+
+/* nível 2: o título das colunas fica preso logo abaixo do bloco parado (uma cópia presa, que acompanha a rolagem para o lado) */
+.hp-th{position:fixed;z-index:12;overflow:hidden;display:none;border-bottom:1px solid var(--bd2);box-shadow:0 8px 14px -10px rgba(0,0,0,.6);background:var(--bg2)}
+.hp-th.on{display:block}
+.hp-th table{margin:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.hp-th th{position:static!important}
 
 /* ===== versao.css ===== */
 /* EFCwork · versao.css — aviso de versão nova (prefixo vn). v0.6.37. Movimento só pela escala. */
@@ -3240,7 +3283,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.88';
+const VERSAO = '0.6.89';
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
 const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
@@ -4362,13 +4405,10 @@ function tbAlinhaTot() {
    no PC, com uma tabela na tela, ela vai até o fim da janela e a página fica travada (html.pag-fixa). Se o que fica acima
    da tabela for alto demais (sobram menos de 240 px), a página rola como antes e a tabela tem no máximo a altura da janela. */
 function tbAltura() {
-  const H = document.documentElement, ws = $$('.cs-ct .tb-w').filter(w => !w.closest('.gv')), poe = (w, h, mh) => { if (w.style.height !== h) w.style.height = h; if (w.style.maxHeight !== mh) w.style.maxHeight = mh; }; /* sem apagar antes: a rolagem da tabela não volta ao topo */
-  let trava = false;
-  if (innerWidth >= 900 && ws.length === 1) {
-    const w = ws[0], topo = w.getBoundingClientRect().top + scrollY, alto = innerHeight - topo - 16;
-    if (alto >= 240) { if (scrollY) scrollTo(0, 0); poe(w, alto + 'px', ''); trava = true; } else poe(w, '', (innerHeight - 32) + 'px');
-  } else ws.forEach(w => poe(w, '', innerWidth >= 900 ? (innerHeight - 32) + 'px' : ''));
-  H.classList.toggle('pag-fixa', trava);
+  /* v0.6.89 (Elias, 07/12: congelamento em dois níveis, ITENS 821 a 827): a página rola inteira e a tabela não rola mais por dentro; o topo
+     fica parado (cabpad.js) e o título das colunas fica preso logo abaixo dele. Aqui só se desfaz a altura antiga. */
+  document.documentElement.classList.remove('pag-fixa');
+  $$('.cs-ct .tb-w').filter(w => !w.closest('.gv')).forEach(w => { if (w.style.height) w.style.height = ''; if (w.style.maxHeight) w.style.maxHeight = ''; });
 }
 /* v0.6.15: com uma tabela só na tela, o total/resumo vira pílula no cabeçalho e (no PC) as ferramentas sobem para a linha das abas */
 function tbSobe() {
@@ -4489,9 +4529,9 @@ function tbPosMenu() {
   const th = document.querySelector('.tb[data-tb="' + m.getAttribute('data-tbmn') + '"] th[data-tbk="' + m.getAttribute('data-k') + '"]');
   if (!th || innerWidth < 600) { m.classList.add('tb-mn-folha'); tbMnGuarda(m); return; }
   m.classList.remove('tb-mn-folha'); m.style.maxHeight = '';
-  let r = th.getBoundingClientRect(); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
+  let r = hpRectTh(th); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
   const falta = r.bottom + 10 + hh - (innerHeight - 8);
-  if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = th.getBoundingClientRect(); } }
+  if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = hpRectTh(th); } }
   let x = th.classList.contains('n') ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8));
   const baixo = innerHeight - r.bottom - 18, cima = r.top - 72, sobe = hh > baixo && cima > baixo;
   m.classList.toggle('tb-mn-cima', sobe);
@@ -19247,58 +19287,9 @@ csTrocaTema = function (t) { fzTemaOrig(t); const b = $('[data-act="cs-tema"]');
 
 /* ===== relevo.js ===== */
 /* EFCwork · relevo.js — v0.6.88, varredura "sem cara de IA" aprovada pelo Elias em 06/12/2026 (ITENS 768 a 796).
-   Aqui ficam os movimentos e o topo da página: o topo com o total inteiro e a janelinha dos números (ITEM 792),
-   o destaque que escorrega nas listas de escolha (ITENS 775/787) e o segurar para confirmar com as ondinhas (ITEM 796).
-   Os estilos estão em relevo.css. Tudo para com "movimento reduzido". Prefixos: tp-, dd-hl, sg-. */
-
-/* ---------- ITEM 792 · topo: só o total inteiro (sem centavos) e a setinha que abre a janelinha com cada número ---------- */
-S._tpAberto = '';
-function tpInteiro(t) { const m = String(t).match(/R\$\s*([\d.]+)(,\d+)?/); return m ? 'R$ ' + m[1] : t; }
-function tpLinhas(meta) {
-  return Array.from(meta.children).filter(x => !x.classList.contains('tp-tot') && !x.classList.contains('tp-seta') && !x.classList.contains('tp-pn')).map(x => {
-    const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : '', tot = /R\$/.test(t);
-    const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
-    return { rot: tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t, val: tot ? t.replace(/\s*·?\s*(no total|total filtrado).*$/, '') : k ? k[1] : '', c: c, tot: tot };
-  }).filter(l => l.rot);
-}
-function tpResume() {
-  $$('.cs-ct .cs-meta').forEach(m => {
-    if (m.classList.contains('tp-res')) return;
-    const tot = Array.from(m.children).find(x => /R\$/.test(x.textContent || '')); if (!tot) return;
-    const ls = tpLinhas(m); if (!ls.length) return;
-    const chave = S.rota.area + '/' + (S.rota.aba || '');
-    m.classList.add('tp-res');
-    const s = document.createElement('span'); s.className = 'tp-tot num'; s.textContent = tpInteiro(tot.textContent); s.title = tot.textContent.replace(/\s+/g, ' ').trim(); m.insertBefore(s, m.firstChild);
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-seta'; b.setAttribute('data-act', 'tp-seta'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'Ver os números'); b.title = 'Ver os números';
-    b.innerHTML = ic('seta') + (ls.some(l => l.c === 'cr') ? '<i aria-hidden="true"></i>' : ''); s.after(b);
-    if (S._tpAberto === chave) tpAbre(m, false);
-  });
-}
-function tpAbre(m, anima) {
-  const b = m.querySelector('.tp-seta'); if (!b || m.querySelector('.tp-pn')) return;
-  const ls = tpLinhas(m), outros = ls.filter(l => !l.tot), tots = ls.filter(l => l.tot);
-  const pn = document.createElement('div'); pn.className = 'tp-pn'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Números da página');
-  if (anima === false) pn.style.animation = 'none';
-  pn.innerHTML = outros.concat(tots).map((l, i) => '<div class="' + l.c + (l.tot && i > 0 ? ' tp-tt' : '') + '"><span>' + esc(l.rot) + '</span><b class="num">' + esc(l.val) + '</b></div>').join('');
-  m.appendChild(pn); b.setAttribute('aria-expanded', 'true');
-  S._tpAberto = S.rota.area + '/' + (S.rota.aba || '');
-  if (!S.camadas.some(c => c.nome === 'topo')) csCamadaAbre('topo', tpFechaSo);
-}
-function tpFechaSo() {
-  S._tpAberto = ''; $$('.tp-pn').forEach(p => p.remove()); $$('.tp-seta').forEach(b => b.setAttribute('aria-expanded', 'false'));
-  const el = S._tpRepassa; S._tpRepassa = null; if (el) requestAnimationFrame(() => { if (el.isConnected) el.click(); }); /* o toque fora que era num botão segue depois */
-}
-function tpFecha() { if (S.camadas.length && S.camadas[S.camadas.length - 1].nome === 'topo') csVolta(); else tpFechaSo(); }
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-act="tp-seta"]');
-  if (b) { e.preventDefault(); e.stopPropagation(); const m = b.closest('.cs-meta'); if (m.querySelector('.tp-pn')) tpFecha(); else tpAbre(m, true); return; }
-  if (!S._tpAberto || (e.target.closest && e.target.closest('.tp-pn'))) return;
-  /* tocou fora: fecha a janelinha (uma camada) e, se foi num botão ou link, ele roda logo depois, como no menu da coluna */
-  const alvo = e.target.closest && e.target.closest('button,a[href],[data-act],input,select,textarea,label');
-  if (alvo) { e.preventDefault(); e.stopImmediatePropagation(); S._tpRepassa = alvo; }
-  tpFecha();
-}, true);
-window.addEventListener('hashchange', () => { if (S._tpAberto) { S._tpAberto = ''; S._tpRepassa = null; S.camadas = S.camadas.filter(c => c.nome !== 'topo'); } });
+   Aqui ficam os movimentos: o destaque que escorrega nas listas de escolha (ITENS 775/787) e o segurar para confirmar com as ondinhas (ITEM 796).
+   (v0.6.89: o total do topo com a setinha, ITEM 792, saiu: os números ficam no ícone de informação ao lado do nome, em cabpad.js.)
+   Os estilos estão em relevo.css. Tudo para com "movimento reduzido". Prefixos: dd-hl, sg-. */
 
 /* ---------- ITENS 775/787 · lista de escolha: o destaque é um quadradinho com relevo que escorrega de um item para o outro ---------- */
 /* o destaque é o ::before da própria lista (nenhum elemento a mais dentro dela: a contagem dos itens não muda) */
@@ -19382,14 +19373,159 @@ document.addEventListener('keyup', e => { if ((e.key === ' ' || e.key === 'Enter
 /* um toque ou clique sem segurar não faz nada (só quando a cor encheu) */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.bt.sg'); if (b && b.dataset.sgArmado !== '1') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
-/* ---------- depois de cada desenho da tela ---------- */
-(function () {
+/* ===== cabpad.js ===== */
+/* EFCwork · cabpad.js — v0.6.89: cabeçalho padrão (ITENS 813 a 820) e congelamento em dois níveis (ITENS 821 a 827),
+   aprovados pelo Elias em 07/12/2026 ("a legenda sai, os botões ficam todos logo abaixo do nome"; "rolar só mexe do que está abaixo das abas,
+   e o título das colunas fica preso"). Os estilos estão em cabpad.css. Prefixos: ci- (ícone de informação), hp (funções e classes do congelamento; cb é da Calibração e cg- da Contagem). */
+
+/* ---------- ITENS 813 a 815 · o que a legenda dizia fica atrás de um ícone de informação ao lado do nome ---------- */
+S._ciAberto = '';
+/* as linhas do painel: cada número da legenda (a "meta" fica escondida na tela, mas continua sendo montada pelas telas e por tbSobe) */
+function hpLinhas(meta) {
+  if (!meta) return [];
+  const ls = Array.from(meta.children).map(x => {
+    const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : x.classList.contains('ok') ? 'ok' : '', tot = /R\$/.test(t);
+    const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
+    return { rot: tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t, val: tot ? t.replace(/\s*·?\s*(no total|total filtrado).*$/, '') : k ? k[1] : '', c: c, tot: tot };
+  }).filter(l => l.rot);
+  return ls.filter(l => !l.tot).concat(ls.filter(l => l.tot));
+}
+function hpCores(ph) { const leg = ph.querySelector('.pg-leg'); return leg ? Array.from(leg.children) : []; } /* a legenda das cores da Programação (o (!) antigo) */
+function hpPainelHTML(ph) {
+  const ls = hpLinhas(ph.querySelector('.cs-meta')), cs = hpCores(ph);
+  return ls.map((l, i) => '<div class="' + l.c + (l.tot && i > 0 ? ' ci-tt' : '') + (l.val ? '' : ' ci-tx') + '"><span>' + esc(l.rot) + '</span>' + (l.val ? '<b class="num">' + esc(l.val) + '</b>' : '') + '</div>').join('') +
+    (cs.length ? (ls.length ? '<h4>Cores das áreas</h4>' : '') + '<div class="ci-cor"></div>'.repeat(cs.length) : '');
+}
+const hpChave = () => S.rota.area + '/' + (S.rota.aba || '');
+/* põe o ícone ao lado do nome, só nas telas que têm o que mostrar */
+function hpPoe() {
+  $$('.cs-ct .cs-ph').forEach(ph => {
+    const pht = ph.querySelector('.cs-pht'), h1 = pht && pht.querySelector('h1'); if (!h1) return;
+    const meta = ph.querySelector('.cs-meta'), tem = !!(meta && hpLinhas(meta).length) || !!ph.querySelector('.pg-leg');
+    let ci = ph.querySelector('.ci');
+    if (!tem) { if (ci) ci.remove(); return; }
+    if (!ci) {
+      let ht = pht.querySelector('.cs-ht'); if (!ht) { ht = document.createElement('div'); ht.className = 'cs-ht'; h1.before(ht); ht.appendChild(h1); }
+      ci = document.createElement('span'); ci.className = 'ci';
+      ci.innerHTML = '<button type="button" class="ci-i" data-act="ci-i" aria-expanded="false" aria-label="Informações da página" title="Informações da página">' + ic('info') + '</button>';
+      ht.appendChild(ci);
+    }
+    if (S._ciAberto === hpChave() && !ci.querySelector('.ci-pn')) hpAbre(ci.querySelector('.ci-i'), false);
+  });
+}
+function hpAbre(b, anima) {
+  const ph = b.closest('.cs-ph'), ci = b.closest('.ci'); if (!ph || !ci || ci.querySelector('.ci-pn')) return;
+  const pn = document.createElement('div'); pn.className = 'ci-pn'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Informações da página');
+  if (anima === false) pn.style.animation = 'none';
+  pn.innerHTML = hpPainelHTML(ph);
+  const cs = hpCores(ph); pn.querySelectorAll('.ci-cor').forEach((d, i) => { if (cs[i]) cs[i].childNodes.forEach(n => d.appendChild(n.cloneNode(true))); }); /* as cores vêm copiadas da própria legenda da tela, nó por nó (sem montar HTML) */
+  ci.appendChild(pn); b.setAttribute('aria-expanded', 'true');
+  S._ciAberto = hpChave();
+  if (!S.camadas.some(c => c.nome === 'topo')) csCamadaAbre('topo', hpFechaSo);
+}
+function hpFechaSo() {
+  S._ciAberto = ''; $$('.ci-pn').forEach(p => p.remove()); $$('.ci-i').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  const el = S._ciRepassa; S._ciRepassa = null; if (el) requestAnimationFrame(() => { if (el.isConnected) el.click(); }); /* o toque fora que era num botão segue depois */
+}
+function hpFecha() { if (S.camadas.length && S.camadas[S.camadas.length - 1].nome === 'topo') csVolta(); else hpFechaSo(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act="ci-i"]');
+  if (b) { e.preventDefault(); e.stopPropagation(); if (b.closest('.ci').querySelector('.ci-pn')) hpFecha(); else hpAbre(b, true); return; }
+  if (!S._ciAberto || (e.target.closest && e.target.closest('.ci-pn'))) return;
+  /* tocou fora: fecha a janelinha (uma camada) e, se foi num botão ou link, ele roda logo depois */
+  const alvo = e.target.closest && e.target.closest('button,a[href],[data-act],input,select,textarea,label');
+  if (alvo) { e.preventDefault(); e.stopImmediatePropagation(); S._ciRepassa = alvo; }
+  hpFecha();
+}, true);
+window.addEventListener('hashchange', () => { if (S._ciAberto) { S._ciAberto = ''; S._ciRepassa = null; S.camadas = S.camadas.filter(c => c.nome !== 'topo'); } });
+
+/* ---------- ITENS 821 a 827 · congelamento em dois níveis ----------
+   Nível 1: o bloco (caminho, nome, botões e abas) é pegajoso: fica parado logo abaixo da barra de cima enquanto a página rola.
+            No celular, ao rolar, o caminho some e o nome fica menor (150 ms); no topo tudo volta.
+   Nível 2: o título das colunas de cada tabela fica preso logo abaixo do bloco (uma cópia presa, que acompanha a rolagem
+            para o lado; o toque nela vai para o título de verdade). A página rola inteira: a tabela não rola mais por dentro. */
+const CG = { rolou: false, sync: 0, seg: 0 };
+const hpTopoH = () => { const t = document.querySelector('.cs-topo'); return t && getComputedStyle(t).display !== 'none' ? t.offsetHeight : 0; };
+function hpMonta() {
+  const ct = document.querySelector('.cs-main > .cs-ct'); if (!ct) return null;
+  let cab = ct.querySelector(':scope > .hp-cab');
+  if (cab) return cab;
+  const ph = ct.querySelector(':scope > .cs-ph'); if (!ph) return null;
+  const nx = ph.nextElementSibling, ab = nx && (nx.classList.contains('cs-abas') || nx.classList.contains('cs-abas-l') || nx.querySelector(':scope > .cs-abas')) ? nx : null; /* no PC as abas vêm em .cs-abas-l, junto das ferramentas */
+  cab = document.createElement('div'); cab.className = 'hp-cab';
+  const dentro = document.createElement('div'); dentro.className = 'hp-in'; cab.appendChild(dentro);
+  ph.before(cab); dentro.appendChild(ph); if (ab) dentro.appendChild(ab);
+  return cab;
+}
+/* a altura que o bloco tinha antes (no topo, sem encolher): a página não pula quando o nome encolhe */
+function hpGeom(cab) {
+  const ct = cab.parentNode, cs = getComputedStyle(ct), pt = parseFloat(cs.paddingTop) || 0, pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, dentro = cab.firstChild, H = document.documentElement;
+  cab.style.margin = (-pt) + 'px ' + (-pr) + 'px 0 ' + (-pl) + 'px'; cab.style.paddingTop = pt + 'px'; dentro.style.padding = '0 ' + pr + 'px 12px ' + pl + 'px';
+  const encolhido = H.classList.contains('hp-rolou');
+  if (encolhido && cab._h) return; /* encolhido: guarda a altura de antes */
+  if (encolhido) { H.classList.add('hp-medindo'); H.classList.remove('hp-rolou'); }
+  cab._h = dentro.offsetHeight - 12; cab.style.height = (pt + cab._h) + 'px';
+  if (encolhido) { H.classList.add('hp-rolou'); void dentro.offsetHeight; requestAnimationFrame(() => H.classList.remove('hp-medindo')); }
+}
+/* as cópias presas dos títulos das colunas */
+function hpCabecas(pesado) {
+  const cab = document.querySelector('.hp-cab'), dentro = cab && cab.firstChild, linha = dentro ? dentro.getBoundingClientRect().bottom : hpTopoH();
+  const tbs = $$('.cs-ct table.tb-t').filter(t => !t.closest('.gv') && t.tHead && t.tHead.rows.length);
+  $$('.hp-th').forEach(c => { if (!tbs.includes(c._de) || !c._de.isConnected) c.remove(); });
+  tbs.forEach(t => {
+    let c = t._cg;
+    /* o título preso só existe enquanto aparece: fora disso não fica cópia nenhuma na página */
+    const hr0 = t.tHead.getBoundingClientRect(), r0 = t.getBoundingClientRect();
+    if (!(hr0.top < linha && r0.bottom > linha + hr0.height + 8)) { if (c) { c.remove(); t._cg = null; } return; }
+    if (pesado || !c || !c.isConnected) {
+      const ths = Array.from(t.tHead.rows[0].cells), larg = ths.map(th => th.getBoundingClientRect().width), html = t.tHead.innerHTML + '|' + larg.join(',') + '|' + t.offsetWidth;
+      if (!c || !c.isConnected || c._html !== html) {
+        if (c) c.remove();
+        c = document.createElement('div'); c.className = 'hp-th'; c._de = t; c._html = html; t._cg = c; c._h = t.tHead.getBoundingClientRect().height;
+        const tb = document.createElement('table'); tb.className = t.className; tb.style.width = t.offsetWidth + 'px';
+        tb.innerHTML = '<colgroup>' + larg.map(x => '<col style="width:' + (+x).toFixed(2) + 'px">').join('') + '</colgroup>'; tb.appendChild(t.tHead.cloneNode(true));
+        c.appendChild(tb); (document.querySelector('.cs-main') || document.body).appendChild(c); /* na mesma camada da página: o fundo escuro da folha do menu passa por cima dele */
+        c.addEventListener('click', e => { /* o toque vai para o mesmo lugar no título de verdade */
+          const th = e.target.closest('th'); if (!th) return; e.preventDefault(); e.stopPropagation();
+          const i = Array.from(th.parentNode.cells).indexOf(th), real = t.tHead.rows[0].cells[i]; if (!real) return;
+          const cam = []; let n = e.target; while (n && n !== th) { cam.unshift(Array.from(n.parentNode.children).indexOf(n)); n = n.parentNode; }
+          let alvo = real; cam.forEach(k => { if (alvo && alvo.children[k]) alvo = alvo.children[k]; });
+          /* clique repassado como evento (serve também para o desenho da seta, que é SVG e não tem .click()) */
+          alvo.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+        }, true);
+      }
+    }
+    const w = t.closest('.tb-w') || t.parentNode, r = t.getBoundingClientRect(), hr = t.tHead.getBoundingClientRect(), wr = w.getBoundingClientRect();
+    const on = true; c.classList.add('on');
+    if (on) { c.style.top = linha + 'px'; c.style.left = (wr.left + w.clientLeft) + 'px'; c.style.width = w.clientWidth + 'px'; c.firstChild.style.transform = 'translateX(' + (-w.scrollLeft) + 'px)'; }
+  });
+}
+/* o título de verdade pode estar escondido atrás do bloco parado: o menu da coluna nasce embaixo do título preso, não do que ficou para cima */
+function hpRectTh(th) {
+  const r = th.getBoundingClientRect(), cab = document.querySelector('.hp-cab'); if (!cab) return r;
+  const linha = cab.firstChild.getBoundingClientRect().bottom, t = th.closest('table'); if (!t || r.top >= linha || t.getBoundingClientRect().bottom < linha + r.height + 8) return r;
+  return { left: r.left, right: r.right, width: r.width, height: r.height, top: linha, bottom: linha + r.height };
+}
+function hpSync() {
+  CG.sync = 0; document.documentElement.style.setProperty('--hp-top', hpTopoH() + 'px');
+  const cab = hpMonta(); if (cab) hpGeom(cab);
+  hpPoe(); hpCabecas(true);
+}
+function hpAgenda() { if (!CG.sync) CG.sync = requestAnimationFrame(hpSync); }
+function hpRola() {
+  CG.seg = 0; const H = document.documentElement, y = window.scrollY || 0, antes = CG.rolou;
+  if (!CG.rolou && y > 24) CG.rolou = true; else if (CG.rolou && y < 4) CG.rolou = false;
+  if (antes !== CG.rolou) { H.classList.toggle('hp-rolou', CG.rolou); const ate = performance.now() + 260; const segue = () => { hpCabecas(false); if (performance.now() < ate) requestAnimationFrame(segue); }; requestAnimationFrame(segue); } /* durante o encolher (150 ms) o título preso acompanha a borda */
+  else hpCabecas(false);
+}
+addEventListener('scroll', e => { if (e.target === document || (e.target.classList && e.target.classList.contains('tb-w'))) { if (!CG.seg) CG.seg = requestAnimationFrame(hpRola); } }, true);
+addEventListener('resize', hpAgenda);
+{ /* depois de cada desenho (e de cada mudança que tbSobe e as telas fazem) */
   const renderOrig = render;
-  render = function () {
-    renderOrig.apply(this, arguments);
-    try { tpResume(); } catch (e) { console.error(e); }
-  };
-})();
+  render = function () { renderOrig.apply(this, arguments); if (CG.sync) { cancelAnimationFrame(CG.sync); CG.sync = 0; } try { hpSync(); } catch (e) { console.error(e); } }; /* já na hora, para o menu da coluna medir o bloco no tamanho certo */
+  const app = document.getElementById('app');
+  if (app) new MutationObserver(m => { const so = n => n.nodeType === 1 && n.classList.contains('hp-th'); if (m.every(x => (x.target.closest && x.target.closest('.hp-th, .ci-pn')) || ([...x.addedNodes, ...x.removedNodes].length && [...x.addedNodes, ...x.removedNodes].every(so)))) return; hpAgenda(); }).observe(app, { childList: true, subtree: true });
+}
 
 /* ===== versao.js ===== */
 /* EFCwork · versao.js — aviso de versão nova do app. Prefixo: vn. v0.6.37.

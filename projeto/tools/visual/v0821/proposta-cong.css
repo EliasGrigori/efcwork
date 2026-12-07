@@ -1,0 +1,31 @@
+/* MAQUETE da página de aprovação (ITENS 821 em diante) · congelamento em dois níveis (Elias, 07/12/2026 03:17).
+   Entra POR CIMA do app montado e da maquete do cabeçalho padrão (pc-cab), só nas fotos. Classe no <html>: pc-cong. */
+
+/* a página rola inteira (sai a trava antiga do PC em que só a tabela rolava por dentro) */
+html.pc-cong.pag-fixa,html.pc-cong.pag-fixa body{overflow:visible!important;height:auto!important}
+html.pc-cong .cs-ct .tb-w{height:auto!important;max-height:none!important;overflow-y:visible!important;overflow-x:auto!important}
+
+/* nível 1 · caminho, nome, botões e abas ficam parados, logo abaixo da barra de cima */
+html.pc-cong .cg-cab{position:fixed;z-index:13;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;
+  background:color-mix(in srgb,var(--bg0) 97%,transparent);backdrop-filter:saturate(1.2) blur(8px);-webkit-backdrop-filter:saturate(1.2) blur(8px)}
+html.pc-cong[data-tema="escuro"] .cg-cab,html.pc-cong :root[data-tema="escuro"] .cg-cab{background:rgba(11,13,22,.97)}
+html.pc-cong .cg-cab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--bd);opacity:0;transition:opacity 150ms ease-out}
+html.pc-cong.cg-rolou .cg-cab::after{opacity:1}
+html.pc-cong .cg-cab .cs-abas{margin:0}
+html.pc-cong .cg-lugar{flex:none}
+
+/* celular · ao rolar, o caminho some e o nome fica menor; no topo tudo volta */
+@media(max-width:899px){
+  html.pc-cong .cg-cab .cs-bc{max-height:24px;overflow:hidden;transition:max-height 150ms ease-out,opacity 150ms ease-out}
+  html.pc-cong .cg-cab h1{transition:font-size 150ms ease-out,padding 150ms ease-out}
+  html.pc-cong.cg-rolou .cg-cab .cs-bc{max-height:0;opacity:0}
+  html.pc-cong.cg-rolou .cg-cab h1{font-size:20px;padding-bottom:4px}
+  html.pc-cong.cg-rolou .cg-cab{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){html.pc-cong .cg-cab *,html.pc-cong .cg-cab::after{transition:none!important}}
+
+/* nível 2 · o título das colunas fica preso logo abaixo das abas */
+html.pc-cong .cg-th{position:fixed;z-index:12;overflow:hidden;display:none;border-bottom:1px solid var(--bd2);box-shadow:0 8px 14px -10px rgba(0,0,0,.6)}
+html.pc-cong .cg-th.on{display:block}
+html.pc-cong .cg-th table{margin:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+html.pc-cong .cg-th th{position:static!important}

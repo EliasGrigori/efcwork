@@ -1,0 +1,44 @@
+/* MAQUETE da página de aprovação (ITENS 813 em diante) · cabeçalho padrão pedido pelo Elias em 07/12/2026 02:11.
+   Entra POR CIMA do app montado, só nas fotos. Não é o código do app. Classe no <html>: pc-cab. */
+
+/* 1 · a legenda some de todas as telas (o conteúdo vai para o ícone de informação) */
+html.pc-cab .cs-ct .cs-ph .cs-meta{display:none!important}
+
+/* 2 · ícone de informação ao lado do nome: o mesmo em todas as telas */
+html.pc-cab .cs-ph .cs-ht{display:flex;align-items:center;gap:10px}
+html.pc-cab .cs-ph .cs-ht .ci{margin-bottom:6px}
+html.pc-cab .ci{position:relative;display:inline-flex}
+html.pc-cab .ci-i{position:relative;width:24px;height:24px;padding:0;border:1px solid var(--rv-bd,var(--bd2));border-radius:50%;background:var(--rv-bg,var(--bg1));box-shadow:var(--rv-sh,none);color:var(--tx2);display:inline-grid;place-items:center;cursor:pointer}
+html.pc-cab .ci-i::before{content:"";position:absolute;inset:-8px} /* área de toque de 40 px, o desenho continua pequeno */
+html.pc-cab .ci-i .ic{width:14px;height:14px}
+html.pc-cab .ci-i[aria-expanded="true"]{color:var(--tx);border-color:var(--a)}
+html.pc-cab .ci-pn{position:absolute;z-index:14;top:calc(100% + 8px);left:-6px;min-width:240px;max-width:min(320px,calc(100vw - 40px));padding:6px;background:var(--bg1);border:1px solid var(--rv-bd,var(--bd2));border-radius:10px;
+  box-shadow:var(--rv-sh,none),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:ciAbre 150ms ease-out}
+html.pc-cab .ci-pn div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
+html.pc-cab .ci-pn div b{color:var(--tx);font-weight:600;white-space:nowrap}
+html.pc-cab .ci-pn div.cr,html.pc-cab .ci-pn div.cr b{color:var(--cr)}
+html.pc-cab .ci-pn div.wa b{color:var(--wa)}
+html.pc-cab .ci-pn div.ok b{color:var(--ok)}
+html.pc-cab .ci-pn div.ci-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
+html.pc-cab .ci-pn div.ci-tx span{white-space:normal}
+html.pc-cab .ci-pn div.ci-cor{justify-content:flex-start;gap:10px}
+html.pc-cab .ci-pn h4{margin:4px 8px 2px;font-size:12px;font-weight:600;color:var(--tx3);letter-spacing:.02em}
+html.pc-cab .ci-pn .pg-ar{min-width:22px;height:14px;padding:0}
+@keyframes ciAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){html.pc-cab .ci-pn{animation:none}}
+
+/* 3 · botões sempre na linha logo abaixo do nome, encostados à direita, mesma altura em todas as abas */
+@media(max-width:899px){
+  html.pc-cab .cs-ph .cs-phr{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:10px!important;min-height:0!important}
+  html.pc-cab .cs-ph .cs-phr>.cs-pht{flex:none!important;width:auto!important;min-height:0!important}
+  html.pc-cab .cs-ph .cs-phr>.cs-acts{flex:none!important;width:100%!important;margin:0!important;justify-content:flex-end!important;flex-wrap:wrap!important;min-height:var(--btn)}
+  html.pc-cab .cs-ph .cs-acts>*{flex:none!important}html.pc-cab .cs-ph .cs-acts>.bt:not(.ic-so),html.pc-cab .cs-ph .cs-acts>.dd{width:auto!important}
+}
+@media(min-width:900px){
+  html.pc-cab .cs-ph .cs-phr:has(>.cs-fer){grid-template-rows:auto auto;row-gap:10px}
+  html.pc-cab .cs-ph .cs-phr:has(>.cs-fer)>.cs-acts{grid-column:1/-1;grid-row:2;justify-self:end;margin:0}
+  html.pc-cab .cs-ph .cs-phr:not(:has(>.cs-fer)){flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;min-height:0}
+  html.pc-cab .cs-ph .cs-phr:not(:has(>.cs-fer))>.cs-acts{margin:0;justify-content:flex-end}
+  html.pc-cab .cs-ph .cs-pht{min-height:0}
+  html.pc-cab .cs-ph .cs-phr:has(.cs-ht) .cs-acts{margin-top:0}
+}

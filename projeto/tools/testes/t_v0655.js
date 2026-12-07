@@ -42,7 +42,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   let l = await linhas(p);
   conf(l.some(t => /Água/.test(t) && /LAB-TESTE/.test(t)), 'a remessa de água (B-TESTE 3, já enviada) aparece em Coletas › Envio › Remessas, Material "Água" [' + l.length + ' linhas]');
   conf(l.some(t => /Solo/.test(t)), 'a remessa de solo continua lá');
-  if (await p.evaluate(() => typeof arRemessas === 'function')) conf(/3 não enviadas/.test(await p.evaluate(() => document.body.innerText)), 'o contador "não enviadas" conta a água também (1 de solo + 2 de água)');
+  if (await p.evaluate(() => typeof arRemessas === 'function')) conf(/3 não enviadas/.test(await p.evaluate(async () => { /* v0.6.89: o contador foi para o ícone de informação ao lado do nome */ const i = document.querySelector('.cs-ph .ci-i'); if (!i) return ''; i.click(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('.ci-pn'), t = pn ? [...pn.children].map(d => { const v = d.querySelector('b'), r = d.querySelector('span'); return (v ? v.textContent + ' ' : '') + (r ? r.textContent : d.textContent); }).join(' | ') : ''; hpFecha(); return t; })), 'o contador "não enviadas" conta a água também (1 de solo + 2 de água), no ícone de informação');
   await foto(p, 'v0655-remessas');
   if (!(await p.evaluate(() => typeof arRemessas === 'function'))) { await b.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falhas (app antigo: prova do antes)'); process.exit(falhas ? 1 : 0); }
   await p.evaluate(() => { const r = [...document.querySelectorAll('.tb-t tbody tr')].find(r => /Água/.test(r.textContent)); r.click(); }); await esp(p, 600);

@@ -78,7 +78,9 @@ const comoEu = (p, o) => p.evaluate(x => Data.col('sv2_users').update(S.user.id,
   conf(abas.join('|') === 'Não conformidades|Análise de problemas|Treinamentos|Conversas|Bugs e sugestões', 'a aba Conversas entra antes de Bugs e sugestões: ' + abas.join(', '));
   const linhas = await p.evaluate(() => [...document.querySelectorAll('[data-tb="cv-lista"] tr[data-act="tb-lin"]')].map(r => r.textContent.replace(/\s+/g, ' ')));
   conf(linhas.length === 2 && /Transferência/.test(linhas[0]) && /Apontamento/.test(linhas[1]), 'junta as conversas; as não lidas no grupo de cima (a do EFClaudian também): ' + linhas.join(' / '));
-  const _tl = await p.evaluate(() => document.querySelector('.tb[data-tb="cv-lista"]').innerText); conf(/Não lidas/.test(_tl) && /1 com mensagem não lida/.test(await p.evaluate(() => document.body.innerText)), 'a antiga do EFClaudian conta como não lida (grupo e pílula)');
+  const _tl = await p.evaluate(() => document.querySelector('.tb[data-tb="cv-lista"]').innerText); /* v0.6.89: a pílula do topo foi para o ícone de informação ao lado do nome */
+  const _pn = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return ''; i.click(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('.ci-pn'), t = pn ? [...pn.children].map(d => { const v = d.querySelector('b'), r = d.querySelector('span'); return (v ? v.textContent + ' ' : '') + (r ? r.textContent : d.textContent); }).join(' | ') : ''; hpFecha(); return t; /* o painel mostra o nome e o número em separado: aqui volta a "1 recoleta" */ });
+  conf(/Não lidas/.test(_tl) && /1 com mensagem não lida/.test(_pn), 'a antiga do EFClaudian conta como não lida (grupo e aviso no ícone de informação)');
   await foto(p, 'c3-conversas-pc');
   await p.click('[data-tb="cv-lista"] tr[data-act="tb-lin"]:has-text("Transferência")'); await esp(600);
   conf(await tem(p, '#gv .cv') && /ainda não abre/.test(await txt(p, '#gv')), 'tipo que o Cwork ainda não abre: a conversa abre sozinha, com o aviso');

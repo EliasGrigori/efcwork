@@ -36,8 +36,9 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   const acomp = await p.textContent('#gv');
   conf(/Laudo em até 7 dias/.test(acomp) && /média: Aqualab/.test(acomp), 'a gaveta mostra o prazo do laudo e a média por laboratório');
   conf(/Recoleta · CX 01/.test(acomp) && /Ação corretiva · CX 01/.test(acomp) && /Laudo atrasado · Mesclada/.test(acomp), 'acompanhamento: recoleta, ação corretiva e laudo atrasado');
-  const meta = await p.evaluate(() => document.body.innerText);
-  conf(/1 recoleta/.test(meta) && /1 laudo atrasado/.test(meta) && /1 ação corretiva aberta/.test(meta), 'o cabeçalho resume as pendências');
+  /* v0.6.89 (ITENS 813 a 820): o resumo saiu de baixo do nome e fica no ícone de informação ao lado dele */
+  const meta = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return ''; i.click(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('.ci-pn'), t = pn ? [...pn.children].map(d => { const v = d.querySelector('b'), r = d.querySelector('span'); return (v ? v.textContent + ' ' : '') + (r ? r.textContent : d.textContent); }).join(' | ') : ''; hpFecha(); return t; /* o painel mostra o nome e o número em separado: aqui volta a "1 recoleta" */ });
+  conf(/1 recoleta/.test(meta) && /1 laudo atrasado/.test(meta) && /1 ação corretiva aberta/.test(meta), 'o ícone de informação ao lado do nome resume as pendências [' + meta.slice(0, 160) + ']');
   await p.click('#gv [data-act="ag-nova"][data-tipo="recoleta"]'); await esp(p, 500);
   conf(await p.evaluate(() => S.fm && S.fm.tipo === 'recoleta' && S.fm.recs.g5 === true), 'contaminado é o próximo: Lançar da gaveta abre a Nova coleta como Recoleta, com ele marcado');
   await p.keyboard.press('Escape'); await esp(p, 400);

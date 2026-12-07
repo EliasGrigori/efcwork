@@ -1,0 +1,73 @@
+/* EFCwork · cabpad.css — v0.6.89: cabeçalho padrão (ITENS 813 a 820) e congelamento em dois níveis (ITENS 821 a 827),
+   aprovados pelo Elias em 07/12/2026. Última peça de CSS: vence os cabeçalhos antigos. Prefixos: ci- (ícone de informação), hp- (congelamento; o cg- é da Contagem). */
+
+/* ---------- 813 a 815 · a legenda some; o que ela dizia fica atrás do ícone de informação ao lado do nome ---------- */
+.cs-ph .cs-meta,.cs-ph .pg-lg{display:none}
+.cs-ph .cs-ht{display:flex;align-items:center;gap:10px}
+.cs-ph .cs-ht .ci{margin-bottom:6px}
+.ci{position:relative;display:inline-flex}
+.ci-i{position:relative;width:36px;height:36px;margin:-6px;padding:0;border:0;border-radius:50%;background:none;color:var(--tx2);display:inline-grid;place-items:center;cursor:pointer}
+/* o botão tem 36 px (altura de toque); o desenho é o círculo de 24 px aprovado (ITEM 814), e a margem -6 px mantém o lugar de antes */
+.ci-i::after{content:"";position:absolute;left:6px;top:6px;width:24px;height:24px;box-sizing:border-box;border:1px solid var(--rv-bd,var(--bd2));border-radius:50%;background:var(--rv-bg,var(--bg1));box-shadow:var(--rv-sh,none)}
+.ci-i::before{content:"";position:absolute;inset:-2px} /* área de toque de 40 px */
+.ci-i .ic{position:relative;z-index:1;width:14px;height:14px}
+.ci-i[aria-expanded="true"]{color:var(--tx)}
+.ci-i[aria-expanded="true"]::after{border-color:var(--a)}
+.ci-pn{position:absolute;z-index:14;top:calc(100% + 8px);left:-6px;min-width:240px;max-width:min(320px,calc(100vw - 40px));padding:6px;background:var(--bg1);border:1px solid var(--rv-bd,var(--bd2));border-radius:10px;
+  box-shadow:var(--rv-sh,none),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:ciAbre 150ms ease-out}
+.ci-pn div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
+.ci-pn div b{color:var(--tx);font-weight:600;white-space:nowrap}
+.ci-pn div.cr,.ci-pn div.cr b{color:var(--cr)}
+.ci-pn div.wa b{color:var(--wa)}
+.ci-pn div.ok b{color:var(--ok)}
+.ci-pn div.ci-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
+.ci-pn div.ci-tx span{white-space:normal}
+.ci-pn div.ci-cor{justify-content:flex-start;gap:10px}
+.ci-pn h4{margin:4px 8px 2px;font-size:12px;font-weight:600;color:var(--tx3);letter-spacing:.02em}
+.ci-pn .pg-ar{min-width:22px;height:14px;padding:0}
+@keyframes ciAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+
+/* ---------- 816 a 819 · os botões ficam sempre na linha logo abaixo do nome, encostados à direita ---------- */
+@media(max-width:899px){
+  .cs-ph .cs-phr{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:10px!important;min-height:0!important}
+  .cs-ph .cs-phr>.cs-pht{flex:none!important;width:auto!important;min-height:0!important}
+  .cs-ph .cs-phr>.cs-acts{flex:none!important;width:100%!important;margin:0!important;justify-content:flex-end!important;flex-wrap:wrap!important;min-height:var(--btn)}
+  .cs-ph .cs-acts>*{flex:none!important}
+  .cs-ph .cs-acts>.bt:not(.ic-so),.cs-ph .cs-acts>.dd{width:auto!important}
+}
+@media(min-width:900px){
+  .cs-ph .cs-phr:has(>.cs-fer){grid-template-rows:auto auto;row-gap:10px}
+  .cs-ph .cs-phr:has(>.cs-fer)>.cs-acts{grid-column:1/-1;grid-row:2;justify-self:end;margin:0}
+  .cs-ph .cs-phr:not(:has(>.cs-fer)){flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;min-height:0}
+  .cs-ph .cs-phr:not(:has(>.cs-fer))>.cs-acts{margin:0;justify-content:flex-end}
+  .cs-ph .cs-pht{min-height:0}
+}
+
+/* ---------- 821 a 827 · nível 1: caminho, nome, botões e abas ficam parados; só o que está abaixo das abas rola ----------
+   O bloco .hp-cab é "pegajoso" e tem a altura de antes (a página não pula); o .hp-in é a parte que se vê. */
+.hp-cab{position:sticky;top:var(--hp-top,0px);z-index:13;flex:none;pointer-events:none}
+.hp-in{pointer-events:auto;display:flex;flex-direction:column;gap:12px;position:relative}
+html.hp-rolou .hp-in{background:color-mix(in srgb,var(--bg0) 97%,transparent);-webkit-backdrop-filter:saturate(1.2) blur(8px);backdrop-filter:saturate(1.2) blur(8px)}
+:root[data-tema="escuro"].hp-rolou .hp-in{background:rgba(11,13,22,.97)}
+.hp-in::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--bd);opacity:0;transition:opacity 150ms ease-out;pointer-events:none}
+html.hp-rolou .hp-in::after{opacity:1}
+/* a faixa atrás da barra de cima (que é translúcida) também fica opaca: sem linhas da tabela passando por trás */
+html.hp-rolou .hp-in::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--bg0);pointer-events:none}
+:root[data-tema="escuro"].hp-rolou .hp-in::before{background:rgb(11,13,22)}
+.hp-in .cs-abas{margin:0}
+/* celular: ao rolar, o caminho some e o nome fica menor; no topo tudo volta (150 ms) */
+@media(max-width:899px){
+  .hp-in .cs-bc{max-height:24px;overflow:hidden;transition:max-height 150ms ease-out,opacity 150ms ease-out}
+  .hp-in h1{transition:font-size 150ms ease-out,padding 150ms ease-out}
+  html.hp-rolou .hp-in .cs-bc{max-height:0;opacity:0}
+  html.hp-rolou .hp-in h1{font-size:18px;padding-bottom:4px} /* 18 px: o degrau da escala de letras (ITEM 238) logo abaixo dos 22 px */
+  html.hp-rolou .hp-in{gap:8px}
+  html.hp-medindo .hp-in *,html.hp-medindo .hp-in{transition:none!important}
+}
+@media (prefers-reduced-motion:reduce){.hp-in .cs-bc,.hp-in h1,.hp-in::after,.ci-pn{transition:none!important;animation:none!important}}
+
+/* nível 2: o título das colunas fica preso logo abaixo do bloco parado (uma cópia presa, que acompanha a rolagem para o lado) */
+.hp-th{position:fixed;z-index:12;overflow:hidden;display:none;border-bottom:1px solid var(--bd2);box-shadow:0 8px 14px -10px rgba(0,0,0,.6);background:var(--bg2)}
+.hp-th.on{display:block}
+.hp-th table{margin:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.hp-th th{position:static!important}

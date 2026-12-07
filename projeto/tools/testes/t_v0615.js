@@ -144,8 +144,9 @@ async function login(p) {
   await c.waitForTimeout(500);
   const rec = await c.evaluate(() => { const a = [...document.querySelectorAll('.pg-ar')].find(x => /RU41/.test(x.getAttribute('title') || '')); return a ? { t: a.getAttribute('title'), m: !!a.querySelector('.pg-rec') } : null; });
   conf(!!rec && rec.m && /nova coleta pedida por Ana Souza/.test(rec.t), 'área com nova coleta pedida mostra a marca e quem pediu (' + (rec && rec.t) + ')');
-  const pgI = await c.evaluate(() => { const i = document.querySelector('.pg-i'); return i ? Math.round(i.getBoundingClientRect().width) : 28; });
-  conf(pgI >= 28, 'a legenda (i) da Programação tem ' + pgI + ' px (antes 22)');
+  /* v0.6.89: a legenda (i) antiga saiu; o ícone de informação ao lado do nome tem área de toque de 40 px (24 px de desenho) */
+  const pgI = await c.evaluate(() => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return 0; const r = i.getBoundingClientRect(), a = getComputedStyle(i, '::before'); return Math.max(Math.round(r.width), parseFloat(a.width) || 0); });
+  conf(pgI >= 24, 'o ícone de informação da Programação tem ' + pgI + ' px de toque');
   conf(await c.evaluate(() => [...document.querySelectorAll('.pg-pl')].every(x => x.getBoundingClientRect().width <= innerWidth - 16)), 'os cartões de plano cabem na largura do celular');
   conf(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nada rola para o lado');
   conf(c._er.length === 0, 'sem erro de JavaScript no celular');

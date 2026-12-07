@@ -69,10 +69,11 @@ async function primeiro(p) {
   conf(/1px/.test(cor.p || '1px') && /none$/.test(cor.p || 'none') && /none$/.test(cor.x || 'none'), 'contornos finos (1 px), sem anel de brilho');
   const lg = await p.evaluate(() => { const i = document.querySelector('.pg-i'); const l = document.querySelector('.pg-leg'); return { tem: !!i, vis: l ? getComputedStyle(l).display : '', frase: /Nova programação e planos de coleta: no EFClaudian/.test(document.body.innerText) }; });
   conf(lg.tem && lg.vis === 'none' && !lg.frase, 'legenda virou o ícone "!" (escondida) e a frase do EFClaudian saiu do subtítulo');
-  await p.hover('.pg-i'); await p.waitForTimeout(150);
-  conf(await p.evaluate(() => getComputedStyle(document.querySelector('.pg-leg')).display !== 'none' && /coletada/.test(document.querySelector('.pg-leg').textContent) && /atrasada/.test(document.querySelector('.pg-leg').textContent)), 'ao passar o mouse no "!" aparece a legenda das cores');
+  /* v0.6.89 (ITENS 813 a 820): a legenda das cores passou para o ícone de informação ao lado do nome; tocar nele mostra as cores */
+  await p.click('.cs-ph .ci-i'); await p.waitForTimeout(400);
+  conf(await p.evaluate(() => { const pn = document.querySelector('.ci-pn'); const t = pn ? pn.textContent : ''; return pn && pn.querySelectorAll('.ci-cor').length >= 2 && /coletada/.test(t) && /atrasada/.test(t); }), 'tocando no ícone de informação aparece a legenda das cores');
   await p.screenshot({ path: path.join(SHOTS, 'v045-pc-legenda.png') });
-  await p.mouse.move(700, 600);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.mouse.move(700, 600);
   conf(await p.evaluate(() => !document.querySelector('.pg-av') && !document.querySelector('.pg-quem')), 'Quem sem bolinha de iniciais');
 
   console.log('— Gaveta aberta: cartões e barra não mudam');

@@ -113,13 +113,10 @@ function tbAlinhaTot() {
    no PC, com uma tabela na tela, ela vai até o fim da janela e a página fica travada (html.pag-fixa). Se o que fica acima
    da tabela for alto demais (sobram menos de 240 px), a página rola como antes e a tabela tem no máximo a altura da janela. */
 function tbAltura() {
-  const H = document.documentElement, ws = $$('.cs-ct .tb-w').filter(w => !w.closest('.gv')), poe = (w, h, mh) => { if (w.style.height !== h) w.style.height = h; if (w.style.maxHeight !== mh) w.style.maxHeight = mh; }; /* sem apagar antes: a rolagem da tabela não volta ao topo */
-  let trava = false;
-  if (innerWidth >= 900 && ws.length === 1) {
-    const w = ws[0], topo = w.getBoundingClientRect().top + scrollY, alto = innerHeight - topo - 16;
-    if (alto >= 240) { if (scrollY) scrollTo(0, 0); poe(w, alto + 'px', ''); trava = true; } else poe(w, '', (innerHeight - 32) + 'px');
-  } else ws.forEach(w => poe(w, '', innerWidth >= 900 ? (innerHeight - 32) + 'px' : ''));
-  H.classList.toggle('pag-fixa', trava);
+  /* v0.6.89 (Elias, 07/12: congelamento em dois níveis, ITENS 821 a 827): a página rola inteira e a tabela não rola mais por dentro; o topo
+     fica parado (cabpad.js) e o título das colunas fica preso logo abaixo dele. Aqui só se desfaz a altura antiga. */
+  document.documentElement.classList.remove('pag-fixa');
+  $$('.cs-ct .tb-w').filter(w => !w.closest('.gv')).forEach(w => { if (w.style.height) w.style.height = ''; if (w.style.maxHeight) w.style.maxHeight = ''; });
 }
 /* v0.6.15: com uma tabela só na tela, o total/resumo vira pílula no cabeçalho e (no PC) as ferramentas sobem para a linha das abas */
 function tbSobe() {
@@ -240,9 +237,9 @@ function tbPosMenu() {
   const th = document.querySelector('.tb[data-tb="' + m.getAttribute('data-tbmn') + '"] th[data-tbk="' + m.getAttribute('data-k') + '"]');
   if (!th || innerWidth < 600) { m.classList.add('tb-mn-folha'); tbMnGuarda(m); return; }
   m.classList.remove('tb-mn-folha'); m.style.maxHeight = '';
-  let r = th.getBoundingClientRect(); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
+  let r = hpRectTh(th); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
   const falta = r.bottom + 10 + hh - (innerHeight - 8);
-  if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = th.getBoundingClientRect(); } }
+  if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = hpRectTh(th); } }
   let x = th.classList.contains('n') ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8));
   const baixo = innerHeight - r.bottom - 18, cima = r.top - 72, sobe = hh > baixo && cima > baixo;
   m.classList.toggle('tb-mn-cima', sobe);

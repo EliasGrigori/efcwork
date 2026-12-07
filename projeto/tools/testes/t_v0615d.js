@@ -1,5 +1,5 @@
 /* EFCwork · suíte da v0.6.15 (respostas do Elias de 14/11 13:54, partes 1 e 3):
-   tela parada do cabeçalho para cima e só a tabela rolando (sem "Mostrando X de Y" nem rodapé), tabela até o fundo,
+   tela parada do cabeçalho para cima (desde a v0.6.89: topo parado e a página rola abaixo das abas) (sem "Mostrando X de Y" nem rodapé), tabela até o fundo,
    total no selo do cabeçalho ("total filtrado" quando filtra), ícones da tabela na linha das abas, cabeçalhos com a mesma medida,
    mais linhas carregam sozinhas, gota na linha do tempo da gaveta do material, setas e X acima do título da gaveta,
    pílulas com bolinha + texto (cor forte só no vermelho), busca com o mesmo texto do topo.
@@ -27,11 +27,11 @@ const vai = async (p, h, t) => { await p.evaluate(x => { location.hash = x; }, h
   const b = await chromium.launch();
   const p = await entra(b, 1280, 800);
 
-  console.log('Tela parada, só a tabela rola (ITEM 5 e 22)');
+  console.log('Topo parado, só o que está abaixo das abas rola (v0.6.89, ITENS 821 a 827; antes ITEM 5 e 22)');
   await vai(p, '#/almox/materiais');
-  let m = await p.evaluate(() => { const w = document.querySelector('.cs-ct .tb-w').getBoundingClientRect(); return { fixa: document.documentElement.classList.contains('pag-fixa'), fundo: w.bottom, pag: document.documentElement.scrollHeight - innerHeight, rod: getComputedStyle(document.querySelector('.cs-rod') || document.body).display, most: /Mostrando \d+ de/.test(document.body.innerText) }; });
-  conf(m.fixa && m.pag <= 0, 'Materiais: a página não rola (' + m.pag + ' px)');
-  conf(m.fundo >= 800 - 24 && m.fundo <= 800, 'a tabela desce até o fundo da janela (' + Math.round(m.fundo) + ' de 800)');
+  let m = await p.evaluate(() => { const ww = document.querySelector('.cs-ct .tb-w'), w = ww.getBoundingClientRect(), cab = document.querySelector('.cs-main > .cs-ct > .hp-cab'); return { fixa: !!cab && getComputedStyle(cab).position === 'sticky', dentro: !ww.style.height && ww.scrollHeight <= ww.clientHeight + 2, fundo: w.bottom, pag: document.documentElement.scrollHeight - innerHeight, rod: getComputedStyle(document.querySelector('.cs-rod') || document.body).display, most: /Mostrando \d+ de/.test(document.body.innerText) }; });
+  conf(m.fixa, 'Materiais: nome, botões e abas ficam parados no alto (bloco pegajoso)');
+  conf(m.dentro, 'a tabela não rola por dentro: quem rola é a página, abaixo das abas');
   conf(!m.most && m.rod === 'none', 'sem "Mostrando X de Y" e sem o rodapé "Cwork Quality · Fazenda"');
   await p.mouse.move(700, 120); await p.mouse.wheel(0, 600); await p.waitForTimeout(250);
   conf(await p.evaluate(() => scrollY === 0), 'a rodinha em cima do cabeçalho não mexe a tela');
@@ -47,18 +47,18 @@ const vai = async (p, h, t) => { await p.evaluate(x => { location.hash = x; }, h
   console.log('Ícones na linha das abas e cabeçalhos com a mesma medida (ITEM 23)');
   const med = {};
   for (const r of ['#/almox/materiais', '#/almox/movimentacoes', '#/coletas/amostras', '#/almox/equipamentos']) { await vai(p, r);
-    med[r] = await p.evaluate(() => { const ab = document.querySelector('.cs-abas').getBoundingClientRect(), ic = document.querySelector('.cs-abas-l .tb-bar-sobe .ic-so'), i = ic && ic.getBoundingClientRect(); return { abas: Math.round(ab.top), linha: !!i && i.top >= ab.top - 2 && i.bottom <= ab.bottom + 2, fixa: document.documentElement.classList.contains('pag-fixa') }; }); }
+    med[r] = await p.evaluate(() => { const ab = document.querySelector('.cs-abas').getBoundingClientRect(), ic = document.querySelector('.cs-abas-l .tb-bar-sobe .ic-so'), i = ic && ic.getBoundingClientRect(); return { abas: Math.round(ab.top), linha: !!i && i.top >= ab.top - 2 && i.bottom <= ab.bottom + 2, fixa: (c => !!c && getComputedStyle(c).position === 'sticky')(document.querySelector('.cs-main > .cs-ct > .hp-cab')) }; }); }
   const ys = Object.values(med).map(x => x.abas);
   conf(Object.values(med).every(x => x.linha), 'imprimir, planilha e colunas ficam na linha das abas em todas as tabelas');
   conf(Math.max.apply(null, ys) - Math.min.apply(null, ys) <= 1, 'as abas começam na mesma altura em todas as telas (' + ys.join(', ') + ')');
-  conf(Object.values(med).every(x => x.fixa), 'todas essas telas ficam paradas (só a tabela rola)');
+  conf(Object.values(med).every(x => x.fixa), 'todas essas telas têm o topo parado (só o que está abaixo das abas rola)');
 
   console.log('Mais linhas carregam sozinhas');
   await vai(p, '#/coletas/amostras', 800);
   const l0 = await p.evaluate(() => document.querySelectorAll('.tb-t tbody tr[data-act]').length);
-  await p.evaluate(() => { const w = document.querySelector('.cs-ct .tb-w'); w.scrollTop = w.scrollHeight; }); await p.waitForTimeout(800);
-  const l1 = await p.evaluate(() => ({ n: document.querySelectorAll('.tb-t tbody tr[data-act]').length, top: document.querySelector('.cs-ct .tb-w').scrollTop }));
-  conf(l0 === 100 && l1.n > 100 && l1.top > 0, 'chegando ao fim aparecem mais linhas sem botão e a tabela não volta ao topo (' + l0 + ' → ' + l1.n + ')');
+  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(800); /* v0.6.89: a página rola, não a tabela */
+  const l1 = await p.evaluate(() => ({ n: document.querySelectorAll('.tb-t tbody tr[data-act]').length, top: scrollY }));
+  conf(l0 === 100 && l1.n > 100 && l1.top > 0, 'chegando ao fim aparecem mais linhas sem botão e a página não volta ao topo (' + l0 + ' → ' + l1.n + ')');
 
   console.log('Gaveta do material (ITEM 5 e 9)');
   await vai(p, '#/almox/materiais');

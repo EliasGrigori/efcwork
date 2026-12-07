@@ -47,32 +47,6 @@
 .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){color:var(--cr);background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
 :root[data-tema="escuro"] .bt.ic-so:not(.en .bt):not(.fed .bt):has(>.ic-x):hover:not([disabled]){background:color-mix(in srgb,var(--cr) 10%,var(--rv-bg))}
 .bt:not(.ic-so):not(.lk):not(.en .bt):not(.fed .bt)>.ic-x{background:color-mix(in srgb,var(--cr) 14%,var(--bg1));border-color:color-mix(in srgb,var(--cr) 40%,var(--bd));color:var(--cr)}
-
-/* ITEM 770/792 · topo da página: os números como texto simples (sem caixinha); com total em R$, só o total inteiro e a setinha */
-.cs-meta{gap:2px 14px;position:relative}
-.cs-meta .cs-pl,.cs-meta .cs-pl.tb-tp,.cs-meta .cs-pl.tb-tp.fl{background:none;border:0;padding:0;color:var(--tx2);font-size:14px}
-.cs-meta .cs-pl.cr{color:var(--cr)}.cs-meta .cs-pl.wa{color:var(--wa)}
-.cs-meta .cs-pl.tb-tp b{color:var(--tx2);font-weight:600}
-.cs-meta.tp-res>:not(.tp-tot):not(.tp-seta):not(.tp-pn){display:none}
-.tp-tot{font-size:14px;font-weight:600;color:var(--tx2)}
-.tp-seta{position:relative;width:var(--btn);height:var(--btn);margin:calc((22px - var(--btn)) / 2) calc((24px - var(--btn)) / 2);padding:0; /* área de toque do tamanho de um botão; o desenho continua só a seta */border:0;background:none;display:inline-grid;place-items:center;color:var(--tx);cursor:pointer;border-radius:6px}
-.tp-seta .ic{width:18px;height:18px;transform:rotate(90deg);transition:transform 150ms ease-out} /* a mesma seta das listas de escolha */
-.tp-seta[aria-expanded="true"] .ic{transform:rotate(-90deg)}
-.tp-seta i{position:absolute;top:calc(50% - 11px);right:calc(50% - 12px);width:8px;height:8px;border-radius:50%;background:var(--cr);box-shadow:0 0 0 2px var(--bg0)}
-/* a janelinha fica presa ao topo da página e rola junto, ABAIXO da barra de cima (.cs-topo tem z-index 15) */
-.tp-pn{position:absolute;z-index:14;top:100%;left:0;margin-top:6px;min-width:220px;padding:6px;background:var(--bg1);border:1px solid var(--rv-bd);border-radius:10px;
-  box-shadow:var(--rv-sh),0 18px 36px -14px rgba(0,0,0,.55);transform-origin:top left;animation:tpAbre 150ms ease-out}
-.tp-pn div{display:flex;justify-content:space-between;gap:16px;padding:6px 8px;font-size:14px;color:var(--tx2)}
-.tp-pn div b{color:var(--tx);font-weight:600}
-.tp-pn div.cr,.tp-pn div.cr b{color:var(--cr)}.tp-pn div.wa b{color:var(--wa)}
-.tp-pn div.tp-tt{border-top:1px solid var(--bd);margin-top:2px;padding-top:8px}
-@keyframes tpAbre{from{opacity:0;transform:translateY(-4px) scale(.98)}}
-/* celular: com um botão só, ele sobe para a linha do título */
-@media(max-width:899px){
-  .cs-phr:has(>.cs-acts>.bt:only-child){flex-wrap:nowrap;align-items:flex-end}
-  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-pht{flex:1;min-width:0}
-  .cs-phr:has(>.cs-acts>.bt:only-child)>.cs-acts{flex:none;width:auto;margin-left:8px}
-}
 /* ITEM 790 · os botões no lugar de sempre, também no celular, cada um do tamanho do nome (sem sobra) */
 @media(max-width:899px){
   .cs-acts:has(>:not(.cs-ext)~:not(.cs-ext)):not(:has(>.ic-so:not(.cs-ext))){flex:0 1 auto;width:auto}
@@ -178,7 +152,7 @@ body.tb-larg,body.tb-larg *{cursor:col-resize!important;-webkit-user-select:none
 /* ITEM 781 · defeito: a lista do "Enviar amostras" encolhia as linhas (coluna flexível com altura máxima) */
 .fm-pkl>*{flex-shrink:0}
 
-@media (prefers-reduced-motion:reduce){.tp-pn,.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before,.tp-seta .ic{transition:none}}
+@media (prefers-reduced-motion:reduce){.dd-l:not([hidden]),.bg-fundo,.bg-caixa,.mo-pal.bg-fundo,.mo-pal .bg-caixa{animation:none}.dd-l.dd-hl::before{transition:none}}
 
 /* v0.6.88 (ITEM 801, pedido do Elias): mais espaço entre os cartões dos projetos da Água e a tabela */
 .ag-boxes{margin-bottom:20px}
