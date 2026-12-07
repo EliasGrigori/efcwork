@@ -4,6 +4,8 @@ a.kp:hover{border-color:var(--a)}
 .al-aviso{margin:0;display:flex;gap:8px;align-items:center;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg1);color:var(--tx2);font-size:14px}
 .al-aviso .ic{width:16px;height:16px;color:var(--wa)}
 .al-aviso.cr{color:var(--cr);border-color:var(--cr)}.al-aviso.cr .ic{color:var(--cr)}
+/* v0.6.90 ITEM 829: o aviso fica só o letreiro, sem caixa (como o ITEM 800); a contagem e a calibração em andamento (cg-av, são links) continuam como estão */
+.al-aviso:not(.cg-av){border:0;background:none;padding:2px 0;border-radius:0}
 .al-gr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
 .al-col{display:flex;flex-direction:column;gap:16px;min-width:0}
 .al-li{width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--bd);cursor:pointer;color:inherit}

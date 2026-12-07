@@ -234,7 +234,8 @@ function lcGaveta() {
   const fn = LC_FORM[f.k]; return fn ? fn(f) : null;
 }
 const LC_FORM = {};
-const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + esc(okTxt) + '</button>';
+/* v0.6.90 ITEM 836: o botão de confirmar ganha a bolinha com o visto, como o Cancelar tem a do X */
+const lcPe = (okAct, okTxt, extra) => (extra || '') + '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="' + okAct + '">' + ic('ok') + esc(okTxt) + '</button>';
 
 /* ---------- saída ---------- */
 LC_FORM.saida = f => {
@@ -246,7 +247,7 @@ LC_FORM.saida = f => {
   if (crit) c += lcAv('<b>Produto crítico.</b> A saída fica aguardando a confirmação do Líder (ou de quem tem Controle do almoxarifado).', 'wa');
   if (alPorFrasco(i)) c += lcAv('Este item sai por <b>frasco aberto</b>: para começar a usar um frasco, use Abrir frasco no material. A saída aqui é para transferência, perda ou descarte.');
   c += '<div class="fm-g">' + lcBl('Quantidade', lcPasso('qtd', f.qtd, i.un)) +
-    (ls.length > 1 || (ls.length === 1 && alVencido(ls[0])) ? lcBl('Lote', ddHTML('lc:lotId', f.lotId || '', [['', 'Automático' + (auto ? ' · ' + (auto.lote || 'sem lote') : '')]].concat(ls.map(l => [l.id, lt(l)]))), f.lotId ? 'escolhido' : 'vence primeiro, sai primeiro') : lcBl('Lote', '<p class="fm-fixo">' + esc(ls[0] ? lt(ls[0]) : 'sem saldo') + '</p>')) + '</div>';
+    (ls.length > 1 || (ls.length === 1 && alVencido(ls[0])) ? lcBl('Lote', ddHTML('lc:lotId', f.lotId || '', [['', 'Automático' + (auto ? ' · ' + (auto.lote || 'sem lote') : '')]].concat(ls.map(l => [l.id, lt(l)]))), f.lotId ? 'escolhido' : 'vence primeiro, sai primeiro') : lcBl('Lote', '<p class="fm-fixo">' + esc(ls[0] ? (ls[0].lote || 'sem lote') + ' · ' + alQ(ls[0].saldo) + (i.un ? ' ' + i.un : '') : 'sem saldo') + '</p>', ls[0] && ls[0].validade ? 'vence ' + fmtD(ls[0].validade) : '')) + '</div>'; /* v0.6.90 ITEM 835: uma linha (lote · saldo com a unidade); a validade ao lado do nome do campo */
   if (venc && crit && !alSup()) c += lcAv('<b>Lote vencido de produto crítico.</b> Não sai, nem com motivo: só o Líder libera. Escreva por que precisa e toque em Pedir ao Líder.', 'cr') + lcBl('Por que precisa usar o lote vencido', lcIn('vencMot', f.vencMot));
   else if (venc) c += lcAv('Este lote venceu em ' + fmtD(lotSel.validade) + '. Para usar mesmo assim, diga o motivo.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + (crit ? '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, a saída do lote vencido deste produto crítico</label>' : '');
   c += lcMotivoBl('item:' + i.id) + '<div class="fm-g">' + lcBl('Data da saída', lcData('data', f.data)) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
@@ -346,7 +347,7 @@ LC_FORM.abrir = f => {
   c += lcBl('Qual frasco', ls.length > 1 ? ddHTML('lc:lotId', f.lotId || (auto ? auto.id : ''), ls.map(l => [l.id, (l.lote || 'sem lote') + (l.validade ? ' · vence ' + fmtD(l.validade) : '') + (alVencido(l) ? ' · VENCIDO' : '')])) : '<p class="fm-fixo">' + esc(sel ? (sel.lote || 'sem lote') + (sel.validade ? ' · vence ' + fmtD(sel.validade) : '') : '—') + '</p>', ls.length > 1 ? 'o que vence primeiro vem marcado' : '');
   if (venc && crit && !alSup()) c += lcAv('<b>Lote vencido de produto crítico.</b> Não abre, nem com motivo: só o Líder libera.', 'cr') + lcBl('Por que precisa usar o lote vencido', lcIn('vencMot', f.vencMot));
   else if (venc && crit) c += lcAv('Este lote venceu em ' + fmtD(sel.validade) + '.', 'cr') + lcBl('Motivo para usar o lote vencido', lcIn('vencMot', f.vencMot)) + '<label class="fm-ck"><input type="checkbox" data-fm="critVenc"' + (f.critVenc === '1' ? ' checked' : '') + '> Confirmo, como Líder, abrir o frasco vencido deste produto crítico</label>';
-  if (d) c += lcAv('Depois de aberto, este item vale ' + d + ' dia(s): o aviso aparece em ' + fmtD(addDias(f.data || hojeISO(), d)) + '.');
+  if (d) c += lcAv('Depois de aberto, este item vale ' + nPl(d, 'dia', 'dias') + ': o aviso aparece em ' + fmtD(addDias(f.data || hojeISO(), d)) + '.');
   c += '<div class="fm-g">' + lcBl('Data da abertura', lcData('data', f.data)) + lcBl('Para que foi aberto', lcIn('obs', f.obs, ' placeholder="opcional"')) + '</div>';
   return { ico: 'frasco', sub: 'Abrir frasco', titulo: i.nome, corpo: c, rodape: venc && crit && !alSup() ? '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button><button type="button" class="bt pr" data-act="lc-crit-pedir">Pedir ao Líder</button>' : lcPe('lc-abrir-ok', 'Abrir frasco') };
 };
@@ -371,7 +372,7 @@ function lcAbrirOk() {
 LC_FORM.fim = f => {
   const m = S.almMov.find(x => x.id === f.movId); if (!m) return null; const sobra = alSaldo(m.itemId);
   return { ico: 'frasco', sub: 'O frasco acabou', titulo: m.itemNome, corpo: lcMsg() + gvCampos([['Lote', m.lote || 'sem lote'], ['Aberto em', fmtD(m.data)]]) +
-    lcAv('O consumo fica registrado na data de hoje. ' + (sobra > 0 ? 'Ainda há ' + alQ(sobra) + ' lacrado(s) no estoque.' : 'Não há mais frasco lacrado: o item vai aparecer para comprar.')) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
+    lcAv('O consumo fica registrado na data de hoje. ' + (sobra > 0 ? 'Ainda há ' + alQ(sobra) + ' ' + (Number(sobra) === 1 ? 'lacrado' : 'lacrados') + ' no estoque.' : 'Não há mais frasco lacrado: o item vai aparecer para comprar.')) + lcBl('Observação', lcIn('obs', f.obs, ' placeholder="opcional"')),
     rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Cancelar</button>' + (sobra > 0 ? '<button type="button" class="bt" data-act="lc-fim-ok" data-id="1">Acabou e abri outro</button>' : '') + '<button type="button" class="bt pr" data-act="lc-fim-ok">Marcar que acabou</button>' };
 };
 function lcFimOk(abrirOutro) {
@@ -385,7 +386,7 @@ function lcFimOk(abrirOutro) {
 /* ---------- entrada (várias linhas) ---------- */
 LC_FORM.entrada = f => {
   const sol = f.solId ? S.almSol.find(x => x.id === f.solId) : null;
-  if (f.pk || !f.linhas.length) return { ico: 'entra', sub: 'Entrada' + (f.linhas.length ? ' · ' + f.linhas.length + ' item(ns) já na entrada' : ''), titulo: 'Qual material chegou?', corpo: lcMsg() + lcPicker('lc-ent-item'), rodape: f.linhas.length ? '<button type="button" class="bt" data-act="lc-ent-volta">' + ic('volta') + 'Voltar para a entrada</button>' : '' };
+  if (f.pk || !f.linhas.length) return { ico: 'entra', sub: 'Entrada' + (f.linhas.length ? ' · ' + nPl(f.linhas.length, 'item', 'itens') + ' já na entrada' : ''), titulo: 'Qual material chegou?', corpo: lcMsg() + lcPicker('lc-ent-item'), rodape: f.linhas.length ? '<button type="button" class="bt" data-act="lc-ent-volta">' + ic('volta') + 'Voltar para a entrada</button>' : '' };
   const tot = f.linhas.reduce((s, l) => { const q = alNum(l.qtd), p = alNum(l.preco); return s + (q > 0 && p > 0 ? q * p : 0); }, 0);
   let c = lcMsg() + (sol ? lcAv('Da solicitação Nº ' + esc(sol.numero) + ': ao registrar, ela fica Atendida.') : '');
   c += f.linhas.map((l, n) => {
@@ -398,7 +399,7 @@ LC_FORM.entrada = f => {
   }).join('');
   c += '<button type="button" class="bt fm-add" data-act="lc-ent-add">' + ic('mais') + 'Adicionar outro material</button>' +
     '<div class="fm-g">' + lcBl('Nº do documento', lcIn('doc', f.doc, ' placeholder="opcional"')) + lcBl('Data da entrada', lcData('data', f.data)) + '</div>';
-  return { ico: 'entra', sub: 'Entrada · ' + f.linhas.length + ' item(ns)' + (tot ? ' · ' + brl(tot) : ''), titulo: sol ? 'Solicitação Nº ' + sol.numero : 'Entrada', corpo: c, rodape: lcPe('lc-ent-ok', 'Registrar entrada') };
+  return { ico: 'entra', sub: 'Entrada · ' + nPl(f.linhas.length, 'item', 'itens') + (tot ? ' · ' + brl(tot) : ''), titulo: sol ? 'Solicitação Nº ' + sol.numero : 'Entrada', corpo: c, rodape: lcPe('lc-ent-ok', 'Registrar entrada') };
 };
 /* valor sugerido na unidade escolhida: o último valor do item é por unidade de uso; chegando na embalagem de compra, vale × o fator */
 const lcPrecoSug = (i, emb) => i ? lcDin((Number(i.preco) || 0) * (alFator(i) > 1 && emb === 'compra' ? alFator(i) : 1)) : '';

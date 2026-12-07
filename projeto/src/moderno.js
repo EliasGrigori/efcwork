@@ -11,10 +11,10 @@
   function moAtencaoLinhas() {
     const L = [], add = (n, tipo, um, mais, onde, rota, ico, extra) => { if (n > 0) L.push({ n: n, tipo: tipo, t: pl(n, um, mais), onde: onde, rota: rota, ico: ico, extra: extra || '' }); };
     tenta(() => { if (!alVe()) return; const r = alResumo();
-      add(r.calV, 'cr', 'calibração vencida', 'calibrações vencidas', 'Almoxarifado · Equipamentos', 'almox/equipamentos', 'eng');
+      add(r.calV, 'cr', 'calibração vencida', 'calibrações vencidas', 'Almoxarifado · Equipamentos', 'almox/equipamentos', 'med');
       add(r.aten.length, 'wa', 'material pede atenção', 'materiais pedem atenção', 'Almoxarifado · Materiais', 'almox/materiais', 'caixa', ' data-act="al-ir" data-f="atencao"');
       add(r.solP, 'wa', 'solicitação pendente', 'solicitações pendentes', 'Almoxarifado · Solicitações', 'almox/solicitacoes', 'doc');
-      add(r.calA, 'wa', 'calibração a vencer', 'calibrações a vencer', 'Almoxarifado · Equipamentos', 'almox/equipamentos', 'eng'); });
+      add(r.calA, 'wa', 'calibração a vencer', 'calibrações a vencer', 'Almoxarifado · Equipamentos', 'almox/equipamentos', 'med'); });
     tenta(() => { if (!coVe()) return; const r = coResumo();
       add(r.atras, 'cr', 'laudo atrasado', 'laudos atrasados', 'Coletas · Amostras', 'coletas/amostras', 'frasco');
       add(r.naoenv, 'wa', 'amostra não enviada', 'amostras não enviadas', 'Coletas · Amostras', 'coletas/amostras', 'frasco');

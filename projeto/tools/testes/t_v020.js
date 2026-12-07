@@ -57,7 +57,9 @@ async function semear(p) {
   conf(await p.evaluate(() => location.hash) === '#/almox/materiais' && (await p.$$('.tb-t tbody tr')).length === 4, 'número do Início abre Materiais já filtrado (4 linhas)');
   /* Painel */
   await p.evaluate(() => { location.hash = '#/almox/painel'; }); await p.waitForTimeout(200);
-  const pk = await p.$$eval('.al-kps .kp b', l => l.map(x => x.textContent));
+  /* v0.6.90 (ITEM 828): as caixinhas saíram; os números ficam no ícone de informação ao lado do nome */
+  const _pn = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return {}; i.click(); await new Promise(r => setTimeout(r, 300)); const o = {}; document.querySelectorAll('.ci-pn > div').forEach(d => { const r = d.querySelector('span'), v = d.querySelector('b'); if (r) o[r.textContent] = v ? v.textContent : ''; }); hpFecha(); return o; });
+  const pk = [_pn['Itens ativos'], _pn['Pedem atenção'], _pn['Valor em estoque']].map(x => x || '');
   conf(pk[0] === '5' && pk[1] === '4' && /R\$/.test(pk[2]), 'Painel: 5 itens ativos, 4 pedem atenção, valor em estoque (' + pk.join(' | ') + ')');
   conf(await p.evaluate(() => { const v = alAtivos().reduce((s, i) => s + alValorEst(i.id), 0); return Math.abs(v - (29 + 20 + 34 * 2.13 + 22 * 8.29)) < 0.01; }), 'valor em estoque = soma de saldo × preço de cada lote');
   conf(/lote vencendo/.test(await p.textContent('.al-aviso')) && /1 solicitação pendente/.test(await p.textContent('.al-aviso')), 'aviso numa linha só (lote vencendo + solicitação pendente)');

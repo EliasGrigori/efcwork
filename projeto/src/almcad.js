@@ -89,7 +89,7 @@ LC_FORM.mcEq = f => {
     (f.tipo === 'qtd' ? '' : apPasso(2, 'Calibração') + mcSn('precisaCal', f.precisaCal, 'Precisa de calibração') +
       (f.precisaCal === '1' ? '<div class="fm-g cl-fm2">' + lcBl('A cada (meses)', lcIn('freq', f.freq, ' inputmode="numeric"')) + lcBl('Última calibração', lcData('ultima', f.ultima)) + '</div>' : '')) +
     lcBl('Observação', lcTx('obs', f.obs, 'opcional')) + (novo && f.tipo === 'qtd' ? lcAv('As quantidades de cada lugar entram pela contagem (Inventário).') : '');
-  return { ico: 'eng', sub: 'Almoxarifado · Equipamentos', titulo: novo ? 'Novo equipamento' : 'Editar ' + (f.nome || ''), corpo: c, rodape: lcPe('mc-eq-ok', novo ? 'Cadastrar' : 'Salvar') };
+  return { ico: 'med', sub: 'Almoxarifado · Equipamentos', titulo: novo ? 'Novo equipamento' : 'Editar ' + (f.nome || ''), corpo: c, rodape: lcPe('mc-eq-ok', novo ? 'Cadastrar' : 'Salvar') };
 };
 function mcEqOk() {
   const f = S.fm; if (!f || !mcPode()) return lcErro('Só o Líder ★ ou o Administrador cadastra equipamento.');

@@ -1,7 +1,9 @@
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.89';
+const VERSAO = '0.6.90';
+/* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
+const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
    (localeCompare com 'pt-BR' e opções), e ordenar 600 áreas levava de 90 a 170 ms com o celular lento. A ordem é a mesma. */
 const TXT_COL = new Intl.Collator('pt-BR', { numeric: true });
@@ -158,6 +160,8 @@ const ICS = {
   caixa: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   escudo: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   graf: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  med: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.2-5"/><circle cx="12" cy="17" r="1.3"/><path d="M6.2 11.4l1 .7M12 8.6v1.3M17.8 11.4l-1 .7"/>', /* v0.6.90 ITEM 831: mostrador da calibração (o eng parecia o sol do tema) */
+  envia: '<path d="M4.5 11.5 19.5 4.5l-5 15-3-6.5z"/><path d="m11.5 13 8-8.5"/>', /* v0.6.90 ITEM 837 */
   eng: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   nuvem: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"/>', gira: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>',

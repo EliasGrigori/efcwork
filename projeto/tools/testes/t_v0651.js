@@ -41,7 +41,7 @@ const comoEu = (p, o) => p.evaluate(x => Data.col('sv2_users').update(S.user.id,
   console.log('— A conversa no fim do detalhe do apontamento');
   await vai(p, '#/inspecoes/apontamentos'); await p.evaluate(() => apAbre('ap1')); await esp(500);
   conf(await tem(p, '#gv .cv'), 'o detalhe do apontamento tem a seção Conversa');
-  conf(/Nenhuma mensagem ainda/.test(await txt(p, '#gv .cv')) && /Avisa no sino: Rita Alves/.test(await txt(p, '#gv .cv')), 'vazia, e diz quem recebe o aviso (a responsável): "' + await txt(p, '#gv .cv-av') + '"');
+  conf(await p.evaluate(() => !document.querySelector('#gv .cv-l') && document.querySelector('#gv .cv-aj').hidden) && /Avisa no sino: Rita Alves/.test(await txt(p, '#gv .cv-av')), 'vazia (v0.6.90 ITEM 837: a explicação fica no ícone de informação), e diz quem recebe o aviso (a responsável): "' + await txt(p, '#gv .cv-av') + '"');
   await foto(p, 'c1-apont-vazia');
   /* o texto que está sendo escrito fica quando a gaveta se redesenha (chegou dado novo) */
   await p.click('#cv-tx'); await p.keyboard.type('Quem vai trocar a lâmpada?');
@@ -80,7 +80,7 @@ const comoEu = (p, o) => p.evaluate(x => Data.col('sv2_users').update(S.user.id,
   conf(linhas.length === 2 && /Transferência/.test(linhas[0]) && /Apontamento/.test(linhas[1]), 'junta as conversas; as não lidas no grupo de cima (a do EFClaudian também): ' + linhas.join(' / '));
   const _tl = await p.evaluate(() => document.querySelector('.tb[data-tb="cv-lista"]').innerText); /* v0.6.89: a pílula do topo foi para o ícone de informação ao lado do nome */
   const _pn = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return ''; i.click(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('.ci-pn'), t = pn ? [...pn.children].map(d => { const v = d.querySelector('b'), r = d.querySelector('span'); return (v ? v.textContent + ' ' : '') + (r ? r.textContent : d.textContent); }).join(' | ') : ''; hpFecha(); return t; /* o painel mostra o nome e o número em separado: aqui volta a "1 recoleta" */ });
-  conf(/Não lidas/.test(_tl) && /1 com mensagem não lida/.test(_pn), 'a antiga do EFClaudian conta como não lida (grupo e aviso no ícone de informação)');
+  conf(/Não lidas/.test(_tl) && /1 com mensagem não lida/i.test(_pn), 'a antiga do EFClaudian conta como não lida (grupo e aviso no ícone de informação)');
   await foto(p, 'c3-conversas-pc');
   await p.click('[data-tb="cv-lista"] tr[data-act="tb-lin"]:has-text("Transferência")'); await esp(600);
   conf(await tem(p, '#gv .cv') && /ainda não abre/.test(await txt(p, '#gv')), 'tipo que o Cwork ainda não abre: a conversa abre sozinha, com o aviso');
@@ -138,7 +138,7 @@ const comoEu = (p, o) => p.evaluate(x => Data.col('sv2_users').update(S.user.id,
   await vai(c, '#/inspecoes/apontamentos'); await c.evaluate(() => apAbre('ap1')); await esp(500);
   await c.evaluate(() => { const s = document.querySelector('#gv .cv'); if (s) s.scrollIntoView(); }); await esp(200);
   const bt = await c.evaluate(() => { const e = document.querySelector('#gv [data-act="cv-env"]'), t = document.getElementById('cv-tx'); if (!e || !t) return null; const r = e.getBoundingClientRect(), q = t.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), tw: Math.round(q.width) }; });
-  conf(bt && bt.h >= 44 && Math.abs(bt.w - bt.tw) <= 2, 'no celular, Enviar com 44 px e a mesma largura do campo: ' + JSON.stringify(bt));
+  conf(bt && bt.h >= 40 && Math.abs(bt.w - bt.h) <= 1 && bt.tw > bt.w, 'no celular, Enviar é o botão de ícone quadrado ao lado do campo (v0.6.90 ITEM 837): ' + JSON.stringify(bt));
   await foto(c, 'c4-apont-cel');
   await vai(c, '#/qualidade/conversas', 900); await foto(c, 'c5-conversas-cel');
   conf(c._er.length === 0 && p._er.length === 0, 'sem erro de JavaScript' + (p._er.concat(c._er).length ? ': ' + p._er.concat(c._er).slice(0, 2).join(' | ') : ''));

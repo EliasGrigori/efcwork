@@ -115,6 +115,9 @@
 .gv-cab>:not(.ico):not(.gv-tx){order:2;flex:none}
 .gv-tx>h2{order:3;flex:0 0 100%;margin:6px 0 4px}
 .gv-tx>:not(small):not(h2){order:4}
+/* v0.6.90 ITEM 833: a linha de cima fica só com o ícone e os botões; o texto pequeno desce, inteiro, para a linha da situação */
+.gv-tx>.gv-det{color:var(--tx3);font-size:14px;overflow-wrap:anywhere}
+.gv-tx>:not(small):not(h2):not(.gv-det)~.gv-det::before{content:'·';margin-right:8px}
 /* pedido no ITEM 13: sem o traço colorido na lateral dos cartões (padrão de "cara de IA"); a gravidade fica na pílula */
 .ap-card,.ap-card.g-urgente,.ap-card.g-grave,:root[data-tema="escuro"] .ap-card.g-urgente,:root[data-tema="escuro"] .ap-card.g-grave{border-left:1px solid var(--bd)}
 /* pedido no ITEM 4: resultados entram sem pular */

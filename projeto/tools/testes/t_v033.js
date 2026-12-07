@@ -65,7 +65,9 @@ async function entra(p, login) { await p.click('[data-act="cs-sair"]'); await p.
   await p.evaluate(() => { location.hash = '#/almox/equipamentos'; }); await p.waitForTimeout(150);
   conf(/Calibração/.test(await p.textContent('.cs-acts')), 'Equipamentos: botão Calibração no cabeçalho');
   await p.click('.cs-acts a[href="#/almox/calibracao"]'); await p.waitForTimeout(200);
-  const kp = await p.$$eval('.kps .kp b', l => l.map(x => x.textContent));
+  /* v0.6.90 (ITEM 830): as caixinhas saíram; os números ficam no ícone de informação ao lado do nome */
+  const _pn = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return {}; i.click(); await new Promise(r => setTimeout(r, 300)); const o = {}; document.querySelectorAll('.ci-pn > div').forEach(d => { const r = d.querySelector('span'), v = d.querySelector('b'); if (r) o[r.textContent] = v ? v.textContent : ''; }); hpFecha(); return o; });
+  const kp = ['Vencidas ou sem calibração', 'A vencer em 60 dias', 'Solicitações em andamento', 'Precisam e não estão em solicitação'].map(k => _pn[k] || '');
   conf(kp.join(',') === '1,1,0,2', 'números: 1 vencida, 1 a vencer, 0 em andamento, 2 precisam e não estão em solicitação (' + kp.join(',') + ')');
   conf(/Equipamentos/.test(await p.textContent('.cs-abas .on')), 'a aba Equipamentos fica marcada (calibração é uma ação dela)');
   await p.click('[data-act="cb-nova"]'); await p.waitForTimeout(150);

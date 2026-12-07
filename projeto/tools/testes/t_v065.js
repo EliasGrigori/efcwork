@@ -38,7 +38,7 @@ const dd = async (p, id, v) => { await p.click('#gv [data-dd="' + id + '"] .dd-b
   conf(/Recoleta · CX 01/.test(acomp) && /Ação corretiva · CX 01/.test(acomp) && /Laudo atrasado · Mesclada/.test(acomp), 'acompanhamento: recoleta, ação corretiva e laudo atrasado');
   /* v0.6.89 (ITENS 813 a 820): o resumo saiu de baixo do nome e fica no ícone de informação ao lado dele */
   const meta = await p.evaluate(async () => { const i = document.querySelector('.cs-ph .ci-i'); if (!i) return ''; i.click(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('.ci-pn'), t = pn ? [...pn.children].map(d => { const v = d.querySelector('b'), r = d.querySelector('span'); return (v ? v.textContent + ' ' : '') + (r ? r.textContent : d.textContent); }).join(' | ') : ''; hpFecha(); return t; /* o painel mostra o nome e o número em separado: aqui volta a "1 recoleta" */ });
-  conf(/1 recoleta/.test(meta) && /1 laudo atrasado/.test(meta) && /1 ação corretiva aberta/.test(meta), 'o ícone de informação ao lado do nome resume as pendências [' + meta.slice(0, 160) + ']');
+  conf(/1 recoleta/i.test(meta) && /1 laudo atrasado/i.test(meta) && /1 ação corretiva aberta/i.test(meta), /* v0.6.90 ITEM 839: rótulos com maiúscula */ 'o ícone de informação ao lado do nome resume as pendências [' + meta.slice(0, 160) + ']');
   await p.click('#gv [data-act="ag-nova"][data-tipo="recoleta"]'); await esp(p, 500);
   conf(await p.evaluate(() => S.fm && S.fm.tipo === 'recoleta' && S.fm.recs.g5 === true), 'contaminado é o próximo: Lançar da gaveta abre a Nova coleta como Recoleta, com ele marcado');
   await p.keyboard.press('Escape'); await esp(p, 400);

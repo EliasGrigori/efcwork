@@ -25,7 +25,7 @@ const fim = async (b, er) => { await b.close(); if (er && er.length) { falhas++;
   await p.evaluate(semear); await esp(p, 1200);
   const vai = async h => { await p.evaluate(x => { location.hash = x; }, h); await esp(p, 800); await p.evaluate(() => window.scrollTo(0, 0)); await esp(p, 250); };
   console.log('Cabeçalho padrão e congelamento (' + (CEL ? 'celular' : 'PC') + '):');
-  conf(await p.evaluate(() => VERSAO) === '0.6.89', 'versão 0.6.89');
+  conf(await p.evaluate(() => { const v = VERSAO.split('.').map(Number); return v[0] > 0 || v[1] > 6 || (v[1] === 6 && v[2] >= 89); }), 'versão 0.6.89 ou seguinte');
   conf(await p.evaluate(() => typeof hpRectTh === 'function' && typeof hpPoe === 'function'), 'existe o módulo do cabeçalho padrão');
 
   /* geometria do cabeçalho de uma tela */

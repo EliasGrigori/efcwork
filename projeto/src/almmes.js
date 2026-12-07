@@ -120,7 +120,7 @@ function amPartes(d) {
   const eqTxt = d.eqs.length ? smPl(d.eqs.length, 'equipamento', 'equipamentos') + ' · ' + smPl(d.calV, 'calibração vencida', 'calibrações vencidas') + ' · ' + smPl(d.calA, 'vence', 'vencem') + ' em até 40 dias · ' + smPl(d.calS, 'necessário', 'necessários') + ' sem calibração' : 'Nenhum equipamento cadastrado.';
   r.push(smSec('sol', 'Solicitações e equipamentos', smPl(d.solPend.length, 'solicitação pendente', 'solicitações pendentes') + ' hoje',
     amTab(['Nº', 'Data', 'Situação', 'Itens', 'Previsão'], sol.map(x => { const s = AL_SOL_ST[x.situacao] || AL_SOL_ST.pendente; return [esc('Nº ' + (x.numero || '')), esc(fmtD(x.data)), '<span class="pill ' + esc(s[1]) + '">' + esc(s[0]) + '</span>', '<span class="am-n">' + ((x.linhas || []).length) + '</span>', esc(x.previsao ? fmtD(x.previsao) : '')]; }), 'Nenhuma solicitação neste mês.', [3]) +
-    '<p class="am-eq">' + ic('eng') + '<span>' + esc(eqTxt) + '</span></p>'));
+    '<p class="am-eq">' + ic('med') + '<span>' + esc(eqTxt) + '</span></p>'));
   return r.join('');
 }
 function amResumo(d) {

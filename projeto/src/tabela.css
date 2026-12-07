@@ -71,8 +71,10 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .gv-corpo{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px}
 .gv-corpo>*{flex-shrink:0}
 .gv-pe{padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);display:flex;gap:8px;flex-wrap:wrap}
-.gv-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.gv-kv div{background:var(--bg0);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 6px;text-align:center}
+/* v0.6.90 ITEM 832: os números das janelas sem caixinha, separados por uma linha fina */
+.gv-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.gv-kv div{padding:2px 6px 4px;text-align:center;border-left:1px solid var(--bd)}
+.gv-kv div:first-child{border-left:0}
 .gv-kv b{display:block;font-family:var(--fh);font-size:18px;font-weight:600}
 .gv-kv small{font-size:12px;color:var(--tx3)}
 .gv-kv .cr b{color:var(--cr)}.gv-kv .wa b{color:var(--wa)}
@@ -83,8 +85,9 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .gv-tl li{position:relative;padding:0 0 10px 14px;font-size:14px}
 .gv-tl li::before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--bg1);border:2px solid var(--a)}
 .gv-tl small{display:block;color:var(--tx3);font-size:14px}
-.gv-lotes{display:flex;flex-direction:column;gap:6px}
-.gv-lote{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--bd);border-radius:var(--rs);font-size:14px;background:var(--bg0)}
+/* v0.6.90 ITEM 838: as listas das janelas em linhas com divisória fina, sem caixinha em cada linha */
+.gv-lotes{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--bd)}
+.gv-lote{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--bd);font-size:14px}
 @media(min-width:900px){.gv{top:0}} /* v0.6.21: sem a barra de cima no PC, a gaveta vai até o alto */
 @media(max-width:899px){.gv{width:100vw;border-left:0}.tb-busca{width:100%}.tb-pf{min-width:0;flex:1 1 160px}}
 /* impressão */

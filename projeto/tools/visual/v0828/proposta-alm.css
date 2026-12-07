@@ -1,0 +1,45 @@
+/* MAQUETE da varredura versão 2 · Almoxarifado (ITENS 828 a 840). Só nas fotos da página de aprovação; NÃO entra no app.
+   Cada ITEM liga com uma classe no <html> (pa828a, pa828b, pa829 ... pa840), por pcAlm(['828a', ...]). */
+
+/* 828 · Painel sem as caixinhas de número */
+html.pa828a .al-kps,html.pa828b .al-kps{display:none}
+.pa-lin{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--tx2)}
+.pa-lin a{color:inherit;text-decoration:none;display:inline-flex;align-items:baseline;gap:5px}
+.pa-lin a b{font-family:var(--fh);font-size:16px;font-weight:600;color:var(--tx)}
+.pa-lin a.wa b{color:var(--wa)}.pa-lin a.cr b{color:var(--cr)}
+.pa-lin a:hover span{text-decoration:underline}
+
+/* 829 · aviso do Painel sem caixa (só o letreiro, como o aviso vermelho do ITEM 800) */
+html.pa829 .al-aviso:not(.cg-av){border:0;background:none;padding:2px 0;border-radius:0}
+
+/* 830 · Calibração sem as caixinhas de número */
+html.pa830 .cs-ct .kps:not(.al-kps){display:none}
+
+/* 832 · números das janelas laterais sem caixinha */
+html.pa832 .gv-kv{gap:0}
+html.pa832 .gv-kv div{background:none;border:0;border-radius:0;padding:2px 6px 4px;border-left:1px solid var(--bd)}
+html.pa832 .gv-kv div:first-child{border-left:0}
+
+/* 833 · linha de cima da janela lateral: só o tipo; o detalhe desce para junto da situação */
+.pa-det{font-size:14px;color:var(--tx3);margin-left:2px}
+.pa-det::before{content:'·';margin:0 6px 0 2px;color:var(--tx3)}
+
+/* 834 · botões − e + com a largura certa (quadrados, como os outros só de ícone) */
+html.pa834 .fm-passo .fm-i{width:auto;flex:1 1 auto;min-width:0}
+html.pa834 .fm-passo .bt.ic-so{width:var(--campo,40px);min-width:var(--campo,40px);height:var(--campo,40px);flex:none;padding:0;justify-content:center}
+
+/* 835 · Lote com um lote só: campo igual aos outros, numa linha */
+html.pa835 .fm-fixo{border-style:solid;border-color:var(--bd);background:var(--bg0);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:var(--campo,40px)}
+html.pa835 .fm-fixo small{color:var(--tx3);font-size:14px}
+
+/* 837 · Conversa: botão de enviar só de ícone ao lado do campo; a ajuda vai para o ícone de informação */
+html.pa837 .cv-vz,html.pa837 .cv-av{display:none}
+html.pa837 .cv-in{display:flex;flex-direction:row;gap:8px;align-items:flex-end}
+html.pa837 .cv-in .bt{min-width:0!important;width:var(--campo,40px);height:var(--campo,40px);min-height:0!important;align-self:flex-end!important;flex:none;padding:0;justify-content:center}
+html.pa837 .cv-in textarea{flex:1;width:auto;min-height:var(--campo,40px);height:var(--campo,40px)}
+.pa-cvh{display:flex;align-items:center;gap:6px}
+.pa-cvh .ci-i{width:28px;height:28px}
+
+/* 838 · listas dentro das janelas: linhas com divisória fina, sem caixinha em cada linha */
+html.pa838 .gv-lotes{gap:0;border-top:1px solid var(--bd)}
+html.pa838 .gv-lote{border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;padding:9px 2px}

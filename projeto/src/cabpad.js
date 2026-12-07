@@ -10,7 +10,8 @@ function hpLinhas(meta) {
   const ls = Array.from(meta.children).map(x => {
     const t = (x.textContent || '').replace(/\s+/g, ' ').trim(), c = x.classList.contains('cr') ? 'cr' : x.classList.contains('wa') ? 'wa' : x.classList.contains('ok') ? 'ok' : '', tot = /R\$/.test(t);
     const k = !tot && t.match(/^([\d.,]+)\s+(.*)$/);
-    return { rot: tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t, val: tot ? t.replace(/\s*·?\s*(no total|total filtrado).*$/, '') : k ? k[1] : '', c: c, tot: tot };
+    const est = tot && / em estoque$/.test(t), rot = est ? 'Valor em estoque' : tot ? (/filtrado/.test(t) ? 'Total filtrado' : 'Total') : k ? k[2] : t; /* v0.6.90 ITEM 839 */
+    return { rot: rot ? rot.charAt(0).toUpperCase() + rot.slice(1) : rot, val: tot ? t.replace(/\s*·?\s*(no total|total filtrado).*$/, '').replace(/ em estoque$/, '') : k ? k[1] : '', c: c, tot: tot };
   }).filter(l => l.rot);
   return ls.filter(l => !l.tot).concat(ls.filter(l => l.tot));
 }

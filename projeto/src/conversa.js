@@ -102,17 +102,18 @@ function cvQuemRecebe(ch) { const u = S.user, l = cvParticipantes(ch).filter(x =
 /* a linha de baixo do campo: quem recebe o aviso, mais quem a mensagem que está sendo escrita chama (v0.6.52) */
 function cvAvTexto(ch, rasc) {
   const u = S.user, ja = cvParticipantes(ch), rec = cvQuemRecebe(ch), cham = cvMencoes(rasc).filter(x => ja.indexOf(x) < 0 && x !== (u && u.id)).map(nomeDe);
-  if (!rec.length && !cham.length) return 'Ninguém mais está nesta conversa ainda. Escreva @ e o nome para chamar alguém.';
+  if (!rec.length && !cham.length) return ''; /* v0.6.90 ITEM 837: a explicação foi para o ícone de informação ao lado de "Conversa" */
   return 'Avisa no sino: ' + rec.concat(cham.map(n => n + ' (chamado)')).join(', ');
 }
 function cvBloco(ch) {
   if (!cvVe(ch)) return '';
   const l = cvMsgs(ch), vt = cvSep(ch)[0] === 'vtq', pode = cvPode() && !vt;
   setTimeout(() => cvMarcaLido(ch), 0);
-  return '<section class="cv" data-cv="' + esc(ch) + '" aria-label="Conversa"><p class="gv-h">Conversa' + (l.length ? ' · ' + l.length : '') + '</p>' +
-    (l.length ? '<ol class="cv-l">' + l.map(cvMsgHTML).join('') + '</ol>' : '<p class="cl-nt cv-vz">Nenhuma mensagem ainda.' + (pode ? ' Pergunte ou combine algo sobre este registro aqui.' : '') + '</p>') +
+  return '<section class="cv" data-cv="' + esc(ch) + '" aria-label="Conversa"><p class="gv-h cv-h">Conversa' + (l.length ? ' · ' + l.length : '') + (pode ? '<button type="button" class="ci-i" data-act="cv-aj" aria-expanded="false" aria-label="Como funciona a conversa" title="Como funciona a conversa">' + ic('info') + '</button>' : '') + '</p>' +
+    (pode ? '<p class="cl-nt cv-aj" hidden>Pergunte ou combine algo sobre este registro aqui. Escreva @ e o nome para chamar alguém; quem está na conversa recebe o aviso no sino.</p>' : '') + /* v0.6.90 ITEM 837 */
+    (l.length ? '<ol class="cv-l">' + l.map(cvMsgHTML).join('') + '</ol>' : pode ? '' : '<p class="cl-nt cv-vz">Nenhuma mensagem ainda.</p>') +
     (pode ? '<div class="cv-in"><textarea class="fm-i" id="cv-tx" data-cv-tx="' + esc(ch) + '" rows="2" maxlength="' + esc(CV_MAX) + '" placeholder="Escrever uma mensagem (@ chama alguém)" aria-label="Mensagem" role="combobox" aria-autocomplete="list" aria-expanded="false">' + esc(S.cvRasc[ch] || '') + '</textarea>' +
-      '<button type="button" class="bt pr" data-act="cv-env" data-k="' + esc(ch) + '">Enviar</button></div>' +
+      '<button type="button" class="bt ic-so pr" data-act="cv-env" data-k="' + esc(ch) + '" aria-label="Enviar" title="Enviar">' + ic('envia') + '</button></div>' +
       '<small class="cv-av" aria-live="polite">' + esc(cvAvTexto(ch, S.cvRasc[ch] || '')) + '</small>'
       : vt ? (typeof vtLiga === 'function' && vtLiga() ? '<div class="cv-in"><button type="button" class="bt pr" data-act="cv-vt" data-k="' + esc(ch) + '">Responder no cartão do Vértice</button></div>' : '<small class="cv-av">A resposta se escreve no cartão, no Vértice.</small>') : '') + '</section>';
 }
@@ -309,6 +310,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="cv-"]'); if (!t) return;
   const a = t.getAttribute('data-act');
   if (a === 'cv-env') cvEnviar(t.getAttribute('data-k'));
+  else if (a === 'cv-aj') { const p = t.closest('.cv') && t.closest('.cv').querySelector('.cv-aj'); if (p) { p.hidden = !p.hidden; t.setAttribute('aria-expanded', String(!p.hidden)); } }
   else if (a === 'cv-at') cvMnEscolhe(t.getAttribute('data-id'));
   else if (a === 'cv-vt') cvVtAbrir(cvSep(t.getAttribute('data-k'))[1]);
 });

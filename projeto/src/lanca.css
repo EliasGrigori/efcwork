@@ -8,14 +8,17 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 .fm-i.num{text-align:center;font-weight:600}
 .fm-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fm-passo{display:flex;align-items:center;gap:6px}
-.fm-passo .fm-i{width:96px;flex:none}
+/* v0.6.90 ITEM 834: o − e o + ficam quadrados (da altura do campo) e o campo do número encolhe para caber */
+.fm-passo .fm-i{width:96px;flex:0 1 96px;min-width:0}
+.fm-passo .bt.ic-so{width:var(--campo);min-width:var(--campo);height:var(--campo);flex:none;padding:0;justify-content:center}
 .fm-un{font-size:14px;color:var(--tx3);white-space:nowrap}
 .fm-qr{display:flex;gap:8px;align-items:center;min-width:0}
 .fm-qr .fm-i{flex:1 1 70px;min-width:0}
 .fm-qr .dd{flex:1 1 120px;min-width:0}
 .fm-c .dd{min-width:0}
 .fm-c .dd-b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.fm-fixo{margin:0;min-height:var(--campo);display:flex;align-items:center;padding:0 12px;border:1px dashed var(--bd2);border-radius:var(--rs);font-size:14px;color:var(--tx2)}
+/* v0.6.90 ITEM 835: o valor fixo fica igual aos outros campos, numa linha só */
+.fm-fixo{margin:0;box-sizing:border-box;height:var(--campo);min-height:var(--campo);display:block;line-height:calc(var(--campo) - 2px);padding:0 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg0);font-size:14px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm-ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx2);cursor:pointer}
 .fm-ck input{width:17px;height:17px;accent-color:var(--a)}
 .fm-av{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:var(--rs);background:var(--bg2);font-size:14px;color:var(--tx2);border:1px solid var(--bd)}

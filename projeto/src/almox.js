@@ -101,6 +101,14 @@ function alResumo() {
   return { at: at, aten: aten, val: val, eqs: eqs, calV: calV, calA: calA, solP: S.almSol.filter(x => x.situacao === 'pendente').length };
 }
 function alIrMateriais(filtro) { const st = tbEstado('al-mat'); st.filtros = filtro ? { sit: filtro } : {}; st.busca = ''; ir('almox', 'materiais'); }
+/* v0.6.90 ITEM 828: o que as caixinhas do Painel mostravam vai para o ícone de informação ao lado do nome */
+function alPainelMeta(r) {
+  const cal = r.calV + r.calA;
+  return ['<span>' + dataLonga() + '</span>', '<span>' + nPl(r.at.length, 'item ativo', 'itens ativos') + '</span>',
+    r.aten.length ? metaPl(r.aten.length + (r.aten.length === 1 ? ' pede' : ' pedem') + ' atenção', 'wa') : '<span>0 pedem atenção</span>',
+    cal ? metaPl(cal + (cal === 1 ? ' calibração vencida ou a vencer' : ' calibrações vencidas ou a vencer'), r.calV ? 'cr' : 'wa') : '<span>0 calibrações vencidas ou a vencer</span>',
+    metaPl(brl(r.val) + ' em estoque')];
+}
 function alPainel() {
   const r = alResumo(), mes = hojeISO().slice(0, 7);
   const sai = S.almMov.filter(m => !m.anulada && m.tipo === 'saida' && String(m.data || '').slice(0, 7) === mes);
@@ -108,16 +116,12 @@ function alPainel() {
   const top = {}; sai.forEach(m => { top[m.itemId] = (top[m.itemId] || 0) + (Number(m.qtd) || 0); });
   const topL = Object.keys(top).sort((a, b) => top[b] - top[a]).slice(0, 5);
   const avencer = r.at.filter(i => alLotes(i.id).some(alAVencer)).length;
-  let h = '<div class="kps al-kps">' +
-    '<a class="kp" href="#/almox/materiais" data-act="al-ir" data-f=""><b class="num">' + r.at.length + '</b><span>Itens ativos</span></a>' +
-    '<a class="kp' + (r.aten.length ? ' wa' : '') + '" href="#/almox/materiais" data-act="al-ir" data-f="atencao"><b class="num">' + r.aten.length + '</b><span>Pedem atenção</span></a>' +
-    '<a class="kp" href="#/almox/materiais" data-act="al-ir-valor"><b class="num">' + esc(brl(r.val)) + '</b><span>Valor em estoque</span></a>' +
-    '<a class="kp' + (r.calV ? ' cr' : r.calA ? ' wa' : '') + '" href="#/almox/equipamentos"><b class="num">' + (r.calV + r.calA) + '</b><span>Calibrações vencidas ou a vencer</span></a></div>';
+  let h = ''; /* v0.6.90 ITEM 828 (OPÇÃO 1): as caixinhas de número saíram; os números ficam no ícone de informação (alPainelMeta) */
   if (S.almErro) h += '<p class="al-aviso cr">' + ic('alerta') + esc(S.almErro) + '</p>';
   else if (avencer || r.solP) h += '<p class="al-aviso">' + ic('info') + [avencer ? avencer + (avencer === 1 ? ' item tem' : ' itens têm') + ' lote vencendo em até ' + ALM_VENCE_DIAS + ' dias' : '', r.solP ? r.solP + (r.solP === 1 ? ' solicitação pendente' : ' solicitações pendentes') : ''].filter(Boolean).join(' · ') + '</p>';
   const cgA = typeof cgAberta === 'function' ? cgAberta() : null;
   if (cgA) { const pr = cgProgresso(cgA); h += '<a class="al-aviso cg-av" href="#/almox/contagem">' + ic('lista') + '<span>Contagem <b>' + esc(cgA.numero) + '</b> em andamento: ' + pr.feitos + ' de ' + pr.total + ' contados' + (cgA.contadorNome ? ' · ' + esc(cgA.contadorNome) : '') + (pr.recontar.length ? ' · ' + pr.recontar.length + ' para recontar' : '') + '</span>' + ic('seta') + '</a>'; }
-  if (typeof cbAbertas === 'function' && cbAbertas().length) { const l = cbAbertas(); h += '<a class="al-aviso cg-av" href="#/almox/calibracao">' + ic('eng') + '<span>' + (l.length === 1 ? 'Calibração <b>' + esc(l[0].numero) + '</b>: ' + esc(cbSitTxt(l[0])) : '<b>' + l.length + '</b> solicitações de calibração em andamento') + '</span>' + ic('seta') + '</a>'; }
+  if (typeof cbAbertas === 'function' && cbAbertas().length) { const l = cbAbertas(); h += '<a class="al-aviso cg-av" href="#/almox/calibracao">' + ic('med') + '<span>' + (l.length === 1 ? 'Calibração <b>' + esc(l[0].numero) + '</b>: ' + esc(cbSitTxt(l[0])) : '<b>' + l.length + '</b> solicitações de calibração em andamento') + '</span>' + ic('seta') + '</a>'; }
   const errs = S.almMov.filter(m => m.erro && !m.anulada && diaLocal(m.criadoEm) >= addDias(hojeISO(), -90));
   if (errs.length && alSup()) h += '<section class="pn"><div class="hd"><h3>Erros de lançamento</h3><em>' + errs.length + '</em><span class="sp"></span><small class="cg-90">últimos 90 dias</small></div>' + errs.slice(0, 5).map(m => '<button type="button" class="li al-li" data-act="al-mov" data-id="' + esc(m.id) + '"><span class="tx"><b>' + esc(m.itemNome) + ' · ' + alQ(m.qtd) + '</b><small>saída de ' + fmtD(m.data) + ' lançada na ' + esc((m.retroativa || {}).contagem || 'contagem') + ' · ' + esc(m.erro.responsavelNome || 'responsável não informado') + '</small></span>' + alPill('Erro', 'cr') + '</button>').join('') + '</section>';
   const crit = typeof alCtrl === 'function' && alCtrl(S.user) ? alCritPend() : [];
@@ -208,14 +212,14 @@ TELAS.almox = function (aba) {
   const r = alResumo(), ar = csArea('almox'), t = ar.abas.find(x => x.id === aba) || ar.abas[0];
   const meta = aba === 'materiais' ? [ '<span>' + r.at.length + ' itens ativos</span>', metaPl(brl(r.val) + ' em estoque'), r.aten.length ? metaPl(r.aten.length + ' pedem atenção', 'wa', 'alerta') : '' ]
     : aba === 'equipamentos' ? ['<span>' + r.eqs.length + ' equipamentos</span>', r.calV ? metaPl(r.calV + ' calibração vencida ou sem data', 'cr', 'alerta') : '', r.calA ? metaPl(r.calA + ' a vencer', 'wa') : '']
-    : aba === 'solicitacoes' ? [r.solP ? metaPl(r.solP + ' pendentes', 'wa') : '<span>Nenhuma pendente</span>'] : aba === 'painel' ? ['<span>' + dataLonga() + '</span>'] : [];
+    : aba === 'solicitacoes' ? [r.solP ? metaPl(r.solP + ' pendentes', 'wa') : '<span>Nenhuma pendente</span>'] : aba === 'painel' ? alPainelMeta(r) : [];
   const ext = ''; /* v0.6.23: sem link para o EFClaudian (só na tela Início, pedido do Elias 20/11) */
   const cgA = typeof cgAberta === 'function' ? cgAberta() : null, cgBt = alPode() && (aba === 'materiais' || aba === 'painel') ? '<a class="bt" href="#/almox/contagem">' + ic('lista') + 'Contagem' + (cgA ? '<em class="cg-em">em andamento</em>' : '') + '</a>' : '';
-  if (aba === 'calibracao') return cabecalho({ caminho: ['Almoxarifado', 'Equipamentos', 'Calibração'], titulo: 'Calibração', abaNome: 'Calibração', meta: ['<span>Solicitada → cotação → agendada → calibrada → compra</span>'], acoes: '<a class="bt" href="#/almox/equipamentos">' + ic('volta') + 'Equipamentos</a>' + (alSup() ? '<button type="button" class="bt pr" data-act="cb-nova">' + ic('mais') + 'Nova solicitação</button>' : '') }) + cbTela();
+  if (aba === 'calibracao') return cabecalho({ caminho: ['Almoxarifado', 'Equipamentos', 'Calibração'], titulo: 'Calibração', abaNome: 'Calibração', meta: cbMeta(), acoes: '<a class="bt" href="#/almox/equipamentos">' + ic('volta') + 'Equipamentos</a>' + (alSup() ? '<button type="button" class="bt pr" data-act="cb-nova">' + ic('mais') + 'Nova solicitação</button>' : '') }) + cbTela();
   if (aba === 'contagem') { const eq = cgDoEq(), nm = eq ? 'Inventário' : 'Contagem', pai = eq ? ['Equipamentos', 'equipamentos'] : ['Materiais', 'materiais']; /* inventário só de equipamentos/vidrarias fica debaixo de Equipamentos */
     return cabecalho({ caminho: ['Almoxarifado', pai[0], nm], titulo: cgA ? nm + ' ' + cgA.numero : nm, abaNome: nm, meta: ['<span>Às cegas: quem conta não vê o saldo do sistema</span>'], acoes: '<a class="bt" href="#/almox/' + pai[1] + '">' + ic('volta') + pai[0] + '</a>' }) + cgTela(); }
   const acoes = !alPode() ? ext : aba === 'solicitacoes' ? '<button type="button" class="bt pr" data-act="lc-sol">' + ic('mais') + 'Nova solicitação</button>' + ext
-    : aba === 'equipamentos' ? (alPode() ? '<a class="bt" href="#/almox/contagem" data-inv="1">' + ic('lista') + 'Inventário' + (cgA ? '<em class="cg-em">em andamento</em>' : '') + '</a>' : '') + '<a class="bt" href="#/almox/calibracao">' + ic('eng') + 'Calibração' + (typeof cbAbertas === 'function' && cbAbertas().length ? '<em class="cg-em">' + cbAbertas().length + ' em andamento</em>' : '') + '</a>' + ext : cgBt + '<button type="button" class="bt" data-act="lc-ent">' + ic('entra') + 'Entrada</button><button type="button" class="bt pr" data-act="lc-sai">' + ic('sai') + 'Saída</button>' + ext;
+    : aba === 'equipamentos' ? (alPode() ? '<a class="bt" href="#/almox/contagem" data-inv="1">' + ic('lista') + 'Inventário' + (cgA ? '<em class="cg-em">em andamento</em>' : '') + '</a>' : '') + '<a class="bt" href="#/almox/calibracao">' + ic('med') + 'Calibração' + (typeof cbAbertas === 'function' && cbAbertas().length ? '<em class="cg-em">' + cbAbertas().length + ' em andamento</em>' : '') + '</a>' + ext : cgBt + '<button type="button" class="bt" data-act="lc-ent">' + ic('entra') + 'Entrada</button><button type="button" class="bt pr" data-act="lc-sai">' + ic('sai') + 'Saída</button>' + ext;
   let h = cabecalho({ titulo: t.nome, abaNome: t.nome, meta: meta.filter(Boolean), acoes: acoes });
   if (!S.almCarregado && !DEMO) return h + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Carregando o estoque…</b></div></section>';
   h += aba === 'materiais' ? alTabMateriais() : aba === 'movimentacoes' ? alTabMov() : aba === 'solicitacoes' ? alTabSol() : aba === 'equipamentos' ? alTabEq() : alPainel();
@@ -269,10 +273,10 @@ function alAbreSol(id) {
 function alAbreEq(id) {
   S._alSel = id; gvAbrir(() => {
     const e = S.almEq.find(y => y.id === id); if (!e) return null; const st = EQ_SIT[e.situacao] || EQ_SIT.ativo, c = eqCalSit(e), cal = e.cal || {};
-    return { ico: 'eng', sub: (e.tipo === 'qtd' ? 'Vidraria' : 'Equipamento') + (e.tag ? ' · ' + e.tag : ''), titulo: e.nome, cabAcoes: lgCab(e) + (typeof mcCabEq === 'function' ? mcCabEq(e) : ''), pill: alPill(st[0], st[1]) + (c ? ' ' + alPill(EQ_CAL[c][0], EQ_CAL[c][1]) : ''),
+    return { ico: 'med', sub: (e.tipo === 'qtd' ? 'Vidraria' : 'Equipamento') + (e.tag ? ' · ' + e.tag : ''), titulo: e.nome, cabAcoes: lgCab(e) + (typeof mcCabEq === 'function' ? mcCabEq(e) : ''), pill: alPill(st[0], st[1]) + (c ? ' ' + alPill(EQ_CAL[c][0], EQ_CAL[c][1]) : ''),
       corpo: (e.naoAchado ? lcAv('<b>Não encontrado</b> na contagem ' + esc(e.naoAchado) + '. Some a marca quando ele for achado numa próxima contagem.', 'cr') : '') + (e.precisaCal ? gvNums([[cal.ultima ? fmtD(cal.ultima) : '—', 'última calibração'], [eqProxima(e) ? fmtD(eqProxima(e)) : '—', 'próxima', c === 'vencida' || c === 'sem' ? 'cr' : c === 'avencer' ? 'wa' : ''], [(cal.freqMeses || 12) + ' meses', 'frequência']]) : '') +
         lgOndeHTML(e) + gvCampos([['Laboratório', e.tipo === 'qtd' ? '' : e.local], ['Marca', e.marca], ['Modelo', e.modelo], ['Nº de série', e.serie], ['Quantidade', e.tipo === 'qtd' ? String(eqQtd(e)) : ''], ['Resultado', cal.resultado === 'aprovado' ? 'Aprovado para uso' : cal.resultado === 'reprovado' ? 'Reprovado' : ''], ['Certificado', cal.certificado || cal.cert || ''], ['Válido até', cal.validade ? fmtD(cal.validade) : ''], ['Quem calibrou', [cal.tecnico, cal.prestador].filter(Boolean).join(' · ')], ['Observação', e.obs]]) + (typeof cbHistEquip === 'function' && e.precisaCal ? cbHistEquip(e) : ''),
-      rodape: lgBotoes(e) + (typeof alSup === 'function' && alSup() && e.precisaCal && e.situacao !== 'baixa' && !(typeof cbAbertas === 'function' && cbAbertas().some(c => (c.itens || []).some(i => i.equipId === e.id && !i.aplicado))) ? '<button type="button" class="bt pr" data-act="cb-pedir" data-id="' + esc(e.id) + '">' + ic('eng') + 'Pedir calibração</button>' : '') };
+      rodape: lgBotoes(e) + (typeof alSup === 'function' && alSup() && e.precisaCal && e.situacao !== 'baixa' && !(typeof cbAbertas === 'function' && cbAbertas().some(c => (c.itens || []).some(i => i.equipId === e.id && !i.aplicado))) ? '<button type="button" class="bt pr" data-act="cb-pedir" data-id="' + esc(e.id) + '">' + ic('med') + 'Pedir calibração</button>' : '') };
   });
   render();
 }
@@ -285,7 +289,7 @@ function alItemPe(i) {
 }
 function alAbertosHTML(i) {
   const abs = alAbertos(i.id), pode = typeof alPode === 'function' && alPode();
-  return '<p class="gv-h">Em uso agora · ' + abs.length + ' frasco(s) aberto(s)</p>' + (abs.length ? '<div class="gv-lotes">' + abs.map(m => { const p = alPrazoAberto(m); return '<div class="gv-lote"><span>' + esc(m.lote || 'sem lote') + ' · aberto em ' + fmtD(m.data) + (p ? ' · ' + (p.vencido ? 'passou do prazo em ' + fmtD(p.venc) : 'vale até ' + fmtD(p.venc)) : '') + '</span>' + (pode ? '<button type="button" class="bt" data-act="lc-fim" data-id="' + esc(m.id) + '">Acabou</button>' : '') + '</div>'; }).join('') + '</div>' : '<p class="tb-nada">Nenhum frasco aberto.</p>');
+  return '<p class="gv-h">Em uso agora · ' + nPl(abs.length, 'frasco aberto', 'frascos abertos') + '</p>' + (abs.length ? '<div class="gv-lotes">' + abs.map(m => { const p = alPrazoAberto(m); return '<div class="gv-lote"><span>' + esc(m.lote || 'sem lote') + ' · aberto em ' + fmtD(m.data) + (p ? ' · ' + (p.vencido ? 'passou do prazo em ' + fmtD(p.venc) : 'vale até ' + fmtD(p.venc)) : '') + '</span>' + (pode ? '<button type="button" class="bt" data-act="lc-fim" data-id="' + esc(m.id) + '">Acabou</button>' : '') + '</div>'; }).join('') + '</div>' : '<p class="tb-nada">Nenhum frasco aberto.</p>');
 }
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="al-"]'); if (!t) return;

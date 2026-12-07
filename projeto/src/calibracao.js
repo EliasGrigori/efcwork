@@ -33,7 +33,7 @@ function cbEtapas(c) {
   const datas = apl.map(i => i.data).filter(Boolean).sort(), tec = Array.from(new Set(apl.map(i => i.tecnico).filter(Boolean)));
   const comp = it.filter(i => i.compra && i.compra.numero), compNums = Array.from(new Set(comp.map(i => i.compra.numero)));
   const e = [
-    { id: 'sol', nome: 'Solicitada', feito: true, data: diaLocal(c.criadoEm), txt: c.numero + ' · ' + it.length + ' equipamento(s)' + (c.prestador ? ' · ' + c.prestador : ''), quem: c.criadoPorNome },
+    { id: 'sol', nome: 'Solicitada', feito: true, data: diaLocal(c.criadoEm), txt: c.numero + ' · ' + nPl(it.length, 'equipamento', 'equipamentos') + (c.prestador ? ' · ' + c.prestador : ''), quem: c.criadoPorNome },
     { id: 'cot', nome: 'Cotação recebida', feito: cot || apl.length > 0, data: c.cotacaoEm || '', txt: cbTotal(c) ? brl(cbTotal(c)) + (c.cotacaoRef ? ' · ref. ' + c.cotacaoRef : '') : '' },
     { id: 'ag', nome: 'Agendada', feito: !!(c.agenda && c.agenda.data) || apl.length > 0, data: (c.agenda && c.agenda.data) || '', txt: c.agenda && c.agenda.data ? 'para ' + fmtD(c.agenda.data) + (c.agenda.obs ? ' · ' + c.agenda.obs : '') : '', quem: c.agenda && c.agenda.porNome },
     { id: 'cal', nome: 'Calibrada', feito: it.length > 0 && apl.length === it.length, parcial: apl.length > 0 && apl.length < it.length, data: datas[datas.length - 1] || '', txt: apl.length ? apl.length + ' de ' + it.length + (tec.length ? ' · por ' + tec.join(', ') : '') : '' },
@@ -81,14 +81,23 @@ async function cbLembretes() {
 }
 
 /* ======================= tela (Equipamentos › Calibração) ======================= */
+/* v0.6.90 ITEM 830: os números da Calibração vão para o ícone de informação ao lado do nome */
+function cbNums() {
+  const ab = cbAbertas(), venc = S.almEq.filter(e => ['vencida', 'sem'].indexOf(eqCalSit(e)) >= 0).length, av = S.almEq.filter(e => eqCalSit(e) === 'avencer').length;
+  const emSol = {}; ab.forEach(c => (c.itens || []).forEach(i => { if (!i.aplicado) emSol[i.equipId] = 1; }));
+  return { ab: ab.length, venc: venc, av: av, fora: S.almEq.filter(e => ['vencida', 'sem', 'avencer'].indexOf(eqCalSit(e)) >= 0 && !emSol[e.id]).length };
+}
+function cbMeta() {
+  const n = cbNums(), sp = (q, txt, c) => c && q ? metaPl(q + ' ' + txt, c) : '<span>' + q + ' ' + esc(txt) + '</span>';
+  return [sp(n.venc, 'vencidas ou sem calibração', 'cr'), sp(n.av, 'a vencer em ' + EQ_AVENCER + ' dias', 'wa'), sp(n.ab, 'solicitações em andamento'),
+    sp(n.fora, 'precisam e não estão em solicitação', 'wa'), '<span>Solicitada → cotação → agendada → calibrada → compra</span>'];
+}
 function cbTela() {
   const ab = cbAbertas(), todas = S.almCal.slice().sort((a, b) => String(b.numero).localeCompare(String(a.numero)));
-  const venc = S.almEq.filter(e => ['vencida', 'sem'].indexOf(eqCalSit(e)) >= 0).length, av = S.almEq.filter(e => eqCalSit(e) === 'avencer').length;
-  const emSol = {}; ab.forEach(c => (c.itens || []).forEach(i => { if (!i.aplicado) emSol[i.equipId] = 1; }));
-  const fora = S.almEq.filter(e => ['vencida', 'sem', 'avencer'].indexOf(eqCalSit(e)) >= 0 && !emSol[e.id]).length;
-  let h = '<div class="kps"><div class="kp' + (venc ? ' cr' : '') + '"><b class="num">' + venc + '</b><span>vencidas ou sem calibração</span></div><div class="kp' + (av ? ' wa' : '') + '"><b class="num">' + av + '</b><span>a vencer em ' + EQ_AVENCER + ' dias</span></div><div class="kp"><b class="num">' + ab.length + '</b><span>solicitações em andamento</span></div><div class="kp' + (fora ? ' wa' : '') + '"><b class="num">' + fora + '</b><span>precisam e não estão em solicitação</span></div></div>';
-  if (ab.length) h += '<div class="cb-cards">' + ab.map(c => '<button type="button" class="pn cb-card" data-act="cb-abre" data-id="' + esc(c.id) + '"><span class="cb-ch"><b>' + esc(c.numero) + '</b>' + cbPill(c) + '</span><small>' + esc(c.prestador || '') + ' · ' + (c.itens || []).length + ' equipamento(s)' + (cbTotal(c) ? ' · ' + brl(cbTotal(c)) : '') + '</small>' + cbPassos(c, true) + '</button>').join('') + '</div>';
-  else h += '<section class="pn"><div class="vazio">' + ic('eng') + '<b>Nenhuma solicitação de calibração em andamento.</b>' + (fora ? '<span>' + fora + ' equipamento(s) precisam de calibração.</span>' : '') + '</div></section>';
+  const fora = cbNums().fora;
+  let h = ''; /* v0.6.90 ITEM 830: as caixinhas de número saíram; os números ficam no ícone de informação (cbMeta) */
+  if (ab.length) h += '<div class="cb-cards">' + ab.map(c => '<button type="button" class="pn cb-card" data-act="cb-abre" data-id="' + esc(c.id) + '"><span class="cb-ch"><b>' + esc(c.numero) + '</b>' + cbPill(c) + '</span><small>' + esc(c.prestador || '') + ' · ' + nPl((c.itens || []).length, 'equipamento', 'equipamentos') + (cbTotal(c) ? ' · ' + brl(cbTotal(c)) : '') + '</small>' + cbPassos(c, true) + '</button>').join('') + '</div>';
+  else h += '<section class="pn"><div class="vazio">' + ic('med') + '<b>Nenhuma solicitação de calibração em andamento.</b>' + (fora ? '<span>' + (fora === 1 ? '1 equipamento precisa' : fora + ' equipamentos precisam') + ' de calibração.</span>' : '') + '</div></section>';
   if (todas.length) h += tbHTML({ id: 'cb-hist', titulo: 'Solicitações de calibração', unidade: 'solicitações', linhas: todas, aoClicar: cbAbre, selecionado: S._alSel, buscaDica: 'Buscar número, prestador ou equipamento',
     busca: c => [c.numero, c.prestador, (c.itens || []).map(i => i.tag + ' ' + i.nome + ' ' + (i.certificado || '')).join(' ')].join(' '),
     filtros: [{ k: 'sit', rot: 'Situação', opcoes: Object.keys(CB_SIT).map(k => [k, CB_SIT[k][0]]), teste: (c, v) => cbSit(c) === v }],
@@ -120,7 +129,7 @@ function cbAbre(id) {
       else if (s === 'realizada') pe = B('cb-compra', 'doc', 'Solicitação de compras', true);
     }
     void pend;
-    return { ico: 'eng', sub: 'Solicitação de calibração · ' + (c.prestador || ''), titulo: c.numero, pill: cbPill(c),
+    return { ico: 'med', sub: 'Solicitação de calibração · ' + (c.prestador || ''), titulo: c.numero, pill: cbPill(c),
       lixeira: sup && !fim && !it.some(i => i.aplicado) ? { act: 'cb-canc', id: id, titulo: 'Cancelar a solicitação' } : null,
       cabAcoes: '<button type="button" class="bt ic-so" data-act="cb-print" data-id="' + esc(id) + '" title="Imprimir para o prestador" aria-label="Imprimir para o prestador">' + ic('impressora') + '</button>',
       corpo: cbPassos(c) + (c.situacao === 'cancelada' ? lcAv('Cancelada por ' + esc(c.canceladaPor || '') + ': ' + esc(c.canceladaMotivo || ''), 'cr') : '') + (c.obs ? '<p class="cb-obs">' + esc(c.obs) + '</p>' : '') +
@@ -140,8 +149,8 @@ LC_FORM.cbnova = f => {
   const ord = { vencida: 0, sem: 1, avencer: 2, ok: 3, pausada: 4, '': 5 };
   const l = S.almEq.filter(e => e.situacao !== 'baixa' && (e.tipo !== 'qtd' || e.precisaCal)).sort((a, b) => (ord[eqCalSit(a)] - ord[eqCalSit(b)]) || String(a.tag || 'zz').localeCompare(String(b.tag || 'zz')) || String(a.nome).localeCompare(b.nome, 'pt-BR'));
   const n = Object.keys(f.sel).filter(k => f.sel[k]).length, pr = cbPrestadores();
-  return { ico: 'eng', sub: cbNumero() + ' · solicitação de calibração', titulo: 'Nova solicitação', corpo: lcMsg() +
-    '<div class="cb-selh"><p class="gv-h">Equipamentos · <span id="cb-n">' + n + ' marcado(s)</span></p><button type="button" class="bt" data-act="cb-marca-venc">Marcar vencidos e a vencer</button></div>' +
+  return { ico: 'med', sub: cbNumero() + ' · solicitação de calibração', titulo: 'Nova solicitação', corpo: lcMsg() +
+    '<div class="cb-selh"><p class="gv-h">Equipamentos · <span id="cb-n">' + nPl(n, 'marcado', 'marcados') + '</span></p><button type="button" class="bt" data-act="cb-marca-venc">Marcar vencidos e a vencer</button></div>' +
     '<div class="fm-pk"><label class="tb-busca">' + ic('lupa') + '<input type="search" data-pk placeholder="Buscar TAG, nome ou série" aria-label="Buscar equipamento"></label><div class="fm-pkl">' + l.map(e => { const s = eqCalSit(e), on = !!f.sel[e.id], b = em[e.id];
       return '<button type="button" class="fm-pki cb-ck' + (on ? ' on' : '') + '" data-act="cb-ck" data-id="' + esc(e.id) + '"' + (b ? ' disabled' : '') + ' aria-pressed="' + on + '" data-busca="' + esc(tbNorm([e.tag, e.nome, e.serie, e.marca].join(' '))) + '"><span class="cb-box">' + (on ? ic('ok') : '') + '</span><span><b>' + esc(eqNomeC(e)) + '</b><small>' + esc([e.marca, e.serie ? 'série ' + e.serie : '', eqLocal(e)].filter(Boolean).join(' · ')) + '</small></span><span class="num">' + (b ? 'já na ' + esc(b) : s ? alPill(EQ_CAL[s][0], EQ_CAL[s][1]) : 'fora do plano') + '</span></button>'; }).join('') + '<p class="tb-nada fm-pkv" hidden>Nada encontrado.</p></div></div>' +
     lcBl('Prestador', pr.length ? ddHTML('lc:cbprest', f.prest || '', [['', 'Escolha o prestador']].concat(pr.map(x => [x, x])).concat([['__outro', 'Outro prestador']]), { remover: true }) + (f.prest === '__outro' ? lcIn('prestTxt', f.prestTxt, ' placeholder="Nome do prestador"') : '') : lcIn('prestTxt', f.prestTxt, ' placeholder="Nome do prestador"')) +
@@ -237,12 +246,12 @@ async function cbRealOk() {
     }
     await Data.col('sv2_alm_cal').update(c.id, { itens: itens });
     Audit.log({ acao: 'calibracao_realizada', entidade: 'almox_cal', entidadeId: c.id, resumo: c.numero + ': ' + feitos.length + ' equipamento(s) calibrado(s) por ' + tec + ' · ' + feitos.map(n => (itens[n].tag || itens[n].nome) + ' ' + itens[n].certificado).join(', ') });
-    lcFim(); aviso(feitos.length + ' calibração(ões) gravada(s).');
+    lcFim(); aviso((feitos.length === 1 ? '1 calibração gravada.' : feitos.length + ' calibrações gravadas.'));
   } catch (e) { lcErro(svErro(e)); }
 }
 LC_FORM.cbcompra = f => {
   const c = cbDe(f.id); if (!c) return null; const sel = (c.itens || []).filter(i => i.aplicado && !(i.compra && i.compra.numero)), tot = sel.reduce((s, i) => s + (Number(i.valor) || 0), 0);
-  return { ico: 'doc', sub: c.numero + ' · ' + sel.length + ' calibração(ões)' + (tot ? ' · ' + brl(tot) : ''), titulo: 'Solicitação de compras', corpo: lcMsg() + lcAv('Com o Nº da solicitação de compras, a data de hoje e a NF, a calibração fica Encerrada e não se mexe mais (igual ao EFClaudian).') +
+  return { ico: 'doc', sub: c.numero + ' · ' + (sel.length === 1 ? '1 calibração' : sel.length + ' calibrações') + (tot ? ' · ' + brl(tot) : ''), titulo: 'Solicitação de compras', corpo: lcMsg() + lcAv('Com o Nº da solicitação de compras, a data de hoje e a NF, a calibração fica Encerrada e não se mexe mais (igual ao EFClaudian).') +
     '<div class="fm-g">' + lcBl('Nº da solicitação de compras', lcIn('numero', f.numero)) + lcBl('Data', '<p class="fm-fixo">' + fmtD(hojeISO()) + ' (hoje)</p>') + lcBl('NF', lcIn('nf', f.nf)) + '</div>' + gvLinha(sel.map(i => [(i.tag || i.nome) + ' · cert. ' + i.certificado, Number(i.valor) > 0 ? brl(i.valor) : 'sem valor'])),
     rodape: lcPe('cb-compra-ok', 'Gravar e encerrar') };
 };
@@ -255,7 +264,7 @@ async function cbCompraOk() {
   itens.forEach(i => { if (i.aplicado && !(i.compra && i.compra.numero)) { i.compra = { numero: num, data: hojeISO(), nf: nf, porId: S.user.id, porNome: S.user.nome, ts: nowISO() }; n++; } });
   try {
     await Data.col('sv2_alm_cal').update(c.id, { itens: itens });
-    Audit.log({ acao: 'calibracao_compra', entidade: 'almox_cal', entidadeId: c.id, resumo: c.numero + ': solicitação de compras ' + num + ' (NF ' + nf + ') para ' + n + ' calibração(ões)' });
+    Audit.log({ acao: 'calibracao_compra', entidade: 'almox_cal', entidadeId: c.id, resumo: c.numero + ': solicitação de compras ' + num + ' (NF ' + nf + ') para ' + (n === 1 ? '1 calibração' : n + ' calibrações') });
     lcFim(); aviso('Solicitação de compras gravada.' + (itens.every(cbEnc) ? ' ' + c.numero + ' encerrada.' : ''));
   } catch (e) { lcErro(svErro(e)); }
 }
@@ -308,7 +317,7 @@ document.addEventListener('click', e => {
   else if (a === 'cb-nova') { if (alSup()) lcAbrir({ k: 'cbnova', sel: {}, prest: (cbPrestadores()[0] || ''), prestTxt: '', obs: '' }); }
   else if (a === 'cb-pedir') { if (alSup()) lcAbrir({ k: 'cbnova', sel: { [id]: true }, prest: (cbPrestadores()[0] || ''), prestTxt: '', obs: '' }, vol ? voltaDe(vol) : null); }
   else if (a === 'cb-nova-ok') cbNovaOk();
-  else if (a === 'cb-ck') { if (!f) return; f.sel[id] = !f.sel[id]; f.sujo = true; t.classList.toggle('on', f.sel[id]); t.setAttribute('aria-pressed', f.sel[id]); t.querySelector('.cb-box').innerHTML = f.sel[id] ? ic('ok') : ''; const n = $('#cb-n'); if (n) n.textContent = Object.keys(f.sel).filter(k => f.sel[k]).length + ' marcado(s)'; }
+  else if (a === 'cb-ck') { if (!f) return; f.sel[id] = !f.sel[id]; f.sujo = true; t.classList.toggle('on', f.sel[id]); t.setAttribute('aria-pressed', f.sel[id]); t.querySelector('.cb-box').innerHTML = f.sel[id] ? ic('ok') : ''; const n = $('#cb-n'); if (n) n.textContent = nPl(Object.keys(f.sel).filter(k => f.sel[k]).length, 'marcado', 'marcados'); }
   else if (a === 'cb-marca-venc') { if (!f) return; $$('#gv .cb-ck:not([disabled])').forEach(b => { const eq = cbEq(b.getAttribute('data-id')); if (eq && ['vencida', 'sem', 'avencer'].indexOf(eqCalSit(eq)) >= 0) f.sel[eq.id] = true; }); f.sujo = true; gvDesenha(true); }
   else if (a === 'cb-cot') { const c = cbDe(id); if (c && alSup()) lcAbrir({ k: 'cbcot', id: id, data: c.cotacaoEm || hojeISO(), ref: c.cotacaoRef || '', v: (c.itens || []).map(i => Number(i.valor) > 0 ? lcDin(i.valor) : '') }, vol ? voltaDe(vol) : null); }
   else if (a === 'cb-cot-ok') cbCotOk();
