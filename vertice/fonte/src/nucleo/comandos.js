@@ -24,6 +24,7 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
 const V6159 = 'v0.6.159'; /* 0.7.8a: Exibir (modos, Leitura, Foco, Várias Páginas, Lado a Lado, Régua, Linhas de Grade, Navegação) */
 const V6158 = 'v0.6.158'; /* 0.7.7e: Efeitos Artísticos, Gradiente e Efeitos de Forma */
 const V6157 = 'v0.6.157'; /* 0.7.7d: Modelos, Folha de Rosto, Números de Linha, Hifenização, estilos de tabela, caixas ligadas */
@@ -615,6 +616,27 @@ export const COMANDOS = [
   C('exibir.areaEscura', 'Área de trabalho escura (no tema escuro)', 'tema', { sin: ['fundo escuro', 'planilha escura', 'quadro escuro', 'área de trabalho', 'fundo branco'] }),
   C('exibir.mesa', 'Papel sobre a mesa (sombras e contorno)', 'relevo', { sin: ['sombra', 'contorno', 'moldura', 'borda', 'sombreamento', 'acabamento'] }),
   C('exibir.relevo', 'Relevo nas barras', 'relevo', { sin: ['sombra', 'efeito 3d', 'destaque'] }),
+  C('exibir.topicos', 'Estrutura de Tópicos', 'n:topicos', { sin: ['modo de tópicos', 'estrutura', 'esquema do documento', 'outline'], chega: V6160, mods: ['docx'] }),
+  C('topicos.titulo1', 'Promover para Título 1', 'n:topTitulo1', { sin: ['virar título 1'], chega: V6160, mods: ['docx'] }),
+  C('topicos.promover', 'Promover', 'n:topPromover', { sin: ['subir de nível', 'aumentar nível do título'], chega: V6160, mods: ['docx'] }),
+  C('topicos.rebaixar', 'Rebaixar', 'n:topRebaixar', { sin: ['descer de nível', 'diminuir nível do título'], chega: V6160, mods: ['docx'] }),
+  C('topicos.corpo', 'Rebaixar para Corpo de Texto', 'n:topCorpo', { sin: ['virar texto normal', 'corpo de texto'], chega: V6160, mods: ['docx'] }),
+  C('topicos.nivel', 'Nível do Tópico', 'n:nivelTopico', { sin: ['nível do título'], chega: V6160, mods: ['docx'] }),
+  C('topicos.subir', 'Mover para Cima', 'n:topSubir', { sin: ['subir parágrafo'], chega: V6160, mods: ['docx'] }),
+  C('topicos.descer', 'Mover para Baixo', 'n:topDescer', { sin: ['descer parágrafo'], chega: V6160, mods: ['docx'] }),
+  C('topicos.expandir', 'Expandir', 'n:topExpandir', { sin: ['abrir tópico', 'mostrar o que tem embaixo'], chega: V6160, mods: ['docx'] }),
+  C('topicos.recolher', 'Recolher', 'n:topRecolher', { sin: ['fechar tópico', 'esconder o que tem embaixo'], chega: V6160, mods: ['docx'] }),
+  C('topicos.mostrarNivel', 'Mostrar Nível', 'n:mostrarNivel', { sin: ['ver só os títulos'], chega: V6160, mods: ['docx'] }),
+  C('topicos.formatacao', 'Mostrar Formatação do Texto', 'n:topicos', { chega: V6160, mods: ['docx'] }),
+  C('topicos.primeiraLinha', 'Mostrar Somente a Primeira Linha', 'n:topicos', { chega: V6160, mods: ['docx'] }),
+  C('topicos.fechar', 'Fechar Modo de Estrutura de Tópicos', 'n:topFechar', { sin: ['sair da estrutura de tópicos'], chega: V6160, mods: ['docx'] }),
+  C('editar.localizacaoAvancada', 'Localização Avançada', 'n:localizarMais', { sin: ['procurar com opções', 'localizar com formato', 'curinga', 'caracteres especiais', 'localizar e substituir'], chega: V6160, mods: ['docx'] }),
+  C('editar.irPara', 'Ir para', 'n:irPara', { sin: ['ir para página', 'ir para linha', 'ir para indicador', 'ir para tabela', 'f5', 'ctrl g'], chega: V6160, mods: ['docx'] }),
+  C('editar.selecionarSemelhante', 'Selecionar Texto com Formatação Semelhante', 'n:selSemelhante', { sin: ['selecionar parecido', 'selecionar mesmo formato', 'formatação semelhante'], chega: V6160, mods: ['docx'] }),
+  C('editar.altX', 'Alternar Código Unicode (Alt+X)', 'n:unicode', { sin: ['alt x', 'código do caractere', 'unicode'], chega: V6160, mods: ['docx'] }),
+  C('editar.estender', 'Estender Seleção (F8)', 'n:estender', { sin: ['f8', 'modo de extensão', 'aumentar seleção'], chega: V6160, mods: ['docx'] }),
+  C('editar.encolher', 'Reduzir Seleção (Shift+F8)', 'n:estender', { sin: ['shift f8', 'diminuir seleção'], chega: V6160, mods: ['docx'] }),
+  C('editar.voltarEdicao', 'Voltar à Última Edição (Shift+F5)', 'n:irPara', { sin: ['shift f5', 'onde eu estava', 'última alteração'], chega: V6160, mods: ['docx'] }),
   C('exibir.leitura', 'Modo de Leitura', 'n:leitura', { sin: ['ler', 'só ler', 'leitura em tela cheia', 'modo leitura'], chega: V6159, mods: ['docx'] }),
   C('exibir.impressao', 'Layout de Impressão', 'n:impressao', { sin: ['ver as folhas', 'modo normal', 'layout de página'], chega: V6159, mods: ['docx'] }),
   C('exibir.web', 'Layout da Web', 'n:web', { sin: ['sem folhas', 'como site', 'página da internet'], chega: V6159, mods: ['docx'] }),

@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS, LOCALIZAR } from './protecaoLer.js'; /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -219,6 +219,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
     ...noUso(() => import('./comandosEstilos.js').then((m) => m.acoesEstilos({ ctx, pars, trechos, estado })), ESTILOS), /* v0.6.156 (0.7.7c): Estilos e a aba Design */
+    ...noUso(() => import('./comandosLocalizar.js').then((m) => m.acoesLocalizar({ ctx, pars, comando })), LOCALIZAR), /* v0.6.160 (0.7.8b): Localização Avançada, Ir Para, Selecionar Semelhante, Alt+X, F8 e Estrutura de Tópicos */
     ...noUso(() => import('./comandosModelos.js').then((m) => m.acoesModelos({ ctx, pars, fazer, comando })), MODELOS), /* v0.6.157 (0.7.7d): Folha de Rosto, Números de Linha, Hifenização, Direção do Texto, estilos de tabela e caixas ligadas */
     ...noUso(() => import('./comandosParagrafo.js').then((m) => m.acoesParagrafo({ ctx, pars, estado, fazer })), PARAGRAFO), /* v0.6.155 (0.7.7b): Bordas, Sombreamento, Tabulações, Classificar e Letra Capitular */
     ...noUso(() => import('./comandosFonte.js').then((m) => m.acoesFonte({ ctx, trechos, estado })), FONTE), /* v0.6.154 (0.7.7a): janela Fonte, efeitos, Colar Especial e Área de Transferência */
@@ -641,6 +642,8 @@ export function criarComandos(ctx) {
     return true;
   }
   function ligado(id) {
+    if (/^(topicos\.|valor\.(nivelTopico|mostrarNivel)$)/.test(id)) return ctx.topicosLigado ? ctx.topicosLigado(id) : (id === 'valor.mostrarNivel' ? 'todos' : false); /* v0.6.160 */
+    if (id === 'valor.ctxDoc') return ctx; /* v0.6.160: a janela da Localização Avançada lê os estilos e as partes */
     const e = estado();
     const pg = F.paginaAtual(sectDoCursor()); /* v0.6.139: a página da seção do cursor */
     switch (id) {
@@ -753,6 +756,7 @@ export function criarComandos(ctx) {
     'Shift-F3': () => (ctx.view.editable && fazer(Ed.mudarCaixa(st(), 'ciclo')), true),
     'Mod-l': () => ACOES['editar.localizar'](), 'Mod-f': () => ACOES['editar.localizar'](), 'Mod-u': () => (ctx.view.editable ? ACOES['editar.substituir']() : ACOES['editar.localizar']()),
     'Mod-*': mostrarMarcas,
+    'Alt-x': () => (comando('editar.altX'), true), F8: () => (comando('editar.estender'), true), 'Shift-F8': () => (comando('editar.encolher'), true), F5: () => (comando('editar.irPara'), true), 'Mod-g': () => (comando('editar.irPara'), true), 'Shift-F5': () => (ctx.aoAtalho && ctx.aoAtalho('editar.voltarEdicao'), true), 'Alt-Shift-ArrowLeft': em('topicos.promover'), 'Alt-Shift-ArrowRight': em('topicos.rebaixar'), 'Alt-Shift-=': () => (comando('topicos.expandir'), true), 'Alt-Shift-+': () => (comando('topicos.expandir'), true), 'Alt-Shift--': () => (comando('topicos.recolher'), true), /* v0.6.160 (0.7.8b) */
   };
   /* Enter num item vazio da lista e Backspace no começo do item: o item sai da lista (como no Word) */
   const sairDaLista = () => { const p = parAtual(); if (!p || !estado().lista || !noComeco()) return false; if (ctx.view.editable) pars(F.LISTA(null)); return true; };

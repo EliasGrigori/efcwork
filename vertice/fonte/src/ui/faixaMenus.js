@@ -151,8 +151,15 @@ export const MENUS_FAIXA = {
   rotulosGrafDoc: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
     itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
+  /* v0.6.160 (0.7.8b): Localizar (Localizar, Localização Avançada, Ir para), os níveis da Estrutura de Tópicos */
+  localizarDoc: { nome: 'Localizar', ic: 'localizar', direto: 'editar.localizar', seta: 'Mais opções de Localizar', dica: 'Localizar|Procura um texto; na setinha, a Localização Avançada (com opções, formato e caracteres especiais) e o Ir para.',
+    itens: ['editar.localizar', 'editar.localizacaoAvancada', 'editar.irPara'] },
+  nivelTopicosDoc: { nome: 'Nível do Tópico', curto: 'Nível', ic: 'n:nivelTopico', valor: 'valor.nivelTopico', dica: 'Nível do Tópico|Título 1 a 9 ou Corpo de Texto, para o parágrafo do cursor.',
+    itens: [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'topicos.nivel|' + n, v: String(n), nome: 'Nível ' + n })), { id: 'topicos.nivel|corpo', v: '10', nome: 'Corpo de Texto' }] },
+  mostrarNivelDoc: { nome: 'Mostrar Nível', ic: 'n:mostrarNivel', valor: 'valor.mostrarNivel', dica: 'Mostrar Nível|Mostra só os Títulos até o nível escolhido.',
+    itens: [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'topicos.mostrarNivel|' + n, v: String(n), nome: 'Nível ' + n })), { id: 'topicos.mostrarNivel|todos', v: 'todos', nome: 'Todos os Níveis' }] },
   selecionarDoc: { nome: 'Selecionar', ic: 'n:selecionarObj', acende: 'editar.selecionarObjetos', marcaLigado: true, /* v0.6.143 (Grok 6): acende com o laço ligado, como no Word */ dica: 'Selecionar|Todo o texto, só as formas e imagens (Selecionar Objetos) ou o Painel de Seleção.',
-    itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo', ic: 'selecionarTudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] },
+    itens: [{ id: 'editar.selecionarTudo', nome: 'Selecionar Tudo', ic: 'selecionarTudo' }, { id: 'editar.selecionarObjetos', nome: 'Selecionar Objetos', ic: 'n:selecionarObj' }, { id: 'editar.selecionarSemelhante', nome: 'Selecionar Texto com Formatação Semelhante', ic: 'n:selSemelhante' }, { id: 'objetos.painel', nome: 'Painel de Seleção…', ic: 'n:painelSel' }] }, /* v0.6.160: Formatação Semelhante */
   alinharObjDoc: { nome: 'Alinhar', ic: 'n:alinharObj', valor: 'valor.refAlinhar', dica: 'Alinhar|Alinha a forma ou imagem na página ou na margem; com várias escolhidas (Ctrl + clique), umas com as outras.',
     itens: [...[['esq', 'Alinhar à Esquerda'], ['centro', 'Centralizar'], ['dir', 'Alinhar à Direita'], ['topo', 'Alinhar Parte Superior'], ['meio', 'Alinhar ao Meio'], ['base', 'Alinhar Parte Inferior']].map(([k, n]) => ({ id: 'objetos.alinhar|' + k, nome: n })),
       '-', { id: 'objetos.alinhar|distH', nome: 'Distribuir Horizontalmente' }, { id: 'objetos.alinhar|distV', nome: 'Distribuir Verticalmente' },

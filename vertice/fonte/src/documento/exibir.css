@@ -125,3 +125,44 @@
 .dc-leitura .dc-lt-seta:hover:not(:disabled) { opacity: 1; background: rgba(128,128,128,.14); }
 .dc-lt-rodape { flex: none; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: .7; }
 @media (max-width: 700px) { .dc-lt-colunas { inset: 16px 44px; column-gap: 32px; } .dc-leitura.larg-padrao .dc-lt-colunas, .dc-leitura.larg-larga .dc-lt-colunas { column-width: 100vw; } }
+
+/* ---- v0.6.160 (0.7.8b): Estrutura de Tópicos ---- */
+.dc-area.modo-topicos { background: #fff; }
+.dc-area.modo-topicos .dc-folha { box-shadow: none; background: transparent !important; }
+.dc-area.modo-topicos .dc-folha > * { display: none !important; }
+.dc-area.modo-topicos .dc-texto .dc-vao { display: none !important; }
+.dc-texto.dc-topicos .dc-top { position: relative; margin-left: 0 !important; text-indent: 0 !important; }
+.dc-texto.dc-topicos .dc-top::before { content: ''; display: inline-block; box-sizing: border-box; width: 11px; height: 11px; margin: 0 7px 0 -18px; vertical-align: middle; border-radius: 50%; border: 1.5px solid #5a5a5a; background: #fff; }
+.dc-texto.dc-topicos .dc-top.tem::before { background: linear-gradient(#5a5a5a, #5a5a5a) center / 5px 1.5px no-repeat, linear-gradient(#5a5a5a, #5a5a5a) center / 1.5px 5px no-repeat, #fff; }
+.dc-texto.dc-topicos .dc-top:not(.tem):not(.dc-top-corpo)::before { background: linear-gradient(#5a5a5a, #5a5a5a) center / 5px 1.5px no-repeat, #fff; }
+.dc-texto.dc-topicos .dc-top-corpo::before { width: 6px; height: 6px; margin-left: -14px; margin-right: 8px; border-width: 1px; }
+.dc-texto.dc-topicos .dc-top-n1 { padding-left: 22px !important; } .dc-texto.dc-topicos .dc-top-n2 { padding-left: 46px !important; } .dc-texto.dc-topicos .dc-top-n3 { padding-left: 70px !important; }
+.dc-texto.dc-topicos .dc-top-n4 { padding-left: 94px !important; } .dc-texto.dc-topicos .dc-top-n5 { padding-left: 118px !important; } .dc-texto.dc-topicos .dc-top-n6 { padding-left: 142px !important; }
+.dc-texto.dc-topicos .dc-top-n7 { padding-left: 166px !important; } .dc-texto.dc-topicos .dc-top-n8 { padding-left: 190px !important; } .dc-texto.dc-topicos .dc-top-n9 { padding-left: 214px !important; }
+.dc-texto.dc-topicos .dc-top-corpo { padding-left: 22px !important; }
+.dc-texto.dc-topicos .dc-top-corpo.pai-n1 { padding-left: 46px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n2 { padding-left: 70px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n3 { padding-left: 94px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n4 { padding-left: 118px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n5 { padding-left: 142px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n6 { padding-left: 166px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n7 { padding-left: 190px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n8 { padding-left: 214px !important; } .dc-texto.dc-topicos .dc-top-corpo.pai-n9 { padding-left: 238px !important; }
+.dc-texto.dc-topicos .dc-top.recolhido { text-decoration: underline wavy #9a9a9a; text-underline-offset: 4px; }
+.dc-texto.dc-topicos .dc-top-oculto { display: none !important; }
+.dc-texto.dc-topicos.so-primeira .dc-top-corpo { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.dc-texto.dc-topicos.so-primeira .dc-top-corpo.dc-top-oculto { display: none !important; }
+.dc-texto.dc-topicos.sem-formato .dc-top, .dc-texto.dc-topicos.sem-formato .dc-top * { font-family: Calibri, Carlito, sans-serif !important; font-size: 11pt !important; color: #1b1b1b !important; font-weight: 400 !important; font-style: normal !important; }
+.dc-texto.dc-topicos.sem-formato .dc-top:not(.dc-top-corpo), .dc-texto.dc-topicos.sem-formato .dc-top:not(.dc-top-corpo) * { font-weight: 700 !important; }
+
+/* ---- v0.6.160: Selecionar Texto com Formatação Semelhante (vários trechos) ---- */
+.dc-texto.dc-com-semelhante ::selection { background: transparent; }
+.dc-texto .dc-sel-sem { background: rgba(80, 130, 210, .32); border-radius: 1px; }
+
+/* ---- v0.6.160: Localizar e Substituir (Localização Avançada e Ir Para) ---- */
+.dc-jan-la { width: min(600px, calc(100vw - 24px)); }
+.dc-jan .dc-la-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.dc-jan .dc-la-rel { position: relative; }
+.dc-jan .dc-la-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 5; min-width: 220px; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; border-radius: var(--r-card, 10px); background: var(--surface); border: 1px solid var(--border-light); box-shadow: var(--sh-2); }
+.dc-jan .dc-la-menu button { text-align: left; padding: 6px 10px; border-radius: var(--r-chip, 6px); font-size: 13px; white-space: nowrap; }
+.dc-jan .dc-la-menu button:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.dc-jan .dc-la-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 6px; }
+.dc-jan .dc-la-sentido select { max-width: 160px; }
+.dc-jan .dc-la-ir { display: grid; grid-template-columns: 200px 1fr; gap: 12px; margin-top: 8px; }
+.dc-jan .dc-la-ir select[size] { height: auto; padding: 4px; }
+.dc-jan .dc-la-msg { margin: 10px 0 0; padding: 8px 10px; border-radius: var(--r-ctl, 8px); background: color-mix(in srgb, var(--primary) 9%, transparent); font-size: 12.5px; }
+@media (max-width: 560px) { .dc-jan .dc-la-ops, .dc-jan .dc-la-ir { grid-template-columns: 1fr; } }
+

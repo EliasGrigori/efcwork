@@ -68,13 +68,14 @@ const PainelNavegacao = lazy(() => import('./navegacaoDoc.jsx').then((m) => ({ d
 const CHAVE_EXIBIR = 'vertice-exibir-doc';
 const lerExibir = () => { try { const o = JSON.parse(localStorage.getItem(CHAVE_EXIBIR) || '{}'); return { regua: !!o.regua, nav: !!o.nav }; } catch { return { regua: false, nav: false }; } };
 const guardarExibir = (o) => { try { localStorage.setItem(CHAVE_EXIBIR, JSON.stringify({ regua: !!o.regua, nav: !!o.nav })); } catch { /* sem espaço */ } };
-const EXIBIR_IDS = new Set(['exibir.leitura', 'exibir.impressao', 'exibir.web', 'exibir.rascunho', 'exibir.foco', 'exibir.vertical', 'exibir.ladoALado', 'exibir.variasPaginas', 'exibir.regua', 'exibir.grade', 'exibir.navegacao']);
+const EXIBIR_IDS = new Set(['exibir.topicos', 'exibir.leitura', 'exibir.impressao', 'exibir.web', 'exibir.rascunho', 'exibir.foco', 'exibir.vertical', 'exibir.ladoALado', 'exibir.variasPaginas', 'exibir.regua', 'exibir.grade', 'exibir.navegacao']);
 function acaoExibir(id, o) {
   switch (id) {
     case 'exibir.leitura': return { leitura: true };
     case 'exibir.impressao': return { modo: 'impressao', vista: null };
     case 'exibir.web': return { modo: 'web', vista: null };
     case 'exibir.rascunho': return { modo: 'rascunho', vista: null };
+    case 'exibir.topicos': return { modo: 'topicos', vista: null }; /* v0.6.160 */
     case 'exibir.foco': return { foco: !o.foco };
     case 'exibir.vertical': return { vista: null };
     case 'exibir.ladoALado': return { vista: o.vista === 'lado' ? null : 'lado', modo: 'impressao' };
@@ -86,7 +87,7 @@ function acaoExibir(id, o) {
   }
 }
 function exibirLigado(id, o) {
-  return { 'exibir.leitura': o.leitura, 'exibir.impressao': o.modo === 'impressao', 'exibir.web': o.modo === 'web', 'exibir.rascunho': o.modo === 'rascunho', 'exibir.foco': o.foco, 'exibir.vertical': o.vista !== 'lado', 'exibir.ladoALado': o.vista === 'lado', 'exibir.variasPaginas': o.vista === 'varias', 'exibir.regua': !!o.regua, 'exibir.grade': o.grade, 'exibir.navegacao': !!o.nav }[id] || false;
+  return { 'exibir.leitura': o.leitura, 'exibir.impressao': o.modo === 'impressao', 'exibir.web': o.modo === 'web', 'exibir.rascunho': o.modo === 'rascunho', 'exibir.topicos': o.modo === 'topicos', 'exibir.foco': o.foco, 'exibir.vertical': o.vista !== 'lado', 'exibir.ladoALado': o.vista === 'lado', 'exibir.variasPaginas': o.vista === 'varias', 'exibir.regua': !!o.regua, 'exibir.grade': o.grade, 'exibir.navegacao': !!o.nav }[id] || false;
 }
 /** Foco: some com a faixa, o menu e a barra de status; Esc ou o botão volta */
 function FocoDoc({ aoSair }) {
@@ -94,6 +95,7 @@ function FocoDoc({ aoSair }) {
   usarEsc(aoSair, true);
   return <button type="button" className="dc-foco-sair" data-foco-sair onClick={aoSair} title="Sair do Foco (Esc)"><Icone n="x" />Sair do Foco</button>;
 }
+const JanelaLocalizarAvancado = lazy(() => import('./janelaLocalizar.jsx').then((m) => ({ default: m.JanelaLocalizarAvancado }))); /* v0.6.160 (0.7.8b) */
 const janelasMod = () => import('./janelasModelos.jsx'); /* v0.6.157 (0.7.7d): Modelos, Números de Linha, Hifenização e Estilo de Tabela */
 const JanelaModelos = lazy(() => janelasMod().then((m) => ({ default: m.JanelaModelos })));
 const JanelaSalvarModelo = lazy(() => janelasMod().then((m) => ({ default: m.JanelaSalvarModelo })));
@@ -191,6 +193,15 @@ export function Documento({ arquivo, cx }) {
   const mudarEx = (m) => setEx((o) => { const n = { ...o, ...(typeof m === 'function' ? m(o) : m) }; guardarExibir(n); return n; });
   const [pagAtual, setPagAtual] = useState(1), [tique, setTique] = useState(0);
   useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), exibir: JSON.stringify(ex) })); }, [ex]); /* a faixa acende o modo de agora */
+  /* v0.6.160 (0.7.8b): Estrutura de Tópicos: liga os níveis no editor e mostra a aba Estrutura de Tópicos */
+  const topicosAntes = useRef(false);
+  useEffect(() => {
+    const e = edRef.current, on = ex.modo === 'topicos';
+    if (e && on !== topicosAntes.current) { e.comando(on ? 'topicos.ligar' : 'topicos.desligar'); topicosAntes.current = on; }
+    if (cxRef.current.setContexto) cxRef.current.setContexto((c) => ({ ...(c || {}), topicosDoc: on }));
+  }, [ex.modo, ed]);
+  /* v0.6.160: Shift+F5 volta aos últimos lugares em que se mexeu (os três últimos, como o Word) */
+  const lugaresEdicao = useRef([]), voltaK = useRef(0);
   const rolagemAntes = useRef(null);
   useEffect(() => { const a = area.current; if (!a) return; if (ex.vista) { if (rolagemAntes.current == null) rolagemAntes.current = a.scrollTop; a.scrollTop = 0; } else if (rolagemAntes.current != null) { a.scrollTop = rolagemAntes.current; rolagemAntes.current = null; } }, [ex.vista]); /* Várias Páginas e Lado a Lado ficam no alto da área */
   const area = useRef(null);
@@ -212,6 +223,7 @@ export function Documento({ arquivo, cx }) {
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => {
+          try { const h = edRef.current && edRef.current.view.state.selection.head, l = lugaresEdicao.current; if (h != null && !(l.length && Math.abs(l[0] - h) < 25)) { l.unshift(h); l.length = Math.min(l.length, 4); } voltaK.current = 0; } catch { /* sem editor */ } /* v0.6.160: Shift+F5 */
           /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */
           const cc = conteudoRef.current, vs = !versaoFeita.current && precisaAuto(cc.versoes) ? comVersao(cc.versoes, novaVersao({ corpo: ultimo.current, partes: ultimasPartes.current }, { por: (cxRef.current.eu && cxRef.current.eu().nome) || '', auto: true })) : null;
           versaoFeita.current = true;
@@ -219,7 +231,7 @@ export function Documento({ arquivo, cx }) {
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', imagemDoc: !!info.imagem && !info.forma && !info.grafico, formaDoc: !!info.forma, graficoDoc: !!info.grafico, desenvolvedor: lerDev() }); }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -293,6 +305,7 @@ export function Documento({ arquivo, cx }) {
         if (id === 'exibir.desenvolvedor') { try { localStorage.setItem('efcdocs-desenvolvedor', lerDev() ? '0' : '1'); } catch { /* sem guardar */ } if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; } /* v0.6.140: a aba Desenvolvedor, ligada uma vez (fica neste aparelho) */
         if (/^exibir\.(zoom|umaPagina|larguraPagina|ampliar|reduzir)/.test(id) && exRef.current.vista === 'varias') mudarEx({ vista: null }); /* v0.6.159: o zoom de uma folha sai do Várias Páginas */
         if (EXIBIR_IDS.has(id)) { mudarEx((o) => acaoExibir(id, o)); return true; } /* v0.6.159 (0.7.8a) */
+        if (id === 'editar.voltarEdicao') { const l = lugaresEdicao.current, e = edRef.current; if (!e || !l.length) { cxRef.current.avisar('Ainda não há onde voltar: o Shift+F5 volta aos últimos lugares em que você mexeu.', { ic: 'info' }); return true; } const p = Math.min(l[voltaK.current % l.length], e.view.state.doc.content.size); voltaK.current++; import('./vistasDoc.jsx').then((m) => m.irParaPosicao(e, p)); return true; } /* v0.6.160 */
         if (id === 'exibir.zoom100') { setZoom(100); return true; }
         if (id === 'exibir.umaPagina') { setZoom('pagina'); return true; }
         if (id === 'exibir.ampliar' || id === 'exibir.reduzir') { const atual = Math.round(escalaRef.current * 100); setZoom(id === 'exibir.ampliar' ? (ZOOMS.find((z) => z > atual) || 500) : ([...ZOOMS].reverse().find((z) => z < atual) || 10)); return true; }
@@ -355,14 +368,14 @@ export function Documento({ arquivo, cx }) {
     return { k, tipo: dentro < fg.topo ? 'header' : dentro > fg.pag.altura - fg.base ? 'footer' : null };
   };
   const cabecalhoNoClique = (ev) => {
-    if (!ed || !podeEditar || ev.button !== 0 || ev.target.closest('.dc-cr-edicao')) return;
+    if (!ed || !podeEditar || ev.button !== 0 || ev.target.closest('.dc-cr-edicao') || exRef.current.modo !== 'impressao') return; /* v0.6.160: na Web, no Rascunho e nos Tópicos não há cabeçalho na tela */
     const z = zonaDoCabecalho(ev, ev.currentTarget);
     if (!z || !z.tipo) return;
     ev.preventDefault(); ev.stopPropagation();
     if (ev.detail >= 2) { abriuCab.current = Date.now(); ed.editarCabecalho(z.tipo, z.k); }
   };
   const cabecalhoNoDuploClique = (ev) => {
-    if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao') || Date.now() - abriuCab.current < 800) return; /* v0.6.129: o duplo clique que acabou de abrir (a tela pode ter rolado até o cabeçalho) não fecha */
+    if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao') || Date.now() - abriuCab.current < 800 || exRef.current.modo !== 'impressao') return; /* v0.6.129: o duplo clique que acabou de abrir (a tela pode ter rolado até o cabeçalho) não fecha */
     const z = zonaDoCabecalho(ev, ev.currentTarget);
     if (!z) return;
     if (z.tipo && ed.editandoCabecalho() !== z.tipo) ed.editarCabecalho(z.tipo, z.k); /* toque duplo no celular */
@@ -459,6 +472,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'campo' && <Suspense fallback={null}><JanelaCampo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('campo.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'formula' && <Suspense fallback={null}><JanelaFormula key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('formula.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'entrada' && <Suspense fallback={null}><JanelaEntrada key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('entrada.marcar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'localizarAvancado' && <Suspense fallback={null}><JanelaLocalizarAvancado key={janela.k} ed={ed} dados={janela.dados} area={area.current} pagina={pagAtual} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'modelos' && <Suspense fallback={null}><JanelaModelos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoCriar={(o) => { setJanela(null); criarDoModelo(o); }} /></Suspense>}
     {ed && janela && janela.tipo === 'salvarModelo' && <Suspense fallback={null}><JanelaSalvarModelo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(nome) => { setJanela(null); import('./modelosDoc.js').then((M) => { const erro = M.guardarModelo(nome, { partes: ed.partes(), corpo: ed.corpo() }); cx.avisar(erro || `Modelo "${nome}" guardado neste aparelho. Use Arquivo › Novo a partir de Modelo.`, { ic: erro ? 'aviso' : 'check' }); }); }} /></Suspense>}
     {ed && janela && janela.tipo === 'numerosLinha' && <Suspense fallback={null}><JanelaNumerosLinha key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('pagina.aplicarNumerosLinha|' + JSON.stringify(v)); }} /></Suspense>}

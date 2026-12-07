@@ -37,23 +37,57 @@ export function acharTodos(doc, q, { caso = false, palavra = false } = {}) {
 export const buscaPlugin = new Plugin({
   key: chaveBusca,
   state: {
-    init: () => ({ q: '', caso: false, palavra: false, achados: [], atual: -1 }),
+    init: () => ({ q: '', caso: false, palavra: false, achados: [], atual: -1, fixos: false, topicos: null }),
     apply(tr, v) {
       const meta = tr.getMeta(chaveBusca);
       let s = meta ? { ...v, ...meta } : v;
-      if (meta || (tr.docChanged && s.q)) s = { ...s, achados: acharTodos(tr.doc, s.q, s) };
+      /* v0.6.160: a Localização Avançada e o Selecionar Semelhante mandam os achados prontos (fixos): só acompanham as mudanças */
+      if (meta && meta.achados) s = { ...s, fixos: true };
+      else if (meta && 'q' in meta) s = { ...s, fixos: false };
+      if (s.fixos) { if (tr.docChanged && !(meta && meta.achados)) s = { ...s, achados: s.achados.map((a) => ({ de: tr.mapping.map(a.de, 1), ate: tr.mapping.map(a.ate, -1) })).filter((a) => a.ate > a.de) }; }
+      else if (meta || (tr.docChanged && s.q)) s = { ...s, achados: acharTodos(tr.doc, s.q, s) };
       if (s.atual >= s.achados.length) s = { ...s, atual: s.achados.length ? 0 : -1 };
+      if (s.estilo === 'selecao' && !(meta && meta.estilo) && tr.selection.ranges.length < 2) s = { ...s, estilo: '', achados: [], fixos: false, q: '' }; /* a seleção de vários trechos acabou */
+      if (s.topicos && tr.docChanged && s.topicos.recolhidos.length) s = { ...s, topicos: { ...s.topicos, recolhidos: s.topicos.recolhidos.map((p) => tr.mapping.map(p)) } };
       return s;
     },
   },
   props: {
     decorations(st) {
-      const s = chaveBusca.getState(st);
-      if (!s.q || !s.achados.length) return null;
-      return DecorationSet.create(st.doc, s.achados.map((a, i) => Decoration.inline(a.de, a.ate, { class: i === s.atual ? 'dc-achado dc-achado-atual' : 'dc-achado' })));
+      const s = chaveBusca.getState(st), decos = [];
+      if (s.achados.length && (s.q || s.fixos)) for (let i = 0; i < s.achados.length; i++) { const a = s.achados[i]; decos.push(Decoration.inline(a.de, a.ate, { class: s.estilo === 'selecao' ? 'dc-sel-sem' : i === s.atual ? 'dc-achado dc-achado-atual' : 'dc-achado' })); }
+      if (s.topicos) decos.push(...decosTopicos(st.doc, s.topicos));
+      return decos.length ? DecorationSet.create(st.doc, decos) : null;
     },
+    attributes(st) { const s = chaveBusca.getState(st); return s.estilo === 'selecao' ? { class: 'dc-com-semelhante' } : s.topicos ? { class: 'dc-topicos' + (s.topicos.formatacao === false ? ' sem-formato' : '') + (s.topicos.primeira ? ' so-primeira' : '') } : null; },
   },
 });
+
+/* ---- v0.6.160 (0.7.8b): Estrutura de Tópicos: o nível de cada parágrafo (Título 1 a 9 ou Corpo de Texto), recolher e Mostrar Nível ---- */
+/** nível do parágrafo: 1 a 9 (Título) ou 10 (Corpo de Texto). nomes: Map id do estilo => nome */
+export function nivelTopico(pPr, nomes) {
+  const st = /<w:pStyle w:val="([^"]+)"/.exec(pPr || ''), m = st && /^heading (\d)$/i.exec(nomes.get(st[1]) || '');
+  if (m) return Number(m[1]);
+  const o = /<w:outlineLvl w:val="(\d)"/.exec(pPr || '');
+  return o && Number(o[1]) < 9 ? Number(o[1]) + 1 : 10;
+}
+function decosTopicos(doc, t) {
+  const nomes = t.nomes instanceof Map ? t.nomes : new Map(t.nomes || []), lista = [];
+  doc.forEach((n, pos) => { if (n.type.name === 'paragrafo') lista.push({ n, pos, nivel: nivelTopico(n.attrs.pPr, nomes) }); else lista.push({ n, pos, nivel: 10, outro: true }); });
+  const rec = new Set(t.recolhidos), out = [];
+  let escondeAte = 0; /* nível do Título recolhido que está escondendo os de baixo (0 = nenhum) */
+  let pai = 0; /* o nível do último Título (o Corpo de Texto fica recuado embaixo dele) */
+  lista.forEach((x, i) => {
+    if (escondeAte && x.nivel <= escondeAte) escondeAte = 0;
+    const oculto = !!escondeAte || x.nivel > (t.mostrar || 10);
+    const temFilhos = x.nivel < 10 && lista[i + 1] && lista[i + 1].nivel > x.nivel;
+    if (x.nivel < 10) pai = x.nivel;
+    const cls = `dc-top dc-top-${x.nivel < 10 ? 'n' + x.nivel : 'corpo' + (pai ? ' pai-n' + pai : '')}${temFilhos ? ' tem' : ''}${rec.has(x.pos) && temFilhos ? ' recolhido' : ''}${oculto ? ' dc-top-oculto' : ''}`;
+    out.push(Decoration.node(x.pos, x.pos + x.n.nodeSize, { class: cls, 'data-top': String(x.nivel) }));
+    if (!escondeAte && rec.has(x.pos) && temFilhos) escondeAte = x.nivel;
+  });
+  return out;
+}
 
 /** liga a busca às ações: devolve { procurar, proxima, anterior, substituir, substituirTudo, fechar, estado } */
 export function criarBusca(getView) {

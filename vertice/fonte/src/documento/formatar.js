@@ -16,20 +16,21 @@ const TAB = 708; /* parada de tabulação padrão (1,25 cm): o Aumentar recuo an
 
 /* ---------- leitura ---------- */
 const marcaDe = (marks) => marks.find((m) => m.type.name === 'formato');
-const rPrDe = (marks) => { const m = marcaDe(marks); return m ? m.attrs.rPr : ''; };
-const base = (E, p) => E.paragrafo(p.attrs.pPr, { semNumero: true });
+export const rPrDe = (marks) => { const m = marcaDe(marks); return m ? m.attrs.rPr : ''; };
+export const base = (E, p) => E.paragrafo(p.attrs.pPr, { semNumero: true });
 
 /** os parágrafos da seleção: [{ node, pos }] */
 export function paragrafosDa(state) {
-  const { from, to } = state.selection, out = [];
-  state.doc.nodesBetween(from, to, (n, pos) => { if (n.type.name === 'paragrafo') { out.push({ node: n, pos }); return false; } return CAIXAS.has(n.type.name); }); /* v0.6.113: e os das células */
-  return out;
+  const out = [], vistos = new Set();
+  for (const r of state.selection.ranges) /* v0.6.160: a seleção de vários trechos (Selecionar Texto com Formatação Semelhante) */
+    state.doc.nodesBetween(r.$from.pos, r.$to.pos, (n, pos) => { if (n.type.name === 'paragrafo') { if (!vistos.has(pos)) { vistos.add(pos); out.push({ node: n, pos }); } return false; } return CAIXAS.has(n.type.name); }); /* v0.6.113: e os das células */
+  return out.sort((a, b) => a.pos - b.pos);
 }
 
 /** os pedaços de texto da seleção, com o parágrafo de cada um: [{ de, ate, node, par }] */
 function trechosDa(state) {
-  const { from, to } = state.selection, out = [];
-  state.doc.nodesBetween(from, to, (n, pos, pai) => { if (n.isText) out.push({ de: Math.max(from, pos), ate: Math.min(to, pos + n.nodeSize), node: n, par: pai }); return true; });
+  const out = [];
+  for (const { $from, $to } of state.selection.ranges) { const from = $from.pos, to = $to.pos; state.doc.nodesBetween(from, to, (n, pos, pai) => { if (n.isText) out.push({ de: Math.max(from, pos), ate: Math.min(to, pos + n.nodeSize), node: n, par: pai }); return true; }); } /* v0.6.160: vários trechos */
   return out;
 }
 

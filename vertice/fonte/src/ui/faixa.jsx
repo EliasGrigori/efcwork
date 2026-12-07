@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -110,7 +110,7 @@ const FAIXAS = {
         [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], ['menu', 'niveisDoc'], '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'formatar.classificarTexto', 'exibir.marcas'], /* v0.6.155: Classificar */
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc'], '|', ['menu', 'sombreamentoParDoc'], ['menu', 'bordasParDoc']]]]], janela: 'formatar.paragrafo' }, /* v0.6.155: Sombreamento e Bordas, como no Word */
       { nome: 'Estilos', itens: [['gm', 'estilosDoc']], janela: 'estilos.painel' }, /* v0.6.156: a setinha abre o painel de Estilos, como no Word */
-      { nome: 'Edição', itens: [['col', ['editar.localizar', 'editar.substituir', ['menu', 'selecionarDoc']]]] }, { nome: 'Editor', itens: [['g', 'revisao.editor']] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção); v0.6.146: Editor, como no Word 365 */
+      { nome: 'Edição', itens: [['col', [['menu', 'localizarDoc'], 'editar.substituir', ['menu', 'selecionarDoc']]]] }, { nome: 'Editor', itens: [['g', 'revisao.editor']] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção); v0.6.146: Editor, como no Word 365 */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['gm', 'folhaRostoDoc'], ['col', ['inserir.paginaBranco', 'pagina.quebra']]] }, /* v0.6.157: Folha de Rosto */
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc'], ['col', ['inserir.icone', 'inserir.grafico']]] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas; v0.6.136: Ícones e Gráfico */
@@ -122,7 +122,7 @@ const FAIXAS = {
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     ABA_REFERENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
       /* v0.6.159 (0.7.8a): os grupos do Exibir do Word: Modos de Exibição, Imersivo, Movimento de Página, Mostrar e Zoom (com Várias Páginas) */
-      { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.rascunho']]] },
+      { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, /* v0.6.160: Estrutura de Tópicos */
       { nome: 'Imersivo', itens: [['g', 'exibir.foco']] },
       { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
       { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['g', 'exibir.desenvolvedor']] }, /* v0.6.140: liga a aba Desenvolvedor */
@@ -203,7 +203,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(FAIXAS[mod] || []), ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : [])]; /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
+  const base = [...(mod === 'docx' && ctx.topicosDoc ? [ABA_TOPICOS_DOC] : []), ...(FAIXAS[mod] || []), ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : [])]; /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({
@@ -722,7 +722,7 @@ export function Topo({ titulo, trilha, ficha, salvo, prefs, cx, cel, aba, setAba
     else if (abaAtual.current === 'grafico') setAba(temPainel ? 'painel' : antesDoGrafico.current || 'inicio');
   }, [temGrafico]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.19: a aba "Design da Tabela" não abre sozinha; ao sair da tabela com ela aberta, volta para a Página Inicial */
-  useEffect(() => { if (!temTabela && abaAtual.current === 'tabela') setAba(temPainel ? 'painel' : 'inicio'); }, [temTabela]); const editaCab = !!(cx.contexto && cx.contexto.cabecalhoDoc); useEffect(() => { if (editaCab) setAba('cabecalhoRodape'); else if (abaAtual.current === 'cabecalhoRodape') setAba('inicio'); }, [editaCab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!temTabela && abaAtual.current === 'tabela') setAba(temPainel ? 'painel' : 'inicio'); }, [temTabela]); const emTopicos = !!(cx.contexto && cx.contexto.topicosDoc); useEffect(() => { if (emTopicos) setAba('topicos'); else if (abaAtual.current === 'topicos') setAba('exibir'); }, [emTopicos]); /* v0.6.160: a aba Estrutura de Tópicos abre junto com o modo */ const editaCab = !!(cx.contexto && cx.contexto.cabecalhoDoc); useEffect(() => { if (editaCab) setAba('cabecalhoRodape'); else if (abaAtual.current === 'cabecalhoRodape') setAba('inicio'); }, [editaCab]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.7: na aba Painel a faixa abre a aba "Painel"; ao sair dela volta para a anterior */
   const antesDoPainel = useRef('inicio');
   useEffect(() => {

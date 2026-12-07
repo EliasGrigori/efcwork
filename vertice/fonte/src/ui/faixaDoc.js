@@ -36,6 +36,14 @@ export const ABA_DESIGN_TABELA_DOC = {
 };
 
 /* v0.6.126 (0.7.2a): aba que aparece enquanto o cabeçalho ou o rodapé está aberto, como a "Cabeçalho e Rodapé" do Word */
+/* v0.6.160 (0.7.8b): aba Estrutura de Tópicos (aparece no modo de Estrutura de Tópicos, antes da Página Inicial, como no Word) */
+export const ABA_TOPICOS_DOC = {
+  id: 'topicos', nome: 'Estrutura de Tópicos', contextual: true, grupos: [
+    { nome: 'Ferramentas de Estrutura de Tópicos', itens: [['col', ['topicos.titulo1', 'topicos.promover', 'topicos.rebaixar']], ['col', ['topicos.corpo', ['menu', 'nivelTopicosDoc'], 'topicos.subir']], ['col', ['topicos.descer', 'topicos.expandir', 'topicos.recolher']],
+      ['col', [['menu', 'mostrarNivelDoc'], ['r', 'topicos.formatacao', 'Mostrar Formatação do Texto'], ['r', 'topicos.primeiraLinha', 'Mostrar Somente a Primeira Linha']]]] },
+    { nome: 'Fechar', itens: [['g', 'topicos.fechar']] },
+  ],
+};
 export const ABA_CABECALHO_DOC = {
   id: 'cabecalhoRodape', nome: 'Cabeçalho e Rodapé', contextual: true, grupos: [
     { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] },

@@ -22,6 +22,13 @@ export function irParaPagina(ed, area, k) {
   ed.view.focus();
 }
 
+/** põe o cursor na posição p e rola até ela (Shift+F5 e Ir Para) */
+export function irParaPosicao(ed, p, ate) {
+  const d = ed.view.state.doc, a = Math.max(0, Math.min(p, d.content.size));
+  const sel = ate != null ? TextSelection.create(d, a, Math.min(ate, d.content.size)) : TextSelection.near(d.resolve(a));
+  ed.view.dispatch(ed.view.state.tr.setSelection(sel).scrollIntoView()); ed.view.focus();
+}
+
 /** as folhas do documento como na impressão (um elemento por folha, com largura e altura em pt) */
 function folhasProntas(ed) {
   const r = ed.folhasParaImprimir();
