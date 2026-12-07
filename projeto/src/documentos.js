@@ -52,21 +52,20 @@ TELAS.documentos = function (aba) {
   const docs = dcCom('doc', S.docs), cxs = dcCom('caixa', S.caixas);
   const at = docs.filter(d => !d.desativado), cat = cxs.filter(c => !c.desativado), cd = dcCont(at), cc = dcCont(cat);
   const nm = aba === 'caixas' ? 'Caixas d’água' : aba === 'historico' ? 'Histórico' : 'Documentos';
-  const meta = aba === 'caixas' ? ['<span>' + cat.length + ' caixas ativas' + (cxs.length > cat.length ? ' · ' + (cxs.length - cat.length) + ' desativadas' : '') + '</span>', cc.venc ? metaPl(cc.venc + (cc.venc === 1 ? ' vencida' : ' vencidas'), 'cr', 'alerta') : '']
+  /* v0.6.91 ITENS 841 e 842: as caixinhas de número saíram e os números vão para o ícone de informação, cada um na sua linha (antes "ativos · 1 desativados" saía junto) */
+  const nums = (c, caixa) => [c.venc ? metaPl(c.venc + ' ' + (caixa ? (c.venc === 1 ? 'vencida' : 'vencidas') : (c.venc === 1 ? 'vencido' : 'vencidos')), 'cr', 'alerta') : '<span>0 ' + (caixa ? 'vencidas' : 'vencidos') + '</span>',
+    c.aten ? metaPl(c.aten + ' ' + (c.aten === 1 ? 'vence' : 'vencem') + ' em ' + DC_ATENCAO + ' dias', 'wa') : '<span>0 vencem em ' + DC_ATENCAO + ' dias</span>', '<span>' + c.sem + ' sem data</span>', '<span>' + c.ok + ' em dia</span>'];
+  const meta = aba === 'caixas' ? ['<span>' + nPl(cat.length, 'caixa ativa', 'caixas ativas') + '</span>', cxs.length > cat.length ? '<span>' + nPl(cxs.length - cat.length, 'desativada', 'desativadas') + '</span>' : ''].concat(nums(cc, true))
     : aba === 'historico' ? ['<span>' + S.lanc.length + ' lançamentos</span>', S.lanc.some(l => l.alterado) ? metaPl((n => n + (n === 1 ? ' corrigido' : ' corrigidos'))(S.lanc.filter(l => l.alterado).length), 'wa') : '']
-    : ['<span>' + at.length + ' ativos' + (docs.length > at.length ? ' · ' + (docs.length - at.length) + ' desativados' : '') + '</span>', cd.venc ? metaPl(cd.venc + (cd.venc === 1 ? ' vencido' : ' vencidos'), 'cr', 'alerta') : ''];
+    : ['<span>' + nPl(at.length, 'ativo', 'ativos') + '</span>', docs.length > at.length ? '<span>' + nPl(docs.length - at.length, 'desativado', 'desativados') + '</span>' : ''].concat(nums(cd, false));
   const acoes = !dcPodeCad() || aba === 'historico' ? '' : '<button type="button" class="bt pr" data-act="dc-novo" data-t="' + (aba === 'caixas' ? 'caixa' : 'doc') + '">' + ic('mais') + (aba === 'caixas' ? 'Nova caixa' : 'Novo documento') + '</button>';
   let h = cabecalho({ titulo: nm, abaNome: nm, meta: meta.filter(Boolean), acoes: acoes });
   if (!S.docs.length && !S.caixas.length && aba !== 'historico') return h + '<section class="pn"><div class="vazio">' + ic('doc') + '<b>Nenhum documento cadastrado.</b><span>O catálogo inicial é carregado pelo Principal no EFClaudian (Documentos › Catálogo).</span></div></section>';
   if (aba === 'historico') return h + dcHistorico();
   const caixa = aba === 'caixas';
-  h += dcKps(caixa ? cc : cd, caixa);
+  /* v0.6.91 ITEM 841: sem as caixinhas (dcKps); os números estão no ícone de informação */
   return h + (S.dcVista[aba] === 'cal' ? dcCalendario(aba, caixa ? cat : at) : caixa ? dcTabCaixas(cxs) : dcTabDocs(docs));
 };
-function dcKps(c, caixa) {
-  return '<div class="kps dc-kps"><div class="kp' + (c.venc ? ' cr' : '') + '"><b class="num">' + c.venc + '</b><span>' + (caixa ? 'Vencidas' : 'Vencidos') + '</span></div><div class="kp' + (c.aten ? ' wa' : '') + '"><b class="num">' + c.aten + '</b><span>Vencem em ' + DC_ATENCAO + ' dias</span></div>' +
-    '<div class="kp"><b class="num">' + c.sem + '</b><span>Sem data</span></div><div class="kp"><b class="num">' + c.ok + '</b><span>Em dia</span></div></div>';
-}
 /* Tabela | Calendário: fica no lugar da contagem (pedido de 09/11 18:25) */
 function dcVistaHTML(aba) {
   const v = S.dcVista[aba] === 'cal' ? 'cal' : 'tab', b = (k, t) => '<button type="button" role="tab" aria-selected="' + (v === k) + '" class="' + (v === k ? 'on' : '') + '" data-act="dc-vista" data-aba="' + aba + '" data-v="' + k + '">' + t + '</button>';
@@ -149,7 +148,7 @@ function dcAbreCaixa(id) {
   S._dcSel = id; gvAbrir(() => {
     const c = S.caixas.find(x => x.id === id); if (!c) return null;
     const s = dcSit('caixa', c), cad = dcPodeCad();
-    return { ico: 'doc', sub: 'Caixa d’água · ' + (c.tipo || ''), titulo: c.tag + ' · ' + (c.local || ''), pill: dcPillG(s.st, true),
+    return { ico: 'doc', sub: 'Caixa d’água' + (c.tipo ? ' · ' + c.tipo : ''), /* v0.6.91 ITEM 852: sem o "·" sobrando */ titulo: c.tag + ' · ' + (c.local || ''), pill: dcPillG(s.st, true),
       cabAcoes: cad ? '<button type="button" class="bt ic-so" data-act="dc-edita" data-t="caixa" data-id="' + esc(id) + '" title="Editar o cadastro" aria-label="Editar o cadastro">' + ic('lapis') + '</button>' : '',
       lixeira: cad && !c.desativado ? { act: 'dc-desativa', id: id, titulo: 'Desativar caixa' } : null,
       corpo: gvCampos([['Água', c.tipo || '—'], ['Local', c.local || '—'], ['Limpeza', dcPer(c.periodo) || '—'], ['Última limpeza', s.ult ? fmtD(s.ult) : '—'], ['Próxima', s.prox ? fmtD(s.prox) + ' · ' + dcPrazo(s) : '—']]) +
@@ -194,7 +193,7 @@ LC_FORM.dcLanc = f => {
   const it = dcAlvo(f.t, f.id); if (!it) return null;
   const doc = f.t === 'doc', s = dcSit(f.t, it), agora = new Date();
   let c = lcMsg() + lcAv((doc ? 'Último no app: <b>' + esc(s.ult ? fmtD(s.ult) : '—') + '</b> · ' : 'Última limpeza: <b>' + esc(s.ult ? fmtD(s.ult) : '—') + '</b> · ') + esc(dcPer(it.periodo)) + (s.prox ? ' · ' + esc(dcPrazo(s)) : ''));
-  c += '<div class="fm-g">' + lcBl(doc ? 'Data do último preenchimento' : 'Data da limpeza', lcData('data', f.data)) + (doc ? lcBl('Quem entregou', lcIn('quem', f.quem, ' list="dc-quem" placeholder="nome de quem trouxe o documento"') + dcDl('dc-quem', dcQuemLista())) : '') + '</div>';
+  c += '<div class="fm-g">' + lcBl(doc ? 'Preenchido em' : 'Data da limpeza' /* v0.6.91 ITEM 851 */, lcData('data', f.data)) + (doc ? lcBl('Quem entregou', lcIn('quem', f.quem, ' list="dc-quem" placeholder="nome de quem trouxe o documento"') + dcDl('dc-quem', dcQuemLista())) : '') + '</div>';
   c += lcBl('Observação', lcTx('obs', f.obs, 'opcional'));
   if (doc && it.tipo === 'REGULATORIO' && it.vencimento) c += dcPodeCad() ? lcBl('Nova validade', lcData('venc', f.venc, true), 'a data do documento novo · atual ' + fmtD(it.vencimento)) : lcAv('Este regulatório vence pela data do papel (' + esc(fmtD(it.vencimento)) + '). A validade nova é atualizada pelo Líder ★ ou pelo Principal.');
   c += lcAv((doc ? 'Entregue em <b>' + esc(fmtD(hojeISO()) + ' às ' + String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0')) + '</b>, com o seu nome (' + esc(S.user.nome) + '). ' : '') + 'Depois de lançado, só muda com pedido de correção aprovado pelo seu superior.');

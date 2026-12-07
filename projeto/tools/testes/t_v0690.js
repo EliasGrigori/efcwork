@@ -27,7 +27,7 @@ const fim = async (b, er) => { await b.close(); if (er && er.length) { falhas++;
   const toca = async sel => { const el = await p.$(sel); if (!el) return false; if (CEL) await el.tap(); else await el.click(); await esp(p, 400); return true; };
   const info = () => p.evaluate(() => [...document.querySelectorAll('.cs-ct .ci-pn > div')].map(d => ({ rot: (d.querySelector('span') || {}).textContent || '', val: (d.querySelector('b') || {}).textContent || '', c: d.className })));
   console.log('Almoxarifado, varredura versão 2 (' + (CEL ? 'celular' : 'PC') + '):');
-  conf(await p.evaluate(() => VERSAO) === '0.6.90', 'versão 0.6.90');
+  conf(await p.evaluate(() => { const v = VERSAO.split('.').map(Number); return v[0] > 0 || v[1] > 6 || (v[1] === 6 && v[2] >= 90); }), 'versão 0.6.90 ou seguinte');
 
   /* 828 e 829 · Painel */
   await vai('#/almox/painel');

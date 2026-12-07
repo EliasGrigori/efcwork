@@ -1,8 +1,9 @@
 /* EFCwork · documentos.css — área Documentos (v0.5). Prefixo dc. Só tokens. */
 .dc-kps{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px}
-.dc-vs{display:inline-flex;gap:2px;border-bottom:1px solid var(--bd);height:var(--btn);align-items:stretch}
-.dc-vs button{background:transparent;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:0 12px;font:600 14px var(--f);color:var(--tx2);cursor:pointer}
-.dc-vs button.on{color:var(--ouro);border-bottom-color:var(--ouro)}
+/* v0.6.91 ITEM 843: Tabela | Calendário com a mesma peça das abas (ITEM 773) */
+.dc-vs{display:inline-flex;gap:0;background:var(--bg2);border-radius:10px;padding:3px;align-items:stretch;box-sizing:border-box;height:var(--btn)}
+.dc-vs button{background:transparent;border:0;border-radius:8px;margin:0;padding:0 14px;font:600 14px var(--f);color:var(--tx2);cursor:pointer;transition:background-color 150ms,color 150ms}
+.dc-vs button.on{background:var(--bg1);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.22)}
 .dc-vs button:focus-visible{outline:2px solid var(--ouro);outline-offset:-2px}
 .dc-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .tb-t tr.tb-gr td{height:34px;background:var(--bg2);padding:4px 12px;cursor:default}
@@ -11,8 +12,9 @@
 .dc-mes{padding:12px}
 .dc-mh{display:flex;align-items:center;gap:8px;margin:0 0 10px}.dc-mh b{font:600 16px var(--fh);flex:1}
 .dc-dg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dc-dg>span{font-size:12px;color:var(--tx3);text-align:center;padding:2px 0}
-.dc-d{min-height:66px;border:1px solid var(--bd);border-radius:7px;padding:5px 6px;font:500 14px var(--f);color:var(--tx2);display:flex;flex-direction:column;align-items:stretch;gap:3px;background:var(--bg0);text-align:left;cursor:pointer;min-width:0}
-.dc-d:hover{border-color:var(--bd2)}.dc-d.fora{opacity:.45}.dc-d.hj{border-color:var(--ouro);box-shadow:inset 0 0 0 1px var(--ouro)}.dc-d.sel{background:var(--bg2)}
+/* v0.6.91 ITEM 844: os dias sem caixinha; a borda só aparece no hoje (dourada) e ao passar o mouse */
+.dc-d{min-height:66px;border:1px solid transparent;border-radius:7px;padding:5px 6px;font:500 14px var(--f);color:var(--tx2);display:flex;flex-direction:column;align-items:stretch;gap:3px;background:none;text-align:left;cursor:pointer;min-width:0}
+.dc-d:hover{border-color:var(--bd)}.dc-d.fora{opacity:.45}.dc-d.hj{border-color:var(--ouro);box-shadow:inset 0 0 0 1px var(--ouro)}.dc-d.sel{background:var(--bg2)}
 .dc-d em{font-style:normal;font-size:12px;border-radius:5px;padding:1px 5px;background:var(--bg2);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dc-d em.cr{background:var(--crS);color:var(--cr)}.dc-d em.wa{background:var(--waS);color:var(--wa)}
 .dc-lh{font:600 14px var(--f);color:var(--tx2);margin:0 0 8px}.dc-lh~.dc-lh{margin-top:16px}
@@ -22,10 +24,12 @@
 .dc-li .t{min-width:0}.dc-li b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dc-li small{display:block;color:var(--tx2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dc-li .p{font-size:14px;color:var(--tx2);white-space:nowrap}.dc-li .p.cr{color:var(--cr);font-weight:600}.dc-li .p.wa{color:var(--wa);font-weight:600}.dc-li .ic{width:16px;height:16px;color:var(--tx3)}
 .dc-mais{width:100%;border:0;border-top:1px solid var(--bd);background:transparent;padding:11px 12px;color:var(--tx2);font:600 14px var(--f);cursor:pointer;text-align:left}
-.dc-gp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px;border:1px solid var(--bd);border-radius:var(--rs);margin:0 0 12px;font-weight:600}
+/* v0.6.91 ITEM 846: o grupo sem caixa */
+.dc-gp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 6px;margin:0 0 10px;font-weight:600}
 .dc-gp .bt{height:var(--btn)}.dc-gp .bt .ic{width:15px;height:15px}
-.dc-ul{border:1px solid var(--bd);border-radius:var(--rs);overflow:hidden}
-.dc-uli{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--bd);background:transparent;color:inherit;text-align:left;font-size:14px;cursor:pointer}
+/* v0.6.91 ITEM 847: últimas entregas e limpezas em linhas com divisória, sem caixa */
+.dc-ul{border-top:1px solid var(--bd);overflow:hidden}
+.dc-uli{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 2px;border:0;border-bottom:1px solid var(--bd);background:transparent;color:inherit;text-align:left;font-size:14px;cursor:pointer}
 .dc-uli:first-child{border-top:0}.dc-uli:hover{background:var(--bg2)}.dc-uli b{font-weight:600}.dc-uli small{color:var(--tx2);font-size:14px}.dc-uli i.pill{font-style:normal;margin-left:6px}
 .dc-cr>div{padding:9px 0;border-top:1px solid var(--bd)}.dc-cr>div:first-child{border-top:0}.dc-cr b{display:block;font-weight:600;font-size:14px}.dc-cr small{display:block;color:var(--tx2);font-size:14px;margin-top:2px}
 @media(max-width:899px){.dc-cal{grid-template-columns:1fr}}
@@ -37,3 +41,4 @@
   .dc-li{min-height:56px}.dc-uli{grid-template-columns:84px minmax(0,1fr)}.dc-uli small{grid-column:2}
   .dc-gp{flex-wrap:wrap}
 }
+@media (prefers-reduced-motion:reduce){.dc-vs button{transition:none}}

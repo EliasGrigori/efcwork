@@ -27,4 +27,5 @@
 .ip-bx .bt{justify-content:center}
 /* celular: Reserva e Importar lado a lado, mesma largura; o Vértice fica no menu (Apps da família) */
 .ip-acs{display:contents}
-@media(max-width:899px){.cs-acts:has(.ip-acs){flex:1 1 100%;width:100%}.ip-acs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}.ip-acs .bt{justify-content:center}.ip-acs .ip-vt{display:none}}
+/* v0.6.91 ITEM 845: os botões com a largura do nome, à direita (sai a grade de metades do celular) */
+@media(max-width:899px){.ip-acs .ip-vt{display:none}}

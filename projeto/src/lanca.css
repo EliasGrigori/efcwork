@@ -24,6 +24,8 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 .fm-av{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:var(--rs);background:var(--bg2);font-size:14px;color:var(--tx2);border:1px solid var(--bd)}
 .fm-av .ic{width:17px;height:17px;margin-top:1px;flex:none}
 .fm-av.wa{background:var(--waS);border-color:transparent;color:var(--tx)}.fm-av.wa .ic{color:var(--wa)}
+/* v0.6.91 ITENS 849 e 850: o aviso azul e o amarelo ficam só o letreiro com o ícone, sem caixa (como o vermelho do ITEM 800) */
+.fm-av:not(.cr):not(.ok){background:none;border:0;padding:2px 0}
 .fm-av.cr{background:var(--crS);border-color:transparent;color:var(--tx)}.fm-av.cr .ic{color:var(--cr)}
 .fm-av.ok{background:var(--okS);border-color:transparent;color:var(--tx)}.fm-av.ok .ic{color:var(--ok)}
 .fm-msg{margin:0;display:flex;gap:8px;align-items:center;padding:9px 12px;border-radius:var(--rs);background:var(--crS);color:var(--cr);font-size:14px;font-weight:600}

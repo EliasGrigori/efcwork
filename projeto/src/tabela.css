@@ -78,7 +78,8 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .gv-kv b{display:block;font-family:var(--fh);font-size:18px;font-weight:600}
 .gv-kv small{font-size:12px;color:var(--tx3)}
 .gv-kv .cr b{color:var(--cr)}.gv-kv .wa b{color:var(--wa)}
-.gv-fl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin:0;font-size:14px}
+/* v0.6.91 ITEM 848: a coluna dos nomes cresce até o nome mais comprido (até 46% da janela) */
+.gv-fl{display:grid;grid-template-columns:fit-content(46%) minmax(0,1fr);gap:6px 12px;margin:0;font-size:14px}
 .gv-fl dt{color:var(--tx3)}.gv-fl dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 .gv-h{margin:0;font-size:14px;font-weight:600;color:var(--tx2)}
 .gv-tl{list-style:none;margin:0 0 0 6px;padding:0;border-left:2px solid var(--bd)}
