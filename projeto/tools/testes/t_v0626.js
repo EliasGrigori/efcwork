@@ -8,7 +8,7 @@ const msg = p => p.evaluate(() => (document.querySelector('#gv .fm-msg') || {}).
   let p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 }); await p.waitForTimeout(400);
   console.log('— Aba e lista');
   await ir(p, 'adm/pessoas', 1000);
-  const v = await p.evaluate(() => ({ abas: [...document.querySelectorAll('.cs-abas a')].map(e => e.textContent.trim()), n: document.querySelectorAll('[data-tb="pes-lista"] tbody tr, #tb-pes-lista tbody tr, .tb-w tbody tr').length, bt: !!document.querySelector('[data-act="pes-novo"]'), lado: document.documentElement.scrollWidth > innerWidth }));
+  const v = await p.evaluate(() => ({ abas: [...document.querySelectorAll('.cs-abas a')].map(e => (e.getAttribute('data-tbpa') || e.textContent).trim()) /* v0.6.92: a aba aberta mostra a parte; o nome dela fica em data-tbpa */, n: document.querySelectorAll('[data-tb="pes-lista"] tbody tr, #tb-pes-lista tbody tr, .tb-w tbody tr').length, bt: !!document.querySelector('[data-act="pes-novo"]'), lado: document.documentElement.scrollWidth > innerWidth }));
   conf(v.abas.join() === 'Empresa,Pessoas,Meu perfil,Pastas do Vértice,Backup,Atividade,Sobre', 'abas da Administração (v0.6.35: Pastas do Vértice, P3b): ' + v.abas.join());
   conf(v.n >= 1 && v.bt && !v.lado, 'tabela de pessoas com "Nova pessoa" para o Administrador (' + v.n + ' linhas)');
   console.log('— Nova pessoa');

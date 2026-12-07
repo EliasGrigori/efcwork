@@ -13,7 +13,7 @@ const TB_OCULTAS_PADRAO = {};
 function tbEstado(id) {
   if (!S.tb[id]) {
     const oc = tbLeJ('cw-tbcol-' + id, []), co = tbLeJ('cw-tbord-' + id, []), tv = tbLeJ('cw-tbtrava-' + id, {});
-    const st = S.tb[id] = { busca: '', filtros: {}, ordem: null, ocultas: Array.isArray(oc) ? oc : [], limite: 100, cf: {}, trava: {}, colOrd: Array.isArray(co) ? co : [] };
+    const st = S.tb[id] = { busca: '', filtros: {}, ordem: null, ocultas: Array.isArray(oc) ? oc : [], limite: 100, cf: {}, trava: {}, colOrd: Array.isArray(co) ? co : [], parte: tbLeJ('cw-tbparte-' + id, null) /* v0.6.92: última parte escolhida, neste aparelho */ };
     if (TB_OCULTAS_PADRAO[id] && Store.get('cw-tbcol-' + id) == null) st.ocultas = TB_OCULTAS_PADRAO[id].slice(); /* colunas que começam escondidas (o usuário liga em "Colunas"; a escolha dele fica lembrada) */
     Object.keys(tv || {}).forEach(k => { const t = tv[k] || {}; st.trava[k] = true; if (t.ordem) st.ordem = { k: k, dir: t.ordem }; if (t.cf) st.cf[k] = t.cf; Object.keys(t.pre || {}).forEach(fk => { st.filtros[fk] = t.pre[fk]; }); });
   }
@@ -48,6 +48,7 @@ function tbFiltrar(cfg, o) {
   o = o || {}; const st = tbEstado(cfg.id), pal = tbNorm(st.busca).split(/\s+/).filter(Boolean);
   let l = (cfg.linhas || []).filter(r => (cfg.filtros || []).every(f => { if (o.semCol && tbColDoPreset(cfg, f) === o.semCol) return true; const v = st.filtros[f.k]; return v == null || v === '' || f.teste(r, v); }));
   (cfg.cols || []).forEach(c => { if (c.k === o.semCol || !tbCfAtivo(st.cf[c.k])) return; l = l.filter(r => tbPassaCol(c, st.cf[c.k], r)); });
+  if (!o.semParte) { const pt = tbParte(cfg); if (pt !== '*') l = l.filter(r => cfg.grupos.v(r) === pt); } /* v0.6.92 (ITEM 854): só a parte escolhida */
   if (pal.length) l = l.filter(r => { const t = tbNorm(cfg.busca ? cfg.busca(r) : cfg.cols.map(c => c.v(r)).join(' ')); return pal.every(p => t.indexOf(p) >= 0); });
   if (st.ordem && !o.semOrdem) {
     const c = cfg.cols.find(x => x.k === st.ordem.k);
@@ -162,9 +163,10 @@ function tbHTML(cfg) {
   const chave = cfg.chave || (r => r.id), mn = S.tbMenu && S.tbMenu.id === cfg.id && S.tbMenu.h === location.hash ? S.tbMenu.k : null;
   /* v0.6.15 (Elias, 14/11): o total e o resumo do rodapé sobem para as pílulas do cabeçalho da tela (tbSobe); "total filtrado" quando há filtro */
   const totC = tbVisiveis(cfg).filter(c => c.total), fmtT = (c, rs) => { const v = typeof c.total === 'function' ? c.total(rs) : rs.reduce((s, r) => s + (Number(c.v(r)) || 0), 0); return c.fmtTotal ? c.fmtTotal(v) : numBR(v, c.dec); };
-  const res = { fl: fl && todas.length !== (cfg.linhas || []).length, tot: totC.map(c => ({ rot: c.rot, geral: fmtT(c, cfg.linhas || []), val: fmtT(c, todas) })), rod: cfg.rodape ? cfg.rodape(todas) : '' };
-  let h = '<div class="tb" data-tb="' + esc(cfg.id) + '" data-res="' + esc(JSON.stringify(res)) + '"><div class="tb-bar">' +
-    (cfg.aEsquerda ? cfg.aEsquerda(todas) : '<span class="tb-cont">' + todas.length + (todas.length !== (cfg.linhas || []).length ? ' de ' + (cfg.linhas || []).length : '') +  ' ' + esc(tbUn(cfg, (cfg.linhas || []).length)) + '</span>') + tbTetoHTML(cfg) + '<span class="tb-sp"></span>' + tbTotal(cfg, cols, todas, fl) + (cfg.antesIcones || '') +
+  const base = tbBase(cfg), pt = tbParte(cfg); /* v0.6.92: com partes, a conta é da parte escolhida (trocar de parte não é filtro) */
+  const res = { fl: fl && todas.length !== base.length, tot: totC.map(c => ({ rot: c.rot, geral: fmtT(c, cfg.linhas || []), val: fmtT(c, todas) })), rod: cfg.rodape ? cfg.rodape(todas) : '' };
+  let h = '<div class="tb" data-tb="' + esc(cfg.id) + '"' + (tbPdTem(cfg) ? ' data-tbpd="' + esc(cfg.id) + '" data-tbpt="' + esc(pt) + '"' : '') + ' data-res="' + esc(JSON.stringify(res)) + '"><div class="tb-bar">' +
+    (cfg.aEsquerda ? cfg.aEsquerda(todas) : '<span class="tb-cont">' + todas.length + (todas.length !== base.length ? ' de ' + base.length : '') +  ' ' + esc(tbUn(cfg, base.length)) + '</span>') + tbTetoHTML(cfg) + '<span class="tb-sp"></span>' + tbTotal(cfg, cols, todas, fl) + (cfg.antesIcones || '') +
     '<button type="button" class="bt ic-so" data-act="tb-cols" data-tb="' + esc(cfg.id) + '" title="Escolher colunas" aria-label="Escolher colunas">' + ic('colunas') + '</button>' +
     '<button type="button" class="bt ic-so" data-act="tb-xlsx" data-tb="' + esc(cfg.id) + '" title="Baixar planilha (.xlsx)" aria-label="Baixar planilha (.xlsx)">' + ic('planilha') + '</button>' +
     '<button type="button" class="bt ic-so" data-act="tb-imp" data-tb="' + esc(cfg.id) + '" title="Imprimir" aria-label="Imprimir">' + ic('impressora') + '</button></div>';
@@ -178,7 +180,7 @@ function tbHTML(cfg) {
   }).join('') + '</tr></thead><tbody>';
   const carr = !l.length && !(cfg.linhas || []).length && S._carga > 0; /* v0.6.15 (ITEM 16): ainda carregando, não "Nada encontrado." */
   if (carr) h = h.replace('<div class="tb" ', '<div class="tb tb-carr" ').replace(/<span class="tb-cont">[^<]*<\/span>/, '<span class="tb-cont">Carregando…</span>') + tbEsqueleto(cols);
-  else if (!l.length) h += '<tr><td colspan="' + cols.length + '" class="tb-vz">' + esc(cfg.vazio || 'Nada encontrado.') + '</td></tr>';
+  else if (!l.length) h += '<tr><td colspan="' + cols.length + '" class="tb-vz">' + esc(pt !== '*' && !base.length ? 'Nada em ' + tbPdNome(cfg, pt) + '.' : cfg.vazio || 'Nada encontrado.') + '</td></tr>';
   /* v0.6.15 (Grok D4): coluna de texto com algum valor comprido (mais de 60 letras) corta com "…" */
   const lg = {}; cols.forEach(c => { if (!c.html && c.tipo !== 'num' && l.slice(0, 300).some(r => { const v = c.v(r); return typeof v === 'string' && v.length > 60; })) lg[c.k] = 1; });
   if (l.length) h += l.map((r, n) => { const id = chave(r); return tbGrupoLinha(cfg, todas, l, n, cols.length) + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + (cfg.selecionado === id ? ' class="sel"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (c.longo || lg[c.k] ? ' tb-lg' : '') + (lw[c.k] ? ' tb-cl' : '') + '"' + tbLargSt(lw[c.k]) + (c.titulo ? ' title="' + esc(c.titulo(r)) + '"' : c.longo || lg[c.k] ? ' title="' + esc(String(c.v(r) || '')) + '"' : '') + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
@@ -193,11 +195,81 @@ function tbHTML(cfg) {
 function tbEsqueleto(cols) { const w = [62, 78, 54, 70, 46, 66, 58, 74]; let h = ''; for (let i = 0; i < 6; i++) h += '<tr class="tb-esq" aria-hidden="true">' + cols.map((c, j) => '<td' + (c.tipo === 'num' ? ' class="n"' : '') + '><i style="width:' + w[(i + j) % w.length] + '%"></i></td>').join('') + '</tr>'; return h; }
 /* cabeçalho do grupo (v0.5): aparece antes da primeira linha de cada grupo, com o nome e quantos há nele */
 function tbGrupoLinha(cfg, todas, l, n, ncol) {
-  const g = cfg.grupos; if (!g) return '';
+  const g = cfg.grupos; if (!g || tbParte(cfg) !== '*') return ''; /* v0.6.92: numa parte só, sem a faixa do nome (o nome está na aba) */
   const k = g.v(l[n]); if (n > 0 && g.v(l[n - 1]) === k) return '';
   const par = g.ordem.find(x => x[0] === k), rot = par ? par[1] : ''; if (!rot) return '';
   return '<tr class="tb-gr"><td colspan="' + ncol + '"><b>' + esc(rot) + '</b><span>' + todas.filter(r => g.v(r) === k).length + '</span></td></tr>';
 }
+/* ---------- v0.6.92 · uma parte por vez (ITENS 854 a 862, aprovados pelo Elias em 07/12) ----------
+   Tabela com partes (cfg.grupos: Formulários/Regulatórios/Desativados…) mostra só a parte escolhida. A aba aberta mostra o nome da parte
+   com a setinha; tocar nela abre a lista das partes (número, bolinha vermelha onde cfg.grupos.alerta acusa algo, visto na escolhida) e,
+   no fim, "Todos", que mostra a tabela como antes, com as faixas das partes. Esc, o voltar do celular e tocar fora fecham só a lista.
+   A escolha fica guardada NESTE APARELHO (cw-tbparte-<id>, como a largura das colunas); nada vai para o Firebase.
+   Sem escolha guardada (ou a parte não existe mais), abre na primeira parte que tem algo. */
+const tbPdTem = cfg => !!(cfg && cfg.grupos && cfg.grupos.ordem && cfg.grupos.ordem.length > 1);
+function tbPdNome(cfg, k) { if (k === '*') return 'Todos'; const g = cfg.grupos, p = g.ordem.find(x => x[0] === k); return (g.nomes && g.nomes[k]) || (p && p[1]) || ''; }
+function tbParte(cfg) {
+  if (!tbPdTem(cfg)) return '*';
+  const st = tbEstado(cfg.id), g = cfg.grupos, ks = g.ordem.map(x => x[0]);
+  if (st.parte === '*' || (st.parte != null && ks.indexOf(st.parte) >= 0)) return st.parte;
+  const l = cfg.linhas || [], k = ks.find(x => l.some(r => g.v(r) === x)); return k != null ? k : ks[0];
+}
+function tbBase(cfg) { const l = cfg.linhas || [], pt = tbParte(cfg); return pt === '*' ? l : l.filter(r => cfg.grupos.v(r) === pt); }
+/* mostrar uma parte sem guardar a escolha (ex.: "ver os treinamentos de uma pessoa" procura em todas) */
+function tbPdMostra(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; }
+function tbPdEscolhe(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; try { Store.set('cw-tbparte-' + id, JSON.stringify(k)); } catch {} render(); }
+function tbPdLista(cfg) {
+  const g = cfg.grupos, at = tbParte(cfg), l = tbFiltrar(cfg, { semParte: true, semOrdem: true });
+  const li = (k, n, bl) => '<li role="option" data-act="dd-v" data-v="' + esc(k) + '" aria-selected="' + (k === at) + '" tabindex="0"' + (k === '*' ? ' class="tb-pd-tod"' : '') + '>' +
+    '<span class="tb-pd-t">' + esc(tbPdNome(cfg, k)) + '</span>' + (bl ? '<i class="tb-pd-bl" title="' + esc(g.alertaNome || 'Tem vencido') + '"></i>' : '') + '<span class="tb-pd-n num">' + n + '</span>' + (k === at ? ic('ok') : '<i class="tb-pd-vz"></i>') + '</li>';
+  return g.ordem.filter(x => tbPdNome(cfg, x[0])).map(x => { const rs = l.filter(r => g.v(r) === x[0]); return li(x[0], rs.length, !!g.alerta && rs.some(g.alerta)); }).join('') + li('*', l.length, false);
+}
+/* quem abre a lista: a aba aberta da tela; sem abas, um botão no começo da barra da tabela */
+const tbPdAlvo = () => $('[data-act="tb-parte"]');
+function tbPdAba() {
+  const tbs = $$('.cs-ct .tb[data-tbpd]').filter(t => !t.closest('.gv'));
+  if (tbs.length !== 1) { if (S._tbPdAb) ddFecha(); return; }
+  const id = tbs[0].getAttribute('data-tbpd'), cfg = TB[id]; if (!cfg) return;
+  const nome = tbPdNome(cfg, tbParte(cfg)), aberta = S._tbPdAb === id;
+  let a = $('.cs-ct .cs-abas a.on[aria-current="page"]');
+  if (a) { if (!a.hasAttribute('data-tbpa')) a.setAttribute('data-tbpa', (a.firstChild && a.firstChild.nodeType === 3 ? a.firstChild.nodeValue : a.textContent).trim()); a.setAttribute('aria-label', a.getAttribute('data-tbpa') + ', parte ' + nome); }
+  else { const bar = tbs[0].querySelector('.tb-bar'); if (!bar) return; a = document.createElement('button'); a.type = 'button'; a.className = 'bt tb-pdb'; a.setAttribute('aria-label', 'Parte ' + nome); bar.insertBefore(a, bar.firstChild); }
+  a.setAttribute('data-act', 'tb-parte'); a.setAttribute('data-tb', id); a.setAttribute('aria-haspopup', 'listbox'); a.setAttribute('aria-expanded', String(aberta)); a.setAttribute('title', 'Trocar de parte');
+  const ct = a.querySelector('.mo-ct'); a.classList.toggle('tb-pd-ab', aberta); a.innerHTML = esc(nome) + ic('seta', 'tb-ps') + (ct ? ct.outerHTML : '');
+  if (aberta) tbPdDesenha(cfg, true); else if (S._tbPdAb) ddFecha();
+}
+function tbPdDesenha(cfg, fica) {
+  let d = $('.tb-pdd'); if (!d) { d = document.createElement('div'); d.className = 'dd tb-pdd'; document.body.appendChild(d); }
+  d.setAttribute('data-dd', 'tbp:' + cfg.id);
+  d.innerHTML = '<ul class="dd-l' + (fica ? ' tb-pd-fica' : '') + '" role="listbox" aria-label="Partes de ' + esc(cfg.titulo || '') + '">' + tbPdLista(cfg) + '</ul>';
+  tbPdPos(); requestAnimationFrame(tbPdPos); /* as abas ainda mudam de lugar depois do desenho (tbSobe, cabeçalho preso) */
+}
+function tbPdPos() {
+  const d = $('.tb-pdd'), a = tbPdAlvo(); if (!d || !a) return;
+  const r = a.getBoundingClientRect(), w = d.offsetWidth || 220;
+  d.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8))) + 'px'; d.style.top = Math.round(r.bottom + 4) + 'px';
+}
+function tbPdAbre(id) {
+  const cfg = TB[id], a = tbPdAlvo(); if (!cfg || !a) return;
+  S._tbPdAb = id; tbPdDesenha(cfg, false); a.setAttribute('aria-expanded', 'true'); a.classList.add('tb-pd-ab');
+  S._tbPdCam = true; csCamadaAbre('tbparte', () => { S._tbPdCam = false; ddFecha(); }); /* o voltar do celular fecha só a lista */
+  const s = $('.tb-pdd li[aria-selected="true"]') || $('.tb-pdd li'); if (s) s.focus({ preventScroll: true });
+}
+/* chamada pela ddFecha (Esc, tocar fora, escolher): some a lista e devolve o histórico */
+function tbPdFechou() {
+  if (!S._tbPdAb) return; S._tbPdAb = null;
+  $$('.tb-pdd').forEach(x => x.remove()); $$('[data-act="tb-parte"]').forEach(a => { a.setAttribute('aria-expanded', 'false'); a.classList.remove('tb-pd-ab'); });
+  if (S._tbPdCam) { S._tbPdCam = false; csCamadaSaiu('tbparte'); }
+}
+/* tocar fora só fecha a lista (o toque não abre a linha nem troca de tela: fecha uma camada) */
+document.addEventListener('click', e => {
+  if (!S._tbPdAb || !e.target.closest) return;
+  if (e.target.closest('.tb-pdd') || e.target.closest('[data-act="tb-parte"]')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); ddFecha();
+}, true);
+addEventListener('scroll', () => { if (S._tbPdAb) tbPdPos(); }, { passive: true, capture: true });
+addEventListener('resize', () => { if (S._tbPdAb) tbPdPos(); });
+addEventListener('hashchange', () => { if (S._tbPdAb) { S._tbPdCam = false; S.camadas = S.camadas.filter(c => c.nome !== 'tbparte'); ddFecha(); } });
 /* ---------- menu da coluna ---------- */
 function tbValores(cfg, c) {
   const m = new Map(); tbFiltrar(cfg, { semCol: c.k, semOrdem: true }).forEach(r => { const lab = tbRot(c, r), x = m.get(lab); if (x) x.n++; else m.set(lab, { lab: lab, v: c.v(r), n: 1 }); });
@@ -356,6 +428,7 @@ function ddHTML(id, valor, opcoes, o) {
     (rm && opcoes.some(x => x[0] && x[0].indexOf('__') !== 0) ? '<li class="dd-dica" aria-hidden="true">Para tirar da lista: segure 1,5 s e arraste até a lixeira</li>' : '') + '</ul></div>';
 }
 const DD_AO = {}; /* DD_AO['prefixo'] = (resto do id, valor) => ... */
+DD_AO.tbp = (id, v) => tbPdEscolhe(id, v); /* v0.6.92: a lista das partes */
 const DD_RM = {}; /* DD_RM['prefixo'] = (resto do id, valor) => ... (tirou da lista) */
 /* segurar e arrastar para a lixeira (mouse e dedo) */
 const DD_SEGURA = 1500;
@@ -391,7 +464,7 @@ document.addEventListener('pointerup', () => {
 });
 document.addEventListener('pointercancel', () => { if (ddPr && !ddPr.drag) ddPrLimpa(); });
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.dd-l li[data-rm]')) e.preventDefault(); });
-function ddFecha() { $$('.dd-l').forEach(l => { l.hidden = true; const b = l.previousElementSibling; if (b) b.setAttribute('aria-expanded', 'false'); }); }
+function ddFecha() { $$('.dd-l').forEach(l => { l.hidden = true; const b = l.previousElementSibling; if (b) b.setAttribute('aria-expanded', 'false'); }); tbPdFechou(); }
 
 /* ---------- gaveta de detalhe (PC: à direita; celular: tela cheia) ---------- */
 S.gv = null; S.gvForm = false;
@@ -492,6 +565,7 @@ document.addEventListener('click', e => {
     const pf = nome.split(':')[0]; if (DD_AO[pf]) DD_AO[pf](nome.slice(pf.length + 1), v); return;
   }
   if (a === 'gv-fecha') { gvFechar(); return; }
+  if (a === 'tb-parte') { e.preventDefault(); if (S._tbPdAb === id) ddFecha(); else { ddFecha(); tbPdAbre(id); } return; } /* v0.6.92 (ITEM 855): tocar na aba já aberta abre a lista das partes */
   const st = id ? tbEstado(id) : null;
   const k = t.getAttribute('data-k'), cfg = id ? TB[id] : null;
   if (a === 'tb-mn-x') {

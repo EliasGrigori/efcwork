@@ -30,6 +30,7 @@ const F = {
 async function abre(b, w, h) {
   const cel = w < 600, ctx = await b.newContext({ viewport: { width: w, height: h || 860 }, hasTouch: cel, isMobile: cel, timezoneId: 'America/Fortaleza', acceptDownloads: true });
   const p = await ctx.newPage(); p._er = [];
+  await p.addInitScript(() => { for (const id of ['dc-docs', 'dc-cx', 'ip-docs', 'tr-lista', 'nq-lista', 'pes-lista', 'cv-lista']) localStorage.setItem('cw-tbparte-' + id, '"*"'); }); /* v0.6.92: este teste é de antes das partes; as tabelas abrem em "Todos" (como eram) */
   p.on('pageerror', e => p._er.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/gstatic|fonts|net::ERR|Contrato EFD|Failed to load resource/.test(m.text())) p._er.push(m.text()); });
   await p.route(/gstatic|fonts\.g/, r => r.abort());
   await p.goto(URL); await esp(p, 400);

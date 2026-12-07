@@ -5,7 +5,7 @@ const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..'), SEM = 
 let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
 const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody tr[data-id]')].map(e => e.dataset.id));
 (async () => { const br = await chromium.launch();
-  let p = await abre(br, { raiz: RAIZ, w: 1280, h: 800 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(600); await ir(p, 'qualidade/nc', 1000);
+  let p = await abre(br, { todas: true /* v0.6.92 */, raiz: RAIZ, w: 1280, h: 800 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(600); await ir(p, 'qualidade/nc', 1000);
   console.log('— Não conformidades (PC)');
   const m = await p.evaluate(() => ({ cab: [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()), gr: [...document.querySelectorAll('.tb-gr b')].map(e => e.textContent), emBreve: !!document.querySelector('.ar-vz'),
     sobra: (() => { const w = document.querySelector('.tb-w'); return w.scrollWidth > w.clientWidth + 1; })(), meta: document.querySelector('.cs-meta').textContent }));
@@ -94,7 +94,7 @@ const linhas = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody 
   conf(nv && nv.tem && !nv.foto && nv.f, 'a imagem vai para sv2_bugs_foto e o relato guarda temFoto');
   conf(p._er.length === 0, 'sem erro de JavaScript' + (p._er.length ? ': ' + p._er[0] : '')); await p.context().close();
   console.log('— Celular (390 px)');
-  p = await abre(br, { raiz: RAIZ, w: 390, h: 844 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(600);
+  p = await abre(br, { todas: true /* v0.6.92 */, raiz: RAIZ, w: 390, h: 844 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(600);
   for (const r of ['qualidade/nc', 'qualidade/bugs']) { await ir(p, r, 900);
     const c = await p.evaluate(() => { const b = [...document.querySelectorAll('.cs-acts .bt:not(.ic-so)')].map(e => e.getBoundingClientRect()); return { corta: [...document.querySelectorAll('.cs-acts .bt')].filter(e => e.scrollWidth > e.clientWidth + 1).length, sobra: document.documentElement.scrollWidth > innerWidth, alt: b.map(x => Math.round(x.height)), lar: b.map(x => Math.round(x.width)), top: b.map(x => Math.round(x.top)) }; });
     conf(!c.sobra && c.alt.every(x => x >= 40), r + ': sem rolar para o lado e botões de toque ≥ 40 px (v0.6.88, ITEM 790) (' + c.alt.join(',') + ')');

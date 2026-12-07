@@ -74,7 +74,8 @@ const comoEu = (p, o) => p.evaluate(x => Data.col('sv2_users').update(S.user.id,
 
   console.log('— Qualidade › Conversas');
   await vai(p, '#/qualidade/conversas', 900);
-  const abas = await p.evaluate(() => [...document.querySelectorAll('.cs-abas a')].map(a => a.textContent.trim()));
+  await p.evaluate(() => tbPdEscolhe('cv-lista', '*')); await p.waitForTimeout(300); /* v0.6.92 (ITEM 862): uma parte por vez; em "Todos" fica como antes */
+  const abas = await p.evaluate(() => [...document.querySelectorAll('.cs-abas a')].map(a => (a.getAttribute('data-tbpa') || a.textContent).trim()));
   conf(abas.join('|') === 'Não conformidades|Análise de problemas|Treinamentos|Conversas|Bugs e sugestões', 'a aba Conversas entra antes de Bugs e sugestões: ' + abas.join(', '));
   const linhas = await p.evaluate(() => [...document.querySelectorAll('[data-tb="cv-lista"] tr[data-act="tb-lin"]')].map(r => r.textContent.replace(/\s+/g, ' ')));
   conf(linhas.length === 2 && /Transferência/.test(linhas[0]) && /Apontamento/.test(linhas[1]), 'junta as conversas; as não lidas no grupo de cima (a do EFClaudian também): ' + linhas.join(' / '));

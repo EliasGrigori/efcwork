@@ -299,7 +299,7 @@ function cvTela() {
   const c = cabecalho({ titulo: 'Conversas', abaNome: 'Conversas', meta: meta.filter(Boolean) });
   if (!l.length) return c + '<section class="pn"><div class="vazio">' + ic('conversa') + '<b>Nenhuma conversa ainda.</b><span>A conversa fica no fim do detalhe de cada registro (apontamento, auditoria, coleta, remessa, documento, treinamento…) e nos cartões do Vértice. Quem participa e o responsável recebem o aviso no sino.</span></div></section>';
   return c + tbHTML({ id: 'cv-lista', titulo: 'Conversas', unidade: 'conversas', linhas: l, aoClicar: id => cvAbrir(id), selecionado: S._cvSel,
-    grupos: { v: x => x.nl ? 'nl' : 'li', ordem: CV_GRUPOS }, busca: x => [x.titulo, x.tipo, x.pes.join(' '), x.ult.texto].join(' '), vazio: 'Nenhuma conversa com este filtro.',
+    grupos: { v: x => x.nl ? 'nl' : 'li', ordem: CV_GRUPOS, alerta: x => !!x.nl, alertaNome: 'Tem mensagem não lida' }, busca: x => [x.titulo, x.tipo, x.pes.join(' '), x.ult.texto].join(' '), vazio: 'Nenhuma conversa com este filtro.',
     cols: [{ k: 'qd', rot: 'Quando', tipo: 'data', v: x => x.ult.ts, html: x => esc(fmtDT(x.ult.ts)) }, { k: 'rg', rot: 'Registro', v: x => x.titulo, cls: 'forte', longo: true }, { k: 'tp', rot: 'Tipo', v: x => x.tipo },
       { k: 'um', rot: 'Última mensagem', v: x => (x.ult.porNome || '') + ': ' + curto(x.ult.texto), longo: true }, { k: 'nl', rot: 'Não lidas', tipo: 'num', v: x => x.nl || null },
       { k: 'n', rot: 'Mensagens', tipo: 'num', v: x => x.n }, { k: 'ps', rot: 'Pessoas', v: x => x.pes.join(', '), longo: true }, { k: 'eu', rot: 'Com você', v: x => x.eu ? 'Sim' : 'Não' }] });

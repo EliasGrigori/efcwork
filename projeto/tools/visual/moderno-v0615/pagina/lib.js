@@ -58,6 +58,7 @@ async function abre(br, o) {
   await fontes(ctx);
   const p = await ctx.newPage(); p._er = [];
   p.on('pageerror', e => p._er.push(String(e).slice(0, 300)));
+  if (o.todas) await p.addInitScript(() => { for (const id of ['dc-docs', 'dc-cx', 'ip-docs', 'tr-lista', 'nq-lista', 'pes-lista', 'cv-lista']) localStorage.setItem('cw-tbparte-' + id, '"*"'); }); /* v0.6.92: testes de antes das partes abrem as tabelas em "Todos" (como eram) */
   if (o.relogio) await p.clock.install({ time: new Date(o.relogio) }); /* v0.6.86: teste com data fixa (não envelhece) */
   await p.goto(o.url ? o.url + '?demo=1' : 'file://' + path.join(o.raiz, o.arq || 'dist/index.html') + '?demo=1'); /* v0.6.22: o.url para abrir por um servidor (janelas no mesmo endereço) */ await p.waitForTimeout(700);
   if (await p.$('#en-senha2')) {

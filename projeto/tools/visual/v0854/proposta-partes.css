@@ -1,0 +1,10 @@
+/* MAQUETE da lista suspensa das partes (ITENS 854 em diante). Só nas fotos; NÃO entra no app. */
+.pp-dd{position:fixed;z-index:40}
+.pp-dd .dd-l{position:static;display:block;min-width:220px;margin:0}
+.pp-dd .dd-l li{display:flex;align-items:center;gap:8px}
+.pp-dd .dd-l li .pp-n{margin-left:auto;color:var(--tx3);font-size:14px}
+.pp-dd .dd-l li .pp-bl{display:inline-block;width:8px!important;height:8px!important;min-width:0;padding:0;border-radius:50%;background:var(--cr);flex:none}
+.pp-dd .dd-l li.pp-hv{background:var(--bg2)}
+.pp-dd .dd-l li.pp-tod{border-top:1px solid var(--bd);margin-top:3px;padding-top:7px}
+.cs-abas a .pp-s{width:14px;height:14px;margin-left:4px;transform:rotate(90deg);vertical-align:-2px}
+.cs-abas a.pp-ab .pp-s{transform:rotate(-90deg)}

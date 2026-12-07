@@ -125,7 +125,7 @@ async function ipPreBaixar() {
 
 /* ---------- tela ---------- */
 function ipGrupos(l) {
-  const ps = Array.from(new Set(l.map(ipPasta))), ord = IP_PASTAS.filter(p => ps.indexOf(p) >= 0).concat(ps.filter(p => IP_PASTAS.indexOf(p) < 0 && p !== 'Sem pasta').sort(cmpTxt));
+  const ps = Array.from(new Set(l.filter(d => d.status !== 'obsoleto').map(ipPasta))), /* v0.6.92: pasta só com obsoleto não vira parte vazia (o obsoleto está em Obsoletos) */ ord = IP_PASTAS.filter(p => ps.indexOf(p) >= 0).concat(ps.filter(p => IP_PASTAS.indexOf(p) < 0 && p !== 'Sem pasta').sort(cmpTxt));
   if (ps.indexOf('Sem pasta') >= 0) ord.push('Sem pasta');
   return ord.map(p => [p, p]).concat([['\u0001obs', 'Obsoletos']]);
 }

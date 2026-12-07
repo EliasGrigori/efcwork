@@ -5,7 +5,7 @@ const { chromium, abre, ir } = require('../visual/moderno-v0615/pagina/lib');
 const path = require('path'), RAIZ = path.resolve(__dirname, '..', '..'), SEM = require('../visual/treino-v0615/semente.js').toString();
 let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  ok  ' + m); } else { falhas++; console.log('  FALHA  ' + m); } };
 (async () => { const br = await chromium.launch();
-  let p = await abre(br, { raiz: RAIZ, w: 1280, h: 800, semente: false }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(500); await ir(p, 'qualidade/treinos', 1000);
+  let p = await abre(br, { todas: true /* v0.6.92 */, raiz: RAIZ, w: 1280, h: 800, semente: false }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(500); await ir(p, 'qualidade/treinos', 1000);
   console.log('— Lista (PC 1280 px)');
   const m = await p.evaluate(() => { const w = document.querySelector('.tb-w'), th = [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()), lin = [...document.querySelectorAll('.tb-t tbody tr[data-id]')].map(e => e.dataset.id);
     return { cab: th, lin: lin, sobra: w.scrollWidth > w.clientWidth + 1, sit: [...document.querySelectorAll('.tb-t tbody tr[data-id] .pill, .tb-t tbody tr[data-id] td:nth-child(3)')].length, av: [...document.querySelectorAll('.tr-av')].length }; });
@@ -39,7 +39,7 @@ let ok = 0, falhas = 0; const conf = (c, m) => { if (c) { ok++; console.log('  o
   conf((await p.evaluate(() => S.fm.rows.every(r => r.presente === '1'))), 'Todos presentes marca todos');
   conf(p._er.length === 0, 'sem erro de JavaScript'); await p.context().close();
   console.log('— Presença no celular (390 px)');
-  p = await abre(br, { raiz: RAIZ, w: 390, h: 800, semente: false }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(500); await ir(p, 'qualidade/treinos', 900);
+  p = await abre(br, { todas: true /* v0.6.92 */, raiz: RAIZ, w: 390, h: 800, semente: false }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(500); await ir(p, 'qualidade/treinos', 900);
   await p.evaluate(() => trAbre('t2')); await p.waitForTimeout(700); await p.click('#gv [data-act="tr-pres"]'); await p.waitForTimeout(800);
   const c = await p.evaluate(() => ({ max: Math.max.apply(null, [...document.querySelectorAll('.tr-lp')].map(e => Math.round(e.getBoundingClientRect().height))), sobra: document.documentElement.scrollWidth > innerWidth, toque: Math.min.apply(null, [...document.querySelectorAll('.tr-pc .dd-b')].map(e => Math.round(e.getBoundingClientRect().height))), corta: [...document.querySelectorAll('.tr-pc .dd-b')].filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).whiteSpace !== 'nowrap').length }));
   conf(c.max <= 60 && !c.sobra, 'celular: linha da pessoa até 60 px (' + c.max + ') e sem rolar para o lado'); conf(c.toque >= 40, 'toque de 40 px na eficácia (v0.6.88)'); conf(c.corta === 0, 'celular: “Não eficaz” e “A avaliar” cabem em uma linha, sem cortar (' + c.corta + ' fora)'); await p.context().close();

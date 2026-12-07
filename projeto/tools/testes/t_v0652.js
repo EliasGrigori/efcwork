@@ -19,6 +19,7 @@ const lista = p => p.evaluate(() => [...document.querySelectorAll('#cv-mn li')].
 async function abre(b) {
   const w = CEL ? 390 : 1280, h = CEL ? 844 : 860, ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: CEL, hasTouch: CEL, timezoneId: 'America/Fortaleza' }); await ctx.route(/^https:/, r => r.abort());
   const p = await ctx.newPage(), er = []; p._er = er; p.on('pageerror', e => er.push(String(e)));
+  await p.addInitScript(() => { for (const id of ['dc-docs', 'dc-cx', 'ip-docs', 'tr-lista', 'nq-lista', 'pes-lista', 'cv-lista']) localStorage.setItem('cw-tbparte-' + id, '"*"'); }); /* v0.6.92: este teste é de antes das partes; as tabelas abrem em "Todos" (como eram) */
   await p.goto(URL); await esp(500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(800);

@@ -176,7 +176,7 @@ function trTodos(v) {
 }
 /* ver os treinamentos de uma pessoa: fecha a gaveta e filtra a lista pelo nome */
 function trPessoa(nome) {
-  const st = tbEstado('tr-lista'); st.busca = nome; st.limite = 100; if (S.gv) gvFecharSo(); render();
+  const st = tbEstado('tr-lista'); st.busca = nome; st.limite = 100; tbPdMostra('tr-lista', '*'); /* v0.6.92: procura em todas as partes (sem mudar a escolha guardada) */ if (S.gv) gvFecharSo(); render();
 }
 function trAdd() {
   const f = S.fm; if (!f) return; const n = String(f.novo || '').replace(/\s+/g, ' ').trim(); if (!n) return lcErro('Escreva o nome.');

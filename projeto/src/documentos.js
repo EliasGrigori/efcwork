@@ -74,7 +74,7 @@ function dcVistaHTML(aba) {
 function dcTabDocs(docs) {
   const l = docs.slice().sort((a, b) => cmpTxt(a.titulo, b.titulo) || cmpTxt(a.codigo, b.codigo));
   return tbHTML({ id: 'dc-docs', titulo: 'Documentos', unidade: 'documentos', linhas: l, aoClicar: id => dcAbreDoc(id), aEsquerda: () => dcVistaHTML('documentos'),
-    grupos: { v: dcGrupo, ordem: DC_GRUPOS }, busca: r => [r.codigo, r.titulo, r.setor, r.responsavel].join(' '), vazio: 'Nenhum documento com este filtro.',
+    grupos: { v: dcGrupo, ordem: DC_GRUPOS, alerta: r => r._s.st === 'venc' }, busca: r => [r.codigo, r.titulo, r.setor, r.responsavel].join(' '), vazio: 'Nenhum documento com este filtro.',
     cols: [{ k: 'cod', rot: 'Código', v: r => r.codigo || '' }, { k: 'tit', rot: 'Título', v: r => r.titulo || '', cls: 'forte' }, { k: 'setor', rot: 'Setor', v: r => r.setor || '' },
       { k: 'resp', rot: 'Responsável', v: r => /^N\/?A$/i.test(r.responsavel || '') ? '' : r.responsavel || '' }, { k: 'per', rot: 'Período', v: r => r.tipo === 'REGULATORIO' && r.vencimento ? 'Validade' : dcPer(r.periodo) },
       { k: 'ult', rot: 'Último', tipo: 'data', v: r => r._s.ult }, { k: 'prox', rot: 'Vence em', tipo: 'data', v: r => r._s.prox },
@@ -83,7 +83,7 @@ function dcTabDocs(docs) {
 function dcTabCaixas(cxs) {
   const l = cxs.slice().sort((a, b) => cmpTxt(a.tag, b.tag));
   return tbHTML({ id: 'dc-cx', titulo: 'Caixas d’água', unidade: 'caixas', linhas: l, aoClicar: id => dcAbreCaixa(id), aEsquerda: () => dcVistaHTML('caixas'),
-    grupos: { v: c => c.desativado ? 'D' : 'A', ordem: [['A', ''], ['D', 'Desativadas']] }, busca: r => [r.tag, r.tipo, r.local].join(' '), vazio: 'Nenhuma caixa com este filtro.',
+    grupos: { v: c => c.desativado ? 'D' : 'A', ordem: [['A', ''], ['D', 'Desativadas']], nomes: { A: 'Ativas' } /* v0.6.92 (ITEM 858): na lista a parte sem faixa se chama Ativas */, alerta: r => r._s.st === 'venc' }, busca: r => [r.tag, r.tipo, r.local].join(' '), vazio: 'Nenhuma caixa com este filtro.',
     cols: [{ k: 'tag', rot: 'Caixa', v: r => r.tag || '', cls: 'forte' }, { k: 'agua', rot: 'Água', v: r => r.tipo || '' }, { k: 'local', rot: 'Local', v: r => r.local || '' }, { k: 'per', rot: 'Limpeza', v: r => dcPer(r.periodo) },
       { k: 'ult', rot: 'Última limpeza', tipo: 'data', v: r => r._s.ult }, { k: 'prox', rot: 'Próxima', tipo: 'data', v: r => r._s.prox },
       { k: 'pz', rot: 'Prazo', tipo: 'num', v: r => r._s.dias == null ? null : r._s.dias, html: r => esc(dcPrazo(r._s)) },
