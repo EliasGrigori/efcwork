@@ -57,7 +57,7 @@ const GEO = '~}bmH~ahkgA?_cB_cB??~bB'; /* um quadrado inventado de uns 3 ha */
   const fr = () => p.frames().find(f => /\/monitoramento\//.test(f.url()));
   let ok12 = false; for (let i = 0; i < 20 && !ok12; i++) { const f = fr(); if (f) ok12 = await f.evaluate(() => !!document.querySelector('.tela[data-s=pontos]') && document.querySelectorAll('.pt-mk').length === 12).catch(() => false); if (!ok12) await esp(p, 500); }
   conf(ok12, 'abre o Monitoramento nos 12 pontos do TX01TAI24');
-  if (ok12) { const sub = await fr().evaluate(() => document.querySelector('.tela[data-s=pontos] .top h1 small').textContent); conf(/TX01TAI24 · Solo/.test(sub), 'com o talhão e o material (' + sub + ')'); await foto('/2-pontos'); }
+  if (ok12) { const sub = await fr().evaluate(() => (document.querySelector('.tela[data-s=pontos] .mh-i[data-sub]') || {}).dataset ? document.querySelector('.tela[data-s=pontos] .mh-i[data-sub]').dataset.sub : (document.querySelector('.tela[data-s=pontos] .top h1 small') || {}).textContent /* Monitoramento v0.7.25: no ícone de informação */); conf(/TX01TAI24 · Solo/.test(sub), 'com o talhão e o material (' + sub + ')'); await foto('/2-pontos'); }
   conf(!p._er.length, 'nenhum erro no console (' + p._er.slice(0, 3).join(' | ') + ')');
   await b.close(); srv.close(); console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)'); process.exit(falhas ? 1 : 0);
 })();

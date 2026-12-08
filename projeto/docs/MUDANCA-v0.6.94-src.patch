@@ -1,0 +1,79 @@
+diff --git a/projeto/src/almmes.css b/projeto/src/almmes.css
+index 86b63cc..ccbc41a 100644
+--- a/projeto/src/almmes.css
++++ b/projeto/src/almmes.css
+@@ -1,7 +1,7 @@
+ /* EFCwork · almmes.css — Prefixo: am- (Relatórios › Almoxarifado do mês). Usa as peças da Semana (sm-sec, sm-t) e só tokens do app. */
+ .am-fp{grid-template-columns:minmax(0,320px)}
+ .am-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+-.am-t .n{text-align:right}
++.am-t .n{text-align:left} /* v0.6.94 · ITEM 921 */
+ .am-t th:empty{width:40%} /* a coluna da barra fica entre o nome e o valor (ITEM 106) */
+ .am-br{display:block;height:6px;border-radius:3px;background:var(--bg2);min-width:60px}
+ .am-br i{display:block;height:100%;border-radius:3px;background:var(--a)}
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index 0122977..7c30e94 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.93';
++const VERSAO = '0.6.94';
+ /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
+ const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
+ /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+diff --git a/projeto/src/tabela.css b/projeto/src/tabela.css
+index 74b76d3..3cc99c8 100644
+--- a/projeto/src/tabela.css
++++ b/projeto/src/tabela.css
+@@ -24,7 +24,7 @@
+ .tb-t th{position:sticky;top:0;z-index:1;height:var(--row);text-align:left;font-weight:600;font-size:14px;color:var(--tx2);background:var(--bg2);padding:0;border-bottom:1px solid var(--bd);white-space:nowrap}
+ .tb-seta{color:var(--aTx);font-size:12px}
+ .tb-t td{height:var(--row);padding:4px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}
+-.tb-t td.n,.tb-t th.n{text-align:right;font-variant-numeric:tabular-nums}
++.tb-t td.n,.tb-t th.n{text-align:left;font-variant-numeric:tabular-nums} /* v0.6.94 · ITEM 921 (Elias 08/12): o que estava à direita vai para a esquerda, igual no Monitoramento */
+ .tb-t tbody tr[data-act]{cursor:pointer}
+ .tb-t tbody tr[data-act]:hover td{background:var(--bg2)}
+ .tb-t tbody tr.sel td{background:var(--aS)}
+@@ -101,7 +101,7 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
+   #tb-imp table{width:100%;border-collapse:collapse}
+   #tb-imp th,#tb-imp td{border-bottom:.5pt solid #999;padding:3pt 4pt;text-align:left}
+   #tb-imp th{background:#eee}
+-  #tb-imp td.n{text-align:right}
++  #tb-imp td.n{text-align:left}
+   #tb-imp .imp-pe{margin-top:8pt;font-size:8pt;color:#555}
+   @page{size:A4 landscape;margin:12mm}
+ }
+@@ -119,7 +119,7 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
+ .tb-tots>span{position:absolute;top:0;height:var(--btn);box-sizing:border-box;pointer-events:auto;border-radius:8px}
+ .tb-tl{display:flex;align-items:center;justify-content:flex-end;padding:0 2px;white-space:nowrap} /* v0.6.15 (pedido do Elias): sem caixas, com a letra das pílulas do cabeçalho ("4 não enviadas") */
+ .tb-tl b{font-size:14px;color:var(--tx3);font-weight:600}
+-.tb-tv{display:flex;align-items:center;justify-content:flex-end;padding:0 12px;white-space:nowrap}
++.tb-tv{display:flex;align-items:center;justify-content:flex-start;padding:0 12px;white-space:nowrap} /* v0.6.94: o total começa na esquerda da coluna, como os números */
+ .tb-tv b{font-size:14px;font-variant-numeric:tabular-nums;color:var(--tx);font-weight:700}
+ .tb-tots.tb-tots-fluxo{position:static;display:flex;gap:6px;height:auto;order:0}
+ .tb-tots.tb-tots-fluxo>span{position:static}
+@@ -127,7 +127,7 @@ body.dd-arrastando{cursor:grabbing;-webkit-user-select:none;user-select:none}
+ /* cabeçalho com menu */
+ .tb-t th.tb-th,.tb-t .tb-cab th{padding:0}
+ .tb-thi{display:flex;align-items:center;height:var(--row);padding:0 6px 0 12px;gap:4px}
+-.tb-t th.n .tb-thi{justify-content:flex-end}
++
+ .tb-t .tb-thr{all:unset;box-sizing:border-box;cursor:pointer;height:100%;display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none}
+ .tb-t .tb-thr:focus-visible,.tb-hm:focus-visible{outline:2px solid var(--a);outline-offset:-2px;border-radius:4px}
+ .tb-hm{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:1px;height:22px;min-width:22px;padding:0 3px;border-radius:6px;cursor:pointer;color:var(--tx3);opacity:0;transition:opacity .15s,background .15s}
+diff --git a/projeto/src/tabela.js b/projeto/src/tabela.js
+index 31135ec..569891e 100644
+--- a/projeto/src/tabela.js
++++ b/projeto/src/tabela.js
+@@ -314,7 +314,7 @@ function tbPosMenu() {
+   let r = hpRectTh(th); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
+   const falta = r.bottom + 10 + hh - (innerHeight - 8);
+   if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = hpRectTh(th); } }
+-  let x = th.classList.contains('n') ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8));
++  let x = r.left /* v0.6.94: a coluna de número também começa na esquerda */; x = Math.max(8, Math.min(x, innerWidth - w - 8));
+   const baixo = innerHeight - r.bottom - 18, cima = r.top - 72, sobe = hh > baixo && cima > baixo;
+   m.classList.toggle('tb-mn-cima', sobe);
+   const alt = Math.min(hh, sobe ? cima : baixo), y = sobe ? r.top - 8 - alt : r.bottom + 8;

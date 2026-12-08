@@ -1,0 +1,11 @@
+# Monitoramento v0.7.30 (08/12/2026) · A evolução da praga, as aplicações e a chuva (ITENS 929 a 931; 887, 891 e 895)
+
+Respostas de 08/12 18:18: 929 OPÇÃO 1 (no Resumo da área), 930 Passa, 931 Passa. Pergunta "esse gráfico substitui o outro?" e questionário: os dois juntos (o gráfico em cima, as Réguas ou a Tabela embaixo); "Pode iniciar" (Opus 5.5 · alto).
+
+- evolucao.js novo (prefixo evo): o cartão Evolução no topo do Resumo da área (abrirResumoArea, telas1.js): o indicador escolhido nas últimas 8 visitas com valor; bolinha na cor da situação com o valor em cima; o fundo Equilíbrio, Controle e Dano; a linha tracejada do nível de controle; as aplicações como traço dourado com a letra A; a chuva do pluviômetro mais perto do talhão em barrinhas azuis (mm). Com menos de duas visitas, um aviso curto. O desenho é SVG em 360 de largura e estica até a largura do Resumo.
+- Aplicação (ITEM 930): botão Aplicação no cartão → dia (hoje ou antes), produto (escrito livre), alvo (as pragas da cultura do talhão ou "Outro"), observação. Coleção nova `aplicacoes` (mon_aplicacoes na nuvem, pela caixa de saída, como as anotações). As 4 mais novas aparecem em lista no cartão; tocar abre o detalhe e "Tirar do gráfico" (quem marcou ou o Líder): grava apagado: true, nada se apaga. O Resumo mostra "depois da aplicação de dd/mm" quando houve aplicação entre a visita anterior e esta.
+- Chuva (ITEM 931): botão Chuva no cartão (o pluviômetro mais perto) e tocar no pluviômetro em Mais › Pontos fixos (mapa.fixos ganhou aoTocar; só o pluviômetro responde) → dia e milímetros (0,1 a 500), com as últimas anotações. Coleção nova `chuva` (mon_chuva). Duas anotações no mesmo dia somam.
+- Coleções novas entram em Dados.COLECOES, NV_CAIXA, LP_COLS (limpeza dos dados de teste) e na cópia de segurança. Ícone novo: chuva. Demonstração: duas aplicações no TD02 (Produto teste A e B) e seis dias de chuva no PL-01 (inventados).
+- Dentro do Cwork precisa do Cwork v0.6.95 (a porta com aplicacoes e chuva) e das regras v0.6.95 coladas no Firebase; sem elas, a nuvem recusa e o que for marcado espera na caixa de saída do celular.
+- Testes: t_v0730 novo (46 ok; com a v0.7.29 falha). Na Cwork, t_v0695 novo (12 ok; com a v0.6.94, 8 falhas), com a ponta a ponta.
+- Não provado: celular real; as regras v0.6.95 no Firebase de verdade (só o texto proposto foi conferido).

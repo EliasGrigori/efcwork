@@ -71,7 +71,7 @@ async function semear(p) {
   conf((await p.$$('.tb-t tbody tr')).length === 6, 'Materiais lista os 6 itens (inclui o inativo)');
   const ths = await p.$$eval('.tb-t thead th', l => l.map(x => x.textContent.replace(/[▲▼]/g, '')));
   conf(ths.join('|') === 'Código|Item|Local|Un|Utilizável|Mínimo|Valor|Situação', 'colunas: ' + ths.join(', '));
-  conf(await p.$eval('.tb-t thead th:nth-child(5)', e => e.classList.contains('n')) && await p.$eval('.tb-t tbody td:nth-child(5)', e => getComputedStyle(e).textAlign === 'right'), 'números alinhados à direita');
+  conf(await p.$eval('.tb-t thead th:nth-child(5)', e => e.classList.contains('n')) && await p.$eval('.tb-t tbody td:nth-child(5)', e => getComputedStyle(e).textAlign === 'left'), 'números alinhados à esquerda (v0.6.94 · ITEM 921; antes à direita)');
   conf(/R\$/.test(await p.textContent('.cs-meta .tb-tp')) && !(await p.$('.tb-tots')) && !(await p.$('[data-tbbusca]')), 'total no selo do cabeçalho (v0.6.15) e sem caixa de busca da tabela');
   conf(!(await p.$('.tb-flt')) && !(await p.$('[data-act="tb-painel"]')), 'sem botão Filtro (v0.4.8)');
   await p.click('.tb-cab th[data-tbk="sit"] .tb-hm'); await p.waitForTimeout(150);

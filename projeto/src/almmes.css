@@ -1,7 +1,7 @@
 /* EFCwork · almmes.css — Prefixo: am- (Relatórios › Almoxarifado do mês). Usa as peças da Semana (sm-sec, sm-t) e só tokens do app. */
 .am-fp{grid-template-columns:minmax(0,320px)}
 .am-n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.am-t .n{text-align:right}
+.am-t .n{text-align:left} /* v0.6.94 · ITEM 921 */
 .am-t th:empty{width:40%} /* a coluna da barra fica entre o nome e o valor (ITEM 106) */
 .am-br{display:block;height:6px;border-radius:3px;background:var(--bg2);min-width:60px}
 .am-br i{display:block;height:100%;border-radius:3px;background:var(--a)}

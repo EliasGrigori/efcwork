@@ -314,7 +314,7 @@ function tbPosMenu() {
   let r = hpRectTh(th); const w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
   const falta = r.bottom + 10 + hh - (innerHeight - 8);
   if (falta > 0 && !S._tbMnRolou) { S._tbMnRolou = true; const sob = Math.min(falta, Math.max(0, r.top - 72)); if (sob > 0) { tbRolador(th).scrollBy(0, sob); r = hpRectTh(th); } }
-  let x = th.classList.contains('n') ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8));
+  let x = r.left /* v0.6.94: a coluna de número também começa na esquerda */; x = Math.max(8, Math.min(x, innerWidth - w - 8));
   const baixo = innerHeight - r.bottom - 18, cima = r.top - 72, sobe = hh > baixo && cima > baixo;
   m.classList.toggle('tb-mn-cima', sobe);
   const alt = Math.min(hh, sobe ? cima : baixo), y = sobe ? r.top - 8 - alt : r.bottom + 8;

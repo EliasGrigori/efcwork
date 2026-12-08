@@ -739,7 +739,7 @@ svg{display:block}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th{text-align:left;font:600 12.5px var(--f);color:var(--atx3);padding:6px 8px;border-bottom:1px solid var(--abd);position:sticky;top:0;background:var(--ab1)}
 td{padding:8px;border-bottom:1px solid var(--abd);font-variant-numeric:tabular-nums}
-td.n,th.n{text-align:right}
+td.n,th.n{text-align:left} /* v0.7.29 · ITEM 921: o que estava à direita vai para a esquerda */
 .tbw{overflow:auto;min-height:0}
 .nav{display:flex;background:var(--ab1);border-top:1px solid var(--abd);padding-bottom:env(safe-area-inset-bottom)}
 .nav button{flex:1;height:56px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;color:var(--atx3);position:relative}
@@ -994,17 +994,7 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 /* v0.6.10 · Atividades: recentes por dia e tabela dos talhões */
 .at-bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--abd);background:var(--ab1)}
 .at-q{flex:1;min-width:0;position:relative;display:block}.at-q>.ic{position:absolute;left:11px;top:12px;color:var(--atx3);pointer-events:none}.at-q .inp{padding-left:38px}
-.at-fl{display:flex;gap:8px;padding:10px 12px 0}.at-fl .dd{flex:1;min-width:0}.at-fl .ddb{box-shadow:none}
 .at-ic{display:flex;color:var(--atx3);flex:none}.at-seg{width:178px}.at-vazio{padding:30px;text-align:center;color:var(--atx3)}
-.at-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;background:var(--ab1)}
-.at-t th{padding:0;text-align:left;border-bottom:1px solid var(--abd);position:sticky;top:0;background:var(--ab1);z-index:1}
-.at-t th:nth-child(2){width:66px}.at-t th:nth-child(3){width:70px}.at-t th:nth-child(4){width:100px}
-.at-t th button{display:flex;align-items:center;gap:2px;width:100%;min-height:44px;padding:0 8px;border:0;background:none;font:600 12.5px var(--f);color:var(--atx3);text-align:left}
-.at-t th button.on{color:var(--atx)}.at-t th.n button{justify-content:flex-end}.at-s{width:14px;height:14px}.at-s.inv{transform:rotate(180deg)}
-.at-t td{padding:6px 8px;border-bottom:1px solid var(--abd);vertical-align:middle;overflow:hidden}.at-t td small{display:block;color:var(--atx3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.at-t td.n{text-align:right;font-weight:600}.at-t tbody tr{cursor:pointer;transition:background-color .15s}.at-t tbody tr:hover{background:var(--ab2)}.at-t .pil{white-space:nowrap}
-.at-nm{display:block;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}.at-nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:900px){.at-t th:nth-child(2){width:120px}.at-t th:nth-child(3){width:110px}.at-t th:nth-child(4){width:140px}.at-seg{width:220px}.at-q{max-width:420px}.at-fl .dd{flex:0 1 320px}}
 /* v0.6.11 · talhões agrupados no mapa geral: o talhão que entra num círculo some em 150 ms (só opacidade) */
 path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:opacity .15s}.mon-rot{transition:opacity .15s}
 .mon-oc{opacity:0!important;pointer-events:none!important}
@@ -1174,6 +1164,369 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 }
 .aj-b p{margin:0 0 10px;color:var(--atx2);line-height:1.45}
 
+/* v0.7.25 · ITENS 876 a 884 (versão 3): o cabeçalho padrão da Cwork e o congelamento em dois níveis */
+.tela>.top.mh{height:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 12px 10px;background:var(--ab0);border-bottom:0;position:relative;z-index:5}
+.tela>.top.mh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--abd);opacity:0;transition:opacity 150ms ease-out}
+.tela.mh-rolou>.top.mh::after,.tela>.top.mh.mh-1::after{opacity:1}
+.mh-bar{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 -6px}
+.mh-bar .ib{flex:none}
+.mh-bc{flex:1;min-width:0;font-size:14px;color:var(--atx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-bc b{color:var(--atx2);font-weight:500}
+.mh-sem{width:6px;flex:none}.mh-esp{flex:1}
+.mh-nm{display:flex;align-items:center;gap:10px;min-width:0}
+.mh-nm h1{margin:0;font:600 28px/32px var(--fd);color:var(--atx);position:relative;padding-bottom:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-nm h1::after{content:"";position:absolute;left:0;bottom:0;width:40px;height:2px;border-radius:2px;background:var(--aa)}
+.mh-ci{position:relative;display:inline-flex;margin-bottom:6px;flex:none}
+.mh-i{position:relative;width:36px;height:36px;margin:-6px;padding:0;border:0;border-radius:50%;background:none;color:var(--atx2);display:inline-grid;place-items:center;cursor:pointer}
+.mh-i::after{content:"";position:absolute;left:6px;top:6px;width:24px;height:24px;box-sizing:border-box;border:1px solid var(--abd);border-radius:50%;background:var(--ab1);box-shadow:0 1px 2px rgba(60,42,8,.14);transition:border-color 150ms ease-out}
+.mh-i .ic{position:relative;z-index:1;width:14px;height:14px}
+.mh-i.on::after,.mh-i:hover::after{border-color:var(--aa)}
+.mh-pn{position:absolute;z-index:20;top:calc(100% + 8px);left:-6px;min-width:240px;max-width:calc(100vw - 40px);padding:6px;background:var(--ab1);border:1px solid var(--abd);border-radius:10px;box-shadow:0 18px 36px -14px rgba(0,0,0,.45);opacity:0;transform:translateY(-4px);transition:opacity 150ms ease-out,transform 150ms ease-out}
+.mh-pn.on{opacity:1;transform:none}
+.mh-l{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 8px;font-size:14px;color:var(--atx2)}
+.mh-l b{color:var(--atx);font-weight:600;white-space:nowrap}
+.mh-l.cr,.mh-l.cr b{color:var(--acr)}
+.mh-tx{padding:8px 8px 6px;font-size:14px;color:var(--atx2);border-top:1px solid var(--abd)}
+.mh-tx:first-child{border-top:0}
+.mh-acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+/* telas de mapa (ITEM 882, OPÇÃO 1): uma linha só, com o nome no tamanho encolhido */
+.tela>.top.mh.mh-1{gap:0;padding-bottom:4px}
+.mh-1 .mh-bar{min-height:48px}
+.mh-1 .mh-nm{flex:0 1 auto}
+.mh-1 .mh-nm h1{font-size:18px;line-height:22px;padding-bottom:4px}
+/* celular: ao rolar, o nome encolhe de 28 para 18 px (ITEM 880); no PC fica como está */
+@media(max-width:899px){
+  .mh-nm h1{transition:font-size 150ms ease-out,line-height 150ms ease-out,padding 150ms ease-out}
+  .tela.mh-rolou .mh-nm h1{font-size:18px;line-height:22px;padding-bottom:4px}
+}
+@media(min-width:900px){.tela>.top.mh{padding:6px 20px 12px}}
+/* Atividades (ITENS 879 e 881): abas com a peça da Cwork e a busca menor na mesma linha, paradas; os filtros rolam; o título das colunas fica preso */
+.tela[data-s=ativ] .at-bar{background:var(--ab0);border-bottom:0;padding:0 12px 10px}
+.tela[data-s=ativ] .at-seg{border:0;background:var(--ab2);border-radius:10px;padding:3px;gap:2px}
+.tela[data-s=ativ] .at-seg button{background:none;border-radius:var(--rs);height:38px} /* v0.7.27: 7 px, como os outros (auditoria: até 3 tipos de canto) */
+.tela[data-s=ativ] .at-seg button.on{background:var(--ab1);color:var(--atx);box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.at-rola{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;border-top:1px solid var(--abd)}
+.at-rola>.lista{flex:none;overflow:visible}
+@media(min-width:900px){.tela[data-s=ativ] .at-bar{padding:0 20px 12px}.tela[data-s=ativ] .at-q{max-width:260px}.tela[data-s=ativ] .at-q .inp{height:38px}.tela[data-s=ativ] .at-q>.ic{top:9px}}
+@media (prefers-reduced-motion:reduce){.mh-nm h1,.tela>.top.mh::after,.mh-pn{transition:none!important}}
+/* v0.7.25: tela baixa (celular deitado): o nome já entra no tamanho encolhido, para a lista não ficar espremida (teste do revisor 3 da v0.6.6) */
+@media(max-height:500px){.tela>.top.mh{gap:4px;padding-bottom:6px}.mh-nm h1{font-size:18px;line-height:22px;padding-bottom:4px}}
+/* v0.7.25 · auditoria visual: no toque, o ícone de informação e as abas têm 44 px de área (o círculo continua com 24 px) */
+@media(max-width:899px){
+  .mh-i{width:44px;height:44px;margin:-10px}
+  .mh-i::after{left:10px;top:10px}
+  .tela[data-s=ativ] .at-seg button{height:44px}
+}
+/* v0.7.26 · ITEM 885 (OPÇÃO 2): a Semana no PC usa a largura; no celular nada muda. ITEM 889: a escolha da ordem no cabeçalho */
+.sem-pc{flex:1;min-height:0;display:flex;flex-direction:column}
+.sem-esq{display:contents}
+.sem-lado,.sem-tw{display:none}
+@media(min-width:900px){
+  .sem-pc{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:12px 20px 20px;overflow:auto;align-content:start;align-items:start}
+  .sem-esq{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .tela[data-s=semana] .sem,.tela[data-s=semana] .lista{width:auto;margin-inline:0}
+  .tela[data-s=semana] .sem{border:1px solid var(--abd);border-radius:var(--rs)}
+  .tela[data-s=semana] #sl{flex:none;overflow:visible;background:none;border:0}
+  /* a tabela não rola sozinha: rola a tela, e o título das colunas fica preso no alto */
+  .tela[data-s=semana] .sem-tw .tb-w{overflow:clip}
+  .tela[data-s=semana] .sem-tw .tb-t th{top:-12px} /* a .sem-pc tem 12 px de folga em cima: o título prende colado no alto, sem fresta */
+  /* a largura da tabela é a da coluna da esquerda: as colunas dividem o espaço e o texto que não cabe termina em "…" */
+  .tela[data-s=semana] .sem-tw .tb-t{table-layout:fixed}
+  .tela[data-s=semana] .sem-tw .tb-t td{overflow:hidden;text-overflow:ellipsis}
+  .tela[data-s=semana] .sem-tw .tb-t th[data-tbk=nome]{width:84px}.tela[data-s=semana] .sem-tw .tb-t th[data-tbk=cul]{width:92px}.tela[data-s=semana] .sem-tw .tb-t th[data-tbk=sit]{width:116px}.tela[data-s=semana] .sem-tw .tb-t th[data-tbk=ult]{width:92px}.tela[data-s=semana] .sem-tw .tb-t th[data-tbk=venc]{width:136px}
+  .tela[data-s=semana] .sem-tw .tb-t td small{display:block;margin:0;line-height:1.15}
+  .sem-rows{display:none}.sem-tw{display:block}
+  .sem-lado{display:flex;flex-direction:column;gap:14px;min-width:0;position:sticky;top:0}
+}
+.sem-card{background:var(--ab1);border:1px solid var(--abd);border-radius:var(--rs);overflow:hidden}
+.sem-card h3{margin:0;padding:10px 14px;font:600 12.5px var(--f);color:var(--atx2);border-bottom:1px solid var(--abd);display:flex;justify-content:space-between}
+.sem-card h3 b{color:var(--atx)}
+#sem-res{display:flex;flex-direction:column;gap:14px}
+.sem-m{height:300px}
+.sem-leg{display:flex;gap:14px;padding:8px 14px;font-size:12.5px;color:var(--atx2);border-top:1px solid var(--abd)}
+.sem-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sem-leg i.atr{background:var(--acr)}.sem-leg i.hoje{background:var(--aa)}.sem-leg i.prox{background:#e9e4d8;border:1px solid var(--abd)}
+.sem-ln{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px;color:var(--atx2);border-bottom:1px solid var(--abd)}
+.sem-ln:last-child{border-bottom:0}
+.sem-ln b{color:var(--atx);font-weight:600;white-space:nowrap}
+.sem-ln.cr,.sem-ln.cr b{color:var(--acr)}
+.sem-ln small{display:block;color:var(--atx3);font-size:12.5px}
+.sem-vz{padding:14px;color:var(--atx3);font-size:14px}
+@media(min-width:1500px){.sem-pc{grid-template-columns:minmax(0,1fr) 400px}}
+/* ===== v0.7.27 · A TABELA PADRÃO DA CWORK (pedido do Elias 08/12, ITENS 906 e 908) =====
+   Cópia das regras da Cwork (projeto/src/tabela.css e relevo.css, v0.6.93) com as cores do Monitoramento. Prefixo tb-. */
+.tb,.tb-mn,.tb-fant,.tb-mn-fundo{--bg0:var(--ab0);--bg1:var(--ab1);--bg2:var(--ab2);--bd:var(--abd);--bd2:color-mix(in srgb,var(--atx) 22%,var(--abd));--tx:var(--atx);--tx2:var(--atx2);--tx3:var(--atx3);--a:var(--aa);--aTx:var(--aaTx);--row:40px}
+@media (pointer:fine){.tb,.tb-mn{--row:36px}}
+.tb{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tb-bar{display:flex;gap:8px;align-items:center;min-height:36px}
+.tb-cont{font-size:14px;color:var(--tx3);white-space:nowrap}
+.tb-sp{flex:1}
+.tb-ib{width:36px;height:36px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg1);display:grid;place-items:center;color:var(--tx2);cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out}
+.tb-ib:hover{background:var(--bg2);border-color:var(--bd2)}.tb-ib[aria-expanded="true"]{border-color:var(--a);color:var(--aTx)}
+.tb-ib .ic{width:18px;height:18px}
+@media (pointer:coarse){.tb-ib{width:44px;height:44px}}
+.tb-painel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--rs);background:var(--bg1)}
+.tb-pt{font-size:14px;font-weight:600;color:var(--tx3);width:100%}
+.tb-ck{display:inline-flex;gap:7px;align-items:center;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--bd);border-radius:var(--rs);cursor:pointer;background:var(--bg0)}
+@media (pointer:coarse){.tb-ck{min-height:44px}}
+.tb-ck input{accent-color:var(--a);margin:0}
+.tb-lk{all:unset;box-sizing:border-box;cursor:pointer;color:var(--aTx);font-weight:600;font-size:14px;min-height:36px;display:inline-flex;align-items:center;padding:0 6px;border-radius:var(--rs)}
+.tb-lk[disabled]{opacity:.45;cursor:default}
+.tb-w{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rs);overflow:auto;max-width:100%;box-shadow:0 1px 2px rgba(20,15,5,.06)}
+:root[data-t=escuro] .tb-w{border-color:rgba(217,180,106,.16);box-shadow:inset 0 1px 0 rgba(217,180,106,.10)}
+.tb-t{width:100%;border-collapse:collapse;font-size:14px}
+.tb-t th{position:sticky;top:0;z-index:1;height:var(--row);text-align:left;font-weight:600;font-size:14px;color:var(--tx2);background:var(--bg2);padding:0;border-bottom:1px solid var(--bd);white-space:nowrap}
+.tb-t td{height:var(--row);padding:4px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
+.tb-t td.n,.tb-t th.n{text-align:left;font-variant-numeric:tabular-nums} /* v0.7.29 · ITEM 921 (Elias 08/12): números à esquerda, como o texto */
+.tb-t tbody tr[data-act]{cursor:pointer}
+.tb-t tbody tr[data-act] td{transition:background-color 150ms ease-out}
+.tb-t tbody tr[data-act]:hover td{background:var(--bg2)}
+.tb-t tbody tr[data-act]:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+.tb-t tbody tr:last-child td{border-bottom:0}
+.tb-t td.forte{font-weight:600}
+.tb-t td small{color:var(--tx3);font-size:12.5px;margin-left:8px}
+.tb-vz{text-align:center;color:var(--tx3);padding:28px 12px!important;white-space:normal!important}
+.tb-nada{color:var(--tx3)}
+.tb-pe{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;color:var(--tx2)}
+.tb-pe b{color:var(--tx)}
+/* linhas finas entre as colunas, como na Cwork */
+.tb-t td,.tb-t th{border-right:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.tb-t td:last-child,.tb-t th:last-child{border-right:0}
+.tb-t tbody tr.tb-gr td,.tb-t td.tb-vz{border-right:0}
+/* faixa do grupo (Atrasados, Hoje, Próximos dias) */
+.tb-t tr.tb-gr td{height:34px;background:var(--bg2);padding:4px 12px;cursor:default;font-size:14px}
+.tb-t tr.tb-gr td b{font-weight:600;color:var(--tx)}.tb-t tr.tb-gr td span{margin-left:8px;color:var(--tx2);font-variant-numeric:tabular-nums}
+/* título com menu */
+.tb-t .tb-cab th{padding:0}
+.tb-thi{display:flex;align-items:center;height:var(--row);padding:0 6px 0 12px;gap:4px}
+.tb-t .tb-thr{all:unset;box-sizing:border-box;cursor:pointer;height:100%;display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none}
+.tb-t .tb-thr:focus-visible,.tb-hm:focus-visible{outline:2px solid var(--a);outline-offset:-2px;border-radius:4px}
+.tb-hm{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:1px;height:28px;min-width:28px;padding:0 4px;border-radius:var(--rs);cursor:pointer;color:var(--tx3);opacity:0;transition:opacity 150ms ease-out,background-color 150ms ease-out}
+.tb-hm .ic{width:13px;height:13px}.tb-hm i{display:inline-flex}
+.tb-t th:hover .tb-hm,.tb-t th.tb-ab .tb-hm,.tb-hm:focus-visible{opacity:1}
+.tb-hm:hover,.tb-t th.tb-ab .tb-hm{background:var(--bg0);color:var(--tx)}
+.tb-hm.on{opacity:1;color:var(--aTx);background:color-mix(in srgb,var(--a) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a) 40%,transparent);padding:0 4px}
+.tb-hm.on .tb-hv{display:none}.tb-t th:hover .tb-hm.on .tb-hv,.tb-t th.tb-ab .tb-hm.on .tb-hv{display:inline-flex}
+.tb-hm .tb-mt .ic{width:11px;height:11px}
+.tb-t th.tb-at{color:var(--tx);box-shadow:inset 0 -2px 0 var(--a)}
+@media(hover:none){.tb-hm{opacity:.55}}
+/* no toque o título inteiro abre o menu: a área de toque é a célula toda (44 px de altura na linha do título) */
+@media (pointer:coarse){.tb-t .tb-cab th{height:44px}.tb-thi{height:44px}}
+/* arrastar a coluna (mouse) */
+body.tb-arrastando,body.tb-arrastando *{cursor:grabbing!important;user-select:none}
+.tb-t th.tb-pega{opacity:.45}
+.tb-t th.tb-alvo-e{box-shadow:inset 3px 0 0 var(--a)}.tb-t th.tb-alvo-d{box-shadow:inset -3px 0 0 var(--a)}
+.tb-fant{position:fixed;z-index:96;pointer-events:none;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:var(--rs);background:var(--bg1);border:1px solid var(--a);box-shadow:0 10px 28px rgba(0,0,0,.22);font-size:14px;font-weight:600;color:var(--tx)}
+.tb-fant .ic{width:14px;height:14px;color:var(--tx3)}
+/* a largura da coluna: arrastar a borda do título */
+.tb-t th{position:sticky}
+.tb-rz{position:absolute;top:0;bottom:0;right:-1px;width:12px;cursor:col-resize;z-index:3;touch-action:none}
+.tb-rz::after{content:"";position:absolute;top:20%;bottom:20%;right:0;width:2px;border-radius:1px;background:transparent;transition:background-color 150ms ease-out}
+.tb-t th:hover .tb-rz::after{background:var(--bd2)}
+.tb-rz:hover::after,.tb-rz.on::after{background:var(--a)}
+@media (pointer:coarse){.tb-rz{width:18px;right:-4px}.tb-rz::after{background:var(--bd2);right:4px}}
+body.tb-larg,body.tb-larg *{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
+.tb-t .tb-cl{overflow:hidden;text-overflow:ellipsis}
+.tb-t th.tb-cl .tb-thi{min-width:0;overflow:hidden}
+.tb-t th.tb-cl .tb-thr{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* menu da coluna */
+.tb-mn{position:fixed;z-index:60;width:300px;--tb-pt:24px;max-height:min(640px,calc(100vh - 16px));display:flex;flex-direction:column;background:var(--bg1);border:1px solid var(--bd2);border-radius:var(--r);box-shadow:0 18px 48px rgba(20,16,8,.22),0 2px 6px rgba(20,16,8,.08);animation:tbMn 150ms var(--eo);transform-origin:top center;font-size:14px;color:var(--tx)}
+:root[data-t=escuro] .tb-mn{border-color:rgba(217,180,106,.22);box-shadow:0 18px 48px rgba(0,0,0,.55)}
+@keyframes tbMn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.tb-mn-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 4px 14px;flex-shrink:0}
+.tb-mn-t{display:flex;flex-direction:column;min-width:0}.tb-mn-t small{font-size:12.5px;color:var(--tx3)}
+.tb-mn-t b{font-family:var(--fd);font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-mn-tr{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--bd2);border-radius:var(--rs);font-size:14px;font-weight:600;color:var(--tx2);cursor:pointer;flex-shrink:0;transition:background-color 150ms ease-out,border-color 150ms ease-out}
+.tb-mn-tr .ic{width:14px;height:14px}
+.tb-mn-tr:hover{border-color:var(--a);color:var(--tx)}
+.tb-mn-tr.on{background:var(--a);border-color:var(--a);color:var(--ab1)}
+:root[data-t=escuro] .tb-mn-tr.on{color:#1c1406}
+.tb-mn-av{display:flex;align-items:center;gap:6px;margin:4px 8px 0;padding:8px 14px;font-size:14px;color:var(--aTx);background:color-mix(in srgb,var(--a) 8%,var(--bg1));border-radius:var(--rs);flex-shrink:0}
+.tb-mn-av .ic{width:13px;height:13px;flex-shrink:0}
+.tb-mn-corpo{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.tb-mn-g{display:flex;flex-direction:column;gap:0;padding:6px 8px 2px;flex:0 0 auto}
+.tb-mn-g:last-child{padding-bottom:6px}
+.tb-mn-corpo>.tb-mn-fg{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.tb-mn-fg .tb-mn-l{flex:1 1 auto;min-height:96px;max-height:260px}
+.tb-mn-hh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.tb-mn-h{font-size:14px;color:var(--tx3);font-weight:600;padding:0 6px 2px;flex-shrink:0}
+.tb-mn-hh .tb-mn-h{padding-bottom:0}
+.tb-mn-lp{min-height:28px}
+.tb-mn-o{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:var(--rs);cursor:pointer;color:var(--tx2);transition:background-color 150ms ease-out}
+.tb-mn-o .ic{width:16px;height:16px;color:var(--tx3)}.tb-mn-o span{flex:1}
+.tb-mn-o em{font-style:normal;font-size:12.5px;color:var(--tx3)}
+.tb-mn-o:hover:not([disabled]){background:var(--bg2);color:var(--tx)}
+.tb-mn-o.on{color:var(--tx);font-weight:600}.tb-mn-o.on>.ic{color:var(--aTx)}
+.tb-mn-o[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.tb-mn-bs{display:flex;align-items:center;gap:7px;height:36px;margin:0 6px 4px;padding:0 10px;border:1px solid var(--bd2);border-radius:var(--rs);background:var(--bg0);color:var(--tx3);flex-shrink:0}
+.tb-mn-bs:focus-within{border-color:var(--a)}
+.tb-mn-bs .ic{width:15px;height:15px}.tb-mn-bs input{all:unset;flex:1;min-width:0;color:var(--tx);font-size:14px;align-self:stretch}
+.tb-mn-nr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 6px 6px;flex-shrink:0}
+.tb-mn-nr label{display:flex;align-items:center;gap:6px;height:36px;padding:0 8px;border:1px solid var(--bd2);border-radius:var(--rs);background:var(--bg0)}
+.tb-mn-nr small{font-size:12.5px;color:var(--tx3)}.tb-mn-nr input{all:unset;width:100%;min-width:0;font-size:14px;color:var(--tx);font-variant-numeric:tabular-nums}
+.tb-mn-l{overflow:auto;max-height:230px;padding:0 2px;overscroll-behavior:contain}
+.tb-mn-li{display:flex;align-items:center;gap:9px;min-height:32px;padding:0 6px;border-radius:var(--rs);cursor:pointer;transition:background-color 150ms ease-out}
+.tb-mn-li:hover{background:var(--bg2)}
+.tb-mn-li input{accent-color:var(--a);width:15px;height:15px;margin:0;flex-shrink:0}
+.tb-mn-li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-mn-li em{font-style:normal;font-size:12.5px;color:var(--tx3);font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.tb-mn-all{border-bottom:1px dashed var(--bd);margin-bottom:2px;font-weight:600}
+.tb-mn-vz{color:var(--tx3);font-style:italic}
+.tb-mn-nd{margin:6px;color:var(--tx3);font-size:14px}
+.tb-mn-pt{position:absolute;top:-6px;left:var(--tb-pt);width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);background:var(--bg1);border-left:1px solid var(--bd2);border-top:1px solid var(--bd2);z-index:1}
+.tb-mn.tb-mn-cima .tb-mn-pt{top:auto;bottom:-6px;transform:rotate(225deg)}
+/* no celular: folha que sobe de baixo, alvos de 44 px */
+.tb-mn.tb-mn-folha{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:82vh;border-radius:var(--r) var(--r) 0 0;animation:tbFolha 250ms var(--eo);padding-bottom:env(safe-area-inset-bottom,0px)}
+@keyframes tbFolha{from{transform:translateY(100%);opacity:.6}to{transform:none;opacity:1}}
+.tb-mn.tb-mn-folha .tb-mn-pt{display:none}
+.tb-mn.tb-mn-folha .tb-mn-o,.tb-mn.tb-mn-folha .tb-mn-li,.tb-mn.tb-mn-folha .tb-mn-tr,.tb-mn.tb-mn-folha .tb-mn-bs,.tb-mn.tb-mn-folha .tb-mn-nr label,.tb-mn.tb-mn-folha .tb-mn-lp{min-height:44px;height:auto}
+.tb-mn.tb-mn-folha .tb-mn-li input{width:20px;height:20px}
+.tb-mn.tb-mn-folha .tb-mn-fg .tb-mn-l{max-height:none}
+.tb-mn-fundo{position:fixed;inset:0;z-index:59;background:rgba(20,16,8,.38);animation:tbFundo 250ms var(--eo)}
+@keyframes tbFundo{from{opacity:0}to{opacity:1}}
+.tb-mn.tb-mn-fica,.tb-mn.tb-mn-folha.tb-mn-fica,.tb-mn-fundo.tb-mn-fica{animation:none}
+@media(prefers-reduced-motion:reduce){.tb-mn,.tb-mn.tb-mn-folha,.tb-mn-fundo{animation:none}}
+/* ITEM 906 · OPÇÃO 2: a situação sem caixinha colorida; bolinha e nome na cor da situação (como os nomes coloridos da Cwork) */
+.pil{background:none!important;height:auto;padding:0;border-radius:0;gap:7px;font:600 14px/1.2 var(--f);color:var(--atx)!important;white-space:nowrap}
+.pil::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--mX)}
+.pil.E::before{background:var(--mE)}.pil.C::before{background:var(--mC)}.pil.D::before{background:var(--mD)}.pil.S::before{background:var(--mS)}.pil.F::before{background:#5f6368}
+.pil.D{color:var(--acr)!important}.pil.C{color:#8a6100!important}.pil.E{color:#23764a!important}
+.pil.X,.pil.S,.pil.V,.pil.F{color:var(--atx2)!important;font-weight:500}
+:root[data-t=escuro] .pil.C{color:#e6b84a!important}:root[data-t=escuro] .pil.E{color:#5cc48a!important}
+/* Atividades › Tabela: a tabela ocupa o espaço que sobra e rola dentro dela (para os lados e para baixo), com o título das colunas preso */
+.tela[data-s=ativ] .at-seg{width:178px}
+@media (min-width:900px){.tela[data-s=ativ] .at-seg{width:220px}}
+.at-rola.at-tab{overflow:hidden}
+.at-rola.at-tab>.lista{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px}
+.at-rola.at-tab .tb{flex:1;min-height:0}
+.at-rola.at-tab .tb-w{flex:0 1 auto;min-height:0}
+@media (min-width:900px){.at-rola.at-tab>.lista{padding:12px 20px 16px}}
+.tb-t .tb-nm{font-weight:600}
+.sem-atr{color:var(--acr);font-weight:600}
+/* celular e Semana do PC: o "há N dias" embaixo da data, para a tabela caber */
+@media (max-width:599px){.tb-t td small{display:block;margin:0;line-height:1.15}.tb-t td{padding:4px 8px}.tb-thi{padding:0 2px 0 8px}}
+@media (max-width:380px){.tb-hm:not(.on){display:none}.tb-t td{padding:4px 6px}.tb-thi{padding:0 2px 0 6px}} /* celular bem estreito: a setinha do título só aparece com filtro ou ordem; tocar no título abre o menu do mesmo jeito */
+.tb-t th:last-child .tb-rz{right:0}
+@media(max-width:899px){.tb-bar>.tb-cont{display:none}} /* como na Cwork (v0.6.56, item 44): no celular a barra da tabela não mostra "N talhões"; o número está no ícone de informação */
+/* v0.7.27 · auditoria: a caixinha de marcar desenhada (a caixinha do navegador tem 15 px; o alvo do toque é a linha inteira) */
+.tb-mn-li,.tb-ck{position:relative}
+.tb-mn-li input,.tb-ck input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tb-cx{flex:none;width:16px;height:16px;border:1.5px solid var(--bd2);border-radius:4px;background:var(--bg0);display:grid;place-items:center;transition:background-color 150ms ease-out,border-color 150ms ease-out}
+.tb-cx::after{content:"";width:8px;height:4px;border-left:2px solid var(--ab1);border-bottom:2px solid var(--ab1);transform:translateY(-1px) rotate(-45deg);opacity:0}
+:root[data-t=escuro] .tb-cx::after{border-color:#1c1406}
+input:checked+.tb-cx{background:var(--a);border-color:var(--a)}input:checked+.tb-cx::after{opacity:1}
+input:indeterminate+.tb-cx{background:var(--a);border-color:var(--a)}input:indeterminate+.tb-cx::after{opacity:1;width:8px;height:0;border-left:0;transform:none}
+input:focus-visible+.tb-cx{outline:2px solid var(--a);outline-offset:2px}
+input:disabled+.tb-cx{opacity:.45}
+.tb-mn.tb-mn-folha .tb-cx{width:20px;height:20px}
+/* o título inteiro é o alvo: o nome ocupa a célula; no toque, a setinha cobre a célula toda (44 px) e abre o mesmo menu */
+.tb-t .tb-thr{flex:1 1 auto}
+@media (pointer:coarse){
+  .tb-thi{position:relative}
+  .tb-hm{position:absolute;inset:0;width:auto;height:auto;justify-content:flex-end;padding:0 6px;border-radius:0;opacity:1}
+  .tb-hm:hover,.tb-t th.tb-ab .tb-hm{background:none}
+  .tb-hm.on{background:none;box-shadow:none;padding:0 6px}
+  .tb-hm .tb-hv{opacity:.55}
+  .tb-t th.n .tb-thr{padding-right:16px}
+  .tb-t .tb-thr{padding-right:16px}
+  .tb{--row:44px}
+}
+.tb-mn.tb-mn-folha .tb-mn-bs{min-height:46px} /* a borda de 1 px em cima e embaixo: o campo por dentro fica com 44 px */
+/* PC: a setinha do título não ocupa lugar enquanto está escondida (o nome usa a largura toda); com filtro ou ordem ela volta para o lado do nome */
+@media (pointer:fine){.tb-thi{position:relative}.tb-hm:not(.on){position:absolute;right:4px;top:50%;transform:translateY(-50%);background:var(--bg2)}.tb-hm:not(.on):hover,.tb-t th.tb-ab .tb-hm:not(.on){background:var(--bg0)}}
+/* ===== v0.7.28 · PROFUNDIDADE (ITEM 909, aprovado em 08/12), o relevo da Cwork (projeto/src/relevo.css, v0.6.88) =====
+   Regra do Elias (08/12 12:06): o que a Cwork tem se repete igual aqui. Um pouco mais claro que o fundo, luz fina em cima, sombra macia
+   embaixo; sem gradiente, sem brilho, sem sombra colorida. Os botões do mapa ficam de fora (ITEM 907 volta numa proposta nova). */
+:root{--rv-bg:var(--ab1);--rv-bd:color-mix(in srgb,var(--abd) 60%,transparent);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(60,42,8,.14),0 6px 14px -6px rgba(60,42,8,.28);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1px rgba(60,42,8,.16)}
+:root[data-t=escuro]{--rv-bg:color-mix(in srgb,var(--ab2) 88%,var(--atx) 5%);--rv-bd:rgba(255,255,255,.05);
+  --rv-sh:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.3),0 2px 3px rgba(0,0,0,.35),0 10px 18px -8px rgba(0,0,0,.7);
+  --rv-shp:inset 0 1px 0 rgba(255,255,255,.05),0 1px 1px rgba(0,0,0,.4)}
+/* listas: cada grupo de linhas vira um cartão (só CSS, pela vizinhança: a primeira linha do grupo arredonda em cima, a última embaixo) */
+.tela .lista,.tela .sem-rows{background:var(--ab0)}
+.tela :is(.lista,.sem-rows)>.row{margin:0 12px;width:calc(100% - 24px);flex:none;background:var(--rv-bg);border-left:1px solid var(--rv-bd);border-right:1px solid var(--rv-bd);border-bottom:1px solid color-mix(in srgb,var(--abd) 70%,transparent)}
+.tela :is(.lista,.sem-rows)>.row:hover{background:color-mix(in srgb,var(--rv-bg) 92%,var(--aa) 8%)}
+.tela :is(.lista,.sem-rows)>.row:is(:first-child,:not(.row)+.row){margin-top:12px;border-top:1px solid var(--rv-bd);border-top-left-radius:var(--r);border-top-right-radius:var(--r);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+:root[data-t=escuro] .tela :is(.lista,.sem-rows)>.row:is(:first-child,:not(.row)+.row){box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.tela :is(.lista,.sem-rows)>.row:is(:last-child,:has(+:not(.row))){margin-bottom:12px;border-bottom:1px solid var(--rv-bd);border-bottom-left-radius:var(--r);border-bottom-right-radius:var(--r);box-shadow:0 1px 2px rgba(60,42,8,.14),0 6px 14px -6px rgba(60,42,8,.28)}
+:root[data-t=escuro] .tela :is(.lista,.sem-rows)>.row:is(:last-child,:has(+:not(.row))){box-shadow:0 2px 3px rgba(0,0,0,.35),0 10px 18px -8px rgba(0,0,0,.7)}
+.tela :is(.lista,.sem-rows)>.row:is(:first-child,:not(.row)+.row):is(:last-child,:has(+:not(.row))){box-shadow:var(--rv-sh)}
+.tela :is(.lista,.sem-rows)>.gr+.row.row.row{margin-top:0}
+.tela :is(.lista,.sem-rows)>.gr{padding:14px 16px 8px;background:none}
+/* botões com texto: pílula com relevo; o principal em dourado clarinho, com o ícone na bolinha dourada */
+.btn{border-radius:999px;background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);color:var(--atx)}
+.btn:hover:not([disabled]){background:color-mix(in srgb,var(--rv-bg) 92%,var(--aa) 8%)}
+.btn:active:not([disabled]){transform:translateY(1px);box-shadow:var(--rv-shp)}
+.btn.pr{background:color-mix(in srgb,var(--aa) 17%,var(--ab1));border-color:color-mix(in srgb,var(--aa) 45%,var(--abd));color:var(--aaTx)}
+.btn.pr:hover:not([disabled]){background:color-mix(in srgb,var(--aa) 24%,var(--ab1))}
+.btn.cr{color:var(--acr);border-color:color-mix(in srgb,var(--acr) 45%,var(--abd))}
+.btn>.ic:first-child{width:30px;height:30px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--ab1);border:1px solid var(--abd);color:var(--atx2);margin-left:-10px;flex:none}
+.btn.pr>.ic:first-child{background:var(--ouro);border-color:transparent;color:#1c1406}
+.btn.sm>.ic:first-child{width:26px;height:26px;padding:5px;margin-left:-8px}
+.rodape{background:var(--ab0)}
+/* filtros (janelas que se abrem) com relevo */
+.ddb{border-radius:var(--r);background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh)}
+/* Semana: o gráfico dos dias e os cartões do lado com relevo */
+.tela[data-s=semana] .sem,.sem-card{background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);border-radius:var(--r)}
+.tela[data-s=semana] .sem{margin:12px 12px 0}
+@media(min-width:900px){.tela[data-s=semana] .sem{margin:0}}
+/* tabelas: como na Cwork, a tabela fica "afundada" no fundo, com o título das colunas por cima com sombra */
+.tb-w{background:color-mix(in srgb,var(--ab0) 60%,var(--ab1));box-shadow:inset 0 2px 8px rgba(60,42,8,.12)}
+:root[data-t=escuro] .tb-w{box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.tb-t th{background:var(--ab1);box-shadow:0 1px 0 var(--abd),0 8px 14px -10px rgba(60,42,8,.35)}
+:root[data-t=escuro] .tb-t th{box-shadow:0 1px 0 var(--abd),0 8px 14px -10px rgba(0,0,0,.55)}
+.row>.sw{width:8px!important;height:8px!important;border-radius:50%!important;flex:none} /* ITEM 906 OPÇÃO 2 (faltou na 0.7.27): a bolinha da situação nas linhas da Semana, como na maquete aprovada */
+.tela[data-s=semana] .sem{padding:12px 10px}.tela[data-s=semana] .sem .cols,.tela[data-s=semana] .sem .esc{gap:4px} /* v0.7.28: dentro do cartão, as barras dos dias continuam com 44 px de largura para o toque */
+/* ===== v0.7.29 · ITEM 923 (OPÇÃO 2, Elias 08/12): os botões do mapa numa barra só, com o relevo da Cwork =====
+   A coluna de botões vira um cartão com relevo (canto 10), os botões separados por linhas finas. Ligado (medir, halos): o quadradinho
+   dourado clarinho com o ícone dourado, como a área aberta na barra de baixo da Cwork (ITEM 784), no lugar do aro grosso.
+   O botão do norte (só aparece com o mapa girado) fica fora da barra, num quadrado com relevo, para a barra não mudar de tamanho. */
+.mon-ctl:has(>.ib:not(.mon-norte)){gap:0;border-radius:var(--r);background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh)}
+.mon-ctl>.ib{background:transparent;border:0;box-shadow:none;border-radius:0;color:var(--atx);transition:color 150ms ease-out,transform 80ms ease-out}
+.mon-ctl>.ib .ic{width:21px;height:21px;stroke-width:1.75}
+.mon-ctl>.ib:hover{background:transparent;color:var(--aaTx)}
+.mon-ctl>.ib:active{transform:translateY(1px)}
+.mon-ctl>.ib:not(.mon-norte)~.ib:not(.mon-norte){border-top:1px solid color-mix(in srgb,var(--abd) 70%,transparent)}
+.mon-ctl>.ib::after{inset:5px;border:0;border-radius:var(--rs);background:color-mix(in srgb,var(--aa) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aa) 45%,transparent);z-index:-1}
+.mon-ctl>.ib{isolation:isolate}
+.mon-ctl>.ib.on{color:var(--aaTx)}
+.mon-ctl>.ib.mon-norte{position:absolute;right:0;box-sizing:border-box;border-radius:var(--r);background:var(--rv-bg);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh)}
+.mon-ctl>.ib.mon-norte:first-child{bottom:calc(100% + 10px)}
+.mon-ctl>.ib.mon-norte:last-child{top:calc(100% + 10px)}
+.mon-ctl>.ib.mon-norte:only-child{position:static}
+/* a legenda, a faixa dos dias e a barra do medir como cartões com relevo */
+.leg,.mon-dias,.mon-med{background:color-mix(in srgb,var(--rv-bg) 94%,transparent);border:1px solid var(--rv-bd);box-shadow:var(--rv-sh);border-radius:var(--r);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:root[data-t=escuro] :is(.leg,.mon-dias,.mon-med){background:var(--ab1)} /* escuro: fundo cheio, para o texto miúdo da legenda e dos dias passar no contraste (4,5) */
+/* ===== v0.7.30 · ITENS 929 a 931 (aprovados em 08/12): a evolução no Resumo da área, as aplicações e a chuva ===== */
+.evo-card{margin:0 0 14px;padding:12px 13px 13px;border:1px solid var(--rv-bd);border-radius:var(--r);background:var(--rv-bg);box-shadow:var(--rv-sh)}
+.evo-h{display:flex;flex-direction:column;gap:1px;margin-bottom:6px}.evo-h b{font:600 16px var(--f);color:var(--atx)}.evo-h small{font-size:12.5px;color:var(--atx2)}
+.evo-g{display:block;width:100%;height:auto;overflow:visible}
+.evo-t{font:500 11.5px var(--f);fill:var(--atx2)}.evo-v{font:600 12px var(--f);fill:var(--atx)}.evo-a{font:700 11px var(--f);fill:#1c1406}
+.evo-fE{fill:var(--mE);opacity:.10}.evo-fC{fill:var(--mC);opacity:.14}.evo-fD{fill:var(--mD);opacity:.10}
+.evo-lim{stroke:var(--mC);stroke-width:1.5;stroke-dasharray:5 4}
+.evo-apl{stroke:var(--aa);stroke-width:1.5}.evo-apr{fill:var(--aa)}
+.evo-ln{fill:none;stroke:var(--atx2);stroke-width:1.75;stroke-linejoin:round}
+.evo-p{stroke:var(--ab1);stroke-width:2}
+.evo-ch{fill:#3d7ec9}
+.evo-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--atx2)}.evo-lg span{display:inline-flex;align-items:center;gap:6px}
+.evo-li{display:inline-block;width:16px;height:0;border-top:2px dashed var(--mC)}.evo-la{border-top:2px solid var(--aa)}.evo-lr{width:6px;height:10px;border:0;background:#3d7ec9} /* auditoria: sem canto próprio */
+.evo-vz{margin:4px 0 2px;font-size:14px;color:var(--atx2)}
+.evo-ap{margin-top:8px;display:flex;flex-direction:column}
+.evo-ai{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;min-height:44px;padding:0 4px;border-top:1px solid color-mix(in srgb,var(--abd) 70%,transparent);font-size:14px;color:var(--atx);cursor:pointer;transition:background-color 150ms ease-out}
+.evo-ai:hover{background:var(--ab2)}.evo-ai:focus-visible{outline:2px solid var(--aa);outline-offset:-2px}
+.evo-ai b{font-weight:600;flex:none}.evo-ai span{color:var(--atx2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evo-bt{margin-top:10px}
+.mon-fixo-toca{cursor:pointer}
+@media (pointer:fine){.evo-ai{min-height:36px}}
+/* ===== v0.7.31 · ITENS 937 a 939: pintar o mapa por (OPÇÃO 1) ===== */
+.cam-pp{padding-bottom:10px;border-bottom:1px solid var(--abd)}
+.cam-li{display:flex;align-items:center;gap:8px}.cam-li i{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.7)}
+#f-leg .cam-li{font-size:14px}
+.cam-leg{bottom:30px;width:auto;max-width:min(230px,calc(100% - 90px));display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--atx);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity 150ms ease-out,transform 150ms ease-out}
+.cam-leg.on{opacity:1;transform:none}
+.cam-leg b{font-size:12.5px;font-weight:600;margin-bottom:2px}
+@media(prefers-reduced-motion:reduce){.cam-leg{transition:none}}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1215,7 +1568,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.24';
+const VERSAO = '0.7.31';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -1252,6 +1605,12 @@ floracao:'<circle cx="12" cy="11" r="2.2"/><path d="M12 8.8c-2.5-1-2.6-4.8 0-5.8
 frutificacao:'<path d="M12 7c-4 0-6.5 3-6.5 7 0 3.6 2.8 6.5 6.5 6.5s6.5-2.9 6.5-6.5C18.5 10 16 7 12 7z"/><path d="M12 7V3.5c1.2-.4 2.2-.2 3 .5"/><path d="M9 13c.2 2 1 3.2 2.4 3.8" opacity=".6"/>',
 relogio:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',historico:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="M12 8v4.5l3 1.8"/>',importar:'<path d="M12 4v10M8 10l4 4 4-4"/><path d="M5 15v4h14v-4"/>',selo:'<path d="M12 3l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21l-2.3-1.7-2.8.2-.9-2.7L3.7 15.2l.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M9 12l2 2 4-4"/>',
 colheita:'<path d="M3.5 12h17l-1.8 8H5.3z"/><path d="M7 12c0-3 1.4-5 3-5M12 12c0-3.5 1-6 2.5-6.5M16.5 12c0-2 .8-3.6 2-4.2"/><path d="M9 15.5v2.5M15 15.5v2.5"/>'};
+/* v0.7.27: ícones da tabela padrão (os mesmos da Cwork) */
+Object.assign(P, { tbFiltro: '<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>', tbAsc: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h6M14 12h4.5M14 18h3"/>', tbDesc: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h3M14 12h4.5M14 18h6"/>', tbPad: '<path d="M4 7h16M4 12h16M4 17h16"/>', tbCadeado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', tbAbre: '<path d="m7 10 5 5 5-5"/>', tbArrasta: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>', tbColunas: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16M14.5 4v16"/>' });
+/* v0.7.30 · ITEM 931: chuva (nuvem com pingos) */
+P.chuva = '<path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.5z"/><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/>';
+/* v0.7.29 · ITEM 923 (OPÇÃO 2): os quatro ícones dos botões do mapa redesenhados (24 px, pontas redondas) */
+Object.assign(P, { gps: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>', enquadra: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/>', regua: '<path d="M3.8 16.2L16.2 3.8l4 4L7.8 20.2z"/><path d="M7.4 12.6l1.8 1.8M10.2 9.8l1.2 1.2M13 7l1.8 1.8"/>', halo: '<circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="9.6" stroke-dasharray="1.6 2.6"/>' });
 const ico=(k,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
@@ -2330,7 +2689,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
    e a confirmação só chega depois; no modo local o botão "sem sinal" faz o mesmo (segura as confirmações). */
 const Dados = (function () {
   const PREFIXO = 'mon_';
-  const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico']; /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
+  const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'aplicacoes', 'chuva']; /* v0.7.30 · ITENS 930 e 931: aplicações no talhão e chuva do pluviômetro */ /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
   /* C2: o talhão é o cadastro oficial do EFCwork (sv2_talhoes), sem o prefixo mon_. As áreas do mapa saem dele. */
   const NA_NUVEM = { talhoes: 'sv2_talhoes' };
   /* v0.7.5 · fotos em registro próprio: só dentro do Cwork novo (nuvem). Fica FORA de COLECOES de propósito: o app escuta todas
@@ -2710,7 +3069,11 @@ const Seed = (function () {
     /* C12: um talhão encerrado (safra fechada), que só aparece com "Mostrar encerrados" */
     { const o = Geo.destino(Geo.destino(sul, 90, 460), 180, 230), P = [o, Geo.destino(o, 0, 160), Geo.destino(Geo.destino(o, 0, 160), 90, 180), Geo.destino(o, 90, 180)];
       talhoes.push({ id: 'TD13', codigo: 'TD13', pivo: '', hectares: +Geo.areaHa(P).toFixed(1), cultura: 'GOIABA', variedade: '', ativo: false, fim: dataAntes(hoje, 40), geo: Geo.codifica(P), geoHa: +Geo.areaHa(P).toFixed(2), geoFonte: 'cantos', pivoGeo: null, metodologia: 'padrao', prazoDias: 7, fazenda: 'Demonstração', inicio: '2025-01-01' }); }
-    return { pragas: PRAGAS.concat([INIMIGO]), pivos, areas, talhoes, visitas, notas, fixos, centro: BASE };
+    /* v0.7.30 · ITENS 930 e 931: duas aplicações no TD02 e a chuva do PL-01 (inventadas; "Produto teste", nenhum produto de verdade) */
+    const aplicacoes = [{ id: 'ap1', areaId: 'TD02', data: dataAntes(hoje, 12), produto: 'Produto teste A', alvo: 'Ácaro-rajado', obs: '', autor: 'Monitor da demonstração' },
+      { id: 'ap2', areaId: 'TD02', data: dataAntes(hoje, 3), produto: 'Produto teste B', alvo: 'Outro', obs: 'Vetor do vírus', autor: 'Monitor da demonstração' }];
+    const chuva = [[20, 12], [19, 4], [15, 22], [9, 8], [8, 15], [2, 6]].map(([d, mm], i) => ({ id: 'ch' + (i + 1), fixoId: 'f1', data: dataAntes(hoje, d), mm, autor: 'Monitor da demonstração' }));
+    return { pragas: PRAGAS.concat([INIMIGO]), pivos, areas, talhoes, visitas, notas, fixos, aplicacoes, chuva, centro: BASE };
   }
   /* grava no banco local se ainda estiver vazio */
   /* v0.6.7 · fazenda e estruturas de demonstração (inventadas): o contorno abraça os talhões, com folga de uns 260 m */
@@ -2734,7 +3097,7 @@ const Seed = (function () {
     const novo = !(await dados.col('talhoes').all()).length; let g = null;
     if (novo) {
       g = gerar(hoje);
-      for (const k of ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos']) for (const x of g[k]) await dados.col(k).set(x.id, (({ id, ...r }) => r)(x));
+      for (const k of ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'aplicacoes', 'chuva']) for (const x of g[k]) await dados.col(k).set(x.id, (({ id, ...r }) => r)(x));
       await dados.col('config').set('geral', { centro: g.centro, hoje: hoje, zoom: 15, limiteDias: 0, estruturasDemo: false });
     }
     /* v0.6.7: estruturas entram uma vez só (também numa demonstração que já existia); apagar não traz de volta */
@@ -3133,9 +3496,9 @@ const Mapa = (function () {
         lista.forEach(a => {
           const e = o.estado(a), esm = o.esmaecer && o.esmaecer(a), sel = o.sel === a.id;
           const mi = roscaMiolo(a), fm = Mapa.forma(a); /* v0.7.23: a rosca */
-          const pg = L.polygon(fm, { stroke: !mi, smoothFactor: 0.2 /* ITEM 279: o Leaflet não simplifica a curva do pivô (antes tirava pontos até 1 px e voltavam as quinas) */, color: '#fff', weight: sel ? 3.5 : 2.2, fillColor: HEX[e.nivel] || HEX.X, fillOpacity: o.neutro ? .05 : esm ? .22 : .68, opacity: esm ? .5 : 1, lineJoin: 'round', className: 'mon-area', interactive: !o.neutro }).addTo(grupo);
+          const pg = L.polygon(fm, { stroke: !mi, smoothFactor: 0.2 /* ITEM 279: o Leaflet não simplifica a curva do pivô (antes tirava pontos até 1 px e voltavam as quinas) */, color: '#fff', weight: sel ? 3.5 : 2.2, fillColor: e.cor || HEX[e.nivel] || HEX.X, fillOpacity: o.neutro ? .05 : esm ? .22 : e.cor ? .78 : .68 /* v0.7.31: a camada escolhida traz a cor */, opacity: esm ? .5 : 1, lineJoin: 'round', className: 'mon-area', interactive: !o.neutro }).addTo(grupo);
           pg.on('click', ev => { L.DomEvent.stopPropagation(ev); if (api.captura) { api.captura([ev.latlng.lat, ev.latlng.lng]); return; } o.onClick && o.onClick(a); }); /* v0.6.9: medindo, o toque marca o ponto */
-          const reg = { a, pg, mk: null, nivel: e.nivel, fora: !!esm || e.nivel === 'F', un: a.pivoId || a.id, ex: [] };
+          const reg = { a, pg, mk: null, nivel: e.nivel, cor: e.cor || null, fora: !!esm || e.nivel === 'F', un: a.pivoId || a.id, ex: [] };
           /* v0.6.12 · partes sem cultivo (ruas e centro do pivô): escuras e tracejadas por cima do talhão, sem toque */
           if (a.semCult && o.semCult !== false) a.semCult.forEach(q => reg.ex.push(L.polygon(q, { stroke: !mi, color: '#fff', weight: 1, opacity: esm ? .45 : .9, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc', smoothFactor: 0.2 /* v0.7.24: o Leaflet não simplifica o miolo nem as ruas */ }).addTo(grupo)));
           if (mi) { /* v0.7.23 · ITENS 719 e 720: o contorno do setor e o das partes sem cultivo, menos o que cai dentro do miolo */
@@ -3174,16 +3537,18 @@ const Mapa = (function () {
         grupos.forEach(g => g.forEach(p => p.u.is.forEach(i => oc.add(i)))); discos.forEach(u => u.is.forEach(i => oc.add(i)));
         A.lista.forEach((x, i) => [x.pg, x.mk].concat(x.ex || []).forEach(l => { const el = l && l.getElement && l.getElement(); if (el) el.classList.toggle('mon-oc', oc.has(i)); }));
         const nivelDe = is => { let nv = null; is.forEach(i => { if (!A.lista[i].fora) nv = piorPino(nv, A.lista[i].nivel); }); return nv || 'X'; };
+        /* v0.7.31: com uma camada (dias, variedade, estádio), o disco e o círculo ficam na cor que mais aparece entre os talhões dele */
+        const corGrupo = is => { const n = new Map(); is.forEach(i => { const r = A.lista[i]; if (r.cor && !r.fora) n.set(r.cor, (n.get(r.cor) || 0) + 1); }); let m = null, k = 0; n.forEach((q, c) => { if (q > k) { k = q; m = c; } }); return m; };
         const vai = (b, ev) => { L.DomEvent.stopPropagation(ev); if (api.captura) { const q = ev.originalEvent && ev.originalEvent.clientX != null ? map.mouseEventToLatLng(ev.originalEvent) : ev.latlng; api.captura([q.lat, q.lng]); return; } /* revisor 6: o ponto vai onde o dedo tocou */
           const op = { padding: [48, 48], maxZoom: 18 }; if (REDUZ_MOV()) /* revisor 14 */ map.fitBounds(b, Object.assign(op, { animate: false })); else map.flyToBounds(b, Object.assign(op, { duration: .4 })); };
         const antes = A.mk, novo = new Map(), entrou = m => { const el = m.getElement && m.getElement(); if (el && !red && entra) { el.classList.add('mon-entra'); setTimeout(() => el.classList.remove('mon-entra'), 160); } };
         discos.forEach(u => { const k = 'd:' + u.k; if (antes.has(k)) { novo.set(k, antes.get(k)); antes.delete(k); return; }
           const nv = nivelDe(u.is), c = u.b.getCenter(), r = map.distance(L.latLng(c.lat, u.b.getWest()), L.latLng(c.lat, u.b.getEast())) / 2;
-          const m = L.circle(c, { radius: r, color: '#fff', weight: 2.2, fillColor: HEX[nv] || HEX.X, fillOpacity: .68, className: 'mon-disco' }).addTo(grupo);
+          const cg = corGrupo(u.is), m = L.circle(c, { radius: r, color: '#fff', weight: 2.2, fillColor: cg || HEX[nv] || HEX.X, fillOpacity: cg ? .78 : .68, className: 'mon-disco' }).addTo(grupo);
           m.on('click', ev => vai(u.b, ev)); novo.set(k, m); entrou(m); });
         grupos.forEach(g => { const k = 'g:' + g.map(p => p.i).sort().join('.'); if (antes.has(k)) { novo.set(k, antes.get(k)); antes.delete(k); return; }
           const is = [].concat(...g.map(p => p.u.is)), nv = nivelDe(is), b = L.latLngBounds([]); g.forEach(p => b.extend(p.u.b));
-          const cor = HEX[nv] || HEX.X, tx = nv === 'C' || nv === 'S' ? '#2a1f00' : '#fff', nu = is.filter(i => !A.lista[i].fora).length || g.length; /* ITEM 737: cada fatia conta como uma área */
+          const cg = corGrupo(is), cor = cg || HEX[nv] || HEX.X, tx = !cg && (nv === 'C' || nv === 'S') ? '#2a1f00' : '#fff', nu = is.filter(i => !A.lista[i].fora).length || g.length; /* ITEM 737: cada fatia conta como uma área */
           const m = L.marker(b.getCenter(), { title: nu + (nu === 1 ? ' área' : ' áreas'), icon: L.divIcon({ className: 'mon-grp mon-grp-t', html: '<b data-nv="' + nv + '" style="background:' + cor + ';color:' + tx + '">' + nu + '</b>', iconSize: [44, 44], iconAnchor: [22, 22] }), riseOnHover: true, keyboard: false, zIndexOffset: 500 }).addTo(grupo);
           m.on('click', ev => vai(b, ev)); novo.set(k, m); entrou(m); });
         antes.forEach(l => { const el = l.getElement && l.getElement(); if (el && !red) { el.classList.add('mon-sai'); setTimeout(() => grupo.removeLayer(l), 150); } else grupo.removeLayer(l); });
@@ -3221,9 +3586,10 @@ const Mapa = (function () {
       caminho(pts, cor) { if (pts.length > 1) L.polyline(pts, { color: cor || '#fff', weight: cor ? 3 : 2.5, dashArray: cor ? null : '7 6', opacity: .95, lineCap: 'round', interactive: false }).addTo(grupo); }, /* v0.6.8: cor = a da pessoa (linha cheia) */
       calor(o) { if (api._calor) map.removeLayer(api._calor); api._calor = new Calor(o).addTo(map); },
       semCalor() { if (api._calor) { map.removeLayer(api._calor); api._calor = null; } },
-      fixos(lista, icoHtml) {
+      fixos(lista, icoHtml, aoTocar) { /* v0.7.30: aoTocar(f) deixa tocar no ponto (o pluviômetro abre "Anotar chuva") */
         fixosG.clearLayers();
-        lista.forEach(f => L.marker(f.pos, { icon: L.divIcon({ className: 'mon-fixo', html: '<i>' + icoHtml(f.tipo) + '</i><span>' + String(f.nome == null ? '' : f.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</span>', iconSize: [90, 44], iconAnchor: [45, 14] }), keyboard: false }).addTo(fixosG));
+        lista.forEach(f => { const mk = L.marker(f.pos, { icon: L.divIcon({ className: 'mon-fixo' + (aoTocar && aoTocar.pode(f) ? ' mon-fixo-toca' : ''), html: '<i>' + icoHtml(f.tipo) + '</i><span>' + String(f.nome == null ? '' : f.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</span>', iconSize: [90, 44], iconAnchor: [45, 14] }), keyboard: false, interactive: !!(aoTocar && aoTocar.pode(f)) }).addTo(fixosG);
+          if (aoTocar && aoTocar.pode(f)) mk.on('click', ev => { if (ev.originalEvent) L.DomEvent.stop(ev.originalEvent); aoTocar(f); }); });
       },
       eu(pos, prec) {
         /* v0.6.1 · com a precisão, um círculo azul claro mostra até onde o GPS pode errar */
@@ -3302,7 +3668,7 @@ const Mapa = (function () {
 /* ===== ui.js ===== */
 /* Monitoramento · ui.js — estado, dados em memória, componentes e roteador (Esc/voltar fecham uma camada por vez). */
 const HEX = Mapa.HEX, NOMESEV = Sev.NOMES;
-const D = { historico: [], pragas: [], pivos: [], talhoes: [], areas: [], visitas: [], notas: [], fixos: [], estruturas: [], cfg: {} };
+const D = { historico: [], pragas: [], pivos: [], talhoes: [], areas: [], visitas: [], notas: [], fixos: [], estruturas: [], aplicacoes: [], chuva: [], cfg: {} };
 /* C2: o cadastro é o talhão (formato do sv2_talhoes + desenho codificado). As "áreas" do mapa são os talhões ativos com desenho.
    Código em maiúsculas como no EFClaudian (ACEROLA); na tela aparece "Acerola". */
 const capital = s => { s = String(s || '').trim().toLowerCase(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
@@ -3460,8 +3826,52 @@ let toastT; function toast(t) { const e = $('#toast'); clearTimeout(toastT);
   toastT = setTimeout(() => e.classList.remove('on'), t.length > 60 ? 5000 : 2400); }
 const syncIc = () => { const n = DB ? DB.fila.lista().length : 0, on = DB ? DB.online.get() : true; return '<button class="ib" data-act="go" data-v="sync" aria-label="Sincronização" title="Sincronização: o que falta enviar" id="syncb">' + ico(on ? 'sync' : 'offline') + (n ? '<span class="badge ' + (on ? '' : 'off') + '">' + n + '</span>' : '') + '</button>'; };
 const temaIc = () => '<button class="ib" data-act="tema" aria-label="Tema"' + (temaDoCwork() ? ' disabled title="Aberto pelo Cwork: o tema é o do Cwork (troque no Cwork)"' : '') + '>' + ico(S.tema === 'claro' ? 'lua' : 'sol') + '</button>';
-const topo = (tit, sub, dir) => '<div class="top"><button class="ib" data-act="back" aria-label="Voltar">' + ico('voltar') + '</button><h1>' + esc(tit) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</h1>' + (dir || '') + syncIc() + '</div>';
-const topoRaiz = (tit, sub, extra) => '<div class="top" style="padding-left:12px"><h1>' + esc(tit) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</h1>' + (extra || '') + temaIc() + syncIc() + '</div>';
+/* v0.7.25 · ITENS 876 a 884 (versão 3, aprovada em 07/12): o cabeçalho padrão da Cwork. Em cima, a faixa com o voltar, o caminho e a
+   sincronização; embaixo, o nome grande com o traço dourado e o ícone de informação (o texto pequeno e os números vão para ele, ITEM 877).
+   Telas de mapa: uma linha só (ITEM 882, OPÇÃO 1). Dentro da Cwork o botão do tema sai (o tema é o da Cwork). A classe "top" fica no bloco. */
+const CAB_MAPA = ['mapa', 'pivo', 'area', 'pontos', 'monitorar', 'piv', 'tal', 'pfx', 'semc'];
+const CAB_INFO = {};   /* tela -> (el da tela) => [[nome, valor, vermelho?], ...]: os números do ícone de informação */
+const CAB_TX = {};     /* tela -> () => texto que vai para o ícone de informação */
+const CAB_NOMES = { mapa: 'Mapa', semana: 'Semana', notas: 'Anotações', mais: 'Mais', ativ: 'Atividades', tals: 'Talhões', prg: 'Pragas', sync: 'Sincronização', faz: 'Fazenda', amos: 'Pontos da visita', sobre: 'Sobre', limpa: 'Dados de teste' }; /* nome de uma tela da pilha que ainda não foi desenhada */
+let CAB_FORA = false;  /* desenhando uma tela fora da pilha (janela lateral): não grava o nome na pilha */
+function cab(tit, sub, dir, raiz) {
+  const st = S.stack, cur = st[st.length - 1] || {}, s = cur.t || '', mapa = CAB_MAPA.indexOf(s) >= 0;
+  if (s === 'mapa') { sub = [tit, sub].filter(Boolean).join(' · '); tit = 'Mapa'; }
+  if (!CAB_FORA) cur.tit = tit;
+  let res = '', bts = dir || '';
+  const m = /<button class="ib" data-act="resumoA"[^>]*>[\s\S]*?<\/button>/.exec(bts); if (m) { res = m[0].replace('class="ib"', 'class="mh-i"'); bts = bts.replace(m[0], ''); }
+  const temInfo = !!(sub || CAB_INFO[s] || CAB_TX[s]);
+  const ci = res ? '<span class="mh-ci">' + res + '</span>' : temInfo ? '<span class="mh-ci"><button type="button" class="mh-i" data-act="cabInfo" aria-label="Informações da página" aria-expanded="false"' + (sub ? ' data-sub="' + esc(sub) + '"' : '') + '>' + ico('info') + '</button></span>' : '';
+  const nm = '<div class="mh-nm"><h1>' + esc(tit) + '</h1>' + ci + '</div>';
+  const volta = raiz ? '<span class="mh-sem"></span>' : '<button class="ib" data-act="back" aria-label="Voltar">' + ico('voltar') + '</button>';
+  const cam = st.length > 1 ? st.map(e => e.tit || CAB_NOMES[e.t] || '') : ['Monitoramento', tit];
+  const dirFim = (raiz && !temaDoCwork() ? temaIc() : '') + syncIc();
+  if (mapa) return '<div class="top mh mh-1">' + '<div class="mh-bar">' + volta + nm + '<span class="mh-esp"></span>' + bts + dirFim + '</div></div>';
+  return '<div class="top mh"><div class="mh-bar">' + volta + '<div class="mh-bc">' + cam.map((x, k) => k < cam.length - 1 ? '<b>' + esc(x) + '</b>' : esc(x)).join(' / ') + '</div>' + dirFim + '</div>' + nm +
+    (bts ? '<div class="mh-acts">' + bts + '</div>' : '') + '</div>';
+}
+const topo = (tit, sub, dir) => cab(tit, sub, dir, false);
+const topoRaiz = (tit, sub, extra) => cab(tit, sub, extra, true);
+/* o painel do ícone de informação: um número por linha (o zero aparece), depois os textos */
+function cabPainel(b) {
+  const tl = b.closest('.tela'), s = tl ? tl.dataset.s : '', L = [];
+  if (CAB_INFO[s]) (CAB_INFO[s](tl) || []).forEach(x => L.push('<div class="mh-l' + (x[2] ? ' cr' : '') + '"><span>' + esc(x[0]) + '</span><b>' + esc(String(x[1])) + '</b></div>'));
+  const sub = b.dataset.sub; if (sub && !(CAB_INFO[s] && /^\d/.test(sub))) L.push('<div class="mh-tx">' + esc(sub) + '</div>');
+  const tx = CAB_TX[s] && CAB_TX[s](); if (tx) L.push('<div class="mh-tx">' + esc(tx) + '</div>');
+  return L.join('');
+}
+function cabFecha() { $$('.mh-pn').forEach(p => { const i = p.parentNode.querySelector('.mh-i'); if (i) { i.classList.remove('on'); i.setAttribute('aria-expanded', 'false'); } p.classList.remove('on'); setTimeout(() => p.remove(), 150); }); }
+function cabAbre(b) {
+  const ci = b.parentNode, ja = ci.querySelector('.mh-pn'); cabFecha(); if (ja) return;
+  const pn = document.createElement('div'); pn.className = 'mh-pn'; pn.setAttribute('role', 'note'); pn.innerHTML = cabPainel(b); ci.appendChild(pn);
+  b.classList.add('on'); b.setAttribute('aria-expanded', 'true');
+  const r = pn.getBoundingClientRect(), W = document.documentElement.clientWidth; if (r.right > W - 8) pn.style.left = (pn.offsetLeft - (r.right - W + 8)) + 'px';
+  requestAnimationFrame(() => pn.classList.add('on'));
+}
+document.addEventListener('click', ev => { if (!ev.target.closest || !ev.target.closest('.mh-ci')) cabFecha(); }, true);
+/* ITEM 880: no celular, ao rolar a lista, o nome encolhe de 28 para 18 px; no topo, volta (no PC o CSS não muda o tamanho) */
+document.addEventListener('scroll', ev => { const e = ev.target; if (!e || !e.closest) return; const tl = e.closest('.tela'); if (!tl || e === tl) return;
+  const y = e.scrollTop || 0; if (y > 24) tl.classList.add('mh-rolou'); else if (y < 4) tl.classList.remove('mh-rolou'); }, true);
 function refSync() { const b = $('#syncb'); if (b) b.outerHTML = syncIc(); }
 
 /* ---- roteador ---- */
@@ -3582,6 +3992,229 @@ function ajRecolhe(raiz, tit) {
 function ajAbre() { if (!AJ.txt.length) return; sheet('sh', '<div class="grip"></div><div class="sh-h"><h2>' + esc(AJ.tit) + '</h2></div><div class="sh-b aj-b">' + AJ.txt.map(t => '<p>' + t + '</p>').join('') + '</div>'); }
 
 
+/* ===== tabela.js ===== */
+/* Monitoramento · tabela.js — v0.7.27. A TABELA PADRÃO da Cwork (projeto/src/tabela.js da Cwork v0.6.93) trazida para o Monitoramento.
+   Pedido do Elias em 08/12 (comentários dos ITENS 906 e 908): "faz a tabela igual à tabela lá do Cwork", "colunas que aumentam e
+   diminuem", "filtros idênticos com todas as funções do Cwork"; os filtros soltos (Cultura e Situação) saem e vão para o título da coluna.
+   Mesmas funções da Cwork: menu em cada coluna (ordenar com um toque que troca padrão, crescente e decrescente; filtrar por busca, pela
+   lista de valores com caixinhas e por "de/até" nos números; limpar a coluna; travar), marcas no título (filtro, ordem, trava), arrastar
+   o título para mudar a coluna de lugar (mouse), arrastar a borda para mudar a largura e dois cliques para ficar do tamanho do maior
+   texto (guardada no aparelho), escolher colunas, faixas dos grupos, título preso, números à direita, "mostrar mais".
+   Fica para o ITEM 894 (com o Vértice): planilha e impressora. Prefixo: tb.
+   cfg = { id, cols:[{k, rot, v:r=>valor, html?:r=>html, txt?:r=>texto do filtro, ord?:r=>chave de ordenar, tipo:'num'|'data'|'txt', dec, fixa}], linhas, chave:r=>id, aoClicar:id=>...,
+           grupos?:{ v:r=>k, ordem:[[k, nome]] }, ordemPadrao?:(a,b)=>n, ocultasCel?:[k], ocultasPadrao?:[k] (escondidas até a pessoa marcar em Colunas), unidade, unidade1, vazio, redesenha:()=>... } */
+const TB = {}; S.tb = S.tb || {};
+const TB_K = 'monitoramento-tb-';
+const tbLeJ = (k, pad) => { try { const v = JSON.parse(localStorage.getItem(TB_K + k) || 'null'); return v == null ? pad : v; } catch (e) { return pad; } };
+const tbGrava = (k, v) => { try { if (v == null) localStorage.removeItem(TB_K + k); else localStorage.setItem(TB_K + k, JSON.stringify(v)); } catch (e) {} };
+const tbNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const tbAcha = (lab, q) => { const l = tbNorm(lab); return tbNorm(q).split(/\s+/).filter(Boolean).every(w => l.indexOf(w) >= 0); };
+const tbVazio = x => x == null || x === '';
+const tbCfAtivo = f => !!f && (!!(f.txt && String(f.txt).trim()) || !!f.sel || !tbVazio(f.min) || !tbVazio(f.max));
+const TB_TXT = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+function tbEstado(id) {
+  if (!S.tb[id]) {
+    const cfg = TB[id] || {}, oc = tbLeJ('col-' + id, null), tv = tbLeJ('trava-' + id, {});
+    const st = S.tb[id] = { filtros: {}, ordem: null, cf: {}, trava: {}, limite: 100, colOrd: tbLeJ('ord-' + id, []), ocultas: Array.isArray(oc) ? oc : (innerWidth < 900 && cfg.ocultasCel ? cfg.ocultasCel.slice() : (cfg.ocultasPadrao || []).slice()) };
+    Object.keys(tv || {}).forEach(k => { const t = tv[k] || {}; st.trava[k] = true; if (t.ordem) st.ordem = { k, dir: t.ordem }; if (t.cf) st.cf[k] = t.cf; });
+  }
+  return S.tb[id];
+}
+function tbSalvaTrava(id) {
+  const st = tbEstado(id), o = {};
+  Object.keys(st.trava).forEach(k => { if (st.trava[k]) o[k] = { ordem: st.ordem && st.ordem.k === k ? st.ordem.dir : null, cf: tbCfAtivo(st.cf[k]) ? st.cf[k] : null }; });
+  tbGrava('trava-' + id, Object.keys(o).length ? o : null);
+}
+const tbNum = (n, dec) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec == null ? 3 : dec });
+function tbRot(c, r) { const v = c.v(r); if (v == null || v === '') return ''; if (c.txt) return String(c.txt(r)); if (c.tipo === 'data') return fmtD(String(v)); if (c.tipo === 'num' && typeof v === 'number') return tbNum(v, c.dec); return String(v); }
+function tbPassaCol(c, f, r) {
+  if (!tbCfAtivo(f)) return true; const lab = tbRot(c, r);
+  if (f.sel) { if (f.sel.indexOf(lab) < 0) return false; } else if (f.txt && !tbAcha(lab, f.txt)) return false;
+  if (!tbVazio(f.min) || !tbVazio(f.max)) { const v = c.v(r); if (typeof v !== 'number') return false; if (!tbVazio(f.min) && v < Number(f.min)) return false; if (!tbVazio(f.max) && v > Number(f.max)) return false; }
+  return true;
+}
+function tbFiltrar(cfg, o) {
+  o = o || {}; const st = tbEstado(cfg.id); let l = (cfg.linhas || []).slice();
+  cfg.cols.forEach(c => { if (c.k === o.semCol || !tbCfAtivo(st.cf[c.k])) return; l = l.filter(r => tbPassaCol(c, st.cf[c.k], r)); });
+  if (o.semOrdem) return l;
+  /* sem ordem escolhida, vale a ordem padrão da tela (na Semana: a prioridade) */
+  if (st.ordem) { const c = cfg.cols.find(x => x.k === st.ordem.k);
+    if (c) { const s = st.ordem.dir === 'desc' ? -1 : 1, kv = c.ord || c.v; l.sort((a, b) => { const x = kv(a), y = kv(b); if (tbVazio(x) !== tbVazio(y)) return tbVazio(x) ? 1 : -1; if (typeof x === 'number' && typeof y === 'number') return (x - y) * s; return TB_TXT.compare(String(x == null ? '' : x), String(y == null ? '' : y)) * s; }); } }
+  else if (cfg.ordemPadrao) l.sort(cfg.ordemPadrao);
+  if (cfg.grupos) { const ord = cfg.grupos.ordem.map(x => x[0]), gi = r => { const i = ord.indexOf(cfg.grupos.v(r)); return i < 0 ? ord.length : i; }; l = l.map((r, i) => [r, i]).sort((a, b) => gi(a[0]) - gi(b[0]) || a[1] - b[1]).map(x => x[0]); }
+  return l;
+}
+function tbOrdenadas(cfg) { const o = tbEstado(cfg.id).colOrd; if (!o || !o.length) return cfg.cols.slice();
+  return cfg.cols.map((c, i) => [c, i]).sort((a, b) => { const ia = o.indexOf(a[0].k), ib = o.indexOf(b[0].k); return (ia < 0 ? 1000 + a[1] : ia) - (ib < 0 ? 1000 + b[1] : ib); }).map(x => x[0]); }
+const tbVisiveis = cfg => { const st = tbEstado(cfg.id); return tbOrdenadas(cfg).filter(c => c.fixa || st.ocultas.indexOf(c.k) < 0); };
+const tbColFiltrada = (cfg, k) => tbCfAtivo(tbEstado(cfg.id).cf[k]);
+const tbUn = (cfg, n) => n === 1 ? (cfg.unidade1 || 'linha') : (cfg.unidade || 'linhas');
+function tbMarcas(cfg, c) {
+  const st = tbEstado(cfg.id), o = st.ordem && st.ordem.k === c.k ? st.ordem.dir : '', f = tbColFiltrada(cfg, c.k), t = !!st.trava[c.k];
+  return (f ? '<i class="tb-mf" title="Filtrada">' + ico('tbFiltro') + '</i>' : '') + (o ? '<i class="tb-mo" title="' + (o === 'asc' ? 'Crescente' : 'Decrescente') + '">' + ico(o === 'asc' ? 'tbAsc' : 'tbDesc') + '</i>' : '') + (t ? '<i class="tb-mt" title="Travada">' + ico('tbCadeado') + '</i>' : '');
+}
+/* largura escolhida pela pessoa (arrastando a borda do título), guardada neste aparelho por tabela e coluna */
+const TB_LMIN = 48, TB_LMAX = 640;
+const tbLarg = (id, k) => { const t = tbLeJ('larg', {}), w = t && t[id] && Number(t[id][k]); return w >= TB_LMIN ? Math.min(TB_LMAX, Math.round(w)) : 0; };
+const tbLargGuarda = (id, k, w) => { const t = tbLeJ('larg', {}) || {}; t[id] = Object.assign({}, t[id]); t[id][k] = Math.round(w); tbGrava('larg', t); };
+const tbLargSt = w => w ? ' style="width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px"' : '';
+function tbFmt(c, r) { if (c.html) return c.html(r); const t = tbRot(c, r); return t === '' ? '<span class="tb-nada">—</span>' : esc(t); }
+function tbHTML(cfg) {
+  TB[cfg.id] = cfg; const st = tbEstado(cfg.id), cols = tbVisiveis(cfg), todas = tbFiltrar(cfg), l = todas.slice(0, st.limite), base = (cfg.linhas || []).length;
+  const chave = cfg.chave || (r => r.id), mn = S.tbMenu && S.tbMenu.id === cfg.id ? S.tbMenu.k : null, lw = {};
+  cols.forEach(c => { const w = tbLarg(cfg.id, c.k); if (w) lw[c.k] = w; });
+  let h = '<div class="tb" data-tb="' + esc(cfg.id) + '"><div class="tb-bar"><span class="tb-cont">' + todas.length + (todas.length !== base ? ' de ' + base : '') + ' ' + esc(tbUn(cfg, base)) + '</span><span class="tb-sp"></span>' +
+    '<button type="button" class="tb-ib" data-act="tb-cols" data-tb="' + esc(cfg.id) + '" title="Escolher colunas" aria-label="Escolher colunas" aria-expanded="' + !!st.colsAberto + '">' + ico('tbColunas') + '</button></div>';
+  if (st.colsAberto) h += '<div class="tb-painel"><span class="tb-pt">Colunas que aparecem</span>' + tbOrdenadas(cfg).filter(c => !c.fixa).map(c => '<label class="tb-ck"><input type="checkbox" data-tbcol="' + esc(cfg.id) + '" value="' + esc(c.k) + '"' + (st.ocultas.indexOf(c.k) < 0 ? ' checked' : '') + '><i class="tb-cx" aria-hidden="true"></i><span>' + esc(c.rot) + '</span></label>').join('') + (st.colOrd.length ? '<button type="button" class="tb-lk" data-act="tb-ordpad" data-tb="' + esc(cfg.id) + '">Voltar à ordem original das colunas</button>' : '') + '</div>';
+  h += '<div class="tb-w"><table class="tb-t"><thead><tr class="tb-cab">' + cols.map(c => {
+    const o = st.ordem && st.ordem.k === c.k ? st.ordem.dir : '', mk = tbMarcas(cfg, c), ab = mn === c.k;
+    return '<th class="' + (c.tipo === 'num' ? 'n ' : '') + (mk ? 'tb-at ' : '') + (ab ? 'tb-ab' : '') + (lw[c.k] ? ' tb-cl' : '') + '" data-tbk="' + esc(c.k) + '"' + tbLargSt(lw[c.k]) + (o ? ' aria-sort="' + (o === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="tb-thi">' +
+      '<button type="button" class="tb-thr" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Opções da coluna · arraste para mudar de lugar">' + esc(c.rot) + '</button>' +
+      '<button type="button" class="tb-hm' + (mk ? ' on' : '') + '" data-act="tb-menu" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" aria-haspopup="dialog" aria-expanded="' + ab + '" aria-label="Opções da coluna ' + esc(c.rot) + '">' + (mk || '') + '<i class="tb-hv">' + ico('tbAbre') + '</i></button></div>' +
+      '<span class="tb-rz" data-tb="' + esc(cfg.id) + '" data-k="' + esc(c.k) + '" title="Arraste para mudar a largura · dois cliques: do tamanho do maior texto" aria-hidden="true"></span></th>';
+  }).join('') + '</tr></thead><tbody>';
+  if (!l.length) h += '<tr><td colspan="' + cols.length + '" class="tb-vz">' + esc(base ? 'Nada com esse filtro.' : cfg.vazio || 'Nada ainda.') + '</td></tr>';
+  else h += l.map((r, n) => { const id = chave(r), g = cfg.grupos, gk = g && g.v(r), gp = g && n > 0 ? g.v(l[n - 1]) : null;
+    const faixa = g && gk !== gp ? (p => p ? '<tr class="tb-gr"><td colspan="' + cols.length + '"><b>' + esc(p[1]) + '</b><span>' + todas.filter(x => g.v(x) === gk).length + '</span></td></tr>' : '')(g.ordem.find(x => x[0] === gk)) : '';
+    return faixa + '<tr' + (cfg.aoClicar ? ' data-act="tb-lin" data-tb="' + esc(cfg.id) + '" data-id="' + esc(id) + '" tabindex="0"' : '') + '>' + cols.map(c => '<td class="' + (c.tipo === 'num' ? 'n' : '') + (c.cls ? ' ' + c.cls : '') + (lw[c.k] ? ' tb-cl' : '') + '"' + tbLargSt(lw[c.k]) + '>' + tbFmt(c, r) + '</td>').join('') + '</tr>'; }).join('');
+  h += '</tbody></table></div>';
+  if (todas.length > l.length) h += '<div class="tb-pe"><span>Mostrando <b>' + l.length + '</b> de ' + todas.length + '</span><button type="button" class="btn sm" data-act="tb-mais" data-tb="' + esc(cfg.id) + '">Mostrar mais ' + Math.min(100, todas.length - l.length) + '</button></div>';
+  if (mn) { const fica = S._tbMnVisto === cfg.id + '|' + mn;
+    h += (innerWidth < 600 ? '<div class="tb-mn-fundo' + (fica ? ' tb-mn-fica' : '') + '" data-act="tb-mn-x"></div>' : '') + tbMenuHTML(cfg, mn).replace('<div class="tb-mn"', '<div class="tb-mn' + (fica ? ' tb-mn-fica' + (S._tbMnFolha ? ' tb-mn-folha' : '') + (S._tbMnCima ? ' tb-mn-cima' : '') + '" style="' + esc(S._tbMnSt || '') : '') + '"');
+    requestAnimationFrame(() => { tbPosMenu(); tbMnRestaura(); S._tbMnVisto = cfg.id + '|' + mn; }); }
+  return h + '</div>';
+}
+/* redesenha só a tabela (a tela continua) */
+function tbDesenha(id) { const cfg = TB[id]; if (!cfg) return; if (cfg.redesenha) cfg.redesenha(); }
+function tbValores(cfg, c) {
+  const m = new Map(); tbFiltrar(cfg, { semCol: c.k, semOrdem: true }).forEach(r => { const lab = tbRot(c, r), x = m.get(lab); if (x) x.n++; else m.set(lab, { lab, v: c.v(r), n: 1 }); });
+  return [...m.values()].sort((a, b) => a.lab === '' ? 1 : b.lab === '' ? -1 : typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : c.tipo === 'data' ? String(a.v).localeCompare(String(b.v)) : TB_TXT.compare(a.lab, b.lab));
+}
+function tbMenuHTML(cfg, k) {
+  const st = tbEstado(cfg.id), c = cfg.cols.find(x => x.k === k); if (!c) return '';
+  const f = st.cf[k] || {}, tr = !!st.trava[k], dis = tr ? ' disabled' : '', o = st.ordem && st.ordem.k === k ? st.ordem.dir : '', id = esc(cfg.id), kk = esc(k);
+  const nomes = c.tipo === 'num' ? ['Menor para o maior', 'Maior para o menor'] : c.tipo === 'data' ? ['Mais antiga primeiro', 'Mais recente primeiro'] : ['De A a Z', 'De Z a A'];
+  const vals = tbValores(cfg, c), bq = tbNorm(f.txt).trim(), vis = bq ? vals.filter(x => tbAcha(x.lab, f.txt)) : vals, sel = f.sel, tot = vals.reduce((q, x) => q + x.n, 0);
+  let h = '<div class="tb-mn" data-tbmn="' + id + '" data-k="' + kk + '" role="dialog" aria-label="Coluna ' + esc(c.rot) + '"><i class="tb-mn-pt"></i>' +
+    '<div class="tb-mn-cab"><div class="tb-mn-t"><b>' + esc(c.rot) + '</b><small>' + tot + ' ' + esc(tbUn(cfg, tot)) + ' · ' + vals.length + (vals.length === 1 ? ' valor' : ' valores') + '</small></div>' +
+    '<button type="button" class="tb-mn-tr' + (tr ? ' on' : '') + '" data-act="tb-trava" data-tb="' + id + '" data-k="' + kk + '" aria-pressed="' + tr + '" title="' + (tr ? 'Destravar: volta a poder mudar' : 'Travar: a ordem e o filtro desta coluna ficam assim, mesmo ao sair do app, até você destravar') + '">' + ico('tbCadeado') + '<span>' + (tr ? 'Travada' : 'Travar') + '</span></button></div>' +
+    (tr ? '<p class="tb-mn-av">' + ico('tbCadeado') + 'Travada. Destrave para mudar a ordem ou o filtro.</p>' : '') +
+    '<div class="tb-mn-corpo"><div class="tb-mn-g"><div class="tb-mn-hh"><span class="tb-mn-h">Ordenar</span><button type="button" class="tb-lk tb-mn-lp" data-act="tb-mnlimpa" data-tb="' + id + '" data-k="' + kk + '"' + (tbColFiltrada(cfg, k) && !tr ? '' : ' disabled') + '>Limpar esta coluna</button></div>' +
+    '<button type="button" class="tb-mn-o tb-mn-ci' + (o ? ' on' : '') + '" data-act="tb-ociclo" data-tb="' + id + '" data-k="' + kk + '"' + dis + ' title="Cada toque troca: ordem padrão, ' + nomes[0].toLowerCase() + ', ' + nomes[1].toLowerCase() + '">' + ico(o === 'asc' ? 'tbAsc' : o === 'desc' ? 'tbDesc' : 'tbPad') + '<span>' + (o === 'asc' ? nomes[0] : o === 'desc' ? nomes[1] : 'Ordem padrão') + '</span><em>' + (o === 'asc' ? 'toque: inverte' : o === 'desc' ? 'toque: volta ao padrão' : 'toque: ordena') + '</em></button></div>';
+  h += '<div class="tb-mn-g tb-mn-fg"><span class="tb-mn-h">Filtrar</span><label class="tb-mn-bs">' + ico('lupa') + '<input type="search" data-tbmnbusca="' + id + '" data-k="' + kk + '" value="' + esc(f.txt || '') + '" placeholder="Buscar em ' + esc(c.rot) + '" aria-label="Buscar em ' + esc(c.rot) + '"' + dis + '></label>';
+  if (c.tipo === 'num') h += '<div class="tb-mn-nr"><label><small>De</small><input type="number" inputmode="decimal" data-tbmnmin="' + id + '" data-k="' + kk + '" value="' + esc(f.min == null ? '' : f.min) + '" placeholder="mínimo"' + dis + '></label><label><small>Até</small><input type="number" inputmode="decimal" data-tbmnmax="' + id + '" data-k="' + kk + '" value="' + esc(f.max == null ? '' : f.max) + '" placeholder="máximo"' + dis + '></label></div>';
+  const chk = x => sel ? sel.indexOf(x.lab) >= 0 : !bq, todos = vis.length && vis.every(chk), algum = vis.some(chk);
+  h += '<div class="tb-mn-l">' + (vis.length ? '<label class="tb-mn-li tb-mn-all"><input type="checkbox" data-tbmnall="' + id + '" data-k="' + kk + '"' + (todos ? ' checked' : '') + (!todos && algum ? ' data-meio="1"' : '') + dis + '><i class="tb-cx" aria-hidden="true"></i><span>' + (bq ? 'Marcar os encontrados' : 'Marcar todos') + '</span><em>' + vis.reduce((s, x) => s + x.n, 0) + '</em></label>' : '') +
+    vis.slice(0, 400).map(x => '<label class="tb-mn-li"><input type="checkbox" data-tbmnv="' + id + '" data-k="' + kk + '" value="' + esc(x.lab) + '"' + (chk(x) ? ' checked' : '') + dis + '><i class="tb-cx" aria-hidden="true"></i><span' + (x.lab === '' ? ' class="tb-mn-vz"' : '') + '>' + esc(x.lab === '' ? '(em branco)' : x.lab) + '</span><em>' + x.n + '</em></label>').join('') +
+    (!vis.length ? '<p class="tb-mn-nd">Nada com “' + esc(f.txt || '') + '”.</p>' : '') + '</div></div></div></div>';
+  return h;
+}
+function tbMnRestaura() { const m = $('.tb-mn'); if (!m) return; const l = m.querySelector('.tb-mn-l'), cp = m.querySelector('.tb-mn-corpo'); if (cp && S._tbMnCorpo) cp.scrollTop = S._tbMnCorpo; if (l && S._tbMnScroll) l.scrollTop = S._tbMnScroll; }
+/* o menu nasce embaixo da própria coluna, com a pontinha apontando para ela; no celular é uma folha que sobe de baixo */
+function tbPosMenu() {
+  const m = $('.tb-mn'); if (!m) return; const meio = m.querySelector('[data-meio]'); if (meio) meio.indeterminate = true;
+  const th = $('.tb[data-tb="' + m.dataset.tbmn + '"] th[data-tbk="' + m.dataset.k + '"]');
+  if (!th || innerWidth < 600) { m.classList.add('tb-mn-folha'); tbMnGuarda(m); return; }
+  m.classList.remove('tb-mn-folha'); m.style.maxHeight = '';
+  const r = th.getBoundingClientRect(), w = m.offsetWidth, hh = Math.min(m.scrollHeight, 640);
+  let x = r.left; /* v0.7.29: a coluna de número também começa na esquerda */ x = Math.max(8, Math.min(x, innerWidth - w - 8));
+  const baixo = innerHeight - r.bottom - 18, cima = r.top - 18, sobe = hh > baixo && cima > baixo; m.classList.toggle('tb-mn-cima', sobe);
+  const alt = Math.min(hh, sobe ? cima : baixo), y = sobe ? r.top - 8 - alt : r.bottom + 8;
+  m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.maxHeight = Math.max(200, alt) + 'px';
+  m.style.setProperty('--tb-pt', Math.max(14, Math.min(w - 14, r.left + Math.min(r.width, 160) / 2 - x)) + 'px'); tbMnGuarda(m);
+}
+function tbMnGuarda(m) { S._tbMnSt = m.getAttribute('style') || ''; S._tbMnFolha = m.classList.contains('tb-mn-folha'); S._tbMnCima = m.classList.contains('tb-mn-cima'); }
+addEventListener('resize', tbPosMenu);
+addEventListener('scroll', e => { if (!S.tbMenu) return; const t = e.target;
+  if (t && t.closest && t.closest('.tb-mn')) { if (t.classList.contains('tb-mn-l')) S._tbMnScroll = t.scrollTop; else if (t.classList.contains('tb-mn-corpo')) S._tbMnCorpo = t.scrollTop; return; }
+  tbPosMenu(); }, true);
+const tbCamada = Object.assign(() => tbMenuFecha(true), { tbmn: true }); /* no celular o Voltar fecha a folha */
+function tbMenuAbre(id, k) {
+  if (S.tbMenu && S.tbMenu.id === id && S.tbMenu.k === k) { tbMenuFecha(); return; }
+  if (S.tbMenu) tbMnAoFechar(); S.tbMenu = { id, k }; S._tbMnVisto = ''; S._tbMnScroll = 0; S._tbMnCorpo = 0;
+  if (innerWidth < 600 && layers.indexOf(tbCamada) < 0) layers.push(tbCamada);
+  tbDesenha(id); setTimeout(() => { const i = $('.tb-mn [data-tbmnbusca]'); if (i && innerWidth >= 600 && !i.disabled) i.focus(); }, 30);
+}
+function tbMnAoFechar() { const m = S.tbMenu; S._tbMnVisto = ''; if (!m) return; const f = tbEstado(m.id).cf[m.k]; if (f && f.txt && (f.sel || !f.txt.trim())) { f.txt = ''; tbSalvaTrava(m.id); } }
+function tbMenuFecha(peloVoltar) { if (!S.tbMenu) return; const id = S.tbMenu.id; tbMnAoFechar(); S.tbMenu = null; if (!peloVoltar) { const i = layers.indexOf(tbCamada); if (i >= 0) layers.splice(i, 1); } tbDesenha(id); }
+/* toque fora (computador): some com o menu sem redesenhar a tabela */
+function tbMenuFechaSolto() { const m = $('.tb-mn'); if (m) m.remove(); $$('th.tb-ab').forEach(x => x.classList.remove('tb-ab')); $$('.tb-hm[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded', 'false')); tbMnAoFechar(); S.tbMenu = null; const i = layers.indexOf(tbCamada); if (i >= 0) layers.splice(i, 1); }
+function tbMuda(id, fn) { const st = tbEstado(id); fn(st); st.limite = 100; tbSalvaTrava(id); tbDesenha(id); }
+function tbMove(id, k, alvo, depois) { const st = tbEstado(id); const o = tbOrdenadas(TB[id]).map(c => c.k).filter(x => x !== k); const i = o.indexOf(alvo); if (i < 0) return; o.splice(depois ? i + 1 : i, 0, k); st.colOrd = o; tbGrava('ord-' + id, o); tbDesenha(id); }
+/* arrastar o título para mudar a coluna de lugar (mouse) */
+let tbDr = null;
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.tb-thr'); if (!b || e.button !== 0 || e.pointerType === 'touch') return; tbDr = { id: b.dataset.tb, k: b.dataset.k, x: e.clientX, y: e.clientY, th: b.closest('th'), on: false }; });
+document.addEventListener('pointermove', e => {
+  if (!tbDr) return;
+  if (!tbDr.on) { if (Math.abs(e.clientX - tbDr.x) < 7 && Math.abs(e.clientY - tbDr.y) < 7) return; tbDr.on = true; tbDr.th.classList.add('tb-pega'); document.body.classList.add('tb-arrastando');
+    tbDr.f = document.createElement('div'); tbDr.f.className = 'tb-fant'; tbDr.f.innerHTML = ico('tbArrasta') + '<span>' + esc(tbDr.th.textContent.trim()) + '</span>'; document.body.appendChild(tbDr.f); }
+  tbDr.f.style.left = (e.clientX + 12) + 'px'; tbDr.f.style.top = (e.clientY + 10) + 'px';
+  $$('.tb-alvo-e,.tb-alvo-d').forEach(x => x.classList.remove('tb-alvo-e', 'tb-alvo-d')); tbDr.alvo = null;
+  const el = document.elementFromPoint(e.clientX, e.clientY), th = el && el.closest && el.closest('.tb[data-tb="' + tbDr.id + '"] th[data-tbk]');
+  if (th && th !== tbDr.th) { const r = th.getBoundingClientRect(), dep = e.clientX > r.left + r.width / 2; th.classList.add(dep ? 'tb-alvo-d' : 'tb-alvo-e'); tbDr.alvo = { k: th.dataset.tbk, dep }; }
+});
+document.addEventListener('pointerup', () => { if (!tbDr) return; const d = tbDr; tbDr = null; if (!d.on) return;
+  if (d.f) d.f.remove(); d.th.classList.remove('tb-pega'); document.body.classList.remove('tb-arrastando'); $$('.tb-alvo-e,.tb-alvo-d').forEach(x => x.classList.remove('tb-alvo-e', 'tb-alvo-d'));
+  S._tbEngole = true; setTimeout(() => { S._tbEngole = false; }, 0); if (d.alvo) tbMove(d.id, d.k, d.alvo.k, d.alvo.dep); });
+/* a largura das colunas ("como no Excel"): arrastar a borda do título; dois cliques (dois toques no celular): do tamanho do maior texto */
+function tbLargCelulas(th) { const tr = th.parentNode, i = [...tr.children].indexOf(th), n = tr.children.length; return [th].concat([...th.closest('table').querySelectorAll('tbody tr')].filter(r => r.children.length === n).map(r => r.children[i])); }
+function tbLargAplica(th, w) { tbLargCelulas(th).forEach(el => { el.style.width = el.style.minWidth = el.style.maxWidth = w + 'px'; el.classList.add('tb-cl'); }); }
+function tbLargMede(th) { let m = 0; tbLargCelulas(th).forEach(el => { const c = el.cloneNode(true); c.classList.remove('tb-cl'); c.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;width:auto;min-width:0;max-width:none;white-space:nowrap'; c.querySelectorAll('.tb-rz').forEach(z => z.remove()); el.parentNode.appendChild(c); m = Math.max(m, c.scrollWidth); c.remove(); }); return Math.max(TB_LMIN, Math.min(TB_LMAX, Math.ceil(m) + 4)); }
+function tbLargAjusta(z) { const th = z.closest('th'); if (!th) return; const w = tbLargMede(th); tbLargAplica(th, w); tbLargGuarda(z.dataset.tb, z.dataset.k, w); }
+let tbRz = null;
+const tbRzEngole = () => { S._tbEngole = true; clearTimeout(S._tbEngT); S._tbEngT = setTimeout(() => { S._tbEngole = false; }, 450); };
+document.addEventListener('pointerdown', e => {
+  const z = e.target.closest && e.target.closest('.tb-rz'); if (!z || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault(); e.stopPropagation(); const th = z.closest('th'); if (!th) return;
+  const agora = Date.now(), ch = z.dataset.tb + '|' + z.dataset.k, tq = S._tbRzToque; S._tbRzToque = null;
+  if (e.pointerType !== 'mouse' && tq && tq.ch === ch && agora - tq.t < 400) { tbLargAjusta(z); tbRzEngole(); return; }
+  tbRz = { z, th, ch, x: e.clientX, w0: th.getBoundingClientRect().width, mexeu: false, toque: e.pointerType !== 'mouse' }; z.classList.add('on'); try { z.setPointerCapture(e.pointerId); } catch (er) {}
+}, true);
+document.addEventListener('pointermove', e => { if (!tbRz) return; const dx = e.clientX - tbRz.x; if (!tbRz.mexeu && Math.abs(dx) < 3) return;
+  if (!tbRz.mexeu) { tbRz.mexeu = true; document.body.classList.add('tb-larg'); } e.preventDefault(); tbLargAplica(tbRz.th, Math.max(TB_LMIN, Math.min(TB_LMAX, Math.round(tbRz.w0 + dx)))); }, true);
+function tbRzSolta() { const r = tbRz; if (!r) return; tbRz = null; r.z.classList.remove('on'); document.body.classList.remove('tb-larg');
+  if (r.mexeu) { tbLargGuarda(r.z.dataset.tb, r.z.dataset.k, r.th.getBoundingClientRect().width); tbRzEngole(); } else if (r.toque) S._tbRzToque = { ch: r.ch, t: Date.now() }; }
+document.addEventListener('pointerup', tbRzSolta, true); document.addEventListener('pointercancel', tbRzSolta, true);
+document.addEventListener('dblclick', e => { const z = e.target.closest && e.target.closest('.tb-rz'); if (!z) return; e.preventDefault(); e.stopPropagation(); tbLargAjusta(z); }, true);
+/* ---- eventos ---- */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || !t.getAttribute) return; const mb = t.getAttribute('data-tbmnbusca') || t.getAttribute('data-tbmnmin') || t.getAttribute('data-tbmnmax'); if (!mb) return;
+  const k = t.dataset.k, campo = t.hasAttribute('data-tbmnbusca') ? 'txt' : t.hasAttribute('data-tbmnmin') ? 'min' : 'max', sel = '[data-tbmn' + (campo === 'txt' ? 'busca' : campo) + '="' + mb + '"]', st = tbEstado(mb);
+  (st.cf[k] = st.cf[k] || {})[campo] = t.value; st.limite = 100;
+  clearTimeout(S._tbT); S._tbT = setTimeout(() => { const pos = t.selectionStart; tbSalvaTrava(mb); S._tbMnScroll = 0; tbDesenha(mb); const n = $(sel); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } }, 180);
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.getAttribute) return; const mv = t.getAttribute('data-tbmnv') || t.getAttribute('data-tbmnall');
+  if (mv) { const cfg = TB[mv], k = t.dataset.k, c = cfg.cols.find(x => x.k === k), st = tbEstado(mv), f = st.cf[k] = st.cf[k] || {};
+    const vals = tbValores(cfg, c).map(x => x.lab), bq = tbNorm(f.txt).trim(), vis = bq ? vals.filter(x => tbAcha(x, f.txt)) : vals; let sel = f.sel ? f.sel.slice() : bq ? [] : vals.slice();
+    if (t.hasAttribute('data-tbmnall')) { if (t.checked) vis.forEach(x => { if (sel.indexOf(x) < 0) sel.push(x); }); else sel = sel.filter(x => vis.indexOf(x) < 0); }
+    else { if (t.checked) { if (sel.indexOf(t.value) < 0) sel.push(t.value); } else sel = sel.filter(x => x !== t.value); }
+    f.sel = vals.every(x => sel.indexOf(x) >= 0) ? null : sel; const l = $('.tb-mn-l'), cp = $('.tb-mn-corpo'); S._tbMnScroll = l ? l.scrollTop : 0; S._tbMnCorpo = cp ? cp.scrollTop : 0; tbMuda(mv, () => {}); return; }
+  const id = t.getAttribute('data-tbcol'); if (!id) return; const st = tbEstado(id), cfg = TB[id], k = t.value;
+  if (t.checked) st.ocultas = st.ocultas.filter(x => x !== k);
+  else { if (cfg.cols.filter(c => !c.fixa && st.ocultas.indexOf(c.k) < 0).length <= 1) { t.checked = true; toast('Deixe pelo menos uma coluna.'); return; } st.ocultas.push(k); delete st.cf[k]; if (st.ordem && st.ordem.k === k) st.ordem = null; delete st.trava[k]; tbSalvaTrava(id); }
+  tbGrava('col-' + id, st.ocultas); tbDesenha(id);
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-act]');
+  if (S.tbMenu && innerWidth >= 600 && !(e.target.closest && (e.target.closest('.tb-mn') || e.target.closest('[data-act="tb-menu"]')))) { const linha = e.target.closest && e.target.closest('tr[data-act="tb-lin"]'); tbMenuFechaSolto(); if (linha) { e.stopPropagation(); return; } }
+  if (!t || !/^tb-/.test(t.dataset.act)) return;
+  e.stopPropagation(); const a = t.dataset.act, id = t.dataset.tb, k = t.dataset.k, st = id ? tbEstado(id) : null, cfg = id ? TB[id] : null;
+  if (a === 'tb-mn-x') tbMenuFecha();
+  else if (a === 'tb-menu') { if (S._tbEngole) return; tbMenuAbre(id, k); }
+  else if (a === 'tb-ociclo') { const at = st.ordem && st.ordem.k === k ? st.ordem.dir : ''; if (st.ordem && st.ordem.k !== k && st.trava[st.ordem.k]) { toast('A ordem está travada na coluna ' + (cfg.cols.find(c => c.k === st.ordem.k) || {}).rot + '. Destrave lá para ordenar por esta.'); return; } tbMuda(id, s => { s.ordem = !at ? { k, dir: 'asc' } : at === 'asc' ? { k, dir: 'desc' } : null; }); }
+  else if (a === 'tb-trava') tbMuda(id, s => { if (s.trava[k]) delete s.trava[k]; else s.trava[k] = true; });
+  else if (a === 'tb-mnlimpa') tbMuda(id, s => { delete s.cf[k]; });
+  else if (a === 'tb-ordpad') { st.colOrd = []; tbGrava('ord-' + id, null); tbDesenha(id); }
+  else if (a === 'tb-cols') { st.colsAberto = !st.colsAberto; tbDesenha(id); }
+  else if (a === 'tb-mais') { st.limite += 100; tbDesenha(id); }
+  else if (a === 'tb-lin') { if (cfg && cfg.aoClicar) cfg.aoClicar(t.dataset.id); }
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.tbMenu) { e.preventDefault(); e.stopPropagation(); tbMenuFecha(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act="tb-lin"]')) { e.preventDefault(); e.target.click(); }
+}, true);
+
 /* ===== abre.js ===== */
 /* Monitoramento · abre.js — v0.7.3 · todo mapa abre onde a pessoa está. Prefixo: abre.
    Relato do Elias (02/12/2026 03:48): "o mapa deve abrir onde eu estou em qualquer tela do monitoramento; está abrindo em outro
@@ -3656,18 +4289,23 @@ const prox = ev => prazoTxt(ev, true);
 /* ---- Mapa geral ---- */
 T.mapa = () => '<div class="tela" data-s="mapa">' + topoRaiz((D.cfg.fazenda || (Mon.ponte ? 'Monitoramento' : 'Fazenda Demonstração')), (D.cfg.local || (Mon.ponte ? 'Talhões do Cwork' : 'Dados inventados')), /* v0.7.0 */ '<button class="ib" data-act="go" data-v="ativ" aria-label="Atividades" title="Atividades recentes e tabela dos talhões">' + ico('lista') + '</button>') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sobre mon-ctl" style="top:auto;bottom:30px"><button class="ib" data-act="medir" aria-pressed="false" aria-label="Medir distância e área" title="Medir distância e área">' + ico('regua') + '</button><button class="ib" data-act="haloAb" aria-pressed="false" aria-label="Halos" title="Halos (faixas em volta dos talhões)">' + ico('halo') + '</button><button class="ib" data-act="verTodos" aria-label="Ver todos os talhões" title="Ver todos os talhões">' + ico('enquadra') + '</button><button class="ib" data-act="euVai" aria-label="Onde estou" title="Onde estou">' + ico('gps') + '</button></div>' + medBarHTML() +
   '<div class="sobre mon-ab" id="mab" role="status" aria-live="polite"></div><div class="sobre" style="left:8px;top:8px;width:min(340px,calc(100% - 16px))"><div class="dd" data-dd="filtro"><button class="ddb" data-act="dd" data-id="filtro">' + ico('filtro') + '<b id="fsum"></b>' + ico('desce', 'ch') + '</button>' +
-  '<div class="ddl" style="padding:12px;overflow:visible;max-height:none"><div style="display:flex;flex-direction:column;gap:10px"><div id="f-cult"></div><div id="f-ind"></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Só atrasados</span><button class="sw2" id="f-atr" data-act="sw" data-id="atr" aria-label="Só atrasados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Mostrar encerrados</span><button class="sw2" id="f-enc" data-act="sw" data-id="enc" aria-label="Mostrar encerrados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Fazenda e estruturas</span><button class="sw2" id="f-fz" data-act="sw" data-id="fz" aria-label="Fazenda e estruturas"></button></div>' +
-  '<div style="border-top:1px solid var(--abd);padding-top:10px"><div class="tag" style="margin-bottom:6px">Cores, pelo último monitoramento</div><div id="f-leg" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div></div></div></div></div></div><div class="sheet" id="sh"></div></div></div>';
+  '<div class="ddl" style="padding:12px;overflow:visible;max-height:none"><div style="display:flex;flex-direction:column;gap:10px"><div id="f-cam" class="cam-pp"></div><div id="f-cult"></div><div id="f-ind"></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Só atrasados</span><button class="sw2" id="f-atr" data-act="sw" data-id="atr" aria-label="Só atrasados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Mostrar encerrados</span><button class="sw2" id="f-enc" data-act="sw" data-id="enc" aria-label="Mostrar encerrados"></button></div><div style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="flex:1;font-size:15px">Fazenda e estruturas</span><button class="sw2" id="f-fz" data-act="sw" data-id="fz" aria-label="Fazenda e estruturas"></button></div>' +
+  '<div style="border-top:1px solid var(--abd);padding-top:10px"><div class="tag" style="margin-bottom:6px" id="f-legt">Cores, pelo último monitoramento</div><div id="f-leg" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div></div></div></div></div></div><div class="sheet" id="sh"></div></div></div>';
 function filtroGeral() {
   if (!itensGerais().some(x => x[0] === S.indG)) S.indG = 'todas';
   const i = INDS().find(x => x.id === S.indG);
-  $('#fsum').textContent = (S.cult === 'Todas' ? 'Todas as culturas' : S.cult) + ' · ' + (i ? i.nome : /^cat:/.test(S.indG) ? S.indG.slice(4) : 'Todas as pragas');
+  /* v0.7.31 · ITEM 937 (OPÇÃO 1): "Pintar por" no topo; com outra camada, o resumo começa por ela e o Indicador some */
+  const cn = CAM_OPS.find(o => o[0] === S.camPor), cultT = S.cult === 'Todas' ? 'Todas as culturas' : S.cult;
+  $('#fsum').textContent = camNovo() ? cn[1] + ' · ' + cultT : cultT + ' · ' + (i ? i.nome : /^cat:/.test(S.indG) ? S.indG.slice(4) : 'Todas as pragas');
+  $('#f-cam').innerHTML = ddHTML('camPor', 'Pintar por', CAM_OPS, S.camPor); $('#f-ind').hidden = camNovo();
   const culturas = [...new Set(D.areas.map(a => a.cultura))].sort();
   $('#f-cult').innerHTML = ddHTML('cult', 'Cultura', [['Todas', 'Todas']].concat(culturas.map(c => [c, c])), S.cult);
   $('#f-ind').innerHTML = ddHTML('indG', 'Indicador', itensGerais(), S.indG);
   $('#f-atr').classList.toggle('on', S.atr); $('#f-enc').classList.toggle('on', S.enc); $('#f-fz').classList.toggle('on', S.fz);
   const L = i ? Sev.limitesDe(i.ind, 'padrao') : null, li = (c, t) => '<div style="display:flex;gap:8px;align-items:center"><i class="sw ' + c + '"></i>' + t + '</div>';
   const legAntes = $('#f-leg').innerHTML;
+  if (camNovo()) { const lg = camLegenda(); $('#f-legt').textContent = lg.tit; $('#f-leg').innerHTML = lg.itens.map(x => camLi(x[1], x[0])).join(''); camCartao(); return; } /* v0.7.31: a legenda troca com a camada */
+  $('#f-legt').textContent = 'Cores, pelo último monitoramento'; camCartao();
   $('#f-leg').innerHTML = (L ? li('E', 'Equilíbrio: abaixo de ' + fmtV(L.c, i.ind)) + li('C', 'Controle: de ' + fmtV(L.c, i.ind) + ' a menos de ' + fmtV(L.d, i.ind)) + li('D', 'Dano: ' + fmtV(L.d, i.ind) + ' ou mais') : li('E', 'Equilíbrio') + li('C', 'Controle') + li('D', 'Dano')) +
     '<div style="display:flex;gap:8px;align-items:center"><i class="sw S"></i>Monitorado, sem situação</div><div style="display:flex;gap:8px;align-items:center"><i class="sw" style="background:var(--mX)"></i>' + (limDias() ? 'Sem visita, ou visita com mais de ' + limDias() + (limDias() === 1 ? ' dia' : ' dias') : 'Sem visita') + '</div>' + (S.enc ? '<div style="display:flex;gap:8px;align-items:center"><i class="sw F"></i>Encerrado</div>' : '') + '<div style="display:flex;align-items:center;gap:10px;margin-top:4px"><span style="flex:1;font-size:15px">Cor mostra visitas de até</span><div class="step" style="width:164px"><button data-act="ldias" data-d="-1" aria-label="Menos dias">−</button><b id="f-ld" style="font-size:15px">' + (limDias() ? limDias() + ' dias' : 'Sem limite') + '</b><button data-act="ldias" data-d="1" aria-label="Mais dias">+</button></div></div><div style="color:var(--atx3);font-size:12.5px">' + (L ? 'Cada área mostra o resultado da última visita (' + (Sev.tipoDe(i.ind) === 'media' ? 'média das plantas' : Sev.tipoDe(i.ind) === 'presenca' ? '% das plantas' : 'porcentagem') + ').' : 'Cada área mostra o pior resultado entre as pragas, na última visita.') + '</div>';
   /* v0.6.5 · M60-07: só as linhas de cor que mudaram entram suave (revisor J: o botão tocado não pisca) */
@@ -3675,11 +4313,12 @@ function filtroGeral() {
 }
 function desenhaGeral() {
   const m = S.mapa; m.limpar(true); /* v0.6.5 · M60-07: troca suave (só quando já havia desenho) */
-  m.areas((S.enc ? (D.encerradas || []) : []).concat(D.areas, D.pousio || []), /* v0.6.26 · revisor f: o encerrado (ex.: a parte dividida) fica por baixo */ { estado: a => (a.encerrado ? { nivel: 'F', dias: null, rot: a.pousio ? 'em pousio' : 'encerrado' } : { nivel: nivelFiltro(a, S.indG), dias: estado(a).dias }), centroSetor, esmaecer: a => !a.encerrado && ((S.cult !== 'Todas' && a.cultura !== S.cult) || (S.atr && !(estado(a).venc < 0))), onClick: a => (a.encerrado ? toast(a.nome + (a.pousio ? ' está em pousio' : ' está encerrado')) : a.tipo === 'setor' ? go('pivo', { id: a.pivoId, sel: a.id }) : abrirResumo(a)), agrupar: true /* v0.6.11 · ITEM 353 */ });
+  m.areas((S.enc ? (D.encerradas || []) : []).concat(D.areas, D.pousio || []), /* v0.6.26 · revisor f: o encerrado (ex.: a parte dividida) fica por baixo */ { estado: (lg => a => (a.encerrado ? { nivel: 'F', dias: null, rot: a.pousio ? 'em pousio' : 'encerrado' } : camNovo() ? { nivel: 'K', cor: camCor(a, lg), dias: estado(a).dias } : { nivel: nivelFiltro(a, S.indG), dias: estado(a).dias }))(camNovo() ? camLegenda() : null), /* v0.7.31: a camada escolhida pinta */ centroSetor, esmaecer: a => !a.encerrado && ((S.cult !== 'Todas' && a.cultura !== S.cult) || (S.atr && !(estado(a).venc < 0))), onClick: a => (a.encerrado ? toast(a.nome + (a.pousio ? ' está em pousio' : ' está encerrado')) : a.tipo === 'setor' ? go('pivo', { id: a.pivoId, sel: a.id }) : abrirResumo(a)), agrupar: true /* v0.6.11 · ITEM 353 */ });
   m.fixos(D.fixos, iconeFixo);
   /* v0.6.7: contorno da fazenda e estruturas, discretos, com o botão do filtro (sem toque: o mapa geral é dos talhões) */
   m.fazenda(S.fz ? fazContorno() : null, S.fz ? estruturasLista() : [], { icone: c => ico(estIco(c)), nomes: false, suave: true });
   desenhaHalos(); /* v0.6.9 */ haloAquece(); /* v0.6.11 */
+  camCartao(); /* v0.7.31: o cartão da legenda (também ao abrir o mapa com a camada guardada) */
 }
 /* v0.4.0: visita guardada para continuar depois (almoço) aparece como aviso no mapa, com Continuar */
 function avisoAberta() {
@@ -3856,7 +4495,7 @@ function abrirPonto(i) {
 function abrirResumoArea() {
   const a = S.A, dia = diaSel(), v = dia && dia.v; if (!v) { toast('Esta área ainda não tem visita'); return; } S.pt = 'res';
   const vals = valsVisita(a, v);
-  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + (ap => ap ? ' · depois da aplicação de ' + fmtD(ap.data) : '')(evoDepoisDe(a, v)) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + evoCard(a, indSelA(a)) /* v0.7.30 · ITEM 929 (OPÇÃO 1): a evolução no topo; as Réguas continuam embaixo */ + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
 }
 /* v0.6.8 · cartão "Monitoramento" (como na Cropwise): responsáveis, horário, pontos, distância, tempo na área,
    tempo médio por ponto e pontos por área (v0.6.30: "1 ponto a cada X ha"). O tempo é o de dentro da área (minDentro);
@@ -3882,6 +4521,174 @@ function cartaoMon(a, dia) {
     '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por ponto</span><b>' + fmtMin(d.porAm) + '</b>' +
     '<span>Pontos por área</span><b>' + (d.n ? '1 ponto a cada ' + virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha' : '—') + '</b></div></div>'; /* v0.6.30 · ITEM 472 */
 }
+
+/* ===== camadas.js ===== */
+/* Monitoramento · camadas.js — v0.7.31 · pintar o mapa por: situação, dias sem visita, variedade ou estádio. Prefixo: cam.
+   Aprovado em 08/12 (página dos ITENS 937 a 939; questionário de 19:4x):
+   - ITEM 937 (888), OPÇÃO 1: o campo "Pintar por" no topo do filtro de cima do mapa; o resumo do filtro mostra a escolha. Com outra
+     camada que não a Situação, o Indicador some (volta ao escolher Situação); Cultura, Só atrasados e os outros continuam valendo.
+     A legenda fica nos dois lugares: dentro do filtro ela troca com a camada, e o cartão embaixo, à esquerda, só aparece nas camadas novas;
+   - ITEM 938: dias sem visita em azul do claro ao escuro (cinza: nunca visitado), para não confundir com a situação; variedade com uma
+     cor para cada (na ordem do nome); estádio verde, rosa, laranja e marrom (cinza: sem estádio);
+   - ITEM 939: dias = a última visita (a conta da Semana); variedade = o campo Variedade do cadastro do talhão na Cwork (vazio: "Sem
+     variedade", cinza); estádio = o mais marcado nos pontos da última visita. A escolha fica guardada no aparelho. */
+const CAM_K = 'monitoramento-camada' + SUF_LOCAL;
+const CAM_OPS = [['sit', 'Situação da praga'], ['dias', 'Dias sem visita'], ['vari', 'Variedade'], ['est', 'Estádio']];
+const CAM_CINZA = '#8a8f98';
+const CAM_DIAS = [['0 a 7 dias', '#9cc3e6'], ['8 a 14 dias', '#4f86c6'], ['Mais de 14 dias', '#1f4a8a'], ['Nunca visitado', CAM_CINZA]];
+const CAM_EST = [['Vegetativo', '#7fb24a'], ['Floração', '#d987b4'], ['Frutificação', '#e09a3a'], ['Colheita', '#9a5b34'], ['Sem estádio', CAM_CINZA]];
+const CAM_VAR = ['#2a9d8f', '#8e6cc1', '#e07a5f', '#3d7ec9', '#c9a227', '#d16ba5'];
+S.camPor = (() => { try { const v = localStorage.getItem(CAM_K); return CAM_OPS.some(o => o[0] === v) ? v : 'sit'; } catch (e) { return 'sit'; } })();
+function camGuarda(v) { if (!CAM_OPS.some(o => o[0] === v)) return; S.camPor = v; try { localStorage.setItem(CAM_K, v); } catch (e) {} }
+const camNovo = () => S.camPor !== 'sit';
+const camVar = a => String((a && a.variedade) || '').trim();
+/* a faixa de cada talhão: o índice na legenda (dias e estádio) ou o nome (variedade) */
+function camGrupo(a) {
+  const v = Sev.ultimaVisita(D.visitas, a.id);
+  if (S.camPor === 'dias') { if (!v) return 3; const d = Sev.diasDesde(v.data, hojeStr()); return d <= 7 ? 0 : d <= 14 ? 1 : 2; }
+  if (S.camPor === 'est') { if (!v) return 4; const n = [0, 0, 0, 0]; (v.pontos || []).forEach(p => { if (p && p.estadio >= 0 && p.estadio <= 3) n[p.estadio]++; }); const mx = Math.max(...n); return mx ? n.indexOf(mx) : 4; }
+  return camVar(a);
+}
+/* a legenda da camada: { tit, itens: [[nome, cor]] } (variedade: só as que existem nos talhões do mapa) */
+function camLegenda() {
+  if (S.camPor === 'dias') return { tit: 'Dias sem visita', itens: CAM_DIAS };
+  if (S.camPor === 'est') return { tit: 'Estádio mais marcado na última visita', itens: CAM_EST };
+  const vs = [...new Set(D.areas.map(camVar).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+  return { tit: 'Variedade', itens: vs.map((v, i) => [v, CAM_VAR[i % CAM_VAR.length]]).concat(D.areas.some(a => !camVar(a)) ? [['Sem variedade', CAM_CINZA]] : []) };
+}
+function camCor(a, lg) {
+  const g = camGrupo(a);
+  if (S.camPor === 'vari') { const x = (lg || camLegenda()).itens.find(i => i[0] === g); return x ? x[1] : CAM_CINZA; }
+  return (S.camPor === 'dias' ? CAM_DIAS : CAM_EST)[g][1];
+}
+const camLi = (cor, t) => '<div class="cam-li"><i style="background:' + cor + '"></i>' + esc(t) + '</div>';
+/* o cartão embaixo, à esquerda (só nas camadas novas) */
+function camCartao() {
+  /* o .mapa do mapa que está vivo (na troca de tela as duas telas convivem por 250 ms) */
+  const mc = S.mapa && S.mapa.map && S.mapa.map.getContainer(), m = mc && mc.closest('.tela[data-s=mapa] .mapa'); if (!m) return; let el = m.querySelector('.cam-leg');
+  if (!camNovo()) { if (el) el.classList.remove('on'); return; }
+  const lg = camLegenda(); if (!el) { el = document.createElement('div'); el.id = 'cam-leg'; el.className = 'sobre leg cam-leg'; el.setAttribute('role', 'note'); m.appendChild(el); }
+  el.innerHTML = '<b>' + esc(lg.tit) + '</b>' + lg.itens.map(x => camLi(x[1], x[0])).join(''); el.classList.add('on');
+}
+
+/* ===== evolucao.js ===== */
+/* Monitoramento · evolucao.js — v0.7.30 · a evolução do indicador no talhão, as aplicações e a chuva. Prefixo: evo.
+   Aprovado em 08/12 (página dos ITENS 929 a 931; questionário de 18:2x):
+   - ITEM 929 (887), OPÇÃO 1: no topo do Resumo da área, um gráfico do indicador escolhido nas últimas visitas: a bolinha de cada
+     visita na cor da situação, com o valor; o fundo Equilíbrio, Controle e Dano; a linha tracejada do nível de controle. Não
+     substitui nada: as Réguas (ou a Tabela) continuam embaixo, e a faixa dos dias do mapa continua como era;
+   - ITEM 930 (891): marcar a aplicação no talhão (dia, produto escrito livre, alvo, observação), sem estoque, receita nem dose.
+     Vai para a nuvem (mon_aplicacoes) e aparece no gráfico como o traço dourado com a letra A, sempre à vista; a visita seguinte
+     mostra "depois da aplicação de dd/mm". Quem marcou ou o Líder tira (o registro fica, marcado como tirado);
+   - ITEM 931 (895): anotar a chuva no pluviômetro (Mais › Pontos fixos, tocar no pluviômetro): o dia e os milímetros (mon_chuva).
+     O gráfico do talhão mostra a chuva do pluviômetro mais perto dele, em barrinhas azuis. */
+const EVO_N = 8; /* quantas visitas o gráfico mostra */
+const EVO_W = 360, EVO_H = 196, EVO_HC = 26; /* o desenho é em 360 de largura e estica até a largura do Resumo */
+const evoVivo = x => x && !x.apagado;
+const evoApls = a => (D.aplicacoes || []).filter(x => evoVivo(x) && x.areaId === a.id).sort((p, q) => (p.data < q.data ? -1 : p.data > q.data ? 1 : 0));
+const evoPluvs = () => (D.fixos || []).filter(f => f.tipo === 'Pluviômetro' && Array.isArray(f.pos));
+/* o pluviômetro mais perto do talhão (do meio do desenho) */
+function evoPluvDe(a) {
+  const ps = evoPluvs(); if (!ps.length || !a || !a.poly || !a.poly.length) return null; const c = Geo.centro(a.poly);
+  return ps.map(p => ({ p, d: Geo.dist(c, p.pos) })).sort((x, y) => x.d - y.d)[0].p;
+}
+/* a chuva de cada dia num pluviômetro: { 'aaaa-mm-dd': mm } (duas anotações no mesmo dia somam) */
+function evoChuvaDe(pl) {
+  const o = {}; if (!pl) return o;
+  (D.chuva || []).filter(x => evoVivo(x) && x.fixoId === pl.id && +x.mm > 0).forEach(x => { o[x.data] = Math.round(((o[x.data] || 0) + +x.mm) * 10) / 10; });
+  return o;
+}
+/* "depois da aplicação de 26/11": a aplicação mais nova entre a visita anterior e esta (no dia da visita também conta) */
+function evoDepoisDe(a, v) {
+  if (!a || !v) return null; const vs = D.visitas.filter(x => x.areaId === a.id && x.data < v.data).map(x => x.data).sort(), ant = vs.length ? vs[vs.length - 1] : '';
+  const l = evoApls(a).filter(x => x.data <= v.data && x.data > ant); return l.length ? l[l.length - 1] : null;
+}
+const evoMeu = x => !!Mon.lider || !Mon.nuvem || (x && x.autor && x.autor === usuario());
+/* o gráfico (SVG); null quando tem menos de duas visitas com valor */
+function evoSVG(a, x) {
+  const vs = D.visitas.filter(v => v.areaId === a.id && (v.pontos || []).length).sort((p, q) => (p.data < q.data ? -1 : 1));
+  const rs = vs.map(v => ({ v, r: Sev.resultado(v, x.ind, a.metodologia) })).filter(o => o.r.v != null).slice(-EVO_N);
+  if (rs.length < 2) return null;
+  const hoje = hojeStr(), ini = rs[0].v.data, dias = Math.max(14, Sev.diasDesde(ini, hoje) + 1), L = Sev.limitesDe(x.ind, a.metodologia) || {};
+  const pl = evoPluvDe(a), chuva = evoChuvaDe(pl), temC = Object.keys(chuva).some(d => d >= ini), aps = evoApls(a).filter(p => p.data >= ini && p.data <= hoje);
+  const W = EVO_W, H = EVO_H - (temC ? 0 : EVO_HC), pe = 36, pd = 14, pt = 24, pb = 22, ch = temC ? EVO_HC : 0, gh = H - pt - pb - ch;
+  const ymax = Math.max(L.d != null ? L.d * 1.35 : 0, ...rs.map(o => o.r.v * 1.18)) || 1;
+  const X = d => pe + (W - pe - pd) * (1 - Sev.diasDesde(d, hoje) / dias), Y = v => pt + gh - gh * Math.min(v, ymax) / ymax, fx = n => +n.toFixed(1);
+  const dx = W - pe - pd; let s = '<svg class="evo-g" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Evolução de ' + x.nome + ' nas últimas ' + rs.length + ' visitas') + '">';
+  if (L.c != null && L.d != null) {
+    s += '<rect x="' + pe + '" y="' + fx(Y(L.c)) + '" width="' + dx + '" height="' + fx(Y(0) - Y(L.c)) + '" class="evo-fE"/>' +
+      '<rect x="' + pe + '" y="' + fx(Y(L.d)) + '" width="' + dx + '" height="' + fx(Y(L.c) - Y(L.d)) + '" class="evo-fC"/>' +
+      '<rect x="' + pe + '" y="' + pt + '" width="' + dx + '" height="' + fx(Y(L.d) - pt) + '" class="evo-fD"/>' +
+      '<line x1="' + pe + '" x2="' + (W - pd) + '" y1="' + fx(Y(L.c)) + '" y2="' + fx(Y(L.c)) + '" class="evo-lim"/>' +
+      '<text x="' + (pe - 5) + '" y="' + fx(Y(L.c) + 4) + '" text-anchor="end" class="evo-t">' + virg(L.c) + '</text>' +
+      '<text x="' + (pe - 5) + '" y="' + fx(Y(L.d) + 4) + '" text-anchor="end" class="evo-t">' + virg(L.d) + '</text>';
+  }
+  s += '<text x="' + (pe - 5) + '" y="' + fx(Y(0) + 4) + '" text-anchor="end" class="evo-t">0</text>';
+  aps.forEach(p => { const xx = fx(X(p.data)); s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + pt + '" y2="' + fx(Y(0)) + '" class="evo-apl"/><rect x="' + fx(xx - 9) + '" y="' + (pt - 20) + '" width="18" height="16" rx="4" class="evo-apr"/><text x="' + xx + '" y="' + (pt - 8) + '" text-anchor="middle" class="evo-a">A</text>'; });
+  s += '<polyline class="evo-ln" points="' + rs.map(o => fx(X(o.v.data)) + ',' + fx(Y(o.r.v))).join(' ') + '"/>';
+  rs.forEach(o => { const xx = fx(X(o.v.data)), yy = fx(Y(o.r.v)); s += '<circle cx="' + xx + '" cy="' + yy + '" r="5" fill="' + HEX[o.r.n || 'S'] + '" class="evo-p" data-d="' + o.v.data + '"/><text x="' + xx + '" y="' + fx(yy - 9) + '" text-anchor="middle" class="evo-v">' + virg(o.r.v) + '</text><text x="' + xx + '" y="' + (H - ch - 6) + '" text-anchor="middle" class="evo-t">' + fmtD(o.v.data) + '</text>'; });
+  if (temC) { const mx = Math.max(10, ...Object.values(chuva)), base = H - 3;
+    Object.keys(chuva).filter(d => d >= ini && d <= hoje).forEach(d => { const h = Math.max(2, (ch - 8) * chuva[d] / mx), xx = X(d); s += '<rect x="' + fx(xx - 3) + '" y="' + fx(base - h) + '" width="6" height="' + fx(h) + '" rx="1.5" class="evo-ch" data-mm="' + chuva[d] + '"/>'; });
+    s += '<text x="' + (pe - 5) + '" y="' + (H - 6) + '" text-anchor="end" class="evo-t">mm</text>'; }
+  return s + '</svg>';
+}
+/* o cartão no topo do Resumo */
+function evoCard(a, x) {
+  const g = evoSVG(a, x), aps = evoApls(a).slice(-4).reverse(), pl = evoPluvDe(a);
+  return '<div class="evo-card" id="evo"><div class="evo-h"><b>Evolução</b><small>' + esc(x.nome) + '</small></div>' +
+    (g ? g + '<div class="evo-lg"><span><i class="evo-li"></i>Nível de controle</span>' + (evoApls(a).length ? '<span><i class="evo-li evo-la"></i>Aplicação</span>' : '') + (pl && Object.keys(evoChuvaDe(pl)).length ? '<span><i class="evo-li evo-lr"></i>Chuva · ' + esc(pl.nome || 'pluviômetro') + '</span>' : '') + '</div>'
+      : '<p class="evo-vz">O gráfico aparece a partir de duas visitas com este indicador.</p>') +
+    (aps.length ? '<div class="evo-ap">' + aps.map(p => '<button type="button" class="evo-ai" data-act="evoAplVe" data-v="' + esc(p.id) + '"><b>' + fmtD(p.data) + '</b><span>' + esc(p.produto) + (p.alvo ? ' · alvo: ' + esc(p.alvo) : '') + '</span></button>').join('') + '</div>' : '') +
+    '<div class="lin evo-bt"><button class="btn" data-act="evoApl">' + ico('mais') + 'Aplicação</button><button class="btn" data-act="evoChuva">' + ico('chuva') + 'Chuva</button></div></div>';
+}
+/* ---- marcar a aplicação ---- */
+function evoAplForm() {
+  const a = S.A; if (!a) return; const nomes = [...new Set(D.pragas.filter(p => !a.cultura || Catalogo.daCultura(p, a.cultura)).map(p => p.nome))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+  S.evoAlvo = ''; sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Aplicação no ' + esc(a.nome) + '</h2><small>Só a marca no gráfico: sem estoque, receita ou dose</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="evoVolta" aria-label="Voltar ao resumo">' + ico('fecha') + '</button></div>' +
+    '<div class="sh-b"><div class="form" style="padding:0"><label class="fld"><span>Dia</span><input class="inp" type="date" id="evo-dia" value="' + hojeStr() + '" max="' + hojeStr() + '"></label>' +
+    '<label class="fld"><span>Produto</span><input class="inp" id="evo-prod" placeholder="Nome do produto" autocomplete="off" maxlength="80"></label>' +
+    '<div id="evo-alvo">' + ddHTML('evoAlvo', 'Alvo', [['', 'Escolha']].concat(nomes.map(n => [n, n])).concat([['Outro', 'Outro']]), '') + '</div>' +
+    '<label class="fld"><span>Observação</span><input class="inp" id="evo-obs" placeholder="Opcional" autocomplete="off" maxlength="200"></label></div></div>' +
+    '<div class="sh-f"><div class="lin"><button class="btn" data-act="evoVolta">Cancelar</button><button class="btn pr" data-act="evoAplSalva">' + ico('check') + 'Salvar</button></div></div>');
+}
+function evoAplSalva() {
+  const a = S.A, dia = $('#evo-dia').value, prod = $('#evo-prod').value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hojeStr()) { toast('Escolha o dia da aplicação (hoje ou antes)'); return; }
+  if (!prod) { toast('Escreva o produto'); $('#evo-prod').focus(); return; }
+  const doc = { areaId: a.id, data: dia, produto: prod, alvo: S.evoAlvo || '', obs: $('#evo-obs').value.trim(), autor: usuario(), criado: new Date().toISOString() };
+  nvGrava('aplicacoes', doc, 'Aplicação no ' + a.nome).catch(() => toast('A aplicação não foi guardada: tente de novo'));
+  toast('Aplicação de ' + fmtD(dia) + ' marcada'); setTimeout(abrirResumoArea, 120);
+}
+function evoAplVe(id) {
+  const p = (D.aplicacoes || []).find(x => x.id === id); if (!p) return; const pode = evoMeu(p);
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Aplicação de ' + fmtD(p.data) + '</h2><small>' + esc(p.autor || '') + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="evoVolta" aria-label="Voltar ao resumo">' + ico('fecha') + '</button></div>' +
+    '<div class="sh-b"><div class="kv"><span>Produto</span><b>' + esc(p.produto) + '</b><span>Alvo</span><b>' + esc(p.alvo || '—') + '</b><span>Observação</span><b>' + esc(p.obs || '—') + '</b></div></div>' +
+    '<div class="sh-f"><div class="lin">' + (pode ? '<button class="btn cr" data-act="evoAplTira" data-v="' + esc(p.id) + '">' + ico('lixo') + 'Tirar do gráfico</button>' : '') + '<button class="btn" data-act="evoVolta">Voltar</button></div></div>');
+}
+function evoAplTira(id) {
+  const p = (D.aplicacoes || []).find(x => x.id === id); if (!p || !evoMeu(p)) return;
+  Promise.resolve(DB.col('aplicacoes').update(id, { apagado: true }, 'Tirou a aplicação de ' + fmtD(p.data))).catch(e => toast('Não deu para tirar: ' + (MOTIVO[(e && e.code) || ''] || 'tente de novo')));
+  toast('Aplicação tirada do gráfico'); setTimeout(abrirResumoArea, 120);
+}
+/* ---- anotar a chuva ---- */
+function evoChuvaForm(fixoId, deOnde) {
+  const pl = fixoId ? (D.fixos || []).find(f => f.id === fixoId) : evoPluvDe(S.A);
+  if (!pl) { toast('Marque um pluviômetro em Mais › Pontos fixos'); return; }
+  S.evoDe = deOnde || 'resumo'; const ult = Object.entries(evoChuvaDe(pl)).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 5);
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Chuva no ' + esc(pl.nome || 'pluviômetro') + '</h2><small>Pluviômetro</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="evoVolta" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
+    '<div class="sh-b"><div class="form" style="padding:0"><label class="fld"><span>Dia</span><input class="inp" type="date" id="evo-cdia" value="' + hojeStr() + '" max="' + hojeStr() + '"></label>' +
+    '<label class="fld"><span>Milímetros</span><input class="inp" type="number" inputmode="decimal" min="0" max="500" step="0.1" id="evo-mm" placeholder="0"></label></div>' +
+    (ult.length ? '<div class="tag" style="margin:14px 0 4px">Últimas anotações</div><div class="kv">' + ult.map(([d, mm]) => '<span>' + fmtD(d) + '</span><b>' + virg(mm) + ' mm</b>').join('') + '</div>' : '') + '</div>' +
+    '<div class="sh-f"><div class="lin"><button class="btn" data-act="evoVolta">Cancelar</button><button class="btn pr" data-act="evoChuvaSalva" data-v="' + esc(pl.id) + '">' + ico('check') + 'Salvar</button></div></div>');
+}
+function evoChuvaSalva(fixoId) {
+  const pl = (D.fixos || []).find(f => f.id === fixoId), dia = $('#evo-cdia').value, mm = +String($('#evo-mm').value).replace(',', '.');
+  if (!pl) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hojeStr()) { toast('Escolha o dia (hoje ou antes)'); return; }
+  if (!(mm > 0) || mm > 500) { toast('Escreva quantos milímetros choveu'); $('#evo-mm').focus(); return; }
+  nvGrava('chuva', { fixoId: pl.id, data: dia, mm: Math.round(mm * 10) / 10, autor: usuario(), criado: new Date().toISOString() }, 'Chuva no ' + (pl.nome || 'pluviômetro')).catch(() => toast('A chuva não foi guardada: tente de novo'));
+  toast(virg(Math.round(mm * 10) / 10) + ' mm em ' + fmtD(dia) + ' no ' + (pl.nome || 'pluviômetro')); evoVolta();
+}
+function evoVolta() { if (S.evoDe === 'pfx') { S.evoDe = ''; voltar(); return; } setTimeout(abrirResumoArea, 0); }
 
 /* ===== telas2.js ===== */
 /* Monitoramento · telas2.js — Monitorar (GPS, pontos, fotos), Semana e Anotações. */
@@ -4210,15 +5017,23 @@ function confirmaDescarteVisita() {
 /* ---- Semana ---- */
 const NS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const linhasSemana = () => D.areas.map(a => { const e = estado(a); return { a, e, venc: e.visita ? e.venc : -99 }; }).sort((x, y) => x.venc - y.venc);
+/* v0.7.25 · ITEM 877: Atrasados, Hoje e Próximos dias no ícone de informação (os mesmos números dos grupos da lista) */
+CAB_INFO.semana = tl => [...tl.querySelectorAll('#sl .gr')].map(g => /^(.*) · (\d+)$/.exec(g.textContent.trim())).filter(Boolean).map(m => [m[1], m[2], /Atrasad/.test(m[1])]);
 T.semana = () => {
   const L = linhasSemana(), dias = Array.from({ length: 7 }, (_, i) => addDias(hojeStr(), i)), cont = dias.map((_, i) => L.filter(r => i === 0 ? r.venc <= 0 : r.venc === i).length), mx = Math.max(1, ...cont);
-  return '<div class="tela" data-s="semana">' + topoRaiz('Semana', 'Próximos 7 dias, pelo vencimento') + '<div class="sem"><div class="cols">' + cont.map((c, i) => '<button class="' + (S.dsel === i ? 'on' : '') + '" data-act="dia" data-v="' + i + '" aria-label="' + c + (c === 1 ? ' área' : ' áreas') + '"><span>' + c + '</span><i style="height:' + Math.max(4, c / mx * 46) + 'px"></i></button>').join('') + '</div><div class="esc">' + dias.map((d, i) => '<div class="' + (i === 0 ? 'hoje' : '') + '">' + (i === 0 ? 'hoje' : NS[new Date(d + 'T12:00:00Z').getUTCDay()]) + '<b>' + d.slice(8) + '</b></div>').join('') + '</div></div><div class="lista" id="sl">' + semLista() + '</div></div>';
+  return '<div class="tela" data-s="semana">' + topoRaiz('Semana', 'Próximos 7 dias, pela prioridade') + /* v0.7.26: no PC, a lista à esquerda e o mapa e o resumo à direita (semanapc.js) */ '<div class="sem-pc"><div class="sem-esq"><div class="sem"><div class="cols">' + cont.map((c, i) => '<button class="' + (S.dsel === i ? 'on' : '') + '" data-act="dia" data-v="' + i + '" aria-label="' + c + (c === 1 ? ' área' : ' áreas') + '"><span>' + c + '</span><i style="height:' + Math.max(4, c / mx * 46) + 'px"></i></button>').join('') + '</div><div class="esc">' + dias.map((d, i) => '<div class="' + (i === 0 ? 'hoje' : '') + '">' + (i === 0 ? 'hoje' : NS[new Date(d + 'T12:00:00Z').getUTCDay()]) + '<b>' + d.slice(8) + '</b></div>').join('') + '</div></div><div class="lista" id="sl">' + semLista() + '</div></div><div class="sem-lado" id="sem-lado">' + semLadoHTML() + '</div></div></div>';
 };
+function semGrupos() {
+  const L = linhasSemana(), d = S.dsel;
+  return d >= 0 ? [[d === 0 ? 'Atrasados e de hoje' : 'Vencem neste dia', semOrdena(L.filter(r => d === 0 ? r.venc <= 0 : r.venc === d))]] : [['Atrasados', semOrdena(L.filter(r => r.venc < 0))], ['Hoje', semOrdena(L.filter(r => r.venc === 0))], ['Próximos dias', semOrdena(L.filter(r => r.venc > 0))]];
+}
 function semLista() {
   const L = linhasSemana(), d = S.dsel;
   const g = (t, arr) => arr.length ? '<div class="gr">' + t + ' · ' + arr.length + '</div>' + arr.map(r => { const v = r.venc, w = r.e.nivel; return '<button class="row" data-act="abrir" data-v="' + esc(r.a.id) + '"><i class="sw ' + (w === 'X' ? '' : w) + '" style="width:12px;height:12px;border-radius:4px;' + (w === 'X' ? 'background:var(--mX)' : '') + '"></i><div class="g"><b>' + esc(r.a.nome) + '</b><small>' + esc(r.a.cultura) + ' · <b class="sit ' + w + '">' + (NOMESEV[w] || 'Sem visita') + '</b>' + (r.e.visita ? ' · última visita ' + haDias(r.e.dias) : '') + '</small></div><span style="font-size:12.5px;font-weight:600;color:' + (v < 0 ? 'var(--acr)' : 'var(--atx2)') + '">' + (r.e.visita ? prazoTxt(v) : 'agora') + '</span>' + ico('dir', 'sp') + '</button>'; }).join('') : '';
-  if (d >= 0) { const a = L.filter(r => d === 0 ? r.venc <= 0 : r.venc === d); return a.length ? g(d === 0 ? 'Atrasados e de hoje' : 'Vencem neste dia', a) : '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma área vence neste dia.</div>'; }
-  return g('Atrasados', L.filter(r => r.venc < 0)) + g('Hoje', L.filter(r => r.venc === 0)) + g('Próximos dias', L.filter(r => r.venc > 0));
+  /* v0.7.26 · ITEM 889: dentro de cada grupo, a ordem por prioridade; ITEM 885: no PC, a mesma lista em colunas (v0.7.27: a tabela da Cwork) */
+  const grupos = semGrupos();
+  if (!grupos.some(x => x[1].length)) return (d >= 0 ? '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma área vence neste dia.</div>' : '');
+  return '<div class="sem-rows">' + grupos.map(x => g(x[0], x[1])).join('') + '</div><div class="sem-tw">' + semTabela(grupos) + '</div>';
 }
 
 /* ---- Anotações ---- */
@@ -4227,6 +5042,7 @@ const notasOrd = () => D.notas.slice().sort((a, b) => (a.data < b.data ? 1 : -1)
 const notaEspera = n => DB.fila.lista().some(x => x.carga && x.carga.col === 'notas' && x.carga.id === n.id);
 const notaEstado = n => (Mon.modoLocal ? 'salva só neste celular' + (n.avisar ? (Mon.ponte ? ' (o aviso à equipe sai quando a nuvem estiver ligada)' : ' (o aviso à equipe precisa de login)') : '') /* v0.7.0 · revisor 11 */ : notaEspera(n) ? 'esperando internet' : 'enviada' + (n.avisar ? ' · equipe avisada' : ''));
 const notasLista = () => notasOrd().map(n => '<div class="row"><div class="g"><b>' + esc(n.assunto) + '</b><small>' + [fmtD(n.data), esc(n.areaId ? (area(n.areaId) || {}).nome || n.areaId : ''), notaEstado(n)].filter(Boolean).join(' · ') /* v0.7.2 · crítico: sem dois pontos seguidos sem local */ + '</small></div></div>').join('') || '<div style="padding:30px;text-align:center;color:var(--atx3)">Nenhuma anotação ainda.</div>';
+CAB_INFO.notas = () => [['Anotações', D.notas.length]]; /* v0.7.25 · ITEM 877 */
 T.notas = () => '<div class="tela" data-s="notas">' + topoRaiz('Anotações', 'Ocorrências com assunto e aviso') + '<div class="lista" id="nl">' + notasLista() + '</div><div class="rodape"><button class="btn pr" data-act="novaNota">' + ico('mais') + 'Nova anotação</button></div><div class="sheet cheia" id="sh"></div></div>';
 let NF = { fotos: [], loc: null };
 function formNota() {
@@ -4242,6 +5058,75 @@ function salvarNota() {
   nvGrava('notas', doc, 'Anotação: ' + as).catch(() => toast('A anotação não foi guardada: tente de novo')); voltar(); toast('Anotação salva'); /* v0.7.2: na nuvem, pela caixa */
 }
 
+/* ===== semanapc.js ===== */
+/* Monitoramento · semanapc.js — v0.7.26. Prefixo: sem.
+   ITEM 885 (OPÇÃO 2, Elias 07/12 20:24): no PC a Semana usa a largura: a lista esticada em colunas (Talhão, Situação, Pior praga,
+   Última visita, Vence), separada em Atrasados, Hoje e Próximos dias; do lado, o mapa da semana (cada talhão pela cor do vencimento),
+   a situação dos talhões e as pragas acima do limite. No celular nada muda (as linhas de sempre).
+   ITEM 889: dentro de cada grupo, primeiro Dano, depois Controle, depois o resto, e dentro disso o mais atrasado. */
+/* v0.7.27 (ITEM 906, Elias 08/12): o botão Prioridade | Vencimento saiu. A ordem e os filtros ficam no título das colunas, como na
+   tabela da Cwork; sem ordem escolhida, vale a prioridade. No celular a lista é sempre pela prioridade. */
+const SEM_PESO = { D: 3, C: 2, E: 1 }; /* Sem situação, Sem visita e o resto valem 0 */
+const semPri = (x, y) => (SEM_PESO[y.e.nivel] || 0) - (SEM_PESO[x.e.nivel] || 0) || x.venc - y.venc;
+/* a ordem dentro de um grupo */
+const semOrdena = arr => arr.slice().sort(semPri);
+const semGrupo = r => r.venc < 0 ? 'atr' : r.venc === 0 ? 'hoje' : 'prox';
+/* a praga mais alta da última visita, só quando passa do limite (Controle ou Dano) */
+function semPior(r) {
+  const v = r.e.visita; if (!v) return null; let m = null;
+  D.pragas.forEach(p => { const n = Sev.nivelPraga(v, p, r.a.metodologia); if ((n === 'C' || n === 'D') && (!m || Sev.ORDEM[n] > Sev.ORDEM[m.n])) m = { p, n }; });
+  return m;
+}
+/* a lista esticada (só aparece no PC): a tabela padrão da Cwork (tabela.js). ITEM 914 (Elias 08/12 11:37): sem as faixas Atrasados,
+   Hoje e Próximos dias; tudo junto, porque a coluna Vence já diz. Sem ordem escolhida, a mesma ordem de antes: os atrasados, os de hoje,
+   os próximos, e dentro disso a prioridade (ITEM 889) */
+const semGi = r => r.venc < 0 ? 0 : r.venc === 0 ? 1 : 2;
+function semTabela(grupos) {
+  const linhas = grupos.reduce((l, g) => l.concat(g[1]), []), pior = {}; linhas.forEach(r => { pior[r.a.id] = semPior(r); });
+  if (!linhas.length) return '';
+  return tbHTML({ id: 'semana', unidade: 'talhões', unidade1: 'talhão', ocultasPadrao: ['piv', 'quem'], linhas, chave: r => r.a.id,
+    ordemPadrao: (x, y) => semGi(x) - semGi(y) || semPri(x, y),
+    cols: [
+      { k: 'nome', rot: 'Talhão', fixa: true, v: r => r.a.nome, cls: 'forte' },
+      { k: 'cul', rot: 'Cultura', v: r => capital(r.a.cultura || '') },
+      { k: 'piv', rot: 'Pivô', v: r => atPivo(r.a) },
+      { k: 'sit', rot: 'Situação', v: r => NOMESEV[r.e.nivel] || 'Sem visita', ord: r => -(SEM_PESO[r.e.nivel] || 0), html: r => '<span class="pil ' + r.e.nivel + '">' + (NOMESEV[r.e.nivel] || 'Sem visita') + '</span>' },
+      { k: 'praga', rot: 'Pior praga', v: r => pior[r.a.id] ? pior[r.a.id].p.nome : '', html: r => pior[r.a.id] ? '<span title="' + esc(pior[r.a.id].p.nome) + '">' + esc(pior[r.a.id].p.nome) + '</span>' : '<span class="tb-nada">—</span>' },
+      { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.e.visita ? r.e.visita.data : '', html: r => r.e.visita ? fmtD(r.e.visita.data) + '<small>' + haDias(r.e.dias) + '</small>' : '<span class="tb-nada">sem visita</span>' },
+      { k: 'quem', rot: 'Quem foi', v: r => (r.e.visita && r.e.visita.executor) || '' },
+      { k: 'venc', rot: 'Vence', tipo: 'num', v: r => r.venc, txt: r => r.e.visita ? prazoTxt(r.venc) : 'agora', html: r => '<span class="' + (r.venc < 0 ? 'sem-atr' : '') + '">' + (r.e.visita ? prazoTxt(r.venc) : 'agora') + '</span>' }],
+    aoClicar: id => { layers.length = 0; S.stack.push({ t: 'area', p: { id } }); mostrar(1); },
+    redesenha: () => { const w = $('#sl .tb-w'), sx = w ? w.scrollLeft : 0; const tw = $('#sl .sem-tw'); if (tw) tw.innerHTML = semTabela(semGrupos()); const w2 = $('#sl .tb-w'); if (w2) w2.scrollLeft = sx; } });
+}
+/* o lado do PC: o mapa e o resumo */
+function semResumo() {
+  const L = linhasSemana(), conta = k => L.filter(r => r.e.nivel === k).length, acima = {};
+  L.forEach(r => { const v = r.e.visita; if (!v) return; D.pragas.forEach(p => { const n = Sev.nivelPraga(v, p, r.a.metodologia); if (n === 'C' || n === 'D') (acima[p.nome] = acima[p.nome] || { D: [], C: [] })[n].push(r.a.nome); }); });
+  const lp = Object.keys(acima).sort((x, y) => (acima[y].D.length * 100 + acima[y].C.length) - (acima[x].D.length * 100 + acima[x].C.length) || x.localeCompare(y));
+  const ln = (t, n, cr) => '<div class="sem-ln' + (cr ? ' cr' : '') + '"><span>' + t + '</span><b>' + n + '</b></div>';
+  return '<div class="sem-card"><h3>Situação dos talhões</h3>' + ln('Dano', conta('D'), true) + ln('Controle', conta('C')) + ln('Equilíbrio', conta('E')) + ln('Sem situação', conta('S')) + ln('Sem visita', conta('X')) + '</div>' +
+    '<div class="sem-card"><h3>Pragas acima do limite <b>' + lp.length + '</b></h3>' + (lp.length ? lp.map(n => { const x = acima[n];
+      return '<div class="sem-ln' + (x.D.length ? ' cr' : '') + '"><span>' + esc(n) + '<small>' + esc(x.D.concat(x.C).join(', ')) + '</small></span><b>' + (x.D.length ? x.D.length + ' em Dano' : x.C.length + ' em Controle') + '</b></div>'; }).join('') : '<div class="sem-vz">Nenhuma.</div>') + '</div>';
+}
+const semLadoHTML = () => '<div class="sem-card"><h3>Mapa da semana</h3><div class="sem-m" id="sem-m"></div><div class="sem-leg"><span><i class="atr"></i>Atrasado</span><span><i class="hoje"></i>Hoje</span><span><i class="prox"></i>Próximos dias</span></div></div><div id="sem-res">' + semResumo() + '</div>';
+const SEMPC = { m: null, pg: {} };
+const semCor = g => { const cs = getComputedStyle(document.documentElement); return g === 'atr' ? (cs.getPropertyValue('--acr').trim() || '#cf4a3c') : g === 'hoje' ? (cs.getPropertyValue('--aa').trim() || '#d9a227') : '#e9e4d8'; };
+function semPinta() { linhasSemana().forEach(r => { const pg = SEMPC.pg[r.a.id]; if (pg) { const g = semGrupo(r); pg.setStyle({ fillColor: semCor(g), fillOpacity: g === 'prox' ? 0.35 : 0.72 }); } }); }
+I.semana = n => {
+  if (!(window.matchMedia && matchMedia('(min-width:900px)').matches) || typeof L === 'undefined') return;
+  const el = n.querySelector('#sem-m'); if (!el) return;
+  const m = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, maxZoom: Mapa.TILES.maxZoom }); m.attributionControl.setPrefix(false);
+  L.tileLayer(Mapa.TILES.url, { attribution: Mapa.TILES.attr, maxNativeZoom: Mapa.TILES.maxNativeZoom, maxZoom: Mapa.TILES.maxZoom }).addTo(m);
+  SEMPC.m = m; SEMPC.pg = {}; const b = L.latLngBounds([]);
+  linhasSemana().forEach(r => { const f = Mapa.forma(r.a); if (!f || !f.length) return;
+    const pg = L.polygon(f, { color: '#fff', weight: 1.5, opacity: 0.9, fillColor: '#fff', fillOpacity: 0.35 }).addTo(m); pg.bindTooltip(r.a.nome, { direction: 'top', sticky: true });
+    pg.on('click', () => { S.stack.push({ t: 'area', p: { id: r.a.id } }); mostrar(1); }); SEMPC.pg[r.a.id] = pg; b.extend(pg.getBounds()); });
+  semPinta(); if (b.isValid()) m.fitBounds(b, { padding: [14, 14] }); else m.setView([-5.2, -38.1], 12);
+  const fim0 = n._fim; n._fim = () => { if (fim0) try { fim0(); } catch (e) {} try { m.remove(); } catch (e) {} if (SEMPC.m === m) { SEMPC.m = null; SEMPC.pg = {}; } };
+};
+/* atualiza a lista, o resumo e as cores do mapa sem sair da tela */
+function semRef() { const sl = $('#sl'); if (sl) sl.innerHTML = semLista(); const rs = $('#sem-res'); if (rs) rs.innerHTML = semResumo(); if (SEMPC.m) semPinta(); }
+
 /* ===== telas3.js ===== */
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
@@ -4250,8 +5135,9 @@ T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div cla
    "Sobre" abrem por cima do Mais, numa janela na direita; toque fora, Fechar, Esc ou o Voltar do celular fecham. */
 const JAN_LAT = ['amos', 'sobre'];
 function janelaLat(id) {
-  const el = document.createElement('div'); el.innerHTML = T[id]({}); const tela = el.firstElementChild, h1 = tela.querySelector('.top h1'), corpo = tela.querySelector('.form');
-  sheet('sh', '<div class="top"><h1>' + h1.innerHTML + '</h1><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' + corpo.outerHTML);
+  const el = document.createElement('div'); CAB_FORA = true; try { el.innerHTML = T[id]({}); } finally { CAB_FORA = false; } const tela = el.firstElementChild, h1 = tela.querySelector('.mh-nm h1'), ii = tela.querySelector('.mh-i[data-sub]'), corpo = tela.querySelector('.form');
+  /* v0.7.25: a janela lateral mantém o cabeçalho de gaveta (nome e o texto pequeno) */
+  sheet('sh', '<div class="top"><h1>' + esc(h1.textContent) + (ii ? '<small>' + esc(ii.dataset.sub) + '</small>' : '') + '</h1><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' + corpo.outerHTML);
 }
 /* v0.6.29 · ITEM 467: a chave da vibração */
 const vibraLinha = () => { const on = vibrarLigado(); return '<div class="row" style="min-height:64px">' + ico('vibra') + '<div class="g"><b>Vibrar no campo</b><small>' + (podeVibrar() ? 'Ao salvar o ponto, ao entrar ou sair da área e se o GPS sumir' : 'Este celular não deixa o app vibrar') + '</small></div>' + (podeVibrar() ? '<button class="sw2 ' + (on ? 'on' : '') + '" data-act="vibrar" role="switch" aria-checked="' + on + '" aria-label="Vibrar no campo"></button>' : '') + '</div>'; };
@@ -4309,7 +5195,7 @@ function refCaixa() {
   SAIDA.lista().then(l => poe(l.sort((x, y) => (x.em < y.em ? -1 : 1))), () => poe([], true));
 }
 function tentaCaixa(id) { SAIDA.tentar(id).then(r => { toast(r.ok ? (Mon.modoLocal ? 'Visita salva neste celular' : 'Enviado') : 'Ainda não foi: ' + (MOTIVO[r.erro] || r.erro)); refCaixa(); }); }
-function refFila() { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); /* revisor R4 */ refCaixa(); refSync(); const t = $('.tela[data-s=sync] .top h1 small'); if (t) t.textContent = syncSub(); }
+function refFila() { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); /* revisor R4 */ refCaixa(); refSync(); const t = $('.tela[data-s=sync] .mh-i'); if (t) t.dataset.sub = syncSub(); } /* v0.7.25: o texto pequeno mora no ícone de informação */
 
 /* ---- mapa pequeno de prévia (sem interação) ---- */
 function miniMapa(el, poly, extra) { if (Array.isArray(poly[0]) && Array.isArray(poly[0][0]) && poly.length === 1) poly = poly[0]; const varios = Array.isArray(poly[0]) && Array.isArray(poly[0][0]), tudo = varios ? poly.flat() : poly; const m = Mapa.criar(el, { centro: Geo.centro(tudo), zoom: 16 }); m.map.dragging.disable(); m.map.touchZoom.disable(); m.map.doubleClickZoom.disable(); m.map.scrollWheelZoom.disable(); m.map.boxZoom.disable(); m.map.keyboard.disable(); L.polygon(poly, { color: '#fff', weight: 2.2, fillColor: '#d9b46a', fillOpacity: .5, smoothFactor: .5 }).addTo(m.grupo); if (extra) extra(m); m.map.fitBounds(L.latLngBounds(tudo), { padding: [20, 20], animate: false }); return m; }
@@ -4342,7 +5228,10 @@ function talsLista() {
 const TS = { sel: null };
 const TAL_DICA = () => (SO_PC() ? 'Clique de novo para abrir' : 'Toque de novo para abrir');
 const talsSub = () => { const at = D.talhoes.filter(talhaoAtivo), sem = at.filter(t => !t.geo).length; return at.length + (at.length === 1 ? ' ativo' : ' ativos') + (sem ? ' · ' + sem + ' sem lugar no mapa' : ''); }; /* v0.6.28 · ITEM 455 */
-T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '<p class="cw-nota">Talhão novo se cadastra no Cwork, em Coletas › Cadastros. ' + (desPode() ? 'Aqui você marca o lugar no mapa.' : DES_SO_LIDER) + '</p>' /* v0.7.0 */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
+/* v0.7.25 · ITEM 877: os números dos Talhões e a frase que ficava embaixo da lista vão para o ícone de informação */
+CAB_INFO.tals = () => { const at = D.talhoes.filter(talhaoAtivo); return [['Ativos', at.length], ['Sem lugar no mapa', at.filter(t => !t.geo).length]]; };
+CAB_TX.tals = () => Mon.ponte ? 'Talhão novo se cadastra no Cwork, em Coletas › Cadastros. ' + (desPode() ? 'Aqui você marca o lugar no mapa.' : DES_SO_LIDER) : '';
+T.tals = p => { TS.sel = (p && p.sel) || null; /* revisor 13: voltando do talhão, a escolha e o lugar do mapa continuam */ return '<div class="tela" data-s="tals">' + topo('Talhões', talsSub()) + '<div class="tals-split"><div class="mapa tals-m" id="tsm"><div class="mapael" id="tsmm"></div></div><div class="lista" id="tl">' + talsLista() + '</div></div>' + (Mon.ponte ? '' /* v0.7.0; v0.7.25: a frase foi para o ícone de informação (CAB_TX.tals) */ : '<div class="rodape"><button class="btn" data-act="go" data-v="piv">' + ico('pivo') + 'Novo pivô</button><button class="btn pr" data-act="go" data-v="tal">' + ico('mais') + 'Novo talhão</button></div>') + '</div>'; };
 /* a lista aparece primeiro; o mapa é montado quando a tela termina de entrar (250 ms), para a entrada não travar */
 I.tals = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3: o GPS do mapa desliga ao sair */ setTimeout(() => { const top = S.stack[S.stack.length - 1]; if (n && n.isConnected && view().lastElementChild === n && top && top.t === 'tals') talsMapa(n); }, REDUZ_MOV() ? 0 : 250); };
 function talsMapa(n) { const at = areasDeTalhoes(D.talhoes).concat(pcPousioTodo()); /* revisor 5 · v0.7.4: com as partes sem talhão */ if (!$('#tsmm') || S.mapa) return; S.mapa = Mapa.criar($('#tsmm'), Object.assign(abreInicio(15), { giro: true })); S.mapa.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 */ desenhaTals(true);
@@ -4375,7 +5264,7 @@ function talEscolhe(id, doMapa) {
   desenhaTals(); const a = areaDeTalhao(t); S.mapa.fit(a.aneis && a.aneis.length ? a.aneis.flat() : a.poly, { padding: [28, 28], maxZoom: 18 });
 }
 /* dados mudaram: refaz a lista e o mapa, sem perder o foco do teclado (revisor 2) */
-function refTals() { const tl = $('#tl'); if (!tl) return; const sub = $('.tela[data-s=tals] .top h1 small'); if (sub) sub.textContent = talsSub(); const foco = document.activeElement && tl.contains(document.activeElement); tl.innerHTML = talsLista(); desenhaTals(); if (foco) { const r = tl.querySelector('.row.sel'); if (r) r.focus({ preventScroll: true }); } }
+function refTals() { const tl = $('#tl'); if (!tl) return; /* v0.7.25: os números dos Talhões são calculados quando o ícone de informação abre (CAB_INFO.tals) */ const foco = document.activeElement && tl.contains(document.activeElement); tl.innerHTML = talsLista(); desenhaTals(); if (foco) { const r = tl.querySelector('.row.sel'); if (r) r.focus({ preventScroll: true }); } }
 /* v0.6.12 · resumo das partes sem cultivo de uma área: "2 ruas, centro" */
 const scResumo = a => { const rs = a.ruas || [], n = rs.filter(r => !r.div && !r.pv).length, np = rs.filter(r => r.pv).length, nd = rs.some(r => r.div), pv = a.pivoId ? pivo(a.pivoId) : null, c = pv && +pv.centroM > 0;
   return [n ? (n === 1 ? '1 rua' : n + ' ruas') : '', np ? (np === 1 ? '1 estrada do pivô' : np + ' estradas do pivô') : '', nd ? 'divisas' : '', c ? 'centro' : ''].filter(Boolean).join(', '); }; /* v0.6.18: separa as ruas do talhão, as do pivô e as divisas */
@@ -4769,9 +5658,11 @@ function salvarTalhao() {
 /* ---- Pontos fixos ---- */
 T.pfx = () => '<div class="tela" data-s="pfx">' + topo('Pontos fixos', 'Toque no mapa para marcar um ponto') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sheet" id="sh"></div></div></div>';
 let FX = { tipo: 'Pluviômetro', tmp: null, mk: null };
+/* v0.7.30 · ITEM 931: tocar no pluviômetro abre "Chuva" (o dia e os milímetros) */
+const PFX_TOCA = Object.assign(f => evoChuvaForm(f.id, 'pfx'), { pode: f => f.tipo === 'Pluviômetro' });
 I.pfx = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3 */
   S.mapa = Mapa.criar($('#mm'), Object.assign(abreInicio(15), { giro: true })); const m = S.mapa; m.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · pontos fixos */
-  m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo); if (D.areas.length && !abreLe()) m.fit(todosPoly(), { animar: false }); abreEmMim(m, 17); /* v0.7.3: sem GPS, o último lugar visto */ /* v0.7.3 */
+  m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo, PFX_TOCA); if (D.areas.length && !abreLe()) m.fit(todosPoly(), { animar: false }); abreEmMim(m, 17); /* v0.7.3: sem GPS, o último lugar visto */ /* v0.7.3 */
   m.map.on('click', ev => {
     FX.tmp = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]; if (FX.mk) m.map.removeLayer(FX.mk); FX.mk = L.circleMarker(FX.tmp, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#d9b46a', fillOpacity: 1 }).addTo(m.map);
     const sug = 'PL-' + String(D.fixos.filter(f => f.tipo === 'Pluviômetro').length + 1).padStart(2, '0');
@@ -5165,7 +6056,7 @@ function entregaArq(f, base, fmt) { Exporta.entrega(f, base, fmt, !SO_PC()).then
 /* ===== telas7.js ===== */
 /* Monitoramento · telas7.js — v0.6.10 · Atividades: os monitoramentos e anotações recentes, por dia, e a tabela dos talhões.
    Função vista na Cropwise (Protector › Linha do tempo: "Atividades recentes" e "Tabela"); o visual é o do app. Prefixo: AT/at. */
-const AT = { aba: 'rec', busca: '', cult: 'Todas', sit: 'todas', ord: 'ult', inv: false };
+const AT = { aba: 'rec', busca: '' };
 const AT_DIAS = 30;
 /* busca sem acento e sem maiúscula ("acai" acha "Açaí") */
 const semAcento = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -5205,56 +6096,61 @@ function atRecentesHTML() {
   });
   return h;
 }
-/* ---- tabela dos talhões: última atividade, amostras e situação ---- */
+/* ---- tabela dos talhões: v0.7.27 (ITENS 906 e 908) · a TABELA PADRÃO da Cwork (tabela.js): as colunas separadas, o filtro e a ordem
+   no título de cada coluna, a largura que se arrasta; os filtros soltos (Cultura e Situação) saíram ---- */
+const atPivo = a => { const pv = a.pivoId && pivo(a.pivoId); if (pv) return pv.nome || ''; const t = (D.talhoes || []).find(x => x.id === a.id || x.codigo === a.nome); return (t && t.pivo) || ''; };
 function atLinhas() {
   return D.areas.map(a => {
     const ds = DIAS(a), d = ds.length ? diaDe(a, 0) : null, nv = nivelFiltro(a, 'todas');
-    return { a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv };
+    return { id: a.id, a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv };
   });
 }
-const AT_SIT = [['todas', 'Todas'], ['D', 'Dano'], ['C', 'Controle'], ['E', 'Equilíbrio'], ['S', 'Sem situação'], ['V', 'Vencida'], ['X', 'Sem visita']];
 const AT_PESO = { D: 0, C: 1, E: 2, S: 3, V: 4, X: 5, F: 6 };
-function atTabelaHTML() {
-  let l = atLinhas().filter(r => (AT.cult === 'Todas' || r.a.cultura === AT.cult) && (AT.sit === 'todas' || r.nivel === AT.sit) && atBate(r.a.nome, r.a.cultura));
-  const cmpNome = (x, y) => String(x.a.nome).localeCompare(String(y.a.nome), 'pt-BR', { numeric: true });
-  const cmp = { nome: cmpNome, ult: (x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : cmpNome(x, y)), amo: (x, y) => y.n - x.n || cmpNome(x, y), sit: (x, y) => AT_PESO[x.nivel] - AT_PESO[y.nivel] || cmpNome(x, y) }[AT.ord];
-  l.sort((x, y) => (AT.inv ? -1 : 1) * cmp(x, y));
-  const ha = l.reduce((s, r) => s + (+(r.a.haDig || r.a.ha) || 0), 0);
-  const th = (k, t, cl) => '<th class="' + (cl || '') + '" aria-sort="' + (AT.ord === k ? ((k === 'nome' || k === 'sit') !== AT.inv ? 'ascending' : 'descending') : 'none') + '"><button data-act="atOrd" data-v="' + k + '"' + (AT.ord === k ? ' class="on"' : '') + '>' + t + (AT.ord === k ? ico('desce', 'at-s' + (AT.inv ? ' inv' : '')) : '') + '</button></th>';
-  const tot = '<div class="gr">' + l.length + (l.length === 1 ? ' talhão · ' : ' talhões · ') + virg(ha) + ' ha</div>';
-  if (!D.areas.length) return '<div class="at-vazio">Nenhum talhão com lugar no mapa ainda.</div>'; /* revisor 9 */
-  if (!l.length) return tot + '<div class="at-vazio">Nenhum talhão com esse filtro.</div>';
-  return tot + '<table class="at-t"><thead><tr>' + th('nome', 'Talhão') + th('ult', 'Última') + th('amo', 'Pontos', 'n') + th('sit', 'Situação') + '</tr></thead><tbody>' + l.map(r => {
-    const dd = r.data ? Sev.diasDesde(r.data, hojeStr()) : null;
-    return '<tr data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><td><button class="at-nm" data-act="atAbre" data-v="' + esc(r.a.id) + '"' + (r.data ? ' data-d="' + r.data + '"' : '') + '><b>' + esc(r.a.nome) + '</b><small>' + esc(haCult(r.a)) + '</small></button></td>' +
-      '<td>' + (r.data ? '<b>' + fmtD(r.data) + '</b><small>' + (dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + plDias(dd)) + '</small>' : '<small>sem visita</small>') + '</td><td class="n">' + (r.data ? r.n : '—') + '</td><td><span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span></td></tr>';
-  }).join('') + '</tbody></table>';
+const atHa = a => +(a.haDig || a.ha) || 0; /* v0.6.27 · ITEM 439: os digitados */
+const atQuando = d => { const dd = Sev.diasDesde(d, hojeStr()); return dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + plDias(dd); };
+const atNomeCmp = (x, y) => String(x.a.nome).localeCompare(String(y.a.nome), 'pt-BR', { numeric: true });
+function atCfg() {
+  return { id: 'ativ', unidade: 'talhões', unidade1: 'talhão', vazio: 'Nenhum talhão com lugar no mapa ainda.', ocultasCel: ['cul', 'piv', 'ha'],
+    linhas: atLinhas().filter(r => atBate(r.a.nome, r.a.cultura)), chave: r => r.id,
+    /* sem ordem escolhida: a visita mais recente primeiro */
+    ordemPadrao: (x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : atNomeCmp(x, y)),
+    cols: [
+      { k: 'nome', rot: 'Talhão', fixa: true, v: r => r.a.nome, html: r => '<b class="tb-nm">' + esc(r.a.nome) + '</b>', cls: 'forte' },
+      { k: 'cul', rot: 'Cultura', v: r => r.a.cultura || '' },
+      { k: 'piv', rot: 'Pivô', v: r => atPivo(r.a) },
+      { k: 'ha', rot: 'Hectares', tipo: 'num', dec: 2, v: r => atHa(r.a) || null },
+      { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.data || '', html: r => r.data ? fmtD(r.data) + '<small>' + atQuando(r.data) + '</small>' : '<span class="tb-nada">sem visita</span>' },
+      { k: 'pts', rot: 'Pontos', tipo: 'num', v: r => r.data ? r.n : null },
+      { k: 'sit', rot: 'Situação', v: r => NOMESEV[r.nivel] || '', ord: r => AT_PESO[r.nivel], html: r => '<span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span>' }],
+    aoClicar: id => { const r = atLinhas().find(x => x.id === id); if (!r || r.a.encerrado) return; layers.length = 0; S.stack.push({ t: 'area', p: { id, dia: r.data || null } }); mostrar(1); },
+    redesenha: () => atLista() };
 }
-function atFiltrosHTML() {
-  if (AT.aba !== 'tab') return '';
-  const culturas = [...new Set(D.areas.map(a => a.cultura))].filter(Boolean).sort();
-  if (AT.cult !== 'Todas' && culturas.indexOf(AT.cult) < 0) AT.cult = 'Todas';
-  return '<div class="at-fl">' + ddHTML('atCult', 'Cultura', [['Todas', 'Todas']].concat(culturas.map(c => [c, c])), AT.cult) + ddHTML('atSit', 'Situação', AT_SIT, AT.sit) + '</div>';
-}
+const atTabelaHTML = () => tbHTML(atCfg());
 T.ativ = () => '<div class="tela" data-s="ativ">' + topo('Atividades', 'Monitoramentos dos últimos ' + AT_DIAS + ' dias e talhões') +
   '<div class="at-bar"><div class="seg2 at-seg" role="group" aria-label="Ver como"><button data-act="atAba" data-v="rec">Recentes</button><button data-act="atAba" data-v="tab">Tabela</button></div>' +
-  '<label class="at-q">' + ico('lupa') + '<input class="inp" id="at-q" type="search" placeholder="Buscar" aria-label="Buscar talhão ou anotação" autocomplete="off"></label></div><div id="at-f"></div><div class="lista" id="at-l"></div></div>';
+  '<label class="at-q">' + ico('lupa') + '<input class="inp" id="at-q" type="search" placeholder="Buscar" aria-label="Buscar talhão ou anotação" autocomplete="off"></label></div>' +
+  /* v0.7.25 · ITENS 879 e 881: as abas e a busca ficam paradas com o cabeçalho; os filtros rolam e somem; o título das colunas fica preso */
+  '<div class="at-rola" id="at-r"><div class="lista" id="at-l"></div></div></div>';
+/* ITEM 877: na aba Tabela, os números do que está na tabela (com os filtros das colunas) */
+CAB_INFO.ativ = () => { if (AT.aba !== 'tab' || !TB.ativ) return []; const l = tbFiltrar(TB.ativ); return [['Talhões', l.length], ['Hectares', virg(l.reduce((s, r) => s + atHa(r.a), 0))]]; };
 function atLista(anima) {
-  const l = $('#at-l'), f = $('#at-f'); if (!l) return;
+  const l = $('#at-l'), r = $('#at-r'); if (!l) return;
   $$('.at-seg button').forEach(b => { const on = b.dataset.v === AT.aba; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  /* revisor 4: os filtros só são refeitos quando mudam (comparando com o último texto gerado); assim um filtro aberto não fecha quando chegam dados */
-  if (f) { const fh = atFiltrosHTML(); if (AT._fh !== fh) { const tinha = !!AT._fh; AT._fh = fh; fecharDDs(); f.innerHTML = fh; if (fh && !tinha && anima) entra(f); } }
-  /* revisor 6: ordenar, filtrar, buscar e trocar de aba fazem a lista entrar em 150 ms (opacidade); dado novo chegando troca sem piscar */
-  const novo = AT.aba === 'tab' ? atTabelaHTML() : atRecentesHTML(); if (l.innerHTML === novo) return; l.innerHTML = novo; if (anima) entra(l);
+  if (r) r.classList.toggle('at-tab', AT.aba === 'tab');
+  /* a tabela redesenhada guarda a rolagem dela (filtrar no menu da coluna não pode mandar a tabela para o topo) */
+  const w = l.querySelector('.tb-w'), sx = w ? w.scrollLeft : 0, sy = w ? w.scrollTop : 0;
+  /* revisor 6: trocar de aba e buscar fazem a lista entrar em 150 ms (opacidade); dado novo chegando troca sem piscar */
+  const novo = AT.aba === 'tab' ? atTabelaHTML() : atRecentesHTML(); if (l.innerHTML === novo) return; l.innerHTML = novo;
+  const w2 = l.querySelector('.tb-w'); if (w2 && !anima) { w2.scrollLeft = sx; w2.scrollTop = sy; }
+  if (anima) entra(l);
 }
 /* troca de aba: a lista entra suave (opacidade, 150 ms) e volta ao topo */
-function atAba(v) { if (v === AT.aba) return; AT.aba = v; const l = $('#at-l'); if (l) l.scrollTop = 0; atLista(true); }
-function atOrdena(k) { if (AT.ord === k) AT.inv = !AT.inv; else { AT.ord = k; AT.inv = false; } atLista(true); }
+function atAba(v) { if (v === AT.aba) return; AT.aba = v; const l = $('#at-r'); if (l) l.scrollTop = 0; atLista(true); }
 const refAtiv = () => atLista();
 I.ativ = n => {
   const q = $('#at-q'); q.value = AT.busca; let t;
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { AT.busca = q.value; atLista(true); }, 150); });
-  AT._fh = null; atLista();
+  atLista();
 };
 
 /* ===== telas8.js ===== */
@@ -5382,6 +6278,7 @@ const pontoAvisoCult = a => a && a.cultura && D.pragas.some(p => (p.culturas || 
 /* ---- lista ---- */
 const culturasTxt = p => { const l = p.culturas || []; return !l.length ? 'todas as culturas' : l.length <= 2 ? l.join(', ') : l[0] + ' e mais ' + (l.length - 1); };
 const semLimite = p => !Sev.naoPinta(p) && (p.indicadores || []).length > 0 && !Sev.contam(p, 'padrao').length;
+CAB_INFO.prg = () => [['Pragas', D.pragas.length]]; /* v0.7.25 · ITEM 877 */
 T.prg = () => '<div class="tela" data-s="prg">' + topo('Pragas', 'Cadastro e limites') + '<div class="prg-fl" id="pfl">' + prgFiltroHTML() + '</div><div class="lista" id="pl">' + prgLista() + '</div>' +
   (nvPodeFazenda() ? '<div class="rodape r3"><button class="btn" data-act="catAbre">' + ico('livro') + 'Do catálogo</button><button class="btn" data-act="impAbre">' + ico('importar') + 'Importar</button><button class="btn pr" data-act="novaPraga">' + ico('mais') + 'Nova praga</button></div>' : '') /* v0.7.2: o colaborador não vê o que não pode usar */ + '<div class="sheet cheia" id="sh"></div>' +
   '<input type="file" id="prg-ft" accept="image/*" hidden><input type="file" id="imp-arq" accept=".json,application/json" hidden></div>';
@@ -7261,7 +8158,7 @@ document.addEventListener('input', ev => {
    - no celular: os desenhos que ficaram só neste celular (marcados um a um) e a demonstração (o banco do modo sem login),
      que não se esvazia se tiver RU01, RU02 ou RU03.
    O apagado vai para a Auditoria do Cwork (a porta grava). As fotos de uma visita ou anotação apagada vão junto. */
-const LP_COLS = [['pivos', 'Pivôs'], ['visitas', 'Visitas'], ['notas', 'Anotações'], ['fixos', 'Pontos fixos'], ['estruturas', 'Estruturas'], ['pragas', 'Pragas'], ['historico', 'Mudanças nas pragas'], ['config', 'Configuração']];
+const LP_COLS = [['pivos', 'Pivôs'], ['visitas', 'Visitas'], ['notas', 'Anotações'], ['fixos', 'Pontos fixos'], ['aplicacoes', 'Aplicações'], ['chuva', 'Chuva'], ['estruturas', 'Estruturas'], ['pragas', 'Pragas'], ['historico', 'Mudanças nas pragas'], ['config', 'Configuração']];
 const LP_REAIS = /^RU0[123]\b/i; /* os talhões de verdade que a limpeza nunca leva (questionário de 03/12 20:3x) */
 const LP = { nv: null, lendo: false, erro: '', sel: new Set(), tirou: new Set(), des: new Set(), demo: null, apagando: false }; /* tirou: o que o Elias desmarcou (revisor 10: ler de novo não marca outra vez) */
 const lpPorta = () => { try { const p = Mon.op && Mon.op.ponte; return p && p.nuvem && typeof p.nuvem.apagaTeste === 'function' && Array.prototype.indexOf.call(p.recursos || [], 'limpeza') >= 0 ? p : null; } catch (e) { return null; } };
@@ -7756,7 +8653,7 @@ async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(
    - o que já estava só neste celular (v0.7.0 e v0.7.1) sobe sozinho UMA vez; o banco antigo do celular não é apagado;
    - até a v0.7.5 as fotos iam dentro da visita (limite de 1 MB); na v0.7.6 cada foto vai num registro próprio (fotonv.js).
    Só vale dentro do Cwork novo (porta com o recurso 'nuvem'). Sem ele, tudo como na v0.7.0 (só neste celular). */
-const NV_CAIXA = ['visitas', 'notas', 'fixos'];
+const NV_CAIXA = ['visitas', 'notas', 'fixos', 'aplicacoes', 'chuva']; /* v0.7.30: aplicações e chuva, como as anotações */
 const NV_LIDER = ['pragas', 'config', 'historico', 'pivos', 'estruturas'];
 const NV_SO_LIDER_TXT = 'Só o Líder ou o Administrador muda isso no Monitoramento';
 /* o que muda a fazenda toda (pragas, Pragas do dia, estruturas, divisas do pivô) */
@@ -7997,13 +8894,14 @@ let SAIDA = null; /* caixa de saída das visitas (saida.js) */
 function fecharDDs(salvo) { $$('.dd.open').forEach(d => { if (d !== salvo && !(salvo && d.contains(salvo))) { d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); } }); }
 function setDD(id, v) {
   const cur = S.stack[S.stack.length - 1].t;
+  if (id === 'camPor') { camGuarda(v); refGeral(); return; } /* v0.7.31 · ITEM 937 */
+  if (id === 'evoAlvo') { S.evoAlvo = v; return; } /* v0.7.30 · ITEM 930 */
   if (id === 'scv') { SC.escopo = v; if (SC.sel >= 0) { SC.ruas[SC.sel].pv = v === 'p'; SC.mexeu = true; scDesenha(); } return; } /* v0.7.8: Ruas sem cultivo */
   if (id === 'cult') { S.cult = v; refGeral(); }
   else if (id === 'indG') { S.indG = v; if (cur === 'mapa') refGeral(); else if (cur === 'pivo') { desenhaPivo(); if (S.pvSel) $('#sh').innerHTML = resumoHTML(area(S.pvSel)); } }
   else if (id === 'indA') { S.indA = v; desenhaArea(); if (typeof S.pt === 'number') abrirPonto(S.pt); }
   else if (id === 'calor') { S.o.calor = v; desenhaArea(); }
   else if (id === 'viz') { S.viz = v; const a = S.A, dia = diaSel(); if (S.pt === 'res') abrirResumoArea(); else if (S.pt && dia) { const q = dia.pontos.find(x => x.i === S.pt); if (q) $('#ptb').innerHTML = indTab(q.v || {}, a); } }
-  else if (id === 'atCult') { AT.cult = v; atLista(true); } else if (id === 'atSit') { AT.sit = v; atLista(true); } /* v0.6.10 */
   else if (id === 'modo') mudaModoTF(v);
   else if (id === 'estcat') { fazLeDados(); const eraPadrao = !TF.nome || TF.nome === estTipo(TF.cat)[1]; TF.cat = v; if (!TF.cant.length && !TF.eid) estTrocaForma(estTipo(v)[2]); if (eraPadrao) TF.nome = ''; tPasso(); } /* v0.6.7 revisor 3: com lugar marcado, o tipo não troca a forma sozinho */
   else if (id === 'estforma') { fazLeDados(); estTrocaForma(v); tPasso(); }
@@ -8049,6 +8947,7 @@ document.addEventListener('click', e => {
   if (a === 'monit' || a === 'retoma' || a === 'retomaAb' || a === 'retDescartaOk' || a === 'euVai' || a === 'centra') Rumo.pedir(); /* v0.6.6: a bússola do iPhone só liga com permissão, pedida num toque */
   if (a === 'dd') { const d = t.closest('.dd'); if (d.classList.contains('open')) { [d].concat([...d.querySelectorAll('.dd.open')]).forEach(x => { x.classList.remove('open'); const i = layers.findIndex(f => f.dd === x); if (i >= 0) layers.splice(i, 1); }); } else { fecharDDs(d); d.classList.add('open'); const f = () => d.classList.remove('open'); f.dd = d; layers.push(f); } return; }
   if (a === 'ddsel') { const d = t.closest('.dd'); d.classList.remove('open'); const i = layers.findIndex(f => f.dd === d); if (i >= 0) layers.splice(i, 1); const b = d.querySelector('.ddb b'); if (b) b.textContent = t.textContent; d.querySelectorAll('.ddl>button').forEach(x => x.setAttribute('aria-selected', x === t)); setDD(t.dataset.id, t.dataset.v); return; }
+  if (a === 'cabInfo') { cabAbre(t); return; } /* v0.7.25 · ITEM 877 */
   if (a === 'back' || a === 'fecha' || a === 'gfecha') { voltar(); return; }
   /* v0.6.2 · M40-01: a barra de baixo não sai de uma tela com coisa por salvar (visita, desenho) sem perguntar; com a trava, não faz nada */
   /* v0.6.5 · revisor A: o botão Sincronização no alto da visita (go) também passa pela pergunta; antes saía sem guardar e, ao voltar, a visita recomeçava do zero */
@@ -8073,6 +8972,9 @@ document.addEventListener('click', e => {
   if (a === 'retDescarta') { seLivre(confirmaDescarte); return; }
   if (a === 'retDescartaOk') { seLivre(descartaOkAcao); return; }
   if (a === 'resumoA') { abrirResumoArea(); return; }
+  /* v0.7.30 · ITENS 929 a 931: evolução, aplicação e chuva */
+  if (a === 'evoApl') { evoAplForm(); return; } if (a === 'evoAplSalva') { evoAplSalva(); return; } if (a === 'evoAplVe') { evoAplVe(v); return; } if (a === 'evoAplTira') { evoAplTira(v); return; }
+  if (a === 'evoChuva') { evoChuvaForm(null, 'resumo'); return; } if (a === 'evoChuvaSalva') { evoChuvaSalva(v); return; } if (a === 'evoVolta') { evoVolta(); return; }
   if (a === 'ajuda') { ajAbre(); return; } /* v0.7.24 · ITEM 730 */
   if (a === 'pvVolta') { pvVolta(); return; } /* v0.7.24 · mapa fixo */
   /* v0.6.9 · ferramentas do mapa e baixar */
@@ -8092,7 +8994,6 @@ document.addEventListener('click', e => {
   if (a === 'fzBaixa') { const e = fazItem(v); if (e) baixarAbre('est:' + v, v === 'fazenda' ? 'Baixar o contorno da fazenda' : 'Baixar: ' + (e.nome || estTipo(e.cat)[1]), true); return; }
   /* v0.6.10 · Atividades: aba, ordem da tabela, abrir a área no dia */
   if (a === 'atAba') { atAba(v); return; }
-  if (a === 'atOrd') { atOrdena(v); return; }
   if (a === 'atAbre') { $('#gsh').classList.remove('open'); layers.length = 0; S.stack.push({ t: 'area', p: { id: v, dia: t.dataset.d || null } }); mostrar(1); return; }
   if (a === 'fdia') { escolheDia(+v); return; } /* revisor 1: 'dia' é da Semana */
   if (a === 'swp') { S.oculto = S.oculto || {}; S.oculto[v] = !S.oculto[v]; t.classList.toggle('on', !S.oculto[v]); fechaShArea(); S.pt = null; desenhaArea(); return; }
@@ -8131,7 +9032,7 @@ document.addEventListener('click', e => {
   if (a === 'salvaVisita') { salvarVisita(); return; }
   if (a === 'descartaVisita') { confirmaDescarteVisita(); return; }
   if (a === 'descartaVisitaOk') { if (M.salvando) return; M.salvo = true; limpaGuarda(); layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
-  if (a === 'dia') { S.dsel = S.dsel === +v ? -1 : +v; $$('.sem .cols button').forEach((b, i) => b.classList.toggle('on', i === S.dsel)); $('#sl').innerHTML = semLista(); return; }
+  if (a === 'dia') { S.dsel = S.dsel === +v ? -1 : +v; $$('.sem .cols button').forEach((b, i) => b.classList.toggle('on', i === S.dsel)); semRef(); return; }
   if (a === 'novaNota') { formNota(); return; }
   if (a === 'salvaNota') { salvarNota(); return; }
   if (a === 'onoff') { DB.online.set(!DB.online.get()); const s = $('.tela[data-s=sync]'); if (s) { s.querySelector('.sw2').classList.toggle('on', DB.online.get()); } refFila(); if (DB.online.get()) SAIDA.reenviar().then(() => { if ($('.tela[data-s=sync]')) refCaixa(); }); return; } /* M60-05 */
@@ -8168,7 +9069,7 @@ document.addEventListener('click', e => {
   if (a === 'fzApagaOk') { fazApaga(v, true); return; }
   if (a === 'descarta') { layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
   if (a === 'ptipo') { FX.tipo = v; $$('.pfsel').forEach(b => b.classList.toggle('on', b === t)); return; }
-  if (a === 'salvaFixo') { nvGrava('fixos', { tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')).catch(() => toast('O ponto fixo não foi guardado: tente de novo')); voltar(); S.mapa.fixos(D.fixos, iconeFixo); toast('Ponto fixo salvo'); return; }
+  if (a === 'salvaFixo') { nvGrava('fixos', { tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')).catch(() => toast('O ponto fixo não foi guardado: tente de novo')); voltar(); S.mapa.fixos(D.fixos, iconeFixo, PFX_TOCA); toast('Ponto fixo salvo'); return; }
   if (a === 'novaPraga') { formPraga(); return; }
   if (a === 'prgEd') { const pg = D.pragas.find(x => x.id === v); if (pg) formPraga(pg); return; } if (a === 'prgFoto') { prgFoto(v); return; } if (a === 'prgFotoTira') { prgFotoTira(v); return; } /* v0.6.13 */
   if (a === 'pgCult') { pgCultTroca(v); return; } if (a === 'pgCultMais') { PG.todasC = true; const w = $('#pg-cs'); if (w) { w.parentNode.outerHTML = pgCultHTML(); entra($('#pg-cs')); } return; } if (a === 'catAbre') { catAbre(); return; } if (a === 'catCult') { catCultura(v); return; } if (a === 'catTg') { catTroca(+v); return; }
@@ -8195,8 +9096,9 @@ function refTela(n) {
   if (cur.t === 'faz') { refFaz(); return; }
   if (cur.t === 'talDet' && (n === 'talhoes' || n === 'pivos')) { const old = $('.tela[data-s=talDet]'); if (!old) return; if (S.mapa) { try { S.mapa.destroy(); } catch (e) {} S.mapa = null; } const el = document.createElement('div'); el.innerHTML = T.talDet(cur.p || {}); const nn = el.firstElementChild; nn.style.animation = 'none'; old.replaceWith(nn); I.talDet(nn, cur.p || {}); return; }
   if (cur.t === 'ativ') { refAtiv(); return; } /* v0.6.10 */
+  if (cur.t === 'area' && (n === 'aplicacoes' || n === 'chuva' || n === 'fixos')) { const e = $('#evo'); if (e && S.A) { const x = indSelA(S.A); e.outerHTML = evoCard(S.A, x); } if (n !== 'fixos') return; } /* v0.7.30 */
   if (cur.t === 'mapa') refGeral(); else if (cur.t === 'pivo' && S.mapa) desenhaPivo(); else if (cur.t === 'area' && S.mapa) refArea();
-  else if (cur.t === 'semana') { const sl = $('#sl'); if (sl) sl.innerHTML = semLista(); } else if (cur.t === 'notas') { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); } else if (cur.t === 'prg') { if (!document.activeElement || document.activeElement.id !== 'prg-b') prgFiltroRefaz(); prgRefaz(); } /* v0.6.13: o filtro de cultura acompanha o cadastro */
+  else if (cur.t === 'semana') { semRef(); /* v0.7.26: a lista, o resumo e o mapa */ } else if (cur.t === 'notas') { const nl = $('#nl'); if (nl) nl.innerHTML = notasLista(); } else if (cur.t === 'prg') { if (!document.activeElement || document.activeElement.id !== 'prg-b') prgFiltroRefaz(); prgRefaz(); } /* v0.6.13: o filtro de cultura acompanha o cadastro */
 }
 async function iniciar(op) {
   op = op || {}; const nv = op.fdb ? null : nvDaPorta(op.ponte); /* v0.7.2: Cwork novo, a porta grava na nuvem */

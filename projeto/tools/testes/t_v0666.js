@@ -62,7 +62,7 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
   conf(await tMon() === 'escuro', 'o Cwork vai para o Escuro: o Monitoramento troca junto');
   await p.evaluate(() => csTrocaTema('claro')); await esp(p, 500);
   conf(await tMon() === 'claro', 'o Cwork volta para o Claro: o Monitoramento volta junto');
-  conf(await fr.evaluate(() => { const b = document.querySelector('[data-act=tema]'); return !!b && b.disabled; }), 'dentro do Cwork, o botão de tema do Monitoramento fica apagado');
+  conf(await fr.evaluate(() => { const b = document.querySelector('[data-act=tema]'); return typeof VERSAO !== 'undefined' && /^0\.7\.(2[5-9]|[3-9]\d)$/.test(VERSAO) ? !b : !!b && b.disabled; }), 'dentro do Cwork, o tema do Monitoramento é o da Cwork (até a 0.7.24 o botão ficava apagado; da 0.7.25 em diante ele sai, ITEM 876)');
   /* um Colaborador não vê o item (tela sem permissão some) e o endereço #/monitoramento não abre a janela */
   await p.evaluate(() => { jnTira('monitoramento'); jnIr('efcwork'); });
   await p.evaluate(async () => { const a = await Data.auth.createAccount('ana.lima', 'senha1234'); await Data.col('sv2_users').set(a, { nome: 'Ana Lima', login: 'ana.lima', perfil: 'secundario', superiores: [S.user.id], atrib: { docs: true } }); });

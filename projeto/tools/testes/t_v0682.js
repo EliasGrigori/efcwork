@@ -73,7 +73,7 @@ const GEO = '~}bmH~ahkgA?_cB_cB??~bB';
   let t = await f.evaluate(() => [S.stack[S.stack.length - 1].t, document.body.innerText]);
   conf(t[0] === 'talDet' && /Sem pontos por hectare para fruta/.test(t[1]), 'sem número: avisa e fica no talhão');
   await esp(p, 2500); await f.click('[data-dd=talPts] .ddb'); await esp(p, 500); await f.click('[data-dd=talPts] [data-v=solo]'); await esp(p, 2000);
-  t = await f.evaluate(() => [S.stack[S.stack.length - 1].t, (document.querySelector('.tela[data-s=pontos] .top') || {}).textContent || '', (document.querySelector('#pt-n') || {}).textContent || '', typeof PT !== 'undefined' && PT.pts.length]);
+  t = await f.evaluate(() => [S.stack[S.stack.length - 1].t, ((document.querySelector('.tela[data-s=pontos] .top') || {}).textContent || '') + ' ' + (((document.querySelector('.tela[data-s=pontos] .mh-i[data-sub]') || {}).dataset || {}).sub || '') /* Monitoramento v0.7.25 */, (document.querySelector('#pt-n') || {}).textContent || '', typeof PT !== 'undefined' && PT.pts.length]);
   conf(t[0] === 'pontos' && /TX01TAI24 · Solo/.test(t[1]) && t[3] === 9 && /^0 de 9/.test(t[2]), 'Solo abre o mapa com 9 pontos (' + JSON.stringify(t) + ')');
   await marca(f, 1); await marca(f, 2); await foto('/7-pontos-solo');
   await det(); await f.click('[data-dd=talPts] .ddb'); await esp(p, 500); await f.click('[data-dd=talPts] [data-v=folha]'); await esp(p, 2000);
