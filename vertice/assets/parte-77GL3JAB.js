@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i}from"./parte-BAYXKNVQ.js";import"./parte-S5HU5CQU.js";export{d as CORES,a as LAYOUTS,f as TEMA_OFFICE,e as coresPorUnique,i as formasDoLayout,b as layoutPorUnique,c as nosIniciais,h as paleta,g as tom};

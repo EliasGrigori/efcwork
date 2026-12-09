@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k,l,m}from"./parte-RGAH6UUT.js";import"./parte-S5HU5CQU.js";export{a as ESTILOS_WA,b as TRANSFORMACOES,i as comContornoTexto,e as comEfeito,g as comEstiloWA,h as comPreenchimentoTexto,j as comTransformar,m as corDoEstilo,c as fillXml,d as linhaXml,f as rPrDoEstilo,k as transformacaoDe,l as xmlWordArt};
