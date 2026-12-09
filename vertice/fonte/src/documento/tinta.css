@@ -1,0 +1,53 @@
+/* Vértice Docs · Documento (v0.6.168, 0.8.0d): a aba Desenhar (tinta, Tela de Desenho, Repetição da Tinta, as canetas da faixa) */
+
+/* a tinta: só o traço recebe o clique (o resto da caixa deixa clicar no texto embaixo, como no Word) */
+.dc-tinta-caixa, svg.dc-tinta { pointer-events: none; }
+svg.dc-tinta path { pointer-events: visibleStroke; cursor: default; }
+.dc-flut:has(> .dc-tinta-caixa) { pointer-events: none; }
+.dc-tinta-oculta .dc-tinta-caixa, .dc-tinta-oculta svg.dc-tinta { visibility: hidden; }
+@media print { .dc-tinta-oculta .dc-tinta-caixa, .dc-tinta-oculta svg.dc-tinta { visibility: visible; } }
+
+/* a Tela de Desenho: a moldura aparece ao passar o mouse, com uma caneta ligada e quando está escolhida */
+.dc-tela { box-sizing: border-box; }
+.dc-tela:hover, .dc-tinta-modo .dc-tela, .ProseMirror-selectednode .dc-tela, .dc-tela.ProseMirror-selectednode { outline: 1px dashed color-mix(in srgb, var(--text-2, #555) 55%, transparent); outline-offset: 0; }
+@media print { .dc-tela { outline: none !important; } }
+
+/* com uma ferramenta ligada: o dedo desenha (não rola) e o cursor mostra a ferramenta */
+.dc-tinta-modo { touch-action: none; -webkit-user-select: none; user-select: none; }
+.dc-tinta-modo[data-ferramenta-tinta="caneta"], .dc-tinta-modo[data-ferramenta-tinta="caneta"] * { cursor: var(--dc-cursor-tinta, crosshair) !important; }
+.dc-tinta-modo[data-ferramenta-tinta="laco"], .dc-tinta-modo[data-ferramenta-tinta="laco"] * { cursor: crosshair !important; }
+.dc-tinta-modo[data-ferramenta-tinta="borracha"], .dc-tinta-modo[data-ferramenta-tinta="borracha"] * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M13 3l6 6-8.5 8.5H5.5l-3-3z' fill='%23fff' stroke='%23333' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M7.5 8.5l6 6' stroke='%23d06a6a' stroke-width='1.3'/%3E%3C/svg%3E") 4 18, cell !important; }
+.dc-tinta-laco { fill: rgba(60, 111, 209, .07); stroke: #3c6fd1; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dc-tinta-sel { position: absolute; z-index: 61; pointer-events: none; border: 1px dashed #3c6fd1; background: rgba(60, 111, 209, .06); border-radius: var(--r-chip, 6px); box-shadow: 0 0 0 3px rgba(60, 111, 209, .10); }
+
+/* Repetição da Tinta: a barra embaixo, no meio */
+.dc-rep-barra { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 4px; padding: 5px 8px; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--r-jan, 12px); box-shadow: var(--sh-2); }
+.dc-rep-barra .btn.ic { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; }
+.dc-rep-barra .btn.ic svg { width: 18px; height: 18px; }
+.dc-rep-barra input[type=range] { width: min(260px, 40vw); margin: 0 6px; accent-color: var(--primary); }
+.dc-tinta-repetindo svg.dc-tinta path { transition: none; }
+
+/* as canetas da faixa */
+.dc-canetas { display: flex; align-items: center; gap: 2px; padding: 0 2px; }
+.dc-caneta { width: 28px; height: 58px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: var(--r-chip, 6px); background: transparent; color: var(--text-2, #555); cursor: pointer; }
+.dc-caneta svg { width: 22px; height: 32px; overflow: visible; }
+.dc-caneta:hover:not(:disabled) { background: var(--surface); box-shadow: var(--sh-1); }
+.dc-caneta.on { background: var(--primary-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 32%, transparent); }
+.dc-caneta:disabled { opacity: .45; cursor: default; }
+.dc-caneta:focus-visible { outline: none; box-shadow: var(--anel); }
+.dc-caneta-menu { position: fixed; z-index: 1200; width: 236px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--r-card, 10px); box-shadow: var(--sh-2); }
+.dc-caneta-menu .rg-cab { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3, #777); }
+.dc-caneta-esp { display: flex; flex-direction: column; gap: 1px; }
+.dc-caneta-esp button { display: flex; align-items: center; gap: 10px; min-height: 26px; padding: 2px 8px; border: 0; border-radius: var(--r-chip, 6px); background: transparent; color: var(--text); font-size: 12px; cursor: pointer; }
+.dc-caneta-esp button i { flex: 0 0 96px; border-radius: 4px; display: block; }
+.dc-caneta-esp button:hover, .dc-caneta-esp button.on { background: var(--primary-soft); }
+.dc-caneta-cores { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.dc-caneta-cores button { width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid rgba(0, 0, 0, .18); border-radius: var(--r-chip, 6px); cursor: pointer; }
+.dc-caneta-cores button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--primary); }
+.dc-caneta-topo { display: flex; align-items: center; justify-content: space-between; min-height: 26px; font-size: 13px; }
+.dc-caneta-excluir { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--r-ctl, 8px); background: transparent; color: var(--text-2, #555); cursor: pointer; }
+.dc-caneta-excluir svg { width: 16px; height: 16px; }
+.dc-caneta-excluir:hover { background: color-mix(in srgb, var(--danger, #b03a2e) 10%, transparent); color: var(--danger, #b03a2e); }
+
+/* a aba Revisão com o grupo Tinta: os botões grandes um pouco mais justos, para tudo caber em 1366 px (Comparar, Tinta e Proteger) */
+.ribbon[data-aba="revisao"] .rbb { padding-inline: 2px; min-width: 0; max-width: 70px; }

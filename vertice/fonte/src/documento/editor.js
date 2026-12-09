@@ -26,12 +26,12 @@ import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
 import { criarGraficos, registrarCom, ehGrafico, ehSmartArt } from './graficoVista.js'; /* v0.6.136 (0.7.3f); v0.6.167: SmartArt */
-let MOD_GRAF = null, MOD_SA = null; /* v0.6.167: o SmartArt */
+let MOD_GRAF = null, MOD_SA = null, MOD_TI = null; /* v0.6.167: o SmartArt; v0.6.168: a tinta */
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
   const motor = RE_MOTOR.test(tudo) ? carregarMotor().catch(() => null) : null; /* v0.6.142 */
-  const graf = Promise.all([/<c:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : null, /<dgm:relIds\b/.test(tudo) ? import('./smartArtVista.js').then((m) => { MOD_SA = m; return m.carregarDesenho(); }).catch(() => null) : null]); /* v0.6.136: o desenho do gráfico; v0.6.167: e o do SmartArt */
+  const graf = Promise.all([/<c:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : null, /<dgm:relIds\b/.test(tudo) ? import('./smartArtVista.js').then((m) => { MOD_SA = m; return m.carregarDesenho(); }).catch(() => null) : null, /<w14:contentPart\b|<wpc:wpc\b/.test(tudo) ? import('./tintaVista.js').then((m) => { MOD_TI = m; }).catch(() => null) : null]); /* v0.6.136: o desenho do gráfico; v0.6.167: e o do SmartArt */
   if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.all([graf, motor]);
   return Promise.all([graf, motor]).then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
@@ -95,7 +95,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const podeBase = podeEditar; /* v0.6.141: documento protegido (Restringir Edição) não se edita; no modo de campos, só os controles */
   podeEditar = () => podeBase() && modoProtecao(parte) === 'tudo';
   let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
-  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); if (MOD_SA) MOD_SA.registrar(() => partes); /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
+  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); if (MOD_SA) MOD_SA.registrar(() => partes); if (MOD_TI) MOD_TI.registrar(() => partes); /* v0.6.168: a tinta */ /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map(); const NV = criarNotas({ partes: () => partes, get view() { return ctx.view; }, gravarPartes: (f, r) => ctx.gravarPartes(f, r), refazer: () => ctx.refazer() }); /* v0.6.148 */
@@ -372,7 +372,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = FP ? (() => { const y = (c.top - b.top) / esc / PX + geometria.raiz.top; let q = 0; FP.lista.forEach((f, i) => { if (f.top <= y) q = i; }); return q + 1; })() : Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); /* v0.6.139: folhas de tamanhos diferentes */ } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto), smartart: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehSmartArt(imagemSelecionada(view.state).node.attrs.bruto), equacao: !edicao && podeEditar() && !!view.state.selection.node && ehEquacaoXml(view.state.selection.node.attrs.bruto) }); /* v0.6.165: a aba Equação */ /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto), smartart: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehSmartArt(imagemSelecionada(view.state).node.attrs.bruto), equacao: !edicao && podeEditar() && !!view.state.selection.node && ehEquacaoXml(view.state.selection.node.attrs.bruto), tinta: !edicao && !!imagemSelecionada(view.state) && /<w14:contentPart\b|<wpc:wpc\b/.test(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.168 */ /* v0.6.165: a aba Equação */ /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,

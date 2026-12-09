@@ -98,6 +98,15 @@ export const ABA_CORRESPONDENCIAS_DOC = {
     { nome: 'Concluir', itens: [['gm', 'concluirMalaDoc']] },
   ],
 };
+/* v0.6.168 (0.8.0d): a aba Desenhar, como a do Word (entre Inserir e Design) */
+export const ABA_DESENHAR_DOC = {
+  id: 'desenhar', nome: 'Desenhar', grupos: [
+    { nome: 'Ferramentas de Desenho', itens: [['g', 'desenhar.selecionar'], ['col', ['desenhar.laco']], ['gm', 'borrachaDoc'], ['gm', 'canetasDoc'], ['gm', 'adicionarCanetaDoc']] },
+    { nome: 'Converter', itens: [['g', 'desenhar.tintaParaForma']] },
+    { nome: 'Inserir', itens: [['g', 'desenhar.tela']] },
+    { nome: 'Repetição', itens: [['g', 'desenhar.repeticao']] },
+  ],
+};
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [
     { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia e Gramática'], ['col', ['revisao.sinonimos', 'revisao.contarPalavras']]] }, /* v0.6.146 (0.7.5c) */
@@ -107,6 +116,7 @@ export const ABA_REVISAO_DOC = {
     { nome: 'Controle', itens: [['g', 'revisao.controlar'], ['pilha', [[['cx', 'exibirRevDoc']]]], ['col', [['menu', 'mostrarMarcacaoDoc'], ['r', 'revisao.painel', 'Painel de Revisão']]]], janela: 'revisao.opcoes' }, /* v0.6.145 (0.7.5b) */
     { nome: 'Alterações', itens: [['gm', 'aceitarDoc'], ['gm', 'rejeitarDoc'], ['col', [['r', 'revisao.alteracaoAnterior', 'Anterior'], ['r', 'revisao.alteracaoProxima', 'Próxima']]]] },
     { nome: 'Comparar', itens: [['gm', 'compararDoc']] }, /* v0.6.147 (0.7.5d) */
+    { nome: 'Tinta', itens: [['col', ['revisao.ocultarTinta']]] }, /* v0.6.168 (0.8.0d): pequeno, como a Fala, para a aba caber em 1366 px */
     { nome: 'Proteger', itens: [['g', 'dev.restringir']] },
   ],
 };

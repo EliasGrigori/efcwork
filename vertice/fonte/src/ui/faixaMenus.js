@@ -11,7 +11,8 @@ import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
-import { createElement } from 'react';
+import { createElement, lazy, Suspense } from 'react';
+const CanetasFaixa = lazy(() => import('../documento/canetasFaixa.jsx')); /* v0.6.168 (0.8.0d): as canetas da aba Desenhar */
 import { MALA_FAIXA } from '../documento/malaEstado.js'; /* v0.6.162 (0.7.9) */
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GaleriaEquacoes, GaleriaSimbolosEq, galeriaDe } from '../documento/galeriaEquacao.jsx'; /* v0.6.165 (0.8.0a) */
@@ -279,6 +280,12 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'equacao.converter|atualProf', nome: 'Atual – Profissional' }, { id: 'equacao.converter|atualLin', nome: 'Atual – Linear' }, '-', { id: 'equacao.converter|tudoProf', nome: 'Tudo – Profissional' }, { id: 'equacao.converter|tudoLin', nome: 'Tudo – Linear' }] },
   justificarEq: { nome: 'Justificação', ic: 'n:justificarEq', valor: 'valor.jcEq', dica: 'Justificação|Alinha a equação em exibição (a que fica sozinha no parágrafo).',
     itens: [['left', 'Esquerda'], ['right', 'Direita'], ['center', 'Centralizado'], ['centerGroup', 'Centralizado como Grupo']].map(([v, n]) => ({ id: 'equacao.justificar|' + v, v, nome: n })) },
+  /* v0.6.168 (0.8.0d): a aba Desenhar (as canetas são um grupo de botões que a faixa desenha com o componente "comp") */
+  canetasDoc: { nome: 'Canetas', ic: 'n:canetaTinta', comp: (p) => createElement(Suspense, { fallback: null }, createElement(CanetasFaixa, p)), itens: [] },
+  borrachaDoc: { nome: 'Borracha', ic: 'n:borrachaTinta', direto: 'desenhar.borracha', dica: 'Borracha|Apaga a tinta: o traço inteiro (Borracha de Traço) ou só por onde passa (Borracha de Ponto).',
+    itens: [['traco', 'Borracha de Traço'], ['ponto', 'Borracha de Ponto'], ['pontoPequena', 'Borracha de Ponto Pequena']].map(([k, n]) => ({ id: 'desenhar.borracha|' + k, nome: n, ic: 'n:borrachaTinta' })) },
+  adicionarCanetaDoc: { nome: 'Adicionar Caneta', curto: 'Adicionar Caneta', ic: 'n:adicionarCaneta', dica: 'Adicionar Caneta|Mais uma caneta, lápis ou marca-texto nas Ferramentas de Desenho.',
+    itens: [['caneta', 'Caneta', 'n:canetaTinta'], ['lapis', 'Lápis', 'n:lapisTinta'], ['marca', 'Marca-texto', 'n:marcaTexto']].map(([k, n, ic]) => ({ id: 'desenhar.adicionarCaneta|' + k, nome: n, ic })) },
   /* v0.6.167 (0.8.0c): SmartArt (aba Design do SmartArt) e WordArt (Inserir e Formato da Forma › Estilos de WordArt) */
   adicionarFormaSa: { nome: 'Adicionar Forma', ic: 'n:adicionarFormaSa', direto: 'smartArt.adicionar', dica: 'Adicionar Forma|Mais uma forma junto da forma clicada.',
     itens: [['depois', 'Adicionar Forma Depois'], ['antes', 'Adicionar Forma Antes'], ['acima', 'Adicionar Forma Acima'], ['abaixo', 'Adicionar Forma Abaixo']].map(([k, n]) => ({ id: 'smartArt.adicionar|' + k, nome: n, ic: 'n:adicionarFormaSa' })) },

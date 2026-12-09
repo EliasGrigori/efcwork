@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS, LOCALIZAR, EQUACAO, SMARTART } from './protecaoLer.js'; import { ehEquacaoXml, lerEquacao, justificacao } from './equacaoModelo.js'; import { estadoEq, formatoEq } from './equacaoVista.js'; /* v0.6.165 (0.8.0a); v0.6.166 */ /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS, LOCALIZAR, EQUACAO, SMARTART, TINTA } from './protecaoLer.js'; import { ehEquacaoXml, lerEquacao, justificacao } from './equacaoModelo.js'; import { estadoEq, formatoEq } from './equacaoVista.js'; /* v0.6.165 (0.8.0a); v0.6.166 */ /* v0.6.141 (0.7.4b); v0.6.144: comentários */ import { ligadoTinta } from './tintaEstado.js'; /* v0.6.168 */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -219,7 +219,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
     ...noUso(() => import('./comandosEstilos.js').then((m) => m.acoesEstilos({ ctx, pars, trechos, estado })), ESTILOS), /* v0.6.156 (0.7.7c): Estilos e a aba Design */
-    ...noUso(() => import('./comandosEquacao.js').then((m) => m.acoesEquacao({ ctx })), EQUACAO), /* v0.6.165 (0.8.0a): Equação */ ...noUso(() => import('./comandosSmartArt.js').then((m) => m.acoesSmartArt({ ctx })), SMARTART), /* v0.6.167: SmartArt */
+    ...noUso(() => import('./comandosEquacao.js').then((m) => m.acoesEquacao({ ctx })), EQUACAO), /* v0.6.165 (0.8.0a): Equação */ ...noUso(() => import('./comandosSmartArt.js').then((m) => m.acoesSmartArt({ ctx })), SMARTART), /* v0.6.167: SmartArt */ ...noUso(() => import('./comandosTinta.js').then((m) => m.acoesTinta({ ctx })), TINTA), /* v0.6.168: Desenhar */
     ...noUso(() => import('./comandosLocalizar.js').then((m) => m.acoesLocalizar({ ctx, pars, comando })), LOCALIZAR), /* v0.6.160 (0.7.8b): Localização Avançada, Ir Para, Selecionar Semelhante, Alt+X, F8 e Estrutura de Tópicos */
     ...noUso(() => import('./comandosModelos.js').then((m) => m.acoesModelos({ ctx, pars, fazer, comando })), MODELOS), /* v0.6.157 (0.7.7d): Folha de Rosto, Números de Linha, Hifenização, Direção do Texto, estilos de tabela e caixas ligadas */
     ...noUso(() => import('./comandosParagrafo.js').then((m) => m.acoesParagrafo({ ctx, pars, estado, fazer })), PARAGRAFO), /* v0.6.155 (0.7.7b): Bordas, Sombreamento, Tabulações, Classificar e Letra Capitular */
@@ -646,7 +646,7 @@ export function criarComandos(ctx) {
     if (/^(topicos\.|valor\.(nivelTopico|mostrarNivel)$)/.test(id)) return ctx.topicosLigado ? ctx.topicosLigado(id) : (id === 'valor.mostrarNivel' ? 'todos' : false); /* v0.6.160 */
     if (id === 'valor.ctxDoc') return ctx; /* v0.6.160: a janela da Localização Avançada lê os estilos e as partes */
     if (id === 'equacao.unicode' || id === 'equacao.latex') return formatoEq() === id.slice(8); if (id === 'equacao.textoNormal') return estadoEq.normal; if (id === 'equacao.numero') return estadoEq.numerada; /* v0.6.166 */
-    if (id === 'equacao.exibicao' || id === 'valor.jcEq') { const n = st().selection.node, eq = n && ehEquacaoXml(n.attrs.bruto) ? lerEquacao(n.attrs.bruto) : null; return id === 'valor.jcEq' ? (eq && eq.para ? justificacao(eq) : '') : !!(eq && eq.para); } /* v0.6.165 */
+    if (id.startsWith('desenhar.') || id === 'revisao.ocultarTinta') return ligadoTinta(id); /* v0.6.168 (0.8.0d) */ if (id === 'equacao.exibicao' || id === 'valor.jcEq') { const n = st().selection.node, eq = n && ehEquacaoXml(n.attrs.bruto) ? lerEquacao(n.attrs.bruto) : null; return id === 'valor.jcEq' ? (eq && eq.para ? justificacao(eq) : '') : !!(eq && eq.para); } /* v0.6.165 */
     const e = estado();
     const pg = F.paginaAtual(sectDoCursor()); /* v0.6.139: a página da seção do cursor */
     switch (id) {

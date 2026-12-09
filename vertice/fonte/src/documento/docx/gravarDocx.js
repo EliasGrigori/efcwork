@@ -31,9 +31,20 @@ export function paragrafoXml(p) {
 
 export const corpoXml = (c) => c.antes + c.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('') + c.depois;
 
+/* v0.6.168 (0.8.0d): a tinta que ficou sem uso (o desfazer e a borracha deixam a versão de antes nas partes) não vai para o arquivo */
+export function semTintaSolta(partes, xml) {
+  const txt = (p) => (typeof p.texto === 'string' ? p.texto : typeof p.dados === 'string' ? p.dados : null);
+  const com = (p, v) => (typeof p.texto === 'string' ? { ...p, texto: v } : { ...p, dados: v });
+  const rp = partes.find((p) => p.nome === 'word/_rels/document.xml.rels');
+  if (!rp || txt(rp) == null) return partes;
+  const usados = new Set([...xml.matchAll(/r:(?:id|embed)="([^"]+)"/g)].map((m) => m[1])), fora = new Set();
+  const rels = txt(rp).replace(/<Relationship\b[^>]*\/>/g, (r) => { const id = (/\bId="([^"]+)"/.exec(r) || [])[1], t = (/\bTarget="([^"]+)"/.exec(r) || [])[1] || ''; if (/^(ink\/ink\d+\.xml|media\/tinta\d+\.png)$/.test(t) && !usados.has(id)) { fora.add('word/' + t); return ''; } return r; });
+  if (!fora.size) return partes;
+  return partes.filter((p) => !fora.has(p.nome)).map((p) => (p === rp ? com(p, rels) : p.nome === '[Content_Types].xml' && txt(p) != null ? com(p, txt(p).replace(/<Override PartName="\/(word\/ink\/ink\d+\.xml)"[^>]*\/>/g, (m, n) => (fora.has(n) ? '' : m))) : p));
+}
 export async function gravarDocx(modelo) {
   const xml = corpoXml(modelo.corpo);
   const tem = modelo.partes.some((p) => p.nome === 'word/document.xml');
-  const partes = modelo.partes.map((p) => (p.nome === 'word/document.xml' ? { nome: p.nome, dados: xml } : p));
+  const partes = semTintaSolta(modelo.partes, xml).map((p) => (p.nome === 'word/document.xml' ? { nome: p.nome, dados: xml } : p));
   return criarZip(tem ? partes : [...partes, { nome: 'word/document.xml', dados: xml }]);
 }

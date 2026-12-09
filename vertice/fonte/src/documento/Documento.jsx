@@ -102,6 +102,7 @@ const JanelaInspecionar = lazy(() => verif().then((m) => ({ default: m.JanelaIns
 import { focarEquacao } from './equacaoVista.js';
 const JanelaSmartArt = lazy(() => import('./smartArtJanelas.jsx').then((m) => ({ default: m.JanelaSmartArt }))); /* v0.6.167 (0.8.0c) */
 const PainelSmartArt = lazy(() => import('./smartArtJanelas.jsx').then((m) => ({ default: m.PainelSmartArt })));
+const BarraRepeticao = lazy(() => import('./repeticaoTinta.jsx').then((m) => ({ default: m.BarraRepeticao }))); /* v0.6.168 (0.8.0d): Repetição da Tinta */
 const MenuEquacao = lazy(() => import('./equacaoMenu.jsx').then((m) => ({ default: m.MenuEquacao }))); /* v0.6.165 (0.8.0a) */
 const JanelaCompatibilidade = lazy(() => verif().then((m) => ({ default: m.JanelaCompatibilidade })));
 const janDoc = () => import('./janelaDoc.jsx'); /* v0.6.161: Exibir › Janela (Dividir e Lado a Lado) */
@@ -149,6 +150,7 @@ const numLinhasAssin = (ed, n) => { if (!ed || !ed.numerosDaFolha) return ''; le
 import './documento.css';
 import './exibir.css'; /* v0.6.159 (0.7.8a) */
 import './equacao.css'; /* v0.6.165 (0.8.0a) */
+import './tinta.css'; /* v0.6.168 (0.8.0d): Desenhar */
 
 const PT = 4 / 3;
 
@@ -273,7 +275,7 @@ export function Documento({ arquivo, cx }) {
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart, formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -524,6 +526,7 @@ export function Documento({ arquivo, cx }) {
     {ed && jw.lado && <Suspense fallback={null}><LadoALado area={area.current} outro={jw.lado.outro} fracao={jw.lado.fracao} sinc={jw.lado.sinc} aoFracao={(f) => mudarJw((o) => ({ lado: o.lado && { ...o.lado, fracao: f } }))} aoFechar={() => mudarJw({ lado: null })} /></Suspense>}
     {ed && painelDir && painelDir.tipo === 'acessibilidade' && <Suspense fallback={null}><PainelAcessibilidade ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && janela && janela.tipo === 'smartArt' && <Suspense fallback={null}><JanelaSmartArt key={janela.k} aoFechar={fecharJanela} aoOk={(k) => ed.comando('smartArt.inserir|' + k)} /></Suspense>} {/* v0.6.167 */}
+    {ed && janela && janela.tipo === 'repeticaoTinta' && <Suspense fallback={null}><BarraRepeticao key={janela.k} controle={janela.dados.controle} aoFechar={() => setJanela(null)} /></Suspense>}
     {ed && janela && janela.tipo === 'painelSmartArt' && <Suspense fallback={null}><PainelSmartArt key={janela.k} ed={ed} aoFechar={() => setJanela(null)} /></Suspense>}
     {ed && janela && janela.tipo === 'menuEquacao' && <Suspense fallback={null}><MenuEquacao key={janela.k} x={janela.dados.x} y={janela.dados.y} itens={janela.dados.itens} aoFechar={() => { setJanela(null); if (!focarEquacao()) ed.view.focus(); }} executar={(id) => ed.comando(id)} /></Suspense>} {/* v0.6.165 */}
     {ed && janela && janela.tipo === 'inspecionar' && <Suspense fallback={null}><JanelaInspecionar key={janela.k} ed={ed} versoes={() => (conteudoRef.current.versoes || []).length} tirarVersoes={() => { if ((conteudoRef.current.versoes || []).length) cx.aplicar({ 'conteudo.versoes': [] }, 'Remover Versões'); }} aoFechar={fecharJanela} /></Suspense>}

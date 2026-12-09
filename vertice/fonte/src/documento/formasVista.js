@@ -57,6 +57,20 @@ export function criarFormas(ed) {
       const v = ed.view, c = v.coordsAtPos(v.state.selection.from), rt = v.dom.getBoundingClientRect(), k2 = escala() * 4 / 3, w = 240;
       return M.colocar(edd(), { prst: 'rect', wPt: w, hPt: 54, esq: rt.left + Math.max(0, (ed.largura() - w) / 2) * k2, topo: c.top + 1, xml: (o) => WA.xmlWordArt({ k, ...o }) });
     },
+    /** v0.6.168 (0.8.0d): Tinta para Forma: a forma no lugar do traço, sem preenchimento e com o contorno da caneta; o cursor volta para o texto */
+    formaDaTinta: async ({ prst, wPt, hPt, esq, topo, flipH, flipV, cor, w }) => {
+      if (!ed.podeEditar()) return false;
+      const M = await carregar();
+      M.colocar(edd(), { prst, wPt, hPt, esq, topo, flipH, flipV });
+      const s = sel();
+      if (!s) return false;
+      const n = ed.view.state.doc.nodeAt(s.from), b = M.comContorno(M.comPreenchimento(n.attrs.bruto, ''), { cor, w });
+      const tr = ed.view.state.tr.setNodeMarkup(s.from, null, { ...n.attrs, bruto: b });
+      ed.view.dispatch(tr.setSelection(ed.view.state.selection.constructor.near(tr.doc.resolve(Math.min(tr.doc.content.size, s.from + 1)))));
+      return true;
+    },
+    papel: () => ed.papel(),
+    escala,
     /** v0.6.167: muda o XML da forma escolhida (os Estilos de WordArt) */
     mudarBruto: (f) => mudar((b) => f(b)),
     trocar: (prst) => mudar((b, M) => M.comGeometria(b, prst)),
