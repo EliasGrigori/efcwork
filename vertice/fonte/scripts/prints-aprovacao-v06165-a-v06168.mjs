@@ -133,22 +133,22 @@ function noLibreOffice(arq, v, nome) {
   await p.keyboard.type('Croqui da linha:'); await p.keyboard.press('Enter');
   await aba(p, 'Desenhar'); await espera(p, 600); await foto(p, 'v0.6.168', 'aba', FAIXA);
   const o = await p.$eval('.dc-area .dc-texto', (e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top }; });
-  await p.click('[data-caneta="3"]'); await traco(p, [[o.x, o.y + 32], [o.x + 330, o.y + 32]], 10); await espera(p, 1500);
-  await p.click('[data-caneta="1"]');
+  await p.click('[data-caneta="3"]'); await espera(p, 300); await traco(p, [[o.x, o.y + 32], [o.x + 330, o.y + 32]], 10); await espera(p, 1500);
+  await p.click('[data-caneta="1"]'); await espera(p, 300);
   await traco(p, circulo(o.x + 540, o.y + 30, 80, 24)); await espera(p, 1500);
-  await p.click('[data-caneta="0"]');
+  await p.click('[data-caneta="0"]'); await espera(p, 300);
   await traco(p, [[o.x + 140, o.y + 110], [o.x + 200, o.y + 130], [o.x + 260, o.y + 108], [o.x + 330, o.y + 134]]);
   await traco(p, [[o.x + 340, o.y + 120], [o.x + 420, o.y + 120], [o.x + 405, o.y + 110], [o.x + 420, o.y + 120], [o.x + 405, o.y + 130]]);
   await espera(p, 1500);
   await foto(p, 'v0.6.168', 'desenho');
-  await p.click('[data-caneta="0"]'); await p.waitForSelector('[data-menu-caneta]'); await espera(p, 200); await foto(p, 'v0.6.168', 'menu-caneta'); await p.keyboard.press('Escape');
+  await p.click('[data-caneta="0"]'); await espera(p, 300); await p.waitForSelector('[data-menu-caneta]'); await espera(p, 200); await foto(p, 'v0.6.168', 'menu-caneta'); await p.keyboard.press('Escape');
   await menu(p, 'adicionarCanetaDoc'); await foto(p, 'v0.6.168', 'adicionar-caneta', { x: 0, y: 0, width: 1366, height: 330 }); await p.keyboard.press('Escape');
   await menu(p, 'borrachaDoc'); await foto(p, 'v0.6.168', 'borracha', { x: 0, y: 0, width: 1366, height: 330 }); await p.keyboard.press('Escape');
   await p.click('.ribbon [data-cmd="desenhar.laco"]'); await espera(p, 200);
   await traco(p, circulo(o.x + 290, o.y + 120, 175, 45), 2); await espera(p, 400); await foto(p, 'v0.6.168', 'laco');
   await p.keyboard.press('Escape');
   /* Tinta para Forma */
-  await p.click('[data-caneta="2"]'); await p.click('.ribbon [data-cmd="desenhar.tintaParaForma"]'); await espera(p, 300);
+  await p.click('[data-caneta="2"]'); await espera(p, 300); await p.click('.ribbon [data-cmd="desenhar.tintaParaForma"]'); await espera(p, 300);
   await traco(p, [[o.x + 80, o.y + 190], [o.x + 230, o.y + 192], [o.x + 232, o.y + 250], [o.x + 82, o.y + 248], [o.x + 80, o.y + 192]], 8); await espera(p, 800);
   await traco(p, circulo(o.x + 340, o.y + 220, 60, 32), 3); await espera(p, 800);
   await traco(p, [[o.x + 470, o.y + 250], [o.x + 520, o.y + 185], [o.x + 570, o.y + 250], [o.x + 470, o.y + 250]], 8); await espera(p, 800);
@@ -158,7 +158,7 @@ function noLibreOffice(arq, v, nome) {
   await p.click('.ribbon [data-cmd="desenhar.selecionar"]'); await espera(p, 200);
   await p.keyboard.press('Control+End'); await p.click('.ribbon [data-cmd="desenhar.tela"]'); await espera(p, 600);
   const t = await (await p.$('.dc-area .dc-tela')).boundingBox();
-  await p.click('[data-caneta="0"]');
+  await p.click('[data-caneta="0"]'); await espera(p, 300);
   await traco(p, [[t.x + 30, t.y + 120], [t.x + 380, t.y + 120]], 8); await traco(p, [[t.x + 60, t.y + 120], [t.x + 60, t.y + 70], [t.x + 140, t.y + 70], [t.x + 140, t.y + 120]], 6);
   await traco(p, circulo(t.x + 260, t.y + 95, 30, 22)); await espera(p, 1700);
   await p.click('.ribbon [data-cmd="desenhar.selecionar"]'); await p.mouse.move(t.x + 200, t.y + 60); await espera(p, 300);

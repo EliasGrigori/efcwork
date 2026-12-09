@@ -73,6 +73,7 @@ function BotaoCaneta({ c, i, ligada, cx, bloq }) {
 export default function CanetasFaixa({ cx }) {
   const [, setTique] = useState(0);
   useEffect(() => S.ouvir(() => setTique((t) => t + 1)), []);
+  useEffect(() => { import('./comandosTinta.js').catch(() => {}); }, []); /* já deixa a tinta pronta: o 1.º traço logo depois de escolher a caneta não se perde */
   const f = S.estado().ferramenta, bloq = cx.bloqueado('desenhar.caneta');
   return (
     <div className="dc-canetas" role="group" aria-label="Canetas" data-canetas>

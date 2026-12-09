@@ -244,6 +244,13 @@ await caso('Imprimir: a tinta sai na folha', async () => {
   certo(n >= 3, String(n));
 });
 
+await caso('Selecionar volta a escrever no texto (o teclado vai para o documento), como no Word', async () => {
+  await aba('Desenhar'); await p.click('[data-caneta="0"]'); await espera(200); await p.click('.ribbon [data-cmd="desenhar.selecionar"]'); await espera(300);
+  await p.keyboard.press('Control+End'); await p.keyboard.type(' Fim da inspeção.'); await espera(300);
+  const t = await p.$eval('.dc-area .dc-texto', (e) => e.textContent);
+  certo(t.includes('Fim da inspeção.') && !(await p.evaluate(() => !!document.querySelector('.dc-tinta-modo'))), t.slice(-80));
+});
+
 await caso('sem erros no console', async () => { certo(!erros.length, erros.slice(0, 5).join(' | ')); });
 
 console.log(`\n${ok} ok, ${falhas} falhas  (fotos de falha em ${pasta})`);

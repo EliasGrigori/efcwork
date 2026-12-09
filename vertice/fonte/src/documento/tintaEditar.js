@@ -400,7 +400,7 @@ function criarTinta(ed0) {
       S.usar(f);
       if (f) prender(); else soltar();
       cursor();
-      if (f) ed.view.dom.blur && ed.view.dom.blur();
+      if (f) { if (ed.view.dom.blur) ed.view.dom.blur(); } else ed.view.focus(); /* Selecionar volta a escrever no texto, como no Word */
       return true;
     },
     gravarPendentes,
