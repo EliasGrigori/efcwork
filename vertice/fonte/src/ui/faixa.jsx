@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -120,7 +120,7 @@ const FAIXAS = {
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'colunasDoc'], ['col', [['menu', 'quebrasDoc'], ['menu', 'numerosLinhaDoc'], ['menu', 'hifenizacaoDoc']]], ['gm', 'direcaoTextoDoc']], janela: 'pagina.configurar' }, /* v0.6.157: Números de Linha, Hifenização e Direção do Texto, como no Word */
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
       { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
-    ABA_REFERENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
+    ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
       /* v0.6.159 (0.7.8a): os grupos do Exibir do Word (v0.6.160: Estrutura de Tópicos) */ { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, { nome: 'Imersivo', itens: [['g', 'exibir.foco']] }, { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
       { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['g', 'exibir.desenvolvedor']] }, /* v0.6.140: liga a aba Desenvolvedor */ { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] }, { nome: 'Janela', itens: [['g', 'exibir.dividir'], ['g', 'exibir.verLadoALado'], ['col', ['exibir.rolagemSincronizada', 'exibir.redefinirPosicao']]] }, ...GRUPOS_EXIBIR] }, /* v0.6.161: Janela */
   ],

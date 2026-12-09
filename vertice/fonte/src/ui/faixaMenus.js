@@ -12,6 +12,7 @@ import { TEXTURAS } from '../quadro/texturas.js';
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement } from 'react';
+import { MALA_FAIXA } from '../documento/malaEstado.js'; /* v0.6.162 (0.7.9) */
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx';
 import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao, GaleriaArtisticos } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */
@@ -152,6 +153,15 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
   /* v0.6.160 (0.7.8b): Localizar (Localizar, Localização Avançada, Ir para), os níveis da Estrutura de Tópicos */
+  iniciarMalaDoc: { nome: 'Iniciar Mala Direta', curto: 'Iniciar', ic: 'n:iniciarMala', dica: 'Iniciar Mala Direta|Cartas, diretório ou de volta a documento normal.',
+    itens: [{ id: 'mala.tipo|cartas', nome: 'Cartas' }, { id: 'mala.tipo|envelopes', nome: 'Envelopes…' }, { id: 'mala.tipo|etiquetas', nome: 'Etiquetas…' }, { id: 'mala.tipo|diretorio', nome: 'Diretório' }, { id: 'mala.tipo|normal', nome: 'Documento Normal do Word' }] }, /* v0.6.162 (0.7.9) */
+  destinatariosMalaDoc: { nome: 'Selecionar Destinatários', curto: 'Destinatários', ic: 'n:destinatariosMala', dica: 'Selecionar Destinatários|Uma lista nova ou uma existente (Planilha do Vértice, .xlsx ou .csv).', itens: ['mala.novaLista', 'mala.usarLista'] },
+  campoMalaDoc: { nome: 'Inserir Campo de Mesclagem', curto: 'Campo', ic: 'n:campoMala', direto: 'mala.campo', seta: 'Os campos da lista', dica: 'Inserir Campo de Mesclagem|Põe um campo da lista no texto; na setinha, cada campo.',
+    itens: () => (MALA_FAIXA.campos.length ? MALA_FAIXA.campos.map((c) => ({ id: 'mala.campo|' + c, nome: c, ic: 'n:campoMala' })) : [{ cab: 'Escolha os destinatários primeiro' }]) },
+  regrasMalaDoc: { nome: 'Regras', ic: 'n:regrasMala', dica: 'Regras|Os campos do Word para a mala direta.',
+    itens: [{ id: 'mala.regra|perguntar', nome: 'Perguntar…' }, { id: 'mala.regra|preencher', nome: 'Preencher…' }, { id: 'mala.regra|se', nome: 'Se...Então...Senão…' }, { id: 'mala.regra|registro', nome: 'Mesclar Número do Registro' }, { id: 'mala.regra|sequencia', nome: 'Mesclar Número da Sequência' }, { id: 'mala.regra|proximo', nome: 'Próximo Registro' }, { id: 'mala.regra|proximoSe', nome: 'Próximo Registro Se…' }, { id: 'mala.regra|indicador', nome: 'Definir Indicador…' }, { id: 'mala.regra|ignorarSe', nome: 'Ignorar Registro Se…' }] }, /* v0.6.163 */
+  concluirMalaDoc: { nome: 'Concluir e Mesclar', curto: 'Concluir', ic: 'n:concluirMala', dica: 'Concluir e Mesclar|Um documento com todas as cartas, ou imprimir e salvar em PDF.',
+    itens: [{ id: 'mala.concluir|documento', nome: 'Editar Documentos Individuais…' }, { id: 'mala.concluir|pdf', nome: 'Imprimir Documentos (ou PDF)…' }] },
   acessibilidadeDoc: { nome: 'Verificar Acessibilidade', curto: 'Acessibilidade', ic: 'n:acessibilidade', direto: 'revisao.acessibilidade', seta: 'Mais opções de Acessibilidade', dica: 'Verificar Acessibilidade|Procura o que atrapalha quem usa leitor de tela; na setinha, o Texto Alternativo.',
     itens: ['revisao.acessibilidade', 'imagemDoc.textoAlt'] }, /* v0.6.161 (0.7.8c) */
   problemasDoc: { nome: 'Verificar se Há Problemas', curto: 'Problemas', ic: 'n:inspecionar', dica: 'Verificar se Há Problemas|Antes de mandar o arquivo: inspecionar o que vai escondido, a acessibilidade e a compatibilidade com o Word antigo.',
@@ -306,6 +316,9 @@ export const NUMEROS_FAIXA = {
 };
 
 export const CAIXAS_FAIXA = {
+  /* v0.6.163 (0.7.9b): o registro da Visualização de Resultados */
+  registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 120, dica: 'Registro|O destinatário que a Visualização mostra.',
+    mostra: (v) => (v ? String(v) : '—'), opcoes: () => MALA_FAIXA.registros.map((nome, i) => ({ id: 'mala.ir|' + (i + 1), v: String(i + 1), nome: `${i + 1} · ${nome}` })) },
   /* v0.6.145 (0.7.5b): Revisão › Exibir para Revisão */
   exibirRevDoc: { nome: 'Exibir para Revisão', cmd: 'revisao.exibir', valor: 'valor.exibirRev', largura: 150, dica: 'Exibir para Revisão|Como as alterações aparecem no texto.',
     mostra: (v) => ({ simples: 'Marcação Simples', todas: 'Todas as Marcações', nenhuma: 'Sem Marcação', original: 'Original' }[v] || 'Marcação Simples'),

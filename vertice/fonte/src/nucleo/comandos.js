@@ -24,6 +24,9 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6162 = 'v0.6.162'; /* 0.7.9a: Mala Direta (destinatários, campos, bloco de endereço, saudação) */
+const V6163 = 'v0.6.163'; /* 0.7.9b: Regras, Visualizar Resultados, Concluir e Mesclar */
+const V6164 = 'v0.6.164'; /* 0.7.9c: Envelopes e Etiquetas (Pimaco e Personalizada) */
 const V6161 = 'v0.6.161'; /* 0.7.8c: Dividir, Lado a Lado, Ler em Voz Alta, Acessibilidade, Inspecionar, Compatibilidade, Alt+arrastar */
 const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
 const V6159 = 'v0.6.159'; /* 0.7.8a: Exibir (modos, Leitura, Foco, Várias Páginas, Lado a Lado, Régua, Linhas de Grade, Navegação) */
@@ -634,6 +637,28 @@ export const COMANDOS = [
   C('editar.localizacaoAvancada', 'Localização Avançada', 'n:localizarMais', { sin: ['procurar com opções', 'localizar com formato', 'curinga', 'caracteres especiais', 'localizar e substituir'], chega: V6160, mods: ['docx'] }),
   C('editar.irPara', 'Ir para', 'n:irPara', { sin: ['ir para página', 'ir para linha', 'ir para indicador', 'ir para tabela', 'f5'], chega: V6160, mods: ['docx'] }),
   C('editar.selecionarSemelhante', 'Selecionar Texto com Formatação Semelhante', 'n:selSemelhante', { sin: ['selecionar parecido', 'selecionar mesmo formato', 'formatação semelhante'], chega: V6160, mods: ['docx'] }),
+  C('mala.tipo', 'Iniciar Mala Direta', 'n:iniciarMala', { sin: ['mala direta', 'cartas em série', 'mail merge', 'diretório'], chega: V6162, mods: ['docx'] }),
+  C('mala.novaLista', 'Digitar uma Nova Lista…', 'n:novaListaMala', { sin: ['nova lista de endereços', 'lista de destinatários'], chega: V6162, mods: ['docx'] }),
+  C('mala.usarLista', 'Usar uma Lista Existente…', 'n:usarListaMala', { sin: ['destinatários da planilha', 'excel', 'csv', 'fonte de dados'], chega: V6162, mods: ['docx'] }),
+  C('mala.editarLista', 'Editar Lista de Destinatários', 'n:editarListaMala', { sin: ['filtrar destinatários', 'classificar destinatários', 'duplicatas'], chega: V6162, mods: ['docx'] }),
+  C('mala.realcar', 'Realçar Campos de Mesclagem', 'n:realcarMala', { sin: ['mostrar campos', 'campos em cinza'], chega: V6162, mods: ['docx'] }),
+  C('mala.blocoEndereco', 'Bloco de Endereço', 'n:blocoEndereco', { sin: ['endereço do destinatário', 'address block'], chega: V6162, mods: ['docx'] }),
+  C('mala.saudacao', 'Linha de Saudação', 'n:saudacaoMala', { sin: ['prezado', 'saudação', 'greeting line'], chega: V6162, mods: ['docx'] }),
+  C('mala.campo', 'Inserir Campo de Mesclagem', 'n:campoMala', { sin: ['campo da mala', 'mergefield', 'campo do destinatário'], chega: V6162, mods: ['docx'] }),
+  C('mala.coincidir', 'Coincidir Campos', 'n:coincidirMala', { sin: ['corresponder campos', 'mapear colunas'], chega: V6162, mods: ['docx'] }),
+  C('mala.regra', 'Regras', 'n:regrasMala', { sin: ['se então senão', 'próximo registro', 'ignorar registro', 'perguntar', 'preencher'], chega: V6163, mods: ['docx'] }),
+  C('mala.visualizar', 'Visualizar Resultados', 'n:visualizarMala', { sin: ['ver as cartas', 'prévia da mala direta'], chega: V6163, mods: ['docx'] }),
+  C('mala.primeiro', 'Primeiro Registro', 'n:primeiroMala', { sin: ['primeiro destinatário'], chega: V6163, mods: ['docx'] }),
+  C('mala.anterior', 'Registro Anterior', 'n:anteriorMala', { sin: ['destinatário anterior'], chega: V6163, mods: ['docx'] }),
+  C('mala.proximo', 'Próximo Registro', 'n:proximoMala', { sin: ['próximo destinatário'], chega: V6163, mods: ['docx'] }),
+  C('mala.ultimo', 'Último Registro', 'n:ultimoMala', { sin: ['último destinatário'], chega: V6163, mods: ['docx'] }),
+  C('mala.ir', 'Ir para o Registro', 'n:visualizarMala', { chega: V6163, mods: ['docx'] }),
+  C('mala.localizar', 'Localizar Destinatário', 'n:localizarMala', { sin: ['procurar destinatário'], chega: V6163, mods: ['docx'] }),
+  C('mala.verificar', 'Verificar Erros', 'n:verificarMala', { sin: ['erros da mala direta', 'simular mesclagem'], chega: V6163, mods: ['docx'] }),
+  C('mala.concluir', 'Concluir e Mesclar', 'n:concluirMala', { sin: ['mesclar', 'gerar as cartas', 'pdf das cartas', 'imprimir cartas'], chega: V6163, mods: ['docx'] }),
+  C('mala.envelopes', 'Envelopes', 'n:envelopesMala', { sin: ['envelope', 'endereçar envelope', 'remetente'], chega: V6164, mods: ['docx'] }),
+  C('mala.etiquetas', 'Etiquetas', 'n:etiquetasMala', { sin: ['etiqueta', 'pimaco', 'etiquetas de endereço'], chega: V6164, mods: ['docx'] }),
+  C('mala.atualizarEtiquetas', 'Atualizar Etiquetas', 'n:atualizarEtiquetas', { sin: ['copiar a primeira etiqueta', 'repetir etiqueta'], chega: V6164, mods: ['docx'] }),
   C('exibir.dividir', 'Dividir', 'n:dividir', { sin: ['dividir a tela', 'duas partes', 'split', 'remover divisão'], chega: V6161, mods: ['docx'] }),
   C('exibir.verLadoALado', 'Exibir Lado a Lado', 'n:verLadoALado', { sin: ['comparar lado a lado', 'dois documentos', 'outro documento ao lado'], chega: V6161, mods: ['docx'] }),
   C('exibir.rolagemSincronizada', 'Rolagem Sincronizada', 'n:rolagemSinc', { sin: ['rolar junto', 'rolar os dois'], chega: V6161, mods: ['docx'] }),

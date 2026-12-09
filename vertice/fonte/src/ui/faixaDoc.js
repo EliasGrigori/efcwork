@@ -67,6 +67,16 @@ export const ABA_REFERENCIAS_DOC = {
 };
 
 /* v0.6.144 (0.7.5a): a aba Revisão, como a do Word 365 (os grupos chegam por partes: Comentários na 0.7.5a) */
+/* v0.6.162 a v0.6.164 (0.7.9): Correspondências (Mala Direta), como no Word */
+export const ABA_CORRESPONDENCIAS_DOC = {
+  id: 'correspondencias', nome: 'Correspondências', grupos: [
+    { nome: 'Criar', itens: [['g', 'mala.envelopes'], ['g', 'mala.etiquetas']] }, /* v0.6.164 */
+    { nome: 'Iniciar Mala Direta', itens: [['gm', 'iniciarMalaDoc'], ['gm', 'destinatariosMalaDoc'], ['g', 'mala.editarLista']] },
+    { nome: 'Gravar e Inserir Campos', itens: [['g', 'mala.realcar'], ['g', 'mala.blocoEndereco'], ['g', 'mala.saudacao'], ['gm', 'campoMalaDoc'], ['col', [['menu', 'regrasMalaDoc'], 'mala.coincidir', 'mala.atualizarEtiquetas']]] },
+    { nome: 'Visualizar Resultados', itens: [['g', 'mala.visualizar'], ['pilha', [[['cx', 'registroMalaDoc']], ['mala.primeiro', 'mala.anterior', 'mala.proximo', 'mala.ultimo']]], ['col', ['mala.localizar', 'mala.verificar']]] },
+    { nome: 'Concluir', itens: [['gm', 'concluirMalaDoc']] },
+  ],
+};
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [
     { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia e Gramática'], ['col', ['revisao.sinonimos', 'revisao.contarPalavras']]] }, /* v0.6.146 (0.7.5c) */

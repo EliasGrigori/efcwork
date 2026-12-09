@@ -104,6 +104,7 @@ const janDoc = () => import('./janelaDoc.jsx'); /* v0.6.161: Exibir › Janela (
 const DivisaoDoc = lazy(() => janDoc().then((m) => ({ default: m.DivisaoDoc })));
 const LadoALado = lazy(() => janDoc().then((m) => ({ default: m.LadoALado })));
 const JanelaLadoALado = lazy(() => janDoc().then((m) => ({ default: m.JanelaLadoALado })));
+const JanelaMala = lazy(() => import('./janelasMala.jsx').then((m) => ({ default: m.JanelaMala }))); /* v0.6.162 a v0.6.164 (0.7.9): Mala Direta */
 const JANELA_IDS = new Set(['revisao.lerVoz', 'exibir.dividir', 'exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']);
 const JanelaLocalizarAvancado = lazy(() => import('./janelaLocalizar.jsx').then((m) => ({ default: m.JanelaLocalizarAvancado }))); /* v0.6.160 (0.7.8b) */
 const janelasMod = () => import('./janelasModelos.jsx'); /* v0.6.157 (0.7.7d): Modelos, Números de Linha, Hifenização e Estilo de Tabela */
@@ -227,6 +228,26 @@ export function Documento({ arquivo, cx }) {
   const edRef = useRef(null);
   const cxRef = useRef(cx); cxRef.current = cx;
   const conteudoRef = useRef(c); conteudoRef.current = c; /* v0.6.147: as versões guardadas no documento */
+  /* v0.6.162 (0.7.9): a Mala Direta do documento (conteudo.mala): a faixa sabe os campos e os registros */
+  const mala = c.mala || null;
+  useEffect(() => {
+    import('./malaEstado.js').then((E) => import('./malaDireta.js').then((M) => { E.definirMalaFaixa(mala ? mala.campos : [], mala ? M.registrosAtivos(mala).map((r) => String(r.rec[mala.campos[0]] || '').slice(0, 30) || 'Registro ' + (r.i + 1)) : []); cxRef.current.setStatus((st) => ({ ...(st || {}), mala: mala ? [mala.campos.length, mala.linhas.length, mala.ver, mala.registro, mala.realcar, (mala.fora || []).length, JSON.stringify(mala.filtro || [])].join() : '' })); }));
+  }, [mala]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!ed) return; if (!(mala && mala.realcar) && !ed.__realce) return; ed.__realce = !!(mala && mala.realcar); import('./malaDoc.js').then((D) => D.ligarRealce(ed, ed.__realce)); }, [ed, mala && mala.realcar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apiMala = () => ({
+    ed: edRef.current, banco: cxRef.current.banco, nome: arquivo.ficha.nome || 'Documento', mala: () => conteudoRef.current.mala || null,
+    gravarMala: (m, rot) => { cxRef.current.aplicar({ 'conteudo.mala': m }, rot); conteudoRef.current = { ...conteudoRef.current, mala: m }; import('./malaDoc.js').then((D) => m && D.aplicarPrevia(edRef.current, m)); },
+    gravar: (m, rot) => { cxRef.current.aplicar({ 'conteudo.mala': m }, rot); conteudoRef.current = { ...conteudoRef.current, mala: m }; },
+    janela: (sub, dados) => setJanela({ tipo: 'mala', sub, dados, k: Date.now() }),
+    acao: (id, v) => import('./malaDoc.js').then((D) => D.acaoMala(id, v, apiMala())),
+    avisar: (t) => cxRef.current.avisar(t, { ic: 'info' }),
+    criarDoc: (nome, conteudo, aviso) => cxRef.current.criarCom('docx', nome, conteudo, aviso),
+    aplicarConteudo: (mud, rot) => { cxRef.current.aplicar(mud, rot); if (mud['conteudo.mala'] !== undefined) conteudoRef.current = { ...conteudoRef.current, mala: mud['conteudo.mala'] }; },
+    conteudoCom: (miolo) => ({ v: 1, partes: edRef.current.partes(), corpo: malaDocRef.current.corpoCom(edRef.current, miolo) }),
+    trocarCorpo: (miolo, m, rot) => { const corpo = malaDocRef.current.corpoCom(edRef.current, miolo); cxRef.current.aplicar({ 'conteudo.corpo': corpo, 'conteudo.mala': m }, rot); conteudoRef.current = { ...conteudoRef.current, mala: m }; },
+    envelopeNoComeco: (miolo) => cxRef.current.aplicar({ 'conteudo.corpo': malaDocRef.current.corpoComAntes(edRef.current, miolo) }, 'Adicionar Envelope ao Documento'),
+  });
+  const malaDocRef = useRef(null); /* v0.6.164: o malaDoc.js já carregado (as janelas de envelope e etiqueta usam) */
   const versaoFeita = useRef(false);
 
   /* documento criado antes da v0.6.104 ({ blocos }): vira um documento do Word, com o texto que houver em parágrafos */
@@ -322,6 +343,7 @@ export function Documento({ arquivo, cx }) {
         if (/^exibir\.(zoom|umaPagina|larguraPagina|ampliar|reduzir)/.test(id) && exRef.current.vista === 'varias') mudarEx({ vista: null }); /* v0.6.159: o zoom de uma folha sai do Várias Páginas */
         if (EXIBIR_IDS.has(id)) { mudarEx((o) => acaoExibir(id, o)); return true; } /* v0.6.159 (0.7.8a) */
         if (JANELA_IDS.has(id)) { acaoJanela(id); return true; } /* v0.6.161 (0.7.8c) */
+        if (id.startsWith('mala.')) { const [b, ...vv] = id.split('|'); if (edRef.current) edRef.current.descarregar(); import('./malaDoc.js').then((D) => { malaDocRef.current = D; D.acaoMala(b, vv.join('|'), apiMala()); }); return true; } /* v0.6.162 a v0.6.164 (0.7.9) */
         if (id === 'revisao.acessibilidade') { setPainelDir((x) => (x && x.tipo === 'acessibilidade' ? null : { tipo: 'acessibilidade', k: Date.now() })); return true; }
         if (id === 'arquivo.inspecionar' || id === 'arquivo.compatibilidade') { if (edRef.current) edRef.current.descarregar(); setJanela({ tipo: id === 'arquivo.inspecionar' ? 'inspecionar' : 'compatibilidade', k: Date.now() }); return true; }
         if (id === 'editar.voltarEdicao') { const l = lugaresEdicao.current, e = edRef.current; if (!e || !l.length) { cxRef.current.avisar('Ainda não há onde voltar: o Shift+F5 volta aos últimos lugares em que você mexeu.', { ic: 'info' }); return true; } const p = Math.min(l[voltaK.current % l.length], e.view.state.doc.content.size); voltaK.current++; import('./vistasDoc.jsx').then((m) => m.irParaPosicao(e, p)); return true; } /* v0.6.160 */
@@ -339,6 +361,7 @@ export function Documento({ arquivo, cx }) {
       ligado: (id) => {
         if (id === 'valor.zoomDoc') return typeof zoomRef.current === 'number' ? String(zoomRef.current) : zoomRef.current;
         if (EXIBIR_IDS.has(id)) return exibirLigado(id, exRef.current); /* v0.6.159 */
+        if (id === 'mala.realcar' || id === 'mala.visualizar' || id === 'valor.registroMala') { const m = conteudoRef.current.mala; return id === 'valor.registroMala' ? (m && m.ver ? String(m.registro || 1) : '') : !!(m && (id === 'mala.realcar' ? m.realcar : m.ver)); } /* v0.6.162 */
         if (JANELA_IDS.has(id)) { const w = jwRef.current; return id === 'revisao.lerVoz' ? w.voz : id === 'exibir.dividir' ? !!w.divisao : id === 'exibir.verLadoALado' ? !!w.lado : id === 'exibir.rolagemSincronizada' ? !!(w.lado && w.lado.sinc) : false; } /* v0.6.161 */
         if (id === 'revisao.acessibilidade') return !!(painelDirRef.current && painelDirRef.current.tipo === 'acessibilidade');
         if (id === 'exibir.umaPagina') return zoomRef.current === 'pagina';
@@ -497,6 +520,7 @@ export function Documento({ arquivo, cx }) {
     {ed && painelDir && painelDir.tipo === 'acessibilidade' && <Suspense fallback={null}><PainelAcessibilidade ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}
     {ed && janela && janela.tipo === 'inspecionar' && <Suspense fallback={null}><JanelaInspecionar key={janela.k} ed={ed} versoes={() => (conteudoRef.current.versoes || []).length} tirarVersoes={() => { if ((conteudoRef.current.versoes || []).length) cx.aplicar({ 'conteudo.versoes': [] }, 'Remover Versões'); }} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'compatibilidade' && <Suspense fallback={null}><JanelaCompatibilidade key={janela.k} ed={ed} aoFechar={fecharJanela} /></Suspense>}
+    {ed && janela && janela.tipo === 'mala' && <Suspense fallback={null}><JanelaMala key={janela.k} sub={janela.sub} dados={janela.dados} api={apiMala()} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'ladoEscolher' && <Suspense fallback={null}><JanelaLadoALado key={janela.k} docs={janela.dados.docs} versoes={janela.dados.versoes} aoEscolher={abrirLado} aoFechar={fecharJanela} /></Suspense>}
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}

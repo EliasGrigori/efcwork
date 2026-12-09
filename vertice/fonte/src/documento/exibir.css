@@ -195,7 +195,7 @@
 .dc-acess-ok { display: flex; gap: 8px; padding: 12px; margin: 8px; border-radius: var(--r-card, 10px); background: var(--green-soft, #e7f6ec); }
 .dc-acess-ok svg { width: 18px; height: 18px; flex: none; color: #15803d; }
 /* Inspecionar Documento e Verificar Compatibilidade */
-.dc-jan-inspecionar, .dc-jan-compat { width: min(600px, 96vw); }
+.janela.dc-jan-inspecionar, .janela.dc-jan-compat { width: min(600px, 96vw); }
 .dc-insp { display: grid; gap: 2px; }
 .dc-insp-l { display: flex; align-items: flex-start; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--border-light); }
 .dc-insp-l:last-child { border-bottom: 0; }
@@ -237,6 +237,38 @@
 .dc-lado-lista button.ativo { border-color: var(--primary); background: var(--primary-soft); }
 .dc-lado-lista button svg { width: 20px; height: 20px; flex: none; }
 .dc-lado-lista span { display: grid; } .dc-lado-lista small { color: var(--text-muted); }
-.dc-jan-lado { width: min(460px, 96vw); }
+.janela.dc-jan-lado { width: min(460px, 96vw); }
 @media (max-width: 700px) { .dc-voz-barra { right: 8px; } }
 .dc-insp-nota { margin: 0 0 10px; }
+/* v0.6.162 a v0.6.164 (0.7.9): Mala Direta */
+.dc-texto .dc-mm-campo { background: #d9d9d9; border-radius: 2px; }
+.janela.dc-jan-mm { width: min(560px, 96vw); }
+.janela.dc-jan-mm-larga { width: min(920px, 96vw); }
+.dc-mm-grade { max-height: 340px; overflow: auto; border: 1px solid var(--border-light); border-radius: var(--r-card, 10px); }
+.dc-mm-grade table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.dc-mm-grade th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+.dc-mm-grade td { padding: 0; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+.dc-mm-grade.so-ler td { padding: 5px 8px; }
+.dc-mm-grade td input[type="text"], .dc-mm-grade td input:not([type]) { width: 100%; min-width: 110px; border: 0; background: transparent; padding: 6px 8px; font: inherit; color: inherit; }
+.dc-mm-grade td input:not([type]):focus { outline: none; box-shadow: inset 0 0 0 2px var(--primary-soft); }
+.dc-mm-grade tr.fora td { color: var(--text-muted); }
+.dc-mm-ord { border: 0; background: none; font: inherit; font-weight: 600; color: inherit; cursor: pointer; padding: 0; }
+.dc-mm-cols { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-mm-col { display: inline-flex; align-items: center; gap: 2px; }
+.dc-mm-col input, .dc-mm-addcol input, .dc-mm-filtro input, .dc-mm-filtro select { height: 30px; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); padding: 0 8px; background: var(--surface); color: inherit; font: inherit; }
+.dc-mm-addcol { display: flex; gap: 6px; margin-top: 8px; }
+.dc-mm-filtro { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.dc-mm-onde { width: 56px; font-size: 13px; color: var(--text-muted); }
+.dc-mm-nav { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dc-mm-texto { margin: 6px 0 0; padding: 10px 12px; min-height: 80px; white-space: pre-wrap; font: 14px/1.45 var(--fonte-doc, Calibri, Carlito, sans-serif); background: #fff; color: #111; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); }
+.dc-mm-coinc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+@media (max-width: 600px) { .dc-mm-coinc { grid-template-columns: 1fr; } }
+.dc-et-info { display: flex; gap: 14px; align-items: flex-start; margin-top: 6px; }
+.dc-et-folha { flex: none; }
+.dc-et-folha .papel { fill: #fff; stroke: var(--border); }
+.dc-et-folha .et { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 0.5; }
+.dc-et-info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; }
+.dc-et-info dt { color: var(--text-muted); }
+.dc-et-info dd { margin: 0; }
+.dc-et-pers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
+.dc-jan textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); padding: 8px 10px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
