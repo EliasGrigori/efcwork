@@ -1,4 +1,4 @@
-# Mapeamento completo do Monitoramento (v0.7.32, 08/12/2026)
+# Mapeamento completo do Monitoramento (v0.7.33, 09/12/2026)
 
 Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este arquivo e escrever no fim, em "O que segue e o que não segue", o que mudou.
 
@@ -44,7 +44,7 @@ Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este a
 
 ## 4. Peças comuns (todas iguais à Cwork, regra de 08/12)
 
-- **Tabela padrão** (`tabela.js`, v0.7.27): menu em cada coluna (ordenar com um botão que troca padrão, crescente e decrescente; travar; limpar; busca; caixinhas dos valores; De/Até nos números), marcas no título, largura por arrastar a borda (dois cliques: do tamanho do maior texto), mudar a coluna de lugar com o mouse, escolher colunas, "mostrar mais", título preso. Números à esquerda (v0.7.29). No celular o menu sobe de baixo. Guarda no aparelho: `monitoramento-tb-*`.
+- **Tabela padrão** (`tabela.js`, v0.7.27): menu em cada coluna (ordenar com um botão que troca padrão, crescente e decrescente; travar; limpar; busca; caixinhas dos valores; De/Até nos números), marcas no título, largura por arrastar a borda (dois cliques: do tamanho do maior texto), mudar a coluna de lugar com o mouse, escolher colunas, "mostrar mais", título preso. Números à esquerda (v0.7.29). Barra: Colunas, Planilha (.xlsx) e Imprimir, como na Cwork (v0.7.33): a planilha leva as colunas que aparecem, o filtro e a ordem, mais uma coluna por indicador de praga com o valor da última visita (nas tabelas de talhões: Atividades e Semana; `comPragas`); tudo à esquerda; título preso. Imprimir: folha A4 deitada com título, fazenda (`FAZ_NOME`), data e quantos, só as colunas e linhas da tela, sem cor, tudo à esquerda (`#tb-imp`). No celular o menu sobe de baixo. Guarda no aparelho: `monitoramento-tb-*`.
 - **Relevo** (v0.7.28): listas em cartões (só CSS), botões em pílula (o principal dourado clarinho), filtros, gráfico e cartões da Semana, tabelas afundadas, cartões em cima do mapa.
 - **Situação** (v0.7.27, ITEM 906 OPÇÃO 2): bolinha de 8 px e nome colorido (Dano vermelho, Controle âmbar escuro, Equilíbrio verde, Sem situação e Sem visita em cinza).
 - **Fluidez**: durações só de 40, 80, 150, 250, 350, 400 e 500 ms; só transform, opacity e filter (cor ao passar o mouse em 150 ms); nada infinito; respeita o movimento reduzido.
@@ -67,12 +67,12 @@ Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este a
 
 ## 7. Arquivos do código (src)
 
-app.js (eventos e início) · camadas.js (pintar o mapa por) · evolucao.js (gráfico, aplicação, chuva) · ui.js (estado, cabeçalho, roteador) · tabela.js · dados.js, nuvem.js, desnv.js, fotonv.js, saida.js, copia.js, bateria.js, limpeza.js · mapa.js, giro.js, abre.js, geo.js, edita.js, rumo.js, exporta.js, cultivo.js · telas1 (mapa, pivô, área) · telas2 (monitorar, semana, notas) · semanapc.js · telas3 (mais, sincronização, novo pivô, novo talhão, pontos fixos) · telas4 (cópia e bateria) · telas5 (fazenda) · telas6 (medir, halos, baixar contornos) · telas7 (atividades) · telas8 (partes sem cultivo) · telas9 (pragas) · telas10 (histórico e importar) · telas11 (ponto e pontos da visita) · telas12 a 14 (editar áreas, lado em curva, estradas) · pivcw, pivcwed, pivfino, pivgiro (pivô dentro da Cwork) · pontos.js (pontos de coleta) · catalogo, carga, hist, sev, motor, seed · icones, versao, sw · estilo.css (831 linhas).
+app.js (eventos e início) · planilha.js (v0.7.33: cópia do planilha.js da Cwork, .xlsx sem internet, tudo à esquerda) · camadas.js (pintar o mapa por) · evolucao.js (gráfico, aplicação, chuva) · ui.js (estado, cabeçalho, roteador) · tabela.js · dados.js, nuvem.js, desnv.js, fotonv.js, saida.js, copia.js, bateria.js, limpeza.js · mapa.js, giro.js, abre.js, geo.js, edita.js, rumo.js, exporta.js, cultivo.js · telas1 (mapa, pivô, área) · telas2 (monitorar, semana, notas) · semanapc.js · telas3 (mais, sincronização, novo pivô, novo talhão, pontos fixos) · telas4 (cópia e bateria) · telas5 (fazenda) · telas6 (medir, halos, baixar contornos) · telas7 (atividades) · telas8 (partes sem cultivo) · telas9 (pragas) · telas10 (histórico e importar) · telas11 (ponto e pontos da visita) · telas12 a 14 (editar áreas, lado em curva, estradas) · pivcw, pivcwed, pivfino, pivgiro (pivô dentro da Cwork) · pontos.js (pontos de coleta) · catalogo, carga, hist, sev, motor, seed · icones, versao, sw · estilo.css (831 linhas).
 
-## 8. Testes (tools/testes, 79 arquivos)
+## 8. Testes (tools/testes, 84 arquivos)
 
 - Sem tela (Node): t_motor, t_geo, t_sev, t_dados, t_saida, t_codifica.
-- Com o app de verdade (Playwright): um teste por versão (t_v040 a t_v0731), mais t_c1, t_c1b, t_c2, t_ui1 a t_ui3, t_tema, t_cropwise, t_publicado.
+- Com o app de verdade (Playwright): um teste por versão (t_v040 a t_v0733), mais t_c1, t_c1b, t_c2, t_ui1 a t_ui3, t_tema, t_cropwise, t_publicado.
 - Dentro da Cwork (precisam de `RAIZ=`): t_v0721, t_v0722, t_v0723, t_v0724b. Na Cwork, 20 testes usam `MON_DIR=`.
 - Falhas antigas conhecidas (desde a v0.7.24): t_v0616 (C8), t_v0714 ("guarda a hora, o lugar..."), t_v0716 (impressão sem tela). t_v0711, t_v041 e t_v034/t_v0635f/t_v0671 da Cwork falham às vezes com a máquina cheia e passam sozinhos.
 - Rodar tudo: `bash suite-mon.sh <fonte> <saída>` (4 de cada vez); auditoria visual: `SO='^(telas)$' node tools/auditoria/auditoria-visual.js dist`.
@@ -88,9 +88,10 @@ app.js (eventos e início) · camadas.js (pintar o mapa por) · evolucao.js (gr�
 - Publicadas em 08/12 (efcwork d837280): 0.7.25 a 0.7.31 com a Cwork 0.6.95. Falta colar as regras v0.6.95 no Firebase.
 - Feito na v0.7.30: 887, 891 e 895 (evolução, aplicações e chuva). Precisa do Cwork v0.6.95 e das regras v0.6.95 coladas no Firebase.
 - Feito na v0.7.31: 888 (camadas do mapa).
-- Feito na v0.7.32: 945 OPÇÃO 2 (roleta deitada no lugar do − +), a aprovar nos ITENS 946 a 948.
-- Ideias aprovadas (07/12) ainda por fazer: 890, 892, 894 (planilha e impressão da tabela, ligada ao Vértice), 893 (tarefas: aba de Atividades na Cwork por grupo, como monitoramento de pragas e coleta de solo).
-- Da Cwork: ITEM 801 (contador "3 coletas" da Água), arrastar coluna no título preso, t_v0686v (depende do Vértice), varredura versão 2 (Início, Inspeções, Rateios, Pessoas/Administração, Relatórios), assinatura e letra.
+- Feito na v0.7.32: 945 OPÇÃO 2 (roleta deitada no lugar do − +), aprovada e publicada (b000bd7).
+- Feito na v0.7.33: ideia 894 (ITENS 949 OPÇÃO 2 e 950: planilha e impressão), a aprovar. Proposta aprovada em 09/12 para as próximas: 892 (ITEM 951 OPÇÃO 1, ícone de compartilhar em cada dia das Recentes) e 890 (ITEM 952 armadilha como ponto fixo com a leitura; ITEM 953 OPÇÃO 1, o MAD entra na situação do talhão).
+- Ideias aprovadas (07/12) ainda por fazer: 892, 890 (ver acima); a ligação da planilha com o Vértice fica para a conversa do Vértice; 893 (tarefas: aba de Atividades na Cwork por grupo, como monitoramento de pragas e coleta de solo).
+- Da Cwork: ITEM 801 (contador "3 coletas" da Água), arrastar coluna no título preso, t_v0686v (depende do Vértice), varredura versão 2 (próxima área: Inspeções; depois Início, Rateios, Pessoas/Administração, Relatórios), assinatura e letra (em espera, 09/12).
 
 ## O que segue e o que não segue (v0.7.25 a v0.7.29)
 
@@ -111,3 +112,9 @@ app.js (eventos e início) · camadas.js (pintar o mapa por) · evolucao.js (gr�
 
 - **Segue:** tudo da v0.7.31; os mesmos valores de dias (sem limite, 3, 5, 7, 10, 14, 21, 30, 45, 60), gravados do mesmo jeito (limiteDias na configuração); a roleta deitada embaixo de "Cor mostra visitas de até".
 - **Não segue:** o − Sem limite + (botões − e + e o número entre eles) nesse lugar. O − + de outras telas (por exemplo, nas pragas) continua.
+
+## O que segue e o que não segue (v0.7.33)
+
+- **Segue:** tudo da v0.7.32; a tabela padrão com o mesmo filtro, ordem, colunas e larguras; o botão Colunas no mesmo lugar (os dois ícones novos entram à direita dele).
+- **Novo:** Planilha e Imprimir na barra das tabelas (Atividades e Semana no PC), iguais aos da Cwork; nas tabelas de talhões a planilha leva mais uma coluna por indicador de praga (ITEM 949 OPÇÃO 2); tudo à esquerda na planilha e na folha.
+- **Não segue:** nada sai.
