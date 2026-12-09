@@ -67,6 +67,8 @@ test('v0.6.167: WordArt novo tem caixa sem fundo, wrap="none", Transformar e efe
   const t = WA.comTransformar(x, 'textArchUp');
   assert.equal(WA.transformacaoDe(t), 'textArchUp');
   assert.equal((t.match(/<a:prstTxWarp/g) || []).length, 1);
+  assert.ok(bemFormado(t) && bemFormado(WA.comTransformar(t, 'textWave1')), 'Transformar duas vezes continua XML bom (sem </a:prstTxWarp> sobrando)');
+  assert.equal((WA.comTransformar(t, 'textWave1').match(/<\/a:prstTxWarp>/g) || []).length, 1);
   const ordem = ['glow', 'shadow', 'reflection', 'textOutline', 'textFill'];
   for (const e of WA.ESTILOS_WA) {
     const r = WA.rPrDoEstilo(e.k, 36);

@@ -89,7 +89,7 @@ export function comContornoTexto(bruto, { cor, w }) {
 export function comTransformar(bruto, prst) {
   const tag = `<a:prstTxWarp prst="${prst}"><a:avLst/></a:prstTxWarp>`;
   return bruto.replace(/<wps:bodyPr\b([^>]*?)(\/>|>([\s\S]*?)<\/wps:bodyPr>)/, (m, at, fim, dentro = '') => {
-    let d = (dentro || '').replace(/<a:prstTxWarp\b[\s\S]*?(<\/a:prstTxWarp>|\/>)/, '');
+    let d = (dentro || '').replace(/<a:prstTxWarp\b[^>]*?(?:\/>|>[\s\S]*?<\/a:prstTxWarp>)/, ''); /* o a:avLst de dentro também é "/>": a etiqueta inteira sai */
     d = tag + d;
     return `<wps:bodyPr${at}>${d}</wps:bodyPr>`;
   });

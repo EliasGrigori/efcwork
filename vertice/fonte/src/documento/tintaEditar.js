@@ -32,7 +32,7 @@ function criarTinta(ed0) {
 
   /* ---------- coisas da folha ---------- */
   const ponto = (ev) => { const r = papel().getBoundingClientRect(), k = escala(); return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k, ev.timeStamp]; };
-  const naFolha = (ev) => !!(ev.target.closest && ev.target.closest('.dc-folha, .dc-texto, .dc-papel, .dc-tela, .dc-tinta-caixa')) || ev.target === papel();
+  const naFolha = (ev) => papel().contains(ev.target); /* toda a área das folhas (margens incluídas), como no Word */
   function camada() {
     if (previa && previa.isConnected) return previa;
     previa = doc().createElementNS('http://www.w3.org/2000/svg', 'svg');

@@ -155,7 +155,7 @@ export function lerDesenho(xml, tema = TEMA_OFFICE) {
       f.cam = p ? [...p[2].matchAll(/<a:(moveTo|lnTo)><a:pt x="(-?\d+)" y="(-?\d+)"\/><\/a:\1>/g)].map((q) => [q[1] === 'moveTo', (Number(q[2]) / pw) * f.w, (Number(q[3]) / ph) * f.h]) : [];
       f.camFecha = p ? /<a:close\/>/.test(p[2]) : false;
     }
-    const semLn = spPr.replace(/<a:ln\b[\s\S]*?(<\/a:ln>|\/>)/, '');
+    const semLn = spPr.replace(/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/, '');
     const est = (/<dsp:style>([\s\S]*?)<\/dsp:style>/.exec(s) || ['', ''])[1];
     if (/<a:noFill\/>/.test(semLn.replace(/<a:xfrm[\s\S]*?<\/a:xfrm>/, ''))) f.fundo = null;
     else if (/<a:solidFill>/.test(semLn)) f.fundo = cor((/<a:solidFill>[\s\S]*?<\/a:solidFill>/.exec(semLn) || [''])[0], tema);

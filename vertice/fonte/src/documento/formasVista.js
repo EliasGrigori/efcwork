@@ -61,6 +61,7 @@ export function criarFormas(ed) {
     formaDaTinta: async ({ prst, wPt, hPt, esq, topo, flipH, flipV, cor, w }) => {
       if (!ed.podeEditar()) return false;
       const M = await carregar();
+      await (await import('./formasDoc.js')).carregarFormas(); /* os desenhos das formas prontas (sem eles, a forma sai como retângulo) */
       M.colocar(edd(), { prst, wPt, hPt, esq, topo, flipH, flipV });
       const s = sel();
       if (!s) return false;

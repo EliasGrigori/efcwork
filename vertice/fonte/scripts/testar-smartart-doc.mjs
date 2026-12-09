@@ -193,6 +193,17 @@ await caso('Imprimir: o SmartArt e o WordArt transformado saem na folha', async 
   certo(r[0] >= 3 && r[1] >= 10, JSON.stringify(r));
 });
 
+await caso('Salvar como Word depois do Transformar: o document.xml continua XML válido e o LibreOffice abre (sem </a:prstTxWarp> sobrando)', async () => {
+  const arq = await salvarWord();
+  const r = py(`import sys,zipfile,xml.dom.minidom
+d=zipfile.ZipFile(sys.argv[1]).read('word/document.xml'); xml.dom.minidom.parseString(d); print(d.decode().count('</a:prstTxWarp>'), d.decode().count('<a:prstTxWarp'))`, arq);
+  let lo = 'sem LibreOffice';
+  if (existsSync('/usr/bin/soffice')) { execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', pasta, arq], { timeout: 150000, stdio: 'ignore' }); lo = existsSync(arq.replace(/\.docx$/, '.pdf')) ? 'abriu' : 'não abriu'; }
+  const [f, a] = r.split(' ').map(Number);
+  certo(f === a && a >= 1 && lo !== 'não abriu', JSON.stringify({ r, lo }));
+  return lo;
+});
+
 await caso('sem erros no console', async () => { certo(!erros.length, erros.slice(0, 5).join(' | ')); });
 
 console.log(`\n${ok} ok, ${falhas} falhas  (fotos de falha em ${pasta})`);

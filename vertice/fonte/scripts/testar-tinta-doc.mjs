@@ -58,14 +58,14 @@ await caso('a aba Desenhar fica entre Inserir e Design, com os grupos do Word, e
 });
 
 const o = await origem();
-await caso('Caneta: dois traços seguidos viram uma tinta só, na frente do texto; o marca-texto fica transparente por cima', async () => {
+await caso('Caneta: dois traços seguidos viram uma tinta só, na frente do texto; o marca-texto (começando na margem) fica transparente por cima', async () => {
   await p.click('[data-caneta="0"]'); await espera(300);
   certo(await p.$eval('.dc-papel, .dc-area', () => !!document.querySelector('.dc-tinta-modo')), 'sem modo de tinta');
   await traco(circulo(o.x + 200, o.y + 140, 60, 34));
   await traco([[o.x + 300, o.y + 210], [o.x + 380, o.y + 240], [o.x + 460, o.y + 200]]);
   await espera(1700);
   await p.click('[data-caneta="3"]'); await espera(200);
-  await traco([[o.x + 4, o.y + 10], [o.x + 200, o.y + 10]], 8); await espera(1700);
+  await traco([[o.x - 40, o.y + 10], [o.x + 200, o.y + 10]], 8); await espera(1700); /* começa na margem da folha */
   const t = await tintas(), b = await brutos();
   const marca = await p.$eval('.dc-area svg.dc-tinta path[stroke="#FFFF00"]', (x) => [x.getAttribute('opacity'), getComputedStyle(x).mixBlendMode]);
   certo(t.length === 2 && t[0].n + t[1].n === 3 && b.every((x) => /Requires="wpi"/.test(x) && /<wp:wrapNone\/>/.test(x) && /behindDoc="0"/.test(x)) && marca[0] === '0.5' && marca[1] === 'multiply', JSON.stringify({ t, marca }));
@@ -128,14 +128,16 @@ await caso('Seleção a Laço marca os traços de dentro; arrastar move; Delete 
   certo(Math.abs(movida.r.x - circ.r.x - 60) < 8 && Math.abs(movida.r.y - circ.r.y - 30) < 8 && fim.length === antes.length - 1, JSON.stringify({ circ: circ.r, movida: movida.r, antes: antes.length, fim: fim.length }));
 });
 
-await caso('Tinta para Forma: o retângulo e o círculo à mão viram formas do Word, sem preenchimento e com a cor da caneta', async () => {
+await caso('Tinta para Forma: o retângulo, o círculo e o triângulo à mão viram formas do Word (desenhadas como elas), sem preenchimento e com a cor da caneta', async () => {
   await p.click('[data-caneta="2"]'); await p.click('.ribbon [data-cmd="desenhar.tintaParaForma"]'); await espera(200);
   const on = !!(await p.$('.ribbon [data-cmd="desenhar.tintaParaForma"].on'));
   await traco([[o.x + 80, o.y + 400], [o.x + 260, o.y + 402], [o.x + 262, o.y + 480], [o.x + 82, o.y + 478], [o.x + 80, o.y + 402]], 8); await espera(800);
   await traco(circulo(o.x + 420, o.y + 440, 70, 40), 3); await espera(800);
+  await traco([[o.x + 540, o.y + 480], [o.x + 590, o.y + 405], [o.x + 640, o.y + 480], [o.x + 540, o.y + 480]], 8); await espera(800);
   await p.click('.ribbon [data-cmd="desenhar.tintaParaForma"]');
+  const desenho = await p.$$eval('.dc-area .dc-forma', (l) => l.map((d) => [d.dataset.forma, /^M0 0H[\d.]+V[\d.]+H0Z$/.test((d.querySelector('path') || {}).getAttribute?.('d') || '')]));
   const f = (await brutos()).filter((x) => /<wps:wsp\b/.test(x)).map((x) => [(/prst="(\w+)"/.exec(x) || [])[1], /<a:noFill\/>/.test(x), (/<a:ln w="\d+"><a:solidFill><a:srgbClr val="(\w+)"/.exec(x) || [])[1]]);
-  certo(on && f.length === 2 && f.map((x) => x[0]).sort().join() === 'ellipse,rect' && f.every((x) => x[1] && x[2] === '0070C0'), JSON.stringify({ on, f }));
+  certo(on && f.length === 3 && f.map((x) => x[0]).sort().join() === 'ellipse,rect,triangle' && f.every((x) => x[1] && x[2] === '0070C0') && desenho.filter(([k, retangulo]) => k !== 'rect' && retangulo).length === 0, JSON.stringify({ on, f, desenho }));
   return f.map((x) => x[0]).join(' e ');
 });
 
