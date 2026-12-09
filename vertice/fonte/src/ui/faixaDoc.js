@@ -80,7 +80,7 @@ export const ABA_CORRESPONDENCIAS_DOC = {
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [
     { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia e Gramática'], ['col', ['revisao.sinonimos', 'revisao.contarPalavras']]] }, /* v0.6.146 (0.7.5c) */
-    { nome: 'Fala', itens: [['g', 'revisao.lerVoz']] }, { nome: 'Acessibilidade', itens: [['gm', 'acessibilidadeDoc']] }, /* v0.6.161 (0.7.8c) */
+    { nome: 'Fala', itens: [['col', ['revisao.lerVoz']]] }, { nome: 'Acessibilidade', itens: [['col', [['menu', 'acessibilidadeDoc']]]] }, /* pequenos: a aba cabe em 1366 px com o Comparar e o Proteger */ /* v0.6.161 (0.7.8c) */
     { nome: 'Idioma', itens: [['gm', 'idiomaDoc']] },
     { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['gm', 'excluirComDoc'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.mostrarComentarios']] },
     { nome: 'Controle', itens: [['g', 'revisao.controlar'], ['pilha', [[['cx', 'exibirRevDoc']]]], ['col', [['menu', 'mostrarMarcacaoDoc'], ['r', 'revisao.painel', 'Painel de Revisão']]]], janela: 'revisao.opcoes' }, /* v0.6.145 (0.7.5b) */
