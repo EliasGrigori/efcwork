@@ -56,6 +56,8 @@ export const DESCRICAO = {
   'desenhar.tela': 'Uma área de desenho no texto: a tinta feita dentro dela fica dentro dela e anda com ela.',
   'desenhar.repeticao': 'Redesenha a tinta do documento traço por traço, na ordem em que foi feita.',
   'revisao.ocultarTinta': 'Esconde (ou mostra de novo) a tinta do documento na tela, sem apagar.',
+  'pagina.reduzir': 'Diminui um pouco a letra do documento todo, até ele ficar com uma página a menos. Ctrl+Z desfaz.',
+  'design.efeitos': 'O jeito das formas que usam o efeito do tema: sombra, brilho, reflexo.',
   'exibir.dividir': 'Divide a tela em duas partes do mesmo documento: veja (e edite) dois lugares ao mesmo tempo. Dois cliques na barra tiram a divisão.',
   'exibir.verLadoALado': 'Mostra outro documento (do Vértice, uma versão deste ou um .docx) ao lado deste, para comparar.',
   'exibir.rolagemSincronizada': 'Com o Lado a Lado ligado, os dois documentos rolam juntos.',

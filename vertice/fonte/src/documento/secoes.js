@@ -29,6 +29,8 @@ export function secoesDoCorpo(blocos) {
 }
 
 /** as colunas da seção, em pt, para um texto de "larguraTexto" pt: { num, espaco, linha, iguais, w: [], x: [], esp: [] } */
+/** v0.6.169: a seção é da direita para a esquerda? (w:bidi no sectPr) */
+export const secaoRtl = (sect) => { const c = filhoXml(sect || '<w:sectPr/>', 'w:sectPr', 'w:bidi'); return !!c && !/w:val="(0|false|off)"/.test(c); };
 export function lerColunas(sect, larguraTexto) {
   const c = filhoXml(sect || '<w:sectPr/>', 'w:sectPr', 'w:cols');
   const abre = c ? c.slice(0, c.indexOf('>') + 1) : '';
@@ -52,7 +54,10 @@ export function lerColunas(sect, larguraTexto) {
   }
   const x = []; let p = 0;
   for (let i = 0; i < num; i++) { x.push(Math.round(p * 100) / 100); p += w[i] + esp[i]; }
-  return { num, espaco, linha, iguais: iguais || num === 1, w: w.map((v) => Math.round(v * 100) / 100), x, esp };
+  /* v0.6.169 (0.8.1a): Direção da seção da direita para a esquerda (w:bidi): a 1.ª coluna fica à direita, como no Word */
+  const rtl = secaoRtl(sect);
+  if (rtl) for (let i = 0; i < num; i++) x[i] = Math.round((larguraTexto - x[i] - w[i]) * 100) / 100;
+  return { num, espaco, linha, iguais: iguais || num === 1, w: w.map((v) => Math.round(v * 100) / 100), x, esp, rtl };
 }
 
 /** as colunas prontas do Word (Layout › Colunas) para um texto de larguraTw twips */

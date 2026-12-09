@@ -85,7 +85,8 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
   /* tblInd: no Word 2013 em diante, a borda esquerda fica no recuo; antes (modo 14 ou menos), o texto da 1ª célula fica no recuo */
   const ind = tw(em(tblPr, 'tblInd')?.a.w) - (modo < 15 ? mTab.left : 0);
   const jc = em(tblPr, 'jc')?.a.val;
-  t.style.cssText = `border-collapse:collapse;table-layout:fixed;width:${larg}pt;${jc === 'center' ? 'margin-left:auto;margin-right:auto' : jc === 'right' || jc === 'end' ? 'margin-left:auto;margin-right:0' : `margin-left:${ind}pt`}`;
+  const rtl = !!em(tblPr, 'bidiVisual') && em(tblPr, 'bidiVisual').a.val !== '0'; /* v0.6.169 (0.8.1a): Direção da tabela da direita para a esquerda (a 1.ª coluna fica à direita, como no Word) */
+  t.style.cssText = `border-collapse:collapse;table-layout:fixed;width:${larg}pt;${jc === 'center' ? 'margin-left:auto;margin-right:auto' : (jc === 'right' || jc === 'end') !== rtl ? 'margin-left:auto;margin-right:' + (rtl ? ind : 0) + 'pt' : `margin-left:${ind}pt`}${rtl ? ';direction:rtl' : ''}`;
   if (cols.length) { const cg = doc.createElement('colgroup'); for (const c of cols) { const col = doc.createElement('col'); col.style.width = c + 'pt'; cg.appendChild(col); } t.appendChild(cg); }
 
   const linhas = filhosBrutos(bruto, tbl.dentroIni, tbl.dentroFim).filter((x) => x.nome === 'w:tr');
@@ -176,7 +177,7 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
       const escrita = dir === 'tbRl' || dir === 'tbRlV' ? ';writing-mode:vertical-rl' : dir === 'btLr' ? ';writing-mode:sideways-lr' : '';
       td.style.cssText = LADOS.map((k) => `border-${k}:${lado[k] || 'none'}`).join(';')
         + `;padding:${m.top}pt ${m.right}pt ${m.bottom}pt ${m.left}pt;vertical-align:${va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : 'top'}`
-        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${tw(h.a.val)}pt;overflow:hidden` : '') + escrita;
+        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${tw(h.a.val)}pt;overflow:hidden` : '') + escrita + (rtl ? ';direction:ltr' : '');
       const caixa = exata ? doc.createElement('div') : td;
       if (exata) { caixa.style.cssText = `max-height:${tw(h.a.val)}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;

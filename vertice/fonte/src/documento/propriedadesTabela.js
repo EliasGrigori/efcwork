@@ -13,6 +13,8 @@ const attr = (xml, nome, a = 'w:val') => (new RegExp(`<w:${nome}\\b[^>]*${a}="([
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const des = (s) => String(s || '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+/** v0.6.169 (0.8.1a): a Direção da tabela (rtl com w:bidiVisual) */
+export const direcaoDaTabela = (i) => (/<w:bidiVisual\s*\/>|<w:bidiVisual w:val="(1|true|on)"/.test((i && i.t.attrs.cabeca) || '') ? 'rtl' : 'ltr');
 /** o que a janela mostra, da tabela do cursor */
 export function infoPropriedades(i) {
   const { t, g, q } = i, cab = t.attrs.cabeca, linha = t.child(q.r0).attrs.cabeca;
@@ -44,6 +46,7 @@ export function aplicarPropriedades(state, o, antes, extra = {}) {
     return { tr: st.tr.replaceWith(i.pos, i.pos + i.t.nodeSize, G.montarTabela(st.schema, i.g, { ...i.t.attrs, cabeca: cab })) };
   });
   if (o.jc !== antes.jc) cabeca((c) => noTblPr(c, 'jc', o.jc === 'esquerda' ? null : `<w:jc w:val="${o.jc === 'centro' ? 'center' : 'right'}"/>`));
+  if (o.direcao && o.direcao !== (antes.direcao || direcaoDaTabela(tabelaDaSelecao(state)))) cabeca((c) => noTblPr(c, 'bidiVisual', o.direcao === 'rtl' ? '<w:bidiVisual/>' : null)); /* v0.6.169 */
   if (Math.abs((o.recuo || 0) - antes.recuo) >= 0.01) cabeca((c) => noTblPr(c, 'tblInd', o.recuo ? `<w:tblInd w:w="${Math.round(o.recuo * 567)}" w:type="dxa"/>` : null));
   /* Linha: altura, permitir quebra entre folhas (cantSplit), repetir como cabeçalho */
   if (Math.abs((o.altura || 0) - antes.altura) >= 0.01) passo((st) => comandoTabela(st, 'tabelaDoc.altura', String(o.altura || 0)));

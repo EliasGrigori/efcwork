@@ -95,3 +95,27 @@ export function comEspacamento(xml, chave, idNormal = 'Normal') {
   return x;
 }
 export const espacamentoAtual = (xml) => { const m = /<w:pPrDefault>[\s\S]*?<w:spacing\b([^>]*)\/>/.exec(String(xml || '')); if (!m) return ''; const at = (k) => Number((new RegExp(`w:${k}="(\\d+)"`).exec(m[1]) || [])[1] || 0); return (Object.entries(ESPACAMENTOS).find(([, e]) => e[1] === at('before') && e[2] === at('after') && e[3] === (at('line') || 240)) || [''])[0]; };
+
+/* ---------- v0.6.169 (0.8.1a): Design › Efeitos, como no Word: o jeito das formas que usam o efeito do tema (a:effectStyleLst) ---------- */
+const sombra = (blur, dist, dir, alfa, extra = '') => `<a:outerShdw blurRad="${blur}" dist="${dist}" dir="${dir}" algn="ctr" rotWithShape="0"${extra}><a:srgbClr val="000000"><a:alpha val="${alfa}"/></a:srgbClr></a:outerShdw>`;
+const brilho = (rad) => `<a:glow rad="${rad}"><a:schemeClr val="phClr"><a:satMod val="175000"/><a:alpha val="40000"/></a:schemeClr></a:glow>`;
+const interna = (blur, dist) => `<a:innerShdw blurRad="${blur}" dist="${dist}" dir="13500000"><a:srgbClr val="000000"><a:alpha val="50000"/></a:srgbClr></a:innerShdw>`;
+const reflexo = '<a:reflection blurRad="6350" stA="52000" endA="300" endPos="35000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/>';
+const lst = (...x) => `<a:effectStyle><a:effectLst>${x.join('')}</a:effectLst></a:effectStyle>`;
+/** os efeitos: [efeito 1, efeito 2, efeito 3] (o 3, o mais forte, é o das formas "Intensas") */
+export const EFEITOS = {
+  'Office': [lst(), lst(), lst(sombra(57150, 19050, 5400000, 63000))],
+  'Office 2007 - 2010': [lst(sombra(40000, 20000, 5400000, 38000)), lst(sombra(40000, 23000, 5400000, 35000)), lst(sombra(40000, 23000, 5400000, 35000))],
+  'Sutil Sólido': [lst(), lst(), lst(sombra(63500, 25400, 5400000, 40000))],
+  'Sombra Superior': [lst(), lst(sombra(50800, 25400, 16200000, 43000)), lst(sombra(76200, 38100, 16200000, 50000))],
+  'Brilho na Borda': [lst(), lst(brilho(63500)), lst(brilho(101600))],
+  'Reflexo': [lst(), lst(reflexo), lst(sombra(38100, 12700, 5400000, 40000), reflexo)],
+  'Sombra Extrema': [lst(sombra(50800, 38100, 2700000, 45000)), lst(sombra(76200, 63500, 2700000, 50000)), lst(sombra(127000, 101600, 2700000, 55000))],
+  'Interno': [lst(), lst(interna(63500, 25400)), lst(interna(101600, 50800))],
+};
+/** troca os efeitos do tema (o nome do conjunto de formatos vai junto, como o Word grava) */
+export function comEfeitos(xml, nome) {
+  const e = EFEITOS[nome]; if (!e || !xml) return xml;
+  return xml.replace(/(<a:fmtScheme\b)[^>]*>/, `$1 name="${nome}">`).replace(/<a:effectStyleLst>[\s\S]*?<\/a:effectStyleLst>/, `<a:effectStyleLst>${e.join('')}</a:effectStyleLst>`);
+}
+export const efeitosAtuais = (xml) => (/<a:fmtScheme\b[^>]*name="([^"]*)"/.exec(xml || '') || [])[1] || 'Office';

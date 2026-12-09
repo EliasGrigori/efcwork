@@ -178,6 +178,7 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
     'design.tema': (n) => mudarTema((t) => T.comTema(t, n), 'Tema'),
     'design.cores': (n) => mudarTema((t) => T.comCores(t, n), 'Cores do Tema'),
     'design.fontes': (n) => mudarTema((t) => T.comFontes(t, n), 'Fontes do Tema'),
+    'design.efeitos': (n) => { const r = mudarTema((t) => T.comEfeitos(t, n), 'Efeitos do Tema'); const v = ctx.view; if (v && v.props.nodeViews) { const nv = { ...v.props.nodeViews }; if (nv.__redesenhar) delete nv.__redesenhar; else nv.__redesenhar = () => null; v.setProps({ nodeViews: nv }); } return r; }, /* v0.6.169 (0.8.1a): as formas se desenham de novo com o efeito novo */
     'design.conjunto': (n) => conjunto(n),
     'design.espacamento': (k) => espacamento(k),
     'design.padrao': () => padrao(),

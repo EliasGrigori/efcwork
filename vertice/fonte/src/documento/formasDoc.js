@@ -37,6 +37,22 @@ export function corDML(xml) {
 const ESPESSURA_TEMA = [0, 6350, 12700, 19050];
 
 /** o que muda o desenho da forma */
+/* v0.6.169 (0.8.1a): os efeitos do tema (Design › Efeitos): a forma sem efeito próprio e com effectRef 1 a 3 usa o efeito do tema */
+let EFEITOS_TEMA = [], TEMA_VISTO = null;
+export function definirTemaFormas(xml) {
+  if (xml === TEMA_VISTO) return;
+  TEMA_VISTO = xml;
+  EFEITOS_TEMA = [...((/<a:effectStyleLst>([\s\S]*?)<\/a:effectStyleLst>/.exec(xml || '') || [])[1] || '').matchAll(/<a:effectStyle>([\s\S]*?)<\/a:effectStyle>/g)].map((m) => m[1]);
+}
+function efeitoDoTema(spPr, estilo) {
+  if (/<a:effectLst\b|<a:effectDag\b/.test(spPr)) return {};
+  const r = /<a:effectRef idx="(\d+)"(?:\/>|>([\s\S]*?)<\/a:effectRef>)/.exec(estilo || '');
+  const k = r ? Number(r[1]) : 0, x = k > 0 && EFEITOS_TEMA[Math.min(k, EFEITOS_TEMA.length) - 1];
+  if (!x) return {};
+  const cor = (r[2] || '').trim() || '<a:schemeClr val="accent1"/>', comCor = x.replace(/<a:schemeClr val="phClr"\s*\/>/g, cor).replace(/<a:schemeClr val="phClr">/g, cor.replace(/\/>$/, '>'));
+  const e = lerEfeitos(comCor, corDML), reflexo = /<a:reflection\b/.test(x);
+  return Object.keys(e).length || reflexo ? { efeitos: { ...e, ...(reflexo ? { reflexo: true } : {}) }, efeitoTema: k } : {};
+}
 export function lerForma(bruto) {
   const ch = (/<mc:Choice\b[\s\S]*?<\/mc:Choice>/.exec(bruto) || [bruto])[0];
   const wsp = (/<wps:wsp\b[\s\S]*?<\/wps:wsp>/.exec(ch) || [])[0];
@@ -76,7 +92,7 @@ export function lerForma(bruto) {
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
     ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',
     corTexto: fonte ? fonte.cor : null,
-    grad: /<a:gradFill\b/.test(antesDoLn) ? lerGradiente(antesDoLn, corDML) : null, efeitos: lerEfeitos(spPr, corDML), efeitosK: efeitosAtuais(spPr), /* v0.6.158: Gradiente e Efeitos de Forma */
+    grad: /<a:gradFill\b/.test(antesDoLn) ? lerGradiente(antesDoLn, corDML) : null, efeitos: lerEfeitos(spPr, corDML), efeitosK: efeitosAtuais(spPr), ...efeitoDoTema(spPr, estilo), /* v0.6.158: Gradiente e Efeitos de Forma */
   };
 }
 
@@ -148,7 +164,7 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   const ln = f.linha, esp = ln ? Math.max(0.25, ln.w) : 0;
   const defs = PRESETS && PRESETS[f.prst];
   let caixaTexto = { l: 0, t: 0, r: w, b: h };
-  const efx = f.efeitos || {}, comEfeito = !!(f.grad || efx.sombra || efx.brilho || efx.bisel); /* v0.6.158: gradiente e efeitos vão no SVG */
+  const efx = f.efeitos || {}, comEfeito = !!(f.grad || efx.sombra || efx.brilho || efx.bisel || efx.reflexo); /* v0.6.158: gradiente e efeitos vão no SVG */
   if (f.prst === 'rect' && !comEfeito && !(ln && (ln.traco !== 'solid' || ln.dupla))) {
     /* retângulo simples (a caixa de texto do Word): fundo e borda do próprio elemento, como antes (medida igual à do LibreOffice) */
     if (f.fundo) d.style.background = f.fundo.cor;
@@ -175,6 +191,7 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     }
     const extra = defsEfeitos(f, id); /* v0.6.158 (0.7.7e): Gradiente, Sombra, Brilho e Bisel */
     if (extra.css) svg.style.filter = extra.css;
+    if (efx.reflexo) svg.style.webkitBoxReflect = 'below 1pt linear-gradient(transparent 55%, rgba(255,255,255,.38))'; /* v0.6.169: Reflexo do tema */
     svg.innerHTML = marcas + extra.defs + (extra.filtro ? `<g filter="url(#${id}x)">` : '') + caminhos.map((c, i) => {
       const fill = c.fill === 'none' || !f.fundo ? 'none' : f.grad && c.fill === 'norm' ? `url(#${id}g)` : corDoCaminho(f.fundo.cor, c.fill);
       const stroke = c.stroke && ln ? ln.cor : 'none';

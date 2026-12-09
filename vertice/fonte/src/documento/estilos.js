@@ -56,7 +56,7 @@ function aplicarP(o, pPr) {
   const bd = filho(pPr, 'pBdr');
   if (bd) { const b = { ...(o.bordas || {}) }; for (const lado of ['top', 'left', 'bottom', 'right', 'between']) { const x = filho(bd, lado); if (x) { if (!x.a.val || /^(nil|none)$/.test(x.a.val)) delete b[lado]; else b[lado] = { val: x.a.val, sz: Number(x.a.sz || 4) / 8, espaco: Number(x.a.space || 0), cor: x.a.color && x.a.color !== 'auto' ? '#' + x.a.color : '', sombra: /^(1|true|on)$/.test(x.a.shadow || '') }; } } o.bordas = Object.keys(b).length ? b : null; }
   const sh = filho(pPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^auto$/i.test(sh.a.fill) ? '#' + sh.a.fill : '';
-  const bi = filho(pPr, 'bidi'); if (bi) o.rtl = liga(bi);
+  const bi = filho(pPr, 'bidi'); if (bi) o.rtl = liga(bi); const sg = filho(pPr, 'snapToGrid'); if (sg) o.grade = liga(sg); /* v0.6.169: Ajustar à grade */
   const ol = filho(pPr, 'outlineLvl'); if (ol) o.nivelTopico = Number(ol.a.val);
   for (const [k, n] of [['espelhar', 'mirrorIndents'], ['semNumLinha', 'suppressLineNumbers'], ['semHifen', 'suppressAutoHyphens']]) { const x = filho(pPr, n); if (x) o[k] = liga(x); }
   const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : null;
@@ -113,6 +113,7 @@ function aplicarR(o, rPr, tema) {
   const sh = filho(rPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^(auto|FFFFFF)$/i.test(sh.a.fill) ? '#' + sh.a.fill : (sh.a.val && /^pct/.test(sh.a.val) ? '#D9D9D9' : '');
   const bd = filho(rPr, 'bdr'); if (bd) o.borda = !!bd.a.val && bd.a.val !== 'none' && bd.a.val !== 'nil';
   const em = filho(rPr, 'em'); if (em) o.enfase = em.a.val && em.a.val !== 'none' ? em.a.val : '';
+  const ea = filho(rPr, 'eastAsianLayout'); if (ea) o.asia = { juntar: ea.a.combine != null && liga({ a: { val: ea.a.combine } }), vertical: ea.a.vert != null && liga({ a: { val: ea.a.vert } }) }; /* v0.6.169 (0.8.1a): Combinar e Horizontal no Vertical, só mostrados */
   w14(o, rPr, tema); /* v0.6.167 (0.8.0c): os efeitos de texto do WordArt */
   return o;
 }
@@ -161,6 +162,7 @@ export function cssEfeitos(r, base = {}) {
   if (dif('elevar') && !r.posicao) c += `vertical-align:${r.elevar || 0}pt;`;
   if (dif('sombreamento') && !r.realce) c += `background-color:${r.sombreamento || 'transparent'};`;
   if (dif('borda')) c += r.borda ? 'outline:.75px solid currentColor;outline-offset:0;' : 'outline:none;';
+  if (r.asia && (r.asia.juntar || r.asia.vertical)) c += r.asia.juntar ? 'display:inline-block;font-size:.5em;line-height:1;max-width:2.4em;white-space:normal;word-break:break-all;vertical-align:middle;text-align:center;' : 'display:inline-block;writing-mode:vertical-rl;text-orientation:upright;line-height:1;'; /* v0.6.169 */
   if (dif('enfase')) c += r.enfase ? `-webkit-text-emphasis:${ENFASE[r.enfase] || 'filled dot'};text-emphasis:${ENFASE[r.enfase] || 'filled dot'};${r.enfase === 'underDot' ? 'text-emphasis-position:under right;' : ''}` : 'text-emphasis:none;-webkit-text-emphasis:none;';
   return c;
 }
@@ -314,7 +316,7 @@ export function lerPagina(sectPrXml) {
     cab: tw(mg?.a.header) ?? 36, rod: tw(mg?.a.footer) ?? 36,
     bordas: bordasDaPagina(filho(s, 'pgBorders')), /* v0.6.156: Design › Bordas da Página */
     vAlign: (filho(s, 'vAlign') || { a: {} }).a.val || 'top', /* v0.6.157: Alinhamento vertical da página */
-    grade: Number((filho(s, 'docGrid') || { a: {} }).a.linePitch || 360) / 20 || 18, /* v0.6.159: Exibir › Linhas de Grade (a altura da linha da grade do documento) */
+    grade: Number((filho(s, 'docGrid') || { a: {} }).a.linePitch || 360) / 20 || 18, gradeTipo: (filho(s, 'docGrid') || { a: {} }).a.type || null, /* v0.6.169: só com tipo a grade muda as linhas */ /* v0.6.159: Exibir › Linhas de Grade (a altura da linha da grade do documento) */
     numLinha: (() => { const l = filho(s, 'lnNumType'); return l ? { contar: Number(l.a.countBy || 1), inicio: Number(l.a.start || 0) + 1, distancia: l.a.distance ? Number(l.a.distance) / 20 : 18, modo: l.a.restart === 'continuous' ? 'continuo' : l.a.restart === 'newSection' ? 'secao' : 'pagina' } : null; })(), /* v0.6.157: Números de Linha */
   };
 }

@@ -240,6 +240,7 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     import('./malaEstado.js').then((E) => import('./malaDireta.js').then((M) => { E.definirMalaFaixa(mala ? mala.campos : [], mala ? M.registrosAtivos(mala).map((r) => String(r.rec[mala.campos[0]] || '').slice(0, 30) || 'Registro ' + (r.i + 1)) : []); cxRef.current.setStatus((st) => ({ ...(st || {}), mala: mala ? [mala.campos.length, mala.linhas.length, mala.ver, mala.registro, mala.realcar, (mala.fora || []).length, JSON.stringify(mala.filtro || [])].join() : '' })); }));
   }, [mala]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!ed) return; const m = cx.numerais || 'arabe'; if (m === 'arabe' && !ed.__numerais) return; ed.__numerais = m; import('./numeraisDoc.js').then((N) => N.ligarNumerais(ed.view, m)); }, [ed, cx.numerais]); /* v0.6.169 (0.8.1a): Opções › Numerais */
   useEffect(() => { if (!ed) return; if (!(mala && mala.realcar) && !ed.__realce) return; ed.__realce = !!(mala && mala.realcar); import('./malaDoc.js').then((D) => D.ligarRealce(ed, ed.__realce)); }, [ed, mala && mala.realcar]); // eslint-disable-line react-hooks/exhaustive-deps
   const apiMala = () => ({
     ed: edRef.current, banco: cxRef.current.banco, nome: arquivo.ficha.nome || 'Documento', mala: () => conteudoRef.current.mala || null,

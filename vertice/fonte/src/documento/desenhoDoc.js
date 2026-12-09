@@ -5,12 +5,16 @@
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
 import { lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 import { elementoEquacao, ehEquacaoXml } from './equacaoMml.js'; /* v0.6.165 */
+import { ehAsia, elementoAsia } from './asiaDoc.js'; /* v0.6.169 */
 const EMU = 12700;
 /* v0.6.134 (0.7.3d): o desenho das formas (formasDoc.js) carrega só quando o documento tem forma ou ao inserir a 1ª; até lá, o desenho de antes */
 let FORMAS = null;
 export const registrarFormas = (m) => { FORMAS = m; };
 export const formasCarregadas = () => FORMAS;
-const elementoForma = (...a) => (FORMAS ? FORMAS.elementoForma(...a) : null);
+let PARTES_DOC = null; /* v0.6.169 (0.8.1a): as partes do documento (o tema, para os efeitos do Design › Efeitos) */
+export const registrarPartesDoc = (f) => { PARTES_DOC = f; };
+const temaDoDoc = () => { const l = PARTES_DOC && PARTES_DOC(); const t = l && l.find((p) => p.nome === 'word/theme/theme1.xml'); return (t && t.texto) || ''; };
+const elementoForma = (...a) => { if (!FORMAS) return null; if (FORMAS.definirTemaFormas) FORMAS.definirTemaFormas(temaDoDoc()); return FORMAS.elementoForma(...a); };
 /* v0.6.136 (0.7.3f): o desenho do gráfico (graficoDoc.js) também só carrega quando o documento tem gráfico ou ao inserir o 1º */
 let GRAF = null, SART = null, TINTA = null;
 export const registrarGraficos = (m) => { GRAF = m; };
@@ -54,6 +58,7 @@ export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto
     v0.6.133 (0.7.3c): opc.yRel = o alto da imagem presa à folha, em pt a partir do alto do parágrafo (o editor calcula pelas folhas) */
 export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
   if (ehEquacaoXml(bruto)) return elementoEquacao(doc, bruto); /* v0.6.165 (0.8.0a): a equação do Word */
+  if (ehAsia(bruto)) return elementoAsia(doc, bruto); /* v0.6.169 (0.8.1a): Guia Fonético e Circundar Caracteres do Word, só para ver */
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];

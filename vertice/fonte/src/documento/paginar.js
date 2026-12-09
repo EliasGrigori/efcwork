@@ -62,6 +62,7 @@ export function comLider(doc, el, s, texto, pPr) { /* v0.6.153: também a linha 
   s.remove(); el.append(a, l, n);
 }
 
+let GRADE = 0;
 export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
   const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
   const vazio = !p.itens.some((it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n'));
@@ -72,7 +73,9 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
      (cada trecho já leva a altura dele), a linha "vazia" do parágrafo fica do tamanho da marca ¶: texto de 7 pt num estilo de 10 pt não ganha linha de 10 pt */
   const proprio = !vazio && pr.rMarca && p.itens.every((it) => it.tipo !== 'texto' || !it.texto || (() => { const rr = E.trecho(r, it.rPr); return rr.fonte !== r.fonte || rr.pt !== r.pt; })());
   const rl = proprio ? pr.rMarca : r;
-  const lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
+  let lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
+  /* v0.6.169: com a grade de linhas, cada linha ocupa um número inteiro de linhas da grade (como o Word, "Ajustar à grade" ligado) */
+  if (GRADE && f.linha.tipo === 'auto' && f.grade !== false) lh = Math.max(1, Math.ceil(linhaSimples(doc, rl.fonte, rl.pt) / GRADE - 0.02)) * GRADE * f.linha.mult;
   el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
   { const ex = cssParExtra(f, p.junta); if (ex) el.style.cssText += ex; } /* v0.6.155: bordas, sombreamento, distribuído, direção e letra capitular */
@@ -196,6 +199,7 @@ export function posDaLinha(doc, el, topo) {
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
 export function medir(doc, corpo, E, pag, opcoes = {}) {
   const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
+  GRADE = pag.gradeTipo && pag.gradeTipo !== 'default' ? pag.grade : 0; /* v0.6.169 (0.8.1a): a grade de linhas do documento */
   const largura = pag.largura - pag.esq - pag.dir;
   const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr).p.bordas || null) : 'null');
   const caixa = doc.createElement('div');
@@ -241,7 +245,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) + (f0.p.bordas ? '|' + bordaDe(corpo.blocos[i - 1]) + bordaDe(corpo.blocos[i + 1]) : '') : null; /* v0.6.155: a borda dos vizinhos muda o desenho */
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + 'g' + GRADE + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) + (f0.p.bordas ? '|' + bordaDe(corpo.blocos[i - 1]) + bordaDe(corpo.blocos[i + 1]) : '') : null; /* v0.6.155: a borda dos vizinhos muda o desenho */
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;

@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.168'; /* v0.6.168 (0.8.0d): a aba Desenhar do Word: Caneta, Lápis e Marca-texto (espessura e cor de cada um), Adicionar Caneta, Borracha (de Traço e de Ponto), Selecionar, Seleção a Laço (mover e apagar traços), Tinta para Forma, Tela de Desenho e Repetição da Tinta; na Revisão, Ocultar Tinta. A tinta é gravada como a do Word (InkML em word/ink, com figura PNG para quem não lê tinta). */
+export const VERSAO = 'v0.6.169'; /* v0.6.169 (0.8.1a): página e direção do Word: Design › Efeitos, Reduzir uma Página, Grade do documento, Direção da seção e da tabela, Opções › Numerais; o Guia Fonético, Circundar Caracteres e a Tipografia Asiática de um Word aparecem e voltam iguais. */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

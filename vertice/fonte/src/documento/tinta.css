@@ -51,3 +51,9 @@ svg.dc-tinta path { pointer-events: visibleStroke; cursor: default; }
 
 /* a aba Revisão com o grupo Tinta: os botões grandes um pouco mais justos, para tudo caber em 1366 px (Comparar, Tinta e Proteger) */
 .ribbon[data-aba="revisao"] .rbb { padding-inline: 2px; min-width: 0; max-width: 70px; }
+
+/* v0.6.169 (0.8.1a): Numerais Hindi (o algarismo de sempre fica invisível e o indo-arábico aparece no lugar) e o Guia Fonético */
+.dc-num-hindi { position: relative; -webkit-text-fill-color: transparent; }
+.dc-num-hindi::after { content: attr(data-hindi); position: absolute; left: 0; top: 0; -webkit-text-fill-color: currentColor; }
+.dc-ruby { ruby-position: over; }
+.dc-ruby rt { line-height: 1; }

@@ -20,7 +20,7 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas } from './desenhoDoc.js'; import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
@@ -95,7 +95,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const podeBase = podeEditar; /* v0.6.141: documento protegido (Restringir Edição) não se edita; no modo de campos, só os controles */
   podeEditar = () => podeBase() && modoProtecao(parte) === 'tudo';
   let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
-  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); if (MOD_SA) MOD_SA.registrar(() => partes); if (MOD_TI) MOD_TI.registrar(() => partes); /* v0.6.168: a tinta */ /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
+  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); if (MOD_SA) MOD_SA.registrar(() => partes); if (MOD_TI) MOD_TI.registrar(() => partes); registrarPartesDoc(() => partes); /* v0.6.168: a tinta; v0.6.169: o tema das formas */ /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map(); const NV = criarNotas({ partes: () => partes, get view() { return ctx.view; }, gravarPartes: (f, r) => ctx.gravarPartes(f, r), refazer: () => ctx.refazer() }); /* v0.6.148 */

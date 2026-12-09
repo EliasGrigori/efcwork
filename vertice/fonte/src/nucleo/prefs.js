@@ -27,6 +27,7 @@ export const OPCOES = {
   topo: ['completo', 'compacto'],
   estilo: ['auto', 'B', 'C', 'D', 'E'],
   perfil: ['admin', 'editor', 'operador', 'leitor'],
+  numerais: ['arabe', 'hindi', 'contexto', 'sistema'], /* v0.6.169 (0.8.1a): Numerais do Documento, como no Word */
 };
 
 export const ROTULOS = {
@@ -36,6 +37,7 @@ export const ROTULOS = {
   menu: { completo: 'Completo', icones: 'Só ícones', oculto: 'Escondido' },
   topo: { completo: 'Completa', compacto: 'Só as abas' },
   estilo: { auto: 'Automático', B: 'B · Camadas', C: 'C · Linha fina', D: 'D · Quadrinho', E: 'E · Compacta' },
+  numerais: { arabe: 'Árabe', hindi: 'Hindi', contexto: 'Contexto', sistema: 'Sistema' },
 };
 
 /* v0.6.2: estilo da faixa. "Automático" = B no computador e E (compacta) no celular e em tela pequena. */
@@ -60,7 +62,7 @@ export const MAX_FAV = 2;
 export function prefsPadrao(escuro = false) {
   return {
     tema: TEMA_PADRAO,
-    relevo: true, mesa: true, layout: 'A', faixa: 'tudo', menu: 'completo', topo: 'completo', estilo: 'auto', painel: false, perfil: 'admin', favTemas: [...FAV_PADRAO],
+    relevo: true, mesa: true, layout: 'A', faixa: 'tudo', menu: 'completo', topo: 'completo', estilo: 'auto', painel: false, perfil: 'admin', numerais: 'arabe', favTemas: [...FAV_PADRAO],
   };
 }
 

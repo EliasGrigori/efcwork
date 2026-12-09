@@ -252,6 +252,12 @@ export function sectCom(bruto, { papel, orientacao, margens, valores }) {
   const novaMar = comAtributos(pgMar, { 'w:top': String(m.t), 'w:right': String(m.r), 'w:bottom': String(m.b), 'w:left': String(m.l), ...extra });
   s = porSect(porSect(s, 'w:pgSz', novaSz), 'w:pgMar', novaMar);
   if (valores && valores.vAlign) s = porSect(s, 'w:vAlign', valores.vAlign === 'top' ? null : `<w:vAlign w:val="${valores.vAlign}"/>`); /* v0.6.157: Alinhamento vertical */
+  if (valores && valores.bidi != null) s = porSect(s, 'w:bidi', valores.bidi ? '<w:bidi/>' : null); /* v0.6.169 (0.8.1a): Direção da seção */
+  if (valores && valores.grade) { /* v0.6.169: Grade do documento (linhas por página e caracteres por linha) */
+    const g = valores.grade, util = (h || 16838) - (m.t || 0) - (m.b || 0), largUtil = (w || 11906) - (m.l || 0) - (m.r || 0);
+    const pitch = g.linhas > 0 ? Math.max(1, Math.floor(util / g.linhas)) : 360, cs = g.chars > 0 ? Math.floor((largUtil / 20 / g.chars - 10.5) * 4096) : 0;
+    s = porSect(s, 'w:docGrid', g.tipo === 'nenhuma' ? '<w:docGrid w:linePitch="360"/>' : `<w:docGrid w:type="${g.tipo}" w:linePitch="${pitch}"${g.tipo === 'lines' ? '' : ` w:charSpace="${cs}"`}/>`);
+  }
   return s;
 }
 /** o que a página é hoje: { papel, orientacao, margens } (as chaves das listas, ou '' se for outro) */
@@ -263,5 +269,13 @@ export function paginaAtual(bruto) {
   const papel = (Object.entries(PAPEIS_DOC).find(([, p]) => Math.abs(p.w - cw) < 30 && Math.abs(p.h - ch) < 30) || [''])[0];
   const m = { t: n('w:pgMar', 'w:top'), r: n('w:pgMar', 'w:right'), b: n('w:pgMar', 'w:bottom'), l: n('w:pgMar', 'w:left') };
   const margens = (Object.entries(MARGENS_DOC).find(([, g]) => ['t', 'r', 'b', 'l'].every((k) => Math.abs(g[k] - m[k]) < 15)) || [''])[0];
-  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens, w, h, m, cab: n('w:pgMar', 'w:header') || 708, rod: n('w:pgMar', 'w:footer') || 708, vAlign: (/<w:vAlign\b[^>]*w:val="(\w+)"/.exec(s) || [])[1] || 'top' };
+  return { papel, orientacao: w > h ? 'paisagem' : 'retrato', margens, w, h, m, cab: n('w:pgMar', 'w:header') || 708, rod: n('w:pgMar', 'w:footer') || 708, vAlign: (/<w:vAlign\b[^>]*w:val="(\w+)"/.exec(s) || [])[1] || 'top', ...gradeEDirecao(s, w, h, m) };
+}
+/** v0.6.169 (0.8.1a): a Grade do documento (tipo, linhas por página, caracteres por linha) e a Direção da seção do sectPr */
+function gradeEDirecao(s, w, h, m) {
+  const g = /<w:docGrid\b([^>]*)\/?>/.exec(s), a = (n) => (g ? (new RegExp(`w:${n}="(-?\\d+)"`).exec(g[1]) || [])[1] : null);
+  const tipo = (g && (/w:type="(\w+)"/.exec(g[1]) || [])[1]) || 'nenhuma', pitch = Number(a('linePitch') || 360), cs = Number(a('charSpace') || 0);
+  const util = h - (m.t || 0) - (m.b || 0), largUtil = w - (m.l || 0) - (m.r || 0);
+  const bi = /<w:bidi\b([^>]*)\/?>/.exec(s);
+  return { grade: { tipo: tipo === 'default' ? 'nenhuma' : tipo, linhas: Math.max(1, Math.floor(util / pitch)), chars: Math.max(1, Math.floor(largUtil / 20 / (10.5 + cs / 4096))) }, bidi: !!bi && !/w:val="(0|false|off)"/.test(bi[1]) };
 }

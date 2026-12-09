@@ -1,0 +1,56 @@
+/* Vértice Docs · Documento (v0.6.169, 0.8.1a): Opções › Numerais, como no Word: Árabe (0 a 9, o de sempre), Hindi (٠ a ٩, os
+   algarismos indo-arábicos), Contexto (Hindi perto de texto árabe ou em parágrafo da direita para a esquerda) e Sistema (como o
+   idioma do aparelho). Só muda o desenho (na tela e na impressão): o arquivo guarda os algarismos de sempre, como o Word. */
+import { Plugin, PluginKey } from 'prosemirror-state';
+import { Decoration, DecorationSet } from 'prosemirror-view';
+
+export const NUMERAIS = { arabe: 'Árabe', hindi: 'Hindi', contexto: 'Contexto', sistema: 'Sistema' };
+const HINDI = '٠١٢٣٤٥٦٧٨٩', ARABE_ESCRITA = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+let MODO = 'arabe';
+export const modoNumerais = () => MODO;
+const efetivo = (m) => (m === 'sistema' ? (/^(ar|fa|ur)\b/i.test((typeof navigator !== 'undefined' && navigator.language) || '') ? 'hindi' : 'arabe') : m);
+export const paraHindi = (t) => t.replace(/[0-9]/g, (d) => HINDI[d]);
+/** os pedaços de algarismos que viram Hindi no texto de um parágrafo (rtl: o parágrafo é da direita para a esquerda) */
+export function trechosHindi(texto, modo, rtl = false) {
+  const m = efetivo(modo), out = [];
+  if (m === 'arabe') return out;
+  for (const x of texto.matchAll(/[0-9]+/g)) {
+    if (m === 'contexto' && !rtl) { const antes = texto.slice(Math.max(0, x.index - 40), x.index); if (!ARABE_ESCRITA.test(antes)) continue; }
+    out.push([x.index, x.index + x[0].length]);
+  }
+  return out;
+}
+const chave = new PluginKey('numerais');
+function decos(doc) {
+  const l = [];
+  if (efetivo(MODO) === 'arabe') return DecorationSet.empty;
+  doc.descendants((n, pos) => {
+    if (n.type.name !== 'paragrafo') return true;
+    const rtl = /<w:bidi\/>|<w:bidi w:val="(1|true|on)"/.test(n.attrs.pPr || '');
+    let texto = '', mapa = [];
+    n.forEach((f, off) => { if (f.isText) { for (let i = 0; i < f.text.length; i++) mapa.push(pos + 1 + off + i); texto += f.text; } else { texto += '￼'; mapa.push(-1); } });
+    for (const [a, b] of trechosHindi(texto, MODO, rtl)) for (let i = a; i < b; i++) if (mapa[i] >= 0) l.push(Decoration.inline(mapa[i], mapa[i] + 1, { class: 'dc-num-hindi', 'data-hindi': HINDI[texto[i]] }));
+    return false;
+  });
+  return DecorationSet.create(doc, l);
+}
+const plugin = () => new Plugin({ key: chave, state: { init: (_, st) => decos(st.doc), apply: (tr, v, _, st) => (tr.docChanged || tr.getMeta(chave) ? decos(st.doc) : v) }, props: { decorations: (st) => chave.getState(st) } });
+/** liga o modo no editor (põe o plugin uma vez e redesenha) */
+export function ligarNumerais(view, modo) {
+  MODO = NUMERAIS[modo] ? modo : 'arabe';
+  if (!view) return;
+  if (!chave.get(view.state)) view.updateState(view.state.reconfigure({ plugins: [...view.state.plugins, plugin()] }));
+  view.dispatch(view.state.tr.setMeta(chave, true));
+}
+/** na folha de imprimir: troca os algarismos no texto (a folha é uma cópia, não o documento) */
+export function numeraisNaFolha(raiz) {
+  if (efetivo(MODO) === 'arabe' || !raiz) return;
+  for (const p of raiz.querySelectorAll('.dc-p')) {
+    const rtl = getComputedStyle(p).direction === 'rtl', w = p.ownerDocument.createTreeWalker(p, 4), nos = [];
+    while (w.nextNode()) nos.push(w.currentNode);
+    const texto = nos.map((x) => x.nodeValue).join(''), hindi = new Set();
+    for (const [a, b] of trechosHindi(texto, MODO, rtl)) for (let i = a; i < b; i++) hindi.add(i);
+    let k = 0;
+    for (const x of nos) { const v = x.nodeValue; let s = ''; for (let i = 0; i < v.length; i++, k++) s += hindi.has(k) ? HINDI[v[i]] : v[i]; if (s !== v) x.nodeValue = s; }
+  }
+}

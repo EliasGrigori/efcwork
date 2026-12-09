@@ -23,7 +23,7 @@ import { CHAVE_CODIGOS } from './camposCodigo.js'; /* v0.6.153 */
 import { criarPincel } from './transferenciaDoc.js'; /* v0.6.154: Pincel de Formatação e o painel da Área de Transferência */
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
-import { infoPropriedades, aplicarPropriedades, deslocarCelulas } from './propriedadesTabela.js'; /* v0.6.122 */
+import { infoPropriedades, aplicarPropriedades, deslocarCelulas, direcaoDaTabela } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
@@ -219,7 +219,7 @@ export function criarComandos(ctx) {
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
     ...noUso(() => import('./comandosEstilos.js').then((m) => m.acoesEstilos({ ctx, pars, trechos, estado })), ESTILOS), /* v0.6.156 (0.7.7c): Estilos e a aba Design */
-    ...noUso(() => import('./comandosEquacao.js').then((m) => m.acoesEquacao({ ctx })), EQUACAO), /* v0.6.165 (0.8.0a): Equação */ ...noUso(() => import('./comandosSmartArt.js').then((m) => m.acoesSmartArt({ ctx })), SMARTART), /* v0.6.167: SmartArt */ ...noUso(() => import('./comandosTinta.js').then((m) => m.acoesTinta({ ctx })), TINTA), /* v0.6.168: Desenhar */
+    ...noUso(() => import('./comandosEquacao.js').then((m) => m.acoesEquacao({ ctx })), EQUACAO), /* v0.6.165 (0.8.0a): Equação */ ...noUso(() => import('./comandosSmartArt.js').then((m) => m.acoesSmartArt({ ctx })), SMARTART), /* v0.6.167: SmartArt */ ...noUso(() => import('./comandosTinta.js').then((m) => m.acoesTinta({ ctx })), TINTA), /* v0.6.168: Desenhar */ ...noUso(() => import('./reduzirPagina.js').then((m) => ({ 'pagina.reduzir': () => m.reduzirUmaPagina(ctx) })), ['pagina.reduzir']), /* v0.6.169: Reduzir uma Página */
     ...noUso(() => import('./comandosLocalizar.js').then((m) => m.acoesLocalizar({ ctx, pars, comando })), LOCALIZAR), /* v0.6.160 (0.7.8b): Localização Avançada, Ir Para, Selecionar Semelhante, Alt+X, F8 e Estrutura de Tópicos */
     ...noUso(() => import('./comandosModelos.js').then((m) => m.acoesModelos({ ctx, pars, fazer, comando })), MODELOS), /* v0.6.157 (0.7.7d): Folha de Rosto, Números de Linha, Hifenização, Direção do Texto, estilos de tabela e caixas ligadas */
     ...noUso(() => import('./comandosParagrafo.js').then((m) => m.acoesParagrafo({ ctx, pars, estado, fazer })), PARAGRAFO), /* v0.6.155 (0.7.7b): Bordas, Sombreamento, Tabulações, Classificar e Letra Capitular */
@@ -302,9 +302,9 @@ export function criarComandos(ctx) {
       if (k === 'propriedades') {
         const i = tabelaDaSelecao(st());
         if (!i) { if (ctx.aoAviso) ctx.aoAviso('Ponha o cursor numa tabela.'); return false; }
-        if (!v) { if (ctx.aoJanela) ctx.aoJanela('propriedadesTabela', { antes: infoPropriedades(i) }); return true; }
+        if (!v) { if (ctx.aoJanela) ctx.aoJanela('propriedadesTabela', { antes: { ...infoPropriedades(i), direcao: direcaoDaTabela(i) } }); return true; }
         let o; try { o = JSON.parse(v); } catch { return false; }
-        const r3 = aplicarPropriedades(st(), o, infoPropriedades(i));
+        const r3 = aplicarPropriedades(st(), o, { ...infoPropriedades(i), direcao: direcaoDaTabela(i) });
         return r3.tr ? fazer(closeHistory(r3.tr)) : false;
       }
       /* v0.6.120: Dados › Classificar e Converter em Texto (sem valor: a janela) */

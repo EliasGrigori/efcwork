@@ -102,7 +102,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     const ps = folhas[r.k].filter((p) => p.reg === id);
     if (!ps.length) return;
     const fundo = ps.reduce((mx, p) => Math.max(mx, p.y + alturaPedaco(medidas, p)), r.topo);
-    for (let q = 1; q < cc.num; q++) linhas[r.k].push({ x: cc.x[q] - (cc.x[q] - cc.x[q - 1] - cc.w[q - 1]) / 2, y0: r.topo, y1: fundo });
+    for (let q = 1; q < cc.num; q++) linhas[r.k].push({ x: cc.rtl ? (cc.x[q] + cc.w[q] + cc.x[q - 1]) / 2 : cc.x[q] - (cc.x[q] - cc.x[q - 1] - cc.w[q - 1]) / 2, y0: r.topo, y1: fundo }); /* v0.6.169: na seção da direita para a esquerda, a linha fica entre as colunas espelhadas */
   });
   folhas.linhas = linhas; folhas.secoes = secDaFolha;
   return folhas;

@@ -34,12 +34,12 @@ export function JanelaExcluirCelulas({ aoOk, aoFechar }) {
 export function JanelaPropriedadesTabela({ dados, aoOk, aoFechar }) {
   const a = dados.antes;
   const [aba, setAba] = useState('tabela');
-  const [v, setV0] = useState({ largura: txt(a.largura), jc: a.jc, recuo: txt(a.recuo), altura: txt(a.altura), quebra: a.quebra, cabecalho: a.cabecalho, coluna: txt(a.coluna), vAlign: a.vAlign, titulo: a.titulo, descricao: a.descricao });
+  const [v, setV0] = useState({ largura: txt(a.largura), jc: a.jc, recuo: txt(a.recuo), altura: txt(a.altura), quebra: a.quebra, cabecalho: a.cabecalho, coluna: txt(a.coluna), vAlign: a.vAlign, titulo: a.titulo, descricao: a.descricao, direcao: a.direcao || 'ltr' });
   const set = (o) => setV0({ ...v, ...o });
   const ok = () => {
     const [largura, recuo, altura, coluna] = [v.largura, v.recuo, v.altura, v.coluna].map(num);
     if ([largura, recuo, altura, coluna].some((x) => x == null)) return;
-    aoOk(JSON.stringify({ largura, jc: v.jc, recuo, altura, quebra: v.quebra, cabecalho: v.cabecalho, coluna, vAlign: v.vAlign, titulo: v.titulo.trim(), descricao: v.descricao.trim() }));
+    aoOk(JSON.stringify({ largura, jc: v.jc, recuo, altura, quebra: v.quebra, cabecalho: v.cabecalho, coluna, vAlign: v.vAlign, titulo: v.titulo.trim(), descricao: v.descricao.trim(), direcao: v.direcao }));
   };
   const campo = (rot, k, dica) => (
     <label className="campo rg-campo dc-num"><span>{rot}</span>
@@ -58,6 +58,8 @@ export function JanelaPropriedadesTabela({ dados, aoOk, aoFechar }) {
             <h3>Alinhamento</h3>
             {seg('Alinhamento da tabela', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']], v.jc, (x) => set({ jc: x }), 'jc')}
             {v.jc === 'esquerda' && campo('Recuo à esquerda', 'recuo')}
+            <h3>Direção da tabela</h3>
+            {seg('Direção da tabela', [['rtl', 'Da direita para a esquerda'], ['ltr', 'Da esquerda para a direita']], v.direcao, (x) => set({ direcao: x }), 'direcao')}{/* v0.6.169 (0.8.1a): como no Word */}
           </>}
           {aba === 'linha' && <>
             {campo('Altura (0 = automática)', 'altura')}

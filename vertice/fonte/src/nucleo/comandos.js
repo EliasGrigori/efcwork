@@ -5,6 +5,7 @@
 
 import { VERSAO } from './modelo.js';
 import { COMANDOS_TINTA } from './comandosTinta.js'; /* v0.6.168 (0.8.0d): a aba Desenhar */
+import { COMANDOS_081 } from './comandos081.js'; /* v0.6.169 a v0.6.171 (0.8.1) */
 
 const V4 = 'v0.4.0', V5 = 'v0.5.0', V51 = 'v0.5.1', V6 = 'v0.6.0', V61 = 'v0.6.3', V625 = 'v0.6.25', V7 = 'v0.7.0', V8 = 'v0.8.0';
 const V605 = 'v0.6.105'; /* 2ª parte da v0.7.0: formatação do Documento */
@@ -734,6 +735,7 @@ export const COMANDOS = [
   C('exibir.assistente', 'Assistente do quadro', 'lampada', { sin: ['revisar fluxograma', 'pendências', 'erros do fluxo', 'verificar'], mods: ['postits'] }),
   C('exibir.minimapa', 'Minimapa', 'mapa', { sin: ['mapa do quadro', 'visão geral'], mods: ['postits'] }),
   ...COMANDOS_TINTA,
+  ...COMANDOS_081,
 ];
 
 export const PorId = Object.fromEntries(COMANDOS.map((c) => [c.id, c]));

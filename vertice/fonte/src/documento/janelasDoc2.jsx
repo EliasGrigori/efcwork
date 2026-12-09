@@ -118,7 +118,7 @@ export function JanelaParagrafo({ par, aoOk, aoFechar, aoTabs }) { /* v0.6.155: 
 /** Configurar Página (Layout › Configurar Página, na setinha do canto; "Margens Personalizadas" e "Mais Tamanhos de Papel") */
 export function JanelaPagina({ pg, aoOk, aoFechar }) {
   const c = (tw) => fmt(tw / TW_CM);
-  const ini = { t: c(pg.m.t || 1417), b: c(pg.m.b || 1417), l: c(pg.m.l || 1701), r: c(pg.m.r || 1701), orient: pg.orientacao, papel: pg.papel || 'outro', w: c(pg.w), h: c(pg.h), cab: c(pg.cab), rod: c(pg.rod), aplicar: 'secao', vAlign: pg.vAlign || 'top' }; /* v0.6.157: Alinhamento vertical */
+  const ini = { t: c(pg.m.t || 1417), b: c(pg.m.b || 1417), l: c(pg.m.l || 1701), r: c(pg.m.r || 1701), orient: pg.orientacao, papel: pg.papel || 'outro', w: c(pg.w), h: c(pg.h), cab: c(pg.cab), rod: c(pg.rod), aplicar: 'secao', vAlign: pg.vAlign || 'top', bidi: !!pg.bidi, gTipo: (pg.grade && pg.grade.tipo) || 'nenhuma', gLinhas: String((pg.grade && pg.grade.linhas) || 44), gChars: String((pg.grade && pg.grade.chars) || 40) }; /* v0.6.157: Alinhamento vertical; v0.6.169: Direção da seção e Grade do documento */
   const [v, setV] = useState(ini);
   const muda = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   const ref = useRef(null);
@@ -131,7 +131,8 @@ export function JanelaPagina({ pg, aoOk, aoFechar }) {
   const virar = (o2) => setV((o) => (o.orient === o2 ? o : { ...o, orient: o2, w: o.h, h: o.w, t: o.l, r: o.t, b: o.r, l: o.b }));
   const ok = () => {
     const tw = (t) => Math.round(Math.max(0, num(t) ?? 0) * TW_CM);
-    const valores = { margens: { t: tw(v.t), b: tw(v.b), l: tw(v.l), r: tw(v.r) }, w: tw(v.w), h: tw(v.h), cab: tw(v.cab), rod: tw(v.rod), aplicar: v.aplicar, ...(v.vAlign !== ini.vAlign ? { vAlign: v.vAlign } : {}) };
+    const valores = { margens: { t: tw(v.t), b: tw(v.b), l: tw(v.l), r: tw(v.r) }, w: tw(v.w), h: tw(v.h), cab: tw(v.cab), rod: tw(v.rod), aplicar: v.aplicar, ...(v.vAlign !== ini.vAlign ? { vAlign: v.vAlign } : {}), ...(v.bidi !== ini.bidi ? { bidi: v.bidi } : {}),
+      ...(v.gTipo !== ini.gTipo || v.gLinhas !== ini.gLinhas || v.gChars !== ini.gChars ? { grade: { tipo: v.gTipo, linhas: Math.max(1, Math.min(200, Math.round(num(v.gLinhas) || 1))), chars: Math.max(1, Math.min(200, Math.round(num(v.gChars) || 1))) } } : {}) };
     if (valores.w < 1440 || valores.h < 1440) return;
     aoOk(valores);
   };
@@ -162,6 +163,14 @@ export function JanelaPagina({ pg, aoOk, aoFechar }) {
             <Numero rotulo="Rodapé" valor={v.rod} setValor={muda('rod')} unidade="cm" dado="rod" min={0} />
           </div>
           <Escolha rotulo="Alinhamento vertical" valor={v.vAlign} setValor={muda('vAlign')} dado="vAlign" opcoes={[['top', 'Superior'], ['center', 'Centralizado'], ['both', 'Justificado'], ['bottom', 'Inferior']]} />
+          <Escolha rotulo="Direção da seção" valor={v.bidi ? 'rtl' : 'ltr'} setValor={(x) => setV((o) => ({ ...o, bidi: x === 'rtl' }))} dado="bidi" opcoes={[['ltr', 'Da esquerda para a direita'], ['rtl', 'Da direita para a esquerda']]} />
+        </section>
+        <section className="rg-cartao" data-secao="grade"><h3>Grade do documento</h3>{/* v0.6.169 (0.8.1a): a 4.ª aba do Word */}
+          <Escolha rotulo="Grade" valor={v.gTipo} setValor={muda('gTipo')} dado="gTipo" opcoes={[['nenhuma', 'Sem grade'], ['lines', 'Especificar só a grade de linhas'], ['linesAndChars', 'Especificar grades de linhas e caracteres'], ['snapToChars', 'Texto ajustado à grade de caracteres']]} />
+          {v.gTipo !== 'nenhuma' && <div className="dc-grade">
+            <Numero rotulo="Linhas por página" valor={v.gLinhas} setValor={muda('gLinhas')} dado="gLinhas" min={1} />
+            {v.gTipo !== 'lines' && <Numero rotulo="Caracteres por linha" valor={v.gChars} setValor={muda('gChars')} dado="gChars" min={1} />}
+          </div>}
         </section>
         {pg.secoes > 1 && <section className="rg-cartao" data-secao="aplicar"><Escolha rotulo="Aplicar a" valor={v.aplicar} setValor={muda('aplicar')} dado="aplicar" opcoes={[['secao', 'Esta seção'], ['documento', 'No documento inteiro']]} /></section>}{/* v0.6.139: como o Word */}
       </div>

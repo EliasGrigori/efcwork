@@ -123,6 +123,8 @@ export function Opcoes({ prefs, setPref, cx, aoFechar, demo, versao, espaco, abr
           <small className="op-dica">Completa tem o título e a busca; "Só as abas" junta tudo na linha das abas para sobrar mais planilha.</small>
           <label className="chave"><input type="checkbox" checked={prefs.painel} onChange={(ev) => setPref('painel', ev.target.checked)} />Abrir o painel de detalhes junto com o arquivo</label>
           <small className="op-dica">O painel da direita mostra nome, datas, tamanho e ações do arquivo aberto.</small>
+          <div className="op-linha" data-op-numerais><span>Numerais (Documento)</span>{chips('numerais', ['arabe', 'hindi', 'contexto', 'sistema'], ROTULOS.numerais)}</div>{/* v0.6.169 (0.8.1a): como o Word (Avançado › Mostrar conteúdo do documento) */}
+          <small className="op-dica">Como os algarismos aparecem no Documento: Árabe (0 a 9), Hindi (٠ a ٩), Contexto (Hindi perto de texto em árabe) ou Sistema (pelo idioma do aparelho). O arquivo guarda os algarismos de sempre.</small>
         </Secao>
         {cx && cx.login ? ( /* v0.6.73 (P2): logado pelo Cwork, o perfil vem do cadastro e não muda aqui */
           <Secao id="perfil" titulo="Perfil" abertas={abertas} alternar={alternar} resumo={PERFIS[cx.login.perfil].nome}>
