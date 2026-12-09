@@ -147,10 +147,10 @@ W145;Inserir;Ilustrações;Imagens online;Online Pictures;insert.onlinePicture;f
 W146;Inserir;Ilustrações;Formas;Shapes;insert.shape;P1;v0.7.3;funciona;v0.6.134 (F627);formas da Planilha;
 W147;Inserir;Ilustrações;Ícones;Icons;insert.icon;P1;v0.7.3;funciona;v0.6.136 (F629);ícones do app;
 W148;Inserir;Ilustrações;Modelos 3D;3D Models;insert.model3d;fora;fora;falta;;;
-W149;Inserir;Ilustrações;SmartArt;SmartArt;insert.smartArt;P3;v0.8.0;falta;;;
+W149;Inserir;Ilustrações;SmartArt;SmartArt;insert.smartArt;P3;v0.8.0;funciona (não publicada);v0.6.167: SmartArt, 20 layouts e PDCA, 5 partes do Word (F661);;
 W150;Inserir;Ilustrações;Gráfico;Chart;insert.chart;P1;v0.7.3;funciona;v0.6.136 (F629);gráficos da Planilha;
 W151;Inserir;Ilustrações;Instantâneo de tela;Screenshot;insert.screenshot;fora;fora;falta;;;
-W152;Inserir;Ilustrações;Tela de desenho;Drawing Canvas;insert.canvas;P3;v0.8.0;falta;;;
+W152;Inserir;Ilustrações;Tela de desenho;Drawing Canvas;insert.canvas;P3;v0.8.0;funciona (não publicada);v0.6.168: Tela de Desenho (wpc) (F662);;
 W153;Inserir;Suplementos;Obter suplementos;Get Add-ins;addins.get;fora;fora;falta;;;
 W154;Inserir;Mídia;Vídeo online;Online Video;insert.video;fora;fora;falta;;;
 W155;Inserir;Links;Link;Link;insert.link;P1;v0.7.0;funciona;v0.6.107: Link (texto e endereço; Ctrl+clique abre);;
@@ -175,29 +175,29 @@ W173;Inserir;Texto;Partes rápidas;Quick Parts;insert.quickParts;P2;v0.7.6;funci
 W174;Inserir;Texto;AutoTexto;AutoText;insert.autoText;P2;v0.7.6;funciona;Partes Rápidas › AutoTexto (v0.6.152);;
 W175;Inserir;Texto;Propriedade do documento;Document Property;insert.docProperty;P2;v0.7.6;funciona;Inserir › Campo (propriedades do documento) (v0.6.152);;
 W176;Inserir;Texto;Campo;Field;insert.field;P2;v0.7.6;funciona;Inserir › Campo (v0.6.152);;
-W177;Inserir;Texto;WordArt;WordArt;insert.wordArt;P3;v0.8.0;falta;;;
+W177;Inserir;Texto;WordArt;WordArt;insert.wordArt;P3;v0.8.0;funciona (não publicada);v0.6.167: WordArt, 15 estilos (F661);;
 W178;Inserir;Texto;Letra capitular;Drop Cap;insert.dropCap;P2;v0.7.7;funciona (não publicada);Letra capitular (v0.6.155);;
 W179;Inserir;Texto;Linha de assinatura;Signature Line;insert.signatureLine;P1;v0.7.3;parcial;v0.6.132 (F625);linha de assinatura (ui/assinatura.jsx);
 W180;Inserir;Texto;Data e hora;Date & Time;insert.dateTime;P1;v0.7.3;funciona;v0.6.132 (F625);;
 W181;Inserir;Texto;Objeto;Object;insert.object;fora;fora;falta;;;
 W182;Inserir;Texto;Texto de arquivo;Text from File;insert.textFromFile;P2;v0.7.6;funciona;Inserir › Texto de Arquivo (v0.6.152);;
-W183;Inserir;Símbolos;Equação;Equation;insert.equation;P3;v0.8.0;falta;;;
+W183;Inserir;Símbolos;Equação;Equation;insert.equation;P3;v0.8.0;funciona (não publicada);v0.6.165: Inserir › Equação com 13 prontas (F659);;
 W184;Inserir;Símbolos;Equação à tinta;Ink Equation;insert.inkEquation;fora;fora;falta;;;
 W185;Inserir;Símbolos;Símbolo;Symbol;insert.symbol;P1;v0.7.3;funciona;v0.6.132 (F625);;
 W186;Inserir;Símbolos;Espaço não separável;Nonbreaking Space;text.nbsp;P1;v0.7.3;funciona;v0.6.132 (F625);;
 W187;Inserir;Símbolos;Hífen não separável;Nonbreaking Hyphen;text.nbHyphen;P1;v0.7.3;funciona;v0.6.132 (F625);;
 W188;Inserir;Símbolos;Hífen opcional;Optional Hyphen;text.optionalHyphen;P1;v0.7.3;funciona;v0.6.132 (F625);;
-W189;Desenhar;Ferramentas;Selecionar;Select;draw.select;P3;v0.8.0;falta;;;
-W190;Desenhar;Ferramentas;Seleção laço;Lasso Select;draw.lasso;P3;v0.8.0;falta;;;
-W191;Desenhar;Ferramentas;Borracha;Eraser;draw.eraser;P3;v0.8.0;falta;;;
-W192;Desenhar;Canetas;Caneta;Pen;draw.pen;P3;v0.8.0;falta;;;
-W193;Desenhar;Canetas;Lápis;Pencil;draw.pencil;P3;v0.8.0;falta;;;
-W194;Desenhar;Canetas;Marca-texto;Highlighter;draw.highlighter;P3;v0.8.0;falta;;;
-W195;Desenhar;Canetas;Adicionar caneta;Add Pen;draw.addPen;P3;v0.8.0;falta;;;
-W196;Desenhar;Converter;Tinta para forma;Ink to Shape;draw.inkToShape;P3;v0.8.0;falta;;;
+W189;Desenhar;Ferramentas;Selecionar;Select;draw.select;P3;v0.8.0;funciona (não publicada);v0.6.168: Selecionar (F662);;
+W190;Desenhar;Ferramentas;Seleção laço;Lasso Select;draw.lasso;P3;v0.8.0;funciona (não publicada);v0.6.168: Seleção a Laço (mover, apagar) (F662);;
+W191;Desenhar;Ferramentas;Borracha;Eraser;draw.eraser;P3;v0.8.0;funciona (não publicada);v0.6.168: Borracha de Traço e de Ponto (F662);;
+W192;Desenhar;Canetas;Caneta;Pen;draw.pen;P3;v0.8.0;funciona (não publicada);v0.6.168: Caneta (espessura e cor) (F662);;
+W193;Desenhar;Canetas;Lápis;Pencil;draw.pencil;P3;v0.8.0;funciona (não publicada);v0.6.168: Lápis (F662);;
+W194;Desenhar;Canetas;Marca-texto;Highlighter;draw.highlighter;P3;v0.8.0;funciona (não publicada);v0.6.168: Marca-texto (F662);;
+W195;Desenhar;Canetas;Adicionar caneta;Add Pen;draw.addPen;P3;v0.8.0;funciona (não publicada);v0.6.168: Adicionar Caneta (F662);;
+W196;Desenhar;Converter;Tinta para forma;Ink to Shape;draw.inkToShape;P3;v0.8.0;funciona (não publicada);v0.6.168: Tinta para Forma (8 formas) (F662);;
 W197;Desenhar;Converter;Tinta para matemática;Ink to Math;draw.inkToMath;fora;fora;falta;;;
-W198;Desenhar;Inserir;Tela de desenho;Drawing Canvas;insert.canvas;P3;v0.8.0;falta;;;W152
-W199;Desenhar;Repetição;Repetição da tinta;Ink Replay;draw.replay;P3;v0.8.0;falta;;;
+W198;Desenhar;Inserir;Tela de desenho;Drawing Canvas;insert.canvas;P3;v0.8.0;funciona (não publicada);v0.6.168: Tela de Desenho (wpc) (F662);;W152
+W199;Desenhar;Repetição;Repetição da tinta;Ink Replay;draw.replay;P3;v0.8.0;funciona (não publicada);v0.6.168: Repetição da Tinta (F662);;
 W200;Design;Formatação do Documento;Temas;Themes;design.theme;P2;v0.7.7;funciona (não publicada);Temas (v0.6.156);;
 W201;Design;Formatação do Documento;Conjunto de estilos;Style Set;design.styleSet;P2;v0.7.7;funciona (não publicada);Conjunto de estilos (v0.6.156);;
 W202;Design;Formatação do Documento;Cores;Colors;design.themeColors;P2;v0.7.7;funciona (não publicada);Cores (v0.6.156);;
@@ -311,7 +311,7 @@ W309;Revisão;Comparar;Comparar;Compare;review.compare;P2;v0.7.5;funciona (não 
 W310;Revisão;Comparar;Combinar;Combine;review.combine;P2;v0.7.5;funciona (não publicada);v0.6.147: Comparar, Combinar, Imprimir Marcações, Histórico de Versões;;
 W311;Revisão;Proteger;Bloquear autores;Block Authors;review.blockAuthors;fora;fora;falta;;;
 W312;Revisão;Proteger;Restringir edição;Restrict Editing;review.restrict;P1;v0.7.4;funciona;v0.6.141: Desenvolvedor › Restringir Edição (só leitura, comentários, campos; senha do jeito do Word);células liberadas do modo documento;
-W313;Revisão;Tinta;Ocultar tinta;Hide Ink;review.hideInk;P3;v0.8.0;falta;;;
+W313;Revisão;Tinta;Ocultar tinta;Hide Ink;review.hideInk;P3;v0.8.0;funciona (não publicada);v0.6.168: Ocultar Tinta (F662);;
 W314;Exibir;Modos de Exibição;Modo de leitura;Read Mode;view.readMode;P3;v0.7.8;funciona (não publicada);v0.6.159: tela cheia, colunas com setas, Layout de Papel (L-80) (F653);;
 W315;Exibir;Modos de Exibição;Layout de impressão;Print Layout;view.printLayout;P1;v0.7.0;funciona;o Documento já é em folhas (v0.6.104);;
 W316;Exibir;Modos de Exibição;Layout da Web;Web Layout;view.webLayout;P3;v0.7.8;funciona (não publicada);v0.6.159: sem folhas e sem quebras (L-79) (F653);;
@@ -396,28 +396,28 @@ W394;Layout da Tabela;Dados;Classificar;Sort;table.sort;P1;v0.7.1;funciona;v0.6.
 W395;Layout da Tabela;Dados;Repetir linhas de cabeçalho;Repeat Header Rows;table.repeatHeader;P1;v0.7.1;funciona;v0.6.118: F600;;
 W396;Layout da Tabela;Dados;Converter em texto;Convert to Text;table.toText;P1;v0.7.1;funciona;v0.6.120: tabulação, ponto e vírgula, parágrafo ou outro (F605);;
 W397;Layout da Tabela;Dados;Fórmula;Formula;table.formula;P2;v0.7.6;funciona;Layout da Tabela › Fórmula (v0.6.152);;
-W398;Equação;Ferramentas;Equação;Equation;insert.equation;P3;v0.8.0;falta;;;W183
+W398;Equação;Ferramentas;Equação;Equation;insert.equation;P3;v0.8.0;funciona (não publicada);v0.6.165: aba Equação (F659);;W183
 W399;Equação;Ferramentas;Equação à tinta;Ink Equation;insert.inkEquation;fora;fora;falta;;;W184
-W400;Equação;Conversões;Unicode;Unicode;equation.inputFormat;P3;v0.8.0;falta;;;
-W401;Equação;Conversões;LaTeX;LaTeX;equation.inputFormat;P3;v0.8.0;falta;;;W400
-W402;Equação;Conversões;Converter;Convert;equation.convert;P3;v0.8.0;falta;;;
-W403;Equação;Conversões;Texto normal;Normal Text;equation.normalText;P3;v0.8.0;falta;;;
-W404;Equação;Símbolos;Símbolos;Symbols;equation.insertSymbol;P3;v0.8.0;falta;;;
-W405;Equação;Estruturas;Fração;Fraction;equation.insertStructure;P3;v0.8.0;falta;;;
-W406;Equação;Estruturas;Índice;Script;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W407;Equação;Estruturas;Radical;Radical;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W408;Equação;Estruturas;Integral;Integral;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W409;Equação;Estruturas;Operador grande;Large Operator;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W410;Equação;Estruturas;Colchete;Bracket;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W411;Equação;Estruturas;Função;Function;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W412;Equação;Estruturas;Acento;Accent;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W413;Equação;Estruturas;Limite e log;Limit and Log;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W414;Equação;Estruturas;Operador;Operator;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W415;Equação;Estruturas;Matriz;Matrix;equation.insertStructure;P3;v0.8.0;falta;;;W405
-W416;Equação;Opções de Equação;Em linha ou exibição;Change to Inline / Display;equation.display;P3;v0.8.0;falta;;;
-W417;Equação;Opções de Equação;Justificação;Justification;equation.justify;P3;v0.8.0;falta;;;
-W418;Equação;Opções de Equação;Número da equação (#);Equation Number (#);equation.number;P3;v0.8.0;falta;;;
-W419;Equação;Opções de Equação;Comandos de estrutura;Structure Commands;equation.structure;P3;v0.8.0;falta;;;
+W400;Equação;Conversões;Unicode;Unicode;equation.inputFormat;P3;v0.8.0;funciona (não publicada);v0.6.166: Unicode, o espaço monta (F660);;
+W401;Equação;Conversões;LaTeX;LaTeX;equation.inputFormat;P3;v0.8.0;funciona (não publicada);v0.6.166: LaTeX (F660);;W400
+W402;Equação;Conversões;Converter;Convert;equation.convert;P3;v0.8.0;funciona (não publicada);v0.6.166: Converter (Atual e Tudo) (F660);;
+W403;Equação;Conversões;Texto normal;Normal Text;equation.normalText;P3;v0.8.0;funciona (não publicada);v0.6.166: Texto Normal (F660);;
+W404;Equação;Símbolos;Símbolos;Symbols;equation.insertSymbol;P3;v0.8.0;funciona (não publicada);v0.6.165: Símbolos, 8 grupos (F659);;
+W405;Equação;Estruturas;Fração;Fraction;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Fração (F659);;
+W406;Equação;Estruturas;Índice;Script;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Índice (F659);;W405
+W407;Equação;Estruturas;Radical;Radical;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Radical (F659);;W405
+W408;Equação;Estruturas;Integral;Integral;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Integral (F659);;W405
+W409;Equação;Estruturas;Operador grande;Large Operator;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Operador Grande (F659);;W405
+W410;Equação;Estruturas;Colchete;Bracket;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Colchete (F659);;W405
+W411;Equação;Estruturas;Função;Function;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Função (F659);;W405
+W412;Equação;Estruturas;Acento;Accent;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Destaque (acento) (F659);;W405
+W413;Equação;Estruturas;Limite e log;Limit and Log;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Limite e Log (F659);;W405
+W414;Equação;Estruturas;Operador;Operator;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Operador (F659);;W405
+W415;Equação;Estruturas;Matriz;Matrix;equation.insertStructure;P3;v0.8.0;funciona (não publicada);v0.6.165: Matriz (linhas e colunas) (F659);;W405
+W416;Equação;Opções de Equação;Em linha ou exibição;Change to Inline / Display;equation.display;P3;v0.8.0;funciona (não publicada);v0.6.165: Exibição ou Em Linha (F659);;
+W417;Equação;Opções de Equação;Justificação;Justification;equation.justify;P3;v0.8.0;funciona (não publicada);v0.6.165: Justificação (F659);;
+W418;Equação;Opções de Equação;Número da equação (#);Equation Number (#);equation.number;P3;v0.8.0;funciona (não publicada);v0.6.166: Número da Equação (#) (F660);;
+W419;Equação;Opções de Equação;Comandos de estrutura;Structure Commands;equation.structure;P3;v0.8.0;funciona (não publicada);v0.6.165: Comandos de Estrutura (botão direito) (F659);;
 W420;Estrutura de Tópicos;Ferramentas de Tópicos;Promover a Título 1;Promote to Heading 1;outline.promoteToHeading1;P3;v0.7.8;funciona (não publicada);v0.6.160: Estrutura de Tópicos (F654);;
 W421;Estrutura de Tópicos;Ferramentas de Tópicos;Promover;Promote;outline.promote;P3;v0.7.8;funciona (não publicada);v0.6.160: Estrutura de Tópicos (F654);;
 W422;Estrutura de Tópicos;Ferramentas de Tópicos;Nível do tópico;Outline Level;outline.level;P3;v0.7.8;funciona (não publicada);v0.6.160: Estrutura de Tópicos (F654);;
@@ -446,13 +446,13 @@ W444;Formato da Forma;Acessibilidade;Texto alternativo;Alt Text;object.altText;P
 W445;Formato da Imagem;Tamanho;Cortar;Crop;picture.crop;P1;v0.7.3;funciona;v0.6.133 (F626);corte de imagem da Planilha;
 W446;Formato da Imagem;Tamanho;Tamanho;Size;picture.size;P1;v0.7.3;funciona;v0.6.131 (F624);;
 W447;Formato da Imagem;Tamanho;Rotação;Rotation;arrange.rotation;P1;v0.7.3;funciona;v0.6.133 (F626);;
-W448;Design do SmartArt;Criar Elemento Gráfico;Adicionar forma;Add Shape;smartArt.addShape;P3;v0.8.0;falta;;;
-W449;Design do SmartArt;Criar Elemento Gráfico;Promover;Promote;smartArt.promote;P3;v0.8.0;falta;;;
-W450;Design do SmartArt;Criar Elemento Gráfico;Rebaixar;Demote;smartArt.demote;P3;v0.8.0;falta;;;
-W451;Design do SmartArt;Criar Elemento Gráfico;Painel de texto;Text Pane;smartArt.textPane;P3;v0.8.0;falta;;;
-W452;Design do SmartArt;Layouts;Layouts;Layouts;smartArt.layout;P3;v0.8.0;falta;;;
-W453;Design do SmartArt;Estilos de SmartArt;Alterar cores;Change Colors;smartArt.colors;P3;v0.8.0;falta;;;
-W454;Design do SmartArt;Redefinir;Redefinir elemento gráfico;Reset Graphic;smartArt.reset;P3;v0.8.0;falta;;;
+W448;Design do SmartArt;Criar Elemento Gráfico;Adicionar forma;Add Shape;smartArt.addShape;P3;v0.8.0;funciona (não publicada);v0.6.167: Adicionar Forma (Depois, Antes, Acima, Abaixo) (F661);;
+W449;Design do SmartArt;Criar Elemento Gráfico;Promover;Promote;smartArt.promote;P3;v0.8.0;funciona (não publicada);v0.6.167: Promover (F661);;
+W450;Design do SmartArt;Criar Elemento Gráfico;Rebaixar;Demote;smartArt.demote;P3;v0.8.0;funciona (não publicada);v0.6.167: Rebaixar (F661);;
+W451;Design do SmartArt;Criar Elemento Gráfico;Painel de texto;Text Pane;smartArt.textPane;P3;v0.8.0;funciona (não publicada);v0.6.167: Painel de Texto (F661);;
+W452;Design do SmartArt;Layouts;Layouts;Layouts;smartArt.layout;P3;v0.8.0;funciona (não publicada);v0.6.167: Layouts (F661);;
+W453;Design do SmartArt;Estilos de SmartArt;Alterar cores;Change Colors;smartArt.colors;P3;v0.8.0;funciona (não publicada);v0.6.167: Alterar Cores (9) (F661);;
+W454;Design do SmartArt;Redefinir;Redefinir elemento gráfico;Reset Graphic;smartArt.reset;P3;v0.8.0;funciona (não publicada);v0.6.167: Redefinir Elemento Gráfico (F661);;
 W455;Design do Gráfico;Tipo;Alterar tipo de gráfico;Change Chart Type;chart.type;P1;v0.7.3;funciona;v0.6.136 (F629);;
 W456;Design do Gráfico;Dados;Editar dados;Edit Data;chart.editData;P1;v0.7.3;funciona;v0.6.136 (F629);;
 W457;Design do Gráfico;Layouts de Gráfico;Título do gráfico;Chart Title;chart.title;P1;v0.7.3;funciona;v0.6.136 (F629);;
@@ -463,10 +463,10 @@ W461;Formato da Forma;Estilos de Forma;Preenchimento em gradiente;Shape Fill Gra
 W462;Formato da Forma;Estilos de Forma;Painel Formatar forma;Format Shape Pane;view.formatShapePane;P1;v0.7.3;funciona;v0.6.134 (F627);;
 W463;Formato da Forma;Estilos de Forma;Contorno da forma;Shape Outline;shape.outline;P1;v0.7.3;funciona;v0.6.134 (F627);;
 W464;Formato da Forma;Estilos de Forma;Efeitos de forma;Shape Effects;shape.effects;P2;v0.7.7;funciona (não publicada);v0.6.158: Sombra, Brilho e Bisel (L-77) (F652);;
-W465;Formato da Forma;Estilos de WordArt;Estilos rápidos de WordArt;WordArt Quick Styles;wordArt.style;P3;v0.8.0;falta;;;
-W466;Formato da Forma;Estilos de WordArt;Preenchimento do texto;Text Fill;wordArt.textFill;P3;v0.8.0;falta;;;
-W467;Formato da Forma;Estilos de WordArt;Contorno do texto;Text Outline;wordArt.textOutline;P3;v0.8.0;falta;;;
-W468;Formato da Forma;Estilos de WordArt;Efeito de texto: transformar;Text Effects Transform;wordArt.transform;P3;v0.8.0;falta;;;
+W465;Formato da Forma;Estilos de WordArt;Estilos rápidos de WordArt;WordArt Quick Styles;wordArt.style;P3;v0.8.0;funciona (não publicada);v0.6.167: Estilos Rápidos de WordArt (F661);;
+W466;Formato da Forma;Estilos de WordArt;Preenchimento do texto;Text Fill;wordArt.textFill;P3;v0.8.0;funciona (não publicada);v0.6.167: Preenchimento do Texto (F661);;
+W467;Formato da Forma;Estilos de WordArt;Contorno do texto;Text Outline;wordArt.textOutline;P3;v0.8.0;funciona (não publicada);v0.6.167: Contorno do Texto (F661);;
+W468;Formato da Forma;Estilos de WordArt;Efeito de texto: transformar;Text Effects Transform;wordArt.transform;P3;v0.8.0;funciona (não publicada);v0.6.167: Transformar (12) (F661);;
 W469;Formato da Forma;Texto;Direção do texto;Text Direction;shape.textDirection;P1;v0.7.3;funciona;v0.6.134 (F627);;
 W470;Formato da Forma;Texto;Alinhar texto;Align Text;shape.alignText;P1;v0.7.3;funciona;v0.6.134 (F627);;
 W471;Formato da Forma;Texto;Criar vínculo;Create Link;shape.link;P2;v0.7.7;funciona (não publicada);v0.6.157: caixas ligadas, Quebrar Vínculo (L-73) (F651);;
