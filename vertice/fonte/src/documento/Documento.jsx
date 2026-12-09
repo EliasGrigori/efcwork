@@ -5,6 +5,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
+import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraAvancada.js';
+import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas } from '../nucleo/janelas.js';
+import { guardarCopia } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
@@ -96,6 +99,9 @@ function FocoDoc({ aoSair }) {
   return <button type="button" className="dc-foco-sair" data-foco-sair onClick={aoSair} title="Sair do Foco (Esc)"><Icone n="x" />Sair do Foco</button>;
 }
 const BarraVoz = lazy(() => import('./falaDoc.jsx').then((m) => ({ default: m.BarraVoz }))); /* v0.6.161 (0.7.8c): Ler em Voz Alta */
+/* v0.6.170 (0.8.1b): Leitura Avançada, Recuperar Documentos Não Salvos e as janelas (Nova Janela, Organizar Tudo, Alternar Janelas) */
+const CamadaLeitura = lazy(() => import('./camadaLeitura.jsx').then((m) => ({ default: m.CamadaLeitura })));
+const JanelaRecuperar = lazy(() => import('./recuperarDoc.jsx').then((m) => ({ default: m.JanelaRecuperar })));
 const verif = () => import('./verificarDoc.jsx'); /* v0.6.161: Acessibilidade, Inspecionar e Compatibilidade */
 const PainelAcessibilidade = lazy(() => verif().then((m) => ({ default: m.PainelAcessibilidade })));
 const JanelaInspecionar = lazy(() => verif().then((m) => ({ default: m.JanelaInspecionar })));
@@ -214,7 +220,18 @@ export function Documento({ arquivo, cx }) {
   const [jw, setJw] = useState({ voz: false, divisao: 0, lado: null });
   const jwRef = useRef(jw); jwRef.current = jw;
   const mudarJw = (m) => setJw((o) => ({ ...o, ...(typeof m === 'function' ? m(o) : m) }));
-  useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), janelaDoc: [jw.voz, jw.divisao, !!jw.lado, jw.lado && jw.lado.sinc].join() })); }, [jw]);
+  const [ia, setIa] = useState(null); /* v0.6.170: Leitura Avançada ({ largura, cor, foco, espaco, silabas } ou null) */
+  const iaRef = useRef(ia); iaRef.current = ia;
+  useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), janelaDoc: [jw.voz, jw.divisao, !!jw.lado, jw.lado && jw.lado.sinc, JSON.stringify(ia)].join() })); }, [jw, ia]);
+  useEffect(() => { if (cxRef.current.setContexto && !!(cxRef.current.contexto || {}).leituraDoc !== !!ia) cxRef.current.setContexto({ ...(cxRef.current.contexto || {}), leituraDoc: !!ia }); if (ia && exRef.current.vista) mudarEx({ vista: null }); }, [!!ia]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* v0.6.170: esta janela se apresenta às outras (Alternar Janelas) e o título ganha ":2" com o mesmo documento em duas janelas */
+  const nomeDoc = arquivo.ficha.nome || 'Documento';
+  useEffect(() => {
+    const antes = document.title, pintar = () => { document.title = tituloJanela(nomeDoc) + ' · Vértice Docs'; };
+    definirDocJanela(arquivo.ficha.id, nomeDoc); pintar();
+    const parar = ouvirJanelas(pintar);
+    return () => { parar(); definirDocJanela('', ''); document.title = antes; };
+  }, [arquivo.ficha.id, nomeDoc]);
   useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), exibir: JSON.stringify(ex) })); }, [ex]);
   useEffect(() => { if (!ed) return undefined; let des = null, vivo = true; import('./blocoDoc.js').then((B) => { if (vivo) des = B.ligarBloco(ed.view, { aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }) }); }); return () => { vivo = false; if (des) des(); }; }, [ed]); /* v0.6.161: Alt + arrastar = bloco */ /* a faixa acende o modo de agora */
   /* v0.6.160 (0.7.8b): Estrutura de Tópicos: liga os níveis no editor e mostra a aba Estrutura de Tópicos */
@@ -256,7 +273,8 @@ export function Documento({ arquivo, cx }) {
     envelopeNoComeco: (miolo) => cxRef.current.aplicar({ 'conteudo.corpo': malaDocRef.current.corpoComAntes(edRef.current, miolo) }, 'Adicionar Envelope ao Documento'),
   });
   const malaDocRef = useRef(null); /* v0.6.164: o malaDoc.js já carregado (as janelas de envelope e etiqueta usam) */
-  const versaoFeita = useRef(false);
+  const versaoFeita = useRef(false), copiaFeita = useRef(false); /* v0.6.170: a cópia de como estava ao abrir (Recuperar Documentos Não Salvos) */
+  const fichaRef = useRef(arquivo.ficha); fichaRef.current = arquivo.ficha;
 
   /* documento criado antes da v0.6.104 ({ blocos }): vira um documento do Word, com o texto que houver em parágrafos */
   useEffect(() => { if (!novo) cx.aplicar({ conteudo: documentoDeAntigo(c) }, 'Documento do Word', undefined, { limparHistorico: true }); }, [novo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,11 +290,12 @@ export function Documento({ arquivo, cx }) {
           /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */
           const cc = conteudoRef.current, vs = !versaoFeita.current && precisaAuto(cc.versoes) ? comVersao(cc.versoes, novaVersao({ corpo: ultimo.current, partes: ultimasPartes.current }, { por: (cxRef.current.eu && cxRef.current.eu().nome) || '', auto: true })) : null;
           versaoFeita.current = true;
+          if (!copiaFeita.current) { copiaFeita.current = true; const f = fichaRef.current; if (String(ultimo.current || '').replace(/<[^>]+>/g, '').trim()) guardarCopia({ arq: f.id, nome: f.nome || 'Documento', conteudo: { v: 1, corpo: ultimo.current, partes: ultimasPartes.current } }); }
           ultimo.current = corpo; if (partes) ultimasPartes.current = partes;
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
-        podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar'),
-        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar') && !iaRef.current, /* v0.6.170: na Leitura Avançada o texto fica só para ler, como no Word */
+        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: info }); if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', leituraDoc: !!iaRef.current, /* v0.6.170 */ imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }),
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -295,7 +314,7 @@ export function Documento({ arquivo, cx }) {
     if (!ed || !novo || (c.corpo === ultimo.current && c.partes === ultimasPartes.current)) return;
     ultimo.current = c.corpo; ultimasPartes.current = c.partes; ed.trocar(c.corpo, c.partes);
   }, [ed, novo, c && c.corpo, c && c.partes]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado]);
+  useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado, !!ia]);
 
   useEffect(() => {
     const exportar = async () => {
@@ -308,6 +327,11 @@ export function Documento({ arquivo, cx }) {
     cx.registrarEditor({
       trata: (id) => {
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        if (IA_IDS.has(id.split('|')[0])) { setIa((o) => { const n = acaoLeitura(id, o, lerEscolhas()); if (n) guardarEscolhas(n); return n; }); return true; } /* v0.6.170 (0.8.1b) */
+        if (id === 'arquivo.recuperarNaoSalvos') { setJanela({ tipo: 'recuperar', k: Date.now() }); return true; }
+        if (id === 'exibir.novaJanela') { if (edRef.current) edRef.current.descarregar(); if (!novaJanela()) cxRef.current.avisar('O navegador não deixou abrir a janela nova. Libere as janelas do Vértice (pop-ups) e tente de novo.', { ic: 'aviso' }); return true; }
+        if (id === 'exibir.organizarTudo') { organizarTudo().then(({ total, organizadas }) => cxRef.current.avisar(total < 2 ? 'Só esta janela do Vértice está aberta. Use Nova Janela para abrir outra.' : organizadas >= total ? `As ${total} janelas ficaram uma embaixo da outra.` : `Organizei ${organizadas} de ${total} janelas. O navegador só deixa mudar o tamanho das janelas abertas pelo Nova Janela.`, { ic: 'info' })); return true; }
+        if (id.startsWith('exibir.alternarJanelas')) { const l = listaJanelas(), alvo = id.split('|')[1] || (l[(l.findIndex((j) => j.aqui) + 1) % l.length] || {}).id; if (alvo) focarJanela(alvo); return true; }
         if (id === 'arquivo.camposCwork') { setPainelDir((x) => (x && x.tipo === 'campos' ? null : { tipo: 'campos', k: Date.now() })); return true; } /* v0.6.149 */
         /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
         if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }
@@ -367,6 +391,8 @@ export function Documento({ arquivo, cx }) {
         return edRef.current ? edRef.current.comando(id) : false;
       },
       ligado: (id) => {
+        if (IA_IDS.has(id) || /^valor\.(largura|cor|foco)Leitura$/.test(id)) return ligadoLeitura(id, iaRef.current); /* v0.6.170 */
+        if (id === 'valor.janelaAtual') return minhaJanela().id;
         if (id === 'valor.zoomDoc') return typeof zoomRef.current === 'number' ? String(zoomRef.current) : zoomRef.current;
         if (EXIBIR_IDS.has(id)) return exibirLigado(id, exRef.current); /* v0.6.159 */
         if (id === 'mala.realcar' || id === 'mala.visualizar' || id === 'valor.registroMala') { const m = conteudoRef.current.mala; return id === 'valor.registroMala' ? (m && m.ver ? String(m.registro || 1) : '') : !!(m && (id === 'mala.realcar' ? m.realcar : m.ver)); } /* v0.6.162 */
@@ -522,6 +548,8 @@ export function Documento({ arquivo, cx }) {
     {ed && ex.nav && <Suspense fallback={null}><PainelNavegacao ed={ed} versao={geo + ':' + lc + ':' + n} pagina={pagAtual} aoIrPagina={irPagina} aoFechar={() => mudarEx({ nav: false })} /></Suspense>}
     {ed && ex.leitura && <Suspense fallback={null}><ModoLeitura ed={ed} titulo={arquivo.ficha.nome || 'Documento'} aoFechar={() => { mudarEx({ leitura: false }); ed.view.focus(); }} /></Suspense>}
     {ed && ex.foco && <FocoDoc aoSair={() => mudarEx({ foco: false })} />}
+    {ed && ia && <Suspense fallback={null}><CamadaLeitura ed={ed} area={area.current} ia={ia} /></Suspense>} {/* v0.6.170 (0.8.1b) */}
+    {janela && janela.tipo === 'recuperar' && <Suspense fallback={null}><JanelaRecuperar key={janela.k} aoFechar={fecharJanela} aoAbrir={(nome, conteudo) => { setJanela(null); cx.criarCom('docx', nome, conteudo, '"{nome}" foi criado com a cópia recuperada.'); }} /></Suspense>}
     {ed && jw.voz && <Suspense fallback={null}><BarraVoz ed={ed} aoFechar={() => { mudarJw({ voz: false }); ed.view.focus(); }} aoAviso={(t) => cx.avisar(t, { ic: 'info' })} /></Suspense>} {/* v0.6.161 (0.7.8c) */}
     {ed && !!jw.divisao && !ex.vista && <Suspense fallback={null}><DivisaoDoc ed={ed} fracao={jw.divisao} aoFracao={(f) => mudarJw({ divisao: f })} aoFechar={() => mudarJw({ divisao: 0 })} /></Suspense>}
     {ed && jw.lado && <Suspense fallback={null}><LadoALado area={area.current} outro={jw.lado.outro} fracao={jw.lado.fracao} sinc={jw.lado.sinc} aoFracao={(f) => mudarJw((o) => ({ lado: o.lado && { ...o.lado, fracao: f } }))} aoFechar={() => mudarJw({ lado: null })} /></Suspense>}

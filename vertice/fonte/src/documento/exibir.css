@@ -272,3 +272,38 @@
 .dc-et-info dd { margin: 0; }
 .dc-et-pers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
 .dc-jan textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); padding: 8px 10px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
+
+/* ---- v0.6.170 (0.8.1b): Leitura Avançada (como o Immersive Reader do Word): sem as folhas, coluna centralizada ---- */
+.dc-area[data-ia] { background: #fff; }
+.dc-area[data-ia] .dc-folha { box-shadow: none; background: transparent !important; }
+.dc-area[data-ia] .dc-cab, .dc-area[data-ia] .dc-rod, .dc-area[data-ia] .dc-folha > * { display: none !important; }
+.dc-area[data-ia] .dc-texto .dc-vao { display: none !important; }
+.dc-area[data-ia] [data-dc-editor] { width: var(--ia-larg, 600px) !important; left: calc(50% - var(--ia-larg, 600px) / 2) !important; }
+.dc-area[data-ia] .dc-texto { caret-color: transparent; }
+.dc-area[data-ia-cor="sepia"] { background: #F4ECD8; }
+.dc-area[data-ia-cor="inverter"] { background: #1F1F1F; }
+.dc-area[data-ia-cor="azul"] { background: #DEEAF6; }
+.dc-area[data-ia-cor="verde"] { background: #E2EFD9; }
+.dc-area[data-ia-cor="amarelo"] { background: #FFF2CC; }
+.dc-area[data-ia-cor="rosa"] { background: #FBE4E9; }
+.dc-area[data-ia-cor="cinza"] { background: #EDEDED; }
+.dc-area[data-ia-cor="sepia"] .dc-texto, .dc-area[data-ia-cor="sepia"] .dc-texto * { color: #3B2F20 !important; }
+.dc-area[data-ia-cor="inverter"] .dc-texto, .dc-area[data-ia-cor="inverter"] .dc-texto * { color: #F2F2F2 !important; background-color: transparent !important; }
+.dc-area[data-ia-espaco] .dc-texto { letter-spacing: .06em; word-spacing: .2em; }
+.dc-area[data-ia-espaco] .dc-texto .dc-p, .dc-area[data-ia-espaco] .dc-texto .dc-p * { line-height: 2 !important; }
+.dc-silaba { color: #7a7a7a; padding: 0 .08em; font-weight: 400; pointer-events: none; user-select: none; }
+.dc-area[data-ia-cor="inverter"] .dc-silaba { color: #a8a8a8 !important; }
+.dc-ia-foco { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 6; border-radius: 2px; box-shadow: 0 0 0 200vmax rgba(10, 14, 18, .62); transition: top .12s ease, height .12s ease; }
+
+/* ---- v0.6.170: janela Recuperar Documentos Não Salvos (Camadas: cartões 10 px, lixeira no canto) ---- */
+.dc-jan-recuperar .janela-c { min-width: min(520px, 86vw); }
+.dc-rec-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; max-height: 52vh; overflow: auto; }
+.dc-rec-it { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 44px 10px 12px; border-radius: var(--r-card, 10px); }
+.dc-rec-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dc-rec-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-rec-txt span { font-size: 12px; color: var(--text-muted); }
+.dc-rec-lixo { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-chip, 6px); background: var(--surface); border: 1px solid var(--border-light); color: var(--text-muted); cursor: pointer; }
+.dc-rec-lixo:hover, .dc-rec-lixo:focus-visible { color: var(--danger, #c0392b); border-color: currentColor; }
+.dc-rec-lixo svg { width: 16px; height: 16px; }
+.dc-rec-vazio { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 14px; border-radius: var(--r-card, 10px); background: var(--surface-2); color: var(--text-muted); }
+.dc-rec-vazio svg { width: 20px; height: 20px; }

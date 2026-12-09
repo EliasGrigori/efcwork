@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.169'; /* v0.6.169 (0.8.1a): página e direção do Word: Design › Efeitos, Reduzir uma Página, Grade do documento, Direção da seção e da tabela, Opções › Numerais; o Guia Fonético, Circundar Caracteres e a Tipografia Asiática de um Word aparecem e voltam iguais. */
+export const VERSAO = 'v0.6.170'; /* v0.6.170 (0.8.1b): Nova Janela, Organizar Tudo, Alternar Janelas, Leitura Avançada e Recuperar Documentos Não Salvos. v0.6.169 (0.8.1a): página e direção do Word: Design › Efeitos, Reduzir uma Página, Grade do documento, Direção da seção e da tabela, Opções › Numerais; o Guia Fonético, Circundar Caracteres e a Tipografia Asiática de um Word aparecem e voltam iguais. */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

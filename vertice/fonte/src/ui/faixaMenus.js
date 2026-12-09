@@ -14,6 +14,8 @@ import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59;
 import { createElement, lazy, Suspense } from 'react';
 const CanetasFaixa = lazy(() => import('../documento/canetasFaixa.jsx')); /* v0.6.168 (0.8.0d): as canetas da aba Desenhar */
 import { MALA_FAIXA } from '../documento/malaEstado.js'; /* v0.6.162 (0.7.9) */
+import { LARGURAS, CORES_LEITURA, FOCOS } from '../documento/leituraAvancada.js'; /* v0.6.170 (0.8.1b) */
+import { rotulosJanelas } from '../nucleo/janelas.js';
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GaleriaEquacoes, GaleriaSimbolosEq, galeriaDe } from '../documento/galeriaEquacao.jsx'; /* v0.6.165 (0.8.0a) */
 import { GaleriaLayoutsSa, GaleriaCoresSa, GaleriaWordArt, GaleriaEstilosWordArt, GaleriaTransformar } from '../documento/galeriaSmartArt.jsx'; /* v0.6.167 (0.8.0c) */
@@ -99,6 +101,17 @@ export const MENUS_FAIXA = {
   fontesTemaDoc: { nome: 'Fontes', ic: 'n:fontesTema', dica: 'Fontes|A fonte dos títulos e a do corpo do tema.', itens: [['Office', 'Aptos Display / Aptos'], ['Office 2013 - 2022', 'Calibri Light / Calibri'], ['Office 2007 - 2010', 'Cambria / Calibri'], ['Calibri', 'Calibri'], ['Arial', 'Arial'], ['Times New Roman', 'Times New Roman'], ['Georgia', 'Georgia'], ['Verdana', 'Verdana'], ['Trebuchet MS', 'Trebuchet MS'], ['Century Gothic', 'Century Gothic'], ['Garamond', 'Garamond'], ['Cambria', 'Cambria']].map(([k, n]) => ({ id: 'design.fontes|' + k, nome: k === n ? k : `${k} (${n})` })) },
   efeitosTemaDoc: { nome: 'Efeitos', ic: 'n:efeitosTema', dica: 'Efeitos|O jeito das formas que usam o efeito do tema: sombra, brilho, reflexo (como o Design › Efeitos do Word).', /* v0.6.169 (0.8.1a) */
     itens: ['Office', 'Office 2007 - 2010', 'Sutil Sólido', 'Sombra Superior', 'Brilho na Borda', 'Reflexo', 'Sombra Extrema', 'Interno'].map((t) => ({ id: 'design.efeitos|' + t, nome: t })) },
+  /* v0.6.170 (0.8.1b): Exibir › Janela › Alternar Janelas, a aba Leitura Avançada e Arquivo › Gerenciar Documento */
+  alternarJanelasDoc: { nome: 'Alternar Janelas', ic: 'n:alternarJanelas', valor: 'valor.janelaAtual', dica: 'Alternar Janelas|As janelas abertas do Vértice; a escolhida vem para a frente.',
+    itens: () => rotulosJanelas().map((j) => ({ id: 'exibir.alternarJanelas|' + j.id, v: j.id, nome: j.nome })) },
+  larguraColunaIA: { nome: 'Largura da Coluna', ic: 'n:larguraColuna', valor: 'valor.larguraLeitura', dica: 'Largura da Coluna|A largura do texto enquanto lê.',
+    itens: Object.entries(LARGURAS).map(([k, [n]]) => ({ id: 'leitura.largura|' + k, v: k, nome: n })) },
+  corPaginaIA: { nome: 'Cor da Página', ic: 'n:corPagina', valor: 'valor.corLeitura', dica: 'Cor da Página|O fundo enquanto lê (Sépia e Inverter mudam também a letra).',
+    itens: CORES_LEITURA.map(([k, n, c]) => ({ id: 'leitura.cor|' + k, v: k, nome: n, ...(c ? { cor: c } : {}) })) },
+  focoLinhaIA: { nome: 'Foco de Linha', ic: 'n:focoLinha', valor: 'valor.focoLeitura', dica: 'Foco de Linha|Só 1, 3 ou 5 linhas claras; as setas mudam a linha.',
+    itens: FOCOS.map(([n, nome]) => ({ id: 'leitura.foco|' + n, v: String(n), nome })) },
+  gerenciarDoc: { nome: 'Gerenciar Documento', ic: 'n:gerenciarDoc', dica: 'Gerenciar Documento|Recuperar Documentos Não Salvos: como cada documento estava ao abrir, guardado 4 dias neste aparelho.',
+    itens: [{ id: 'arquivo.recuperarNaoSalvos', nome: 'Recuperar Documentos Não Salvos', ic: 'n:recuperarDoc' }] },
   espacamentoParDoc: { nome: 'Espaçamento entre Parágrafos', ic: 'n:espacoPar', dica: 'Espaçamento entre Parágrafos|O espaço entre os parágrafos e entre as linhas do documento todo.', itens: [['nenhum', 'Nenhum espaçamento entre parágrafos'], ['compacto', 'Compacto'], ['apertado', 'Apertado'], ['aberto', 'Aberto'], ['relaxado', 'Relaxado'], ['duplo', 'Duplo'], ['padrao', 'Padrão do Word']].map(([k, n]) => ({ id: 'design.espacamento|' + k, nome: n })) },
   corPaginaDoc: { nome: 'Cor da Página', ic: 'n:corPagina', dica: 'Cor da Página|O fundo das folhas na tela (como no Word, não sai na impressão).', itens: [...[['FFFFFF', 'Branco'], ['FFF2CC', 'Amarelo claro'], ['DEEAF6', 'Azul claro'], ['E2EFD9', 'Verde claro'], ['FBE4D5', 'Laranja claro'], ['EDEDED', 'Cinza claro'], ['F2E6D9', 'Pergaminho']].map(([c, n]) => ({ id: 'design.corPagina|' + c, nome: n, cor: '#' + c })), '-', { id: 'design.corPagina|', nome: 'Sem Cor' }] },
   bordasParDoc: { nome: 'Bordas', ic: 'n:bordaInfPar', direto: 'paragrafo.borda', seta: 'Escolher a borda', dica: 'Bordas|Linhas em volta do parágrafo escolhido; na setinha, os lados, a Linha Horizontal e a janela Bordas e Sombreamento.', /* v0.6.155 (0.7.7b) */
