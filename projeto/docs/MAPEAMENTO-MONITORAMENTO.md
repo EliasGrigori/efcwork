@@ -1,4 +1,4 @@
-# Mapeamento completo do Monitoramento (v0.7.31, 08/12/2026)
+# Mapeamento completo do Monitoramento (v0.7.32, 08/12/2026)
 
 Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este arquivo e escrever no fim, em "O que segue e o que não segue", o que mudou.
 
@@ -23,7 +23,7 @@ Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este a
 
 | Tela | Onde abre | O que tem | Celular / PC |
 |---|---|---|---|
-| **Mapa** (`mapa`) | barra de baixo | satélite, talhões coloridos pela situação, pivôs, filtro de cima (janela que se abre) com **Pintar por** (v0.7.31: Situação da praga, Dias sem visita, Variedade, Estádio; a legenda troca e, nas camadas novas, aparece o cartão embaixo à esquerda; a escolha fica no aparelho), cultura, indicador (só na Situação), botão Atividades, legenda. Barra de botões (v0.7.29): medir, halos, ver todos os talhões, onde estou; no PC também girar. Norte fora da barra, só com o mapa girado | mapa ocupa a tela; no PC os detalhes abrem numa janela na direita (380 px) |
+| **Mapa** (`mapa`) | barra de baixo | satélite, talhões coloridos pela situação, pivôs, filtro de cima (janela que se abre) com **Pintar por** (v0.7.31: Situação da praga, Dias sem visita, Variedade, Estádio; a legenda troca e, nas camadas novas, aparece o cartão embaixo à esquerda; a escolha fica no aparelho), cultura, indicador (só na Situação), botão Atividades, legenda e, na Situação, "Cor mostra visitas de até" com a roleta deitada (v0.7.32: arrastar e soltar, tocar ou setas; vale o do meio). Barra de botões (v0.7.29): medir, halos, ver todos os talhões, onde estou; no PC também girar. Norte fora da barra, só com o mapa girado | mapa ocupa a tela; no PC os detalhes abrem numa janela na direita (380 px) |
 | **Pivô** (`pivo`) | tocar num pivô | as partes do pivô, situação de cada uma | |
 | **Área / talhão** (`area`) | tocar num talhão | mapa da área com os pontos da visita, mapa de calor por indicador, faixa dos dias (visitas anteriores), camadas (pessoas, caminhamentos). **Resumo** (ícone de informação): no topo o cartão **Evolução** (v0.7.30) com o indicador escolhido nas últimas 8 visitas, faixas de situação, nível de controle, aplicações (traço A) e chuva (barras), a lista das aplicações e os botões Aplicação e Chuva; embaixo o cartão do monitoramento e os indicadores em Réguas ou Tabela; "depois da aplicação de dd/mm" no subtítulo | |
 | **Monitorar** (`mon`) | botão do meio ou a área | GPS (dentro/fora da área), tempo, pontos marcados, Ponto: contar cada indicador (Nada encontrado, Não olhei), fotos, guardar e continuar depois (almoço), salvar visita | celular é o principal |
@@ -85,9 +85,10 @@ app.js (eventos e início) · camadas.js (pintar o mapa por) · evolucao.js (gr�
 
 ## 10. Pendências e ideias aprovadas para depois
 
-- Publicar 0.7.25 a 0.7.29 (com a Cwork 0.6.94): pronto no clone, esperando o GitHub ligado nesta conta.
+- Publicadas em 08/12 (efcwork d837280): 0.7.25 a 0.7.31 com a Cwork 0.6.95. Falta colar as regras v0.6.95 no Firebase.
 - Feito na v0.7.30: 887, 891 e 895 (evolução, aplicações e chuva). Precisa do Cwork v0.6.95 e das regras v0.6.95 coladas no Firebase.
 - Feito na v0.7.31: 888 (camadas do mapa).
+- Feito na v0.7.32: 945 OPÇÃO 2 (roleta deitada no lugar do − +), a aprovar nos ITENS 946 a 948.
 - Ideias aprovadas (07/12) ainda por fazer: 890, 892, 894 (planilha e impressão da tabela, ligada ao Vértice), 893 (tarefas: aba de Atividades na Cwork por grupo, como monitoramento de pragas e coleta de solo).
 - Da Cwork: ITEM 801 (contador "3 coletas" da Água), arrastar coluna no título preso, t_v0686v (depende do Vértice), varredura versão 2 (Início, Inspeções, Rateios, Pessoas/Administração, Relatórios), assinatura e letra.
 
@@ -105,3 +106,8 @@ app.js (eventos e início) · camadas.js (pintar o mapa por) · evolucao.js (gr�
 
 - **Segue:** tudo da v0.7.30; "Pintar por" no filtro do mapa geral com as quatro camadas, a legenda dentro do filtro e o cartão embaixo nas camadas novas; discos e círculos na cor da camada.
 - **Não segue:** com outra camada que não a Situação, o Indicador sai do filtro (volta na Situação).
+
+## O que segue e o que não segue (v0.7.32)
+
+- **Segue:** tudo da v0.7.31; os mesmos valores de dias (sem limite, 3, 5, 7, 10, 14, 21, 30, 45, 60), gravados do mesmo jeito (limiteDias na configuração); a roleta deitada embaixo de "Cor mostra visitas de até".
+- **Não segue:** o − Sem limite + (botões − e + e o número entre eles) nesse lugar. O − + de outras telas (por exemplo, nas pragas) continua.

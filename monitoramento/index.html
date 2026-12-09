@@ -1527,6 +1527,19 @@ input:disabled+.tb-cx{opacity:.45}
 .cam-leg.on{opacity:1;transform:none}
 .cam-leg b{font-size:12.5px;font-weight:600;margin-bottom:2px}
 @media(prefers-reduced-motion:reduce){.cam-leg{transition:none}}
+/* v0.7.32 · ITEM 945 OPÇÃO 2 · roleta deitada no "Cor mostra visitas de até" (no lugar do − +) */
+.rol-lin{display:flex;flex-direction:column;gap:6px;margin-top:4px}.rol-lin>span{font-size:15px}
+.rol{position:relative;height:48px;border:1px solid var(--rv-bd,var(--abd));border-radius:var(--r);background:var(--ab0);box-shadow:inset 0 2px 6px rgba(60,42,8,.12);overflow:hidden}
+.rol-l{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.rol-l::-webkit-scrollbar{display:none}
+.rol-pad{flex:none;width:calc(50% - 48px)}
+.rol-i{all:unset;box-sizing:border-box;flex:none;width:96px;height:100%;display:flex;align-items:center;justify-content:center;font:600 16px var(--f);color:var(--atx);font-variant-numeric:tabular-nums;white-space:nowrap;scroll-snap-align:center;cursor:pointer}
+/* o texto encolhe e clareia, o botão não (o toque continua com 96 x 48 px) */
+.rol-i>span{opacity:.5;transform:scale(.92);transition:opacity 150ms ease-out,transform 150ms ease-out}
+.rol-i.on>span{opacity:1;transform:none}
+.rol-i:focus-visible{outline:2px solid var(--aa);outline-offset:-6px;border-radius:var(--rs)}
+.rol-m{position:absolute;pointer-events:none;top:4px;bottom:4px;left:calc(50% - 48px);width:96px;border:1.5px solid color-mix(in srgb,var(--aa) 70%,transparent);background:color-mix(in srgb,var(--aa) 10%,transparent);border-radius:var(--rs)}
+@media (prefers-reduced-motion:reduce){.rol-i>span{transition:none}}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1568,7 +1581,7 @@ input:disabled+.tb-cx{opacity:.45}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.31';
+const VERSAO = '0.7.32';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -4303,13 +4316,14 @@ function filtroGeral() {
   $('#f-ind').innerHTML = ddHTML('indG', 'Indicador', itensGerais(), S.indG);
   $('#f-atr').classList.toggle('on', S.atr); $('#f-enc').classList.toggle('on', S.enc); $('#f-fz').classList.toggle('on', S.fz);
   const L = i ? Sev.limitesDe(i.ind, 'padrao') : null, li = (c, t) => '<div style="display:flex;gap:8px;align-items:center"><i class="sw ' + c + '"></i>' + t + '</div>';
-  const legAntes = $('#f-leg').innerHTML;
+  const legAntes = $('#f-leg').innerHTML, rolVelha = $('#f-leg .rol'), rolFoco = !!rolVelha && rolVelha.contains(document.activeElement); /* v0.7.32: a roleta fica, com o foco */
   if (camNovo()) { const lg = camLegenda(); $('#f-legt').textContent = lg.tit; $('#f-leg').innerHTML = lg.itens.map(x => camLi(x[1], x[0])).join(''); camCartao(); return; } /* v0.7.31: a legenda troca com a camada */
   $('#f-legt').textContent = 'Cores, pelo último monitoramento'; camCartao();
   $('#f-leg').innerHTML = (L ? li('E', 'Equilíbrio: abaixo de ' + fmtV(L.c, i.ind)) + li('C', 'Controle: de ' + fmtV(L.c, i.ind) + ' a menos de ' + fmtV(L.d, i.ind)) + li('D', 'Dano: ' + fmtV(L.d, i.ind) + ' ou mais') : li('E', 'Equilíbrio') + li('C', 'Controle') + li('D', 'Dano')) +
-    '<div style="display:flex;gap:8px;align-items:center"><i class="sw S"></i>Monitorado, sem situação</div><div style="display:flex;gap:8px;align-items:center"><i class="sw" style="background:var(--mX)"></i>' + (limDias() ? 'Sem visita, ou visita com mais de ' + limDias() + (limDias() === 1 ? ' dia' : ' dias') : 'Sem visita') + '</div>' + (S.enc ? '<div style="display:flex;gap:8px;align-items:center"><i class="sw F"></i>Encerrado</div>' : '') + '<div style="display:flex;align-items:center;gap:10px;margin-top:4px"><span style="flex:1;font-size:15px">Cor mostra visitas de até</span><div class="step" style="width:164px"><button data-act="ldias" data-d="-1" aria-label="Menos dias">−</button><b id="f-ld" style="font-size:15px">' + (limDias() ? limDias() + ' dias' : 'Sem limite') + '</b><button data-act="ldias" data-d="1" aria-label="Mais dias">+</button></div></div><div style="color:var(--atx3);font-size:12.5px">' + (L ? 'Cada área mostra o resultado da última visita (' + (Sev.tipoDe(i.ind) === 'media' ? 'média das plantas' : Sev.tipoDe(i.ind) === 'presenca' ? '% das plantas' : 'porcentagem') + ').' : 'Cada área mostra o pior resultado entre as pragas, na última visita.') + '</div>';
+    '<div style="display:flex;gap:8px;align-items:center"><i class="sw S"></i>Monitorado, sem situação</div><div style="display:flex;gap:8px;align-items:center"><i class="sw" style="background:var(--mX)"></i>' + (limDias() ? 'Sem visita, ou visita com mais de ' + limDias() + (limDias() === 1 ? ' dia' : ' dias') : 'Sem visita') + '</div>' + (S.enc ? '<div style="display:flex;gap:8px;align-items:center"><i class="sw F"></i>Encerrado</div>' : '') + '<div class="rol-lin"><span>Cor mostra visitas de até</span>' + rolHTML() + '</div><div style="color:var(--atx3);font-size:12.5px">' + (L ? 'Cada área mostra o resultado da última visita (' + (Sev.tipoDe(i.ind) === 'media' ? 'média das plantas' : Sev.tipoDe(i.ind) === 'presenca' ? '% das plantas' : 'porcentagem') + ').' : 'Cada área mostra o pior resultado entre as pragas, na última visita.') + '</div>';
   /* v0.6.5 · M60-07: só as linhas de cor que mudaram entram suave (revisor J: o botão tocado não pisca) */
   if (legAntes) { const d = document.createElement('div'); d.innerHTML = legAntes; const velhas = [...d.children].map(x => x.outerHTML); [...$('#f-leg').children].forEach((x, k) => { if (velhas[k] !== x.outerHTML && !x.querySelector('[data-act=ldias]')) entra(x); }); }
+  rolPoe(rolVelha, rolFoco);
 }
 function desenhaGeral() {
   const m = S.mapa; m.limpar(true); /* v0.6.5 · M60-07: troca suave (só quando já havia desenho) */
@@ -4569,6 +4583,48 @@ function camCartao() {
   if (!camNovo()) { if (el) el.classList.remove('on'); return; }
   const lg = camLegenda(); if (!el) { el = document.createElement('div'); el.id = 'cam-leg'; el.className = 'sobre leg cam-leg'; el.setAttribute('role', 'note'); m.appendChild(el); }
   el.innerHTML = '<b>' + esc(lg.tit) + '</b>' + lg.itens.map(x => camLi(x[1], x[0])).join(''); el.classList.add('on');
+}
+
+/* ===== roleta.js ===== */
+/* Monitoramento · roleta.js · v0.7.32 · ITEM 945 OPÇÃO 2 (Elias, 08/12): no "Cor mostra visitas de até", uma roleta deitada no lugar do − +.
+   Arrasta para o lado e o valor que parar no meio vale; tocar num valor também escolhe. Setas do teclado andam um passo.
+   Os valores são os mesmos de antes (PASSOS_DIAS, em telas1.js) e a escolha passa por mudaLimDias (grava igual ao − +). */
+const rolTxt = n => n ? n + ' dias' : 'Sem limite';
+const rolIdx = () => { const k = PASSOS_DIAS.indexOf(limDias()); return k < 0 ? 0 : k; };
+function rolHTML() {
+  const at = rolIdx();
+  return '<div class="rol" role="listbox" aria-label="Cor mostra visitas de até"><div class="rol-l"><i class="rol-pad"></i>' +
+    PASSOS_DIAS.map((n, i) => '<button class="rol-i' + (i === at ? ' on' : '') + '" role="option" aria-selected="' + (i === at) + '" data-act="ldias" data-i="' + i + '"><span>' + rolTxt(n) + '</span></button>').join('') +
+    '<i class="rol-pad"></i></div><i class="rol-m"></i></div>';
+}
+const rolSuave = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* põe o valor escolhido no meio (com "reduzir movimento", vai direto) */
+function rolCentra(r, suave) {
+  const l = r && r.querySelector('.rol-l'); if (!l || !l.clientWidth) return; const b = l.querySelectorAll('.rol-i')[rolIdx()]; if (!b) return;
+  const x = b.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; if (Math.abs(l.scrollLeft - x) < 1) return;
+  l.scrollTo({ left: x, behavior: suave && rolSuave() ? 'smooth' : 'auto' });
+}
+function rolAcende(r, at) { r.querySelectorAll('.rol-i').forEach((x, k) => x.classList.toggle('on', k === at)); }
+function rolMarca(r) { const at = rolIdx(); r.querySelectorAll('.rol-i').forEach((x, k) => { x.classList.toggle('on', k === at); x.setAttribute('aria-selected', k === at); }); }
+function rolPerto(l) { const c = l.scrollLeft + l.clientWidth / 2; let m = 0, d = 1e9; l.querySelectorAll('.rol-i').forEach((b, k) => { const e = Math.abs(b.offsetLeft + b.offsetWidth / 2 - c); if (e < d) { d = e; m = k; } }); return m; }
+function escolheDias(i) { mudaLimDias(i - rolIdx()); }
+function rolLiga(r) {
+  if (r._lig) return; r._lig = 1; const l = r.querySelector('.rol-l'); let t = 0;
+  /* quando a roleta para (150 ms sem rolar), vale o valor do meio */
+  /* com o dedo ainda na roleta não escolhe nada (mesmo parado): só depois de soltar */
+  const confere = () => { clearTimeout(t); t = setTimeout(() => { if (l._dedo || !l.clientWidth) return; const k = rolPerto(l); if (PASSOS_DIAS[k] !== limDias()) escolheDias(k); }, 150); };
+  /* enquanto gira, o valor que passa pelo meio acende (só a cor; vale ao parar); a última posição fica guardada para a roleta voltar dela */
+  let raf = 0; l.addEventListener('scroll', () => { if (!l.isConnected) return; l._sx = l.scrollLeft; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (l.clientWidth) rolAcende(r, rolPerto(l)); }); confere(); }, { passive: true });
+  l.addEventListener('touchstart', () => { l._dedo = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(ev => l.addEventListener(ev, () => { l._dedo = false; confere(); }, { passive: true }));
+  r.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); mudaLimDias(e.key === 'ArrowRight' ? 1 : -1); });
+  /* a gaveta do filtro abre depois de montada: quando a roleta ganha largura, centra sem movimento */
+  if (window.ResizeObserver) new ResizeObserver(() => rolCentra(r, false)).observe(l);
+}
+/* chamada por filtroGeral depois de remontar a legenda: a roleta que já estava na tela fica (não pisca nem perde a posição) */
+function rolPoe(velha, foco) {
+  const nova = $('#f-leg .rol'); if (!nova) return;
+  if (velha) { nova.replaceWith(velha); const l = velha.querySelector('.rol-l'); if (l._sx != null) l.scrollLeft = l._sx; /* tirar e pôr de volta zera a rolagem: volta de onde estava, sem pulo */ rolMarca(velha); rolCentra(velha, true); if (foco) { const b = velha.querySelector('.rol-i.on'); if (b) b.focus({ preventScroll: true }); } } else { rolLiga(nova); rolCentra(nova, false); }
 }
 
 /* ===== evolucao.js ===== */
@@ -8960,7 +9016,7 @@ document.addEventListener('click', e => {
   if (a === 'tema') { S.tema = S.tema === 'claro' ? 'escuro' : 'claro'; document.documentElement.dataset.t = S.tema; try { localStorage.setItem('monitoramento-tema', S.tema); } catch (e) {} $$('[data-act=tema]').forEach(b => { b.innerHTML = ico(S.tema === 'claro' ? 'lua' : 'sol'); }); return; }
   if ((a === 'mon' || a === 'monit' || a === 'retomaAb') && SO_PC()) { toast('A visita é feita no celular, dentro da área'); return; }
   if (a === 'mon') { abrirEscolher(); return; }
-  if (a === 'ldias') { mudaLimDias(+t.dataset.d); return; }
+  if (a === 'ldias') { if (t.dataset.i != null) escolheDias(+t.dataset.i); else mudaLimDias(+t.dataset.d); return; } /* v0.7.32: roleta */
   if (a === 'euVai') { euVai(); return; }
   if (a === 'cantoEu') { cantoEu(); return; }
   if (a === 'sw') { const id = t.dataset.id; if (id === 'atr') { S.atr = !S.atr; t.classList.toggle('on', S.atr); refGeral(); } else if (id === 'enc') { S.enc = !S.enc; t.classList.toggle('on', S.enc); refGeral(); } else if (id === 'fz') { S.fz = !S.fz; t.classList.toggle('on', S.fz); refGeral(); } else { S.o[id] = S.o[id] ? 0 : 1; if (id === 'cam') S.camManual = true; t.classList.toggle('on', !!S.o[id]); desenhaArea(); } return; }
