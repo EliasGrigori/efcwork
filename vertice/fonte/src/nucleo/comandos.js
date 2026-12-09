@@ -24,6 +24,7 @@ const V6141 = 'v0.6.141'; /* 0.7.4b: Restringir Edição e Proteger Documento */
 const V6144 = 'v0.6.144'; /* 0.7.5a: Revisão › Comentários */
 const V6145 = 'v0.6.145'; /* 0.7.5b: Revisão › Controlar Alterações */
 const V6156 = 'v0.6.156'; /* 0.7.7c: Estilos e aba Design */
+const V6161 = 'v0.6.161'; /* 0.7.8c: Dividir, Lado a Lado, Ler em Voz Alta, Acessibilidade, Inspecionar, Compatibilidade, Alt+arrastar */
 const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
 const V6159 = 'v0.6.159'; /* 0.7.8a: Exibir (modos, Leitura, Foco, Várias Páginas, Lado a Lado, Régua, Linhas de Grade, Navegação) */
 const V6158 = 'v0.6.158'; /* 0.7.7e: Efeitos Artísticos, Gradiente e Efeitos de Forma */
@@ -633,6 +634,14 @@ export const COMANDOS = [
   C('editar.localizacaoAvancada', 'Localização Avançada', 'n:localizarMais', { sin: ['procurar com opções', 'localizar com formato', 'curinga', 'caracteres especiais', 'localizar e substituir'], chega: V6160, mods: ['docx'] }),
   C('editar.irPara', 'Ir para', 'n:irPara', { sin: ['ir para página', 'ir para linha', 'ir para indicador', 'ir para tabela', 'f5'], chega: V6160, mods: ['docx'] }),
   C('editar.selecionarSemelhante', 'Selecionar Texto com Formatação Semelhante', 'n:selSemelhante', { sin: ['selecionar parecido', 'selecionar mesmo formato', 'formatação semelhante'], chega: V6160, mods: ['docx'] }),
+  C('exibir.dividir', 'Dividir', 'n:dividir', { sin: ['dividir a tela', 'duas partes', 'split', 'remover divisão'], chega: V6161, mods: ['docx'] }),
+  C('exibir.verLadoALado', 'Exibir Lado a Lado', 'n:verLadoALado', { sin: ['comparar lado a lado', 'dois documentos', 'outro documento ao lado'], chega: V6161, mods: ['docx'] }),
+  C('exibir.rolagemSincronizada', 'Rolagem Sincronizada', 'n:rolagemSinc', { sin: ['rolar junto', 'rolar os dois'], chega: V6161, mods: ['docx'] }),
+  C('exibir.redefinirPosicao', 'Redefinir Posição da Janela', 'n:redefinirJanela', { sin: ['metades iguais', 'mesmo tamanho'], chega: V6161, mods: ['docx'] }),
+  C('revisao.lerVoz', 'Ler em Voz Alta', 'n:lerVoz', { sin: ['ler alto', 'falar o texto', 'voz', 'leitura em voz alta', 'narrar'], chega: V6161, mods: ['docx'] }),
+  C('revisao.acessibilidade', 'Verificar Acessibilidade', 'n:acessibilidade', { sin: ['acessibilidade', 'leitor de tela', 'texto alternativo ausente', 'contraste'], chega: V6161, mods: ['docx'] }),
+  C('arquivo.inspecionar', 'Inspecionar Documento', 'n:inspecionar', { sin: ['inspetor de documento', 'informações pessoais', 'remover metadados', 'dados ocultos'], chega: V6161, mods: ['docx'] }),
+  C('arquivo.compatibilidade', 'Verificar Compatibilidade', 'n:compatibilidade', { sin: ['verificador de compatibilidade', 'word antigo', 'versões anteriores'], chega: V6161, mods: ['docx'] }),
   C('editar.altX', 'Alternar Código Unicode (Alt+X)', 'n:unicode', { sin: ['alt x', 'código do caractere', 'unicode'], chega: V6160, mods: ['docx'] }),
   C('editar.estender', 'Estender Seleção (F8)', 'n:estender', { sin: ['f8', 'modo de extensão', 'aumentar seleção'], chega: V6160, mods: ['docx'] }),
   C('editar.encolher', 'Reduzir Seleção (Shift+F8)', 'n:estender', { sin: ['shift f8', 'diminuir seleção'], chega: V6160, mods: ['docx'] }),

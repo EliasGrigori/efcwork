@@ -295,3 +295,17 @@ export function lerPagina(sectPrXml) {
     numLinha: (() => { const l = filho(s, 'lnNumType'); return l ? { contar: Number(l.a.countBy || 1), inicio: Number(l.a.start || 0) + 1, distancia: l.a.distance ? Number(l.a.distance) / 20 : 18, modo: l.a.restart === 'continuous' ? 'continuo' : l.a.restart === 'newSection' ? 'secao' : 'pagina' } : null; })(), /* v0.6.157: Números de Linha */
   };
 }
+
+/** v0.6.161 (V160-07): Enter no fim de um parágrafo com estilo que tem "estilo do parágrafo seguinte" (Título: Normal), como no Word */
+export function pPrDoProximo(pPr, estilosXml) {
+  const id = (/<w:pStyle w:val="([^"]+)"\/>/.exec(pPr || '') || [])[1];
+  if (!id || !estilosXml) return pPr;
+  const m = new RegExp(`<w:style\\b[^>]*w:styleId="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>([\\s\\S]*?)</w:style>`).exec(estilosXml);
+  const prox = m && (/<w:next w:val="([^"]+)"\/>/.exec(m[1]) || [])[1];
+  if (!prox || prox === id) return pPr;
+  const padrao = (/<w:style\b[^>]*w:type="paragraph"[^>]*w:default="1"[^>]*w:styleId="([^"]+)"|<w:style\b[^>]*w:styleId="([^"]+)"[^>]*w:type="paragraph"[^>]*w:default="1"/.exec(estilosXml) || []).slice(1).find(Boolean);
+  const sem = pPr.replace(/<w:pStyle w:val="[^"]+"\/>/, '').replace(/<w:outlineLvl w:val="\d"\/>/, '');
+  if (prox === padrao) return sem === '<w:pPr></w:pPr>' ? '' : sem;
+  return sem.startsWith('<w:pPr>') ? sem.replace('<w:pPr>', `<w:pPr><w:pStyle w:val="${prox}"/>`) : `<w:pPr><w:pStyle w:val="${prox}"/></w:pPr>`;
+}
+

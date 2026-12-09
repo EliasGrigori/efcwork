@@ -4,7 +4,7 @@
 export const ABA_ARQUIVO_DOC = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
     { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['col', ['arquivo.novoModelo', 'arquivo.salvarModelo', 'arquivo.modelosPessoais']], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes']], ['g', 'arquivo.fechar']] }, /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
-    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.historicoVersoes']] }, /* v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
+    { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['g', 'arquivo.historicoVersoes'], ['gm', 'problemasDoc']] }, /* v0.6.161: Verificar se Há Problemas */ /* v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] }, /* v0.6.149: Campos do Cwork também no Word */
   ],
@@ -70,6 +70,7 @@ export const ABA_REFERENCIAS_DOC = {
 export const ABA_REVISAO_DOC = {
   id: 'revisao', nome: 'Revisão', grupos: [
     { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia e Gramática'], ['col', ['revisao.sinonimos', 'revisao.contarPalavras']]] }, /* v0.6.146 (0.7.5c) */
+    { nome: 'Fala', itens: [['g', 'revisao.lerVoz']] }, { nome: 'Acessibilidade', itens: [['gm', 'acessibilidadeDoc']] }, /* v0.6.161 (0.7.8c) */
     { nome: 'Idioma', itens: [['gm', 'idiomaDoc']] },
     { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['gm', 'excluirComDoc'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.mostrarComentarios']] },
     { nome: 'Controle', itens: [['g', 'revisao.controlar'], ['pilha', [[['cx', 'exibirRevDoc']]]], ['col', [['menu', 'mostrarMarcacaoDoc'], ['r', 'revisao.painel', 'Painel de Revisão']]]], janela: 'revisao.opcoes' }, /* v0.6.145 (0.7.5b) */
@@ -103,7 +104,7 @@ export const ABA_FORMATO_IMAGEM_DOC = {
 export const ABA_FORMATO_FORMA_DOC = {
   id: 'formatoForma', nome: 'Formato da Forma', contextual: true, grupos: [
     { nome: 'Inserir Formas', itens: [['gm', 'formasDoc'], ['col', [['menu', 'alterarFormaDoc'], ['menu', 'caixaTextoDoc'], 'formaDoc.editarTexto']]] },
-    { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'espessuraFormaDoc']]], ['col', [['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc'], 'formaDoc.painel']], ['gm', 'efeitosFormaDoc']], janela: 'formaDoc.painel' }, /* v0.6.158: Efeitos de Forma */
+    { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'efeitosFormaDoc']]], ['col', [['menu', 'espessuraFormaDoc'], ['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc']]]], janela: 'formaDoc.painel' }, /* v0.6.161 (V158-05): Efeitos de Forma embaixo de Contorno, como no Word; Formatar Forma na setinha do grupo e no fim do Preenchimento */
     { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]], ['col', ['formaDoc.criarVinculo', 'formaDoc.quebrarVinculo']]] }, /* v0.6.157: Criar Vínculo, como no Word */
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */

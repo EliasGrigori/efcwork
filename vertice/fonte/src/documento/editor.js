@@ -11,7 +11,7 @@ import { history, undo, redo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
-import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
+import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
 import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -341,7 +341,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   };
 
   /* Enter: o parágrafo novo herda o formato, mas não o XML original nem a identidade do Word */
-  const novoParagrafo = splitBlockAs((n) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>' } }));
+  const novoParagrafo = splitBlockAs((n, fim) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>', ...(fim ? { pPr: pPrDoProximo(n.attrs.pPr, parte('word/styles.xml')) } : {}) } })); /* v0.6.161: no fim do Título, o seguinte é Normal */
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
     view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, largura: () => largura, autor, guardarNome, geometria, paginaDoBloco(i) { for (let k = 0; k < ultimoResultado.folhas.length; k++) if (ultimoResultado.folhas[k].some((p) => p.bloco === i)) return folhaInfo(k).texto; return '1'; }, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, refazer() { cacheMedidas.clear(); ctx.view.dispatch(ctx.view.state.tr.setMeta(chave, true)); }, /* v0.6.144: trocar partes sem refazer os estilos (comentários); v0.6.145: medir de novo (o modo da revisão mudou) */

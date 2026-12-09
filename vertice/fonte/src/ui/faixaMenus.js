@@ -152,6 +152,10 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
   /* v0.6.160 (0.7.8b): Localizar (Localizar, Localização Avançada, Ir para), os níveis da Estrutura de Tópicos */
+  acessibilidadeDoc: { nome: 'Verificar Acessibilidade', curto: 'Acessibilidade', ic: 'n:acessibilidade', direto: 'revisao.acessibilidade', seta: 'Mais opções de Acessibilidade', dica: 'Verificar Acessibilidade|Procura o que atrapalha quem usa leitor de tela; na setinha, o Texto Alternativo.',
+    itens: ['revisao.acessibilidade', 'imagemDoc.textoAlt'] }, /* v0.6.161 (0.7.8c) */
+  problemasDoc: { nome: 'Verificar se Há Problemas', curto: 'Problemas', ic: 'n:inspecionar', dica: 'Verificar se Há Problemas|Antes de mandar o arquivo: inspecionar o que vai escondido, a acessibilidade e a compatibilidade com o Word antigo.',
+    itens: ['arquivo.inspecionar', 'revisao.acessibilidade', 'arquivo.compatibilidade'] },
   localizarDoc: { nome: 'Localizar', ic: 'localizar', direto: 'editar.localizar', seta: 'Mais opções de Localizar', dica: 'Localizar|Procura um texto; na setinha, a Localização Avançada (com opções, formato e caracteres especiais) e o Ir para.',
     itens: ['editar.localizar', 'editar.localizacaoAvancada', 'editar.irPara'] },
   nivelTopicosDoc: { nome: 'Nível do Tópico', curto: 'Nível', ic: 'n:nivelTopico', valor: 'valor.nivelTopico', dica: 'Nível do Tópico|Título 1 a 9 ou Corpo de Texto, para o parágrafo do cursor.',

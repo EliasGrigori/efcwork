@@ -4,6 +4,14 @@
 export const DESCRICAO = {
   'revisao.editor': 'Sugestões de escrita: espaço a mais, palavra repetida, pontuação, maiúscula no começo da frase e frase longa.',
   'revisao.sinonimos': 'Mostra os sinônimos da palavra do cursor; clicar num deles troca a palavra.',
+  'exibir.dividir': 'Divide a tela em duas partes do mesmo documento: veja (e edite) dois lugares ao mesmo tempo. Dois cliques na barra tiram a divisão.',
+  'exibir.verLadoALado': 'Mostra outro documento (do Vértice, uma versão deste ou um .docx) ao lado deste, para comparar.',
+  'exibir.rolagemSincronizada': 'Com o Lado a Lado ligado, os dois documentos rolam juntos.',
+  'exibir.redefinirPosicao': 'Deixa as duas partes do Lado a Lado (ou do Dividir) do mesmo tamanho.',
+  'revisao.lerVoz': 'Lê o texto em voz alta a partir do cursor, pintando a palavra lida (Ctrl+Alt+Espaço).',
+  'revisao.acessibilidade': 'Procura o que atrapalha quem usa leitor de tela ou enxerga pouco: imagem sem descrição, tabela sem cabeçalho, contraste baixo e outros.',
+  'arquivo.inspecionar': 'Procura e remove o que fica escondido no arquivo: comentários, alterações, versões, propriedades pessoais, texto oculto.',
+  'arquivo.compatibilidade': 'Mostra o que o Word 97-2003, 2007 e 2010 não mostram deste documento.',
   'exibir.topicos': 'O documento como uma lista de Títulos e texto, com níveis: promova, rebaixe, mova e recolha partes inteiras.',
   'topicos.titulo1': 'Faz do parágrafo um Título 1 (Alt+Shift+Seta Esquerda promove um nível).',
   'topicos.promover': 'Sobe um nível: Título 3 vira Título 2 (Alt+Shift+Seta Esquerda).',
@@ -555,7 +563,7 @@ export const ATALHOS = {
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
   },
   /* v0.6.105: atalhos do Word em português (página "Atalhos de teclado do Word" do suporte da Microsoft, 02/12/2026) */
-  docx: {
+  docx: { 'revisao.lerVoz': 'Ctrl+Alt+Espaço',
     ...COMUNS,
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'arquivo.salvar': 'Ctrl+B',
     'formatar.esquerda': 'Ctrl+Q', 'formatar.centro': 'Ctrl+E', 'formatar.direita': 'Ctrl+G', 'formatar.justificar': 'Ctrl+J',

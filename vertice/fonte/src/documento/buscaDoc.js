@@ -55,7 +55,7 @@ export const buscaPlugin = new Plugin({
   props: {
     decorations(st) {
       const s = chaveBusca.getState(st), decos = [];
-      if (s.achados.length && (s.q || s.fixos)) for (let i = 0; i < s.achados.length; i++) { const a = s.achados[i]; decos.push(Decoration.inline(a.de, a.ate, { class: s.estilo === 'selecao' ? 'dc-sel-sem' : i === s.atual ? 'dc-achado dc-achado-atual' : 'dc-achado' })); }
+      if (s.achados.length && (s.q || s.fixos)) for (let i = 0; i < s.achados.length; i++) { const a = s.achados[i]; decos.push(Decoration.inline(a.de, a.ate, { class: s.estilo === 'selecao' ? 'dc-sel-sem' : s.estilo === 'voz' ? (i === 0 ? 'dc-voz-par' : 'dc-voz') : i === s.atual ? 'dc-achado dc-achado-atual' : 'dc-achado' })); }
       if (s.topicos) decos.push(...decosTopicos(st.doc, s.topicos));
       return decos.length ? DecorationSet.create(st.doc, decos) : null;
     },

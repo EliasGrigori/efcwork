@@ -2,6 +2,10 @@
    Os da v0.2.0 vieram iguais; os do quadro entram na v0.3.0. */
 
 export const ICONES = {
+  "vozTocar": "<path d=\"M8 5.5v13l10-6.5z\"/>", /* v0.6.161: barra do Ler em Voz Alta */
+  "vozPausar": "<path d=\"M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z\"/>", /* v0.6.161: barra do Ler em Voz Alta */
+  "vozAnterior": "<path d=\"M6.5 5.5v13\"/><path d=\"M18 5.5v13L9 12z\"/>", /* v0.6.161: barra do Ler em Voz Alta */
+  "vozProximo": "<path d=\"M17.5 5.5v13\"/><path d=\"M6 5.5v13L15 12z\"/>", /* v0.6.161: barra do Ler em Voz Alta */
   "ordAsc": "<path d=\"M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h6M14 12h4.5M14 18h3\"/>",
   "ordDesc": "<path d=\"M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h3M14 12h4.5M14 18h6\"/>",
   "ordPad": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>",
