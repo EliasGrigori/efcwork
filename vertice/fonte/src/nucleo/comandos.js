@@ -28,6 +28,7 @@ const V6162 = 'v0.6.162'; /* 0.7.9a: Mala Direta (destinatários, campos, bloco 
 const V6163 = 'v0.6.163'; /* 0.7.9b: Regras, Visualizar Resultados, Concluir e Mesclar */
 const V6164 = 'v0.6.164'; /* 0.7.9c: Envelopes e Etiquetas (Pimaco e Personalizada) */
 const V6165 = 'v0.6.165'; /* 0.8.0a: Equação com botões e símbolos */
+const V6166 = 'v0.6.166'; /* 0.8.0b: Equação por LaTeX e Unicode, Converter, Texto Normal e número */
 const V6161 = 'v0.6.161'; /* 0.7.8c: Dividir, Lado a Lado, Ler em Voz Alta, Acessibilidade, Inspecionar, Compatibilidade, Alt+arrastar */
 const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
 const V6159 = 'v0.6.159'; /* 0.7.8a: Exibir (modos, Leitura, Foco, Várias Páginas, Lado a Lado, Régua, Linhas de Grade, Navegação) */
@@ -668,6 +669,11 @@ export const COMANDOS = [
   C('equacao.justificar', 'Justificação', 'n:justificarEq', { sin: ['alinhar equação', 'centralizar equação', 'centralizado como grupo'], chega: V6165, mods: ['docx'] }),
   C('equacao.comandos', 'Comandos de Estrutura', 'n:comandosEq', { sin: ['inserir argumento', 'ocultar grau', 'inserir linha na matriz', 'tipo de fração', 'remover estrutura'], chega: V6165, mods: ['docx'] }),
   C('equacao.acao', 'Comando de Estrutura', 'n:comandosEq', { chega: V6165, mods: ['docx'] }),
+  C('equacao.unicode', 'Unicode', 'n:unicodeEq', { sin: ['formato linear', 'unicodemath', 'digitar a/b', 'x^2'], chega: V6166, mods: ['docx'] }),
+  C('equacao.latex', 'LaTeX', 'n:latexEq', { sin: ['latex', 'frac', 'tex', 'digitar em latex'], chega: V6166, mods: ['docx'] }),
+  C('equacao.converter', 'Converter', 'n:converterEq', { sin: ['profissional', 'linear', 'converter equação', 'montar equação'], chega: V6166, mods: ['docx'] }),
+  C('equacao.textoNormal', 'Texto Normal', 'n:textoNormalEq', { sin: ['texto comum na equação', 'palavra na equação', 'abc'], chega: V6166, mods: ['docx'] }),
+  C('equacao.numero', 'Número da Equação', 'n:numeroEq', { sin: ['numerar equação', 'número à direita', 'equação (1)', 'jogo da velha'], chega: V6166, mods: ['docx'] }),
   C('exibir.dividir', 'Dividir', 'n:dividir', { sin: ['dividir a tela', 'duas partes', 'split', 'remover divisão'], chega: V6161, mods: ['docx'] }),
   C('exibir.verLadoALado', 'Exibir Lado a Lado', 'n:verLadoALado', { sin: ['comparar lado a lado', 'dois documentos', 'outro documento ao lado'], chega: V6161, mods: ['docx'] }),
   C('exibir.rolagemSincronizada', 'Rolagem Sincronizada', 'n:rolagemSinc', { sin: ['rolar junto', 'rolar os dois'], chega: V6161, mods: ['docx'] }),

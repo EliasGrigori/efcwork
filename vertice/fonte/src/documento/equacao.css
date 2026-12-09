@@ -35,3 +35,5 @@
 .dc-menu-eq button:hover, .dc-menu-eq button:focus-visible { background: var(--surface-2, rgba(0,0,0,.05)); outline: none; }
 .dc-menu-eq .dc-menu-eq-cab { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2, var(--text)); border-top: 1px solid var(--border-light); margin-top: 4px; }
 .dc-menu-eq .dc-menu-eq-marca { width: 14px; color: var(--accent, #2e6e3c); }
+/* a aba Equação cabe em 1366 px com os nomes: botões grandes um pouco mais estreitos (a setinha desce para baixo do nome, como no Word) */
+.ribbon[data-aba="equacao"] .rbb { min-width: 44px; max-width: 60px; padding-inline: 2px; }

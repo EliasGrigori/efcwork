@@ -110,3 +110,48 @@ test('v0.6.165: as galerias: 13 prontas (9 do Word e 4 de qualidade), as 11 estr
   const bh = M.gravarEquacao({ para: false, maths: [{ abre: '<m:oMath>', row: modeloPorId('quadratica') }] });
   assert.ok(bh.includes('<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr>') && bh.includes('<m:t>−b±</m:t>'));
 });
+
+/* ---------- v0.6.166 (0.8.0b): o formato linear (Unicode do Word e LaTeX) ---------- */
+import { montar, linear, temMontagem } from '../../src/documento/equacaoLinear.js';
+const curto = (row) => M.gravarLinha(row).replace(/<m:r>(?:<m:rPr>.*?<\/m:rPr>)?<w:rPr>.*?<\/w:rPr><m:t(?: xml:space="preserve")?>(.*?)<\/m:t><\/m:r>/g, '[$1]').replace(/<m:(\w+)Pr>.*?<\/m:\1Pr>/g, '');
+test('v0.6.166: Unicode do Word monta fração, índices, raiz, somatório, função, matriz, acento e \\palavras', () => {
+  const casos = {
+    'a/b': '<m:f><m:num>[a]</m:num><m:den>[b]</m:den></m:f>',
+    '(a+b)/c': '<m:f><m:num>[a+b]</m:num><m:den>[c]</m:den></m:f>',
+    'x_i^2': '<m:sSubSup><m:e>[x]</m:e><m:sub>[i]</m:sub><m:sup>[2]</m:sup></m:sSubSup>',
+    'mc^2': '[m]<m:sSup><m:e>[c]</m:e><m:sup>[2]</m:sup></m:sSup>',
+    '10^3': '<m:sSup><m:e>[10]</m:e><m:sup>[3]</m:sup></m:sSup>',
+    '√(3&x)': '<m:rad><m:deg>[3]</m:deg><m:e>[x]</m:e></m:rad>',
+    '∑_(i=1)^n▒x_i': '<m:nary><m:sub>[i=1]</m:sub><m:sup>[n]</m:sup><m:e><m:sSub><m:e>[x]</m:e><m:sub>[i]</m:sub></m:sSub></m:e></m:nary>',
+    'sin x': '<m:func><m:fName>[sin]</m:fName><m:e>[x]</m:e></m:func>',
+    '■(1&0@0&1)': '<m:m><m:mr><m:e>[1]</m:e><m:e>[0]</m:e></m:mr><m:mr><m:e>[0]</m:e><m:e>[1]</m:e></m:mr></m:m>',
+    '\\alpha+\\beta': '[α+β]',
+    'x\\bar': '<m:acc><m:e>[x]</m:e></m:acc>',
+    '(a)': '<m:d><m:e>[a]</m:e></m:d>',
+  };
+  for (const [t, esperado] of Object.entries(casos)) assert.equal(curto(montar(t, 'unicode')), esperado, t);
+});
+test('v0.6.166: LaTeX monta \\frac, ^{}, \\sqrt[3]{}, \\sum_{}^{}, pmatrix, \\left( \\right), \\lim_{} e \\text{}', () => {
+  const casos = {
+    '\\frac{a}{b}': '<m:f><m:num>[a]</m:num><m:den>[b]</m:den></m:f>',
+    'x^{2}+\\sqrt[3]{y}': '<m:sSup><m:e>[x]</m:e><m:sup>[2]</m:sup></m:sSup>[+]<m:rad><m:deg>[3]</m:deg><m:e>[y]</m:e></m:rad>',
+    '\\sum_{i=1}^{n} x_i': '<m:nary><m:sub>[i=1]</m:sub><m:sup>[n]</m:sup><m:e><m:sSub><m:e>[x]</m:e><m:sub>[i]</m:sub></m:sSub></m:e></m:nary>',
+    '\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}': '<m:d><m:e><m:m><m:mr><m:e>[a]</m:e><m:e>[b]</m:e></m:mr><m:mr><m:e>[c]</m:e><m:e>[d]</m:e></m:mr></m:m></m:e></m:d>',
+    '\\left(\\frac{1}{2}\\right)': '<m:d><m:e><m:f><m:num>[1]</m:num><m:den>[2]</m:den></m:f></m:e></m:d>',
+    '\\lim_{n\\to\\infty} a_n': '<m:func><m:fName><m:limLow><m:e>[lim]</m:e><m:lim>[n→∞]</m:lim></m:limLow></m:fName><m:e><m:sSub><m:e>[a]</m:e><m:sub>[n]</m:sub></m:sSub></m:e></m:func>',
+  };
+  for (const [t, esperado] of Object.entries(casos)) assert.equal(curto(montar(t, 'latex')), esperado, t);
+  assert.ok(M.gravarLinha(montar('\\text{se } x', 'latex')).includes('<m:rPr><m:nor/></m:rPr>'));
+});
+test('v0.6.166: Linear e Profissional vão e voltam iguais (as prontas e as estruturas, nos dois formatos)', () => {
+  let n = 0;
+  for (const id of ['quadratica', 'binomial', 'fourier', 'media', 'desvio', 'cv', 'erro', 'pitagoras', 'taylor', 'mat.2x3', 'rd.g', 'ix.subsup', 'cs.2', 'lm.lim']) {
+    for (const f of ['unicode', 'latex']) {
+      const row = modeloPorId(id), t1 = linear(row, f), t2 = linear(montar(t1, f), f);
+      assert.equal(t2, t1, `${id} (${f}): ${t1}`);
+      n++;
+    }
+  }
+  assert.equal(n, 28);
+  assert.ok(temMontagem('x^2', 'unicode') && temMontagem('\\frac{1}{2}', 'latex') && !temMontagem('x+1', 'unicode'));
+});

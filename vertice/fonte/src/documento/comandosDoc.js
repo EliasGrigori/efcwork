@@ -11,7 +11,7 @@ import { esquema, cssDoTrecho, paraPm } from './esquema.js';
 import { escapar } from './docx/xmlBruto.js';
 import * as Ed from './edicaoDoc.js';
 import { emTodasAsSecoes, ehQuebraColuna, secaoDoCursor, porSecao, todasAsSecoes, apagarSecao, qualColuna } from './secoes.js'; /* v0.6.138 (0.7.2e) */
-import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS, LOCALIZAR, EQUACAO } from './protecaoLer.js'; import { ehEquacaoXml, lerEquacao, justificacao } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a) */ /* v0.6.141 (0.7.4b); v0.6.144: comentários */
+import { PROTEGIDO_PODE, CAMPOS_PODE, COMENTAR_PODE, VER_PODE, ALTERACOES, ORTOGRAFIA, REFERENCIAS, CAMPOS_DOC, LEGENDAS, BIBLIOGRAFIA, PARTES, CODIGOS, FONTE, PARAGRAFO, ESTILOS, MODELOS, LOCALIZAR, EQUACAO } from './protecaoLer.js'; import { ehEquacaoXml, lerEquacao, justificacao } from './equacaoModelo.js'; import { estadoEq, formatoEq } from './equacaoVista.js'; /* v0.6.165 (0.8.0a); v0.6.166 */ /* v0.6.141 (0.7.4b); v0.6.144: comentários */
 /** v0.6.142 (S1): Quebras e Colunas, os Controles e a proteção carregam no primeiro uso (o comando responde na hora e roda quando chega) */
 function noUso(carregar, ids) {
   let feito = null;
@@ -645,6 +645,7 @@ export function criarComandos(ctx) {
   function ligado(id) {
     if (/^(topicos\.|valor\.(nivelTopico|mostrarNivel)$)/.test(id)) return ctx.topicosLigado ? ctx.topicosLigado(id) : (id === 'valor.mostrarNivel' ? 'todos' : false); /* v0.6.160 */
     if (id === 'valor.ctxDoc') return ctx; /* v0.6.160: a janela da Localização Avançada lê os estilos e as partes */
+    if (id === 'equacao.unicode' || id === 'equacao.latex') return formatoEq() === id.slice(8); if (id === 'equacao.textoNormal') return estadoEq.normal; if (id === 'equacao.numero') return estadoEq.numerada; /* v0.6.166 */
     if (id === 'equacao.exibicao' || id === 'valor.jcEq') { const n = st().selection.node, eq = n && ehEquacaoXml(n.attrs.bruto) ? lerEquacao(n.attrs.bruto) : null; return id === 'valor.jcEq' ? (eq && eq.para ? justificacao(eq) : '') : !!(eq && eq.para); } /* v0.6.165 */
     const e = estado();
     const pg = F.paginaAtual(sectDoCursor()); /* v0.6.139: a página da seção do cursor */

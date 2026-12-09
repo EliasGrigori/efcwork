@@ -103,7 +103,18 @@ export function mmlDaEquacao(eqOuXml) {
   };
   if (!eq.para) return um(eq.maths[0], 0);
   const jc = justificacao(eq), alin = jc === 'left' ? 'left' : jc === 'right' ? 'right' : 'center';
-  return eq.maths.map((m, mi) => `<span class="dc-eq-linha" style="display:block;text-align:${alin}">${um(m, mi)}</span>`).join('');
+  return eq.maths.map((m, mi) => numerada(m, mi, estilo, alin) || `<span class="dc-eq-linha" style="display:block;text-align:${alin}">${um(m, mi)}</span>`).join('');
+}
+/* v0.6.166: a equação numerada do Word (m:eqArr de uma linha com # no meio): a equação no centro e o número na margem direita */
+function numerada(m, mi, estilo, alin) {
+  const s = m.row.length === 1 && m.row[0].k === 's' && m.row[0].tag === 'm:eqArr' && m.row[0].a.length === 1 ? m.row[0] : null;
+  const row = s && s.a[0].row, h = row ? row.findIndex((x) => x.k === 'c' && x.c === '#') : -1;
+  if (h < 0) return null;
+  const k = chave([mi, 0, 0]);
+  const esq = row.slice(0, h).map((it, i) => item(it, k, i)).join('') + `<mspace data-p="${k}" data-i="${h}" width="0"/>`;
+  const dir = row.slice(h + 1).map((it, j) => item(it, k, h + 1 + j)).join('');
+  const col = alin === 'left' ? '0 auto 1fr' : alin === 'right' ? '1fr auto 0' : '1fr auto 1fr';
+  return `<span class="dc-eq-linha dc-eq-numerada" style="display:grid;grid-template-columns:${col};align-items:center"><span></span><math displaystyle="true" style="${estilo}"><mrow data-r="${mi}"><mrow data-p="${mi}" data-i="0"><mrow data-r="${k}">${esq}</mrow></mrow></mrow></math><span style="justify-self:end"><math style="${estilo}"><mrow>${dir}</mrow></math></span></span>`;
 }
 /** o elemento da equação (span com o MathML dentro), para a tela, a medida e a impressão */
 export function elementoEquacao(doc, bruto) {

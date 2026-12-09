@@ -68,13 +68,14 @@ export const ABA_REFERENCIAS_DOC = {
 
 /* v0.6.144 (0.7.5a): a aba Revisão, como a do Word 365 (os grupos chegam por partes: Comentários na 0.7.5a) */
 /* v0.6.162 a v0.6.164 (0.7.9): Correspondências (Mala Direta), como no Word */
-/* v0.6.165 (0.8.0a): aba que aparece com uma equação escolhida, como a "Equação" do Word (Conversões chegam na v0.6.166) */
+/* v0.6.165 (0.8.0a): aba que aparece com uma equação escolhida, como a "Equação" do Word (v0.6.166: Conversões e Número da Equação) */
 export const ABA_EQUACAO_DOC = {
   id: 'equacao', nome: 'Equação', contextual: true, grupos: [
     { nome: 'Ferramentas', itens: [['gm', 'equacaoDoc']] },
+    { nome: 'Conversões', itens: [['col', ['equacao.unicode', 'equacao.latex']], ['col', [['menu', 'converterEq'], 'equacao.textoNormal']]] }, /* v0.6.166 */
     { nome: 'Símbolos', itens: [['gm', 'simbolosEq']] },
     { nome: 'Estruturas', itens: [['gm', 'fracaoEq'], ['gm', 'indiceEq'], ['gm', 'radicalEq'], ['gm', 'integralEq'], ['gm', 'operadorGrandeEq'], ['gm', 'colcheteEq'], ['gm', 'funcaoEq'], ['gm', 'acentoEq'], ['gm', 'limiteEq'], ['gm', 'operadorEq'], ['gm', 'matrizEq']] },
-    { nome: 'Opções', itens: [['col', ['equacao.exibicao', ['menu', 'justificarEq'], 'equacao.comandos']]] },
+    { nome: 'Opções', itens: [['col', ['equacao.exibicao', ['menu', 'justificarEq'], ['r', 'equacao.numero', 'Número']]]] }, /* Comandos de Estrutura: botão direito e o botão da caixa, como no Word */
   ],
 };
 export const ABA_CORRESPONDENCIAS_DOC = {

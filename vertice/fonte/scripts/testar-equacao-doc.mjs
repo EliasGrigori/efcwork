@@ -1,7 +1,7 @@
-/* Vértice Docs v0.6.165 (0.8.0a): Equação como no Word: Inserir › Equação (Alt+=, as prontas do Word e as de qualidade), a aba Equação
+/* Vértice Docs v0.6.165 e v0.6.166 (0.8.0a e 0.8.0b): Equação como no Word: Inserir › Equação (Alt+=, as prontas do Word e as de qualidade), a aba Equação
    (abre sozinha e volta para a anterior), escrever com o cursor dentro (setas, Backspace, Ctrl+Z), Símbolos, as 11 estruturas,
    Em Linha e Exibição, Justificação, Comandos de Estrutura, gravar (OMML), abrir de novo, uma equação feita no Word e a impressão.
-   Falha na v0.6.164. Uso: node scripts/testar-equacao-doc.mjs <endereço ou pasta> */
+   v0.6.166: Unicode e LaTeX (o espaço monta), Converter, Texto Normal e Número da Equação. Falha na v0.6.164. Uso: node scripts/testar-equacao-doc.mjs <endereço ou pasta> */
 import { chromium } from 'playwright';
 import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,8 +33,12 @@ print(z.read(n).decode('utf8') if n in z.namelist() else '')`, arq, nome);
 /* as equações do documento (XML) e os parágrafos (tipo e quantos filhos) */
 const eqs = () => p.evaluate(() => { const d = document.querySelector('.dc-area .dc-texto').pmViewDesc.node, l = []; d.descendants((n) => { if (n.type.name === 'ilhaInline' && /^<m:oMath/.test(n.attrs.bruto)) l.push(n.attrs.bruto); return true; }); return l; });
 const ultima = async () => { const l = await eqs(); return l[l.length - 1] || ''; };
+/* a equação escolhida (a que está aberta); sem escolha, a última */
+const escolhidaEq = () => p.evaluate(() => { const raiz = document.querySelector('.dc-area .dc-texto'), sel = raiz.querySelector('.dc-eq-vista.dc-eq-sel'); const d = raiz.pmViewDesc.node, l = []; d.descendants((n) => { if (n.type.name === 'ilhaInline' && /^<m:oMath/.test(n.attrs.bruto)) l.push(n.attrs.bruto); return true; }); if (!sel) return l[l.length - 1] || ''; const todas = [...raiz.querySelectorAll('.dc-eq-vista')]; return l[todas.indexOf(sel)] || ''; });
 const paragrafos = () => p.evaluate(() => { const d = document.querySelector('.dc-area .dc-texto').pmViewDesc.node, l = []; d.forEach((n) => l.push(n.textContent + (n.content.size && n.firstChild && n.firstChild.type.name === 'ilhaInline' ? '[eq]' : '') + '#' + n.childCount)); return l; });
 const fimDoTexto = async () => { const r = await p.evaluate(() => { const l = document.querySelectorAll('.dc-area .dc-texto > .dc-p'); const e = l[l.length - 1]; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return { x: q.right - 3, y: q.top + q.height / 2 }; }); await p.mouse.click(r.x, r.y); await p.keyboard.press('Control+End'); await espera(200); };
+const pressionado = (cmd) => p.$eval(`.ribbon [data-cmd="${cmd}"]`, (b) => b.getAttribute('aria-pressed') === 'true' || b.classList.contains('on'));
+const menuEq = async (m, item) => { await p.click(`.ribbon [data-menu-faixa="${m}"]`); await espera(250); await p.click(`.rb-lista [data-cmd="${item}"]`); await espera(450); };
 const sessao = () => p.evaluate(() => !!document.querySelector('.dc-eq-vista .dc-eq-cursor'));
 async function salvarWord() {
   await aba('Arquivo');
@@ -176,7 +180,7 @@ await caso('Opções › Exibição: com texto em volta, a equação vai para um
 
 await caso('Matriz 2×2 e Inserir Coluna Depois: 3 colunas (m:count 3) e 6 lugares; seta para baixo desce uma linha', async () => {
   await p.keyboard.press('End'); await p.keyboard.type('+'); await estrutura('matrizEq', 'mat.2x2'); await p.keyboard.type('1');
-  await p.click('.ribbon [data-cmd="equacao.comandos"]'); await p.waitForSelector('[data-menu-eq]');
+  await p.click('.dc-eq-vista .dc-eq-menu'); await p.waitForSelector('[data-menu-eq]'); /* o botão da caixa da equação (Comandos de Estrutura, como no Word) */
   await p.click('[data-menu-eq] [data-cmd="equacao.acao|colDepois"]'); await espera(400);
   await p.keyboard.press('ArrowDown'); await p.keyboard.type('4'); await espera(250);
   const b = await ultima(), m = /<m:m>[\s\S]*<\/m:m>/.exec(b)[0];
@@ -244,6 +248,67 @@ await caso('a faixa da Equação cabe em 1366 px sem rolagem lateral', async () 
   const at = await abaAtiva();
   const w = await p.$eval('.ribbon', (e) => [e.scrollWidth, e.clientWidth]);
   certo(at === 'Equação' && w[0] <= w[1] + 1, JSON.stringify({ at, w }));
+});
+
+/* ---------- v0.6.166 (0.8.0b): Conversões e número ---------- */
+const novaEq = async () => { await p.keyboard.press('Escape'); await espera(150); await p.keyboard.press('Control+End'); await p.keyboard.press('Enter'); await p.keyboard.press('Alt+Equal'); await espera(500); };
+const atual = () => p.evaluate(() => { const v = document.querySelector('.dc-area .dc-texto').pmViewDesc, s = v.node && document.querySelector('.dc-area .dc-texto'); const ed = s.pmViewDesc; return ''; });
+await caso('v0.6.166: Conversões na aba Equação: Unicode ligado (padrão), LaTeX, Converter e Texto Normal; Número da Equação em Opções', async () => {
+  await novaEq();
+  const u = await pressionado('equacao.unicode'), l = await pressionado('equacao.latex');
+  const tem = await p.$$eval('.ribbon [data-cmd="equacao.textoNormal"], .ribbon [data-menu-faixa="converterEq"], .ribbon [data-cmd="equacao.numero"]', (x) => x.length);
+  certo(u && !l && tem === 3, JSON.stringify({ u, l, tem }));
+});
+await caso('v0.6.166: Unicode: "x^2 " vira x², "+a/b " vira fração e "\\alpha " vira α, como no Word', async () => {
+  await p.keyboard.type('x^2 '); await espera(150); await p.keyboard.type('+a/b '); await espera(150); await p.keyboard.type('+\\alpha '); await espera(300);
+  const b = await escolhidaEq();
+  certo(/<m:sSup><m:e>.*<m:t>x<\/m:t>.*<m:sup>.*<m:t>2<\/m:t>/.test(b) && /<m:f><m:num>.*<m:t>a<\/m:t>.*<m:den>.*<m:t>b<\/m:t>/.test(b) && /<m:t>\+α<\/m:t>/.test(b) && !/\^|\\/.test(b), b);
+});
+await caso('v0.6.166: Converter › Atual – Linear mostra o texto (x^2+a/b+α) e Atual – Profissional monta de novo', async () => {
+  await menuEq('converterEq', 'equacao.converter|atualLin');
+  const lin = await escolhidaEq();
+  await menuEq('converterEq', 'equacao.converter|atualProf');
+  const pro = await escolhidaEq();
+  certo(/<m:t>x\^2\+a\/b\+α<\/m:t>/.test(lin) && !/<m:f>/.test(lin) && /<m:f>/.test(pro) && /<m:sSup>/.test(pro), JSON.stringify({ lin: lin.slice(-160), pro: pro.slice(-200) }));
+});
+await caso('v0.6.166: LaTeX: "\\frac{1}{2} " vira fração e "\\sqrt[3]{x} " raiz cúbica; a escolha fica guardada', async () => {
+  await p.click('.ribbon [data-cmd="equacao.latex"]'); await espera(300);
+  await novaEq(); await p.keyboard.type('y=\\frac{1}{2} '); await espera(200); await p.keyboard.type('+\\sqrt[3]{x} '); await espera(300);
+  const b = await escolhidaEq(), l = await pressionado('equacao.latex'), guardado = await p.evaluate(() => localStorage.getItem('efcdocs-eq-formato'));
+  await p.click('.ribbon [data-cmd="equacao.unicode"]'); await espera(200);
+  certo(/<m:f><m:num>.*<m:t>1<\/m:t>.*<m:den>.*<m:t>2<\/m:t>/.test(b) && /<m:rad><m:deg>.*<m:t>3<\/m:t>.*<\/m:deg><m:e>.*<m:t>x<\/m:t>/.test(b) && l && guardado === 'latex', JSON.stringify({ b, l, guardado }));
+});
+await caso('v0.6.166: Texto Normal: "para todo " entra como texto comum (m:nor, com o espaço) e desliga', async () => {
+  await p.keyboard.press('End'); await p.click('.ribbon [data-cmd="equacao.textoNormal"]'); await espera(200);
+  const lig = await pressionado('equacao.textoNormal');
+  await p.keyboard.type(' para todo'); await p.click('.ribbon [data-cmd="equacao.textoNormal"]'); await espera(200); await p.keyboard.type('x'); await espera(200);
+  const b = await escolhidaEq();
+  certo(lig && /<m:r><m:rPr><m:nor\/><\/m:rPr><w:rPr>.*?<\/w:rPr><m:t xml:space="preserve"> para todo<\/m:t><\/m:r>/.test(b) && /<m:t>x<\/m:t><\/m:r><\/m:oMath>/.test(b), b.slice(-400));
+});
+await caso('v0.6.166: Número da Equação: (1) na margem direita; a próxima ganha (2); de novo tira', async () => {
+  await p.click('.ribbon [data-cmd="equacao.numero"]'); await espera(400);
+  const b1 = await escolhidaEq();
+  const pos = await p.$eval('.dc-eq-sel .dc-eq-numerada', (e) => { const m = e.querySelectorAll('math'); const q = e.getBoundingClientRect(), a = m[0].getBoundingClientRect(), n = m[1].getBoundingClientRect(); return { centro: Math.round((a.left + a.right) / 2 - (q.left + q.right) / 2), dir: Math.round(q.right - n.right), num: m[1].textContent }; });
+  await novaEq(); await p.keyboard.type('z=1'); await p.click('.ribbon [data-cmd="equacao.numero"]'); await espera(400);
+  const b2 = await escolhidaEq();
+  await p.click('.ribbon [data-cmd="equacao.numero"]'); await espera(400);
+  const b3 = await escolhidaEq();
+  certo(/<m:eqArr><m:e>.*#<\/m:t><\/m:r><m:d><m:e>.*<m:t>1<\/m:t>/.test(b1) && Math.abs(pos.centro) < 40 && pos.dir < 4 && pos.num === '(1)' && /<m:t>2<\/m:t><\/m:r><\/m:e><\/m:d>/.test(b2) && !/eqArr/.test(b3), JSON.stringify({ pos, b2: b2.slice(-200), b3: b3.slice(-100) }));
+});
+await caso('v0.6.166: escrito à mão "E=mc^2#(5)" e Enter numera, como no Word', async () => {
+  await novaEq(); await p.keyboard.type('E=mc^2 #(5)'); await p.keyboard.press('Enter'); await espera(400);
+  const b = (await eqs()).find((x) => x.includes('<m:t>E=m'));
+  certo(b && /<m:eqArr><m:e>/.test(b) && /#\(5\)<\/m:t>/.test(b) && /<m:sSup><m:e><m:r>.*?<m:t>c<\/m:t>/.test(b), b);
+});
+await caso('v0.6.166: Converter › Tudo – Linear e Tudo – Profissional passam por todas as equações', async () => {
+  const r = await p.$eval('.dc-eq-vista mi', (e) => { const q = e.getBoundingClientRect(); return { x: q.left + 1, y: q.top + q.height / 2 }; });
+  await p.mouse.click(r.x, r.y); await espera(500);
+  const antes = (await eqs()).filter((b) => /<m:f>/.test(b)).length;
+  await menuEq('converterEq', 'equacao.converter|tudoLin');
+  const lin = (await eqs()).filter((b) => /<m:f>/.test(b)).length;
+  await menuEq('converterEq', 'equacao.converter|tudoProf');
+  const pro = (await eqs()).filter((b) => /<m:f>/.test(b)).length;
+  certo(antes >= 2 && lin === 0 && pro >= antes - 1, JSON.stringify({ antes, lin, pro }));
 });
 
 await caso('sem erros no console', async () => { certo(!erros.length, erros.slice(0, 5).join(' | ')); });

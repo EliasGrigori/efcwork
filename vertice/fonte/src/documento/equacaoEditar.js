@@ -7,7 +7,8 @@
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { undo, redo } from 'prosemirror-history';
 import * as M from './equacaoModelo.js';
-import { marcarAtiva } from './equacaoVista.js';
+import { marcarAtiva, estadoEq, formatoEq } from './equacaoVista.js';
+import { linear, montar, temMontagem } from './equacaoLinear.js'; /* v0.6.166 */
 
 let S = null; /* { view, getPos, dom, doc, ctx, eq, c, sel, marca, cur, ta, btn, camada } */
 let cursorPedido = null; /* onde o cursor fica ao abrir a equação que acabou de entrar */
@@ -55,6 +56,7 @@ export function abrir({ view, getPos, dom, doc, clique, ctx }) {
 }
 export function fechar() {
   if (!S) return;
+  estadoEq.normal = false; estadoEq.numerada = false;
   for (const e of [S.cur, S.ta, S.btn, S.camada]) if (e) e.remove();
   if (S.desvio) S.doc.removeEventListener('keydown', S.desvio, true);
   S = null; marcarAtiva(null);
@@ -116,6 +118,7 @@ function rectCursor(c = S.c) {
 function escala() { const b = S.dom.getBoundingClientRect(); return { b, k: S.dom.offsetWidth ? b.width / S.dom.offsetWidth : 1 }; }
 function desenhar() {
   if (!S) return;
+  estadoEq.numerada = !!numeroDe(S.eq);
   const { b, k } = escala(), r = rectCursor();
   if (r) { const x = (r.x - b.left) / k, y = (r.top - b.top) / k; S.cur.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;height:${(r.h / k).toFixed(1)}px`; S.ta.style.left = r.x + 'px'; S.ta.style.top = r.top + 'px'; }
   S.cur.hidden = !r || !!(S.sel && S.sel.a !== S.sel.b);
@@ -205,20 +208,43 @@ function tecla(ev) {
     case 'End': return fora(() => (ev.shiftKey ? estender('fim') : andar(() => { S.c = { p: S.c.p, i: M.linhaEm(S.eq, S.c.p).length }; })));
     case 'Backspace': return fora(() => apagar(true));
     case 'Delete': return fora(() => apagar(false));
-    case 'Enter': case 'Escape': return fora(() => sair('depois'));
+    case 'Enter': return fora(() => { montarAqui(); numerarPeloJogoDaVelha(); sair('depois'); });
+    case 'Escape': return fora(() => sair('depois'));
     case 'Tab': return fora(() => {});
     default:
   }
 }
-/* o Word troca o hífen pelo sinal de menos dentro da equação; o espaço só serve para montar (não fica guardado) */
+/* o Word troca o hífen pelo sinal de menos dentro da equação; o espaço monta o que foi escrito em formato linear (a/b, x^2, \\alpha;
+   no LaTeX \\frac{a}{b}) e não fica guardado. Com Texto Normal ligado, tudo entra como texto comum, espaço inclusive */
 const TROCA = { '-': '−', '*': '∗' };
+const comNormal = (r, sim) => { const sem = r.replace(/<m:nor\/>/g, '').replace('<m:rPr></m:rPr>', ''); return sim ? (/<m:rPr>/.test(sem) ? sem.replace('<m:rPr>', '<m:rPr><m:nor/>') : '<m:rPr><m:nor/></m:rPr>' + sem) : sem; };
 function entrada() {
   const t = S.ta.value; S.ta.value = '';
-  const cs = [...t].filter((c) => c !== ' ' && c !== '\n' && c !== '\r').map((c) => TROCA[c] || c);
-  if (!cs.length) return;
-  const r = M.formatoPara(S.eq, S.c);
-  const x = M.inserirItens(S.eq, S.c, cs.map((c) => ({ k: 'c', c, r })), temEscolha() ? S.sel : null);
-  aplicar(x.eq, x.c);
+  let r = M.formatoPara(S.eq, S.c);
+  const normal = estadoEq.normal;
+  r = comNormal(r, normal);
+  for (const c0 of [...t]) {
+    if (c0 === '\n' || c0 === '\r') continue;
+    if (c0 === ' ' && !normal) { montarAqui(); continue; }
+    const c = normal ? c0 : TROCA[c0] || c0;
+    const x = M.inserirItens(S.eq, S.c, [{ k: 'c', c, r }], temEscolha() ? S.sel : null);
+    aplicar(x.eq, x.c);
+  }
+}
+/** monta (como o Word ao digitar o espaço) o trecho linear que está antes do cursor; devolve true se mudou algo */
+function montarAqui() {
+  const row = M.linhaEm(S.eq, S.c.p), fmt = formatoEq();
+  let de = S.c.i;
+  while (de > 0 && row[de - 1].k === 'c' && !/<m:nor\b/.test(row[de - 1].r)) de--;
+  if (fmt === 'unicode' && de > 0 && row[de - 1].k === 's' && de < S.c.i && '/⁄∕¦^_┬┴'.includes(row[de].c)) de--;
+  if (de === S.c.i) return false;
+  const trecho = row.slice(de, S.c.i), texto = trecho.every((x) => x.k === 'c') ? trecho.map((x) => x.c).join('') : linear(trecho, fmt); /* o que foi digitado vai como está (no LaTeX as chaves contam) */
+  if (!temMontagem(texto, fmt)) return false;
+  const itens = montar(texto, fmt, M.formatoPara(S.eq, S.c));
+  if (M.gravarLinha(itens) === M.gravarLinha(trecho)) return false;
+  const eq2 = M.comLinha(S.eq, S.c.p, [...row.slice(0, de), ...itens, ...row.slice(S.c.i)]);
+  aplicar(eq2, { p: S.c.p, i: de + itens.length });
+  return true;
 }
 
 /* ---------- inserir ---------- */
@@ -332,7 +358,8 @@ function comandosDe(s, a) {
 /** as linhas do menu da equação (Em Linha/Exibição, Justificação e os comandos da estrutura do cursor) */
 export function itensDoMenu() {
   if (!S) return [];
-  const eq = S.eq, l = [{ id: 'equacao.exibicao', nome: eq.para ? 'Alterar para Em Linha' : 'Alterar para Exibição' }];
+  const eq = S.eq, l = [{ id: 'equacao.converter|atualProf', nome: 'Profissional' }, { id: 'equacao.converter|atualLin', nome: 'Linear' }, { id: 'equacao.exibicao', nome: eq.para ? 'Alterar para Em Linha' : 'Alterar para Exibição' }];
+  if (eq.para) l.push({ id: 'equacao.numero', nome: numeroDe(eq) ? 'Remover Número da Equação' : 'Número da Equação' }); /* v0.6.166 */
   if (eq.para) { l.push({ sep: true, nome: 'Justificação' }); [['left', 'Esquerda'], ['right', 'Direita'], ['center', 'Centralizado'], ['centerGroup', 'Centralizado como Grupo']].forEach(([v, n]) => l.push({ id: 'equacao.justificar|' + v, nome: n, marcado: M.justificacao(eq) === v })); }
   const v = alvoDaEstrutura();
   if (v) { const s = M.linhaEm(eq, v.p)[v.j], cs = comandosDe(s, v.a); if (cs.length) l.push({ sep: true, nome: 'Estrutura' }, ...cs); }
@@ -381,4 +408,92 @@ export function acao(view, id) {
     case 'remover': { const r = M.desmontar(eq, v.p, v.j); aplicar(r.eq, r.c); focar(); return true; }
     default: return false;
   }
+}
+
+/* ---------- v0.6.166 (0.8.0b): Converter, Texto Normal e o número da equação (#) ---------- */
+const CHAR = (c, r) => ({ k: 'c', c, r });
+/** a equação em Profissional (montada) ou em Linear (o texto linear dela, no formato escolhido) */
+export function convertida(eq, para) {
+  const fmt = formatoEq();
+  return { ...eq, maths: eq.maths.map((m) => {
+    const r = M.formatoPara({ maths: [m] }, { p: [0], i: 0 }), texto = linear(m.row, fmt);
+    return { ...m, row: para === 'linear' ? [...texto].map((c) => CHAR(c, r)) : montar(texto, fmt, r) };
+  }) };
+}
+/** Converter › Atual ou Tudo, Profissional ou Linear */
+export function converter(view, qual) {
+  if (!view.editable) return false;
+  const para = /Lin$/.test(qual) ? 'linear' : 'profissional';
+  if (/^atual/.test(qual)) {
+    const e = escolhida(view);
+    if (!e) return false;
+    const eq2 = convertida(S && S.view === view ? S.eq : M.lerEquacao(e.node.attrs.bruto), para);
+    if (S && S.view === view) { aplicar(eq2, M.fim(eq2)); focar(); } else trocarNo(view, e.pos, e.node, eq2);
+    return true;
+  }
+  let tr = view.state.tr, n = 0;
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'ilhaInline' || !M.ehEquacaoXml(node.attrs.bruto)) return true;
+    const eq2 = convertida(M.lerEquacao(node.attrs.bruto), para), bruto = M.gravarEquacao(eq2);
+    if (bruto !== node.attrs.bruto) { tr = tr.setNodeMarkup(tr.mapping.map(pos), null, { ...node.attrs, bruto, texto: M.textoDaEquacao(eq2) }); n++; }
+    return false;
+  });
+  if (n) { const s0 = view.state.selection; if (s0 instanceof NodeSelection) tr = tr.setSelection(NodeSelection.create(tr.doc, s0.from)); view.dispatch(tr); }
+  if (S) { const no = noDaVista(); if (no) { S.eq = M.lerEquacao(no.attrs.bruto); S.c = M.fim(S.eq); S.sel = null; desenhar(); focar(); } }
+  return true;
+}
+/** Texto Normal: no que estiver escolhido, troca entre texto comum e matemática; sem escolha, liga ou desliga para o que vier */
+export function textoNormal(view) {
+  if (!S || S.view !== view) return false;
+  if (temEscolha()) {
+    const { p, a, b } = S.sel, de = Math.min(a, b), ate = Math.max(a, b), row = M.linhaEm(S.eq, p);
+    const todos = row.slice(de, ate).filter((x) => x.k === 'c').every((x) => /<m:nor\b/.test(x.r));
+    const nova = row.map((x, k) => (k >= de && k < ate && x.k === 'c' ? { ...x, r: comNormal(x.r, !todos) } : x));
+    aplicar(M.comLinha(S.eq, p, nova), S.c, S.sel); focar(); return true;
+  }
+  estadoEq.normal = !estadoEq.normal;
+  S.view.dispatch(S.view.state.tr.setMeta('equacaoNormal', estadoEq.normal));
+  focar();
+  return true;
+}
+/** a equação é numerada? (m:eqArr com uma linha só e o # no meio, como o Word grava): { k (onde está o #) } */
+function numeroDe(eq) {
+  if (!eq.para) return null;
+  const row = eq.maths[0].row;
+  if (row.length !== 1 || row[0].tag !== 'm:eqArr' || row[0].a.length !== 1) return null;
+  const k = row[0].a[0].row.findIndex((x) => x.k === 'c' && x.c === '#');
+  return k >= 0 ? { k } : null;
+}
+/** quantas equações numeradas há antes desta no documento (para o próximo número) */
+function proximoNumero(view, pos) {
+  let n = 0;
+  view.state.doc.descendants((node, p) => { if (p >= pos) return false; if (node.type.name === 'ilhaInline' && M.ehEquacaoXml(node.attrs.bruto) && numeroDe(M.lerEquacao(node.attrs.bruto))) n++; return true; });
+  return n + 1;
+}
+/** Número da Equação: põe o (n) à direita da equação em exibição; numerada, tira */
+export function numerar(view) {
+  const e = escolhida(view);
+  if (!e || !view.editable) return false;
+  const eq = S && S.view === view ? S.eq : M.lerEquacao(e.node.attrs.bruto);
+  if (!eq.para) { alternarExibicao(view); return numerar(view); } /* o número só vale na equação em exibição */
+  const num = numeroDe(eq), row = eq.maths[0].row;
+  let nova;
+  if (num) nova = row[0].a[0].row.slice(0, num.k);
+  else {
+    const r = M.formatoPara(eq, { p: [0], i: 0 }), n = String(proximoNumero(view, e.pos));
+    const d = { k: 's', tag: 'm:d', abre: '<m:d>', pr: '', a: [{ tag: 'm:e', abre: '<m:e>', pr: '', row: [...n].map((c) => CHAR(c, r)) }] };
+    nova = [{ k: 's', tag: 'm:eqArr', abre: '<m:eqArr>', pr: '', a: [{ tag: 'm:e', abre: '<m:e>', pr: '', row: [...row, CHAR('#', r), d] }] }];
+  }
+  const eq2 = { ...eq, maths: [{ ...eq.maths[0], row: nova }, ...eq.maths.slice(1)] };
+  trocarNo(view, e.pos, e.node, eq2);
+  if (S) { S.c = M.fim(eq2); desenhar(); }
+  return true;
+}
+/* escrito à mão: "E=mc^2#(1)" e Enter numeram, como no Word */
+function numerarPeloJogoDaVelha() {
+  if (!S || !S.eq.para || numeroDe(S.eq)) return;
+  const row = S.eq.maths[0].row, k = row.findIndex((x) => x.k === 'c' && x.c === '#');
+  if (k <= 0 || k === row.length - 1) return;
+  const eq2 = { ...S.eq, maths: [{ ...S.eq.maths[0], row: [{ k: 's', tag: 'm:eqArr', abre: '<m:eqArr>', pr: '', a: [{ tag: 'm:e', abre: '<m:e>', pr: '', row }] }] }, ...S.eq.maths.slice(1)] };
+  aplicar(eq2, M.fim(eq2));
 }

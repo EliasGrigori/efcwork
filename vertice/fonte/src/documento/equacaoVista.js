@@ -7,6 +7,12 @@ import { lerEquacao } from './equacaoModelo.js';
 let modulo = null;
 export const carregarEdicao = () => modulo || (modulo = import('./equacaoEditar.js'));
 const ativa = { dom: null }; /* a vista que está sendo editada (equacaoEditar.js liga e desliga) */
+/** v0.6.166: o que a faixa mostra da equação aberta (Texto Normal ligado, equação numerada) */
+export const estadoEq = { normal: false, numerada: false };
+/** v0.6.166: o formato linear escolhido em Conversões (Unicode ou LaTeX), guardado neste aparelho como no Word */
+export function formatoEq(novo) {
+  try { if (novo) localStorage.setItem('efcdocs-eq-formato', novo); return localStorage.getItem('efcdocs-eq-formato') === 'latex' ? 'latex' : 'unicode'; } catch { return novo || 'unicode'; }
+}
 export const marcarAtiva = (dom) => { ativa.dom = dom; };
 /** devolve o foco para a equação aberta (depois de fechar o menu dela) */
 export const focarEquacao = () => (ativa.dom && modulo ? modulo.then((m) => m.focarSessao()) : null);
