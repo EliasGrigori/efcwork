@@ -64,7 +64,7 @@ test('v0.6.168: a Tela de Desenho alinhada com o texto recebe e perde tintas, ca
   assert.ok(bemFormado(t) && TD.ehTela(t) && t.includes('<wp:inline') && t.includes('<wpc:wpc><wpc:bg/><wpc:whole/>'));
   t = TD.comTintaNaTela(t, { rId: 'rIdTn1', off: { x: 20, y: 30 }, w: 50, h: 40, id: 4 });
   t = TD.comTintaNaTela(t, { rId: 'rIdTn2', off: { x: 100, y: 10 }, w: 60, h: 20, id: 5 });
-  assert.ok(bemFormado(t));
+  assert.ok(bemFormado(t) && t.includes('Requires="wpc wpi"') && (t.match(/Requires=/g) || []).length === 1, 'com tinta dentro, quem não lê tinta usa a figura');
   assert.deepEqual(TD.pedacos(t).map((p) => [p.rId, p.off.x, p.ext.w]), [['rIdTn1', 20, 50], ['rIdTn2', 100, 60]]);
   t = TD.comAlternativa(t, { rImg: 'rIdTnImg1', w: 432, h: 216, inline: true });
   assert.ok(t.includes('<mc:Fallback><w:pict>') && bemFormado(t));

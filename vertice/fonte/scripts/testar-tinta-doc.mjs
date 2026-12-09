@@ -167,8 +167,8 @@ ok=all(re.search(r'Id="%s" Type="http://schemas.openxmlformats.org/officeDocumen
 xml.dom.minidom.parseString(d.encode())
 print(json.dumps({'ink':len(ink),'ids':len(ids),'png':len(png),'rels':ok,'ct':ct.count('application/inkml+xml'),'wpi':d.count('Requires="wpi"'),'wpc':d.count('<wpc:wpc>'),'fallback':d.count('<v:imagedata'),'traces':sum(z.read(x).decode().count('<inkml:trace ') for x in ink)}))`, ARQ));
   let lo = 'sem LibreOffice';
-  if (existsSync('/usr/bin/soffice')) { execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', pasta, ARQ], { timeout: 150000, stdio: 'ignore' }); const pdf = ARQ.replace(/\.docx$/, '.pdf'); lo = existsSync(pdf) ? py(`import sys,subprocess; print(len([l for l in subprocess.run(['pdfimages','-list',sys.argv[1]],capture_output=True,text=True).stdout.splitlines()[2:] if l.strip()]))`, pdf) : 'sem pdf'; }
-  certo(r.ink === r.ids && r.ids >= 3 && r.rels && r.ct === r.ink && r.wpi >= 2 && r.wpc === 1 && r.fallback >= 3 && r.png >= 3 && (lo === 'sem LibreOffice' || Number(lo) >= 3), JSON.stringify({ r, lo }));
+  if (existsSync('/usr/bin/soffice')) { execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', pasta, ARQ], { timeout: 150000, stdio: 'ignore' }); const pdf = ARQ.replace(/\.docx$/, '.pdf'); lo = existsSync(pdf) ? py(`import sys,subprocess; print(len([l for l in subprocess.run(['pdfimages','-list',sys.argv[1]],capture_output=True,text=True).stdout.splitlines()[2:] if l.split()[2:3]==['image']]))`, pdf) : 'sem pdf'; }
+  certo(r.ink === r.ids && r.ids >= 3 && r.rels && r.ct === r.ink && r.wpi >= 2 && r.wpc === 1 && r.fallback >= 3 && r.png >= 3 && (lo === 'sem LibreOffice' || Number(lo) >= r.fallback), JSON.stringify({ r, lo })); /* a Tela com tinta também (pede wpc e wpi) */
   return `${r.ink} tintas, ${r.traces} traços, LibreOffice: ${lo} figuras`;
 });
 

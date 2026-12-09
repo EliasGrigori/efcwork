@@ -86,7 +86,9 @@ export function trechoTela({ id = 1, w = 432, h = 216, rImg = null }) {
 }
 /** põe mais uma tinta dentro da Tela (off e w × h em pt, a partir do canto da Tela) */
 export function comTintaNaTela(bruto, { rId, off, w, h, id }) {
-  return bruto.replace(/<\/wpc:wpc>/, contentPart({ rId, id, nome: `Tinta ${id}`, off, w, h }) + '</wpc:wpc>');
+  /* com tinta dentro, a escolha pede também "wpi": quem lê a Tela mas não lê tinta (o LibreOffice) usa a figura de reserva */
+  const b = bruto.replace(/<mc:Choice xmlns:wpc="([^"]+)" Requires="wpc">/, `<mc:Choice xmlns:wpc="$1" xmlns:wpi="${NS.wpi}" Requires="wpc wpi">`);
+  return b.replace(/<\/wpc:wpc>/, contentPart({ rId, id, nome: `Tinta ${id}`, off, w, h }) + '</wpc:wpc>');
 }
 /** troca a k-ésima tinta do trecho: a ligação nova e, se vier, o lugar (off) e o tamanho (w × h); na tinta solta, o tamanho e o lugar
     da figura também (dx, dy = quanto o canto andou, em pt) */
