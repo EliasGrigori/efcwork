@@ -20,7 +20,7 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas } from './desenhoDoc.js';
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas } from './desenhoDoc.js'; import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
@@ -320,7 +320,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       desenhar(decos);
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
     },
-    ilhaInline: (node, v, getPos, decos) => {
+    ilhaInline: (node, v, getPos, decos) => { if (ehEquacaoXml(node.attrs.bruto)) return vistaEquacao(doc, node, v, getPos, ctx); /* v0.6.165 */
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
       if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.classList.contains('dc-grafico') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
@@ -372,7 +372,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = FP ? (() => { const y = (c.top - b.top) / esc / PX + geometria.raiz.top; let q = 0; FP.lista.forEach((f, i) => { if (f.top <= y) q = i; }); return q + 1; })() : Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); /* v0.6.139: folhas de tamanhos diferentes */ } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto), equacao: !edicao && podeEditar() && !!view.state.selection.node && ehEquacaoXml(view.state.selection.node.attrs.bruto) }); /* v0.6.165: a aba Equação */ /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,

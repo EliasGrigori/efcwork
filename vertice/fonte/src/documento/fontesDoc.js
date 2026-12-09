@@ -51,6 +51,20 @@ export function prepararFontes(c) {
     }
     return pedidas.get(k);
   });
+  if (c && JSON.stringify(c.corpo || '').includes('<m:oMath')) esperas.push(garantirFonteMat()); /* v0.6.165: a letra das equações */
   const prazo = new Promise((ok) => setTimeout(ok, 4000));
   return Promise.race([Promise.all(esperas), prazo]).then(() => [...precisa]);
+}
+
+let mat = null;
+/** v0.6.165 (0.8.0a): a letra das equações. Com a Cambria Math do Word no aparelho, nada a fazer; sem ela, a STIX Two Math (SIL OFL 1.1)
+    baixa de assets/fontes. Devolve true quando a letra acabou de chegar (o editor mede as folhas de novo) */
+export function garantirFonteMat() {
+  if (typeof document === 'undefined' || !document.fonts || typeof FontFace === 'undefined') return Promise.resolve(false);
+  if (mat) return mat.then(() => false);
+  if (instalada('Cambria Math')) { mat = Promise.resolve(); return Promise.resolve(false); }
+  const ff = new FontFace('EFC Math', 'url(assets/fontes/stix-two-math-400-normal.woff2) format("woff2")', { display: 'block' });
+  document.fonts.add(ff);
+  mat = ff.load().catch(() => null);
+  return mat.then(() => true);
 }

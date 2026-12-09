@@ -4,6 +4,7 @@
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
 import { lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
+import { elementoEquacao, ehEquacaoXml } from './equacaoMml.js'; /* v0.6.165 */
 const EMU = 12700;
 /* v0.6.134 (0.7.3d): o desenho das formas (formasDoc.js) carrega só quando o documento tem forma ou ao inserir a 1ª; até lá, o desenho de antes */
 let FORMAS = null;
@@ -40,6 +41,7 @@ export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto
 /** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null).
     v0.6.133 (0.7.3c): opc.yRel = o alto da imagem presa à folha, em pt a partir do alto do parágrafo (o editor calcula pelas folhas) */
 export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
+  if (ehEquacaoXml(bruto)) return elementoEquacao(doc, bruto); /* v0.6.165 (0.8.0a): a equação do Word */
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
