@@ -21,7 +21,7 @@ function eixo(bruto, nome) {
 /** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
 export function lerFigura(bruto) {
   const grupo = !!bruto && /<wpg:wgp\b/.test(bruto); /* v0.6.135: o grupo também */
-  const grafico = !!bruto && !grupo && /<c:chart\b/.test(bruto); /* v0.6.136: e o gráfico */
+  const grafico = !!bruto && !grupo && /<c:chart\b|<dgm:relIds\b/.test(bruto); /* v0.6.136: e o gráfico; v0.6.167: e o SmartArt (o mesmo jeito de quadro) */
   const forma = !!bruto && !grupo && /<wps:wsp\b/.test(bruto) && !/<pic:pic\b/.test(bruto); /* v0.6.134: a forma também */
   if (!bruto || !(/<pic:pic\b/.test(bruto) || forma || grupo || grafico)) return null;
   const anc = /<wp:anchor\b([^>]*)>/.exec(bruto);

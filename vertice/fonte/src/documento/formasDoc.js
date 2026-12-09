@@ -3,6 +3,7 @@
    (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
 import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
 import { lerGradiente, lerEfeitos, efeitosAtuais } from './efeitosForma.js';
+import { svgWarp } from './wordArtWarp.js'; /* v0.6.167 (0.8.0c): WordArt transformado */
 
 let PRESETS = null, carregando = null;
 /** as definições das 187 formas (só ao precisar) */
@@ -69,6 +70,7 @@ export function lerForma(bruto) {
   return {
     prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), adj, fundo, linha,
     rot: Number((/\brot="(-?\d+)"/.exec(xfrm) || [])[1] || 0) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
+    warp: (/<a:prstTxWarp prst="(\w+)"/.exec(wsp) || [])[1] || null, /* v0.6.167 */
     caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto: (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(wsp) || [])[1] ?? null,
     cadeia: (/<wps:txbx\b[^>]*\bid="(\d+)"/.exec(wsp) || [])[1] || null, ligada: (() => { const m = /<wps:linkedTxbx\b[^>]*\bid="(\d+)"[^>]*\bseq="(\d+)"/.exec(wsp); return m ? { id: m[1], seq: Number(m[2]) } : null; })(), /* v0.6.157: caixas de texto ligadas */
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
@@ -184,6 +186,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   }
   if (f.cadeia && f.texto != null) TEXTOS_CADEIA.set(f.cadeia, f.texto); /* v0.6.157: a 1ª caixa da cadeia guarda o texto para as ligadas */
   if (f.ligada && f.texto == null && TEXTOS_CADEIA.has(f.ligada.id)) f.texto = TEXTOS_CADEIA.get(f.ligada.id);
+  const torto = f.warp && f.warp !== 'textNoShape' && f.texto; /* v0.6.167 (0.8.0c): o WordArt transformado: as letras no caminho; o texto normal fica invisível por baixo (é nele que se escreve) */
+  if (torto) { d.setAttribute('data-warp', f.warp); d.appendChild(svgWarp(doc, f.texto, f.warp, w, h)); }
   if (f.texto != null && caixaDeTexto && !LINHAS.has(f.prst)) {
     const simples = d.style.border !== '' || d.style.background !== '';
     const bw = simples && ln ? esp : 0;

@@ -28,6 +28,7 @@ const V6162 = 'v0.6.162'; /* 0.7.9a: Mala Direta (destinatários, campos, bloco 
 const V6163 = 'v0.6.163'; /* 0.7.9b: Regras, Visualizar Resultados, Concluir e Mesclar */
 const V6164 = 'v0.6.164'; /* 0.7.9c: Envelopes e Etiquetas (Pimaco e Personalizada) */
 const V6165 = 'v0.6.165'; /* 0.8.0a: Equação com botões e símbolos */
+const V6167 = 'v0.6.167'; /* 0.8.0c: SmartArt e WordArt */
 const V6166 = 'v0.6.166'; /* 0.8.0b: Equação por LaTeX e Unicode, Converter, Texto Normal e número */
 const V6161 = 'v0.6.161'; /* 0.7.8c: Dividir, Lado a Lado, Ler em Voz Alta, Acessibilidade, Inspecionar, Compatibilidade, Alt+arrastar */
 const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
@@ -674,6 +675,21 @@ export const COMANDOS = [
   C('equacao.converter', 'Converter', 'n:converterEq', { sin: ['profissional', 'linear', 'converter equação', 'montar equação'], chega: V6166, mods: ['docx'] }),
   C('equacao.textoNormal', 'Texto Normal', 'n:textoNormalEq', { sin: ['texto comum na equação', 'palavra na equação', 'abc'], chega: V6166, mods: ['docx'] }),
   C('equacao.numero', 'Número da Equação', 'n:numeroEq', { sin: ['numerar equação', 'número à direita', 'equação (1)', 'jogo da velha'], chega: V6166, mods: ['docx'] }),
+  C('inserir.smartArt', 'SmartArt', 'n:smartArt', { sin: ['diagrama', 'fluxograma', 'organograma', 'ciclo pdca', 'processo', 'pirâmide', 'matriz', 'lista de blocos'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.inserir', 'Inserir SmartArt', 'n:smartArt', { chega: V6167, mods: ['docx'] }),
+  C('smartArt.adicionar', 'Adicionar Forma', 'n:adicionarFormaSa', { sin: ['nova forma no smartart', 'mais uma caixa', 'adicionar caixa'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.promover', 'Promover', 'n:promoverSa', { sin: ['subir nível', 'nível acima'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.rebaixar', 'Rebaixar', 'n:rebaixarSa', { sin: ['descer nível', 'nível abaixo'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.painelTexto', 'Painel de Texto', 'n:painelTextoSa', { sin: ['texto do smartart', 'editar o texto do diagrama'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.layout', 'Layouts', 'n:layoutsSa', { sin: ['trocar o layout', 'mudar o tipo do diagrama'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.cores', 'Alterar Cores', 'n:coresSa', { sin: ['cores do smartart', 'colorido'], chega: V6167, mods: ['docx'] }),
+  C('smartArt.redefinir', 'Redefinir Elemento Gráfico', 'n:redefinirSa', { sin: ['voltar ao padrão', 'resetar smartart'], chega: V6167, mods: ['docx'] }),
+  C('inserir.wordArt', 'WordArt', 'n:wordArt', { sin: ['texto artístico', 'letra decorada', 'título bonito', 'word art'], chega: V6167, mods: ['docx'] }),
+  C('wordArt.estilo', 'Estilos Rápidos de WordArt', 'n:wordArt', { sin: ['estilo do wordart'], chega: V6167, mods: ['docx'] }),
+  C('wordArt.preenchimento', 'Preenchimento do Texto', 'n:preenchimentoTexto', { sin: ['cor do texto da forma', 'cor do wordart'], chega: V6167, mods: ['docx'] }),
+  C('wordArt.contorno', 'Contorno do Texto', 'n:contornoTexto', { sin: ['borda das letras', 'contorno das letras'], chega: V6167, mods: ['docx'] }),
+  C('wordArt.espessura', 'Espessura do Contorno do Texto', 'n:contornoTexto', { chega: V6167, mods: ['docx'] }),
+  C('wordArt.transformar', 'Transformar', 'n:transformarWa', { sin: ['arco', 'círculo', 'onda', 'texto curvo', 'texto em arco', 'efeitos de texto'], chega: V6167, mods: ['docx'] }),
   C('exibir.dividir', 'Dividir', 'n:dividir', { sin: ['dividir a tela', 'duas partes', 'split', 'remover divisão'], chega: V6161, mods: ['docx'] }),
   C('exibir.verLadoALado', 'Exibir Lado a Lado', 'n:verLadoALado', { sin: ['comparar lado a lado', 'dois documentos', 'outro documento ao lado'], chega: V6161, mods: ['docx'] }),
   C('exibir.rolagemSincronizada', 'Rolagem Sincronizada', 'n:rolagemSinc', { sin: ['rolar junto', 'rolar os dois'], chega: V6161, mods: ['docx'] }),

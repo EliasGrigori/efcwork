@@ -206,7 +206,7 @@ export function desenhar(ed, prst, opc = {}) {
 }
 
 /** põe a forma no parágrafo que está no ponto (esq, topo: na tela), na mesma posição em que foi desenhada */
-export function colocar(ed, { prst, wPt, hPt, esq, topo, flipH = false, flipV = false, caixa = false, modelo = null, setas = null }) {
+export function colocar(ed, { prst, wPt, hPt, esq, topo, flipH = false, flipV = false, caixa = false, modelo = null, setas = null, xml = null }) { /* v0.6.167: xml({ x, y, z, id }) = o XML pronto (o WordArt) */
   const view = ed.view, k = ed.escala() * (4 / 3);
   const alvo = view.posAtCoords({ left: esq, top: topo }) || { pos: view.state.selection.from };
   const $p = view.state.doc.resolve(Math.min(alvo.pos, view.state.doc.content.size));
@@ -218,7 +218,7 @@ export function colocar(ed, { prst, wPt, hPt, esq, topo, flipH = false, flipV = 
   const pDom = view.nodeDOM(ini - 1) || view.dom.firstElementChild;
   const rp = pDom.getBoundingClientRect(), rt = view.dom.getBoundingClientRect();
   const x = (esq - rt.left) / k, y = (topo - rp.top) / k;
-  const no = ed.esquema.nodes.ilhaInline.create({ bruto: xmlForma({ prst, w: wPt, h: hPt, x, y, z: ed.maiorZ() + 1024, id: ed.proximoId(), caixa, modelo, flipH, flipV, setas }), nome: 'w:r', texto: '' });
+  const no = ed.esquema.nodes.ilhaInline.create({ bruto: xml ? xml({ x, y, z: ed.maiorZ() + 1024, id: ed.proximoId() }) : xmlForma({ prst, w: wPt, h: hPt, x, y, z: ed.maiorZ() + 1024, id: ed.proximoId(), caixa, modelo, flipH, flipV, setas }), nome: 'w:r', texto: '' });
   const tr = view.state.tr.insert(ini, no);
   view.dispatch(tr.setSelection(ed.NodeSelection.create(tr.doc, ini)).scrollIntoView());
   view.focus();

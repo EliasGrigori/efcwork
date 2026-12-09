@@ -12,9 +12,15 @@ export const registrarFormas = (m) => { FORMAS = m; };
 export const formasCarregadas = () => FORMAS;
 const elementoForma = (...a) => (FORMAS ? FORMAS.elementoForma(...a) : null);
 /* v0.6.136 (0.7.3f): o desenho do gráfico (graficoDoc.js) também só carrega quando o documento tem gráfico ou ao inserir o 1º */
-let GRAF = null;
+let GRAF = null, SART = null;
 export const registrarGraficos = (m) => { GRAF = m; };
+export const registrarSmartArt = (m) => { SART = m; }; /* v0.6.167 (0.8.0c): o SmartArt (smartArtVista.js) */
 function elementoGrafico(doc, bruto, w, h) {
+  if (/<dgm:relIds\b/.test(bruto)) { /* v0.6.167: o SmartArt, pelo desenho pronto (o nosso ou o do Word) */
+    const e = SART && SART.elemento(doc, bruto, w, h);
+    if (e) return e;
+    const v = doc.createElement('div'); v.className = 'dc-smartart'; v.style.cssText = `position:relative;width:${w}pt;height:${h}pt;background:#f2f4f6;border:1px dashed #b9c0c8`; return v;
+  }
   if (!GRAF || !/drawingml\/2006\/chart"/.test(bruto)) return null;
   const d = doc.createElement('div');
   d.className = 'dc-grafico';
@@ -27,7 +33,7 @@ function elementoGrafico(doc, bruto, w, h) {
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<c:chart\b/.test(bruto || ''); /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<c:chart\b|<dgm:relIds\b/.test(bruto || ''); /* v0.6.167: e o SmartArt */ /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
 export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(bruto || '');
 export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */

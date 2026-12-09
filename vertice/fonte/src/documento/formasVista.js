@@ -49,6 +49,16 @@ export function criarFormas(ed) {
       }
       return M.colocar(edd(), { prst: 'rect', wPt: m.w, hPt: m.h, esq, topo, modelo: k });
     },
+    /** v0.6.167 (0.8.0c): Inserir › WordArt (k = o estilo), no meio da largura, na altura do cursor */
+    wordArt: async (k) => {
+      if (!ed.podeEditar()) return false;
+      if (ed.editandoCabecalho && ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr um WordArt no texto.'); return false; }
+      const [M, WA] = await Promise.all([carregar(), import('./wordArt.js')]);
+      const v = ed.view, c = v.coordsAtPos(v.state.selection.from), rt = v.dom.getBoundingClientRect(), k2 = escala() * 4 / 3, w = 240;
+      return M.colocar(edd(), { prst: 'rect', wPt: w, hPt: 54, esq: rt.left + Math.max(0, (ed.largura() - w) / 2) * k2, topo: c.top + 1, xml: (o) => WA.xmlWordArt({ k, ...o }) });
+    },
+    /** v0.6.167: muda o XML da forma escolhida (os Estilos de WordArt) */
+    mudarBruto: (f) => mudar((b) => f(b)),
     trocar: (prst) => mudar((b, M) => M.comGeometria(b, prst)),
     estilo: (k) => mudar((b, M) => M.comEstiloForma(b, k)),
     preenchimento: (v) => mudar((b, M) => M.comPreenchimento(b, v === 'nenhum' ? '' : v)),

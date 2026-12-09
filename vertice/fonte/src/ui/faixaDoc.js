@@ -78,6 +78,17 @@ export const ABA_EQUACAO_DOC = {
     { nome: 'Opções', itens: [['col', ['equacao.exibicao', ['menu', 'justificarEq'], ['r', 'equacao.numero', 'Número']]]] }, /* Comandos de Estrutura: botão direito e o botão da caixa, como no Word */
   ],
 };
+/* v0.6.167 (0.8.0c): aba que aparece com um SmartArt escolhido, como o "Design do SmartArt" do Word */
+export const ABA_DESIGN_SMARTART_DOC = {
+  id: 'designSmartArt', nome: 'Design do SmartArt', contextual: true, grupos: [
+    { nome: 'Criar Elemento Gráfico', itens: [['gm', 'adicionarFormaSa'], ['col', ['smartArt.promover', 'smartArt.rebaixar']], ['g', 'smartArt.painelTexto']] },
+    { nome: 'Layouts', itens: [['gm', 'layoutsSa']] },
+    { nome: 'Estilos de SmartArt', itens: [['gm', 'coresSa']] },
+    { nome: 'Redefinir', itens: [['g', 'smartArt.redefinir']] },
+    { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc']] },
+    { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
+  ],
+};
 export const ABA_CORRESPONDENCIAS_DOC = {
   id: 'correspondencias', nome: 'Correspondências', grupos: [
     { nome: 'Criar', itens: [['g', 'mala.envelopes'], ['g', 'mala.etiquetas']] }, /* v0.6.164 */
@@ -125,6 +136,7 @@ export const ABA_FORMATO_FORMA_DOC = {
   id: 'formatoForma', nome: 'Formato da Forma', contextual: true, grupos: [
     { nome: 'Inserir Formas', itens: [['gm', 'formasDoc'], ['col', [['menu', 'alterarFormaDoc'], ['menu', 'caixaTextoDoc'], 'formaDoc.editarTexto']]] },
     { nome: 'Estilos de Forma', itens: [['gm', 'estilosFormaDoc'], ['col', [['menu', 'preenchimentoFormaDoc'], ['menu', 'contornoFormaDoc'], ['menu', 'efeitosFormaDoc']]], ['col', [['menu', 'espessuraFormaDoc'], ['menu', 'tracoFormaDoc'], ['menu', 'setasFormaDoc']]]], janela: 'formaDoc.painel' }, /* v0.6.161 (V158-05): Efeitos de Forma embaixo de Contorno, como no Word; Formatar Forma na setinha do grupo e no fim do Preenchimento */
+    { nome: 'Estilos de WordArt', itens: [['gm', 'estilosWordArtDoc'], ['col', [['menu', 'preenchimentoTextoDoc'], ['menu', 'contornoTextoDoc'], ['menu', 'efeitosTextoWaDoc']]]] }, /* v0.6.167 (0.8.0c) */
     { nome: 'Texto', itens: [['col', [['menu', 'direcaoFormaDoc'], ['menu', 'alinharFormaDoc']]], ['col', ['formaDoc.criarVinculo', 'formaDoc.quebrarVinculo']]] }, /* v0.6.157: Criar Vínculo, como no Word */
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */

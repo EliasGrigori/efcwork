@@ -15,6 +15,7 @@ import { createElement } from 'react';
 import { MALA_FAIXA } from '../documento/malaEstado.js'; /* v0.6.162 (0.7.9) */
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GaleriaEquacoes, GaleriaSimbolosEq, galeriaDe } from '../documento/galeriaEquacao.jsx'; /* v0.6.165 (0.8.0a) */
+import { GaleriaLayoutsSa, GaleriaCoresSa, GaleriaWordArt, GaleriaEstilosWordArt, GaleriaTransformar } from '../documento/galeriaSmartArt.jsx'; /* v0.6.167 (0.8.0c) */
 import { GradeTabela, GaleriaEstilosTab, PaletaSombreamento, GradeAlinhar } from '../documento/janelaTabela.jsx';
 import { GaleriaCorrecoes, GaleriaCor, GaleriaTransparencia, GaleriaEstilosImg, GradePosicao, GaleriaArtisticos } from '../documento/galeriaImagem.jsx'; /* v0.6.133 (0.7.3c) */
 import { GaleriaFormas, GaleriaAlterarForma, GaleriaCaixaTexto, GaleriaEstilosForma, GaleriaGradiente, GaleriaEfeitosForma } from '../documento/galeriaFormas.jsx'; /* v0.6.134 (0.7.3d) */ /* v0.6.113; v0.6.117; v0.6.118; v0.6.119 */
@@ -278,6 +279,19 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'equacao.converter|atualProf', nome: 'Atual – Profissional' }, { id: 'equacao.converter|atualLin', nome: 'Atual – Linear' }, '-', { id: 'equacao.converter|tudoProf', nome: 'Tudo – Profissional' }, { id: 'equacao.converter|tudoLin', nome: 'Tudo – Linear' }] },
   justificarEq: { nome: 'Justificação', ic: 'n:justificarEq', valor: 'valor.jcEq', dica: 'Justificação|Alinha a equação em exibição (a que fica sozinha no parágrafo).',
     itens: [['left', 'Esquerda'], ['right', 'Direita'], ['center', 'Centralizado'], ['centerGroup', 'Centralizado como Grupo']].map(([v, n]) => ({ id: 'equacao.justificar|' + v, v, nome: n })) },
+  /* v0.6.167 (0.8.0c): SmartArt (aba Design do SmartArt) e WordArt (Inserir e Formato da Forma › Estilos de WordArt) */
+  adicionarFormaSa: { nome: 'Adicionar Forma', ic: 'n:adicionarFormaSa', direto: 'smartArt.adicionar', dica: 'Adicionar Forma|Mais uma forma junto da forma clicada.',
+    itens: [['depois', 'Adicionar Forma Depois'], ['antes', 'Adicionar Forma Antes'], ['acima', 'Adicionar Forma Acima'], ['abaixo', 'Adicionar Forma Abaixo']].map(([k, n]) => ({ id: 'smartArt.adicionar|' + k, nome: n, ic: 'n:adicionarFormaSa' })) },
+  layoutsSa: { nome: 'Layouts', ic: 'n:layoutsSa', dica: 'Layouts|Troca o desenho do SmartArt sem perder o texto.', topo: (p) => createElement(GaleriaLayoutsSa, p), larga: () => 300, cmd: 'smartArt.layout', itens: [] },
+  coresSa: { nome: 'Alterar Cores', ic: 'n:coresSa', dica: 'Alterar Cores|As cores do SmartArt, pelas do tema do documento.', topo: (p) => createElement(GaleriaCoresSa, p), larga: () => 300, cmd: 'smartArt.cores', itens: [] },
+  wordArtDoc: { nome: 'WordArt', ic: 'n:wordArt', dica: 'WordArt|Um texto grande e decorado numa caixa que dá para mover.', topo: (p) => createElement(GaleriaWordArt, p), larga: () => 280, cmd: 'inserir.wordArt', itens: [] },
+  estilosWordArtDoc: { nome: 'Estilos Rápidos', ic: 'n:wordArt', dica: 'Estilos Rápidos de WordArt|Cor, contorno, sombra e brilho de uma vez no texto da forma.', topo: (p) => createElement(GaleriaEstilosWordArt, p), larga: () => 280, cmd: 'wordArt.estilo', itens: [] },
+  preenchimentoTextoDoc: { nome: 'Preenchimento do Texto', curto: 'Preenchimento', ic: 'n:preenchimentoTexto', dica: 'Preenchimento do Texto|A cor das letras do texto da forma.',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'wordArt.preenchimento', rotulo: 'Cor do texto', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['A6A6A6', 'Cinza'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260, itens: [{ id: 'wordArt.preenchimento|nenhum', nome: 'Sem Preenchimento' }] },
+  contornoTextoDoc: { nome: 'Contorno do Texto', curto: 'Contorno', ic: 'n:contornoTexto', dica: 'Contorno do Texto|A borda das letras: cor e grossura.',
+    topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'wordArt.contorno', rotulo: 'Cor do contorno', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['A6A6A6', 'Cinza'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
+    itens: [{ id: 'wordArt.contorno|nenhum', nome: 'Sem Contorno' }, '-', ...[[0.25, '¼ pt'], [0.5, '½ pt'], [0.75, '¾ pt'], [1, '1 pt'], [1.5, '1 ½ pt'], [2.25, '2 ¼ pt']].map(([k, n]) => ({ id: 'wordArt.espessura|' + k, nome: 'Espessura ' + n }))] },
+  efeitosTextoWaDoc: { nome: 'Efeitos de Texto', curto: 'Efeitos', ic: 'n:transformarWa', dica: 'Efeitos de Texto|Transformar: entorta o texto da forma (arco, círculo, onda...).', topo: (p) => createElement(GaleriaTransformar, p), larga: () => 290, cmd: 'wordArt.transformar', itens: [] },
   simboloDoc: { nome: 'Símbolo', ic: 'n:simbolo', dica: 'Símbolo|Grau, mais ou menos, setas, marcas de verificação e outros que não estão no teclado.',
     topo: (p) => createElement(GaleriaSimbolos, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 232), itens: [{ id: 'inserir.maisSimbolos', nome: 'Mais Símbolos…', ic: 'n:simbolo' }] },
   /* v0.6.130 (0.7.2d): Design › Marca D'água (os textos de controle de qualidade e os do Word em português) */

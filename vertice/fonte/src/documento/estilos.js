@@ -113,7 +113,26 @@ function aplicarR(o, rPr, tema) {
   const sh = filho(rPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^(auto|FFFFFF)$/i.test(sh.a.fill) ? '#' + sh.a.fill : (sh.a.val && /^pct/.test(sh.a.val) ? '#D9D9D9' : '');
   const bd = filho(rPr, 'bdr'); if (bd) o.borda = !!bd.a.val && bd.a.val !== 'none' && bd.a.val !== 'nil';
   const em = filho(rPr, 'em'); if (em) o.enfase = em.a.val && em.a.val !== 'none' ? em.a.val : '';
+  w14(o, rPr, tema); /* v0.6.167 (0.8.0c): os efeitos de texto do WordArt */
   return o;
+}
+/* v0.6.167 (0.8.0c): os efeitos do Word 2010 (WordArt): w14:textFill, w14:textOutline, w14:glow e a sombra (w14:shadow tem blurRad) */
+const TEMA_W14 = { accent1: '4472C4', accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', tx1: '000000', bg1: 'FFFFFF', tx2: '44546A', bg2: 'E7E6E6', dk1: '000000', lt1: 'FFFFFF' };
+function corW14(no, tema) {
+  const c = no && (filho(no, 'srgbClr') || filho(no, 'schemeClr'));
+  if (!c) return null;
+  const v = c.a.val || '', T = (tema && tema.cores) || {};
+  return '#' + (c.n === 'srgbClr' ? v : T[{ tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' }[v] || v] || TEMA_W14[v] || '000000');
+}
+function w14(o, rPr, tema) {
+  const tf = filho(rPr, 'textFill');
+  if (tf) { const sf = filho(tf, 'solidFill'), gf = filho(tf, 'gradFill'); o.w14Fill = filho(tf, 'noFill') ? 'none' : corW14(sf || (gf && (filho(filho(gf, 'gsLst'), 'gs'))), tema) || null; }
+  const to = filho(rPr, 'textOutline');
+  if (to) o.w14Linha = filho(to, 'noFill') || !filho(to, 'solidFill') ? null : { w: Math.max(0.25, Number(to.a.w || 0) / 12700), cor: corW14(filho(to, 'solidFill'), tema) || '#000000' };
+  const gl = filho(rPr, 'glow');
+  if (gl) o.w14Brilho = { rad: Number(gl.a.rad || 63500) / 12700, cor: corW14(gl, tema) || '#FFC000' };
+  const sh = rPr.k.find((x) => x.n === 'shadow' && x.a.blurRad != null);
+  if (sh) { o.w14Sombra = true; o.sombra = false; }
 }
 
 /** v0.6.154 (0.7.7a): os efeitos da janela Fonte na tela (o mesmo na medida das folhas e na impressão). Só o que difere da base. */
@@ -131,7 +150,11 @@ export function cssEfeitos(r, base = {}) {
   if (r.sombra) sombras.push('1px 1px 1.5px rgba(0,0,0,.45)');
   if (r.relevo) sombras.push('-1px -1px 0 #fff', '1px 1px 0 #8a8a8a');
   if (r.baixoRelevo) sombras.push('1px 1px 0 #fff', '-1px -1px 0 #8a8a8a');
-  if (['sombra', 'relevo', 'baixoRelevo'].some(dif)) c += `text-shadow:${sombras.join(',') || 'none'};`;
+  if (r.w14Sombra) sombras.push('1.5px 1.5px 1.5px rgba(0,0,0,.45)'); /* v0.6.167: o WordArt */
+  if (r.w14Brilho) sombras.push(`0 0 ${Math.round(r.w14Brilho.rad * 1.33)}px ${r.w14Brilho.cor}`, `0 0 ${Math.round(r.w14Brilho.rad * 0.7)}px ${r.w14Brilho.cor}`);
+  if (['sombra', 'relevo', 'baixoRelevo', 'w14Sombra', 'w14Brilho'].some(dif)) c += `text-shadow:${sombras.join(',') || 'none'};`;
+  if (dif('w14Fill')) c += r.w14Fill === 'none' ? 'color:transparent;' : r.w14Fill ? `color:${r.w14Fill};` : '';
+  if (dif('w14Linha')) c += r.w14Linha ? `-webkit-text-stroke:${r.w14Linha.w.toFixed(2)}pt ${r.w14Linha.cor};paint-order:stroke fill;` : '';
   if (dif('contorno') || dif('relevo') || dif('baixoRelevo')) c += r.contorno ? `-webkit-text-stroke:.6px ${r.cor || '#000'};color:#fff;` : r.relevo || r.baixoRelevo ? 'color:#e8e8e8;-webkit-text-stroke:0;' : '-webkit-text-stroke:0;';
   if (dif('oculto')) c += r.oculto ? 'display:var(--dc-oculto,none);text-decoration:underline dotted;' : 'display:inline;';
   if (dif('espaco') || dif('escala')) { const e = (r.espaco || 0) + ((r.escala || 100) - 100) / 100 * 0.45 * (r.pt || 11); c += `letter-spacing:${Math.round(e * 100) / 100}pt;`; }

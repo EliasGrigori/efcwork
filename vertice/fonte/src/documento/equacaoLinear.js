@@ -13,7 +13,7 @@ export const PALAVRAS = {
   to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftarrow: '⇐', leftrightarrow: '↔', Leftrightarrow: '⇔', uparrow: '↑', downarrow: '↓', mapsto: '↦', longrightarrow: '⟶', longleftarrow: '⟵', implies: '⇒', iff: '⇔',
   ldots: '…', cdots: '⋯', vdots: '⋮', ddots: '⋱', dots: '…', therefore: '∴', because: '∵', hbar: 'ℏ', ell: 'ℓ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ', prime: '′', qed: '∎', box: '□', triangle: '△', setminus: '∖', mid: '∣', colon: '∶',
   sum: '∑', prod: '∏', coprod: '∐', int: '∫', iint: '∬', iiint: '∭', oint: '∮', oiint: '∯', oiiint: '∰', bigcup: '⋃', bigcap: '⋂', bigvee: '⋁', bigwedge: '⋀', sqrt: '√', cbrt: '∛', qdrt: '∜',
-  matrix: '■', eqarray: '█', box: '□', rect: '▭', overbar: '¯', underbar: '▁', overbrace: '⏞', underbrace: '⏟', funcapply: '⁡', naryand: '▒', above: '┴', below: '┬', of: '▒', of_: '▒',
+  matrix: '■', eqarray: '█', rect: '▭', overbar: '¯', underbar: '▁', overbrace: '⏞', underbrace: '⏟', funcapply: '⁡', naryand: '▒', above: '┴', below: '┬', of: '▒', of_: '▒',
   hat: '̂', tilde: '̃', bar: '̅', Bar: '̿', dot: '̇', ddot: '̈', dddot: '⃛', check: '̌', acute: '́', grave: '̀', breve: '̆', vec: '⃗', ',': ' ', ';': ' ', quad: ' ', qquad: '  ',
 };
 const FUNCOES = ['sin', 'cos', 'tan', 'csc', 'sec', 'cot', 'sinh', 'cosh', 'tanh', 'csch', 'sech', 'coth', 'arcsin', 'arccos', 'arctan', 'log', 'ln', 'lg', 'exp', 'lim', 'max', 'min', 'det', 'sup', 'inf', 'arg', 'deg', 'dim', 'gcd', 'mod', 'sen', 'tg', 'cotg', 'cossec'];

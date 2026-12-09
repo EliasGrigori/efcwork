@@ -5,6 +5,8 @@ import { registrarGraficos } from './desenhoDoc.js';
 
 /** liga o desenho dos gráficos (m: graficoDoc.js; partes(): as partes do documento de agora) */
 export function registrarCom(m, partes) { registrarGraficos({ svg: (bruto, w, h) => { const p = m.parteDoGrafico(partes(), rIdDe(bruto)); const x = p && (partes().find((q) => q.nome === p) || {}).texto; return x ? m.svgCache(x, w, h) : ''; } }); }
+/** v0.6.167 (0.8.0c): o SmartArt do Word (dgm:relIds) */
+export const ehSmartArt = (bruto) => /<dgm:relIds\b/.test(bruto || '');
 export const ehGrafico = (bruto) => /drawingml\/2006\/chart"/.test(bruto || '') && /<c:chart\b[^>]*r:id="/.test(bruto || '');
 function rIdDe(bruto) { return (/<c:chart\b[^>]*r:id="([^"]+)"/.exec(bruto) || [])[1]; }
 const _rIdDe = (bruto) => (/<c:chart\b[^>]*r:id="([^"]+)"/.exec(bruto) || [])[1];
@@ -38,6 +40,7 @@ export function criarGraficos(ed) {
   const mudar = async (f) => { const s = sel(); if (!s || !ed.podeEditar()) return false; const d = await api.dados(); if (!d) return false; f(d); return gravar(d, s.from); };
   const api = {
     selecionado: () => !!sel(),
+    ed, /* v0.6.167: as peças do editor, para o SmartArt (comandosSmartArt.js) */
     carregar,
     /** os dados do gráfico escolhido: { g, grade } (ou os do gráfico novo, com a tabelinha padrão) */
     async dados() {
