@@ -9,8 +9,12 @@ import { lerComentarios, marcaDaIlha, idsNoXml } from './comentariosXml.js';
 export const chaveRevisao = new PluginKey('revisao');
 
 /** onde estão as marcas de cada comentário no documento: Map id → { ini, fim, ref } (posições do ProseMirror) */
+const ANCORAS = new WeakMap(); /* v0.6.172 (0.8.2a): a mesma conta para o mesmo documento (o ProseMirror não muda um documento já feito) */
 export function ancorasDe(doc) {
+  const ja = ANCORAS.get(doc);
+  if (ja) return ja;
   const m = new Map();
+  ANCORAS.set(doc, m);
   const de = (id) => { if (!m.has(id)) m.set(id, {}); return m.get(id); };
   doc.descendants((n, pos) => {
     const b = n.attrs && n.attrs.bruto;
@@ -20,6 +24,25 @@ export function ancorasDe(doc) {
     for (const id of idsNoXml(b)) { const a = de(id); if (a.ini == null) a.ini = pos; a.fim = pos + n.nodeSize; } /* marca dentro de outra ilha: o trecho todo dela */
     return n.type.name !== 'ilhaInline' && n.type.name !== 'ilhaBloco';
   });
+  return m;
+}
+
+const RE_MARCA = /<w:comment(?:RangeStart|RangeEnd|Reference)\b/;
+const temMarca = (n) => !!(n.attrs && n.attrs.bruto && RE_MARCA.test(n.attrs.bruto));
+/** v0.6.172: ao escrever, as marcas só andam junto com o texto; leva as posições de antes pelo mapa da transação (sem varrer o
+    documento inteiro a cada tecla). Devolve null se a mudança mexeu numa marca (aí faz a conta toda). */
+export function ancorasMapeadas(tr, antes) {
+  for (let i = 0; i < tr.steps.length; i++) {
+    const st = tr.steps[i], d = tr.docs[i];
+    if (st.toJSON().stepType !== 'replace' || !st.slice) return null;
+    let mexe = false;
+    st.slice.content.descendants((n) => { if (temMarca(n)) mexe = true; return !mexe; });
+    if (!mexe && st.to > st.from) d.nodesBetween(st.from, st.to, (n) => { if (temMarca(n)) mexe = true; return !mexe; });
+    if (mexe) return null;
+  }
+  const m = new Map(), mp = tr.mapping;
+  for (const [id, a] of antes) { const b = {}; if (a.ini != null) b.ini = mp.map(a.ini, 1); if (a.fim != null) b.fim = mp.map(a.fim, 1); if (a.ref != null) b.ref = mp.map(a.ref, 1); m.set(id, b); }
+  ANCORAS.set(tr.doc, m);
   return m;
 }
 
@@ -62,6 +85,7 @@ export function criarRevisao(ctx) {
   const redesenhar = () => { if (ctx.view) ctx.view.dispatch(ctx.view.state.tr.setMeta(chaveRevisao, true).setMeta('addToHistory', false)); avisar(); };
   const plugin = new Plugin({
     key: chaveRevisao,
+    state: { init: (_, st) => ancorasDe(st.doc), apply: (tr, v) => (tr.docChanged ? ancorasMapeadas(tr, v) || ancorasDe(tr.doc) : v) }, /* v0.6.172 */
     props: {
       decorations: (st) => decos(st),
       /* clicar no trecho comentado escolhe o comentário (o painel acende o balão) */

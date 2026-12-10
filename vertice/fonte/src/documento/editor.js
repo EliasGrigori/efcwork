@@ -20,7 +20,7 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
@@ -256,7 +256,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         const el = doc.createElement('div');
         el.className = 'dc-vao'; el.setAttribute('contenteditable', 'false'); el.style.height = vao + topo + 'pt';
         if (prox.bloco === pedaco.bloco && m.tipo === 'p') {
-          const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo);
+          const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo, larguraDe ? larguraDe(pedaco.bloco) : largura); /* v0.6.172: mede no lugar (a quebra no meio do parágrafo) */
           const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
           decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true })); NVd(alvoPm.pos + 1 + pm);
         } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
@@ -292,9 +292,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
     props: { decorations: (st) => { const l = chaveMulti.getState(st); return l.length ? DecorationSet.create(st.doc, l.map((p) => Decoration.node(p, p + 1, { class: 'dc-multi' }))) : null; } },
   });
-  const folhasPlugin = new Plugin({
+  const adiador = criarAdiador(() => { if (view && !view.isDestroyed) view.dispatch(view.state.tr.setMeta(chave, true).setMeta('addToHistory', false)); }); const folhasPlugin = new Plugin({ /* v0.6.172 (0.8.2a): documento grande não refaz as folhas a cada tecla (adiarFolhas.js) */
     key: chave,
-    state: { init: (_, st) => calcular(st.doc), apply: (tr, velho, _, novo) => (tr.docChanged || tr.getMeta(chave) ? calcular(novo.doc) : velho.map(tr.mapping, tr.doc)) }, /* v0.6.126: o cabeçalho mudou (a meta refaz a folha) */
+    state: { init: (_, st) => adiador.medir(() => calcular(st.doc)), apply: (tr, velho, _, novo) => (tr.getMeta(chave) || (tr.docChanged && !adiador.adiar(tr)) ? adiador.medir(() => calcular(novo.doc)) : velho.map(tr.mapping, tr.doc)) }, /* v0.6.126: o cabeçalho mudou (a meta refaz a folha) */
     props: { decorations: (st) => chave.getState(st) },
   });
 
@@ -743,7 +743,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
     porColunas: (o) => cmds.porColunas(o), /* v0.6.138: a janela Mais Colunas */
     ligado: (id) => cmds.ligado(id),
-    destruir() { clearTimeout(espera); if (edicao) fecharCabecalho(false); view.destroy(); },
+    destruir() { clearTimeout(espera); adiador.limpar(); if (edicao) fecharCabecalho(false); view.destroy(); },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
     /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
     desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, folhaInfo(k).g.largura, numeroDa(k), imagemDa(tipo, k)),

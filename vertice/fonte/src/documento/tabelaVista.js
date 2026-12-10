@@ -18,29 +18,38 @@ function doParagrafo(pe) {
   return a;
 }
 
-/** enfeites das linhas, células e parágrafos da tabela que começa em pos (el: a tabela medida) */
+/** enfeites das linhas, células e parágrafos da tabela que começa em pos (el: a tabela medida).
+    v0.6.172 (0.8.2a): a mesma tabela (o mesmo nó e a mesma medida) reaproveita a conta; só as posições andam */
+const GUARDADO = new WeakMap();
 export function decosDaTabela(node, pos, el) {
-  const out = [];
+  const g = GUARDADO.get(node);
+  if (g && g.el === el) return g.specs.map(([a, b, at]) => Decoration.node(pos + a, pos + b, at));
+  const specs = calcularDecos(node, el);
+  GUARDADO.set(node, { el, specs });
+  return specs.map(([a, b, at]) => Decoration.node(pos + a, pos + b, at));
+}
+function calcularDecos(node, el) {
+  const out = [], pos = 0;
   const linhas = el && el.rows ? el.rows : [];
   node.forEach((linha, offL, i) => {
     const pL = pos + 1 + offL, tr = linhas[i];
-    if (tr && tr.style.cssText) out.push(Decoration.node(pL, pL + linha.nodeSize, { style: tr.style.cssText }));
+    if (tr && tr.style.cssText) out.push([pL, pL + linha.nodeSize, { style: tr.style.cssText }]);
     linha.forEach((cel, offC, k) => {
       const pC = pL + 1 + offC;
       const td = tr && tr.querySelector(`:scope > td[data-cel="${i}:${k}"]`);
       /* célula que continua a de cima (vMerge): a de cima ocupa o lugar dela (rowspan) */
-      if (!td) { out.push(Decoration.node(pC, pC + cel.nodeSize, { style: 'display:none' })); return; }
+      if (!td) { out.push([pC, pC + cel.nodeSize, { style: 'display:none' }]); return; }
       const a = { style: td.style.cssText };
       /* v0.6.123: os lados sem borda, para Exibir Linhas de Grade desenhar só neles (como no Word) */
       const sem = [['t', 'Top'], ['b', 'Bottom'], ['l', 'Left'], ['r', 'Right']].filter(([, l]) => { const s = td.style['border' + l + 'Style']; return !s || s === 'none' || s === 'hidden' || parseFloat(td.style['border' + l + 'Width']) === 0; }).map(([k]) => k).join(' ');
       if (sem) a['data-sem'] = sem;
       if (td.colSpan > 1) a.colspan = String(td.colSpan);
       if (td.rowSpan > 1) a.rowspan = String(td.rowSpan);
-      out.push(Decoration.node(pC, pC + cel.nodeSize, a));
+      out.push([pC, pC + cel.nodeSize, a]);
       cel.forEach((par, offP, j) => {
         if (par.type.name !== 'paragrafo') return;
         const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);
-        if (pe) out.push(Decoration.node(pC + 1 + offP, pC + 1 + offP + par.nodeSize, doParagrafo(pe)));
+        if (pe) out.push([pC + 1 + offP, pC + 1 + offP + par.nodeSize, doParagrafo(pe)]);
       });
     });
   });

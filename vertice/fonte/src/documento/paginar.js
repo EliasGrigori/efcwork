@@ -177,7 +177,22 @@ function refsDeNotas(doc, el, linhas) {
 }
 
 /** posição (em unidades do ProseMirror, a partir do começo do parágrafo) do 1º caractere da linha que começa em "topo" (pt) */
-export function posDaLinha(doc, el, topo) {
+const LINHAS_POS = new WeakMap(); /* v0.6.172 (0.8.2a): a mesma medida dá a mesma posição (não mede de novo a cada tecla) */
+export function posDaLinha(doc, el, topo, larguraPt) {
+  let m = LINHAS_POS.get(el);
+  if (!m) LINHAS_POS.set(el, (m = new Map()));
+  if (!m.has(topo)) {
+    /* v0.6.172: o parágrafo medido já saiu da caixa de medir; fora da página o navegador não dá as linhas e a quebra caía no fim
+       do parágrafo (o resto dele passava por cima do rodapé). Mede de novo no lugar, com a largura do texto. */
+    if (!el.isConnected && larguraPt) {
+      const c = doc.createElement('div'); c.style.cssText = `position:absolute;left:-10000px;top:0;width:${larguraPt}pt`;
+      c.appendChild(el); doc.body.appendChild(c);
+      try { m.set(topo, posDaLinhaMedida(doc, el, topo)); } finally { c.remove(); el.remove(); }
+    } else m.set(topo, posDaLinhaMedida(doc, el, topo));
+  }
+  return m.get(topo);
+}
+function posDaLinhaMedida(doc, el, topo) {
   const base = el.getBoundingClientRect().top, r = doc.createRange();
   let pos = 0;
   const visita = (no) => {
@@ -185,7 +200,16 @@ export function posDaLinha(doc, el, topo) {
       if (f.nodeType === 1 && f.hasAttribute('data-marcador')) continue;
       if (f.nodeType === 1 && f.hasAttribute('data-um')) { const q = f.getBoundingClientRect(); if ((q.top - base) / PX >= topo - 1) return pos; pos += 1; continue; }
       if (f.nodeType === 3) {
-        for (let i = 0; i < f.data.length; i++) { if (f.data[i] === '\u200b') continue; r.setStart(f, i); r.setEnd(f, i + 1); const q = r.getClientRects()[0]; if (q && (q.top - base) / PX >= topo - 1) return pos; pos += 1; }
+        /* v0.6.172: procura a letra pela metade (não letra por letra): o texto todo do nó antes da linha só soma */
+        const idx = []; for (let i = 0; i < f.data.length; i++) if (f.data[i] !== '\u200b') idx.push(i);
+        if (!idx.length) continue;
+        r.selectNodeContents(f); const qs = r.getClientRects(), ult = qs[qs.length - 1];
+        if (ult && (ult.top - base) / PX < topo - 1) { pos += idx.length; continue; }
+        const ok = (k) => { r.setStart(f, idx[k]); r.setEnd(f, idx[k] + 1); const q = r.getClientRects()[0]; return !!q && (q.top - base) / PX >= topo - 1; };
+        let lo = 0, hi = idx.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid + 1; }
+        if (lo < idx.length) return pos + lo;
+        pos += idx.length;
         continue;
       }
       const x = visita(f); if (x != null) return x;
@@ -211,6 +235,9 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
   let fimFlut = -1, ultimo = null, fimFluxo = 0;
   const topoCaixa = () => caixa.getBoundingClientRect().top;
   const out = corpo.blocos.map((b, i) => {
+    /* v0.6.172 (0.8.2a): fora da sombra de uma imagem, cada bloco é medido sozinho na caixa (com todos empilhados, cada medida
+       fazia o navegador arrumar a caixa inteira de novo: num Word de 100 páginas, uns 3 segundos para abrir) */
+    if (caixa.firstChild && !(fimFlut > 0 && fimFluxo < fimFlut - 0.5)) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
     const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(it.bruto));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;

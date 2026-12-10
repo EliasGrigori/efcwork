@@ -45,8 +45,14 @@ export function lerNotas(partes, t = 'f') {
 /** as marcas no texto, na ordem em que aparecem: [{ t: 'f'|'e', id }] (corpo = { blocos } do Documento) */
 export function marcasNoCorpo(corpo) {
   /* procura no JSON do corpo (acha também as marcas dentro de tabela e de caixa), na ordem do texto */
+  /* v0.6.172 (0.8.2a): anda pelos textos na mesma ordem do JSON, sem montar o JSON do documento inteiro a cada tecla */
   const out = [];
-  for (const m of JSON.stringify(corpo.blocos).matchAll(/<w:(foot|end)noteReference\b[^>]*?\sw:id=\\?"(-?\d+)/g)) out.push({ t: m[1] === 'foot' ? 'f' : 'e', id: m[2] });
+  const ver = (v) => {
+    if (typeof v === 'string') { if (v.includes('noteReference')) for (const m of v.matchAll(/<w:(foot|end)noteReference\b[^>]*?\sw:id=\\?"(-?\d+)/g)) out.push({ t: m[1] === 'foot' ? 'f' : 'e', id: m[2] }); }
+    else if (Array.isArray(v)) { for (const x of v) ver(x); }
+    else if (v && typeof v === 'object') { for (const k in v) ver(v[k]); }
+  };
+  ver(corpo.blocos);
   return out;
 }
 /** o número de cada nota (1, 2, 3...) de acordo com a ordem das marcas: Map 'f:2' → 1 */
