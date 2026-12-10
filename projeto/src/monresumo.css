@@ -1,0 +1,7 @@
+/* v0.6.96 · Relatórios › Monitoramento (resumo do dia) */
+.mr-dia{display:flex;align-items:center;gap:8px;margin:0}.mr-dia .dd{min-width:0}
+.mr-pn{padding:14px;gap:12px}
+.mr-txt{white-space:pre-wrap;font-size:16px;line-height:1.5;color:var(--tx);overflow-wrap:anywhere}
+.mr-bts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:599px){.mr-bts .bt{flex:1 1 0}}
+@media (pointer:coarse){.mr-bts .bt{min-height:44px}}

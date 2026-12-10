@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-YfJmA7NEUgyrqGWO+bSUbMtuvTQGEPsO5wWxf+7nL9o=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-kkXv7Us2w6NuTN87Bxa26qZZLvr6vtHI6ruOwbzYkOM=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2461,6 +2461,15 @@ body:has(#gv) .pp-bar{display:none}
 @media print{.sm-imp.rp .sm-sec:not([data-parte="lista"]){break-inside:avoid}.rp .sm-h3{break-after:avoid}.rp-t tbody tr:hover td,.rp-ap:hover{background:none}.rp-ap{break-inside:avoid;border-radius:0;padding:2mm 0;border-top-color:#bbb}
   .rp-o{font-size:10pt}.rp-l{font-size:9pt;color:#222}.rp-q,.rp-fx,.rp-ft figcaption{font-size:8pt;color:#444}.rp-ft,.rp-ft img{width:30mm}.rp-ft img{height:22mm;border-color:#bbb}}
 
+/* ===== monresumo.css ===== */
+/* v0.6.96 · Relatórios › Monitoramento (resumo do dia) */
+.mr-dia{display:flex;align-items:center;gap:8px;margin:0}.mr-dia .dd{min-width:0}
+.mr-pn{padding:14px;gap:12px}
+.mr-txt{white-space:pre-wrap;font-size:16px;line-height:1.5;color:var(--tx);overflow-wrap:anywhere}
+.mr-bts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:599px){.mr-bts .bt{flex:1 1 0}}
+@media (pointer:coarse){.mr-bts .bt{min-height:44px}}
+
 /* ===== entrar.css ===== */
 /* EFCwork · entrar.css — tela de entrar com a garota-propaganda (v0.4.2). Prefixo: en-
    .en-rev = tema Escuro (Revista) · .en-avi = tema Claro (Avisos flutuando). PC: arte no fundo inteiro e formulário à direita.
@@ -3338,7 +3347,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.95';
+const VERSAO = '0.6.96';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -3836,7 +3845,7 @@ const AREAS = [
   { id: 'documentos', nome: 'Documentos', ic: 'doc', versao: 'v0.5', parcial: 'documentos, caixas d’água, histórico e impressos prontos aqui; o relatório fica em Relatórios › Documentos', abas: [{ id: 'documentos', nome: 'Documentos' }, { id: 'caixas', nome: 'Caixas d’água' }, { id: 'historico', nome: 'Histórico' }, { id: 'impressos', nome: 'Impressos' }] },
   { id: 'almox', nome: 'Almoxarifado', ic: 'caixa', versao: 'v0.3', parcial: 'consultar e lançar prontos aqui; cadastro de material, kits, fotos e inventário seguem no EFClaudian', abas: [{ id: 'painel', nome: 'Painel' }, { id: 'materiais', nome: 'Materiais' }, { id: 'movimentacoes', nome: 'Movimentações' }, { id: 'solicitacoes', nome: 'Solicitações' }, { id: 'equipamentos', nome: 'Equipamentos' }, { id: 'contagem', nome: 'Contagem', oculta: true, pai: () => typeof cgDoEq === 'function' && cgDoEq() ? 'equipamentos' : 'materiais' }, { id: 'calibracao', nome: 'Calibração', oculta: true, pai: 'equipamentos' }] },
   { id: 'qualidade', nome: 'Qualidade', ic: 'escudo', versao: 'v0.7', parcial: 'Não conformidades, Análise de problemas, Treinamentos, Conversas e Bugs e sugestões prontos aqui (a Semana está em Relatórios)', abas: [{ id: 'nc', nome: 'Não conformidades' }, { id: 'analise', nome: 'Análise de problemas' }, { id: 'treinos', nome: 'Treinamentos' }, { id: 'bugs', nome: 'Bugs e sugestões' }] },
-  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos e os Apontamentos estão prontos aqui', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe()); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
+  { id: 'relatorios', nome: 'Relatórios', ic: 'graf', versao: 'v0.8', grupo: 'Análise', parcial: 'o Rateio, a Semana, o Almoxarifado do mês, os Documentos, os Apontamentos e o resumo do dia do Monitoramento estão prontos aqui', get negada() { return !!S.user && !(rlVe() || smVe() || amVe() || rdVe() || rpVe() || (typeof mrVe === 'function' && mrVe())); }, abas: [{ id: 'rateio', nome: 'Rateio', get negada() { return !!S.user && !rlVe(); } }, { id: 'semana', nome: 'Semana', get negada() { return !!S.user && !smVe(); } }, { id: 'almox', nome: 'Almoxarifado', get negada() { return !!S.user && !amVe(); } }, { id: 'documentos', nome: 'Documentos', get negada() { return !!S.user && !rdVe(); } }, { id: 'apontamentos', nome: 'Apontamentos', get negada() { return !!S.user && !rpVe(); } }, { id: 'monitoramento', nome: 'Monitoramento', get negada() { return !!S.user && !(typeof mrVe === 'function' && mrVe()); } }] }, /* v0.6.18: Rateio (relatorios.js); sem a atribuição Rateios a área some (as outras abas entram por aqui depois) */
   { id: 'adm', nome: 'Administração', ic: 'eng', rodape: true, abas: [{ id: 'empresa', nome: 'Empresa' }, { id: 'pessoas', nome: 'Pessoas', get negada() { return !!S.user && !pesVe(); } }, { id: 'perfil', nome: 'Meu perfil' }, { id: 'backup', nome: 'Backup', get negada() { return !isPrincipal(S.user); } }, { id: 'atividade', nome: 'Atividade', get negada() { return !isPrincipal(S.user); } }, { id: 'sobre', nome: 'Sobre' }] }
 ];
 const csArea = id => AREAS.find(a => a.id === id) || AREAS[0];
@@ -17517,6 +17526,307 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.rp.aberto && S.rota.area === 'relatorios' && S.rota.aba === 'apontamentos' && !S.gv && !document.querySelector('.dd-l:not([hidden])')) { e.preventDefault(); S.rp.aberto = false; render(); }
   else if (e.key === 'Enter' && e.target && e.target.getAttribute && e.target.getAttribute('data-act') === 'rp-ap') rpAbre(e.target.getAttribute('data-id'));
+});
+
+/* ===== monsev.js ===== */
+/* EFCwork · monsev.js — v0.6.96: cópia da regra de severidade do Monitoramento (sev.js da v0.7.33, sem mudança), para a Cwork
+   ler a situação das visitas em Relatórios › Monitoramento. Se a regra mudar no Monitoramento, mudar aqui também (o teste t_v0696 compara). */
+/* (texto original) Monitoramento · sev.js — regra de severidade (pura, sem tela). Prefixo: Sev.
+   Regra observada no Cropwise (Etapa 1, 19/11/2026):
+   - só conta indicador marcado para o mapa (mapa:true) e com limite para a metodologia da área;
+   - cada ponto de amostra vira Equilíbrio (E), Controle (C) ou Dano (D) pelo valor do indicador;
+   - (até a v0.4.1: a praga ficava no pior ponto; desde a v0.5.0, no resultado da visita, ver abaixo);
+   - o talhão fica com o PIOR nível entre as pragas;
+   - a cor vem do ÚLTIMO dia monitorado (v0.6.8: as visitas do mesmo dia entram juntas) e não envelhece (a idade aparece em dias, ao lado);
+   - os limites mudam por metodologia (ex.: a mesma praga com limites diferentes em duas fazendas).
+   SUPOSIÇÃO (não observada no Cropwise): valor IGUAL ao limite já conta como o nível do limite.
+   Está concentrada em IGUAL_AO_LIMITE_CONTA para ser trocada num lugar só. */
+const Sev = (function () {
+  const ORDEM = { E: 0, C: 1, D: 2 };
+  /* v0.6.0 · 'S' = monitorado, mas sem situação (nenhuma praga com limite foi avaliada): na Cropwise a célula fica cinza (C11) */
+  const NOMES = { E: 'Equilíbrio', C: 'Controle', D: 'Dano', X: 'Sem visita', S: 'Sem situação', V: 'Vencida', F: 'Encerrado' };
+  /* v0.6.0 · C12 · "Limite de dias" da Cropwise: passou de N dias da última visita, a cor deixa de valer (0 = sempre vale) */
+  const vencida = (dias, limite) => +limite > 0 && dias != null && dias > +limite;
+  /* v0.6.0 · inimigos naturais (ex.: crisopídeo) são anotados, mas nunca pintam a área (na Cropwise ficam sem cor: C10) */
+  const naoPinta = praga => /inimigo/i.test(String((praga && praga.categoria) || ''));
+  const IGUAL_AO_LIMITE_CONTA = true; /* suposição */
+  const PRAZO_PADRAO_DIAS = 7;
+
+  /* limites {c, d} do indicador para a metodologia (cai em 'padrao'); null se não há limite */
+  function limitesDe(ind, metodologia, data) {
+    if (data) ind = naData(ind, data);
+    const L = ind && ind.limites; if (!L) return null;
+    const x = (metodologia && L[metodologia]) || L.padrao;
+    if (!x || typeof x.c !== 'number' || typeof x.d !== 'number') return null;
+    return x;
+  }
+  /* nível de um valor; null se não for número */
+  function nivel(valor, lim) {
+    if (!lim || typeof valor !== 'number' || isNaN(valor)) return null;
+    const ge = IGUAL_AO_LIMITE_CONTA ? (a, b) => a >= b : (a, b) => a > b;
+    return ge(valor, lim.d) ? 'D' : ge(valor, lim.c) ? 'C' : 'E';
+  }
+
+  /* v0.6.14 · ITEM 382: o indicador como ele era numa data (histórico com vigência, nada se perde).
+     O histórico (registros de mon_historico) é ligado ao indicador pelo Hist.liga, num campo que não vai para o banco (_hist).
+     Cada registro diz: a partir de `desde`, os parâmetros passam a ser `depois` (e antes eram `antes`); `em` é a ordem de gravação.
+     Por grupo de campos, contando só os registros que mudaram algum campo do grupo: a conta (tipo, base, Controle e Dano,
+     sempre juntos, para nunca misturar um par que não existiu), o nome, a unidade e o "pinta o mapa".
+     Na data D vale o gravado por último entre os que já valiam (desde <= D); antes de todos, o `antes` do primeiro;
+     grupo que nunca mudou no histórico vem do cadastro de hoje. Sem histórico (ou sem data): o cadastro de hoje.
+     Uma mudança com data para trás vale para o grupo inteiro que estava no formulário (revisor N1). */
+  const GRUPOS_H = [['tipo', 'base', 'c', 'd'], ['nome'], ['unidade'], ['mapa']];
+  const txt = v => (v == null ? '' : String(v));
+  function naData(ind, data) {
+    const h = ind && ind._hist; if (!data || !h || !h.length) return ind;
+    const cache = ind._hc; if (cache && cache.has(data)) return cache.get(data);
+    const cad = ind.limites && ind.limites.padrao, atual = { nome: ind.nome, tipo: ind.tipo || 'media', base: ind.base, unidade: ind.unidade, c: cad ? cad.c : null, d: cad ? cad.d : null, mapa: ind.mapa !== false };
+    const P = Object.assign({}, atual), doHist = {};
+    GRUPOS_H.forEach(g => {
+      let ult = null, prim = null;
+      h.forEach(x => { if (!x.depois || !g.some(k => k in x.depois)) return; if (x.antes && g.every(k => txt(x.antes[k]) === txt(x.depois[k]))) return; if (!prim) prim = x; if (x.desde <= data) ult = x; });
+      const src = ult ? ult.depois : prim && prim.antes ? prim.antes : null;
+      if (src) g.forEach(k => { if (k in src) { P[k] = src[k]; doHist[k] = true; } });
+    });
+    const mudou = ['tipo', 'base', 'c', 'd', 'mapa'].some(k => txt(P[k]) !== txt(atual[k])) || txt(P.nome) !== txt(atual.nome) || txt(P.unidade) !== txt(atual.unidade);
+    let r = ind;
+    if (mudou) {
+      r = Object.assign({}, ind, { nome: P.nome || ind.nome, tipo: P.tipo || 'media', mapa: P.mapa !== false });
+      if (P.unidade) r.unidade = P.unidade; else delete r.unidade;
+      if (P.base != null && P.base !== '') r.base = P.base; else delete r.base;
+      const L = Object.assign({}, ind.limites || {}); delete L.padrao;
+      if (typeof P.c === 'number' && typeof P.d === 'number') L.padrao = { c: P.c, d: P.d };
+      if (Object.keys(L).length) r.limites = L; else delete r.limites;
+      const conta = ['tipo', 'base', 'c', 'd', 'mapa'].some(k => txt(P[k]) !== txt(atual[k]));
+      Object.defineProperty(r, '_epoca', { value: conta ? { data: data } : null, enumerable: false });
+      Object.defineProperty(r, '_mapaHist', { value: !!doHist.mapa, enumerable: false });
+    }
+    if (cache) cache.set(data, r); return r;
+  }
+  /* v0.6.14 · ITEM 384: porcentagem sem "avaliados por planta" (veio em branco da planilha): conta os atacados, sem porcentagem e sem cor */
+  const semBase = ind => tipoDe(ind) === 'porcentagem' && !(Math.round(+String((ind && ind.base) || '').replace(',', '.')) >= 1);
+  const pior = (a, b) => (a == null ? b : b == null ? a : ORDEM[b] > ORDEM[a] ? b : a);
+  /* indicadores que entram no mapa: marcados e com limite */
+  function contam(praga, metodologia, data) {
+    if (naoPinta(praga) && !data) return [];
+    /* revisor I2: indicador tirado do cadastro continua contando nas visitas de antes da data em que foi tirado */
+    const l = (praga.indicadores || []).concat(data ? (praga._tirados || []).filter(t => data < t._ate) : []).map(i => naData(i, data));
+    /* revisor I2: praga que virou Inimigo natural continua pintando nas visitas de antes da mudança (o histórico guarda o "mapa") */
+    return l.filter(i => i.mapa && (!naoPinta(praga) || i._mapaHist) && !semBase(i) && limitesDe(i, metodologia));
+  }
+  /* v0.5.0 · contagem no estilo Cropwise (aprovado no ITEM 250, 22/11/2026), visto no Cropwise Protector:
+     - cada amostra é UMA PLANTA; o monitor anota o número de cada indicador nela;
+     - três tipos de indicador:
+       'media'       → quantas unidades atacadas na planta (folhas, frutos...); resultado = média das plantas;
+       'porcentagem' → quantas atacadas entre `base` avaliadas na planta (ex.: 6 ramos); resultado = soma ÷ (plantas × base) × 100;
+       'presenca'    → tem ou não tem (1 ou 0); resultado = % das plantas com a praga;
+     - o NÍVEL do indicador sai do RESULTADO DA VISITA (a média), comparado com os limites; a praga fica no pior
+       indicador e o talhão na pior praga (a cor do talhão vermelho na Cropwise = alguma praga com média em Dano).
+     Indicador antigo, sem tipo, conta como 'media'. */
+  const tipoDe = ind => { const t = String((ind && ind.tipo) || '').toLowerCase().replace('ç', 'c'); return t === 'porcentagem' || t === 'presenca' ? t : 'media'; };
+  const baseDe = ind => { const b = Math.round(+String((ind && ind.base) || '').replace(',', '.')); return b >= 1 ? b : 1; };
+  /* valor de uma planta, limpo: texto vira número, negativo vira 0, porcentagem não passa da base, presença é 0 ou 1 */
+  function limpa(x, ind) { const n = typeof x === 'string' ? +x.replace(',', '.') : x; if (typeof n !== 'number' || !isFinite(n)) return null; const t = tipoDe(ind), v = Math.max(0, n); return t === 'presenca' ? (v > 0 ? 1 : 0) : t === 'porcentagem' && !semBase(ind) ? Math.min(baseDe(ind), v) : v; }
+  /* arredonda como o texto mostra (média 2 casas, % 1 casa): o nível sai do mesmo número que a pessoa lê */
+  const arred = (v, ind) => { const k = tipoDe(ind) === 'media' ? 100 : 10; return Math.round(v * k) / k; };
+  /* valor de UMA amostra na escala do limite (contagem, % da planta ou 0/100) */
+  function escalaAmostra(x, ind) {
+    x = limpa(x, ind); if (x == null || semBase(ind)) return null;
+    const t = tipoDe(ind); return t === 'porcentagem' ? x / baseDe(ind) * 100 : t === 'presenca' ? x * 100 : x;
+  }
+  /* resultado do indicador na visita: { v, n, amostras, total, dist } (v na escala do limite; dist = quantas amostras com cada valor, para o histograma) */
+  function resultado(visita, ind, metodologia) {
+    ind = naData(ind, visita && visita.data); const xs = []; ((visita && visita.pontos) || []).forEach(p => { const x = limpa(p && p.v ? p.v[ind.id] : undefined, ind); if (x != null) xs.push(x); });
+    if (!xs.length) return { v: null, n: null, amostras: 0, total: 0, dist: {}, ind: ind };
+    const t = tipoDe(ind), soma = xs.reduce((a, b) => a + b, 0), dist = {}; xs.forEach(x => { dist[x] = (dist[x] || 0) + 1; });
+    if (semBase(ind)) return { v: null, n: null, amostras: xs.length, total: soma, dist: dist, ind: ind, semBase: true, media: Math.round(soma / xs.length * 100) / 100 };
+    const v = t === 'porcentagem' ? soma / (xs.length * baseDe(ind)) * 100 : t === 'presenca' ? xs.filter(x => x > 0).length / xs.length * 100 : soma / xs.length;
+    const va = arred(v, ind); return { v: va, n: nivel(va, limitesDe(ind, metodologia)), amostras: xs.length, total: soma, dist: dist, ind: ind };
+  }
+  /* nível de UMA amostra (cor do pino): o valor dela na escala do limite */
+  function nivelPonto(ponto, ind, metodologia) {
+    ind = naData(ind, ponto && ponto._v && ponto._v.data);
+    return nivel(escalaAmostra(ponto && ponto.v ? ponto.v[ind.id] : undefined, ind), limitesDe(ind, metodologia));
+  }
+  /* nível de um indicador na visita = o nível do RESULTADO (média), não o pior ponto (mudou na v0.5.0) */
+  function nivelIndicador(visita, ind, metodologia) { return resultado(visita, ind, metodologia).n; }
+  /* nível da praga = o pior entre os indicadores que contam */
+  function nivelPraga(visita, praga, metodologia) {
+    let r = null; contam(praga, metodologia, visita && visita.data).forEach(i => { r = pior(r, nivelIndicador(visita, i, metodologia)); }); return r;
+  }
+  /* nível de uma categoria (Doença, Inseto...) = a pior praga dela (a linha da categoria na tabela da Cropwise: C9) */
+  function nivelCategoria(visita, pragas, categoria, metodologia) {
+    let r = null; (pragas || []).filter(p => (p.categoria || 'Sem categoria') === categoria).forEach(p => { r = pior(r, nivelPraga(visita, p, metodologia)); }); return r;
+  }
+  /* nível da área = o pior entre as pragas; 'X' se não há visita; 'S' se houve visita mas nada com limite foi avaliado */
+  function nivelArea(visita, pragas, metodologia) {
+    if (!visita) return 'X';
+    let r = null; (pragas || []).forEach(p => { r = pior(r, nivelPraga(visita, p, metodologia)); });
+    return r == null ? 'S' : r;
+  }
+  /* pior amostra de um indicador: { v, n } (v na escala do limite); fica para mostrar ao lado da média */
+  function piorLeitura(visita, ind, metodologia) {
+    ind = naData(ind, visita && visita.data); let v = null; ((visita && visita.pontos) || []).forEach(p => { const x = escalaAmostra(p && p.v ? p.v[ind.id] : undefined, ind); if (x != null && (v == null || x > v)) v = x; });
+    return { v: v, n: v == null ? null : nivel(v, limitesDe(ind, metodologia)) };
+  }
+  /* texto do resultado: "1,97 folhas por planta", "8,9 % de folhas atacadas", "5,1 % das plantas" */
+  function texto(r, ind) {
+    /* o tipo, a unidade e a base são os do dia da visita (o nome continua o que a tela pediu) */
+    if (r && r.ind && ind && r.ind !== ind) ind = Object.assign({}, ind, { tipo: r.ind.tipo, unidade: r.ind.unidade, base: r.ind.base });
+    if (r && r.semBase) return String(r.media.toFixed(2)).replace('.', ',') + ' ' + ((ind && ind.unidade) || 'atacados') + ' por planta (falta a base)';
+    if (!r || r.v == null) return '—'; const t = tipoDe(ind), un = (ind && ind.unidade) || '';
+    const num = (x, c) => x.toFixed(c).replace('.', ',');
+    const nm = String((ind && ind.nome) || '').toLowerCase();
+    return t === 'porcentagem' ? num(r.v, 1) + ' %' + (nm ? ' de ' + nm : '') : t === 'presenca' ? num(r.v, 1) + ' % das plantas' : num(r.v, 2) + (un ? ' ' + un + ' por planta' : ' por planta');
+  }
+  /* último monitoramento de uma área (o dia mais recente; v0.6.8: as visitas desse dia juntas) */
+  /* v0.6.8: duas ou mais pessoas no mesmo dia e na mesma área contam como UM monitoramento (como na Cropwise):
+     as amostras de todas entram juntas. Com uma visita só no dia, devolve a própria visita. */
+  /* revisor 6: a mesma ordem em todo lugar (início da visita, depois o número) */
+  const ordemDia = vs => vs.slice().sort((x, y) => String(x.inicio || '\uffff').localeCompare(String(y.inicio || '\uffff')) || String(x.id).localeCompare(String(y.id)));
+  /* "Ana", "Ana e Bruno", "Ana, Bruno e Carla" */
+  const listaNomes = ns => (ns.length < 2 ? ns.join('') : ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1]);
+  function juntaDia(vs) {
+    if (vs.length === 1) return vs[0]; vs = ordemDia(vs);
+    /* revisor 5: soma só quando todas as visitas têm o campo (um campo ausente não vira zero) */
+    const soma = k => vs.every(v => v[k] != null) ? vs.reduce((t, v) => t + (+v[k] || 0), 0) : undefined, nomes = [];
+    vs.forEach(v => { const n = v.executor || ''; if (n && nomes.indexOf(n) < 0) nomes.push(n); });
+    return { id: vs[0].id, areaId: vs[0].areaId, data: vs[0].data, executor: listaNomes(nomes), pontos: [].concat(...vs.map(v => v.pontos || [])), distM: soma('distM'), minutos: soma('minutos'), minDentro: soma('minDentro'), _visitas: vs };
+  }
+  function ultimaVisita(visitas, areaId) {
+    let d = null; (visitas || []).forEach(v => { if (v.areaId === areaId && (d == null || v.data > d)) d = v.data; });
+    if (d == null) return null; return juntaDia((visitas || []).filter(v => v.areaId === areaId && v.data === d));
+  }
+  /* dias inteiros entre duas datas 'AAAA-MM-DD' (hoje - data) */
+  function diasDesde(data, hoje) {
+    const a = Date.UTC(+data.slice(0, 4), +data.slice(5, 7) - 1, +data.slice(8, 10));
+    const b = Date.UTC(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1, +hoje.slice(8, 10));
+    return Math.round((b - a) / 86400000);
+  }
+  /* vencimento: dias que faltam para a próxima visita (negativo = atrasado) */
+  function vencimento(dias, prazo) { return (prazo || PRAZO_PADRAO_DIAS) - dias; }
+  /* estado completo da área para o mapa */
+  function estadoArea(area, visitas, pragas, hoje, limiteDias) {
+    const v = ultimaVisita(visitas, area.id);
+    if (!v) return { nivel: 'X', dias: null, venc: null, visita: null };
+    const dias = diasDesde(v.data, hoje);
+    const n = nivelArea(v, pragas, area.metodologia);
+    return { nivel: vencida(dias, limiteDias) ? 'V' : n, nivelVisita: n, dias: dias, venc: vencimento(dias, area.prazoDias), visita: v };
+  }
+  return { naData, semBase, vencida, naoPinta, nivelCategoria, ORDEM, NOMES, IGUAL_AO_LIMITE_CONTA, PRAZO_PADRAO_DIAS, limitesDe, nivel, pior, contam, tipoDe, baseDe, escalaAmostra, resultado, texto, nivelPonto, nivelIndicador, nivelPraga, nivelArea, piorLeitura, ultimaVisita, juntaDia, ordemDia, listaNomes, diasDesde, vencimento, estadoArea };
+})();
+
+/* ===== monresumo.js ===== */
+/* EFCwork · monresumo.js — Relatórios › Monitoramento (v0.6.96). Prefixo: mr.
+   Ideia 892 do segundo levantamento (aprovada em 07/12): o resumo do dia do monitoramento de pragas, em texto pronto para o WhatsApp
+   (sem foto), com Copiar e Compartilhar. Na proposta de 09/12 (ITEM 951) ficava no Monitoramento; o Elias pediu em 09/12 11:33:
+   "esse resumo aí ele vai ser no Cwork; essa parte mais administrativa pode ser tudo no Cwork". Questionário de 10/12: Relatórios ›
+   Monitoramento (escolhe o dia e vê o resumo); quem vê: quem tem o Monitoramento (mnLiga).
+   Só leitura: lê mon_visitas (dos últimos 180 dias) e mon_pragas (o que o Monitoramento grava) e sv2_talhoes (código e metodologia), só com a aba aberta.
+   Revisor novo de 10/12 (A1 a A10): talhões pela própria escuta, nova tentativa em erro, escuta desligada fora da aba, ordem das pragas e de quem foi.
+   "Tempo" é a soma do tempo de cada visita (duas pessoas ao mesmo tempo contam as duas). Nada novo no
+   Firebase. A situação usa a mesma regra do Monitoramento (monsev.js, Sev): o talhão fica com a pior praga do dia (as visitas do mesmo
+   dia e talhão entram juntas); "acima do limite" = praga em Controle ou Dano. Diferença conhecida: o histórico dos limites (mon_historico)
+   não entra; vale o limite de hoje. */
+const mrVe = () => typeof mnLiga === 'function' && mnLiga();
+Object.assign(S, { mr: { dia: '', vis: null, pragas: null, tal: null, err: {}, ouv: null } });
+const MR_DIAS = 60, MR_JANELA = 180, MR_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const mrDiaTxt = d => MR_SEM[new Date(d + 'T12:00:00').getDay()] + ', ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+const mrHoras = m => { m = Math.round(+m || 0); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
+/* revisor A1: os talhões vêm da própria escuta (quem tem só o Monitoramento não carrega o cadastro de Coletas; todo usuário ativo lê sv2_talhoes) */
+const mrTal = id => (S.mr.tal || S.talhoes || []).find(t => t.id === id) || null;
+const mrNaAba = () => S.rota.area === 'relatorios' && S.rota.aba === 'monitoramento';
+
+/* escuta só enquanto a aba está aberta (revisor A3): ao sair da aba, da conta ou perder o acesso, desliga.
+   As visitas vêm só dos últimos 180 dias (a lista mostra os 60 dias mais novos com visita). Erro da nuvem: avisa e tenta de novo em 15 s (revisor A2). */
+function mrLiga() {
+  if (S.mr.ouv || !mrVe()) return; const offs = []; let vivo = true, tenta = null;
+  const re = () => { if (vivo && mrNaAba()) render(); };
+  const ouve = (col, k, o) => {
+    let off = null;
+    const liga = () => { if (!vivo) return; try { off = Data.col(col).watch(l => { S.mr[k] = l || []; delete S.mr.err[k]; re(); }, Object.assign({}, o || {}, { onError: e => { off = null; S.mr.err[k] = String((e && e.code) || 'erro'); re(); clearTimeout(tenta); tenta = setTimeout(() => { if (vivo) liga(); }, 15000); } })); } catch (e) { S.mr.err[k] = 'erro'; re(); } };
+    liga(); offs.push(() => { try { off && off(); } catch (e) {} });
+  };
+  ouve('mon_visitas', 'vis', { order: 'data', desde: addDias(hojeISO(), -MR_JANELA) }); ouve('mon_pragas', 'pragas'); ouve('sv2_talhoes', 'tal');
+  S.mr.ouv = () => { vivo = false; clearTimeout(tenta); offs.forEach(f => f()); S.mr.ouv = null; S.mr.vis = null; S.mr.pragas = null; S.mr.tal = null; S.mr.err = {}; };
+}
+const mrDesliga = () => { if (S.mr.ouv && (!mrVe() || !mrNaAba())) S.mr.ouv(); };
+window.addEventListener('hashchange', () => setTimeout(mrDesliga, 0));
+setInterval(mrDesliga, 3000);
+/* os dias com visita, do mais novo para o mais velho (até 60) */
+function mrDias() {
+  const n = {}; (S.mr.vis || []).forEach(v => { if (v && v.areaId && /^\d{4}-\d\d-\d\d$/.test(v.data || '')) n[v.data] = (n[v.data] || 0) + 1; });
+  return Object.keys(n).sort().reverse().slice(0, MR_DIAS);
+}
+/* o resumo de um dia */
+function mrDados(d) {
+  const vs = (S.mr.vis || []).filter(v => v && v.data === d && v.areaId), por = {}, pragas = S.mr.pragas || [];
+  vs.forEach(v => (por[v.areaId] = por[v.areaId] || []).push(v));
+  const tal = Object.keys(por).map(id => { const t = mrTal(id); return { id, nome: t ? (t.codigo || id) : (por[id][0].areaNome || id), met: (t && t.metodologia) || 'padrao' }; })
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }));
+  const pts = vs.reduce((s, v) => s + ((v.pontos || []).length), 0), min = vs.reduce((s, v) => s + (+v.minutos || 0), 0);
+  const dano = [], acima = {}, ordemP = [];
+  tal.forEach(a => {
+    const j = Sev.juntaDia(por[a.id]);
+    if (Sev.nivelArea(j, pragas, a.met) === 'D') dano.push(a.nome);
+    pragas.forEach(g => { const n = Sev.nivelPraga(j, g, a.met); if (n !== 'C' && n !== 'D') return; if (!acima[g.nome]) { acima[g.nome] = []; ordemP.push(g.nome); } acima[g.nome].push(a.nome + ' (' + Sev.NOMES[n] + ')'); });
+  });
+  /* revisor A4: primeiro as pragas com algum talhão em Dano, depois as outras, em ordem de nome */
+  const temD = k => acima[k].some(x => / \(Dano\)$/.test(x)); ordemP.sort((x, y) => (temD(y) - temD(x)) || String(x).localeCompare(String(y), 'pt-BR'));
+  /* revisor A6: "Quem foi" na ordem da hora de início, como o Monitoramento junta o dia */
+  const quem = []; vs.slice().sort((x, y) => String(x.inicio || '\uffff').localeCompare(String(y.inicio || '\uffff')) || String(x.id).localeCompare(String(y.id))).forEach(v => { const q = String(v.executor || '').trim(); if (q && quem.indexOf(q) < 0) quem.push(q); });
+  return { d, tal, pts, min, dano, acima, ordemP, quem };
+}
+function mrTexto(d) {
+  const r = mrDados(d), L = [], e = S.empresa || {};
+  L.push('Monitoramento de pragas' + (e.nome ? ' · ' + e.nome : '')); L.push(mrDiaTxt(d)); L.push('');
+  L.push('Talhões visitados: ' + r.tal.length + (r.tal.length ? ' (' + r.tal.map(a => a.nome).join(', ') + ')' : ''));
+  L.push('Pontos: ' + r.pts); L.push('Tempo: ' + mrHoras(r.min));
+  L.push('Em Dano: ' + (r.dano.length ? r.dano.join(', ') : 'nenhum'));
+  L.push('Acima do limite:' + (r.ordemP.length ? '' : ' nenhuma praga'));
+  r.ordemP.forEach(k => L.push('- ' + k + ': ' + r.acima[k].join(', ')));
+  if (r.quem.length) { L.push(''); L.push('Quem foi: ' + r.quem.join(', ')); }
+  return L.join('\n');
+}
+
+function mrTela() {
+  mrLiga(); const f = S.mr;
+  const c = cabecalho({ titulo: 'Resumo do dia do monitoramento', abaNome: 'Monitoramento' });
+  const er = Object.keys(f.err).map(k => f.err[k]);
+  if (er.indexOf('permission-denied') >= 0) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>A nuvem recusou a leitura do Monitoramento.</b><span>Falta colar as regras do Monitoramento no Firebase (Firestore › Regras). Tentando de novo a cada 15 segundos.</span></div></section>';
+  if (er.length) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>Não deu para ler o Monitoramento agora.</b><span>Tentando de novo a cada 15 segundos.</span></div></section>';
+  if (f.vis == null || f.pragas == null || f.tal == null) return c + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Buscando as visitas…</b></div></section>';
+  const dias = mrDias();
+  if (!dias.length) return c + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma visita do monitoramento ainda.</b><span>As visitas são feitas no Monitoramento.</span></div></section>';
+  if (dias.indexOf(f.dia) < 0) f.dia = dias[0];
+  const ops = dias.map(d => { const n = (S.mr.vis || []).filter(v => v.data === d && v.areaId).map(v => v.areaId).filter((x, i, l) => l.indexOf(x) === i).length; return [d, (d === hojeISO() ? 'Hoje, ' : '') + mrDiaTxt(d) + ' · ' + n + (n === 1 ? ' talhão' : ' talhões')]; });
+  const t = mrTexto(f.dia);
+  return c + '<div class="mr">' +
+    '<div class="sm-bar"><div class="mr-dia" role="group" aria-label="Dia do resumo">' + ddHTML('mr:dia', f.dia, ops) + '</div></div>' +
+    '<section class="pn mr-pn"><div class="mr-txt" id="mr-txt">' + esc(t) + '</div>' +
+    '<div class="mr-bts"><button type="button" class="bt" data-act="mr-copia">' + ic('copia') + 'Copiar</button><button type="button" class="bt pr" data-act="mr-comp">' + ic('envia') + 'Compartilhar</button></div></section></div>';
+}
+const mrQual = TELAS.relatorios;
+TELAS.relatorios = aba => aba === 'monitoramento' ? (mrVe() ? mrTela() : '') : (mrQual ? mrQual(aba) : '');
+
+/* ---------- Copiar e Compartilhar ---------- */
+function mrCopiaTxt(t) {
+  const fb = () => { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => true, () => fb());
+  return Promise.resolve(fb());
+}
+const mrNaTela = () => { const e = document.getElementById('mr-txt'); return e ? e.textContent : mrTexto(S.mr.dia); }; /* revisor A8: o que a pessoa está vendo */
+function mrCopia() { const t = mrNaTela(); return mrCopiaTxt(t).then(ok => aviso(ok ? 'Resumo copiado. Cole no WhatsApp.' : 'Não deu para copiar. Selecione o texto e copie.')); }
+function mrComp() {
+  const t = mrNaTela();
+  if (navigator.share) return navigator.share({ text: t }).catch(e => { if (!(e && e.name === 'AbortError')) return mrCopia(); });
+  return mrCopia(); /* sem a lista do aparelho (PC): copia */
+}
+DD_AO.mr = (k, v) => { if (k !== 'dia') return; S.mr.dia = v; render(); };
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-act^="mr-"]'); if (!t) return;
+  const a = t.getAttribute('data-act');
+  if (a === 'mr-copia') mrCopia(); else if (a === 'mr-comp') mrComp();
 });
 
 /* ===== entrar.js ===== */

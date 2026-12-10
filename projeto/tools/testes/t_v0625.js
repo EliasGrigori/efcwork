@@ -15,7 +15,7 @@ const ver = p => p.evaluate(() => ({ abas: [...document.querySelectorAll('.cs-ab
   let p = await abre(br, { raiz: RAIZ, w: 1280, h: 860 }); await p.evaluate(SEM); await p.waitForTimeout(400);
   console.log('— Aba, resumo e partes');
   await ir(p, 'relatorios/apontamentos', 1200); let v = await ver(p);
-  conf(v.abas.join() === 'Rateio,Semana,Almoxarifado,Documentos,Apontamentos' && v.t === 'Relatório de apontamentos', 'aba Apontamentos depois de Documentos (' + v.abas.join() + ')');
+  conf(/^Rateio,Semana,Almoxarifado,Documentos,Apontamentos(,Monitoramento)?$/.test(v.abas.join()) && v.t === 'Relatório de apontamentos', /* v0.6.96: a aba Monitoramento entra depois (quem tem o Monitoramento) */ 'aba Apontamentos depois de Documentos (' + v.abas.join() + ')');
   conf(v.res.length === 5 && /^7apontamentos1 não procede/.test(v.res[0]) && /^4em aberto2 graves ou urgentes/.test(v.res[1]) && /^3resolvidosem média/.test(v.res[2]) && /^2NCs abertas1 vencida/.test(v.res[3]) && /^2reincidências/.test(v.res[4]), 'resumo: ' + v.res.join(' | '));
   conf(v.sec.join('|') === 'Como ler|Por setor|O que mais se repete|Mês a mês|Reincidências|NCs e plano de ação|Apontamentos por setor', 'as sete partes: ' + v.sec.join(', '));
   conf(v.lei.some(x => /^7 apontamentos no período \(e 1 marcado como não procede, fora das contas\); 3 resolvidos, em média em/.test(x)) && v.lei.some(x => /Setor com mais apontamentos: Packing House \(3 de 7\)/.test(x)) && !v.lei.some(x => / — /.test(x)), 'Como ler com singular e plural certos e sem travessão');
