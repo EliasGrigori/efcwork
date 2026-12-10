@@ -25,7 +25,7 @@ const espera = (ms) => p.waitForTimeout(ms);
 const aba = (nome) => p.click(`.tab:has-text("${nome}")`);
 const py = (codigo, ...args) => execFileSync('python3', ['-c', codigo, ...args], { encoding: 'utf8' }).trim();
 const xmlDe = (arq, nome) => py('import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1]); print(z.read(sys.argv[2]).decode() if sys.argv[2] in z.namelist() else "")', arq, nome);
-const cabe = () => p.$eval('.ribbon', (r) => [r.scrollWidth, r.clientWidth]);
+const cabe = () => p.$eval('.ribbon', (r) => [r.scrollWidth + (document.querySelector('.rb-mais-area') ? 9999 : 0), r.clientWidth]) /* nada escondido em Mais */;
 const menu = async (chave) => { await p.click(`.ribbon [data-menu-faixa="${chave}"]`); await espera(250); };
 const fecharMenu = async () => { await p.keyboard.press('Escape'); await espera(150); };
 

@@ -50,7 +50,7 @@ const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.ribbon 
 await caso('Formato da Imagem › Ajustar começa com Remover Plano de Fundo, como no Word; a aba cabe em 1366 px', async () => {
   await escolherImagem(); await aba('Formato da Imagem'); await espera(300);
   const primeiro = await p.$eval('.ribbon .rb-g', (g) => (g.querySelector('[data-cmd], [data-menu-faixa]') || {}).getAttribute('data-cmd'));
-  const [sw, cw] = await p.$eval('.ribbon', (r) => [r.scrollWidth, r.clientWidth]);
+  const [sw, cw] = await p.$eval('.ribbon', (r) => [r.scrollWidth + (document.querySelector('.rb-mais-area') ? 9999 : 0), r.clientWidth]) /* nada escondido em Mais */;
   certo(primeiro === 'imagemDoc.removerFundo' && sw <= cw + 1, JSON.stringify({ primeiro, sw, cw }));
   return `largura ${sw} de ${cw}`;
 });
