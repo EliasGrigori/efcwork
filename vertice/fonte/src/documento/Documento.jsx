@@ -7,7 +7,7 @@ import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraAvancada.js';
 import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas } from '../nucleo/janelas.js';
-import { guardarCopia } from '../nucleo/recuperar.js';
+import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
@@ -291,7 +291,7 @@ export function Documento({ arquivo, cx }) {
           /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */
           const cc = conteudoRef.current, vs = !versaoFeita.current && precisaAuto(cc.versoes) ? comVersao(cc.versoes, novaVersao({ corpo: ultimo.current, partes: ultimasPartes.current }, { por: (cxRef.current.eu && cxRef.current.eu().nome) || '', auto: true })) : null;
           versaoFeita.current = true;
-          if (!copiaFeita.current) { copiaFeita.current = true; const f = fichaRef.current; if (String(ultimo.current || '').replace(/<[^>]+>/g, '').trim()) guardarCopia({ arq: f.id, nome: f.nome || 'Documento', conteudo: { v: 1, corpo: ultimo.current, partes: ultimasPartes.current } }); }
+          if (!copiaFeita.current && !cxRef.current.travado) { copiaFeita.current = true; /* a janela só para ver não guarda cópia */ const f = fichaRef.current; if (corpoTemConteudo(ultimo.current)) guardarCopia({ arq: f.id, nome: f.nome || 'Documento', conteudo: { v: 1, corpo: ultimo.current, partes: ultimasPartes.current } }); }
           ultimo.current = corpo; if (partes) ultimasPartes.current = partes;
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },

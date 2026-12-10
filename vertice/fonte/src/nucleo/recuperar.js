@@ -20,6 +20,15 @@ export function podar(lista, agora = Date.now()) {
   return { ficar, apagar };
 }
 
+/** Se o documento tinha alguma coisa (texto, tabela, figura): documento novo, vazio, não precisa de cópia. */
+export function corpoTemConteudo(corpo) {
+  if (!corpo) return false;
+  if (typeof corpo === 'string') return !!corpo.replace(/<[^>]+>/g, '').trim();
+  const SO_MARCA = /^w:(sectPr|bookmarkStart|bookmarkEnd|proofErr|permStart|permEnd)$/, FIGURA = /<(w:drawing|w:pict|w:object|m:oMath)\b/;
+  const temItem = (i) => String(i.texto || '').trim() || FIGURA.test(i.bruto || '');
+  return (corpo.blocos || []).some((b) => (b.tipo === 'p' ? (b.itens || []).some(temItem) : !SO_MARCA.test(b.nome || '') && (b.nome || b.texto || b.bruto)));
+}
+
 /** Quanto tempo falta para a cópia sair, em palavras ("sai em 3 dias", "sai hoje"). */
 export function prazoDe(em, agora = Date.now()) {
   const resta = Math.ceil((Date.parse(em) + PRAZO_DIAS * DIA - agora) / DIA);
@@ -68,7 +77,10 @@ export async function listarCopias(agora = Date.now()) {
 export async function guardarCopia(dados, agora = Date.now()) {
   try {
     const em = new Date(agora).toISOString();
-    const tamanho = JSON.stringify(dados.conteudo || {}).length;
+    const texto = JSON.stringify(dados.conteudo || {}), tamanho = texto.length;
+    /* a mesma cópia duas vezes seguidas (o documento foi aberto de novo sem ter mudado) não entra de novo */
+    const doArq = ((await fazer('readonly', (s) => s.getAll())) || []).filter((c) => c.arq === dados.arq).sort((a, b) => String(b.em).localeCompare(String(a.em)));
+    if (doArq[0] && doArq[0].tamanho === tamanho && JSON.stringify(doArq[0].conteudo || {}) === texto) return true;
     await fazer('readwrite', (s) => s.put({ id: dados.arq + '@' + agora, arq: dados.arq, nome: dados.nome || 'Documento', em, tamanho, conteudo: dados.conteudo }));
     await listarCopias(agora);
     return true;

@@ -161,10 +161,11 @@ await caso('Recuperar Documentos Não Salvos: ao mexer de novo no documento, fic
   await menu('gerenciarDoc'); await p.click('.rb-lista [data-cmd="arquivo.recuperarNaoSalvos"]');
   await p.waitForSelector('[data-janela-recuperar] [data-copia]');
   const info = await p.$eval('[data-janela-recuperar] [data-copia]', (e) => e.textContent);
+  const quantas = await p.$$eval('[data-janela-recuperar] [data-copia]', (l) => l.length); /* a janela só para ver (a da Nova Janela) não guarda cópia */
   const visual = await p.evaluate(() => { const j = document.querySelector('[data-janela-recuperar]').closest('[role=dialog]'); const l = document.querySelector('[data-copia-apagar]').getBoundingClientRect(), c = document.querySelector('[data-copia]').getBoundingClientRect(); return { canto: getComputedStyle(j).borderTopLeftRadius, token: getComputedStyle(document.documentElement).getPropertyValue('--r-jan').trim(), lixoNoCanto: l.right > c.right - 40 && l.top < c.top + 20 }; });
   await p.click('[data-copia-abrir]'); await p.waitForFunction(() => /\(recuperado /.test(document.body.innerText), null, { timeout: 8000 }); await espera(1500);
   const novo = await p.evaluate(() => ({ hash: location.hash, texto: (document.querySelector('.dc-texto') || {}).textContent || '' }));
-  certo(info.includes('Como estava ao abrir') && /sai em 4 dias/.test(info) && sw <= cw + 1 && visual.canto === visual.token && visual.lixoNoCanto && novo.hash !== '#/arq/' + ID && novo.texto.includes('Frase nova escrita') && !novo.texto.includes('Mudança depois de reabrir'), JSON.stringify({ info, sw, cw, visual, novo: { ...novo, texto: novo.texto.slice(-80) } }));
+  certo(quantas === 1 && info.includes('Como estava ao abrir') && /sai em 4 dias/.test(info) && sw <= cw + 1 && visual.canto === visual.token && visual.lixoNoCanto && novo.hash !== '#/arq/' + ID && novo.texto.includes('Frase nova escrita') && !novo.texto.includes('Mudança depois de reabrir'), JSON.stringify({ quantas, info, sw, cw, visual, novo: { ...novo, texto: novo.texto.slice(-80) } }));
   return info.replace(/\s+/g, ' ').slice(0, 110);
 });
 

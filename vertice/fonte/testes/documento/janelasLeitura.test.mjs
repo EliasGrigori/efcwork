@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { silabas, acaoLeitura, ligadoLeitura, IA_PADRAO, LARGURAS, FOCOS, CORES_LEITURA } from '../../src/documento/leituraAvancada.js';
-import { podar, prazoDe, nomeRecuperado, PRAZO_DIAS, MAX_COPIAS } from '../../src/nucleo/recuperar.js';
+import { podar, prazoDe, nomeRecuperado, PRAZO_DIAS, MAX_COPIAS, corpoTemConteudo } from '../../src/nucleo/recuperar.js';
 import { retangulos, rotulosJanelas, tituloJanela } from '../../src/nucleo/janelas.js';
 import { PorId } from '../../src/nucleo/comandos.js';
 import { readFileSync } from 'node:fs';
@@ -50,6 +50,11 @@ test('v0.6.170: as cópias de recuperação ficam 4 dias, no máximo 30, a mais 
   assert.equal(prazoDe(c('a', 0.5).em, agora), 'sai em 4 dias');
   assert.equal(prazoDe(c('a', 3.5).em, agora), 'sai hoje');
   assert.match(nomeRecuperado('Relatório', '2026-12-09T14:30:00'), /^Relatório \(recuperado 09-12 14h30\)$/);
+  assert.equal(corpoTemConteudo({ blocos: [{ tipo: 'p', itens: [] }, { tipo: 'p', itens: [{ tipo: 'texto', texto: '  ' }] }] }), false, 'documento novo, vazio: sem cópia');
+  assert.equal(corpoTemConteudo({ blocos: [{ tipo: 'p', itens: [{ tipo: 'texto', texto: 'Oi' }] }] }), true);
+  assert.equal(corpoTemConteudo({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: '<w:tbl/>' }] }), true, 'uma tabela conta');
+  assert.equal(corpoTemConteudo({ blocos: [{ tipo: 'p', itens: [] }, { tipo: 'ilha', nome: 'w:sectPr', bruto: '<w:sectPr/>' }] }), false, 'só a configuração da página não conta');
+  assert.equal(corpoTemConteudo({ blocos: [{ tipo: 'p', itens: [{ tipo: 'ilha', nome: 'w:r', bruto: '<w:r><w:drawing/></w:r>', texto: '' }] }] }), true, 'uma figura conta');
 });
 
 test('v0.6.170: Organizar Tudo põe as janelas uma embaixo da outra, cada uma com a largura da tela', () => {
