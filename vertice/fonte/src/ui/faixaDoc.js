@@ -141,7 +141,7 @@ export const ABA_DESENVOLVEDOR_DOC = {
 export const ABA_FORMATO_IMAGEM_DOC = {
   id: 'formatoImagem', nome: 'Formato da Imagem', contextual: true, grupos: [
     /* v0.6.133 (0.7.3c): Correções, Cor e Transparência; Estilos e Borda; Organizar; Cortar */
-    { nome: 'Ajustar', itens: [['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'artisticosImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] }, /* v0.6.158: Efeitos Artísticos */
+    { nome: 'Ajustar', itens: [['g', 'imagemDoc.removerFundo'], ['gm', 'correcoesImgDoc'], ['gm', 'corImgDoc'], ['gm', 'artisticosImgDoc'], ['gm', 'transparenciaImgDoc'], ['col', ['imagemDoc.compactar', 'imagemDoc.alterar', 'imagemDoc.redefinir']]] }, /* v0.6.158: Efeitos Artísticos */
     { nome: 'Estilos de Imagem', itens: [['gm', 'estilosImgDoc'], ['col', [['menu', 'bordaImgDoc'], ['menu', 'espessuraImgDoc'], ['menu', 'tracoImgDoc']]]] },
     { nome: 'Acessibilidade', itens: [['g', 'imagemDoc.textoAlt']] },
     { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }, /* v0.6.135: Painel de Seleção, Alinhar e Agrupar, como no Word */

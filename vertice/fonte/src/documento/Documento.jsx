@@ -102,6 +102,7 @@ const BarraVoz = lazy(() => import('./falaDoc.jsx').then((m) => ({ default: m.Ba
 /* v0.6.170 (0.8.1b): Leitura Avançada, Recuperar Documentos Não Salvos e as janelas (Nova Janela, Organizar Tudo, Alternar Janelas) */
 const CamadaLeitura = lazy(() => import('./camadaLeitura.jsx').then((m) => ({ default: m.CamadaLeitura })));
 const JanelaRecuperar = lazy(() => import('./recuperarDoc.jsx').then((m) => ({ default: m.JanelaRecuperar })));
+const JanelaRemoverFundo = lazy(() => import('./removerFundoDoc.jsx').then((m) => ({ default: m.JanelaRemoverFundo }))); /* v0.6.171 (0.8.1c) */
 const verif = () => import('./verificarDoc.jsx'); /* v0.6.161: Acessibilidade, Inspecionar e Compatibilidade */
 const PainelAcessibilidade = lazy(() => verif().then((m) => ({ default: m.PainelAcessibilidade })));
 const JanelaInspecionar = lazy(() => verif().then((m) => ({ default: m.JanelaInspecionar })));
@@ -549,6 +550,7 @@ export function Documento({ arquivo, cx }) {
     {ed && ex.leitura && <Suspense fallback={null}><ModoLeitura ed={ed} titulo={arquivo.ficha.nome || 'Documento'} aoFechar={() => { mudarEx({ leitura: false }); ed.view.focus(); }} /></Suspense>}
     {ed && ex.foco && <FocoDoc aoSair={() => mudarEx({ foco: false })} />}
     {ed && ia && <Suspense fallback={null}><CamadaLeitura ed={ed} area={area.current} ia={ia} /></Suspense>} {/* v0.6.170 (0.8.1b) */}
+    {janela && janela.tipo === 'removerFundo' && <Suspense fallback={null}><JanelaRemoverFundo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {janela && janela.tipo === 'recuperar' && <Suspense fallback={null}><JanelaRecuperar key={janela.k} aoFechar={fecharJanela} aoAbrir={(nome, conteudo) => { setJanela(null); cx.criarCom('docx', nome, conteudo, '"{nome}" foi criado com a cópia recuperada.'); }} /></Suspense>}
     {ed && jw.voz && <Suspense fallback={null}><BarraVoz ed={ed} aoFechar={() => { mudarJw({ voz: false }); ed.view.focus(); }} aoAviso={(t) => cx.avisar(t, { ic: 'info' })} /></Suspense>} {/* v0.6.161 (0.7.8c) */}
     {ed && !!jw.divisao && !ex.vista && <Suspense fallback={null}><DivisaoDoc ed={ed} fracao={jw.divisao} aoFracao={(f) => mudarJw({ divisao: f })} aoFechar={() => mudarJw({ divisao: 0 })} /></Suspense>}

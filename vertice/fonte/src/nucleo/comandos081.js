@@ -1,6 +1,6 @@
 /* Vértice Docs · catálogo (v0.6.169 a v0.6.171, 0.8.1): as funções do Word que faltavam (Fechar o Word), à parte para o comandos.js
    não passar de 800 linhas. */
-const V6169 = 'v0.6.169', V6170 = 'v0.6.170';
+const V6169 = 'v0.6.169', V6170 = 'v0.6.170', V6171 = 'v0.6.171';
 const C = (id, nome, ic, extra = {}) => ({ id, nome, ic, sin: [], mods: ['docx'], ...extra });
 export const COMANDOS_081 = [
   C('pagina.reduzir', 'Reduzir uma Página', 'n:reduzirPagina', { chega: V6169, sin: ['caber em uma página', 'diminuir uma página', 'encolher o texto', 'ajustar a uma página', 'sobrou uma linha na outra página'] }),
@@ -17,4 +17,8 @@ export const COMANDOS_081 = [
   C('leitura.silabas', 'Sílabas', 'n:silabas', { chega: V6170, sin: ['separar sílabas', 'dividir em sílabas', 'mostrar sílabas'] }),
   C('leitura.fechar', 'Fechar Leitura Avançada', 'n:fecharLeitura', { chega: V6170, sin: ['sair da leitura avançada'] }),
   C('arquivo.recuperarNaoSalvos', 'Recuperar Documentos Não Salvos', 'n:recuperarDoc', { chega: V6170, sin: ['recuperar documento', 'documento perdido', 'como estava antes', 'cópia de recuperação', 'gerenciar documento'] }),
+  /* v0.6.171 (0.8.1c): Remover Plano de Fundo e o acumulador */
+  C('imagemDoc.removerFundo', 'Remover Plano de Fundo', 'n:removerFundo', { chega: V6171, mods: ['docx'], acao: 'planilha.editar', soImagem: true, sin: ['tirar o fundo', 'apagar fundo da imagem', 'fundo transparente', 'recortar pessoa da foto', 'remover fundo'] }),
+  C('editar.acumulador', 'Recortar para o Acumulador', 'recortar', { chega: V6171, mods: ['docx'], acao: 'planilha.editar', atalho: 'Ctrl+F3', sin: ['acumulador', 'spike', 'juntar vários trechos', 'recortar vários pedaços'] }),
+  C('editar.inserirAcumulador', 'Colar do Acumulador', 'colar', { chega: V6171, mods: ['docx'], acao: 'planilha.editar', atalho: 'Ctrl+Shift+F3', sin: ['acumulador', 'spike', 'colar os pedaços juntados'] }),
 ];

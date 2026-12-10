@@ -150,6 +150,27 @@ export function criarFormato(ed) {
       trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, k, r.rId, rIdOrig) });
       return true;
     },
+    /** v0.6.171 (0.8.1c): Remover Plano de Fundo. A janela abre com a figura original (sem efeito e sem remoção anterior) */
+    async fonteSemFundo() {
+      const s = sel();
+      if (!s || !ed.podeEditar() || !ehImagemEditavel(s.node.attrs.bruto)) return null;
+      const E = await import('./efeitosArtisticos.js'), m = await carregar(), orig = E.originalDe(s.node.attrs.bruto);
+      const atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(s.node.attrs.bruto) || [])[1], url = ed.imagem()(m.comEmbed(s.node.attrs.bruto, orig ? orig.rId : atual));
+      return url ? { url, pos: s.from } : null;
+    },
+    /** v0.6.171: põe no documento a figura sem o fundo (PNG com transparência); a original fica guardada, como no Efeito Artístico */
+    async semFundo(b64, pos) {
+      if (!ed.podeEditar() || !b64) return false;
+      const E = await import('./efeitosArtisticos.js'), m = await carregar(), n0 = ed.view.state.doc.nodeAt(pos);
+      if (!n0 || !ehImagemEditavel(n0.attrs.bruto)) return false;
+      const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
+      const r = m.comMidiaDoc(tirarMidia(ed.partes(), orig && atual !== orig.rId ? atual : null), b64, 'png');
+      ed.porPartes(r.partes);
+      const n = ed.view.state.doc.nodeAt(pos);
+      if (!n) return false;
+      trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, 'semFundo', r.rId, rIdOrig) });
+      return true;
+    },
     /** Redefinir Imagem e Tamanho: o tamanho natural da figura, cabendo na largura do texto; tira corte, cores, borda, estilo e giro */
     async redefinir() {
       const s = sel();

@@ -133,7 +133,7 @@ export function cliqueAtras(view, ev) {
 /** Formato da Imagem: o que a faixa pergunta na hora (escolhida, tamanho, figura) fica aqui; os comandos (inserir, quebra, posição,
     cores, estilos, cortar...) ficam em imagemFormato.js, que carrega só no 1º uso (v0.6.133: a parte do Documento não cresce à toa).
     ed: { view, esquema, partes(), porPartes(p), largura(), podeEditar(), aviso(msg), editandoCabecalho(), imagem() } */
-const ASSINCRONOS = ['artistico', 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
+const ASSINCRONOS = ['artistico', 'fonteSemFundo', 'semFundo', /* v0.6.171 */ 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
 export function criarImagens(ed) {
   let F = null;
   const carregar = () => (F ? Promise.resolve(F) : import('./imagemFormato.js').then((m) => (F = m.criarFormato({ ...ed, NodeSelection, sel }))));

@@ -307,3 +307,13 @@
 .dc-rec-lixo svg { width: 16px; height: 16px; }
 .dc-rec-vazio { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 14px; border-radius: var(--r-card, 10px); background: var(--surface-2); color: var(--text-muted); }
 .dc-rec-vazio svg { width: 20px; height: 20px; }
+
+/* ---- v0.6.171 (0.8.1c): janela Remover Plano de Fundo ---- */
+.janela.dc-jan-fundo { width: min(680px, 94vw); max-width: 94vw; }
+.dc-jan-fundo .janela-c { min-width: 0; overflow: hidden; }
+.dc-fundo-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.dc-fundo-barra .btn svg { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.dc-fundo-info { font-size: 12px; color: var(--text-muted); }
+.dc-fundo-area { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 10px; border-radius: var(--r-card, 10px); background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: inset 0 0 0 1px var(--border-light); }
+.dc-fundo-tela { display: block; max-width: 100%; height: auto; border-radius: 6px; box-shadow: var(--sh-1); touch-action: none; cursor: crosshair; }
+.dc-fundo-tela.manter { cursor: cell; }

@@ -26,7 +26,7 @@ import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /*
 import { infoPropriedades, aplicarPropriedades, deslocarCelulas, direcaoDaTabela } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
-import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js';
+import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js'; import { acumular, inserirAcumulador } from './acumuladorDoc.js'; /* v0.6.171 (0.8.1c): o acumulador do Word */
 import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
 /** v0.6.132: a data como texto, ou o campo DATE do Word com o código do formato (o Word atualiza ao abrir) */
@@ -210,7 +210,7 @@ export function criarComandos(ctx) {
     ultimo.fazer();
     return true;
   }
-  const ACOES = {
+  const ACOES = { 'editar.acumulador': () => { if (!ctx.view.editable) return false; const r = acumular(st()); if (r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso); return r.tr ? fazer(r.tr) : true; }, 'editar.inserirAcumulador': () => { if (!ctx.view.editable) return false; const r = inserirAcumulador(st()); if (r.aviso && ctx.aoAviso) ctx.aoAviso(r.aviso); return r.tr ? fazer(r.tr) : true; }, /* v0.6.171 (0.8.1c): Ctrl+F3 e Ctrl+Shift+F3 */
     ...noUso(() => Promise.all([import('./comandosSecoes.js'), ctx.carregarMotor ? ctx.carregarMotor() : null]).then(([m]) => ({ ...m.acoesSecoes({ ctx, fazer, st }), porColunas: (o) => m.porColunas(ctx, fazer, st, o) })), ['pagina.quebraColuna', 'pagina.quebraTexto', 'pagina.quebraSecao', 'pagina.colunas', 'pagina.maisColunas', 'porColunas']), /* v0.6.138: Quebras e Colunas */
     ...noUso(() => import('./comandosControles.js').then((m) => m.acoesControles({ ctx, fazer, st })), ['dev.texto', 'dev.formatado', 'dev.caixa', 'dev.lista', 'dev.combinacao', 'dev.data', 'dev.imagem', 'dev.repetida', 'dev.galeria', 'dev.design', 'dev.propriedades', 'controle.preencher', 'controle.props', 'controle.imagem']), /* v0.6.140: aba Desenvolvedor */
     ...noUso(() => import('./comandosProtecao.js').then((m) => m.acoesProtecao({ ctx })), ['dev.restringir', 'arquivo.proteger', 'protecao.aplicar', 'protecao.parar']), /* v0.6.141: Restringir Edição */
@@ -393,7 +393,7 @@ export function criarComandos(ctx) {
     'imagemDoc.avancar': (v) => ctx.imagemDoc.ordem(v || 'avancar'),
     'imagemDoc.recuar': (v) => ctx.imagemDoc.ordem(v || 'recuar'),
     'imagemDoc.girar': (v) => (v ? ctx.imagemDoc.girar(v) : false),
-    'imagemDoc.cortar': () => ctx.imagemDoc.cortar(),
+    'imagemDoc.cortar': () => ctx.imagemDoc.cortar(), 'imagemDoc.removerFundo': () => { ctx.imagemDoc.fonteSemFundo().then((f) => { if (f && ctx.aoJanela) ctx.aoJanela('removerFundo', { ...f, aplicar: (b64) => ctx.imagemDoc.semFundo(b64, f.pos) }); else if (!f && ctx.aoAviso) ctx.aoAviso('Escolha uma imagem para remover o plano de fundo.'); }); return true; }, /* v0.6.171 (0.8.1c) */
     'imagemDoc.layout': (v) => { if (v) { ctx.imagemDoc.layout(v); return true; } if (!ctx.imagemDoc.selecionada()) return false; ctx.imagemDoc.dadosLayout().then((d) => d && ctx.aoJanela && ctx.aoJanela('layoutImagem', d)); return true; },
     'imagemDoc.compactar': (v) => { if (v) { ctx.imagemDoc.compactar(v).then((r) => r && ctx.aoAviso && ctx.aoAviso(r.antes ? `Imagens compactadas: ${Math.round(r.antes / 1024)} KB viraram ${Math.round(r.depois / 1024)} KB.` : 'As imagens já estavam do tamanho certo.')); return true; } if (!ctx.imagemDoc.selecionada()) return false; if (ctx.aoJanela) ctx.aoJanela('compactar', null); return true; },
     /* v0.6.132 (0.7.3b): Inserir › Símbolo (galeria e Mais Símbolos), Data e Hora (texto ou campo DATE) e Linha de Assinatura */
@@ -756,7 +756,7 @@ export function criarComandos(ctx) {
     'Alt-Shift-ArrowDown': () => (ctx.view.editable && fazer(Ed.moverParagrafo(st(), 1)), true),
     'Mod-ArrowUp': () => (fazer(Ed.pularParagrafo(st(), -1)), true),
     'Mod-ArrowDown': () => (fazer(Ed.pularParagrafo(st(), 1)), true),
-    'Shift-F3': () => (ctx.view.editable && fazer(Ed.mudarCaixa(st(), 'ciclo')), true),
+    'Shift-F3': () => (ctx.view.editable && fazer(Ed.mudarCaixa(st(), 'ciclo')), true), 'Mod-F3': () => (comando('editar.acumulador'), true), 'Shift-Mod-F3': () => (comando('editar.inserirAcumulador'), true), /* v0.6.171 */
     'Mod-l': () => ACOES['editar.localizar'](), 'Mod-f': () => ACOES['editar.localizar'](), 'Mod-u': () => (ctx.view.editable ? ACOES['editar.substituir']() : ACOES['editar.localizar']()),
     'Mod-*': mostrarMarcas,
     'Alt-x': () => (comando('editar.altX'), true), F8: () => (comando('editar.estender'), true), 'Shift-F8': () => (comando('editar.encolher'), true), F5: () => (comando('editar.irPara'), true), 'Shift-F5': () => (ctx.aoAtalho && ctx.aoAtalho('editar.voltarEdicao'), true), 'Alt-Shift-ArrowLeft': em('topicos.promover'), 'Alt-Shift-ArrowRight': em('topicos.rebaixar'), 'Alt-Shift-=': () => (comando('topicos.expandir'), true), 'Alt-Shift-+': () => (comando('topicos.expandir'), true), 'Alt-Shift--': () => (comando('topicos.recolher'), true), 'Mod-Alt-Space': () => (ctx.aoAtalho && ctx.aoAtalho('revisao.lerVoz'), true), 'Alt-=': () => (comando('equacao.nova'), true), /* v0.6.165: Inserir Nova Equação, como no Word */ /* v0.6.160 (0.7.8b); v0.6.161: Ler em Voz Alta */
