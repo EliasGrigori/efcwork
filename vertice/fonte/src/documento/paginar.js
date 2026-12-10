@@ -62,6 +62,7 @@ export function comLider(doc, el, s, texto, pPr) { /* v0.6.153: também a linha 
   s.remove(); el.append(a, l, n);
 }
 
+import { camposDePagina } from './camposPagina.js'; /* v0.6.173 */
 let GRADE = 0;
 export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
   const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
@@ -90,9 +91,11 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (f.marcadorJc === 'center' || f.marcadorJc === 'right') { t.style.display = 'inline-block'; t.style.transform = `translateX(${f.marcadorJc === 'center' ? -50 : -100}%)`; }
     m.appendChild(t); el.appendChild(m);
   }
-  for (const it of p.itens) {
+  const vivos = camposDePagina(p.itens); /* v0.6.173: o número de página do campo composto do Word */
+  for (const [ix, it] of p.itens.entries()) {
     if (it.tipo === 'texto') {
-      const s = doc.createElement('span'); s.textContent = it.texto;
+      const papel = vivos.get(ix); if (papel === 'oculto') continue;
+      const s = doc.createElement('span'); s.textContent = papel === 'pagina' ? numero() : papel === 'total' && numero.total ? numero.total() : it.texto;
       const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
       if (it.rev) s.style.cssText += cssRev(it.rev); /* v0.6.145: a alteração controlada aparece (ou some) como no editor */
       /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
@@ -113,7 +116,8 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
     const toc = it.nome === 'w:hyperlink' && /w:anchor="(_(?:Toc|Ref)[^"]*)"/.exec(it.bruto); /* v0.6.150: e o Índice de Ilustrações (_Ref) */ /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
     if (toc) { el.setAttribute('data-ancora', toc[1]); if (it.texto.includes('\t') && /<w:tab w:val="right"/.test(p.pPr || '')) { comLider(doc, el, s, it.texto, p.pPr); continue; } }
-    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) ? numero() : /w:instr="\s*NUMPAGES\b/.test(it.bruto) && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
+    const fim = vivos.get(ix); /* v0.6.173: campo composto sem número guardado: o número entra no fim do campo */
+    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero() : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }

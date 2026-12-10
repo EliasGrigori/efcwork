@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.172'; /* v0.6.172 (0.8.2a): documento grande (abrir, escrever sem travar) e a quebra no meio do parágrafo. v0.6.171 (0.8.1c): Remover Plano de Fundo e o acumulador (Ctrl+F3 e Ctrl+Shift+F3). v0.6.170 (0.8.1b): Nova Janela, Organizar Tudo, Alternar Janelas, Leitura Avançada e Recuperar Documentos Não Salvos. v0.6.169 (0.8.1a): página e direção do Word: Design › Efeitos, Reduzir uma Página, Grade do documento, Direção da seção e da tabela, Opções › Numerais; o Guia Fonético, Circundar Caracteres e a Tipografia Asiática de um Word aparecem e voltam iguais. */
+export const VERSAO = 'v0.6.173'; /* v0.6.173 (0.8.2b): ida e volta com o Word de tudo junto e o Página X de Y do Word vivo. v0.6.172 (0.8.2a): documento grande (abrir, escrever sem travar) e a quebra no meio do parágrafo. v0.6.171 (0.8.1c): Remover Plano de Fundo e o acumulador (Ctrl+F3 e Ctrl+Shift+F3). v0.6.170 (0.8.1b): Nova Janela, Organizar Tudo, Alternar Janelas, Leitura Avançada e Recuperar Documentos Não Salvos. v0.6.169 (0.8.1a): página e direção do Word: Design › Efeitos, Reduzir uma Página, Grade do documento, Direção da seção e da tabela, Opções › Numerais; o Guia Fonético, Circundar Caracteres e a Tipografia Asiática de um Word aparecem e voltam iguais. */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 
