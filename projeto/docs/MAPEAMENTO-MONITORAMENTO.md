@@ -1,4 +1,4 @@
-# Mapeamento completo do Monitoramento (v0.7.33, 09/12/2026)
+# Mapeamento completo do Monitoramento (v0.7.34, 10/12/2026)
 
 Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este arquivo e escrever no fim, em "O que segue e o que não segue", o que mudou.
 
@@ -67,12 +67,12 @@ Documento que acompanha o ZIP de passagem. A cada versão nova: atualizar este a
 
 ## 7. Arquivos do código (src)
 
-app.js (eventos e início) · planilha.js (v0.7.33: cópia do planilha.js da Cwork, .xlsx sem internet, tudo à esquerda) · camadas.js (pintar o mapa por) · evolucao.js (gráfico, aplicação, chuva) · ui.js (estado, cabeçalho, roteador) · tabela.js · dados.js, nuvem.js, desnv.js, fotonv.js, saida.js, copia.js, bateria.js, limpeza.js · mapa.js, giro.js, abre.js, geo.js, edita.js, rumo.js, exporta.js, cultivo.js · telas1 (mapa, pivô, área) · telas2 (monitorar, semana, notas) · semanapc.js · telas3 (mais, sincronização, novo pivô, novo talhão, pontos fixos) · telas4 (cópia e bateria) · telas5 (fazenda) · telas6 (medir, halos, baixar contornos) · telas7 (atividades) · telas8 (partes sem cultivo) · telas9 (pragas) · telas10 (histórico e importar) · telas11 (ponto e pontos da visita) · telas12 a 14 (editar áreas, lado em curva, estradas) · pivcw, pivcwed, pivfino, pivgiro (pivô dentro da Cwork) · pontos.js (pontos de coleta) · catalogo, carga, hist, sev, motor, seed · icones, versao, sw · estilo.css (831 linhas).
+app.js (eventos e início) · planilha.js (v0.7.33: cópia do planilha.js da Cwork, .xlsx sem internet, tudo à esquerda) · armadilha.js (v0.7.34: a armadilha da mosca-das-frutas como ponto fixo e a Leitura; prefixo ar) · camadas.js (pintar o mapa por) · evolucao.js (gráfico, aplicação, chuva) · ui.js (estado, cabeçalho, roteador) · tabela.js · dados.js, nuvem.js, desnv.js, fotonv.js, saida.js, copia.js, bateria.js, limpeza.js · mapa.js, giro.js, abre.js, geo.js, edita.js, rumo.js, exporta.js, cultivo.js · telas1 (mapa, pivô, área) · telas2 (monitorar, semana, notas) · semanapc.js · telas3 (mais, sincronização, novo pivô, novo talhão, pontos fixos) · telas4 (cópia e bateria) · telas5 (fazenda) · telas6 (medir, halos, baixar contornos) · telas7 (atividades) · telas8 (partes sem cultivo) · telas9 (pragas) · telas10 (histórico e importar) · telas11 (ponto e pontos da visita) · telas12 a 14 (editar áreas, lado em curva, estradas) · pivcw, pivcwed, pivfino, pivgiro (pivô dentro da Cwork) · pontos.js (pontos de coleta) · catalogo, carga, hist, sev, motor, seed · icones, versao, sw · estilo.css (831 linhas).
 
 ## 8. Testes (tools/testes, 84 arquivos)
 
 - Sem tela (Node): t_motor, t_geo, t_sev, t_dados, t_saida, t_codifica.
-- Com o app de verdade (Playwright): um teste por versão (t_v040 a t_v0733), mais t_c1, t_c1b, t_c2, t_ui1 a t_ui3, t_tema, t_cropwise, t_publicado.
+- Com o app de verdade (Playwright): um teste por versão (t_v040 a t_v0734), mais t_c1, t_c1b, t_c2, t_ui1 a t_ui3, t_tema, t_cropwise, t_publicado.
 - Dentro da Cwork (precisam de `RAIZ=`): t_v0721, t_v0722, t_v0723, t_v0724b. Na Cwork, 20 testes usam `MON_DIR=`.
 - Falhas antigas conhecidas (desde a v0.7.24): t_v0616 (C8), t_v0714 ("guarda a hora, o lugar..."), t_v0716 (impressão sem tela). t_v0711, t_v041 e t_v034/t_v0635f/t_v0671 da Cwork falham às vezes com a máquina cheia e passam sozinhos.
 - Rodar tudo: `bash suite-mon.sh <fonte> <saída>` (4 de cada vez); auditoria visual: `SO='^(telas)$' node tools/auditoria/auditoria-visual.js dist`.
@@ -118,3 +118,9 @@ app.js (eventos e início) · planilha.js (v0.7.33: cópia do planilha.js da Cwo
 - **Segue:** tudo da v0.7.32; a tabela padrão com o mesmo filtro, ordem, colunas e larguras; o botão Colunas no mesmo lugar (os dois ícones novos entram à direita dele).
 - **Novo:** Planilha e Imprimir na barra das tabelas (Atividades e Semana no PC), iguais aos da Cwork; nas tabelas de talhões a planilha leva mais uma coluna por indicador de praga (ITEM 949 OPÇÃO 2); tudo à esquerda na planilha e na folha.
 - **Não segue:** nada sai.
+
+## O que segue e o que não segue (v0.7.34)
+
+- **Segue:** tudo da v0.7.33; Pontos fixos com Pluviômetro (tocar abre a Chuva) e Ponto genérico, como eram.
+- **Novo:** o terceiro tipo de ponto fixo, Armadilha (McPhail ou Jackson; nome sugerido AR-01, AR-02...; o nome sugerido segue o tipo escolhido, sem apagar o que a pessoa escreveu), com ícone próprio em todos os mapas. Tocar na armadilha abre a Leitura: dia da coleta e moscas; mostra os dias desde a coleta anterior e o MAD daquela armadilha (moscas ÷ dias; a primeira coleta não tem MAD) e as últimas 5 coletas. Coleção nova `moscas` (mon_moscas na nuvem, pela caixa de saída, como a chuva; precisa da Cwork v0.6.97 e das regras v0.6.97). A demonstração tem AR-01 e AR-02 no TD07 e AR-03 no TD08, com leituras inventadas.
+- **Não segue:** nada sai. Ainda não: limites do MAD por cultura e relatório (Cwork) e o MAD na situação do talhão (ITEM 953).

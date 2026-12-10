@@ -1557,6 +1557,10 @@ input:disabled+.tb-cx{opacity:.45}
   #tb-imp{page:tbimp} /* página com nome: só a folha da tabela sai deitada; as outras impressões do app ficam como eram */
 }
 @page tbimp{size:A4 landscape;margin:12mm}
+
+/* v0.7.34 · ITEM 952: três tipos de ponto lado a lado; a conta da leitura da armadilha */
+.pf-tres .btn{flex:1 1 0;min-width:0;font-size:14px}
+.ar-kv{margin-top:12px}
 </style></head><body>
 <div id="app"><nav class="rail" id="rail"></nav><div id="view"></div><nav class="nav" id="nav"></nav></div>
 <!-- v0.7.1 · a abertura da família (ITENS 559 a 575): gerada por tools/abertura/abertura.py; sai quando o app fica pronto -->
@@ -1598,7 +1602,7 @@ input:disabled+.tb-cx{opacity:.45}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.33';
+const VERSAO = '0.7.34';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -1638,6 +1642,8 @@ colheita:'<path d="M3.5 12h17l-1.8 8H5.3z"/><path d="M7 12c0-3 1.4-5 3-5M12 12c0
 /* v0.7.27: ícones da tabela padrão (os mesmos da Cwork) */
 Object.assign(P, { planilha: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12h7M8.5 16h7M12 12v6"/>' }); /* v0.7.33 · ITEM 949: o mesmo ícone da Cwork */
 Object.assign(P, { tbFiltro: '<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>', tbAsc: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h6M14 12h4.5M14 18h3"/>', tbDesc: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h3M14 12h4.5M14 18h6"/>', tbPad: '<path d="M4 7h16M4 12h16M4 17h16"/>', tbCadeado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', tbAbre: '<path d="m7 10 5 5 5-5"/>', tbArrasta: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>', tbColunas: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16M14.5 4v16"/>' });
+/* v0.7.34 · ITEM 952: armadilha da mosca (frasco pendurado) */
+P.armadilha = '<path d="M10 2.8h4M12 2.8v3.4"/><path d="M7.2 10c0-2.2 2.1-3.8 4.8-3.8s4.8 1.6 4.8 3.8v5.4c0 2.9-2.1 5-4.8 5s-4.8-2.1-4.8-5z"/><path d="M7.2 13.2h9.6"/><circle cx="12" cy="16.6" r="1.1"/>';
 /* v0.7.30 · ITEM 931: chuva (nuvem com pingos) */
 P.chuva = '<path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.5z"/><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/>';
 /* v0.7.29 · ITEM 923 (OPÇÃO 2): os quatro ícones dos botões do mapa redesenhados (24 px, pontas redondas) */
@@ -2720,7 +2726,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
    e a confirmação só chega depois; no modo local o botão "sem sinal" faz o mesmo (segura as confirmações). */
 const Dados = (function () {
   const PREFIXO = 'mon_';
-  const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'aplicacoes', 'chuva']; /* v0.7.30 · ITENS 930 e 931: aplicações no talhão e chuva do pluviômetro */ /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
+  const COLECOES = ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'aplicacoes', 'chuva', 'moscas']; /* v0.7.30 · ITENS 930 e 931: aplicações no talhão e chuva do pluviômetro */ /* v0.6.14: historico = registro das mudanças nos parâmetros das pragas (só recebe registros novos) */ /* v0.6.7: estruturas = contorno da fazenda (id "fazenda") e sede, galpão, poço... */
   /* C2: o talhão é o cadastro oficial do EFCwork (sv2_talhoes), sem o prefixo mon_. As áreas do mapa saem dele. */
   const NA_NUVEM = { talhoes: 'sv2_talhoes' };
   /* v0.7.5 · fotos em registro próprio: só dentro do Cwork novo (nuvem). Fica FORA de COLECOES de propósito: o app escuta todas
@@ -3104,7 +3110,11 @@ const Seed = (function () {
     const aplicacoes = [{ id: 'ap1', areaId: 'TD02', data: dataAntes(hoje, 12), produto: 'Produto teste A', alvo: 'Ácaro-rajado', obs: '', autor: 'Monitor da demonstração' },
       { id: 'ap2', areaId: 'TD02', data: dataAntes(hoje, 3), produto: 'Produto teste B', alvo: 'Outro', obs: 'Vetor do vírus', autor: 'Monitor da demonstração' }];
     const chuva = [[20, 12], [19, 4], [15, 22], [9, 8], [8, 15], [2, 6]].map(([d, mm], i) => ({ id: 'ch' + (i + 1), fixoId: 'f1', data: dataAntes(hoje, d), mm, autor: 'Monitor da demonstração' }));
-    return { pragas: PRAGAS.concat([INIMIGO]), pivos, areas, talhoes, visitas, notas, fixos, aplicacoes, chuva, centro: BASE };
+    /* v0.7.34 · ITEM 952: três armadilhas inventadas (AR-01 e AR-02 no TD07, AR-03 no TD08) e as leituras de 7 em 7 dias */
+    const cen = id => { const a = areas.find(x => x.id === id); return a ? Geo.centro(a.poly) : BASE; };
+    [['f3', 'AR-01', 'TD07', 225, 60], ['f4', 'AR-02', 'TD07', 135, 60], ['f5', 'AR-03', 'TD08', 225, 60]].forEach(([id, nm, tl, rumo, m]) => fixos.push({ id, tipo: 'Armadilha', modelo: 'McPhail', nome: nm, pos: Geo.destino(cen(tl), rumo, m) }));
+    const moscas = []; [['f3', [1, 2, 3]], ['f4', [0, 1, 2]], ['f5', [4, 6, 9]]].forEach(([fx, ns]) => ns.forEach((n, k) => { const d = 21 - 7 * k; moscas.push({ id: 'ms' + fx + k, fixoId: fx, data: dataAntes(hoje, d), moscas: n, dias: k ? 7 : null, mad: k ? Math.round(n / 7 * 100) / 100 : null, autor: 'Monitor da demonstração' }); }));
+    return { pragas: PRAGAS.concat([INIMIGO]), pivos, areas, talhoes, visitas, notas, fixos, aplicacoes, chuva, moscas, centro: BASE };
   }
   /* grava no banco local se ainda estiver vazio */
   /* v0.6.7 · fazenda e estruturas de demonstração (inventadas): o contorno abraça os talhões, com folga de uns 260 m */
@@ -3128,7 +3138,7 @@ const Seed = (function () {
     const novo = !(await dados.col('talhoes').all()).length; let g = null;
     if (novo) {
       g = gerar(hoje);
-      for (const k of ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'aplicacoes', 'chuva']) for (const x of g[k]) await dados.col(k).set(x.id, (({ id, ...r }) => r)(x));
+      for (const k of ['pragas', 'pivos', 'talhoes', 'visitas', 'notas', 'fixos', 'aplicacoes', 'chuva', 'moscas']) for (const x of g[k]) await dados.col(k).set(x.id, (({ id, ...r }) => r)(x));
       await dados.col('config').set('geral', { centro: g.centro, hoje: hoje, zoom: 15, limiteDias: 0, estruturasDemo: false });
     }
     /* v0.6.7: estruturas entram uma vez só (também numa demonstração que já existia); apagar não traz de volta */
@@ -3699,7 +3709,7 @@ const Mapa = (function () {
 /* ===== ui.js ===== */
 /* Monitoramento · ui.js — estado, dados em memória, componentes e roteador (Esc/voltar fecham uma camada por vez). */
 const HEX = Mapa.HEX, NOMESEV = Sev.NOMES;
-const D = { historico: [], pragas: [], pivos: [], talhoes: [], areas: [], visitas: [], notas: [], fixos: [], estruturas: [], aplicacoes: [], chuva: [], cfg: {} };
+const D = { historico: [], pragas: [], pivos: [], talhoes: [], areas: [], visitas: [], notas: [], fixos: [], estruturas: [], aplicacoes: [], chuva: [], moscas: [], cfg: {} }; /* v0.7.34: moscas = leituras das armadilhas */
 /* C2: o cadastro é o talhão (formato do sv2_talhoes + desenho codificado). As "áreas" do mapa são os talhões ativos com desenho.
    Código em maiúsculas como no EFClaudian (ACEROLA); na tela aparece "Acerola". */
 const capital = s => { s = String(s || '').trim().toLowerCase(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
@@ -4379,7 +4389,7 @@ function abreEmMim(m, z, op) {
 
 /* ===== telas1.js ===== */
 /* Monitoramento · telas1.js — Mapa geral, Pivô, Setor/Talhão (pinos, camadas, calor), Ponto e Resumo. */
-const iconeFixo = t => '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + P[t === 'Pluviômetro' ? 'pluv' : 'ponto'] + '</svg>';
+const iconeFixo = t => '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + P[t === 'Pluviômetro' ? 'pluv' : t === 'Armadilha' ? 'armadilha' : 'ponto'] + '</svg>';
 /* v0.6.0 · o filtro também tem as categorias (Doença, Inseto...): a área fica com a pior praga da categoria (C9) */
 const catsMapa = () => [...new Set(D.pragas.filter(p => !Sev.naoPinta(p) && Sev.contam(p, 'padrao').length).map(p => p.categoria || 'Sem categoria'))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
 const INDSmapa = a => INDSde(a).filter(x => !Sev.naoPinta(x.praga));
@@ -4848,6 +4858,69 @@ function evoChuvaSalva(fixoId) {
   toast(virg(Math.round(mm * 10) / 10) + ' mm em ' + fmtD(dia) + ' no ' + (pl.nome || 'pluviômetro')); evoVolta();
 }
 function evoVolta() { if (S.evoDe === 'pfx') { S.evoDe = ''; voltar(); return; } setTimeout(abrirResumoArea, 0); }
+
+/* ===== armadilha.js ===== */
+/* Monitoramento · armadilha.js — v0.7.34 · a armadilha da mosca-das-frutas como ponto fixo (ideia 890; ITEM 952 da proposta, aprovado em 09/12).
+   Mais › Pontos fixos ganha o terceiro tipo, Armadilha (modelo McPhail ou Jackson), com o nome AR-01, AR-02... Tocar na armadilha abre a
+   Leitura: o dia da coleta e quantas moscas havia. O app conta os dias desde a coleta anterior da mesma armadilha e mostra o MAD dela
+   (moscas por armadilha por dia = moscas ÷ dias). As leituras vão para mon_moscas (como a chuva: quem tem o Monitoramento grava a sua e lê a de
+   todos; dentro do Cwork v0.6.97 em diante). A primeira coleta de uma armadilha não tem MAD (não há dias para dividir).
+   Ainda não: os limites do MAD por cultura e o relatório (Cwork, Relatórios › Monitoramento) e o MAD na situação do talhão (ITEM 953). Prefixo: ar. */
+const AR_MODELOS = ['McPhail', 'Jackson'];
+const arVivo = x => x && !x.apagado;
+const arArmadilhas = () => (D.fixos || []).filter(f => f.tipo === 'Armadilha' && Array.isArray(f.pos));
+/* as leituras de uma armadilha, da mais nova para a mais velha */
+const arLeituras = id => (D.moscas || []).filter(x => arVivo(x) && x.fixoId === id && /^\d{4}-\d\d-\d\d$/.test(x.data || '')).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : String(b.criado || '').localeCompare(String(a.criado || ''))));
+/* a coleta anterior a um dia (a mais nova antes dele) */
+const arAnterior = (id, dia) => arLeituras(id).find(x => x.data < dia) || null;
+/* MAD de uma coleta: moscas ÷ dias desde a anterior; null sem anterior */
+function arMad(moscas, dias) { return dias > 0 && moscas >= 0 ? Math.round(moscas / dias * 100) / 100 : null; }
+const arNum = v => String(Math.round(v * 100) / 100).replace('.', ',');
+const arMadTxt = v => (v == null ? '—' : arNum(v) + (v > 0 && v < 2 ? ' mosca por dia' : ' moscas por dia')); /* menos de 2: singular ("1,5 mosca") */
+/* o nome sugerido do próximo ponto de cada tipo */
+function arSugestao(tipo) {
+  const pre = tipo === 'Armadilha' ? 'AR-' : tipo === 'Pluviômetro' ? 'PL-' : '';
+  if (!pre) return 'Ponto ' + ((D.fixos || []).filter(f => f.tipo === 'Ponto genérico').length + 1);
+  let n = (D.fixos || []).filter(f => f.tipo === tipo).length + 1; const ja = new Set((D.fixos || []).map(f => f.nome));
+  while (ja.has(pre + String(n).padStart(2, '0'))) n++; return pre + String(n).padStart(2, '0');
+}
+/* o talhão onde a armadilha está (dentro do desenho); null fora de todos */
+function arTalhao(f) { try { return (D.areas || []).find(a => !a.pousio && a.poly && a.poly.length > 2 && Geo.dentro(f.pos, a.poly)) || null; } catch (e) { return null; } }
+
+/* ---- a folha da Leitura ---- */
+function arLeitura(fixoId, deOnde) {
+  const f = (D.fixos || []).find(x => x.id === fixoId); if (!f) return; S.arDe = deOnde || 'pfx'; const a = arTalhao(f);
+  const ult = arLeituras(f.id).slice(0, 5);
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Leitura da ' + esc(f.nome || 'armadilha') + '</h2><small>' + esc(['Armadilha ' + (f.modelo || 'McPhail'), a ? a.nome : 'fora dos talhões', a && a.cultura ? a.cultura : ''].filter(Boolean).join(' · ')) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="arVolta" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
+    '<div class="sh-b"><div class="form" style="padding:0"><label class="fld"><span>Dia da coleta</span><input class="inp" type="date" id="ar-dia" value="' + hojeStr() + '" max="' + hojeStr() + '"></label>' +
+    '<label class="fld"><span>Moscas na armadilha</span><input class="inp" type="number" inputmode="numeric" min="0" max="9999" step="1" id="ar-n" placeholder="0"></label></div>' +
+    '<div class="kv ar-kv" id="ar-kv">' + arConta(f.id, hojeStr(), null) + '</div>' +
+    (ult.length ? '<div class="tag" style="margin:14px 0 4px">Últimas coletas</div><div class="kv">' + ult.map(x => '<span>' + fmtD(x.data) + '</span><b>' + x.moscas + (x.moscas === 1 ? ' mosca' : ' moscas') + (x.mad != null ? ' · MAD ' + arNum(x.mad) : '') + '</b>').join('') + '</div>' : '') + '</div>' +
+    '<div class="sh-f"><div class="lin"><button class="btn" data-act="arVolta">Cancelar</button><button class="btn pr" data-act="arSalva" data-v="' + esc(f.id) + '">' + ico('check') + 'Salvar</button></div></div>');
+  S.arId = f.id;
+}
+/* as duas linhas que mudam com o dia e as moscas */
+function arConta(id, dia, moscas) {
+  const ant = arAnterior(id, dia), dias = ant ? Sev.diasDesde(ant.data, dia) : null, mad = moscas == null ? null : arMad(moscas, dias);
+  return '<span>Desde a última coleta</span><b>' + (ant ? dias + (dias === 1 ? ' dia' : ' dias') + ' (' + esc(fmtD(ant.data)) + ')' : 'primeira coleta') + '</b>' +
+    '<span>MAD desta armadilha</span><b class="ar-mad">' + esc(ant ? arMadTxt(mad) : 'aparece a partir da segunda coleta') + '</b>';
+}
+function arRefaz() {
+  const k = $('#ar-kv'), d = $('#ar-dia'), n = $('#ar-n'); if (!k || !d || !S.arId) return;
+  const v = String(n.value).trim() === '' ? null : Math.max(0, Math.floor(+String(n.value).replace(',', '.')));
+  k.innerHTML = arConta(S.arId, /^\d{4}-\d\d-\d\d$/.test(d.value) ? d.value : hojeStr(), isFinite(v) ? v : null);
+}
+document.addEventListener('input', e => { if (e.target && (e.target.id === 'ar-n' || e.target.id === 'ar-dia')) arRefaz(); });
+function arSalva(fixoId) {
+  const f = (D.fixos || []).find(x => x.id === fixoId); if (!f) return; const dia = $('#ar-dia').value, s = String($('#ar-n').value).trim(), n = +s.replace(',', '.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hojeStr()) { toast('Escolha o dia (hoje ou antes)'); return; }
+  if (s === '' || !(n >= 0) || n > 9999 || Math.floor(n) !== n) { toast('Escreva quantas moscas havia (0 se nenhuma)'); $('#ar-n').focus(); return; }
+  if (arLeituras(f.id).some(x => x.data === dia)) { toast('Já há uma coleta da ' + (f.nome || 'armadilha') + ' em ' + fmtD(dia)); return; }
+  const ant = arAnterior(f.id, dia), dias = ant ? Sev.diasDesde(ant.data, dia) : null, mad = arMad(n, dias);
+  nvGrava('moscas', { fixoId: f.id, data: dia, moscas: n, dias: dias, mad: mad, autor: usuario(), criado: new Date().toISOString() }, 'Leitura da ' + (f.nome || 'armadilha')).catch(() => toast('A leitura não foi guardada: tente de novo'));
+  toast(n + (n === 1 ? ' mosca' : ' moscas') + ' em ' + fmtD(dia) + ' na ' + (f.nome || 'armadilha') + (mad != null ? ' · MAD ' + arNum(mad) : '')); arVolta();
+}
+function arVolta() { S.arId = null; if (S.arDe === 'pfx') { S.arDe = ''; voltar(); return; } voltar(); }
 
 /* ===== telas2.js ===== */
 /* Monitoramento · telas2.js — Monitorar (GPS, pontos, fotos), Semana e Anotações. */
@@ -5816,17 +5889,21 @@ function salvarTalhao() {
 
 /* ---- Pontos fixos ---- */
 T.pfx = () => '<div class="tela" data-s="pfx">' + topo('Pontos fixos', 'Toque no mapa para marcar um ponto') + '<div class="mapa" id="mp"><div class="mapael" id="mm"></div><div class="sheet" id="sh"></div></div></div>';
-let FX = { tipo: 'Pluviômetro', tmp: null, mk: null };
+let FX = { tipo: 'Pluviômetro', modelo: 'McPhail', tmp: null, mk: null };
+/* v0.7.34 · ITEM 952: a folha "Que tipo de ponto é este?" com Pluviômetro, Armadilha e Ponto genérico; a Armadilha pede o modelo; o nome sugerido segue o tipo */
+function pfxTipoFolha(m) {
+  const b = (v, ic) => '<button class="btn pfsel' + (FX.tipo === v ? ' on' : '') + '" data-act="ptipo" data-v="' + esc(v) + '" style="flex-direction:column;height:76px">' + ico(ic) + esc(v) + '</button>';
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><h2>Que tipo de ponto é este?</h2><button class="ib" style="margin:-8px -8px 0 auto" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b"><div class="lin pf-tres">' + b('Pluviômetro', 'pluv') + b('Armadilha', 'armadilha') + b('Ponto genérico', 'ponto') + '</div><label class="fld"><span>Nome do ponto</span><input class="inp" id="pf-nome" value="' + esc(arSugestao(FX.tipo)) + '" autocomplete="off"></label>' +
+    '<label class="fld" id="pf-mod"' + (FX.tipo === 'Armadilha' ? '' : ' hidden') + '><span>Modelo</span><select class="inp" id="pf-modelo">' + AR_MODELOS.map(x => '<option' + (x === FX.modelo ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label></div><div class="sh-f"><button class="btn pr" style="width:100%" data-act="salvaFixo">Salvar ponto</button></div>', () => { if (FX.mk) { m.map.removeLayer(FX.mk); FX.mk = null; } FX.tmp = null; });
+}
 /* v0.7.30 · ITEM 931: tocar no pluviômetro abre "Chuva" (o dia e os milímetros) */
-const PFX_TOCA = Object.assign(f => evoChuvaForm(f.id, 'pfx'), { pode: f => f.tipo === 'Pluviômetro' });
+const PFX_TOCA = Object.assign(f => (f.tipo === 'Armadilha' ? arLeitura(f.id, 'pfx') : evoChuvaForm(f.id, 'pfx')), { pode: f => f.tipo === 'Pluviômetro' || f.tipo === 'Armadilha' }); /* v0.7.34: a armadilha abre a Leitura */
 I.pfx = n => { if (n) n._fim = () => euDesliga(); /* v0.7.3 */
   S.mapa = Mapa.criar($('#mm'), Object.assign(abreInicio(15), { giro: true })); const m = S.mapa; m.giroBotoes(null, { pos: 'top:8px' }); /* v0.6.21 · pontos fixos */
   m.areas(D.areas, { estado: a => ({ nivel: 'X', dias: null }), neutro: true, rotulos: false, onClick: () => {} }); m.fixos(D.fixos, iconeFixo, PFX_TOCA); if (D.areas.length && !abreLe()) m.fit(todosPoly(), { animar: false }); abreEmMim(m, 17); /* v0.7.3: sem GPS, o último lugar visto */ /* v0.7.3 */
   m.map.on('click', ev => {
     FX.tmp = [+ev.latlng.lat.toFixed(6), +ev.latlng.lng.toFixed(6)]; if (FX.mk) m.map.removeLayer(FX.mk); FX.mk = L.circleMarker(FX.tmp, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#d9b46a', fillOpacity: 1 }).addTo(m.map);
-    const sug = 'PL-' + String(D.fixos.filter(f => f.tipo === 'Pluviômetro').length + 1).padStart(2, '0');
-    sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><h2>Que tipo de ponto é este?</h2><button class="ib" style="margin:-8px -8px 0 auto" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b"><div class="lin"><button class="btn pfsel on" data-act="ptipo" data-v="Pluviômetro" style="flex-direction:column;height:76px">' + ico('pluv') + 'Pluviômetro</button><button class="btn pfsel" data-act="ptipo" data-v="Ponto genérico" style="flex-direction:column;height:76px">' + ico('ponto') + 'Ponto genérico</button></div><label class="fld"><span>Nome do ponto</span><input class="inp" id="pf-nome" value="' + sug + '" autocomplete="off"></label></div><div class="sh-f"><button class="btn pr" style="width:100%" data-act="salvaFixo">Salvar ponto</button></div>', () => { if (FX.mk) { m.map.removeLayer(FX.mk); FX.mk = null; } FX.tmp = null; });
-    FX.tipo = 'Pluviômetro';
+    FX.tipo = FX.tipo || 'Pluviômetro'; FX.modelo = FX.modelo || AR_MODELOS[0]; pfxTipoFolha(m); /* v0.7.34: três tipos (ITEM 952) */
   });
 };
 
@@ -8317,7 +8394,7 @@ document.addEventListener('input', ev => {
    - no celular: os desenhos que ficaram só neste celular (marcados um a um) e a demonstração (o banco do modo sem login),
      que não se esvazia se tiver RU01, RU02 ou RU03.
    O apagado vai para a Auditoria do Cwork (a porta grava). As fotos de uma visita ou anotação apagada vão junto. */
-const LP_COLS = [['pivos', 'Pivôs'], ['visitas', 'Visitas'], ['notas', 'Anotações'], ['fixos', 'Pontos fixos'], ['aplicacoes', 'Aplicações'], ['chuva', 'Chuva'], ['estruturas', 'Estruturas'], ['pragas', 'Pragas'], ['historico', 'Mudanças nas pragas'], ['config', 'Configuração']];
+const LP_COLS = [['pivos', 'Pivôs'], ['visitas', 'Visitas'], ['notas', 'Anotações'], ['fixos', 'Pontos fixos'], ['aplicacoes', 'Aplicações'], ['chuva', 'Chuva'], ['moscas', 'Leituras das armadilhas'], ['estruturas', 'Estruturas'], ['pragas', 'Pragas'], ['historico', 'Mudanças nas pragas'], ['config', 'Configuração']];
 const LP_REAIS = /^RU0[123]\b/i; /* os talhões de verdade que a limpeza nunca leva (questionário de 03/12 20:3x) */
 const LP = { nv: null, lendo: false, erro: '', sel: new Set(), tirou: new Set(), des: new Set(), demo: null, apagando: false }; /* tirou: o que o Elias desmarcou (revisor 10: ler de novo não marca outra vez) */
 const lpPorta = () => { try { const p = Mon.op && Mon.op.ponte; return p && p.nuvem && typeof p.nuvem.apagaTeste === 'function' && Array.prototype.indexOf.call(p.recursos || [], 'limpeza') >= 0 ? p : null; } catch (e) { return null; } };
@@ -8812,7 +8889,7 @@ async function batLigar() { BATV.api = await Bat.ligar(batMudou); refCopiaSecao(
    - o que já estava só neste celular (v0.7.0 e v0.7.1) sobe sozinho UMA vez; o banco antigo do celular não é apagado;
    - até a v0.7.5 as fotos iam dentro da visita (limite de 1 MB); na v0.7.6 cada foto vai num registro próprio (fotonv.js).
    Só vale dentro do Cwork novo (porta com o recurso 'nuvem'). Sem ele, tudo como na v0.7.0 (só neste celular). */
-const NV_CAIXA = ['visitas', 'notas', 'fixos', 'aplicacoes', 'chuva']; /* v0.7.30: aplicações e chuva, como as anotações */
+const NV_CAIXA = ['visitas', 'notas', 'fixos', 'aplicacoes', 'chuva', 'moscas']; /* v0.7.34: leituras das armadilhas, como a chuva */ /* v0.7.30: aplicações e chuva, como as anotações */
 const NV_LIDER = ['pragas', 'config', 'historico', 'pivos', 'estruturas'];
 const NV_SO_LIDER_TXT = 'Só o Líder ou o Administrador muda isso no Monitoramento';
 /* o que muda a fazenda toda (pragas, Pragas do dia, estruturas, divisas do pivô) */
@@ -9133,6 +9210,7 @@ document.addEventListener('click', e => {
   if (a === 'resumoA') { abrirResumoArea(); return; }
   /* v0.7.30 · ITENS 929 a 931: evolução, aplicação e chuva */
   if (a === 'evoApl') { evoAplForm(); return; } if (a === 'evoAplSalva') { evoAplSalva(); return; } if (a === 'evoAplVe') { evoAplVe(v); return; } if (a === 'evoAplTira') { evoAplTira(v); return; }
+  if (a === 'arSalva') { arSalva(v); return; } if (a === 'arVolta') { arVolta(); return; } /* v0.7.34 · ITEM 952 */
   if (a === 'evoChuva') { evoChuvaForm(null, 'resumo'); return; } if (a === 'evoChuvaSalva') { evoChuvaSalva(v); return; } if (a === 'evoVolta') { evoVolta(); return; }
   if (a === 'ajuda') { ajAbre(); return; } /* v0.7.24 · ITEM 730 */
   if (a === 'pvVolta') { pvVolta(); return; } /* v0.7.24 · mapa fixo */
@@ -9227,8 +9305,8 @@ document.addEventListener('click', e => {
   if (a === 'fzApaga') { fazApaga(v); return; }
   if (a === 'fzApagaOk') { fazApaga(v, true); return; }
   if (a === 'descarta') { layers.length = 0; S.stack[S.stack.length - 1].guard = null; S.stack.pop(); mostrar(-1); return; }
-  if (a === 'ptipo') { FX.tipo = v; $$('.pfsel').forEach(b => b.classList.toggle('on', b === t)); return; }
-  if (a === 'salvaFixo') { nvGrava('fixos', { tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, 'Ponto fixo ' + ($('#pf-nome').value || '')).catch(() => toast('O ponto fixo não foi guardado: tente de novo')); voltar(); S.mapa.fixos(D.fixos, iconeFixo, PFX_TOCA); toast('Ponto fixo salvo'); return; }
+  if (a === 'ptipo') { const nm = $('#pf-nome'), ant = arSugestao(FX.tipo); FX.tipo = v; $$('.pfsel').forEach(b => b.classList.toggle('on', b === t)); if (nm && (!nm.value.trim() || nm.value.trim() === ant)) nm.value = arSugestao(v); const md = $('#pf-mod'); if (md) md.hidden = v !== 'Armadilha'; return; } /* v0.7.34: o nome sugerido segue o tipo (se a pessoa não escreveu outro) */
+  if (a === 'salvaFixo') { nvGrava('fixos', Object.assign({ tipo: FX.tipo, nome: $('#pf-nome').value.trim() || 'Ponto', pos: FX.tmp }, FX.tipo === 'Armadilha' ? { modelo: (FX.modelo = ($('#pf-modelo') || {}).value || AR_MODELOS[0]) } : {}), 'Ponto fixo ' + ($('#pf-nome').value || '')).catch(() => toast('O ponto fixo não foi guardado: tente de novo')); voltar(); S.mapa.fixos(D.fixos, iconeFixo, PFX_TOCA); toast('Ponto fixo salvo'); return; }
   if (a === 'novaPraga') { formPraga(); return; }
   if (a === 'prgEd') { const pg = D.pragas.find(x => x.id === v); if (pg) formPraga(pg); return; } if (a === 'prgFoto') { prgFoto(v); return; } if (a === 'prgFotoTira') { prgFotoTira(v); return; } /* v0.6.13 */
   if (a === 'pgCult') { pgCultTroca(v); return; } if (a === 'pgCultMais') { PG.todasC = true; const w = $('#pg-cs'); if (w) { w.parentNode.outerHTML = pgCultHTML(); entra($('#pg-cs')); } return; } if (a === 'catAbre') { catAbre(); return; } if (a === 'catCult') { catCultura(v); return; } if (a === 'catTg') { catTroca(+v); return; }

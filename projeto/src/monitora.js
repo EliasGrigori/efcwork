@@ -16,7 +16,7 @@ const mnLiga = () => !!S.user && !S.user.precisaCompletar && !S.user.bloqueado &
    O Monitoramento (quadro do mesmo site) pergunta aqui; ele não carrega o Firebase. As regras de hoje já deixam
    todo usuário ativo ler sv2_talhoes. Gravar na nuvem (mon_*) entrou na v0.6.70: ver `nuvem` abaixo. */
 let mnOuvindo = [];
-const MN_COLS = ['pragas', 'pivos', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'fotos', 'aplicacoes', 'chuva']; /* v0.6.95: aplicações no talhão e chuva do pluviômetro (Monitoramento v0.7.30, ITENS 930 e 931), como as anotações */ /* v0.6.72: 'fotos' = mon_fotos, uma foto por registro (Monitoramento v0.7.6); grava quem tem acesso, como as visitas */
+const MN_COLS = ['pragas', 'pivos', 'visitas', 'notas', 'fixos', 'estruturas', 'config', 'historico', 'fotos', 'aplicacoes', 'chuva', 'moscas']; /* v0.6.97: leituras das armadilhas da mosca-das-frutas (Monitoramento v0.7.34, ITEM 952), como a chuva */ /* v0.6.95: aplicações no talhão e chuva do pluviômetro (Monitoramento v0.7.30, ITENS 930 e 931), como as anotações */ /* v0.6.72: 'fotos' = mon_fotos, uma foto por registro (Monitoramento v0.7.6); grava quem tem acesso, como as visitas */
 const MN_LIDER = ['pragas', 'pivos', 'estruturas', 'config', 'historico'];
 const mnLimpo = o => JSON.parse(JSON.stringify(o == null ? null : o)); /* nada do quadro fica preso a objetos do Cwork, e vice-versa */
 const mnCarimbo = o => { const x = mnLimpo(o) || {}; delete x.id; delete x.srv; x.porUid = String(S.user.id); if (S.user.contaTeste) x.testeConta = true; else delete x.testeConta; return x; };
