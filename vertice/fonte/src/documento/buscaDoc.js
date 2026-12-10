@@ -18,10 +18,13 @@ export function acharTodos(doc, q, { caso = false, palavra = false } = {}) {
     /* o texto do parágrafo, pedaço por pedaço; ilha vira um separador que não casa com nada */
     let txt = '';
     const mapa = [];
+    const ilhas = [];
     n.forEach((f, off) => {
       if (f.isText) { for (let i = 0; i < f.text.length; i++) mapa.push(pos + 1 + off + i); txt += f.text; }
-      else { mapa.push(-1); txt += '\u0000'; }
+      else { mapa.push(-1); txt += '\u0000'; if (f.attrs && f.attrs.texto && /^w:(hyperlink|fldSimple|smartTag|sdt)$|^w:r$/.test(f.attrs.nome || '')) ilhas.push({ de: pos + 1 + off, ate: pos + 1 + off + f.nodeSize, t: String(f.attrs.texto) }); }
     });
+    /* v0.6.174 (0.8.2c, fecha o L-26 a): procura também no texto dos links e dos campos; o achado é o link ou o campo inteiro (Substituir pula esses) */
+    for (const il of ilhas) { rx.lastIndex = 0; const m = rx.exec(il.t); if (m && m[0].length) out.push({ de: il.de, ate: il.ate, ilha: true }); }
     let m;
     rx.lastIndex = 0;
     while ((m = rx.exec(txt))) {
@@ -31,7 +34,7 @@ export function acharTodos(doc, q, { caso = false, palavra = false } = {}) {
     }
     return false;
   });
-  return out;
+  return out.sort((a, b) => a.de - b.de);
 }
 
 export const buscaPlugin = new Plugin({
@@ -98,6 +101,12 @@ export function criarBusca(getView) {
     if (!s.achados.length) return;
     const a = s.achados[i];
     v.dispatch(v.state.tr.setMeta(chaveBusca, { atual: i }).setSelection(TextSelection.create(v.state.doc, a.de, a.ate)).scrollIntoView());
+    /* v0.6.174 (0.8.2c): com o cursor na caixa Localizar, o editor não rolava até o achado (ele só rola quando o foco está no texto);
+       agora o achado da vez vem para o meio da tela quando está fora dela */
+    try {
+      const el = v.dom.querySelector('.dc-achado-atual'), r = el && el.getBoundingClientRect();
+      if (r && (r.top < 200 || r.bottom > innerHeight - 40)) el.scrollIntoView({ block: 'center' });
+    } catch { /* sem tela */ }
   };
   const indiceDepois = (pos, voltar) => {
     const ac = est().achados;
@@ -122,13 +131,14 @@ export function criarBusca(getView) {
       const v = getView(), s = est(), sel = v.state.selection;
       const a = s.achados.find((x) => x.de === sel.from && x.ate === sel.to);
       if (!a) { this.proxima(); return false; }
+      if (a.ilha) { this.proxima(); return false; } /* v0.6.174: link ou campo: troque o texto nele (o Word também não troca dentro do campo) */
       v.dispatch(v.state.tr.insertText(novo, a.de, a.ate));
       const i = indiceDepois(a.de + novo.length, false);
       if (i >= 0 && est().achados.length) ir(i);
       return true;
     },
     substituirTudo(novo) {
-      const v = getView(), ac = est().achados;
+      const v = getView(), ac = est().achados.filter((a) => !a.ilha); /* v0.6.174: links e campos ficam como estão */
       if (!ac.length) return 0;
       const tr = v.state.tr;
       for (let i = ac.length - 1; i >= 0; i--) tr.insertText(novo, ac[i].de, ac[i].ate);

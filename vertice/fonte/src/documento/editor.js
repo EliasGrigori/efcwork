@@ -20,7 +20,7 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
 import { criarFormas } from './formasVista.js';
@@ -352,7 +352,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx)], /* v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
+    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */

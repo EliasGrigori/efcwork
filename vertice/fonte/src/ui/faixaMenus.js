@@ -104,7 +104,7 @@ export const MENUS_FAIXA = {
   /* v0.6.170 (0.8.1b): Exibir › Janela › Alternar Janelas, a aba Leitura Avançada e Arquivo › Gerenciar Documento */
   alternarJanelasDoc: { nome: 'Alternar Janelas', ic: 'n:alternarJanelas', valor: 'valor.janelaAtual', dica: 'Alternar Janelas|As janelas abertas do Vértice; a escolhida vem para a frente.',
     itens: () => rotulosJanelas().map((j) => ({ id: 'exibir.alternarJanelas|' + j.id, v: j.id, nome: j.nome })) },
-  larguraColunaIA: { nome: 'Largura da Coluna', ic: 'n:larguraColuna', valor: 'valor.larguraLeitura', dica: 'Largura da Coluna|A largura do texto enquanto lê.',
+  larguraColunaIA: { nome: 'Largura da Coluna', ic: 'n:larguraColunaLeitura', valor: 'valor.larguraLeitura', dica: 'Largura da Coluna|A largura do texto enquanto lê.',
     itens: Object.entries(LARGURAS).map(([k, [n]]) => ({ id: 'leitura.largura|' + k, v: k, nome: n })) },
   corPaginaIA: { nome: 'Cor da Página', ic: 'n:corPagina', valor: 'valor.corLeitura', dica: 'Cor da Página|O fundo enquanto lê (Sépia e Inverter mudam também a letra).',
     itens: CORES_LEITURA.map(([k, n, c]) => ({ id: 'leitura.cor|' + k, v: k, nome: n, ...(c ? { cor: c } : {}) })) },

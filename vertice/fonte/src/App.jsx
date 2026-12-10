@@ -189,9 +189,12 @@ export function App() {
         setTravado({ motivo: 'outraAba' });
       } else if (m.t === 'salvou' && travadoRef.current && travadoRef.current.motivo === 'outraAba') recarregarAberto();
       else if (m.t === 'assumir' && !travadoRef.current) {
-        setTravado({ motivo: 'outraAba' });
-        setTimeout(recarregarAberto, 400);
-      } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
+        /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
+        const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar');
+        gravarJaRef.current();
+        const ate = Date.now() + 2500, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } setTravado({ motivo: 'outraAba' }); postar({ t: 'soltei', arq: meu, para: m.de }); };
+        solta();
+      } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current(); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
         recarregarAberto().then(() => { setTravado(null); avisarRef.current('A outra aba fechou este arquivo. Agora dá para editar aqui.', { ic: 'check' }); });
       }
     };
@@ -218,14 +221,17 @@ export function App() {
     return () => clearInterval(id);
   }, [canal, postar, recarregarAberto, setTravado]);
 
-  const editarAqui = useCallback(async () => {
+  const soltouRef = useRef(null), gravarJaRef = useRef(() => {});
+  const editarAqui = useCallback(async (auto = false) => {
     const a = abertoRef.current;
     if (!a) return;
+    /* v0.6.174: espera a outra janela gravar e soltar (soltei); se ela não responder, segue em 2,5 s como antes */
+    const soltou = new Promise((ok) => { soltouRef.current = ok; setTimeout(ok, 2500); });
     postar({ t: 'assumir', arq: a.arquivo.ficha.id });
-    await new Promise((ok) => setTimeout(ok, 500));
+    await soltou; soltouRef.current = null;
     await recarregarAberto();
     setTravado(null);
-    avisar('Agora você edita nesta aba. A outra ficou só para ver.', { ic: 'check' });
+    avisar(auto === true ? 'Agora você edita nesta janela. A outra ficou só para ver e acompanha.' : 'Agora você edita nesta aba. A outra ficou só para ver.', { ic: 'check' });
   }, [postar, recarregarAberto, setTravado, avisar]);
 
   /* abrir arquivo pela rota #/arq/<id> */
@@ -319,7 +325,7 @@ export function App() {
   };
 
   /** Grava agora o que estiver esperando (sair da página, esconder a aba do navegador, fechar o arquivo). */
-  const gravarJa = useCallback(() => { const f = fila.current; if (f.relogio) { clearTimeout(f.relogio); f.relogio = null; } if (f.pendente) rodarFila(); }, [rodarFila]);
+  const gravarJa = useCallback(() => { const f = fila.current; if (f.relogio) { clearTimeout(f.relogio); f.relogio = null; } if (f.pendente) rodarFila(); }, [rodarFila]); gravarJaRef.current = gravarJa;
   useEffect(() => {
     const oculto = () => { fila.current.saindo = document.visibilityState === 'hidden'; if (fila.current.saindo) gravarJa(); };
     const sai = () => { fila.current.saindo = true; gravarJa(); };
@@ -631,7 +637,7 @@ export function App() {
     instalar: estadoPwa.instalar ? pedirInstalacao : null,
     /* para o editor */
     aplicar, avisar, chamarFaixa, perguntar: setPergunta, temJanela: !!(paleta || opcoes || pergunta || gaveta || linhaTempo),
-    pode: (acao) => !semPermissao(acao), travado, buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },
+    pode: (acao) => !semPermissao(acao), travado, editarAqui, /* v0.6.174 */ buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },
     registrarEditor: (ed) => { editorRef.current = ed; }, setStatus: setStatusEd, setContexto, contexto: contextoEd,
     alvoPainel, alvoRodape, abrirPainel: () => setPref('painel', true), painelAberto: prefs.painel, cel, numerais: prefs.numerais, /* v0.6.169 */
     compartilharCwork: (gerar) => { const a = abertoRef.current; if (a) ponte.compartilhar(a.arquivo.ficha, gerar); },

@@ -6,7 +6,7 @@ import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } fr
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraAvancada.js';
-import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas } from '../nucleo/janelas.js';
+import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
@@ -243,7 +243,9 @@ export function Documento({ arquivo, cx }) {
     if (cxRef.current.setContexto) cxRef.current.setContexto({ ...(cxRef.current.contexto || {}), topicosDoc: on, desenvolvedor: lerDev() }); /* o setContexto do app recebe o objeto inteiro */
   }, [ex.modo, ed]);
   /* v0.6.160: Shift+F5 volta aos últimos lugares em que se mexeu (os três últimos, como o Word) */
-  const lugaresEdicao = useRef([]), voltaK = useRef(0);
+  /* v0.6.174 (0.8.2c, fecha o L-83): os 4 últimos lugares do Shift+F5 ficam guardados neste aparelho; ao abrir de novo, o Shift+F5 volta aonde você parou, como no Word */
+  const CHAVE_LUGARES = 'vertice-lugares:' + arquivo.ficha.id;
+  const lugaresEdicao = useRef((() => { try { const l = JSON.parse(localStorage.getItem(CHAVE_LUGARES) || '[]'); return Array.isArray(l) ? l.filter((x) => Number.isInteger(x) && x >= 0).slice(0, 4) : []; } catch { return []; } })()), voltaK = useRef(0);
   const rolagemAntes = useRef(null);
   useEffect(() => { const a = area.current; if (!a) return; if (ex.vista) { if (rolagemAntes.current == null) rolagemAntes.current = a.scrollTop; a.scrollTop = 0; } else if (rolagemAntes.current != null) { a.scrollTop = rolagemAntes.current; rolagemAntes.current = null; } }, [ex.vista]); /* Várias Páginas e Lado a Lado ficam no alto da área */
   const area = useRef(null);
@@ -287,7 +289,7 @@ export function Documento({ arquivo, cx }) {
       if (!vivo) return;
       e = m.criarEditor(alvo.current, c, {
         aoMudar: (corpo, partes, rotulo) => {
-          try { const h = edRef.current && edRef.current.view.state.selection.head, l = lugaresEdicao.current; if (h != null && !(l.length && Math.abs(l[0] - h) < 25)) { l.unshift(h); l.length = Math.min(l.length, 4); } voltaK.current = 0; } catch { /* sem editor */ } /* v0.6.160: Shift+F5 */
+          try { const h = edRef.current && edRef.current.view.state.selection.head, l = lugaresEdicao.current; if (h != null && !(l.length && Math.abs(l[0] - h) < 25)) { l.unshift(h); l.length = Math.min(l.length, 4); } voltaK.current = 0; try { localStorage.setItem(CHAVE_LUGARES, JSON.stringify(l)); } catch { /* sem espaço */ } } catch { /* sem editor */ } /* v0.6.160: Shift+F5; v0.6.174: guardado */
           /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */
           const cc = conteudoRef.current, vs = !versaoFeita.current && precisaAuto(cc.versoes) ? comVersao(cc.versoes, novaVersao({ corpo: ultimo.current, partes: ultimasPartes.current }, { por: (cxRef.current.eu && cxRef.current.eu().nome) || '', auto: true })) : null;
           versaoFeita.current = true;
@@ -316,6 +318,22 @@ export function Documento({ arquivo, cx }) {
     ultimo.current = c.corpo; ultimasPartes.current = c.partes; ed.trocar(c.corpo, c.partes);
   }, [ed, novo, c && c.corpo, c && c.partes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado, !!ia]);
+  /* v0.6.174 (0.8.2c): na janela só para ver (a da Nova Janela ou outra aba), clicar no texto passa a edição para esta janela, como no
+     Word, onde as duas editam; a outra grava o que faltava, fica só para ver e acompanha. O cursor vai para onde foi o clique. */
+  const cliqueRef = useRef(null);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || !cx.travado || cx.travado.motivo !== 'outraAba' || !cxRef.current.editarAqui) return undefined;
+    const clique = (ev) => { if (ev.button !== 0 || !ev.target.closest || !ev.target.closest('.dc-texto') || !emJanelasDoMesmo()) return; el.removeEventListener('pointerdown', clique); cliqueRef.current = { x: ev.clientX, y: ev.clientY }; cxRef.current.editarAqui(true); };
+    el.addEventListener('pointerdown', clique);
+    return () => el.removeEventListener('pointerdown', clique);
+  }, [cx.travado, ed]);
+  useEffect(() => {
+    const c = cliqueRef.current;
+    if (cx.travado || !c || !ed) return;
+    cliqueRef.current = null;
+    import('prosemirror-state').then(({ TextSelection }) => { let n = 0; const por = () => { const v = edRef.current && edRef.current.view; if (!v || v.isDestroyed) return; if (!v.editable && n++ < 20) { setTimeout(por, 60); return; } const p = v.posAtCoords({ left: c.x, top: c.y }); if (p) v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, p.pos))); v.focus(); }; setTimeout(por, 60); }); /* espera o texto ficar editável antes de pôr o cursor */
+  }, [cx.travado, ed]);
 
   useEffect(() => {
     const exportar = async () => {

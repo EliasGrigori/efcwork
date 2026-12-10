@@ -19,6 +19,7 @@
 .dc-texto .dc-ilha-i.dc-link { background: none; color: #0563c1; text-decoration: underline; }
 .dc-texto .dc-achado { background: #fde68a; border-radius: 1px; }
 .dc-texto .dc-achado-atual { background: #f59e0b; color: #111; }
+.dc-texto .dc-ilha-i.dc-achado { background: #fde68a; } .dc-texto .dc-ilha-i.dc-achado-atual { background: #f59e0b; color: #111; } /* v0.6.174: o link ou campo achado pelo Localizar também fica pintado */
 .dc-texto.dc-marcas .dc-p::after { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; text-decoration: none; padding-left: 1px; pointer-events: none; }
 .dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::after { content: none; }
 .dc-texto.dc-marcas .dc-p:has(> br.ProseMirror-trailingBreak:only-child)::before { content: '¶'; position: absolute; color: #5b84c4; font: 400 1em/1 Arial, sans-serif; pointer-events: none; }

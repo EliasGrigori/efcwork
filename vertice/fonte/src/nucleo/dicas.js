@@ -61,7 +61,7 @@ export const DESCRICAO = {
   'imagemDoc.removerFundo': 'Tira o fundo da imagem. O que fica rosa sai; risque por cima para manter ou remover mais. A original fica guardada (Redefinir Imagem volta).',
   'editar.acumulador': 'Recorta o texto escolhido e junta no acumulador; dá para juntar vários pedaços, até de documentos diferentes.',
   'editar.inserirAcumulador': 'Cola de uma vez tudo o que foi juntado no acumulador, um pedaço por parágrafo, e esvazia o acumulador.',
-  'exibir.novaJanela': 'Abre este documento em outra janela, para ver duas partes dele ao mesmo tempo. A janela nova fica só para ver e acompanha o que esta grava.',
+  'exibir.novaJanela': 'Abre este documento em outra janela, para ver duas partes dele ao mesmo tempo. A janela nova abre só para ver e acompanha o que esta grava; clique no texto dela para editar ali (a outra passa a acompanhar).',
   'exibir.organizarTudo': 'Põe as janelas abertas do Vértice uma embaixo da outra, para ver todas ao mesmo tempo.',
   'exibir.alternarJanelas': 'Lista as janelas abertas do Vértice e traz a escolhida para a frente.',
   'exibir.leituraAvancada': 'Uma tela para ler melhor: coluna mais estreita, cor da página, foco de linha, espaçamento, sílabas e ler em voz alta. O documento não muda.',

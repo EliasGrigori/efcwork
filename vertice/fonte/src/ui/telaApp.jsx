@@ -15,6 +15,7 @@ import { TIPOS, VERSAO } from '../nucleo/modelo.js';
 import { Topo } from './faixa.jsx';
 import { atualizarAgora } from '../nucleo/pwa.js';
 import { criarDiff } from '../nucleo/diff.js';
+import { emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { tamanhoLegivel } from '../nucleo/compacta.js';
 import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 
@@ -32,7 +33,7 @@ export function telaDoApp(q) {
         )}
         {aberto && travado && travado.motivo === 'outraAba' && (
           <div className={'faixa-aviso trava' + (piscando ? ' piscar' : '')} role="alert">
-            <Icone n="aviso" /><span>Aberto em outra aba. Aqui fica só para ver.</span>
+            <Icone n="aviso" /><span>{aberto.arquivo.ficha.tipo === 'docx' && emJanelasDoMesmo() ? 'Editando na outra janela. Clique no texto para editar aqui.' : 'Aberto em outra aba. Aqui fica só para ver.'}</span>{/* v0.6.174: na janela do Nova Janela, clicar no texto passa a edição */}
             <button type="button" className="btn sm" onClick={editarAqui}>Editar aqui</button>
           </div>
         )}

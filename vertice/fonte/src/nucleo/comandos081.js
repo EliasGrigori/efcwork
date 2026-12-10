@@ -10,7 +10,7 @@ export const COMANDOS_081 = [
   C('exibir.organizarTudo', 'Organizar Tudo', 'n:organizarTudo', { chega: V6170, sin: ['organizar janelas', 'janelas uma embaixo da outra', 'lado a lado janelas'] }),
   C('exibir.alternarJanelas', 'Alternar Janelas', 'n:alternarJanelas', { chega: V6170, sin: ['trocar de janela', 'ir para outra janela', 'janelas abertas'] }),
   C('exibir.leituraAvancada', 'Leitura Avançada', 'n:leituraAvancada', { chega: V6170, sin: ['leitura imersiva', 'immersive reader', 'ler melhor', 'leitura com foco', 'dislexia'] }),
-  C('leitura.largura', 'Largura da Coluna', 'n:larguraColuna', { chega: V6170, sin: ['coluna mais estreita', 'texto mais estreito'] }),
+  C('leitura.largura', 'Largura da Coluna', 'n:larguraColunaLeitura', { chega: V6170, sin: ['coluna mais estreita', 'texto mais estreito'] }),
   C('leitura.cor', 'Cor da Página da Leitura', 'n:corPagina', { chega: V6170, sin: ['sépia', 'inverter cores', 'fundo da leitura'] }),
   C('leitura.foco', 'Foco de Linha', 'n:focoLinha', { chega: V6170, sin: ['uma linha por vez', 'três linhas', 'cinco linhas', 'régua de leitura'] }),
   C('leitura.espaco', 'Espaçamento de Texto', 'n:espacoTexto', { chega: V6170, sin: ['letras mais espaçadas', 'espaço entre letras'] }),

@@ -128,3 +128,10 @@ export function focarJanela(id) {
 
 /* liga sozinho ao carregar no navegador (a faixa importa este arquivo em toda janela) */
 if (typeof window !== 'undefined' && typeof document !== 'undefined') iniciarJanelas();
+
+/** v0.6.174 (0.8.2c, L-105): este documento está aberto em janelas do Nova Janela ("Relatório:2")? Só nelas clicar no texto passa
+    a edição para a janela clicada, como no Word. Duas abas abertas cada uma por si continuam com uma só para ler (e o "Editar aqui"). */
+export function emJanelasDoMesmo() {
+  if (!eu.arq) return false;
+  return eu.num > 1 || [...outras.values()].some((j) => j.arq === eu.arq && j.num > 1);
+}
