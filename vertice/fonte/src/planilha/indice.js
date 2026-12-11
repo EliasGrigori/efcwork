@@ -1,7 +1,7 @@
 /* Vértice Docs — Planilha: índice vivo das células com conteúdo, por linha e por coluna (v0.6.12, D-16).
    Serve ao Ctrl+setas, à "próxima vazia", à área usada e à linha do cabeçalho. Antes era refeito inteiro a cada tecla
    (custava o tamanho da planilha); agora é montado uma vez por aba e atualizado só com o que o diário diz que mudou. */
-import { lerChave } from './ref.js';
+import { lerChave, MAX_LIN, MAX_COL } from './ref.js';
 import { vigiar, desde } from '../nucleo/diario.js';
 
 const indices = new WeakMap();
@@ -60,4 +60,16 @@ export function limitesDe(cel) {
     ind.lim = { lMax, cMax };
   }
   return ind.lim;
+}
+
+/** v0.6.175 (0.8.3a): inserir n linhas (eixo 'l') ou colunas ('c') em i cria um objeto de células novo; o índice dele sai do índice
+    do antigo, com as posições andando (antes era montado do zero: uns 250 ms numa aba de 360 mil células). */
+export function indiceDeslocado(celVelho, celNovo, eixo, i, n) {
+  const velho = indices.get(celVelho), d0 = vigiar(celVelho);
+  if (!velho || velho.rev !== d0.rev || n <= 0) return;
+  const anda = (x) => (x >= i ? x + n : x), max = eixo === 'l' ? MAX_LIN : MAX_COL; /* o que passa do fim do livro sai (como em estrutura) */
+  const listas = (m) => { const out = new Map(); for (const [k, a] of m) { const b = a.map(anda).filter((x) => x < max); if (b.length) out.set(k, b); } return out; };
+  const chaves = (m) => { const out = new Map(); for (const [k, a] of m) if (anda(k) < max) out.set(anda(k), a.slice()); return out; };
+  const porCol = eixo === 'l' ? listas(velho.porCol) : chaves(velho.porCol), porLin = eixo === 'l' ? chaves(velho.porLin) : listas(velho.porLin);
+  indices.set(celNovo, { porCol, porLin, rev: vigiar(celNovo).rev, lim: null });
 }

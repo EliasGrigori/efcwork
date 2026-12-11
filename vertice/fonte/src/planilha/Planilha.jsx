@@ -1602,8 +1602,8 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- estrutura ---------- */
   const linhasSel = () => ({ i: Math.min(faixa.l1, faixa.l2), n: Math.abs(faixa.l2 - faixa.l1) + 1 });
   const colsSel = () => ({ i: Math.min(faixa.c1, faixa.c2), n: Math.abs(faixa.c2 - faixa.c1) + 1 });
-  const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } mudar(O.estrutura(c, abaId, 'l', i, n), n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`); };
-  const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } mudar(O.estrutura(c, abaId, 'c', i, n), n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`); };
+  const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } motor.avisarInsercao(c, abaId, 'l', i, n); if (!mudar(O.estrutura(c, abaId, 'l', i, n), n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`)) motor.avisarInsercao(null); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
+  const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } motor.avisarInsercao(c, abaId, 'c', i, n); if (!mudar(O.estrutura(c, abaId, 'c', i, n), n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`)) motor.avisarInsercao(null); };
   const excluirLinhas = () => {
     const { i, n } = linhasSel();
     const antes = contarRefErros();

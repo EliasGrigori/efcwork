@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.174'; /* v0.6.174 (0.8.2c): limites fechados (editar nas duas janelas, colar imagem, Shift+F5 lembrado, Localizar em links e campos) e revisão das abas */
+export const VERSAO = 'v0.6.175'; /* v0.6.175 (0.8.3a): planilha grande (digitar e inserir linha sem recalcular tudo) */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

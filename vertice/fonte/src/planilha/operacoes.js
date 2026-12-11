@@ -9,7 +9,7 @@ import { reescreverContas, moverTabelas } from './painel.js';
 import { continuarSerie } from './entrada.js';
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
 import { ehFormatoData } from './formato.js';
-import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js';
+import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { inserirLinhasNoTexto } from './deslocarFormula.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
 
 export const LOTE_INTEIRO = 4000;
 /** Junta mudanças de células de uma aba; com muitas, troca o objeto inteiro (mais rápido e leve). */
@@ -409,9 +409,9 @@ export function estrutura(c, abaId, eixo, i, n) {
   const ajustaAbaMin = (f, idDaFormula) => reescrever(f, (a) => ajustarEstrutura(a, { abaAlvo: nomeAba, abaDaFormula: c.abas[idDaFormula].nome, eixo, i, n }));
   for (const ch of Object.keys(cel)) {
     const x = cel[ch];
-    if (x.f != null) { const nf = ajustaAbaMin(x.f, abaId); if (nf !== x.f) cel[ch] = { ...x, f: nf }; }
+    if (x.f != null) { const nf = (!exclui && eixo === 'l' && inserirLinhasNoTexto(x.f, i, k)) || ajustaAbaMin(x.f, abaId); if (nf !== x.f) cel[ch] = { ...x, f: nf }; } /* v0.6.175: a fórmula simples anda direto no texto */
   }
-  mud[`conteudo.abas.${abaId}.cel`] = cel;
+  mud[`conteudo.abas.${abaId}.cel`] = cel; if (!exclui) indiceDeslocado(aba.cel, cel, eixo, i, k); /* v0.6.175 */
   for (const id of c.ordem) {
     if (id === abaId) continue;
     const outra = c.abas[id];
