@@ -8,7 +8,7 @@ import { objetosDaAba } from './objetos.js';
 import { svgDaForma } from './formas.js';
 import { dadosDaFaixa } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
-import { barraDeDados, temBarras } from './regras.js';
+import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { paginar, normalizarImp } from './impressao.js';
 import { desenharPaginas, svgDaPagina } from './paginaDesenho.js';
@@ -56,7 +56,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   const A = c.abas[idA];
   const ec = eixo(A.larg, A.ocC, largPadrao(A), MAX_COL), el = eixo(A.alt, A.ocL, altPadrao(A), MAX_LIN);
   const ms = mescladas(A);
-  const comBarras = temBarras(A);
+  const comBarras = temBarras(A), comIcones = temIcones(A);
   const objetos = objetosDaAba(A).map((o) => {
     if (o.tipo === 'grafico') {
       return { ...o, svg: svgDoGraficoDoLivro(c, motor, idA, o.g, { w: o.w, h: o.h }) };
@@ -79,7 +79,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   return {
     tamCol: (k) => ec.tam(k), tamLin: (k) => el.tam(k),
     /* v0.6.18 (D-45): a barra de dados vai junto; "só a barra" esconde o número */
-    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k); const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; return { t: barra && barra.semValor ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}) }; },
+    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k); const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}) }; },
     mescla: (l, k) => mesclaEm(ms, l, k),
     objetos, aba: A.nome, arquivo: nomeArquivo || 'Planilha', agora: new Date(),
   };

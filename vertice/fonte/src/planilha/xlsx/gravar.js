@@ -2,7 +2,7 @@
    Vai: valores, fórmulas (com o valor já calculado), estilos, larguras, alturas, ocultas, mescladas, congelar painéis,
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
-import { virarAbasDeGrafico } from './abaGraficoXlsx.js';
+import { virarAbasDeGrafico } from './abaGraficoXlsx.js'; import { vistaParaGravar } from '../vistaXl.js'; /* v0.6.177 */
 import { CT_CX, CT_ESTILO, CT_CORES, REL_ESTILO, REL_CORES } from './cxXlsx.js';
 import { gravarDesenhoAba } from './desenhoXlsx.js';
 import { comPaineisParaExcel, extDoPainel } from './painelXlsx.js';
@@ -315,13 +315,13 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const outlinePr = aba.grpAcima || aba.grpEsq ? `<outlinePr${aba.grpAcima ? ' summaryBelow="0"' : ''}${aba.grpEsq ? ' summaryRight="0"' : ''}/>` : ''; /* v0.6.37 */
     if (aba.cor || ip.sheetPr || outlinePr) cab += `<sheetPr>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;
     cab += `<dimension ref="A1${lMax || cMax ? ':' + letraCol(cMax) + (lMax + 1) : ''}"/>`;
-    let vista = `<sheetView workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}>`;
-    const cg = aba.cong;
+    const cg = aba.cong, vx = vistaParaGravar(aba.vistaXl, cg); /* v0.6.177: a vista que veio do Excel (canto, célula escolhida e zoom) volta */
+    let vista = `<sheetView workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}${vx.zoom}${vx.tl && !(cg && (cg.l > 0 || cg.c > 0)) ? ` topLeftCell="${vx.tl}"` : ''}>`;
     if (cg && (cg.l > 0 || cg.c > 0)) {
-      const painel = cg.l > 0 && cg.c > 0 ? 'bottomRight' : cg.l > 0 ? 'bottomLeft' : 'topRight';
-      vista += `<pane${cg.c > 0 ? ` xSplit="${cg.c}"` : ''}${cg.l > 0 ? ` ySplit="${cg.l}"` : ''} topLeftCell="${letraCol(cg.c || 0)}${(cg.l || 0) + 1}" activePane="${painel}" state="frozen"/>`;
-      vista += `<selection pane="${painel}" activeCell="${letraCol(cg.c || 0)}${(cg.l || 0) + 1}" sqref="${letraCol(cg.c || 0)}${(cg.l || 0) + 1}"/>`;
-    }
+      const painel = cg.l > 0 && cg.c > 0 ? 'bottomRight' : cg.l > 0 ? 'bottomLeft' : 'topRight', canto = vx.tl || `${letraCol(cg.c || 0)}${(cg.l || 0) + 1}`;
+      vista += `<pane${cg.c > 0 ? ` xSplit="${cg.c}"` : ''}${cg.l > 0 ? ` ySplit="${cg.l}"` : ''} topLeftCell="${canto}" activePane="${painel}" state="frozen"/>`;
+      vista += `<selection pane="${painel}" activeCell="${vx.at || canto}" sqref="${vx.sq || vx.at || canto}"/>`;
+    } else if (vx.at) vista += `<selection activeCell="${vx.at}" sqref="${vx.sq}"/>`;
     vista += '</sheetView>';
     cab += `<sheetViews>${vista}</sheetViews>`;
     cab += `<sheetFormatPr defaultColWidth="${larguraExcel(largPadrao(aba))}" defaultRowHeight="${ptDe(altPadrao(aba))}" customHeight="1"${zeroH ? ' zeroHeight="1"' : ''}${nivelMax(aba, 'l') ? ` outlineLevelRow="${nivelMax(aba, 'l')}"` : ''}${nivelMax(aba, 'c') ? ` outlineLevelCol="${nivelMax(aba, 'c')}"` : ''}/>`;

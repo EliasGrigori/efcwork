@@ -148,3 +148,17 @@ export function desenharIcone(ctx, fig, x, y, s) {
   } else bola(COR.c);
   ctx.restore();
 }
+
+/** v0.6.177 (0.8.3c, impressão e PDF): o ícone como uma figurinha (SVG com a imagem do desenho), guardada por figura */
+const SVG_ICONE = new Map();
+export function svgDoIcone(fig, tam = 48) {
+  if (SVG_ICONE.has(fig)) return SVG_ICONE.get(fig);
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas'); cv.width = tam; cv.height = tam;
+  const ctx = cv.getContext('2d'); if (!ctx) return null;
+  desenharIcone(ctx, fig, 0, 0, tam);
+  const url = cv.toDataURL('image/png');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${tam} ${tam}" width="${tam}" height="${tam}"><image href="${url}" xlink:href="${url}" x="0" y="0" width="${tam}" height="${tam}"/></svg>`;
+  SVG_ICONE.set(fig, svg);
+  return svg;
+}

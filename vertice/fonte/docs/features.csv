@@ -64,13 +64,13 @@ F062;Planilha;editar;Copiar (Ctrl+C);funciona;;manter;catálogo de comandos
 F063;Documento;editar;Copiar (Ctrl+C);funciona;v0.6.104 (teclado) e v0.6.105 (botão);manter;catálogo de comandos
 F064;Quadro;editar;Copiar (Ctrl+C);funciona;;manter;catálogo de comandos
 F065;Planilha;editar;Pincel de formatação;funciona;;manter;catálogo de comandos
-F066;Documento;editar;Pincel de formatação;ainda não feito;"fora da faixa do Documento desde a v0.6.105 (L-24 f); previsto: v0.7.7";;catálogo de comandos
+F066;Documento;editar;Pincel de formatação;funciona;"v0.6.154: Pincel de Formatação do Documento (um clique pinta uma vez; dois cliques fica ligado); revisado na v0.6.177";;catálogo de comandos
 F067;Quadro;editar;Pincel de formatação;funciona;;manter;catálogo de comandos
 F068;Planilha;editar;Localizar e substituir;funciona;;manter;catálogo de comandos
 F069;Documento;editar;Localizar e substituir;funciona;v0.6.107: painel Localizar e Substituir (L-26 a: não procura dentro de tabelas);manter;catálogo de comandos
 F070;Quadro;editar;Localizar e substituir;funciona;;manter;catálogo de comandos
 F071;Planilha;editar;Comentário;funciona;;manter;catálogo de comandos
-F072;Documento;editar;Comentário;ainda não feito;"previsto: v0.7.5 (Revisão); comentários do Word já voltam iguais no Salvar como Word";;catálogo de comandos
+F072;Documento;editar;Comentário;funciona;"v0.6.144: comentários do Documento (balão na margem, responder, resolver, excluir); revisado na v0.6.177";;catálogo de comandos
 F073;Quadro;editar;Comentário;funciona;;manter;catálogo de comandos
 F074;Planilha;revisao;Comentários da aba;funciona;;manter;catálogo de comandos
 F075;Quadro;editar;Duplicar (Ctrl+D);funciona;;manter;catálogo de comandos
@@ -119,7 +119,7 @@ F117;Planilha;formatar;Alinhar à direita;funciona;;manter;catálogo de comandos
 F118;Documento;formatar;Alinhar à direita;funciona;v0.6.105;manter;catálogo de comandos
 F119;Quadro;formatar;Alinhar à direita;funciona;;manter;catálogo de comandos
 F120;Planilha;formatar;Quebrar texto;funciona;;manter;catálogo de comandos
-F121;Planilha;formatar;Mesclar células;com defeito;"D-11: borda no meio da mesclada e caixinha no canto; falta Mesclar através e aviso de perda de valores";B1;catálogo de comandos
+F121;Planilha;formatar;Mesclar células;funciona;"D-11 corrigido na v0.6.11 (sem borda no meio); aviso de perda de valores; v0.6.176: Mesclar e Centralizar, Mesclar Através, Mesclar Células e Desfazer Mesclagem";B1;catálogo de comandos
 F122;Planilha;formatar;Formato moeda (R$);funciona;;manter;catálogo de comandos
 F123;Planilha;formatar;Formato porcentagem (%);funciona;;manter;catálogo de comandos
 F124;Planilha;formatar;Separador de milhares;funciona;;manter;catálogo de comandos
@@ -133,9 +133,9 @@ F131;Documento;formatar;Lista com marcadores;funciona;"v0.6.105; v0.6.108: bibli
 F132;Documento;formatar;Lista numerada;funciona;"v0.6.105; v0.6.108: biblioteca de numeração";manter;catálogo de comandos
 F133;Documento;formatar;Estilo título;funciona;v0.6.105: Normal e Títulos 1 a 3;manter;catálogo de comandos
 F134;Planilha;inserir;Tabela;funciona;"v0.6.19: tabela viva (cresce ao digitar, Tab abre linha, alça, Design da Tabela); D-12, D-13, D-14 corrigidos";manter;catálogo de comandos
-F135;Documento;inserir;Tabela;parcial;"v0.6.109: tabela do Word aparece e volta igual; inserir e editar tabela: v0.7.1";;catálogo de comandos
+F135;Documento;inserir;Tabela;funciona;"v0.6.113 a v0.6.125: inserir e editar tabela, Layout e Design da Tabela; limites em L-31 a L-39; revisado na v0.6.177";;catálogo de comandos
 F136;Planilha;inserir;Imagem;parcial;"P-01: janela só com largura e texto alternativo; sem cortar, girar, moldura";B4;catálogo de comandos
-F137;Documento;inserir;Imagem;parcial;"imagem do Word aparece e volta igual (v0.6.104 e v0.6.109); inserir imagem: v0.7.3";;catálogo de comandos
+F137;Documento;inserir;Imagem;funciona;"v0.6.131 e v0.6.133: inserir imagem, alinhada e flutuante; colar e arrastar na v0.6.174 (L-44, L-46); revisado na v0.6.177";;catálogo de comandos
 F138;Quadro;inserir;Imagem;funciona;;manter;catálogo de comandos
 F139;Planilha;grafico;Editar gráfico;funciona;;manter;catálogo de comandos
 F140;Planilha;grafico;Estilo rápido;funciona;;manter;catálogo de comandos
@@ -156,7 +156,7 @@ F154;Planilha;painel;Mudar a peça;funciona;;manter;catálogo de comandos
 F155;Planilha;painel;Excluir a peça;funciona;;manter;catálogo de comandos
 F156;Planilha;painel;PDF do painel;funciona;;manter;catálogo de comandos
 F157;Planilha;inserir;Gráfico;funciona;;manter;catálogo de comandos
-F158;Documento;inserir;Gráfico;ainda não feito;previsto: v0.7.3;;catálogo de comandos
+F158;Documento;inserir;Gráfico;funciona;"v0.6.136: Inserir › Gráfico no Documento (motor da Planilha; L-49); revisado na v0.6.177";;catálogo de comandos
 F159;Quadro;inserir;Gráfico;ainda não feito;previsto: v0.7.0;;catálogo de comandos
 F160;Planilha;inserir;Link;funciona;;manter;catálogo de comandos
 F161;Documento;inserir;Link;funciona;v0.6.107;manter;catálogo de comandos
@@ -166,10 +166,10 @@ F164;Planilha;inserir;Forma;funciona;;manter;catálogo de comandos
 F165;Planilha;inserir;Botão que leva a outra aba;funciona;;manter;catálogo de comandos
 F166;Planilha;inserir;Foto na célula;ainda não feito;previsto: v0.8.0;;catálogo de comandos
 F167;Planilha;inserir;Coluna de status;funciona;;manter;catálogo de comandos
-F168;Documento;inserir;Campo do formulário;ainda não feito;previsto: v0.7.4 (formulários);;catálogo de comandos
-F169;Documento;inserir;Checklist;parcial;"v0.6.109: a caixinha ☐/☒ do Word aparece; inserir: v0.7.4";;catálogo de comandos
+F168;Documento;inserir;Campo do formulário;funciona;"v0.6.140: Controles de Conteúdo do Word na aba Desenvolvedor (L-52); revisado na v0.6.177";;catálogo de comandos
+F169;Documento;inserir;Checklist;funciona;"v0.6.140: Controle de Conteúdo Caixa de Seleção (☐/☒); revisado na v0.6.177";;catálogo de comandos
 F170;Planilha;inserir;Assinatura;funciona;;manter;catálogo de comandos
-F171;Documento;inserir;Assinatura;ainda não feito;previsto: v0.7.3;;catálogo de comandos
+F171;Documento;inserir;Assinatura;funciona;"v0.6.132: Linha de Assinatura (figura; L-45: não é a assinatura digital do Office); revisado na v0.6.177";;catálogo de comandos
 F172;Quadro;inserir;Assinatura;funciona;;manter;catálogo de comandos
 F173;Quadro;inserir;Post-it;funciona;;manter;catálogo de comandos
 F174;Quadro;inserir;Formas;funciona;;manter;catálogo de comandos
@@ -199,11 +199,11 @@ F197;Planilha;dados;Validação de dados;parcial;"P-01: sem prévia em frase, se
 F198;Planilha;dados;Remover duplicados;funciona;;manter;catálogo de comandos
 F199;Planilha;dados;Tabela dinâmica;ainda não feito;previsto: depois da v1.0.0;;catálogo de comandos
 F200;Planilha;revisao;Ortografia;funciona;;manter;catálogo de comandos
-F201;Documento;revisao;Ortografia;ainda não feito;previsto: v0.7.5 (o navegador já sublinha palavras erradas em português);;catálogo de comandos
+F201;Documento;revisao;Ortografia;funciona;"v0.6.146: Ortografia e Gramática (Editor), Sinônimos, Idioma e AutoCorreção; revisado na v0.6.177";;catálogo de comandos
 F202;Quadro;revisao;Ortografia;funciona;;manter;catálogo de comandos
-F203;Documento;revisao;Controlar alterações;ainda não feito;previsto: v0.7.5;;catálogo de comandos
-F204;Documento;revisao;Concluir revisão;ainda não feito;previsto: v0.7.5;;catálogo de comandos
-F205;Documento;revisao;Comparar revisões;ainda não feito;previsto: v0.7.5;;catálogo de comandos
+F203;Documento;revisao;Controlar alterações;funciona;"v0.6.145: Controlar Alterações (L-56); revisado na v0.6.177";;catálogo de comandos
+F204;Documento;revisao;Concluir revisão;funciona;"v0.6.145: Aceitar e Rejeitar (esta, todas, as mostradas) e o Painel de Revisão; revisado na v0.6.177";;catálogo de comandos
+F205;Documento;revisao;Comparar revisões;funciona;"v0.6.147: Comparar e Combinar; revisado na v0.6.177";;catálogo de comandos
 F206;Planilha;revisao;Travar modelo;funciona;;manter;catálogo de comandos
 F207;Quadro;organizar;Kanban;funciona;;manter;catálogo de comandos
 F208;Quadro;organizar;Quadro livre;funciona;;manter;catálogo de comandos
@@ -225,8 +225,8 @@ F223;Planilha;impressao;Cabeçalho e rodapé;funciona;;manter;catálogo de coman
 F224;Documento;pagina;Orientação da página;funciona;v0.6.105;manter;catálogo de comandos
 F225;Documento;pagina;Margens;funciona;"v0.6.105; v0.6.108: margens personalizadas";manter;catálogo de comandos
 F226;Documento;pagina;Quebra de página;funciona;v0.6.105 (Ctrl+Enter);manter;catálogo de comandos
-F227;Documento;pagina;Cabeçalho do POP;parcial;"o cabeçalho do .docx aparece em toda folha (v0.6.104); editar o cabeçalho: v0.7.2";;catálogo de comandos
-F228;Documento;pagina;Sumário;ainda não feito;previsto: v0.7.6;;catálogo de comandos
+F227;Documento;pagina;Cabeçalho do POP;funciona;"v0.6.126: cabeçalho e rodapé editáveis na própria folha; primeira página e pares/ímpares na v0.6.128 e v0.6.129; revisado na v0.6.177";;catálogo de comandos
+F228;Documento;pagina;Sumário;funciona;"v0.6.148: Sumário (Automático 1 e 2, Manual, Personalizado, Atualizar); revisado na v0.6.177";;catálogo de comandos
 F229;Planilha;exibir;Faixa: mostrar tudo;funciona;;manter;catálogo de comandos
 F230;Documento;exibir;Faixa: mostrar tudo;funciona;;manter;catálogo de comandos
 F231;Quadro;exibir;Faixa: mostrar tudo;funciona;;manter;catálogo de comandos
@@ -285,13 +285,13 @@ F283;Planilha;exibir;Linhas de grade;funciona;;manter;catálogo de comandos
 F284;Quadro;exibir;Barra de ferramentas do quadro;funciona;;manter;catálogo de comandos
 F285;Quadro;exibir;Assistente do quadro;funciona;;manter;catálogo de comandos
 F286;Quadro;exibir;Minimapa;funciona;;manter;catálogo de comandos
-F287;Documento;exibir;Modo leitura;ainda não feito;previsto: v0.7.8;;catálogo de comandos
+F287;Documento;exibir;Modo leitura;funciona;"v0.6.159: Modo de Leitura; Leitura Avançada na v0.6.170; revisado na v0.6.177";;catálogo de comandos
 F288;Planilha;motor;"136 funções de cálculo (nomes em inglês no motor, português na tela)";funciona;;manter;varredura da Fase 0
-F289;Planilha;motor;Recalcular só o que depende da célula mudada;com defeito;"a cada digitação a planilha inteira é varrida (1,2 s em 360 mil células)";B2;varredura da Fase 0
+F289;Planilha;motor;Recalcular só o que depende da célula mudada;funciona;"v0.6.175: as faixas montadas ficam de um recálculo para o outro (só as células mudadas são lidas de novo); digitar numa planilha de 24 mil linhas caiu de 411 para 136 ms";B2;varredura da Fase 0
 F290;Planilha;motor;Fórmulas com tabela estruturada (Tabela1[Coluna]);parcial;"L-02: viram endereços; a conta é a mesma";depois;varredura da Fase 0
 F291;Planilha;motor;Funções que o motor ainda não calcula mostram o último valor do Excel;funciona;;manter;varredura da Fase 0
 F292;Planilha;grade;Rolar com painel congelado (mouse e toque);funciona;fluido: 60 quadros por segundo em 360 mil células;manter;varredura da Fase 0
-F293;Planilha;grade;Bordas de células mescladas;com defeito;D-11 (reproduzido com amostra inventada);B1;varredura da Fase 0
+F293;Planilha;grade;Bordas de células mescladas;funciona;"D-11 corrigido na v0.6.11: a mesclada só tem o contorno de fora; revisado na v0.6.177";B1;varredura da Fase 0
 F294;Planilha;grade;Rolagem que encaixa em linha inteira no toque;funciona;"a hipótese do D-15 não se confirmou: a causa eram as setas do filtro (F325)";manter;varredura da Fase 0
 F295;Planilha;grade;Texto que invade a célula vizinha vazia;funciona;D-05 em aberto (não reproduzido);B1;varredura da Fase 0
 F296;Planilha;grade;"Estilo de tabela do Excel (listras, cabeçalho)";funciona;"v0.6.19: os 60 estilos de fábrica desenhados (parecidos, L-19); estilo próprio do arquivo não é desenhado, volta igual";manter;varredura da Fase 0
@@ -302,7 +302,7 @@ F300;Planilha;excel;"Macros, tabela dinâmica, segmentação, linha do tempo, bo
 F301;Planilha;excel;Conferência automática do arquivo salvo por leitor independente;falta;hoje só o próprio leitor do EFCdocs confere;B0;varredura da Fase 0
 F302;Planilha;excel;"Abrir .xls, .ods e .csv";falta;pedido de 05/11 (EFCdocs reduzido): planilhas comuns com máxima compatibilidade;B6;varredura da Fase 0
 F303;Planilha;desempenho;Digitar numa planilha grande;funciona;"D-16 corrigido na v0.6.12: digitar um número e Enter de 1,1 s para menos de 0,1 s com 360 mil células (docs/RAPIDEZ.md)";manter;varredura da Fase 0
-F304;Planilha;desempenho;Inserir linha e formatar muitas células;com defeito;"1,8 s e 1,2 s (8,9 s e 9,4 s em PC fraco)";B2;varredura da Fase 0
+F304;Planilha;desempenho;Inserir linha e formatar muitas células;parcial;"v0.6.175: inserir linha numa planilha de 24 mil linhas caiu de 4,2 para 2,9 s (não recalcula tudo); negrito numa coluna inteira uns 0,3 s; L-116";B2;varredura da Fase 0
 F305;Planilha;desempenho;Tamanho do app;parcial;"1,49 MB de código (512 KB compactado) num arquivo só; Planilha.jsx com 3.707 linhas";B2;varredura da Fase 0
 F306;App;visual;"Visual do Cwork (Claro e Escuro dourado, Fraunces e Source Sans 3)";funciona;"feito na v0.6.15 (ver F340): 5 a 6 tamanhos de letra por tela";manter;varredura da Fase 0
 F307;App;visual;Botões de 34 px no PC e 44 px no celular;com defeito;"34 alvos abaixo de 28 px na Página Inicial; no celular 39 de 40 abaixo de 44 px";B7;varredura da Fase 0

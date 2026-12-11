@@ -25,7 +25,7 @@ import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaCon
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
-import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */
+import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */ import { selecaoDaVista, cantoDaVista } from './vistaXl.js'; /* v0.6.177 */
 import * as D from './dados.js';
 import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem } from './dadosUi.jsx';
 import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
@@ -158,9 +158,9 @@ export function Planilha({ arquivo, cx }) {
   const [abaIdEstado, setAbaIdEstado] = useState(() => { const s = ler('pl-aba:' + ficha.id, null); return c.abas[s] ? s : c.ordem.find((id) => !c.abas[id].oculta) || c.ordem[0]; });
   const abaId = c.abas[abaIdEstado] ? abaIdEstado : c.ordem[0];
   const aba = c.abas[abaId];
-  const [sel, setSelEstado] = useState({ ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
+  const [sel, setSelEstado] = useState(() => selecaoDaVista(c.abas[abaIdEstado] && c.abas[abaIdEstado].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] }); /* v0.6.177: a célula escolhida que veio do Excel */
   const selPorAba = useRef({});
-  const [z, setZ] = useState(() => { const v = Number(ler('pl-zoom:' + ficha.id, 1)); return v >= Z_MIN && v <= Z_MAX ? v : 1; });
+  const [z, setZ] = useState(() => { const vx = c.abas[abaIdEstado] && c.abas[abaIdEstado].vistaXl; const v = Number(ler('pl-zoom:' + ficha.id, vx && vx.z ? vx.z / 100 : 1)); return v >= Z_MIN && v <= Z_MAX ? v : 1; }); /* v0.6.177: sem zoom guardado aqui, o da aba no Excel */
   const [rol, setRol] = useState({ x: 0, y: 0 });
   const [tam, setTam] = useState({ W: 800, H: 500 });
   const [edit, setEditEstado] = useState(null);
@@ -330,6 +330,9 @@ export function Planilha({ arquivo, cx }) {
       });
     }
   }, [linhas, colunas, z, rol, cong, cl, cc0, fatorX, fatorY]);
+  /* v0.6.177 (0.8.3c, fecha o L-06): a primeira vez que a aba aparece, ela fica rolada como estava no Excel (célula do canto de cima) */
+  const vistasVistas = useRef(new Set());
+  useEffect(() => { if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(aba.vistaXl); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- seleção e navegação ---------- */
   const expandirMesclas = (f) => {
@@ -369,7 +372,7 @@ export function Planilha({ arquivo, cx }) {
     if (!manterEdicao && editRef.current) confirmarRef.current(null);
     selPorAba.current[abaId] = sel;
     setAbaIdEstado(id);
-    setSelEstado(selPorAba.current[id] || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
+    setSelEstado(selPorAba.current[id] || selecaoDaVista(c.abas[id] && c.abas[id].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
     setRol({ x: 0, y: 0 });
     extensao.current = { l: 0, c: 0 };
     if (rolRef.current) { rolRef.current.scrollTop = 0; rolRef.current.scrollLeft = 0; }

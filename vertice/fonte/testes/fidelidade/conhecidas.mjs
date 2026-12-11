@@ -38,7 +38,7 @@ export const CONHECIDAS = {
     { fonte: 'libreoffice', grupo: /SUBTOTAL/, id: 'L-09', motivo: 'o LibreOffice calcula o SUBTOTAL da aba de resumo diferente no arquivo salvo, com filtro, linhas ocultas e fórmula iguais ao original (D-24 corrigido); no Excel falta provar' },
     { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
     { fonte: 'openpyxl', grupo: /^texto: quebra de linha do Windows/, id: 'L-05', motivo: 'quebra de linha \\r\\n vira \\n; na tela é igual' },
-    { fonte: 'openpyxl', grupo: /^posição da rolagem ao abrir/, id: 'L-06', motivo: 'o congelamento volta igual; a planilha abre no começo' },
+    /* L-06 (posição da rolagem ao abrir) saiu na v0.6.177: a vista do Excel agora volta (a rede cobra que não volte a aparecer) */
   ],
   /* gerada por gerar-amostras-auditoria.py (não vai para o repositório: 2,5 MB) */
   'amostra-grande.xlsx': [
