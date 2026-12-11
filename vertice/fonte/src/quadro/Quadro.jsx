@@ -8,7 +8,9 @@ import { Icone, Janela, andarSuave, rodaDeMouse, deltaEmPx } from '../ui/comum.j
 import * as Q from './modelo.js';
 import { itemNoPonto, itensNoRet, normalizarRet, enquadrar, ancora, limites, areaLivre } from './geometria.js';
 import { limitesDoQuadro } from './desenho.js';
-import { exportarPdf, exportarPng, imprimir, quadroVazio, pdfDoQuadro } from './exportar.js';
+import { exportarPdf, exportarPng, imprimir, quadroVazio, pdfDoQuadro, baixar } from './exportar.js';
+import { paraArquivoQuadro, lerArquivoQuadro } from './arquivoQuadro.js'; /* v0.6.180 (0.8.4b) */
+import { VERSAO } from '../nucleo/modelo.js';
 import { ItemView, CamadaSetas, PontosLigacao, Alca, BarraSelecao, Minimapa, Temporizador, JanelaCores, JanelaFormas, JanelaLocalizar, JanelaModelos, Ferramentas, CoresCelular, Assistente, PainelTarefa, PainelLegenda, PortalPainel } from './partes.jsx';
 import { KanbanVista } from './Kanban.jsx';
 import { Z_MIN, Z_MAX, limitarZ, COM_TEXTO, COM_COR, LIGAVEL, NOME_TIPO, clipQ } from './comumQuadro.js'; import { criarGestos } from './gestosQuadro.js'; import { usarRodaETeclado } from './tecladoQuadro.js'; import { barraDaSelecao } from './barraQuadro.jsx'; import { painelDoQuadro } from './painelQuadro.jsx'; /* v0.6.102 */
@@ -78,7 +80,7 @@ export function Quadro({ arquivo, cx }) {
   const [asn, setAsn] = useState(null); /* janela da assinatura: { id (null = nova), inicial } */
   const [area, setArea] = useState({ w: 800, h: 600 });
   const areaRef = useRef(null);
-  const imgRef = useRef(null);
+  const imgRef = useRef(null); const vqRef = useRef(null); /* v0.6.180 */
   const gesto = useRef(null);
   const toques = useRef(new Map());
   const descidas = useRef([0, 0]); // hora dos dois últimos toques no quadro (para os dois cliques)
@@ -422,6 +424,9 @@ export function Quadro({ arquivo, cx }) {
       }
       case 'inserir.forma': setJanela('formas'); return true;
       case 'inserir.imagem': imgRef.current && imgRef.current.click(); return true;
+      /* v0.6.180 (0.8.4b): o quadro editável num arquivo (.vquadro) e de volta, como um quadro novo */
+      case 'arquivo.exportarQuadro': baixar(new Blob([paraArquivoQuadro(c, { nome: ficha.nome, versao: VERSAO })], { type: 'application/json' }), (ficha.nome || 'Quadro').replace(/[\\/:*?"<>|]/g, '-') + '.vquadro'); cx.avisar(`Quadro pronto: ${ficha.nome}.vquadro (abre de volta em Arquivo › Importar quadro)`, { ic: 'baixar' }); return true;
+      case 'arquivo.importarQuadro': vqRef.current && vqRef.current.click(); return true;
       case 'inserir.assinatura': setAsn({ id: null, inicial: {} }); return true;
       case 'inserir.link': pedirLink(); return true;
       case 'inserir.seta':
@@ -581,6 +586,7 @@ export function Quadro({ arquivo, cx }) {
   return (
     <div className={'sup sup-postits qd' + (somenteLeitura ? ' leitura' : '')} data-vista={vista}>
       <input ref={imgRef} type="file" accept="image/*" hidden onChange={(ev) => { escolherImagem(ev.target.files[0]); ev.target.value = ''; }} />
+      <input ref={vqRef} type="file" accept=".vquadro,application/json" hidden data-importar-quadro onChange={async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { const r = lerArquivoQuadro(await f.text()); await cx.criarCom('postits', r.nome, r.conteudo, r.imagensFora ? `"{nome}" importado. ${r.imagensFora} imagem(ns) de fora do arquivo ficaram de fora.` : '"{nome}" importado do arquivo .vquadro.'); } catch (e) { cx.avisar(e.message || 'Não deu para importar o quadro.', { ic: 'aviso' }); } }} />
       <div className="qd-vistas" role="tablist" aria-label="Visão do quadro">
         <button type="button" role="tab" aria-selected={vista === 'quadro'} className={vista === 'quadro' ? 'on' : ''} onClick={() => setVista('quadro')}><Icone n="quadro" />Quadro</button>
         <button type="button" role="tab" aria-selected={vista === 'kanban'} className={vista === 'kanban' ? 'on' : ''} onClick={() => setVista('kanban')}><Icone n="kanban" />Kanban</button>

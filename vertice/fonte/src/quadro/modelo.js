@@ -475,14 +475,18 @@ export function folhas(c) {
   const pgs = paginasEmOrdem(c);
   if (!pgs.length) return [];
   const usados = new Set();
+  /* v0.6.180 (0.8.4b): as raias também saem no PDF (antes, com uma Página no quadro, a raia fora dela sumia do papel): a raia
+     vai na folha da página onde está o meio dela, e a que não está em página nenhuma vai em "Fora das páginas" */
+  const raias = listaItens(c).filter((o) => o.tipo === 'raia');
+  const dentroDe = (o, pg) => { const mx = o.x + o.w / 2, my = o.y + o.h / 2; return mx >= pg.x && mx <= pg.x + pg.w && my >= pg.y && my <= pg.y + pg.h; };
   const lista = pgs.map((pg) => {
-    const dentro = itensDaPagina(c, pg);
+    const dentro = [...itensDaPagina(c, pg), ...raias.filter((r) => !usados.has(r.id) && dentroDe(r, pg))];
     dentro.forEach((o) => usados.add(o.id));
     const ids = new Set(dentro.map((o) => o.id));
     ids.add(pg.id);
     return { titulo: pg.texto || 'Página', pagina: pg, ids };
   });
-  const soltos = listaItens(c).filter((o) => !ehFundo(o) && !usados.has(o.id));
+  const soltos = listaItens(c).filter((o) => (!ehFundo(o) || o.tipo === 'raia') && !usados.has(o.id));
   if (soltos.length) lista.push({ titulo: 'Fora das páginas', pagina: null, ids: new Set(soltos.map((o) => o.id)) });
   return lista;
 }

@@ -476,6 +476,8 @@ export const DESCRICAO = {
   'arquivo.camposCwork': 'Marca, em cada célula, o dado que o Cwork preenche sozinho (OS, data, laboratório, lista de amostras...). Até 32 por documento.',
   'arquivo.compartilharCwork': 'Manda o PDF (e a planilha original, se couber) para o EFCwork deste aparelho. Mandar de novo depois de editar sobe a versão.',
   'arquivo.exportarImagem': 'Salva o quadro como imagem PNG.',
+  'arquivo.exportarQuadro': 'Baixa o quadro inteiro num arquivo .vquadro que abre de volta igual, com as imagens dentro (para guardar uma cópia ou mandar para outra pessoa).',
+  'arquivo.importarQuadro': 'Abre um arquivo .vquadro como um quadro novo, igual ao que foi exportado.',
   'arquivo.exportarExcel': 'Baixa esta planilha como arquivo do Excel (.xlsx), com fórmulas, cores e abas. O Excel recalcula ao abrir.',
   'arquivo.baixarOriginal': 'Baixa o arquivo do Excel exatamente como veio, sem as mudanças feitas aqui (com macros, imagens e tudo que o Vértice Docs não traz).',
   'arquivo.relatorioExcel': 'Mostra o que veio do arquivo do Excel e o que ficou de fora (macros, gráficos, tabelas dinâmicas...).',

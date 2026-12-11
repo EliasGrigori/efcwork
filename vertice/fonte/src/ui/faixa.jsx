@@ -19,7 +19,7 @@ import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 
    parte 3: ['gm', chave] botão grande com lista; dentro de col: ['r', id, rótulo] botão pequeno com o nome do Excel só nesta aba */
 const ABA_ARQUIVO = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
-    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.renomear'], ['g', 'arquivo.abrir'], ['g', 'arquivo.exportarExcel'], ['g', 'arquivo.baixarOriginal'], ['g', 'arquivo.relatorioExcel'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.exportarImagem'], ['g', 'arquivo.imprimir']] },
+    { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.renomear'], ['g', 'arquivo.abrir'], ['g', 'arquivo.exportarExcel'], ['g', 'arquivo.baixarOriginal'], ['g', 'arquivo.relatorioExcel'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.exportarImagem'], ['g', 'arquivo.imprimir'], ['g', 'arquivo.exportarQuadro'], ['g', 'arquivo.importarQuadro']] }, /* v0.6.180: o quadro editável (.vquadro) */
     { nome: 'Registro', itens: [['g', 'arquivo.versoes'], ['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] },
   ],

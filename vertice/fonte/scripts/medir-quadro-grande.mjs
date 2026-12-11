@@ -13,10 +13,10 @@ import { servir } from './servirPasta.mjs';
 const ARG = process.argv[2] || 'dist', N = Number(process.argv[3] || 1000), FREIO = Number(process.env.FREIO || 1);
 const pasta = mkdtempSync(join(tmpdir(), 'quadro-grande-'));
 const arqJson = join(pasta, 'quadro.json');
-execFileSync('node', [new URL('./gerar-quadro-grande.mjs', import.meta.url).pathname, arqJson, String(N)]);
+execFileSync('node', [new URL('./gerar-quadro-grande.mjs', import.meta.url).pathname, arqJson, String(Number.isFinite(N) && N > 0 ? N : 1000)]);
 const CONTEUDO = readFileSync(arqJson, 'utf8');
 
-export async function abrirQuadroGrande(nav, url, { largura = 1366, altura = 860 } = {}) {
+export async function abrirQuadroGrande(nav, url, { largura = 1366, altura = 860, conteudo = CONTEUDO } = {}) { /* v0.6.180: também com outro conteúdo (o quadro de tudo junto) */
   const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, acceptDownloads: true });
   await ctx.addInitScript(() => { globalThis.EFC_MENU_FIXO = true; });
   const p = await ctx.newPage(); p.setDefaultTimeout(60000);
@@ -36,7 +36,7 @@ export async function abrirQuadroGrande(nav, url, { largura = 1366, altura = 860
       return q.id;
     }
     return null;
-  }, CONTEUDO);
+  }, typeof conteudo === 'string' ? conteudo : JSON.stringify(conteudo));
   if (!id) throw new Error('não achei o quadro novo no aparelho');
   return { ctx, p, id };
 }
