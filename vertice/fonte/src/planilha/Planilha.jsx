@@ -25,7 +25,7 @@ import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaCon
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
-import * as O from './operacoes.js';
+import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */
 import * as D from './dados.js';
 import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem } from './dadosUi.jsx';
 import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
@@ -2194,7 +2194,7 @@ export function Planilha({ arquivo, cx }) {
         const novo = sobe ? TAMANHOS_LETRA.find((t) => t > atual) : [...TAMANHOS_LETRA].reverse().find((t) => t < atual);
         if (novo) formatarSel((e) => ({ ...e, tam: novo === 11 ? undefined : novo }), sobe ? 'Aumentar a letra' : 'Diminuir a letra');
       });
-      case 'formatar.mesclar': return ed(() => alternarMescla());
+      case 'formatar.mesclar': return ed(() => alternarMescla()); case 'formatar.mesclarAtraves': case 'formatar.mesclarCelulas': case 'formatar.desmesclar': return ed(() => outrasMesclas(id)); /* v0.6.176 */
       case 'formatar.moeda': return ed(() => formatarSel((e) => ({ ...e, nf: FORMATO_MOEDA }), 'Formato moeda'));
       case 'formatar.porcentagem': return ed(() => formatarSel((e) => ({ ...e, nf: FORMATO_PCT }), 'Formato porcentagem'));
       case 'formatar.milhar': return ed(() => formatarSel((e) => ({ ...e, nf: '#,##0.00' }), 'Separador de milhares'));
@@ -2371,6 +2371,7 @@ export function Planilha({ arquivo, cx }) {
     } else fazer();
   };
 
+  const outrasMesclas = (qual) => { /* v0.6.176: Mesclar Através, Mesclar Células (sem centralizar) e Desfazer Mesclagem */ const f = normalFaixa(faixa); if (qual === 'formatar.desmesclar') { mudar(O.desmesclar(c, abaId, f), 'Desfazer mesclagem'); return; } if (f.l1 === f.l2 && f.c1 === f.c2) { cx.avisar('Selecione duas ou mais células para mesclar.', { ic: 'info' }); return; } if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 10000) { cx.avisar('Faixa grande demais para mesclar.', { ic: 'aviso' }); return; } const atraves = qual === 'formatar.mesclarAtraves'; if (atraves && f.c1 === f.c2) { cx.avisar('Mesclar Através junta as colunas de cada linha: selecione duas colunas ou mais.', { ic: 'info' }); return; } const fazer = () => aplicarLote(atraves ? mesclarAtraves(c, abaId, f) : O.mesclar(c, abaId, f, false), atraves ? 'Mesclar através' : 'Mesclar células'); if (atraves ? perdeAoMesclarAtraves(c, abaId, f) : O.perdeValoresAoMesclar(c, abaId, f)) cx.perguntar({ titulo: 'Mesclar células?', texto: atraves ? 'Em cada linha, só o valor da primeira célula fica. Os outros serão apagados (dá para desfazer).' : 'Só o valor da primeira célula (em cima, à esquerda) fica. Os outros valores serão apagados (dá para desfazer).', confirmar: 'Mesclar', aoConfirmar: fazer }); else fazer(); };
   const abrirMenuBordas = () => {
     const b = document.querySelector('[data-cmd="formatar.bordas"]');
     const r = b ? b.getBoundingClientRect() : { left: 200, bottom: 150 };

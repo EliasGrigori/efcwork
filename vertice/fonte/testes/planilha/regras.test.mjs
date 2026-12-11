@@ -227,12 +227,13 @@ test('xlsx: lê validação, formatação condicional (por força, com dxf) e co
   assert.deepEqual({ ...a.val[1] }, { fx: 'A1:A2', t: 'whole', f1: '1', f2: '99', vz: 1, me: 1 });
   assert.equal(a.val[2].f1, 'Apoio!$A$1:$A$3', 'bloco novo do Excel (lista de outra aba)');
   assert.equal(a.val[2].fx, 'C1:C9');
-  assert.equal(a.cf.length, 3);
+  assert.equal(a.cf.length, 4); /* v0.6.176: troca aprovada pelo Elias em 11/12 (a escala de cor agora entra; antes ficava de fora) */
   assert.equal(a.cf[0].t, 'expression'); assert.equal(a.cf[0].par, 1); assert.deepEqual(a.cf[0].e, { b: false, i: true, st: true, fundo: '#00b050' }.constructor === Object ? a.cf[0].e : null);
   assert.equal(a.cf[0].e.fundo, '#00b050'); assert.equal(a.cf[0].e.st, true);
   assert.equal(a.cf[1].t, 'cellIs'); assert.equal(a.cf[1].e.fundo, '#ffc7ce'); assert.equal(a.cf[1].e.b, true); assert.equal(a.cf[1].e.cor, '#9c0006');
-  assert.equal(a.cf[2].t, 'containsText'); assert.equal(a.cf[2].tx, 'x');
-  assert.deepEqual(r.fora.map((x) => x.item), ['Escalas de cor (formatação condicional)']);
+  assert.equal(a.cf[2].t, 'colorScale'); assert.deepEqual(a.cf[2].es.pts, [{ t: 'min', cor: '#ff0000' }, { t: 'max', cor: '#00ff00' }]);
+  assert.equal(a.cf[3].t, 'containsText'); assert.equal(a.cf[3].tx, 'x');
+  assert.deepEqual(r.fora.map((x) => x.item), []);
   assert.deepEqual(a.com.A1, { t: 'Conferir o cloro', a: 'Maria' });
   assert.equal(a.com.B1.t, 'Qual o limite?'); assert.equal(a.com.B1.a, 'Ana'); assert.deepEqual(a.com.B1.r, [{ a: 'Beto', t: '2 mg/L' }]);
   assert.equal(r.extras.conversas, 1); assert.equal(r.extras.respostas, 1); assert.equal(r.extras.notas, 1);

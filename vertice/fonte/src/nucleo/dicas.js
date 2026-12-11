@@ -327,7 +327,10 @@ export const DESCRICAO = {
   'formatar.centro': 'Centraliza o texto.',
   'formatar.direita': 'Alinha o texto à direita.',
   'formatar.quebrar': 'Deixa o texto em várias linhas dentro da célula.',
-  'formatar.mesclar': 'Junta as células selecionadas numa só.',
+  'formatar.mesclar': 'Junta as células selecionadas numa só e põe o texto no meio.',
+  'formatar.mesclarAtraves': 'Junta as colunas de cada linha da seleção, linha por linha (uma mescla por linha).', /* v0.6.176 */
+  'formatar.mesclarCelulas': 'Junta as células selecionadas numa só, sem mudar o alinhamento.',
+  'formatar.desmesclar': 'Separa de novo as células mescladas da seleção.',
   'formatar.moeda': 'Mostra o número em reais (R$ 1.234,50).',
   'formatar.porcentagem': 'Mostra o número em porcentagem (0,25 vira 25%).',
   'formatar.milhar': 'Põe ponto nos milhares (1.234.567).',

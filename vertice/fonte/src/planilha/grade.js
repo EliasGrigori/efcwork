@@ -5,7 +5,7 @@ import { formatar } from './formato.js';
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
-import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra } from './regras.js';
+import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
 
@@ -324,6 +324,20 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       }
     }
   }
+  /* v0.6.176 (0.8.3b): ícones da formatação condicional (à esquerda da célula, como no Excel) */
+  const comIcones = temIcones(aba);
+  if (comIcones) {
+    for (let l = la; l <= lb; l++) {
+      const h = G.linhas.tam(l) * z; if (!h) continue;
+      for (let col = ca; col <= cb; col++) {
+        const w = G.colunas.tam(col) * z; if (!w) continue;
+        const m = mesc.length ? mesclaEm(mesc, l, col) : null; if (m && (m.l1 !== l || m.c1 !== col)) continue;
+        const ic = iconeCondicional(motor, c, abaId, l, col); if (!ic) continue;
+        const s = Math.min(16 * z, h - 4 * z, w - 4 * z); if (s < 4) continue;
+        desenharIcone(ctx, ic.fig, G.xDe(col) + 2 * z, G.yDe(l) + (h - s) / 2, s);
+      }
+    }
+  }
   /* textos */
   ctx.textBaseline = 'alphabetic';
   for (let l = la; l <= lb; l++) {
@@ -346,6 +360,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       tx = textoCelula(motor, c, abaId, cl, cc);
       if (tx.t === '') continue;
       if (comBarras && typeof tx.v === 'number') { const bar = barraDeDados(motor, c, abaId, cl, cc); if (bar && bar.semValor) continue; }
+      if (comIcones && typeof tx.v === 'number') { const ic = iconeCondicional(motor, c, abaId, cl, cc); if (ic && ic.semValor) continue; }
       let x = G.xDe(cc), yy = G.yDe(cl), w = w0, hh = h;
       if (m) { const R = retMescla(G, m, reg); if (!R) continue; x = R.x; yy = R.y; w = R.w; hh = R.h; }
       /* v0.6.11 (D-15): na linha dos títulos do filtro, o texto não entra no lugar da seta (18 px; 24 no toque) */

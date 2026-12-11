@@ -47,7 +47,7 @@ const FAIXAS = {
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.bordas', '|', 'formatar.preenchimento', 'formatar.corFonte']]]] },
       { nome: 'Alinhamento', itens: [['pilha', [
         ['formatar.cima', 'formatar.meio', 'formatar.baixo', '|', ['t', 'formatar.quebrar']],
-        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', '|', ['t', 'formatar.mesclar']]]]] },
+        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', '|', ['menuT', 'mesclarPl']]]]] }, /* v0.6.176: Mesclar com as opções do Excel */
       { nome: 'Número', itens: [['pilha', [
         [['cx', 'numero']],
         ['formatar.moeda', 'formatar.porcentagem', 'formatar.milhar', '|', 'formatar.maisCasas', 'formatar.menosCasas']]]] },
@@ -204,7 +204,7 @@ export function abasDoModulo(mod, ctx = {}) {
     grupos: aba.grupos.map((g) => ({
       ...g,
       itens: g.itens.map(([tipo, x, r]) => [tipo, tipo === 'pilha'
-        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'num' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
+        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
         : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
         .filter(([tipo, x]) => (tipo === 'gm' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
     })).filter((g) => g.itens.length),
@@ -436,8 +436,8 @@ function LinhaPilha({ itens, b }) {
             ? <CaixaFaixa key={x[1]} chave={x[1]} cx={b.cx} />
             : x[0] === 'v'
               ? <BotaoValor key={x[1]} id={x[1]} cx={b.cx} />
-              : x[0] === 'menu'
-                ? <BotaoMenuFaixa key={x[1]} chave={x[1]} cx={b.cx} soIcone />
+              : x[0] === 'menu' || x[0] === 'menuT' /* v0.6.176: menuT = com o nome (Mesclar), como o botão que ele substitui */
+                ? <BotaoMenuFaixa key={x[1]} chave={x[1]} cx={b.cx} soIcone={x[0] === 'menu'} />
                 : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} />
                 : <BotaoCmd key={x[1]} id={x[1]} tipo="s" {...b} rotulo={ROTULO_CURTO[x[1]]} />)}
     </div>

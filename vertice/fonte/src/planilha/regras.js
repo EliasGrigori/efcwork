@@ -13,6 +13,7 @@ import { aTexto, aNumero, ehErro, comparar, E } from './valores.js';
 import { Ref, Mat, ehRef, ehMat } from './tipos.js';
 import { formatar } from './formato.js';
 import { estiloDe } from './modelo.js';
+import { CONJUNTOS, NOMES_CONJUNTO, corNaEscala, iconeNaEscala } from './escalasIcones.js'; /* v0.6.176 */
 
 /* ---------- faixas ("A1:B5 D3") ---------- */
 const CACHE_FX = new Map();
@@ -113,7 +114,7 @@ export const TIPOS_REGRA = [
   ['cellIs', 'Valor da célula'], ['expression', 'Fórmula'], ['containsText', 'Texto que contém'], ['notContainsText', 'Texto que não contém'],
   ['beginsWith', 'Texto que começa com'], ['endsWith', 'Texto que termina com'], ['duplicateValues', 'Valores repetidos'], ['uniqueValues', 'Valores únicos'],
   ['containsBlanks', 'Células vazias'], ['notContainsBlanks', 'Células preenchidas'], ['containsErrors', 'Células com erro'], ['notContainsErrors', 'Células sem erro'],
-  ['top10', 'Maiores ou menores valores'], ['aboveAverage', 'Acima ou abaixo da média'], ['dataBar', 'Barras de dados'],
+  ['top10', 'Maiores ou menores valores'], ['aboveAverage', 'Acima ou abaixo da média'], ['dataBar', 'Barras de dados'], ['colorScale', 'Escala de cor'], ['iconSet', 'Conjunto de ícones'],
 ];
 const NOME_TIPO = Object.fromEntries(TIPOS_REGRA);
 
@@ -130,6 +131,8 @@ export function descreverRegra(r) {
     case 'top10': return `${r.bx ? 'Menores' : 'Maiores'} ${r.n || 10}${r.pc ? '%' : ''} valores`;
     case 'aboveAverage': return r.ab === 0 ? 'Abaixo da média' : 'Acima da média';
     case 'dataBar': return `Barras de dados${r.b && r.b.lisa ? ' lisas' : ''}${r.b && r.b.semValor ? ', só a barra' : ''}`;
+    case 'colorScale': return `Escala de ${r.es && r.es.pts.length === 3 ? '3' : '2'} cores`; /* v0.6.176 */
+    case 'iconSet': return `Conjunto de ícones: ${(r.ic && NOMES_CONJUNTO[r.ic.nome]) || ''}${r.ic && r.ic.semValor ? ', só o ícone' : ''}`;
     default: return NOME_TIPO[r.t] || r.t;
   }
 }
@@ -220,6 +223,7 @@ export function estiloCondicional(motor, c, abaId, l, col) {
   const k = l * MAX_COL + col;
   for (const it of itens) {
     if (!emFaixas(it.fx, l, col)) continue;
+    if (it.r.t === 'colorScale') { if ((!out || out.fundo === undefined) && it.r.es) { const cor = escalaDaCelula(motor, abaId, it, l, col); if (cor) { out = out || {}; out.fundo = cor; } } continue; } /* v0.6.176 */
     let ok = it.cache.get(k);
     if (ok === undefined) {
       try { ok = !!acerta(motor, abaId, it, l, col); } catch { ok = false; }
@@ -303,6 +307,38 @@ export function corClaraDaBarra(hex, k = 0.88) {
   return '#' + [mix(n >> 16 & 255), mix(n >> 8 & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 export const temBarras = (aba) => !!(aba && aba.cf && aba.cf.some((r) => r.t === 'dataBar'));
+
+/* ---------- v0.6.176 (0.8.3b): escala de cor e conjunto de ícones ---------- */
+/** os limites de cada ponto da regra (pts com t e v), guardados no item até o próximo recálculo */
+function limitesDosPontos(motor, abaId, it, pts) {
+  if (it.lim) return it.lim;
+  const { nums } = todosOsValores(motor, abaId, it);
+  if (!nums.length) return (it.lim = []);
+  it.lim = pts.map((o, i) => limiteDaBarra(motor, abaId, it, o, nums, i === pts.length - 1 && o.t === 'max'));
+  return it.lim;
+}
+function escalaDaCelula(motor, abaId, it, l, col) {
+  const v = motor.valor(abaId, l, col);
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  const lim = limitesDosPontos(motor, abaId, it, it.r.es.pts);
+  return lim.length ? corNaEscala(it.r.es, lim, v) : null;
+}
+/** O ícone da célula: { fig (nome da figura), semValor } ou null. A primeira regra de ícones que vale na célula ganha. */
+export function iconeCondicional(motor, c, abaId, l, col) {
+  const aba = c.abas[abaId];
+  if (!aba || !aba.cf || !aba.cf.length) return null;
+  for (const it of compilar(motor, abaId, aba.cf)) {
+    if (it.r.t !== 'iconSet' || !it.r.ic || !emFaixas(it.fx, l, col)) continue;
+    const v = motor.valor(abaId, l, col);
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    const lim = limitesDosPontos(motor, abaId, it, it.r.ic.pts);
+    if (!lim.length) return null;
+    const figs = CONJUNTOS[it.r.ic.nome];
+    return figs ? { fig: figs[iconeNaEscala(it.r.ic, lim, v)], semValor: !!it.r.ic.semValor } : null;
+  }
+  return null;
+}
+export const temIcones = (aba) => !!(aba && aba.cf && aba.cf.some((r) => r.t === 'iconSet'));
 /** A barra em retângulos para a impressão e o PDF (o degradê vira faixas, que todo leitor de PDF mostra igual). */
 export function opsDaBarra(bar, x, y, w, h, esc = 1) {
   const ops = [];

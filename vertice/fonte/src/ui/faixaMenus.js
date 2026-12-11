@@ -29,6 +29,7 @@ import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS
 const CORES_CLARAS_TAB = [['F2F2F2', 'Cinza claro'], ['D9D9D9', 'Cinza 15%'], ['DEEAF6', 'Azul claro'], ['D9E2F3', 'Azul acinzentado claro'], ['E2EFD9', 'Verde claro'], ['FFF2CC', 'Amarelo claro'], ['FBE4D5', 'Laranja claro'], ['EDEDED', 'Cinza 7%']];
 export const MENUS_FAIXA = {
   inserir: { nome: 'Inserir', ic: 'inserir', dica: 'Inserir|Põe uma linha, uma coluna ou uma aba nova na planilha.', itens: ['planilha.inserirLinha', 'planilha.inserirColuna', '-', 'planilha.novaAba'] },
+  mesclarPl: { nome: 'Mesclar', ic: 'mesclar', direto: 'formatar.mesclar', seta: 'Opções de mesclagem', dica: 'Mesclar e Centralizar|Junta as células escolhidas numa só e põe o texto no meio; na setinha, Mesclar Através e Desfazer Mesclagem.', itens: ['formatar.mesclar', 'formatar.mesclarAtraves', 'formatar.mesclarCelulas', 'formatar.desmesclar'] }, /* v0.6.176 */
   excluir: { nome: 'Excluir', ic: 'lixeira', dica: 'Excluir|Tira a linha ou a coluna da célula escolhida.', itens: ['planilha.excluirLinha', 'planilha.excluirColuna'] },
   /* parte 2 (D2): altura da linha, largura da coluna e os ajustes, na ordem do Excel */
   formatar: { nome: 'Formatar', ic: 'ver', dica: 'Formatar|Muda a altura das linhas e a largura das colunas; esconde e mostra de novo.', itens: ['planilha.alturaLinha', 'planilha.ajustarLinha', '-', 'planilha.larguraColuna', 'planilha.ajustarColuna', '-', 'planilha.ocultarLinha', 'planilha.ocultarColuna', '-', 'planilha.reexibir', 'planilha.reexibirColuna'] },

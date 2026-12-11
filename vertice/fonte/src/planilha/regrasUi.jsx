@@ -8,6 +8,7 @@ import { lerEntrada } from './entrada.js';
 import { formatar } from './formato.js';
 import { faixasDe, textoDoComentario, TIPOS_VALIDACAO, ESTILOS_ERRO, OPERADORES, TIPOS_REGRA, descreverRegra, descreverValidacao, novoIdRegra, BARRA_NOVA, corClaraDaBarra } from './regras.js';
 import { PainelCores } from './cores.jsx';
+import { AmostraEscala, AmostraIcones, CartaoEscala, CartaoIcones } from './escalasIconesUi.jsx'; import { novaEscala, novosIcones, ESCALAS_PRONTAS } from './escalasIcones.js'; /* v0.6.176 */
 
 const SEM_DOIS = new Set(['between', 'notBetween']);
 const eh2 = (op) => !op || SEM_DOIS.has(op);
@@ -330,12 +331,17 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
   const [qualCor, setQualCor] = useState('fundo');
   const [barra, setBarra] = useState(() => ({ ...BARRA_NOVA, ...(r0.t === 'dataBar' ? r0.b : {}) }));
   const ehBarra = t === 'dataBar';
+  const [escala, setEscala] = useState(() => (r0.t === 'colorScale' && r0.es ? r0.es : novaEscala(ESCALAS_PRONTAS[0][1]))); /* v0.6.176 */
+  const [icones, setIcones] = useState(() => (r0.t === 'iconSet' && r0.ic ? r0.ic : novosIcones('3Arrows')));
+  const ehEspecial = ehBarra || t === 'colorScale' || t === 'iconSet'; /* sem cor de destaque: o desenho vem da regra */
   const mudaE = (p) => setE((x) => { const o = { ...x, ...p }; for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === false) delete o[k]; return o; });
   const textoT = ['containsText', 'notContainsText', 'beginsWith', 'endsWith'].includes(t);
   const ok = () => {
     const r = { id: r0.id || novoIdRegra(), fx: fx.trim().toUpperCase().replace(/\s+/g, ' '), t, e: { ...e } };
     if (!faixasDe(r.fx).length) { setErro('Diga onde vale, por exemplo A2:A100 ou B:B.'); return; }
     if (t === 'dataBar') { const b = { ...barra }; for (const k of ['lisa', 'semValor']) if (!b[k]) delete b[k]; aoOk({ id: r.id, fx: r.fx, t, b, e: {} }); return; }
+    if (t === 'colorScale') { aoOk({ id: r.id, fx: r.fx, t, es: escala, e: {} }); return; }
+    if (t === 'iconSet') { const ic = { ...icones }; for (const k of ['rev', 'semValor']) if (!ic[k]) delete ic[k]; aoOk({ id: r.id, fx: r.fx, t, ic, e: {} }); return; }
     if (!Object.keys(r.e).length) { setErro('Escolha pelo menos uma cor ou um destaque (negrito, itálico...).'); return; }
     if (t === 'cellIs') {
       r.op = op;
@@ -392,13 +398,15 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
             <small className="rg-dica">A barra cresce com o número da célula; os negativos vão para a esquerda, em vermelho.</small>
           </section>
         )}
-        {!ehBarra && <section className="rg-cartao">
+        {t === 'colorScale' && <CartaoEscala es={escala} aoMudar={setEscala} />}
+        {t === 'iconSet' && <CartaoIcones ic={icones} aoMudar={setIcones} />}
+        {!ehEspecial && <section className="rg-cartao">
           <span className="rg-cab">Modelos prontos</span>
           <div className="rg-realces" role="group" aria-label="Modelos de destaque">
             {REALCES.map(([nome, est]) => <button key={nome} type="button" className={'rg-realce' + (JSON.stringify(est) === JSON.stringify(e) ? ' on' : '')} title={nome} data-realce={nome} onClick={() => setE({ ...est })}><Amostra e={est} texto="Aa" /><span>{nome}</span></button>)}
           </div>
         </section>}
-        {!ehBarra && <section className="rg-cartao">
+        {!ehEspecial && <section className="rg-cartao">
           <div className="rg-linha rg-topo">
             <span className="rg-cab">Cores</span>
             <div className="rg-seg" role="group" aria-label="Qual cor">
@@ -420,9 +428,9 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
       <div className="rg-col">
         <section className="rg-cartao rg-previa-c">
           <span className="rg-cab">Como fica</span>
-          <div className="rg-previa">{ehBarra ? <AmostraBarra b={barra} texto="0,70" /> : <Amostra e={e} texto="Rede 1   0,70" />}</div>
-          <p className="rg-dica">Assim ficam as células de {fx || 'a área'}{ehBarra ? '.' : ' onde a regra valer.'}</p>
-          {!ehBarra && <label className="rg-chk"><input type="checkbox" checked={par} onChange={(ev) => setPar(ev.target.checked)} /> Se esta regra valer, não olhar as de baixo</label>}
+          <div className="rg-previa">{ehBarra ? <AmostraBarra b={barra} texto="0,70" /> : t === 'colorScale' ? <AmostraEscala es={escala} /> : t === 'iconSet' ? <AmostraIcones nome={icones.nome} rev={!!icones.rev} /> : <Amostra e={e} texto="Rede 1   0,70" />}</div>
+          <p className="rg-dica">Assim ficam as células de {fx || 'a área'}{ehEspecial ? '.' : ' onde a regra valer.'}</p>
+          {!ehEspecial && <label className="rg-chk"><input type="checkbox" checked={par} onChange={(ev) => setPar(ev.target.checked)} /> Se esta regra valer, não olhar as de baixo</label>}
         </section>
         {erro && <p className="rg-erro" role="alert">{erro}</p>}
         <div className="rg-linha rg-botoes">
@@ -466,7 +474,7 @@ export function JanelaCondicional({ lista, faixaTexto, selecao, aoSalvar, aoFech
                   const i = regras.findIndex((x) => x.id === r.id);
                   return (
                     <li key={r.id} data-regra={r.id} className="rg-regra">
-                      {r.t === 'dataBar' ? <AmostraBarra b={r.b} /> : <Amostra e={r.e || {}} />}
+                      {r.t === 'dataBar' ? <AmostraBarra b={r.b} /> : r.t === 'colorScale' && r.es ? <AmostraEscala es={r.es} /> : r.t === 'iconSet' && r.ic ? <AmostraIcones nome={r.ic.nome} rev={!!r.ic.rev} tam={14} /> : <Amostra e={r.e || {}} />}
                       <div className="rg-regra-t"><b>{descreverRegra(r)}</b><span>vale em {r.fx}{r.par ? ' · para aqui se valer' : ''}</span></div>
                       <div className="rg-regra-b">
                         <button type="button" className="iconbtn" aria-label="Mais força (sobe)" title="Mais força: sobe" disabled={i === 0} onClick={() => mover(r.id, -1)}><Icone n="setaCima" /></button>

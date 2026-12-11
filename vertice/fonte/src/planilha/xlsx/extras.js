@@ -4,6 +4,7 @@ import { faixasDe, ancoraDe, novoIdRegra } from '../regras.js';
 import { chave, lerChave } from '../ref.js';
 import { lerDxf } from './estilos.js';
 import { porPrefixos } from './formulas.js';
+import { lerEscala, lerIcones, gravarEscala, gravarIcones } from '../escalasIcones.js'; /* v0.6.176 */
 
 const TIPOS_VAL = new Set(['list', 'whole', 'decimal', 'date', 'time', 'textLength', 'custom']);
 const TIPOS_CF = new Set(['cellIs', 'expression', 'containsText', 'notContainsText', 'beginsWith', 'endsWith', 'containsBlanks', 'notContainsBlanks', 'containsErrors', 'notContainsErrors', 'duplicateValues', 'uniqueValues', 'top10', 'aboveAverage']);
@@ -90,11 +91,13 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
   /* v0.6.18 (D-45): barras de dados. A regra antiga guarda o básico; o bloco do Excel 2010 (x14), ligado pelo id, guarda o resto
      (lisa ou com degradê, borda, cor dos negativos, eixo). Uma barra só conta uma vez. */
   const x14Barras = new Map();
-  for (const m of resto.matchAll(/<x14:cfRule\b([^>]*?)>([\s\S]*?)<\/x14:cfRule>/g)) { const a = atributos(m[1]); if (a.type === 'dataBar' && a.id) x14Barras.set(a.id, m[2]); }
+  for (const m of resto.matchAll(/<x14:cfRule\b([^>]*?)>([\s\S]*?)<\/x14:cfRule>/g)) { const a = atributos(m[1]); if ((a.type === 'dataBar' || a.type === 'iconSet') && a.id) x14Barras.set(a.id, m[2]); }
   const ligadas = new Set();
   const um = (fx, a, dentro, x14) => {
     const tipo = a.type;
-    if (tipo === 'colorScale') { fora.escalas++; return; }
+    const lin0 = () => ancoraDe(faixasDe(fx)).l;
+    /* v0.6.176 (0.8.3b): escala de cor e conjunto de ícones (antes ficavam de fora e sumiam ao salvar) */
+    if (tipo === 'colorScale') { const es = lerEscala(dentro, corFn, conv, nomeAba, lin0()); if (!es) { fora.escalas++; return; } regras.push({ id: novoIdRegra(), fx, t: 'colorScale', es, e: {}, _p: +a.priority || 0 }); return; }
     if (tipo === 'dataBar') {
       if (x14 && a.id && ligadas.has(a.id)) return;
       let x = null;
@@ -104,7 +107,13 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       regras.push({ id: novoIdRegra(), fx, t: 'dataBar', b, e: {}, _p: +a.priority || 0 });
       return;
     }
-    if (tipo === 'iconSet') { fora.icones++; return; }
+    if (tipo === 'iconSet') {
+      /* a regra comum com bloco x14 ligado (ícones do Excel 2010) conta uma vez só, pelo bloco */
+      const id = (/<x14:id>([^<]*)<\/x14:id>/.exec(dentro) || [])[1];
+      if (!x14 && id && x14Barras.has(id)) return;
+      const ic = lerIcones(dentro, x14, conv, nomeAba, lin0()); if (!ic) { fora.icones++; return; }
+      regras.push({ id: novoIdRegra(), fx, t: 'iconSet', ic, e: {}, _p: +a.priority || 0 }); return;
+    }
     if (tipo === 'timePeriod') { fora.periodo++; return; }
     if (!TIPOS_CF.has(tipo) || a.stdDev) { fora.outras++; return; }
     let e;
@@ -285,6 +294,8 @@ export function gravarCondicionais(cf, dxfs, exts = null) {
   const out = [];
   for (const r of cf) {
     if (r.t === 'dataBar') { const [p1, p2] = gravarBarra(r, prio++); out.push(`<conditionalFormatting sqref="${escapar(r.fx, true)}">${p1}</conditionalFormatting>`); if (p2) novos.push(p2); continue; }
+    if (r.t === 'colorScale' && r.es) { out.push(`<conditionalFormatting sqref="${escapar(r.fx, true)}">${gravarEscala(r, prio++, porPrefixos)}</conditionalFormatting>`); continue; } /* v0.6.176 */
+    if (r.t === 'iconSet' && r.ic) { const [p1, p2] = gravarIcones(r, prio++, porPrefixos, escapar, NS_XM); if (p1) out.push(`<conditionalFormatting sqref="${escapar(r.fx, true)}">${p1}</conditionalFormatting>`); if (p2) novos.push(p2); continue; }
     if (!r.t || !TIPOS_CF.has(r.t)) continue;
     const anc = ancoraDe(faixasDe(r.fx));
     const A1 = chave(anc.l, anc.c);

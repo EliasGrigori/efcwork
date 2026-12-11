@@ -416,6 +416,8 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 .rg-amostra-barra { position: relative; min-width: 90px; height: 24px; padding: 0; text-align: right; }
 .rg-amostra-barra > span { position: absolute; left: 2px; top: 3px; bottom: 3px; width: 64%; border: 1px solid transparent; }
 .rg-amostra-barra > i { position: relative; font-style: normal; line-height: 22px; padding-right: 6px; }
+.rg-amostra-escala { min-width: 90px; height: 24px; padding: 0; border: 1px solid var(--border-light); } /* v0.6.176 */
+.rg-amostra-icones { display: inline-block; vertical-align: middle; min-width: 48px; }
 .rg-realces { display: flex; gap: 6px; flex-wrap: wrap; }
 .rg-realce { padding: 0; border: 0; background: none; cursor: pointer; }
 .rg-realce:hover .rg-amostra, .rg-realce:focus-visible .rg-amostra { outline: 2px solid var(--primary); outline-offset: 1px; }

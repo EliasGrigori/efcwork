@@ -748,7 +748,7 @@ export function refAbsoluta(c, abaId, f) {
 }
 
 /* ---------------- mesclar ---------------- */
-export function mesclar(c, abaId, f) {
+export function mesclar(c, abaId, f, centralizar = true) { /* v0.6.176: Mesclar Células não centraliza */
   const aba = c.abas[abaId];
   const lista = mescladas(aba).filter((m) => m.l2 < f.l1 || m.l1 > f.l2 || m.c2 < f.c1 || m.c1 > f.c2);
   const lote = new Lote(c);
@@ -759,7 +759,7 @@ export function mesclar(c, abaId, f) {
     const cel = aba.cel[k];
     if (cel && (cel.v !== undefined || cel.f != null)) { const { v, f: ff, ...r } = cel; lote.por(abaId, k, r); }
   }
-  mudarEstilo(c, abaId, [{ l1: f.l1, c1: f.c1, l2: f.l1, c2: f.c1 }], (e) => ({ ...e, al: 'c', av: e.av || 'm' }), lote);
+  if (centralizar) mudarEstilo(c, abaId, [{ l1: f.l1, c1: f.c1, l2: f.l1, c2: f.c1 }], (e) => ({ ...e, al: 'c', av: e.av || 'm' }), lote);
   lote.outras[`conteudo.abas.${abaId}.mesc`] = [...lista.map((m) => m.t), textoFaixa(f)];
   return lote;
 }

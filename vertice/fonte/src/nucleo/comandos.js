@@ -30,7 +30,7 @@ const V6162 = 'v0.6.162'; /* 0.7.9a: Mala Direta (destinatários, campos, bloco 
 const V6163 = 'v0.6.163'; /* 0.7.9b: Regras, Visualizar Resultados, Concluir e Mesclar */
 const V6164 = 'v0.6.164'; /* 0.7.9c: Envelopes e Etiquetas (Pimaco e Personalizada) */
 const V6165 = 'v0.6.165'; /* 0.8.0a: Equação com botões e símbolos */
-const V6167 = 'v0.6.167'; /* 0.8.0c: SmartArt e WordArt */
+const V6176 = 'v0.6.176'; /* 0.8.3b: Mesclar Através e as opções de mesclagem */ const V6167 = 'v0.6.167'; /* 0.8.0c: SmartArt e WordArt */
 const V6166 = 'v0.6.166'; /* 0.8.0b: Equação por LaTeX e Unicode, Converter, Texto Normal e número */
 const V6161 = 'v0.6.161'; /* 0.7.8c: Dividir, Lado a Lado, Ler em Voz Alta, Acessibilidade, Inspecionar, Compatibilidade, Alt+arrastar */
 const V6160 = 'v0.6.160'; /* 0.7.8b: Estrutura de Tópicos, Localização Avançada, Ir Para, Formatação Semelhante, Alt+X, F8, Shift+F5 */
@@ -149,7 +149,10 @@ export const COMANDOS = [
   C('formatar.aumentarFonte', 'Aumentar o tamanho da letra', 'letraMais', { sin: ['fonte maior', 'letra maior'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
   C('formatar.diminuirFonte', 'Diminuir o tamanho da letra', 'letraMenos', { sin: ['fonte menor', 'letra menor'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
   C('formatar.quebrar', 'Quebrar texto', 'quebra', { sin: ['várias linhas na célula'], chega: V4, mods: ['planilha'] }),
-  C('formatar.mesclar', 'Mesclar células', 'mesclar', { sin: ['juntar células', 'unir'], chega: V4, mods: ['planilha'] }),
+  C('formatar.mesclar', 'Mesclar e Centralizar', 'mesclar', { sin: ['juntar células', 'unir', 'mesclar células'], chega: V4, mods: ['planilha'] }),
+  C('formatar.mesclarAtraves', 'Mesclar Através', 'mesclar', { sin: ['mesclar cada linha', 'juntar por linha'], chega: V6176, mods: ['planilha'] }), /* v0.6.176 */
+  C('formatar.mesclarCelulas', 'Mesclar Células', 'mesclar', { sin: ['juntar sem centralizar'], chega: V6176, mods: ['planilha'] }),
+  C('formatar.desmesclar', 'Desfazer Mesclagem', 'mesclar', { sin: ['separar células', 'desmesclar'], chega: V6176, mods: ['planilha'] }),
   C('formatar.moeda', 'Formato moeda (R$)', 'moeda', { sin: ['dinheiro', 'reais', 'contábil'], chega: V4, mods: ['planilha'] }),
   C('formatar.porcentagem', 'Formato porcentagem (%)', 'pct', { sin: ['percentual', 'por cento'], chega: V4, mods: ['planilha'] }),
   C('formatar.milhar', 'Separador de milhares', 'milhar', { sin: ['número com ponto', '1.000,00'], mods: ['planilha'], acao: 'planilha.editar' }),
