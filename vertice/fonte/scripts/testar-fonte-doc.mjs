@@ -33,7 +33,7 @@ const aceso = async (cmd) => (await p.getAttribute(`.ribbon [data-cmd="${cmd}"]`
 const menu = async (m, cmd) => { await p.click(`.ribbon [data-menu-faixa="${m}"]`); await p.click(`.rb-lista-it[data-cmd="${cmd}"]`); await espera(400); };
 const paras = () => p.$$eval('.dc-texto > .dc-p', (l) => l.map((e) => e.innerText.replace(/​/g, '').replace(/\n+$/, '')));
 async function escolher(palavra, n = 0) {
-  await p.evaluate(([w, n]) => { const el = document.querySelector('.dc-texto'); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let x, k = 0; while ((x = tw.nextNode())) { let i = x.data.indexOf(w); while (i >= 0) { if (k++ === n) { const g = document.createRange(); g.setStart(x, i); g.setEnd(x, i + w.length); const s = getSelection(); s.removeAllRanges(); s.addRange(g); el.focus(); return; } i = x.data.indexOf(w, i + 1); } } }, [palavra, n]);
+  await p.evaluate(([w, n]) => { const el = document.querySelector('.dc-texto'); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let x, k = 0; while ((x = tw.nextNode())) { let i = x.data.indexOf(w); while (i >= 0) { if (k++ === n) { el.focus(); const g = document.createRange(); g.setStart(x, i); g.setEnd(x, i + w.length); const s = getSelection(); s.removeAllRanges(); s.addRange(g); return; /* v0.6.174 (aprovado V174-SUG): o foco antes de marcar, como uma pessoa faz */ } i = x.data.indexOf(w, i + 1); } } }, [palavra, n]);
   await p.keyboard.press('Shift+ArrowLeft'); await p.keyboard.press('Shift+ArrowRight'); await espera(150);
 }
 /** arrasta o mouse por cima de uma palavra (o Pincel pinta no soltar) */
