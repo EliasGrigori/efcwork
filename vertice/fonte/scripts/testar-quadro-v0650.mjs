@@ -48,12 +48,14 @@ if (await botao.count()) {
     await p.locator('.qd-area').hover(); await p.keyboard.down('Control'); await p.mouse.wheel(0, -300); await p.keyboard.up('Control'); await p.waitForTimeout(300);
     const tam2 = (await fundo()).tam;
     caso('fundo: com zoom, o quadriculado cresce junto', tam1 !== tam2, `${tam1} → ${tam2}`);
-    /* tema escuro: a cor vira só um toque */
-    await p.evaluate(() => { document.body.dataset.theme = 'dark'; }); await p.waitForTimeout(150);
+    /* tema escuro: desde a v0.6.81 e a v0.6.91 (aprovadas) a área de preencher fica clara; com a opção de área escura, a cor vira só um toque
+       (conferência trocada na v0.6.181 com o aprovado do Elias em 11/12) */
+    const somaDe = (cor) => { const nums = cor.match(/[\d.]+/g).map(Number), k = /^color\(/.test(cor) ? 255 : 1; return nums.slice(0, 3).reduce((a, b) => a + b * k, 0); };
+    await p.evaluate(() => { document.body.dataset.theme = 'dark'; document.body.classList.remove('area-escura'); }); await p.waitForTimeout(150);
+    const clara = (await fundo()).cor;
+    await p.evaluate(() => { document.body.classList.add('area-escura'); }); await p.waitForTimeout(150);
     const escuro = (await fundo()).cor;
-    const nums = escuro.match(/[\d.]+/g).map(Number), k = /^color\(/.test(escuro) ? 255 : 1;
-    const soma = nums.slice(0, 3).reduce((a, b) => a + b * k, 0);
-    caso('fundo: no tema escuro a cor clara não acende o quadro', soma < 200, escuro);
+    caso('fundo: no tema escuro a área fica clara (regra da v0.6.81); com a área escura, a cor clara não acende o quadro', somaDe(clara) > 600 && somaDe(escuro) < 200, clara + ' | ' + escuro);
     await p.evaluate(() => { delete document.body.dataset.theme; });
     /* reabrir: fica guardado no arquivo */
     await p.waitForTimeout(1200); await p.reload(); await p.waitForSelector('.qd-area', { timeout: 20000 }).catch(() => {});
