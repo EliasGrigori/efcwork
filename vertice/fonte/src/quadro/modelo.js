@@ -144,15 +144,19 @@ export const porZ = (c) => listaItens(c).sort((a, b) => camada(a) - camada(b) ||
 export const maiorZ = (c) => listaItens(c).reduce((m, it) => Math.max(m, it.z), 0);
 export const menorZ = (c) => listaItens(c).reduce((m, it) => Math.min(m, it.z), 0);
 
+const CONTAGENS = new WeakMap(); /* v0.6.179: o mesmo quadro (sem mudar) não é contado de novo a cada desenho da tela */
 export function contagem(c) {
+  if (c && typeof c === 'object' && CONTAGENS.has(c.itens) && CONTAGENS.get(c.itens).setas === c.setas) return { ...CONTAGENS.get(c.itens).r };
   const it = listaItens(c);
-  return {
+  const r = {
     postits: it.filter((i) => i.tipo === 'postit').length,
     formas: it.filter((i) => FORMAS.includes(i.tipo)).length,
     paginas: it.filter((i) => i.tipo === 'pagina').length,
     itens: it.length,
     setas: listaSetas(c).length,
   };
+  if (c && c.itens && typeof c.itens === 'object') CONTAGENS.set(c.itens, { setas: c.setas, r });
+  return { ...r };
 }
 
 /** Cria um item novo; devolve o item e as mudanças (inclui o contador de códigos). */

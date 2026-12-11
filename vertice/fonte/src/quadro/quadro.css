@@ -542,3 +542,4 @@ body[data-theme=dark]:not(.area-escura) .qd-area.com-cor { background-color: col
    e o Kanban (fundo e colunas) seguem a folha clara, como a área do Quadro (regra do v0.6.81 acima, agora também em .sup-postits.qd) */
 body[data-theme=dark]:not(.area-escura) .sup-postits.qd .kb-col { background: rgba(255, 255, 255, .55); border-color: rgba(0, 0, 0, .05); box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset; background-color: #f6f5f1; }
 body[data-theme=dark]:not(.area-escura) .sup-postits.qd .kb-arrastando .kb-col.alvo { background: #eceae3; }
+.qd-area[data-mexendo] .qd-mundo { will-change: transform; } /* v0.6.179: rolar e zoom num quadro grande só deslizam a camada */

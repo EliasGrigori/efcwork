@@ -1,5 +1,5 @@
 /* EFCdocs — peças da tela do quadro: item, setas, barra da seleção, minimapa, temporizador, ferramentas, assistente e janelas pequenas. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { CORES, COR, CORES_FONTE, TIPOS_ITEM, FORMAS } from './modelo.js';
@@ -86,7 +86,13 @@ function RodapeTarefa({ t }) {
 }
 export { RodapeTarefa };
 
-export function ItemView({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito, aoMarcar, aoComentario, aoSairComentario }) {
+/* v0.6.179 (0.8.4a): com mil post-its, rolar e dar zoom redesenhava todos a cada passo. Agora cada um só se redesenha quando
+   ele mesmo muda (as funções vêm estáveis do Quadro.jsx) */
+const mesmaTarefa = (a, b) => a === b || (!!a && !!b && Object.keys(a).every((k) => a[k] === b[k]) && Object.keys(b).length === Object.keys(a).length);
+const mesmoItem = (a, b) => a.it === b.it && a.zi === b.zi && a.sel === b.sel && a.codigos === b.codigos && a.escondeTexto === b.escondeTexto
+  && a.caixa === b.caixa && a.feito === b.feito && !a.aoMarcar === !b.aoMarcar && mesmaTarefa(a.tarefa, b.tarefa);
+export const ItemView = memo(ItemViewBase, mesmoItem);
+function ItemViewBase({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito, aoMarcar, aoComentario, aoSairComentario }) {
   const forma = FORMAS.includes(it.tipo);
   const style = { left: it.x, top: it.y, width: it.w, height: it.h, zIndex: zi };
   if (it.tipo === 'postit') style.backgroundColor = COR[it.cor] || COR.amarelo; /* v0.6.60 (D-85): só a cor; com o atalho "background", trocar a cor apagava a imagem da textura */
@@ -127,7 +133,8 @@ export function ItemView({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, fe
   );
 }
 
-export function CamadaSetas({ c, selSeta, ligando, editandoSeta }) {
+export const CamadaSetas = memo(CamadaSetasBase); /* v0.6.179: rolar e dar zoom não refazem as setas */
+function CamadaSetasBase({ c, selSeta, ligando, editandoSeta }) {
   return (
     <svg className="qd-setas" aria-hidden="true">
       <defs>

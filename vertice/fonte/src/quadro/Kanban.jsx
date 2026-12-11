@@ -126,9 +126,11 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
   useLayoutEffect(() => {
     const el = palco.current; if (!el) return;
     const agora = new Map();
-    for (const k of el.querySelectorAll('.kb-card[data-item]:not(.kb-fantasma)')) { const r = k.getBoundingClientRect(); agora.set(k.dataset.item, { x: r.left + el.scrollLeft, y: r.top + el.scrollTop, k }); }
+    const R = el.getBoundingClientRect(); /* v0.6.179: só os cartões à vista (com folga) deslizam; com mil cartões animar todos travava */
+    for (const k of el.querySelectorAll('.kb-card[data-item]:not(.kb-fantasma)')) { const r = k.getBoundingClientRect(); agora.set(k.dataset.item, { x: r.left + el.scrollLeft, y: r.top + el.scrollTop, k, ve: r.bottom > R.top - 300 && r.top < R.bottom + 300 }); }
     if (!arrastando.current && !Mov.reduzido()) {
       for (const [id, n] of agora) {
+        if (!n.ve) continue;
         const a = lugares.current.get(id);
         if (!a) { if (lugares.current.size) n.k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-entra'; continue; }
         const dx = a.x - n.x, dy = a.y - n.y;

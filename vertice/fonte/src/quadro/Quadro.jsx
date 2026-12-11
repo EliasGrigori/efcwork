@@ -508,9 +508,15 @@ export function Quadro({ arquivo, cx }) {
     return () => { cx.registrarEditor(null); removeEventListener('pagehide', sair); document.removeEventListener('visibilitychange', sair); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const contagemQ = useMemo(() => Q.contagem(c), [c]); /* v0.6.179 */
+  /* v0.6.179 (0.8.4a): enquanto a tela anda (rolar, zoom, arrastar o fundo), o desenho do quadro vira uma camada só que só desliza;
+     parado, ele é desenhado de novo, nítido */
+  const mexendo = useRef(0);
+  useEffect(() => { const el = areaRef.current; if (!el) return; if (!el.dataset.mexendo) el.dataset.mexendo = '1'; clearTimeout(mexendo.current); mexendo.current = setTimeout(() => { delete el.dataset.mexendo; }, 220); /* atributo próprio (não a classe): mudar a classe acordava as animações da tela a cada passo */ }, [view.x, view.y, view.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(mexendo.current), []);
   /* status no rodapé (e avisa o topo que o que está ligado mudou) */
   useEffect(() => {
-    cx.setStatus({ ...Q.contagem(c), sel: selValida.itens.length + (selValida.seta ? 1 : 0), zoom: vista === 'quadro' ? view.z : 0, vista, qp, modo: modo && modo.tipo });
+    cx.setStatus({ ...contagemQ, sel: selValida.itens.length + (selValida.seta ? 1 : 0), zoom: vista === 'quadro' ? view.z : 0, vista, qp, modo: modo && modo.tipo });
   }, [c, selValida.itens.length, selValida.seta, view.z, vista, qp, modo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- edição de texto ---------- */
@@ -549,7 +555,14 @@ export function Quadro({ arquivo, cx }) {
   const zi = (it, i) => (Q.ehFundo(it) ? 1 + i : 100 + i);
   const ligando = arrasto && arrasto.tipo === 'ligar' ? { de: arrasto.de, p: arrasto.p } : null;
   const retArea = arrasto && arrasto.tipo === 'area' ? normalizarRet(arrasto.a, arrasto.b) : null;
-  const vazio = Q.listaItens(c).length === 0;
+  const vazio = useMemo(() => Q.listaItens(c).length === 0, [c]); /* v0.6.179: não refaz a lista de mil itens a cada passo do rolar */
+  const marcarRef = useRef(null); marcarRef.current = (id, v) => aplicarQ(mudancasFeito(c, id, v), v ? 'Marcar como feito' : 'Desmarcar feito');
+  const marcarEstavel = useCallback((id, v) => marcarRef.current(id, v), []); /* v0.6.179: a mesma função sempre (o post-it não se redesenha à toa) */
+  /* v0.6.179 (0.8.4a): a lista de itens só é montada de novo quando algo dela muda (rolar e zoom não refazem os mil post-its) */
+  const alvoLigar = arrasto && arrasto.tipo === 'ligar' ? arrasto.alvo : null, editId = editando && editando.id && !editando.seta ? editando.id : null;
+  const itensJsx = useMemo(() => ordenados.map((it, i) => (
+              <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (alvoLigar === it.id)} codigos={qp.codigos} escondeTexto={editId === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : marcarEstavel} aoComentario={abrirCom} aoSairComentario={sairCom} />
+            )), [ordenados, selValida.itens, alvoLigar, qp.codigos, editId, cv, hoje, c, somenteLeitura]); // eslint-disable-line react-hooks/exhaustive-deps
   const editItem = editando && editando.id ? cv.itens[editando.id] : null;
   /* nas formas, o texto de quem escreve fica no meio da caixa (como na forma desenhada) */
   const taRef = useRef(null);
@@ -583,9 +596,7 @@ export function Quadro({ arquivo, cx }) {
           onPointerDown={aoBaixar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} onDoubleClick={aoDuploClique}
           role="application" aria-label={'Quadro ' + ficha.nome}>
           <div className="qd-mundo" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-            {ordenados.map((it, i) => (
-              <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (arrasto && arrasto.tipo === 'ligar' && arrasto.alvo === it.id)} codigos={qp.codigos} escondeTexto={editItem && editItem.id === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : (id, v) => aplicarQ(mudancasFeito(c, id, v), v ? 'Marcar como feito' : 'Desmarcar feito')} aoComentario={abrirCom} aoSairComentario={sairCom} />
-            ))}
+            {itensJsx}
             <CamadaSetas c={cv} selSeta={selValida.seta} ligando={ligando} editandoSeta={editSeta && editSeta.id} /><CamadaQuebras c={c} mostrar={vista === 'quadro' && qp.quebras !== false} />
             {!somenteLeitura && umItem && !arrasto && !editando && !modo && cv.itens[umItem.id] && (
               <>

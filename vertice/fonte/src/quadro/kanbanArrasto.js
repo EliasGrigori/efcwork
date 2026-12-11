@@ -36,7 +36,9 @@ export function criarArrastoKanban(op) {
   const raiz = () => op.raiz();
   const cartoesVisiveis = (lista) => [...lista.children].filter((e) => e.classList.contains('kb-item') && e.style.display !== 'none');
   const proxVisivel = (e) => { let n = e.nextElementSibling; while (n && !(n.classList.contains('kb-item') && n.style.display !== 'none')) n = n.nextElementSibling; return n; };
-  const posicoes = () => { const m = new Map(); for (const e of raiz().querySelectorAll('.kb-item, .kb-vaga-viva')) if (e.style.display !== 'none') m.set(e, e.getBoundingClientRect()); return m; };
+  /* v0.6.179 (0.8.4a): só os cartões à vista (com uma folga) deslizam: com mil cartões, medir e animar todos travava a tela */
+  const perto = (r, R) => r.bottom > R.top - 300 && r.top < R.bottom + 300 && r.right > R.left - 300 && r.left < R.right + 300;
+  const posicoes = () => { const m = new Map(), R = raiz().getBoundingClientRect(); for (const e of raiz().querySelectorAll('.kb-item, .kb-vaga-viva')) { if (e.style.display === 'none') continue; const r = e.getBoundingClientRect(); if (perto(r, R)) m.set(e, r); } return m; };
   /* posição final do item na tela, sem o deslize em andamento (offsetTop não conta o transform) */
   const topoFinal = (e) => {
     const R = raiz(); let y = 0, n = e;
@@ -46,11 +48,12 @@ export function criarArrastoKanban(op) {
   };
   const deslizar = (antes) => {
     if (reduzido()) return;
-    const dur = token('--duration-fast', 250);
-    for (const [e, r0] of antes) {
-      if (!e.isConnected || e === (ar && ar.vaga)) continue;
-      for (const a of e.getAnimations()) if (a.id === DESLIZE) a.cancel();
-      const r = e.getBoundingClientRect(), dx = r0.left - r.left, dy = r0.top - r.top;
+    const dur = token('--duration-fast', 250), lista = [...antes].filter(([e]) => e.isConnected && e !== (ar && ar.vaga));
+    /* v0.6.179: primeiro tira os deslizes em andamento, depois mede todos de uma vez, depois anima (antes media e mexia um por um) */
+    for (const [e] of lista) for (const a of e.getAnimations()) if (a.id === DESLIZE) a.cancel();
+    const agora = lista.map(([e, r0]) => [e, r0, e.getBoundingClientRect()]);
+    for (const [e, r0, r] of agora) {
+      const dx = r0.left - r.left, dy = r0.top - r.top;
       if (Math.abs(dx) + Math.abs(dy) < 1) continue;
       /* sai de onde o cartão está agora (mesmo no meio de outro deslize), sem pulo */
       e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: dur, easing: SUAVE }).id = DESLIZE;
