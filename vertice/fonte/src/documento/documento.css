@@ -768,3 +768,5 @@ body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel
 .dc-gi .dc-gi-sem:hover { background: var(--surface-hover, rgba(0,0,0,.05)); }
 .dc-gi > .rg-seg { margin-bottom: 6px; }
 .dc-jan .dc-ggr-previa { display: block; height: 22px; border-radius: var(--r-chip); border: 1px solid var(--border-light); }
+/* v0.6.178 (Grok 169.12): no celular o nome "Grade" fica em cima e a lista ocupa a largura toda (a opção longa não corta) */
+@media (max-width: 560px) { .janela [data-secao="grade"] > .rg-campo.campo { grid-template-columns: minmax(0, 1fr); gap: 4px; } .janela [data-secao="grade"] > .rg-campo.campo select { width: 100%; font-size: 13px; } }

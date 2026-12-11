@@ -7,7 +7,7 @@
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
 import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
-import { history, undo, redo } from 'prosemirror-history';
+import { history, undo, redo, closeHistory } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
@@ -241,7 +241,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           }
           /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
           if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }
-          if (pl) attrs.style += `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; /* v0.6.138: a coluna */
+          if (pl) { attrs.style += `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; attrs['data-col'] = '1'; } /* v0.6.138: a coluna; v0.6.178: marcada (a Leitura Avançada junta numa coluna só) */
           const sc = m.tipo === 'p' && sectDoPPr(corpo.blocos[pedaco.bloco].pPr), seg = sc && SI.secoes[(SI.secaoDe[pedaco.bloco] ?? 0) + 1];
           if (seg) attrs['data-secao'] = NOME_SECAO[seg.tipo] || 'Próxima Página'; /* a marca da quebra de seção (com o ¶ ligado) */
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
@@ -372,7 +372,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let pagina = 1;
     try { const c = view.coordsAtPos(view.state.selection.head), b = alvo.getBoundingClientRect(), esc = alvo.offsetWidth ? b.width / alvo.offsetWidth : 1; pagina = FP ? (() => { const y = (c.top - b.top) / esc / PX + geometria.raiz.top; let q = 0; FP.lista.forEach((f, i) => { if (f.top <= y) q = i; }); return q + 1; })() : Math.min(ultimoResultado.n, Math.max(1, Math.floor(((c.top - b.top) / esc / PX + topo) / (pag.altura + VAO)) + 1)); /* v0.6.139: folhas de tamanhos diferentes */ } catch { /* sem cursor */ }
     paginaAtual = pagina;
-    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto), smartart: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehSmartArt(imagemSelecionada(view.state).node.attrs.bruto), equacao: !edicao && podeEditar() && !!view.state.selection.node && ehEquacaoXml(view.state.selection.node.attrs.bruto), tinta: !edicao && !!imagemSelecionada(view.state) && /<w14:contentPart\b|<wpc:wpc\b/.test(imagemSelecionada(view.state).node.attrs.bruto) }); /* v0.6.168 */ /* v0.6.165: a aba Equação */ /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
+    aoFolhas({ paginas: ultimoResultado.n, pagina, palavras, geo, linhasCol: (ultimoResultado.linhas || []).some((l) => l.length) ? JSON.stringify(ultimoResultado.linhas) : '', naTabela: !edicao && !!celulaDoCursor(view.state), cabecalho: edicao ? edicao.tipo : null, imagem: !edicao && podeEditar() && !!imagemSelecionada(view.state), forma: !edicao && podeEditar() && !!imagemSelecionada(view.state) && (ehForma(imagemSelecionada(view.state).node.attrs.bruto) || ehGrupoDoc(imagemSelecionada(view.state).node.attrs.bruto)), grafico: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehGrafico(imagemSelecionada(view.state).node.attrs.bruto), smartart: !edicao && podeEditar() && !!imagemSelecionada(view.state) && ehSmartArt(imagemSelecionada(view.state).node.attrs.bruto), equacao: !edicao && podeEditar() && !!view.state.selection.node && ehEquacaoXml(view.state.selection.node.attrs.bruto), tinta: !edicao && !!imagemSelecionada(view.state) && /<w14:contentPart\b|<wpc:wpc\b/.test(imagemSelecionada(view.state).node.attrs.bruto), protegido: modoProtecao(parte) !== 'tudo' }); /* v0.6.178 (Grok 171.11): o aviso diz que o documento está protegido */ /* v0.6.168 */ /* v0.6.165: a aba Equação */ /* v0.6.131: a aba Formato da Imagem */ /* v0.6.115: a faixa mostra o Layout da Tabela; v0.6.126: e a aba Cabeçalho e Rodapé */
   };
   const view = new EditorView(alvo, {
     state: estado,
@@ -383,7 +383,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     handleDOMEvents: { mousedown: (v, ev) => cmds.pincelar(ev) || cliqueAtras(v, ev), /* v0.6.133: a imagem atrás do texto */ pointerdown: (v, ev) => cmds.desenhar(ev) }, /* v0.6.123: Pincel de Bordas; v0.6.125: Lápis e Borracha (pointerdown serve ao mouse e ao toque) */
     attributes: () => ({ class: 'dc-texto', spellcheck: ortografiaLigada() ? 'true' : 'false', lang: 'pt-BR', 'aria-label': 'Texto do documento' }), /* v0.6.146: Verificar ortografia ao digitar (liga e desliga) */
     dispatchTransaction(tr) {
-      const novo = view.state.apply(tr);
+      const novo = view.state.apply(/^(paste|drop)$/.test(tr.getMeta('uiEvent') || '') ? closeHistory(tr) : tr); /* v0.6.178 (Grok 171.5): colar é um passo só no Desfazer, mesmo logo depois de digitar */
       view.updateState(novo);
       if (tr.docChanged) { contar(novo.doc); ctx.fora = false; } /* v0.6.143: a última mudança voltou a ser no texto */
       informar();

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Janela, Icone } from '../ui/comum.jsx';
 import { mascaraFundo, aplicarMascara, parteQueSai } from './fundoImagem.js';
 
-const MAX_CONTA = 360, MAX_SAIDA = 1600, CAIXA = { w: 560, h: 360 };
+const MAX_CONTA = 360, MAX_SAIDA = 8000, /* v0.6.178 (Grok 171.7): a figura sem fundo no tamanho da original (antes 1600 px) */ CAIXA = { w: 560, h: 360 };
 
 export function JanelaRemoverFundo({ dados, aoFechar }) {
   const [modo, setModo] = useState('remover');
@@ -20,7 +20,8 @@ export function JanelaRemoverFundo({ dados, aoFechar }) {
     const im = new Image();
     im.onload = () => {
       img.current = im;
-      const k = Math.min(CAIXA.w / im.naturalWidth, CAIXA.h / im.naturalHeight, 2);
+      const cw = Math.min(CAIXA.w, Math.max(200, (window.innerWidth || 800) - 84)); /* v0.6.178 (Grok 171.15): no celular a figura cabe na janela */
+      const k = Math.min(cw / im.naturalWidth, CAIXA.h / im.naturalHeight, 2);
       setTam({ w: Math.max(40, Math.round(im.naturalWidth * k)), h: Math.max(40, Math.round(im.naturalHeight * k)) });
       const kc = Math.min(1, MAX_CONTA / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(8, Math.round(im.naturalWidth * kc)); c.height = Math.max(8, Math.round(im.naturalHeight * kc));

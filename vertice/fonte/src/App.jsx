@@ -504,7 +504,7 @@ export function App() {
     if (id === 'editar.desfazer') return aberto && podeDesfazer(aberto.h) ? '' : 'Nada para desfazer';
     if (id === 'editar.refazer') return aberto && podeRefazer(aberto.h) ? '' : 'Nada para refazer';
     if (id === 'arquivo.novo' && !mod) return '';
-    if (cmd.soImagem && !(statusEd && statusEd.documento && statusEd.documento.imagem)) return 'Escolha uma imagem primeiro'; /* v0.6.133: Organizar da aba Layout */
+    if (cmd.soImagem && !(statusEd && statusEd.documento && statusEd.documento.imagem)) return statusEd && statusEd.documento && statusEd.documento.protegido ? 'O documento está protegido (Restringir Edição): as imagens não mudam' : 'Escolha uma imagem primeiro'; /* v0.6.178 (Grok 171.11) */ /* v0.6.133: Organizar da aba Layout */
     if (cmd.soForma && !(statusEd && statusEd.documento && statusEd.documento.forma)) return 'Escolha uma forma primeiro'; /* v0.6.134 */
     return cmd.acao && cmd.acao !== 'exportar' ? semPermissao(cmd.acao, ficha) : '';
   }, [aberto, semPermissao, mod, statusEd]);

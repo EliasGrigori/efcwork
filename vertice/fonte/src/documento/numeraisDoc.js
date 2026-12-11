@@ -28,13 +28,40 @@ function decos(doc) {
     if (n.type.name !== 'paragrafo') return true;
     const rtl = /<w:bidi\/>|<w:bidi w:val="(1|true|on)"/.test(n.attrs.pPr || '');
     let texto = '', mapa = [];
-    n.forEach((f, off) => { if (f.isText) { for (let i = 0; i < f.text.length; i++) mapa.push(pos + 1 + off + i); texto += f.text; } else { texto += '￼'; mapa.push(-1); } });
-    for (const [a, b] of trechosHindi(texto, MODO, rtl)) for (let i = a; i < b; i++) if (mapa[i] >= 0) l.push(Decoration.inline(mapa[i], mapa[i] + 1, { class: 'dc-num-hindi', 'data-hindi': HINDI[texto[i]] }));
+    n.forEach((f, off) => { if (f.isText) { for (let i = 0; i < f.text.length; i++) mapa.push(pos + 1 + off + i); texto += f.text; } else { texto += '\uFFFC'; mapa.push(-1); } });
+    /* v0.6.178 (Grok 169.6): um enfeite só para cada pedaço de algarismos seguidos (um por algarismo deixava o navegador
+       pôr "45" de trás para frente perto de texto árabe) */
+    for (const [a, b] of trechosHindi(texto, MODO, rtl)) {
+      let i = a;
+      while (i < b) { let j = i + 1; while (j < b && mapa[j] === mapa[j - 1] + 1) j++; if (mapa[i] >= 0) l.push(Decoration.inline(mapa[i], mapa[j - 1] + 1, { class: 'dc-num-hindi', 'data-hindi': paraHindi(texto.slice(i, j)) })); i = j; }
+    }
     return false;
   });
   return DecorationSet.create(doc, l);
 }
-const plugin = () => new Plugin({ key: chave, state: { init: (_, st) => decos(st.doc), apply: (tr, v, _, st) => (tr.docChanged || tr.getMeta(chave) ? decos(st.doc) : v) }, props: { decorations: (st) => chave.getState(st) } });
+/* v0.6.178 (Grok 169.11): os campos (data, número da página), o Sumário e o resto das ilhas desenham o texto delas fora do
+   ProseMirror: os algarismos trocam direto na tela (o editor não lê o que muda dentro de uma ilha) e voltam no Árabe */
+const trocados = new Map(); /* nó de texto -> texto original */
+const PULAR = 'svg, math, .dc-eq, [data-eq]';
+export function numeraisNoElemento(el, modo = MODO) {
+  if (!el || efetivo(modo) === 'arabe' || !/[0-9]/.test(el.textContent || '')) return;
+  const ps = el.matches && el.matches('.dc-p, p') ? [el] : [...el.querySelectorAll('.dc-p, p')];
+  const par = !ps.length && el.closest ? el.closest('.dc-p') : null; /* campo no meio da linha: o Contexto olha o parágrafo dele */
+  for (const p of ps.length ? ps : [el]) {
+    const rtl = getComputedStyle(p).direction === 'rtl' || !!(par && (getComputedStyle(par).direction === 'rtl' || ARABE_ESCRITA.test(par.textContent || ''))), w = p.ownerDocument.createTreeWalker(p, 4), nos = [];
+    while (w.nextNode()) { const t = w.currentNode; if (!(t.parentElement && t.parentElement.closest(PULAR))) nos.push(t); }
+    const texto = nos.map((x) => x.nodeValue).join(''), hindi = new Set();
+    for (const [a, b] of trechosHindi(texto, modo, rtl)) for (let i = a; i < b; i++) hindi.add(i);
+    let k = 0;
+    for (const x of nos) { const v = x.nodeValue; let s2 = ''; for (let i = 0; i < v.length; i++, k++) s2 += hindi.has(k) ? HINDI[v[i]] : v[i]; if (s2 !== v) { if (!trocados.has(x)) trocados.set(x, v); x.nodeValue = s2; } }
+  }
+}
+function ilhasNaTela(view) {
+  if (efetivo(MODO) === 'arabe') { for (const [t, v] of trocados) if (t.isConnected) t.nodeValue = v; trocados.clear(); return; }
+  for (const t of trocados.keys()) if (!t.isConnected) trocados.delete(t);
+  for (const el of view.dom.querySelectorAll('.dc-ilha, .dc-ilha-i')) numeraisNoElemento(el);
+}
+const plugin = () => new Plugin({ key: chave, state: { init: (_, st) => decos(st.doc), apply: (tr, v, _, st) => (tr.docChanged || tr.getMeta(chave) ? decos(st.doc) : v) }, props: { decorations: (st) => chave.getState(st) }, view: (v) => { ilhasNaTela(v); return { update: (vv) => ilhasNaTela(vv) }; } });
 /** liga o modo no editor (põe o plugin uma vez e redesenha) */
 export function ligarNumerais(view, modo) {
   MODO = NUMERAIS[modo] ? modo : 'arabe';
@@ -42,15 +69,8 @@ export function ligarNumerais(view, modo) {
   if (!chave.get(view.state)) view.updateState(view.state.reconfigure({ plugins: [...view.state.plugins, plugin()] }));
   view.dispatch(view.state.tr.setMeta(chave, true));
 }
-/** na folha de imprimir: troca os algarismos no texto (a folha é uma cópia, não o documento) */
-export function numeraisNaFolha(raiz) {
-  if (efetivo(MODO) === 'arabe' || !raiz) return;
-  for (const p of raiz.querySelectorAll('.dc-p')) {
-    const rtl = getComputedStyle(p).direction === 'rtl', w = p.ownerDocument.createTreeWalker(p, 4), nos = [];
-    while (w.nextNode()) nos.push(w.currentNode);
-    const texto = nos.map((x) => x.nodeValue).join(''), hindi = new Set();
-    for (const [a, b] of trechosHindi(texto, MODO, rtl)) for (let i = a; i < b; i++) hindi.add(i);
-    let k = 0;
-    for (const x of nos) { const v = x.nodeValue; let s = ''; for (let i = 0; i < v.length; i++, k++) s += hindi.has(k) ? HINDI[v[i]] : v[i]; if (s !== v) x.nodeValue = s; }
-  }
+/** na folha de imprimir (e no cabeçalho e rodapé da tela): troca os algarismos no texto (a folha é uma cópia, não o documento) */
+export function numeraisNaFolha(raiz, modo = MODO) {
+  if (efetivo(modo) === 'arabe' || !raiz) return;
+  for (const p of raiz.querySelectorAll('.dc-p')) numeraisNoElemento(p, modo);
 }

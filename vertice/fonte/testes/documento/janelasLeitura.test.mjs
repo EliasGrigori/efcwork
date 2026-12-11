@@ -80,7 +80,7 @@ test('v0.6.170: os comandos estão no catálogo e nas abas Exibir, Leitura Avan�
   const janela = /\{ nome: 'Janela', itens: (\[\['g', 'exibir\.novaJanela'.*?\]) \}, \.\.\.GRUPOS_EXIBIR/.exec(faixa)[1], imersivo = /\{ nome: 'Imersivo', itens: (\[.*?\]) \}/.exec(faixa)[1];
   for (const id of ['exibir.novaJanela', 'exibir.organizarTudo', 'alternarJanelasDoc']) assert.ok(janela.includes(id), id);
   assert.ok(imersivo.includes('exibir.leituraAvancada'));
-  assert.ok(faixa.includes("const base = [...(mod === 'docx' && ctx.leituraDoc ? [ABA_LEITURA_DOC] : []),"), 'a aba aparece primeiro, como no Word');
+  assert.ok(faixa.includes("...(FAIXAS[mod] || []).flatMap((x, i) => (i === 0 && mod === 'docx' && ctx.leituraDoc ? [x, ABA_LEITURA_DOC] : [x]))"), 'a aba aparece logo depois do Arquivo, como no Word (v0.6.178, Grok 170.4; troca aprovada pelo Elias em 11/12)');
   assert.ok(faixa.includes("if (emLeitura) setAba('leituraAvancada')"), 'e abre sozinha');
   assert.deepEqual(ABA_LEITURA_DOC.grupos.map((g) => g.nome), ['Leitura Avançada', 'Ler em Voz Alta', 'Fechar']);
   assert.ok(JSON.stringify(ABA_ARQUIVO_DOC).includes('gerenciarDoc'));

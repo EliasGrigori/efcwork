@@ -164,7 +164,7 @@ const PT = 4 / 3;
 /* v0.6.105: zoom do Exibir (como o do Word): 'auto' cabe na largura no celular e fica em 100% no PC */
 const ZOOMS = [50, 75, 100, 125, 150, 200];
 
-function Folhas({ ed, n, geo, lc, grade }) {
+function Folhas({ ed, n, geo, lc, grade, numerais }) {
   const ref = useRef(null);
   useEffect(() => {
     const caixa = ref.current;
@@ -189,7 +189,8 @@ function Folhas({ ed, n, geo, lc, grade }) {
       f.append(c, r);
       caixa.appendChild(f);
     }
-  }, [ed, n, geo, lc, grade]);
+    if (numerais && numerais !== 'arabe') import('./numeraisDoc.js').then((N) => { if (ref.current === caixa) for (const el of caixa.querySelectorAll('.dc-cab, .dc-rod')) N.numeraisNaFolha(el, numerais); }); /* v0.6.178 (Grok 169.11): o número da página e a data no cabeçalho e rodapé */
+  }, [ed, n, geo, lc, grade, numerais]);
   return <div ref={ref} aria-hidden="true" />;
 }
 
@@ -441,13 +442,13 @@ export function Documento({ arquivo, cx }) {
     if (!a || !ed) return undefined;
     const ajustar = () => {
       const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !cx.cel ? LARG_BALOES : 0) - (painelRev && !cx.cel ? LARG_PAINEL : 0) - (painelDir && !cx.cel ? LARG_PAINEL : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
-      const e = zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
+      const e = ia ? (typeof zoom === 'number' ? zoom / 100 : 1) /* v0.6.178 (Grok 170.12): na Leitura Avançada a letra fica do tamanho de verdade (a coluna é que cabe na tela) */ : zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
       setEscala(Math.min(5, Math.max(0.1, e)));
     };
     ajustar();
     const ro = new ResizeObserver(ajustar); ro.observe(a);
     return () => ro.disconnect();
-  }, [ed, zoom, geo, baloes, cx.cel, painelRev, !!painelDir]);
+  }, [ed, zoom, geo, baloes, cx.cel, painelRev, !!painelDir, !!ia]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
   const g = ed && ed.geometria;
   const alturaTotal = g ? (g.papel ? g.papel.altura : n * (g.pag.altura + ed.vao) - ed.vao) : 842; /* v0.6.139 */
@@ -553,7 +554,7 @@ export function Documento({ arquivo, cx }) {
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div ref={molduraRef} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
-        {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} />}
+        {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} numerais={cx.numerais || 'arabe'} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>

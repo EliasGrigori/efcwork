@@ -18,16 +18,18 @@ const RE_EXT = new RegExp(`<a:ext uri="${URI_ORIGINAL.replace(/[{}]/g, '\\$&')}"
 /** { rId, efeito } da original guardada, ou null */
 export function originalDe(bruto) {
   const m = RE_EXT.exec(bruto || ''); if (!m) return null;
-  return { rId: (/r:embed="([^"]+)"/.exec(m[0]) || [])[1] || '', efeito: (/efeito="(\w+)"/.exec(m[0]) || [])[1] || '' };
+  return { rId: (/r:embed="([^"]+)"/.exec(m[0]) || [])[1] || '', efeito: (/efeito="(\w+)"/.exec(m[0]) || [])[1] || '', ...(/<vtx:fundo\b/.test(m[0]) ? { fundo: (/<vtx:fundo\b[^>]*r:embed="([^"]+)"/.exec(m[0]) || [])[1] || '' } : {}) };
 }
 export const efeitoAtual = (bruto) => (originalDe(bruto) || {}).efeito || 'nenhum';
-/** o bruto com a figura rIdNovo e a original rIdOriginal (efeito 'nenhum': volta a original e tira a extensão) */
-export function comArtistico(bruto, efeito, rIdNovo, rIdOriginal) {
+/** o bruto com a figura rIdNovo e a original rIdOriginal (efeito 'nenhum': volta a original e tira a extensão).
+    v0.6.178 (Grok 171.10): rIdFundo = a figura sem o fundo e sem o efeito (o Remover Plano de Fundo e o Efeito Artístico juntos,
+    como no Word: trocar o efeito parte dela e o Nenhum volta a ela) */
+export function comArtistico(bruto, efeito, rIdNovo, rIdOriginal, rIdFundo = '') {
   return bruto.replace(RE_BLIP, (m, at, fecha, dentro) => {
     let d = (dentro || '').replace(RE_EXT, '');
     const lst = (/<a:extLst>([\s\S]*?)<\/a:extLst>/.exec(d) || ['', ''])[1];
     d = d.replace(/<a:extLst>[\s\S]*?<\/a:extLst>/, '');
-    const nosso = efeito === 'nenhum' ? '' : `<a:ext uri="${URI_ORIGINAL}"><vtx:original xmlns:vtx="${NS_VTX}" r:embed="${rIdOriginal}" efeito="${efeito}"/></a:ext>`;
+    const nosso = efeito === 'nenhum' ? '' : `<a:ext uri="${URI_ORIGINAL}"><vtx:original xmlns:vtx="${NS_VTX}" r:embed="${rIdOriginal}" efeito="${efeito}"/>${rIdFundo ? `<vtx:fundo xmlns:vtx="${NS_VTX}" r:embed="${rIdFundo}"/>` : ''}</a:ext>`;
     const ext = lst + nosso;
     const at2 = at.replace(/\br:embed="[^"]*"/, `r:embed="${efeito === 'nenhum' ? rIdOriginal : rIdNovo}"`);
     const corpo = d + (ext ? `<a:extLst>${ext}</a:extLst>` : '');

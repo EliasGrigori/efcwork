@@ -140,7 +140,7 @@ function defsEfeitos(f, id) {
     let fx = '<feMerge result="base"><feMergeNode in="SourceGraphic"/></feMerge>';
     if (int) fx = `<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feGaussianBlur stdDeviation="${(int.blur / 2).toFixed(2)}"/><feOffset dx="${int.dx}" dy="${int.dy}" result="io"/><feFlood flood-color="${int.cor}" flood-opacity="${int.alfa}"/><feComposite in2="io" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="is"/><feMerge result="base"><feMergeNode in="SourceGraphic"/><feMergeNode in="is"/></feMerge>`;
     if (b) { const [k, z, ex] = LUZ_BISEL[b.prst] || LUZ_BISEL.circle; fx += `<feGaussianBlur in="SourceAlpha" stdDeviation="${Math.max(0.5, b.w * k).toFixed(2)}" result="bb"/><feSpecularLighting in="bb" surfaceScale="${(Math.max(1, b.h) * z).toFixed(2)}" specularConstant=".9" specularExponent="${ex}" lighting-color="#fff" result="sp"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/><feComposite in="base" in2="sp2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>`; }
-    out.defs += `<filter id="${id}x" x="-10%" y="-10%" width="120%" height="120%">${fx}</filter>`;
+    out.defs += int ? `<filter id="${id}x" x="-60%" y="-60%" width="220%" height="220%">${fx}</filter>` /* v0.6.178 (Grok 169.1): a sombra interna precisa de espaço em volta para não sair fraca (o Interno quase não aparecia) */ : `<filter id="${id}x" x="-10%" y="-10%" width="120%" height="120%">${fx}</filter>`;
     out.filtro = true;
   }
   if (out.defs) out.defs = `<defs>${out.defs}</defs>`;
@@ -191,7 +191,7 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     }
     const extra = defsEfeitos(f, id); /* v0.6.158 (0.7.7e): Gradiente, Sombra, Brilho e Bisel */
     if (extra.css) svg.style.filter = extra.css;
-    if (efx.reflexo) svg.style.webkitBoxReflect = 'below 1pt linear-gradient(transparent 55%, rgba(255,255,255,.38))'; /* v0.6.169: Reflexo do tema */
+    if (efx.reflexo) { svg.style.webkitBoxReflect = 'below 1pt linear-gradient(transparent 55%, rgba(255,255,255,.38))'; d.style.marginBottom = (h * 0.45 + 1).toFixed(1) + 'pt'; } /* v0.6.169: Reflexo do tema; v0.6.178 (Grok 169.1): o reflexo ganha o espaço dele embaixo (o efeito a mais do Word, wp:effectExtent), sem passar por cima da linha de baixo */
     svg.innerHTML = marcas + extra.defs + (extra.filtro ? `<g filter="url(#${id}x)">` : '') + caminhos.map((c, i) => {
       const fill = c.fill === 'none' || !f.fundo ? 'none' : f.grad && c.fill === 'norm' ? `url(#${id}g)` : corDoCaminho(f.fundo.cor, c.fill);
       const stroke = c.stroke && ln ? ln.cor : 'none';

@@ -14,10 +14,20 @@ export function CamadaLeitura({ ed, area, ia }) {
     area.dataset.ia = '1';
     area.dataset.iaCor = ia.cor || '';
     if (ia.espaco) area.dataset.iaEspaco = '1'; else delete area.dataset.iaEspaco;
-    area.style.setProperty('--ia-larg', (LARGURAS[ia.largura] || LARGURAS.moderada)[1] + 'px');
-    return undefined;
+    /* v0.6.178 (Grok 170.9 e 170.12): a coluna cabe na tela em qualquer zoom (com 200% a letra cresce e a coluna fica na
+       largura da tela, sem rolar para o lado); no celular a letra fica do tamanho de verdade e a coluna é a largura da tela */
+    const medir = () => {
+      const papel = area.querySelector('.dc-papel'); if (!papel || !papel.offsetWidth) return;
+      const k = papel.getBoundingClientRect().width / papel.offsetWidth || 1, livre = Math.max(200, area.clientWidth - 24);
+      area.style.setProperty('--ia-papel', livre / k + 'px'); area.style.setProperty('--ia-moldura', livre + 'px');
+      area.style.setProperty('--ia-larg', Math.min((LARGURAS[ia.largura] || LARGURAS.moderada)[1], livre / k - 32) + 'px');
+    };
+    medir();
+    const ro = new ResizeObserver(medir); ro.observe(area);
+    const papel = area.querySelector('.dc-papel'), mo = new MutationObserver(medir); if (papel) mo.observe(papel, { attributes: true, attributeFilter: ['style'] });
+    return () => { ro.disconnect(); mo.disconnect(); };
   }, [area, ia.cor, ia.espaco, ia.largura]);
-  useEffect(() => () => { if (area) { delete area.dataset.ia; delete area.dataset.iaCor; delete area.dataset.iaEspaco; area.style.removeProperty('--ia-larg'); } }, [area]);
+  useEffect(() => () => { if (area) { delete area.dataset.ia; delete area.dataset.iaCor; delete area.dataset.iaEspaco; area.style.removeProperty('--ia-larg'); area.style.removeProperty('--ia-papel'); area.style.removeProperty('--ia-moldura'); } }, [area]);
   useEffect(() => { ligarSilabas(ed.view, ia.silabas); }, [ed, ia.silabas]);
   useEffect(() => () => ligarSilabas(ed.view, false), [ed]);
 
@@ -26,9 +36,11 @@ export function CamadaLeitura({ ed, area, ia }) {
     const v = ed.view, r = v.dom.getBoundingClientRect(), a = area.getBoundingClientRect();
     const achar = (y) => { const p = v.posAtCoords({ left: r.left + 6, top: Math.max(r.top + 1, Math.min(r.bottom - 1, y)) }); if (!p) return null; try { return v.coordsAtPos(p.pos); } catch { return null; } };
     const c = achar(yTela); if (!c) return null;
-    const alto = Math.max(8, c.bottom - c.top), prox = achar(c.bottom + 3);
-    const passo = prox && prox.top > c.top + 2 && prox.top - c.top < alto * 3 ? prox.top - c.top : alto * 1.2;
-    return { top: c.top - (passo - alto) / 2 - a.top + area.scrollTop, h: passo };
+    const alto = Math.max(8, c.bottom - c.top), prox = achar(c.bottom + 3), ant = achar(c.top - 3);
+    /* v0.6.178 (Grok 170.10): na última linha não há a de baixo: o passo vem da linha de cima (antes a faixa saía da linha) */
+    const passo = prox && prox.top > c.top + 2 && prox.top - c.top < alto * 3 ? prox.top - c.top : ant && ant.top < c.top - 2 && c.top - ant.top < alto * 3 ? c.top - ant.top : alto * 1.2;
+    const fim = r.bottom - a.top + area.scrollTop, ini = r.top - a.top + area.scrollTop;
+    return { top: c.top - (passo - alto) / 2 - a.top + area.scrollTop, h: passo, ini, fim };
   };
   useEffect(() => {
     if (!ia.foco || !area) { setFaixa(null); return undefined; }
@@ -52,6 +64,9 @@ export function CamadaLeitura({ ed, area, ia }) {
   }, [ia.foco, area, ed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ia.foco || !faixa || !area) return null;
-  const n = ia.foco, top = faixa.top - Math.floor(n / 2) * faixa.h;
+  const n = ia.foco;
+  /* v0.6.178 (Grok 170.10): perto do começo e do fim do texto a faixa fica inteira dentro dele (as 5 linhas aparecem, sem cortar) */
+  let top = faixa.top - Math.floor(n / 2) * faixa.h;
+  if (faixa.fim != null) { while (top + n * faixa.h > faixa.fim + 2 && top - faixa.h >= faixa.ini - 2) top -= faixa.h; while (top < faixa.ini - 2 && top + n * faixa.h + faixa.h <= faixa.fim + 2) top += faixa.h; }
   return createPortal(<div className="dc-ia-foco" data-ia-foco={n} aria-hidden="true" style={{ top, height: n * faixa.h }} />, area);
 }

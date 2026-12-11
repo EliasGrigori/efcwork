@@ -143,10 +143,12 @@ export function criarImagens(ed) {
     valor(eixo) { const s = sel(); if (!s) return ''; const t = tamanhoEmu(s.node.attrs.bruto); return Math.round(((eixo === 'altura' ? t.cy : t.cx) / EMU_CM) * 100) / 100; },
     figura: () => {
       const s = sel(); if (!s) return null; const b = s.node.attrs.bruto, f = lerFigura(b); if (!f) return null;
-      const o = /<vtx:original\b[^>]*r:embed="([^"]+)"[^>]*efeito="(\w+)"/.exec(b); /* v0.6.158: Efeitos Artísticos (a original guardada) */
-      return { ...f, src: ed.imagem()(b) || '', estilo: estiloDaFigura(f), artistico: o ? o[2] : 'nenhum', original: o ? ed.imagem()(b.replace(/(<a:blip\b[^>]*\br:embed=")[^"]*"/, `$1${o[1]}"`)) || '' : '' };
+      const o = /<vtx:original\b[^>]*r:embed="([^"]+)"[^>]*efeito="(\w+)"/.exec(b), fu = /<vtx:fundo\b[^>]*r:embed="([^"]+)"/.exec(b); /* v0.6.158: Efeitos Artísticos (a original guardada); v0.6.178: a sem fundo, base das amostras */
+      return { ...f, src: ed.imagem()(b) || '', estilo: estiloDaFigura(f), artistico: o ? o[2] : 'nenhum', original: o ? ed.imagem()(b.replace(/(<a:blip\b[^>]*\br:embed=")[^"]*"/, `$1${fu ? fu[1] : o[2] === 'semFundo' ? (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(b) || [])[1] : o[1]}"`)) || '' : '' };
     },
     src: () => { const s = sel(); return s ? ed.imagem()(s.node.attrs.bruto) || '' : ''; },
+    /** v0.6.178: as partes do documento (as figuras) para o acumulador levar junto */
+    pacote: () => ({ partes: ed.partes(), porPartes: ed.porPartes }),
     /** Cortar: liga e desliga o modo de corte na própria folha */
     cortar(ligar) { const s = sel(); if (!s || !ed.podeEditar()) return false; const dom = ed.view.nodeDOM(s.from); return dom && dom._cortar ? (dom._cortar(ligar), true) : false; },
     cortando() { const s = sel(); const dom = s && ed.view.nodeDOM(s.from); return !!(dom && dom._cortando && dom._cortando()); },

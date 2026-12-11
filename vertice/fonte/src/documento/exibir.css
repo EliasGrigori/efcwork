@@ -279,6 +279,12 @@
 .dc-area[data-ia] .dc-cab, .dc-area[data-ia] .dc-rod, .dc-area[data-ia] .dc-folha > * { display: none !important; }
 .dc-area[data-ia] .dc-texto .dc-vao { display: none !important; }
 .dc-area[data-ia] [data-dc-editor] { width: var(--ia-larg, 600px) !important; left: calc(50% - var(--ia-larg, 600px) / 2) !important; }
+/* v0.6.178 (Grok 170.9 e 170.12): o papel da Leitura Avançada é a largura da tela (a coluna fica no meio dela, em qualquer zoom);
+   o texto em colunas vira uma coluna só, como no Word */
+.dc-area[data-ia] .dc-moldura { width: var(--ia-moldura, auto) !important; }
+.dc-area[data-ia] .dc-papel { width: var(--ia-papel, 794px) !important; overflow-x: clip; overflow-y: visible; }
+.dc-area[data-ia] .dc-texto > [data-col] { left: 0 !important; width: auto !important; margin-top: .6em !important; }
+.dc-area[data-ia] .dc-texto .dc-cauda { left: 0 !important; top: 0 !important; }
 .dc-area[data-ia] .dc-texto { caret-color: transparent; }
 .dc-area[data-ia-cor="sepia"] { background: #F4ECD8; }
 .dc-area[data-ia-cor="inverter"] { background: #1F1F1F; }
@@ -317,4 +323,8 @@
 .dc-fundo-area { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 10px; border-radius: var(--r-card, 10px); background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: inset 0 0 0 1px var(--border-light); }
 .dc-fundo-tela { display: block; max-width: 100%; height: auto; border-radius: 6px; box-shadow: var(--sh-1); touch-action: none; cursor: crosshair; }
 .dc-fundo-tela.manter { cursor: cell; }
+/* v0.6.178 (Grok 171.15): no celular os dois botões de marcar descem um embaixo do outro e nada passa da largura da janela */
+.dc-fundo-barra .rg-seg { flex-wrap: wrap; max-width: 100%; }
+.dc-fundo-barra .rg-seg .btn { white-space: normal; text-align: left; }
+.dc-jan-fundo .dc-fundo-area { overflow: hidden; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { .dc-foco-sair, .dc-ia-foco { transition: none; } }

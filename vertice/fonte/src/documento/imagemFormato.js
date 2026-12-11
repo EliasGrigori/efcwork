@@ -20,6 +20,22 @@ function tirarMidia(partes, rId) {
 /** Formato da Imagem: tamanho (cm), o natural (Redefinir), Alterar Imagem e Texto Alternativo; v0.6.133: quebra, posição, ordem,
     girar, cortar, cores, transparência, borda, estilos, Layout e Compactar.
     ed: { view, esquema, partes(), porPartes(p), largura(), podeEditar(), aviso(msg), editandoCabecalho(), imagem() } */
+/** v0.6.178: o Efeito Artístico k nos pixels da figura (url): { b64, ext }. A transparência fica como estava (o fundo removido não volta) */
+async function comEfeito(E, url, k) {
+  if (!url) return null;
+  const im = new Image();
+  await new Promise((ok) => { im.onload = ok; im.onerror = ok; im.src = url; });
+  if (!im.naturalWidth) return null;
+  const kk = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(im.naturalWidth * kk)); cv.height = Math.max(1, Math.round(im.naturalHeight * kk));
+  const g = cv.getContext('2d'); g.drawImage(im, 0, 0, cv.width, cv.height);
+  const px = g.getImageData(0, 0, cv.width, cv.height), alfas = new Uint8ClampedArray(px.width * px.height);
+  let alfa = false; for (let i = 0; i < alfas.length; i++) { alfas[i] = px.data[i * 4 + 3]; if (alfas[i] < 255) alfa = true; }
+  E.aplicarArtistico(px, k, Math.max(cv.width, cv.height) / 800);
+  if (alfa) for (let i = 0; i < alfas.length; i++) px.data[i * 4 + 3] = Math.min(px.data[i * 4 + 3], alfas[i]);
+  g.putImageData(px, 0, 0);
+  return { ext: alfa ? 'png' : 'jpeg', b64: cv.toDataURL(alfa ? 'image/png' : 'image/jpeg', 0.9).split(',')[1] };
+}
 export function criarFormato(ed) {
   const { NodeSelection } = ed;
   const carregar = () => Promise.resolve(IM);
@@ -122,32 +138,31 @@ export function criarFormato(ed) {
       trocar(pos, { ...n.attrs, bruto: comTamanhoEmu(m.comEmbed(comCorte(n.attrs.bruto, {}), r.rId), t.cx, (t.cx * li.h) / li.w) }); /* v0.6.133: a figura nova vem sem o corte da antiga */
       return true;
     },
-    /** v0.6.158 (0.7.7e): Efeitos Artísticos: o efeito nos pixels da original; a figura nova vai no documento e a original fica guardada */
-    async artistico(k) {
+    /** v0.6.158 (0.7.7e): Efeitos Artísticos: o efeito nos pixels da original; a figura nova vai no documento e a original fica guardada.
+        v0.6.178 (Grok 171.10): com o fundo removido, o efeito parte da figura sem fundo (e o Nenhum volta a ela); tudo = Redefinir */
+    async artistico(k, tudo = false) {
       const s = sel();
       if (!s || !ed.podeEditar()) return false;
       const pos = s.from, E = await import('./efeitosArtisticos.js'), m = await carregar(), n0 = ed.view.state.doc.nodeAt(pos);
       if (!n0 || !ehImagemEditavel(n0.attrs.bruto)) return false;
       const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
-      const sobra = orig && atual !== orig.rId ? atual : null; /* a figura do efeito anterior sai do documento */
-      if (k === 'nenhum') { if (!orig) return true; ed.porPartes(tirarMidia(ed.partes(), sobra)); trocar(pos, { ...n0.attrs, bruto: E.comArtistico(n0.attrs.bruto, 'nenhum', '', rIdOrig) }); return true; }
+      const fundo = tudo || !orig ? '' : orig.fundo || (orig.efeito === 'semFundo' ? atual : '');
+      const sobras = [orig && atual !== orig.rId && atual !== fundo ? atual : null, tudo && orig && orig.fundo ? orig.fundo : null].filter(Boolean); /* a figura do efeito anterior sai do documento */
+      const semSobras = () => sobras.reduce((p, id) => tirarMidia(p, id), ed.partes());
+      if (k === 'nenhum') {
+        if (!orig) return true;
+        ed.porPartes(semSobras());
+        trocar(pos, { ...n0.attrs, bruto: fundo ? E.comArtistico(n0.attrs.bruto, 'semFundo', fundo, rIdOrig) : E.comArtistico(n0.attrs.bruto, 'nenhum', '', rIdOrig) });
+        return true;
+      }
       if (!E.ARTISTICOS.some(([x]) => x === k)) return false;
-      const url = ed.imagem()(m.comEmbed(n0.attrs.bruto, rIdOrig));
-      if (!url) return false;
-      const im = new Image();
-      await new Promise((ok) => { im.onload = ok; im.onerror = ok; im.src = url; });
-      if (!im.naturalWidth) { ed.aviso('Não consegui abrir esta imagem para o efeito.'); return false; }
-      const kk = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.round(im.naturalWidth * kk)); cv.height = Math.max(1, Math.round(im.naturalHeight * kk));
-      const g = cv.getContext('2d'); g.drawImage(im, 0, 0, cv.width, cv.height);
-      const px = g.getImageData(0, 0, cv.width, cv.height), alfa = px.data.some((v, i) => i % 4 === 3 && v < 255);
-      E.aplicarArtistico(px, k, Math.max(cv.width, cv.height) / 800); g.putImageData(px, 0, 0);
-      const ext = alfa ? 'png' : 'jpeg', b64 = cv.toDataURL(alfa ? 'image/png' : 'image/jpeg', 0.9).split(',')[1];
-      const r = m.comMidiaDoc(tirarMidia(ed.partes(), sobra), b64, ext);
+      const fig = await comEfeito(E, ed.imagem()(m.comEmbed(n0.attrs.bruto, fundo || rIdOrig)), k);
+      if (!fig) { ed.aviso('Não consegui abrir esta imagem para o efeito.'); return false; }
+      const r = m.comMidiaDoc(semSobras(), fig.b64, fig.ext);
       ed.porPartes(r.partes);
       const n = ed.view.state.doc.nodeAt(pos);
       if (!n) return false;
-      trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, k, r.rId, rIdOrig) });
+      trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, k, r.rId, rIdOrig, fundo) });
       return true;
     },
     /** v0.6.171 (0.8.1c): Remover Plano de Fundo. A janela abre com a figura original (sem efeito e sem remoção anterior) */
@@ -158,24 +173,34 @@ export function criarFormato(ed) {
       const atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(s.node.attrs.bruto) || [])[1], url = ed.imagem()(m.comEmbed(s.node.attrs.bruto, orig ? orig.rId : atual));
       return url ? { url, pos: s.from } : null;
     },
-    /** v0.6.171: põe no documento a figura sem o fundo (PNG com transparência); a original fica guardada, como no Efeito Artístico */
+    /** v0.6.171: põe no documento a figura sem o fundo (PNG com transparência); a original fica guardada, como no Efeito Artístico.
+        v0.6.178 (Grok 171.10): se a figura tinha Efeito Artístico, ele continua (feito em cima da figura sem fundo) */
     async semFundo(b64, pos) {
       if (!ed.podeEditar() || !b64) return false;
       const E = await import('./efeitosArtisticos.js'), m = await carregar(), n0 = ed.view.state.doc.nodeAt(pos);
       if (!n0 || !ehImagemEditavel(n0.attrs.bruto)) return false;
       const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
-      const r = m.comMidiaDoc(tirarMidia(ed.partes(), orig && atual !== orig.rId ? atual : null), b64, 'png');
-      ed.porPartes(r.partes);
+      const k = orig && E.ARTISTICOS.some(([x]) => x === orig.efeito) && orig.efeito !== 'nenhum' ? orig.efeito : '';
+      let partes = [orig && atual !== orig.rId ? atual : null, orig && orig.fundo].filter(Boolean).reduce((p, id) => tirarMidia(p, id), ed.partes());
+      const r = m.comMidiaDoc(partes, b64, 'png'); partes = r.partes;
+      let bruto;
+      if (k) {
+        const fig = await comEfeito(E, 'data:image/png;base64,' + b64, k);
+        if (!fig) return false;
+        const r2 = m.comMidiaDoc(partes, fig.b64, 'png'); partes = r2.partes;
+        bruto = (b) => E.comArtistico(b, k, r2.rId, rIdOrig, r.rId);
+      } else bruto = (b) => E.comArtistico(b, 'semFundo', r.rId, rIdOrig);
+      ed.porPartes(partes);
       const n = ed.view.state.doc.nodeAt(pos);
       if (!n) return false;
-      trocar(pos, { ...n.attrs, bruto: E.comArtistico(n.attrs.bruto, 'semFundo', r.rId, rIdOrig) });
+      trocar(pos, { ...n.attrs, bruto: bruto(n.attrs.bruto) });
       return true;
     },
     /** Redefinir Imagem e Tamanho: o tamanho natural da figura, cabendo na largura do texto; tira corte, cores, borda, estilo e giro */
     async redefinir() {
       const s = sel();
       if (!s) return false;
-      if (/<vtx:original\b/.test(s.node.attrs.bruto)) await this.artistico('nenhum'); /* v0.6.158: volta a figura original (sem o Efeito Artístico) */
+      if (/<vtx:original\b/.test(s.node.attrs.bruto)) await this.artistico('nenhum', true); /* v0.6.158: volta a figura original (sem o Efeito Artístico) */
       const s2 = sel(); if (!s2) return false;
       const pos = s2.from, url = ed.imagem()(s2.node.attrs.bruto), m = await carregar(), A = await ajustes();
       if (!url) return false;

@@ -73,14 +73,21 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   /* v0.6.120 (D-93): no Word a altura da linha vem do texto dela e da marca ¶, não da letra do estilo. Quando todo o texto tem letra própria
      (cada trecho já leva a altura dele), a linha "vazia" do parágrafo fica do tamanho da marca ¶: texto de 7 pt num estilo de 10 pt não ganha linha de 10 pt */
   const proprio = !vazio && pr.rMarca && p.itens.every((it) => it.tipo !== 'texto' || !it.texto || (() => { const rr = E.trecho(r, it.rPr); return rr.fonte !== r.fonte || rr.pt !== r.pt; })());
-  const rl = proprio ? pr.rMarca : r;
+  let rl = proprio ? pr.rMarca : r, naGrade = false;
+  /* v0.6.178 (Grok 169.9): com a grade, a letra maior do parágrafo (um título de 26 pt) decide quantas linhas da grade ele ocupa, e a
+     base da linha passa a ser a dela: a linha fica com a altura exata da grade (antes crescia uns pontos e as de baixo saíam da grade) */
+  if (GRADE && f.linha.tipo === 'auto' && f.grade !== false && !vazio) {
+    let maior = rl, hm = linhaSimples(doc, rl.fonte, rl.pt);
+    for (const it of p.itens) if (it.tipo === 'texto' && it.texto) { const rr = E.trecho(r, it.rPr), h = linhaSimples(doc, rr.fonte, rr.pt); if (h > hm + 0.01) { hm = h; maior = rr; } }
+    if (maior !== rl) { rl = { ...rl, fonte: maior.fonte, pt: maior.pt }; naGrade = true; }
+  }
   let lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
   /* v0.6.169: com a grade de linhas, cada linha ocupa um número inteiro de linhas da grade (como o Word, "Ajustar à grade" ligado) */
   if (GRADE && f.linha.tipo === 'auto' && f.grade !== false) lh = Math.max(1, Math.ceil(linhaSimples(doc, rl.fonte, rl.pt) / GRADE - 0.02)) * GRADE * f.linha.mult;
   el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
   estiloTrecho(el, r);
   { const ex = cssParExtra(f, p.junta); if (ex) el.style.cssText += ex; } /* v0.6.155: bordas, sombreamento, distribuído, direção e letra capitular */
-  if (proprio) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
+  if (proprio || naGrade) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
   if (f.marcador) {
     const m = doc.createElement('span'); m.setAttribute('data-marcador', '');
@@ -126,7 +133,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   /* v0.6.113: parágrafo que termina numa quebra de linha (Shift+Enter): a marca ¶ fica na linha de baixo, como no Word e no LibreOffice
      (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
-  return { el, f, r, rl: proprio ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
+  return { el, f, r, rl: proprio || naGrade ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
 }
 
 /** v0.6.121 (S1 da v0.6.120): o que vai dentro da caixa de texto do Word (parágrafos e tabelas do w:txbxContent) */
