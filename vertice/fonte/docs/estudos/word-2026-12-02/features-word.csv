@@ -122,7 +122,7 @@ W120;Página Inicial;Estilos;Inspetor de estilo;Style Inspector;styles.inspector
 W121;Página Inicial;Estilos;Gerenciar estilos;Manage Styles;styles.manage;P2;v0.7.7;funciona (não publicada);Gerenciar estilos (v0.6.156);;
 W122;Página Inicial;Estilos;Aplicar estilos;Apply Styles;styles.apply;P2;v0.7.7;funciona (não publicada);Aplicar estilos (v0.6.156);;
 W123;Página Inicial;Estilos;Estilo de caractere;Character Style;format.charStyle;P2;v0.7.7;funciona (não publicada);Estilo de caractere (v0.6.156);;
-W124;Página Inicial;Edição;Localizar;Find;edit.find;P1;v0.7.0;funciona;v0.6.107: Localizar (Ctrl+L; pinta todos os achados);Localizar da Planilha;
+W124;Página Inicial;Edição;Localizar;Find;edit.find;P1;v0.7.0;funciona;v0.6.107: Localizar (Ctrl+L; pinta todos os achados); v0.6.174: também nos links e campos, e rola até o achado (F668);Localizar da Planilha;
 W125;Página Inicial;Edição;Localizar próxima;Find Next;edit.findNext;P1;v0.7.0;funciona;v0.6.107: Localizar próxima (Enter);;
 W126;Página Inicial;Edição;Localizar anterior;Find Previous;edit.findPrevious;P1;v0.7.0;funciona;v0.6.107: Localizar anterior (Shift+Enter);;
 W127;Página Inicial;Edição;Localização avançada;Advanced Find;edit.advancedFind;P3;v0.7.8;funciona (não publicada);v0.6.160: opções, curingas, Formatar, Especial, Realce, Localizar em (L-82) (F654);;
@@ -142,7 +142,7 @@ W140;Inserir;Tabelas;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;funciona;v0
 W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;funciona;v0.6.120: Inserir › Tabela › Converter Texto em Tabela (F606);;
 W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;fora;falta;;;
 W143;Inserir;Tabelas;Tabelas rápidas;Quick Tables;table.quick;P1;v0.7.1;funciona;v0.6.124: janela com 5 modelos (F614);;
-W144;Inserir;Ilustrações;Imagens;Pictures;insert.picture;P1;v0.7.3;funciona;v0.6.131 (F624);imagens da Planilha (formas);
+W144;Inserir;Ilustrações;Imagens;Pictures;insert.picture;P1;v0.7.3;funciona;v0.6.131 (F624); v0.6.174: colar (Ctrl+V) e arrastar imagem para a folha (F668);imagens da Planilha (formas);
 W145;Inserir;Ilustrações;Imagens online;Online Pictures;insert.onlinePicture;fora;fora;falta;;;
 W146;Inserir;Ilustrações;Formas;Shapes;insert.shape;P1;v0.7.3;funciona;v0.6.134 (F627);formas da Planilha;
 W147;Inserir;Ilustrações;Ícones;Icons;insert.icon;P1;v0.7.3;funciona;v0.6.136 (F629);ícones do app;
@@ -332,7 +332,7 @@ W330;Exibir;Zoom;Largura da página;Page Width;view.pageWidth;P1;v0.7.0;funciona
 W331;Exibir;Zoom;Ampliar;Zoom In;view.zoomIn;P1;v0.7.0;funciona;v0.6.107: Ampliar;;
 W332;Exibir;Zoom;Reduzir;Zoom Out;view.zoomOut;P1;v0.7.0;funciona;v0.6.107: Reduzir;;
 W333;Exibir;Modo Escuro;Alternar modo escuro;Switch Modes;view.darkMode;P1;v0.7.0;casca pronta;Tema escuro do app (será refeito dentro do editor);;
-W334;Exibir;Janela;Nova janela;New Window;view.newWindow;P3;v0.7.8;funciona (não publicada);v0.6.170: Nova Janela, a nova fica só para ver (L-105) (F664);;
+W334;Exibir;Janela;Nova janela;New Window;view.newWindow;P3;v0.7.8;funciona (não publicada);v0.6.170: Nova Janela (F664); v0.6.174: clicar no texto da outra janela passa a edição para ela (L-105 fechado, L-112) (F668);;
 W335;Exibir;Janela;Organizar tudo;Arrange All;view.arrangeAll;P3;v0.7.8;funciona (não publicada);v0.6.170: Organizar Tudo, só as janelas abertas pelo Nova Janela (L-106) (F664);;
 W336;Exibir;Janela;Dividir;Split;view.split;P3;v0.7.8;funciona (não publicada);v0.6.161: duas partes do mesmo documento, a de baixo edita (L-86) (F655);;
 W337;Exibir;Janela;Exibir lado a lado;View Side by Side;view.sideBySide;P3;v0.7.8;funciona (não publicada);v0.6.161: documento do Vértice, versão ou .docx ao lado, só leitura (L-85) (F655);;
@@ -502,7 +502,7 @@ W500;Edição (teclado);Navegação;Início do documento;Document Start;caret.do
 W501;Edição (teclado);Navegação;Fim do documento;Document End;caret.docEnd;P1;v0.7.0;funciona;v0.6.107: Ctrl+End (navegador);;
 W502;Edição (teclado);Navegação;Página acima;Page Up;caret.pageUp;P1;v0.7.0;funciona;v0.6.107: Page Up (navegador);;
 W503;Edição (teclado);Navegação;Página abaixo;Page Down;caret.pageDown;P1;v0.7.0;funciona;v0.6.107: Page Down (navegador);;
-W504;Edição (teclado);Navegação;Voltar ao ponto anterior;Go Back;edit.goBack;P3;v0.7.8;funciona (não publicada);v0.6.160: Shift+F5, os 4 últimos lugares (L-83) (F654);;
+W504;Edição (teclado);Navegação;Voltar ao ponto anterior;Go Back;edit.goBack;P3;v0.7.8;funciona (não publicada);v0.6.160: Shift+F5, os 4 últimos lugares (F654); v0.6.174: guardados depois de fechar e abrir (L-83 fechado) (F668);;
 W505;Edição (teclado);Seleção;Selecionar palavra;Select Word;select.word;P1;v0.7.0;funciona;v0.6.107: clique duplo (navegador);;
 W506;Edição (teclado);Seleção;Selecionar frase;Select Sentence;select.sentence;P1;v0.7.0;funciona;v0.6.108: Ctrl+clique escolhe a frase;;
 W507;Edição (teclado);Seleção;Selecionar parágrafo;Select Paragraph;select.paragraph;P1;v0.7.0;funciona;v0.6.107: clique triplo (navegador);;
