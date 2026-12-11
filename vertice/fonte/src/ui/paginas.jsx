@@ -269,43 +269,7 @@ export function Lixeira({ fichas, cx, lendo }) {
   );
 }
 
-const PASTAS_INICIAIS = ['Treinamentos', 'Avaliação de Eficácia', 'Documentos Internos', 'Formulários', 'Fluxogramas'];
-/* v0.6.20 (parte 4): as páginas que ainda vão chegar ganharam o cabeçalho da família e viraram um plano em linhas
-   (título à esquerda, explicação à direita), no lugar do aviso em caixa e da grade de cartões. */
-const Linha = ({ ic, titulo, children }) => <div className="plano-l"><dt><Icone n={ic} />{titulo}</dt><dd>{children}</dd></div>;
-const Plano = ({ titulo, children }) => <section className="plano-s">{titulo && <h2>{titulo}</h2>}<dl>{children}</dl></section>;
-const SeloChega = () => <span className="efl-selo pg-breve aviso-breve" title="Esta página mostra como vai ficar, combinado no PLANO v2."><Icone n="info" />Chega na v0.8.0</span>;
-
-export function EmBreve({ qual }) {
-  if (qual === 'pastas') {
-    return (
-      <div className="pagina pg-plano">
-        <CabPagina titulo="Pastas" meta={<SeloChega />} />
-        <p className="plano-intro">Pastas criadas e excluídas por Principais e Estrela; cada uma com Arquivados; subpastas por ano e mês; lançamento com número sequencial (ex.: TRE-2026-0001); depois de lançado, só Cancelar com motivo.</p>
-        <Plano titulo="Pastas iniciais">
-          {PASTAS_INICIAIS.map((p) => <Linha key={p} ic="pasta" titulo={p}>Arquivados · subpastas por ano e mês</Linha>)}
-        </Plano>
-        <Plano titulo="Regras">
-          <Linha ic="lixeira" titulo="Excluir pasta">Só vazia, com motivo. Com lançamentos, só arquivar.</Linha>
-          <Linha ic="historico" titulo="Revisões de formulário">Rev. 00, 01…; aprovação por um Principal; antigas só para consulta.</Linha>
-          <Linha ic="foto" titulo="Fotos">Apagam 15 dias depois de concluído o registro, 45 se não concluído. Aviso antes e "Baixar fotos".</Linha>
-        </Plano>
-      </div>
-    );
-  }
-  return (
-    <div className="pagina pg-plano">
-      <CabPagina titulo="Documentos externos" meta={<SeloChega />} />
-      <p className="plano-intro">Documentos que vêm de fora e nunca são criados no app (alvará, licença ambiental, certificados, laudos de calibração, AVCB, contratos). Controle por validade, não por revisão.</p>
-      <Plano titulo="Como vai funcionar">
-        <Linha ic="externo" titulo="Importar">PDF ou foto; não se edita; ficha com emissor, número, emissão, validade, responsável e unidade.</Linha>
-        <Linha ic="aviso" titulo="Avisos">A vencer: 60, 30 e 7 dias antes. Vencido em vermelho.</Linha>
-        <Linha ic="restaurar" titulo="Renovar">Novo arquivo e nova validade; o anterior vira Substituído e fica no histórico.</Linha>
-        <Linha ic="cadeado" titulo="Nunca se apagam sozinhos">A regra de prazo das fotos não vale para eles.</Linha>
-      </Plano>
-    </div>
-  );
-}
+/* v0.6.182: a página "em breve" das Pastas saiu; a tela de verdade está em src/pastas/PaginaPastas.jsx */
 
 const O_QUE_VEM = {
   planilha: ['Grade com fórmulas em português e explicação da conta', 'Barra de status com Soma, Média e Contagem', 'Abrir e salvar Excel (.xlsx e .xlsm) com relatório do que veio e do que ficou de fora'],

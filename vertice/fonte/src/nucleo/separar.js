@@ -10,7 +10,7 @@ import { criarArquivo } from './modelo.js';
 import { PASTAS_NUVEM } from './sincroniza.js';
 
 /** O arquivo aparece nas abas de edição? Só o que não está em pasta nenhuma (nem é PDF, que mora em Documentos externos). */
-export const deEdicao = (f) => !!f && !f.pastaNome && f.tipo !== 'pdf';
+export const deEdicao = (f) => !!f && !f.pastaNome && !f.lanc && f.tipo !== 'pdf'; /* v0.6.183: o registro lançado mora na pasta */
 
 /**
  * Como tirar o arquivo da pasta (correções do revisor): { como: 'copia' | 'mover' | 'bloqueado', motivo }.

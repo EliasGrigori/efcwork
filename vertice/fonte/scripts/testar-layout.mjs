@@ -234,12 +234,10 @@ await caso('Kanban novo · ao mover um cartão de coluna, os vizinhos deslizam (
   await espera(500); certo((await q.locator('[data-kb-andamento]').innerText()).includes('2 de 6'), 'andamento não mudou');
   certo(ctxM.erros.length === 0, ctxM.erros.join(' | ')); await ctxM.ctx.close();
 });
-await caso('Páginas que vão chegar · cabeçalho da família (R5), trilha em cima e o plano em linhas, sem caixa de aviso', async () => {
-  for (const [r, nome] of [['pastas', 'Pastas']]) { /* v0.6.94: Documentos externos virou página de verdade na v0.6.82 */
-    await p.goto(BASE + '#/' + r); await espera(400);
-    const m = await p.evaluate(() => ({ cab: document.querySelector('.pg-cab').getBoundingClientRect().height, tit: document.querySelector('.pg-tit').textContent, trilha: (document.querySelector('[data-trilha]') || {}).textContent, linhas: document.querySelectorAll('.plano-l').length, cartoes: document.querySelectorAll('.card.plano').length, selo: document.querySelector('.aviso-breve').textContent }));
-    certo(m.cab >= 66 && m.tit === nome, JSON.stringify(m)); certo(m.trilha === 'Organizar / ' + nome, 'trilha: ' + m.trilha); certo(m.linhas >= 4 && m.cartoes === 0, JSON.stringify(m)); certo(m.selo.includes('v0.8.0'), m.selo);
-  }
+await caso('Pastas (v0.6.182; troca aprovada pelo Elias em 11/12) · cabeçalho da família (R5), trilha em cima, sub-abas e tabela, sem caixa de aviso', async () => {
+  await p.goto(BASE + '#/pastas'); await espera(400);
+  const m = await p.evaluate(() => ({ cab: document.querySelector('.pg-cab').getBoundingClientRect().height, tit: document.querySelector('.pg-tit').textContent, trilha: (document.querySelector('[data-trilha]') || {}).textContent, pastas: document.querySelectorAll('[data-pst]').length, abas: document.querySelectorAll('[data-pst-aba]').length, breve: document.querySelectorAll('.aviso-breve').length }));
+  certo(m.cab >= 66 && m.tit === 'Pastas', JSON.stringify(m)); certo(m.trilha === 'Organizar / Pastas', 'trilha: ' + m.trilha); certo(m.pastas === 5 && m.abas >= 2 && m.breve === 0, JSON.stringify(m));
 });
 await caso('Relatório do Excel novo · régua do que veio, situações com ponto, caixa só no que ficou de fora; Explicar: a frase vem antes da conta; balão com as iniciais', async () => {
   await p.goto(BASE + '#/'); await p.click('[data-abrir-excel]'); await p.setInputFiles('[data-excel-arquivo]', AMOSTRA); await p.waitForSelector('[data-excel-abrir]', { timeout: 30000 }); await espera(300);

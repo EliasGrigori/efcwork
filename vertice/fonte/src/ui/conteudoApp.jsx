@@ -2,13 +2,14 @@
    q: o que o App passa a cada desenho. */
 import { DocsExternos } from './externos.jsx';
 import { DocsInternos } from './internos.jsx';
-import { EditorEmBreve, EmBreve, Inicio, ListaDoTipo, Lixeira } from './paginas.jsx';
+import { EditorEmBreve, Inicio, ListaDoTipo, Lixeira } from './paginas.jsx';
 import { Planilha } from '../planilha/Planilha.jsx';
 import { Quadro } from '../quadro/Quadro.jsx';
 import { TIPOS } from '../nucleo/modelo.js';
 import { Documento } from '../documento/Documento.jsx';
 import { TelaEtiquetas, TelaPedido } from '../ponte/camposUi.jsx';
 import { irPara } from './comum.jsx';
+import { PaginaPastas } from '../pastas/PaginaPastas.jsx'; /* v0.6.182 (0.8.5a) */
 
 export function conteudoDaRota(q) {
   const { aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota } = q;
@@ -28,7 +29,7 @@ export function conteudoDaRota(q) {
   else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
   else if (TIPOS[rota]) conteudo = <ListaDoTipo tipo={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
   else if (rota === 'lixeira') conteudo = <Lixeira fichas={fichas} lendo={lendo} cx={cx} />;
-  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas') conteudo = <EmBreve qual={rota} />;
+  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas' || rota.startsWith('pastas/')) conteudo = <PaginaPastas rota={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />; /* v0.6.182: a tela de verdade */
   else conteudo = <Inicio fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
   return conteudo;
 }

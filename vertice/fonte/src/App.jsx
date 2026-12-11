@@ -38,6 +38,7 @@ import { SoltarArquivo } from './ui/soltar.jsx';
 import { usarPonte, podeSalvarNoCwork } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
 import { DocsInternos, JanelaInterno, ResumoEnvio } from './ui/internos.jsx'; import { DocsExternos, verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
 import { PainelCampos, TelaPedido, TelaEtiquetas } from './ponte/camposUi.jsx';
+import { usarLancamentos } from './pastas/usarLancamentos.jsx'; import { ehRegistro } from './pastas/lancamento.js'; /* v0.6.183 (0.8.5b) */
 import { usePwa, abrirConteudo } from './ui/appPartes.jsx'; import { usarTecladoDoCelular } from './ui/tecladoCelular.js'; import { conteudoDaRota } from './ui/conteudoApp.jsx'; import { telaDoApp } from './ui/telaApp.jsx'; /* v0.6.103 */
 
 /* v0.6.103: TRILHA, TITULOS, usePwa, abrirConteudo e AlcaMenu moram em ui/appPartes.jsx */
@@ -259,6 +260,7 @@ export function App() {
       const refeitas = pend ? recuperar(lido.arquivo, pend) : 0;
       if (pend && !refeitas) apagarPendencia(r.ficha.id);
       if (refeitas) recuperarRef.current({ ...lido, arquivo: carimbar(lido.arquivo, eu()) }, refeitas); else setAberto(lido);
+      if (ehRegistro(r.ficha)) setTravado({ motivo: 'lancado' }); /* v0.6.183: registro lançado (ou cancelado, obsoleto) abre só para ler */
       setAba(r.ficha.tipo === 'postits' ? 'inserir' : 'inicio');
       setFaixaTemp(false);
       postar({ t: 'abri', arq: r.ficha.id });
@@ -336,7 +338,8 @@ export function App() {
 
   const MSG_TRAVADO = 'Este arquivo está aberto em outra aba. Toque em "Editar aqui" para editar nesta.';
   const MSG_CONFLITO = 'Antes de continuar, escolha no aviso do topo: ver a versão gravada ou gravar a sua por cima.';
-  const msgTravado = () => (travadoRef.current && travadoRef.current.motivo === 'conflito' ? MSG_CONFLITO : MSG_TRAVADO);
+  const MSG_LANCADO = 'Este arquivo é um registro lançado: fica só para ler. Para mudar, use Nova revisão; para tirar, Cancelar com motivo.'; /* v0.6.183 */
+  const msgTravado = () => (travadoRef.current && travadoRef.current.motivo === 'conflito' ? MSG_CONFLITO : travadoRef.current && travadoRef.current.motivo === 'lancado' ? MSG_LANCADO : MSG_TRAVADO);
 
   /** Aplica um diff no arquivo aberto (entra no desfazer e grava). */
   const aplicarDiff = useCallback((diff, acao = 'alterou') => {
@@ -430,6 +433,7 @@ export function App() {
   }, [banco, recarregar, avisar]);
 
   const mandarLixeira = useCallback(async (f) => {
+    if (ehRegistro(f)) { avisar('Registro lançado não vai para a lixeira. Use Cancelar com motivo.', { ic: 'aviso' }); return; } /* v0.6.183 (R08) */
     { const bl = bloqueioLixeira(f, !!ponteDoCwork(), !ponteDoCwork() || podeSalvarNoCwork()); if (bl) { avisar(bl, { ic: 'aviso', longo: true }); return; } } await banco.mandarParaLixeira(f.id); /* v0.6.87: documento da rede, fora do Cwork, não vai para a lixeira */
     await recarregar();
     if (abertoRef.current && abertoRef.current.arquivo.ficha.id === f.id) irPara('');
@@ -456,6 +460,7 @@ export function App() {
   const autorPonte = useMemo(() => quemSou({ perfil: perfilEf }), [login && login.uid, login && login.nome]); // eslint-disable-line react-hooks/exhaustive-deps
   const ponte = usarPonte({ banco, fichas, recarregar, avisar, aberto, autor: autorPonte, mudarFichaArquivo, idDocumento: docMd && docMd.id, perguntar: setPergunta }); /* v0.6.86: tirar da rede pergunta antes */ /* v0.6.73: o arquivo que vem de um pedido do Cwork leva a conta */
   const ponteRef = useRef(ponte); ponteRef.current = ponte;
+  const lanc = usarLancamentos({ banco, fichas, recarregar, avisar, abertoRef, salvar, setTravado, eu, login, recarregarAberto }); const lancRef = useRef(lanc); lancRef.current = lanc; /* v0.6.183 (0.8.5b): Lançar na pasta, Cancelar com motivo, Nova revisão */
   const pidRota = rota.startsWith('abrir/') ? rota.slice(6) : null;
   useEffect(() => { if (pidRota) ponteRef.current.abrirDaCaixa(pidRota); }, [pidRota]);
   useEffect(() => { if (rota === 'internos') ponteRef.current.atualizarEstado(); }, [rota]);
@@ -486,7 +491,7 @@ export function App() {
   const semPermissao = useCallback((acao, ficha) => {
     const f = ficha || (abertoRef.current && abertoRef.current.arquivo.ficha);
     const doAberto = !ficha || (abertoRef.current && abertoRef.current.arquivo.ficha.id === ficha.id);
-    if (travado && doAberto && acao !== 'ver' && acao !== 'exportar') return travado.motivo === 'conflito' ? MSG_CONFLITO : MSG_TRAVADO;
+    if (travado && doAberto && acao !== 'ver' && acao !== 'exportar' && !(travado.motivo === 'lancado' && (acao === 'lancamento.cancelar' || acao === 'arquivo.criar'))) return travado.motivo === 'conflito' ? MSG_CONFLITO : travado.motivo === 'lancado' ? MSG_LANCADO : MSG_TRAVADO; /* v0.6.183: no registro, só ver, exportar, cancelar e Nova revisão */
     const q = eu(); return pode(perfilEf, acao, { usuario: q.id, criadoPor: f && !ehDono(f, q) ? 'outra conta' : q.id }) ? '' : SEM_PERMISSAO; /* v0.6.73: dono pelo código; "neste aparelho" é de quem usa o aparelho */
   }, [perfilEf, travado]);
   semPermissaoRef.current = semPermissao;
@@ -504,6 +509,7 @@ export function App() {
     if (id === 'editar.desfazer') return aberto && podeDesfazer(aberto.h) ? '' : 'Nada para desfazer';
     if (id === 'editar.refazer') return aberto && podeRefazer(aberto.h) ? '' : 'Nada para refazer';
     if (id === 'arquivo.novo' && !mod) return '';
+    if (id === 'arquivo.novaRevisao' || id === 'arquivo.cancelar') { const fa = ficha || (aberto && aberto.arquivo.ficha); if (!fa || !fa.lanc || fa.lanc.cancelado || fa.lanc.obsoleto) return 'Só para um registro lançado (vigente)'; } /* v0.6.183 */
     if (cmd.soImagem && !(statusEd && statusEd.documento && statusEd.documento.imagem)) return statusEd && statusEd.documento && statusEd.documento.protegido ? 'O documento está protegido (Restringir Edição): as imagens não mudam' : 'Escolha uma imagem primeiro'; /* v0.6.178 (Grok 171.11) */ /* v0.6.133: Organizar da aba Layout */
     if (cmd.soForma && !(statusEd && statusEd.documento && statusEd.documento.forma)) return 'Escolha uma forma primeiro'; /* v0.6.134 */
     return cmd.acao && cmd.acao !== 'exportar' ? semPermissao(cmd.acao, ficha) : '';
@@ -555,6 +561,7 @@ export function App() {
       case 'arquivo.renomear': if (atual) perguntarNome(atual.arquivo.ficha); return;
       case 'arquivo.lixeira': if (atual) mandarLixeira(atual.arquivo.ficha); return;
       case 'arquivo.interno': if (atual) ponteRef.current.setJanela({ ficha: atual.arquivo.ficha }); return;
+      case 'arquivo.lancar': lancRef.current.lancar(); return; case 'arquivo.cancelar': lancRef.current.cancelar(); return; case 'arquivo.novaRevisao': lancRef.current.novaRevisao(); return; /* v0.6.183 */
       case 'arquivo.camposCwork': if (atual && atual.arquivo.ficha.tipo === 'planilha') setCamposAbertos((v) => !v); else if (editorRef.current && editorRef.current.trata) editorRef.current.trata(id); return; /* v0.6.149: no Word, o painel do Documento */
       case 'editar.desfazer': desfazerOuRefazer(false); return;
       case 'editar.refazer': desfazerOuRefazer(true); return;
@@ -645,12 +652,13 @@ export function App() {
     envioDe: (id) => (ponte.estado || {})[id] || null,
     perfilNome: (PERFIS[perfilEf] || {}).nome || '', /* v0.6.68 (R44): o "quem" do Kanban antes do login */
     login, /* v0.6.73 (P2): quem entrou no Cwork (ou null) */
+    lanc, /* v0.6.183 */
   };
 
   const contagem = useMemo(() => {
     const a = ativos(fichas);
     const c = { lixeira: fichas.length - a.length };
-    for (const t of Object.keys(TIPOS)) c[t] = a.filter((f) => f.tipo === t && !f.pastaNome).length; /* v0.6.86: só o das abas de edição */
+    for (const t of Object.keys(TIPOS)) c[t] = a.filter((f) => f.tipo === t && !f.pastaNome && !f.lanc).length; /* v0.6.86: só o das abas de edição */
     c.internos = a.filter((f) => f.pastaNome && f.tipo !== 'pdf').length; c.externos = a.filter((f) => f.tipo === 'pdf').length;
     return c;
   }, [fichas]);

@@ -5,7 +5,7 @@ import { Avisos, Icone, Pergunta, hora } from './comum.jsx';
 import { BarraCelular, Menu } from './menu.jsx';
 import { DicasComandos } from './dica.jsx';
 import { JanelaAbrirExcel } from './excel.jsx';
-import { JanelaInterno, ResumoEnvio } from './internos.jsx';
+import { JanelaInterno, ResumoEnvio } from './internos.jsx'; import { FaixaRegistro } from '../pastas/usarLancamentos.jsx';
 import { LinhaDoTempo } from './historico.jsx';
 import { Opcoes, Painel, Paleta } from './janelas.jsx';
 import { PainelCampos } from '../ponte/camposUi.jsx';
@@ -37,6 +37,7 @@ export function telaDoApp(q) {
             <button type="button" className="btn sm" onClick={editarAqui}>Editar aqui</button>
           </div>
         )}
+        {aberto && travado && travado.motivo === 'lancado' && aberto.arquivo.ficha.lanc && <FaixaRegistro f={aberto.arquivo.ficha} cx={cx} />}{/* v0.6.183 */}
         {aberto && travado && travado.motivo === 'conflito' && (
           <div className="faixa-aviso trava" role="alert">
             <Icone n="aviso" /><span>Outra aba gravou este arquivo enquanto você editava aqui. Sua última mudança <b>ainda não foi gravada</b>. Escolha:</span>
@@ -94,6 +95,7 @@ export function telaDoApp(q) {
       {paleta && <Paleta mod={mod} cx={cx} aoFechar={() => setPaleta(false)} />}
       {opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
       {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
+      {cx.lanc && cx.lanc.janela}{/* v0.6.183: Lançar na pasta e Cancelar com motivo */}
       {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}
       <SoltarArquivo avisar={avisar} aoExcel={(f) => { const b = bloqueado('arquivo.abrir'); if (b) { avisar(b, { ic: 'aviso' }); return; } setArquivoSolto(f); setAbrirExcel(true); }} />
       {abrirExcel && <JanelaAbrirExcel arquivoInicial={arquivoSolto} aoFechar={() => { setAbrirExcel(false); setArquivoSolto(null); }} aoAbrir={(conteudo, nome, original) => { setAbrirExcel(false); setArquivoSolto(null); criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executar('arquivo.relatorioExcel') }); }} />}

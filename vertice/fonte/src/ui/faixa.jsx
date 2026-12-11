@@ -20,7 +20,7 @@ import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 
 const ABA_ARQUIVO = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
     { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['g', 'arquivo.renomear'], ['g', 'arquivo.abrir'], ['g', 'arquivo.exportarExcel'], ['g', 'arquivo.baixarOriginal'], ['g', 'arquivo.relatorioExcel'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.exportarImagem'], ['g', 'arquivo.imprimir'], ['g', 'arquivo.exportarQuadro'], ['g', 'arquivo.importarQuadro']] }, /* v0.6.180: o quadro editável (.vquadro) */
-    { nome: 'Registro', itens: [['g', 'arquivo.versoes'], ['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
+    { nome: 'Registro', itens: [['g', 'arquivo.versoes'], ['g', 'arquivo.lancar'], ['col', ['arquivo.novaRevisao', 'arquivo.cancelar']], ['g', 'arquivo.lixeira']] }, /* v0.6.183 */
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] },
   ],
 };

@@ -118,15 +118,13 @@ await caso('abre sem erro, o menu mostra a versão do app', async () => {
   await p.waitForTimeout(700);
   igual(await p.locator('#ab, #abertura').count(), 0, 'tela de abertura não saiu'); /* v0.6.96: abertura da família (#ab) */
 });
-await caso('menu: Pastas com "em breve" explicado (Documentos externos existe desde a v0.6.82)', async () => {
-  const em = p.locator('.rail .rn .em');
-  igual(await em.count(), 1);
-  igual((await em.first().innerText()).trim(), 'em breve');
-  certo((await p.locator('.rail a[href="#/pastas"]').getAttribute('title')).includes('v0.8.0'));
+await caso('menu: Pastas sem "em breve" e a tela com as 5 pastas (v0.6.182; troca aprovada pelo Elias em 11/12)', async () => {
+  igual(await p.locator('.rail .rn .em').count(), 0);
   await p.click('.rail a[href="#/pastas"]');
-  await p.locator('.aviso-breve').waitFor({ timeout: 5000 }).catch(() => {});
-  certo(await p.locator('.aviso-breve').isVisible(), 'página de pastas sem aviso');
-  await print(p, '01-pastas-em-breve');
+  await p.locator('[data-pst]').first().waitFor({ timeout: 5000 });
+  igual(await p.locator('[data-pst]').count(), 5);
+  igual(await p.locator('.aviso-breve').count(), 0, 'ainda tem o selo de em breve');
+  await print(p, '01-pastas');
 });
 await caso('início com os três botões de novo', async () => {
   await p.click('.rail a[href="#/"]');

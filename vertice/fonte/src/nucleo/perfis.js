@@ -25,6 +25,7 @@ export const MATRIZ = {
   /* v0.4.0: editar a planilha (células, formatos, abas). Igual ao quadro; travar modelo chega na v0.6.0. */
   'planilha.editar': { admin: 1, editor: 1, operador: 1, leitor: 0 },
   'pasta.criar': { admin: 1, editor: 1, operador: 0, leitor: 0 },
+  'pasta.renomear': { admin: 1, editor: 1, operador: 0, leitor: 0 }, /* v0.6.182 */
   'pasta.excluir': { admin: 1, editor: 1, operador: 0, leitor: 0 },
   'pasta.arquivar': { admin: 1, editor: 1, operador: 0, leitor: 0 },
   'revisao.concluir': { admin: 1, editor: 1, operador: 0, leitor: 0 },

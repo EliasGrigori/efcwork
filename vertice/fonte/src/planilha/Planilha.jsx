@@ -227,7 +227,7 @@ export function Planilha({ arquivo, cx }) {
     if (cx.travado && cx.chamarFaixa) cx.chamarFaixa();
     if (Date.now() - ultimoAvisoLeitura.current < 2500) return;
     ultimoAvisoLeitura.current = Date.now();
-    cx.avisar(cx.travado && cx.travado.motivo === 'conflito' ? 'Antes de continuar, escolha no aviso do topo: ver a versão gravada ou gravar a sua por cima.' : cx.travado ? 'Só para ver: este arquivo está aberto em outra aba. Toque em "Editar aqui" no topo para editar nesta.' : 'Só leitura: seu perfil de teste (Leitor) só vê a planilha. Para editar, troque o perfil em Opções.', { ic: 'ver' });
+    cx.avisar(cx.travado && cx.travado.motivo === 'conflito' ? 'Antes de continuar, escolha no aviso do topo: ver a versão gravada ou gravar a sua por cima.' : cx.travado && cx.travado.motivo === 'lancado' ? 'Registro lançado: só para ler. Para mudar, use Nova revisão (no aviso do topo).' : cx.travado ? 'Só para ver: este arquivo está aberto em outra aba. Toque em "Editar aqui" no topo para editar nesta.' : 'Só leitura: seu perfil de teste (Leitor) só vê a planilha. Para editar, troque o perfil em Opções.', { ic: 'ver' });
   };
   const faixa = sel.faixas[sel.faixas.length - 1];
 
@@ -3066,7 +3066,7 @@ export function Planilha({ arquivo, cx }) {
             title="Arraste para esticar ou encolher a barra de fórmula" {...alcaFx}><i /></div>
         )}
       </div>
-      {somenteLeitura && <div className="qd-modo leitura pl-leitura"><Icone n="ver" />{cx.travado && cx.travado.motivo === 'conflito' ? 'Em espera: escolha no aviso do topo o que fazer.' : cx.travado ? 'Só para ver' : 'Só leitura: seu perfil de teste não edita a planilha.'}</div>}
+      {somenteLeitura && <div className="qd-modo leitura pl-leitura"><Icone n="ver" />{cx.travado && cx.travado.motivo === 'conflito' ? 'Em espera: escolha no aviso do topo o que fazer.' : cx.travado && cx.travado.motivo === 'lancado' ? 'Registro lançado: só para ler' : cx.travado ? 'Só para ver' : 'Só leitura: seu perfil de teste não edita a planilha.'}</div>}
 
       <div className="pl-area">
         {painelAtivo && (

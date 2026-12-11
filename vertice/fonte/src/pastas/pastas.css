@@ -1,0 +1,39 @@
+/* Vértice Docs v0.6.182 · tela Pastas (família + Camadas) */
+.pastas .tb-arq .c-qt { width: 120px; text-align: right; font-variant-numeric: tabular-nums; padding-right: 20px; }
+.pastas .tb-arq .c-codigo { width: 90px; font-weight: 600; letter-spacing: .02em; }
+.pastas .tb-arq .c-motivo { white-space: normal; color: var(--text-muted); }
+.pst-nome { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pst-por { display: block; font-size: 12px; color: var(--text-dim); }
+.pst-linha.excluida .pst-nome b { color: var(--text-muted); font-weight: 500; }
+.pst-nota { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border-radius: var(--r-card); background: var(--surface-2); color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.pst-nota svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--primary); }
+.pst-link { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.pst-tit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pst-tit > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pst-voltar { margin-left: -6px; }
+.pst-sigla { padding: 1px 8px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; letter-spacing: .03em; color: var(--text-muted); }
+.pst-aberta .efl-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pst-lixeira[disabled] { opacity: .45; cursor: not-allowed; }
+.pst-campos { display: grid; gap: 12px; min-width: min(440px, 86vw); }
+.pst-campos .campo { display: grid; gap: 4px; }
+.pst-campos input, .pst-campos textarea { min-height: 36px; border-radius: var(--r-ctl); }
+.pst-campos textarea { resize: vertical; padding: 8px 10px; font: inherit; }
+.pst-campos .rg-alerta { margin: 0; }
+.app.cel .pastas .tb-arq .c-qt { display: none; }
+.app.cel .pst-aberta .pg-acoes .btn.sm { padding: 0 10px; }
+/* v0.6.183: registros na pasta */
+.pastas .tb-arq .c-mes { width: 150px; color: var(--text-muted); }
+.pst-aberta .tb-arq .c-situacao { width: 130px; }
+.lc-linha.lc-cancelado .c-nome b, .lc-linha.lc-obsoleto .c-nome b { color: var(--text-muted); font-weight: 500; }
+.lc-linha.lc-cancelado .c-codigo { text-decoration: line-through; color: var(--text-dim); }
+.app.cel .pastas .tb-arq .c-mes, .app.cel .pst-aberta .tb-arq .c-situacao { display: none; }
+.lc-numero { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--surface); border: 1px solid var(--border-light, var(--border)); }
+.lc-numero span { font-size: 12px; color: var(--text-muted); }
+.lc-numero b { font-size: 16px; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.lc-numero em { font-style: normal; font-size: 13px; color: var(--primary); font-weight: 600; }
+.lc-janela select { min-height: 36px; border-radius: var(--r-ctl); }
+.faixa-aviso.lc-faixa { background: var(--surface-2); color: var(--text); border-bottom: 1px solid var(--border); }
+.faixa-aviso.lc-faixa > svg { color: var(--primary); }
+.faixa-aviso.lc-faixa.lc-cancelado > svg { color: var(--danger, #b42318); }
+.faixa-aviso.lc-faixa > span { flex: 1; min-width: 0; text-align: left; font-weight: 500; }
+.app.cel .faixa-aviso.lc-faixa { flex-wrap: wrap; }

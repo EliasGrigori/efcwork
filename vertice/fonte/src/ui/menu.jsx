@@ -8,11 +8,11 @@ const PRINCIPAIS = [['', 'casa', 'Início'], ['planilha', 'planilha', 'Planilhas
 /* v0.4.9 (L04): como o Drive: Início, "Meus arquivos", Organizar e a Lixeira embaixo. [rota, ícone, nome, versão em que chega] */
 const INICIO = PRINCIPAIS[0];
 const MEUS = PRINCIPAIS.slice(1);
-const ORGANIZAR = [['internos', 'arquivar', 'Documentos internos'], ['pastas', 'pasta', 'Pastas', 'v0.8.0'], ['externos', 'externo', 'Documentos externos']];
+const ORGANIZAR = [['internos', 'arquivar', 'Documentos internos'], ['pastas', 'pasta', 'Pastas'], ['externos', 'externo', 'Documentos externos']];
 const LIXEIRA = ['lixeira', 'lixeira', 'Lixeira'];
 const NOVOS = [['arquivo.novaPlanilha', 'planilha', 'Planilha', 'planilha'], ['arquivo.novoDocumento', 'docx', 'Documento', 'docx'], ['arquivo.novoQuadro', 'postits', 'Quadro', 'postits']];
 
-const ativo = (rota, modAtual, alvo) => (alvo === '' ? rota === '' : rota === alvo || (modAtual === alvo && rota.startsWith('arq/')));
+const ativo = (rota, modAtual, alvo) => (alvo === '' ? rota === '' : rota === alvo || (alvo === 'pastas' && rota.startsWith('pastas/')) || (modAtual === alvo && rota.startsWith('arq/'))); /* v0.6.182: uma pasta aberta acende Pastas */
 
 export function Menu({ rota, modAtual, cont, prefs, cx, gaveta, fechar }) {
   const ir = (r) => { irPara(r); if (fechar) fechar(); };

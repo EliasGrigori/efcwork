@@ -95,8 +95,8 @@ export const COMANDOS = [
   C('arquivo.interno', 'Documento interno', 'pasta', { sin: ['sub-aba', 'código do documento', 'etiqueta', 'ficha', 'formulário', 'fluxograma', 'pop'], mods: ['planilha', 'postits', 'docx'], acao: 'arquivo.renomear', ed: true }),
   C('arquivo.camposCwork', 'Campos do Cwork', 'tabela', { sin: ['preencher sozinho', 'campos', 'nome de célula', 'efc_', 'marcar campo', 'cwork'], mods: ['planilha', 'docx'], chega: porModulo(null, V6149, null), acao: 'planilha.editar', ed: true }), /* v0.6.149: também no Word */
   C('arquivo.compartilharCwork', 'Compartilhar com o Cwork', 'externo', { sin: ['cwork', 'efcwork', 'mandar para o cwork', 'impressos', 'enviar'], mods: ['planilha', 'postits', 'docx'], chega: porModulo(null, V7, null), acao: 'exportar', ed: true }),
-  C('arquivo.lancar', 'Lançar na pasta', 'pasta', { sin: ['lançamento', 'registrar', 'enviar para pasta'], chega: V8, acao: 'lancar' }),
-  C('arquivo.cancelar', 'Cancelar com motivo', 'arquivar', { sin: ['cancelar lançamento', 'anular'], chega: V8, acao: 'lancamento.cancelar' }),
+  C('arquivo.lancar', 'Lançar na pasta', 'pasta', { sin: ['lançamento', 'registrar', 'enviar para pasta'], chega: 'v0.6.183', acao: 'lancar' }),
+  C('arquivo.cancelar', 'Cancelar com motivo', 'arquivar', { sin: ['cancelar lançamento', 'anular'], chega: 'v0.6.183', acao: 'lancamento.cancelar' }),
 
   C('editar.desfazer', 'Desfazer', 'desfazer', { sin: ['voltar', 'ctrl z'], atalho: 'Ctrl+Z', ed: true }),
   C('editar.refazer', 'Refazer', 'refazer', { sin: ['ctrl y'], atalho: 'Ctrl+Y', ed: true }),

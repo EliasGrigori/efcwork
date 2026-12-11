@@ -12,4 +12,6 @@ export const COMANDOS_084 = [
   C('organizar.grade', 'Organizar em grade', 'n:organizarGrade', { chega: V6181, sin: ['arrumar em grade', 'alinhar em grade', 'organizar post-its', 'linhas e colunas'] }),
   C('organizar.recolher', 'Recolher ramo', 'n:recolherRamo', { chega: V6181, sin: ['esconder ramo', 'fechar ramo', 'recolher mapa'] }),
   C('organizar.expandir', 'Abrir ramo', 'n:expandirRamo', { chega: V6181, sin: ['mostrar ramo', 'abrir ramo', 'expandir mapa'] }),
+  /* v0.6.183 (0.8.5b): Nova revisão de um registro lançado (cópia para editar; o lançado vira Obsoleto quando a revisão é lançada) */
+  C('arquivo.novaRevisao', 'Nova revisão', 'revisao', { chega: 'v0.6.183', acao: 'arquivo.criar', mods: ['planilha', 'docx', 'postits'], sin: ['revisar registro', 'revisão do lançamento', 'mudar registro lançado', 'rev'] }),
 ];
