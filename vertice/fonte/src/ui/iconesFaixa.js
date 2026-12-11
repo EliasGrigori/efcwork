@@ -649,10 +649,18 @@ export const NOVOS = {
   marcas: '<path d="M14 4.5v15M17.5 4.5v15M17.5 4.5H11a4 4 0 0 0 0 8h3"/>',
   ampliar: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path class="t" d="M8 10.5h5M10.5 8v5"/>',
   reduzir: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path class="t" d="M8 10.5h5"/>',
+  /* v0.6.181 (0.8.4c): Grupo e Mapa do Quadro */
+  agruparQ: '<rect x="3.5" y="3.5" width="17" height="17" rx="2" stroke-dasharray="2.4 2"/><rect class="t" x="6.5" y="6.5" width="6" height="5" rx="1"/><rect class="t" x="11.5" y="12.5" width="6" height="5" rx="1"/>',
+  desagruparQ: '<rect class="t" x="3.5" y="4.5" width="7" height="6" rx="1"/><rect class="t" x="13.5" y="13.5" width="7" height="6" rx="1"/><path d="M13 5.5h6.5V11M11 18.5H4.5V13" stroke-dasharray="2.2 1.8"/>',
+  organizarArvore: '<rect class="t" x="3" y="10" width="5.5" height="4" rx="1"/><rect x="15.5" y="4" width="5.5" height="4" rx="1"/><rect x="15.5" y="16" width="5.5" height="4" rx="1"/><path d="M8.5 12h3.5M12 6v12M12 6h3.5M12 18h3.5"/>',
+  organizarGrade: '<rect class="t" x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+  recolherRamo: '<rect class="t" x="3" y="9" width="7" height="6" rx="1"/><path d="M10 12h3"/><circle cx="17" cy="12" r="4"/><path d="M15 12h4"/>',
+  expandirRamo: '<rect class="t" x="3" y="9" width="7" height="6" rx="1"/><path d="M10 12h3"/><circle cx="17" cy="12" r="4"/><path d="M15 12h4M17 10v4"/>',
 };
 
 /* comando → ícone (um para cada) */
 export const MAPA = {
+  'organizar.agrupar': 'agruparQ', 'organizar.desagrupar': 'desagruparQ', 'organizar.arvore': 'organizarArvore', 'organizar.grade': 'organizarGrade', 'organizar.recolher': 'recolherRamo', 'organizar.expandir': 'expandirRamo', /* v0.6.181 */
   'editar.substituir': 'substituir', 'formatar.caixa': 'caixaLetras', 'exibir.marcas': 'marcas', 'exibir.ampliar': 'ampliar', 'exibir.reduzir': 'reduzir', 'inserir.removerLink': 'linkTirar',
   'formatar.justificar': 'ajus', 'formatar.tachado': 'tachado', 'formatar.subscrito': 'subscrito', 'formatar.sobrescrito': 'sobrescrito', 'formatar.realce': 'realce',
   'formatar.listaNiveis': 'listaNiveis', 'formatar.maisRecuo': 'recuoMais', 'formatar.menosRecuo': 'recuoMenos', 'formatar.espacamento': 'espacamento',

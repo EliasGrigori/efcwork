@@ -10,6 +10,7 @@ import { itemNoPonto, itensNoRet, normalizarRet, enquadrar, ancora, limites, are
 import { limitesDoQuadro } from './desenho.js';
 import { exportarPdf, exportarPng, imprimir, quadroVazio, pdfDoQuadro, baixar } from './exportar.js';
 import { paraArquivoQuadro, lerArquivoQuadro } from './arquivoQuadro.js'; /* v0.6.180 (0.8.4b) */
+import { trataOrganizar } from './trataOrganizar.js'; import { semRecolhidos, escondidos, mudancasRecolher } from './organizarMapa.js'; import { gruposEscolhidos } from './grupos.js'; /* v0.6.181 (0.8.4c) */
 import { VERSAO } from '../nucleo/modelo.js';
 import { ItemView, CamadaSetas, PontosLigacao, Alca, BarraSelecao, Minimapa, Temporizador, JanelaCores, JanelaFormas, JanelaLocalizar, JanelaModelos, Ferramentas, CoresCelular, Assistente, PainelTarefa, PainelLegenda, PortalPainel } from './partes.jsx';
 import { KanbanVista } from './Kanban.jsx';
@@ -50,7 +51,7 @@ function lerImagem(arquivo, max = 1200) {
 
 export function Quadro({ arquivo, cx }) {
   const ficha = arquivo.ficha; definirArquivoDaConversa(ficha); /* v0.6.85: a conversa do cartão sabe o arquivo (ponte/conversa.js) */
-  const c = arquivo.conteudo; lembrarEtiquetas(c); lembrarFluxo(c); /* v0.6.66 (N1): a faixa e o post-it leem a lista daqui; v0.6.68 (R44): e o selo da atividade */
+  const c = arquivo.conteudo; const cSemRec = useMemo(() => semRecolhidos(c), [c]); /* v0.6.181: o que aparece (sem os ramos recolhidos), para a tela, o PNG e o PDF */ lembrarEtiquetas(c); lembrarFluxo(c); /* v0.6.66 (N1): a faixa e o post-it leem a lista daqui; v0.6.68 (R44): e o selo da atividade */
   const somenteLeitura = !!cx.bloqueado('inserir.postit');
 
   const [vista, setVistaEstado] = useState(() => (ler('vista:' + ficha.id, 'quadro') === 'kanban' ? 'kanban' : 'quadro'));
@@ -133,7 +134,7 @@ export function Quadro({ arquivo, cx }) {
   }, [view, ficha.id]);
 
   /* ---------- conteúdo com o arrasto em andamento ---------- */
-  const cd = useMemo(() => derivar(c), [c]); /* legendas com altura e linhas calculadas (nunca gravado) */
+  const cd = useMemo(() => derivar(cSemRec), [cSemRec]); /* v0.6.181: os ramos recolhidos não aparecem */ /* legendas com altura e linhas calculadas (nunca gravado) */
   const cv = useMemo(() => {
     if (!arrasto) return cd;
     if (arrasto.tipo === 'mover' && (arrasto.dx || arrasto.dy)) {
@@ -340,7 +341,7 @@ export function Quadro({ arquivo, cx }) {
       aoConfirmar: (v) => mudarCampo({ link: v.trim() || undefined }, v.trim() ? 'Link' : 'Tirar link', [umItem.id]) });
   };
 
-  const exportar = async (como) => {
+  const exportar = async (como) => { const c = cSemRec; /* v0.6.181: o PNG e o PDF saem como a tela (sem os ramos recolhidos) */
     if (quadroVazio(c, vista)) { cx.avisar(vista === 'kanban' ? 'O Kanban está sem post-its.' : 'O quadro está vazio.', { ic: 'info' }); return; }
     const opcoes = { vista, codigos: qp.codigos, demo: cx.demo };
     try {
@@ -402,7 +403,7 @@ export function Quadro({ arquivo, cx }) {
   };
 
   /* ---------- comandos do catálogo ---------- */
-  const trata = (id) => { const aq = trataArrumar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar }); if (aq !== undefined) return aq; /* v0.6.59: alinhar, distribuir, travar (arrumar.js) */ const eq = trataEstiloQuadro(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, perguntar: cx.perguntar }); if (eq !== undefined) return eq; /* v0.6.57: Letra e Textura (estiloQuadro.js) */ const lq = trataLayoutQuadro(id, { c, selecionados: selValida.itens, aplicarQ, abrirJanela: () => { setVista('quadro'); setJanela('imprimir'); }, trocarQp, avisar: cx.avisar }); if (lq !== undefined) return lq; /* v0.6.55: Layout da Página (layoutQuadro.jsx) */
+  const trata = (id) => { const ao = trataOrganizar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, setSel, somenteLeitura }); if (ao !== undefined) return ao; /* v0.6.181 */ const aq = trataArrumar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar }); if (aq !== undefined) return aq; /* v0.6.59: alinhar, distribuir, travar (arrumar.js) */ const eq = trataEstiloQuadro(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, perguntar: cx.perguntar }); if (eq !== undefined) return eq; /* v0.6.57: Letra e Textura (estiloQuadro.js) */ const lq = trataLayoutQuadro(id, { c, selecionados: selValida.itens, aplicarQ, abrirJanela: () => { setVista('quadro'); setJanela('imprimir'); }, trocarQp, avisar: cx.avisar }); if (lq !== undefined) return lq; /* v0.6.55: Layout da Página (layoutQuadro.jsx) */
     switch (id) {
       case 'inserir.postit': inserir('postit'); return true;
       case 'inserir.processo': inserir('processo'); return true;
@@ -560,7 +561,8 @@ export function Quadro({ arquivo, cx }) {
   const zi = (it, i) => (Q.ehFundo(it) ? 1 + i : 100 + i);
   const ligando = arrasto && arrasto.tipo === 'ligar' ? { de: arrasto.de, p: arrasto.p } : null;
   const retArea = arrasto && arrasto.tipo === 'area' ? normalizarRet(arrasto.a, arrasto.b) : null;
-  const vazio = useMemo(() => Q.listaItens(c).length === 0, [c]); /* v0.6.179: não refaz a lista de mil itens a cada passo do rolar */
+  const vazio = useMemo(() => Q.listaItens(c).length === 0, [c]);
+  const recConta = useMemo(() => escondidos(c).conta, [c]), gruposSel = useMemo(() => gruposEscolhidos(cv, selValida.itens), [cv, selValida.itens]); /* v0.6.181 */ /* v0.6.179: não refaz a lista de mil itens a cada passo do rolar */
   const marcarRef = useRef(null); marcarRef.current = (id, v) => aplicarQ(mudancasFeito(c, id, v), v ? 'Marcar como feito' : 'Desmarcar feito');
   const marcarEstavel = useCallback((id, v) => marcarRef.current(id, v), []); /* v0.6.179: a mesma função sempre (o post-it não se redesenha à toa) */
   /* v0.6.179 (0.8.4a): a lista de itens só é montada de novo quando algo dela muda (rolar e zoom não refazem os mil post-its) */
@@ -604,6 +606,13 @@ export function Quadro({ arquivo, cx }) {
           <div className="qd-mundo" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
             {itensJsx}
             <CamadaSetas c={cv} selSeta={selValida.seta} ligando={ligando} editandoSeta={editSeta && editSeta.id} /><CamadaQuebras c={c} mostrar={vista === 'quadro' && qp.quebras !== false} />
+            {[...recConta.entries()].map(([id, n]) => cv.itens[id] && ( /* v0.6.181: o ramo recolhido: "+N" ao lado do cartão; o clique abre */
+              <button key={'rec' + id} type="button" className="qd-rec" data-recolhido={id} title={`Abrir o ramo (${n} ${n === 1 ? 'cartão escondido' : 'cartões escondidos'})`} aria-label={`Abrir o ramo: ${n} escondidos`} disabled={somenteLeitura}
+                style={{ left: cv.itens[id].x + cv.itens[id].w - 4, top: cv.itens[id].y + cv.itens[id].h / 2 - 11 }} onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => { const r = mudancasRecolher(c, [id], false); if (r.mud) aplicarQ(r.mud, 'Abrir ramo', 'formatou'); }}>+{n}</button>
+            ))}
+            {gruposSel.map((g) => { const its = g.ids.map((i) => cv.itens[i]).filter(Boolean); if (!its.length) return null; const x = Math.min(...its.map((i) => i.x)), y = Math.min(...its.map((i) => i.y)), x2 = Math.max(...its.map((i) => i.x + i.w)), y2 = Math.max(...its.map((i) => i.y + i.h));
+              return <div key={'grp' + g.grp} className="qd-grupo" data-grupo={g.grp} aria-hidden="true" style={{ left: x - 8, top: y - 8, width: x2 - x + 16, height: y2 - y + 16 }} />; })}
             {!somenteLeitura && umItem && !arrasto && !editando && !modo && cv.itens[umItem.id] && (
               <>
                 {LIGAVEL(umItem) && <PontosLigacao it={cv.itens[umItem.id]} />}
@@ -723,7 +732,7 @@ export function Quadro({ arquivo, cx }) {
             return `${r.total} ${r.total === 1 ? 'troca feita' : 'trocas feitas'}. Dá para desfazer com Ctrl+Z.`;
           }} />
       )}
-      {comVer && c.itens[comVer.id] && c.itens[comVer.id].nota && <CartaoComentario key={comVer.id} it={c.itens[comVer.id]} ret={comVer.ret} fixo={comVer.fixo} somenteLeitura={somenteLeitura} aoEntrar={() => clearTimeout(comTimer.current)} aoSair={sairCom} aoFechar={() => setComVer(null)} aoResponder={(t, a) => { const m = respostaNova(c.itens[comVer.id], t, a); if (m && aplicarQ(Q.mudancasCampo(c, [comVer.id], m), 'Responder comentário', 'formatou')) avisarConversa({ ...c.itens[comVer.id], ...m }, t); }} aoEditar={() => { const it = c.itens[comVer.id]; setComVer(null); pedirComentarioDo(cx, it, NOME_TIPO(it), (campos, rot) => aplicarQ(Q.mudancasCampo(c, [it.id], campos), rot, 'formatou')); }} aoExcluir={() => { aplicarQ(Q.mudancasCampo(c, [comVer.id], { nota: undefined, notaA: undefined, notaAi: undefined, notaR: undefined }), 'Excluir comentário', 'formatou'); setComVer(null); }} />}{janela === 'imprimir' && <JanelaImprimirQuadro c={c} nome={ficha.nome} escolhidos={selValida.itens} codigos={qp.codigos} somenteLeitura={somenteLeitura} aoFechar={() => setJanela(null)} aoSalvar={(imp) => aplicarQ({ impressao: ehImpQPadrao(imp) ? null : imp }, 'Configurar página')} aoPdf={async (imp) => { cx.avisar('Gerando o PDF…', { ic: 'pdf' }); await exportarPdf(c, ficha.nome, { vista, codigos: qp.codigos, demo: cx.demo, imp, escolhidos: selValida.itens }); cx.avisar(`PDF pronto: ${ficha.nome}.pdf`, { ic: 'pdf' }); }} aoImprimir={(imp) => imprimir(c, ficha.nome, { vista, codigos: qp.codigos, demo: cx.demo, imp, escolhidos: selValida.itens })} />}{janela === 'titulo' && umItem && umItem.tipo === 'postit' && <JanelaTitulo it={umItem} aoFechar={() => setJanela(null)} aoAplicar={(t) => aplicarQ(mudancasTitulo(c, [umItem.id], t), t ? 'Título' : 'Tirar título')} />}{janela === 'fundo' && <JanelaFundo fundo={c.fundo} somenteLeitura={somenteLeitura} aoFechar={() => setJanela(null)} aoAplicar={(f) => aplicarQ({ fundo: f }, 'Fundo do quadro')} />}{janela === 'zoom' && (
+      {comVer && c.itens[comVer.id] && c.itens[comVer.id].nota && <CartaoComentario key={comVer.id} it={c.itens[comVer.id]} ret={comVer.ret} fixo={comVer.fixo} somenteLeitura={somenteLeitura} aoEntrar={() => clearTimeout(comTimer.current)} aoSair={sairCom} aoFechar={() => setComVer(null)} aoResponder={(t, a) => { const m = respostaNova(c.itens[comVer.id], t, a); if (m && aplicarQ(Q.mudancasCampo(c, [comVer.id], m), 'Responder comentário', 'formatou')) avisarConversa({ ...c.itens[comVer.id], ...m }, t); }} aoEditar={() => { const it = c.itens[comVer.id]; setComVer(null); pedirComentarioDo(cx, it, NOME_TIPO(it), (campos, rot) => aplicarQ(Q.mudancasCampo(c, [it.id], campos), rot, 'formatou')); }} aoExcluir={() => { aplicarQ(Q.mudancasCampo(c, [comVer.id], { nota: undefined, notaA: undefined, notaAi: undefined, notaR: undefined }), 'Excluir comentário', 'formatou'); setComVer(null); }} />}{janela === 'imprimir' && <JanelaImprimirQuadro c={cSemRec} nome={ficha.nome} escolhidos={selValida.itens} codigos={qp.codigos} somenteLeitura={somenteLeitura} aoFechar={() => setJanela(null)} aoSalvar={(imp) => aplicarQ({ impressao: ehImpQPadrao(imp) ? null : imp }, 'Configurar página')} aoPdf={async (imp) => { cx.avisar('Gerando o PDF…', { ic: 'pdf' }); await exportarPdf(cSemRec, ficha.nome, { vista, codigos: qp.codigos, demo: cx.demo, imp, escolhidos: selValida.itens }); cx.avisar(`PDF pronto: ${ficha.nome}.pdf`, { ic: 'pdf' }); }} aoImprimir={(imp) => imprimir(c, ficha.nome, { vista, codigos: qp.codigos, demo: cx.demo, imp, escolhidos: selValida.itens })} />}{janela === 'titulo' && umItem && umItem.tipo === 'postit' && <JanelaTitulo it={umItem} aoFechar={() => setJanela(null)} aoAplicar={(t) => aplicarQ(mudancasTitulo(c, [umItem.id], t), t ? 'Título' : 'Tirar título')} />}{janela === 'fundo' && <JanelaFundo fundo={c.fundo} somenteLeitura={somenteLeitura} aoFechar={() => setJanela(null)} aoAplicar={(f) => aplicarQ({ fundo: f }, 'Fundo do quadro')} />}{janela === 'zoom' && (
         <Janela titulo="Zoom" icone="maiszoom" aoFechar={() => setJanela(null)}>
           <div className="janela-c">
             <div className="chips">

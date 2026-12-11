@@ -6,8 +6,8 @@ export const COMANDOS_084 = [
   C('arquivo.exportarQuadro', 'Exportar quadro editável (.vquadro)', 'baixar', { chega: V6180, acao: 'exportar', sin: ['salvar quadro', 'baixar quadro', 'backup do quadro', 'cópia do quadro', 'vquadro', 'mandar o quadro para outra pessoa'] }),
   C('arquivo.importarQuadro', 'Importar quadro (.vquadro)', 'abrir', { chega: V6180, acao: 'arquivo.criar', sin: ['abrir quadro', 'carregar quadro', 'vquadro', 'abrir backup do quadro'] }),
   /* v0.6.181 (0.8.4c): Agrupar, Organizar e Recolher ramos */
-  C('organizar.agrupar', 'Agrupar', 'n:agrupar', { chega: V6181, atalho: 'Ctrl+G', sin: ['juntar itens', 'grupo', 'mover junto', 'agrupar post-its'] }),
-  C('organizar.desagrupar', 'Desagrupar', 'n:desagrupar', { chega: V6181, atalho: 'Ctrl+Shift+G', sin: ['separar grupo', 'desfazer grupo'] }),
+  C('organizar.agrupar', 'Agrupar', 'n:agruparQ', { chega: V6181, atalho: 'Ctrl+G', sin: ['juntar itens', 'grupo', 'mover junto', 'agrupar post-its'] }),
+  C('organizar.desagrupar', 'Desagrupar', 'n:desagruparQ', { chega: V6181, atalho: 'Ctrl+Shift+G', sin: ['separar grupo', 'desfazer grupo'] }),
   C('organizar.arvore', 'Organizar em árvore', 'n:organizarArvore', { chega: V6181, sin: ['arrumar mapa mental', 'organizar mapa', 'árvore', 'hierarquia'] }),
   C('organizar.grade', 'Organizar em grade', 'n:organizarGrade', { chega: V6181, sin: ['arrumar em grade', 'alinhar em grade', 'organizar post-its', 'linhas e colunas'] }),
   C('organizar.recolher', 'Recolher ramo', 'n:recolherRamo', { chega: V6181, sin: ['esconder ramo', 'fechar ramo', 'recolher mapa'] }),

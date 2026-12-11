@@ -159,7 +159,7 @@ const FAIXAS = {
     { id: 'organizar', nome: 'Organizar', grupos: [
       { nome: 'Visões', itens: [['g', 'organizar.quadro'], ['g', 'organizar.kanban'], ['g', 'organizar.raias']] },
       { nome: 'Ordem', itens: [['col', ['organizar.frente', 'organizar.tras']]] },
-      { nome: 'Arrumar', itens: [['col', [['menu', 'alinharQ'], ['menu', 'distribuirQ'], ['menu', 'igualarQ']]], ['g', 'organizar.travar']] }, /* v0.6.59; v0.6.71: Igualar (Travar vira botão grande) */
+      { nome: 'Arrumar', itens: [['col', [['menu', 'alinharQ'], ['menu', 'distribuirQ'], ['menu', 'igualarQ']]], ['g', 'organizar.travar']] }, { nome: 'Grupo', itens: [['col', ['organizar.agrupar', 'organizar.desagrupar']]] }, { nome: 'Mapa', itens: [['col', ['organizar.arvore', 'organizar.grade']], ['col', ['organizar.recolher', 'organizar.expandir']]] }, /* v0.6.59; v0.6.71: Igualar; v0.6.181: Grupo e Mapa */
       { nome: 'Prioridade', itens: [['g', 'organizar.ordenarGut']] },
       { nome: 'Reunião', itens: [['g', 'organizar.temporizador']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [

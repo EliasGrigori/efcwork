@@ -38,6 +38,7 @@ export function usarRodaETeclado(q) {
       if (ctrl && k === 'c') { if (selValida.itens.length) { ev.preventDefault(); copiar(false); } return; }
       if (ctrl && k === 'x') { if (selValida.itens.length) { ev.preventDefault(); copiar(true); } return; }
       if (ctrl && k === 'd') { ev.preventDefault(); duplicar(); return; }
+      if (ctrl && k === 'g' && vista === 'quadro') { ev.preventDefault(); trata(ev.shiftKey ? 'organizar.desagrupar' : 'organizar.agrupar'); return; } /* v0.6.181: Agrupar e Desagrupar, como no PowerPoint */
       if (ctrl && k === 'a') { ev.preventDefault(); trata('editar.selecionarTudo'); return; }
       /* v0.6.24.1 (V05, decisão do Elias): iguais à planilha (Excel em português): Ctrl+N/Ctrl+2 negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+B salva */
       if (ctrl && k === 'b') { ev.preventDefault(); cx.executar('arquivo.salvar'); return; } else if (ctrl && (k === 'n' || k === '2' || k === 'i' || k === 's') && selValida.itens.length) { ev.preventDefault(); trata(k === 'n' || k === '2' ? 'formatar.negrito' : k === 'i' ? 'formatar.italico' : 'formatar.sublinhado'); return; }

@@ -4,6 +4,7 @@ import * as Q from './modelo.js';
 import { ancora, itemNoPonto, itensNoRet, limites, normalizarRet } from './geometria.js';
 import { rolarNaBorda } from './celular.js';
 import { LIGAVEL, NOME_TIPO, limitarZ } from './comumQuadro.js';
+import { membrosDo, comGrupos } from './grupos.js'; /* v0.6.181 */
 
 export function criarGestos(q) {
   const { aplicarQ, areaRef, arrasto, c, cd, comecarEdicao, descidas, editando, espaco, gesto, ligar, modo, paraMundo, proximo, selValida, setArrasto, setEditando, setModo, setSel, setView, somenteLeitura, toques, viewRef } = q;
@@ -65,13 +66,19 @@ export function criarGestos(q) {
     }
     if (itemEl) {
       const id = itemEl.dataset.item;
+      /* v0.6.181 (0.8.4c): item de um grupo, como no PowerPoint: o clique escolhe o grupo inteiro; com o grupo já escolhido, o clique
+         (sem arrastar) escolhe só o item; arrastar leva o grupo */
+      const grupo = c.itens[id] && c.itens[id].grp ? membrosDo(c, c.itens[id].grp) : null;
       if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
-        setSel((s) => ({ itens: s.itens.includes(id) ? s.itens.filter((x) => x !== id) : [...s.itens, id], seta: null }));
+        const juntos = grupo || [id];
+        setSel((s) => ({ itens: s.itens.includes(id) ? s.itens.filter((x) => !juntos.includes(x)) : [...new Set([...s.itens, ...juntos])], seta: null }));
         gesto.current = null;
         return;
       }
-      let ids = selValida.itens;
-      if (!ids.includes(id)) { ids = [id]; setSel({ itens: [id], seta: null }); }
+      let ids = selValida.itens, filho = null;
+      if (grupo && grupo.every((g) => ids.includes(g)) && ids.length === grupo.length) filho = id;
+      else if (grupo && !ids.includes(id)) { ids = grupo; setSel({ itens: grupo, seta: null }); }
+      else if (!ids.includes(id)) { ids = [id]; setSel({ itens: [id], seta: null }); }
       /* raia e página levam junto o que está dentro delas */
       const levar = new Set(ids);
       for (const rid of ids) {
@@ -82,7 +89,7 @@ export function criarGestos(q) {
           if (cxo >= r.x && cxo <= r.x + r.w && cyo >= r.y && cyo <= r.y + r.h) levar.add(o.id);
         }
       }
-      gesto.current = somenteLeitura || ![...levar].some((i) => c.itens[i] && !c.itens[i].trava) ? null : { tipo: 'mover', ...base, ids: [...levar].filter((i) => !(c.itens[i] && c.itens[i].trava)) }; /* v0.6.59: travado não se arrasta */
+      gesto.current = somenteLeitura || ![...levar].some((i) => c.itens[i] && !c.itens[i].trava) ? (filho ? { tipo: 'filho', ...base, filho } : null) : { tipo: 'mover', ...base, ids: [...levar].filter((i) => !(c.itens[i] && c.itens[i].trava)), filho }; /* v0.6.59: travado não se arrasta */
       return;
     }
     if (setaEl) {
@@ -179,10 +186,11 @@ export function criarGestos(q) {
       }
     } else if (g.tipo === 'area') {
       if (g.moveu && a && a.tipo === 'area') {
-        const ids = itensNoRet(Q.listaItens(cd), normalizarRet(a.a, a.b));
+        const ids = comGrupos(c, itensNoRet(Q.listaItens(cd), normalizarRet(a.a, a.b))).filter((i) => cd.itens[i]); /* v0.6.181: um item de um grupo traz o grupo */
         setSel((s) => ({ itens: g.somar ? [...new Set([...s.itens, ...ids])] : ids, seta: null }));
       } else setSel({ itens: [], seta: null });
     } else if (g.tipo === 'pan' && !g.moveu) setSel({ itens: [], seta: null });
+    if (g.filho && !g.moveu) setSel({ itens: [g.filho], seta: null }); /* v0.6.181: o segundo clique no grupo escolhe só o item */
   };
 
   /* dois cliques só valem se os dois toques foram no quadro (um toque no "Fluxograma" do quadro vazio

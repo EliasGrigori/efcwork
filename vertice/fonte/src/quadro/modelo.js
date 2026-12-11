@@ -133,6 +133,10 @@ export function normalizarQuadro(c) {
   for (const it of Object.values(itens)) if ('fr' in it && (it.tipo !== 'postit' || !eti.some((e) => e.id === it.fr))) delete it.fr;
   /* v0.6.68 (R44): fluxo ligado ao Kanban; quem iniciou e quem concluiu (nome curto e data válida, senão sai) */
   if (c.fluxoKanban === true) r.fluxoKanban = true;
+  /* v0.6.181 (0.8.4c): grupo (grp) só com nome curto, em dois ou mais itens que não são fundo; recolhido (rec) só verdadeiro */
+  const nGrp = new Map();
+  for (const it of Object.values(itens)) { if ('grp' in it && (typeof it.grp !== 'string' || !/^[\w-]{1,24}$/.test(it.grp) || ehFundo(it))) delete it.grp; if (it.grp) nGrp.set(it.grp, (nGrp.get(it.grp) || 0) + 1); if ('rec' in it && it.rec !== true) delete it.rec; }
+  for (const it of Object.values(itens)) if (it.grp && nGrp.get(it.grp) < 2) delete it.grp;
   for (const it of Object.values(itens)) for (const k of ['ini', 'fim']) if (k in it) { const m = marcaValida(it[k]); if (m) it[k] = m; else delete it[k]; }
   for (const it of Object.values(itens)) if ('hist' in it) { const h = historicoValido(it.hist); if (h) it.hist = h; else delete it.hist; } /* v0.6.69 (R44 parte 2) */
   return r;
@@ -257,6 +261,7 @@ export function colar(c, clip, deslocamento = { x: 24, y: 24 }) {
   let seq = c.seq;
   let z = maiorZ(c);
   const ordem = [...clip.itens].sort((a, b) => a.z - b.z);
+  const gruposCopia = new Map();
   for (const orig of ordem) {
     const t = TIPOS_ITEM[orig.tipo];
     if (!t) continue;
@@ -264,6 +269,7 @@ export function colar(c, clip, deslocamento = { x: 24, y: 24 }) {
     mapa[orig.id] = id;
     const it = { ...structuredClone(orig), id, x: Math.round(orig.x + deslocamento.x), y: Math.round(orig.y + deslocamento.y), z: ehFundo(orig) ? orig.z : ++z };
     if (it.tipo === 'assinatura' && !rubricaValida(it.rub)) delete it.rub; /* o que vem da área de transferência não é confiável */
+    if (it.grp) { if (!gruposCopia.has(it.grp)) gruposCopia.set(it.grp, idCurto('g')); it.grp = gruposCopia.get(it.grp); } /* v0.6.181: a cópia de um grupo é um grupo novo */
     delete it.cod; delete it.ini; delete it.fim; delete it.hist; /* v0.6.68 (R44): a cópia não começou nem terminou; v0.6.69: nem leva o histórico */
     if (t.codigo) it.cod = codigo(++seq);
     if (t.kanban || noKanban(c, it)) {
