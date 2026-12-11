@@ -15,7 +15,7 @@
 /* ---- Foco ---- */
 .app.dc-foco > nav, .app.dc-foco .col > :not(.work), .app.dc-foco .work > :not(.wk-main) { display: none !important; }
 .app.dc-foco .dc-area { background: #262626; }
-.dc-foco-sair { position: fixed; top: 10px; right: 14px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-ctl, 8px); background: rgba(255,255,255,.12); color: #f2f2f2; border: 1px solid rgba(255,255,255,.18); font-size: 13px; opacity: .55; transition: opacity .15s; }
+.dc-foco-sair { position: fixed; top: 10px; right: 14px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-ctl, 8px); background: rgba(255,255,255,.12); color: #f2f2f2; border: 1px solid rgba(255,255,255,.18); font-size: 13px; opacity: .55; transition: opacity var(--duration-quick); }
 .dc-foco-sair:hover, .dc-foco-sair:focus-visible { opacity: 1; }
 .dc-foco-sair svg { width: 15px; height: 15px; }
 
@@ -293,7 +293,7 @@
 .dc-area[data-ia-espaco] .dc-texto .dc-p, .dc-area[data-ia-espaco] .dc-texto .dc-p * { line-height: 2 !important; }
 .dc-silaba { color: #7a7a7a; padding: 0 .08em; font-weight: 400; pointer-events: none; user-select: none; }
 .dc-area[data-ia-cor="inverter"] .dc-silaba { color: #a8a8a8 !important; }
-.dc-ia-foco { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 6; border-radius: 2px; box-shadow: 0 0 0 200vmax rgba(10, 14, 18, .62); transition: top .12s ease, height .12s ease; }
+.dc-ia-foco { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 6; border-radius: 2px; box-shadow: 0 0 0 200vmax rgba(10, 14, 18, .62); transition: top var(--duration-quick) ease, height var(--duration-quick) ease; }
 
 /* ---- v0.6.170: janela Recuperar Documentos Não Salvos (Camadas: cartões 10 px, lixeira no canto) ---- */
 .dc-jan-recuperar .janela-c { min-width: min(520px, 86vw); }
@@ -317,3 +317,4 @@
 .dc-fundo-area { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 10px; border-radius: var(--r-card, 10px); background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: inset 0 0 0 1px var(--border-light); }
 .dc-fundo-tela { display: block; max-width: 100%; height: auto; border-radius: 6px; box-shadow: var(--sh-1); touch-action: none; cursor: crosshair; }
 .dc-fundo-tela.manter { cursor: cell; }
+@media (prefers-reduced-motion: reduce) { .dc-foco-sair, .dc-ia-foco { transition: none; } }

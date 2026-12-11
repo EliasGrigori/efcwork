@@ -374,9 +374,9 @@ function criarTinta(ed0) {
       itens.forEach((x, i) => { const f = Math.max(0, Math.min(1, (t - ini[i]) / dur[i])); x.p.style.strokeDasharray = `${x.L} ${x.L}`; x.p.style.strokeDashoffset = String(x.L * (1 - f)); x.p.style.visibility = f > 0 ? 'visible' : 'hidden'; });
       for (const f of ouvintes) f();
     };
-    const passo = (agora) => { t = Math.min(total, t + (agora - ult)); ult = agora; pintar(); if (t >= total) { tocando = false; for (const f of ouvintes) f(); return; } raf = requestAnimationFrame(passo); };
+    const quadroTinta = (agora) => { t = Math.min(total, t + (agora - ult)); ult = agora; pintar(); if (t >= total) { tocando = false; for (const f of ouvintes) f(); return; } raf = requestAnimationFrame(quadroTinta); };
     const c = {
-      tocar() { if (t >= total) t = 0; tocando = true; ult = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(passo); pintar(); },
+      tocar() { if (t >= total) t = 0; tocando = true; ult = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(quadroTinta); pintar(); },
       pausar() { tocando = false; cancelAnimationFrame(raf); pintar(); },
       ir(fr) { t = Math.max(0, Math.min(1, fr)) * total; pintar(); },
       voltar() { const i = ini.findIndex((v, k) => t < v + dur[k] + 1); c.ir(Math.max(0, (ini[Math.max(0, (i < 0 ? itens.length : i) - 1)] || 0)) / total); },

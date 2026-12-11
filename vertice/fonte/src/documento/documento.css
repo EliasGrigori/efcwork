@@ -486,7 +486,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-ic-grade button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
 /* v0.6.138 (0.7.2e): a janela Colunas, como a do Word (Predefinidas, a tabela de larguras e a prévia) */
 .dc-jan .dc-colunas-prontas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.dc-jan .dc-pronta { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
+.dc-jan .dc-pronta { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease; }
 .dc-jan .dc-pronta:hover { border-color: var(--primary, #b8892e); }
 .dc-jan .dc-pronta.on { background: color-mix(in srgb, var(--primary, #b8892e) 18%, transparent); border-color: var(--primary, #b8892e); }
 .dc-jan .dc-pronta svg, .dc-jan .dc-col-previa svg { color: var(--text-muted); }
@@ -511,11 +511,11 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-cr-rotulo.flutua:has(.dc-cr-igual) > span:first-child { grid-column: 1 / -1; justify-content: center; }
 .dc-cr-rotulo span.dc-cr-igual { border-color: transparent; background: #e8f0fc; color: #1f4f9e; } /* etiqueta, não botão (como no Word) */
 /* v0.6.140 (0.7.4a): Controles de Conteúdo, como no Word: um contorno leve ao passar; no Modo de Design, as marcas com o título */
-.dc-texto .dc-ilha-i.dc-cc { background: transparent; border-radius: 2px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 150ms ease, background-color 150ms ease; }
+.dc-texto .dc-ilha-i.dc-cc { background: transparent; border-radius: 2px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow var(--duration-quick) ease, background-color var(--duration-quick) ease; }
 .dc-texto .dc-ilha-i.dc-cc:hover, .dc-texto .dc-ilha-i.dc-cc.ProseMirror-selectednode { box-shadow: inset 0 0 0 1px #7da2d6; background: #eef4fc; }
 .dc-texto .dc-ilha-i.dc-cc-plc { color: #808080; }
 .dc-texto .dc-ilha-i.dc-cc[data-tipo="caixa"] { padding: 0 1px; }
-.dc-texto .dc-cc-bloco { box-shadow: inset 0 0 0 1px transparent; border-radius: 2px; cursor: pointer; transition: box-shadow 150ms ease; }
+.dc-texto .dc-cc-bloco { box-shadow: inset 0 0 0 1px transparent; border-radius: 2px; cursor: pointer; transition: box-shadow var(--duration-quick) ease; }
 .dc-texto .dc-cc-bloco:hover, .dc-texto .dc-cc-bloco.ProseMirror-selectednode { box-shadow: inset 0 0 0 1px #7da2d6; }
 .dc-texto.dc-design .dc-ilha-i.dc-cc { box-shadow: inset 0 0 0 1px #7da2d6; background: #f3f7fd; }
 .dc-texto.dc-design .dc-ilha-i.dc-cc::before { content: attr(data-titulo); display: inline-block; font: 600 8pt/1.4 Arial, sans-serif; color: #fff; background: #4a78bd; border-radius: 2px 0 0 2px; padding: 0 3px; margin-right: 2px; text-indent: 0; }
@@ -562,7 +562,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-texto .dc-com.dc-com-feito { background: rgba(160, 160, 160, .16); border-bottom: 1px dotted #9a9a9a; }
 .dc-moldura.com-baloes { position: relative; }
 .dc-coms { position: absolute; top: 0; width: 272px; }
-.dc-bal { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 2px 8px -4px rgba(0, 0, 0, .12); font-size: 13px; line-height: 1.4; cursor: default; transition: top 150ms cubic-bezier(.2, .7, .2, 1), box-shadow 150ms ease, border-color 150ms ease; }
+.dc-bal { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 2px 8px -4px rgba(0, 0, 0, .12); font-size: 13px; line-height: 1.4; cursor: default; transition: top var(--duration-quick) cubic-bezier(.2, .7, .2, 1), box-shadow var(--duration-quick) ease, border-color var(--duration-quick) ease; }
 .dc-bal-liga { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1; }
 .dc-bal-liga path { fill: none; stroke: color-mix(in srgb, var(--primary) 70%, var(--border)); stroke-width: 1; stroke-dasharray: 3 3; }
 .dc-bal.on { border-color: color-mix(in srgb, var(--primary) 70%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent), var(--shadow); z-index: 2; }
@@ -572,7 +572,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-bal-nomes { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .dc-bal-nomes b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-bal-nomes time { color: var(--text-muted); font-size: 11.5px; }
-.dc-bal-acoes { display: flex; gap: 2px; opacity: 0; transition: opacity 150ms ease; }
+.dc-bal-acoes { display: flex; gap: 2px; opacity: 0; transition: opacity var(--duration-quick) ease; }
 .dc-bal:hover .dc-bal-acoes, .dc-bal.on .dc-bal-acoes, .dc-bal-acoes:focus-within { opacity: 1; }
 .dc-bal-acoes .btn.ic { width: 28px; height: 28px; min-height: 28px; padding: 0; justify-content: center; }
 .dc-bal-acoes .btn.ic svg { width: 16px; height: 16px; }
