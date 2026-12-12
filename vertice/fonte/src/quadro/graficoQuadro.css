@@ -31,3 +31,4 @@
 .app.cel .qg-previa { order: -1; }
 .app.cel .qg-tipos button, .app.cel .qg-origem button { min-height: 44px; }
 .app.cel .qg-lin input { min-height: 44px; flex: 1 1 0; width: auto; min-width: 62px; }
+.app.cel .qg-par { grid-template-columns: 1fr; }

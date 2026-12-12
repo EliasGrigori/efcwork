@@ -93,3 +93,11 @@ test('atualizar as ligadas: muda só o que mudou; a que sumiu fica com os últim
   const r3 = mudancasDosLigados([novo], new Map([['p1', null]]));
   assert.equal(r3.sumiram, 1); assert.equal(r3.mudancas['itens.g1'].lig.sumiu, true); assert.equal(r3.mudancas['itens.g1'].grade[3][1], 24);
 });
+
+test('defeito corrigido: pizza com uma fatia de 100% e as outras em zero aparece (era um desenho vazio)', () => {
+  const it = normalizarGraficoQ({ gr: { t: 'pizza' }, grade: [['', 'Post-its'], ['A fazer', 5], ['Fazendo', 0], ['Feito', 0]], w: 300, h: 220 });
+  const svg = svgDoGraficoQ(it);
+  assert.match(svg, /data-parte="ponto:0:0"[^>]*\/>|<path d="M[^"]*A[^"]*A[^"]*"[^>]*data-parte="ponto:0:0"/);
+  const d = /<path d="([^"]*)"[^>]*data-parte="ponto:0:0"/.exec(svg)[1];
+  assert.ok((d.match(/A/g) || []).length >= 2, 'o círculo inteiro tem dois arcos: ' + d);
+});

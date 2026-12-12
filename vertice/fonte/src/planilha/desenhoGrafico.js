@@ -382,7 +382,7 @@ function desenharRedondos(P, A, { C, add, fs, corTexto, mini }) {
         const ox = Math.cos(meio) * expl, oy = Math.sin(meio) * expl;
         const invisivel = pr.t === 'nenhum' && (!ln || ln.t === 'nenhum');
         if (!invisivel) {
-          const d = setor(cx + ox, cy + oy, r0, r1x, a, a + da, vals.length === 1 && da >= Math.PI * 2 - 1e-9);
+          const d = setor(cx + ox, cy + oy, r0, r1x, a, a + da, da >= Math.PI * 2 - 1e-9); /* v0.6.188: uma fatia com 100% (as outras em zero) sumia: o arco de volta inteira não se desenha */
           add(`<path d="${d}"${C.preench(pr, '#888')}${atrLinha(ln, null, 1) || ''}${C.efeito(pt.efeito || S.efeito)} data-parte="ponto:${serieIndice(P, S)}:${k}"/>`);
         }
         const R2 = rotuloDoPonto(S, k);
