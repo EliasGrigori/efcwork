@@ -59,13 +59,15 @@ export function usarGraficoQ(q) {
     } finally { atualizando.current = false; }
   }, [cx, aplicarQ, somenteLeitura]);
   useEffect(() => { atualizar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const atualizarRef = useRef(atualizar); atualizarRef.current = atualizar;
+  /* um canal só enquanto o quadro está aberto (criar um a cada desenho deixava o zoom lento no quadro grande) */
   useEffect(() => {
     const canal = canalDasAbas(cx.demo);
     if (!canal) return undefined;
-    const tratar = (ev) => { const m = ev.data || {}; if (m.t === 'salvou' && m.arq) atualizar([m.arq]); };
+    const tratar = (ev) => { const m = ev.data || {}; if (m.t === 'salvou' && m.arq && Object.values(cRef.current.itens).some((it) => it.tipo === 'grafico' && it.lig && it.lig.id === m.arq)) atualizarRef.current([m.arq]); };
     canal.addEventListener('message', tratar);
     return () => { canal.removeEventListener('message', tratar); canal.close(); };
-  }, [cx.demo, atualizar]);
+  }, [cx.demo]);
 
   /* ---------- v0.6.188: a aba Design do Gráfico (só com um gráfico escolhido) ---------- */
   useEffect(() => {
