@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
-import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraAvancada.js';
+import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraOpcoes.js'; /* v0.6.184: sem puxar o ProseMirror na abertura do app */
 import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';

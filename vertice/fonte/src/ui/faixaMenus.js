@@ -14,7 +14,7 @@ import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59;
 import { createElement, lazy, Suspense } from 'react';
 const CanetasFaixa = lazy(() => import('../documento/canetasFaixa.jsx')); /* v0.6.168 (0.8.0d): as canetas da aba Desenhar */
 import { MALA_FAIXA } from '../documento/malaEstado.js'; /* v0.6.162 (0.7.9) */
-import { LARGURAS, CORES_LEITURA, FOCOS } from '../documento/leituraAvancada.js'; /* v0.6.170 (0.8.1b) */
+import { LARGURAS, CORES_LEITURA, FOCOS } from '../documento/leituraOpcoes.js'; /* v0.6.184: sem puxar o ProseMirror */ /* v0.6.170 (0.8.1b) */
 import { rotulosJanelas } from '../nucleo/janelas.js';
 import { GaleriaSimbolos } from '../documento/galeriaSimbolos.jsx'; /* v0.6.132 */
 import { GaleriaEquacoes, GaleriaSimbolosEq, galeriaDe } from '../documento/galeriaEquacao.jsx'; /* v0.6.165 (0.8.0a) */

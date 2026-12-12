@@ -15,3 +15,17 @@
   .ext-par { grid-template-columns: minmax(0, 1fr); }
   .ext-folha iframe { height: calc(100dvh - 220px); }
 }
+/* v0.6.184 (0.8.5c): validade */
+.externos .c-validade { width: 190px; }
+.ext-validade .ext-par { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ext-nao-vence { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.ext-validade input[type=date] { min-height: 36px; border-radius: var(--r-ctl); }
+.app.cel .externos .c-validade { width: 120px; white-space: normal; }
+.ext-avisos { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--sh-1); display: grid; gap: 6px; }
+.ext-avisos-cab { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.ext-avisos-cab svg { width: 18px; height: 18px; color: var(--warn); }
+.ext-avisos-cab .btn { margin-left: auto; }
+.ext-avisos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ext-avisos li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; }
+.ext-avisos li b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app.cel .ext-avisos li { flex-wrap: wrap; gap: 4px 10px; }

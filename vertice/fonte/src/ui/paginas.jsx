@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icone, dataHora, usarEsc } from './comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
 import { dadosDoArquivo } from './gaveta.jsx';
+import { AvisoValidade } from '../pastas/AvisoValidade.jsx';
 import { usarTabela } from './colunas.jsx';
 import { filtrarPorColunas, temFiltroDeColuna, temAlgoParaLimpar, mudarTabela, limparColunasSoltas } from './tabelaColunas.js';
 
@@ -214,6 +215,7 @@ export function Inicio({ fichas, cx, demo, lendo }) {
         <button type="button" className="btn" data-abrir-excel data-dica="Abrir do Excel|Traz uma cópia de um arquivo .xlsx ou .xlsm como planilha nova. O original não muda." onClick={() => cx.executar('arquivo.abrir')}><Icone n="excel" />Abrir arquivo do Excel</button>
         {cx.instalar && <button type="button" className="btn instalar" onClick={cx.instalar}><Icone n="instalar" />Instalar</button>}
       </CabPagina>
+      <AvisoValidade fichas={fichas} />{/* v0.6.184: documentos externos a vencer e vencidos */}
       <CartoesInicio cx={cx} />
       <ListaFiltrada chave="inicio" titulo="Recentes" sub unidade={['arquivo', 'arquivos']} todos={lista} tipos={['planilha', 'docx', 'postits']} cx={cx} lendo={lendo}
         vazio="Comece criando uma planilha. Tudo fica salvo neste aparelho." />

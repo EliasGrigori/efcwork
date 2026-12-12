@@ -27,7 +27,7 @@ import { Topo } from './ui/faixa.jsx';
 import { DicasComandos } from './ui/dica.jsx';
 import { Menu, BarraCelular } from './ui/menu.jsx';
 import { Paleta, Opcoes, Painel } from './ui/janelas.jsx';
-import { Inicio, ListaDoTipo, Lixeira, EmBreve, EditorEmBreve } from './ui/paginas.jsx';
+import { Inicio, ListaDoTipo, Lixeira, EditorEmBreve } from './ui/paginas.jsx'; /* v0.6.184: EmBreve saiu (Pastas pronta) */
 import { Quadro } from './quadro/Quadro.jsx';
 import { Planilha } from './planilha/Planilha.jsx';
 import { normalizarPlanilha } from './planilha/modelo.js';

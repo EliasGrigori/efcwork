@@ -14,6 +14,7 @@ import { Situacao, dadosDoArquivo } from './gaveta.jsx';
 import { situacaoNuvem } from './internos.jsx';
 import { SUBABAS } from '../ponte/ponte.js';
 import { pastaVisivel, podeSalvarNaPasta } from '../nucleo/loginCwork.js'; import { loginDoCwork } from '../nucleo/quem.js'; /* v0.6.99: pastas() */
+import { situacaoValidade, conferirValidade, validadeDaFicha, mudancasSubstituido, anteriores, dataBr } from '../pastas/validade.js'; /* v0.6.184 (0.8.5c) */
 import './externos.css';
 
 /* "Abrir" um PDF (de qualquer lista do Vértice) vem para cá: App manda para #/externos e pede para ver */
@@ -21,13 +22,15 @@ const PEDIDO = { id: null };
 export function verPdfDepois(id) { PEDIDO.id = id; try { dispatchEvent(new CustomEvent('vt-ver-pdf', { detail: id })); } catch { /* sem janela (node) */ } }
 
 const paginasTx = (n) => (n ? n + (n === 1 ? ' página' : ' páginas') : '');
+/* v0.6.184: a coluna Validade (selo 60/30/7 dias; vencido em vermelho), ordenada pelos dias que faltam */
+const COL_VALIDADE = { id: 'validade', rot: 'Validade', cls: 'c-validade', tipo: 'num', v: (x) => { const s = situacaoValidade(x); return s.dias === null ? 1e6 : s.dias; }, txt: (x) => situacaoValidade(x).texto };
 const colunasExternos = (nuvem) => [
-  { id: 'codigo', rot: 'Código', cls: 'c-codigo', v: (x) => x.codigo || '' }, COL_NOME, COL_QUANDO,
+  { id: 'codigo', rot: 'Código', cls: 'c-codigo', v: (x) => x.codigo || '' }, COL_NOME, COL_VALIDADE, COL_QUANDO,
   { id: 'nuvem', rot: 'Nuvem', cls: 'c-nuvem', v: (x) => situacaoNuvem(nuvem, x) }, COL_ACOES,
 ];
 
 export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
-  const todos = useMemo(() => ativos(fichas).filter((f) => f.tipo === 'pdf'), [fichas]);
+  const todos = useMemo(() => ativos(fichas).filter((f) => f.tipo === 'pdf' && !f.substituido), [fichas]); /* v0.6.184: o substituído fica guardado, fora da lista (ver na gaveta do vigente) */
   const [f] = useFiltro('externos');
   const colunas = colunasExternos(nuvem);
   const st = usarTabela('externos');
@@ -41,7 +44,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
   const sub = escolhida && abas.includes(escolhida) ? escolhida : abas.find(qt) || abas[0];
   const lista = lista0.filter((x) => pastaDe(x) === sub);
   const pode = cx.pode('arquivo.criar') && (!nuvem || !nuvem.ligada || nuvem.pode);
-  const [importar, setImportar] = useState(null); /* { pasta } */
+  const [importar, setImportar] = useState(null); /* { pasta } ou v0.6.184: { renovar: ficha } | { dados: ficha } */
   const [ver, setVer] = useState(null); /* id */
   useEffect(() => {
     if (PEDIDO.id) { setVer(PEDIDO.id); PEDIDO.id = null; }
@@ -66,10 +69,15 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
       </div>
       <TabelaArquivos nome="externos" rotulo={'Documentos externos: ' + sub} colunas={colunas} itens={lista} base={base.filter((x) => pastaDe(x) === sub)} unidade={['PDF', 'PDFs']} lendo={lendo} reinicia={sub + '|' + f.q + '|' + f.ordem}
         vazio={vistos.length ? `Nenhum PDF em ${sub}.` : 'Os PDFs que vêm de fora (certificados, laudos, normas, POPs em PDF) ficam aqui, separados pelas 5 pastas. Use "Importar PDF" (ou a foto de um papel).'}
-        detalhe={(x) => dadosDoArquivo(x, cx, { situacoes: [{ tom: x.nuvem && x.nuvem.versao ? 'ok' : '', texto: situacaoNuvem(nuvem, x) }], acoes: [
+        detalhe={(x) => { const d = dadosDoArquivo(x, cx, { situacoes: [situacaoValidade(x), { tom: x.nuvem && x.nuvem.versao ? 'ok' : '', texto: situacaoNuvem(nuvem, x) }], acoes: [
           { id: 'ver', rotulo: 'Ver o PDF', ic: 'pdf', tipo: 'ouro', fazer: () => setVer(x.id) },
+          ...(pode ? [{ id: 'renovar', rotulo: 'Renovar', ic: 'atualizar', fazer: () => setImportar({ renovar: x }) }, { id: 'validade', rotulo: 'Validade e dados', ic: 'data', fazer: () => setImportar({ dados: x }) }] : []),
           { id: 'subaba', rotulo: 'Pasta e código', ic: 'renomear', fazer: () => editar(x) },
-        ] })}
+        ] });
+          const v = x.validade || {}, ant = anteriores(fichas, x);
+          if (ant.length) d.acoes = [...d.acoes, { id: 'anterior', rotulo: 'Ver a versão anterior', ic: 'historico', fazer: () => setVer(ant[0].id) }];
+          return { ...d, linhas: [...d.linhas, ['Validade', v.naoVence ? 'Não vence' : v.ate ? dataBr(v.ate) : 'Não informada'], ...(v.emissor ? [['Emissor', v.emissor]] : []), ...(v.numero ? [['Número', v.numero]] : []),
+            ...ant.map((a) => ['Substituído em ' + dataHora(a.substituido.em), a.nome + (a.validade && a.validade.ate ? ' (valia até ' + dataBr(a.validade.ate) + ')' : '')])] }; }}
         linha={(x, extra) => (
           <Tr className={'arq' + (extra.naGaveta ? ' na-gaveta' : '')} key={x.id} data-id={x.id}>
             <td className="c-codigo">{x.codigo || ''}</td>
@@ -79,6 +87,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
                 <span className="txt"><b>{x.nome}</b><span className="so-cel">{x.codigo || ''}</span></span>
               </button>
             </td>
+            <td className="c-validade">{(() => { const sv = situacaoValidade(x); return <Situacao tom={sv.tom} data-ext-validade={x.id} data-estado={sv.estado}>{sv.texto}</Situacao>; })()}</td>
             <td className="c-quando">{dataHora(x.alteradoEm)}</td>
             <td className="c-nuvem"><Situacao tom={x.nuvem && x.nuvem.versao ? 'ok' : ''} data-int-nuvem={x.id}>{situacaoNuvem(nuvem, x)}</Situacao></td>
             <td className="c-acoes"><span className="acoes">
@@ -87,49 +96,71 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
             </span></td>
           </Tr>
         )} />
-      {importar && <JanelaImportarPdf pasta={importar.pasta} cx={cx} aoFechar={() => setImportar(null)} />}
-      {ver && <VerPdf id={ver} cx={cx} pode={pode} aoFechar={() => setVer(null)} />}
+      {importar && <JanelaImportarPdf pasta={importar.pasta} renovar={importar.renovar} dados={importar.dados} cx={cx} aoFechar={() => setImportar(null)} />}
+      {ver && <VerPdf id={ver} cx={cx} pode={pode} aoFechar={() => setVer(null)} renovar={(f) => { setVer(null); setImportar({ renovar: f }); }} />}
     </div>
   );
 }
 
-/** Importar um PDF (ou a foto de um papel, que vira PDF) para uma das 5 pastas. */
-export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar }) {
-  const [arq, setArq] = useState(null), [nome, setNome] = useState(trocar ? trocar.nome : ''), [onde, setOnde] = useState(pasta || SUBABAS[1]);
+/** Importar um PDF (ou a foto de um papel, que vira PDF) para uma das 5 pastas.
+    v0.6.184: com validade (ou "Não vence"), emissor e número; renovar = arquivo novo e validade nova (o anterior vira Substituído);
+    dados = só mudar a validade, o emissor e o número de um PDF que já está aqui. */
+export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar, renovar, dados }) {
+  const base = renovar || dados || trocar || null, vb = (base && base.validade) || {};
+  const [arq, setArq] = useState(null), [nome, setNome] = useState(base ? base.nome : ''), [onde, setOnde] = useState(pasta || SUBABAS[1]);
+  const [ate, setAte] = useState(dados ? vb.ate || '' : ''), [naoVence, setNaoVence] = useState(dados ? !!vb.naoVence : !!(renovar && vb.naoVence));
+  const [emissor, setEmissor] = useState(vb.emissor || ''), [numero, setNumero] = useState(dados ? vb.numero || '' : '');
   const [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
-  const escolher = (fl) => { setErro(''); if (!fl) return; if (!tipoDoArquivo(fl)) { setErro('Escolha um PDF ou a foto de um papel (JPG ou PNG).'); return; } setArq(fl); if (!trocar && !nome) setNome(nomeSemExtensao(fl.name)); };
-  const ok = arq && (trocar || (nome.trim() && onde)) && !indo;
+  const escolher = (fl) => { setErro(''); if (!fl) return; if (!tipoDoArquivo(fl)) { setErro('Escolha um PDF ou a foto de um papel (JPG ou PNG).'); return; } setArq(fl); if (!base && !nome) setNome(nomeSemExtensao(fl.name)); };
+  const comValidade = !trocar;
+  const erroV = comValidade ? conferirValidade({ ate, naoVence }) : '';
+  const ok = (dados || arq) && (trocar || dados || renovar || (nome.trim() && onde)) && !erroV && !indo;
   const fazer = async () => {
     setIndo(true); setErro('');
     try {
-      const conteudo = await conteudoDoArquivo(arq);
-      if (trocar) {
-        const r = await cx.banco.abrir(trocar.id);
-        if (!r) throw new Error('Esse PDF não está mais neste aparelho.');
-        const a = carimbar({ ficha: { ...r.ficha, rev: (r.ficha.rev || 0) + 1 }, conteudo }, cx.eu());
-        await cx.banco.salvar(a, 'trocou o PDF');
-        cx.avisar(`"${a.ficha.nome}" agora está na versão nova.`, { ic: 'check' });
+      const validade = validadeDaFicha({ ate, naoVence, emissor, numero });
+      if (dados) {
+        await cx.banco.mudarFicha(dados.id, { validade, alteradoEm: new Date().toISOString(), alteradoPor: (cx.eu() || {}).nome || 'neste aparelho' }, 'mudou a validade');
+        cx.avisar(`Validade de "${dados.nome}" guardada.`, { ic: 'check' });
       } else {
-        const a = criarArquivo({ tipo: 'pdf', nome: nome.trim(), autor: cx.eu() });
-        a.ficha.pastaNome = onde; a.conteudo = conteudo;
-        await cx.banco.criar(a);
-        cx.avisar(`"${a.ficha.nome}" entrou em ${onde}.`, { ic: 'check' });
+        const conteudo = await conteudoDoArquivo(arq);
+        if (trocar) {
+          const r = await cx.banco.abrir(trocar.id);
+          if (!r) throw new Error('Esse PDF não está mais neste aparelho.');
+          const a = carimbar({ ficha: { ...r.ficha, rev: (r.ficha.rev || 0) + 1 }, conteudo }, cx.eu());
+          await cx.banco.salvar(a, 'trocou o PDF');
+          cx.avisar(`"${a.ficha.nome}" agora está na versão nova.`, { ic: 'check' });
+        } else if (renovar) {
+          const a = criarArquivo({ tipo: 'pdf', nome: renovar.nome, autor: cx.eu() });
+          Object.assign(a.ficha, { pastaNome: renovar.pastaNome, ...(renovar.codigo ? { codigo: renovar.codigo } : {}), validade, renovaDe: renovar.id }); a.conteudo = conteudo;
+          await cx.banco.criar(a); /* o novo antes: se der erro, nada muda no anterior */
+          await cx.banco.mudarFicha(renovar.id, mudancasSubstituido(a.ficha.id, cx.eu()), 'substituído');
+          cx.avisar(`"${a.ficha.nome}" renovado. A versão anterior ficou guardada como Substituída.`, { ic: 'check', longo: true });
+        } else {
+          const a = criarArquivo({ tipo: 'pdf', nome: nome.trim(), autor: cx.eu() });
+          a.ficha.pastaNome = onde; a.ficha.validade = validade; a.conteudo = conteudo;
+          await cx.banco.criar(a);
+          cx.avisar(`"${a.ficha.nome}" entrou em ${onde}.`, { ic: 'check' });
+        }
       }
       await cx.recarregar();
       aoFechar(true);
     } catch (e) { setErro(String((e && e.message) || e)); setIndo(false); }
   };
+  const titulo = dados ? 'Validade e dados' : renovar ? 'Renovar documento' : trocar ? 'Trocar pela versão nova' : 'Importar PDF';
   return (
-    <Janela titulo={trocar ? 'Trocar pela versão nova' : 'Importar PDF'} icone="importar" subtitulo={trocar ? trocar.nome : 'PDF ou a foto de um papel'} aoFechar={aoFechar} classe="ext-janela"
+    <Janela titulo={titulo} icone={dados ? 'data' : renovar ? 'atualizar' : 'importar'} subtitulo={base ? base.nome : 'PDF ou a foto de um papel'} aoFechar={aoFechar} classe="ext-janela"
       rodape={<>
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn sm primary" data-ext-ok disabled={!ok} onClick={fazer}>{indo ? 'Guardando…' : trocar ? 'Trocar' : 'Importar'}</button>
+        <button type="button" className="btn sm primary" data-ext-ok disabled={!ok} onClick={fazer}>{indo ? 'Guardando…' : dados ? 'Salvar' : renovar ? 'Renovar' : trocar ? 'Trocar' : 'Importar'}</button>
       </>}>
       <div className="janela-c int-campos">
-        <label className="campo"><span>Arquivo</span>
-          <input type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" data-ext-arq onChange={(ev) => escolher(ev.target.files && ev.target.files[0])} />
-        </label>
-        {!trocar && (
+        {!dados && (
+          <label className="campo"><span>{renovar ? 'Arquivo novo' : 'Arquivo'}</span>
+            <input type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" data-ext-arq onChange={(ev) => escolher(ev.target.files && ev.target.files[0])} />
+          </label>
+        )}
+        {!base && (
           <div className="ext-par">
             <label className="campo"><span>Nome</span><input value={nome} maxLength={120} data-ext-nome onChange={(ev) => setNome(ev.target.value)} /></label>
             <label className="campo"><span>Pasta</span>
@@ -137,14 +168,30 @@ export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar }) {
             </label>
           </div>
         )}
-        {erro ? <small className="ext-erro" role="alert">{erro}</small> : <small className="op-dica">A foto de um papel vira um PDF de uma página. O PDF sobe para a nuvem e o Cwork mostra em Documentos › Impressos.</small>}
+        {comValidade && (
+          <section className="rg-cartao ext-validade" data-ext-cartao-validade><span className="rg-cab">{renovar ? 'Validade nova' : 'Validade'}</span>
+            <div className="ext-par">
+              <label className="campo"><span>Vale até</span><input type="date" min="2000-01-01" max="2100-12-31" value={naoVence ? '' : ate} disabled={naoVence} data-ext-ate onChange={(ev) => setAte(ev.target.value)} /></label>
+              <label className="ext-nao-vence"><input type="checkbox" checked={naoVence} data-ext-nao-vence onChange={(ev) => setNaoVence(ev.target.checked)} />Não vence</label>
+            </div>
+            <div className="ext-par">
+              <label className="campo"><span>Emissor (opcional)</span><input value={emissor} maxLength={80} placeholder="Ex.: laboratório de calibração" data-ext-emissor onChange={(ev) => setEmissor(ev.target.value)} /></label>
+              <label className="campo"><span>Número (opcional)</span><input value={numero} maxLength={40} placeholder="Ex.: CERT-0457" data-ext-numero onChange={(ev) => setNumero(ev.target.value)} /></label>
+            </div>
+            <small className="op-dica">Avisos aos 60, 30 e 7 dias antes de vencer, na lista e no Início.</small>
+          </section>
+        )}
+        {erro ? <small className="ext-erro" role="alert">{erro}</small>
+          : erroV && (ate || dados) ? <small className="ext-erro" data-ext-erro-validade>{erroV}</small>
+          : renovar ? <small className="op-dica">O documento de agora não é apagado: fica guardado como Substituído, na gaveta do novo.</small>
+          : !dados && <small className="op-dica">A foto de um papel vira um PDF de uma página. O PDF sobe para a nuvem e o Cwork mostra em Documentos › Impressos.</small>}
       </div>
     </Janela>
   );
 }
 
 /** Ver o PDF: folha na tela, imprimir, baixar e (quem salva) trocar pela versão nova. */
-export function VerPdf({ id, cx, pode, aoFechar }) {
+export function VerPdf({ id, cx, pode, aoFechar, renovar }) {
   const [rec, setRec] = useState(null), [url, setUrl] = useState(''), [erro, setErro] = useState(''), [trocar, setTrocar] = useState(false), [vez, setVez] = useState(0);
   const quadro = useRef(null);
   /* celular e tablet: o navegador não mostra PDF dentro do quadro e imprime em branco (revisor); abre o PDF no visualizador do aparelho */
@@ -167,6 +214,7 @@ export function VerPdf({ id, cx, pode, aoFechar }) {
     <>
       <Janela titulo={nome} icone="pdf" subtitulo={c ? [rec.ficha.pastaNome, paginasTx(c.paginas), c.origem === 'foto' ? 'veio de uma foto' : ''].filter(Boolean).join(' · ') : ''} aoFechar={aoFechar} classe={'ext-ver' + (c && c.orient === 'paisagem' ? ' deitado' : '')}
         rodape={<>
+          {pode && rec && renovar && !rec.ficha.substituido && <button type="button" className="btn sm" data-ext-renovar onClick={() => renovar(rec.ficha)}><Icone n="atualizar" />Renovar</button>}{/* v0.6.184 */}
           {pode && rec && <button type="button" className="btn sm" data-ext-trocar onClick={() => setTrocar(true)}>Trocar pela versão nova</button>}
           <button type="button" className="iconbtn" aria-label="Baixar o PDF" title="Baixar o PDF" data-ext-baixar disabled={!url} onClick={baixar}><Icone n="baixar" /></button>
           <button type="button" className="iconbtn" aria-label="Imprimir" title="Imprimir" data-ext-imprimir disabled={!url} onClick={imprimir}><Icone n="imprimir" /></button>
