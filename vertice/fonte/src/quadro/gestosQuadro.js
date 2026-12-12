@@ -57,7 +57,7 @@ export function criarGestos(q) {
       const id = itemEl.dataset.item;
       const it = c.itens[id];
       const campos = { fonte: modo.estilo.fonte, alinh: modo.estilo.alinh };
-      if (modo.estilo.cor && it.tipo !== 'texto' && it.tipo !== 'imagem') campos.cor = modo.estilo.cor;
+      if (modo.estilo.cor && it.tipo !== 'texto' && it.tipo !== 'imagem' && it.tipo !== 'grafico') campos.cor = modo.estilo.cor;
       aplicarQ(Q.mudancasCampo(c, [id], campos), 'Pincel de formatação', 'formatou');
       setModo(null);
       setSel({ itens: [id], seta: null });

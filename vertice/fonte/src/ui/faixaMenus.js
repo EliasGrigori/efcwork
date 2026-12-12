@@ -5,6 +5,7 @@ import { FONTES, TAMANHOS_LETRA } from '../planilha/fontes.js';
 import { FORMATOS } from '../planilha/formato.js';
 import { GAVETAS, itensDaGaveta, CONTAS_AUTOSOMA, OUTROS_GRAFICOS } from '../planilha/biblioteca.js';
 import { NOME_TIPO } from '../planilha/graficos.js';
+import { PALETAS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
 import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
@@ -170,6 +171,19 @@ export const MENUS_FAIXA = {
     itens: [['nao', 'Nenhuma'], ['dir', 'Direita'], ['cima', 'Superior'], ['esq', 'Esquerda'], ['baixo', 'Inferior']].map(([k, n]) => ({ id: 'graficoDoc.legenda|' + k, nome: n })) },
   rotulosGrafDoc: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
     itens: [{ id: 'graficoDoc.rotulos|nao', nome: 'Nenhum' }, { id: 'graficoDoc.rotulos|sim', nome: 'Mostrar' }] },
+  /* v0.6.186 a v0.6.188 (0.8.6): Gráfico no Quadro (Inserir › Gráfico e a aba Design do Gráfico) */
+  inserirGrafQ: { nome: 'Gráfico', ic: 'grafico', dica: 'Gráfico|Colunas, barras, linha, pizza e os da qualidade (Pareto, Carta de controle, Histograma, Velocímetro). Os dados ficam numa tabelinha, vêm de uma planilha ou são contados dos post-its.',
+    itens: [['colunas', 'Colunas'], ['barras', 'Barras'], ['linha', 'Linha'], ['area', 'Área'], ['pizza', 'Pizza'], ['rosca', 'Rosca'], ['dispersao', 'Dispersão (X Y)'], ['combinado', 'Colunas + Linha'], ['pareto', 'Pareto'], ['controle', 'Carta de controle'], ['histograma', 'Histograma'], ['velocimetro', 'Velocímetro']].map(([k, n]) => ({ id: 'inserir.grafico|' + k, nome: n })) },
+  tipoGrafQ: { nome: 'Alterar Tipo de Gráfico', curto: 'Alterar Tipo', ic: 'n:alterarTipoGraf', dica: 'Alterar Tipo|Os 8 do Word e os da qualidade, com os mesmos dados.',
+    itens: [['colunas', 'Colunas'], ['barras', 'Barras'], ['linha', 'Linha'], ['area', 'Área'], ['pizza', 'Pizza'], ['rosca', 'Rosca'], ['dispersao', 'Dispersão (X Y)'], ['combinado', 'Colunas + Linha'], ['pareto', 'Pareto'], ['controle', 'Carta de controle'], ['histograma', 'Histograma'], ['velocimetro', 'Velocímetro']].map(([k, n]) => ({ id: 'grafQ.tipo|' + k, nome: n })) },
+  tituloGrafQ: { nome: 'Título do Gráfico', curto: 'Título', ic: 'n:tituloGraf', dica: 'Título do Gráfico|Mostra ou esconde o título em cima do gráfico (o texto muda em Editar Dados).',
+    itens: [{ id: 'grafQ.titulo|nenhum', nome: 'Nenhum' }, { id: 'grafQ.titulo|acima', nome: 'Acima do Gráfico' }] },
+  legendaGrafQ: { nome: 'Legenda', ic: 'n:legendaGraf', dica: 'Legenda|Onde fica a lista das séries com as cores.',
+    itens: [['nao', 'Nenhuma'], ['dir', 'Direita'], ['cima', 'Superior'], ['esq', 'Esquerda'], ['baixo', 'Inferior']].map(([k, n]) => ({ id: 'grafQ.legenda|' + k, nome: n })) },
+  rotulosGrafQ: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
+    itens: [{ id: 'grafQ.rotulos|nao', nome: 'Nenhum' }, { id: 'grafQ.rotulos|sim', nome: 'Mostrar' }] },
+  coresGrafQ: { nome: 'Cores do Gráfico', curto: 'Cores', ic: 'grafico', dica: 'Cores do Gráfico|Paletas prontas (a Semáforo e a Cinza com destaque são boas para metas).',
+    itens: PALETAS.map(([k, n]) => ({ id: 'grafQ.cores|' + k, nome: n })) },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */
   /* v0.6.160 (0.7.8b): Localizar (Localizar, Localização Avançada, Ir para), os níveis da Estrutura de Tópicos */
   iniciarMalaDoc: { nome: 'Iniciar Mala Direta', curto: 'Iniciar', ic: 'n:iniciarMala', dica: 'Iniciar Mala Direta|Cartas, diretório ou de volta a documento normal.',

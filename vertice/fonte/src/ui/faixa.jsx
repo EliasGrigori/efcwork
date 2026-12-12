@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
 import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js';
-import { ABA_LEITURA_DOC, ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_EQUACAO_DOC, ABA_DESIGN_SMARTART_DOC, ABA_DESENHAR_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
+import { ABA_LEITURA_DOC, ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESIGN_GRAFICO_Q, ABA_EQUACAO_DOC, ABA_DESIGN_SMARTART_DOC, ABA_DESENHAR_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
 import { validarNome } from '../nucleo/modelo.js';
@@ -150,7 +150,7 @@ const FAIXAS = {
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Quadro', itens: [['g', 'inserir.postit'], ['g', 'inserir.seta'], ['g', 'inserir.proximo'], ['g', 'inserir.irmao'], ['g', 'inserir.texto'], ['g', 'inserir.pagina'], ['g', 'inserir.legenda']] }, /* v0.6.71: + Irmão */
       { nome: 'Fluxograma', itens: [['g', 'inserir.forma'], ['col', ['inserir.processo', 'inserir.decisao', 'inserir.inicio']], ['col', ['inserir.dados']], ['g', 'inserir.modelo']] },
-      { nome: 'Objetos', itens: [['g', 'inserir.imagem'], ['g', 'inserir.assinatura'], ['g', 'inserir.link'], ['g', 'inserir.grafico']] }] },
+      { nome: 'Objetos', itens: [['g', 'inserir.imagem'], ['g', 'inserir.assinatura'], ['g', 'inserir.link'], ['gm', 'inserirGrafQ']] }] }, /* v0.6.186: Gráfico com a lista dos tipos */
     /* v0.6.55: Layout da Página no Quadro, igual à da Planilha (proposta 2 aprovada em 25/11) */
     { id: 'layout', nome: 'Layout da Página', grupos: [
       { nome: 'Configurar página', itens: [['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImpQ'], ['g', 'exibir.quebras']] },
@@ -198,7 +198,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 /** Abas da faixa do módulo, só com o que vale nele. ctx.grafico: há um gráfico selecionado; ctx.painel: a aba é um Painel. */
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
-  const base = [...(mod === 'docx' && ctx.topicosDoc ? [ABA_TOPICOS_DOC] : []), ...(FAIXAS[mod] || []).flatMap((x, i) => (i === 0 && mod === 'docx' && ctx.leituraDoc ? [x, ABA_LEITURA_DOC] : [x])) /* v0.6.178 (Grok 170.4): a Leitura Avançada logo depois do Arquivo, como no Word */, ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : []), ...(mod === 'docx' && ctx.equacaoDoc ? [ABA_EQUACAO_DOC] : []), ...(mod === 'docx' && ctx.smartArtDoc ? [ABA_DESIGN_SMARTART_DOC] : [])]; /* v0.6.165: Equação */ /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
+  const base = [...(mod === 'docx' && ctx.topicosDoc ? [ABA_TOPICOS_DOC] : []), ...(FAIXAS[mod] || []).flatMap((x, i) => (i === 0 && mod === 'docx' && ctx.leituraDoc ? [x, ABA_LEITURA_DOC] : [x])) /* v0.6.178 (Grok 170.4): a Leitura Avançada logo depois do Arquivo, como no Word */, ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : []), ...(mod === 'postits' && ctx.graficoQ ? [ABA_DESIGN_GRAFICO_Q] : []), ...(mod === 'docx' && ctx.equacaoDoc ? [ABA_EQUACAO_DOC] : []), ...(mod === 'docx' && ctx.smartArtDoc ? [ABA_DESIGN_SMARTART_DOC] : [])]; /* v0.6.165: Equação */ /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
   return base.map((aba) => ({
     ...aba,
     grupos: aba.grupos.map((g) => ({

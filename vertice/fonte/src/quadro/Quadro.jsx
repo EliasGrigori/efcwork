@@ -2,6 +2,7 @@
    Quadro livre (post-its, formas de fluxograma, texto, imagem, raias, páginas, legenda) com setas presas,
    visão Kanban dos mesmos post-its, exportar PNG/PDF paisagem e imprimir.
    Toda mudança vira um diff: entra no desfazer/refazer e grava só o que mudou. */
+import { usarGraficoQ } from './graficoQuadroUi.jsx'; /* v0.6.186 a v0.6.188 (0.8.6): gráfico no quadro */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ler, gravar } from '../nucleo/armazem.js';
 import { Icone, Janela, andarSuave, rodaDeMouse, deltaEmPx } from '../ui/comum.jsx';
@@ -218,6 +219,8 @@ export function Quadro({ arquivo, cx }) {
     return r.item;
   }, [c, vista, aplicarQ]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const graf = usarGraficoQ({ c, cx, aplicarQ, inserir, umItem, somenteLeitura }); /* v0.6.186: Inserir › Gráfico, dois cliques, Design do Gráfico, ligadas à Planilha */
+
   const excluir = useCallback(() => {
     if (!selValida.itens.length && !selValida.seta) { avisoSelecione(); return; }
     const soltos = selValida.itens.filter((i) => !(c.itens[i] && c.itens[i].trava)); if (selValida.itens.length && !soltos.length && !selValida.seta) { cx.avisar(AVISO_TRAVADO, { ic: 'cadeado' }); return; } const mud = Q.mudancasExcluir(c, soltos, selValida.seta ? [selValida.seta] : []);
@@ -403,7 +406,7 @@ export function Quadro({ arquivo, cx }) {
   };
 
   /* ---------- comandos do catálogo ---------- */
-  const trata = (id) => { const ao = trataOrganizar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, setSel, somenteLeitura }); if (ao !== undefined) return ao; /* v0.6.181 */ const aq = trataArrumar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar }); if (aq !== undefined) return aq; /* v0.6.59: alinhar, distribuir, travar (arrumar.js) */ const eq = trataEstiloQuadro(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, perguntar: cx.perguntar }); if (eq !== undefined) return eq; /* v0.6.57: Letra e Textura (estiloQuadro.js) */ const lq = trataLayoutQuadro(id, { c, selecionados: selValida.itens, aplicarQ, abrirJanela: () => { setVista('quadro'); setJanela('imprimir'); }, trocarQp, avisar: cx.avisar }); if (lq !== undefined) return lq; /* v0.6.55: Layout da Página (layoutQuadro.jsx) */
+  const trata = (id) => { if ((id.startsWith('inserir.grafico') || id.startsWith('grafQ.')) && !somenteLeitura) return graf.trata(id); /* v0.6.186 */ const ao = trataOrganizar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, setSel, somenteLeitura }); if (ao !== undefined) return ao; /* v0.6.181 */ const aq = trataArrumar(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar }); if (aq !== undefined) return aq; /* v0.6.59: alinhar, distribuir, travar (arrumar.js) */ const eq = trataEstiloQuadro(id, { c, selecionados: selValida.itens, aplicarQ, avisar: cx.avisar, perguntar: cx.perguntar }); if (eq !== undefined) return eq; /* v0.6.57: Letra e Textura (estiloQuadro.js) */ const lq = trataLayoutQuadro(id, { c, selecionados: selValida.itens, aplicarQ, abrirJanela: () => { setVista('quadro'); setJanela('imprimir'); }, trocarQp, avisar: cx.avisar }); if (lq !== undefined) return lq; /* v0.6.55: Layout da Página (layoutQuadro.jsx) */
     switch (id) {
       case 'inserir.postit': inserir('postit'); return true;
       case 'inserir.processo': inserir('processo'); return true;
@@ -530,6 +533,7 @@ export function Quadro({ arquivo, cx }) {
     if (somenteLeitura && cx.travado && cx.chamarFaixa) cx.chamarFaixa();
     if (somenteLeitura) return;
     if (it.tipo === 'assinatura') { setSel({ itens: [it.id], seta: null }); setAsn({ id: it.id, inicial: { nome: it.texto, rub: it.rub } }); return; }
+    if (it.tipo === 'grafico') { setSel({ itens: [it.id], seta: null }); graf.abrir(it); return; } /* v0.6.186 */
     if (!COM_TEXTO(it)) return;
     setSel({ itens: [it.id], seta: null });
     setEditando({ id: it.id, valor: it.texto || '' });
@@ -568,7 +572,7 @@ export function Quadro({ arquivo, cx }) {
   /* v0.6.179 (0.8.4a): a lista de itens só é montada de novo quando algo dela muda (rolar e zoom não refazem os mil post-its) */
   const alvoLigar = arrasto && arrasto.tipo === 'ligar' ? arrasto.alvo : null, editId = editando && editando.id && !editando.seta ? editando.id : null;
   const itensJsx = useMemo(() => ordenados.map((it, i) => (
-              <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (alvoLigar === it.id)} codigos={qp.codigos} escondeTexto={editId === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : marcarEstavel} aoComentario={abrirCom} aoSairComentario={sairCom} />
+              <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (alvoLigar === it.id)} codigos={qp.codigos} escondeTexto={editId === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : marcarEstavel} aoComentario={abrirCom} aoSairComentario={sairCom} gq={graf.gq(it)} />
             )), [ordenados, selValida.itens, alvoLigar, qp.codigos, editId, cv, hoje, c, somenteLeitura]); // eslint-disable-line react-hooks/exhaustive-deps
   const editItem = editando && editando.id ? cv.itens[editando.id] : null;
   /* nas formas, o texto de quem escreve fica no meio da caixa (como na forma desenhada) */
@@ -658,7 +662,7 @@ export function Quadro({ arquivo, cx }) {
           {faixaCores && (
             <CoresCelular cor={(itensSel.find(COM_COR) || {}).cor}
               aoCor={(id) => mudarCampo({ cor: id }, 'Cor', selValida.itens.filter((i) => COM_COR(c.itens[i])))}
-              aoEditar={itensSel.length === 1 && (COM_TEXTO(itensSel[0]) || itensSel[0].tipo === 'assinatura') ? () => comecarEdicao(itensSel[0]) : null} />
+              aoEditar={itensSel.length === 1 && (COM_TEXTO(itensSel[0]) || itensSel[0].tipo === 'assinatura' || itensSel[0].tipo === 'grafico') ? () => comecarEdicao(itensSel[0]) : null} />
           )}
 
           {cx.cel && editando && !somenteLeitura && (
@@ -710,6 +714,7 @@ export function Quadro({ arquivo, cx }) {
         for (const id of selValida.itens) { const it = c.itens[id]; if (COM_TEXTO(it)) mud['itens.' + id] = { ...it, fonte: { ...(it.fonte || {}), cor: hex === '#1f2328' ? undefined : hex } }; }
         aplicarQ(mud, 'Cor da fonte', 'formatou');
       }} aoFechar={() => setJanela(null)} />}
+      {graf.janela}{/* v0.6.186 */}
       {asn && <JanelaAssinatura inicial={asn.inicial} titulo={asn.id ? 'Editar assinatura' : 'Nova assinatura'} confirmar={asn.id ? 'Salvar' : 'Inserir'} aoConfirmar={confirmarAssinatura} aoFechar={() => setAsn(null)} />}
       {janela === 'modelos' && <JanelaModelos aoEscolher={usarModelo} aoFechar={() => setJanela(null)} />}
       {janela === 'formas' && <JanelaFormas aoEscolher={(t) => inserir(t, t === 'inicio' ? { texto: 'Início' } : {})} aoFechar={() => setJanela(null)} />}

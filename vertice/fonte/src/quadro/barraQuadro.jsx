@@ -35,6 +35,7 @@ export function barraDaSelecao(q) {
         const it = its[0];
         if (COM_TEXTO(it)) botoes.push({ id: 'editar', ic: 'renomear', titulo: 'Escrever (Enter)', fazer: () => comecarEdicao(it) }); if (it.tipo === 'postit' && !somenteLeitura) botoes.push({ id: 'titulo', ic: 'titulo', titulo: tituloDe(it) ? 'Mudar o título' : 'Título', on: !!tituloDe(it), fazer: () => setJanela('titulo') });
         if (it.tipo === 'assinatura') botoes.push({ id: 'editar', ic: 'assinatura', titulo: 'Nome e rubrica (Enter)', fazer: () => comecarEdicao(it) });
+        if (it.tipo === 'grafico' && !somenteLeitura) botoes.push({ id: 'editar', ic: 'grafico', titulo: 'Editar gráfico (Enter)', fazer: () => comecarEdicao(it) }); /* v0.6.186 */
         if (LIGAVEL(it)) {
           botoes.push({ id: 'proximo', ic: 'conector', titulo: 'Próximo passo já ligado (Tab; Shift+Tab embaixo)', fazer: () => proximo(it.id) }); if (setaDoPai(c, it.id)) botoes.push({ id: 'irmao', ic: 'irmao', titulo: 'Cartão irmão (Shift+Enter)', fazer: () => fazerIrmao({ c, id: it.id, aplicarQ, setSel, setEditando, mostrarItem, avisar: cx.avisar }) }); /* v0.6.71 (Q1) */
           botoes.push({ id: 'ligar', ic: 'seta', titulo: 'Ligar com seta: toque depois no destino', fazer: () => setModo({ tipo: 'seta', de: it.id }) });

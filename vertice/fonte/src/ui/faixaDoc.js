@@ -173,3 +173,12 @@ export const ABA_DESIGN_GRAFICO_DOC = {
     { nome: 'Tamanho', itens: [['pilha', [[['num', 'alturaImgDoc']], [['num', 'larguraImgDoc']]]]] },
   ],
 };
+
+/** v0.6.188 (0.8.6c): aba Design do Gráfico no Quadro (só com um gráfico escolhido), como a do Documento */
+export const ABA_DESIGN_GRAFICO_Q = {
+  id: 'designGraficoQ', nome: 'Design do Gráfico', contextual: true, grupos: [
+    { nome: 'Dados', itens: [['g', 'grafQ.dados'], ['col', ['grafQ.atualizar', 'grafQ.desligar']]] },
+    { nome: 'Tipo', itens: [['gm', 'tipoGrafQ']] },
+    { nome: 'Layouts de Gráfico', itens: [['col', [['menu', 'tituloGrafQ'], ['menu', 'legendaGrafQ'], ['menu', 'rotulosGrafQ']]]] },
+    { nome: 'Estilos', itens: [['gm', 'coresGrafQ']] }],
+};

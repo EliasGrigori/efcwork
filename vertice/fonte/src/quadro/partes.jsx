@@ -1,4 +1,5 @@
 /* EFCdocs — peças da tela do quadro: item, setas, barra da seleção, minimapa, temporizador, ferramentas, assistente e janelas pequenas. */
+import { svgDoGraficoQ, descricaoQ } from './graficoQuadro.js'; /* v0.6.186 */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icone, Janela } from '../ui/comum.jsx';
@@ -90,9 +91,9 @@ export { RodapeTarefa };
    ele mesmo muda (as funções vêm estáveis do Quadro.jsx) */
 const mesmaTarefa = (a, b) => a === b || (!!a && !!b && Object.keys(a).every((k) => a[k] === b[k]) && Object.keys(b).length === Object.keys(a).length);
 const mesmoItem = (a, b) => a.it === b.it && a.zi === b.zi && a.sel === b.sel && a.codigos === b.codigos && a.escondeTexto === b.escondeTexto
-  && a.caixa === b.caixa && a.feito === b.feito && !a.aoMarcar === !b.aoMarcar && mesmaTarefa(a.tarefa, b.tarefa);
+  && a.caixa === b.caixa && a.feito === b.feito && !a.aoMarcar === !b.aoMarcar && mesmaTarefa(a.tarefa, b.tarefa) && a.gq === b.gq; /* v0.6.188: gq = a tabelinha contada dos post-its (texto) */
 export const ItemView = memo(ItemViewBase, mesmoItem);
-function ItemViewBase({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito, aoMarcar, aoComentario, aoSairComentario }) {
+function ItemViewBase({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito, aoMarcar, aoComentario, aoSairComentario, gq }) {
   const forma = FORMAS.includes(it.tipo);
   const style = { left: it.x, top: it.y, width: it.w, height: it.h, zIndex: zi };
   if (it.tipo === 'postit') style.backgroundColor = COR[it.cor] || COR.amarelo; /* v0.6.60 (D-85): só a cor; com o atalho "background", trocar a cor apagava a imagem da textura */
@@ -107,11 +108,12 @@ function ItemViewBase({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito
       {it.trava && <span className="qi-trava" title="Travado" aria-label="Travado" data-trava={it.id}><Icone n="cadeado" /></span>}
       {it.tipo === 'imagem' && (it.src ? <img src={it.src} alt={it.texto || 'Imagem'} draggable="false" /> : <span className="qi-semimg"><Icone n="imagem" /></span>)}
       {it.tipo === 'assinatura' && <AssinaturaView nome={it.texto} rub={it.rub} w={it.w} h={it.h} />}
+      {it.tipo === 'grafico' && <GraficoView it={it} gq={gq} />}{/* v0.6.186 (0.8.6a) */}
       {it.tipo === 'raia' && <div className="qi-raia-h"><span>{escondeTexto ? '' : it.texto}</span></div>}
       {it.tipo === 'pagina' && <div className="qi-pg-h"><span>{escondeTexto ? '' : it.texto}</span></div>}
       {it.tipo === 'legenda' && <LegendaView it={it} />}
       {tit && <span className="qi-tit" title={tit}>{tit}</span>}
-      {!['imagem', 'raia', 'pagina', 'legenda', 'assinatura'].includes(it.tipo) && <div className="qi-t" style={estiloTexto(it)}>{escondeTexto ? '' : <span className="qi-clamp" style={{ WebkitLineClamp: linhasQueCabem(it, !!tarefa, !!caixa, !!(codigos && it.cod)) }}>{it.texto}</span>}</div>}
+      {!['imagem', 'raia', 'pagina', 'legenda', 'assinatura', 'grafico'].includes(it.tipo) && <div className="qi-t" style={estiloTexto(it)}>{escondeTexto ? '' : <span className="qi-clamp" style={{ WebkitLineClamp: linhasQueCabem(it, !!tarefa, !!caixa, !!(codigos && it.cod)) }}>{it.texto}</span>}</div>}
       {tarefa && <RodapeTarefa t={tarefa} />}
       {caixa && (
         <button type="button" className="qi-caixa" role="checkbox" aria-checked={!!feito} disabled={!aoMarcar}
@@ -508,4 +510,18 @@ export function PainelLegenda({ it, c, bloqueado, aoMudar }) {
 
 export function PortalPainel({ alvo, children }) {
   return alvo ? createPortal(children, alvo) : null;
+}
+
+/** v0.6.186 a v0.6.188 (0.8.6): o gráfico no quadro (o mesmo desenho da Planilha), com a marca de onde vêm os dados */
+function GraficoView({ it, gq }) {
+  const grade = gq ? JSON.parse(gq) : it.grade;
+  const svg = svgDoGraficoQ(it, { grade });
+  const lig = it.origem === 'planilha' && it.lig;
+  return (
+    <>
+      <div className="qi-graf" role="img" aria-label={it.texto || descricaoQ({ ...it, grade })} dangerouslySetInnerHTML={{ __html: svg }} />
+      {lig && <span className={'qi-graf-lig' + (lig.sumiu ? ' sumiu' : '')} data-graf-lig={lig.sumiu ? 'sumiu' : 'ok'} title={lig.sumiu ? 'A planilha "' + lig.nome + '" não está mais aqui: o gráfico ficou com os últimos dados.' : 'Dados da planilha "' + lig.nome + '" (' + (lig.aba ? lig.aba + '!' : '') + lig.faixa + ')'}><Icone n={lig.sumiu ? 'aviso' : 'planilha'} /></span>}
+      {it.origem === 'postits' && <span className="qi-graf-lig" data-graf-lig="postits" title="Contado dos post-its deste quadro"><Icone n="postits" /></span>}
+    </>
+  );
 }

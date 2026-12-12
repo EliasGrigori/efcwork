@@ -1,6 +1,7 @@
 /* EFCdocs — desenha o quadro num canvas (para PNG, PDF e impressão).
    Usa a mesma geometria da tela, então setas e formas saem no mesmo lugar. */
 
+import { urlDoGraficoQ } from './graficoQuadro.js'; import { gradeAgora } from './graficoPostits.js'; /* v0.6.186 */
 import { COR, TIPOS_ITEM, porZ, listaSetas } from './modelo.js';
 import { medidas, encaixarRubrica } from '../nucleo/assinatura.js';
 import { pontosSeta, contornoForma, limites, meioDoCaminho, sentidoDeLeitura, pontoNaLinha, comprimento } from './geometria.js';
@@ -284,6 +285,14 @@ function desenharItem(ctx, it, opcoes) {
     return;
   }
   if (it.tipo === 'assinatura') { desenharAssinatura(ctx, it, opcoes); ctx.restore(); return; }
+  if (it.tipo === 'grafico') { /* v0.6.186: o gráfico entra como o mesmo desenho da tela (SVG carregado em carregarImagens) */
+    const img = opcoes.imagens && opcoes.imagens.get('graf:' + it.id);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(it.x, it.y, it.w, it.h);
+    if (img) ctx.drawImage(img, it.x, it.y, it.w, it.h);
+    ctx.strokeStyle = '#d0d5dd'; ctx.strokeRect(it.x + 0.5, it.y + 0.5, it.w - 1, it.h - 1);
+    ctx.restore();
+    return;
+  }
   if (it.tipo === 'imagem') {
     const img = opcoes.imagens && opcoes.imagens.get(it.id);
     if (img) ctx.drawImage(img, it.x, it.y, it.w, it.h);
@@ -459,6 +468,13 @@ export async function carregarImagens(c) {
     img.onload = () => { mapa.set(chave, img); ok(); };
     img.onerror = () => ok();
     img.src = it.tipo === 'assinatura' ? it.rub : it.src;
+  })));
+  /* v0.6.186: os gráficos (SVG desenhado na hora, com os dados de agora; o dos post-its contado agora) */
+  await Promise.all(Object.values(c.itens).filter((it) => it.tipo === 'grafico').map((it) => new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => { mapa.set('graf:' + it.id, img); ok(); };
+    img.onerror = () => ok();
+    img.src = urlDoGraficoQ(it, { grade: gradeAgora(c, it), w: it.w, h: it.h });
   })));
   return mapa;
 }

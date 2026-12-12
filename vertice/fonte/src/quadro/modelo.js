@@ -17,6 +17,7 @@ import { fundoValido, ehFundoPadrao } from './fundo.js';
 import { fonteValida } from './fontesQ.js'; /* v0.6.57 */
 import { texturaValida } from './texturas.js';
 import { etiquetasValidas } from './etiquetas.js'; /* v0.6.66 (N1) */
+import { normalizarGraficoQ } from './graficoQuadro.js'; /* v0.6.186 (0.8.6a): gráfico no quadro */
 
 export const CORES = [
   /* v0.6.50: cores mais claras e limpas (aprovadas nas propostas de 25/11); a cor é guardada pelo nome, então os quadros já feitos também mudam */
@@ -44,6 +45,8 @@ export const TIPOS_ITEM = {
   imagem: { nome: 'Imagem', w: 240, h: 180, cor: null },
   /* v0.4.5: linha de assinatura. texto = nome completo (embaixo da linha); rub = rubrica em PNG (fica só no arquivo) */
   assinatura: { nome: 'Assinatura', w: ASN.W, h: ASN.H, cor: null },
+  /* v0.6.186 (0.8.6a, F159): gráfico (gr = tipo, título e opções; grade = a tabelinha; origem, lig e conta: graficoQuadro.js) */
+  grafico: { nome: 'Gráfico', w: 420, h: 280, cor: null },
 };
 export const FORMAS = ['processo', 'decisao', 'inicio', 'dados'];
 /** Fundo do quadro: não se liga com seta, não entra na seleção em área e carrega o que está dentro quando se arrasta. */
@@ -104,6 +107,7 @@ export function normalizarQuadro(c) {
     const t = TIPOS_ITEM[it.tipo];
     itens[it.id] = { ...it, x: num(it.x, 0), y: num(it.y, 0), w: num(it.w, t.w), h: num(it.h, t.h), z: num(it.z, 0), texto: String(it.texto ?? '') };
     /* v0.6.57: letra e textura só da lista conhecida (o nome vai para o CSS e para o endereço da letra) */
+    if (itens[it.id].fonte && typeof itens[it.id].fonte !== 'object') delete itens[it.id].fonte; /* v0.6.186: letra que não é objeto (arquivo estragado) quebrava a abertura */
     if (itens[it.id].fonte && 'fam' in itens[it.id].fonte && !fonteValida(itens[it.id].fonte.fam)) { itens[it.id].fonte = { ...itens[it.id].fonte }; delete itens[it.id].fonte.fam; }
     if ('tex' in itens[it.id] && (it.tipo !== 'postit' || !texturaValida(it.tex))) delete itens[it.id].tex;
     if (it.tipo === 'assinatura') {
@@ -113,6 +117,7 @@ export function normalizarQuadro(c) {
       a.w = Math.max(ASN.W_MIN, a.w); a.h = Math.max(ASN.H_MIN, a.h);
       if (!rubricaValida(a.rub)) delete a.rub;
     }
+    if (it.tipo === 'grafico') { const gq = itens[it.id]; delete gq.fonte; delete gq.tex; normalizarGraficoQ(gq); gq.w = Math.max(160, gq.w); gq.h = Math.max(110, gq.h); } /* v0.6.186 */
   }
   const setas = {};
   for (const s of lista(c.setas)) {
@@ -269,6 +274,7 @@ export function colar(c, clip, deslocamento = { x: 24, y: 24 }) {
     mapa[orig.id] = id;
     const it = { ...structuredClone(orig), id, x: Math.round(orig.x + deslocamento.x), y: Math.round(orig.y + deslocamento.y), z: ehFundo(orig) ? orig.z : ++z };
     if (it.tipo === 'assinatura' && !rubricaValida(it.rub)) delete it.rub; /* o que vem da área de transferência não é confiável */
+    if (it.tipo === 'grafico') normalizarGraficoQ(it); /* v0.6.186: idem */
     if (it.grp) { if (!gruposCopia.has(it.grp)) gruposCopia.set(it.grp, idCurto('g')); it.grp = gruposCopia.get(it.grp); } /* v0.6.181: a cópia de um grupo é um grupo novo */
     delete it.cod; delete it.ini; delete it.fim; delete it.hist; /* v0.6.68 (R44): a cópia não começou nem terminou; v0.6.69: nem leva o histórico */
     if (t.codigo) it.cod = codigo(++seq);
@@ -418,6 +424,7 @@ export function adicionarColuna(c, nome) {
 export function tamanhoMinimo(it) {
   if (!it) return { w: 40, h: 30 };
   if (it.tipo === 'assinatura') return { w: ASN.W_MIN, h: ASN.H_MIN };
+  if (it.tipo === 'grafico') return { w: 160, h: 110 }; /* v0.6.186 */
   return TIPOS_ITEM[it.tipo] && TIPOS_ITEM[it.tipo].codigo ? { w: 96, h: 60 } : { w: 40, h: 30 };
 }
 

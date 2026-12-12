@@ -358,7 +358,7 @@ export const COMANDOS = [
   C('painel.mudar', 'Mudar a peça', 'renomear', { sin: ['editar peça', 'mudar número', 'mudar texto'], mods: ['planilha'], ed: true }),
   C('painel.excluir', 'Excluir a peça', 'lixeira', { sin: ['apagar peça', 'tirar do painel'], mods: ['planilha'], ed: true }),
   C('painel.pdf', 'PDF do painel', 'pdf', { sin: ['imprimir painel', 'baixar painel', 'pdf de uma página'], mods: ['planilha'] }),
-  C('inserir.grafico', 'Gráfico', 'grafico', { sin: ['inserir gráfico', 'novo gráfico', 'velocímetro', 'chart', 'colunas', 'pizza', 'barras', 'linhas', 'dashboard', 'colocar gráfico no documento'], chega: porModulo(V6, V6136, V7) }), /* v0.6.136: no Documento também */
+  C('inserir.grafico', 'Gráfico', 'grafico', { sin: ['inserir gráfico', 'novo gráfico', 'velocímetro', 'chart', 'colunas', 'pizza', 'barras', 'linhas', 'dashboard', 'colocar gráfico no documento'], chega: porModulo(V6, V6136, 'v0.6.186') }), /* v0.6.136: no Documento também; v0.6.186: no Quadro */
   C('inserir.link', 'Link', 'link', { sin: ['hiperlink', 'endereço', 'ir para aba'], chega: porModulo(V61, V607, null), acao: 'quadro.editar' }),
   C('inserir.tirarLink', 'Tirar o link', 'lixeira', { sin: ['remover link', 'remover hiperlink', 'apagar link', 'desfazer link'], mods: ['planilha'], ed: true }),
   C('inserir.formas', 'Forma', 'forma', { sin: ['formas', 'seta', 'retângulo', 'caixa de texto', 'painel', 'desenho', 'shape', 'círculo', 'balão'], chega: V61, mods: ['planilha'] }),

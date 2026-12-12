@@ -14,4 +14,13 @@ export const COMANDOS_084 = [
   C('organizar.expandir', 'Abrir ramo', 'n:expandirRamo', { chega: V6181, sin: ['mostrar ramo', 'abrir ramo', 'expandir mapa'] }),
   /* v0.6.183 (0.8.5b): Nova revisão de um registro lançado (cópia para editar; o lançado vira Obsoleto quando a revisão é lançada) */
   C('arquivo.novaRevisao', 'Nova revisão', 'revisao', { chega: 'v0.6.183', acao: 'arquivo.criar', mods: ['planilha', 'docx', 'postits'], sin: ['revisar registro', 'revisão do lançamento', 'mudar registro lançado', 'rev'] }),
+  /* v0.6.186 a v0.6.188 (0.8.6, F159): Gráfico no Quadro e a aba Design do Gráfico (só com um gráfico escolhido) */
+  C('grafQ.dados', 'Editar Dados', 'n:editarDados', { chega: 'v0.6.186', sin: ['dados do gráfico', 'mudar os números do gráfico', 'editar gráfico do quadro'] }),
+  C('grafQ.tipo', 'Alterar Tipo de Gráfico', 'n:alterarTipoGraf', { chega: 'v0.6.188', sin: ['tipo do gráfico', 'trocar o gráfico', 'pareto', 'carta de controle', 'histograma'] }),
+  C('grafQ.titulo', 'Título do Gráfico', 'n:tituloGraf', { chega: 'v0.6.188', sin: ['título do gráfico'] }),
+  C('grafQ.legenda', 'Legenda', 'n:legendaGraf', { chega: 'v0.6.188', sin: ['legenda do gráfico'] }),
+  C('grafQ.rotulos', 'Rótulos de Dados', 'n:rotulosGraf', { chega: 'v0.6.188', sin: ['valores no gráfico', 'números nas barras'] }),
+  C('grafQ.cores', 'Cores do Gráfico', 'grafico', { chega: 'v0.6.188', sin: ['paleta do gráfico', 'cores das barras', 'estilo do gráfico'] }),
+  C('grafQ.atualizar', 'Atualizar da Planilha', 'atualizar', { chega: 'v0.6.187', sin: ['atualizar gráfico', 'dados da planilha', 'recarregar gráfico'] }),
+  C('grafQ.desligar', 'Usar Dados Próprios', 'n:editarDados', { chega: 'v0.6.187', sin: ['desligar da planilha', 'parar de atualizar', 'congelar dados do gráfico'] }),
 ];

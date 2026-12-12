@@ -1,0 +1,33 @@
+/* Vértice Docs v0.6.186 a v0.6.188 · Gráfico no Quadro (item e janela, estilo Camadas) */
+.qi.qi-grafico { background: #fff; border: 1px solid #d0d5dd; border-radius: 6px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); overflow: hidden; }
+.qi.qi-grafico.sel { border-color: var(--primary, #b8892e); }
+.qi-graf, .qi-graf svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.qi-graf-lig { position: absolute; right: 4px; top: 4px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(255, 255, 255, .92); border: 1px solid #d0d5dd; color: #5b6b76; }
+.qi-graf-lig svg { width: 14px; height: 14px; }
+.qi-graf-lig.sumiu { color: #b42318; border-color: #f2b8b5; background: #fef3f2; }
+.rg-jan.qg-jan { width: min(940px, calc(100vw - 24px)); }
+.qg-corpo > * + * { margin-top: 10px; }
+.qg-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.qg-tipos button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.qg-tipos button.on { border-color: var(--primary, #b8892e); background: color-mix(in srgb, var(--primary, #b8892e) 16%, var(--surface)); font-weight: 600; }
+.qg-duas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.qg-dados, .qg-previa { display: grid; gap: 8px; align-content: start; }
+.qg-origem { justify-self: start; }
+.qg-grade { overflow: auto; max-height: 300px; border: 1px solid var(--border); border-radius: 8px; }
+.qg-lin { display: flex; }
+.qg-lin input { width: 92px; min-width: 92px; height: 30px; padding: 0 6px; border: 0; border-right: 1px solid var(--border-light, var(--border)); border-bottom: 1px solid var(--border-light, var(--border)); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; box-sizing: border-box; border-radius: 0; }
+.qg-lin input.cab { background: color-mix(in srgb, var(--text) 5%, var(--surface)); font-weight: 600; }
+.qg-lin input:first-child { position: sticky; left: 0; z-index: 1; box-shadow: 2px 0 0 var(--border); }
+.qg-lin:first-child { position: sticky; top: 0; z-index: 2; }
+.qg-lin input:focus { outline: 2px solid var(--primary, #b8892e); outline-offset: -2px; }
+.qg-mais { display: flex; flex-wrap: wrap; gap: 6px; }
+.qg-plan { display: grid; gap: 8px; }
+.qg-par { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: end; }
+.qg-svg { background: #fff; border-radius: 8px; border: 1px solid var(--border-light, var(--border)); overflow: hidden; aspect-ratio: 330 / 210; }
+.qg-svg svg { display: block; width: 100%; height: 100%; }
+.qg-marcar { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.qg-plan select, .qg-previa select, .qg-previa input, .qg-plan input { min-height: 34px; border-radius: var(--r-ctl, 8px); }
+.app.cel .qg-duas { grid-template-columns: 1fr; }
+.app.cel .qg-previa { order: -1; }
+.app.cel .qg-tipos button, .app.cel .qg-origem button { min-height: 44px; }
+.app.cel .qg-lin input { min-height: 44px; flex: 1 1 0; width: auto; min-width: 62px; }
