@@ -42,12 +42,12 @@ F040;Documento;arquivo;Imprimir;funciona;v0.6.106: mesmas folhas da tela;manter;
 F041;Quadro;arquivo;Imprimir;funciona;;manter;catálogo de comandos
 F042;Planilha;arquivo;Versões e revisões;funciona;;manter;catálogo de comandos
 F043;Documento;arquivo;Versões e revisões;funciona;v0.6.110: abre a linha do tempo do desfazer, como na Planilha (versões salvas: v0.7.5);manter;catálogo de comandos
-F044;Planilha;arquivo;Lançar na pasta;ainda não feito;previsto: v0.8.0;;catálogo de comandos
-F045;Documento;arquivo;Lançar na pasta;ainda não feito;previsto: v0.8.0;;catálogo de comandos
-F046;Quadro;arquivo;Lançar na pasta;ainda não feito;previsto: v0.8.0;;catálogo de comandos
-F047;Planilha;arquivo;Cancelar com motivo;ainda não feito;previsto: v0.8.0;;catálogo de comandos
-F048;Documento;arquivo;Cancelar com motivo;ainda não feito;previsto: v0.8.0;;catálogo de comandos
-F049;Quadro;arquivo;Cancelar com motivo;ainda não feito;previsto: v0.8.0;;catálogo de comandos
+F044;Planilha;arquivo;Lançar na pasta;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F045;Documento;arquivo;Lançar na pasta;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F046;Quadro;arquivo;Lançar na pasta;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F047;Planilha;arquivo;Cancelar com motivo;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F048;Documento;arquivo;Cancelar com motivo;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F049;Quadro;arquivo;Cancelar com motivo;funciona;entregue para aprovação (não publicada);entregue v0.6.183 (0.8.5b);catálogo de comandos
 F050;Planilha;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
 F051;Documento;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
 F052;Quadro;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
@@ -673,3 +673,9 @@ F671;Planilha;Limites fechados;"A aba abre onde estava no Excel (célula do cant
 F672;Documento;Correções do Grok;"Numerais Hindi na ordem certa e nos campos, rodapé e Sumário; grade com título grande; Reflexo e Interno; Leitura Avançada depois do Arquivo, numa coluna só, cabendo em qualquer zoom e no celular; Foco de Linha no fim; Efeito Artístico com fundo removido; figura sem fundo no tamanho original; acumulador com imagem; Desfazer da colagem; janela Remover Plano de Fundo no celular; aviso de protegido";funciona;;v0.6.178;Grok 169 a 171
 F673;Quadro;Quadro grande;"Mil post-its: rolar, zoom e arrastar sem redesenhar todos; Kanban com mais de mil cartões sem travar ao soltar";funciona;L-119;v0.6.179 (0.8.4a);Revisão do Quadro 2026-12-11
 F674;Quadro;Raia no PDF;"Com uma Página no quadro, a raia fora dela sai na folha Fora das páginas (antes sumia)";funciona;;v0.6.180 (0.8.4b);Revisão do Quadro 2026-12-11
+F675;Arquivos;Pastas;"Tela Pastas: 5 iniciais (Treinamentos TRE, Avaliação de Eficácia AVE, Documentos Internos DOC, Formulários FOR, Fluxogramas FLU); Principal e Estrela criam e renomeiam (nome e sigla); arquivar e reabrir; excluir só vazia, com motivo guardado (aba Excluídas); gaveta com histórico";funciona;"dentro do Cwork valem as pastas e permissões do pastas() do Cwork; a lista mora no aparelho até a nuvem (v0.9.0)";entregue v0.6.182 (0.8.5a);decisão do Elias 25/10 e 11/12
+F676;Arquivos;Pastas;"Nova revisão de registro lançado: cópia para editar (Rev. 01...); o lançado continua igual até a revisão ser lançada e aí vira Obsoleto; o número continua o mesmo";funciona;;entregue v0.6.183 (0.8.5b);decisão do Elias 11/12
+F677;Arquivos;Pastas;"Número do lançamento SIGLA-ANO-NNNN em sequência por pasta e ano; registro nunca vai para a lixeira; Arquivados por pasta (arquivados, cancelados e obsoletos); coluna Ano e mês com filtro (subpastas por ano e mês); documento interno lança uma cópia";funciona;"sequência deste aparelho até a nuvem (v0.9.0)";entregue v0.6.183 (0.8.5b);plano das Pastas (25/10)
+F678;Documentos externos;Validade;"Validade (ou Não vence), emissor e número; selo na lista: verde, amarelo aos 60, 30 e 7 dias, vencido em vermelho; aviso no Início (vencido sempre; a vencer volta a cada estágio); Validade e dados para os PDFs antigos";funciona;"e-mail de aviso só com a nuvem (v0.9.0)";entregue v0.6.184 (0.8.5c);decisão do Elias 25/10 e 11/12
+F679;Documentos externos;Validade;"Renovar: arquivo e validade novos; o anterior vira Substituído, sai da lista e fica guardado (gaveta do novo, Ver a versão anterior); nunca se apaga sozinho";funciona;"o Cwork ainda mostra o substituído em Impressos (ver aviso ao Cwork)";entregue v0.6.184 (0.8.5c);decisão do Elias 25/10
+F680;App;Abertura;"O editor do Documento (ProseMirror) volta a baixar só ao abrir um Documento (desde a v0.6.170 baixava na abertura do app)";funciona;"defeito achado na regressão e corrigido";entregue v0.6.184 (0.8.5c);testar-documento
