@@ -8,3 +8,7 @@
   - Lançamentos (registros) não sobem para a nuvem nesta etapa (não têm `pastaNome`); a nuvem dos registros fica para a v0.9.0.
   - Documento externo renovado: o Vértice cria um PDF novo (outro id, mesma pasta, campo `renovaDe`) e marca o anterior com `substituido: { em, por, novo }`. Os dois continuam na nuvem. **O Cwork, em Impressos, vai mostrar os dois** até ele aprender a esconder o que tem `substituido`. Isso é uma sugestão para a conversa do Cwork, só com o aprovado do Elias.
   - A ficha do PDF ganhou o campo `validade: { ate, naoVence, emissor, numero }` (sobe junto, como os outros campos da ficha).
+
+## Acréscimo de 12/12/2026 · v0.6.185
+- **Nada do Cwork mudou, nem o contrato da caixa de troca (efd-ponte).** O Vértice passou a lembrar, no próprio aparelho (`efcdocs:pedidos-avisados`), os pedidos de impressão que já avisou ou abriu, para o aviso "O Cwork pediu para imprimir" não voltar a cada abertura. O pedido continua na caixa como antes (o de várias folhas fica até os 30 dias).
+- **V184-SUG aprovada pelo Elias (12/12):** sugestão para a conversa do Cwork esconder (ou marcar "Substituído") em Impressos o PDF que tem o campo `substituido`. Só fazer com o aprovado do Elias na conversa do Cwork.
