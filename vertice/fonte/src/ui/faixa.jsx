@@ -91,7 +91,7 @@ const FAIXAS = {
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
       { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [
-      { nome: 'Revisão de texto', itens: [['g', 'revisao.ortografia']] },
+      { nome: 'Revisão de texto', itens: [['g', 'revisao.ortografia', 'Ortografia']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática) */
       { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo comentário'], ['g', 'revisao.comentarios', 'Mostrar comentários']] },
       { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger planilha']] },
       { nome: 'Alterações', itens: [['g', 'arquivo.versoes', 'Versões e revisões']] }] },
