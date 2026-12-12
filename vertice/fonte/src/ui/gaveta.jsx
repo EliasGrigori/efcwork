@@ -134,7 +134,7 @@ export function GavetaLista({ id, dados, ids, abrir, fechar }) {
           <Historico id={id} etapas={dados.etapas} />
         </div>
       </div>
-      <div className="gv-pe">
+      <div className={'gv-pe' + (dados.acoes.length > 3 ? ' muitas' : '')}>{/* v0.6.184: mais de 3 ações quebram em duas colunas */}
         {dados.acoes.map((a) => (
           <button key={a.rotulo} type="button" className={'btn' + (a.tipo === 'ouro' ? ' primary' : a.tipo === 'apagar' ? ' apagar' : '')} disabled={!!a.bloq} title={a.bloq || undefined} data-gv-acao={a.id} onClick={a.fazer}>
             <Icone n={a.ic} />{a.rotulo}

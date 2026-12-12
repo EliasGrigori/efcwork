@@ -5,7 +5,7 @@ export const ABA_ARQUIVO_DOC = {
   id: 'arquivo', nome: 'Arquivo', grupos: [
     { nome: 'Arquivo', itens: [['g', 'arquivo.novo'], ['col', ['arquivo.novoModelo', 'arquivo.salvarModelo', 'arquivo.modelosPessoais']], ['g', 'arquivo.abrirWord'], ['g', 'arquivo.renomear'], ['g', 'arquivo.exportarWord'], ['g', 'arquivo.exportarPDF'], ['g', 'arquivo.imprimir'], ['col', ['arquivo.imprimirMarcacoes', ['menu', 'problemasDoc']]], ['g', 'arquivo.fechar']] }, /* v0.6.161: Verificar se Há Problemas pequeno, junto do Imprimir Marcações (a aba cabe em 1366 px com o grupo Cwork) */ /* v0.6.147: Imprimir Marcações, como no Imprimir do Word */
     { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['col', ['arquivo.historicoVersoes', ['menu', 'gerenciarDoc']]]] }, /* v0.6.170: Gerenciar Documento › Recuperar Documentos Não Salvos (pequeno em coluna com o Histórico de Versões, para o Cwork continuar na aba em 1366 px); v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
-    { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['g', 'arquivo.lixeira']] },
+    { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['col', ['arquivo.novaRevisao', 'arquivo.cancelar']], ['g', 'arquivo.lixeira']] }, /* v0.6.184: como na Planilha e no Quadro */
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] }, /* v0.6.149: Campos do Cwork também no Word */
   ],
 };

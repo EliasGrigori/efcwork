@@ -22,7 +22,7 @@ const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, ''
 const chaveNome = (t) => semAcento(t).trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** A lista de começo (as 5 pastas iniciais). */
-export function registroInicial(agora = '2026-10-25T00:00:00.000Z') {
+export function registroInicial(agora = '2026-10-25T12:00:00.000Z') { /* 25/10 (decisão das pastas iniciais), meio-dia: a mesma data em qualquer fuso */
   return { v: 1, pastas: INICIAIS.map((p) => ({ ...p, criadaEm: agora, criadaPor: QUEM_INICIAL, arquivada: null, excluida: null, eventos: [{ o: 'criada', em: agora, por: QUEM_INICIAL }] })) };
 }
 
