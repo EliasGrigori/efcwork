@@ -42,12 +42,12 @@ F040;Documento;arquivo;Imprimir;funciona;v0.6.106: mesmas folhas da tela;manter;
 F041;Quadro;arquivo;Imprimir;funciona;;manter;catálogo de comandos
 F042;Planilha;arquivo;Versões e revisões;funciona;;manter;catálogo de comandos
 F043;Documento;arquivo;Versões e revisões;funciona;v0.6.110: abre a linha do tempo do desfazer, como na Planilha (versões salvas: v0.7.5);manter;catálogo de comandos
-F044;Planilha;arquivo;Lançar na pasta;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
-F045;Documento;arquivo;Lançar na pasta;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
-F046;Quadro;arquivo;Lançar na pasta;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
-F047;Planilha;arquivo;Cancelar com motivo;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
-F048;Documento;arquivo;Cancelar com motivo;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
-F049;Quadro;arquivo;Cancelar com motivo;funciona;aprovado 12/12 (não publicado);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F044;Planilha;arquivo;Lançar na pasta;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F045;Documento;arquivo;Lançar na pasta;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F046;Quadro;arquivo;Lançar na pasta;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F047;Planilha;arquivo;Cancelar com motivo;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F048;Documento;arquivo;Cancelar com motivo;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
+F049;Quadro;arquivo;Cancelar com motivo;funciona;funciona (publicado 12/12);entregue v0.6.183 (0.8.5b);catálogo de comandos
 F050;Planilha;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
 F051;Documento;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
 F052;Quadro;editar;Desfazer (Ctrl+Z);funciona;;manter;catálogo de comandos
@@ -679,4 +679,4 @@ F677;Arquivos;Pastas;"Número do lançamento SIGLA-ANO-NNNN em sequência por pa
 F678;Documentos externos;Validade;"Validade (ou Não vence), emissor e número; selo na lista: verde, amarelo aos 60, 30 e 7 dias, vencido em vermelho; aviso no Início (vencido sempre; a vencer volta a cada estágio); Validade e dados para os PDFs antigos";funciona;"e-mail de aviso só com a nuvem (v0.9.0)";entregue v0.6.184 (0.8.5c);decisão do Elias 25/10 e 11/12
 F679;Documentos externos;Validade;"Renovar: arquivo e validade novos; o anterior vira Substituído, sai da lista e fica guardado (gaveta do novo, Ver a versão anterior); nunca se apaga sozinho";funciona;"o Cwork ainda mostra o substituído em Impressos (ver aviso ao Cwork)";entregue v0.6.184 (0.8.5c);decisão do Elias 25/10
 F680;App;Abertura;"O editor do Documento (ProseMirror) volta a baixar só ao abrir um Documento (desde a v0.6.170 baixava na abertura do app)";funciona;"defeito achado na regressão e corrigido";entregue v0.6.184 (0.8.5c);testar-documento
-F681;Cwork;Pedido de impressão;"O aviso ""O Cwork pediu para imprimir"" aparece uma vez só no aparelho (não volta a cada abertura); o pedido aberto pelo Cwork conta como avisado";funciona;"defeito mostrado pelo Elias em 12/12";entregue v0.6.185;testar-aviso-pedido
+F681;Cwork;Pedido de impressão;"O aviso ""O Cwork pediu para imprimir"" aparece uma vez só no aparelho (não volta a cada abertura); o pedido aberto pelo Cwork conta como avisado";funciona;"defeito mostrado pelo Elias em 12/12";publicado v0.6.185;testar-aviso-pedido
