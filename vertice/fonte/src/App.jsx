@@ -35,7 +35,7 @@ import { StatusPlanilha } from './planilha/partes.jsx';
 import { LinhaDoTempo } from './ui/historico.jsx';
 import { JanelaAbrirExcel } from './ui/excel.jsx';
 import { SoltarArquivo } from './ui/soltar.jsx';
-import { usarPonte, podeSalvarNoCwork } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
+import { usarPonte, podeSalvarNoCwork, marcarPedido } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
 import { DocsInternos, JanelaInterno, ResumoEnvio } from './ui/internos.jsx'; import { DocsExternos, verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
 import { PainelCampos, TelaPedido, TelaEtiquetas } from './ponte/camposUi.jsx';
 import { usarLancamentos } from './pastas/usarLancamentos.jsx'; import { ehRegistro } from './pastas/lancamento.js'; /* v0.6.183 (0.8.5b) */
@@ -465,6 +465,7 @@ export function App() {
   useEffect(() => { if (pidRota) ponteRef.current.abrirDaCaixa(pidRota); }, [pidRota]);
   useEffect(() => { if (rota === 'internos') ponteRef.current.atualizarEstado(); }, [rota]);
   const pidPedido = rota.startsWith('pedido/') ? rota.slice(7) : null; /* v0.6.17 (Ponte 2): pedido de impressão do Cwork (ou "local": do resumo do envio) */
+  useEffect(() => { if (pidPedido && pidPedido !== 'local') marcarPedido(pidPedido); }, [pidPedido]); /* v0.6.185: pedido aberto na tela conta como avisado (o aviso não volta) */
   useEffect(() => { if (pidPedido === 'local' && !ponteRef.current.pedidoLocal) irPara(''); }, [pidPedido]);
 
   const perguntarNome = useCallback((f) => setPergunta({

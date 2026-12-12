@@ -14,6 +14,15 @@ import { temCaixa, lerEstado, marcarEstado, porNaCaixa, conferirRecebidos, esper
 const AVISADOS = new Set();
 /** v0.6.149: true quando o pedido (pid) já foi avisado nesta abertura do app; marca na primeira vez */
 const jaAvisou = (pid) => { if (!pid) return false; if (AVISADOS.has(pid)) return true; AVISADOS.add(pid); return false; };
+/* v0.6.185 (defeito mostrado pelo Elias em 12/12): o aviso "O Cwork pediu para imprimir" voltava a cada vez que o app abria,
+   porque o pedido fica na caixa até 30 dias (o de várias folhas nunca sai, e o aberto direto pelo Cwork não marcava como avisado)
+   e a lista de avisados só valia até fechar o app. Agora cada pedido avisa uma vez só NESTE APARELHO, guardado; e o pedido
+   que já abriu na tela (pedido ou modo documento) conta como avisado. */
+const CHAVE_PEDIDOS = 'efcdocs:pedidos-avisados';
+const PEDIDOS = (() => { try { const l = JSON.parse(localStorage.getItem(CHAVE_PEDIDOS) || '[]'); return new Set(Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []); } catch { return new Set(); } })();
+export const marcarPedido = (pid) => { if (!pid || PEDIDOS.has(pid)) return; PEDIDOS.add(pid); try { localStorage.setItem(CHAVE_PEDIDOS, JSON.stringify([...PEDIDOS].slice(-300))); } catch { /* aparelho cheio: vale até fechar o app */ } };
+/** true quando o pedido já foi avisado (ou aberto) neste aparelho; marca na primeira vez */
+const jaAvisouPedido = (pid) => { if (!pid) return false; if (PEDIDOS.has(pid)) return true; marcarPedido(pid); return false; };
 export const SUBABA_RECEBIDOS = 'Recebidos do Cwork';
 
 /* quem leva para o Vértice precisa salvar no Cwork (o mesmo que a nuvem usa) */
@@ -48,7 +57,7 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
     const depois = (f) => setTimeout(f, 600); /* v0.6.149: o Cwork troca a tela logo depois de avisar; só avisa se a tela não foi para o pedido */
     const avisarAbrir = (pid, nome) => depois(() => /^#\/(abrir|documento)\//.test(location.hash) || jaAvisou(pid) || avisar(`Chegou do Cwork para abrir: ${nome || 'um arquivo'}.`, { ic: 'abrir', acao: { rotulo: 'Abrir', fazer: () => irPara('abrir/' + pid) } }));
     /* v0.6.17 (Ponte 2): pedido de impressão com os dados do Cwork */
-    const avisarPedido = (i) => depois(() => { if (/^#\/(abrir|documento|pedido)\//.test(location.hash) || jaAvisou(i.pid)) return; const f = fichasRef.current.find((x) => x.id === i.docId); avisar(`O Cwork pediu para imprimir ${f ? '"' + f.nome + '"' : 'um documento'}.`, { ic: 'imprimir', longo: true, acao: { rotulo: 'Ver e imprimir', fazer: () => irPara('pedido/' + i.pid) } }); });
+    const avisarPedido = (i) => depois(() => { if (/^#\/(abrir|documento|pedido)\//.test(location.hash)) { marcarPedido(i.pid); return; } if (jaAvisouPedido(i.pid)) return; /* v0.6.185: uma vez só neste aparelho */ const f = fichasRef.current.find((x) => x.id === i.docId); avisar(`O Cwork pediu para imprimir ${f ? '"' + f.nome + '"' : 'um documento'}.`, { ic: 'imprimir', longo: true, acao: { rotulo: 'Ver e imprimir', fazer: () => irPara('pedido/' + i.pid) } }); });
     esperandoAqui().then((l) => { const i = l.filter((x) => x.tipo === 'abrir').pop(); if (i) avisarAbrir(i.pid, i.nomeArquivo); const p = l.filter((x) => x.tipo === 'pedido').pop(); if (p) avisarPedido(p); }).catch(() => {});
     atualizarEstado();
     const parar = ouvir(async (m) => {
