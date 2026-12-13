@@ -65,7 +65,7 @@ import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, Jan
 const Z_MIN = 0.5, Z_MAX = 2;
 const CORES_FOLHA_CLARA = {
   fundo: '#ffffff', fundoHex: '#ffffff', texto: '#1f1f1f', textoFraco: '#777777', grade: '#c9c9c9', borda: '#1f1f1f',
-  cab: '#f3f4f6', cabTexto: '#555b66', cabSel: '#dbe7f6', cabSelTexto: '#1d4f91', cabLinha: '#c9ccd1', filtroTexto: '#1a5bd6',
+  cab: '#f3f3f3', cabTexto: '#424242', cabSel: '#dbe7f6', cabSelTexto: '#1d4f91', cabSelForte: '#bcd3ef', cabLinha: '#d4d4d4', filtroTexto: '#1a5bd6', /* v0.6.192 (R51): cabeçalho cinza do Excel */
   sel: '#1a73e8', selFundo: 'rgba(26,115,232,.12)', congelado: '#9aa3ad', spill: '#1a73e8',
 };
 const vazioOuTexto = (v) => v == null || v === '';
@@ -80,11 +80,27 @@ const FX_MAX = 220;
 const FX_ABRIR = 96;
 const limitaFx = (v, maxArea) => Math.round(Math.max(FX_MIN, Math.min(Number(v) || FX_MIN, FX_MAX, maxArea || FX_MAX)));
 
+/* v0.6.192: mistura de duas cores #rrggbb (k = quanto da primeira) */
+const rgbDe = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim()); const n = m ? parseInt(m[1], 16) : 0x1a73e8; return [n >> 16, (n >> 8) & 255, n & 255]; };
+const misturar = (a, b, k) => '#' + rgbDe(a).map((x, i) => Math.round(x * k + rgbDe(b)[i] * (1 - k)).toString(16).padStart(2, '0')).join('');
+/** v0.6.192 (R51): a folha branca do Excel (cabeçalhos cinza) com a cor do Vértice na seleção; cor clara demais no branco é escurecida */
+function coresExcelClaras(prim0) {
+  const prim = corLegivel(prim0, '#ffffff', '#1f1f1f');
+  return {
+    fundo: '#ffffff', fundoHex: '#ffffff', texto: '#1f1f1f', textoFraco: '#767676', grade: corDaGrade('#d4d4d4', '#ffffff'), borda: '#1f1f1f',
+    cab: '#f3f3f3', cabTexto: '#424242', cabSel: misturar(prim, '#f3f3f3', 0.2), cabSelTexto: prim, cabSelForte: misturar(prim, '#f3f3f3', 0.38), cabLinha: '#d4d4d4', filtroTexto: corDoFiltro('#ffffff'),
+    sel: prim, selFundo: 'rgba(' + rgbDe(prim).join(',') + ',.12)', congelado: '#9aa3ad', spill: prim,
+  };
+}
 function lerCores(el) {
   const st = getComputedStyle(el);
   const v = (n, p) => st.getPropertyValue(n).trim() || p;
-  const fundo = v('--surface', '#ffffff');
   const prim = v('--primary', '#1a73e8');
+  /* v0.6.192 (R51, etapa 0.8.8): no tema claro, a grade é branca e os cabeçalhos são cinza, como no Excel 365; a seleção fica com a cor do Vértice */
+  const sup = v('--surface', '#ffffff');
+  let clara = false; try { const m = /^#?([0-9a-f]{6})$/i.exec(sup); if (m) { const n = parseInt(m[1], 16); clara = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; } } catch { /* segue */ }
+  if (clara) return coresExcelClaras(prim);
+  const fundo = sup;
   return {
     fundo, fundoHex: fundo.startsWith('#') ? fundo : '#ffffff', texto: v('--text', '#1f1f1f'), textoFraco: v('--text-muted', '#777'),
     grade: corDaGrade(v('--border', '#dadcdf'), fundo.startsWith('#') ? fundo : '#ffffff'), borda: v('--text', '#1f1f1f'),
@@ -235,7 +251,7 @@ export function Planilha({ arquivo, cx }) {
   /* cores do tema (a grade acompanha o tema; "Folha clara" deixa branca) */
   useEffect(() => {
     /* v0.6.12: cores iguais devolvem o mesmo objeto (senão a grade era redesenhada a cada começo e fim de edição) */
-    const ler1 = () => { if (raiz.current) setCores((a) => mesmasCores(a, prefs.folhaClara || areaClara() ? CORES_FOLHA_CLARA : lerCores(raiz.current))); }; /* v0.6.81: no escuro, branca como no Excel (Aparência › Área de trabalho escura) */
+    const ler1 = () => { if (raiz.current) setCores((a) => mesmasCores(a, prefs.folhaClara || areaClara() ? coresExcelClaras(getComputedStyle(raiz.current).getPropertyValue('--primary').trim() || CORES_FOLHA_CLARA.sel) : lerCores(raiz.current))); }; /* v0.6.81: no escuro, branca como no Excel (Aparência › Área de trabalho escura) */
     ler1();
     const ob = new MutationObserver(ler1);
     ob.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });

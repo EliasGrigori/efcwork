@@ -613,31 +613,29 @@ function desenharSelecao(p, q) {
     const at = sel.ativaArea || (p.mesclas && mesclaEm(p.mesclas, sel.ativa.l, sel.ativa.c)) || { l1: sel.ativa.l, c1: sel.ativa.c, l2: sel.ativa.l, c2: sel.ativa.c };
     const u = sel.faixas[sel.faixas.length - 1];
     const soAtiva = sel.faixas.length === 1 && u.l1 === at.l1 && u.l2 === at.l2 && u.c1 === at.c1 && u.c2 === at.c2;
+    /* a célula ativa fica sem a cor de fundo (v0.6.192: recorte em volta dela, como no Excel, já que não há mais a moldura fina) */
+    const aa = ret(at);
     for (const f of sel.faixas) {
       if (soAtiva) continue;
       const a = ret(f);
       if (!a) continue;
+      ctx.save();
+      if (aa) { ctx.beginPath(); ctx.rect(a.x, a.y, a.w, a.h); ctx.rect(aa.x, aa.y, aa.w, aa.h); ctx.clip('evenodd'); }
       ctx.fillStyle = cores.selFundo;
       ctx.fillRect(a.x, a.y, a.w, a.h);
+      ctx.restore();
     }
-    /* a célula ativa fica sem a cor de fundo */
-    const aa = ret(at);
     const ua = ret(u);
     ctx.strokeStyle = cores.sel;
     ctx.lineWidth = 2;
     if (ua) ctx.strokeRect(ua.x + 0.5, ua.y + 0.5, ua.w - 1, ua.h - 1);
-    if (ua && aa && !soAtiva) {
-      ctx.lineWidth = 1;
-      ctx.strokeRect(aa.x + 1.5, aa.y + 1.5, aa.w - 3, aa.h - 3);
-    }
+    void aa; /* v0.6.192 (R51): como no Excel, a ativa dentro da seleção fica só sem a cor de fundo (sem moldura fina) */
     /* alça de preenchimento (só no quadrante onde o canto da seleção está) */
     if (ua && !ua.cort && !p.celular && !p.somenteLeitura) {
-      ctx.fillStyle = cores.sel;
-      const s = 7;
-      ctx.fillRect(ua.x + ua.w - s / 2 - 1, ua.y + ua.h - s / 2 - 1, s, s);
-      ctx.fillStyle = cores.fundo;
-      ctx.fillRect(ua.x + ua.w - s / 2 - 1, ua.y + ua.h - s / 2 - 1, 1, s);
-      ctx.fillRect(ua.x + ua.w - s / 2 - 1, ua.y + ua.h - s / 2 - 1, s, 1);
+      /* v0.6.192 (R51): a alcinha quadrada do Excel: 6 px na cor da seleção com uma moldura branca de 1 px em volta */
+      const s = 6, ax = Math.round(ua.x + ua.w - s / 2 - 1), ay = Math.round(ua.y + ua.h - s / 2 - 1);
+      ctx.fillStyle = cores.fundo; ctx.fillRect(ax - 1, ay - 1, s + 2, s + 2);
+      ctx.fillStyle = cores.sel; ctx.fillRect(ax, ay, s, s);
     }
     /* alças do celular (para aumentar a seleção sem mouse) */
     if (ua && p.celular && !p.editando) {
@@ -685,7 +683,11 @@ function desenharCabecalhos(p, mesc) {
   }
   const destaqueL = (l) => sel && sel.faixas.some((f) => l >= f.l1 && l <= f.l2);
   const destaqueC = (c) => sel && sel.faixas.some((f) => c >= f.c1 && c <= f.c2);
-  ctx.font = `500 ${(11.5 * Math.max(0.8, z)).toFixed(1)}px ${familia}`;
+  const fonteCab = `500 ${(11.5 * Math.max(0.8, z)).toFixed(1)}px ${familia}`, fonteSel = `700 ${(11.5 * Math.max(0.8, z)).toFixed(1)}px ${familia}`;
+  /* v0.6.192 (R51): coluna ou linha escolhida inteira fica com o cabeçalho mais forte, como no Excel */
+  const colunaInteira = (c) => sel && sel.faixas.some((f) => f.l1 === 0 && f.l2 === MAX_LIN - 1 && c >= f.c1 && c <= f.c2);
+  const linhaInteira = (l) => sel && sel.faixas.some((f) => f.c1 === 0 && f.c2 === MAX_COL - 1 && l >= f.l1 && l <= f.l2);
+  ctx.font = fonteCab;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   /* colunas: as congeladas e as que rolam em recortes separados (uma não passa por cima da outra) */
@@ -695,8 +697,9 @@ function desenharCabecalhos(p, mesc) {
     const x = G.xDe(c);
     if (x > W || x + w < hw) return;
     ctx.fillStyle = cores.cab; ctx.fillRect(x, mC, w, hh - mC);
-    if (destaqueC(c)) { ctx.fillStyle = cores.cabSel; ctx.fillRect(x, mC, w, hh - mC); ctx.fillStyle = cores.sel; ctx.fillRect(x, hh - 2, w, 2); }
+    if (destaqueC(c)) { ctx.fillStyle = colunaInteira(c) ? (cores.cabSelForte || cores.cabSel) : cores.cabSel; ctx.fillRect(x, mC, w, hh - mC); ctx.fillStyle = cores.sel; ctx.fillRect(x, hh - 2, w, 2); }
     ctx.fillStyle = destaqueC(c) ? cores.cabSelTexto : cores.cabTexto;
+    ctx.font = destaqueC(c) ? fonteSel : fonteCab; /* v0.6.192 (R51): o cabeçalho da seleção em negrito, como no Excel */
     ctx.fillText(letraCol(c), x + w / 2, mC + (hh - mC) / 2 + 1);
     ctx.fillStyle = cores.cabLinha;
     ctx.fillRect(Math.round(x + w) - 1, mC, 1, hh - mC);
@@ -716,7 +719,8 @@ function desenharCabecalhos(p, mesc) {
     const y = G.yDe(l);
     if (y > H || y + h < hh) return;
     ctx.fillStyle = cores.cab; ctx.fillRect(mL, y, hw - mL, h);
-    if (destaqueL(l)) { ctx.fillStyle = cores.cabSel; ctx.fillRect(mL, y, hw - mL, h); ctx.fillStyle = cores.sel; ctx.fillRect(hw - 2, y, 2, h); }
+    if (destaqueL(l)) { ctx.fillStyle = linhaInteira(l) ? (cores.cabSelForte || cores.cabSel) : cores.cabSel; ctx.fillRect(mL, y, hw - mL, h); ctx.fillStyle = cores.sel; ctx.fillRect(hw - 2, y, 2, h); }
+    ctx.font = destaqueL(l) ? fonteSel : fonteCab;
     ctx.fillStyle = destaqueL(l) ? cores.cabSelTexto : filtradas.length && filtradas.some((f) => l >= f.l1 && l <= f.l2) ? (cores.filtroTexto || '#1a5bd6') : cores.cabTexto;
     ctx.fillText(String(l + 1), mL + (hw - mL) / 2, y + h / 2 + 1);
     ctx.fillStyle = cores.cabLinha;
