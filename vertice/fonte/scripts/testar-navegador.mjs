@@ -1559,7 +1559,8 @@ await caso('v0.4.3: N04 botão direito no cabeçalho seleciona a coluna e insere
   await p.mouse.click(cv.x + 30 + 80 * 2 + 40, cv.y + 10, { button: 'right' });
   await p.waitForSelector('.pl-menu');
   const t = await p.locator('.pl-menu').innerText();
-  certo(/Inserir coluna antes/.test(t) && /Inserir coluna depois/.test(t) && /Excluir coluna C/.test(t) && /Largura da coluna/.test(t) && /Ajustar à largura/.test(t), t);
+  /* v0.6.194 (aprovado pelo Elias em 13/12, R51): nomes do Excel no menu do cabeçalho (Inserir, Excluir, Largura da Coluna…); o "Inserir depois" do Vértice continua no fim */
+  certo(/^Inserir$/m.test(t) && /Inserir coluna depois/.test(t) && /^Excluir$/m.test(t) && /Largura da Coluna/.test(t) && /Ajustar à largura/.test(t), t);
   await print(p, '52-menu-cabecalho');
   await p.click('.pl-menu button:has-text("Inserir coluna depois")');
   await p.waitForTimeout(200);
@@ -1569,7 +1570,7 @@ await caso('v0.4.3: N04 botão direito no cabeçalho seleciona a coluna e insere
   /* linha: inserir antes */
   await p.mouse.click(cv.x + 20, cv.y + 24 + 22 * 2 + 10, { button: 'right' });
   await p.waitForSelector('.pl-menu');
-  await p.click('.pl-menu button:has-text("Inserir linha antes")');
+  await p.locator('.pl-menu-l > button', { hasText: /^Inserir$/ }).first().click(); /* v0.6.194 (aprovado): "Inserir" do Excel põe a linha antes */
   await p.waitForTimeout(200);
   igual(await celula(p, 'A3'), '', 'a linha nova devia entrar na 3');
   igual(await celula(p, 'A4'), 'L-013');

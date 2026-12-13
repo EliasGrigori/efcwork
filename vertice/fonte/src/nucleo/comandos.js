@@ -148,7 +148,7 @@ export const COMANDOS = [
   C('formatar.baixo', 'Alinhar embaixo', 'abaixo', { sin: ['alinhar na base', 'vertical'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.aumentarFonte', 'Aumentar o tamanho da letra', 'letraMais', { sin: ['fonte maior', 'letra maior'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
   C('formatar.diminuirFonte', 'Diminuir o tamanho da letra', 'letraMenos', { sin: ['fonte menor', 'letra menor'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
-  C('formatar.quebrar', 'Quebrar texto', 'quebra', { sin: ['várias linhas na célula'], chega: V4, mods: ['planilha'] }),
+  C('formatar.quebrar', 'Quebrar Texto Automaticamente', 'quebra', { sin: ['várias linhas na célula'], chega: V4, mods: ['planilha'] }),
   C('formatar.mesclar', 'Mesclar e Centralizar', 'mesclar', { sin: ['juntar células', 'unir', 'mesclar células'], chega: V4, mods: ['planilha'] }),
   C('formatar.mesclarAtraves', 'Mesclar Através', 'mesclar', { sin: ['mesclar cada linha', 'juntar por linha'], chega: V6176, mods: ['planilha'] }), /* v0.6.176 */
   C('formatar.mesclarCelulas', 'Mesclar Células', 'mesclar', { sin: ['juntar sem centralizar'], chega: V6176, mods: ['planilha'] }),
@@ -161,7 +161,7 @@ export const COMANDOS = [
   C('formatar.formatoNumero', 'Formato de número', 'formatar', { sin: ['formatar células', 'ctrl 1', 'data', 'hora', 'código de formato'], atalho: 'Ctrl+1', mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.fonte', 'Fonte e tamanho', 'titulo', { sin: ['tamanho da letra', 'tipo de letra', 'arial', 'calibri'], mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.limpar', 'Limpar formatos', 'x', { sin: ['tirar formatação', 'apagar formato'], mods: ['planilha', 'docx'], acao: 'planilha.editar' }),
-  C('formatar.condicional', 'Formatação condicional', 'condicional', { sin: ['formatação condicional', 'destacar regra', 'pintar se', 'cor automática'], chega: V51, mods: ['planilha'], acao: 'planilha.editar' }),
+  C('formatar.condicional', 'Formatação Condicional', 'condicional', { sin: ['formatação condicional', 'destacar regra', 'pintar se', 'cor automática'], chega: V51, mods: ['planilha'], acao: 'planilha.editar' }),
   C('formatar.lista', 'Lista com marcadores', 'lista', { sin: ['tópicos', 'bolinhas'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.numerada', 'Lista numerada', 'numerada', { sin: ['numeração'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.titulo', 'Estilo título', 'titulo', { sin: ['cabeçalho', 'título 1', 'heading'], chega: V7, mods: ['docx'] }),

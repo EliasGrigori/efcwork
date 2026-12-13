@@ -529,3 +529,46 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-abas .pl-aba-nova svg { width: 16px; height: 16px; padding: 1px; border: 1.5px solid currentColor; border-radius: 50%; box-sizing: content-box; }
 .pl-abas-seta[data-abas-seta=esq] svg { transform: rotate(180deg); }
 .app.cel .pl-abas-setas, .pl-cel .pl-abas-setas { display: none; } /* no celular as abas correm com o dedo */
+/* v0.6.194 (R51): menu do botão direito como no Excel: rola por dentro, submenu ao lado, Opções de Colagem em ícones e a minibarra */
+.pl-menu-l { display: grid; gap: 1px; }
+.pl-menu button[data-sub] > svg:last-child { width: 12px; height: 12px; justify-self: end; }
+.pl-menu button.aberto { background: var(--primary-soft); }
+.pl-menu-icones { display: grid; gap: 4px; padding: 6px 10px 4px 38px; }
+.pl-menu-rot { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.pl-menu-ics { display: flex; gap: 4px; }
+.pl-menu .pl-menu-ics button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--border); background: var(--surface); }
+.pl-menu .pl-menu-ics button svg { width: 18px; height: 18px; color: var(--text); }
+.pl-menu-sub { z-index: 121; }
+.pl-minibarra { position: fixed; z-index: 121; display: grid; gap: 4px; padding: 6px; border-radius: var(--r-card, 10px); box-shadow: var(--sh-2); border: 1px solid var(--border-light); background: var(--surface); }
+.pl-minibarra .mb-l { display: flex; align-items: center; gap: 2px; }
+.pl-minibarra select { height: 28px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; padding: 0 4px; }
+.pl-minibarra .mb-fonte { width: 124px; }
+.pl-minibarra .mb-tam { width: 54px; }
+.pl-minibarra button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-chip, 6px); color: var(--text); }
+.pl-minibarra button:hover { background: var(--surface-2); }
+.pl-minibarra button svg { width: 16px; height: 16px; }
+.pl-minibarra .mb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+/* v0.6.194 (R51): a lista de Estilos de Célula mostra cada estilo como ele fica (como a galeria do Excel) */
+.rb-lista-it.pl-ec span { padding: 2px 8px; border-radius: 3px; }
+.rb-lista-it.pl-ec-bom span { background: #c6efce; color: #006100; }
+.rb-lista-it.pl-ec-ruim span { background: #ffc7ce; color: #9c0006; }
+.rb-lista-it.pl-ec-neutro span { background: #ffeb9c; color: #9c5700; }
+.rb-lista-it.pl-ec-calculo span { background: #f2f2f2; color: #fa7d00; font-weight: 700; outline: 1px solid #7f7f7f; }
+.rb-lista-it.pl-ec-verificacao span { background: #a5a5a5; color: #fff; font-weight: 700; outline: 2px double #3f3f3f; }
+.rb-lista-it.pl-ec-explicativo span { color: #7f7f7f; font-style: italic; }
+.rb-lista-it.pl-ec-entrada span { background: #ffcc99; color: #3f3f76; outline: 1px solid #7f7f7f; }
+.rb-lista-it.pl-ec-vinculada span { color: #fa7d00; border-bottom: 2px double #ff8001; }
+.rb-lista-it.pl-ec-nota span { background: #ffffcc; outline: 1px solid #b2b2b2; color: #1f1f1f; }
+.rb-lista-it.pl-ec-saida span { background: #f2f2f2; color: #3f3f3f; font-weight: 700; outline: 1px solid #3f3f3f; }
+.rb-lista-it.pl-ec-aviso span { color: #ff0000; }
+.rb-lista-it.pl-ec-titulo span { color: #44546a; font-weight: 700; font-size: 16px; }
+.rb-lista-it.pl-ec-titulo1 span { color: #44546a; font-weight: 700; font-size: 15px; border-bottom: 3px solid #4472c4; }
+.rb-lista-it.pl-ec-titulo2 span { color: #44546a; font-weight: 700; font-size: 14px; border-bottom: 3px solid #a2b8e1; }
+.rb-lista-it.pl-ec-titulo3 span { color: #44546a; font-weight: 700; border-bottom: 2px solid #8ea9db; }
+.rb-lista-it.pl-ec-titulo4 span { color: #44546a; font-weight: 700; }
+.rb-lista-it.pl-ec-total span { font-weight: 700; border-top: 1px solid #4472c4; border-bottom: 3px double #4472c4; }
+/* v0.6.194 (R51): Formatar Células com abas (Número, Alinhamento, Fonte), como no Excel */
+.pl-jfc { width: min(620px, calc(100vw - 20px)); }
+.pl-jfc > .rg-abas { margin: 10px 16px 0; }
+.pl-jfc-al, .pl-jfc-fo { display: grid; gap: 10px; }
+.pl-jfc .rg-campo input[type=number] { width: 90px; }

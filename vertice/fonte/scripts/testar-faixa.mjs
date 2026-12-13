@@ -107,7 +107,7 @@ await pc.ctx.close();
 const larga = await abrir({ w: 1920, h: 900, reduzido: true });
 await caso('Em tela larga (1920) os nomes aparecem: Recortar, Copiar, Pincel, Quebrar texto, Mesclar', async () => {
   const v = await larga.page.evaluate(() => ({ aperto: document.querySelector('.ribbon').dataset.aperto || '', nomes: ['editar.recortar', 'editar.copiar', 'editar.pincel', 'formatar.quebrar', 'formatar.mesclar'].map((c) => { const r = document.querySelector(`.ribbon [data-cmd="${c}"] .rot`); return r && r.getBoundingClientRect().width > 20 ? r.textContent : ''; }) }));
-  certo(!v.aperto && v.nomes.join('|') === 'Recortar|Copiar|Pincel|Quebrar texto|Mesclar', JSON.stringify(v));
+  certo(!v.aperto && v.nomes.join('|') === 'Recortar|Copiar|Pincel|Quebrar Texto Automaticamente|Mesclar e Centralizar', JSON.stringify(v)); /* v0.6.194 (aprovado pelo Elias em 13/12, R51): nomes do Excel 365 */
 });
 await larga.ctx.close();
 
@@ -238,7 +238,7 @@ await caso('Nomes definidos e Auditoria: Gerenciador de nomes grande com Definir
 });
 await caso('Estilos com os nomes do Excel (D1): Formatação condicional e Formatar como tabela; na aba Inserir o botão continua "Tabela"', async () => {
   await aba('Página Inicial');
-  const r = await q.evaluate(() => [...document.querySelectorAll('.ribbon .rb-g[aria-label="Estilos"] .rbb .rot')].map((x) => x.textContent).join('|')); certo(r === 'Formatação condicional|Formatar como tabela', r);
+  const r = await q.evaluate(() => [...document.querySelectorAll('.ribbon .rb-g[aria-label="Estilos"] .rbb .rot')].map((x) => x.textContent).join('|')); certo(r === 'Formatação Condicional|Formatar como Tabela|Estilos de Célula', r); /* v0.6.194 (aprovado pelo Elias em 13/12, R51): maiúsculas e Estilos de Célula do Excel 365 */
   await aba('Inserir'); certo(await q.locator('.ribbon [data-cmd="inserir.tabela"] .rot').innerText() === 'Tabela', 'Inserir › Tabela');
 });
 await caso('Formatar (D2): a lista segue o Excel (altura, ajustar altura, largura, ajustar largura, depois ocultar e reexibir)', async () => {
@@ -377,7 +377,7 @@ await caso('Área de impressão e Quebras: listas com Definir/Limpar e Inserir/R
   certo(/não pode ser a A1/.test(await r3.locator('body').innerText()), 'avisa');
 });
 await caso('Dados: grupos na ordem do Excel (Classificar e filtrar, Ferramentas de dados, Estrutura de tópicos, Análise); A a Z e Z a A em coluna à esquerda de Classificar', async () => {
-  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e filtrar|Ferramentas de dados|Estrutura de tópicos|Análise', g); /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
+  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e Filtrar|Ferramentas de dados|Estrutura de tópicos|Análise', g); /* v0.6.194 (aprovado): "Classificar e Filtrar" como no Excel 365 */ /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
   const az = await topo(r3, '.ribbon [data-cmd="dados.az"]'), za = await topo(r3, '.ribbon [data-cmd="dados.za"]'), cl = await topo(r3, '.ribbon [data-cmd="dados.classificar"]'), fi = await topo(r3, '.ribbon [data-cmd="dados.filtrar"]'), li = await topo(r3, '.ribbon [data-cmd="dados.limparFiltro"]');
   certo(Math.abs(az.x - za.x) <= 2 && az.y < za.y && az.x < cl.x && cl.x < fi.x && fi.x < li.x, JSON.stringify({ az, za, cl, fi, li }));
   const rot = await r3.evaluate(() => ['dados.filtrar', 'dados.duplicados', 'dados.validacao', 'dados.limparFiltro'].map((c) => document.querySelector(`.ribbon [data-cmd="${c}"] .rot`).textContent).join('|'));

@@ -46,14 +46,14 @@ const FAIXAS = {
         [['cx', 'fonte'], ['cx', 'tamanho'], 'formatar.aumentarFonte', 'formatar.diminuirFonte'],
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.bordas', '|', 'formatar.preenchimento', 'formatar.corFonte']]]] },
       { nome: 'Alinhamento', itens: [['pilha', [
-        ['formatar.cima', 'formatar.meio', 'formatar.baixo', '|', ['t', 'formatar.quebrar']],
-        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', '|', ['menuT', 'mesclarPl']]]]] }, /* v0.6.176: Mesclar com as opções do Excel */
+        ['formatar.cima', 'formatar.meio', 'formatar.baixo', '|', ['menu', 'orientacaoPl'], '|', ['t', 'formatar.quebrar']],
+        ['formatar.esquerda', 'formatar.centro', 'formatar.direita', '|', 'formatar.diminuirRecuo', 'formatar.aumentarRecuo', '|', ['menuT', 'mesclarPl']]]]] }, /* v0.6.176: Mesclar com as opções do Excel; v0.6.194 (R51): Orientação e Recuo */
       { nome: 'Número', itens: [['pilha', [
         [['cx', 'numero']],
         ['formatar.moeda', 'formatar.porcentagem', 'formatar.milhar', '|', 'formatar.maisCasas', 'formatar.menosCasas']]]] },
-      { nome: 'Estilos', itens: [['g', 'formatar.condicional'], ['g', 'inserir.tabela', 'Formatar como tabela']] }, /* parte 2 (D1): os nomes do Excel */
+      { nome: 'Estilos', itens: [['g', 'formatar.condicional'], ['g', 'inserir.tabela', 'Formatar como Tabela'], ['gm', 'estilosCelula']] }, /* parte 2 (D1): os nomes do Excel; v0.6.194: Estilos de Célula */
       { nome: 'Células', itens: [['col', [['menu', 'inserir'], ['menu', 'excluir'], ['menu', 'formatar']]]] },
-      { nome: 'Edição', itens: [['col', ['formula.autosoma', ['menu', 'preencher'], ['menu', 'limpar']]], ['gm', 'classificarFiltrar'], ['g', 'editar.localizar']] }] }, /* v0.6.30 (D4) */
+      { nome: 'Edição', itens: [['col', ['formula.autosoma', ['menu', 'preencher'], ['menu', 'limpar']]], ['gm', 'classificarFiltrar'], ['gm', 'localizarSelecionar']] }] }, /* v0.6.30 (D4); v0.6.194: Localizar e Selecionar */
     /* v0.6.21 parte 2 (R25): Inserir nos lugares do Excel (Tabelas, Ilustrações, Gráficos, Links, Comentários, Texto); o que o Excel não tem fica no fim, em "Do Vértice".
        Nova aba, Inserir linha e Inserir coluna moram em Página Inicial › Células › Inserir, como no Excel. */
     { id: 'inserir', nome: 'Inserir', grupos: [
@@ -84,7 +84,7 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['g', 'formula.montar']] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
-      { nome: 'Classificar e filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
+      { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
       { nome: 'Ferramentas de dados', itens: [['g', 'dados.textoColunas', 'Texto para colunas'], ['g', 'dados.duplicados', 'Remover duplicatas'], ['g', 'dados.validacao', 'Validação de dados'], ['col', [['r', 'dados.circular', 'Circular inválidos'], ['r', 'dados.limparCirculos', 'Limpar círculos']]]] },
       /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
       { nome: 'Estrutura de tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar detalhe'], ['r', 'dados.limparEstrutura', 'Limpar estrutura']]]] },
@@ -213,7 +213,7 @@ export function abasDoModulo(mod, ctx = {}) {
 
 /* Rótulos curtos na faixa (o nome completo fica no "title" e na busca) */
 export const ROTULO_CURTO = {
-  'formatar.quebrar': 'Quebrar texto', 'formatar.mesclar': 'Mesclar', 'editar.pincel': 'Pincel',
+  'formatar.quebrar': 'Quebrar Texto Automaticamente', 'formatar.mesclar': 'Mesclar', 'editar.pincel': 'Pincel',
   'exibir.abaGrafico': 'Aba Gráfico',
   'inserir.tirarLink': 'Tirar link',
   'grafico.editar': 'Editar', 'grafico.estilo': 'Estilo rápido', 'grafico.cores': 'Cores', 'grafico.semaforo': 'Semáforo', 'grafico.excluir': 'Excluir',
@@ -229,7 +229,7 @@ export const ROTULO_CURTO = {
   'formula.origem': 'De onde vem / quem usa', 'formula.explicar': 'Explicar conta', 'formula.fluxo': 'Desenhar a conta', 'formula.problemas': 'Verificação de erros', 'formula.montar': 'Montar a conta', 'inserir.botao': 'Botão de aba',
   'inserir.formas': 'Formas', 'inserir.status': 'Coluna de status', 'inserir.foto': 'Foto na célula', 'inserir.assinatura': 'Linha de assinatura', 'inserir.imagem': 'Imagens',
   'inserir.proximo': 'Próximo passo', 'inserir.irmao': 'Irmão', 'dados.dinamica': 'Tabela dinâmica', 'dados.duplicados': 'Duplicados',
-  'dados.validacao': 'Validação', 'dados.textoColunas': 'Texto para colunas', 'dados.agrupar': 'Agrupar', 'dados.desagrupar': 'Desagrupar', 'dados.subtotal': 'Subtotal', 'inserir.segmentacao': 'Segmentação de dados', 'dados.mostrarDetalhe': 'Mostrar detalhe', 'dados.ocultarDetalhe': 'Ocultar detalhe', 'dados.limparEstrutura': 'Limpar estrutura', 'dados.circular': 'Circular inválidos', 'dados.limparCirculos': 'Limpar círculos', 'dados.estatistica': 'Estatística', 'dados.amostra': 'Amostragem', 'formatar.condicional': 'Formatação condicional', 'editar.localizar': 'Localizar',
+  'dados.validacao': 'Validação', 'dados.textoColunas': 'Texto para colunas', 'dados.agrupar': 'Agrupar', 'dados.desagrupar': 'Desagrupar', 'dados.subtotal': 'Subtotal', 'inserir.segmentacao': 'Segmentação de dados', 'dados.mostrarDetalhe': 'Mostrar detalhe', 'dados.ocultarDetalhe': 'Ocultar detalhe', 'dados.limparEstrutura': 'Limpar estrutura', 'dados.circular': 'Circular inválidos', 'dados.limparCirculos': 'Limpar círculos', 'dados.estatistica': 'Estatística', 'dados.amostra': 'Amostragem', 'formatar.condicional': 'Formatação Condicional', 'editar.localizar': 'Localizar',
   'arquivo.exportarPDF': 'Exportar PDF', 'arquivo.interno': 'Documento interno', 'arquivo.camposCwork': 'Campos do Cwork', 'arquivo.compartilharCwork': 'Compartilhar com o Cwork', 'arquivo.exportarImagem': 'Exportar PNG', 'arquivo.lancar': 'Lançar na pasta',
   'arquivo.abrir': 'Abrir Excel', 'arquivo.abrirWord': 'Abrir', 'arquivo.informacoes': 'Informações', 'arquivo.fechar': 'Fechar', 'editar.repetir': 'Repetir', 'arquivo.exportarExcel': 'Salvar como Excel', 'arquivo.relatorioExcel': 'O que veio do Excel', 'arquivo.baixarOriginal': 'Baixar original',
   'editar.comentar': 'Comentário', 'revisao.comentarios': 'Comentários', 'organizar.temporizador': 'Temporizador', 'revisao.comparar': 'Comparar',

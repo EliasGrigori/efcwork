@@ -57,6 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula } from './menusExcel.jsx'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -1752,20 +1753,23 @@ export function Planilha({ arquivo, cx }) {
     setMenu({
       x: pos ? pos.x : 100, y: pos ? pos.y - 280 : 100,
       itens: somenteLeitura ? [{ nome: 'Seu perfil só permite ver', ic: 'ver', fazer: () => {}, desligado: 'Só leitura' }] : [
-        { nome: 'Renomear', ic: 'renomear', fazer: renomear },
-        { nome: 'Cor da aba', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }) },
-        { nome: 'Duplicar', ic: 'dupl', fazer: () => { const r = O.duplicarAba(c, id); if (mudar(r.mud, `Duplicar aba ${a.nome}`)) setTimeout(() => trocarAba(r.id), 0); } },
-        { nome: 'Mover para a esquerda', ic: 'setaEsq', fazer: () => mudar(O.moverAba(c, id, -1), 'Mover aba'), desligado: c.ordem.indexOf(id) === 0 ? 'Já é a primeira' : '' },
-        { nome: 'Mover para a direita', ic: 'setaDir', fazer: () => mudar(O.moverAba(c, id, 1), 'Mover aba'), desligado: c.ordem.indexOf(id) === c.ordem.length - 1 ? 'Já é a última' : '' },
-        '-',
-        { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
-        ...ocultas.map((x) => ({ nome: 'Reexibir ' + c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })),
-        '-',
-        { nome: 'Excluir aba', ic: 'lixeira', perigo: true, desligado: c.ordem.length <= 1 ? 'A planilha precisa de pelo menos uma aba' : '', fazer: () => cx.perguntar({
+        /* v0.6.194 (R51): o menu da aba com os nomes e a ordem do Excel */
+        { nome: 'Inserir', ic: 'plus', dica: 'Nova aba', fazer: novaAbaFn },
+        { nome: 'Excluir', ic: 'lixeira', perigo: true, desligado: c.ordem.length <= 1 ? 'A planilha precisa de pelo menos uma aba' : '', fazer: () => cx.perguntar({
           titulo: 'Excluir a aba?', texto: `A aba "${a.nome}" e tudo o que tem nela serão excluídos. Fórmulas de outras abas que usam esta passam a mostrar #REF!. Dá para desfazer com Ctrl+Z.`,
           confirmar: 'Excluir aba', perigo: true,
           aoConfirmar: () => { const prox = c.ordem.find((x) => x !== id && !c.abas[x].oculta) || c.ordem.find((x) => x !== id); trocarAba(prox); mudar(O.excluirAba(c, id), `Excluir aba ${a.nome}`); },
         }) },
+        { nome: 'Renomear', ic: 'renomear', fazer: renomear },
+        { nome: 'Mover ou Copiar', ic: 'dupl', sub: [
+          { nome: 'Mover para a esquerda', ic: 'setaEsq', fazer: () => mudar(O.moverAba(c, id, -1), 'Mover aba'), desligado: c.ordem.indexOf(id) === 0 ? 'Já é a primeira' : '' },
+          { nome: 'Mover para a direita', ic: 'setaDir', fazer: () => mudar(O.moverAba(c, id, 1), 'Mover aba'), desligado: c.ordem.indexOf(id) === c.ordem.length - 1 ? 'Já é a última' : '' },
+          { nome: 'Criar uma cópia', ic: 'dupl', fazer: () => { const r = O.duplicarAba(c, id); if (mudar(r.mud, `Duplicar aba ${a.nome}`)) setTimeout(() => trocarAba(r.id), 0); } },
+        ] },
+        { nome: 'Cor da Guia', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }) },
+        '-',
+        { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
+        { nome: 'Reexibir', ic: 'ver', desligado: ocultas.length ? '' : 'Nenhuma aba oculta', sub: ocultas.length ? ocultas.map((x) => ({ nome: c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })) : undefined, fazer: () => {} },
       ],
     });
   };
@@ -1958,13 +1962,26 @@ export function Planilha({ arquivo, cx }) {
         { nome: 'Copiar', ic: 'copiar', atalho: 'Ctrl+C', fazer: () => copiarPorBotao(false) },
         { nome: 'Seu perfil só permite ver', ic: 'ver', fazer: () => {}, desligado: 'Só leitura' },
       ] : [
-        { nome: ehCol ? `Inserir ${n === 1 ? 'coluna' : n + ' colunas'} antes (à esquerda)` : `Inserir ${n === 1 ? 'linha' : n + ' linhas'} antes (acima)`, ic: 'inserir', fazer: () => inserir('antes') },
+        /* v0.6.194 (R51): o menu do cabeçalho com os nomes e a ordem do Excel; o que é só do Vértice fica no fim */
+        { nome: 'Recortar', ic: 'recortar', atalho: 'Ctrl+X', fazer: () => setTimeout(() => copiarPorBotao(true), 0) },
+        { nome: 'Copiar', ic: 'copiar', atalho: 'Ctrl+C', fazer: () => setTimeout(() => copiarPorBotao(false), 0) },
+        { nome: 'Opções de Colagem:', icones: [
+          { id: 'tudo', nome: 'Colar (Ctrl+V)', ic: 'colar', fazer: () => colarPorBotao('tudo') },
+          { id: 'valores', nome: 'Valores', ic: 'n:colarValores', fazer: () => colarPorBotao('valores') },
+          clipInterno && { id: 'formatos', nome: 'Formatação', ic: 'pincel', fazer: () => colarPorBotao('formatos') },
+        ] },
+        '-',
+        { nome: ehCol ? (n === 1 ? 'Inserir' : `Inserir ${n} colunas`) : (n === 1 ? 'Inserir' : `Inserir ${n} linhas`), ic: 'inserir', dica: ehCol ? 'Põe colunas novas à esquerda' : 'Põe linhas novas acima', fazer: () => inserir('antes') },
+        { nome: 'Excluir', ic: 'lixeira', perigo: true, dica: 'Excluir ' + quais, fazer: excluir },
+        { nome: 'Limpar Conteúdo', ic: 'x', atalho: 'Delete', fazer: () => setTimeout(apagar, 0) },
+        '-',
+        { nome: 'Formatar Células…', ic: 'formatar', atalho: 'Ctrl+1', fazer: () => setJanela({ tipo: 'formato' }) },
+        { nome: ehCol ? 'Largura da Coluna…' : 'Altura da Linha…', ic: ehCol ? 'setaDir' : 'setaBaixo', fazer: tamanho },
+        { nome: 'Ocultar', ic: 'ver', fazer: ocultarEssas },
+        { nome: 'Reexibir', ic: 'ver', fazer: reexibir, desligado: ocultas.some((k) => k >= i - 1 && k <= i + n) ? '' : `Nenhuma ${ehCol ? 'coluna' : 'linha'} oculta ao lado. Selecione as ${ehCol ? 'colunas' : 'linhas'} dos dois lados da que está oculta.` },
+        '-',
         { nome: ehCol ? `Inserir ${n === 1 ? 'coluna' : n + ' colunas'} depois (à direita)` : `Inserir ${n === 1 ? 'linha' : n + ' linhas'} depois (abaixo)`, ic: 'inserir', fazer: () => inserir('depois') },
-        { nome: `Excluir ${quais}`, ic: 'lixeira', perigo: true, fazer: excluir },
-        '-',
-        { nome: `Ocultar ${quais}`, ic: 'ver', fazer: ocultarEssas },
-        { nome: ehCol ? 'Reexibir colunas' : 'Reexibir linhas', ic: 'ver', fazer: reexibir, desligado: ocultas.some((k) => k >= i - 1 && k <= i + n) ? '' : `Nenhuma ${ehCol ? 'coluna' : 'linha'} oculta ao lado. Selecione as ${ehCol ? 'colunas' : 'linhas'} dos dois lados da escondida.` },
-        '-',
+        { nome: ehCol ? 'Ajustar à largura do texto' : 'Voltar à altura padrão', ic: 'ajustar', fazer: ajustar },
         ...(ehCol && n === 1 ? [{
           nome: (aba.zeros || {})[i] ? `Zeros à esquerda: perguntar de novo (hoje: ${aba.zeros[i] === 't' ? 'texto' : 'número'})` : 'Zeros à esquerda: sempre texto nesta coluna', ic: 'renomear',
           fazer: () => {
@@ -1973,11 +1990,6 @@ export function Planilha({ arquivo, cx }) {
             mudar({ [`conteudo.abas.${abaId}.zeros`]: Object.keys(z).length ? z : undefined }, z[i] ? `Coluna ${letraCol(i)}: zeros à esquerda como texto` : `Coluna ${letraCol(i)}: perguntar sobre zeros à esquerda`);
           },
         }] : []),
-        { nome: ehCol ? `Largura da${plural ? 's' : ''} coluna${plural}...` : `Altura da${plural ? 's' : ''} linha${plural}...`, ic: ehCol ? 'setaDir' : 'setaBaixo', fazer: tamanho },
-        { nome: ehCol ? 'Ajustar à largura do texto' : 'Voltar à altura padrão', ic: 'ajustar', fazer: ajustar },
-        '-',
-        { nome: 'Copiar', ic: 'copiar', atalho: 'Ctrl+C', fazer: () => setTimeout(() => copiarPorBotao(false), 0) },
-        { nome: 'Limpar conteúdo', ic: 'x', atalho: 'Delete', fazer: () => setTimeout(apagar, 0) },
       ],
     });
   };
@@ -2183,6 +2195,10 @@ export function Planilha({ arquivo, cx }) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
       if (base === 'formatar.fonte' && v.startsWith('f:')) return ed(() => formatarSel((e) => ({ ...e, fonte: v.slice(2) || undefined }), 'Fonte'));
       if (base === 'formatar.fonte' && v.startsWith('t:')) return ed(() => { const t = Number(v.slice(2)); if (t >= 6 && t <= 96) formatarSel((e) => ({ ...e, tam: t === 11 ? undefined : t }), 'Tamanho da letra'); });
+      /* v0.6.194 (R51): Orientação e Estilos de Célula, como no Excel 365 */
+      if (base === 'formatar.orientacao') return ed(() => { const g = Number(v); formatarSel((e) => ({ ...e, rot: g > 0 ? g : undefined }), g ? 'Orientação do texto' : 'Sem orientação'); });
+      if (base === 'formatar.estiloCelula') return ed(() => { const pr = ESTILOS_CELULA[v]; if (pr) formatarSel((e) => comEstiloCelula(e, pr), 'Estilo de célula: ' + pr.nome); });
+      if (base === 'formatar.formatoNumero' && v === 'alinhamento') return ed(() => setJanela({ tipo: 'formato', aba: 'alinhamento' }));
       if (base === 'formatar.formatoNumero') return ed(() => { const f = FORMATOS.find((x) => x.id === v); if (f) formatarSel((e) => ({ ...e, nf: f.cod === 'General' ? undefined : f.cod }), 'Formato ' + f.nome); });
       return false;
     }
@@ -2205,6 +2221,8 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.bordas': return ed(() => abrirMenuBordas());
       case 'formatar.esquerda': return ed(() => alinharSel('e', 'Alinhar à esquerda'));
       case 'formatar.centro': return ed(() => alinharSel('c', 'Centralizar'));
+      case 'formatar.aumentarRecuo': case 'formatar.diminuirRecuo': return ed(() => formatarSel((e) => { const n = Math.max(0, Math.min(15, (e.ind || 0) + (id === 'formatar.aumentarRecuo' ? 1 : -1))); return { ...e, ind: n || undefined, al: n && e.al !== 'd' ? 'e' : e.al }; }, id === 'formatar.aumentarRecuo' ? 'Aumentar recuo' : 'Diminuir recuo')); /* v0.6.194 (R51) */
+      case 'editar.irParaPl': setTimeout(() => { const n = document.querySelector('.pl-nome'); if (n) n.focus(); }, 0); cx.avisar('Ir para: escreva o endereço ou o nome na Caixa de Nome e aperte Enter.', { ic: 'busca' }); return true;
       case 'formatar.direita': return ed(() => alinharSel('d', 'Alinhar à direita'));
       case 'formatar.quebrar': return ed(() => alternarEstilo('qb', 'Quebrar texto'));
       /* v0.6.21 (faixa igual ao Excel) */
@@ -2361,6 +2379,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.baixo': return !estiloAtivo.av || estiloAtivo.av === 'b';
       /* o que as caixas da faixa mostram (v0.6.21) */
       case 'valor.fonte': return estiloAtivo.fonte || '';
+      case 'valor.orientacaoTexto': return String(estiloAtivo.rot || 0);
       case 'valor.tamanho': return estiloAtivo.tam || 11;
       case 'valor.numero': { const f = FORMATOS.find((x) => x.cod === (estiloAtivo.nf || 'General')); return f ? f.id : 'outro'; }
       case 'formatar.mesclar': return !!mesclaEm(mesc, sel.ativa.l, sel.ativa.c);
@@ -2797,34 +2816,69 @@ export function Planilha({ arquivo, cx }) {
     const temCom = !!comentarioEm(aba, alvoCel.l, alvoCel.c);
     const linhasInteiras = faixa.c1 === 0 && faixa.c2 === MAX_COL - 1;
     const colunasInteiras = faixa.l1 === 0 && faixa.l2 === MAX_LIN - 1;
+    /* v0.6.194 (R51): os nomes e a ordem do menu do Excel 365, com a minibarra em cima; o que é só do Vértice fica no fim */
+    const temLista = !!listaDaCelula(aba, alvoCel.l, alvoCel.c);
+    const lk = I.linkDaCelula(aba, alvoCel.l, alvoCel.c);
+    const colarEm = (modo) => () => colarPorBotao(modo);
     setMenu({
-      x, y,
+      x, y, topo: ro ? null : 'mini',
       itens: [
         !ro && { nome: 'Recortar', ic: 'recortar', atalho: 'Ctrl+X', fazer: () => copiarPorBotao(true) },
         { nome: 'Copiar', ic: 'copiar', atalho: 'Ctrl+C', fazer: () => copiarPorBotao(false) },
-        !ro && { nome: 'Colar', ic: 'colar', atalho: 'Ctrl+V', fazer: () => colarPorBotao('tudo') },
-        !ro && { nome: 'Colar só os valores', ic: 'colar', fazer: () => colarPorBotao('valores') },
+        !ro && { nome: 'Opções de Colagem:', icones: [
+          { id: 'tudo', nome: 'Colar (Ctrl+V)', ic: 'colar', fazer: colarEm('tudo') },
+          { id: 'valores', nome: 'Valores', ic: 'n:colarValores', fazer: colarEm('valores') },
+          clipInterno && { id: 'formulas', nome: 'Fórmulas', ic: 'funcao', fazer: colarEm('formulas') },
+          clipInterno && { id: 'transpor', nome: 'Transpor', ic: 'n:transpor', fazer: colarEm('transpor') },
+          clipInterno && { id: 'formatos', nome: 'Formatação', ic: 'pincel', fazer: colarEm('formatos') },
+          clipInterno && { id: 'vinculo', nome: 'Colar Vínculo', ic: 'link', fazer: colarEm('vinculo') },
+        ] },
+        !ro && clipInterno && { nome: 'Colar Especial', ic: 'colar', sub: [
+          { nome: 'Valores', ic: 'n:colarValores', fazer: colarEm('valores') },
+          { nome: 'Fórmulas', ic: 'funcao', fazer: colarEm('formulas') },
+          { nome: 'Formatação', ic: 'pincel', fazer: colarEm('formatos') },
+          { nome: 'Transpor', ic: 'n:transpor', fazer: colarEm('transpor') },
+          { nome: 'Colar Vínculo', ic: 'link', fazer: colarEm('vinculo') },
+        ] },
         '-',
-        !ro && !colunasInteiras && { nome: linhasSel().n > 1 ? `Inserir ${linhasSel().n} linhas acima` : 'Inserir linha acima', ic: 'inserir', fazer: inserirLinhas },
-        !ro && !linhasInteiras && { nome: colsSel().n > 1 ? `Inserir ${colsSel().n} colunas à esquerda` : 'Inserir coluna à esquerda', ic: 'inserir', fazer: inserirColunas },
-        !ro && !colunasInteiras && { nome: linhasSel().n > 1 ? `Excluir ${linhasSel().n} linhas` : `Excluir linha ${faixa.l1 + 1}`, ic: 'lixeira', fazer: excluirLinhas },
-        !ro && !linhasInteiras && { nome: colsSel().n > 1 ? `Excluir ${colsSel().n} colunas` : `Excluir coluna ${letraCol(faixa.c1)}`, ic: 'lixeira', fazer: excluirColunas },
-        !ro && linhasInteiras && { nome: 'Ocultar linhas', ic: 'ver', fazer: () => ocultar('l', false) },
-        !ro && colunasInteiras && { nome: 'Ocultar colunas', ic: 'ver', fazer: () => ocultar('c', false) },
-        !ro && linhasInteiras && { nome: 'Reexibir linhas', ic: 'ver', fazer: () => ocultar('l', true) },
-        !ro && colunasInteiras && { nome: 'Reexibir colunas', ic: 'ver', fazer: () => ocultar('c', true) },
-        !ro && { nome: 'Limpar conteúdo', ic: 'x', atalho: 'Delete', fazer: apagar },
+        !ro && { nome: 'Inserir', ic: 'inserir', sub: [
+          !colunasInteiras && { nome: linhasSel().n > 1 ? `Linhas Inteiras (${linhasSel().n}) acima` : 'Linha Inteira acima', ic: 'inserir', fazer: inserirLinhas },
+          !linhasInteiras && { nome: colsSel().n > 1 ? `Colunas Inteiras (${colsSel().n}) à esquerda` : 'Coluna Inteira à esquerda', ic: 'inserir', fazer: inserirColunas },
+        ] },
+        !ro && { nome: 'Excluir', ic: 'lixeira', sub: [
+          !colunasInteiras && { nome: linhasSel().n > 1 ? `Linhas Inteiras (${linhasSel().n})` : `Linha Inteira (${faixa.l1 + 1})`, ic: 'lixeira', perigo: true, fazer: excluirLinhas },
+          !linhasInteiras && { nome: colsSel().n > 1 ? `Colunas Inteiras (${colsSel().n})` : `Coluna Inteira (${letraCol(faixa.c1)})`, ic: 'lixeira', perigo: true, fazer: excluirColunas },
+        ] },
+        !ro && linhasInteiras && { nome: 'Ocultar', ic: 'ver', fazer: () => ocultar('l', false) },
+        !ro && colunasInteiras && { nome: 'Ocultar', ic: 'ver', fazer: () => ocultar('c', false) },
+        !ro && linhasInteiras && { nome: 'Reexibir', ic: 'ver', fazer: () => ocultar('l', true) },
+        !ro && colunasInteiras && { nome: 'Reexibir', ic: 'ver', fazer: () => ocultar('c', true) },
+        !ro && { nome: 'Limpar Conteúdo', ic: 'x', atalho: 'Delete', fazer: apagar },
         '-',
-        !ro && { nome: 'Formato de número...', ic: 'formatar', atalho: 'Ctrl+1', fazer: () => setJanela({ tipo: 'formato' }) },
-        !ro && { nome: 'Dar nome...', ic: 'renomear', fazer: darNome },
-        !ro && { nome: 'Validação de dados...', ic: 'validacao', fazer: () => setJanela({ tipo: 'validacao', faixas: alvoFaixas }) },
-        !ro && { nome: 'Formatação condicional...', ic: 'condicional', fazer: () => setJanela({ tipo: 'condicional', faixas: alvoFaixas }) },
-        I.linkDaCelula(aba, alvoCel.l, alvoCel.c) && { nome: 'Abrir o link', ic: 'link', fazer: () => abrirLink(I.linkDaCelula(aba, alvoCel.l, alvoCel.c)) },
-        !ro && { nome: I.linkDaCelula(aba, alvoCel.l, alvoCel.c) ? 'Mudar o link...' : 'Link...', ic: 'link', fazer: () => setJanela({ tipo: 'link', l: alvoCel.l, c: alvoCel.c }) },
-        !ro && I.linkDaCelula(aba, alvoCel.l, alvoCel.c) && { nome: 'Tirar o link', ic: 'lixeira', fazer: () => removerLink(alvoCel.l, alvoCel.c) },
-        !ro && { nome: temCom ? 'Editar comentário...' : 'Novo comentário...', ic: 'comentario', fazer: () => setJanela({ tipo: 'comentario', l: alvoCel.l, c: alvoCel.c }) },
-        !ro && temCom && { nome: 'Excluir comentário', ic: 'lixeira', fazer: () => excluirComentario(alvoCel.l, alvoCel.c) },
-        ro && temCom && { nome: 'Ver comentário', ic: 'comentario', fazer: () => setJanela({ tipo: 'comentario', l: alvoCel.l, c: alvoCel.c }) },
+        !ro && { nome: 'Filtrar', ic: 'filtro', sub: [
+          { nome: 'Filtrar (liga ou desliga as setas)', ic: 'filtro', fazer: () => trata('dados.filtrar') },
+          { nome: 'Limpar Filtro', ic: 'x', fazer: () => trata('dados.limparFiltro') },
+          { nome: 'Reaplicar', ic: 'atualizar', fazer: () => trata('dados.reaplicar') },
+        ] },
+        !ro && { nome: 'Classificar', ic: 'classificar', sub: [
+          { nome: 'Classificar de A a Z', ic: 'ordAsc', fazer: () => trata('dados.az') },
+          { nome: 'Classificar de Z a A', ic: 'ordDesc', fazer: () => trata('dados.za') },
+          { nome: 'Classificação Personalizada…', ic: 'classificar', fazer: () => trata('dados.classificar') },
+        ] },
+        '-',
+        !ro && { nome: temCom ? 'Editar Comentário' : 'Novo Comentário', ic: 'comentario', fazer: () => setJanela({ tipo: 'comentario', l: alvoCel.l, c: alvoCel.c }) },
+        !ro && temCom && { nome: 'Excluir Comentário', ic: 'lixeira', fazer: () => excluirComentario(alvoCel.l, alvoCel.c) },
+        ro && temCom && { nome: 'Ver Comentário', ic: 'comentario', fazer: () => setJanela({ tipo: 'comentario', l: alvoCel.l, c: alvoCel.c }) },
+        '-',
+        !ro && { nome: 'Formatar Células…', ic: 'formatar', atalho: 'Ctrl+1', fazer: () => setJanela({ tipo: 'formato' }) },
+        !ro && temLista && { nome: 'Escolher na Lista Suspensa…', ic: 'lista', atalho: 'Alt+↓', fazer: () => setTimeout(abrirLista, 0) },
+        !ro && { nome: 'Definir Nome…', ic: 'renomear', fazer: darNome },
+        lk && { nome: 'Abrir Hiperlink', ic: 'link', fazer: () => abrirLink(lk) },
+        !ro && { nome: lk ? 'Editar Link…' : 'Link', ic: 'link', atalho: 'Ctrl+K', fazer: () => setJanela({ tipo: 'link', l: alvoCel.l, c: alvoCel.c }) },
+        !ro && lk && { nome: 'Remover Hiperlink', ic: 'lixeira', fazer: () => removerLink(alvoCel.l, alvoCel.c) },
+        '-',
+        !ro && { nome: 'Validação de Dados…', ic: 'validacao', fazer: () => setJanela({ tipo: 'validacao', faixas: alvoFaixas }) },
+        !ro && { nome: 'Formatação Condicional…', ic: 'condicional', fazer: () => setJanela({ tipo: 'condicional', faixas: alvoFaixas }) },
         motor.formula(abaId, sel.ativa.l, sel.ativa.c) && { nome: ehErro(motor.valor(abaId, sel.ativa.l, sel.ativa.c)) ? 'Por que deu erro?' : 'Explicar esta conta', ic: 'explicar', fazer: () => setJanela({ tipo: 'explicar' }) },
         { nome: `De onde vem / quem usa${quemUsa ? ` (${quemUsa})` : ''}`, ic: 'origem', fazer: () => setJanela({ tipo: 'origem' }) },
         !ro && { nome: `Linha ${sel.ativa.l + 1} é o cabeçalho`, ic: 'titulo', fazer: () => trata('planilha.cabecalho'), dica: 'Os títulos desta linha aparecem junto das referências nas fórmulas' },
@@ -3343,7 +3397,7 @@ export function Planilha({ arquivo, cx }) {
         {/* v0.6.193 (R51): o zoom foi para a barra de status, com os modos de exibição (como no Excel) */}
       </div>
 
-      {menu && <MenuFlutuante x={menu.x} y={menu.y} itens={menu.itens} aoFechar={() => setMenu(null)} />}
+      {menu && <MenuFlutuante x={menu.x} y={menu.y} itens={menu.itens} aoFechar={() => setMenu(null)} topo={menu.topo === 'mini' ? <MiniBarra trata={trata} estilo={estiloAtivo} fechar={() => setMenu(null)} /> : null} />}
       <PortalPainel alvo={cx.alvoPainel}>{secaoPainel}</PortalPainel>
 
       {asn && <JanelaAssinatura inicial={asn.inicial} titulo={asn.id ? 'Editar assinatura' : 'Nova assinatura'} confirmar={asn.id ? 'Salvar' : 'Inserir'} aoConfirmar={confirmarAssinatura} aoFechar={() => { setAsn(null); setTimeout(voltarFocoGrade, 0); }} />}
@@ -3354,7 +3408,7 @@ export function Planilha({ arquivo, cx }) {
         trocar={{ de: estiloAtivo.fundo, rotulo: estiloAtivo.fundo ? 'com este preenchimento' : 'sem preenchimento' }} aoTrocar={(hex) => { const r = trocarCorNaAba(O, c, abaId, 'fundo', estiloAtivo.fundo, hex); aplicarLote(r.lote, `Trocar o preenchimento em ${r.n} células`); }}
         aoEscolher={(hex) => formatarSel((e) => ({ ...e, fundo: hex || undefined }), 'Cor de preenchimento')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'corAba' && <JanelaCor titulo="Cor da aba" icone="cor" semCor="Sem cor" valor={c.abas[janela.id] && c.abas[janela.id].cor} cores={coresDaPlanilha(c)} aoEscolher={(hex) => mudar({ [`conteudo.abas.${janela.id}.cor`]: hex || undefined }, 'Cor da aba')} aoFechar={() => setJanela(null)} />}
-      {janela && janela.tipo === 'formato' && <JanelaFormato atual={estiloAtivo.nf} exemplo={typeof valorAtivo === 'number' ? valorAtivo : undefined} aoAplicar={(cod) => formatarSel((e) => ({ ...e, nf: /^general$/i.test(cod) ? undefined : cod }), 'Formato de número')} aoFechar={() => setJanela(null)} />}
+      {janela && janela.tipo === 'formato' && <JanelaFormato estilo={estiloAtivo} abaInicial={janela.aba || 'numero'} aoEstilo={(x) => formatarSel((e) => ({ ...e, ...x }), 'Formatar células')} atual={estiloAtivo.nf} exemplo={typeof valorAtivo === 'number' ? valorAtivo : undefined} aoAplicar={(cod) => formatarSel((e) => ({ ...e, nf: /^general$/i.test(cod) ? undefined : cod }), 'Formato de número')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'fonte' && <JanelaFonte estilo={estiloAtivo} aoAplicar={(x) => formatarSel((e) => ({ ...e, ...x }), 'Fonte')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'congelar' && <JanelaCongelar ativa={sel.ativa} cong={cong} aoEscolher={(v) => mudar({ [`conteudo.abas.${abaId}.cong`]: v && (v.l || v.c) ? v : undefined }, v ? 'Congelar painéis' : 'Descongelar painéis')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'funcoes' && <JanelaFuncoes catInicial={janela.cat} aoEscolher={usarFuncao} aoFechar={() => setJanela(null)} />}

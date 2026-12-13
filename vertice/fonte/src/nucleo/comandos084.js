@@ -23,4 +23,10 @@ export const COMANDOS_084 = [
   C('grafQ.cores', 'Cores do Gráfico', 'grafico', { chega: 'v0.6.188', sin: ['paleta do gráfico', 'cores das barras', 'estilo do gráfico'] }),
   C('grafQ.atualizar', 'Atualizar da Planilha', 'atualizar', { chega: 'v0.6.187', sin: ['atualizar gráfico', 'dados da planilha', 'recarregar gráfico'] }),
   C('grafQ.desligar', 'Usar Dados Próprios', 'n:editarDados', { chega: 'v0.6.187', sin: ['desligar da planilha', 'parar de atualizar', 'congelar dados do gráfico'] }),
+  /* v0.6.194 (0.8.8c, R51): Página Inicial da Planilha com os grupos do Excel 365 (Orientação, Recuo, Estilos de Célula, Localizar e Selecionar) */
+  C('formatar.orientacao', 'Orientação', 'n:orientacaoTexto', { chega: 'v0.6.194', mods: ['planilha'], sin: ['girar texto', 'texto inclinado', 'texto vertical', 'texto em pé', 'rotação do texto'] }),
+  C('formatar.diminuirRecuo', 'Diminuir Recuo', 'n:diminuirRecuo', { chega: 'v0.6.194', mods: ['planilha'], sin: ['tirar recuo', 'menos recuo', 'afastar menos'] }),
+  C('formatar.aumentarRecuo', 'Aumentar Recuo', 'n:aumentarRecuo', { chega: 'v0.6.194', mods: ['planilha'], sin: ['recuo', 'afastar da borda', 'mais recuo', 'indentar'] }),
+  C('formatar.estiloCelula', 'Estilos de Célula', 'n:estilosCelula', { chega: 'v0.6.194', mods: ['planilha'], sin: ['bom ruim neutro', 'estilo da célula', 'título 1', 'célula de verificação', 'total'] }),
+  C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

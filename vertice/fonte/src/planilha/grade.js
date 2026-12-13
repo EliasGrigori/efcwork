@@ -502,6 +502,25 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
     ctx.restore();
     return;
   }
+  /* v0.6.194 (R51): Orientação do Excel (textRotation): 1 a 90 sobe (anti-horário), 91 a 180 desce (horário), 255 = letras em pé uma embaixo da outra */
+  if (e.rot && typeof texto === 'string' && texto !== '') {
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    if (e.rot === 255) {
+      const alt = tam * 1.15, letras = [...texto], total = letras.length * alt;
+      let yy = e.av === 't' ? y + pad + tam : e.av === 'm' || e.av === 'c' ? y + (h - total) / 2 + tam : y + h - total - pad + tam;
+      ctx.textAlign = 'center';
+      for (const ch of letras) { ctx.fillText(ch, snap(x + w / 2), snap(yy)); yy += alt; }
+      ctx.textAlign = 'left';
+    } else {
+      const ang = e.rot <= 90 ? -e.rot : e.rot - 90;
+      const lw = ctx.measureText(texto).width;
+      ctx.translate(x + w / 2, y + h / 2); ctx.rotate((ang * Math.PI) / 180);
+      ctx.fillText(texto, -lw / 2, tam * 0.35);
+      if (e.u) ctx.fillRect(-lw / 2, tam * 0.35 + 2 * z, lw, Math.max(1, z));
+    }
+    ctx.restore();
+    return;
+  }
   let largura = ctx.measureText(texto).width;
   /* número que não cabe: #### (como o Excel) */
   /* número em "Geral" que não cabe: vira notação científica antes de virar #### (como o Excel) */
@@ -531,6 +550,8 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   }
   const yb = e.av === 't' ? y + pad + tam * 0.85 : e.av === 'm' || e.av === 'c' ? y + h / 2 + tam * 0.35 : y + h - pad - Math.max(0, (h - tam * 1.3) * 0.08) - 1 * z;
   let xx = tx.al === 'd' ? x + w - pad - largura : tx.al === 'c' ? x + (w - largura) / 2 : x + pad;
+  /* v0.6.194 (R51): Recuo do Excel (indent): cada nível afasta 9 px da borda, à esquerda ou à direita */
+  if (e.ind > 0) { const rec = Math.min(250, e.ind) * 9 * z; if (tx.al === 'e') xx += rec; else if (tx.al === 'd') xx -= rec; }
   /* texto que passa da célula: avança sobre as vizinhas vazias (só texto à esquerda/direita) */
   let x1 = x, x2 = x + w;
   if (largura > w - 2 * pad && !tx.num && !tx.semVazar) {

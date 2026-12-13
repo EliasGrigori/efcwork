@@ -50,38 +50,58 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
 }
 
 /* ---------- menu flutuante (botão direito, abas, status) ---------- */
-export function MenuFlutuante({ x, y, itens, aoFechar }) {
+/* v0.6.194 (R51): como no Excel: não sai da tela (rola por dentro se for alto), item com submenu (sub: [...], abre ao lado),
+   linha de ícones (icones: [...], como as Opções de Colagem) e a minibarra de formatação em cima (topo) */
+export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
   const ref = useRef(null);
-  usarEsc(aoFechar, true, ref);
-  const [pos, setPos] = useState({ x, y });
+  usarEsc(aoFechar, !sub, ref);
+  const [pos, setPos] = useState({ x, y, alt: null });
+  const [aberto, setAberto] = useState(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
-    setPos({ x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(6, Math.min(y, innerHeight - r.height - 6)) });
-    const fora = (ev) => { if (!el.contains(ev.target)) aoFechar(); };
+    const medir = () => { const r = el.getBoundingClientRect(), alt = Math.min(el.scrollHeight + 2, innerHeight - 12); setPos({ x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(6, Math.min(y, innerHeight - alt - 6)), alt: el.scrollHeight + 2 > innerHeight - 12 ? alt : null }); };
+    medir(); requestAnimationFrame(medir); /* de novo no quadro seguinte: os ícones e a minibarra podem mudar a altura */
+    if (sub) return;
+    const fora = (ev) => { if (!el.contains(ev.target) && !(ev.target.closest && ev.target.closest('.pl-menu-sub, .pl-minibarra'))) aoFechar(); };
     setTimeout(() => addEventListener('pointerdown', fora), 0);
-    const b = el.querySelector('button:not([disabled])');
+    const b = el.querySelector('.pl-menu-l button:not([disabled])');
     if (b) b.focus();
     return () => removeEventListener('pointerdown', fora);
   }, [x, y]); // eslint-disable-line react-hooks/exhaustive-deps
+  const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub }); };
   return (
-    <div className="pl-menu card" ref={ref} role="menu" style={{ left: pos.x, top: pos.y }}
-      onKeyDown={(ev) => {
-        const bs = [...ref.current.querySelectorAll('button:not([disabled])')];
-        const i = bs.indexOf(document.activeElement);
-        if (ev.key === 'ArrowDown') { ev.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
-        if (ev.key === 'ArrowUp') { ev.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
-      }}>
-      {itens.filter(Boolean).map((it, i) => (it === '-'
-        ? <hr key={i} />
-        : (
-          <button key={i} type="button" role="menuitem" disabled={!!it.desligado} title={it.desligado || it.dica || undefined} className={it.perigo ? 'perigo' : ''}
-            onClick={() => { aoFechar(); it.fazer(); }}>
-            {it.ic ? <Icone n={it.ic} /> : <i />}<span>{it.nome}</span>{it.atalho && <kbd>{it.atalho}</kbd>}
-          </button>
-        )))}
-    </div>
+    <>
+      {topo && <div className="pl-minibarra card" style={{ left: pos.x, top: Math.max(6, pos.y - 84) }} onPointerDown={(ev) => ev.stopPropagation()}>{topo}</div>}
+      <div className={'pl-menu card' + (sub ? ' pl-menu-sub' : '')} ref={ref} role="menu" style={{ left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 12px)', overflowY: 'auto' }}
+        onKeyDown={(ev) => {
+          const bs = [...ref.current.querySelectorAll('.pl-menu-l button:not([disabled])')];
+          const i = bs.indexOf(document.activeElement);
+          if (ev.key === 'ArrowDown') { ev.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+          if (ev.key === 'ArrowUp') { ev.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
+          if (ev.key === 'ArrowRight' && document.activeElement && document.activeElement.dataset.sub) { ev.preventDefault(); document.activeElement.click(); }
+          if (ev.key === 'ArrowLeft' && sub) { ev.preventDefault(); aoFechar(); }
+        }}>
+        <div className="pl-menu-l">
+          {itens.filter(Boolean).map((it, i) => (it === '-'
+            ? <hr key={i} />
+            : it.icones ? (
+              <div key={i} className="pl-menu-icones" role="group" aria-label={it.nome}>
+                <span className="pl-menu-rot">{it.nome}</span>
+                <span className="pl-menu-ics">{it.icones.filter(Boolean).map((b, k) => <button key={k} type="button" role="menuitem" aria-label={b.nome} title={b.nome} disabled={!!b.desligado} data-colar={b.id} onClick={() => { aoFechar(); b.fazer(); }}><Icone n={b.ic} /></button>)}</span>
+              </div>
+            ) : (
+              <button key={i} type="button" role="menuitem" disabled={!!it.desligado} title={it.desligado || it.dica || undefined} className={(it.perigo ? 'perigo' : '') + (aberto && aberto.i === i ? ' aberto' : '')}
+                data-sub={it.sub ? '1' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? !!(aberto && aberto.i === i) : undefined}
+                onMouseEnter={(ev) => { if (it.sub) abrirSub(ev, it, i); else if (aberto) setAberto(null); }}
+                onClick={(ev) => { if (it.sub) { abrirSub(ev, it, i); return; } aoFechar(); it.fazer(); }}>
+                {it.ic ? <Icone n={it.ic} /> : <i />}<span>{it.nome}</span>{it.atalho && <kbd>{it.atalho}</kbd>}{it.sub && <Icone n="chevron" />}
+              </button>
+            )))}
+        </div>
+      </div>
+      {aberto && <MenuFlutuante sub x={aberto.x} y={aberto.y} itens={aberto.itens} aoFechar={() => { setAberto(null); if (!sub) aoFechar(); }} />}
+    </>
   );
 }
 
@@ -158,29 +178,80 @@ export function JanelaCor({ titulo, aoEscolher, aoFechar, semCor, valor, cores, 
 }
 
 /* ---------- formatar células (Ctrl+1) ---------- */
-export function JanelaFormato({ atual, exemplo, aoAplicar, aoFechar }) {
+/* v0.6.194 (R51): a janela Formatar Células do Excel, com as abas Número, Alinhamento e Fonte (Ctrl+1) */
+const ALIN_H = [['', 'Geral'], ['e', 'Esquerda (Recuo)'], ['c', 'Centro'], ['d', 'Direita (Recuo)']];
+const ALIN_V = [['t', 'Superior'], ['c', 'Centro'], ['b', 'Inferior']];
+export function JanelaFormato({ atual, exemplo, aoAplicar, aoFechar, estilo = {}, aoEstilo, abaInicial = 'numero' }) {
+  const [aba, setAba] = useState(abaInicial);
   const [cod, setCod] = useState(codigoPt(atual || 'General'));
+  const [al, setAl] = useState({ al: estilo.al || '', av: estilo.av === 'm' ? 'c' : estilo.av || 'b', ind: estilo.ind || 0, rot: estilo.rot || 0, qb: !!estilo.qb, enc: !!estilo.enc });
+  const [fo, setFo] = useState({ fonte: estilo.fonte || '', tam: estilo.tam || 11, b: !!estilo.b, i: !!estilo.i, u: !!estilo.u });
   let previa = '', erro = '';
   try { previa = formatar(exemplo == null ? 1234.5 : exemplo, codigoDePt(cod)).t; } catch { erro = 'Código de formato inválido.'; }
+  const vertical = al.rot === 255;
+  const graus = vertical ? 0 : al.rot > 90 ? -(al.rot - 90) : al.rot;
+  const aplicar = () => {
+    const nf = codigoDePt(cod);
+    if (!aoEstilo) { aoAplicar(nf); aoFechar(); return; }
+    aoEstilo({ nf: /^general$/i.test(nf) ? undefined : nf, al: al.al || undefined, av: al.av === 'b' ? undefined : al.av, ind: al.ind > 0 && al.al !== 'c' ? al.ind : undefined, rot: al.rot || undefined, qb: al.qb || undefined, enc: al.enc || undefined,
+      fonte: fo.fonte || undefined, tam: Number(fo.tam) === 11 ? undefined : Number(fo.tam), b: fo.b || undefined, i: fo.i || undefined, u: fo.u || undefined });
+    aoFechar();
+  };
+  const abaB = (k, n) => <button type="button" role="tab" aria-selected={aba === k} className={'rg-aba' + (aba === k ? ' on' : '')} data-jf-aba={k} onClick={() => setAba(k)}>{n}</button>;
   return (
-    <Janela titulo="Formato de número" icone="formatar" aoFechar={aoFechar} rodape={(
+    <Janela titulo="Formatar Células" icone="formatar" subtitulo="Número, alinhamento e fonte" aoFechar={aoFechar} classe="pl-jfc" rodape={(
       <>
-        <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn primary" disabled={!!erro} onClick={() => { aoAplicar(codigoDePt(cod)); aoFechar(); }}>Aplicar</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
+        <button type="button" className="btn sm primary" data-jf-ok disabled={!!erro} onClick={aplicar}>OK</button>
       </>
     )}>
-      <div className="janela-c pl-jform">
-        <div className="pl-jform-l" role="listbox" aria-label="Formatos">
-          {FORMATOS.map((f) => (
-            <button key={f.id} type="button" role="option" aria-selected={codigoDePt(cod) === f.cod} className={codigoDePt(cod) === f.cod ? 'on' : ''} onClick={() => setCod(codigoPt(f.cod))}>{f.nome}</button>
-          ))}
+      <div className="rg-abas" role="tablist">{abaB('numero', 'Número')}{abaB('alinhamento', 'Alinhamento')}{abaB('fonte', 'Fonte')}</div>
+      {aba === 'numero' && (
+        <div className="janela-c pl-jform">
+          <div className="pl-jform-l" role="listbox" aria-label="Categoria">
+            {FORMATOS.map((f) => (
+              <button key={f.id} type="button" role="option" aria-selected={codigoDePt(cod) === f.cod} className={codigoDePt(cod) === f.cod ? 'on' : ''} onClick={() => setCod(codigoPt(f.cod))}>{f.nome}</button>
+            ))}
+          </div>
+          <div className="pl-jform-d">
+            <label className="campo">Código (o mesmo do Excel)<input value={cod} onChange={(ev) => setCod(ev.target.value)} spellCheck={false} /></label>
+            <div className="pl-jform-p">Exemplo: <b>{erro || previa || '(vazio)'}</b></div>
+            <p className="qd-dica">0 = dígito obrigatório · # = dígito se houver · . separa os milhares · , separa as casas · dd/mm/aaaa = data · "texto" entre aspas aparece igual.</p>
+          </div>
         </div>
-        <div className="pl-jform-d">
-          <label className="campo">Código (o mesmo do Excel)<input value={cod} onChange={(ev) => setCod(ev.target.value)} spellCheck={false} /></label>
-          <div className="pl-jform-p">Exemplo: <b>{erro || previa || '(vazio)'}</b></div>
-          <p className="qd-dica">0 = dígito obrigatório · # = dígito se houver · . separa os milhares · , separa as casas · dd/mm/aaaa = data · "texto" entre aspas aparece igual.</p>
+      )}
+      {aba === 'alinhamento' && (
+        <div className="janela-c pl-jfc-al" data-jf-alinhamento>
+          <section className="rg-cartao">
+            <span className="rg-cab">Alinhamento do texto</span>
+            <label className="rg-campo"><span>Horizontal</span><select value={al.al} data-jf="al" onChange={(ev) => setAl({ ...al, al: ev.target.value })}>{ALIN_H.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            <label className="rg-campo"><span>Recuo</span><input type="number" min={0} max={15} value={al.ind} data-jf="ind" disabled={al.al === 'c'} onChange={(ev) => setAl({ ...al, ind: Math.max(0, Math.min(15, Number(ev.target.value) || 0)) })} /></label>
+            <label className="rg-campo"><span>Vertical</span><select value={al.av} data-jf="av" onChange={(ev) => setAl({ ...al, av: ev.target.value })}>{ALIN_V.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+          </section>
+          <section className="rg-cartao">
+            <span className="rg-cab">Controle de texto</span>
+            <label className="rg-chk"><input type="checkbox" checked={al.qb} data-jf="qb" onChange={(ev) => setAl({ ...al, qb: ev.target.checked })} /> Quebrar texto automaticamente</label>
+            <label className="rg-chk"><input type="checkbox" checked={al.enc} data-jf="enc" onChange={(ev) => setAl({ ...al, enc: ev.target.checked })} /> Reduzir para caber</label>
+          </section>
+          <section className="rg-cartao">
+            <span className="rg-cab">Orientação</span>
+            <label className="rg-chk"><input type="checkbox" checked={vertical} data-jf="vertical" onChange={(ev) => setAl({ ...al, rot: ev.target.checked ? 255 : 0 })} /> Texto vertical (letras em pé)</label>
+            <label className="rg-campo"><span>Graus</span><input type="number" min={-90} max={90} value={graus} data-jf="graus" disabled={vertical} onChange={(ev) => { const g = Math.max(-90, Math.min(90, Math.round(Number(ev.target.value) || 0))); setAl({ ...al, rot: g >= 0 ? g : 90 - g }); }} /></label>
+          </section>
         </div>
-      </div>
+      )}
+      {aba === 'fonte' && (
+        <div className="janela-c pl-jfc-fo" data-jf-fonte>
+          <section className="rg-cartao">
+            <label className="rg-campo"><span>Fonte</span><select value={fo.fonte} data-jf="fonte" onChange={(ev) => setFo({ ...fo, fonte: ev.target.value })}>{FONTES.map((f) => <option key={f} value={f}>{f || 'Padrão do app'}</option>)}</select></label>
+            <label className="rg-campo"><span>Tamanho</span><select value={fo.tam} data-jf="tam" onChange={(ev) => setFo({ ...fo, tam: Number(ev.target.value) })}>{TAMANHOS_LETRA.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+            <label className="rg-chk"><input type="checkbox" checked={fo.b} data-jf="b" onChange={(ev) => setFo({ ...fo, b: ev.target.checked })} /> Negrito</label>
+            <label className="rg-chk"><input type="checkbox" checked={fo.i} data-jf="i" onChange={(ev) => setFo({ ...fo, i: ev.target.checked })} /> Itálico</label>
+            <label className="rg-chk"><input type="checkbox" checked={fo.u} data-jf="u" onChange={(ev) => setFo({ ...fo, u: ev.target.checked })} /> Sublinhado</label>
+          </section>
+        </div>
+      )}
     </Janela>
   );
 }

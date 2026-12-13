@@ -316,7 +316,8 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
   const L = clip.linhas.length, C = clip.linhas[0].length;
   /* seleção maior que o copiado e múltipla dele: repete (como o Excel) */
   let repL = 1, repC = 1;
-  if (destinoFaixa) {
+  const transpor = modo === 'transpor'; /* v0.6.194 (R51): as Opções de Colagem do Excel: Transpor, Fórmulas e Colar Vínculo */
+  if (destinoFaixa && !transpor) {
     const dl = destinoFaixa.l2 - destinoFaixa.l1 + 1, dc = destinoFaixa.c2 - destinoFaixa.c1 + 1;
     if (dl % L === 0 && dc % C === 0) { repL = dl / L; repC = dc / C; }
   }
@@ -327,13 +328,27 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
   }
   for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
-      const l = l0 + ri * L + i, cc = c0 + rj * C + j;
+      const l = transpor ? l0 + j : l0 + ri * L + i, cc = transpor ? c0 + i : c0 + rj * C + j;
       if (l >= MAX_LIN || cc >= MAX_COL) continue;
       const item = clip.linhas[i][j];
       const k = chave(l, cc);
       const atual = lote.pegar(abaId, k) || {};
       let nova;
-      if (modo === 'formatos') {
+      if (modo === 'vinculo') {
+        /* Colar Vínculo: a célula passa a mostrar a de origem (=A1, ou ='Outra aba'!A1), com o formato que já tinha */
+        nova = { ...atual }; delete nova.v;
+        const nomeO = clip.abaId && clip.abaId !== abaId && c.abas[clip.abaId] ? c.abas[clip.abaId].nome : null;
+        const ref = letraCol(clip.f.c1 + j) + (clip.f.l1 + i + 1);
+        if (clip.f) nova.f = nomeO ? (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(nomeO) ? nomeO : "'" + nomeO.replace(/'/g, "''") + "'") + '!' + ref : ref;
+      } else if (modo === 'formulas' || transpor) {
+        /* Fórmulas: o conteúdo (fórmula ou valor) sem o formato de lá; Transpor: tudo, com linhas e colunas trocadas */
+        nova = modo === 'formulas' ? { ...atual } : {};
+        delete nova.f; delete nova.v;
+        if (item && item.cel && item.cel.f != null) nova.f = moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
+        else if (item && item.cel && item.cel.v !== undefined) nova.v = item.cel.v;
+        else if (item && item.valor != null) nova.v = paraGuardarValor(item.valor);
+        if (transpor && item && item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
+      } else if (modo === 'formatos') {
         nova = { ...atual };
         const s = item && item.estilo ? lote.estilo(item.estilo) : 0;
         if (s) nova.s = s; else delete nova.s;
@@ -359,7 +374,7 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
       lote.por(abaId, k, nova);
     }
   }
-  { const blocos = []; for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) blocos.push({ l: l0 + ri * L, c: c0 + rj * C }); colarRegras(c, abaId, clip, blocos, modo, lote, recortar); }
+  if (!transpor && modo !== 'vinculo') { const blocos = []; for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) blocos.push({ l: l0 + ri * L, c: c0 + rj * C }); colarRegras(c, abaId, clip, blocos, modo === 'formulas' ? 'valores' : modo, lote, recortar); }
   /* recortar e colar: fórmulas que apontavam para a origem passam a apontar para o destino */
   if (recortar && clip.abaId && modo === 'tudo') {
     const dl = l0 - clip.f.l1, dc = c0 - clip.f.c1;
@@ -384,6 +399,7 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
       }
     }
   }
+  if (transpor) return { lote, area: { l1: l0, c1: c0, l2: Math.min(MAX_LIN - 1, l0 + C - 1), c2: Math.min(MAX_COL - 1, c0 + L - 1) } };
   return { lote, area: { l1: l0, c1: c0, l2: Math.min(MAX_LIN - 1, l0 + L * repL - 1), c2: Math.min(MAX_COL - 1, c0 + C * repC - 1) } };
 }
 

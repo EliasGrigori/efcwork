@@ -327,6 +327,11 @@ export const DESCRICAO = {
   'formatar.centro': 'Centraliza o texto.',
   'formatar.direita': 'Alinha o texto à direita.',
   'formatar.quebrar': 'Deixa o texto em várias linhas dentro da célula.',
+  'formatar.diminuirRecuo': 'Aproxima o texto da borda da célula (tira um nível de recuo).',
+  'formatar.aumentarRecuo': 'Afasta o texto da borda da célula (um nível de recuo a mais), como no Excel.',
+  'formatar.orientacao': 'Gira o texto da célula: inclinado, para cima, para baixo ou com as letras em pé.',
+  'formatar.estiloCelula': 'Estilos prontos do Excel: Bom, Ruim, Neutro, Título, Total e outros.',
+  'editar.irParaPl': 'Vai até uma célula ou um nome (F5): escreva na Caixa de Nome.',
   'formatar.mesclar': 'Junta as células selecionadas numa só e põe o texto no meio.',
   'formatar.mesclarAtraves': 'Junta as colunas de cada linha da seleção, linha por linha (uma mescla por linha).', /* v0.6.176 */
   'formatar.mesclarCelulas': 'Junta as células selecionadas numa só, sem mudar o alinhamento.',

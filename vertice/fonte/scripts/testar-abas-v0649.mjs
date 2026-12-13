@@ -21,11 +21,13 @@ await p.waitForSelector('.pl-cv', { timeout: 60000 }); await p.waitForTimeout(12
 const abas = await p.locator('.pl-aba').allInnerTexts();
 caso('D-79 a barra mostra só as abas visíveis', abas.map((t) => t.trim()).join(',') === 'Ficha,Grande', abas.join(' | '));
 await p.locator('.pl-aba', { hasText: 'Ficha' }).click({ button: 'right' }); await p.waitForTimeout(300);
-const itens = (await p.locator('[role=menu] [role=menuitem], .menu-ctx button, .ctx-menu button').allInnerTexts()).map((t) => t.trim()).filter((t) => /^Reexibir/.test(t));
-caso('D-79 o menu Reexibir mostra a oculta comum', itens.includes('Reexibir Oculta'), itens.join(' | ') || 'nenhum');
+/* v0.6.194 (aprovado pelo Elias em 13/12, R51): como no Excel, "Reexibir" abre ao lado a lista das abas ocultas */
+await p.locator('.pl-menu-l > button', { hasText: 'Reexibir' }).first().hover(); await p.waitForTimeout(300);
+const itens = (await p.locator('.pl-menu-sub [role=menuitem]').allInnerTexts()).map((t) => t.trim());
+caso('D-79 o menu Reexibir mostra a oculta comum', itens.includes('Oculta'), itens.join(' | ') || 'nenhum');
 caso('D-79 o menu Reexibir não mostra a muito oculta (como no Excel)', !itens.some((t) => /Escondida/.test(t)), itens.join(' | ') || 'nenhum');
-if (itens.includes('Reexibir Oculta')) {
-  await p.getByText('Reexibir Oculta', { exact: true }).click(); await p.waitForTimeout(400);
+if (itens.includes('Oculta')) {
+  await p.locator('.pl-menu-sub [role=menuitem]', { hasText: 'Oculta' }).first().click(); await p.waitForTimeout(400);
   const depois = (await p.locator('.pl-aba').allInnerTexts()).map((t) => t.trim());
   caso('D-79 reexibir a oculta comum traz a aba de volta', depois.includes('Oculta') && !depois.includes('Escondida'), depois.join(' | '));
 }
