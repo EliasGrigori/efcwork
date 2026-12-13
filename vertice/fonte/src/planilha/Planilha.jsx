@@ -56,6 +56,7 @@ import { baixarXlsx } from './xlsx/abrir.js';
 import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
+import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -184,6 +185,7 @@ export function Planilha({ arquivo, cx }) {
   const editRef = useRef(null);
   const setEdit = (e) => { editRef.current = typeof e === 'function' ? e(editRef.current) : e; setEditEstado(editRef.current); };
   const [menu, setMenu] = useState(null);
+  const [vista, setVista] = useState('normal'); /* v0.6.193 (R51): Normal ou Visualização da Quebra de Página */
   const [janela, setJanela] = useState(null);
   const [circulos, setCirculos] = useState(null); /* v0.6.25 (I02): { abaId, cels } dos dados inválidos circulados; corrigiu, o círculo some */
   const [lista, setLista] = useState(null); // lista suspensa aberta: { l, c, itens, aviso, literal }
@@ -2499,7 +2501,11 @@ export function Planilha({ arquivo, cx }) {
         formatar: (v) => formatar(v, nfAtivo && !/%/.test(nfAtivo) ? nfAtivo : 'General').t,
         semLugar: faixa.l1 !== faixa.l2 && faixa.c1 !== faixa.c2 && false,
         dica: edit ? (ehFormula ? 'Digitando fórmula: clique nas células ou use as setas para apontar' : 'Digitando') : null,
+        modo: !edit ? 'Pronto' : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
+        zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
+          zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Math.round(Number(v) * 100) / 100 || 1))),
+          vista: (k) => { if (k === 'pagina') { setVista('normal'); setJanela({ tipo: 'imprimir', secao: 'o-que' }); return; } setVista(k); if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
           copiar: (t) => { try { navigator.clipboard.writeText(t); cx.avisar(`Copiado: ${t}`, { ic: 'copiar' }); } catch { cx.avisar(t, { ic: 'info' }); } },
           porConta: (fn, onde) => porConta(fn, onde),
           alternar: (k) => setPrefs((p) => ({ ...p, status: p.status.includes(k) ? p.status.filter((x) => x !== k) : [...p.status, k].sort((a, b) => ESTATS.findIndex(([x]) => x === a) - ESTATS.findIndex(([x]) => x === b)) })),
@@ -2507,7 +2513,7 @@ export function Planilha({ arquivo, cx }) {
       },
       zoom: z,
     });
-  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, ehFormula, estiloAtivo.nf, c]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* v0.6.4: zoom do navegador muda a densidade da tela: redesenha na hora para as letras não ficarem borradas */
   const [densidade, setDensidade] = useState(0);
@@ -2533,6 +2539,7 @@ export function Planilha({ arquivo, cx }) {
   }, [typeof window !== 'undefined' ? window.devicePixelRatio : 1]); // eslint-disable-line react-hooks/exhaustive-deps
   /* ---------- desenho ---------- */
   const familia = useMemo(() => familiaDa(c), [c.fonteBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quebrasVista = useMemo(() => (vista === 'quebra' && !cel ? quebrasDaAba(c, motor, abaId) : null), [vista, cel, c, motor.rev, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
   const desenhado = useRef(null), pintar = useRef(() => {}), quadro = useRef(0);
   useEffect(() => { if (circulos) { const f = AN.circulosQueFicam(motor, c, circulos.abaId, circulos.cels); if (f.length !== circulos.cels.length) setCirculos(f.length ? { ...circulos, cels: f } : null); } }, [c, motor.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
@@ -2550,11 +2557,12 @@ export function Planilha({ arquivo, cx }) {
       sel: edit && edit.abaId === abaId && ehFormula ? null : sel, refsFormula: refsDaFormula,
       circulos: circulos && circulos.abaId === abaId ? circulos.cels : null, copia: copia && !edit ? copia : null, spill, celular: cel, editando: !!edit && (cel || !!aba.fil), somenteLeitura, /* a grade só muda ao editar no celular ou com filtro (as setas somem) */
       destino: arrasto && arrasto.tipo === 'alca' ? arrasto.destino : null,
+      quebras: quebrasVista,
     };
     /* v0.6.12 (D-16): cada letra digitada redesenhava a grade inteira duas vezes, e um Enter, três. Agora só redesenha quando
        muda algo que a grade mostra, e uma vez só por quadro da tela (várias mudanças seguidas viram um desenho). */
     const marca = [cv, cvCongRef.current, cv.width, cv.height, densidade, motor.rev, spill && `${spill.l1},${spill.c1},${spill.l2},${spill.c2}`,
-      dpr, c, abaId, G, cores, familia, comum.grade, mesc, comum.sel, refsDaFormula, comum.copia, cel, comum.editando, somenteLeitura, comum.destino, comum.circulos];
+      dpr, c, abaId, G, cores, familia, comum.grade, mesc, comum.sel, refsDaFormula, comum.copia, cel, comum.editando, somenteLeitura, comum.destino, comum.circulos, quebrasVista];
     const antes = desenhado.current;
     if (antes && antes.every((v, i) => v === marca[i])) return;
     desenhado.current = marca;
@@ -3062,6 +3070,17 @@ export function Planilha({ arquivo, cx }) {
           value={caixaTexto != null ? caixaTexto : caixaNome} onFocus={(ev) => { setCaixaTexto(caixaNome); setTimeout(() => ev.target.select(), 0); }}
           onChange={(ev) => setCaixaTexto(ev.target.value)} onBlur={() => setCaixaTexto(null)}
           onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); irPelaCaixa(ev.currentTarget.value); ev.currentTarget.blur(); } if (ev.key === 'Escape') { setCaixaTexto(null); ev.currentTarget.blur(); } }} />
+        {/* v0.6.193 (R51): como no Excel, a setinha da Caixa de Nome (os nomes e as tabelas) e os botões Cancelar, Inserir e fx */}
+        {!cel && <button type="button" className="pl-nome-seta" data-nome-lista aria-label="Nomes e tabelas para ir até lá" title="Nomes e tabelas"
+          onClick={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); const ts = Object.values(c.tabelas || {}).filter((t) => t && t.nome); setMenu({ x: r.left - 110, y: r.bottom + 2, itens: [
+            ...listaNomes.map((n) => ({ nome: n.n, ic: 'renomear', dica: '=' + n.mostra, fazer: () => irPelaCaixa(n.n) })),
+            ...ts.map((t) => ({ nome: t.nome, ic: 'tabela', fazer: () => irPelaCaixa(t.nome) })),
+            ...(listaNomes.length || ts.length ? ['-'] : [{ nome: 'Nenhum nome nem tabela neste arquivo', ic: 'info', desligado: 'Dê nome a uma faixa em Fórmulas › Definir Nome', fazer: () => {} }]),
+            { nome: 'Gerenciador de Nomes…', ic: 'renomear', fazer: () => trata('formula.nomes') },
+          ] }); }}><Icone n="chevronBaixo" /></button>}
+        {!cel && <span className="pl-fx-sep" aria-hidden="true" />}
+        {!cel && <button type="button" className="pl-fx-b pl-fx-ok" data-fx-cancelar aria-label="Cancelar" title="Cancelar (Esc)" disabled={!edit} onMouseDown={(ev) => ev.preventDefault()} onClick={() => { if (editRef.current) { cancelar(); setTimeout(voltarFocoGrade, 0); } }}><Icone n="x" /></button>}
+        {!cel && <button type="button" className="pl-fx-b pl-fx-ok" data-fx-confirmar aria-label="Inserir" title="Inserir (Enter)" disabled={!edit} onMouseDown={(ev) => ev.preventDefault()} onClick={() => { if (editRef.current && confirmar(null)) setTimeout(voltarFocoGrade, 0); }}><Icone n="check" /></button>}
         <button type="button" className="pl-fx-b" title="Inserir função" aria-label="Inserir função" data-cmd="formula.inserir" onClick={() => trata('formula.inserir')}><i>fx</i></button>
         <div className="pl-fx-campo" onClick={() => { if (!edit && !somenteLeitura) comecarEdicao({ modo: 'editar', onde: cel ? 'banda' : 'barra' }); }}>
           {edit && !cel
@@ -3321,11 +3340,7 @@ export function Planilha({ arquivo, cx }) {
 
       <div className="pl-rodape">
         <AbasPlanilha c={c} abaId={abaId} aoTrocar={(id) => { if (edit && ehFormula) { setEdit({ ...edit, onde: 'barra' }); trocarAba(id, true); } else trocarAba(id); }} aoNova={novaAbaFn} aoMenu={menuAba} somenteLeitura={somenteLeitura} />
-        <div className="pl-zoom" role="group" aria-label="Zoom">
-          <button type="button" className="rbi" aria-label="Diminuir o zoom" onClick={() => setZ((v) => Math.max(Z_MIN, Math.round((v - 0.1) * 10) / 10))}><Icone n="menos" /></button>
-          <button type="button" className="pl-zpct" title="Voltar a 100%" onClick={() => setZ(1)}>{Math.round(z * 100)}%</button>
-          <button type="button" className="rbi" aria-label="Aumentar o zoom" onClick={() => setZ((v) => Math.min(Z_MAX, Math.round((v + 0.1) * 10) / 10))}><Icone n="maiszoom" /></button>
-        </div>
+        {/* v0.6.193 (R51): o zoom foi para a barra de status, com os modos de exibição (como no Excel) */}
       </div>
 
       {menu && <MenuFlutuante x={menu.x} y={menu.y} itens={menu.itens} aoFechar={() => setMenu(null)} />}

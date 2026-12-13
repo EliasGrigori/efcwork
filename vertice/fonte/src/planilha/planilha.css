@@ -496,3 +496,36 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-jimg-cores .st-tom { width: 34px; height: 34px; }
 .rg-seg.pl-jimg-mold { display: grid; grid-template-columns: repeat(4, 1fr); }
 .rg-seg.pl-jimg-mold button { min-height: 34px; }
+/* v0.6.193 (R51): barra de fórmulas como no Excel: setinha da Caixa de Nome, o separador e os botões Cancelar e Inserir (só valem digitando) */
+.pl-fx .pl-nome { width: 96px; border-right: 0; }
+.pl-nome-seta { width: 22px; flex: none; display: grid; place-items: center; color: var(--text-muted); border-right: 1px solid var(--border); }
+.pl-nome-seta svg { width: 13px; height: 13px; }
+.pl-nome-seta:hover { background: var(--surface-2); color: var(--text); }
+.pl-fx-sep { width: 10px; flex: none; align-self: center; height: 16px; background: radial-gradient(circle, var(--text-dim, #999) 1.2px, transparent 1.6px) center / 4px 5px repeat-y; opacity: .8; }
+.pl-fx-ok { width: 30px; border-right: 0; }
+.pl-fx-ok svg { width: 15px; height: 15px; }
+.pl-fx-ok:disabled { color: var(--text-dim, #aaa); opacity: .55; cursor: default; background: transparent; }
+.pl-fx-ok[data-fx-cancelar]:not(:disabled):hover { color: var(--crit); }
+.pl-fx-ok[data-fx-confirmar]:not(:disabled):hover { color: var(--ok, #2e7d32); }
+.pl-fx-ok + .pl-fx-b:not(.pl-fx-ok) { width: 32px; }
+.pl-fx.aberta .pl-nome-seta, .pl-fx.aberta .pl-fx-ok { align-self: flex-start; height: 34px; }
+/* v0.6.193 (R51): barra de status como no Excel: o modo à esquerda; à direita os modos de exibição e o zoom com controle deslizante */
+.pl-st-modo { color: var(--text-muted); font-weight: 600; min-width: 46px; }
+.pl-st-fim { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.pl-vistas { display: inline-flex; align-items: center; gap: 0; }
+.pl-vista { width: 34px; min-height: 34px; display: inline-grid; place-items: center; border-radius: var(--r-chip, 6px); color: var(--text-muted); }
+.pl-vista svg { width: 16px; height: 16px; }
+.pl-vista:hover { background: var(--surface-2); color: var(--text); }
+.pl-vista[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+.foot .pl-zoom { padding: 0 0 0 4px; }
+.pl-zoom-barra { width: 96px; height: 34px; margin: -3px 0; accent-color: var(--primary); cursor: pointer; }
+.pl-fx-ok:not(:disabled) { color: var(--text); }
+/* v0.6.193 (R51): abas como no Excel: setas à esquerda e o mais (redondo) depois da última aba */
+.pl-abas-setas { display: inline-flex; flex: none; border-right: 1px solid var(--border); }
+.pl-abas-seta { width: 28px; display: grid; place-items: center; color: var(--text-muted); }
+.pl-abas-seta svg { width: 14px; height: 14px; }
+.pl-abas-seta:hover { color: var(--text); background: var(--surface-2); }
+.pl-abas .pl-aba-nova { border-right: 0; width: 34px; }
+.pl-abas .pl-aba-nova svg { width: 16px; height: 16px; padding: 1px; border: 1.5px solid currentColor; border-radius: 50%; box-sizing: content-box; }
+.pl-abas-seta[data-abas-seta=esq] svg { transform: rotate(180deg); }
+.app.cel .pl-abas-setas, .pl-cel .pl-abas-setas { display: none; } /* no celular as abas correm com o dedo */

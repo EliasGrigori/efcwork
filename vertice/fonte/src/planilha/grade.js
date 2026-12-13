@@ -201,6 +201,7 @@ export function desenhar(p) {
     ctx.beginPath(); ctx.rect(q.x, q.y, q.w, q.h); ctx.clip();
     if (soParado) { ctx.fillStyle = cores.fundo; ctx.fillRect(q.x, q.y, q.w, q.h); }
     desenharCelulas(p, q.L, q.C, mesc, q.reg);
+    if (p.quebras) desenharQuebras(p);
     if (p.circulos && p.circulos.length) desenharCirculos(p, q);
     desenharSelecao(p, q);
     ctx.restore();
@@ -213,6 +214,28 @@ export function desenhar(p) {
   if (G.cc) { ctx.fillStyle = cores.congelado; ctx.fillRect(Math.round((hw + G.fx - um) / um) * um, 0, um, H); }
 
   desenharCabecalhos(p, mesc);
+  ctx.restore();
+}
+
+/* v0.6.193 (R51): Visualização da Quebra de Página: fora da área de impressão fica cinza, a borda da área e o começo de cada
+   página com traço azul (como no Excel), e o número da página bem clarinho no meio dela */
+function desenharQuebras(p) {
+  const { ctx, G } = p, q = p.quebras, a = q.area;
+  const x1 = G.xDe(a.c1), y1 = G.yDe(a.l1), x2 = G.xFim(a.c2), y2 = G.yFim(a.l2);
+  ctx.save();
+  ctx.fillStyle = 'rgba(128,128,128,.32)';
+  ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.rect(x1, y1, x2 - x1, y2 - y1); ctx.fill('evenodd');
+  ctx.font = `700 ${Math.round(46 * G.z)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(120,120,120,.28)';
+  for (const pg of q.paginas) {
+    const px1 = G.xDe(pg.c1), py1 = G.yDe(pg.l1), px2 = G.xFim(pg.c2), py2 = G.yFim(pg.l2);
+    if (px2 < 0 || py2 < 0 || px1 > G.W || py1 > G.H) continue;
+    ctx.fillText('Página ' + pg.n, (px1 + px2) / 2, (py1 + py2) / 2);
+  }
+  ctx.strokeStyle = '#2f6fd1'; ctx.lineWidth = Math.max(2, 2.5 * G.z);
+  ctx.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2);
+  ctx.setLineDash([7, 4]);
+  for (const l of q.lins) { const y = Math.round(G.yDe(l)); ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); }
+  for (const c of q.cols) { const x = Math.round(G.xDe(c)); ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); }
   ctx.restore();
 }
 

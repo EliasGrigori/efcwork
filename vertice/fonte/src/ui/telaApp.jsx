@@ -65,11 +65,11 @@ export function telaDoApp(q) {
             {aberto ? (
               <>
                 <span className="some-cel"><b>{TIPOS[ficha.tipo].nome}</b></span>
+                {ficha.tipo === 'planilha' && st.planilha && st.planilha.modo && <span className="some-cel pl-st-modo" data-modo={st.planilha.modo}>{st.planilha.modo}</span>}
                 <span className="some-cel foot-salvo">{aberto.sujo ? 'Salvando…' : <>{/* v0.6.15 (F05 aprovado): o certo se desenha a cada gravação */}<svg key={aberto.salvoEm || 0} className="foot-certo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{'Salvo neste aparelho às ' + hora(aberto.salvoEm)}</>}</span>
                 {ultimo && <button type="button" className="some-cel foot-desfazer" title="Ver a linha do tempo do desfazer" onClick={() => setLinhaTempo(true)}>Desfazer: {ultimo}</button>}
                 <span className="sts">
                   {ficha.tipo === 'planilha' && <StatusPlanilha st={st.planilha} />}
-                  {ficha.tipo === 'planilha' && st.zoom && st.zoom !== 1 ? <span className="some-cel">Zoom <b>{Math.round(st.zoom * 100)}%</b></span> : null}
                   {ficha.tipo === 'docx' && st.documento && <span data-dc-status>Página <b>{st.documento.pagina}</b> de <b>{st.documento.paginas}</b> · <b>{st.documento.palavras.toLocaleString('pt-BR')}</b> {st.documento.palavras === 1 ? 'palavra' : 'palavras'}</span>} {/* v0.6.104 */}
                   {ficha.tipo === 'postits' && (
                     <>

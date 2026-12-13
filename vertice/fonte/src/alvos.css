@@ -21,7 +21,7 @@
 
 /* os botões da barra de baixo e da linha das abas crescem para dentro da folga (margem negativa): a linha não fica mais alta
    e a grade não perde espaço (antes a grade ficava 4 px mais baixa e um teste antigo clicava fora dela) */
-.foot .pl-lamp, .foot .qd-lamp, .pl-rodape .pl-zoom .rbi, .pl-rodape .pl-zpct, .pl-rodape .pl-aba-mais { margin-block: -3px; }
+.foot .pl-lamp, .foot .qd-lamp, .foot .pl-zoom .rbi, .foot .pl-zpct, .foot .pl-vista, .pl-rodape .pl-aba-mais { margin-block: -3px; }
 .tabs .iconbtn.modo { margin-block: -1px; }
 
 /* ---------- celular: 44 px em tudo ---------- */

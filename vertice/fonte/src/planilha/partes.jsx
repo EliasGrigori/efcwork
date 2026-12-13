@@ -22,7 +22,11 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
   const ocultas = c.ordem.length - visiveis.length;
   return (
     <div className="pl-abas" role="tablist" aria-label="Abas da planilha" ref={ref}>
-      {!somenteLeitura && <button type="button" className="pl-aba-nova" title="Nova aba" aria-label="Nova aba" onClick={aoNova}><Icone n="plus" /></button>}
+      {/* v0.6.193 (R51): como no Excel, as setas para correr as abas à esquerda e o mais (nova aba) logo depois delas */}
+      <span className="pl-abas-setas some-cel">
+        <button type="button" className="pl-abas-seta" data-abas-seta="esq" aria-label="Abas anteriores" title="Abas anteriores (Ctrl + clique: a primeira)" onClick={(ev) => { const l = ref.current && ref.current.querySelector('.pl-abas-l'); if (l) l.scrollBy({ left: ev.ctrlKey ? -1e5 : -140, behavior: 'smooth' }); }}><Icone n="chevron" /></button>
+        <button type="button" className="pl-abas-seta" data-abas-seta="dir" aria-label="Próximas abas" title="Próximas abas (Ctrl + clique: a última)" onClick={(ev) => { const l = ref.current && ref.current.querySelector('.pl-abas-l'); if (l) l.scrollBy({ left: ev.ctrlKey ? 1e5 : 140, behavior: 'smooth' }); }}><Icone n="chevronDir" /></button>
+      </span>
       <div className="pl-abas-l">
         {visiveis.map((id) => {
           const a = c.abas[id];
@@ -39,6 +43,7 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
           );
         })}
       </div>
+      {!somenteLeitura && <button type="button" className="pl-aba-nova" title="Nova aba (Shift+F11)" aria-label="Nova aba" onClick={aoNova}><Icone n="plus" /></button>}
       {ocultas > 0 && <span className="pl-abas-ocultas" title="Abas ocultas: use o menu de uma aba para reexibir">+{ocultas} oculta{ocultas > 1 ? 's' : ''}</span>}
     </div>
   );
@@ -81,12 +86,33 @@ export function MenuFlutuante({ x, y, itens, aoFechar }) {
 }
 
 /* ---------- barra de status (PL06) ---------- */
-export const ESTATS = [['soma', 'Soma'], ['media', 'Média'], ['cont', 'Contagem'], ['contNum', 'Cont. núm.'], ['min', 'Mín'], ['max', 'Máx']];
+/* v0.6.193 (R51): na ordem e com os nomes do Excel (Média, Contagem, Contagem Numérica, Mínimo, Máximo, Soma) */
+export const ESTATS = [['media', 'Média'], ['cont', 'Contagem'], ['contNum', 'Contagem Numérica'], ['min', 'Mínimo'], ['max', 'Máximo'], ['soma', 'Soma']];
 const FUNCAO_EST = { soma: 'SOMA', media: 'MÉDIA', cont: 'CONT.VALORES', contNum: 'CONT.NÚM', min: 'MÍNIMO', max: 'MÁXIMO' };
+
+/* v0.6.193 (R51): os modos de exibição e o zoom com controle deslizante, à direita da barra de status, como no Excel */
+const VISTAS = [['normal', 'Normal', 'grade'], ['pagina', 'Layout da Página', 'pagina'], ['quebra', 'Visualização da Quebra de Página', 'quebrapag']];
+function VistaEZoom({ st }) {
+  const v = st.vista || 'normal', z = st.zoom || 1, a = st.acoes || {};
+  return (
+    <span className="pl-st-fim some-cel">
+      <span className="pl-vistas" role="group" aria-label="Modos de exibição">
+        {VISTAS.map(([k, nome, ic]) => <button key={k} type="button" className="pl-vista" data-vista={k} aria-pressed={v === k} aria-label={nome} title={nome} onClick={() => a.vista && a.vista(k)}><Icone n={ic} /></button>)}
+      </span>
+      <span className="pl-zoom" role="group" aria-label="Zoom">
+        <button type="button" className="rbi" aria-label="Diminuir o zoom" onClick={() => a.zoom && a.zoom(Math.round((z - 0.1) * 10) / 10)}><Icone n="menos" /></button>
+        <input type="range" className="pl-zoom-barra" data-zoom-barra min={st.zMin || 0.5} max={st.zMax || 2} step={0.05} value={z} aria-label="Zoom" onChange={(ev) => a.zoom && a.zoom(Number(ev.target.value))} />
+        <button type="button" className="rbi" aria-label="Aumentar o zoom" onClick={() => a.zoom && a.zoom(Math.round((z + 0.1) * 10) / 10)}><Icone n="plus" /></button>
+        <button type="button" className="pl-zpct" title="Voltar a 100%" onClick={() => a.zoom && a.zoom(1)}>{Math.round(z * 100)}%</button>
+      </span>
+    </span>
+  );
+}
 
 export function StatusPlanilha({ st }) {
   const [menu, setMenu] = useState(null);
-  if (!st || !st.calc) return st && st.dica ? <span className="some-cel">{st.dica}</span> : null;
+  if (!st) return null;
+  if (!st.calc) return <>{st.dica ? <span className="some-cel">{st.dica}</span> : null}<VistaEZoom st={st} /></>;
   const { calc, mostrar, faixa } = st;
   const lista = ESTATS.filter(([k]) => mostrar.includes(k) && calc[k] != null);
   const fmt = (k) => (k === 'cont' || k === 'contNum' ? String(calc[k]) : st.formatar ? st.formatar(calc[k]) : numeroGeral(calc[k]));
@@ -107,6 +133,7 @@ export function StatusPlanilha({ st }) {
           !st.somenteLeitura && { nome: 'Pôr a conta ao lado', ic: 'setaDir', fazer: () => st.acoes.porConta(FUNCAO_EST[menu.k], 'lado'), desligado: st.semLugar ? 'Selecione uma coluna ou linha de números' : '' },
         ] : ESTATS.map(([k, nome]) => ({ nome, ic: mostrar.includes(k) ? 'check' : null, fazer: () => st.acoes.alternar(k) }))} />
       )}
+      <VistaEZoom st={st} />
     </>
   );
 }
