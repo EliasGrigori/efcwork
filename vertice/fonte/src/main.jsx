@@ -21,6 +21,7 @@ import './ui/parte4.css';
 import './ui/faixa-excel.css';
 import './ui/soltar.css'; /* v0.6.22 (D-62) */
 import './ui/deitado.css'; /* v0.6.34 (S1 e D1 da v0.6.33) */
+import './alvos.css'; /* v0.6.189 (0.8.7a): tamanho do que se toca (R50) */
 import { instalarFluidez } from './ui/fluidez.js';
 import { ligarModoAba } from './nucleo/emCwork.js'; /* v0.6.72 (P1): modo aba dentro do Cwork */
 

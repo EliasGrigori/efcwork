@@ -1,0 +1,32 @@
+/* Vértice Docs v0.6.189 (0.8.7a, F307) · tamanho de tudo que se toca, pela regra R50 do Elias (13/12/2026):
+   - PC: a faixa (estilo Excel) fica com 28 px; fora da faixa, 34 px.
+   - Celular: 44 px em tudo.
+   - A caixinha de marcar fica com 18 px (22 px no celular) e a linha toda (caixinha + texto) é o que se toca.
+   Carregado por último (main.jsx), para valer por cima das regras antigas. Conferido por scripts/testar-alvos.mjs. */
+
+/* ---------- PC: fora da faixa, 34 px ---------- */
+.tb-tit button.nome, .tb-tit input.nome { min-height: 34px; }
+.iconbtn.modo, .janela-h .iconbtn { width: 34px; height: 34px; }
+.pl-aba-mais, .pl-zpct, .pl-zoom .rbi { min-height: 34px; min-width: 34px; }
+.foot .pl-lamp, .foot .qd-lamp, .qd-lamp { min-height: 34px; }
+.qd-vistas button, .qd-vazio .chipb { min-height: 34px; }
+.qd-zoom .rbi, .qd-zoom .qd-pct { min-height: 34px; height: 34px; min-width: 34px; }
+.qd-zoom .qd-pct { min-width: 50px; }
+.pl-jform-l button { min-height: 34px; }
+.rg-aba { min-height: 34px; }
+.janela label:has(> input[type=checkbox]), .janela label:has(> input[type=radio]) { min-height: 28px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.janela input[type=checkbox], .janela input[type=radio] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--primary); cursor: pointer; }
+/* o lançador da caixa de diálogo (canto do grupo, como no Word) toca em 28 px, com o desenho do mesmo tamanho */
+.ribbon .rb-lanca { width: 28px; height: 28px; right: -4px; bottom: -5px; display: grid; place-items: center; }
+
+/* ---------- celular: 44 px em tudo ---------- */
+.app.cel .tabs .tab { min-height: 44px; }
+.app.cel .rb-cx { height: 44px; }
+.app.cel .janela input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), .app.cel .janela select, .app.cel .janela textarea { min-height: 44px; }
+.app.cel .pl-jform-l button, .app.cel .rg-aba { min-height: 44px; }
+.app.cel .janela label:has(> input[type=checkbox]), .app.cel .janela label:has(> input[type=radio]) { min-height: 44px; }
+.app.cel .janela input[type=checkbox], .app.cel .janela input[type=radio] { width: 22px; height: 22px; }
+.app.cel .ribbon .rb-lanca { width: 44px; height: 44px; right: -8px; bottom: -10px; }
+/* a setinha embaixo do botão grande (Colar do Documento) com 28 px de altura, como os outros da faixa */
+.ribbon .rb-duplo.grande .rb-so-seta { height: 28px; min-height: 28px; }
+.ribbon .rb-duplo.grande > .rbb { flex: 1 1 auto; }

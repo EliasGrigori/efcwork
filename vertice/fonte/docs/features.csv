@@ -305,8 +305,8 @@ F303;Planilha;desempenho;Digitar numa planilha grande;funciona;"D-16 corrigido n
 F304;Planilha;desempenho;Inserir linha e formatar muitas células;parcial;"v0.6.175: inserir linha numa planilha de 24 mil linhas caiu de 4,2 para 2,9 s (não recalcula tudo); negrito numa coluna inteira uns 0,3 s; L-115";B2;varredura da Fase 0
 F305;Planilha;desempenho;Tamanho do app;parcial;"1,49 MB de código (512 KB compactado) num arquivo só; Planilha.jsx com 3.707 linhas";B2;varredura da Fase 0
 F306;App;visual;"Visual do Cwork (Claro e Escuro dourado, Fraunces e Source Sans 3)";funciona;"feito na v0.6.15 (ver F340): 5 a 6 tamanhos de letra por tela";manter;varredura da Fase 0
-F307;App;visual;Botões de 34 px no PC e 44 px no celular;com defeito;"34 alvos abaixo de 28 px na Página Inicial; no celular 39 de 40 abaixo de 44 px";B7;varredura da Fase 0
-F308;App;visual;Sem maiúsculas espaçadas;com defeito;"2 por tela no PC (títulos do menu), 8 no relatório de abertura";B7;varredura da Fase 0
+F307;App;visual;Botões de 34 px no PC e 44 px no celular;funciona;"corrigido na v0.6.189: celular 44 px em tudo; PC 34 px fora da faixa e 28 px na faixa (R50); caixinha de marcar 18 px com a linha toda clicável";v0.6.189;testar-alvos 30/30 (15 telas no PC e 15 no celular)
+F308;App;visual;Sem maiúsculas espaçadas;funciona;"já tinha saído antes; conferido na v0.6.189 pela auditoria visual: 0 em todas as telas";v0.6.189;auditoria/visual.mjs
 F309;App;visual;"Sem emoji, sem rolagem de lado, console sem erros";funciona;;manter;varredura da Fase 0
 F310;App;visual;Nada da empresa fixo no código;funciona;conferido: nenhum nome da empresa no código-fonte;manter;varredura da Fase 0
 F311;Documento;editor;Editor de documento, POP, formulários, Word e PDF;funciona;v0.7.0 em partes: v0.6.104 a v0.6.110 (F556 a F583);manter;varredura da Fase 0

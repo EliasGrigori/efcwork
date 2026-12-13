@@ -24,7 +24,7 @@ const medir = () => {
     if (tl > 0 && temCaixa && r.width > 12) { const k = tl >= Math.min(r.width, r.height) / 2 - 0.5 ? 'pílula/círculo' : Math.round(tl) + 'px'; cantos[k] = (cantos[k] || 0) + 1; }
     if (cs.boxShadow !== 'none') sombras.add(cs.boxShadow);
     if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)') fundos.add(cs.backgroundColor);
-    if (el.matches('button, [role=button], [role=tab], [role=menuitem], select, input:not([type=hidden]):not([type=file]), textarea, a[href]')) alvos.push({ h: Math.round(r.height), w: Math.round(r.width), t: (el.getAttribute('aria-label') || el.title || el.textContent || el.tagName).trim().slice(0, 22) });
+    if (el.matches('button, [role=button], [role=tab], [role=menuitem], select, input:not([type=hidden]):not([type=file]), textarea, a[href]')) { const lb = el.matches('input[type=checkbox], input[type=radio]') && el.closest('label'); const rr = lb ? lb.getBoundingClientRect() : r; /* v0.6.189 (aprovado): a caixinha dentro do texto vale pela linha toda */ alvos.push({ h: Math.round(rr.height), w: Math.round(rr.width), t: (el.getAttribute('aria-label') || el.title || el.textContent || el.tagName).trim().slice(0, 22) }); }
   }
   const hs = alvos.map((a) => a.h).sort((x, y) => x - y);
   return {
