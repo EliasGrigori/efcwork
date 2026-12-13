@@ -134,7 +134,7 @@ F132;Documento;formatar;Lista numerada;funciona;"v0.6.105; v0.6.108: biblioteca 
 F133;Documento;formatar;Estilo título;funciona;v0.6.105: Normal e Títulos 1 a 3;manter;catálogo de comandos
 F134;Planilha;inserir;Tabela;funciona;"v0.6.19: tabela viva (cresce ao digitar, Tab abre linha, alça, Design da Tabela); D-12, D-13, D-14 corrigidos";manter;catálogo de comandos
 F135;Documento;inserir;Tabela;funciona;"v0.6.113 a v0.6.125: inserir e editar tabela, Layout e Design da Tabela; limites em L-31 a L-39; revisado na v0.6.177";;catálogo de comandos
-F136;Planilha;inserir;Imagem;funciona;"completa na v0.6.191: janela com Tamanho, Cortar (% de cada lado), Girar (90° e inverter), Moldura (espessura e cor) e Texto alternativo, com prévia; a grade, a impressão e o PDF mostram igual; o arquivo do Excel leva e traz srcRect, giro, espelho e linha; lixeira no canto de cima";v0.6.191;testes/planilha/v06191.test.mjs (8) e testar-imagem-planilha 11/11
+F136;Planilha;inserir;Imagem;funciona;"completa na v0.6.191: janela com Tamanho, Cortar (% de cada lado), Girar (90° e inverter), Moldura (espessura e cor) e Texto alternativo, com prévia; a grade, a impressão e o PDF mostram igual; o arquivo do Excel leva e traz srcRect, giro, espelho e linha; lixeira no canto de cima";publicado v0.6.191;testes/planilha/v06191.test.mjs (8) e testar-imagem-planilha 11/11
 F137;Documento;inserir;Imagem;funciona;"v0.6.131 e v0.6.133: inserir imagem, alinhada e flutuante; colar e arrastar na v0.6.174 (L-44, L-46); revisado na v0.6.177";;catálogo de comandos
 F138;Quadro;inserir;Imagem;funciona;;manter;catálogo de comandos
 F139;Planilha;grafico;Editar gráfico;funciona;;manter;catálogo de comandos
@@ -195,7 +195,7 @@ F193;Planilha;formula;Nomes da planilha;funciona;;manter;catálogo de comandos
 F194;Planilha;dados;Classificar;funciona;;manter;catálogo de comandos
 F195;Planilha;dados;Filtrar;funciona;;manter;catálogo de comandos
 F196;Planilha;dados;Reaplicar filtro;funciona;;manter;catálogo de comandos
-F197;Planilha;dados;Validação de dados;funciona;"completa na v0.6.190: a regra numa frase na janela; apagar a regra pela lixeira no canto de cima; lista da célula no estilo do app com itens de 44 px no celular e a setinha por cima da bolinha de seleção; Circular dados inválidos já existia";v0.6.190;testar-validacao 11/11 e testes/planilha/v06190.test.mjs
+F197;Planilha;dados;Validação de dados;funciona;"completa na v0.6.190: a regra numa frase na janela; apagar a regra pela lixeira no canto de cima; lista da célula no estilo do app com itens de 44 px no celular e a setinha por cima da bolinha de seleção; Circular dados inválidos já existia";publicado v0.6.190;testar-validacao 11/11 e testes/planilha/v06190.test.mjs
 F198;Planilha;dados;Remover duplicados;funciona;;manter;catálogo de comandos
 F199;Planilha;dados;Tabela dinâmica;ainda não feito;previsto: depois da v1.0.0;;catálogo de comandos
 F200;Planilha;revisao;Ortografia;funciona;;manter;catálogo de comandos
@@ -305,8 +305,8 @@ F303;Planilha;desempenho;Digitar numa planilha grande;funciona;"D-16 corrigido n
 F304;Planilha;desempenho;Inserir linha e formatar muitas células;parcial;"v0.6.175: inserir linha numa planilha de 24 mil linhas caiu de 4,2 para 2,9 s (não recalcula tudo); negrito numa coluna inteira uns 0,3 s; L-115";B2;varredura da Fase 0
 F305;Planilha;desempenho;Tamanho do app;parcial;"1,49 MB de código (512 KB compactado) num arquivo só; Planilha.jsx com 3.707 linhas";B2;varredura da Fase 0
 F306;App;visual;"Visual do Cwork (Claro e Escuro dourado, Fraunces e Source Sans 3)";funciona;"feito na v0.6.15 (ver F340): 5 a 6 tamanhos de letra por tela";manter;varredura da Fase 0
-F307;App;visual;Botões de 34 px no PC e 44 px no celular;funciona;"corrigido na v0.6.189: celular 44 px em tudo; PC 34 px fora da faixa e 28 px na faixa (R50); caixinha de marcar 18 px com a linha toda clicável";v0.6.189;testar-alvos 30/30 (15 telas no PC e 15 no celular)
-F308;App;visual;Sem maiúsculas espaçadas;funciona;"já tinha saído antes; conferido na v0.6.189 pela auditoria visual: 0 em todas as telas";v0.6.189;auditoria/visual.mjs
+F307;App;visual;Botões de 34 px no PC e 44 px no celular;funciona;"corrigido na v0.6.189: celular 44 px em tudo; PC 34 px fora da faixa e 28 px na faixa (R50); caixinha de marcar 18 px com a linha toda clicável";publicado v0.6.189;testar-alvos 30/30 (15 telas no PC e 15 no celular)
+F308;App;visual;Sem maiúsculas espaçadas;funciona;"já tinha saído antes; conferido na v0.6.189 pela auditoria visual: 0 em todas as telas";publicado v0.6.189;auditoria/visual.mjs
 F309;App;visual;"Sem emoji, sem rolagem de lado, console sem erros";funciona;;manter;varredura da Fase 0
 F310;App;visual;Nada da empresa fixo no código;funciona;conferido: nenhum nome da empresa no código-fonte;manter;varredura da Fase 0
 F311;Documento;editor;Editor de documento, POP, formulários, Word e PDF;funciona;v0.7.0 em partes: v0.6.104 a v0.6.110 (F556 a F583);manter;varredura da Fase 0
@@ -325,7 +325,7 @@ F323;Planilha;grade;Bordas de células mescladas (só o contorno de fora);funcio
 F324;Planilha;filtro;Aviso quando o filtro de data ou cor que veio do Excel sai;funciona;D-26 (Grok) na v0.6.11;manter;v0.6.11
 F325;Planilha;filtro;Setas do filtro não aparecem por cima dos títulos congelados ao rolar;funciona;D-15 corrigido na v0.6.11.1;manter;v0.6.11.1 (print do dono de 04/11)
 F326;Planilha;excel;"Tabela do Excel com título que é só espaço";funciona;D-28 corrigido na v0.6.11.1;manter;v0.6.11.1 (planilha atual anonimizada)
-F327;Planilha;excel;"Formas: tipo e cor do texto iguais na ida e volta";funciona;"corrigido na v0.6.190: desenho que o app ainda não tem (engrenagem, explosão...) volta com o nome do Excel mesmo depois de mexer; grupo volta com o nome dele; cor do texto conferida em 7 amostras e em casos difíceis (tema escurecido, lista de estilo, estilo da forma, conteúdo alternativo), com e sem mexer e na segunda volta";v0.6.190;testes/excel/v06190.test.mjs (23)
+F327;Planilha;excel;"Formas: tipo e cor do texto iguais na ida e volta";funciona;"corrigido na v0.6.190: desenho que o app ainda não tem (engrenagem, explosão...) volta com o nome do Excel mesmo depois de mexer; grupo volta com o nome dele; cor do texto conferida em 7 amostras e em casos difíceis (tema escurecido, lista de estilo, estilo da forma, conteúdo alternativo), com e sem mexer e na segunda volta";publicado v0.6.190;testes/excel/v06190.test.mjs (23)
 F328;Planilha;desempenho;"Desfazer, apagar e formatar numa planilha grande";funciona;"v0.6.12: desfazer de 0,9 s para menos de 0,1 s com 360 mil células";manter;v0.6.12
 F329;App;gravar;"Gravação que espera a pessoa parar de digitar (arquivo grande) e diário de segurança que recupera o que não foi gravado";funciona;"v0.6.12; arquivo pequeno continua gravando na hora";manter;v0.6.12
 F330;Planilha;excel;"Tema com figura de fundo volta ao salvar (sem reparo no Excel)";funciona;"D-33 corrigido na v0.6.13: com o original, volta com a figura; sem ele, a figura vira cor lisa";manter;v0.6.13
