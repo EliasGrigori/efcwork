@@ -1,0 +1,3 @@
+inicio {"telas":1,"visiveis":1,"mapas":1,"nos":463,"heap":10}
+voltas 10 {"telas":2,"visiveis":2,"mapas":1,"nos":499,"heap":10}
+voltas 30 {"telas":4,"visiveis":4,"mapas":2,"nos":1039,"heap":10}

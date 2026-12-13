@@ -1,0 +1,179 @@
+{
+ "metas": {
+  "comum": 100,
+  "pesada": 1000,
+  "lento": 3
+ },
+ "base": null,
+ "piorou": 0,
+ "medidas": [
+  {
+   "acao": "Mapa > Semana > Mapa",
+   "freio": 1,
+   "ms": 224,
+   "vezes": [
+    224,
+    229,
+    199,
+    241,
+    211
+   ],
+   "meta": 200,
+   "fora": true
+  },
+  {
+   "acao": "Mapa > Mais > Mapa",
+   "freio": 1,
+   "ms": 174,
+   "vezes": [
+    171,
+    201,
+    210,
+    141,
+    174
+   ],
+   "meta": 200,
+   "fora": false
+  },
+  {
+   "acao": "Mapa > Notas > Mapa",
+   "freio": 1,
+   "ms": 164,
+   "vezes": [
+    165,
+    164,
+    145,
+    123,
+    170
+   ],
+   "meta": 200,
+   "fora": false
+  },
+  {
+   "acao": "Mais > Talhoes > Mais",
+   "freio": 1,
+   "ms": 308,
+   "vezes": [
+    322,
+    302,
+    298,
+    315,
+    308
+   ],
+   "meta": 200,
+   "fora": true
+  },
+  {
+   "acao": "Mais > Pragas > Mais",
+   "freio": 1,
+   "ms": 311,
+   "vezes": [
+    313,
+    307,
+    312,
+    311,
+    302
+   ],
+   "meta": 200,
+   "fora": true
+  },
+  {
+   "acao": "Semana > area TD03 > Semana",
+   "freio": 1,
+   "ms": 374,
+   "vezes": [
+    431,
+    375,
+    360,
+    374,
+    340
+   ],
+   "meta": 2000,
+   "fora": false
+  },
+  {
+   "acao": "Mapa > Semana > Mapa",
+   "freio": 4,
+   "ms": 443,
+   "vezes": [
+    479,
+    474,
+    351,
+    443,
+    317
+   ],
+   "meta": 600,
+   "fora": false
+  },
+  {
+   "acao": "Mapa > Mais > Mapa",
+   "freio": 4,
+   "ms": 293,
+   "vezes": [
+    400,
+    460,
+    276,
+    236,
+    293
+   ],
+   "meta": 600,
+   "fora": false
+  },
+  {
+   "acao": "Mapa > Notas > Mapa",
+   "freio": 4,
+   "ms": 335,
+   "vezes": [
+    335,
+    317,
+    266,
+    379,
+    389
+   ],
+   "meta": 600,
+   "fora": false
+  },
+  {
+   "acao": "Mais > Talhoes > Mais",
+   "freio": 4,
+   "ms": 419,
+   "vezes": [
+    419,
+    447,
+    439,
+    370,
+    409
+   ],
+   "meta": 600,
+   "fora": false
+  },
+  {
+   "acao": "Mais > Pragas > Mais",
+   "freio": 4,
+   "ms": 417,
+   "vezes": [
+    433,
+    366,
+    422,
+    395,
+    417
+   ],
+   "meta": 600,
+   "fora": false
+  },
+  {
+   "acao": "Semana > area TD03 > Semana",
+   "freio": 4,
+   "ms": 746,
+   "vezes": [
+    746,
+    861,
+    733,
+    730,
+    777
+   ],
+   "meta": 6000,
+   "fora": false
+  }
+ ]
+}

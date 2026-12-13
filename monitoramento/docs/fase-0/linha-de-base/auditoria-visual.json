@@ -1,0 +1,1852 @@
+{
+ "metas": {
+  "letras": 7,
+  "cantos": 3,
+  "botaoMinPc": 28,
+  "botaoPc": 34,
+  "botaoToque": 44,
+  "maiusculasEspacadas": 0,
+  "emoji": 0,
+  "rolaDeLado": 0,
+  "errosConsole": 0,
+  "contraste": 4.5
+ },
+ "base": null,
+ "piorou": 0,
+ "telas": [
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Mapa",
+   "print": "pc-claro-Mapa.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 30,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Filtro do mapa",
+   "print": "pc-claro-Filtro_do_mapa.png",
+   "letras": 8,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 46,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Semana",
+   "print": "pc-claro-Semana.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 3,
+   "quaisCantos": [
+    "7px",
+    "10px",
+    "5px"
+   ],
+   "botoes": 24,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Notas",
+   "print": "pc-claro-Notas.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 9,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Nova anotacao",
+   "print": "pc-claro-Nova_anotacao.png",
+   "letras": 7,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 17,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Mais",
+   "print": "pc-claro-Mais.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    13,
+    14,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 16,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Talhoes",
+   "print": "pc-claro-Talhoes.png",
+   "letras": 8,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 34,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Pragas",
+   "print": "pc-claro-Pragas.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 18,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Pontos fixos",
+   "print": "pc-claro-Pontos_fixos.png",
+   "letras": 5,
+   "tamanhos": [
+    11.5,
+    12.5,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 10,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Sincronizacao",
+   "print": "pc-claro-Sincronizacao.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 11,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Area TD03",
+   "print": "pc-claro-Area_TD03.png",
+   "letras": 7,
+   "tamanhos": [
+    11,
+    11.5,
+    12.5,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 15,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 8,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": [
+     "Folhas atacadas · ca (1.1)",
+     "abaixo de 20,0 % (2.5)",
+     "de 20,0 % a menos de (2.5)",
+     "40,0 % ou mais (2.5)",
+     "nov (1.1)",
+     "2 (1.1)",
+     "9 (1.1)",
+     "16 (1.1)"
+    ]
+   },
+   "fora": [
+    "contraste"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=claro",
+   "tela": "Resumo da area",
+   "print": "pc-claro-Resumo_da_area.png",
+   "letras": 9,
+   "tamanhos": [
+    11,
+    11.5,
+    12,
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 20,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 8,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": [
+     "Folhas atacadas · ca (1.1)",
+     "abaixo de 20,0 % (2.5)",
+     "de 20,0 % a menos de (2.5)",
+     "40,0 % ou mais (2.5)",
+     "nov (1.1)",
+     "2 (1.1)",
+     "9 (1.1)",
+     "16 (1.1)"
+    ]
+   },
+   "fora": [
+    "letras",
+    "contraste"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Mapa",
+   "print": "pc-escuro-Mapa.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 30,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Filtro do mapa",
+   "print": "pc-escuro-Filtro_do_mapa.png",
+   "letras": 8,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 46,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Semana",
+   "print": "pc-escuro-Semana.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 3,
+   "quaisCantos": [
+    "7px",
+    "10px",
+    "5px"
+   ],
+   "botoes": 24,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Notas",
+   "print": "pc-escuro-Notas.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 9,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Nova anotacao",
+   "print": "pc-escuro-Nova_anotacao.png",
+   "letras": 7,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 17,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Mais",
+   "print": "pc-escuro-Mais.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    13,
+    14,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 16,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Talhoes",
+   "print": "pc-escuro-Talhoes.png",
+   "letras": 8,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 34,
+   "menor": 34,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Pragas",
+   "print": "pc-escuro-Pragas.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 18,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Pontos fixos",
+   "print": "pc-escuro-Pontos_fixos.png",
+   "letras": 5,
+   "tamanhos": [
+    11.5,
+    12.5,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 10,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Sincronizacao",
+   "print": "pc-escuro-Sincronizacao.png",
+   "letras": 6,
+   "tamanhos": [
+    12.5,
+    14,
+    15,
+    16,
+    22,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 11,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Area TD03",
+   "print": "pc-escuro-Area_TD03.png",
+   "letras": 7,
+   "tamanhos": [
+    11,
+    11.5,
+    12.5,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 15,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "pc",
+   "tema": "data-t=escuro",
+   "tela": "Resumo da area",
+   "print": "pc-escuro-Resumo_da_area.png",
+   "letras": 9,
+   "tamanhos": [
+    11,
+    11.5,
+    12,
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    22
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 20,
+   "menor": 36,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Mapa",
+   "print": "celular-claro-Mapa.png",
+   "letras": 5,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    18
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 21,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Filtro do mapa",
+   "print": "celular-claro-Filtro_do_mapa.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 30,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Semana",
+   "print": "celular-claro-Semana.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "5px"
+   ],
+   "botoes": 21,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Monitorar (escolher)",
+   "print": "celular-claro-Monitorar__escolher_.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    16,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 34,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Notas",
+   "print": "celular-claro-Notas.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 9,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Nova anotacao",
+   "print": "celular-claro-Nova_anotacao.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 17,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Mais",
+   "print": "celular-claro-Mais.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13,
+    14,
+    16,
+    28
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 16,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Talhoes",
+   "print": "celular-claro-Talhoes.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 22,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Pragas",
+   "print": "celular-claro-Pragas.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 18,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Pontos fixos",
+   "print": "celular-claro-Pontos_fixos.png",
+   "letras": 2,
+   "tamanhos": [
+    11.5,
+    18
+   ],
+   "cantos": 0,
+   "quaisCantos": [],
+   "botoes": 8,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Sincronizacao",
+   "print": "celular-claro-Sincronizacao.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 11,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Area TD03",
+   "print": "celular-claro-Area_TD03.png",
+   "letras": 5,
+   "tamanhos": [
+    11,
+    11.5,
+    12.5,
+    15,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 13,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 8,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": [
+     "Folhas atacadas · ca (1.1)",
+     "abaixo de 20,0 % (2.5)",
+     "de 20,0 % a menos de (2.5)",
+     "40,0 % ou mais (2.5)",
+     "nov (1.1)",
+     "2 (1.1)",
+     "9 (1.1)",
+     "16 (1.1)"
+    ]
+   },
+   "fora": [
+    "contraste"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=claro",
+   "tela": "Resumo da area",
+   "print": "celular-claro-Resumo_da_area.png",
+   "letras": 8,
+   "tamanhos": [
+    11,
+    11.5,
+    12,
+    12.5,
+    14,
+    15,
+    16,
+    18
+   ],
+   "cantos": 3,
+   "quaisCantos": [
+    "10px",
+    "7px",
+    "14px"
+   ],
+   "botoes": 18,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 8,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": [
+     "Folhas atacadas · ca (1.1)",
+     "abaixo de 20,0 % (2.5)",
+     "de 20,0 % a menos de (2.5)",
+     "40,0 % ou mais (2.5)",
+     "nov (1.1)",
+     "2 (1.1)",
+     "9 (1.1)",
+     "16 (1.1)"
+    ]
+   },
+   "fora": [
+    "letras",
+    "contraste"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Mapa",
+   "print": "celular-escuro-Mapa.png",
+   "letras": 5,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    18
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 21,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Filtro do mapa",
+   "print": "celular-escuro-Filtro_do_mapa.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 30,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Semana",
+   "print": "celular-escuro-Semana.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "5px"
+   ],
+   "botoes": 21,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Monitorar (escolher)",
+   "print": "celular-escuro-Monitorar__escolher_.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    15,
+    16,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 34,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Notas",
+   "print": "celular-escuro-Notas.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 9,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Nova anotacao",
+   "print": "celular-escuro-Nova_anotacao.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    18,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 17,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Mais",
+   "print": "celular-escuro-Mais.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13,
+    14,
+    16,
+    28
+   ],
+   "cantos": 1,
+   "quaisCantos": [
+    "10px"
+   ],
+   "botoes": 16,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Talhoes",
+   "print": "celular-escuro-Talhoes.png",
+   "letras": 7,
+   "tamanhos": [
+    11.5,
+    12.5,
+    13.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 22,
+   "menor": 34,
+   "abaixoDoMinimo": 4,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "botões"
+   ]
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Pragas",
+   "print": "celular-escuro-Pragas.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 18,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Pontos fixos",
+   "print": "celular-escuro-Pontos_fixos.png",
+   "letras": 2,
+   "tamanhos": [
+    11.5,
+    18
+   ],
+   "cantos": 0,
+   "quaisCantos": [],
+   "botoes": 8,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Sincronizacao",
+   "print": "celular-escuro-Sincronizacao.png",
+   "letras": 6,
+   "tamanhos": [
+    11.5,
+    12.5,
+    14,
+    15,
+    16,
+    28
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "7px",
+    "10px"
+   ],
+   "botoes": 11,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Area TD03",
+   "print": "celular-escuro-Area_TD03.png",
+   "letras": 5,
+   "tamanhos": [
+    11,
+    11.5,
+    12.5,
+    15,
+    18
+   ],
+   "cantos": 2,
+   "quaisCantos": [
+    "10px",
+    "7px"
+   ],
+   "botoes": 13,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 0,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": []
+  },
+  {
+   "aparelho": "celular",
+   "tema": "data-t=escuro",
+   "tela": "Resumo da area",
+   "print": "celular-escuro-Resumo_da_area.png",
+   "letras": 8,
+   "tamanhos": [
+    11,
+    11.5,
+    12,
+    12.5,
+    14,
+    15,
+    16,
+    18
+   ],
+   "cantos": 3,
+   "quaisCantos": [
+    "10px",
+    "7px",
+    "14px"
+   ],
+   "botoes": 18,
+   "menor": 44,
+   "abaixoDoMinimo": 0,
+   "maiusculasEspacadas": 0,
+   "emoji": 0,
+   "sombraEBorda": 1,
+   "contrasteFraco": 0,
+   "rolaDeLado": 0,
+   "errosConsole": 0,
+   "exemplos": {
+    "pequenos": [],
+    "maiusculas": [],
+    "contraste": []
+   },
+   "fora": [
+    "letras"
+   ]
+  }
+ ]
+}
