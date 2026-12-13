@@ -19,6 +19,11 @@
 /* o lançador da caixa de diálogo (canto do grupo, como no Word) toca em 28 px, com o desenho do mesmo tamanho */
 .ribbon .rb-lanca { width: 28px; height: 28px; right: -4px; bottom: -5px; display: grid; place-items: center; }
 
+/* os botões da barra de baixo e da linha das abas crescem para dentro da folga (margem negativa): a linha não fica mais alta
+   e a grade não perde espaço (antes a grade ficava 4 px mais baixa e um teste antigo clicava fora dela) */
+.foot .pl-lamp, .foot .qd-lamp, .pl-rodape .pl-zoom .rbi, .pl-rodape .pl-zpct, .pl-rodape .pl-aba-mais { margin-block: -3px; }
+.tabs .iconbtn.modo { margin-block: -1px; }
+
 /* ---------- celular: 44 px em tudo ---------- */
 .app.cel .tabs .tab { min-height: 44px; }
 .app.cel .rb-cx { height: 44px; }
