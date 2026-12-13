@@ -6,6 +6,7 @@ import { Icone, Janela } from '../ui/comum.jsx';
 import { paraGuardar, paraMostrar } from './formula.js';
 import { lerEntrada } from './entrada.js';
 import { formatar } from './formato.js';
+import { fraseDaValidacao } from './validacaoFrase.js'; /* v0.6.190 (F197) */
 import { faixasDe, textoDoComentario, TIPOS_VALIDACAO, ESTILOS_ERRO, OPERADORES, TIPOS_REGRA, descreverRegra, descreverValidacao, novoIdRegra, BARRA_NOVA, corClaraDaBarra } from './regras.js';
 import { PainelCores } from './cores.jsx';
 import { AmostraEscala, AmostraIcones, CartaoEscala, CartaoIcones } from './escalasIconesUi.jsx'; import { novaEscala, novosIcones, ESCALAS_PRONTAS } from './escalasIcones.js'; /* v0.6.176 */
@@ -104,9 +105,10 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
   };
   const aba2 = (id, nome) => <button type="button" role="tab" aria-selected={aba === id} className={'rg-aba' + (aba === id ? ' on' : '')} onClick={() => setAba(id)}>{nome}</button>;
   return (
-    <Janela titulo="Validação de dados" icone="validacao" subtitulo={faixaTexto ? 'Vale em ' + faixaTexto : undefined} aoFechar={aoFechar} classe="rg-jan" rodape={(
+    <Janela titulo="Validação de dados" icone="validacao" subtitulo={faixaTexto ? 'Vale em ' + faixaTexto : undefined} aoFechar={aoFechar} classe="rg-jan"
+      acoes={inicial ? <button type="button" className="iconbtn rg-lixeira" data-val-limpar aria-label="Apagar a regra destas células" title="Apagar a regra destas células" onClick={() => { aoLimpar(); aoFechar(); }}><Icone n="lixeira" /></button> : null}
+      rodape={(
       <>
-        {inicial && <button type="button" className="btn sm perigo" data-val-limpar onClick={() => { aoLimpar(); aoFechar(); }}>Limpar regra</button>}
         <span style={{ flex: 1 }} />
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
         <button type="button" className="btn sm primary" data-val-aplicar onClick={aplicar}>Aplicar</button>
@@ -115,6 +117,10 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
       <div className="janela-c rg-corpo" data-validacao>
         <p className="rg-sub">Vale para: <b>{faixaTexto}</b></p>
         <div className="rg-abas" role="tablist">{aba2('regra', 'Regra')}{aba2('aviso', 'Aviso ao selecionar')}{aba2('erro', 'Alerta de erro')}</div>
+        {(() => { /* v0.6.190 (F197): a regra numa frase, para conferir antes de aplicar */
+          const fr = fraseDaValidacao({ t, op, a: f1, b: f2, itens, faixa: faixaLista, origem, vz, me, ee, mi: mi && !!(mit || mim) });
+          return <div className="rg-frase" data-val-frase aria-live="polite"><Icone n="info" /><p><b>{fr.regra}</b>{fr.vazio && ' ' + fr.vazio}{fr.erro && ' ' + fr.erro}</p></div>;
+        })()}
         {aba === 'regra' && (
           <div className="rg-form">
             <label className="rg-campo"><span>Permitir</span>

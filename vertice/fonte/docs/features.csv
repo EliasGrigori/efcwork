@@ -195,7 +195,7 @@ F193;Planilha;formula;Nomes da planilha;funciona;;manter;catálogo de comandos
 F194;Planilha;dados;Classificar;funciona;;manter;catálogo de comandos
 F195;Planilha;dados;Filtrar;funciona;;manter;catálogo de comandos
 F196;Planilha;dados;Reaplicar filtro;funciona;;manter;catálogo de comandos
-F197;Planilha;dados;Validação de dados;parcial;"P-01: sem prévia em frase, sem marcar inválidos, caixa nativa do navegador";B5;catálogo de comandos
+F197;Planilha;dados;Validação de dados;funciona;"completa na v0.6.190: a regra numa frase na janela; apagar a regra pela lixeira no canto de cima; lista da célula no estilo do app com itens de 44 px no celular e a setinha por cima da bolinha de seleção; Circular dados inválidos já existia";v0.6.190;testar-validacao 11/11 e testes/planilha/v06190.test.mjs
 F198;Planilha;dados;Remover duplicados;funciona;;manter;catálogo de comandos
 F199;Planilha;dados;Tabela dinâmica;ainda não feito;previsto: depois da v1.0.0;;catálogo de comandos
 F200;Planilha;revisao;Ortografia;funciona;;manter;catálogo de comandos
@@ -325,7 +325,7 @@ F323;Planilha;grade;Bordas de células mescladas (só o contorno de fora);funcio
 F324;Planilha;filtro;Aviso quando o filtro de data ou cor que veio do Excel sai;funciona;D-26 (Grok) na v0.6.11;manter;v0.6.11
 F325;Planilha;filtro;Setas do filtro não aparecem por cima dos títulos congelados ao rolar;funciona;D-15 corrigido na v0.6.11.1;manter;v0.6.11.1 (print do dono de 04/11)
 F326;Planilha;excel;"Tabela do Excel com título que é só espaço";funciona;D-28 corrigido na v0.6.11.1;manter;v0.6.11.1 (planilha atual anonimizada)
-F327;Planilha;excel;"Formas: tipo e cor do texto iguais na ida e volta";com defeito;"D-30: 1 forma vira imagem, 2 perdem a cor do texto, segunda volta diferente numa aba";v0.6.14;v0.6.11.1 (planilha atual anonimizada)
+F327;Planilha;excel;"Formas: tipo e cor do texto iguais na ida e volta";funciona;"corrigido na v0.6.190: desenho que o app ainda não tem (engrenagem, explosão...) volta com o nome do Excel mesmo depois de mexer; grupo volta com o nome dele; cor do texto conferida em 7 amostras e em casos difíceis (tema escurecido, lista de estilo, estilo da forma, conteúdo alternativo), com e sem mexer e na segunda volta";v0.6.190;testes/excel/v06190.test.mjs (23)
 F328;Planilha;desempenho;"Desfazer, apagar e formatar numa planilha grande";funciona;"v0.6.12: desfazer de 0,9 s para menos de 0,1 s com 360 mil células";manter;v0.6.12
 F329;App;gravar;"Gravação que espera a pessoa parar de digitar (arquivo grande) e diário de segurança que recupera o que não foi gravado";funciona;"v0.6.12; arquivo pequeno continua gravando na hora";manter;v0.6.12
 F330;Planilha;excel;"Tema com figura de fundo volta ao salvar (sem reparo no Excel)";funciona;"D-33 corrigido na v0.6.13: com o original, volta com a figura; sem ele, a figura vira cor lisa";manter;v0.6.13

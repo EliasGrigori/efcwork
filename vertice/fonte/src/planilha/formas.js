@@ -605,6 +605,7 @@ export function limparParte(p) {
   if (g === 'img') { o.src = p.src; if (CONHECIDOS.has(p.corte) && p.corte !== 'rect') o.corte = p.corte; }
   if (typeof p.nome === 'string' && p.nome) o.nome = p.nome.slice(0, 120);
   if (p.txBox) o.txBox = true;
+  if (g === 'rect' && typeof p.g0 === 'string' && /^[A-Za-z0-9]{2,40}$/.test(p.g0)) o.g0 = p.g0; /* v0.6.190 (F327): o desenho do Excel que veio como retângulo */
   return o;
 }
 

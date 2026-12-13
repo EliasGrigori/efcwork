@@ -96,7 +96,7 @@ export const camadasAbertas = () => pilhaEsc.length;
 
 /** Janela (diálogo). Esc fecha só a de cima; toque fora fecha.
     v0.6.0 (estilo Camadas): cabeçalho com ícone opcional e subtítulo. */
-export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo, icone, subtitulo }) {
+export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo, icone, subtitulo, acoes }) {
   const ref = useRef(null);
   usarEsc(aoFechar, true, ref);
   useEffect(() => { contarJanela(true); return () => contarJanela(false); }, []); /* v0.6.150: o Cwork escurece a faixa das abas junto */
@@ -111,6 +111,7 @@ export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo
           <div className="janela-h">
             {icone && <span className="janela-ic" aria-hidden="true"><Icone n={icone} /></span>}
             <h2>{titulo}{subtitulo && <span className="janela-sub">{subtitulo}</span>}</h2>
+            {acoes /* v0.6.190: ícones no canto de cima (a lixeira, pela regra do Elias) */}
             <button type="button" className="iconbtn" aria-label="Fechar" onClick={aoFechar}><Icone n="x" /></button>
           </div>
         )}

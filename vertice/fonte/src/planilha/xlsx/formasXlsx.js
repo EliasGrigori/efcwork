@@ -261,7 +261,7 @@ export async function lerFormaDaAncora(el, ctx) {
       p.g = pg.a.prst || 'rect';
       const av = filho(pg, 'avLst');
       for (const gd of filhos(av, 'gd')) { const m = /^val\s+(-?\d+)/.exec(gd.a.fmla || ''); if (m) (p.adj || (p.adj = {}))[gd.a.name] = +m[1]; }
-      if (!CONHECIDOS.has(p.g)) { aprox++; p.g = 'rect'; }
+      if (!CONHECIDOS.has(p.g)) { aprox++; if (/^[A-Za-z0-9]{2,40}$/.test(p.g)) p.g0 = p.g; p.g = 'rect'; } /* v0.6.190 (F327): o nome do desenho do Excel fica guardado e volta no arquivo, mesmo depois de mexer */
     } else if (cg) {
       const c = lerCust(cg);
       if (c) { p.g = 'cust'; p.cust = c.cust; if (c.aberto) p.aberto = true; } else { p.g = 'rect'; aprox++; }
@@ -374,8 +374,10 @@ export async function lerFormaDaAncora(el, ctx) {
     const solta = limparForma({ partes: [{ ...p0, x: 0, y: 0 }], w: p0.w, h: p0.h, w0: p0.w, h0: p0.h, nome: p0.nome || 'Forma' }, { id: 'x', ...an });
     if (solta) { if (ctx.ed) solta.ed = ctx.ed; return { obj: solta, graficos, fora, aprox }; }
   }
+  /* v0.6.190 (F327): o grupo fica com o nome que tinha no Excel (antes virava "Grupo" e voltava assim ao salvar depois de mexer) */
+  const cnvG = tipo === 'grpSp' && filho(filho(raiz, 'nvGrpSpPr'), 'cNvPr'), nomeGrupo = cnvG && cnvG.a.name ? String(cnvG.a.name).slice(0, 120) : '';
   xo = xo.replace(/\b(r:(?:id|embed|link|pict))="([^"]+)"/g, (_, a, id) => `${a}="__EFC_R_${id}__"`);
-  const obj = limparForma({ partes, w: W, h: H, w0: W, h0: H, nome: (partes.length === 1 && partes[0].nome) || (tipo === 'grpSp' ? 'Grupo' : 'Forma') }, { id: 'x', l: ctx.geo.l, c: ctx.geo.c, dx: ctx.geo.dx, dy: ctx.geo.dy });
+  const obj = limparForma({ partes, w: W, h: H, w0: W, h0: H, nome: (partes.length === 1 && partes[0].nome) || nomeGrupo || (tipo === 'grpSp' ? 'Grupo' : 'Forma') }, { id: 'x', l: ctx.geo.l, c: ctx.geo.c, dx: ctx.geo.dx, dy: ctx.geo.dy });
   if (!obj) return { graficos, fora, aprox };
   if (ctx.ed) obj.ed = ctx.ed;
   if (guardaXo) {
@@ -431,7 +433,7 @@ function geoXml(p, w, h) {
     return `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst>${paths}</a:pathLst></a:custGeom>`;
   }
   void w; void h;
-  const prst = p.g === 'textBox' ? 'rect' : p.g === 'arrowLine' ? 'line' : p.g;
+  const prst = p.g === 'rect' && p.g0 ? p.g0 : p.g === 'textBox' ? 'rect' : p.g === 'arrowLine' ? 'line' : p.g; /* v0.6.190 (F327): desenho que o app ainda não tem volta com o nome do Excel */
   const av = p.adj ? Object.entries(p.adj).map(([k, v]) => `<a:gd name="${k}" fmla="val ${Math.round(v)}"/>`).join('') : '';
   return `<a:prstGeom prst="${prst}"><a:avLst>${av}</a:avLst></a:prstGeom>`;
 }

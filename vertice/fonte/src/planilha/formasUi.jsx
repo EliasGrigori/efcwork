@@ -53,9 +53,9 @@ export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, a
     mudarParte({ texto: { ...tt, pars: tt.pars.map((q) => ({ ...q, runs: q.runs.map(fix) })), ...(patch.cor !== undefined ? { cor: patch.cor || tt.cor } : {}), ...(patch.tam !== undefined && patch.tam ? { tam: patch.tam } : {}) } });
   };
   const trocarDesenho = (g) => {
-    if (atual && !grupo) { mudarParte({ g, adj: undefined, cust: undefined, ...(g === 'textBox' ? { txBox: true, preench: { t: 'nenhum' }, linha: { t: 'nenhum' } } : {}) }); return; }
+    if (atual && !grupo) { mudarParte({ g, g0: undefined, adj: undefined, cust: undefined, ...(g === 'textBox' ? { txBox: true, preench: { t: 'nenhum' }, linha: { t: 'nenhum' } } : {}) }); return; }
     if (!atual) { const n = novaForma(g, ancora || { l: 0, c: 0 }, o.id, { texto }); setO(n); setK(0); return; }
-    mudarParte({ g, adj: undefined, cust: undefined });
+    mudarParte({ g, g0: undefined, adj: undefined, cust: undefined });
   };
   /* link do clique */
   const lk = p.link || null;
