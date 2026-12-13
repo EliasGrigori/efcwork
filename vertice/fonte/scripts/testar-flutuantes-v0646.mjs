@@ -54,8 +54,9 @@ await caso('seta da lista: triângulo sem caixa (aparece ao passar o mouse); a l
   const repouso = await p.locator('[data-lista-seta]').evaluate((b) => { const s = getComputedStyle(b); return { raio: parseFloat(s.borderTopLeftRadius), fundo: s.backgroundColor, tri: !!b.querySelector('.tri') }; });
   certo(repouso.raio <= 2 && /rgba\(0, 0, 0, 0\)|transparent/.test(repouso.fundo) && repouso.tri, 'parado: ' + JSON.stringify(repouso));
   const s = await p.locator('[data-lista-seta]').boundingBox(); await p.mouse.move(s.x + s.width / 2, s.y + s.height / 2); await p.waitForTimeout(300);
-  const sobre = await p.locator('[data-lista-seta]').evaluate((b) => getComputedStyle(b).backgroundColor);
-  certo(!/rgba\(0, 0, 0, 0\)|transparent/.test(sobre), 'com o mouse em cima a caixa devia aparecer: ' + sobre);
+  /* v0.6.191 (V191-06, aprovado pelo Elias em 13/12): a caixinha aparece por um desenho por cima (::before), não pelo fundo do botão */
+  const sobre = await p.locator('[data-lista-seta]').evaluate((b) => { const s = getComputedStyle(b, '::before'); return { op: s.opacity, fundo: s.backgroundColor }; });
+  certo(Number(sobre.op) > 0.5 && !/rgba\(0, 0, 0, 0\)|transparent/.test(sobre.fundo), 'com o mouse em cima a caixa devia aparecer: ' + JSON.stringify(sobre));
   await p.mouse.click(s.x + s.width / 2, s.y + s.height / 2); await p.waitForTimeout(100);
   const r = await p.locator('[data-lista]').evaluate((l) => ({ anim: getComputedStyle(l).animationName, menos: matchMedia('(prefers-reduced-motion: reduce)').matches,
     regra: [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((x) => /\.pl-lista\b/.test(x.selectorText || '') && /t-lista-in/.test(x.cssText)); } catch { return false; } }) }));
