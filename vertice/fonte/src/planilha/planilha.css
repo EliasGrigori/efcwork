@@ -465,3 +465,34 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .rg-frase p { margin: 0; }
 .rg-frase b { font-weight: 600; }
 .janela-h .rg-lixeira { color: var(--crit); }
+/* v0.6.191 (F136): imagem com corte, giro, espelho e moldura (o quadro corta; a caixa de fora não corta o giro) */
+.pl-obj.pl-obj-img { overflow: visible; } /* (camadas.css vem depois e cortava: aqui com mais peso) */
+.pl-img-quadro { border-radius: var(--r-chip); }
+.pl-img-quadro img { pointer-events: none; user-select: none; display: block; }
+.pl-img-moldura { border-radius: var(--r-chip); }
+/* a janela Imagem: prévia, largura e texto à esquerda; cortar, girar e moldura à direita (no celular, um embaixo do outro) */
+.pl-jimg { width: min(760px, calc(100vw - 20px)); }
+.pl-jimg-corpo { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 12px; align-items: start; }
+.pl-jimg-esq, .pl-jimg-campos { display: grid; gap: 10px; min-width: 0; }
+.pl-jimg-previa { display: grid; gap: 6px; justify-items: center; align-content: center; min-height: 176px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-2); }
+.pl-jimg-caixa { position: relative; display: grid; place-items: center; }
+.pl-jimg-palco { position: relative; display: block; flex: none; }
+.pl-jimg-previa small { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pl-jimg .rg-cartao { gap: 8px; padding: 10px 12px; }
+.pl-jimg-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.pl-jimg-corte { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pl-jimg-corte input, .pl-jimg-esq input { width: 100%; min-width: 0; }
+.pl-jimg-girar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pl-jimg-girar .btn { justify-content: flex-start; }
+.pl-jimg-girar .btn[aria-pressed=true] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft, var(--surface)); }
+.pl-jimg-cores { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pl-jimg-cores input[type=color] { width: 40px; height: 34px; padding: 0 2px; border-radius: var(--r-chip); }
+.janela-h .pl-jimg-lixeira { color: var(--crit); }
+.app.cel .pl-jimg-corpo { grid-template-columns: minmax(0, 1fr); }
+.app.cel .pl-jimg-corte { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app.cel .pl-jimg-girar .btn { white-space: normal; text-align: left; }
+.app.cel .pl-jimg-girar .btn, .app.cel .rg-seg.pl-jimg-mold button { min-height: 44px; }
+.app.cel .pl-jimg-cores .st-tom, .app.cel .pl-jimg-cores input[type=color] { width: 44px; height: 44px; }
+.pl-jimg-cores .st-tom { width: 34px; height: 34px; }
+.rg-seg.pl-jimg-mold { display: grid; grid-template-columns: repeat(4, 1fr); }
+.rg-seg.pl-jimg-mold button { min-height: 34px; }

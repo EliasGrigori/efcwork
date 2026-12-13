@@ -163,24 +163,5 @@ export function JanelaBotao({ c, atual, abaAtualId, aoSalvar, aoExcluir, aoFecha
 }
 
 /* ---------- Imagem ---------- */
-export function JanelaImagem({ atual, aoSalvar, aoTrocar, aoExcluir, aoFechar }) {
-  const [nome, setNome] = useState(atual.nome || '');
-  const [w, setW] = useState(Math.round(atual.w));
-  const razao = useMemo(() => atual.h / atual.w, [atual]);
-  return (
-    <Janela titulo="Imagem" icone="imagem" subtitulo="Tamanho e texto alternativo" aoFechar={aoFechar} classe="pl-jdados" rodape={(
-      <>
-        <button type="button" className="btn sm perigo iconbtn" data-im-excluir aria-label="Excluir a imagem" title="Excluir a imagem" onClick={aoExcluir}><Icone n="lixeira" /></button>
-        <button type="button" className="btn sm" data-im-trocar onClick={aoTrocar}>Trocar imagem</button>
-        <button type="button" className="btn sm primary" data-im-ok onClick={() => aoSalvar({ nome: nome.trim(), w: Math.max(24, Math.min(4000, +w || atual.w)), h: Math.max(24, Math.round((Math.max(24, Math.min(4000, +w || atual.w))) * razao)) })}>OK</button>
-      </>
-    )}>
-      <div className="janela-c rg-corpo">
-        <div className="im-previa"><img src={atual.src} alt={nome} /></div>
-        <label className="rg-campo"><span>Largura (px)</span><input type="number" min={24} max={4000} value={w} data-im-w onChange={(ev) => setW(ev.target.value)} /></label>
-        <p className="dd-dica">A altura acompanha a largura ({Math.round((+w || atual.w) * razao)} px), para a imagem não ficar esticada.</p>
-        <label className="rg-campo"><span>Texto alternativo</span><input value={nome} data-im-nome maxLength={200} placeholder="o que a imagem mostra" onChange={(ev) => setNome(ev.target.value)} /></label>
-      </div>
-    </Janela>
-  );
-}
+/* v0.6.191 (F136): a janela da imagem passou para imagemUi.jsx (com cortar, girar e moldura) */
+export { JanelaImagem } from './imagemUi.jsx';

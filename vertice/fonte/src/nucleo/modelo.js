@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.188'; /* v0.6.186 a v0.6.188 (0.8.6): Gráfico no Quadro */
+export const VERSAO = 'v0.6.191'; /* v0.6.189 a v0.6.191 (0.8.7): Faxina dos com defeito */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

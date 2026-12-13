@@ -55,6 +55,7 @@ import { RelatorioExcel } from '../ui/excel.jsx';
 import { baixarXlsx } from './xlsx/abrir.js';
 import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
+import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -742,7 +743,7 @@ export function Planilha({ arquivo, cx }) {
       const alvo = imagemAlvo.current && objs.find((o) => o.id === imagemAlvo.current);
       if (alvo) {
         const t = caberImagem(im.w, im.h, alvo.w, alvo.w * im.h / im.w || alvo.h);
-        gravarObjs(comObjeto(objs, alvo.id, { src: im.src, w: Math.max(IMG.W_MIN, Math.round(alvo.w)), h: Math.max(IMG.H_MIN, Math.round(alvo.w * im.h / im.w)) || t.h }), 'Trocar imagem');
+        gravarObjs(comObjeto(objs, alvo.id, { corte: undefined, src: im.src, w: Math.max(IMG.W_MIN, Math.round(alvo.w)), h: Math.max(IMG.H_MIN, Math.round(alvo.w * im.h / im.w)) || t.h }), 'Trocar imagem');
         setJanela(null);
         if (im.animada) cx.avisar('Esse GIF é animado: aqui ele fica parado, só com o primeiro quadro.', { ic: 'aviso' });
         return;
@@ -3140,7 +3141,7 @@ export function Planilha({ arquivo, cx }) {
                     onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                     onDoubleClick={() => { if (ehImg) abrirObjeto(o); }}
                     onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
-                    {ehImg ? <img src={o.src} alt={o.nome || ''} draggable={false} /> : <span className="pl-btn-t"><Icone n="seta" />{o.nome || 'Botão'}</span>}
+                    {ehImg ? <ImagemNaGrade o={o} w={r.w} h={r.h} z={z} /> : <span className="pl-btn-t"><Icone n="seta" />{o.nome || 'Botão'}</span>}
                     {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
                   </div>
                 );
@@ -3357,7 +3358,7 @@ export function Planilha({ arquivo, cx }) {
       )}
       {janela && janela.tipo === 'imagem' && objs.find((o) => o.id === janela.id) && (
         <JanelaImagem atual={objs.find((o) => o.id === janela.id)}
-          aoSalvar={(v) => { gravarObjs(comObjeto(objs, janela.id, { nome: v.nome, w: v.w, h: v.h }), 'Imagem'); setJanela(null); setTimeout(voltarFocoGrade, 0); }}
+          aoSalvar={(v) => { gravarObjs(comObjeto(objs, janela.id, v), 'Imagem'); setJanela(null); setTimeout(voltarFocoGrade, 0); }}
           aoTrocar={() => pedirImagem(janela.id)} aoExcluir={() => { const o = objs.find((x) => x.id === janela.id); setJanela(null); if (o) excluirObjeto(o); }} aoFechar={() => { setJanela(null); setTimeout(voltarFocoGrade, 0); }} />
       )}
       {janela && janela.tipo === 'classificar' && (

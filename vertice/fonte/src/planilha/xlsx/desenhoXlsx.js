@@ -1,6 +1,7 @@
 /* EFCdocs v0.6.5 — o desenho de uma aba (xl/drawings/drawingN.xml): gráficos, imagens, formas e botões, NA ORDEM da aba
    (o primeiro fica embaixo, o último em cima, como no Excel). */
 import { escapar, XML_CAB } from './xml.js';
+import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
 import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js';
 import { gravarForma, formaDoBotao, ancoraXml } from './formasXlsx.js';
@@ -93,10 +94,10 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
       if (!md.ja) midias.push({ nome: md.nome, bytes: deBase64(m[2]), ext });
       const rid = novoRel();
       rels.push({ id: rid, tipo: 'image', alvo: md.alvo });
-      const k = novoId();
+      const k = novoId(), ap = xmlDaAparencia(o); /* v0.6.191 (F136): corte (srcRect), giro e espelho (xfrm) e moldura (ln) */
       ancoras.push(ancoraXml(aba, o, `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k}" name="Imagem ${k}" descr="${escapar(o.nome || '', true)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
-        `<xdr:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
-        `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>`));
+        `<xdr:blipFill><a:blip r:embed="${rid}"/>${ap.srcRect}<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
+        `<xdr:spPr><a:xfrm${ap.xfrm}><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ap.ln}</xdr:spPr></xdr:pic>`));
       continue;
     }
     const f = o.tipo === 'botao' ? formaDoBotao(o) : o;

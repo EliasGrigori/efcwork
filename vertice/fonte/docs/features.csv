@@ -134,7 +134,7 @@ F132;Documento;formatar;Lista numerada;funciona;"v0.6.105; v0.6.108: biblioteca 
 F133;Documento;formatar;Estilo título;funciona;v0.6.105: Normal e Títulos 1 a 3;manter;catálogo de comandos
 F134;Planilha;inserir;Tabela;funciona;"v0.6.19: tabela viva (cresce ao digitar, Tab abre linha, alça, Design da Tabela); D-12, D-13, D-14 corrigidos";manter;catálogo de comandos
 F135;Documento;inserir;Tabela;funciona;"v0.6.113 a v0.6.125: inserir e editar tabela, Layout e Design da Tabela; limites em L-31 a L-39; revisado na v0.6.177";;catálogo de comandos
-F136;Planilha;inserir;Imagem;parcial;"P-01: janela só com largura e texto alternativo; sem cortar, girar, moldura";B4;catálogo de comandos
+F136;Planilha;inserir;Imagem;funciona;"completa na v0.6.191: janela com Tamanho, Cortar (% de cada lado), Girar (90° e inverter), Moldura (espessura e cor) e Texto alternativo, com prévia; a grade, a impressão e o PDF mostram igual; o arquivo do Excel leva e traz srcRect, giro, espelho e linha; lixeira no canto de cima";v0.6.191;testes/planilha/v06191.test.mjs (8) e testar-imagem-planilha 11/11
 F137;Documento;inserir;Imagem;funciona;"v0.6.131 e v0.6.133: inserir imagem, alinhada e flutuante; colar e arrastar na v0.6.174 (L-44, L-46); revisado na v0.6.177";;catálogo de comandos
 F138;Quadro;inserir;Imagem;funciona;;manter;catálogo de comandos
 F139;Planilha;grafico;Editar gráfico;funciona;;manter;catálogo de comandos

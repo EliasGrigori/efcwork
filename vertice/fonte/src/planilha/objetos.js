@@ -3,6 +3,7 @@
    (l, c = célula onde o canto de cima à esquerda está presa; dx, dy = folga em px a 100%; w, h = tamanho em px a 100%).
    O objeto acompanha a célula quando se inserem ou excluem linhas e colunas. A rubrica fica só no arquivo. */
 import { MAX_COL, MAX_LIN } from './ref.js';
+import { limparAparencia } from './imagemAparencia.js';
 import { ASN, limparNome, rubricaValida } from '../nucleo/assinatura.js';
 import { normalizarG } from './graficos.js';
 import { limparForma } from './formas.js';
@@ -42,7 +43,7 @@ export function normalizarObjetos(lista) {
         l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1),
         dx: Math.max(0, num(o.dx, 0)), dy: Math.max(0, num(o.dy, 0)),
         w: clamp(num(o.w, IMG.W), IMG.W_MIN, 4000), h: clamp(num(o.h, IMG.H), IMG.H_MIN, 4000),
-        src: o.src, nome: String(o.nome || '').slice(0, 200),
+        src: o.src, nome: String(o.nome || '').slice(0, 200), ...limparAparencia(o), /* v0.6.191 (F136): corte, giro, espelho e moldura */
       });
       continue;
     }
