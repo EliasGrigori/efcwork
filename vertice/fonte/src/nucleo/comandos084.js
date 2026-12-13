@@ -28,5 +28,10 @@ export const COMANDOS_084 = [
   C('formatar.diminuirRecuo', 'Diminuir Recuo', 'n:diminuirRecuo', { chega: 'v0.6.194', mods: ['planilha'], sin: ['tirar recuo', 'menos recuo', 'afastar menos'] }),
   C('formatar.aumentarRecuo', 'Aumentar Recuo', 'n:aumentarRecuo', { chega: 'v0.6.194', mods: ['planilha'], sin: ['recuo', 'afastar da borda', 'mais recuo', 'indentar'] }),
   C('formatar.estiloCelula', 'Estilos de Célula', 'n:estilosCelula', { chega: 'v0.6.194', mods: ['planilha'], sin: ['bom ruim neutro', 'estilo da célula', 'título 1', 'célula de verificação', 'total'] }),
+  /* v0.6.195 (0.8.9a, R51): Layout da Página do Excel 365 (Dimensionar para Ajustar e Títulos) */
+  C('impressao.largura', 'Largura', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['caber na largura', 'páginas de largura', 'dimensionar'] }),
+  C('impressao.altura', 'Altura', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['caber na altura', 'páginas de altura'] }),
+  C('impressao.escalaPct', 'Escala', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['porcentagem da impressão', 'diminuir a impressão', 'zoom da impressão'] }),
+  C('exibir.titulos', 'Títulos', 'n:titulosPl', { chega: 'v0.6.195', mods: ['planilha'], sin: ['cabeçalhos', 'letras das colunas', 'números das linhas', 'esconder a b c'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

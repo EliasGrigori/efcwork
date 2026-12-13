@@ -262,7 +262,7 @@ export const COMANDOS = [
   C('objetos.agrupar', 'Agrupar', 'n:agruparObj', { sin: ['juntar formas', 'desagrupar', 'grupo'], chega: V6135, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   /* v0.6.134 (0.7.3d): Inserir › Formas e Caixa de Texto; aba Formato da Forma */
   C('inserir.formaDoc', 'Formas', 'n:formasDoc', { sin: ['desenhar forma', 'retângulo', 'círculo', 'seta', 'linha', 'fluxograma', 'estrela', 'balão', 'texto explicativo'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
-  C('inserir.caixaTexto', 'Caixa de Texto', 'n:caixaTexto', { sin: ['quadro de texto', 'citação', 'destaque', 'barra lateral', 'caixa de aviso'], chega: V6134, mods: ['docx'], acao: 'planilha.editar' }),
+  C('inserir.caixaTexto', 'Caixa de Texto', 'n:caixaTexto', { sin: ['quadro de texto', 'citação', 'destaque', 'barra lateral', 'caixa de aviso'], chega: V6134, mods: ['docx', 'planilha'], acao: 'planilha.editar' }),
   C('formaDoc.trocar', 'Alterar Forma', 'n:alterarForma', { sin: ['trocar forma', 'mudar o formato da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.estilo', 'Estilos de Forma', 'n:estiloForma', { sin: ['cor da forma', 'estilo da forma'], chega: V6134, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
   C('formaDoc.gradiente', 'Gradiente', 'n:balde', { sin: ['degradê', 'degrade', 'preenchimento gradiente', 'cor que vai clareando'], chega: V6158, mods: ['docx'], acao: 'planilha.editar', soForma: true }),
@@ -293,7 +293,7 @@ export const COMANDOS = [
   C('imagemDoc.girar', 'Girar', 'n:girarObj', { sin: ['rodar imagem', 'virar imagem', 'espelhar', 'inverter imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.cortar', 'Cortar', 'n:cortar', { sin: ['recortar imagem', 'aparar imagem', 'tirar a borda da foto'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
   C('imagemDoc.layout', 'Mais Opções de Layout', 'n:posicaoObj', { sin: ['posição exata da imagem', 'distância do texto', 'rotação da imagem'], chega: V6133, mods: ['docx'], acao: 'planilha.editar', soImagem: true }),
-  C('inserir.simbolo', 'Símbolo', 'n:simbolo', { sin: ['grau', 'caractere especial', 'mais ou menos', 'seta', 'ômega', 'travessão'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.132 */
+  C('inserir.simbolo', 'Símbolo', 'n:simbolo', { sin: ['grau', 'caractere especial', 'mais ou menos', 'seta', 'ômega', 'travessão'], chega: V6132, mods: ['docx', 'planilha'], acao: 'planilha.editar' }), /* v0.6.132 */
   C('inserir.maisSimbolos', 'Mais Símbolos', 'n:simbolo', { sin: ['espaço não separável', 'hífen não separável', 'hífen opcional', 'caracteres especiais'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),
   C('inserir.dataHora', 'Data e Hora', 'n:dataHora', { sin: ['data de hoje', 'hora', 'data atual', 'data automática'], chega: V6132, mods: ['docx'], acao: 'planilha.editar' }),
   C('imagemDoc.alterar', 'Alterar Imagem', 'n:trocarImagem', { sin: ['trocar imagem', 'trocar foto', 'substituir imagem'], chega: V6131, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.131 */
@@ -574,13 +574,13 @@ export const COMANDOS = [
   C('impressao.limparArea', 'Limpar área de impressão', 'x', { sin: ['área de impressão'], mods: ['planilha', 'postits'] }),
   C('impressao.quebra', 'Inserir quebra de página', 'quebrapag', { sin: ['quebra', 'página nova'], mods: ['planilha'] }),
   C('impressao.semQuebras', 'Remover quebras de página', 'quebrapag', { sin: ['quebra'], mods: ['planilha'] }),
-  C('impressao.titulos', 'Imprimir títulos', 'titulo', { sin: ['repetir linhas', 'cabeçalho em toda página', 'títulos de impressão'], mods: ['planilha'], acao: 'exportar' }),
+  C('impressao.titulos', 'Imprimir Títulos', 'titulo', { sin: ['repetir linhas', 'cabeçalho em toda página', 'títulos de impressão'], mods: ['planilha'], acao: 'exportar' }),
   C('impressao.ajustar', 'Ajustar à página', 'ajustar', { sin: ['escala', 'caber numa página', 'reduzir'], mods: ['planilha', 'postits'], acao: 'exportar' }),
   /* v0.6.21 parte 3 (R25): Tamanho do papel e as Opções de planilha (imprimir a grade e as letras e números) */
   C('impressao.papel', 'Tamanho do papel', 'imprimir', { sin: ['papel', 'a4', 'carta', 'ofício', 'tamanho da folha'], mods: ['planilha', 'postits'], acao: 'exportar' }),
   C('impressao.grade', 'Imprimir linhas de grade', 'grade', { sin: ['grade no papel', 'imprimir grade'], mods: ['planilha'] }),
   C('impressao.titulosLC', 'Imprimir letras e números', 'titulo', { sin: ['imprimir títulos', 'a b c no papel', 'cabeçalhos de linha e coluna'], mods: ['planilha'] }),
-  C('impressao.cabecalho', 'Cabeçalho e rodapé', 'cabecalho', { sin: ['rodapé', 'número da página'], mods: ['planilha', 'postits'], acao: 'exportar' }),
+  C('impressao.cabecalho', 'Cabeçalho e Rodapé', 'cabecalho', { sin: ['rodapé', 'número da página'], mods: ['planilha', 'postits'], acao: 'exportar' }),
   C('pagina.orientacao', 'Orientação da página', 'orientacao', { sin: ['retrato', 'paisagem'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.margens', 'Margens', 'margens', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('pagina.quebra', 'Quebra de página', 'quebrapag', { chega: V605, mods: ['docx'], acao: 'planilha.editar' }),

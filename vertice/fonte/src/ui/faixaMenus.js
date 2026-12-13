@@ -53,7 +53,7 @@ export const MENUS_FAIXA = {
     itens: [{ id: 'impressao.orientacao|retrato', v: 'retrato', nome: 'Retrato' }, { id: 'impressao.orientacao|paisagem', v: 'paisagem', nome: 'Paisagem' }] },
   papel: { nome: 'Tamanho', ic: 'n:papel', valor: 'valor.papel', dica: 'Tamanho|O tamanho da folha impressa.',
     itens: Object.entries(PAPEIS).map(([k, p]) => ({ id: 'impressao.papel|' + k, v: k, nome: p.nome })), fim: { id: 'impressao.papel', nome: 'Mais opções de página…' } },
-  areaImp: { nome: 'Área de impressão', ic: 'n:area', dica: 'Área de impressão|Imprime só as células escolhidas, ou volta a imprimir tudo.', itens: ['impressao.area', 'impressao.limparArea'] },
+  areaImp: { nome: 'Área de Impressão', ic: 'n:area', dica: 'Área de Impressão|Imprime só as células escolhidas, ou volta a imprimir tudo.', itens: ['impressao.area', 'impressao.limparArea'] },
   quebras: { nome: 'Quebras', ic: 'n:quebraPag', dica: 'Quebras|Começa uma página nova antes da célula escolhida, ou tira as quebras.', itens: ['impressao.quebra', 'impressao.semQuebras'] },
   ajustarPag: { nome: 'Ajustar à página', ic: 'n:ajustar', valor: 'valor.ajustar', dica: 'Ajustar à página|Encolhe a impressão para caber na folha.',
     itens: Object.entries(AJUSTES).map(([k, nome]) => ({ id: 'impressao.ajustar|' + k, v: k, nome })), fim: { id: 'impressao.ajustar', nome: 'Mais opções de ajuste…' } },
@@ -336,6 +336,8 @@ export const MENUS_FAIXA = {
     topo: (p) => createElement(PaletaSombreamento, { ...p, cmd: 'wordArt.contorno', rotulo: 'Cor do contorno', cores: [['Neutras', [['000000', 'Preto'], ['595959', 'Cinza-escuro'], ['A6A6A6', 'Cinza'], ['FFFFFF', 'Branco']]], ['Cores padrão', CORES_DOC]] }), larga: () => 260,
     itens: [{ id: 'wordArt.contorno|nenhum', nome: 'Sem Contorno' }, '-', ...[[0.25, '¼ pt'], [0.5, '½ pt'], [0.75, '¾ pt'], [1, '1 pt'], [1.5, '1 ½ pt'], [2.25, '2 ¼ pt']].map(([k, n]) => ({ id: 'wordArt.espessura|' + k, nome: 'Espessura ' + n }))] },
   efeitosTextoWaDoc: { nome: 'Efeitos de Texto', curto: 'Efeitos', ic: 'n:transformarWa', dica: 'Efeitos de Texto|Transformar: entorta o texto da forma (arco, círculo, onda...).', topo: (p) => createElement(GaleriaTransformar, p), larga: () => 290, cmd: 'wordArt.transformar', itens: [] },
+  simboloPl: { nome: 'Símbolo', ic: 'n:simbolo', dica: 'Símbolo|Grau, mais ou menos, setas, marcas de verificação e outros que não estão no teclado; entra na célula.', /* v0.6.195 (R51) */
+    topo: (p) => createElement(GaleriaSimbolos, p), larga: () => 232, itens: [{ id: 'inserir.simbolo|✓', nome: 'Marca de verificação (✓)' }, { id: 'inserir.simbolo|✗', nome: 'Xis (✗)' }] },
   simboloDoc: { nome: 'Símbolo', ic: 'n:simbolo', dica: 'Símbolo|Grau, mais ou menos, setas, marcas de verificação e outros que não estão no teclado.',
     topo: (p) => createElement(GaleriaSimbolos, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 232), itens: [{ id: 'inserir.maisSimbolos', nome: 'Mais Símbolos…', ic: 'n:simbolo' }] },
   /* v0.6.130 (0.7.2d): Design › Marca D'água (os textos de controle de qualidade e os do Word em português) */
@@ -378,6 +380,7 @@ export const MENUS_FAIXA = {
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */
 /* v0.6.108: campos de número com setinhas (Layout › Parágrafo do Word) */
 export const NUMEROS_FAIXA = {
+  escalaPag: { nome: 'Escala', rotulo: 'Escala', cmd: 'impressao.escalaPct', valor: 'valor.escalaPag', unidade: '%', passo: 5, casas: 0, min: 10, max: 400, dica: 'Escala|Aumenta ou diminui a impressão (em %). Vale quando Largura e Altura estão em Automático.' }, /* v0.6.195 */
   /* v0.6.126: Cabeçalho e Rodapé › Posição */
   distCabDoc: { nome: 'Distância do cabeçalho', rotulo: 'Cabeçalho', cmd: 'cabecalho.distCab', valor: 'valor.distCabDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do cabeçalho|Do alto da folha até o cabeçalho (em cm).' },
   distRodDoc: { nome: 'Distância do rodapé', rotulo: 'Rodapé', cmd: 'cabecalho.distRod', valor: 'valor.distRodDoc', unidade: 'cm', passo: 0.1, casas: 2, min: 0, max: 20, dica: 'Distância do rodapé|Do pé da folha até o rodapé (em cm).' },
@@ -394,6 +397,13 @@ export const NUMEROS_FAIXA = {
 };
 
 export const CAIXAS_FAIXA = {
+  /* v0.6.195 (R51): Layout da Página › Dimensionar para Ajustar, como no Excel (Automático ou 1 a 9 páginas) */
+  larguraPag: { nome: 'Largura', cmd: 'impressao.largura', valor: 'valor.larguraPag', largura: 152, dica: 'Largura|Em quantas páginas de largura a impressão cabe (Automático = sem encolher).',
+    mostra: (v) => 'Largura: ' + (!v || v === '0' ? 'Automático' : v + (v === '1' ? ' página' : ' páginas')),
+    opcoes: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'impressao.largura|' + n, v: String(n), nome: n ? n + (n === 1 ? ' página' : ' páginas') : 'Automático' })) },
+  alturaPag: { nome: 'Altura', cmd: 'impressao.altura', valor: 'valor.alturaPag', largura: 152, dica: 'Altura|Em quantas páginas de altura a impressão cabe (Automático = sem encolher).',
+    mostra: (v) => 'Altura: ' + (!v || v === '0' ? 'Automático' : v + (v === '1' ? ' página' : ' páginas')),
+    opcoes: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'impressao.altura|' + n, v: String(n), nome: n ? n + (n === 1 ? ' página' : ' páginas') : 'Automático' })) },
   /* v0.6.163 (0.7.9b): o registro da Visualização de Resultados */
   registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 120, dica: 'Registro|O destinatário que a Visualização mostra.',
     mostra: (v) => (v ? String(v) : '—'), opcoes: () => MALA_FAIXA.registros.map((nome, i) => ({ id: 'mala.ir|' + (i + 1), v: String(i + 1), nome: `${i + 1} · ${nome}` })) },

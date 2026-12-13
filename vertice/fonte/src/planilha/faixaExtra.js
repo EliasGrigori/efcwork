@@ -13,6 +13,21 @@ import { MARGENS, PAPEIS } from './impressao.js';
 const TIPOS = new Set(TIPOS_GRAFICO.map(([t]) => t));
 const CONTORNO = new Set(['dados.agrupar', 'dados.desagrupar', 'dados.mostrarDetalhe', 'dados.ocultarDetalhe', 'dados.limparEstrutura']); /* v0.6.37 */
 /* parte 3: as opções das listas do Layout da Página e do Congelar painéis (os nomes são os do Excel) */
+/* v0.6.195 (R51): Dimensionar para Ajustar do Excel: Largura e Altura (0 = Automático, 1 a 9 páginas) e Escala (%) */
+export function dimensoesDe(esc) {
+  const m = esc.modo;
+  if (m === 'pagina') return { l: 1, a: 1, pct: 100 };
+  if (m === 'colunas') return { l: 1, a: 0, pct: 100 };
+  if (m === 'linhas') return { l: 0, a: 1, pct: 100 };
+  if (m === 'paginas') return { l: esc.largura || 0, a: esc.altura || 0, pct: 100 };
+  return { l: 0, a: 0, pct: m === 'pct' ? esc.pct : 100 };
+}
+export function escalaCom(esc, mud) {
+  const d = { ...dimensoesDe(esc), ...mud };
+  if (mud.pct != null) return { ...esc, modo: d.pct === 100 ? 'nenhum' : 'pct', pct: d.pct, largura: 0, altura: 0 };
+  if (!d.l && !d.a) return { ...esc, modo: 'nenhum', pct: 100, largura: 0, altura: 0 };
+  return { ...esc, modo: 'paginas', largura: d.l, altura: d.a };
+}
 export const AJUSTES = { nenhum: 'Sem ajuste (tamanho real)', pagina: 'Caber a aba numa página', colunas: 'Caber todas as colunas numa página', linhas: 'Caber todas as linhas numa página' };
 export const CONGELAR = { ativa: 'Congelar painéis', linha: 'Congelar linha superior', coluna: 'Congelar primeira coluna', nada: 'Descongelar painéis' };
 const PLURAL = { normal: 'normais', estreita: 'estreitas', larga: 'largas' };
@@ -32,6 +47,9 @@ export function estadoFaixaExtra(id, ctx) { /* ctx.imp é lido só quando o bot�
     case 'valor.orientacao': return ctx.imp.orient;
     case 'valor.papel': return ctx.imp.papel;
     case 'valor.ajustar': return AJUSTES[ctx.imp.escala.modo] ? ctx.imp.escala.modo : '';
+    case 'valor.larguraPag': return String(dimensoesDe(ctx.imp.escala).l);
+    case 'valor.alturaPag': return String(dimensoesDe(ctx.imp.escala).a);
+    case 'valor.escalaPag': return String(dimensoesDe(ctx.imp.escala).pct);
     case 'valor.congelar': return congeladoDe(ctx.cong);
     case 'impressao.grade': return !!ctx.imp.grade;
     case 'impressao.titulosLC': return !!ctx.imp.titulos;
@@ -80,6 +98,7 @@ export function lerPedido(id) {
   if (base === 'impressao.orientacao' && v) return v === 'retrato' || v === 'paisagem' ? { fazer: 'orientacao', o: v } : { fazer: 'nada' };
   if (base === 'impressao.papel' && v) return PAPEIS[v] ? { fazer: 'papel', p: v } : { fazer: 'nada' };
   if (base === 'impressao.ajustar' && v) return AJUSTES[v] ? { fazer: 'escala', modo: v } : { fazer: 'nada' };
+  if ((base === 'impressao.largura' || base === 'impressao.altura' || base === 'impressao.escalaPct') && v !== '') { const n = Number(v); if (!Number.isFinite(n)) return { fazer: 'nada' }; return { fazer: 'dim', mud: base === 'impressao.largura' ? { l: Math.max(0, Math.min(9, n)) } : base === 'impressao.altura' ? { a: Math.max(0, Math.min(9, n)) } : { pct: Math.max(10, Math.min(400, Math.round(n))) } }; }
   if (base === 'exibir.congelar' && v) return CONGELAR[v] ? { fazer: 'congelar', como: v } : { fazer: 'nada' };
   if (JANELA_IMP[id]) return { fazer: 'janelaImp', secao: JANELA_IMP[id] };
   if (id === 'impressao.orientacao') return { fazer: 'orientacao', o: '' };
@@ -113,6 +132,7 @@ export function tratarFaixaExtra(id, p) {
     case 'margens': return p.ed(() => { const m = MARGENS[q.m]; p.mudarImp((x) => ({ ...x, marg: { t: m.t, b: m.b, l: m.l, r: m.r, cab: m.cab, rod: m.rod } }), 'Margens ' + PLURAL[q.m]); p.avisar(`Margens ${PLURAL[q.m]}.`, { ic: 'margens' }); });
     case 'orientacao': return p.ed(() => { const o = q.o || (p.imp.orient === 'paisagem' ? 'retrato' : 'paisagem'); p.mudarImp((x) => ({ ...x, orient: o }), o === 'paisagem' ? 'Página em paisagem' : 'Página em retrato'); p.avisar(`Página em ${o}.`, { ic: 'orientacao' }); });
     case 'papel': return p.ed(() => { p.mudarImp((x) => ({ ...x, papel: q.p }), 'Papel ' + PAPEIS[q.p].nome); p.avisar(`Papel ${PAPEIS[q.p].nome}.`, { ic: 'imprimir' }); });
+    case 'dim': return p.ed(() => { p.mudarImp((x) => ({ ...x, escala: escalaCom(x.escala, q.mud) }), 'Dimensionar para Ajustar'); });
     case 'escala': return p.ed(() => { p.mudarImp((x) => ({ ...x, escala: { ...x.escala, modo: q.modo } }), AJUSTES[q.modo]); p.avisar(AJUSTES[q.modo] + '.', { ic: 'ajustar' }); });
     case 'opcaoImp': return p.ed(() => { const liga = !p.imp[q.campo]; p.mudarImp((x) => ({ ...x, [q.campo]: liga }), (liga ? 'Imprimir ' : 'Não imprimir ') + (q.campo === 'grade' ? 'as linhas de grade' : 'as letras e números')); });
     case 'area': return p.ed(() => {

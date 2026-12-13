@@ -62,17 +62,17 @@ const FAIXAS = {
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
-      { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de dados']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
+      { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
       { nome: 'Comentários', itens: [['g', 'editar.comentar']] },
-      { nome: 'Texto', itens: [['g', 'inserir.assinatura']] },
+      { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
       { nome: 'Do Vértice', itens: [['g', 'inserir.painel'], ['col', ['inserir.status', 'inserir.botao', 'inserir.foto']]] }] },
     /* v0.6.21 parte 3 (R25): Layout da Página nos lugares do Excel (Configurar página, Dimensionar para ajustar, Opções de planilha) */
     { id: 'layout', nome: 'Layout da Página', grupos: [
-      { nome: 'Configurar página', itens: [['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.titulos']] },
-      { nome: 'Dimensionar para ajustar', itens: [['gm', 'ajustarPag']] },
-      { nome: 'Opções de planilha', itens: [['col', [['r', 'exibir.grade', 'Exibir a grade'], ['r', 'impressao.grade', 'Imprimir a grade'], ['r', 'impressao.titulosLC', 'Imprimir A B C e 1 2 3']]]] },
-      { nome: 'Do Vértice', itens: [['col', [['r', 'impressao.configurar', 'Configurar página…'], 'impressao.cabecalho', 'arquivo.exportarPDF']]] }] },
+      { nome: 'Configurar Página', itens: [['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.titulos']], janela: 'impressao.configurar' }, /* v0.6.195 (R51): nomes e grupos do Excel 365 */
+      { nome: 'Dimensionar para Ajustar', itens: [['pilha', [[['cx', 'larguraPag'], ['cx', 'alturaPag']], [['num', 'escalaPag']]]]], janela: 'impressao.ajustar' }, /* duas linhas: a faixa do PC fica com 28 px (R50) */
+      { nome: 'Opções de Planilha', itens: [['col', [['r', 'exibir.grade', 'Exibir linhas de grade'], ['r', 'impressao.grade', 'Imprimir linhas de grade']]], ['col', [['r', 'exibir.titulos', 'Exibir títulos'], ['r', 'impressao.titulosLC', 'Imprimir títulos']]]] },
+      { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
       { nome: 'Biblioteca de funções', itens: [['g', 'formula.inserir'],

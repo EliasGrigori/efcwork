@@ -28,8 +28,8 @@ const PONTAS = [['', 'Sem'], ['triangle', 'Seta'], ['stealth', 'Fina'], ['arrow'
  * Janela da forma. atual = objeto 'forma' (mudar) ou null (inserir; ancora é onde ela vai).
  * aoSalvar(objeto) devolve texto de erro ou nada.
  */
-export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, aoSalvar, aoExcluir, aoFechar, cores }) {
-  const [o, setO] = useState(() => atual || novaForma('roundRect', ancora || { l: 0, c: 0 }, novoId ? novoId() : 'novo', { texto: '' }));
+export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, aoSalvar, aoExcluir, aoFechar, cores, desenho = 'roundRect' }) {
+  const [o, setO] = useState(() => atual || novaForma(desenho, ancora || { l: 0, c: 0 }, novoId ? novoId() : 'novo', { texto: '' }));
   const [k, setK] = useState(() => { const ps = (atual && atual.partes) || []; const i = ps.findIndex((p) => p.texto || p.link); return i >= 0 ? i : 0; });
   const [erro, setErro] = useState('');
   const p = o.partes[k] || o.partes[0];

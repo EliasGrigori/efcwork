@@ -27,13 +27,13 @@ const PAD = 4;
 /** v0.6.27: rolagem (px na tela) que deixa a linha ou coluna inteira logo depois da parte congelada n0 (a mais perto). */
 export function divisaMaisPerto(eixo, n0, rolado, z) { const v = rolado / z, base = eixo.pos(n0), k = eixo.em(base + v + 0.5), ini = eixo.pos(k) - base, fim = eixo.pos(k + 1) - base; return (v - ini < fim - v ? ini : fim) * z; }
 
-export function geometria({ linhas, colunas, z, sx, sy, cong, W, H, contorno = null }) {
+export function geometria({ linhas, colunas, z, sx, sy, cong, W, H, contorno = null, semCab = false }) {
   const cl = cong ? cong.l : 0, cc = cong ? cong.c : 0;
   /* a coluna dos números das linhas alarga quando a linha passa de 9999 */
   const ultimaVisivel = Math.min(MAX_LIN, linhas.em(linhas.pos(cl) + sy + H / z) + 2);
   /* v0.6.37: com grupos (Agrupar), a margem da barra fica à esquerda dos números e em cima das letras */
   const zz = Math.max(0.8, z), { mL, mC, passo } = margemDe(contorno, zz, passoDoAparelho());
-  const hw = mL + Math.round(Math.max(CAB_W, 10 + 7 * String(ultimaVisivel).length) * zz), hh = mC + Math.round(CAB_H * zz);
+  const hw = mL + (semCab ? 0 : Math.round(Math.max(CAB_W, 10 + 7 * String(ultimaVisivel).length) * zz)), hh = mC + (semCab ? 0 : Math.round(CAB_H * zz)); /* v0.6.195 (R51): Títulos desligados (Exibir › Títulos), como no Excel */
   const fy = linhas.pos(cl) * z, fx = colunas.pos(cc) * z;
   /* v0.6.27 (Elias, 18/11: "parece que pula de fileira em fileira e coluna em coluna"): a rolagem anda pixel a pixel também com
      linhas e colunas congeladas. Desde a v0.6.8 ela andava de linha em linha para a linha não aparecer cortada por cima das
@@ -60,7 +60,7 @@ export function geometria({ linhas, colunas, z, sx, sy, cong, W, H, contorno = n
   const l0 = linhas.em(baseY), c0 = colunas.em(baseX);
   let l1 = linEm(H - 1); if (l1 < 0) l1 = l0;
   let c1 = colEm(W - 1); if (c1 < 0) c1 = c0;
-  return { hw, hh, fy, fx, cl, cc, yDe, xDe, yFim, xFim, linEm, colEm, l0, l1: Math.min(MAX_LIN - 1, l1 + 1), c0, c1: Math.min(MAX_COL - 1, c1 + 1), z, W, H, linhas, colunas, mL, mC, zz, contorno, passo };
+  return { semCab, hw, hh, fy, fx, cl, cc, yDe, xDe, yFim, xFim, linEm, colEm, l0, l1: Math.min(MAX_LIN - 1, l1 + 1), c0, c1: Math.min(MAX_COL - 1, c1 + 1), z, W, H, linhas, colunas, mL, mC, zz, contorno, passo };
 }
 
 /* ---------- cores ---------- */
@@ -711,6 +711,7 @@ function desenharSelecao(p, q) {
 
 function desenharCabecalhos(p, mesc) {
   const { ctx, G, cores, sel, familia } = p;
+  if (G.semCab) { if (G.contorno) { desenharContorno(ctx, G, cores, familia); ctx.textAlign = 'left'; } return; } /* v0.6.195: sem os títulos */
   const filtradas = p.c && p.abaId ? faixasFiltradas(p.c.abas[p.abaId], tabelasVivasDaAba(p.c, p.abaId)) : []; /* v0.6.97: números das linhas filtradas em azul, como no Excel */
   const { W, H, hw, hh, z } = G;
   const mL = G.mL || 0, mC = G.mC || 0; /* v0.6.37: margem da barra dos grupos */

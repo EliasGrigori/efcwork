@@ -291,7 +291,7 @@ export function Planilha({ arquivo, cx }) {
   const fatorY = conteudoH + tam.H > ESP_MAX ? (conteudoH) / (ESP_MAX - tam.H) : 1;
   const fatorX = conteudoW + tam.W > ESP_MAX ? (conteudoW) / (ESP_MAX - tam.W) : 1;
 
-  const G = useMemo(() => geometria({ linhas, colunas, z, sx: rol.x, sy: rol.y, cong, W: tam.W, H: tam.H, contorno: K.contornoDe(aba) }), [linhas, colunas, z, rol, cong, tam, aba.grpL, aba.grpC, aba.grpFL, aba.grpFC, aba.grpAcima, aba.grpEsq]); /* v0.6.37: margem dos grupos */
+  const G = useMemo(() => geometria({ linhas, colunas, z, sx: rol.x, sy: rol.y, cong, W: tam.W, H: tam.H, contorno: K.contornoDe(aba), semCab: !!aba.semCab }), [aba.semCab, linhas, colunas, z, rol, cong, tam, aba.grpL, aba.grpC, aba.grpFL, aba.grpFC, aba.grpAcima, aba.grpEsq]); /* v0.6.37: margem dos grupos */
 
   const snapRol = useRef(null);
   const aoRolar = () => {
@@ -320,7 +320,7 @@ export function Planilha({ arquivo, cx }) {
   const mostrarCelula = useCallback((l, col, { centro = false } = {}) => {
     const el = rolRef.current;
     if (!el) return;
-    const Gx = geometria({ linhas, colunas, z, sx: rol.x, sy: rol.y, cong, W: el.clientWidth, H: el.clientHeight, contorno: K.contornoDe(aba) });
+    const Gx = geometria({ linhas, colunas, z, sx: rol.x, sy: rol.y, cong, W: el.clientWidth, H: el.clientHeight, contorno: K.contornoDe(aba), semCab: !!aba.semCab });
     let { x, y } = rol;
     if (l >= cl) {
       const topo = linhas.pos(l) - linhas.pos(cl), alt = linhas.tam(l);
@@ -2196,6 +2196,8 @@ export function Planilha({ arquivo, cx }) {
       if (base === 'formatar.fonte' && v.startsWith('f:')) return ed(() => formatarSel((e) => ({ ...e, fonte: v.slice(2) || undefined }), 'Fonte'));
       if (base === 'formatar.fonte' && v.startsWith('t:')) return ed(() => { const t = Number(v.slice(2)); if (t >= 6 && t <= 96) formatarSel((e) => ({ ...e, tam: t === 11 ? undefined : t }), 'Tamanho da letra'); });
       /* v0.6.194 (R51): Orientação e Estilos de Célula, como no Excel 365 */
+      /* v0.6.195 (R51): Inserir › Símbolo, como no Excel: entra na célula, no lugar do cursor */
+      if (base === 'inserir.simbolo' && v) return ed(() => { const e = editRef.current; if (e) setEdit({ ...e, texto: e.texto.slice(0, e.cursor) + v + e.texto.slice(e.cursor), cursor: e.cursor + v.length }); else { const x = aba.cel[chave(sel.ativa.l, sel.ativa.c)]; const t = textoParaEditar(x, estiloDe(c, x)); comecarEdicao({ modo: 'editar', texto: t + v }); } });
       if (base === 'formatar.orientacao') return ed(() => { const g = Number(v); formatarSel((e) => ({ ...e, rot: g > 0 ? g : undefined }), g ? 'Orientação do texto' : 'Sem orientação'); });
       if (base === 'formatar.estiloCelula') return ed(() => { const pr = ESTILOS_CELULA[v]; if (pr) formatarSel((e) => comEstiloCelula(e, pr), 'Estilo de célula: ' + pr.nome); });
       if (base === 'formatar.formatoNumero' && v === 'alinhamento') return ed(() => setJanela({ tipo: 'formato', aba: 'alinhamento' }));
@@ -2325,6 +2327,8 @@ export function Planilha({ arquivo, cx }) {
       case 'inserir.link': return ed(() => setJanela({ tipo: 'link', l: sel.ativa.l, c: sel.ativa.c }));
       case 'inserir.botao': return ed(() => setJanela({ tipo: 'botao', id: null }));
       case 'inserir.formas': return ed(() => setJanela({ tipo: 'forma', id: null, ancora: ancoraNova() }));
+      case 'inserir.caixaTexto': return ed(() => setJanela({ tipo: 'forma', id: null, ancora: ancoraNova(), desenho: 'textBox' })); /* v0.6.195 (R51): Caixa de Texto, como no Excel */
+      case 'exibir.titulos': return ed(() => mudar({ [`conteudo.abas.${abaId}.semCab`]: aba.semCab ? undefined : 1 }, aba.semCab ? 'Mostrar os títulos (A B C e 1 2 3)' : 'Esconder os títulos (A B C e 1 2 3)'));
       case 'dados.classificar': return ed(abrirClassificar);
       case 'dados.filtrar': return ed(alternarFiltro);
       case 'dados.reaplicar': return ed(reaplicarFiltro);
@@ -2386,6 +2390,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.moeda': return (estiloAtivo.nf || '').includes('R$');
       case 'formatar.porcentagem': return (estiloAtivo.nf || '').includes('%');
       case 'exibir.grade': return !aba.semGrade;
+      case 'exibir.titulos': return !aba.semCab;
       case 'exibir.folhaClara': return !!prefs.folhaClara || areaClara();
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
       case 'dados.filtrar': return !!alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c).fil;
@@ -3429,7 +3434,7 @@ export function Planilha({ arquivo, cx }) {
           aoExcluir={() => { const o = objs.find((x) => x.id === janela.id); setJanela(null); if (o) excluirObjeto(o); }} aoFechar={() => { setJanela(null); setTimeout(voltarFocoGrade, 0); }} />
       )}
       {janela && janela.tipo === 'forma' && (janela.id === null || objs.find((o) => o.id === janela.id)) && (
-        <JanelaForma c={c} atual={janela.id ? objs.find((o) => o.id === janela.id) : null} ancora={janela.ancora} abaAtualId={abaId} novoId={() => idObjeto()} lerLigado={lerLigado} cores={coresDaPlanilha(c)}
+        <JanelaForma c={c} atual={janela.id ? objs.find((o) => o.id === janela.id) : null} ancora={janela.ancora} desenho={janela.desenho} abaAtualId={abaId} novoId={() => idObjeto()} lerLigado={lerLigado} cores={coresDaPlanilha(c)}
           aoSalvar={(v) => {
             if (janela.id) gravarObjs(objs.map((x) => (x.id === janela.id ? v : x)), 'Mudar a forma');
             else {
