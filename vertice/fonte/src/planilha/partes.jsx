@@ -52,7 +52,8 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
 /* ---------- menu flutuante (botão direito, abas, status) ---------- */
 /* v0.6.194 (R51): como no Excel: não sai da tela (rola por dentro se for alto), item com submenu (sub: [...], abre ao lado),
    linha de ícones (icones: [...], como as Opções de Colagem) e a minibarra de formatação em cima (topo) */
-export { MenuFlutuante } from '../ui/menuFlutuante.jsx'; /* v0.6.201: o menu do botão direito mudou para ui/ (o Documento usa o mesmo) */
+import { MenuFlutuante } from '../ui/menuFlutuante.jsx'; /* v0.6.201: o menu do botão direito mudou para ui/ (o Documento usa o mesmo) */
+export { MenuFlutuante };
 
 /* ---------- barra de status (PL06) ---------- */
 /* v0.6.193 (R51): na ordem e com os nomes do Excel (Média, Contagem, Contagem Numérica, Mínimo, Máximo, Soma) */
