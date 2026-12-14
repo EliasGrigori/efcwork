@@ -1,0 +1,177 @@
+{
+ "base": "http://127.0.0.1:8761/",
+ "aparelhoRapidez": "pc",
+ "antes": [
+  {
+   "ir": "?hoje=2026-11-19"
+  },
+  {
+   "esperar": ".mon-area"
+  },
+  {
+   "sumir": ".ab"
+  },
+  {
+   "esperar": 600
+  }
+ ],
+ "acoes": [
+  {
+   "nome": "Mapa > Semana > Mapa",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=semana]:visible"
+    },
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "meta": 200
+  },
+  {
+   "nome": "Mapa > Mais > Mapa",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mais]:visible"
+    },
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "meta": 200
+  },
+  {
+   "nome": "Mapa > Notas > Mapa",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-act=root][data-v=notas]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=notas]:visible"
+    },
+    {
+     "clicar": "[data-act=root][data-v=mapa]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mapa]:visible"
+    }
+   ],
+   "meta": 200
+  },
+  {
+   "nome": "Mais > Talhoes > Mais",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mais]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-v=tals]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=tals]:visible"
+    },
+    {
+     "tecla": "Escape"
+    },
+    {
+     "esperar": "[data-s=mais]:visible"
+    }
+   ],
+   "meta": 200
+  },
+  {
+   "nome": "Mais > Pragas > Mais",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=mais]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-v=prg]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=prg]:visible"
+    },
+    {
+     "tecla": "Escape"
+    },
+    {
+     "esperar": "[data-s=mais]:visible"
+    }
+   ],
+   "meta": 200
+  },
+  {
+   "nome": "Semana > area TD03 > Semana",
+   "preparar": [
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=semana]:visible"
+    }
+   ],
+   "passos": [
+    {
+     "clicar": "[data-s=semana]:visible >> nth=-1 >> text=TD03 >> visible=true >> nth=0"
+    },
+    {
+     "esperar": "[data-s=area]:visible"
+    },
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": "[data-s=semana]:visible"
+    }
+   ],
+   "meta": 2000
+  }
+ ],
+ "repeticoes": 5
+}

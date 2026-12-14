@@ -667,9 +667,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	}
 
 /* ===== estilo.css ===== */
-:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atx3:#655d4b;--atxS:#4a4434;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
+:root{--ab0:#f7f5ef;--ab1:#fffefb;--ab2:#f2eee4;--abd:#e6dfcf;--atx:#1e1b14;--atx2:#5b5443;--atxSol:#433d30;--atx3:#655d4b;--atxS:#4a4434;--aa:#9a7128;--aaTx:#7d5a1c;--aaS:rgba(154,113,40,.12);--aok:#2f7d4f;--awa:#86590a;--acr:#b33a32;--ouro:linear-gradient(135deg,#f7df9e 0%,#d9b46a 42%,#b4862f 100%);
 --mE:#2e8b57;--mC:#d9a227;--mD:#cf4a3c;--mX:#9aa0a6;--mS:#cfd3d8;--fd:'Fraunces',Georgia,serif;--f:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;--r:10px;--rs:7px;--eo:cubic-bezier(.22,1,.36,1);--sh:0 10px 30px rgba(20,15,5,.16)}
-:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atx3:#a59d8c;--atxS:#cfc7b6;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-t=escuro]{--ab0:#0b0d16;--ab1:#121524;--ab2:#181c2e;--abd:#2a2b3b;--atx:#f3eee3;--atx2:#bcb3a1;--atxSol:#d6cfc1;--atx3:#a59d8c;--atxS:#cfc7b6;--aa:#d9b46a;--aaTx:#f0d48f;--aaS:rgba(217,180,106,.15);--aok:#7fbf98;--awa:#e2b55f;--acr:#e38b7d;--sh:0 10px 30px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{height:100%;margin:0;overflow:hidden}body{margin:0;position:fixed;inset:0;width:100%;overflow:clip}
 body{background:var(--ab0);color:var(--atx);font:16px/1.4 var(--f)}
@@ -775,6 +775,8 @@ textarea.inp{height:90px;padding:10px 12px;resize:none}
 .aqui,.aqui-n{min-height:64px;border-bottom:1px solid var(--abd)}.aqui{background:var(--aaS)}.aqui-n{color:var(--atx2)}.aqui .ic{color:var(--aaTx)}.aqui-b{flex:none;min-height:36px;padding:0 12px;display:flex;align-items:center;border-radius:var(--rs);background:var(--ouro);border:1px solid #c99d48;color:#1c1406;font-size:12.5px;font-weight:600}
 .mais-pr{margin:8px 0}.mais-pr .btn{flex:1;min-width:0}.mais-pr .btn.on{border-color:var(--aa);background:var(--aaS)}.mais-pr [aria-expanded=true] .ic{transform:rotate(180deg)}
 .est.falta button{border-color:var(--awa)}
+.est-sub{display:block;font-weight:400;color:var(--atx2);font-size:12.5px;margin-top:2px}.est-l{display:flex;align-items:center;gap:12px}.est-l b{flex:1;display:flex;align-items:center;gap:8px;font-size:15px}.est-l b .ic{width:20px;height:20px}.est-l .btn{min-height:44px;padding:0 18px} /* v0.7.36 · ITEM 965 (o Trocar com 44 px de toque) */
+#pf small,#pf .est-sub{font-size:14px}#pf small:not([class]),#pf .est-sub,#pf .pr-na{color:var(--atxSol)} /* v0.7.38 · ITEM 970: no Ponto, o texto de apoio com 14 px e contraste acima de 7 (sol forte); o small com cor própria (aviso) mantém a cor */
 .est button.on{border-color:var(--aa);background:var(--aaS);color:var(--aaTx)}
 .faixa{display:flex;gap:8px;overflow:auto;padding-bottom:2px}
 .faixa .ft{flex:none;width:92px;height:92px;border-radius:var(--rs);overflow:hidden;position:relative;border:1px solid var(--abd)}
@@ -1106,7 +1108,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 /* v0.7.11 · girar o pivô: Raio e Giro lado a lado, da mesma largura e altura; a faixa de puxar à direita do mapa */
 .gp-lin>.fld{flex:1;min-width:0}
 .gp-cx{display:flex;gap:6px}.gp-cx .inp{flex:1;min-width:0;font-variant-numeric:tabular-nums}.gp-cx .btn{flex:none;width:44px;min-width:44px;height:44px;padding:0;font-size:18px}
-/* v0.7.13 (OPÇÃO 7, aprovada 04/12): parada é uma pecinha embaixo, apagada; só o toque nela abre (a área de toque é a própria pecinha, a pedido do Elias, para sobrar mapa); aberta cresce para cima; o .gp-ab sai 1,5 s depois de soltar (pivgiro.js) */
+/* v0.7.13 (OPÇÃO 7, aprovada 04/12): parada é uma pecinha embaixo, apagada; só o toque nela abre (a área de toque é a própria pecinha, a pedido do dono, para sobrar mapa); aberta cresce para cima; o .gp-ab sai 1,5 s depois de soltar (pivgiro.js) */
 .gp-fx{right:8px;bottom:28px;width:26px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 0;background:var(--ab1);border:1px solid var(--abd);border-radius:var(--r);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;color:var(--atx2);opacity:.45;transition:height .25s,width .15s,opacity .15s,border-color .15s}
 .gp-fx.gp-ab{height:calc(100% - 88px);width:48px;opacity:1;padding:6px 0}
 .gp-fx .ic{width:14px;height:14px;pointer-events:none;flex:none;transition:width .15s,height .15s}.gp-fx.gp-ab .ic{width:18px;height:18px}
@@ -1253,7 +1255,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .sem-ln small{display:block;color:var(--atx3);font-size:12.5px}
 .sem-vz{padding:14px;color:var(--atx3);font-size:14px}
 @media(min-width:1500px){.sem-pc{grid-template-columns:minmax(0,1fr) 400px}}
-/* ===== v0.7.27 · A TABELA PADRÃO DA CWORK (pedido do Elias 08/12, ITENS 906 e 908) =====
+/* ===== v0.7.27 · A TABELA PADRÃO DA CWORK (pedido do dono 08/12, ITENS 906 e 908) =====
    Cópia das regras da Cwork (projeto/src/tabela.css e relevo.css, v0.6.93) com as cores do Monitoramento. Prefixo tb-. */
 .tb,.tb-mn,.tb-fant,.tb-mn-fundo{--bg0:var(--ab0);--bg1:var(--ab1);--bg2:var(--ab2);--bd:var(--abd);--bd2:color-mix(in srgb,var(--atx) 22%,var(--abd));--tx:var(--atx);--tx2:var(--atx2);--tx3:var(--atx3);--a:var(--aa);--aTx:var(--aaTx);--row:40px}
 @media (pointer:fine){.tb,.tb-mn{--row:36px}}
@@ -1277,7 +1279,7 @@ body.arrastando,body.arrastando *{-webkit-user-select:none;user-select:none}
 .tb-t{width:100%;border-collapse:collapse;font-size:14px}
 .tb-t th{position:sticky;top:0;z-index:1;height:var(--row);text-align:left;font-weight:600;font-size:14px;color:var(--tx2);background:var(--bg2);padding:0;border-bottom:1px solid var(--bd);white-space:nowrap}
 .tb-t td{height:var(--row);padding:4px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
-.tb-t td.n,.tb-t th.n{text-align:left;font-variant-numeric:tabular-nums} /* v0.7.29 · ITEM 921 (Elias 08/12): números à esquerda, como o texto */
+.tb-t td.n,.tb-t th.n{text-align:left;font-variant-numeric:tabular-nums} /* v0.7.29 · ITEM 921 (dono 08/12): números à esquerda, como o texto */
 .tb-t tbody tr[data-act]{cursor:pointer}
 .tb-t tbody tr[data-act] td{transition:background-color 150ms ease-out}
 .tb-t tbody tr[data-act]:hover td{background:var(--bg2)}
@@ -1435,7 +1437,7 @@ input:disabled+.tb-cx{opacity:.45}
 /* PC: a setinha do título não ocupa lugar enquanto está escondida (o nome usa a largura toda); com filtro ou ordem ela volta para o lado do nome */
 @media (pointer:fine){.tb-thi{position:relative}.tb-hm:not(.on){position:absolute;right:4px;top:50%;transform:translateY(-50%);background:var(--bg2)}.tb-hm:not(.on):hover,.tb-t th.tb-ab .tb-hm:not(.on){background:var(--bg0)}}
 /* ===== v0.7.28 · PROFUNDIDADE (ITEM 909, aprovado em 08/12), o relevo da Cwork (projeto/src/relevo.css, v0.6.88) =====
-   Regra do Elias (08/12 12:06): o que a Cwork tem se repete igual aqui. Um pouco mais claro que o fundo, luz fina em cima, sombra macia
+   Regra do dono (08/12 12:06): o que a Cwork tem se repete igual aqui. Um pouco mais claro que o fundo, luz fina em cima, sombra macia
    embaixo; sem gradiente, sem brilho, sem sombra colorida. Os botões do mapa ficam de fora (ITEM 907 volta numa proposta nova). */
 :root{--rv-bg:var(--ab1);--rv-bd:color-mix(in srgb,var(--abd) 60%,transparent);
   --rv-sh:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(60,42,8,.14),0 6px 14px -6px rgba(60,42,8,.28);
@@ -1478,7 +1480,7 @@ input:disabled+.tb-cx{opacity:.45}
 :root[data-t=escuro] .tb-t th{box-shadow:0 1px 0 var(--abd),0 8px 14px -10px rgba(0,0,0,.55)}
 .row>.sw{width:8px!important;height:8px!important;border-radius:50%!important;flex:none} /* ITEM 906 OPÇÃO 2 (faltou na 0.7.27): a bolinha da situação nas linhas da Semana, como na maquete aprovada */
 .tela[data-s=semana] .sem{padding:12px 10px}.tela[data-s=semana] .sem .cols,.tela[data-s=semana] .sem .esc{gap:4px} /* v0.7.28: dentro do cartão, as barras dos dias continuam com 44 px de largura para o toque */
-/* ===== v0.7.29 · ITEM 923 (OPÇÃO 2, Elias 08/12): os botões do mapa numa barra só, com o relevo da Cwork =====
+/* ===== v0.7.29 · ITEM 923 (OPÇÃO 2, o dono 08/12): os botões do mapa numa barra só, com o relevo da Cwork =====
    A coluna de botões vira um cartão com relevo (canto 10), os botões separados por linhas finas. Ligado (medir, halos): o quadradinho
    dourado clarinho com o ícone dourado, como a área aberta na barra de baixo da Cwork (ITEM 784), no lugar do aro grosso.
    O botão do norte (só aparece com o mapa girado) fica fora da barra, num quadrado com relevo, para a barra não mudar de tamanho. */
@@ -1602,7 +1604,7 @@ input:disabled+.tb-cx{opacity:.45}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.34';
+const VERSAO = '0.7.38';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -1813,7 +1815,9 @@ const Sev = (function () {
     /* revisor 5: soma só quando todas as visitas têm o campo (um campo ausente não vira zero) */
     const soma = k => vs.every(v => v[k] != null) ? vs.reduce((t, v) => t + (+v[k] || 0), 0) : undefined, nomes = [];
     vs.forEach(v => { const n = v.executor || ''; if (n && nomes.indexOf(n) < 0) nomes.push(n); });
-    return { id: vs[0].id, areaId: vs[0].areaId, data: vs[0].data, executor: listaNomes(nomes), pontos: [].concat(...vs.map(v => v.pontos || [])), distM: soma('distM'), minutos: soma('minutos'), minDentro: soma('minDentro'), _visitas: vs };
+    /* v0.7.36 · ITEM 965 (revisor da v0.7.36, achado 1): o estádio da área vem da última visita do dia que tem estádio */
+    const comE = vs.filter(v => v.estadio != null);
+    return { id: vs[0].id, areaId: vs[0].areaId, data: vs[0].data, executor: listaNomes(nomes), pontos: [].concat(...vs.map(v => v.pontos || [])), distM: soma('distM'), minutos: soma('minutos'), minDentro: soma('minDentro'), estadio: comE.length ? comE[comE.length - 1].estadio : undefined, _visitas: vs };
   }
   function ultimaVisita(visitas, areaId) {
     let d = null; (visitas || []).forEach(v => { if (v.areaId === areaId && (d == null || v.data > d)) d = v.data; });
@@ -3409,7 +3413,7 @@ const Giro = (function () {
    NÃO entrou: ele pinta fora do talhão e trabalha em pixels, não em metros. */
 /* v0.4.1 · com "reduzir movimento" ligado no celular, o mapa não voa nem desliza */
 const REDUZ_MOV = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* v0.7.23 · ITENS 719 a 722 (pedido do Elias, 05/12 06:23; página respondida 08:14): ao VER o pivô no mapa, o miolo sem cultivo vira
+/* v0.7.23 · ITENS 719 a 722 (pedido do dono, 05/12 06:23; página respondida 08:14): ao VER o pivô no mapa, o miolo sem cultivo vira
    o furo de uma rosca. As linhas que caem dentro do miolo somem (as divisas e a borda do miolo), o fundo continua escuro como antes e um
    ponto marca o centro. Ao editar (Editar o pivô e Novo pivô desenham por conta própria) nada muda. roscaCorta devolve os pedaços das
    linhas dos anéis que ficam a r metros ou mais do centro (conta plana em metros; vale para o tamanho de um pivô). */
@@ -3497,7 +3501,7 @@ const Mapa = (function () {
     op = op || {};
     const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 1, wheelPxPerZoomLevel: 90, preferCanvas: false, tap: true, maxZoom: TILES.maxZoom, zoomAnimation: true }).setView(op.centro || [-5.2731, -38.1547], op.zoom || 15);
     map.attributionControl.setPrefix(false);
-    /* v0.6.22 · relato do Elias (30/11, 10h36): tocar de novo num quadrante já aberto fazia o mapa tremer. O voo do Leaflet (flyToBounds)
+    /* v0.6.22 · relato do dono (30/11, 10h36): tocar de novo num quadrante já aberto fazia o mapa tremer. O voo do Leaflet (flyToBounds)
        sempre afasta e volta, mesmo quando o mapa já está no destino. Agora: já está lá, não voa; só precisa andar no mesmo zoom, desliza
        em 350 ms; mudar de zoom continua com o voo. */
     const voa = map.flyToBounds;
@@ -3561,7 +3565,7 @@ const Mapa = (function () {
       /* v0.6.11 · ITEM 353 aprovado: no mapa geral, com o mapa afastado, os talhões que ficaram pequenos na tela (menos de 40 px) e
          perto um do outro viram um círculo com o número deles, na cor da pior situação (como na Cropwise). Os talhões do círculo somem
          em 150 ms; tocar no círculo aproxima até eles. Medindo, o toque no círculo marca o ponto. Só reagrupa quando o grupo muda. */
-      /* v0.7.24 · ITEM 737 (Elias, 05/12 11:0x, "o três primeiro e depois o dois"): o pivô entra INTEIRO (todas as fatias, inclusive as
+      /* v0.7.24 · ITEM 737 (dono, 05/12 11:0x, "o três primeiro e depois o dois"): o pivô entra INTEIRO (todas as fatias, inclusive as
          cinzas em pousio) ou não entra; antes a decisão era fatia por fatia e sobrava meio pivô ao lado do círculo. Afastando, o pivô que
          fica com menos de 40 px vira um DISCO na cor da pior situação (as fatias somem juntas); afastando mais, discos e talhões pequenos que
          ficariam a menos de 40 px um do outro viram um CÍRCULO COM O NÚMERO de áreas (cada fatia conta). Sem círculo de "1": área sozinha
@@ -3684,7 +3688,7 @@ const Mapa = (function () {
         const sv = n.querySelector('svg'), mostra = g => { n.classList.toggle('on2', !!g); n.tabIndex = g ? 0 : -1; n.setAttribute('aria-hidden', g ? 'false' : 'true'); sv.style.transform = g ? 'rotate(' + g.toFixed(1) + 'deg)' : ''; };
         mostra(Giro.ang(map)); api._giroOff = Giro.ouvir(map, mostra);
       },
-      /* v0.7.3 · relato do Elias (02/12, 03:38): o lugar do mapa que está debaixo do meio de um elemento da tela (a mira). Vale com o
+      /* v0.7.3 · relato do dono (02/12, 03:38): o lugar do mapa que está debaixo do meio de um elemento da tela (a mira). Vale com o
          mapa girado e mesmo se a caixa do mapa mudou de tamanho; sem o elemento na tela, o meio do mapa. */
       sob(alvo) {
         const r = alvo && alvo.getBoundingClientRect && alvo.getBoundingClientRect(); if (!r || !r.width || !r.height) { const c = map.getCenter(); return [c.lat, c.lng]; }
@@ -3696,7 +3700,7 @@ const Mapa = (function () {
       destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
     };
     map.on('zoomend', () => { api.rotulosAuto(); api.fzPerto(); api._pinDesenha(false); api._areaAgrupa(true); }); /* v0.6.11: reagrupa os talhões */ /* v0.6.10: reagrupa os pinos */
-    /* v0.7.3 · relato do Elias (02/12, 03:38, "o ponto sai embaixo no X"): a caixa do mapa pode mudar de tamanho sem a janela mudar
+    /* v0.7.3 · relato do dono (02/12, 03:38, "o ponto sai embaixo no X"): a caixa do mapa pode mudar de tamanho sem a janela mudar
        (barra que aparece, letra que carrega, a faixa de abas do Cwork). O Leaflet guardava o tamanho antigo e o meio dele ficava abaixo
        da mira. Agora o mapa percebe a mudança e se acerta, mantendo o mesmo lugar no meio. */
     try { if (typeof ResizeObserver !== 'undefined') { api._ro = new ResizeObserver(() => { if (!map._loaded || !map._mapPane || !el.isConnected) return; const n = L.point(el.clientWidth, el.clientHeight); if (!n.x || !n.y || n.equals(map.getSize())) return; /* só quando mudou de verdade (invalidar sem mudança faz o meio perder a exatidão) */ try { map.invalidateSize({ animate: false }); } catch (e) {} }); api._ro.observe(el); } } catch (e) {}
@@ -4021,7 +4025,7 @@ function sheetTroca(id, html, aoFechar) {
   const e = $('#' + id); e.innerHTML = html; const i = layers.findIndex(f => f.sheet === id);
   if (i >= 0) { layers[i] = Object.assign(() => { e.classList.remove('open'); if (aoFechar) aoFechar(); }, { sheet: id }); } else sheet(id, null, aoFechar); e.classList.add('open');
 }
-/* v0.7.24 · ITEM 730 OPÇÃO 1 (Elias, 05/12 09:14: "ninguém precisa daquele dicionário"): as explicações longas embaixo dos campos saem da
+/* v0.7.24 · ITEM 730 OPÇÃO 1 (dono, 05/12 09:14: "ninguém precisa daquele dicionário"): as explicações longas embaixo dos campos saem da
    tela e ficam atrás do ícone de informação do título; tocou, sobe a janela com as explicações daquela tela. Avisos (com id ou classe aviso)
    continuam aparecendo onde estão. */
 const AJ = { tit: '', txt: [] };
@@ -4085,7 +4089,7 @@ function plBaixar(arqs, nome) {
 
 /* ===== tabela.js ===== */
 /* Monitoramento · tabela.js — v0.7.27. A TABELA PADRÃO da Cwork (projeto/src/tabela.js da Cwork v0.6.93) trazida para o Monitoramento.
-   Pedido do Elias em 08/12 (comentários dos ITENS 906 e 908): "faz a tabela igual à tabela lá do Cwork", "colunas que aumentam e
+   Pedido do dono em 08/12 (comentários dos ITENS 906 e 908): "faz a tabela igual à tabela lá do Cwork", "colunas que aumentam e
    diminuem", "filtros idênticos com todas as funções do Cwork"; os filtros soltos (Cultura e Situação) saem e vão para o título da coluna.
    Mesmas funções da Cwork: menu em cada coluna (ordenar com um toque que troca padrão, crescente e decrescente; filtrar por busca, pela
    lista de valores com caixinhas e por "de/até" nos números; limpar a coluna; travar), marcas no título (filtro, ordem, trava), arrastar
@@ -4343,7 +4347,7 @@ function tbImprimir(id) {
 
 /* ===== abre.js ===== */
 /* Monitoramento · abre.js — v0.7.3 · todo mapa abre onde a pessoa está. Prefixo: abre.
-   Relato do Elias (02/12/2026 03:48): "o mapa deve abrir onde eu estou em qualquer tela do monitoramento; está abrindo em outro
+   Relato do dono (02/12/2026 03:48): "o mapa deve abrir onde eu estou em qualquer tela do monitoramento; está abrindo em outro
    local muito longe". Causa: sem talhão desenhado, todo mapa nascia num ponto fixo do código, de antes da fazenda.
    Questionário de 02/12 03:4x (as recomendadas):
    - todo mapa abre na posição do GPS; a tela de um talhão ou pivô que já tem desenho abre no desenho (quem chama não liga o voo);
@@ -4613,16 +4617,16 @@ function abrirPonto(i) {
   const ft = ids && !fotos ? ftTx('Abrindo a foto') : fotos ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%"><img src="' + fotos[0] + '" alt="Foto do ponto ' + p.ordem + '" style="width:100%;display:block">' + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + '</span></button>'
     : p.foto ? '<button class="pt-ft leaf" data-act="fotoG" data-v="' + i + '" style="display:block;width:100%">' + fotoSVG(val, i + a.id.length) + '<span class="cap">' + esc(x.ind.nome) + ': ' + esc(valTxt(val, x.ind)) + ' · imagem ilustrativa</span></button>'
     : ftTx('Sem foto neste ponto'); /* v0.7.6: o ícone da câmera ficava do tamanho do quadro e escondia o texto */
-  const est = p.estadio == null ? 'Estádio não marcado' : ['Vegetativo', 'Floração', 'Frutificação', 'Colheita'][p.estadio];
+  const ek = estVisita(v, p), est = ek == null ? 'Não anotado' : ESTADIOS[ek][1], estRot = p.estadio != null ? 'Estádio da planta' : 'Estádio da área'; /* v0.7.36 · ITEM 965: o ponto antigo mostra o seu; o novo, o da visita */
   sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Ponto ' + p.ordem + ' de ' + nP + '</h2><small>' + esc(a.nome) + ' · visita ' + fmtD(v.data) + ' · ' + esc(p.hora || '') + (dia.pes.length > 1 ? ' · ' + esc(p._pes) : '') + '</small></div><span class="pil ' + (nivelPt(p, x.ind, a)) + '">' + NOMESEV[nivelPt(p, x.ind, a)] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
-    '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>Estádio</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
+    '<div class="sh-b">' + ft + regua(val === null ? null : Sev.escalaAmostra(val, x.ind), x.ind, x.nome + ' · esta planta' + (Sev.tipoDe(x.ind) === 'porcentagem' ? ' (' + valTxt(val, x.ind) + ')' : ''), a) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(p.v || {}, a) + '</div><div class="kv"><span>Local</span><b>' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</b><span>Executor</span><b>' + esc(v.executor || '—') + '</b><span>' + estRot + '</span><b>' + est + '</b></div></div>', () => { S.pt = null; desenhaArea(); });
 }
 /* Resumo da área: o layout da v0.4.1 (ITEM 258 reprovado em 22/11: "o outro está melhor"); o valor de cada indicador
    é o RESULTADO DA VISITA (média), pela regra aprovada no ITEM 256. */
 function abrirResumoArea() {
   const a = S.A, dia = diaSel(), v = dia && dia.v; if (!v) { toast('Esta área ainda não tem visita'); return; } S.pt = 'res';
   const vals = valsVisita(a, v);
-  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + (ap => ap ? ' · depois da aplicação de ' + fmtD(ap.data) : '')(evoDepoisDe(a, v)) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + evoCard(a, indSelA(a)) /* v0.7.30 · ITEM 929 (OPÇÃO 1): a evolução no topo; as Réguas continuam embaixo */ + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
+  sheetTroca('sh', '<div class="grip"></div><div class="sh-h"><div style="flex:1"><h2>Resumo de ' + esc(a.nome) + '</h2><small>Média de cada indicador · visita ' + fmtD(v.data) + (ek => ek == null ? '' : ' · ' + ESTADIOS[ek][1])(estVisita(v, null)) + /* v0.7.36 · ITEM 965 */ (ap => ap ? ' · depois da aplicação de ' + fmtD(ap.data) : '')(evoDepoisDe(a, v)) + '</small></div><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div><div class="sh-b">' + evoCard(a, indSelA(a)) /* v0.7.30 · ITEM 929 (OPÇÃO 1): a evolução no topo; as Réguas continuam embaixo */ + cartaoMon(a, dia) + '<div id="ptv">' + vizDD() + '</div><div id="ptb">' + indTab(vals, a, true) + '</div></div><div class="sh-f"><div class="lin"><button class="btn" data-act="go" data-v="semana">' + ico('semana') + 'Semana</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>', () => { S.pt = null; });
 }
 /* v0.6.8 · cartão "Monitoramento" (como na Cropwise): responsáveis, horário, pontos, distância, tempo na área,
    tempo médio por ponto e pontos por área (v0.6.30: "1 ponto a cada X ha"). O tempo é o de dentro da área (minDentro);
@@ -4644,9 +4648,9 @@ function dadosMon(a, dia) {
 function cartaoMon(a, dia) {
   const d = dadosMon(a, dia), pl = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   return '<div class="cart-mon"><div class="tag">Monitoramento</div><div class="kv"><span>' + (d.pes.length > 1 ? 'Responsáveis' : 'Responsável') + '</span><b>' + esc(Sev.listaNomes(d.pes)) + '</b>' +
-    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Pontos</span><b>' + pl(d.n, 'ponto', 'pontos') + '</b>' +
+    '<span>Horário</span><b>' + (d.ini ? d.ini + (d.fim && d.fim !== d.ini ? ' às ' + d.fim : '') : '—') + '</b><span>Plantas olhadas</span><b>' + d.n + '</b>' + /* v0.7.38 · ITEM 966 */
     '<span>Distância andada</span><b>' + fmtDist(d.dist) + '</b><span>' + (d.pes.length > 1 ? 'Tempo na área (soma das pessoas)' : 'Tempo na área') + '</span><b>' + fmtMin(d.tempo) + '</b><span>Tempo médio por ponto</span><b>' + fmtMin(d.porAm) + '</b>' +
-    '<span>Pontos por área</span><b>' + (d.n ? '1 ponto a cada ' + virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha' : '—') + '</b></div></div>'; /* v0.6.30 · ITEM 472 */
+    '<span>Pontos</span><b>' + (d.n ? 'um ponto a cada ' + virg(d.dens, d.dens < 0.1 ? 3 : 2) + ' ha' : '—') + '</b></div></div>'; /* v0.6.30 · ITEM 472 */
 }
 
 /* ===== camadas.js ===== */
@@ -4673,13 +4677,13 @@ const camVar = a => String((a && a.variedade) || '').trim();
 function camGrupo(a) {
   const v = Sev.ultimaVisita(D.visitas, a.id);
   if (S.camPor === 'dias') { if (!v) return 3; const d = Sev.diasDesde(v.data, hojeStr()); return d <= 7 ? 0 : d <= 14 ? 1 : 2; }
-  if (S.camPor === 'est') { if (!v) return 4; const n = [0, 0, 0, 0]; (v.pontos || []).forEach(p => { if (p && p.estadio >= 0 && p.estadio <= 3) n[p.estadio]++; }); const mx = Math.max(...n); return mx ? n.indexOf(mx) : 4; }
+  if (S.camPor === 'est') { if (!v) return 4; const e = estVisita(v, null); return e == null ? 4 : e; } /* v0.7.36 · ITEM 965: o estádio da área (visita antiga: o mais anotado nos pontos) */
   return camVar(a);
 }
 /* a legenda da camada: { tit, itens: [[nome, cor]] } (variedade: só as que existem nos talhões do mapa) */
 function camLegenda() {
   if (S.camPor === 'dias') return { tit: 'Dias sem visita', itens: CAM_DIAS };
-  if (S.camPor === 'est') return { tit: 'Estádio mais marcado na última visita', itens: CAM_EST };
+  if (S.camPor === 'est') return { tit: 'Estádio da área na última visita', itens: CAM_EST };
   const vs = [...new Set(D.areas.map(camVar).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
   return { tit: 'Variedade', itens: vs.map((v, i) => [v, CAM_VAR[i % CAM_VAR.length]]).concat(D.areas.some(a => !camVar(a)) ? [['Sem variedade', CAM_CINZA]] : []) };
 }
@@ -4699,7 +4703,7 @@ function camCartao() {
 }
 
 /* ===== roleta.js ===== */
-/* Monitoramento · roleta.js · v0.7.32 · ITEM 945 OPÇÃO 2 (Elias, 08/12): no "Cor mostra visitas de até", uma roleta deitada no lugar do − +.
+/* Monitoramento · roleta.js · v0.7.32 · ITEM 945 OPÇÃO 2 (dono, 08/12): no "Cor mostra visitas de até", uma roleta deitada no lugar do − +.
    Arrasta para o lado e o valor que parar no meio vale; tocar num valor também escolhe. Setas do teclado andam um passo.
    Os valores são os mesmos de antes (PASSOS_DIAS, em telas1.js) e a escolha passa por mudaLimDias (grava igual ao − +). */
 const rolTxt = n => n ? n + ' dias' : 'Sem limite';
@@ -4926,6 +4930,29 @@ function arVolta() { S.arId = null; if (S.arDe === 'pfx') { S.arDe = ''; voltar(
 /* Monitoramento · telas2.js — Monitorar (GPS, pontos, fotos), Semana e Anotações. */
 const usuario = () => (D.cfg && D.cfg.usuario) || (Mon.ponte ? 'Monitor' : 'Monitor da demonstração'); /* v0.6.20 · auditoria: sem nome de pessoa real no código */
 const ESTADIOS = [['vegetativo', 'Vegetativo'], ['floracao', 'Floração'], ['frutificacao', 'Frutificação'], ['colheita', 'Colheita']];
+/* v0.7.36 · ITEM 965 (regra do dono, 11/12: "o estádio fenológico não é por planta, é por área"): o estádio é da área, um por visita
+   (M.estadio; vai na visita como `estadio`). Sem estádio (primeiro ponto) ou ao tocar em Trocar: os quatro botões; depois, uma linha
+   só, com Trocar. Trocar vale para a visita toda, também para os pontos já marcados (resposta do dono, 13/12). Trazido da linha
+   paralela (v0.6.27, ITEM 518 de lá). */
+/* o rascunho de antes desta versão tem estPadrao (o estádio do último ponto): só vira o da visita se todos os pontos já marcados
+   tiverem esse mesmo estádio; senão a pessoa escolhe de novo */
+function estDoRascunho(g) {
+  if (g.estadio != null) return g.estadio; const ps = (g.pontos || []).map(q => q.estadio).filter(e => e != null);
+  const k = g.estPadrao != null ? g.estPadrao : ps.length ? ps[ps.length - 1] : null; if (k == null) return null; /* sem estPadrao: o do último ponto, como antes */
+  return ps.every(e => e === k) ? k : null;
+}
+function estHTML() {
+  const k = M.estadio;
+  if (k == null || M.estAbre) return '<div class="fld" id="pf-est"><span>Estádio da área<small class="est-sub">' + (k == null ? 'Toque em um. ' : '') + 'Vale para todos os pontos desta visita.</small></span><div class="est">' + ESTADIOS.map((e, i) => '<button class="' + (k === i ? 'on' : '') + '" data-act="est" data-v="' + i + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>';
+  return '<div class="fld" id="pf-est"><span>Estádio da área<small class="est-sub">Vale para todos os pontos desta visita.</small></span><div class="est-l"><b>' + ico(ESTADIOS[k][0]) + ESTADIOS[k][1] + '</b><button class="btn sm" data-act="estTroca">Trocar</button></div></div>';
+}
+/* o estádio que vale para um ponto: o do próprio ponto (visita antiga), senão o da visita; sem os dois (visita antiga sem ponto
+   escolhido), o mais anotado nos pontos. Sem nenhum: null */
+function estVisita(v, p) {
+  if (p && p.estadio != null) return p.estadio; if (v && v.estadio != null) return v.estadio;
+  const n = {}; ((v && v.pontos) || []).forEach(q => { if (q && q.estadio != null) n[q.estadio] = (n[q.estadio] || 0) + 1; });
+  const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k == null ? null : +k;
+}
 function nivelPtTodas(p, a) { let r = null; INDS().forEach(x => { r = Sev.pior(r, Sev.nivelPonto(p, x.ind, a.metodologia)); }); return r || 'X'; }
 
 /* ---- Monitorar ---- (C1: o motor de entrada e saída cuida do tempo, da distância e do dentro/fora; a tela só mostra) */
@@ -4951,11 +4978,13 @@ function faixaLinhas() {
   const l = $('.mon-l1'), g = $('#gst'); if (!l || !g || !M.a) return; const t = g.textContent;
   /* mede com números já grandes (como no fim de uma visita longa), para não mudar de linha no meio */
   const nums = [['#mi', '99'], ['#md', '9999'], ['#mtm', '9:59:59']].map(([s, v]) => { const e = $(s); const a = e ? e.textContent : ''; if (e) e.textContent = v; return [e, a]; });
-  l.classList.remove('mon-2l'); g.textContent = 'Dentro do ' + M.a.nome; const corta = g.scrollWidth > g.clientWidth + 1; g.textContent = t; nums.forEach(([e, a]) => { if (e) e.textContent = a; });
+  l.classList.remove('mon-2l'); g.textContent = 'Na borda do ' + M.a.nome; /* v0.7.38: mede com o texto mais longo */ const corta = g.scrollWidth > g.clientWidth + 1; g.textContent = t; nums.forEach(([e, a]) => { if (e) e.textContent = a; });
   l.classList.toggle('mon-2l', corta);
 }
 /* v0.6.28 · ITEM 471: a MESMA regra na faixa e na trava do ponto: o motor confirmou a entrada, ou a posição está no desenho
    ou até a folga (10 m) para fora dele. O tempo "dentro" continua sendo o do motor. */
+/* v0.7.38 · ITEM 968: dentro do desenho de verdade (sem a folga); fora dele mas dentro da folga, a faixa diz "Na borda do" */
+function noDesenhoMon() { if (!M.pos || !M.a) return false; const aneis = M.a.aneis && M.a.aneis.length ? M.a.aneis : [M.a.poly]; return aneis.some(P => Geo.dentro(M.pos, P)); }
 function naAreaMon() {
   if (M.mo && M.mo.estado().dentro) return true; if (!M.pos || !M.a) return false;
   const aneis = M.a.aneis && M.a.aneis.length ? M.a.aneis : [M.a.poly], folga = Motor.PADRAO.folga || 10;
@@ -4964,7 +4993,7 @@ function naAreaMon() {
 function barraMon() {
   if (!M.mo || !$('#gst')) return; const e = M.mo.estado(), st = $('#gst'), sub = $('#gsub'), dot = $('#gdot');
   const agora = Date.now(), velha = e.ultLeitura && agora - e.ultLeitura > 60000 ? Math.round((agora - e.ultLeitura) / 60000) : 0;
-  st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : (naAreaMon() ? 'Dentro do ' : 'Fora do ') + M.a.nome;
+  st.textContent = !M.run ? 'Gravação pausada' : M.semGps ? (M.pos ? 'Sem GPS: lugar marcado no mapa' : 'Sem GPS: toque no mapa onde você está') : !M.pos ? 'Procurando o GPS' : (naAreaMon() ? (noDesenhoMon() ? 'Dentro do ' : 'Na borda do ') : 'Fora do ') + M.a.nome; /* v0.7.38 · ITEM 968 */
   const fora = M.run && !M.semGps && !!M.pos && !naAreaMon(); st.classList.toggle('fora', fora);
   /* v0.6.29 · ITEM 467: vibração dupla quando muda entre Dentro e Fora (no máximo uma a cada 15 s, para a borda não ficar vibrando) */
   if (M.run && !M.semGps && M.pos) { const dentro = !fora; if (M.dentroAnt !== undefined && dentro !== M.dentroAnt && Date.now() - (M.tVibraArea || 0) > 15000) { M.tVibraArea = Date.now(); vibra([90, 80, 90]); } M.dentroAnt = dentro; }
@@ -4992,7 +5021,7 @@ function trilhaMon() { const tr = M.mo.trilha(); M.nTr = tr.length; M.trechos = 
 /* guarda a atividade no aparelho (no máximo a cada 5 s; sempre ao marcar ponto) para não perder nada se a aba fechar */
 function guardaMon(forca) {
   if (!M.mo || M.salvo) return; const t = Date.now(); if (!forca && t - M.ultGuarda < 5000) return; M.ultGuarda = t;
-  const o = { v: 1, areaId: M.a.id, inicio: M.inicio, estPadrao: M.estPadrao, run: M.run, deixada: !!M.deixada, vid: M.vid, executor: M.executor, amostra: amVisita(), pontos: M.pontos.map(p => { const o = Object.assign({}, p, { fotos: [], nf: p.fotosOk ? (p.fotos.length || p.nf || 0) : (p.nf || 0), fp: p.fotos.length && !p.fotosOk ? p.fotos.length : 0 }); delete o.fotosOk; return o; }), /* nf só conta foto já guardada; fp = fotos ainda gravando (se o app cair agora, o aviso diz) */ semFotos: !!M.semFotos, motor: M.mo.exportar(), em: t };
+  const o = { v: 1, areaId: M.a.id, inicio: M.inicio, estadio: M.estadio, run: M.run, deixada: !!M.deixada, vid: M.vid, executor: M.executor, amostra: amVisita(), pontos: M.pontos.map(p => { const o = Object.assign({}, p, { fotos: [], nf: p.fotosOk ? (p.fotos.length || p.nf || 0) : (p.nf || 0), fp: p.fotos.length && !p.fotosOk ? p.fotos.length : 0 }); delete o.fotosOk; return o; }), /* nf só conta foto já guardada; fp = fotos ainda gravando (se o app cair agora, o aviso diz) */ semFotos: !!M.semFotos, motor: M.mo.exportar(), em: t };
   try { localStorage.setItem(GUARDA, JSON.stringify(o)); M.guardaFalhou = false; } catch (e) { if (!M.guardaFalhou) toast('A memória do celular está cheia: a visita não está sendo guardada'); M.guardaFalhou = true; }
 }
 /* as fotos de cada ponto são guardadas uma vez só, à parte */
@@ -5069,7 +5098,7 @@ async function telaAcesa() {
 function visMon() { if (!M.mo || M.salvo) return; const t = Date.now(); if (document.visibilityState === 'hidden') { M.mo.oculto(t); guardaMon(true); } else { M.mo.visivel(t); telaAcesa(); barraMon(); } }
 I.monitorar = (n, p) => {
   const a = area(p.id), g = p.retomar ? guardada() : null;
-  Object.assign(M, { a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estPadrao: g ? (g.estPadrao != null ? g.estPadrao : (g.pontos.length ? g.pontos[g.pontos.length - 1].estadio : null)) : null, dentroAnt: undefined, tVibraArea: 0, deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) });
+  Object.assign(M, { a, pontos: g ? g.pontos.map(q => Object.assign({}, q, { fotos: [] })) : [], semFotos: g ? !!g.semFotos : false, trechos: [], nTr: 0, ativa: true, caminho: [], pos: null, prec: null, d: 0, run: g ? g.run !== false : true, semGps: false, seguir: true, cur: null, salvo: false, inicio: g ? g.inicio : new Date().toISOString(), ultGuarda: 0, estadio: g ? estDoRascunho(g) : null, estAbre: false, /* v0.7.36 · ITEM 965: a visita nova começa sem estádio */ dentroAnt: undefined, tVibraArea: 0, deixada: false, salvando: false, vid: (g && g.vid) || DB.novoId(), executor: (g && g.executor) || usuario(), amostra: amDaGuardada(g) }); if (M.estadio != null) M.pontos.forEach(q => { delete q.estadio; }); /* v0.7.36 (revisor, achado 4): o estádio passou para a visita */
   /* v0.6.3 · as fotos voltam do banco do navegador sem travar a tela; salvar a visita espera por elas */
   M.fotosProntas = Promise.all(M.pontos.map(q => fotosGuardadas(q, M.vid).then(f => { q.fotos = f; q.fotosOk = !!f.length; }))).then(() => {
     /* foto que não chegou a ser guardada (o app caiu logo depois de salvar o ponto): avisa, em vez de sumir calado */
@@ -5114,7 +5143,7 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), estadio: M.estPadrao == null ? null : M.estPadrao, fotos: [], v: {} }; /* v0.6.29 · ITEM 470: o primeiro ponto vem sem estádio; os seguintes repetem o anterior */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
+  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; M.estAbre = false; /* v0.7.36 · ITEM 965: o ponto não tem estádio próprio; vale o da visita (M.estadio) */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>', () => { M.cur = null; }); M.maisAb = false; M.descOk = false; guardaPonto(); pfBody(); /* v0.6.30: fechar no X descarta o ponto aberto (a bateria não salva depois) */
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
@@ -5130,15 +5159,15 @@ function linhaInd(i, v) {
 function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
-    '<div class="fld"><span>Estádio da planta</span><div class="est">' + ESTADIOS.map((e, k) => '<button class="' + (c.estadio === k ? 'on' : '') + '" data-act="est" data-v="' + k + '">' + ico(e[0]) + e[1] + '</button>').join('') + '</div></div>' +
+    estHTML() + /* v0.7.36 · ITEM 965 */
     '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasPontoHTML(c) + '</div>'; /* v0.6.15 · "Não olhei" por praga */
   $('#pf').scrollTop = sc;
 }
 function salvarPonto(forcado) {
   if (!M.cur) return;
   /* v0.6.29 · ITEM 470: sem estádio não salva (só a bateria a 5% salva como está) */
-  if (M.cur.estadio == null && !forcado) { const e = $('#pf .est'); if (e) { e.classList.add('falta'); e.scrollIntoView({ block: 'center', behavior: REDUZ_MOV() ? 'auto' : 'smooth' }); } toast('Toque no estádio da planta antes de salvar'); return false; } M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
-  const p = M.cur, n = M.pontos.length + 1; M.estPadrao = p.estadio; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true); vibra(60); /* v0.6.29 · ITEM 467 */
+  if (M.estadio == null && !forcado) { const e = $('#pf .est'); if (e) { e.classList.add('falta'); e.scrollIntoView({ block: 'center', behavior: REDUZ_MOV() ? 'auto' : 'smooth' }); } toast('Toque no estádio da área antes de salvar'); return false; } M.tSalvo = Date.now(); const semAntes = M.semFotos, nf = M.cur.fotos.length;
+  const p = M.cur, n = M.pontos.length + 1; M.pontos.push(p); M.cur = null; voltar(); refMon(); barraMon(); guardaMon(true); vibra(60); /* v0.6.29 · ITEM 467 */
   /* v0.6.2 · M40-03: o aviso de memória cheia não fica escondido atrás do "Ponto salvo" */
   toast('Ponto ' + n + ' salvo' + (M.guardaFalhou ? ', mas a memória do celular está cheia: a visita não está sendo guardada' : ''));
   if (nf) guardaFotos(p).then(ok => { if (!ok && !semAntes && !M.salvo) toast('Ponto ' + n + ' salvo, mas as fotos não couberam na memória do celular'); });
@@ -5185,7 +5214,7 @@ async function salvarVisita() {
     entradas: fim.entradas.map(x => ({ e: new Date(x[0]).toISOString(), s: x[1] ? new Date(x[1]).toISOString() : null })),
     gps: { precMedia: fim.precMedia == null ? null : Math.round(fim.precMedia), aceitas: fim.aceitas, descPrec: fim.descPrec, descSalto: fim.descSalto }, motor: 'c1',
     /* o caminho vai como texto (o Firestore recusa lista dentro de lista); cortes = onde começa cada trecho */
-    pontos: M.pontos, amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
+    pontos: M.pontos, estadio: M.estadio, /* v0.7.36 · ITEM 965: o estádio da área fica na visita */ amostragem: Object.assign({ minimo: pontosMin(a, amVisita()) }, amVisita()), caminho: Geo.codifica(cam.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])), cortes };
   let r;
   try { r = await Fv.guardar(M.vid, 'visitas', doc, 'Visita ' + a.nome); /* v0.7.6: na nuvem, cada foto num registro */ } catch (e) { M.salvando = false; if (bt) { bt.classList.remove('des'); bt.lastChild.textContent = 'Salvar visita'; } toast(e && e.code === 'grande' ? e.message : 'Não deu para guardar a visita no celular. Ela continua aberta: tente de novo'); return; }
   confMem = { area: a.nome, quando: new Date().toISOString(), texto: textoTeste() }; try { localStorage.setItem(CONF_K, JSON.stringify(confMem)); } catch (e) {} /* revisor R6: se não couber, vale nesta sessão */ /* v0.6.29 · ITEM 468: a conferência fica em Mais › Sobre */
@@ -5250,6 +5279,8 @@ function confirmaDescarteVisita() {
 const NS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const linhasSemana = () => D.areas.map(a => { const e = estado(a); return { a, e, venc: e.visita ? e.venc : -99 }; }).sort((x, y) => x.venc - y.venc);
 /* v0.7.25 · ITEM 877: Atrasados, Hoje e Próximos dias no ícone de informação (os mesmos números dos grupos da lista) */
+/* v0.7.38 · ITEM 967: o prazo de verdade de cada área no ícone de informação da Semana (o padrão é 7 dias; o talhão pode ter outro) */
+CAB_TX.semana = () => { const ps = [...new Set(D.areas.map(a => +a.prazoDias || Sev.PRAZO_PADRAO_DIAS))]; return ps.length === 1 ? 'Cada área é visitada a cada ' + ps[0] + ' dias' : 'Cada área no seu prazo (' + ps.sort((x, y) => x - y).join(', ') + ' dias)'; };
 CAB_INFO.semana = tl => [...tl.querySelectorAll('#sl .gr')].map(g => /^(.*) · (\d+)$/.exec(g.textContent.trim())).filter(Boolean).map(m => [m[1], m[2], /Atrasad/.test(m[1])]);
 T.semana = () => {
   const L = linhasSemana(), dias = Array.from({ length: 7 }, (_, i) => addDias(hojeStr(), i)), cont = dias.map((_, i) => L.filter(r => i === 0 ? r.venc <= 0 : r.venc === i).length), mx = Math.max(1, ...cont);
@@ -5292,11 +5323,11 @@ function salvarNota() {
 
 /* ===== semanapc.js ===== */
 /* Monitoramento · semanapc.js — v0.7.26. Prefixo: sem.
-   ITEM 885 (OPÇÃO 2, Elias 07/12 20:24): no PC a Semana usa a largura: a lista esticada em colunas (Talhão, Situação, Pior praga,
+   ITEM 885 (OPÇÃO 2, o dono 07/12 20:24): no PC a Semana usa a largura: a lista esticada em colunas (Talhão, Situação, Pior praga,
    Última visita, Vence), separada em Atrasados, Hoje e Próximos dias; do lado, o mapa da semana (cada talhão pela cor do vencimento),
    a situação dos talhões e as pragas acima do limite. No celular nada muda (as linhas de sempre).
    ITEM 889: dentro de cada grupo, primeiro Dano, depois Controle, depois o resto, e dentro disso o mais atrasado. */
-/* v0.7.27 (ITEM 906, Elias 08/12): o botão Prioridade | Vencimento saiu. A ordem e os filtros ficam no título das colunas, como na
+/* v0.7.27 (ITEM 906, o dono 08/12): o botão Prioridade | Vencimento saiu. A ordem e os filtros ficam no título das colunas, como na
    tabela da Cwork; sem ordem escolhida, vale a prioridade. No celular a lista é sempre pela prioridade. */
 const SEM_PESO = { D: 3, C: 2, E: 1 }; /* Sem situação, Sem visita e o resto valem 0 */
 const semPri = (x, y) => (SEM_PESO[y.e.nivel] || 0) - (SEM_PESO[x.e.nivel] || 0) || x.venc - y.venc;
@@ -5309,7 +5340,7 @@ function semPior(r) {
   D.pragas.forEach(p => { const n = Sev.nivelPraga(v, p, r.a.metodologia); if ((n === 'C' || n === 'D') && (!m || Sev.ORDEM[n] > Sev.ORDEM[m.n])) m = { p, n }; });
   return m;
 }
-/* a lista esticada (só aparece no PC): a tabela padrão da Cwork (tabela.js). ITEM 914 (Elias 08/12 11:37): sem as faixas Atrasados,
+/* a lista esticada (só aparece no PC): a tabela padrão da Cwork (tabela.js). ITEM 914 (dono 08/12 11:37): sem as faixas Atrasados,
    Hoje e Próximos dias; tudo junto, porque a coluna Vence já diz. Sem ordem escolhida, a mesma ordem de antes: os atrasados, os de hoje,
    os próximos, e dentro disso a prioridade (ITEM 889) */
 const semGi = r => r.venc < 0 ? 0 : r.venc === 0 ? 1 : 2;
@@ -5363,7 +5394,7 @@ function semRef() { const sl = $('#sl'); if (sl) sl.innerHTML = semLista(); cons
 /* Monitoramento · telas3.js — Mais, Sincronização, Novo pivô, Novo talhão (3 passos), Pontos fixos, Pragas. */
 const MAIS = [['tals', 'retang', 'Talhões', 'Cadastro, lugar no mapa e hectares'], ['piv', 'pivo', 'Novo pivô', 'Centro, raio e as áreas de cada um, no lugar real'], ['pfx', 'pino', 'Pontos fixos', 'Pluviômetro e pontos genéricos no mapa'], ['prg', 'praga', 'Pragas', 'Cadastro e limites dos indicadores'], ['faz', 'fazenda', 'Fazenda', 'Contorno da fazenda e estruturas (sede, poço...)'], ['amos', 'amostra', 'Pontos da visita', 'Quantos pontos por área e a distância entre eles'], ['sync', 'sync', 'Sincronização', 'Cópia de segurança e conexão'], ['sobre', 'info', 'Sobre', 'Versão e conferência da última visita']];
 T.mais = () => '<div class="tela" data-s="mais">' + topoRaiz('Mais') + '<div class="lista">' + MAIS.filter(m => !(m[0] === 'piv' && !nvPodeFazenda()) /* v0.7.3: dentro do Cwork o pivô volta (pivcw.js); o colaborador não vê */ && (nvPodeFazenda() || NV_TELAS_LIDER.indexOf(m[0]) < 0)).map(m => /* v0.7.0: pivô novo cria talhões (v0.7.2) */ '<button class="row" data-act="go" data-v="' + m[0] + '" style="min-height:64px">' + ico(m[1]) + '<div class="g"><b>' + m[2] + '</b><small>' + m[3] + '</small></div>' + ico('dir', 'sp') + '</button>').join('') + vibraLinha() + '</div><p style="text-align:center;color:var(--atx3);font-size:13px;margin:16px 0">Monitoramento · versão ' + VERSAO + '</p><div class="sheet lat" id="sh"></div><div class="lat-fundo" data-act="fecha"></div></div>'; /* v0.7.19 */
-/* v0.7.19 (ITEM 655, comentário do Elias, 03/12: tela que não enche a tela inteira pode ser janela lateral): "Pontos da visita" e
+/* v0.7.19 (ITEM 655, comentário do dono, 03/12: tela que não enche a tela inteira pode ser janela lateral): "Pontos da visita" e
    "Sobre" abrem por cima do Mais, numa janela na direita; toque fora, Fechar, Esc ou o Voltar do celular fecham. */
 const JAN_LAT = ['amos', 'sobre'];
 function janelaLat(id) {
@@ -5516,7 +5547,7 @@ I.talDet = (n, p) => { const t = D.talhoes.find(x => x.id === p.id), el = n && n
     (ar.semCult || []).forEach(q => L.polygon(q, { stroke: !mi, color: '#fff', weight: 1, dashArray: '3 4', fillColor: '#2b2a25', fillOpacity: .62, interactive: false }).addTo(m.grupo));
     if (mi) { roscaCorta(roscaAneis(Mapa.forma(ar)), mi.c, mi.r).forEach(ln => L.polyline(ln, { color: '#fff', weight: 2.2, interactive: false, className: 'mon-ros' }).addTo(m.grupo)); roscaCorta(roscaAneis(ar.semCult || []), mi.c, mi.r + Math.max(0.5, mi.r * 0.01)).forEach(ln => L.polyline(ln, { color: '#fff', weight: 1, dashArray: '3 4', interactive: false, className: 'mon-ros' }).addTo(m.grupo)); L.circleMarker(mi.c, { radius: 2.5, stroke: false, fillColor: '#fff', fillOpacity: .9, interactive: false, className: 'mon-ros mon-ros-c' }).addTo(m.grupo); } }); } }; /* v0.6.12: as partes sem cultivo por cima */ /* M60-01: todos os pedaços */
 
-/* ---- C2 · Pivô em 2 etapas (v0.6.25 · ITEM 479; pedido do Elias, 30/11, 17h59) ----
+/* ---- C2 · Pivô em 2 etapas (v0.6.25 · ITEM 479; pedido do dono, 30/11, 17h59) ----
    Etapa 1 · pôr no lugar: o centro é o meio da tela (a mira); "Fixar o pivô aqui" guarda o centro.
    Etapa 2 · organizar as partes: o mapa mexe à vontade e o pivô fica parado (antes, arrastar o mapa para chegar numa
    borda levava o pivô junto). Cada parte é um talhão do cadastro do Cwork (um registro só): código digitado, cultura
@@ -5541,7 +5572,7 @@ T.piv = p => {
   /* v0.7.11: o giro é somado ao desenho; se o pivô foi salvo depois do rascunho, começar de 0 evita girar duas vezes */
   if (PF.id && PF.retomado && (PF.giro || peTemDiv()) && PF.giroRef !== desRef('piv', PF.id)) { PF.giro = 0; PF.div = {}; PF.giroRef = desRef('piv', PF.id); setTimeout(() => toast('O pivô foi salvo depois do seu rascunho: o giro e as divisas voltaram ao que está salvo'), 400); } /* revisor 1 (v0.7.21): as divisas também */
   pfPtAjusta(); if (pcLiga()) PF.pt.forEach(pt => { if (pt.tal && !pcTal(pt.tal)) pt.tal = ''; }); /* v0.7.4: rascunho retomado com um talhão que saiu do Cwork */
-  return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '', ajBotao()) + /* v0.7.24 · ITEM 730 */ '<div class="passos" id="pf-pas"></div><div class="form larg pv-fx"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div class="pv-in" id="pvin"><div id="pvmap" style="position:absolute;inset:0"></div><button type="button" class="pv-volta" data-act="pvVolta" aria-label="Voltar ao mapa"></button><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div><div class="sobre mon-ctl" style="top:8px;left:8px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div></div></div>' + /* v0.7.24: pv-in (mapa fixo) */ /* v0.7.3 · ITEM 593 (comentário do Elias): sai o botão largo "Usar minha posição como centro"; fica o ícone, como nas outras telas */
+  return '<div class="tela" data-s="piv">' + topo(PF.id ? 'Editar o ' + PF.nome : 'Novo pivô', '', ajBotao()) + /* v0.7.24 · ITEM 730 */ '<div class="passos" id="pf-pas"></div><div class="form larg pv-fx"><div style="position:relative;height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--abd);flex:none" id="pvbox"><div class="pv-in" id="pvin"><div id="pvmap" style="position:absolute;inset:0"></div><button type="button" class="pv-volta" data-act="pvVolta" aria-label="Voltar ao mapa"></button><div class="mira" id="pf-mira" style="pointer-events:none"><i></i></div><div class="sobre mon-ctl" style="top:8px;left:8px"><button class="ib" data-act="euVai" aria-label="Onde estou">' + ico('gps') + '</button></div></div></div>' + /* v0.7.24: pv-in (mapa fixo) */ /* v0.7.3 · ITEM 593 (comentário do dono): sai o botão largo "Usar minha posição como centro"; fica o ícone, como nas outras telas */
     '<div id="pf-corpo" style="display:flex;flex-direction:column;gap:12px"></div></div><div class="rodape" id="pf-rod"></div><div class="sheet" id="sh"></div></div>';
 };
 /* v0.6.13 · ITEM 375: a lista de culturas (culturasItens) mudou para a telas9.js: catálogo + as em uso + "Outra cultura" */
@@ -5805,7 +5836,7 @@ function iniciaDesenho() {
   /* voa uma vez só, e só se a pessoa ainda não mexeu no mapa nem marcou canto, e com a posição boa (até 100 m) */
   const m0 = S.mapa; TF.mexeuMapa = false; TF.voando = false; TF.voou = false; TF.voouBom = false; /* mapa novo: pode voar de novo */ mp.on('dragstart', () => { TF.mexeuMapa = true; }); mp.on('zoomstart', () => { if (!TF.voando) TF.mexeuMapa = true; }); mp.on('moveend', () => { TF.voando = false; });
   /* v0.6.2 · ITEM 277: no PC (posição pela internet) também abre no lugar, aproximado e sem zoom de rua; quando o sinal melhora, chega mais perto */
-  euLiga(m0, () => { if (S.mapa !== m0 || !EU.pos || TF.mexeuMapa || TF.cant.length || TF.modo === 'setor') return; /* v0.7.3: o talhão do Cwork ainda sem desenho também abre onde a pessoa está (relato do Elias, 02/12 03:48) */
+  euLiga(m0, () => { if (S.mapa !== m0 || !EU.pos || TF.mexeuMapa || TF.cant.length || TF.modo === 'setor') return; /* v0.7.3: o talhão do Cwork ainda sem desenho também abre onde a pessoa está (relato do dono, 02/12 03:48) */
     const bom = EU.prec <= 100; if (TF.voou && (TF.voouBom || !bom)) return; if (EU.prec > 5000) return; /* mais de 5 km de erro: não adianta ir */
     TF.voou = true; TF.voouBom = bom; TF.voando = true; mp.setView(EU.pos, bom ? 18 : 15, { animate: !REDUZ_MOV() }); if (!bom) toast('Posição aproximada (±' + (EU.prec >= 1000 ? virg(EU.prec / 1000, 1).replace(/,0$/, '') + ' km' : EU.prec + ' m') + '). Ajuste o mapa até ' + (TF.alvo === 'fazenda' ? 'a fazenda' : TF.alvo === 'estrutura' ? 'a estrutura' : 'o talhão')); });
   if (!TF.cant.length) setTimeout(() => { if (S.mapa === m0 && !EU.pos && !TF.voou && !TF.mexeuMapa && !TF.cant.length) toast(EU.erro === 1 ? euErroTxt() : 'Sem sinal do GPS ainda. O mapa abriu no último lugar visto'); }, 8000);
@@ -5917,7 +5948,7 @@ function cantoEu() {
   fotoTF(); TF.arcos = Edita.arcosInsere(TF.arcos, TF.cant.length); TF.cant.push(EU.pos.slice()); TF.fonte = 'cantos'; TF.mexeu = true; desenhoRender(); toast('Canto ' + TF.cant.length + ' marcado (±' + EU.prec + ' m)');
 }
 
-/* ---- v0.6.26 · Dividir uma parte do pivô que já existe (Elias, 30/11, 19h59: PIVÔ 02C em duas plantadas e a fatia do meio em pousio) ----
+/* ---- v0.6.26 · Dividir uma parte do pivô que já existe (dono, 30/11, 19h59: PIVÔ 02C em duas plantadas e a fatia do meio em pousio) ----
    A parte escolhida vira 2 ou 3 partes novas no mesmo lugar (ângulos iguais; as divisas novas se arrastam). Ao salvar, cada parte nova vira um
    talhão (código digitado, cultura, pousio, hectares) e a parte antiga fica desativada com o motivo "Dividido em ..." (as visitas dela continuam). */
 const pfDivPode = (m = 2) => PF.n + m - 1 <= PF_MAX;
@@ -5961,7 +5992,7 @@ function pfDivDesfaz() {
   if (PF.livres) { const fim = PF.livres[k + m - 1][1]; PF.livres.splice(k, m, [x.livre[0], fim]); } else PF.cortes.splice(k, m, x.corte);
   PF.n -= m - 1; dv.pop(); PF.tentou = false; PF.mexeu = pfFoto() === x.foto ? x.mexeu : true; pfCorpo();
 }
-/* v0.7.24 · mapa fixo (ITENS 727 a 729, respostas do Elias de 05/12 09:10 e 09:14) na tela do pivô (Novo e Editar):
+/* v0.7.24 · mapa fixo (ITENS 727 a 729, respostas do dono de 05/12 09:10 e 09:14) na tela do pivô (Novo e Editar):
    - celular (OPÇÃO 5): o mapa rola junto com os campos; quando ele sai da vista, vira uma janelinha flutuante no canto, com o pivô
      inteiro, que acompanha o que muda nos campos; tocar nela volta ao mapa. Nada se mexe no mapa pela janelinha (só o toque para voltar).
    - PC (OPÇÃO 1): mapa grande à esquerda, parado; os campos numa coluna à direita, e só ela rola (CSS .pv-fx, 900 px ou mais).
@@ -6612,7 +6643,7 @@ function abrirPraga(id) {
   const fonte = p.fonte && p.fonte.url ? '<div class="prg-fonte">Do catálogo · <a href="' + esc(p.fonte.url) + '" target="_blank" rel="noopener">' + esc(p.fonte.titulo || 'fonte') + '</a></div>' : '';
   sheetTroca('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Voltar">' + ico('voltar') + '</button><h1>' + esc(p.nome) + '<small><i>' + esc(p.cientifico || '') + '</i></small></h1></div><div class="form larg">' + ft +
     '<div class="kv"><span>Categoria</span><b>' + esc(p.categoria || '') + '</b><span>Culturas</span><b>' + esc(culturasTxt(p).replace(/^t/, 'T')) + '</b></div>' +
-    prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Limites de Controle e Dano', { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
+    prgAvisos(p) + (p.indicadores || []).map(i => { const L = Sev.limitesDe(i, 'padrao'); return '<div class="rv-p"><b>' + esc(i.nome) + '</b><small>' + esc(descInd(i)) + ' · ' + esc(limTxt(i)) + '</small>' + (L ? regua(L.c, i, 'Onde a cor muda', { metodologia: 'padrao' }) : '') + '</div>'; }).join('') +
     (p.obs ? '<div class="prg-obs"><b>Observação</b><p>' + esc(p.obs) + '</p></div>' : '') + fonte + prgHistResumo(p) + '</div>' +
     (nvPodeFazenda() ? '<div class="rodape"><button class="btn" data-act="prgFoto" data-v="' + esc(p.id) + '">' + ico('cam') + (p.foto ? 'Trocar foto' : 'Pôr foto') + '</button><button class="btn pr" data-act="prgEd" data-v="' + esc(p.id) + '">' + ico('lapis') + 'Editar</button></div>' : '')); /* v0.7.2 */
 }
@@ -6884,7 +6915,7 @@ function naoAvaliar(pid) {
 const pontoMexido = c => Object.keys(c.v).some(k => c.v[k] != null && c.v[k] !== 0); /* revisor 3: "Não olhei" não é número anotado */
 function nadaEncontrado(forca) {
   const c = M.cur; if (!c) return;
-  if (c.estadio == null) { salvarPonto(); return; } /* v0.6.29 · ITEM 470: pede o estádio antes */
+  if (M.estadio == null) { salvarPonto(); return; } /* v0.6.29 · ITEM 470: pede o estádio antes (v0.7.36: o da área) */
   if (!forca && pontoMexido(c)) {
     const f = $('#nada'); if (!f) return;
     f.innerHTML = '<div class="aviso C">Esta planta já tem números anotados. "Nada encontrado" põe tudo em zero e salva o ponto.</div><div class="lin"><button class="btn" data-act="nadaVolta">Voltar</button><button class="btn pr" data-act="nadaOk">' + ico('check') + 'Zerar e salvar</button></div>';
@@ -7274,13 +7305,13 @@ function refazSegue(lista, id, novo, quem, agora, mot) {
 /* Monitoramento · telas14.js — v0.6.18 · estradas no pivô (pedido do ITEM 403; respostas do dono de 29/11, 21h38).
    No editor do pivô inteiro:
    - "Estradas nas divisas": liga e desliga; ao ligar, 6 m (regra 13), editável; gravado no pivô (divisaM) com histórico (divisaHist, regra 16).
-   - v0.6.25: os "hectares do contrato" e o "Ajustar as divisas aos contratos" saíram (Elias, 30/11, 17h59): vale o hectare digitado
+   - v0.6.25: os "hectares do contrato" e o "Ajustar as divisas aos contratos" saíram (dono, 30/11, 17h59): vale o hectare digitado
      em cada parte, gravado no próprio talhão (telas12, pivPartesSalva).
    As estradas livres do pivô são riscadas no "Sem cultivo" de qualquer setor (telas8: "A rua vale para o pivô inteiro"). */
 const r6p = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
 /* o que entra no editor do pivô além do centro, do raio e das divisas */
 function pivExtrasCarrega(pv, ss) { Object.assign(PF, { divM: +pv.divisaM > 0 ? +pv.divisaM : 0, divM0: +pv.divisaM > 0 ? +pv.divisaM : 0, divLarg: +pv.divisaM > 0 ? +pv.divisaM : ESTRADA_M, divRuim: false }); }
-/* v0.6.25: os hectares do contrato e o "Ajustar as divisas aos contratos" saíram (pedido do Elias, 30/11, 17h59): vale o hectare digitado em cada parte */
+/* v0.6.25: os hectares do contrato e o "Ajustar as divisas aos contratos" saíram (pedido do dono, 30/11, 17h59): vale o hectare digitado em cada parte */
 function pivExtrasHTML() {
   if (!PF.id) return '';
   const on = PF.divM > 0;
@@ -7313,7 +7344,7 @@ function pivSemCultDesenha(m, cen, partes) {
    O que fica guardado (localStorage, chave DESENHO): o editor do talhão (TF, só talhão, não fazenda nem estrutura) ou o editor do pivô (PF),
    quando o que está na tela é diferente do que abriu. A cada 1,5 s e quando o app vai para o fundo. Saindo do editor (salvou, descartou ou
    cancelou), o guardado some. Ao abrir o app, depois da visita em aberto (que tem a preferência), pergunta "Continuar o desenho do X?".
-   No celular e no PC (escolha do Elias, 01/12). Pequeno: só números e textos, sem fotos. */
+   No celular e no PC (escolha do dono, 01/12). Pequeno: só números e textos, sem fotos. */
 const DESENHO = 'monitoramento-desenho' + SUF_LOCAL;
 const DES_FORA = { gps: 1, andando: 1, imp: 1, pilha: 1, voou: 1, voouBom: 1, voando: 1, avisou80: 1, tentou: 1, sair: 1, dv: 1, cenVivo: 1, mapaGiro: 1, mexeuMapa: 1, ladoSel: 1, arcoLarg: 1, salvando: 1 }; /* v0.7.9 · revisor A: um salvamento pela metade não volta no rascunho */ /* revisor 7: girar ou mexer no mapa não é mudança do desenho */ /* o que não se guarda (vivo só nesta tela) */
 /* só números, textos e listas e objetos simples: peças do mapa (camadas, marcadores) ficam de fora */
@@ -7387,11 +7418,11 @@ const _mostrarDes = mostrar; mostrar = function (dir) { const r = _mostrarDes.ap
    está desenhado no Monitoramento?") e o talhão que outro aparelho ligou ganham o desenho sozinhos (pcAutoLiga), sem
    escrever por cima de um desenho feito à mão. A porta versão 3 traz `irPara` (abre Cadastros no Cwork) e `alvo` (o Cwork pede
    para abrir um talhão aqui: pcAlvo).
-   v0.7.4 (relato do Elias, 02/12 06:35: "só tenho 2 talhões plantados … um quadrante são 4 partes, 2 plantadas e 2 em pousio que nem estão
+   v0.7.4 (relato do dono, 02/12 06:35: "só tenho 2 talhões plantados … um quadrante são 4 partes, 2 plantadas e 2 em pousio que nem estão
    cadastradas no Cwork"): o pivô aceita de 1 a 12 partes (+/−), com ou sem talhão do Cwork. Parte sem talhão = "Em pousio (sem talhão no
    Cwork)": só no desenho do pivô (documento `pivos`, campo semTalhao), em cinza, fora das listas de monitorar; o Monitoramento não cadastra
    talhão (isso é do Cwork, Coletas › Cadastros); depois a parte se liga a um talhão do Cwork, em Talhões (pcLigarAbre, pcLigarEscolhe e pcLigarOk).
-   Relato do Elias (02/12/2026 03:38): "não estou conseguindo cadastrar o pivô das áreas que vieram do Cwork". Causa: dentro do
+   Relato do dono (02/12/2026 03:38): "não estou conseguindo cadastrar o pivô das áreas que vieram do Cwork". Causa: dentro do
    Cwork o "Novo pivô" sumia do Mais (v0.7.0) e, ao salvar, cada parte virava um talhão NOVO, que o Cwork recusa (talhão novo só se
    cadastra no Cwork), e mesmo assim a tela dizia "Pivô salvo".
    Questionário de 02/12 03:4x: cada parte é LIGADA a um talhão que já existe no Cwork, escolhido numa lista (janela retrátil) com os
@@ -7502,7 +7533,7 @@ function areasSemTalhao() {
   return r;
 }
 const pcPousioTodo = () => areasPousio(D.talhoes).concat(areasSemTalhao());
-/* o Elias cadastrou o talhão no Cwork: ligar a parte a ele (grava só o desenho, como pcSalva) */
+/* o dono cadastrou o talhão no Cwork: ligar a parte a ele (grava só o desenho, como pcSalva) */
 const PCL = { id: '', tal: '' };
 /* os talhões ativos do pivô que ainda estão sem lugar no mapa (ou com lugar solto, de um pivô que não existe) */
 const pcCandidatos = a => { const p = pivo(a.pivoId); return p ? pcTalhoes(p.nome).filter(t => !t.geo || pcSolto(t)) : []; };
@@ -7591,7 +7622,7 @@ function pcOuveAlvo() { const pc = pcPorta(); if (!pc || typeof pc.alvo !== 'fun
 
 /* ===== pivcwed.js ===== */
 /* Monitoramento · pivcwed.js — v0.7.9 · editar o pivô inteiro dentro do Cwork. Prefixo: pe.
-   Pedido do Elias (03/12 17:17, print do PIVO 05 desenhado menor que o real): dentro do Cwork um pivô salvo não se editava (o botão
+   Pedido do dono (03/12 17:17, print do PIVO 05 desenhado menor que o real): dentro do Cwork um pivô salvo não se editava (o botão
    "Editar o … inteiro" estava escondido, porque o editor de fora do Cwork também muda código, cultura, hectares e divisões, que são do Cwork).
    Questionários de 03/12 17:4x e 18:0x (todas as recomendadas):
    - muda só o RAIO e o CENTRO; as partes e as divisas continuam nos mesmos ângulos;
@@ -7612,7 +7643,7 @@ function pePartes(cen) {
   const p = pivo(PF.id), seg = (b, t, k) => { const g = gpGira(b[0], b[1], PF.giro || 0); let r0 = +g[0], r1 = +g[1]; while (r1 <= r0) r1 += 360; return { r0, r1, t, k, poly: Geo.setor(cen, PF.raio || 1, r0, r1, PASSO_ARCO) }; };
   return pivSetores(PF.id).map(t => seg(peAj('t:' + t.id, gpBase(t)), t, null)).concat(p ? pcPartesPivo(p).filter(x => !pcLigada(p, x)).map(x => seg(peAj('k:' + x.k, [+x.rumo0, +x.rumo1]), null, x.k)) : []);
 }
-/* v0.7.21 · ITEM 716 (pedido do Elias, 04/12 22:40): no Editar, as divisas também se arrastam. PF.div guarda, por parte ('t:' talhão,
+/* v0.7.21 · ITEM 716 (pedido do dono, 04/12 22:40): no Editar, as divisas também se arrastam. PF.div guarda, por parte ('t:' talhão,
    'k:' parte em pousio), o começo (r0) e/ou o fim (r1) novos, SEM o giro (o giro continua somado por cima). A divisa entre duas partes
    muda as duas juntas; cada parte fica com pelo menos 5°. Ao salvar, as fatias e as partes do pivô (partes, semTalhao) recebem os ângulos novos. */
 const peTemDiv = () => !!PF.div && Object.keys(PF.div).length > 0;
@@ -7644,12 +7675,12 @@ function peDivOk() {
 /* grava a divisa (sem o giro) e tira o que voltou ao lugar de antes */
 function peMudaDiv(A, B, g) {
   let base = gpR1(gpN(g - (PF.giro || 0))); const ka = peChave(A), kb = peChave(B); PF.div = PF.div || {};
-  /* v0.7.22 (pedido do Elias, 05/12 06:18): sem ímã. A divisa fica exatamente onde soltar; só voltando ao ângulo igual ao de antes o Salvar se apaga (abaixo). */
+  /* v0.7.22 (pedido do dono, 05/12 06:18): sem ímã. A divisa fica exatamente onde soltar; só voltando ao ângulo igual ao de antes o Salvar se apaga (abaixo). */
   (PF.div[ka] = PF.div[ka] || {}).r1 = base; (PF.div[kb] = PF.div[kb] || {}).r0 = base;
   const p = pivo(PF.id), orig = k => { if (k[0] === 't') { const t = D.talhoes.find(x => x.id === k.slice(2)); return t ? gpBase(t) : null; } const x = p && pcPartesPivo(p).find(y => 'k:' + y.k === k); return x ? [+x.rumo0, +x.rumo1] : null; };
   [ka, kb].forEach(k => { const o = orig(k), a = PF.div[k]; if (!o) return; if (a.r0 != null && gpIgual(a.r0, o[0])) delete a.r0; if (a.r1 != null && gpIgual(a.r1, o[1])) delete a.r1; if (a.r0 == null && a.r1 == null) delete PF.div[k]; });
 }
-/* v0.7.23 · trocar o talhão de uma parte no Editar (pedido do Elias, 05/12 07:00, com print do Novo pivô; questionário 07:2x, opção A).
+/* v0.7.23 · trocar o talhão de uma parte no Editar (pedido do dono, 05/12 07:00, com print do Novo pivô; questionário 07:2x, opção A).
    Depois de salvo, às vezes um talhão fica no lugar do outro; girar não resolve. Cada parte ganha a mesma lista do Novo pivô; escolher um
    talhão (ou uma parte em pousio) que está em outra parte TROCA OS DOIS de lugar. A troca é feita com os ângulos: cada um fica com os
    ângulos de antes do outro (em PF.div, como as divisas arrastadas), então o desenho das divisas não muda e nada grava antes do Salvar. */
@@ -7828,7 +7859,7 @@ async function peSalva() {
 
 /* ===== pivgiro.js ===== */
 /* Monitoramento · pivgiro.js — v0.7.11 · girar o pivô no editor (só no editor de um pivô já salvo, dentro do Cwork). Prefixo: gp.
-   Pedido do Elias (03/12 21:05): uma faixa de puxar ao lado do mapa, para cima e para baixo; devagar gira décimos de grau, rápido gira
+   Pedido do dono (03/12 21:05): uma faixa de puxar ao lado do mapa, para cima e para baixo; devagar gira décimos de grau, rápido gira
    muito (como o touchpad do notebook); e o ângulo em número que se digita. Questionários (03/12 21:1x e 22:0x): para cima = sentido do
    relógio, faixa à direita; o número é "quanto girei" (começa em 0); só no Editar; as fatias e as partes em pousio giram juntas; ruas
    sem cultivo só com aviso.
@@ -7953,7 +7984,7 @@ function gpFaixa() {
 
 /* ===== pivfino.js ===== */
 /* Monitoramento · pivfino.js — v0.7.23 · ajuste fino no Novo pivô e no Editar o pivô. Prefixo: af.
-   Pedidos do Elias (05/12 07:00, print do PIVÔ 02 com 460 m; questionários 07:2x e 08:2x):
+   Pedidos do dono (05/12 07:00, print do PIVÔ 02 com 460 m; questionários 07:2x e 08:2x):
    - no pivô grande a divisa "dá pulos muito grandes" e ele não acerta o lugar; o giro fino só existia no Editar;
    - quer a precisão pela velocidade (a faixa de puxar, como no giro) e botões menos e mais, para a DIVISA e para o RAIO do círculo.
    Como fica:
@@ -8031,7 +8062,7 @@ function afDivHTML() {
   return '<div class="fld"><span id="af-dl">Divisa entre ' + esc(x.a) + ' e ' + esc(x.b) + '</span><div class="step af-st"><button type="button" id="af-dm" aria-label="Voltar a divisa 0,1 grau">−</button>' +
     '<input class="stp-n" id="af-g" inputmode="decimal" autocomplete="off" aria-labelledby="af-dl" value="' + esc(String(gpR1(x.g)).replace('.', ',')) + '"><button type="button" id="af-dp" aria-label="Avançar a divisa 0,1 grau">+</button></div></div>';
 }
-/* v0.7.24 · achado 5 do revisor da v0.7.21, ITEM 738 OPÇÃO 2 (Elias, 05/12 11:0x): com uma divisa escolhida (arrastando ou no − e +), as
+/* v0.7.24 · achado 5 do revisor da v0.7.21, ITEM 738 OPÇÃO 2 (dono, 05/12 11:0x): com uma divisa escolhida (arrastando ou no − e +), as
    duas partes dos lados dela mostram os próprios hectares no meio delas, e mudam na hora. Hectares do círculo no mapa (como "Área do círculo"). */
 function afHa() {
   const m = S.mapa; if (!m || !m.grupo) return; m.grupo.eachLayer(l => { if (l.options && l.options._afha) m.grupo.removeLayer(l); });
@@ -8090,9 +8121,9 @@ function afTeclas(mk, sel) {
 
 
 /* ===== pontos.js ===== */
-/* Monitoramento · pontos.js — v0.7.14 · pontos de coleta no mapa (pedido do Elias, 04/12/2026).
+/* Monitoramento · pontos.js — v0.7.14 · pontos de coleta no mapa (pedido do dono, 04/12/2026).
    O Cwork abre esta tela pela programação de coleta (porta.alvo com { talhao, pontos: { n, prog, mat, rot } }).
-   Decisões do Elias (questionário 04/12 08:1x):
+   Decisões do dono (questionário 04/12 08:1x):
    - o talhão (a parte cultivada) é dividido em n partes de área parecida, n = pontos por hectare × hectares (conta do Cwork);
      um ponto no meio de cada parte, numerados num caminho curto (do ponto mais ao norte, sem voltar);
    - duas opções: "Sempre os mesmos" (padrão: o mesmo talhão com o mesmo n dá sempre os mesmos pontos) ou "Sorteados nesta coleta"
@@ -8216,7 +8247,7 @@ function ptDesenha() {
 /* a margem aparece só no próximo ponto (o mais perto que falta), para não encher o mapa de círculos */
 function ptProximo() { const e = ptEstado(PT.p), falta = PT.pts.filter(q => !ptFeito(q, e)); if (!falta.length) return null; if (!PT.pos) return falta[0]; let b = falta[0], bv = Infinity; falta.forEach(q => { const v = Geo.dist(PT.pos, q.pos); if (v < bv) { bv = v; b = q; } }); return b; }
 function ptMargem() { const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options._ptm) m.grupo.removeLayer(l); }); const q = ptProximo(); if (q) L.circle(q.pos, { _ptm: 1, radius: q.raio, color: '#f2c14e', weight: 1.5, dashArray: '4 4', fill: false, interactive: false }).addTo(m.grupo); }
-/* v0.7.15 (pedido do Elias, 04/12): uma seta tracejada vai de onde a pessoa está até o próximo ponto (o mapa fica com o norte para
+/* v0.7.15 (pedido do dono, 04/12): uma seta tracejada vai de onde a pessoa está até o próximo ponto (o mapa fica com o norte para
    cima, então a seta vale sem bússola), e o celular vibra uma vez ao entrar na margem dele */
 function ptGuia(q) {
   const m = S.mapa; if (!m) return; m.grupo.eachLayer(l => { if (l.options && l.options._ptg) m.grupo.removeLayer(l); });
@@ -8269,7 +8300,7 @@ document.addEventListener('click', ev => {
   }
 });
 
-/* ---------- v0.7.18 · pontos de coleta sem programação (pedido do Elias, 04/12) ----------
+/* ---------- v0.7.18 · pontos de coleta sem programação (pedido do dono, 04/12) ----------
    No detalhe do talhão, a janela retrátil "Pontos de coleta" (Solo, Folha ou Fruta). A quantidade segue a mesma conta do Cwork:
    pontos por hectare do talhão (ou, se o talhão não tiver, do tipo de coleta, que o Cwork informa) × hectares. */
 const PT_MATS = [['solo', 'Solo', 'ptsSolo'], ['folha', 'Folha', 'ptsFolha'], ['fruta', 'Fruta', 'ptsFruta']];
@@ -8294,10 +8325,10 @@ document.addEventListener('click', ev => {
   go('pontos', { id: t.id, n, mat: m[0], rot: m[1] });
 });
 
-/* ---------- v0.7.16 · a folha impressa (pedido do Elias, 04/12: autorizou criar esta folha) ----------
+/* ---------- v0.7.16 · a folha impressa (pedido do dono, 04/12: autorizou criar esta folha) ----------
    Para quem vai ao campo sem celular: código do talhão, material, data, o desenho com os pontos numerados e o caminho, a escala e o
    norte. Desenho em vetor (sem a foto de satélite, que não imprime bem); folha A4 em pé.
-   v0.7.20 (pedido do Elias, 04/12): escolhe as áreas na hora de imprimir; até 4 por lado da folha, com as fatias do mesmo pivô juntas
+   v0.7.20 (pedido do dono, 04/12): escolhe as áreas na hora de imprimir; até 4 por lado da folha, com as fatias do mesmo pivô juntas
    e já marcadas; o que passar de 4 sai no lado seguinte. Mapa menor. */
 const PT_ROT_MAT = { 'Solo': 'solo', 'Solo e raiz': 'solo', 'Raiz': 'solo', 'Folha': 'folha', 'Fruta': 'fruta' };
 const ptPivoDe = t => (t.pivoGeo && t.pivoGeo.pivoId) || (t.monParte && t.monParte.pivoId) || '';
@@ -8396,7 +8427,7 @@ document.addEventListener('input', ev => {
    O apagado vai para a Auditoria do Cwork (a porta grava). As fotos de uma visita ou anotação apagada vão junto. */
 const LP_COLS = [['pivos', 'Pivôs'], ['visitas', 'Visitas'], ['notas', 'Anotações'], ['fixos', 'Pontos fixos'], ['aplicacoes', 'Aplicações'], ['chuva', 'Chuva'], ['moscas', 'Leituras das armadilhas'], ['estruturas', 'Estruturas'], ['pragas', 'Pragas'], ['historico', 'Mudanças nas pragas'], ['config', 'Configuração']];
 const LP_REAIS = /^RU0[123]\b/i; /* os talhões de verdade que a limpeza nunca leva (questionário de 03/12 20:3x) */
-const LP = { nv: null, lendo: false, erro: '', sel: new Set(), tirou: new Set(), des: new Set(), demo: null, apagando: false }; /* tirou: o que o Elias desmarcou (revisor 10: ler de novo não marca outra vez) */
+const LP = { nv: null, lendo: false, erro: '', sel: new Set(), tirou: new Set(), des: new Set(), demo: null, apagando: false }; /* tirou: o que o dono desmarcou (revisor 10: ler de novo não marca outra vez) */
 const lpPorta = () => { try { const p = Mon.op && Mon.op.ponte; return p && p.nuvem && typeof p.nuvem.apagaTeste === 'function' && Array.prototype.indexOf.call(p.recursos || [], 'limpeza') >= 0 ? p : null; } catch (e) { return null; } };
 const lpPode = () => !!Mon.ponte && !!Mon.nuvem && !!Mon.op && Mon.op.adm === true && !!lpPorta();
 const lpData = d => { const s = String(d || ''); return /^\d{4}-\d\d-\d\d/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : ''; };
@@ -8952,7 +8983,7 @@ function nvCfg(g, campos, rot) {
   if (!Mon.nuvem || !D.cfgTem) return Promise.resolve(DB.col('config').set('geral', g, rot)).catch(falhou);
   return Promise.resolve(DB.col('config').update('geral', campos, rot)).catch(e => ((e && e.code) === 'not-found' ? DB.col('config').set('geral', g, rot) : Promise.reject(e))).catch(falhou);
 }
-/* o colaborador não vê os botões do que não pode usar (regra do Elias de 09/11: o que não tem permissão some); o aviso do clique fica de reserva */
+/* o colaborador não vê os botões do que não pode usar (regra do dono de 09/11: o que não tem permissão some); o aviso do clique fica de reserva */
 function nvMarcaTela() {
   try {
     document.documentElement.classList.toggle('nv-colab', !nvPodeFazenda());
@@ -9257,7 +9288,10 @@ document.addEventListener('click', e => {
   if (a === 'centra') { M.seguir = true; if (M.pos) S.mapa.map.panTo(M.pos, { animate: !REDUZ_MOV() }); return; }
   if (a === 'marcar') { marcar(); return; }
   if (a === 'camera') { fotoCtx = M.cur ? 'ponto' : 'nota'; $('#camin').value = ''; $('#camin').click(); return; }
-  if (a === 'est') { M.cur.estadio = +v; pfBody(); return; }
+  if (a === 'est') { const antes = M.estadio, k = +v; M.estadio = k; M.estAbre = false; M.pontos.forEach(q => { delete q.estadio; }); pfBody(); entra($('#pf-est')); guardaMon(true); /* v0.7.36 · ITEM 965: o estádio é da visita e vale para todos os pontos; guarda já */
+    if (antes !== k && M.pontos.length) toast('Estádio da área: ' + ESTADIOS[k][1] + '. Vale também para ' + (M.pontos.length === 1 ? 'o ponto já marcado' : 'os ' + M.pontos.length + ' pontos já marcados'));
+    return; }
+  if (a === 'estTroca') { M.estAbre = true; pfBody(); entra($('#pf-est')); return; } /* regra de fluidez: a troca entra com o movimento do app (150 ms) */
   if (a === 'mv') { const x = indDe(t.dataset.i); M.cur.v[x.id] = Math.max(0, Math.min(maxInd(x), (M.cur.v[x.id] || 0) + +t.dataset.d)); pfBody(); return; }
   if (a === 'pres') { const x = indDe(t.dataset.i); M.cur.v[x.id] = +t.dataset.v ? 1 : 0; t.parentNode.querySelectorAll('button').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (a === 'salvarPt') { if (Date.now() - (M.tAbriu || 0) < 320) return; salvarPonto(); return; } /* v0.6.15 · Grok (teste da v0.6.14, passo 13): toque duplo em Marcar ponto salvava um ponto vazio */

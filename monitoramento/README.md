@@ -1,9 +1,12 @@
-# Monitoramento · v0.7.2
+# Monitoramento · v0.7.35
 
 Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
 
 - Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
 - Imagens de satélite: Esri World Imagery (atribuição no mapa).
+- Código-fonte: `fonte/` (desde a v0.7.35). As peças ficam em `fonte/src/` e `fonte/vendor/`, a ordem em `fonte/ordem.txt`. `python3 -I fonte/tools/montar.py ..` monta o `index.html` e o `sw.js` desta pasta. Testes: `node fonte/testes/rodar.mjs`. Auditorias com a trava contra a linha de base: `sh fonte/tools/auditoria/auditar.sh`.
+- Novidades da v0.7.35 (rede de segurança): nada muda na tela. O código-fonte foi separado do arquivo montado e agora fica junto (`fonte/`), com testes próprios, a ida e volta da cópia de segurança e a trava das auditorias.
+- Da v0.7.3 à v0.7.34 (feitas na outra conta): nuvem do Cwork, pontos de coleta, Atividades, pintar o mapa por, roleta da cor, evolução no Resumo, aplicações, chuva e armadilhas da mosca (ver `projeto/docs/MAPEAMENTO-MONITORAMENTO.md`).
 - Novidades da v0.7.2 (gravar na nuvem): dentro do Cwork, visitas, anotações e pontos fixos vão para a nuvem do Cwork e quem tem o Monitoramento vê o de todos; pragas, configuração, pivôs e estruturas só o Líder ou o Administrador mudam; o que estava só no celular sobe uma vez.
 - Novidades da v0.7.1: a abertura da família (ícone novo com o pino, tela do Android azul-noite e a fusão dos símbolos ao abrir).
 - Novidades da v0.7.0 (a Ligação): dentro do Cwork, entra com o login do Cwork e mostra os talhões do cadastro (só leitura); o desenho do talhão e as visitas ficam no celular, num banco de cada pessoa; aberto sozinho, continua a demonstração.

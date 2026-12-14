@@ -1,0 +1,357 @@
+{
+ "base": "http://127.0.0.1:8761/",
+ "aparelhos": [
+  "pc",
+  "celular"
+ ],
+ "temas": [
+  "data-t=claro",
+  "data-t=escuro"
+ ],
+ "telas": [
+  {
+   "nome": "Mapa",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    }
+   ]
+  },
+  {
+   "nome": "Filtro do mapa",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "text=Todas as culturas"
+    },
+    {
+     "esperar": 700
+    }
+   ]
+  },
+  {
+   "nome": "Semana",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": 900
+    }
+   ]
+  },
+  {
+   "nome": "Monitorar (escolher)",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=mon]:visible"
+    },
+    {
+     "esperar": 1200
+    }
+   ],
+   "so": [
+    "celular"
+   ]
+  },
+  {
+   "nome": "Notas",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=notas]:visible >> nth=-1"
+    },
+    {
+     "esperar": 700
+    }
+   ]
+  },
+  {
+   "nome": "Nova anotacao",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=notas]:visible >> nth=-1"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=novaNota]"
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "nome": "Mais",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": 700
+    }
+   ]
+  },
+  {
+   "nome": "Talhoes",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-v=tals]:visible >> nth=-1"
+    },
+    {
+     "esperar": 1000
+    }
+   ]
+  },
+  {
+   "nome": "Pragas",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-v=prg]:visible >> nth=-1"
+    },
+    {
+     "esperar": 1000
+    }
+   ]
+  },
+  {
+   "nome": "Pontos fixos",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-v=pfx]:visible >> nth=-1"
+    },
+    {
+     "esperar": 1000
+    }
+   ]
+  },
+  {
+   "nome": "Sincronizacao",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=mais]:visible >> nth=-1"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-v=sync]:visible >> nth=-1"
+    },
+    {
+     "esperar": 900
+    }
+   ]
+  },
+  {
+   "nome": "Area TD03",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": 800
+    },
+    {
+     "clicar": "[data-s=semana]:visible >> nth=-1 >> text=TD03 >> visible=true >> nth=0"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "nome": "Resumo da area",
+   "passos": [
+    {
+     "ir": "?hoje=2026-11-19"
+    },
+    {
+     "esperar": ".mon-area"
+    },
+    {
+     "sumir": ".ab"
+    },
+    {
+     "esperar": 600
+    },
+    {
+     "clicar": "[data-act=root][data-v=semana]:visible >> nth=-1"
+    },
+    {
+     "esperar": 800
+    },
+    {
+     "clicar": "[data-s=semana]:visible >> nth=-1 >> text=TD03 >> visible=true >> nth=0"
+    },
+    {
+     "esperar": 1500
+    },
+    {
+     "clicar": "[data-act=resumoA]:visible >> nth=-1"
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  }
+ ]
+}
