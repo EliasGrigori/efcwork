@@ -1,0 +1,2 @@
+O kit do Método Sabiá (auditorias, varredura sensível, página de aprovação) vem do repositório EFC-Claude-Base, que é privado.
+Para montar com a trava e auditar, copie a pasta kit/ de lá para fonte/scripts/sabia/ (versão em KIT-VERSAO).

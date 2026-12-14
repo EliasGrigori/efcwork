@@ -1,0 +1,51 @@
+id;modulo;grupo;funcao;situacao;defeito_ou_falta;acao_no_plano;origem
+F001;Mapa;Mapa geral;Satélite com os talhões coloridos pela situação e os pivôs;funciona;;;aberto no app (Fase 0, print 01-mapa)
+F002;Mapa;Mapa geral;Filtro do mapa: Pintar por (Situação, Dias sem visita, Variedade, Estádio), cultura, indicador;funciona;;;aberto no app (print 10-filtro)
+F003;Mapa;Mapa geral;"Cor mostra visitas de até" com a roleta deitada (v0.7.32);funciona;;substitui o "A cor do mapa dura" da linha paralela (477): não trazer;aberto no app (print 10-filtro)
+F004;Mapa;Mapa geral;Barra de botões: medir, halos, ver todos os talhões, onde estou;com defeito;no celular os 4 botões têm 34 px (meta de toque: 44 px);ITEM 972 (v0.7.39);auditoria visual (celular, Mapa e Filtro)
+F005;Mapa;Mapa geral;Talhões agrupados no mapa afastado e "ver todos" (ITENS 353 e 354);funciona;;;marcas no código · botão visto no app
+F006;Mapa;Mapa geral;Marca de Dano no talhão (triângulo);funciona;;a etiqueta "Dano" da linha paralela (465) fica de fora: lá já tem o triângulo;aberto no app (print 01-mapa)
+F007;Mapa;Mapa geral;Armadilhas da mosca (AR-01...) e pluviômetro no mapa;funciona;;;aberto no app (print 01-mapa)
+F010;Semana;Semana;Gráfico dos 7 dias e lista Atrasados, Hoje, Próximos, pela prioridade;funciona;;;aberto no app (print 02-semana)
+F011;Semana;Semana;Situação com bolinha e palavra colorida, sem pílula pintada (ITEM 906 OPÇÃO 2);funciona;;cumpre o pedido do ITEM 526 da linha paralela;conferido em Semana e Atividades (fundo transparente)
+F012;Semana;Semana;Subtítulo "Cada área é visitada a cada N dias" (477 da linha paralela);funciona;;;v0.7.38 (ITEM 991): a frase do prazo no ícone de informação
+F013;Semana;Semana no PC;Mapa ao lado, resumo e tabela padrão do Cwork com Planilha e Imprimir;funciona;;;aberto no app (print 15-pc-semana)
+F020;Monitorar;Escolher;"Você está no X · Monitorar agora" no alto da lista;funciona;usa a posição guardada por até 15 s (de propósito, maximumAge 15000);nenhuma;reproduzido: muda depois de 15 s
+F021;Monitorar;Visita;Faixa Dentro do / Fora do e trava do Marcar ponto;funciona;;;v0.7.38 (ITEM 992): "Na borda do" dentro da folga
+F022;Monitorar;Ponto;Contar cada indicador, Nada encontrado, Não olhei, foto;funciona;;;aberto no app (print 08-ponto)
+F023;Monitorar;Ponto;Estádio fenológico da área (um por visita);funciona;;;v0.7.36 (ITENS 982 a 987): pedido no ponto 1, Trocar vale para a visita toda
+F024;Monitorar;Ponto;Pragas do dia por cultura e "Mais pragas" (466);funciona;;;marcas no código e texto no app
+F027;Monitorar;Ponto;Texto de apoio do Ponto para o sol forte (476);funciona;;;v0.7.38 (ITEM 994): 14 px e contraste acima de 7 no Ponto
+F025;Monitorar;Visita;Vibração no campo com chave em Mais (467);funciona;;;aberto no app (Mais)
+F026;Monitorar;Visita;Conferência da visita em Mais › Sobre (468);funciona;;do jeito de lá (a linha paralela usava ?conferir);mapeamento oficial e Mais
+F030;Notas;Notas;Anotações com foto e lugar no mapa;funciona;;;aberto no app
+F031;Notas;Nova anotação;"Avisar a equipe" explicado sem nuvem (474);funciona;;;aberto no app (print 13-nota)
+F032;Notas;Nova anotação;A anotação começa onde a pessoa está (475);funciona;;;marca no código
+F040;Área e Resumo;Área;Mapa da área com os pontos, mapa de calor por indicador e faixa dos dias;funciona;;;aberto no app (print 05-area)
+F041;Área e Resumo;Resumo;Cartão Evolução, aplicações e chuva (v0.7.30);funciona;;;aberto no app (print 11-resumo)
+F042;Área e Resumo;Resumo;Nomes do cartão do monitoramento ("Pontos" e "Pontos por área");funciona;;;v0.7.38 (ITEM 990): "Plantas olhadas" e "Pontos: um ponto a cada X ha"
+F043;Área e Resumo;Área;Legenda do mapa de calor;funciona;o programa acusa contraste 1,1 no tema claro, mas o print mostra letra escura em cartão claro: provável erro de medida (cartão sobre o mapa);anotado;auditoria visual e print
+F050;Mais e cadastros;Talhões;Lista com miniatura, lugar no mapa, hectares digitados · desenhar e editar;funciona;;;aberto no app
+F051;Mais e cadastros;Novo pivô;Centro, raio, partes livres, divisas, girar, ajuste fino;funciona;;;mapeamento oficial (não aberto nesta varredura)
+F052;Mais e cadastros;Pontos fixos;Pluviômetro (Chuva), ponto genérico e Armadilha (Leitura e MAD);funciona;;;mapeamento oficial · pontos vistos no mapa
+F053;Mais e cadastros;Pragas;Lista, nova, editar, foto, catálogo, histórico, importar limites;funciona;;;aberto no app (Pragas e ficha)
+F054;Mais e cadastros;Pragas;Salvar da Nova praga diz o que falta (477);funciona;;;aberto no app (print 12-novapraga)
+F055;Mais e cadastros;Pragas;Título da régua na ficha da praga;funciona;;;v0.7.38 (ITEM 993): "Onde a cor muda"
+F056;Mais e cadastros;Importar;Só "Fechar" quando a planilha não tem nada novo (462);funciona;;;marca no código
+F057;Mais e cadastros;Exportar;"name" no GeoJSON (463);funciona;;;marca no código
+F058;Mais e cadastros;Importar;Aviso dos buracos do KML/GeoJSON (456);funciona;;;marca no código
+F059;Mais e cadastros;Fazenda;Contorno da fazenda e estruturas;funciona;;;mapeamento oficial (não aberto nesta varredura)
+F060;Sincronização;Sincronização;Uma lista só "Esperando", cópia de segurança, bateria, espaço (458);funciona;;;aberto no app (print 04-sync)
+F061;Sincronização;Dados;Caixa de saída e gravação nas coleções mon_* da nuvem;funciona;;;mapeamento oficial (a nuvem não foi aberta nesta varredura)
+F062;Sincronização;Dados;Cópia de segurança, ida e volta;funciona;;;teste a_dados (celular limpo, sem diferença) e prova com estrago (v0.7.35)
+F070;Atividades;Atividades;Abas Recentes e Tabela, com Planilha e Imprimir;funciona;;;aberto no app (print 20-ativ)
+F071;Atividades;PC;Atividades na barra lateral do PC (478);funciona;;;aberto no app (print 15-pc-semana)
+F080;Pontos de coleta;Coleta;Pontos de coleta abertos pela programação do Cwork;funciona;;;mapeamento oficial (só abre de dentro do Cwork)
+F090;Código;Arquivo publicado;Nome do dono fora do código;funciona;;;v0.7.37 (ITENS 988 e 989): 0 vezes, e a montagem para se achar
+F091;Código;Código-fonte;src, tools e testes;funciona;refeito a partir do arquivo montado (plano B) · os 84 testes da outra conta não vieram · 9 testes próprios e os 23 do Cwork;;v0.7.35
+F092;Código;Documentos;README da pasta monitoramento e mapeamento;funciona;;;v0.7.35 (README na versão certa · mapeamento com a fonte/)
+F093;Código;Trava;Auditorias com a trava contra a v0.7.34 (rapidez lado a lado);funciona;;;v0.7.35 (tools/auditoria/auditar.sh)
+F094;Mapa;Mapa geral;Pintar por Estádio com o estádio da área (dia com 2 visitas: o da última);funciona;;;v0.7.36 (ITEM 986)
+F095;Código;Trava;Varredura sensível antes de montar;funciona;;;v0.7.37 (ITEM 989)
+F096;Mapa;Mapa geral;Os 4 botões do mapa com 44 px no celular;com defeito;34 px;v0.7.39 (ITEM 972 aprovado);Fase 0
+F097;Mais e cadastros;Exportar;Planilha e GeoJSON com o estádio da área;falta;nunca levaram o estádio;plano;revisor da v0.7.36
