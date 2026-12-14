@@ -57,7 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, trocarRefsPorValores } from './menusExcel.jsx'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -351,6 +351,9 @@ export function Planilha({ arquivo, cx }) {
       });
     }
   }, [linhas, colunas, z, rol, cong, cl, cc0, fatorX, fatorY]);
+  /* v0.6.197 (R51): Zoom na Seleção: depois do zoom novo, o canto de cima da seleção vai para o canto da tela */
+  const zoomSelRef = useRef(null), [zoomSelN, setZoomSelN] = useState(0);
+  useEffect(() => { const p = zoomSelRef.current; if (!p || !rolRef.current) return; zoomSelRef.current = null; const y = p.l >= cl ? Math.max(0, linhas.pos(p.l) - linhas.pos(cl)) : rol.y, x = p.c >= cc0 ? Math.max(0, colunas.pos(p.c) - colunas.pos(cc0)) : rol.x; extensao.current = { l: Math.max(extensao.current.l, Math.min(MAX_LIN, p.l2 + 60)), c: Math.max(extensao.current.c, Math.min(MAX_COL, p.c2 + 12)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [z, zoomSelN]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.177 (0.8.3c, fecha o L-06): a primeira vez que a aba aparece, ela fica rolada como estava no Excel (célula do canto de cima) */
   const vistasVistas = useRef(new Set());
   useEffect(() => { if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(aba.vistaXl); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2201,7 +2204,11 @@ export function Planilha({ arquivo, cx }) {
       /* v0.6.194 (R51): Orientação e Estilos de Célula, como no Excel 365 */
       /* v0.6.195 (R51): Inserir › Símbolo, como no Excel: entra na célula, no lugar do cursor */
       if (base === 'inserir.simbolo' && v) return ed(() => { const e = editRef.current; if (e) setEdit({ ...e, texto: e.texto.slice(0, e.cursor) + v + e.texto.slice(e.cursor), cursor: e.cursor + v.length }); else { const x = aba.cel[chave(sel.ativa.l, sel.ativa.c)]; const t = textoParaEditar(x, estiloDe(c, x)); comecarEdicao({ modo: 'editar', texto: t + v }); } });
-      if (base === 'formatar.orientacao') return ed(() => { const g = Number(v); formatarSel((e) => ({ ...e, rot: g > 0 ? g : undefined }), g ? 'Orientação do texto' : 'Sem orientação'); });
+      if (base === 'formatar.orientacao') return ed(() => { /* v0.6.197 (R51): o texto girado aumenta a altura da linha, como no Excel (só aumenta; a mesma ação no Desfazer) */
+        const g = Number(v), lote = O.mudarEstilo(c, abaId, sel.faixas, (e) => ({ ...e, rot: g > 0 ? g : undefined })); if (lote.vazio) return;
+        const cv = document.createElement('canvas').getContext('2d'), familia = familiaDa(c);
+        const medir = (l, col) => { const tx = textoCelula(motor, c, abaId, l, col); if (!tx.t) return null; cv.font = fonteCanvas(tx.e, 1, familia); return { larg: cv.measureText(String(tx.t)).width, tam: (tx.e.tam || FONTE_PADRAO) * (4 / 3) * 0.9, n: [...String(tx.t)].length }; };
+        mudar({ ...lote.mudancas(), ...alturasParaGirar({ abaId, faixas: sel.faixas, rot: g, altAtual: (l) => (aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba)), medir }) }, g ? 'Orientação do texto' : 'Sem orientação'); });
       if (base === 'formatar.estiloCelula') return ed(() => { const pr = ESTILOS_CELULA[v]; if (pr) formatarSel((e) => comEstiloCelula(e, pr), 'Estilo de célula: ' + pr.nome); });
       if (base === 'formatar.formatoNumero' && v === 'alinhamento') return ed(() => setJanela({ tipo: 'formato', aba: 'alinhamento' }));
       if (base === 'formatar.formatoNumero') return ed(() => { const f = FORMATOS.find((x) => x.id === v); if (f) formatarSel((e) => ({ ...e, nf: f.cod === 'General' ? undefined : f.cod }), 'Formato ' + f.nome); });
@@ -2355,6 +2362,14 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.condicional': return ed(() => setJanela({ tipo: 'condicional' }));
       case 'editar.comentar': return ed(() => setJanela({ tipo: 'comentario', l: sel.ativa.l, c: sel.ativa.c }));
       case 'revisao.comentarios': setJanela({ tipo: 'comentarios' }); return true;
+      /* v0.6.197 (R51): Revisão e Exibir do Excel 365 */
+      case 'revisao.estatisticas': setJanela({ tipo: 'estatisticas' }); return true;
+      case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length) { cx.avisar('Esta planilha não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const alvo = id.endsWith('Proximo') ? lista.find(depois) || lista[0] : [...lista].reverse().find(antes) || lista[lista.length - 1]; selecionar(alvo.p.l, alvo.p.c); setBalao({ l: alvo.p.l, c: alvo.p.c }); return true; }
+      case 'revisao.excluirComentario': { const { l, c: col } = sel.ativa; if (!(aba.com && aba.com[chave(l, col)])) { cx.avisar('A célula escolhida não tem comentário.', { ic: 'info' }); return true; } return ed(() => { excluirComentario(l, col); setBalao(null); }); }
+      case 'exibir.vistaNormal': setVista('normal'); return true;
+      case 'exibir.vistaQuebra': setVista('quebra'); cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); return true;
+      case 'exibir.vistaLayout': setVista('normal'); setJanela({ tipo: 'imprimir', secao: 'o-que' }); return true;
+      case 'exibir.zoomSelecao': { const el = rolRef.current; if (!el) return true; const f = normalFaixa(faixa), w = colunas.pos(f.c2 + 1) - colunas.pos(f.c1), h = linhas.pos(f.l2 + 1) - linhas.pos(f.l1); const nz = Math.max(Z_MIN, Math.min(Z_MAX, Math.floor(Math.min((el.clientWidth - 60) / Math.max(1, w), (el.clientHeight - 40) / Math.max(1, h)) * 100) / 100)); zoomSelRef.current = { l: f.l1, c: f.c1, l2: f.l2, c2: f.c2 }; setZ(nz); setZoomSelN((n) => n + 1); return true; }
       case 'arquivo.exportarExcel': salvarExcel(); return true;
       case 'arquivo.compartilharCwork': cx.compartilharCwork(async () => { /* v0.6.16 (Ponte 1): PDF de todas as abas e a planilha original (com o que veio do Excel) */
         const imp = normalizarImp(aba.imp), { r, bytes } = await pdfDe(imp, 'todas'); if (!bytes) throw new Error(r.aviso || 'Não há nada para o PDF.');
@@ -2412,6 +2427,7 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.pincel': return !!pincel;
       case 'formula.problemas': return probAberto;
       case 'formula.mostrarFormulas': return !!aba.verF;
+      case 'exibir.vistaNormal': return vista === 'normal'; case 'exibir.vistaQuebra': return vista === 'quebra'; /* v0.6.197 */
       default: return estadoFaixaExtra(id, { get imp() { return normalizarImp(aba.imp); }, cong }); /* parte 3: margens, orientação, papel, ajuste, congelar, opções de planilha */
     }
   };
@@ -3577,6 +3593,7 @@ export function Planilha({ arquivo, cx }) {
         });
         return <JanelaOrigem titulo={'De onde vem / quem usa · ' + chave(sel.ativa.l, sel.ativa.c)} nomeCel={chave(sel.ativa.l, sel.ativa.c)} de={de} para={para} aoIr={(x) => irPara(x)} aoFluxo={() => setJanela({ tipo: 'fluxo' })} aoFechar={() => setJanela(null)} />;
       })()}
+      {janela && janela.tipo === 'estatisticas' && <JanelaEstatisticas nomeAba={aba.nome} est={estatisticasPasta(c, abaId)} linhasAtual={LINHAS_ATUAL} linhasPasta={LINHAS_PASTA} aoFechar={() => setJanela(null)} />} {/* v0.6.197 (R51) */}
       {janela && janela.tipo === 'avaliar' && (() => { /* v0.6.196 (R51): Avaliar Fórmula */
         const { l, c: col } = sel.ativa; const cel0 = aba.cel[chave(l, col)] || {};
         let f = ''; try { f = paraMostrar(cel0.f || ''); } catch { f = String(cel0.f || ''); }

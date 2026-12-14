@@ -332,6 +332,11 @@ export const DESCRICAO = {
   'impressao.altura': 'Em quantas páginas de altura a impressão cabe.',
   'impressao.escalaPct': 'Aumenta ou diminui a impressão (em %).',
   'inserir.caixaTexto': 'Põe uma caixa de texto solta em cima da planilha (no Documento, a caixa no texto).',
+  'revisao.estatisticas': 'Conta o que há na planilha atual e na pasta inteira: células com dados, fórmulas, tabelas, gráficos e comentários.',
+  'exibir.vistaNormal': 'A planilha como sempre, sem as páginas.',
+  'exibir.vistaQuebra': 'Mostra onde cada página começa; o que fica cinza não sai na impressão.',
+  'exibir.vistaLayout': 'Mostra como a planilha sai na folha (abre a prévia da impressão).',
+  'exibir.zoomSelecao': 'Aumenta ou diminui o zoom para a seleção caber na tela.',
   'formula.rastrearPrecedentes': 'Setas azuis das células que a fórmula usa até ela.',
   'formula.rastrearDependentes': 'Setas azuis desta célula até as fórmulas que a usam.',
   'formula.removerSetas': 'Tira as setas de Rastrear Precedentes e Dependentes.',
@@ -651,6 +656,7 @@ export const DESCRICAO_MOD = {
 const COMUNS = { 'editar.desfazer': 'Ctrl+Z', 'editar.refazer': 'Ctrl+Y', 'app.buscar': 'Ctrl+K', 'editar.colar': 'Ctrl+V', 'editar.recortar': 'Ctrl+X', 'editar.copiar': 'Ctrl+C', 'editar.selecionarTudo': 'Ctrl+A' };
 export const ATALHOS = {
   planilha: {
+    'revisao.excluirComentario': 'Exclui o comentário da célula escolhida.', 'revisao.comentarioAnterior': 'Vai para o comentário de antes (linha por linha, como no Excel).', 'revisao.comentarioProximo': 'Vai para o próximo comentário (linha por linha, como no Excel).', /* v0.6.197 (R51) */
     ...COMUNS,
     /* v0.6.23: atalhos do Excel em português. Ctrl+N numa aba comum do navegador abre outra janela (o site não consegue impedir):
        com o app instalado vale Ctrl+N; em qualquer lugar valem Ctrl+2 e Ctrl+Alt+N. Ctrl+B é Salvar, como no Excel em português. */

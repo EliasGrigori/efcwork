@@ -88,3 +88,21 @@ export function JanelaAvaliar({ endereco, formula, comValores, resultado, aoFech
     </Janela>
   );
 }
+
+/* v0.6.197 (R51): Revisão › Estatísticas da Pasta de Trabalho, como no Excel 365 (planilha atual e pasta inteira) */
+export function JanelaEstatisticas({ nomeAba, est, linhasAtual, linhasPasta, aoFechar }) {
+  const tabela = (titulo, linhas, dados, chave) => (
+    <section className="rg-cartao"><span className="rg-cab">{titulo}</span>
+      <dl className="pl-est-l" data-est={chave}>{linhas.map(([k, nome]) => <div key={k} data-est-item={k}><dt>{nome}</dt><dd>{dados[k]}</dd></div>)}</dl>
+    </section>
+  );
+  return (
+    <Janela titulo="Estatísticas da Pasta de Trabalho" icone="n:estatPasta" subtitulo={'Planilha atual: ' + nomeAba} aoFechar={aoFechar} classe="rg-jan pl-jestat"
+      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm primary" data-foco onClick={aoFechar}>OK</button></>}>
+      <div className="janela-c rg-corpo pl-est">
+        {tabela('Planilha atual', linhasAtual, est.atual, 'atual')}
+        {tabela('Pasta de trabalho', linhasPasta, est.pasta, 'pasta')}
+      </div>
+    </Janela>
+  );
+}

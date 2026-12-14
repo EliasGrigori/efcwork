@@ -594,11 +594,11 @@ export const COMANDOS = [
   C('dev.lista', 'Controle de Conteúdo de Lista Suspensa', 'n:ccLista', { sin: ['lista suspensa', 'escolher de uma lista'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.data', 'Controle de Conteúdo do Seletor de Data', 'n:ccData', { sin: ['campo de data', 'calendário'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
   C('dev.repetida', 'Controle de Conteúdo de Seção Repetida', 'n:ccRepetida', { sin: ['linhas que repetem', 'lista de participantes'], chega: V6140, mods: ['docx'], acao: 'planilha.editar' }),
-  C('revisao.excluirComentario', 'Excluir Comentário', 'n:excluirCom', { sin: ['apagar comentário', 'tirar comentário', 'excluir'], chega: V6144, mods: ['docx'] }), /* v0.6.144 (0.7.5a) */
+  C('revisao.excluirComentario', 'Excluir Comentário', 'n:excluirCom', { sin: ['apagar comentário', 'tirar comentário', 'excluir'], chega: porModulo('v0.6.197', V6144, null), mods: ['docx', 'planilha'] }), /* v0.6.144 (0.7.5a) */
   C('revisao.excluirResolvidos', 'Excluir Todos os Comentários Resolvidos', 'n:excluirCom', { sin: ['apagar resolvidos', 'limpar comentários resolvidos'], chega: V6144, mods: ['docx'] }),
   C('revisao.excluirTodos', 'Excluir Todos os Comentários do Documento', 'n:excluirCom', { sin: ['apagar todos os comentários', 'limpar comentários'], chega: V6144, mods: ['docx'] }),
-  C('revisao.comentarioAnterior', 'Comentário Anterior', 'n:comAnterior', { sin: ['voltar comentário', 'comentário de cima'], chega: V6144, mods: ['docx'] }),
-  C('revisao.comentarioProximo', 'Próximo Comentário', 'n:comProximo', { sin: ['seguinte comentário', 'comentário de baixo'], chega: V6144, mods: ['docx'] }),
+  C('revisao.comentarioAnterior', 'Comentário Anterior', 'n:comAnterior', { sin: ['voltar comentário', 'comentário de cima'], chega: porModulo('v0.6.197', V6144, null), mods: ['docx', 'planilha'] }),
+  C('revisao.comentarioProximo', 'Próximo Comentário', 'n:comProximo', { sin: ['seguinte comentário', 'comentário de baixo'], chega: porModulo('v0.6.197', V6144, null), mods: ['docx', 'planilha'] }),
   C('revisao.mostrarComentarios', 'Mostrar Comentários', 'n:mostrarCom', { sin: ['ver comentários', 'esconder comentários', 'balões'], chega: V6144, mods: ['docx'] }),
   C('dev.restringir', 'Restringir Edição', 'n:restringir', { sin: ['proteger documento', 'só leitura', 'senha', 'bloquear edição', 'só preencher campos'], chega: V6141, mods: ['docx'] }),
   C('arquivo.proteger', 'Proteger Documento', 'n:restringir', { sin: ['restringir edição', 'senha no documento', 'somente leitura'], chega: V6141, mods: ['docx'] }),

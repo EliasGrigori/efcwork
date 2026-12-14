@@ -39,6 +39,12 @@ export const COMANDOS_084 = [
   C('formula.removerSetas', 'Remover Setas', 'n:removerSetas', { chega: 'v0.6.196', mods: ['planilha'], sin: ['tirar setas', 'apagar setas'] }),
   C('formula.mostrarFormulas', 'Mostrar Fórmulas', 'n:mostrarFormulas', { chega: 'v0.6.196', mods: ['planilha'], atalho: "Ctrl+'", sin: ['ver as fórmulas', 'fórmulas nas células', 'exibir fórmulas'] }),
   C('formula.avaliar', 'Avaliar Fórmula', 'explicar', { chega: 'v0.6.196', mods: ['planilha'], sin: ['passo a passo da conta', 'valores da fórmula', 'avaliar'] }),
+  /* v0.6.197 (0.8.9c, R51): Revisão e Exibir do Excel 365 */
+  C('revisao.estatisticas', 'Estatísticas da Pasta de Trabalho', 'n:estatPasta', { chega: 'v0.6.197', mods: ['planilha'], sin: ['estatísticas', 'quantas células', 'quantas fórmulas', 'resumo da pasta', 'contar planilhas'] }),
+  C('exibir.vistaNormal', 'Normal', 'grade', { chega: 'v0.6.197', mods: ['planilha'], sin: ['modo normal', 'vista normal'] }),
+  C('exibir.vistaQuebra', 'Visualização da Quebra de Página', 'quebrapag', { chega: 'v0.6.197', mods: ['planilha'], sin: ['quebra de página', 'ver páginas', 'onde a página quebra'] }),
+  C('exibir.vistaLayout', 'Layout da Página', 'pagina', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ver como sai impresso', 'layout de impressão'] }),
+  C('exibir.zoomSelecao', 'Zoom na Seleção', 'n:zoomSel', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ampliar seleção', 'caber a seleção', 'zoom no que escolhi'] }),
   C('formula.calcularAgora', 'Calcular Agora', 'atualizar', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'F9', sin: ['recalcular', 'f9', 'calcular tudo'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

@@ -572,3 +572,11 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-jfc > .rg-abas { margin: 10px 16px 0; }
 .pl-jfc-al, .pl-jfc-fo { display: grid; gap: 10px; }
 .pl-jfc .rg-campo input[type=number] { width: 90px; }
+/* v0.6.197 (R51): Estatísticas da Pasta de Trabalho: duas listas lado a lado, número à direita */
+.pl-jestat .pl-est { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; min-width: min(560px, 86vw); }
+.pl-est-l { margin: 4px 0 0; display: grid; gap: 2px; align-content: start; }
+.pl-est-l > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; border-bottom: 1px solid var(--border-light); font-size: 13px; }
+.pl-est-l > div:last-child { border-bottom: 0; }
+.pl-est-l dt { color: var(--text-muted, inherit); }
+.pl-est-l dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .pl-jestat .pl-est { grid-template-columns: 1fr; } }

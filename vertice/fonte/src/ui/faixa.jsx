@@ -86,19 +86,19 @@ const FAIXAS = {
     { id: 'dados', nome: 'Dados', grupos: [
       { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
       { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['g', 'dados.duplicados', 'Remover Duplicatas'], ['gm', 'validacaoPl']] }, /* v0.6.196 (R51): Validação de Dados com Circular e Limpar na setinha, como no Excel */
-      /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
-      { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] },
+      { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] }, /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
       { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística Descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [
-      { nome: 'Revisão de texto', itens: [['g', 'revisao.ortografia', 'Ortografia']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática) */
-      { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo comentário'], ['g', 'revisao.comentarios', 'Mostrar comentários']] },
-      { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger planilha']] },
-      { nome: 'Alterações', itens: [['g', 'arquivo.versoes', 'Versões e revisões']] }] },
+      { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia'], ['g', 'revisao.estatisticas', 'Estatísticas da Pasta']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática); v0.6.197 (R51): Estatísticas */
+      { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['g', 'revisao.excluirComentario', 'Excluir'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.comentarios', 'Mostrar Comentários']] },
+      { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger Planilha']] },
+      { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões']] }] },
     { id: 'exibir', nome: 'Exibir', grupos: [
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de grade'], ['r', 'exibir.barraFormula', 'Barra de fórmulas']]], ['col', ['exibir.abaGrafico', 'exibir.folhaClara']]] },
-      { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%']] },
-      { nome: 'Janela', itens: [['gm', 'congelar']] }, ...GRUPOS_EXIBIR] },
+      { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.barraFormula', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]]] },
+      { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
+      { nome: 'Janela', itens: [['gm', 'congelar']] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR[0].itens] }] },
   ],
   /* v0.6.105 (2ª parte da v0.7.0): o Documento ganha as abas do Word com o que já funciona; o resto continua guardado em docxFuturo */
   docx: [ABA_ARQUIVO_DOC,
