@@ -45,7 +45,7 @@ await caso('Pinça no celular: abrir os dedos aproxima (mais de 100%); fechar af
 await caso('Pinça respeita o mínimo e o máximo do zoom; sem erro no console', async () => {
   const p = cel.page; const z = []; for (const [a, b] of [[20, 170], [20, 170], [170, 10], [170, 10]]) { await pinca(p, a, b); z.push(parseInt(await zoom(p), 10)); }
   console.log('     zoom depois de cada pinça:', z.join(', ')); const zmax = z[1], zmin = z[3];
-  certo(zmax === 200 && zmin === 50, `máximo ${zmax}%, mínimo ${zmin}%`);
+  certo(zmax === 400 && zmin === 10, `máximo ${zmax}%, mínimo ${zmin}%`); /* v0.6.198 a v0.6.200 (aprovado pelo Elias em 14/12, R51) */
   certo(cel.erros.length === 0, cel.erros.slice(0, 2).join(' | '));
 });
 await cel.ctx.close();
@@ -191,10 +191,10 @@ await caso('Ctrl+Shift+* escolhe a região dos dados; Shift+F3 abre Inserir fun�
   await r.keyboard.press('Control+Shift+L'); await espera(300);
   certo(/Contagem: 11/.test(reg) && fn === 1 && fil === 'true', `região ${reg.replace(/\s+/g, ' ').slice(0, 80)}, função ${fn}, filtro ${fil}`);
 });
-await caso('Ctrl+9 esconde a linha; com linhas inteiras, Ctrl+- exclui e Ctrl+Z volta; com células soltas, avisa', async () => {
+await caso('Ctrl+9 esconde a linha; com linhas inteiras, Ctrl+- exclui e Ctrl+Z volta; com células soltas, abre a janela Excluir', async () => {
   await vai('A3'); await r.keyboard.press('Control+9'); await espera(250); await vai('A2'); await r.keyboard.press('ArrowDown'); await espera(120);
   const pulou = await r.locator('.pl-nome').inputValue(); await r.keyboard.press('Control+z'); await espera(250);
-  await vai('A2'); await r.keyboard.press('Control+Minus'); await espera(300); const aviso = /linhas inteiras/.test(await r.locator('body').innerText());
+  await vai('A2'); await r.keyboard.press('Control+Minus'); await espera(300); const aviso = (await r.locator('.pl-jdeslocar').count()) === 1; await r.keyboard.press('Escape'); await espera(250); /* v0.6.198 a v0.6.200 (aprovado pelo Elias em 14/12, R51) */
   await vai('A4'); await r.keyboard.press('Shift+Space'); await espera(150); await r.keyboard.press('Control+Minus'); await espera(300);
   await vai('A4'); const sumiu = await r.locator('.pl-fx-campo').innerText(); await r.keyboard.press('Control+z'); await espera(300); await vai('A4'); const voltou = await r.locator('.pl-fx-campo').innerText();
   certo(pulou === 'A4' && aviso && sumiu === '' && voltou === 'Banana', `pulou ${pulou}, aviso ${aviso}, sumiu "${sumiu}", voltou "${voltou}"`);

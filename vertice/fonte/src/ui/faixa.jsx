@@ -316,7 +316,7 @@ function ListaFaixa({ ancora, fechar, rotulo, estreita, larga, children }) {
 /* Botão pequeno com seta: abre a lista de comandos de um grupo.
    Item da lista: id de comando · '-' separador · { cab } título de seção · { id: 'comando|valor', nome, dica? } escolha que já leva o valor.
    soIcone: dentro da pilha (só o desenho). direto (AutoSoma): o botão faz a conta e a seta ao lado abre a lista, como no Excel. */
-function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
+function BotaoMenuFaixa({ chave, cx, soIcone, grande, prim }) { /* prim: v0.6.198, o Colar da Planilha continua o botão principal da aba */
   const m = MENUS_FAIXA[chave];
   const [aberto, setAberto] = useState(false);
   const ref = useRef(null);
@@ -352,7 +352,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande }) {
   if (m.comp) return m.comp({ cx }); /* v0.6.168: um grupo desenhado pelo componente (as canetas da aba Desenhar) */ if (m.direto) {
     return (
       <span className={'rb-duplo' + (grande ? ' grande' : '')}>
-        {grande ? <BotaoCmd id={m.direto} cx={cx} rotulo={m.nome} /> : <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />}
+        {grande ? <BotaoCmd id={m.direto} cx={cx} rotulo={m.nome} prim={prim} /> : <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />}
         <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta} aria-haspopup="menu" aria-expanded={aberto}
           disabled={todosBloq} onClick={() => setAberto(!aberto)}><Icone n="chevronBaixo" className="rb-seta" /></button>
         {lista}
@@ -452,7 +452,7 @@ function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
         {g.itens.map(([tipo, x, colunas], j) => tipo === 'g'
           ? <BotaoCmd key={j} id={x} {...b} prim={x === prim} rotulo={colunas || ROTULO_CURTO[x]} />
           : tipo === 'gm'
-            ? <BotaoMenuFaixa key={j} chave={x} cx={cx} grande />
+            ? <BotaoMenuFaixa key={j} chave={x} cx={cx} grande prim={!!MENUS_FAIXA[x].principal && MENUS_FAIXA[x].direto === prim} />
           : tipo === 'pilha'
             ? <div className="rb-pilha" key={j}>{x.map((fila, k) => <LinhaPilha key={k} itens={fila} b={b} />)}</div>
             : tipo === 'col'

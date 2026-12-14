@@ -53,7 +53,7 @@ test('fazerAtalho: Ctrl+- e Ctrl++ só com linhas ou colunas inteiras; o resto v
   for (const id of ['@excluir', '@inserir', 'formatar.negrito', 'cx:arquivo.salvar', '@borda:contorno', '@zoomMais', '@data', '@formulaDeCima']) fazerAtalho(id, p);
   assert.deepEqual(feito, ['t:planilha.excluirLinha', 't:planilha.inserirLinha', 't:formatar.negrito', 'x:arquivo.salvar', 'borda:contorno', 'zoom0.1', 'data', 'cima']);
   assert.equal(eixoInteiro({ l1: 0, c1: 3, l2: 99, c2: 3 }, 100, 10), 'coluna'); assert.equal(eixoInteiro({ l1: 1, c1: 1, l2: 2, c2: 2 }, 100, 10), null);
-  feito.length = 0; fazerAtalho('@excluir', { ...p, faixa: () => ({ l1: 1, c1: 1, l2: 2, c2: 2 }) }); assert.deepEqual(feito, ['aviso']);
+  feito.length = 0; fazerAtalho('@excluir', { ...p, faixa: () => ({ l1: 1, c1: 1, l2: 2, c2: 2 }) }); assert.deepEqual(feito, ['t:planilha.excluirCelulas'], 'células soltas: a janela do Excel (deslocar células)'); /* v0.6.198 a v0.6.200 (aprovado pelo Elias em 14/12, R51) */
 });
 const ser = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5);
 test('Preenchimento: letras, texto terminado em letra, romanos, multiplicando e dias úteis', () => {

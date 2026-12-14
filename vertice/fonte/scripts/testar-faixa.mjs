@@ -186,7 +186,7 @@ await caso('Nada se perdeu do Inserir antigo: Nova aba, Inserir linha e Inserir 
   certo(falta.length === 0, 'faltou na aba: ' + falta.join(', '));
   await aba('Página Inicial'); await q.click('[data-menu-faixa=inserir]'); await q.waitForSelector(listaAberta);
   const it = await q.evaluate((s) => [...document.querySelectorAll(s + ' [role=menuitem]')].map((b) => b.dataset.cmd).join(','), listaAberta);
-  certo(it === 'planilha.inserirLinha,planilha.inserirColuna,planilha.novaAba', it); await q.keyboard.press('Escape'); await espera(150);
+  certo(it === 'planilha.inserirCelulas,planilha.inserirLinha,planilha.inserirColuna,planilha.novaAba', it); /* v0.6.198 a v0.6.200 (aprovado pelo Elias em 14/12, R51) */ await q.keyboard.press('Escape'); await espera(150);
 });
 await caso('Fórmulas: grupos na ordem do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) e, no fim, Do Vértice', async () => {
   await aba('Fórmulas'); const g = await grupos();

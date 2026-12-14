@@ -598,7 +598,7 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-lp-svg, .pl-lp-svg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .pl-lp-cab, .pl-lp-rod { position: absolute; left: 0; right: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .pl-lp-cab { top: 0; } .pl-lp-rod { bottom: 0; }
-.pl-lp-cab span, .pl-lp-rod span { opacity: 0; font-size: 11px; color: #6b6b6b; border: 1px dashed #b5b5b5; border-radius: var(--r-chip, 6px); padding: 2px 10px; transition: opacity .12s; }
+.pl-lp-cab span, .pl-lp-rod span { opacity: 0; font-size: 11px; color: #6b6b6b; border: 1px dashed #b5b5b5; border-radius: var(--r-chip, 6px); padding: 2px 10px; transition: opacity var(--duration-quick); }
 .pl-lp-cab:hover span, .pl-lp-rod:hover span { opacity: 1; }
 .pl-lp-num { position: absolute; right: 0; bottom: -16px; font-size: 11px; color: #6b6b6b; }
 .pl-layout-vazio { margin: 40px auto; color: #555; }

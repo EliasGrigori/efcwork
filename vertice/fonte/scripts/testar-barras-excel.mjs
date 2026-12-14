@@ -55,7 +55,7 @@ await caso('abas: setas antes das abas e o mais depois da última', async () => 
   const seta = await p.locator('[data-abas-seta=dir]').boundingBox(), aba = await p.locator('.pl-aba').last().boundingBox(), mais = await p.locator('.pl-aba-nova').boundingBox();
   certo(seta.x < aba.x && mais.x > aba.x + aba.width - 2, `seta ${seta.x}, aba ${aba.x}, mais ${mais.x}`);
 });
-await caso('modos de exibição: Normal, Layout da Página (abre a prévia) e Quebra de Página (fora da impressão fica cinza)', async () => {
+await caso('modos de exibição: Normal, Layout da Página (as folhas na tela) e Quebra de Página (fora da impressão fica cinza)', async () => {
   igual(await p.locator('.foot [data-vista]').count(), 3);
   igual(await p.locator('[data-vista=normal]').getAttribute('aria-pressed'), 'true');
   await p.locator('[data-vista=quebra]').click(); await espera(500);
@@ -64,8 +64,8 @@ await caso('modos de exibição: Normal, Layout da Página (abre a prévia) e Qu
   certo(px[0] < 225 && Math.abs(px[0] - px[2]) < 12, 'fora da área: cinza ' + px);
   await p.locator('[data-vista=normal]').click(); await espera(300);
   await p.locator('[data-vista=pagina]').click(); await espera(500);
-  certo(await p.locator('.janela').count() > 0, 'abriu a prévia da impressão');
-  await p.keyboard.press('Escape'); await espera(300);
+  certo(await p.locator('[data-layout-pagina] [data-lp-folha]').count() > 0, 'as folhas na tela'); /* v0.6.198 a v0.6.200 (aprovado pelo Elias em 14/12, R51) */
+  await p.locator('[data-vista=normal]').click(); await espera(300);
 });
 await caso('zoom: controle deslizante, mais e menos na barra de status', async () => {
   const pct = () => p.locator('.foot .pl-zpct').innerText();
