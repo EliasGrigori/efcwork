@@ -57,7 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -1643,6 +1643,20 @@ export function Planilha({ arquivo, cx }) {
     const antes = contarRefErros();
     if (mudar(O.estrutura(c, abaId, 'c', i, -n), n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`)) avisarRefs(antes);
   };
+  /* v0.6.198 (R51): Inserir e Excluir células; com linhas ou colunas inteiras escolhidas faz direto, como no Excel */
+  const abrirDeslocar = (tipo) => {
+    const f = normalFaixa(faixa), ins = tipo === 'inserir';
+    if (f.c1 === 0 && f.c2 === MAX_COL - 1) return ins ? inserirLinhas() : excluirLinhas();
+    if (f.l1 === 0 && f.l2 === MAX_LIN - 1) return ins ? inserirColunas() : excluirColunas();
+    cx.perguntar({ Componente: JanelaDeslocar, props: { tipo, aoEscolher: (como) => {
+      if (como === 'linha') return ins ? inserirLinhas() : excluirLinhas();
+      if (como === 'coluna') return ins ? inserirColunas() : excluirColunas();
+      const antes = contarRefErros(), r = deslocarCelulas(c, abaId, f, como);
+      if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; }
+      const n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
+      if (mudar(r.mud, `${ins ? 'Inserir' : 'Excluir'} ${n === 1 ? 'célula' : n + ' células'} em ${textoFaixa(f)}`) && !ins) avisarRefs(antes);
+    } } });
+  };
   const contarRefErros = () => { let n = 0; for (const id of c.ordem) for (const k of Object.keys(c.abas[id].cel)) { const x = c.abas[id].cel[k]; if (x.f && x.f.includes('#REF!')) n++; } return n; };
   const avisarRefs = (antes) => setTimeout(() => {
     const depois = contarRefErros();
@@ -2202,6 +2216,7 @@ export function Planilha({ arquivo, cx }) {
       if (base === 'formatar.fonte' && v.startsWith('f:')) return ed(() => formatarSel((e) => ({ ...e, fonte: v.slice(2) || undefined }), 'Fonte'));
       if (base === 'formatar.fonte' && v.startsWith('t:')) return ed(() => { const t = Number(v.slice(2)); if (t >= 6 && t <= 96) formatarSel((e) => ({ ...e, tam: t === 11 ? undefined : t }), 'Tamanho da letra'); });
       /* v0.6.194 (R51): Orientação e Estilos de Célula, como no Excel 365 */
+      if (base === 'editar.colar' && ['formulas', 'transpor', 'formatos', 'vinculo', 'valores'].includes(v)) return ed(() => colarPorBotao(v)); /* v0.6.198 (R51): a setinha do Colar */
       /* v0.6.195 (R51): Inserir › Símbolo, como no Excel: entra na célula, no lugar do cursor */
       if (base === 'inserir.simbolo' && v) return ed(() => { const e = editRef.current; if (e) setEdit({ ...e, texto: e.texto.slice(0, e.cursor) + v + e.texto.slice(e.cursor), cursor: e.cursor + v.length }); else { const x = aba.cel[chave(sel.ativa.l, sel.ativa.c)]; const t = textoParaEditar(x, estiloDe(c, x)); comecarEdicao({ modo: 'editar', texto: t + v }); } });
       if (base === 'formatar.orientacao') return ed(() => { /* v0.6.197 (R51): o texto girado aumenta a altura da linha, como no Excel (só aumenta; a mesma ação no Desfazer) */
@@ -2364,6 +2379,13 @@ export function Planilha({ arquivo, cx }) {
       case 'revisao.comentarios': setJanela({ tipo: 'comentarios' }); return true;
       /* v0.6.197 (R51): Revisão e Exibir do Excel 365 */
       case 'revisao.estatisticas': setJanela({ tipo: 'estatisticas' }); return true;
+      /* v0.6.198 (R51): Inserir e Excluir células e Colar Especial com as janelas do Excel */
+      case 'planilha.inserirCelulas': case 'planilha.excluirCelulas': return ed(() => abrirDeslocar(id === 'planilha.inserirCelulas' ? 'inserir' : 'excluir'));
+      case 'editar.colarEspecial': {
+        if (!clipInterno) { cx.avisar('Copie as células antes (Ctrl+C): o Colar Especial usa o que foi copiado aqui.', { ic: 'info' }); return true; }
+        if (clipInterno.recortar) { cx.avisar('Depois de Recortar só dá para Colar (como no Excel). Use Copiar para o Colar Especial.', { ic: 'info' }); return true; }
+        return ed(() => cx.perguntar({ Componente: JanelaColarEspecial, props: { aoVinculo: () => colarDados({ modo: 'vinculo' }), aoColar: (op) => { const destino = normalFaixa(faixa); const r = colarEspecial(c, abaId, destino, clipInterno, op, motor); if (!r.lote.vazio && aplicarLote(r.lote, 'Colar Especial') !== false) setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); } } }));
+      }
       case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length) { cx.avisar('Esta planilha não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const alvo = id.endsWith('Proximo') ? lista.find(depois) || lista[0] : [...lista].reverse().find(antes) || lista[lista.length - 1]; selecionar(alvo.p.l, alvo.p.c); setBalao({ l: alvo.p.l, c: alvo.p.c, fixo: true }); return true; }
       case 'revisao.excluirComentario': { const { l, c: col } = sel.ativa; if (!(aba.com && aba.com[chave(l, col)])) { cx.avisar('A célula escolhida não tem comentário.', { ic: 'info' }); return true; } return ed(() => { excluirComentario(l, col); setBalao(null); }); }
       case 'exibir.vistaNormal': setVista('normal'); return true;
@@ -2873,13 +2895,16 @@ export function Planilha({ arquivo, cx }) {
           { nome: 'Formatação', ic: 'pincel', fazer: colarEm('formatos') },
           { nome: 'Transpor', ic: 'n:transpor', fazer: colarEm('transpor') },
           { nome: 'Colar Vínculo', ic: 'link', fazer: colarEm('vinculo') },
+          '-', { nome: 'Colar Especial…', ic: 'colar', fazer: () => trata('editar.colarEspecial') }, /* v0.6.198 (R51) */
         ] },
         '-',
         !ro && { nome: 'Inserir', ic: 'inserir', sub: [
+          !colunasInteiras && !linhasInteiras && { nome: 'Células…', ic: 'inserir', fazer: () => trata('planilha.inserirCelulas') }, /* v0.6.198 (R51): deslocar células */
           !colunasInteiras && { nome: linhasSel().n > 1 ? `Linhas Inteiras (${linhasSel().n}) acima` : 'Linha Inteira acima', ic: 'inserir', fazer: inserirLinhas },
           !linhasInteiras && { nome: colsSel().n > 1 ? `Colunas Inteiras (${colsSel().n}) à esquerda` : 'Coluna Inteira à esquerda', ic: 'inserir', fazer: inserirColunas },
         ] },
         !ro && { nome: 'Excluir', ic: 'lixeira', sub: [
+          !colunasInteiras && !linhasInteiras && { nome: 'Células…', ic: 'lixeira', perigo: true, fazer: () => trata('planilha.excluirCelulas') }, /* v0.6.198 (R51) */
           !colunasInteiras && { nome: linhasSel().n > 1 ? `Linhas Inteiras (${linhasSel().n})` : `Linha Inteira (${faixa.l1 + 1})`, ic: 'lixeira', perigo: true, fazer: excluirLinhas },
           !linhasInteiras && { nome: colsSel().n > 1 ? `Colunas Inteiras (${colsSel().n})` : `Coluna Inteira (${letraCol(faixa.c1)})`, ic: 'lixeira', perigo: true, fazer: excluirColunas },
         ] },

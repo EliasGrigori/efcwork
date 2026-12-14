@@ -35,6 +35,9 @@
 /* a setinha embaixo do botão grande (Colar do Documento) com 28 px de altura, como os outros da faixa */
 .ribbon .rb-duplo.grande .rb-so-seta { height: 28px; min-height: 28px; }
 .ribbon .rb-duplo.grande > .rbb { flex: 1 1 auto; }
+/* v0.6.198: o botão grande com a setinha embaixo (Colar da Planilha e do Documento) cabe na faixa de 110 px */
+.ribbon .rb-duplo.grande { gap: 0; }
+.ribbon .rb-duplo.grande > .rbb { padding-bottom: 2px; }
 
 /* v0.6.190 (F197): a lista da célula (Validação de dados) no celular: itens com 44 px e a setinha mais fácil de acertar com o dedo */
 .app.cel .pl-lista { max-height: 300px; }

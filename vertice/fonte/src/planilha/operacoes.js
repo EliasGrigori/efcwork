@@ -261,7 +261,7 @@ function regrasDaFaixa(aba, f) {
 }
 const mesmaRegra = (a, b) => { const x = { ...a }, y = { ...b }; for (const o of [x, y]) { delete o.fx; delete o.id; delete o.rel; } return JSON.stringify(x) === JSON.stringify(y); };
 /** Põe as regras copiadas no destino (lote.outras). blocos: [{ l, c }] cantos onde cada cópia foi colada. */
-function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) {
+export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v0.6.198: também 'validacao' e 'comentarios' (Colar Especial) */
   const R = clip.regras;
   if (!R) return;
   const aba = c.abas[abaId];
@@ -291,7 +291,7 @@ function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) {
     return out;
   };
   /* validação: substitui a do destino (como no Excel) */
-  if (modo === 'tudo') {
+  if (modo === 'tudo' || modo === 'validacao') {
     const fica = atual('val').map((r) => { const fx = tirarDeFaixas(r.fx, area); return fx ? { ...r, fx } : null; }).filter(Boolean);
     const nova = [...fica];
     for (const r of novasDe(R.val)) { const igual = nova.find((x) => mesmaRegra(x, r)); if (igual) igual.fx = textoFaixas([...faixasDe(igual.fx), ...faixasDe(r.fx)]); else nova.push({ ...r, id: novoIdRegra() }); }
@@ -303,7 +303,7 @@ function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) {
     for (const r of novasDe(R.cf)) { const igual = nova.find((x) => mesmaRegra(x, r)); if (igual) igual.fx = textoFaixas([...faixasDe(igual.fx), ...faixasDe(r.fx)]); else nova.push({ ...r, id: novoIdRegra() }); }
     lote.outras[k('cf')] = nova;
   }
-  if (modo === 'tudo' && R.com.length) {
+  if ((modo === 'tudo' || modo === 'comentarios') && R.com.length) {
     const m = { ...((k('com') in lote.outras ? lote.outras[k('com')] : aba.com) || {}) };
     for (const b of blocos) for (const x of R.com) m[chave(b.l + x.l, b.c + x.c)] = x.v;
     lote.outras[k('com')] = m;

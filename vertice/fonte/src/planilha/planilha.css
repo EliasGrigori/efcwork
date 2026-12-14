@@ -580,3 +580,9 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-est-l dt { color: var(--text-muted, inherit); }
 .pl-est-l dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .pl-jestat .pl-est { grid-template-columns: 1fr; } }
+/* v0.6.198 (R51): Colar Especial e Inserir/Excluir células, como no Excel */
+.pl-jcolarEsp .pl-ce { display: grid; gap: 10px; min-width: min(520px, 88vw); }
+.pl-ce-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 4px; }
+.pl-ce-marcas { display: flex; gap: 18px; flex-wrap: wrap; }
+.pl-jdeslocar .rg-cartao { display: grid; gap: 2px; min-width: 260px; }
+@media (max-width: 600px) { .pl-ce-grade { grid-template-columns: 1fr; } }

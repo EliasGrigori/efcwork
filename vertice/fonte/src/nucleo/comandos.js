@@ -535,7 +535,7 @@ export const COMANDOS = [
   C('formatar.baixoRelevo', 'Baixo-relevo', 'n:efeitoBaixo', { sin: ['entalhado', 'imprint', 'engrave'], chega: V6154, mods: ['docx'] }),
   C('formatar.bordaCaractere', 'Borda do Caractere', 'n:bordaCaractere', { sin: ['caixa em volta da letra', 'borda na palavra'], chega: V6154, mods: ['docx'] }),
   C('formatar.sombreamentoCaractere', 'Sombreamento do Caractere', 'n:sombreamentoCar', { sin: ['fundo cinza na palavra', 'sombrear texto'], chega: V6154, mods: ['docx'] }),
-  C('editar.colarEspecial', 'Colar Especial', 'colar', { sin: ['Ctrl+Alt+V', 'colar como', 'colar html', 'colar imagem'], chega: V6154, mods: ['docx'], acao: 'planilha.editar' }),
+  C('editar.colarEspecial', 'Colar Especial', 'colar', { sin: ['Ctrl+Alt+V', 'colar como', 'colar html', 'colar imagem'], chega: porModulo('v0.6.198', V6154, null), mods: ['docx', 'planilha'], acao: 'planilha.editar' }),
   C('editar.colarMesclar', 'Mesclar Formatação', 'colar', { sin: ['colar com a letra daqui', 'colar mesclando'], chega: V6154, mods: ['docx'], acao: 'planilha.editar' }),
   C('editar.painelTransferencia', 'Área de Transferência', 'n:areaTransf', { sin: ['itens copiados', 'histórico de copiar', 'painel de copiados'], chega: V6154, mods: ['docx'] }),
   C('formatar.copiarFormato', 'Copiar Formatação', 'pincel', { sin: ['Ctrl+Shift+C'], chega: V6154, mods: ['docx'] }),

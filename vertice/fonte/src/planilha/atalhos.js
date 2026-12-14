@@ -91,7 +91,7 @@ export function fazerAtalho(id, p) {
     case 'zoomMenos': p.zoom(-0.1); return true;
     case 'inserir': case 'excluir': {
       const eixo = eixoInteiro(p.faixa(), p.maxLin, p.maxCol);
-      if (!eixo) { p.avisar(`Para ${acao} com o atalho, escolha linhas inteiras (Shift+Espaço) ou colunas inteiras (Ctrl+Espaço).`, { ic: 'info' }); return true; }
+      if (!eixo) return p.trata(`planilha.${acao}Celulas`); /* v0.6.198 (R51): sem linha ou coluna inteira, abre a janela do Excel (deslocar células) */
       return p.trata(`planilha.${acao}${eixo === 'linha' ? 'Linha' : 'Coluna'}`);
     }
     default: return false;

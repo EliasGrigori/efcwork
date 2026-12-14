@@ -41,7 +41,7 @@ const PRINCIPAL = {
 const FAIXAS = {
   planilha: [ABA_ARQUIVO,
     /* v0.6.21 (R25): Página Inicial nos lugares do Excel — mesma ordem de grupos, mesma posição dos botões dentro de cada grupo */
-    { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
+    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: [['gm', 'colarPl'], ...GRUPO_TRANSFERENCIA.itens.slice(1)] }, /* v0.6.198 (R51): Colar com a setinha do Excel */
       { nome: 'Fonte', itens: [['pilha', [
         [['cx', 'fonte'], ['cx', 'tamanho'], 'formatar.aumentarFonte', 'formatar.diminuirFonte'],
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.bordas', '|', 'formatar.preenchimento', 'formatar.corFonte']]]] },

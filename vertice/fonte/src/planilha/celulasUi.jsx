@@ -1,0 +1,67 @@
+/* Vértice Docs v0.6.198 (etapa 0.8.10, R51): as janelas do Excel 365 para Inserir e Excluir células
+   (deslocar para a direita, para baixo, para a esquerda ou para cima; linha inteira; coluna inteira) e o Colar Especial.
+   As regras estão em deslocarCelulas.js e colarEspecial.js. Estilo Camadas. */
+import { useState } from 'react';
+import { Janela } from '../ui/comum.jsx';
+import { OPCOES_COLAR, OPERACOES } from './colarEspecial.js';
+
+const OPC_DESLOCAR = {
+  inserir: [['direita', 'Deslocar células para a direita'], ['baixo', 'Deslocar células para baixo'], ['linha', 'Linha inteira'], ['coluna', 'Coluna inteira']],
+  excluir: [['esquerda', 'Deslocar células para a esquerda'], ['cima', 'Deslocar células para cima'], ['linha', 'Linha inteira'], ['coluna', 'Coluna inteira']],
+};
+
+export function JanelaDeslocar({ tipo, inicial, aoEscolher, aoFechar }) {
+  const [v, setV] = useState(inicial || (tipo === 'inserir' ? 'baixo' : 'cima'));
+  const ok = () => { aoFechar(); aoEscolher(v); };
+  return (
+    <Janela titulo={tipo === 'inserir' ? 'Inserir' : 'Excluir'} icone={tipo === 'inserir' ? 'inserir' : 'lixeira'} subtitulo={tipo === 'inserir' ? 'Inserir células' : 'Excluir células'}
+      aoFechar={aoFechar} classe="rg-jan pl-jdeslocar" rodape={(
+        <>
+          <span style={{ flex: 1 }} />
+          <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
+          <button type="button" className="btn sm primary" data-foco data-deslocar-ok onClick={ok}>OK</button>
+        </>
+      )}>
+      <div className="janela-c rg-corpo">
+        <section className="rg-cartao" role="radiogroup" aria-label={tipo === 'inserir' ? 'Inserir' : 'Excluir'}>
+          {OPC_DESLOCAR[tipo].map(([k, nome]) => (
+            <label key={k} className="dd-col"><input type="radio" name="pl-deslocar" data-deslocar={k} checked={v === k} onChange={() => setV(k)} onDoubleClick={ok} /><span>{nome}</span></label>
+          ))}
+        </section>
+      </div>
+    </Janela>
+  );
+}
+
+export function JanelaColarEspecial({ aoColar, aoVinculo, aoFechar }) {
+  const [op, setOp] = useState({ colar: 'tudo', operacao: 'nenhuma', ignorarBranco: false, transpor: false });
+  const muda = (k, v) => setOp((o) => ({ ...o, [k]: v }));
+  const soCelulas = op.colar === 'larguras' || op.colar === 'comentarios' || op.colar === 'validacao' || op.colar === 'formatos';
+  return (
+    <Janela titulo="Colar Especial" icone="colar" subtitulo="Escolha o que colar e se faz conta com o que já está aqui" aoFechar={aoFechar} classe="rg-jan pl-jcolarEsp" rodape={(
+      <>
+        <button type="button" className="btn sm" data-colar-vinculo onClick={() => { aoFechar(); aoVinculo(); }}>Colar Vínculo</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
+        <button type="button" className="btn sm primary" data-foco data-colar-ok onClick={() => { aoFechar(); aoColar(op); }}>OK</button>
+      </>
+    )}>
+      <div className="janela-c rg-corpo pl-ce">
+        <section className="rg-cartao" role="radiogroup" aria-label="Colar"><span className="rg-cab">Colar</span>
+          <div className="pl-ce-grade">
+            {OPCOES_COLAR.map(([k, nome]) => <label key={k} className="dd-col"><input type="radio" name="pl-ce-colar" data-ce-colar={k} checked={op.colar === k} onChange={() => muda('colar', k)} /><span>{nome}</span></label>)}
+          </div>
+        </section>
+        <section className="rg-cartao" role="radiogroup" aria-label="Operação"><span className="rg-cab">Operação</span>
+          <div className="pl-ce-grade">
+            {OPERACOES.map(([k, nome]) => <label key={k} className="dd-col"><input type="radio" name="pl-ce-op" data-ce-op={k} disabled={soCelulas} checked={op.operacao === k} onChange={() => muda('operacao', k)} /><span>{nome}</span></label>)}
+          </div>
+        </section>
+        <section className="rg-cartao pl-ce-marcas">
+          <label className="dd-col"><input type="checkbox" data-ce-branco checked={op.ignorarBranco} onChange={(ev) => muda('ignorarBranco', ev.target.checked)} /><span>Ignorar em branco</span></label>
+          <label className="dd-col"><input type="checkbox" data-ce-transpor checked={op.transpor} disabled={op.colar === 'larguras'} onChange={(ev) => muda('transpor', ev.target.checked)} /><span>Transpor</span></label>
+        </section>
+      </div>
+    </Janela>
+  );
+}
