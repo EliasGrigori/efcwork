@@ -102,7 +102,9 @@ await caso('Estilos de Célula: Bom pinta o fundo de verde-claro do Excel', asyn
   await p.locator('.ribbon [data-menu-faixa=estilosCelula]').click(); await espera(250);
   await p.locator('[data-cmd="formatar.estiloCelula|bom"]').click(); await espera(300);
   await ir('A12');
-  const c = await px(X(4) + 60, Y(7) + 5);
+  /* v0.6.197 (aprovado pelo Elias em 13/12): a linha 5 cresce com o texto girado do caso de cima; a E8 desce junto, então procura o topo dela descendo a coluna */
+  const verde = (c) => Math.abs(c[0] - 198) < 6 && Math.abs(c[1] - 239) < 6 && Math.abs(c[2] - 206) < 6;
+  let c = await px(X(4) + 60, Y(7) + 5); for (let d = 0; d <= 240 && !verde(c); d += 4) c = await px(X(4) + 60, Y(7) + 5 + d);
   certo(Math.abs(c[0] - 198) < 6 && Math.abs(c[1] - 239) < 6 && Math.abs(c[2] - 206) < 6, 'fundo ' + c);
 });
 await caso('Formatar Células (Ctrl+1) com as abas Número, Alinhamento e Fonte; o Alinhamento grava', async () => {

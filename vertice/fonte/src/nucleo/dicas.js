@@ -340,7 +340,7 @@ export const DESCRICAO = {
   'formula.rastrearPrecedentes': 'Setas azuis das células que a fórmula usa até ela.',
   'formula.rastrearDependentes': 'Setas azuis desta célula até as fórmulas que a usam.',
   'formula.removerSetas': 'Tira as setas de Rastrear Precedentes e Dependentes.',
-  'formula.mostrarFormulas': 'Mostra a fórmula no lugar do resultado em todas as células da aba (Ctrl+\').',
+  'formula.mostrarFormulas': 'Mostra a fórmula no lugar do resultado em todas as células da aba (Ctrl+` com o acento grave).',
   'formula.avaliar': 'Mostra a fórmula com o valor de cada célula no lugar do endereço e o resultado.',
   'formula.calcularAgora': 'Calcula a planilha de novo (F9).',
   'formatar.diminuirRecuo': 'Aproxima o texto da borda da célula (tira um nível de recuo).',

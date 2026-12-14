@@ -85,7 +85,7 @@ const FAIXAS = {
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
       { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
-      { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['g', 'dados.duplicados', 'Remover Duplicatas'], ['gm', 'validacaoPl']] }, /* v0.6.196 (R51): Validação de Dados com Circular e Limpar na setinha, como no Excel */
+      { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['col', [['r', 'dados.duplicados', 'Remover Duplicatas'], ['menu', 'validacaoPl']]]] }, /* v0.6.196 (R51): como no Excel, Remover Duplicatas e Validação de Dados pequenos; Circular e Limpar na setinha */
       { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] }, /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
       { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística Descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },

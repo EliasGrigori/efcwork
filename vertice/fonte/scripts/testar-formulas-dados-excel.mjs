@@ -1,6 +1,6 @@
 /* Vértice Docs — v0.6.196 (etapa 0.8.9, R51): Fórmulas e Dados com os grupos e nomes do Excel 365.
    Fórmulas: Biblioteca de Funções, Nomes Definidos, Auditoria de Fórmulas (Rastrear Precedentes e Dependentes com setas
-   na grade, Remover Setas, Mostrar Fórmulas com Ctrl+', Avaliar Fórmula) e Cálculo (Calcular Agora, F9).
+   na grade, Remover Setas, Mostrar Fórmulas com Ctrl+` (acento grave), Avaliar Fórmula) e Cálculo (Calcular Agora, F9).
    Dados: Classificar e Filtrar, Ferramentas de Dados (Validação de Dados com a lista), Estrutura de Tópicos.
    Uso: node scripts/testar-formulas-dados-excel.mjs <endereço>. Dados inventados. Na v0.6.194 falha. */
 import { chromium } from 'playwright';
@@ -43,10 +43,10 @@ await caso('Rastrear Dependentes: da C3 sai seta para a fórmula que a usa', asy
   certo(await azuis() > antes + 15, 'sem seta');
   await p.locator('.ribbon [data-cmd="formula.removerSetas"]').click(); await espera(300);
 });
-await caso("Mostrar Fórmulas liga pelo botão e desliga com Ctrl+'", async () => {
+await caso('Mostrar Fórmulas liga pelo botão e desliga com Ctrl+` (acento grave)', async () => {
   const b = p.locator('.ribbon [data-cmd="formula.mostrarFormulas"]');
   await b.click(); await espera(300); igual(await b.getAttribute('aria-pressed'), 'true');
-  await p.locator('.pl-cv').click({ position: { x: 300, y: 200 } }); await espera(250); await p.keyboard.press("Control+'"); await espera(300);
+  await p.locator('.pl-cv').click({ position: { x: 300, y: 200 } }); await espera(250); await p.keyboard.press('Control+Backquote'); await espera(300);
   igual(await b.getAttribute('aria-pressed'), 'false');
 });
 await caso('Avaliar Fórmula mostra a conta com os valores no lugar dos endereços e o resultado', async () => {

@@ -1419,7 +1419,7 @@ export function Planilha({ arquivo, cx }) {
     if (k === 'End' && ctrl) { ev.preventDefault(); selecionar(Math.max(0, usado.lMax), Math.max(0, usado.cMax)); return; }
     if (k === 'F2') { ev.preventDefault(); comecarEdicao({ modo: 'editar' }); return; }
     if (k === 'F9') { ev.preventDefault(); trata('formula.calcularAgora'); return; } /* v0.6.196 (R51) */
-    if ((ev.ctrlKey || ev.metaKey) && (ev.code === 'Backquote' || k === "'" || k === '`')) { ev.preventDefault(); trata('formula.mostrarFormulas'); return; } /* Ctrl+' como no Excel em português */
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && k === '`') { ev.preventDefault(); trata('formula.mostrarFormulas'); return; } /* Ctrl+` (acento grave), como no Excel; Ctrl+' continua copiando a fórmula de cima */
     if (k === 'Delete') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else apagar(); return; }
     if (k === 'Backspace') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else comecarEdicao({ texto: '', modo: 'entrar' }); return; }
     if (k === 'Escape') { if (probAberto) { setProbAberto(false); return; } setCopia(null); setPincel(null); return; }

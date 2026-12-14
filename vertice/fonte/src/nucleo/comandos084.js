@@ -37,7 +37,7 @@ export const COMANDOS_084 = [
   C('formula.rastrearPrecedentes', 'Rastrear Precedentes', 'n:rastrearPrec', { chega: 'v0.6.196', mods: ['planilha'], sin: ['de onde vem a conta', 'setas das células usadas', 'precedentes'] }),
   C('formula.rastrearDependentes', 'Rastrear Dependentes', 'n:rastrearDep', { chega: 'v0.6.196', mods: ['planilha'], sin: ['quem usa a célula', 'setas para as fórmulas', 'dependentes'] }),
   C('formula.removerSetas', 'Remover Setas', 'n:removerSetas', { chega: 'v0.6.196', mods: ['planilha'], sin: ['tirar setas', 'apagar setas'] }),
-  C('formula.mostrarFormulas', 'Mostrar Fórmulas', 'n:mostrarFormulas', { chega: 'v0.6.196', mods: ['planilha'], atalho: "Ctrl+'", sin: ['ver as fórmulas', 'fórmulas nas células', 'exibir fórmulas'] }),
+  C('formula.mostrarFormulas', 'Mostrar Fórmulas', 'n:mostrarFormulas', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'Ctrl+`', sin: ['ver as fórmulas', 'fórmulas nas células', 'exibir fórmulas'] }),
   C('formula.avaliar', 'Avaliar Fórmula', 'explicar', { chega: 'v0.6.196', mods: ['planilha'], sin: ['passo a passo da conta', 'valores da fórmula', 'avaliar'] }),
   /* v0.6.197 (0.8.9c, R51): Revisão e Exibir do Excel 365 */
   C('revisao.estatisticas', 'Estatísticas da Pasta de Trabalho', 'n:estatPasta', { chega: 'v0.6.197', mods: ['planilha'], sin: ['estatísticas', 'quantas células', 'quantas fórmulas', 'resumo da pasta', 'contar planilhas'] }),

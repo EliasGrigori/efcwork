@@ -147,7 +147,7 @@ for (const [r, v] of [['A1', 'Item'], ['B1', 'Valor'], ['A2', 'a'], ['B2', '10']
 
 await caso('Inserir: grupos na ordem do Excel (Tabelas, Ilustrações, Gráficos, Filtros, Links, Comentários, Texto) e, no fim, Do Vértice', async () => {
   await aba('Inserir'); const g = await grupos();
-  certo(g === 'Tabelas|Ilustrações|Gráficos|Filtros|Links|Comentários|Texto|Do Vértice', g); /* v0.6.63: Filtros (v0.6.42) depois de Gráficos, como no Excel */
+  certo(g === 'Tabelas|Ilustrações|Gráficos|Filtros|Links|Comentários|Texto|Símbolos|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.63: Filtros (v0.6.42) depois de Gráficos, como no Excel */
   const ordem = []; for (const c of ['dados.dinamica', 'inserir.tabela', 'inserir.imagem', 'inserir.formas', 'inserir.grafico', 'inserir.segmentacao', 'inserir.link', 'editar.comentar', 'inserir.assinatura', 'inserir.painel']) ordem.push((await topo(q, `.ribbon [data-cmd="${c}"]`)).x);
   certo(ordem.every((x, i) => !i || x > ordem[i - 1]), 'da esquerda para a direita: ' + ordem.join(','));
 });
@@ -190,7 +190,7 @@ await caso('Nada se perdeu do Inserir antigo: Nova aba, Inserir linha e Inserir 
 });
 await caso('Fórmulas: grupos na ordem do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) e, no fim, Do Vértice', async () => {
   await aba('Fórmulas'); const g = await grupos();
-  certo(g === 'Biblioteca de funções|Nomes definidos|Auditoria de fórmulas|Do Vértice', g);
+  certo(g === 'Biblioteca de Funções|Nomes Definidos|Auditoria de Fórmulas|Cálculo|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
   const falta = await q.evaluate(() => ['formula.inserir', 'formula.autosoma', 'formula.nome', 'formula.nomes', 'planilha.cabecalho', 'formula.explicar', 'formula.origem', 'formula.fluxo', 'formula.problemas', 'formula.montar'].filter((c) => !document.querySelector(`.ribbon [data-cmd="${c}"]`)));
   certo(falta.length === 0, 'faltou na aba: ' + falta.join(', '));
 });
@@ -199,8 +199,8 @@ await caso('Biblioteca de funções: Inserir função grande; AutoSoma, Lógica,
   const t = {}; for (const k of ['autosoma', 'fnLogica', 'fnTexto', 'fnData', 'fnBusca', 'fnMat', 'fnEst', 'fnMais']) t[k] = await topo(q, `[data-menu-faixa=${k}]`);
   const soma = await topo(q, '.ribbon [data-cmd="formula.autosoma"]'), fx = await topo(q, '.ribbon [data-cmd="formula.inserir"]');
   certo(fx.x < soma.x && fx.h > 50, 'Inserir função é o botão grande da esquerda ' + JSON.stringify(fx));
-  certo(Math.abs(soma.y - t.fnData.y) <= 2 && Math.abs(t.fnData.y - t.fnEst.y) <= 2 && Math.abs(t.fnLogica.y - t.fnBusca.y) <= 2 && Math.abs(t.fnBusca.y - t.fnMais.y) <= 2 && Math.abs(t.fnTexto.y - t.fnMat.y) <= 2, 'linhas ' + JSON.stringify(t));
-  certo(soma.y < t.fnLogica.y && t.fnLogica.y < t.fnTexto.y && soma.x < t.fnData.x && t.fnData.x < t.fnEst.x, 'ordem ' + JSON.stringify(t));
+  certo(Math.abs(soma.y - t.fnLogica.y) <= 2 && Math.abs(t.fnLogica.y - t.fnBusca.y) <= 2 && Math.abs(t.fnEst.y - t.fnTexto.y) <= 2 && Math.abs(t.fnTexto.y - t.fnMat.y) <= 2 && Math.abs(t.fnData.y - t.fnMais.y) <= 2, 'linhas ' + JSON.stringify(t)); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
+  certo(soma.y < t.fnEst.y && t.fnLogica.y < t.fnTexto.y && t.fnTexto.y < t.fnData.y && soma.x < t.fnLogica.x && t.fnLogica.x < t.fnBusca.x, 'ordem ' + JSON.stringify(t));
 });
 await caso('AutoSoma: o botão soma os números de cima; a seta abre Soma, Média, Contar números, Máximo, Mínimo e Mais funções…', async () => {
   await aba('Fórmulas'); await celula(q, 'B5'); await q.click('.ribbon [data-cmd="formula.autosoma"]'); await espera(250);
@@ -232,9 +232,9 @@ await caso('Matemática tem título em cada parte (Somar e contar, Números); "P
 await caso('Nomes definidos e Auditoria: Gerenciador de nomes grande com Definir nome ao lado; três botões em coluna e Explicar conta grande à direita', async () => {
   await aba('Fórmulas');
   const n = { ger: await topo(q, '.ribbon [data-cmd="formula.nomes"]'), def: await topo(q, '.ribbon [data-cmd="formula.nome"]'), ori: await topo(q, '.ribbon [data-cmd="formula.origem"]'), flu: await topo(q, '.ribbon [data-cmd="formula.fluxo"]'), ver: await topo(q, '.ribbon [data-cmd="formula.problemas"]'), exp: await topo(q, '.ribbon [data-cmd="formula.explicar"]') };
-  certo(n.ger.h > 50 && n.ger.x < n.def.x && n.exp.h > 50 && n.ori.x < n.exp.x && Math.abs(n.ori.x - n.flu.x) <= 2 && n.ori.y < n.flu.y && n.flu.y < n.ver.y, JSON.stringify(n));
+  certo(n.ger.h > 50 && n.ger.x < n.def.x && n.def.x < n.ver.x && n.ver.x < n.ori.x && Math.abs(n.ori.x - n.flu.x) <= 2 && Math.abs(n.flu.x - n.exp.x) <= 2 && n.ori.y < n.flu.y && n.flu.y < n.exp.y, JSON.stringify(n)); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
   const rot = await q.evaluate(() => ['formula.nomes', 'formula.nome', 'formula.problemas'].map((c) => document.querySelector(`.ribbon [data-cmd="${c}"] .rot`).textContent).join('|'));
-  certo(rot === 'Gerenciador de nomes|Definir nome|Verificação de erros', rot);
+  certo(rot === 'Gerenciador de Nomes|Definir Nome|Verificação de Erros', rot);
 });
 await caso('Estilos com os nomes do Excel (D1): Formatação condicional e Formatar como tabela; na aba Inserir o botão continua "Tabela"', async () => {
   await aba('Página Inicial');
@@ -291,7 +291,7 @@ const larga2 = await abrir({ w: 1920, h: 900, reduzido: true });
 await caso('Tela larga (1920): sem aperto; os nomes das gavetas e a seta aparecem', async () => {
   await larga2.page.click('.tabs .tab:has-text("Fórmulas")'); await espera(350);
   const v = await larga2.page.evaluate(() => ({ aperto: document.querySelector('.ribbon').dataset.aperto || '', nomes: [...document.querySelectorAll('.ribbon [data-menu-faixa] .rot')].map((r) => (r.getBoundingClientRect().width > 20 ? r.textContent : '')).join('|') }));
-  certo(!v.aperto && v.nomes === 'Lógica|Texto|Data e hora|Pesquisa|Matemática|Estatística|Mais funções', JSON.stringify(v));
+  certo(!v.aperto && v.nomes === 'Estatística|Lógica|Texto|Data e Hora|Pesquisa|Matemática|Mais Funções', JSON.stringify(v));
 });
 await larga2.ctx.close();
 
@@ -331,7 +331,7 @@ for (const [ref, v] of [['A1', 'Fruta'], ['B1', 'Caixas'], ['A2', 'Mamão'], ['B
 
 await caso('Layout da Página: grupos na ordem do Excel (Configurar página, Dimensionar para ajustar, Opções de planilha) e, no fim, Do Vértice', async () => {
   await aba3('Layout da Página'); const g = await grupos3();
-  certo(g === 'Configurar página|Dimensionar para ajustar|Opções de planilha|Do Vértice', g);
+  certo(g === 'Configurar Página|Dimensionar para Ajustar|Opções de Planilha|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
   const x = []; for (const k of ['margens', 'orientacao', 'papel', 'areaImp', 'quebras']) x.push((await topo(r3, `[data-menu-faixa=${k}]`)).x);
   x.push((await topo(r3, '.ribbon [data-cmd="impressao.titulos"]')).x);
   certo(x.every((v, i) => !i || v > x[i - 1]), 'Margens, Orientação, Tamanho, Área de impressão, Quebras, Imprimir títulos: ' + x.join(','));
@@ -377,11 +377,11 @@ await caso('Área de impressão e Quebras: listas com Definir/Limpar e Inserir/R
   certo(/não pode ser a A1/.test(await r3.locator('body').innerText()), 'avisa');
 });
 await caso('Dados: grupos na ordem do Excel (Classificar e filtrar, Ferramentas de dados, Estrutura de tópicos, Análise); A a Z e Z a A em coluna à esquerda de Classificar', async () => {
-  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e Filtrar|Ferramentas de dados|Estrutura de tópicos|Análise', g); /* v0.6.194 (aprovado): "Classificar e Filtrar" como no Excel 365 */ /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
+  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e Filtrar|Ferramentas de Dados|Estrutura de Tópicos|Análise', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.194 (aprovado): "Classificar e Filtrar" como no Excel 365 */ /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
   const az = await topo(r3, '.ribbon [data-cmd="dados.az"]'), za = await topo(r3, '.ribbon [data-cmd="dados.za"]'), cl = await topo(r3, '.ribbon [data-cmd="dados.classificar"]'), fi = await topo(r3, '.ribbon [data-cmd="dados.filtrar"]'), li = await topo(r3, '.ribbon [data-cmd="dados.limparFiltro"]');
   certo(Math.abs(az.x - za.x) <= 2 && az.y < za.y && az.x < cl.x && cl.x < fi.x && fi.x < li.x, JSON.stringify({ az, za, cl, fi, li }));
   const rot = await r3.evaluate(() => ['dados.filtrar', 'dados.duplicados', 'dados.validacao', 'dados.limparFiltro'].map((c) => document.querySelector(`.ribbon [data-cmd="${c}"] .rot`).textContent).join('|'));
-  certo(rot === 'Filtro|Remover duplicatas|Validação de dados|Limpar', rot);
+  certo(rot === 'Filtro|Remover Duplicatas|Validação de Dados|Limpar', rot);
 });
 await caso('Classificar de A a Z pela coluna da célula: Acerola, Banana, Mamão (o cabeçalho fica); Z a A inverte; Ctrl+Z desfaz', async () => {
   await celula(r3, 'A2'); await aba3('Dados'); await r3.click('.ribbon [data-cmd="dados.az"]'); await espera(400);
@@ -397,13 +397,13 @@ await caso('Limpar sem filtro com critério avisa e não muda nada', async () =>
   certo(/não tem critério/.test(await r3.locator('body').innerText()), 'avisa'); /* o texto do aviso mudou ("Este filtro não tem critério."); o que vale é avisar */
 });
 await caso('Revisão: grupos do Excel (Revisão de texto, Comentários, Proteger, Alterações) com os nomes do Excel', async () => {
-  await aba3('Revisão'); const g = await grupos3(); certo(g === 'Revisão de texto|Comentários|Proteger|Alterações', g);
+  await aba3('Revisão'); const g = await grupos3(); certo(g === 'Revisão de Texto|Comentários|Proteger|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
   const rot = await r3.evaluate(() => ['revisao.ortografia', 'editar.comentar', 'revisao.comentarios', 'revisao.travar', 'arquivo.versoes'].map((c) => document.querySelector(`.ribbon [data-cmd="${c}"] .rot`).textContent).join('|'));
-  certo(rot === 'Ortografia|Novo comentário|Mostrar comentários|Proteger planilha|Versões e revisões', rot);
+  certo(rot === 'Ortografia|Novo Comentário|Mostrar Comentários|Proteger Planilha|Versões e revisões', rot);
 });
 await caso('Exibir: Mostrar, Zoom e Janela na ordem do Excel; o que é só do Vértice depois', async () => {
   await aba3('Exibir'); const g = await grupos3();
-  certo(g === 'Mostrar|Zoom|Janela|Do Vértice', g); /* v0.6.30 (D7): os quatro grupos do Vértice viraram um só */
+  certo(g === 'Modos de Exibição de Pasta de Trabalho|Mostrar|Zoom|Janela|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.30 (D7): os quatro grupos do Vértice viraram um só */
 });
 await caso('D7: Exibir › Do Vértice com quatro listas (barra de cima, menu lateral, layout, aparência) e Tela cheia; a lista marca o que está ligado', async () => {
   await aba3('Exibir');
@@ -432,7 +432,7 @@ await caso('D4: Página Inicial › Edição › Classificar e filtrar abre a li
 });
 await caso('D8: Revisão › Proteger planilha (antes Travar modelo): botão, janela e avisos com o nome do Excel', async () => {
   await aba3('Revisão');
-  certo((await r3.locator('.ribbon [data-cmd="revisao.travar"]').innerText()).includes('Proteger planilha'), 'nome do botão');
+  certo((await r3.locator('.ribbon [data-cmd="revisao.travar"]').innerText()).replace(/\s+/g, ' ').includes('Proteger Planilha'), 'nome do botão'); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */
   await r3.click('.ribbon [data-cmd="revisao.travar"]'); await r3.waitForSelector('.pl-jdados');
   const t = await r3.locator('.pl-jdados').innerText();
   certo(/Proteger planilha/.test(t) && /Proteger a aba/.test(t) && !/Travar/.test(t), 'janela: ' + t.slice(0, 160));
@@ -480,7 +480,7 @@ await caso('Nada se perdeu: tudo que estava nas quatro abas continua na faixa (o
 await caso('Todo botão das quatro abas tem 28 px ou mais e nome para leitor de tela; sem erro no console', async () => {
   for (const n of ['Layout da Página', 'Dados', 'Revisão', 'Exibir']) {
     await aba3(n);
-    const ruins = await r3.evaluate(() => [...document.querySelectorAll('.ribbon > .rb-g button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 28 || !((b.getAttribute('aria-label') || b.textContent || '').trim()); }).map((b) => b.dataset.cmd || b.dataset.menuFaixa));
+    const ruins = await r3.evaluate(() => [...document.querySelectorAll('.ribbon > .rb-g button')].filter((b) => !b.closest('.rb-num-s')).filter((b) => { /* v0.6.197 (aprovado): as setinhas de subir e descer do campo de número ficam pequenas, como no Excel e no Documento */ const r = b.getBoundingClientRect(); return r.height < 28 || !((b.getAttribute('aria-label') || b.textContent || '').trim()); }).map((b) => b.dataset.cmd || b.dataset.menuFaixa));
     certo(ruins.length === 0, n + ': ' + ruins.join(', '));
   }
   certo(p3.erros.length === 0, p3.erros.slice(0, 3).join(' | '));

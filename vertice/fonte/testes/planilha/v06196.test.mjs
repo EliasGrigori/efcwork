@@ -18,7 +18,7 @@ test('Avaliar Fórmula: endereços soltos viram o valor; faixas, funções e tex
 test('Auditoria de Fórmulas e Cálculo: os comandos com os nomes do Excel, atalhos e dicas', () => {
   const nomes = { 'formula.rastrearPrecedentes': 'Rastrear Precedentes', 'formula.rastrearDependentes': 'Rastrear Dependentes', 'formula.removerSetas': 'Remover Setas', 'formula.mostrarFormulas': 'Mostrar Fórmulas', 'formula.avaliar': 'Avaliar Fórmula', 'formula.calcularAgora': 'Calcular Agora', 'formula.inserir': 'Inserir Função', 'formula.nome': 'Definir Nome', 'formula.nomes': 'Gerenciador de Nomes' };
   for (const [id, n] of Object.entries(nomes)) { assert.equal(PorId[id] && PorId[id].nome, n, id); assert.ok(DICAS[id], 'sem dica: ' + id); }
-  assert.equal(PorId['formula.mostrarFormulas'].atalho, "Ctrl+'");
+  assert.equal(PorId['formula.mostrarFormulas'].atalho, 'Ctrl+`', "Ctrl+' já copia a fórmula da célula de cima");
   assert.equal(PorId['formula.calcularAgora'].atalho, 'F9');
 });
 test('Mostrar Fórmulas vai e volta no arquivo do Excel (showFormulas)', async () => {

@@ -32,14 +32,18 @@ await dig('A1', ['Ponto', 'Rede 1', 'Rede 2', 'Poço', 'Caixa', 'Bebedouro', 'To
 await dig('B1', ['Cloro', '0,4', '1,2', '0,8', '2,5', '3', '0,8']);
 await dig('C1', ['pH', '7,1', '7,4', '6,9', '7', '7,2', '7,3']);
 
+const naSetinha = async (id) => { await p.click('[data-menu-faixa=validacaoPl]'); await p.waitForSelector(`.rb-lista [data-cmd="${id}"]`); await p.click(`.rb-lista [data-cmd="${id}"]`); }; /* v0.6.196 (aprovado pelo Elias em 13/12, R51): Circular e Limpar ficam na setinha da Validação de Dados, como no Excel */
 await caso('aba Dados: Circular inválidos e Limpar círculos em Ferramentas de dados; grupo Análise com Estatística descritiva e Amostragem', async () => {
   await dados();
-  for (const id of ['dados.circular', 'dados.limparCirculos', 'dados.estatistica', 'dados.amostra']) certo(await p.locator(`[data-cmd="${id}"]`).first().isVisible(), 'falta ' + id);
+  for (const id of ['dados.estatistica', 'dados.amostra']) certo(await p.locator(`[data-cmd="${id}"]`).first().isVisible(), 'falta ' + id);
+  await p.click('[data-menu-faixa=validacaoPl]'); await p.waitForTimeout(250); /* v0.6.196 (aprovado pelo Elias em 13/12, R51): Circular e Limpar ficam na setinha da Validação de Dados, como no Excel */
+  for (const id of ['dados.circular', 'dados.limparCirculos']) certo(await p.locator(`.rb-lista [data-cmd="${id}"]`).first().isVisible(), 'falta na setinha ' + id);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   certo(await p.getByText('Análise', { exact: true }).first().isVisible(), 'sem o grupo Análise');
 });
 
 await caso('I02: sem validação na aba, Circular avisa e não desenha nada', async () => {
-  await cel('B2'); await dados(); await botao('dados.circular').click(); await p.waitForTimeout(200);
+  await cel('B2'); await dados(); await naSetinha('dados.circular'); await p.waitForTimeout(200);
   certo(/não tem validação/.test(await aviso()), 'aviso: ' + await aviso());
   certo(await vermelhos() === 0, 'desenhou círculo');
 });
@@ -48,7 +52,7 @@ await caso('I02: com a regra "decimal de 0 a 2" em B2:B7, circula as 2 células 
   await cel('B2:B7'); await dados(); await botao('dados.validacao').click(); await p.waitForSelector('[data-validacao]');
   await p.selectOption('[data-val-tipo]', 'decimal'); await p.fill('[data-val-f1]', '0'); await p.fill('[data-val-f2]', '2'); await p.click('[data-val-aplicar]'); await p.waitForTimeout(200);
   await cel('E12'); const antes = await vermelhos();
-  await dados(); await botao('dados.circular').click(); await p.waitForTimeout(250);
+  await dados(); await naSetinha('dados.circular'); await p.waitForTimeout(250);
   certo(/2 células fora da validação/.test(await aviso()), 'aviso: ' + await aviso());
   const depois = await vermelhos();
   certo(antes === 0 && depois > 200, `vermelhos antes ${antes}, depois ${depois}`);
@@ -59,7 +63,7 @@ await caso('I02: corrigir uma célula tira só o círculo dela; Limpar círculos
   await cel('B5'); await p.keyboard.type('1,5'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   await cel('E12'); const um = await vermelhos();
   certo(um > 100 && um < dois * 0.75, `dois ${dois}, um ${um}`);
-  await dados(); await botao('dados.limparCirculos').click(); await p.waitForTimeout(200);
+  await dados(); await naSetinha('dados.limparCirculos'); await p.waitForTimeout(200);
   certo(await vermelhos() === 0, 'ficou círculo');
 });
 
