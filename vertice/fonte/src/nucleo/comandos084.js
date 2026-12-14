@@ -33,5 +33,12 @@ export const COMANDOS_084 = [
   C('impressao.altura', 'Altura', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['caber na altura', 'páginas de altura'] }),
   C('impressao.escalaPct', 'Escala', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['porcentagem da impressão', 'diminuir a impressão', 'zoom da impressão'] }),
   C('exibir.titulos', 'Títulos', 'n:titulosPl', { chega: 'v0.6.195', mods: ['planilha'], sin: ['cabeçalhos', 'letras das colunas', 'números das linhas', 'esconder a b c'] }),
+  /* v0.6.196 (0.8.9b, R51): Fórmulas do Excel 365 (Auditoria de Fórmulas e Cálculo) */
+  C('formula.rastrearPrecedentes', 'Rastrear Precedentes', 'n:rastrearPrec', { chega: 'v0.6.196', mods: ['planilha'], sin: ['de onde vem a conta', 'setas das células usadas', 'precedentes'] }),
+  C('formula.rastrearDependentes', 'Rastrear Dependentes', 'n:rastrearDep', { chega: 'v0.6.196', mods: ['planilha'], sin: ['quem usa a célula', 'setas para as fórmulas', 'dependentes'] }),
+  C('formula.removerSetas', 'Remover Setas', 'n:removerSetas', { chega: 'v0.6.196', mods: ['planilha'], sin: ['tirar setas', 'apagar setas'] }),
+  C('formula.mostrarFormulas', 'Mostrar Fórmulas', 'n:mostrarFormulas', { chega: 'v0.6.196', mods: ['planilha'], atalho: "Ctrl+'", sin: ['ver as fórmulas', 'fórmulas nas células', 'exibir fórmulas'] }),
+  C('formula.avaliar', 'Avaliar Fórmula', 'explicar', { chega: 'v0.6.196', mods: ['planilha'], sin: ['passo a passo da conta', 'valores da fórmula', 'avaliar'] }),
+  C('formula.calcularAgora', 'Calcular Agora', 'atualizar', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'F9', sin: ['recalcular', 'f9', 'calcular tudo'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

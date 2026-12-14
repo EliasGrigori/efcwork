@@ -1,7 +1,7 @@
 /* Vértice Docs v0.6.194 (etapa 0.8.8, R51): a minibarra de formatação que aparece em cima do menu do botão direito,
    como no Excel 365 (Fonte, Tamanho, aumentar e diminuir, moeda, porcentagem, milhar, Pincel; Negrito, Itálico,
    Centralizar, Preenchimento, Cor da Fonte, Bordas, casas decimais). Cada botão chama o mesmo comando da faixa. */
-import { Icone } from '../ui/comum.jsx';
+import { Icone, Janela } from '../ui/comum.jsx';
 import { FONTES, TAMANHOS_LETRA } from './fontes.js';
 
 export function MiniBarra({ trata, estilo = {}, fechar }) {
@@ -72,4 +72,19 @@ export function comEstiloCelula(e0, pr) {
     e.bdc = x.baixo || x.cima;
   }
   return e;
+}
+
+/* v0.6.196 (R51): Avaliar Fórmula (a troca dos endereços pelos valores fica em avaliarFormula.js) */
+export { trocarRefsPorValores } from './avaliarFormula.js';
+export function JanelaAvaliar({ endereco, formula, comValores, resultado, aoFechar }) {
+  return (
+    <Janela titulo="Avaliar Fórmula" icone="explicar" subtitulo={'Célula ' + endereco} aoFechar={aoFechar} classe="rg-jan pl-javaliar"
+      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm primary" data-foco onClick={aoFechar}>Fechar</button></>}>
+      <div className="janela-c rg-corpo" data-avaliar>
+        <section className="rg-cartao"><span className="rg-cab">Fórmula</span><code className="pl-av-f" data-av-formula>={formula}</code></section>
+        <section className="rg-cartao"><span className="rg-cab">Com os valores das células</span><code className="pl-av-f" data-av-valores>={comValores}</code></section>
+        <section className="rg-cartao"><span className="rg-cab">Resultado</span><b className="pl-av-r" data-av-resultado>{resultado}</b></section>
+      </div>
+    </Janela>
+  );
 }

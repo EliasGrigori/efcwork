@@ -505,7 +505,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     if (pane && /frozen/i.test(pane.a.state || '')) {
       const l = Math.round(+(pane.a.ySplit || 0)), c = Math.round(+(pane.a.xSplit || 0));
       if (l > 0 || c > 0) aba.cong = { l, c };
-    } { const vx = lerVista(tag(cab, 'sheetView'), aba.cong); if (vx) aba.vistaXl = vx; const sv = tag(cab, 'sheetView'), sa = (sv && sv.a) || {}; if (/^(0|false)$/.test(sa.showGridLines || '')) aba.semGrade = 1; if (/^(0|false)$/.test(sa.showRowColHeaders || '')) aba.semCab = 1; } /* v0.6.195 (R51): linhas de grade e títulos escondidos vão e voltam do Excel */ /* v0.6.177: onde a aba estava, a célula escolhida e o zoom */
+    } { const vx = lerVista(tag(cab, 'sheetView'), aba.cong); if (vx) aba.vistaXl = vx; const sv = tag(cab, 'sheetView'), sa = (sv && sv.a) || {}; if (/^(0|false)$/.test(sa.showGridLines || '')) aba.semGrade = 1; if (/^(0|false)$/.test(sa.showRowColHeaders || '')) aba.semCab = 1; if (/^(1|true)$/.test(sa.showFormulas || '')) aba.verF = 1; } /* v0.6.195 (R51): linhas de grade e títulos escondidos vão e voltam do Excel */ /* v0.6.177: onde a aba estava, a célula escolhida e o zoom */
     const sfp = tag(cab, 'sheetFormatPr');
     if (sfp && (sfp.a.zeroHeight === '1' || sfp.a.zeroHeight === 'true')) { zeroAltura = true; aba.zeroH = 1; }
     /* v0.6.6: largura padrão das colunas do arquivo (as colunas sem largura própria ficam como no Excel, ex.: 64 px) */

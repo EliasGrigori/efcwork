@@ -382,15 +382,15 @@ export const COMANDOS = [
   C('inserir.modelo', 'Modelo de quadro da qualidade', 'modelo', { sin: ['rnc', 'ishikawa', '5w2h', 'gut', 'pdca', 'modelo pronto', 'mapa mental', 'linha do tempo'], mods: ['postits'], acao: 'quadro.editar' }),
   C('inserir.texto', 'Texto solto', 'texto', { sin: ['caixa de texto', 'título do quadro'], mods: ['postits'], acao: 'quadro.editar' }),
 
-  C('formula.inserir', 'Inserir função', 'funcao', { sin: ['fórmula', 'função', 'calcular', 'fx'], chega: V4, mods: ['planilha'] }),
+  C('formula.inserir', 'Inserir Função', 'funcao', { sin: ['fórmula', 'função', 'calcular', 'fx'], chega: V4, mods: ['planilha'] }),
   C('formula.autosoma', 'AutoSoma', 'soma', { sin: ['somar', 'total', 'soma'], chega: V4, mods: ['planilha'] }),
   C('formula.explicar', 'Explicar esta conta', 'explicar', { sin: ['entender fórmula', 'por que deu erro', 'erro na fórmula', 'avaliar fórmula'], chega: 'v0.4.3', mods: ['planilha'] }),
   C('formula.fluxo', 'Desenhar a conta (fluxograma)', 'fluxoConta', { sin: ['fluxograma da conta', 'de onde vem', 'mapa da fórmula', 'diagrama'], chega: 'v0.4.3', mods: ['planilha'] }),
   C('formula.problemas', 'Verificação da planilha', 'lampada', { sin: ['verificação de erros', 'erros', 'pendências', 'verificar planilha', 'revisar', 'assistente'], chega: 'v0.4.3', mods: ['planilha'] }),
   C('formula.montar', 'Montar a conta por pergunta', 'pergunta', { sin: ['receita', 'como faço', 'contar quantos', 'somar quando', 'quero calcular', 'assistente de fórmula'], chega: 'v0.4.3', mods: ['planilha'], acao: 'planilha.editar' }),
   C('formula.origem', 'De onde vem / quem usa esta célula', 'origem', { sin: ['rastrear precedentes', 'dependentes', 'referências', 'quem usa', 'para onde vai'], chega: V4, mods: ['planilha'] }),
-  C('formula.nome', 'Dar nome à seleção', 'renomear', { sin: ['definir nome', 'nome definido', 'meta', 'gerenciador de nomes', 'apelido da célula'], chega: V4, mods: ['planilha'], acao: 'planilha.editar' }),
-  C('formula.nomes', 'Nomes da planilha', 'lista', { sin: ['gerenciador de nomes', 'renomear nome', 'nomes definidos'], chega: V4, mods: ['planilha'] }),
+  C('formula.nome', 'Definir Nome', 'renomear', { sin: ['definir nome', 'nome definido', 'meta', 'gerenciador de nomes', 'apelido da célula'], chega: V4, mods: ['planilha'], acao: 'planilha.editar' }),
+  C('formula.nomes', 'Gerenciador de Nomes', 'lista', { sin: ['gerenciador de nomes', 'renomear nome', 'nomes definidos'], chega: V4, mods: ['planilha'] }),
 
   C('dados.classificar', 'Classificar', 'classificar', { sin: ['ordenar', 'a-z', 'organizar'], chega: V61, mods: ['planilha'] }),
   C('dados.filtrar', 'Filtrar', 'filtro', { sin: ['filtro', 'mostrar só'], chega: V61, mods: ['planilha'] }),

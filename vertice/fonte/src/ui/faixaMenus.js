@@ -31,6 +31,8 @@ const CORES_CLARAS_TAB = [['F2F2F2', 'Cinza claro'], ['D9D9D9', 'Cinza 15%'], ['
 export const MENUS_FAIXA = {
   inserir: { nome: 'Inserir', ic: 'inserir', dica: 'Inserir|Põe uma linha, uma coluna ou uma aba nova na planilha.', itens: ['planilha.inserirLinha', 'planilha.inserirColuna', '-', 'planilha.novaAba'] },
   /* v0.6.194 (0.8.8c, R51): Orientação, Estilos de Célula e Localizar e Selecionar, como no Excel 365 */
+  validacaoPl: { nome: 'Validação de Dados', ic: 'validacao', dica: 'Validação de Dados|Regra para o que pode entrar na célula; na lista também Circular Dados Inválidos e Limpar Círculos.', /* v0.6.196 (R51) */
+    itens: [{ id: 'dados.validacao', nome: 'Validação de Dados…' }, { id: 'dados.circular', nome: 'Circular Dados Inválidos' }, { id: 'dados.limparCirculos', nome: 'Limpar Círculos de Validação' }] },
   orientacaoPl: { nome: 'Orientação', ic: 'n:orientacaoTexto', valor: 'valor.orientacaoTexto', dica: 'Orientação|Gira o texto: inclinado, para cima, para baixo ou com as letras em pé.',
     itens: [[45, 'Inclinar no Sentido Anti-Horário'], [135, 'Inclinar no Sentido Horário'], [255, 'Texto Vertical'], [90, 'Girar Texto para Cima'], [180, 'Girar Texto para Baixo'], [0, 'Sem Orientação']].map(([k, n]) => ({ id: 'formatar.orientacao|' + k, v: String(k), nome: n })).concat(['-', { id: 'formatar.formatoNumero|alinhamento', nome: 'Formatar Alinhamento da Célula' }]) },
   estilosCelula: { nome: 'Estilos de Célula', ic: 'n:estilosCelula', dica: 'Estilos de Célula|Estilos prontos do Excel: Bom, Ruim, Neutro, Título, Total, Cálculo, Nota e outros.',

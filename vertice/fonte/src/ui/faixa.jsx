@@ -75,21 +75,21 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
-      { nome: 'Biblioteca de funções', itens: [['g', 'formula.inserir'],
-        ['col', [['menu', 'autosoma'], ['menu', 'fnLogica'], ['menu', 'fnTexto']]],
-        ['col', [['menu', 'fnData'], ['menu', 'fnBusca'], ['menu', 'fnMat']]],
-        ['col', [['menu', 'fnEst'], ['menu', 'fnMais']]]] },
-      { nome: 'Nomes definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome', 'planilha.cabecalho']]] },
-      { nome: 'Auditoria de fórmulas', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.problemas']], ['g', 'formula.explicar']] },
-      { nome: 'Do Vértice', itens: [['g', 'formula.montar']] }] },
+      { nome: 'Biblioteca de Funções', itens: [['g', 'formula.inserir'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
+        ['col', [['menu', 'fnLogica'], ['menu', 'fnTexto'], ['menu', 'fnData']]],
+        ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
+      { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome']]] },
+      { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']]] },
+      { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora']] },
+      { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
       { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
-      { nome: 'Ferramentas de dados', itens: [['g', 'dados.textoColunas', 'Texto para colunas'], ['g', 'dados.duplicados', 'Remover duplicatas'], ['g', 'dados.validacao', 'Validação de dados'], ['col', [['r', 'dados.circular', 'Circular inválidos'], ['r', 'dados.limparCirculos', 'Limpar círculos']]]] },
+      { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['g', 'dados.duplicados', 'Remover Duplicatas'], ['gm', 'validacaoPl']] }, /* v0.6.196 (R51): Validação de Dados com Circular e Limpar na setinha, como no Excel */
       /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
-      { nome: 'Estrutura de tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar detalhe'], ['r', 'dados.limparEstrutura', 'Limpar estrutura']]]] },
+      { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] },
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
-      { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },
+      { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística Descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [
       { nome: 'Revisão de texto', itens: [['g', 'revisao.ortografia', 'Ortografia']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática) */
       { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo comentário'], ['g', 'revisao.comentarios', 'Mostrar comentários']] },
@@ -226,7 +226,7 @@ export const ROTULO_CURTO = {
   'exibir.menuCompleto': 'Completo', 'exibir.menuIcones': 'Só ícones', 'exibir.menuOculto': 'Esconder',
   'exibir.layoutA': 'Faixa Excel', 'exibir.layoutB': 'Barra e painel', 'exibir.painel': 'Painel lateral',
   'arquivo.lixeira': 'Lixeira', 'arquivo.versoes': 'Versões', 'arquivo.cancelar': 'Cancelar',
-  'formula.origem': 'De onde vem / quem usa', 'formula.explicar': 'Explicar conta', 'formula.fluxo': 'Desenhar a conta', 'formula.problemas': 'Verificação de erros', 'formula.montar': 'Montar a conta', 'inserir.botao': 'Botão de aba',
+  'formula.origem': 'De onde vem / quem usa', 'formula.explicar': 'Explicar conta', 'formula.fluxo': 'Desenhar a conta', 'formula.problemas': 'Verificação de Erros', 'formula.montar': 'Montar a conta', 'inserir.botao': 'Botão de aba',
   'inserir.formas': 'Formas', 'inserir.status': 'Coluna de status', 'inserir.foto': 'Foto na célula', 'inserir.assinatura': 'Linha de assinatura', 'inserir.imagem': 'Imagens',
   'inserir.proximo': 'Próximo passo', 'inserir.irmao': 'Irmão', 'dados.dinamica': 'Tabela dinâmica', 'dados.duplicados': 'Duplicados',
   'dados.validacao': 'Validação', 'dados.textoColunas': 'Texto para colunas', 'dados.agrupar': 'Agrupar', 'dados.desagrupar': 'Desagrupar', 'dados.subtotal': 'Subtotal', 'inserir.segmentacao': 'Segmentação de dados', 'dados.mostrarDetalhe': 'Mostrar detalhe', 'dados.ocultarDetalhe': 'Ocultar detalhe', 'dados.limparEstrutura': 'Limpar estrutura', 'dados.circular': 'Circular inválidos', 'dados.limparCirculos': 'Limpar círculos', 'dados.estatistica': 'Estatística', 'dados.amostra': 'Amostragem', 'formatar.condicional': 'Formatação Condicional', 'editar.localizar': 'Localizar',
@@ -243,9 +243,9 @@ export const ROTULO_CURTO = {
   'editar.duplicar': 'Duplicar', 'inserir.texto': 'Texto solto',
   'editar.historico': 'Linha do tempo', 'planilha.inserirLinha': 'Inserir linha', 'planilha.inserirColuna': 'Inserir coluna',
   'planilha.excluirLinha': 'Excluir linha', 'planilha.excluirColuna': 'Excluir coluna', 'planilha.limparConteudo': 'Limpar conteúdo',
-  'formatar.limpar': 'Limpar formatos', 'planilha.novaAba': 'Nova aba', 'formula.nome': 'Definir nome', 'formula.nomes': 'Gerenciador de nomes',
+  'formatar.limpar': 'Limpar formatos', 'planilha.novaAba': 'Nova aba', 'formula.nome': 'Definir Nome', 'formula.nomes': 'Gerenciador de Nomes',
   'planilha.cabecalho': 'Linha de títulos', 'exibir.folhaClara': 'Folha clara', 'planilha.ocultarLinha': 'Ocultar linhas',
-  'planilha.ocultarColuna': 'Ocultar colunas', 'planilha.reexibir': 'Reexibir linhas', 'planilha.reexibirColuna': 'Reexibir colunas', 'formula.inserir': 'Inserir função', 'formula.autosoma': 'AutoSoma',
+  'planilha.ocultarColuna': 'Ocultar colunas', 'planilha.reexibir': 'Reexibir linhas', 'planilha.reexibirColuna': 'Reexibir colunas', 'formula.inserir': 'Inserir Função', 'formula.autosoma': 'AutoSoma',
 };
 
 /** Botão de comando. tipo: g grande · s pequeno · i só ícone · t ícone e texto.

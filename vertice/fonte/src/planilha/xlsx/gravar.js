@@ -316,7 +316,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     if (aba.cor || ip.sheetPr || outlinePr) cab += `<sheetPr>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;
     cab += `<dimension ref="A1${lMax || cMax ? ':' + letraCol(cMax) + (lMax + 1) : ''}"/>`;
     const cg = aba.cong, vx = vistaParaGravar(aba.vistaXl, cg); /* v0.6.177: a vista que veio do Excel (canto, célula escolhida e zoom) volta */
-    let vista = `<sheetView${aba.semGrade && !aba.grafico ? ' showGridLines="0"' : ''}${aba.semCab ? ' showRowColHeaders="0"' : ''} workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}${vx.zoom}${vx.tl && !(cg && (cg.l > 0 || cg.c > 0)) ? ` topLeftCell="${vx.tl}"` : ''}>`;
+    let vista = `<sheetView${aba.semGrade && !aba.grafico ? ' showGridLines="0"' : ''}${aba.semCab ? ' showRowColHeaders="0"' : ''}${aba.verF ? ' showFormulas="1"' : ''} workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}${vx.zoom}${vx.tl && !(cg && (cg.l > 0 || cg.c > 0)) ? ` topLeftCell="${vx.tl}"` : ''}>`;
     if (cg && (cg.l > 0 || cg.c > 0)) {
       const painel = cg.l > 0 && cg.c > 0 ? 'bottomRight' : cg.l > 0 ? 'bottomLeft' : 'topRight', canto = vx.tl || `${letraCol(cg.c || 0)}${(cg.l || 0) + 1}`;
       vista += `<pane${cg.c > 0 ? ` xSplit="${cg.c}"` : ''}${cg.l > 0 ? ` ySplit="${cg.l}"` : ''} topLeftCell="${canto}" activePane="${painel}" state="frozen"/>`;

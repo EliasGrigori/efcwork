@@ -6,11 +6,11 @@ import { FUNCOES, CATEGORIAS } from './nomesFuncoes.js';
 export const GAVETAS = [
   { chave: 'fnLogica', nome: 'Lógica', ic: 'n:fnLogica', cats: ['log'], dica: 'Lógica|Funções que escolhem entre resultados: SE, E, OU, SEERRO.' },
   { chave: 'fnTexto', nome: 'Texto', ic: 'n:fnTexto', cats: ['texto'], dica: 'Texto|Funções que juntam, cortam e arrumam textos.' },
-  { chave: 'fnData', nome: 'Data e hora', ic: 'n:fnData', cats: ['data'], dica: 'Data e hora|Funções de datas, prazos e dias úteis.' },
-  { chave: 'fnBusca', nome: 'Pesquisa e referência', curto: 'Pesquisa', ic: 'n:fnBusca', cats: ['busca'], dica: 'Pesquisa e referência|Funções que procuram um valor em outra parte da planilha: PROCV, PROCX, ÍNDICE.' },
-  { chave: 'fnMat', nome: 'Matemática', ic: 'n:fnMat', cats: ['soma', 'num'], dica: 'Matemática|Somar, contar, arredondar e outras contas com números.' },
+  { chave: 'fnData', nome: 'Data e Hora', ic: 'n:fnData', cats: ['data'], dica: 'Data e hora|Funções de datas, prazos e dias úteis.' },
+  { chave: 'fnBusca', nome: 'Pesquisa e Referência', curto: 'Pesquisa', ic: 'n:fnBusca', cats: ['busca'], dica: 'Pesquisa e referência|Funções que procuram um valor em outra parte da planilha: PROCV, PROCX, ÍNDICE.' },
+  { chave: 'fnMat', nome: 'Matemática e Trigonometria', curto: 'Matemática', ic: 'n:fnMat', cats: ['soma', 'num'], dica: 'Matemática|Somar, contar, arredondar e outras contas com números.' },
   { chave: 'fnEst', nome: 'Estatística', ic: 'n:fnEst', cats: ['est'], dica: 'Estatística|Média, mediana, desvio padrão, maior, menor e posição.' },
-  { chave: 'fnMais', nome: 'Mais funções', ic: 'n:fnMais', cats: ['mat', 'info'], dica: 'Mais funções|Funções que devolvem várias células de uma vez e funções de teste.' },
+  { chave: 'fnMais', nome: 'Mais Funções', ic: 'n:fnMais', cats: ['mat', 'info'], dica: 'Mais funções|Funções que devolvem várias células de uma vez e funções de teste.' },
 ];
 const POR_CHAVE = Object.fromEntries(GAVETAS.map((g) => [g.chave, g]));
 const ordem = (a, b) => a.pt.localeCompare(b.pt, 'pt-BR');

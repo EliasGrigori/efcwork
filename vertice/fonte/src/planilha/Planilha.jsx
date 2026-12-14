@@ -57,7 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula } from './menusExcel.jsx'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, trocarRefsPorValores } from './menusExcel.jsx'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -186,6 +186,7 @@ export function Planilha({ arquivo, cx }) {
   const editRef = useRef(null);
   const setEdit = (e) => { editRef.current = typeof e === 'function' ? e(editRef.current) : e; setEditEstado(editRef.current); };
   const [menu, setMenu] = useState(null);
+  const [setas, setSetas] = useState([]); /* v0.6.196 (R51): setas de Rastrear Precedentes e Dependentes */
   const [vista, setVista] = useState('normal'); /* v0.6.193 (R51): Normal ou Visualização da Quebra de Página */
   const [janela, setJanela] = useState(null);
   const [circulos, setCirculos] = useState(null); /* v0.6.25 (I02): { abaId, cels } dos dados inválidos circulados; corrigiu, o círculo some */
@@ -1414,6 +1415,8 @@ export function Planilha({ arquivo, cx }) {
     if (k === 'Home') { ev.preventDefault(); if (ctrl) selecionar(cl, cc0); else selecionar(sel.ativa.l, cc0); return; }
     if (k === 'End' && ctrl) { ev.preventDefault(); selecionar(Math.max(0, usado.lMax), Math.max(0, usado.cMax)); return; }
     if (k === 'F2') { ev.preventDefault(); comecarEdicao({ modo: 'editar' }); return; }
+    if (k === 'F9') { ev.preventDefault(); trata('formula.calcularAgora'); return; } /* v0.6.196 (R51) */
+    if ((ev.ctrlKey || ev.metaKey) && (ev.code === 'Backquote' || k === "'" || k === '`')) { ev.preventDefault(); trata('formula.mostrarFormulas'); return; } /* Ctrl+' como no Excel em português */
     if (k === 'Delete') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else apagar(); return; }
     if (k === 'Backspace') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else comecarEdicao({ texto: '', modo: 'entrar' }); return; }
     if (k === 'Escape') { if (probAberto) { setProbAberto(false); return; } setCopia(null); setPincel(null); return; }
@@ -2310,6 +2313,13 @@ export function Planilha({ arquivo, cx }) {
       case 'formula.inserir': return ed(() => setJanela({ tipo: 'funcoes' }));
       case 'formula.autosoma': return ed(() => autoSoma('SOMA'));
       case 'formula.origem': setJanela({ tipo: 'origem' }); return true;
+      /* v0.6.196 (R51): Auditoria de Fórmulas e Cálculo, como no Excel 365 */
+      case 'formula.rastrearPrecedentes': { const { l, c: col } = sel.ativa; const ds = motor.precedentes(abaId, l, col); if (!ds.length) { cx.avisar('Esta célula não tem fórmula que use outras células.', { ic: 'info' }); return true; } const fora = ds.filter((d) => d.abaId !== abaId).length; setSetas((a) => [...a, ...ds.filter((d) => d.abaId === abaId).map((d) => ({ tipo: 'prec', de: { abaId, l1: d.l1, c1: d.c1, l2: Math.min(d.l2, d.l1 + 2000), c2: Math.min(d.c2, d.c1 + 200) }, para: { abaId, l, c: col } }))]); if (fora) cx.avisar(`${fora} ${fora === 1 ? 'parte vem' : 'partes vêm'} de outra aba (veja em De onde vem / quem usa).`, { ic: 'info' }); return true; }
+      case 'formula.rastrearDependentes': { const { l, c: col } = sel.ativa; const ds = motor.dependentes(abaId, l, col); if (!ds.length) { cx.avisar('Nenhuma fórmula usa esta célula.', { ic: 'info' }); return true; } setSetas((a) => [...a, ...ds.filter((d) => d.abaId === abaId).map((d) => ({ tipo: 'dep', de: { abaId, l1: l, c1: col, l2: l, c2: col }, para: { abaId, l: d.l, c: d.c } }))]); return true; }
+      case 'formula.removerSetas': setSetas([]); return true;
+      case 'formula.mostrarFormulas': mudar({ [`conteudo.abas.${abaId}.verF`]: aba.verF ? undefined : 1 }, aba.verF ? 'Mostrar os valores' : 'Mostrar Fórmulas'); return true;
+      case 'formula.avaliar': if (!motor.formula(abaId, sel.ativa.l, sel.ativa.c)) { cx.avisar('Escolha uma célula com fórmula para avaliar.', { ic: 'info' }); return true; } setJanela({ tipo: 'avaliar' }); return true;
+      case 'formula.calcularAgora': motor.recalcularTudo(); setDensidade((n) => n + 1); cx.avisar('Planilha calculada de novo.', { ic: 'atualizar' }); return true;
       case 'formula.explicar': setJanela({ tipo: 'explicar' }); return true;
       case 'formula.fluxo': setJanela({ tipo: 'fluxo' }); return true;
       case 'formula.problemas': setProbAberto((x) => !x); return true;
@@ -2401,6 +2411,7 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.congelar': return !!(cong && (cong.l || cong.c));
       case 'editar.pincel': return !!pincel;
       case 'formula.problemas': return probAberto;
+      case 'formula.mostrarFormulas': return !!aba.verF;
       default: return estadoFaixaExtra(id, { get imp() { return normalizarImp(aba.imp); }, cong }); /* parte 3: margens, orientação, papel, ajuste, congelar, opções de planilha */
     }
   };
@@ -2563,6 +2574,7 @@ export function Planilha({ arquivo, cx }) {
   }, [typeof window !== 'undefined' ? window.devicePixelRatio : 1]); // eslint-disable-line react-hooks/exhaustive-deps
   /* ---------- desenho ---------- */
   const familia = useMemo(() => familiaDa(c), [c.fonteBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setasDaAba = useMemo(() => setas.filter((s) => s.para.abaId === abaId && s.de.abaId === abaId), [setas, abaId]);
   const quebrasVista = useMemo(() => (vista === 'quebra' && !cel ? quebrasDaAba(c, motor, abaId) : null), [vista, cel, c, motor.rev, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
   const desenhado = useRef(null), pintar = useRef(() => {}), quadro = useRef(0);
   useEffect(() => { if (circulos) { const f = AN.circulosQueFicam(motor, c, circulos.abaId, circulos.cels); if (f.length !== circulos.cels.length) setCirculos(f.length ? { ...circulos, cels: f } : null); } }, [c, motor.rev]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2582,11 +2594,12 @@ export function Planilha({ arquivo, cx }) {
       circulos: circulos && circulos.abaId === abaId ? circulos.cels : null, copia: copia && !edit ? copia : null, spill, celular: cel, editando: !!edit && (cel || !!aba.fil), somenteLeitura, /* a grade só muda ao editar no celular ou com filtro (as setas somem) */
       destino: arrasto && arrasto.tipo === 'alca' ? arrasto.destino : null,
       quebras: quebrasVista,
+      setas: setasDaAba,
     };
     /* v0.6.12 (D-16): cada letra digitada redesenhava a grade inteira duas vezes, e um Enter, três. Agora só redesenha quando
        muda algo que a grade mostra, e uma vez só por quadro da tela (várias mudanças seguidas viram um desenho). */
     const marca = [cv, cvCongRef.current, cv.width, cv.height, densidade, motor.rev, spill && `${spill.l1},${spill.c1},${spill.l2},${spill.c2}`,
-      dpr, c, abaId, G, cores, familia, comum.grade, mesc, comum.sel, refsDaFormula, comum.copia, cel, comum.editando, somenteLeitura, comum.destino, comum.circulos, quebrasVista];
+      dpr, c, abaId, G, cores, familia, comum.grade, mesc, comum.sel, refsDaFormula, comum.copia, cel, comum.editando, somenteLeitura, comum.destino, comum.circulos, quebrasVista, setasDaAba];
     const antes = desenhado.current;
     if (antes && antes.every((v, i) => v === marca[i])) return;
     desenhado.current = marca;
@@ -3563,6 +3576,12 @@ export function Planilha({ arquivo, cx }) {
           return { abaId: d.abaId, l: d.l, c: d.c, rotulo: (d.abaId !== abaId ? nomeAba(d.abaId) + '!' : '') + chave(d.l, d.c), detalhe: fm ? '=' + paraMostrar(fm.f) : '' };
         });
         return <JanelaOrigem titulo={'De onde vem / quem usa · ' + chave(sel.ativa.l, sel.ativa.c)} nomeCel={chave(sel.ativa.l, sel.ativa.c)} de={de} para={para} aoIr={(x) => irPara(x)} aoFluxo={() => setJanela({ tipo: 'fluxo' })} aoFechar={() => setJanela(null)} />;
+      })()}
+      {janela && janela.tipo === 'avaliar' && (() => { /* v0.6.196 (R51): Avaliar Fórmula */
+        const { l, c: col } = sel.ativa; const cel0 = aba.cel[chave(l, col)] || {};
+        let f = ''; try { f = paraMostrar(cel0.f || ''); } catch { f = String(cel0.f || ''); }
+        const valorDe = (ref) => { const e = lerEndereco(ref); if (!e) return null; const id = e.aba ? c.ordem.find((x) => c.abas[x].nome.toLowerCase() === e.aba.toLowerCase()) : abaId; if (!id) return null; const t = textoCelula(motor, c, id, e.l1, e.c1); const v = t.v; return v == null || v === '' ? '0' : typeof v === 'string' ? '"' + v + '"' : t.t; };
+        return <JanelaAvaliar endereco={letraCol(col) + (l + 1)} formula={f} comValores={trocarRefsPorValores(f, valorDe)} resultado={textoCelula(motor, c, abaId, l, col).t} aoFechar={() => setJanela(null)} />;
       })()}
       {janela && janela.tipo === 'explicar' && (() => {
         const k = chave(sel.ativa.l, sel.ativa.c);

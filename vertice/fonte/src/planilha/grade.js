@@ -2,6 +2,7 @@
    mesmo com muitas linhas) e "onde caiu o toque". */
 import { letraCol, MAX_LIN, MAX_COL, chave, lerChave } from './ref.js';
 import { formatar } from './formato.js';
+import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
@@ -204,6 +205,7 @@ export function desenhar(p) {
     if (p.quebras) desenharQuebras(p);
     if (p.circulos && p.circulos.length) desenharCirculos(p, q);
     desenharSelecao(p, q);
+    if (p.setas && p.setas.length) desenharSetas(p);
     ctx.restore();
   }
 
@@ -214,6 +216,26 @@ export function desenhar(p) {
   if (G.cc) { ctx.fillStyle = cores.congelado; ctx.fillRect(Math.round((hw + G.fx - um) / um) * um, 0, um, H); }
 
   desenharCabecalhos(p, mesc);
+  ctx.restore();
+}
+
+/* v0.6.196 (R51): Rastrear Precedentes e Dependentes, como no Excel: seta azul de onde vem para onde vai
+   (bolinha na origem, ponta na célula); faixa de origem com um contorno azul */
+function desenharSetas(p) {
+  const { ctx, G } = p;
+  ctx.save();
+  ctx.strokeStyle = '#2f6fd1'; ctx.fillStyle = '#2f6fd1'; ctx.lineWidth = Math.max(1.5, 1.6 * G.z);
+  const meio = (l, c) => ({ x: (G.xDe(c) + G.xFim(c)) / 2, y: (G.yDe(l) + G.yFim(l)) / 2 });
+  for (const s of p.setas) {
+    const f = s.de;
+    const faixa = f.l1 !== f.l2 || f.c1 !== f.c2;
+    const a = faixa ? { x: G.xDe(f.c1) + 6 * G.z, y: G.yDe(f.l1) + 6 * G.z } : meio(f.l1, f.c1), b = meio(s.para.l, s.para.c);
+    if (faixa) ctx.strokeRect(G.xDe(f.c1) + 1, G.yDe(f.l1) + 1, G.xFim(f.c2) - G.xDe(f.c1) - 2, G.yFim(f.l2) - G.yDe(f.l1) - 2);
+    ctx.beginPath(); ctx.arc(a.x, a.y, 3 * G.z, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    const ang = Math.atan2(b.y - a.y, b.x - a.x), t = 9 * G.z;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - t * Math.cos(ang - 0.4), b.y - t * Math.sin(ang - 0.4)); ctx.lineTo(b.x - t * Math.cos(ang + 0.4), b.y - t * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -381,6 +403,8 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       let tx;
       if (!cel && !motor.areaDerramada(abaId, cl, cc)) continue;
       tx = textoCelula(motor, c, abaId, cl, cc);
+      /* v0.6.196 (R51): Mostrar Fórmulas (Ctrl+'), como no Excel: a célula com fórmula mostra a fórmula, à esquerda */
+      if (aba.verF && cel && cel.f != null) { let f; try { f = '=' + paraMostrar(cel.f); } catch { f = '=' + cel.f; } tx = { ...tx, t: f, al: 'e', num: false, cor: null }; }
       if (tx.t === '') continue;
       if (comBarras && typeof tx.v === 'number') { const bar = barraDeDados(motor, c, abaId, cl, cc); if (bar && bar.semValor) continue; }
       if (comIcones && typeof tx.v === 'number') { const ic = iconeCondicional(motor, c, abaId, cl, cc); if (ic && ic.semValor) continue; }
