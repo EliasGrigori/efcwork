@@ -156,7 +156,7 @@ function peDesenhaPartes(cen) {
   const antes = PF.giro || peTemDiv() ? peAntes() : []; /* v0.7.11: as divisas de antes do giro, tracejadas (v0.7.21: e de antes de arrastar) */
   pePartes(cen).forEach(s => {
     L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: s.t ? '#d9b46a' : '#8d8a80', fillOpacity: um ? .3 : .45, interactive: false, smoothFactor: 0.2, _pe: 1 }).addTo(m.grupo);
-    if (!um) { const mid = Geo.destino(cen, (s.r0 + s.r1) / 2, (PF.raio || 20) * (s.r1 - s.r0 < 50 ? .78 : .55)); L.marker(mid, { interactive: false, _pe: 1, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(s.t ? s.t.codigo : 'Em pousio') + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); }
+    if (!um) { const mid = Geo.destino(cen, (s.r0 + s.r1) / 2, (PF.raio || 20) * (s.r1 - s.r0 < 50 ? .78 : .55)); L.marker(mid, { interactive: false, keyboard: false, /* v0.7.39 · ITEM 972: etiqueta não é botão */ _pe: 1, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(s.t ? s.t.codigo : 'Em pousio') + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); }
   });
   antes.forEach(r => L.polyline([cen, Geo.destino(cen, r, PF.raio || 1)], { color: '#fff', weight: 1.5, dashArray: '5 5', interactive: false, _pe: 1 }).addTo(m.grupo));
 }

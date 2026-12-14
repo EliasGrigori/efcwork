@@ -1,10 +1,17 @@
-# Monitoramento · v0.7.35
+# Monitoramento · v0.7.42
 
 Monitoramento de pragas no campo pelo celular, com GPS. App de arquivo único (PWA), com Leaflet 1.9.4 (licença BSD-2, em `LICENSE-leaflet.txt`) e polygon-clipping 0.15.7 (licença MIT, em `LICENSE-polygon-clipping.txt`) embutidos.
 
 - Abre no modo de demonstração, com dados inventados (Fazenda Demonstração).
 - Imagens de satélite: Esri World Imagery (atribuição no mapa).
-- Código-fonte: `fonte/` (desde a v0.7.35). As peças ficam em `fonte/src/` e `fonte/vendor/`, a ordem em `fonte/ordem.txt`. `python3 -I fonte/tools/montar.py ..` monta o `index.html` e o `sw.js` desta pasta. Testes: `node fonte/testes/rodar.mjs`. Auditorias com a trava contra a linha de base: `sh fonte/tools/auditoria/auditar.sh`.
+- Código-fonte: `fonte/` (desde a v0.7.35). As peças ficam em `fonte/src/` e `fonte/vendor/`, a ordem em `fonte/ordem.txt`. `python3 -I fonte/tools/montar.py ..` monta o `index.html` e o `sw.js` desta pasta. Testes: `node fonte/testes/rodar.mjs`. Auditorias com a trava contra a linha de base: `sh fonte/tools/auditoria/auditar.sh`. O kit do método (`fonte/scripts/sabia/`) não vem junto: está no repositório EFC-Claude-Base, que é privado (veja `fonte/scripts/LEIA-ME.txt`).
+- Novidades da v0.7.42: "Buscar praga" e a estrela das favoritas no Ponto (a favorita é de cada pessoa, guardada no celular).
+- Novidades da v0.7.41: sair no meio de um zoom da rodinha do mouse não dá mais erro do mapa.
+- Novidades da v0.7.40: o estádio da área na planilha de Atividades (e em Colunas na Semana) e no KML e GeoJSON do contorno do talhão.
+- Novidades da v0.7.39: as etiquetas das áreas no mapa não são mais "botão" para o teclado e o leitor de tela.
+- Novidades da v0.7.38: "Plantas olhadas" no Resumo; o prazo no ícone de informação da Semana; "Na borda do" na faixa da visita; "Onde a cor muda" na ficha da praga; letra maior no Ponto.
+- Novidades da v0.7.37: o nome do dono saiu do código; a montagem para se achar uma palavra da lista do dono.
+- Novidades da v0.7.36: o estádio é da área, um por visita (pedido no primeiro ponto, com Trocar).
 - Novidades da v0.7.35 (rede de segurança): nada muda na tela. O código-fonte foi separado do arquivo montado e agora fica junto (`fonte/`), com testes próprios, a ida e volta da cópia de segurança e a trava das auditorias.
 - Da v0.7.3 à v0.7.34 (feitas na outra conta): nuvem do Cwork, pontos de coleta, Atividades, pintar o mapa por, roleta da cor, evolução no Resumo, aplicações, chuva e armadilhas da mosca (ver `projeto/docs/MAPEAMENTO-MONITORAMENTO.md`).
 - Novidades da v0.7.2 (gravar na nuvem): dentro do Cwork, visitas, anotações e pontos fixos vão para a nuvem do Cwork e quem tem o Monitoramento vê o de todos; pragas, configuração, pivôs e estruturas só o Líder ou o Administrador mudam; o que estava só no celular sobe uma vez.

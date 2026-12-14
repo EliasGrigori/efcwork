@@ -172,8 +172,12 @@ let HALO_RAS = null;
 /* ---------- baixar contornos ---------- */
 /* o talhão juntado tem vários contornos: cada um vira uma feição */
 function feicoesTalhao(t) {
-  const an = t.geo ? Geo.decodifica(t.geo) : []; const d = capital(t.cultura) + ' · ' + virg(t.hectares || 0, 2) + ' ha no documento';
-  return an.map((A, i) => ({ nome: (t.codigo || 'Talhão') + (an.length > 1 ? ' (parte ' + (i + 1) + ')' : ''), desc: d, aneis: [A], estilo: 'contorno' }));
+  const an = t.geo ? Geo.decodifica(t.geo) : [];
+  /* v0.7.40: o estádio da área da última visita, no texto (KML) e como campo (GeoJSON) */
+  const v = Sev.ultimaVisita(D.visitas, t.id) || (t.codigo ? Sev.ultimaVisita(D.visitas, (D.areas.find(a => a.nome === t.codigo) || {}).id) : null), ek = v ? estVisita(v, null) : null;
+  const d = capital(t.cultura) + ' · ' + virg(t.hectares || 0, 2) + ' ha no documento' + (ek == null ? '' : ' · Estádio da área: ' + ESTADIOS[ek][1] + ' (visita ' + fmtD(v.data) + ')');
+  const props = ek == null ? {} : { estadio: ESTADIOS[ek][1], estadio_visita: v.data };
+  return an.map((A, i) => ({ nome: (t.codigo || 'Talhão') + (an.length > 1 ? ' (parte ' + (i + 1) + ')' : ''), desc: d, props, aneis: [A], estilo: 'contorno' }));
 }
 function feicaoEst(e) {
   const nome = e.id === 'fazenda' ? FAZ_NOME() : e.nome || estTipo(e.cat)[1], desc = e.id === 'fazenda' ? 'Contorno da fazenda' : estTipo(e.cat)[1];

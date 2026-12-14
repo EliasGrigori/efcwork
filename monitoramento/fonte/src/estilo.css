@@ -383,6 +383,8 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 #nada .lin{margin:8px 0 12px}
 .pt-perto{margin-bottom:10px}
 .pr-gh{display:flex;align-items:center;gap:10px}.pr-gh .pr-gn{flex:1;min-width:0;padding-top:0}
+.fav-b{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--abd);border-radius:var(--rs);background:var(--ab1);color:var(--atx3);transition:background-color .15s,border-color .15s,color .15s}.fav-b .ic{width:20px;height:20px}.fav-b.on{color:var(--aa);border-color:var(--aa)}.fav-b.on .ic path{fill:currentColor} /* v0.7.42: a estrela da favorita */
+.pr-busca{margin:4px 0 10px}.pr-busca .inp::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}.pr-nada{margin:8px 0;color:var(--atx2)} /* v0.7.42: busca no Ponto */
 .na-b{flex:none;height:44px;padding:0 12px;border:1px solid var(--abd);border-radius:var(--rs);background:var(--ab1);font:600 14px var(--f);color:var(--atx2);transition:background-color .15s,border-color .15s,color .15s}
 .na-b.on{background:var(--aaS);border-color:var(--aa);color:var(--aaTx)}
 .pr-na{color:var(--atx3);font-size:14px;padding:8px 0 6px}

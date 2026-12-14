@@ -2,7 +2,7 @@ id;modulo;grupo;funcao;situacao;defeito_ou_falta;acao_no_plano;origem
 F001;Mapa;Mapa geral;Satélite com os talhões coloridos pela situação e os pivôs;funciona;;;aberto no app (Fase 0, print 01-mapa)
 F002;Mapa;Mapa geral;Filtro do mapa: Pintar por (Situação, Dias sem visita, Variedade, Estádio), cultura, indicador;funciona;;;aberto no app (print 10-filtro)
 F003;Mapa;Mapa geral;"Cor mostra visitas de até" com a roleta deitada (v0.7.32);funciona;;substitui o "A cor do mapa dura" da linha paralela (477): não trazer;aberto no app (print 10-filtro)
-F004;Mapa;Mapa geral;Barra de botões: medir, halos, ver todos os talhões, onde estou;com defeito;no celular os 4 botões têm 34 px (meta de toque: 44 px);ITEM 972 (v0.7.39);auditoria visual (celular, Mapa e Filtro)
+F004;Mapa;Mapa geral;Barra de botões: medir, halos, ver todos os talhões, onde estou (44 px no celular);funciona;;;v0.7.39: a barra já tinha 44 px · as etiquetas das áreas deixaram de ser botão (ITEM 995)
 F005;Mapa;Mapa geral;Talhões agrupados no mapa afastado e "ver todos" (ITENS 353 e 354);funciona;;;marcas no código · botão visto no app
 F006;Mapa;Mapa geral;Marca de Dano no talhão (triângulo);funciona;;a etiqueta "Dano" da linha paralela (465) fica de fora: lá já tem o triângulo;aberto no app (print 01-mapa)
 F007;Mapa;Mapa geral;Armadilhas da mosca (AR-01...) e pluviômetro no mapa;funciona;;;aberto no app (print 01-mapa)
@@ -47,5 +47,11 @@ F092;Código;Documentos;README da pasta monitoramento e mapeamento;funciona;;;v0
 F093;Código;Trava;Auditorias com a trava contra a v0.7.34 (rapidez lado a lado);funciona;;;v0.7.35 (tools/auditoria/auditar.sh)
 F094;Mapa;Mapa geral;Pintar por Estádio com o estádio da área (dia com 2 visitas: o da última);funciona;;;v0.7.36 (ITEM 986)
 F095;Código;Trava;Varredura sensível antes de montar;funciona;;;v0.7.37 (ITEM 989)
-F096;Mapa;Mapa geral;Os 4 botões do mapa com 44 px no celular;com defeito;34 px;v0.7.39 (ITEM 972 aprovado);Fase 0
-F097;Mais e cadastros;Exportar;Planilha e GeoJSON com o estádio da área;falta;nunca levaram o estádio;plano;revisor da v0.7.36
+F096;Mapa;Mapa geral;Os 4 botões do mapa com 44 px no celular;funciona;;;v0.7.39 (a Fase 0 tinha se enganado: eram as etiquetas)
+F097;Mais e cadastros;Exportar;Planilha e GeoJSON com o estádio da área;funciona;na Semana a coluna vem escondida;;v0.7.40 (ITENS 997 a 999)
+F098;Mapa;Telas com mapa;Sair no meio de um zoom da rodinha sem erro do Leaflet;funciona;;;v0.7.41 (ITEM 1000): era 12 erros em 30 tentativas
+F099;Monitorar;Ponto;Buscar praga no Ponto;funciona;;;v0.7.42 (ITEM 1004)
+F100;Monitorar;Ponto;Favoritas de cada pessoa (estrela) no alto da lista;funciona;só no celular (não vai para a nuvem);;v0.7.42 (ITEM 1005)
+F101;Mais e cadastros;Pragas;Apagar e juntar pragas duplicadas;falta;decisões em aberto;v0.7.43 (ITENS 1006 a 1009);proposta
+F102;Geral;Cwork;Recarregar quando a conta muda no Cwork (uma leitura vazia também recarrega);parcial;achado na v0.7.41;ITEM 1001;achado novo
+F103;Geral;Defeitos;D1 (página recarregando no teste do Grok) e D3 (painel com a largura velha);com defeito;não reproduzidos;ABERTOS;v0.7.41

@@ -28,6 +28,8 @@ versao = m.group(1)
 lista = os.environ.get('PALAVRAS', '')
 if lista and os.path.isfile(lista):
     import tempfile, subprocess
+    varre = os.path.join(raiz, 'scripts/sabia/varredura-sensivel.py')
+    if not os.path.isfile(varre): print('NÃO MONTADO: falta o kit do método em scripts/sabia/ (veja scripts/LEIA-ME.txt); sem ele a lista do dono não é conferida'); sys.exit(1) # v0.7.39 (resposta do dono, 13/12)
     tmp = tempfile.mkdtemp(prefix='mon-varre-'); open(os.path.join(tmp, 'index.html'), 'w', encoding='utf-8').write(html)
     r = subprocess.run([sys.executable, '-I', os.path.join(raiz, 'scripts/sabia/varredura-sensivel.py'), tmp, '--palavras', lista], capture_output=True, text=True)
     shutil.rmtree(tmp, ignore_errors=True)

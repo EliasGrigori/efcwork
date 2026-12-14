@@ -24,7 +24,7 @@ const semGi = r => r.venc < 0 ? 0 : r.venc === 0 ? 1 : 2;
 function semTabela(grupos) {
   const linhas = grupos.reduce((l, g) => l.concat(g[1]), []), pior = {}; linhas.forEach(r => { pior[r.a.id] = semPior(r); });
   if (!linhas.length) return '';
-  return tbHTML({ id: 'semana', titulo: 'Semana', comPragas: true, unidade: 'talhões', unidade1: 'talhão', ocultasPadrao: ['piv', 'quem'], linhas, chave: r => r.a.id,
+  return tbHTML({ id: 'semana', titulo: 'Semana', comPragas: true, unidade: 'talhões', unidade1: 'talhão', ocultasPadrao: ['piv', 'quem', 'est'], /* v0.7.40: o Estádio fica em Colunas (a tabela da Semana já é cheia) */ linhas, chave: r => r.a.id,
     ordemPadrao: (x, y) => semGi(x) - semGi(y) || semPri(x, y),
     cols: [
       { k: 'nome', rot: 'Talhão', fixa: true, v: r => r.a.nome, cls: 'forte' },
@@ -34,6 +34,7 @@ function semTabela(grupos) {
       { k: 'praga', rot: 'Pior praga', v: r => pior[r.a.id] ? pior[r.a.id].p.nome : '', html: r => pior[r.a.id] ? '<span title="' + esc(pior[r.a.id].p.nome) + '">' + esc(pior[r.a.id].p.nome) + '</span>' : '<span class="tb-nada">—</span>' },
       { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.e.visita ? r.e.visita.data : '', html: r => r.e.visita ? fmtD(r.e.visita.data) + '<small>' + haDias(r.e.dias) + '</small>' : '<span class="tb-nada">sem visita</span>' },
       { k: 'quem', rot: 'Quem foi', v: r => (r.e.visita && r.e.visita.executor) || '' },
+      { k: 'est', rot: 'Estádio', v: r => { const k = r.e.visita ? estVisita(r.e.visita, null) : null; return k == null ? '' : ESTADIOS[k][1]; } }, /* v0.7.40: o estádio da área da última visita */
       { k: 'venc', rot: 'Vence', tipo: 'num', v: r => r.venc, txt: r => r.e.visita ? prazoTxt(r.venc) : 'agora', html: r => '<span class="' + (r.venc < 0 ? 'sem-atr' : '') + '">' + (r.e.visita ? prazoTxt(r.venc) : 'agora') + '</span>' }],
     aoClicar: id => { layers.length = 0; S.stack.push({ t: 'area', p: { id } }); mostrar(1); },
     redesenha: () => { const w = $('#sl .tb-w'), sx = w ? w.scrollLeft : 0; const tw = $('#sl .sem-tw'); if (tw) tw.innerHTML = semTabela(semGrupos()); const w2 = $('#sl .tb-w'); if (w2) w2.scrollLeft = sx; } });
