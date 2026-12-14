@@ -52,58 +52,7 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
 /* ---------- menu flutuante (botão direito, abas, status) ---------- */
 /* v0.6.194 (R51): como no Excel: não sai da tela (rola por dentro se for alto), item com submenu (sub: [...], abre ao lado),
    linha de ícones (icones: [...], como as Opções de Colagem) e a minibarra de formatação em cima (topo) */
-export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
-  const ref = useRef(null);
-  usarEsc(aoFechar, !sub, ref);
-  const [pos, setPos] = useState({ x, y, alt: null });
-  const [aberto, setAberto] = useState(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const medir = () => { const r = el.getBoundingClientRect(), alt = Math.min(el.scrollHeight + 2, innerHeight - 12); setPos({ x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(6, Math.min(y, innerHeight - alt - 6)), alt: el.scrollHeight + 2 > innerHeight - 12 ? alt : null }); };
-    medir(); requestAnimationFrame(medir); /* de novo no quadro seguinte: os ícones e a minibarra podem mudar a altura */
-    if (sub) return;
-    const fora = (ev) => { if (!el.contains(ev.target) && !(ev.target.closest && ev.target.closest('.pl-menu-sub, .pl-minibarra'))) aoFechar(); };
-    setTimeout(() => addEventListener('pointerdown', fora), 0);
-    const b = el.querySelector('.pl-menu-l button:not([disabled])');
-    if (b) b.focus();
-    return () => removeEventListener('pointerdown', fora);
-  }, [x, y]); // eslint-disable-line react-hooks/exhaustive-deps
-  const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub }); };
-  return (
-    <>
-      {topo && <div className="pl-minibarra card" style={{ left: pos.x, top: Math.max(6, pos.y - 84) }} onPointerDown={(ev) => ev.stopPropagation()}>{topo}</div>}
-      <div className={'pl-menu card' + (sub ? ' pl-menu-sub' : '')} ref={ref} role="menu" style={{ left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 12px)', overflowY: 'auto' }}
-        onKeyDown={(ev) => {
-          const bs = [...ref.current.querySelectorAll('.pl-menu-l button:not([disabled])')];
-          const i = bs.indexOf(document.activeElement);
-          if (ev.key === 'ArrowDown') { ev.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
-          if (ev.key === 'ArrowUp') { ev.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
-          if (ev.key === 'ArrowRight' && document.activeElement && document.activeElement.dataset.sub) { ev.preventDefault(); document.activeElement.click(); }
-          if (ev.key === 'ArrowLeft' && sub) { ev.preventDefault(); aoFechar(); }
-        }}>
-        <div className="pl-menu-l">
-          {itens.filter(Boolean).map((it, i) => (it === '-'
-            ? <hr key={i} />
-            : it.icones ? (
-              <div key={i} className="pl-menu-icones" role="group" aria-label={it.nome}>
-                <span className="pl-menu-rot">{it.nome}</span>
-                <span className="pl-menu-ics">{it.icones.filter(Boolean).map((b, k) => <button key={k} type="button" role="menuitem" aria-label={b.nome} title={b.nome} disabled={!!b.desligado} data-colar={b.id} onClick={() => { aoFechar(); b.fazer(); }}><Icone n={b.ic} /></button>)}</span>
-              </div>
-            ) : (
-              <button key={i} type="button" role="menuitem" disabled={!!it.desligado} title={it.desligado || it.dica || undefined} className={(it.perigo ? 'perigo' : '') + (aberto && aberto.i === i ? ' aberto' : '')}
-                data-sub={it.sub ? '1' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? !!(aberto && aberto.i === i) : undefined}
-                onMouseEnter={(ev) => { if (it.sub) abrirSub(ev, it, i); else if (aberto) setAberto(null); }}
-                onClick={(ev) => { if (it.sub) { abrirSub(ev, it, i); return; } aoFechar(); it.fazer(); }}>
-                {it.ic ? <Icone n={it.ic} /> : <i />}<span>{it.nome}</span>{it.atalho && <kbd>{it.atalho}</kbd>}{it.sub && <Icone n="chevron" />}
-              </button>
-            )))}
-        </div>
-      </div>
-      {aberto && <MenuFlutuante sub x={aberto.x} y={aberto.y} itens={aberto.itens} aoFechar={() => { setAberto(null); if (!sub) aoFechar(); }} />}
-    </>
-  );
-}
+export { MenuFlutuante } from '../ui/menuFlutuante.jsx'; /* v0.6.201: o menu do botão direito mudou para ui/ (o Documento usa o mesmo) */
 
 /* ---------- barra de status (PL06) ---------- */
 /* v0.6.193 (R51): na ordem e com os nomes do Excel (Média, Contagem, Contagem Numérica, Mínimo, Máximo, Soma) */

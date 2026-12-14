@@ -16,6 +16,7 @@ import { JanelaInserirTabela, JanelaDividirCelulas, JanelaMargensCelula } from '
 import { JanelaClassificar, JanelaConverterTexto, JanelaTextoEmTabela } from './janelaDadosTabela.jsx'; /* v0.6.120 */
 import { JanelaExcluirCelulas, JanelaPropriedadesTabela } from './janelaPropriedades.jsx'; /* v0.6.122 */
 import { JanelaTabelasRapidas } from './janelaTabelasRapidas.jsx'; /* v0.6.124 */
+import { MenuDoc, itensMenuDoc } from './menuDoc.jsx'; /* v0.6.201 (R52): o botão direito do Word */
 /* v0.6.128: Formatar Números de Página; v0.6.130: Marca D'água Personalizada. As duas janelas só carregam quando abrem (o Documento não cresce) */
 const janelasCab = () => import('./janelaCabecalho.jsx');
 const JanelaNumeroPagina = lazy(() => janelasCab().then((m) => ({ default: m.JanelaNumeroPagina })));
@@ -524,6 +525,14 @@ export function Documento({ arquivo, cx }) {
       cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".');
     } catch (e) { cx.avisar('Não deu para comparar: ' + (e && e.message ? e.message : 'arquivo inválido.'), { ic: 'aviso' }); }
   };
+  /* v0.6.201 (R52): o botão direito do Word; Shift + botão direito deixa o menu do navegador (ortografia) */
+  const [menuDoc, setMenuDoc] = useState(null);
+  const menuNoClique = (ev) => {
+    if (ev.defaultPrevented || ev.shiftKey || !ed || cx.cel || !ed.view.dom.contains(ev.target)) return;
+    ev.preventDefault();
+    const x = ev.clientX, y = ev.clientY, alvoEl = ev.target;
+    import('./contextoMenuDoc.js').then((M) => setMenuDoc({ x, y, ...M.prepararMenu(ed.view, x, y, alvoEl), k: Date.now() }));
+  };
   const salvarVersao = (motivo) => { if (!ed) return; ed.descarregar(); cx.aplicar({ 'conteudo.versoes': comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo })) }, 'Salvar versão'); cx.avisar('Versão salva.', { ic: 'check' }); };
   const restaurarVersao = (vv) => { if (!ed) return; ed.descarregar(); const vs = comVersao(c.versoes, novaVersao({ corpo: ed.corpo(), partes: ed.partes() }, { por: (cx.eu && cx.eu().nome) || '', motivo: 'Antes de restaurar a de ' + quandoVersao(vv.em) })); const cc = conteudoDaVersao(vv, { partes: ed.partes() }); cx.aplicar({ 'conteudo.corpo': cc.corpo, 'conteudo.partes': cc.partes, 'conteudo.versoes': vs }, 'Restaurar versão'); cx.avisar('Versão de ' + quandoVersao(vv.em) + ' restaurada. A de antes ficou guardada no histórico.', { ic: 'check' }); };
   const compararVersao = (vv) => fazerComparacao({ modo: 'comparar', original: { tipo: 'versao', id: vv.id }, revisado: { tipo: 'atual' }, rotulo: (cx.eu && cx.eu().nome) || 'Autor' });
@@ -552,7 +561,7 @@ export function Documento({ arquivo, cx }) {
     <>
     <div ref={area} className={'sup sup-docx dc-area' + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '') + (jw.divisao && !ex.vista ? ' com-divisao' : '') + (jw.lado ? ' com-lado' : '') + (jw.voz ? ' com-voz' : '')} style={{ ...(jw.divisao && !ex.vista ? { flex: 'none', height: ((1 - jw.divisao) * 100) + '%' } : {}), ...(jw.lado ? { marginRight: (jw.lado.fracao * 100) + '%' } : {}) }} data-documento data-modo-exibir={ex.modo}>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
-      <div ref={molduraRef} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
+      <div ref={molduraRef} onContextMenu={menuNoClique} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} numerais={cx.numerais || 'arabe'} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
@@ -570,6 +579,8 @@ export function Documento({ arquivo, cx }) {
     {ed && ex.foco && <FocoDoc aoSair={() => mudarEx({ foco: false })} />}
     {ed && ia && <Suspense fallback={null}><CamadaLeitura ed={ed} area={area.current} ia={ia} /></Suspense>} {/* v0.6.170 (0.8.1b) */}
     {janela && janela.tipo === 'removerFundo' && <Suspense fallback={null}><JanelaRemoverFundo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
+    {ed && menuDoc && <MenuDoc key={menuDoc.k} x={menuDoc.x} y={menuDoc.y} exec={(id) => cxRef.current.executar(id)} valor={(k) => (cx.valorDe ? cx.valorDe(k) : ed.ligado ? ed.ligado(k) : undefined)} aoFechar={() => { setMenuDoc(null); ed.view.focus(); }}
+      itens={itensMenuDoc({ tipo: menuDoc.tipo, achados: menuDoc.achados, temSelecao: menuDoc.temSelecao, podeEditar, exec: (id) => cxRef.current.executar(id), comando: (id) => ed.comando(id) })} />} {/* v0.6.201 (R52) */}
     {janela && janela.tipo === 'recuperar' && <Suspense fallback={null}><JanelaRecuperar key={janela.k} aoFechar={fecharJanela} aoAbrir={(nome, conteudo) => { setJanela(null); cx.criarCom('docx', nome, conteudo, '"{nome}" foi criado com a cópia recuperada.'); }} /></Suspense>}
     {ed && jw.voz && <Suspense fallback={null}><BarraVoz ed={ed} aoFechar={() => { mudarJw({ voz: false }); ed.view.focus(); }} aoAviso={(t) => cx.avisar(t, { ic: 'info' })} /></Suspense>} {/* v0.6.161 (0.7.8c) */}
     {ed && !!jw.divisao && !ex.vista && <Suspense fallback={null}><DivisaoDoc ed={ed} fracao={jw.divisao} aoFracao={(f) => mudarJw({ divisao: f })} aoFechar={() => mudarJw({ divisao: 0 })} /></Suspense>}
