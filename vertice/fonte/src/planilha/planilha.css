@@ -586,3 +586,9 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-ce-marcas { display: flex; gap: 18px; flex-wrap: wrap; }
 .pl-jdeslocar .rg-cartao { display: grid; gap: 2px; min-width: 260px; }
 @media (max-width: 600px) { .pl-ce-grade { grid-template-columns: 1fr; } }
+.pl-jzoom .rg-cartao { display: grid; gap: 2px; min-width: 240px; }
+.pl-zoom-pers input[type=text] { width: 64px; margin-left: 6px; }
+/* v0.6.199 (R51): Avaliar Fórmula passo a passo */
+.pl-javaliar .pl-av-passo { display: block; font-size: 14px; padding: 6px 0 2px; }
+.pl-javaliar .pl-av-passo u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--primary, currentColor); }
+.pl-av-dica { color: var(--text-muted, inherit); }

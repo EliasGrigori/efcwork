@@ -752,7 +752,8 @@ function desenharCabecalhos(p, mesc) {
   }
   const destaqueL = (l) => sel && sel.faixas.some((f) => l >= f.l1 && l <= f.l2);
   const destaqueC = (c) => sel && sel.faixas.some((f) => c >= f.c1 && c <= f.c2);
-  const fonteCab = `500 ${(11.5 * Math.max(0.8, z)).toFixed(1)}px ${familia}`, fonteSel = `700 ${(11.5 * Math.max(0.8, z)).toFixed(1)}px ${familia}`;
+  const tamCab = 11.5 * Math.max(z >= 0.5 ? 0.8 : 0.55, z); /* v0.6.199: com zoom pequeno (até 10%) a letra do cabeçalho diminui e some quando não cabe, como no Excel */
+  const fonteCab = `500 ${tamCab.toFixed(1)}px ${familia}`, fonteSel = `700 ${tamCab.toFixed(1)}px ${familia}`;
   /* v0.6.192 (R51): coluna ou linha escolhida inteira fica com o cabeçalho mais forte, como no Excel */
   const colunaInteira = (c) => sel && sel.faixas.some((f) => f.l1 === 0 && f.l2 === MAX_LIN - 1 && c >= f.c1 && c <= f.c2);
   const linhaInteira = (l) => sel && sel.faixas.some((f) => f.c1 === 0 && f.c2 === MAX_COL - 1 && l >= f.l1 && l <= f.l2);
@@ -769,7 +770,7 @@ function desenharCabecalhos(p, mesc) {
     if (destaqueC(c)) { ctx.fillStyle = colunaInteira(c) ? (cores.cabSelForte || cores.cabSel) : cores.cabSel; ctx.fillRect(x, mC, w, hh - mC); ctx.fillStyle = cores.sel; ctx.fillRect(x, hh - 2, w, 2); }
     ctx.fillStyle = destaqueC(c) ? cores.cabSelTexto : cores.cabTexto;
     ctx.font = destaqueC(c) ? fonteSel : fonteCab; /* v0.6.192 (R51): o cabeçalho da seleção em negrito, como no Excel */
-    ctx.fillText(letraCol(c), x + w / 2, mC + (hh - mC) / 2 + 1);
+    if (z >= 0.5 || ctx.measureText(letraCol(c)).width <= w - 2) ctx.fillText(letraCol(c), x + w / 2, mC + (hh - mC) / 2 + 1);
     ctx.fillStyle = cores.cabLinha;
     ctx.fillRect(Math.round(x + w) - 1, mC, 1, hh - mC);
   };
@@ -791,7 +792,7 @@ function desenharCabecalhos(p, mesc) {
     if (destaqueL(l)) { ctx.fillStyle = linhaInteira(l) ? (cores.cabSelForte || cores.cabSel) : cores.cabSel; ctx.fillRect(mL, y, hw - mL, h); ctx.fillStyle = cores.sel; ctx.fillRect(hw - 2, y, 2, h); }
     ctx.font = destaqueL(l) ? fonteSel : fonteCab;
     ctx.fillStyle = destaqueL(l) ? cores.cabSelTexto : filtradas.length && filtradas.some((f) => l >= f.l1 && l <= f.l2) ? (cores.filtroTexto || '#1a5bd6') : cores.cabTexto;
-    ctx.fillText(String(l + 1), mL + (hw - mL) / 2, y + h / 2 + 1);
+    if (z >= 0.5 || h >= tamCab * 0.95) ctx.fillText(String(l + 1), mL + (hw - mL) / 2, y + h / 2 + 1);
     ctx.fillStyle = cores.cabLinha;
     ctx.fillRect(mL, Math.round(y + h) - 1, hw - mL, 1);
   };

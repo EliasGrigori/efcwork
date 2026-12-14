@@ -65,3 +65,33 @@ export function JanelaColarEspecial({ aoColar, aoVinculo, aoFechar }) {
     </Janela>
   );
 }
+
+/* v0.6.199 (R51): a janela Zoom do Excel 365 (200%, 100%, 75%, 50%, 25%, Ajustar à seleção, Personalizado de 10% a 400%) */
+const ZOOMS = [200, 100, 75, 50, 25];
+export function JanelaZoomExcel({ z, aoEscolher, aoAjustar, aoFechar }) {
+  const atual = Math.round(z * 100);
+  const [v, setV] = useState(ZOOMS.includes(atual) ? String(atual) : 'pers');
+  const [pers, setPers] = useState(String(atual));
+  const n = Number(String(pers).replace(',', '.'));
+  const erro = v === 'pers' && !(n >= 10 && n <= 400) ? 'Use um número de 10 a 400.' : '';
+  const ok = () => { if (erro) return; aoFechar(); if (v === 'sel') aoAjustar(); else aoEscolher((v === 'pers' ? Math.round(n) : Number(v)) / 100); };
+  return (
+    <Janela titulo="Zoom" icone="zoommais" subtitulo={'Agora: ' + atual + '%'} aoFechar={aoFechar} classe="rg-jan pl-jzoom" rodape={(
+      <>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
+        <button type="button" className="btn sm primary" data-foco data-zoom-ok disabled={!!erro} onClick={ok}>OK</button>
+      </>
+    )}>
+      <div className="janela-c rg-corpo">
+        <section className="rg-cartao" role="radiogroup" aria-label="Ampliação"><span className="rg-cab">Ampliação</span>
+          {ZOOMS.map((p) => <label key={p} className="dd-col"><input type="radio" name="pl-zoom" data-zoom-op={p} checked={v === String(p)} onChange={() => setV(String(p))} /><span>{p}%</span></label>)}
+          <label className="dd-col"><input type="radio" name="pl-zoom" data-zoom-op="sel" checked={v === 'sel'} onChange={() => setV('sel')} /><span>Ajustar à seleção</span></label>
+          <label className="dd-col pl-zoom-pers"><input type="radio" name="pl-zoom" data-zoom-op="pers" checked={v === 'pers'} onChange={() => setV('pers')} /><span>Personalizado:</span>
+            <input type="text" inputMode="numeric" aria-label="Zoom personalizado em %" data-zoom-pers value={pers} onFocus={() => setV('pers')} onChange={(ev) => setPers(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') ok(); }} /><span>%</span></label>
+          {erro && <p className="rg-erro" role="alert">{erro}</p>}
+        </section>
+      </div>
+    </Janela>
+  );
+}

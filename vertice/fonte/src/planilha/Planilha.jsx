@@ -57,14 +57,14 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { passosDaFormula } from './avaliarFormula.js'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial, JanelaZoomExcel } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
 import * as AN from './analise.js'; import { JanelaEstatistica, JanelaAmostra } from './analiseUi.jsx'; /* v0.6.25: ideias I01, I02 e I04 */
 import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, JanelaCongelar, JanelaFuncoes, JanelaNomes, JanelaOrigem, JanelaLocalizar, JanelaZeros, JanelaNumeroData, BarraSimbolos, ESTATS } from './partes.jsx';
 
-const Z_MIN = 0.5, Z_MAX = 2;
+const Z_MIN = 0.1, Z_MAX = 4; /* v0.6.199 (R51): de 10% a 400%, como no Excel */
 const CORES_FOLHA_CLARA = {
   fundo: '#ffffff', fundoHex: '#ffffff', texto: '#1f1f1f', textoFraco: '#777777', grade: '#c9c9c9', borda: '#1f1f1f',
   cab: '#f3f3f3', cabTexto: '#424242', cabSel: '#dbe7f6', cabSelTexto: '#1d4f91', cabSelForte: '#bcd3ef', cabLinha: '#d4d4d4', filtroTexto: '#1a5bd6', /* v0.6.192 (R51): cabeçalho cinza do Excel */
@@ -275,7 +275,7 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- eixos e geometria ---------- */
   const linhas = useMemo(() => eixo(aba.alt, aba.ocL, altPadrao(aba), MAX_LIN), [aba.alt, aba.ocL, aba.altP]);
-  const colunas = useMemo(() => eixo(aba.larg, aba.ocC, largPadrao(aba), MAX_COL), [aba.larg, aba.ocC, aba.largP]);
+  const colunas = useMemo(() => (aba.verF ? eixo(Object.fromEntries(Object.entries(aba.larg || {}).map(([k, w]) => [k, w * 2])), aba.ocC, largPadrao(aba) * 2, MAX_COL) : eixo(aba.larg, aba.ocC, largPadrao(aba), MAX_COL)), [aba.larg, aba.ocC, aba.largP, aba.verF]); /* v0.6.199 (R51): com Mostrar Fórmulas as colunas ficam com o dobro, como no Excel (só na tela) */
   const cong = aba.cong || null;
   const mesc = useMemo(() => mescladas(aba), [aba.mesc]); // eslint-disable-line react-hooks/exhaustive-deps
   const cheias = indiceCheias(aba);
@@ -2821,7 +2821,7 @@ export function Planilha({ arquivo, cx }) {
     if (a.tipo === 'largura' && a.w != null && a.w !== a.w0) {
       const alvo = inteirasNaSelecao('col', a.c);
       const mud = {};
-      for (const k of alvo) mud[`conteudo.abas.${abaId}.larg.${k}`] = a.w;
+      for (const k of alvo) mud[`conteudo.abas.${abaId}.larg.${k}`] = aba.verF ? Math.max(4, Math.round(a.w / 2)) : a.w; /* v0.6.199: com Mostrar Fórmulas a tela mostra o dobro */
       mudar(mud, alvo.length > 1 ? `Largura de ${alvo.length} colunas` : `Largura da coluna ${letraCol(a.c)}`);
     }
     if (a.tipo === 'altura' && a.h != null && a.h !== a.h0) {
@@ -3623,7 +3623,9 @@ export function Planilha({ arquivo, cx }) {
         const { l, c: col } = sel.ativa; const cel0 = aba.cel[chave(l, col)] || {};
         let f = ''; try { f = paraMostrar(cel0.f || ''); } catch { f = String(cel0.f || ''); }
         const valorDe = (ref) => { const e = lerEndereco(ref); if (!e) return null; const id = e.aba ? c.ordem.find((x) => c.abas[x].nome.toLowerCase() === e.aba.toLowerCase()) : abaId; if (!id) return null; const t = textoCelula(motor, c, id, e.l1, e.c1); const v = t.v; return v == null || v === '' ? '0' : typeof v === 'string' ? '"' + v + '"' : t.t; };
-        return <JanelaAvaliar endereco={letraCol(col) + (l + 1)} formula={f} comValores={trocarRefsPorValores(f, valorDe)} resultado={textoCelula(motor, c, abaId, l, col).t} aoFechar={() => setJanela(null)} />;
+        const valorCru = (ref) => { const e = lerEndereco(ref); if (!e) return null; const id = e.aba ? c.ordem.find((x) => c.abas[x].nome.toLowerCase() === e.aba.toLowerCase()) : abaId; return id ? motor.valor(id, e.l1, e.c1) : null; };
+        const passos = passosDaFormula(f, { valorDe: valorCru, calcular: (t) => motor.previa(t, abaId, l, col) }); /* v0.6.199 (R51): passo a passo */
+        return <JanelaAvaliar endereco={letraCol(col) + (l + 1)} formula={f} comValores={trocarRefsPorValores(f, valorDe)} resultado={textoCelula(motor, c, abaId, l, col).t} passos={passos} aoFechar={() => setJanela(null)} />;
       })()}
       {janela && janela.tipo === 'explicar' && (() => {
         const k = chave(sel.ativa.l, sel.ativa.c);
@@ -3703,7 +3705,7 @@ export function Planilha({ arquivo, cx }) {
         </Janela>
       )}
       {janela && janela.tipo === 'zoom' && (
-        <JanelaZoomPl z={z} aoEscolher={(v) => { setZ(v); setJanela(null); }} aoFechar={() => setJanela(null)} />
+        <JanelaZoomExcel z={z} aoEscolher={(v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, v)))} aoAjustar={() => trata('exibir.zoomSelecao')} aoFechar={() => setJanela(null)} /> /* v0.6.199 (R51): a janela Zoom do Excel */
       )}
       {arrasto && (arrasto.tipo === 'largura' || arrasto.tipo === 'altura') && (
         <div className="pl-medida" style={arrasto.tipo === 'largura' ? { left: G.xDe(arrasto.c) + 8, top: 4 } : { left: 50, top: G.yDe(arrasto.l) + 4 }}>
@@ -3715,15 +3717,3 @@ export function Planilha({ arquivo, cx }) {
   );
 }
 
-function JanelaZoomPl({ z, aoEscolher, aoFechar }) {
-  return (
-    <Janela titulo="Zoom" icone="maiszoom" aoFechar={aoFechar}>
-      <div className="janela-c">
-        <div className="chips">
-          {[50, 75, 90, 100, 125, 150, 200].map((p) => <button key={p} type="button" className={'chipb' + (Math.round(z * 100) === p ? ' on' : '')} onClick={() => aoEscolher(p / 100)}>{p}%</button>)}
-        </div>
-        <p className="qd-dica">No computador: Ctrl + roda do mouse.</p>
-      </div>
-    </Janela>
-  );
-}

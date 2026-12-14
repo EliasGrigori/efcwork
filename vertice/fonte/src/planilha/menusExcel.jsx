@@ -1,6 +1,7 @@
 /* Vértice Docs v0.6.194 (etapa 0.8.8, R51): a minibarra de formatação que aparece em cima do menu do botão direito,
    como no Excel 365 (Fonte, Tamanho, aumentar e diminuir, moeda, porcentagem, milhar, Pincel; Negrito, Itálico,
    Centralizar, Preenchimento, Cor da Fonte, Bordas, casas decimais). Cada botão chama o mesmo comando da faixa. */
+import { useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { FONTES, TAMANHOS_LETRA } from './fontes.js';
 
@@ -76,11 +77,19 @@ export function comEstiloCelula(e0, pr) {
 
 /* v0.6.196 (R51): Avaliar Fórmula (a troca dos endereços pelos valores fica em avaliarFormula.js) */
 export { trocarRefsPorValores } from './avaliarFormula.js';
-export function JanelaAvaliar({ endereco, formula, comValores, resultado, aoFechar }) {
+export function JanelaAvaliar({ endereco, formula, comValores, resultado, passos = [], aoFechar }) {
+  /* v0.6.199 (R51): passo a passo, como no Excel 365: Avaliar calcula a parte sublinhada; no fim, Reiniciar */
+  const [n, setN] = useState(0);
+  const p = passos[n], fim = !p || p.fim;
+  const mostra = p ? (p.marca ? <>={p.texto.slice(0, p.marca[0])}<u data-av-marca>{p.texto.slice(p.marca[0], p.marca[1])}</u>{p.texto.slice(p.marca[1])}</> : <>{p.texto}</>) : null;
   return (
     <Janela titulo="Avaliar Fórmula" icone="explicar" subtitulo={'Célula ' + endereco} aoFechar={aoFechar} classe="rg-jan pl-javaliar"
-      rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm primary" data-foco onClick={aoFechar}>Fechar</button></>}>
+      rodape={<><span style={{ flex: 1 }} />
+        {passos.length > 0 && (fim ? <button type="button" className="btn sm" data-av-reiniciar onClick={() => setN(0)}>Reiniciar</button> : <button type="button" className="btn sm" data-av-avaliar onClick={() => setN((x) => Math.min(passos.length - 1, x + 1))}>Avaliar</button>)}
+        <button type="button" className="btn sm primary" data-foco onClick={aoFechar}>Fechar</button></>}>
       <div className="janela-c rg-corpo" data-avaliar>
+        {passos.length > 0 && <section className="rg-cartao"><span className="rg-cab">Avaliação · passo {Math.min(n + 1, passos.length)} de {passos.length}</span><code className="pl-av-f pl-av-passo" data-av-passo aria-live="polite">{mostra}</code>
+          <small className="pl-av-dica">{fim ? 'Esse é o resultado.' : 'Avaliar calcula a parte sublinhada.'}</small></section>}
         <section className="rg-cartao"><span className="rg-cab">Fórmula</span><code className="pl-av-f" data-av-formula>={formula}</code></section>
         <section className="rg-cartao"><span className="rg-cab">Com os valores das células</span><code className="pl-av-f" data-av-valores>={comValores}</code></section>
         <section className="rg-cartao"><span className="rg-cab">Resultado</span><b className="pl-av-r" data-av-resultado>{resultado}</b></section>
