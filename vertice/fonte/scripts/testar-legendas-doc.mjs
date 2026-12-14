@@ -44,7 +44,7 @@ async function legenda(depoisDe, o) {
 await p.goto(BASE + '#/docx'); await p.click('[data-novo=docx]'); await p.waitForSelector('.dc-texto[contenteditable=true]');
 await p.click('.dc-texto');
 await p.keyboard.press('Control+Alt+1'); await p.keyboard.type('Resultados'); await p.keyboard.press('Enter');
-await aba('Página Inicial'); await p.click('.ribbon [data-menu-faixa="estilosDoc"]'); await p.click('.rb-lista-it[data-cmd="formatar.estilo|normal"]'); await espera(300); await p.evaluate(() => document.querySelector('.dc-texto').focus());
+await aba('Página Inicial'); await p.click((await p.locator('[data-gal-mais]').isVisible()) ? '[data-gal-mais]' : '[data-gal-botao]'); await p.waitForSelector('[data-gal-tudo]'); await p.click('.rb-lista [data-cmd="formatar.estilo|normal"]'); /* v0.6.202 (aprovado pelo Elias em 14/12, R52): o estilo é escolhido pela galeria de Estilos (Mais ou o botão Estilos, com a faixa apertada) */ await espera(300); await p.evaluate(() => document.querySelector('.dc-texto').focus());
 await p.keyboard.type('Gráfico do pH por talhão.'); await p.keyboard.press('Enter');
 await p.keyboard.type('Mapa dos pontos de coleta.'); await p.keyboard.press('Enter');
 await p.keyboard.type('Quadro dos resultados do laboratório.'); await p.keyboard.press('Enter');

@@ -28,7 +28,7 @@ const xmlDe = (arq, nome) => py(`import sys,zipfile
 z=zipfile.ZipFile(sys.argv[1]); n=sys.argv[2]
 print(z.read(n).decode('utf8') if n in z.namelist() else '')`, arq, nome);
 const botao = (cmd) => p.click(`.ribbon [data-cmd="${cmd}"]`);
-const menu = async (m, cmd) => { await p.click(`.ribbon [data-menu-faixa="${m}"] .rb-seta, .ribbon [data-menu-faixa="${m}"]`); await p.click(`.rb-lista-it[data-cmd="${cmd}"]`); await espera(600); };
+const menu = async (m, cmd) => { if (m === 'estilosDoc') { await p.click((await p.locator('[data-gal-mais]').isVisible()) ? '[data-gal-mais]' : '[data-gal-botao]'); await p.waitForSelector('[data-gal-tudo]'); await p.click(`.rb-lista [data-cmd="${cmd}"]`); await espera(600); return; } await p.click(`.ribbon [data-menu-faixa="${m}"] .rb-seta, .ribbon [data-menu-faixa="${m}"]`); await p.click(`.rb-lista-it[data-cmd="${cmd}"]`); await espera(600); }; /* v0.6.202 (aprovado pelo Elias em 14/12, R52): o estilo é escolhido pela galeria de Estilos (Mais ou o botão Estilos, com a faixa apertada) */
 const estiloP = (texto, props) => p.evaluate(([t, props]) => { const el = [...document.querySelectorAll('.dc-texto > .dc-p')].find((e) => e.textContent.includes(t)); if (!el) return null; const c = getComputedStyle(el); return Object.fromEntries(props.map((k) => [k, c.getPropertyValue(k)])); }, [texto, props]);
 const estiloT = (palavra, props) => p.evaluate(([w, props]) => { const tw = document.createTreeWalker(document.querySelector('.dc-texto'), 4); let x; while ((x = tw.nextNode())) if (x.data.includes(w)) { const c = getComputedStyle(x.parentElement); return Object.fromEntries(props.map((k) => [k, c.getPropertyValue(k)])); } return null; }, [palavra, props]);
 async function noParagrafo(t) {
@@ -53,7 +53,7 @@ await p.keyboard.type('Paragrafo de destaque do POP.'); await p.keyboard.press('
 await p.keyboard.type('Texto comum no fim.'); await espera(400);
 
 await caso('a galeria tem os estilos rápidos do Word e a setinha do painel; Design tem Temas, Conjunto, Cores, Fontes, Espaçamento, Padrão, Cor e Bordas da Página', async () => {
-  await aba('Página Inicial'); await p.click('.ribbon [data-menu-faixa="estilosDoc"]'); const g = await p.$$eval('.rb-lista-it', (l) => l.map((x) => x.textContent.trim())); await p.keyboard.press('Escape');
+  await aba('Página Inicial'); await p.click((await p.locator('[data-gal-mais]').isVisible()) ? '[data-gal-mais]' : '[data-gal-botao]'); await p.waitForSelector('[data-gal-tudo]'); const g = await p.$$eval('.rb-lista [data-gal-estilo], .rb-lista .rb-lista-it', (l) => l.map((x) => x.dataset.galEstilo || x.textContent.trim())); await p.keyboard.press('Escape'); /* v0.6.202 (aprovado pelo Elias em 14/12, R52): o estilo é escolhido pela galeria de Estilos (Mais ou o botão Estilos, com a faixa apertada) */
   const lanca = !!(await p.$('.ribbon .rb-lanca[data-cmd="estilos.painel"]'));
   await aba('Design'); const d = await p.$$eval('.ribbon [data-cmd], .ribbon [data-menu-faixa]', (l) => l.map((x) => x.getAttribute('data-cmd') || x.getAttribute('data-menu-faixa')));
   certo(['Sem Espaçamento', 'Título', 'Subtítulo', 'Citação', 'Forte', 'Título do Livro', 'Criar um Estilo…', 'Aplicar Estilos…'].every((x) => g.some((y) => y.startsWith(x))) && lanca && ['temasDoc', 'conjuntoEstilosDoc', 'coresTemaDoc', 'fontesTemaDoc', 'espacamentoParDoc', 'design.padrao', 'corPaginaDoc', 'design.bordasPagina'].every((x) => d.includes(x)), JSON.stringify({ g: g.slice(0, 6), lanca, d: d.filter((x) => /design|Doc$/.test(x)) }));

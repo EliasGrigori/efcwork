@@ -40,7 +40,7 @@ const tem = async (s) => !!(await p.$(s));
 
 await p.goto(BASE + '#/docx'); await p.click('[data-novo=docx]'); await p.waitForSelector('.dc-texto[contenteditable=true]');
 await p.click('.dc-texto');
-const menuIni = async (cmd) => { await aba('Página Inicial'); await p.click('.ribbon [data-menu-faixa="estilosDoc"]'); await p.click(`.rb-lista-it[data-cmd="${cmd}"]`); await aba('Referências'); await espera(350); await p.evaluate(() => document.querySelector('.dc-texto').focus()); await espera(150); };
+const menuIni = async (cmd) => { await aba('Página Inicial'); await p.click((await p.locator('[data-gal-mais]').isVisible()) ? '[data-gal-mais]' : '[data-gal-botao]'); await p.waitForSelector('[data-gal-tudo]'); await p.click(`.rb-lista [data-cmd="${cmd}"]`); /* v0.6.202 (aprovado pelo Elias em 14/12, R52): o estilo é escolhido pela galeria de Estilos (Mais ou o botão Estilos, com a faixa apertada) */  await aba('Referências'); await espera(350); await p.evaluate(() => document.querySelector('.dc-texto').focus()); await espera(150); };
 /* Título n, o texto, Enter e o parágrafo seguinte em Normal (o Enter depois do título ainda não volta ao Normal sozinho) */
 const T = async (n, txt) => { await p.keyboard.press('Control+Alt+' + n); await p.keyboard.type(txt); await p.keyboard.press('Enter'); await menuIni('formatar.estilo|normal'); };
 await T(1, 'Introdução'); await p.keyboard.type('Texto da introdução do relatório.'); await p.keyboard.press('Control+Enter');

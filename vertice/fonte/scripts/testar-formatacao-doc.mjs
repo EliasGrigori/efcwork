@@ -21,7 +21,7 @@ const certo = (c, m) => { if (!c) throw new Error(m); };
 const espera = (ms) => p.waitForTimeout(ms);
 const aba = (nome) => p.click(`.tab:has-text("${nome}")`);
 const cmd = (id) => p.click(`.ribbon [data-cmd="${id}"]`);
-const menu = async (chave, item) => { await p.click(`.ribbon [data-menu-faixa="${chave}"]`); await p.click(`.rb-lista [data-cmd="${item}"]`); };
+const menu = async (chave, item) => { if (chave === 'estilosDoc') { await p.click((await p.locator('[data-gal-mais]').isVisible()) ? '[data-gal-mais]' : '[data-gal-botao]'); await p.waitForSelector('[data-gal-tudo]'); } else await p.click(`.ribbon [data-menu-faixa="${chave}"]`); await p.click(`.rb-lista [data-cmd="${item}"]`); }; /* v0.6.202 (aprovado pelo Elias em 14/12, R52): o estilo é escolhido pela galeria de Estilos (Mais ou o botão Estilos, com a faixa apertada) */
 const pars = () => p.$$eval('.dc-texto .dc-p', (ps) => ps.map((x) => ({ t: x.textContent, m: x.getAttribute('data-marcador') || '', css: getComputedStyle(x).fontSize + '|' + getComputedStyle(x).textAlign + '|' + getComputedStyle(x).color })));
 const selecionar = async (i) => { await p.evaluate((k) => { const el = document.querySelectorAll('.dc-texto .dc-p')[k]; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }, i); await espera(60); };
 const fimDo = async (i) => { await p.locator('.dc-texto .dc-p').nth(i).click(); await p.keyboard.press('End'); };
