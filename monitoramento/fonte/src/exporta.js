@@ -20,7 +20,7 @@ const Exporta = (function () {
     return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + xml(titulo) + '</name>' + ESTILOS + '\n' + feicoes.map(pm).join('\n') + '\n</Document></kml>\n';
   }
   function geojson(feicoes) {
-    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ name: f.nome, nome: f.nome } /* v0.6.28 · ITEM 463 */, f.desc ? { descricao: f.desc } : {}),
+    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ name: f.nome, nome: f.nome } /* v0.6.28 · ITEM 463 */, f.desc ? { descricao: f.desc } : {}, f.props || {}), /* v0.7.40: campos a mais (ex.: o estádio) */
       geometry: f.ponto ? { type: 'Point', coordinates: [r7(f.ponto[1]), r7(f.ponto[0])] } : { type: 'Polygon', coordinates: f.aneis.map((A, i) => gira(fecha(A), !i).map(p => [r7(p[1]), r7(p[0])])) } })) }, null, 1) + '\n';
   }
   /* nome de arquivo sem acento nem símbolo: "TD03 contorno.kml" → "TD03-contorno.kml" */

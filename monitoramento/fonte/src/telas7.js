@@ -47,7 +47,7 @@ const atPivo = a => { const pv = a.pivoId && pivo(a.pivoId); if (pv) return pv.n
 function atLinhas() {
   return D.areas.map(a => {
     const ds = DIAS(a), d = ds.length ? diaDe(a, 0) : null, nv = nivelFiltro(a, 'todas');
-    return { id: a.id, a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv };
+    return { id: a.id, a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv, est: d ? estVisita(d.v, null) : null }; /* v0.7.40: o estádio da área */
   });
 }
 const AT_PESO = { D: 0, C: 1, E: 2, S: 3, V: 4, X: 5, F: 6 };
@@ -55,7 +55,7 @@ const atHa = a => +(a.haDig || a.ha) || 0; /* v0.6.27 · ITEM 439: os digitados 
 const atQuando = d => { const dd = Sev.diasDesde(d, hojeStr()); return dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + plDias(dd); };
 const atNomeCmp = (x, y) => String(x.a.nome).localeCompare(String(y.a.nome), 'pt-BR', { numeric: true });
 function atCfg() {
-  return { id: 'ativ', titulo: 'Atividades', comPragas: true, unidade: 'talhões', unidade1: 'talhão', vazio: 'Nenhum talhão com lugar no mapa ainda.', ocultasCel: ['cul', 'piv', 'ha'],
+  return { id: 'ativ', titulo: 'Atividades', comPragas: true, unidade: 'talhões', unidade1: 'talhão', vazio: 'Nenhum talhão com lugar no mapa ainda.', ocultasCel: ['cul', 'piv', 'ha', 'est'],
     linhas: atLinhas().filter(r => atBate(r.a.nome, r.a.cultura)), chave: r => r.id,
     /* sem ordem escolhida: a visita mais recente primeiro */
     ordemPadrao: (x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : atNomeCmp(x, y)),
@@ -66,6 +66,7 @@ function atCfg() {
       { k: 'ha', rot: 'Hectares', tipo: 'num', dec: 2, v: r => atHa(r.a) || null },
       { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.data || '', html: r => r.data ? fmtD(r.data) + '<small>' + atQuando(r.data) + '</small>' : '<span class="tb-nada">sem visita</span>' },
       { k: 'pts', rot: 'Pontos', tipo: 'num', v: r => r.data ? r.n : null },
+      { k: 'est', rot: 'Estádio', v: r => (r.est == null ? '' : ESTADIOS[r.est][1]) }, /* v0.7.40: o estádio da área da última visita (vai para a planilha) */
       { k: 'sit', rot: 'Situação', v: r => NOMESEV[r.nivel] || '', ord: r => AT_PESO[r.nivel], html: r => '<span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span>' }],
     aoClicar: id => { const r = atLinhas().find(x => x.id === id); if (!r || r.a.encerrado) return; layers.length = 0; S.stack.push({ t: 'area', p: { id, dia: r.data || null } }); mostrar(1); },
     redesenha: () => atLista() };

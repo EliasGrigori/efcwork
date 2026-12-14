@@ -1,4 +1,12 @@
 /* ===== mapa.js ===== */
+/* v0.7.41 · defeito aberto desde a v0.6.9 (o erro do Leaflet "_leaflet_pos" ao sair no meio de um zoom): a rodinha do mouse junta os giros
+   por 40 ms antes de dar o zoom (ScrollWheelZoom._timer), e o fim da animação do zoom vem num tempo à parte. Se a tela fecha nesse meio,
+   o zoom roda num mapa já desmontado. Antes de desmontar: cancela o zoom da rodinha que ainda vai acontecer e termina a animação. */
+function paraZoomPendente(map) {
+  try { const w = map.scrollWheelZoom; if (w) { clearTimeout(w._timer); w._delta = 0; w.disable(); } } catch (e) {}
+  try { if (map._animatingZoom && map._onZoomTransitionEnd) map._onZoomTransitionEnd(); } catch (e) {}
+  try { clearTimeout(map._transitionEndTimer); } catch (e) {}
+}
 /* Monitoramento · mapa.js — mapa de verdade (Leaflet 1.9, BSD-2) com satélite, áreas, pinos, caminho e mapa de calor. Prefixo: Mapa.
    Mapa de calor: camada própria em canvas (interpolação suave, cortada pelo contorno da área). O plugin leaflet.heat foi avaliado e
    NÃO entrou: ele pinta fora do talhão e trabalha em pixels, não em metros. */
@@ -143,7 +151,7 @@ const Mapa = (function () {
             if (!a.semCult && a.rumo0 != null) reg.ex.push(L.polygon(Geo.setor(mi.c, mi.r, a.rumo0, a.rumo1, PASSO_ARCO), { stroke: false, fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc mon-ros-f', smoothFactor: 0.2 }).addTo(grupo)); /* a parte em pousio também mostra o furo, para a rosca ficar inteira */
             if (!ar.pontos.has(a.pivoId)) { ar.pontos.add(a.pivoId); reg.ex.push(L.circleMarker(mi.c, { radius: 2.5, stroke: false, fillColor: '#fff', fillOpacity: esm ? .5 : .9, interactive: false, className: 'mon-ros mon-ros-c' }).addTo(grupo)); } /* ITEM 719 OPÇÃO 4: só um ponto no centro */
           } /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
-          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
+          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, keyboard: false, /* v0.7.39 · ITEM 972: etiqueta não é botão */ icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
         });
         api.rotulosAuto(); api._areaAgrupa(false);
         if (api._entra) { const novos = []; grupo.eachLayer(l => { const el = l.getElement && l.getElement(); if (el && !el.classList.contains('mon-sai')) novos.push(el); }); novos.forEach(e => e.classList.add('mon-entra')); setTimeout(() => novos.forEach(e => e.classList.remove('mon-entra')), 160); api._entra = false; }
@@ -288,7 +296,7 @@ const Mapa = (function () {
         if (Math.abs(x - (mc.left + mc.width / 2)) <= 1.5 && Math.abs(y - (mc.top + mc.height / 2)) <= 1.5) { const c = map.getCenter(); return [c.lat, c.lng]; }
         const ll = map.containerPointToLatLng(map.mouseEventToContainerPoint({ clientX: x, clientY: y })); return [ll.lat, ll.lng];
       },
-      destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
+      destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} paraZoomPendente(map); map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
     };
     map.on('zoomend', () => { api.rotulosAuto(); api.fzPerto(); api._pinDesenha(false); api._areaAgrupa(true); }); /* v0.6.11: reagrupa os talhões */ /* v0.6.10: reagrupa os pinos */
     /* v0.7.3 · relato do dono (02/12, 03:38, "o ponto sai embaixo no X"): a caixa do mapa pode mudar de tamanho sem a janela mudar

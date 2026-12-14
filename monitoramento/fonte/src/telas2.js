@@ -215,7 +215,7 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; M.estAbre = false; /* v0.7.36 · ITEM 965: o ponto não tem estádio próprio; vale o da visita (M.estadio) */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
+  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; M.estAbre = false; M.busca = ''; /* v0.7.42: cada ponto começa sem busca */ /* v0.7.36 · ITEM 965: o ponto não tem estádio próprio; vale o da visita (M.estadio) */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>', () => { M.cur = null; }); M.maisAb = false; M.descOk = false; guardaPonto(); pfBody(); /* v0.6.30: fechar no X descarta o ponto aberto (a bateria não salva depois) */
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
@@ -232,8 +232,8 @@ function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
     estHTML() + /* v0.7.36 · ITEM 965 */
-    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasPontoHTML(c) + '</div>'; /* v0.6.15 · "Não olhei" por praga */
-  $('#pf').scrollTop = sc;
+    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + buscaPontoHTML() + '<div id="pf-pr">' + pragasPontoHTML(c) + '</div></div>'; /* v0.6.15 · "Não olhei" por praga · v0.7.42: busca */
+  $('#pf').scrollTop = sc; buscaPontoLiga();
 }
 function salvarPonto(forcado) {
   if (!M.cur) return;

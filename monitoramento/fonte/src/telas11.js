@@ -70,8 +70,8 @@ function avisoPerto() {
 }
 /* cabeçalho de cada praga no Ponto, com o "Não olhei" */
 function pragaPontoHTML(g, c) {
-  const na = naoOlhada(c, g);
-  return '<div class="pr-g' + (na ? ' na' : '') + '" data-p="' + esc(g.id) + '"><div class="pr-gh"><b class="pr-gn">' + esc(g.nome) + '</b><button class="na-b' + (na ? ' on' : '') + '" data-act="naoAv" data-v="' + esc(g.id) + '" aria-pressed="' + na + '">Não olhei</button></div>' +
+  const na = naoOlhada(c, g), fv = ehFav(g.id);
+  return '<div class="pr-g' + (na ? ' na' : '') + '" data-p="' + esc(g.id) + '"><div class="pr-gh"><b class="pr-gn">' + esc(g.nome) + '</b><button class="fav-b' + (fv ? ' on' : '') + '" data-act="favPr" data-v="' + esc(g.id) + '" aria-pressed="' + fv + '" aria-label="Favorita: ' + esc(g.nome) + '">' + ico('estrela') + '</button><button class="na-b' + (na ? ' on' : '') + '" data-act="naoAv" data-v="' + esc(g.id) + '" aria-pressed="' + na + '">Não olhei</button></div>' +
     (na ? '<div class="pr-na">Não avaliada nesta planta: fica fora da média</div>' : indsPraga(g).map(i => linhaInd(i, c.v[i.id])).join('')) + '</div>';
 }
 /* v0.6.30 · revisor R1: fechar o Ponto (X, Voltar do celular, Esc) com números ou fotos pergunta antes de descartar (regra do dono de 05/11) */
@@ -88,12 +88,28 @@ function pontoPergunta() {
 }
 /* v0.6.30 · ITEM 466: as pragas do dia da cultura abrem; as outras ficam em "Mais pragas", com "Não olhei as outras" */
 const doDiaDe = cult => { const d = ((D.cfg || {}).doDia || {})[Catalogo.canon(cult || '')]; return Array.isArray(d) && d.length ? d : null; };
+/* v0.7.42 (escolha do dono, 13/12; G08 da Cropwise): favoritas de cada pessoa, guardadas no celular; sobem para o alto da lista aberta */
+const FAV_K = 'monitoramento-favoritas' + SUF_LOCAL;
+const favs = () => { try { const a = JSON.parse(localStorage.getItem(FAV_K) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const ehFav = id => favs().indexOf(id) >= 0;
+function favTroca(id) { const a = favs(), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); try { localStorage.setItem(FAV_K, JSON.stringify(a)); } catch (e) { toast('Não deu para guardar a favorita neste celular'); } }
 function pontoDivide(a) {
-  const todas = pragasDe(a).filter(g => (g.indicadores || []).length), dia = doDiaDe(a && a.cultura);
-  const prim = dia ? todas.filter(g => dia.indexOf(g.id) >= 0) : todas;
-  return prim.length && prim.length < todas.length ? { prim, outras: todas.filter(g => prim.indexOf(g) < 0) } : { prim: todas, outras: [] };
+  const todas = pragasDe(a).filter(g => (g.indicadores || []).length), dia = doDiaDe(a && a.cultura), fv = favs();
+  const prim0 = dia ? todas.filter(g => dia.indexOf(g.id) >= 0 || fv.indexOf(g.id) >= 0) : todas;
+  const prim = prim0.filter(g => fv.indexOf(g.id) >= 0).concat(prim0.filter(g => fv.indexOf(g.id) < 0)); /* as favoritas primeiro */
+  return prim.length && prim.length < todas.length ? { prim, outras: todas.filter(g => prim.indexOf(g) < 0) } : { prim, outras: [] };
 }
+/* v0.7.42: "Buscar praga" no Ponto (a partir de 5 pragas): acha em todas, também nas de "Mais pragas", sem acento */
+const buscaNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function buscaPontoHTML() {
+  const n = pragasDe(M.a).filter(g => (g.indicadores || []).length).length; if (n < 5) return '';
+  return '<label class="busca pr-busca">' + ico('lupa') + '<input class="inp" id="pf-b" type="search" placeholder="Buscar praga" autocomplete="off" value="' + esc(M.busca || '') + '" aria-label="Buscar praga"></label>';
+}
+function buscaPontoLiga() { const b = $('#pf-b'); if (b) b.oninput = () => { M.busca = b.value; const l = $('#pf-pr'); if (l && M.cur) { l.innerHTML = pragasPontoHTML(M.cur); entra(l); } }; }
 function pragasPontoHTML(c) {
+  const q = buscaNorm(M.busca);
+  if (q) { const d0 = pontoDivide(M.a), achou = d0.prim.concat(d0.outras).filter(g => buscaNorm(g.nome).indexOf(q) >= 0);
+    return achou.length ? achou.map(g => pragaPontoHTML(g, c)).join('') : '<p class="pr-nada">Nenhuma praga desta área com "' + esc(M.busca.trim()) + '"</p>'; }
   const d = pontoDivide(M.a); if (!d.outras.length) return d.prim.map(g => pragaPontoHTML(g, c)).join('');
   const todasNa = outrasFeito(c, d);
   return d.prim.map(g => pragaPontoHTML(g, c)).join('') + '<div class="lin mais-pr"><button class="btn" data-act="maisPragas" aria-expanded="' + !!M.maisAb + '">' + ico('desce') + (M.maisAb ? 'Fechar as outras' : 'Mais pragas · ' + d.outras.length) + '</button>' +

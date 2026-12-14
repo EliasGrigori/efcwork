@@ -1051,6 +1051,8 @@ path.mon-area{transition:fill-opacity .25s,opacity .15s}path.mon-sc{transition:o
 #nada .lin{margin:8px 0 12px}
 .pt-perto{margin-bottom:10px}
 .pr-gh{display:flex;align-items:center;gap:10px}.pr-gh .pr-gn{flex:1;min-width:0;padding-top:0}
+.fav-b{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--abd);border-radius:var(--rs);background:var(--ab1);color:var(--atx3);transition:background-color .15s,border-color .15s,color .15s}.fav-b .ic{width:20px;height:20px}.fav-b.on{color:var(--aa);border-color:var(--aa)}.fav-b.on .ic path{fill:currentColor} /* v0.7.42: a estrela da favorita */
+.pr-busca{margin:4px 0 10px}.pr-busca .inp::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}.pr-nada{margin:8px 0;color:var(--atx2)} /* v0.7.42: busca no Ponto */
 .na-b{flex:none;height:44px;padding:0 12px;border:1px solid var(--abd);border-radius:var(--rs);background:var(--ab1);font:600 14px var(--f);color:var(--atx2);transition:background-color .15s,border-color .15s,color .15s}
 .na-b.on{background:var(--aaS);border-color:var(--aa);color:var(--aaTx)}
 .pr-na{color:var(--atx3);font-size:14px;padding:8px 0 6px}
@@ -1604,7 +1606,7 @@ input:disabled+.tb-cx{opacity:.45}
 
 /* ===== versao.js ===== */
 /* Monitoramento · versão do módulo (o montar.py lê esta linha e carimba o cache do sw.js). */
-const VERSAO = '0.7.38';
+const VERSAO = '0.7.42';
 /* v0.7.0 · revisor 1: dentro do Cwork, o que o app guarda no aparelho (visita aberta, desenho pela metade, conferência, vista do mapa,
    fotos abertas) leva o nome da pessoa, para não misturar com a demonstração nem com outra pessoa do mesmo celular. Fora do Cwork: vazio. */
 const SUF_LOCAL = (() => { try { const pc = window.parent !== window && window.parent.CworkPonteMonitoramento, u = pc && pc.usuario(); return u && u.uid ? ':cwork-' + String(u.uid).replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
@@ -1624,7 +1626,7 @@ play:'<path d="M7 5l12 7-12 7z"/>',pausa:'<path d="M8 5v14M16 5v14"/>',trava:'<r
 desfaz:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',mover:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',girar:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',norte:'<path d="M12 3l4.2 9h-8.4z" fill="currentColor"/><path d="M12 21l-4.2-9h8.4z"/>',girarE:'<path d="M6.5 9.5a7 7 0 1 1-1 5"/><path d="M4.5 4.5v5h5"/>',girarD:'<path d="M17.5 9.5a7 7 0 1 0 1 5"/><path d="M19.5 4.5v5h-5"/>',lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',pivo:'<circle cx="12" cy="12" r="9"/><path d="M12 12V3M12 12l7.8 4.5M12 12l-7.8 4.5"/>',
 retang:'<path d="M5 6l13-2 2 14-15 2z"/>',caminhar:'<path d="M4 19c3-1 3-6 6-7s5 3 8 1 2-7 2-7"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="6" r="1.5"/>',
-lupa:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/>',livro:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',dir:'<path d="M9 6l6 6-6 6"/>',
+estrela:'<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" stroke-linejoin="round"/>',lupa:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/>',livro:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',dir:'<path d="M9 6l6 6-6 6"/>',
 pluv:'<path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/>',ponto:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',
 praga:'<ellipse cx="12" cy="13" rx="4" ry="5.5"/><path d="M12 7.5V4M8.5 10L4 8M8.5 14L4 16M15.5 10L20 8M15.5 14L20 16"/>',
 impressora:'<path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',baixar:'<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>',enviar:'<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.1-4M8.2 13.2l7.1 4"/>',
@@ -2537,7 +2539,7 @@ const Exporta = (function () {
     return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + xml(titulo) + '</name>' + ESTILOS + '\n' + feicoes.map(pm).join('\n') + '\n</Document></kml>\n';
   }
   function geojson(feicoes) {
-    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ name: f.nome, nome: f.nome } /* v0.6.28 · ITEM 463 */, f.desc ? { descricao: f.desc } : {}),
+    return JSON.stringify({ type: 'FeatureCollection', features: feicoes.map(f => ({ type: 'Feature', properties: Object.assign({ name: f.nome, nome: f.nome } /* v0.6.28 · ITEM 463 */, f.desc ? { descricao: f.desc } : {}, f.props || {}), /* v0.7.40: campos a mais (ex.: o estádio) */
       geometry: f.ponto ? { type: 'Point', coordinates: [r7(f.ponto[1]), r7(f.ponto[0])] } : { type: 'Polygon', coordinates: f.aneis.map((A, i) => gira(fecha(A), !i).map(p => [r7(p[1]), r7(p[0])])) } })) }, null, 1) + '\n';
   }
   /* nome de arquivo sem acento nem símbolo: "TD03 contorno.kml" → "TD03-contorno.kml" */
@@ -3408,6 +3410,14 @@ const Giro = (function () {
 })();
 
 /* ===== mapa.js ===== */
+/* v0.7.41 · defeito aberto desde a v0.6.9 (o erro do Leaflet "_leaflet_pos" ao sair no meio de um zoom): a rodinha do mouse junta os giros
+   por 40 ms antes de dar o zoom (ScrollWheelZoom._timer), e o fim da animação do zoom vem num tempo à parte. Se a tela fecha nesse meio,
+   o zoom roda num mapa já desmontado. Antes de desmontar: cancela o zoom da rodinha que ainda vai acontecer e termina a animação. */
+function paraZoomPendente(map) {
+  try { const w = map.scrollWheelZoom; if (w) { clearTimeout(w._timer); w._delta = 0; w.disable(); } } catch (e) {}
+  try { if (map._animatingZoom && map._onZoomTransitionEnd) map._onZoomTransitionEnd(); } catch (e) {}
+  try { clearTimeout(map._transitionEndTimer); } catch (e) {}
+}
 /* Monitoramento · mapa.js — mapa de verdade (Leaflet 1.9, BSD-2) com satélite, áreas, pinos, caminho e mapa de calor. Prefixo: Mapa.
    Mapa de calor: camada própria em canvas (interpolação suave, cortada pelo contorno da área). O plugin leaflet.heat foi avaliado e
    NÃO entrou: ele pinta fora do talhão e trabalha em pixels, não em metros. */
@@ -3552,7 +3562,7 @@ const Mapa = (function () {
             if (!a.semCult && a.rumo0 != null) reg.ex.push(L.polygon(Geo.setor(mi.c, mi.r, a.rumo0, a.rumo1, PASSO_ARCO), { stroke: false, fillColor: '#2b2a25', fillOpacity: esm ? .3 : .62, interactive: false, className: 'mon-sc mon-ros-f', smoothFactor: 0.2 }).addTo(grupo)); /* a parte em pousio também mostra o furo, para a rosca ficar inteira */
             if (!ar.pontos.has(a.pivoId)) { ar.pontos.add(a.pivoId); reg.ex.push(L.circleMarker(mi.c, { radius: 2.5, stroke: false, fillColor: '#fff', fillOpacity: esm ? .5 : .9, interactive: false, className: 'mon-ros mon-ros-c' }).addTo(grupo)); } /* ITEM 719 OPÇÃO 4: só um ponto no centro */
           } /* revisor 3, 4 e 5: esmaecidos e encerrados não entram; o pivô conta como uma área */ ar.lista.push(reg);
-          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
+          if (o.rotulos !== false) { const c = Geo.centro(a.poly), ct = a.tipo === 'setor' && a.pivoId ? o.centroSetor && o.centroSetor(a) || c : c; const mk = L.marker(ct, { interactive: false, keyboard: false, /* v0.7.39 · ITEM 972: etiqueta não é botão */ icon: L.divIcon({ className: 'mon-rot' + (esm ? ' esm' : ''), html: (e.nivel === 'D' ? '<i class="alerta" aria-label="Dano"><svg viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.5v.5" stroke="#b33a32" stroke-width="2.6" stroke-linecap="round"/></svg></i>' : '') + '<b>' + String(a.nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) + '</b><span>' + (e.rot || (e.dias == null ? 'sem visita' : e.dias < 0 ? 'data à frente' : e.dias === 0 ? 'hoje' : e.dias === 1 ? 'ontem' : 'há ' + e.dias + ' dias')) + '</span>' /* v0.6.30 · ITEM 465 */ /* revisor 5: nome com escape */, iconSize: [112, 34], iconAnchor: [56, 17] }) }).addTo(grupo); rot.push([pg, mk]); reg.mk = mk; }
         });
         api.rotulosAuto(); api._areaAgrupa(false);
         if (api._entra) { const novos = []; grupo.eachLayer(l => { const el = l.getElement && l.getElement(); if (el && !el.classList.contains('mon-sai')) novos.push(el); }); novos.forEach(e => e.classList.add('mon-entra')); setTimeout(() => novos.forEach(e => e.classList.remove('mon-entra')), 160); api._entra = false; }
@@ -3697,7 +3707,7 @@ const Mapa = (function () {
         if (Math.abs(x - (mc.left + mc.width / 2)) <= 1.5 && Math.abs(y - (mc.top + mc.height / 2)) <= 1.5) { const c = map.getCenter(); return [c.lat, c.lng]; }
         const ll = map.containerPointToLatLng(map.mouseEventToContainerPoint({ clientX: x, clientY: y })); return [ll.lat, ll.lng];
       },
-      destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
+      destroy() { if (api._ro) { try { api._ro.disconnect(); } catch (e) {} api._ro = null; } if (api._giroOff) { api._giroOff(); api._giroOff = null; } if (map._giroLig) Giro.desliga(map); if (api._rumoOff) { api._rumoOff(); api._rumoOff = null; } try { map.stop(); } catch (e) {} paraZoomPendente(map); map.remove(); } /* v0.6.6: para o voo do mapa antes de sair (sair no meio do voo dava erro do Leaflet) */
     };
     map.on('zoomend', () => { api.rotulosAuto(); api.fzPerto(); api._pinDesenha(false); api._areaAgrupa(true); }); /* v0.6.11: reagrupa os talhões */ /* v0.6.10: reagrupa os pinos */
     /* v0.7.3 · relato do dono (02/12, 03:38, "o ponto sai embaixo no X"): a caixa do mapa pode mudar de tamanho sem a janela mudar
@@ -5143,7 +5153,7 @@ function marcar() {
   if (!M.pos) { toast(M.semGps ? 'Toque no mapa para marcar onde você está' : 'Aguardando o GPS'); return; }
   /* v0.6.0 · ITEM 251: só marca ponto quem está dentro da área (o motor confirmou a entrada, ou a posição está dentro do desenho) */
   if (!naAreaMon()) { toast('Você está fora do ' + M.a.nome + '. Entre na área para marcar o ponto'); return; }
-  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; M.estAbre = false; /* v0.7.36 · ITEM 965: o ponto não tem estádio próprio; vale o da visita (M.estadio) */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
+  const i = M.pontos.length + 1; M.cur = { i, lat: +M.pos[0].toFixed(6), lng: +M.pos[1].toFixed(6), hora: new Date().toTimeString().slice(0, 5), fotos: [], v: {} }; M.estAbre = false; M.busca = ''; /* v0.7.42: cada ponto começa sem busca */ /* v0.7.36 · ITEM 965: o ponto não tem estádio próprio; vale o da visita (M.estadio) */ pragasDe(M.a).forEach(g => (g.indicadores || []).forEach(i => { M.cur.v[i.id] = 0; })); /* v0.6.13 · ITEM 373: só as pragas da cultura da área */
   M.tAbriu = Date.now(); sheet('sh', '<div class="top"><button class="ib" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button><h1>Ponto ' + i + '<small>' + esc(M.a.nome) + ' · agora</small></h1></div><div class="form larg" id="pf"></div><div class="rodape"><button class="btn" data-act="camera">' + ico('cam') + 'Câmera</button><button class="btn pr" data-act="salvarPt">' + ico('check') + 'Salvar ponto</button></div>', () => { M.cur = null; }); M.maisAb = false; M.descOk = false; guardaPonto(); pfBody(); /* v0.6.30: fechar no X descarta o ponto aberto (a bateria não salva depois) */
 }
 /* v0.5.0 · uma linha por indicador, do jeito da Cropwise: cada amostra é uma planta.
@@ -5160,8 +5170,8 @@ function pfBody() {
   const c = M.cur, sc = $('#pf').scrollTop;
   $('#pf').innerHTML = avisoPerto() + nadaHTML() + '<div class="faixa" id="fx">' + c.fotos.map(f => '<div class="ft"><img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>').join('') + '<button class="ft add" data-act="camera">' + ico('cam') + '<span>Adicionar<br>foto</span></button></div>' +
     estHTML() + /* v0.7.36 · ITEM 965 */
-    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + pragasPontoHTML(c) + '</div>'; /* v0.6.15 · "Não olhei" por praga */
-  $('#pf').scrollTop = sc;
+    '<div class="fld"><span>Nesta planta</span>' + pontoAvisoCult(M.a) + buscaPontoHTML() + '<div id="pf-pr">' + pragasPontoHTML(c) + '</div></div>'; /* v0.6.15 · "Não olhei" por praga · v0.7.42: busca */
+  $('#pf').scrollTop = sc; buscaPontoLiga();
 }
 function salvarPonto(forcado) {
   if (!M.cur) return;
@@ -5347,7 +5357,7 @@ const semGi = r => r.venc < 0 ? 0 : r.venc === 0 ? 1 : 2;
 function semTabela(grupos) {
   const linhas = grupos.reduce((l, g) => l.concat(g[1]), []), pior = {}; linhas.forEach(r => { pior[r.a.id] = semPior(r); });
   if (!linhas.length) return '';
-  return tbHTML({ id: 'semana', titulo: 'Semana', comPragas: true, unidade: 'talhões', unidade1: 'talhão', ocultasPadrao: ['piv', 'quem'], linhas, chave: r => r.a.id,
+  return tbHTML({ id: 'semana', titulo: 'Semana', comPragas: true, unidade: 'talhões', unidade1: 'talhão', ocultasPadrao: ['piv', 'quem', 'est'], /* v0.7.40: o Estádio fica em Colunas (a tabela da Semana já é cheia) */ linhas, chave: r => r.a.id,
     ordemPadrao: (x, y) => semGi(x) - semGi(y) || semPri(x, y),
     cols: [
       { k: 'nome', rot: 'Talhão', fixa: true, v: r => r.a.nome, cls: 'forte' },
@@ -5357,6 +5367,7 @@ function semTabela(grupos) {
       { k: 'praga', rot: 'Pior praga', v: r => pior[r.a.id] ? pior[r.a.id].p.nome : '', html: r => pior[r.a.id] ? '<span title="' + esc(pior[r.a.id].p.nome) + '">' + esc(pior[r.a.id].p.nome) + '</span>' : '<span class="tb-nada">—</span>' },
       { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.e.visita ? r.e.visita.data : '', html: r => r.e.visita ? fmtD(r.e.visita.data) + '<small>' + haDias(r.e.dias) + '</small>' : '<span class="tb-nada">sem visita</span>' },
       { k: 'quem', rot: 'Quem foi', v: r => (r.e.visita && r.e.visita.executor) || '' },
+      { k: 'est', rot: 'Estádio', v: r => { const k = r.e.visita ? estVisita(r.e.visita, null) : null; return k == null ? '' : ESTADIOS[k][1]; } }, /* v0.7.40: o estádio da área da última visita */
       { k: 'venc', rot: 'Vence', tipo: 'num', v: r => r.venc, txt: r => r.e.visita ? prazoTxt(r.venc) : 'agora', html: r => '<span class="' + (r.venc < 0 ? 'sem-atr' : '') + '">' + (r.e.visita ? prazoTxt(r.venc) : 'agora') + '</span>' }],
     aoClicar: id => { layers.length = 0; S.stack.push({ t: 'area', p: { id } }); mostrar(1); },
     redesenha: () => { const w = $('#sl .tb-w'), sx = w ? w.scrollLeft : 0; const tw = $('#sl .sem-tw'); if (tw) tw.innerHTML = semTabela(semGrupos()); const w2 = $('#sl .tb-w'); if (w2) w2.scrollLeft = sx; } });
@@ -5658,7 +5669,7 @@ function prevPiv() {
   if (PF.id && (Geo.dist(cen, PF.centro0) > 0.5 || PF.raio !== PF.raio0)) PF.mexeu = true; /* v0.6.16: mexeu no centro ou no raio */
   partes.forEach(s => { L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: '#d9b46a', fillOpacity: um ? .3 : .45, interactive: false }).addTo(m.grupo); }); pivSemCultDesenha(m, cen, partes); /* v0.6.18 */
   if (!um) L.circleMarker(cen, { radius: 5, color: '#fff', weight: 2, fillColor: '#2b2a25', fillOpacity: 1, interactive: false }).addTo(m.grupo); /* o centro fixo (a mira só existe na etapa 1) */
-  if (!um) partes.forEach((s, k) => { const mid = Geo.destino(cen, (s.rumo0 + s.rumo1) / 2, PF.raio * (s.rumo1 - s.rumo0 < 50 ? .78 : partes.length > 2 ? .6 : .45)); /* v0.6.26: parte estreita, o nome mais perto da borda */ L.marker(mid, { interactive: false, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(rot(k)) + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); });
+  if (!um) partes.forEach((s, k) => { const mid = Geo.destino(cen, (s.rumo0 + s.rumo1) / 2, PF.raio * (s.rumo1 - s.rumo0 < 50 ? .78 : partes.length > 2 ? .6 : .45)); /* v0.6.26: parte estreita, o nome mais perto da borda */ L.marker(mid, { interactive: false, keyboard: false, /* v0.7.39 · ITEM 972: etiqueta não é botão */ icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(rot(k)) + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); });
   if (!um && PF.livres) PF.livres.forEach((q, k) => { const nx = PF.livres[k + 1]; if (!nx || !PF.pt[k].de || PF.pt[k].de !== PF.pt[k + 1].de) return; /* v0.6.26 · revisor b: com espaço entre as partes, só as divisas novas de uma divisão se arrastam */
     const mk = L.marker(Geo.destino(cen, q[1], PF.raio), { icon: alca(k), draggable: true, keyboard: false, autoPan: false }).addTo(m.grupo);
     mk.on('drag', () => { const p = mk.getLatLng(); let g = Geo.rumo(cen, [p.lat, p.lng]); while (g < q[0]) g += 360; while (g > q[0] + 360) g -= 360; g = Math.round(Math.min(Math.max(g, q[0] + 5), nx[1] - 5 + (nx[0] < q[0] ? 360 : 0)) * 10) / 10; q[1] = g; nx[0] = ((g % 360) + 360) % 360; if (nx[1] <= nx[0]) nx[1] += 360; PF.mexeu = true; mk.setLatLng(Geo.destino(cen, g, PF.raio)); desenhaPartesPiv(cen); });
@@ -6296,8 +6307,12 @@ let HALO_RAS = null;
 /* ---------- baixar contornos ---------- */
 /* o talhão juntado tem vários contornos: cada um vira uma feição */
 function feicoesTalhao(t) {
-  const an = t.geo ? Geo.decodifica(t.geo) : []; const d = capital(t.cultura) + ' · ' + virg(t.hectares || 0, 2) + ' ha no documento';
-  return an.map((A, i) => ({ nome: (t.codigo || 'Talhão') + (an.length > 1 ? ' (parte ' + (i + 1) + ')' : ''), desc: d, aneis: [A], estilo: 'contorno' }));
+  const an = t.geo ? Geo.decodifica(t.geo) : [];
+  /* v0.7.40: o estádio da área da última visita, no texto (KML) e como campo (GeoJSON) */
+  const v = Sev.ultimaVisita(D.visitas, t.id) || (t.codigo ? Sev.ultimaVisita(D.visitas, (D.areas.find(a => a.nome === t.codigo) || {}).id) : null), ek = v ? estVisita(v, null) : null;
+  const d = capital(t.cultura) + ' · ' + virg(t.hectares || 0, 2) + ' ha no documento' + (ek == null ? '' : ' · Estádio da área: ' + ESTADIOS[ek][1] + ' (visita ' + fmtD(v.data) + ')');
+  const props = ek == null ? {} : { estadio: ESTADIOS[ek][1], estadio_visita: v.data };
+  return an.map((A, i) => ({ nome: (t.codigo || 'Talhão') + (an.length > 1 ? ' (parte ' + (i + 1) + ')' : ''), desc: d, props, aneis: [A], estilo: 'contorno' }));
 }
 function feicaoEst(e) {
   const nome = e.id === 'fazenda' ? FAZ_NOME() : e.nome || estTipo(e.cat)[1], desc = e.id === 'fazenda' ? 'Contorno da fazenda' : estTipo(e.cat)[1];
@@ -6369,7 +6384,7 @@ const atPivo = a => { const pv = a.pivoId && pivo(a.pivoId); if (pv) return pv.n
 function atLinhas() {
   return D.areas.map(a => {
     const ds = DIAS(a), d = ds.length ? diaDe(a, 0) : null, nv = nivelFiltro(a, 'todas');
-    return { id: a.id, a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv };
+    return { id: a.id, a, data: d ? d.data : '', n: d ? d.pontos.length : 0, nivel: nv, est: d ? estVisita(d.v, null) : null }; /* v0.7.40: o estádio da área */
   });
 }
 const AT_PESO = { D: 0, C: 1, E: 2, S: 3, V: 4, X: 5, F: 6 };
@@ -6377,7 +6392,7 @@ const atHa = a => +(a.haDig || a.ha) || 0; /* v0.6.27 · ITEM 439: os digitados 
 const atQuando = d => { const dd = Sev.diasDesde(d, hojeStr()); return dd < 0 ? 'data à frente' : dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : 'há ' + plDias(dd); };
 const atNomeCmp = (x, y) => String(x.a.nome).localeCompare(String(y.a.nome), 'pt-BR', { numeric: true });
 function atCfg() {
-  return { id: 'ativ', titulo: 'Atividades', comPragas: true, unidade: 'talhões', unidade1: 'talhão', vazio: 'Nenhum talhão com lugar no mapa ainda.', ocultasCel: ['cul', 'piv', 'ha'],
+  return { id: 'ativ', titulo: 'Atividades', comPragas: true, unidade: 'talhões', unidade1: 'talhão', vazio: 'Nenhum talhão com lugar no mapa ainda.', ocultasCel: ['cul', 'piv', 'ha', 'est'],
     linhas: atLinhas().filter(r => atBate(r.a.nome, r.a.cultura)), chave: r => r.id,
     /* sem ordem escolhida: a visita mais recente primeiro */
     ordemPadrao: (x, y) => (x.data < y.data ? 1 : x.data > y.data ? -1 : atNomeCmp(x, y)),
@@ -6388,6 +6403,7 @@ function atCfg() {
       { k: 'ha', rot: 'Hectares', tipo: 'num', dec: 2, v: r => atHa(r.a) || null },
       { k: 'ult', rot: 'Última', tipo: 'data', v: r => r.data || '', html: r => r.data ? fmtD(r.data) + '<small>' + atQuando(r.data) + '</small>' : '<span class="tb-nada">sem visita</span>' },
       { k: 'pts', rot: 'Pontos', tipo: 'num', v: r => r.data ? r.n : null },
+      { k: 'est', rot: 'Estádio', v: r => (r.est == null ? '' : ESTADIOS[r.est][1]) }, /* v0.7.40: o estádio da área da última visita (vai para a planilha) */
       { k: 'sit', rot: 'Situação', v: r => NOMESEV[r.nivel] || '', ord: r => AT_PESO[r.nivel], html: r => '<span class="pil ' + r.nivel + '">' + NOMESEV[r.nivel] + '</span>' }],
     aoClicar: id => { const r = atLinhas().find(x => x.id === id); if (!r || r.a.encerrado) return; layers.length = 0; S.stack.push({ t: 'area', p: { id, dia: r.data || null } }); mostrar(1); },
     redesenha: () => atLista() };
@@ -6931,8 +6947,8 @@ function avisoPerto() {
 }
 /* cabeçalho de cada praga no Ponto, com o "Não olhei" */
 function pragaPontoHTML(g, c) {
-  const na = naoOlhada(c, g);
-  return '<div class="pr-g' + (na ? ' na' : '') + '" data-p="' + esc(g.id) + '"><div class="pr-gh"><b class="pr-gn">' + esc(g.nome) + '</b><button class="na-b' + (na ? ' on' : '') + '" data-act="naoAv" data-v="' + esc(g.id) + '" aria-pressed="' + na + '">Não olhei</button></div>' +
+  const na = naoOlhada(c, g), fv = ehFav(g.id);
+  return '<div class="pr-g' + (na ? ' na' : '') + '" data-p="' + esc(g.id) + '"><div class="pr-gh"><b class="pr-gn">' + esc(g.nome) + '</b><button class="fav-b' + (fv ? ' on' : '') + '" data-act="favPr" data-v="' + esc(g.id) + '" aria-pressed="' + fv + '" aria-label="Favorita: ' + esc(g.nome) + '">' + ico('estrela') + '</button><button class="na-b' + (na ? ' on' : '') + '" data-act="naoAv" data-v="' + esc(g.id) + '" aria-pressed="' + na + '">Não olhei</button></div>' +
     (na ? '<div class="pr-na">Não avaliada nesta planta: fica fora da média</div>' : indsPraga(g).map(i => linhaInd(i, c.v[i.id])).join('')) + '</div>';
 }
 /* v0.6.30 · revisor R1: fechar o Ponto (X, Voltar do celular, Esc) com números ou fotos pergunta antes de descartar (regra do dono de 05/11) */
@@ -6949,12 +6965,28 @@ function pontoPergunta() {
 }
 /* v0.6.30 · ITEM 466: as pragas do dia da cultura abrem; as outras ficam em "Mais pragas", com "Não olhei as outras" */
 const doDiaDe = cult => { const d = ((D.cfg || {}).doDia || {})[Catalogo.canon(cult || '')]; return Array.isArray(d) && d.length ? d : null; };
+/* v0.7.42 (escolha do dono, 13/12; G08 da Cropwise): favoritas de cada pessoa, guardadas no celular; sobem para o alto da lista aberta */
+const FAV_K = 'monitoramento-favoritas' + SUF_LOCAL;
+const favs = () => { try { const a = JSON.parse(localStorage.getItem(FAV_K) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const ehFav = id => favs().indexOf(id) >= 0;
+function favTroca(id) { const a = favs(), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); try { localStorage.setItem(FAV_K, JSON.stringify(a)); } catch (e) { toast('Não deu para guardar a favorita neste celular'); } }
 function pontoDivide(a) {
-  const todas = pragasDe(a).filter(g => (g.indicadores || []).length), dia = doDiaDe(a && a.cultura);
-  const prim = dia ? todas.filter(g => dia.indexOf(g.id) >= 0) : todas;
-  return prim.length && prim.length < todas.length ? { prim, outras: todas.filter(g => prim.indexOf(g) < 0) } : { prim: todas, outras: [] };
+  const todas = pragasDe(a).filter(g => (g.indicadores || []).length), dia = doDiaDe(a && a.cultura), fv = favs();
+  const prim0 = dia ? todas.filter(g => dia.indexOf(g.id) >= 0 || fv.indexOf(g.id) >= 0) : todas;
+  const prim = prim0.filter(g => fv.indexOf(g.id) >= 0).concat(prim0.filter(g => fv.indexOf(g.id) < 0)); /* as favoritas primeiro */
+  return prim.length && prim.length < todas.length ? { prim, outras: todas.filter(g => prim.indexOf(g) < 0) } : { prim, outras: [] };
 }
+/* v0.7.42: "Buscar praga" no Ponto (a partir de 5 pragas): acha em todas, também nas de "Mais pragas", sem acento */
+const buscaNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function buscaPontoHTML() {
+  const n = pragasDe(M.a).filter(g => (g.indicadores || []).length).length; if (n < 5) return '';
+  return '<label class="busca pr-busca">' + ico('lupa') + '<input class="inp" id="pf-b" type="search" placeholder="Buscar praga" autocomplete="off" value="' + esc(M.busca || '') + '" aria-label="Buscar praga"></label>';
+}
+function buscaPontoLiga() { const b = $('#pf-b'); if (b) b.oninput = () => { M.busca = b.value; const l = $('#pf-pr'); if (l && M.cur) { l.innerHTML = pragasPontoHTML(M.cur); entra(l); } }; }
 function pragasPontoHTML(c) {
+  const q = buscaNorm(M.busca);
+  if (q) { const d0 = pontoDivide(M.a), achou = d0.prim.concat(d0.outras).filter(g => buscaNorm(g.nome).indexOf(q) >= 0);
+    return achou.length ? achou.map(g => pragaPontoHTML(g, c)).join('') : '<p class="pr-nada">Nenhuma praga desta área com "' + esc(M.busca.trim()) + '"</p>'; }
   const d = pontoDivide(M.a); if (!d.outras.length) return d.prim.map(g => pragaPontoHTML(g, c)).join('');
   const todasNa = outrasFeito(c, d);
   return d.prim.map(g => pragaPontoHTML(g, c)).join('') + '<div class="lin mais-pr"><button class="btn" data-act="maisPragas" aria-expanded="' + !!M.maisAb + '">' + ico('desce') + (M.maisAb ? 'Fechar as outras' : 'Mais pragas · ' + d.outras.length) + '</button>' +
@@ -7778,7 +7810,7 @@ function peDesenhaPartes(cen) {
   const antes = PF.giro || peTemDiv() ? peAntes() : []; /* v0.7.11: as divisas de antes do giro, tracejadas (v0.7.21: e de antes de arrastar) */
   pePartes(cen).forEach(s => {
     L.polygon(s.poly, { color: '#fff', weight: 2, fillColor: s.t ? '#d9b46a' : '#8d8a80', fillOpacity: um ? .3 : .45, interactive: false, smoothFactor: 0.2, _pe: 1 }).addTo(m.grupo);
-    if (!um) { const mid = Geo.destino(cen, (s.r0 + s.r1) / 2, (PF.raio || 20) * (s.r1 - s.r0 < 50 ? .78 : .55)); L.marker(mid, { interactive: false, _pe: 1, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(s.t ? s.t.codigo : 'Em pousio') + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); }
+    if (!um) { const mid = Geo.destino(cen, (s.r0 + s.r1) / 2, (PF.raio || 20) * (s.r1 - s.r0 < 50 ? .78 : .55)); L.marker(mid, { interactive: false, keyboard: false, /* v0.7.39 · ITEM 972: etiqueta não é botão */ _pe: 1, icon: L.divIcon({ className: 'mon-rot', html: '<b>' + esc(s.t ? s.t.codigo : 'Em pousio') + '</b>', iconSize: [90, 20], iconAnchor: [45, 10] }) }).addTo(m.grupo); }
   });
   antes.forEach(r => L.polyline([cen, Geo.destino(cen, r, PF.raio || 1)], { color: '#fff', weight: 1.5, dashArray: '5 5', interactive: false, _pe: 1 }).addTo(m.grupo));
 }
@@ -9272,6 +9304,7 @@ document.addEventListener('click', e => {
   if (a === 'travar') { travaMon(true); return; }
   if (a === 'copiaTeste') { copiaTeste(); return; }
   if (a === 'ptFica') { const x = $('#pt-desc'); if (x) x.remove(); return; } if (a === 'ptDescarta') { M.descOk = true; voltar(); return; } /* revisor R1 */
+  if (a === 'favPr') { favTroca(v); const l = $('#pf-pr'); if (l && M.cur) { l.innerHTML = pragasPontoHTML(M.cur); entra(l); } return; } /* v0.7.42 */
   if (a === 'maisPragas') { M.maisAb = !M.maisAb; pfBody(); return; } if (a === 'naoOutras') { naoOutras(); return; } /* v0.6.30 · ITEM 466 */
   if (a === 'doDiaAbre') { doDiaAbre(); return; } if (a === 'doDiaMarca') { doDiaMarca(t); return; } if (a === 'doDiaOk') { doDiaOk(); return; }
   if (a === 'vibrar') { const on = !vibrarLigado(); vibrarMuda(on); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); if (on) vibra(60); return; }

@@ -117,6 +117,7 @@ document.addEventListener('click', e => {
   if (a === 'travar') { travaMon(true); return; }
   if (a === 'copiaTeste') { copiaTeste(); return; }
   if (a === 'ptFica') { const x = $('#pt-desc'); if (x) x.remove(); return; } if (a === 'ptDescarta') { M.descOk = true; voltar(); return; } /* revisor R1 */
+  if (a === 'favPr') { favTroca(v); const l = $('#pf-pr'); if (l && M.cur) { l.innerHTML = pragasPontoHTML(M.cur); entra(l); } return; } /* v0.7.42 */
   if (a === 'maisPragas') { M.maisAb = !M.maisAb; pfBody(); return; } if (a === 'naoOutras') { naoOutras(); return; } /* v0.6.30 · ITEM 466 */
   if (a === 'doDiaAbre') { doDiaAbre(); return; } if (a === 'doDiaMarca') { doDiaMarca(t); return; } if (a === 'doDiaOk') { doDiaOk(); return; }
   if (a === 'vibrar') { const on = !vibrarLigado(); vibrarMuda(on); t.classList.toggle('on', on); t.setAttribute('aria-checked', on); if (on) vibra(60); return; }
