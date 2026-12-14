@@ -1,0 +1,143 @@
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index cbd62ec..bb55de7 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.97';
++const VERSAO = '0.6.98';
+ /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
+ const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
+ /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+diff --git a/projeto/src/impressos.js b/projeto/src/impressos.js
+index 3707364..5cea85a 100644
+--- a/projeto/src/impressos.js
++++ b/projeto/src/impressos.js
+@@ -29,7 +29,7 @@ const ipFmt = d => d.tipo === 'link' ? 'link' : d.tipo === 'planilha' ? 'xlsx' :
+ const ipFmtTxt = d => d.origem === 'docs' && d.tipo === 'postits' ? 'Quadro' : IP_FMT[ipFmt(d)] || 'PDF';
+ const ipPasta = d => String(d.pastaNome || '').trim() || 'Sem pasta';
+ function ipSit(d) {
+-  if (d._vt) return ['Vigente', 'ok']; /* v0.6.47: documento do Vértice (a versão atual é a que vale) */
++  if (d._vt) return d._vt.substituido ? ['Substituído', ''] : ['Vigente', 'ok']; /* v0.6.47: documento do Vértice (a versão atual é a que vale); v0.6.98 ITEM 1006: o renovado fica Substituído */
+   if (d.status === 'obsoleto') return ['Obsoleto', ''];
+   if (d.tipo !== 'link' && !d.pub) return ['Sem cópia em PDF', 'wa'];
+   return ['Vigente', 'ok'];
+diff --git a/projeto/src/impvt.js b/projeto/src/impvt.js
+index cfd25cc..fcb11f4 100644
+--- a/projeto/src/impvt.js
++++ b/projeto/src/impvt.js
+@@ -38,7 +38,11 @@ async function ivLer(forca) {
+   }
+ }
+ /* as linhas do Vértice, no mesmo formato das linhas da tabela dos impressos */
+-const ivLinhas = () => S.ivDocs.map(x => ({ id: 'vt:' + x.id, _vt: x, codigo: x.codigo || '', nome: x.nome || '(sem nome)', pastaNome: x.pasta, tipo: x.tipo, alteradoPor: x.alteradoPor || x.porNome || '', alteradoEm: x.em, rev: x.versao, status: 'vigente' }));
++const ivLinhas = () => S.ivDocs.map(x => ({ id: 'vt:' + x.id, _vt: x, codigo: x.codigo || '', nome: x.nome || '(sem nome)', pastaNome: x.pasta, tipo: x.tipo, alteradoPor: x.alteradoPor || x.porNome || '', alteradoEm: x.em, rev: x.versao, status: x.substituido ? 'obsoleto' : 'vigente' })); /* v0.6.98 ITEM 1006 OPÇÃO 1: o substituído vai para Obsoletos */
++/* v0.6.98 (ITEM 1008): o vigente de um PDF do Vértice segue a renovação (substituido.novo), enquanto o novo estiver na lista; sem ele, vale o que está ligado */
++function ivVigente(id) { let x = ivDe(id), atual = id; const vistos = {}; vistos[id] = 1;
++  while (x && x.substituido && x.substituido.novo && !vistos[x.substituido.novo]) { const n = ivDe(x.substituido.novo); if (!n) break; vistos[n.id] = 1; atual = n.id; x = n; }
++  return atual; }
+ 
+ /* ---------- o PDF: lido da nuvem do Vértice uma vez e guardado no aparelho ---------- */
+ async function ivConteudo(pacote) {
+@@ -71,13 +75,18 @@ function ivGaveta(id) {
+   if (pdf && ipVeNoApp()) c += '<p class="gv-h">Documento</p><div class="ip-prev" data-iv-prev="' + esc(x.id) + '"><span class="ip-prevm">Abrindo o PDF…</span></div>';
+   else if (pdf) c += '<button type="button" class="ip-abrirpdf" data-act="iv-ver" data-id="' + esc(x.id) + '">' + ic('doc') + '<span><b>Ver o PDF</b><small>versão ' + esc(x.versao) + '</small></span>' + ic('externo') + '</button>';
+   else c += lcAv('Abre no Vértice só com a folha deste documento: escreve só nas células liberadas e imprime. Nada é gravado.');
+-  c += gvCampos([['Pasta', x.pasta], ['Formato', ivFmt(x)], ['Editado por', x.alteradoPor || x.porNome || ''], ['Data', fmtD(diaLocal(x.em))], ['Versão', String(x.versao)], ['Guardado', 'No Vértice (nuvem)']]);
+-  if (pdf) c += '<div class="ip-bx"><button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar o PDF</button></div>';
++  /* v0.6.98 (ITEM 1007): qual renova qual; o substituído não imprime (como o obsoleto) e leva ao vigente */
++  const sub = x.substituido, vig = sub ? ivDe(ivVigente(x.id)) : null, ant = x.renovaDe ? ivDe(x.renovaDe) : null, qual = d => (d.codigo ? d.codigo + ' · ' : '') + d.nome;
++  if (sub) c = lcAv('<b>Substituído</b>' + (sub.em ? ' em ' + esc(fmtD(diaLocal(sub.em))) : '') + (sub.por ? ' por ' + esc(sub.por) : '') + ': este PDF não imprime mais. Use o vigente.', 'cr') + c;
++  c += gvCampos([['Renova', ant ? qual(ant) + ' de ' + fmtD(diaLocal(ant.em)) : ''], ['Vigente', vig && vig.id !== x.id ? qual(vig) + ' (' + fmtD(diaLocal(vig.em)) + ')' : ''],
++    ['Pasta', x.pasta], ['Formato', ivFmt(x)], ['Editado por', x.alteradoPor || x.porNome || ''], ['Data', fmtD(diaLocal(x.em))], ['Versão', String(x.versao)], ['Guardado', 'No Vértice (nuvem)']]);
++  if (pdf && !sub) c += '<div class="ip-bx"><button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar o PDF</button></div>';
+   const vert = pode ? '<button type="button" class="bt" data-act="iv-vertice" data-id="' + esc(x.id) + '">' + ic('externo') + 'Abrir no Vértice</button>' : '';
+-  const troca = pode && pdf ? '<button type="button" class="bt ic-so" data-act="iv-trocar" data-id="' + esc(x.id) + '" title="Trocar pela versão nova" aria-label="Trocar pela versão nova">' + ic('lapis') + '</button>' : '';
+-  const pe = pdf ? vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-imprimir" data-id="' + esc(x.id) + '">' + ic('impressora') + 'Imprimir</button>'
++  const troca = pode && pdf && !sub ? '<button type="button" class="bt ic-so" data-act="iv-trocar" data-id="' + esc(x.id) + '" title="Trocar pela versão nova" aria-label="Trocar pela versão nova">' + ic('lapis') + '</button>' : '';
++  const pe = sub ? '<button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar</button><span class="au-pesp"></span>' + (vig && vig.id !== x.id ? '<button type="button" class="bt pr" data-act="iv-vigente" data-id="' + esc(vig.id) + '">' + ic('doc') + 'Abrir o vigente</button>' : '')
++    : pdf ? vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-imprimir" data-id="' + esc(x.id) + '">' + ic('impressora') + 'Imprimir</button>'
+     : vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-documento" data-id="' + esc(x.id) + '">' + ic('doc') + 'Abrir</button>';
+-  return { ico: pdf ? 'doc' : 'planilha', sub: [x.codigo, ivFmt(x), 'versão ' + x.versao].filter(Boolean).join(' · '), titulo: x.nome, pill: '<span class="pill ok">Vértice</span>', cabAcoes: troca, corpo: c, rodape: pe };
++  return { ico: pdf ? 'doc' : 'planilha', sub: [x.codigo, ivFmt(x), 'versão ' + x.versao].filter(Boolean).join(' · '), titulo: x.nome, pill: sub ? '<span class="pill">Substituído</span>' : '<span class="pill ok">Vértice</span>', cabAcoes: troca, corpo: c, rodape: pe };
+ }
+ GV_DEPOIS.push(async g => {
+   const box = g.querySelector('[data-iv-prev]'); if (!box) return;
+@@ -96,6 +105,7 @@ GV_DEPOIS.push(async g => {
+ async function ivImprimir(id) {
+   let x = ivDe(id); if (!x) { await ivLer(true); x = ivDe(id); }
+   if (!x || x.tipo !== 'pdf') { aviso('Este PDF do Vértice não está disponível para você agora. Confira a internet ou a pasta liberada.', 'erro'); return false; }
++  if (x.substituido) { aviso('Substituído: este PDF não imprime mais. Use o vigente.', 'erro'); return false; } /* v0.6.98 ITEM 1007 (como o obsoleto) */
+   let buf; try { buf = await ivPdf(x); } catch (e) { aviso(e.message, 'erro'); return false; }
+   if (S._ipImp && S._ipImp.url && /^vt:/.test(S._ipImp.id)) { try { URL.revokeObjectURL(S._ipImp.url); } catch (e) { /* já liberado */ } } /* libera a impressão anterior (revisor) */
+   const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
+@@ -185,6 +195,7 @@ document.addEventListener('click', ev => {
+   const t = ev.target.closest && ev.target.closest('[data-act^="iv-"]'); if (!t) return;
+   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+   if (a === 'iv-imprimir') ivImprimir(id);
++  else if (a === 'iv-vigente') ivAbre(id); /* v0.6.98 ITEM 1007 */
+   else if (a === 'iv-ver') ivBaixar(id, true);
+   else if (a === 'iv-baixar') ivBaixar(id, false);
+   else if (a === 'iv-documento') ivDocumento(id, false);
+diff --git a/projeto/src/kit.js b/projeto/src/kit.js
+index 0c4a343..248145a 100644
+--- a/projeto/src/kit.js
++++ b/projeto/src/kit.js
+@@ -30,11 +30,12 @@ const ktTemEnd = i => !!(i && i.nome && i.end);
+ const ktKitDe = lab => S.ktKit.filter(x => x.ativo !== false && x.ponto === 'coletas.envio' && (x.lab === lab || !x.lab)).sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || cmpTxt(a.nome, b.nome));
+ /* v0.6.48: o impresso levado para o Vértice segue a ligação (levadoPara); com o mesmo id lá e aqui, vale o do Vértice */
+ /* revisor: se a lista do Vértice não chegou (ou a pessoa não lê aquela pasta lá), vale o antigo guardado aqui, que todos leem e imprime como antes */
++/* v0.6.98 (ITEM 1008): o PDF renovado no Vértice imprime o vigente (ivVigente segue a renovação; sem o novo na lista, vale o ligado) */
+ function ktDoc(id) {
+-  const ip = S.ipDocs.find(d => d.id === id);
+-  if (ip && ip.levadoPara) return ivDe(ip.levadoPara) ? ktVtDoc(ip.levadoPara, ip.nome) : ip;
+-  if (ip && ivDe(id)) return ktVtDoc(id);
+-  return ip || ktVtDoc(id);
++  const ip = S.ipDocs.find(d => d.id === id), vg = i => typeof ivVigente === 'function' ? ivVigente(i) : i;
++  if (ip && ip.levadoPara) return ivDe(ip.levadoPara) ? ktVtDoc(vg(ip.levadoPara), ip.nome) : ip;
++  if (ip && ivDe(id)) return ktVtDoc(vg(id));
++  return ip || ktVtDoc(vg(id));
+ }
+ /* o papel do Vértice como o kit enxerga (a lista vem da nuvem do Vértice; sem ela, o nome guardado na ligação) */
+ function ktVtDoc(id, nomeGuardado) {
+@@ -144,7 +145,8 @@ const ktDocsDoLab = lab => ktKitDe(lab).filter(x => x.lab === lab && ktPapel(x)
+ LC_FORM.ktAnexar = f => {
+   if (S.ktVt === null) ktLerVt();
+   const ja = ktKitDe(f.lab).map(x => x.docId);
+-  const vt = (S.ktVt || []).filter(d => ja.indexOf(d.id) < 0).map(d => [d.id, 'Vértice · ' + (d.codigo ? d.codigo + ' · ' : d.pasta + ' · ') + d.nome + (d.tipo === 'pdf' ? ' (PDF)' : '')]); /* v0.6.48: com código, o código no lugar da pasta (nome comprido passava da gaveta) */
++  /* v0.6.98 ITEM 1006: o PDF substituído não se anexa (como o obsoleto) */
++  const vt = (S.ktVt || []).filter(d => ja.indexOf(d.id) < 0 && !d.substituido).map(d => [d.id, 'Vértice · ' + (d.codigo ? d.codigo + ' · ' : d.pasta + ' · ') + d.nome + (d.tipo === 'pdf' ? ' (PDF)' : '')]); /* v0.6.48: com código, o código no lugar da pasta (nome comprido passava da gaveta) */
+   const ip = ipVivos().filter(d => d.tipo !== 'link' && d.status !== 'obsoleto' && ja.indexOf(d.id) < 0 && !(S.ktVt || []).some(v => v.id === d.id)).sort((a, b) => cmpTxt(a.nome, b.nome))
+     .map(d => [d.id, 'Impressos · ' + (d.codigo ? d.codigo + ' · ' : '') + d.nome + ' (' + ipFmtTxt(d) + ')']);
+   const ops = vt.concat(ip), velho = f.papel === 'rotulo' ? ktKitDe(f.lab).find(x => x.lab && ktPapel(x) === 'rotulo') : null, docs = ktDocsDoLab(f.lab);
+diff --git a/projeto/src/treino.js b/projeto/src/treino.js
+index 32f4d8f..c6dd312 100644
+--- a/projeto/src/treino.js
++++ b/projeto/src/treino.js
+@@ -84,7 +84,7 @@ const trNomes = t => { const v = [], vis = {}; String(t || '').split(/[\n;]+/).f
+ /* v0.6.48: o documento do treinamento pode estar no Vértice (ou ter sido levado para lá: segue a ligação) */
+ function trDocDe(id) {
+   const ip = S.ipDocs.find(y => y.id === id), vid = ip && ip.levadoPara ? ip.levadoPara : (!ip ? id : null);
+-  const v = vid && typeof ivDe === 'function' ? ivDe(vid) : null;
++  const v = vid && typeof ivDe === 'function' ? ivDe(typeof ivVigente === 'function' ? ivVigente(vid) : vid) : null; /* v0.6.98 ITEM 1008: segue o renovado */
+   if (v) return { nome: v.nome, codigo: v.codigo || '', _vtId: v.id };
+   return ip || null;
+ }
+diff --git a/projeto/src/vertice.js b/projeto/src/vertice.js
+index 279fdb6..427fa44 100644
+--- a/projeto/src/vertice.js
++++ b/projeto/src/vertice.js
+@@ -41,8 +41,10 @@ const VT_PRAZO = 60000;
+ const vtPrazo = (p, ms) => new Promise((ok, falha) => { const r = setTimeout(() => falha(Object.assign(new Error('a nuvem não respondeu'), { code: 'sem-resposta' })), ms || VT_PRAZO); Promise.resolve(p).then(v => { clearTimeout(r); ok(v); }, e => { clearTimeout(r); falha(e); }); });
+ /* a lista vem do servidor (v0.6.42: antes vinha a primeira resposta, que podia ser a da memória do aparelho, com versões velhas) */
+ const vtUmaVez = o => vtPrazo(Data.col('vtd_arquivos').frescos(o || {}));
++const vtnSubst = f => { const s = f && f.substituido; return s && typeof s === 'object' ? { em: String(s.em || ''), por: String(s.por || ''), novo: String(s.novo || '') } : null; };
+ const vtnResumo = d => ({ id: d.id, pasta: d.pasta, versao: Number(d.versao) || 0, em: d.em || '', porNome: d.porNome || '', nome: (d.ficha && d.ficha.nome) || '', tipo: (d.ficha && d.ficha.tipo) || '', status: (d.ficha && d.ficha.status) || '', codigo: (d.ficha && d.ficha.codigo) || '', alteradoPor: (d.ficha && d.ficha.alteradoPor) || d.porNome || '', bytes: Number(d.bytes) || 0,
+-  conflito: !!(d.ficha && (d.ficha.conflitoDe || / \(cópia em conflito de /.test(d.ficha.nome || ''))) }); /* v0.6.47: código e quem mudou, para os Impressos; v0.6.48: tamanho e cópia em conflito */
++  conflito: !!(d.ficha && (d.ficha.conflitoDe || / \(cópia em conflito de /.test(d.ficha.nome || ''))),
++  renovaDe: String((d.ficha && d.ficha.renovaDe) || ''), substituido: vtnSubst(d.ficha) }); /* v0.6.98 (ITENS 1006 a 1008): o documento renovado no Vértice (renovaDe no novo; substituido no antigo) */ /* v0.6.47: código e quem mudou, para os Impressos; v0.6.48: tamanho e cópia em conflito */
+ /* lista o que a pessoa pode ler: Principal e Líder ★ leem tudo; os outros, pasta por pasta (a pasta negada fica de fora) */
+ async function vtNuvemListar() {
+   const u = vtUsuario(); if (!u) return [];

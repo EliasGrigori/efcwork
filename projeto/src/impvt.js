@@ -38,7 +38,11 @@ async function ivLer(forca) {
   }
 }
 /* as linhas do Vértice, no mesmo formato das linhas da tabela dos impressos */
-const ivLinhas = () => S.ivDocs.map(x => ({ id: 'vt:' + x.id, _vt: x, codigo: x.codigo || '', nome: x.nome || '(sem nome)', pastaNome: x.pasta, tipo: x.tipo, alteradoPor: x.alteradoPor || x.porNome || '', alteradoEm: x.em, rev: x.versao, status: 'vigente' }));
+const ivLinhas = () => S.ivDocs.map(x => ({ id: 'vt:' + x.id, _vt: x, codigo: x.codigo || '', nome: x.nome || '(sem nome)', pastaNome: x.pasta, tipo: x.tipo, alteradoPor: x.alteradoPor || x.porNome || '', alteradoEm: x.em, rev: x.versao, status: x.substituido ? 'obsoleto' : 'vigente' })); /* v0.6.98 ITEM 1006 OPÇÃO 1: o substituído vai para Obsoletos */
+/* v0.6.98 (ITEM 1008): o vigente de um PDF do Vértice segue a renovação (substituido.novo), enquanto o novo estiver na lista; sem ele, vale o que está ligado */
+function ivVigente(id) { let x = ivDe(id), atual = id; const vistos = {}; vistos[id] = 1;
+  while (x && x.substituido && x.substituido.novo && !vistos[x.substituido.novo]) { const n = ivDe(x.substituido.novo); if (!n) break; vistos[n.id] = 1; atual = n.id; x = n; }
+  return atual; }
 
 /* ---------- o PDF: lido da nuvem do Vértice uma vez e guardado no aparelho ---------- */
 async function ivConteudo(pacote) {
@@ -71,13 +75,18 @@ function ivGaveta(id) {
   if (pdf && ipVeNoApp()) c += '<p class="gv-h">Documento</p><div class="ip-prev" data-iv-prev="' + esc(x.id) + '"><span class="ip-prevm">Abrindo o PDF…</span></div>';
   else if (pdf) c += '<button type="button" class="ip-abrirpdf" data-act="iv-ver" data-id="' + esc(x.id) + '">' + ic('doc') + '<span><b>Ver o PDF</b><small>versão ' + esc(x.versao) + '</small></span>' + ic('externo') + '</button>';
   else c += lcAv('Abre no Vértice só com a folha deste documento: escreve só nas células liberadas e imprime. Nada é gravado.');
-  c += gvCampos([['Pasta', x.pasta], ['Formato', ivFmt(x)], ['Editado por', x.alteradoPor || x.porNome || ''], ['Data', fmtD(diaLocal(x.em))], ['Versão', String(x.versao)], ['Guardado', 'No Vértice (nuvem)']]);
-  if (pdf) c += '<div class="ip-bx"><button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar o PDF</button></div>';
+  /* v0.6.98 (ITEM 1007): qual renova qual; o substituído não imprime (como o obsoleto) e leva ao vigente */
+  const sub = x.substituido, vig = sub ? ivDe(ivVigente(x.id)) : null, ant = x.renovaDe ? ivDe(x.renovaDe) : null, qual = d => (d.codigo ? d.codigo + ' · ' : '') + d.nome;
+  if (sub) c = lcAv('<b>Substituído</b>' + (sub.em ? ' em ' + esc(fmtD(diaLocal(sub.em))) : '') + (sub.por ? ' por ' + esc(sub.por) : '') + ': este PDF não imprime mais. Use o vigente.', 'cr') + c;
+  c += gvCampos([['Renova', ant ? qual(ant) + ' de ' + fmtD(diaLocal(ant.em)) : ''], ['Vigente', vig && vig.id !== x.id ? qual(vig) + ' (' + fmtD(diaLocal(vig.em)) + ')' : ''],
+    ['Pasta', x.pasta], ['Formato', ivFmt(x)], ['Editado por', x.alteradoPor || x.porNome || ''], ['Data', fmtD(diaLocal(x.em))], ['Versão', String(x.versao)], ['Guardado', 'No Vértice (nuvem)']]);
+  if (pdf && !sub) c += '<div class="ip-bx"><button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar o PDF</button></div>';
   const vert = pode ? '<button type="button" class="bt" data-act="iv-vertice" data-id="' + esc(x.id) + '">' + ic('externo') + 'Abrir no Vértice</button>' : '';
-  const troca = pode && pdf ? '<button type="button" class="bt ic-so" data-act="iv-trocar" data-id="' + esc(x.id) + '" title="Trocar pela versão nova" aria-label="Trocar pela versão nova">' + ic('lapis') + '</button>' : '';
-  const pe = pdf ? vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-imprimir" data-id="' + esc(x.id) + '">' + ic('impressora') + 'Imprimir</button>'
+  const troca = pode && pdf && !sub ? '<button type="button" class="bt ic-so" data-act="iv-trocar" data-id="' + esc(x.id) + '" title="Trocar pela versão nova" aria-label="Trocar pela versão nova">' + ic('lapis') + '</button>' : '';
+  const pe = sub ? '<button type="button" class="bt" data-act="iv-baixar" data-id="' + esc(x.id) + '">' + ic('baixar') + 'Baixar</button><span class="au-pesp"></span>' + (vig && vig.id !== x.id ? '<button type="button" class="bt pr" data-act="iv-vigente" data-id="' + esc(vig.id) + '">' + ic('doc') + 'Abrir o vigente</button>' : '')
+    : pdf ? vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-imprimir" data-id="' + esc(x.id) + '">' + ic('impressora') + 'Imprimir</button>'
     : vert + '<span class="au-pesp"></span><button type="button" class="bt pr" data-act="iv-documento" data-id="' + esc(x.id) + '">' + ic('doc') + 'Abrir</button>';
-  return { ico: pdf ? 'doc' : 'planilha', sub: [x.codigo, ivFmt(x), 'versão ' + x.versao].filter(Boolean).join(' · '), titulo: x.nome, pill: '<span class="pill ok">Vértice</span>', cabAcoes: troca, corpo: c, rodape: pe };
+  return { ico: pdf ? 'doc' : 'planilha', sub: [x.codigo, ivFmt(x), 'versão ' + x.versao].filter(Boolean).join(' · '), titulo: x.nome, pill: sub ? '<span class="pill">Substituído</span>' : '<span class="pill ok">Vértice</span>', cabAcoes: troca, corpo: c, rodape: pe };
 }
 GV_DEPOIS.push(async g => {
   const box = g.querySelector('[data-iv-prev]'); if (!box) return;
@@ -96,6 +105,7 @@ GV_DEPOIS.push(async g => {
 async function ivImprimir(id) {
   let x = ivDe(id); if (!x) { await ivLer(true); x = ivDe(id); }
   if (!x || x.tipo !== 'pdf') { aviso('Este PDF do Vértice não está disponível para você agora. Confira a internet ou a pasta liberada.', 'erro'); return false; }
+  if (x.substituido) { aviso('Substituído: este PDF não imprime mais. Use o vigente.', 'erro'); return false; } /* v0.6.98 ITEM 1007 (como o obsoleto) */
   let buf; try { buf = await ivPdf(x); } catch (e) { aviso(e.message, 'erro'); return false; }
   if (S._ipImp && S._ipImp.url && /^vt:/.test(S._ipImp.id)) { try { URL.revokeObjectURL(S._ipImp.url); } catch (e) { /* já liberado */ } } /* libera a impressão anterior (revisor) */
   const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
@@ -185,6 +195,7 @@ document.addEventListener('click', ev => {
   const t = ev.target.closest && ev.target.closest('[data-act^="iv-"]'); if (!t) return;
   const a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
   if (a === 'iv-imprimir') ivImprimir(id);
+  else if (a === 'iv-vigente') ivAbre(id); /* v0.6.98 ITEM 1007 */
   else if (a === 'iv-ver') ivBaixar(id, true);
   else if (a === 'iv-baixar') ivBaixar(id, false);
   else if (a === 'iv-documento') ivDocumento(id, false);

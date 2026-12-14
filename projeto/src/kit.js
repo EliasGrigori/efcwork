@@ -30,11 +30,12 @@ const ktTemEnd = i => !!(i && i.nome && i.end);
 const ktKitDe = lab => S.ktKit.filter(x => x.ativo !== false && x.ponto === 'coletas.envio' && (x.lab === lab || !x.lab)).sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || cmpTxt(a.nome, b.nome));
 /* v0.6.48: o impresso levado para o Vértice segue a ligação (levadoPara); com o mesmo id lá e aqui, vale o do Vértice */
 /* revisor: se a lista do Vértice não chegou (ou a pessoa não lê aquela pasta lá), vale o antigo guardado aqui, que todos leem e imprime como antes */
+/* v0.6.98 (ITEM 1008): o PDF renovado no Vértice imprime o vigente (ivVigente segue a renovação; sem o novo na lista, vale o ligado) */
 function ktDoc(id) {
-  const ip = S.ipDocs.find(d => d.id === id);
-  if (ip && ip.levadoPara) return ivDe(ip.levadoPara) ? ktVtDoc(ip.levadoPara, ip.nome) : ip;
-  if (ip && ivDe(id)) return ktVtDoc(id);
-  return ip || ktVtDoc(id);
+  const ip = S.ipDocs.find(d => d.id === id), vg = i => typeof ivVigente === 'function' ? ivVigente(i) : i;
+  if (ip && ip.levadoPara) return ivDe(ip.levadoPara) ? ktVtDoc(vg(ip.levadoPara), ip.nome) : ip;
+  if (ip && ivDe(id)) return ktVtDoc(vg(id));
+  return ip || ktVtDoc(vg(id));
 }
 /* o papel do Vértice como o kit enxerga (a lista vem da nuvem do Vértice; sem ela, o nome guardado na ligação) */
 function ktVtDoc(id, nomeGuardado) {
@@ -144,7 +145,8 @@ const ktDocsDoLab = lab => ktKitDe(lab).filter(x => x.lab === lab && ktPapel(x) 
 LC_FORM.ktAnexar = f => {
   if (S.ktVt === null) ktLerVt();
   const ja = ktKitDe(f.lab).map(x => x.docId);
-  const vt = (S.ktVt || []).filter(d => ja.indexOf(d.id) < 0).map(d => [d.id, 'Vértice · ' + (d.codigo ? d.codigo + ' · ' : d.pasta + ' · ') + d.nome + (d.tipo === 'pdf' ? ' (PDF)' : '')]); /* v0.6.48: com código, o código no lugar da pasta (nome comprido passava da gaveta) */
+  /* v0.6.98 ITEM 1006: o PDF substituído não se anexa (como o obsoleto) */
+  const vt = (S.ktVt || []).filter(d => ja.indexOf(d.id) < 0 && !d.substituido).map(d => [d.id, 'Vértice · ' + (d.codigo ? d.codigo + ' · ' : d.pasta + ' · ') + d.nome + (d.tipo === 'pdf' ? ' (PDF)' : '')]); /* v0.6.48: com código, o código no lugar da pasta (nome comprido passava da gaveta) */
   const ip = ipVivos().filter(d => d.tipo !== 'link' && d.status !== 'obsoleto' && ja.indexOf(d.id) < 0 && !(S.ktVt || []).some(v => v.id === d.id)).sort((a, b) => cmpTxt(a.nome, b.nome))
     .map(d => [d.id, 'Impressos · ' + (d.codigo ? d.codigo + ' · ' : '') + d.nome + ' (' + ipFmtTxt(d) + ')']);
   const ops = vt.concat(ip), velho = f.papel === 'rotulo' ? ktKitDe(f.lab).find(x => x.lab && ktPapel(x) === 'rotulo') : null, docs = ktDocsDoLab(f.lab);

@@ -29,7 +29,7 @@ const ipFmt = d => d.tipo === 'link' ? 'link' : d.tipo === 'planilha' ? 'xlsx' :
 const ipFmtTxt = d => d.origem === 'docs' && d.tipo === 'postits' ? 'Quadro' : IP_FMT[ipFmt(d)] || 'PDF';
 const ipPasta = d => String(d.pastaNome || '').trim() || 'Sem pasta';
 function ipSit(d) {
-  if (d._vt) return ['Vigente', 'ok']; /* v0.6.47: documento do Vértice (a versão atual é a que vale) */
+  if (d._vt) return d._vt.substituido ? ['Substituído', ''] : ['Vigente', 'ok']; /* v0.6.47: documento do Vértice (a versão atual é a que vale); v0.6.98 ITEM 1006: o renovado fica Substituído */
   if (d.status === 'obsoleto') return ['Obsoleto', ''];
   if (d.tipo !== 'link' && !d.pub) return ['Sem cópia em PDF', 'wa'];
   return ['Vigente', 'ok'];

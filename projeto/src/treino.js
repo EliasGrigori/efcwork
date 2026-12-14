@@ -84,7 +84,7 @@ const trNomes = t => { const v = [], vis = {}; String(t || '').split(/[\n;]+/).f
 /* v0.6.48: o documento do treinamento pode estar no Vértice (ou ter sido levado para lá: segue a ligação) */
 function trDocDe(id) {
   const ip = S.ipDocs.find(y => y.id === id), vid = ip && ip.levadoPara ? ip.levadoPara : (!ip ? id : null);
-  const v = vid && typeof ivDe === 'function' ? ivDe(vid) : null;
+  const v = vid && typeof ivDe === 'function' ? ivDe(typeof ivVigente === 'function' ? ivVigente(vid) : vid) : null; /* v0.6.98 ITEM 1008: segue o renovado */
   if (v) return { nome: v.nome, codigo: v.codigo || '', _vtId: v.id };
   return ip || null;
 }

@@ -172,6 +172,7 @@ const linhas = p => N(p, () => [...document.querySelectorAll('tr[data-act="tb-li
     await v.setInputFiles('[data-ext-arq]', F.c); await esp(p, 400);
     await v.fill('[data-ext-nome]', 'POP de teste do Vértice');
     await v.selectOption('[data-ext-pasta]', 'POPs e procedimentos');
+    if (await v.$('[data-ext-nao-vence]')) { await v.check('[data-ext-nao-vence]'); await esp(p, 200); } /* v0.6.98: o Vértice (v0.6.182 em diante) pede a validade do documento externo; o teste tinha ficado velho */
     await v.click('[data-ext-ok]'); await esp(p, 4000);
   }
   d = await vtd(p);
