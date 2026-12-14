@@ -2067,7 +2067,7 @@ export function Planilha({ arquivo, cx }) {
     delete resto[k];
     mudar({ [`conteudo.abas.${abaId}.com`]: Object.keys(resto).length ? resto : undefined }, `Excluir comentário de ${k}`);
   };
-  useEffect(() => { setLista(null); }, [sel.ativa.l, sel.ativa.c, abaId]);
+  useEffect(() => { setLista(null); setBalao((b) => (b && b.fixo && (b.l !== sel.ativa.l || b.c !== sel.ativa.c) ? null : b)); }, [sel.ativa.l, sel.ativa.c, abaId]); /* v0.6.197: o balão aberto pelo Próximo/Anterior some quando a seleção sai da célula */
   useEffect(() => { if (edit) { setLista(null); setBalao(null); } }, [edit]);
 
   /* ---------- v0.6.3: Classificar, Filtrar, Remover duplicados e Travar modelo ---------- */
@@ -2364,7 +2364,7 @@ export function Planilha({ arquivo, cx }) {
       case 'revisao.comentarios': setJanela({ tipo: 'comentarios' }); return true;
       /* v0.6.197 (R51): Revisão e Exibir do Excel 365 */
       case 'revisao.estatisticas': setJanela({ tipo: 'estatisticas' }); return true;
-      case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length) { cx.avisar('Esta planilha não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const alvo = id.endsWith('Proximo') ? lista.find(depois) || lista[0] : [...lista].reverse().find(antes) || lista[lista.length - 1]; selecionar(alvo.p.l, alvo.p.c); setBalao({ l: alvo.p.l, c: alvo.p.c }); return true; }
+      case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length) { cx.avisar('Esta planilha não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const alvo = id.endsWith('Proximo') ? lista.find(depois) || lista[0] : [...lista].reverse().find(antes) || lista[lista.length - 1]; selecionar(alvo.p.l, alvo.p.c); setBalao({ l: alvo.p.l, c: alvo.p.c, fixo: true }); return true; }
       case 'revisao.excluirComentario': { const { l, c: col } = sel.ativa; if (!(aba.com && aba.com[chave(l, col)])) { cx.avisar('A célula escolhida não tem comentário.', { ic: 'info' }); return true; } return ed(() => { excluirComentario(l, col); setBalao(null); }); }
       case 'exibir.vistaNormal': setVista('normal'); return true;
       case 'exibir.vistaQuebra': setVista('quebra'); cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); return true;

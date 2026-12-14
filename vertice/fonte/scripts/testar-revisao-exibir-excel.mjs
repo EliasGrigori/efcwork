@@ -38,12 +38,14 @@ await caso('Estatísticas da Pasta de Trabalho: fim da planilha, células com da
   igual(r.atual.fim, 'E3'); igual(r.atual.dados, '3'); igual(r.atual.formulas, '1');
   certo(Number(r.pasta.planilhas) >= 1 && Number(r.pasta.dados) >= 3, JSON.stringify(r.pasta));
 });
-await caso('Comentários: Próximo e Anterior andam linha por linha e voltam ao começo', async () => {
+await caso('Comentários: Próximo e Anterior andam linha por linha, voltam ao começo e mostram o comentário', async () => {
   await comentar('B2', 'Conferir a contagem'); await comentar('D5', 'Pedir mais caixas'); await aba('Revisão');
   await ir('A1'); await botao('revisao.comentarioProximo').click(); await espera(250); igual(await onde(), 'B2');
   await botao('revisao.comentarioProximo').click(); await espera(250); igual(await onde(), 'D5');
   await botao('revisao.comentarioProximo').click(); await espera(250); igual(await onde(), 'B2', 'volta ao primeiro');
   await botao('revisao.comentarioAnterior').click(); await espera(250); igual(await onde(), 'D5', 'do primeiro vai ao último');
+  certo(await p.locator('.pl-balao').count() > 0, 'o comentário aparece');
+  await ir('H12'); certo(await p.locator('.pl-balao').count() === 0, 'saindo da célula o balão some');
 });
 await caso('Excluir apaga o comentário da célula escolhida (as Estatísticas contam um a menos)', async () => {
   await ir('D5'); await botao('revisao.excluirComentario').click(); await espera(300);
