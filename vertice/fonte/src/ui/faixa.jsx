@@ -12,7 +12,7 @@ import { Icone, usarEsc } from './comum.jsx';
 import { Letras } from './letras.jsx';
 import { dicaDoComando } from '../nucleo/dicas.js';
 import { MENUS_FAIXA, CAIXAS_FAIXA } from './faixaMenus.js';
-import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */
+import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */ import { GaleriaFaixa } from './galeriaFaixa.jsx'; /* v0.6.202 */
 
 /* item: ['g', id, rótulo?] botão grande · ['col', [ids]] coluna de pequenos · ['lin', [ids]] linha de ícones ·
    ['pilha', [filas]] duas linhas (v0.6.21) · dentro de col e de pilha: ['menu', chave] botão com lista; na pilha: ['v', 'comando|valor'] ícone que já leva o valor ·
@@ -109,7 +109,7 @@ const FAIXAS = {
       { nome: 'Parágrafo', itens: [['pilha', [
         [['menu', 'marcadoresDoc'], ['menu', 'numeradaDoc'], ['menu', 'niveisDoc'], '|', 'formatar.menosRecuo', 'formatar.maisRecuo', '|', 'formatar.classificarTexto', 'exibir.marcas'], /* v0.6.155: Classificar */
         ['formatar.esquerda', 'formatar.centro', 'formatar.direita', 'formatar.justificar', '|', ['menu', 'espacamentoDoc'], '|', ['menu', 'sombreamentoParDoc'], ['menu', 'bordasParDoc']]]]], janela: 'formatar.paragrafo' }, /* v0.6.155: Sombreamento e Bordas, como no Word */
-      { nome: 'Estilos', itens: [['gm', 'estilosDoc']], janela: 'estilos.painel' }, /* v0.6.156: a setinha abre o painel de Estilos, como no Word */
+      { nome: 'Estilos', itens: [['gal', 'estilosDoc']], janela: 'estilos.painel' }, /* v0.6.156: a setinha abre o painel de Estilos, como no Word; v0.6.202 (R52): a galeria */
       { nome: 'Edição', itens: [['col', [['menu', 'localizarDoc'], 'editar.substituir', ['menu', 'selecionarDoc']]]] }, { nome: 'Editor', itens: [['g', 'revisao.editor']] }] }, /* v0.6.107; v0.6.135: Selecionar (Tudo, Objetos, Painel de Seleção); v0.6.146: Editor, como no Word 365 */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Páginas', itens: [['gm', 'folhaRostoDoc'], ['col', ['inserir.paginaBranco', 'pagina.quebra']]] }, /* v0.6.157: Folha de Rosto */
@@ -206,7 +206,7 @@ export function abasDoModulo(mod, ctx = {}) {
       itens: g.itens.map(([tipo, x, r]) => [tipo, tipo === 'pilha'
         ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
         : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
-        .filter(([tipo, x]) => (tipo === 'gm' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
+        .filter(([tipo, x]) => (tipo === 'gm' || tipo === 'gal' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
     })).filter((g) => g.itens.length),
   }));
 }
@@ -450,7 +450,7 @@ function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
     <div className="rb-g" role="group" aria-label={g.nome} data-ultimo={ultimo ? '' : undefined}>
       <div className="rb-i">
         {g.itens.map(([tipo, x, colunas], j) => tipo === 'g'
-          ? <BotaoCmd key={j} id={x} {...b} prim={x === prim} rotulo={colunas || ROTULO_CURTO[x]} />
+          ? <BotaoCmd key={j} id={x} {...b} prim={x === prim} rotulo={colunas || ROTULO_CURTO[x]} /> : tipo === 'gal' ? <GaleriaFaixa key={j} chave={x} cx={cx} Lista={ListaFaixa} /> /* v0.6.202 (R52): galeria de Estilos */
           : tipo === 'gm'
             ? <BotaoMenuFaixa key={j} chave={x} cx={cx} grande prim={!!MENUS_FAIXA[x].principal && MENUS_FAIXA[x].direto === prim} />
           : tipo === 'pilha'

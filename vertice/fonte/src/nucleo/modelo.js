@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.200'; /* v0.6.198 a v0.6.200 (0.8.10): PC igual ao Excel, parte 3 (R51) */
+export const VERSAO = 'v0.6.203'; /* v0.6.201 a v0.6.203 (0.8.11): Documento igual ao Word no PC (R52) */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 
