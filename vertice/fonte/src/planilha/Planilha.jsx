@@ -57,7 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { passosDaFormula } from './avaliarFormula.js'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial, JanelaZoomExcel } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { passosDaFormula } from './avaliarFormula.js'; import { VistaLayoutPagina } from './layoutPaginaUi.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial, JanelaZoomExcel } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -671,6 +671,8 @@ export function Planilha({ arquivo, cx }) {
       const h = Math.min(409, Math.ceil(n * tam * 1.22 + 6));
       if (h > altPadrao(abaE)) lote.outras[`conteudo.abas.${e.abaId}.alt`] = { ...(abaE.alt || {}), [e.l]: h };
     }
+    /* v0.6.200 (R51): texto girado (Orientação): a linha cresce ao digitar, como no Excel (só cresce) */
+    { const ee = estiloDe({ estilos: lote.estilos }, nova); if (ee.rot && r.f == null && !r.vazio && r.v != null && r.v !== '') { const t = String(r.v), cv = document.createElement('canvas').getContext('2d'); cv.font = fonteCanvas(ee, 1, familiaDa(c)); const altA = lote.outras[`conteudo.abas.${e.abaId}.alt`] || abaE.alt || {}; const mud = alturasParaGirar({ abaId: e.abaId, faixas: [{ l1: e.l, c1: e.c, l2: e.l, c2: e.c }], rot: ee.rot, altAtual: (l) => (altA[l] != null ? altA[l] : altPadrao(abaE)), medir: () => ({ larg: cv.measureText(t).width, tam: (ee.tam || FONTE_PADRAO) * (4 / 3) * 0.9, n: [...t].length }) }); const h = mud[`conteudo.abas.${e.abaId}.alt.${e.l}`]; if (h) lote.outras[`conteudo.abas.${e.abaId}.alt`] = { ...altA, [e.l]: h }; } }
     /* grava e devolve o teclado para a grade na mesma hora (quem digita rápido não perde letra) */
     let avisoTabela = '';
     flushSync(() => {
@@ -2386,11 +2388,16 @@ export function Planilha({ arquivo, cx }) {
         if (clipInterno.recortar) { cx.avisar('Depois de Recortar só dá para Colar (como no Excel). Use Copiar para o Colar Especial.', { ic: 'info' }); return true; }
         return ed(() => cx.perguntar({ Componente: JanelaColarEspecial, props: { aoVinculo: () => colarDados({ modo: 'vinculo' }), aoColar: (op) => { const destino = normalFaixa(faixa); const r = colarEspecial(c, abaId, destino, clipInterno, op, motor); if (!r.lote.vazio && aplicarLote(r.lote, 'Colar Especial') !== false) setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); } } }));
       }
-      case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length) { cx.avisar('Esta planilha não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const alvo = id.endsWith('Proximo') ? lista.find(depois) || lista[0] : [...lista].reverse().find(antes) || lista[lista.length - 1]; selecionar(alvo.p.l, alvo.p.c); setBalao({ l: alvo.p.l, c: alvo.p.c, fixo: true }); return true; }
+      case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length && !c.ordem.some((x) => x !== abaId && listaComentarios(c.abas[x]).length)) { cx.avisar('A pasta não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const prox = id.endsWith('Proximo'), aqui = prox ? lista.find(depois) : [...lista].reverse().find(antes);
+        if (aqui) { selecionar(aqui.p.l, aqui.p.c); setBalao({ l: aqui.p.l, c: aqui.p.c, fixo: true }); return true; }
+        /* v0.6.200 (R51): acabou nesta aba: segue para a próxima (ou a de antes) que tem comentário, como no Excel; sem outra, volta ao começo desta */
+        const ordem = c.ordem.filter((x) => !c.abas[x].oculta), i0 = ordem.indexOf(abaId);
+        for (let k = 1; k < ordem.length; k++) { const id2 = ordem[(i0 + (prox ? k : -k) + ordem.length * k) % ordem.length]; const l2 = listaComentarios(c.abas[id2]); if (l2.length) { const q = prox ? l2[0] : l2[l2.length - 1]; irPara({ abaId: id2, l: q.p.l, c: q.p.c }); setTimeout(() => setBalao({ l: q.p.l, c: q.p.c, fixo: true }), 0); return true; } }
+        const q = prox ? lista[0] : lista[lista.length - 1]; selecionar(q.p.l, q.p.c); setBalao({ l: q.p.l, c: q.p.c, fixo: true }); return true; }
       case 'revisao.excluirComentario': { const { l, c: col } = sel.ativa; if (!(aba.com && aba.com[chave(l, col)])) { cx.avisar('A célula escolhida não tem comentário.', { ic: 'info' }); return true; } return ed(() => { excluirComentario(l, col); setBalao(null); }); }
       case 'exibir.vistaNormal': setVista('normal'); return true;
       case 'exibir.vistaQuebra': setVista('quebra'); cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); return true;
-      case 'exibir.vistaLayout': setVista('normal'); setJanela({ tipo: 'imprimir', secao: 'o-que' }); return true;
+      case 'exibir.vistaLayout': setVista('pagina'); return true; /* v0.6.200 (R51) */
       case 'exibir.zoomSelecao': { const el = rolRef.current; if (!el) return true; const f = normalFaixa(faixa), w = colunas.pos(f.c2 + 1) - colunas.pos(f.c1), h = linhas.pos(f.l2 + 1) - linhas.pos(f.l1); const nz = Math.max(Z_MIN, Math.min(Z_MAX, Math.floor(Math.min((el.clientWidth - 60) / Math.max(1, w), (el.clientHeight - 40) / Math.max(1, h)) * 100) / 100)); zoomSelRef.current = { l: f.l1, c: f.c1, l2: f.l2, c2: f.c2 }; setZ(nz); setZoomSelN((n) => n + 1); return true; }
       case 'arquivo.exportarExcel': salvarExcel(); return true;
       case 'arquivo.compartilharCwork': cx.compartilharCwork(async () => { /* v0.6.16 (Ponte 1): PDF de todas as abas e a planilha original (com o que veio do Excel) */
@@ -2449,7 +2456,7 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.pincel': return !!pincel;
       case 'formula.problemas': return probAberto;
       case 'formula.mostrarFormulas': return !!aba.verF;
-      case 'exibir.vistaNormal': return vista === 'normal'; case 'exibir.vistaQuebra': return vista === 'quebra'; /* v0.6.197 */
+      case 'exibir.vistaNormal': return vista === 'normal'; case 'exibir.vistaQuebra': return vista === 'quebra'; case 'exibir.vistaLayout': return vista === 'pagina'; /* v0.6.197; v0.6.200 */
       default: return estadoFaixaExtra(id, { get imp() { return normalizarImp(aba.imp); }, cong }); /* parte 3: margens, orientação, papel, ajuste, congelar, opções de planilha */
     }
   };
@@ -2578,7 +2585,7 @@ export function Planilha({ arquivo, cx }) {
         zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
           zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Math.round(Number(v) * 100) / 100 || 1))),
-          vista: (k) => { if (k === 'pagina') { setVista('normal'); setJanela({ tipo: 'imprimir', secao: 'o-que' }); return; } setVista(k); if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
+          vista: (k) => { setVista(k); /* v0.6.200 (R51): Layout da Página na tela, como no Excel */ if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
           copiar: (t) => { try { navigator.clipboard.writeText(t); cx.avisar(`Copiado: ${t}`, { ic: 'copiar' }); } catch { cx.avisar(t, { ic: 'info' }); } },
           porConta: (fn, onde) => porConta(fn, onde),
           alternar: (k) => setPrefs((p) => ({ ...p, status: p.status.includes(k) ? p.status.filter((x) => x !== k) : [...p.status, k].sort((a, b) => ESTATS.findIndex(([x]) => x === a) - ESTATS.findIndex(([x]) => x === b)) })),
@@ -2613,6 +2620,7 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- desenho ---------- */
   const familia = useMemo(() => familiaDa(c), [c.fonteBase]); // eslint-disable-line react-hooks/exhaustive-deps
   const setasDaAba = useMemo(() => setas.filter((s) => s.para.abaId === abaId && s.de.abaId === abaId), [setas, abaId]);
+  const layoutPg = useMemo(() => (vista === 'pagina' && !cel ? gerarImpressao(normalizarImp(aba.imp), 'aba') : null), [vista, cel, c, motor.rev, abaId, aba.imp]); // eslint-disable-line react-hooks/exhaustive-deps
   const quebrasVista = useMemo(() => (vista === 'quebra' && !cel ? quebrasDaAba(c, motor, abaId) : null), [vista, cel, c, motor.rev, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
   const desenhado = useRef(null), pintar = useRef(() => {}), quadro = useRef(0);
   useEffect(() => { if (circulos) { const f = AN.circulosQueFicam(motor, c, circulos.abaId, circulos.cels); if (f.length !== circulos.cels.length) setCirculos(f.length ? { ...circulos, cels: f } : null); } }, [c, motor.rev]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -3224,6 +3232,7 @@ export function Planilha({ arquivo, cx }) {
             aoMudar={(lista, rotulo) => gravarPecas(lista, rotulo)} aoAbrir={abrirPeca} aoAdicionar={adicionarPeca} aoExcluir={excluirPeca}
             aoDesfazer={() => cx.executar('editar.desfazer')} aoRefazer={() => cx.executar('editar.refazer')} />
         )}
+        {layoutPg && !painelAtivo && <VistaLayoutPagina paginas={layoutPg.paginas} aviso={layoutPg.aviso} z={z} ativa={sel.ativa} comGrade={!aba.semGrade} aoCelula={(l, col) => { setVista('normal'); selecionar(l, col); setTimeout(() => mostrarCelula(l, col, { centro: true }), 0); }} aoCabecalho={() => trata('impressao.cabecalho')} />} {/* v0.6.200 (R51) */}
         <div className="pl-rol" ref={rolRef} onScroll={aoRolar} onContextMenu={aoMenuContexto}>
           <div className="pl-esp" style={{ width: espW, height: espH }}>
             <canvas ref={cvRef} className="pl-cv" role="grid" aria-label={'Planilha ' + ficha.nome + ', aba ' + aba.nome}

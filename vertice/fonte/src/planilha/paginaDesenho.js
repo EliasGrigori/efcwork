@@ -135,7 +135,7 @@ export function desenharPaginas(pg, fonte) {
     };
     linhaCR(imp.cab, imp.marg.cab * CM + fsC);
     linhaCR(imp.rod, H - imp.marg.rod * CM);
-    return { W, H, ops, n: n + 1, area: { x: x0, y: y0, w: larg, h: alt }, ...(fonte.editavel ? { campos: campos2 } : {}) }; /* area: v0.6.77 (etiquetas) */
+    return { W, H, ops, n: n + 1, area: { x: x0, y: y0, w: larg, h: alt }, grade: { cols: p.cols.map((c) => [c, xs.get(c), tc(c)]), lins: p.lins.map((l) => [l, ys.get(l), tl(l)]), topo: util.y0, pe: util.y0 + util.h }, ...(fonte.editavel ? { campos: campos2 } : {}) }; /* area: v0.6.77 (etiquetas); grade: v0.6.200 (o Layout da Página acha a célula do clique) */
   });
 }
 
