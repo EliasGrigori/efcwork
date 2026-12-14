@@ -18,6 +18,7 @@ import { criarDiff } from '../nucleo/diff.js';
 import { emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { tamanhoLegivel } from '../nucleo/compacta.js';
 import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
+import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
 export function telaDoApp(q) {
   const { aba, aberto, abertoRef, abrirExcel, aplicarDiff, arquivoSolto, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarCom, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setArquivoSolto, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
@@ -70,7 +71,7 @@ export function telaDoApp(q) {
                 {ultimo && <button type="button" className="some-cel foot-desfazer" title="Ver a linha do tempo do desfazer" onClick={() => setLinhaTempo(true)}>Desfazer: {ultimo}</button>}
                 <span className="sts">
                   {ficha.tipo === 'planilha' && <StatusPlanilha st={st.planilha} />}
-                  {ficha.tipo === 'docx' && st.documento && <span data-dc-status>Página <b>{st.documento.pagina}</b> de <b>{st.documento.paginas}</b> · <b>{st.documento.palavras.toLocaleString('pt-BR')}</b> {st.documento.palavras === 1 ? 'palavra' : 'palavras'}</span>} {/* v0.6.104 */}
+                  {ficha.tipo === 'docx' && st.documento && <InfoDocumento d={st.documento} cx={cx} />} {/* v0.6.104; v0.6.203 (R52): como no Word */}
                   {ficha.tipo === 'postits' && (
                     <>
                       {st.sel ? <span className="some-cel"><b>{st.sel}</b> {st.sel === 1 ? 'selecionado' : 'selecionados'}</span> : null}
@@ -80,6 +81,7 @@ export function telaDoApp(q) {
                   )}
                   {aberto.tamanho && <span className="some-cel">Tamanho: <b>{tamanhoLegivel(aberto.tamanho.bytesFinal)}</b></span>}
                   {!cel && (ficha.tipo === 'planilha' || ficha.tipo === 'postits') && <span className="foot-verif" ref={setAlvoRodape} />}
+                  {ficha.tipo === 'docx' && st.documento && !cel && <VistasDocumento d={st.documento} cx={cx} />}
                 </span>
               </>
             ) : null}
