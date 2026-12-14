@@ -1656,7 +1656,8 @@ export function Planilha({ arquivo, cx }) {
       const antes = contarRefErros(), r = deslocarCelulas(c, abaId, f, como);
       if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; }
       const n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
-      if (mudar(r.mud, `${ins ? 'Inserir' : 'Excluir'} ${n === 1 ? 'célula' : n + ' células'} em ${textoFaixa(f)}`) && !ins) avisarRefs(antes);
+      const feito = mudar(r.mud, `${ins ? 'Inserir' : 'Excluir'} ${n === 1 ? 'célula' : n + ' células'} em ${textoFaixa(f)}`);
+      if (feito) { clipInterno = null; setCopia(null); if (!ins) avisarRefs(antes); } /* como no Excel, o tracejado do copiar some (as células andaram) */
     } } });
   };
   const contarRefErros = () => { let n = 0; for (const id of c.ordem) for (const k of Object.keys(c.abas[id].cel)) { const x = c.abas[id].cel[k]; if (x.f && x.f.includes('#REF!')) n++; } return n; };
