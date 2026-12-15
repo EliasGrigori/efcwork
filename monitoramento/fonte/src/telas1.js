@@ -4,7 +4,7 @@ const iconeFixo = t => '<svg viewBox="0 0 24 24" style="width:15px;height:15px;s
 /* v0.6.0 · o filtro também tem as categorias (Doença, Inseto...): a área fica com a pior praga da categoria (C9) */
 const catsMapa = () => [...new Set(D.pragas.filter(p => !Sev.naoPinta(p) && Sev.contam(p, 'padrao').length).map(p => p.categoria || 'Sem categoria'))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
 const INDSmapa = a => INDSde(a).filter(x => !Sev.naoPinta(x.praga));
-const itensGerais = () => [['todas', 'Todas as pragas (pior nível)']].concat(catsMapa().map(c => ['cat:' + c, 'Categoria: ' + c]), INDSmapa().map(i => [i.id, i.nome]));
+const itensGerais = () => [['todas', 'Todas as pragas (pior nível)']].concat((typeof arArmadilhas === 'function' && arArmadilhas().length ? [['mosca', 'Mosca-das-frutas (MAD)']] : []), catsMapa().map(c => ['cat:' + c, 'Categoria: ' + c]), INDSmapa().map(i => [i.id, i.nome]));
 /* v0.6.13 · revisor I1: a lista da área tem as pragas da cultura e também qualquer uma que tenha número na visita (a cor do mapa sempre tem explicação) */
 const comValor = (x, vals) => vals && +vals[x.id] > 0;
 const INDSarea = (a, vals) => INDS().filter(x => !a || !a.cultura || Catalogo.daCultura(x.praga, a.cultura) || comValor(x, vals));
@@ -18,7 +18,7 @@ function piorInd(a, v, cat) {
   return best || INDSmapa(a)[0] || INDSde(a)[0] || INDS()[0];
 }
 /* o indicador que o filtro do mapa mostra na gaveta: o escolhido, ou o pior da categoria, ou o pior de todos */
-const indDoFiltro = (a, v) => (/^cat:/.test(S.indG) ? piorInd(a, v, S.indG.slice(4)) : S.indG !== 'todas' ? INDS().find(i => i.id === S.indG) : piorInd(a, v));
+const indDoFiltro = (a, v) => (/^cat:/.test(S.indG) ? piorInd(a, v, S.indG.slice(4)) : S.indG === 'mosca' ? null : S.indG !== 'todas' ? INDS().find(i => i.id === S.indG) : piorInd(a, v));
 const indSelA = a => { const x = INDS().find(i => i.id === S.indA); return x || piorInd(a, Sev.ultimaVisita(D.visitas, a.id)); }; /* revisor 20: o dia inteiro */
 const padSheet = () => (innerWidth >= 900 ? { paddingTopLeft: [30, 70], paddingBottomRight: [400, 30] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, 270] });
 const prox = ev => prazoTxt(ev, true);
@@ -33,7 +33,7 @@ function filtroGeral() {
   const i = INDS().find(x => x.id === S.indG);
   /* v0.7.31 · ITEM 937 (OPÇÃO 1): "Pintar por" no topo; com outra camada, o resumo começa por ela e o Indicador some */
   const cn = CAM_OPS.find(o => o[0] === S.camPor), cultT = S.cult === 'Todas' ? 'Todas as culturas' : S.cult;
-  $('#fsum').textContent = camNovo() ? cn[1] + ' · ' + cultT : cultT + ' · ' + (i ? i.nome : /^cat:/.test(S.indG) ? S.indG.slice(4) : 'Todas as pragas');
+  $('#fsum').textContent = camNovo() ? cn[1] + ' · ' + cultT : cultT + ' · ' + (i ? i.nome : S.indG === 'mosca' ? 'Mosca-das-frutas (MAD)' : /^cat:/.test(S.indG) ? S.indG.slice(4) : 'Todas as pragas');
   $('#f-cam').innerHTML = ddHTML('camPor', 'Pintar por', CAM_OPS, S.camPor); $('#f-ind').hidden = camNovo();
   const culturas = [...new Set(D.areas.map(a => a.cultura))].sort();
   $('#f-cult').innerHTML = ddHTML('cult', 'Cultura', [['Todas', 'Todas']].concat(culturas.map(c => [c, c])), S.cult);
@@ -96,8 +96,8 @@ function resumoHTML(a) {
   const v = Sev.ultimaVisita(D.visitas, a.id), est = estado(a), noMapa = ['mapa', 'pivo'].includes(S.stack[S.stack.length - 1].t), x = noMapa ? indDoFiltro(a, v) : piorInd(a, v);
   const lei = v && x ? Sev.resultado(v, x.ind, a.metodologia) : { v: null, n: null }, nv = noMapa ? nivelFiltro(a, S.indG) : est.nivel;
   return '<div class="grip"></div><div class="sh-h"><div style="flex:1;min-width:0"><h2>' + esc(a.nome) + '</h2><small>' + esc(a.cultura) + (a.pivoId && pivo(a.pivoId) ? ' · ' + esc(pivo(a.pivoId).nome) : '') + ' · ' + virg(a.haDig || a.ha) + ' ha' + (v ? ' · ' + v.pontos.length + (v.pontos.length === 1 ? ' ponto' : ' pontos') : '') + '</small></div><span class="pil ' + nv + '">' + NOMESEV[nv] + '</span><button class="ib" style="margin:-8px -8px 0 0" data-act="fecha" aria-label="Fechar">' + ico('fecha') + '</button></div>' +
-    '<div class="sh-b">' + (v && x && lei.v != null ? regua(lei.v, lei.ind || x.ind, x.nome + (Sev.tipoDe(x.ind) === 'media' ? ' · média de ' : ' · em ') + lei.amostras + (lei.amostras === 1 ? ' ponto' : ' pontos'), a) : (v ? '<div style="color:var(--atx3)">' + (nv === 'S' ? 'Nesta visita não foi avaliada nenhuma praga com Controle e Dano.' : 'Este indicador não foi avaliado nesta visita.') + '</div>' : '<div style="color:var(--atx3)">Sem visita registrada.</div>')) +
-    '<div class="kv"><span>Última visita</span><b>' + (v ? (est.dias === 0 ? 'hoje' : est.dias === 1 ? 'ontem' : 'há ' + est.dias + ' dias') + ' (' + fmtD(v.data) + ')' : '—') + '</b><span>Próxima</span><b>' + (v ? prox(est.venc) : 'agora') + '</b></div></div>' +
+    '<div class="sh-b">' + (noMapa && S.indG === 'mosca' ? '<div style="color:var(--atx3)">' + (est.mosca ? (est.mosca.nivel ? 'A cor vem do MAD da armadilha.' : 'Sem limite do MAD para ' + esc(a.cultura || 'esta cultura') + ': a cor não muda.') : 'Nenhuma leitura de armadilha valendo neste talhão.') + '</div>' : v && x && lei.v != null ? regua(lei.v, lei.ind || x.ind, x.nome + (Sev.tipoDe(x.ind) === 'media' ? ' · média de ' : ' · em ') + lei.amostras + (lei.amostras === 1 ? ' ponto' : ' pontos'), a) : (v ? '<div style="color:var(--atx3)">' + (nv === 'S' ? 'Nesta visita não foi avaliada nenhuma praga com Controle e Dano.' : 'Este indicador não foi avaliado nesta visita.') + '</div>' : '<div style="color:var(--atx3)">Sem visita registrada.</div>')) +
+    '<div class="kv"><span>Última visita</span><b>' + (v ? (est.dias === 0 ? 'hoje' : est.dias === 1 ? 'ontem' : 'há ' + est.dias + ' dias') + ' (' + fmtD(v.data) + ')' : '—') + '</b><span>Próxima</span><b>' + (v ? prox(est.venc) : 'agora') + '</b>' + (typeof arLinhaResumo === 'function' ? arLinhaResumo(est.mosca) : '') + '</div></div>' +
     '<div class="sh-f"><div class="lin"><button class="btn" data-act="abrir" data-v="' + esc(a.id) + '">' + ico('mapa') + 'Abrir ' + (a.tipo === 'setor' ? 'setor' : 'talhão') + '</button><button class="btn pr" data-act="monit" data-v="' + esc(a.id) + '">' + ico('play') + 'Monitorar</button></div></div>';
 }
 function abrirResumo(a) { sheetTroca('sh', resumoHTML(a), () => {}); }

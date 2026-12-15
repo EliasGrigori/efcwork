@@ -5,3 +5,12 @@
 .mr-bts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:599px){.mr-bts .bt{flex:1 1 0}}
 @media (pointer:coarse){.mr-bts .bt{min-height:44px}}
+/* v0.6.99 · Mosca */
+.mm-acs{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mm-hist{display:grid;grid-template-columns:auto auto auto 1fr;gap:6px 14px;font-size:14px;align-items:baseline}
+.mm-hist b{text-align:right;font-weight:600}
+.mm-lim{display:flex;flex-direction:column;gap:8px}
+.mm-lr{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;align-items:center}
+.mm-lr b{font-weight:600;overflow-wrap:anywhere}
+.mm-lh{font-size:12px;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em}
+.mm-lr .fm-i{text-align:right}

@@ -89,13 +89,17 @@ const INDS = () => { const o = [], dv = dataVista(); D.pragas.forEach(p => (p.in
 const INDSde = a => INDS().filter(x => !a || !a.cultura || Catalogo.daCultura(x.praga, a.cultura));
 const indDe = id => { const x = INDS().find(i => i.id === id); return x ? x.ind : null; };
 const limDe = (ind, a) => Sev.limitesDe(ind, a && a.metodologia);
-const estado = a => Sev.estadoArea(a, D.visitas, D.pragas, hojeStr(), limDias());
+const estado = a => { const e = Sev.estadoArea(a, D.visitas, D.pragas, hojeStr(), limDias()); return typeof arSitArea === 'function' ? arSitArea(e, a) : e; }; /* v0.7.43 · ITEM 953: a mosca entra na situação (armadilha.js) */
 /* nível da área para o filtro do mapa geral: 'todas' = pior entre as pragas; senão, o indicador escolhido */
 function nivelFiltro(a, indId) {
   if (a.encerrado) return 'F';
-  const v = Sev.ultimaVisita(D.visitas, a.id); if (!v) return 'X';
-  if (Sev.vencida(Sev.diasDesde(v.data, hojeStr()), limDias())) return 'V';
-  if (indId === 'todas') return Sev.nivelArea(v, D.pragas, a.metodologia);
+  /* v0.7.43 · ITEM 953: "Mosca-das-frutas" mostra só a mosca; "Todas as pragas" junta a mosca às pragas */
+  const ms = (indId === 'todas' || indId === 'mosca') && typeof arMosca === 'function' ? arMosca(a) : null;
+  if (indId === 'mosca') return ms ? (ms.nivel || 'S') : 'X';
+  const jm = n => (indId === 'todas' && ms ? arJunta(n, ms) : n);
+  const v = Sev.ultimaVisita(D.visitas, a.id); if (!v) return jm('X');
+  if (Sev.vencida(Sev.diasDesde(v.data, hojeStr()), limDias())) return jm('V');
+  if (indId === 'todas') return jm(Sev.nivelArea(v, D.pragas, a.metodologia));
   if (/^cat:/.test(indId)) return Sev.nivelCategoria(v, D.pragas, indId.slice(4), a.metodologia) || 'S';
   const ind = indDe(indId); if (!ind) return 'X'; const n = Sev.nivelIndicador(v, ind, a.metodologia); return n == null ? 'S' : n;
 }

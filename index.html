@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-i5DwcDGg6au/Uit0GKw/o/NjfOMRWCNgexUJXrh2zsc=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Qtc0dlXB2vZsDG98nq9zPY8ONsmJw/I+cwHJovEPLsU=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -2469,6 +2469,15 @@ body:has(#gv) .pp-bar{display:none}
 .mr-bts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:599px){.mr-bts .bt{flex:1 1 0}}
 @media (pointer:coarse){.mr-bts .bt{min-height:44px}}
+/* v0.6.99 · Mosca */
+.mm-acs{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mm-hist{display:grid;grid-template-columns:auto auto auto 1fr;gap:6px 14px;font-size:14px;align-items:baseline}
+.mm-hist b{text-align:right;font-weight:600}
+.mm-lim{display:flex;flex-direction:column;gap:8px}
+.mm-lr{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;align-items:center}
+.mm-lr b{font-weight:600;overflow-wrap:anywhere}
+.mm-lh{font-size:12px;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em}
+.mm-lr .fm-i{text-align:right}
 
 /* ===== entrar.css ===== */
 /* EFCwork · entrar.css — tela de entrar com a garota-propaganda (v0.4.2). Prefixo: en-
@@ -3347,7 +3356,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.98';
+const VERSAO = '0.6.99';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -4574,7 +4583,7 @@ function tbPdNome(cfg, k) { if (k === '*') return 'Todos'; const g = cfg.grupos,
 function tbParte(cfg) {
   if (!tbPdTem(cfg)) return '*';
   const st = tbEstado(cfg.id), g = cfg.grupos, ks = g.ordem.map(x => x[0]);
-  if (st.parte === '*' || (st.parte != null && ks.indexOf(st.parte) >= 0)) return st.parte;
+  if ((st.parte === '*' && !g.semTodos) || (st.parte != null && ks.indexOf(st.parte) >= 0)) return st.parte;
   const l = cfg.linhas || [], k = ks.find(x => l.some(r => g.v(r) === x)); return k != null ? k : ks[0];
 }
 function tbBase(cfg) { const l = cfg.linhas || [], pt = tbParte(cfg); return pt === '*' ? l : l.filter(r => cfg.grupos.v(r) === pt); }
@@ -4582,15 +4591,15 @@ function tbBase(cfg) { const l = cfg.linhas || [], pt = tbParte(cfg); return pt 
 function tbPdMostra(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; }
 function tbPdEscolhe(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; try { Store.set('cw-tbparte-' + id, JSON.stringify(k)); } catch {} render(); }
 function tbPdLista(cfg) {
-  const g = cfg.grupos, at = tbParte(cfg), l = tbFiltrar(cfg, { semParte: true, semOrdem: true });
+  const g = cfg.grupos, at = tbParte(cfg), l = g.semN ? [] : tbFiltrar(cfg, { semParte: true, semOrdem: true }); /* v0.6.99: semN e semTodos = partes de uma tela que não é uma tabela só (Relatórios › Monitoramento) */
   const li = (k, n, bl) => '<li role="option" data-act="dd-v" data-v="' + esc(k) + '" aria-selected="' + (k === at) + '" tabindex="0"' + (k === '*' ? ' class="tb-pd-tod"' : '') + '>' +
-    '<span class="tb-pd-t">' + esc(tbPdNome(cfg, k)) + '</span>' + (bl ? '<i class="tb-pd-bl" title="' + esc(g.alertaNome || 'Tem vencido') + '"></i>' : '') + '<span class="tb-pd-n num">' + n + '</span>' + (k === at ? ic('ok') : '<i class="tb-pd-vz"></i>') + '</li>';
-  return g.ordem.filter(x => tbPdNome(cfg, x[0])).map(x => { const rs = l.filter(r => g.v(r) === x[0]); return li(x[0], rs.length, !!g.alerta && rs.some(g.alerta)); }).join('') + li('*', l.length, false);
+    '<span class="tb-pd-t">' + esc(tbPdNome(cfg, k)) + '</span>' + (bl ? '<i class="tb-pd-bl" title="' + esc(g.alertaNome || 'Tem vencido') + '"></i>' : '') + (g.semN ? '' : '<span class="tb-pd-n num">' + n + '</span>') + (k === at ? ic('ok') : '<i class="tb-pd-vz"></i>') + '</li>';
+  return g.ordem.filter(x => tbPdNome(cfg, x[0])).map(x => { const rs = l.filter(r => g.v(r) === x[0]); return li(x[0], rs.length, !!g.alerta && rs.some(g.alerta)); }).join('') + (g.semTodos ? '' : li('*', l.length, false));
 }
 /* quem abre a lista: a aba aberta da tela; sem abas, um botão no começo da barra da tabela */
 const tbPdAlvo = () => $('[data-act="tb-parte"]');
 function tbPdAba() {
-  const tbs = $$('.cs-ct .tb[data-tbpd]').filter(t => !t.closest('.gv'));
+  const tbs = $$('.cs-ct .tb[data-tbpd], .cs-ct .tb-pdm[data-tbpd]').filter(t => !t.closest('.gv')); /* v0.6.99: tb-pdm = marca das partes de uma tela (Relatórios › Monitoramento) */
   if (tbs.length !== 1) { if (S._tbPdAb) ddFecha(); return; }
   const id = tbs[0].getAttribute('data-tbpd'), cfg = TB[id]; if (!cfg) return;
   const nome = tbPdNome(cfg, tbParte(cfg)), aberta = S._tbPdAb === id;
@@ -17744,7 +17753,7 @@ const Sev = (function () {
    dia e talhão entram juntas); "acima do limite" = praga em Controle ou Dano. Diferença conhecida: o histórico dos limites (mon_historico)
    não entra; vale o limite de hoje. */
 const mrVe = () => typeof mnLiga === 'function' && mnLiga();
-Object.assign(S, { mr: { dia: '', vis: null, pragas: null, tal: null, err: {}, ouv: null } });
+Object.assign(S, { mr: { dia: '', vis: null, pragas: null, tal: null, moscas: null, fixos: null, cfg: null, err: {}, ouv: null } }); /* v0.6.99: moscas, fixos e cfg para a parte Mosca (monmosca.js) */
 const MR_DIAS = 60, MR_JANELA = 180, MR_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const mrDiaTxt = d => MR_SEM[new Date(d + 'T12:00:00').getDay()] + ', ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 const mrHoras = m => { m = Math.round(+m || 0); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
@@ -17763,7 +17772,8 @@ function mrLiga() {
     liga(); offs.push(() => { try { off && off(); } catch (e) {} });
   };
   ouve('mon_visitas', 'vis', { order: 'data', desde: addDias(hojeISO(), -MR_JANELA) }); ouve('mon_pragas', 'pragas'); ouve('sv2_talhoes', 'tal');
-  S.mr.ouv = () => { vivo = false; clearTimeout(tenta); offs.forEach(f => f()); S.mr.ouv = null; S.mr.vis = null; S.mr.pragas = null; S.mr.tal = null; S.mr.err = {}; };
+  ouve('mon_moscas', 'moscas', { order: 'data', desde: addDias(hojeISO(), -365) }); ouve('mon_fixos', 'fixos'); ouve('mon_config', 'cfg'); /* v0.6.99: a parte Mosca */
+  S.mr.ouv = () => { vivo = false; clearTimeout(tenta); offs.forEach(f => f()); S.mr.ouv = null; S.mr.vis = null; S.mr.pragas = null; S.mr.tal = null; S.mr.moscas = null; S.mr.fixos = null; S.mr.cfg = null; S.mr.err = {}; };
 }
 const mrDesliga = () => { if (S.mr.ouv && (!mrVe() || !mrNaAba())) S.mr.ouv(); };
 window.addEventListener('hashchange', () => setTimeout(mrDesliga, 0));
@@ -17804,12 +17814,18 @@ function mrTexto(d) {
   return L.join('\n');
 }
 
+/* v0.6.99 · Mosca na Cwork (decisões de 15/12): a aba Monitoramento tem duas partes, Resumo do dia e Mosca, uma por vez, trocadas pela
+   lista da própria aba (a mesma das tabelas com partes, v0.6.92); abre na última escolhida, neste aparelho (cw-tbparte-mr-pt) */
+TB['mr-pt'] = { id: 'mr-pt', titulo: 'Monitoramento', linhas: [], grupos: { v: () => null, ordem: [['dia', 'Resumo do dia'], ['mosca', 'Mosca-das-frutas']], semN: true, semTodos: true } };
+const mrParte = () => tbParte(TB['mr-pt']);
+const MR_MARCA = '<i class="tb-pdm" data-tbpd="mr-pt" style="display:none"></i>';
 function mrTela() {
-  mrLiga(); const f = S.mr;
-  const c = cabecalho({ titulo: 'Resumo do dia do monitoramento', abaNome: 'Monitoramento' });
-  const er = Object.keys(f.err).map(k => f.err[k]);
+  mrLiga(); const f = S.mr, mosca = mrParte() === 'mosca';
+  const c = mosca ? cabecalho({ titulo: 'Mosca-das-frutas', abaNome: 'Monitoramento' }) + MR_MARCA : cabecalho({ titulo: 'Resumo do dia do monitoramento', abaNome: 'Monitoramento' }) + MR_MARCA;
+  const er = Object.keys(f.err).filter(k => (mosca ? ['moscas', 'fixos', 'cfg', 'tal'] : ['vis', 'pragas', 'tal']).indexOf(k) >= 0).map(k => f.err[k]);
   if (er.indexOf('permission-denied') >= 0) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>A nuvem recusou a leitura do Monitoramento.</b><span>Falta colar as regras do Monitoramento no Firebase (Firestore › Regras). Tentando de novo a cada 15 segundos.</span></div></section>';
   if (er.length) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>Não deu para ler o Monitoramento agora.</b><span>Tentando de novo a cada 15 segundos.</span></div></section>';
+  if (mosca) return f.moscas == null || f.fixos == null || f.cfg == null || f.tal == null ? c + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Buscando as armadilhas…</b></div></section>' : mmTela(MR_MARCA);
   if (f.vis == null || f.pragas == null || f.tal == null) return c + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Buscando as visitas…</b></div></section>';
   const dias = mrDias();
   if (!dias.length) return c + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma visita do monitoramento ainda.</b><span>As visitas são feitas no Monitoramento.</span></div></section>';
@@ -17842,6 +17858,145 @@ document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="mr-"]'); if (!t) return;
   const a = t.getAttribute('data-act');
   if (a === 'mr-copia') mrCopia(); else if (a === 'mr-comp') mrComp();
+});
+
+/* ===== monmosca.js ===== */
+/* EFCwork · monmosca.js — Relatórios › Monitoramento › Mosca (v0.6.99). Prefixo: mm.
+   Decisões do Elias por questionário (15/12/2026), antes do desenho:
+   - limites do MAD por cultura com dois níveis, Controle e Dano, como as pragas; os números quem põe é ele (nada vem preenchido);
+   - a tela dos limites fica aqui (botão Limites); a lista de culturas vem dos talhões cadastrados; só o Líder ★ ou o Administrador muda;
+   - o relatório mostra a coleta mais nova de cada armadilha (sugestão aceita: "a que você sugerir"); tocar na linha abre o histórico dela;
+   - texto pronto para o WhatsApp, com Copiar e Compartilhar, como o resumo do dia;
+   - a leitura vale pelo mesmo "Limite de dias" das visitas; passou, fica Vencida e não pinta o talhão (no Monitoramento v0.7.43, ITEM 953);
+   - talhão com várias armadilhas: vale o maior MAD (no Monitoramento).
+   Lê mon_moscas, mon_fixos e mon_config (o que o Monitoramento grava) e sv2_talhoes (cultura e desenho), só com a aba aberta (monresumo.js).
+   Grava só madLimites em mon_config/geral, pela porta do Monitoramento (as regras já deixam o Líder gravar a configuração: nada novo no Firebase). */
+const MM_SIT = { E: ['Equilíbrio', 'ok'], C: ['Controle', 'wa'], D: ['Dano', 'cr'], V: ['Vencida', ''], L: ['Sem limite', ''], P: ['Primeira coleta', ''] };
+const mmChave = c => String(c || '').trim().toUpperCase();
+const mmNum = v => (v == null || !isFinite(v) ? '—' : String(Math.round(v * 100) / 100).replace('.', ','));
+const mmCfg = () => (S.mr.cfg && S.mr.cfg.find(x => x.id === 'geral')) || {};
+const mmLimDias = () => +(mmCfg().limiteDias || 0);
+function mmLimite(cultura) { const L = mmCfg().madLimites || {}, x = L[mmChave(cultura)]; return x && typeof x.c === 'number' && typeof x.d === 'number' && x.c <= x.d ? x : null; }
+const mmPodeLim = () => !!S.user && isSup(S.user);
+/* o desenho do talhão (o mesmo código do Monitoramento: geo.js, dec1 e dentro) */
+function mmDec1(str) {
+  const out = []; let i = 0, la = 0, lo = 0;
+  const num = () => { let r = 0, sh = 0, b; do { if (i >= str.length) { i = str.length + 1; return NaN; } b = str.charCodeAt(i++) - 63; r += (b & 0x1f) * Math.pow(2, sh); sh += 5; } while (b >= 0x20); return r % 2 ? -(r + 1) / 2 : r / 2; };
+  while (i < str.length) { la += num(); if (i >= str.length) return null; lo += num(); out.push([la / 1e6, lo / 1e6]); }
+  return i !== str.length ? null : out;
+}
+function mmAnel(t) {
+  if (!t || typeof t.geo !== 'string') return null; if (t._mmGeo === t.geo) return t._mmAnel;
+  const r = t.geo.split(' ').filter(Boolean)[0], a = r && /^[\x3f-\x7e]+$/.test(r) ? mmDec1(r) : null;
+  const ok = a && a.length > 2 && a.every(p => isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180) ? a : null;
+  try { Object.defineProperty(t, '_mmGeo', { value: t.geo, writable: true, configurable: true }); Object.defineProperty(t, '_mmAnel', { value: ok, writable: true, configurable: true }); } catch (e) {}
+  return ok;
+}
+function mmDentro(p, P) { let w = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const yi = P[i][0], xi = P[i][1], yj = P[j][0], xj = P[j][1]; if (((yi > p[0]) !== (yj > p[0])) && (p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi)) w = !w; } return w; }
+/* como o Monitoramento: só talhão ativo, com desenho e fora do pousio */
+const mmTalAtivo = t => t && t.ativo !== false && !t.fim && t.geo && !/^pousio$/i.test(String(t.cultura || '').trim());
+function mmTalhaoDe(f) { if (!f || !Array.isArray(f.pos)) return null; return (S.mr.tal || []).find(t => { if (!mmTalAtivo(t)) return false; const a = mmAnel(t); return !!a && mmDentro(f.pos, a); }) || null; }
+const mmVivo = x => x && !x.apagado;
+const mmArmadilhas = () => (S.mr.fixos || []).filter(f => mmVivo(f) && f.tipo === 'Armadilha' && Array.isArray(f.pos));
+const mmLeituras = id => (S.mr.moscas || []).filter(x => mmVivo(x) && x.fixoId === id && /^\d{4}-\d\d-\d\d$/.test(x.data || '')).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : String(b.criado || '').localeCompare(String(a.criado || ''))));
+const mmDias = (de, ate) => Math.round((Date.UTC(+ate.slice(0, 4), +ate.slice(5, 7) - 1, +ate.slice(8, 10)) - Date.UTC(+de.slice(0, 4), +de.slice(5, 7) - 1, +de.slice(8, 10))) / 86400000);
+/* uma linha por armadilha, com a coleta mais nova */
+function mmLinhas() {
+  const hoje = hojeISO(), lim = mmLimDias();
+  return mmArmadilhas().map(f => {
+    const t = mmTalhaoDe(f), ls = mmLeituras(f.id), x = ls[0] || null, L = t ? mmLimite(t.cultura) : null, idade = x ? mmDias(x.data, hoje) : null;
+    let sit = '';
+    if (x) sit = x.mad == null ? 'P' : lim > 0 && idade > lim ? 'V' : !L ? 'L' : (x.mad >= L.d ? 'D' : x.mad >= L.c ? 'C' : 'E');
+    return { id: f.id, nome: f.nome || 'Armadilha', modelo: f.modelo || '', tal: t ? (t.codigo || t.id) : '', talId: t ? t.id : '', cultura: t ? mmChave(t.cultura) : '', lim: L, x, ls, sit, idade };
+  });
+}
+const mmPill = r => (r.sit ? '<span class="pill ' + esc(MM_SIT[r.sit][1]) + '">' + esc(MM_SIT[r.sit][0]) + '</span>' : '<span class="pill">Sem coleta</span>');
+const mmSitNome = r => (r.sit ? MM_SIT[r.sit][0] : 'Sem coleta');
+
+/* ---------- a parte Mosca ---------- */
+function mmTela(marca) {
+  const ls = mmLinhas(), sup = mmPodeLim();
+  const acima = ls.filter(r => r.sit === 'C' || r.sit === 'D'), dano = ls.filter(r => r.sit === 'D');
+  const meta = [metaN('Armadilhas', ls.length), metaN('Acima do limite', acima.length, acima.length ? 'wa' : ''), metaN('Em Dano', dano.length, dano.length ? 'cr' : '')];
+  const acoes = '<div class="mm-acs">' + (sup ? '<button type="button" class="bt" data-act="mm-lim">' + ic('lapis') + 'Limites</button>' : '') +
+    (ls.some(r => r.x) ? '<button type="button" class="bt" data-act="mm-copia">' + ic('copia') + 'Copiar</button><button type="button" class="bt pr" data-act="mm-comp">' + ic('envia') + 'Compartilhar</button>' : '') + '</div>';
+  const c = cabecalho({ titulo: 'Mosca-das-frutas', abaNome: 'Monitoramento', meta: meta, acoes: acoes }) + marca;
+  if (!ls.length) return c + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma armadilha ainda.</b><span>As armadilhas se cadastram no Monitoramento, em Mais › Pontos fixos.</span></div></section>';
+  const cols = [{ k: 'ar', rot: 'Armadilha', fixa: true, v: r => r.nome, cls: 'forte' },
+    { k: 'ta', rot: 'Talhão', v: r => r.tal || 'fora dos talhões' },
+    { k: 'cu', rot: 'Cultura', v: r => r.cultura },
+    { k: 'dt', rot: 'Última coleta', tipo: 'data', v: r => (r.x ? r.x.data : '') },
+    { k: 'mo', rot: 'Moscas', tipo: 'num', v: r => (r.x ? r.x.moscas : null) },
+    { k: 'di', rot: 'Dias', tipo: 'num', v: r => (r.x && r.x.dias != null ? r.x.dias : null) },
+    { k: 'md', rot: 'MAD', tipo: 'num', v: r => (r.x && r.x.mad != null ? r.x.mad : null), html: r => esc(r.x && r.x.mad != null ? mmNum(r.x.mad) : '—') },
+    { k: 'st', rot: 'Situação', v: mmSitNome, html: mmPill }];
+  return c + tbHTML({ id: 'mm-lista', titulo: 'Mosca-das-frutas', unidade: 'armadilhas', unidade1: 'armadilha', linhas: ls, aoClicar: mmAbre,
+    busca: r => [r.nome, r.tal, r.cultura, r.modelo, mmSitNome(r)].join(' '), vazio: 'Nada com este filtro.', cols: cols });
+}
+
+/* ---------- a janela da armadilha: o histórico ---------- */
+function mmAbre(id) { S.mmId = id; gvAbrir(mmGaveta); }
+function mmGaveta() {
+  const r = mmLinhas().find(x => x.id === S.mmId); if (!r) return null;
+  const lim = r.lim ? 'Controle a partir de ' + mmNum(r.lim.c) + ' · Dano a partir de ' + mmNum(r.lim.d) : (r.cultura ? 'sem limite para ' + r.cultura : '');
+  const ult = r.ls.slice(0, 12);
+  const hist = ult.length ? '<p class="gv-h">Coletas</p><div class="mm-hist">' + ult.map(x => '<span>' + esc(fmtD(x.data)) + '</span><span class="num">' + esc(x.moscas + (x.moscas === 1 ? ' mosca' : ' moscas')) + '</span><span class="num">' + esc(x.dias != null ? x.dias + (x.dias === 1 ? ' dia' : ' dias') : 'primeira') + '</span><b class="num">' + esc(x.mad != null ? 'MAD ' + mmNum(x.mad) : '—') + '</b>').join('') + '</div>' : '<p class="gv-h">Ainda sem coleta.</p>';
+  return { ico: 'monitora', sub: 'Mosca-das-frutas' + (r.modelo ? ' · ' + r.modelo : ''), titulo: r.nome, pill: mmPill(r),
+    corpo: gvCampos([['Talhão', r.tal || 'fora dos talhões'], ['Cultura', r.cultura], ['Limite do MAD', lim], ['Leitura', r.x ? (r.idade === 0 ? 'hoje' : r.idade === 1 ? 'ontem' : 'há ' + r.idade + ' dias') + (r.sit === 'V' ? ', passou do limite de dias' : '') : '']]) + hist,
+    rodape: '<button type="button" class="bt" data-act="gv-fecha">' + ic('x') + 'Fechar</button>' };
+}
+
+/* ---------- os limites por cultura ---------- */
+function mmCulturas() { const s = {}; (S.mr.tal || []).forEach(t => { if (mmTalAtivo(t) || (t && t.ativo !== false && !t.fim && t.cultura && !/^pousio$/i.test(String(t.cultura).trim()))) { const k = mmChave(t.cultura); if (k) s[k] = 1; } }); Object.keys(mmCfg().madLimites || {}).forEach(k => { s[k] = 1; }); return Object.keys(s).sort((a, b) => a.localeCompare(b, 'pt-BR')); }
+function mmLimAbre() {
+  if (!mmPodeLim()) return aviso('Só o Líder ★ ou o Administrador muda os limites');
+  const cs = mmCulturas(), L = mmCfg().madLimites || {}, f = { k: 'mmLim', cs: cs };
+  cs.forEach((k, i) => { const x = L[k]; f['c' + i] = x && x.c != null ? mmNum(x.c) : ''; f['d' + i] = x && x.d != null ? mmNum(x.d) : ''; });
+  lcAbrir(f);
+}
+LC_FORM.mmLim = f => {
+  const linhas = f.cs.map((k, i) => '<div class="mm-lr"><b>' + esc(k) + '</b>' + lcIn('c' + i, f['c' + i], ' inputmode="decimal" aria-label="Controle de ' + esc(k) + '" placeholder="—"') + lcIn('d' + i, f['d' + i], ' inputmode="decimal" aria-label="Dano de ' + esc(k) + '" placeholder="—"') + '</div>').join('');
+  return { ico: 'lapis', sub: 'Mosca-das-frutas · MAD (moscas por armadilha por dia)', titulo: 'Limites por cultura',
+    corpo: lcMsg() + (f.cs.length ? '<div class="mm-lim"><div class="mm-lr mm-lh"><span>Cultura</span><span>Controle</span><span>Dano</span></div>' + linhas + '</div>' : lcAv('Nenhuma cultura nos talhões. A cultura se escreve em Coletas › Cadastros › Talhões.')),
+    rodape: lcPe('mm-lim-ok', 'Salvar') };
+};
+function mmLimOk() {
+  const f = S.fm; if (!f || f.k !== 'mmLim') return; const L = {};
+  const n = s => { s = String(s == null ? '' : s).trim().replace(',', '.'); return s === '' ? null : /^\d+(\.\d+)?$/.test(s) ? +s : NaN; };
+  for (let i = 0; i < f.cs.length; i++) {
+    const k = f.cs[i], c = n(f['c' + i]), d = n(f['d' + i]);
+    if (c == null && d == null) continue;
+    if (c == null || d == null) return lcErro(k + ': escreva Controle e Dano (ou deixe os dois vazios).');
+    if (isNaN(c) || isNaN(d)) return lcErro(k + ': use só números (ex.: 0,5).');
+    if (c > d) return lcErro(k + ': o Controle não pode passar do Dano.');
+    L[k] = { c: c, d: d };
+  }
+  const P = window.CworkPonteMonitoramento && window.CworkPonteMonitoramento.nuvem; if (!P) return lcErro('O Monitoramento não está ligado neste Cwork.');
+  const uid = S.user && S.user.id, junta = () => Object.assign({}, mmCfg(), { madLimites: L });
+  return P.update('config', 'geral', { madLimites: L }, uid).catch(e => { if ((e && e.code) === 'not-found' || /No document|not.?found/i.test(String(e && e.message))) { const g = junta(); delete g.id; delete g.srv; return P.set('config', 'geral', g, uid); } throw e; })
+    .then(() => { try { Audit.log({ acao: 'monitoramento_mad', entidade: 'mon_config', entidadeId: 'geral', resumo: 'Mudou os limites do MAD: ' + (Object.keys(L).map(k => k + ' ' + mmNum(L[k].c) + '/' + mmNum(L[k].d)).join(', ') || 'nenhum') }); } catch (e) {} gvFechar(); aviso('Limites guardados.'); },
+      e => lcErro((e && e.code) === 'permission-denied' ? 'A nuvem recusou: falta colar as regras do Monitoramento no Firebase.' : 'Não deu para guardar: ' + String((e && e.message) || e)));
+}
+
+/* ---------- o texto para o WhatsApp ---------- */
+function mmTexto() {
+  const ls = mmLinhas(), e = S.empresa || {}, L = [], hoje = hojeISO();
+  L.push('Mosca-das-frutas' + (e.nome ? ' · ' + e.nome : '')); L.push('Situação em ' + fmtD(hoje)); L.push('');
+  const com = ls.filter(r => r.x), ac = com.filter(r => r.sit === 'C' || r.sit === 'D').sort((a, b) => (b.x.mad || 0) - (a.x.mad || 0));
+  L.push('Armadilhas com coleta: ' + com.length + ' de ' + ls.length);
+  L.push('Acima do limite:' + (ac.length ? '' : ' nenhuma'));
+  ac.forEach(r => L.push('- ' + r.nome + (r.tal ? ' (' + r.tal + ')' : '') + ': MAD ' + mmNum(r.x.mad) + ', ' + MM_SIT[r.sit][0]));
+  const tal = {}; com.forEach(r => { if (!r.tal || r.x.mad == null || r.sit === 'V') return; if (!tal[r.tal] || r.x.mad > tal[r.tal]) tal[r.tal] = r.x.mad; });
+  const ks = Object.keys(tal).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+  if (ks.length) { L.push(''); L.push('MAD por talhão (o maior):'); ks.forEach(k => L.push('- ' + k + ': ' + mmNum(tal[k]))); }
+  return L.join('\n');
+}
+function mmCopia() { return mrCopiaTxt(mmTexto()).then(ok => aviso(ok ? 'Texto copiado. Cole no WhatsApp.' : 'Não deu para copiar.')); }
+function mmComp() { const t = mmTexto(); if (navigator.share) return navigator.share({ text: t }).catch(e => { if (!(e && e.name === 'AbortError')) return mmCopia(); }); return mmCopia(); }
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-act^="mm-"]'); if (!t) return;
+  const a = t.getAttribute('data-act');
+  if (a === 'mm-lim') mmLimAbre(); else if (a === 'mm-lim-ok') mmLimOk(); else if (a === 'mm-copia') mmCopia(); else if (a === 'mm-comp') mmComp();
 });
 
 /* ===== entrar.js ===== */
