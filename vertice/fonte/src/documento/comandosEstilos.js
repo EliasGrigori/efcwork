@@ -6,6 +6,7 @@ import { idNormal, garantirTitulo } from './partesDoc.js';
 import * as F from './formatar.js';
 import * as S from './estilosDoc.js';
 import * as T from './temasDoc.js';
+import { gravarConjuntoPessoal } from './conjuntosEstilo.js';
 
 export const CHAVE_PADRAO = 'vertice-padrao-docx';
 const CM = 72 / 2.54;
@@ -144,6 +145,15 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
     salvarEstilos(T.comConjunto(x, nome), 'Conjunto de Estilos');
     return aviso(`Conjunto de Estilos "${nome}": os Títulos 1, 2 e 3 mudaram.`);
   }
+  /* v0.6.206: Salvar como um Novo Conjunto de Estilos (fica neste aparelho, como os modelos pessoais) */
+  function salvarConjunto(nome) {
+    let x = estilos(); for (const n of [1, 2, 3]) x = garantirTitulo(x, n).xml;
+    const par = (n) => { const st = S.listaDeEstilos(x).find((s) => s.nome.toLowerCase() === 'heading ' + n); const e = st ? st.xml : ''; return [(/<w:pPr>[\s\S]*?<\/w:pPr>/.exec(e) || ['<w:pPr></w:pPr>'])[0], (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(e) || ['<w:rPr></w:rPr>'])[0]]; };
+    const gravar = (n) => { const t = String(n || '').trim().slice(0, 60); if (!t) return; if (T.CONJUNTOS[t]) { aviso(`"${t}" já é um conjunto do Word; escolha outro nome.`); return; } if (!gravarConjuntoPessoal({ nome: t, h1: par(1), h2: par(2), h3: par(3), quando: Date.now() })) { aviso('O aparelho não deixou guardar o conjunto.'); return; } aviso(`Conjunto "${t}" salvo neste aparelho: aparece em Personalizado na galeria da aba Design.`); };
+    if (nome) { gravar(nome); return true; }
+    if (ctx.aoPerguntar) ctx.aoPerguntar({ titulo: 'Salvar como um Novo Conjunto de Estilos', campo: 'Nome do conjunto', valor: 'Meu conjunto', confirmar: 'Salvar', max: 60, aoConfirmar: gravar });
+    return true;
+  }
   function espacamento(k) { if (!pode()) return true; salvarEstilos(T.comEspacamento(estilos(), k, idNormal(estilos())), 'Espaçamento entre Parágrafos'); return true; }
   function padrao() {
     const dados = { estilos: estilos(), tema: tema(), quando: Date.now() };
@@ -180,6 +190,8 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
     'design.fontes': (n) => mudarTema((t) => T.comFontes(t, n), 'Fontes do Tema'),
     'design.efeitos': (n) => { const r = mudarTema((t) => T.comEfeitos(t, n), 'Efeitos do Tema'); const v = ctx.view; if (v && v.props.nodeViews) { const nv = { ...v.props.nodeViews }; if (nv.__redesenhar) delete nv.__redesenhar; else nv.__redesenhar = () => null; v.setProps({ nodeViews: nv }); } return r; }, /* v0.6.169 (0.8.1a): as formas se desenham de novo com o efeito novo */
     'design.conjunto': (n) => conjunto(n),
+    'design.redefinirConjunto': () => conjunto('Padrão (Word 2013+)'), /* v0.6.206 */
+    'design.salvarConjunto': (n) => salvarConjunto(n),
     'design.espacamento': (k) => espacamento(k),
     'design.padrao': () => padrao(),
     'design.corPagina': (c) => corPagina(c || ''),

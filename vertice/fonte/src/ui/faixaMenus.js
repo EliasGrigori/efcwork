@@ -10,6 +10,7 @@ import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
+import { conjuntosPessoais } from '../documento/conjuntosEstilo.js'; /* v0.6.206 */
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement, lazy, Suspense } from 'react';
@@ -109,7 +110,7 @@ export const MENUS_FAIXA = {
   colarDoc: { nome: 'Colar', ic: 'colar', direto: 'editar.colar', seta: 'Opções de colagem', dica: 'Colar|Cola o que foi copiado; na setinha, cola só o texto.',
     itens: [{ id: 'editar.colar', nome: 'Manter Formatação Original' }, { id: 'editar.colarMesclar', nome: 'Mesclar Formatação' }, { id: 'editar.colarTexto', nome: 'Manter Somente Texto' }, '-', { id: 'editar.colarEspecial', nome: 'Colar Especial…' }] }, /* v0.6.154: Mesclar e Colar Especial, como no Word */
   temasDoc: { nome: 'Temas', ic: 'n:temasDoc', dica: 'Temas|As cores e as fontes do documento de uma vez, com os temas do Office.', itens: ['Office', 'Office 2013 - 2022', 'Office 2007 - 2010', 'Faceta', 'Íon', 'Retrospectiva', 'Integral'].map((t) => ({ id: 'design.tema|' + t, nome: t })) }, /* v0.6.156 (0.7.7c) */
-  conjuntoEstilosDoc: { nome: 'Conjunto de Estilos', ic: 'n:conjuntoEstilos', dica: 'Conjunto de Estilos|O jeito dos Títulos 1, 2 e 3 do documento todo.', itens: ['Padrão (Word 2013+)', 'Básico (Simples)', 'Linhas (Simples)', 'Centralizado', 'Sombreado', 'Minimalista', 'Word 2010', 'Word 2003'].map((t) => ({ id: 'design.conjunto|' + t, nome: t })) },
+  conjuntoEstilosDoc: { nome: 'Conjunto de Estilos', ic: 'n:conjuntoEstilos', dica: 'Conjunto de Estilos|O jeito dos Títulos 1, 2 e 3 do documento todo.', itens: ['Padrão (Word 2013+)', 'Básico (Simples)', 'Linhas (Simples)', 'Centralizado', 'Sombreado', 'Minimalista', 'Word 2010', 'Word 2003'].map((t) => ({ id: 'design.conjunto|' + t, nome: t })).concat(['-', 'design.redefinirConjunto', 'design.salvarConjunto']), extra: () => conjuntosPessoais().map((c) => ({ id: 'design.conjunto|' + c.nome, nome: c.nome, pessoal: true })), comando: 'design.conjunto' }, /* v0.6.206: galeria na faixa, como no Word */
   coresTemaDoc: { nome: 'Cores', ic: 'n:coresTema', dica: 'Cores|As cores do tema (as dos estilos e das formas que usam o tema).', itens: ['Office', 'Office 2013 - 2022', 'Office 2007 - 2010', 'Escala de Cinza', 'Azul', 'Verde', 'Laranja', 'Vermelho', 'Faceta', 'Íon', 'Retrospectiva', 'Integral'].map((t) => ({ id: 'design.cores|' + t, nome: t })) },
   fontesTemaDoc: { nome: 'Fontes', ic: 'n:fontesTema', dica: 'Fontes|A fonte dos títulos e a do corpo do tema.', itens: [['Office', 'Aptos Display / Aptos'], ['Office 2013 - 2022', 'Calibri Light / Calibri'], ['Office 2007 - 2010', 'Cambria / Calibri'], ['Calibri', 'Calibri'], ['Arial', 'Arial'], ['Times New Roman', 'Times New Roman'], ['Georgia', 'Georgia'], ['Verdana', 'Verdana'], ['Trebuchet MS', 'Trebuchet MS'], ['Century Gothic', 'Century Gothic'], ['Garamond', 'Garamond'], ['Cambria', 'Cambria']].map(([k, n]) => ({ id: 'design.fontes|' + k, nome: k === n ? k : `${k} (${n})` })) },
   efeitosTemaDoc: { nome: 'Efeitos', ic: 'n:efeitosTema', dica: 'Efeitos|O jeito das formas que usam o efeito do tema: sombra, brilho, reflexo (como o Design › Efeitos do Word).', /* v0.6.169 (0.8.1a) */
@@ -409,7 +410,7 @@ export const CAIXAS_FAIXA = {
     mostra: (v) => 'Altura: ' + (!v || v === '0' ? 'Automático' : v + (v === '1' ? ' página' : ' páginas')),
     opcoes: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'impressao.altura|' + n, v: String(n), nome: n ? n + (n === 1 ? ' página' : ' páginas') : 'Automático' })) },
   /* v0.6.163 (0.7.9b): o registro da Visualização de Resultados */
-  registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 120, dica: 'Registro|O destinatário que a Visualização mostra.',
+  registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 64, dica: 'Registro|O destinatário que a Visualização mostra.',
     mostra: (v) => (v ? String(v) : '—'), opcoes: () => MALA_FAIXA.registros.map((nome, i) => ({ id: 'mala.ir|' + (i + 1), v: String(i + 1), nome: `${i + 1} · ${nome}` })) },
   /* v0.6.145 (0.7.5b): Revisão › Exibir para Revisão */
   exibirRevDoc: { nome: 'Exibir para Revisão', cmd: 'revisao.exibir', valor: 'valor.exibirRev', largura: 150, dica: 'Exibir para Revisão|Como as alterações aparecem no texto.',

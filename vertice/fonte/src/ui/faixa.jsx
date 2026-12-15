@@ -115,14 +115,14 @@ const FAIXAS = {
       { nome: 'Páginas', itens: [['gm', 'folhaRostoDoc'], ['col', ['inserir.paginaBranco', 'pagina.quebra']]] }, /* v0.6.157: Folha de Rosto */
       { nome: 'Tabelas', itens: [['gm', 'tabelaDoc']] }, { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['gm', 'formasDoc'], ['col', ['inserir.icone', 'inserir.smartArt', 'inserir.grafico']]] }, /* v0.6.113; v0.6.131: Imagens; v0.6.134: Formas; v0.6.136: Ícones e Gráfico */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.indicador', 'referencias.referenciaCruzada']]] }, { nome: 'Comentários', itens: [['g', 'editar.comentar']] }, /* v0.6.144; v0.6.150: Indicador e Referência Cruzada, como no Word */ { nome: 'Cabeçalho e Rodapé', itens: [['gm', 'cabecalhoDoc'], ['gm', 'rodapeDoc'], ['gm', 'numeroPaginaDoc']] }, { nome: 'Texto', itens: [['gm', 'caixaTextoDoc'], ['gm', 'partesRapidasDoc'], ['col', [['menu', 'wordArtDoc'], ['menu', 'capitularDoc'], 'inserir.textoArquivo']], /* v0.6.155; v0.6.167: WordArt */ ['col', ['inserir.assinatura', 'inserir.dataHora']]] }, /* v0.6.152: Partes Rápidas e Texto de Arquivo */ { nome: 'Símbolos', itens: [['gm', 'equacaoDoc'], ['gm', 'simboloDoc']] }] }, /* v0.6.126; v0.6.132: Texto e Símbolos */
-    ABA_DESENHAR_DOC, { id: 'design', nome: 'Design', grupos: [{ nome: 'Formatação do Documento', itens: [['gm', 'temasDoc'], ['gm', 'conjuntoEstilosDoc'], ['col', [['menu', 'coresTemaDoc'], ['menu', 'fontesTemaDoc'], ['menu', 'espacamentoParDoc']]], ['col', [['menu', 'efeitosTemaDoc'], 'design.padrao']]] }, { nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc'], ['gm', 'corPaginaDoc'], ['g', 'design.bordasPagina']] }] }, /* v0.6.130 (0.7.2d): como no Word 365; v0.6.156 (0.7.7c): Formatação do Documento, Cor da Página e Bordas da Página */
+    ABA_DESENHAR_DOC, { id: 'design', nome: 'Design', grupos: [{ nome: 'Formatação do Documento', itens: [['gm', 'temasDoc'], ['gal', 'conjuntoEstilosDoc'], ['col', [['menu', 'coresTemaDoc'], ['menu', 'fontesTemaDoc'], ['menu', 'espacamentoParDoc']]], ['col', [['menu', 'efeitosTemaDoc'], 'design.padrao']]] }, { nome: 'Plano de Fundo da Página', itens: [['gm', 'marcaDaguaDoc'], ['gm', 'corPaginaDoc'], ['g', 'design.bordasPagina']] }] }, /* v0.6.130 (0.7.2d): como no Word 365; v0.6.156 (0.7.7c): Formatação do Documento, Cor da Página e Bordas da Página */
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'colunasDoc'], ['col', [['menu', 'quebrasDoc'], ['menu', 'numerosLinhaDoc'], ['menu', 'hifenizacaoDoc']]], ['gm', 'direcaoTextoDoc']], janela: 'pagina.configurar' }, /* v0.6.157: Números de Linha, Hifenização e Direção do Texto, como no Word */
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
-      { nome: 'Parágrafo', itens: [['pilha', [[['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' }, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
+      { nome: 'Parágrafo', itens: [['pilha', [[['t', 'Recuar'], ['t', 'Espaçamento']], [['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' } /* v0.6.204: os títulos Recuar e Espaçamento, como no Word */, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
       /* v0.6.159 (0.7.8a): os grupos do Exibir do Word (v0.6.160: Estrutura de Tópicos) */ { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, { nome: 'Imersivo', itens: [['g', 'exibir.foco'], ['g', 'exibir.leituraAvancada']] }, { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.regua', 'Régua'], ['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.navegacao', 'Painel de Navegação']]], ['col', ['exibir.desenvolvedor']]] }, /* v0.6.140: liga a aba Desenvolvedor */ { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] }, { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['col', ['exibir.organizarTudo', 'exibir.dividir']], ['col', ['exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']], ['gm', 'alternarJanelasDoc']] }, ...GRUPOS_EXIBIR_DOC] }, /* v0.6.161: Janela; v0.6.170: Nova Janela, Organizar Tudo e Alternar Janelas, como no Word */
+      { nome: 'Mostrar', itens: [['col', [['ck', 'exibir.regua', 'Régua'], ['ck', 'exibir.grade', 'Linhas de Grade'], ['ck', 'exibir.navegacao', 'Painel de Navegação']]], ['col', ['exibir.desenvolvedor']]] }, /* v0.6.140: liga a aba Desenvolvedor; v0.6.205: caixas de marcar, como no Word */ { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] }, { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['col', ['exibir.organizarTudo', 'exibir.dividir']], ['col', ['exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']], ['gm', 'alternarJanelasDoc']] }, ...GRUPOS_EXIBIR_DOC] }, /* v0.6.161: Janela; v0.6.170: Nova Janela, Organizar Tudo e Alternar Janelas, como no Word */
   ],
   docxFuturo: [
     { id: 'inicio', nome: 'Página Inicial', grupos: [GRUPO_TRANSFERENCIA,
@@ -204,8 +204,8 @@ export function abasDoModulo(mod, ctx = {}) {
     grupos: aba.grupos.map((g) => ({
       ...g,
       itens: g.itens.map(([tipo, x, r]) => [tipo, tipo === 'pilha'
-        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
-        : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
+        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || i[0] === 't' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
+        : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' || i[0] === 'ck' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
         .filter(([tipo, x]) => (tipo === 'gm' || tipo === 'gal' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
     })).filter((g) => g.itens.length),
   }));
@@ -250,7 +250,7 @@ export const ROTULO_CURTO = {
 
 /** Botão de comando. tipo: g grande · s pequeno · i só ícone · t ícone e texto.
     prim = botão principal da aba · soIcone = estilo E (o nome fica só na dica, mas continua para quem usa leitor de tela) */
-export function BotaoCmd({ id, tipo = 'g', cx, rotulo, prim, soIcone }) {
+export function BotaoCmd({ id, tipo = 'g', cx, rotulo, prim, soIcone, marca }) { /* marca: v0.6.205, caixa de marcar do Word (Exibir › Mostrar) */
   const cmd = PorId[id];
   if (!cmd) return null;
   const chega = chegaNa(cmd, cx.mod);
@@ -263,8 +263,8 @@ export function BotaoCmd({ id, tipo = 'g', cx, rotulo, prim, soIcone }) {
   const ic = ICONE_FAIXA[id] ? 'n:' + ICONE_FAIXA[id] : cmd.ic;
   return (
     <button type="button" className={classe} aria-label={tipo === 'i' ? titulo : undefined} data-nota={nota || undefined} title={soIcone && tipo !== 'i' ? titulo : undefined}
-      aria-pressed={typeof ligado === 'boolean' ? ligado : undefined} disabled={!!bloq} data-cmd={id} data-fam={id.split('.')[0]} data-prim={prim ? '' : undefined} onClick={() => cx.executar(id)}>
-      {tipo === 'g' ? <span className="q"><Icone n={ic} /></span> : <Icone n={ic} />}
+      aria-pressed={typeof ligado === 'boolean' ? ligado : undefined} disabled={!!bloq} data-cmd={id} data-fam={id.split('.')[0]} data-prim={prim ? '' : undefined} data-marca={marca ? '' : undefined} onClick={() => cx.executar(id)}>
+      {tipo === 'g' ? <span className="q"><Icone n={ic} /></span> : <Icone n={marca ? (ligado ? 'n:caixaSim' : 'n:caixaNao') : ic} />}
       {tipo !== 'i' && <span className="rot">{rotulo || cmd.nome}</span>}
     </button>
   );
@@ -438,16 +438,16 @@ function LinhaPilha({ itens, b }) {
               ? <BotaoValor key={x[1]} id={x[1]} cx={b.cx} />
               : x[0] === 'menu' || x[0] === 'menuT' /* v0.6.176: menuT = com o nome (Mesclar), como o botão que ele substitui */
                 ? <BotaoMenuFaixa key={x[1]} chave={x[1]} cx={b.cx} soIcone={x[0] === 'menu'} />
-                : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} />
+                : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} /> : x[0] === 't' ? <span className="rb-pcab" key={k}>{x[1]}</span>
                 : <BotaoCmd key={x[1]} id={x[1]} tipo="s" {...b} rotulo={ROTULO_CURTO[x[1]]} />)}
     </div>
   );
 }
 
-function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
+function GrupoFaixa({ g, cx, prim, soIcone, ultimo, curto }) {
   const b = { cx, prim: undefined, soIcone };
   return (
-    <div className="rb-g" role="group" aria-label={g.nome} data-ultimo={ultimo ? '' : undefined}>
+    <div className="rb-g" role="group" aria-label={g.nome} data-ultimo={ultimo ? '' : undefined} data-curto={curto ? '' : undefined}>
       <div className="rb-i">
         {g.itens.map(([tipo, x, colunas], j) => tipo === 'g'
           ? <BotaoCmd key={j} id={x} {...b} prim={x === prim} rotulo={colunas || ROTULO_CURTO[x]} /> : tipo === 'gal' ? <GaleriaFaixa key={j} chave={x} cx={cx} Lista={ListaFaixa} /> /* v0.6.202 (R52): galeria de Estilos */
@@ -458,8 +458,8 @@ function GrupoFaixa({ g, cx, prim, soIcone, ultimo }) {
             : tipo === 'col'
               ? <div className="rb-col" key={j}>{x.map((id) => (typeof id === 'string'
                 ? <BotaoCmd key={id} id={id} tipo="s" {...b} rotulo={ROTULO_CURTO[id]} />
-                : id[0] === 'r'
-                  ? <BotaoCmd key={id[1]} id={id[1]} tipo="s" {...b} rotulo={id[2]} />
+                : id[0] === 'r' || id[0] === 'ck'
+                  ? <BotaoCmd key={id[1]} id={id[1]} tipo="s" {...b} rotulo={id[2]} marca={id[0] === 'ck'} />
                   : <BotaoMenuFaixa key={id[1]} chave={id[1]} cx={cx} />))}</div>
               : <div className="rb-lin" key={j} style={{ gridTemplateColumns: `repeat(${colunas || (x.length <= 4 ? x.length : Math.ceil(x.length / 2))}, 28px)` }}>
                 {x.map((id) => <BotaoCmd key={id} id={id} tipo="i" {...b} />)}
@@ -479,7 +479,7 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
   const ref = useRef(null);
   const larguras = useRef({});
   const [larg, setLarg] = useState(0);
-  const [est, setEst] = useState({ corte: null, medir: true, aperto: 0 }); /* v0.6.21: aperto 1 = antes de mandar grupo para o "Mais", os botões de linha ficam só com o ícone (o Excel faz igual) */
+  const [est, setEst] = useState({ corte: null, medir: true, aperto: 0, curtos: 0 }); /* v0.6.21: aperto 1 = antes de mandar grupo para o "Mais", os botões de linha ficam só com o ícone (o Excel faz igual) */
   const [maisAberto, setMaisAberto] = useState(false);
   /* tela estreita (celular ou janela pequena): a faixa rola de lado; setas mostram que tem mais */
   const [lados, setLados] = useState({ esq: false, dir: false });
@@ -498,12 +498,12 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [flutua]);
-  useLayoutEffect(() => { setEst({ corte: null, medir: true, aperto: 0 }); setMaisAberto(false); }, [atual.id, cx.mod, larg, cel, estilo]);
+  useLayoutEffect(() => { setEst({ corte: null, medir: true, aperto: 0, curtos: 0 }); setMaisAberto(false); }, [atual.id, cx.mod, larg, cel, estilo]);
   useLayoutEffect(() => {
     if (!est.medir || !ref.current) return;
-    if (cel) { setEst({ corte: null, medir: false, aperto: 0 }); return; }
+    if (cel) { setEst({ corte: null, medir: false, aperto: 0, curtos: 0 }); return; }
     const gs = [...ref.current.querySelectorAll(':scope > .rb-g')];
-    const ch = atual.id + ':' + estilo + ':' + est.aperto + ':';
+    const ch = atual.id + ':' + estilo + ':' + est.aperto + ':' + est.curtos + ':';
     gs.forEach((g, i) => { larguras.current[ch + i] = g.offsetWidth; });
     const w = gs.map((_, i) => larguras.current[ch + i] || 0);
     /* v0.6.21: o espaço entre os grupos também conta (antes ficava de fora e o último grupo podia passar da tela) */
@@ -511,14 +511,14 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
     const disp = ref.current.clientWidth - 16 - vao;
     let corte = null;
     /* parte 2: três degraus antes do "Mais": 1 = as filas ficam só com o ícone; 2 = a coluna do último grupo também; 3 = todas as colunas */
-    if (w.reduce((a, b) => a + b, 0) > disp && est.aperto < 3 && ref.current.querySelector('.rb-pilha, .rb-col')) { setEst({ corte: null, medir: true, aperto: est.aperto + 1 }); return; }
+    if (w.reduce((a, b) => a + b, 0) > disp && est.aperto < 3 && ref.current.querySelector('.rb-pilha, .rb-col')) { setEst(est.aperto === 2 && cx.mod === 'docx' && est.curtos < gs.length - 1 ? { corte: null, medir: true, aperto: 2, curtos: est.curtos + 1 } /* v0.6.204 (R51/R52): no Documento, como no Word, os grupos ficam só com o ícone um por vez, da direita para a esquerda */ : { corte: null, medir: true, aperto: est.aperto + 1, curtos: est.curtos }); return; }
     if (w.reduce((a, b) => a + b, 0) > disp) {
       let acc = 0, n = 0;
       for (const x of w) { if (acc + x > disp - 100) break; /* v0.6.4 (R02): sobra lugar para o "Mais" e para o botão de recolher, também no estilo E */ acc += x; n++; }
       corte = Math.max(1, n);
     }
-    setEst({ corte, medir: false, aperto: est.aperto });
-  }, [est.medir, est.aperto]); // eslint-disable-line react-hooks/exhaustive-deps
+    setEst({ corte, medir: false, aperto: est.aperto, curtos: est.curtos });
+  }, [est.medir, est.aperto, est.curtos]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!maisAberto) return undefined;
     const fora = (ev) => { if (!ev.target.closest('.rb-mais-area')) setMaisAberto(false); };
@@ -530,9 +530,9 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
   const naFaixa = corte == null ? atual.grupos : atual.grupos.slice(0, corte);
   const noMais = corte == null ? [] : atual.grupos.slice(corte);
   return (
-    <div className={'ribbon' + (flutua ? ' flutua' : '') + (cel ? '' : ' ajustada')} data-estilo={estilo} data-aperto={est.aperto || undefined} role="toolbar" aria-label={'Faixa ' + atual.nome} data-aba={atual.id} ref={ref} onScroll={cel ? medirLados : undefined}>
+    <div className={'ribbon' + (flutua ? ' flutua' : '') + (cel ? '' : ' ajustada')} data-estilo={estilo} data-aperto={est.aperto || undefined} data-mod={cx.mod} role="toolbar" aria-label={'Faixa ' + atual.nome} data-aba={atual.id} ref={ref} onScroll={cel ? medirLados : undefined}>
       {cel && lados.esq && <button type="button" className="rb-rolar esq" aria-label="Ver os botões anteriores" onClick={() => rolar(-1)}><Icone n="setaEsq" /></button>}
-      {naFaixa.map((g, i) => <GrupoFaixa g={g} cx={cx} prim={prim} soIcone={estilo === 'E'} ultimo={i === atual.grupos.length - 1} key={atual.id + i} />)}
+      {naFaixa.map((g, i) => <GrupoFaixa g={g} cx={cx} prim={prim} soIcone={estilo === 'E'} ultimo={i === atual.grupos.length - 1} curto={est.aperto === 2 && i >= atual.grupos.length - 1 - est.curtos} key={atual.id + i} />)}
       {cel && lados.dir && <button type="button" className="rb-rolar dir" aria-label="Tem mais botões: ver os próximos" data-dica="Tem mais|Arraste a faixa para o lado ou toque aqui para ver os outros botões." onClick={() => rolar(1)}><Icone n="setaDir" /></button>}
       {!cel && (
         <button type="button" className="rb-recolher" data-faixa-recolher={flutua ? 'fixar' : 'recolher'}

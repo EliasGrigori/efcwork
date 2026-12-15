@@ -50,8 +50,8 @@
 .rb-lista-it.fn { min-height: 28px; font-variant-numeric: tabular-nums; }
 
 /* tela apertada: antes de mandar um grupo para o "Mais", os botões de linha e os do lado do Colar ficam só com o ícone (o nome continua na dica e para o leitor de tela) */
-.ribbon[data-aperto] .rb-fila .rbs .rot, .ribbon[data-aperto] .rb-g:first-of-type .rb-col .rbs .rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ribbon[data-aperto] .rb-fila .rbs, .ribbon[data-aperto] .rb-g:first-of-type .rb-col .rbs { width: 28px; padding: 0; justify-content: center; }
+.ribbon[data-aperto] .rb-fila .rbs .rot, .ribbon[data-aperto]:not([data-mod=docx]) .rb-g:first-of-type .rb-col .rbs .rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ribbon[data-aperto] .rb-fila .rbs, .ribbon[data-aperto]:not([data-mod=docx]) .rb-g:first-of-type .rb-col .rbs { width: 28px; padding: 0; justify-content: center; }
 .ribbon[data-aperto] .rb-cx[data-cx=fonte] { width: 86px !important; }
 .ribbon[data-aperto] .rb-cx[data-cx=numero] { width: 128px !important; }
 .ribbon[data-aperto] .rb-g { padding-left: 3px; padding-right: 3px; }
@@ -128,3 +128,33 @@
 .ribbon[data-aperto="3"] .rb-gal { border: 0; padding: 0; background: transparent; height: auto; }
 .ribbon[data-aperto="3"] .rb-gal-botao { display: flex; }
 .ribbon[data-aperto="3"] .rb-gal-l, .ribbon[data-aperto="3"] .rb-gal-setas { display: none; }
+/* v0.6.204 (R51/R52): no Documento, como no Word, os grupos da direita ficam só com o ícone um por vez (data-curto), antes de todas as colunas juntas */
+.ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs .rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs:not(.rb-so-seta) { width: 28px; padding: 0; justify-content: center; }
+.ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs.rb-abre .rb-seta { display: none; }
+.ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs.rb-abre { position: relative; width: 36px; padding-right: 8px; }
+.ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs.rb-abre::after { content: ''; position: absolute; right: 3px; top: 50%; margin-top: -2px; width: 0; height: 0; pointer-events: none; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 3.5px solid var(--text-dim); }
+/* v0.6.204: Layout › Parágrafo do Documento com os títulos Recuar e Espaçamento em cima das colunas, como no Word */
+.rb-pilha:has(.rb-pcab) { grid-template-rows: 16px 28px 28px; gap: 3px; }
+.rb-pilha:has(.rb-pcab) .rb-fila { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; align-items: center; }
+.rb-pcab { font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 16px; white-space: nowrap; }
+/* v0.6.205: Exibir › Mostrar do Documento com caixas de marcar, como no Word (marcada = o quadradinho com o visto, sem o fundo de botão ligado) */
+.rbs[data-marca].on { background: transparent; color: inherit; }
+.rbs[data-marca] svg { color: var(--text-muted); }
+.rbs[data-marca].on svg { color: var(--primary); }
+.rbs[data-marca]:hover { background: var(--surface-2); }
+/* caixa de marcar sem o nome não diz nada: no Word o nome fica (o grupo Mostrar não encolhe) */
+.ribbon[data-aperto] .rb-g .rb-col .rbs[data-marca][data-cmd][data-fam] { width: auto; padding: 0 6px; justify-content: flex-start; }
+.ribbon[data-aperto] .rb-g .rb-col .rbs[data-marca][data-cmd] .rot { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+/* v0.6.206: galeria de Conjuntos de Estilos (aba Design), cada conjunto numa folhinha como no Word */
+.rb-gal-it.conj { width: 58px; padding: 2px; }
+.rb-gal-pag { display: flex; flex-direction: column; gap: 2px; width: 50px; height: 58px; padding: 4px 4px; background: #fff; box-shadow: 0 0 0 1px #d6d6d6; overflow: hidden; font-family: Calibri, Carlito, var(--f); line-height: 1.05; text-align: left; }
+.rb-gal-t { display: block; white-space: nowrap; overflow: hidden; padding: 0 1px; }
+.rb-gal-pag i { display: block; height: 2px; background: #c9c9c9; border-radius: 1px; }
+.rb-gal-pag i.c { width: 62%; }
+.rb-gal-it.conj.grande { height: auto; padding: 4px; gap: 4px; }
+.rb-gal-it.conj.grande .rb-gal-pag { width: 74px; height: 86px; gap: 3px; padding: 6px; }
+.rb-gal-it.conj.grande .rb-gal-t { transform: scale(1.25); transform-origin: left center; }
+/* v0.6.206: Correspondências › Visualizar Resultados em três linhas: as setas com o registro no meio, Localizar Destinatário e Verificar Erros */
+.ribbon[data-aba=correspondencias] .rb-pilha { grid-auto-rows: 26px; gap: 1px; }
+.ribbon[data-aba=correspondencias] .rb-pilha .rb-fila { gap: 0; }

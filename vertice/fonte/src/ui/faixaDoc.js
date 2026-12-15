@@ -65,7 +65,7 @@ export const ABA_CABECALHO_DOC = {
 /* v0.6.148 (0.7.6a): a aba Referências, como a do Word 365 (os grupos chegam por partes: Sumário e Notas de Rodapé na 0.7.6a) */
 export const ABA_REFERENCIAS_DOC = {
   id: 'referencias', nome: 'Referências', grupos: [
-    { nome: 'Sumário', itens: [['gm', 'sumarioDoc'], ['col', [['r', 'referencias.atualizarSumario', 'Atualizar Tabela'], ['menu', 'addTextoDoc']]]] },
+    { nome: 'Sumário', itens: [['gm', 'sumarioDoc'], ['col', [['menu', 'addTextoDoc'], ['r', 'referencias.atualizarSumario', 'Atualizar Sumário']]] /* v0.6.204: a ordem e o nome do Word */] },
     { nome: 'Notas de Rodapé', itens: [['g', 'referencias.nota', 'Inserir Nota de Rodapé'], ['col', [['r', 'referencias.notaFim', 'Inserir Nota de Fim'], ['menu', 'proximaNotaDoc'], ['r', 'referencias.mostrarNotas', 'Mostrar Notas']]]], janela: 'referencias.opcoesNotas' },
     { nome: 'Citações e Bibliografia', itens: [['g', 'referencias.inserirCitacao', 'Inserir Citação'], ['col', [['r', 'referencias.gerenciarFontes', 'Gerenciar Fontes'], ['menu', 'estiloBibDoc'], ['menu', 'bibliografiaDoc']]]] }, /* v0.6.151 (0.7.6c) */
     { nome: 'Legendas', itens: [['g', 'referencias.legenda', 'Inserir Legenda'], ['col', [['r', 'referencias.indiceIlustracoes', 'Inserir Índice de Ilustrações'], ['r', 'referencias.atualizarIndice', 'Atualizar Tabela'], ['r', 'referencias.referenciaCruzada', 'Referência Cruzada']]]] }, /* v0.6.150 (0.7.6b) */
@@ -102,7 +102,7 @@ export const ABA_CORRESPONDENCIAS_DOC = {
     { nome: 'Criar', itens: [['g', 'mala.envelopes'], ['g', 'mala.etiquetas']] }, /* v0.6.164 */
     { nome: 'Iniciar Mala Direta', itens: [['gm', 'iniciarMalaDoc'], ['gm', 'destinatariosMalaDoc'], ['g', 'mala.editarLista']] },
     { nome: 'Gravar e Inserir Campos', itens: [['g', 'mala.realcar'], ['g', 'mala.blocoEndereco'], ['g', 'mala.saudacao'], ['gm', 'campoMalaDoc'], ['col', [['menu', 'regrasMalaDoc'], 'mala.coincidir', 'mala.atualizarEtiquetas']]] },
-    { nome: 'Visualizar Resultados', itens: [['g', 'mala.visualizar'], ['pilha', [[['cx', 'registroMalaDoc']], ['mala.primeiro', 'mala.anterior', 'mala.proximo', 'mala.ultimo']]], ['col', ['mala.localizar', 'mala.verificar']]] },
+    { nome: 'Visualizar Resultados', itens: [['g', 'mala.visualizar'], ['pilha', [['mala.primeiro', 'mala.anterior', ['cx', 'registroMalaDoc'], 'mala.proximo', 'mala.ultimo'], [['s', 'mala.localizar']], [['s', 'mala.verificar']]]]] }, /* v0.6.206: o número do registro entre as setas e, embaixo, Localizar Destinatário e Verificar Erros, como no Word */
     { nome: 'Concluir', itens: [['gm', 'concluirMalaDoc']] },
   ],
 };

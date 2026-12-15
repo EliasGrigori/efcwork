@@ -49,5 +49,8 @@ export const COMANDOS_084 = [
   C('exibir.vistaLayout', 'Layout da Página', 'pagina', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ver como sai impresso', 'layout de impressão'] }),
   C('exibir.zoomSelecao', 'Zoom na Seleção', 'n:zoomSel', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ampliar seleção', 'caber a seleção', 'zoom no que escolhi'] }),
   C('formula.calcularAgora', 'Calcular Agora', 'atualizar', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'F9', sin: ['recalcular', 'f9', 'calcular tudo'] }),
+  /* v0.6.206 (0.8.12c): Design › Conjunto de Estilos, como no Word */
+  C('design.redefinirConjunto', 'Redefinir para o Conjunto de Estilos Padrão', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['voltar os títulos ao padrão', 'conjunto padrão', 'títulos do word'] }),
+  C('design.salvarConjunto', 'Salvar como um Novo Conjunto de Estilos…', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['guardar o jeito dos títulos', 'meu conjunto de estilos', 'salvar conjunto'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];
