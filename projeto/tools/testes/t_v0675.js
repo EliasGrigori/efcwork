@@ -28,7 +28,7 @@ const A = 'TX01TAI24', N = 'TX05TAI24';
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[5-9]|[89]\d)$/.test(v), 'versão 0.6.75 ou mais nova (' + v + ')');
+  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[5-9]|[89]\d|\d{3})$/.test(v), 'versão 0.6.75 ou mais nova (' + v + ')');
   /* dados inventados: nenhum nome, talhão ou número é da fazenda */
   const semeia = () => p.evaluate(async ([A, N]) => {
     const D = (c, id, o) => Data.col(c).set(id, o);

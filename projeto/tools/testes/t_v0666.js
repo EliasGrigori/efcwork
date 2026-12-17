@@ -39,7 +39,7 @@ const GPS = 'return new Promise(r => navigator.geolocation.getCurrentPosition(()
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  conf(/^0\.6\.(6[6-9]|[7-9]\d)$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.66 ou mais nova'); /* v0.6.67: a versão sobe; o resto do teste continua valendo */
+  conf(/^0\.6\.(6[6-9]|[7-9]\d|\d{3})$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.66 ou mais nova'); /* v0.6.67: a versão sobe; o resto do teste continua valendo */
   const it = await p.$('.cs-nav a.cs-it[href="#/monitoramento"]');
   conf(!!it, 'o Monitoramento é um item do menu principal (como o Vértice Docs)');
   conf(!(await p.$('a.cs-app-l[data-app="monitoramento"]')), 'e não está em Apps da família');

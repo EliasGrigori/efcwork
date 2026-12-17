@@ -9,7 +9,7 @@ const srv = require('child_process').spawn('python3', ['-m', 'http.server', '876
   const erros = []; p.on('pageerror', e => erros.push(String(e))); 
   console.log('— aba e tela');
   await ir(p, 'adm/backup', 900);
-  conf(await p.evaluate(() => /^0\.6\.(3\d|[4-9]\d)$/.test(VERSAO)), 'versão 0.6.30 ou mais nova');
+  conf(await p.evaluate(() => /^0\.6\.(3\d|[4-9]\d|\d{3})$/.test(VERSAO)), 'versão 0.6.30 ou mais nova');
   conf(await p.evaluate(() => !!document.querySelector('[data-act="bk-salvar"]')), 'botão Salvar backup na tela');
   conf(await p.evaluate(() => !![...document.querySelectorAll('.cs-abas a')].find(a => /Backup/.test(a.textContent))), 'aba Backup aparece para o Administrador');
 

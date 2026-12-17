@@ -26,7 +26,7 @@ const esp = (p, ms) => p.waitForTimeout(ms || 350);
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  conf(/^0\.6\.(7\d|[89]\d)$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.70 ou mais nova (' + await p.evaluate(() => VERSAO) + ')');
+  conf(/^0\.6\.(7\d|[89]\d|\d{3})$/.test(await p.evaluate(() => VERSAO)), 'versão 0.6.70 ou mais nova (' + await p.evaluate(() => VERSAO) + ')');
   const pt = await p.evaluate(() => { const c = window.CworkPonteMonitoramento; return { v: c.versao, r: c.recursos.join(','), n: !!c.nuvem }; });
   conf(pt.v >= 2 && /nuvem/.test(pt.r) && pt.n, 'a porta tem o recurso nuvem (versão ' + pt.v + ', ' + pt.r + ')');
   /* troca a pessoa (como os outros testes da porta): o S.user do Cwork */

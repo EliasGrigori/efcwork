@@ -42,27 +42,27 @@ const semear = p => p.evaluate(async png => {
   conf(/Apontamentos/.test(await p.textContent('.cs-ph h1')), 'a aba Apontamentos abre');
   conf(/Nenhum apontamento/.test(await p.textContent('.cs-ct')), 'sem apontamentos: mostra o aviso e convida a registrar');
   await semear(p); await esp(p, 800);
-  const nSem = await p.evaluate(() => [0, 0, -1, -2, -3, -4].filter(n => addDias(hojeISO(), n) >= apSeg()).length); /* depende do dia da semana em que o teste roda */
-  conf((await p.$$('.ap-card')).length === nSem, 'o filtro padrão (esta semana) mostra os ' + nSem + ' desta semana');
+  /* v0.6.100 (ITEM 1022, aprovado em 17/12): os cartões viraram a tabela padrão com as partes na aba; o teste confere o mesmo na tabela */
+  const LIN = '.tb[data-tb="ap-lista"] tbody tr:not(.tb-gr):not(.tb-esq)', todosAp = () => p.evaluate(() => { tbPdEscolhe('ap-lista', '*'); }), abertoAp = () => p.evaluate(() => { tbPdEscolhe('ap-lista', 'ab'); });
+  conf((await p.$$(LIN)).length === 4, 'abre na parte Em aberto, com os 4 em aberto');
   const m = (await p.textContent('.cs-meta')).replace(/\s+/g, ' ');
   conf(/4 em aberto de 7/.test(m), 'meta: 4 em aberto de 7 (' + m + ')');
   conf(/1 urgente/.test(m), 'meta: 1 urgente');
   conf(/1 NC vencida/.test(m), 'meta: 1 NC vencida');
-  const c1 = (await p.textContent('.ap-card')).replace(/\s+/g, ' ');
-  conf(/EPI/.test(c1) && /Campo/.test(c1) && /Grave/.test(c1), 'o primeiro cartão é o mais recente, com categoria, setor e gravidade (' + c1.slice(0, 70) + ')');
-  const todos = await p.textContent('.ap-cards');
-  conf(/Risco de acidente/.test(todos) && /Packing House/.test(todos) && /Urgente/.test(todos) && /Aberto/.test(todos) && /NC vencida/.test(todos), 'os cartões trazem categoria, setor, gravidade, situação e o selo da NC');
-  await p.evaluate(() => { S.apF = 'todos'; render(); }); await esp(p, 400);
-  const rein = await p.textContent('.ap-cards');
+  await todosAp(); await esp(p, 400);
+  const c1 = (await p.evaluate(s => [...document.querySelectorAll(s)].map(r => r.textContent).join(' | '), LIN)).replace(/\s+/g, ' ');
+  conf(/EPI/.test(c1) && /Campo/.test(c1) && /Grave/.test(c1), 'a tabela traz categoria, setor e gravidade (' + c1.slice(0, 70) + ')');
+  const todos = await p.textContent('.tb[data-tb="ap-lista"]');
+  conf(/Risco de acidente/.test(todos) && /Packing House/.test(todos) && /Urgente/.test(todos) && /Aberto/.test(todos) && /NC vencida/.test(todos), 'a tabela traz categoria, setor, gravidade, situação e o selo da NC');
+  const rein = await p.textContent('.tb[data-tb="ap-lista"]');
   conf(/2ª vez em 30 dias/.test(rein) && !/3ª vez/.test(rein), 'reincidência conta o mesmo setor e categoria nos 30 dias (2 de acidente no Packing House; o de 40 dias não entra)');
-  await p.evaluate(() => { S.apF = 'semana'; render(); }); await esp(p, 400);
-  conf(await p.evaluate(() => { const i = document.querySelector('.ap-card .ap-cf img'); return !!i && /^data:image/.test(i.src || ''); }), 'a foto do apontamento aparece no cartão');
+  conf(await p.evaluate(s => [...document.querySelectorAll(s)].some(r => !!r.querySelector('.bs-clip')), LIN), 'quem tem foto ganha o clipe na tabela');
   conf(!!(await p.$('[data-act="ap-pareto"]')) && !!(await p.$('[data-act="ap-setores"]')) && !!(await p.$('[data-act="ap-novo"]')), 'ações: Pareto, Setores e Novo apontamento');
   await p.screenshot({ path: path.join(TELAS, 'v061-pc-apont.png') });
-  await p.click('[data-act="ap-f-urg"]'); await esp(p, 500);
-  conf((await p.$$('.ap-card')).length === 1, 'o atalho dos urgentes filtra só os urgentes em aberto');
-  await p.evaluate(() => { S.apF = 'todos'; render(); }); await esp(p, 400);
-  conf((await p.$$('.ap-card')).length === 7, 'filtro Todos mostra os 7');
+  conf((await p.$$(LIN)).length === 7, 'a parte Todos mostra os 7');
+  await abertoAp(); await esp(p, 400); await p.click('[data-act="tb-parte"]'); await esp(p, 350);
+  conf(await p.evaluate(() => { const li = document.querySelector('.tb-pdd li[data-v="ab"]'); return !!li && li.querySelectorAll('*').length > 2 && /Em aberto/.test(li.textContent); }), 'o urgente em aberto acende a parte Em aberto (no lugar do atalho)');
+  await p.keyboard.press('Escape'); await esp(p, 300); await todosAp(); await esp(p, 400);
 
   console.log('PC 1280 — novo apontamento (gaveta em passos, gravidade em botões):');
   await p.click('[data-act="ap-novo"]'); await esp(p, 500);
@@ -82,7 +82,7 @@ const semear = p => p.evaluate(async png => {
   await p.click('#gv [data-act="ap-novo-ok"]'); await esp(p);
   conf(/gravidade/i.test(await p.textContent('#gv .fm-msg')), 'sem gravidade: avisa');
   await p.click('#gv .ap-gbt.g-grave'); await esp(p, 350);
-  conf(/sino do seu superior/.test(await p.textContent('#gv .ap-gd')), 'ao escolher Grave, explica que vai para o sino do superior');
+  conf(/Grave: Vai para o sino do seu superior/.test(await p.evaluate(() => [...document.querySelectorAll('#gv .fm-dica')].map(x => x.textContent).join(' '))), 'a explicação da Grave (sino do superior) fica no ícone de informação do passo Gravidade (v0.6.100, ITEM 1019)');
   await p.click('#gv [data-act="ap-novo-ok"]'); await esp(p);
   conf(/encarregado/i.test(await p.textContent('#gv .fm-msg')), 'sem dizer se avisou o encarregado: avisa');
   await p.evaluate(p64 => { S.fm.com = 'sim'; S.fm.obs = 'Teste do apontamento'; S.fm.fotos = [p64]; gvDesenha(true); }, PNG); await esp(p, 400);
@@ -165,7 +165,7 @@ const semear = p => p.evaluate(async png => {
   console.log('Celular 390:');
   const c = await abre(b, 390, 840); await semear(c);
   await c.evaluate(() => { location.hash = '#/inspecoes/apontamentos'; }); await esp(c, 800);
-  conf((await c.$$('.ap-card')).length >= 3, 'celular: os cartões aparecem');
+  conf((await c.$$('.tb[data-tb="ap-lista"] tbody tr:not(.tb-gr):not(.tb-esq)')).length >= 3, 'celular: a tabela aparece (v0.6.100, ITEM 1022)');
   conf(!(await c.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'celular: sem rolagem para o lado');
   /* o celular pode não rolar e ainda assim "afastar" a tela (zoom-out) quando algum texto não encolhe: innerWidth maior que o aparelho */
   conf(await c.evaluate(() => innerWidth === 390), 'celular: a tela não é empurrada para além dos 390 px (sem zoom-out) — ' + (await c.evaluate(() => innerWidth)) + ' px');

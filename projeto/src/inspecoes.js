@@ -183,7 +183,8 @@ function clFotoVer(id) { const u = S._clFotos[id]; if (!imgSrc(u)) return; const
   fedVer({ src: u, base: d.base, marcas: d.marcas, marcadoPor: d.marcadoPor, marcadoEm: d.marcadoEm, titulo: 'Foto do clorímetro', nome: 'cloro_' + id }); }
 
 /* ---------- formulário: nova verificação (gaveta em passos) ---------- */
-const clPasso = (n, t) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + '</div>';
+const clPasso = (n, t, aj) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (aj ? lcDica('Sobre ' + t) : '') + '</div>' + (aj ? lcDicaTxt(aj) : ''); /* v0.6.100 ITEM 1019 */
+const CL_FOTO_AJ = 'Fotografe o clorímetro ao lado da placa do bebedouro. Não fotografe pessoas.';
 function clRegua(v) {
   const pct = x => Math.min(100, Math.max(0, x / CL_ESCALA * 100));
   return '<div class="cl-rg" aria-hidden="true"><i class="b" style="width:' + pct(CL_MIN) + '%"></i><i class="o" style="width:' + (pct(CL_MAX) - pct(CL_MIN)) + '%"></i><i class="a"></i>' + (isNaN(v) ? '' : '<em style="left:' + pct(v) + '%"></em>') + '</div><div class="cl-rgl" aria-hidden="true"><span style="left:' + pct(CL_MIN) + '%">0,20</span><span style="left:' + pct(CL_MAX) + '%">2,00</span><span class="fim">3</span></div>';
@@ -199,17 +200,17 @@ const clMkDoc = f => f.fotoMk && f.fotoMk.marcas.length ? { base: f.fotoMk.base,
 function clFotoMk() { const f = S.fm; if (!f || !imgSrc(f.foto)) return; const m = f.fotoMk;
   fedAbrir({ src: f.foto, base: m ? m.base : f.foto, marcas: m ? m.marcas : [], sub: 'Foto do clorímetro' }).then(r => { if (!r || S.fm !== f) return; f.foto = r.img; f.fotoMk = r.marcas.length ? { base: r.base, marcas: r.marcas, por: r.marcadoPor, em: r.marcadoEm } : null; f.sujo = true; gvDesenha(true); }); }
 function clFotoBl(f, rot) {
-  const tem = imgSrc(f.foto), env = (r, h) => r ? lcBl(r, h, '') : '<div class="fm-c">' + h + '</div>';
+  const tem = imgSrc(f.foto), env = (r, h) => r ? '<div class="fm-c"><span class="fm-r">' + esc(r) + lcDica('Sobre a foto') + '</span>' + lcDicaTxt(CL_FOTO_AJ) + h + '</div>' : '<div class="fm-c">' + h + '</div>';
   return env(rot, (tem ? '<div class="cl-fp"><img src="' + imgSrc(f.foto) + '" alt="Foto">' + fedMkBt('cl-foto-mk', 0, f.fotoMk ? f.fotoMk.marcas.length : 0) + '<button type="button" class="bt ic-so" data-act="cl-foto-x" title="Tirar a foto" aria-label="Tirar a foto">' + ic('x') + '</button></div>' :
-    '<div class="cl-fb"><label class="bt">' + ic('imagem') + 'Tirar foto<input type="file" accept="image/*" capture="environment" data-clfoto="camera" hidden></label><label class="bt">Galeria<input type="file" accept="image/*" data-clfoto="galeria" hidden></label></div>') +
-    '<small class="cl-nt">Fotografe o clorímetro ao lado da placa do bebedouro. Não fotografe pessoas.</small>' + (tem ? '' : lcIn('semFoto', f.semFoto, ' placeholder="Sem foto? diga o motivo (opcional)"')));
+    '<div class="cl-fb"><label class="bt">' + ic('camera') + 'Tirar foto<input type="file" accept="image/*" capture="environment" data-clfoto="camera" hidden></label><label class="bt">' + ic('imagem') + 'Galeria<input type="file" accept="image/*" data-clfoto="galeria" hidden></label></div>') +
+    (tem ? '' : lcIn('semFoto', f.semFoto, ' placeholder="Sem foto? diga o motivo (opcional)"')));
 }
 LC_FORM.clNova = f => {
   const pv = f.ponto || '', novo = pv === 'novo', caixa = pv.indexOf('caixa:') === 0, v = clNum(f.valor), fx = caixa ? 'livre' : isNaN(v) ? '' : clFaixa(v), agora = new Date();
   let c = lcMsg() + clPasso(1, 'Ponto') + ddHTML('cl:ponto', pv, clPontos());
   if (novo) c += '<div class="fm-g cl-novo">' + lcBl('Código', lcIn('ncod', f.ncod, ' placeholder="ex.: BR 07"')) + lcBl('Local', lcIn('nloc', f.nloc, ' placeholder="ex.: Refeitório" list="cl-dl-loc"') + '<datalist id="cl-dl-loc">' + Array.from(new Set(S.bebs.map(b => b.local).filter(Boolean))).sort(cmpTxt).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>') + '</div>' + lcAv(clPodeCad() ? 'Entra ativo, com o seu nome.' : 'Fica pendente até o seu superior liberar.');
   c += clPasso(2, 'Resultado') + '<div class="cl-val">' + lcIn('valor', f.valor, ' class="fm-i cl-vi" inputmode="decimal" placeholder="0,00"') + '<span class="cl-un">ppm</span><span class="cl-fxp">' + (fx ? clFaixaPill(fx) : '') + '</span></div>' + (caixa ? '' : '<div class="cl-rgw">' + clRegua(v) + '</div>');
-  if (!caixa) c += clPasso(3, 'Foto') + clFotoBl(f);
+  if (!caixa) c += clPasso(3, 'Foto', CL_FOTO_AJ) + clFotoBl(f);
   const precisa = fx === 'baixo', mostra = fx && (fx !== 'conforme' && fx !== 'livre' || f.fiz === '1' || String(f.dos || '').trim());
   c += '<div class="cl-apl"' + (fx ? '' : ' hidden') + '>' + clPasso(caixa ? 3 : 4, precisa ? 'Aplicação · obrigatória abaixo de 0,20' : fx === 'alto' ? 'Aplicação · se aplicou algo' : 'Aplicação') +
     ((fx === 'conforme' || fx === 'livre') ? '<label class="cl-ck"><input type="checkbox" data-fm="fiz"' + (f.fiz === '1' ? ' checked' : '') + '> Fiz aplicação de cloro</label>' : '') +
@@ -485,8 +486,8 @@ function clBebsAbre() {
     const c = '<div class="cl-bl">' + l.map(b => { const s = CL_SIT_BEB[b.situacao] || [b.situacao || '', ''], ult = S.cloro.filter(r => r.pontoId === b.id).sort((x, y) => String(y.ts).localeCompare(String(x.ts)))[0];
       return '<div class="cl-bi"><span class="tx"><b>' + esc(b.codigo) + '</b><small>' + esc(b.local || 'sem local') + (b.descricao ? ' · ' + esc(b.descricao) : '') + (ult ? ' · última: ' + esc(fmtD(ult.data)) + ' ' + ppm(clValorFinal(ult)) + ' ppm' : '') + '</small></span>' + '<span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>' +
         (sup && b.situacao === 'pendente' ? '<button type="button" class="bt" data-act="cl-beb-rec" data-id="' + esc(b.id) + '">Recusar</button><button type="button" class="bt pr" data-act="cl-beb-lib" data-id="' + esc(b.id) + '">Liberar</button>' : '') + '</div>'; }).join('') + '</div>' +
-      lcAv('Para mudar a situação (manutenção, sem verificação) ou editar um bebedouro, use o EFClaudian por enquanto. Bebedouro novo: escolha “+ Bebedouro fora da lista” na Nova verificação.');
-    return { ico: 'lista', sub: l.filter(b => b.situacao === 'ativo').length + ' ativos de ' + l.length, titulo: 'Bebedouros', corpo: c };
+      '';
+    return { ico: 'lista', sub: l.filter(b => b.situacao === 'ativo').length + ' ativos de ' + l.length, titulo: 'Bebedouros', corpo: c, ajuda: 'Para mudar a situação (manutenção, sem verificação) ou editar um bebedouro, use o EFClaudian por enquanto. Bebedouro novo: escolha “+ Bebedouro fora da lista” na Nova verificação.' }; /* v0.6.100 ITEM 1019: a nota foi para o ícone de informação */
   });
   render();
 }

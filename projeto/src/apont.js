@@ -86,18 +86,29 @@ TELAS.inspecoes = function (aba) {
   const u = S.user, f = S.apF || 'semana', seg = apSeg();
   const base = S.apont.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
   const FS = { semana: a => a.data >= seg, abertos: apAberto, meus: a => a.porId === u.id, todos: () => true, urgentes: a => a.grav === 'urgente' && apAberto(a) };
-  const lst = base.filter(FS[f] || FS.semana), nUrg = base.filter(FS.urgentes).length;
+  const nUrg = base.filter(FS.urgentes).length;
   const abertos = base.filter(apAberto).length, ncVenc = base.filter(a => apNcSit(a) === 'vencida').length;
   const meta = ['<span>' + abertos + ' em aberto de ' + base.length + '</span>', nUrg ? metaPl(nUrg + (nUrg === 1 ? ' urgente' : ' urgentes'), 'cr', 'alerta') : '', ncVenc ? metaPl(ncVenc + (ncVenc === 1 ? ' NC vencida' : ' NCs vencidas'), 'cr') : ''];
-  const acoes = (base.length ? '<button type="button" class="bt" data-act="ap-pareto">' + ic('graf') + 'Pareto</button>' : '') + (isSup(u) ? '<button type="button" class="bt" data-act="ap-setores">' + ic('eng') + 'Setores</button>' : '') +
+  /* v0.6.100 · ITEM 1021: no celular, Pareto e Setores ficam só com o ícone, e os três botões cabem numa linha */
+  const acoes = (base.length ? '<button type="button" class="bt ap-icl" data-act="ap-pareto" title="Pareto" aria-label="Pareto">' + ic('graf') + '<span>Pareto</span></button>' : '') + (isSup(u) ? '<button type="button" class="bt ap-icl" data-act="ap-setores" title="Setores" aria-label="Setores">' + ic('eng') + '<span>Setores</span></button>' : '') +
     (podeLancar(u) ? '<button type="button" class="bt pr" data-act="ap-novo">' + ic('mais') + 'Novo apontamento</button>' : '');
   let h = cabecalho({ titulo: 'Apontamentos', abaNome: 'Apontamentos', meta: meta.filter(Boolean), acoes: acoes });
-  const nF = k => base.filter(FS[k]).length, at = (AP_FILTROS.concat(f === 'urgentes' ? [['urgentes', 'Urgentes']] : [])).find(x => x[0] === f) || AP_FILTROS[0];
-  h += '<div class="ap-bar">' + ddHTML('ap:f', f, (AP_FILTROS.concat(f === 'urgentes' ? [['urgentes', 'Urgentes']] : [])).map(x => [x[0], x[1] + ' · ' + nF(x[0])])) +
-    (nUrg && f !== 'urgentes' ? '<button type="button" class="bt cr" data-act="ap-f-urg">' + ic('alerta') + nUrg + (nUrg === 1 ? ' urgente em aberto' : ' urgentes em aberto') + '</button>' : '') + '</div>';
-  if (!lst.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + (f === 'semana' ? 'Nenhum apontamento nesta semana.' : f === 'meus' ? 'Você ainda não registrou apontamentos.' : 'Nada por aqui.') + '</b>' +
-    (podeLancar(u) ? '<span>Toque em “Novo apontamento” para registrar o que você viu.</span>' : '') + '</div></section>';
-  return h + '<div class="ap-cards">' + lst.map(apCard).join('') + '</div>';
+  /* v0.6.100 · ITEM 1022: a tabela padrão, com as partes na própria aba (Em aberto, Resolvidos, Não procede, Todos), como a Análise de problemas
+     (ITEM 863). "Esta semana" e "Meus" viram o filtro das colunas Data e Quem; o urgente em aberto acende a bolinha da parte Em aberto. */
+  if (!base.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhum apontamento ainda.</b>' + (podeLancar(u) ? '<span>Toque em “Novo apontamento” para registrar o que você viu.</span>' : '') + '</div></section>';
+  const cols = [{ k: 'ca', rot: 'Categoria', fixa: true, v: a => apCat(a.categoria)[1], cls: 'forte', html: a => esc(apCat(a.categoria)[1]) + (apFotosVivas(a).length ? ' <i class="bs-clip" title="Com foto">' + ic('imagem') + '</i>' : '') },
+    { k: 'se', rot: 'Setor', v: a => a.setor || '' },
+    { k: 'ob', rot: 'O que foi visto', v: a => a.obs || '', longo: true },
+    { k: 'gr', rot: 'Gravidade', v: a => apGrav(a.grav)[1], html: apGravPill },
+    { k: 'st', rot: 'Situação', v: a => (AP_ST[a.status] || AP_ST.aberto)[0], html: a => apStPill(a) + apNcPill(a) + apReinPill(a) }, /* o que o cartão mostrava: NC e reincidência */
+    { k: 'og', rot: 'Origem', v: a => (a.origem === 'auditoria' ? 'Auditoria' + (a.auditoria ? ' · ' + a.auditoria : '') : 'Rotina') },
+    { k: 'dt', rot: 'Data', tipo: 'data', v: a => a.data || '', html: a => esc(fmtD(a.data) + (a.hora ? ' ' + a.hora : '')) },
+    { k: 'qm', rot: 'Quem', v: a => a.porNome || '' },
+    { k: 'av', rot: 'Encarregado', v: a => (a.comunicado ? 'Avisado' : 'Não avisado') }];
+  const parte = a => apAberto(a) ? 'ab' : a.status === 'nao_procede' ? 'np' : 'res';
+  return h + tbHTML({ id: 'ap-lista', titulo: 'Apontamentos', unidade: 'apontamentos', unidade1: 'apontamento', linhas: base, aoClicar: apAbre,
+    grupos: { v: parte, ordem: [['ab', 'Em aberto'], ['res', 'Resolvidos'], ['np', 'Não procede']], alerta: a => a.grav === 'urgente' && apAberto(a), alertaNome: 'Tem urgente em aberto' },
+    busca: a => [apCat(a.categoria)[1], a.setor, a.obs, a.porNome, apGrav(a.grav)[1], (AP_ST[a.status] || AP_ST.aberto)[0]].join(' '), vazio: 'Nada com este filtro.', cols: cols });
 };
 function apCard(a) {
   const c = apCat(a.categoria), f = apFotosVivas(a)[0];
@@ -112,25 +123,25 @@ TELAS['inspecoes:depois'] = () => { try { apFotosCarrega(document); auFotosCarre
 DD_AO.ap = (k, v) => { if (k === 'f') { S.apF = v; render(); } else if (S.fm) { S.fm[k] = v; S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); } };
 
 /* ---------- novo apontamento: gaveta em passos, gravidade em botões (OPÇÃO A + melhoria) ---------- */
-const apPasso = (n, t, dica) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (dica ? '<small>' + esc(dica) + '</small>' : '') + '</div>';
-function apGravBotoes(v) {
+const apPasso = (n, t, dica, aj) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (dica ? '<small>' + esc(dica) + '</small>' : '') + (aj ? lcDica('Sobre ' + t) : '') + '</div>' + (aj ? lcDicaTxt(aj) : ''); /* v0.6.100 ITEM 1019 */
+function apGravBotoes(v, semDica) {
   return '<div class="ap-gb">' + AP_GRAV.map(g => '<button type="button" class="ap-gbt g-' + g[0] + (v === g[0] ? ' on' : '') + '" data-act="ap-grav-pick" data-g="' + g[0] + '" aria-pressed="' + (v === g[0] ? 'true' : 'false') + '">' + esc(g[1]) + '</button>').join('') + '</div>' +
-    '<small class="ap-gd">' + esc(v ? apGrav(v)[3] : 'Baixa e média entram no relatório; grave avisa o superior; urgente é alerta com som.') + '</small>';
+    (semDica ? '' : '<small class="ap-gd">' + esc(v ? apGrav(v)[3] : 'Baixa e média entram no relatório; grave avisa o superior; urgente é alerta com som.') + '</small>');
 }
 function apFotosBl(f) {
   const fs = f.fotos || [];
   const th = fs.map((d, i) => '<span class="ap-ft"><img src="' + imgSrc(d) + '" alt="Foto ' + (i + 1) + '">' + fedMkBt('ap-foto-mk', i, ((f.mk || [])[i] || { marcas: [] }).marcas.length) + '<button type="button" class="bt ic-so" data-act="ap-foto-x" data-i="' + i + '" title="Tirar esta foto" aria-label="Tirar esta foto">' + ic('x') + '</button></span>').join('');
-  const add = fs.length < AP_MAX_FOTOS ? '<label class="bt">' + ic('imagem') + (fs.length ? 'Mais uma' : 'Tirar foto') + '<input type="file" accept="image/*" capture="environment" data-apfoto-in hidden></label><label class="bt">Galeria<input type="file" accept="image/*" multiple data-apfoto-in hidden></label>' : '';
-  return '<div class="ap-fot">' + th + add + '</div>' + '<small class="cl-nt">' + (fs.length >= AP_MAX_FOTOS ? 'Cabem no máximo ' + AP_MAX_FOTOS + ' fotos. ' : '') + 'Fotografe o problema, não o colaborador.</small>';
+  const add = fs.length < AP_MAX_FOTOS ? '<label class="bt">' + ic('camera') + (fs.length ? 'Mais uma' : 'Tirar foto') + '<input type="file" accept="image/*" capture="environment" data-apfoto-in hidden></label><label class="bt">' + ic('imagem') + 'Galeria<input type="file" accept="image/*" multiple data-apfoto-in hidden></label>' : '';
+  return '<div class="ap-fot">' + th + add + '</div>' + (fs.length >= AP_MAX_FOTOS ? '<small class="cl-nt">Cabem no máximo ' + AP_MAX_FOTOS + ' fotos.</small>' : ''); /* v0.6.100 ITEM 1019: a regra da foto foi para o ícone */
 }
 LC_FORM.apNovo = f => {
   const agora = new Date(), aud = f.orig === 'auditoria';
-  let c = lcMsg() + apPasso(1, 'Foto', 'até ' + AP_MAX_FOTOS + ' · opcional') + apFotosBl(f) +
+  let c = lcMsg() + apPasso(1, 'Foto', 'até ' + AP_MAX_FOTOS + ' · opcional', 'Fotografe o problema, não o colaborador.') + apFotosBl(f) +
     apPasso(2, 'O que foi visto') + '<div class="fm-g cl-fm2">' + lcBl('Categoria', ddHTML('ap:cat', f.cat, [['', 'Escolha…']].concat(AP_CATS.map(x => [x[0], x[1] + (x[2] ? ' · ' + x[2] : '')])))) +
     lcBl('Setor', ddHTML('ap:setor', f.setor, [['', 'Escolha…']].concat(apSetores().map(s => [s, s])).concat([['__outro', '+ Outro local']]))) + '</div>' +
     (f.setor === '__outro' ? lcBl('Qual local', lcIn('setorTxt', f.setorTxt, ' placeholder="ex.: Casa de bombas"')) : '') +
     lcBl('Observação', lcTx('obs', f.obs, 'Se quiser, escreva o que viu')) +
-    apPasso(3, 'Gravidade') + apGravBotoes(f.grav) +
+    apPasso(3, 'Gravidade', '', AP_GRAV.map(g => g[1] + ': ' + g[3]).join(' ')) + apGravBotoes(f.grav, true) +
     apPasso(4, 'Avisou o encarregado da área?') + '<div class="fm-g cl-fm2">' + lcBl('', ddHTML('ap:com', f.com, [['', 'Escolha…'], ['sim', 'Sim, avisei'], ['nao', 'Não avisei']])) + lcBl('Origem', ddHTML('ap:orig', f.orig || 'rotina', [['rotina', 'Rotina'], ['auditoria', 'Auditoria interna']])) + '</div>' +
     (aud ? lcBl('Qual auditoria', lcIn('audTxt', f.audTxt, ' placeholder="ex.: Auditoria interna 03/2026"')) : '') +
     apPasso(5, 'Risco e recomendação', 'opcional') + '<div class="fm-g cl-fm2">' + lcBl('O que pode acontecer', lcIn('risco', f.risco, ' placeholder="ex.: queda, contaminação"')) + lcBl('O que fazer', lcIn('recom', f.recom, ' placeholder="ex.: repor a placa"')) + '</div>';
@@ -348,7 +359,7 @@ DD_AO.app = (k, v) => { if (k === 'por') S.apPPor = v; else S.apPDias = Number(v
 
 /* ---------- setores (configuração do Líder ★ / Administrador) ---------- */
 LC_FORM.apSetores = f => ({ ico: 'eng', sub: 'Os setores que aparecem no novo apontamento', titulo: 'Setores',
-  corpo: lcMsg() + lcBl('Um por linha', '<textarea class="fm-i ap-setx" data-fm="lista" rows="8" placeholder="' + esc(AP_SETORES.join('\n')) + '">' + esc(f.lista || '') + '</textarea>') + lcAv('Se deixar em branco, voltam os setores de fábrica: ' + esc(AP_SETORES.join(', ')) + '.'),
+  corpo: lcMsg() + lcBl('Um por linha', '<textarea class="fm-i ap-setx" data-fm="lista" rows="8" placeholder="' + esc(AP_SETORES.join('\n')) + '">' + esc(f.lista || '') + '</textarea>'), ajuda: 'Se deixar em branco, voltam os setores de fábrica: ' + esc(AP_SETORES.join(', ')) + '.', /* v0.6.100 ITEM 1019 */
   rodape: lcPe('ap-setores-ok', 'Salvar') });
 function apSetoresOk() {
   const f = S.fm; if (!f) return; if (!apPodeCuidar()) return lcErro('Só o Líder ★ ou o Administrador muda os setores.');

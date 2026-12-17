@@ -1,0 +1,291 @@
+diff --git a/projeto/src/apont.css b/projeto/src/apont.css
+index c9a0952..2ea03bf 100644
+--- a/projeto/src/apont.css
++++ b/projeto/src/apont.css
+@@ -62,3 +62,8 @@
+   .ap-ft img{width:84px;height:84px}
+   .ap-ft .bt{min-height:36px;height:36px;width:36px;top:4px;right:4px}
+ }
++
++/* v0.6.100 · ITEM 1021: no celular, Pareto e Setores só com o ícone */
++@media (max-width:599px){.bt.ap-icl>span{display:none}.bt.ap-icl{width:40px;padding:0;justify-content:center}}
++/* v0.6.100 · ITEM 1023: no celular, o nome da categoria fica inteiro, em cima da barra */
++@media (max-width:599px){.ap-pl{grid-template-columns:minmax(0,1fr) auto auto;row-gap:2px}.ap-pn{grid-column:1/-1;white-space:normal;color:var(--tx)}}
+diff --git a/projeto/src/apont.js b/projeto/src/apont.js
+index b308c60..ebb4d64 100644
+--- a/projeto/src/apont.js
++++ b/projeto/src/apont.js
+@@ -86,18 +86,29 @@ TELAS.inspecoes = function (aba) {
+   const u = S.user, f = S.apF || 'semana', seg = apSeg();
+   const base = S.apont.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+   const FS = { semana: a => a.data >= seg, abertos: apAberto, meus: a => a.porId === u.id, todos: () => true, urgentes: a => a.grav === 'urgente' && apAberto(a) };
+-  const lst = base.filter(FS[f] || FS.semana), nUrg = base.filter(FS.urgentes).length;
++  const nUrg = base.filter(FS.urgentes).length;
+   const abertos = base.filter(apAberto).length, ncVenc = base.filter(a => apNcSit(a) === 'vencida').length;
+   const meta = ['<span>' + abertos + ' em aberto de ' + base.length + '</span>', nUrg ? metaPl(nUrg + (nUrg === 1 ? ' urgente' : ' urgentes'), 'cr', 'alerta') : '', ncVenc ? metaPl(ncVenc + (ncVenc === 1 ? ' NC vencida' : ' NCs vencidas'), 'cr') : ''];
+-  const acoes = (base.length ? '<button type="button" class="bt" data-act="ap-pareto">' + ic('graf') + 'Pareto</button>' : '') + (isSup(u) ? '<button type="button" class="bt" data-act="ap-setores">' + ic('eng') + 'Setores</button>' : '') +
++  /* v0.6.100 · ITEM 1021: no celular, Pareto e Setores ficam só com o ícone, e os três botões cabem numa linha */
++  const acoes = (base.length ? '<button type="button" class="bt ap-icl" data-act="ap-pareto" title="Pareto" aria-label="Pareto">' + ic('graf') + '<span>Pareto</span></button>' : '') + (isSup(u) ? '<button type="button" class="bt ap-icl" data-act="ap-setores" title="Setores" aria-label="Setores">' + ic('eng') + '<span>Setores</span></button>' : '') +
+     (podeLancar(u) ? '<button type="button" class="bt pr" data-act="ap-novo">' + ic('mais') + 'Novo apontamento</button>' : '');
+   let h = cabecalho({ titulo: 'Apontamentos', abaNome: 'Apontamentos', meta: meta.filter(Boolean), acoes: acoes });
+-  const nF = k => base.filter(FS[k]).length, at = (AP_FILTROS.concat(f === 'urgentes' ? [['urgentes', 'Urgentes']] : [])).find(x => x[0] === f) || AP_FILTROS[0];
+-  h += '<div class="ap-bar">' + ddHTML('ap:f', f, (AP_FILTROS.concat(f === 'urgentes' ? [['urgentes', 'Urgentes']] : [])).map(x => [x[0], x[1] + ' · ' + nF(x[0])])) +
+-    (nUrg && f !== 'urgentes' ? '<button type="button" class="bt cr" data-act="ap-f-urg">' + ic('alerta') + nUrg + (nUrg === 1 ? ' urgente em aberto' : ' urgentes em aberto') + '</button>' : '') + '</div>';
+-  if (!lst.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + (f === 'semana' ? 'Nenhum apontamento nesta semana.' : f === 'meus' ? 'Você ainda não registrou apontamentos.' : 'Nada por aqui.') + '</b>' +
+-    (podeLancar(u) ? '<span>Toque em “Novo apontamento” para registrar o que você viu.</span>' : '') + '</div></section>';
+-  return h + '<div class="ap-cards">' + lst.map(apCard).join('') + '</div>';
++  /* v0.6.100 · ITEM 1022: a tabela padrão, com as partes na própria aba (Em aberto, Resolvidos, Não procede, Todos), como a Análise de problemas
++     (ITEM 863). "Esta semana" e "Meus" viram o filtro das colunas Data e Quem; o urgente em aberto acende a bolinha da parte Em aberto. */
++  if (!base.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhum apontamento ainda.</b>' + (podeLancar(u) ? '<span>Toque em “Novo apontamento” para registrar o que você viu.</span>' : '') + '</div></section>';
++  const cols = [{ k: 'ca', rot: 'Categoria', fixa: true, v: a => apCat(a.categoria)[1], cls: 'forte', html: a => esc(apCat(a.categoria)[1]) + (apFotosVivas(a).length ? ' <i class="bs-clip" title="Com foto">' + ic('imagem') + '</i>' : '') },
++    { k: 'se', rot: 'Setor', v: a => a.setor || '' },
++    { k: 'ob', rot: 'O que foi visto', v: a => a.obs || '', longo: true },
++    { k: 'gr', rot: 'Gravidade', v: a => apGrav(a.grav)[1], html: apGravPill },
++    { k: 'st', rot: 'Situação', v: a => (AP_ST[a.status] || AP_ST.aberto)[0], html: a => apStPill(a) + apNcPill(a) + apReinPill(a) }, /* o que o cartão mostrava: NC e reincidência */
++    { k: 'og', rot: 'Origem', v: a => (a.origem === 'auditoria' ? 'Auditoria' + (a.auditoria ? ' · ' + a.auditoria : '') : 'Rotina') },
++    { k: 'dt', rot: 'Data', tipo: 'data', v: a => a.data || '', html: a => esc(fmtD(a.data) + (a.hora ? ' ' + a.hora : '')) },
++    { k: 'qm', rot: 'Quem', v: a => a.porNome || '' },
++    { k: 'av', rot: 'Encarregado', v: a => (a.comunicado ? 'Avisado' : 'Não avisado') }];
++  const parte = a => apAberto(a) ? 'ab' : a.status === 'nao_procede' ? 'np' : 'res';
++  return h + tbHTML({ id: 'ap-lista', titulo: 'Apontamentos', unidade: 'apontamentos', unidade1: 'apontamento', linhas: base, aoClicar: apAbre,
++    grupos: { v: parte, ordem: [['ab', 'Em aberto'], ['res', 'Resolvidos'], ['np', 'Não procede']], alerta: a => a.grav === 'urgente' && apAberto(a), alertaNome: 'Tem urgente em aberto' },
++    busca: a => [apCat(a.categoria)[1], a.setor, a.obs, a.porNome, apGrav(a.grav)[1], (AP_ST[a.status] || AP_ST.aberto)[0]].join(' '), vazio: 'Nada com este filtro.', cols: cols });
+ };
+ function apCard(a) {
+   const c = apCat(a.categoria), f = apFotosVivas(a)[0];
+@@ -112,25 +123,25 @@ TELAS['inspecoes:depois'] = () => { try { apFotosCarrega(document); auFotosCarre
+ DD_AO.ap = (k, v) => { if (k === 'f') { S.apF = v; render(); } else if (S.fm) { S.fm[k] = v; S.fm.sujo = true; S.fm.msg = ''; gvDesenha(true); } };
+ 
+ /* ---------- novo apontamento: gaveta em passos, gravidade em botões (OPÇÃO A + melhoria) ---------- */
+-const apPasso = (n, t, dica) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (dica ? '<small>' + esc(dica) + '</small>' : '') + '</div>';
+-function apGravBotoes(v) {
++const apPasso = (n, t, dica, aj) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (dica ? '<small>' + esc(dica) + '</small>' : '') + (aj ? lcDica('Sobre ' + t) : '') + '</div>' + (aj ? lcDicaTxt(aj) : ''); /* v0.6.100 ITEM 1019 */
++function apGravBotoes(v, semDica) {
+   return '<div class="ap-gb">' + AP_GRAV.map(g => '<button type="button" class="ap-gbt g-' + g[0] + (v === g[0] ? ' on' : '') + '" data-act="ap-grav-pick" data-g="' + g[0] + '" aria-pressed="' + (v === g[0] ? 'true' : 'false') + '">' + esc(g[1]) + '</button>').join('') + '</div>' +
+-    '<small class="ap-gd">' + esc(v ? apGrav(v)[3] : 'Baixa e média entram no relatório; grave avisa o superior; urgente é alerta com som.') + '</small>';
++    (semDica ? '' : '<small class="ap-gd">' + esc(v ? apGrav(v)[3] : 'Baixa e média entram no relatório; grave avisa o superior; urgente é alerta com som.') + '</small>');
+ }
+ function apFotosBl(f) {
+   const fs = f.fotos || [];
+   const th = fs.map((d, i) => '<span class="ap-ft"><img src="' + imgSrc(d) + '" alt="Foto ' + (i + 1) + '">' + fedMkBt('ap-foto-mk', i, ((f.mk || [])[i] || { marcas: [] }).marcas.length) + '<button type="button" class="bt ic-so" data-act="ap-foto-x" data-i="' + i + '" title="Tirar esta foto" aria-label="Tirar esta foto">' + ic('x') + '</button></span>').join('');
+-  const add = fs.length < AP_MAX_FOTOS ? '<label class="bt">' + ic('imagem') + (fs.length ? 'Mais uma' : 'Tirar foto') + '<input type="file" accept="image/*" capture="environment" data-apfoto-in hidden></label><label class="bt">Galeria<input type="file" accept="image/*" multiple data-apfoto-in hidden></label>' : '';
+-  return '<div class="ap-fot">' + th + add + '</div>' + '<small class="cl-nt">' + (fs.length >= AP_MAX_FOTOS ? 'Cabem no máximo ' + AP_MAX_FOTOS + ' fotos. ' : '') + 'Fotografe o problema, não o colaborador.</small>';
++  const add = fs.length < AP_MAX_FOTOS ? '<label class="bt">' + ic('camera') + (fs.length ? 'Mais uma' : 'Tirar foto') + '<input type="file" accept="image/*" capture="environment" data-apfoto-in hidden></label><label class="bt">' + ic('imagem') + 'Galeria<input type="file" accept="image/*" multiple data-apfoto-in hidden></label>' : '';
++  return '<div class="ap-fot">' + th + add + '</div>' + (fs.length >= AP_MAX_FOTOS ? '<small class="cl-nt">Cabem no máximo ' + AP_MAX_FOTOS + ' fotos.</small>' : ''); /* v0.6.100 ITEM 1019: a regra da foto foi para o ícone */
+ }
+ LC_FORM.apNovo = f => {
+   const agora = new Date(), aud = f.orig === 'auditoria';
+-  let c = lcMsg() + apPasso(1, 'Foto', 'até ' + AP_MAX_FOTOS + ' · opcional') + apFotosBl(f) +
++  let c = lcMsg() + apPasso(1, 'Foto', 'até ' + AP_MAX_FOTOS + ' · opcional', 'Fotografe o problema, não o colaborador.') + apFotosBl(f) +
+     apPasso(2, 'O que foi visto') + '<div class="fm-g cl-fm2">' + lcBl('Categoria', ddHTML('ap:cat', f.cat, [['', 'Escolha…']].concat(AP_CATS.map(x => [x[0], x[1] + (x[2] ? ' · ' + x[2] : '')])))) +
+     lcBl('Setor', ddHTML('ap:setor', f.setor, [['', 'Escolha…']].concat(apSetores().map(s => [s, s])).concat([['__outro', '+ Outro local']]))) + '</div>' +
+     (f.setor === '__outro' ? lcBl('Qual local', lcIn('setorTxt', f.setorTxt, ' placeholder="ex.: Casa de bombas"')) : '') +
+     lcBl('Observação', lcTx('obs', f.obs, 'Se quiser, escreva o que viu')) +
+-    apPasso(3, 'Gravidade') + apGravBotoes(f.grav) +
++    apPasso(3, 'Gravidade', '', AP_GRAV.map(g => g[1] + ': ' + g[3]).join(' ')) + apGravBotoes(f.grav, true) +
+     apPasso(4, 'Avisou o encarregado da área?') + '<div class="fm-g cl-fm2">' + lcBl('', ddHTML('ap:com', f.com, [['', 'Escolha…'], ['sim', 'Sim, avisei'], ['nao', 'Não avisei']])) + lcBl('Origem', ddHTML('ap:orig', f.orig || 'rotina', [['rotina', 'Rotina'], ['auditoria', 'Auditoria interna']])) + '</div>' +
+     (aud ? lcBl('Qual auditoria', lcIn('audTxt', f.audTxt, ' placeholder="ex.: Auditoria interna 03/2026"')) : '') +
+     apPasso(5, 'Risco e recomendação', 'opcional') + '<div class="fm-g cl-fm2">' + lcBl('O que pode acontecer', lcIn('risco', f.risco, ' placeholder="ex.: queda, contaminação"')) + lcBl('O que fazer', lcIn('recom', f.recom, ' placeholder="ex.: repor a placa"')) + '</div>';
+@@ -348,7 +359,7 @@ DD_AO.app = (k, v) => { if (k === 'por') S.apPPor = v; else S.apPDias = Number(v
+ 
+ /* ---------- setores (configuração do Líder ★ / Administrador) ---------- */
+ LC_FORM.apSetores = f => ({ ico: 'eng', sub: 'Os setores que aparecem no novo apontamento', titulo: 'Setores',
+-  corpo: lcMsg() + lcBl('Um por linha', '<textarea class="fm-i ap-setx" data-fm="lista" rows="8" placeholder="' + esc(AP_SETORES.join('\n')) + '">' + esc(f.lista || '') + '</textarea>') + lcAv('Se deixar em branco, voltam os setores de fábrica: ' + esc(AP_SETORES.join(', ')) + '.'),
++  corpo: lcMsg() + lcBl('Um por linha', '<textarea class="fm-i ap-setx" data-fm="lista" rows="8" placeholder="' + esc(AP_SETORES.join('\n')) + '">' + esc(f.lista || '') + '</textarea>'), ajuda: 'Se deixar em branco, voltam os setores de fábrica: ' + esc(AP_SETORES.join(', ')) + '.', /* v0.6.100 ITEM 1019 */
+   rodape: lcPe('ap-setores-ok', 'Salvar') });
+ function apSetoresOk() {
+   const f = S.fm; if (!f) return; if (!apPodeCuidar()) return lcErro('Só o Líder ★ ou o Administrador muda os setores.');
+diff --git a/projeto/src/auditoria.css b/projeto/src/auditoria.css
+index a7ce3cb..560e9d8 100644
+--- a/projeto/src/auditoria.css
++++ b/projeto/src/auditoria.css
+@@ -149,3 +149,15 @@ body.au-apr-on{overflow:hidden}
+   .au-apnv .bt{width:100%}
+   .au-apfi img{max-height:46vh}
+ }
++
++/* v0.6.100 · ITEM 1024: Agrupar e Dentro num botão só, com o painel embaixo */
++.au-bar{flex-direction:column;align-items:stretch;gap:8px}
++.au-agb{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:420px}
++.au-agb .au-ags{transform:rotate(90deg);transition:transform 150ms}.au-agb[aria-expanded="true"] .au-ags{transform:rotate(-90deg)}
++.au-agp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg1,var(--pn))}
++@media (max-width:599px){.au-agp{grid-template-columns:1fr}.au-agb{max-width:none}}
++/* v0.6.100 · ITEM 1025: o número do grupo sem caixinha */
++.au-bk .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}
++@media (max-width:599px){.au-bk .hd .sp{flex:1 1 0;flex-basis:0}} /* v0.6.100 ITEM 1025: os dois ícones ficam na linha do nome */
++.au-hic{display:inline-flex;gap:8px;flex:none} /* v0.6.100 ITEM 1025 */
++@media (prefers-reduced-motion:reduce){.au-agb .au-ags{transition:none}} /* v0.6.100 ITEM 1024: sem giro para quem pede menos movimento */
+diff --git a/projeto/src/auditoria.js b/projeto/src/auditoria.js
+index afbf38d..88a995e 100644
+--- a/projeto/src/auditoria.js
++++ b/projeto/src/auditoria.js
+@@ -59,7 +59,16 @@ function auSit(r) {
+   const l = auNcs(r); return l.length && l.every(n => n.ret) ? 'pronta' : 'retorno';
+ }
+ const auPode = r => { const u = S.user; return !!u && podeLancar(u) && !u.bloqueado && (isSup(u) || (!!r && r.auditorId === u.id)); };
+-function auAtual() { const l = auLista(); return l.find(r => r.id === S.auRid) || l.find(r => auSit(r) !== 'fechada') || l[0] || null; }
++function auAtual() { const l = auLista(); return l.find(r => r.id === S.auRid) || l.find(r => r.id === auRidAba()) || l.find(r => auSit(r) !== 'fechada') || l[0] || null; }
++/* v0.6.100 · ITEM 1026: com mais de uma RNC, a própria aba "Auditoria interna" abre a lista das RNCs (como as partes das tabelas, v0.6.92);
++   abre na última escolhida neste aparelho (cw-tbparte-au-rnc). A escolha da RNC sai do topo da página. */
++function auRidAba() { try { const p = tbEstado('au-rnc').parte; return p && p !== '*' ? p : null; } catch (e) { return null; } }
++function auMarcaRnc(lst, r) {
++  if (lst.length < 2) return '';
++  TB['au-rnc'] = { id: 'au-rnc', titulo: 'Auditorias', linhas: [], grupos: { v: () => null, ordem: lst.map(x => [x.id, x.numero + ' · ' + AU_SIT[auSit(x)][0].split(' · ')[0]]), semN: true, semTodos: true } };
++  const st = tbEstado('au-rnc'); if (st.parte !== r.id) st.parte = r.id;
++  return '<i class="tb-pdm" data-tbpd="au-rnc" style="display:none"></i>';
++}
+ /* prioridade para ordenar: a GUT; sem GUT, a gravidade */
+ const auPri = n => { const g = auGut(n.id); return g ? g.gut : ({ maior: 30, media: 12, baixa: 2 })[n.grav] || 0; };
+ const auGravPill = n => { const g = AU_GRAV[n.grav] || AU_GRAV.baixa; return '<span class="pill ' + g[1] + '">' + esc(g[0]) + '</span>'; };
+@@ -128,18 +137,21 @@ function auTela() {
+   const ncs = auNcs(r), sit = auSit(r), pode = auPode(r), altas = auAltas(ncs);
+   const meta = ['<span>' + esc(r.numero + ' · ' + (r.tipo || '') + ' · ' + ncs.length + (ncs.length === 1 ? ' NC' : ' NCs')) + '</span>', metaPl(AU_SIT[sit][0], AU_SIT[sit][1]),
+     sit !== 'fechada' && r.prazo ? metaPl(auPrazoTxt(r), r.prazo < hojeISO() ? 'cr' : 'wa') : '', altas ? metaPl(altas + ' de prioridade alta', 'cr', 'alerta') : ''];
+-  let acoes = (lst.length > 1 ? ddHTML('au:rnc', r.id, lst.map(x => [x.id, x.numero + ' · ' + AU_SIT[auSit(x)][0].split(' · ')[0]])) : '') +
++  let acoes =
+     '<button type="button" class="bt ic-so" data-act="au-rnc" data-id="' + esc(r.id) + '" title="Dados da RNC" aria-label="Dados da RNC">' + ic('info') + '</button>' +
+-    (ncs.length ? '<button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" title="Relatório" aria-label="Relatório">' + ic('impressora') + '</button><button type="button" class="bt" data-act="au-apr" data-id="' + esc(r.id) + '">' + ic('graf') + 'Apresentar</button>' : '');
++    (ncs.length ? '<button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" title="Relatório" aria-label="Relatório">' + ic('impressora') + '</button><button type="button" class="bt ap-icl" data-act="au-apr" data-id="' + esc(r.id) + '" title="Apresentar" aria-label="Apresentar">' + ic('graf') + '<span>Apresentar</span></button>' : ''); /* v0.6.100 ITEM 1026: no celular, só o ícone */
+   if (pode && sit === 'registro') acoes += (ncs.length ? '<button type="button" class="bt" data-act="au-enviar" data-id="' + esc(r.id) + '">Enviar RNC</button>' : '') + '<button type="button" class="bt pr" data-act="au-nova-nc" data-id="' + esc(r.id) + '">' + ic('mais') + 'Nova NC</button>';
+   else if (pode && sit === 'retorno') acoes += '<button type="button" class="bt pr" data-act="au-conf" data-id="' + esc(r.id) + '">Conferir o retorno</button>';
+   else if (pode && sit === 'pronta') acoes += '<button type="button" class="bt pr" data-act="au-fechar" data-id="' + esc(r.id) + '">Fechar a RNC</button>';
+   else if (sit === 'fechada' && sup && !lst.some(x => auSit(x) !== 'fechada')) acoes += '<button type="button" class="bt pr" data-act="au-abrir">' + ic('mais') + 'Abrir auditoria</button>';
+-  let h = cabecalho({ titulo: 'Auditoria interna', abaNome: 'Auditoria interna', meta: meta.filter(Boolean), acoes: acoes });
++  let h = cabecalho({ titulo: 'Auditoria interna', abaNome: 'Auditoria interna', meta: meta.filter(Boolean), acoes: acoes }) + auMarcaRnc(lst, r);
+   if (!ncs.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + esc(r.numero) + ' aberta, ainda sem NCs.</b>' + (pode ? '<span>Toque em “Nova NC” e registre a primeira não conformidade.</span>' : '') + '</div></section>';
+   const a = auLe('a', 'resp'), o = auLe('o', 'local');
+   const cont = k => new Set(ncs.map(AU_K1[k])).size;
+-  h += '<div class="au-bar">' + ddHTML('au:a', a, AU_AGRUPA.map(x => [x[0], x[1] + ' · ' + cont(x[0])])) + ddHTML('au:o', o, AU_ORDEM) + '</div>';
++  /* v0.6.100 · ITEM 1024: um botão só (o resumo das duas escolhas); tocar abre o painel com Agrupar e Dentro */
++  const nA = (AU_AGRUPA.find(x => x[0] === a) || AU_AGRUPA[0])[1].replace(/^Agrupar /, ''), nO = (AU_ORDEM.find(x => x[0] === o) || AU_ORDEM[0])[1].replace(/^Dentro: /, '');
++  h += '<div class="au-bar"><button type="button" class="dd-b au-agb" data-act="au-ag" aria-expanded="' + !!S._auAg + '"><span>' + esc(['Agrupado', nA, '·', nO].join(' ')) + '</span>' + ic('seta', 'au-ags') + '</button>' +
++    (S._auAg ? '<div class="au-agp">' + lcBl('Agrupar', ddHTML('au:a', a, AU_AGRUPA.map(x => [x[0], x[1].replace(/^Agrupar /, '') + ' · ' + cont(x[0])]))) + lcBl('Dentro de cada grupo', ddHTML('au:o', o, AU_ORDEM.map(x => [x[0], x[1].replace(/^Dentro: /, '')]))) + '</div>' : '') + '</div>';
+   return h + '<div class="au-bl">' + auGrupos(r, ncs, a, o).map(g => auPainel(r, g, a, pode && sit === 'registro')).join('') + '</div>';
+ }
+ const AU_K1 = { resp: n => auResp(n), setor: n => auAreaNome(n.area), local: n => String(n.local || '').trim() || '—', achado: n => auAchado(n) };
+@@ -160,7 +172,7 @@ function auPainel(r, g, a, regist) {
+   const altas = auAltas(g.ncs), porResp = a === 'resp';
+   const naLocal = a === 'local' && regist ? auNcAquiBt(r, g.ncs[0], '') : '';
+   return '<section class="pn au-bk"><div class="hd"><h3>' + esc(g.nome) + '</h3><em>' + g.ncs.length + '</em>' + (altas ? '<span class="pill cr">' + altas + ' de prioridade alta</span>' : '') + '<span class="sp"></span>' + naLocal +
+-    (porResp ? '<button type="button" class="bt" data-act="au-apr" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '">' + ic('graf') + 'Apresentar</button><button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Imprimir as folhas de ' + g.nome) + '" aria-label="' + esc('Imprimir as folhas de ' + g.nome) + '">' + ic('impressora') + '</button>' : '') + '</div>' +
++    (porResp ? '<span class="au-hic"><button type="button" class="bt ic-so" data-act="au-apr" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Apresentar as NCs de ' + g.nome) + '" aria-label="' + esc('Apresentar as NCs de ' + g.nome) + '">' + ic('graf') + '</button><button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Imprimir as folhas de ' + g.nome) + '" aria-label="' + esc('Imprimir as folhas de ' + g.nome) + '">' + ic('impressora') + '</button></span>' : '') + '</div>' +
+     g.sub.map(s => '<div class="au-cl"><div class="au-clh"><b>' + esc(s.nome) + '</b><span>' + s.ncs.length + (s.ncs.length === 1 ? ' NC' : ' NCs') + '</span>' + (regist && a !== 'local' ? auNcAquiBt(r, s.ncs[0], a === 'achado' ? s.ncs[0].titulo || '' : '', a === 'resp') : '') + '</div>' + s.ncs.map(n => auLinha(r, n, a)).join('') + '</div>').join('') + '</section>';
+ }
+ function auNcAquiBt(r, n, titulo, comResp) {
+@@ -171,6 +183,7 @@ function auLinha(r, n, a) {
+   return '<button type="button" class="au-nc g-' + esc(n.grav || 'baixa') + '" data-act="au-nc" data-id="' + esc(r.id) + '" data-nc="' + esc(n.id) + '"><span class="au-th' + (f ? '' : ' vz') + '">' + (f ? auFotoIMG(f) : ic('imagem')) + '</span><span class="au-nn">' + esc(auNum(n.n)) + '</span>' +
+     '<span class="tx">' + (tit ? '<b>' + esc(tit) + '</b> · ' : '') + esc(n.nc || '') + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><span class="au-pl">' + auGravPill(n) + auGutPill(n) + auGut2Pill(n) + (r.situacao === 'enviada' || r.situacao === 'fechada' ? anSelo({ t: 'nc', rid: r.id, ncId: n.id }) : '') + auRetPill(n) + '</span></button>';
+ }
++document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="au-ag"]'); if (!t) return; S._auAg = !S._auAg; if (S._auAg) csCamadaAbre('auag', () => { S._auAg = false; render(); }); else csCamadaSaiu('auag'); render(); });
+ DD_AO.au = (k, v) => { if (k === 'a' || k === 'o') { auGrava(k, v); render(); } else if (k === 'rnc') { S.auRid = v; render(); } };
+ 
+ /* ---------- detalhe da NC ---------- */
+diff --git a/projeto/src/base.js b/projeto/src/base.js
+index 69eff00..ec8ee6a 100644
+--- a/projeto/src/base.js
++++ b/projeto/src/base.js
+@@ -1,7 +1,7 @@
+ /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
+    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
+    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
+-const VERSAO = '0.6.99';
++const VERSAO = '0.6.100';
+ /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
+ const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
+ /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
+@@ -184,7 +184,7 @@ const ICS = {
+   pasta: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>', /* v0.6.30 */
+   baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',
+   copia: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+-  lixo: '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', imagem: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8 8.5"/>'
++  lixo: '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', imagem: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8 8.5"/>', camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.5-2h5.4l1.5 2h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/>' /* v0.6.100 ITEM 1020 */
+ };
+ /* v0.6.15 (Grok D10): marca a foto que falhou ao carregar (o CSS mostra um espaço neutro no lugar) */
+ document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.classList.add('img-x'); }, true);
+diff --git a/projeto/src/inspecoes.css b/projeto/src/inspecoes.css
+index d07600b..b5cdacb 100644
+--- a/projeto/src/inspecoes.css
++++ b/projeto/src/inspecoes.css
+@@ -74,3 +74,8 @@ button.cl-li:hover{background:var(--row)}
+   .cl-li{min-height:56px}
+   .cl-fp .bt{min-height:36px;height:36px;width:36px}
+ }
++
++/* v0.6.100 · ITEM 1017: o número do A fazer sem caixinha (como os totais das tabelas) */
++.cl-af .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}
++/* v0.6.100 · ITEM 1018: no celular, os botões do A fazer descem para a linha de baixo e o nome aparece inteiro */
++@media (max-width:599px){.pn div.li.cl-li{flex-wrap:wrap;row-gap:8px}.pn div.li.cl-li .tx{flex:1 1 calc(100% - 24px)}.pn div.li.cl-li .tx b{white-space:normal}.pn div.li.cl-li .bt:first-of-type{margin-left:auto}}
+diff --git a/projeto/src/inspecoes.js b/projeto/src/inspecoes.js
+index 7d557f7..dca7d45 100644
+--- a/projeto/src/inspecoes.js
++++ b/projeto/src/inspecoes.js
+@@ -183,7 +183,8 @@ function clFotoVer(id) { const u = S._clFotos[id]; if (!imgSrc(u)) return; const
+   fedVer({ src: u, base: d.base, marcas: d.marcas, marcadoPor: d.marcadoPor, marcadoEm: d.marcadoEm, titulo: 'Foto do clorímetro', nome: 'cloro_' + id }); }
+ 
+ /* ---------- formulário: nova verificação (gaveta em passos) ---------- */
+-const clPasso = (n, t) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + '</div>';
++const clPasso = (n, t, aj) => '<div class="cl-p"><i>' + n + '</i>' + esc(t) + (aj ? lcDica('Sobre ' + t) : '') + '</div>' + (aj ? lcDicaTxt(aj) : ''); /* v0.6.100 ITEM 1019 */
++const CL_FOTO_AJ = 'Fotografe o clorímetro ao lado da placa do bebedouro. Não fotografe pessoas.';
+ function clRegua(v) {
+   const pct = x => Math.min(100, Math.max(0, x / CL_ESCALA * 100));
+   return '<div class="cl-rg" aria-hidden="true"><i class="b" style="width:' + pct(CL_MIN) + '%"></i><i class="o" style="width:' + (pct(CL_MAX) - pct(CL_MIN)) + '%"></i><i class="a"></i>' + (isNaN(v) ? '' : '<em style="left:' + pct(v) + '%"></em>') + '</div><div class="cl-rgl" aria-hidden="true"><span style="left:' + pct(CL_MIN) + '%">0,20</span><span style="left:' + pct(CL_MAX) + '%">2,00</span><span class="fim">3</span></div>';
+@@ -199,17 +200,17 @@ const clMkDoc = f => f.fotoMk && f.fotoMk.marcas.length ? { base: f.fotoMk.base,
+ function clFotoMk() { const f = S.fm; if (!f || !imgSrc(f.foto)) return; const m = f.fotoMk;
+   fedAbrir({ src: f.foto, base: m ? m.base : f.foto, marcas: m ? m.marcas : [], sub: 'Foto do clorímetro' }).then(r => { if (!r || S.fm !== f) return; f.foto = r.img; f.fotoMk = r.marcas.length ? { base: r.base, marcas: r.marcas, por: r.marcadoPor, em: r.marcadoEm } : null; f.sujo = true; gvDesenha(true); }); }
+ function clFotoBl(f, rot) {
+-  const tem = imgSrc(f.foto), env = (r, h) => r ? lcBl(r, h, '') : '<div class="fm-c">' + h + '</div>';
++  const tem = imgSrc(f.foto), env = (r, h) => r ? '<div class="fm-c"><span class="fm-r">' + esc(r) + lcDica('Sobre a foto') + '</span>' + lcDicaTxt(CL_FOTO_AJ) + h + '</div>' : '<div class="fm-c">' + h + '</div>';
+   return env(rot, (tem ? '<div class="cl-fp"><img src="' + imgSrc(f.foto) + '" alt="Foto">' + fedMkBt('cl-foto-mk', 0, f.fotoMk ? f.fotoMk.marcas.length : 0) + '<button type="button" class="bt ic-so" data-act="cl-foto-x" title="Tirar a foto" aria-label="Tirar a foto">' + ic('x') + '</button></div>' :
+-    '<div class="cl-fb"><label class="bt">' + ic('imagem') + 'Tirar foto<input type="file" accept="image/*" capture="environment" data-clfoto="camera" hidden></label><label class="bt">Galeria<input type="file" accept="image/*" data-clfoto="galeria" hidden></label></div>') +
+-    '<small class="cl-nt">Fotografe o clorímetro ao lado da placa do bebedouro. Não fotografe pessoas.</small>' + (tem ? '' : lcIn('semFoto', f.semFoto, ' placeholder="Sem foto? diga o motivo (opcional)"')));
++    '<div class="cl-fb"><label class="bt">' + ic('camera') + 'Tirar foto<input type="file" accept="image/*" capture="environment" data-clfoto="camera" hidden></label><label class="bt">' + ic('imagem') + 'Galeria<input type="file" accept="image/*" data-clfoto="galeria" hidden></label></div>') +
++    (tem ? '' : lcIn('semFoto', f.semFoto, ' placeholder="Sem foto? diga o motivo (opcional)"')));
+ }
+ LC_FORM.clNova = f => {
+   const pv = f.ponto || '', novo = pv === 'novo', caixa = pv.indexOf('caixa:') === 0, v = clNum(f.valor), fx = caixa ? 'livre' : isNaN(v) ? '' : clFaixa(v), agora = new Date();
+   let c = lcMsg() + clPasso(1, 'Ponto') + ddHTML('cl:ponto', pv, clPontos());
+   if (novo) c += '<div class="fm-g cl-novo">' + lcBl('Código', lcIn('ncod', f.ncod, ' placeholder="ex.: BR 07"')) + lcBl('Local', lcIn('nloc', f.nloc, ' placeholder="ex.: Refeitório" list="cl-dl-loc"') + '<datalist id="cl-dl-loc">' + Array.from(new Set(S.bebs.map(b => b.local).filter(Boolean))).sort(cmpTxt).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>') + '</div>' + lcAv(clPodeCad() ? 'Entra ativo, com o seu nome.' : 'Fica pendente até o seu superior liberar.');
+   c += clPasso(2, 'Resultado') + '<div class="cl-val">' + lcIn('valor', f.valor, ' class="fm-i cl-vi" inputmode="decimal" placeholder="0,00"') + '<span class="cl-un">ppm</span><span class="cl-fxp">' + (fx ? clFaixaPill(fx) : '') + '</span></div>' + (caixa ? '' : '<div class="cl-rgw">' + clRegua(v) + '</div>');
+-  if (!caixa) c += clPasso(3, 'Foto') + clFotoBl(f);
++  if (!caixa) c += clPasso(3, 'Foto', CL_FOTO_AJ) + clFotoBl(f);
+   const precisa = fx === 'baixo', mostra = fx && (fx !== 'conforme' && fx !== 'livre' || f.fiz === '1' || String(f.dos || '').trim());
+   c += '<div class="cl-apl"' + (fx ? '' : ' hidden') + '>' + clPasso(caixa ? 3 : 4, precisa ? 'Aplicação · obrigatória abaixo de 0,20' : fx === 'alto' ? 'Aplicação · se aplicou algo' : 'Aplicação') +
+     ((fx === 'conforme' || fx === 'livre') ? '<label class="cl-ck"><input type="checkbox" data-fm="fiz"' + (f.fiz === '1' ? ' checked' : '') + '> Fiz aplicação de cloro</label>' : '') +
+@@ -485,8 +486,8 @@ function clBebsAbre() {
+     const c = '<div class="cl-bl">' + l.map(b => { const s = CL_SIT_BEB[b.situacao] || [b.situacao || '', ''], ult = S.cloro.filter(r => r.pontoId === b.id).sort((x, y) => String(y.ts).localeCompare(String(x.ts)))[0];
+       return '<div class="cl-bi"><span class="tx"><b>' + esc(b.codigo) + '</b><small>' + esc(b.local || 'sem local') + (b.descricao ? ' · ' + esc(b.descricao) : '') + (ult ? ' · última: ' + esc(fmtD(ult.data)) + ' ' + ppm(clValorFinal(ult)) + ' ppm' : '') + '</small></span>' + '<span class="pill ' + s[1] + '">' + esc(s[0]) + '</span>' +
+         (sup && b.situacao === 'pendente' ? '<button type="button" class="bt" data-act="cl-beb-rec" data-id="' + esc(b.id) + '">Recusar</button><button type="button" class="bt pr" data-act="cl-beb-lib" data-id="' + esc(b.id) + '">Liberar</button>' : '') + '</div>'; }).join('') + '</div>' +
+-      lcAv('Para mudar a situação (manutenção, sem verificação) ou editar um bebedouro, use o EFClaudian por enquanto. Bebedouro novo: escolha “+ Bebedouro fora da lista” na Nova verificação.');
+-    return { ico: 'lista', sub: l.filter(b => b.situacao === 'ativo').length + ' ativos de ' + l.length, titulo: 'Bebedouros', corpo: c };
++      '';
++    return { ico: 'lista', sub: l.filter(b => b.situacao === 'ativo').length + ' ativos de ' + l.length, titulo: 'Bebedouros', corpo: c, ajuda: 'Para mudar a situação (manutenção, sem verificação) ou editar um bebedouro, use o EFClaudian por enquanto. Bebedouro novo: escolha “+ Bebedouro fora da lista” na Nova verificação.' }; /* v0.6.100 ITEM 1019: a nota foi para o ícone de informação */
+   });
+   render();
+ }
+diff --git a/projeto/src/lanca.css b/projeto/src/lanca.css
+index 158a8c1..34187d7 100644
+--- a/projeto/src/lanca.css
++++ b/projeto/src/lanca.css
+@@ -72,3 +72,7 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
+ /* v0.6.15 (Grok D11): a busca da lista de escolha não encolhe (no celular ficava com 42 px) */
+ .fm-pk .tb-busca{flex-shrink:0}
+ @media(max-width:899px){.fm-pk .tb-busca{min-height:44px}}
++/* v0.6.100 · ITEM 1019: explicação atrás do ícone de informação */
++.fm-dib{margin:-8px -6px -8px 4px;vertical-align:middle}
++.fm-dica{margin:2px 0 10px;font-size:14px;color:var(--tx2)}
++.fm-dica[hidden]{display:none}
+diff --git a/projeto/src/lanca.js b/projeto/src/lanca.js
+index fded2d2..495ef9e 100644
+--- a/projeto/src/lanca.js
++++ b/projeto/src/lanca.js
+@@ -94,6 +94,10 @@ function alMotivoUsado(ctx, motivo, guardar) {
+ CS_CARGAS.push(() => { if (!alVe()) return; Data.col('sv2_alm_pref').get(S.user.id).then(d => { if (d && S.user && d.id === S.user.id) S.almPref = d; }).catch(() => {}); });
+ 
+ /* ---------- peças do formulário (na gaveta) ---------- */
++/* v0.6.100 · ITEM 1019 (regra de 05/12): a explicação de um campo ou passo fica atrás do ícone de informação, não embaixo dele */
++const lcDica = rot => '<button type="button" class="ci-i fm-dib" data-act="fm-dica" aria-expanded="false" aria-label="' + esc(rot || 'Explicação') + '" title="' + esc(rot || 'Explicação') + '">' + ic('info') + '</button>';
++const lcDicaTxt = txt => '<p class="fm-dica" hidden>' + esc(txt) + '</p>';
++document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="fm-dica"]'); if (!t) return; const box = t.closest('.cl-p, .fm-c'), p = box && (box.nextElementSibling && box.nextElementSibling.classList.contains('fm-dica') ? box.nextElementSibling : box.querySelector('.fm-dica')); if (!p) return; p.hidden = !p.hidden; t.setAttribute('aria-expanded', String(!p.hidden)); });
+ const lcBl = (rot, html, dica, cls) => '<div class="fm-c' + (cls ? ' ' + cls : '') + '"><span class="fm-r">' + esc(rot) + (dica ? ' <small>' + esc(dica) + '</small>' : '') + '</span>' + html + '</div>';
+ const lcIn = (campo, v, extra) => '<input' + (/class=/.test(extra || '') ? '' : ' class="fm-i"') + ' data-fm="' + esc(campo) + '" value="' + esc(v == null ? '' : v) + '" autocomplete="off"' + (extra || '') + '>';
+ const lcTx = (campo, v, ph) => '<textarea class="fm-i" data-fm="' + esc(campo) + '" rows="2" placeholder="' + esc(ph || '') + '">' + esc(v || '') + '</textarea>';
