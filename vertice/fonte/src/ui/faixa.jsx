@@ -119,7 +119,7 @@ const FAIXAS = {
     { id: 'layout', nome: 'Layout', grupos: [
       { nome: 'Configurar Página', itens: [['gm', 'margensDoc'], ['gm', 'orientacaoDoc'], ['gm', 'papelDoc'], ['gm', 'colunasDoc'], ['col', [['menu', 'quebrasDoc'], ['menu', 'numerosLinhaDoc'], ['menu', 'hifenizacaoDoc']]], ['gm', 'direcaoTextoDoc']], janela: 'pagina.configurar' }, /* v0.6.157: Números de Linha, Hifenização e Direção do Texto, como no Word */
       /* v0.6.108: Recuo (cm) e Espaçamento (pt) em números, como no Word */
-      { nome: 'Parágrafo', itens: [['pilha', [[['t', 'Recuar'], ['t', 'Espaçamento']], [['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' } /* v0.6.204: os títulos Recuar e Espaçamento, como no Word */, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
+      { nome: 'Parágrafo', itens: [['pilha', [[['tit', 'Recuar'], ['tit', 'Espaçamento']], [['num', 'recuoEsq'], ['num', 'espAntes']], [['num', 'recuoDir'], ['num', 'espDepois']]]]], janela: 'formatar.paragrafo' } /* v0.6.204: os títulos Recuar e Espaçamento, como no Word */, { nome: 'Organizar', itens: [['gm', 'posicaoImgDoc'], ['gm', 'quebraImgDoc'], ['col', [['menu', 'avancarImgDoc'], ['menu', 'recuarImgDoc'], 'objetos.painel']], ['col', [['menu', 'alinharObjDoc'], ['menu', 'agruparObjDoc'], ['menu', 'girarImgDoc']]]] }] }, /* v0.6.133: Organizar (com uma imagem escolhida); v0.6.135: Painel, Alinhar e Agrupar */
     ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC, ABA_REVISAO_DOC, { id: 'exibir', nome: 'Exibir', grupos: [ /* v0.6.144: a aba Revisão antes do Exibir, como no Word */
       /* v0.6.159 (0.7.8a): os grupos do Exibir do Word (v0.6.160: Estrutura de Tópicos) */ { nome: 'Modos de Exibição', itens: [['g', 'exibir.leitura'], ['g', 'exibir.impressao'], ['g', 'exibir.web'], ['col', ['exibir.topicos', 'exibir.rascunho']]] }, { nome: 'Imersivo', itens: [['g', 'exibir.foco'], ['g', 'exibir.leituraAvancada']] }, { nome: 'Movimento de Página', itens: [['g', 'exibir.vertical'], ['g', 'exibir.ladoALado']] },
       { nome: 'Mostrar', itens: [['col', [['ck', 'exibir.regua', 'Régua'], ['ck', 'exibir.grade', 'Linhas de Grade'], ['ck', 'exibir.navegacao', 'Painel de Navegação']]], ['col', ['exibir.desenvolvedor']]] }, /* v0.6.140: liga a aba Desenvolvedor; v0.6.205: caixas de marcar, como no Word */ { nome: 'Zoom', itens: [['gm', 'zoomDoc'], ['g', 'exibir.zoom100', '100%'], ['col', ['exibir.umaPagina', 'exibir.variasPaginas', 'exibir.larguraPagina']], ['col', ['exibir.ampliar', 'exibir.reduzir']]] }, { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['col', ['exibir.organizarTudo', 'exibir.dividir']], ['col', ['exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']], ['gm', 'alternarJanelasDoc']] }, ...GRUPOS_EXIBIR_DOC] }, /* v0.6.161: Janela; v0.6.170: Nova Janela, Organizar Tudo e Alternar Janelas, como no Word */
@@ -204,7 +204,7 @@ export function abasDoModulo(mod, ctx = {}) {
     grupos: aba.grupos.map((g) => ({
       ...g,
       itens: g.itens.map(([tipo, x, r]) => [tipo, tipo === 'pilha'
-        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || i[0] === 't' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
+        ? x.map((fila) => fila.filter((i) => i === '|' || (typeof i === 'string' ? vale(i) : i[0] === 'cx' || i[0] === 'menu' || i[0] === 'menuT' || i[0] === 'num' || i[0] === 'tit' || vale(i[1].split('|')[0])))).filter((fila) => fila.length)
         : Array.isArray(x) ? x.filter((i) => (typeof i === 'string' ? vale(i) : i[0] === 'r' || i[0] === 'ck' ? vale(i[1]) : true)) : x, tipo === 'g' ? r : undefined])
         .filter(([tipo, x]) => (tipo === 'gm' || tipo === 'gal' ? !!MENUS_FAIXA[x] : Array.isArray(x) ? x.length : vale(x))),
     })).filter((g) => g.itens.length),
@@ -438,7 +438,7 @@ function LinhaPilha({ itens, b }) {
               ? <BotaoValor key={x[1]} id={x[1]} cx={b.cx} />
               : x[0] === 'menu' || x[0] === 'menuT' /* v0.6.176: menuT = com o nome (Mesclar), como o botão que ele substitui */
                 ? <BotaoMenuFaixa key={x[1]} chave={x[1]} cx={b.cx} soIcone={x[0] === 'menu'} />
-                : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} /> : x[0] === 't' ? <span className="rb-pcab" key={k}>{x[1]}</span>
+                : x[0] === 'num' ? <CampoNumFaixa key={x[1]} chave={x[1]} cx={b.cx} /> : x[0] === 'tit' ? <span className="rb-pcab" key={k}>{x[1]}</span>
                 : <BotaoCmd key={x[1]} id={x[1]} tipo="s" {...b} rotulo={ROTULO_CURTO[x[1]]} />)}
     </div>
   );

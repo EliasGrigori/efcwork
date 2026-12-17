@@ -41,7 +41,13 @@ await caso('Mais: a galeria inteira e Criar um Estilo, Limpar Formatação, Apli
 });
 await ctx.close();
 const b = await abrir(1366);
-await caso('Faixa apertada (1366 com o menu aberto): a galeria vira o botão Estilos, que abre a galeria inteira', async () => {
+/* v0.6.204 (aprovado pelo Elias em 17/12): como no Word, os grupos encolhem um por vez; em 1366 com o menu a galeria fica com 2 amostras
+   (quem encolhe primeiro é o Edição) e só vira o botão Estilos quando a faixa aperta mais */
+await caso('Faixa apertada (1366 com o menu aberto): a galeria fica com 2 amostras e o Edição encolhe; mais apertada vira o botão Estilos, que abre a galeria inteira', async () => {
+  igual(await b.p.$$eval('[data-galeria=estilosDoc] .rb-gal-l .rb-gal-it', (l) => l.filter((x) => x.offsetParent).length), 2, 'amostras');
+  certo(!(await b.p.locator('[data-gal-botao]').isVisible()), 'sem o botão Estilos'); certo(await b.p.locator('.rb-g[aria-label="Edição"][data-curto]').count() === 1, 'Edição encolhido');
+  igual(await b.p.locator('.rb-mais-area').count(), 0, 'nada no Mais');
+  await b.p.setViewportSize({ width: 1200, height: 860 }); await b.p.waitForTimeout(700);
   certo(await b.p.locator('[data-gal-botao]').isVisible(), 'botão Estilos');
   await b.p.click('[data-gal-botao]'); await b.p.waitForSelector('[data-gal-tudo]'); igual(await b.p.locator('[data-gal-tudo] .rb-gal-it').count(), 17);
   await b.p.keyboard.press('Escape');

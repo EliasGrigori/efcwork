@@ -135,11 +135,11 @@
 .ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs.rb-abre { position: relative; width: 36px; padding-right: 8px; }
 .ribbon[data-aperto="2"] .rb-g[data-curto] .rb-col .rbs.rb-abre::after { content: ''; position: absolute; right: 3px; top: 50%; margin-top: -2px; width: 0; height: 0; pointer-events: none; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 3.5px solid var(--text-dim); }
 /* v0.6.204: Layout › Parágrafo do Documento com os títulos Recuar e Espaçamento em cima das colunas, como no Word */
-.rb-pilha:has(.rb-pcab) { grid-template-rows: 16px 28px 28px; gap: 3px; }
+.rb-pilha:has(.rb-pcab) { grid-template-rows: 14px 28px 28px; gap: 3px; }
 .rb-pilha:has(.rb-pcab) .rb-fila { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; align-items: center; }
-.rb-pcab { font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 16px; white-space: nowrap; }
+.rb-pcab { font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 14px; white-space: nowrap; }
 /* v0.6.205: Exibir › Mostrar do Documento com caixas de marcar, como no Word (marcada = o quadradinho com o visto, sem o fundo de botão ligado) */
-.rbs[data-marca].on { background: transparent; color: inherit; }
+.ribbon .rb-g .rb-col .rbs[data-marca].on, .ribbon .rb-g .rb-col .rbs[data-marca].on:hover { background: transparent; color: inherit; box-shadow: none; }
 .rbs[data-marca] svg { color: var(--text-muted); }
 .rbs[data-marca].on svg { color: var(--primary); }
 .rbs[data-marca]:hover { background: var(--surface-2); }
@@ -158,3 +158,6 @@
 /* v0.6.206: Correspondências › Visualizar Resultados em três linhas: as setas com o registro no meio, Localizar Destinatário e Verificar Erros */
 .ribbon[data-aba=correspondencias] .rb-pilha { grid-auto-rows: 26px; gap: 1px; }
 .ribbon[data-aba=correspondencias] .rb-pilha .rb-fila { gap: 0; }
+/* v0.6.204 (defeito achado): no Documento os botões grandes com nome comprido ("Inserir Campo de Mesclagem", "Quebra de Texto
+   Automática") iam para 3 linhas e a faixa crescia (138 px em Correspondências, 112 no Layout); como no Word, o nome fica em 2 linhas */
+.ribbon[data-mod=docx]:is([data-aba=correspondencias], [data-aba=layout]):not([data-aperto="3"]) .rbb { max-width: 98px; }
