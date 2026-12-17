@@ -153,11 +153,12 @@
 .rb-gal-pag i { display: block; height: 2px; background: #c9c9c9; border-radius: 1px; }
 .rb-gal-pag i.c { width: 62%; }
 .rb-gal-it.conj.grande { height: auto; padding: 4px; gap: 4px; }
-.rb-gal-it.conj.grande .rb-gal-pag { width: 74px; height: 86px; gap: 3px; padding: 6px; }
-.rb-gal-it.conj.grande .rb-gal-t { transform: scale(1.25); transform-origin: left center; }
+.rb-gal-it.conj.grande .rb-gal-pag { zoom: 1.3; }
+.rb-gal-it.conj.grande .rb-gal-n { white-space: normal; text-align: center; line-height: 1.15; max-width: 96px; }
 /* v0.6.206: Correspondências › Visualizar Resultados em três linhas: as setas com o registro no meio, Localizar Destinatário e Verificar Erros */
 .ribbon[data-aba=correspondencias] .rb-pilha { grid-auto-rows: 26px; gap: 1px; }
 .ribbon[data-aba=correspondencias] .rb-pilha .rb-fila { gap: 0; }
 /* v0.6.204 (defeito achado): no Documento os botões grandes com nome comprido ("Inserir Campo de Mesclagem", "Quebra de Texto
    Automática") iam para 3 linhas e a faixa crescia (138 px em Correspondências, 112 no Layout); como no Word, o nome fica em 2 linhas */
-.ribbon[data-mod=docx]:is([data-aba=correspondencias], [data-aba=layout]):not([data-aperto="3"]) .rbb { max-width: 98px; }
+.ribbon[data-mod=docx][data-aba=correspondencias]:not([data-aperto="3"]) .rbb { max-width: 86px; }
+.ribbon[data-mod=docx][data-aba=layout]:not([data-aperto="3"]) .rbb { max-width: 98px; }
