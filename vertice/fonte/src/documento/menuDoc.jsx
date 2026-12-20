@@ -23,7 +23,7 @@ function doMenu(chave, exec) {
 const nomeDoComando = (id) => (PorId[id] ? PorId[id].nome : id);
 
 /** itens do menu: tipo 'texto' | 'tabela' | 'imagem'; achados = correções do Editor na palavra do clique */
-export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', podeEditar = true, temSelecao = false }) {
+export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', podeEditar = true, temSelecao = false, assinatura = false }) {
   const colar = { nome: 'Opções de Colagem:', icones: [
     { nome: 'Manter Formatação Original (K)', ic: 'colar', id: 'colarOrig', fazer: () => exec('editar.colar'), desligado: !podeEditar },
     { nome: 'Mesclar Formatação (M)', ic: 'n:colarMesclar', id: 'colarMesclar', fazer: () => exec('editar.colarMesclar'), desligado: !podeEditar },
@@ -36,7 +36,8 @@ export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', 
     colar,
   ];
   if (tipo === 'imagem') {
-    return [...base, '-',
+    const assin = assinatura ? [{ nome: 'Assinar…', ic: 'assinatura', fazer: () => exec('inserir.assinar'), desligado: !podeEditar }, { nome: 'Configuração da Assinatura…', ic: 'assinatura', fazer: () => exec('inserir.configurarAssinatura'), desligado: !podeEditar }, '-'] : []; /* v0.6.215 */
+    return [...assin, ...base, '-',
       { nome: 'Alterar Imagem', ic: icDe('imagemDoc.alterar'), fazer: () => exec('imagemDoc.alterar') },
       { nome: 'Texto Alternativo…', ic: icDe('imagemDoc.textoAlt'), fazer: () => exec('imagemDoc.textoAlt') },
       { nome: 'Quebra de Texto Automática', ic: 'n:quebraTexto', sub: doMenu('quebraImgDoc', exec) },

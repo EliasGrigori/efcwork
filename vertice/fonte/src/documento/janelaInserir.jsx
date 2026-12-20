@@ -67,23 +67,33 @@ export function JanelaDataHora({ aoOk, aoFechar }) {
   );
 }
 
-/** Linha de Assinatura: quem vai assinar (o "signatário sugerido" do Word), o cargo e o e-mail */
-export function JanelaAssinatura({ aoOk, aoFechar }) {
-  const [v, setV] = useState({ signatario: '', cargo: '', email: '' });
+/** Linha de Assinatura: quem vai assinar (o "signatário sugerido" do Word), o cargo e o e-mail.
+    v0.6.215 (0.8.15c): a Configuração da Assinatura do Word inteira: Instruções para o signatário, Permitir comentários e Mostrar a data;
+    dados.editar: a mesma janela para mudar uma linha que já está no documento (a assinatura feita sai, como no Word) */
+export const INSTRUCOES_PADRAO = 'Antes de assinar este documento, verifique se o conteúdo que você está assinando está correto.';
+export function JanelaAssinatura({ dados, aoOk, aoFechar }) {
+  const d = dados || {};
+  const [v, setV] = useState({ signatario: d.signatario || '', cargo: d.cargo || '', email: d.email || '', instrucoes: d.instrucoes != null ? d.instrucoes : INSTRUCOES_PADRAO, comentarios: !!d.comentarios, mostrarData: d.mostrarData !== false });
   const [erro, setErro] = useState('');
-  const ok = () => { if (!v.signatario.trim()) { setErro('Escreva o nome de quem vai assinar.'); return; } aoOk(JSON.stringify({ signatario: v.signatario.trim(), cargo: v.cargo.trim(), email: v.email.trim() })); };
+  const ok = () => { if (!v.signatario.trim()) { setErro('Escreva o nome de quem vai assinar.'); return; } aoOk(JSON.stringify({ signatario: v.signatario.trim(), cargo: v.cargo.trim(), email: v.email.trim(), instrucoes: v.instrucoes.trim(), comentarios: v.comentarios, mostrarData: v.mostrarData })); };
   const campo = (k, rotulo, extra = {}) => (
-    <label className="campo rg-campo"><span>{rotulo}</span><input type="text" value={v[k]} maxLength={80} data-campo={k} onChange={(e) => setV({ ...v, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} {...extra} /></label>
+    <label className="campo rg-campo"><span>{rotulo}</span><input type="text" value={v[k]} maxLength={80} data-campo={k} onChange={(e) => setV({ ...v, [k]: e.target.value })} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ok(); } }} {...extra} /></label>
   );
+  const marca = (k, rotulo) => <label className="dc-marca"><input type="checkbox" checked={!!v[k]} data-campo={k} onChange={(e) => setV({ ...v, [k]: e.target.checked })} /> {rotulo}</label>;
   return (
-    <Janela titulo="Linha de Assinatura" icone="assinatura" aoFechar={aoFechar} classe="rg-jan dc-jan"
+    <Janela titulo="Configuração da Assinatura" icone="assinatura" subtitulo={d.editar ? 'Mudar a linha escolhida' : 'A Linha de Assinatura do Word'} aoFechar={aoFechar} classe="rg-jan dc-jan"
       rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
       <div className="janela-c" data-janela-assinatura>
-        <section className="rg-cartao">
+        <section className="rg-cartao"><span className="rg-cab">SIGNATÁRIO SUGERIDO</span>
           {campo('signatario', 'Quem assina', { autoFocus: true, placeholder: 'Nome completo' })}
           {campo('cargo', 'Cargo')}
           {campo('email', 'E-mail', { inputMode: 'email' })}
-          <p className="dc-nota">A linha vai como imagem, com o X, o nome e o cargo embaixo.</p>
+        </section>
+        <section className="rg-cartao"><span className="rg-cab">PARA QUEM ASSINA</span>
+          <label className="campo rg-campo"><span>Instruções para o signatário</span><textarea rows={2} value={v.instrucoes} maxLength={300} data-campo="instrucoes" onChange={(e) => setV({ ...v, instrucoes: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>
+          {marca('comentarios', 'Permitir que o signatário adicione comentários ao assinar')}
+          {marca('mostrarData', 'Mostrar a data da assinatura na linha')}
+          <p className="dc-nota">A linha vai como imagem, com o X, o nome e o cargo embaixo. Para assinar: botão direito na linha › Assinar…{d.editar && d.assinado ? ' Mudar a configuração tira a assinatura já feita.' : ''}</p>
           {erro && <p className="dc-erro" role="alert">{erro}</p>}
         </section>
       </div>

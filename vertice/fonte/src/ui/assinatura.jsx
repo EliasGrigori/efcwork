@@ -161,7 +161,7 @@ function AreaDesenho({ tracos, tinta, aoMudar }) {
  * inicial: { nome, rub } · aoConfirmar({ nome, rub? }) · aoFechar() · titulo
  * avisar(texto): mostra um aviso fora da janela (opcional).
  */
-export function JanelaAssinatura({ inicial = {}, titulo = 'Assinatura', confirmar = 'Pronto', aoConfirmar, aoFechar }) {
+export function JanelaAssinatura({ inicial = {}, titulo = 'Assinatura', confirmar = 'Pronto', aoConfirmar, aoFechar, antes = null }) { /* antes: v0.6.215, o que o Documento mostra em cima (instruções do Assinar) */
   const fecharRef = useRef(aoFechar);
   fecharRef.current = aoFechar;
   const fechar = useCallback(() => fecharRef.current(), []); /* identidade fixa: a janela não rouba o foco a cada desenho */
@@ -232,7 +232,7 @@ export function JanelaAssinatura({ inicial = {}, titulo = 'Assinatura', confirma
       </>
     )}>
       <div className="janela-c asn-corpo">
-       <div className="asn-col">
+       <div className="asn-col">{antes}
         <label className="campo-t">
           Nome completo (fica embaixo da linha)
           <input value={nome} maxLength={A.ASN.NOME_MAX} placeholder="Ex.: Maria da Silva Souza" data-asn="nome"

@@ -885,3 +885,7 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .dc-op-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
 .dc-op-corpo .rg-cartao > .btn { align-self: flex-start; }
 .app.cel .dc-op { grid-template-columns: 1fr; } .app.cel .dc-op-cats { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border-light, var(--border)); padding: 0 0 8px; } .app.cel .dc-op-cats button, .app.cel .dc-novo-it button { min-height: 44px; }
+/* v0.6.215 (0.8.15c): Assinar (as instruções em cima da janela de assinatura) */
+.dc-assinar-topo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.dc-assinar-instr { margin: 0; padding: 8px 10px; border-radius: var(--r-card, 10px); background: var(--info-soft, rgba(59,130,246,.1)); font-size: 13px; }
+.dc-assinar-topo .dc-dica { margin: 0; }

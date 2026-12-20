@@ -75,10 +75,10 @@ export function comMidiaDoc(partes, b64, ext) {
 const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main', NS_PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
 const NS_WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 /** o trecho com a imagem alinhada com o texto, como o Word grava (os prefixos ficam no próprio trecho: o documento pode não ter) */
-export function trechoImagem({ rId, cx, cy, id, nome = 'Imagem', descr = '' }) {
+export function trechoImagem({ rId, cx, cy, id, nome = 'Imagem', descr = '', titulo = '' }) {
   const n = escapar(`Imagem ${id}`), arq = escapar(nome);
   return `<w:r><w:drawing><wp:inline xmlns:wp="${NS_WP}" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>`
-    + `<wp:docPr id="${id}" name="${n}" descr="${escapar(descr)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="${NS_A}" noChangeAspect="1"/></wp:cNvGraphicFramePr>`
+    + `<wp:docPr id="${id}" name="${n}" descr="${escapar(descr)}"${titulo ? ` title="${escapar(titulo)}"` : ''}/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="${NS_A}" noChangeAspect="1"/></wp:cNvGraphicFramePr>`
     + `<a:graphic xmlns:a="${NS_A}"><a:graphicData uri="${NS_PIC}"><pic:pic xmlns:pic="${NS_PIC}"><pic:nvPicPr><pic:cNvPr id="0" name="${arq}"/><pic:cNvPicPr/></pic:nvPicPr>`
     + `<pic:blipFill><a:blip xmlns:r="${NS_R}" r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
     + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
@@ -98,10 +98,13 @@ export function comAlt(bruto, descr, decorativa) {
 export const ehDecorativa = (bruto) => /<adec:decorative\b[^>]*val="1"/.test(bruto || '');
 
 /** v0.6.132 (0.7.3b): a Linha de Assinatura do Word desenhada: o X, a linha, o nome, o cargo e o e-mail embaixo.
-    Fica numa imagem PNG (no Word, a linha de assinatura também é uma figura); { b64, wPt, hPt } */
-export function desenharAssinatura({ signatario, cargo = '', email = '' }) {
+    Fica numa imagem PNG (no Word, a linha de assinatura também é uma figura); { b64, wPt, hPt }.
+    v0.6.215 (0.8.15c): assinada (d.assinado = { nome, data }), a assinatura vai em cima da linha (a rubrica desenhada, rub, ou o nome
+    em letra de mão), a data à direita (se d.mostrarData) e "Assinado por" embaixo, como no Word. */
+export function desenharAssinatura({ signatario, cargo = '', email = '', assinado = null, mostrarData = true }, rub = null) {
   const linhas = [signatario, cargo, email].map((x) => String(x || '').trim()).filter(Boolean);
-  const K = 4, wPt = 200, hPt = 48 + linhas.length * 15; /* 4 px por ponto: nítida no zoom e na impressão */
+  if (assinado) linhas.push('Assinado por: ' + String(assinado.nome || '').trim());
+  const K = 4, wPt = 200, topo = assinado ? 22 : 0, hPt = 48 + topo + linhas.length * 15; /* 4 px por ponto: nítida no zoom e na impressão */
   const cv = document.createElement('canvas');
   cv.width = wPt * K; cv.height = hPt * K;
   const x = cv.getContext('2d');
@@ -109,16 +112,30 @@ export function desenharAssinatura({ signatario, cargo = '', email = '' }) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, wPt, hPt);
   x.fillStyle = '#000'; x.strokeStyle = '#000';
   x.font = '400 22px Calibri, Carlito, Arial, sans-serif'; x.textBaseline = 'alphabetic';
-  x.fillText('X', 1, 38); /* (crítico) o X e o nome na margem do texto */
-  x.lineWidth = 1; x.beginPath(); x.moveTo(0, 43.5); x.lineTo(wPt - 2, 43.5); x.stroke();
+  x.fillText('X', 1, 38 + topo); /* (crítico) o X e o nome na margem do texto */
+  if (assinado) {
+    const cx0 = 22, larg = wPt - 26 - (mostrarData ? 52 : 0), alt = 38 + topo - 4;
+    if (rub && rub.width) { const f = Math.min(larg / rub.width, alt / rub.height, 1.5); x.drawImage(rub, cx0, 40 + topo - rub.height * f, rub.width * f, rub.height * f); }
+    else { x.fillStyle = '#1d3a8a'; let t = String(assinado.nome || '').trim(), pt = 24; x.font = `italic 400 ${pt}px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive`; while (x.measureText(t).width > larg && pt > 12) { pt -= 1; x.font = `italic 400 ${pt}px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive`; } x.fillText(t, cx0, 38 + topo); x.fillStyle = '#000'; }
+    if (mostrarData && assinado.data) { const dt = new Date(assinado.data); const p2 = (n) => String(n).padStart(2, '0'); x.font = '400 10px Calibri, Carlito, Arial, sans-serif'; const t = `${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}/${dt.getFullYear()}`; x.fillText(t, wPt - 4 - x.measureText(t).width, 38 + topo); }
+  }
+  x.lineWidth = 1; x.beginPath(); x.moveTo(0, 43.5 + topo); x.lineTo(wPt - 2, 43.5 + topo); x.stroke();
   linhas.forEach((t, i) => {
     x.font = `${i === 0 ? 600 : 400} 11px Calibri, Carlito, Arial, sans-serif`;
-    let s = t;
-    while (x.measureText(s).width > wPt - 8 && s.length > 4) s = s.slice(0, -2) + '…';
-    x.fillText(s, 1, 58 + i * 15);
+    let s2 = t;
+    while (x.measureText(s2).width > wPt - 8 && s2.length > 4) s2 = s2.slice(0, -2) + '…';
+    x.fillText(s2, 1, 58 + topo + i * 15);
   });
   const src = cv.toDataURL('image/png');
   return { b64: src.slice(src.indexOf(',') + 1), wPt, hPt };
+}
+/** v0.6.215: os dados da Linha de Assinatura ficam no título da figura (wp:docPr title), para Assinar e Configurar depois */
+export const MARCA_ASSINATURA = 'VerticeAssinatura:';
+export const tituloAssinatura = (d) => MARCA_ASSINATURA + encodeURIComponent(JSON.stringify(d));
+export function dadosDaAssinatura(bruto) {
+  const m = /<wp:docPr\b[^>]*\btitle="VerticeAssinatura:([^"]*)"/.exec(bruto || '');
+  if (!m) return null;
+  try { return JSON.parse(decodeURIComponent(m[1])); } catch { return null; }
 }
 
 /** v0.6.133 (0.7.3c): Compactar Imagens, como no Word: a resolução pelo tamanho que a imagem ocupa na folha (ppp; 0 = mantém)

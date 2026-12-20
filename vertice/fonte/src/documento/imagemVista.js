@@ -133,7 +133,7 @@ export function cliqueAtras(view, ev) {
 /** Formato da Imagem: o que a faixa pergunta na hora (escolhida, tamanho, figura) fica aqui; os comandos (inserir, quebra, posição,
     cores, estilos, cortar...) ficam em imagemFormato.js, que carrega só no 1º uso (v0.6.133: a parte do Documento não cresce à toa).
     ed: { view, esquema, partes(), porPartes(p), largura(), podeEditar(), aviso(msg), editandoCabecalho(), imagem() } */
-const ASSINCRONOS = ['artistico', 'fonteSemFundo', 'semFundo', /* v0.6.171 */ 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
+const ASSINCRONOS = ['refazerAssinatura', 'artistico', 'fonteSemFundo', 'semFundo', /* v0.6.171 */ 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
 export function criarImagens(ed) {
   let F = null;
   const carregar = () => (F ? Promise.resolve(F) : import('./imagemFormato.js').then((m) => (F = m.criarFormato({ ...ed, NodeSelection, sel }))));
@@ -147,6 +147,8 @@ export function criarImagens(ed) {
       return { ...f, src: ed.imagem()(b) || '', estilo: estiloDaFigura(f), artistico: o ? o[2] : 'nenhum', original: o ? ed.imagem()(b.replace(/(<a:blip\b[^>]*\br:embed=")[^"]*"/, `$1${fu ? fu[1] : o[2] === 'semFundo' ? (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(b) || [])[1] : o[1]}"`)) || '' : '' };
     },
     src: () => { const s = sel(); return s ? ed.imagem()(s.node.attrs.bruto) || '' : ''; },
+    /** v0.6.215: os dados da Linha de Assinatura escolhida (ficam no título da figura), ou null */
+    dadosAssinatura: () => { const s = sel(), m = s && /<wp:docPr\b[^>]*\btitle="VerticeAssinatura:([^"]*)"/.exec(s.node.attrs.bruto); try { return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch { return null; } },
     /** v0.6.178: as partes do documento (as figuras) para o acumulador levar junto */
     pacote: () => ({ partes: ed.partes(), porPartes: ed.porPartes }),
     /** Cortar: liga e desliga o modo de corte na própria folha */

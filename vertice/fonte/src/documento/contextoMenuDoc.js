@@ -25,5 +25,6 @@ export function prepararMenu(view, x, y, alvo) {
     const pos = p ? p.pos : st.selection.from, $p = st.doc.resolve(pos);
     if ($p.depth > 0 && $p.parent.isTextblock) achados = achadosNoDoc({ descendants: (f) => f($p.parent, $p.before()) }).filter((a) => pos >= a.de && pos <= a.ate);
   }
-  return { tipo, temSelecao: !st.selection.empty, achados };
+  const n = tipo === 'imagem' && st.selection.node; /* v0.6.215: a Linha de Assinatura ganha Assinar e Configuração da Assinatura */
+  return { tipo, temSelecao: !st.selection.empty, achados, assinatura: !!(n && n.attrs && /<wp:docPr\b[^>]*\btitle="VerticeAssinatura:/.test(n.attrs.bruto || '')) };
 }

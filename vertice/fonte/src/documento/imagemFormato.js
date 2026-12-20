@@ -96,14 +96,35 @@ export function criarFormato(ed) {
       if (!d || !String(d.signatario || '').trim() || !ed.podeEditar()) return false;
       if (ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr a linha de assinatura no texto.'); return false; }
       const m = await carregar(), a = m.desenharAssinatura(d);
-      return colocar(m, a.b64, 'png', { cx: Math.round(a.wPt * m.EMU_PT), cy: Math.round(a.hPt * m.EMU_PT) }, 'Linha de assinatura', ['Linha de assinatura: ' + d.signatario, d.cargo, d.email].filter(Boolean).join(', '));
+      const dd = { signatario: String(d.signatario).trim(), cargo: String(d.cargo || '').trim(), email: String(d.email || '').trim(), instrucoes: String(d.instrucoes || ''), comentarios: !!d.comentarios, mostrarData: d.mostrarData !== false }; /* v0.6.215 */
+      return colocar(m, a.b64, 'png', { cx: Math.round(a.wPt * m.EMU_PT), cy: Math.round(a.hPt * m.EMU_PT) }, 'Linha de assinatura', ['Linha de assinatura: ' + d.signatario, d.cargo, d.email].filter(Boolean).join(', '), m.tituloAssinatura(dd));
+    },
+    /** v0.6.215: Assinar (o = { nome, rub, comentario }) ou mudar a Configuração (o = { config: {...} }, tira a assinatura, como no Word):
+        a figura é desenhada de novo e troca no lugar, com os dados novos no título */
+    async refazerAssinatura(o) {
+      const s = sel();
+      if (!s || !ed.podeEditar()) return false;
+      const pos = s.from, m = await carregar(), d0 = m.dadosDaAssinatura(s.node.attrs.bruto);
+      if (!d0) { ed.aviso('Escolha uma Linha de Assinatura (clique nela) antes.'); return false; }
+      const d = o.config ? { ...d0, ...o.config, assinado: null } : { ...d0, assinado: { nome: String(o.nome || '').trim(), data: new Date().toISOString(), comentario: d0.comentarios ? String(o.comentario || '').trim() : '' } };
+      let rub = null;
+      if (!o.config && o.rub) { rub = new Image(); await new Promise((ok) => { rub.onload = ok; rub.onerror = ok; rub.src = o.rub; }); if (!rub.naturalWidth) rub = null; }
+      const a = m.desenharAssinatura(d, rub), r = m.comMidiaDoc(ed.partes(), a.b64, 'png');
+      ed.porPartes(r.partes);
+      const n = ed.view.state.doc.nodeAt(pos);
+      if (!n) return false;
+      const descr = (d.assinado ? ['Assinado por ' + d.assinado.nome] : ['Linha de assinatura: ' + d.signatario]).concat([d.cargo, d.email]).filter(Boolean).join(', ');
+      let bruto = comTamanhoEmu(m.comEmbed(n.attrs.bruto, r.rId), Math.round(a.wPt * EMU_PT), Math.round(a.hPt * EMU_PT));
+      bruto = bruto.replace(/(<wp:docPr\b[^>]*?)\s+title="[^"]*"/, '$1').replace(/(<wp:docPr\b[^>]*?)\s+descr="[^"]*"/, '$1').replace(/<wp:docPr\b/, `<wp:docPr descr="${descr.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" title="${m.tituloAssinatura(d)}"`);
+      trocar(pos, { ...n.attrs, bruto });
+      return true;
     },
   };
   /** a imagem nova no lugar da seleção, já selecionada */
-  function colocar(m, b64, ext, tam, nome, descr) {
+  function colocar(m, b64, ext, tam, nome, descr, titulo = '') {
     const r = m.comMidiaDoc(ed.partes(), b64, ext);
     ed.porPartes(r.partes);
-    const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...tam, id: proximoId(), nome, descr }), nome: 'w:r', texto: '' });
+    const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...tam, id: proximoId(), nome, descr, titulo }), nome: 'w:r', texto: '' });
     const v = ed.view;
     let tr = v.state.tr; if (tr.selection.node) tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(tr.selection.to))); /* v0.6.143 (Grok 1) */
     tr = tr.replaceSelectionWith(no, false);
