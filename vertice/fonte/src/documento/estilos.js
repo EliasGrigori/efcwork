@@ -115,6 +115,12 @@ function aplicarR(o, rPr, tema) {
   const em = filho(rPr, 'em'); if (em) o.enfase = em.a.val && em.a.val !== 'none' ? em.a.val : '';
   const ea = filho(rPr, 'eastAsianLayout'); if (ea) o.asia = { juntar: ea.a.combine != null && liga({ a: { val: ea.a.combine } }), vertical: ea.a.vert != null && liga({ a: { val: ea.a.vert } }) }; /* v0.6.169 (0.8.1a): Combinar e Horizontal no Vertical, só mostrados */
   w14(o, rPr, tema); /* v0.6.167 (0.8.0c): os efeitos de texto do WordArt */
+  /* v0.6.210 (0.8.14a): Recursos OpenType */
+  const lg = filho(rPr, 'ligatures'); if (lg) o.lig = lg.a.val && lg.a.val !== 'none' ? lg.a.val : '';
+  const nf = filho(rPr, 'numForm'); if (nf) o.numForma = nf.a.val && nf.a.val !== 'default' ? nf.a.val : '';
+  const ns = filho(rPr, 'numSpacing'); if (ns) o.numEsp = ns.a.val && ns.a.val !== 'default' ? ns.a.val : '';
+  const ss = filho(rPr, 'stylisticSets'); if (ss) { const st = filho(ss, 'styleSet'); o.conjEst = st ? Number(st.a.id) || 0 : 0; }
+  if (filho(rPr, 'cntxtAlts')) o.altCtx = true;
   return o;
 }
 /* v0.6.167 (0.8.0c): os efeitos do Word 2010 (WordArt): w14:textFill, w14:textOutline, w14:glow e a sombra (w14:shadow tem blurRad) */
@@ -163,6 +169,12 @@ export function cssEfeitos(r, base = {}) {
   if (dif('sombreamento') && !r.realce) c += `background-color:${r.sombreamento || 'transparent'};`;
   if (dif('borda')) c += r.borda ? 'outline:.75px solid currentColor;outline-offset:0;' : 'outline:none;';
   if (r.asia && (r.asia.juntar || r.asia.vertical)) c += r.asia.juntar ? 'display:inline-block;font-size:.5em;line-height:1;max-width:2.4em;white-space:normal;word-break:break-all;vertical-align:middle;text-align:center;' : 'display:inline-block;writing-mode:vertical-rl;text-orientation:upright;line-height:1;'; /* v0.6.169 */
+  if (['lig', 'numEsp', 'numForma', 'conjEst', 'altCtx'].some(dif)) { /* v0.6.210: Recursos OpenType */
+    const L = { standard: 'common-ligatures no-contextual', standardContextual: 'common-ligatures contextual', historicalDiscretional: 'no-common-ligatures historical-ligatures discretionary-ligatures', all: 'common-ligatures discretionary-ligatures historical-ligatures contextual' };
+    const num = [{ lining: 'lining-nums', oldStyle: 'oldstyle-nums' }[r.numForma], { proportional: 'proportional-nums', tabular: 'tabular-nums' }[r.numEsp]].filter(Boolean).join(' ');
+    const ff = [r.conjEst > 0 && `"ss${String(r.conjEst).padStart(2, '0')}" 1`, r.altCtx && '"calt" 1'].filter(Boolean).join(',');
+    c += `font-variant-ligatures:${L[r.lig] || 'normal'};font-variant-numeric:${num || 'normal'};font-feature-settings:${ff || 'normal'};`;
+  }
   if (dif('enfase')) c += r.enfase ? `-webkit-text-emphasis:${ENFASE[r.enfase] || 'filled dot'};text-emphasis:${ENFASE[r.enfase] || 'filled dot'};${r.enfase === 'underDot' ? 'text-emphasis-position:under right;' : ''}` : 'text-emphasis:none;-webkit-text-emphasis:none;';
   return c;
 }

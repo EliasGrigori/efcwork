@@ -6,7 +6,24 @@ import { porRPr } from './docx/propsXml.js';
 export const SUBLINHADOS = [['', '(nenhum)'], ['single', 'Simples'], ['words', 'Somente palavras'], ['double', 'Duplo'], ['thick', 'Grosso'], ['dotted', 'Pontilhado'], ['dash', 'Tracejado'], ['dotDash', 'Traço e ponto'], ['wave', 'Ondulado']];
 export const ENFASES = [['', '(nenhum)'], ['dot', 'Ponto'], ['comma', 'Vírgula'], ['circle', 'Círculo'], ['underDot', 'Ponto embaixo']];
 /** as chaves que a janela entende (o resto do rPr nunca é tocado) */
-export const CHAVES = ['fonte', 'pt', 'negrito', 'italico', 'cor', 'uEstilo', 'uCor', 'tachado', 'tachadoDuplo', 'posicao', 'versalete', 'caps', 'oculto', 'contorno', 'sombra', 'relevo', 'baixoRelevo', 'enfase', 'escala', 'espaco', 'elevar', 'kern'];
+export const CHAVES = ['fonte', 'pt', 'negrito', 'italico', 'cor', 'uEstilo', 'uCor', 'tachado', 'tachadoDuplo', 'posicao', 'versalete', 'caps', 'oculto', 'contorno', 'sombra', 'relevo', 'baixoRelevo', 'enfase', 'escala', 'espaco', 'elevar', 'kern', 'lig', 'numEsp', 'numForma', 'conjEst', 'altCtx'];
+/* v0.6.210 (0.8.14a): os Recursos OpenType da aba Avançado do Word (w14:ligatures, w14:numSpacing, w14:numForm, w14:stylisticSets, w14:cntxtAlts) */
+export const LIGADURAS = [['', 'Nenhuma'], ['standard', 'Somente Padrão'], ['standardContextual', 'Padrão e Contextuais'], ['historicalDiscretional', 'Históricas e Discricionárias'], ['all', 'Todas']];
+export const ESP_NUMEROS = [['', 'Padrão'], ['proportional', 'Proporcional'], ['tabular', 'Tabular']];
+export const FORMAS_NUMERO = [['', 'Padrão'], ['lining', 'Alinhadas'], ['oldStyle', 'Estilo Antigo']];
+const W14 = 'http://schemas.microsoft.com/office/word/2010/wordml';
+const OT = ['ligatures', 'numForm', 'numSpacing', 'stylisticSets', 'cntxtAlts'];
+/** troca os cinco do OpenType no fim do rPr, na ordem do Word (o resto fica como está) */
+export function comOpenType(rPr, { lig = '', numForma = '', numEsp = '', conjEst = 0, altCtx = false }) {
+  let x = rPr || '';
+  for (const n of OT) x = x.replace(new RegExp(`<w14:${n}\\b[^>]*?(?:/>|>[\\s\\S]*?</w14:${n}>)`, 'g'), '');
+  const novo = (lig ? `<w14:ligatures xmlns:w14="${W14}" w14:val="${lig}"/>` : '') + (numForma ? `<w14:numForm xmlns:w14="${W14}" w14:val="${numForma}"/>` : '')
+    + (numEsp ? `<w14:numSpacing xmlns:w14="${W14}" w14:val="${numEsp}"/>` : '') + (Number(conjEst) > 0 ? `<w14:stylisticSets xmlns:w14="${W14}"><w14:styleSet w14:id="${Number(conjEst)}"/></w14:stylisticSets>` : '')
+    + (altCtx ? `<w14:cntxtAlts xmlns:w14="${W14}"/>` : '');
+  if (!novo) return x === '<w:rPr></w:rPr>' ? '' : x;
+  if (!x) return `<w:rPr>${novo}</w:rPr>`;
+  return /<\/w:rPr>\s*$/.test(x) ? x.replace(/<\/w:rPr>\s*$/, novo + '</w:rPr>') : x + novo;
+}
 
 /** o que a janela mostra, a partir do formato calculado do trecho (E.trecho) */
 export function lerFonte(r = {}) {
@@ -16,6 +33,7 @@ export function lerFonte(r = {}) {
     posicao: r.posicao || '', versalete: !!r.versalete, caps: !!r.caps, oculto: !!r.oculto,
     contorno: !!r.contorno, sombra: !!r.sombra, relevo: !!r.relevo, baixoRelevo: !!r.baixoRelevo, enfase: r.enfase || '',
     escala: r.escala || 100, espaco: Math.round((r.espaco || 0) * 10) / 10, elevar: r.elevar || 0, kern: r.kern || 0,
+    lig: r.lig || '', numEsp: r.numEsp || '', numForma: r.numForma || '', conjEst: r.conjEst || 0, altCtx: !!r.altCtx,
   };
 }
 
@@ -53,6 +71,7 @@ export function FONTE_JANELA(o) {
     if (tem('escala')) { const v = Math.max(1, Math.min(600, Math.round(Number(o.escala) || 100))); x = porRPr(x, 'w:w', v === (rp.escala || 100) ? null : `<w:w w:val="${v}"/>`); }
     if (tem('espaco')) { const v = Math.max(-31.5, Math.min(1584, Number(o.espaco) || 0)); x = porRPr(x, 'w:spacing', v === (rp.espaco || 0) ? null : `<w:spacing w:val="${twips(v)}"/>`); }
     if (tem('elevar')) { const v = Math.max(-1584, Math.min(1584, Number(o.elevar) || 0)); x = porRPr(x, 'w:position', v === (rp.elevar || 0) ? null : `<w:position w:val="${Math.round(v * 2)}"/>`); }
+    if (['lig', 'numEsp', 'numForma', 'conjEst', 'altCtx'].some(tem)) { const k = (c, padrao) => (tem(c) ? o[c] : rp[c] ?? padrao); x = comOpenType(x, { lig: k('lig', ''), numForma: k('numForma', ''), numEsp: k('numEsp', ''), conjEst: k('conjEst', 0), altCtx: !!k('altCtx', false) }); }
     if (tem('kern')) { const v = Math.max(0, Math.min(1638, Number(o.kern) || 0)); x = porRPr(x, 'w:kern', v === (rp.kern || 0) ? null : `<w:kern w:val="${Math.round(v * 2)}"/>`); }
     return x;
   };
