@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-I2Rn2mP44J7fuq66GFbslK3cmCdNL22Cw0OCkTDGxeQ=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-JmxwhX7StAStHz+aKqQGKhDTjX3Xoa0ESuCFu1pZgrg=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -855,6 +855,7 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 @media(max-width:899px){.fm-pk .tb-busca{min-height:44px}}
 /* v0.6.100 · ITEM 1019: explicação atrás do ícone de informação */
 .fm-dib{margin:-8px -6px -8px 4px;vertical-align:middle}
+.fm-r .fm-dib{margin-left:6px} /* v0.6.101 · ITEM 1032: o ícone ao lado do nome do campo */
 .fm-dica{margin:2px 0 10px;font-size:14px;color:var(--tx2)}
 .fm-dica[hidden]{display:none}
 
@@ -2653,6 +2654,8 @@ body:has(#gv) .pp-bar{display:none}
 .ini-li:hover{background:var(--bg2)}
 .ini-li>.ic{color:var(--tx3)}
 @media(max-width:1099px){.ini-gr{grid-template-columns:1fr}}
+/* v0.6.101 · ITEM 1028: o total ao lado do nome do painel sem caixinha (como os totais das tabelas) */
+.ini-gr .pn .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}
 
 /* ===== tarefas.css ===== */
 /* EFCwork · tarefas.css — Prefixo: tf- (Meu dia). Só tokens do app. */
@@ -2670,6 +2673,8 @@ body:has(#gv) .pp-bar{display:none}
 /* a caixinha fica na mesma margem dos campos de cima (o navegador põe 4 px à esquerda do quadradinho) */
 .tf-ck input{margin-left:0}
 @media(max-width:899px){.tf-ck{min-height:44px}}
+/* v0.6.101 · ITEM 1030: no celular, o nome da tarefa inteiro (quebra a linha); a situação fica à direita */
+@media(max-width:599px){.pn .tf-li .tx b{white-space:normal;overflow:visible;text-overflow:clip}}
 
 /* ===== areas.css ===== */
 /* EFCwork · areas.css — Prefixo: ar- */
@@ -2875,17 +2880,19 @@ body:has(#gv) .pp-bar{display:none}
 .mo-atl .tx{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
 .mo-atl .tx small{flex:none;white-space:nowrap}
 @media(max-width:599px){.mo-atl .tx{display:block}}
-.mo-atn{flex:none;min-width:40px;height:36px;padding:0 8px;display:grid;place-items:center;border-radius:var(--rs);background:var(--bg2);font-size:18px;font-weight:600;color:var(--tx)}
-.mo-atn.cr{background:var(--crS);color:var(--cr)}.mo-atn.wa{background:var(--waS);color:var(--wa)}
+/* v0.6.101 · ITEM 1027: o número sem caixinha, na cor do aviso */
+.mo-atn{flex:none;min-width:32px;padding:0;display:grid;place-items:center start;font-size:18px;font-weight:600;color:var(--tx)}
+.mo-atn.cr{color:var(--cr)}.mo-atn.wa{color:var(--wa)}
 .ini-gr{margin-top:4px}
 
 /* ITEM 2 · Início: "Próximas coletas" */
 .mo-px .hd .bt.lk{margin:-6px -6px -6px 0}
 @media (pointer:coarse){.mo-px .hd .bt.lk{margin:-10px -6px -10px 0}}
 .mo-pxl{gap:12px}
-.mo-dia{flex:none;width:52px;height:44px;border-radius:var(--rs);border:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;background:var(--bg1)}
+/* v0.6.101 · ITEM 1029: o dia sem caixinha; hoje em dourado só pela letra */
+.mo-dia{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .mo-dia small{font-size:12px;color:var(--tx3)}.mo-dia b{font-size:18px;font-weight:600}
-.mo-dia.hj{border-color:var(--a);background:var(--aS)}.mo-dia.hj small{color:var(--aTx);font-weight:600}
+.mo-dia.hj small,.mo-dia.hj b{color:var(--aTx)}.mo-dia.hj small{font-weight:600}
 
 /* ITEM 4 · paleta de comandos */
 .cs-busca kbd{font-size:0}
@@ -3382,7 +3389,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.100';
+const VERSAO = '0.6.101';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -18374,7 +18381,7 @@ TELAS.inicio = function () {
   const atalhos = '<section class="pn"><div class="hd"><h3>Atalhos</h3></div><div class="cpo">' +
     (rec.length ? '<div><p class="ini-sub">Voltar para</p><div class="ini-ats">' + rec.map(k => lk(k)).join('') + '</div></div>' : '') +
     (top.length ? '<div><p class="ini-sub">Mais usadas</p><div class="ini-ats">' + top.map(k => lk(k, o.n[k])).join('') + '</div></div>' : '') +
-    (!rec.length && !top.length ? '<p class="ini-vz">As telas que você abrir aparecem aqui para voltar com um toque.</p>' : '') + '</div></section>';
+    '</div></section>';
   /* plano das áreas */
   const plano = '<section class="pn"><div class="hd"><h3>Áreas do ' + APP_NOME + '</h3><span class="sp"></span><span class="pill">em construção</span></div>' +
     AREAS.filter(a => a.versao).sort((a, b) => a.versao.localeCompare(b.versao)).map(a => '<a class="li ini-li" href="#/' + a.id + '"><span class="ico">' + ic(a.ic) + '</span><span class="tx"><b>' + esc(a.nome) + '</b><small>' + (a.parcial ? esc(a.parcial) : 'chega na ' + a.versao + '; até lá, continua no EFClaudian') + '</small></span>' + ic('seta') + '</a>').join('') + '</section>';
@@ -18389,7 +18396,7 @@ TELAS.inicio = function () {
   let cg = '';
   if (typeof cgAberta === 'function' && alVe()) { const c = cgAberta(); if (c && (c.contadorId === u.id || (alSup() && (c.recontar && Object.keys(c.recontar).some(k => c.recontar[k]) || cgProgresso(c).faltam.length === 0)))) { const pr = cgProgresso(c), pct = pr.total ? Math.round(pr.feitos / pr.total * 100) : 0, minha = c.contadorId === u.id;
     cg = '<a class="pn ini-cg" href="#/almox/contagem"><span class="ico ini-wa">' + ic('lista') + '</span><span class="tx"><b>' + (minha ? (pr.recontar.length ? 'Recontar ' + pr.recontar.length + ' material(is) · ' : 'Contagem para você · ') : 'Contagem para conferir · ') + esc(c.numero) + '</b><small>' + pr.feitos + ' de ' + pr.total + ' contados · ' + pct + '%</small></span><span class="ini-cgb"><i style="width:' + pct + '%"></i></span>' + ic('seta') + '</a>'; } }
-  return h + cg + nums + '<div class="ini-gr"><div class="ini-col">' + tarefas + plano + '</div><div class="ini-col">' + atalhos + '</div></div>';
+  return h + cg + nums + '<div class="ini-gr"><div class="ini-col">' + tarefas + plano + '</div><div class="ini-col">' + (rec.length || top.length ? atalhos : '') + '</div></div>'; /* v0.6.101 · ITEM 1033: sem nenhum atalho ainda, o painel some (no lugar da frase) */
 };
 
 /* ===== tarefas.js ===== */
@@ -18440,9 +18447,10 @@ const TF_GR = [['atr', 'Atrasadas'], ['hoje', 'Hoje'], ['sem7', 'Próximos 7 dia
 function tfLinha(t) {
   const g = tfGrupo(t), quem = S.tfVer === 'passei' ? 'para ' + (t.respNome || nomeDe(t.respId)) : (tfPassou(t) && tfPassou(t) !== S.user.id ? 'de ' + (t.criadoPor === tfPassou(t) && t.criadoPorNome ? t.criadoPorNome : nomeDe(tfPassou(t))) : '');
   const quando = t.prazo ? (g === 'hoje' ? 'hoje' : fmtD(t.prazo)) + (t.hora ? ' às ' + t.hora : '') : 'sem prazo';
-  const pill = g === 'atr' ? ['vencida', 'cr'] : t.status === 'review' ? ['para conferir', 'wa'] : t.status === 'doing' ? ['em andamento', 'wa'] : g === 'hoje' ? ['hoje', 'wa'] : ['no prazo', 'ok'];
+  /* v0.6.101 · ITEM 1031: sem prazo não leva "no prazo" (o grupo Sem prazo já diz) */
+  const pill = g === 'atr' ? ['vencida', 'cr'] : t.status === 'review' ? ['para conferir', 'wa'] : t.status === 'doing' ? ['em andamento', 'wa'] : g === 'hoje' ? ['hoje', 'wa'] : g === 'sem' ? null : ['no prazo', 'ok'];
   return '<button type="button" class="li tf-li" data-act="tf-abre" data-id="' + esc(t.id) + '"><span class="ico' + (g === 'atr' ? ' ini-cr' : g === 'hoje' ? ' ini-wa' : '') + '">' + ic(t.repete ? 'recontar' : g === 'atr' ? 'alerta' : 'relogio') + '</span><span class="tx"><b>' + esc(t.titulo || '(sem título)') + '</b><small>' +
-    esc([quem, quando, tfRepTxt(t)].filter(Boolean).join(' · ')) + '</small></span><span class="pill ' + esc(pill[1]) + '">' + esc(pill[0]) + '</span></button>';
+    esc([quem, quando, tfRepTxt(t)].filter(Boolean).join(' · ')) + '</small></span>' + (pill ? '<span class="pill ' + esc(pill[1]) + '">' + esc(pill[0]) + '</span>' : '') + '</button>';
 }
 function tfPainel() {
   const l = tfLista(), lim = S.tfTodas ? 1e9 : 10; let n = 0, corpo = '';
@@ -18482,7 +18490,8 @@ LC_FORM.tfEd = f => {
   const c = lcMsg() + lcBl('O que fazer', lcIn('titulo', f.titulo, ' maxlength="120" placeholder="ex.: Conferir o cloro dos bebedouros"')) + lcBl('Detalhes', lcTx('descricao', f.descricao, 'opcional')) +
     (tfPodeDar() && ps.length > 1 ? lcBl('Para quem', ddHTML('tf:resp', f.resp, ps.map(u => [u.id, u.nome + (u.id === S.user.id ? ' (eu)' : '')])), isPrincipal(S.user) ? '' : 'você e os seus liderados') : '') +
     '<div class="fm-g cl-fm2">' + lcBl(f.repete ? 'Primeira vez' : 'Prazo', lcData('prazo', f.prazo, true)) + lcBl('Hora', '<input class="fm-i" type="time" data-fm="hora" value="' + esc(f.hora || '') + '">', 'opcional') + '</div>' +
-    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '') +
+    /* v0.6.101 · ITEM 1032 (regra de 05/12): a explicação da rotina fica atrás do ícone de informação ao lado de Repete */
+    '<div class="fm-c"><span class="fm-r">Repete' + (dica ? lcDica('Sobre a rotina') : '') + '</span>' + ddHTML('tf:repete', f.repete, TF_REP) + '</div>' + (dica ? lcDicaTxt(dica) : '') +
     /* v0.6.56 (decisão do Elias de 28/11): a caixinha do EFClaudian, desligada no começo; só aparece quando a tarefa é para outra pessoa */
     (tfPodeDar() && f.resp && f.resp !== S.user.id ? '<label class="fm-ck tf-ck"><input type="checkbox" data-fm="confere"' + (f.confere === '1' ? ' checked' : '') + '> Conferir quando terminar</label>' : '');
   return { ico: 'relogio', sub: 'Meu dia', titulo: f.id ? 'Editar a tarefa' : 'Nova tarefa ou rotina', corpo: c, rodape: lcPe('tf-ed-ok', f.id ? 'Salvar' : 'Criar') };

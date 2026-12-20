@@ -13,3 +13,5 @@
 .ini-li:hover{background:var(--bg2)}
 .ini-li>.ic{color:var(--tx3)}
 @media(max-width:1099px){.ini-gr{grid-template-columns:1fr}}
+/* v0.6.101 · ITEM 1028: o total ao lado do nome do painel sem caixinha (como os totais das tabelas) */
+.ini-gr .pn .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}

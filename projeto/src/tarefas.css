@@ -13,3 +13,5 @@
 /* a caixinha fica na mesma margem dos campos de cima (o navegador põe 4 px à esquerda do quadradinho) */
 .tf-ck input{margin-left:0}
 @media(max-width:899px){.tf-ck{min-height:44px}}
+/* v0.6.101 · ITEM 1030: no celular, o nome da tarefa inteiro (quebra a linha); a situação fica à direita */
+@media(max-width:599px){.pn .tf-li .tx b{white-space:normal;overflow:visible;text-overflow:clip}}

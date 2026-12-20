@@ -23,7 +23,7 @@ TELAS.inicio = function () {
   const atalhos = '<section class="pn"><div class="hd"><h3>Atalhos</h3></div><div class="cpo">' +
     (rec.length ? '<div><p class="ini-sub">Voltar para</p><div class="ini-ats">' + rec.map(k => lk(k)).join('') + '</div></div>' : '') +
     (top.length ? '<div><p class="ini-sub">Mais usadas</p><div class="ini-ats">' + top.map(k => lk(k, o.n[k])).join('') + '</div></div>' : '') +
-    (!rec.length && !top.length ? '<p class="ini-vz">As telas que você abrir aparecem aqui para voltar com um toque.</p>' : '') + '</div></section>';
+    '</div></section>';
   /* plano das áreas */
   const plano = '<section class="pn"><div class="hd"><h3>Áreas do ' + APP_NOME + '</h3><span class="sp"></span><span class="pill">em construção</span></div>' +
     AREAS.filter(a => a.versao).sort((a, b) => a.versao.localeCompare(b.versao)).map(a => '<a class="li ini-li" href="#/' + a.id + '"><span class="ico">' + ic(a.ic) + '</span><span class="tx"><b>' + esc(a.nome) + '</b><small>' + (a.parcial ? esc(a.parcial) : 'chega na ' + a.versao + '; até lá, continua no EFClaudian') + '</small></span>' + ic('seta') + '</a>').join('') + '</section>';
@@ -38,5 +38,5 @@ TELAS.inicio = function () {
   let cg = '';
   if (typeof cgAberta === 'function' && alVe()) { const c = cgAberta(); if (c && (c.contadorId === u.id || (alSup() && (c.recontar && Object.keys(c.recontar).some(k => c.recontar[k]) || cgProgresso(c).faltam.length === 0)))) { const pr = cgProgresso(c), pct = pr.total ? Math.round(pr.feitos / pr.total * 100) : 0, minha = c.contadorId === u.id;
     cg = '<a class="pn ini-cg" href="#/almox/contagem"><span class="ico ini-wa">' + ic('lista') + '</span><span class="tx"><b>' + (minha ? (pr.recontar.length ? 'Recontar ' + pr.recontar.length + ' material(is) · ' : 'Contagem para você · ') : 'Contagem para conferir · ') + esc(c.numero) + '</b><small>' + pr.feitos + ' de ' + pr.total + ' contados · ' + pct + '%</small></span><span class="ini-cgb"><i style="width:' + pct + '%"></i></span>' + ic('seta') + '</a>'; } }
-  return h + cg + nums + '<div class="ini-gr"><div class="ini-col">' + tarefas + plano + '</div><div class="ini-col">' + atalhos + '</div></div>';
+  return h + cg + nums + '<div class="ini-gr"><div class="ini-col">' + tarefas + plano + '</div><div class="ini-col">' + (rec.length || top.length ? atalhos : '') + '</div></div>'; /* v0.6.101 · ITEM 1033: sem nenhum atalho ainda, o painel some (no lugar da frase) */
 };
