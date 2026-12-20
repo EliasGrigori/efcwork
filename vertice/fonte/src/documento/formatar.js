@@ -194,6 +194,8 @@ export const PARAGRAFO = (E, m) => (pPr0) => {
     if (m[k] != null) pPr = ligaP(E, pPr, nome, k, m[k]);
   }
   if (m.nivelTopico != null) pPr = porPPr(pPr, 'w:outlineLvl', Number(m.nivelTopico) >= 9 ? null : `<w:outlineLvl w:val="${Number(m.nivelTopico)}"/>`); /* v0.6.155: Nível do tópico (9 = Corpo de Texto) */
+  if (m.recolhido != null) pPr = porPPr(pPr, 'w15:collapsed', m.recolhido ? '<w15:collapsed xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"/>' : null); /* v0.6.211: Recolhido por padrão (o Word abre o título recolhido) */
+  if (m.ajusteApertado != null) pPr = porPPr(pPr, 'w:textboxTightWrap', m.ajusteApertado ? `<w:textboxTightWrap w:val="${m.ajusteApertado}"/>` : null); /* v0.6.211: Opções de caixa de texto › Ajuste apertado */
   return pPr;
 };
 

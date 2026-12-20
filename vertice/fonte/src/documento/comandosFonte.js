@@ -2,6 +2,7 @@
    (Contorno, Sombra, Relevo, Baixo-relevo), o Sombreamento e a Borda do Caractere, Colar Especial, Mesclar Formatação e o painel da
    Área de Transferência, como no Word. Carrega no primeiro uso. */
 import { idNormal } from './partesDoc.js';
+import { PARAGRAFO } from './formatar.js';
 import { lerFonte, mudancas, FONTE_JANELA, EFEITO, SUBLINHADOS, ENFASES } from './fonteDoc.js';
 import { itensCopiados } from './transferenciaDoc.js';
 import { FONTES_DOC } from './listasDoc.js';
@@ -41,6 +42,20 @@ export function acoesFonte({ ctx, trechos, estado }) {
     aplicar(o);
     if (ctx.refazer) ctx.refazer();
     return aviso('O estilo Normal deste documento agora usa esta fonte.');
+  }
+  /* v0.6.211 (0.8.14b): Parágrafo › Definir como Padrão (o estilo Normal deste documento, como no Word "Somente este documento") */
+  function padraoPar(m) {
+    if (!pode() || !m) return true;
+    const est = ctx.parte('word/styles.xml');
+    if (!est) return aviso('Este documento não tem estilos para mudar.');
+    const id = idNormal(est), re = new RegExp(`(<w:style\\b[^>]*w:styleId="${id}"[^>]*>)([\\s\\S]*?)(</w:style>)`);
+    const achou = re.exec(est); if (!achou) return aviso('O estilo Normal não foi achado neste documento.');
+    const pPr0 = (/<w:pPr>[\s\S]*?<\/w:pPr>|<w:pPr\/>/.exec(achou[2]) || [''])[0];
+    const pPr = PARAGRAFO(ctx.E(), m)(pPr0 === '<w:pPr/>' ? '' : pPr0);
+    const corpo = pPr0 ? achou[2].replace(pPr0, pPr) : achou[2].replace(/(<w:rPr>|<w:rPr\/>|$)/, pPr + '$1');
+    ctx.mudarParte('word/styles.xml', est.replace(re, `$1${corpo}$3`));
+    if (ctx.refazer) ctx.refazer();
+    return aviso('O estilo Normal deste documento agora usa este parágrafo.');
   }
   const efeito = (chave) => { if (!pode()) return true; const e = estado(); trechos(EFEITO(chave, !e[chave])); return true; };
 
@@ -100,6 +115,7 @@ export function acoesFonte({ ctx, trechos, estado }) {
     'formatar.janelaFonte': () => janela(),
     'fonte.aplicar': (a) => aplicar(json(a)),
     'fonte.padrao': (a) => padrao(json(a)),
+    'paragrafo.padrao': (a) => padraoPar(json(a)), /* v0.6.211 */
     'formatar.contorno': () => efeito('contorno'),
     'formatar.sombra': () => efeito('sombra'),
     'formatar.relevo': () => efeito('relevo'),

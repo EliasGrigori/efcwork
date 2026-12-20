@@ -58,6 +58,7 @@ function aplicarP(o, pPr) {
   const sh = filho(pPr, 'shd'); if (sh) o.sombreamento = sh.a.fill && !/^auto$/i.test(sh.a.fill) ? '#' + sh.a.fill : '';
   const bi = filho(pPr, 'bidi'); if (bi) o.rtl = liga(bi); const sg = filho(pPr, 'snapToGrid'); if (sg) o.grade = liga(sg); /* v0.6.169: Ajustar à grade */
   const ol = filho(pPr, 'outlineLvl'); if (ol) o.nivelTopico = Number(ol.a.val);
+  if (filho(pPr, 'collapsed')) o.recolhido = true; const tt = filho(pPr, 'textboxTightWrap'); if (tt) o.ajusteApertado = tt.a.val && tt.a.val !== 'none' ? tt.a.val : ''; /* v0.6.211 (0.8.14b): Recolhido por padrão e Ajuste apertado */
   for (const [k, n] of [['espelhar', 'mirrorIndents'], ['semNumLinha', 'suppressLineNumbers'], ['semHifen', 'suppressAutoHyphens']]) { const x = filho(pPr, n); if (x) o[k] = liga(x); }
   const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : null;
   const tb = filho(pPr, 'tabs');
