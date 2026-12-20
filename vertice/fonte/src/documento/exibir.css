@@ -350,3 +350,14 @@
 .dc-painel-estilos .dc-est-opcoes { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-light, var(--border)); box-shadow: var(--sh-1); }
 .dc-painel-estilos .dc-est-opcoes .btn { align-self: flex-end; }
 .dc-painel-estilos .dc-est-opcoes .rg-campo { display: flex; flex-direction: column; align-items: stretch; gap: 2px; } .dc-painel-estilos .dc-est-opcoes select { width: 100%; }
+
+/* ---- v0.6.213 (0.8.15a): Comentários em Lista (painel preso na borda direita) e Exibir › Alternar Modos ---- */
+.app:not(.cel) .dc-painel-rev.dc-painel-coms { top: 0; bottom: 0; right: 0; max-height: none; height: auto; width: 300px; border-radius: 0; box-shadow: none; border-top: 0; border-bottom: 0; border-right: 0; padding: 10px 12px; }
+.dc-painel-coms > header .dc-coms-n { margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 16%, transparent); font-size: 12px; text-align: center; }
+.dc-painel-coms .dc-coms-barra { display: flex; align-items: center; gap: 4px; }
+.dc-painel-coms .dc-coms-barra .btn svg { width: 15px; height: 15px; }
+.dc-painel-coms .dc-coms-pc { flex: 1; min-height: 0; padding: 2px; }
+.dc-painel-coms .dc-coms-pc .dc-bal { position: relative; flex: none; }
+.dc-painel-coms .dc-coms-vazio { margin: 8px 2px; color: var(--text-muted); font-size: 13px; }
+[data-theme=dark] .dc-area.folha-escura .dc-papel { filter: invert(1) hue-rotate(180deg); }
+[data-theme=dark] .dc-area.folha-escura .dc-papel :is(img, video, canvas, image) { filter: invert(1) hue-rotate(180deg); }

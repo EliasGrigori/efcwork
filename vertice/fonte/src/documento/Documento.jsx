@@ -33,7 +33,7 @@ const JanelaRestringir = lazy(() => import('./janelaRestringir.jsx').then((m) =>
 const lerDev = () => { try { return localStorage.getItem('efcdocs-desenvolvedor') === '1'; } catch { return false; } };
 const JanelaColunas = lazy(() => import('./janelaColunas.jsx').then((m) => ({ default: m.JanelaColunas }))); /* v0.6.138 */
 const PainelSelecao = lazy(() => import('./painelSelecao.jsx').then((m) => ({ default: m.PainelSelecao }))); /* v0.6.135 */
-const PainelComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.PainelComentarios }))); /* v0.6.144: os balões dos comentários */
+const PainelComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.PainelComentarios }))); const ListaComentarios = lazy(() => import('./painelComentarios.jsx').then((m) => ({ default: m.ListaComentarios }))); /* v0.6.144: os balões dos comentários */
 const PainelRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.PainelRevisao }))); /* v0.6.145 */
 const JanelaOpcoesRevisao = lazy(() => import('./painelRevisao.jsx').then((m) => ({ default: m.JanelaOpcoesRevisao })));
 const painelOrto = () => import('./painelOrtografia.jsx'); /* v0.6.146: Editor, Sinônimos, Contar Palavras, Idioma e AutoCorreção */
@@ -78,7 +78,7 @@ const PainelNavegacao = lazy(() => import('./navegacaoDoc.jsx').then((m) => ({ d
 const CHAVE_EXIBIR = 'vertice-exibir-doc';
 const lerExibir = () => { try { const o = JSON.parse(localStorage.getItem(CHAVE_EXIBIR) || '{}'); return { regua: !!o.regua, nav: !!o.nav }; } catch { return { regua: false, nav: false }; } };
 const guardarExibir = (o) => { try { localStorage.setItem(CHAVE_EXIBIR, JSON.stringify({ regua: !!o.regua, nav: !!o.nav })); } catch { /* sem espaço */ } };
-const EXIBIR_IDS = new Set(['exibir.topicos', 'exibir.leitura', 'exibir.impressao', 'exibir.web', 'exibir.rascunho', 'exibir.foco', 'exibir.vertical', 'exibir.ladoALado', 'exibir.variasPaginas', 'exibir.regua', 'exibir.grade', 'exibir.navegacao']);
+const EXIBIR_IDS = new Set(['exibir.topicos', 'exibir.leitura', 'exibir.impressao', 'exibir.web', 'exibir.rascunho', 'exibir.foco', 'exibir.vertical', 'exibir.ladoALado', 'exibir.variasPaginas', 'exibir.regua', 'exibir.grade', 'exibir.navegacao', 'exibir.alternarModos']);
 function acaoExibir(id, o) {
   switch (id) {
     case 'exibir.leitura': return { leitura: true };
@@ -93,11 +93,12 @@ function acaoExibir(id, o) {
     case 'exibir.regua': return { regua: !o.regua };
     case 'exibir.grade': return { grade: !o.grade };
     case 'exibir.navegacao': return { nav: !o.nav };
+    case 'exibir.alternarModos': return { folhaEscura: !o.folhaEscura }; /* v0.6.213: só a tela, no tema escuro */
     default: return {};
   }
 }
 function exibirLigado(id, o) {
-  return { 'exibir.leitura': o.leitura, 'exibir.impressao': o.modo === 'impressao', 'exibir.web': o.modo === 'web', 'exibir.rascunho': o.modo === 'rascunho', 'exibir.topicos': o.modo === 'topicos', 'exibir.foco': o.foco, 'exibir.vertical': o.vista !== 'lado', 'exibir.ladoALado': o.vista === 'lado', 'exibir.variasPaginas': o.vista === 'varias', 'exibir.regua': !!o.regua, 'exibir.grade': o.grade, 'exibir.navegacao': !!o.nav }[id] || false;
+  return { 'exibir.alternarModos': !!o.folhaEscura, 'exibir.leitura': o.leitura, 'exibir.impressao': o.modo === 'impressao', 'exibir.web': o.modo === 'web', 'exibir.rascunho': o.modo === 'rascunho', 'exibir.topicos': o.modo === 'topicos', 'exibir.foco': o.foco, 'exibir.vertical': o.vista !== 'lado', 'exibir.ladoALado': o.vista === 'lado', 'exibir.variasPaginas': o.vista === 'varias', 'exibir.regua': !!o.regua, 'exibir.grade': o.grade, 'exibir.navegacao': !!o.nav }[id] || false;
 }
 /** Foco: some com a faixa, o menu e a barra de status; Esc ou o botão volta */
 function FocoDoc({ aoSair }) {
@@ -216,6 +217,8 @@ export function Documento({ arquivo, cx }) {
   const [painelDir, setPainelDir] = useState(null); /* v0.6.146: o painel da direita (Editor ou Sinônimos): { tipo, dados, k } */
   const painelDirRef = useRef(null); painelDirRef.current = painelDir;
   const painelRevRef = useRef(false); painelRevRef.current = painelRev;
+  const [comLista, setComLista] = useState(false); /* v0.6.213: comentários em Lista (painel da direita) */
+  useEffect(() => { setPainelDir((x) => (comLista ? (x && x.tipo !== 'comentarios' ? x : x || { tipo: 'comentarios', k: Date.now() }) : (x && x.tipo === 'comentarios' ? null : x))); }, [comLista]);
   const [baloes, setBaloes] = useState(false); /* v0.6.144: há comentários à mostra (a folha abre espaço à direita para os balões) */
   const molduraRef = useRef(null);
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
@@ -319,7 +322,7 @@ export function Documento({ arquivo, cx }) {
       });
       e.vao = m.VAO;
       edRef.current = e;
-      if (e.revisao) { const ver = () => setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); ver(); e.revisao.ouvir(ver); }
+      if (e.revisao) { const ver = () => { setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); setComLista(e.revisao.vista() === 'lista' && e.revisao.mostrar()); }; ver(); e.revisao.ouvir(ver); } /* v0.6.213: Lista = painel ao lado */
       setEd(e);
     });
     return () => { vivo = false; if (e) { e.descarregar(); e.destruir(); } edRef.current = null; };
@@ -408,7 +411,7 @@ export function Documento({ arquivo, cx }) {
         /* zoom: 'exibir.zoom|100', 'exibir.zoom|pagina', 'exibir.zoom|largura', 'exibir.zoom|mais', 'exibir.zoom|menos' */
         if (id === 'exibir.desenvolvedor') { try { localStorage.setItem('efcdocs-desenvolvedor', lerDev() ? '0' : '1'); } catch { /* sem guardar */ } if (edRef.current) edRef.current.view.dispatch(edRef.current.view.state.tr); return true; } /* v0.6.140: a aba Desenvolvedor, ligada uma vez (fica neste aparelho) */
         if (/^exibir\.(zoom|umaPagina|larguraPagina|ampliar|reduzir)/.test(id) && exRef.current.vista === 'varias') mudarEx({ vista: null }); /* v0.6.159: o zoom de uma folha sai do Várias Páginas */
-        if (EXIBIR_IDS.has(id)) { mudarEx((o) => acaoExibir(id, o)); return true; } /* v0.6.159 (0.7.8a) */
+        if (EXIBIR_IDS.has(id)) { if (id === 'exibir.alternarModos' && document.body.dataset.theme !== 'dark' && !exRef.current.folhaEscura) { cxRef.current.avisar('Alternar Modos vale com o tema escuro: a folha fica escura e a letra clara (só na tela). Ligue o tema escuro no botão da lua, em cima.', { ic: 'info' }); return true; } mudarEx((o) => acaoExibir(id, o)); return true; } /* v0.6.159 (0.7.8a); v0.6.213: Alternar Modos, como no Word, só no tema escuro */
         if (JANELA_IDS.has(id)) { acaoJanela(id); return true; } /* v0.6.161 (0.7.8c) */
         if (id.startsWith('mala.')) { const [b, ...vv] = id.split('|'); if (edRef.current) edRef.current.descarregar(); import('./malaDoc.js').then((D) => { malaDocRef.current = D; D.acaoMala(b, vv.join('|'), apiMala()); }); return true; } /* v0.6.162 a v0.6.164 (0.7.9) */
         if (id === 'revisao.acessibilidade') { setPainelDir((x) => (x && x.tipo === 'acessibilidade' ? null : { tipo: 'acessibilidade', k: Date.now() })); return true; }
@@ -456,14 +459,14 @@ export function Documento({ arquivo, cx }) {
     const a = area.current;
     if (!a || !ed) return undefined;
     const ajustar = () => {
-      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !cx.cel ? LARG_BALOES : 0) - (painelRev && !cx.cel ? LARG_PAINEL : 0) - (painelDir && !cx.cel ? LARG_PAINEL : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
+      const pag = ed.geometria.pag, cabe = (a.clientWidth - 24 - (baloes && !comLista && !cx.cel ? LARG_BALOES : 0) - (painelRev && !cx.cel ? LARG_PAINEL : 0) - (painelDir && !cx.cel ? LARG_PAINEL : 0)) / (((ed.geometria.papel && ed.geometria.papel.largura) || pag.largura) * PT); /* v0.6.139: a folha mais larga; v0.6.144: com os balões à direita */
       const e = ia ? (typeof zoom === 'number' ? zoom / 100 : 1) /* v0.6.178 (Grok 170.12): na Leitura Avançada a letra fica do tamanho de verdade (a coluna é que cabe na tela) */ : zoom === 'auto' ? Math.min(1, cabe) : zoom === 'largura' ? cabe : zoom === 'pagina' ? Math.min(cabe, (a.clientHeight - 44) / (pag.altura * PT)) : zoom / 100;
       setEscala(Math.min(5, Math.max(0.1, e)));
     };
     ajustar();
     const ro = new ResizeObserver(ajustar); ro.observe(a);
     return () => ro.disconnect();
-  }, [ed, zoom, geo, baloes, cx.cel, painelRev, !!painelDir, !!ia]);
+  }, [ed, zoom, geo, baloes, comLista, cx.cel, painelRev, !!painelDir, !!ia]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
   useEffect(() => { cxRef.current.setStatus((s) => (s && s.documento ? { ...s, documento: { ...s.documento, zoomPct: Math.round(escala * 100), modo: ex.modo, foco: !!ex.foco, leitura: !!ex.leitura, gravando: grav ? grav.nome : null, pausado: !!(grav && grav.pausado) } } : s)); }, [escala, ex.modo, ex.foco, ex.leitura, grav]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = ed && ed.geometria;
@@ -574,15 +577,15 @@ export function Documento({ arquivo, cx }) {
   };
   return (
     <>
-    <div ref={area} className={'sup sup-docx dc-area' + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '') + (jw.divisao && !ex.vista ? ' com-divisao' : '') + (jw.lado ? ' com-lado' : '') + (jw.voz ? ' com-voz' : '')} style={{ ...(jw.divisao && !ex.vista ? { flex: 'none', height: ((1 - jw.divisao) * 100) + '%' } : {}), ...(jw.lado ? { marginRight: (jw.lado.fracao * 100) + '%' } : {}) }} data-documento data-modo-exibir={ex.modo}>
+    <div ref={area} className={'sup sup-docx dc-area' + (ex.folhaEscura ? ' folha-escura' : '') + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '') + (jw.divisao && !ex.vista ? ' com-divisao' : '') + (jw.lado ? ' com-lado' : '') + (jw.voz ? ' com-voz' : '')} style={{ ...(jw.divisao && !ex.vista ? { flex: 'none', height: ((1 - jw.divisao) * 100) + '%' } : {}), ...(jw.lado ? { marginRight: (jw.lado.fracao * 100) + '%' } : {}) }} data-documento data-modo-exibir={ex.modo}>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
-      <div ref={molduraRef} onContextMenu={menuNoClique} className={'dc-moldura' + (baloes && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
+      <div ref={molduraRef} onContextMenu={menuNoClique} className={'dc-moldura' + (baloes && !comLista && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !comLista && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
       <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} numerais={cx.numerais || 'arabe'} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}
       </div>
-      {ed && baloes && !cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} moldura={molduraRef.current} larguraPx={larguraPapel * PT * escala} podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
+      {ed && baloes && !comLista && !cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} moldura={molduraRef.current} larguraPx={larguraPapel * PT * escala} podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
       </div>
       {ed && ex.vista && <Suspense fallback={null}><VistaPaginas ed={ed} modo={ex.vista} versao={geo + ':' + lc + ':' + n} aoAbrir={(k) => { mudarEx({ vista: null }); irPagina(k); }} /></Suspense>}
     </div>
@@ -612,6 +615,7 @@ export function Documento({ arquivo, cx }) {
     {ed && painelSel && <Suspense fallback={null}><PainelSelecao ed={ed} n={geo} aoFechar={() => setPainelSel(false)} /></Suspense>}
     {ed && baloes && cx.cel && <Suspense fallback={null}><PainelComentarios ed={ed} cel podeComentar={!!(ed.podeComentar && ed.podeComentar())} /></Suspense>}
     {ed && painelRev && ed.alteracoes && <Suspense fallback={null}><PainelRevisao ed={ed} n={geo} aoFechar={() => setPainelRev(false)} /></Suspense>}
+    {ed && painelDir && painelDir.tipo === 'comentarios' && !cx.cel && <Suspense fallback={null}><ListaComentarios ed={ed} podeComentar={!!(ed.podeComentar && ed.podeComentar())} aoFechar={() => { setPainelDir(null); ed.revisao.definirMostrar(false); }} /></Suspense>} {/* v0.6.213 */}
     {ed && painelDir && painelDir.tipo === 'estilos' && <Suspense fallback={null}><PainelEstilos ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>} {/* v0.6.156 */}
     {ed && painelDir && painelDir.tipo === 'transferencia' && <Suspense fallback={null}><PainelTransferencia ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>} {/* v0.6.154 */}
     {ed && painelDir && painelDir.tipo === 'editor' && <Suspense fallback={null}><PainelEditor ed={ed} aoFechar={() => setPainelDir(null)} /></Suspense>}

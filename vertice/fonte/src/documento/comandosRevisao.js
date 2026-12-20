@@ -113,6 +113,7 @@ export function acoesRevisao({ ctx }) {
     'revisao.excluirTodos': () => excluir(R().comentarios().map((c) => c.id), 'Excluir todos os comentários'),
     'revisao.comentarioAnterior': () => ir(-1), 'revisao.comentarioProximo': () => ir(1),
     'revisao.mostrarComentarios': () => { R().definirMostrar(!R().mostrar()); return true; },
+    'revisao.comentariosVista': (v) => { R().definirVista(v === 'lista' ? 'lista' : 'contextual'); return true; }, /* v0.6.213: Contextual ou Lista, como no Word */
     /** { id, texto, nome }: publica o texto do comentário novo (vazio = desiste e apaga) */
     'comentario.publicar': (s) => {
       const o = json(s); if (!o || o.id == null) return false;

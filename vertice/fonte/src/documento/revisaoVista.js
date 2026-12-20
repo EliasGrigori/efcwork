@@ -48,7 +48,7 @@ export function ancorasMapeadas(tr, antes) {
 
 export function criarRevisao(ctx) {
   const ouvintes = new Set();
-  const est = { ativo: null, mostrar: null, editando: null, cache: null };
+  const est = { ativo: null, mostrar: null, editando: null, cache: null, vista: (() => { try { return localStorage.getItem('vertice-comentarios-vista') === 'lista' ? 'lista' : 'contextual'; } catch { return 'contextual'; } })() }; /* v0.6.213: Contextual (balões) ou Lista (painel), como no Word; fica neste aparelho */
   const comentarios = () => { const p = ctx.partes(); if (!est.cache || est.cache.p !== p) est.cache = { p, l: lerComentarios(p) }; return est.cache.l; };
   /* a lista para o painel: os comentários de cima na ordem do texto, cada um com as respostas */
   function lista(doc = ctx.view.state.doc) {
@@ -103,6 +103,8 @@ export function criarRevisao(ctx) {
     },
     mostrar: () => mostrar(null),
     definirMostrar(v) { est.mostrar = v; redesenhar(); },
+    vista: () => est.vista,
+    definirVista(v) { est.vista = v === 'lista' ? 'lista' : 'contextual'; try { localStorage.setItem('vertice-comentarios-vista', est.vista); } catch { /* sem guardar */ } est.mostrar = true; redesenhar(); },
     editando: () => est.editando,
     definirEditando(id) { est.editando = id; avisar(); },
     ouvir(f) { ouvintes.add(f); return () => ouvintes.delete(f); },

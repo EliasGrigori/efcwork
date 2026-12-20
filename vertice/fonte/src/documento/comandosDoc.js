@@ -214,7 +214,7 @@ export function criarComandos(ctx) {
     ...noUso(() => Promise.all([import('./comandosSecoes.js'), ctx.carregarMotor ? ctx.carregarMotor() : null]).then(([m]) => ({ ...m.acoesSecoes({ ctx, fazer, st }), porColunas: (o) => m.porColunas(ctx, fazer, st, o) })), ['pagina.quebraColuna', 'pagina.quebraTexto', 'pagina.quebraSecao', 'pagina.colunas', 'pagina.maisColunas', 'porColunas']), /* v0.6.138: Quebras e Colunas */
     ...noUso(() => import('./comandosControles.js').then((m) => m.acoesControles({ ctx, fazer, st })), ['dev.texto', 'dev.formatado', 'dev.caixa', 'dev.lista', 'dev.combinacao', 'dev.data', 'dev.imagem', 'dev.repetida', 'dev.galeria', 'dev.design', 'dev.propriedades', 'controle.preencher', 'controle.props', 'controle.imagem']), /* v0.6.140: aba Desenvolvedor */
     ...noUso(() => import('./comandosProtecao.js').then((m) => m.acoesProtecao({ ctx })), ['dev.restringir', 'arquivo.proteger', 'protecao.aplicar', 'protecao.parar']), /* v0.6.141: Restringir Edição */
-    ...noUso(() => import('./comandosRevisao.js').then((m) => m.acoesRevisao({ ctx })), [...COMENTAR_PODE, 'revisao.comentarioAnterior', 'revisao.comentarioProximo', 'revisao.mostrarComentarios']), /* v0.6.144 (0.7.5a): Revisão › Comentários */
+    ...noUso(() => import('./comandosRevisao.js').then((m) => m.acoesRevisao({ ctx })), [...COMENTAR_PODE, 'revisao.comentarioAnterior', 'revisao.comentarioProximo', 'revisao.mostrarComentarios', 'revisao.comentariosVista']), /* v0.6.144 (0.7.5a): Revisão › Comentários */
     ...noUso(() => import('./comandosAlteracoes.js').then((m) => m.acoesAlteracoes({ ctx })), ALTERACOES), /* v0.6.145 (0.7.5b): Controlar Alterações */
     ...noUso(() => import('./comandosOrtografia.js').then((m) => m.acoesOrtografia({ ctx })), ORTOGRAFIA), /* v0.6.146 (0.7.5c): Revisão de Texto e Idioma */
     ...noUso(() => import('./comandosCampos.js').then((m) => m.acoesCampos({ ctx })), CAMPOS_DOC), /* v0.6.149: Campos do Cwork no Word */
@@ -709,7 +709,7 @@ export function criarComandos(ctx) {
       case 'valor.espacamento': return e.espacamento;
       case 'valor.margensDoc': return pg.margens;
       case 'dev.design': return !!(ctx.view && ctx.view.dom.classList.contains('dc-design'));
-      case 'revisao.mostrarComentarios': return !!(ctx.revisao && ctx.revisao.mostrar()); /* v0.6.144 */
+      case 'revisao.mostrarComentarios': return !!(ctx.revisao && ctx.revisao.mostrar()); /* v0.6.144 */ case 'valor.comentariosVista': return ctx.revisao ? ctx.revisao.vista() : 'contextual'; /* v0.6.213 */
       case 'revisao.controlar': return !!(ctx.alteracoes && ctx.alteracoes.controlando()); /* v0.6.145 */
       case 'valor.exibirRev': return ctx.alteracoes ? ctx.alteracoes.modo() : 'simples';
       case 'revisao.mostrarInsercoes': return !!(ctx.alteracoes && ctx.alteracoes.tipos().insercoes);

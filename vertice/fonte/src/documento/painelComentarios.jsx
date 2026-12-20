@@ -31,11 +31,11 @@ function Escrever({ inicial = '', rotulo, botao, aoPublicar, aoCancelar, foco = 
   );
 }
 
-function Balao({ c, on, ed, editando, pode, pedeNome, estilo, refEl }) {
+function Balao({ c, on, ed, editando, pode, pedeNome, estilo, refEl, rolar = false }) {
   const [editarId, setEditarId] = useState(null);
   const cmd = (id, v) => ed.comando(id + (v != null ? '|' + (typeof v === 'string' ? v : JSON.stringify(v)) : ''));
   const novo = editando === c.id;
-  const escolher = () => { if (!on) ed.revisao.escolher(c.id); };
+  const escolher = () => { if (!on) ed.revisao.escolher(c.id, { rolar }); }; /* v0.6.213: na Lista, a folha anda até o trecho */
   const pessoa = (x) => (
     <header className="dc-bal-quem">
       <span className="dc-bal-av" aria-hidden="true">{x.iniciais || iniciaisDe(x.autor)}</span>
@@ -122,6 +122,35 @@ export function PainelComentarios({ ed, cel, moldura, larguraPx, podeComentar })
         <Balao key={x.c.id} c={x.c} on={x.c.id === String(ativo)} ed={ed} editando={editando} pode={podeComentar} pedeNome={pedeNome}
           estilo={{ top: top[i] + desce }} refEl={(el) => { if (el) els.current.set(x.c.id, el); else els.current.delete(x.c.id); }} />
       ))}
+    </aside>
+  );
+}
+
+/** v0.6.213 (0.8.15a): Revisão › Mostrar Comentários › Lista, como no Word: todos os comentários num painel preso na borda direita,
+    na ordem do texto, com as respostas; clicar leva ao trecho; Novo, Anterior, Próximo e Mostrar resolvidos */
+export function ListaComentarios({ ed, podeComentar, aoFechar }) {
+  const [, setTick] = useState(0);
+  const [resolvidos, setResolvidos] = useState(true);
+  const caixa = useRef(null);
+  useEffect(() => ed.revisao.ouvir(() => setTick((t) => t + 1)), [ed]);
+  const todos = ed.revisao.lista(), lista = todos.filter((c) => resolvidos || !c.resolvido);
+  const ativo = ed.revisao.ativo(), editando = ed.revisao.editando();
+  const pedeNome = !loginDoCwork() && !nomeDoAparelho();
+  useEffect(() => { const el = caixa.current && ativo != null && caixa.current.querySelector(`[data-com-balao="${CSS.escape(String(ativo))}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }, [ativo]);
+  const nada = (e) => e.preventDefault();
+  return (
+    <aside className="dc-painel-rev dc-painel-dir dc-painel-coms" data-painel-comentarios-lista aria-label="Comentários">
+      <header><b>Comentários</b><span className="dc-coms-n" data-coms-total>{todos.length}</span><span style={{ flex: 1 }} /><button type="button" className="dc-painel-x" aria-label="Fechar o painel de comentários" title="Fechar" data-coms-fechar onClick={aoFechar}><Icone n="n:x" /></button></header>
+      <div className="dc-coms-barra">
+        <button type="button" className="btn sm" data-coms-novo disabled={!podeComentar} onMouseDown={nada} onClick={() => ed.comando('editar.comentar')}><Icone n="comentario" /> Novo</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn sm ic" aria-label="Comentário anterior" title="Anterior" data-coms-anterior disabled={!todos.length} onMouseDown={nada} onClick={() => ed.comando('revisao.comentarioAnterior')}><Icone n="setaCima" /></button>
+        <button type="button" className="btn sm ic" aria-label="Próximo comentário" title="Próximo" data-coms-proximo disabled={!todos.length} onMouseDown={nada} onClick={() => ed.comando('revisao.comentarioProximo')}><Icone n="setaBaixo" /></button>
+      </div>
+      <label className="dc-marca"><input type="checkbox" checked={resolvidos} data-coms-resolvidos onChange={(e) => setResolvidos(e.target.checked)} /> Mostrar resolvidos</label>
+      {lista.length
+        ? <div className="dc-coms-lista dc-coms-pc" ref={caixa}>{lista.map((c) => <Balao key={c.id} c={c} on={c.id === String(ativo)} ed={ed} editando={editando} pode={podeComentar} pedeNome={pedeNome} rolar refEl={() => {}} />)}</div>
+        : <p className="dc-coms-vazio" data-coms-vazio>{todos.length ? 'Todos os comentários estão resolvidos.' : 'Ainda não há comentários. Escolha um trecho e clique em Novo.'}</p>}
     </aside>
   );
 }
