@@ -9,7 +9,7 @@ W007;Arquivo;Bastidores;Fechar;Close;file.close;P1;v0.7.0;funciona;v0.6.110: Arq
 W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;funciona;v0.6.110: Arquivo › Informações;;
 W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110: Propriedades no docProps/core.xml;;
 W010;Arquivo;Bastidores;Exportar PDF;Export PDF;file.exportPdf;P1;v0.7.0;funciona;"v0.6.106: Exportar PDF pela janela de imprimir (""Salvar como PDF""), escolha do Elias em 02/12";PDF da Planilha (impressaoPdf);
-W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;falta;;PNG do Quadro;
+W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;funciona;v0.6.209: Exportar como Imagem PNG (F703);PNG do Quadro;
 W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;casca pronta;Opções;;
 W013;Arquivo;Opções;Numerais;Numerals;view.numeral;P3;v0.7.8;funciona (não publicada);v0.6.169: Opções › Numerais (Árabe, Hindi, Contexto, Sistema) (F663);;
 W014;Arquivo;Bastidores;Compartilhar;Share;file.share;fora;fora;falta;;;
@@ -338,8 +338,8 @@ W336;Exibir;Janela;Dividir;Split;view.split;P3;v0.7.8;funciona (não publicada);
 W337;Exibir;Janela;Exibir lado a lado;View Side by Side;view.sideBySide;P3;v0.7.8;funciona (não publicada);v0.6.161: documento do Vértice, versão ou .docx ao lado, só leitura (L-85) (F655);;
 W338;Exibir;Janela;Rolagem sincronizada;Synchronous Scrolling;view.syncScroll;P3;v0.7.8;funciona (não publicada);v0.6.161: rolam juntos; Redefinir Posição da Janela (F655);;
 W339;Exibir;Janela;Alternar janelas;Switch Windows;view.switchWindows;P3;v0.7.8;funciona (não publicada);v0.6.170: Alternar Janelas (L-107) (F664);;
-W340;Exibir;Macros;Macros;Macros;tools.macros;fora;fora;falta;;;
-W341;Exibir;Macros;Gravar macro;Record Macro;tools.recordMacro;fora;fora;falta;;;
+W340;Exibir;Macros;Macros;Macros;tools.macros;fora;fora;funciona;v0.6.208: Exibir Macros e Executar (F702);;
+W341;Exibir;Macros;Gravar macro;Record Macro;tools.recordMacro;fora;fora;funciona;v0.6.208: Gravar Macro (F702);;
 W342;Exibir;SharePoint;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110 (mesma janela do W009);;W009
 W343;Modo de Leitura;Exibir;Largura da coluna;Column Width;view.readColumnWidth;P3;v0.7.8;funciona (não publicada);v0.6.159: Estreita, Padrão, Larga (F653);;
 W344;Modo de Leitura;Exibir;Cor da página;Page Color;view.readPageColor;P3;v0.7.8;funciona (não publicada);v0.6.159: Nenhuma, Sépia, Inverso (F653);;
@@ -371,7 +371,7 @@ W369;Layout da Tabela;Tabela;Exibir linhas de grade;View Gridlines;table.viewGri
 W370;Layout da Tabela;Tabela;Propriedades;Properties;table.properties;P1;v0.7.1;funciona;v0.6.122: Tabela, Linha, Coluna, Célula e Texto Alt (F610);;
 W371;Layout da Tabela;Tabela;Texto alternativo;Alt Text;table.altText;P1;v0.7.1;funciona;v0.6.122: Propriedades › Texto Alt (F610);;
 W372;Layout da Tabela;Tabela;Direção da tabela;Table Direction;table.rtl;P3;v0.7.8;funciona (não publicada);v0.6.169: Propriedades da Tabela › Direção da tabela (F663);;
-W373;Layout da Tabela;Desenhar;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;parcial;v0.6.125: o Lápis divide a célula no meio (deitado: linhas; em pé: colunas); não desenha tabela nova (F615);;W140
+W373;Layout da Tabela;Desenhar;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;funciona;v0.6.207: Desenhar Tabela de verdade (F701); em pé: colunas); não desenha tabela nova (F615);;W140
 W374;Layout da Tabela;Desenhar;Borracha;Eraser;table.eraser;P1;v0.7.1;funciona;v0.6.125: clicar na borda junta as duas células (F616);;
 W375;Layout da Tabela;Linhas e Colunas;Excluir células;Delete Cells;table.deleteCells;P1;v0.7.1;funciona;v0.6.122: deslocar para a esquerda ou para cima, linha ou coluna inteira (F611);;
 W376;Layout da Tabela;Linhas e Colunas;Excluir linhas;Delete Rows;table.deleteRow;P1;v0.7.1;funciona;v0.6.115: Layout da Tabela (F593);;
@@ -518,8 +518,8 @@ W516;Edição (teclado);Campos;Próximo campo;Next Field;fields.next;P2;v0.7.6;f
 W517;Edição (teclado);Campos;Campo anterior;Previous Field;fields.previous;P2;v0.7.6;funciona (não publicada);Campo anterior (v0.6.153);;
 W518;Ferramentas;Revisão de Texto;Opções de AutoCorreção;AutoCorrect Options;tools.autocorrect;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;
 W519;Ferramentas;Revisão de Texto;Idioma de revisão;Set Proofing Language;review.language;P2;v0.7.5;funciona (não publicada);v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;W288
-W520;Ferramentas;Personalizar;Personalizar a faixa;Customize Ribbon;tools.customizeRibbon;fora;fora;falta;;;
-W521;Ferramentas;Personalizar;Personalizar teclado;Customize Keyboard;tools.customizeKeyboard;fora;fora;falta;;;
+W520;Ferramentas;Personalizar;Personalizar a faixa;Customize Ribbon;tools.customizeRibbon;fora;fora;funciona;v0.6.209: Personalizar a Faixa de Opções (F703);;
+W521;Ferramentas;Personalizar;Personalizar teclado;Customize Keyboard;tools.customizeKeyboard;fora;fora;funciona;v0.6.208: Personalizar Teclado (F702);;
 W522;Ferramentas;Proteção;Criptografar com senha;Encrypt with Password;file.encrypt;fora;fora;falta;;;
 W523;Ferramentas;Modelos;Modelos e suplementos;Templates and Add-ins;tools.templates;fora;fora;falta;;;
 W524;Ferramentas;Modos de Exibição;Tela inteira;Full Screen View;view.fullScreenView;P1;v0.7.0;funciona;v0.6.110: Exibir › Tela cheia, conferida no Documento;;
