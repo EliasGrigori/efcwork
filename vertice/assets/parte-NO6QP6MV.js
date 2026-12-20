@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j}from"./parte-VXGSJYQZ.js";import"./parte-S5HU5CQU.js";export{a as CHAVE_FAIXA,g as abaDaPessoa,h as abasNaOrdem,i as aplicarFaixa,e as ehPadrao,d as faixaVazia,c as gravarFaixa,f as itensDoGrupo,b as lerFaixa,j as novoId};
