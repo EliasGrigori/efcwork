@@ -58,7 +58,7 @@ W056;Página Inicial;Fonte;Efeitos de texto e tipografia;Text Effects and Typogr
 W057;Página Inicial;Fonte;Cor de realce;Text Highlight Color;format.highlight;P1;v0.7.0;funciona;v0.6.105: Cor de realce (7 cores do Word);;
 W058;Página Inicial;Fonte;Cor da fonte;Font Color;format.color;P1;v0.7.0;funciona;v0.6.105: Cor da fonte (cores padrão do Word);;
 W059;Página Inicial;Fonte;Sombreamento de caractere;Character Shading;format.shading;P2;v0.7.7;funciona (não publicada);Sombreamento de caractere (v0.6.154);;
-W060;Página Inicial;Fonte;Janela Fonte;Font Dialog;format.fontDialog;P2;v0.7.7;funciona (não publicada);Janela Fonte (v0.6.154);;
+W060;Página Inicial;Fonte;Janela Fonte;Font Dialog;format.fontDialog;P2;v0.7.7;funciona;"Janela Fonte (v0.6.154); v0.6.210: listas, Efeitos de Texto e OpenType como no Word (F704)";;
 W061;Página Inicial;Fonte;Tachado duplo;Double Strikethrough;format.doubleStrikethrough;P2;v0.7.7;funciona (não publicada);Tachado duplo (v0.6.154);;
 W062;Página Inicial;Fonte;Versalete;Small Caps;format.smallCaps;P2;v0.7.7;funciona (não publicada);Versalete (v0.6.154);;
 W063;Página Inicial;Fonte;Sinal de ênfase;Emphasis Mark;format.emphasisMark;P2;v0.7.7;funciona (não publicada);Sinal de ênfase (v0.6.154);;
@@ -97,7 +97,7 @@ W095;Página Inicial;Parágrafo;Remover espaço depois;Remove Space After;para.r
 W096;Página Inicial;Parágrafo;Sombreamento;Shading;para.shading;P2;v0.7.7;funciona (não publicada);Sombreamento (v0.6.155);;
 W097;Página Inicial;Parágrafo;Bordas;Borders;para.borders;P2;v0.7.7;funciona (não publicada);Bordas (v0.6.155);bordas da Planilha;
 W098;Página Inicial;Parágrafo;Linha horizontal;Horizontal Line;insert.horizontalLine;P2;v0.7.7;funciona (não publicada);Linha horizontal (v0.6.155);;
-W099;Página Inicial;Parágrafo;Janela Parágrafo;Paragraph Dialog;para.dialog;P2;v0.7.7;funciona;"Janela Parágrafo (janela Parágrafo desde a v0.6.108; nas abas do Word na v0.6.155)";;
+W099;Página Inicial;Parágrafo;Janela Parágrafo;Paragraph Dialog;para.dialog;P2;v0.7.7;funciona;"Janela Parágrafo (janela Parágrafo desde a v0.6.108; nas abas do Word na v0.6.155); v0.6.211: Visualização, Recolhido, Ajuste apertado, Definir como Padrão (F705)";;
 W100;Página Inicial;Parágrafo;Tabulações;Tabs;para.tabs;P2;v0.7.7;funciona (não publicada);Tabulações (v0.6.155);;
 W101;Página Inicial;Parágrafo;Manter com o próximo;Keep with Next;para.keepNext;P2;v0.7.7;funciona;"Manter com o próximo (janela Parágrafo desde a v0.6.108; nas abas do Word na v0.6.155)";;
 W102;Página Inicial;Parágrafo;Manter linhas juntas;Keep Lines Together;para.keepLines;P2;v0.7.7;funciona;"Manter linhas juntas (janela Parágrafo desde a v0.6.108; nas abas do Word na v0.6.155)";;
@@ -323,7 +323,7 @@ W321;Exibir;Movimento da Página;Vertical;Vertical;view.vertical;P3;v0.7.8;funci
 W322;Exibir;Movimento da Página;Lado a lado;Side to Side;view.sideToSide;P3;v0.7.8;funciona (não publicada);v0.6.159: de duas em duas com setas; dois cliques para editar (L-78) (F653);;
 W323;Exibir;Mostrar;Régua;Ruler;view.ruler;P3;v0.7.8;funciona (não publicada);v0.6.159: recuos, tabulações e margens arrastando (L-81) (F653);;
 W324;Exibir;Mostrar;Linhas de grade;Gridlines;view.gridlines;P3;v0.7.8;funciona (não publicada);v0.6.159 (F653);;
-W325;Exibir;Mostrar;Painel de navegação;Navigation Pane;view.navigationPane;P3;v0.7.8;funciona (não publicada);v0.6.159: Títulos com arrastar, Páginas, Resultados (F653);;
+W325;Exibir;Mostrar;Painel de navegação;Navigation Pane;view.navigationPane;P3;v0.7.8;funciona;"v0.6.159: Títulos com arrastar, Páginas, Resultados (F653); v0.6.212: preso na borda com X simples (F706)";;
 W326;Exibir;Zoom;Zoom;Zoom;view.zoom;P1;v0.7.0;funciona;v0.6.105: Zoom (50% a 200%);zoom do Quadro;
 W327;Exibir;Zoom;100%;100%;view.zoom100;P1;v0.7.0;funciona;v0.6.105: 100%;;
 W328;Exibir;Zoom;Uma página;One Page;view.onePage;P1;v0.7.0;funciona;v0.6.105: Uma página;;
