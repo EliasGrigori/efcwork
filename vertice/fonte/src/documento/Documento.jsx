@@ -128,7 +128,7 @@ const JanelaMala = lazy(() => import('./janelasMala.jsx').then((m) => ({ default
 const JANELA_IDS = new Set(['revisao.lerVoz', 'exibir.dividir', 'exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']);
 const JanelaLocalizarAvancado = lazy(() => import('./janelaLocalizar.jsx').then((m) => ({ default: m.JanelaLocalizarAvancado }))); /* v0.6.160 (0.7.8b) */
 const janelasMod = () => import('./janelasModelos.jsx'); /* v0.6.157 (0.7.7d): Modelos, Números de Linha, Hifenização e Estilo de Tabela */
-const JanelaModelos = lazy(() => janelasMod().then((m) => ({ default: m.JanelaModelos })));
+const JanelaModelos = lazy(() => janelasMod().then((m) => ({ default: m.JanelaModelos }))); const JanelaNovoDoc = lazy(() => janelasMod().then((m) => ({ default: m.JanelaNovoDoc }))); const JanelaOpcoesDoc = lazy(() => import('./janelaOpcoesDoc.jsx').then((m) => ({ default: m.JanelaOpcoesDoc }))); /* v0.6.214 */
 const JanelaSalvarModelo = lazy(() => janelasMod().then((m) => ({ default: m.JanelaSalvarModelo })));
 const JanelaNumerosLinha = lazy(() => janelasMod().then((m) => ({ default: m.JanelaNumerosLinha })));
 const JanelaHifenizacao = lazy(() => janelasMod().then((m) => ({ default: m.JanelaHifenizacao })));
@@ -155,7 +155,7 @@ const JanelaSimbolo = lazy(() => janelasIns().then((m) => ({ default: m.JanelaSi
 const JanelaDataHora = lazy(() => janelasIns().then((m) => ({ default: m.JanelaDataHora })));
 const JanelaAssinatura = lazy(() => janelasIns().then((m) => ({ default: m.JanelaAssinatura })));
 import { lerPropriedades, comPropriedades } from './docx/propriedades.js';
-import { guardarNomeDoAparelho } from '../nucleo/quem.js';
+import { guardarNomeDoAparelho, nomeDoAparelho, loginDoCwork } from '../nucleo/quem.js';
 import { novaVersao, comVersao, precisaAuto, conteudoDaVersao, quandoVersao } from './versoesDoc.js'; /* v0.6.147 */
 import { definirModoRev } from './revisaoModo.js';
 import { molduraDaFolha } from './estilos.js'; /* v0.6.156: Bordas da Página */
@@ -374,6 +374,8 @@ export function Documento({ arquivo, cx }) {
         /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
         if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }
         if (id === 'arquivo.novoModelo' || id === 'arquivo.modelosPessoais') { import('./modelosDoc.js').then((M) => setJanela({ tipo: 'modelos', dados: { prontos: M.MODELOS_PRONTOS.map(({ k, nome, dica }) => ({ k, nome, dica })), pessoais: M.modelosPessoais().map(({ id: i, nome, quando }) => ({ id: i, nome, quando })), aba: id === 'arquivo.modelosPessoais' ? 'pessoais' : 'todos' }, k: Date.now() })); return true; } /* v0.6.157 (0.7.7d): Modelos */
+        if (id === 'arquivo.novoPagina') { import('./modelosDoc.js').then((M) => setJanela({ tipo: 'novo', dados: { prontos: M.MODELOS_PRONTOS.map(({ k, nome, dica }) => ({ k, nome, dica })), pessoais: M.modelosPessoais().map(({ id: i, nome, quando }) => ({ id: i, nome, quando })) }, k: Date.now() })); return true; } /* v0.6.214 (0.8.15b): Arquivo › Novo, como no Word */
+        if (id === 'ferramentas.opcoesDoc' || id.startsWith('ferramentas.opcoesDoc|')) { import('./ortografiaVista.js').then((O) => { const l = (x) => !!(cxRef.current.ligado && cxRef.current.ligado(x)); const q = loginDoCwork() && cxRef.current.eu ? cxRef.current.eu() : null; setJanela({ tipo: 'opcoesDoc', dados: { cat: id.split('|')[1], nome: nomeDoAparelho() || '', login: q && q.nome ? q.nome : '', lig: { regua: !!exRef.current.regua, grade: !!exRef.current.grade, marcas: l('exibir.marcas'), areaEscura: l('exibir.areaEscura'), ortografia: O.ortografiaLigada() } }, k: Date.now() }); }); return true; } /* v0.6.214: Arquivo › Opções */
         if (id === 'arquivo.salvarModelo') { setJanela({ tipo: 'salvarModelo', dados: { nome: arquivo.ficha.nome || 'Modelo' }, k: Date.now() }); return true; }
         if (id === 'arquivo.informacoes') {
           const e = edRef.current;
@@ -645,6 +647,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'formula' && <Suspense fallback={null}><JanelaFormula key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('formula.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'entrada' && <Suspense fallback={null}><JanelaEntrada key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('entrada.marcar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'localizarAvancado' && <Suspense fallback={null}><JanelaLocalizarAvancado key={janela.k} ed={ed} dados={janela.dados} area={area.current} pagina={pagAtual} aoFechar={fecharJanela} /></Suspense>}
+    {ed && janela && janela.tipo === 'novo' && <Suspense fallback={null}><JanelaNovoDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoCriar={(o) => { setJanela(null); criarDoModelo(o); }} /></Suspense>} {/* v0.6.214 */}
+    {ed && janela && janela.tipo === 'opcoesDoc' && <Suspense fallback={null}><JanelaOpcoesDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoAbrir={(c) => { setJanela(null); cxRef.current.executar(c); }} aoOk={(m) => { setJanela(null); if (m.nome) guardarNomeDoAparelho(m.nome); for (const c of m.alternar) cxRef.current.executar(c); }} /></Suspense>} {/* v0.6.214 */}
     {ed && janela && janela.tipo === 'modelos' && <Suspense fallback={null}><JanelaModelos key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoCriar={(o) => { setJanela(null); criarDoModelo(o); }} /></Suspense>}
     {ed && janela && janela.tipo === 'salvarModelo' && <Suspense fallback={null}><JanelaSalvarModelo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(nome) => { setJanela(null); import('./modelosDoc.js').then((M) => { const erro = M.guardarModelo(nome, { partes: ed.partes(), corpo: ed.corpo() }); cx.avisar(erro || `Modelo "${nome}" guardado neste aparelho. Use Arquivo › Novo a partir de Modelo.`, { ic: erro ? 'aviso' : 'check' }); }); }} /></Suspense>}
     {ed && janela && janela.tipo === 'numerosLinha' && <Suspense fallback={null}><JanelaNumerosLinha key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('pagina.aplicarNumerosLinha|' + JSON.stringify(v)); }} /></Suspense>}

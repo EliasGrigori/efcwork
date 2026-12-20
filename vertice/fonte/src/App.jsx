@@ -554,7 +554,7 @@ export function App() {
       case 'app.buscar': setPaleta(true); return;
       case 'app.opcoes': setOpcoes(true); return;
       case 'exibir.tema': setOpcoes('tema'); return;
-      case 'arquivo.novo': criarNovo(mod || 'planilha'); return;
+      case 'arquivo.novo': if (mod === 'docx' && atual && editorRef.current && editorRef.current.trata && editorRef.current.trata('arquivo.novoPagina')) return; criarNovo(mod || 'planilha'); return; /* v0.6.214: no Documento, a página Novo do Word */
       case 'arquivo.novaPlanilha': case 'arquivo.novoDocumento': case 'arquivo.novoQuadro': criarNovo(NOVO_POR_CMD[id]); return;
       case 'arquivo.abrir': setAbrirExcel(true); return;
       /* v0.6.23: Ctrl+B do Excel em português; o Vértice já salva sozinho, aqui grava na hora e confirma */

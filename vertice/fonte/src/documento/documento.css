@@ -859,3 +859,29 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .dc-jan-par .dc-marca { min-height: 28px; }
 .dc-jan-par .dc-pp { min-height: 0; padding: 8px 12px; gap: 2px; }
 .dc-jan-par .dc-pp-l { height: 3px; }
+
+/* v0.6.214 (0.8.15b): Arquivo › Novo (como a página Novo do Word) e Arquivo › Opções (categorias à esquerda) */
+.rg-jan.dc-jan-novo { width: min(760px, calc(100vw - 24px)); }
+.dc-jan-novo .janela-c { display: flex; flex-direction: column; gap: 10px; }
+.dc-novo-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.dc-novo-topo { grid-template-columns: 180px; }
+.dc-novo-it button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; border: 1px solid var(--border-light, var(--border)); border-radius: var(--r-card, 10px); background: var(--surface); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.dc-novo-it button:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); }
+.dc-novo-it.on button { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
+.dc-novo-it b { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.dc-novo-it small { font-size: 11.5px; color: var(--text-muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dc-novo-folha { width: 78px; height: 100px; display: flex; flex-direction: column; gap: 6px; padding: 14px 10px; box-sizing: border-box; background: #fff; border: 1px solid #d6d6d6; box-shadow: var(--sh-1); }
+.dc-novo-folha i { display: block; height: 3px; border-radius: 2px; background: #c9c9c9; } .dc-novo-folha i:first-child { width: 60%; background: #9aa6b2; } .dc-novo-folha i:last-child { width: 75%; }
+.dc-novo-folha.grande { width: 104px; height: 134px; } .dc-novo-folha.grande i { display: none; }
+.dc-novo-busca { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border-light, var(--border)); border-radius: var(--r-ctl, 8px); background: var(--surface); }
+.dc-novo-busca svg { width: 16px; height: 16px; color: var(--text-muted); } .dc-novo-busca input { flex: 1; border: 0; background: transparent; outline: none; font: inherit; color: var(--text); padding: 6px 0; }
+.rg-jan.dc-jan-opcoes { width: min(780px, calc(100vw - 24px)); }
+.dc-op { display: grid; grid-template-columns: 210px 1fr; gap: 14px; min-height: 380px; }
+.dc-op-cats { display: flex; flex-direction: column; gap: 2px; padding-right: 10px; border-right: 1px solid var(--border-light, var(--border)); }
+.dc-op-cats button { text-align: left; padding: 8px 10px; border: 0; border-radius: var(--r-chip, 6px); background: none; color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.dc-op-cats button:hover { background: rgba(128,128,128,.1); } .dc-op-cats button.on { background: color-mix(in srgb, var(--primary) 16%, transparent); font-weight: 600; }
+.dc-op-corpo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dc-op-corpo .dc-marca { display: block; padding: 3px 0; } .dc-op-dica { color: var(--text-muted); }
+.dc-op-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.dc-op-corpo .rg-cartao > .btn { align-self: flex-start; }
+.app.cel .dc-op { grid-template-columns: 1fr; } .app.cel .dc-op-cats { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border-light, var(--border)); padding: 0 0 8px; } .app.cel .dc-op-cats button, .app.cel .dc-novo-it button { min-height: 44px; }

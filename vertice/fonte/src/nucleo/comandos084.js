@@ -57,6 +57,8 @@ export const COMANDOS_084 = [
   /* v0.6.213 (0.8.15a): Mostrar Comentários Contextual ou Lista e Exibir › Alternar Modos, como no Word */
   C('revisao.comentariosVista', 'Comentários: Contextual ou Lista', 'n:mostrarCom', { chega: 'v0.6.213', mods: ['docx'], sin: ['lista de comentários', 'painel de comentários', 'comentários ao lado', 'balões'] }),
   C('exibir.alternarModos', 'Alternar Modos', 'n:alternarModos', { chega: 'v0.6.213', mods: ['docx'], sin: ['folha escura', 'página escura', 'modo escuro', 'fundo preto', 'folha branca'] }),
+  /* v0.6.214 (0.8.15b): Arquivo › Opções do Documento, como no Word */
+  C('ferramentas.opcoesDoc', 'Opções', 'n:opcoesDoc', { chega: 'v0.6.214', mods: ['docx'], sin: ['opções do word', 'configurações do documento', 'nome de usuário', 'iniciais', 'preferências'] }),
   /* v0.6.209 (0.8.13c): Personalizar a Faixa de Opções e Exportar como Imagem, no Documento */
   C('ferramentas.personalizarFaixa', 'Personalizar a Faixa de Opções…', 'n:personalizarFaixa', { chega: 'v0.6.209', mods: ['docx'], sin: ['personalizar faixa', 'minha aba', 'nova guia', 'esconder aba', 'esconder grupo', 'faixa de opções'] }),
   C('arquivo.exportarImagemDoc', 'Exportar como Imagem', 'n:imagemArq', { chega: 'v0.6.209', mods: ['docx'], sin: ['png', 'imagem da página', 'foto da página', 'print da página'] }),

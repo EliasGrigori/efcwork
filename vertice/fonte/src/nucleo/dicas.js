@@ -106,6 +106,7 @@ export const DESCRICAO = {
   'exibir.vertical': 'As folhas uma embaixo da outra, rolando para baixo (o jeito normal).',
   'exibir.navegacao': 'Títulos (clique para ir, arraste para mudar a ordem), páginas pequenas e a pesquisa com os resultados.',
   'exibir.alternarModos': 'No tema escuro, deixa a folha escura com a letra clara (ou volta a folha branca). Muda só na tela, nunca no arquivo.', /* v0.6.213 */
+  'ferramentas.opcoesDoc': 'A janela Opções do Word: seu nome e iniciais, o que aparece na tela, a ortografia, salvar, idioma, acessibilidade e a faixa.', /* v0.6.214 */
   'imagemDoc.artistico': 'Deixa a imagem parecendo desenho ou pintura: lápis, giz, aquarela, desfoque, mosaico e outros 17, como no Word.',
   'formaDoc.sombra': 'Sombra por fora ou por dentro da forma, nas direções do Word.',
   'arquivo.novoModelo': 'Cria um documento novo a partir de um modelo: em branco, POP, relatório, ata ou um modelo seu.',

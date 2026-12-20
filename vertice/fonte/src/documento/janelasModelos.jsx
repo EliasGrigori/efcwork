@@ -134,3 +134,31 @@ export function JanelaEstiloTabela({ dados, aoOk, aoFechar }) {
     </Janela>
   );
 }
+
+/** v0.6.214 (0.8.15b): Arquivo › Novo, como a página Novo do Word: Documento em branco em destaque, a busca e os modelos
+    (Em Destaque são os prontos do Vértice; Pessoal são os guardados neste aparelho). Clique escolhe; Criar ou dois cliques abre. */
+export function JanelaNovoDoc({ dados, aoCriar, aoFechar }) {
+  const [q, setQ] = useState(''), [aba, setAba] = useState('destaque'), [esc, setEsc] = useState({ tipo: 'branco' });
+  const pessoais = dados.pessoais || [], prontos = dados.prontos || [];
+  const tem = (t) => !q.trim() || String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  const igual = (o) => esc.tipo === o.tipo && (o.tipo === 'branco' || (o.tipo === 'pronto' && esc.k === o.k) || (o.tipo === 'pessoal' && String(esc.id) === String(o.id)));
+  const folha = (grande) => <span className={'dc-novo-folha' + (grande ? ' grande' : '')} aria-hidden="true"><i /><i /><i /><i /></span>;
+  const cartao = (o, nome, dica, grande) => (
+    <li key={o.tipo + (o.k || o.id || '')} className={'dc-novo-it' + (igual(o) ? ' on' : '') + (grande ? ' grande' : '')}>
+      <button type="button" aria-pressed={igual(o)} data-novo-modelo={o.k || o.id || 'branco'} title={dica} onClick={() => setEsc(o)} onDoubleClick={() => aoCriar(o)}>{folha(grande)}<b>{nome}</b>{dica && <small>{dica}</small>}</button>
+    </li>
+  );
+  const lista = aba === 'pessoal' ? pessoais.filter((m) => tem(m.nome)).map((m) => cartao({ tipo: 'pessoal', id: m.id }, m.nome, 'Guardado em ' + quando(m.quando)))
+    : prontos.filter((p) => tem(p.nome + ' ' + p.dica)).map((p) => cartao({ tipo: 'pronto', k: p.k }, p.nome, p.dica));
+  return (
+    <Janela titulo="Novo" icone="n:paginaBranco" subtitulo="Um documento em branco ou a partir de um modelo" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-novo" rodape={okCancela(() => aoCriar(esc), 'Criar', aoFechar)}>
+      <div className="janela-c" data-janela-novo>
+        <ul className="dc-novo-lista dc-novo-topo">{cartao({ tipo: 'branco' }, 'Documento em branco', 'Com o seu padrão de fonte e espaçamento', true)}</ul>
+        <label className="dc-novo-busca"><Icone n="busca" /><input type="search" value={q} placeholder="Pesquisar modelos" aria-label="Pesquisar modelos" data-novo-busca onChange={(e) => setQ(e.target.value)} {...parar} /></label>
+        <Seg valor={aba} setValor={setAba} dado="abaNovo" rotulo="Que modelos mostrar" opcoes={[['destaque', 'Em Destaque'], ['pessoal', `Pessoal (${pessoais.length})`]]} />
+        {lista.length ? <ul className="dc-novo-lista">{lista}</ul>
+          : <p className="dc-vazio" data-novo-vazio>{q.trim() ? 'Nenhum modelo com esse nome.' : 'Nenhum modelo pessoal ainda. Abra um documento e use Arquivo › Salvar como Modelo (fica só neste aparelho).'}</p>}
+      </div>
+    </Janela>
+  );
+}

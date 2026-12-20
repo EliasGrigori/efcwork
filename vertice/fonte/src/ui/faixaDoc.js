@@ -7,7 +7,7 @@ export const ABA_ARQUIVO_DOC = {
     { nome: 'Informações', itens: [['g', 'arquivo.informacoes', 'Informações'], ['g', 'arquivo.proteger'], ['col', ['arquivo.historicoVersoes', ['menu', 'gerenciarDoc']]]] }, /* v0.6.170: Gerenciar Documento › Recuperar Documentos Não Salvos (pequeno em coluna com o Histórico de Versões, para o Cwork continuar na aba em 1366 px); v0.6.141: Proteger Documento; v0.6.147: Histórico de Versões (no lugar da linha do tempo) */
     { nome: 'Registro', itens: [['g', 'arquivo.lancar'], ['col', ['arquivo.novaRevisao', 'arquivo.cancelar']], ['g', 'arquivo.lixeira']] }, /* v0.6.184: como na Planilha e no Quadro */
     { nome: 'Cwork', itens: [['g', 'arquivo.interno'], ['g', 'arquivo.camposCwork'], ['g', 'arquivo.compartilharCwork']] },
-    { nome: 'Opções', itens: [['col', ['ferramentas.personalizarFaixa', 'ferramentas.personalizarTeclado']]] }, /* v0.6.208: como Arquivo › Opções do Word; v0.6.209: Personalizar a Faixa */ /* v0.6.149: Campos do Cwork também no Word */
+    { nome: 'Opções', itens: [['col', ['ferramentas.opcoesDoc', 'ferramentas.personalizarFaixa', 'ferramentas.personalizarTeclado']]] }, /* v0.6.214: Opções (a janela do Word) */ /* v0.6.208: como Arquivo › Opções do Word; v0.6.209: Personalizar a Faixa */ /* v0.6.149: Campos do Cwork também no Word */
   ],
 };
 
