@@ -149,6 +149,9 @@ export const MENUS_FAIXA = {
   /* v0.6.113 (0.7.1a): Inserir › Tabela, como no Word: a grade em cima e Inserir Tabela… embaixo */
   tabelaDoc: { nome: 'Tabela', ic: 'tabela', dica: 'Tabela|Escolha na grade quantas colunas e linhas; ou Inserir Tabela… para dizer o número.',
     topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }, { id: 'tabelaDoc.desenhar', nome: 'Desenhar Tabela', ic: 'n:lapisTabela' } /* v0.6.207: como no Word */, { id: 'inserir.textoEmTabela', nome: 'Converter Texto em Tabela…', ic: 'n:textoEmTabela' }, { id: 'inserir.tabelaRapida', nome: 'Tabelas Rápidas…', ic: 'n:tabelaRapida' }] }, /* v0.6.120; v0.6.124: Tabelas Rápidas */
+  /* v0.6.209 (0.8.13c): Arquivo › Exportar como Imagem (PNG): a página do cursor ou todas (um .zip) */
+  exportarImagemDoc: { nome: 'Exportar como Imagem', ic: 'n:imagemArq', dica: 'Exportar como Imagem|Salva a página como imagem PNG, sem cursor e sem balões.',
+    itens: [{ id: 'arquivo.exportarImagemDoc|atual', nome: 'Esta Página (PNG)', ic: 'n:imagemArq' }, { id: 'arquivo.exportarImagemDoc|todas', nome: 'Todas as Páginas (.zip com PNG)', ic: 'n:imagemArq' }] },
   /* v0.6.208 (0.8.13b): Exibir › Macros, como no Word; gravando, Gravar Macro vira Parar Gravação e aparece Pausar/Continuar */
   macrosDoc: { nome: 'Macros', ic: 'n:macros', dica: 'Macros|Grave o que você faz e repita com um clique ou um atalho.',
     itens: () => (estadoGravacao.gravando ? ['exibir.macros', { id: 'exibir.gravarMacro', nome: 'Parar Gravação', ic: 'n:macroParar' }, { id: 'exibir.pausarMacro', nome: estadoGravacao.pausado ? 'Continuar Gravação' : 'Pausar Gravação', ic: 'n:macroPausar' }] : ['exibir.macros', 'exibir.gravarMacro']) },

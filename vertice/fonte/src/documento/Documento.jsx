@@ -49,6 +49,7 @@ const janelasMac = () => import('./janelasMacros.jsx'); /* v0.6.208 */
 const JanelaGravarMacro = lazy(() => janelasMac().then((m) => ({ default: m.JanelaGravarMacro })));
 const JanelaMacros = lazy(() => janelasMac().then((m) => ({ default: m.JanelaMacros })));
 const JanelaTeclado = lazy(() => janelasMac().then((m) => ({ default: m.JanelaTeclado })));
+const JanelaFaixa = lazy(() => import('./janelaFaixa.jsx').then((m) => ({ default: m.JanelaFaixa }))); /* v0.6.209 */
 const JanelaSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaSumario })));
 const JanelaAtualizarSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaAtualizarSumario })));
 const JanelaLegenda = lazy(() => janelasRef().then((m) => ({ default: m.JanelaLegenda }))); /* v0.6.150 (0.7.6b) */
@@ -223,7 +224,7 @@ export function Documento({ arquivo, cx }) {
   const [ex, setEx] = useState(() => ({ modo: 'impressao', vista: null, leitura: false, foco: false, grade: false, ...lerExibir() }));
   const exRef = useRef(ex); exRef.current = ex;
   const mudarEx = (m) => setEx((o) => { const n = { ...o, ...(typeof m === 'function' ? m(o) : m) }; guardarExibir(n); return n; });
-  const [pagAtual, setPagAtual] = useState(1), [tique, setTique] = useState(0);
+  const [pagAtual, setPagAtual] = useState(1), [tique, setTique] = useState(0); const pagRef = useRef(1); pagRef.current = pagAtual; /* v0.6.209: Exportar como Imagem da página do cursor */
   /* v0.6.161 (0.7.8c): Ler em Voz Alta, Dividir (fração da parte de baixo) e Lado a Lado ({ outro, fracao, sinc }) */
   const [jw, setJw] = useState({ voz: false, divisao: 0, lado: null });
   const jwRef = useRef(jw); jwRef.current = jw;
@@ -357,8 +358,10 @@ export function Documento({ arquivo, cx }) {
     };
     cx.registrarEditor({
       trata: (id) => {
-        if (acaoMacro(id, macroApi.current)) return true; /* v0.6.208: grava o comando (se estiver gravando) e trata os de Macros */
+        if (acaoMacro(id, macroApi.current)) return true;
+        if (id === 'ferramentas.personalizarFaixa') { import('../ui/faixaPessoal.js').then((F) => setJanela({ tipo: 'faixa', dados: { cfg: F.lerFaixa() }, k: Date.now() })); return true; } /* v0.6.209 (0.8.13c) */ /* v0.6.208: grava o comando (se estiver gravando) e trata os de Macros */
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        if (id.startsWith('arquivo.exportarImagemDoc')) { const e = edRef.current; if (!e) return true; e.descarregar(); const todas = id.endsWith('|todas'); cxRef.current.avisar(todas ? 'Preparando as imagens das páginas…' : 'Preparando a imagem da página…', { ic: 'info' }); import('./exportarImagemDoc.js').then((M) => M.exportarImagens(e, { todas, pagina: pagRef.current, nome: arquivo.ficha.nome })).then((n) => cxRef.current.avisar(n > 1 ? `${n} páginas salvas como PNG (num .zip).` : 'Página salva como imagem PNG.', { ic: 'check' })).catch(() => cxRef.current.avisar('Não deu para montar a imagem da página.', { ic: 'aviso' })); return true; } /* v0.6.209 (0.8.13c) */
         if (IA_IDS.has(id.split('|')[0])) { setIa((o) => { const n = acaoLeitura(id, o, lerEscolhas()); if (n) guardarEscolhas(n); return n; }); return true; } /* v0.6.170 (0.8.1b) */
         if (id === 'arquivo.recuperarNaoSalvos') { setJanela({ tipo: 'recuperar', k: Date.now() }); return true; }
         if (id === 'exibir.novaJanela') { if (edRef.current) edRef.current.descarregar(); if (!novaJanela()) cxRef.current.avisar('O navegador não deixou abrir a janela nova. Libere as janelas do Vértice (pop-ups) e tente de novo.', { ic: 'aviso' }); return true; }
@@ -622,6 +625,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'opcoesRevisao' && <Suspense fallback={null}><JanelaOpcoesRevisao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('revisao.aplicarOpcoes|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'gravarMacro' && <Suspense fallback={null}><JanelaGravarMacro key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); comecarGravacao(v, macroApi.current); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'macros' && <Suspense fallback={null}><JanelaMacros key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoExecutar={(n) => { setJanela(null); ed.view.focus(); rodarMacroDoc(n, macroApi.current); }} aoRenomear={renomearMacro} aoExcluir={excluirMacro} aoGravar={() => { setJanela(null); cxRef.current.executar('exibir.gravarMacro'); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'faixa' && <Suspense fallback={null}><JanelaFaixa key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoTeclado={() => { setJanela(null); cxRef.current.executar('ferramentas.personalizarTeclado'); }} aoOk={(c) => { import('../ui/faixaPessoal.js').then((F) => { F.gravarFaixa(c); setJanela(null); cxRef.current.setStatus((s) => ({ ...(s || {}), faixaV: Date.now() })); cxRef.current.avisar('A faixa do Documento ficou do seu jeito neste aparelho. Para voltar: Arquivo › Personalizar a Faixa › Redefinir.', { ic: 'check' }); ed.view.focus(); }); }} /></Suspense>}
     {ed && janela && janela.tipo === 'teclado' && <Suspense fallback={null}><JanelaTeclado key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'opcoesNotas' && <Suspense fallback={null}><JanelaOpcoesNotas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarOpcoesNotas|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'sumario' && <Suspense fallback={null}><JanelaSumario key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarSumario|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}

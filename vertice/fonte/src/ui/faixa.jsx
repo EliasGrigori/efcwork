@@ -12,7 +12,7 @@ import { Icone, usarEsc } from './comum.jsx';
 import { Letras } from './letras.jsx';
 import { dicaDoComando } from '../nucleo/dicas.js';
 import { MENUS_FAIXA, CAIXAS_FAIXA } from './faixaMenus.js';
-import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */ import { GaleriaFaixa } from './galeriaFaixa.jsx'; /* v0.6.202 */
+import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */ import { GaleriaFaixa } from './galeriaFaixa.jsx'; /* v0.6.202 */ import { aplicarFaixa } from './faixaPessoal.js'; /* v0.6.209 */
 
 /* item: ['g', id, rótulo?] botão grande · ['col', [ids]] coluna de pequenos · ['lin', [ids]] linha de ícones ·
    ['pilha', [filas]] duas linhas (v0.6.21) · dentro de col e de pilha: ['menu', chave] botão com lista; na pilha: ['v', 'comando|valor'] ícone que já leva o valor ·
@@ -199,7 +199,7 @@ export const ABA_TABELA = { id: 'tabela', nome: 'Design da Tabela', contextual: 
 export function abasDoModulo(mod, ctx = {}) {
   const vale = (id) => PorId[id] && valeNoModulo(PorId[id], mod);
   const base = [...(mod === 'docx' && ctx.topicosDoc ? [ABA_TOPICOS_DOC] : []), ...(FAIXAS[mod] || []).flatMap((x, i) => (i === 0 && mod === 'docx' && ctx.leituraDoc ? [x, ABA_LEITURA_DOC] : [x])) /* v0.6.178 (Grok 170.4): a Leitura Avançada logo depois do Arquivo, como no Word */, ...(mod === 'docx' && ctx.desenvolvedor ? [ABA_DESENVOLVEDOR_DOC] : []), ...(mod === 'planilha' && ctx.painel ? [ABA_PAINEL] : []), ...(mod === 'planilha' && ctx.tabela && !ctx.grafico ? [ABA_TABELA] : []), ...(mod === 'planilha' && ctx.grafico ? [ABA_GRAFICO] : []), ...(mod === 'docx' && ctx.tabelaDoc ? [ABA_DESIGN_TABELA_DOC, ABA_LAYOUT_TABELA_DOC] : []), ...(mod === 'docx' && ctx.cabecalhoDoc ? [ABA_CABECALHO_DOC] : []), ...(mod === 'docx' && ctx.imagemDoc ? [ABA_FORMATO_IMAGEM_DOC] : []), ...(mod === 'docx' && ctx.formaDoc ? [ABA_FORMATO_FORMA_DOC] : []), ...(mod === 'docx' && ctx.graficoDoc ? [ABA_DESIGN_GRAFICO_DOC] : []), ...(mod === 'postits' && ctx.graficoQ ? [ABA_DESIGN_GRAFICO_Q] : []), ...(mod === 'docx' && ctx.equacaoDoc ? [ABA_EQUACAO_DOC] : []), ...(mod === 'docx' && ctx.smartArtDoc ? [ABA_DESIGN_SMARTART_DOC] : [])]; /* v0.6.165: Equação */ /* v0.6.134: Formato da Forma; v0.6.136: Design do Gráfico */ /* v0.6.126; v0.6.131: Formato da Imagem */
-  return base.map((aba) => ({
+  return (ctx.cru ? base : aplicarFaixa(mod, base)).map((aba) => ({ /* v0.6.209: com a Personalização da Faixa (ctx.cru: sem, para a janela) */
     ...aba,
     grupos: aba.grupos.map((g) => ({
       ...g,

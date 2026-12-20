@@ -54,6 +54,9 @@ export const COMANDOS_084 = [
   C('exibir.gravarMacro', 'Gravar Macro…', 'n:macroGravar', { chega: 'v0.6.208', mods: ['docx'], sin: ['gravar macro', 'parar gravação', 'gravador de macro', 'automatizar'] }),
   C('exibir.pausarMacro', 'Pausar Gravação', 'n:macroPausar', { chega: 'v0.6.208', mods: ['docx'], sin: ['pausar macro', 'continuar gravação'] }),
   C('ferramentas.personalizarTeclado', 'Personalizar Teclado…', 'n:teclado', { chega: 'v0.6.208', mods: ['docx'], sin: ['atalhos de teclado', 'tecla de atalho', 'meus atalhos', 'personalizar atalhos'] }),
+  /* v0.6.209 (0.8.13c): Personalizar a Faixa de Opções e Exportar como Imagem, no Documento */
+  C('ferramentas.personalizarFaixa', 'Personalizar a Faixa de Opções…', 'n:personalizarFaixa', { chega: 'v0.6.209', mods: ['docx'], sin: ['personalizar faixa', 'minha aba', 'nova guia', 'esconder aba', 'esconder grupo', 'faixa de opções'] }),
+  C('arquivo.exportarImagemDoc', 'Exportar como Imagem', 'n:imagemArq', { chega: 'v0.6.209', mods: ['docx'], sin: ['png', 'imagem da página', 'foto da página', 'print da página'] }),
   /* v0.6.206 (0.8.12c): Design › Conjunto de Estilos, como no Word */
   C('design.redefinirConjunto', 'Redefinir para o Conjunto de Estilos Padrão', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['voltar os títulos ao padrão', 'conjunto padrão', 'títulos do word'] }),
   C('design.salvarConjunto', 'Salvar como um Novo Conjunto de Estilos…', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['guardar o jeito dos títulos', 'meu conjunto de estilos', 'salvar conjunto'] }),
