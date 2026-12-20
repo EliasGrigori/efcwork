@@ -6,17 +6,19 @@
 .mo-atl .tx{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
 .mo-atl .tx small{flex:none;white-space:nowrap}
 @media(max-width:599px){.mo-atl .tx{display:block}}
-.mo-atn{flex:none;min-width:40px;height:36px;padding:0 8px;display:grid;place-items:center;border-radius:var(--rs);background:var(--bg2);font-size:18px;font-weight:600;color:var(--tx)}
-.mo-atn.cr{background:var(--crS);color:var(--cr)}.mo-atn.wa{background:var(--waS);color:var(--wa)}
+/* v0.6.101 · ITEM 1027: o número sem caixinha, na cor do aviso */
+.mo-atn{flex:none;min-width:32px;padding:0;display:grid;place-items:center start;font-size:18px;font-weight:600;color:var(--tx)}
+.mo-atn.cr{color:var(--cr)}.mo-atn.wa{color:var(--wa)}
 .ini-gr{margin-top:4px}
 
 /* ITEM 2 · Início: "Próximas coletas" */
 .mo-px .hd .bt.lk{margin:-6px -6px -6px 0}
 @media (pointer:coarse){.mo-px .hd .bt.lk{margin:-10px -6px -10px 0}}
 .mo-pxl{gap:12px}
-.mo-dia{flex:none;width:52px;height:44px;border-radius:var(--rs);border:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;background:var(--bg1)}
+/* v0.6.101 · ITEM 1029: o dia sem caixinha; hoje em dourado só pela letra */
+.mo-dia{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .mo-dia small{font-size:12px;color:var(--tx3)}.mo-dia b{font-size:18px;font-weight:600}
-.mo-dia.hj{border-color:var(--a);background:var(--aS)}.mo-dia.hj small{color:var(--aTx);font-weight:600}
+.mo-dia.hj small,.mo-dia.hj b{color:var(--aTx)}.mo-dia.hj small{font-weight:600}
 
 /* ITEM 4 · paleta de comandos */
 .cs-busca kbd{font-size:0}

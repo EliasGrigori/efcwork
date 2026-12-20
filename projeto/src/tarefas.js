@@ -45,9 +45,10 @@ const TF_GR = [['atr', 'Atrasadas'], ['hoje', 'Hoje'], ['sem7', 'Próximos 7 dia
 function tfLinha(t) {
   const g = tfGrupo(t), quem = S.tfVer === 'passei' ? 'para ' + (t.respNome || nomeDe(t.respId)) : (tfPassou(t) && tfPassou(t) !== S.user.id ? 'de ' + (t.criadoPor === tfPassou(t) && t.criadoPorNome ? t.criadoPorNome : nomeDe(tfPassou(t))) : '');
   const quando = t.prazo ? (g === 'hoje' ? 'hoje' : fmtD(t.prazo)) + (t.hora ? ' às ' + t.hora : '') : 'sem prazo';
-  const pill = g === 'atr' ? ['vencida', 'cr'] : t.status === 'review' ? ['para conferir', 'wa'] : t.status === 'doing' ? ['em andamento', 'wa'] : g === 'hoje' ? ['hoje', 'wa'] : ['no prazo', 'ok'];
+  /* v0.6.101 · ITEM 1031: sem prazo não leva "no prazo" (o grupo Sem prazo já diz) */
+  const pill = g === 'atr' ? ['vencida', 'cr'] : t.status === 'review' ? ['para conferir', 'wa'] : t.status === 'doing' ? ['em andamento', 'wa'] : g === 'hoje' ? ['hoje', 'wa'] : g === 'sem' ? null : ['no prazo', 'ok'];
   return '<button type="button" class="li tf-li" data-act="tf-abre" data-id="' + esc(t.id) + '"><span class="ico' + (g === 'atr' ? ' ini-cr' : g === 'hoje' ? ' ini-wa' : '') + '">' + ic(t.repete ? 'recontar' : g === 'atr' ? 'alerta' : 'relogio') + '</span><span class="tx"><b>' + esc(t.titulo || '(sem título)') + '</b><small>' +
-    esc([quem, quando, tfRepTxt(t)].filter(Boolean).join(' · ')) + '</small></span><span class="pill ' + esc(pill[1]) + '">' + esc(pill[0]) + '</span></button>';
+    esc([quem, quando, tfRepTxt(t)].filter(Boolean).join(' · ')) + '</small></span>' + (pill ? '<span class="pill ' + esc(pill[1]) + '">' + esc(pill[0]) + '</span>' : '') + '</button>';
 }
 function tfPainel() {
   const l = tfLista(), lim = S.tfTodas ? 1e9 : 10; let n = 0, corpo = '';
@@ -87,7 +88,8 @@ LC_FORM.tfEd = f => {
   const c = lcMsg() + lcBl('O que fazer', lcIn('titulo', f.titulo, ' maxlength="120" placeholder="ex.: Conferir o cloro dos bebedouros"')) + lcBl('Detalhes', lcTx('descricao', f.descricao, 'opcional')) +
     (tfPodeDar() && ps.length > 1 ? lcBl('Para quem', ddHTML('tf:resp', f.resp, ps.map(u => [u.id, u.nome + (u.id === S.user.id ? ' (eu)' : '')])), isPrincipal(S.user) ? '' : 'você e os seus liderados') : '') +
     '<div class="fm-g cl-fm2">' + lcBl(f.repete ? 'Primeira vez' : 'Prazo', lcData('prazo', f.prazo, true)) + lcBl('Hora', '<input class="fm-i" type="time" data-fm="hora" value="' + esc(f.hora || '') + '">', 'opcional') + '</div>' +
-    lcBl('Repete', ddHTML('tf:repete', f.repete, TF_REP)) + (dica ? lcAv(esc(dica)) : '') +
+    /* v0.6.101 · ITEM 1032 (regra de 05/12): a explicação da rotina fica atrás do ícone de informação ao lado de Repete */
+    '<div class="fm-c"><span class="fm-r">Repete' + (dica ? lcDica('Sobre a rotina') : '') + '</span>' + ddHTML('tf:repete', f.repete, TF_REP) + '</div>' + (dica ? lcDicaTxt(dica) : '') +
     /* v0.6.56 (decisão do Elias de 28/11): a caixinha do EFClaudian, desligada no começo; só aparece quando a tarefa é para outra pessoa */
     (tfPodeDar() && f.resp && f.resp !== S.user.id ? '<label class="fm-ck tf-ck"><input type="checkbox" data-fm="confere"' + (f.confere === '1' ? ' checked' : '') + '> Conferir quando terminar</label>' : '');
   return { ico: 'relogio', sub: 'Meu dia', titulo: f.id ? 'Editar a tarefa' : 'Nova tarefa ou rotina', corpo: c, rodape: lcPe('tf-ed-ok', f.id ? 'Salvar' : 'Criar') };

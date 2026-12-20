@@ -8,3 +8,5 @@
 .rt-pkl .cb-ck small{display:block;font-size:12px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-t td.rt-c{max-width:168px}
 @media(max-width:899px){.tb-t td.rt-c{max-width:170px}}
+/* v0.6.102 · ITEM 1037: Escolher quais, no celular: o nome e a linha de baixo inteiros */
+@media(max-width:599px){.rt-pkl .fm-pki b,.rt-pkl .cb-ck small{white-space:normal;overflow:visible;text-overflow:clip}}

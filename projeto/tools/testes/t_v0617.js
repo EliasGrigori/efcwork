@@ -7,6 +7,7 @@ const ids = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody tr[
 const somaRateio = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tbody tr[data-id]')].reduce((s, tr) => { const i = [...document.querySelectorAll('.tb-t thead th')].findIndex(th => th.textContent.trim() === 'Rateio'); const t = tr.children[i].textContent.replace('%', '').replace(',', '.'); return s + (Number(t) || 0); }, 0));
 (async () => { const br = await chromium.launch();
   let p = await abre(br, { raiz: RAIZ, w: 1280, h: 800 }); await p.evaluate('(' + SEM + ')()'); await p.waitForTimeout(700); await ir(p, 'rateios', 1200);
+  await p.evaluate(() => { tbPdMostra('rt-lista', '*'); render(); }); await p.waitForTimeout(400); /* v0.6.102 (ITEM 1034): a tabela abre em Pendentes; aqui vê Todos */
   console.log('— Tabela (PC)');
   const m = await p.evaluate(() => ({ menu: !!document.querySelector('.cs-nav a[href="#/rateios"], nav a[href="#/rateios"]'), breve: !!document.querySelector('.ar-vz'), cab: [...document.querySelectorAll('.tb-t thead th')].map(e => e.textContent.trim()),
     meta: document.querySelector('.cs-meta').textContent, lado: (() => { const w = document.querySelector('.tb-w'); return w.scrollWidth > w.clientWidth + 1; })(), emitir: !!document.querySelector('.cs-acts [data-act="rt-emitir"]') }));
@@ -20,13 +21,13 @@ const somaRateio = p => p.evaluate(() => [...document.querySelectorAll('.tb-t tb
   conf(/sem solicitação/.test(m.meta) && /no total/.test(m.meta), 'pílulas: amostras e calibrações sem solicitação e o total (' + m.meta + ')');
   const s1 = await somaRateio(p); conf(Math.abs(s1 - 100) < 1.5, 'o rateio das linhas soma 100% (' + s1.toFixed(1) + ')');
   const canc = await p.evaluate(() => document.querySelector('tr[data-id="c:rc8"]').textContent); conf(/cancelada/.test(canc) && /Cancelada/.test(canc) && !/%/.test(canc), 'cancelada: sem valor e sem rateio');
-  console.log('— Filtro pelo menu da coluna');
-  await p.evaluate(() => { tbEstado('rt-lista').filtros.si = 'pend'; render(); }); await p.waitForTimeout(400);
+  console.log('— Parte Pendentes (v0.6.102, ITEM 1034: era o filtro Situação)');
+  await p.evaluate(() => { tbPdMostra('rt-lista', 'pend'); render(); }); await p.waitForTimeout(400);
   l = await ids(p); const s2 = await somaRateio(p);
-  conf(l.indexOf('c:rc6') < 0 && l.indexOf('c:rc8') < 0 && l.indexOf('c:rc4') >= 0, '"Só as pendentes" tira as com solicitação e a cancelada');
+  conf(l.indexOf('c:rc6') < 0 && l.indexOf('c:rc8') < 0 && l.indexOf('c:rc4') >= 0, 'a parte Pendentes tira as com solicitação e a cancelada');
   conf(Math.abs(s2 - 100) < 1.5, 'o rateio refaz a conta só com o que está na tabela (' + s2.toFixed(1) + ')');
-  conf(/total filtrado/.test(await p.textContent('.cs-meta')), 'o selo vira "total filtrado"');
-  await p.evaluate(() => { tbEstado('rt-lista').filtros = {}; tbEstado('rt-lista').cf.tp = { sel: ['Calibração'] }; render(); }); await p.waitForTimeout(400);
+  conf(/no total/.test(await p.textContent('.cs-meta')), 'trocar de parte não é filtro: o selo continua "no total" da parte (regra v0.6.92)');
+  await p.evaluate(() => { tbPdMostra('rt-lista', '*'); tbEstado('rt-lista').filtros = {}; tbEstado('rt-lista').cf.tp = { sel: ['Calibração'] }; render(); }); await p.waitForTimeout(400);
   l = await ids(p); conf(l.length === 3 && l.every(x => x.indexOf('k:') === 0), 'Tipo = Calibração no menu da coluna mostra só as 3 calibrações');
   await p.evaluate(() => { tbEstado('rt-lista').cf = {}; render(); }); await p.waitForTimeout(300);
   console.log('— A linha abre a gaveta da origem');
