@@ -28,7 +28,7 @@ await caso('Arquivo tem Exportar como Imagem e o grupo Opções (Personalizar a 
   await aba('Arquivo');
   certo(await p.locator('.ribbon [data-menu-faixa="exportarImagemDoc"]').count() === 1, 'Exportar como Imagem');
   const o = await p.$$eval('.rb-g[aria-label="Opções"] [data-cmd]', (l) => l.map((x) => x.textContent.trim()));
-  certo(o.join('|') === 'Personalizar a Faixa de Opções…|Personalizar Teclado…', o.join('|'));
+  certo(o.join('|') === 'Opções|Personalizar a Faixa de Opções…|Personalizar Teclado…', o.join('|')); /* v0.6.214 (aprovado pelo Elias em 20/12): o Opções (janela do Word) entrou no grupo */
 });
 let antes;
 await caso('Esconder a guia Desenhar e o grupo Editor da Página Inicial', async () => {
