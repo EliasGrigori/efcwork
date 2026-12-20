@@ -73,7 +73,7 @@ export function PainelNavegacao({ ed, versao, pagina, aoIrPagina, aoFechar }) {
   const trecho = (a) => { const de = Math.max(0, a.de - 40), ate = Math.min(doc.content.size, a.ate + 50), $de = doc.resolve(a.de); const ini = Math.max($de.start(), de), fim = Math.min($de.end(), ate); return [doc.textBetween(ini, a.de, ' '), doc.textBetween(a.de, a.ate, ' '), doc.textBetween(a.ate, fim, ' ')]; };
   return (
     <aside className="dc-painel-rev dc-painel-nav" data-painel-navegacao aria-label="Navegação">
-      <header><b>Navegação</b><span style={{ flex: 1 }} /><button type="button" className="btn sm ic" aria-label="Fechar o Painel de Navegação" data-nav-fechar onClick={aoFechar}><Icone n="x" /></button></header>
+      <header><b>Navegação</b><span style={{ flex: 1 }} /><button type="button" className="dc-painel-x" aria-label="Fechar o Painel de Navegação" data-nav-fechar onClick={aoFechar}><Icone n="x" /></button></header>
       <div className="dc-nv-busca">
         <Icone n="busca" />
         <input ref={campo} type="search" value={q} placeholder="Pesquisar no documento" aria-label="Pesquisar no documento" data-nav-busca onChange={(e) => setQ(e.target.value)}

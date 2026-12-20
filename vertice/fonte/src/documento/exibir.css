@@ -328,3 +328,25 @@
 .dc-fundo-barra .rg-seg .btn { white-space: normal; text-align: left; }
 .dc-jan-fundo .dc-fundo-area { overflow: hidden; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { .dc-foco-sair, .dc-ia-foco { transition: none; } }
+
+/* ---- v0.6.212 (0.8.14c): Navegação e Estilos presos na borda, com a altura toda e um X simples, como no Word ---- */
+.app:not(.cel) .dc-painel-rev.dc-painel-nav, .app:not(.cel) .dc-painel-rev.dc-painel-estilos { top: 0; bottom: 0; max-height: none; height: auto; border-radius: 0; box-shadow: none; border-top: 0; border-bottom: 0; padding: 10px 12px; }
+.app:not(.cel) .dc-painel-rev.dc-painel-nav { left: 0; border-left: 0; }
+.app:not(.cel) .dc-painel-rev.dc-painel-estilos { right: 0; border-right: 0; width: 290px; }
+.dc-painel-rev > header > b { font-size: 15px; font-weight: 600; }
+.dc-painel-x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.dc-painel-x:hover { background: rgba(128,128,128,.14); color: var(--text); }
+.dc-painel-x:focus-visible { outline: none; box-shadow: var(--anel); }
+.dc-painel-x svg { width: 16px; height: 16px; }
+.app.cel .dc-painel-x { width: 44px; height: 44px; }
+.dc-painel-estilos .dc-est-lista li[data-estilo-limpar-tudo] { border-bottom: 1px solid var(--border-light, var(--border)); border-radius: 0; padding-bottom: 2px; margin-bottom: 2px; }
+.dc-painel-estilos .dc-est-seta { display: grid; place-items: center; flex: none; width: 22px; height: 24px; margin-right: 2px; padding: 0; border: 1px solid var(--border-light, var(--border)); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; }
+.dc-painel-estilos .dc-est-seta svg { width: 12px; height: 12px; }
+@media (hover: hover) { .app:not(.cel) .dc-painel-estilos .dc-est-seta { opacity: 0; } .app:not(.cel) .dc-painel-estilos li:hover .dc-est-seta, .app:not(.cel) .dc-painel-estilos .dc-est-seta:focus-visible, .app:not(.cel) .dc-painel-estilos .dc-est-seta[aria-expanded=true] { opacity: 1; } }
+.app.cel .dc-painel-estilos .dc-est-seta { width: 44px; height: 44px; }
+.dc-painel-estilos .dc-est-link { margin-left: auto; padding: 4px 6px; border: 0; background: none; color: var(--primary); font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px; }
+.dc-painel-estilos .dc-est-link:hover { text-decoration: underline; }
+.dc-painel-estilos .dc-est-rodape { align-items: center; }
+.dc-painel-estilos .dc-est-opcoes { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-light, var(--border)); box-shadow: var(--sh-1); }
+.dc-painel-estilos .dc-est-opcoes .btn { align-self: flex-end; }
+.dc-painel-estilos .dc-est-opcoes .rg-campo { display: flex; flex-direction: column; align-items: stretch; gap: 2px; } .dc-painel-estilos .dc-est-opcoes select { width: 100%; }

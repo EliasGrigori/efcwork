@@ -27,32 +27,49 @@ function previa(ed, st) {
   } catch { return {}; }
 }
 
+/* v0.6.212 (0.8.14c): as Opções do Painel de Estilos e o Desabilitar Estilos Vinculados ficam neste aparelho, como no Word */
+const CHAVE_OP = 'vertice-painel-estilos';
+const lerOp = () => { try { return { mostrar: 'recomendados', ordem: 'recomendado', semVinculo: false, ...(JSON.parse(localStorage.getItem(CHAVE_OP) || '{}') || {}) }; } catch { return { mostrar: 'recomendados', ordem: 'recomendado', semVinculo: false }; } };
+const gravarOp = (o) => { try { localStorage.setItem(CHAVE_OP, JSON.stringify(o)); } catch { /* sem guardar */ } };
+
 export function PainelEstilos({ ed, aoFechar }) {
-  const [, setTick] = useState(0), [ver, setVer] = useState(true), [todos, setTodos] = useState(false), [inspetor, setInspetor] = useState(false), [menu, setMenu] = useState(null);
+  const [, setTick] = useState(0), [ver, setVer] = useState(true), [op, setOp0] = useState(lerOp), [opcoes, setOpcoes] = useState(false), [inspetor, setInspetor] = useState(false), [menu, setMenu] = useState(null);
+  const setOp = (n) => { const o = { ...op, ...n }; setOp0(o); gravarOp(o); };
+  const todos = op.mostrar === 'documento' || op.mostrar === 'todos';
   useEffect(() => { let s = ed.view.state, x = ed.parte('word/styles.xml'); const t = setInterval(() => { const s2 = ed.view.state, x2 = ed.parte('word/styles.xml'); if (s2 !== s || x2 !== x) { s = s2; x = x2; setTick((k) => k + 1); } }, 500); return () => clearInterval(t); }, [ed]);
   const xml = ed.parte('word/styles.xml') || '', c = doCursor(ed);
   const usados = new Set(); ed.view.state.doc.descendants((n) => { if (n.attrs && n.attrs.pPr) { const m = /<w:pStyle w:val="([^"]*)"/.exec(n.attrs.pPr); if (m) usados.add(m[1]); } if (n.isText) for (const k of n.marks) { const m = k.attrs && /<w:rStyle w:val="([^"]*)"/.exec(k.attrs.rPr || ''); if (m) usados.add(m[1]); } return true; });
-  const lista = listaDeEstilos(xml).filter((s) => s.nome.toLowerCase() !== 'default paragraph font' && (todos || s.rapido || (s.padrao && s.tipo === 'paragraph') || usados.has(s.id) || s.proprio)) /* a Fonte Parág. Padrão fica escondida, como no Word */.sort((a, b) => (b.padrao - a.padrao) || a.pt.localeCompare(b.pt, 'pt-BR'));
+  const conta = {}; ed.view.state.doc.descendants((n) => { if (n.type.name === 'paragrafo') { const m = /<w:pStyle w:val="([^"]*)"/.exec(n.attrs.pPr || ''); const k = m ? m[1] : '§normal'; conta[k] = (conta[k] || 0) + 1; } if (n.isText) for (const k of n.marks) { const m = k.attrs && /<w:rStyle w:val="([^"]*)"/.exec(k.attrs.rPr || ''); if (m) conta[m[1]] = (conta[m[1]] || 0) + 1; } return true; }); /* v0.6.212: "Selecionar Todas as n Ocorrências" */
+  const vale = (s) => (op.mostrar === 'emUso' ? usados.has(s.id) || (s.padrao && s.tipo === 'paragraph') : todos || s.rapido || (s.padrao && s.tipo === 'paragraph') || usados.has(s.id) || s.proprio);
+  const lista = listaDeEstilos(xml).filter((s) => s.nome.toLowerCase() !== 'default paragraph font' && vale(s)) /* a Fonte Parág. Padrão fica escondida, como no Word */.sort((a, b) => (op.ordem === 'alfabetica' ? a.pt.localeCompare(b.pt, 'pt-BR') : (b.padrao - a.padrao) || a.pt.localeCompare(b.pt, 'pt-BR')));
   const normal = (listaDeEstilos(xml).find((s) => s.padrao) || {}).id || 'Normal', atualP = c.pStyle || normal;
   const cmd = (x) => { setMenu(null); ed.comando(x); };
+  const ocorr = (st) => (conta[st.id] || 0) + (st.padrao && st.tipo === 'paragraph' ? conta['§normal'] || 0 : 0);
   const nomeDe = (id) => (listaDeEstilos(xml).find((s) => s.id === id) || { pt: id }).pt;
   return (
     <aside className="dc-painel-rev dc-painel-dir dc-painel-estilos" data-painel-estilos aria-label="Estilos">
-      <header><b>Estilos</b><span style={{ flex: 1 }} /><button type="button" className="btn sm ic" aria-label="Fechar o painel" title="Fechar" onClick={aoFechar}><Icone n="n:x" /></button></header>
+      <header><b>Estilos</b><span style={{ flex: 1 }} /><button type="button" className="dc-painel-x" aria-label="Fechar o painel" title="Fechar" onClick={aoFechar}><Icone n="n:x" /></button></header>
       <ul className="dc-est-lista" role="listbox" aria-label="Estilos do documento">
+        <li data-estilo-limpar-tudo><button type="button" className="dc-est-nome" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('formatar.limpar')}><span>Limpar Tudo</span></button></li> {/* v0.6.212: como no Word */}
         {lista.map((s) => (
           <li key={s.id} className={(s.id === atualP || s.id === c.rStyle) ? 'on' : undefined} data-estilo={s.id}>
-            <button type="button" className="dc-est-nome" role="option" aria-selected={s.id === atualP || s.id === c.rStyle} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.aplicar|' + s.id)}><span style={ver ? previa(ed, s) : undefined}>{s.pt}</span><small aria-label={s.tipo === 'character' ? 'estilo de caractere' : 'estilo de parágrafo'}>{s.tipo === 'character' ? 'a' : '¶'}</small></button>
-            <button type="button" className="btn sm ic" aria-label={'Opções de ' + s.pt} title="Opções" data-estilo-menu={s.id} onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu(menu === s.id ? null : s.id)}><Icone n="n:maisOpcoes" /></button>
+            <button type="button" className="dc-est-nome" role="option" aria-selected={s.id === atualP || s.id === c.rStyle} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.aplicar|' + s.id + (op.semVinculo ? '' : '|vinc'))}><span style={ver ? previa(ed, s) : undefined}>{s.pt}</span><small aria-label={s.tipo === 'character' ? 'estilo de caractere' : 'estilo de parágrafo'}>{s.tipo === 'character' ? 'a' : (s.vinculo && !op.semVinculo ? '¶a' : '¶')}</small></button>
+            <button type="button" className="dc-est-seta" aria-label={'Opções de ' + s.pt} title="Opções" data-estilo-menu={s.id} aria-expanded={menu === s.id} onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu(menu === s.id ? null : s.id)}><Icone n="chevronBaixo" /></button>
             {menu === s.id && <div className="dc-est-menu" role="menu">
               <button type="button" role="menuitem" data-estilo-atualizar onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.atualizar|' + s.id)}>Atualizar {s.pt} para Corresponder à Seleção</button>
               <button type="button" role="menuitem" data-estilo-modificar onClick={() => cmd('estilos.modificar|' + s.id)}>Modificar…</button>
-              <button type="button" role="menuitem" data-estilo-excluir disabled={!podeExcluir(s)} onClick={() => cmd('estilos.excluir|' + s.id)}>Excluir {s.pt}</button>
+              <button type="button" role="menuitem" data-estilo-selecionar disabled={!ocorr(s)} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.selecionarTodas|' + s.id)}>{ocorr(s) ? `Selecionar Todas as ${ocorr(s)} Ocorrência${ocorr(s) === 1 ? '' : 's'}` : 'Selecionar Todas: Sem Dados'}</button>
+              <button type="button" role="menuitem" data-estilo-galeria disabled={!s.rapido} onClick={() => cmd('estilos.removerGaleria|' + s.id)}>Remover da Galeria de Estilos</button>
+              <button type="button" role="menuitem" data-estilo-excluir disabled={!podeExcluir(s)} onClick={() => cmd('estilos.excluir|' + s.id)}>Excluir {s.pt}…</button>
             </div>}
           </li>))}
       </ul>
       <label className="dc-marca"><input type="checkbox" checked={ver} data-estilos-previa onChange={(e) => setVer(e.target.checked)} /> Mostrar Visualização</label>
-      <label className="dc-marca"><input type="checkbox" checked={todos} data-estilos-todos onChange={(e) => setTodos(e.target.checked)} /> Mostrar todos os estilos</label>
+      <label className="dc-marca"><input type="checkbox" checked={op.semVinculo} data-estilos-vinculados onChange={(e) => setOp({ semVinculo: e.target.checked })} /> Desabilitar Estilos Vinculados</label>
+      {opcoes && <section className="dc-est-opcoes" data-estilos-opcoes-caixa><b>Opções do Painel de Estilos</b>
+        <label className="campo rg-campo"><span>Estilos a mostrar</span><select value={op.mostrar} data-campo="mostrarEstilos" onChange={(e) => setOp({ mostrar: e.target.value })}><option value="recomendados">Recomendados</option><option value="emUso">Em Uso</option><option value="documento">No Documento Atual</option><option value="todos">Todos os Estilos</option></select></label>
+        <label className="campo rg-campo"><span>Classificar</span><select value={op.ordem} data-campo="ordemEstilos" onChange={(e) => setOp({ ordem: e.target.value })}><option value="recomendado">Como Recomendado</option><option value="alfabetica">Alfabética</option></select></label>
+        <button type="button" className="btn sm" onClick={() => setOpcoes(false)}>OK</button></section>}
       {inspetor && <section className="dc-est-inspetor" data-inspetor>
         <b>Formatação do parágrafo</b><p data-insp-par>{nomeDe(atualP)}{c.pDireto.length ? ' + ' + c.pDireto.join(', ') : ''}</p>
         <button type="button" className="btn sm" data-insp-limpar-par disabled={!c.pDireto.length} onMouseDown={(e) => e.preventDefault()} onClick={() => ed.comando('estilos.limparPar')}>Limpar formatação do parágrafo</button>
@@ -63,6 +80,7 @@ export function PainelEstilos({ ed, aoFechar }) {
         <button type="button" className="btn sm ic" aria-label="Novo Estilo" title="Novo Estilo" data-estilo-novo onClick={() => ed.comando('estilos.novo')}><Icone n="n:novoEstilo" /></button>
         <button type="button" className={'btn sm ic' + (inspetor ? ' on' : '')} aria-pressed={inspetor} aria-label="Inspetor de Estilo" title="Inspetor de Estilo" data-estilo-inspetor onClick={() => setInspetor((x) => !x)}><Icone n="n:inspetorEstilo" /></button>
         <button type="button" className="btn sm ic" aria-label="Gerenciar Estilos" title="Gerenciar Estilos" data-estilo-gerenciar onClick={() => ed.comando('estilos.gerenciar')}><Icone n="n:gerenciarEstilos" /></button>
+        <span style={{ flex: 1 }} /><button type="button" className="dc-est-link" data-estilos-opcoes aria-expanded={opcoes} onClick={() => setOpcoes((x) => !x)}>Opções…</button>
       </footer>
     </aside>
   );

@@ -7,6 +7,9 @@ import * as F from './formatar.js';
 import * as S from './estilosDoc.js';
 import * as T from './temasDoc.js';
 import { gravarConjuntoPessoal } from './conjuntosEstilo.js';
+import { TextSelection, SelectionRange } from 'prosemirror-state';
+import { SelecaoVarios } from './comandosLocalizar.js';
+import { chaveBusca } from './buscaDoc.js';
 
 export const CHAVE_PADRAO = 'vertice-padrao-docx';
 const CM = 72 / 2.54;
@@ -21,9 +24,12 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
   const salvarEstilos = (x, rotulo) => { if (x === estilos()) return false; ctx.mudarParte('word/styles.xml', x); if (ctx.refazer) ctx.refazer(); if (ctx.gravarAgora) ctx.gravarAgora(rotulo); return true; };
 
   /* ---------- aplicar ---------- */
-  function aplicarId(id) {
+  function aplicarId(id, vinc) {
     if (!pode()) return true;
     const st = S.listaDeEstilos(estilos()).find((s) => s.id === id); if (!st) return aviso('Este estilo não está mais no documento.');
+    /* v0.6.212 (0.8.14c): estilo vinculado com só um pedaço do parágrafo escolhido vale como estilo de caractere, como no Word */
+    const sel = v().state.selection, car = vinc && st.tipo === 'paragraph' && st.vinculo && S.listaDeEstilos(estilos()).some((s) => s.id === st.vinculo && s.tipo === 'character');
+    if (car && !sel.empty && sel.$from.sameParent(sel.$to) && (sel.from > sel.$from.start() || sel.to < sel.$from.end())) return trechos((rPr) => porRPr(rPr, 'w:rStyle', `<w:rStyle w:val="${st.vinculo}"/>`));
     if (st.tipo === 'character') return trechos((rPr) => porRPr(rPr, 'w:rStyle', `<w:rStyle w:val="${id}"/>`));
     return pars(F.ESTILO(id, idNormal(estilos())));
   }
@@ -169,11 +175,39 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
     const raiz = v().dom.closest('[data-documento]'); if (raiz) raiz.querySelectorAll('.dc-folha').forEach((f) => { f.style.background = cor ? '#' + cor : ''; });
     return true;
   }
+  /* v0.6.212 (0.8.14c): Selecionar Todas as Ocorrências e Remover da Galeria de Estilos (o menu de cada estilo no painel) */
+  function ocorrencias(id) {
+    const x = estilos(), st = S.listaDeEstilos(x).find((s) => s.id === id), normal = idNormal(x), achados = [];
+    if (!st) return achados;
+    v().state.doc.descendants((n, pos) => {
+      if (st.tipo === 'character') { if (n.isText && n.marks.some((k) => (k.attrs && k.attrs.rPr || '').includes(`<w:rStyle w:val="${id}"/>`))) { const u = achados[achados.length - 1]; if (u && u.ate === pos) u.ate = pos + n.nodeSize; else achados.push({ de: pos, ate: pos + n.nodeSize }); } return true; }
+      if (n.type.name !== 'paragrafo') return true;
+      const m = /<w:pStyle w:val="([^"]*)"/.exec(n.attrs.pPr || ''); if ((m ? m[1] : normal) === id) achados.push({ de: pos + 1, ate: pos + n.nodeSize - 1 });
+      return false;
+    });
+    return achados;
+  }
+  function selecionarTodas(id) {
+    const ac = ocorrencias(id), d = v().state.doc; if (!ac.length) return aviso('Nenhum trecho usa este estilo.');
+    const tr = v().state.tr;
+    if (ac.length === 1) tr.setSelection(TextSelection.create(d, ac[0].de, ac[0].ate));
+    else tr.setSelection(new SelecaoVarios(ac.map((a) => new SelectionRange(d.resolve(a.de), d.resolve(a.ate))))).setMeta(chaveBusca, { achados: ac, estilo: 'selecao', atual: -1 });
+    v().dispatch(tr.scrollIntoView()); v().focus();
+    return aviso(`${ac.length} ${ac.length === 1 ? 'ocorrência escolhida' : 'ocorrências escolhidas'}.`);
+  }
+  function removerGaleria(id) {
+    if (!pode()) return true;
+    const x = estilos(), st = S.listaDeEstilos(x).find((s) => s.id === id); if (!st || !st.rapido) return true;
+    salvarEstilos(x.replace(st.xml, st.xml.replace(/<w:qFormat\/>/, '')), 'Remover da Galeria de Estilos');
+    return aviso(`${st.pt} saiu da galeria de Estilos (continua no documento).`);
+  }
   const janelaBordasPagina = () => { if (ctx.aoAtalho) ctx.aoAtalho('paragrafo.bordasSombreamento|pagina'); return true; };
 
   return {
     'estilos.rapido': (nome) => rapido(nome || 'Normal'),
-    'estilos.aplicar': (id) => aplicarId(id),
+    'estilos.aplicar': (a) => { const [id, vinc] = String(a || '').split('|'); return aplicarId(id, vinc === 'vinc'); },
+    'estilos.selecionarTodas': (id) => selecionarTodas(id),
+    'estilos.removerGaleria': (id) => removerGaleria(id),
     'estilos.painel': () => { if (ctx.aoJanela) ctx.aoJanela('painelEstilos'); return true; },
     'estilos.novo': () => janelaNovo(),
     'estilos.modificar': (id) => janelaModificar(id || (estado().par || {}).estilo || idNormal(estilos())),

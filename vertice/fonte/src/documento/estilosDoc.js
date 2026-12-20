@@ -13,7 +13,7 @@ export function listaDeEstilos(xml) {
     const a = m[1], c = m[2], tipo = (/w:type="(\w+)"/.exec(a) || [])[1];
     const nome = (/<w:name w:val="([^"]*)"/.exec(c) || [])[1] || '';
     return { id: (/w:styleId="([^"]*)"/.exec(a) || [])[1], nome, pt: nomePt(nome), tipo, base: (/<w:basedOn w:val="([^"]*)"/.exec(c) || [])[1] || '', prox: (/<w:next w:val="([^"]*)"/.exec(c) || [])[1] || '',
-      rapido: /<w:qFormat\/>/.test(c), proprio: /w:customStyle="(1|true)"/.test(a), oculto: /<w:(semiHidden|hidden)\/>/.test(c) && !/<w:unhideWhenUsed\/>/.test(c), padrao: /w:default="(1|true)"/.test(a), xml: m[0] };
+      rapido: /<w:qFormat\/>/.test(c), vinculo: (/<w:link w:val="([^"]*)"/.exec(c) || [])[1] || '', proprio: /w:customStyle="(1|true)"/.test(a), oculto: /<w:(semiHidden|hidden)\/>/.test(c) && !/<w:unhideWhenUsed\/>/.test(c), padrao: /w:default="(1|true)"/.test(a), xml: m[0] };
   }).filter((s) => s.tipo === 'paragraph' || s.tipo === 'character');
 }
 
