@@ -240,3 +240,54 @@ export function posNaGrade(t, r, c) {
   });
   return achado;
 }
+
+/* v0.6.207 (0.8.13a): Desenhar Tabela de verdade, como no Word: o traço do Lápis divide as células por onde passa, no ponto do traço
+   (não só no meio). alvos: as células cruzadas (da grade). */
+/** traço em pé na posição xU (twips desde a borda esquerda da tabela): usa a linha de grade que já estiver perto ou cria uma nova ali */
+export function dividirEmX(s, g, alvos, xU) {
+  const total = g.W.reduce((a, b) => a + b, 0), B = [0];
+  for (const w of g.W) B.push(B[B.length - 1] + w);
+  const tol = Math.max(60, total * 0.02);
+  let b = B.findIndex((x, k) => k > 0 && k < g.W.length && Math.abs(x - xU) < tol);
+  if (b < 0) {
+    const k = B.findIndex((x, j) => j < g.W.length && x < xU && xU < B[j + 1]);
+    if (k < 0 || xU - B[k] < 60 || B[k + 1] - xU < 60) return false;
+    g.W.splice(k, 1, Math.round(xU - B[k]), Math.round(B[k + 1] - xU)); g.gradeMudou = true;
+    for (const c of g.cels) { if (c.c0 <= k && k < c.c0 + c.cs) { c.cs += 1; c.mudou = true; } else if (c.c0 > k) { c.c0 += 1; c.mudou = true; } }
+    b = k + 1;
+  }
+  let mudou = false;
+  for (const c of alvos) {
+    if (!(c.c0 < b && b < c.c0 + c.cs)) continue;
+    g.cels.push(novaCel(s, c, { r0: c.r0, rs: c.rs, c0: b, cs: c.c0 + c.cs - b }));
+    c.cs = b - c.c0; c.mudou = true; mudou = true;
+  }
+  if (mudou) for (const c of g.cels) c.mudou = true;
+  return mudou || g.gradeMudou;
+}
+/** traço deitado na altura yR (em linhas da tabela: 2.4 = 40% da 3ª linha): célula de uma linha só ganha uma linha nova embaixo;
+    célula junta de várias linhas se divide na borda de linha mais perto */
+export function dividirEmY(s, g, alvos, yR) {
+  let mudou = false;
+  for (const c of alvos) {
+    if (c.rs < 2) continue;
+    const k = Math.min(c.r0 + c.rs - 1, Math.max(c.r0 + 1, Math.round(yR)));
+    const baixo = novaCel(s, c, { r0: k, rs: c.r0 + c.rs - k, c0: c.c0, cs: c.cs });
+    const resto = new Map(); for (const [o, v] of c.cont) { if (o < k - c.r0) resto.set(o, v); else if (o > k - c.r0) baixo.cont.set(o - (k - c.r0), v); }
+    c.cont = resto; c.rs = k - c.r0; c.mudou = true; c.dividida = true; g.cels.push(baixo); mudou = true;
+  }
+  const simples = alvos.filter((c) => c.rs === 1 && c.r0 === Math.floor(yR) && !c.dividida);
+  if (simples.length) {
+    const r = Math.floor(yR);
+    for (const c of g.cels) {
+      if (simples.includes(c)) continue;
+      if (c.r0 <= r && r < c.r0 + c.rs) { moverCont(c, r - c.r0 + 1, 1); c.rs += 1; c.mudou = true; } else if (c.r0 > r) { c.r0 += 1; c.mudou = true; }
+    }
+    g.linhas.splice(r + 1, 0, { abre: '<w:tr>', cabeca: g.linhas[r].cabeca.replace(/<w:tblHeader\b[^>]*\/>/g, '') });
+    const ht = /<w:trHeight\b[^>]*w:val="(\d+)"/.exec(g.linhas[r].cabeca); /* linha de altura fixa (a desenhada): a altura se divide no ponto do traço, como no Word */
+    if (ht) { const h = Number(ht[1]), f = Math.min(0.9, Math.max(0.1, yR - r)), alt = (L, v) => ({ ...L, cabeca: L.cabeca.replace(/(<w:trHeight\b[^>]*w:val=")\d+"/, `$1${Math.max(200, Math.round(v))}"`) }); g.linhas[r] = alt(g.linhas[r], h * f); g.linhas[r + 1] = alt(g.linhas[r + 1], h * (1 - f)); }
+    for (const c of simples) { g.cels.push(novaCel(s, c, { r0: r + 1, rs: 1, c0: c.c0, cs: c.cs })); c.mudou = true; }
+    mudou = true;
+  }
+  return mudou;
+}

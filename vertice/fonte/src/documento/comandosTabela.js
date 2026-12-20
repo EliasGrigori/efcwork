@@ -187,6 +187,16 @@ export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, lar
       if (!(n >= 1 && m >= 1) || n * m < 2) return {};
       return G.dividir(s, g, cel, n, m) ? { tr: trocar(state, i, g, cel.r0, cel.c0) } : { aviso: `Esta célula junta ocupa ${cel.cs} coluna(s) e ${cel.rs} linha(s): divida num número que caiba nelas.` };
     }
+    case 'tabelaDoc.dividirEm': { /* v0.6.207: o traço do Lápis divide as células cruzadas no ponto do traço. v = { eixo: 'x'|'y', alvos: [pos da célula], ref, f } */
+      if (!g.ok) return { aviso: AVISO_TORTA };
+      const alvo = (abs) => { const x = g.porPos.get(abs - i.pos); return x && x.cel; };
+      const alvos = [...new Set((v.alvos || []).map(alvo).filter(Boolean))], ref = alvo(v.ref);
+      if (!alvos.length || !ref) return {};
+      let ok;
+      if (v.eixo === 'x') { const B0 = g.W.slice(0, ref.c0).reduce((a, b) => a + b, 0), wr = g.W.slice(ref.c0, ref.c0 + ref.cs).reduce((a, b) => a + b, 0); ok = G.dividirEmX(s, g, alvos, B0 + v.f * wr); }
+      else ok = G.dividirEmY(s, g, alvos, ref.r0 + v.f * ref.rs);
+      return ok ? { tr: trocar(state, i, g, ref.r0, ref.c0) } : {};
+    }
     case 'tabelaDoc.dividirTabela': {
       const r = q.linhaAtual, par = s.nodes.paragrafo.create({ abre: '<w:p>', pPr: '', bruto: '', assin: '' });
       const tr = state.tr;

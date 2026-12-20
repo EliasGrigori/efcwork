@@ -27,7 +27,7 @@ import { infoPropriedades, aplicarPropriedades, deslocarCelulas, direcaoDaTabela
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js'; import { acumular, inserirAcumulador } from './acumuladorDoc.js'; /* v0.6.171 (0.8.1c): o acumulador do Word */
-import { ladoMaisPerto, alemDaBorda, divisaoDoTraco } from './desenharTabela.js'; /* v0.6.125 */
+import { ladoMaisPerto, alemDaBorda, tracoReto, celulasCruzadas, mostrarTraco, desenharRetangulo, tabelaDesenhadaXml } from './desenharTabela.js'; /* v0.6.125; v0.6.207: traço no ponto certo e tabela nova desenhada */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
 /** v0.6.132: a data como texto, ou o campo DATE do Word com o código do formato (o Word atualiza ao abrir) */
 function inserirDataNo(ctx, d) {
@@ -585,23 +585,25 @@ export function criarComandos(ctx) {
     fazer(closeHistory(tr));
     return true;
   }
-  /** v0.6.125: o traço que aparece enquanto o Lápis arrasta */
-  function tracoNaTela(de, ate, r) { /* quando o traço já vale, mostra onde a borda nova vai ficar (no meio da célula); antes disso, o traço fino */
-    if (typeof document === 'undefined') return;
-    let el = document.querySelector('.dc-traco-lapis');
-    if (!ate) { if (el) el.remove(); return; }
-    if (!el) { el = document.createElement('div'); document.body.appendChild(el); }
-    const div = divisaoDoTraco(r, de, ate), dx = ate.x - de.x, dy = ate.y - de.y;
-    el.className = 'dc-traco-lapis' + (div ? ' vale' : '');
-    el.style.cssText = div === '1x2' ? `left:${r.left}px;top:${r.top + r.height / 2}px;width:${r.width}px`
-      : div === '2x1' ? `left:${r.left + r.width / 2}px;top:${r.top}px;width:${r.height}px;transform:rotate(90deg)`
-        : `left:${de.x}px;top:${de.y}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+  /** v0.6.207: onde começa o nó da célula da tela (td) no documento */
+  function posCelula(td) { try { const $p = st().doc.resolve(ctx.view.posAtDOM(td, 0)); for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.name === 'celula') return $p.before(d); } catch { /* fora do documento */ } return -1; }
+  /** v0.6.207: a tabela de uma célula do tamanho do retângulo desenhado, onde ele começou (largura, recuo e altura em twips; 1 px = 15 twips no 100%) */
+  function tabelaDesenhada(r) {
+    const dom = ctx.view.dom, b = dom.getBoundingClientRect(), k = b.width / (dom.offsetWidth || b.width) || 1, esq = b.left + (parseFloat(getComputedStyle(dom).paddingLeft) || 0) * k;
+    const larg = ctx.largura() * 20, w = Math.min(larg, (r.width / k) * 15), ind = Math.min(Math.max(0, ((r.left - esq) / k) * 15), larg - w);
+    const p = ctx.view.posAtCoords({ left: Math.max(esq + 2, r.left), top: r.top + 2 }) || ctx.view.posAtCoords({ left: esq + 2, top: r.top + 2 });
+    if (!p) return;
+    const $p = st().doc.resolve(p.pos), ini = $p.parent.type.name === 'paragrafo' && $p.parentOffset < $p.parent.content.size ? $p.start() : p.pos; /* a tabela entra antes do parágrafo do ponto (ou depois do último) */
+    fazer(st().tr.setSelection(TextSelection.near(st().doc.resolve(ini))));
+    const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
+    inserirTabela(1, 1, tabelaDesenhadaXml(w, (r.height / k) * 15, ind, g.id || ''));
   }
   /** v0.6.125: Desenhar Tabela (arrastar dentro da célula divide) e Borracha (clicar numa borda junta as duas células), como no Word */
   function desenhar(ev) {
     if (!(lapis || borracha) || !ctx.view.editable) return false;
     const td = ev.target && ev.target.closest && ev.target.closest('table.dc-tab-ed td');
-    if (!td) { if (ctx.aoAviso) ctx.aoAviso(lapis ? 'O Lápis divide células: arraste dentro de uma célula (deitado: duas linhas; em pé: duas colunas). Esc solta.' : 'A Borracha junta células: clique na borda entre duas células. Esc solta.'); return false; }
+    if (!td && lapis && ev.target && ev.target.closest && ev.target.closest('.dc-texto') && !ev.target.closest('table')) { ev.preventDefault(); desenharRetangulo(ev, tabelaDesenhada); return true; } /* v0.6.207: fora da tabela o Lápis desenha uma tabela nova */
+    if (!td) { if (ctx.aoAviso) ctx.aoAviso(lapis ? 'O Lápis divide células: arraste dentro de uma célula (deitado: divide em linhas; em pé: em colunas), ou fora de uma tabela para desenhar uma nova. Esc solta.' : 'A Borracha junta células: clique na borda entre duas células. Esc solta.'); return false; }
     ev.preventDefault();
     const r = td.getBoundingClientRect();
     if (borracha) {
@@ -613,13 +615,14 @@ export function criarComandos(ctx) {
       return true;
     }
     const de = { x: ev.clientX, y: ev.clientY };
-    const mover = (e) => tracoNaTela(de, { x: e.clientX, y: e.clientY }, r);
+    const mover = (e) => mostrarTraco(de, { x: e.clientX, y: e.clientY });
     const soltar = (e) => {
       removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar);
-      tracoNaTela(de, null);
+      mostrarTraco(de, null);
       if (e.type === 'pointercancel') return;
-      const div = divisaoDoTraco(r, de, { x: e.clientX, y: e.clientY }), a = div && dentroDe(td);
-      if (a) comSelecao(a, 'tabelaDoc.dividir', div);
+      const t = tracoReto(de, { x: e.clientX, y: e.clientY }), tds = t ? celulasCruzadas(t, td.closest('table'), (x, y) => document.elementFromPoint(x, y)) : [], a = tds.length && dentroDe(tds[0]); /* v0.6.207: divide as células cruzadas no ponto do traço */
+      const r0 = tds.length && tds[0].getBoundingClientRect();
+      if (a) comSelecao(a, 'tabelaDoc.dividirEm', { eixo: t.eixo, alvos: tds.map(posCelula), ref: posCelula(tds[0]), f: t.eixo === 'x' ? (t.x - r0.left) / r0.width : (t.y - r0.top) / r0.height });
     };
     addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
     return true;

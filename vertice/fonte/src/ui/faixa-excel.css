@@ -156,9 +156,15 @@
 .rb-gal-it.conj.grande .rb-gal-pag { zoom: 1.3; }
 .rb-gal-it.conj.grande .rb-gal-n { white-space: normal; text-align: center; line-height: 1.15; max-width: 96px; }
 /* v0.6.206: Correspondências › Visualizar Resultados em três linhas: as setas com o registro no meio, Localizar Destinatário e Verificar Erros */
-.ribbon[data-aba=correspondencias] .rb-pilha { grid-auto-rows: 26px; gap: 1px; }
+.ribbon[data-aba=correspondencias] .rb-pilha { grid-auto-rows: 24px; gap: 2px; }
 .ribbon[data-aba=correspondencias] .rb-pilha .rb-fila { gap: 0; }
 /* v0.6.204 (defeito achado): no Documento os botões grandes com nome comprido ("Inserir Campo de Mesclagem", "Quebra de Texto
    Automática") iam para 3 linhas e a faixa crescia (138 px em Correspondências, 112 no Layout); como no Word, o nome fica em 2 linhas */
 .ribbon[data-mod=docx][data-aba=correspondencias]:not([data-aperto="3"]) .rbb { max-width: 86px; }
 .ribbon[data-mod=docx][data-aba=layout]:not([data-aperto="3"]) .rbb { max-width: 98px; }
+/* v0.6.207 (0.8.13a): em Correspondências, a setinha do "Inserir Campo de Mesclagem" fica ao lado do nome (uma tira à direita do botão,
+   da altura dele), e não numa linha embaixo: a faixa volta a 110 px. A setinha continua com mais de 28 px de altura (R50). */
+.ribbon[data-aba=correspondencias] .rb-duplo.grande { flex-direction: row; }
+.ribbon[data-aba=correspondencias] .rb-duplo.grande > .rbb { padding-right: 2px; }
+.ribbon[data-aba=correspondencias] .rb-duplo.grande .rb-so-seta { width: 16px; min-width: 16px; height: auto; min-height: 28px; align-self: stretch; align-items: flex-end; padding: 0 0 12px; justify-content: center; }
+.ribbon[data-mod=docx][data-aba=correspondencias]:not([data-aperto="3"]) .rbb[data-cmd="mala.realcar"] { max-width: 100px; } /* "Realçar Campos / de Mesclagem" em 2 linhas, como no Word */

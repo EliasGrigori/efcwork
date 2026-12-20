@@ -782,3 +782,6 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .dc-st-sep { display: none; }
 .dc-st-foco[aria-pressed=true] { background: var(--primary-soft); }
 .dc-st-foco svg { width: 15px; height: 15px; }
+/* v0.6.207: o retângulo da tabela nova que o Lápis desenha fora de uma tabela (Desenhar Tabela, como no Word) */
+.dc-ret-lapis { position: fixed; z-index: 60; border: 1px dashed #7a8699; pointer-events: none; }
+.dc-ret-lapis.vale { border: 1.5px solid #2f6fd1; }
