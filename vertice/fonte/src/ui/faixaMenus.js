@@ -11,6 +11,7 @@ import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { conjuntosPessoais } from '../documento/conjuntosEstilo.js'; /* v0.6.206 */
+import { estadoGravacao } from '../documento/macrosUi.js'; /* v0.6.208 */
 import { etiquetasAtuais } from '../quadro/etiquetas.js'; /* v0.6.66 (N1) */
 import { ALINHAR, DISTRIBUIR, IGUALAR } from '../quadro/arrumar.js'; /* v0.6.59; v0.6.71: Igualar */
 import { createElement, lazy, Suspense } from 'react';
@@ -148,6 +149,9 @@ export const MENUS_FAIXA = {
   /* v0.6.113 (0.7.1a): Inserir › Tabela, como no Word: a grade em cima e Inserir Tabela… embaixo */
   tabelaDoc: { nome: 'Tabela', ic: 'tabela', dica: 'Tabela|Escolha na grade quantas colunas e linhas; ou Inserir Tabela… para dizer o número.',
     topo: (p) => createElement(GradeTabela, p), larga: () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 320 : 232), itens: [{ id: 'inserir.tabela', nome: 'Inserir Tabela…', ic: 'tabela' }, { id: 'tabelaDoc.desenhar', nome: 'Desenhar Tabela', ic: 'n:lapisTabela' } /* v0.6.207: como no Word */, { id: 'inserir.textoEmTabela', nome: 'Converter Texto em Tabela…', ic: 'n:textoEmTabela' }, { id: 'inserir.tabelaRapida', nome: 'Tabelas Rápidas…', ic: 'n:tabelaRapida' }] }, /* v0.6.120; v0.6.124: Tabelas Rápidas */
+  /* v0.6.208 (0.8.13b): Exibir › Macros, como no Word; gravando, Gravar Macro vira Parar Gravação e aparece Pausar/Continuar */
+  macrosDoc: { nome: 'Macros', ic: 'n:macros', dica: 'Macros|Grave o que você faz e repita com um clique ou um atalho.',
+    itens: () => (estadoGravacao.gravando ? ['exibir.macros', { id: 'exibir.gravarMacro', nome: 'Parar Gravação', ic: 'n:macroParar' }, { id: 'exibir.pausarMacro', nome: estadoGravacao.pausado ? 'Continuar Gravação' : 'Pausar Gravação', ic: 'n:macroPausar' }] : ['exibir.macros', 'exibir.gravarMacro']) },
   /* v0.6.115 (0.7.1b): Layout da Tabela › Selecionar e Excluir, como no Word */
   selecionarTabDoc: { nome: 'Selecionar', ic: 'n:selCelula', dica: 'Selecionar|Escolhe a célula, a coluna, a linha ou a tabela inteira do cursor.',
     itens: [{ id: 'tabelaDoc.selecionar|celula', nome: 'Selecionar Célula', ic: 'n:selCelula' }, { id: 'tabelaDoc.selecionar|coluna', nome: 'Selecionar Coluna', ic: 'n:selColuna' }, { id: 'tabelaDoc.selecionar|linha', nome: 'Selecionar Linha', ic: 'n:selLinha' }, { id: 'tabelaDoc.selecionar|tabela', nome: 'Selecionar Tabela', ic: 'tabela' }] },

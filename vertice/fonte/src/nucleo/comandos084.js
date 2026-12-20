@@ -49,6 +49,11 @@ export const COMANDOS_084 = [
   C('exibir.vistaLayout', 'Layout da Página', 'pagina', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ver como sai impresso', 'layout de impressão'] }),
   C('exibir.zoomSelecao', 'Zoom na Seleção', 'n:zoomSel', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ampliar seleção', 'caber a seleção', 'zoom no que escolhi'] }),
   C('formula.calcularAgora', 'Calcular Agora', 'atualizar', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'F9', sin: ['recalcular', 'f9', 'calcular tudo'] }),
+  /* v0.6.208 (0.8.13b): Exibir › Macros e Personalizar Teclado, como no Word (ficam neste aparelho) */
+  C('exibir.macros', 'Exibir Macros', 'n:macros', { chega: 'v0.6.208', mods: ['docx'], sin: ['macro', 'macros', 'executar macro', 'automatizar'] }),
+  C('exibir.gravarMacro', 'Gravar Macro…', 'n:macroGravar', { chega: 'v0.6.208', mods: ['docx'], sin: ['gravar macro', 'parar gravação', 'gravador de macro', 'automatizar'] }),
+  C('exibir.pausarMacro', 'Pausar Gravação', 'n:macroPausar', { chega: 'v0.6.208', mods: ['docx'], sin: ['pausar macro', 'continuar gravação'] }),
+  C('ferramentas.personalizarTeclado', 'Personalizar Teclado…', 'n:teclado', { chega: 'v0.6.208', mods: ['docx'], sin: ['atalhos de teclado', 'tecla de atalho', 'meus atalhos', 'personalizar atalhos'] }),
   /* v0.6.206 (0.8.12c): Design › Conjunto de Estilos, como no Word */
   C('design.redefinirConjunto', 'Redefinir para o Conjunto de Estilos Padrão', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['voltar os títulos ao padrão', 'conjunto padrão', 'títulos do word'] }),
   C('design.salvarConjunto', 'Salvar como um Novo Conjunto de Estilos…', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['guardar o jeito dos títulos', 'meu conjunto de estilos', 'salvar conjunto'] }),

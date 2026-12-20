@@ -15,6 +15,7 @@ export function InfoDocumento({ d, cx }) {
       <button type="button" className="dc-st-bt" data-dc-ir title="Ir para (F5)" onClick={() => cx.executar('editar.irPara')}>Página <b>{d.pagina}</b> de <b>{d.paginas}</b></button>
       <span className="dc-st-sep" aria-hidden="true"> · </span>
       <button type="button" className="dc-st-bt" data-dc-palavras title="Contar Palavras" onClick={() => cx.executar('revisao.contarPalavras')}><b>{n.toLocaleString('pt-BR')}</b> {n === 1 ? 'palavra' : 'palavras'}</button>
+      {d.gravando && <button type="button" className="dc-st-bt dc-st-grav" data-macro-parar title="Parar Gravação" onClick={() => cx.executar('exibir.gravarMacro')}><Icone n="n:macroParar" /><span>{d.pausado ? 'Pausada' : 'Gravando'}: {d.gravando}</span></button>} {/* v0.6.208: como o quadradinho do Word */}
       <button type="button" className="dc-st-bt some-cel" data-dc-idioma title="Definir Idioma de Revisão" onClick={() => cx.executar('revisao.idioma')}>Português (Brasil)</button>
     </span>
   );

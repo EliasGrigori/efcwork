@@ -9,6 +9,7 @@ import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from
 import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
+import { acaoMacro, comecarGravacao, rodar as rodarMacroDoc, renomearMacro, excluirMacro, ouvirTeclado, ouvirGravacao } from './macrosUi.js'; /* v0.6.208 (0.8.13b): Macros e Personalizar Teclado */
 import { JanelaParagrafo, JanelaPagina, JanelaValorLista } from './janelasDoc2.jsx';
 import { JanelaInfo } from './janelaInfo.jsx';
 import { JanelaNovoMarcador, JanelaNovoNumero, JanelaNovaNiveis } from './janelasListas.jsx';
@@ -44,6 +45,10 @@ const JanelaIdioma = lazy(() => painelOrto().then((m) => ({ default: m.JanelaIdi
 const JanelaAutoCorrecao = lazy(() => painelOrto().then((m) => ({ default: m.JanelaAutoCorrecao })));
 const janelasRef = () => import('./janelasReferencias.jsx'); /* v0.6.148 (0.7.6a): Notas de Rodapé e Sumário */
 const JanelaOpcoesNotas = lazy(() => janelasRef().then((m) => ({ default: m.JanelaOpcoesNotas })));
+const janelasMac = () => import('./janelasMacros.jsx'); /* v0.6.208 */
+const JanelaGravarMacro = lazy(() => janelasMac().then((m) => ({ default: m.JanelaGravarMacro })));
+const JanelaMacros = lazy(() => janelasMac().then((m) => ({ default: m.JanelaMacros })));
+const JanelaTeclado = lazy(() => janelasMac().then((m) => ({ default: m.JanelaTeclado })));
 const JanelaSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaSumario })));
 const JanelaAtualizarSumario = lazy(() => janelasRef().then((m) => ({ default: m.JanelaAtualizarSumario })));
 const JanelaLegenda = lazy(() => janelasRef().then((m) => ({ default: m.JanelaLegenda }))); /* v0.6.150 (0.7.6b) */
@@ -256,6 +261,11 @@ export function Documento({ arquivo, cx }) {
   const campoWord = useRef(null);
   const edRef = useRef(null);
   const cxRef = useRef(cx); cxRef.current = cx;
+  /* v0.6.208: a gravação de macro (o nome aparece na barra de baixo) e o que as macros usam do Documento */
+  const [grav, setGrav] = useState(null), gravRef = useRef(null), macroApi = useRef(null);
+  macroApi.current = { gravRef, setGrav, setJanela: (j) => setJanela(j), aviso: (t) => cxRef.current.avisar(t, { ic: 'info' }), executar: (id) => cxRef.current.executar(id), view: () => edRef.current && edRef.current.view };
+  useEffect(() => ouvirTeclado({ get gravRef() { return macroApi.current.gravRef; }, executar: (id) => macroApi.current.executar(id), aviso: (t) => macroApi.current.aviso(t), view: () => macroApi.current.view() }), []);
+  useEffect(() => (ed && grav ? ouvirGravacao(ed.view.dom, macroApi.current) : undefined), [ed, !!grav]); // eslint-disable-line react-hooks/exhaustive-deps
   const conteudoRef = useRef(c); conteudoRef.current = c; /* v0.6.147: as versões guardadas no documento */
   /* v0.6.162 (0.7.9): a Mala Direta do documento (conteudo.mala): a faixa sabe os campos e os registros */
   const mala = c.mala || null;
@@ -300,7 +310,7 @@ export function Documento({ arquivo, cx }) {
           cxRef.current.aplicar({ 'conteudo.corpo': corpo, ...(partes ? { 'conteudo.partes': partes } : {}), ...(vs ? { 'conteudo.versoes': vs } : {}) }, rotulo || 'Texto');
         },
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar') && !iaRef.current, /* v0.6.170: na Leitura Avançada o texto fica só para ler, como no Word */
-        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: { ...info, zoomPct: Math.round(escalaRef.current * 100), modo: exRef.current.modo, foco: !!exRef.current.foco, leitura: !!exRef.current.leitura } }); /* v0.6.203: o zoom e o modo na barra de baixo */ if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', leituraDoc: !!iaRef.current, /* v0.6.170 */ imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
+        aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: { ...info, zoomPct: Math.round(escalaRef.current * 100), modo: exRef.current.modo, foco: !!exRef.current.foco, leitura: !!exRef.current.leitura, gravando: gravRef.current ? gravRef.current.nome : null } }); /* v0.6.203: o zoom e o modo na barra de baixo */ if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', leituraDoc: !!iaRef.current, /* v0.6.170 */ imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
         aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }), aoPerguntar: (o) => (cxRef.current.perguntar ? cxRef.current.perguntar(o) : null), /* v0.6.206: Salvar como Novo Conjunto */
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
@@ -347,6 +357,7 @@ export function Documento({ arquivo, cx }) {
     };
     cx.registrarEditor({
       trata: (id) => {
+        if (acaoMacro(id, macroApi.current)) return true; /* v0.6.208: grava o comando (se estiver gravando) e trata os de Macros */
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
         if (IA_IDS.has(id.split('|')[0])) { setIa((o) => { const n = acaoLeitura(id, o, lerEscolhas()); if (n) guardarEscolhas(n); return n; }); return true; } /* v0.6.170 (0.8.1b) */
         if (id === 'arquivo.recuperarNaoSalvos') { setJanela({ tipo: 'recuperar', k: Date.now() }); return true; }
@@ -451,7 +462,7 @@ export function Documento({ arquivo, cx }) {
     return () => ro.disconnect();
   }, [ed, zoom, geo, baloes, cx.cel, painelRev, !!painelDir, !!ia]);
   const escalaRef = useRef(escala); escalaRef.current = escala;
-  useEffect(() => { cxRef.current.setStatus((s) => (s && s.documento ? { ...s, documento: { ...s.documento, zoomPct: Math.round(escala * 100), modo: ex.modo, foco: !!ex.foco, leitura: !!ex.leitura } } : s)); }, [escala, ex.modo, ex.foco, ex.leitura]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cxRef.current.setStatus((s) => (s && s.documento ? { ...s, documento: { ...s.documento, zoomPct: Math.round(escala * 100), modo: ex.modo, foco: !!ex.foco, leitura: !!ex.leitura, gravando: grav ? grav.nome : null, pausado: !!(grav && grav.pausado) } } : s)); }, [escala, ex.modo, ex.foco, ex.leitura, grav]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = ed && ed.geometria;
   const alturaTotal = g ? (g.papel ? g.papel.altura : n * (g.pag.altura + ed.vao) - ed.vao) : 842; /* v0.6.139 */
   const larguraPapel = g ? (g.papel ? g.papel.largura : g.pag.largura) : 595;
@@ -609,6 +620,9 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'idioma' && <Suspense fallback={null}><JanelaIdioma key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('idioma.aplicar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'autocorrecao' && <Suspense fallback={null}><JanelaAutoCorrecao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('autocorrecao.salvar|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'opcoesRevisao' && <Suspense fallback={null}><JanelaOpcoesRevisao key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('revisao.aplicarOpcoes|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'gravarMacro' && <Suspense fallback={null}><JanelaGravarMacro key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); comecarGravacao(v, macroApi.current); ed.view.focus(); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'macros' && <Suspense fallback={null}><JanelaMacros key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoExecutar={(n) => { setJanela(null); ed.view.focus(); rodarMacroDoc(n, macroApi.current); }} aoRenomear={renomearMacro} aoExcluir={excluirMacro} aoGravar={() => { setJanela(null); cxRef.current.executar('exibir.gravarMacro'); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'teclado' && <Suspense fallback={null}><JanelaTeclado key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'opcoesNotas' && <Suspense fallback={null}><JanelaOpcoesNotas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarOpcoesNotas|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'sumario' && <Suspense fallback={null}><JanelaSumario key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.comando('referencias.aplicarSumario|' + JSON.stringify(v)); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'atualizarSumario' && <Suspense fallback={null}><JanelaAtualizarSumario key={janela.k} aoFechar={fecharJanela} aoOk={(m) => { setJanela(null); ed.comando(m === 'tudo' ? 'referencias.atualizarSumarioTudo' : 'referencias.atualizarSumarioNumeros'); ed.view.focus(); }} /></Suspense>}

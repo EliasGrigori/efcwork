@@ -785,3 +785,16 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 /* v0.6.207: o retângulo da tabela nova que o Lápis desenha fora de uma tabela (Desenhar Tabela, como no Word) */
 .dc-ret-lapis { position: fixed; z-index: 60; border: 1px dashed #7a8699; pointer-events: none; }
 .dc-ret-lapis.vale { border: 1.5px solid #2f6fd1; }
+/* v0.6.208: Macros e Personalizar Teclado */
+.dc-st-grav { display: inline-flex; align-items: center; gap: 4px; color: var(--danger, #c0392b); font-weight: 600; }
+.dc-st-grav svg { width: 16px; height: 16px; }
+.dc-macro-nome { display: flex; gap: 8px; align-items: center; }
+.dc-macro-nome input { flex: 1; min-width: 0; }
+.dc-macro-lista { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); padding: 4px; margin-top: 8px; }
+.dc-macro-it { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 6px 8px; min-height: 34px; border-radius: var(--r-chip, 6px); background: none; border: 0; color: inherit; cursor: pointer; }
+.dc-macro-it span { font-size: 12px; color: var(--text-muted); }
+.dc-macro-it:hover { background: var(--surface-2); }
+.dc-macro-it.on { background: var(--primary-soft); }
+.dc-tec-lista { max-height: 300px; }
+.dc-tec-atuais { max-height: 96px; min-height: 40px; }
+.rg-sub { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 10px; }
