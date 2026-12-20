@@ -80,12 +80,13 @@ function rtTela() {
   if (ant && meta[0]) meta[0] = meta[0].replace('<span class="cs-pl', '<span title="A mais antiga foi enviada em ' + esc(fmtD(ant)) + '" class="cs-pl');
   const podeE = (rtPodeCA() && pCA.length) || (rtPodeCal() && rtPendCal().length);
   const acoes = podeE ? '<button type="button" class="bt pr" data-act="rt-emitir">' + ic('doc') + 'Emitir solicitação</button>' : '';
-  const c = cabecalho({ titulo: 'Rateio', meta: meta, acoes: acoes });
+  const c = cabecalho({ titulo: 'Rateios', meta: meta, acoes: acoes }); /* v0.6.102 · ITEM 1038: o nome igual ao do menu */
   if (!l.length) return c + '<section class="pn"><div class="vazio">' + ic('pizza') + '<b>Nada para ratear ainda.</b><span>Entram aqui as amostras de campo e de água depois de enviadas ao laboratório, e as calibrações com valor da cotação.</span></div></section>';
-  const cfg = { id: 'rt-lista', titulo: 'Rateio', unidade: 'linhas', unidade1: 'linha', linhas: l, aoClicar: rtAbre, selecionado: S._rtSel, vazio: 'Nenhuma linha com este filtro.',
+  const cfg = { id: 'rt-lista', titulo: 'Rateios', unidade: 'linhas', unidade1: 'linha', linhas: l, aoClicar: rtAbre, selecionado: S._rtSel, vazio: 'Nenhuma linha com este filtro.',
+    /* v0.6.102 · ITEM 1034: uma parte por vez (botão no começo da barra, que abre na última escolhida); o filtro Situação saiu: a parte já diz */
+    grupos: { v: r => r.canc ? 'canc' : r.sol ? 'sol' : 'pend', ordem: [['pend', 'Pendentes'], ['sol', 'Com solicitação'], ['canc', 'Canceladas']] },
     busca: r => [r.tipo, r.item, r.serv, r.lab, r.os, r.nf, r.ped, r.solPor, r.cultura].join(' '),
-    filtros: [{ k: 'si', rot: 'Situação', opcoes: [['pend', 'Só as pendentes'], ['sol', 'Com solicitação'], ['canc', 'Canceladas']], teste: (r, v) => v === 'pend' ? rtPendente(r) : v === 'sol' ? r.sol : r.canc },
-      { k: 'dt', rot: 'Data', opcoes: RT_PER, teste: (r, v) => rtPerOk(r.data, v) }],
+    filtros: [{ k: 'dt', rot: 'Data', opcoes: RT_PER, teste: (r, v) => rtPerOk(r.data, v) }],
     cols: [
       { k: 'tp', rot: 'Tipo', v: r => r.tipo },
       { k: 'it', rot: 'Área ou ponto', v: r => r.item, cls: 'forte rt-c', longo: true, titulo: r => r.k === 'cal' ? 'Equipamento: ' + r.item : r.item },
@@ -142,10 +143,12 @@ LC_FORM.rtEmit = f => {
       '<div class="fm-pk"><input class="fm-i fm-pkb" data-pk placeholder="Buscar área, ponto, laboratório…" autocomplete="off"><div class="fm-pkl rt-pkl">' + cand.map(lin).join('') + '</div><p class="fm-pkv" hidden>Nada com essa busca.</p></div>' : '') +
     '<p class="gv-h">2 · Solicitação</p><div class="fm-g cl-fm2">' + lcBl('Nº da solicitação', lcIn('numero', f.numero, ' inputmode="numeric" enterkeyhint="next"')) + lcBl('Data', '<p class="fm-fixo">' + esc(fmtD(hojeISO())) + ' (hoje)</p>') + '</div>' +
     lcBl('NF do boleto', lcIn('nf', f.nf, ' enterkeyhint="next"')) +
-    (rems.length ? '<p class="gv-h">3 · O.S das remessas</p>' + lcAv(rems.length + (rems.length === 1 ? ' remessa ainda está sem O.S.' : ' remessas ainda estão sem O.S.') + ' Vale para as amostras da remessa que estão sem O.S.') +
-      rems.map(k => lcBl((k[0] === 'a' ? '' : 'Campo · ') + rtRemNome(k), lcIn('os.' + k.replace(/\./g, '_'), (f.os || {})[k.replace(/\./g, '_')], ' placeholder="Número que o laboratório mandou"'))).join('') : '') +
-    lcAv(f.de === 'cal' ? 'Com a solicitação emitida e o certificado registrado, a calibração fica encerrada.' : 'Com a solicitação emitida, as amostras ficam encerradas: depois, só a baixa do laudo. Qualquer outra mudança passa por pedido de correção ao Líder ★ ou ao Principal.');
-  return { ico: 'doc', sub: 'Rateios', titulo: 'Emitir solicitação de compra', corpo: corpo, rodape: lcPe('rt-emitir-ok', 'Emitir') };
+    /* v0.6.102 · ITEM 1035 (regra de 05/12): a nota da O.S fica atrás do ícone ao lado do nome do passo */
+    (rems.length ? '<p class="gv-h">3 · O.S das remessas' + lcDica('Sobre a O.S das remessas') + '</p>' + lcDicaTxt(rems.length + (rems.length === 1 ? ' remessa ainda está sem O.S.' : ' remessas ainda estão sem O.S.') + ' Vale para as amostras da remessa que estão sem O.S.') +
+      rems.map(k => lcBl((k[0] === 'a' ? '' : 'Campo · ') + rtRemNome(k), lcIn('os.' + k.replace(/\./g, '_'), (f.os || {})[k.replace(/\./g, '_')], ' placeholder="Número que o laboratório mandou"'))).join('') : '');
+  /* v0.6.102 · ITEM 1036: a nota do fim fica atrás do ícone ao lado do título da janela */
+  const nota = f.de === 'cal' ? 'Com a solicitação emitida e o certificado registrado, a calibração fica encerrada.' : 'Com a solicitação emitida, as amostras ficam encerradas: depois, só a baixa do laudo. Qualquer outra mudança passa por pedido de correção ao Líder ★ ou ao Principal.';
+  return { ico: 'doc', sub: 'Rateios', titulo: 'Emitir solicitação de compra', corpo: corpo, ajuda: esc(nota), rodape: lcPe('rt-emitir-ok', 'Emitir') };
 };
 DD_AO.rt = (k, v) => { const f = S.fm; if (!f) return; f[k] = v; f.msg = ''; if (k === 'de') { f.sel = {}; f.alvo = 'todas'; } gvDesenha(true); };
 async function rtEmitirOk() {
@@ -195,7 +198,7 @@ async function rtEmitirOk() {
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-act^="rt-"]'); if (!t) return;
   const a = t.getAttribute('data-act'), f = S.fm;
-  if (a === 'rt-ir') { const st = tbEstado('rt-lista'); st.filtros.si = 'pend'; } /* o link do Início abre o Rateio só com as pendentes */
+  if (a === 'rt-ir') tbPdMostra('rt-lista', 'pend'); /* o link do Início abre Rateios na parte Pendentes (v0.6.102: sem guardar a escolha) */
   else if (a === 'rt-emitir') rtEmitirAbre();
   else if (a === 'rt-emitir-ok') rtEmitirOk();
   else if (a === 'rt-ck' && f) { const id = t.getAttribute('data-id'); if (f.sel[id]) delete f.sel[id]; else f.sel[id] = true; f.msg = ''; f.sujo = true;

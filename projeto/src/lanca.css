@@ -75,5 +75,6 @@ textarea.fm-i{height:auto;min-height:64px;padding:9px 12px;resize:vertical}
 /* v0.6.100 · ITEM 1019: explicação atrás do ícone de informação */
 .fm-dib{margin:-8px -6px -8px 4px;vertical-align:middle}
 .fm-r .fm-dib{margin-left:6px} /* v0.6.101 · ITEM 1032: o ícone ao lado do nome do campo */
+.gv-h .fm-dib{margin-left:6px} /* v0.6.102 · ITEM 1035: o ícone ao lado do nome do passo */
 .fm-dica{margin:2px 0 10px;font-size:14px;color:var(--tx2)}
 .fm-dica[hidden]{display:none}
