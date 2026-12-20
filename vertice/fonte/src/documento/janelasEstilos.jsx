@@ -2,7 +2,7 @@
    Estilo, e as janelas Criar/Modificar Estilo, Gerenciar Estilos e Aplicar Estilos. Carregam só quando abrem. */
 import { useEffect, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
-import { listaDeEstilos, podeExcluir } from './estilosDoc.js';
+import { listaDeEstilos, podeExcluir, RAPIDOS, nomePt } from './estilosDoc.js';
 import { familiaCss } from './estilos.js';
 
 const parar = { onKeyDown: (e) => { if (e.key !== 'Escape' && e.key !== 'Enter') e.stopPropagation(); }, onKeyUp: (e) => e.stopPropagation() };
@@ -41,7 +41,10 @@ export function PainelEstilos({ ed, aoFechar }) {
   const usados = new Set(); ed.view.state.doc.descendants((n) => { if (n.attrs && n.attrs.pPr) { const m = /<w:pStyle w:val="([^"]*)"/.exec(n.attrs.pPr); if (m) usados.add(m[1]); } if (n.isText) for (const k of n.marks) { const m = k.attrs && /<w:rStyle w:val="([^"]*)"/.exec(k.attrs.rPr || ''); if (m) usados.add(m[1]); } return true; });
   const conta = {}; ed.view.state.doc.descendants((n) => { if (n.type.name === 'paragrafo') { const m = /<w:pStyle w:val="([^"]*)"/.exec(n.attrs.pPr || ''); const k = m ? m[1] : '§normal'; conta[k] = (conta[k] || 0) + 1; } if (n.isText) for (const k of n.marks) { const m = k.attrs && /<w:rStyle w:val="([^"]*)"/.exec(k.attrs.rPr || ''); if (m) conta[m[1]] = (conta[m[1]] || 0) + 1; } return true; }); /* v0.6.212: "Selecionar Todas as n Ocorrências" */
   const vale = (s) => (op.mostrar === 'emUso' ? usados.has(s.id) || (s.padrao && s.tipo === 'paragraph') : todos || s.rapido || (s.padrao && s.tipo === 'paragraph') || usados.has(s.id) || s.proprio);
-  const lista = listaDeEstilos(xml).filter((s) => s.nome.toLowerCase() !== 'default paragraph font' && vale(s)) /* a Fonte Parág. Padrão fica escondida, como no Word */.sort((a, b) => (op.ordem === 'alfabetica' ? a.pt.localeCompare(b.pt, 'pt-BR') : (b.padrao - a.padrao) || a.pt.localeCompare(b.pt, 'pt-BR')));
+  const doDoc = listaDeEstilos(xml), temNome = new Set(doDoc.map((s) => s.nome.toLowerCase()));
+  /* v0.6.212: Todos os Estilos também mostra os estilos do Word que o arquivo ainda não tem (criados ao usar, como na galeria) */
+  const extras = op.mostrar === 'todos' ? RAPIDOS.filter((r) => !temNome.has(r.nome.toLowerCase())).map((r) => ({ id: '§' + r.nome, nome: r.nome, pt: nomePt(r.nome), tipo: r.tipo, virtual: true })) : [];
+  const lista = doDoc.concat(extras).filter((s) => s.nome.toLowerCase() !== 'default paragraph font' && !(s.tipo === 'character' && s.vinculo) && vale(s)) /* a Fonte Parág. Padrão fica escondida, como no Word */.sort((a, b) => (op.ordem === 'alfabetica' ? a.pt.localeCompare(b.pt, 'pt-BR') : (b.padrao - a.padrao) || a.pt.localeCompare(b.pt, 'pt-BR')));
   const normal = (listaDeEstilos(xml).find((s) => s.padrao) || {}).id || 'Normal', atualP = c.pStyle || normal;
   const cmd = (x) => { setMenu(null); ed.comando(x); };
   const ocorr = (st) => (conta[st.id] || 0) + (st.padrao && st.tipo === 'paragraph' ? conta['§normal'] || 0 : 0);
@@ -53,8 +56,8 @@ export function PainelEstilos({ ed, aoFechar }) {
         <li data-estilo-limpar-tudo><button type="button" className="dc-est-nome" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('formatar.limpar')}><span>Limpar Tudo</span></button></li> {/* v0.6.212: como no Word */}
         {lista.map((s) => (
           <li key={s.id} className={(s.id === atualP || s.id === c.rStyle) ? 'on' : undefined} data-estilo={s.id}>
-            <button type="button" className="dc-est-nome" role="option" aria-selected={s.id === atualP || s.id === c.rStyle} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.aplicar|' + s.id + (op.semVinculo ? '' : '|vinc'))}><span style={ver ? previa(ed, s) : undefined}>{s.pt}</span><small aria-label={s.tipo === 'character' ? 'estilo de caractere' : 'estilo de parágrafo'}>{s.tipo === 'character' ? 'a' : (s.vinculo && !op.semVinculo ? '¶a' : '¶')}</small></button>
-            <button type="button" className="dc-est-seta" aria-label={'Opções de ' + s.pt} title="Opções" data-estilo-menu={s.id} aria-expanded={menu === s.id} onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu(menu === s.id ? null : s.id)}><Icone n="chevronBaixo" /></button>
+            <button type="button" className="dc-est-nome" role="option" aria-selected={s.id === atualP || s.id === c.rStyle} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd(s.virtual ? 'estilos.rapido|' + s.nome : 'estilos.aplicar|' + s.id + (op.semVinculo ? '' : '|vinc'))}><span style={ver ? previa(ed, s) : undefined}>{s.pt}</span><small aria-label={s.tipo === 'character' ? 'estilo de caractere' : 'estilo de parágrafo'}>{s.tipo === 'character' ? 'a' : (s.vinculo && !op.semVinculo ? '¶a' : '¶')}</small></button>
+            {!s.virtual && <button type="button" className="dc-est-seta" aria-label={'Opções de ' + s.pt} title="Opções" data-estilo-menu={s.id} aria-expanded={menu === s.id} onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu(menu === s.id ? null : s.id)}><Icone n="chevronBaixo" /></button>}
             {menu === s.id && <div className="dc-est-menu" role="menu">
               <button type="button" role="menuitem" data-estilo-atualizar onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('estilos.atualizar|' + s.id)}>Atualizar {s.pt} para Corresponder à Seleção</button>
               <button type="button" role="menuitem" data-estilo-modificar onClick={() => cmd('estilos.modificar|' + s.id)}>Modificar…</button>

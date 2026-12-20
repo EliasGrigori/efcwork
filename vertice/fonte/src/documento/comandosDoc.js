@@ -705,7 +705,7 @@ export function criarComandos(ctx) {
       case 'formatar.listaNiveis': return e.lista === 'niveis';
       case 'valor.fonteDoc': return e.fonte || '';
       case 'valor.tamanhoDoc': return e.pt || 11;
-      case 'valor.estiloDoc': return e.estilo || '';
+      case 'valor.estiloDoc': return e.estilo || ''; case 'valor.foraDaGaleria': { const x = ctx.parte('word/styles.xml') || ''; return /<w:qFormat\/>/.test(x) ? [...x.matchAll(/<w:style\b[^>]*>([\s\S]*?)<\/w:style>/g)].filter((m) => !/<w:qFormat\/>/.test(m[1])).map((m) => ((/<w:name w:val="([^"]*)"/.exec(m[1]) || [])[1] || '').toLowerCase()) : []; } /* v0.6.212: Remover da Galeria de Estilos (o estilo fica sem w:qFormat, como no Word) */
       case 'valor.espacamento': return e.espacamento;
       case 'valor.margensDoc': return pg.margens;
       case 'dev.design': return !!(ctx.view && ctx.view.dom.classList.contains('dc-design'));

@@ -34,7 +34,9 @@ export function GaleriaFaixa({ chave, cx, Lista }) {
   const ref = useRef(null);
   const [ini, setIni] = useState(0);
   const [aberto, setAberto] = useState(false);
-  const todos = m.itens.filter((x) => x && x !== '-' && !x.cab && String(x.id).includes('|')).concat(m.extra ? m.extra() : []); /* v0.6.206: os conjuntos salvos neste aparelho */
+  const fora = chave === 'estilosDoc' && cx.valorDe ? cx.valorDe('valor.foraDaGaleria') || [] : []; /* v0.6.212: os que o painel Estilos tirou da galeria */
+  const nomeIng = (id) => { const [c, k] = String(id).split('|'); return c === 'formatar.estilo' ? ({ normal: 'normal', t1: 'heading 1', t2: 'heading 2', t3: 'heading 3' }[k] || k) : String(k || '').toLowerCase(); };
+  const todos = m.itens.filter((x) => x && x !== '-' && !x.cab && String(x.id).includes('|') && !(fora.length && fora.includes(nomeIng(x.id)))).concat(m.extra ? m.extra() : []); /* v0.6.206: os conjuntos salvos neste aparelho */
   const conj = chave === 'conjuntoEstilosDoc';
   const fim = m.itens.slice(m.itens.lastIndexOf('-') + 1).filter((x) => x && x !== '-');
   const atual = m.valor && cx.valorDe ? cx.valorDe(m.valor) : undefined;
