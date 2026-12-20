@@ -213,7 +213,7 @@ function tbPdNome(cfg, k) { if (k === '*') return 'Todos'; const g = cfg.grupos,
 function tbParte(cfg) {
   if (!tbPdTem(cfg)) return '*';
   const st = tbEstado(cfg.id), g = cfg.grupos, ks = g.ordem.map(x => x[0]);
-  if (st.parte === '*' || (st.parte != null && ks.indexOf(st.parte) >= 0)) return st.parte;
+  if ((st.parte === '*' && !g.semTodos) || (st.parte != null && ks.indexOf(st.parte) >= 0)) return st.parte;
   const l = cfg.linhas || [], k = ks.find(x => l.some(r => g.v(r) === x)); return k != null ? k : ks[0];
 }
 function tbBase(cfg) { const l = cfg.linhas || [], pt = tbParte(cfg); return pt === '*' ? l : l.filter(r => cfg.grupos.v(r) === pt); }
@@ -221,15 +221,15 @@ function tbBase(cfg) { const l = cfg.linhas || [], pt = tbParte(cfg); return pt 
 function tbPdMostra(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; }
 function tbPdEscolhe(id, k) { const st = tbEstado(id); st.parte = k; st.limite = 100; try { Store.set('cw-tbparte-' + id, JSON.stringify(k)); } catch {} render(); }
 function tbPdLista(cfg) {
-  const g = cfg.grupos, at = tbParte(cfg), l = tbFiltrar(cfg, { semParte: true, semOrdem: true });
+  const g = cfg.grupos, at = tbParte(cfg), l = g.semN ? [] : tbFiltrar(cfg, { semParte: true, semOrdem: true }); /* v0.6.99: semN e semTodos = partes de uma tela que não é uma tabela só (Relatórios › Monitoramento) */
   const li = (k, n, bl) => '<li role="option" data-act="dd-v" data-v="' + esc(k) + '" aria-selected="' + (k === at) + '" tabindex="0"' + (k === '*' ? ' class="tb-pd-tod"' : '') + '>' +
-    '<span class="tb-pd-t">' + esc(tbPdNome(cfg, k)) + '</span>' + (bl ? '<i class="tb-pd-bl" title="' + esc(g.alertaNome || 'Tem vencido') + '"></i>' : '') + '<span class="tb-pd-n num">' + n + '</span>' + (k === at ? ic('ok') : '<i class="tb-pd-vz"></i>') + '</li>';
-  return g.ordem.filter(x => tbPdNome(cfg, x[0])).map(x => { const rs = l.filter(r => g.v(r) === x[0]); return li(x[0], rs.length, !!g.alerta && rs.some(g.alerta)); }).join('') + li('*', l.length, false);
+    '<span class="tb-pd-t">' + esc(tbPdNome(cfg, k)) + '</span>' + (bl ? '<i class="tb-pd-bl" title="' + esc(g.alertaNome || 'Tem vencido') + '"></i>' : '') + (g.semN ? '' : '<span class="tb-pd-n num">' + n + '</span>') + (k === at ? ic('ok') : '<i class="tb-pd-vz"></i>') + '</li>';
+  return g.ordem.filter(x => tbPdNome(cfg, x[0])).map(x => { const rs = l.filter(r => g.v(r) === x[0]); return li(x[0], rs.length, !!g.alerta && rs.some(g.alerta)); }).join('') + (g.semTodos ? '' : li('*', l.length, false));
 }
 /* quem abre a lista: a aba aberta da tela; sem abas, um botão no começo da barra da tabela */
 const tbPdAlvo = () => $('[data-act="tb-parte"]');
 function tbPdAba() {
-  const tbs = $$('.cs-ct .tb[data-tbpd]').filter(t => !t.closest('.gv'));
+  const tbs = $$('.cs-ct .tb[data-tbpd], .cs-ct .tb-pdm[data-tbpd]').filter(t => !t.closest('.gv')); /* v0.6.99: tb-pdm = marca das partes de uma tela (Relatórios › Monitoramento) */
   if (tbs.length !== 1) { if (S._tbPdAb) ddFecha(); return; }
   const id = tbs[0].getAttribute('data-tbpd'), cfg = TB[id]; if (!cfg) return;
   const nome = tbPdNome(cfg, tbParte(cfg)), aberta = S._tbPdAb === id;

@@ -32,7 +32,7 @@ const CINCO = cod1([[-5.27, -38.15], [-5.268, -38.1505], [-5.2668, -38.149], [-5
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[3-9]|[89]\d)$/.test(v), 'versão 0.6.73 ou mais nova (' + v + ')');
+  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[3-9]|[89]\d|\d{3})$/.test(v), 'versão 0.6.73 ou mais nova (' + v + ')');
   const pt = await p.evaluate(() => { const c = window.CworkPonteMonitoramento, u = c.usuario(); return { v: c.versao, r: c.recursos.join(','), d: typeof c.desenho, des: u && u.desenha }; });
   conf(pt.v >= 4 && /desenho/.test(pt.r) && pt.d === 'function', 'a porta versão 4 tem o recurso "desenho" (' + JSON.stringify(pt) + ')');
   conf(pt.des === true, 'o Administrador pode desenhar (usuario().desenha)');

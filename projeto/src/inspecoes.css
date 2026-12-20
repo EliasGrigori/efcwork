@@ -74,3 +74,8 @@ button.cl-li:hover{background:var(--row)}
   .cl-li{min-height:56px}
   .cl-fp .bt{min-height:36px;height:36px;width:36px}
 }
+
+/* v0.6.100 · ITEM 1017: o número do A fazer sem caixinha (como os totais das tabelas) */
+.cl-af .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}
+/* v0.6.100 · ITEM 1018: no celular, os botões do A fazer descem para a linha de baixo e o nome aparece inteiro */
+@media (max-width:599px){.pn div.li.cl-li{flex-wrap:wrap;row-gap:8px}.pn div.li.cl-li .tx{flex:1 1 calc(100% - 24px)}.pn div.li.cl-li .tx b{white-space:normal}.pn div.li.cl-li .bt:first-of-type{margin-left:auto}}

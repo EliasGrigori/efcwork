@@ -123,9 +123,11 @@ async function login(p) {
   await p.evaluate(async () => { for (const [i, g] of [['a1', 'grave'], ['a2', 'urgente'], ['a3', 'media']]) await Data.col('sv2_apont').set(i, { cat: 'acidente', setor: 'Campo', grav: g, com: 'sim', obs: 'teste ' + g, sit: 'aberto', criadoEm: nowISO(), criadoPor: S.user.id, criadoPorNome: 'Joana Silva', data: hojeISO(), fotos: [] }); });
   await p.waitForTimeout(600);
   await p.evaluate(() => { document.documentElement.dataset.tema = 'escuro'; }); await p.waitForTimeout(200);
-  const tr = await p.evaluate(() => { const f = g => { const e = document.querySelector('.ap-card.g-' + g); if (!e) return null; const s = getComputedStyle(e); return s.borderLeftColor !== s.borderTopColor; }; return { grave: f('grave'), urgente: f('urgente') }; });
-  conf(tr.grave !== null || tr.urgente !== null, 'há cartões Grave/Urgente na lista para conferir');
-  conf((tr.grave === null || tr.grave) && (tr.urgente === null || tr.urgente), 'no tema escuro Grave e Urgente têm o traço colorido');
+  /* v0.6.100 (ITEM 1022, aprovado em 17/12): os cartões com traço viraram a tabela; Grave e Urgente aparecem pela pílula vermelha da coluna Gravidade */
+  await p.evaluate(() => { tbPdEscolhe('ap-lista', '*'); }); await p.waitForTimeout(400);
+  const tr = await p.evaluate(() => { const ls = [...document.querySelectorAll('.tb[data-tb="ap-lista"] tbody tr:not(.tb-gr):not(.tb-esq)')]; const f = n => { const r = ls.find(x => [...x.querySelectorAll('.pill')].some(q => q.textContent.trim() === n)); if (!r) return null; return !![...r.querySelectorAll('.pill.cr')].find(q => q.textContent.trim() === n); }; return { grave: f('Grave'), urgente: f('Urgente') }; });
+  conf(tr.grave !== null || tr.urgente !== null, 'há linhas Grave/Urgente na tabela para conferir');
+  conf((tr.grave === null || tr.grave) && (tr.urgente === null || tr.urgente), 'no tema escuro Grave e Urgente aparecem com a pílula vermelha');
   await p.evaluate(() => { document.documentElement.dataset.tema = 'claro'; });
   await p.evaluate(() => { const a = S.apont.find(x => x.grav === 'grave'); if (a) apAbre(a.id); }); await p.waitForTimeout(700);
   const pe = await p.evaluate(() => [...document.querySelectorAll('#gv .ap-pe .bt')].map(x => { const r = x.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), t: Math.round(r.top), txt: x.textContent.trim(), cort: x.scrollWidth > x.clientWidth + 1 }; }));

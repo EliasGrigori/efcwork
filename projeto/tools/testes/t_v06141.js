@@ -38,7 +38,8 @@ async function novoAp(p, o) {
   await novoAp(p, { grav: 'media', obs: 'esteira com ruído média' });
   await novoAp(p, { grav: 'grave', obs: 'esteira sem proteção grave' });
   await novoAp(p, { grav: 'baixa', obs: 'piso molhado baixa' });
-  const cor = await p.evaluate(() => { const f = g => { const e = document.querySelector('.ap-card.g-' + g); return e ? getComputedStyle(e).borderLeftColor + '|' + getComputedStyle(e).borderTopColor : ''; };
+  await p.evaluate(() => { tbPdEscolhe('ap-lista', '*'); }); await p.waitForTimeout(400);
+  const cor = await p.evaluate(() => { const f = g => { const e = [...document.querySelectorAll('.tb[data-tb="ap-lista"] tbody tr:not(.tb-gr):not(.tb-esq)')].find(r => r.textContent.indexOf(({ media: 'Média', grave: 'Grave', baixa: 'Baixa' })[g]) >= 0); /* v0.6.100 (ITEM 1022): as linhas da tabela no lugar dos cartões */ return e ? getComputedStyle(e).borderLeftColor + '|' + getComputedStyle(e).borderTopColor : ''; };
     return { media: f('media'), grave: f('grave'), baixa: f('baixa') }; });
   const igual = s => { const [l, t] = s.split('|'); return l === t; };
   conf(igual(cor.media), 'a gravidade Média fica sem traço colorido (' + cor.media + ')');

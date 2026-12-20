@@ -28,7 +28,7 @@ const foto = async n => { if (!FOTOS) return; for (const t of ['claro', 'escuro'
     await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
     await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
     await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-    if (w === 1280) { const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[8-9]|[89]\d)$/.test(v), 'versão 0.6.78 ou mais nova (' + v + ')'); }
+    if (w === 1280) { const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[8-9]|[89]\d|\d{3})$/.test(v), 'versão 0.6.78 ou mais nova (' + v + ')'); }
     await p.evaluate(async () => { await Data.col('sv2_talhoes').set('T1', { codigo: 'TX01TAI24', ativo: true, hectares: 3, cultura: 'MAMÃO' }); await Data.col('sv2_cfg').set('coletas', { fazendas: [{ prefixo: 'TX', nome: 'Fazenda Teste' }] }); ir('coletas', 'cadastros'); }); await esp(p, 800);
     const corta = () => p.evaluate(() => { const a = document.querySelector('.cs-ct .cs-abas'); if (!a) return 'sem abas'; const c = [...a.querySelectorAll('a')].filter(x => { const r = x.getBoundingClientRect(), q = a.getBoundingClientRect(); return r.right > q.right + 1 || r.left < q.left - 1; }).map(x => x.textContent.trim()); return c.join(',') || (a.scrollWidth > a.clientWidth + 1 ? 'rola' : ''); });
     conf((await corta()) === '', w + ' px, sem gaveta: todas as abas inteiras (' + await corta() + ')');

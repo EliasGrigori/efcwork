@@ -29,7 +29,7 @@ const GEO = '~}bmH~ahkgA?_cB_cB??~bB'; /* um quadrado inventado de uns 3 ha */
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[7-9]|[89]\d)$/.test(v), 'versão 0.6.77 ou mais nova (' + v + ')');
+  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[7-9]|[89]\d|\d{3})$/.test(v), 'versão 0.6.77 ou mais nova (' + v + ')');
   await p.evaluate(async GEO => {
     const D = (c, id, o) => Data.col(c).set(id, o);
     await D('sv2_cfg', 'coletas', { labs: ['LAB TESTE'], fazendas: [{ prefixo: 'TX', nome: 'Fazenda Teste', unidade: 'matriz', numero: '07' }], tipos: [{ nome: 'SOLO', gera: ['SOLO'], pontosPorHa: 4 }, { nome: 'FOLHA', gera: ['FOLHA'], pontosPorHa: 2 }, { nome: 'COMPOSTO', gera: ['COMPOSTO'], pontosPorHa: 3 }] });

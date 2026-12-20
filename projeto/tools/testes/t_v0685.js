@@ -33,7 +33,7 @@ const A = 'TX01TAI24', ELIAS = 'JD0823522 (1.0)', PONTO = 'TX03 (0.1)', LIVRE = 
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(8[5-9]|9\d)$/.test(v), 'versão 0.6.85 ou mais nova (' + v + ')');
+  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(8[5-9]|9\d|\d{3})$/.test(v), 'versão 0.6.85 ou mais nova (' + v + ')');
   await p.evaluate(async ([A]) => {
     const D = (c, id, o) => Data.col(c).set(id, o);
     await D('sv2_cfg', 'coletas', { labs: ['LAB TESTE'], labModelo: { 'LAB TESTE': 'completa' }, fazendas: [{ prefixo: 'TX', nome: 'Fazenda Teste', unidade: 'matriz', numero: '07' }, { prefixo: 'JD', nome: 'Fazenda Jardim Teste', unidade: 'matriz', numero: '10' }], tipos: [{ nome: 'SOLO', gera: ['SOLO'] }, { nome: 'FRUTA VERDE', gera: ['FRUTA'] }] });

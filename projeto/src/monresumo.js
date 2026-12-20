@@ -10,7 +10,7 @@
    dia e talhão entram juntas); "acima do limite" = praga em Controle ou Dano. Diferença conhecida: o histórico dos limites (mon_historico)
    não entra; vale o limite de hoje. */
 const mrVe = () => typeof mnLiga === 'function' && mnLiga();
-Object.assign(S, { mr: { dia: '', vis: null, pragas: null, tal: null, err: {}, ouv: null } });
+Object.assign(S, { mr: { dia: '', vis: null, pragas: null, tal: null, moscas: null, fixos: null, cfg: null, err: {}, ouv: null } }); /* v0.6.99: moscas, fixos e cfg para a parte Mosca (monmosca.js) */
 const MR_DIAS = 60, MR_JANELA = 180, MR_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const mrDiaTxt = d => MR_SEM[new Date(d + 'T12:00:00').getDay()] + ', ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 const mrHoras = m => { m = Math.round(+m || 0); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
@@ -29,7 +29,8 @@ function mrLiga() {
     liga(); offs.push(() => { try { off && off(); } catch (e) {} });
   };
   ouve('mon_visitas', 'vis', { order: 'data', desde: addDias(hojeISO(), -MR_JANELA) }); ouve('mon_pragas', 'pragas'); ouve('sv2_talhoes', 'tal');
-  S.mr.ouv = () => { vivo = false; clearTimeout(tenta); offs.forEach(f => f()); S.mr.ouv = null; S.mr.vis = null; S.mr.pragas = null; S.mr.tal = null; S.mr.err = {}; };
+  ouve('mon_moscas', 'moscas', { order: 'data', desde: addDias(hojeISO(), -365) }); ouve('mon_fixos', 'fixos'); ouve('mon_config', 'cfg'); /* v0.6.99: a parte Mosca */
+  S.mr.ouv = () => { vivo = false; clearTimeout(tenta); offs.forEach(f => f()); S.mr.ouv = null; S.mr.vis = null; S.mr.pragas = null; S.mr.tal = null; S.mr.moscas = null; S.mr.fixos = null; S.mr.cfg = null; S.mr.err = {}; };
 }
 const mrDesliga = () => { if (S.mr.ouv && (!mrVe() || !mrNaAba())) S.mr.ouv(); };
 window.addEventListener('hashchange', () => setTimeout(mrDesliga, 0));
@@ -70,12 +71,18 @@ function mrTexto(d) {
   return L.join('\n');
 }
 
+/* v0.6.99 · Mosca na Cwork (decisões de 15/12): a aba Monitoramento tem duas partes, Resumo do dia e Mosca, uma por vez, trocadas pela
+   lista da própria aba (a mesma das tabelas com partes, v0.6.92); abre na última escolhida, neste aparelho (cw-tbparte-mr-pt) */
+TB['mr-pt'] = { id: 'mr-pt', titulo: 'Monitoramento', linhas: [], grupos: { v: () => null, ordem: [['dia', 'Resumo do dia'], ['mosca', 'Mosca-das-frutas']], semN: true, semTodos: true } };
+const mrParte = () => tbParte(TB['mr-pt']);
+const MR_MARCA = '<i class="tb-pdm" data-tbpd="mr-pt" style="display:none"></i>';
 function mrTela() {
-  mrLiga(); const f = S.mr;
-  const c = cabecalho({ titulo: 'Resumo do dia do monitoramento', abaNome: 'Monitoramento' });
-  const er = Object.keys(f.err).map(k => f.err[k]);
+  mrLiga(); const f = S.mr, mosca = mrParte() === 'mosca';
+  const c = mosca ? cabecalho({ titulo: 'Mosca-das-frutas', abaNome: 'Monitoramento' }) + MR_MARCA : cabecalho({ titulo: 'Resumo do dia do monitoramento', abaNome: 'Monitoramento' }) + MR_MARCA;
+  const er = Object.keys(f.err).filter(k => (mosca ? ['moscas', 'fixos', 'cfg', 'tal'] : ['vis', 'pragas', 'tal']).indexOf(k) >= 0).map(k => f.err[k]);
   if (er.indexOf('permission-denied') >= 0) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>A nuvem recusou a leitura do Monitoramento.</b><span>Falta colar as regras do Monitoramento no Firebase (Firestore › Regras). Tentando de novo a cada 15 segundos.</span></div></section>';
   if (er.length) return c + '<section class="pn"><div class="vazio">' + ic('nuvem') + '<b>Não deu para ler o Monitoramento agora.</b><span>Tentando de novo a cada 15 segundos.</span></div></section>';
+  if (mosca) return f.moscas == null || f.fixos == null || f.cfg == null || f.tal == null ? c + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Buscando as armadilhas…</b></div></section>' : mmTela(MR_MARCA);
   if (f.vis == null || f.pragas == null || f.tal == null) return c + '<section class="pn"><div class="vazio">' + ic('relogio') + '<b>Buscando as visitas…</b></div></section>';
   const dias = mrDias();
   if (!dias.length) return c + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>Nenhuma visita do monitoramento ainda.</b><span>As visitas são feitas no Monitoramento.</span></div></section>';

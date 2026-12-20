@@ -27,7 +27,7 @@ const esp = (p, ms) => p.waitForTimeout(ms || 350);
   await p.goto(base + '/efcwork/?demo=1'); await esp(p, 500);
   await p.fill('#en-nome', 'Joana Silva'); await p.fill('#en-login', 'joana.silva'); await p.fill('#en-senha', 'senha1234'); await p.fill('#en-senha2', 'senha1234');
   await p.click('[data-form="en-primeiro"] button[type=submit]'); await esp(p, 900);
-  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[1-9]|[89]\d)$/.test(v), 'versão 0.6.71 ou mais nova (' + v + ')');
+  const v = await p.evaluate(() => VERSAO); conf(/^0\.6\.(7[1-9]|[89]\d|\d{3})$/.test(v), 'versão 0.6.71 ou mais nova (' + v + ')');
   const pt = await p.evaluate(() => { const c = window.CworkPonteMonitoramento; return { v: c.versao, r: c.recursos.join(','), ir: typeof c.irPara, al: typeof c.alvo }; });
   conf(pt.v >= 3 && /irPara/.test(pt.r) && /alvo/.test(pt.r) && pt.ir === 'function' && pt.al === 'function', 'a porta versão 3 tem irPara e alvo (' + JSON.stringify(pt) + ')');
   /* dado inventado: a fazenda TX, 2 talhões do PIVO 77 e o pivô do Monitoramento com 4 partes (a 1ª é do TX0101) */

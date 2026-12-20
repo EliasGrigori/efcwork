@@ -61,3 +61,35 @@ function arSalva(fixoId) {
 }
 function arVolta() { S.arId = null; if (S.arDe === 'pfx') { S.arDe = ''; voltar(); return; } voltar(); }
 
+
+/* v0.7.43 · ITEM 953 (decisões do Elias por questionário, 15/12): o MAD entra na situação do talhão como mais uma praga.
+   - Limites por cultura em D.cfg.madLimites { 'MAMÃO': { c, d } } (chave = cultura do talhão em maiúsculas), gravados pelo Cwork em
+     Relatórios › Monitoramento › Limites (só o Líder ★ ou o Administrador); dois níveis, Controle e Dano, como as pragas.
+   - Talhão com várias armadilhas: vale o MAIOR MAD; de cada armadilha conta só a coleta mais nova (a primeira coleta não tem MAD).
+   - A leitura vale pelo mesmo "Limite de dias" das visitas (Mais › Configurações); passou, não pinta.
+   - Cultura sem limite: o MAD aparece no resumo, mas não muda a cor. */
+const arChave = c => String(c || '').trim().toUpperCase();
+function arLimite(cultura) { const L = (D.cfg && D.cfg.madLimites) || {}, x = L[arChave(cultura)]; return x && typeof x.c === 'number' && typeof x.d === 'number' && x.c <= x.d ? x : null; }
+function arMosca(a, hoje) {
+  if (!a || a.encerrado) return null; hoje = hoje || hojeStr(); let m = null;
+  arArmadilhas().forEach(f => {
+    const t = arTalhao(f); if (!t || t.id !== a.id) return;
+    const x = arLeituras(f.id).find(r => r.data <= hoje); if (!x || x.mad == null) return;
+    const dias = Sev.diasDesde(x.data, hoje); if (Sev.vencida(dias, limDias())) return;
+    if (!m || x.mad > m.mad) m = { mad: x.mad, data: x.data, dias: dias, nome: f.nome || 'armadilha', fixoId: f.id };
+  });
+  if (!m) return null; m.lim = arLimite(a.cultura); m.nivel = m.lim ? Sev.nivel(m.mad, m.lim) : null; return m;
+}
+/* junta a mosca ao nível das pragas: com visita válida (Equilíbrio, Controle, Dano) vale o pior dos dois; sem visita, vencida ou sem
+   situação, só a mosca em Controle ou Dano muda a cor (o verde da mosca não esconde que falta visitar) */
+function arJunta(n, m) {
+  if (!m || !m.nivel) return n;
+  if (n === 'E' || n === 'C' || n === 'D') return Sev.ORDEM[m.nivel] > Sev.ORDEM[n] ? m.nivel : n;
+  return m.nivel === 'E' ? n : m.nivel;
+}
+function arSitArea(e, a) { const m = arMosca(a); if (!m) return e; return Object.assign({}, e, { mosca: m, nivelPragas: e.nivel, nivel: arJunta(e.nivel, m) }); }
+/* a linha do resumo do talhão */
+function arLinhaResumo(m) {
+  if (!m) return '';
+  return '<span>Mosca-das-frutas</span><b>MAD ' + arNum(m.mad) + ' · ' + esc(m.nome) + ' (' + fmtD(m.data) + ')' + (m.nivel ? ' · ' + esc(Sev.NOMES[m.nivel]) : ' · sem limite para a cultura') + '</b>';
+}

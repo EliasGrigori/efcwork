@@ -59,7 +59,16 @@ function auSit(r) {
   const l = auNcs(r); return l.length && l.every(n => n.ret) ? 'pronta' : 'retorno';
 }
 const auPode = r => { const u = S.user; return !!u && podeLancar(u) && !u.bloqueado && (isSup(u) || (!!r && r.auditorId === u.id)); };
-function auAtual() { const l = auLista(); return l.find(r => r.id === S.auRid) || l.find(r => auSit(r) !== 'fechada') || l[0] || null; }
+function auAtual() { const l = auLista(); return l.find(r => r.id === S.auRid) || l.find(r => r.id === auRidAba()) || l.find(r => auSit(r) !== 'fechada') || l[0] || null; }
+/* v0.6.100 · ITEM 1026: com mais de uma RNC, a própria aba "Auditoria interna" abre a lista das RNCs (como as partes das tabelas, v0.6.92);
+   abre na última escolhida neste aparelho (cw-tbparte-au-rnc). A escolha da RNC sai do topo da página. */
+function auRidAba() { try { const p = tbEstado('au-rnc').parte; return p && p !== '*' ? p : null; } catch (e) { return null; } }
+function auMarcaRnc(lst, r) {
+  if (lst.length < 2) return '';
+  TB['au-rnc'] = { id: 'au-rnc', titulo: 'Auditorias', linhas: [], grupos: { v: () => null, ordem: lst.map(x => [x.id, x.numero + ' · ' + AU_SIT[auSit(x)][0].split(' · ')[0]]), semN: true, semTodos: true } };
+  const st = tbEstado('au-rnc'); if (st.parte !== r.id) st.parte = r.id;
+  return '<i class="tb-pdm" data-tbpd="au-rnc" style="display:none"></i>';
+}
 /* prioridade para ordenar: a GUT; sem GUT, a gravidade */
 const auPri = n => { const g = auGut(n.id); return g ? g.gut : ({ maior: 30, media: 12, baixa: 2 })[n.grav] || 0; };
 const auGravPill = n => { const g = AU_GRAV[n.grav] || AU_GRAV.baixa; return '<span class="pill ' + g[1] + '">' + esc(g[0]) + '</span>'; };
@@ -128,18 +137,21 @@ function auTela() {
   const ncs = auNcs(r), sit = auSit(r), pode = auPode(r), altas = auAltas(ncs);
   const meta = ['<span>' + esc(r.numero + ' · ' + (r.tipo || '') + ' · ' + ncs.length + (ncs.length === 1 ? ' NC' : ' NCs')) + '</span>', metaPl(AU_SIT[sit][0], AU_SIT[sit][1]),
     sit !== 'fechada' && r.prazo ? metaPl(auPrazoTxt(r), r.prazo < hojeISO() ? 'cr' : 'wa') : '', altas ? metaPl(altas + ' de prioridade alta', 'cr', 'alerta') : ''];
-  let acoes = (lst.length > 1 ? ddHTML('au:rnc', r.id, lst.map(x => [x.id, x.numero + ' · ' + AU_SIT[auSit(x)][0].split(' · ')[0]])) : '') +
+  let acoes =
     '<button type="button" class="bt ic-so" data-act="au-rnc" data-id="' + esc(r.id) + '" title="Dados da RNC" aria-label="Dados da RNC">' + ic('info') + '</button>' +
-    (ncs.length ? '<button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" title="Relatório" aria-label="Relatório">' + ic('impressora') + '</button><button type="button" class="bt" data-act="au-apr" data-id="' + esc(r.id) + '">' + ic('graf') + 'Apresentar</button>' : '');
+    (ncs.length ? '<button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" title="Relatório" aria-label="Relatório">' + ic('impressora') + '</button><button type="button" class="bt ap-icl" data-act="au-apr" data-id="' + esc(r.id) + '" title="Apresentar" aria-label="Apresentar">' + ic('graf') + '<span>Apresentar</span></button>' : ''); /* v0.6.100 ITEM 1026: no celular, só o ícone */
   if (pode && sit === 'registro') acoes += (ncs.length ? '<button type="button" class="bt" data-act="au-enviar" data-id="' + esc(r.id) + '">Enviar RNC</button>' : '') + '<button type="button" class="bt pr" data-act="au-nova-nc" data-id="' + esc(r.id) + '">' + ic('mais') + 'Nova NC</button>';
   else if (pode && sit === 'retorno') acoes += '<button type="button" class="bt pr" data-act="au-conf" data-id="' + esc(r.id) + '">Conferir o retorno</button>';
   else if (pode && sit === 'pronta') acoes += '<button type="button" class="bt pr" data-act="au-fechar" data-id="' + esc(r.id) + '">Fechar a RNC</button>';
   else if (sit === 'fechada' && sup && !lst.some(x => auSit(x) !== 'fechada')) acoes += '<button type="button" class="bt pr" data-act="au-abrir">' + ic('mais') + 'Abrir auditoria</button>';
-  let h = cabecalho({ titulo: 'Auditoria interna', abaNome: 'Auditoria interna', meta: meta.filter(Boolean), acoes: acoes });
+  let h = cabecalho({ titulo: 'Auditoria interna', abaNome: 'Auditoria interna', meta: meta.filter(Boolean), acoes: acoes }) + auMarcaRnc(lst, r);
   if (!ncs.length) return h + '<section class="pn"><div class="vazio">' + ic('lista') + '<b>' + esc(r.numero) + ' aberta, ainda sem NCs.</b>' + (pode ? '<span>Toque em “Nova NC” e registre a primeira não conformidade.</span>' : '') + '</div></section>';
   const a = auLe('a', 'resp'), o = auLe('o', 'local');
   const cont = k => new Set(ncs.map(AU_K1[k])).size;
-  h += '<div class="au-bar">' + ddHTML('au:a', a, AU_AGRUPA.map(x => [x[0], x[1] + ' · ' + cont(x[0])])) + ddHTML('au:o', o, AU_ORDEM) + '</div>';
+  /* v0.6.100 · ITEM 1024: um botão só (o resumo das duas escolhas); tocar abre o painel com Agrupar e Dentro */
+  const nA = (AU_AGRUPA.find(x => x[0] === a) || AU_AGRUPA[0])[1].replace(/^Agrupar /, ''), nO = (AU_ORDEM.find(x => x[0] === o) || AU_ORDEM[0])[1].replace(/^Dentro: /, '');
+  h += '<div class="au-bar"><button type="button" class="dd-b au-agb" data-act="au-ag" aria-expanded="' + !!S._auAg + '"><span>' + esc(['Agrupado', nA, '·', nO].join(' ')) + '</span>' + ic('seta', 'au-ags') + '</button>' +
+    (S._auAg ? '<div class="au-agp">' + lcBl('Agrupar', ddHTML('au:a', a, AU_AGRUPA.map(x => [x[0], x[1].replace(/^Agrupar /, '') + ' · ' + cont(x[0])]))) + lcBl('Dentro de cada grupo', ddHTML('au:o', o, AU_ORDEM.map(x => [x[0], x[1].replace(/^Dentro: /, '')]))) + '</div>' : '') + '</div>';
   return h + '<div class="au-bl">' + auGrupos(r, ncs, a, o).map(g => auPainel(r, g, a, pode && sit === 'registro')).join('') + '</div>';
 }
 const AU_K1 = { resp: n => auResp(n), setor: n => auAreaNome(n.area), local: n => String(n.local || '').trim() || '—', achado: n => auAchado(n) };
@@ -160,7 +172,7 @@ function auPainel(r, g, a, regist) {
   const altas = auAltas(g.ncs), porResp = a === 'resp';
   const naLocal = a === 'local' && regist ? auNcAquiBt(r, g.ncs[0], '') : '';
   return '<section class="pn au-bk"><div class="hd"><h3>' + esc(g.nome) + '</h3><em>' + g.ncs.length + '</em>' + (altas ? '<span class="pill cr">' + altas + ' de prioridade alta</span>' : '') + '<span class="sp"></span>' + naLocal +
-    (porResp ? '<button type="button" class="bt" data-act="au-apr" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '">' + ic('graf') + 'Apresentar</button><button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Imprimir as folhas de ' + g.nome) + '" aria-label="' + esc('Imprimir as folhas de ' + g.nome) + '">' + ic('impressora') + '</button>' : '') + '</div>' +
+    (porResp ? '<span class="au-hic"><button type="button" class="bt ic-so" data-act="au-apr" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Apresentar as NCs de ' + g.nome) + '" aria-label="' + esc('Apresentar as NCs de ' + g.nome) + '">' + ic('graf') + '</button><button type="button" class="bt ic-so" data-act="au-rel" data-id="' + esc(r.id) + '" data-p="' + esc(g.nome) + '" title="' + esc('Imprimir as folhas de ' + g.nome) + '" aria-label="' + esc('Imprimir as folhas de ' + g.nome) + '">' + ic('impressora') + '</button></span>' : '') + '</div>' +
     g.sub.map(s => '<div class="au-cl"><div class="au-clh"><b>' + esc(s.nome) + '</b><span>' + s.ncs.length + (s.ncs.length === 1 ? ' NC' : ' NCs') + '</span>' + (regist && a !== 'local' ? auNcAquiBt(r, s.ncs[0], a === 'achado' ? s.ncs[0].titulo || '' : '', a === 'resp') : '') + '</div>' + s.ncs.map(n => auLinha(r, n, a)).join('') + '</div>').join('') + '</section>';
 }
 function auNcAquiBt(r, n, titulo, comResp) {
@@ -171,6 +183,7 @@ function auLinha(r, n, a) {
   return '<button type="button" class="au-nc g-' + esc(n.grav || 'baixa') + '" data-act="au-nc" data-id="' + esc(r.id) + '" data-nc="' + esc(n.id) + '"><span class="au-th' + (f ? '' : ' vz') + '">' + (f ? auFotoIMG(f) : ic('imagem')) + '</span><span class="au-nn">' + esc(auNum(n.n)) + '</span>' +
     '<span class="tx">' + (tit ? '<b>' + esc(tit) + '</b> · ' : '') + esc(n.nc || '') + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</span><span class="au-pl">' + auGravPill(n) + auGutPill(n) + auGut2Pill(n) + (r.situacao === 'enviada' || r.situacao === 'fechada' ? anSelo({ t: 'nc', rid: r.id, ncId: n.id }) : '') + auRetPill(n) + '</span></button>';
 }
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-act="au-ag"]'); if (!t) return; S._auAg = !S._auAg; if (S._auAg) csCamadaAbre('auag', () => { S._auAg = false; render(); }); else csCamadaSaiu('auag'); render(); });
 DD_AO.au = (k, v) => { if (k === 'a' || k === 'o') { auGrava(k, v); render(); } else if (k === 'rnc') { S.auRid = v; render(); } };
 
 /* ---------- detalhe da NC ---------- */

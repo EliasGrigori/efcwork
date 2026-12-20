@@ -149,3 +149,15 @@ body.au-apr-on{overflow:hidden}
   .au-apnv .bt{width:100%}
   .au-apfi img{max-height:46vh}
 }
+
+/* v0.6.100 · ITEM 1024: Agrupar e Dentro num botão só, com o painel embaixo */
+.au-bar{flex-direction:column;align-items:stretch;gap:8px}
+.au-agb{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:420px}
+.au-agb .au-ags{transform:rotate(90deg);transition:transform 150ms}.au-agb[aria-expanded="true"] .au-ags{transform:rotate(-90deg)}
+.au-agp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg1,var(--pn))}
+@media (max-width:599px){.au-agp{grid-template-columns:1fr}.au-agb{max-width:none}}
+/* v0.6.100 · ITEM 1025: o número do grupo sem caixinha */
+.au-bk .hd em{background:none;padding:0;font-size:12px;color:var(--tx3)}
+@media (max-width:599px){.au-bk .hd .sp{flex:1 1 0;flex-basis:0}} /* v0.6.100 ITEM 1025: os dois ícones ficam na linha do nome */
+.au-hic{display:inline-flex;gap:8px;flex:none} /* v0.6.100 ITEM 1025 */
+@media (prefers-reduced-motion:reduce){.au-agb .au-ags{transition:none}} /* v0.6.100 ITEM 1024: sem giro para quem pede menos movimento */
