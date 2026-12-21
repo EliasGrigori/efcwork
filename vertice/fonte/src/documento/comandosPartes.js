@@ -172,6 +172,7 @@ export function acoesPartes({ ctx }) {
         aviso(`O texto de "${f.name}" entrou no documento.`);
       } catch (e) { aviso('Não deu para ler o arquivo: ' + (e.message || e)); }
     };
+    i.hidden = true; i.addEventListener('cancel', () => i.remove()); /* v0.6.216 (revisão geral): sem o "Escolher arquivo" no pé da tela quando se cancela */
     document.body.appendChild(i); i.click();
     return true;
   }

@@ -102,8 +102,8 @@ export function garantirLista(xml, tipo, { reiniciarDe = null, valor = 1, nivelD
   let absId = null;
   if (reiniciarDe) absId = (new RegExp(`<w:num w:numId="${reiniciarDe}"[^>]*>[\\s\\S]*?<w:abstractNumId w:val="(\\d+)"`).exec(x) || [])[1] || null;
   if (!absId) {
-    const nome = nomeDa(tipo, op);
-    const tem = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="(\\d+)"[^>]*>(?:(?!</w:abstractNum>)[\\s\\S])*?<w:name w:val="${nome}"`).exec(x);
+    const nome = nomeDa(tipo, op).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); /* v0.6.216 (revisão geral): no XML com escape */
+    const tem = new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="(\\d+)"[^>]*>(?:(?!</w:abstractNum>)[\\s\\S])*?<w:name w:val="${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).exec(x); /* v0.6.216: "1)" e "a)" quebravam a busca (o parêntese) */
     if (tem) absId = tem[1];
     else {
       absId = String(maior(x, /w:abstractNumId="(\d+)"/g) + 1);

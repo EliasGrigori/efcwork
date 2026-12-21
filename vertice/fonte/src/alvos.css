@@ -49,3 +49,24 @@
 /* v0.6.203 (R52): os botões da barra de baixo do Documento (Página, palavras, idioma, Foco), 34 px no PC e 44 no celular, sem a barra crescer */
 .foot .dc-st-bt { min-height: 34px; line-height: 34px; margin-block: -3px; }
 .app.cel .foot .dc-st-bt { min-height: 44px; line-height: 44px; margin-block: -8px; }
+
+/* ---------- v0.6.216 e v0.6.217 (0.8.16, revisão geral do Documento): o que a varredura achou abaixo da R50 ---------- */
+/* PC, janelas do Documento: campos, listas e botões com 34 px (as caixinhas de marcar com a linha de 28 px) */
+.app:not(.cel) .janela:is(.dc-jan, .dc-jan-smartart) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, button) { min-height: 34px; box-sizing: border-box; }
+.janela:is(.dc-jan, .dc-jan-smartart) .dc-pf-ck { display: flex; align-items: center; justify-content: center; min-height: 28px; min-width: 28px; cursor: pointer; }
+/* PC, painéis do Documento (Estilos, Navegação, Comentários em Lista, Editor, Campos do Cwork, Acessibilidade) */
+.app:not(.cel) .dc-painel-rev :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, button) { min-height: 34px; box-sizing: border-box; }
+.dc-painel-rev label:has(> input[type=checkbox]), .dc-painel-rev label:has(> input[type=radio]) { min-height: 28px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.app:not(.cel) .dc-painel-x { width: 34px; height: 34px; }
+.dc-painel-estilos .dc-est-seta { height: 34px; }
+.app:not(.cel) .dc-coms .dc-bal-nome { min-height: 34px; box-sizing: border-box; }
+/* celular: 44 px em tudo */
+.app.cel .janela:is(.dc-jan, .dc-jan-smartart) button, .app.cel .dc-painel-rev :is(button, input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select), .app.cel .dc-coms-cel :is(button, input:not([type=checkbox]), textarea) { min-height: 44px; }
+.app.cel .dc-painel-rev label:has(> input[type=checkbox]), .app.cel .dc-painel-rev label:has(> input[type=radio]) { min-height: 44px; }
+.app.cel .janela:is(.dc-jan, .dc-jan-smartart) .dc-pf-ck { min-height: 44px; min-width: 44px; }
+.app.cel .dc-painel-x { width: 44px; height: 44px; }
+.app.cel .dc-painel-estilos .dc-est-seta { width: 44px; height: 44px; }
+/* celular: as janelas com duas colunas de campos ou com o seletor de 3 opções não passam da tela (Números de Linha rolava para o lado) */
+@media (max-width: 560px) { .dc-jan .dc-grade { grid-template-columns: minmax(0, 1fr); } .dc-jan .rg-seg { flex-wrap: wrap; max-width: 100%; } }
+.app.cel .dc-jan input[type=color] { min-height: 44px; min-width: 44px; }
+.app:not(.cel) .dc-jan input[type=color] { min-height: 34px; min-width: 34px; }

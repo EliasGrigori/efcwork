@@ -74,7 +74,7 @@ export function JanelaFaixa({ dados, aoOk, aoFechar, aoTeclado }) {
               return (
                 <div key={a.id} role="treeitem" aria-expanded={aberta} className="dc-pf-aba">
                   <div className={'dc-pf-linha' + (aberta && sel.g == null && !sel.grupo ? ' on' : '')}>
-                    <input type="checkbox" checked={vis} disabled={a.id === 'arquivo'} aria-label={'Mostrar a guia ' + a.nome} data-pf-ver={a.id} onChange={(e) => marcar(a.id, e.target.checked)} />
+                    <label className="dc-pf-ck"><input type="checkbox" checked={vis} disabled={a.id === 'arquivo'} aria-label={'Mostrar a guia ' + a.nome} data-pf-ver={a.id} onChange={(e) => marcar(a.id, e.target.checked)} /></label>
                     <button type="button" className="dc-pf-nome" data-pf-aba={a.id} onClick={() => escolher({ aba: a.id }, a.nome)}>{a.nome}{n ? ' (Personalizada)' : ''}</button>
                   </div>
                   {aberta && (n ? n.grupos.map((g, gi) => (
@@ -83,7 +83,7 @@ export function JanelaFaixa({ dados, aoOk, aoFechar, aoTeclado }) {
                       {g.cmds.map((id, i) => <div key={id} className={'dc-pf-linha dc-pf-cmdl' + (sel.g === gi && sel.i === i ? ' on' : '')}><button type="button" className="dc-pf-nome" data-pf-item={id} onClick={() => escolher({ aba: a.id, g: gi, i }, nome)}>{(PorId[id] || {}).nome || id}</button></div>)}
                     </div>)) : a.grupos.map((g) => (
                     <div key={g.nome} className={'dc-pf-linha dc-pf-sub' + (sel.grupo === g.nome ? ' on' : '')}>
-                      <input type="checkbox" checked={!c.gruposEscondidos[a.id + '|' + g.nome]} aria-label={'Mostrar o grupo ' + g.nome} data-pf-ver-grupo={g.nome} onChange={(e) => marcarGrupo(a.id, g.nome, e.target.checked)} />
+                      <label className="dc-pf-ck"><input type="checkbox" checked={!c.gruposEscondidos[a.id + '|' + g.nome]} aria-label={'Mostrar o grupo ' + g.nome} data-pf-ver-grupo={g.nome} onChange={(e) => marcarGrupo(a.id, g.nome, e.target.checked)} /></label>
                       <button type="button" className="dc-pf-nome" data-pf-grupo={g.nome} onClick={() => escolher({ aba: a.id, grupo: g.nome }, g.nome)}>{g.nome}</button>
                     </div>)))}
                 </div>

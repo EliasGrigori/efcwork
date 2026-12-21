@@ -192,7 +192,7 @@
 .dc-acess li.ativo > .dc-acess-ir { background: var(--primary-soft); font-weight: 600; }
 .dc-acess-acoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px 8px; }
 .dc-acess-acoes .dc-pr-resumo { flex-basis: 100%; margin: 0; }
-.dc-acess-ok { display: flex; gap: 8px; padding: 12px; margin: 8px; border-radius: var(--r-card, 10px); background: var(--green-soft, #e7f6ec); }
+.dc-acess-ok { display: flex; gap: 8px; padding: 12px; margin: 8px; border-radius: var(--r-card, 10px); background: color-mix(in srgb, #22c55e 14%, var(--surface)); color: var(--text); } /* v0.6.216: no tema escuro a letra branca sumia no fundo claro */
 .dc-acess-ok svg { width: 18px; height: 18px; flex: none; color: #15803d; }
 /* Inspecionar Documento e Verificar Compatibilidade */
 .janela.dc-jan-inspecionar, .janela.dc-jan-compat { width: min(600px, 96vw); }
