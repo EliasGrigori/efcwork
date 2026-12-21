@@ -218,7 +218,7 @@ export function Documento({ arquivo, cx }) {
   const painelDirRef = useRef(null); painelDirRef.current = painelDir;
   const painelRevRef = useRef(false); painelRevRef.current = painelRev;
   const [comLista, setComLista] = useState(false); /* v0.6.213: comentários em Lista (painel da direita) */
-  useEffect(() => { setPainelDir((x) => (comLista ? (x && x.tipo !== 'comentarios' ? x : x || { tipo: 'comentarios', k: Date.now() }) : (x && x.tipo === 'comentarios' ? null : x))); }, [comLista]);
+  useEffect(() => { setPainelDir((x) => (comLista ? (x && x.tipo === 'comentarios' ? x : { tipo: 'comentarios', k: Date.now() }) : (x && x.tipo === 'comentarios' ? null : x))); }, [comLista]); /* v0.6.217: a Lista abre mesmo com outro painel da direita aberto (ele dá a vez, como no Word) */
   const [baloes, setBaloes] = useState(false); /* v0.6.144: há comentários à mostra (a folha abre espaço à direita para os balões) */
   const molduraRef = useRef(null);
   const [janela, setJanela] = useState(null); /* v0.6.107: { tipo: 'localizar' | 'link', dados } */
