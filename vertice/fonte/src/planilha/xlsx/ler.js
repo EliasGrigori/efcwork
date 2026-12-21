@@ -375,7 +375,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
           const vm = dentro.indexOf('<v') >= 0 ? /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(dentro) : null;
           const tv = ca.t || 'n';
           let v;
-          if (tv === 'inlineStr') { const is = /<is>([\s\S]*?)<\/is>/.exec(dentro); v = is ? textoRico(is[1]) : ''; } else if (vm) {
+          if (tv === 'inlineStr') { const is = /<is>([\s\S]*?)<\/is>/.exec(dentro); v = is ? textoRico(is[1]) : undefined; /* v0.6.219: sem <is> a célula é vazia (antes virava texto "" e contava no CONT.VALORES) */ } else if (vm) {
             const t = vm[1];
             if (tv === 's') v = textos[+t] ?? '';
             else if (tv === 'str') v = desescapar(t);

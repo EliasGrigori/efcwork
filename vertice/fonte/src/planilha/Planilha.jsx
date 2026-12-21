@@ -1085,7 +1085,9 @@ export function Planilha({ arquivo, cx }) {
   const novoGraficoJanela = (tipoG) => {
     const f = normalFaixa(faixa);
     const area = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
-    const alvo = area > 1 ? f : regiaoAtual(sel.ativa.l, sel.ativa.c);
+    /* v0.6.218 (0.8.17): com a aba toda (ou colunas inteiras) escolhida, como no Excel, o gráfico usa só a parte com dados */
+    const u = motor.usado(abaId), grande = (f.l2 - f.l1 + 1) > 5000 || (f.c2 - f.c1 + 1) > 60;
+    const alvo = area > 1 ? (grande && u.lMax >= f.l1 && u.cMax >= f.c1 ? { ...f, l2: Math.min(f.l2, u.lMax), c2: Math.min(f.c2, u.cMax) } : f) : regiaoAtual(sel.ativa.l, sel.ativa.c);
     setJanela({ tipo: 'grafico', id: null, fx: textoFaixa(alvo), faixa: alvo, celula: area === 1 ? textoFaixa(f) : '', tipoG: typeof tipoG === 'string' ? tipoG : '' });
   };
   const aplicarGrafico = (g, janelaG) => {

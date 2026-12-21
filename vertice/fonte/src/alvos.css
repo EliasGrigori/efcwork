@@ -70,3 +70,26 @@
 @media (max-width: 560px) { .dc-jan .dc-grade { grid-template-columns: minmax(0, 1fr); } .dc-jan .rg-seg { flex-wrap: wrap; max-width: 100%; } }
 .app.cel .dc-jan input[type=color] { min-height: 44px; min-width: 44px; }
 .app:not(.cel) .dc-jan input[type=color] { min-height: 34px; min-width: 34px; }
+
+/* ---------- v0.6.218 e v0.6.219 (0.8.17, revisão geral da Planilha): o que a varredura achou abaixo da R50 ---------- */
+/* PC, janelas da Planilha: campos, listas, seletores de opção e botões pequenos com 34 px */
+.app:not(.cel) .sup-planilha .janela :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select) { min-height: 34px; box-sizing: border-box; }
+.app:not(.cel) .sup-planilha .janela :is(.rg-seg button, .ge-cor-b, .imp-campos .btn, .seg .chipb) { min-height: 34px; height: auto; }
+.app:not(.cel) .sup-planilha .imp-nav .iconbtn { width: 34px; height: 34px; }
+.app:not(.cel) .sup-planilha :is(.cr-hex, .imp-cr) input { min-height: 34px !important; }
+/* PC, painel de cores (Cor da fonte, Cor de preenchimento e as outras): abas, Sem cor e amostras com 34 px */
+.app:not(.cel) .sup-planilha :is(.cr-abas button, .cr-sem) { min-height: 34px; }
+.app:not(.cel) .sup-planilha .cr-amostras { grid-template-columns: repeat(auto-fill, 34px); }
+.app:not(.cel) .sup-planilha :is(.cr-am-c, .cr-am) { width: 34px; height: 34px; }
+/* PC, painel Campos do Cwork: Marcar com 34 px */
+.app:not(.cel) .painel-campos .pc-linha .btn.sm { min-height: 34px; }
+.app:not(.cel) .painel-campos .pc-linha .iconbtn { width: 34px; height: 34px; min-height: 34px; }
+/* celular, janelas da Planilha: 44 px em tudo */
+.app.cel .sup-planilha .janela :is(.rg-seg button, .ge-cor-b, .imp-campos .btn, .seg .chipb, .fm-des, .cr-abas button, .cr-sem) { min-height: 44px; height: auto; }
+.app.cel .sup-planilha .imp-nav .iconbtn { width: 44px; height: 44px; }
+.app.cel .sup-planilha :is(.cr-hex, .imp-cr) input { min-height: 44px !important; }
+.app.cel .sup-planilha .cr-amostras { grid-template-columns: repeat(auto-fill, 44px); }
+.app.cel .sup-planilha :is(.cr-am-c, .cr-am) { width: 44px; height: 44px; }
+.app.cel .sup-planilha .fm-galeria { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+/* celular: o botãozinho de copiar por cima da amostra (18 px) sai; o código se copia pelo botão Copiar ao lado */
+.app.cel .sup-planilha .cr-cp { display: none !important; }
