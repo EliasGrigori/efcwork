@@ -705,3 +705,6 @@ F703;Documento;Word 365;"Personalizar a Faixa de Opções e Exportar como Imagem
 F704;Documento;Word 365;"Janela Fonte como a do Word (três listas, Efeitos de Texto… em janela própria, Recursos OpenType, Definir como Padrão)";funciona;"R51 (20/12); L-131";publicado v0.6.210;testar-fonte-word-doc 10/10
 F705;Documento;Word 365;"Janela Parágrafo como a do Word (Visualização nas duas abas, Recolhido por padrão, Ajuste apertado, Definir como Padrão)";funciona;"R51 (20/12); L-131";publicado v0.6.211;testar-paragrafo-janela-word-doc 9/9
 F706;Documento;Word 365;"Painéis Navegação e Estilos presos na borda; painel Estilos com Limpar Tudo, menu da setinha, Desabilitar Estilos Vinculados e Opções";funciona;"R51 (20/12); L-131";publicado v0.6.212;testar-paineis-word-doc 11/11
+F707;Documento;Word 365;"Mostrar Comentários Contextual ou Lista (painel preso na borda) e Exibir › Alternar Modos";funciona;"R51 (20/12); L-132";aguardando aprovação v0.6.213;testar-comentarios-lista-doc 9/9
+F708;Documento;Word 365;"Arquivo › Novo como a página do Word e Arquivo › Opções com as categorias";funciona;"R51 (20/12); L-132";aguardando aprovação v0.6.214;testar-novo-opcoes-doc 10/10
+F709;Documento;Word 365;"Linha de Assinatura completa (Configuração, Assinar com rubrica, data e Assinado por)";funciona;"R51 (20/12); L-132";aguardando aprovação v0.6.215;testar-assinatura-word-doc 8/8

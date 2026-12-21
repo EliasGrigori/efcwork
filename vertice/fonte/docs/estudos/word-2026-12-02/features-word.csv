@@ -1,5 +1,5 @@
 id;aba;grupo;funcao;nome_word_en;id_wordcraft;prioridade;versao_proposta;situacao_vertice;no_vertice_hoje;reaproveita;repetida_de
-W001;Arquivo;Bastidores;Novo;New;file.new;P1;v0.7.0;casca pronta;Novo (menu e Início);;
+W001;Arquivo;Bastidores;Novo;New;file.new;P1;v0.7.0;funciona;"Novo (menu e Início); v0.6.214: página Novo do Word (F708)";;
 W002;Arquivo;Bastidores;Abrir;Open;file.open;P1;v0.7.0;funciona;v0.6.110: Arquivo › Abrir do Word;;
 W003;Arquivo;Bastidores;Salvar;Save;file.save;P1;v0.7.0;funciona;Ctrl+B e o salvar sozinho a cada mudança (v0.6.104);;
 W004;Arquivo;Bastidores;Salvar como;Save As;file.saveAs;P1;v0.7.0;funciona;Salvar como Word (v0.6.104);;
@@ -10,7 +10,7 @@ W008;Arquivo;Bastidores;Informações;Info;file.info;P1;v0.7.0;funciona;v0.6.110
 W009;Arquivo;Bastidores;Propriedades;Properties;file.properties;P1;v0.7.0;funciona;v0.6.110: Propriedades no docProps/core.xml;;
 W010;Arquivo;Bastidores;Exportar PDF;Export PDF;file.exportPdf;P1;v0.7.0;funciona;"v0.6.106: Exportar PDF pela janela de imprimir (""Salvar como PDF""), escolha do Elias em 02/12";PDF da Planilha (impressaoPdf);
 W011;Arquivo;Bastidores;Exportar imagem;Export Image;file.exportPng;P3;v0.7.8;funciona;v0.6.209: Exportar como Imagem PNG (F703);PNG do Quadro;
-W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;casca pronta;Opções;;
+W012;Arquivo;Bastidores;Opções;Options;file.options;P1;v0.7.0;funciona;"Opções; v0.6.214: janela Opções com as categorias (F708)";;
 W013;Arquivo;Opções;Numerais;Numerals;view.numeral;P3;v0.7.8;funciona;v0.6.169: Opções › Numerais (Árabe, Hindi, Contexto, Sistema) (F663);;
 W014;Arquivo;Bastidores;Compartilhar;Share;file.share;fora;fora;falta;;;
 W015;Arquivo;Bastidores;Proteger documento;Protect Document;file.protect;P1;v0.7.4;funciona;v0.6.141: Arquivo › Proteger Documento;;
@@ -177,7 +177,7 @@ W175;Inserir;Texto;Propriedade do documento;Document Property;insert.docProperty
 W176;Inserir;Texto;Campo;Field;insert.field;P2;v0.7.6;funciona;Inserir › Campo (v0.6.152);;
 W177;Inserir;Texto;WordArt;WordArt;insert.wordArt;P3;v0.8.0;funciona;v0.6.167: WordArt, 15 estilos (F661);;
 W178;Inserir;Texto;Letra capitular;Drop Cap;insert.dropCap;P2;v0.7.7;funciona;Letra capitular (v0.6.155);;
-W179;Inserir;Texto;Linha de assinatura;Signature Line;insert.signatureLine;P1;v0.7.3;parcial;v0.6.132 (F625);linha de assinatura (ui/assinatura.jsx);
+W179;Inserir;Texto;Linha de assinatura;Signature Line;insert.signatureLine;P1;v0.7.3;funciona;"v0.6.132 (F625); v0.6.215: Configuração e Assinar (F709)";linha de assinatura (ui/assinatura.jsx);
 W180;Inserir;Texto;Data e hora;Date & Time;insert.dateTime;P1;v0.7.3;funciona;v0.6.132 (F625);;
 W181;Inserir;Texto;Objeto;Object;insert.object;fora;fora;falta;;;
 W182;Inserir;Texto;Texto de arquivo;Text from File;insert.textFromFile;P2;v0.7.6;funciona;Inserir › Texto de Arquivo (v0.6.152);;
@@ -293,7 +293,7 @@ W291;Revisão;Comentários;Excluir todos os comentários;Delete All Comments in 
 W292;Revisão;Comentários;Excluir comentários resolvidos;Delete All Resolved Comments;review.deleteComment;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;W290
 W293;Revisão;Comentários;Anterior;Previous;review.previousComment;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
 W294;Revisão;Comentários;Próximo;Next;review.nextComment;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
-W295;Revisão;Comentários;Mostrar comentários;Show Comments;review.comments;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
+W295;Revisão;Comentários;Mostrar comentários;Show Comments;review.comments;P2;v0.7.5;funciona;"v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir); v0.6.213: Contextual ou Lista (F707)";;
 W296;Revisão;Comentários;Resolver;Resolve;review.resolveComment;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);;
 W297;Revisão;Comentários;Responder;Reply;review.reply;P2;v0.7.5;funciona;v0.6.144: Revisão › Comentários (balões, responder, resolver, excluir);respostas do Quadro;
 W298;Revisão;Controle;Controlar alterações;Track Changes;review.trackChanges;P2;v0.7.5;funciona;v0.6.145: Revisão › Controlar Alterações (Marcação Simples, Aceitar, Rejeitar, Painel);;
@@ -331,7 +331,7 @@ W329;Exibir;Zoom;Várias páginas;Multiple Pages;view.multiplePages;P3;v0.7.8;fu
 W330;Exibir;Zoom;Largura da página;Page Width;view.pageWidth;P1;v0.7.0;funciona;v0.6.105: Largura da página;;
 W331;Exibir;Zoom;Ampliar;Zoom In;view.zoomIn;P1;v0.7.0;funciona;v0.6.107: Ampliar;;
 W332;Exibir;Zoom;Reduzir;Zoom Out;view.zoomOut;P1;v0.7.0;funciona;v0.6.107: Reduzir;;
-W333;Exibir;Modo Escuro;Alternar modo escuro;Switch Modes;view.darkMode;P1;v0.7.0;casca pronta;Tema escuro do app (será refeito dentro do editor);;
+W333;Exibir;Modo Escuro;Alternar modo escuro;Switch Modes;view.darkMode;P1;v0.7.0;funciona;"Tema escuro do app (será refeito dentro do editor); v0.6.213: Alternar Modos no tema escuro (F707)";;
 W334;Exibir;Janela;Nova janela;New Window;view.newWindow;P3;v0.7.8;funciona;v0.6.170: Nova Janela (F664); v0.6.174: clicar no texto da outra janela passa a edição para ela (L-105 fechado, L-112) (F668);;
 W335;Exibir;Janela;Organizar tudo;Arrange All;view.arrangeAll;P3;v0.7.8;funciona;v0.6.170: Organizar Tudo, só as janelas abertas pelo Nova Janela (L-106) (F664);;
 W336;Exibir;Janela;Dividir;Split;view.split;P3;v0.7.8;funciona;v0.6.161: duas partes do mesmo documento, a de baixo edita (L-86) (F655);;
