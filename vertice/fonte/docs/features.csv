@@ -717,5 +717,5 @@ F715;Planilha;Arquivo Excel;"Fórmulas com Tabela[Coluna] (do Excel e digitadas)
 F716;Quadro;Revisão geral;"R50 (34 px no PC, 44 no celular) na Nova assinatura, Inserir Gráfico, Imprimir e PDF, Zoom e no Kanban";funciona;"R50; L-136";publicado v0.6.222;testar-revisao-geral-quadro 6/6; testar-revisao-geral-cel-quadro 6/6
 F717;App;Tela inicial e Pastas;"Revisão geral: caminho da pasta na barra de cima, endereço quebrado avisa, menu da esquerda, 1024 px, R50 e celular";funciona;"R50; L-137";publicado v0.6.223;testar-revisao-geral-inicio 9/9; testar-revisao-geral-cel-inicio 10/10
 F718;Quadro;Tema escuro;"Janelas do Quadro escuras no tema escuro, com a folha, o Kanban e as amostras claros";funciona;"V222-S1; L-137";publicado v0.6.223;testar-janelas-escuras-quadro 8/8
-F719;App;Pastas;"Menu da coluna (ordenar, filtrar, mover, travar) em Em uso, Arquivadas e Excluídas";funciona;"V223-S1";aguardando aprovação v0.6.224;testar-pastas-colunas 10/10; testar-pastas-colunas-cel 10/10
-F720;App;Novo e Início;"Abrir do Word (.docx) como documento novo";funciona;"V223-S2";aguardando aprovação v0.6.224;testar-pastas-colunas 10/10
+F719;App;Pastas;"Menu da coluna (ordenar, filtrar, mover, travar) em Em uso, Arquivadas e Excluídas";funciona;"V223-S1";publicado v0.6.224;testar-pastas-colunas 10/10; testar-pastas-colunas-cel 10/10
+F720;App;Novo e Início;"Abrir do Word (.docx) como documento novo";funciona;"V223-S2";publicado v0.6.224;testar-pastas-colunas 10/10
