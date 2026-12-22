@@ -205,7 +205,7 @@ export function tirarLink(c, abaId, l, col) {
   lote.por(abaId, k, x);
   return lote;
 }
-export { textoFaixa, lerEnderecoCaixa };
+export { textoFaixa, lerEnderecoCaixa }; export { originalComTabelas } from './refsTabela.js'; /* v0.6.221 */
 
 /**
  * v0.6.4 (Grok B05): fórmula digitada com Tabela[Coluna] (ou Tabela[[#Cabeçalhos];[Coluna]], Tabela[@Coluna]...)

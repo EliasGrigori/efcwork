@@ -16,7 +16,7 @@ import { gravarEstilos } from './estilos.js';
 import { colunasXml } from './colunasXlsx.js';
 import { nivelMax } from '../contorno.js';
 import { extrasDaColuna, comOrdenacao } from './tabelasXlsx.js';
-import { porPrefixos } from './formulas.js';
+import { porPrefixos } from './formulas.js'; import { formulaOriginal } from '../refsTabela.js'; /* v0.6.221 */
 import { lerGuardada } from '../formula.js';
 import { chave, letraCol, lerChave, MAX_COL, MAX_LIN } from '../ref.js';
 import { valorGuardado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
@@ -138,7 +138,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const avisos = [];
   const textos = [], idxTexto = new Map();
   const ss = (t) => { let i = idxTexto.get(t); if (i == null) { i = textos.length; textos.push(t); idxTexto.set(t, i); } return i; };
-  let usaMatriz = false;
+  let usaMatriz = false; let mapaTab = null; /* v0.6.221: as tabelas como vão para o arquivo (nomes das colunas = títulos de agora), para conferir as fórmulas com Tabela[Coluna] */
+  const mapaParaGravar = () => { const mp = new Map(); for (const [id, a] of Object.entries(c.abas || {})) for (const x of tabelasDaAba(c, id, a, [])) mp.set(String(x.t.nome).toLowerCase(), { ...x.t, aba: a.nome, cols: x.cols }); return mp; };
   const formulasFora = []; // v0.6.8: fórmulas que o Excel não aceitaria (vão só com o valor)
   let assinaturas = 0;
   const novas = new Set(); // funções do Excel 2019/2021/365 (PL21: avisar quem vai abrir num Excel antigo)
@@ -250,7 +251,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           continue;
         }
         /* v0.6.8: antes de gravar, confere se o Excel aceitaria a fórmula; se não, vai só o valor (sem o "reparo" do Excel) */
-        if (cel.f != null && !(Array.isArray(cel.fo) && cel.fo[1] === cel.f) && formulaRuimParaExcel(cel.f)) {
+        const fOrig = cel.f != null ? formulaOriginal(cel, mapaTab || (mapaTab = mapaParaGravar()), aba.nome, l) : null;
+        if (cel.f != null && fOrig == null && formulaRuimParaExcel(cel.f)) {
           formulasFora.push(`${aba.nome}!${r}`);
           let v; try { v = m.valor(id, l, cc); } catch { v = null; }
           const x = valorXml(v);
@@ -267,7 +269,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           const area = spills.get(l * 16384 + cc);
           const ehMatriz = !!area || !!cel.da || (!cel.lg && RX_MATRIZ.test(cel.f)) || (!cel.lg && /[A-Z]\$?\d+#/.test(cel.f));
           /* v0.6.8: fórmula que ninguém mexeu volta como veio do arquivo */
-          const f = escapar(Array.isArray(cel.fo) && cel.fo[1] === cel.f && typeof cel.fo[0] === 'string' ? cel.fo[0] : porPrefixos(cel.f));
+          const f = escapar(fOrig != null ? fOrig : porPrefixos(cel.f));
           let fx;
           if (ehMatriz) {
             usaMatriz = true;

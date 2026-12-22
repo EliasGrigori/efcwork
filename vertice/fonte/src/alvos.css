@@ -93,3 +93,6 @@
 .app.cel .sup-planilha .fm-galeria { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
 /* celular: o botãozinho de copiar por cima da amostra (18 px) sai; o código se copia pelo botão Copiar ao lado */
 .app.cel .sup-planilha .cr-cp { display: none !important; }
+/* v0.6.220: as réguas (Girar, Tamanho do furo) ficam à vista na inserção em três colunas: 34 px no PC e 44 no celular */
+.app:not(.cel) .sup-planilha .janela input[type=range] { min-height: 34px; }
+.app.cel .sup-planilha .janela input[type=range] { min-height: 44px; }

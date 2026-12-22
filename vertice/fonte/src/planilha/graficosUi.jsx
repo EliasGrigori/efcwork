@@ -10,6 +10,7 @@ import { svgDoGrafico, svgDoPlano, planoDoGrafico, TEMA_CLARO } from './desenhoG
 import { seriesDe, juntar, clonar, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS, PALETAS, fxDoEstilo, fxDoLayout, aplicarPacote, pacoteCores } from './graficoPlano.js';
 import { PainelCores } from './cores.jsx';
 import './graficosUi.css';
+import { usarRecolher } from './painelLado.js';
 
 /** O desenho (SVG) do gráfico, no tamanho pedido. */
 export function GraficoView({ g, dados, w, h, tema = TEMA_CLARO, lerFaixa }) {
@@ -150,7 +151,10 @@ const ABAS = [['tipo', 'Tipo e dados', 'grafico'], ['estilo', 'Estilo', 'tema'],
  * inicial: g já salvo (editar) ou null (novo) · faixaPadrao: texto da seleção · lerDados(fx, porLinhas, ocultos) → { d, erro, ocultas }
  * lerFaixa: para os gráficos que vieram do Excel · tamanho: { w, h } do gráfico na grade (a prévia fica do mesmo jeito)
  */
-export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo }) {
+export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo, cel }) {
+  /* v0.6.220 (V218-S1): no PC, Inserir só com o essencial (prévia, dados e tipo) e Formatar como painel ao lado, com partes recolhíveis */
+  const insercao = !inicial && !cel, lado = !!inicial && !cel, corpoRef = useRef(null);
+  usarRecolher(corpoRef, lado);
   const [g, setGraw] = useState(() => (!inicial && tipoInicial ? { ...normalizarG({ t: tipoInicial, dados: { fx: faixaPadrao } }), escolhido: true } : normalizarG(inicial || { t: '', dados: { fx: faixaPadrao } }))); /* v0.6.21 parte 2: a faixa já traz o tipo (o mesmo que clicar no tipo dentro da janela; normalizarG não guarda o "escolhido") */
   /* v0.6.4 (Grok E03): Ctrl+Z / Ctrl+Y valem dentro do editor (cada mudança, inclusive estilo rápido, é um passo) */
   const gRef = useRef(g);
@@ -232,8 +236,10 @@ export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPa
   const mx = (fn) => setG((x) => mexer({ ...x, t: x.t === 'excel' ? 'excel' : (x.t && (inicial || x.escolhido) ? x.t : tipo) }, fn));
   const carta = tipo === 'controle' && d.series[0] ? cartaControle(d.series[0].vals, gv.op) : null;
   const cores = (P.paleta || []).slice(0, 12);
-  const W = Math.min(520, Math.max(320, (tamanho && tamanho.w) || 480));
-  const H = Math.round(W * Math.min(1.1, Math.max(0.45, ((tamanho && tamanho.h) || 300) / ((tamanho && tamanho.w) || 480))));
+  const razao = Math.min(1.1, Math.max(0.45, ((tamanho && tamanho.h) || 300) / ((tamanho && tamanho.w) || 480)));
+  /* v0.6.220: no painel ao lado e na inserção em três colunas a prévia já nasce do tamanho que cabe (sem encolher: a meta se arrasta em pixels de verdade) */
+  const W = lado ? Math.min(400, Math.round(195 / razao)) : insercao ? Math.min(330, Math.round(185 / razao)) : Math.min(520, Math.max(320, (tamanho && tamanho.w) || 480));
+  const H = Math.round(W * razao);
   const svg = useMemo(() => svgDoPlano(P, { w: W, h: H, tema, rotulo: 'Prévia do gráfico' }), [P, W, H, tema]);
 
   const aplicar = () => {
@@ -280,6 +286,7 @@ export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPa
   const ignorarClique = useRef(false);
   const aoClicarPrevia = (ev) => {
     if (ignorarClique.current) { ignorarClique.current = false; return; }
+    if (insercao) return; /* v0.6.220: ao inserir não há as outras abas (ficam no Formatar gráfico) */
     /* o número em cima da barra não tem parte: vale o que está embaixo dele (e o fundo só se não houver outra coisa) */
     const lista = (document.elementsFromPoint ? document.elementsFromPoint(ev.clientX, ev.clientY) : [ev.target]).map((x) => x && x.closest && x.closest('[data-parte]')).filter(Boolean);
     const el = lista.find((x) => !/^(fundo|area)$/.test(x.getAttribute('data-parte'))) || lista[0] || ev.target.closest('[data-parte]');
@@ -293,8 +300,54 @@ export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPa
   };
   const resumo = carta ? `Média ${numeroCurto(carta.media)} · σ ${numeroCurto(carta.sigma)} · ${carta.nFora} fora dos limites` : ehX ? `Gráfico do Excel · ${series.length} série${series.length === 1 ? '' : 's'}` : `${d.series.length} série${d.series.length === 1 ? '' : 's'} · ${d.cats.length} ponto${d.cats.length === 1 ? '' : 's'}${lido.ocultas ? ` · ${lido.ocultas} oculta${lido.ocultas === 1 ? '' : 's'} fora` : ''}`;
 
+  const blocoPrevia = (
+<section className="rg-cartao ge-previa-c">
+            <span className="rg-cab">Prévia <em>clique numa parte para mudar</em></span>
+            <div className="gr-previa ge-previa" data-gr-previa data-com-meta={typeof g.op.meta === 'number' && !ehX ? '' : undefined} onClick={aoClicarPrevia} onPointerDown={metaBaixo} onPointerMove={metaMove} onPointerUp={metaSolta} onPointerCancel={() => { arrMeta.current = null; }} dangerouslySetInnerHTML={{ __html: svg }} />
+            {typeof g.op.meta === 'number' && !ehX && <p className="rg-dica ge-dica-meta">Arraste a linha da meta na prévia para mudar o valor.</p>}
+            {erro && <p className="rg-erro" role="alert">{erro}</p>}
+          </section>
+  );
+  const blocoModelos = (
+modelos.length > 0 && (
+            <section className="rg-cartao ge-s-modelos" data-ge-modelos>
+              <span className="rg-cab">Meus estilos</span>
+              <div className="ge-estilos">
+                {modelos.map((m) => {
+                  const gx = aplicarPacote(gv, m.fx);
+                  return (
+                    <span key={m.id} className="ge-modelo">
+                      <button type="button" className="ge-est" title={'Usar o estilo "' + m.nome + '"'} data-ge-modelo={m.id} onClick={() => setG(() => ({ ...aplicarPacote(gv, m.fx), escolhido: true }))}>
+                        <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
+                        <span>{m.nome}</span>
+                      </button>
+                      {aoTirarModelo && <button type="button" className="iconbtn ge-modelo-x" aria-label={'Tirar o estilo ' + m.nome} title="Tirar este estilo da lista" onClick={() => aoTirarModelo(m.id)}><Icone n="x" /></button>}
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          )
+  );
+  const blocoEstilos = (
+<section className="rg-cartao ge-s-estilos">
+            <span className="rg-cab">Estilos rápidos <button type="button" className="btn sm ge-tirar" data-ge-tirar-formato title="Volta o gráfico ao padrão, sem cores e formatos escolhidos" onClick={tirarFormatacao}>Tirar a formatação</button></span>
+            <div className="ge-estilos">
+              {ESTILOS_RAPIDOS.map(([id, nome, desc]) => {
+                const gx = aplicarPacote(gv, fxDoEstilo(id, series.length), { estilo: id });
+                return (
+                  <button key={id} type="button" className={'ge-est' + (g.estilo === id ? ' on' : '')} title={desc} aria-pressed={g.estilo === id} data-ge-estilo={id}
+                    onClick={() => setG(() => ({ ...aplicarPacote(gv, fxDoEstilo(id, series.length), { estilo: id }), escolhido: true }))}>
+                    <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
+                    <span>{nome}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+  );
   return (
-    <Janela titulo={inicial ? 'Editar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (fx || '—')} aoFechar={tentarFechar} classe="gr-jan ge-jan" rodape={(
+    <Janela titulo={inicial ? 'Formatar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (fx || '—')} aoFechar={tentarFechar} classe={'gr-jan ge-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
       <>
         {perguntaSair ? (
           <>
@@ -316,48 +369,18 @@ export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPa
         )}
       </>
     )}>
-      <div className="janela-c ge-corpo" data-grafico-janela>
+      {insercao ? (
+        <div className="janela-c ge-corpo ge-corpo-ins" data-grafico-janela ref={corpoRef}>
+          <div className="ge-col">{blocoPrevia}<AbaTipo parte="dados" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
+          <div className="ge-col"><AbaTipo parte="tipos" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
+          <div className="ge-col"><AbaTipo parte="opcoes" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />{blocoEstilos}{blocoModelos}</div>
+        </div>
+      ) : (
+      <div className="janela-c ge-corpo" data-grafico-janela ref={corpoRef}>
         <div className="ge-esq">
-          <section className="rg-cartao ge-previa-c">
-            <span className="rg-cab">Prévia <em>clique numa parte para mudar</em></span>
-            <div className="gr-previa ge-previa" data-gr-previa data-com-meta={typeof g.op.meta === 'number' && !ehX ? '' : undefined} onClick={aoClicarPrevia} onPointerDown={metaBaixo} onPointerMove={metaMove} onPointerUp={metaSolta} onPointerCancel={() => { arrMeta.current = null; }} dangerouslySetInnerHTML={{ __html: svg }} />
-            {typeof g.op.meta === 'number' && !ehX && <p className="rg-dica ge-dica-meta">Arraste a linha da meta na prévia para mudar o valor.</p>}
-            {erro && <p className="rg-erro" role="alert">{erro}</p>}
-          </section>
-          {modelos.length > 0 && (
-            <section className="rg-cartao" data-ge-modelos>
-              <span className="rg-cab">Meus estilos</span>
-              <div className="ge-estilos">
-                {modelos.map((m) => {
-                  const gx = aplicarPacote(gv, m.fx);
-                  return (
-                    <span key={m.id} className="ge-modelo">
-                      <button type="button" className="ge-est" title={'Usar o estilo "' + m.nome + '"'} data-ge-modelo={m.id} onClick={() => setG(() => ({ ...aplicarPacote(gv, m.fx), escolhido: true }))}>
-                        <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
-                        <span>{m.nome}</span>
-                      </button>
-                      {aoTirarModelo && <button type="button" className="iconbtn ge-modelo-x" aria-label={'Tirar o estilo ' + m.nome} title="Tirar este estilo da lista" onClick={() => aoTirarModelo(m.id)}><Icone n="x" /></button>}
-                    </span>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-          <section className="rg-cartao">
-            <span className="rg-cab">Estilos rápidos <button type="button" className="btn sm ge-tirar" data-ge-tirar-formato title="Volta o gráfico ao padrão, sem cores e formatos escolhidos" onClick={tirarFormatacao}>Tirar a formatação</button></span>
-            <div className="ge-estilos">
-              {ESTILOS_RAPIDOS.map(([id, nome, desc]) => {
-                const gx = aplicarPacote(gv, fxDoEstilo(id, series.length), { estilo: id });
-                return (
-                  <button key={id} type="button" className={'ge-est' + (g.estilo === id ? ' on' : '')} title={desc} aria-pressed={g.estilo === id} data-ge-estilo={id}
-                    onClick={() => setG(() => ({ ...aplicarPacote(gv, fxDoEstilo(id, series.length), { estilo: id }), escolhido: true }))}>
-                    <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
-                    <span>{nome}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          {blocoPrevia}
+          {blocoModelos}
+          {blocoEstilos}
         </div>
         <div className="ge-dir">
           <div className="ge-abas" role="tablist" aria-label="O que mudar">
@@ -373,12 +396,14 @@ export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPa
           </div>
         </div>
       </div>
+      )}
     </Janela>
   );
 }
 
 /* ---------- Tipo e dados ---------- */
-function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta }) {
+function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
+  const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
   const empilhavel = ['colunas', 'barras', 'area'].includes(tipo);
   const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel'].includes(tipo);
   /* v0.6.8 (Grok): girar e furo ficam em Tipo e dados, também nos gráficos do Excel (velocímetro) */
@@ -386,7 +411,7 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
         const pz = P && P.grupos && P.grupos.find((G) => G.tipo === 'pie' || G.tipo === 'doughnut');
         if (!pz) return null;
         return (
-          <section className="rg-cartao">
+          <section className="rg-cartao ge-s-redondo">
             <span className="rg-cab">{pz.tipo === 'doughnut' ? 'Rosca' : 'Pizza'}</span>
             <Campo rotulo="Girar" dica={(pz.giro || 0) + ' graus'}><input type="range" min="0" max="359" step="1" aria-label="Girar (graus)" value={pz.giro || 0} data-ge-giro onChange={(ev) => mx((x) => setGrupo(x, { giro: +ev.target.value }))} /></Campo>
             {pz.tipo === 'doughnut' && <Campo rotulo="Tamanho do furo" dica={(pz.furo ?? 50) + '%'}><input type="range" min="10" max="90" step="1" aria-label="Tamanho do furo (%)" value={pz.furo ?? 50} data-ge-furo onChange={(ev) => mx((x) => setGrupo(x, { furo: +ev.target.value }))} /></Campo>}
@@ -415,15 +440,15 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
   }
   return (
     <>
-      <section className="rg-cartao">
+      {ver('dados') && <section className="rg-cartao ge-s-dados">
         <span className="rg-cab">Dados</span>
         <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>
         <label className="rg-chk"><input type="checkbox" checked={!!g.porLinhas} onChange={(ev) => muda({ porLinhas: ev.target.checked || undefined })} /> Cada linha é uma série (em vez de cada coluna)</label>
         <label className="rg-chk"><input type="checkbox" checked={!!g.op.ocultos} data-gr-ocultos onChange={(ev) => mudaOp({ ocultos: ev.target.checked || undefined })} /> Mostrar também linhas e colunas ocultas {lido.ocultas ? <em className="ge-nota">({lido.ocultas} oculta{lido.ocultas === 1 ? '' : 's'} fora agora, como no Excel)</em> : null}</label>
         {lido.erro && <p className="rg-erro" role="alert">{lido.erro}</p>}
         <Campo rotulo="Título"><input value={g.titulo} data-gr-titulo maxLength={120} onChange={(ev) => muda({ titulo: ev.target.value })} placeholder="Ex.: Cloro residual por ponto" /></Campo>
-      </section>
-      <section className="rg-cartao">
+      </section>}
+      {ver('tipos') && <section className="rg-cartao ge-s-tipos">
         <span className="rg-cab">Recomendados para estes dados</span>
         <div className="gr-recs">
           {rec.map((t, i) => (
@@ -442,8 +467,9 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
             </button>
           ))}
         </div>
-      </section>
-      <section className="rg-cartao">
+        <p className="rg-dica ge-so-ins">Cores, séries, eixos, textos e fundo: depois de inserir, em Formatar gráfico (dois cliques no gráfico).</p>
+      </section>}
+      {ver('opcoes') && <section className="rg-cartao ge-s-opcoes">
         <span className="rg-cab">Opções</span>
         <div className="rg-linha">
           <label className="rg-chk"><input type="checkbox" checked={g.op.rotulos} data-gr-rotulos onChange={(ev) => mudaOp({ rotulos: ev.target.checked })} /> Mostrar os valores</label>
@@ -466,8 +492,8 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
           </>
         )}
         {void mx}
-      </section>
-      {blocoRedondo}
+      </section>}
+      {ver('opcoes') && blocoRedondo}
     </>
   );
 }

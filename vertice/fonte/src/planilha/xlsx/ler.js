@@ -393,16 +393,17 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
             /* v0.6.8: a fórmula como veio (se o EFCdocs a escreveria diferente): volta igual ao salvar enquanto ninguém mexer nela */
             /* XLOOKUP, XMATCH, LET e LAMBDA podem dar um valor só: sem a marca de matriz no arquivo, ficam como fórmula comum */
             if (fa.t !== 'array' && !RX_SEMPRE_MATRIZ.test(txt)) x.excelNovo = 1;
-            const guardaOriginal = (fc) => { if (fc !== txt && txt.indexOf('[') < 0) x.fo = txt; };
+            const guardaOriginal = (fc) => { if (fc !== txt) x.fo = txt; }; /* v0.6.221: também com Tabela[Coluna] (o gravar confere se ainda vale) */
             if (fa.t === 'shared') {
               if (txt) {
                 f = conv(txt, F.nome, r);
                 guardaOriginal(f);
-                if (fa.si != null) masters.set(fa.si, { f, l: r, c });
+                if (fa.si != null) masters.set(fa.si, { f, l: r, c, txt });
               } else {
                 const ms = masters.get(fa.si);
                 if (ms) {
                   try { f = escrever(deslocar(lerGuardada(ms.f), r - ms.l, c - ms.c), 'en'); } catch { f = ms.f; }
+                  if (ms.txt.indexOf('[') >= 0) x.fo = ms.txt; /* v0.6.221: a coluna calculada com Tabela[@Coluna]: o gravar confere linha a linha */
                 }
               }
             } else if (fa.t === 'dataTable') {

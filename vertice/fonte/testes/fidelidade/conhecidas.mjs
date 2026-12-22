@@ -3,6 +3,7 @@
    memória e aqui), ou é piora (consertar). Quando um defeito for corrigido, APAGAR a linha dele: o teste passa a
    cobrar que a diferença não volte. Regra "não pode piorar" do Método Sabiá 2.0. */
 
+/* v0.6.221 (0.8.18b): o L-02 (referência de tabela virava endereço) foi consertado; as 6 linhas dele saíram (aprovado pelo Elias em 22/12) */
 /** fonte: 'idaVolta' (EFCdocs lê → grava → lê), 'openpyxl' (estrutura e estilo) ou 'libreoffice' (recálculo).
  *  grupo: expressão que casa com o nome do grupo da diferença. */
 export const CONHECIDAS = {
@@ -10,22 +11,18 @@ export const CONHECIDAS = {
   'amostra-anonimizar.xlsx': [
     { fonte: 'idaVolta', grupo: / · v \(número virou o mesmo texto\)$/, id: 'L-08', motivo: 'título numérico de tabela (2024) volta como texto "2024", como o Excel grava (era o D-20)' },
     { fonte: 'openpyxl', grupo: /^número virou o mesmo texto$/, id: 'L-08', motivo: 'título numérico de tabela volta como texto, como o Excel grava' },
-    { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
   ],
   /* v0.6.39 (gerar-amostra-v0639.py): a coluna calculada e os totais da tabela Colheita vêm com referências de tabela */
   'amostra-v0639.xlsx': [
-    { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma (a fórmula da coluna calculada da tabela volta igual, com as referências de tabela)' },
   ],
   /* v0.6.19 (gerar-amostra-v0619.py): o total da tabela de Estoque vem do Excel como Estoque[Qtd] */
   'amostra-v0619.xlsx': [
-    { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
   ],
   'amostra-v068.xlsx': [
     { fonte: 'idaVolta', grupo: /^AUX VEL · v$/, id: 'A-01', motivo: 'o gerador da amostra gravou de propósito um valor guardado errado (2) em C8; o EFCdocs calcula 9 e o LibreOffice confirma 9' },
   ],
   'amostra-qualidade.xlsx': [
     { fonte: 'openpyxl', grupo: /^fórmula de folga cortada$/, id: 'L-04', motivo: 'fórmulas que dão vazio depois do último dado: ficam 1.000 linhas de folga (aviso ao abrir)' },
-    { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
   ],
   /* inventada para reproduzir os achados da planilha anonimizada (gerar-amostra-v0610.py) */
   'amostra-v0610.xlsx': [
@@ -36,7 +33,6 @@ export const CONHECIDAS = {
      Sem gerador: foi feita com ferramentas/anonimizar a partir do arquivo real, que nunca entra no projeto. */
   'amostra-real-anonimizada.xlsx': [
     { fonte: 'libreoffice', grupo: /SUBTOTAL/, id: 'L-09', motivo: 'o LibreOffice calcula o SUBTOTAL da aba de resumo diferente no arquivo salvo, com filtro, linhas ocultas e fórmula iguais ao original (D-24 corrigido); no Excel falta provar' },
-    { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
     { fonte: 'openpyxl', grupo: /^texto: quebra de linha do Windows/, id: 'L-05', motivo: 'quebra de linha \\r\\n vira \\n; na tela é igual' },
     /* L-06 (posição da rolagem ao abrir) saiu na v0.6.177: a vista do Excel agora volta (a rede cobra que não volte a aparecer) */
   ],
@@ -54,7 +50,6 @@ export const CONHECIDAS_FORA = [
   { fonte: 'openpyxl', grupo: /^valor$/, id: 'L-12', motivo: 'cópia anonimizada: fórmula que monta um nome a partir de um texto trocado (INDIRETO) dá #REF! e a matriz encolhe; no arquivo real o nome existe' },
   { fonte: 'idaVolta', grupo: / · v$/, id: 'L-12', motivo: 'cópia anonimizada: o valor guardado pelo Excel é do dado real (ordem alfabética, contas e textos montados por fórmula, HOJE); o motor é conferido nas amostras pelo LibreOffice e nas planilhas reais antigas' },
   { fonte: 'libreoffice', grupo: /SUBTOTAL/, id: 'L-09', motivo: 'o LibreOffice pode calcular SUBTOTAL com filtro de tabela diferente no arquivo salvo; no Excel falta provar' },
-  { fonte: 'openpyxl', grupo: /^fórmula: referência de tabela virou endereço$/, id: 'L-02', motivo: 'o motor trabalha com endereços; a conta é a mesma' },
   { fonte: 'openpyxl', grupo: /^fórmula de folga cortada$/, id: 'L-04', motivo: 'fórmulas que dão vazio depois do último dado: ficam 1.000 linhas de folga' },
   { fonte: 'openpyxl', grupo: /^linha depois do corte/, id: 'L-07', motivo: 'limite de 300.000 células por aba (800.000 na pasta): a leitura para e avisa' },
   { fonte: 'openpyxl', grupo: /^texto: quebra de linha do Windows/, id: 'L-05', motivo: 'quebra de linha \\r\\n vira \\n; na tela é igual' },

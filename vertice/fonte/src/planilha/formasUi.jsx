@@ -1,6 +1,8 @@
 /* EFCdocs v0.6.5 — formas na tela: o desenho (FormaView) e a janela "Forma" (inserir e mudar). Estilo Camadas. */
 import { useMemo, useState } from 'react';
 import { Janela, Icone } from '../ui/comum.jsx';
+import { useRef } from 'react';
+import { usarRecolher } from './painelLado.js';
 import { Seg, Campo, Preench, Traco, Fonte } from './graficosUi.jsx';
 import { svgDaForma, DESENHOS, NOME_DESENHO, ehLinha, textoDaParte, comTexto, caminhoDoDesenho, novaForma, limparParte } from './formas.js';
 
@@ -28,7 +30,10 @@ const PONTAS = [['', 'Sem'], ['triangle', 'Seta'], ['stealth', 'Fina'], ['arrow'
  * Janela da forma. atual = objeto 'forma' (mudar) ou null (inserir; ancora é onde ela vai).
  * aoSalvar(objeto) devolve texto de erro ou nada.
  */
-export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, aoSalvar, aoExcluir, aoFechar, cores, desenho = 'roundRect' }) {
+export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, aoSalvar, aoExcluir, aoFechar, cores, desenho = 'roundRect', cel }) {
+  /* v0.6.220 (V218-S1): no PC, Inserir só com desenho e texto e Formatar forma como painel ao lado, com partes recolhíveis */
+  const insercao = !atual && !cel, lado = !!atual && !cel, corpoRef = useRef(null);
+  usarRecolher(corpoRef, lado);
   const [o, setO] = useState(() => atual || novaForma(desenho, ancora || { l: 0, c: 0 }, novoId ? novoId() : 'novo', { texto: '' }));
   const [k, setK] = useState(() => { const ps = (atual && atual.partes) || []; const i = ps.findIndex((p) => p.texto || p.link); return i >= 0 ? i : 0; });
   const [erro, setErro] = useState('');
@@ -77,14 +82,14 @@ export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, a
   const k0 = Math.min(1.6, pw / W, ph / H);
   const nomeParte = (q, i) => q.nome || textoDaParte(q).slice(0, 30) || (q.g === 'img' ? 'Figura' : NOME_DESENHO[q.g] || 'Parte') + ' ' + (i + 1);
   return (
-    <Janela titulo={atual ? 'Forma' : 'Inserir forma'} icone="forma" subtitulo={atual ? (grupo ? `Grupo com ${o.partes.length} partes` : NOME_DESENHO[p.g] || 'Forma do Excel') : 'Escolha o desenho e o texto'} aoFechar={aoFechar} classe="ge-jan fm-jan" rodape={(
+    <Janela titulo={atual ? 'Formatar forma' : 'Inserir forma'} icone="forma" subtitulo={atual ? (grupo ? `Grupo com ${o.partes.length} partes` : NOME_DESENHO[p.g] || 'Forma do Excel') : 'Escolha o desenho e o texto'} aoFechar={aoFechar} classe={'ge-jan fm-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
       <>
         {atual && <button type="button" className="btn sm perigo iconbtn" data-fm-excluir aria-label="Excluir a forma" title="Excluir a forma" onClick={aoExcluir}><Icone n="lixeira" /></button>}
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
         <button type="button" className="btn sm primary" data-fm-ok onClick={salvar}>{atual ? 'OK' : 'Inserir'}</button>
       </>
     )}>
-      <div className="janela-c ge-corpo fm-corpo" data-forma-janela>
+      <div className="janela-c ge-corpo fm-corpo" data-forma-janela ref={corpoRef}>
         <div className="ge-esq">
           <section className="rg-cartao">
             <span className="rg-cab">Prévia</span>
@@ -129,12 +134,12 @@ export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, a
             </section>
           )}
           {!linha && !ehImg && (
-            <section className="rg-cartao">
+            <section className={"rg-cartao fm-s-pre"}>
               <span className="rg-cab">Preenchimento</span>
               <Preench valor={p.preench} rotulo="Preenchimento" cores={cores} dado="fm-pre" corPadrao="#2f6f8f" aoMudar={(v) => mudarParte({ preench: v })} />
             </section>
           )}
-          <section className="rg-cartao">
+          <section className={"rg-cartao fm-s-ln"}>
             <span className="rg-cab">{linha ? 'Linha' : 'Contorno'}</span>
             <Traco valor={p.linha} rotulo={linha ? 'Linha' : 'Contorno'} cores={cores} dado="fm-ln" corPadrao="#1f2d36" semNenhum={linha} aoMudar={(v) => mudarParte({ linha: { ...(p.linha || {}), ...v, ...(v.t === 'nenhum' ? { t: 'nenhum' } : {}) } })} />
             {linha && (
@@ -145,7 +150,7 @@ export function JanelaForma({ c, atual, ancora, abaAtualId, novoId, lerLigado, a
             )}
             {!ehImg && <Campo rotulo="Sombra"><div className="ge-linha"><Seg rotulo="Sombra" dado="fm-sombra" valor={p.efeito && p.efeito.sombra ? 'sim' : 'nao'} opcoes={[['nao', 'Sem'], ['sim', 'Com']]} aoMudar={(v) => mudarParte({ efeito: v === 'sim' ? { ...(p.efeito || {}), sombra: { cor: '#000000', alfa: 0.3, blur: 6, dist: 2, dir: 90 } } : p.efeito && p.efeito.brilho ? { brilho: p.efeito.brilho } : undefined })} /></div></Campo>}
           </section>
-          <section className="rg-cartao">
+          <section className={"rg-cartao fm-s-link"}>
             <span className="rg-cab">Ao clicar</span>
             <Seg rotulo="Ao clicar" dado="fm-link" valor={tipoLink} opcoes={[['nenhum', 'Nada'], ['aba', 'Ir para uma aba'], ['site', 'Abrir um site']]} aoMudar={(v) => mudarParte({ link: v === 'nenhum' ? undefined : v === 'site' ? { url: (lk && lk.url) || 'https://' } : { aba: abas.find((id) => id !== abaAtualId) || abaAtualId } })} />
             {tipoLink === 'aba' && <>

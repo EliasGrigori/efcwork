@@ -653,8 +653,8 @@ export function Planilha({ arquivo, cx }) {
     }
     const lote = new O.Lote(c);
     const nova = { ...atual };
-    delete nova.v; delete nova.f; delete nova.da; delete nova.lg; // fórmula digitada aqui é sempre do Excel novo (matriz dinâmica)
-    if (r.f != null) nova.f = r.f;
+    delete nova.v; delete nova.f; delete nova.da; delete nova.lg; delete nova.fo; // fórmula digitada aqui é sempre do Excel novo (matriz dinâmica)
+    if (r.f != null) { nova.f = r.f; const fo = I.originalComTabelas(c, e.texto, r.f, e.abaId, e.l); if (fo) nova.fo = [fo, r.f]; } /* v0.6.221: Tabela[Coluna] digitado vai assim para o Excel */
     else if (!r.vazio) nova.v = paraGuardarValor(r.v);
     const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(e.abaId)) : null);
     if (nfNovo && (!est.nf || /^general$/i.test(est.nf))) { const s = lote.estilo({ ...est, nf: nfNovo }); if (s) nova.s = s; }
@@ -3500,7 +3500,7 @@ export function Planilha({ arquivo, cx }) {
           aoExcluir={() => { const o = objs.find((x) => x.id === janela.id); setJanela(null); if (o) excluirObjeto(o); }} aoFechar={() => { setJanela(null); setTimeout(voltarFocoGrade, 0); }} />
       )}
       {janela && janela.tipo === 'forma' && (janela.id === null || objs.find((o) => o.id === janela.id)) && (
-        <JanelaForma c={c} atual={janela.id ? objs.find((o) => o.id === janela.id) : null} ancora={janela.ancora} desenho={janela.desenho} abaAtualId={abaId} novoId={() => idObjeto()} lerLigado={lerLigado} cores={coresDaPlanilha(c)}
+        <JanelaForma cel={cel} c={c} atual={janela.id ? objs.find((o) => o.id === janela.id) : null} ancora={janela.ancora} desenho={janela.desenho} abaAtualId={abaId} novoId={() => idObjeto()} lerLigado={lerLigado} cores={coresDaPlanilha(c)}
           aoSalvar={(v) => {
             if (janela.id) gravarObjs(objs.map((x) => (x.id === janela.id ? v : x)), 'Mudar a forma');
             else {
@@ -3554,7 +3554,7 @@ export function Planilha({ arquivo, cx }) {
         const ini = g0 ? (g0.t === 'excel' ? g0 : { ...g0, dados: { ...g0.dados, fx: (g0.dados.aba && c.abas[g0.dados.aba] ? nomeAbaNaFormula(c.abas[g0.dados.aba].nome) + '!' : '') + g0.dados.fx } }) : null;
         const abaDados = (g0 && g0.dados && g0.dados.aba) || c.ordem.find((x) => !ehPainel(c.abas[x])) || abaId;
         return (
-          <JanelaGrafico inicial={ini} faixaPadrao={janela.fx || ''} tema={temaGrafico} modelos={modelosGrafico} aoTirarModelo={(idm) => guardarModelos(modelosGrafico.filter((x) => x.id !== idm))} tamanho={p ? { w: 520, h: 300 } : null}
+          <JanelaGrafico cel={cel} inicial={ini} faixaPadrao={janela.fx || ''} tema={temaGrafico} modelos={modelosGrafico} aoTirarModelo={(idm) => guardarModelos(modelosGrafico.filter((x) => x.id !== idm))} tamanho={p ? { w: 520, h: 300 } : null}
             lerFaixa={lerFaixaDoLivro(c, motor, abaDados, false)}
             lerDados={(fx, pl, oc) => lerDadosGrafico(fx, pl, abaDados, oc)}
             aoAplicar={(g) => aplicarGraficoPainel(g.t === 'excel' ? g : { ...g, dados: { ...g.dados, aba: g.dados.aba || abaDados } }, janela)}
@@ -3574,7 +3574,7 @@ export function Planilha({ arquivo, cx }) {
         if (janela.id && !o) return null;
         const ini = o ? (o.g.t === 'excel' ? o.g : { ...o.g, dados: { ...o.g.dados, fx: (o.g.dados.aba && o.g.dados.aba !== abaId && c.abas[o.g.dados.aba] ? nomeAbaNaFormula(c.abas[o.g.dados.aba].nome) + '!' : '') + o.g.dados.fx } }) : null;
         return (
-          <JanelaGrafico abaInicial={janela.aba} secao={janela.secao} inicial={ini} tipoInicial={janela.tipoG} modelos={modelosGrafico} aoTirarModelo={(idm) => guardarModelos(modelosGrafico.filter((x) => x.id !== idm))} faixaPadrao={janela.fx} celulaUnica={janela.celula} tema={temaGrafico} tamanho={o ? { w: o.w, h: o.h } : null}
+          <JanelaGrafico cel={cel} abaInicial={janela.aba} secao={janela.secao} inicial={ini} tipoInicial={janela.tipoG} modelos={modelosGrafico} aoTirarModelo={(idm) => guardarModelos(modelosGrafico.filter((x) => x.id !== idm))} faixaPadrao={janela.fx} celulaUnica={janela.celula} tema={temaGrafico} tamanho={o ? { w: o.w, h: o.h } : null}
             lerFaixa={lerFaixaDoLivro(c, motor, abaId, !!(o && o.g.plano && o.g.plano.soVisiveis === false))}
             lerDados={(fx, pl, oc) => lerDadosGrafico(fx, pl, abaId, oc)}
             aoAplicar={(g) => aplicarGrafico(g, janela)}
