@@ -147,7 +147,7 @@ export function LinhaArquivo({ f, cx, lixeira, semTipo, extra }) {
           <span className="ri"><Icone n={f.tipo} /></span>
           <span className="txt">
             <b>{f.nome}</b>
-            <span className="so-cel">{semTipo ? '' : TIPOS[f.tipo].nome + ' · '}{lixeira ? 'na lixeira desde ' + quando : quando}</span>
+            <span className="so-cel">{semTipo ? '' : TIPOS[f.tipo].nome + ' · '}{quando}</span>
           </span>
         </button>
       </td>

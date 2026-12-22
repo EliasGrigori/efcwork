@@ -67,6 +67,8 @@ kbd { font-family: var(--f); }
 .btn.primary:hover:not(:disabled) { box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 0 0 1px rgba(122, 86, 20, .26), 0 2px 4px rgba(60, 42, 8, .24), 0 6px 12px -4px rgba(60, 42, 8, .3); }
 .btn.primary svg { color: var(--ouro-tx); }
 .btn.primary:hover { filter: brightness(1.03); }
+/* v0.6.223: a regra antiga do Camadas ganhava no passar do mouse e o botão dourado ficava marrom-escuro com letra escura no tema claro */
+body .btn.primary:hover:not(:disabled) { background: var(--ouro); color: var(--ouro-tx); }
 :focus-visible { outline: none; box-shadow: var(--anel); }
 
 /* ---------- menu lateral ---------- */

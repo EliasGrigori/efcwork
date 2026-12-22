@@ -154,10 +154,10 @@ export function MenuColuna({ nome, cols, base, k, fechar, unidade = ['arquivo', 
             <div className="col-hh"><span className="col-h">Ordenar</span>
               <button type="button" className="col-limpa" disabled={!filtrada || tr} onClick={() => muda((s) => { delete s.cf[k]; if (s.ordem && s.ordem.k === k) s.ordem = null; })}>Limpar esta coluna</button>
             </div>
-            <button type="button" className={'col-op col-ci' + (o ? ' on' : '')} data-col-ordem={o || 'padrao'} disabled={tr} title={`Cada toque troca: ordem padrão, ${nomes[0].toLowerCase()}, ${nomes[1].toLowerCase()}`}
+            <button type="button" className={'col-op col-ci' + (o ? ' on' : '')} data-col-ordem={o || 'padrao'} disabled={tr} title={`Cada ${folha ? 'toque' : 'clique'} troca: ordem padrão, ${nomes[0].toLowerCase()}, ${nomes[1].toLowerCase()}`}
               onClick={() => muda((s) => { s.ordem = proximaOrdem(s, k); })}>
               <Icone n={o === 'asc' ? 'ordAsc' : o === 'desc' ? 'ordDesc' : 'ordPad'} /><span>{o === 'asc' ? nomes[0] : o === 'desc' ? nomes[1] : 'Ordem padrão'}</span>
-              <em>{o === 'asc' ? 'toque: inverte' : o === 'desc' ? 'toque: volta ao padrão' : 'toque: ordena'}</em>
+              <em>{(folha ? 'toque: ' : 'clique: ') + (o === 'asc' ? 'inverte' : o === 'desc' ? 'volta ao padrão' : 'ordena')}</em>
             </button>
           </div>
           <div className="col-g col-fg">
@@ -185,7 +185,7 @@ export function MenuColuna({ nome, cols, base, k, fechar, unidade = ['arquivo', 
                   <span className={x.lab === '' ? 'col-vz' : undefined}>{x.lab === '' ? '(em branco)' : x.lab}</span><em>{x.n}</em>
                 </label>
               ))}
-              {!vis.length && <p className="col-nd">Nada com “{f.txt || ''}”.</p>}
+              {!vis.length && <p className="col-nd">{busca ? `Nada com “${f.txt}”.` : 'Nenhum valor nesta coluna.'}</p>}
             </div>
           </div>
         </div>

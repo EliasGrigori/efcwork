@@ -38,3 +38,21 @@
 .faixa-aviso.lc-faixa.lc-cancelado > svg { color: var(--danger, #b42318); }
 .faixa-aviso.lc-faixa > span { flex: 1; min-width: 0; text-align: left; font-weight: 500; }
 .app.cel .faixa-aviso.lc-faixa { flex-wrap: wrap; }
+/* ---------- v0.6.223 (0.8.20): celular ---------- */
+.app:not(.cel) .pst-voltar-cel { display: none; }
+/* pasta aberta: o nome vai na barra de cima; aqui a seta de voltar, a sigla e o total; as ações viram ícones (44 px, com o nome para o leitor de tela) */
+.app.cel .pst-voltar-cel { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0 -4px 0 -8px; }
+.app.cel .pst-aberta .efl-meta { flex-wrap: wrap; gap: 4px 8px; }
+.app.cel .pst-aberta .pg-cab .pg-acoes { flex: none; flex-wrap: nowrap; gap: 6px; }
+.app.cel .pst-aberta .pg-acoes > * { flex: none; }
+.app.cel .pst-aberta .pg-acoes .btn.sm { width: 44px; padding: 0; justify-content: center; }
+.app.cel .pst-aberta .pg-acoes .btn.sm svg { width: 18px; height: 18px; margin: 0; }
+.app.cel .pst-rot { display: none; }
+/* aba Excluídas: o ícone com a mesma folga das outras listas e a data embaixo do nome */
+.pst-nome .so-cel { display: none; }
+.pst-nome .txt { min-width: 0; }
+.app.cel .pst-linha.excluida .pst-nome { display: flex; gap: 10px; padding-left: 10px; }
+.app.cel .pst-linha.excluida .pst-nome b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app.cel .pst-nome .so-cel { display: block; font-size: 12px; color: var(--text-muted); white-space: normal; }
+/* PC estreito (até 1240 px): o número do registro inteiro (a regra geral da coluna Código cortava "TRE-2026-0002") */
+@media (max-width: 1240px) { .app:not(.cel) .pst-aberta .tb-arq .c-codigo { width: 150px; } .app:not(.cel) .pst-aberta .tb-arq .c-situacao { width: 116px; } }

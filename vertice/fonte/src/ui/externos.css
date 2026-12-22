@@ -10,7 +10,7 @@
 .ext-folha .ext-erro, .ext-folha .op-dica { margin: 24px 0; }
 .ext-folha .ext-abrir { width: 100%; min-height: 44px; margin: 16px 0; justify-content: center; }
 .ext-pe { display: block; padding: 8px 16px 0; color: var(--text-muted); }
-.ext-ver .janela-r .btn { margin-right: auto; }
+.ext-ver .janela-r [data-ext-baixar] { margin-left: auto; } /* v0.6.223: os botões juntos à esquerda (o Trocar ficava solto no meio) */
 @media (max-width: 899px) {
   .ext-par { grid-template-columns: minmax(0, 1fr); }
   .ext-folha iframe { height: calc(100dvh - 220px); }
@@ -29,3 +29,11 @@
 .ext-avisos li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; }
 .ext-avisos li b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app.cel .ext-avisos li { flex-wrap: wrap; gap: 4px 10px; }
+/* ---------- v0.6.223 (0.8.20) ---------- */
+.ext-avisos ul { gap: 6px; } /* os botões Ver ficavam encostados um no outro */
+body[data-theme=dark] .ext-validade input[type=date] { color-scheme: dark; } /* o ícone do calendário aparecia escuro no fundo escuro */
+/* celular: a validade desce para a linha de baixo do nome (o nome ganha a largura) e o rodapé do PDF não quebra */
+.app.cel .externos .tb-arq .c-validade:not(.col-th) { display: none; }
+.app.cel .ext-ver .janela-r { flex-wrap: nowrap; }
+.app.cel .ext-ver .ext-so-pc { display: none; }
+.app.cel .ext-ver .janela-r .iconbtn { flex: none; }

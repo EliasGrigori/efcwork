@@ -16,6 +16,9 @@ import './pastas.css';
 const AVISO_CWORK = 'Estas pastas vêm do Cwork, com as permissões dele. Criar, renomear ou tirar pasta é no Cwork (Administração › Pastas do Vértice).';
 const contar = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
 
+/* v0.6.223: um endereço quebrado (#/pastas/%) cai em "essa pasta não existe", sem erro */
+const idDaRota = (rota) => { try { return decodeURIComponent(rota.slice(7)); } catch { return rota.slice(7); } };
+
 function usarAcoes(cx) {
   const [janela, setJanela] = useState(null); /* { qual: 'nova'|'renomear'|'arquivar'|'excluir', p } */
   const quem = cx.eu ? cx.eu() : null;
@@ -45,7 +48,7 @@ export function PaginaPastas({ rota, fichas, lendo, cx, demo }) {
   const vigor = pastasEmVigor(reg, cx.login);
   const acoes = usarAcoes(cx);
   const pd = permissoes(cx, vigor.doCwork, demo);
-  const id = rota.startsWith('pastas/') ? decodeURIComponent(rota.slice(7)) : null;
+  const id = rota.startsWith('pastas/') ? idDaRota(rota) : null;
   if (demo) {
     return (
       <div className="pagina pg-lista pastas">
@@ -90,7 +93,7 @@ function ListaDePastas({ vigor, fichas, lendo, cx, pd, acoes }) {
         linha={(p, extra) => sub === 'exc' ? (
           <Tr className="arq pst-linha excluida" key={p.id} data-id={p.id} data-pst-excluida={p.id}>
             <td className="c-codigo">{p.sigla}</td>
-            <td className="c-nome"><span className="pst-nome"><span className="ri"><Icone n="pasta" /></span><b>{p.nome}</b></span></td>
+            <td className="c-nome"><span className="pst-nome"><span className="ri"><Icone n="pasta" /></span><span className="txt"><b title={p.nome}>{p.nome}</b><span className="so-cel">{p.sigla} · {dataHora(p.excluida.em)}</span></span></span></td>
             <td className="c-quando">{dataHora(p.excluida.em)}<small className="pst-por">{p.excluida.por}</small></td>
             <td className="c-motivo">{p.excluida.motivo}</td>
           </Tr>
@@ -183,12 +186,12 @@ function PastaAberta({ p, fichas, lendo, cx, pd, acoes, doCwork }) {
   return (
     <div className="pagina pg-lista internos pastas pst-aberta" data-pst-aberta={p.id}>
       <CabPagina titulo={<span className="pst-tit"><button type="button" className="iconbtn pst-voltar" aria-label="Voltar para Pastas" title="Voltar para Pastas" data-pst-voltar onClick={() => irPara('pastas')}><Icone n="setaEsq" /></button><span>{p.nome}</span></span>}
-        meta={<><span className="efl-selo pst-sigla" data-pst-sigla>{p.sigla}</span><SeloTotal n={lista.length} total={base.length} unidade={['registro', 'registros']} lendo={lendo} />{p.arquivada && <Situacao tom="" data-pst-arquivada>Arquivada em {dataHora(p.arquivada.em)}</Situacao>}{doCwork && <Situacao tom="">{p.salvar ? 'Do Cwork · você lança' : 'Do Cwork · você só lê'}</Situacao>}</>}>
+        meta={<><button type="button" className="iconbtn pst-voltar-cel" aria-label="Voltar para Pastas" title="Voltar para Pastas" data-pst-voltar-cel onClick={() => irPara('pastas')}><Icone n="setaEsq" /></button><span className="efl-selo pst-sigla" data-pst-sigla>{p.sigla}</span><SeloTotal n={lista.length} total={base.length} unidade={['registro', 'registros']} lendo={lendo} />{p.arquivada && <Situacao tom="" data-pst-arquivada>Arquivada em {dataHora(p.arquivada.em)}</Situacao>}{doCwork && <Situacao tom="">{p.salvar ? 'Do Cwork · você lança' : 'Do Cwork · você só lê'}</Situacao>}</>}>
         {temAlgoParaLimpar(st) && <LimparFiltros tabela="pasta-lanc" />}
-        {pd.renomear && !p.arquivada && <button type="button" className="btn sm" data-pst-renomear={p.id} onClick={() => acoes.setJanela({ qual: 'renomear', p })}><Icone n="renomear" />Renomear</button>}
+        {pd.renomear && !p.arquivada && <button type="button" className="btn sm" data-pst-renomear={p.id} aria-label={'Renomear a pasta ' + p.nome} title="Renomear" onClick={() => acoes.setJanela({ qual: 'renomear', p })}><Icone n="renomear" /><span className="pst-rot">Renomear</span></button>}
         {pd.arquivar && (p.arquivada
-          ? <button type="button" className="btn sm" data-pst-reabrir={p.id} onClick={() => acoes.reabrir(p)}><Icone n="restaurar" />Reabrir</button>
-          : <button type="button" className="btn sm" data-pst-arquivar={p.id} onClick={() => acoes.setJanela({ qual: 'arquivar', p })}><Icone n="arquivar" />Arquivar</button>)}
+          ? <button type="button" className="btn sm" data-pst-reabrir={p.id} aria-label={'Reabrir a pasta ' + p.nome} title="Reabrir" onClick={() => acoes.reabrir(p)}><Icone n="restaurar" /><span className="pst-rot">Reabrir</span></button>
+          : <button type="button" className="btn sm" data-pst-arquivar={p.id} aria-label={'Arquivar a pasta ' + p.nome} title="Arquivar" onClick={() => acoes.setJanela({ qual: 'arquivar', p })}><Icone n="arquivar" /><span className="pst-rot">Arquivar</span></button>)}
         {excluir}
       </CabPagina>
       <div className="efl-abas-linha">

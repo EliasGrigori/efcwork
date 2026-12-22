@@ -23,3 +23,4 @@ testar-quadro-v0671
 testar-quadro
 testar-revisao-geral-quadro
 testar-revisao-geral-cel-quadro
+testar-janelas-escuras-quadro

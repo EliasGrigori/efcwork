@@ -12,7 +12,7 @@ import { PainelCampos } from '../ponte/camposUi.jsx';
 import { SoltarArquivo } from './soltar.jsx';
 import { StatusPlanilha } from '../planilha/partes.jsx';
 import { TIPOS, VERSAO } from '../nucleo/modelo.js';
-import { Topo } from './faixa.jsx';
+import { TopoDaRota } from '../pastas/topoPasta.jsx'; /* v0.6.223 */
 import { atualizarAgora } from '../nucleo/pwa.js';
 import { criarDiff } from '../nucleo/diff.js';
 import { emJanelasDoMesmo } from '../nucleo/janelas.js';
@@ -47,7 +47,7 @@ export function telaDoApp(q) {
           </div>
         )}
         <DicasComandos mod={mod} />
-        <Topo titulo={TITULOS[rota] || 'Vértice Docs'} trilha={TRILHA[rota]} ficha={ficha} salvo={salvo} prefs={prefs} cx={cx} cel={cel}
+        <TopoDaRota rota={rota} titulo={TITULOS[rota] || 'Vértice Docs'} trilha={TRILHA[rota]} ficha={ficha} salvo={salvo} prefs={prefs} cx={cx} cel={cel}
           aba={aba} setAba={setAba} faixaTemp={faixaTemp} setFaixaTemp={setFaixaTemp} abrirGaveta={() => (!cel && menuEf === 'oculto' ? (menuAuto ? setMenuNaPlanilha(true) : cx.executar('exibir.menuCompleto')) : setGaveta(true))} />
         <div className="work">
           <main className="wk-main" id="conteudo">{conteudo}</main>

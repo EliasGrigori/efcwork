@@ -72,3 +72,5 @@ testar-refs-tabela-planilha
 testar-revisao-geral-pc-planilha
 testar-revisao-geral-cel-planilha
 testar-ida-volta-vazio-planilha
+testar-revisao-geral-inicio
+testar-revisao-geral-cel-inicio

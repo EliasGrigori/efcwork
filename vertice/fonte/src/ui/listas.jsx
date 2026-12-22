@@ -113,6 +113,12 @@ export function TabelaArquivos({ nome, rotulo, colunas, itens, base, unidade, li
     if (tr && tr.scrollIntoView) tr.scrollIntoView({ block: 'nearest' });
   }, [idAberto, limite, nome]);
   const fechar = useCallback(() => setNaGaveta(null), []);
+  /* v0.6.223: a linha "vazio" ocupa só as colunas à vista (no PC estreito uma sai, e o cabeçalho parava antes do fim) */
+  useLayoutEffect(() => {
+    const td = document.querySelector(`[data-efl-tabela="${nome}"] .tb-vazio td`); if (!td) return undefined;
+    const medir = () => { const n = [...td.closest('table').querySelectorAll('thead th')].filter((t) => getComputedStyle(t).display !== 'none').length; td.colSpan = Math.max(1, n); };
+    medir(); addEventListener('resize', medir); return () => removeEventListener('resize', medir);
+  });
   const extra = (x) => ({ detalhar: detalhe ? () => setNaGaveta(x.id) : null, naGaveta: x.id === idAberto });
   return (
     <div className="tb-fora" data-efl-tabela={nome}>

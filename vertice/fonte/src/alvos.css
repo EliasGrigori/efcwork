@@ -110,3 +110,19 @@
 .app.cel .sup-postits .imp-nav .iconbtn { width: 44px; height: 44px; }
 .app.cel .sup-postits :is(.kb-h .kb-nome, .kb-titulo, .kb-novo) { min-height: 44px; }
 .app.cel .sup-postits .kb-acoes .rbi { width: 44px; height: 44px; min-height: 44px; }
+
+/* ---------- v0.6.223 (0.8.20, revisão geral da tela inicial e das Pastas): o que a varredura achou abaixo da R50 ---------- */
+/* PC: a setinha do título da coluna, o menu da coluna, as setas e o X da gaveta, o botão do aviso e o "Ver as pastas" com 34 px */
+.app:not(.cel) .tb-arq .col-hm { height: 34px; min-width: 34px; }
+.app:not(.cel) .tb-fora .col-menu .col-limpa { height: 34px; }
+.app:not(.cel) .tb-fora .col-menu .col-hh { min-height: 34px; }
+.app:not(.cel) .tb-fora .col-menu :is(.col-bs, .col-nr) input { height: 34px; }
+.app:not(.cel) .side.gv-lista .efl-gv-acoes .iconbtn { width: 34px; height: 34px; }
+.app:not(.cel) .toast button { min-height: 34px; min-width: 34px; margin-top: -7px; margin-bottom: -7px; }
+.app:not(.cel) .pst-link { min-height: 34px; padding: 0 6px; margin: -8px 0; }
+/* celular: menu lateral, "O que você quer fazer?", busca da coluna e "Ver as pastas" com 44 px */
+.app.cel .gaveta .rn { min-height: 44px; }
+.app.cel .paleta li button { min-height: 44px; }
+.app.cel .paleta .entrada input { height: 44px; }
+.app.cel .tb-fora .col-menu :is(.col-bs, .col-nr) input { height: 42px; }
+.app.cel .pst-link { min-height: 44px; padding: 0 8px; margin: -8px 0; white-space: nowrap; }

@@ -84,7 +84,7 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
             <td className="c-nome">
               <button type="button" className="abre" title={x.nome} data-ext-ver={x.id} onClick={() => setVer(x.id)}>
                 <span className="ri"><Icone n="pdf" /></span>
-                <span className="txt"><b>{x.nome}</b><span className="so-cel">{x.codigo || ''}</span></span>
+                <span className="txt"><b>{x.nome}</b><span className="so-cel">{x.codigo ? x.codigo + ' ' : ''}<Situacao tom={situacaoValidade(x).tom}>{situacaoValidade(x).texto}</Situacao></span></span>
               </button>
             </td>
             <td className="c-validade">{(() => { const sv = situacaoValidade(x); return <Situacao tom={sv.tom} data-ext-validade={x.id} data-estado={sv.estado}>{sv.texto}</Situacao>; })()}</td>
@@ -215,7 +215,7 @@ export function VerPdf({ id, cx, pode, aoFechar, renovar }) {
       <Janela titulo={nome} icone="pdf" subtitulo={c ? [rec.ficha.pastaNome, paginasTx(c.paginas), c.origem === 'foto' ? 'veio de uma foto' : ''].filter(Boolean).join(' · ') : ''} aoFechar={aoFechar} classe={'ext-ver' + (c && c.orient === 'paisagem' ? ' deitado' : '')}
         rodape={<>
           {pode && rec && renovar && !rec.ficha.substituido && <button type="button" className="btn sm" data-ext-renovar onClick={() => renovar(rec.ficha)}><Icone n="atualizar" />Renovar</button>}{/* v0.6.184 */}
-          {pode && rec && <button type="button" className="btn sm" data-ext-trocar onClick={() => setTrocar(true)}>Trocar pela versão nova</button>}
+          {pode && rec && <button type="button" className="btn sm" data-ext-trocar aria-label="Trocar pela versão nova" onClick={() => setTrocar(true)}><span>Trocar<span className="ext-so-pc"> pela versão nova</span></span></button>}
           <button type="button" className="iconbtn" aria-label="Baixar o PDF" title="Baixar o PDF" data-ext-baixar disabled={!url} onClick={baixar}><Icone n="baixar" /></button>
           <button type="button" className="iconbtn" aria-label="Imprimir" title="Imprimir" data-ext-imprimir disabled={!url} onClick={imprimir}><Icone n="imprimir" /></button>
         </>}>

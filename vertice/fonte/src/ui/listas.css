@@ -112,3 +112,13 @@
    antes eram dois botões de texto numa coluna de 352 px (no celular, numa linha embaixo do nome) */
 .pg-lixeira .tb-arq .c-acoes { width: 130px; }
 .app.cel .pg-lixeira .tb-arq .c-acoes { width: 140px; }
+
+/* ---------- v0.6.223 (0.8.20) ---------- */
+/* PC estreito: o título "Código" inteiro (saía "Códig") */
+@media (max-width: 1240px) { .app:not(.cel) .internos:not(.pst-aberta, .pastas) .tb-arq .c-codigo { width: 102px; } }
+/* menu lateral */
+/* o número ao lado do nome com folga dos lados (era um quadradinho cortado); "Documentos externos" numa linha só */
+.rn .qt { flex: none; min-width: 20px; padding: 1px 5px; border-radius: var(--r-pill); text-align: center; line-height: 16px; font-variant-numeric: tabular-nums; }
+.rail .rn { gap: 8px; padding: 0 6px 0 8px; }
+.rail .rn > span:not(.qt, .em) { white-space: nowrap; }
+.rail .rn.active > span:not(.qt, .em) { letter-spacing: -.012em; } /* o item aceso é em negrito: a mesma largura */

@@ -29,6 +29,7 @@
 .asn-ferr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .asn-esp { flex: 1; }
 .asn-gota { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid rgba(0,0,0,.3); vertical-align: -1px; }
+body[data-theme=dark] .janela .asn-gota { border-color: rgba(255, 255, 255, .55); } /* v0.6.223: o quadradinho Preto sumia no fundo escuro */
 .asn-foto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .asn-foto .btn svg { width: 16px; height: 16px; margin-right: 6px; }
 .asn-ctl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
