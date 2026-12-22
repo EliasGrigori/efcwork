@@ -33,7 +33,7 @@ Os nomes entre crases são as peças de `codigo/efc-layout.css` e `codigo/efc-la
 - **Como conferir:** medir `getBoundingClientRect().top` das abas em 4 telas: diferença máxima de 1 px.
 
 ## R6 · Situação: bolinha + texto; cor forte só no vermelho
-- **O que é:** "Em dia", "Vence em 30 dias", "Inativo" = bolinha colorida (8 px) + texto normal, sem caixa. Só o que é problema de verdade (vencido, sem saldo, urgente) fica em caixa vermelha.
+- **O que é:** "Em dia", "Vence em 30 dias", "Inativo" = bolinha colorida (8 px) + texto normal, sem caixa. O que é problema de verdade (vencido, sem saldo, urgente) também é bolinha, vermelha, com o texto vermelho, sem caixa, igual ao `.pill.cr` do Cwork (22/12/2026, pedido do Elias; antes era caixa vermelha).
 - **Onde:** em todas as abas, tabelas e gavetas (pedido do ITEM 9).
 - **Como fazer:** `<span class="efl-pilula ok|wa|cr">`.
 - **Como conferir:** pílulas sem `cr` têm fundo transparente e `::before`; as `cr` têm fundo.

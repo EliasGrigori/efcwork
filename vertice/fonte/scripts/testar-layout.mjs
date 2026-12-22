@@ -129,10 +129,11 @@ await caso('R6 · situação nas tabelas: ponto de 8 px e texto, sem caixa (Docu
   certo(l[0].txt.startsWith('Recebido pelo Cwork') && l[1].txt.startsWith('Na caixa do Cwork'), JSON.stringify(l.map((x) => x.txt)));
   certo(await p.locator('.int-estado, .tb-arq .selo').count() === 0, 'sobrou situação no formato antigo (caixa)');
 });
-await caso('R6 · só o vermelho ganha caixa (peça da família no app)', async () => {
+/* v0.6.223: o Elias pediu em 22/12 a bolinha vermelha no lugar da caixa, igual ao Cwork (antes a regra era a caixa só no vermelho) */
+await caso('R6 · o vermelho também é bolinha, sem caixa (como no Cwork)', async () => {
   const m = await p.evaluate(() => { const s = document.createElement('span'); s.className = 'efl-pilula cr'; s.textContent = 'Vencido'; document.querySelector('.pg-cab').appendChild(s);
     const c = getComputedStyle(s), a = getComputedStyle(s, '::before'); const r = { fundo: c.backgroundColor, ponto: a.display !== 'none', raio: c.borderTopLeftRadius }; s.remove(); return r; });
-  certo(!SEM_FUNDO(m.fundo) && !m.ponto, 'a caixa vermelha não apareceu: ' + JSON.stringify(m)); certo(m.raio === '4px', 'canto da caixa vermelha: ' + m.raio);
+  certo(SEM_FUNDO(m.fundo) && m.ponto, 'o vermelho devia ser bolinha sem caixa: ' + JSON.stringify(m));
 });
 /* R7: nenhuma caixa com borda esquerda mais grossa que as outras nem com "sombra de dentro" fazendo tarja do lado */
 const TARJAS = (pg) => pg.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.offsetParent || el.getClientRects().length).map((el) => {
@@ -204,7 +205,7 @@ await caso('R8/R9 · painel do arquivo aberto: mesmo cabeçalho da gaveta, situa
   await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('efcdocs:prefs') || '{}'); x.painel = false; localStorage.setItem('efcdocs:prefs', JSON.stringify(x)); });
 });
 /* ---------- parte 4: visual novo do Kanban, das páginas que vão chegar, do relatório do Excel, do balão e do Explicar ---------- */
-await caso('Kanban novo · o cartão é o post-it (papel da cor escolhida), sem faixa de lado; andamento em cima; vencido em caixa vermelha', async () => {
+await caso('Kanban novo · o cartão é o post-it (papel da cor escolhida), sem faixa de lado; andamento em cima; vencido com bolinha vermelha', async () => {
   await montarKanban(p, BASE);
   const t = await TARJAS(p); certo(t.length === 0, 'tarja no Kanban: ' + t.slice(0, 3).join(' | '));
   const m = await p.evaluate(() => { const cs = [...document.querySelectorAll('.kb-card')].map((k) => { const c = getComputedStyle(k); return { fundo: c.backgroundColor, esq: c.borderLeftWidth, cima: c.borderTopWidth }; });
@@ -212,7 +213,7 @@ await caso('Kanban novo · o cartão é o post-it (papel da cor escolhida), sem 
   certo(m.cs.length === 6 && new Set(m.cs.map((x) => x.fundo)).size === 6, 'cada cartão devia ter o papel da sua cor: ' + JSON.stringify(m.cs.map((x) => x.fundo)));
   certo(m.cs.every((x) => x.esq === x.cima), 'borda esquerda diferente das outras'); certo(!m.cs.some((x) => x.fundo === 'rgb(255, 255, 255)'), 'cartão branco');
   certo(m.and.includes('6 post-its') && m.and.includes('1 de 6') && m.and.includes('17%'), 'andamento: ' + m.and); certo(m.venc === 1, 'selo de vencidos');
-  certo(m.caixa.length === 1 && m.caixa[0] !== 'rgba(0, 0, 0, 0)', 'o vencido devia estar em caixa: ' + m.caixa); certo(m.pontos >= 2, 'prazos com ponto: ' + m.pontos);
+  certo(m.caixa.length === 1 && m.caixa[0] === 'rgba(0, 0, 0, 0)', 'o vencido devia ser bolinha, sem caixa: ' + m.caixa); certo(m.pontos >= 2, 'prazos com ponto: ' + m.pontos);
   /* v0.6.65 (V2): responsável com o ícone de pessoa e o nome, sem a bolinha de iniciais; sem "Sem responsável" e "Sem prazo" */
   certo(m.resp.some((x) => x.t === 'Ana Lima') && m.resp.some((x) => x.t === 'Bruno Sá') && m.resp.every((x) => x.ic && !x.bola), 'responsável: ' + JSON.stringify(m.resp));
   certo(!m.sem, 'o cartão ainda mostra "Sem responsável" ou "Sem prazo"');

@@ -44,7 +44,8 @@
 .kb-resp.sem i { background: transparent; border: 1px dashed rgba(31, 35, 40, .45); color: rgba(31, 35, 40, .6); }
 .kb-resp > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-tarefa .efl-pilula { font-size: 13px; color: #344054; }
-.kb-tarefa .efl-pilula.cr { color: var(--on-primary, #fff); background: var(--crit); }
+.kb-tarefa .efl-pilula.cr { color: #b42318; }
+.kb-tarefa .efl-pilula.cr::before { background: #b42318; }
 .kb-semprazo { color: rgba(31, 35, 40, .6); flex: 1; text-align: left; }
 .kb-gut { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
 .kb-gut svg { width: 14px; height: 12px; fill: rgba(31, 35, 40, .22); }
@@ -99,7 +100,8 @@ input.kb-titulo { min-width: 240px; outline: none; background: var(--surface); b
 .kb-pe .kb-resp { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-weight: 600; }
 .kb-pe .kb-resp svg, .kb-coments svg { width: 14px; height: 14px; flex: none; }
 .kb-pe .efl-pilula { font-size: 12.5px; color: #344054; }
-.kb-pe .efl-pilula.cr { color: var(--on-primary, #fff); background: var(--crit); }
+.kb-pe .efl-pilula.cr { color: #b42318; }
+.kb-pe .efl-pilula.cr::before { background: #b42318; }
 .kb-pe .kb-gut { margin-left: 0; }
 .kb-coments { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 /* v0.6.65 (V3): a textura e a letra do Quadro no cartão (as mesmas peças do post-it; o texto fica por cima do papel) */
