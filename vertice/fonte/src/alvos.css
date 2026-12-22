@@ -96,3 +96,17 @@
 /* v0.6.220: as réguas (Girar, Tamanho do furo) ficam à vista na inserção em três colunas: 34 px no PC e 44 no celular */
 .app:not(.cel) .sup-planilha .janela input[type=range] { min-height: 34px; }
 .app.cel .sup-planilha .janela input[type=range] { min-height: 44px; }
+
+/* ---------- v0.6.222 (0.8.19, revisão geral do Quadro): o que a varredura achou abaixo da R50 ---------- */
+/* PC, janelas do Quadro (Nova assinatura, Inserir Gráfico, Imprimir e PDF, Zoom): campos, seletores e botões pequenos com 34 px */
+.app:not(.cel) .sup-postits .janela :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select) { min-height: 34px; box-sizing: border-box; }
+.app:not(.cel) .sup-postits .janela :is(.rg-seg button, .seg .chipb, .chips .chipb, .qg-tipos button) { min-height: 34px; height: auto; }
+.app:not(.cel) .sup-postits .imp-nav .iconbtn { width: 34px; height: 34px; }
+/* PC, Kanban: o nome da coluna e os botões da coluna (mover, tirar) com 34 px */
+.app:not(.cel) .sup-postits .kb-h .kb-nome { min-height: 34px; }
+.app:not(.cel) .sup-postits .kb-acoes .rbi { width: 34px; height: 34px; min-height: 34px; }
+/* celular: 44 px em tudo */
+.app.cel .sup-postits .janela :is(.rg-seg button, .seg .chipb, .chips .chipb, .qg-tipos button) { min-height: 44px; height: auto; }
+.app.cel .sup-postits .imp-nav .iconbtn { width: 44px; height: 44px; }
+.app.cel .sup-postits :is(.kb-h .kb-nome, .kb-titulo, .kb-novo) { min-height: 44px; }
+.app.cel .sup-postits .kb-acoes .rbi { width: 44px; height: 44px; min-height: 44px; }
