@@ -126,3 +126,8 @@
 .app.cel .paleta .entrada input { height: 44px; }
 .app.cel .tb-fora .col-menu :is(.col-bs, .col-nr) input { height: 42px; }
 .app.cel .pst-link { min-height: 44px; padding: 0 8px; margin: -8px 0; white-space: nowrap; }
+
+/* ---------- v0.6.224 (0.8.21): botão Novo e Início ---------- */
+.app.cel .novo-drive-m button { min-height: 44px; }
+.app[data-menu=icones] .novo-drive-m { width: 220px; }
+.app.cel .pg-inicio .pg-cab:has([data-meta]:empty) .efl-cab-tx { display: none; } /* sem nada para mostrar, os dois botões ocupam a linha toda */

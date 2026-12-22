@@ -73,22 +73,28 @@ function ListaDePastas({ vigor, fichas, lendo, cx, pd, acoes }) {
   const sub = abas.some((a) => a[0] === aba) ? aba : 'uso';
   const lista = sub === 'uso' ? vigor.lista : sub === 'arq' ? vigor.arquivadas : vigor.excluidas;
   const nL = (p) => lancamentosDa(fichas, p.id).length;
+  /* v0.6.224 (V223-S1): o menu da coluna (ordenar, filtrar, mover, travar) como nas outras listas; cada aba guarda o seu */
+  const tabela = 'pastas-' + sub, st = usarTabela(tabela);
+  const data = (em, sem) => ({ tipo: 'data', v: (p) => Date.parse(em(p)) || (sem ? 0 : ''), txt: (p) => (em(p) ? dataHora(em(p)) : sem) });
+  const SIGLA = { id: 'codigo', rot: 'Sigla', cls: 'c-codigo', v: (p) => p.sigla || '' }, NOME = { id: 'nome', rot: 'Nome', cls: 'c-nome', v: (p) => p.nome || '' };
   const colunas = sub === 'exc'
-    ? [{ id: 'codigo', rot: 'Sigla', cls: 'c-codigo' }, { id: 'nome', rot: 'Nome', cls: 'c-nome' }, { id: 'quando', rot: 'Excluída em', cls: 'c-quando' }, { id: 'motivo', rot: 'Motivo', cls: 'c-motivo' }]
-    : [{ id: 'codigo', rot: 'Sigla', cls: 'c-codigo' }, { id: 'nome', rot: 'Nome', cls: 'c-nome' }, { id: 'qt', rot: 'Lançamentos', cls: 'c-qt' }, { id: 'quando', rot: sub === 'arq' ? 'Arquivada em' : 'Criada em', cls: 'c-quando' }, { id: 'acoes', rot: <span className="so-leitor">Ações</span>, cls: 'c-acoes', fixa: true }];
+    ? [SIGLA, NOME, { id: 'quando', rot: 'Excluída em', cls: 'c-quando', ...data((p) => p.excluida.em) }, { id: 'motivo', rot: 'Motivo', cls: 'c-motivo', v: (p) => p.excluida.motivo || '' }]
+    : [SIGLA, NOME, { id: 'qt', rot: 'Lançamentos', cls: 'c-qt', tipo: 'num', v: nL }, { id: 'quando', rot: sub === 'arq' ? 'Arquivada em' : 'Criada em', cls: 'c-quando', ...data((p) => (p.arquivada ? p.arquivada.em : p.criadaEm), 'Cwork') }, { id: 'acoes', rot: <span className="so-leitor">Ações</span>, cls: 'c-acoes', fixa: true }];
+  const itens = filtrarPorColunas(lista, colunas, st), filtrando = itens.length !== lista.length;
   return (
     <div className="pagina pg-lista internos pastas">
-      <CabPagina titulo="Pastas" meta={<SeloTotal n={vigor.lista.length} total={vigor.lista.length} unidade={['pasta em uso', 'pastas em uso']} lendo={false} />}>
+      <CabPagina titulo="Pastas" meta={filtrando ? <SeloTotal n={itens.length} total={lista.length} unidade={['pasta', 'pastas']} lendo={false} /> : <SeloTotal n={vigor.lista.length} total={vigor.lista.length} unidade={['pasta em uso', 'pastas em uso']} lendo={false} />}>
         {pd.criar && <button type="button" className="btn pg-novo" data-pst-nova onClick={() => acoes.setJanela({ qual: 'nova' })}><Icone n="plus" />Nova pasta</button>}
       </CabPagina>
       <div className="efl-abas-linha">
         <div className="int-abas" role="tablist" aria-label="Pastas">
           {abas.map(([k, nome, n]) => <button key={k} type="button" role="tab" aria-selected={sub === k} className={'int-aba' + (sub === k ? ' on' : '')} data-pst-aba={k} onClick={() => setAba(k)}>{nome}<span className="qt">{n}</span></button>)}
         </div>
+        <div className="efl-ferramentas">{temAlgoParaLimpar(st) && <LimparFiltros tabela={tabela} />}</div>
       </div>
       {vigor.doCwork && <p className="pst-nota" data-pst-cwork><Icone n="info" />{AVISO_CWORK}</p>}
-      <TabelaArquivos nome={'pastas-' + sub} rotulo={'Pastas: ' + abas.find((a) => a[0] === sub)[1]} colunas={colunas} itens={lista} unidade={['pasta', 'pastas']} lendo={lendo} reinicia={sub}
-        vazio={sub === 'uso' ? (vigor.doCwork ? 'O Cwork não liberou nenhuma pasta para você.' : 'Nenhuma pasta em uso.') : sub === 'arq' ? 'Nenhuma pasta arquivada.' : 'Nenhuma pasta excluída.'}
+      <TabelaArquivos nome={tabela} rotulo={'Pastas: ' + abas.find((a) => a[0] === sub)[1]} colunas={colunas} itens={itens} base={lista} unidade={['pasta', 'pastas']} lendo={lendo} reinicia={sub}
+        vazio={lista.length ? 'Nenhuma pasta com esse filtro.' : sub === 'uso' ? (vigor.doCwork ? 'O Cwork não liberou nenhuma pasta para você.' : 'Nenhuma pasta em uso.') : sub === 'arq' ? 'Nenhuma pasta arquivada.' : 'Nenhuma pasta excluída.'}
         detalhe={sub === 'exc' ? null : (p) => dadosDaPasta(p, nL(p), pd, acoes)}
         linha={(p, extra) => sub === 'exc' ? (
           <Tr className="arq pst-linha excluida" key={p.id} data-id={p.id} data-pst-excluida={p.id}>

@@ -2,10 +2,11 @@
 import { TIPOS, ativos, naLixeira, maisRecentes } from '../nucleo/modelo.js';
 import { LIMITE_DEMO } from '../nucleo/banco.js';
 import { deEdicao } from '../nucleo/separar.js'; /* v0.6.86: o que está na rede não aparece nas abas de edição */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icone, dataHora, usarEsc } from './comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
 import { dadosDoArquivo } from './gaveta.jsx';
+import { AbrirWord } from './abrirWord.jsx'; /* v0.6.224 */
 import { AvisoValidade } from '../pastas/AvisoValidade.jsx';
 import { usarTabela } from './colunas.jsx';
 import { filtrarPorColunas, temFiltroDeColuna, temAlgoParaLimpar, mudarTabela, limparColunasSoltas } from './tabelaColunas.js';
@@ -212,7 +213,8 @@ export function Inicio({ fichas, cx, demo, lendo }) {
   return (
     <div className="pagina pg-lista pg-inicio">
       <CabPagina titulo="Início" meta={<SeloDemo fichas={fichas} demo={demo} cx={cx} />}>
-        <button type="button" className="btn" data-abrir-excel data-dica="Abrir do Excel|Traz uma cópia de um arquivo .xlsx ou .xlsm como planilha nova. O original não muda." onClick={() => cx.executar('arquivo.abrir')}><Icone n="excel" />Abrir arquivo do Excel</button>
+        <button type="button" className="btn" data-abrir-excel data-dica="Abrir do Excel|Traz uma cópia de um arquivo .xlsx ou .xlsm como planilha nova. O original não muda." onClick={() => cx.executar('arquivo.abrir')}><Icone n="excel" />Abrir do Excel</button>
+        <AbrirWord cx={cx} />{/* v0.6.224 (V223-S2) */}
         {cx.instalar && <button type="button" className="btn instalar" onClick={cx.instalar}><Icone n="instalar" />Instalar</button>}
       </CabPagina>
       <AvisoValidade fichas={fichas} />{/* v0.6.184: documentos externos a vencer e vencidos */}
@@ -220,25 +222,6 @@ export function Inicio({ fichas, cx, demo, lendo }) {
       <ListaFiltrada chave="inicio" titulo="Recentes" sub unidade={['arquivo', 'arquivos']} todos={lista} tipos={['planilha', 'docx', 'postits']} cx={cx} lendo={lendo}
         vazio="Comece criando uma planilha. Tudo fica salvo neste aparelho." />
     </div>
-  );
-}
-
-/* v0.6.104: traz uma cópia de um .docx como documento novo (o original não muda) */
-function AbrirWord({ cx }) {
-  const campo = useRef(null);
-  const ler = async (f) => {
-    if (!f) return;
-    try {
-      const { conteudoDoDocx } = await import('../documento/conteudo.js');
-      const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
-      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" aberto do Word.'); /* v0.6.121 (S3) */
-    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
-  };
-  return (
-    <>
-      <input ref={campo} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
-      <button type="button" className="btn" data-abrir-word disabled={!!cx.bloqueado('arquivo.novoDocumento')} data-dica="Abrir do Word|Traz uma cópia de um arquivo .docx como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
-    </>
   );
 }
 

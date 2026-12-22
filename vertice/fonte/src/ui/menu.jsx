@@ -1,6 +1,7 @@
 import { VERSAO } from '../nucleo/modelo.js';
 /* EFCdocs — menu lateral (igual ao .rail do EFClaudian), gaveta do celular e barra de baixo do celular. */
 import { useEffect, useState } from 'react';
+import { escolherWord } from './abrirWord.jsx';
 import { PERFIS } from '../nucleo/perfis.js';
 import { Icone, Marca, irPara, usarEsc } from './comum.jsx';
 
@@ -62,6 +63,7 @@ export function Menu({ rota, modAtual, cont, prefs, cx, gaveta, fechar }) {
             ))}
             <div className="novo-drive-sep" />
             <button type="button" role="menuitem" data-novo-excel onClick={() => { setNovoAberto(false); if (fechar) fechar(); cx.executar('arquivo.abrir'); }}><Icone n="excel" />Abrir do Excel (.xlsx)</button>
+            <button type="button" role="menuitem" data-novo-word disabled={!!cx.bloqueado('arquivo.novoDocumento')} onClick={() => { setNovoAberto(false); escolherWord(cx); if (fechar) fechar(); }}><Icone n="docx" />Abrir do Word (.docx)</button>{/* v0.6.224 (V223-S2) */}
           </div>
         )}
       </div>

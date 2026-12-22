@@ -74,3 +74,5 @@ testar-revisao-geral-cel-planilha
 testar-ida-volta-vazio-planilha
 testar-revisao-geral-inicio
 testar-revisao-geral-cel-inicio
+testar-pastas-colunas
+testar-pastas-colunas-cel

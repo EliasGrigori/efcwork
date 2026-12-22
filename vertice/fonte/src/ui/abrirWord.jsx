@@ -1,0 +1,35 @@
+/* Vértice Docs v0.6.224 (0.8.21, V223-S2) · Abrir do Word: a mesma leitura em Documentos, no Início e no botão Novo.
+   Traz uma cópia de um .docx como documento novo; o original não muda. (Até a v0.6.223 morava em paginas.jsx, só em Documentos.) */
+import { useRef } from 'react';
+import { Icone } from './comum.jsx';
+
+const ACEITA = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+export async function lerWordNovo(f, cx) {
+  if (!f) return;
+  try {
+    const { conteudoDoDocx } = await import('../documento/conteudo.js');
+    const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
+    cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" aberto do Word.'); /* v0.6.121 (S3) */
+  } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
+}
+
+/** Para o menu do Novo: ele fecha no clique, então o campo de arquivo nasce fora dele e some depois da escolha (ou do Cancelar). */
+export function escolherWord(cx) {
+  const campo = document.createElement('input');
+  campo.type = 'file'; campo.accept = ACEITA; campo.hidden = true; campo.setAttribute('data-word-arquivo-novo', '');
+  campo.addEventListener('change', () => { const f = campo.files && campo.files[0]; campo.remove(); lerWordNovo(f, cx); });
+  campo.addEventListener('cancel', () => campo.remove());
+  document.querySelectorAll('[data-word-arquivo-novo]').forEach((x) => x.remove()); /* navegador sem o aviso de cancelar */
+  document.body.appendChild(campo); campo.click();
+}
+
+export function AbrirWord({ cx }) {
+  const campo = useRef(null), bloq = cx.bloqueado('arquivo.novoDocumento');
+  return (
+    <>
+      <input ref={campo} type="file" accept={ACEITA} hidden data-word-arquivo onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWordNovo(f, cx); }} />
+      <button type="button" className="btn" data-abrir-word disabled={!!bloq} data-dica="Abrir do Word|Traz uma cópia de um arquivo .docx como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
+    </>
+  );
+}

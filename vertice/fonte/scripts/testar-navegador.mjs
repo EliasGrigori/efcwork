@@ -2825,7 +2825,7 @@ await caso('v0.4.9: menu como o do Drive: botão Novo com as três opções, Meu
   await p.goto(BASE + '#/');
   await p.waitForSelector('.rail .novo-drive-b');
   await p.click('.rail .novo-drive-b');
-  igual(await p.locator('.novo-drive-m button:not([data-novo-excel])').count(), 3);
+  igual(await p.locator('.novo-drive-m button:not([data-novo-excel], [data-novo-word])').count(), 3); /* v0.6.224: o Abrir do Word entrou no Novo (V223-S2) */
   igual(await p.locator('.novo-drive-m [data-novo-excel]').count(), 1, 'v0.5.0: Abrir do Excel no Novo');
   await p.click('.rail .novo-drive-b');
   igual(await p.locator('.novo-drive-m').count(), 0);

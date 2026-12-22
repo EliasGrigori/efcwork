@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.223'; /* v0.6.223 (0.8.20): revisão geral da tela inicial e das Pastas; janelas do Quadro escuras */
+export const VERSAO = 'v0.6.224'; /* v0.6.224 (0.8.21): menu da coluna na lista de Pastas; Abrir do Word no Novo e no Início */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 
