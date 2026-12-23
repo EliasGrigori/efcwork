@@ -357,7 +357,7 @@ export function App() {
     if (!atual) return false;
     /* opcoes.juntar: só junta se a ação anterior foi uma criação ("Novo ...") */
     const anterior = atual.h.feitos[atual.h.feitos.length - 1];
-    const juntar = !!opcoes.juntar && !!anterior && /^Novo/.test(anterior.rotulo || '');
+    const juntar = !!anterior && (!!opcoes.juntarSempre || (!!opcoes.juntar && /^Novo/.test(anterior.rotulo || ''))); /* v0.6.226: juntarSempre = o resumo que se atualizou sozinho vai com a ação anterior */
     const r = criarDiff(atual.arquivo, mudancas, rotulo);
     const ok = aplicarDiff(r, acao);
     /* v0.6.4: travar e destravar a aba limpam o desfazer (como no Excel): o Ctrl+Z não pode soltar a trava nem desfazer o que ela protege */

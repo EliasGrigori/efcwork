@@ -1577,7 +1577,7 @@ await caso('v0.4.3: N04 botão direito no cabeçalho seleciona a coluna e insere
   igual(await celula(p, 'A3'), '', 'a linha nova devia entrar na 3');
   igual(await celula(p, 'A4'), 'L-013');
 });
-await caso('v0.4.3: Ctrl+2 põe negrito; dica mostra Ctrl+N (Excel em português, v0.6.23); Início e "chega depois da v1.0.0"', async () => {
+await caso('v0.4.3: Ctrl+2 põe negrito; dica mostra Ctrl+N (Excel em português, v0.6.23); Início e o fim do "chega depois da v1.0.0"', async () => {
   await celula(p, 'A2');
   await p.keyboard.press('Control+2');
   await p.waitForTimeout(150);
@@ -1591,7 +1591,7 @@ await caso('v0.4.3: Ctrl+2 põe negrito; dica mostra Ctrl+N (Excel em português
   igual(await p.locator('.dica-cmd').count(), 0, 'a dica não sumiu com a roda do mouse');
   await p.mouse.move(600, 500);
   await p.click('.tabs .tab:has-text("Inserir")'); /* v0.6.21 parte 3: Tabela dinâmica fica só em Inserir › Tabelas, como no Excel */
-  igual(await p.locator('.ribbon [data-cmd="dados.dinamica"]').getAttribute('data-nota'), 'Chega depois da v1.0.0.');
+  igual(await p.locator('.ribbon [data-cmd="dados.dinamica"]').evaluate((x) => /Chega/.test(x.getAttribute('data-nota') || '')), false); // v0.6.226 (0.8.23): a tabela dinâmica chegou (plano aprovado pelo Elias em 22/12)
   await p.goto(BASE + '#/');
   await p.waitForSelector('.pagina');
   certo((await p.locator('[data-novo=planilha]').getAttribute('data-dica')).includes('Abre e salva arquivos do Excel'), 'dica do Início'); // v0.5.0: já funciona

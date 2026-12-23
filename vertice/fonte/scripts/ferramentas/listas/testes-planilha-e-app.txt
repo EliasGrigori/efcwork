@@ -78,3 +78,5 @@ testar-pastas-colunas
 testar-pastas-colunas-cel
 testar-soltar-arquivos
 testar-soltar-arquivos-cel
+testar-dinamica
+testar-dinamica-cel

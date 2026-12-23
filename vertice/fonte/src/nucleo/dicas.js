@@ -396,7 +396,7 @@ export const DESCRICAO = {
   'dados.az': 'Põe a lista em ordem pela coluna da célula escolhida, do menor para o maior (A a Z, 1 a 9, data mais antiga primeiro).',
   'dados.za': 'Põe a lista em ordem pela coluna da célula escolhida, do maior para o menor (Z a A, 9 a 1, data mais nova primeiro).',
   'dados.limparFiltro': 'Tira os critérios do filtro e mostra todas as linhas de novo; os botões do filtro continuam.',
-  'dados.dinamica': 'Resume muitas linhas numa tabela de totais.',
+  'dados.dinamica': 'Resume uma lista grande sem fórmula: total, contagem ou média por produto, talhão, mês... Abre numa aba nova.',
   'inserir.tabela': 'Cria uma tabela com cabeçalho.',
   'inserir.imagem': 'Põe uma imagem.',
   'inserir.grafico': 'Cria um gráfico com os dados.',

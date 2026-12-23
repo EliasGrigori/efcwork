@@ -1,0 +1,204 @@
+/* Vértice Docs v0.6.226 (0.8.23) — Tabela dinâmica: o painel de campos e os botões em cima do resumo. As contas estão em dinamica.js.
+   Carregado só quando a aba aberta tem uma tabela dinâmica (dinamicaVista.jsx). */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icone, Janela } from '../ui/comum.jsx';
+import { MenuFlutuante } from '../ui/menuFlutuante.jsx';
+import * as T from './dinamica.js';
+import { excluirAba, Lote } from './operacoes.js';
+import { chave } from './ref.js';
+import './dinamica.css';
+
+const FORMATOS_VAL = [['', 'Automático'], ['General', 'Geral'], ['#,##0', '1.234'], ['#,##0.00', '1.234,56'], ['"R$" #,##0.00', 'R$ 1.234,56'], ['0.0%', '12,3%']];
+const NOME_ZONA = Object.fromEntries(T.ZONAS);
+
+export default function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, trocarAba, voltarFoco, pedido, editando }) {
+  const aba = c.abas[abaId], din = useMemo(() => T.arrumarDin(aba.din), [aba.din]);
+  const [aberto, setAberto] = useState(!somenteLeitura && (!cel || !!pedido));
+  const [menu, setMenu] = useState(null);
+  const [aviso, setAviso] = useState('');
+  const primeira = useRef(true);
+  useEffect(() => { if (primeira.current) { primeira.current = false; return; } setAberto(true); }, [pedido]);
+  const r = useMemo(() => { try { return T.calcularDinamica(c, motor, din); } catch (e) { return { erro: 'Não deu para montar o resumo: ' + (e.message || e), din }; } }, [c, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* PD-03: ao abrir a aba, o resumo se atualiza sozinho. Vai junto com a mudança que a pessoa fez na lista: um Ctrl+Z desfaz as duas */
+  useEffect(() => {
+    if (somenteLeitura || aba.prot || r.erro) return;
+    if (T.porCima(aba, r.area, din.area).length) { setAviso('O resumo cresceu e cobriria células preenchidas. Toque em Atualizar para escolher.'); return; }
+    const mud = T.mudancasDaDinamica(c, abaId, r);
+    if (mud) mudar(mud, 'Atualizar a tabela dinâmica', 'editou', { din: true, juntarSempre: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Refaz com os campos novos e grava (um Ctrl+Z desfaz). */
+  const aplicar = (novo, rotulo) => {
+    if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return; }
+    let x; try { x = T.calcularDinamica(c, motor, novo); } catch (e) { x = { erro: 'Não deu para montar o resumo: ' + (e.message || e) }; }
+    if (x.erro) { cx.avisar(x.erro, { ic: 'aviso', longo: true }); return; }
+    const gravar = () => { const mud = T.mudancasDaDinamica(c, abaId, x); setAviso(''); if (mud) mudar(mud, rotulo, 'editou', { din: true }); };
+    const cobre = T.porCima(aba, x.area, din.area);
+    if (!cobre.length) { gravar(); return; }
+    cx.perguntar({ titulo: 'Trocar o que está embaixo?', texto: `O resumo vai ocupar ${cobre.length === 1 ? 'a célula ' + cobre[0] + ', que tem conteúdo' : cobre.length + ' células com conteúdo (' + cobre.slice(0, 4).join(', ') + (cobre.length > 4 ? '...' : '') + ')'}. Dá para desfazer com Ctrl+Z.`, confirmar: 'Trocar', perigo: true, aoConfirmar: gravar });
+  };
+  const atualizar = () => { if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; } aplicar(din, 'Atualizar a tabela dinâmica'); cx.avisar(`Resumo atualizado: ${r.fonte.total.toLocaleString('pt-BR')} linha${r.fonte.total === 1 ? '' : 's'} lida${r.fonte.total === 1 ? '' : 's'}.`, { ic: 'check' }); };
+  const mudarOrigem = () => {
+    let achada = null;
+    cx.perguntar({ titulo: 'Mudar a origem dos dados', campo: 'Nome da tabela ou endereço da lista (com os títulos)', valor: T.textoDaOrigem(c, din.src), confirmar: 'Mudar',
+      validar: (t) => { achada = T.origemDoTexto(c, motor, t, din.src.aba || abaId); return achada.erro || ''; },
+      aoConfirmar: (t) => { const o = T.origemDoTexto(c, motor, t, din.src.aba || abaId); if (!o.erro) aplicar({ ...din, src: o.src, tit: undefined }, 'Mudar a origem da tabela dinâmica'); } });
+  };
+  const excluir = () => {
+    const sobra = Object.keys(aba.cel).some((k) => { const x = aba.cel[k]; return x && (x.f != null || (x.v !== undefined && x.v !== '')); }) && T.porCima(aba, { l1: 0, c1: 0, l2: 1e7, c2: 1e6 }, din.area).length > 0;
+    const inteira = !sobra && !(aba.objs && aba.objs.length) && c.ordem.filter((id) => !c.abas[id].oculta).length > 1;
+    cx.perguntar({ titulo: 'Excluir a tabela dinâmica?', texto: inteira ? `A aba "${aba.nome}" sai junto. A lista de origem não muda. Dá para desfazer com Ctrl+Z.` : 'O resumo sai e o resto da aba fica. A lista de origem não muda. Dá para desfazer com Ctrl+Z.', confirmar: 'Excluir', perigo: true,
+      aoConfirmar: () => {
+        if (inteira) { const o = r.fonte && c.abas[r.fonte.id] && !c.abas[r.fonte.id].oculta ? r.fonte.id : c.ordem.find((x) => x !== abaId && !c.abas[x].oculta); trocarAba(o); mudar(excluirAba(c, abaId), 'Excluir a tabela dinâmica', 'editou', { din: true }); return; }
+        const lote = new Lote(c), a = din.area;
+        if (a) for (let l = a.l1; l <= a.l2; l++) for (let cc = a.c1; cc <= a.c2; cc++) if (aba.cel[chave(l, cc)]) lote.por(abaId, chave(l, cc), undefined);
+        mudar({ ...lote.mudancas(), [`conteudo.abas.${abaId}.din`]: undefined }, 'Excluir a tabela dinâmica', 'editou', { din: true });
+      } });
+  };
+
+  const campos = (r.fonte && r.fonte.campos) || [];
+  const campoDe = (n) => campos.find((x) => x.n === n);
+  const filtrar = (z, i) => { const f = din[z][i]; if (!f || !campoDe(f.n)) return; cx.perguntar({ Componente: JanelaItens, props: { titulo: f.n, itens: T.itensDoCampo(c, motor, r.fonte, f.n), fora: f.fora || [], aoAplicar: (fora) => aplicar(T.mudarItem(din, z, i, { fora }), `Filtrar ${f.n}`) } }); };
+  const grupos = (i, fechar) => { const ps = fechar ? todosOsGrupos(i) : []; aplicar(T.mudarItem(din, 'lin', i, { fech: ps }), fechar ? 'Fechar os grupos' : 'Abrir os grupos'); };
+  const todosOsGrupos = (i) => { const x = T.calcularDinamica(c, motor, { ...din, lin: din.lin.map(({ fech: _f, ...y }) => y) }); return x.marcas.filter((m) => m.t === 'grupo' && m.i === i).map((m) => m.p); };
+  /** O menu de um campo que está numa área. */
+  const itensDoMenu = (z, i, el) => {
+    const f = din[z][i], marca = (on) => (on ? 'check' : undefined), out = [];
+    if (z === 'val') {
+      for (const [id, nome] of T.FUNCOES_DIN) out.push({ nome, ic: marca((f.fn || 'soma') === id), fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id }), `${nome} de ${f.n}`) });
+      out.push('-', { nome: 'Formato do número', ic: 'chevron', fazer: () => abrirMenu(el, FORMATOS_VAL.map(([nf, nome]) => ({ nome, ic: marca((f.nf || '') === nf), fazer: () => aplicar(T.mudarItem(din, z, i, { nf: nf || undefined }), 'Formato do número') }))) }); /* troca o menu de lugar: um submenu ao lado cobriria este na borda da tela */
+    } else {
+      out.push({ nome: 'Filtrar os itens', ic: 'filtro', fazer: () => filtrar(z, i) });
+      if (z !== 'fil') { out.push('-'); for (const [id, nome] of T.ORDENS_DIN) if (din.val.length || id === 'az' || id === 'za') out.push({ nome, ic: marca((f.ord || 'az') === id), fazer: () => aplicar(T.mudarItem(din, z, i, { ord: id === 'az' ? undefined : id }), `Ordem de ${f.n}`) }); }
+      if (z === 'lin' && i < din.lin.length - 1) out.push('-', { nome: 'Abrir todos os grupos', fazer: () => grupos(i, false) }, { nome: 'Fechar todos os grupos', fazer: () => grupos(i, true) });
+    }
+    out.push('-');
+    if (i > 0) out.push({ nome: 'Subir', ic: 'setaCima', fazer: () => aplicar(T.moverItem(din, z, i, z, i - 1, campoDe(f.n)), 'Mudar a ordem dos campos') });
+    if (i < din[z].length - 1) out.push({ nome: 'Descer', ic: 'setaBaixo', fazer: () => aplicar(T.moverItem(din, z, i, z, i + 2, campoDe(f.n)), 'Mudar a ordem dos campos') });
+    for (const [d, nome] of T.ZONAS) if (d !== z) out.push({ nome: 'Passar para ' + nome, fazer: () => aplicar(T.moverItem(din, z, i, d, undefined, campoDe(f.n)), `${f.n} em ${nome}`) });
+    out.push({ nome: 'Tirar do resumo', ic: 'x', fazer: () => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`) });
+    return out;
+  };
+  const abrirMenu = (el, itens) => { const q = el.getBoundingClientRect(); setMenu({ x: q.left, y: q.bottom + 2, itens }); };
+  const menuTotais = (el) => { const op = din.op, it = (k, nome) => ({ nome, ic: op[k] !== false ? 'check' : undefined, fazer: () => aplicar({ ...din, op: { ...op, [k]: op[k] === false ? undefined : false } }, 'Totais da tabela dinâmica') }); abrirMenu(el, [it('gl', 'Total geral embaixo'), it('gc', 'Total geral ao lado'), it('sub', 'Subtotal dos grupos')]); };
+
+  return (
+    <>
+      {!editando && r.marcas && sameArea(r.area, din.area) && <Marcas {...{ marcas: r.marcas, din, G, tam, somenteLeitura }} aoGrupo={(m) => aplicar(T.alternarGrupo(din, m.i, m.p), m.aberto ? 'Fechar o grupo' : 'Abrir o grupo')}
+        aoFiltro={(m) => filtrar(m.z, m.i)} aoCampo={(m, el) => abrirMenu(el, din[m.z].length === 1 ? itensDoMenu(m.z, 0, el) : din[m.z].map((f, i) => ({ nome: f.n, ic: f.fora && f.fora.length ? 'filtro' : 'chevron', fazer: () => abrirMenu(el, itensDoMenu(m.z, i, el)) })))} />}
+      {!din.area && !r.erro && <p className="din-vazia" style={{ left: G.hw + 24, top: G.hh + 36 }}>Marque os campos no painel para montar o resumo.</p>}
+      {!aberto && !editando && <button type="button" className="btn sm din-abrir" data-din-abrir onClick={() => setAberto(true)}><Icone n="tabela" />Campos</button>}
+      {aberto && !editando && (
+        <Painel {...{ curto: !cel && tam.H < 452, din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, aplicar, campoDe }} aoFechar={() => { setAberto(false); setTimeout(voltarFoco, 0); }} aoMenu={(el, z, i) => abrirMenu(el, itensDoMenu(z, i, el))} />
+      )}
+      {menu && <MenuFlutuante x={menu.x} y={menu.y} itens={menu.itens} aoFechar={() => setMenu(null)} />}
+    </>
+  );
+}
+const sameArea = (a, b) => (!a || !b ? !a && !b : a.l1 === b.l1 && a.c1 === b.c1 && a.l2 === b.l2 && a.c2 === b.c2);
+
+/* ---------------- botões em cima da grade: abrir e fechar grupo, filtro ---------------- */
+function Marcas({ marcas, din, G, tam, somenteLeitura, aoGrupo, aoFiltro, aoCampo }) {
+  if (somenteLeitura) return null;
+  const out = [];
+  for (const m of marcas) {
+    const y0 = G.yDe(m.l), y1 = G.yFim(m.l), x0 = G.xDe(m.c), x1 = G.xFim(m.c), h = y1 - y0;
+    if (y0 > tam.H) { if (m.t === 'grupo') break; continue; }
+    if (h < 12 || y1 < G.hh + 8 || (m.l >= G.cl && y1 < G.hh + G.fy + 8) || x0 > tam.W || x1 < G.hw + 16 || (m.c >= G.cc && x1 < G.hw + G.fx + 16)) continue;
+    const parar = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    if (m.t === 'grupo') {
+      const e = h / 22, x = x0 + (3 + m.d * 18) * e; if (x < G.hw || (m.c >= G.cc && x < G.hw + G.fx)) continue;
+      out.push(<button key={'g' + m.l} type="button" tabIndex={-1} className="din-grupo" data-din-grupo={m.l} aria-expanded={m.aberto} aria-label={m.aberto ? 'Fechar o grupo' : 'Abrir o grupo'} title={m.aberto ? 'Fechar o grupo' : 'Abrir o grupo'} style={{ left: x, top: y0 + h / 2 - 7 }} onPointerDown={parar} onClick={() => aoGrupo(m)}>{m.aberto ? '−' : '+'}</button>);
+    } else {
+      const nomes = din[m.z].map((f) => f.n).join(' e ');
+      out.push(<button key={m.t + m.z + m.l} type="button" tabIndex={-1} className={'pl-seta-filtro discreta din-seta' + (m.on ? ' on' : '')} data-din-seta={m.z + (m.t === 'filtro' ? m.i : '')} aria-label={(m.t === 'filtro' ? 'Filtrar ' + din[m.z][m.i].n : 'Ordem e filtro de ' + nomes)} title={m.t === 'filtro' ? 'Escolher os itens' : 'Ordem e filtro'} style={{ left: Math.min(x1, tam.W) - 16, top: y1 - 18 }} onPointerDown={parar} onClick={(ev) => (m.t === 'filtro' ? aoFiltro(m) : aoCampo(m, ev.currentTarget))}><Icone n={m.on ? 'filtro' : 'chevronBaixo'} /></button>);
+    }
+  }
+  return <>{out}</>;
+}
+
+/* ---------------- o painel ---------------- */
+function Painel({ curto, din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, aplicar, campoDe, aoFechar, aoMenu }) {
+  const raiz = useRef(null), [busca, setBusca] = useState(''), [arr, setArr] = useState(null), pulou = useRef(false);
+  const vistos = busca ? campos.filter((x) => x.n.toLowerCase().includes(busca.toLowerCase())) : campos;
+  /* arrastar: o campo da lista (mouse) ou o que já está numa área (mouse, caneta e dedo pela alça) */
+  const alvoEm = (x, y) => {
+    const z = document.elementsFromPoint(x, y).map((e) => e.closest && e.closest('[data-zona]')).find(Boolean); if (!z || !raiz.current.contains(z)) return null;
+    let pos = 0; for (const q of z.querySelectorAll('.din-chip')) { const b = q.getBoundingClientRect(); if (y > b.top + b.height / 2) pos++; }
+    return { z: z.dataset.zona, pos };
+  };
+  const pegar = (ev, de) => {
+    if (somenteLeitura || ev.button || (ev.pointerType === 'touch' && !(ev.target.closest && ev.target.closest('.din-alca')))) return;
+    const x0 = ev.clientX, y0 = ev.clientY, id = ev.pointerId; let ativo = false;
+    const anda = (e) => { if (e.pointerId !== id) return; if (!ativo && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; ativo = true; e.preventDefault(); setArr({ x: e.clientX, y: e.clientY, nome: de.n, alvo: alvoEm(e.clientX, e.clientY) }); };
+    const fim = (e, solta) => {
+      removeEventListener('pointermove', anda); removeEventListener('pointerup', sobe); removeEventListener('pointercancel', cancela); removeEventListener('keydown', esc, true);
+      setArr(null); if (!ativo) return;
+      pulou.current = true; setTimeout(() => { pulou.current = false; }, 0);
+      const a = solta ? alvoEm(e.clientX, e.clientY) : null; if (!a) return;
+      const cp = campoDe(de.n); if (!cp) return;
+      if (de.z === a.z && (a.pos === de.i || a.pos === de.i + 1)) return;
+      aplicar(de.z ? T.moverItem(din, de.z, de.i, a.z, a.pos, cp) : T.porCampo(din, cp, a.z, a.pos), `${de.n} em ${NOME_ZONA[a.z]}`);
+    };
+    const sobe = (e) => { if (e.pointerId === id) fim(e, true); }, cancela = (e) => { if (e.pointerId === id) fim(e, false); }, esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fim(e, false); } };
+    addEventListener('pointermove', anda, { passive: false }); addEventListener('pointerup', sobe); addEventListener('pointercancel', cancela); addEventListener('keydown', esc, true);
+  };
+  const cliqueSo = (fn) => (ev) => { if (pulou.current) { ev.preventDefault(); return; } fn(ev); };
+  const origem = <div className="din-origem"><span data-din-origem>{r.fonte ? `Dados: ${r.fonte.nome}, ${r.fonte.total.toLocaleString('pt-BR')} linha${r.fonte.total === 1 ? '' : 's'}` : 'Sem lista de origem'}</span>{!somenteLeitura && <button type="button" className="din-link" data-din-mudar onClick={mudarOrigem}>Mudar</button>}</div>;
+  return (
+    <section className={'din-painel' + (cel ? ' cel' : curto ? ' curto' : '') + (arr ? ' arrastando' : '')} ref={raiz} aria-label="Campos da tabela dinâmica" data-din-painel onKeyDown={(ev) => { ev.stopPropagation(); if (ev.key === 'Escape' && !arr) { ev.preventDefault(); aoFechar(); } }} onWheel={(ev) => ev.stopPropagation()}>
+      <header className="din-h">
+        <h3>{cel ? 'Tabela dinâmica' : 'Campos da tabela dinâmica'}{(cel || curto) && origem}</h3>
+        {!somenteLeitura && <button type="button" className="iconbtn" data-din-excluir aria-label="Excluir a tabela dinâmica" title="Excluir a tabela dinâmica" onClick={excluir}><Icone n="lixeira" /></button>}
+        <button type="button" className="iconbtn" data-din-fechar aria-label="Fechar o painel" title="Fechar o painel" onClick={aoFechar}><Icone n="x" /></button>
+      </header>
+      {!cel && !curto && origem}
+      {(r.erro || aviso || (r.faltam && r.faltam.length > 0)) && <p className="din-aviso" role="alert">{r.erro ? r.erro + ' Os valores ficaram como estavam.' : aviso || `Não está mais na lista: ${r.faltam.join(', ')}.`}</p>}
+      <div className="din-cx din-lista"><b>Campos</b>
+        {campos.length > 14 && <input type="search" className="din-busca" placeholder="Procurar campo" aria-label="Procurar campo" value={busca} onChange={(ev) => setBusca(ev.target.value)} />}
+        <div className="din-campos">{vistos.map((f) => (
+          <label key={f.n} className="din-campo" title={f.n} data-din-campo={f.n} onPointerDown={(ev) => pegar(ev, { n: f.n })} onClick={(ev) => { if (pulou.current) ev.preventDefault(); }}>
+            <input type="checkbox" disabled={somenteLeitura} checked={T.estaEmUso(din, f.n)} onChange={() => { if (!pulou.current) aplicar(T.alternarCampo(din, f), (T.estaEmUso(din, f.n) ? 'Tirar ' : 'Pôr ') + f.n); }} /><span>{f.n}</span>
+          </label>))}</div>
+      </div>
+      <div className="din-areas">{T.ZONAS.map(([z, nome]) => (
+        <div key={z} className={'din-cx' + (arr && arr.alvo && arr.alvo.z === z ? ' alvo' : '')} data-zona={z}><b>{nome}</b>
+          <div className="din-chips">{din[z].map((f, i) => (
+            <div key={z + i + f.n} className={'din-chip' + (campoDe(f.n) ? '' : ' falta') + (arr && arr.alvo && arr.alvo.z === z && arr.alvo.pos === i ? ' antes' : '')} data-din-chip={f.n} onPointerDown={(ev) => pegar(ev, { n: f.n, z, i })}>
+              <i className="din-alca" aria-hidden="true" />
+              <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : f.n) + ': opções'} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{f.n}</span>{z === 'val' && <em>{(T.FUNCOES_DIN.find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1]}</em>}{f.fora && f.fora.length > 0 && <Icone n="filtro" />}</button>
+              {!somenteLeitura && <button type="button" className="din-chip-x" aria-label={`Tirar ${f.n} de ${nome}`} title="Tirar" onClick={cliqueSo(() => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`))}><Icone n="x" /></button>}
+            </div>))}
+            {!din[z].length && <small className="din-nada">{arr ? 'Solte aqui' : 'Vazio'}</small>}
+          </div>
+        </div>))}</div>
+      {!somenteLeitura && <footer className="din-pe"><button type="button" className="btn sm" data-din-totais onClick={(ev) => menuTotais(ev.currentTarget)}>Totais<Icone n="chevronBaixo" /></button><button type="button" className="btn sm" data-din-atualizar onClick={atualizar}>Atualizar</button></footer>}
+      {arr && <div className="din-fantasma" style={{ left: arr.x + 10, top: arr.y + 8 }}>{arr.nome}</div>}
+    </section>
+  );
+}
+
+/* ---------------- escolher os itens ---------------- */
+const MAX_VISTOS = 400;
+export function JanelaItens({ titulo, itens, fora, aoAplicar, aoFechar }) {
+  const [sem, setSem] = useState(() => new Set(fora)), [busca, setBusca] = useState('');
+  const vistos = busca ? itens.filter((x) => x.t.toLowerCase().includes(busca.toLowerCase())) : itens;
+  const marcados = itens.filter((x) => !sem.has(x.k)).length, todos = vistos.length > 0 && vistos.every((x) => !sem.has(x.k));
+  const alternar = (k) => setSem((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  return (
+    <Janela titulo={'Filtrar ' + titulo} icone="filtro" subtitulo={`${marcados} de ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}`} aoFechar={aoFechar} classe="pl-jdados din-jitens" rodape={(
+      <><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-din-itens-ok disabled={!marcados} onClick={() => { aoAplicar([...sem]); aoFechar(); }}>OK</button></>
+    )}>
+      <div className="janela-c rg-corpo">
+        {itens.length > 8 && <input type="search" data-foco placeholder="Procurar" aria-label="Procurar item" value={busca} onChange={(ev) => setBusca(ev.target.value)} />}
+        <section className="rg-cartao">
+          <label className="dd-col"><input type="checkbox" data-din-todos checked={todos} onChange={() => setSem((s) => { const n = new Set(s); for (const x of vistos) if (todos) n.add(x.k); else n.delete(x.k); return n; })} /><b>Selecionar tudo</b></label>
+          <div className="din-itens">{vistos.slice(0, MAX_VISTOS).map((x) => <label key={x.k} className="dd-col"><input type="checkbox" data-din-item={x.t} checked={!sem.has(x.k)} onChange={() => alternar(x.k)} /><span>{x.t}</span></label>)}</div>
+          {vistos.length > MAX_VISTOS && <p className="dd-dica">Mais {vistos.length - MAX_VISTOS} itens. Use a busca para achar.</p>}
+          {!vistos.length && <p className="dd-dica">Nenhum item com esse texto.</p>}
+        </section>
+      </div>
+    </Janela>
+  );
+}

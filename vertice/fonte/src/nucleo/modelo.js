@@ -4,7 +4,7 @@
 import { conteudoQuadroVazio } from '../quadro/modelo.js';
 import { planilhaVazia } from '../planilha/modelo.js'; import { autorDaFicha } from './quem.js'; /* v0.6.72 (P1) */
 
-export const VERSAO = 'v0.6.225'; /* v0.6.225 (0.8.22): soltar Word, PDF, foto, CSV e vários arquivos; Abrir CSV */
+export const VERSAO = 'v0.6.226'; /* v0.6.226 (0.8.23): Tabela dinâmica, criar e usar */
 /** v0.6.10.1: nome do app (antes EFCdocs). O repositório, o endereço e as chaves de dados continuam com efcdocs, para nada se perder. */
 export const NOME_APP = 'Vértice Docs';
 

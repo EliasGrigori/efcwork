@@ -504,6 +504,12 @@ export function estrutura(c, abaId, eixo, i, n) {
     }
     if (mexeu) mud['conteudo.tabelas'] = nt;
   }
+  /* 3a3) v0.6.226: a lista de origem das tabelas dinâmicas acompanha as linhas e colunas */
+  for (const id of c.ordem) {
+    const d = c.abas[id].din, s = d && d.src; if (!s || s.k != null || s.aba !== abaId) continue;
+    const f = moverFaixa({ l1: s.l1, c1: s.c1, l2: s.l2, c2: s.c2 }, eixo, i, n);
+    if (f && (f.l1 !== s.l1 || f.c1 !== s.c1 || f.l2 !== s.l2 || f.c2 !== s.c2)) mud[`conteudo.abas.${id}.din`] = { ...d, src: { ...s, ...f } };
+  }
   /* 3b) objetos sobre a grade (assinatura) descem/sobem junto com a célula em que estão presos */
   if (aba.objs && aba.objs.length) {
     const med = eixo === 'l' ? { ...eixoTam(aba.alt, aba.ocL, altPadrao(aba), MAX_LIN), padrao: altPadrao(aba) } : { ...eixoTam(aba.larg, aba.ocC, largPadrao(aba), MAX_COL), padrao: largPadrao(aba) };

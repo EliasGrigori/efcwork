@@ -36,7 +36,7 @@ import { JanelaTabela, JanelaStatus, JanelaLink, JanelaBotao, JanelaImagem } fro
 import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
-import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */
+import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */
 import { lerImagem } from './imagem.js';
 import { TEMA_CLARO, TEMA_ESCURO } from './desenhoGrafico.js';
 import { areaClara } from '../nucleo/temaCwork.js';
@@ -448,7 +448,7 @@ export function Planilha({ arquivo, cx }) {
     if (somenteLeitura) { avisarLeitura(); return false; }
     if (!mud || !Object.keys(mud).length) return false;
     /* v0.6.3: aba travada (Revisão > Travar modelo): só as células liberadas mudam */
-    const trava = D.bloqueioDaProtecao(c, mud);
+    const trava = D.bloqueioDaProtecao(c, mud) || (opcoes && opcoes.din ? null : bloqueioDaDinamica(c, mud)); /* v0.6.226: o resumo da tabela dinâmica não é digitável */
     if (trava) { cx.avisar(trava, { ic: 'cadeado' }); return false; }
     /* v0.5.0: veio do Excel e é a primeira mudança: daqui em diante o EFCdocs calcula tudo (não usa mais o último valor do Excel) */
     if (c.calcExcel && !('conteudo.calcExcel' in mud)) mud = { ...mud, 'conteudo.calcExcel': undefined };
@@ -488,7 +488,7 @@ export function Planilha({ arquivo, cx }) {
   const comecarEdicao = useCallback(({ texto, modo = 'editar', onde = cel ? 'banda' : 'celula', cursor = null, l = sel.ativa.l, col = sel.ativa.c } = {}) => {
     if (somenteLeitura) { avisarLeitura(); return; }
     const m = mesclaEm(mesc, l, col);
-    if (m) { l = m.l1; col = m.c1; }
+    if (m) { l = m.l1; col = m.c1; } if (naDinamica(aba, l, col)) { cx.avisar(AVISO_DIN, { ic: 'info' }); return; }
     const x = aba.cel[chave(l, col)];
     const t = texto != null ? texto : textoParaEditar(x, estiloDe(c, x));
     setSemSug(false); setSelSug(0);
@@ -2020,7 +2020,9 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /* ---------- Excel (v0.5.0) ---------- */
-  const salvarExcel = async () => {
+  const salvarExcel = async (sabe) => {
+    const nd = sabe === true ? 0 : quantasDinamicas(c); /* v0.6.226 (PD-04): avisa antes que o resumo vai só com os valores */
+    if (nd) { cx.perguntar({ titulo: 'Salvar como Excel', texto: `${nd === 1 ? 'A tabela dinâmica feita aqui vai' : `As ${nd} tabelas dinâmicas feitas aqui vão`} para o Excel só com os valores e as cores. No Excel, ${nd === 1 ? 'ela não terá' : 'elas não terão'} o painel de campos. A lista de origem vai completa. Aqui no Vértice nada muda.`, confirmar: 'Salvar assim', aoConfirmar: () => salvarExcel(true) }); return; }
     try {
       cx.avisar('Montando o arquivo do Excel…', { ic: 'excel' });
       /* v0.6.13 (D-29): o original guardado no aparelho devolve o que o app não edita (macros, tabelas dinâmicas, segmentações...) */
@@ -2209,7 +2211,7 @@ export function Planilha({ arquivo, cx }) {
     }
     if (id.startsWith('tabela.')) return tv.executar(id);
     /* v0.6.21 parte 2: tipo do gráfico, conta da AutoSoma, função da Biblioteca e Formatar › altura e largura (faixaExtra.js) */
-    const extra = tratarFaixaExtra(id, { ed, segmentacao: () => abrirInserirSegmentacao({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), subtotal: () => abrirSubtotal({ c, abaId, area: areaDeDados(), textoDe: textoDeDados, mudar, cx }), contorno: (cmd) => executarContorno(cmd, { aba, abaId, faixa, mudar, cx }), textoColunas: () => abrirTextoColunas({ c, abaId, faixa, textoDe: textoDeDados, aplicarLote, cx }), novoGrafico: novoGraficoJanela, autoSoma, usarFuncao, procurarFuncao: (cat) => setJanela({ tipo: 'funcoes', cat }), tamanho: (a) => pedirTamanho({ cx, mudar, abaId, ...a }), ajustar: (a) => ajustarTamanho({ mudar, abaId, autoAjustar, ...a }),
+    const extra = tratarFaixaExtra(id, { ed, segmentacao: () => abrirInserirSegmentacao({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), dinamica: () => abrirDinamica({ c, abaId, ativa: sel.ativa, faixa, motor, mudar, cx, trocarAba, redesenhar: () => setRol((r) => ({ ...r })) }), subtotal: () => abrirSubtotal({ c, abaId, area: areaDeDados(), textoDe: textoDeDados, mudar, cx }), contorno: (cmd) => executarContorno(cmd, { aba, abaId, faixa, mudar, cx }), textoColunas: () => abrirTextoColunas({ c, abaId, faixa, textoDe: textoDeDados, aplicarLote, cx }), novoGrafico: novoGraficoJanela, autoSoma, usarFuncao, procurarFuncao: (cat) => setJanela({ tipo: 'funcoes', cat }), tamanho: (a) => pedirTamanho({ cx, mudar, abaId, ...a }), ajustar: (a) => ajustarTamanho({ mudar, abaId, autoAjustar, ...a }),
       medida: (ehCol) => { const f = normalFaixa(faixa), i = ehCol ? f.c1 : f.l1, n = (ehCol ? f.c2 : f.l2) - i + 1; return { i, n, atual: ehCol ? colunas.tam(i) || largPadrao(aba) : linhas.tam(i) || altPadrao(aba) }; },
       imp: normalizarImp(aba.imp), mudarImp, janelaImp: (secao) => setJanela({ tipo: 'imprimir', secao }), avisar: cx.avisar, faixa, ativa: sel.ativa, zoom: setZ, congelar: (v, rot) => mudar({ [`conteudo.abas.${abaId}.cong`]: v }, rot),
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
@@ -3429,7 +3431,7 @@ export function Planilha({ arquivo, cx }) {
           );
         })()}
         {/* v0.6.3: setas do filtro e menu de valores; v0.6.40 (T2): o da aba e o de cada tabela (filtrosUi.jsx) */}
-        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
+        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && aba.din && <VistaDinamica c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
         {!cel && ajuda && <div className="pl-ajuda-ancora">{ajuda}</div>}
         {cel && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}</>)}
         {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}

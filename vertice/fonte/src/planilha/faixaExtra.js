@@ -109,6 +109,7 @@ export function lerPedido(id) {
   if (id === 'dados.limparFiltro') return { fazer: 'limparFiltro' };
   if (id === 'dados.textoColunas') return { fazer: 'textoColunas' }; /* v0.6.36 */
   if (CONTORNO.has(id)) return { fazer: 'contorno', id }; /* v0.6.37 */
+  if (id === 'dados.dinamica') return { fazer: 'dinamica' }; /* v0.6.226 */
   if (id === 'dados.subtotal') return { fazer: 'subtotal' }; /* v0.6.38 */
   if (id === 'inserir.segmentacao') return { fazer: 'segmentacao' }; /* v0.6.42 (S2) */
   if (id === 'exibir.zoom100') return { fazer: 'zoom', z: 1 };
@@ -150,6 +151,7 @@ export function tratarFaixaExtra(id, p) {
     case 'limparFiltro': return p.ed(() => p.limparFiltro());
     case 'textoColunas': return p.ed(() => p.textoColunas());
     case 'contorno': return p.ed(() => p.contorno(q.id));
+    case 'dinamica': return p.ed(() => p.dinamica());
     case 'subtotal': return p.ed(() => p.subtotal());
     case 'segmentacao': return p.ed(() => p.segmentacao());
     case 'zoom': p.zoom(q.z); return true;

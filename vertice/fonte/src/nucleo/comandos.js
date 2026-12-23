@@ -62,7 +62,6 @@ const V622 = 'v0.6.122'; /* 0.7.1f: Propriedades da Tabela e Excluir Células co
 const V620 = 'v0.6.120'; /* 0.7.1e: Classificar e Converter (tabela em texto, texto em tabela) */
 const V610 = 'v0.6.110'; /* 0.7.0f: Arquivo do Documento (Abrir do Word, Informações, Versões, Fechar) e Repetir */
 const V607 = 'v0.6.107'; /* 4ª parte da v0.7.0: edição do Documento (localizar, link, maiúsculas, teclado) */
-const DEPOIS = 'depois da v1.0.0';
 const porModulo = (planilha, docx, postits) => ({ planilha, docx, postits });
 const C = (id, nome, ic, extra = {}) => ({ id, nome, ic, sin: [], mods: ['*'], ...extra });
 
@@ -414,7 +413,7 @@ export const COMANDOS = [
   C('dados.limparCirculos', 'Limpar círculos de validação', 'validacao', { sin: ['tirar círculos', 'apagar círculos'], chega: V625, mods: ['planilha'] }),
   C('dados.estatistica', 'Estatística descritiva', 'grafico', { sin: ['média', 'desvio padrão', 'resumo estatístico', 'análise de dados', 'coeficiente de variação'], chega: V625, mods: ['planilha'], acao: 'planilha.editar' }),
   C('dados.amostra', 'Amostragem', 'lista', { sin: ['sortear linhas', 'amostra aleatória', 'sorteio', 'inspeção por amostra'], chega: V625, mods: ['planilha'], acao: 'planilha.editar' }),
-  C('dados.dinamica', 'Tabela dinâmica', 'tabela', { sin: ['pivot', 'resumo', 'agrupar'], chega: DEPOIS, mods: ['planilha'] }),
+  C('dados.dinamica', 'Tabela dinâmica', 'tabela', { sin: ['pivot', 'resumo', 'agrupar', 'resumir', 'cruzar dados', 'total por'], mods: ['planilha'], acao: 'planilha.editar' }),
 
   C('revisao.ortografia', 'Ortografia e Gramática', 'ortografia', { sin: ['corretor', 'erros de escrita', 'ortografia', 'gramática', 'verificar ortografia'], chega: porModulo(V61, V6146, null) }), /* v0.6.146: no Documento, o painel Editor */
   C('revisao.editor', 'Editor', 'n:editorRev', { sin: ['sugestões de escrita', 'revisar texto', 'corrigir texto'], chega: V6146, mods: ['docx'] }),
