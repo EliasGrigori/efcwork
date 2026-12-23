@@ -240,15 +240,16 @@ export async function devolver(arquivos, abas, bytesOriginal) {
     let cx = await texto(r.alvo); if (!cx) continue;
     const raiz = /<(?:\w+:)?(slicerCacheDefinition|timelineCacheDefinition)\b([^>]*)>/.exec(cx); if (!raiz) continue;
     const nome = desXml(atr(raiz[2], 'name') || '');
-    let vive = true;
+    let vive = true, refeita = false; /* refeita (v0.6.228): a tabela dinâmica dela agora é do app, que grava os botões de novo (segNovasXlsx.js) */
     if (/<(?:\w+:)?pivotTables\b/.test(cx)) {
       let n = 0;
-      cx = cx.replace(/<((?:\w+:)?pivotTable)\b([^>]*?)\/>/g, (m, tg, at) => { const novo = tabId.get(atr(at, 'tabId')); if (!novo || !dinamicasVivas.has(`${novo}|${desXml(atr(at, 'name') || '')}`)) return ''; n++; return `<${tg}${at.replace(/(\s)tabId="[^"]*"/, `$1tabId="${novo}"`)}/>`; });
+      cx = cx.replace(/<((?:\w+:)?pivotTable)\b([^>]*?)\/>/g, (m, tg, at) => { const novo = tabId.get(atr(at, 'tabId')), q = novo && abas[novo - 1] && abas[novo - 1].aba.din; if (q && !q.xl) refeita = true; if (!novo || !dinamicasVivas.has(`${novo}|${desXml(atr(at, 'name') || '')}`)) return ''; n++; return `<${tg}${at.replace(/(\s)tabId="[^"]*"/, `$1tabId="${novo}"`)}/>`; });
       vive = n > 0;
     }
     const ts = /<((?:\w+:)?tableSlicerCache)\b([^>]*?)(\/?)>/.exec(cx);
     if (ts) { const nv = tabelaNova(atr(ts[2], 'tableId'), atr(ts[2], 'column')); if (!nv) vive = false; else cx = cx.replace(ts[0], `<${ts[1]}${ts[2].replace(/(\s)tableId="[^"]*"/, `$1tableId="${nv.id}"`).replace(/(\s)column="[^"]*"/, `$1column="${nv.col}"`)}${ts[3]}>`); }
     if (vive && !comVista.has(nome)) vive = false;
+    if (!vive && refeita && raiz[1] === 'slicerCacheDefinition') continue;
     if (!vive) { res.perdidos.push({ nome, tipo: raiz[1] === 'timelineCacheDefinition' ? 'linha do tempo' : 'segmentação' }); continue; }
     por1(r.alvo, cx); await copiar(relsDe(r.alvo));
     const id = novoId(); relsWbNovas.push({ id, tipo: r.tipo, alvo: r.alvo }); ridCache.set(r.id, id);

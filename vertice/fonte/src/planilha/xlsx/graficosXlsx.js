@@ -13,7 +13,7 @@ import { letraCol, lerChave } from '../ref.js';
 import { lerFiguraDaAncora } from './imagensXlsx.js';
 import { lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
 import { LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao, estiloDe } from '../modelo.js';
-import { dadosDaFaixa, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
+import { FX_RESUMO, dadosDaFaixa, faixaDoResumo, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
 import { construir, seriesDe, clonar, refsDoPlano, materializarCores } from '../graficoPlano.js';
 import { faixasDe } from '../regras.js';
 import { formatar } from '../formato.js';
@@ -466,7 +466,11 @@ export function gDoXml(xml, tema) {
     try {
       const txt = ext[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
       const g = normalizarG(JSON.parse(txt));
-      if (g.t !== 'excel') return { g, efc: true };
+      if (g.t !== 'excel') {
+        /* v0.6.228: ligado a uma tabela dinâmica que pode não abrir no painel (mudou no Excel): alt = o mesmo gráfico pelas células do arquivo */
+        const alt = g.dados.fx === FX_RESUMO ? planoDoXml(xml, tema) : null;
+        return { g, efc: true, ...(alt && !alt.fora ? { alt: normalizarG({ t: 'excel', titulo: g.titulo, plano: alt.plano, xo: limparXo(xml), xoSig: assinaturaPlano(alt.plano) }) } : {}) };
+      }
     } catch { /* segue lendo como Excel */ }
   }
   const r = planoDoXml(xml, tema);
@@ -561,7 +565,7 @@ async function graficoDoRid(zip, relsD, rid, tema, geo, lerRelsDe = null, fontes
       }
     } catch { /* o gráfico vem sem as caixas por cima */ }
   }
-  return { obj: { tipo: 'grafico', ...geo, w: Math.max(60, Math.round(geo.w)), h: Math.max(40, Math.round(geo.h)), g: r2.g, nomeAbaDados: r2.efc ? null : r2.g.dados.aba, avisos: r2.avisos } };
+  return { obj: { tipo: 'grafico', ...geo, w: Math.max(60, Math.round(geo.w)), h: Math.max(40, Math.round(geo.h)), g: r2.g, nomeAbaDados: r2.efc ? null : r2.g.dados.aba, avisos: r2.avisos, ...(r2.alt ? { alt: r2.alt } : {}) } };
 }
 
 /**
@@ -898,14 +902,20 @@ export function xmlDoGrafico(g, ctx) {
 }
 
 /** Refs (endereços com aba) das séries, a partir da faixa e do que dadosDaFaixa achou. */
-function refsDaFaixa(nomeAbaD, f, d, porLinhas) {
+function refsDaFaixa(nomeAbaD, f, d, porLinhas, resumo = null) {
   const out = { nome: [], val: [], cat: null };
+  if (resumo && resumo.pl) { /* resumo com grupos: só as linhas dos grupos de fora, como união de células; o nome da série vai escrito */
+    const pula = new Set(resumo.pl), ls = []; for (let l = f.l1 + 1; l <= f.l2; l++) if (!pula.has(l)) ls.push(l);
+    if (porLinhas) { for (const s of d.series) { void s; out.nome.push(null); out.val.push(null); } return out; }
+    const uniao = (c) => { const p = []; let i = 0; while (i < ls.length) { let j = i; while (j + 1 < ls.length && ls[j + 1] === ls[j] + 1) j++; p.push(refF(nomeAbaD, ls[i], c, ls[j], c)); i = j + 1; } const t = p.length > 1 ? `(${p.join(',')})` : p[0]; return t.length > 8000 ? null : t; };
+    out.cat = uniao(f.c1); for (const s of d.series) { const c = f.c1 + s.j; out.nome.push(null); out.val.push(uniao(c)); } return out;
+  }
   if (!porLinhas) {
     const l0 = f.l1 + (d.cab ? 1 : 0);
     if (d.temCat) out.cat = refF(nomeAbaD, l0, f.c1, f.l2, f.c1);
     for (const s of d.series) {
       const c = f.c1 + s.j;
-      out.nome.push(d.cab ? refF(nomeAbaD, f.l1, c, f.l1, c) : null);
+      out.nome.push(d.cab && !(resumo && resumo.lit) ? refF(nomeAbaD, f.l1, c, f.l1, c) : null);
       out.val.push(refF(nomeAbaD, l0, c, f.l2, c));
     }
   } else {
@@ -987,15 +997,15 @@ export function xmlDoGraficoObjeto(c, motor, aba, abaId, o) {
     } else {
       const abaD = g.dados.aba && c.abas[g.dados.aba] ? g.dados.aba : abaId;
       const A = c.abas[abaD];
-      const fs = faixasDe(g.dados.fx);
+      const rs = faixaDoResumo(A, g.dados.fx, ocultosDe(A, g)), fs = rs ? [rs.f].filter(Boolean) : faixasDe(g.dados.fx); /* v0.6.228: ligado à tabela dinâmica */
       if (!fs.length) return null;
       const f = fs[0];
       const ler = (l, cc) => { let v; try { v = motor.valor(abaD, l, cc); } catch { v = null; } return v && typeof v === 'object' ? null : v; };
       const texto = (l, cc) => { const v = ler(l, cc); if (v == null) return ''; const cel = A.cel && A.cel[letraCol(cc) + (l + 1)]; const e = estiloDe(c, cel || {}); try { return formatar(v, e.nf).t; } catch { return String(v); } };
       const fmtDe = (l, cc) => { const cel = A.cel && A.cel[letraCol(cc) + (l + 1)]; return estiloDe(c, cel || {}).nf || null; };
-      const d = dadosDaFaixa(f, ler, texto, !!g.porLinhas, fmtDe, ocultosDe(A, g));
+      const d = dadosDaFaixa(f, ler, texto, !!g.porLinhas, fmtDe, rs ? rs.ocultos : ocultosDe(A, g), rs && rs.resumo);
       if (!d.series.length) return null;
-      const refs = refsDaFaixa(A.nome, f, d, !!g.porLinhas);
+      const refs = refsDaFaixa(A.nome, f, d, !!g.porLinhas, rs && rs.resumo);
       xml = xmlDoGrafico(g, { d, refs, nomeAba: A.nome });
     }
     return xml;

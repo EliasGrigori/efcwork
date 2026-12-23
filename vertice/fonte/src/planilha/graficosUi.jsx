@@ -5,7 +5,7 @@
    Os gráficos do EFCdocs guardam as mudanças em g.fx; os que vieram do Excel mudam direto no plano (g.plano). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Janela, Icone, usarEsc } from '../ui/comum.jsx';
-import { TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
+import { FX_RESUMO, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
 import { svgDoGrafico, svgDoPlano, planoDoGrafico, TEMA_CLARO } from './desenhoGrafico.js';
 import { seriesDe, juntar, clonar, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS, PALETAS, fxDoEstilo, fxDoLayout, aplicarPacote, pacoteCores } from './graficoPlano.js';
 import { PainelCores } from './cores.jsx';
@@ -13,6 +13,8 @@ import './graficosUi.css';
 import { usarRecolher } from './painelLado.js';
 
 /** O desenho (SVG) do gráfico, no tamanho pedido. */
+const ehResumo = (fx) => String(fx || '').split('!').pop() === FX_RESUMO; /* v0.6.228 */
+
 export function GraficoView({ g, dados, w, h, tema = TEMA_CLARO, lerFaixa }) {
   const svg = useMemo(() => svgDoGrafico(g, dados, { w, h, tema, lerFaixa }), [g, dados, w, h, tema, lerFaixa]);
   return <div className="gr-view" style={{ width: w, height: h }} dangerouslySetInnerHTML={{ __html: svg }} />;
@@ -347,7 +349,7 @@ modelos.length > 0 && (
           </section>
   );
   return (
-    <Janela titulo={inicial ? 'Formatar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (fx || '—')} aoFechar={tentarFechar} classe={'gr-jan ge-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
+    <Janela titulo={inicial ? 'Formatar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (ehResumo(fx) ? 'tabela dinâmica' : fx || '—')} aoFechar={tentarFechar} classe={'gr-jan ge-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
       <>
         {perguntaSair ? (
           <>
@@ -442,7 +444,7 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
     <>
       {ver('dados') && <section className="rg-cartao ge-s-dados">
         <span className="rg-cab">Dados</span>
-        <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>
+        {ehResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>}
         <label className="rg-chk"><input type="checkbox" checked={!!g.porLinhas} onChange={(ev) => muda({ porLinhas: ev.target.checked || undefined })} /> Cada linha é uma série (em vez de cada coluna)</label>
         <label className="rg-chk"><input type="checkbox" checked={!!g.op.ocultos} data-gr-ocultos onChange={(ev) => mudaOp({ ocultos: ev.target.checked || undefined })} /> Mostrar também linhas e colunas ocultas {lido.ocultas ? <em className="ge-nota">({lido.ocultas} oculta{lido.ocultas === 1 ? '' : 's'} fora agora, como no Excel)</em> : null}</label>
         {lido.erro && <p className="rg-erro" role="alert">{lido.erro}</p>}

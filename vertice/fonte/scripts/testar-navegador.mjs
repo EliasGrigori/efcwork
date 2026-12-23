@@ -4804,7 +4804,7 @@ await caso('v0.6.13: relatório mostra o que fica guardado para voltar; Salvar c
   await print(p, 'v0613-salvou');
   await ctx.close();
   const nomes = (await import('../src/planilha/xlsx/zip.js')).lerZip(bytes).nomes;
-  certo(/Tabelas dinâmicas[\s\S]*voltam e se atualizam/.test(volta) && /Segmentações de dados[\s\S]*voltam iguais/.test(volta) && /Botões e caixas de controle[\s\S]*voltam iguais/.test(volta), 'caixa azul: ' + volta.slice(0, 300));
+  certo(/Segmentações de dados[\s\S]*2 segmentações aparecem e filtram[\s\S]*voltam ao salvar/.test(volta) && /* v0.6.228: a tabela dinâmica desta amostra agora abre no painel */ /Botões e caixas de controle[\s\S]*voltam iguais/.test(volta), 'caixa azul: ' + volta.slice(0, 300));
   igual(fora, 0, 'nada na caixa "Ficou de fora":');
   igual(nome, 'amostra-v0613.xlsx', 'sem macro, sai .xlsx:');
   certo(nomes.includes('xl/pivotTables/pivotTable1.xml') && nomes.includes('xl/slicers/slicer1.xml') && nomes.filter((n) => /ctrlProps\//.test(n)).length === 2, 'partes de volta: ' + nomes.filter((n) => /pivot|slicer|ctrl/.test(n)).join(' '));

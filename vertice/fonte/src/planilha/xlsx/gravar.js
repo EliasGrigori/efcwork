@@ -133,9 +133,10 @@ const hexArgb = (h) => 'FF' + String(h).replace('#', '').toUpperCase().padStart(
  */
 
 export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null } = {}) {
-  const m = motor || new Motor(conteudo);
+  let m = motor || new Motor(conteudo);
   /* v0.6.7: abas Painel viram abas comuns com gráficos, formas e células (e o painel vai junto no extLst) */
   const pd = prepararDinamicas(conteudo, m, !!original); /* v0.6.227: as tabelas dinâmicas do app, com os dados de agora */
+  if (pd.outros) m = new Motor(pd.c); /* o resumo mudou ao ser refeito: fórmulas e gráficos leem os números novos */
   const c = comPaineisParaExcel(pd.c, m);
   const avisos = [];
   const textos = [], idxTexto = new Map();
@@ -520,12 +521,13 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   if (formulasFora.length) avisos.push(`${formulasFora.length === 1 ? 'Uma fórmula que o Excel não aceitaria foi' : `${formulasFora.length} fórmulas que o Excel não aceitaria foram`} salva${formulasFora.length === 1 ? '' : 's'} só com o valor (para o Excel não pedir para reparar): ${formulasFora.slice(0, 4).join(', ')}${formulasFora.length > 4 ? ` e mais ${formulasFora.length - 4}` : ''}.`);
   if (tabelasFora.length) avisos.push(`${tabelasFora.length === 1 ? `A tabela "${tabelasFora[0]}" vai` : `${tabelasFora.length} tabelas vão`} como faixa normal (com as cores): os títulos precisam ser textos, sem repetir e sem célula vazia.`);
   /* v0.6.227 (PD-05): a tabela dinâmica do app vai como tabela dinâmica do Excel; se der errado no meio, as partes voltam como estavam e vão os valores */
+  const ligs = new Map(); /* v0.6.228: aba do resumo → o que os botões de filtro ligados a ele precisam */
   if (pd.lista.length) { const foto = arquivos.map((x) => [x, x.dados]), n0 = arquivos.length;
-    try { const n = gravarDinamicas(arquivos, c, m, pd.lista); avisos.push(n === 1 ? 'A tabela dinâmica vai como tabela dinâmica do Excel e se atualiza ao abrir.' : `As ${n} tabelas dinâmicas vão como tabelas dinâmicas do Excel e se atualizam ao abrir.`); } catch (e) { arquivos.length = n0; for (const [x, d] of foto) x.dados = d; avisos.push(`${pd.lista.length === 1 ? 'A tabela dinâmica foi' : 'As tabelas dinâmicas foram'} só com os valores (${e.message || e}).`); } }
+    try { const n = gravarDinamicas(arquivos, c, m, pd.lista, ligs); avisos.push(n === 1 ? 'A tabela dinâmica vai como tabela dinâmica do Excel e se atualiza ao abrir.' : `As ${n} tabelas dinâmicas vão como tabelas dinâmicas do Excel e se atualizam ao abrir.`); } catch (e) { arquivos.length = n0; ligs.clear(); for (const [x, d] of foto) x.dados = d; avisos.push(`${pd.lista.length === 1 ? 'A tabela dinâmica foi' : 'As tabelas dinâmicas foram'} só com os valores (${e.message || e}).`); } }
   if (pd.fora.length) avisos.push(`Só com os valores: ${pd.fora.map((x) => `${x.nome} (${x.motivo})`).join('; ')}.`);
   { let sn = { gravadas: 0, fora: [], semSetas: [], repetidas: [] }; const foto = arquivos.map((x) => [x, x.dados]), n0 = arquivos.length; /* v0.6.44 (S3): a feita no app vai para o arquivo; se der errado no meio, as partes voltam como estavam */
-    try { sn = gravarSegsNovas(arquivos, abas, c.tabelas, { vivas: (dv && dv.abasVivas) || null }); } catch (e) { arquivos.length = n0; for (const [x, d] of foto) x.dados = d; avisos.push(`As segmentações feitas no app não foram para o arquivo do Excel (${e.message || e}); o filtro na tabela vai.`); }
-    if (sn.fora.length) avisos.push(`${sn.fora.length === 1 ? `A segmentação "${sn.fora[0]}" não foi` : `${sn.fora.length} segmentações não foram`} para o arquivo do Excel porque a tabela ${sn.fora.length === 1 ? 'dela' : 'delas'} vai como faixa normal ou a coluna mudou de nome; o filtro na tabela vai.`);
+    try { sn = gravarSegsNovas(arquivos, abas, c.tabelas, { vivas: (dv && dv.abasVivas) || null, ligs }); } catch (e) { arquivos.length = n0; for (const [x, d] of foto) x.dados = d; avisos.push(`As segmentações feitas no app não foram para o arquivo do Excel (${e.message || e}); o filtro na tabela vai.`); }
+    if (sn.fora.length) avisos.push(`${sn.fora.length === 1 ? `A segmentação "${sn.fora[0]}" não foi` : `${sn.fora.length} segmentações não foram`} para o arquivo do Excel porque a tabela ${sn.fora.length === 1 ? 'dela' : 'delas'} vai como faixa normal${ligs.size || pd.fora.length ? ' (ou só com os valores)' : ''} ou a coluna mudou de nome; o filtro vai.`);
     if (sn.repetidas.length) avisos.push(`${sn.repetidas.length === 1 ? `A segmentação "${sn.repetidas[0]}" não foi` : `${sn.repetidas.length} segmentações não foram`} para o arquivo do Excel porque já existe outra com o mesmo nome: apague uma delas e crie de novo pela Inserir › Segmentação de dados.`);
     if (sn.semSetas.length) avisos.push(`${sn.semSetas.length === 1 ? `A segmentação "${sn.semSetas[0]}" não foi` : `${sn.semSetas.length} segmentações não foram`} para o arquivo do Excel porque a tabela está sem os botões de filtro: ligue Dados › Filtro na tabela e salve de novo.`); }
   if (conversas) avisos.push(`${conversas === 1 ? 'A conversa de comentários vai' : `As ${conversas} conversas de comentários vão`} como anotação comum no Excel (o texto e as respostas ficam juntos na mesma anotação).`);

@@ -8,7 +8,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 import { recorteDoObjeto, retDoObjeto, ancoraNoPonto } from './objetos.js';
-import { estadoDaSeg, filtroAoTocar, filtroLimpo, posDaSeg, comSeg, apagarSeg, novasSegs, colunasDaTabela, SEG } from './segmentacao.js';
+import { aplicarDin } from './dinamicaAcoes.js';
+import { camposDaDinamica, dinComFora, foraAoTocar, novasSegsDin, estadoDaSeg, filtroAoTocar, filtroLimpo, posDaSeg, comSeg, apagarSeg, novasSegs, colunasDaTabela, SEG } from './segmentacao.js';
 import { alvoDoFiltro } from './filtrosTabela.js';
 import { gravarFiltroComAviso } from './filtrosUi.jsx';
 import './segmentacao.css';
@@ -18,7 +19,7 @@ function Seg({ s, e, multi, setMulti, aplicar, somenteLeitura, minimo, aoBaixarT
     <div className="seg-cab" data-seg-titulo onPointerDown={aoBaixarTitulo}>
       <b title={s.titulo}>{s.titulo}</b>
       <button type="button" className={'seg-ic' + (multi ? ' on' : '')} data-seg-multi aria-pressed={multi} aria-label="Seleção múltipla" title="Seleção múltipla (ou Ctrl+clique)" onClick={() => setMulti(!multi)}><Icone n="n:checklist" /></button>
-      <button type="button" className="seg-ic" data-seg-limpar disabled={!e.filtrada || somenteLeitura} aria-label={'Limpar filtro de ' + s.titulo} title="Limpar filtro" onClick={() => aplicar(filtroLimpo(e), 'Limpar a segmentação')}><Icone n="n:limparFiltro" /></button>
+      <button type="button" className="seg-ic" data-seg-limpar disabled={!e.filtrada || somenteLeitura} aria-label={'Limpar filtro de ' + s.titulo} title="Limpar filtro" onClick={() => aplicar(e.din ? [] : filtroLimpo(e), 'Limpar a segmentação')}><Icone n="n:limparFiltro" /></button>
     </div>
   );
   return (
@@ -26,9 +27,9 @@ function Seg({ s, e, multi, setMulti, aplicar, somenteLeitura, minimo, aoBaixarT
       {titulo}
       <div className="seg-itens" style={{ gridTemplateColumns: `repeat(${s.cols}, minmax(0, 1fr))`, '--seg-alt': Math.max(minimo, s.alt) + 'px' }}>
         {e.itens.map((i) => (
-          <button key={i.t} type="button" className={'seg-it' + (i.marcado ? ' on' : '') + (i.ok ? '' : ' sem')} data-seg-item={i.t} aria-pressed={i.marcado} disabled={somenteLeitura}
+          <button key={i.k || i.t} type="button" className={'seg-it' + (i.marcado ? ' on' : '') + (i.ok ? '' : ' sem')} data-seg-item={i.t} aria-pressed={i.marcado} disabled={somenteLeitura}
             title={i.ok ? i.t || '(vazio)' : (i.t || '(vazio)') + ': nenhuma linha com os outros filtros'}
-            onClick={(ev) => { const f = filtroAoTocar(e, i.t, multi || ev.ctrlKey || ev.metaKey); if (f) aplicar(f, 'Segmentação'); }}>{i.t || '(vazio)'}</button>
+            onClick={(ev) => { const somar = multi || ev.ctrlKey || ev.metaKey, f = e.din ? foraAoTocar(e, i.k, somar) : filtroAoTocar(e, i.t, somar); if (f) aplicar(f, 'Segmentação'); }}>{i.t || '(vazio)'}</button>
         ))}
       </div>
     </>
@@ -45,7 +46,8 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
   const lista = (aba && aba.seg) || [];
   const escolhida = sel && lista.some((s) => s.nome === sel) ? sel : null;
   usarEsc(() => setSel(null), !!escolhida);
-  const apagar = (nome) => { mudar(apagarSeg(c, motor, abaId, nome), 'Excluir a segmentação'); setSel(null); avisar('Segmentação excluída. Dá para desfazer.', { ic: 'lixeira' }); };
+  const apagar = (nome) => { const r = apagarSeg(c, motor, abaId, nome);
+    if (r.mud) { if (r.din) aplicarDin({ c: { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: r.mud[`conteudo.abas.${abaId}.seg`] } } }, abaId: r.aba, motor, mudar, avisar, perguntar, somenteLeitura, novo: r.din, rotulo: 'Excluir a segmentação', mais: r.mud }); else mudar(r.mud, 'Excluir a segmentação'); } else mudar(r, 'Excluir a segmentação'); setSel(null); avisar('Segmentação excluída. Dá para desfazer.', { ic: 'lixeira' }); };
   const configurar = (s) => perguntar && perguntar({ Componente: JanelaConfigSeg, props: { s, aoAplicar: (campos) => mudar(comSeg(c, abaId, s.nome, campos), 'Configurações da segmentação') } });
   /* Delete apaga a escolhida; tocar fora tira a escolha */
   useEffect(() => {
@@ -107,7 +109,7 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
     if (a && a.modo === 'tamanho') { r.w = Math.max(SEG.W_MIN * z, r.w + a.ddx); r.h = Math.max(SEG.H_MIN * z, r.h + a.ddy); }
     const rc = recorteDoObjeto(p, r, G);
     if (!rc.visivel && !a) return null;
-    const aplicar = (fil, rotulo) => gravarFiltroComAviso({ c, abaId: e.t.aba, k: e.alvo.k, fil, rotulo, mudar, avisar, textoDe: e.ler.textoDe, x: e.ler.x });
+    const aplicar = (fil, rotulo) => (e.din ? aplicarDin({ c, abaId: e.din, motor, mudar, avisar, perguntar, somenteLeitura, novo: dinComFora(c, e, fil), rotulo }) : gravarFiltroComAviso({ c, abaId: e.t.aba, k: e.alvo.k, fil, rotulo, mudar, avisar, textoDe: e.ler.textoDe, x: e.ler.x }));
     const esta = escolhida === s.nome;
     if (esta && !a && !somenteLeitura) {
       barra = (
@@ -143,7 +145,7 @@ export function JanelaConfigSeg({ s, aoAplicar, aoFechar }) {
   const n = +cols, ok = /^\d{1,2}$/.test(cols.trim()) && n >= 1 && n <= 20;
   const aplicar = () => { if (!ok) return; aoAplicar({ titulo: titulo.trim() || s.cn, cols: n, semTitulo: mostrar ? undefined : 1 }); aoFechar(); };
   return (
-    <Janela titulo="Configurações da segmentação" icone="filtro" subtitulo={`Coluna ${s.cn}`} aoFechar={aoFechar} classe="pl-jdados pl-jseg" rodape={(
+    <Janela titulo="Configurações da segmentação" icone="filtro" subtitulo={`${s.din ? 'Campo' : 'Coluna'} ${s.cn}`} aoFechar={aoFechar} classe="pl-jdados pl-jseg" rodape={(
       <>
         <span className="sp" />
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
@@ -166,10 +168,31 @@ export function JanelaConfigSeg({ s, aoAplicar, aoFechar }) {
 
 /** Inserir › Segmentação de dados: escolher as colunas da tabela em que a célula está. */
 export function abrirInserirSegmentacao({ c, abaId, ativa, motor, mudar, cx }) {
+  if (c.abas[abaId].din) { cx.perguntar({ Componente: JanelaInserirSegDin, props: { c, abaId, motor, mudar, cx } }); return; } /* v0.6.228 */
   const a = alvoDoFiltro(c, abaId, ativa.l, ativa.c);
-  if (!a.t) { cx.avisar('Clique numa célula de uma tabela (Inserir › Tabela) para inserir a segmentação de dados.', { ic: 'aviso' }); return; }
+  if (!a.t) { cx.avisar('Clique numa célula de uma tabela (Inserir › Tabela) ou de uma tabela dinâmica para inserir a segmentação de dados.', { ic: 'aviso' }); return; }
   const k = Object.keys(c.tabelas).find((x) => c.tabelas[x] === a.t);
   cx.perguntar({ Componente: JanelaInserirSeg, props: { c, abaId, k, motor, mudar, avisar: cx.avisar } });
+}
+
+/** Põe os botões dos campos na aba do resumo. A tabela dinâmica que veio do Excel passa a ser daqui (o arquivo leva a feita no app, com os botões). */
+export function inserirBotoesDin({ c, abaId, motor, mudar, cx, campos, depois }) {
+  const embaixo = typeof innerWidth === 'number' && innerWidth < 700, mais = novasSegsDin(c, abaId, abaId, campos, motor, typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 44 : 28, embaixo), n = campos.length;
+  aplicarDin({ c, abaId, motor, mudar, avisar: cx.avisar, perguntar: cx.perguntar, novo: c.abas[abaId].din, rotulo: n === 1 ? 'Inserir segmentação de dados' : 'Inserir segmentações de dados', mais, depois: () => { if (depois) depois(); cx.avisar(`${n === 1 ? 'Botões de filtro inseridos' : `${n} grupos de botões inseridos`} ${embaixo ? 'embaixo' : 'ao lado'} do resumo. Arraste pelo título para mudar de lugar.`, { ic: 'filtro' }); } });
+}
+export function JanelaInserirSegDin({ c, abaId, motor, mudar, cx, aoFechar }) {
+  const campos = camposDaDinamica(c, motor, abaId), [marc, setMarc] = useState(() => new Set());
+  const alternar = (t) => setMarc((m) => { const n = new Set(m); if (n.has(t)) n.delete(t); else n.add(t); return n; });
+  return (
+    <Janela titulo="Inserir segmentação de dados" icone="filtro" subtitulo={`Tabela dinâmica da aba ${c.abas[abaId].nome}`} aoFechar={aoFechar} classe="pl-jdados pl-jseg" rodape={(
+      <><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-segi-ok disabled={!marc.size} onClick={() => { inserirBotoesDin({ c, abaId, motor, mudar, cx, campos: campos.filter((x) => marc.has(x.t)) }); aoFechar(); }}>OK</button></>
+    )}>
+      <section className="rg-cartao">
+        <span className="rg-cab">Uma segmentação para cada campo marcado</span>
+        {campos.length ? <div className="pl-jseg-lista">{campos.map((x, i) => <label key={x.t} className="dd-col"><input type="checkbox" data-segi-col={x.t} {...(i === 0 ? { 'data-foco': '' } : {})} checked={marc.has(x.t)} onChange={() => alternar(x.t)} /><span>{x.t}</span></label>)}</div> : <p className="dd-dica">A lista de origem não existe mais.</p>}
+      </section>
+    </Janela>
+  );
 }
 
 export function JanelaInserirSeg({ c, abaId, k, motor, mudar, avisar, aoFechar }) {

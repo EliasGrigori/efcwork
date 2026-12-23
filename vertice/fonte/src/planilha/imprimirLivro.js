@@ -7,7 +7,7 @@ import { eixo, largPadrao, altPadrao, estiloDe, mescladas, mesclaEm } from './mo
 import { textoCelula } from './grade.js';
 import { objetosDaAba } from './objetos.js';
 import { svgDaForma } from './formas.js';
-import { dadosDaFaixa } from './graficos.js';
+import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
@@ -33,16 +33,18 @@ export function lerDadosGrafico(c, motor, texto, porLinhas, abaPadrao, mostrarOc
     if (!id) return { erro: `Não achei a aba "${nome}".`, d: { cats: [], series: [] } };
     abaD = id; t = m[3].trim();
   }
-  const f0 = lerEndereco(t.toUpperCase());
+  const rs = faixaDoResumo(c.abas[abaD], t); /* v0.6.228: gráfico ligado à tabela dinâmica */
+  if (rs && !rs.f) return { erro: c.abas[abaD] && c.abas[abaD].din ? 'O resumo precisa de um campo em Linhas e outro em Valores para virar gráfico.' : 'A tabela dinâmica deste gráfico não existe mais.', d: { cats: [], series: [] } };
+  const f0 = rs ? rs.f : lerEndereco(t.toUpperCase());
   if (!f0) return { erro: t ? 'Diga as células, por exemplo A1:C20.' : '', d: { cats: [], series: [] } };
   const f = normalFaixa(f0);
   if ((f.l2 - f.l1 + 1) > 5000 || (f.c2 - f.c1 + 1) > 60) return { erro: 'Faixa grande demais para um gráfico (até 5.000 linhas e 60 colunas).', d: { cats: [], series: [] } };
   const AD = c.abas[abaD];
   /* v0.6.1: como no Excel, linhas e colunas ocultas ficam fora (a não ser que o gráfico peça para mostrar) */
-  const ocultos = !mostrarOcultos && AD && (AD.ocL || AD.ocC) ? { l: AD.ocL || {}, c: AD.ocC || {} } : null;
+  const oc0 = !mostrarOcultos && AD && (AD.ocL || AD.ocC) ? { l: AD.ocL || {}, c: AD.ocC || {} } : null, ocultos = rs ? faixaDoResumo(AD, t, oc0).ocultos : oc0;
   const fmtDe = (l, cc) => { const x = AD && AD.cel[chave(l, cc)]; return x ? estiloDe(c, x).nf || null : null; };
-  const d = dadosDaFaixa(f, (l, cc) => { const v = motor.valor(abaD, l, cc); return v && typeof v === 'object' ? null : v; }, (l, cc) => textoCelula(motor, c, abaD, l, cc).t, porLinhas, fmtDe, ocultos);
-  return { d, fx: textoFaixa(f), aba: abaD, ocultas: d.ocultas || 0 };
+  const d = dadosDaFaixa(f, (l, cc) => { const v = motor.valor(abaD, l, cc); return v && typeof v === 'object' ? null : v; }, (l, cc) => textoCelula(motor, c, abaD, l, cc).t, porLinhas, fmtDe, ocultos, rs && rs.resumo);
+  return { d, fx: rs ? t : textoFaixa(f), aba: abaD, ocultas: rs ? 0 : d.ocultas || 0 };
 }
 
 /** O que a impressão precisa saber de uma aba: tamanhos, texto de cada célula, mescladas e os objetos já desenhados. */

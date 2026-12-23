@@ -23,7 +23,7 @@ function ancoraDe(bloco) {
  * Chamado no fim da leitura, quando conteudo.tabelas já existe. folhas = [{ nome, parte, rels }], relsWb = relações do livro,
  * lerRels(xml, parte) e relsDe(parte) = os de ler.js, fora = o mapa "o que veio e o que ficou de fora".
  */
-export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora) {
+export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin = new Map()) {
   /* caches de tabela: nome do cache → { tabela (id do arquivo), coluna (id da coluna) } */
   const caches = new Map();
   for (const r of relsWb.values()) {
@@ -34,7 +34,7 @@ export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, re
     const a = atributos(raiz[1]), b = atributos(ts[1]);
     caches.set(a.name, { tabela: String(b.tableId), coluna: String(b.column) });
   }
-  if (!caches.size) return 0;
+  if (!caches.size && !segsDin.size) return 0; /* segsDin (v0.6.228) = nome do cache → { din: aba do resumo, n, g } (dinamicaXlsx.js) */
   /* id da tabela no arquivo → chave em conteudo.tabelas e nome de cada coluna pelo id */
   const tabs = new Map();
   for (const f of folhas) for (const r of (f.rels || new Map()).values()) {
@@ -64,20 +64,21 @@ export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, re
     const lista = [];
     for (const d of defs) {
       const ca = caches.get(d.cache), tb = ca && tabs.get(ca.tabela), t = tb && conteudo.tabelas && conteudo.tabelas[tb.k], a = ancoras.get(d.name);
-      if (!t || !t.cab || !a || !tb.cols.has(ca.coluna)) continue;
+      const sd = segsDin.get(d.cache);
+      if (!a || (!sd && (!t || !t.cab || !tb.cols.has(ca.coluna)))) continue;
       /* tamanho que não muda com as células ("mover, mas não dimensionar"): linha escondida conta a altura que teria */
       const aba = conteudo.abas[abaId], lg = (cc) => (aba.larg && aba.larg[cc] != null ? aba.larg[cc] : largPadrao(aba)), at = (l) => (aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba));
       let w = a.dx2 - a.dx1, h = a.dy2 - a.dy1;
       for (let cc = a.c1; cc < a.c2; cc++) w += lg(cc);
       for (let l = a.l1; l < a.l2; l++) h += at(l);
-      lista.push({ nome: d.name, titulo: d.caption != null ? d.caption : d.name, tab: tb.k, cn: tb.cols.get(ca.coluna),
+      lista.push({ nome: d.name, titulo: d.caption != null ? d.caption : d.name, ...(sd ? { din: sd.din, cn: sd.n, ...(sd.g ? { g: sd.g } : {}) } : { tab: tb.k, cn: tb.cols.get(ca.coluna) }),
         cols: Math.max(1, Math.min(20, +d.columnCount || 1)), alt: Math.max(16, Math.min(80, px(d.rowHeight) || 25)), ...(d.showCaption === '0' ? { semTitulo: 1 } : {}),
         l: a.l1, c: a.c1, dx: a.dx1, dy: a.dy1, w: Math.max(60, w), h: Math.max(60, h) });
     }
     if (lista.length) { conteudo.abas[abaId].seg = lista; n += lista.length; }
   }
   const x = fora && fora.get('Segmentações de dados e linhas do tempo');
-  if (n && x) x.detalhe = `${n === 1 ? 'a segmentação de tabela aparece' : `as ${n} segmentações de tabela aparecem`} e filtra${n === 1 ? '' : 'm'} a tabela; as de tabela dinâmica e as linhas do tempo não aparecem aqui; todas voltam iguais ao salvar como Excel`;
+  if (n && x) x.detalhe = `${n === 1 ? 'uma segmentação aparece' : `${n} segmentações aparecem`} e filtra${n === 1 ? '' : 'm'}; as linhas do tempo e as segmentações ligadas a mais de uma tabela dinâmica não aparecem aqui; todas voltam ao salvar como Excel`;
   return n;
 }
 

@@ -175,6 +175,21 @@ export function retDoObjeto(o, G) {
   return { x: G.xDe(o.c) + o.dx * G.z, y: G.yDe(o.l) + o.dy * G.z, w: o.w * G.z, h: o.h * G.z };
 }
 
+/** v0.6.228: o maior lugar livre da tela para uma caixa w × h, sem cobrir as que já estão lá (cx = [{ x, y, w, h }]), dentro da área { x, y, w, h }.
+    Pode encolher até min da medida pedida. { x, y, k } (k = quanto encolheu) ou null se não sobra lugar. */
+export function lugarLivre(cxs, area, w, h, min = 0.5) {
+  const F = 10, xs = [area.x, ...cxs.map((r) => r.x + r.w + F)], ys = [area.y, ...cxs.map((r) => r.y + r.h + F)];
+  for (let k = 1; k >= min - 1e-9; k -= 0.05) {
+    let bom = null; const W = w * k, H = h * k;
+    for (const y of ys) for (const x of xs) {
+      if (x < area.x || y < area.y || x + W > area.x + area.w || y + H > area.y + area.h || cxs.some((r) => x < r.x + r.w + F - 1 && r.x < x + W + F - 1 && y < r.y + r.h + F - 1 && r.y < y + H + F - 1)) continue;
+      if (!bom || y < bom.y || (y === bom.y && x < bom.x)) bom = { x, y, k };
+    }
+    if (bom) return bom;
+  }
+  return null;
+}
+
 /** Âncora (célula + folga) para um ponto da tela: usado ao soltar o objeto depois de arrastar. */
 export function ancoraNoPonto(G, x, y) {
   const l = Math.max(0, G.linEm(y)), c = Math.max(0, G.colEm(x));

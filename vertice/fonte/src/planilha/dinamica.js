@@ -7,6 +7,8 @@
        val: p = '% do total': 'tot', 'lin' ou 'col'; r = nome dado no Excel
        ord: 'az' (padrão), 'za', 'maior', 'menor' (pelo primeiro campo de Valores); fora: chaves dos itens escondidos; fech: grupos fechados
      op: { gl, gc, sub } (total geral das linhas, das colunas e subtotais; ligados por padrão),
+     ocu: filtros de campos que não estão em nenhuma área (os botões da segmentação; v0.6.228), est: { cor, tom, fx } (estilo de cor),
+     graf: a parte do resumo que o gráfico ligado usa ({ l1, c1, l2, c2, pl, pc, nomes }),
      em: { l, c } (canto do resumo; A1 se não vier), xl: veio do Excel e ninguém mexeu ({ p: parte, igual, s }),
      area (onde o resumo está agora), larg (larguras postas sozinhas), tit (títulos vistos na última conta)
    }
@@ -39,7 +41,7 @@ const grupoDe = (v, g) => { if (!g || typeof v !== 'number' || v < 1) return v; 
 const textoGrupo = (v, g) => (g === 'mes' ? MESES_CURTOS[v - 1] : g === 'tri' ? 'Trim' + v : v);
 const lista = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object' && typeof y.n === 'string') : []);
 /** Completa o que faltar (arquivo antigo ou estragado não derruba a tela). */
-export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), op: d.op && typeof d.op === 'object' ? d.op : {} });
+export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), ocu: lista(d.ocu), op: d.op && typeof d.op === 'object' ? d.op : {} });
 
 /* ---------------- a lista de origem ---------------- */
 const vazio = (v) => v == null || v === '';
@@ -201,16 +203,16 @@ export function calcularDinamica(c, motor, din0) {
   if (fonte.erro) return { erro: fonte.erro, din };
   din = seguirTitulos(din, fonte.campos);
   const cp = new Map(fonte.campos.map((x) => [x.n, x]));
-  const faltam = [...new Set([...din.fil, ...din.col, ...din.lin, ...din.val].filter((x) => !cp.has(x.n)).map((x) => x.n))];
+  const faltam = [...new Set([...din.fil, ...din.col, ...din.lin, ...din.val, ...din.ocu].filter((x) => !cp.has(x.n)).map((x) => x.n))];
   const ha = (l) => l.filter((x) => cp.has(x.n));
-  const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = ha(din.val), V = val.length;
+  const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = ha(din.val), ocu = ha(din.ocu), V = val.length;
   din = { ...din, tit: fonte.campos.map((x) => x.n), src: din.src.k == null ? { ...din.src, l2: fonte.dN } : fonte.ult ? { ...din.src, ult: fonte.ult } : din.src };
   if (faltam.length && !fil.length && !col.length && !lin.length && !V) return { erro: 'Os campos usados no resumo não existem mais na lista de origem.', din, fonte };
   const nomesV = nomesDosValores(val), L0 = (din.em && din.em.l) || 0, C0 = (din.em && din.em.c) || 0;
   if (!fil.length && !col.length && !lin.length && !V) return { cels: new Map(), area: null, marcas: [], fonte, din, faltam, larg: {} };
 
   /* 1) uma passada pela lista */
-  const eixos = [...fil, ...col, ...lin].map((f) => ({ col: cp.get(f.n).col, g: cp.get(f.n).data ? f.g : undefined, fora: f.fora && f.fora.length ? new Set(f.fora) : null }));
+  const eixos = [...fil, ...col, ...lin, ...ocu].map((f) => ({ col: cp.get(f.n).col, g: cp.get(f.n).data ? f.g : undefined, fora: f.fora && f.fora.length ? new Set(f.fora) : null }));
   const nF = fil.length, nC = col.length, nL = lin.length, colsV = val.map((v) => cp.get(v.n).col);
   const raizL = { f: new Map(), p: '' }, raizC = { f: new Map(), p: '' }, ac = new Map(), ks = new Array(eixos.length), vs = new Array(eixos.length);
   let nosL = 0, nosC = 0;
@@ -270,6 +272,7 @@ export function calcularDinamica(c, motor, din0) {
 
   /* 4) as células */
   const cels = new Map(), marcas = [];
+  let faixa = 0; /* linhas de item: uma sim, uma não (estilo com faixas) */
   const linhasP = new Map(), colsP = new Map(); /* de que grupo é cada linha e cada coluna do resumo (para ver as linhas de um número e para o Excel) */
   const por = (l, cc, x) => cels.set(chave(l + L0, cc + C0), x);
   let l = 0;
@@ -296,12 +299,12 @@ export function calcularDinamica(c, motor, din0) {
   l = ult + 1;
   const nfs = val.map((v) => formatoDoValor(v, cp.get(v.n)));
   if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) colsP.set(C0 + 1 + i * W + j, { p: k.p, j }); });
-  const valores = (li, p, tipo) => { linhasP.set(L0 + li, p); if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo }); }); };
+  const valores = (li, p, tipo) => { linhasP.set(L0 + li, p); if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo, z: tipo ? 0 : faixa % 2 }); }); };
   const descerL = (no, d) => {
     for (const x of ordenar(no, lin, d, (p) => cru(p, '', 0))) {
       const grupo = d < nL - 1, fechado = grupo && (lin[d].fech || []).includes(x.p);
       ordemL.push({ p: x.p, d, l: L0 + l, grupo, fechado });
-      por(l, 0, { ...celItem(x.v, lin[d]), tipo: grupo ? 'grupo' : 'item', ind: nL > 1 ? 2 * d + (grupo ? 2 : 1) : 0, al: 'e' });
+      por(l, 0, { ...celItem(x.v, lin[d]), tipo: grupo ? 'grupo' : 'item', z: grupo ? 0 : ++faixa % 2, ind: nL > 1 ? 2 * d + (grupo ? 2 : 1) : 0, al: 'e' });
       if (grupo) marcas.push({ t: 'grupo', l, c: 0, i: d, p: x.p, d, aberto: !fechado });
       if (!grupo || fechado || op.sub !== false) valores(l, x.p, grupo ? 'grupo' : ''); else for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'grupo' });
       l++;
@@ -323,17 +326,34 @@ export function calcularDinamica(c, motor, din0) {
   const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc + C0] = Math.max(80, Math.min(320, larg[letraCol(cc + C0)] || 0));
   for (const m of marcas) { m.l += L0; m.c += C0; }
   return { cels, area: { l1: L0, c1: C0, l2: L0 + l - 1, c2: C0 + Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN,
-    linhasP, colsP, est: { fil, col, lin, val, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
+    linhasP, colsP, est: { fil, col, lin, val, ocu, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
 }
 
 /* ---------------- gravar ---------------- */
-const FUNDO = '#DCE9F5', LINHA = '#8FB3D9';
-export function estiloDin(x) {
-  const e = {};
+const FUNDO = '#DCE9F5';
+/** Estilos de cor (v0.6.228): [cor, nome, claro, linha, faixa, forte, nº do estilo do Excel claro e forte]. */
+export const CORES_DIN = [
+  ['azul', 'Azul', '#DCE9F5', '#8FB3D9', '#F3F8FC', '#2F75B5', 16, 2], ['verde', 'Verde', '#E2EFDA', '#A9D08E', '#F5FAF2', '#548235', 21, 7],
+  ['laranja', 'Laranja', '#FCE4D6', '#F4B084', '#FEF6F1', '#C65911', 17, 3], ['ouro', 'Dourado', '#FFF2CC', '#E5C05C', '#FFFBEF', '#806000', 19, 5],
+  ['cinza', 'Cinza', '#EDEDED', '#BFBFBF', '#F8F8F8', '#595959', 18, 4],
+];
+const SIMPLES = ['', '', '', '#7F7F7F', '#F5F5F5', ''];
+const corDin = (est) => (est && est.tom === 'simples' ? SIMPLES : CORES_DIN.find((x) => x[0] === (est && est.cor)) || CORES_DIN[0]);
+export const estiloDoExcel = (est) => (est && est.tom === 'simples' ? 'PivotStyleLight1' : est && est.tom === 'forte' ? 'PivotStyleMedium' + corDin(est)[7] : 'PivotStyleLight' + corDin(est)[6]);
+export function estiloVindoDoExcel(nome, faixas) {
+  const m = /^PivotStyle(Light|Medium)(\d+)$/.exec(nome || ''), n = m && +m[2], q = m && CORES_DIN.find((x) => x[m[1] === 'Light' ? 6 : 7] === n);
+  const e = q ? { ...(q[0] !== 'azul' ? { cor: q[0] } : {}), ...(m[1] === 'Medium' ? { tom: 'forte' } : {}) } : m && m[1] === 'Light' && n === 1 ? { tom: 'simples' } : {};
+  if (faixas) e.fx = 1;
+  return Object.keys(e).length ? e : undefined;
+}
+export function estiloDin(x, est) {
+  const e = {}, q = corDin(est), forte = est && est.tom === 'forte', FUNDO = q[2], LINHA = q[3];
   if (x.nf && x.nf !== 'General') e.nf = x.nf;
   if (x.ind) e.ind = x.ind;
   if (x.al === 'd') e.al = 'd'; else if (x.al === 'e') e.al = 'e';
-  if (x.tipo === 'cab' || x.tipo === 'total') { e.b = true; e.fundo = FUNDO; }
+  if (x.tipo === 'cab' || x.tipo === 'total') { e.b = true; if (FUNDO) e.fundo = FUNDO; if (forte && x.tipo === 'cab') { e.fundo = q[5]; e.cor = '#FFFFFF'; } if (!FUNDO && x.tipo === 'cab') { e.bd = { b: 1 }; e.bdc = LINHA; } }
+  if (forte && x.tipo === 'grupo') e.fundo = q[2];
+  if (est && est.fx && x.z) e.fundo = q[4];
   if (x.tipo === 'grupo' || x.tipo === 'forte' || x.tipo === 'filtro') e.b = true;
   if (x.tipo === 'total') { e.bd = { t: 1 }; e.bdc = LINHA; }
   return e;
@@ -360,7 +380,7 @@ export function mudancasDaDinamica(c, abaId, r) {
   const aba = c.abas[abaId], velha = aba.din && aba.din.area, lote = new Lote(c), cache = new Map();
   if (velha) for (let l = velha.l1; l <= velha.l2; l++) for (let cc = velha.c1; cc <= velha.c2; cc++) { const k = chave(l, cc); if (aba.cel[k] && !r.cels.has(k)) lote.por(abaId, k, undefined); }
   for (const [k, x] of r.cels) {
-    const e = estiloDin(x), ke = JSON.stringify(e);
+    const e = estiloDin(x, r.din.est), ke = JSON.stringify(e);
     let s = cache.get(ke); if (s === undefined) { s = lote.estilo(e); cache.set(ke, s); }
     const nova = { ...(x.v !== undefined ? { v: x.v } : {}), ...(s ? { s } : {}) }, atual = aba.cel[k];
     if (mesmoValor(atual, nova) && ((atual && atual.s) || 0) === (s || 0)) continue;
@@ -376,8 +396,8 @@ export function mudancasDaDinamica(c, abaId, r) {
     postas[cc] = n; if (da !== n) { larg[cc] = n; mexeu = true; }
   }
   if (mexeu) mud[`conteudo.abas.${abaId}.larg`] = larg;
-  const din = { ...r.din, area: r.area || undefined, larg: postas };
-  if (aba.din && aba.din.xl && !din.xl && aba.din.xl.p) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), aba.din.xl.p]; /* a do Excel não volta mais: vai a feita aqui */
+  const din = { ...r.din, area: r.area || undefined, larg: postas, graf: faixaDoGrafico(r) };
+  if (aba.din && aba.din.xl && !din.xl && aba.din.xl.p) { mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), aba.din.xl.p]; Object.assign(mud, segsParaCa(c, abaId)); } /* a do Excel não volta mais: vai a feita aqui */
   if (!igual(din, aba.din)) mud[`conteudo.abas.${abaId}.din`] = din;
   return Object.keys(mud).length ? mud : null;
 }
@@ -391,12 +411,71 @@ export function criarDinamica(c, depoisDe, src, campos) {
   return { id, nome: aba.nome, mud: { [`conteudo.abas.${id}`]: aba, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }
 
+/* ---------------- segmentação (botões de filtro) e gráfico ligados ao resumo (v0.6.228) ---------------- */
+/** O filtro do campo f, onde ele estiver: numa área ou só nos botões. */
+export const foraDe = (din, f) => { for (const z of ['fil', 'col', 'lin', 'ocu']) { const x = (din[z] || []).find((y) => mesmoCampo(y, f)); if (x) return x.fora || []; } return []; };
+export function comFora(din, f, fora) {
+  for (const z of ['fil', 'col', 'lin', 'ocu']) { const i = din[z].findIndex((y) => mesmoCampo(y, f)); if (i >= 0) return mudarItem(din, z, i, { fora }); }
+  return fora.length ? { ...din, ocu: [...din.ocu, { n: f.n, ...(f.g ? { g: f.g } : {}), fora }] } : din;
+}
+/** Os campos que têm botões de filtro ligados a esta tabela dinâmica (em qualquer aba). */
+export function camposComBotoes(c, abaId) {
+  const out = []; for (const id of c.ordem) for (const s of c.abas[id].seg || []) if (s.din === abaId && !out.some((x) => mesmoCampo(x, { n: s.cn, g: s.g }))) out.push({ n: s.cn, ...(s.g ? { g: s.g } : {}) });
+  return out;
+}
+/** Campo com botões que entra ou sai das áreas leva o filtro junto; filtro sem botões e sem área some. */
+export function guardarOcultos(c, abaId, antes, novo) {
+  let d = { ...novo, ocu: [] };
+  for (const f of camposComBotoes(c, abaId)) {
+    const fora = foraDe(antes, f), z = ['fil', 'col', 'lin'].find((q) => novo[q].some((x) => mesmoCampo(x, f)));
+    if (!z) { const o = foraDe(novo, f), v = novo.ocu.some((x) => mesmoCampo(x, f)) ? o : fora; if (v.length) d.ocu.push({ ...f, fora: v }); continue; }
+    if (['fil', 'col', 'lin'].some((q) => antes[q].some((x) => mesmoCampo(x, f)))) continue; /* já estava numa área: vale o que a pessoa acabou de fazer */
+    if (fora.length && !foraDe({ fil: novo.fil, col: novo.col, lin: novo.lin }, f).length) d = comFora(d, f, fora);
+  }
+  return d;
+}
+/** As segmentações que vieram do Excel ligadas a esta passam a ser do app (a tabela dinâmica original não volta mais). */
+function segsParaCa(c, abaId) {
+  const mud = {};
+  for (const id of c.ordem) { const a = c.abas[id], l = a.seg || []; if (!l.some((s) => s.din === abaId && !s.novo)) continue; mud[`conteudo.abas.${id}.seg`] = l.map((s) => (s.din === abaId && !s.novo ? { ...s, novo: 1 } : s)); mud[`conteudo.abas.${id}.segFora`] = [...(a.segFora || []), ...l.filter((s) => s.din === abaId && !s.novo).map((s) => s.nome)]; }
+  return mud;
+}
+/** Tira do livro as segmentações ligadas a esta tabela dinâmica (ela foi excluída). */
+export function semSegsDaDinamica(c, abaId) {
+  const mud = {};
+  for (const id of c.ordem) { const a = c.abas[id], l = a.seg || []; if (id === abaId || !l.some((s) => s.din === abaId)) continue; const r = l.filter((s) => s.din !== abaId), f = l.filter((s) => s.din === abaId && !s.novo).map((s) => s.nome); mud[`conteudo.abas.${id}.seg`] = r.length ? r : undefined; if (f.length) mud[`conteudo.abas.${id}.segFora`] = [...(a.segFora || []), ...f]; }
+  return mud;
+}
+/** O que os botões de um campo mostram: [{ k, t, ok (tem linha com os outros filtros), marcado }], ou null se a tabela ou o campo não existe mais. */
+export function itensDosBotoes(c, motor, abaId, f) {
+  const aba = c.abas[abaId]; if (!aba || !aba.din) return null;
+  const din = arrumarDin(aba.din), fonte = lerFonte(c, motor, din.src); if (fonte.erro) return null;
+  const cp = new Map(fonte.campos.map((x) => [x.n, x])), meu = cp.get(f.n); if (!meu) return null;
+  const outros = [...din.fil, ...din.col, ...din.lin, ...din.ocu].filter((x) => cp.has(x.n) && x.fora && x.fora.length && !mesmoCampo(x, f)).map((x) => ({ col: cp.get(x.n).col, g: cp.get(x.n).data ? x.g : undefined, fora: new Set(x.fora) }));
+  const com = new Set(), g = meu.data ? f.g : undefined;
+  linhas: for (let l = fonte.d0; l <= fonte.dN; l++) { for (const o of outros) if (o.fora.has(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, o.col)), o.g)))) continue linhas; com.add(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, meu.col)), g))); }
+  const fora = new Set(foraDe(din, f));
+  return itensDoCampo(c, motor, fonte, { n: f.n, g }).map((x) => ({ k: x.k, t: x.t, ok: com.has(x.k), marcado: !fora.has(x.k) }));
+}
+
+/** A parte do resumo que vira gráfico: sem totais; com grupos, o grupo de fora (com o subtotal dele). */
+export function faixaDoGrafico(r) {
+  if (!r.area || !r.est || !r.est.val.length || !r.est.lin.length) return undefined;
+  const { ordemL, cols, nomesV, val, lin, col, topo, nCab } = r.est, V = val.length, C0 = r.area.c1, cab = topo + nCab - 1;
+  const itens = ordemL.filter((o) => !o.total), comSub = lin.length === 1 || r.din.op.sub !== false, usa = itens.filter((o) => (comSub ? o.d === 0 : !o.grupo || o.fechado)); if (!usa.length) return undefined;
+  const l2 = usa[usa.length - 1].l, tem = new Set(usa.map((o) => o.l)), pl = []; for (let l = cab + 1; l < l2; l++) if (!tem.has(l)) pl.push(l);
+  const pc = [], nomes = [null], rot = []; let ult = C0;
+  cols.forEach((k, i) => { k.rot.forEach((x, d) => { if (x) { rot[d] = x.v == null ? '(vazio)' : typeof x.v === 'object' ? x.v.e || String(x.v) : typeof x.v === 'string' ? x.v : formatar(x.v, x.nf || 'General').t; rot.length = d + 1; } }); for (let j = 0; j < V; j++) { const cc = C0 + 1 + i * V + j, fora = col.length && k.total; nomes.push([...(col.length ? rot : []), ...(V > 1 || !col.length ? [nomesV[j]] : [])].join(' · ')); if (fora) pc.push(cc); else ult = cc; } });
+  if (ult === C0) return undefined;
+  return { l1: cab, c1: C0, l2, c2: ult, ...(pl.length ? { pl } : {}), ...(col.length > 1 || (col.length && V > 1) ? { lit: 1 } : {}), ...(pc.some((x) => x < ult) ? { pc: pc.filter((x) => x < ult) } : {}), nomes: nomes.slice(0, ult - C0 + 1) };
+}
+
 /* ---------------- ver as linhas que formaram um número ---------------- */
 export const MAX_DETALHE = 50000;
 /** As linhas da lista que entraram na célula (l, cc) do resumo r. null = a célula não é um número do resumo. */
 export function linhasDoNumero(motor, r, l, cc) {
   if (!r || !r.linhasP || !r.linhasP.has(l) || !r.colsP.has(cc)) return null;
-  const { fil, col, lin } = r.est, f = r.fonte, cp = new Map(f.campos.map((x) => [x.n, x])), pL = r.linhasP.get(l), pC = r.colsP.get(cc).p, out = [];
+  const { col, lin } = r.est, fil = [...r.est.fil, ...r.est.ocu], f = r.fonte, cp = new Map(f.campos.map((x) => [x.n, x])), pL = r.linhasP.get(l), pC = r.colsP.get(cc).p, out = [];
   const eixo = (l) => l.map((x) => ({ col: cp.get(x.n).col, g: cp.get(x.n).data ? x.g : undefined, fora: new Set(x.fora || []) }));
   const eF = eixo(fil), eC = eixo(col), eL = eixo(lin), dentroDe = (p, alvo) => p === alvo || p.startsWith(alvo + SEP);
   for (let i = f.d0; i <= f.dN; i++) {

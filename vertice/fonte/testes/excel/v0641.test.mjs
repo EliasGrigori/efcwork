@@ -29,7 +29,7 @@ test('ao abrir: as segmentações de tabela ficam na aba em que estão desenhada
   const sg = c.abas[co].seg[0], t = (await S()).tamanhoDaSeg(c.abas[co], { c1: 4, dx1: 4, l1: 1, dy1: 3, c2: 7, dx2: 0, l2: 11, dy2: 0 });
   assert.deepEqual([sg.l, sg.c, sg.dx, sg.dy, sg.w, sg.h], [1, 4, 4, 3, t.w, t.h]);
   assert.equal(c.abas[pa].seg[0].titulo, 'Fruta da colheita');
-  assert.match(r.relatorio.fora.find((x) => /Segmentações/.test(x.item)).detalhe, /as 3 segmentações de tabela aparecem e filtram a tabela/);
+  assert.match(r.relatorio.fora.find((x) => /Segmentações/.test(x.item)).detalhe, /3 segmentações aparecem e filtram/);
 });
 
 test('o que a segmentação mostra: o valor filtrado marcado; sem filtro na coluna, todos marcados', async () => {

@@ -140,7 +140,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     /* v0.6.18 (D-43): aba de gráfico (chartsheet) vem como aba com o gráfico e sem linhas de grade; volta como aba de gráfico */
     if (/chartsheet$/.test(r.tipo)) { folhas.push({ nome: s.a.name, parte: r.alvo, oculta: s.a.state === 'veryHidden' ? 'muito' : s.a.state === 'hidden', idx: idxFolha, grafico: true }); continue; }
     if (!/worksheet$/.test(r.tipo)) { juntarFora('Abas de outro tipo (macro antiga ou diálogo)', 1, s.a.name); continue; }
-    folhas.push({ nome: s.a.name, parte: r.alvo, oculta: s.a.state === 'veryHidden' ? 'muito' : s.a.state === 'hidden', idx: idxFolha });
+    folhas.push({ nome: s.a.name, parte: r.alvo, oculta: s.a.state === 'veryHidden' ? 'muito' : s.a.state === 'hidden', idx: idxFolha, sid: s.a.sheetId });
   }
   if (!folhas.length) throw new Error('O arquivo não tem nenhuma aba de planilha.');
 
@@ -193,6 +193,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const nomes = zip.nomes;
   const conta = (rx) => nomes.filter((n) => rx.test(n)).length;
   if (conta(/vbaProject\.bin$/i)) juntarFora('Macros (VBA)', 1, 'não rodam aqui; voltam iguais ao salvar como Excel (o arquivo sai como .xlsm)', true);
+  const graficosDoResumo = []; /* v0.6.228: { aba, obj, alt, nomes } dos ligados a uma tabela dinâmica */
   const graficosLidos = []; // v0.6.0: { aba, o } para ligar os dados à aba certa no fim
   const paineisLidos = []; // v0.6.7: { aba, resto } das abas que eram Painel
   const formasLidas = []; // v0.6.5: formas (links e textos ligados apontam para o nome da aba até o fim)
@@ -703,7 +704,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const porNome = new Map(conteudo.ordem.map((id) => [conteudo.abas[id].nome.toLowerCase(), id]));
     const tb = {};
     for (const [k, t] of tabelas) { const id = porNome.get(String(t.aba).toLowerCase()); if (id) tb[k] = { nome: t.nome, aba: id, l1: t.l1, c1: t.c1, l2: t.l2, c2: t.c2, cols: t.cols, cab: t.cab, tot: t.tot, ...(t.est ? { est: t.est } : {}), ...(t.fcx ? { fcx: t.fcx } : {}), ...(t.fxc ? { fxc: t.fxc } : {}), ...(t.ord ? { ord: t.ord, ordRef: t.ordRef } : {}), ...(t.fil ? { fil: t.fil } : {}), ...(t.sf ? { sf: 1 } : {}) }; } /* v0.6.39 (T0); v0.6.40 (T2): fil e sf */
-    if (Object.keys(tb).length) { conteudo.tabelas = tb; await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora); } /* v0.6.41 (S1): segmentações de tabela */
+    if (Object.keys(tb).length) { conteudo.tabelas = tb; }
   }
 
   /* abas com nome repetido ou vazio (não deveria acontecer) */
@@ -739,7 +740,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const avisosG = new Set();
     let soGuardado = 0;
     for (const { aba, o } of graficosLidos) {
-      const { nomeAbaDados, avisos, ...resto } = o; void nomeAbaDados;
+      const { nomeAbaDados, avisos, alt, ...resto } = o; void nomeAbaDados;
       for (const a of avisos || []) avisosG.add(a);
       if (o.g.t === 'cx') {
         /* v0.6.18 (D-44): gráfico novo do Excel: as fórmulas passam a apontar para o id da aba */
@@ -758,7 +759,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       const idAba = o.g.dados.aba ? (conteudo.abas[o.g.dados.aba] ? o.g.dados.aba : porNome.get(String(o.g.dados.aba).toLowerCase())) : null;
       if (o.g.dados.aba && !idAba) { juntarFora('Gráficos', 1, 'os dados estão numa aba que não veio'); rel.extras.graficos--; continue; }
       const obj = { id: idObjeto(), ...resto, g: { ...o.g, dados: { ...o.g.dados, aba: idAba && idAba !== aba.id ? idAba : '' } } };
-      (aba.objs || (aba.objs = [])).push(obj);
+      (aba.objs || (aba.objs = [])).push(obj); if (alt) graficosDoResumo.push({ aba, obj, alt, idDe: (nome) => porNome.get(String(nome).toLowerCase()) || null });
     }
     if (soGuardado) rel.avisos.push(`Em ${soGuardado === 1 ? 'uma série de gráfico' : `${soGuardado} séries de gráfico`}, os dados vêm de outro arquivo, de várias áreas ou de uma aba que não veio: o gráfico mostra os números que o Excel guardou e não acompanha mais as células.`);
     for (const a of avisosG) rel.avisos.push(`Gráficos: ${a}.`);
@@ -793,11 +794,16 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     if (n) rel.avisos.push(n === 1 ? 'A aba de Painel feita no Vértice Docs voltou como Painel.' : `${n} abas de Painel feitas no Vértice Docs voltaram como Painel.`);
   }
   /* v0.6.227 (PD-05): a tabela dinâmica do Excel aparece no painel de campos; a que não dá para mudar aqui continua guardada */
+  let segsDin = new Map();
   if (conta(/^xl\/pivotTables\//i)) {
     let d; try { d = await lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsDe, pEst ? await zip.texto(pEst) : ''); } catch { d = { total: conta(/^xl\/pivotTables\/pivotTable\d+\.xml$/i), editaveis: 0, motivos: new Map() }; }
+    segsDin = d.segs || segsDin;
     if (d.editaveis) rel.avisos.push(d.editaveis === 1 ? 'A tabela dinâmica do Excel aparece com o painel de campos. Enquanto você não mexer nela, volta igual ao salvar.' : `${d.editaveis} tabelas dinâmicas do Excel aparecem com o painel de campos. Enquanto você não mexer nelas, voltam iguais ao salvar.`);
     if (d.total > d.editaveis) juntarFora('Tabelas dinâmicas', d.total - d.editaveis, `aqui vêm só os valores${d.motivos.size ? ` (${[...d.motivos.keys()].join('; ')})` : ''}; ao salvar como Excel elas voltam e se atualizam ao abrir`, true);
   }
+  /* a tabela dinâmica não abriu no painel (ou está com outro desenho): o gráfico dela vira o do arquivo, preso às células */
+  for (const { aba, obj, alt, idDe } of graficosDoResumo) { const d = (conteudo.abas[obj.g.dados.aba] || aba).din; if (!(d && d.graf)) { ligarRefsAoLivro(alt, idDe, aba.id); aba.objs = (aba.objs || []).map((o) => (o.id === obj.id ? { ...o, g: alt } : o)); } }
+  await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin); /* v0.6.41 (S1): segmentações de tabela; v0.6.228: e de tabela dinâmica */
   rel.fora = [...fora.values()];
   conteudo.importado = rel;
   aoProgresso({ fase: 'pronto' });

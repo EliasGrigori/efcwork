@@ -22,6 +22,7 @@ const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const X14 = 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main';
 const X15 = 'http://schemas.microsoft.com/office/spreadsheetml/2010/11/main';
 const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
+const U_LISTA_DIN = '{A8765BA9-456A-4dab-B4F3-ACF838C121DE}', U_CACHES_DIN = '{BBE1A952-AA13-448e-AADC-164F8A28A991}'; /* v0.6.228: as de tabela dinâmica têm listas próprias */
 const U_LISTA = '{3A4CF648-6AED-40f4-86FF-DC5316D8AED3}', U_CACHES = '{46BE6895-7355-4a93-B00E-2C351335B9C9}', U_TAB = '{2F2917AC-EB37-4324-AD4E-5DD8C200BD13}';
 const EMU = 9525;
 
@@ -55,11 +56,11 @@ export function nomeDaMemoria(coluna, usados) {
 /** O bloco do desenho de uma segmentação (mesmo formato do Excel; a forma de reserva aparece nas versões que não têm segmentação). */
 export function ancoraDaSeg(aba, s, id) {
   const { from, to } = pontasDaSeg(aba, s);
-  const nome = escAtr(s.nome);
-  return `<xdr:twoCellAnchor xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" editAs="oneCell">${from}${to}<mc:AlternateContent xmlns:mc="${MC}"><mc:Choice xmlns:sle15="http://schemas.microsoft.com/office/drawing/2012/slicer" Requires="sle15">` +
+  const nome = escAtr(s.nome), din = !!s.din; /* a de tabela dinâmica é do Excel 2010 (a14); a de tabela, do 2013 (sle15) */
+  return `<xdr:twoCellAnchor xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" editAs="oneCell">${from}${to}<mc:AlternateContent xmlns:mc="${MC}"><mc:Choice ${din ? 'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" Requires="a14"' : 'xmlns:sle15="http://schemas.microsoft.com/office/drawing/2012/slicer" Requires="sle15"'}>` +
     `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${nome}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/drawing/2010/slicer"><sle:slicer xmlns:sle="http://schemas.microsoft.com/office/drawing/2010/slicer" name="${nome}"/></a:graphicData></a:graphic></xdr:graphicFrame>` +
     `</mc:Choice><mc:Fallback><xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="0" name=""/><xdr:cNvSpPr><a:spLocks noTextEdit="1"/></xdr:cNvSpPr></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(s.w * EMU)}" cy="${Math.round(s.h * EMU)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:prstClr val="white"/></a:solidFill><a:ln w="1"><a:solidFill><a:prstClr val="green"/></a:solidFill></a:ln></xdr:spPr>` +
-    `<xdr:txBody><a:bodyPr vertOverflow="clip" horzOverflow="clip"/><a:lstStyle/><a:p><a:r><a:rPr lang="pt-BR" sz="1100"/><a:t>Esta forma representa uma segmentação de dados de tabela. Ela precisa do Excel 2013 ou mais novo.</a:t></a:r></a:p></xdr:txBody></xdr:sp></mc:Fallback></mc:AlternateContent><xdr:clientData/></xdr:twoCellAnchor>`;
+    `<xdr:txBody><a:bodyPr vertOverflow="clip" horzOverflow="clip"/><a:lstStyle/><a:p><a:r><a:rPr lang="pt-BR" sz="1100"/><a:t>Esta forma representa uma segmentação de dados${din ? '' : ' de tabela'}. Ela precisa do Excel ${din ? 2010 : 2013} ou mais novo.</a:t></a:r></a:p></xdr:txBody></xdr:sp></mc:Fallback></mc:AlternateContent><xdr:clientData/></xdr:twoCellAnchor>`;
 }
 
 /** Elemento <slicer> da parte xl/slicers/… */
@@ -69,7 +70,7 @@ export const elementoDaSeg = (s, cache) => `<slicer name="${escAtr(s.nome)}" cac
  * arquivos = partes montadas [{ nome, dados }]; abas = abas na ordem gravada (a aba i em xl/worksheets/sheet{i+1}.xml);
  * tabelas = c.tabelas (a chave da segmentação, s.tab, é a chave de lá).
  */
-export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null } = {}) {
+export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = new Map() } = {}) {
   const res = { gravadas: 0, fora: [], semSetas: [], repetidas: [] };
   /* vivas = abas cujas segmentações o guardar e devolver pôs de volta; nas outras (ou sem o original), as que vieram do Excel também vão por aqui */
   const todas = (ia) => !vivas || !vivas.has(ia);
@@ -110,13 +111,29 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null } = {}) 
 
   /* nomes de segmentação que já estão no arquivo (voltaram do original): nome repetido no livro faz o Excel reparar */
   const nomesSeg = new Set(); for (const [n, a] of por) if (/^xl\/slicers\/[^/]+\.xml$/.test(n)) for (const m of String(a.dados).matchAll(/<(?:\w+:)?slicer\b[^>]*?\bname="([^"]*)"/g)) nomesSeg.add(desXml(m[1]).toLowerCase());
+  const memDin = new Set(); /* nomes das memórias de tabela dinâmica */
   const memorias = new Map(); /* "tabela|coluna" → nome da memória (duas segmentações da mesma coluna dividem a memória, como no Excel) */
-  const ridsCache = [];
+  const ridsCache = [], ridsDin = [];
   for (const { aba, ia, lista } of novas) {
     const parteAba = `xl/worksheets/sheet${ia + 1}.xml`; let gx = txt(parteAba);
     if (!gx || !/<worksheet\b/.test(gx)) { res.fora.push(...lista.map((s) => s.nome)); continue; }
-    const elementos = [], blocos = [];
+    /* deTab e deDin: as de tabela e as de tabela dinâmica vão em partes e listas separadas, como no Excel */
+    const deTab = [], deDin = [], blocos = [];
     for (const s of lista) {
+      if (s.din) { /* v0.6.228 (PD-06): ligada a uma tabela dinâmica que foi para o arquivo */
+        const g = ligs.get(s.din), rot = s.cn + (s.g ? { ano: ' (ano)', tri: ' (trimestre)', mes: ' (mês)' }[s.g] : ''), q = g && g.segs.get(rot);
+        if (!q) { res.fora.push(s.nome); continue; }
+        if (nomesSeg.has(String(s.nome).toLowerCase())) { res.repetidas.push(s.nome); continue; }
+        nomesSeg.add(String(s.nome).toLowerCase());
+        const ch = `din|${s.din}|${rot}`; let cache = memorias.get(ch);
+        if (!cache) {
+          cache = nomeDaMemoria(rot, usados); memorias.set(ch, cache); memDin.add(cache);
+          const parte = livre((i) => `xl/slicerCaches/slicerCacheApp${i}.xml`);
+          guardar(parte, `${XML_CAB}<slicerCacheDefinition xmlns="${X14}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${escAtr(cache)}" sourceName="${escAtr(q.nome)}"><pivotTables><pivotTable tabId="${g.tab}" name="${escAtr(g.nome)}"/></pivotTables><data><tabular pivotCacheId="${g.cacheId}"><items count="${q.itens.length}">${q.itens.map((o) => `<i x="${o.x}"${o.s ? ' s="1"' : ''}${o.k === '<' || o.k === '>' ? ' nd="1"' : ''}/>`).join('')}</items></tabular></data></slicerCacheDefinition>`);
+          overrides.push([parte, CT_CACHE]); ridsDin.push(maisRel('xl/workbook.xml', T_CACHE, parte));
+        }
+        deDin.push(elementoDaSeg(s, cache)); blocos.push(s); res.gravadas++; continue;
+      }
       const t = tabelas && tabelas[s.tab], tb = t && tabs.get(String(t.nome || '').toLowerCase()), col = tb && tb.cols.get(String(s.cn || '').toLowerCase());
       if (!tb || !col || !t.cab) { res.fora.push(s.nome); continue; }
       if (nomesSeg.has(String(s.nome).toLowerCase())) { res.repetidas.push(s.nome); continue; }
@@ -130,12 +147,14 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null } = {}) 
         guardar(parte, `${XML_CAB}<slicerCacheDefinition xmlns="${X14}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${escAtr(cache)}" sourceName="${escAtr(s.cn)}"><extLst><x:ext xmlns:x15="${X15}" uri="${U_TAB}"><x15:tableSlicerCache tableId="${tb.id}" column="${col}"/></x:ext></extLst></slicerCacheDefinition>`);
         overrides.push([parte, CT_CACHE]); ridsCache.push(maisRel('xl/workbook.xml', T_CACHE, parte));
       }
-      elementos.push(elementoDaSeg(s, cache)); blocos.push(s); res.gravadas++;
+      deTab.push(elementoDaSeg(s, cache)); blocos.push(s); res.gravadas++;
     }
+    if (!blocos.length) continue;
+    for (const [elementos, uLista, uTx, nsExt] of [[deTab, U_LISTA, '3A4CF648-6AED-40f4-86FF-DC5316D8AED3', ` xmlns:x15="${X15}"`], [deDin, U_LISTA_DIN, 'A8765BA9-456A-4dab-B4F3-ACF838C121DE', ` xmlns:x14="${X14}"`]]) {
     if (!elementos.length) continue;
     /* a parte de segmentações da aba: junta na que já existe (voltou do original) ou cria uma */
     const rels = lerRels(txt(relsDe(parteAba)), parteAba);
-    const listaTab = (/<ext\b[^>]*uri="\{3A4CF648-6AED-40f4-86FF-DC5316D8AED3\}"[^>]*>[\s\S]*?<\/ext>/.exec(gx) || [''])[0];
+    const listaTab = (new RegExp(`<ext\\b[^>]*uri="\\{${uTx}\\}"[^>]*>[\\s\\S]*?</ext>`).exec(gx) || [''])[0];
     const jaTem = rels.find((r) => r.tipo === T_SLICER && por.has(r.alvo) && listaTab.includes(`r:id="${r.id}"`)); /* revisor (I1): só a parte das de tabela, nunca a das de tabela dinâmica */
     if (jaTem) guardar(jaTem.alvo, txt(jaTem.alvo).replace(/<\/((?:\w+:)?slicers)>\s*$/, (m, tg) => (tg.includes(':') ? elementos.map((e) => e.replace(/^<slicer\b/, `<${tg.split(':')[0]}:slicer`)).join('') : elementos.join('')) + m));
     else {
@@ -145,12 +164,13 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null } = {}) 
       const rid = maisRel(parteAba, T_SLICER, parte);
       const lista = `<x14:slicer r:id="${rid}"/>`;
       if (!/xmlns:r="/.test((/<worksheet\b[^>]*>/.exec(gx) || [''])[0])) gx = gx.replace(/<worksheet\b/, `<worksheet xmlns:r="${REL.slice(0, -1)}"`);
-      const ext = new RegExp(`<ext\\b[^>]*uri="${U_LISTA.replace(/[{}]/g, '\\$&')}"[^>]*>[\\s\\S]*?</ext>`).exec(gx);
+      const ext = new RegExp(`<ext\\b[^>]*uri="${uLista.replace(/[{}]/g, '\\$&')}"[^>]*>[\\s\\S]*?</ext>`).exec(gx);
       if (ext && /<\/x14:slicerList>/.test(ext[0])) gx = gx.replace(ext[0], ext[0].replace('</x14:slicerList>', lista + '</x14:slicerList>'));
       else {
-        const novo = `<ext uri="${U_LISTA}" xmlns:x15="${X15}"><x14:slicerList xmlns:x14="${X14}">${lista}</x14:slicerList></ext>`;
+        const novo = `<ext uri="${uLista}"${nsExt}><x14:slicerList xmlns:x14="${X14}">${lista}</x14:slicerList></ext>`;
         gx = noExtLst(gx, 'worksheet', novo); /* revisor (B1): só o extLst da raiz */
       }
+    }
     }
     /* o desenho da aba: junta no que existe ou cria um */
     const relsAgora = lerRels(txt(relsDe(parteAba)), parteAba);
@@ -176,18 +196,19 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null } = {}) 
     guardar(pd, d);
     guardar(parteAba, gx);
   }
-  if (!ridsCache.length && !res.gravadas) return res;
+  if (!ridsCache.length && !ridsDin.length && !res.gravadas) return res;
 
   /* o livro: a lista das memórias (x15:slicerCaches) e o nome definido de cada memória */
   wx = txt('xl/workbook.xml');
-  if (ridsCache.length) {
+  for (const [rids, uCa, pre, nsC] of [[ridsDin, U_CACHES_DIN, 'x14', ''], [ridsCache, U_CACHES, 'x15', ` xmlns:x15="${X15}"`]]) {
+    if (!rids.length) continue;
     if (!/xmlns:r="/.test((/<workbook\b[^>]*>/.exec(wx) || [''])[0])) wx = wx.replace(/<workbook\b/, `<workbook xmlns:r="${REL.slice(0, -1)}"`);
-    const itens = ridsCache.map((r) => `<x14:slicerCache r:id="${r}"/>`).join('');
+    const itens = rids.map((r) => `<x14:slicerCache r:id="${r}"/>`).join('');
     const er = extLstDaRaiz(wx, 'workbook'), dentro = er ? wx.slice(er[0], er[1]) : '';
-    const ext = new RegExp(`<ext\\b[^>]*uri="${U_CACHES.replace(/[{}]/g, '\\$&')}"[^>]*>[\\s\\S]*?</ext>`).exec(dentro);
-    if (ext && /<\/x15:slicerCaches>/.test(ext[0])) wx = wx.slice(0, er[0]) + dentro.replace(ext[0], ext[0].replace('</x15:slicerCaches>', itens + '</x15:slicerCaches>')) + wx.slice(er[1]);
-    else wx = noExtLst(wx, 'workbook', `<ext uri="${U_CACHES}" xmlns:x15="${X15}"><x15:slicerCaches xmlns:x14="${X14}">${itens}</x15:slicerCaches></ext>`); /* revisor (B1): só o extLst da raiz */
-    const dn = [...memorias.values()].map((n) => `<definedName name="${escAtr(n)}">#N/A</definedName>`).join('');
+    const ext = new RegExp(`<ext\\b[^>]*uri="${uCa.replace(/[{}]/g, '\\$&')}"[^>]*>[\\s\\S]*?</ext>`).exec(dentro);
+    if (ext && ext[0].includes(`</${pre}:slicerCaches>`)) wx = wx.slice(0, er[0]) + dentro.replace(ext[0], ext[0].replace(`</${pre}:slicerCaches>`, itens + `</${pre}:slicerCaches>`)) + wx.slice(er[1]);
+    else wx = noExtLst(wx, 'workbook', `<ext uri="${uCa}"${nsC}${pre === 'x14' ? ` xmlns:x14="${X14}"` : ''}><${pre}:slicerCaches${pre === 'x15' ? ` xmlns:x14="${X14}"` : ''}>${itens}</${pre}:slicerCaches></ext>`); /* revisor (B1): só o extLst da raiz */
+    const dn = [...memorias.values()].filter((x) => memDin.has(x) === (pre === 'x14')).map((n) => `<definedName name="${escAtr(n)}">#N/A</definedName>`).join('');
     if (/<definedNames>/.test(wx)) wx = wx.replace('</definedNames>', dn + '</definedNames>');
     else { const ini = Math.max(0, wx.indexOf('</sheets>')), i = ini + wx.slice(ini).search(/<calcPr\b|<oleSize\b|<customWorkbookViews\b|<pivotCaches\b|<smartTagPr\b|<smartTagTypes\b|<webPublishing\b|<fileRecoveryPr\b|<webPublishObjects\b|<extLst>|<\/workbook>/); wx = wx.slice(0, i) + `<definedNames>${dn}</definedNames>` + wx.slice(i); } /* depois de </sheets>: a janela do livro também pode ter extLst */
     guardar('xl/workbook.xml', wx);

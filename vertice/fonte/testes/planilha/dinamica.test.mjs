@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { planilhaVazia } from '../../src/planilha/modelo.js';
 import { Motor } from '../../src/planilha/motor.js';
 import * as T from '../../src/planilha/dinamica.js';
+import * as S from '../../src/planilha/segmentacao.js';
+import { lerDadosGrafico } from '../../src/planilha/imprimirLivro.js';
 import * as O from '../../src/planilha/operacoes.js';
 import { bloqueioDaDinamica } from '../../src/planilha/dinamicaGuarda.js';
 import { criarDiff, aplicarDiff } from '../../src/nucleo/diff.js';
@@ -109,4 +111,47 @@ test('50 mil linhas em menos de 3 segundos; limites avisam', () => {
   const din = { src: { aba: 'a1', l1: 0, c1: 0, l2: 50000, c2: 4 }, lin: [{ n: 'Talhão' }, { n: 'Responsável' }], col: [{ n: 'Produto' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] };
   const r = T.calcularDinamica(c, m, din); const ms = performance.now() - t0; console.log('50 mil linhas:', Math.round(ms), 'ms'); assert.equal(r.erro, undefined); assert.ok(ms < 3000);
   const g = livro(Array.from({ length: 500 }, (_, i) => [1, 'p' + i, 'x', 'y', 1])); assert.match(T.calcularDinamica(g, new Motor(g), { src: { aba: 'a1', l1: 0, c1: 0, l2: 500, c2: 4 }, col: [{ n: 'Produto' }] }).erro, /itens demais/);
+});
+
+/* ---------------- v0.6.228 (0.8.25, PD-06): botões de filtro, gráfico ligado e estilos ---------------- */
+const comSegs = (c, id, campos) => fazer(c, S.novasSegsDin(c, id, id, campos));
+const refaz = (c, id, novo) => { const r = T.calcularDinamica(c, new Motor(c), T.guardarOcultos(c, id, T.arrumarDin(c.abas[id].din), T.arrumarDin(novo))); assert.equal(r.erro, undefined); return fazer(c, T.mudancasDaDinamica(c, id, r)); };
+const toca = (c, id, i, t, somar) => { const e = S.estadoDaSeg(c, new Motor(c), c.abas[id].seg[i]), k = e.itens.find((x) => x.t === t).k, f = S.foraAoTocar(e, k, somar); return f == null ? null : refaz(c, id, S.dinComFora(c, e, f)); };
+const totalDe = (c, id) => { const a = c.abas[id], x = a.din.area; return a.cel[chave(x.l2, x.c2)].v; };
+const somaDe = (f) => LINHAS.filter(f).reduce((s, x) => s + x[4], 0), perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} e ${b}`);
+test('botões de filtro: tocar, somar com Ctrl, limpar; campo fora das áreas também filtra e o total bate com a soma feita à parte', () => {
+  const m = montar(livro(), { lin: [{ n: 'Talhão' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] }); let c = comSegs(m.c, m.id, [{ n: 'Produto' }, { n: 'Talhão' }]); const id = m.id;
+  perto(totalDe(c, id), somaDe(() => true));
+  let x = toca(c, id, 0, 'Acerola'); perto(totalDe(x, id), somaDe((l) => l[1] === 'Acerola')); assert.equal(x.abas[id].din.ocu[0].n, 'Produto');
+  x = toca(x, id, 0, 'Mamão papaia', true); perto(totalDe(x, id), somaDe((l) => l[1] !== 'Mamão formosa'));
+  x = toca(x, id, 1, 'Talhão 2'); perto(totalDe(x, id), somaDe((l) => l[1] !== 'Mamão formosa' && l[2] === 'Talhão 2')); assert.deepEqual(x.abas[id].din.lin[0].fora.length, 2, 'campo que está em Linhas usa o filtro das Linhas');
+  assert.equal(toca(x, id, 1, 'Talhão 2', true), null, 'fica pelo menos um escolhido');
+  const e = S.estadoDaSeg(x, new Motor(x), x.abas[id].seg[0]); x = refaz(x, id, S.dinComFora(x, e, [])); assert.ok(!(x.abas[id].din.ocu || []).length); perto(totalDe(x, id), somaDe((l) => l[2] === 'Talhão 2'));
+});
+test('botões de filtro: levar o campo para uma área mantém o filtro; tirar volta para os botões; apagar os botões solta o filtro só deles', () => {
+  const m = montar(livro(), { lin: [{ n: 'Talhão' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] }), id = m.id; let c = toca(comSegs(m.c, id, [{ n: 'Produto' }]), id, 0, 'Acerola'); const t = somaDe((l) => l[1] === 'Acerola');
+  c = refaz(c, id, { ...c.abas[id].din, col: [{ n: 'Produto' }] }); assert.ok(!(c.abas[id].din.ocu || []).length); assert.equal(c.abas[id].din.col[0].fora.length, 2); perto(totalDe(c, id), t);
+  c = refaz(c, id, { ...c.abas[id].din, col: [] }); assert.equal(c.abas[id].din.ocu.length, 1); perto(totalDe(c, id), t);
+  const r = S.apagarSeg(c, new Motor(c), id, c.abas[id].seg[0].nome); assert.deepEqual(r.din.ocu, []); c = refaz(fazer(c, r.mud), id, r.din); perto(totalDe(c, id), somaDe(() => true)); assert.equal(c.abas[id].seg, undefined);
+});
+test('botões por mês, trimestre e ano; a lista de campos separa a data; item sem linha com os outros filtros fica apagado', () => {
+  const m = montar(livro(), { lin: [{ n: 'Talhão' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] }), id = m.id, nomes = S.camposDaDinamica(m.c, new Motor(m.c), id).map((x) => x.t);
+  assert.deepEqual(nomes, ['Data (ano)', 'Data (trimestre)', 'Data (mês)', 'Produto', 'Talhão', 'Responsável', 'Peso (kg)']);
+  const c = comSegs(m.c, id, [{ n: 'Data', g: 'mes' }]); assert.ok(S.estadoDaSeg(c, new Motor(c), c.abas[id].seg[0]).itens.length >= 1);
+  const l2 = [[46000, 'A', 'T1', 'Ana', 5], [46001, 'B', 'T2', 'Ana', 7]], n = montar(livro(l2), { lin: [{ n: 'Talhão' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] }); let d = comSegs(n.c, n.id, [{ n: 'Produto' }, { n: 'Talhão' }]); d = toca(d, n.id, 0, 'A');
+  assert.deepEqual(S.estadoDaSeg(d, new Motor(d), d.abas[n.id].seg[1]).itens.map((i) => [i.t, i.ok]), [['T1', true], ['T2', false]]);
+});
+test('gráfico ligado: acompanha o resumo, deixa os totais de fora e usa o subtotal do grupo; anda junto com linhas inseridas', () => {
+  const m = montar(livro(), { lin: [{ n: 'Talhão' }, { n: 'Responsável' }], col: [{ n: 'Produto' }], val: [{ n: 'Peso (kg)', fn: 'soma' }] }), id = m.id, le = (c) => lerDadosGrafico(c, new Motor(c), 'resumo', false, id).d;
+  let d = le(m.c); assert.deepEqual(d.cats, ['Talhão 1', 'Talhão 10', 'Talhão 2']); assert.deepEqual(d.series.map((s) => s.nome), P); perto(d.series[0].vals[2], somaDe((l) => l[1] === 'Acerola' && l[2] === 'Talhão 2'));
+  const c = toca(comSegs(m.c, id, [{ n: 'Produto' }]), id, 0, 'Acerola'); assert.deepEqual(le(c).series.map((s) => s.nome), ['Acerola']);
+  const b = refaz(m.c, id, { ...m.c.abas[id].din, em: { l: 2, c: 1 } }), mex = O.estrutura(b, id, 'l', 0, 2); assert.equal(bloqueioDaDinamica(b, mex), null);
+  for (const q of [b, fazer(b, mex)]) { const y = le(q); assert.deepEqual([y.cats, y.series.map((s) => [s.nome, s.vals])], [d.cats, d.series.map((s) => [s.nome, s.vals])]); }
+  assert.match(lerDadosGrafico(m.c, new Motor(m.c), 'resumo', false, 'a1').erro, /não existe mais/);
+});
+test('estilos: a cor muda o cabeçalho e o total, as faixas pintam uma linha sim e outra não, e o nome do Excel vai e volta', () => {
+  for (const [cor] of T.CORES_DIN) for (const tom of ['claro', 'forte']) { const est = { ...(cor !== 'azul' ? { cor } : {}), ...(tom === 'forte' ? { tom } : {}) }, v = T.estiloVindoDoExcel(T.estiloDoExcel(est), false); assert.deepEqual(v || {}, est); }
+  assert.deepEqual(T.estiloVindoDoExcel(T.estiloDoExcel({ tom: 'simples' }), true), { tom: 'simples', fx: 1 }); assert.equal(T.estiloVindoDoExcel('PivotStyleDark9', false), undefined);
+  const m = montar(livro(), { lin: [{ n: 'Talhão' }], val: [{ n: 'Peso (kg)', fn: 'soma' }], est: { cor: 'verde', tom: 'forte', fx: 1 } }), a = m.c.abas[m.id], q = (l) => m.c.estilos[a.cel[chave(a.din.area.l1 + l, a.din.area.c1)].s] || {};
+  assert.equal(q(0).cor, '#FFFFFF'); assert.notEqual(q(1).fundo, q(2).fundo);
 });

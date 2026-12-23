@@ -20,11 +20,21 @@ export const COR_MEDIA = '#2e8b57';
 
 const ehNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/** v0.6.228: o gráfico ligado a uma tabela dinâmica guarda "resumo" no lugar das células; a parte do resumo que ele usa fica em aba.din.graf
+    (dinamica.js) e muda junto com ela. Devolve { f, ocultos, resumo } ou null se o texto não é "resumo". */
+export const FX_RESUMO = 'resumo';
+export function faixaDoResumo(aba, fx, ocultos = null) {
+  if (String(fx || '').trim().toLowerCase() !== FX_RESUMO) return null;
+  const q = aba && aba.din && aba.din.graf; if (!q) return { f: null };
+  const l = { ...((ocultos && ocultos.l) || {}) }, c = { ...((ocultos && ocultos.c) || {}) }; for (const x of q.pl || []) l[x] = true; for (const x of q.pc || []) c[x] = true;
+  return { f: { l1: q.l1, c1: q.c1, l2: q.l2, c2: q.c2 }, ocultos: { l, c }, resumo: q };
+}
+
 /**
  * Lê a faixa e separa títulos, categorias e séries.
  * ler(l, c) → valor da célula · texto(l, c) → como aparece (data formatada, etc.)
  */
-export function dadosDaFaixa(f, ler, texto, porLinhas = false, fmtDe = null, ocultos = null) {
+export function dadosDaFaixa(f, ler, texto, porLinhas = false, fmtDe = null, ocultos = null, resumo = null) {
   const m = [];
   /* v0.6.1: como no Excel, linhas e colunas ocultas ficam fora do gráfico (a não ser que ele peça para mostrar) */
   const ls = [], cs = [];
@@ -38,19 +48,19 @@ export function dadosDaFaixa(f, ler, texto, porLinhas = false, fmtDe = null, ocu
   const vazioOuTexto = (x) => x.v == null || x.v === '' || typeof x.v === 'string';
   /* primeira linha é título se tem algum texto e as de baixo têm número */
   const temNumAbaixo = (j) => g.slice(1).some((r) => ehNum(r[j].v));
-  let cab = nL > 1 && g[0].some((x) => typeof x.v === 'string' && x.v.trim()) && g[0].every((x, j) => vazioOuTexto(x) || !temNumAbaixo(j));
+  let cab = resumo ? nL > 1 : nL > 1 && g[0].some((x) => typeof x.v === 'string' && x.v.trim()) && g[0].every((x, j) => vazioOuTexto(x) || !temNumAbaixo(j));
   const corpo = cab ? g.slice(1) : g;
   /* primeira coluna é categoria se não é número (texto) ou se é data/hora formatada, e há mais colunas */
   const col0 = corpo.map((r) => r[0]);
-  const pareceData = col0.length && col0.every((x) => x.v == null || (ehNum(x.v) && /[/:]/.test(x.t || '')));
-  const temCat = nC > 1 && (col0.some((x) => typeof x.v === 'string') || pareceData);
+  const pareceData = !resumo && col0.length && col0.every((x) => x.v == null || (ehNum(x.v) && /[/:]/.test(x.t || '')));
+  const temCat = nC > 1 && (!!resumo || col0.some((x) => typeof x.v === 'string') || pareceData);
   const j0 = temCat ? 1 : 0;
   const cats = corpo.map((r, i) => (temCat ? String(r[0].t ?? r[0].v ?? '') : String(i + 1)));
   const series = [];
   for (let j = j0; j < nC; j++) {
     const vals = corpo.map((r) => (ehNum(r[j].v) ? r[j].v : typeof r[j].v === 'boolean' ? +r[j].v : null));
     if (!vals.some((v) => v != null)) continue;
-    const nome = cab ? String(g[0][j].t || g[0][j].v || '').trim() || `Série ${series.length + 1}` : `Série ${series.length + 1}`;
+    const nome = resumo && resumo.nomes && resumo.nomes[g[0][j].c - f.c1] ? resumo.nomes[g[0][j].c - f.c1] : cab ? String(g[0][j].t || g[0][j].v || '').trim() || `Série ${series.length + 1}` : `Série ${series.length + 1}`;
     /* j: posição na faixa (conta as ocultas, para as referências do Excel) */
     const cel = corpo.find((r) => ehNum(r[j].v));
     const jf = porLinhas ? (cel ? cel[j].l - f.l1 : j) : (cel ? cel[j].c - f.c1 : j);

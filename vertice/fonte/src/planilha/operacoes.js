@@ -515,7 +515,7 @@ export function estrutura(c, abaId, eixo, i, n) {
     if (a && !(d.xl && !d.xl.igual) && (exclui ? i + k <= ini : i <= ini && ini > 0)) {
       const s = exclui ? -k : k, l = eixo === 'l' ? s : 0, cc = eixo === 'l' ? 0 : s, { xl, ...r } = mud[`conteudo.abas.${abaId}.din`] || d, larg = {};
       for (const [kk, w] of Object.entries(d.larg || {})) larg[+kk + cc] = w;
-      mud[`conteudo.abas.${abaId}.din`] = { ...r, larg, em: { l: a.l1 + l, c: a.c1 + cc }, area: { l1: a.l1 + l, c1: a.c1 + cc, l2: a.l2 + l, c2: a.c2 + cc } };
+      mud[`conteudo.abas.${abaId}.din`] = { ...r, larg, em: { l: a.l1 + l, c: a.c1 + cc }, area: { l1: a.l1 + l, c1: a.c1 + cc, l2: a.l2 + l, c2: a.c2 + cc }, ...(d.graf ? { graf: { ...d.graf, l1: d.graf.l1 + l, c1: d.graf.c1 + cc, l2: d.graf.l2 + l, c2: d.graf.c2 + cc, ...(d.graf.pl ? { pl: d.graf.pl.map((x) => x + l) } : {}), ...(d.graf.pc ? { pc: d.graf.pc.map((x) => x + cc) } : {}) } } : {}) };
       if (xl) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), xl.p];
     } }
   /* 3b) objetos sobre a grade (assinatura) descem/sobem junto com a célula em que estão presos */
@@ -704,6 +704,7 @@ export function excluirAba(c, abaId) {
       if (nf !== x.f) { cel[ch] = { ...x, f: nf }; mudou = true; }
     }
     if (mudou) mud[`conteudo.abas.${id}.cel`] = cel;
+    if (aba.din && !aba.din.xl && aba.din.ocu && aba.din.ocu.length && (c.abas[abaId].seg || []).some((s) => s.din === id)) mud[`conteudo.abas.${id}.din`] = { ...aba.din, ocu: undefined }; /* v0.6.228: os botões saíram com a aba; o filtro que só eles faziam também (o resumo se refaz ao abrir) */
     if (aba.painel && Array.isArray(aba.painel.pecas)) { const pn = reescreverContas(aba.painel, (f) => reescrever(f, (a) => excluirAbaNaArvore(a, nome))); if (pn !== aba.painel) mud[`conteudo.abas.${id}.painel`] = pn; }
   }
   return mud;
@@ -720,7 +721,7 @@ export function duplicarAba(c, abaId) {
   ordem.splice(ordem.indexOf(abaId) + 1, 0, id);
   const copia = JSON.parse(JSON.stringify(orig));
   copia.id = id; copia.nome = `${base} (${n})`;
-  if (copia.din) delete copia.din.xl; delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
+  if (copia.din) { delete copia.din.xl; delete copia.din.ocu; /* a cópia não leva os botões: o filtro só deles também não */ } delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
   delete copia.org; delete copia.seg; delete copia.segFora; /* v0.6.13 (D-29): a cópia não leva as partes do original (a tabela dinâmica e as segmentações ficam com a aba de origem; v0.6.44: também no app) */
   return { id, mud: { [`conteudo.abas.${id}`]: copia, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }

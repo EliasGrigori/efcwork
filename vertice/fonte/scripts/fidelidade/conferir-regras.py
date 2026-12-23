@@ -185,7 +185,7 @@ def main(arq):
         for rid, (tp, alvo) in rels.items():
             if tp != 'drawing' or alvo not in nomes: continue
             d = etree.fromstring(z.read(alvo)); dr = rels_de(z, alvo)
-            ids = collections.Counter(e.get('id') for e in d.iter(X + 'cNvPr'))
+            ids = collections.Counter(e.get('id') for e in d.iter(X + 'cNvPr') if e.get('id') != '0')  # 0: o quadro de reserva da segmentação, que o próprio Excel grava com 0
             rep = [k for k, v in ids.items() if v > 1]
             if rep: erros.append(f'{alvo}: id de objeto repetido {rep[:5]}')
             usados = collections.Counter(e.get('{%s}id' % R) for e in d.iter('{http://schemas.openxmlformats.org/drawingml/2006/chart}chart'))

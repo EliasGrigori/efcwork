@@ -28,7 +28,7 @@ import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt
 import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */ import { selecaoDaVista, cantoDaVista } from './vistaXl.js'; /* v0.6.177 */
 import * as D from './dados.js';
 import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem } from './dadosUi.jsx';
-import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
+import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, lugarLivre, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
 import { FM, temLink, textoDaForma } from './formas.js';
 import { FormaView, JanelaForma, valoresLigados } from './formasUi.jsx';
 import * as I from './inserir.js';
@@ -36,7 +36,7 @@ import { JanelaTabela, JanelaStatus, JanelaLink, JanelaBotao, JanelaImagem } fro
 import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
-import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */
+import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */ import { FX_RESUMO } from './graficos.js'; import { posDaSeg } from './segmentacao.js'; /* v0.6.228 */
 import { lerImagem } from './imagem.js';
 import { TEMA_CLARO, TEMA_ESCURO } from './desenhoGrafico.js';
 import { areaClara } from '../nucleo/temaCwork.js';
@@ -1085,8 +1085,9 @@ export function Planilha({ arquivo, cx }) {
       },
     });
   };
-  const novoGraficoJanela = (tipoG) => {
+  const novoGraficoJanela = (tipoG, doPainel) => {
     const f = normalFaixa(faixa);
+    if (aba.din && aba.din.graf && (doPainel === true || naDinamica(aba, f.l1, f.c1))) { setJanela({ tipo: 'grafico', id: null, fx: FX_RESUMO, faixa: aba.din.area, celula: '', tipoG: typeof tipoG === 'string' ? tipoG : '' }); return; } /* v0.6.228: ligado à tabela dinâmica */
     const area = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
     /* v0.6.218 (0.8.17): com a aba toda (ou colunas inteiras) escolhida, como no Excel, o gráfico usa só a parte com dados */
     const u = motor.usado(abaId), grande = (f.l2 - f.l1 + 1) > 5000 || (f.c2 - f.c1 + 1) > 60;
@@ -1120,6 +1121,13 @@ export function Planilha({ arquivo, cx }) {
         const cxv = Math.max(x0 + 8, x0 + ((G.W - x0) - w * z) / 2), cyv = Math.max(y0 + 8, y0 + ((G.H - y0) - h * z) / 2);
         ancora = ancoraNoPonto(G, cxv, cyv);
       }
+    }
+    if (gg.dados && gg.dados.fx === FX_RESUMO && aba.din) { /* v0.6.228: sem cobrir o resumo, os botões de filtro e o painel de campos */
+      const a = aba.din.area, pn = document.querySelector('.din-painel:not(.cel)'), gr = document.querySelector('.pl-cv'), q = pn && gr && pn.getBoundingClientRect(), b = gr && gr.getBoundingClientRect();
+      const cxs = [{ x: G.xDe(a.c1), y: G.yDe(a.l1), w: G.xDe(a.c2 + 1) - G.xDe(a.c1), h: G.yDe(a.l2 + 1) - G.yDe(a.l1) }, ...(aba.seg || []).map((s) => retDoObjeto(posDaSeg(aba, s), G)), ...lista.map((x) => retDoObjeto(x, G))];
+      if (q && b && b.width) { const e = G.W / b.width; cxs.push({ x: (q.left - b.left) * e, y: 0, w: G.W, h: G.H }); }
+      const lv = lugarLivre(cxs, { x: G.hw + 8, y: G.hh + 8, w: G.W - G.hw - 16, h: G.H - G.hh - 16 }, w * z, h * z, 0.45);
+      if (lv) { w = Math.round(w * lv.k); h = Math.round(h * lv.k); ancora = ancoraNoPonto(G, lv.x, lv.y); }
     }
     const o = novoGrafico(gg, { ...ancora, w, h });
     const toque = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -3438,7 +3446,7 @@ export function Planilha({ arquivo, cx }) {
           );
         })()}
         {/* v0.6.3: setas do filtro e menu de valores; v0.6.40 (T2): o da aba e o de cada tabela (filtrosUi.jsx) */}
-        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && aba.din && <VistaDinamica c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
+        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && aba.din && <VistaDinamica c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} novoGrafico={() => novoGraficoJanela('', true)} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
         {!cel && ajuda && <div className="pl-ajuda-ancora">{ajuda}</div>}
         {cel && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}</>)}
         {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}

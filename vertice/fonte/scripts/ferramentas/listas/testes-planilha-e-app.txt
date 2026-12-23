@@ -81,3 +81,5 @@ testar-soltar-arquivos-cel
 testar-dinamica
 testar-dinamica-cel
 testar-dinamica-excel
+testar-dinamica-botoes
+testar-dinamica-botoes-cel

@@ -10,6 +10,8 @@ import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js';
 import { lerZip, criarZip } from '../../src/planilha/xlsx/zip.js';
 import { Motor } from '../../src/planilha/motor.js';
 import * as T from '../../src/planilha/dinamica.js';
+import * as S from '../../src/planilha/segmentacao.js';
+import { novoGrafico } from '../../src/planilha/objetos.js';
 import * as O from '../../src/planilha/operacoes.js';
 import { bloqueioDaDinamica } from '../../src/planilha/dinamicaGuarda.js';
 import { criarDiff, aplicarDiff } from '../../src/nucleo/diff.js';
@@ -94,9 +96,9 @@ test('mexida no app, a original não volta: vai só a feita aqui; excluída, nã
   const g2 = await gravarXlsx(c, new Motor(c), { original: g.bytes }), b = await partes(g2.bytes), ts = Object.keys(b).filter((n) => /pivotTable\d+\.xml$/.test(n)); assert.equal(ts.length, 1); assert.doesNotMatch(b[ts[0]], /axisCol/); assert.equal(b['xl/workbook.xml'].match(/<pivotCache /g).length, 1);
   const g3 = await gravarXlsx(fazer(c, { 'conteudo.abas.a2.din': undefined }), new Motor(c), { original: g.bytes }); assert.equal(Object.keys(await partes(g3.bytes)).filter((n) => /pivotTable/.test(n)).length, 0);
 });
-test('arquivo do LibreOffice abre no painel; com segmentação ligada, campo calculado e outras contas ficam guardados, com o motivo', async () => {
+test('arquivo do LibreOffice abre no painel; com segmentação ligada também (v0.6.228); campo calculado e outras contas ficam guardados, com o motivo', async () => {
   const v = (await lerXlsx(amostra('amostra-dinamica-libreoffice.xlsx'))).conteudo; assert.equal(v.abas.a2.din.lin[0].n, 'Talhão'); assert.equal(v.abas.a2.din.xl.igual, 1);
-  const s = (await lerXlsx(amostra('amostra-v0613.xlsx'))).conteudo; assert.match(Object.values(s.abas).find((a) => a.dinNao).dinNao[0].m, /segmentação/); assert.ok(!Object.values(s.abas).some((a) => a.din));
+  const s = (await lerXlsx(amostra('amostra-v0613.xlsx'))).conteudo; assert.equal(s.abas.a2.din.lin[0].n, 'Região'); assert.equal(s.abas.a2.seg[0].din, 'a2'); assert.ok(!Object.values(s.abas).some((a) => a.dinNao));
   const x = await montar(CASOS.cruzada), g = await gravarXlsx(x.c, new Motor(x.c));
   const troca = async (parte, de, para) => { const z = lerZip(g.bytes), l = []; for (const n of z.nomes) { let t = await z.texto(n); if (n.endsWith(parte)) { assert.ok(t.includes(de), de); t = t.replace(de, para); } l.push({ nome: n, dados: t }); } return (await lerXlsx(await criarZip(l))).conteudo.abas.a2; };
   assert.match((await troca('pivotTable1.xml', 'fld="4"', 'fld="4" subtotal="stdDev"')).dinNao[0].m, /conta que o Vértice não tem/);
@@ -121,4 +123,40 @@ test('devolvida do original: formato de número e estilo próprio (dxf) continua
   const orig = await criarZip(l), v = (await lerXlsx(orig)).conteudo, g = await gravarXlsx(v, new Motor(v), { original: orig }), z = lerZip(g.bytes), p = await z.texto('xl/pivotTables/pivotTable1.xml'), e = await z.texto('xl/styles.xml');
   const id = /<dataField [^>]*numFmtId="(\d+)"/.exec(p)[1], cod = new RegExp(`<numFmt numFmtId="${id}" formatCode="([^"]*)"`).exec(e); assert.equal(cod && cod[1], 'General');
   const d = +/<format [^>]*dxfId="(\d+)"/.exec(p)[1], ds = /<dxfs count="(\d+)">([\s\S]*?)<\/dxfs>/.exec(e), it = ds[2].match(/<dxf>[\s\S]*?<\/dxf>/g); assert.equal(+ds[1], it.length); assert.match(it[d], /FF123456/);
+});
+
+/* ---------------- v0.6.228 (0.8.25, PD-06) ---------------- */
+const botoes = (x, campos) => fazer(x.c, S.novasSegsDin(x.c, x.id, x.id, campos));
+const todas = async (bytes) => { const z = lerZip(bytes), o = {}; for (const n of z.nomes) if (/\.(xml|rels)$/.test(n)) o[n] = await z.texto(n); return o; };
+const semX = (d) => { const { xl: _x, larg: _l, tit: _t, ...r } = d; return r; };
+test('botões de filtro, estilo e gráfico vão para o Excel e voltam: segmentação ligada à tabela dinâmica, com os itens escolhidos', async () => {
+  const x = await montar({ lin: [{ n: 'Talhão' }], col: [{ n: 'Produto', fora: ['tacerola'] }], val: [{ n: P, fn: 'soma' }], ocu: [{ n: 'Data', g: 'mes', fora: ['n12'] }], est: { cor: 'verde', tom: 'forte', fx: 1 } });
+  let c = botoes(x, [{ n: 'Produto' }, { n: 'Data', g: 'mes' }]); c = fazer(c, { [`conteudo.abas.${x.id}.objs`]: [novoGrafico({ t: 'colunas', titulo: '', dados: { aba: '', fx: 'resumo' }, op: {} }, { l: 20, c: 0 })] });
+  const g = await gravarXlsx(c, new Motor(c)), p = await todas(g.bytes), mem = Object.entries(p).filter(([n]) => /slicerCaches\//.test(n)).map(([, t]) => t);
+  assert.equal(mem.length, 2); assert.ok(!g.avisos.some((a) => /ficou de fora|Só com os valores/.test(a)), g.avisos.join(' '));
+  const cid = /<pivotCache cacheId="(\d+)"/.exec(p['xl/workbook.xml'])[1]; for (const t of mem) { assert.ok(t.includes(`pivotCacheId="${cid}"`)); assert.match(t, /<pivotTable tabId="2" name="Tabela dinâmica2"\/>/); }
+  assert.match(p['xl/pivotTables/pivotTable1.xml'], /name="Tabela dinâmica2"/); assert.match(p['xl/pivotTables/pivotTable1.xml'], /<pivotTableStyleInfo name="PivotStyleMedium\d+"[^>]*showRowStripes="1"/); assert.match(p['xl/pivotCache/pivotCacheDefinition1.xml'], new RegExp(`x14:pivotCacheDefinition pivotCacheId="${cid}"`));
+  assert.equal((mem.find((t) => /sourceName="Produto"/.test(t)).match(/ s="1"/g) || []).length, 2); assert.match(p['xl/workbook.xml'], /BBE1A952[^>]*>[\s\S]*slicerCache r:id/); assert.match(p['xl/worksheets/sheet2.xml'], /A8765BA9/);
+  assert.match(p['xl/charts/chart1.xml'], /<c:f>'Dinâmica 1'!\$B/);
+  const v = (await lerXlsx(g.bytes)).conteudo, a = v.abas.a2; assert.deepEqual([a.din.col, a.din.ocu, a.din.est], [[{ n: 'Produto', fora: ['tacerola'] }], [{ n: 'Data', g: 'mes', fora: ['n12'] }], { cor: 'verde', tom: 'forte', fx: 1 }]);
+  assert.deepEqual(a.seg.map((s) => [s.din, s.cn, s.g || '']), [['a2', 'Produto', ''], ['a2', 'Data', 'mes']]); assert.equal(a.din.xl.igual, 1);
+  /* sem mexer: volta igual; mexendo num botão: refeita pelo app, sem dizer que se perdeu */
+  const g2 = await gravarXlsx(v, new Motor(v), { original: g.bytes }), p2 = await todas(g2.bytes); assert.equal(Object.keys(p2).filter((n) => /slicerCaches\/[^_]/.test(n) && !/rels/.test(n)).length, 2); assert.equal(Object.keys(p2).filter((n) => /pivotTable\d+\.xml$/.test(n)).length, 1);
+  const m = new Motor(v), e = S.estadoDaSeg(v, m, a.seg[0]), novo = T.guardarOcultos(v, 'a2', T.arrumarDin(a.din), S.dinComFora(v, e, S.foraAoTocar(e, 'tacerola', false))), r = T.calcularDinamica(v, m, novo); delete r.din.xl;
+  const c3 = fazer(v, T.mudancasDaDinamica(v, 'a2', r)); assert.ok(c3.abas.a2.seg.every((s) => s.novo)); const g3 = await gravarXlsx(c3, new Motor(c3), { original: g.bytes }), p3 = await todas(g3.bytes);
+  assert.ok(!g3.avisos.some((t) => /ficou de fora|ficaram de fora|Só com os valores/.test(t)), g3.avisos.join(' | ')); assert.equal(Object.keys(p3).filter((n) => /slicerCaches\/[^_]/.test(n) && !/rels/.test(n)).length, 2); assert.equal(Object.keys(p3).filter((n) => /pivotTable\d+\.xml$/.test(n)).length, 1);
+  assert.deepEqual(semX((await lerXlsx(g3.bytes)).conteudo.abas.a2.din).col[0].fora.length, 2);
+  if (process.env.GUARDAR) { writeFileSync(join(process.env.GUARDAR, 'botoes1.xlsx'), g.bytes); writeFileSync(join(process.env.GUARDAR, 'botoes2.xlsx'), g2.bytes); writeFileSync(join(process.env.GUARDAR, 'botoes3.xlsx'), g3.bytes); }
+});
+test('botões de tabela e de tabela dinâmica na mesma aba vão em listas separadas, com nomes diferentes', async () => {
+  const x = await montar({ lin: [{ n: 'Talhão' }], val: [{ n: P, fn: 'soma' }] }); let c = botoes(x, [{ n: 'Produto' }]); c = fazer(c, S.novasSegs(c, x.id, 'colheitas', ['Produto']));
+  const g = await gravarXlsx(c, new Motor(c)), p = await todas(g.bytes), f = p['xl/worksheets/sheet2.xml']; assert.match(f, /A8765BA9/); assert.match(f, /3A4CF648/); assert.match(p['xl/workbook.xml'], /BBE1A952/); assert.match(p['xl/workbook.xml'], /46BE6895/);
+  const n = Object.values(p).join('').match(/<slicer name="[^"]+"/g) || Object.values(p).join('').match(/<(?:x14:)?slicer name="[^"]+"/g); assert.equal(new Set(n).size, 2);
+  assert.deepEqual((await lerXlsx(g.bytes)).conteudo.abas.a2.seg.map((s) => !!s.din).sort(), [false, true]);
+  if (process.env.GUARDAR) writeFileSync(join(process.env.GUARDAR, 'botoes4.xlsx'), g.bytes);
+});
+test('gráfico ligado cuja tabela dinâmica não abre no painel: aparece pelas células do arquivo, com os números', async () => {
+  const v = (await lerXlsx(amostra('amostra-dinamica-guardada.xlsx'))).conteudo, o = v.abas.a2.objs[0]; assert.ok(v.abas.a2.dinNao && !v.abas.a2.din); assert.equal(o.g.t, 'excel');
+  assert.match(JSON.stringify(o.g.plano), /"num":\[/); const g = await gravarXlsx(v, new Motor(v), { original: amostra('amostra-dinamica-guardada.xlsx') }), w = (await lerXlsx(g.bytes)).conteudo; assert.equal(w.abas.a2.objs.length, 1); assert.equal(w.abas.a2.objs[0].g.t, 'excel');
+  const b = (await lerXlsx(amostra('amostra-dinamica-botoes.xlsx'))).conteudo; assert.equal(b.abas.a2.objs[0].g.dados.fx, 'resumo');
 });
