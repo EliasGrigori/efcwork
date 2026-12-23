@@ -14,6 +14,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 const r1 = (v) => Math.round(v * 10) / 10;
 const ehNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const larguraTexto = (t, px = 11, negrito = false) => String(t).length * px * (negrito ? 0.6 : 0.56);
+/** v0.6.237: letra por letra (M, m e W são largas): na legenda embaixo, "Mamão" encostava no quadradinho do seguinte */
+const larguraLetras = (t, px) => [...String(t)].reduce((s, ch) => s + (/[mwMW@%]/.test(ch) ? 0.9 : /[A-ZÀ-Ý]/.test(ch) ? 0.7 : /[iljtfrI.,:;'| ]/.test(ch) ? 0.34 : 0.6), 0) * px;
 const corte = (t, max) => { t = String(t); return t.length > max ? t.slice(0, Math.max(1, max - 1)) + '…' : t; };
 
 export const TEMA_CLARO = { texto: '#1f2d36', fraco: '#5b6b76', grade: '#e3e8ed', eixo: '#b9c3cc', fundo: '#ffffff' };
@@ -182,7 +184,7 @@ export function svgDoPlano(P0, { w = 480, h = 300, tema = TEMA_CLARO, mini = fal
     else caixaLeg = { x: leg.lay.x * w, y: leg.lay.y * h, w: lw, h: fsLeg + 6, linhas: [itensLeg] };
   } else if (itensLeg.length) {
     const pos = leg.auto && leg.pos === 'b' && w > h * 1.15 ? 'r' : leg.pos || 'b';
-    const largItem = (it) => larguraTexto(it.nome, fsLeg, leg.negrito) + fsLeg + 14;
+    const largItem = (it) => Math.max(larguraTexto(it.nome, fsLeg, leg.negrito), larguraLetras(it.nome, fsLeg)) + fsLeg + 14;
     if (pos === 'r' || pos === 'l' || pos === 'tr') {
       const lw = Math.min(w * 0.4, Math.max(...itensLeg.map(largItem)) + 6);
       const lh = itensLeg.length * (fsLeg + 6);
@@ -277,7 +279,7 @@ function desenharLegenda(itens, cx, { add, C, fsLeg, corLeg, negrito }) {
   if (cx.vertical) itens.forEach((it, i) => um(it, cx.x, cx.y + (i + 1) * (fsLeg + 6) - 3));
   else {
     cx.linhas.forEach((lin, j) => {
-      const larg = lin.map((it) => larguraTexto(it.nome, fsLeg, negrito) + fsLeg + 14);
+      const larg = lin.map((it) => Math.max(larguraTexto(it.nome, fsLeg, negrito), larguraLetras(it.nome, fsLeg)) + fsLeg + 14);
       let x = cx.x + (cx.w - larg.reduce((a, b) => a + b, 0)) / 2;
       const y = cx.y + (j + 1) * (fsLeg + 6) - 3;
       lin.forEach((it, i) => { um(it, x, y); x += larg[i]; });

@@ -1,10 +1,11 @@
 /* Vértice Docs v0.6.232 — abrir o Excel antigo (.xls, 97 a 2003: BIFF8 dentro de um arquivo OLE). Leitor próprio, sem biblioteca.
    Vem: valores, fórmulas (viram fórmulas de verdade), letra, cores, bordas, alinhamento, formato de número, larguras, alturas,
-   ocultas, mescladas, painéis congelados, comentários e nomes. Não vem (o relatório conta): gráficos, imagens, regras e listas.
+   ocultas, mescladas, painéis congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e
+   validação (xlsExtras.js). Não vem (o relatório conta): formas, filtros, macros e abas de gráfico.
    Excel 95 ou mais antigo e arquivo com senha são recusados com a explicação. Sem tela. */
 import { corDe, FORMATOS_EMBUTIDOS } from './estilos.js';
 import { nomeAbaNaFormula, letraCol, chave } from '../ref.js';
-import { montarLivro } from './outrosFormatos.js';
+import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { cfXls, colar, condFmt, figurasXls, formasXls, graficoXls, lugarXls, validacaoXls } from './xlsExtras.js'; /* v0.6.237 */
 
 const ASSINA = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 export const ehOle = (b) => ASSINA.every((x, i) => b[i] === x);
@@ -144,7 +145,7 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = (p) => v.getUint16(p, true), u32 = (p) => v.getUint32(p, true);
   const seguir = function* (p) { while (p + 4 <= b.length) { const id = u16(p), n = u16(p + 2); if (p + 4 + n > b.length) return; yield { id, i: p + 4, n, prox: p + 4 + n }; p += 4 + n; } };
   if (u16(4) !== 0x0600) throw new Error('Este .xls é do Excel 95 ou mais antigo. Abra no Excel ou no LibreOffice, use Salvar como › Pasta de Trabalho do Excel (.xlsx) e abra o arquivo novo.');
-  const abas = [], fontes = [], fmts = { ...FORMATOS_EMBUTIDOS }, xfs = [], nomes = [], nomesBrutos = [], externas = [], internos = [], nomesDeFora = [], fora = new Map(); let sst = [], paleta = null, d1904 = false;
+  const abas = [], fontes = [], fmts = { ...FORMATOS_EMBUTIDOS }, xfs = [], nomes = [], nomesBrutos = [], externas = [], internos = [], nomesDeFora = [], fora = new Map(); let sst = [], paleta = null, d1904 = false, figs = []; const desenhos = [];
   const conta = (k, n = 1) => fora.set(k, (fora.get(k) || 0) + n);
   /* ---- o livro ---- */
   for (const r of seguir(0)) {
@@ -163,6 +164,7 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
     else if (id === 0x17) for (let k = 0; k < u16(i); k++) externas.push({ livro: u16(i + 2 + k * 6), a: v.getInt16(i + 4 + k * 6, true), z: v.getInt16(i + 6 + k * 6, true) });
     else if (id === 0x18) { const g = u16(i), n = b[i + 3], cce = u16(i + 4), q = lerTexto(Uint8Array.from([n, ...b.subarray(i + 14, i + 15 + 2 * n)]), 0, 1), larg = b[i + 14] & 1 ? 2 : 1; nomes.push({ n: q.t, pronto: !!(g & 0x20), oculto: !!(g & 1), macro: !!(g & 0xe), loc: u16(i + 8) }); nomesBrutos.push([i + 15 + n * larg, cce]); }
     else if (id === 0xd3) conta('Macros (VBA)');
+    else if (id === 0xeb) { desenhos.push(b.subarray(i, r.prox)); let p = r.prox; while (p + 4 <= b.length && u16(p) === 0x3c) { desenhos.push(b.subarray(p + 4, p + 4 + u16(p + 2))); p += 4 + u16(p + 2); } } /* v0.6.237: as figuras do livro */
   }
   if (ole.nomes.some((n) => /^_VBA_PROJECT/i.test(n))) fora.set('Macros (VBA)', 1); else fora.delete('Macros (VBA)');
   const ctx = { nomes, abas, externas, internos, nomesDeFora };
@@ -179,18 +181,26 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
     if (AL[x.al & 7]) e.al = AL[x.al & 7]; if (AV[(x.al >> 4) & 7]) e.av = AV[(x.al >> 4) & 7]; if (x.al & 8) e.qb = true; if (x.rot > 0 && x.rot <= 180) e.rot = x.rot; if (x.ind) e.ind = x.ind; if (x.enc) e.enc = true; if (x.lib) e.lib = true;
     return e;
   });
+  if (desenhos.length) try { figs = figurasXls(colar(desenhos)); } catch { figs = []; }
   /* ---- as abas ---- */
   const lidas = [];
   abas.forEach((A, na) => {
-    if (A.tipo !== 0) { conta(A.tipo === 2 ? 'Abas de gráfico' : 'Abas de macro antiga'); return; }
+    if (A.tipo === 2) { /* v0.6.237: a aba de gráfico vira uma aba com o gráfico no canto, como a do .xlsx */
+      const recs = []; let n = 0; for (const r of seguir(A.pos)) { if (r.id === 0x809) { n++; continue; } if (r.id === 0x0a) { if (--n <= 0) break; continue; } if (n === 1) recs.push(r); }
+      let G = null; try { G = graficoXls(recs, { b, u16, u32, i16: (p) => v.getInt16(p, true), texto: (p, t) => lerTexto(b, p, t), formula: (ini, q, base2) => { try { return formulaDoBiff(b, ini, q, ctx, base2); } catch { return null; } }, cor }); } catch { G = null; }
+      if (!G || G.fora) { conta('Abas de gráfico'); return; } lidas.push({ nome: A.nome, oculta: A.oculta, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, mesc: [], semGrade: 1, extra: { cfs: [], vals: [], objs: [{ t: 'grafico', pos: { l: 0, c: 0, dx: 8, dy: 8, w: 900, h: 560 }, G }] } }); return;
+    }
+    if (A.tipo !== 0) { conta('Abas de macro antiga'); return; }
     aoProgresso({ fase: 'aba', aba: A.nome, i: na + 1, n: abas.length, linha: 0 });
     const s = { nome: A.nome, oculta: A.oculta, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, mesc: [], largP: 64, altP: 20 }, por = (l, c, x, q) => { const o = { l, c, e: estilo[x], ...q }; s.cel.push(o); return o; };
-    let fundo = 0, ult = null, repetidas = [], matrizes = [], pendentes = [], congelado = false, obj = null; const textos = new Map(); s.com = {};
+    let fundo = 0, ult = null, repetidas = [], matrizes = [], pendentes = [], congelado = false, obj = null, graf = null, cond = null, antes = 0, nDraw = 0; const textos = new Map(), draw = [], objetos = []; s.com = {}; s.extra = { cfs: [], vals: [], objs: [] };
     const fazer = (ini, n, base2) => { try { return formulaDoBiff(b, ini, n, ctx, base2); } catch (e) { if (!(e instanceof NaoDa) && !(e instanceof RangeError)) throw e; return null; } };
+    const K = { b, u16, u32, i16: (p) => v.getInt16(p, true), texto: (p, t) => lerTexto(b, p, t), formula: (ini, n, base2) => fazer(ini, n, base2), cor }; /* v0.6.237 */
     for (const r of seguir(A.pos)) {
       const { id, i } = r;
-      if (id === 0x809) { fundo++; continue; } if (id === 0x0a) { if (--fundo <= 0) break; continue; }
-      if (fundo > 1) continue; /* gráfico dentro da aba */
+      if (id === 0x809) { fundo++; if (fundo === 2) { graf = []; if (obj && obj.t === 5) obj.graf = graf; } continue; } if (id === 0x0a) { if (--fundo <= 0) break; continue; }
+      if (fundo > 1) { if (graf) graf.push(r); continue; } /* gráfico dentro da aba */
+      if (id === 0xec || (id === 0x3c && antes === 0xec)) { draw.push(b.subarray(i, r.prox)); nDraw += r.n; antes = 0xec; continue; } antes = id;
       switch (id) {
         case 0x203: por(u16(i), u16(i + 2), u16(i + 4), { v: v.getFloat64(i + 6, true) }); break;
         case 0x27e: por(u16(i), u16(i + 2), u16(i + 4), { v: rk(v, i + 6) }); break;
@@ -216,10 +226,12 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
         case 0xe5: for (let k = 0; k < u16(i); k++) s.mesc.push({ l1: u16(i + 2 + k * 8), l2: u16(i + 4 + k * 8), c1: u16(i + 6 + k * 8), c2: u16(i + 8 + k * 8) }); break;
         case 0x23e: { const g = u16(i); congelado = !!(g & 8); if (!(g & 2)) s.semGrade = 1; break; }
         case 0x41: if (congelado) s.cong = { l: u16(i + 2), c: u16(i) }; break;
-        case 0x1be: conta('Validação de dados e listas suspensas'); break;
-        case 0x1b0: conta('Formatação condicional'); break;
+        case 0x1be: { let q = null; try { q = validacaoXls(r, K); } catch { q = null; } if (q) s.extra.vals.push(q); else conta('Validação de dados que não deu para ler'); break; } /* v0.6.237 */
+        case 0x1b0: cond = condFmt(r, K); break;
+        case 0x1b1: { let q = null; try { q = cfXls(r, K, cond); } catch { q = null; } if (q) s.extra.cfs.push(q); else conta('Regras de formatação condicional que não vieram'); break; }
+        case 0x87a: conta('Regras de formatação condicional que não vieram'); break;
         case 0x1c: { const t = textos.get(u16(i + 6)); if (t) { let a = ''; try { a = lerTexto(b, i + 8, 2).t; } catch { a = ''; } s.com[chave(u16(i), u16(i + 2))] = { t: a && t.startsWith(a + ':') ? t.slice(a.length + 1).trim() : t, ...(a ? { a } : {}) }; } else conta('Comentários'); break; }
-        case 0x5d: obj = u16(i) === 0x15 ? { t: u16(i + 4), id: u16(i + 6) } : null; if (obj && obj.t !== 0x19 && obj.t !== 0x14) conta('Gráficos, imagens e formas'); break;
+        case 0x5d: obj = u16(i) === 0x15 ? { t: u16(i + 4), id: u16(i + 6) } : null; if (obj && obj.t !== 0x19 && obj.t !== 0x14) { obj.fim = nDraw; objetos.push(obj); } break;
         case 0x1b6: { const n = u16(i + 10); if (n && obj && obj.t === 0x19 && u16(r.prox) === 0x3c) { const larg = b[r.prox + 4] & 1, q = r.prox + 5, m = Math.min(n, (u16(r.prox + 2) - 1) >> larg); let t = ''; for (let k = 0; k < m; k++) t += String.fromCharCode(larg ? u16(q + 2 * k) : b[q + k]); textos.set(obj.id, t.replace(/\r\n?/g, '\n')); } break; }
         case 0xb0: conta('Tabelas dinâmicas (vêm os valores)'); break;
         case 0x9d: conta('Filtro automático (as setas; as linhas escondidas continuam escondidas)'); break;
@@ -231,9 +243,18 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
       if (m) { if (o.l === m.l1 && o.c === m.c1) { o.f = fazer(m.i, m.n, null); if (o.f == null) o.semF = true; else { o.da = 1; if (m.l2 > m.l1 || m.c2 > m.c1) o.area = m; } } else o.coberta = [m.l1, m.c1]; continue; }
       const q = repetidas.find((x) => dentro(x) && x.l1 <= l && l <= x.l2) || repetidas.find(dentro); o.f = q ? fazer(q.i, q.n, { l: o.l, c: o.c, rel3d: false }) : null; if (o.f == null) o.semF = true;
     }
+    if (objetos.length) { /* v0.6.237: gráficos e imagens no lugar deles */
+      let fs = []; try { fs = formasXls(colar(draw)); } catch { fs = []; }
+      for (const o of objetos) {
+        const f = fs.find((x) => x.fim === o.fim) || fs.filter((x) => x.fim <= o.fim).pop(), pos = f && f.ancora ? lugarXls(f.ancora, s) : null;
+        if (o.t === 5 && pos) { let G = null; try { G = graficoXls(o.graf || [], K); } catch { G = null; } if (G && !G.fora) { s.extra.objs.push({ t: 'grafico', pos, G }); continue; } conta('Gráficos que não vieram'); continue; }
+        if (o.t === 8 && pos) { const q = figs[(f.pib || 0) - 1]; if (q && q.bytes) { s.extra.objs.push({ t: 'imagem', pos, bytes: q.bytes, mime: q.mime, nome: f.nome || '' }); continue; } conta('Imagens de um tipo que não abre'); continue; }
+        conta('Formas, botões e caixas de texto');
+      }
+    }
     if (d1904) s.d1904 = true;
     lidas.push(s);
   });
   const defs = []; nomes.forEach((q, k) => { if (q.pronto || q.macro || q.oculto || /^_xl/i.test(q.n)) return; const [i, n] = nomesBrutos[k]; let ref = null; try { ref = formulaDoBiff(b, i, n, ctx, { l: 0, c: 0 }); } catch { ref = null; } if (ref) defs.push({ n: q.n, ref }); else conta('Nomes que não deu para ler'); });
-  return montarLivro({ abas: lidas, nomes: defs, fonte: base.nome, tam: base.tam, fora, nomeArquivo, bytes: bytes.length, limites, agora, tipo: 'xls', aoProgresso });
+  return completarLivro(montarLivro({ abas: lidas, nomes: defs, fonte: base.nome, tam: base.tam, fora, nomeArquivo, bytes: bytes.length, limites, agora, tipo: 'xls', aoProgresso }), lidas);
 }

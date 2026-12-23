@@ -1,10 +1,11 @@
 /* Vértice Docs v0.6.232 — abrir a planilha do LibreOffice e do Google (.ods, OpenDocument). Leitor próprio do content.xml.
    Vem: valores, fórmulas, letra, cores, bordas, alinhamento, formato de número, larguras, alturas, ocultas, mescladas, painéis
-   congelados, comentários e nomes. Não vem (o relatório conta): gráficos, imagens, regras, listas e filtros. Sem tela. */
+   congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e validação (odsExtras.js). Não vem
+   (o relatório conta): formas, filtros e macros. Sem tela. */
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
 import { nomeAbaNaFormula, chave } from '../ref.js';
-import { montarLivro } from './outrosFormatos.js';
+import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
 
 const at = (s, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(s); return m ? desescapar(m[1]) : null; };
 /** "2.26cm", "0.45in", "12pt" → px a 100% */
@@ -99,18 +100,19 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
   const E = lerEstilosOds([sx, x.slice(0, x.indexOf('<office:body'))]), padrao = estiloCelula(E, 'Default', ''), base = padrao.fonte || 'Liberation Sans', tamB = padrao.tam || 11, cache = new Map(), fora = new Map(), conta = (k, n = 1) => n && fora.set(k, (fora.get(k) || 0) + n);
   const est = (n) => { const k = n || 'Default'; if (!cache.has(k)) cache.set(k, estiloCelula(E, E.crus['table-cell'] && E.crus['table-cell'][k] ? k : 'Default', base)); return cache.get(k); };
   const medida = (fam, n, p) => { const s = n && E.crus[fam] && E.crus[fam][n]; return s ? pxDe(at((/<style:table-(?:column|row)-properties\b([^>]*)/.exec(s.d) || [])[1] || '', p)) : null; };
+  const K = { at, px: pxDe, texto: textoDe, formula: formulaDoOds }, regrasVal = validacoesOds(x.slice(x.indexOf('<office:spreadsheet')), K), comum = estiloCelula(E, 'Default', base), porNome = E.crus['table-cell'] || {}, estCond = (n) => { const k = porNome[n] ? n : Object.keys(porNome).find((x) => x.replace(/_([0-9a-f]{2,4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16))) === n); if (!k) return {}; const q = { ...estiloCelula(E, k, base) }; /* o nome interno troca os sinais por _5f_ */ for (const k of Object.keys(comum)) if (JSON.stringify(q[k]) === JSON.stringify(comum[k])) delete q[k]; return q; }; /* v0.6.237 */
   const abas = [], corpo = x.slice(x.indexOf('<office:spreadsheet')), tabelas = [...corpo.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)];
   tabelas.forEach((T, it) => {
     const nome = at(T[1], 'table:name') || 'Planilha' + (it + 1), s = { nome, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, mesc: [], com: {}, largP: 85, altP: 17 }, estT = E.crus.table && E.crus.table[at(T[1], 'table:style-name')];
     aoProgresso({ fase: 'aba', aba: nome, i: it + 1, n: tabelas.length, linha: 0 });
     if (estT && /table:display="false"/.test(estT.d)) s.oculta = true;
-    conta('Gráficos, imagens e formas', (T[2].match(/<draw:frame\b/g) || []).length); conta('Formatação condicional', (T[2].match(/<calcext:conditional-format\b/g) || []).length);
+    const usosVal = new Map(), quadros = [], pegar = (xml, l, c) => { if (!xml.includes('<draw:')) return; const q = quadrosOds(xml, K); for (const o of q.quadros) quadros.push({ ...o, l, c }); conta('Formas e caixas de texto', q.formas); }; { const cf = condicionaisOds(T[2], K, estCond); s.extra = { cfs: cf.cfs, vals: [], objs: [] }; conta('Regras de formatação condicional que não vieram', cf.fora); } /* v0.6.237 */
     const cols = []; let l = 0, c = 0, linha = null;
     /* célula por célula, em ordem: colunas, linhas e o que tem dentro */
     const rx = /<(\/?)table:(table-column|table-row|table-cell|covered-table-cell|shapes)\b([^>]*?)(\/?)>/g; let m;
     while ((m = rx.exec(T[2]))) {
       const [, fecha, tag, a, so] = m;
-      if (tag === 'shapes') { if (!fecha && !so) { const z = T[2].indexOf('</table:shapes>', rx.lastIndex); if (z > 0) rx.lastIndex = z + 15; } continue; }
+      if (tag === 'shapes') { if (!fecha && !so) { const z = T[2].indexOf('</table:shapes>', rx.lastIndex); if (z > 0) { pegar(T[2].slice(rx.lastIndex, z), null, null); rx.lastIndex = z + 15; } } continue; }
       if (tag === 'table-column') { const n = Math.min(+(at(a, 'table:number-columns-repeated') || 1), 16384), w = medida('table-column', at(a, 'table:style-name'), 'style:column-width'), oc = /collapse|filter/.test(at(a, 'table:visibility') || ''), d = at(a, 'table:default-cell-style-name'); for (let k = 0; k < n && cols.length < 1024; k++) { if (w != null) s.larg[cols.length] = w; if (oc) s.ocC[cols.length] = 1; cols.push(d); } continue; }
       if (tag === 'table-row') {
         if (fecha || so) { if (so) l += +(at(a, 'table:number-rows-repeated') || 1); else if (linha) { const cheias = s.cel.slice(linha.i0); if (cheias.length && linha.n < 2000) for (let k = 1; k < linha.n; k++) for (const o of cheias) s.cel.push({ ...o, l: l + k }); l += linha.n; linha = null; } continue; }
@@ -119,6 +121,7 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
       if (fecha) continue;
       const n = +(at(a, 'table:number-columns-repeated') || 1); let dentro = '';
       if (!so) { const z = T[2].indexOf('</table:' + tag + '>', rx.lastIndex); dentro = T[2].slice(rx.lastIndex, z < 0 ? undefined : z); if (z > 0) rx.lastIndex = z + tag.length + 9; }
+      if (dentro) { pegar(dentro, l, c); if (dentro.includes('<draw:')) dentro = dentro.replace(/<draw:(frame|custom-shape|g|line|rect|ellipse|circle|connector|polygon|polyline|path|control)\b[^>]*?(?:\/>|>[\s\S]*?<\/draw:\1>)/g, ''); } { const vn = at(a, 'table:content-validation-name'); if (vn && linha) { if (!usosVal.has(vn)) usosVal.set(vn, []); usosVal.get(vn).push({ l1: l, l2: l + linha.n - 1, c1: c, c2: c + n - 1 }); } } /* v0.6.237 */
       const tipo = at(a, 'office:value-type') || at(a, 'calcext:value-type'), fx = at(a, 'table:formula'), en = at(a, 'table:style-name') || cols[c]; let v;
       if (dentro.includes('<office:annotation')) { dentro = dentro.replace(/<office:annotation\b[^>]*>([\s\S]*?)<\/office:annotation>/g, (_, d) => { const t = textoDe(d); if (t) s.com[chave(l, c)] = { t }; return ''; }); }
       if (tipo === 'float' || tipo === 'percentage' || tipo === 'currency') v = Number(at(a, 'office:value')); else if (tipo === 'date') v = serial(at(a, 'office:date-value')); else if (tipo === 'time') v = duracao(at(a, 'office:time-value')); else if (tipo === 'boolean') v = at(a, 'office:boolean-value') === 'true';
@@ -137,10 +140,13 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
     /* painéis congelados (settings.xml) */
     const cfg = (new RegExp(`<config:config-item-map-entry config:name="${nome.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">([\\s\\S]*?)</config:config-item-map-entry>`).exec(set) || [])[1];
     if (cfg) { const g = (k) => (new RegExp(`config:name="${k}"[^>]*>([^<]*)<`).exec(cfg) || [])[1], cc = g('HorizontalSplitMode') === '2' ? +g('HorizontalSplitPosition') : 0, cl = g('VerticalSplitMode') === '2' ? +g('VerticalSplitPosition') : 0; if (cc || cl) s.cong = { l: cl, c: cc }; if (g('ShowGrid') === 'false') s.semGrade = 1; }
+    s.extra.vals = valsDaAba(usosVal, regrasVal);
+    { const w = (k) => (s.ocC[k] ? 0 : s.larg[k] ?? s.largP), h = (k) => (s.ocL[k] ? 0 : s.alt[k] ?? s.altP); for (const q of quadros) { let { l, c, x: dx, y: dy } = q; if (l == null) { l = 0; c = 0; } while (dx >= w(c) && c < 16000) { dx -= w(c); c++; } while (dy >= h(l) && l < 1e6) { dy -= h(l); l++; } q.pos = { l, c, dx: Math.max(0, dx), dy: Math.max(0, dy), w: q.w, h: q.h }; } s.quadros = quadros; } /* v0.6.237: o lugar do desenho na grade */
     abas.push(s);
   });
-  conta('Validação de dados e listas suspensas', (corpo.match(/<table:content-validation\b/g) || []).length); conta('Filtro automático (as setas; as linhas escondidas continuam escondidas)', (corpo.match(/<table:database-range\b[^>]*table:display-filter-buttons="true"/g) || []).length); conta('Tabelas dinâmicas (vêm os valores)', (corpo.match(/<table:data-pilot-table\b/g) || []).length);
+  for (const s of abas) s.extra.objs = await objetosOds(s.quadros, zip, K, conta);
+  conta('Filtro automático (as setas; as linhas escondidas continuam escondidas)', (corpo.match(/<table:database-range\b[^>]*table:display-filter-buttons="true"/g) || []).length); conta('Tabelas dinâmicas (vêm os valores)', (corpo.match(/<table:data-pilot-table\b/g) || []).length);
   if (zip.nomes.some((n) => /^Basic\/(?!script-lc|Standard\/script-lb)/.test(n))) conta('Macros');
   const nomes = []; for (const m of corpo.matchAll(/<table:named-range\b([^>]*?)\/?>/g)) { const n = at(m[1], 'table:name'), r = at(m[1], 'table:cell-range-address'); try { nomes.push({ n, ref: formulaDoOds('[' + r + ']') }); } catch { conta('Nomes que não deu para ler'); } }
-  return montarLivro({ abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso });
+  return completarLivro(montarLivro({ abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso }), abas);
 }
