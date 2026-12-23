@@ -23,7 +23,7 @@ function doMenu(chave, exec) {
 const nomeDoComando = (id) => (PorId[id] ? PorId[id].nome : id);
 
 /** itens do menu: tipo 'texto' | 'tabela' | 'imagem'; achados = correções do Editor na palavra do clique */
-export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', podeEditar = true, temSelecao = false, assinatura = false }) {
+export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', podeEditar = true, temSelecao = false, assinatura = false, titulo = null }) {
   const colar = { nome: 'Opções de Colagem:', icones: [
     { nome: 'Manter Formatação Original (K)', ic: 'colar', id: 'colarOrig', fazer: () => exec('editar.colar'), desligado: !podeEditar },
     { nome: 'Mesclar Formatação (M)', ic: 'n:colarMesclar', id: 'colarMesclar', fazer: () => exec('editar.colarMesclar'), desligado: !podeEditar },
@@ -61,7 +61,11 @@ export function itensMenuDoc({ tipo, exec, comando, achados = [], palavra = '', 
       { nome: 'Propriedades da Tabela…', ic: icDe('tabelaDoc.propriedades'), fazer: () => exec('tabelaDoc.propriedades') },
       ...texto];
   }
-  return [...base, ...texto];
+  /* v0.6.236: num Título, recolher e expandir, como no Word */
+  const rec = titulo && titulo.noTitulo ? ['-', { nome: 'Expandir/Recolher', ic: 'chevron', sub: [
+    { nome: 'Expandir Título', fazer: () => comando('titulos.expandir'), desligado: titulo.recolhido ? '' : 'Ele já está aberto' }, { nome: 'Recolher Título', fazer: () => comando('titulos.recolher'), desligado: titulo.recolhido ? 'Ele já está recolhido' : '' }, '-',
+    { nome: 'Expandir Todos os Títulos', fazer: () => comando('titulos.expandirTodos'), desligado: titulo.algum ? '' : 'Todos já estão abertos' }, { nome: 'Recolher Todos os Títulos', fazer: () => comando('titulos.recolherTodos'), desligado: titulo.todos ? 'Todos já estão recolhidos' : '' }] }] : [];
+  return [...base, ...rec, ...texto];
 }
 
 /** a minibarra de formatação do Word, em cima do menu */

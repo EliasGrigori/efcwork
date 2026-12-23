@@ -4,7 +4,7 @@
 import { TextSelection, NodeSelection } from 'prosemirror-state';
 import { imagemSelecionada } from './imagemVista.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { achadosNoDoc } from './revisaoTexto.js';
+import { achadosNoDoc } from './revisaoTexto.js'; import { situacaoDoTitulo } from './recolherTitulos.js'; /* v0.6.236 */
 
 export function prepararMenu(view, x, y, alvo) {
   const st0 = view.state, sel = st0.selection, p = view.posAtCoords({ left: x, top: y });
@@ -26,5 +26,5 @@ export function prepararMenu(view, x, y, alvo) {
     if ($p.depth > 0 && $p.parent.isTextblock) achados = achadosNoDoc({ descendants: (f) => f($p.parent, $p.before()) }).filter((a) => pos >= a.de && pos <= a.ate);
   }
   const n = tipo === 'imagem' && st.selection.node; /* v0.6.215: a Linha de Assinatura ganha Assinar e Configuração da Assinatura */
-  return { tipo, temSelecao: !st.selection.empty, achados, assinatura: !!(n && n.attrs && /<wp:docPr\b[^>]*\btitle="VerticeAssinatura:/.test(n.attrs.bruto || '')) };
+  return { tipo, titulo: situacaoDoTitulo(st), temSelecao: !st.selection.empty, achados, assinatura: !!(n && n.attrs && /<wp:docPr\b[^>]*\btitle="VerticeAssinatura:/.test(n.attrs.bruto || '')) };
 }

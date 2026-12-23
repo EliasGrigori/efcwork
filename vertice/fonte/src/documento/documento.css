@@ -889,3 +889,14 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .dc-assinar-topo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .dc-assinar-instr { margin: 0; padding: 8px 10px; border-radius: var(--r-card, 10px); background: var(--info-soft, rgba(59,130,246,.1)); font-size: 13px; }
 .dc-assinar-topo .dc-dica { margin: 0; }
+/* v0.6.236: recolher Títulos na folha */
+.dc-texto:not(.dc-topicos) .dc-recolhido { display: none !important; }
+.dc-tit-seta { position: absolute; margin-left: -24px; width: 22px; height: 1.25em; min-height: 18px; opacity: 0; cursor: pointer; user-select: none; -webkit-user-select: none; text-indent: 0; border-radius: 4px; transition: opacity .12s; }
+.dc-p[data-marcador] > .dc-tit-seta { left: 0; }
+.dc-tit-seta::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: 5px solid transparent; border-right-color: #5b6b7a; border-bottom-color: #5b6b7a; transform: translate(-60%, -65%); }
+.dc-tit-rec > .dc-tit-seta::before { border-color: transparent transparent transparent #2e5b8a; border-width: 5px 0 5px 7px; transform: translate(-50%, -50%); }
+.dc-tit:hover > .dc-tit-seta, .dc-tit-rec > .dc-tit-seta, .dc-tit-seta:hover { opacity: 1; }
+.dc-tit-seta:hover { background: rgba(46, 91, 138, .12); }
+.app.cel .dc-tit-seta { opacity: .75; }
+.app.cel .dc-tit-seta::after { content: ''; position: absolute; inset: -12px -4px -12px -18px; }
+.dc-topicos .dc-tit-seta { display: none; }

@@ -233,7 +233,7 @@ function posDaLinhaMedida(doc, el, topo) {
 /** mede todos os blocos com a largura do corpo da página.
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
 export function medir(doc, corpo, E, pag, opcoes = {}) {
-  const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
+  const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null, ocultos = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
   GRADE = pag.gradeTipo && pag.gradeTipo !== 'default' ? pag.grade : 0; /* v0.6.169 (0.8.1a): a grade de linhas do documento */
   const largura = pag.largura - pag.esq - pag.dir;
   const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr).p.bordas || null) : 'null');
@@ -266,6 +266,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
   });
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
+    if (ocultos && ocultos.has(i)) { if (b.tipo === 'p') E.paragrafo(b.pPr); else if (b.nome === 'w:tbl' && E.fotografar) E.fotografar(b.bruto); return null; } /* v0.6.236: embaixo de um Título recolhido: não ocupa lugar (a numeração anda) */
     const w = larguraDe ? larguraDe(i) : largura, wk = larguraDe ? w + '|' : '';
     if (b.tipo === 'ilha' && b.nome === 'w:tbl') {
       const chave = cache && !semGuardado && 't' + modoRev() + wk + b.bruto; /* v0.6.145: o modo da revisão muda o que aparece */

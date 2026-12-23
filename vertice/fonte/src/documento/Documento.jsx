@@ -390,6 +390,7 @@ export function Documento({ arquivo, cx }) {
           const e = edRef.current;
           if (!e) return true;
           if (id === 'arquivo.exportarPDF') cxRef.current.avisar('Na janela de imprimir, em "Destino", escolha "Salvar como PDF".', { ic: 'pdf' });
+          if (e.titulosEscondidos()) cxRef.current.avisar('Há títulos recolhidos: o texto escondido não sai, como no Word. Para sair tudo, botão direito num título › Expandir Todos os Títulos.', { ic: 'info', longo: true }); /* v0.6.236 */
           /* v0.6.147 (W006): Imprimir Marcações ligado sai como está na tela, com uma folha dos comentários no fim; desligado sai o texto final */
           const marc = lerImpMarc(), m0 = e.alteracoes ? e.alteracoes.modo() : null;
           if (!marc && e.alteracoes && m0 !== 'nenhuma') e.alteracoes.definirModo('nenhuma');
@@ -608,7 +609,7 @@ export function Documento({ arquivo, cx }) {
     {ed && ia && <Suspense fallback={null}><CamadaLeitura ed={ed} area={area.current} ia={ia} /></Suspense>} {/* v0.6.170 (0.8.1b) */}
     {janela && janela.tipo === 'removerFundo' && <Suspense fallback={null}><JanelaRemoverFundo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {ed && menuDoc && <MenuDoc key={menuDoc.k} x={menuDoc.x} y={menuDoc.y} exec={(id) => cxRef.current.executar(id)} valor={(k) => (cx.valorDe ? cx.valorDe(k) : ed.ligado ? ed.ligado(k) : undefined)} aoFechar={() => { setMenuDoc(null); ed.view.focus(); }}
-      itens={itensMenuDoc({ tipo: menuDoc.tipo, assinatura: menuDoc.assinatura, achados: menuDoc.achados, temSelecao: menuDoc.temSelecao, podeEditar, exec: (id) => cxRef.current.executar(id), comando: (id) => ed.comando(id) })} />} {/* v0.6.201 (R52) */}
+      itens={itensMenuDoc({ tipo: menuDoc.tipo, assinatura: menuDoc.assinatura, titulo: menuDoc.titulo, achados: menuDoc.achados, temSelecao: menuDoc.temSelecao, podeEditar, exec: (id) => cxRef.current.executar(id), comando: (id) => ed.comando(id) })} />} {/* v0.6.201 (R52) */}
     {janela && janela.tipo === 'recuperar' && <Suspense fallback={null}><JanelaRecuperar key={janela.k} aoFechar={fecharJanela} aoAbrir={(nome, conteudo) => { setJanela(null); cx.criarCom('docx', nome, conteudo, '"{nome}" foi criado com a cópia recuperada.'); }} /></Suspense>}
     {ed && jw.voz && <Suspense fallback={null}><BarraVoz ed={ed} aoFechar={() => { mudarJw({ voz: false }); ed.view.focus(); }} aoAviso={(t) => cx.avisar(t, { ic: 'info' })} /></Suspense>} {/* v0.6.161 (0.7.8c) */}
     {ed && !!jw.divisao && !ex.vista && <Suspense fallback={null}><DivisaoDoc ed={ed} fracao={jw.divisao} aoFracao={(f) => mudarJw({ divisao: f })} aoFechar={() => mudarJw({ divisao: 0 })} /></Suspense>}

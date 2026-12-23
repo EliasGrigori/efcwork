@@ -35,7 +35,7 @@ export function prepararFormas(conteudo) {
   if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.all([graf, motor]);
   return Promise.all([graf, motor]).then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
-import { buscaPlugin } from './buscaDoc.js';
+import { buscaPlugin } from './buscaDoc.js'; import { criarRecolher } from './recolherTitulos.js'; /* v0.6.236 */
 import { enderecoDoLink } from './edicaoDoc.js';
 import { parteTexto } from './conteudo.js';
 import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130 (0.7.2d) */
@@ -166,7 +166,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     });
     return r;
   }
-  function calcular(pmDoc) {
+  function calcular(pmDoc, ocultos = null) {
     const s = sectPos(pmDoc), sb = s ? s.node.attrs.bruto : '';
     if (sb !== (sectAtual || '')) medirFolha(sb);
     const corpo = dePm(pmDoc, corpoBase);
@@ -177,7 +177,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const NO = NV.preparar(doc, E, corpo, largura, geoS); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
+    const NO = NV.preparar(doc, E, corpo, largura, geoS); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe, ocultos }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -292,9 +292,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
     props: { decorations: (st) => { const l = chaveMulti.getState(st); return l.length ? DecorationSet.create(st.doc, l.map((p) => Decoration.node(p, p + 1, { class: 'dc-multi' }))) : null; } },
   });
-  const adiador = criarAdiador(() => { if (view && !view.isDestroyed) view.dispatch(view.state.tr.setMeta(chave, true).setMeta('addToHistory', false)); }); const folhasPlugin = new Plugin({ /* v0.6.172 (0.8.2a): documento grande não refaz as folhas a cada tecla (adiarFolhas.js) */
+  const RC = criarRecolher({ parte }, chave), adiador = criarAdiador(() => { if (view && !view.isDestroyed) view.dispatch(view.state.tr.setMeta(chave, true).setMeta('addToHistory', false)); }); const folhasPlugin = new Plugin({ /* v0.6.172 (0.8.2a): documento grande não refaz as folhas a cada tecla (adiarFolhas.js) */
     key: chave,
-    state: { init: (_, st) => adiador.medir(() => calcular(st.doc)), apply: (tr, velho, _, novo) => (tr.getMeta(chave) || (tr.docChanged && !adiador.adiar(tr)) ? adiador.medir(() => calcular(novo.doc)) : velho.map(tr.mapping, tr.doc)) }, /* v0.6.126: o cabeçalho mudou (a meta refaz a folha) */
+    state: { init: (_, st) => adiador.medir(() => calcular(st.doc, RC.ocultos(st))), apply: (tr, velho, _, novo) => (tr.getMeta(chave) || (tr.docChanged && !adiador.adiar(tr)) ? adiador.medir(() => calcular(novo.doc, RC.ocultos(novo))) : velho.map(tr.mapping, tr.doc)) }, /* v0.6.126: o cabeçalho mudou (a meta refaz a folha) */
     props: { decorations: (st) => chave.getState(st) },
   });
 
@@ -352,7 +352,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [passaMarcas, selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), (ctx.refazFora = (ctx.refazFora || 0) + 1), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Shift-Mod-z': (s, d) => redo(s, d) || (ctx.refazFora > 0 && (ctx.refazFora--, aoAtalho('editar.refazer'), true)), Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...guardas(ctx), codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
+    plugins: [passaMarcas, selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), (ctx.refazFora = (ctx.refazFora || 0) + 1), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Shift-Mod-z': (s, d) => redo(s, d) || (ctx.refazFora > 0 && (ctx.refazFora--, aoAtalho('editar.refazer'), true)), Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), RC.plugin, folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...guardas(ctx), codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -728,7 +728,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /** v0.6.110: troca partes sem mexer no texto (Propriedades) e grava já, com o nome do passo no desfazer */
     gravarPartes(f, rotulo) { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); ctx.fora = true; return true; },
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
-    comando: (id) => cmds.comando(id),
+    comando: (id) => (RC.comandos[id] ? RC.comandos[id](view) : cmds.comando(id)), titulosEscondidos: () => (RC.ocultos(view.state) || { size: 0 }).size, /* v0.6.236 */
     objetos: ctx.objetos, revisao: ctx.revisao, alteracoes: ctx.alteracoes, podeComentar: () => ctx.podeComentar(), /* v0.6.135: o Painel de Seleção; v0.6.144: os comentários (o painel dos balões) */
     graficos: ctx.graficoDoc, antes: () => corpoBase.antes, parte: (n) => parte(n), /* v0.6.136; v0.6.156: a Cor da Página e o painel de Estilos */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
