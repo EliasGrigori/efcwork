@@ -164,7 +164,7 @@ F162;Quadro;inserir;Link;funciona;;manter;catálogo de comandos
 F163;Planilha;inserir;Tirar o link;funciona;;manter;catálogo de comandos
 F164;Planilha;inserir;Forma;funciona;;manter;catálogo de comandos
 F165;Planilha;inserir;Botão que leva a outra aba;funciona;;manter;catálogo de comandos
-F166;Planilha;inserir;Foto na célula;ainda não feito;previsto: v0.8.0;;catálogo de comandos
+F166;Planilha;inserir;Foto na célula;funciona;L-145;v0.6.232;testar-arquivos-fotos
 F167;Planilha;inserir;Coluna de status;funciona;;manter;catálogo de comandos
 F168;Documento;inserir;Campo do formulário;funciona;"v0.6.140: Controles de Conteúdo do Word na aba Desenvolvedor (L-52); revisado na v0.6.177";;catálogo de comandos
 F169;Documento;inserir;Checklist;funciona;"v0.6.140: Controle de Conteúdo Caixa de Seleção (☐/☒); revisado na v0.6.177";;catálogo de comandos
@@ -300,7 +300,7 @@ F298;Planilha;excel;Abrir .xlsx/.xlsm com relatório de compatibilidade;funciona
 F299;Planilha;excel;"Salvar como Excel (tabelas, gráficos nativos, formas, imagens, validação, condicional, comentários)";funciona;"rede de fidelidade v0.6.10: 15 amostras e a planilha anonimizada sem diferença nova; achou D-20, D-22, D-23, D-24 (linhas F312 a F315); falta confirmar no Excel de verdade (pendência do Elias)";manter;varredura da Fase 0
 F300;Planilha;excel;"Macros, tabela dinâmica, segmentação, linha do tempo, botões e caixas de controle e suplementos guardados e devolvidos ao salvar";funciona;"D-29 corrigido na v0.6.13: voltam do original guardado no aparelho (arquivo aberto na v0.6.13 ou depois); com macro sai .xlsm; tabela dinâmica se atualiza ao abrir; sem edição no app. D-50 corrigido na v0.6.14: com botão de formulário, o Excel pedia reparo e apagava a aba";manter;varredura da Fase 0
 F301;Planilha;excel;Conferência automática do arquivo salvo por leitor independente;falta;hoje só o próprio leitor do EFCdocs confere;B0;varredura da Fase 0
-F302;Planilha;excel;"Abrir .xls, .ods e .csv";falta;pedido de 05/11 (EFCdocs reduzido): planilhas comuns com máxima compatibilidade;B6;varredura da Fase 0
+F302;Planilha;excel;"Abrir .xls, .ods e .csv";funciona;pedido de 05/11 (EFCdocs reduzido): planilhas comuns com máxima compatibilidade;B6;varredura da Fase 0
 F303;Planilha;desempenho;Digitar numa planilha grande;funciona;"D-16 corrigido na v0.6.12: digitar um número e Enter de 1,1 s para menos de 0,1 s com 360 mil células (docs/RAPIDEZ.md)";manter;varredura da Fase 0
 F304;Planilha;desempenho;Inserir linha e formatar muitas células;parcial;"v0.6.175: inserir linha numa planilha de 24 mil linhas caiu de 4,2 para 2,9 s (não recalcula tudo); negrito numa coluna inteira uns 0,3 s; L-115";B2;varredura da Fase 0
 F305;Planilha;desempenho;Tamanho do app;parcial;"1,49 MB de código (512 KB compactado) num arquivo só; Planilha.jsx com 3.707 linhas";B2;varredura da Fase 0
@@ -732,3 +732,13 @@ F730;Planilha;Tabela dinâmica: estilos;"5 cores, claro ou forte, sem cor, linha
 F731;App;Não perder o que se digita ao sair;"Célula, documento, post-it e seta ficam guardados ao sair pela lista, Voltar, fechar a aba ou recarregar";funciona;"D-98; L-142";v0.6.229;testar-dentro-cwork 15/15
 F732;App;Voltar fecha a janela;"O Voltar do celular fecha a janela ou o menu lateral antes de sair";funciona;"L-142; falta o Android de verdade";v0.6.229;testar-dentro-cwork 15/15; voltar.test.mjs 3/3
 F733;Documento;Clicar no branco da folha;"Põe o cursor no ponto mais perto; documento em branco abre com o cursor no PC";funciona;"";v0.6.229;testar-dentro-cwork 15/15
+F734;Documento;Correções da pasta 6 do Grok;"25 pontos do Documento, Revisão, Referências, Equação, Mala Direta e Desenhar";funciona;"D-99 a D-103; L-143";v0.6.230;testar-grok-v06230-doc e doc2
+F735;Planilha;Minigráficos;"Linha, Coluna e Ganhos/Perdas na célula; vão e voltam no Excel";funciona;"L-144";v0.6.231;testar-excel3
+F736;Planilha;Preenchimento Relâmpago;"Ctrl+E a partir de um exemplo";funciona;"L-144";v0.6.231;testar-excel3
+F737;Planilha;Consolidar;"Junta listas pelos nomes, com ou sem vínculo";funciona;"L-144";v0.6.231;testar-excel3
+F738;Planilha;Janela de Inspeção;"Células de qualquer aba à vista";funciona;"";v0.6.231;testar-excel3
+F739;Planilha;Abrir .xls e .ods;"Com fórmulas, formatos e anotações; sai como .xlsx";funciona;"L-145";v0.6.232;testar-arquivos-fotos; outrosFormatos.test.mjs
+F740;Planilha;Salvar como CSV;"Separador, acentos e prévia";funciona;"";v0.6.232;testar-arquivos-fotos
+F741;Planilha;Tabela dinâmica: campo calculado;"Conta com os nomes dos campos; vai e volta no Excel";funciona;"L-146";v0.6.233;testar-dinamica-2; dinamica2.test.mjs
+F742;Planilha;Tabela dinâmica: mais de uma na aba;"E mudar de lugar";funciona;"L-146";v0.6.233;testar-dinamica-2; dinamica2.test.mjs
+F743;Planilha;Tabela dinâmica: linha do tempo;"Filtra por ano, trimestre, mês ou dia";funciona;"L-146";v0.6.233;testar-dinamica-2; testar-dinamica-2-cel

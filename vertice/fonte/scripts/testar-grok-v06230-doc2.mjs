@@ -20,7 +20,8 @@ ouvir(p);
 let ok = 0, falhas = 0;
 const pasta = mkdtempSync(join(tmpdir(), 'grok-v06230-'));
 const SO = (process.env.SO || '').split(',').filter(Boolean);
-const caso = async (nome, f) => { if (SO.length && !SO.some((x) => nome.startsWith(x))) return; try { const i = await f(); ok++; console.log(`  ok    ${nome}${i ? ' — ' + i : ''}`); } catch (e) { falhas++; await p.screenshot({ path: join(pasta, 'falha-' + falhas + '.png') }).catch(() => {}); console.log(`  FALHA ${nome}\n        ${String(e.message || e).slice(0, 700)}`); } };
+const foto = async (nome) => { if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/${nome.split(' ')[0]}-${ok + falhas}.png` }).catch(() => {}); }; /* FOTOS=<pasta> guarda a tela no fim de cada caso */
+const caso = async (nome, f) => { if (SO.length && !SO.some((x) => nome.startsWith(x))) return; try { const i = await f(); ok++; await foto(nome); console.log(`  ok    ${nome}${i ? ' — ' + i : ''}`); } catch (e) { falhas++; await foto(nome); await p.screenshot({ path: join(pasta, 'falha-' + falhas + '.png') }).catch(() => {}); console.log(`  FALHA ${nome}\n        ${String(e.message || e).slice(0, 700)}`); } };
 const certo = (c, m) => { if (!c) throw new Error(m); };
 const espera = (ms) => p.waitForTimeout(ms);
 const aba = (nome) => p.click(`.tab:has-text("${nome}")`);
@@ -78,12 +79,13 @@ await caso('148.15 documento com seções (uma deitada): o texto de cada nota ap
   const r = await p.evaluate(() => { const fs = [...document.querySelectorAll('.dc-folha')].map((f) => f.getBoundingClientRect()), ps = [...document.querySelectorAll('.dc-area .dc-texto > p, .dc-area .dc-texto > div:not(.dc-notas-ancora):not(.dc-vao)')].filter((e) => /Linha/.test(e.textContent)).map((e) => e.getBoundingClientRect());
     return { fs: fs.length, notas: [...document.querySelectorAll('.dc-nt')].map((n) => { const b = n.getBoundingClientRect(), k = fs.findIndex((f) => b.top >= f.top && b.bottom <= f.bottom && b.left >= f.left && b.right <= f.right); return { t: n.textContent, k, pe: k >= 0 ? Math.round((fs[k].bottom - b.bottom) / (fs[k].height / (k ? 210 : 297))) : -1, cobre: ps.some((q) => q.left < b.right && q.top < b.bottom - 1 && q.bottom > b.top + 1) }; }) }; });
   await p.screenshot({ path: join(pasta, 'secoes.png') });
+  if (process.env.FOTOS) { await p.evaluate(() => { const f = document.querySelectorAll('.dc-folha')[0], a = document.querySelector('.dc-area'); let e = f; while (e && e.scrollHeight <= e.clientHeight + 4) e = e.parentElement; void a; if (e) e.scrollTop += f.getBoundingClientRect().bottom - innerHeight + 90; }); await espera(400); await p.screenshot({ path: `${process.env.FOTOS}/notas.png` }); }
   certo(r.notas.length === 2 && r.notas[0].k === 0 && r.notas[1].k === 1 && r.notas.every((n) => !n.cobre && n.pe >= 20 && n.pe <= 30), JSON.stringify(r) + pasta); return JSON.stringify(r.notas.map((n) => [n.k, n.pe]));
 });
 await caso('159.5 Navegação e Revisões abertos juntos: um embaixo do outro, os dois com o botão de fechar à vista', async () => {
   await novo(); await p.keyboard.type('Texto'); await aba('Exibir'); await p.click('.ribbon [data-cmd="exibir.navegacao"]'); await espera(500); await aba('Revisão'); await p.click('.ribbon [data-cmd="revisao.painel"]'); await espera(600);
   const r = await p.evaluate(() => { const a = document.querySelector('.dc-painel-nav'), b = document.querySelector('.dc-painel-rev:not(.dc-painel-nav):not(.dc-painel-dir)'); const q = (e) => { const x = e.querySelector('header button').getBoundingClientRect(); const z = document.elementFromPoint(x.x + x.width / 2, x.y + x.height / 2); return !!z && z.closest('aside') === e; }; return a && b ? [q(a), q(b), Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)] : [!!a, !!b]; });
-  await p.screenshot({ path: join(pasta, 'paineis.png') }); await p.click('.dc-painel-nav header button:last-child').catch(() => {}); certo(r[0] && r[1] && r[2] >= 0, JSON.stringify(r));
+  await p.screenshot({ path: join(pasta, 'paineis.png') }); if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/paineis.png` }); await p.click('.dc-painel-nav header button:last-child').catch(() => {}); certo(r[0] && r[1] && r[2] >= 0, JSON.stringify(r));
 });
 for (const modo of ['web', 'rascunho']) await caso(`160.16 clique 6 px acima do primeiro texto (${modo}): o cursor vai para o começo dele`, async () => {
   await novo(); await p.keyboard.type('Primeira linha inventada'); await p.keyboard.press('Enter'); await p.keyboard.type('Outra'); await aba('Exibir'); await p.click(`.ribbon [data-cmd="exibir.${modo}"]`); await espera(600); await p.$eval('.dc-area', (e) => { e.scrollTop = 0; }); await espera(200);
