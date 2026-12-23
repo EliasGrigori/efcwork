@@ -9,7 +9,7 @@
    - O X pergunta antes de fechar. Esc e o voltar do celular, com um app na frente, voltam para o EFCwork (uma camada por vez).
    - Mesmo endereço (eliasgrigori.github.io): cada app roda num quadro (iframe) e continua vivo ao alternar; a caixa de troca
      (efd-ponte) funciona igual dentro do quadro. A faixa e os quadros ficam fora do #app (a tela redesenha e as janelas ficam). */
-Object.assign(S, { jnAbertas: [], jnAtiva: 'efcwork', jnNome: {}, jnUlt: {}, jnSeq: 1, jnOcupada: {} }); /* jnOcupada: a aba recebeu um documento do Cwork (não recebe outro por cima) */
+Object.assign(S, { jnAbertas: [], jnAtiva: 'efcwork', jnNome: {}, jnUlt: {}, jnSeq: 1, jnOcupada: {}, jnJan: {} }); /* jnJan (v0.6.103): a aba do Vértice está com uma janela aberta; jnOcupada: a aba recebeu um documento do Cwork (não recebe outro por cima) */
 /* a janela só funciona no mesmo endereço do EFCwork (é o que deixa a caixa de troca passar); fora dele (arquivo aberto do disco) usa o site */
 const JN_RAIZ = /^https?:$/.test(location.protocol) ? location.origin : 'https://eliasgrigori.github.io';
 /* multi: o app abre em várias abas; url pode virar um "get" (o vertice.js escolhe o endereço conforme quem entrou) */
@@ -52,6 +52,7 @@ function jnDesenha() {
   abas.innerHTML = jnFaixaHTML(); jnAperta(abas); abas.scrollLeft = sx; /* o traço (.jn-ind) fica: é ele que desliza de uma aba para a outra */
   el.querySelector('.jn-mais').hidden = !(JN_APPS.docs.podeNova() && S.jnAtiva !== 'efcwork' && jnBase(S.jnAtiva) === 'docs');
   const fora = S.jnAtiva !== 'efcwork';
+  el.classList.toggle('escura', fora && !!S.jnJan[S.jnAtiva]); /* v0.6.103 · ITEM 1039 */
   el.classList.toggle('fixa', fora); if (fora) el.classList.add('aberta'); else if (!el.matches(':hover') && !el.contains(document.activeElement)) el.classList.remove('aberta');
   document.body.classList.add('jn-tem'); document.body.classList.toggle('jn-fora-on', fora);
   fr.querySelectorAll('iframe').forEach(f => { const on = f.getAttribute('data-j') === S.jnAtiva; f.classList.toggle('on', on); f.setAttribute('aria-hidden', on ? 'false' : 'true'); if (on) f.removeAttribute('tabindex'); else f.setAttribute('tabindex', '-1'); });
@@ -86,6 +87,9 @@ function jnMostra(sim) {
   if (sim && jnEhToque()) S._jnT = setTimeout(() => jnMostra(false), 4000);
 }
 function jnLiga(el) {
+  /* v0.6.103 · ITEM 1039: faixa escura = o Vértice está com uma janela aberta; tocar nela fecha essa janela, sem trocar de aba (como tocar no escuro em volta da janela) */
+  const noEscuro = e => { if (!el.classList.contains('escura')) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click') jnFechaJan(); };
+  ['pointerdown', 'mousedown', 'click', 'auxclick'].forEach(t => el.addEventListener(t, noEscuro, true));
   /* só as abas reagem; o resto do alto deixa o clique passar para o Cwork (pointer-events no CSS) */
   const naAba = x => !!(x && x.closest && x.closest('.jn-abas, .jn-mais, .jn-zona'));
   el.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && naAba(e.target)) jnQuer(true); });
@@ -139,11 +143,26 @@ function jnIr(id) {
   if (id !== 'efcwork') S.jnUlt[jnBase(id)] = id;
   const antes = S.jnAtiva; if (antes === id) { jnDesenha(); return; }
   S.jnAtiva = id; jnDesenha();
-  if (id !== 'efcwork' && antes === 'efcwork') { S._jnHist = history.length; csCamadaAbre('janela', () => { S.jnAtiva = 'efcwork'; jnDesenha(); }); }
+  if (id !== 'efcwork' && antes === 'efcwork') { S._jnHist = history.length; csCamadaAbre('janela', () => { if (S.jnJan[S.jnAtiva]) { jnFechaJan(); return false; } /* v0.6.103: o voltar do celular fecha a janela do Vértice antes de sair dele */ S.jnAtiva = 'efcwork'; jnDesenha(); }); }
   else if (id === 'efcwork') jnSaiCamada();
   if (id !== 'efcwork') { const f = jnFr(id); setTimeout(() => { try { f.focus(); } catch (e) {} }, 0); }
   else setTimeout(() => jnMostra(false), jnEhToque() ? 900 : 0);
 }
+/* pede ao Vértice da frente para fechar a janela de cima. Se lá não há janela nenhuma (aviso que se perdeu), a faixa volta ao normal, para ninguém ficar preso */
+function jnFechaJan() {
+  const f = jnFr(S.jnAtiva); let ha = false;
+  try { ha = !!f.contentDocument.querySelector('[role="dialog"]'); } catch (e) {}
+  if (!ha) { delete S.jnJan[S.jnAtiva]; jnDesenha(); return; }
+  f.contentWindow.postMessage({ de: 'efcwork', tipo: 'fecharJanela' }, location.origin); f.focus();
+}
+/* v0.6.103 · ITEM 1040: Esc com o foco no EFCwork (na faixa) e um app na frente. O voltar do navegador andaria dentro do app (fechava o arquivo do Vértice);
+   agora fecha a janela aberta no Vértice ou, sem janela, volta para o EFCwork. O voltar do celular continua andando um passo por vez dentro do app. */
+const jnVoltaOrig = csVolta;
+csVolta = function () {
+  const c = S.camadas[S.camadas.length - 1];
+  if (csConfirmaAberto() || !c || c.nome !== 'janela' || S.jnAtiva === 'efcwork') return jnVoltaOrig.apply(this, arguments);
+  if (S.jnJan[S.jnAtiva]) jnFechaJan(); else jnIr('efcwork');
+};
 /* voltou para o EFCwork pela aba: tira a camada. Se o app de dentro andou (criou passos no voltar), só tira da pilha */
 function jnSaiCamada() {
   if (!csTemCamada('janela')) return;
@@ -160,7 +179,7 @@ function jnDepoisDoMenu(f) {
 /* tira uma aba sem perguntar (usado depois da confirmação e na troca de conta) */
 function jnTira(id) {
   const f = jnFr(id); if (f) f.remove();
-  const i = S.jnAbertas.indexOf(id); S.jnAbertas = S.jnAbertas.filter(x => x !== id); delete S.jnNome[id]; delete S.jnOcupada[id];
+  const i = S.jnAbertas.indexOf(id); S.jnAbertas = S.jnAbertas.filter(x => x !== id); delete S.jnNome[id]; delete S.jnJan[id]; delete S.jnOcupada[id];
   if (S.jnAtiva === id) {
     const viz = S.jnAbertas[Math.max(0, i - 1)]; /* vai para a aba ao lado, como no navegador */
     S.jnAtiva = viz || 'efcwork'; if (viz) S.jnUlt[jnBase(viz)] = viz;
@@ -171,7 +190,7 @@ function jnTira(id) {
 function jnFechar(id) {
   const a = jnApp(id); if (!a || !jnFr(id)) return;
   const nome = jnRotulo(id);
-  csConfirma({ titulo: 'Fechar ' + (nome === a.nome ? 'o ' + a.nome : '"' + nome + '"') + '?', texto: 'O que já foi salvo continua no ' + a.nome + '. O que estiver aberto sem salvar nesta aba pode se perder.', sim: 'Fechar', nao: 'Deixar aberta' }, () => jnTira(id));
+  csConfirma({ titulo: 'Fechar ' + (nome === a.nome ? 'o ' + a.nome : '"' + nome + '"') + '?', texto: jnBase(id) === 'docs' ? 'O que você escreveu fica guardado. Para continuar, é só abrir de novo pela lista do Vértice Docs.' /* v0.6.103 · ITEM 1041: o Vértice guarda até o que está sendo digitado (v0.6.229) */ : 'O que já foi salvo continua no ' + a.nome + '. O que estiver aberto sem salvar nesta aba pode se perder.', sim: 'Fechar', nao: 'Deixar aberta' }, () => jnTira(id));
 }
 
 document.addEventListener('click', e => {
@@ -192,4 +211,4 @@ window.addEventListener('hashchange', e => { if (S.jnAtiva !== 'efcwork' && !/#\
    (revisor, v0.6.35: havia um segundo ouvinte aqui, e um Esc podia voltar duas camadas) */
 /* saiu da conta: as janelas fecham junto */
 const jnSairOrig = typeof csSair === 'function' ? csSair : null;
-if (jnSairOrig) csSair = async function () { S.jnAbertas.forEach(id => { const f = jnFr(id); if (f) f.remove(); }); S.jnAbertas = []; S.jnNome = {}; S.jnOcupada = {}; S.jnAtiva = 'efcwork'; jnDesenha(); return jnSairOrig.apply(this, arguments); };
+if (jnSairOrig) csSair = async function () { S.jnAbertas.forEach(id => { const f = jnFr(id); if (f) f.remove(); }); S.jnAbertas = []; S.jnNome = {}; S.jnOcupada = {}; S.jnJan = {}; S.jnAtiva = 'efcwork'; jnDesenha(); return jnSairOrig.apply(this, arguments); };

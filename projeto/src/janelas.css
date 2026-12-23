@@ -8,6 +8,9 @@
   transform:translateY(-26px);transition:transform var(--duration-fast) var(--ease-smooth-out)}
 .jn.aberta{transform:none;transition:transform var(--duration-medium) var(--ease-smooth-out)}
 .jn.fixa{transition:none}
+/* v0.6.103 · ITEM 1039: janela aberta no Vértice: a faixa escurece junto, com a mesma cor do escuro de lá */
+.jn::after{content:"";position:absolute;inset:0;background:rgba(12,26,36,.3);opacity:0;pointer-events:none;transition:opacity var(--duration-quick) var(--ease-out)}
+.jn.escura::after{opacity:1;pointer-events:auto}
 /* só as abas e o "+" reagem; com o Cwork na frente, o resto do alto deixa o clique passar */
 .jn-abas,.jn-mais{pointer-events:auto}
 .jn-abas{display:flex;align-items:stretch;min-width:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative}
@@ -66,4 +69,4 @@ body.jn-fora-on{overflow:hidden}
   .jn-zona{height:12px}
   /* no celular, o X só na aba aberta: sobra lugar para o nome (para fechar outra, toque nela antes) */
   .jn-aw:not(.on) .jn-x{display:none}.jn-aw:not(.on):not(.jn-cw) .jn-ab{padding-right:12px}}
-@media(prefers-reduced-motion:reduce){.jn,.jn.aberta,.jn-ab,.jn.aberta .jn-ab,.jn-x,.jn.aberta .jn-x,.jn-ind,.jn-fr,.jn-fr.on,.jn-mais{transition:none}}
+@media(prefers-reduced-motion:reduce){.jn,.jn::after,.jn.aberta,.jn-ab,.jn.aberta .jn-ab,.jn-x,.jn.aberta .jn-x,.jn-ind,.jn-fr,.jn-fr.on,.jn-mais{transition:none}}

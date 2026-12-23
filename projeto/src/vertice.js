@@ -171,7 +171,12 @@ addEventListener('message', e => {
   const d = e.data;
   if (e.origin !== location.origin || !d || d.de !== 'vertice') return;
   const id = vtAbas().find(x => { const f = jnFr(x); return f && e.source === f.contentWindow; }); if (!id) return; /* só de um quadro do Vértice */
-  if (d.tipo === 'pronto') S.vtVer = String(d.versao || '').slice(0, 24);
+  if (d.tipo === 'pronto') { S.vtVer = String(d.versao || '').slice(0, 24); if (S.jnJan[id]) { delete S.jnJan[id]; jnDesenha(); } } /* recarregou: nenhuma janela aberta */
+  else if (d.tipo === 'janela') { /* v0.6.103 · ITEM 1039: janela aberta (ou fechada) no Vértice */
+    if (!!S.jnJan[id] === (d.aberta === true)) return;
+    if (d.aberta === true) S.jnJan[id] = true; else delete S.jnJan[id];
+    jnDesenha();
+  }
   else if (d.tipo === 'arquivo') {
     const nome = d.nome ? String(d.nome).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120) : '';
     if ((S.jnNome[id] || '') === nome) return;

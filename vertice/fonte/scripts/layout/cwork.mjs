@@ -12,7 +12,7 @@ export async function servirCwork(vertice) {
   const VD = resolve(vertice || join(RAIZ, 'vertice/fonte/dist'));
   const srv = createServer((q, r) => {
     const u = decodeURIComponent(q.url.split('?')[0]);
-    let f = u.startsWith('/efcwork/vertice/') ? join(VD, u.slice(17)) : u.startsWith('/efcwork/') ? join(RAIZ, u.slice(9)) : '';
+    let f = u.startsWith('/efcwork/vertice/') ? join(VD, u.slice(17)) : u.startsWith('/efcwork/') ? join(process.env.CWORK_DIR || RAIZ, u.slice(9)) : '' /* CWORK_DIR: testar com um Cwork ainda não publicado (projeto/dist) */;
     if (f && (f.endsWith(sep) || (existsSync(f) && statSync(f).isDirectory()))) f = join(f, 'index.html');
     if (!f || !existsSync(f)) { r.writeHead(404); return r.end('nada'); }
     r.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); createReadStream(f).pipe(r);
