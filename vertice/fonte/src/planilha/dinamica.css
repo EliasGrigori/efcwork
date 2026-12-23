@@ -100,5 +100,5 @@
 .din-conta-sinais { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
 .din-conta-sinais .btn { justify-content: center; font-weight: 700; }
 .din-jlugar { width: min(400px, 96vw); }
-.din-erro { color: var(--crit); }
+.dd-dica.din-erro { color: var(--crit); }
 @media (pointer: coarse) { .din-jconta .btn { min-height: 44px; } }

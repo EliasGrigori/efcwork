@@ -1,10 +1,10 @@
 /* Vértice Docs v0.6.233 — Tabela dinâmica: o menu de três pontos do painel (campo calculado, linha do tempo, mais uma na mesma aba e
    mudar de lugar) e as janelas dele. As contas estão em campoCalculado.js, dinamicasVarias.js e dinamica.js. */
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as T from './dinamica.js';
 import { erroDoNome, prepararContas, trocarNome } from './campoCalculado.js';
-import { abaDaRef, cobreOutra, lugarParaMaisUma, usarRef } from './dinamicasVarias.js';
+import { abaDaRef, cobreOutra, lugarParaMaisUma, refDaCelula, usarRef } from './dinamicasVarias.js';
 import { abrirInserirTempo } from './linhaTempoUi.jsx';
 import { chave, lerEndereco } from './ref.js';
 import { formatar } from './formato.js';
@@ -17,7 +17,7 @@ export function itensDoMais(x) {
     { nome: 'Linha do tempo', ic: 'data', fazer: () => abrirInserirTempo({ c: x.c, abaId: abaDaRef(x.abaId), ref: x.abaId, motor: x.motor, mudar: x.mudar, cx: x.cx, depois: x.fecharPainel }) },
     '-',
     { nome: 'Mais uma nesta aba', ic: 'tabela', fazer: () => maisUma(x) },
-    { nome: 'Mudar de lugar', ic: 'chevron', desligado: x.din.area ? '' : 'Escolha os campos antes', fazer: () => mudarDeLugar(x) },
+    { nome: 'Mudar de lugar', desligado: x.din.area ? '' : 'Escolha os campos antes', fazer: () => mudarDeLugar(x) },
   ];
 }
 
@@ -34,15 +34,16 @@ export function editarConta({ c, din, r, motor, cx, aplicar }, n) {
     const usa = [...prepararContas(outras, [...daLista, n]).values()].find((x) => x.usa.includes(n)); if (usa) { cx.avisar(`O campo ${usa.n} usa esta conta. Mude ele antes de excluir.`, { ic: 'aviso' }); return false; }
     aplicar({ ...din, calc: outras, val: din.val.filter((x) => x.n !== n) }, `Excluir o campo ${n}`); return true;
   } : null;
-  cx.perguntar({ Componente: JanelaConta, props: { nome: n || '', conta: atual ? atual.f : '', campos: [...daLista, ...outras.map((x) => x.n)], daLista, outras, previa, aoAplicar, aoExcluir } });
+  cx.perguntar({ Componente: JanelaConta, props: { nome: n || '', conta: atual ? atual.f : '', campos: [...daLista, ...outras.map((x) => x.n)], botoes: [...r.fonte.campos.filter((x) => x.num).map((x) => x.n), ...outras.map((x) => x.n)], daLista, outras, previa, aoAplicar, aoExcluir } });
 }
-export function JanelaConta({ nome: n0, conta, campos, daLista, outras, previa, aoAplicar, aoExcluir, aoFechar }) {
+export function JanelaConta({ nome: n0, conta, campos, botoes, daLista, outras, previa, aoAplicar, aoExcluir, aoFechar }) {
   const [nome, setNome] = useState(n0), [f, setF] = useState(conta || ''), [tocou, setTocou] = useState(!!n0), caixa = useRef(null);
   const limpa = f.trim().replace(/^=\s*/, ''), nm = nome.trim();
   const erroF = useMemo(() => (limpa ? prepararContas([...outras, { n: nm || '\u0002', f: limpa }], daLista).get(nm || '\u0002').erro || '' : ''), [limpa, nm]); // eslint-disable-line react-hooks/exhaustive-deps
   const erroN = nm ? erroDoNome(nm, campos) : '', ok = nm && limpa && !erroF && !erroN;
   const total = useMemo(() => { if (!limpa || erroF) return ''; try { return previa(nm || 'Conta', limpa) || ''; } catch { return ''; } }, [limpa, erroF]); // eslint-disable-line react-hooks/exhaustive-deps
-  const por = (t) => { const el = caixa.current, a = el ? el.selectionStart : f.length, b = el ? el.selectionEnd : f.length, antes = f.slice(0, a), s = (antes && !/[\s(;=]$/.test(antes) ? ' ' : '') + t; setF(antes + s + f.slice(b)); setTocou(true); setTimeout(() => { if (el) { el.focus(); el.setSelectionRange(a + s.length, a + s.length); } }, 0); };
+  const por = (t) => { const el = caixa.current, a = el ? el.selectionStart : f.length, b = el ? el.selectionEnd : f.length, antes = f.slice(0, a), s = (antes && !/[\s(;=]$/.test(antes) ? ' ' : '') + t; setF(antes + s + f.slice(b)); setTocou(true); cursor.current = a + s.length; if (el) el.focus(); };
+  const cursor = useRef(null); useLayoutEffect(() => { if (cursor.current == null || !caixa.current) return; const q = cursor.current; cursor.current = null; caixa.current.setSelectionRange(q, q); });
   const nomeNaConta = (x) => (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(x) ? x : `'${x.replace(/'/g, "''")}'`);
   const aplicar = () => { if (!ok) return; aoAplicar(nm, limpa); aoFechar(); };
   return (
@@ -57,7 +58,7 @@ export function JanelaConta({ nome: n0, conta, campos, daLista, outras, previa, 
           <p className={'dd-dica' + ((tocou && erroF) || erroN ? ' din-erro' : '')} data-din-conta-aviso role={(tocou && erroF) || erroN ? 'alert' : undefined}>{erroN || (tocou && erroF) || (total ? `No total da lista: ${total}` : 'A conta usa a soma de cada campo, em cada linha do resumo.')}</p>
         </section>
         <section className="rg-cartao"><span className="rg-cab">Campos</span>
-          <div className="din-conta-campos">{campos.map((x) => <button key={x} type="button" className="btn sm" data-din-conta-campo={x} onClick={() => por(nomeNaConta(x))}>{x}</button>)}</div>
+          <div className="din-conta-campos">{(botoes.length ? botoes : campos).map((x) => <button key={x} type="button" className="btn sm" data-din-conta-campo={x} onClick={() => por(nomeNaConta(x))}>{x}</button>)}</div>
           <div className="din-conta-sinais">{['+', '-', '*', '/', '(', ')'].map((x) => <button key={x} type="button" className="btn sm" aria-label={{ '+': 'Mais', '-': 'Menos', '*': 'Vezes', '/': 'Dividido por', '(': 'Abre parêntese', ')': 'Fecha parêntese' }[x]} onClick={() => por(x)}>{x}</button>)}</div>
         </section>
       </div>
@@ -67,15 +68,15 @@ export function JanelaConta({ nome: n0, conta, campos, daLista, outras, previa, 
 
 /* ---------------- mais uma na mesma aba, mudar de lugar ---------------- */
 function lerCelula(c, id, t) { const e = lerEndereco(String(t || '').trim().replace(/^=/, '')); return e && e.l1 === e.l2 && e.c1 === e.c2 && (!e.aba || e.aba.toLowerCase() === c.abas[id].nome.toLowerCase()) ? { l: e.l1, c: e.c1 } : null; }
-export function maisUma({ c, abaId, din, motor, mudar, cx }, lugar = null, ref0 = null) {
-  const id = abaDaRef(abaId), aba = c.abas[id], onde = lugar || lugarParaMaisUma(aba);
-  const conferir = (fonte, cel) => { const o = T.origemDoTexto(c, motor, fonte, (din && din.src.aba) || id); if (o.erro) return { erro: o.erro, no: 'origem' }; const p = lerCelula(c, id, cel); if (!p) return { erro: 'Digite uma célula, como H1.', no: 'cel' }; const a = { l1: p.l, c1: p.c, l2: p.l, c2: p.c }; if (cobreOutra(c, '', a)) return { erro: 'Esta célula já é de outra tabela dinâmica.', no: 'cel' }; const x = aba.cel[chave(p.l, p.c)]; if (x && (x.f != null || (x.v !== undefined && x.v !== ''))) return { erro: 'Esta célula tem conteúdo. Escolha uma vazia.', no: 'cel' }; return { o, p }; };
-  cx.perguntar({ Componente: JanelaLugar, props: { titulo: 'Mais uma tabela dinâmica', origem: din ? T.textoDaOrigem(c, din.src) : ref0 || '', celula: endereco(onde), nomeAba: aba.nome, conferir, aoAplicar: ({ o, p }) => { const n = T.criarOutraDinamica(c, id, o.src, o.fonte.campos, p); usarRef(id, n.ref); mudar(n.mud, 'Criar tabela dinâmica'); } } });
+export function maisUma({ c, abaId, din, motor, mudar, cx, ativa, selecionar }) {
+  const id = abaDaRef(abaId), aba = c.abas[id], x0 = ativa && aba.cel[chave(ativa.l, ativa.c)], vazia = ativa && !refDaCelula(aba, id, ativa.l, ativa.c) && !(x0 && (x0.f != null || (x0.v !== undefined && x0.v !== ''))), onde = vazia ? ativa : lugarParaMaisUma(aba); /* a célula escolhida, se está vazia e fora dos resumos */
+  const conferir = (fonte, cel) => { const o = T.origemDoTexto(c, motor, fonte, din.src.aba || id); if (o.erro) return { erro: o.erro, no: 'origem' }; const p = lerCelula(c, id, cel); if (!p) return { erro: 'Digite uma célula, como H1.', no: 'cel' }; const a = { l1: p.l, c1: p.c, l2: p.l, c2: p.c }; if (cobreOutra(c, id + '~', a)) return { erro: 'Esta célula já é de outra tabela dinâmica.', no: 'cel' }; const x = aba.cel[chave(p.l, p.c)]; if (x && (x.f != null || (x.v !== undefined && x.v !== ''))) return { erro: 'Esta célula tem conteúdo. Escolha uma vazia.', no: 'cel' }; return { o, p }; };
+  cx.perguntar({ Componente: JanelaLugar, props: { titulo: 'Mais uma tabela dinâmica', origem: T.textoDaOrigem(c, din.src), celula: endereco(onde), nomeAba: aba.nome, conferir, aoAplicar: ({ o, p }) => { const n = T.criarOutraDinamica(c, id, o.src, o.fonte.campos, p); if (mudar(n.mud, 'Criar tabela dinâmica') === false) return; usarRef(id, n.ref); selecionar(p.l, p.c); } } });
 }
-export function mudarDeLugar({ c, abaId, din, cx, aplicar }) {
+export function mudarDeLugar({ c, abaId, din, cx, aplicar, selecionar }) {
   const id = abaDaRef(abaId), larg = din.area.c2 - din.area.c1, alt = din.area.l2 - din.area.l1;
   const conferir = (_f, cel) => { const p = lerCelula(c, id, cel); if (!p) return { erro: 'Digite uma célula, como H1.', no: 'cel' }; if (cobreOutra(c, abaId, { l1: p.l, c1: p.c, l2: p.l + alt, c2: p.c + larg })) return { erro: 'Ali o resumo passaria por cima de outra tabela dinâmica.', no: 'cel' }; return { p }; };
-  cx.perguntar({ Componente: JanelaLugar, props: { titulo: 'Mudar de lugar', celula: endereco({ l: din.area.l1, c: din.area.c1 }), nomeAba: c.abas[id].nome, conferir, aoAplicar: ({ p }) => aplicar({ ...din, em: p }, 'Mudar a tabela dinâmica de lugar') } });
+  cx.perguntar({ Componente: JanelaLugar, props: { titulo: 'Mudar de lugar', celula: endereco({ l: din.area.l1, c: din.area.c1 }), nomeAba: c.abas[id].nome, conferir, aoAplicar: ({ p }) => aplicar({ ...din, em: p }, 'Mudar a tabela dinâmica de lugar', null, () => { usarRef(id, abaId); selecionar(p.l, p.c); }) } });
 }
 export function JanelaLugar({ titulo, origem, celula, nomeAba, conferir, aoAplicar, aoFechar }) {
   const [f, setF] = useState(origem || ''), [cel, setCel] = useState(celula), [erro, setErro] = useState(null), comOrigem = origem !== undefined;

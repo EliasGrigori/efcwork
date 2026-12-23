@@ -11,7 +11,7 @@ import './linhaTempo.css';
 
 export function CaixaTempo({ s, e, aplicar, trocarPasso, somenteLeitura, minimo, aoBaixarTitulo }) {
   const faixa = useRef(null), dentro = useRef(null), [x, setX] = useState(0), [temp, setTemp] = useState(null);
-  const p = s.tempo, L = Math.max(minimo, p === 'dia' ? 30 : 42), i1 = numDoPeriodo(e.min, p), i2 = numDoPeriodo(e.max, p), n = i2 - i1 + 1, larg = Math.max(40, (s.w || TEMPO.W) - 14);
+  const p = s.tempo, i1 = numDoPeriodo(e.min, p), i2 = numDoPeriodo(e.max, p), n = i2 - i1 + 1, larg = Math.max(40, (s.w || TEMPO.W) - 14), L = Math.max(minimo, p === 'dia' ? 30 : 42, Math.min(96, Math.floor(larg / n)));
   const a = temp ? Math.min(temp[0], temp[1]) : e.de != null ? Math.max(i1, numDoPeriodo(e.de, p)) : null, b = temp ? Math.max(temp[0], temp[1]) : e.de != null ? Math.min(i2, numDoPeriodo(e.ate, p)) : null;
   const tem = a != null && a <= b, de = temp ? inicioDe(a, p) : e.de, ate = temp ? fimDe(b, p) : e.ate;
   /* ao abrir e ao trocar o passo, mostra o começo do período escolhido */

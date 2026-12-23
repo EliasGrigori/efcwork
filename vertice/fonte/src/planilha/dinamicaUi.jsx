@@ -40,10 +40,10 @@ export default function Dinamicas({ c: c0, abaId, ativa, mudar, pedido, novoGraf
     if (Object.keys(av).length) setAvisos(av);
     if (tudo) mudar(tudo, 'Atualizar a tabela dinâmica', 'editou', { din: true, juntarSempre: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return refs.map((ref) => <Dinamica key={ref} {...p} {...{ c, aberto, setAberto }} abaId={ref} emUso={ref === emUso} varias={refs.length > 1} mudar={gravar} aviso={avisos[ref] || ''} setAviso={(t) => setAvisos((x) => ({ ...x, [ref]: t }))} novoGrafico={() => { usarRef(abaId, ref); novoGrafico(ref); }} />);
+  return refs.map((ref) => <Dinamica key={ref} {...p} {...{ c, aberto, setAberto, ativa }} abaId={ref} emUso={ref === emUso} varias={refs.length > 1} mudar={gravar} aviso={avisos[ref] || ''} setAviso={(t) => setAvisos((x) => ({ ...x, [ref]: t }))} novoGrafico={() => { usarRef(abaId, ref); novoGrafico(ref); }} />);
 }
 
-function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, trocarAba, voltarFoco, editando, detalhe, novoGrafico, aberto, setAberto, aviso, setAviso, emUso, varias }) {
+function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, trocarAba, voltarFoco, editando, detalhe, novoGrafico, aberto, setAberto, aviso, setAviso, emUso, varias, ativa, selecionar }) {
   const aba = c.abas[abaId], din = useMemo(() => T.arrumarDin(aba.din), [aba.din]);
   const [menu, setMenu] = useState(null);
   const r = useMemo(() => { try { return T.calcularDinamica(c, motor, din); } catch (e) { return { erro: 'Não deu para montar o resumo: ' + (e.message || e), din }; } }, [c, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -51,7 +51,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
   const doExcel = din.xl && !din.xl.igual; /* veio do Excel com um desenho diferente do daqui: fica como está até a pessoa mexer */
 
   /** Refaz com os campos novos e grava (um Ctrl+Z desfaz). */
-  const aplicar = (novo, rotulo, mais) => aplicarDin({ c, abaId, motor, mudar, avisar: cx.avisar, perguntar: cx.perguntar, somenteLeitura, novo, rotulo, mais, depois: () => setAviso('') });
+  const aplicar = (novo, rotulo, mais, depois) => aplicarDin({ c, abaId, motor, mudar, avisar: cx.avisar, perguntar: cx.perguntar, somenteLeitura, novo, rotulo, mais, depois: () => { setAviso(''); if (depois) depois(); } });
   const atualizar = () => { if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; } aplicar(din, 'Atualizar a tabela dinâmica'); if (cobreOutra(c, abaId, r.area)) return; cx.avisar(`Resumo atualizado: ${r.fonte.total.toLocaleString('pt-BR')} linha${r.fonte.total === 1 ? '' : 's'} lida${r.fonte.total === 1 ? '' : 's'}.`, { ic: 'check' }); };
   const mudarOrigem = () => {
     let achada = null;
@@ -101,7 +101,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
     out.push({ nome: 'Tirar do resumo', ic: 'x', fazer: () => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`) });
     return out;
   };
-  const extra = { c, abaId, din, r, motor, mudar, cx, aplicar, fecharPainel: () => { if (cel) setAberto(false); } }, conta = (n) => editarConta(extra, n);
+  const extra = { ativa, selecionar, c, abaId, din, r, motor, mudar, cx, aplicar, fecharPainel: () => { if (cel) setAberto(false); } }, conta = (n) => editarConta(extra, n);
   const abrirMenu = (el, itens) => { const q = el.getBoundingClientRect(); setMenu({ x: q.left, y: q.bottom + 2, itens }); };
   const estilos = () => cx.perguntar({ Componente: JanelaEstilos, props: { atual: din.est || {}, aoAplicar: (est) => aplicar({ ...din, est: Object.keys(est).length ? est : undefined }, 'Estilo da tabela dinâmica') } });
   const grafico = () => { if (!T.faixaDoGrafico(r)) { cx.avisar('Ponha um campo em Linhas e outro em Valores para fazer o gráfico.', { ic: 'info' }); return; } if (doExcel || !din.graf) { cx.avisar('Toque em Atualizar antes: o gráfico acompanha o resumo feito aqui.', { ic: 'info' }); return; } if (cel) setAberto(false); novoGrafico(); };

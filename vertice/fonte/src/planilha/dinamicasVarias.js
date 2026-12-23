@@ -42,7 +42,7 @@ const ultima = new Map();
 /** A que está em uso na aba: a da célula, a última usada ou a primeira. */
 export function refAtiva(aba, abaId, l, c) {
   const refs = refsDaAba(aba, abaId); if (!refs.length) return null;
-  const aqui = refDaCelula(aba, abaId, l, c); if (aqui) { ultima.set(abaId, aqui); return aqui; }
+  const novo = (aba.dins || []).find((d) => !d.area && d.em && d.em.l === l && d.em.c === c), aqui = refDaCelula(aba, abaId, l, c) || (novo && refDin(abaId, novo.k)); /* a nova, ainda sem campos, é a da célula onde vai começar */ if (aqui) { ultima.set(abaId, aqui); return aqui; }
   return refs.includes(ultima.get(abaId)) ? ultima.get(abaId) : refs[0];
 }
 export const usarRef = (abaId, ref) => ultima.set(abaId, ref);
