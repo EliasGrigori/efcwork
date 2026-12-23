@@ -4,7 +4,7 @@
 import { dataDe, serialDe } from './valores.js';
 import { MESES_CURTOS } from './formato.js';
 import { arrumarDin, lerFonte } from './dinamica.js';
-import { expandir, dinsDaAba } from './dinamicasVarias.js';
+import { expandir, dinsDaAba, refsVivas } from './dinamicasVarias.js';
 
 export const PASSOS = [['ano', 'Anos'], ['tri', 'Trimestres'], ['mes', 'Meses'], ['dia', 'Dias']];
 export const TEMPO = { W: 372, H: 146, H_TOQUE: 186, W_MIN: 200, H_MIN: 120 };
@@ -33,9 +33,9 @@ const guardados = new WeakMap(); /* c → Map: a grade redesenha a cada rolagem 
 /** O que a caixa mostra: { din, tempo, campo, min, max, de, ate, itens, filtrada }, ou null se a tabela ou o campo não existe mais. */
 export function estadoDoTempo(c, motor, s) {
   let m = guardados.get(c); if (!m) guardados.set(c, (m = new Map()));
-  const ch = s.din + '|' + s.cn;
-  if (!m.has(ch)) { let r = null; try { r = ler(c, motor, s); } catch { r = null; } m.set(ch, r); }
-  const e = m.get(ch); return e && { ...e, tempo: s.tempo };
+  const refs = refsVivas(expandir(c), s); if (!refs.length) return null; const ch = refs[0] + '|' + s.cn;
+  if (!m.has(ch)) { let r = null; try { r = ler(c, motor, { ...s, din: refs[0] }); } catch { r = null; } m.set(ch, r); }
+  const e = m.get(ch); return e && { ...e, refs, tempo: s.tempo };
 }
 function ler(c, motor, s) {
   const aba = expandir(c).abas[s.din]; if (!aba || !aba.din) return null;

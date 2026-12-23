@@ -60,3 +60,12 @@ export function lugarParaMaisUma(aba) {
   let c = Math.max(...as.map((a) => a.c2)) + 2; for (const s of aba.seg || []) if (s.c != null) c = Math.max(c, s.c + Math.ceil((s.w || 180) / 80) + 1);
   return { l: Math.min(...as.map((a) => a.l1)), c };
 }
+/* v0.6.234: botões e linha do tempo ligados a mais de uma tabela dinâmica ("Conexões"): a principal em seg.din, as outras em seg.tb = [ref]. */
+export const refsDoSeg = (s) => (s && s.din ? [s.din, ...(s.tb || [])] : []);
+export const ligadoA = (s, ref) => !!s.din && (s.din === ref || (!!s.tb && s.tb.includes(ref)));
+/** O seg sem a ligação com ref: null se era a única. */
+export function semLigacao(s, ref) { const r = refsDoSeg(s).filter((x) => x !== ref); if (!r.length) return null; const { tb: _t, ...x } = s; return { ...x, din: r[0], ...(r.length > 1 ? { tb: r.slice(1) } : {}) }; }
+/** As ligadas que ainda existem (ex = c expandido). */
+export const refsVivas = (ex, s) => refsDoSeg(s).filter((r) => ex.abas[r] && ex.abas[r].din);
+/** Duas tabelas dinâmicas leem a mesma lista? */
+export function mesmaLista(c, a, b) { const x = a.src || {}, y = b.src || {}; return x.k != null || y.k != null ? x.k === y.k : x.aba === y.aba && x.l1 === y.l1 && x.c1 === y.c1 && x.c2 === y.c2; }

@@ -102,3 +102,18 @@
 .din-jlugar { width: min(400px, 96vw); }
 .dd-dica.din-erro { color: var(--crit); }
 @media (pointer: coarse) { .din-jconta .btn { min-height: 44px; } }
+/* v0.6.234: filtro por nome e valor, faixas e grupos */
+.din-jfiltro { width: min(440px, 96vw); }
+.din-jagrupar { width: min(460px, 96vw); }
+.din-f-linha.campo-t { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 8px; }
+.din-f-linha.campo-t.dois { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.din-f-linha.campo-t.tres { grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.2fr); }
+.din-f-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.din-jfiltro input, .din-jfiltro select, .din-ag-novo input { width: 100%; min-width: 0; box-sizing: border-box; }
+.din-ag-novo.campo-t { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.din-ag-lista { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; }
+.din-ag-lista li { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.din-ag-lista li + li { border-top: 1px solid var(--border); }
+.din-ag-lista span { flex: 1; min-width: 0; display: grid; }
+.din-ag-lista small { color: var(--text-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (pointer: coarse) { .pl-menu-l > button { min-height: 44px; } } /* os menus tinham 35 px no celular (R50) */

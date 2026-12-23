@@ -11,6 +11,7 @@
 import { XML_CAB } from './xml.js';
 import { noFim, extLstDaRaiz, noExtLst } from './devolver.js';
 import { pontasDaSeg } from './segmentacaoXlsx.js';
+import { rotuloCampo } from '../dinamica.js'; import { refsDoSeg } from '../dinamicasVarias.js'; /* v0.6.234 */
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const REL_PKG = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -67,6 +68,7 @@ export function ancoraDaSeg(aba, s, id) {
 export const elementoDaSeg = (s, cache) => `<slicer name="${escAtr(s.nome)}" cache="${escAtr(cache)}" caption="${escAtr(s.titulo != null ? s.titulo : s.nome)}"${s.cols > 1 ? ` columnCount="${s.cols}"` : ''}${s.semTitulo ? ' showCaption="0"' : ''} rowHeight="${Math.round((s.alt || 25) * EMU)}"/>`;
 
 /** As ferramentas para mexer nas partes já montadas (também na linha do tempo, tempoXlsx.js): ler, guardar, nome livre, relação nova, desenho da aba e tipos. */
+export const ligadasNoArquivo = (s, ligs) => { const l = refsDoSeg(s).map((r) => ligs.get(r)).filter(Boolean); return l.filter((x) => x.cacheId === l[0].cacheId); }; /* v0.6.234: as que dividem a memória da principal */
 export function partesDoArquivo(arquivos) {
   const por = new Map(arquivos.map((a) => [a.nome, a]));
   const txt = (n) => (por.has(n) ? String(por.get(n).dados) : null);
@@ -159,15 +161,15 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = 
     const deTab = [], deDin = [], blocos = [];
     for (const s of lista) {
       if (s.din) { /* v0.6.228 (PD-06): ligada a uma tabela dinâmica que foi para o arquivo */
-        const g = ligs.get(s.din), rot = s.cn + (s.g ? { ano: ' (ano)', tri: ' (trimestre)', mes: ' (mês)' }[s.g] : ''), q = g && g.segs.get(rot);
+        const gs = ligadasNoArquivo(s, ligs), g = gs[0], rot = rotuloCampo({ n: s.cn, g: s.g }), q = g && g.segs.get(rot);
         if (!q) { res.fora.push(s.nome); continue; }
         if (nomesSeg.has(String(s.nome).toLowerCase())) { res.repetidas.push(s.nome); continue; }
         nomesSeg.add(String(s.nome).toLowerCase());
-        const ch = `din|${s.din}|${rot}`; let cache = memorias.get(ch);
+        if (gs.length < refsDoSeg(s).length) (res.menos || (res.menos = [])).push(s.nome); const ch = `din|${refsDoSeg(s).join()}|${rot}`; let cache = memorias.get(ch);
         if (!cache) {
           cache = nomeDaMemoria(rot, usados); memorias.set(ch, cache); memDin.add(cache);
           const parte = livre((i) => `xl/slicerCaches/slicerCacheApp${i}.xml`);
-          guardar(parte, `${XML_CAB}<slicerCacheDefinition xmlns="${X14}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${escAtr(cache)}" sourceName="${escAtr(q.nome)}"><pivotTables><pivotTable tabId="${g.tab}" name="${escAtr(g.nome)}"/></pivotTables><data><tabular pivotCacheId="${g.cacheId}"><items count="${q.itens.length}">${q.itens.map((o) => `<i x="${o.x}"${o.s ? ' s="1"' : ''}${o.k === '<' || o.k === '>' ? ' nd="1"' : ''}/>`).join('')}</items></tabular></data></slicerCacheDefinition>`);
+          guardar(parte, `${XML_CAB}<slicerCacheDefinition xmlns="${X14}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${escAtr(cache)}" sourceName="${escAtr(q.nome)}"><pivotTables>${gs.map((x) => `<pivotTable tabId="${x.tab}" name="${escAtr(x.nome)}"/>`).join('')}</pivotTables><data><tabular pivotCacheId="${g.cacheId}"><items count="${q.itens.length}">${q.itens.map((o) => `<i x="${o.x}"${o.s ? ' s="1"' : ''}${o.k === '<' || o.k === '>' ? ' nd="1"' : ''}/>`).join('')}</items></tabular></data></slicerCacheDefinition>`);
           overrides.push([parte, CT_CACHE]); ridsDin.push(maisRel('xl/workbook.xml', T_CACHE, parte));
         }
         deDin.push(elementoDaSeg(s, cache)); blocos.push(s); res.gravadas++; continue;

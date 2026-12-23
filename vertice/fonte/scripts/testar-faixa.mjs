@@ -147,7 +147,7 @@ for (const [r, v] of [['A1', 'Item'], ['B1', 'Valor'], ['A2', 'a'], ['B2', '10']
 
 await caso('Inserir: grupos na ordem do Excel (Tabelas, Ilustrações, Gráficos, Filtros, Links, Comentários, Texto) e, no fim, Do Vértice', async () => {
   await aba('Inserir'); const g = await grupos();
-  certo(g === 'Tabelas|Ilustrações|Gráficos|Filtros|Links|Comentários|Texto|Símbolos|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.63: Filtros (v0.6.42) depois de Gráficos, como no Excel */
+  certo(g === 'Tabelas|Ilustrações|Gráficos|Minigráficos|Filtros|Links|Comentários|Texto|Símbolos|Do Vértice', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.63: Filtros (v0.6.42) depois de Gráficos, como no Excel */
   const ordem = []; for (const c of ['dados.dinamica', 'inserir.tabela', 'inserir.imagem', 'inserir.formas', 'inserir.grafico', 'inserir.segmentacao', 'inserir.link', 'editar.comentar', 'inserir.assinatura', 'inserir.painel']) ordem.push((await topo(q, `.ribbon [data-cmd="${c}"]`)).x);
   certo(ordem.every((x, i) => !i || x > ordem[i - 1]), 'da esquerda para a direita: ' + ordem.join(','));
 });

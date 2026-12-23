@@ -20,7 +20,7 @@ const grupos = () => p.evaluate(() => [...document.querySelectorAll('.ribbon .rb
 
 await caso('Inserir: os grupos do Excel 365 (Texto e Símbolos) e o que é do Vértice no fim', async () => {
   await aba('Inserir');
-  igual(await grupos(), 'Tabelas|Ilustrações|Gráficos|Filtros|Links|Comentários|Texto|Símbolos|Do Vértice');
+  igual(await grupos(), 'Tabelas|Ilustrações|Gráficos|Minigráficos|Filtros|Links|Comentários|Texto|Símbolos|Do Vértice');
   for (const s of ['[data-cmd="inserir.caixaTexto"]', '[data-cmd="impressao.cabecalho"]', '[data-cmd="inserir.assinatura"]', '[data-menu-faixa=simboloPl]']) certo(await p.locator('.ribbon ' + s).count() > 0, 'falta ' + s);
 });
 await caso('Caixa de Texto abre a janela da forma já como caixa de texto e põe na planilha', async () => {

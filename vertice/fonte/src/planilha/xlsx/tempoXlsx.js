@@ -6,7 +6,8 @@
 import { XML_CAB, desescapar, tag, tags } from './xml.js';
 import { extLstDaRaiz, noExtLst } from './devolver.js';
 import { pontasDaSeg, lugarDaAncora } from './segmentacaoXlsx.js';
-import { partesDoArquivo } from './segNovasXlsx.js';
+import { ligadasNoArquivo, partesDoArquivo } from './segNovasXlsx.js';
+import { refsDoSeg } from '../dinamicasVarias.js';
 import { serialDe, dataDe } from '../valores.js';
 
 const X15 = 'http://schemas.microsoft.com/office/spreadsheetml/2010/11/main', NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -29,7 +30,7 @@ function ancoraDoTempo(aba, s, id) {
 
 /** ligs = o que gravarDinamicas anotou de cada tabela dinâmica (número da aba, nome, memória e datas). vivas = abas cujas caixas voltaram do original. */
 export function gravarTempos(arquivos, abas, { vivas = null, ligs = new Map() } = {}) {
-  const res = { gravadas: 0, fora: [] }, novas = abas.map((aba, ia) => ({ aba, ia, lista: ((aba && aba.seg) || []).filter((s) => s && s.tempo && (s.novo || !vivas || !vivas.has(ia))) })).filter((x) => x.lista.length);
+  const res = { gravadas: 0, fora: [], menos: [] }, novas = abas.map((aba, ia) => ({ aba, ia, lista: ((aba && aba.seg) || []).filter((s) => s && s.tempo && (s.novo || !vivas || !vivas.has(ia))) })).filter((x) => x.lista.length);
   if (!novas.length) return res;
   const { por, txt, guardar, livre, overrides, maisRel, porNoDesenho, fecharTipos } = partesDoArquivo(arquivos);
   const usados = new Set(), nomesT = new Set(), caches = new Map(), rids = [];
@@ -37,13 +38,13 @@ export function gravarTempos(arquivos, abas, { vivas = null, ligs = new Map() } 
   for (const { aba, ia, lista } of novas) {
     const parteAba = `xl/worksheets/sheet${ia + 1}.xml`; let gx = txt(parteAba); const els = [], blocos = [];
     for (const s of lista) {
-      const g = ligs.get(s.din), d = g && g.datas && g.datas.get(s.cn); if (!gx || !d || nomesT.has(esc(s.nome).toLowerCase())) { res.fora.push(s.nome); continue; }
+      const gs = ligadasNoArquivo(s, ligs), g = gs[0], d = g && g.datas && g.datas.get(s.cn); if (!gx || !d || nomesT.has(esc(s.nome).toLowerCase())) { res.fora.push(s.nome); continue; }
       nomesT.add(esc(s.nome).toLowerCase());
-      const ch = s.din + '|' + s.cn; let cache = caches.get(ch);
+      const ch = refsDoSeg(s).join() + '|' + s.cn; if (gs.length < refsDoSeg(s).length) res.menos.push(s.nome); let cache = caches.get(ch);
       if (!cache) {
         const base = 'LinhadoTempoNativa_' + String(s.cn).replace(/[^A-Za-z0-9_.À-ÖØ-öø-ɏ]+/g, '_'); cache = base; for (let i = 1; usados.has(cache.toLowerCase()); i++) cache = base + i; usados.add(cache.toLowerCase()); caches.set(ch, cache);
         const parte = livre((i) => `xl/timelineCaches/timelineCacheApp${i}.xml`), a1 = dataDe(d.min).ano, a2 = dataDe(d.max).ano;
-        guardar(parte, `${XML_CAB}<timelineCacheDefinition xmlns="${X15}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${esc(cache)}" sourceName="${esc(d.nome)}"><pivotTables><pivotTable tabId="${g.tab}" name="${esc(g.nome)}"/></pivotTables><state minimalRefreshVersion="6" lastRefreshVersion="6" pivotCacheId="${g.cacheId}" filterType="${d.de != null ? 'dateBetween' : 'unknown'}">${d.de != null ? `<selection startDate="${iso(d.de)}" endDate="${iso(d.ate)}"/>` : ''}<bounds startDate="${iso(serialDe(a1, 1, 1))}" endDate="${iso(serialDe(a2 + 1, 1, 1))}"/></state></timelineCacheDefinition>`);
+        guardar(parte, `${XML_CAB}<timelineCacheDefinition xmlns="${X15}" xmlns:mc="${MC}" mc:Ignorable="x" xmlns:x="${NS}" name="${esc(cache)}" sourceName="${esc(d.nome)}"><pivotTables>${gs.map((q) => `<pivotTable tabId="${q.tab}" name="${esc(q.nome)}"/>`).join('')}</pivotTables><state minimalRefreshVersion="6" lastRefreshVersion="6" pivotCacheId="${g.cacheId}" filterType="${d.de != null ? 'dateBetween' : 'unknown'}">${d.de != null ? `<selection startDate="${iso(d.de)}" endDate="${iso(d.ate)}"/>` : ''}<bounds startDate="${iso(serialDe(a1, 1, 1))}" endDate="${iso(serialDe(a2 + 1, 1, 1))}"/></state></timelineCacheDefinition>`);
         overrides.push([parte, CT_CACHE]); rids.push(maisRel('xl/workbook.xml', T_CACHE, parte));
       }
       const nv = Math.max(0, NIVEL.indexOf(s.tempo)); els.push(`<timeline name="${esc(s.nome)}" cache="${esc(cache)}" caption="${esc(s.titulo != null ? s.titulo : s.nome)}"${s.semTitulo ? ' showHeader="0"' : ''} level="${nv}" selectionLevel="${nv}" scrollPosition="${iso(d.de != null ? d.de : d.min)}"/>`); blocos.push(s); res.gravadas++;
@@ -92,7 +93,7 @@ export async function lerTempos(zip, folhas, conteudo, temposDin) {
     const aba = conteudo.abas['a' + (i + 1)], rels = [...(folhas[i].rels || new Map()).values()]; if (!aba) continue;
     const defs = []; for (const r of rels) if (/(^|\/)timeline$/.test(r.tipo) && r.alvo) for (const t of tags((await zip.texto(r.alvo)) || '', 'timeline')) defs.push(t.a); if (!defs.length) continue;
     const lugares = new Map(); for (const r of rels) if (/drawing$/.test(r.tipo) && r.alvo) for (const m of ((await zip.texto(r.alvo)) || '').matchAll(/<(?:\w+:)?twoCellAnchor\b[\s\S]*?<\/(?:\w+:)?twoCellAnchor>/g)) { const s = /<(?:\w+:)?timeslicer\b[^>]*\bname="([^"]*)"/.exec(m[0]), l = s && lugarDaAncora(aba, m[0]); if (l) lugares.set(desescapar(s[1]), l); }
-    for (const d of defs) { const q = temposDin.get(d.cache), l = lugares.get(d.name); if (!q || !l) continue; aba.seg = [...(aba.seg || []), { nome: d.name, titulo: d.caption != null ? d.caption : d.name, din: q.din, cn: q.n, tempo: NIVEL[+(d.level ?? 2)] || 'mes', ...(d.showHeader === '0' ? { semTitulo: 1 } : {}), ...l }]; n++; }
+    for (const d of defs) { const q = temposDin.get(d.cache), l = lugares.get(d.name); if (!q || !l) continue; aba.seg = [...(aba.seg || []), { nome: d.name, titulo: d.caption != null ? d.caption : d.name, din: q.din, ...(q.tb ? { tb: q.tb } : {}), cn: q.n, tempo: NIVEL[+(d.level ?? 2)] || 'mes', ...(d.showHeader === '0' ? { semTitulo: 1 } : {}), ...l }]; n++; }
   }
   return n;
 }

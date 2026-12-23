@@ -8,9 +8,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 import { recorteDoObjeto, retDoObjeto, ancoraNoPonto } from './objetos.js';
-import { aplicarDin } from './dinamicaAcoes.js';
+import { aplicarDin, aplicarDins } from './dinamicaAcoes.js';
 import { CaixaTempo, abrirInserirTempo, aplicarPeriodo } from './linhaTempoUi.jsx'; import { TEMPO } from './linhaTempo.js'; import { abaDaRef, expandir, refAtiva } from './dinamicasVarias.js'; /* v0.6.233 */
-import { camposDaDinamica, dinComFora, foraAoTocar, novasSegsDin, estadoDaSeg, filtroAoTocar, filtroLimpo, posDaSeg, comSeg, apagarSeg, novasSegs, colunasDaTabela, SEG } from './segmentacao.js';
+import { camposDaDinamica, conexoesDoSeg, dinComFora, ligarSeg, foraAoTocar, novasSegsDin, estadoDaSeg, filtroAoTocar, filtroLimpo, posDaSeg, comSeg, apagarSeg, novasSegs, colunasDaTabela, SEG } from './segmentacao.js';
 import { alvoDoFiltro } from './filtrosTabela.js';
 import { gravarFiltroComAviso } from './filtrosUi.jsx';
 import './segmentacao.css';
@@ -48,8 +48,12 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
   const escolhida = sel && lista.some((s) => s.nome === sel) ? sel : null;
   usarEsc(() => setSel(null), !!escolhida);
   const apagar = (nome) => { const ehTempo = !!(lista.find((s) => s.nome === nome) || {}).tempo, oQue = ehTempo ? 'a linha do tempo' : 'a segmentação', r = apagarSeg(c, motor, abaId, nome);
-    if (r.mud) { if (r.din) aplicarDin({ c: { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: r.mud[`conteudo.abas.${abaId}.seg`] } } }, abaId: r.aba, motor, mudar, avisar, perguntar, somenteLeitura, novo: r.din, rotulo: 'Excluir ' + oQue, mais: r.mud }); else mudar(r.mud, 'Excluir ' + oQue); } else mudar(r, 'Excluir ' + oQue); setSel(null); avisar(ehTempo ? 'Linha do tempo excluída. Dá para desfazer.' : 'Segmentação excluída. Dá para desfazer.', { ic: 'lixeira' }); };
-  const configurar = (s) => perguntar && perguntar({ Componente: JanelaConfigSeg, props: { s, aoAplicar: (campos) => mudar(comSeg(c, abaId, s.nome, campos), 'Configurações da segmentação') } });
+    if (r.mud) { if (r.dins && r.dins.length) aplicarDins({ c: { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: r.mud[`conteudo.abas.${abaId}.seg`] } } }, lista: r.dins, motor, mudar, avisar, perguntar, somenteLeitura, rotulo: 'Excluir ' + oQue, mais: r.mud }); else mudar(r.mud, 'Excluir ' + oQue); } else mudar(r, 'Excluir ' + oQue); setSel(null); avisar(ehTempo ? 'Linha do tempo excluída. Dá para desfazer.' : 'Segmentação excluída. Dá para desfazer.', { ic: 'lixeira' }); };
+  const configurar = (s) => perguntar && perguntar({ Componente: JanelaConfigSeg, props: { s, conexoes: s.din ? conexoesDoSeg(c, motor, s) : [], aoAplicar: (campos, refs) => {
+    const c2 = refs ? { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: comSeg(c, abaId, s.nome, campos)[`conteudo.abas.${abaId}.seg`] } } } : c;
+    if (!refs) { mudar(comSeg(c, abaId, s.nome, campos), 'Configurações da segmentação'); return; }
+    const r = ligarSeg(c2, motor, abaId, s.nome, refs); aplicarDins({ c: { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: r.mud[`conteudo.abas.${abaId}.seg`] } } }, lista: r.dins, motor, mudar, avisar, perguntar, somenteLeitura, rotulo: 'Conexões', mais: r.mud }); /* v0.6.234 */
+  } } });
   /* Delete apaga a escolhida; tocar fora tira a escolha */
   useEffect(() => {
     if (!escolhida) return undefined;
@@ -110,7 +114,7 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
     if (a && a.modo === 'tamanho') { r.w = Math.max(SEG.W_MIN * z, r.w + a.ddx); r.h = Math.max(SEG.H_MIN * z, r.h + a.ddy); }
     const rc = recorteDoObjeto(p, r, G);
     if (!rc.visivel && !a) return null;
-    const aplicar = (fil, rotulo) => (e.din ? aplicarDin({ c, abaId: e.din, motor, mudar, avisar, perguntar, somenteLeitura, novo: dinComFora(c, e, fil), rotulo }) : gravarFiltroComAviso({ c, abaId: e.t.aba, k: e.alvo.k, fil, rotulo, mudar, avisar, textoDe: e.ler.textoDe, x: e.ler.x }));
+    const aplicar = (fil, rotulo) => (e.din ? aplicarDins({ c, lista: e.refs.map((ref) => ({ ref, novo: dinComFora(c, e, fil, ref) })), motor, mudar, avisar, perguntar, somenteLeitura, rotulo }) : gravarFiltroComAviso({ c, abaId: e.t.aba, k: e.alvo.k, fil, rotulo, mudar, avisar, textoDe: e.ler.textoDe, x: e.ler.x }));
     const esta = escolhida === s.nome;
     if (esta && !a && !somenteLeitura) {
       barra = (
@@ -125,7 +129,7 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
         style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, clipPath: a || rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
         onPointerDown={(ev) => { ev.stopPropagation(); if (ev.target.tagName !== 'SELECT') ev.preventDefault(); /* o foco fica na grade: Ctrl+Z logo depois desfaz */ if (ev.target.closest && !ev.target.closest('button, select, .lt-faixa, .seg-cab, .pl-obj-alca')) comecar(ev, s, 'mover'); }}>
         <div className="pl-seg-in" style={{ width: r.w / z, height: r.h / z, transform: `scale(${z})`, transformOrigin: '0 0', '--seg-min': minimo + 'px' }}>
-          {s.tempo ? <CaixaTempo s={{ ...s, w: r.w / z }} e={e} somenteLeitura={somenteLeitura} minimo={minimo} aoBaixarTitulo={(ev) => comecar(ev, s, 'mover')} aplicar={(de, ate) => aplicarPeriodo({ c, motor, mudar, avisar, perguntar, somenteLeitura }, s, de, ate)} trocarPasso={(tempo) => mudar(comSeg(c, abaId, s.nome, { tempo }), 'Passo da linha do tempo')} />
+          {s.tempo ? <CaixaTempo s={{ ...s, w: r.w / z }} e={e} somenteLeitura={somenteLeitura} minimo={minimo} aoBaixarTitulo={(ev) => comecar(ev, s, 'mover')} aplicar={(de, ate) => aplicarPeriodo({ c, motor, mudar, avisar, perguntar, somenteLeitura }, s, e, de, ate)} trocarPasso={(tempo) => mudar(comSeg(c, abaId, s.nome, { tempo }), 'Passo da linha do tempo')} />
             : <Seg s={s} e={e} multi={!!multi[s.nome]} setMulti={(v) => setMulti((m) => ({ ...m, [s.nome]: v }))} aplicar={aplicar} somenteLeitura={somenteLeitura} minimo={minimo} aoBaixarTitulo={(ev) => comecar(ev, s, 'mover')} />}
         </div>
         {esta && !somenteLeitura && <span className="pl-obj-alca" data-alca="seg" aria-label="Mudar o tamanho" onPointerDown={(ev) => comecar(ev, s, 'tamanho')} />}
@@ -140,12 +144,13 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
 }
 
 /** Configurações da segmentação (como a janela do Excel): título, mostrar o título e colunas de botões. */
-export function JanelaConfigSeg({ s, aoAplicar, aoFechar }) {
+export function JanelaConfigSeg({ s, conexoes = [], aoAplicar, aoFechar }) {
+  const [lig, setLig] = useState(() => new Set(conexoes.filter((x) => x.on).map((x) => x.ref))), mudou = conexoes.some((x) => x.on !== lig.has(x.ref));
   const [titulo, setTitulo] = useState(s.titulo || '');
   const [mostrar, setMostrar] = useState(!s.semTitulo);
   const [cols, setCols] = useState(String(s.cols || 1));
-  const n = +cols, ok = /^\d{1,2}$/.test(cols.trim()) && n >= 1 && n <= 20;
-  const aplicar = () => { if (!ok) return; aoAplicar({ titulo: titulo.trim() || s.cn, cols: n, semTitulo: mostrar ? undefined : 1 }); aoFechar(); };
+  const n = +cols, ok = /^\d{1,2}$/.test(cols.trim()) && n >= 1 && n <= 20 && (!conexoes.length || lig.size > 0);
+  const aplicar = () => { if (!ok) return; aoFechar(); aoAplicar({ titulo: titulo.trim() || s.cn, cols: n, semTitulo: mostrar ? undefined : 1 }, mudou ? conexoes.filter((x) => lig.has(x.ref)).map((x) => x.ref) : null); };
   return (
     <Janela titulo={s.tempo ? 'Configurações da linha do tempo' : 'Configurações da segmentação'} icone={s.tempo ? 'data' : 'filtro'} subtitulo={`${s.din ? 'Campo' : 'Coluna'} ${s.cn}`} aoFechar={aoFechar} classe="pl-jdados pl-jseg" rodape={(
       <>
@@ -162,7 +167,12 @@ export function JanelaConfigSeg({ s, aoAplicar, aoFechar }) {
       {!s.tempo && <section className="rg-cartao">
         <span className="rg-cab">Botões</span>
         <label className="campo-t">Colunas de botões (1 a 20)<input data-segc-cols inputMode="numeric" value={cols} onChange={(ev) => setCols(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') aplicar(); }} /></label>
-        {!ok && <p className="pl-jseg-erro" role="alert">Use um número de 1 a 20.</p>}
+        {!(n >= 1 && n <= 20) && <p className="pl-jseg-erro" role="alert">Use um número de 1 a 20.</p>}
+      </section>}
+      {conexoes.length > 1 && <section className="rg-cartao">{/* v0.6.234 */}
+        <span className="rg-cab">Conexões: filtra estas tabelas dinâmicas</span>
+        <div className="pl-jseg-lista">{conexoes.map((x) => <label key={x.ref} className="dd-col"><input type="checkbox" data-segc-lig={x.ref} checked={lig.has(x.ref)} onChange={() => setLig((v) => { const q = new Set(v); if (q.has(x.ref)) q.delete(x.ref); else q.add(x.ref); return q; })} /><span>{x.nome}{x.campos ? ` (${x.campos})` : ''}</span></label>)}</div>
+        {!lig.size && <p className="pl-jseg-erro" role="alert">Deixe pelo menos uma marcada.</p>}
       </section>}
     </Janela>
   );

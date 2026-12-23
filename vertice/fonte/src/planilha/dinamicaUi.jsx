@@ -10,6 +10,7 @@ import { excluirAba, Lote } from './operacoes.js';
 import { chave } from './ref.js';
 import { abaDaRef, cobreOutra, expandir, recolher, refAtiva, refDaCelula, refsDaAba, usarRef } from './dinamicasVarias.js'; /* v0.6.233 */
 import { editarConta, itensDoMais } from './dinamicaExtrasUi.jsx';
+import { itensDeFiltroEGrupo, nomeDoValorNoFiltro } from './dinamicaFiltrosUi.jsx'; import { textoDoFiltro } from './dinamicaFiltros.js'; /* v0.6.234 */
 import { aplicarMud } from './tabelaViva.js';
 import './dinamica.css';
 
@@ -65,16 +66,15 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
     cx.perguntar({ titulo: 'Excluir a tabela dinâmica?', texto: inteira ? `A aba "${aba.nome}" sai junto. A lista de origem não muda. Dá para desfazer com Ctrl+Z.` : 'O resumo sai e o resto da aba fica. A lista de origem não muda. Dá para desfazer com Ctrl+Z.', confirmar: 'Excluir', perigo: true,
       aoConfirmar: () => {
         if (inteira) { const o = r.fonte && c.abas[r.fonte.id] && !c.abas[r.fonte.id].oculta ? r.fonte.id : c.ordem.find((x) => x !== abaId && !c.abas[x].oculta); trocarAba(o); mudar({ ...excluirAba(c, abaId), ...T.semSegsDaDinamica(c, abaId) }, 'Excluir a tabela dinâmica', 'editou', { din: true }); return; }
-        const lote = new Lote(c), a = din.area;
+        const lote = new Lote(c), a = din.area; /* os botões ligados só a ela saem junto */
         if (a) for (let l = a.l1; l <= a.l2; l++) for (let cc = a.c1; cc <= a.c2; cc++) if (aba.cel[chave(l, cc)]) lote.por(abaId, chave(l, cc), undefined);
-        const minhas = (aba.seg || []).filter((s) => s.din === abaId), saem = minhas.filter((s) => !s.novo).map((s) => s.nome); /* os botões dela saem junto */
-        mudar({ ...lote.mudancas(), ...T.semSegsDaDinamica(c, abaId), ...(minhas.length ? { [`conteudo.abas.${abaId}.seg`]: (aba.seg.filter((s) => s.din !== abaId).length ? aba.seg.filter((s) => s.din !== abaId) : undefined) } : {}), ...(saem.length ? { [`conteudo.abas.${abaId}.segFora`]: [...(aba.segFora || []), ...saem] } : {}), [`conteudo.abas.${abaId}.din`]: undefined, ...(din.xl ? { [`conteudo.abas.${abaId}.dinX`]: [...(aba.dinX || []), din.xl.p] } : {}) }, 'Excluir a tabela dinâmica', 'editou', { din: true });
+        mudar({ ...lote.mudancas(), ...T.semSegsDaDinamica(c, abaId, true), [`conteudo.abas.${abaId}.din`]: undefined, ...(din.xl ? { [`conteudo.abas.${abaId}.dinX`]: [...(aba.dinX || []), din.xl.p] } : {}) }, 'Excluir a tabela dinâmica', 'editou', { din: true });
       } });
   };
 
   const campos = r.fonte ? [...r.fonte.campos, ...din.calc.filter((x) => !r.fonte.campos.some((y) => y.n === x.n)).map((x) => ({ n: x.n, num: true, calc: x.f }))] : []; /* v0.6.233: os calculados no fim da lista */
   const campoDe = (n) => campos.find((x) => x.n === n);
-  const filtrar = (z, i) => { const f = din[z][i]; if (!f || !campoDe(f.n)) return; cx.perguntar({ Componente: JanelaItens, props: { titulo: T.rotuloCampo(f), itens: T.itensDoCampo(c, motor, r.fonte, f), fora: f.fora || [], aoAplicar: (fora) => aplicar(T.mudarItem(din, z, i, { fora }), `Filtrar ${T.rotuloCampo(f)}`) } }); };
+  const filtrar = (z, i) => { const f = din[z][i]; if (!f || !campoDe(f.n)) return; cx.perguntar({ Componente: JanelaItens, props: { titulo: T.rotuloCampo(f), itens: T.itensDoCampo(c, motor, r.fonte, f, din), fora: f.fora || [], aoAplicar: (fora) => (fora.length || !f.filt) && aplicar(T.mudarItem(din, z, i, { fora }), `Filtrar ${T.rotuloCampo(f)}`) } }); };
   const grupos = (i, fechar) => { const ps = fechar ? todosOsGrupos(i) : []; aplicar(T.mudarItem(din, 'lin', i, { fech: ps }), fechar ? 'Fechar os grupos' : 'Abrir os grupos'); };
   const todosOsGrupos = (i) => { const x = T.calcularDinamica(c, motor, { ...din, lin: din.lin.map(({ fech: _f, ...y }) => y) }); return x.marcas.filter((m) => m.t === 'grupo' && m.i === i).map((m) => m.p); };
   /** O menu de um campo que está numa área. */
@@ -89,6 +89,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
       out.push({ nome: 'Formato do número', ic: 'chevron', fazer: () => abrirMenu(el, FORMATOS_VAL.map(([nf, nome]) => ({ nome, ic: marca((f.nf || '') === nf), fazer: () => aplicar(T.mudarItem(din, z, i, { nf: nf || undefined }), 'Formato do número') }))) }); /* troca o menu de lugar: um submenu ao lado cobriria este na borda da tela */
     } else {
       out.push({ nome: 'Filtrar os itens', ic: 'filtro', fazer: () => filtrar(z, i) });
+      out.push(...itensDeFiltroEGrupo({ c, din, z, i, f, campo: campoDe(f.n), r, motor, cx, aplicar, abrirMenu, el })); /* v0.6.234 */
       if ((campoDe(f.n) || {}).data) out.push({ nome: 'Agrupar a data', ic: 'chevron', fazer: () => cx.perguntar({ Componente: JanelaGrupos, props: { titulo: f.n, atuais: din[z].filter((x) => x.n === f.n).map((x) => x.g || ''), aoAplicar: (gs) => aplicar(T.agruparData(din, z, i, gs), `Agrupar ${f.n}`) } }) });
       if (z !== 'fil') { out.push('-'); for (const [id, nome] of T.ORDENS_DIN) if (din.val.length || id === 'az' || id === 'za') out.push({ nome, ic: marca((f.ord || 'az') === id), fazer: () => aplicar(T.mudarItem(din, z, i, { ord: id === 'az' ? undefined : id }), `Ordem de ${T.rotuloCampo(f)}`) }); }
       if (z === 'lin' && i < din.lin.length - 1) out.push('-', { nome: 'Abrir todos os grupos', fazer: () => grupos(i, false) }, { nome: 'Fechar todos os grupos', fazer: () => grupos(i, true) });
@@ -124,7 +125,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
   return (
     <>
       {!editando && !doExcel && r.marcas && sameArea(r.area, din.area) && <Marcas {...{ marcas: r.marcas, din, G, tam, somenteLeitura }} aoGrupo={(m) => aplicar(T.alternarGrupo(din, m.i, m.p), m.aberto ? 'Fechar o grupo' : 'Abrir o grupo')}
-        aoFiltro={(m) => filtrar(m.z, m.i)} aoCampo={(m, el) => abrirMenu(el, din[m.z].length === 1 ? itensDoMenu(m.z, 0, el) : din[m.z].map((f, i) => ({ nome: T.rotuloCampo(f), ic: f.fora && f.fora.length ? 'filtro' : 'chevron', fazer: () => abrirMenu(el, itensDoMenu(m.z, i, el)) })))} />}
+        aoFiltro={(m) => filtrar(m.z, m.i)} aoCampo={(m, el) => abrirMenu(el, din[m.z].length === 1 ? itensDoMenu(m.z, 0, el) : din[m.z].map((f, i) => ({ nome: T.rotuloCampo(f), ic: T.comFiltro(f) ? 'filtro' : 'chevron', fazer: () => abrirMenu(el, itensDoMenu(m.z, i, el)) })))} />}
       {!din.area && !r.erro && (emUso || varias) && <p className="din-vazia" style={din.em ? { left: G.xDe(din.em.c) + 4, top: G.yDe(din.em.l) + 2 } : { left: G.hw + 24, top: G.hh + 36 }}>Marque os campos no painel para montar o resumo.</p>}
       {emUso && !aberto && !editando && <button type="button" className="btn sm din-abrir" data-din-abrir onClick={() => setAberto(true)}><Icone n="tabela" />Campos</button>}
       {emUso && aberto && !editando && (
@@ -212,7 +213,7 @@ function Painel({ doExcel, motor, curto, din, r, campos, cel, somenteLeitura, av
           <div className="din-chips">{din[z].map((f, i) => (
             <div key={z + i + T.rotuloCampo(f)} className={'din-chip' + (campoDe(f.n) ? '' : ' falta') + (arr && arr.alvo && arr.alvo.z === z && arr.alvo.pos === i ? ' antes' : '')} data-din-chip={T.rotuloCampo(f)} onPointerDown={(ev) => pegar(ev, { n: f.n, z, i })}>
               <i className="din-alca" aria-hidden="true" />
-              <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : T.rotuloCampo(f)) + ': opções'} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{T.rotuloCampo(f)}</span>{z === 'val' && <em>{(f.p ? '% ' : '') + (T.FUNCOES_DIN.find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1]}</em>}{f.fora && f.fora.length > 0 && <Icone n="filtro" />}</button>
+              <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : T.rotuloCampo(f)) + (f.filt && T.comFiltro(f) && !(f.fora && f.fora.length) ? ': ' + textoDoFiltro(f.filt, f.filt.t === 'rot' ? '' : nomeDoValorNoFiltro(din, f.filt)) : ': opções')} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{T.rotuloCampo(f)}</span>{z === 'val' && <em>{(f.p ? '% ' : '') + (T.FUNCOES_DIN.find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1]}</em>}{T.comFiltro(f) && <Icone n="filtro" />}</button>
               {!somenteLeitura && <button type="button" className="din-chip-x" aria-label={`Tirar ${f.n} de ${nome}`} title="Tirar" onClick={cliqueSo(() => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`))}><Icone n="x" /></button>}
             </div>))}
             {!din[z].length && <small className="din-nada">{arr ? 'Solte aqui' : 'Vazio'}</small>}

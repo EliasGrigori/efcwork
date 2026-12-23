@@ -78,7 +78,7 @@ export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, re
       const ca = caches.get(d.cache), tb = ca && tabs.get(ca.tabela), t = tb && conteudo.tabelas && conteudo.tabelas[tb.k], a = ancoras.get(d.name);
       const sd = segsDin.get(d.cache);
       if (!a || (!sd && (!t || !t.cab || !tb.cols.has(ca.coluna)))) continue;
-      lista.push({ nome: d.name, titulo: d.caption != null ? d.caption : d.name, ...(sd ? { din: sd.din, cn: sd.n, ...(sd.g ? { g: sd.g } : {}) } : { tab: tb.k, cn: tb.cols.get(ca.coluna) }),
+      lista.push({ nome: d.name, titulo: d.caption != null ? d.caption : d.name, ...(sd ? { din: sd.din, ...(sd.tb ? { tb: sd.tb } : {}), cn: sd.n, ...(sd.g ? { g: sd.g } : {}) } : { tab: tb.k, cn: tb.cols.get(ca.coluna) }),
         cols: Math.max(1, Math.min(20, +d.columnCount || 1)), alt: Math.max(16, Math.min(80, px(d.rowHeight) || 25)), ...(d.showCaption === '0' ? { semTitulo: 1 } : {}),
         ...lugarDaAncora(conteudo.abas[abaId], a) });
     }

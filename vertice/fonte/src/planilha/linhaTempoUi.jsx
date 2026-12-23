@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { PASSOS, TEMPO, camposDeData, dinComPeriodo, fimDe, grupoDoPeriodo, inicioDe, nomeDoPeriodo, novasLinhasDoTempo, numDoPeriodo, textoDoPeriodo } from './linhaTempo.js';
 import { caminhoSeg, nomeLivre, nomesDeSeg } from './segmentacao.js';
-import { aplicarDin } from './dinamicaAcoes.js';
+import { aplicarDin, aplicarDins } from './dinamicaAcoes.js';
 import { abaDaRef, expandir } from './dinamicasVarias.js';
 import './linhaTempo.css';
 
@@ -52,7 +52,7 @@ export function CaixaTempo({ s, e, aplicar, trocarPasso, somenteLeitura, minimo,
 }
 
 /** Guarda o período escolhido na tabela dinâmica (um Ctrl+Z desfaz). */
-export const aplicarPeriodo = (ctx, s, de, ate) => aplicarDin({ ...ctx, abaId: s.din, novo: dinComPeriodo(ctx.c, s.din, s.cn, de, ate), rotulo: de == null ? 'Limpar a linha do tempo' : 'Linha do tempo' });
+export const aplicarPeriodo = (ctx, s, e, de, ate) => aplicarDins({ ...ctx, lista: e.refs.map((ref) => ({ ref, novo: dinComPeriodo(ctx.c, ref, s.cn, de, ate) })), rotulo: de == null ? 'Limpar a linha do tempo' : 'Linha do tempo' });
 
 /** Inserir › Linha do tempo: um campo de data entra direto; com mais de um, a janela pergunta quais. */
 export function abrirInserirTempo({ c, abaId, ref, motor, mudar, cx, depois }) {
