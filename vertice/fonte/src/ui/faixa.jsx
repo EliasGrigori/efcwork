@@ -7,7 +7,7 @@ import { PorId, chegaNa, valeNoModulo, textoChega } from '../nucleo/comandos.js'
 import { ABA_LEITURA_DOC, ABA_TOPICOS_DOC, ABA_ARQUIVO_DOC, ABA_LAYOUT_TABELA_DOC, ABA_DESIGN_TABELA_DOC, ABA_CABECALHO_DOC, ABA_FORMATO_IMAGEM_DOC, ABA_FORMATO_FORMA_DOC, ABA_DESIGN_GRAFICO_DOC, ABA_DESIGN_GRAFICO_Q, ABA_EQUACAO_DOC, ABA_DESIGN_SMARTART_DOC, ABA_DESENHAR_DOC, ABA_DESENVOLVEDOR_DOC, ABA_REVISAO_DOC, ABA_REFERENCIAS_DOC, ABA_CORRESPONDENCIAS_DOC } from './faixaDoc.js'; /* v0.6.110; v0.6.115; v0.6.117; v0.6.126; v0.6.131 */
 import { ROTULOS, DICA_ESTILO, estiloDaFaixa } from '../nucleo/prefs.js';
 import { MAPA as ICONE_FAIXA } from './iconesFaixa.js';
-import { validarNome } from '../nucleo/modelo.js';
+import { validarNome } from '../nucleo/modelo.js'; import { temaDoCwork, trocarTemaDoCwork } from '../nucleo/temaCwork.js'; /* v0.6.229 */
 import { Icone, usarEsc } from './comum.jsx';
 import { Letras } from './letras.jsx';
 import { dicaDoComando } from '../nucleo/dicas.js';
@@ -692,12 +692,12 @@ function NomeArquivo({ ficha, cx }) {
 
 /** v0.6.20 (fluidez, item j): botão de tema na barra de cima; o ícone novo entra no lugar do antigo. */
 function BotaoTema({ prefs, cx }) {
-  const escuro = prefs.tema === 'dark';
+  const doCwork = temaDoCwork(), escuro = (doCwork || prefs.tema) === 'dark'; /* v0.6.229: dentro do Cwork o tema é o dele */
   const [troca, setTroca] = useState(0);
   const rot = escuro ? 'Mudar para o tema Claro' : 'Mudar para o tema Escuro';
   return (
     <button type="button" className={'iconbtn' + (troca ? ' fz-tema' : '')} data-tema-botao={escuro ? 'dark' : 'papel'} aria-label={rot} title={rot}
-      onClick={() => { cx.setPref('tema', escuro ? 'papel' : 'dark'); setTroca((n) => n + 1); }}>
+      onClick={() => { if (doCwork) { if (!trocarTemaDoCwork(!escuro)) { cx.avisar('Aqui dentro o tema é o do Cwork: troque pelo botão de tema dele.', { ic: 'tema' }); return; } } else cx.setPref('tema', escuro ? 'papel' : 'dark'); setTroca((n) => n + 1); }}>
       <Icone key={troca} n={escuro ? 'sol' : 'lua'} />
     </button>
   );

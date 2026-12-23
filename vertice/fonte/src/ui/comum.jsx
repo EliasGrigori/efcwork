@@ -1,5 +1,5 @@
 /* EFCdocs — peças comuns da tela: ícone, janelas, avisos, rotas e datas. */
-import { contarJanela } from '../nucleo/emCwork.js';
+import { contarJanela } from '../nucleo/emCwork.js'; import { abrirCamada } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { memo, useEffect, useRef, useState } from 'react';
 import { ICONES } from './icones.js';
 import { NOVOS } from './iconesFaixa.js';
@@ -94,11 +94,17 @@ export function usarEsc(fechar, ativo = true, el = null, deixar = null) {
 /** Quantas camadas abertas respondem ao Esc (para testes e para quem precisa saber se há janela por cima). */
 export const camadasAbertas = () => pilhaEsc.length;
 
+/** v0.6.229: o Voltar do celular fecha esta camada antes de sair do arquivo. */
+export function usarVoltar(fechar, ativo = true) {
+  const ref = useRef(fechar); ref.current = fechar;
+  useEffect(() => (ativo ? abrirCamada(() => ref.current()) : undefined), [ativo]);
+}
+
 /** Janela (diálogo). Esc fecha só a de cima; toque fora fecha.
     v0.6.0 (estilo Camadas): cabeçalho com ícone opcional e subtítulo. */
 export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo, icone, subtitulo, acoes }) {
   const ref = useRef(null);
-  usarEsc(aoFechar, true, ref);
+  usarEsc(aoFechar, true, ref); usarVoltar(aoFechar);
   useEffect(() => { contarJanela(true); return () => contarJanela(false); }, []); /* v0.6.150: o Cwork escurece a faixa das abas junto */
   useEffect(() => {
     const foco = ref.current && (ref.current.querySelector('[data-foco]') || ref.current.querySelector('input,textarea,button.primary,button.perigo,select'));

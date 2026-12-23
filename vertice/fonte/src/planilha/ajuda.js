@@ -148,7 +148,7 @@ export function diagnosticar(texto, { nomes = new Set(), abas = new Set() } = {}
           const max = a.f.args.some((x) => x.rep) ? Infinity : a.f.args.length;
           if (n < min) {
             const falta = a.f.args.filter((x) => !x.opc).slice(n).map((x) => x.n).join(', ');
-            out.push({ nivel: 'erro', msg: `A função ${a.f.pt} precisa de ${min} ${min === 1 ? 'parte' : 'partes'} separadas por ponto e vírgula. Falta: ${falta}. Exemplo: ${a.f.ex}`, i: p.fn.i, f: t.f });
+            out.push({ nivel: 'erro', msg: `A função ${a.f.pt} precisa de ${min} ${min === 1 ? 'parte.' : 'partes separadas por ponto e vírgula.'} Falta: ${falta}. Exemplo: ${a.f.ex}`, i: p.fn.i, f: t.f });
           } else if (n > max) {
             out.push({ nivel: 'erro', msg: `A função ${a.f.pt} recebe no máximo ${max} ${max === 1 ? 'parte' : 'partes'}, e aqui tem mais. Veja se sobrou um ponto e vírgula ou se falta fechar um parêntese antes. Exemplo: ${a.f.ex}`, i: p.fn.i, f: t.f });
           }

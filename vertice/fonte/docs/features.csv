@@ -729,3 +729,6 @@ F727;Planilha;Tabela dinâmica: ver as linhas;"Dois cliques num número abrem um
 F728;Planilha;Tabela dinâmica: botões de filtro;"Segmentação ligada ao resumo, no app e no Excel; data por ano, trimestre e mês";funciona;"PD-06; L-141; aprovado pelo Elias em 23/12";v0.6.228;testar-dinamica-botoes 20/20; testar-dinamica-botoes-cel 8/8
 F729;Planilha;Tabela dinâmica: gráfico ligado;"Acompanha o resumo, sem os totais";funciona;"PD-06; no Excel vai como gráfico comum";v0.6.228;testar-dinamica-botoes 20/20
 F730;Planilha;Tabela dinâmica: estilos;"5 cores, claro ou forte, sem cor, linhas em faixas";funciona;"PD-06";v0.6.228;testar-dinamica-botoes 20/20
+F731;App;Não perder o que se digita ao sair;"Célula, documento, post-it e seta ficam guardados ao sair pela lista, Voltar, fechar a aba ou recarregar";funciona;"D-98; L-142";v0.6.229;testar-dentro-cwork 15/15
+F732;App;Voltar fecha a janela;"O Voltar do celular fecha a janela ou o menu lateral antes de sair";funciona;"L-142; falta o Android de verdade";v0.6.229;testar-dentro-cwork 15/15; voltar.test.mjs 3/3
+F733;Documento;Clicar no branco da folha;"Põe o cursor no ponto mais perto; documento em branco abre com o cursor no PC";funciona;"";v0.6.229;testar-dentro-cwork 15/15

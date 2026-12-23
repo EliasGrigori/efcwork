@@ -6,7 +6,7 @@ import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } fr
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraOpcoes.js'; /* v0.6.184: sem puxar o ProseMirror na abertura do app */
-import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
+import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
 import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { acaoMacro, comecarGravacao, rodar as rodarMacroDoc, renomearMacro, excluirMacro, ouvirTeclado, ouvirGravacao } from './macrosUi.js'; /* v0.6.208 (0.8.13b): Macros e Personalizar Teclado */
@@ -324,6 +324,7 @@ export function Documento({ arquivo, cx }) {
       edRef.current = e;
       if (e.revisao) { const ver = () => { setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); setComLista(e.revisao.vista() === 'lista' && e.revisao.mostrar()); }; ver(); e.revisao.ouvir(ver); } /* v0.6.213: Lista = painel ao lado */
       setEd(e);
+      if (!cxRef.current.cel && !cxRef.current.travado && cxRef.current.pode('planilha.editar') && !e.view.state.doc.textContent && e.view.state.doc.childCount <= 2) /* o parágrafo e a marca do fim da seção */ { let n = 0; const por = () => { if (!vivo || e.view.isDestroyed || document.activeElement !== document.body) return; if (e.view.dom.offsetParent) e.view.focus(); else if (n++ < 20) setTimeout(por, 60); }; setTimeout(por, 60); } /* v0.6.229: documento em branco abre com o cursor, como no Word (no celular não, para o teclado não subir sozinho) */
     });
     return () => { vivo = false; if (e) { e.descarregar(); e.destruir(); } edRef.current = null; };
   }, [novo, arquivo.ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -451,9 +452,8 @@ export function Documento({ arquivo, cx }) {
         return edRef.current ? edRef.current.ligado(id) : undefined;
       },
     });
-    const sair = (ev) => { if ((ev.type === 'pagehide' || document.visibilityState === 'hidden') && edRef.current) edRef.current.descarregar(); };
-    addEventListener('pagehide', sair); document.addEventListener('visibilitychange', sair);
-    return () => { cx.registrarEditor(null); removeEventListener('pagehide', sair); document.removeEventListener('visibilitychange', sair); };
+    const solta = antesDeSair(arquivo.ficha.id, () => { if (edRef.current) edRef.current.descarregar(); }); /* v0.6.229: sair pela lista ou pelo Voltar perdia o que foi digitado no último meio segundo */
+    return () => { cx.registrarEditor(null); solta(); };
   }, [arquivo.ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* celular e janela estreita: a folha inteira cabe na largura (como o Word no celular), sem rolar para o lado */
@@ -517,6 +517,14 @@ export function Documento({ arquivo, cx }) {
     if (!z || !z.tipo) return;
     ev.preventDefault(); ev.stopPropagation();
     if (ev.detail >= 2) { abriuCab.current = Date.now(); ed.editarCabecalho(z.tipo, z.k); }
+  };
+  /* v0.6.229: clicar no branco da folha (margem ou embaixo do texto) põe o cursor no ponto mais perto, como no Word */
+  const cursorNoBranco = (ev) => {
+    if (!ed || ev.defaultPrevented || ev.button !== 0 || ed.editandoCabecalho() || ev.target !== ev.currentTarget) return; /* o branco é a própria folha: textos, objetos e botões têm o clique deles */
+    ev.preventDefault();
+    const v = ed.view, r = v.dom.getBoundingClientRect(), x = Math.max(r.left + 1, Math.min(r.right - 2, ev.clientX)), y = ev.clientY;
+    const q = y >= r.bottom ? null : v.posAtCoords({ left: x, top: Math.max(r.top + 2, y) });
+    import('prosemirror-state').then(({ TextSelection, Selection }) => { if (v.isDestroyed) return; v.dispatch(v.state.tr.setSelection(q ? TextSelection.near(v.state.doc.resolve(q.pos)) : Selection.findFrom(v.state.doc.resolve(v.state.doc.content.size), -1, true) || Selection.atEnd(v.state.doc))); v.focus(); });
   };
   const cabecalhoNoDuploClique = (ev) => {
     if (!ed || !podeEditar || ev.target.closest('.dc-cr-edicao') || Date.now() - abriuCab.current < 800 || exRef.current.modo !== 'impressao') return; /* v0.6.129: o duplo clique que acabou de abrir (a tela pode ter rolado até o cabeçalho) não fecha */
@@ -582,7 +590,7 @@ export function Documento({ arquivo, cx }) {
     <div ref={area} className={'sup sup-docx dc-area' + (ex.folhaEscura ? ' folha-escura' : '') + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '') + (jw.divisao && !ex.vista ? ' com-divisao' : '') + (jw.lado ? ' com-lado' : '') + (jw.voz ? ' com-voz' : '')} style={{ ...(jw.divisao && !ex.vista ? { flex: 'none', height: ((1 - jw.divisao) * 100) + '%' } : {}), ...(jw.lado ? { marginRight: (jw.lado.fracao * 100) + '%' } : {}) }} data-documento data-modo-exibir={ex.modo}>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div ref={molduraRef} onContextMenu={menuNoClique} className={'dc-moldura' + (baloes && !comLista && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !comLista && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
-      <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
+      <div className="dc-papel" onMouseDownCapture={cabecalhoNoClique} onMouseDown={cursorNoBranco} onDoubleClick={cabecalhoNoDuploClique} style={g ? { width: larguraPapel * PT, height: alturaTotal * PT, transform: escala !== 1 ? `scale(${escala})` : undefined, transformOrigin: '0 0', '--dc-inv': String(1 / escala) } : { width: 794, height: 1123 }}>
         {ed && <Folhas ed={ed} n={n} geo={geo} lc={lc} grade={ex.grade} numerais={cx.numerais || 'arabe'} />}
         <div ref={alvo} data-dc-editor style={g ? { position: 'absolute', left: raiz.left * PT, top: raiz.top * PT, width: raiz.largura * PT } : { display: 'none' }} />
         {!ed && <div className="dc-carregando">Abrindo o documento...</div>}

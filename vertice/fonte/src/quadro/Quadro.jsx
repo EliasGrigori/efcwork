@@ -4,7 +4,7 @@
    Toda mudança vira um diff: entra no desfazer/refazer e grava só o que mudou. */
 import { usarGraficoQ } from './graficoQuadroUi.jsx'; /* v0.6.186 a v0.6.188 (0.8.6): gráfico no quadro */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ler, gravar } from '../nucleo/armazem.js';
+import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { ler, gravar } from '../nucleo/armazem.js';
 import { Icone, Janela, andarSuave, rodaDeMouse, deltaEmPx } from '../ui/comum.jsx';
 import * as Q from './modelo.js';
 import { itemNoPonto, itensNoRet, normalizarRet, enquadrar, ancora, limites, areaLivre } from './geometria.js';
@@ -513,8 +513,8 @@ export function Quadro({ arquivo, cx }) {
   const maos = useRef({}); maos.current = { trata, ligado, guardar: () => guardarTexto() };
   useEffect(() => {
     cx.registrarEditor({ trata: (id) => maos.current.trata(id), ligado: (id) => maos.current.ligado(id) });
-    const sair = (ev) => { if (ev.type === 'pagehide' || document.visibilityState === 'hidden') maos.current.guardar(); }; addEventListener('pagehide', sair); document.addEventListener('visibilitychange', sair); /* v0.6.26 (PL03): sair da página ou esconder o app no meio da edição passa o texto para o arquivo (o app guarda e recupera ao abrir) */
-    return () => { cx.registrarEditor(null); removeEventListener('pagehide', sair); document.removeEventListener('visibilitychange', sair); };
+    const solta = antesDeSair(arquivo.ficha.id, () => maos.current.guardar()); /* v0.6.26 (PL03): sair da página ou esconder o app no meio da edição passa o texto para o arquivo (o app guarda e recupera ao abrir); v0.6.229: o Voltar também */
+    return () => { cx.registrarEditor(null); solta(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const contagemQ = useMemo(() => Q.contagem(c), [c]); /* v0.6.179 */
@@ -538,7 +538,7 @@ export function Quadro({ arquivo, cx }) {
     setSel({ itens: [it.id], seta: null });
     setEditando({ id: it.id, valor: it.texto || '' });
   };
-  const guardarTexto = () => { const e = editando, it = e && !e.seta && c.itens[e.id]; if (it && it.texto !== e.valor) aplicarQ(Q.mudancasCampo(c, [it.id], { texto: e.valor.slice(0, 2000) }), 'Editar texto', 'editou texto', { juntar: criouRef.current === it.id, criou: criouRef.current }); };
+  const guardarTexto = () => { if (editando && editando.seta) { const s = c.setas[editando.seta], v = editando.valor.trim().slice(0, 60); if (s && (s.rotulo || '') !== v) aplicarQ({ ['setas.' + s.id]: { ...s, rotulo: v } }, 'Texto da seta', 'editou texto'); return; } const e = editando, it = e && !e.seta && c.itens[e.id]; if (it && it.texto !== e.valor) aplicarQ(Q.mudancasCampo(c, [it.id], { texto: e.valor.slice(0, 2000) }), 'Editar texto', 'editou texto', { juntar: criouRef.current === it.id, criou: criouRef.current }); };
   const terminarEdicao = (salvar) => {
     const e = editando;
     setEditando(null);

@@ -5,7 +5,7 @@
    Toda mudança vira um diff: entra no desfazer (até 200 passos, com nome) e grava só o que mudou. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ler, gravar } from '../nucleo/armazem.js';
+import { ler, gravar } from '../nucleo/armazem.js'; import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar, panComEmbalo } from '../ui/comum.jsx';
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
@@ -576,7 +576,7 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /** Grava o que foi digitado. mover: [dl, dc] ou null. Devolve false se a fórmula tem erro. */
-  const confirmar = (mover, { preencherTudo = false, zero = null, lembrar = false, numdata = null, validado = false, tab = false } = {}) => {
+  const confirmar = (mover, { preencherTudo = false, zero = null, lembrar = false, numdata = null, validado = false, tab = false, sair = false } = {}) => { /* sair (v0.6.229): a tela vai trocar: guarda sem perguntar nada */
     let e = editRef.current;
     if (!e) return true;
     if (autoTextoRef.current && autoTextoRef.current.toLowerCase().startsWith(e.texto.toLowerCase())) e = { ...e, texto: autoTextoRef.current };
@@ -594,6 +594,7 @@ export function Planilha({ arquivo, cx }) {
     if (texto.startsWith('=') && texto.length > 1) {
       const probs = diagnosticar(texto.slice(1), { nomes: nomesDefinidos, abas: nomesAbas }).filter((p) => p.nivel === 'erro');
       if (probs.length) {
+        if (sair) return false;
         setEdit({ ...e, mostrarErros: true });
         cx.avisar('A fórmula tem um problema: ' + probs[0].msg, { ic: 'aviso' });
         return false;
@@ -605,6 +606,7 @@ export function Planilha({ arquivo, cx }) {
     const est = estiloDe(c, atual);
     let r = lerEntrada(texto, est.nf || 'General');
     if (r.erro) {
+      if (sair) return false;
       setEdit({ ...e, mostrarErros: true });
       cx.avisar('A fórmula tem um problema: ' + r.erro.message, { ic: 'aviso' });
       return false;
@@ -613,7 +615,7 @@ export function Planilha({ arquivo, cx }) {
     let memoZero = null;
     if (r.zeroNaFrente) {
       const lembrada = (abaE.zeros || {})[e.c];
-      const esc = zero || lembrada;
+      const esc = zero || lembrada || (sair ? 't' : null); /* sair: 001 fica como texto (nada se perde) */
       if (!esc) {
         setJanela({
           tipo: 'zero', codigos: [r.zeroNaFrente], colunas: [e.c],
@@ -626,7 +628,7 @@ export function Planilha({ arquivo, cx }) {
       if (zero && lembrar) memoZero = { ...(abaE.zeros || {}), [e.c]: zero };
     }
     /* conta que dá número pequeno numa célula formatada como data (0,9 viraria 31/12/1899): pergunta uma vez */
-    if (r.f != null && !preencherTudo && !numdata && est.nf && ehFormatoData(est.nf)) {
+    if (r.f != null && !preencherTudo && !numdata && !sair && est.nf && ehFormatoData(est.nf)) {
       const auto = formatoDaFormula(r.f, nfDaRef(e.abaId));
       if (!auto || !ehFormatoData(auto)) {
         const pv = motor.previa(texto.replace(/^\s*=/, ''), e.abaId, e.l, e.c);
@@ -645,6 +647,7 @@ export function Planilha({ arquivo, cx }) {
       const reg = validacaoEm(abaE, e.l, e.c);
       if (reg && reg.t !== 'any' && reg.me && !valorValido(motor, c, e.abaId, reg, e.l, e.c, r.v, texto)) {
         const m = mensagemDeErro(reg);
+        if (sair) return false; /* valor que a regra da célula não aceita: não entra */
         setJanela({
           tipo: 'valerro', titulo: m.titulo, texto: m.texto, nivel: m.nivel,
           aoContinuar: () => { setJanela(null); confirmarRef.current(mover, { preencherTudo, zero, lembrar, numdata, validado: true }); },
@@ -2563,10 +2566,12 @@ export function Planilha({ arquivo, cx }) {
   useEffect(() => () => { if (cx.setContexto) cx.setContexto({}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const maos = useRef({});
-  maos.current = { trata, ligado, buscar };
+  maos.current = { trata, ligado, buscar, sair: () => { if (editRef.current) confirmar(null, { sair: true }); } };
   useEffect(() => {
     cx.registrarEditor({ trata: (id) => maos.current.trata(id), ligado: (id) => maos.current.ligado(id), buscar: (q) => maos.current.buscar(q) });
-    return () => cx.registrarEditor(null);
+    /* v0.6.229: sair do arquivo (lista, Voltar, fechar a aba do Cwork, recarregar) no meio da digitação guarda o que está na célula; antes se perdia */
+    const solta = antesDeSair(ficha.id, () => maos.current.sair(), () => !!cx.cel);
+    return () => { cx.registrarEditor(null); solta(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* status: soma, média e contagem da seleção (PL06) */

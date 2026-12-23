@@ -22,7 +22,7 @@ import { molduraDoCwork } from './nucleo/emCwork.js'; import { usarTemaCwork } f
 import { avisarCwork } from './nucleo/emCwork.js'; /* v0.6.72 (P1): a aba do Cwork mostra o arquivo aberto */
 import { normalizarPrefs } from './nucleo/prefs.js';
 import { normalizarQuadro } from './quadro/modelo.js';
-import { Icone, Avisos, Pergunta, useMedia, useRota, irPara, dataHora, hora } from './ui/comum.jsx';
+import { Icone, Avisos, Pergunta, useMedia, useRota, usarVoltar, irPara, dataHora, hora } from './ui/comum.jsx';
 import { Topo } from './ui/faixa.jsx';
 import { DicasComandos } from './ui/dica.jsx';
 import { Menu, BarraCelular } from './ui/menu.jsx';
@@ -86,7 +86,7 @@ export function App() {
 
   const [aba, setAba] = useState('inicio');
   const [faixaTemp, setFaixaTemp] = useState(false);
-  const [gaveta, setGaveta] = useState(false);
+  const [gaveta, setGaveta] = useState(false); usarVoltar(() => setGaveta(false), gaveta); /* v0.6.229 */
   const [paleta, setPaleta] = useState(false);
   const [opcoes, setOpcoes] = useState(false);
   const [pergunta, setPergunta] = useState(null);

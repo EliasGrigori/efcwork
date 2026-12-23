@@ -14,7 +14,7 @@ import { COR, porColuna, mudancasMoverKanban, adicionarColuna, renomearColuna, r
 import { tituloDe } from './postit.js'; /* v0.6.51: título do post-it no cartão */
 import { texturaDo, estiloTextura, pecasTextura } from './texturas.js'; /* v0.6.65 (V3): a textura do Quadro no cartão */
 import { familiaDo, escalaDo, garantirFonte } from './fontesQ.js'; /* v0.6.65 (V3): a letra do Quadro no cartão */
-import { validarNome } from '../nucleo/modelo.js';
+import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { validarNome } from '../nucleo/modelo.js';
 import { GavetaComentarios, totalComentarios } from './comentariosKanban.jsx'; /* v0.6.67 (N2) */
 import { cartaoDaRota, tirarCartaoDaRota } from '../ponte/conversa.js'; /* v0.6.85 */
 import { etiquetasDe, etiquetaDo, contagemEtiquetas, passaNoFiltro, resumoFiltro, indiceNaColuna, SEM } from './etiquetas.js'; /* v0.6.66 (N1) */
@@ -181,9 +181,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
   /* v0.6.26 (PL03): sair da página ou esconder o app no meio da edição guarda o texto (o app anota e recupera ao abrir) */
   const fimRef = useRef(null); fimRef.current = () => terminarEdicao(true);
   useEffect(() => {
-    const sair = (ev) => { if (ev.type === 'pagehide' || document.visibilityState === 'hidden') fimRef.current(); };
-    addEventListener('pagehide', sair); document.addEventListener('visibilitychange', sair);
-    return () => { removeEventListener('pagehide', sair); document.removeEventListener('visibilitychange', sair); };
+    return antesDeSair(ficha.id, () => fimRef.current()); /* v0.6.229: o Voltar também guarda */
   }, []);
 
   /* v0.6.26 (Elias, 18/11 18:22: "não consigo excluir com facilidade um post-it" no Kanban do celular): lixeira no canto de cima do cartão escolhido */

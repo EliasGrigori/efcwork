@@ -272,6 +272,16 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 }
 .pl-banda .pl-ajuda { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 6px); width: auto; max-height: 40vh; }
 .pl-banda-l { display: flex; align-items: flex-start; gap: 6px; }
+/* v0.6.229: celular deitado (dentro do Cwork sobram 350 px): botões na linha do campo e a ajuda em uma linha, para dar para tocar nas células */
+@media (max-height: 420px) {
+  .pl-banda { grid-template-columns: minmax(0, 1fr) auto; }
+  .pl-banda > * { grid-column: 1 / -1; }
+  .pl-banda > .pl-banda-l { grid-column: 1; }
+  .pl-banda > .pl-banda-b { grid-column: 2; align-items: flex-start; }
+  .pl-banda .pl-ajuda { max-height: 44px; padding: 4px 8px; overflow: auto; }
+  .pl-banda .pl-sig-d, .pl-banda .pl-sig-e, .pl-banda .pl-sig ~ .pl-prob { display: none; }
+  .pl-banda .pl-sug { display: flex; }
+}
 .pl-banda-cel { flex: none; font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 9px 4px 0; min-width: 34px; }
 .pl-banda .ef { flex: 1; border: 1px solid var(--border-light); border-radius: 7px; background: var(--surface-2); font-size: 16px; }
 .pl-banda .ef-campo, .pl-banda .ef-cores { padding: 8px 10px; min-height: 40px; max-height: 120px; overflow: auto; }

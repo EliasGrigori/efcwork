@@ -5,7 +5,7 @@ import { criarArquivo } from '../nucleo/modelo.js';
 import { guardarOriginal, lerOriginal } from '../nucleo/originais.js';
 import { tirarDaRede, comoTirar, ABA_DE_EDICAO } from '../nucleo/separar.js';
 import { irPara } from '../ui/comum.jsx';
-import { ponteDoCwork } from '../nucleo/loginCwork.js';
+import { ponteDoCwork } from '../nucleo/loginCwork.js'; import { molduraDoCwork } from '../nucleo/emCwork.js';
 import { EFD, montarEnvio, PODE_COMPARTILHAR, SUBABAS } from './ponte.js';
 import { camposDoLivro, camposParaPub } from './campos.js';
 import { pedidoDoResumo } from './pedido.js';
@@ -145,7 +145,7 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
       if (cp.excesso) envio.avisos.push(`O Cwork aceita até ${EFD.CAMPOS_MAX} campos por documento: ${cp.excesso} ${cp.excesso === 1 ? 'ficou' : 'ficaram'} de fora.`);
       const pid = await porNaCaixa(envio);
       setEstado(marcarEstado(ficha.id, { rev, pid, em: envio.ficha.alteradoEm, estado: 'caixa' }));
-      avisar(`"${ficha.nome}" (versão ${rev}) está na caixa do Cwork. Abra o EFCwork neste aparelho para ele receber.${envio.avisos.length ? ' ' + envio.avisos.join(' ') : ''}`, { ic: 'check', longo: true });
+      avisar(`"${ficha.nome}" (versão ${rev}) ${molduraDoCwork() ? 'foi para o Cwork.' : 'está na caixa do Cwork. Abra o EFCwork neste aparelho para ele receber.'}${envio.avisos.length ? ' ' + envio.avisos.join(' ') : ''}`, { ic: 'check', longo: true });
     } catch (e) {
       avisar('Não deu para compartilhar: ' + (e.message || e), { ic: 'aviso', longo: true });
     }

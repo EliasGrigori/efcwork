@@ -16,6 +16,11 @@ export function temaDoCwork(win = typeof window !== 'undefined' ? window : null)
   } catch { return null; }
 }
 
+/** v0.6.229: o botão de tema do Vértice, dentro do Cwork, troca o tema do Cwork (e o Vértice acompanha). Devolve se trocou. */
+export function trocarTemaDoCwork(escuro, win = typeof window !== 'undefined' ? window : null) {
+  try { if (!temaDoCwork(win) || typeof win.parent.csTrocaTema !== 'function') return false; win.parent.csTrocaTema(escuro ? 'escuro' : 'claro'); return true; } catch { return false; }
+}
+
 /** O tema do Cwork, acompanhando as trocas (observa o <html> da página de fora). */
 export function usarTemaCwork() {
   const [t, setT] = useState(() => temaDoCwork());
