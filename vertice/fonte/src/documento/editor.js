@@ -204,8 +204,6 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       ini = (k) => FP.lista[k].top + FP.lista[k].g.topo - rt;
       geometria.raiz = { left: rl, top: rt, largura: f0.g.largura }; geometria.papel = { largura: FP.largura, altura: FP.altura };
     } else { geometria.raiz = null; geometria.papel = null; }
-    const assin = FP ? JSON.stringify([geometria.raiz, geometria.papel, FP.lista.map((f) => f.g.papel + f.top)]) : '';
-    if (assin !== assinaturaPapel) { assinaturaPapel = assin; geo++; geometria.geo = geo; }
     const F = SI.multi ? planoDoFluxo(folhas, medidas, { alturaPag: pag.altura, vaoFolhas: VAO, inicioFolha: ini }) : null; /* v0.6.138: o lugar de cada pedaço na coluna */
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
     const decos = [];
@@ -272,7 +270,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     });
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
-    NV.fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO }); /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
+    NV.fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO, pares }); if (FP) geometria.papel = { largura: FP.largura, altura: FP.altura }; /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
+    const assin = FP ? JSON.stringify([geometria.raiz, geometria.papel, FP.lista.map((f) => f.g.papel + f.top)]) : '';
+    if (assin !== assinaturaPapel) { assinaturaPapel = assin; geo++; geometria.geo = geo; }
     ultimoResultado = { folhas, n: folhas.length, medidas, linhas: folhas.linhas || [] };
     return DecorationSet.create(pmDoc, decos);
   }
@@ -788,7 +788,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         for (const ln of ultimoResultado.linhas[k] || []) corpo.appendChild(caixa(`position:absolute;left:${ln.x}pt;top:${ln.y0}pt;height:${ln.y1 - ln.y0}pt;border-left:0.5pt solid #000`)); /* v0.6.138: linha entre colunas */
         const marca = desenharMarca(doc, marcaDa(k), pag, imagemDa('header', k)); /* v0.6.130: atrás de tudo */
         if (marca) pg.appendChild(marca); { const mold = molduraDaFolha(doc, pag); if (mold) pg.appendChild(mold); if (pag.numLinha) pg.appendChild(desenharNumeros(doc, numerosDaFolha(ultimoResultado, k, pag.numLinha), pag, topo, pag.numLinha)); } /* v0.6.156: a borda da página sai na impressão; v0.6.157: e os Números de Linha */
-        pg.append(c, r, corpo);
+        pg.append(c, r, corpo); corpo.append(...NV.paraImprimir(k, largura)); /* v0.6.236: as notas também no papel e no PDF */
         raiz.appendChild(pg);
       });
       const papeis = FP ? [...new Map(FP.lista.map((f) => [f.g.papel, f.g.pag])).entries()] : null; /* v0.6.139: um @page por tamanho de folha */

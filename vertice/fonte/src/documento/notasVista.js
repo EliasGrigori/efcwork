@@ -7,6 +7,7 @@ import { Decoration } from 'prosemirror-view';
 import { filhos } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { desenharParagrafo, definirNotas } from './paginar.js';
+import { formatarNumero } from './cabecalhoRefs.js'; /* v0.6.236 */
 import { lerNotas, numerosDasNotas, comTextoDaNota, opcoesDeNotas, formatoDeNumero } from './notasXml.js';
 
 const PX = 4 / 3;
@@ -150,28 +151,49 @@ export function criarNotas(ctx) {
     el.style.counterReset = `nf ${(f.ini || 1) - 1} ne ${(e.ini || 1) - 1}`;
     el.setAttribute('data-nf', f.fmt || 'decimal'); el.setAttribute('data-ne', e.fmt || 'lowerRoman');
   }
-  /** no fim do cálculo das folhas: as notas da última folha e as de fim (acrescenta folhas quando as de fim passam) e a numeração na tela */
-  /** v0.6.230 (Grok 148.15): no documento com seções (ou colunas), todas as notas numa camada presa ao alto do texto, cada uma no pé da folha dela */
-  function nasSecoes({ FP, folhas, porBloco, decos, alturaCorpo, alturaPag, vao }) {
-    const camada = doc.createElement('div'); let chave = '', tem = false;
-    camada.className = 'dc-notas-ancora dc-notas-secoes'; camada.setAttribute('contenteditable', 'false'); camada.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:visible';
-    const f0 = FP && FP.lista[0], rl = f0 ? f0.left + f0.g.pag.esq : 0, rt = f0 ? f0.g.topo : 0;
-    const lugar = (k) => { const f = FP && FP.lista[k]; return f ? { x: f.left + f.g.pag.esq - rl, y: f.top + f.g.topo - rt, w: f.g.largura, h: f.g.alturaCorpo ?? f.g.altura ?? alturaCorpo } : { x: 0, y: k * (alturaPag + vao), w: W, h: alturaCorpo }; };
-    const por = (t, ids, k, y) => { const l = lugar(k), el = blocoDeNotas(t, ids, l.y + y, true, l.w, l.x); camada.appendChild(el); tem = true; chave += `${t}${k}:${(l.y + y).toFixed(1)}:${l.w}:${textoDosIds(t, ids)}:${ids.map((id) => num(t, id)).join(',')};`; };
-    folhas.forEach((fl, k) => { const ids = idsDaFolha(fl, porBloco), l = lugar(k); if (ids.length) por('f', ids, k, l.h - alturaDoBloco(ids, l.w)); });
-    const idsE = [...nums.keys()].filter((q) => q[0] === 'e').map((q) => q.slice(2)).filter((id) => lista.e.has(id));
-    if (idsE.length) { const k = folhas.length - 1, fl = folhas[k] || []; por('e', idsE, k, fl.reduce((mx, p) => { const m = porBloco.get(p.bloco); return Math.max(mx, m ? p.y + m.linhas.slice(p.de, p.ate).reduce((s, l) => s + l.altura, 0) : 0); }, 0) + 12); }
-    if (tem) decos.push(Decoration.widget(0, camada, { side: -3, key: 'ns' + chave, ignoreSelection: true, stopEvent: () => true }));
+  /** v0.6.236: onde fica cada nota: as de rodapé no pé da folha da marca, as de fim depois do texto, passando para folhas novas quando não
+      cabem (também com seções: a folha nova é igual à última). Acrescenta as folhas que faltarem; serve para a tela e para a impressão. */
+  let ultimo = null;
+  const lugarDe = ({ FP, alturaCorpo, alturaPag, vao }) => { const f0 = FP && FP.lista[0], rl = f0 ? f0.left + f0.g.pag.esq : 0, rt = f0 ? f0.g.topo : 0; return (k) => { const f = FP && FP.lista[k]; return f ? { x: f.left + f.g.pag.esq - rl, y: f.top + f.g.topo - rt, w: f.g.largura, h: f.g.alturaCorpo ?? alturaCorpo } : { x: 0, y: k * (alturaPag + vao), w: W, h: alturaCorpo }; }; };
+  function planejar(g) {
+    const { FP, folhas, porBloco, vao, pares } = g, lugar = lugarDe(g), out = [];
+    folhas.forEach((fl, k) => { const ids = idsDaFolha(fl, porBloco), l = lugar(k); if (ids.length) out.push({ t: 'f', k, ids, y: l.h - alturaDoBloco(ids, l.w), sep: true }); });
+    const idsE = [...nums.keys()].filter((q) => q[0] === 'e').map((q) => q.slice(2)).filter((id) => lista.e.has(id)); if (!idsE.length) return out;
+    let k = folhas.length - 1, l = lugar(k); const daF = out.find((x) => x.k === k);
+    const fimTexto = (folhas[k] || []).reduce((mx, p) => { const m = porBloco.get(p.bloco); return Math.max(mx, m ? p.y + m.linhas.slice(p.de, p.ate).reduce((s, x) => s + x.altura, 0) : 0); }, 0);
+    let cur = fimTexto + 12 + SEPARADOR, limite = l.h - (daF ? alturaDoBloco(daF.ids, l.w) : 0), seg = { t: 'e', k, ids: [], y: fimTexto + 12, sep: true }; out.push(seg);
+    for (const id of idsE) {
+      const h = alturaDe('e', id, l.w);
+      if (cur + h > limite + 0.01 && cur > 0) {
+        folhas.push([]); if (folhas.secoes) folhas.secoes.push(folhas.secoes[folhas.secoes.length - 1]);
+        if (FP) { const u = FP.lista[FP.lista.length - 1], n = u.numero + 1, a = u.g.pag.altura + vao; FP.lista.push({ ...u, k: u.k + 1, top: u.top + a, numero: n, kind: pares && n % 2 === 0 ? 'even' : 'default', texto: formatarNumero(n, u.g.numeracao.fmt) }); FP.altura += a; }
+        k = folhas.length - 1; l = lugar(k); cur = 0; limite = l.h; seg = { t: 'e', k, ids: [], y: 0, sep: false }; out.push(seg);
+      }
+      seg.ids.push(id); cur += h;
+    }
+    return out;
   }
-  function fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag, topo, vao }) {
-    if (temNotas() && F) nasSecoes({ FP, folhas, porBloco, decos, alturaCorpo, alturaPag, vao });
-    if (temNotas() && !F) {
+  /** v0.6.230 (Grok 148.15): no documento com seções (ou colunas), todas as notas numa camada presa ao alto do texto, cada uma no pé da folha dela */
+  function nasSecoes(g, plano) {
+    const camada = doc.createElement('div'), lugar = lugarDe(g); let chave = '';
+    camada.className = 'dc-notas-ancora dc-notas-secoes'; camada.setAttribute('contenteditable', 'false'); camada.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:visible';
+    for (const { t, k, ids, y, sep } of plano) { const l = lugar(k); camada.appendChild(blocoDeNotas(t, ids, l.y + y, sep, l.w, l.x)); chave += `${t}${k}:${(l.y + y).toFixed(1)}:${l.w}:${textoDosIds(t, ids)}:${ids.map((id) => num(t, id)).join(',')};`; }
+    if (plano.length) g.decos.push(Decoration.widget(0, camada, { side: -3, key: 'ns' + chave, ignoreSelection: true, stopEvent: () => true }));
+  }
+  /** no fim do cálculo das folhas: as notas da última folha e as de fim (acrescenta folhas quando as de fim passam) e a numeração na tela */
+  function fim(g) {
+    const { F, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag, topo, vao } = g; ultimo = null;
+    if (temNotas()) {
       const uf = folhas[folhas.length - 1] || [], up = uf[uf.length - 1], um = up && porBloco.get(up.bloco);
-      const fimTexto = um ? up.y + um.linhas.slice(up.de, up.ate).reduce((s, l) => s + l.altura, 0) : 0;
-      const nf = fimDoDocumento(uf, porBloco, pmDoc.content.size, { alturaCorpo, alturaPag, topo, vao, fim: fimTexto });
-      if (nf) { decos.push(nf.decoracao); for (let x = 0; x < nf.folhasExtras; x++) folhas.push([]); }
+      ultimo = planejar(g);
+      if (F) nasSecoes(g, ultimo); else {
+        const nf = fimDoDocumento(uf, porBloco, pmDoc.content.size, { alturaCorpo, alturaPag, topo, vao, fim: um ? up.y + um.linhas.slice(up.de, up.ate).reduce((s, l) => s + l.altura, 0) : 0 });
+        if (nf) decos.push(nf.decoracao);
+      }
     }
     if (ctx.view) naVista(ctx.view.dom);
   }
-  return { preparar, temNotas, fim, idsDaFolha, widgetDaFolha, fimDoDocumento, naVista, num, alturaDe };
+  /** v0.6.236: as notas da folha k para a impressão e o PDF (antes só apareciam na tela), no corpo da folha, com a largura w */
+  const paraImprimir = (k, w) => (ultimo || []).filter((x) => x.k === k && x.ids.length).map((x) => blocoDeNotas(x.t, x.ids, x.y, x.sep, w));
+  return { preparar, temNotas, fim, paraImprimir, idsDaFolha, widgetDaFolha, fimDoDocumento, naVista, num, alturaDe };
 }
