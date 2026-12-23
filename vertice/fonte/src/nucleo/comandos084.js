@@ -68,5 +68,14 @@ export const COMANDOS_084 = [
   /* v0.6.206 (0.8.12c): Design › Conjunto de Estilos, como no Word */
   C('design.redefinirConjunto', 'Redefinir para o Conjunto de Estilos Padrão', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['voltar os títulos ao padrão', 'conjunto padrão', 'títulos do word'] }),
   C('design.salvarConjunto', 'Salvar como um Novo Conjunto de Estilos…', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['guardar o jeito dos títulos', 'meu conjunto de estilos', 'salvar conjunto'] }),
+  /* v0.6.231 (Excel, parte 3): Minigráficos, Preenchimento Relâmpago, Consolidar e Janela de Inspeção */
+  C('mini.linha', 'Minigráfico de Linha', 'n:miniLinha', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'minigráfico', 'gráfico na célula', 'gráfico pequeno', 'tendência'] }),
+  C('mini.coluna', 'Minigráfico de Coluna', 'n:miniColuna', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'minigráfico', 'barrinhas na célula', 'gráfico na célula'] }),
+  C('mini.ganho', 'Minigráfico de Ganhos/Perdas', 'n:miniGanho', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'ganhos e perdas', 'positivo e negativo', 'minigráfico'] }),
+  C('mini.editar', 'Editar Minigráfico', 'n:miniLinha', { chega: 'v0.6.231', mods: ['planilha'], sin: ['mudar o minigráfico', 'dados do minigráfico', 'cor do minigráfico'] }),
+  C('mini.limpar', 'Limpar Minigráficos', 'n:limparFormato', { chega: 'v0.6.231', mods: ['planilha'], sin: ['apagar minigráfico', 'tirar minigráfico', 'excluir sparkline'] }),
+  C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
+  C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
+  C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

@@ -11,6 +11,7 @@ import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
+import { dadosDoMini, temMini } from './minigraficos.js'; /* v0.6.231 */
 import { paginar, normalizarImp } from './impressao.js';
 import { desenharPaginas, svgDaPagina } from './paginaDesenho.js';
 
@@ -60,6 +61,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   const ec = eixo(A.larg, A.ocC, largPadrao(A), MAX_COL), el = eixo(A.alt, A.ocL, altPadrao(A), MAX_LIN);
   const ms = mescladas(A);
   const comBarras = temBarras(A), comIcones = temIcones(A);
+  const comMini = temMini(A), escMini = new Map();
   const objetos = objetosDaAba(A).map((o) => {
     if (o.tipo === 'grafico') {
       return { ...o, svg: svgDoGraficoDoLivro(c, motor, idA, o.g, { w: o.w, h: o.h }) };
@@ -82,7 +84,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   return {
     tamCol: (k) => ec.tam(k), tamLin: (k) => el.tam(k),
     /* v0.6.18 (D-45): a barra de dados vai junto; "só a barra" esconde o número */
-    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k); const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}) }; },
+    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k); const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}), ...(comMini && A.mini[chave(l, k)] ? { mini: dadosDoMini(motor, c, idA, l, k, escMini) } : {}) }; },
     mescla: (l, k) => mesclaEm(ms, l, k),
     objetos, aba: A.nome, arquivo: nomeArquivo || 'Planilha', agora: new Date(),
   };
@@ -103,6 +105,7 @@ export function areaUsada(c, motor, idA) {
   }
   const ec = eixo(A.larg, A.ocC, largPadrao(A), MAX_COL), el = eixo(A.alt, A.ocL, altPadrao(A), MAX_LIN);
   for (const o of objetosDaAba(A)) { const cf = ec.em(ec.pos(o.c) + o.dx + o.w - 1), lf = el.em(el.pos(o.l) + o.dy + o.h - 1); if (lf > l2) l2 = lf; if (cf > c2) c2 = cf; }
+  for (const k of Object.keys(A.mini || {})) { const p = lerChave(k); if (p) { if (p.l > l2) l2 = p.l; if (p.c > c2) c2 = p.c; } }
   for (const m of mescladas(A)) { if (m.l2 > l2) l2 = m.l2; if (m.c2 > c2) c2 = m.c2; }
   return l2 < 0 ? null : { l1: 0, c1: 0, l2, c2 };
 }

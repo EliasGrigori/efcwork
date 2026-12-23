@@ -8,7 +8,7 @@ import { refsDoPlano } from './graficoPlano.js';
 import { reescreverContas, moverTabelas } from './painel.js';
 import { continuarSerie } from './entrada.js';
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
-import { ehFormatoData } from './formato.js';
+import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
 import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { inserirLinhasNoTexto } from './deslocarFormula.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
 
 export const LOTE_INTEIRO = 4000;
@@ -170,6 +170,7 @@ export function preencher(c, abaId, origem, destino, dir, motor) {
   const nOrig = vertical ? origem.l2 - origem.l1 + 1 : origem.c2 - origem.c1 + 1;
   const nDest = vertical ? destino.l2 - destino.l1 + 1 : destino.c2 - destino.c1 + 1;
   const faixas = vertical ? origem.c2 - origem.c1 + 1 : origem.l2 - origem.l1 + 1;
+  const mini = aba.mini ? { ...aba.mini } : null; let mexeuMini = false; /* v0.6.231 */
   for (let i = 0; i < faixas; i++) {
     const pega = (j) => (vertical ? [origem.l1 + j, origem.c1 + i] : [origem.l1 + i, origem.c1 + j]);
     const iniciais = [];
@@ -191,6 +192,7 @@ export function preencher(c, abaId, origem, destino, dir, motor) {
       const [ld, cd] = vertical ? [reversa ? origem.l1 - j - 1 : origem.l2 + j + 1, origem.c1 + i] : [origem.l1 + i, reversa ? origem.c1 - j - 1 : origem.c2 + j + 1];
       if (ld < 0 || cd < 0 || ld >= MAX_LIN || cd >= MAX_COL) continue;
       const k = chave(ld, cd);
+      if (mini) { const mo = aba.mini[chave(lo, co)], mn = mo && andar(mo, ld - lo, cd - co); if (mn || mini[k]) { mexeuMini = true; if (mn) mini[k] = mn; else delete mini[k]; } }
       if (!fonte) { lote.por(abaId, k, undefined); continue; }
       const nova = { ...fonte };
       if (fonte.f != null) nova.f = moverFormula(fonte.f, ld - lo, cd - co);
@@ -198,6 +200,7 @@ export function preencher(c, abaId, origem, destino, dir, motor) {
       lote.por(abaId, k, nova);
     }
   }
+  if (mexeuMini) lote.outras[`conteudo.abas.${abaId}.mini`] = Object.keys(mini).length ? mini : undefined;
   return lote;
 }
 
@@ -257,7 +260,8 @@ function regrasDaFaixa(aba, f) {
   });
   const com = [];
   for (const [k, v] of Object.entries(aba.com || {})) { const p = lerChave(k); if (p && p.l >= f.l1 && p.l <= f.l2 && p.c >= f.c1 && p.c <= f.c2) com.push({ l: p.l - f.l1, c: p.c - f.c1, v }); }
-  return { val: pega(aba.val), cf: pega(aba.cf), com };
+  const mini = []; for (const [k, v] of Object.entries(aba.mini || {})) { const p = lerChave(k); if (p && p.l >= f.l1 && p.l <= f.l2 && p.c >= f.c1 && p.c <= f.c2) mini.push({ l: p.l - f.l1, c: p.c - f.c1, v }); } /* v0.6.231 */
+  return { val: pega(aba.val), cf: pega(aba.cf), com, mini };
 }
 const mesmaRegra = (a, b) => { const x = { ...a }, y = { ...b }; for (const o of [x, y]) { delete o.fx; delete o.id; delete o.rel; } return JSON.stringify(x) === JSON.stringify(y); };
 /** Põe as regras copiadas no destino (lote.outras). blocos: [{ l, c }] cantos onde cada cópia foi colada. */
@@ -279,6 +283,13 @@ export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v
       lote.outras[ko(campo)] = nova.length ? nova : undefined;
     }
     if (R.com.length && ao.com) { const m = { ...(lote.outras[ko('com')] || ao.com) }; for (const x of R.com) delete m[chave(clip.f.l1 + x.l, clip.f.c1 + x.c)]; lote.outras[ko('com')] = Object.keys(m).length ? m : undefined; }
+  }
+  /* v0.6.231: minigráficos: copiar leva os dados junto (como fórmula sem $); recortar mantém os dados; o que estava no destino sai */
+  if (modo === 'tudo' && (R.mini && R.mini.length || aba.mini)) {
+    const mao = { ...(semMinisNaFaixa({ mini: atual('mini') }, area).mapa || {}) }, mesmaAba = clip.abaId === abaId;
+    if (recortar && clip.abaId && R.mini.length) { const o = mesmaAba ? mao : { ...(c.abas[clip.abaId].mini || {}) }; for (const x of R.mini) delete o[chave(clip.f.l1 + x.l, clip.f.c1 + x.c)]; if (!mesmaAba) lote.outras[`conteudo.abas.${clip.abaId}.mini`] = Object.keys(o).length ? o : undefined; }
+    for (const b of blocos) { const gs = {}; for (const x of (R.mini || [])) { const g = gs[x.v.g] || (gs[x.v.g] = recortar ? x.v.g : novoGrupo()), v = recortar ? { ...x.v, ...(mesmaAba || x.v.a ? {} : { a: clip.abaId }) } : andar(x.v, b.l - clip.f.l1, b.c - clip.f.c1, g); if (v) mao[chave(b.l + x.l, b.c + x.c)] = v; } }
+    if (Object.keys(mao).length || aba.mini) lote.outras[k('mini')] = Object.keys(mao).length ? mao : undefined;
   }
   const novasDe = (lista) => {
     const out = [];
@@ -598,6 +609,8 @@ export function estrutura(c, abaId, eixo, i, n) {
     const pecas = pn.pecas.map((q) => { if (q.t !== 'grafico') return q; const g = moverG(q.g, id); if (g === q.g) return q; mexeu = true; return { ...q, g }; });
     if (mexeu) mud[`conteudo.abas.${id}.painel`] = { ...pn, pecas };
   }
+  { const mm = moverMinis(c, abaId, eixo, i, n); for (const id of Object.keys(mm)) mud[`conteudo.abas.${id}.mini`] = mm[id]; } /* v0.6.231 */
+  if (aba.insp) { const v = aba.insp.map((k) => { const p = lerChave(k), q = moverFaixa({ l1: p.l, l2: p.l, c1: p.c, c2: p.c }, eixo, i, n); return q ? chave(q.l1, q.c1) : null; }).filter(Boolean); mud[`conteudo.abas.${abaId}.insp`] = v.length ? v : undefined; }
   /* 3c) v0.5.1: faixas da validação, da formatação condicional e dos comentários acompanham as linhas/colunas; as fórmulas das regras também */
   const mr = moverRegras(aba, eixo, i, n);
   for (const kk of Object.keys(mr)) mud[`conteudo.abas.${abaId}.${kk}`] = mr[kk];
@@ -705,6 +718,7 @@ export function excluirAba(c, abaId) {
     }
     if (mudou) mud[`conteudo.abas.${id}.cel`] = cel;
     if (aba.din && !aba.din.xl && aba.din.ocu && aba.din.ocu.length && (c.abas[abaId].seg || []).some((s) => s.din === id)) mud[`conteudo.abas.${id}.din`] = { ...aba.din, ocu: undefined }; /* v0.6.228: os botões saíram com a aba; o filtro que só eles faziam também (o resumo se refaz ao abrir) */
+    if (aba.mini && Object.values(aba.mini).some((m) => m.a === abaId)) { const v = Object.fromEntries(Object.entries(aba.mini).filter(([, m]) => m.a !== abaId)); mud[`conteudo.abas.${id}.mini`] = Object.keys(v).length ? v : undefined; } /* v0.6.231 */
     if (aba.painel && Array.isArray(aba.painel.pecas)) { const pn = reescreverContas(aba.painel, (f) => reescrever(f, (a) => excluirAbaNaArvore(a, nome))); if (pn !== aba.painel) mud[`conteudo.abas.${id}.painel`] = pn; }
   }
   return mud;

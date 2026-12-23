@@ -148,6 +148,7 @@ export function areaUsada(aba) {
     if (p.l > lMax) lMax = p.l;
     if (p.c > cMax) cMax = p.c;
   }
+  for (const k of Object.keys(aba.mini || {})) { const p = lerChave(k); if (p) { lMax = Math.max(lMax, p.l); cMax = Math.max(cMax, p.c); } } /* v0.6.231 */
   return { lMax, cMax };
 }
 

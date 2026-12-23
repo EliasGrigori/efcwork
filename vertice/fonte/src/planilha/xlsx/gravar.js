@@ -2,6 +2,7 @@
    Vai: valores, fórmulas (com o valor já calculado), estilos, larguras, alturas, ocultas, mescladas, congelar painéis,
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
+import { gravarMinis } from '../minigraficos.js';
 import { prepararDinamicas, gravarDinamicas } from './dinamicaXlsx.js';
 import { virarAbasDeGrafico } from './abaGraficoXlsx.js'; import { vistaParaGravar } from '../vistaXl.js'; /* v0.6.177 */
 import { CT_CX, CT_ESTILO, CT_CORES, REL_ESTILO, REL_CORES } from './cxXlsx.js';
@@ -356,6 +357,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     if (mesc.length) fim += `<mergeCells count="${mesc.length}">${mesc.map((t) => `<mergeCell ref="${t}"/>`).join('')}</mergeCells>`;
     const extsAba = []; // v0.6.18: blocos do extLst da aba (barras de dados do Excel 2010)
     fim += gravarCondicionais(aba.cf, dxfs, extsAba);
+    { const mn = gravarMinis(c, id); if (mn) extsAba.push(mn); } /* v0.6.231 */
     fim += gravarValidacoes(aba.val);
     /* v0.6.3: links das células (internet e e-mail vão como relação externa; os de dentro da planilha, como local) */
     { const hl = [], ext = [];
@@ -374,6 +376,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     fim += ip.printOptions + ip.margens + ip.pageSetup + ip.headerFooter + ip.quebras;
     /* v0.6.5: gráficos, imagens, formas e botões no mesmo desenho, na ordem da aba */
     const gr = gravarDesenhoAba(c, m, aba, id, nChart, nImg, cacheImg);
+    if (aba.insp && aba.insp.length) fim += `<cellWatches>${aba.insp.map((k) => `<cellWatch r="${k}"/>`).join('')}</cellWatches>`; /* v0.6.231: Janela de Inspeção (o Excel pede depois das quebras e antes do desenho) */
     if (gr) { fim += '<drawing r:id="rId3"/>'; desenhos.push({ ia, ...gr }); nChart += gr.charts.length; nImg = cacheImg.n; formasGravadas += gr.formas; botoesGravados += gr.botoes; }
     const co = gravarComentarios(aba.com, ia);
     if (co) { fim += '<legacyDrawing r:id="rId1"/>'; notas.push({ ia, ...co }); conversas += co.conversas; }

@@ -21,7 +21,7 @@ import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, problemasDaPlanilha, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
-import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx';
+import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; /* v0.6.231 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
@@ -215,7 +215,7 @@ export function Planilha({ arquivo, cx }) {
   const [cores, setCores] = useState(CORES_FOLHA_CLARA);
   const [selSug, setSelSug] = useState(0);
   const [semSug, setSemSug] = useState(false);
-  const [probAberto, setProbAberto] = useState(false);
+  const [probAberto, setProbAberto] = useState(false); const [inspAberta, setInspAberta] = useState(false); /* v0.6.231 */
   /* v0.4.5: assinatura sobre a grade */
   const [objSel, setObjSelEstado] = useState(null);
   const objSelRef = useRef(null);
@@ -2233,6 +2233,7 @@ export function Planilha({ arquivo, cx }) {
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
       limparFiltro: () => { const a = alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c); return D.filtroAtivo(a.fil) ? gravarFiltro(D.semCriterios(a.fil), 'Limpar filtro', a.k) : cx.avisar('Este filtro não tem critério.', { ic: 'filtro' }); } });
     if (extra !== undefined) return extra;
+    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v) }); if (x3 !== undefined) return x3; } /* v0.6.231 */
     /* v0.6.21 (faixa igual ao Excel): escolha feita nas caixas da faixa: "comando|valor" */
     if (id.includes('|')) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
@@ -3457,6 +3458,7 @@ export function Planilha({ arquivo, cx }) {
         {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}
         {!cel || !edit ? <PainelProblemas alvo={cel ? null : cx.alvoRodape} lista={listaProb} aberto={probAberto} aoAlternar={() => { if (probAberto) setTimeout(voltarFocoGrade, 0); setProbAberto(!probAberto); }} somenteLeitura={somenteLeitura}
           aoIr={(p) => { if (cel) setProbAberto(false); /* no celular a lista cobre a grade */ irPara({ abaId: p.abaId, l: p.l, c: p.c }); }} aoAcao={fazerAcao} /> : null}
+        {inspAberta && !painelAtivo && (!cel || !edit) && <PainelInspecao c={c} abaId={abaId} motor={motor} faixas={sel.faixas} mudar={mudar} somenteLeitura={somenteLeitura} irPara={irPara} aoFechar={() => { setInspAberta(false); setTimeout(voltarFocoGrade, 0); }} />}
         {pincel && <div className="qd-modo pl-modo"><Icone n="pincel" />Toque onde vai o formato.<button type="button" className="btn sm" onClick={() => setPincel(null)}>Cancelar</button></div>}
         {pegaCor && <div className="qd-modo pl-modo pl-modo-cor" data-pega-cor><Icone n="contagotas" />Toque na célula de onde vem a cor.<button type="button" className="btn sm" onClick={cancelarPegaCor}>Cancelar</button></div>}
       </div>

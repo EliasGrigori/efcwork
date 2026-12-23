@@ -387,7 +387,7 @@ export const MENUS_FAIXA = {
     itens: [['uma', 'Uma'], ['duas', 'Duas'], ['tres', 'Três'], ['esquerda', 'Esquerda'], ['direita', 'Direita']].map(([k, n]) => ({ id: 'pagina.colunas|' + k, v: k, nome: n, ic: 'n:colunas' })), fim: { id: 'pagina.maisColunas', nome: 'Mais Colunas…' } },
   zoomDoc: { nome: 'Zoom', ic: 'n:zoom', valor: 'valor.zoomDoc', dica: 'Zoom|Aproxima ou afasta a folha na tela (não muda o documento).',
     itens: [...[50, 75, 100, 125, 150, 200].map((z) => ({ id: 'exibir.zoom|' + z, v: String(z), nome: z + '%' })), '-', { id: 'exibir.zoom|pagina', v: 'pagina', nome: 'Uma página' }, { id: 'exibir.zoom|largura', v: 'largura', nome: 'Largura da página' }] },
-  limpar: { nome: 'Limpar', ic: 'n:limparFormato', dica: 'Limpar|Apaga só o que está escrito ou só a aparência da célula.', itens: ['planilha.limparConteudo', 'formatar.limpar'] },
+  limpar: { nome: 'Limpar', ic: 'n:limparFormato', dica: 'Limpar|Apaga só o que está escrito ou só a aparência da célula.', itens: ['planilha.limparConteudo', 'formatar.limpar', 'mini.limpar'] },
 };
 
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */

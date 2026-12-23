@@ -386,7 +386,7 @@ export async function conferirSenha(campos, senha) {
 export const celulaLivre = (c, cel) => !!(cel && cel.s && c.estilos[cel.s] && c.estilos[cel.s].lib);
 
 /* caminhos que mexem no que o Excel trava; filtro e visão (zoom, congelar...) seguem livres */
-const TRAVADOS = new Set(['cel', 'alt', 'larg', 'mesc', 'objs', 'val', 'cf', 'com', 'ocC', 'zeros']);
+const TRAVADOS = new Set(['cel', 'alt', 'larg', 'mesc', 'objs', 'val', 'cf', 'com', 'ocC', 'zeros', 'mini']);
 /**
  * Diz se as mudanças mexem em algo travado. mud = { caminho: valor }.
  * Devolve null (pode) ou o texto do motivo.

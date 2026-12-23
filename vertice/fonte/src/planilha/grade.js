@@ -6,7 +6,7 @@ import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
-import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; /* v0.6.176 */
+import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
 
@@ -381,6 +381,15 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
         const s = Math.min(16 * z, h - 4 * z, w - 4 * z); if (s < 4) continue;
         desenharIcone(ctx, ic.fig, G.xDe(col) + 2 * z, G.yDe(l) + (h - s) / 2, s);
       }
+    }
+  }
+  /* v0.6.231: minigráficos (por baixo do texto, como no Excel) */
+  if (temMini(aba)) {
+    const guarda = new Map();
+    for (const k of Object.keys(aba.mini)) {
+      const q = lerChave(k), m = mesc.length ? mesclaEm(mesc, q.l, q.c) : null; if (q.l > lb || q.c > cb || (m ? m.l2 < la || m.c2 < ca : q.l < la || q.c < ca)) continue;
+      let R = { x: G.xDe(q.c), y: G.yDe(q.l), w: G.colunas.tam(q.c) * z, h: G.linhas.tam(q.l) * z }; if (m) { R = retMescla(G, m, reg); if (!R) continue; }
+      if (R.w > 2 && R.h > 2) desenharMini(ctx, dadosDoMini(motor, c, abaId, q.l, q.c, guarda), R.x, R.y, R.w, R.h, z);
     }
   }
   /* textos */

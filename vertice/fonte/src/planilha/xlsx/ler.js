@@ -6,6 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
+import { lerMinis } from '../minigraficos.js';
 import { lerDinamicas } from './dinamicaXlsx.js';
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
@@ -201,7 +202,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const nPartesGrafico = conta(/^xl\/charts\/chart\d+\.xml$/i);
   const nMidias = conta(/^xl\/media\//i);
   let imgLidas = 0;
-  const linksLocais = []; // links de uma aba para outra, ligados no fim
+  const minisFora = []; const linksLocais = []; // links de uma aba para outra, ligados no fim
   if (conta(/^xl\/(slicers|slicerCaches|timelines|timelineCaches)\//i)) {
     /* v0.6.13: conta cada segmentação e linha do tempo (uma parte pode ter várias) */
     let nSeg = 0; for (const n of nomes.filter((x) => /^xl\/(slicers|timelines)\/[^/]+\.xml$/i.test(x))) nSeg += (((await zip.texto(n)) || '').match(/<(?:\w+:)?(?:slicer|timeline)\s/g) || []).length;
@@ -614,6 +615,8 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       if (cf.fora.outras) juntarFora('Regras de formatação condicional que o Vértice Docs não entende', cf.fora.outras);
     }
     if (aba.val || aba.cf) rel.extras.abasComRegras.push(F.nome);
+    if (resto.indexOf('sparklineGroup') >= 0) { const mn = lerMinis(resto, F.nome, est.corFn); if (mn.n) { aba.mini = mn.mapa; rel.extras.minis = (rel.extras.minis || 0) + mn.n; for (const [k, nome] of mn.outras) minisFora.push({ aba, k, nome }); } } /* v0.6.231 */
+    if (resto.indexOf('<cellWatch ') >= 0) { const l = tags(resto, 'cellWatch').map((q) => String(q.a.r || '').toUpperCase()).filter((k) => lerChave(k)).slice(0, 100); if (l.length) aba.insp = l; }
     if (F.rels) {
       const co = await lerComentarios(zip, F.rels, pessoas);
       if (Object.keys(co.com).length) { aba.com = co.com; rel.extras.notas += co.notas; rel.extras.conversas += co.conversas; rel.extras.respostas += co.respostas; }
@@ -734,6 +737,8 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     }
     if (sem) juntarFora('Links nas células', sem, 'levam a uma aba que não veio; o texto vem');
   }
+  /* v0.6.231: minigráficos com os dados em outra aba */
+  for (const { aba, k, nome } of minisFora) { const id = conteudo.ordem.find((q) => conteudo.abas[q].nome.toLowerCase() === nome.toLowerCase()); if (id) aba.mini[k].a = id; else { delete aba.mini[k]; juntarFora('Minigráficos', 1, 'usam uma aba que não veio'); } }
   /* gráficos: o nome da aba dos dados vira o id da aba */
   {
     const porNome = new Map(conteudo.ordem.map((id) => [conteudo.abas[id].nome.toLowerCase(), id]));

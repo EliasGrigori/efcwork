@@ -62,7 +62,7 @@ const FAIXAS = {
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
-      { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
+      { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
       { nome: 'Comentários', itens: [['g', 'editar.comentar']] },
       { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
@@ -79,13 +79,13 @@ const FAIXAS = {
         ['col', [['menu', 'fnLogica'], ['menu', 'fnTexto'], ['menu', 'fnData']]],
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
       { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome']]] },
-      { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']]] },
+      { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']], ['g', 'formula.inspecao']] },
       { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora']] },
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
       { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar']]]] },
-      { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['col', [['r', 'dados.duplicados', 'Remover Duplicatas'], ['menu', 'validacaoPl']]]] }, /* v0.6.196 (R51): como no Excel, Remover Duplicatas e Validação de Dados pequenos; Circular e Limpar na setinha */
+      { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['col', ['dados.relampago', ['r', 'dados.duplicados', 'Remover Duplicatas'], ['menu', 'validacaoPl']]], ['g', 'dados.consolidar']] }, /* v0.6.196 (R51): como no Excel, Remover Duplicatas e Validação de Dados pequenos; Circular e Limpar na setinha */
       { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] }, /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
       { nome: 'Análise', itens: [['g', 'dados.estatistica', 'Estatística Descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },

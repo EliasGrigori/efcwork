@@ -59,6 +59,7 @@ export function atalhoDe({ key = '', code = '', ctrlKey = false, metaKey = false
   if (k === 'b') return 'cx:arquivo.salvar';
   if (k === 'u' || k === 'l' || k === 'f') return 'editar.localizar';
   if (k === 'd') return 'editar.preencherBaixo';
+  if (k === 'e') return 'dados.relampago'; /* v0.6.231 */
   if (k === 'r') return 'editar.preencherDireita';
   if (k === 'k') return 'inserir.link';
   if (k === 'g') return 'cx:app.buscar';
