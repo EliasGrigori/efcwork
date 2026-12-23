@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (22/12/2026, 23h45):** **no ar a v0.6.225** (commit `2194c58`, etapa 0.8.22). **Pronta e aguardando aprovação: v0.6.226** (etapa 0.8.23, ramo `lote08230`, só na conversa, sem publicar): Tabela dinâmica, criar e usar. Página com V226-01 a V226-07. **Depois, já aprovadas no plano (PD-05 e PD-06):** v0.6.227 ida e volta com o Excel, datas por mês/trimestre/ano, % do total e ver as linhas de um número; v0.6.228 segmentação, gráfico ligado e estilos. **Em seguida:** Revisão geral dentro do Cwork.
+- **Agora (22/12/2026, 23h55):** **no ar a v0.6.226** (etapa 0.8.23, Tabela dinâmica: criar e usar), aprovada inteira (V226-01 a V226-07) e publicada. **Em andamento: v0.6.227** (etapa 0.8.24, PD-05): ida e volta com o Excel, datas por mês/trimestre/ano, % do total e ver as linhas de um número. **Depois:** v0.6.228 (PD-06: segmentação, gráfico ligado e estilos) e a Revisão geral dentro do Cwork.
 - **No ar (01/12/2026):** Vértice **v0.6.87** (efcwork `e2378b3`, 28/11), dentro do `efcwork` (menu "Vértice Docs" do Cwork, abas). Desde a v0.6.74 (26/11) o código mora em `efcwork/vertice/fonte/`; o repositório EFCdocs só leva ao endereço novo. As v0.6.74 a v0.6.87 foram feitas pela conversa do Cwork, com autorização do Elias (26/11 07:23 e 27/11 07:22); a tabela da seção 8 tem uma linha por versão. A lista "No ar (26/11)" abaixo é história.
 - **No ar (26/11/2026):** v0.6.70 (com a v0.6.69). **Em andamento:** três páginas sem código (proposta F512 a F517, varredura da Planilha, integração ao Cwork). A lista de versões completa está na seção 8; o que segue nesta linha é a história até 19/11.
 - **No ar (19/11, história):** v0.6.41 (S1 da segmentação), aprovada e publicada em 19/11/2026 (commit `b24e5b2`); antes v0.6.40 (T2, commit `ffc1fdf`); antes v0.6.39 (T0, commit `4a44ed9`); antes v0.6.38 (Subtotal, commit `f3d8857`); antes v0.6.37 (Agrupar, commit `de76cf1`); antes v0.6.36 (commit `28b3bd7`), `eliasgrigori.github.io/EFCdocs/`. Antes: v0.6.35 (commit `ac6bd5f`), v0.6.34 (commit `ebb5d41`), v0.6.33 (commit `accfe24`), v0.6.32 (commit `5a8b6d3`). Da v0.6.21 parte 3 (17/11) em diante: ver a tabela da seção 8.
@@ -438,7 +438,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 22/12, 23h45):** esperar a aprovação da v0.6.226 e o "pode publicar"; depois a v0.6.227 (PD-05: tabela dinâmica de verdade no Excel, ida e volta).
+**Da IA (próximo, 22/12, 23h55):** fazer a v0.6.227 (PD-05).
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -706,7 +706,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.223 | 22/12/2026 | 0.8.20 revisão geral da tela inicial e das Pastas (botão dourado no mouse, menu da esquerda, caminho da pasta, endereço quebrado, 1024 px, R50, celular) e janelas do Quadro escuras no tema escuro (V222-S1) | lote08200 · publicada em 22/12 (5bdc65a) |
 | v0.6.224 | 22/12/2026 | 0.8.21 menu da coluna na lista de Pastas (V223-S1); Abrir do Word no Novo e no Início (V223-S2); data repetida nas Excluídas do PC; menu Novo com 44 px no celular | lote08210 · publicada em 22/12 (72e254a) |
 | v0.6.225 | 22/12/2026 | 0.8.22 soltar Word, PDF, foto, CSV e vários arquivos de uma vez (V224-S1 e questionário); Abrir CSV como planilha; área de soltar na janela Importar PDF | APROVADA e PUBLICADA 22/12 |
-| v0.6.226 | 22/12/2026 | 0.8.23 Tabela dinâmica: criar e usar (PD-01 a PD-04) | lote08230 (aguardando aprovação) |
+| v0.6.226 | 22/12/2026 | 0.8.23 Tabela dinâmica: criar e usar (PD-01 a PD-04) | APROVADA e PUBLICADA 22/12 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1331,3 +1331,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 22/12/2026 (22h40) · **Plano da Tabela dinâmica enviado, sem código** (`scripts/montar-plano-dinamica.py`, PD-01 a PD-06): criar por Inserir numa aba nova; painel com 4 áreas; atualiza sozinha; em 3 versões: v0.6.226 criar e usar (no Excel vai só com valores, com aviso), v0.6.227 ida e volta com o Excel, datas, % e detalhe, v0.6.228 segmentação, gráfico e estilos. Esperando a resposta do Elias.
 - 22/12/2026 (22h25) · **Plano da Tabela dinâmica aprovado inteiro** (PD-01 a PD-06, sem comentários; as três versões serão feitas). Começou a v0.6.226 (etapa 0.8.23, ramo `lote08230`).
 - 22/12/2026 (23h45) · **Etapa 0.8.23 entregue (v0.6.226, ramo `lote08230`, sem publicar).** Novos: `planilha/dinamica.js` (contas; formato de `aba.din` no topo do arquivo), `dinamicaUi.jsx` (painel e botões da grade, carregado sob demanda), `dinamicaVista.jsx` (criar e carregar), `dinamicaGuarda.js` (não digitar no resumo), `dinamicaIgual.js`, `dinamica.css`. Mexidos: Planilha.jsx (mudar com `{ din: true }`, aviso ao salvar como Excel), faixaExtra.js, operacoes.js (a origem acompanha linhas e colunas), App.jsx (`juntarSempre`: a atualização automática entra na ação anterior, um Ctrl+Z desfaz as duas), comandos.js, dicas.js. Testes novos: dinamica.test.mjs 13, testar-dinamica 30/30, testar-dinamica-cel 8/8. Dois testes antigos trocados (nucleo.test.mjs e o caso v0.4.3 do testar-navegador: exigiam "chega depois da v1.0.0"). testar-seta-menu e testar-v0663 têm uma falha cada, igual na v0.6.225. Não testado: perfil Visitante e o Excel de verdade.
+- 22/12/2026 (23h52) · **v0.6.226 aprovada inteira** (V226-01 a V226-07, sem comentários): "Tudo aprovado pode publicar" e iniciar a próxima. Publicada em seguida; começou a v0.6.227 (PD-05).
