@@ -181,7 +181,7 @@ export function gravarMinis(c, abaId) {
 export function lerMinis(resto, nomeAba, corDe) {
   const mapa = {}, outras = []; let n = 0;
   for (const g of resto.matchAll(/<(?:x14:)?sparklineGroup\b([^>]*)>([\s\S]*?)<\/(?:x14:)?sparklineGroup>/g)) {
-    const a = atributos(g[1]), liga = (k) => a[k] === '1' || a[k] === 'true', id = novoGrupo();
+    const a = atributos(g[1]), liga = (k) => a[k] === '1' || a[k] === 'true'; let id = ''; /* o grupo leva o nome da primeira célula: ler o mesmo arquivo dá sempre o mesmo resultado */
     const cor = (tag, p) => corDe(g[2], tag) || p;
     const t = a.type === 'column' ? 'coluna' : a.type === 'stacked' ? 'ganho' : 'linha';
     const dest = liga('high') ? cor('colorHigh', '') : liga('low') ? cor('colorLow', '') : liga('first') ? cor('colorFirst', '') : liga('last') ? cor('colorLast', '') : cor('colorHigh', '');
@@ -190,7 +190,7 @@ export function lerMinis(resto, nomeAba, corDe) {
       const f = desescapar((/<xm:f>([\s\S]*?)<\/xm:f>/.exec(s[1]) || [])[1] || '').replace(/\$/g, ''), k = String((/<xm:sqref>([\s\S]*?)<\/xm:sqref>/.exec(s[1]) || [])[1] || '').trim().toUpperCase();
       const m = /^(?:'((?:[^']|'')+)'|([^!]+))!(.+)$/.exec(f), nome = m ? (m[1] ? m[1].replace(/''/g, "'") : m[2]) : nomeAba, r = lerEndereco((m ? m[3] : f).toUpperCase());
       if (!lerChave(k) || !r) continue;
-      mapa[k] = { g: id, ...op, r: textoFaixa(normalFaixa(r)) }; n++;
+      if (!id) id = 'x' + k; mapa[k] = { g: id, ...op, r: textoFaixa(normalFaixa(r)) }; n++;
       if (nome.toLowerCase() !== String(nomeAba).toLowerCase()) outras.push([k, nome]);
     }
   }
