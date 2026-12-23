@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f}from"./parte-YC6DS5FN.js";import"./parte-ABVXXSYO.js";import"./parte-PCYGQQQR.js";import"./parte-S5HU5CQU.js";export{c as assinatura,a as chaveRev,b as juntar,e as lerCorpo,f as lerDocx,d as lerParagrafo};
