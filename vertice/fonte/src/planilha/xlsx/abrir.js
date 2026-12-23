@@ -8,13 +8,13 @@ const CODIGO = typeof __EFC_TRABALHADOR_XLSX__ === 'string' ? __EFC_TRABALHADOR_
 
 export const MAX_BYTES = 80 * 1024 * 1024;
 export const ehExcel = (nome) => /\.(xlsx|xlsm|xltx|xltm)$/i.test(String(nome || ''));
+/** v0.6.232: também o Excel antigo (.xls) e a planilha do LibreOffice (.ods) */
+export const abreAqui = (nome) => ehExcel(nome) || /\.(xls|xlt|ods|ots)$/i.test(String(nome || ''));
 
 /** Lê o arquivo escolhido. aoProgresso({ fase, aba, i, n, linha }). Devolve { conteudo, relatorio }. */
 export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
-  if (!ehExcel(arquivo.name)) {
-    if (/\.xls$/i.test(arquivo.name)) throw new Error('Este é o formato antigo do Excel (.xls). No Excel, use "Salvar como" → "Pasta de Trabalho do Excel (.xlsx)" e abra o novo arquivo.');
-    if (/\.(csv|ods|docx?)$/i.test(arquivo.name)) throw new Error('Por enquanto o Vértice Docs abre só arquivos do Excel (.xlsx ou .xlsm).');
-    throw new Error('Escolha um arquivo do Excel (.xlsx ou .xlsm).');
+  if (!abreAqui(arquivo.name)) {
+    throw new Error('Escolha uma planilha: Excel (.xlsx, .xlsm ou .xls), LibreOffice (.ods) ou .csv.');
   }
   if (arquivo.size > MAX_BYTES) throw new Error(`O arquivo tem ${(arquivo.size / 1048576).toFixed(0)} MB; o limite aqui é ${MAX_BYTES / 1048576} MB.`);
   const bytes = await arquivo.arrayBuffer();
@@ -36,8 +36,8 @@ export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
       if (!/parou|Worker/i.test(e.message)) throw e;
     }
   }
-  const { lerXlsx } = await import('./ler.js');
-  return lerXlsx(new Uint8Array(bytes.byteLength ? bytes : await arquivo.arrayBuffer()), { nomeArquivo: arquivo.name, aoProgresso });
+  const { lerQualquer } = await import('./lerQualquer.js');
+  return lerQualquer(new Uint8Array(bytes.byteLength ? bytes : await arquivo.arrayBuffer()), { nomeArquivo: arquivo.name, aoProgresso });
 }
 
 /** Monta o .xlsx e baixa com o nome do arquivo. Devolve os avisos. */

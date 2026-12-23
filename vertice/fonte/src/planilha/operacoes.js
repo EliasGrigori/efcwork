@@ -22,7 +22,8 @@ export class Lote {
   }
   por(abaId, k, cel) {
     if (!this.cels[abaId]) this.cels[abaId] = {};
-    const limpo = cel && (cel.v !== undefined || cel.f != null || cel.s) ? cel : undefined;
+    if (cel && cel.im && (cel.v !== undefined || cel.f != null)) { const { im: _im, ...r } = cel; cel = r; } /* v0.6.232: a célula com foto que ganha valor perde a foto */
+    const limpo = cel && (cel.v !== undefined || cel.f != null || cel.s || cel.im) ? cel : undefined;
     this.cels[abaId][k] = limpo;
   }
   estilo(e) { const r = indiceEstilo(this.estilos, e); this.estilos = r.estilos; return r.s; }
@@ -72,8 +73,8 @@ export function limparConteudo(c, abaId, faixas) {
   const aba = c.abas[abaId];
   for (const f of faixas) for (const [, , k] of existentes(aba, f)) {
     const cel = aba.cel[k];
-    if (cel.v === undefined && cel.f == null) continue;
-    const { v, f: ff, ...resto } = cel;
+    if (cel.v === undefined && cel.f == null && !cel.im) continue;
+    const { v, f: ff, im, ...resto } = cel;
     lote.por(abaId, k, resto);
   }
   return lote;

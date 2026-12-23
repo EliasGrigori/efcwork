@@ -216,7 +216,7 @@ export function linhaNova(c, abaId, k) {
   const mud = estrutura(c, abaId, 'l', i, 1);
   const kCel = `conteudo.abas.${abaId}.cel`;
   const cel = { ...(mud[kCel] || aba.cel) };
-  const acc = { pegar: (kk) => cel[kk], por: (kk, x) => { if (x && (x.v !== undefined || x.f != null || x.s)) cel[kk] = x; else delete cel[kk]; } };
+  const acc = { pegar: (kk) => cel[kk], por: (kk, x) => { if (x && (x.v !== undefined || x.f != null || x.s || x.im)) cel[kk] = x; else delete cel[kk]; } };
   const tabs = mud['conteudo.tabelas'] || c.tabelas;
   const t2 = tabs[k] || t;
   const depois = abaDepois(c, abaId, mud);

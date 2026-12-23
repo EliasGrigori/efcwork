@@ -144,7 +144,7 @@ export function areaUsada(aba) {
     const p = lerChave(k);
     if (!p) continue;
     const cel = aba.cel[k];
-    if (cel.v === undefined && cel.f == null && !cel.s) continue;
+    if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
     if (p.l > lMax) lMax = p.l;
     if (p.c > cMax) cMax = p.c;
   }

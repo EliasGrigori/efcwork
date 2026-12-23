@@ -1,0 +1,60 @@
+/* Vértice Docs v0.6.232 — do .xls e do .ods para a planilha do Vértice: a parte comum aos dois leitores (xls.js e ods.js). Recebe as
+   abas já lidas e monta o conteúdo e o mesmo relatório do .xlsx. A fórmula que o Vértice não entende fica só com o valor. Sem tela. */
+import { chave, letraCol, MAX_LIN, MAX_COL, textoFaixa } from '../ref.js';
+import { lerGuardada, dependencias, escrever } from '../formula.js';
+import { IMPL } from '../funcoes.js';
+import { indiceEstilo } from '../modelo.js';
+import { tirarPrefixos } from './formulas.js';
+
+const ehData = (nf) => !!nf && /[dmyhs]/i.test(nf.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) && !/^[#0.,%E+\-\s]*$/.test(nf);
+const MAX_CELULAS = 1500000;
+
+/**
+ * abas: [{ nome, oculta, cel: [{ l, c, v, f, e (estilo), semF, da, area, coberta }], larg, alt, ocL, ocC, mesc, cong, largP, altP, semGrade, com }]
+ * nomes: [{ n, ref }] · fora: Map(item → quantos)
+ */
+export function montarLivro({ abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
+  if (!abas.length) throw new Error('O arquivo não tem nenhuma aba de planilha.');
+  const rel = { arquivo: nomeArquivo, em: agora.toISOString(), bytes, formato: tipo, abas: [], fora: [], avisos: [], semCalculo: 0, exemplosSemCalculo: [], comRef: 0, exemploRef: '', celulas: 0, formulas: 0, extras: { validacoes: 0, listas: 0, condicionais: 0, notas: 0, conversas: 0, respostas: 0, abasComRegras: [], graficos: 0 } };
+  const c = { v: 1, ordem: [], abas: {}, estilos: [{}], nomes: {}, seq: abas.length + 1 }; let estilos = [{}], soValor = 0;
+  const cacheE = new Map(), cacheF = new Map(), sDe = (e) => { if (!e) return 0; if (cacheE.has(e)) return cacheE.get(e); const r = indiceEstilo(estilos, e); estilos = r.estilos; cacheE.set(e, r.s); return r.s; };
+  /* o símbolo com o espaço dentro das aspas ("R$ ") fica como o Excel escreve ("R$" e o espaço) */
+  const arrumaNf = (e) => { if (e && e.nf) e.nf = e.nf.replace(/"([^"]*[^" ])( +)"/g, '"$1"$2'); return e; };
+  const conferir = (f0) => {
+    if (cacheF.has(f0)) return cacheF.get(f0);
+    let r; try { const arv = lerGuardada(tirarPrefixos(f0)), d = dependencias(arv).desconhecidas.filter((n) => !IMPL[n]); r = { f: escrever(arv, 'en'), falta: d.length ? 'função ' + [...new Set(d)].join(', ') : '' }; } catch { r = null; }
+    if (cacheF.size > 60000) cacheF.clear(); cacheF.set(f0, r); return r;
+  };
+  const usados = new Set();
+  abas.forEach((A, ia) => {
+    const id = 'a' + (ia + 1); let nome = String(A.nome || 'Planilha' + (ia + 1)).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Planilha' + (ia + 1); while (usados.has(nome.toLowerCase())) nome = nome.slice(0, 28) + ' ' + (ia + 1); usados.add(nome.toLowerCase());
+    const aba = { id, nome, cel: {} }, ra = { nome, celulas: 0, formulas: 0, cortes: [] }; let lMax = -1, cMax = -1;
+    for (const o of A.cel) { const cheia = o.v !== undefined && o.v !== '' && !o.coberta; if (cheia || o.f) { lMax = Math.max(lMax, o.l); cMax = Math.max(cMax, o.c); } }
+    for (const o of A.cel) {
+      if (o.l >= MAX_LIN || o.c >= MAX_COL) continue;
+      const s = sDe(arrumaNf(o.e)), x = {}, est = o.e || {}; if (o.f && /^(TRUE|FALSE)(\(\))?$/.test(o.f)) o.f = null; /* verdadeiro e falso soltos são valores */
+      if (s) x.s = s;
+      if (!o.coberta && o.v !== undefined && !(o.v === '' && !o.f)) x.v = A.d1904 && typeof o.v === 'number' && ehData(est.nf) ? o.v + 1462 : o.v;
+      if (o.f) { const r = conferir(o.f); if (r) { x.f = r.f; if (o.da) x.da = 1; if (/#REF!/.test(r.f)) { rel.comRef++; if (!rel.exemploRef) rel.exemploRef = `${nome}!${chave(o.l, o.c)}`; } if (r.falta) { rel.semCalculo++; if (rel.exemplosSemCalculo.length < 5) rel.exemplosSemCalculo.push({ f: r.f.slice(0, 120), motivo: r.falta }); } } else soValor++; } else if (o.semF) soValor++;
+      if (x.v === undefined && x.f == null && !(s && (est.fundo || est.bd) || (s && o.l <= lMax && o.c <= cMax))) continue;
+      aba.cel[chave(o.l, o.c)] = x; if (x.v !== undefined || x.f != null) ra.celulas++; if (x.f != null) ra.formulas++;
+      if (++rel.celulas > MAX_CELULAS) throw new Error('O arquivo tem células demais para abrir aqui (mais de 1,5 milhão). Divida em partes menores.');
+    }
+    rel.celulas += ra.celulas - Object.keys(aba.cel).length; rel.formulas += ra.formulas;
+    { const q = {}; for (const w of Object.values(A.larg || {})) q[w] = (q[w] || 0) + 1; const [w, n] = Object.entries(q).sort((a, b) => b[1] - a[1])[0] || []; if (n > 100 && +w >= 8) A.largP = +w; } /* a largura da maioria é a padrão */
+    for (const k of ['larg', 'alt', 'ocL', 'ocC']) { const m = {}; for (const i of Object.keys(A[k] || {})) if (+i <= (k === 'larg' || k === 'ocC' ? Math.max(cMax + 40, 60) : Math.max(lMax + 200, 300)) && !(k === 'larg' && A.larg[i] === A.largP) && !(k === 'alt' && A.alt[i] === A.altP)) m[i] = A[k][i]; if (Object.keys(m).length) aba[k] = m; }
+    if (A.largP) aba.largP = A.largP; if (A.altP) aba.altP = A.altP;
+    const mesc = (A.mesc || []).filter((m) => m.l2 > m.l1 || m.c2 > m.c1).map(textoFaixa); if (mesc.length) aba.mesc = mesc;
+    if (A.cong && (A.cong.l || A.cong.c)) aba.cong = { l: A.cong.l || 0, c: A.cong.c || 0 };
+    if (A.oculta) aba.oculta = A.oculta; if (A.semGrade) aba.semGrade = 1; if (A.com && Object.keys(A.com).length) { aba.com = A.com; rel.extras.notas += Object.keys(A.com).length; }
+    c.ordem.push(id); c.abas[id] = aba; rel.abas.push(ra);
+  });
+  if (c.ordem.every((id) => c.abas[id].oculta)) delete c.abas[c.ordem[0]].oculta;
+  for (const q of nomes) { const k = q.n.toLowerCase(), r = conferir(q.ref); if (r && !c.nomes[k] && /^[A-Za-z_\\À-ÿ][\wÀ-ÿ.\\?]*$/.test(q.n)) c.nomes[k] = { n: q.n, ref: r.f }; }
+  c.estilos = estilos; if (fonte) c.fonteBase = fonte; if (tam && tam !== 11) c.tamBase = tam; c.calcExcel = true;
+  rel.avisos.push(tipo === 'ods' ? 'O arquivo é do LibreOffice (.ods): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.' : 'O arquivo é do Excel antigo (.xls): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.');
+  if (soValor) rel.avisos.push(`${soValor.toLocaleString('pt-BR')} ${soValor === 1 ? 'fórmula veio' : 'fórmulas vieram'} só com o valor (usa ${soValor === 1 ? '' : 'm '}outro arquivo ou uma função que não existe aqui).`.replace('usa m', 'usam'));
+  rel.fora = [...fora].map(([item, qtd]) => ({ item, qtd, detalhe: '' }));
+  c.importado = rel; aoProgresso({ fase: 'pronto' }); void letraCol;
+  return { conteudo: c, relatorio: rel };
+}

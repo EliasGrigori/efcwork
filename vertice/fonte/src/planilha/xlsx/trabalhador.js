@@ -1,11 +1,11 @@
 /* EFCdocs — lê o .xlsx num "trabalhador" (outra linha de execução): a tela não trava com arquivo grande. */
-import { lerXlsx } from './ler.js';
+import { lerQualquer } from './lerQualquer.js'; /* v0.6.232: .xlsx, .xls e .ods */
 
 self.onmessage = async (ev) => {
   const { bytes, nome } = ev.data || {};
   try {
     let ultimo = 0;
-    const r = await lerXlsx(new Uint8Array(bytes), {
+    const r = await lerQualquer(new Uint8Array(bytes), {
       nomeArquivo: nome,
       aoProgresso: (p) => { const t = Date.now(); if (p.fase !== 'aba' || t - ultimo > 120) { ultimo = t; self.postMessage({ tipo: 'progresso', p }); } },
     });

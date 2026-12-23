@@ -24,13 +24,15 @@ export function avisoDoArquivo(tipo, nome = '') {
     case 'excel': case 'csv': case 'word': case 'pdf': case 'foto': return null;
     case 'excelAntigo': return `${q} é do Excel antigo (.xls). Abra no Excel, use Salvar como › Pasta de Trabalho do Excel (.xlsx) e solte o arquivo novo aqui.`;
     case 'wordAntigo': return `${q} não é um .docx. Abra no Word, use Salvar como › Documento do Word (.docx) e solte o arquivo novo aqui.`;
-    default: return `${q} não é um arquivo que o Vértice abre. Solte Excel (.xlsx), CSV, Word (.docx), PDF ou foto (JPG, PNG).`;
+    default: return `${q} não é um arquivo que o Vértice abre. Solte Excel (.xlsx ou .xls), LibreOffice (.ods), CSV, Word (.docx), PDF ou foto (JPG, PNG).`;
   }
 }
 
+/** v0.6.232: o .xls e o .ods abrem na mesma janela do Excel */
+const comoAbre = (arq) => { const t = tipoDoArquivo(arq.name, arq.type); return t === 'excelAntigo' || /\.(ods|ots)$/i.test(arq.name || '') || /opendocument\.spreadsheet/.test(arq.type || '') ? 'excel' : t; };
 /** Vários de uma vez: { abrir: [{ tipo, arq }], aviso } na ordem em que vieram; até MAX_SOLTOS. */
 export function separarSoltos(lista) {
-  const l = Array.from(lista || []).map((arq) => ({ tipo: tipoDoArquivo(arq.name, arq.type), arq }));
+  const l = Array.from(lista || []).map((arq) => ({ tipo: comoAbre(arq), arq }));
   const bons = l.filter((x) => avisoDoArquivo(x.tipo) === null), fora = l.filter((x) => avisoDoArquivo(x.tipo) !== null);
   const partes = [];
   if (fora.length === 1) partes.push(avisoDoArquivo(fora[0].tipo, fora[0].arq.name));

@@ -43,6 +43,8 @@ export function RelatorioExcel({ rel }) {
   /* v0.6.18: abas de gráfico, gráficos do Excel 2016 e barras de dados */
   if (ex.abasGrafico > 0) veio.push(<><b>Abas de gráfico</b>: <Dest tom="verde">{n(ex.abasGrafico)} {plural(ex.abasGrafico, 'aba', 'abas')}</Dest> (aqui, uma aba com o gráfico e sem linhas de grade; ao salvar, {plural(ex.abasGrafico, 'volta', 'voltam')} como aba de gráfico).</>);
   if (ex.graficosCx > 0) veio.push(<><b>Gráficos do Excel 2016</b>: <Dest tom="verde">{n(ex.graficosCx)} {plural(ex.graficosCx, 'gráfico', 'gráficos')}</Dest> (cascata e funil desenhados aqui; os outros tipos aparecem como um quadro. Ainda não se editam aqui; ao salvar, voltam iguais).</>);
+  if (ex.fotos > 0) veio.push(<><b>Fotos dentro de células</b>: <Dest tom="verde">{n(ex.fotos)} {plural(ex.fotos, 'foto', 'fotos')}</Dest>.</>);
+  if (ex.minis > 0) veio.push(<><b>Minigráficos</b>: <Dest tom="verde">{n(ex.minis)} {plural(ex.minis, 'minigráfico', 'minigráficos')}</Dest>.</>);
   if (ex.barras > 0) veio.push(<><b>Barras de dados</b>: <Dest tom="verde">{n(ex.barras)} {plural(ex.barras, 'regra', 'regras')}</Dest> (na grade, na impressão e no PDF; ao salvar, voltam para o Excel).</>);
   if (ex.formas > 0) veio.push(<><b>Formas</b>: <Dest tom="verde">{n(ex.formas)} {plural(ex.formas, 'forma ou grupo', 'formas e grupos')}</Dest> (painéis, setas, caixas de texto e botões com link; ao salvar, voltam para o Excel).</>);
   /* v0.6.8 (Grok): o total junta anotações e conversas ("12 comentários (9 eram conversas do Excel 365...)") */
@@ -142,12 +144,12 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
   };
   /* v0.6.22 (D-62): arquivo solto em cima do app já chega aqui para ler */
   useEffect(() => { if (arquivoInicial) ler(arquivoInicial); }, [arquivoInicial]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nomeSemExt = (s) => String(s || 'Planilha').replace(/\.(xlsx|xlsm|xltx|xltm)$/i, '').slice(0, 120);
+  const nomeSemExt = (s) => String(s || 'Planilha').replace(/\.(xlsx|xlsm|xltx|xltm|xls|xlt|ods|ots)$/i, '').slice(0, 120);
 
   const rodape = etapa.tipo === 'pronto'
     ? (<>
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn sm primary" data-excel-abrir onClick={() => aoAbrir(etapa.conteudo, nomeSemExt(etapa.nome), etapa.arq)}>Abrir planilha</button>
+        <button type="button" className="btn sm primary" data-excel-abrir onClick={() => aoAbrir(etapa.conteudo, nomeSemExt(etapa.nome), etapa.relatorio.formato ? null : etapa.arq)}>Abrir planilha</button>
       </>)
     : etapa.tipo === 'erro'
       ? (<>
@@ -161,14 +163,14 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
   return (
     <Janela titulo={etapa.tipo === 'pronto' ? `Abrir "${nomeSemExt(etapa.nome)}"` : 'Abrir arquivo do Excel'} icone="excel" aoFechar={aoFechar} classe="janela-excel" rodape={rodape}>
       <div className="janela-c">
-        <input ref={campo} type="file" accept=".xlsx,.xlsm,.xltx,.xltm,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" data-excel-arquivo hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
+        <input ref={campo} type="file" accept=".xlsx,.xlsm,.xltx,.xltm,.xls,.ods,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" data-excel-arquivo hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
         {etapa.tipo === 'escolher' && (
           <div className={'solta-excel' + (arrastando ? ' sobre' : '')}
             onDragOver={(ev) => { ev.preventDefault(); setArrastando(true); }} onDragLeave={() => setArrastando(false)}
             onDrop={(ev) => { ev.preventDefault(); setArrastando(false); ler(ev.dataTransfer.files && ev.dataTransfer.files[0]); }}>
             <Icone n="excel" />
-            <p><b>Escolha um arquivo .xlsx, .xlsm ou .csv</b> (ou arraste para cá).</p>
-            <p className="sub">Vem uma cópia para o Vértice Docs; o arquivo original não muda. Macros, gráficos e tabelas dinâmicas não vêm, e o relatório mostra tudo antes de abrir.</p>
+            <p><b>Escolha um arquivo .xlsx, .xls, .ods ou .csv</b> (ou arraste para cá).</p>
+            <p className="sub">Vem uma cópia para o Vértice Docs; o arquivo original não muda. O relatório mostra tudo o que veio e o que ficou de fora antes de abrir.</p>
             <button type="button" className="btn primary" data-excel-escolher onClick={() => campo.current && campo.current.click()}>Escolher arquivo</button>
           </div>
         )}

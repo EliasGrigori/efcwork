@@ -21,7 +21,7 @@ import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, problemasDaPlanilha, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
-import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; /* v0.6.231 */
+import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; /* v0.6.231 e v0.6.232 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
@@ -215,7 +215,7 @@ export function Planilha({ arquivo, cx }) {
   const [cores, setCores] = useState(CORES_FOLHA_CLARA);
   const [selSug, setSelSug] = useState(0);
   const [semSug, setSemSug] = useState(false);
-  const [probAberto, setProbAberto] = useState(false); const [inspAberta, setInspAberta] = useState(false); /* v0.6.231 */
+  const [probAberto, setProbAberto] = useState(false); const [inspAberta, setInspAberta] = useState(false); usarFotos(() => setRol((r) => ({ ...r }))); /* v0.6.231 e v0.6.232 */
   /* v0.4.5: assinatura sobre a grade */
   const [objSel, setObjSelEstado] = useState(null);
   const objSelRef = useRef(null);
@@ -492,7 +492,7 @@ export function Planilha({ arquivo, cx }) {
     if (somenteLeitura) { avisarLeitura(); return; }
     const m = mesclaEm(mesc, l, col);
     if (m) { l = m.l1; col = m.c1; } if (naDinamica(aba, l, col)) { cx.avisar(AVISO_DIN, { ic: 'info' }); return; }
-    const x = aba.cel[chave(l, col)];
+    const x = aba.cel[chave(l, col)]; if (texto == null && x && x.im && abrirFoto({ c, abaId, aba, ativa: { l, c: col }, mudar, cx })) return; /* v0.6.232: a célula com foto abre a foto */
     const t = texto != null ? texto : textoParaEditar(x, estiloDe(c, x));
     setSemSug(false); setSelSug(0);
     setEdit({ texto: t, cursor: cursor == null ? t.length : cursor, modo, onde, l, c: col, abaId, original: textoParaEditar(x, estiloDe(c, x)), aponta: null });
@@ -2233,7 +2233,7 @@ export function Planilha({ arquivo, cx }) {
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
       limparFiltro: () => { const a = alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c); return D.filtroAtivo(a.fil) ? gravarFiltro(D.semCriterios(a.fil), 'Limpar filtro', a.k) : cx.avisar('Este filtro não tem critério.', { ic: 'filtro' }); } });
     if (extra !== undefined) return extra;
-    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v) }); if (x3 !== undefined) return x3; } /* v0.6.231 */
+    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v) }); if (x3 !== undefined) return x3; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome }); if (x4 !== undefined) return x4; } /* v0.6.231 e v0.6.232 */
     /* v0.6.21 (faixa igual ao Excel): escolha feita nas caixas da faixa: "comando|valor" */
     if (id.includes('|')) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];

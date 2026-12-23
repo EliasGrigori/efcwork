@@ -3,6 +3,7 @@
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
 import { gravarMinis } from '../minigraficos.js';
+import { juntarFotos, temFoto } from '../fotoCelula.js'; /* v0.6.232 */
 import { prepararDinamicas, gravarDinamicas } from './dinamicaXlsx.js';
 import { virarAbasDeGrafico } from './abaGraficoXlsx.js'; import { vistaParaGravar } from '../vistaXl.js'; /* v0.6.177 */
 import { CT_CX, CT_ESTILO, CT_CORES, REL_ESTILO, REL_CORES } from './cxXlsx.js';
@@ -142,6 +143,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const avisos = [];
   const textos = [], idxTexto = new Map();
   const ss = (t) => { let i = idxTexto.get(t); if (i == null) { i = textos.length; textos.push(t); idxTexto.set(t, i); } return i; };
+  const fotos = juntarFotos(); /* v0.6.232: fotos nas células */
   let usaMatriz = false; let mapaTab = null; /* v0.6.221: as tabelas como vão para o arquivo (nomes das colunas = títulos de agora), para conferir as fórmulas com Tabela[Coluna] */
   const mapaParaGravar = () => { const mp = new Map(); for (const [id, a] of Object.entries(c.abas || {})) for (const x of tabelasDaAba(c, id, a, [])) mp.set(String(x.t.nome).toLowerCase(), { ...x.t, aba: a.nome, cols: x.cols }); return mp; };
   const formulasFora = []; // v0.6.8: fórmulas que o Excel não aceitaria (vão só com o valor)
@@ -178,7 +180,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     for (const [k, cel] of Object.entries(aba.cel || {})) {
       const p = lerChave(k);
       if (!p || !cel) continue;
-      if (cel.v === undefined && cel.f == null && !cel.s) continue;
+      if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
       por(p.l, p.c, { cel });
     }
     /* valores das áreas derramadas (o Excel guarda o valor em cada célula da área) */
@@ -287,6 +289,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           continue;
         }
         const v = valorGuardado(cel);
+        if (cel.im && temFoto(cel)) { cels.push(`<c r="${r}"${s} t="e" vm="${fotos.por(cel.im)}"><v>#VALUE!</v></c>`); continue; }
         if (v == null) { if (cel.s) cels.push(`<c r="${r}"${s}/>`); continue; }
         if (cel.f == null && (typeof v === 'number' || typeof v === 'boolean') && titulosTexto.has(r)) { cels.push(`<c r="${r}"${s} t="s"><v>${ss(textoDeTitulo(v))}</v></c>`); continue; }
         const x = valorXml(v);
@@ -416,12 +419,12 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
     `<Relationship Id="rId${nA + 1}" Type="${REL}styles" Target="styles.xml"/>` +
     `<Relationship Id="rId${nA + 2}" Type="${REL}sharedStrings" Target="sharedStrings.xml"/>` +
-    (usaMatriz ? `<Relationship Id="rId${nA + 3}" Type="${REL}sheetMetadata" Target="metadata.xml"/>` : '') +
+    (fotos.tem ? fotos.tiposRel() : '') + (usaMatriz || fotos.tem ? `<Relationship Id="rId${nA + 3}" Type="${REL}sheetMetadata" Target="metadata.xml"/>` : '') +
     `<Relationship Id="rId${nA + 4}" Type="${REL}theme" Target="theme/theme1.xml"/>` +
     '</Relationships>';
   const sst = `${XML_CAB}<sst xmlns="${NS}" count="${textos.length}" uniqueCount="${textos.length}">` +
     textos.map((t) => `<si><t${/^\s|\s$|\n/.test(t) ? ' xml:space="preserve"' : ''}>${escapar(t)}</t></si>`).join('') + '</sst>';
-  const metadata = `${XML_CAB}<metadata xmlns="${NS}" xmlns:xda="http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray">` +
+  const metadata = fotos.tem ? fotos.metadados(usaMatriz) : `${XML_CAB}<metadata xmlns="${NS}" xmlns:xda="http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray">` +
     '<metadataTypes count="1"><metadataType name="XLDAPR" minSupportedVersion="120000" copy="1" pasteAll="1" pasteValues="1" merge="1" splitFirst="1" rowColShift="1" clearFormats="1" clearComments="1" assign="1" coerce="1" cellMeta="1"/></metadataTypes>' +
     '<futureMetadata name="XLDAPR" count="1"><bk><extLst><ext uri="{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}"><xda:dynamicArrayProperties fDynamic="1" fCollapsed="0"/></ext></extLst></bk></futureMetadata>' +
     '<cellMetadata count="1"><bk><rc t="1" v="0"/></bk></cellMetadata></metadata>';
@@ -433,12 +436,12 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const tipos = `${XML_CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
     (notas.length ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : '') +
-    [...new Set(desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)))].map((e) => `<Default Extension="${e}" ContentType="image/${e}"/>`).join('') +
+    [...new Set([...desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)), ...fotos.extensoes()])].map((e) => `<Default Extension="${e}" ContentType="image/${e}"/>`).join('') +
     `<Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>` +
     abas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join('') +
     `<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${CT}sharedStrings+xml"/>` +
     '<Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' +
-    (usaMatriz ? `<Override PartName="/xl/metadata.xml" ContentType="${CT}sheetMetadata+xml"/>` : '') +
+    (fotos.tem ? fotos.conteudos() : '') + (usaMatriz || fotos.tem ? `<Override PartName="/xl/metadata.xml" ContentType="${CT}sheetMetadata+xml"/>` : '') +
     notas.map((n) => `<Override PartName="/xl/comments${n.ia + 1}.xml" ContentType="${CT}comments+xml"/>`).join('') +
     desenhos.map((d) => `<Override PartName="/xl/drawings/drawing${d.ia + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` + d.charts.map((ch) => (ch.cx ? `<Override PartName="/xl/charts/chartEx${ch.n}.xml" ContentType="${CT_CX}"/>` + (ch.estilo ? `<Override PartName="/xl/charts/styleEx${ch.n}.xml" ContentType="${CT_ESTILO}"/>` : '') + (ch.cores ? `<Override PartName="/xl/charts/colorsEx${ch.n}.xml" ContentType="${CT_CORES}"/>` : '') : `<Override PartName="/xl/charts/chart${ch.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`) + (ch.us ? `<Override PartName="/xl/drawings/drawingGr${ch.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml"/>` : '')).join('')).join('') +
     tabelasG.map((t) => `<Override PartName="/xl/tables/table${t.n}.xml" ContentType="${CT}table+xml"/>`).join('') +
@@ -459,7 +462,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     { nome: 'xl/styles.xml', dados: gravarEstilos(c.estilos || [{}], c.fonteBase || 'Calibri', dxfs, c.tamBase || 11, Object.fromEntries(Object.values(c.tabelas || {}).filter((t) => t.est && t.est.proprio && !t.est.sem).map((t) => [t.est.nome, t.est.proprio]))) }, // v0.6.58 (D-17)
     { nome: 'xl/theme/theme1.xml', dados: XML_CAB + temaSemFigura(typeof c.temaXml === 'string' && c.temaXml ? c.temaXml : TEMA_XML) }, // v0.6.5
     { nome: 'xl/sharedStrings.xml', dados: sst },
-    ...(usaMatriz ? [{ nome: 'xl/metadata.xml', dados: metadata }] : []),
+    ...(usaMatriz || fotos.tem ? [{ nome: 'xl/metadata.xml', dados: metadata }] : []), ...(fotos.tem ? fotos.arquivos() : []),
     ...partes,
     ...notas.flatMap((n) => [
       { nome: `xl/comments${n.ia + 1}.xml`, dados: n.comments },

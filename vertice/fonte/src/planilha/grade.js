@@ -6,7 +6,7 @@ import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
-import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; /* v0.6.176 */
+import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; import { temFoto, desenharFoto } from './fotoCelula.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
 
@@ -411,6 +411,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       const cel = aba.cel[chave(cl, cc)];
       let tx;
       if (!cel && !motor.areaDerramada(abaId, cl, cc)) continue;
+      if (cel && cel.im && temFoto(cel)) { const R = m ? retMescla(G, m, reg) : { x: G.xDe(cc), y: G.yDe(cl), w: w0, h }; if (R) desenharFoto(ctx, cel.im, R.x, R.y, R.w, R.h, z); continue; } /* v0.6.232 */
       tx = textoCelula(motor, c, abaId, cl, cc);
       /* v0.6.196 (R51): Mostrar Fórmulas (Ctrl+'), como no Excel: a célula com fórmula mostra a fórmula, à esquerda */
       if (aba.verF && cel && cel.f != null) { let f; try { f = '=' + paraMostrar(cel.f); } catch { f = '=' + cel.f; } tx = { ...tx, t: f, al: 'e', num: false, cor: null }; }

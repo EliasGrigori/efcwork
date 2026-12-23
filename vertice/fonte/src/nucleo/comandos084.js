@@ -77,5 +77,7 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  /* v0.6.232 (Arquivos e fotos) */
+  C('arquivo.exportarCsv', 'Salvar como CSV', 'n:salvarCsv', { chega: 'v0.6.232', mods: ['planilha'], acao: 'exportar', sin: ['csv', 'texto separado', 'exportar csv', 'ponto e vírgula', 'baixar csv'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

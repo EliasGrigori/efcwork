@@ -6,7 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
-import { lerMinis } from '../minigraficos.js';
+import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js';
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
@@ -202,6 +202,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const nPartesGrafico = conta(/^xl\/charts\/chart\d+\.xml$/i);
   const nMidias = conta(/^xl\/media\//i);
   let imgLidas = 0;
+  const fotosCel = await lerFotos(zip, figuraParaTexto); /* v0.6.232: Map vm → foto */
   const minisFora = []; const linksLocais = []; // links de uma aba para outra, ligados no fim
   if (conta(/^xl\/(slicers|slicerCaches|timelines|timelineCaches)\//i)) {
     /* v0.6.13: conta cada segmentação e linha do tempo (uma parte pode ter várias) */
@@ -319,8 +320,8 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
           else if (motivo) avisoFormula(x.f, motivo);
           if (motivo === MOTIVO_NAO_LE && !cel.fo) cel.fo = [x.fo || x.f, x.f]; // v0.6.8: o EFCdocs não lê, mas veio do Excel: volta igual
         }
-        if (x.s) cel.s = x.s;
-        if (cel.v === undefined && cel.f == null && !cel.s) continue;
+        if (x.s) cel.s = x.s; if (x.im) cel.im = x.im;
+        if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
         aba.cel[k] = cel;
         nCel++; totalCel++;
         if (cel.v !== undefined || cel.f != null) { if (L.r > lMax) lMax = L.r; if (x.c > cMax) cMax = x.c; }
@@ -435,11 +436,12 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
               v = undefined;
             }
           }
+          if (ca.vm && f == null && fotosCel.has(+ca.vm)) { x.im = fotosCel.get(+ca.vm); v = undefined; temValor = true; if (!L.oculta) temVisivel = true; rel.extras.fotos = (rel.extras.fotos || 0) + 1; }
           if (f != null) x.f = f;
           if (v !== undefined) x.v = v;
           const mostra = v !== undefined && v !== '' && !(typeof v === 'string' && !v.trim() && f != null);
           if (mostra) { temValor = true; if (!L.oculta) temVisivel = true; }
-          if (x.v !== undefined || x.f != null || x.s) L.cells.push(x);
+          if (x.v !== undefined || x.f != null || x.s || x.im) L.cells.push(x);
         }
       }
       ra.linhas = r + 1;
@@ -548,7 +550,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     { let vis = 0;
       for (const k of Object.keys(aba.cel)) {
         const x = aba.cel[k];
-        if (x.v !== undefined || x.f != null) continue;
+        if (x.v !== undefined || x.f != null || x.im) continue;
         const p = lerChave(k);
         if (!p || !(p.c > cMax + 2 || p.l > lMax + limites.folga)) continue;
         const e = x.s ? estilos[x.s] : null;

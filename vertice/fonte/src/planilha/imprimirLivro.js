@@ -11,7 +11,7 @@ import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
-import { dadosDoMini, temMini } from './minigraficos.js'; /* v0.6.231 */
+import { dadosDoMini, temMini } from './minigraficos.js'; import { temFoto } from './fotoCelula.js'; /* v0.6.231 e v0.6.232 */
 import { paginar, normalizarImp } from './impressao.js';
 import { desenharPaginas, svgDaPagina } from './paginaDesenho.js';
 
@@ -84,7 +84,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   return {
     tamCol: (k) => ec.tam(k), tamLin: (k) => el.tam(k),
     /* v0.6.18 (D-45): a barra de dados vai junto; "só a barra" esconde o número */
-    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k); const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}), ...(comMini && A.mini[chave(l, k)] ? { mini: dadosDoMini(motor, c, idA, l, k, escMini) } : {}) }; },
+    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k), cf = A.cel[chave(l, k)]; const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}), ...(temFoto(cf) ? { foto: cf.im } : {}), ...(comMini && A.mini[chave(l, k)] ? { mini: dadosDoMini(motor, c, idA, l, k, escMini) } : {}) }; },
     mescla: (l, k) => mesclaEm(ms, l, k),
     objetos, aba: A.nome, arquivo: nomeArquivo || 'Planilha', agora: new Date(),
   };
@@ -97,7 +97,7 @@ export function areaUsada(c, motor, idA) {
   for (const [k, x] of Object.entries(A.cel || {})) {
     if (!x) continue;
     const e = x.s ? (c.estilos[x.s] || {}) : {};
-    if (x.v === undefined && x.f === undefined && !e.fundo && !e.bd) continue;
+    if (x.v === undefined && x.f === undefined && !e.fundo && !e.bd && !x.im) continue;
     const p = lerChave(k);
     /* fórmula que dá vazio (a folga copiada até o fim) não estica a impressão */
     if (p && !e.fundo && !e.bd && (x.v === '' || x.f !== undefined)) { let v; try { v = motor.valor(idA, p.l, p.c); } catch { v = null; } if (v == null || v === '') continue; }

@@ -4,7 +4,7 @@
 import { PX_PT, textoCampos, CM } from './impressao.js';
 import { letraCol } from './ref.js';
 import { opsDaBarra } from './regras.js';
-import { svgDoMini } from './minigraficos.js'; import { svgDoIcone } from './escalasIcones.js'; /* v0.6.177: ícones da formatação condicional na impressão e no PDF */
+import { svgDoMini } from './minigraficos.js'; import { svgDaFoto, caberFoto } from './fotoCelula.js'; import { svgDoIcone } from './escalasIcones.js'; /* v0.6.177: ícones da formatação condicional na impressão e no PDF */
 import { larguraHelvetica } from './impressaoPdf.js';
 
 const largTexto = (t, pt, b) => larguraHelvetica(t, pt, b);
@@ -65,6 +65,7 @@ export function desenharPaginas(pg, fonte) {
       if (cel.barra) ops.push(...opsDaBarra(cel.barra, cx, cy, cw, ch, esc));
       if (cel.icone) { const svg = svgDoIcone(cel.icone.fig), s = Math.min(ch - 2 * esc, 11 * esc, cw - 2 * esc); if (svg && s > 2) ops.push({ k: 'img', x: cx + 1.5 * esc, y: cy + (ch - s) / 2, w: s, h: s, svg, clip: { x: cx, y: cy, w: cw, h: ch } }); }
       if (cel.mini) ops.push({ k: 'img', x: cx, y: cy, w: cw, h: ch, svg: svgDoMini(cel.mini, cw / esc / 0.75, ch / esc / 0.75), clip: { x: cx, y: cy, w: cw, h: ch } }); /* v0.6.231 */
+      if (cel.foto) ops.push({ k: 'img', ...caberFoto(cel.foto, cx, cy, cw, ch, 1.5 * esc), svg: svgDaFoto(cel.foto), clip: { x: cx, y: cy, w: cw, h: ch }, ...(cel.foto.a ? { oculto: cel.foto.a } : {}) }); /* v0.6.232 */
       if (imp.grade) ops.push({ k: 'rectL', x: cx, y: cy, w: cw, h: ch, cor: '#c9d1d9', w2: 0.4 });
       if (e.bd) bordas.push({ e, x: cx, y: cy, w: cw, h: ch });
       const cantoAqui = !m || (p.lins.includes(m.l1) && p.cols.includes(m.c1));
