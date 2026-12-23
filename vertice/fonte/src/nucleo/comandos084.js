@@ -69,6 +69,7 @@ export const COMANDOS_084 = [
   C('design.redefinirConjunto', 'Redefinir para o Conjunto de Estilos Padrão', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['voltar os títulos ao padrão', 'conjunto padrão', 'títulos do word'] }),
   C('design.salvarConjunto', 'Salvar como um Novo Conjunto de Estilos…', 'n:conjuntoEstilos', { chega: 'v0.6.206', mods: ['docx'], sin: ['guardar o jeito dos títulos', 'meu conjunto de estilos', 'salvar conjunto'] }),
   /* v0.6.231 (Excel, parte 3): Minigráficos, Preenchimento Relâmpago, Consolidar e Janela de Inspeção */
+  C('inserir.linhaTempo', 'Linha do tempo', 'n:linhaDeDatas', { chega: 'v0.6.233', mods: ['planilha'], acao: 'planilha.editar', sin: ['timeline', 'filtrar por data', 'período', 'filtro de data', 'tabela dinâmica'] }),
   C('mini.linha', 'Minigráfico de Linha', 'n:miniLinha', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'minigráfico', 'gráfico na célula', 'gráfico pequeno', 'tendência'] }),
   C('mini.coluna', 'Minigráfico de Coluna', 'n:miniColuna', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'minigráfico', 'barrinhas na célula', 'gráfico na célula'] }),
   C('mini.ganho', 'Minigráfico de Ganhos/Perdas', 'n:miniGanho', { chega: 'v0.6.231', mods: ['planilha'], sin: ['sparkline', 'ganhos e perdas', 'positivo e negativo', 'minigráfico'] }),

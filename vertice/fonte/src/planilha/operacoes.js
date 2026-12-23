@@ -518,18 +518,21 @@ export function estrutura(c, abaId, eixo, i, n) {
   }
   /* 3a3) v0.6.226: a lista de origem das tabelas dinâmicas acompanha as linhas e colunas */
   for (const id of c.ordem) {
-    const d = c.abas[id].din, s = d && d.src; if (!s || s.k != null || s.aba !== abaId) continue;
-    const f = moverFaixa({ l1: s.l1, c1: s.c1, l2: s.l2, c2: s.c2 }, eixo, i, n);
-    if (f && (f.l1 !== s.l1 || f.c1 !== s.c1 || f.l2 !== s.l2 || f.c2 !== s.c2)) mud[`conteudo.abas.${id}.din`] = { ...d, src: { ...s, ...f } };
+    const anda = (d) => { const s = d && d.src; if (!s || s.k != null || s.aba !== abaId) return d; const f = moverFaixa({ l1: s.l1, c1: s.c1, l2: s.l2, c2: s.c2 }, eixo, i, n); return f && (f.l1 !== s.l1 || f.c1 !== s.c1 || f.l2 !== s.l2 || f.c2 !== s.c2) ? { ...d, src: { ...s, ...f } } : d; };
+    const d = c.abas[id].din, nd = anda(d); if (nd !== d) mud[`conteudo.abas.${id}.din`] = nd;
+    const ds = c.abas[id].dins, nds = ds && ds.map(anda); if (ds && nds.some((x, j) => x !== ds[j])) mud[`conteudo.abas.${id}.dins`] = nds; /* v0.6.233: as outras da mesma aba */
   }
   /* v0.6.227: o resumo anda inteiro quando as linhas ou colunas entram ou saem antes dele (o que veio do Excel e está diferente do daqui, não) */
-  { const d = aba.din, a = d && d.area, ini = a && (eixo === 'l' ? a.l1 : a.c1);
-    if (a && !(d.xl && !d.xl.igual) && (exclui ? i + k <= ini : i <= ini && ini > 0)) {
-      const s = exclui ? -k : k, l = eixo === 'l' ? s : 0, cc = eixo === 'l' ? 0 : s, { xl, ...r } = mud[`conteudo.abas.${abaId}.din`] || d, larg = {};
+  { const xls = [], andar = (d) => {
+      const a = d && d.area, ini = a && (eixo === 'l' ? a.l1 : a.c1); if (!a || (d.xl && !d.xl.igual) || !(exclui ? i + k <= ini : i <= ini && ini > 0)) return d;
+      const s = exclui ? -k : k, l = eixo === 'l' ? s : 0, cc = eixo === 'l' ? 0 : s, { xl, ...r } = d, larg = {};
       for (const [kk, w] of Object.entries(d.larg || {})) larg[+kk + cc] = w;
-      mud[`conteudo.abas.${abaId}.din`] = { ...r, larg, em: { l: a.l1 + l, c: a.c1 + cc }, area: { l1: a.l1 + l, c1: a.c1 + cc, l2: a.l2 + l, c2: a.c2 + cc }, ...(d.graf ? { graf: { ...d.graf, l1: d.graf.l1 + l, c1: d.graf.c1 + cc, l2: d.graf.l2 + l, c2: d.graf.c2 + cc, ...(d.graf.pl ? { pl: d.graf.pl.map((x) => x + l) } : {}), ...(d.graf.pc ? { pc: d.graf.pc.map((x) => x + cc) } : {}) } } : {}) };
-      if (xl) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), xl.p];
-    } }
+      if (xl) xls.push(xl.p);
+      return { ...r, larg, em: { l: a.l1 + l, c: a.c1 + cc }, area: { l1: a.l1 + l, c1: a.c1 + cc, l2: a.l2 + l, c2: a.c2 + cc }, ...(d.graf ? { graf: { ...d.graf, l1: d.graf.l1 + l, c1: d.graf.c1 + cc, l2: d.graf.l2 + l, c2: d.graf.c2 + cc, ...(d.graf.pl ? { pl: d.graf.pl.map((x) => x + l) } : {}), ...(d.graf.pc ? { pc: d.graf.pc.map((x) => x + cc) } : {}) } } : {}) };
+    };
+    const p1 = `conteudo.abas.${abaId}.din`, p2 = `conteudo.abas.${abaId}.dins`, d1 = mud[p1] || aba.din, n1 = andar(d1), l2 = mud[p2] || aba.dins, n2 = l2 && l2.map(andar); /* v0.6.233: e as outras da mesma aba */
+    if (n1 !== d1) mud[p1] = n1; if (l2 && n2.some((x, j) => x !== l2[j])) mud[p2] = n2;
+    if (xls.length) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), ...xls]; }
   /* 3b) objetos sobre a grade (assinatura) descem/sobem junto com a célula em que estão presos */
   if (aba.objs && aba.objs.length) {
     const med = eixo === 'l' ? { ...eixoTam(aba.alt, aba.ocL, altPadrao(aba), MAX_LIN), padrao: altPadrao(aba) } : { ...eixoTam(aba.larg, aba.ocC, largPadrao(aba), MAX_COL), padrao: largPadrao(aba) };
@@ -718,7 +721,7 @@ export function excluirAba(c, abaId) {
       if (nf !== x.f) { cel[ch] = { ...x, f: nf }; mudou = true; }
     }
     if (mudou) mud[`conteudo.abas.${id}.cel`] = cel;
-    if (aba.din && !aba.din.xl && aba.din.ocu && aba.din.ocu.length && (c.abas[abaId].seg || []).some((s) => s.din === id)) mud[`conteudo.abas.${id}.din`] = { ...aba.din, ocu: undefined }; /* v0.6.228: os botões saíram com a aba; o filtro que só eles faziam também (o resumo se refaz ao abrir) */
+    { const perde = (ref, d) => d && !d.xl && ((d.ocu && d.ocu.length) || (d.per && d.per.length)) && (c.abas[abaId].seg || []).some((s) => s.din === ref) ? { ...d, ocu: undefined, per: undefined } : d; if (perde(id, aba.din) !== aba.din) mud[`conteudo.abas.${id}.din`] = perde(id, aba.din); const ds = aba.dins, nds = ds && ds.map((d) => perde(`${id}~${d.k}`, d)); if (ds && nds.some((x, j) => x !== ds[j])) mud[`conteudo.abas.${id}.dins`] = nds; } /* v0.6.228: os botões saíram com a aba; o filtro que só eles faziam também (o resumo se refaz ao abrir) */
     if (aba.mini && Object.values(aba.mini).some((m) => m.a === abaId)) { const v = Object.fromEntries(Object.entries(aba.mini).filter(([, m]) => m.a !== abaId)); mud[`conteudo.abas.${id}.mini`] = Object.keys(v).length ? v : undefined; } /* v0.6.231 */
     if (aba.painel && Array.isArray(aba.painel.pecas)) { const pn = reescreverContas(aba.painel, (f) => reescrever(f, (a) => excluirAbaNaArvore(a, nome))); if (pn !== aba.painel) mud[`conteudo.abas.${id}.painel`] = pn; }
   }
@@ -736,7 +739,7 @@ export function duplicarAba(c, abaId) {
   ordem.splice(ordem.indexOf(abaId) + 1, 0, id);
   const copia = JSON.parse(JSON.stringify(orig));
   copia.id = id; copia.nome = `${base} (${n})`;
-  if (copia.din) { delete copia.din.xl; delete copia.din.ocu; /* a cópia não leva os botões: o filtro só deles também não */ } delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
+  for (const d of [copia.din, ...(copia.dins || [])]) if (d) { delete d.xl; delete d.ocu; delete d.per; /* a cópia não leva os botões: o filtro só deles também não */ } delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
   delete copia.org; delete copia.seg; delete copia.segFora; /* v0.6.13 (D-29): a cópia não leva as partes do original (a tabela dinâmica e as segmentações ficam com a aba de origem; v0.6.44: também no app) */
   return { id, mud: { [`conteudo.abas.${id}`]: copia, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }

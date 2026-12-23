@@ -112,6 +112,7 @@ export function lerPedido(id) {
   if (id === 'dados.dinamica') return { fazer: 'dinamica' }; /* v0.6.226 */
   if (id === 'dados.subtotal') return { fazer: 'subtotal' }; /* v0.6.38 */
   if (id === 'inserir.segmentacao') return { fazer: 'segmentacao' }; /* v0.6.42 (S2) */
+  if (id === 'inserir.linhaTempo') return { fazer: 'linhaTempo' }; /* v0.6.233 */
   if (id === 'exibir.zoom100') return { fazer: 'zoom', z: 1 };
   return null;
 }
@@ -154,6 +155,7 @@ export function tratarFaixaExtra(id, p) {
     case 'dinamica': return p.ed(() => p.dinamica());
     case 'subtotal': return p.ed(() => p.subtotal());
     case 'segmentacao': return p.ed(() => p.segmentacao());
+    case 'linhaTempo': return p.ed(() => p.linhaTempo());
     case 'zoom': p.zoom(q.z); return true;
     case 'congelar': return p.ed(() => {
       const v = congelarPara(q.como, p.ativa);

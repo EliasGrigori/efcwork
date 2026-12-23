@@ -62,7 +62,7 @@ const FAIXAS = {
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
-      { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
+      { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados'], ['g', 'inserir.linhaTempo', 'Linha do Tempo']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
       { nome: 'Comentários', itens: [['g', 'editar.comentar']] },
       { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */

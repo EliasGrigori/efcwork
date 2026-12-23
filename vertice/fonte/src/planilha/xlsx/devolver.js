@@ -11,6 +11,7 @@
    Recebe a lista de partes já montada por gravar.js e mexe nela. Ver docs/ARMADILHAS-EXCEL.md. */
 import { lerZip } from './zip.js';
 import { XML_CAB, tag, tags } from './xml.js';
+import { ajustarParteTempo } from './tempoXlsx.js'; /* v0.6.233 */
 import { apagadasNoApp, ajustarParteSeg, ajustarAncoraSeg } from './segmentacaoXlsx.js'; /* v0.6.42 (S2) */
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
@@ -243,13 +244,13 @@ export async function devolver(arquivos, abas, bytesOriginal) {
     let vive = true, refeita = false; /* refeita (v0.6.228): a tabela dinâmica dela agora é do app, que grava os botões de novo (segNovasXlsx.js) */
     if (/<(?:\w+:)?pivotTables\b/.test(cx)) {
       let n = 0;
-      cx = cx.replace(/<((?:\w+:)?pivotTable)\b([^>]*?)\/>/g, (m, tg, at) => { const novo = tabId.get(atr(at, 'tabId')), q = novo && abas[novo - 1] && abas[novo - 1].aba.din; if (q && !q.xl) refeita = true; if (!novo || !dinamicasVivas.has(`${novo}|${desXml(atr(at, 'name') || '')}`)) return ''; n++; return `<${tg}${at.replace(/(\s)tabId="[^"]*"/, `$1tabId="${novo}"`)}/>`; });
+      cx = cx.replace(/<((?:\w+:)?pivotTable)\b([^>]*?)\/>/g, (m, tg, at) => { const novo = tabId.get(atr(at, 'tabId')), av = novo && abas[novo - 1] && abas[novo - 1].aba; if (av && [av.din, ...(av.dins || [])].some((q) => q && !q.xl)) refeita = true; if (!novo || !dinamicasVivas.has(`${novo}|${desXml(atr(at, 'name') || '')}`)) return ''; n++; return `<${tg}${at.replace(/(\s)tabId="[^"]*"/, `$1tabId="${novo}"`)}/>`; });
       vive = n > 0;
     }
     const ts = /<((?:\w+:)?tableSlicerCache)\b([^>]*?)(\/?)>/.exec(cx);
     if (ts) { const nv = tabelaNova(atr(ts[2], 'tableId'), atr(ts[2], 'column')); if (!nv) vive = false; else cx = cx.replace(ts[0], `<${ts[1]}${ts[2].replace(/(\s)tableId="[^"]*"/, `$1tableId="${nv.id}"`).replace(/(\s)column="[^"]*"/, `$1column="${nv.col}"`)}${ts[3]}>`); }
     if (vive && !comVista.has(nome)) vive = false;
-    if (!vive && refeita && raiz[1] === 'slicerCacheDefinition') continue;
+    if (!vive && refeita) continue; /* v0.6.233: a linha do tempo também (tempoXlsx.js) */
     if (!vive) { res.perdidos.push({ nome, tipo: raiz[1] === 'timelineCacheDefinition' ? 'linha do tempo' : 'segmentação' }); continue; }
     por1(r.alvo, cx); await copiar(relsDe(r.alvo));
     const id = novoId(); relsWbNovas.push({ id, tipo: r.tipo, alvo: r.alvo }); ridCache.set(r.id, id);
@@ -270,7 +271,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
       const ehTempo = fimTipo(r, 'timeline');
       const [fx, n] = filtrar(px, ehTempo ? '(?:\\w+:)?timeline' : '(?:\\w+:)?slicer', (at) => { const ok = cachesVivos.has(desXml(atr(at, 'cache') || '')) && !apagadasNoApp(it.aba).has(desXml(atr(at, 'name') || '')); /* v0.6.42 */ if (ok) nomesVivos.add(desXml(atr(at, 'name') || '')); return ok; });
       if (!n) continue;
-      por1(r.alvo, ehTempo ? fx : ajustarParteSeg(fx, it.aba)); ridNovo.set(r.id, novaRel(r)); /* v0.6.42: título e colunas mexidos no app */
+      por1(r.alvo, ehTempo ? ajustarParteTempo(fx, it.aba) : ajustarParteSeg(fx, it.aba)); ridNovo.set(r.id, novaRel(r)); /* v0.6.42: título e colunas mexidos no app */
       if (ehTempo) res.linhasTempo += n; else res.segmentacoes += n;
     }
     /* listas da aba (extLst): os blocos de segmentação e de linha do tempo, com as relações novas */

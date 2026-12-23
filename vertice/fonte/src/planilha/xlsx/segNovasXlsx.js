@@ -66,16 +66,8 @@ export function ancoraDaSeg(aba, s, id) {
 /** Elemento <slicer> da parte xl/slicers/… */
 export const elementoDaSeg = (s, cache) => `<slicer name="${escAtr(s.nome)}" cache="${escAtr(cache)}" caption="${escAtr(s.titulo != null ? s.titulo : s.nome)}"${s.cols > 1 ? ` columnCount="${s.cols}"` : ''}${s.semTitulo ? ' showCaption="0"' : ''} rowHeight="${Math.round((s.alt || 25) * EMU)}"/>`;
 
-/**
- * arquivos = partes montadas [{ nome, dados }]; abas = abas na ordem gravada (a aba i em xl/worksheets/sheet{i+1}.xml);
- * tabelas = c.tabelas (a chave da segmentação, s.tab, é a chave de lá).
- */
-export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = new Map() } = {}) {
-  const res = { gravadas: 0, fora: [], semSetas: [], repetidas: [] };
-  /* vivas = abas cujas segmentações o guardar e devolver pôs de volta; nas outras (ou sem o original), as que vieram do Excel também vão por aqui */
-  const todas = (ia) => !vivas || !vivas.has(ia);
-  const novas = abas.map((aba, ia) => ({ aba, ia, lista: ((aba && aba.seg) || []).filter((s) => s && (s.novo || todas(ia))) })).filter((x) => x.lista.length);
-  if (!novas.length) return res;
+/** As ferramentas para mexer nas partes já montadas (também na linha do tempo, tempoXlsx.js): ler, guardar, nome livre, relação nova, desenho da aba e tipos. */
+export function partesDoArquivo(arquivos) {
   const por = new Map(arquivos.map((a) => [a.nome, a]));
   const txt = (n) => (por.has(n) ? String(por.get(n).dados) : null);
   const guardar = (nome, dados) => { if (por.has(nome)) por.get(nome).dados = dados; else { const a = { nome, dados }; arquivos.push(a); por.set(nome, a); } };
@@ -88,6 +80,52 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = 
     x = x.replace('</Relationships>', `<Relationship Id="${id}" Type="${tipo}" Target="${escAtr(relativo(parte, alvo))}"/></Relationships>`);
     guardar(nome, x); return id;
   };
+  /** Põe blocos no desenho da aba (junta no que existe ou cria um). montar(próximo id) → xml. Devolve a aba com o <drawing>. */
+  const porNoDesenho = (ia, gx, montar) => {
+    const parteAba = `xl/worksheets/sheet${ia + 1}.xml`;
+    const relsAgora = lerRels(txt(relsDe(parteAba)), parteAba);
+    const rd = relsAgora.find((r) => /\/drawing$/.test(r.tipo) && gx.includes(`<drawing r:id="${r.id}"`));
+    let pd;
+    if (rd) { pd = rd.alvo; if (!por.has(pd)) { guardar(pd, `${XML_CAB}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"></xdr:wsDr>`); overrides.push([pd, CT_DESENHO]); } } /* revisor (B4): a aba só pode ter um <drawing> */
+    else if (/<drawing\b/.test(gx)) throw new Error('a aba tem um desenho sem relação');
+    else {
+      pd = livre((i) => (i === 1 ? `xl/drawings/drawing${ia + 1}.xml` : `xl/drawings/drawingApp${ia + 1}_${i}.xml`));
+      guardar(pd, `${XML_CAB}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"></xdr:wsDr>`);
+      overrides.push([pd, CT_DESENHO]);
+      const rid = maisRel(parteAba, REL + 'drawing', pd);
+      if (!/xmlns:r="/.test((/<worksheet\b[^>]*>/.exec(gx) || [''])[0])) gx = gx.replace(/<worksheet\b/, `<worksheet xmlns:r="${REL.slice(0, -1)}"`);
+      gx = noFim(gx, `<drawing r:id="${rid}"/>`, true);
+    }
+    let d = txt(pd);
+    const prox = Math.max(1, ...[...d.matchAll(/<(?:\w+:)?cNvPr\b[^>]*?\bid="(\d+)"/g)].map((m) => +m[1])) + 1;
+    const junto = montar(prox);
+    const fecha = /<\/((?:\w+:)?wsDr)>\s*$/.exec(d), soAbre = /<((?:\w+:)?wsDr)\b([^>]*?)\s*\/>\s*$/.exec(d);
+    if (fecha) d = d.slice(0, fecha.index) + junto + d.slice(fecha.index);
+    else if (soAbre) d = d.slice(0, soAbre.index) + `<${soAbre[1]}${soAbre[2]}>${junto}</${soAbre[1]}>`;
+    else throw new Error('desenho da aba sem a raiz wsDr');
+    guardar(pd, d);
+    return gx;
+  };
+  const fecharTipos = () => {
+    /* tipos de conteúdo */
+    let tx = txt('[Content_Types].xml');
+    tx = tx.replace('</Types>', overrides.filter(([n]) => !tx.includes(`PartName="/${n}"`)).map(([n, ct]) => `<Override PartName="/${escAtr(n)}" ContentType="${ct}"/>`).join('') + '</Types>');
+    guardar('[Content_Types].xml', tx);
+  };
+  return { por, txt, guardar, livre, overrides, maisRel, porNoDesenho, fecharTipos };
+}
+
+/**
+ * arquivos = partes montadas [{ nome, dados }]; abas = abas na ordem gravada (a aba i em xl/worksheets/sheet{i+1}.xml);
+ * tabelas = c.tabelas (a chave da segmentação, s.tab, é a chave de lá).
+ */
+export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = new Map() } = {}) {
+  const res = { gravadas: 0, fora: [], semSetas: [], repetidas: [] };
+  /* vivas = abas cujas segmentações o guardar e devolver pôs de volta; nas outras (ou sem o original), as que vieram do Excel também vão por aqui */
+  const todas = (ia) => !vivas || !vivas.has(ia);
+  const novas = abas.map((aba, ia) => ({ aba, ia, lista: ((aba && aba.seg) || []).filter((s) => s && !s.tempo && (s.novo || todas(ia))) })).filter((x) => x.lista.length);
+  if (!novas.length) return res;
+  const { por, txt, guardar, livre, overrides, maisRel, porNoDesenho, fecharTipos } = partesDoArquivo(arquivos);
 
   /* tabelas gravadas: nome (sem caixa) → { id, colunas: nome → id } */
   const tabs = new Map();
@@ -172,28 +210,7 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = 
       }
     }
     }
-    /* o desenho da aba: junta no que existe ou cria um */
-    const relsAgora = lerRels(txt(relsDe(parteAba)), parteAba);
-    const rd = relsAgora.find((r) => /\/drawing$/.test(r.tipo) && gx.includes(`<drawing r:id="${r.id}"`));
-    let pd;
-    if (rd) { pd = rd.alvo; if (!por.has(pd)) { guardar(pd, `${XML_CAB}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"></xdr:wsDr>`); overrides.push([pd, CT_DESENHO]); } } /* revisor (B4): a aba só pode ter um <drawing> */
-    else if (/<drawing\b/.test(gx)) throw new Error('a aba tem um desenho sem relação');
-    else {
-      pd = livre((i) => (i === 1 ? `xl/drawings/drawing${ia + 1}.xml` : `xl/drawings/drawingApp${ia + 1}_${i}.xml`));
-      guardar(pd, `${XML_CAB}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"></xdr:wsDr>`);
-      overrides.push([pd, CT_DESENHO]);
-      const rid = maisRel(parteAba, REL + 'drawing', pd);
-      if (!/xmlns:r="/.test((/<worksheet\b[^>]*>/.exec(gx) || [''])[0])) gx = gx.replace(/<worksheet\b/, `<worksheet xmlns:r="${REL.slice(0, -1)}"`);
-      gx = noFim(gx, `<drawing r:id="${rid}"/>`, true);
-    }
-    let d = txt(pd);
-    let prox = Math.max(1, ...[...d.matchAll(/<(?:\w+:)?cNvPr\b[^>]*?\bid="(\d+)"/g)].map((m) => +m[1])) + 1;
-    const junto = blocos.map((s) => ancoraDaSeg(aba, s, prox++)).join(''); /* cada bloco declara xdr e a (revisor, I2) */
-    const fecha = /<\/((?:\w+:)?wsDr)>\s*$/.exec(d), soAbre = /<((?:\w+:)?wsDr)\b([^>]*?)\s*\/>\s*$/.exec(d);
-    if (fecha) d = d.slice(0, fecha.index) + junto + d.slice(fecha.index);
-    else if (soAbre) d = d.slice(0, soAbre.index) + `<${soAbre[1]}${soAbre[2]}>${junto}</${soAbre[1]}>`;
-    else throw new Error('desenho da aba sem a raiz wsDr');
-    guardar(pd, d);
+    gx = porNoDesenho(ia, gx, (prox) => blocos.map((s) => ancoraDaSeg(aba, s, prox++)).join('')); /* cada bloco declara xdr e a (revisor, I2) */
     guardar(parteAba, gx);
   }
   if (!ridsCache.length && !ridsDin.length && !res.gravadas) return res;
@@ -213,9 +230,6 @@ export function gravarSegsNovas(arquivos, abas, tabelas, { vivas = null, ligs = 
     else { const ini = Math.max(0, wx.indexOf('</sheets>')), i = ini + wx.slice(ini).search(/<calcPr\b|<oleSize\b|<customWorkbookViews\b|<pivotCaches\b|<smartTagPr\b|<smartTagTypes\b|<webPublishing\b|<fileRecoveryPr\b|<webPublishObjects\b|<extLst>|<\/workbook>/); wx = wx.slice(0, i) + `<definedNames>${dn}</definedNames>` + wx.slice(i); } /* depois de </sheets>: a janela do livro também pode ter extLst */
     guardar('xl/workbook.xml', wx);
   }
-  /* tipos de conteúdo */
-  let tx = txt('[Content_Types].xml');
-  tx = tx.replace('</Types>', overrides.filter(([n]) => !tx.includes(`PartName="/${n}"`)).map(([n, ct]) => `<Override PartName="/${escAtr(n)}" ContentType="${ct}"/>`).join('') + '</Types>');
-  guardar('[Content_Types].xml', tx);
+  fecharTipos();
   return res;
 }

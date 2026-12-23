@@ -6,6 +6,8 @@ import { ehErro } from './valores.js';
 import * as D from './dados.js';
 import * as FT from './filtrosTabela.js';
 import { arrumarDin, camposComBotoes, comFora, itensDosBotoes, lerFonte, mesmoCampo, rotuloCampo } from './dinamica.js'; /* v0.6.228 */
+import { abaDaRef, dinsDaAba, expandir } from './dinamicasVarias.js'; /* v0.6.233 */
+import { estadoDoTempo } from './linhaTempo.js';
 
 /** Como o filtro lê as células de uma aba (texto mostrado, valor e cor), para a tabela que pode estar em outra aba. */
 export function lerAba(c, motor, abaId) {
@@ -33,10 +35,11 @@ export function colunaDaSeg(c, motor, s) {
 const guardados = new WeakMap(); /* c → Map(aba|campo → itens): a grade redesenha a cada rolagem; a lista só é relida quando a planilha muda */
 /** O que a segmentação mostra: { t, col, alvo: { k, fil }, ler, itens: [{ t, ok, marcado }], filtrada, todos }. */
 export function estadoDaSeg(c, motor, s) {
+  if (s.tempo) return estadoDoTempo(c, motor, s); /* v0.6.233: linha do tempo */
   if (s.din) { /* v0.6.228: botões de uma tabela dinâmica: { din, campo, itens: [{ t, k, ok, marcado }], filtrada } */
     let m = guardados.get(c); if (!m) guardados.set(c, (m = new Map()));
     const campo = { n: s.cn, ...(s.g ? { g: s.g } : {}) }, ch = s.din + '|' + rotuloCampo(campo);
-    if (!m.has(ch)) { let l = null; try { l = itensDosBotoes(c, motor, s.din, campo); } catch { l = null; } if (l) l.sort((a, b) => (a.ok === b.ok ? 0 : a.ok ? -1 : 1)); m.set(ch, l); }
+    if (!m.has(ch)) { let l = null; try { l = itensDosBotoes(expandir(c), motor, s.din, campo); } catch { l = null; } if (l) l.sort((a, b) => (a.ok === b.ok ? 0 : a.ok ? -1 : 1)); m.set(ch, l); }
     const itens = m.get(ch); return itens && { din: s.din, campo, itens, filtrada: itens.some((i) => !i.marcado) };
   }
   const r = colunaDaSeg(c, motor, s);
@@ -59,19 +62,19 @@ export function foraAoTocar(e, k, somar) {
   if (somar) { if (sel.has(k)) sel.delete(k); else sel.add(k); if (!sel.size) return null; }
   return e.itens.filter((i) => !sel.has(i.k)).map((i) => i.k);
 }
-export const dinComFora = (c, e, fora) => comFora(arrumarDin(c.abas[e.din].din), e.campo, fora);
+export const dinComFora = (c, e, fora) => comFora(arrumarDin(expandir(c).abas[e.din].din), e.campo, fora);
 
 /** Os campos que podem virar botões: [{ t, n, g }] (data entra por ano, trimestre e mês, como agrupada). */
 export function camposDaDinamica(c, motor, abaId) {
-  const f = lerFonte(c, motor, arrumarDin(c.abas[abaId].din).src); if (f.erro) return [];
+  const f = lerFonte(c, motor, arrumarDin(expandir(c).abas[abaId].din).src); if (f.erro) return [];
   return f.campos.flatMap((x) => (x.data ? ['ano', 'tri', 'mes'].map((g) => ({ n: x.n, g })) : [{ n: x.n }])).map((x) => ({ ...x, t: rotuloCampo(x) }));
 }
 /** Botões novos para a tabela dinâmica da aba dinId, desenhados na aba abaId, ao lado do resumo. A caixa nasce do tamanho dos itens
     (até 8 linhas de botões); min = altura de um botão na tela (28 no mouse, 44 no toque);
     embaixo = no celular, onde à direita do resumo já é fora da tela. */
 export function novasSegsDin(c, abaId, dinId, campos, motor = null, min = 28, embaixo = false) {
-  const altura = (x, cols) => { let n = 4; try { n = itensDosBotoes(c, motor, dinId, x).length; } catch { /* sem a lista: 4 */ } return 13 + min + Math.min(min > 28 ? 5 : 8, Math.max(1, Math.ceil(n / cols))) * (min + 3); };
-  const aba = c.abas[abaId], a = c.abas[dinId].din.area, usados = nomesDeSeg(c), base = abaId === dinId && a ? (embaixo ? { l: a.l2 + 2, c: a.c1 } : { l: a.l1, c: a.c2 + 2 }) : { l: 1, c: 1 };
+  const altura = (x, cols) => { let n = 4; try { n = itensDosBotoes(expandir(c), motor, dinId, x).length; } catch { /* sem a lista: 4 */ } return 13 + min + Math.min(min > 28 ? 5 : 8, Math.max(1, Math.ceil(n / cols))) * (min + 3); };
+  const ex = expandir(c), aba = ex.abas[abaId], a = ex.abas[dinId].din.area, usados = nomesDeSeg(c), todas = dinsDaAba(c.abas[abaDaRef(abaId)]).map((d) => d.area).filter(Boolean), base = abaId === dinId && a ? (embaixo ? { l: Math.max(...todas.map((x) => x.l2)) + 2, c: a.c1 } : { l: a.l1, c: Math.max(...todas.map((x) => x.c2)) + 2 }) : { l: 1, c: 1 };
   const ja = (aba.seg || []).map((s) => normalSeg(aba, s)); let y = 0; for (const s of ja) if (s.c === base.c && s.l === base.l) y = Math.max(y, (s.dy || 0) + s.h + 10);
   /* uma embaixo da outra (sem cascata): o painel de campos cobre a direita da tela */
   const novas = campos.map((x) => { const t = rotuloCampo(x), cols = x.g === 'mes' ? 3 : 1, h = altura(x, cols), s = { nome: nomeLivre(t, usados), titulo: t, din: dinId, cn: x.n, ...(x.g ? { g: x.g } : {}), cols, alt: 25, l: base.l, c: base.c, dx: 0, dy: y, w: SEG.W, h, novo: 1 }; y += h + 10; return s; });
@@ -130,7 +133,7 @@ export function nomesDeSeg(c) {
   for (const id of c.ordem || []) { const a = c.abas[id]; for (const s of (a && a.seg) || []) n.add(String(s.nome).toLowerCase()); for (const x of (a && a.segFora) || []) n.add(String(x).toLowerCase()); }
   return n;
 }
-const nomeLivre = (base, usados) => { let n = base, k = 0; while (usados.has(n.toLowerCase())) n = `${base} ${++k}`; usados.add(n.toLowerCase()); return n; };
+export const nomeLivre = (base, usados) => { let n = base, k = 0; while (usados.has(n.toLowerCase())) n = `${base} ${++k}`; usados.add(n.toLowerCase()); return n; };
 
 /** Os títulos das colunas da tabela k: [{ col, titulo }]. */
 export function colunasDaTabela(c, motor, k) {
@@ -166,8 +169,9 @@ export function apagarSeg(c, motor, abaId, nome) {
   const resto = (aba.seg || []).filter((x) => x.nome !== nome).map((x) => normalSeg(aba, x));
   const mud = { [caminhoSeg(abaId)]: resto.length ? resto : undefined };
   if (!s.novo) mud[`conteudo.abas.${abaId}.segFora`] = [...(aba.segFora || []), s.nome];
+  if (s.tempo) { const d = (expandir(c).abas[s.din] || {}).din; return { mud, din: d && (d.per || []).some((x) => x.n === s.cn) && !(c.ordem || []).some((id) => ((id === abaId ? resto : c.abas[id].seg) || []).some((x) => x.tempo && x.din === s.din && x.cn === s.cn)) ? { ...arrumarDin(d), per: d.per.filter((x) => x.n !== s.cn) } : null, aba: s.din }; } /* v0.6.233 */
   if (s.din) { /* o filtro de um campo que está numa área fica (é o do painel); o que só existia nos botões sai junto */
-    const f = { n: s.cn, g: s.g }, d = c.abas[s.din] && c.abas[s.din].din, c2 = d && { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: resto } } };
+    const ex = expandir(c), f = { n: s.cn, g: s.g }, d = ex.abas[s.din] && ex.abas[s.din].din, c2 = d && { ...c, abas: { ...c.abas, [abaId]: { ...aba, seg: resto } } };
     return { mud, din: d && (d.ocu || []).some((x) => mesmoCampo(x, f)) && !camposComBotoes(c2, s.din).some((x) => mesmoCampo(x, f)) ? { ...arrumarDin(d), ocu: d.ocu.filter((x) => !mesmoCampo(x, f)) } : null, aba: s.din };
   }
   const outra = (c.ordem || []).some((id) => ((id === abaId ? resto : c.abas[id].seg) || []).some((x) => x.tab === s.tab && x.cn === s.cn));

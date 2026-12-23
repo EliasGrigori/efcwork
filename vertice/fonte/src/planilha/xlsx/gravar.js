@@ -13,7 +13,7 @@ import { TEMA_XML } from './temaPadrao.js';
 import { gravarImpressaoAba } from './impressaoXlsx.js';
 import { criarZip } from './zip.js';
 import { devolver } from './devolver.js';
-import { gravarSegsNovas } from './segNovasXlsx.js'; /* v0.6.44 (S3) */
+import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */ /* v0.6.44 (S3) */
 import { escapar, XML_CAB } from './xml.js';
 import { gravarEstilos } from './estilos.js';
 import { colunasXml } from './colunasXlsx.js';
@@ -536,6 +536,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     if (sn.fora.length) avisos.push(`${sn.fora.length === 1 ? `A segmentação "${sn.fora[0]}" não foi` : `${sn.fora.length} segmentações não foram`} para o arquivo do Excel porque a tabela ${sn.fora.length === 1 ? 'dela' : 'delas'} vai como faixa normal${ligs.size || pd.fora.length ? ' (ou só com os valores)' : ''} ou a coluna mudou de nome; o filtro vai.`);
     if (sn.repetidas.length) avisos.push(`${sn.repetidas.length === 1 ? `A segmentação "${sn.repetidas[0]}" não foi` : `${sn.repetidas.length} segmentações não foram`} para o arquivo do Excel porque já existe outra com o mesmo nome: apague uma delas e crie de novo pela Inserir › Segmentação de dados.`);
     if (sn.semSetas.length) avisos.push(`${sn.semSetas.length === 1 ? `A segmentação "${sn.semSetas[0]}" não foi` : `${sn.semSetas.length} segmentações não foram`} para o arquivo do Excel porque a tabela está sem os botões de filtro: ligue Dados › Filtro na tabela e salve de novo.`); }
+  if (abas.some((a) => (a.seg || []).some((s) => s.tempo))) { const foto = arquivos.map((x) => [x, x.dados]), n0 = arquivos.length; /* v0.6.233: linhas do tempo */
+    try { const t = gravarTempos(arquivos, abas, { vivas: (dv && dv.abasVivas) || null, ligs }); if (t.fora.length) avisos.push(`${t.fora.length === 1 ? `A linha do tempo "${t.fora[0]}" não foi` : `${t.fora.length} linhas do tempo não foram`} para o arquivo do Excel porque a tabela dinâmica vai só com os valores.`); } catch (e) { arquivos.length = n0; for (const [x, d] of foto) x.dados = d; avisos.push(`As linhas do tempo não foram para o arquivo do Excel (${e.message || e}).`); } }
   if (conversas) avisos.push(`${conversas === 1 ? 'A conversa de comentários vai' : `As ${conversas} conversas de comentários vão`} como anotação comum no Excel (o texto e as respostas ficam juntos na mesma anotação).`);
   if (linksFora) avisos.push(`${linksFora === 1 ? 'Um link' : `${linksFora} links`} que levava a uma aba apagada não ${linksFora === 1 ? 'foi' : 'foram'} gravado${linksFora === 1 ? '' : 's'}.`);
   /* v0.6.5: o botão vai como forma com link (no Excel, um clique leva à aba, sem macro) */

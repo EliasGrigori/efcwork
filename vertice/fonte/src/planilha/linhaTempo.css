@@ -1,0 +1,20 @@
+/* Vértice Docs v0.6.233 — linha do tempo da tabela dinâmica (mesma caixa da segmentação, segmentacao.css) */
+.lt-linha { display: flex; align-items: center; gap: 8px; padding: 0 2px; min-height: var(--seg-min, 28px); }
+.lt-linha output { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-linha select { flex: none; height: var(--seg-min, 28px); min-height: 0; width: auto; padding: 0 4px; border: 1px solid transparent; border-radius: 0; background: transparent; color: var(--seg-azul); font: inherit; font-size: 13px; cursor: pointer; }
+.lt-linha select:hover:not(:disabled) { border-color: var(--seg-off-linha); }
+.lt-linha select:focus-visible { outline: 1px solid var(--seg-azul); }
+.lt-linha select option { color: #1f1f1f; background: #fff; }
+.lt-faixa { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; scrollbar-width: thin; }
+.lt-dentro { position: relative; height: 100%; min-height: 58px; }
+.lt-p { position: absolute; top: 0; box-sizing: border-box; display: flex; flex-direction: column; font-size: 12px; color: var(--text-muted); }
+.lt-p em { position: absolute; top: 0; left: 1px; font-style: normal; font-weight: 600; color: var(--text); white-space: nowrap; }
+.lt-p > span { margin-top: 17px; height: 17px; text-align: center; white-space: nowrap; }
+.lt-b { height: calc(var(--seg-min, 28px) - 6px); margin: 3px 0; padding: 0; border: 0; border-right: 1px solid var(--surface); border-radius: 0; background: color-mix(in srgb, var(--text) 12%, var(--surface)); cursor: pointer; }
+.lt-b.on { background: var(--seg-azul); }
+.lt-b:hover:not(:disabled) { filter: brightness(.93); }
+.lt-b:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.lt-ponta { position: absolute; top: 37px; width: 14px; margin-left: -7px; height: calc(var(--seg-min, 28px) - 6px); padding: 0; border: 0; background: none; cursor: ew-resize; touch-action: none; z-index: 2; }
+.lt-ponta::before { content: ''; position: absolute; top: -2px; bottom: -2px; left: 4px; width: 6px; box-sizing: border-box; border: 1px solid var(--surface); background: color-mix(in srgb, var(--seg-azul) 70%, #000); }
+.lt-ponta:focus-visible { outline: 1px solid var(--seg-azul); }
+@media (pointer: coarse) { .lt-ponta { width: 30px; margin-left: -15px; } .lt-ponta::before { left: 12px; } .lt-dentro { min-height: 82px; } }

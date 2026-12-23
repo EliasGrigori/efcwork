@@ -23,9 +23,12 @@ const ehNum = (v) => typeof v === 'number' && Number.isFinite(v);
 /** v0.6.228: o gráfico ligado a uma tabela dinâmica guarda "resumo" no lugar das células; a parte do resumo que ele usa fica em aba.din.graf
     (dinamica.js) e muda junto com ela. Devolve { f, ocultos, resumo } ou null se o texto não é "resumo". */
 export const FX_RESUMO = 'resumo';
+/** v0.6.233: "resumo~d2" é o da segunda tabela dinâmica da aba (aba.dins). */
+export const ehFxResumo = (fx) => /^resumo(~d\d+)?$/i.test(String(fx || '').split('!').pop().trim());
+export const fxDoResumo = (ref) => { const k = String(ref || '').split('~')[1]; return k ? FX_RESUMO + '~' + k : FX_RESUMO; };
 export function faixaDoResumo(aba, fx, ocultos = null) {
-  if (String(fx || '').trim().toLowerCase() !== FX_RESUMO) return null;
-  const q = aba && aba.din && aba.din.graf; if (!q) return { f: null };
+  if (!ehFxResumo(fx)) return null;
+  const k = String(fx).trim().toLowerCase().split('~')[1], din = aba && (k ? (aba.dins || []).find((d) => d.k === k) : aba.din), q = din && din.graf; if (!q) return { f: null };
   const l = { ...((ocultos && ocultos.l) || {}) }, c = { ...((ocultos && ocultos.c) || {}) }; for (const x of q.pl || []) l[x] = true; for (const x of q.pc || []) c[x] = true;
   return { f: { l1: q.l1, c1: q.c1, l2: q.l2, c2: q.c2 }, ocultos: { l, c }, resumo: q };
 }

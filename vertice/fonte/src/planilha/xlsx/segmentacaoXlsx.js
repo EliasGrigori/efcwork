@@ -9,6 +9,8 @@
 import { tags, tag, atributos, desescapar, escapar } from './xml.js';
 import { largPadrao, altPadrao } from '../modelo.js';
 
+import { lerTempos } from './tempoXlsx.js';
+
 const EMU = 9525;
 const px = (v) => Math.round((+v || 0) / EMU);
 const numDe = (bloco, nome) => { const m = new RegExp(`<(?:\\w+:)?${nome}>\\s*(-?\\d+)\\s*</(?:\\w+:)?${nome}>`).exec(bloco); return m ? +m[1] : 0; };
@@ -19,11 +21,21 @@ function ancoraDe(bloco) {
     c2: numDe(ate[1], 'col'), dx2: px(numDe(ate[1], 'colOff')), l2: numDe(ate[1], 'row'), dy2: px(numDe(ate[1], 'rowOff')) };
 }
 
+/** O lugar de um quadro do desenho como o dos objetos da grade: { l, c, dx, dy, w, h }. Tamanho que não muda com as células ("mover, mas não dimensionar"): linha escondida conta a altura que teria. */
+export function lugarDaAncora(aba, bloco) {
+  const a = typeof bloco === 'string' ? ancoraDe(bloco) : bloco; if (!a) return null;
+  const lg = (cc) => (aba.larg && aba.larg[cc] != null ? aba.larg[cc] : largPadrao(aba)), at = (l) => (aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba));
+  let w = a.dx2 - a.dx1, h = a.dy2 - a.dy1; for (let cc = a.c1; cc < a.c2; cc++) w += lg(cc); for (let l = a.l1; l < a.l2; l++) h += at(l);
+  return { l: a.l1, c: a.c1, dx: a.dx1, dy: a.dy1, w: Math.max(60, w), h: Math.max(60, h) };
+}
+
 /**
  * Chamado no fim da leitura, quando conteudo.tabelas já existe. folhas = [{ nome, parte, rels }], relsWb = relações do livro,
  * lerRels(xml, parte) e relsDe(parte) = os de ler.js, fora = o mapa "o que veio e o que ficou de fora".
  */
-export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin = new Map()) {
+export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin = new Map(), temposDin = new Map()) { /* temposDin (v0.6.233): linhas do tempo das tabelas dinâmicas que abriram no painel */
+  const tempos = await lerTempos(zip, folhas, conteudo, temposDin), tx = fora && fora.get('Segmentações de dados e linhas do tempo');
+  if (tempos && tx) tx.detalhe = `${tempos === 1 ? 'uma linha do tempo aparece e filtra' : `${tempos} linhas do tempo aparecem e filtram`}; o resto volta ao salvar como Excel`;
   /* caches de tabela: nome do cache → { tabela (id do arquivo), coluna (id da coluna) } */
   const caches = new Map();
   for (const r of relsWb.values()) {
@@ -66,19 +78,14 @@ export async function lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, re
       const ca = caches.get(d.cache), tb = ca && tabs.get(ca.tabela), t = tb && conteudo.tabelas && conteudo.tabelas[tb.k], a = ancoras.get(d.name);
       const sd = segsDin.get(d.cache);
       if (!a || (!sd && (!t || !t.cab || !tb.cols.has(ca.coluna)))) continue;
-      /* tamanho que não muda com as células ("mover, mas não dimensionar"): linha escondida conta a altura que teria */
-      const aba = conteudo.abas[abaId], lg = (cc) => (aba.larg && aba.larg[cc] != null ? aba.larg[cc] : largPadrao(aba)), at = (l) => (aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba));
-      let w = a.dx2 - a.dx1, h = a.dy2 - a.dy1;
-      for (let cc = a.c1; cc < a.c2; cc++) w += lg(cc);
-      for (let l = a.l1; l < a.l2; l++) h += at(l);
       lista.push({ nome: d.name, titulo: d.caption != null ? d.caption : d.name, ...(sd ? { din: sd.din, cn: sd.n, ...(sd.g ? { g: sd.g } : {}) } : { tab: tb.k, cn: tb.cols.get(ca.coluna) }),
         cols: Math.max(1, Math.min(20, +d.columnCount || 1)), alt: Math.max(16, Math.min(80, px(d.rowHeight) || 25)), ...(d.showCaption === '0' ? { semTitulo: 1 } : {}),
-        l: a.l1, c: a.c1, dx: a.dx1, dy: a.dy1, w: Math.max(60, w), h: Math.max(60, h) });
+        ...lugarDaAncora(conteudo.abas[abaId], a) });
     }
-    if (lista.length) { conteudo.abas[abaId].seg = lista; n += lista.length; }
+    if (lista.length) { conteudo.abas[abaId].seg = [...lista, ...(conteudo.abas[abaId].seg || [])]; n += lista.length; }
   }
   const x = fora && fora.get('Segmentações de dados e linhas do tempo');
-  if (n && x) x.detalhe = `${n === 1 ? 'uma segmentação aparece' : `${n} segmentações aparecem`} e filtra${n === 1 ? '' : 'm'}; as linhas do tempo e as segmentações ligadas a mais de uma tabela dinâmica não aparecem aqui; todas voltam ao salvar como Excel`;
+  if (n && x) x.detalhe = `${n === 1 ? 'uma segmentação aparece' : `${n} segmentações aparecem`} e filtra${n === 1 ? '' : 'm'}${tempos ? `, com ${tempos === 1 ? 'uma linha do tempo' : `${tempos} linhas do tempo`}` : ''}; ${tempos ? '' : 'as linhas do tempo e '}as segmentações ligadas a mais de uma tabela dinâmica não aparecem aqui; todas voltam ao salvar como Excel`;
   return n;
 }
 

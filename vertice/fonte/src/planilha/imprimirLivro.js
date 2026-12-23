@@ -35,7 +35,7 @@ export function lerDadosGrafico(c, motor, texto, porLinhas, abaPadrao, mostrarOc
     abaD = id; t = m[3].trim();
   }
   const rs = faixaDoResumo(c.abas[abaD], t); /* v0.6.228: gráfico ligado à tabela dinâmica */
-  if (rs && !rs.f) return { erro: c.abas[abaD] && c.abas[abaD].din ? 'O resumo precisa de um campo em Linhas e outro em Valores para virar gráfico.' : 'A tabela dinâmica deste gráfico não existe mais.', d: { cats: [], series: [] } };
+  if (rs && !rs.f) return { erro: c.abas[abaD] && (c.abas[abaD].din || c.abas[abaD].dins) ? 'O resumo precisa de um campo em Linhas e outro em Valores para virar gráfico.' : 'A tabela dinâmica deste gráfico não existe mais.', d: { cats: [], series: [] } };
   const f0 = rs ? rs.f : lerEndereco(t.toUpperCase());
   if (!f0) return { erro: t ? 'Diga as células, por exemplo A1:C20.' : '', d: { cats: [], series: [] } };
   const f = normalFaixa(f0);

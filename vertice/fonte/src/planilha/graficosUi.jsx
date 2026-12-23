@@ -5,7 +5,7 @@
    Os gráficos do EFCdocs guardam as mudanças em g.fx; os que vieram do Excel mudam direto no plano (g.plano). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Janela, Icone, usarEsc } from '../ui/comum.jsx';
-import { FX_RESUMO, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
+import { ehFxResumo, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
 import { svgDoGrafico, svgDoPlano, planoDoGrafico, TEMA_CLARO } from './desenhoGrafico.js';
 import { seriesDe, juntar, clonar, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS, PALETAS, fxDoEstilo, fxDoLayout, aplicarPacote, pacoteCores } from './graficoPlano.js';
 import { PainelCores } from './cores.jsx';
@@ -13,7 +13,7 @@ import './graficosUi.css';
 import { usarRecolher } from './painelLado.js';
 
 /** O desenho (SVG) do gráfico, no tamanho pedido. */
-const ehResumo = (fx) => String(fx || '').split('!').pop() === FX_RESUMO; /* v0.6.228 */
+const ehResumo = ehFxResumo; /* v0.6.228 */
 
 export function GraficoView({ g, dados, w, h, tema = TEMA_CLARO, lerFaixa }) {
   const svg = useMemo(() => svgDoGrafico(g, dados, { w, h, tema, lerFaixa }), [g, dados, w, h, tema, lerFaixa]);

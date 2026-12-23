@@ -9,6 +9,7 @@ import { chave, lerChave, textoFaixa, lerEndereco, numCol } from '../ref.js';
 import { ehErro, erroPorCodigo, dataDe, horaDe, serialDe } from '../valores.js';
 import { valorGuardado, estiloDe, indiceEstilo } from '../modelo.js';
 import { MESES_CURTOS } from '../formato.js';
+import { chaveNova, dinsDaAba, refDin } from '../dinamicasVarias.js'; import { periodoDaMemoria } from './tempoXlsx.js'; import { lerConta, prepararContas } from '../campoCalculado.js'; /* v0.6.233 */
 import { SEP, arrumarDin, camposComBotoes, estiloDoExcel, estiloVindoDoExcel, faixaDoGrafico, mesmoCampo, calcularDinamica, chaveItem, estiloDin, itensDoCampo, mesmoCorpo, nomesDosValores, porCima, rotuloCampo } from '../dinamica.js';
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
@@ -35,26 +36,29 @@ const br = (n) => { const d = dataDe(n); return `${d2(d.dia)}/${d2(d.mes)}/${d.a
 export function prepararDinamicas(c0, motor, temOriginal) {
   let estilos = c0.estilos; const abas = { ...c0.abas }, lista = [], fora = []; let mexeu = false, outros = false;
   const est = (x) => { const r = indiceEstilo(estilos, x); estilos = r.estilos; return r.s; };
-  c0.ordem.forEach((id, ia) => {
-    const aba = c0.abas[id]; if (!aba.din || !aba.din.area) return;
+  const todas = c0.ordem.flatMap((id, ia) => dinsDaAba(c0.abas[id]).map((d) => ({ id, ia, d, ref: refDin(id, d.k) })));
+  /* v0.6.233: uma por vez, sobre a aba já mexida pela anterior; por(aba) guarda a tabela dinâmica no lugar dela */
+  todas.forEach(({ id, ia, d, ref }) => {
+    const aba = { ...abas[id], din: d }, por = (x) => { const { din, ...r } = x; abas[id] = d.k ? { ...r, ...(abas[id].din ? { din: abas[id].din } : {}), dins: abas[id].dins.map((y) => (y.k === d.k ? { ...din, k: d.k } : y)) } : { ...r, din }; };
+    if (!aba.din.area) return;
     if (aba.din.xl && temOriginal && aba.org) { /* volta a do Excel: as células voltam com o estilo que tinham */
       const s = aba.din.xl.s; if (!s) return;
       const cel = { ...aba.cel }; for (const k of Object.keys(s)) if (cel[k]) { cel[k] = { ...cel[k], s: s[k] }; if (!s[k]) delete cel[k].s; }
-      abas[id] = { ...aba, cel }; mexeu = true; return;
+      por({ ...aba, cel }); mexeu = true; return;
     }
     const din0 = arrumarDin(aba.din), nasAreas = [...din0.fil, ...din0.col, ...din0.lin, ...din0.ocu];
-    din0.ocu = [...din0.ocu, ...camposComBotoes(c0, id).filter((f) => !nasAreas.some((x) => mesmoCampo(x, f)))]; /* o campo com botões precisa dos itens no arquivo, mesmo fora das áreas */
+    din0.ocu = [...din0.ocu, ...camposComBotoes(c0, ref).filter((f) => !nasAreas.some((x) => mesmoCampo(x, f)))]; /* o campo com botões precisa dos itens no arquivo, mesmo fora das áreas */
     const r = comGruposDoExcel(c0, motor, din0), motivo = r.erro ? 'a lista de origem não existe mais' : porCima(aba, r.area, aba.din.area).length ? 'o resumo precisa ser atualizado' : porQueNaoVai(c0, motor, r);
     if (motivo) { fora.push({ nome: aba.nome, motivo }); return; }
     if (aba.din.xl && aba.din.xl.s) { /* veio do Excel, ninguém mexeu, mas o original não está neste aparelho: vai a daqui, com o estilo que as células tinham */
       const s = aba.din.xl.s, cel = { ...aba.cel }; for (const k of Object.keys(s)) if (cel[k]) { cel[k] = { ...cel[k], s: s[k] }; if (!s[k]) delete cel[k].s; }
-      abas[id] = { ...aba, cel }; mexeu = true; lista.push({ ia, id, r }); return;
+      por({ ...aba, cel }); mexeu = true; lista.push({ ia, id, ref, k: d.k, r }); return;
     }
     const cel = { ...aba.cel }, v = aba.din.area;
     for (let l = v.l1; l <= v.l2; l++) for (let cc = v.c1; cc <= v.c2; cc++) delete cel[chave(l, cc)];
     for (const [k, x] of r.cels) { const y = estiloDin({ ...x, tipo: '', al: x.ind ? 'e' : undefined, ind: x.ind ? Math.floor((x.ind + (x.tipo === 'grupo' ? -2 : -1)) / 2) : 0 }), s = Object.keys(y).length ? est(y) : 0; if (x.v !== undefined || s) cel[k] = { ...(x.v !== undefined ? { v: x.v } : {}), ...(s ? { s } : {}) }; }
     if (!outros) for (const k of new Set([...Object.keys(aba.cel), ...Object.keys(cel)])) if (((aba.cel[k] || {}).v) !== ((cel[k] || {}).v)) { outros = true; break; }
-    abas[id] = { ...aba, cel, din: { ...aba.din, area: r.area, graf: faixaDoGrafico(r) } }; mexeu = true; lista.push({ ia, id, r });
+    por({ ...aba, cel, din: { ...aba.din, area: r.area, graf: faixaDoGrafico(r) } }); mexeu = true; lista.push({ ia, id, ref, k: d.k, r });
   });
   return { c: mexeu ? { ...c0, abas, estilos } : c0, lista, fora, outros }; /* outros: algum número do resumo mudou (quem grava refaz as contas) */
 }
@@ -72,6 +76,7 @@ export function porQueNaoVai(c, motor, r) {
   const { fil, col, lin, val, ocu } = r.est, f = r.fonte;
   if (!val.length) return 'não tem campo em Valores';
   if (!lin.length) return 'não tem campo em Linhas';
+  for (const v of val) { const q = r.est.contas.get(v.n); if (q && q.erro) return `o campo calculado ${v.n} tem erro na conta`; }
   const src = r.din.src, tab = src.k != null && c.tabelas && c.tabelas[src.k];
   if (tab ? !tab.cab : false) return 'a tabela de origem está sem a linha de títulos';
   for (const cp of f.campos) { const v = motor.valor(f.id, f.d0 - 1, cp.col); if (vazio(v) || (typeof v === 'string' && !v.trim())) return 'a lista de origem tem coluna sem título'; if (ehErro(v)) return 'a lista de origem tem título com erro'; if (!tab && typeof v === 'number' && cp.n !== String(v)) return 'a lista de origem tem data no título'; }
@@ -106,10 +111,12 @@ const itemXml = (v, data) => (vazio(v) ? '<m/>' : typeof v === 'number' ? (data 
 
 /** As partes de uma tabela dinâmica: { cache, registros, tabela }. */
 export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId }) {
-  const f = r.fonte, { fil, col, lin, val, ocu, nomesV, cols, ordemL, topo, nCab, largura } = r.est, op = r.din.op, linhas = [], rel = [];
+  const f = r.fonte, { fil, col, lin, val, ocu, per, contas, nomesV, cols, ordemL, topo, nCab, largura } = r.est, op = r.din.op, linhas = [], rel = [];
   for (let l = f.d0; l <= f.dN; l++) linhas.push(l);
   /* ---- os campos: os da lista e, no fim, os de data agrupada a mais ---- */
-  const eixos = [...fil.map((x, i) => ({ x, z: 'Page', i })), ...col.map((x, i) => ({ x, z: 'Col', i })), ...lin.map((x, i) => ({ x, z: 'Row', i })), ...ocu.map((x, i) => ({ x, z: 'Oc', i }))]; /* Oc: só nos botões da segmentação */
+  const eixos = [...fil.map((x, i) => ({ x, z: 'Page', i })), ...col.map((x, i) => ({ x, z: 'Col', i })), ...lin.map((x, i) => ({ x, z: 'Row', i })), ...ocu.map((x, i) => ({ x, z: 'Oc', i }))];
+  for (const p of per) if (!eixos.some((q) => q.x.n === p.n)) eixos.push({ x: { n: p.n }, z: 'Oc', i: 0 }); /* v0.6.233: a data da linha do tempo leva os itens */
+  /* Oc: só nos botões da segmentação */
   const usados = new Set(), campos = f.campos.map((cp) => {
     const cru = String(motor.valor(f.id, f.d0 - 1, cp.col)); let n = cru; for (let i = 2; usados.has(n.toLowerCase()); i++) n = cru + i; usados.add(n.toLowerCase());
     const vals = linhas.map((l) => { const v = motor.valor(f.id, l, cp.col); return v && typeof v === 'object' && !ehErro(v) ? null : v; });
@@ -127,6 +134,10 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId 
     q.grupoXml = grupoXml(gs[0].x.g, a, b, base, gs.length > 1 ? campos.length + extras.length - 1 : null);
   });
   campos.forEach((q, i) => { q.pos = i; if (!q.uso && q.us.length) q.uso = q.us[0]; });
+  /* v0.6.233: os campos calculados vão depois de todos, com a conta em inglês e os nomes que os campos têm no arquivo */
+  const noArq = new Map(campos.map((q) => [q.cp.n, q.n])), calcs = [];
+  for (const q of contas.values()) { if (q.erro) continue; let n = q.n; for (let i = 2; usados.has(n.toLowerCase()); i++) n = q.n + i; usados.add(n.toLowerCase()); noArq.set(q.n, n); }
+  for (const q of contas.values()) if (!q.erro) calcs.push({ n: noArq.get(q.n), app: q.n, xl: lerConta(q.f, [...f.campos.map((x) => x.n), ...contas.keys()], false, (n) => noArq.get(n) || n).xl, pos: campos.length + extras.length + calcs.length });
   const todos = [...campos, ...extras], posDe = (x) => todos.find((q) => q.uso && q.uso.x === x).pos;
 
   /* ---- os itens de cada campo que está num eixo: a ordem e a posição de cada um ---- */
@@ -139,7 +150,7 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId 
     const reais = ks.filter((o) => o.k !== '<' && o.k !== '>'), ficam = reais.filter((o) => !fora.has(o.k)); q.unico = q.uso.z === 'Page' && fora.size && ficam.length === 1 ? q.posItem.get(ficam[0].k) : null;
   }
   const sub = op.sub !== false, ultimo = { Row: lin.length - 1, Col: col.length - 1, Page: -1 };
-  const fldVal = val.map((v) => campos.findIndex((q) => q.cp.n === v.n));
+  const fldVal = val.map((v) => { const i = campos.findIndex((q) => q.cp.n === v.n); return i >= 0 ? i : calcs.find((q) => q.app === v.n).pos; });
   const camposXml = todos.map((q) => {
     const dado = fldVal.includes(q.pos) && !q.extra ? ' dataField="1"' : '';
     if (!q.uso) return `<pivotField${dado} showAll="0"/>`;
@@ -151,6 +162,10 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId 
     const porValor = (ord === 'maior' || ord === 'menor') && val.length ? '<autoSortScope><pivotArea dataOnly="0" outline="0" fieldPosition="0"><references count="1"><reference field="4294967294" count="1" selected="0"><x v="0"/></reference></references></pivotArea></autoSortScope>' : '';
     return `<pivotField${rot !== q.n ? ` name="${e(rot)}"` : ''} axis="axis${z}"${dado}${q.fora.size && q.unico == null && z === 'Page' ? ' multipleItemSelectionAllowed="1"' : ''} showAll="0"${z === 'Page' ? '' : ` sortType="${ord === 'za' || ord === 'maior' ? 'descending' : 'ascending'}"`}${comSub ? '' : ' defaultSubtotal="0"'}><items count="${its.length}">${its.join('')}</items>${porValor}</pivotField>`;
   });
+
+  for (const q of calcs) camposXml.push(`<pivotField${fldVal.includes(q.pos) ? ' dataField="1"' : ''} dragToRow="0" dragToCol="0" dragToPage="0" showAll="0" defaultSubtotal="0"/>`);
+  /* a linha do tempo filtra pelas datas do campo (filtro "entre", com o dia inteiro) */
+  const filtros = per.map((p, i) => { const pos = campos.findIndex((q) => q.cp.n === p.n); return `<filter fld="${pos}" type="dateBetween" evalOrder="-1" id="${i + 1}" name="${e(campos[pos].n)}"><autoFilter ref="A1"><filterColumn colId="0"><customFilters and="1"><customFilter operator="greaterThanOrEqual" val="${p.de}"/><customFilter operator="lessThanOrEqual" val="${p.ate}"/></customFilters></filterColumn></autoFilter><extLst><ext uri="{0605FD5F-26C8-4aeb-8148-2DB25E43C511}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"><x15:pivotFilter useWholeDay="1"/></ext></extLst></filter>`; });
 
   /* ---- a ordem das linhas e das colunas do resumo ---- */
   const v = (n) => (n ? `<x v="${n}"/>` : '<x/>');
@@ -174,16 +189,17 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId 
     + lista('pivotFields', camposXml) + lista('rowFields', lin.map((x) => `<field x="${posDe(x)}"/>`)) + lista('rowItems', linXml)
     + lista('colFields', [...col.map((x) => `<field x="${posDe(x)}"/>`), ...(V > 1 ? ['<field x="-2"/>'] : [])]) + lista('colItems', colXml)
     + lista('pageFields', fil.map((x) => { const q = todos.find((t) => t.uso && t.uso.x === x); return `<pageField fld="${q.pos}"${q.unico != null ? ` item="${q.unico}"` : ''} hier="-1"/>`; }))
-    + lista('dataFields', dados) + '<pivotTableStyleInfo name="' + estiloDoExcel(r.din.est) + '" showRowHeaders="1" showColHeaders="1" showRowStripes="' + (r.din.est && r.din.est.fx ? 1 : 0) + '" showColStripes="0" showLastColumn="1"/></pivotTableDefinition>';
+    + lista('dataFields', dados) + '<pivotTableStyleInfo name="' + estiloDoExcel(r.din.est) + '" showRowHeaders="1" showColHeaders="1" showRowStripes="' + (r.din.est && r.din.est.fx ? 1 : 0) + '" showColStripes="0" showLastColumn="1"/>' + lista('filters', filtros) + '</pivotTableDefinition>';
 
   /* ---- a memória e os registros ---- */
   for (let i = 0; i < linhas.length; i++) rel.push('<r>' + campos.map((q) => { const x = q.vals[i]; return q.idx ? `<x v="${q.idx.get(chaveItem(typeof x === 'string' && !x.trim() ? null : x))}"/>` : itemXml(x, q.data); }).join('') + '</r>');
   const fonte = nomeTabela ? `<worksheetSource name="${e(nomeTabela)}"/>` : `<worksheetSource ref="${textoFaixa({ l1: f.d0 - 1, c1: f.campos[0].col, l2: f.dN, c2: f.campos[f.campos.length - 1].col })}" sheet="${e(c.abas[f.id].nome)}"/>`;
-  const cache = `${XML_CAB}<pivotCacheDefinition xmlns="${NS}" xmlns:r="${NS_R}" r:id="rId1" refreshOnLoad="1" refreshedBy="Vértice Docs" refreshedDate="46000" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="${linhas.length}"><cacheSource type="worksheet">${fonte}</cacheSource><cacheFields count="${todos.length}">`
-    + campos.map((q) => `<cacheField name="${e(q.n)}" numFmtId="${q.data ? 14 : 0}">${q.xml}${q.grupoXml || ''}</cacheField>`).join('') + extras.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" databaseField="0">${q.xml}</cacheField>`).join('') + `</cacheFields><extLst><ext uri="{725AE2AE-9491-48be-B2B4-4EB974FC3084}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:pivotCacheDefinition pivotCacheId="${cacheId}"/></ext></extLst></pivotCacheDefinition>`;
+  const cache = `${XML_CAB}<pivotCacheDefinition xmlns="${NS}" xmlns:r="${NS_R}" r:id="rId1" refreshOnLoad="1" refreshedBy="Vértice Docs" refreshedDate="46000" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="${linhas.length}"><cacheSource type="worksheet">${fonte}</cacheSource><cacheFields count="${todos.length + calcs.length}">`
+    + campos.map((q) => `<cacheField name="${e(q.n)}" numFmtId="${q.data ? 14 : 0}">${q.xml}${q.grupoXml || ''}</cacheField>`).join('') + extras.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" databaseField="0">${q.xml}</cacheField>`).join('') + calcs.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" formula="${e(q.xl)}" databaseField="0"/>`).join('') + `</cacheFields><extLst><ext uri="{725AE2AE-9491-48be-B2B4-4EB974FC3084}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:pivotCacheDefinition pivotCacheId="${cacheId}"/></ext></extLst></pivotCacheDefinition>`;
   /* para os botões (segNovasXlsx.js): os itens de cada campo, na ordem, com a posição na memória */
   const segs = new Map(todos.filter((q) => q.uso).map((q) => [rotuloCampo(q.uso.x), { nome: q.n, itens: q.itens.map((o) => ({ k: o.k, x: o.x, s: !q.fora.has(o.k) })) }]));
-  return { cache, tabela, segs, registros: `${XML_CAB}<pivotCacheRecords xmlns="${NS}" xmlns:r="${NS_R}" count="${linhas.length}">${rel.join('')}</pivotCacheRecords>` };
+  const datas = new Map(campos.filter((q) => q.cp.data).map((q) => { const [a, b] = q.vals.some((v) => typeof v === 'number') ? faixaDe({ vals: q.vals.filter((v) => typeof v === 'number') }) : [1, 2], p = per.find((x) => x.n === q.cp.n); return [q.cp.n, { nome: q.n, min: a, max: b - 1, de: p && p.de, ate: p && p.ate }]; })); /* para a linha do tempo (tempoXlsx.js) */
+  return { cache, tabela, segs, datas, registros: `${XML_CAB}<pivotCacheRecords xmlns="${NS}" xmlns:r="${NS_R}" count="${linhas.length}">${rel.join('')}</pivotCacheRecords>` };
 }
 /* o nome de um valor não pode ser igual ao de um campo (regra do Excel): ganha um espaço no fim, como o Excel ensina a fazer */
 function nomeLivre(n, usados) { let x = n; while (usados.has(x.toLowerCase())) x += ' '; usados.add(x.toLowerCase()); return x; }
@@ -198,11 +214,12 @@ export function gravarDinamicas(arquivos, c, motor, lista, ligs = new Map()) {
   let maior = 0; for (const m of String(wb.dados).matchAll(/<pivotCache\b[^>]*?cacheId="(\d+)"/g)) maior = Math.max(maior, +m[1]);
   let n = 0; const livre = (p) => { let i = 1; while (por.has(p(i))) i++; return i; };
   const caches = [], ov = [], rw = [];
-  for (const { ia, id: idAba, r } of lista) {
+  for (const { ia, ref, k, r } of lista) {
+    const nomeT = 'Tabela dinâmica' + (ia + 1) + (k ? '_' + k : '');
     const nt = livre((i) => `xl/pivotTables/pivotTable${i}.xml`), nc = livre((i) => `xl/pivotCache/pivotCacheDefinition${i}.xml`), nr = livre((i) => `xl/pivotCache/pivotCacheRecords${i}.xml`);
     const src = r.din.src, tab = src.k != null && c.tabelas && c.tabelas[src.k];
-    const x = partesDaDinamica(c, motor, r, { cacheId: ++maior, nome: 'Tabela dinâmica' + (ia + 1), nomeTabela: tab && tabs.has(tab.nome) ? tab.nome : null, nfId: (f) => nfs.get(f) || 0 });
-    ligs.set(idAba, { tab: ia + 1, nome: 'Tabela dinâmica' + (ia + 1), cacheId: maior, segs: x.segs });
+    const x = partesDaDinamica(c, motor, r, { cacheId: ++maior, nome: nomeT, nomeTabela: tab && tabs.has(tab.nome) ? tab.nome : null, nfId: (f) => nfs.get(f) || 0 });
+    ligs.set(ref, { tab: ia + 1, nome: nomeT, cacheId: maior, segs: x.segs, datas: x.datas });
     const pT = `xl/pivotTables/pivotTable${nt}.xml`, pC = `xl/pivotCache/pivotCacheDefinition${nc}.xml`, pR = `xl/pivotCache/pivotCacheRecords${nr}.xml`, rels = (t, alvo) => `${XML_CAB}<Relationships xmlns="${REL_PKG}"><Relationship Id="rId1" Type="${REL}${t}" Target="${alvo}"/></Relationships>`;
     novo(pT, x.tabela); novo(relsDe(pT), rels('pivotCacheDefinition', `../pivotCache/pivotCacheDefinition${nc}.xml`));
     novo(pC, x.cache); novo(relsDe(pC), rels('pivotCacheRecords', `pivotCacheRecords${nr}.xml`)); novo(pR, x.registros);
@@ -225,9 +242,9 @@ const erroSe = (m) => { throw Object.assign(new Error(m), { motivo: m }); };
 
 /** Lê as tabelas dinâmicas do arquivo e põe aba.din nas que dá para mudar aqui. Devolve { total, editaveis, motivos: Map(motivo → n) }. */
 export async function lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsParte, estilosXml) {
-  const res = { total: 0, editaveis: 0, motivos: new Map(), segs: new Map() };
+  const res = { total: 0, editaveis: 0, motivos: new Map(), segs: new Map(), tempos: new Map() };
   const ligadas = []; /* segmentações e linhas do tempo de tabela dinâmica: { nome, campo, tempo, tabular, pts: [{ tabId, name }] } */
-  for (const r of relsWb.values()) if (/(slicer|timeline)Cache$/i.test(r.tipo) && r.alvo) { const x = (await zip.texto(r.alvo)) || '', a = (/<(?:\w+:)?(?:slicer|timeline)CacheDefinition\b([^>]*)>/.exec(x) || [])[1], pts = tags(tag(x, 'pivotTables')?.dentro || '', 'pivotTable').map((t) => t.a); if (a && pts.length) { const q = atributos(a); ligadas.push({ nome: q.name, campo: q.sourceName, tempo: /timeline/i.test(r.tipo), tabular: /<(?:\w+:)?tabular\b/.test(x), pts }); } }
+  for (const r of relsWb.values()) if (/(slicer|timeline)Cache$/i.test(r.tipo) && r.alvo) { const x = (await zip.texto(r.alvo)) || '', a = (/<(?:\w+:)?(?:slicer|timeline)CacheDefinition\b([^>]*)>/.exec(x) || [])[1], pts = tags(tag(x, 'pivotTables')?.dentro || '', 'pivotTable').map((t) => t.a); if (a && pts.length) { const q = atributos(a); ligadas.push({ nome: q.name, campo: q.sourceName, tempo: /timeline/i.test(r.tipo), tabular: /<(?:\w+:)?tabular\b/.test(x), pts, per: /timeline/i.test(r.tipo) ? periodoDaMemoria(x) : null }); } }
   const nfs = new Map(Object.entries(PRONTOS).map(([i, f]) => [+i, f])); for (const t of tags(estilosXml || '', 'numFmt')) nfs.set(+t.a.numFmtId, t.a.formatCode);
   const motor = { valor: (id, l, cc) => valorGuardado(conteudo.abas[id].cel[chave(l, cc)]) };
   for (let fi = 0; fi < folhas.length; fi++) {
@@ -235,7 +252,7 @@ export async function lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsP
     for (const p of ps) {
       const x = await zip.texto(p.alvo), pt = tag(x || '', 'pivotTableDefinition'); if (!pt) continue;
       res.total++;
-      let area = null;
+      let area = null; const primeira = aba.din, nk = primeira && (/_(d\d+)$/.exec(pt.a.name || '') || [])[1], k = primeira ? (nk && !(aba.dins || []).some((d) => d.k === nk) ? nk : chaveNova(aba)) : null; /* v0.6.233: da segunda em diante, em aba.dins (a primeira volta para o lugar no fim) */
       try {
         const loc = tag(pt.dentro, 'location'), f = loc && lerEndereco(loc.a.ref); if (!f) erroSe('sem endereço no arquivo');
         area = { l1: f.l1, c1: f.c1, l2: f.l2, c2: f.c2 };
@@ -243,21 +260,23 @@ export async function lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsP
         if (nP && +(loc.a.colPageCount || 1) > 1) erroSe('filtros lado a lado');
         if (nP) area = { ...area, l1: f.l1 - 1 - nP, c2: Math.max(f.c2, f.c1 + 1) };
         if (area.l1 < 0) erroSe('filtros fora do lugar');
-        if (ps.length > 1) erroSe('mais de uma na mesma aba');
-        const minhas = ligadas.filter((x) => x.pts.some((t) => t.name === pt.a.name && String(t.tabId) === String(folhas[fi].sid)));
-        if (minhas.some((x) => x.tempo)) erroSe('tem linha do tempo ligada'); if (minhas.some((x) => x.pts.length > 1)) erroSe('tem segmentação ligada a mais de uma tabela dinâmica'); if (minhas.some((x) => !x.tabular)) erroSe('ligada a banco de dados ou a outro arquivo');
+        const todasMinhas = ligadas.filter((x) => x.pts.some((t) => t.name === pt.a.name && String(t.tabId) === String(folhas[fi].sid)));
+        const minhas = todasMinhas.filter((x) => !x.tempo), tempos = todasMinhas.filter((x) => x.tempo);
+        if (tempos.some((x) => x.pts.length > 1)) erroSe('tem linha do tempo ligada a mais de uma tabela dinâmica'); if (tempos.some((x) => x.per === undefined)) erroSe('tem linha do tempo com um filtro que o Vértice não tem');
+        if (minhas.some((x) => x.pts.length > 1)) erroSe('tem segmentação ligada a mais de uma tabela dinâmica'); if (minhas.some((x) => !x.tabular)) erroSe('ligada a banco de dados ou a outro arquivo');
         const rc = [...lerRels(await zip.texto(relsParte(p.alvo)), p.alvo).values()].find((r) => /pivotCacheDefinition$/.test(r.tipo));
         const cx = rc && rc.alvo && (await zip.texto(rc.alvo)); if (!cx) erroSe('sem os dados de origem');
-        const din = lerUma(conteudo, motor, pt, cx, nfs, minhas.map((x) => x.campo)), botoes = din.botoes; delete din.botoes; din.em = { l: area.l1, c: area.c1 }; din.area = area; din.larg = {}; din.xl = { p: p.alvo };
+        const din = lerUma(conteudo, motor, pt, cx, nfs, minhas.map((x) => x.campo), tempos), botoes = din.botoes, datas = din.datas; delete din.botoes; delete din.datas; din.em = { l: area.l1, c: area.c1 }; din.area = area; din.larg = {}; din.xl = { p: p.alvo };
         aba.din = din;
         const r = comFechados(conteudo, motor, din); delete aba.din.fechK;
         if (r.erro) { delete aba.din; erroSe('a lista de origem não foi achada'); }
         aba.din = { ...r.din, area, larg: {}, em: din.em, xl: { p: p.alvo } };
         if (mesmoCorpo(aba, r) && r.cels.size <= 20000) { pintar(conteudo, aba, r); const q = faixaDoGrafico(r); if (q) aba.din.graf = q; }
-        minhas.forEach((x, i) => res.segs.set(x.nome, { din: aba.id, ...botoes[i] }));
+        const ref = refDin(aba.id, k); minhas.forEach((x, i) => res.segs.set(x.nome, { din: ref, ...botoes[i] })); tempos.forEach((x, i) => res.tempos.set(x.nome, { din: ref, n: datas[i] }));
+        if (primeira) { aba.dins = [...(aba.dins || []), { ...aba.din, k }]; aba.din = primeira; }
         res.editaveis++;
       } catch (er) {
-        const m = er.motivo || 'formato que o Vértice ainda não lê'; delete aba.din;
+        const m = er.motivo || 'formato que o Vértice ainda não lê'; if (primeira) aba.din = primeira; else delete aba.din;
         res.motivos.set(m, (res.motivos.get(m) || 0) + 1);
         (aba.dinNao || (aba.dinNao = [])).push({ ...(area || {}), m });
       }
@@ -284,12 +303,11 @@ function pintar(c, aba, r) {
   aba.din.xl = { ...aba.din.xl, igual: 1, s };
 }
 
-function lerUma(c, motor, pt, cx, nfs, comBotoes = []) {
+function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   const cd = tag(cx, 'pivotCacheDefinition'), cs = tag(cx, 'cacheSource');
   if (!cd || !cs || cs.a.type !== 'worksheet') erroSe('ligada a banco de dados ou a outro arquivo');
   if (/<cacheHierarchies\b/.test(cx)) erroSe('ligada a banco de dados ou a outro arquivo');
-  if (/<calculatedItems\b/.test(cx) || /<cacheField\b[^>]*\sformula="/.test(cx)) erroSe('tem campo ou item calculado');
-  if (/<filters\b/.test(pt.dentro)) erroSe('tem filtro de rótulo, de valor ou de data');
+  if (/<calculatedItems\b/.test(cx)) erroSe('tem item calculado');
   /* a origem */
   const ws = tag(cs.dentro, 'worksheetSource'); if (!ws || ws.a['r:id']) erroSe('ligada a banco de dados ou a outro arquivo');
   let src = null;
@@ -305,9 +323,18 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = []) {
   if (!src) erroSe('a lista de origem não foi achada');
   const r0 = calcularDinamica(c, motor, { src }); if (r0.erro) erroSe('a lista de origem não foi achada');
   /* os campos da memória ↔ os da lista */
-  const cf = tags(tag(cx, 'cacheFields')?.dentro || '', 'cacheField').map((x) => ({ n: x.a.name || '', banco: simNao(x.a.databaseField, true), si: tag(x.dentro, 'sharedItems'), fg: tag(x.dentro, 'fieldGroup') }));
+  const cf = tags(tag(cx, 'cacheFields')?.dentro || '', 'cacheField').map((x) => ({ n: x.a.name || '', formula: x.a.formula, banco: simNao(x.a.databaseField, true), si: tag(x.dentro, 'sharedItems'), fg: tag(x.dentro, 'fieldGroup') }));
   const banco = cf.filter((x) => x.banco), cs2 = r0.fonte.campos, porPos = banco.length === cs2.length;
   cf.forEach((x) => { if (x.banco) { const i = banco.indexOf(x), q = porPos ? cs2[i] : cs2.find((y) => y.n.toLowerCase() === x.n.replace(/\s+/g, ' ').trim().toLowerCase()); x.campo = q ? q.n : null; } });
+  /* v0.6.233: os campos calculados, com a conta em português e os nomes daqui */
+  const noApp = new Map(cf.map((x) => [x.n, x.campo])), usadosC = new Set(cs2.map((x) => x.n.toLowerCase())), calc = [];
+  for (const x of cf) if (x.formula != null && !x.banco) { const b = x.n.replace(/\s+/g, ' ').trim() || 'Campo'; let n = b; for (let i = 2; usadosC.has(n.toLowerCase()); i++) n = b + ' ' + i; usadosC.add(n.toLowerCase()); x.campo = n; x.calc = 1; noApp.set(x.n, n); }
+  for (const x of cf) if (x.calc) { const q = lerConta(x.formula, cf.filter((y) => y !== x).map((y) => y.n), true, (n) => noApp.get(n) || n); if (q.erro) erroSe('tem campo calculado com uma conta que o Vértice não tem'); calc.push({ n: x.campo, f: q.pt }); }
+  if ([...prepararContas(calc, cs2.map((x) => x.n)).values()].some((x) => x.erro)) erroSe('tem campo calculado com uma conta que o Vértice não tem');
+  /* e as linhas do tempo: o período de cada data (o filtro "entre" da tabela dinâmica é o delas) */
+  const datas = tempos.map((t) => { const x = cf.find((y) => y.n === t.campo); if (!x || !x.campo) erroSe('tem linha do tempo de um campo que não existe mais'); return x; }), per = tempos.flatMap((t, i) => (t.per ? [{ n: datas[i].campo, ...t.per }] : []));
+  for (const q of tags(tag(pt.dentro, 'filters')?.dentro || '', 'filter')) if (!datas.includes(cf[+q.a.fld]) || q.a.type !== 'dateBetween') erroSe('tem filtro de rótulo, de valor ou de data');
+  if (cf.some((x) => x.formula != null && x.banco)) erroSe('tem campo calculado fora do padrão do Excel');
   const grupo = (x) => { const rp = x.fg && tag(x.fg.dentro, 'rangePr'); if (x.fg && /<discretePr\b/.test(x.fg.dentro)) erroSe('tem itens agrupados à mão'); return rp ? rp.a.groupBy || 'range' : null; };
   const valores = (x, g) => {
     const xml = g ? tag(x.fg.dentro, 'groupItems')?.dentro : x.si && x.si.dentro, out = [];
@@ -343,6 +370,7 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = []) {
     const q = cf[+x.a.fld], fn = FN_APP[x.a.subtotal || 'sum']; if (!q || !q.campo) erroSe('um campo não existe mais na lista de origem');
     if (!fn) erroSe('usa uma conta que o Vértice não tem (desvio, produto...)');
     const s = x.a.showDataAs || 'normal'; if (s !== 'normal' && !PCT_APP[s] || /<ext\b/.test(x.dentro) && /pivotShowAs/.test(x.dentro)) erroSe('mostra os valores de um jeito que o Vértice não tem');
+    if (q.calc) return { v: { n: q.campo, fn: 'soma', ...(PCT_APP[s] ? { p: PCT_APP[s] } : {}), nf: nfs.get(+x.a.numFmtId) || (PCT_APP[s] ? '0.00%' : 'General') }, nome: (x.a.name || '').trim() };
     return { v: { n: q.campo, fn, ...(PCT_APP[s] ? { p: PCT_APP[s] } : {}), nf: nfs.get(+x.a.numFmtId) || (PCT_APP[s] ? '0.00%' : 'General') }, nome: (x.a.name || '').trim() };
   });
   const nomes = nomesDosValores(val.map((x) => x.v)); val.forEach((x, i) => { if (x.nome && x.nome.toLowerCase() !== nomes[i].toLowerCase()) x.v.r = x.nome; });
@@ -356,5 +384,5 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = []) {
     return { n: f.n, ...(f.g ? { g: f.g } : {}) };
   });
   const si = tag(pt.dentro, 'pivotTableStyleInfo'), est = si && estiloVindoDoExcel(si.a.name, simNao(si.a.showRowStripes, false));
-  return { src, botoes, ...(ocu.length ? { ocu } : {}), ...(est ? { est } : {}), fil, col: col.map((x) => x.f), lin: lin.map((x) => x.f), val: val.map((x) => x.v), op, tit: cs2.map((x) => x.n), fechK: lin.map((x) => x.fech) };
+  return { src, botoes, datas: datas.map((x) => x.campo), ...(calc.length ? { calc } : {}), ...(per.length ? { per } : {}), ...(ocu.length ? { ocu } : {}), ...(est ? { est } : {}), fil, col: col.map((x) => x.f), lin: lin.map((x) => x.f), val: val.map((x) => x.v), op, tit: cs2.map((x) => x.n), fechK: lin.map((x) => x.fech) };
 }

@@ -13,7 +13,7 @@ import { letraCol, lerChave } from '../ref.js';
 import { lerFiguraDaAncora } from './imagensXlsx.js';
 import { lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
 import { LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao, estiloDe } from '../modelo.js';
-import { FX_RESUMO, dadosDaFaixa, faixaDoResumo, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
+import { ehFxResumo, dadosDaFaixa, faixaDoResumo, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
 import { construir, seriesDe, clonar, refsDoPlano, materializarCores } from '../graficoPlano.js';
 import { faixasDe } from '../regras.js';
 import { formatar } from '../formato.js';
@@ -468,7 +468,7 @@ export function gDoXml(xml, tema) {
       const g = normalizarG(JSON.parse(txt));
       if (g.t !== 'excel') {
         /* v0.6.228: ligado a uma tabela dinâmica que pode não abrir no painel (mudou no Excel): alt = o mesmo gráfico pelas células do arquivo */
-        const alt = g.dados.fx === FX_RESUMO ? planoDoXml(xml, tema) : null;
+        const alt = ehFxResumo(g.dados.fx) ? planoDoXml(xml, tema) : null;
         return { g, efc: true, ...(alt && !alt.fora ? { alt: normalizarG({ t: 'excel', titulo: g.titulo, plano: alt.plano, xo: limparXo(xml), xoSig: assinaturaPlano(alt.plano) }) } : {}) };
       }
     } catch { /* segue lendo como Excel */ }

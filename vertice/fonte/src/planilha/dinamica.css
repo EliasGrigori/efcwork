@@ -88,3 +88,17 @@
 .din-amostra b { width: 38%; height: 3px; border-radius: 2px; background: currentColor; opacity: .75; }
 .din-pe { flex-wrap: nowrap; }
 .din-pe .btn { padding-inline: 9px; }
+/* v0.6.233: campo calculado, mais uma na mesma aba */
+.din-fx { flex: none; margin-left: auto; min-width: 26px; height: 26px; padding: 0 5px; border: 1px solid var(--border); border-radius: var(--r-chip); background: var(--surface); color: var(--primary); font: italic 700 12px/1 Georgia, serif; cursor: pointer; }
+.din-fx:hover { background: var(--primary-soft); }
+.din-fx:focus-visible { outline: none; box-shadow: var(--anel); }
+.cel.din-painel .din-fx { min-width: 34px; height: 44px; }
+.din-jconta { width: min(460px, 96vw); }
+.din-jconta textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 14px/1.45 Consolas, 'DejaVu Sans Mono', monospace; }
+.din-conta-campos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow: auto; }
+.din-conta-campos .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.din-conta-sinais { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+.din-conta-sinais .btn { justify-content: center; font-weight: 700; }
+.din-jlugar { width: min(400px, 96vw); }
+.din-erro { color: var(--crit); }
+@media (pointer: coarse) { .din-jconta .btn { min-height: 44px; } }

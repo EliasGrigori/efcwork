@@ -9,6 +9,7 @@
      op: { gl, gc, sub } (total geral das linhas, das colunas e subtotais; ligados por padrão),
      ocu: filtros de campos que não estão em nenhuma área (os botões da segmentação; v0.6.228), est: { cor, tom, fx } (estilo de cor),
      graf: a parte do resumo que o gráfico ligado usa ({ l1, c1, l2, c2, pl, pc, nomes }),
+     calc: [{ n, f }] campos calculados (v0.6.233, campoCalculado.js), per: [{ n, de, ate }] período da linha do tempo (dias, inclusive),
      em: { l, c } (canto do resumo; A1 se não vier), xl: veio do Excel e ninguém mexeu ({ p: parte, igual, s }),
      area (onde o resumo está agora), larg (larguras postas sozinhas), tit (títulos vistos na última conta)
    }
@@ -23,6 +24,8 @@ import { Lote } from './operacoes.js';
 import { compararOrdem, tipoDeOrdem } from './dados.js';
 import { tabelaEm, linhasDeDados } from './tabelaViva.js';
 import { mesmoValor } from './dinamicaIgual.js';
+import { prepararContas, trocarNome } from './campoCalculado.js'; /* v0.6.233 */
+import { dinsDaAba, largDasOutras, chaveNova, refDin } from './dinamicasVarias.js';
 
 export const FUNCOES_DIN = [['soma', 'Soma', 'Soma de '], ['conta', 'Contagem', 'Contagem de '], ['media', 'Média', 'Média de '], ['maior', 'Maior', 'Maior de '], ['menor', 'Menor', 'Menor de ']];
 export const ORDENS_DIN = [['az', 'De A a Z (ou do menor)'], ['za', 'De Z a A (ou do maior)'], ['maior', 'Maior valor primeiro'], ['menor', 'Menor valor primeiro']];
@@ -41,7 +44,7 @@ const grupoDe = (v, g) => { if (!g || typeof v !== 'number' || v < 1) return v; 
 const textoGrupo = (v, g) => (g === 'mes' ? MESES_CURTOS[v - 1] : g === 'tri' ? 'Trim' + v : v);
 const lista = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object' && typeof y.n === 'string') : []);
 /** Completa o que faltar (arquivo antigo ou estragado não derruba a tela). */
-export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), ocu: lista(d.ocu), op: d.op && typeof d.op === 'object' ? d.op : {} });
+export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), ocu: lista(d.ocu), calc: lista(d.calc).filter((x) => typeof x.f === 'string'), per: lista(d.per).filter((x) => typeof x.de === 'number' && typeof x.ate === 'number'), op: d.op && typeof d.op === 'object' ? d.op : {} });
 
 /* ---------------- a lista de origem ---------------- */
 const vazio = (v) => v == null || v === '';
@@ -133,7 +136,7 @@ export function origemDoTexto(c, motor, texto, abaId) {
 }
 function conferirOrigem(c, motor, src) {
   const id = src.k != null ? c.tabelas[src.k].aba : src.aba;
-  if (c.abas[id].din && src.k == null) return { erro: 'Escolha uma lista de dados, não o resumo de outra tabela dinâmica.' };
+  if (src.k == null && dinsDaAba(c.abas[id]).some((d) => !d.area || !(src.l1 > d.area.l2 || src.l2 < d.area.l1 || src.c1 > d.area.c2 || src.c2 < d.area.c1))) return { erro: 'Escolha uma lista de dados, não o resumo de outra tabela dinâmica.' };
   const o = lerFonte(c, motor, src);
   if (o.erro) return o;
   if (o.total < 1 || !fileira(motor, o.id, { c1: o.campos[0].col, c2: o.campos[o.campos.length - 1].col }, o.d0)) return { erro: 'Clique numa célula da lista (com os títulos na primeira linha e os dados embaixo) para criar a tabela dinâmica.' };
@@ -153,7 +156,8 @@ export function seguirTitulos(din, campos) {
   antes.forEach((n, i) => { if (!agora.has(n) && !antes.includes(campos[i].n)) troca.set(n, campos[i].n); });
   if (!troca.size) return din;
   const f = (l) => l.map((x) => (troca.has(x.n) ? { ...x, n: troca.get(x.n) } : x));
-  return { ...din, fil: f(din.fil), col: f(din.col), lin: f(din.lin), val: f(din.val) };
+  let calc = din.calc || []; for (const [de, para] of troca) calc = calc.map((x) => ({ ...x, f: trocarNome(x.f, [...antes, ...agora, ...calc.map((y) => y.n)], de, para) }));
+  return { ...din, fil: f(din.fil), col: f(din.col), lin: f(din.lin), val: f(din.val), ...(calc.length ? { calc } : {}), ...(din.per && din.per.length ? { per: f(din.per) } : {}) };
 }
 
 /* ---------------- itens ---------------- */
@@ -203,9 +207,11 @@ export function calcularDinamica(c, motor, din0) {
   if (fonte.erro) return { erro: fonte.erro, din };
   din = seguirTitulos(din, fonte.campos);
   const cp = new Map(fonte.campos.map((x) => [x.n, x]));
-  const faltam = [...new Set([...din.fil, ...din.col, ...din.lin, ...din.val, ...din.ocu].filter((x) => !cp.has(x.n)).map((x) => x.n))];
+  const contas = prepararContas(din.calc.filter((x) => !cp.has(x.n)), [...cp.keys()]); /* v0.6.233: campos calculados (só em Valores, sempre sobre as somas) */
+  const campoVal = (n) => cp.get(n) || (contas.has(n) ? { n, calc: contas.get(n), nf: contas.get(n).simples && contas.get(n).usa.length ? cp.get(contas.get(n).usa[0]).nf : '', quebrado: !contas.get(n).simples || contas.get(n).usa.some((u) => cp.get(u).quebrado) } : null);
+  const faltam = [...new Set([...[...din.fil, ...din.col, ...din.lin, ...din.ocu].filter((x) => !cp.has(x.n)), ...din.val.filter((x) => !campoVal(x.n))].map((x) => x.n))];
   const ha = (l) => l.filter((x) => cp.has(x.n));
-  const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = ha(din.val), ocu = ha(din.ocu), V = val.length;
+  const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = din.val.filter((x) => campoVal(x.n)).map((x) => (cp.has(x.n) ? x : { ...x, fn: 'soma' })), ocu = ha(din.ocu), per = ha(din.per).filter((x) => cp.get(x.n).data), V = val.length;
   din = { ...din, tit: fonte.campos.map((x) => x.n), src: din.src.k == null ? { ...din.src, l2: fonte.dN } : fonte.ult ? { ...din.src, ult: fonte.ult } : din.src };
   if (faltam.length && !fil.length && !col.length && !lin.length && !V) return { erro: 'Os campos usados no resumo não existem mais na lista de origem.', din, fonte };
   const nomesV = nomesDosValores(val), L0 = (din.em && din.em.l) || 0, C0 = (din.em && din.em.c) || 0;
@@ -213,17 +219,18 @@ export function calcularDinamica(c, motor, din0) {
 
   /* 1) uma passada pela lista */
   const eixos = [...fil, ...col, ...lin, ...ocu].map((f) => ({ col: cp.get(f.n).col, g: cp.get(f.n).data ? f.g : undefined, fora: f.fora && f.fora.length ? new Set(f.fora) : null }));
-  const nF = fil.length, nC = col.length, nL = lin.length, colsV = val.map((v) => cp.get(v.n).col);
+  const nF = fil.length, nC = col.length, nL = lin.length, basesC = [...new Set(val.flatMap((v) => (campoVal(v.n).calc ? campoVal(v.n).calc.usa : [])))], posBase = new Map(basesC.map((n, i) => [n, V + i])), colsV = [...val.map((v) => (cp.has(v.n) ? cp.get(v.n).col : -1)), ...basesC.map((n) => cp.get(n).col)], V2 = colsV.length, tempos = per.map((x) => ({ col: cp.get(x.n).col, de: x.de, ate: x.ate + 1 }));
   const raizL = { f: new Map(), p: '' }, raizC = { f: new Map(), p: '' }, ac = new Map(), ks = new Array(eixos.length), vs = new Array(eixos.length);
   let nosL = 0, nosC = 0;
   linhas: for (let l = fonte.d0; l <= fonte.dN; l++) {
+    for (const t of tempos) { const v = valorEm(motor, fonte.id, l, t.col); if (typeof v !== 'number' || v < t.de || v >= t.ate) continue linhas; }
     for (let i = 0; i < eixos.length; i++) {
       const v = grupoDe(normalItem(valorEm(motor, fonte.id, l, eixos[i].col)), eixos[i].g), k = chaveItem(v);
       if (eixos[i].fora && eixos[i].fora.has(k)) continue linhas;
       ks[i] = k; vs[i] = v;
     }
     if (!eixos.length || V || nL || nC) { /* linha toda vazia no meio da lista não vira item */
-      let algo = false; for (let i = 0; i < eixos.length && !algo; i++) algo = ks[i] !== 'v'; for (let j = 0; j < V && !algo; j++) algo = !vazio(valorEm(motor, fonte.id, l, colsV[j]));
+      let algo = false; for (let i = 0; i < eixos.length && !algo; i++) algo = ks[i] !== 'v'; for (let j = 0; j < V2 && !algo; j++) algo = colsV[j] >= 0 && !vazio(valorEm(motor, fonte.id, l, colsV[j]));
       if (!algo) continue;
     }
     const pC = [raizC], pL = [raizL];
@@ -233,11 +240,11 @@ export function calcularDinamica(c, motor, din0) {
     for (let i = 0; i < nL; i++) { const k = ks[nF + nC + i]; let f = no.f.get(k); if (!f) { f = { k, v: vs[nF + nC + i], f: new Map(), p: no.p + SEP + k }; no.f.set(k, f); if (++nosL > MAX_LINHAS_DIN) return { erro: `O resumo passaria de ${MAX_LINHAS_DIN.toLocaleString('pt-BR')} linhas. Tire um campo de Linhas ou filtre antes.`, din, fonte, muitos: true }; } pL.push((no = f)); }
     for (const a of pL) for (const b of pC) {
       const kk = a.p + '|' + b.p; let x = ac.get(kk);
-      if (!x) { x = new Array(V); for (let j = 0; j < V; j++) x[j] = novoAc(); ac.set(kk, x); }
-      for (let j = 0; j < V; j++) somar(x[j], valorEm(motor, fonte.id, l, colsV[j]));
+      if (!x) { x = new Array(V2); for (let j = 0; j < V2; j++) x[j] = novoAc(); ac.set(kk, x); }
+      for (let j = 0; j < V2; j++) if (colsV[j] >= 0) somar(x[j], valorEm(motor, fonte.id, l, colsV[j]));
     }
   }
-  const cru = (a, b, j) => { const x = ac.get(a + '|' + b); return x ? resultado(x[j], val[j].fn) : undefined; };
+  const cru = (a, b, j) => { const x = ac.get(a + '|' + b); if (!x) return undefined; const q = campoVal(val[j].n).calc; return q ? q.valor((n) => { const y = x[posBase.get(n)]; return y.er ? { e: y.er.cod } : limpo(y.s); }) : resultado(x[j], val[j].fn); };
   const conta = (a, b, j) => {
     const r = cru(a, b, j), p = val[j].p; if (!p || typeof r !== 'number') return r;
     const t = cru(p === 'lin' ? a : '', p === 'col' ? b : '', j); if (typeof t !== 'number') return t;
@@ -297,7 +304,7 @@ export function calcularDinamica(c, motor, din0) {
   } else if (temV) val.forEach((v, j) => por(topo, 1 + j, { v: nomesV[j], tipo: 'cab', al: 'd' }));
   if (nL) { por(ult, 0, { v: rotL, tipo: 'cab' }); marcas.push({ t: 'campo', l: ult, c: 0, z: 'lin', on: lin.some((x) => x.fora && x.fora.length) }); }
   l = ult + 1;
-  const nfs = val.map((v) => formatoDoValor(v, cp.get(v.n)));
+  const nfs = val.map((v) => formatoDoValor(v, campoVal(v.n)));
   if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) colsP.set(C0 + 1 + i * W + j, { p: k.p, j }); });
   const valores = (li, p, tipo) => { linhasP.set(L0 + li, p); if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo, z: tipo ? 0 : faixa % 2 }); }); };
   const descerL = (no, d) => {
@@ -326,7 +333,7 @@ export function calcularDinamica(c, motor, din0) {
   const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc + C0] = Math.max(80, Math.min(320, larg[letraCol(cc + C0)] || 0));
   for (const m of marcas) { m.l += L0; m.c += C0; }
   return { cels, area: { l1: L0, c1: C0, l2: L0 + l - 1, c2: C0 + Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN,
-    linhasP, colsP, est: { fil, col, lin, val, ocu, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
+    linhasP, colsP, contas, est: { fil, col, lin, val, ocu, per, contas, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
 }
 
 /* ---------------- gravar ---------------- */
@@ -391,7 +398,7 @@ export function mudancasDaDinamica(c, abaId, r) {
   /* larguras: só as que a pessoa não mexeu */
   const minhas = (aba.din && aba.din.larg) || {}, postas = {}, larg = { ...(aba.larg || {}) }; let mexeu = false;
   for (const cc of new Set([...Object.keys(minhas), ...Object.keys(r.larg)])) {
-    const da = larg[cc]; if (da !== undefined && da !== minhas[cc]) continue; /* ajustada pela pessoa */
+    let da = larg[cc]; if (da !== undefined && da !== minhas[cc]) { if (!(largDasOutras(aba, cc) === da && r.larg[cc] > da)) continue; } /* ajustada pela pessoa */
     const n = r.larg[cc]; if (n === undefined) { if (da !== undefined) { delete larg[cc]; mexeu = true; } continue; }
     postas[cc] = n; if (da !== n) { larg[cc] = n; mexeu = true; }
   }
@@ -411,6 +418,12 @@ export function criarDinamica(c, depoisDe, src, campos) {
   return { id, nome: aba.nome, mud: { [`conteudo.abas.${id}`]: aba, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }
 
+/** Mais uma tabela dinâmica na aba abaId, a partir da célula em (v0.6.233). */
+export function criarOutraDinamica(c, abaId, src, campos, em) {
+  const aba = c.abas[abaId], d = { src, fil: [], col: [], lin: [], val: [], op: {}, larg: {}, em, tit: campos.map((x) => x.n) }; if (!aba.din) return { ref: abaId, mud: { [`conteudo.abas.${abaId}.din`]: d } };
+  const k = chaveNova(aba); return { ref: refDin(abaId, k), mud: { [`conteudo.abas.${abaId}.dins`]: [...(aba.dins || []), { ...d, k }] } };
+}
+
 /* ---------------- segmentação (botões de filtro) e gráfico ligados ao resumo (v0.6.228) ---------------- */
 /** O filtro do campo f, onde ele estiver: numa área ou só nos botões. */
 export const foraDe = (din, f) => { for (const z of ['fil', 'col', 'lin', 'ocu']) { const x = (din[z] || []).find((y) => mesmoCampo(y, f)); if (x) return x.fora || []; } return []; };
@@ -420,7 +433,7 @@ export function comFora(din, f, fora) {
 }
 /** Os campos que têm botões de filtro ligados a esta tabela dinâmica (em qualquer aba). */
 export function camposComBotoes(c, abaId) {
-  const out = []; for (const id of c.ordem) for (const s of c.abas[id].seg || []) if (s.din === abaId && !out.some((x) => mesmoCampo(x, { n: s.cn, g: s.g }))) out.push({ n: s.cn, ...(s.g ? { g: s.g } : {}) });
+  const out = []; for (const id of c.ordem) for (const s of c.abas[id].seg || []) if (s.din === abaId && !s.tempo && !out.some((x) => mesmoCampo(x, { n: s.cn, g: s.g }))) out.push({ n: s.cn, ...(s.g ? { g: s.g } : {}) });
   return out;
 }
 /** Campo com botões que entra ou sai das áreas leva o filtro junto; filtro sem botões e sem área some. */
@@ -451,9 +464,10 @@ export function itensDosBotoes(c, motor, abaId, f) {
   const aba = c.abas[abaId]; if (!aba || !aba.din) return null;
   const din = arrumarDin(aba.din), fonte = lerFonte(c, motor, din.src); if (fonte.erro) return null;
   const cp = new Map(fonte.campos.map((x) => [x.n, x])), meu = cp.get(f.n); if (!meu) return null;
+  const tempos = din.per.filter((x) => cp.has(x.n) && cp.get(x.n).data).map((x) => ({ col: cp.get(x.n).col, de: x.de, ate: x.ate + 1 }));
   const outros = [...din.fil, ...din.col, ...din.lin, ...din.ocu].filter((x) => cp.has(x.n) && x.fora && x.fora.length && !mesmoCampo(x, f)).map((x) => ({ col: cp.get(x.n).col, g: cp.get(x.n).data ? x.g : undefined, fora: new Set(x.fora) }));
   const com = new Set(), g = meu.data ? f.g : undefined;
-  linhas: for (let l = fonte.d0; l <= fonte.dN; l++) { for (const o of outros) if (o.fora.has(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, o.col)), o.g)))) continue linhas; com.add(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, meu.col)), g))); }
+  linhas: for (let l = fonte.d0; l <= fonte.dN; l++) { for (const t of tempos) { const v = valorEm(motor, fonte.id, l, t.col); if (typeof v !== 'number' || v < t.de || v >= t.ate) continue linhas; } for (const o of outros) if (o.fora.has(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, o.col)), o.g)))) continue linhas; com.add(chaveItem(grupoDe(normalItem(valorEm(motor, fonte.id, l, meu.col)), g))); }
   const fora = new Set(foraDe(din, f));
   return itensDoCampo(c, motor, fonte, { n: f.n, g }).map((x) => ({ k: x.k, t: x.t, ok: com.has(x.k), marcado: !fora.has(x.k) }));
 }
@@ -477,10 +491,12 @@ export function linhasDoNumero(motor, r, l, cc) {
   if (!r || !r.linhasP || !r.linhasP.has(l) || !r.colsP.has(cc)) return null;
   const { col, lin } = r.est, fil = [...r.est.fil, ...r.est.ocu], f = r.fonte, cp = new Map(f.campos.map((x) => [x.n, x])), pL = r.linhasP.get(l), pC = r.colsP.get(cc).p, out = [];
   const eixo = (l) => l.map((x) => ({ col: cp.get(x.n).col, g: cp.get(x.n).data ? x.g : undefined, fora: new Set(x.fora || []) }));
+  const tempos = r.est.per.map((x) => ({ col: cp.get(x.n).col, de: x.de, ate: x.ate + 1 }));
   const eF = eixo(fil), eC = eixo(col), eL = eixo(lin), dentroDe = (p, alvo) => p === alvo || p.startsWith(alvo + SEP);
   for (let i = f.d0; i <= f.dN; i++) {
     let ok = true;
     const cam = (es) => { let p = ''; for (const e of es) { const k = chaveItem(grupoDe(normalItem(valorEm(motor, f.id, i, e.col)), e.g)); if (e.fora.has(k)) { ok = false; return ''; } p += SEP + k; } return p; };
+    for (const t of tempos) { const v = valorEm(motor, f.id, i, t.col); if (typeof v !== 'number' || v < t.de || v >= t.ate) { ok = false; break; } } if (!ok) continue;
     cam(eF); if (!ok) continue;
     const a = cam(eL); if (!ok) continue;
     const b = cam(eC); if (!ok) continue;
@@ -545,6 +561,7 @@ export function agruparData(din, z, i, gs) {
 }
 /** Põe o campo na área z, na posição pos (fim, se não vier). Em Filtros, Colunas e Linhas um campo só aparece uma vez (a data, uma vez com cada grupo). */
 export function porCampo(din, campo, z, pos) {
+  if (campo.calc && z !== 'val') return din; /* v0.6.233: a conta só vale em Valores */
   const d = { ...din }; let item = { n: campo.n, ...(campo.g ? { g: campo.g } : {}) };
   if (z !== 'val') for (const o of ONDE) { const i = d[o].findIndex((x) => mesmoCampo(x, item)); if (i >= 0) { item = d[o][i]; if (o === z && pos != null && i < pos) pos--; d[o] = d[o].filter((_, j) => j !== i); } }
   else item = { n: campo.n, fn: campo.num ? 'soma' : 'conta' };
@@ -553,7 +570,7 @@ export function porCampo(din, campo, z, pos) {
 }
 /** Leva o item i da área z para a área destino, na posição pos. */
 export function moverItem(din, z, i, destino, pos, campo) {
-  const it = din[z][i]; if (!it) return din;
+  const it = din[z][i]; if (!it || (campo && campo.calc && destino !== 'val')) return din;
   const cp = { ...(campo || it), g: it.g };
   if (z === 'val' && destino === 'val') { const l = [...din.val]; l.splice(i, 1); l.splice(pos == null ? l.length : i < pos ? pos - 1 : pos, 0, it); return { ...din, val: l }; }
   if (z === 'val') { const d = porCampo(din, cp, destino, pos); return { ...d, val: d.val.filter((_, j) => j !== i) }; }

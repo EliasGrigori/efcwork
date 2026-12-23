@@ -396,6 +396,7 @@ export const DESCRICAO = {
   'dados.az': 'Põe a lista em ordem pela coluna da célula escolhida, do menor para o maior (A a Z, 1 a 9, data mais antiga primeiro).',
   'dados.za': 'Põe a lista em ordem pela coluna da célula escolhida, do maior para o menor (Z a A, 9 a 1, data mais nova primeiro).',
   'dados.limparFiltro': 'Tira os critérios do filtro e mostra todas as linhas de novo; os botões do filtro continuam.',
+  'inserir.linhaTempo': 'Uma régua de datas que filtra a tabela dinâmica por ano, trimestre, mês ou dia. Clique no resumo antes.',
   'mini.linha': 'Um gráfico de linha pequeno dentro da célula, para ver a subida e a descida ao lado dos números.',
   'mini.coluna': 'Colunas pequenas dentro da célula, uma para cada número da linha.',
   'mini.ganho': 'Mostra na célula o que foi positivo (em cima) e o que foi negativo (embaixo).',

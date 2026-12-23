@@ -18,7 +18,7 @@ import { lerGuardada, deslocar, escrever, dependencias } from '../formula.js';
 import { IMPL } from '../funcoes.js';
 import { lerValidacoes, lerCondicionais, lerComentarios, lerPessoas } from './extras.js';
 import { lerGraficosAba, ligarRefsAoLivro } from './graficosXlsx.js'; import { criterioDoXlsx } from '../filtroCriterios.js'; import { extrasDaTabela } from './tabelasXlsx.js'; /* v0.6.39 (T0) */ import { lerSegmentacoes } from './segmentacaoXlsx.js'; /* v0.6.41 (S1) */
-import { ligarCx } from './cxXlsx.js';
+import { ligarCx } from './cxXlsx.js'; import { faixaDoResumo } from '../graficos.js';
 import { noCantoDaAbaDeGrafico } from './abaGraficoXlsx.js';
 import { ligarFormaAoLivro } from './formasXlsx.js';
 import { lerImpressaoAba, lerNomesImpressao } from './impressaoXlsx.js';
@@ -801,16 +801,16 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     if (n) rel.avisos.push(n === 1 ? 'A aba de Painel feita no Vértice Docs voltou como Painel.' : `${n} abas de Painel feitas no Vértice Docs voltaram como Painel.`);
   }
   /* v0.6.227 (PD-05): a tabela dinâmica do Excel aparece no painel de campos; a que não dá para mudar aqui continua guardada */
-  let segsDin = new Map();
+  let segsDin = new Map(), temposDin = new Map();
   if (conta(/^xl\/pivotTables\//i)) {
     let d; try { d = await lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsDe, pEst ? await zip.texto(pEst) : ''); } catch { d = { total: conta(/^xl\/pivotTables\/pivotTable\d+\.xml$/i), editaveis: 0, motivos: new Map() }; }
-    segsDin = d.segs || segsDin;
+    segsDin = d.segs || segsDin; temposDin = d.tempos || temposDin;
     if (d.editaveis) rel.avisos.push(d.editaveis === 1 ? 'A tabela dinâmica do Excel aparece com o painel de campos. Enquanto você não mexer nela, volta igual ao salvar.' : `${d.editaveis} tabelas dinâmicas do Excel aparecem com o painel de campos. Enquanto você não mexer nelas, voltam iguais ao salvar.`);
     if (d.total > d.editaveis) juntarFora('Tabelas dinâmicas', d.total - d.editaveis, `aqui vêm só os valores${d.motivos.size ? ` (${[...d.motivos.keys()].join('; ')})` : ''}; ao salvar como Excel elas voltam e se atualizam ao abrir`, true);
   }
   /* a tabela dinâmica não abriu no painel (ou está com outro desenho): o gráfico dela vira o do arquivo, preso às células */
-  for (const { aba, obj, alt, idDe } of graficosDoResumo) { const d = (conteudo.abas[obj.g.dados.aba] || aba).din; if (!(d && d.graf)) { ligarRefsAoLivro(alt, idDe, aba.id); aba.objs = (aba.objs || []).map((o) => (o.id === obj.id ? { ...o, g: alt } : o)); } }
-  await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin); /* v0.6.41 (S1): segmentações de tabela; v0.6.228: e de tabela dinâmica */
+  for (const { aba, obj, alt, idDe } of graficosDoResumo) { const q = faixaDoResumo(conteudo.abas[obj.g.dados.aba] || aba, obj.g.dados.fx); if (!(q && q.f)) { ligarRefsAoLivro(alt, idDe, aba.id); aba.objs = (aba.objs || []).map((o) => (o.id === obj.id ? { ...o, g: alt } : o)); } }
+  await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin, temposDin); /* v0.6.41 (S1): segmentações de tabela; v0.6.228: e de tabela dinâmica */
   rel.fora = [...fora.values()];
   conteudo.importado = rel;
   aoProgresso({ fase: 'pronto' });
