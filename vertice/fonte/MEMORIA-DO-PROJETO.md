@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (22/12/2026, 21h30):** **no ar a v0.6.224** (commit `72e254a`, etapa 0.8.21). **Pronta e aguardando aprovação: v0.6.225** (etapa 0.8.22, ramo `lote08220`, só na conversa, sem publicar): soltar Word, PDF, foto, CSV e vários arquivos; Abrir CSV; área de soltar no Importar PDF. Página com V225-01 a V225-06. **Depois, nesta ordem (escolha do Elias em 22/12):** 1. Tabela dinâmica na Planilha (mais de uma versão); 2. Revisão geral dentro do Cwork.
+- **Agora (22/12/2026, 22h30):** **no ar a v0.6.225** (etapa 0.8.22), aprovada inteira (V225-01 a V225-06) e publicada. **Em andamento:** Tabela dinâmica na Planilha, começando pelo plano curto para o Elias aprovar. **Depois:** Revisão geral dentro do Cwork.
 - **No ar (01/12/2026):** Vértice **v0.6.87** (efcwork `e2378b3`, 28/11), dentro do `efcwork` (menu "Vértice Docs" do Cwork, abas). Desde a v0.6.74 (26/11) o código mora em `efcwork/vertice/fonte/`; o repositório EFCdocs só leva ao endereço novo. As v0.6.74 a v0.6.87 foram feitas pela conversa do Cwork, com autorização do Elias (26/11 07:23 e 27/11 07:22); a tabela da seção 8 tem uma linha por versão. A lista "No ar (26/11)" abaixo é história.
 - **No ar (26/11/2026):** v0.6.70 (com a v0.6.69). **Em andamento:** três páginas sem código (proposta F512 a F517, varredura da Planilha, integração ao Cwork). A lista de versões completa está na seção 8; o que segue nesta linha é a história até 19/11.
 - **No ar (19/11, história):** v0.6.41 (S1 da segmentação), aprovada e publicada em 19/11/2026 (commit `b24e5b2`); antes v0.6.40 (T2, commit `ffc1fdf`); antes v0.6.39 (T0, commit `4a44ed9`); antes v0.6.38 (Subtotal, commit `f3d8857`); antes v0.6.37 (Agrupar, commit `de76cf1`); antes v0.6.36 (commit `28b3bd7`), `eliasgrigori.github.io/EFCdocs/`. Antes: v0.6.35 (commit `ac6bd5f`), v0.6.34 (commit `ebb5d41`), v0.6.33 (commit `accfe24`), v0.6.32 (commit `5a8b6d3`). Da v0.6.21 parte 3 (17/11) em diante: ver a tabela da seção 8.
@@ -437,7 +437,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 22/12, 21h30):** esperar a aprovação da v0.6.225 (etapa 0.8.22) e o "pode publicar"; depois a Tabela dinâmica (primeiro um plano curto para o Elias aprovar) e, em seguida, a revisão geral do Vértice dentro do Cwork.
+**Da IA (próximo, 22/12, 22h30):** plano curto da Tabela dinâmica para o Elias aprovar; depois, a revisão geral do Vértice dentro do Cwork.
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -704,7 +704,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.222 | 22/12/2026 | 0.8.19 revisão geral do Quadro: R50 (34 px no PC, 44 no celular) na Nova assinatura, Inserir Gráfico, Imprimir e PDF, Zoom e no Kanban; ida e volta do .vquadro sem perda | lote08190 · publicada em 22/12 (8196929) |
 | v0.6.223 | 22/12/2026 | 0.8.20 revisão geral da tela inicial e das Pastas (botão dourado no mouse, menu da esquerda, caminho da pasta, endereço quebrado, 1024 px, R50, celular) e janelas do Quadro escuras no tema escuro (V222-S1) | lote08200 · publicada em 22/12 (5bdc65a) |
 | v0.6.224 | 22/12/2026 | 0.8.21 menu da coluna na lista de Pastas (V223-S1); Abrir do Word no Novo e no Início (V223-S2); data repetida nas Excluídas do PC; menu Novo com 44 px no celular | lote08210 · publicada em 22/12 (72e254a) |
-| v0.6.225 | 22/12/2026 | 0.8.22 soltar Word, PDF, foto, CSV e vários arquivos de uma vez (V224-S1 e questionário); Abrir CSV como planilha; área de soltar na janela Importar PDF | lote08220 (aguardando aprovação) |
+| v0.6.225 | 22/12/2026 | 0.8.22 soltar Word, PDF, foto, CSV e vários arquivos de uma vez (V224-S1 e questionário); Abrir CSV como planilha; área de soltar na janela Importar PDF | APROVADA e PUBLICADA 22/12 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1325,3 +1325,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 22/12/2026 (20h29) · Elias aprovou tudo da v0.6.224 (V224-01 a V224-04 e S1): "pode publicar e iniciar a próxima etapa". **Publicada a v0.6.224** (commit `72e254a`, só `vertice/`; a main não tinha nada novo do Cwork). Começa a 0.8.22.
 - 22/12/2026 (20h40) · Questionário da 0.8.22: Elias marcou as 4 opções (Abrir CSV; foto vira PDF; vários de uma vez; área de soltar no Importar PDF) e, para depois, "1 e 2": Tabela dinâmica e Revisão geral dentro do Cwork.
 - 22/12/2026 (21h30) · **Etapa 0.8.22 entregue (v0.6.225, ramo `lote08220`, sem publicar).** `nucleo/soltar.js` (tipos e separarSoltos), `ui/soltar.jsx` (fila; ouve também o evento `vt-abrir-arquivos`), `planilha/csv.js` e `ui/abrirCsv.jsx` (novos), `ui/externos.jsx` (arquivoInicial, destinosDoPdf e a área `.solta-aqui`; o campo de arquivo fica com 1 px, porque os testes esperam ele à vista), `ui/excel.jsx` (aceita .csv), `App.jsx` e `telaApp.jsx` (criarExcel e fecharExcel; os atalhos param com `[data-solta-janela]`). Testes novos: testar-soltar-arquivos 12/12, testar-soltar-arquivos-cel 3/3 (na v0.6.224: 1 e 2) e testes/planilha/csv.test.mjs. Dois testes antigos trocados (v0622.test.mjs e testar-toque-arquivos: exigiam os avisos "chega"). Limites em L-138.
+- 22/12/2026 (22h21) · **v0.6.225 aprovada inteira** (V225-01 a V225-06, sem comentários): "Pode publicar iniciar a próxima etapa". Publicada em seguida; começou a Tabela dinâmica pelo plano.
