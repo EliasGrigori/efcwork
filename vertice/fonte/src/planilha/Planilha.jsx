@@ -53,7 +53,7 @@ import { JanelaImprimir } from './imprimirUi.jsx';
 import { JanelaAssinatura, AssinaturaView } from '../ui/assinatura.jsx';
 import { RelatorioExcel } from '../ui/excel.jsx';
 import { baixarXlsx } from './xlsx/abrir.js';
-import { gravarXlsx } from './xlsx/gravar.js';
+import { gravarXlsx } from './xlsx/gravar.js'; import { dinamicasSoValores } from './xlsx/dinamicaXlsx.js';
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
@@ -485,6 +485,9 @@ export function Planilha({ arquivo, cx }) {
     return String(v);
   };
 
+  const [detalheDin, setDetalheDin] = useState(null); /* v0.6.227: dois cliques num número do resumo mostram as linhas dele (dinamicaUi.jsx) */
+  const ehNumeroDin = (l, col) => naDinamica(aba, l, col) && typeof valorGuardado(aba.cel[chave(l, col)]) === 'number';
+  const verLinhasDin = (l, col) => { if (!ehNumeroDin(l, col)) return false; setDetalheDin({ n: Date.now(), abaId, l, c: col }); return true; };
   const comecarEdicao = useCallback(({ texto, modo = 'editar', onde = cel ? 'banda' : 'celula', cursor = null, l = sel.ativa.l, col = sel.ativa.c } = {}) => {
     if (somenteLeitura) { avisarLeitura(); return; }
     const m = mesclaEm(mesc, l, col);
@@ -2021,8 +2024,10 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- Excel (v0.5.0) ---------- */
   const salvarExcel = async (sabe) => {
-    const nd = sabe === true ? 0 : quantasDinamicas(c); /* v0.6.226 (PD-04): avisa antes que o resumo vai só com os valores */
-    if (nd) { cx.perguntar({ titulo: 'Salvar como Excel', texto: `${nd === 1 ? 'A tabela dinâmica feita aqui vai' : `As ${nd} tabelas dinâmicas feitas aqui vão`} para o Excel só com os valores e as cores. No Excel, ${nd === 1 ? 'ela não terá' : 'elas não terão'} o painel de campos. A lista de origem vai completa. Aqui no Vértice nada muda.`, confirmar: 'Salvar assim', aoConfirmar: () => salvarExcel(true) }); return; }
+    if (sabe !== true && quantasDinamicas(c)) { /* v0.6.227: a tabela dinâmica vai de verdade; só avisa antes quando alguma vai só com os valores */
+      const o = c.importado ? await lerOriginal(ficha.id) : null, so = dinamicasSoValores(c, motor, !!(o && o.blob));
+      if (so.length) { cx.perguntar({ titulo: 'Salvar como Excel', texto: `${so.length === 1 ? `A tabela dinâmica da aba "${so[0].nome}" vai` : `${so.length} tabelas dinâmicas vão`} para o Excel só com os valores: ${so.map((x) => (so.length > 1 ? x.nome + ', ' : '') + x.motivo).join('; ')}. A lista de origem vai completa. Aqui no Vértice nada muda.`, confirmar: 'Salvar assim', aoConfirmar: () => salvarExcel(true) }); return; }
+    }
     try {
       cx.avisar('Montando o arquivo do Excel…', { ic: 'excel' });
       /* v0.6.13 (D-29): o original guardado no aparelho devolve o que o app não edita (macros, tabelas dinâmicas, segmentações...) */
@@ -2724,7 +2729,7 @@ export function Planilha({ arquivo, cx }) {
         try { cvRef.current.setPointerCapture(ev.pointerId); } catch { /* sem captura */ }
         return;
       }
-      if (detalhe === 2 && !ev.shiftKey) { comecarEdicao({ modo: 'editar', l: o.l, col: o.c }); return; }
+      if (detalhe === 2 && !ev.shiftKey) { if (!verLinhasDin(o.l, o.c)) comecarEdicao({ modo: 'editar', l: o.l, col: o.c }); return; }
       if (ev.shiftKey) selecionar(o.l, o.c, { estender: true, semRolar: true });
       else selecionar(o.l, o.c, { adicionar: ev.ctrlKey || ev.metaKey, semRolar: true });
       setArrasto({ tipo: 'sel', ancora: ev.shiftKey ? sel.ativa : { l: o.l, c: o.c } });
@@ -2816,6 +2821,7 @@ export function Planilha({ arquivo, cx }) {
         const dois = ultimoToque.current && Date.now() - ultimoToque.current.t < 380 && ultimoToque.current.l === o.l && ultimoToque.current.c === o.c;
         ultimoToque.current = { t: Date.now(), l: o.l, c: o.c };
         if (pincel) { aplicarPincel([{ l1: o.l, c1: o.c, l2: o.l, c2: o.c }]); return; }
+        if (dois && verLinhasDin(o.l, o.c)) return;
         if (dois) {
           /* abre o campo já com o foco, ainda dentro do toque: o teclado do celular sobe e o primeiro dígito não se perde */
           flushSync(() => comecarEdicao({ modo: 'editar', l: o.l, col: o.c }));
@@ -2942,6 +2948,7 @@ export function Planilha({ arquivo, cx }) {
         !ro && temCom && { nome: 'Excluir Comentário', ic: 'lixeira', fazer: () => excluirComentario(alvoCel.l, alvoCel.c) },
         ro && temCom && { nome: 'Ver Comentário', ic: 'comentario', fazer: () => setJanela({ tipo: 'comentario', l: alvoCel.l, c: alvoCel.c }) },
         '-',
+        !ro && ehNumeroDin(alvoCel.l, alvoCel.c) && { nome: 'Mostrar as linhas deste número', ic: 'lista', fazer: () => verLinhasDin(alvoCel.l, alvoCel.c) },
         !ro && { nome: 'Formatar Células…', ic: 'formatar', atalho: 'Ctrl+1', fazer: () => setJanela({ tipo: 'formato' }) },
         !ro && temLista && { nome: 'Escolher na Lista Suspensa…', ic: 'lista', atalho: 'Alt+↓', fazer: () => setTimeout(abrirLista, 0) },
         !ro && { nome: 'Definir Nome…', ic: 'renomear', fazer: darNome },
@@ -3431,7 +3438,7 @@ export function Planilha({ arquivo, cx }) {
           );
         })()}
         {/* v0.6.3: setas do filtro e menu de valores; v0.6.40 (T2): o da aba e o de cada tabela (filtrosUi.jsx) */}
-        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && aba.din && <VistaDinamica c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
+        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && aba.din && <VistaDinamica c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
         {!cel && ajuda && <div className="pl-ajuda-ancora">{ajuda}</div>}
         {cel && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}</>)}
         {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}

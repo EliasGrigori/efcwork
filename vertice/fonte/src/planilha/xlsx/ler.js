@@ -6,6 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
+import { lerDinamicas } from './dinamicaXlsx.js';
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
@@ -197,7 +198,6 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const formasLidas = []; // v0.6.5: formas (links e textos ligados apontam para o nome da aba até o fim)
   let grFora = 0;
   const nPartesGrafico = conta(/^xl\/charts\/chart\d+\.xml$/i);
-  if (conta(/^xl\/pivotTables\//i)) juntarFora('Tabelas dinâmicas', conta(/^xl\/pivotTables\/pivotTable\d+\.xml$/i), 'aqui vêm só os valores; ao salvar como Excel elas voltam e se atualizam ao abrir', true);
   const nMidias = conta(/^xl\/media\//i);
   let imgLidas = 0;
   const linksLocais = []; // links de uma aba para outra, ligados no fim
@@ -791,6 +791,12 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       aba.painel = pn; aba.cel = {}; delete aba.objs; n++;
     }
     if (n) rel.avisos.push(n === 1 ? 'A aba de Painel feita no Vértice Docs voltou como Painel.' : `${n} abas de Painel feitas no Vértice Docs voltaram como Painel.`);
+  }
+  /* v0.6.227 (PD-05): a tabela dinâmica do Excel aparece no painel de campos; a que não dá para mudar aqui continua guardada */
+  if (conta(/^xl\/pivotTables\//i)) {
+    let d; try { d = await lerDinamicas(zip, folhas, relsWb, conteudo, lerRels, relsDe, pEst ? await zip.texto(pEst) : ''); } catch { d = { total: conta(/^xl\/pivotTables\/pivotTable\d+\.xml$/i), editaveis: 0, motivos: new Map() }; }
+    if (d.editaveis) rel.avisos.push(d.editaveis === 1 ? 'A tabela dinâmica do Excel aparece com o painel de campos. Enquanto você não mexer nela, volta igual ao salvar.' : `${d.editaveis} tabelas dinâmicas do Excel aparecem com o painel de campos. Enquanto você não mexer nelas, voltam iguais ao salvar.`);
+    if (d.total > d.editaveis) juntarFora('Tabelas dinâmicas', d.total - d.editaveis, `aqui vêm só os valores${d.motivos.size ? ` (${[...d.motivos.keys()].join('; ')})` : ''}; ao salvar como Excel elas voltam e se atualizam ao abrir`, true);
   }
   rel.fora = [...fora.values()];
   conteudo.importado = rel;

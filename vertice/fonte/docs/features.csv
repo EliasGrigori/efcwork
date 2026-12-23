@@ -197,7 +197,7 @@ F195;Planilha;dados;Filtrar;funciona;;manter;catálogo de comandos
 F196;Planilha;dados;Reaplicar filtro;funciona;;manter;catálogo de comandos
 F197;Planilha;dados;Validação de dados;funciona;"completa na v0.6.190: a regra numa frase na janela; apagar a regra pela lixeira no canto de cima; lista da célula no estilo do app com itens de 44 px no celular e a setinha por cima da bolinha de seleção; Circular dados inválidos já existia";publicado v0.6.190;testar-validacao 11/11 e testes/planilha/v06190.test.mjs
 F198;Planilha;dados;Remover duplicados;funciona;;manter;catálogo de comandos
-F199;Planilha;dados;Tabela dinâmica;parcial;feita na v0.6.226 (ver F724), falta a ida e volta com o Excel (v0.6.227);;catálogo de comandos
+F199;Planilha;dados;Tabela dinâmica;funciona;ver F724 a F727 (falta segmentação, gráfico ligado e estilos na v0.6.228);;catálogo de comandos
 F200;Planilha;revisao;Ortografia;funciona;;manter;catálogo de comandos
 F201;Documento;revisao;Ortografia;funciona;"v0.6.146: Ortografia e Gramática (Editor), Sinônimos, Idioma e AutoCorreção; revisado na v0.6.177";;catálogo de comandos
 F202;Quadro;revisao;Ortografia;funciona;;manter;catálogo de comandos
@@ -723,3 +723,6 @@ F721;App;Soltar arquivos;"Word, PDF, foto, CSV e vários de uma vez, em qualquer
 F722;Planilha;Abrir CSV;"CSV vira planilha nova com prévia; códigos com zero na frente mantidos";funciona;"L-138";v0.6.225;csv.test.mjs; testar-soltar-arquivos 12/12
 F723;App;Importar PDF;"Área de soltar no lugar do campo do navegador, também em Renovar e Trocar";funciona;"";v0.6.225;testar-soltar-arquivos 12/12
 F724;Planilha;Tabela dinâmica;"Criar por Inserir, painel com Filtros, Colunas, Linhas e Valores, Soma, Contagem, Média, Maior e Menor, grupos, ordem, filtro, totais; atualiza sozinha ao abrir a aba";funciona;"PD-01 a PD-04; L-139: ao salvar como Excel vai só com valores";v0.6.226;dinamica.test.mjs 13/13; testar-dinamica 30/30; testar-dinamica-cel 8/8
+F725;Planilha;Tabela dinâmica no Excel;"Vai e volta como tabela dinâmica de verdade; a do Excel aparece no painel e, sem mexer, volta igual";funciona;"PD-05; L-140; falta conferir no Excel do Elias";aguardando aprovação v0.6.227;testes/excel/dinamica.test.mjs 19/19; testar-dinamica-excel 19/19
+F726;Planilha;Tabela dinâmica: datas e %;"Agrupar por ano, trimestre, mês ou dia; % do total geral, da linha e da coluna";funciona;"PD-05";aguardando aprovação v0.6.227;testar-dinamica-excel 19/19
+F727;Planilha;Tabela dinâmica: ver as linhas;"Dois cliques num número abrem uma aba com as linhas que formaram ele";funciona;"PD-05; até 50 mil linhas";aguardando aprovação v0.6.227;testar-dinamica-excel 19/19

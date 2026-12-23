@@ -80,3 +80,4 @@ testar-soltar-arquivos
 testar-soltar-arquivos-cel
 testar-dinamica
 testar-dinamica-cel
+testar-dinamica-excel

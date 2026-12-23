@@ -8,6 +8,8 @@ export const temDinamica = (aba) => !!(aba && aba.din);
 /** Inserir › Tabela dinâmica: na aba do resumo, abre o painel; numa lista, cria o resumo numa aba nova. */
 export async function abrirDinamica({ c, abaId, ativa, faixa, motor, mudar, cx, trocarAba, redesenhar }) {
   if (temDinamica(c.abas[abaId])) { pedidos.set(abaId, (pedidos.get(abaId) || 0) + 1); redesenhar(); return; }
+  const nao = (c.abas[abaId].dinNao || []).find((x) => x.l1 == null || (ativa.l >= x.l1 && ativa.l <= x.l2 && ativa.c >= x.c1 && ativa.c <= x.c2));
+  if (nao) { cx.avisar(`Esta tabela dinâmica do Excel não dá para mudar aqui: ${nao.m}. Ela fica guardada e volta igual ao salvar.`, { ic: 'info', longo: true }); return; }
   let T; try { T = await import('./dinamica.js'); } catch { cx.avisar('Não deu para abrir a tabela dinâmica. Confira a internet e tente de novo.', { ic: 'aviso' }); return; }
   const o = T.origemDaCelula(c, motor, abaId, ativa, faixa);
   if (o.erro) { cx.avisar(o.erro, { ic: 'aviso', longo: true }); return; }

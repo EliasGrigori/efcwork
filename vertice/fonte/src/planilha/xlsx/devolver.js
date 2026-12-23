@@ -10,7 +10,7 @@
    - a tabela dinâmica é marcada para se atualizar ao abrir no Excel (os dados podem ter mudado aqui).
    Recebe a lista de partes já montada por gravar.js e mexe nela. Ver docs/ARMADILHAS-EXCEL.md. */
 import { lerZip } from './zip.js';
-import { XML_CAB } from './xml.js';
+import { XML_CAB, tag, tags } from './xml.js';
 import { apagadasNoApp, ajustarParteSeg, ajustarAncoraSeg } from './segmentacaoXlsx.js'; /* v0.6.42 (S2) */
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
@@ -176,6 +176,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
     const sx = await texto(parte); const sr = lerRelsXml(await texto(relsDe(parte)), parte);
     const item = { parte, ia, aba, sx, sr, dinamicas: [] };
     for (const r of sr.filter((x) => fimTipo(x, 'pivotTable'))) {
+      if ((aba.dinX || []).includes(r.alvo)) continue; /* v0.6.227: mexida ou excluída no app: quem grava é o dinamicaXlsx.js */
       const px = await texto(r.alvo); if (!px) continue;
       const def = lerRelsXml(await texto(relsDe(r.alvo)), r.alvo).find((x) => fimTipo(x, 'pivotCacheDefinition'));
       if (!def || !tem.has(def.alvo)) continue;
@@ -193,6 +194,24 @@ export async function devolver(arquivos, abas, bytesOriginal) {
   const nomeAgora = new Map(); for (const [p, v] of vivas) nomeAgora.set(folhasO.get(p).nome, v.aba.nome);
   const nomesOrig = new Set([...folhasO.values()].map((f) => f.nome));
 
+  /* v0.6.227: a tabela dinâmica aponta por número para os formatos do styles.xml, e o arquivo novo tem outra numeração (o peso virava data
+     ao atualizar no Excel): os formatos de número são achados pelo código, e os estilos (dxf) que ela usa vão junto, no fim da lista */
+  const estO = porAba.some((x) => x.dinamicas.length) ? await texto('xl/styles.xml') : null, estG = por.get('xl/styles.xml'), dxfsO = tags((tag(estO || '', 'dxfs') || {}).dentro || '', 'dxf').map((x) => x.bruto);
+  const codO = new Map(tags(estO || '', 'numFmt').map((x) => [x.a.numFmtId, x.a.formatCode])), dxfNovo = new Map();
+  const numeroNovo = (id) => {
+    if (+id < 164 || !codO.has(id)) return id;
+    const cod = codO.get(id), xs = tags(tag(String(estG.dados), 'numFmts')?.dentro || '', 'numFmt'), ja = xs.find((x) => x.a.formatCode === cod); if (ja) return ja.a.numFmtId;
+    const novo = xs.reduce((m, x) => Math.max(m, +x.a.numFmtId), 163) + 1, um = `<numFmt numFmtId="${novo}" formatCode="${escAtr(cod)}"/>`, e = String(estG.dados);
+    estG.dados = xs.length ? e.replace(/<numFmts\b[^>]*>/, `<numFmts count="${xs.length + 1}">`).replace('</numFmts>', () => um + '</numFmts>') : e.replace(/(<styleSheet\b[^>]*>)/, (m) => `${m}<numFmts count="1">${um}</numFmts>`);
+    return String(novo);
+  };
+  const dxfDe = (id) => {
+    if (dxfNovo.has(id)) return dxfNovo.get(id);
+    const x = dxfsO[+id], e = String(estG.dados), d = /<dxfs\b[^>]*?(?:\/>|>([\s\S]*?)<\/dxfs>)/.exec(e); if (!x || !d) return null;
+    const n = tags(d[1] || '', 'dxf').length; estG.dados = e.replace(d[0], () => `<dxfs count="${n + 1}">${d[1] || ''}${comNs(x, raizDe(estO), raizDe(e))}</dxfs>`); dxfNovo.set(id, String(n)); return String(n);
+  };
+  const comFormatosNovos = (x) => (!estG || !estO ? x : x.replace(/(\s)numFmtId="(\d+)"/g, (m, sp, id) => `${sp}numFmtId="${numeroNovo(id)}"`).replace(/(\s)dxfId="(\d+)"/g, (m, sp, id) => { const n = dxfDe(id); return n == null ? '' : `${sp}dxfId="${n}"`; }));
+
   /* ---------- 2. memórias (caches) do livro: tabela dinâmica, segmentação e linha do tempo ---------- */
   const pivotCaches = [];
   for (const m of wbO.matchAll(/<pivotCache\b([^>]*?)\/?>/g)) {
@@ -207,7 +226,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
     if (semFonte) res.semFonte = (res.semFonte || 0) + 1;
     /* o Excel refaz a tabela dinâmica ao abrir (os dados podem ter mudado aqui) */
     else dx = dx.replace(/<pivotCacheDefinition\b([^>]*)>/, (mm, at) => (/\srefreshOnLoad=/.test(at) ? mm : `<pivotCacheDefinition${at} refreshOnLoad="1">`));
-    por1(r.alvo, dx);
+    por1(r.alvo, comFormatosNovos(dx));
     const rr = lerRelsXml(await texto(relsDe(r.alvo)), r.alvo);
     for (const x of rr) if (!x.fora) await copiar(x.alvo);
     await copiar(relsDe(r.alvo));
@@ -242,7 +261,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
     let gx = String(g.dados); const relsNovas = []; const { sx, sr } = it;
     const raizO = raizDe(sx);
     const novaRel = (r) => { const id = novoId(); relsNovas.push({ id, tipo: r.tipo, alvo: r.alvo, fora: r.fora }); return id; };
-    for (const d of it.dinamicas) { await copiar(d.parte, true); novaRel({ tipo: REL + 'pivotTable', alvo: d.parte }); res.dinamicas++; }
+    for (const d of it.dinamicas) { await copiar(d.parte, true); por.get(d.parte).dados = comFormatosNovos(String(por.get(d.parte).dados)); novaRel({ tipo: REL + 'pivotTable', alvo: d.parte }); res.dinamicas++; }
     /* segmentações e linhas do tempo da aba: ficam as que ainda têm memória */
     const ridNovo = new Map(); const nomesVivos = new Set();
     for (const r of sr.filter((x) => fimTipo(x, 'slicer') || fimTipo(x, 'timeline'))) {

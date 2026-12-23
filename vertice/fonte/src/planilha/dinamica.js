@@ -1,18 +1,22 @@
-/* Vértice Docs v0.6.226 (0.8.23) — Tabela dinâmica: as contas, sem tela (a tela fica em dinamicaUi.jsx).
+/* Vértice Docs v0.6.226 (0.8.23) e v0.6.227 (0.8.24: datas por mês/trimestre/ano, % do total, ver as linhas, ida e volta com o Excel)
+   — Tabela dinâmica: as contas, sem tela (a tela fica em dinamicaUi.jsx; o arquivo do Excel, em xlsx/dinamicaXlsx.js).
    aba.din = {
      src: { k } (tabela do livro; guarda também ult = última área) ou { aba, l1, c1, l2, c2 } (lista comum, com os títulos em l1),
      fil: [{ n, fora }], col e lin: [{ n, ord, fora, fech }], val: [{ n, fn, nf }],   (n = título da coluna na lista)
+       g (campo de data): 'mes', 'tri' ou 'ano'; o mesmo campo pode aparecer uma vez com cada g
+       val: p = '% do total': 'tot', 'lin' ou 'col'; r = nome dado no Excel
        ord: 'az' (padrão), 'za', 'maior', 'menor' (pelo primeiro campo de Valores); fora: chaves dos itens escondidos; fech: grupos fechados
      op: { gl, gc, sub } (total geral das linhas, das colunas e subtotais; ligados por padrão),
+     em: { l, c } (canto do resumo; A1 se não vier), xl: veio do Excel e ninguém mexeu ({ p: parte, igual, s }),
      area (onde o resumo está agora), larg (larguras postas sozinhas), tit (títulos vistos na última conta)
    }
    O resumo é gravado como células comuns: gráfico, fórmula, impressão e PDF usam como qualquer outra célula.
    Regras do Excel: linhas escondidas por filtro na lista entram; maiúscula e minúscula contam igual; total e subtotal são
    refeitos a partir das linhas (a média do total é a média de todas as linhas, não a média das médias). */
 import { chave, letraCol, normalFaixa, lerEndereco, nomeAbaNaFormula, textoFaixa, MAX_COL } from './ref.js';
-import { ehErro } from './valores.js';
-import { formatar, ehFormatoData } from './formato.js';
-import { estiloDe, abaVazia } from './modelo.js';
+import { ehErro, dataDe } from './valores.js';
+import { formatar, ehFormatoData, MESES_CURTOS } from './formato.js';
+import { estiloDe, abaVazia, paraGuardarValor, indiceEstilo } from './modelo.js';
 import { Lote } from './operacoes.js';
 import { compararOrdem, tipoDeOrdem } from './dados.js';
 import { tabelaEm, linhasDeDados } from './tabelaViva.js';
@@ -22,7 +26,17 @@ export const FUNCOES_DIN = [['soma', 'Soma', 'Soma de '], ['conta', 'Contagem', 
 export const ORDENS_DIN = [['az', 'De A a Z (ou do menor)'], ['za', 'De Z a A (ou do maior)'], ['maior', 'Maior valor primeiro'], ['menor', 'Menor valor primeiro']];
 export const ZONAS = [['fil', 'Filtros'], ['col', 'Colunas'], ['lin', 'Linhas'], ['val', 'Valores']];
 export const MAX_LINHAS_DIN = 20000, MAX_COLUNAS_DIN = 400;
-export const nomeDoValor = (v) => (FUNCOES_DIN.find((x) => x[0] === v.fn) || FUNCOES_DIN[0])[2] + v.n;
+export const GRUPOS_DATA = [['ano', 'ano'], ['tri', 'trimestre'], ['mes', 'mês']];
+export const PORCENTOS = [['tot', '% do total geral', ' (% do total)'], ['lin', '% do total da linha', ' (% da linha)'], ['col', '% do total da coluna', ' (% da coluna)']];
+export const nomeDoValor = (v) => v.r || (FUNCOES_DIN.find((x) => x[0] === v.fn) || FUNCOES_DIN[0])[2] + v.n + (v.p ? (PORCENTOS.find((x) => x[0] === v.p) || ['', '', ''])[2] : '');
+/** Os nomes dos valores sem repetir (o segundo igual ganha 2, como no Excel). */
+export function nomesDosValores(val) { const u = new Set(); return val.map((v) => { const b = nomeDoValor(v); let n = b; for (let i = 2; u.has(n.toLowerCase()); i++) n = b + i; u.add(n.toLowerCase()); return n; }); }
+/** "Data (mês)": o nome do campo como aparece no painel e no resumo. */
+export const rotuloCampo = (x) => x.n + (x.g ? ` (${(GRUPOS_DATA.find((y) => y[0] === x.g) || ['', x.g])[1]})` : '');
+export const mesmoCampo = (a, b) => a.n === b.n && (a.g || '') === (b.g || '');
+/** O mês (1 a 12), o trimestre (1 a 4) ou o ano de uma data; o que não é data fica como está. */
+const grupoDe = (v, g) => { if (!g || typeof v !== 'number' || v < 1) return v; const d = dataDe(v); return g === 'ano' ? d.ano : g === 'mes' ? d.mes : Math.ceil(d.mes / 3); };
+const textoGrupo = (v, g) => (g === 'mes' ? MESES_CURTOS[v - 1] : g === 'tri' ? 'Trim' + v : v);
 const lista = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object' && typeof y.n === 'string') : []);
 /** Completa o que faltar (arquivo antigo ou estragado não derruba a tela). */
 export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), op: d.op && typeof d.op === 'object' ? d.op : {} });
@@ -142,15 +156,15 @@ export function seguirTitulos(din, campos) {
 
 /* ---------------- itens ---------------- */
 export const chaveItem = (v) => (vazio(v) ? 'v' : typeof v === 'number' ? 'n' + v : typeof v === 'boolean' ? 'b' + (v ? 1 : 0) : ehErro(v) ? 'e' + v.cod : 't' + String(v).trim().toLowerCase()) || 'v';
-const textoItem = (v, nf) => (vazio(v) || (typeof v === 'string' && !v.trim()) ? '(vazio)' : typeof v === 'string' ? v.trim() : ehErro(v) ? String(v) : typeof v === 'boolean' ? (v ? 'VERDADEIRO' : 'FALSO') : formatar(v, nf || 'General').t);
+const textoItem = (v, nf, g) => (g && typeof v === 'number' ? String(textoGrupo(v, g)) : vazio(v) || (typeof v === 'string' && !v.trim()) ? '(vazio)' : typeof v === 'string' ? v.trim() : ehErro(v) ? String(v) : typeof v === 'boolean' ? (v ? 'VERDADEIRO' : 'FALSO') : formatar(v, nf || 'General').t);
 const normalItem = (v) => (typeof v === 'string' && !v.trim() ? null : v);
 
 /** Os itens de um campo, em ordem: [{ k, t }] (para a lista de marcar do filtro). */
-export function itensDoCampo(c, motor, fonte, n) {
-  const cp = fonte.campos.find((x) => x.n === n); if (!cp) return [];
+export function itensDoCampo(c, motor, fonte, f) {
+  const cp = fonte.campos.find((x) => x.n === f.n); if (!cp) return [];
   const m = new Map();
-  for (let l = fonte.d0; l <= fonte.dN; l++) { const v = normalItem(valorEm(motor, fonte.id, l, cp.col)), k = chaveItem(v); if (!m.has(k)) m.set(k, v); }
-  return [...m].sort((a, b) => compararItens(a[1], b[1], false)).map(([k, v]) => ({ k, t: textoItem(v, cp.nf) }));
+  for (let l = fonte.d0; l <= fonte.dN; l++) { const v = grupoDe(normalItem(valorEm(motor, fonte.id, l, cp.col)), f.g), k = chaveItem(v); if (!m.has(k)) m.set(k, v); }
+  return [...m].sort((a, b) => compararItens(a[1], b[1], false)).map(([k, v]) => ({ k, v, t: textoItem(v, cp.nf, f.g) }));
 }
 function compararItens(a, b, desc) {
   const va = tipoDeOrdem(a) === 4, vb = tipoDeOrdem(b) === 4;
@@ -159,7 +173,7 @@ function compararItens(a, b, desc) {
 }
 
 /* ---------------- as contas ---------------- */
-const SEP = '\u0001';
+export const SEP = '\u0001';
 const novoAc = () => ({ s: 0, n: 0, cn: 0, mx: -Infinity, mn: Infinity, er: null });
 function somar(a, v) { if (vazio(v)) return; a.n++; if (ehErro(v)) { if (!a.er) a.er = v; return; } if (typeof v === 'number') { a.s += v; a.cn++; if (v > a.mx) a.mx = v; if (v < a.mn) a.mn = v; } }
 const limpo = (x) => (Number.isInteger(x) ? x : +x.toPrecision(15)); /* 0,1 + 0,2 = 0,3 */
@@ -174,6 +188,7 @@ function resultado(a, fn) {
 }
 const formatoDoValor = (v, cp) => {
   if (v.nf) return v.nf;
+  if (v.p) return '0.00%';
   if (v.fn === 'conta') return '#,##0';
   if (cp.nf) return cp.nf;
   return v.fn === 'media' || cp.quebrado ? '#,##0.00' : '#,##0';
@@ -191,16 +206,17 @@ export function calcularDinamica(c, motor, din0) {
   const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = ha(din.val), V = val.length;
   din = { ...din, tit: fonte.campos.map((x) => x.n), src: din.src.k == null ? { ...din.src, l2: fonte.dN } : fonte.ult ? { ...din.src, ult: fonte.ult } : din.src };
   if (faltam.length && !fil.length && !col.length && !lin.length && !V) return { erro: 'Os campos usados no resumo não existem mais na lista de origem.', din, fonte };
+  const nomesV = nomesDosValores(val), L0 = (din.em && din.em.l) || 0, C0 = (din.em && din.em.c) || 0;
   if (!fil.length && !col.length && !lin.length && !V) return { cels: new Map(), area: null, marcas: [], fonte, din, faltam, larg: {} };
 
   /* 1) uma passada pela lista */
-  const eixos = [...fil, ...col, ...lin].map((f) => ({ col: cp.get(f.n).col, fora: f.fora && f.fora.length ? new Set(f.fora) : null }));
+  const eixos = [...fil, ...col, ...lin].map((f) => ({ col: cp.get(f.n).col, g: cp.get(f.n).data ? f.g : undefined, fora: f.fora && f.fora.length ? new Set(f.fora) : null }));
   const nF = fil.length, nC = col.length, nL = lin.length, colsV = val.map((v) => cp.get(v.n).col);
   const raizL = { f: new Map(), p: '' }, raizC = { f: new Map(), p: '' }, ac = new Map(), ks = new Array(eixos.length), vs = new Array(eixos.length);
   let nosL = 0, nosC = 0;
   linhas: for (let l = fonte.d0; l <= fonte.dN; l++) {
     for (let i = 0; i < eixos.length; i++) {
-      const v = normalItem(valorEm(motor, fonte.id, l, eixos[i].col)), k = chaveItem(v);
+      const v = grupoDe(normalItem(valorEm(motor, fonte.id, l, eixos[i].col)), eixos[i].g), k = chaveItem(v);
       if (eixos[i].fora && eixos[i].fora.has(k)) continue linhas;
       ks[i] = k; vs[i] = v;
     }
@@ -219,7 +235,13 @@ export function calcularDinamica(c, motor, din0) {
       for (let j = 0; j < V; j++) somar(x[j], valorEm(motor, fonte.id, l, colsV[j]));
     }
   }
-  const conta = (a, b, j) => { const x = ac.get(a + '|' + b); return x ? resultado(x[j], val[j].fn) : undefined; };
+  const cru = (a, b, j) => { const x = ac.get(a + '|' + b); return x ? resultado(x[j], val[j].fn) : undefined; };
+  const conta = (a, b, j) => {
+    const r = cru(a, b, j), p = val[j].p; if (!p || typeof r !== 'number') return r;
+    const t = cru(p === 'lin' ? a : '', p === 'col' ? b : '', j); if (typeof t !== 'number') return t;
+    return t === 0 ? { e: '#DIV/0!' } : limpo(r / t);
+  };
+  const celItem = (v, f) => (v == null ? { v: '(vazio)' } : ehErro(v) ? { v: { e: v.cod } } : f.g && typeof v === 'number' ? { v: textoGrupo(v, f.g) } : { v: typeof v === 'string' ? v.trim() : v, nf: cp.get(f.n).nf });
 
   /* 2) a ordem dos itens */
   const ordenar = (no, campos, d, total) => {
@@ -235,10 +257,10 @@ export function calcularDinamica(c, motor, din0) {
   /* 3) as colunas do resumo: [{ p, rot: [texto por nível], total }] */
   const cols = [], W = Math.max(1, V), op = din.op;
   const descerC = (no, d, rot) => {
-    ordenar(no, col, d, (p) => conta('', p, 0)).forEach((x, i) => {
-      const r = i === 0 ? [...rot] : rot.map(() => null); r.push({ v: x.v, nf: cp.get(col[d].n).nf });
+    ordenar(no, col, d, (p) => cru('', p, 0)).forEach((x, i) => {
+      const r = i === 0 ? [...rot] : rot.map(() => null); r.push(celItem(x.v, col[d]));
       if (d === nC - 1) cols.push({ p: x.p, rot: r });
-      else { descerC(x, d + 1, r); if (op.sub !== false) cols.push({ p: x.p, rot: [...rot.map(() => null), { v: textoItem(x.v, cp.get(col[d].n).nf) + ' Total' }], total: true }); }
+      else { descerC(x, d + 1, r); if (op.sub !== false) cols.push({ p: x.p, rot: [...rot.map(() => null), { v: textoItem(x.v, cp.get(col[d].n).nf, col[d].g) + ' Total' }], total: true, sub: d }); }
     });
   };
   if (nC) descerC(raizC, 0, []);
@@ -248,43 +270,47 @@ export function calcularDinamica(c, motor, din0) {
 
   /* 4) as células */
   const cels = new Map(), marcas = [];
-  const por = (l, cc, x) => cels.set(chave(l, cc), x);
+  const linhasP = new Map(), colsP = new Map(); /* de que grupo é cada linha e cada coluna do resumo (para ver as linhas de um número e para o Excel) */
+  const por = (l, cc, x) => cels.set(chave(l + L0, cc + C0), x);
   let l = 0;
   fil.forEach((f, i) => {
-    por(l, 0, { v: f.n, tipo: 'filtro' });
+    por(l, 0, { v: rotuloCampo(f), tipo: 'filtro' });
     let t = '(Tudo)';
-    if (f.fora && f.fora.length) { const ficam = itensDoCampo(c, motor, fonte, f.n).filter((x) => !f.fora.includes(x.k)); t = ficam.length === 1 ? ficam[0].t : ficam.length ? '(Vários itens)' : '(Nenhum)'; }
+    if (f.fora && f.fora.length) { const ficam = itensDoCampo(c, motor, fonte, f).filter((x) => !f.fora.includes(x.k)); t = ficam.length === 1 ? ficam[0].t : ficam.length ? '(Vários itens)' : '(Nenhum)'; }
     por(l, 1, { v: t, tipo: 'escolha' }); marcas.push({ t: 'filtro', l, c: 1, z: 'fil', i, on: !!(f.fora && f.fora.length) }); l++;
   });
   if (nF) l++;
   const largura = 1 + (temV || nC ? cols.length * W : 0), topo = l, nCab = nC ? 1 + nC + (V > 1 ? 1 : 0) : 1;
   for (let i = 0; i < nCab; i++) for (let cc = 0; cc < largura; cc++) por(topo + i, cc, { tipo: 'cab' });
-  const rotL = lin.map((x) => x.n).join(' / '), ult = topo + nCab - 1;
+  const rotL = lin.map(rotuloCampo).join(' / '), ult = topo + nCab - 1;
   if (nC) {
-    if (V === 1) por(topo, 0, { v: nomeDoValor(val[0]), tipo: 'cab' });
-    por(topo, 1, { v: col.map((x) => x.n).join(' / '), tipo: 'cab' });
+    if (V === 1) por(topo, 0, { v: nomesV[0], tipo: 'cab' });
+    por(topo, 1, { v: col.map(rotuloCampo).join(' / '), tipo: 'cab' });
     marcas.push({ t: 'campo', l: topo, c: 1, z: 'col', on: col.some((x) => x.fora && x.fora.length) });
     cols.forEach((k, i) => {
-      k.rot.forEach((r, d) => { if (r) por(topo + 1 + d, 1 + i * W, { v: r.v == null ? '(vazio)' : ehErro(r.v) ? { e: r.v.cod } : r.v, nf: r.nf, tipo: 'cab', al: 'd' }); });
-      if (V > 1) val.forEach((v, j) => por(ult, 1 + i * W + j, { v: nomeDoValor(v), tipo: 'cab', al: 'd' }));
+      k.rot.forEach((r, d) => { if (r) por(topo + 1 + d, 1 + i * W, { ...r, tipo: 'cab', al: 'd', livre: k.geral }); });
+      if (V > 1) val.forEach((v, j) => por(ult, 1 + i * W + j, { v: nomesV[j], tipo: 'cab', al: 'd', livre: k.geral }));
     });
-  } else if (temV) val.forEach((v, j) => por(topo, 1 + j, { v: nomeDoValor(v), tipo: 'cab', al: 'd' }));
+  } else if (temV) val.forEach((v, j) => por(topo, 1 + j, { v: nomesV[j], tipo: 'cab', al: 'd' }));
   if (nL) { por(ult, 0, { v: rotL, tipo: 'cab' }); marcas.push({ t: 'campo', l: ult, c: 0, z: 'lin', on: lin.some((x) => x.fora && x.fora.length) }); }
   l = ult + 1;
   const nfs = val.map((v) => formatoDoValor(v, cp.get(v.n)));
-  const valores = (li, p, tipo) => { if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo }); }); };
+  if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) colsP.set(C0 + 1 + i * W + j, { p: k.p, j }); });
+  const valores = (li, p, tipo) => { linhasP.set(L0 + li, p); if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo }); }); };
   const descerL = (no, d) => {
-    for (const x of ordenar(no, lin, d, (p) => conta(p, '', 0))) {
-      const grupo = d < nL - 1, fechado = grupo && (lin[d].fech || []).includes(x.p), cx = cp.get(lin[d].n);
-      por(l, 0, { v: x.v == null ? '(vazio)' : ehErro(x.v) ? { e: x.v.cod } : typeof x.v === 'string' ? x.v.trim() : x.v, nf: cx.nf, tipo: grupo ? 'grupo' : 'item', ind: nL > 1 ? 2 * d + (grupo ? 2 : 1) : 0, al: 'e' });
+    for (const x of ordenar(no, lin, d, (p) => cru(p, '', 0))) {
+      const grupo = d < nL - 1, fechado = grupo && (lin[d].fech || []).includes(x.p);
+      ordemL.push({ p: x.p, d, l: L0 + l, grupo, fechado });
+      por(l, 0, { ...celItem(x.v, lin[d]), tipo: grupo ? 'grupo' : 'item', ind: nL > 1 ? 2 * d + (grupo ? 2 : 1) : 0, al: 'e' });
       if (grupo) marcas.push({ t: 'grupo', l, c: 0, i: d, p: x.p, d, aberto: !fechado });
       if (!grupo || fechado || op.sub !== false) valores(l, x.p, grupo ? 'grupo' : ''); else for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'grupo' });
       l++;
       if (grupo && !fechado) descerL(x, d + 1);
     }
   };
+  const ordemL = [];
   if (nL) descerL(raizL, 0);
-  if ((op.gl !== false || !nL) && (temV || !nL)) { por(l, 0, { v: 'Total geral', tipo: 'total' }); for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'total' }); valores(l, '', 'total'); l++; }
+  if ((op.gl !== false || !nL) && (temV || !nL)) { ordemL.push({ total: true, l: L0 + l }); por(l, 0, { v: 'Total geral', tipo: 'total' }); for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'total' }); valores(l, '', 'total'); l++; }
 
   /* 5) larguras (texto mais comprido de cada coluna) */
   const larg = {};
@@ -294,8 +320,10 @@ export function calcularDinamica(c, motor, din0) {
     const px = Math.round(t.length * (x.tipo && x.tipo !== 'item' && x.tipo !== 'escolha' ? 7.8 : 7.2)) + 22 + (x.ind || 0) * 9 + (x.tipo === 'cab' && x.al !== 'd' || x.tipo === 'escolha' ? 18 : 0);
     if (!(larg[m] >= px)) larg[m] = px;
   }
-  const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc] = Math.max(80, Math.min(320, larg[letraCol(cc)] || 0));
-  return { cels, area: { l1: 0, c1: 0, l2: l - 1, c2: Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN };
+  const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc + C0] = Math.max(80, Math.min(320, larg[letraCol(cc + C0)] || 0));
+  for (const m of marcas) { m.l += L0; m.c += C0; }
+  return { cels, area: { l1: L0, c1: C0, l2: L0 + l - 1, c2: C0 + Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN,
+    linhasP, colsP, est: { fil, col, lin, val, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
 }
 
 /* ---------------- gravar ---------------- */
@@ -349,6 +377,7 @@ export function mudancasDaDinamica(c, abaId, r) {
   }
   if (mexeu) mud[`conteudo.abas.${abaId}.larg`] = larg;
   const din = { ...r.din, area: r.area || undefined, larg: postas };
+  if (aba.din && aba.din.xl && !din.xl && aba.din.xl.p) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), aba.din.xl.p]; /* a do Excel não volta mais: vai a feita aqui */
   if (!igual(din, aba.din)) mud[`conteudo.abas.${abaId}.din`] = din;
   return Object.keys(mud).length ? mud : null;
 }
@@ -362,19 +391,83 @@ export function criarDinamica(c, depoisDe, src, campos) {
   return { id, nome: aba.nome, mud: { [`conteudo.abas.${id}`]: aba, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }
 
+/* ---------------- ver as linhas que formaram um número ---------------- */
+export const MAX_DETALHE = 50000;
+/** As linhas da lista que entraram na célula (l, cc) do resumo r. null = a célula não é um número do resumo. */
+export function linhasDoNumero(motor, r, l, cc) {
+  if (!r || !r.linhasP || !r.linhasP.has(l) || !r.colsP.has(cc)) return null;
+  const { fil, col, lin } = r.est, f = r.fonte, cp = new Map(f.campos.map((x) => [x.n, x])), pL = r.linhasP.get(l), pC = r.colsP.get(cc).p, out = [];
+  const eixo = (l) => l.map((x) => ({ col: cp.get(x.n).col, g: cp.get(x.n).data ? x.g : undefined, fora: new Set(x.fora || []) }));
+  const eF = eixo(fil), eC = eixo(col), eL = eixo(lin), dentroDe = (p, alvo) => p === alvo || p.startsWith(alvo + SEP);
+  for (let i = f.d0; i <= f.dN; i++) {
+    let ok = true;
+    const cam = (es) => { let p = ''; for (const e of es) { const k = chaveItem(grupoDe(normalItem(valorEm(motor, f.id, i, e.col)), e.g)); if (e.fora.has(k)) { ok = false; return ''; } p += SEP + k; } return p; };
+    cam(eF); if (!ok) continue;
+    const a = cam(eL); if (!ok) continue;
+    const b = cam(eC); if (!ok) continue;
+    if (dentroDe(a, pL) && dentroDe(b, pC) && fileira(motor, f.id, { c1: f.campos[0].col, c2: f.campos[f.campos.length - 1].col }, i)) out.push(i);
+  }
+  return out;
+}
+/** Aba nova "Detalhe 1" com as linhas da lista (valores copiados, sem ligação com a lista). */
+export function criarDetalhe(c, motor, depoisDe, r, linhas) {
+  const usados = new Set(c.ordem.map((id) => c.abas[id].nome.toLowerCase())); let n = 1; while (usados.has('detalhe ' + n)) n++;
+  const id = 'a' + c.seq, ordem = [...c.ordem]; ordem.splice(ordem.indexOf(depoisDe) + 1, 0, id);
+  const f = r.fonte, orig = c.abas[f.id], cel = {}, larg = {}; let estilos = c.estilos;
+  const cab = indiceEstilo(estilos, { b: true, fundo: FUNDO }); estilos = cab.estilos;
+  const limpos = new Map();
+  const soFormato = (x) => { const nf = estiloDe(c, x).nf; if (!nf) return 0; if (!limpos.has(nf)) { const q = indiceEstilo(estilos, { nf }); estilos = q.estilos; limpos.set(nf, q.s); } return limpos.get(nf); };
+  f.campos.forEach((cp, j) => {
+    cel[chave(0, j)] = { v: cp.n, s: cab.s }; const w = orig.larg && orig.larg[cp.col]; larg[j] = Math.max(90, Math.min(320, w || 0, 320), Math.min(320, cp.n.length * 8 + 24));
+    linhas.forEach((l, i) => { const v = valorEm(motor, f.id, l, cp.col); if (vazio(v)) return; const s = soFormato(orig.cel[chave(l, cp.col)]); cel[chave(i + 1, j)] = { v: paraGuardarValor(v), ...(s ? { s } : {}) }; });
+  });
+  const aba = { ...abaVazia(id, 'Detalhe ' + n), cel, larg, cong: { l: 1, c: 0 }, fil: { fx: textoFaixa({ l1: 0, c1: 0, l2: linhas.length, c2: f.campos.length - 1 }), cr: {} } };
+  return { id, nome: aba.nome, mud: { [`conteudo.abas.${id}`]: aba, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1, ...(estilos !== c.estilos ? { 'conteudo.estilos': estilos } : {}) } };
+}
+
+/** O corpo do resumo r é o mesmo que está na aba? (títulos do canto não contam: o Excel escreve "Rótulos de Linha") */
+export function mesmoCorpo(aba, r) {
+  const a = r.area, b = aba.din && aba.din.area; if (!a || !b || a.l1 !== b.l1 || a.c1 !== b.c1 || a.l2 !== b.l2 || a.c2 !== b.c2) return false;
+  const x = (v) => (v === undefined || v === '' ? null : typeof v === 'object' && v ? v.e : typeof v === 'string' ? v.trim().toLowerCase() : v);
+  for (const [k, n] of r.cels) {
+    if (n.tipo === 'cab' && n.al !== 'd' || n.livre || n.tipo === 'escolha' || n.v === 'Total geral') continue; /* textos que o Excel escreve de outro jeito ou em outra língua */
+    const p = x((aba.cel[k] || {}).v), q = x(n.v);
+    if (p === q || (typeof p === 'number' && typeof q === 'number' && Math.abs(p - q) <= 1e-9 * Math.max(1, Math.abs(p)))) continue;
+    if (String(p) === String(q)) continue; /* o ano vem como texto do Excel */
+    return false;
+  }
+  return true;
+}
+
 /* ---------------- mexer nos campos (o painel) ---------------- */
 const ONDE = ['fil', 'col', 'lin'];
 export const zonaDoCampo = (din, n) => ONDE.find((z) => din[z].some((x) => x.n === n)) || (din.val.some((x) => x.n === n) ? 'val' : null);
 export const estaEmUso = (din, n) => !!zonaDoCampo(din, n);
-/** Marcar a caixinha: número vai para Valores; o resto, para Linhas. Desmarcar tira de todas as áreas. */
-export function alternarCampo(din, campo) {
+/** Marcar a caixinha: número vai para Valores; o resto, para Linhas; data entra por mês (e ano, se a lista tem mais de um). Desmarcar tira de todas as áreas. */
+export function alternarCampo(din, campo, grupos) {
   if (estaEmUso(din, campo.n)) { const d = { ...din }; for (const z of [...ONDE, 'val']) d[z] = d[z].filter((x) => x.n !== campo.n); return d; }
+  if (campo.data && grupos && grupos.length) return grupos.reduce((d, g) => porCampo(d, { ...campo, g }, 'lin'), din);
   return porCampo(din, campo, campo.num ? 'val' : 'lin');
 }
-/** Põe o campo na área z, na posição pos (fim, se não vier). Em Filtros, Colunas e Linhas um campo só aparece uma vez. */
+/** Os grupos de data para começar: ano e mês, ou só mês quando tudo é do mesmo ano. Datas de um mês só ficam por dia. */
+export function gruposIniciais(motor, fonte, campo) {
+  let mn = Infinity, mx = -Infinity;
+  for (let l = fonte.d0; l <= fonte.dN; l++) { const v = valorEm(motor, fonte.id, l, campo.col); if (typeof v === 'number' && v >= 1) { if (v < mn) mn = v; if (v > mx) mx = v; } }
+  if (mx === -Infinity) return [];
+  const a = dataDe(mn), b = dataDe(mx); return a.ano !== b.ano ? ['ano', 'mes'] : a.mes !== b.mes ? ['mes'] : [];
+}
+/** Troca como a data em (z, i) é agrupada: gs = lista de 'ano', 'tri', 'mes' ('' = por dia), na ordem do maior para o menor. */
+export function agruparData(din, z, i, gs) {
+  const it = din[z][i], l = din[z], prim = l.findIndex((x) => x.n === it.n), d = { ...din };
+  for (const o of ONDE) if (o !== z) d[o] = d[o].filter((x) => x.n !== it.n);
+  const novos = gs.map((g) => l.find((x) => x.n === it.n && (x.g || '') === g) || { n: it.n, ...(g ? { g } : {}) });
+  const resto = l.filter((x) => x.n !== it.n); resto.splice(l.slice(0, prim).filter((x) => x.n !== it.n).length, 0, ...novos); d[z] = resto;
+  return semFechados(d);
+}
+/** Põe o campo na área z, na posição pos (fim, se não vier). Em Filtros, Colunas e Linhas um campo só aparece uma vez (a data, uma vez com cada grupo). */
 export function porCampo(din, campo, z, pos) {
-  const d = { ...din }; let item = { n: campo.n };
-  if (z !== 'val') for (const o of ONDE) { const i = d[o].findIndex((x) => x.n === campo.n); if (i >= 0) { item = d[o][i]; if (o === z && pos != null && i < pos) pos--; d[o] = d[o].filter((_, j) => j !== i); } }
+  const d = { ...din }; let item = { n: campo.n, ...(campo.g ? { g: campo.g } : {}) };
+  if (z !== 'val') for (const o of ONDE) { const i = d[o].findIndex((x) => mesmoCampo(x, item)); if (i >= 0) { item = d[o][i]; if (o === z && pos != null && i < pos) pos--; d[o] = d[o].filter((_, j) => j !== i); } }
   else item = { n: campo.n, fn: campo.num ? 'soma' : 'conta' };
   const l = [...d[z]]; l.splice(pos == null ? l.length : Math.max(0, Math.min(pos, l.length)), 0, item); d[z] = l;
   return semFechados(d);
@@ -382,10 +475,11 @@ export function porCampo(din, campo, z, pos) {
 /** Leva o item i da área z para a área destino, na posição pos. */
 export function moverItem(din, z, i, destino, pos, campo) {
   const it = din[z][i]; if (!it) return din;
+  const cp = { ...(campo || it), g: it.g };
   if (z === 'val' && destino === 'val') { const l = [...din.val]; l.splice(i, 1); l.splice(pos == null ? l.length : i < pos ? pos - 1 : pos, 0, it); return { ...din, val: l }; }
-  if (z === 'val') { const d = porCampo(din, campo || it, destino, pos); return { ...d, val: d.val.filter((_, j) => j !== i) }; }
-  const d = porCampo(din, campo || it, destino, pos);
-  return destino === 'val' ? { ...d, [z]: d[z].filter((x) => x.n !== it.n) } : d;
+  if (z === 'val') { const d = porCampo(din, cp, destino, pos); return { ...d, val: d.val.filter((_, j) => j !== i) }; }
+  const d = porCampo(din, cp, destino, pos);
+  return destino === 'val' ? { ...d, [z]: d[z].filter((x) => !mesmoCampo(x, it)) } : d;
 }
 export const tirarItem = (din, z, i) => semFechados({ ...din, [z]: din[z].filter((_, j) => j !== i) });
 export const mudarItem = (din, z, i, campos) => ({ ...din, [z]: din[z].map((x, j) => { if (j !== i) return x; const o = { ...x, ...campos }; for (const k of Object.keys(o)) if (o[k] === undefined || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; return o; }) });

@@ -19,8 +19,10 @@ export function bloqueioDaDinamica(c, mud) {
       if (p && dentro(f, p.l, p.c) && !mesmoValor(aba.cel[m[2]], mud[caminho])) return AVISO_DIN;
       continue;
     }
+    /* linhas ou colunas inseridas ou tiradas antes do resumo: ele anda inteiro (operacoes.js muda a área junto) */
+    const nd = mud[`conteudo.abas.${m[1]}.din`], a = (nd && nd.area) || f, dl = a.l1 - f.l1, dc = a.c1 - f.c1;
     const novo = mud[caminho] || {};
-    for (let l = f.l1; l <= f.l2; l++) for (let cc = f.c1; cc <= f.c2; cc++) { const k = chave(l, cc); if (aba.cel[k] !== novo[k] && !mesmoValor(aba.cel[k], novo[k])) return AVISO_DIN; }
+    for (let l = f.l1; l <= f.l2; l++) for (let cc = f.c1; cc <= f.c2; cc++) { const k = chave(l, cc), k2 = dl || dc ? chave(l + dl, cc + dc) : k; if (aba.cel[k] !== novo[k2] && !mesmoValor(aba.cel[k], novo[k2])) return AVISO_DIN; }
   }
   return null;
 }

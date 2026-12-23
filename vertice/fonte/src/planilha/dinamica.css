@@ -15,13 +15,13 @@
 .din-lista { flex: 0 1 auto; min-height: 76px; display: flex; flex-direction: column; }
 .din-busca { width: 100%; min-height: 34px; margin-bottom: 4px; box-sizing: border-box; }
 .din-campos { overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; min-height: 0; max-height: 210px; }
-.din-campo { display: flex; align-items: center; gap: 7px; min-height: 34px; cursor: grab; border-radius: var(--r-chip); min-width: 0; }
+.din-campo { display: flex; align-items: center; gap: 7px; min-height: 34px; cursor: grab; border-radius: var(--r-chip); min-width: 0; user-select: none; -webkit-user-select: none; }
 .din-campo:hover { background: var(--surface); }
 .din-campo input { width: 16px; height: 16px; margin: 0 0 0 2px; flex: none; accent-color: var(--primary); cursor: pointer; }
 .din-campo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .din-areas { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .din-areas .din-cx { min-height: 74px; box-sizing: border-box; }
-.din-chips { display: grid; gap: 4px; max-height: 76px; overflow: auto; }
+.din-chips { display: grid; gap: 4px; max-height: 112px; overflow: auto; }
 .din-chip { display: flex; align-items: center; min-height: 34px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-ctl); box-shadow: var(--sh-1); min-width: 0; }
 .din-chip.antes { box-shadow: 0 -3px 0 -1px var(--primary); }
 .din-chip.falta { opacity: .6; border-style: dashed; }

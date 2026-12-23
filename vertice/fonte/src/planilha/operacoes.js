@@ -510,6 +510,14 @@ export function estrutura(c, abaId, eixo, i, n) {
     const f = moverFaixa({ l1: s.l1, c1: s.c1, l2: s.l2, c2: s.c2 }, eixo, i, n);
     if (f && (f.l1 !== s.l1 || f.c1 !== s.c1 || f.l2 !== s.l2 || f.c2 !== s.c2)) mud[`conteudo.abas.${id}.din`] = { ...d, src: { ...s, ...f } };
   }
+  /* v0.6.227: o resumo anda inteiro quando as linhas ou colunas entram ou saem antes dele (o que veio do Excel e está diferente do daqui, não) */
+  { const d = aba.din, a = d && d.area, ini = a && (eixo === 'l' ? a.l1 : a.c1);
+    if (a && !(d.xl && !d.xl.igual) && (exclui ? i + k <= ini : i <= ini && ini > 0)) {
+      const s = exclui ? -k : k, l = eixo === 'l' ? s : 0, cc = eixo === 'l' ? 0 : s, { xl, ...r } = mud[`conteudo.abas.${abaId}.din`] || d, larg = {};
+      for (const [kk, w] of Object.entries(d.larg || {})) larg[+kk + cc] = w;
+      mud[`conteudo.abas.${abaId}.din`] = { ...r, larg, em: { l: a.l1 + l, c: a.c1 + cc }, area: { l1: a.l1 + l, c1: a.c1 + cc, l2: a.l2 + l, c2: a.c2 + cc } };
+      if (xl) mud[`conteudo.abas.${abaId}.dinX`] = [...(aba.dinX || []), xl.p];
+    } }
   /* 3b) objetos sobre a grade (assinatura) descem/sobem junto com a célula em que estão presos */
   if (aba.objs && aba.objs.length) {
     const med = eixo === 'l' ? { ...eixoTam(aba.alt, aba.ocL, altPadrao(aba), MAX_LIN), padrao: altPadrao(aba) } : { ...eixoTam(aba.larg, aba.ocC, largPadrao(aba), MAX_COL), padrao: largPadrao(aba) };
@@ -712,6 +720,7 @@ export function duplicarAba(c, abaId) {
   ordem.splice(ordem.indexOf(abaId) + 1, 0, id);
   const copia = JSON.parse(JSON.stringify(orig));
   copia.id = id; copia.nome = `${base} (${n})`;
+  if (copia.din) delete copia.din.xl; delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
   delete copia.org; delete copia.seg; delete copia.segFora; /* v0.6.13 (D-29): a cópia não leva as partes do original (a tabela dinâmica e as segmentações ficam com a aba de origem; v0.6.44: também no app) */
   return { id, mud: { [`conteudo.abas.${id}`]: copia, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
 }
