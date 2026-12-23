@@ -1,4 +1,4 @@
-# Cwork v0.6.103 · faixa das abas e o Vértice (ITENS 1039 a 1042) · pronta em 23/12/2026, esperando aprovação
+# Cwork v0.6.103 · faixa das abas e o Vértice (ITENS 1039 a 1042) · aprovada (4 itens Passa) e publicada em 23/12/2026
 
 Vem da V229-S1 (página do Vértice v0.6.229, aprovada em 23/12). A conversa do Cwork estava pausada (confirmado pelo Elias). Página `aprovacao-cwork-v0.6.103-1039-a-1042.html`. O Vértice não foi mexido. Firebase: nada novo.
 
