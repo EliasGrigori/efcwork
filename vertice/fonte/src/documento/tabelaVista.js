@@ -47,6 +47,10 @@ function calcularDecos(node, el) {
       if (td.rowSpan > 1) a.rowspan = String(td.rowSpan);
       out.push([pC, pC + cel.nodeSize, a]);
       cel.forEach((par, offP, j) => {
+        if (par.type.name === 'tabela') { /* v0.6.236: a tabela de dentro, do mesmo jeito */
+          const te = td.querySelector(`:scope > table[data-f="${j}"], :scope > div > table[data-f="${j}"]`), p0 = pC + 1 + offP; if (!te) return;
+          out.push([p0, p0 + par.nodeSize, { style: te.style.cssText }]); for (const [a, b, at] of calcularDecos(par, te)) out.push([p0 + a, p0 + b, at]); return;
+        }
         if (par.type.name !== 'paragrafo') return;
         const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);
         if (pe) out.push([pC + 1 + offP, pC + 1 + offP + par.nodeSize, doParagrafo(pe)]);

@@ -49,6 +49,18 @@ export function celulasCruzadas(t, tabela, acharEm, passo = 4) {
   }
   return [...cob].filter(([td, n]) => { const r = td.getBoundingClientRect(); return t.eixo === 'y' ? n >= r.width * 0.5 : n >= Math.min(r.height * 0.5, 16); }).map(([td]) => td);
 }
+/** v0.6.236: dentro de uma célula, o arrasto que não é um traço que divide (torto, ou que não chega à metade da célula) desenha uma tabela
+    dentro dela, como no Word: o retângulo { left, top, width, height } dentro do texto da célula, ou null se é pequeno ou sai dela */
+export function retanguloNaCelula(r, de, ate) {
+  const x = { left: Math.min(de.x, ate.x), top: Math.min(de.y, ate.y), width: Math.abs(ate.x - de.x), height: Math.abs(ate.y - de.y) };
+  return x.width >= 24 && x.height >= 10 && x.left >= r.left - 2 && x.left + x.width <= r.right + 2 && x.top >= r.top - 2 && de.y <= r.bottom && de.y >= r.top ? x : null;
+}
+/** o retângulo na tela enquanto o Lápis arrasta dentro da célula; null tira */
+export function mostrarRetangulo(q) {
+  let el = document.querySelector('.dc-ret-lapis'); if (!q) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); document.body.appendChild(el); }
+  el.className = 'dc-ret-lapis vale'; el.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
+}
 /** o traço na tela enquanto o Lápis arrasta: reto e azul quando já vale */
 export function mostrarTraco(de, ate) {
   if (typeof document === 'undefined') return;

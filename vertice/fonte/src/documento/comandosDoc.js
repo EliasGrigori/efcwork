@@ -27,7 +27,7 @@ import { infoPropriedades, aplicarPropriedades, deslocarCelulas, direcaoDaTabela
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
 import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js'; import { acumular, inserirAcumulador } from './acumuladorDoc.js'; /* v0.6.171 (0.8.1c): o acumulador do Word */
-import { ladoMaisPerto, alemDaBorda, tracoReto, celulasCruzadas, mostrarTraco, desenharRetangulo, tabelaDesenhadaXml } from './desenharTabela.js'; /* v0.6.125; v0.6.207: traço no ponto certo e tabela nova desenhada */
+import { mostrarRetangulo, retanguloNaCelula, ladoMaisPerto, alemDaBorda, tracoReto, celulasCruzadas, mostrarTraco, desenharRetangulo, tabelaDesenhadaXml } from './desenharTabela.js'; /* v0.6.125; v0.6.207: traço no ponto certo e tabela nova desenhada */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
 /** v0.6.132: a data como texto, ou o campo DATE do Word com o código do formato (o Word atualiza ao abrir) */
 function inserirDataNo(ctx, d) {
@@ -433,8 +433,8 @@ export function criarComandos(ctx) {
 
   /** tabela nova no lugar do cursor, como no Word: no começo do parágrafo, antes dele; no fim, depois; no meio, o parágrafo se divide.
       Sempre fica um parágrafo depois da tabela, e o cursor vai para a 1ª célula. Um passo só no Desfazer. */
-  function inserirTabela(colunas, linhas, xmlPronto = null) { /* v0.6.124: xmlPronto = a tabela da Tabela Rápida */
-    if (celulaDoCursor(st())) { if (ctx.aoAviso) ctx.aoAviso('Tabela dentro de tabela chega numa próxima parte da v0.7.1.'); return false; }
+  function inserirTabela(colunas, linhas, xmlPronto = null, dentro = false) { /* v0.6.124: xmlPronto = a tabela da Tabela Rápida */
+    if (!dentro && celulaDoCursor(st())) { if (ctx.aoAviso) ctx.aoAviso('Tabela dentro de tabela: ligue o Lápis (Layout da Tabela › Desenhar Tabela) e desenhe dentro da célula.'); return false; }
     const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
     if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
     const xml = xmlPronto || novaTabelaXml(colunas, linhas, ctx.largura(), g.id || '');
@@ -446,7 +446,7 @@ export function criarComandos(ctx) {
     if ($p.parent.type.name !== 'paragrafo') return false;
     let onde;
     /* duas tabelas encostadas viram uma só no Word: logo depois de outra tabela, a nova vai depois deste parágrafo */
-    if ($p.parentOffset === 0) onde = $p.depth === 1 && $p.index(0) > 0 && tr.doc.child($p.index(0) - 1).type.name === 'tabela' ? $p.after() : $p.before();
+    if ($p.parentOffset === 0) onde = $p.index($p.depth - 1) > 0 && $p.node($p.depth - 1).child($p.index($p.depth - 1) - 1).type.name === 'tabela' ? $p.after() : $p.before();
     else if ($p.parentOffset === $p.parent.content.size) onde = $p.after();
     else { tr.split($p.pos, 1, [{ type: esquema.nodes.paragrafo, attrs: { ...$p.parent.attrs, abre: '<w:p>', bruto: '', assin: '' } }]); onde = tr.mapping.map($p.pos, -1) + 1; }
     tr.insert(onde, tabela);
@@ -588,7 +588,16 @@ export function criarComandos(ctx) {
   /** v0.6.207: onde começa o nó da célula da tela (td) no documento */
   function posCelula(td) { try { const $p = st().doc.resolve(ctx.view.posAtDOM(td, 0)); for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.name === 'celula') return $p.before(d); } catch { /* fora do documento */ } return -1; }
   /** v0.6.207: a tabela de uma célula do tamanho do retângulo desenhado, onde ele começou (largura, recuo e altura em twips; 1 px = 15 twips no 100%) */
-  function tabelaDesenhada(r) {
+  function tabelaDesenhada(r, td = null) {
+    if (td) { /* v0.6.236: dentro da célula: a largura e o recuo contam do texto dela */
+      const c = td.getBoundingClientRect(), k = c.width / (td.offsetWidth || c.width) || 1, cs = getComputedStyle(td), esq = c.left + parseFloat(cs.paddingLeft) * k, larg = ((c.width / k) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 15;
+      const w = Math.min(larg, (r.width / k) * 15), ind = Math.min(Math.max(0, ((r.left - esq) / k) * 15), larg - w), pc = posCelula(td); if (pc < 0) return;
+      const cel = st().doc.nodeAt(pc), q = ctx.view.posAtCoords({ left: Math.max(esq + 2, r.left), top: r.top + 2 }); let alvo = null; /* o parágrafo da célula onde o retângulo começou; embaixo do texto, o último */
+      cel.forEach((n, off) => { if (n.type.name === 'paragrafo' && (alvo == null || (q && q.pos > pc + 1 + off))) alvo = [pc + 1 + off, n]; }); if (!alvo) return;
+      const emb = alvo[1].content.size && r.top > (ctx.view.nodeDOM(alvo[0]) || td).getBoundingClientRect().bottom - 3; /* embaixo do texto: depois do parágrafo */
+      fazer(st().tr.setSelection(TextSelection.create(st().doc, emb ? alvo[0] + 1 + alvo[1].content.size : alvo[0] + 1)));
+      const e = garantirTabelaComGrade(ctx.parte('word/styles.xml')); inserirTabela(1, 1, tabelaDesenhadaXml(w, (r.height / k) * 15, ind, e.id || ''), true); return;
+    }
     const dom = ctx.view.dom, b = dom.getBoundingClientRect(), k = b.width / (dom.offsetWidth || b.width) || 1, esq = b.left + (parseFloat(getComputedStyle(dom).paddingLeft) || 0) * k;
     const larg = ctx.largura() * 20, w = Math.min(larg, (r.width / k) * 15), ind = Math.min(Math.max(0, ((r.left - esq) / k) * 15), larg - w);
     const p = ctx.view.posAtCoords({ left: Math.max(esq + 2, r.left), top: r.top + 2 }) || ctx.view.posAtCoords({ left: esq + 2, top: r.top + 2 });
@@ -615,11 +624,13 @@ export function criarComandos(ctx) {
       return true;
     }
     const de = { x: ev.clientX, y: ev.clientY };
-    const mover = (e) => mostrarTraco(de, { x: e.clientX, y: e.clientY });
+    const naCelula = (e) => { const ate = { x: e.clientX, y: e.clientY }, dx = Math.abs(ate.x - de.x), dy = Math.abs(ate.y - de.y), t = Math.min(dx, dy) >= Math.max(14, Math.max(dx, dy) * 0.1) ? null : tracoReto(de, ate); /* com altura e largura é um retângulo; fino é um traço */ return t && celulasCruzadas(t, td.closest('table'), (x, y) => document.elementFromPoint(x, y)).length ? null : retanguloNaCelula(r, de, ate); };
+    const mover = (e) => { const q = naCelula(e); mostrarRetangulo(q); mostrarTraco(de, q ? null : { x: e.clientX, y: e.clientY }); };
     const soltar = (e) => {
       removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar);
-      mostrarTraco(de, null);
+      mostrarTraco(de, null); mostrarRetangulo(null);
       if (e.type === 'pointercancel') return;
+      const nova = naCelula(e); if (nova) { tabelaDesenhada(nova, td); return; } /* v0.6.236: tabela dentro da célula */
       const t = tracoReto(de, { x: e.clientX, y: e.clientY }), tds = t ? celulasCruzadas(t, td.closest('table'), (x, y) => document.elementFromPoint(x, y)) : [], a = tds.length && dentroDe(tds[0]); /* v0.6.207: divide as células cruzadas no ponto do traço */
       const r0 = tds.length && tds[0].getBoundingClientRect();
       if (a) comSelecao(a, 'tabelaDoc.dividirEm', { eixo: t.eixo, alvos: tds.map(posCelula), ref: posCelula(tds[0]), f: t.eixo === 'x' ? (t.x - r0.left) / r0.width : (t.y - r0.top) / r0.height });

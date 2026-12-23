@@ -193,7 +193,7 @@ export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { mo
         } else if (f.nome === 'w:tbl') {
           const sub = bruto.slice(f.ini, f.fim);
           if (E.fotografar) E.fotografar(sub); /* v0.6.120 (D-93): a tabela de dentro fica ilha no editor e é desenhada de novo na tela */
-          caixa.appendChild(desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }));
+          const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); /* v0.6.236: a de dentro também se edita */
         }
       });
       linha.appendChild(td);

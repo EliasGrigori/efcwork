@@ -56,14 +56,14 @@ const assinDe = (t) => JSON.stringify([t.abre, t.cabeca, t.linhas.map((l) => [l.
 
 /** XML da tabela a partir do desenho (parágrafo sem mudança sai com o XML original) */
 export function tabelaXml(t) {
-  return t.abre + t.cabeca + t.linhas.map((l) => l.abre + l.cabeca + l.celulas.map((c) => c.abre + c.cabeca + c.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('') + '</w:tc>').join('') + '</w:tr>').join('') + '</w:tbl>';
+  return t.abre + t.cabeca + t.linhas.map((l) => l.abre + l.cabeca + l.celulas.map((c) => c.abre + c.cabeca + c.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('') + (c.blocos.length && c.blocos[c.blocos.length - 1].nome === 'w:tbl' ? '<w:p/>' : '') + '</w:tc>' /* o Word exige um parágrafo no fim da célula */).join('') + '</w:tr>').join('') + '</w:tbl>';
 }
 
 /** ilha de tabela → nó tabela do ProseMirror (ou null, se fica ilha). paragrafo(b): o nó de um parágrafo do modelo */
 export function tabelaParaPm(b, s, paragrafo) {
   const t = lerTabela(b.bruto);
   if (!t) return null;
-  const blocoPm = (x) => (x.tipo === 'p' ? paragrafo(x) : s.nodes.ilhaBloco.create({ bruto: x.bruto, nome: x.nome, texto: x.texto }));
+  const blocoPm = (x) => (x.tipo === 'p' ? paragrafo(x) : (x.nome === 'w:tbl' && tabelaParaPm(x, s, paragrafo)) || s.nodes.ilhaBloco.create({ bruto: x.bruto, nome: x.nome, texto: x.texto }));
   const linhas = t.linhas.map((l) => s.nodes.linha.create({ abre: l.abre, cabeca: l.cabeca },
     l.celulas.map((c) => s.nodes.celula.create({ abre: c.abre, cabeca: c.cabeca }, c.blocos.map(blocoPm)))));
   return s.nodes.tabela.create({ abre: t.abre, cabeca: t.cabeca, bruto: b.bruto, assin: assinDe(t) }, linhas);
@@ -76,7 +76,7 @@ export function tabelaDePm(n, paragrafo) {
     const celulas = [];
     l.forEach((c) => {
       const blocos = [];
-      c.forEach((x) => blocos.push(x.type.name === 'paragrafo' ? paragrafo(x) : { tipo: 'ilha', nome: x.attrs.nome, bruto: x.attrs.bruto, texto: x.attrs.texto }));
+      c.forEach((x) => blocos.push(x.type.name === 'paragrafo' ? paragrafo(x) : x.type.name === 'tabela' ? tabelaDePm(x, paragrafo) : { tipo: 'ilha', nome: x.attrs.nome, bruto: x.attrs.bruto, texto: x.attrs.texto }));
       celulas.push({ abre: c.attrs.abre, cabeca: c.attrs.cabeca, blocos });
     });
     t.linhas.push({ abre: l.attrs.abre, cabeca: l.attrs.cabeca, celulas });
