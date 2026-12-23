@@ -726,6 +726,6 @@ F724;Planilha;Tabela dinâmica;"Criar por Inserir, painel com Filtros, Colunas, 
 F725;Planilha;Tabela dinâmica no Excel;"Vai e volta como tabela dinâmica de verdade; a do Excel aparece no painel e, sem mexer, volta igual";funciona;"PD-05; L-140; falta conferir no Excel do Elias";v0.6.227;testes/excel/dinamica.test.mjs 19/19; testar-dinamica-excel 19/19
 F726;Planilha;Tabela dinâmica: datas e %;"Agrupar por ano, trimestre, mês ou dia; % do total geral, da linha e da coluna";funciona;"PD-05";v0.6.227;testar-dinamica-excel 19/19
 F727;Planilha;Tabela dinâmica: ver as linhas;"Dois cliques num número abrem uma aba com as linhas que formaram ele";funciona;"PD-05; até 50 mil linhas";v0.6.227;testar-dinamica-excel 19/19
-F728;Planilha;Tabela dinâmica: botões de filtro;"Segmentação ligada ao resumo, no app e no Excel; data por ano, trimestre e mês";funciona;"PD-06; L-141; falta conferir no Excel do Elias";v0.6.228;testar-dinamica-botoes 20/20; testar-dinamica-botoes-cel 8/8
+F728;Planilha;Tabela dinâmica: botões de filtro;"Segmentação ligada ao resumo, no app e no Excel; data por ano, trimestre e mês";funciona;"PD-06; L-141; aprovado pelo Elias em 23/12";v0.6.228;testar-dinamica-botoes 20/20; testar-dinamica-botoes-cel 8/8
 F729;Planilha;Tabela dinâmica: gráfico ligado;"Acompanha o resumo, sem os totais";funciona;"PD-06; no Excel vai como gráfico comum";v0.6.228;testar-dinamica-botoes 20/20
 F730;Planilha;Tabela dinâmica: estilos;"5 cores, claro ou forte, sem cor, linhas em faixas";funciona;"PD-06";v0.6.228;testar-dinamica-botoes 20/20

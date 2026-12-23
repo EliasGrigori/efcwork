@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (23/12/2026, 6h58):** **no ar a v0.6.227** (etapa 0.8.24, Tabela dinâmica: Excel, datas, % e linhas), aprovada inteira (V227-01 a V227-07) e publicada. **Esperando a aprovação do Elias: v0.6.228** (etapa 0.8.25, PD-06, ramo `lote08250`, sem publicar): botões de filtro ligados à tabela dinâmica, gráfico que acompanha o resumo e estilos de cor. **Depois:** Revisão geral dentro do Cwork.
+- **Agora (23/12/2026, 7h04):** **no ar a v0.6.228** (etapa 0.8.25, Tabela dinâmica: botões de filtro, gráfico ligado e estilos), aprovada inteira (V228-01 a V228-06) e publicada. **O plano da Tabela dinâmica (PD-01 a PD-06) está completo.** **Em andamento:** Revisão geral do Vértice dentro do Cwork (avisar antes de mexer no Cwork).
 - **No ar (01/12/2026):** Vértice **v0.6.87** (efcwork `e2378b3`, 28/11), dentro do `efcwork` (menu "Vértice Docs" do Cwork, abas). Desde a v0.6.74 (26/11) o código mora em `efcwork/vertice/fonte/`; o repositório EFCdocs só leva ao endereço novo. As v0.6.74 a v0.6.87 foram feitas pela conversa do Cwork, com autorização do Elias (26/11 07:23 e 27/11 07:22); a tabela da seção 8 tem uma linha por versão. A lista "No ar (26/11)" abaixo é história.
 - **No ar (26/11/2026):** v0.6.70 (com a v0.6.69). **Em andamento:** três páginas sem código (proposta F512 a F517, varredura da Planilha, integração ao Cwork). A lista de versões completa está na seção 8; o que segue nesta linha é a história até 19/11.
 - **No ar (19/11, história):** v0.6.41 (S1 da segmentação), aprovada e publicada em 19/11/2026 (commit `b24e5b2`); antes v0.6.40 (T2, commit `ffc1fdf`); antes v0.6.39 (T0, commit `4a44ed9`); antes v0.6.38 (Subtotal, commit `f3d8857`); antes v0.6.37 (Agrupar, commit `de76cf1`); antes v0.6.36 (commit `28b3bd7`), `eliasgrigori.github.io/EFCdocs/`. Antes: v0.6.35 (commit `ac6bd5f`), v0.6.34 (commit `ebb5d41`), v0.6.33 (commit `accfe24`), v0.6.32 (commit `5a8b6d3`). Da v0.6.21 parte 3 (17/11) em diante: ver a tabela da seção 8.
@@ -441,7 +441,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 23/12, 6h58):** esperar a aprovação da v0.6.228 e a ordem "pode publicar"; publicar; depois, Revisão geral do Vértice dentro do Cwork (avisar antes de mexer no Cwork).
+**Da IA (próximo, 23/12, 7h04):** Revisão geral do Vértice dentro do Cwork.
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -711,7 +711,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.225 | 22/12/2026 | 0.8.22 soltar Word, PDF, foto, CSV e vários arquivos de uma vez (V224-S1 e questionário); Abrir CSV como planilha; área de soltar na janela Importar PDF | APROVADA e PUBLICADA 22/12 |
 | v0.6.226 | 22/12/2026 | 0.8.23 Tabela dinâmica: criar e usar (PD-01 a PD-04) | APROVADA e PUBLICADA 22/12 |
 | v0.6.227 | 23/12/2026 | 0.8.24 Tabela dinâmica: ida e volta com o Excel, datas, % do total, ver as linhas (PD-05); D-97 | APROVADA e PUBLICADA 23/12 |
-| v0.6.228 | 23/12/2026 | 0.8.25 Tabela dinâmica: botões de filtro, gráfico ligado e estilos de cor (PD-06) | Entregue, esperando a aprovação |
+| v0.6.228 | 23/12/2026 | 0.8.25 Tabela dinâmica: botões de filtro, gráfico ligado e estilos de cor (PD-06) | APROVADA e PUBLICADA 23/12 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1341,3 +1341,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 23/12/2026 (05h01) · **v0.6.227 aprovada inteira** (V227-01 a V227-07, sem comentários; a pergunta do V227-01 era se abriu certo no Excel dele). A mensagem veio **sem** "pode publicar" nem ordem para a próxima: não publicada (R41); pedida a confirmação. A `main` continua na v0.6.226 (`aada218`).
 - 23/12/2026 (05h02) · Elias: "Publicando-se a próxima etapa" (logo depois de aprovar os 7 itens): entendido como publicar e iniciar a próxima. v0.6.227 publicada; começou a v0.6.228 (PD-06).
 - 23/12/2026 (6h58) · **Etapa 0.8.25 entregue (v0.6.228, ramo `lote08250`, sem publicar).** Novo `planilha/dinamicaAcoes.js` (aplicarDin, usado pelo painel e pelos botões). `aba.din` ganhou `ocu` (filtro de campo que só está nos botões), `est` (cor, tom, fx) e `graf` (a parte do resumo que vira gráfico). Segmentação de tabela dinâmica: `aba.seg[i].din` (aba do resumo), `cn`, `g`. Mexidos: dinamica.js, dinamicaUi.jsx, segmentacao.js, segmentacaoUi.jsx, graficos.js, graficosUi.jsx, imprimirLivro.js, objetos.js (lugarLivre), operacoes.js, Planilha.jsx, xlsx/ (dinamicaXlsx, segNovasXlsx, segmentacaoXlsx, graficosXlsx, devolver, ler, gravar). Apagar os botões tira o filtro que só eles faziam. Testes novos: testar-dinamica-botoes 20/20, -cel 8/8; amostras amostra-dinamica-botoes e -guardada.xlsx. Conferir-regras.py deixou de acusar id 0 repetido (é como o Excel grava o quadro de reserva).
+- 23/12/2026 (07h02) · **v0.6.228 aprovada inteira** (V228-01 a V228-06, sem comentários; V228-04 perguntava se funcionou no Excel dele): "Pode publicar iniciar próximas etapas". Publicada em seguida. Pediu todos os roteiros do Grok ainda sem retorno, em zip.
