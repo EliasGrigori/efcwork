@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (23/12/2026):** **v0.6.230 a v0.6.233 prontas e entregues juntas, sem publicar** (ramo `lote08270`), esperando as respostas do Elias. No ar: Vértice v0.6.229 e Cwork v0.6.103.
+- **Agora (23/12/2026, 17h06):** **v0.6.230 a v0.6.233 no ar** (ordem do Elias às 17h04: "Pode publicar e iniciar a próxima etapa"). Cwork no ar: v0.6.103, sem mudança.
 - **Antes (23/12/2026, 10h44):** **no ar a v0.6.229** (etapa 0.8.26, Revisão geral dentro do Cwork), aprovada inteira (V229-01 a V229-06) e publicada. **Cwork no ar: v0.6.103** (V229-S1, ITENS 1039 a 1042, todos Passa, publicada em 23/12).
 - **No ar (01/12/2026):** Vértice **v0.6.87** (efcwork `e2378b3`, 28/11), dentro do `efcwork` (menu "Vértice Docs" do Cwork, abas). Desde a v0.6.74 (26/11) o código mora em `efcwork/vertice/fonte/`; o repositório EFCdocs só leva ao endereço novo. As v0.6.74 a v0.6.87 foram feitas pela conversa do Cwork, com autorização do Elias (26/11 07:23 e 27/11 07:22); a tabela da seção 8 tem uma linha por versão. A lista "No ar (26/11)" abaixo é história.
 - **No ar (26/11/2026):** v0.6.70 (com a v0.6.69). **Em andamento:** três páginas sem código (proposta F512 a F517, varredura da Planilha, integração ao Cwork). A lista de versões completa está na seção 8; o que segue nesta linha é a história até 19/11.
@@ -453,7 +453,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 23/12):** publicar a v0.6.230 a v0.6.233 depois do "pode publicar". Depois, à escolha do Elias: corrigir o que o Grok mandar das pastas que faltam (a pasta 6 já foi) ou outra etapa.
+**Da IA (próximo, 23/12):** a etapa seguinte à v0.6.233 (ver o registro).
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -725,10 +725,10 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.227 | 23/12/2026 | 0.8.24 Tabela dinâmica: ida e volta com o Excel, datas, % do total, ver as linhas (PD-05); D-97 | APROVADA e PUBLICADA 23/12 |
 | v0.6.228 | 23/12/2026 | 0.8.25 Tabela dinâmica: botões de filtro, gráfico ligado e estilos de cor (PD-06) | APROVADA e PUBLICADA 23/12 |
 | v0.6.229 | 23/12/2026 | 0.8.26 Revisão geral dentro do Cwork: não perder o que se digita ao sair, Voltar fecha a janela, tema, cursor na folha, fórmula no celular deitado | APROVADA e PUBLICADA 23/12 |
-| v0.6.230 | 23/12/2026 | Correções do retorno do Grok da pasta 6 (D-99 a D-103) | ENTREGUE, espera aprovação |
-| v0.6.231 | 23/12/2026 | 0.8.27 Excel, parte 3: Minigráficos, Preenchimento Relâmpago, Consolidar, Janela de Inspeção | ENTREGUE, espera aprovação |
-| v0.6.232 | 23/12/2026 | 0.8.28 Arquivos e fotos: abrir .xls e .ods, Salvar como CSV, foto na célula | ENTREGUE, espera aprovação |
-| v0.6.233 | 23/12/2026 | 0.8.29 Tabela dinâmica, parte 2: campo calculado, mais de uma na mesma aba, linha do tempo | ENTREGUE, espera aprovação |
+| v0.6.230 | 23/12/2026 | Correções do retorno do Grok da pasta 6 (D-99 a D-103) | APROVADA (V230-01 a V230-07) e PUBLICADA |
+| v0.6.231 | 23/12/2026 | 0.8.27 Excel, parte 3: Minigráficos, Preenchimento Relâmpago, Consolidar, Janela de Inspeção | PUBLICADA com a ordem do Elias; faltam as respostas da página |
+| v0.6.232 | 23/12/2026 | 0.8.28 Arquivos e fotos: abrir .xls e .ods, Salvar como CSV, foto na célula | PUBLICADA com a ordem do Elias; faltam as respostas da página |
+| v0.6.233 | 23/12/2026 | 0.8.29 Tabela dinâmica, parte 2: campo calculado, mais de uma na mesma aba, linha do tempo | PUBLICADA com a ordem do Elias; faltam as respostas da página |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1367,3 +1367,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 23/12/2026 (13h10) · Cwork v0.6.103 publicada (commit `c75534a`). **Questionário:** Elias marcou Excel parte 3, Arquivos e fotos e Tabela dinâmica parte 2; logo depois (13h07): "Faz 3 etapas juntas" (uma entrega só, v0.6.230 a v0.6.232). Começou a 0.8.27 (ramo `lote08270`, v0.6.230).
 - 23/12/2026 (13h09) · **Chegou o retorno do Grok da pasta 6** (v0.6.142 a v0.6.168, testado na v0.6.228): 269 itens, 180 OK, 10 FALHA, 45 PARCIAL, 34 não testados. Guardado em `docs/grok/RESULTADO-PASTA-6-v0.6.142-a-v0.6.168.md`. Ordem da entrega (tudo junto, ramo `lote08270`): v0.6.230 correções do Grok; v0.6.231 Excel parte 3; v0.6.232 Arquivos e fotos; v0.6.233 Tabela dinâmica parte 2.
 - 23/12/2026 (15h10) · **v0.6.230 a v0.6.233 ENTREGUES juntas, sem publicar** (ramo `lote08270`). Novos na Tabela dinâmica: `dinamicasVarias.js` (as outras da mesma aba em `aba.dins = [{ k: 'd2', ... }]`; `expandir(c)` dá a cada uma um endereço `a3~d2` como se fosse uma aba, e `recolher(c, mud)` leva as mudanças de volta), `campoCalculado.js` (lerConta, prepararContas; `din.calc = [{ n, f }]`), `linhaTempo.js` e `linhaTempoUi.jsx` (`aba.seg[i].tempo`; o período em `din.per`), `dinamicaExtrasUi.jsx` (três pontos do painel), `xlsx/tempoXlsx.js`; o gráfico da segunda usa `resumo~d2`. `segNovasXlsx.js` ganhou `partesDoArquivo` (ferramentas para mexer nas partes). `reg.sh` roda em paralelo com `PORTA`. **Testes:** 1.289 regras, todas certas (eram 1.264); ida e volta de arquivos 49/49; navegador 63/63, 75/75, 70/70 e 85/89 (as 4 falhas de sempre); 198 testes de tela, com 7 falhas: as 5 já conhecidas de versões passadas e os 2 testes antigos da faixa do item V231-T1. Os testes novos falham na v0.6.229 e passam agora. Celular: janelas novas conferidas (44 px) em `testar-janelas-novas-cel`; achou e consertou os Minigráficos cortados à direita. Fidelidade: minigráficos lidos ganham sempre o mesmo nome de grupo. **Esperando o aprovado para mudar teste antigo** (V231-T1): testar-faixa e testar-inserir-layout-excel, grupo Minigráficos na aba Inserir.
+- 23/12/2026 (17:04) · **Elias aprovou a v0.6.230 inteira** (V230-01 a V230-07) e disse "Pode publicar e iniciar a próxima etapa". Publicadas juntas a v0.6.230 a v0.6.233 às 17h06. **Faltam as respostas dele** das páginas v0.6.231, v0.6.232 e v0.6.233; o V231-T1 (mudar dois testes antigos) continua **sem aprovado**: não mexer. Falta também o resultado do Teste-tabela-dinamica no Excel de verdade.
