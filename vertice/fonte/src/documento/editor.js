@@ -177,7 +177,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const NO = NV.preparar(doc, E, corpo, largura, geoS); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe, ocultos }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
+    const NO = NV.preparar(doc, E, corpo, largura, geoS), formas = new Map(); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe, ocultos, formas }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -209,7 +209,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const decos = [];
     /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
     const posBloco = [];
-    pmDoc.forEach((n, pos) => posBloco.push({ n, pos }));
+    pmDoc.forEach((n, pos) => posBloco.push({ n, pos })); formas.forEach((f, i) => { const a = posBloco[i]; if (a) decos.push(Decoration.node(a.pos, a.pos + a.n.nodeSize, { style: cssDoParagrafo(f.p, f.r, 'normal') })); }); /* v0.6.236: o parágrafo embaixo de um Título recolhido guarda a forma */
     folhas.forEach((fl, k) => {
       fl.forEach((pedaco, j) => {
         const m = porBloco.get(pedaco.bloco), alvoPm = posBloco[pedaco.bloco];

@@ -77,3 +77,6 @@ testar-assinatura-word-doc
 testar-revisao-geral-pc-doc
 testar-revisao-geral-cel-doc
 testar-ida-volta-word-doc
+testar-recolher-titulos
+testar-notas-fim
+testar-tabela-dentro

@@ -742,3 +742,11 @@ F740;Planilha;Salvar como CSV;"Separador, acentos e prévia";funciona;"";v0.6.23
 F741;Planilha;Tabela dinâmica: campo calculado;"Conta com os nomes dos campos; vai e volta no Excel";funciona;"L-146";v0.6.233;testar-dinamica-2; dinamica2.test.mjs
 F742;Planilha;Tabela dinâmica: mais de uma na aba;"E mudar de lugar";funciona;"L-146";v0.6.233;testar-dinamica-2; dinamica2.test.mjs
 F743;Planilha;Tabela dinâmica: linha do tempo;"Filtra por ano, trimestre, mês ou dia";funciona;"L-146";v0.6.233;testar-dinamica-2; testar-dinamica-2-cel
+F744;Planilha;Tabela dinâmica: filtro por nome, por valor e 10 maiores;"No menu do campo; vai e volta no Excel";funciona;"L-147";v0.6.234;testar-dinamica-3; dinamica3.test.mjs
+F745;Planilha;Tabela dinâmica: números em faixas e itens agrupados;"Agrupar e desagrupar; vai e volta no Excel";funciona;"L-147";v0.6.234;testar-dinamica-3; testar-dinamica-3-cel
+F746;Planilha;Botões e linha do tempo ligados a mais de uma tabela dinâmica;"Configurações › Conexões";funciona;"L-147";v0.6.234;testar-dinamica-3; dinamica3.test.mjs
+F747;App;Rapidez: zoom do Quadro grande e planilha pesada;"Sem refazer o estilo da tela inteira";funciona;"L-148";v0.6.235;testar-rapidez-v06235; v06235.test.mjs
+F748;Documento;Recolher e expandir Títulos;"Setinha ao lado e botão direito; some da impressão como no Word";funciona;"L-149";v0.6.236;testar-recolher-titulos
+F749;Documento;Notas de fim em folhas novas com seções; notas na impressão;"Também no PDF";funciona;"L-149";v0.6.236;testar-notas-fim
+F750;Documento;Desenhar e editar tabela dentro de tabela;"Com o Lápis; a que vem do Word também se edita";funciona;"L-149";v0.6.236;testar-tabela-dentro
+F751;Planilha;Abrir .xls e .ods com gráficos, imagens, regras e listas;"O relatório conta o que ficou de fora";funciona;"L-150";v0.6.237;testar-excel-antigo2; antigos2.test.mjs

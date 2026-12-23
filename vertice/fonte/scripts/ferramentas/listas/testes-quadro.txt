@@ -24,3 +24,4 @@ testar-quadro
 testar-revisao-geral-quadro
 testar-revisao-geral-cel-quadro
 testar-janelas-escuras-quadro
+testar-rapidez-v06235
