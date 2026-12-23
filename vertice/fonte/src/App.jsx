@@ -102,7 +102,6 @@ export function App() {
   const [alvoRodape, setAlvoRodape] = useState(null); /* v0.4.8 (L11): a Verificação mora no rodapé, igual em todos os arquivos */
   const [linhaTempo, setLinhaTempo] = useState(false);
   const [abrirExcel, setAbrirExcel] = useState(false);
-  const [arquivoSolto, setArquivoSolto] = useState(null); /* v0.6.22 (D-62): Excel solto em cima do app */
   const [camposAbertos, setCamposAbertos] = useState(false); // v0.6.17 (Ponte 2): painel Campos do Cwork
   const editorRef = useRef(null);
 
@@ -426,6 +425,11 @@ export function App() {
     }
   }, [banco, recarregar, avisar]);
 
+  /* v0.6.225: a mesma criação para o botão e para o arquivo solto */
+  const executarRef = useRef(null);
+  const criarExcel = useCallback((conteudo, nome, original) => criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executarRef.current('arquivo.relatorioExcel') }), [criarCom]);
+  const fecharExcel = useCallback(() => setAbrirExcel(false), []);
+
   const restaurar = useCallback(async (f) => {
     await banco.restaurar(f.id);
     await recarregar();
@@ -601,10 +605,12 @@ export function App() {
     }
   }, [mod, bloqueado, avisar, faixaTemp, criarNovo, perguntarNome, mandarLixeira, desfazerOuRefazer, setPref, prefs]);
 
+  executarRef.current = executar;
+
   /* atalhos do teclado que valem em qualquer tela */
   useEffect(() => {
     const tecla = (ev) => {
-      if (paleta || opcoes || pergunta || linhaTempo || abrirExcel) return;
+      if (paleta || opcoes || pergunta || linhaTempo || abrirExcel || document.querySelector('[data-solta-janela]')) return;
       if (acessoRef.current === 'sair' || acessoRef.current === 'trava') return; /* v0.6.73: com a tela de acesso na frente, nenhum atalho mexe no arquivo */
       const k = ev.key.toLowerCase();
       const ctrl = ev.ctrlKey || ev.metaKey;
@@ -675,5 +681,5 @@ export function App() {
   if (docMd || pidRota || (login && login.soDocumento) || (pidPedido && (pidPedido !== 'local' || (ponte.pedidoLocal && ponte.pedidoLocal.semMenus)))) { /* v0.6.76: modo documento (e o pedido do Cwork) */
     return <TelaSemMenus doc={docMd} pidRota={pidRota} login={login} pergunta={pergunta} fecharPergunta={() => setPergunta(null)} avisos={avisos} tirarAviso={tirarAviso} pedido={pidPedido ? conteudo : null}
       banco={banco} fichas={fichas} lendo={lendo} avisar={avisar} perguntar={setPergunta} canal={canal} resumo={ponte.resumo} fecharResumo={ponte.fecharResumo} preencherDoResumo={ponte.preencherDoResumo} />; }
-  return telaDoApp({ aba, aberto, abertoRef, abrirExcel, aplicarDiff, arquivoSolto, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarCom, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setArquivoSolto, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo }); /* v0.6.103: a tela em ui/telaApp.jsx */
+  return telaDoApp({ aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo }); /* v0.6.103: a tela em ui/telaApp.jsx */
 }

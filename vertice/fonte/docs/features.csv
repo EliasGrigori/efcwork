@@ -719,3 +719,6 @@ F717;App;Tela inicial e Pastas;"Revisão geral: caminho da pasta na barra de cim
 F718;Quadro;Tema escuro;"Janelas do Quadro escuras no tema escuro, com a folha, o Kanban e as amostras claros";funciona;"V222-S1; L-137";publicado v0.6.223;testar-janelas-escuras-quadro 8/8
 F719;App;Pastas;"Menu da coluna (ordenar, filtrar, mover, travar) em Em uso, Arquivadas e Excluídas";funciona;"V223-S1";publicado v0.6.224;testar-pastas-colunas 10/10; testar-pastas-colunas-cel 10/10
 F720;App;Novo e Início;"Abrir do Word (.docx) como documento novo";funciona;"V223-S2";publicado v0.6.224;testar-pastas-colunas 10/10
+F721;App;Soltar arquivos;"Word, PDF, foto, CSV e vários de uma vez, em qualquer tela";funciona;"V224-S1; L-138";aguardando aprovação v0.6.225;testar-soltar-arquivos 12/12; testar-soltar-arquivos-cel 3/3
+F722;Planilha;Abrir CSV;"CSV vira planilha nova com prévia; códigos com zero na frente mantidos";funciona;"L-138";aguardando aprovação v0.6.225;csv.test.mjs; testar-soltar-arquivos 12/12
+F723;App;Importar PDF;"Área de soltar no lugar do campo do navegador, também em Renovar e Trocar";funciona;"";aguardando aprovação v0.6.225;testar-soltar-arquivos 12/12

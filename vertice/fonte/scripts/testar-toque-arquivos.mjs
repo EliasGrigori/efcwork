@@ -67,15 +67,13 @@ await caso('Soltar um .xlsx com uma planilha aberta também abre a janela do Exc
   await q.waitForSelector('[data-excel-abrir]', { timeout: 30000 });
   await q.keyboard.press('Escape'); await espera(400); certo(await q.locator('.janela-excel').count() === 0, 'Esc fecha a janela');
 });
-await caso('Soltar um Word e um PDF: o app não abre a página do arquivo e diz quando cada um chega', async () => {
+/* v0.6.225 (V224-S1): Word e PDF passaram a abrir; aqui fica só a conta de que o navegador não toma o lugar do app (o resto em testar-soltar-arquivos) */
+await caso('Soltar um Word e um PDF: o navegador não abre o arquivo no lugar do app', async () => {
   await q.goto(BASE + '#/'); await q.waitForSelector('.wk-main'); await espera(300);
   const w = await soltar(q, '.wk-main', 'Procedimento.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', btoa('PK falso'));
-  await espera(300); const t1 = await q.locator('body').innerText();
-  const pdf = await soltar(q, '.wk-main', 'Laudo.pdf', 'application/pdf', btoa('%PDF-1.4 falso'));
-  await espera(300); const t2 = await q.locator('body').innerText();
-  certo(w.impedido && pdf.impedido, 'o navegador não abre o arquivo no lugar do app');
-  certo(/é do Word\. Abrir Word chega/.test(t1) && /é um PDF\./.test(t2), 'avisos');
-  certo(await q.locator('.janela-excel').count() === 0, 'nenhuma janela do Excel');
+  await q.waitForSelector('.toast:has-text("Não deu para abrir")');
+  const pdf = await soltar(q, '.wk-main', 'Laudo.pdf', 'application/pdf', btoa('%PDF-1.4 falso')); await q.waitForSelector('.ext-janela');
+  certo(w.impedido && pdf.impedido, 'o navegador abriu o arquivo'); certo(await q.locator('.janela-excel').count() === 0, 'nenhuma janela do Excel'); await q.keyboard.press('Escape'); await espera(300);
 });
 await caso('Dentro da janela do Excel, soltar na área continua lendo o arquivo uma vez só', async () => {
   await q.goto(BASE + '#/'); await q.waitForSelector('[data-abrir-excel]'); await q.click('[data-abrir-excel]'); await q.waitForSelector('.solta-excel');

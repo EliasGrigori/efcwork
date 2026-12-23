@@ -21,6 +21,8 @@ import './externos.css';
 const PEDIDO = { id: null };
 export function verPdfDepois(id) { PEDIDO.id = id; try { dispatchEvent(new CustomEvent('vt-ver-pdf', { detail: id })); } catch { /* sem janela (node) */ } }
 
+/* v0.6.225: o tamanho do arquivo escolhido (e que a foto vira PDF) */
+const tamanhoTx = (f) => (f.size >= 1048576 ? (f.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + (tipoDoArquivo(f) === 'foto' ? ' · a foto vira um PDF' : '');
 const paginasTx = (n) => (n ? n + (n === 1 ? ' página' : ' páginas') : '');
 /* v0.6.184: a coluna Validade (selo 60/30/7 dias; vencido em vermelho), ordenada pelos dias que faltam */
 const COL_VALIDADE = { id: 'validade', rot: 'Validade', cls: 'c-validade', tipo: 'num', v: (x) => { const s = situacaoValidade(x); return s.dias === null ? 1e6 : s.dias; }, txt: (x) => situacaoValidade(x).texto };
@@ -102,16 +104,21 @@ export function DocsExternos({ fichas, lendo, nuvem, cx, editar }) {
   );
 }
 
+/** As pastas em que a pessoa pode guardar PDF (as mesmas do botão Importar PDF). */
+export const destinosDoPdf = () => SUBABAS.filter((n) => podeSalvarNaPasta(loginDoCwork(), n));
+
 /** Importar um PDF (ou a foto de um papel, que vira PDF) para uma das 5 pastas.
     v0.6.184: com validade (ou "Não vence"), emissor e número; renovar = arquivo novo e validade nova (o anterior vira Substituído);
     dados = só mudar a validade, o emissor e o número de um PDF que já está aqui. */
-export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar, renovar, dados }) {
+export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar, renovar, dados, arquivoInicial }) { /* v0.6.225: arquivoInicial = solto em cima do app */
   const base = renovar || dados || trocar || null, vb = (base && base.validade) || {};
-  const [arq, setArq] = useState(null), [nome, setNome] = useState(base ? base.nome : ''), [onde, setOnde] = useState(pasta || SUBABAS[1]);
+  const [arq, setArq] = useState(null), [nome, setNome] = useState(base ? base.nome : ''), [onde, setOnde] = useState(() => { const d = destinosDoPdf(); return pasta || d[Math.min(1, d.length - 1)] || SUBABAS[1]; });
   const [ate, setAte] = useState(dados ? vb.ate || '' : ''), [naoVence, setNaoVence] = useState(dados ? !!vb.naoVence : !!(renovar && vb.naoVence));
   const [emissor, setEmissor] = useState(vb.emissor || ''), [numero, setNumero] = useState(dados ? vb.numero || '' : '');
   const [erro, setErro] = useState(''), [indo, setIndo] = useState(false);
   const escolher = (fl) => { setErro(''); if (!fl) return; if (!tipoDoArquivo(fl)) { setErro('Escolha um PDF ou a foto de um papel (JPG ou PNG).'); return; } setArq(fl); if (!base && !nome) setNome(nomeSemExtensao(fl.name)); };
+  useEffect(() => { if (arquivoInicial) escolher(arquivoInicial); }, [arquivoInicial]); // eslint-disable-line react-hooks/exhaustive-deps
+  const campoArq = useRef(null), [sobre, setSobre] = useState(false);
   const comValidade = !trocar;
   const erroV = comValidade ? conferirValidade({ ate, naoVence }) : '';
   const ok = (dados || arq) && (trocar || dados || renovar || (nome.trim() && onde)) && !erroV && !indo;
@@ -156,9 +163,14 @@ export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar, renovar, dados 
       </>}>
       <div className="janela-c int-campos">
         {!dados && (
-          <label className="campo"><span>{renovar ? 'Arquivo novo' : 'Arquivo'}</span>
-            <input type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" data-ext-arq onChange={(ev) => escolher(ev.target.files && ev.target.files[0])} />
-          </label>
+          <div className={'solta-aqui' + (sobre ? ' sobre' : '')} data-ext-solta
+            onDragOver={(ev) => { ev.preventDefault(); setSobre(true); }} onDragLeave={(ev) => { if (!ev.currentTarget.contains(ev.relatedTarget)) setSobre(false); }}
+            onDrop={(ev) => { ev.preventDefault(); setSobre(false); escolher(ev.dataTransfer.files && ev.dataTransfer.files[0]); }}>
+            <input ref={campoArq} type="file" className="solta-campo" tabIndex={-1} aria-label="Arquivo" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" data-ext-arq onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; escolher(f); ev.target.value = ''; }} />
+            <Icone n={arq ? 'check' : 'importar'} />
+            <span aria-live="polite"><b data-ext-arq-nome title={arq ? arq.name : undefined}>{arq ? arq.name : renovar ? 'Arquivo novo' : 'PDF ou foto de um papel'}</b><small>{arq ? tamanhoTx(arq) : 'Arraste para cá ou escolha no aparelho'}</small></span>
+            <button type="button" className="btn sm" data-ext-escolher data-foco={arq ? undefined : ''} onClick={() => campoArq.current && campoArq.current.click()}>{arq ? 'Trocar' : 'Escolher arquivo'}</button>
+          </div>
         )}
         {!base && (
           <div className="ext-par">

@@ -118,6 +118,8 @@ export function RelatorioExcel({ rel }) {
   );
 }
 
+const abrirCsv = (arq) => dispatchEvent(new CustomEvent('vt-abrir-arquivos', { detail: [arq] })); /* ouvido em soltar.jsx */
+
 /** Escolher o arquivo do Excel → ler → mostrar o relatório → abrir como planilha nova. */
 export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
   const [etapa, setEtapa] = useState({ tipo: 'escolher' });
@@ -128,6 +130,7 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
 
   const ler = async (arq) => {
     if (!arq) return;
+    if (/\.(csv|tsv)$/i.test(arq.name)) { aoFechar(); abrirCsv(arq); return; } /* v0.6.225: o CSV tem a janela dele */
     setEtapa({ tipo: 'lendo', nome: arq.name, p: null });
     try {
       const r = await lerArquivoExcel(arq, (p) => { if (vivo.current) setEtapa((e) => (e.tipo === 'lendo' ? { ...e, p } : e)); });
@@ -158,13 +161,13 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
   return (
     <Janela titulo={etapa.tipo === 'pronto' ? `Abrir "${nomeSemExt(etapa.nome)}"` : 'Abrir arquivo do Excel'} icone="excel" aoFechar={aoFechar} classe="janela-excel" rodape={rodape}>
       <div className="janela-c">
-        <input ref={campo} type="file" accept=".xlsx,.xlsm,.xltx,.xltm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" data-excel-arquivo hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
+        <input ref={campo} type="file" accept=".xlsx,.xlsm,.xltx,.xltm,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" data-excel-arquivo hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; ler(f); }} />
         {etapa.tipo === 'escolher' && (
           <div className={'solta-excel' + (arrastando ? ' sobre' : '')}
             onDragOver={(ev) => { ev.preventDefault(); setArrastando(true); }} onDragLeave={() => setArrastando(false)}
             onDrop={(ev) => { ev.preventDefault(); setArrastando(false); ler(ev.dataTransfer.files && ev.dataTransfer.files[0]); }}>
             <Icone n="excel" />
-            <p><b>Escolha um arquivo .xlsx ou .xlsm</b> (ou arraste para cá).</p>
+            <p><b>Escolha um arquivo .xlsx, .xlsm ou .csv</b> (ou arraste para cá).</p>
             <p className="sub">Vem uma cópia para o Vértice Docs; o arquivo original não muda. Macros, gráficos e tabelas dinâmicas não vêm, e o relatório mostra tudo antes de abrir.</p>
             <button type="button" className="btn primary" data-excel-escolher onClick={() => campo.current && campo.current.click()}>Escolher arquivo</button>
           </div>

@@ -14,15 +14,16 @@ test('Pinça: o zoom acompanha a distância dos dedos, em passos de 5%, entre o 
   assert.equal(zoomDaPinca(1.2, 0, 50, 0.5, 2), 1.2, 'sem distância inicial não muda');
 });
 
-test('Arquivo solto: Excel abre; .xls, CSV, Word, PDF e outros dizem o que fazer', () => {
+/* v0.6.225: Word, PDF, foto e CSV passaram a abrir (V224-S1 e questionário de 22/12); antes a regra era só avisar */
+test('Arquivo solto: Excel, CSV, Word, PDF e foto abrem; .xls, .doc e outros dizem o que fazer', () => {
   assert.equal(tipoDoArquivo('Coletas.xlsx'), 'excel'); assert.equal(tipoDoArquivo('Macros.XLSM'), 'excel');
   assert.equal(tipoDoArquivo('sem extensão', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), 'excel');
   assert.equal(tipoDoArquivo('antigo.xls'), 'excelAntigo'); assert.equal(tipoDoArquivo('dados.csv'), 'csv');
   assert.equal(tipoDoArquivo('POP.docx'), 'word'); assert.equal(tipoDoArquivo('x', 'application/pdf'), 'pdf');
-  assert.equal(tipoDoArquivo('foto.png', 'image/png'), 'outro');
+  assert.equal(tipoDoArquivo('foto.png', 'image/png'), 'foto'); assert.equal(tipoDoArquivo('a.csv', 'application/vnd.ms-excel'), 'csv', 'o Windows com Excel dá esse tipo ao .csv'); assert.equal(tipoDoArquivo('velho.doc'), 'wordAntigo'); assert.equal(tipoDoArquivo('x.zip'), 'outro');
   assert.equal(avisoDoArquivo('excel', 'a.xlsx'), null);
-  assert.match(avisoDoArquivo('word', 'POP.docx'), /"POP.docx" é do Word\. Abrir Word chega com o editor do Documento/);
-  assert.match(avisoDoArquivo('pdf', 'Laudo.pdf'), /é um PDF/);
+  for (const t of ['csv', 'word', 'pdf', 'foto']) assert.equal(avisoDoArquivo(t, 'x'), null);
+  assert.match(avisoDoArquivo('wordAntigo', 'a.doc'), /Salvar como/);
   assert.match(avisoDoArquivo('excelAntigo', 'a.xls'), /Salvar como/);
   assert.match(avisoDoArquivo('outro', ''), /^Este arquivo não é/);
   assert.equal(trazArquivo({ types: ['Files'] }), true); assert.equal(trazArquivo({ types: ['text/plain'] }), false); assert.equal(trazArquivo(null), false);

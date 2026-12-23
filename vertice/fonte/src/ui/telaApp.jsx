@@ -21,7 +21,7 @@ import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
 export function telaDoApp(q) {
-  const { aba, aberto, abertoRef, abrirExcel, aplicarDiff, arquivoSolto, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarCom, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setArquivoSolto, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
+  const { aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
   return (
     <div className={'app' + (cel ? ' cel' : '')} data-menu={menuEf} data-menu-auto={menuAuto ? '' : undefined} data-layout={prefs.layout} data-faixa={prefs.faixa}>
       {!cel && menuEf !== 'oculto' && <Menu rota={rota} modAtual={mod} cont={contagem} prefs={prefs} cx={cx} />}
@@ -99,8 +99,8 @@ export function telaDoApp(q) {
       {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
       {cx.lanc && cx.lanc.janela}{/* v0.6.183: Lançar na pasta e Cancelar com motivo */}
       {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}
-      <SoltarArquivo avisar={avisar} aoExcel={(f) => { const b = bloqueado('arquivo.abrir'); if (b) { avisar(b, { ic: 'aviso' }); return; } setArquivoSolto(f); setAbrirExcel(true); }} />
-      {abrirExcel && <JanelaAbrirExcel arquivoInicial={arquivoSolto} aoFechar={() => { setAbrirExcel(false); setArquivoSolto(null); }} aoAbrir={(conteudo, nome, original) => { setAbrirExcel(false); setArquivoSolto(null); criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executar('arquivo.relatorioExcel') }); }} />}
+      <SoltarArquivo cx={cx} avisar={avisar} nuvem={nuvem} criarExcel={criarExcel} fecharExcel={fecharExcel} />{/* v0.6.225: Excel, CSV, Word, PDF e foto, um ou vários */}
+      {abrirExcel && <JanelaAbrirExcel aoFechar={fecharExcel} aoAbrir={(conteudo, nome, original) => { fecharExcel(); criarExcel(conteudo, nome, original); }} />}
       {linhaTempo && aberto && <LinhaDoTempo h={aberto.h} aoIr={irParaPasso} aoFechar={() => setLinhaTempo(false)} />}
       <Avisos lista={avisos} tirar={tirarAviso} menu={cel ? 'cel' : menuEf} />
     </div>

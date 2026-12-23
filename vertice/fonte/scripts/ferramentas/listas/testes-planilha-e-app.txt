@@ -76,3 +76,5 @@ testar-revisao-geral-inicio
 testar-revisao-geral-cel-inicio
 testar-pastas-colunas
 testar-pastas-colunas-cel
+testar-soltar-arquivos
+testar-soltar-arquivos-cel

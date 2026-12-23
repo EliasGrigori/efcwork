@@ -5,3 +5,30 @@
 .solta-tela-c span { color: var(--text-muted); font-size: 14px; }
 @media (prefers-reduced-motion: no-preference) { .solta-tela { animation: solta-entra var(--duration-quick) var(--ease-smooth-out); } }
 @keyframes solta-entra { from { opacity: 0; } to { opacity: 1; } }
+/* v0.6.225 (0.8.22): fila de vários arquivos, janela do CSV e a área de soltar da janela Importar PDF */
+.solta-tela-c > svg { color: var(--primary); }
+.solta-fila { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1200; display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 24px)); min-height: 44px; padding: 4px 6px 4px 16px; border: 1px solid var(--border-light); border-radius: var(--r-pill); background: var(--surface); color: var(--text); box-shadow: var(--sh-2); font-size: 14px; }
+.solta-fila span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px; }
+.solta-fila .btn { flex: none; border-radius: var(--r-pill); }
+.janela.csv-janela { width: min(720px, 100%); }
+.csv-corpo { display: grid; gap: 12px; }
+.csv-op { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.csv-op .campo { margin: 0; }
+.csv-previa { border: 1px solid var(--border-light); border-radius: var(--r-ctl); overflow: hidden; background: #fff; color: #1f2328; }
+.csv-previa table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.csv-previa td { height: 26px; padding: 0 8px; border: 1px solid #e1e1dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csv-previa tr:first-child td { border-top: 0; } .csv-previa tr:last-child td { border-bottom: 0; } .csv-previa td:first-child { border-left: 0; } .csv-previa td:last-child { border-right: 0; }
+.csv-previa td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.solta-aqui { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border: 1.5px dashed var(--border-light); border-radius: var(--r-card); background: var(--surface-2); }
+.solta-aqui.sobre { border-color: var(--primary); background: var(--primary-soft); }
+.solta-aqui > svg { flex: none; width: 26px; height: 26px; color: var(--primary); }
+.solta-aqui > span { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: 14px; }
+.solta-aqui b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.solta-aqui small { color: var(--text-muted); font-size: 12.5px; }
+.solta-aqui .btn { flex: none; }
+.app.cel .solta-aqui .btn, .app.cel .solta-fila .btn { min-height: 44px; }
+/* a janela desce para o aviso da fila não ficar em cima do título */
+[data-solta-janela]:has(> .solta-fila) .fundo { padding-top: 66px; }
+[data-solta-janela]:has(> .solta-fila) .fundo > .janela { max-height: calc(100vh - 82px); max-height: calc(100dvh - 82px); }
+.solta-aqui { position: relative; }
+.solta-campo { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
