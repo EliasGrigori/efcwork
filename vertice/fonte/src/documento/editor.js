@@ -46,7 +46,7 @@ import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsS
 import { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.139 (0.7.2f): Vincular ao Anterior */
 import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
 const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
-import { modoProtecao } from './protecaoLer.js'; import { criarRevisao } from './revisaoVista.js'; import { criarAlteracoes } from './alteracoesVista.js'; import { criarOrtografia, ortografiaLigada } from './ortografiaVista.js'; /* v0.6.141 (0.7.4b); v0.6.144 (0.7.5a); v0.6.145 (0.7.5b); v0.6.146 (0.7.5c) */
+import { modoProtecao } from './protecaoLer.js'; import { criarRevisao } from './revisaoVista.js'; import { criarAlteracoes } from './alteracoesVista.js'; import { guardas, ultimaEdicao, passaMarcas } from './guardasDoc.js'; /* v0.6.230 */ import { criarOrtografia, ortografiaLigada } from './ortografiaVista.js'; /* v0.6.141 (0.7.4b); v0.6.144 (0.7.5a); v0.6.145 (0.7.5b); v0.6.146 (0.7.5c) */
 /* v0.6.142 (S1): o motor de seções e colunas carrega só quando o documento tem seção, coluna ou quebra de coluna */
 let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
@@ -177,7 +177,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const NO = NV.preparar(doc, E, corpo, largura); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
+    const NO = NV.preparar(doc, E, corpo, largura, geoS); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -272,7 +272,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     });
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
-    NV.fim({ F, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO }); /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
+    NV.fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO }); /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
     ultimoResultado = { folhas, n: folhas.length, medidas, linhas: folhas.linhas || [] };
     return DecorationSet.create(pmDoc, decos);
   }
@@ -352,7 +352,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const cmds = criarComandos(ctx);
   const estado = EditorState.create({
     doc: paraPm(conteudo.corpo, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
+    plugins: [passaMarcas, selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), (ctx.refazFora = (ctx.refazFora || 0) + 1), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Shift-Mod-z': (s, d) => redo(s, d) || (ctx.refazFora > 0 && (ctx.refazFora--, aoAtalho('editar.refazer'), true)), Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...guardas(ctx), codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
   });
   let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
@@ -385,7 +385,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     dispatchTransaction(tr) {
       const novo = view.state.apply(/^(paste|drop)$/.test(tr.getMeta('uiEvent') || '') ? closeHistory(tr) : tr); /* v0.6.178 (Grok 171.5): colar é um passo só no Desfazer, mesmo logo depois de digitar */
       view.updateState(novo);
-      if (tr.docChanged) { contar(novo.doc); ctx.fora = false; } /* v0.6.143: a última mudança voltou a ser no texto */
+      if (tr.docChanged) { contar(novo.doc); ctx.fora = false; ctx.refazFora = 0; } /* v0.6.143: a última mudança voltou a ser no texto */
       informar();
       if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(gravar, 400); }
     },
@@ -422,7 +422,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const fecharTextoForma = () => (edForma && edForma.F ? edForma.F.fecharTexto(internos) : false);
   ctx.fecharTextoForma = fecharTextoForma;
   ctx.carregarMotor = carregarMotor; /* v0.6.142: Quebras e Colunas esperam o motor antes de mudar o documento */
-  ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
+  ctx.gravarCab = () => gravarCabAberto(); ctx.corpoView = view; /* v0.6.230 (Grok 149.8) */ ctx.gravarPartes = (f, rotulo) => { const novas = f(partes); if (novas === partes) return false; clearTimeout(espera); partes = novas; partesMudaram = true; gravar(rotulo); return true; }; /* v0.6.141 */
   ctx.campos = () => podeBase() && modoProtecao(parte) === 'campos'; ctx.podeComentar = () => podeBase() && ['tudo', 'comentarios'].includes(modoProtecao(parte)); ctx.gravarAgora = (rotulo) => { clearTimeout(espera); gravar(rotulo); }; ctx.antes = () => corpoBase.antes; ctx.mudarAntes = (f, rotulo) => { const a = f(corpoBase.antes); if (a === corpoBase.antes) return false; corpoBase = { ...corpoBase, antes: a }; clearTimeout(espera); gravar(rotulo); return true; }; /* v0.6.156: Cor da Página (o w:background antes do corpo) */ ctx.estatisticas = () => estatisticas(); /* v0.6.144: comentar vale na proteção "Comentários"; v0.6.146: Contar Palavras */
   if (modoProtecao(parte) !== 'tudo' && aoAviso) setTimeout(() => aoAviso(modoProtecao(parte) === 'campos' ? 'Documento protegido: só dá para preencher os campos (Desenvolvedor › Restringir Edição).' : modoProtecao(parte) === 'comentarios' ? 'Documento protegido: só comentários (Revisão › Novo Comentário).' : 'Documento protegido: só leitura (Desenvolvedor › Restringir Edição).'), 600);
   function gravar(rotulo) { espera = null; const p = partesMudaram ? partes : null; partesMudaram = false; aoMudar(dePm(view.state.doc, corpoBase), p, rotulo); }
@@ -547,7 +547,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     if (gravarJa) { clearTimeout(espera); gravar(rotulo); }
     return true;
   }
-  const KINDS = ['default', 'first', 'even'];
+  function gravarCabAberto() { const e = edicao; if (!e || !e.vista || !e.vista.mudou()) return; const bs = e.vista.blocos(), xml = bs.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''); if ((e.eraVazio && vazioDe(bs)) || xml === e.gravado) return; e.gravado = xml; porCabRod(e.tipo, xml, undefined, e.kind, { sec: e.sec }); const f = alvo.parentElement.querySelector(`.dc-folha[data-folha="${e.k + 1}"] .${e.tipo === 'header' ? 'dc-cab' : 'dc-rod'}`); if (f) { f.style.visibility = 'hidden'; e.fixo = f; } } const KINDS = ['default', 'first', 'even'];
   const idxSec = (s) => Math.max(0, todasAsSecoes(view.state.doc).findIndex((x) => x.pos === s.pos));
   const linkado = (tipo, kind, sec) => vinculada(todasAsSecoes(view.state.doc).map((x) => x.sect), sec, parte('word/_rels/document.xml.rels'), tipo, kind);
   const dentroAtual = (tipo, kind = 'default') => { const s = secAlvo(), nome = s && parteEfetiva(todasAsSecoes(view.state.doc).map((x) => x.sect), idxSec(s), parte('word/_rels/document.xml.rels'), tipo, kind).nome; return nome ? M.CR.dentroDe(parte(nome)) : ''; };
@@ -718,10 +718,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       corpoBase = corpo;
       if (edicao) fecharCabecalho(false); /* v0.6.126: o desfazer do app fecha a edição do cabeçalho sem gravar */
       if (novasPartes && novasPartes !== partes) { partes = novasPartes; partesMudaram = false; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; sectAtual = null; } /* v0.6.126: o cabeçalho pode ter mudado: refaz a folha */
-      view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar();
+      view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar(); ctx.fora = true; /* v0.6.230 (Grok 164.5): o que veio de fora (envelope, desfazer do app) sai com Ctrl+Z */
     },
     /** grava já o que está pendente (sair da página, salvar agora) */
-    descarregar() { if (espera) { clearTimeout(espera); gravar(); } },
+    descarregar() { gravarCabAberto(); if (espera) { clearTimeout(espera); gravar(); } }, ultimaEdicao: () => ultimaEdicao(view), /* v0.6.230 (Grok 149.9): o cabeçalho aberto também vai */
     corpo: () => dePm(view.state.doc, corpoBase),
     partes: () => partes,
     estatisticas,

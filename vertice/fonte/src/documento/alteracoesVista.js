@@ -9,6 +9,7 @@ import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { ReplaceStep } from 'prosemirror-transform';
 import { Fragment, Slice } from 'prosemirror-model';
+import { marcarFormatacao } from './formatoControlado.js';
 import { modoRev, definirModoRev, tiposRev, definirTiposRev } from './revisaoModo.js';
 
 export const chaveAlteracoes = new PluginKey('alteracoes');
@@ -89,7 +90,7 @@ export function criarAlteracoes(ctx) {
         if (st.slice.size) ops.push({ ins: true, a: m(st.from, -1), b: m(st.from + st.slice.size, 1) });
         if (st.to > st.from) ops.push({ ins: false, pos: m(st.from, -1), slice: antes.slice(st.from, st.to), puro: !st.slice.size, tras: t.getMeta('apagarTras') || (!t.getMeta('apagarFrente') && velho.selection.empty && velho.selection.head === st.to && st.to - st.from <= 2) });
       });
-      if (!ops.length) return null;
+      if (!ops.length) { const trF = novo.tr.setMeta('semControle', true); return marcarFormatacao({ trs: usar.map(([t]) => t), velho: velho.doc, novo: novo.doc, tr: trF, autor, data, novoId: () => novoId(novo.doc) }) ? trF.setSelection(novo.selection.map(trF.doc, trF.mapping)) : null; } /* v0.6.230 (Grok 145.6): a formatação também é controlada */
       const tr = novo.tr.setMeta('semControle', true);
       for (const o of ops.filter((x) => x.ins)) {
         const a = tr.mapping.map(o.a, -1), b = tr.mapping.map(o.b, 1);

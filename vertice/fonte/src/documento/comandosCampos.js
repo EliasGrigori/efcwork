@@ -21,9 +21,9 @@ export function acoesCampos({ ctx }) {
     return achado || ultimo;
   }
   /** os campos do texto: [{ pos, node, chave }] */
-  function lugares(ch) {
+  function lugares(ch, w = v()) {
     const out = [];
-    v().state.doc.descendants((n, pos) => {
+    w.state.doc.descendants((n, pos) => {
       if (n.type.name === 'ilhaInline' && n.attrs.nome === 'w:sdt') { const k = chaveDoControle(n.attrs.bruto); if (k && (!ch || k === ch)) out.push({ pos, node: n, chave: k }); return false; }
       return true;
     });
@@ -41,6 +41,7 @@ export function acoesCampos({ ctx }) {
     const pos = tr.selection.from - 1;
     v().dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)).scrollIntoView());
     v().focus();
+    if (ctx.gravarCab) ctx.gravarCab(); /* v0.6.230: marcado no cabeçalho aberto, o painel já conta */
     return true;
   }
   function ir(ch) {
@@ -53,10 +54,13 @@ export function acoesCampos({ ctx }) {
   }
   function tirar(ch) {
     if (!v().editable) return aviso('Este documento não aceita mudanças (está protegido ou só para ver).');
-    const l = lugares(ch);
+    /* v0.6.230 (Grok 149.8): com o cabeçalho aberto, sai dele e também do corpo e dos outros cabeçalhos */
+    const aberto = ctx.corpoView && v() !== ctx.corpoView;
+    if (aberto) { const lc = lugares(ch); if (lc.length) { const tr = v().state.tr; for (const x of lc.reverse()) tr.delete(x.pos, x.pos + x.node.nodeSize); v().dispatch(tr.setMeta('controle', true)); } ctx.gravarCab(); }
+    const w = ctx.corpoView || v(), l = lugares(ch, w);
     const naParte = ctx.partes().some((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome) && p.texto && tirarDoXml(p.texto, ch) !== p.texto);
     if (naParte) ctx.gravarPartes((ps) => ps.map((p) => (/^word\/(header|footer)\d*\.xml$/.test(p.nome) && p.texto ? { nome: p.nome, texto: tirarDoXml(p.texto, ch) } : p)), 'Tirar campo');
-    if (l.length) { const tr = v().state.tr; for (const x of l.reverse()) tr.delete(x.pos, x.pos + x.node.nodeSize); v().dispatch(tr.setMeta('controle', true)); }
+    if (l.length) { const tr = w.state.tr; for (const x of l.reverse()) tr.delete(x.pos, x.pos + x.node.nodeSize); w.dispatch(tr.setMeta('controle', true)); }
     if (naParte) ctx.refazer();
     return true;
   }

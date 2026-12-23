@@ -418,7 +418,7 @@ export const CAIXAS_FAIXA = {
     mostra: (v) => 'Altura: ' + (!v || v === '0' ? 'Automático' : v + (v === '1' ? ' página' : ' páginas')),
     opcoes: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: 'impressao.altura|' + n, v: String(n), nome: n ? n + (n === 1 ? ' página' : ' páginas') : 'Automático' })) },
   /* v0.6.163 (0.7.9b): o registro da Visualização de Resultados */
-  registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 64, dica: 'Registro|O destinatário que a Visualização mostra.',
+  registroMalaDoc: { nome: 'Registro', cmd: 'mala.ir', valor: 'valor.registroMala', largura: 64, digitar: true, dica: 'Registro|O destinatário que a Visualização mostra.',
     mostra: (v) => (v ? String(v) : '—'), opcoes: () => MALA_FAIXA.registros.map((nome, i) => ({ id: 'mala.ir|' + (i + 1), v: String(i + 1), nome: `${i + 1} · ${nome}` })) },
   /* v0.6.145 (0.7.5b): Revisão › Exibir para Revisão */
   exibirRevDoc: { nome: 'Exibir para Revisão', cmd: 'revisao.exibir', valor: 'valor.exibirRev', largura: 150, dica: 'Exibir para Revisão|Como as alterações aparecem no texto.',

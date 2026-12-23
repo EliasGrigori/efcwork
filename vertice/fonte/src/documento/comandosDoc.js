@@ -749,7 +749,7 @@ export function criarComandos(ctx) {
     'Mod-b': () => { ctx.aoAtalho('arquivo.salvar'); return true; },
     /* v0.6.110: F4 repete; Ctrl+Y refaz e, sem nada para refazer, repete (como no Word) */
     F4: () => repetir(),
-    'Mod-y': (s, d) => redo(s, d) || repetir(),
+    'Mod-y': (s, d) => redo(s, d) || (ctx.refazFora > 0 ? (ctx.refazFora--, ctx.aoAtalho('editar.refazer'), true) : repetir()), /* v0.6.230: o passo desfeito fora do texto (envelope) volta */
     /* Tab numa lista (no começo do item, ou com vários itens escolhidos) desce um nível; Shift+Tab sobe */
     Tab: (s, d) => { if (irCelula(1)(s, d)) return true; if (estado().lista && (noComeco() || varios())) return em('formatar.maisRecuo')(); if (d) d(s.tr.insertText('\t')); return true; },
     'Shift-Tab': (s, d) => irCelula(-1)(s, d) || (estado().lista ? em('formatar.menosRecuo')() : true), /* v0.6.113: na tabela, Tab e Shift+Tab andam pelas células */

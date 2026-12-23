@@ -87,6 +87,14 @@ function sair(lado) {
   view.focus();
 }
 
+/** v0.6.230 (Grok 166.5): depois da equação em exibição, o que vem vai no parágrafo de baixo (ela fica sozinha no dela, como no Word) */
+function linhaNova(view) {
+  const { $from, empty } = view.state.selection;
+  if (!empty || $from.parent.type.name !== 'paragrafo') return false;
+  view.dispatch(view.state.tr.split($from.pos, 1, [{ type: $from.parent.type, attrs: { ...$from.parent.attrs, bruto: '', assin: '', abre: '<w:p>' } }]).scrollIntoView());
+  return true;
+}
+
 /* ---------- gravar ---------- */
 function aplicar(eq2, c2, sel2 = null) {
   const pos = S.getPos(), node = noDaVista();
@@ -208,7 +216,7 @@ function tecla(ev) {
     case 'End': return fora(() => (ev.shiftKey ? estender('fim') : andar(() => { S.c = { p: S.c.p, i: M.linhaEm(S.eq, S.c.p).length }; })));
     case 'Backspace': return fora(() => apagar(true));
     case 'Delete': return fora(() => apagar(false));
-    case 'Enter': return fora(() => { montarAqui(); numerarPeloJogoDaVelha(); sair('depois'); });
+    case 'Enter': return fora(() => { montarAqui(); numerarPeloJogoDaVelha(); const v = S.view, exib = S.eq.para; sair('depois'); if (exib) linhaNova(v); });
     case 'Escape': return fora(() => sair('depois'));
     case 'Tab': return fora(() => {});
     default:
@@ -267,6 +275,7 @@ export function inserirNova(view, ctx, itens = [], opc = {}) {
   const st = view.state;
   let tr = st.tr;
   if (tr.selection instanceof NodeSelection) tr = tr.setSelection(TextSelection.near(tr.doc.resolve(tr.selection.to)));
+  { const $p = tr.selection.$from, a = $p.nodeBefore; if (tr.selection.empty && ehEq(a) && /^<m:oMathPara/.test(a.attrs.bruto) && $p.parentOffset === $p.parent.content.size) tr = tr.split($p.pos, 1, [{ type: $p.parent.type, attrs: { ...$p.parent.attrs, bruto: '', assin: '', abre: '<w:p>' } }]); } /* v0.6.230 (Grok 166.5) */
   const $f = tr.selection.$from, par = $f.parent;
   if (!par.inlineContent) return false;
   const f = $f.marks().find((m) => m.type.name === 'formato'), r = formatoDoTrecho(f ? f.attrs.rPr : '');

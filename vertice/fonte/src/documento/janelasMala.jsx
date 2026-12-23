@@ -63,7 +63,7 @@ function UsarLista({ api, aoFechar }) {
   const ficha = async (f) => { try { const r = await api.banco.abrir(f.id); abrirLivro(r.conteudo, f.nome, 'planilha'); } catch (e) { setErro(String(e.message || e)); } };
   const arquivo = async (f) => {
     try {
-      if (/\.csv$|\.txt$/i.test(f.name)) { setCsv({ texto: await f.text(), nome: f.name.replace(/\.(csv|txt)$/i, '') }); setLivro(null); setErro(''); return; }
+      if (/\.csv$|\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'); setCsv({ texto: textoDoCsv(new Uint8Array(await f.arrayBuffer())), /* v0.6.230 (Grok 162.11): ANSI, UTF-8 e UTF-16 */ nome: f.name.replace(/\.(csv|txt)$/i, '') }); setLivro(null); setErro(''); return; }
       const { lerArquivoExcel } = await import('../planilha/xlsx/abrir.js'); const r = await lerArquivoExcel(f); abrirLivro(r.conteudo, f.name.replace(/\.xls[xm]$/i, ''), 'xlsx');
     } catch (e) { setErro(String(e.message || e)); }
   };

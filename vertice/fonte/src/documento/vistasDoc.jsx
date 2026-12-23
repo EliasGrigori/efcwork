@@ -22,11 +22,17 @@ export function irParaPagina(ed, area, k) {
   ed.view.focus();
 }
 
+/** v0.6.230 (Grok 160.10): traz a posição para dentro da área à vista (com a janela aberta, o ProseMirror não rola: o cursor não está no texto) */
+export function mostrarPosicao(view, p) {
+  const area = view.dom.closest('.dc-area'); if (!area) return;
+  const c = view.coordsAtPos(Math.min(p, view.state.doc.content.size)), a = area.getBoundingClientRect(), base = Math.min(a.bottom, innerHeight);
+  if (c.top < a.top + 24 || c.bottom > base - 24) area.scrollTop += c.top - a.top - (base - a.top) * 0.35;
+}
 /** põe o cursor na posição p e rola até ela (Shift+F5 e Ir Para) */
 export function irParaPosicao(ed, p, ate) {
   const d = ed.view.state.doc, a = Math.max(0, Math.min(p, d.content.size));
   const sel = ate != null ? TextSelection.create(d, a, Math.min(ate, d.content.size)) : TextSelection.near(d.resolve(a));
-  ed.view.dispatch(ed.view.state.tr.setSelection(sel).scrollIntoView()); ed.view.focus();
+  ed.view.dispatch(ed.view.state.tr.setSelection(sel).scrollIntoView()); ed.view.focus(); mostrarPosicao(ed.view, sel.head);
 }
 
 /** as folhas do documento como na impressão (um elemento por folha, com largura e altura em pt) */

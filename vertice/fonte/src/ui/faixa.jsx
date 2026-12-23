@@ -11,7 +11,7 @@ import { validarNome } from '../nucleo/modelo.js'; import { temaDoCwork, trocarT
 import { Icone, usarEsc } from './comum.jsx';
 import { Letras } from './letras.jsx';
 import { dicaDoComando } from '../nucleo/dicas.js';
-import { MENUS_FAIXA, CAIXAS_FAIXA } from './faixaMenus.js';
+import { MENUS_FAIXA, CAIXAS_FAIXA } from './faixaMenus.js'; import { IrNaCaixa } from './irNaCaixa.jsx';
 import { CampoNumFaixa, LancadorGrupo } from './campoNumFaixa.jsx'; /* v0.6.108 */ import { GaleriaFaixa } from './galeriaFaixa.jsx'; /* v0.6.202 */ import { aplicarFaixa } from './faixaPessoal.js'; /* v0.6.209 */
 
 /* item: ['g', id, rótulo?] botão grande · ['col', [ids]] coluna de pequenos · ['lin', [ids]] linha de ícones ·
@@ -288,7 +288,7 @@ function ListaFaixa({ ancora, fechar, rotulo, estreita, larga, children }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pos || !ref.current) return;
-    const alvo = ref.current.querySelector('[aria-checked=true]') || ref.current.querySelector('button:not(:disabled)');
+    const alvo = ref.current.querySelector('[data-foco-lista]') || ref.current.querySelector('[aria-checked=true]') || ref.current.querySelector('button:not(:disabled)');
     if (alvo) alvo.focus({ preventScroll: true });
     if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'nearest' });
   }, [pos]);
@@ -353,7 +353,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande, prim }) { /* prim: v0.6.19
     return (
       <span className={'rb-duplo' + (grande ? ' grande' : '')}>
         {grande ? <BotaoCmd id={m.direto} cx={cx} rotulo={m.nome} prim={prim} /> : <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />}
-        <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta} aria-haspopup="menu" aria-expanded={aberto}
+        <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta || 'Opções de ' + m.nome} aria-haspopup="menu" aria-expanded={aberto}
           disabled={todosBloq} onClick={() => setAberto(!aberto)}><Icone n="chevronBaixo" className="rb-seta" /></button>
         {lista}
       </span>
@@ -409,7 +409,7 @@ function CaixaFaixa({ chave, cx }) {
         <span className="rb-cx-v" key={texto}>{texto}</span><Icone n="chevronBaixo" className="rb-seta" />
       </button>
       {aberto && (
-        <ListaFaixa ancora={ref} fechar={() => setAberto(false)} rotulo={c.nome} estreita={c.estreita}>
+        <ListaFaixa ancora={ref} fechar={() => setAberto(false)} rotulo={c.nome} estreita={c.estreita}>{c.digitar && <IrNaCaixa c={c} ir={(id) => { setAberto(false); cx.executar(id); }} />}
           {c.opcoes().map((o) => (
             <button key={o.id} type="button" role="menuitemradio" aria-checked={o.v === (v ?? '')} className={'rb-lista-it' + (o.v === (v ?? '') ? ' on' : '')} data-valor={o.id} style={o.estilo}
               onClick={() => { setAberto(false); cx.executar(o.id); }}>

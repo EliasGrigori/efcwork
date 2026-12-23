@@ -88,7 +88,7 @@ export function cssParExtra(f, junta = null, vao = null) {
   if (f.sombreamento) c += `background-color:${f.sombreamento};`;
   if (f.alin === 'distribute') c += 'text-align:justify;text-align-last:justify;';
   if (f.rtl) c += 'direction:rtl;';
-  if (f.capitular) c += f.capitular.tipo === 'margin' ? `float:left;width:0;direction:rtl;text-align:right;white-space:nowrap;margin-left:-${f.capitular.espaco || 0}pt;padding:0;` : `float:left;margin-right:${f.capitular.espaco || 0}pt;padding-left:0;text-indent:0;`;
+  if (f.capitular) c += 'z-index:1;' + /* v0.6.230 (Grok 155.6): o fundo do parágrafo de baixo não cobre a letra */ (f.capitular.tipo === 'margin' ? `float:left;width:0;direction:rtl;text-align:right;white-space:nowrap;margin-left:-${f.capitular.espaco || 0}pt;padding:0;` : `float:left;margin-right:${f.capitular.espaco || 0}pt;padding-left:0;text-indent:0;`);
   if (f.capitular && f.linha && f.linha.tipo === 'exata') c += `height:${f.linha.pt}pt;max-height:${f.linha.pt}pt;overflow:visible;margin-bottom:0;`; /* a letra ocupa só as linhas pedidas (o resto do parágrafo seguinte não contorna) */ /* na margem: largura zero e o texto escorre para a esquerda */
   return c;
 }

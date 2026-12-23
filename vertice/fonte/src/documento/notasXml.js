@@ -5,6 +5,7 @@
    - o número (1, 2, 3...) não é guardado: vem da ordem das marcas no texto (como no Word).
    Parte sem tela (testada no node). Nada daqui guarda dado de ninguém. */
 import { filhos, desescapar, escapar } from './docx/xmlBruto.js';
+import { comTrechoNovo, textoDoP } from './notaTrecho.js';
 
 const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const RELS = 'word/_rels/document.xml.rels', CT = '[Content_Types].xml', SET = 'word/settings.xml', EST = 'word/styles.xml';
@@ -129,12 +130,16 @@ export function comNota(partes, t, id, tx = '') {
   const nota = notaXml(T, id, tx).replace(new RegExp(`w:val="${T.idTexto}"`, 'g'), `w:val="${ja.texto || T.idTexto}"`).replace(new RegExp(`w:val="${T.idRef}"`, 'g'), `w:val="${ja.ref || T.idRef}"`);
   return comParte(p, T.parte, xml.replace(new RegExp(`</${T.raiz}>\\s*$`), nota + `</${T.raiz}>`));
 }
-/** troca o texto de uma nota (a formatação de dentro se perde: o texto vira parágrafos simples) */
+/** troca o texto de uma nota: só o pedaço que mudou (v0.6.230: a formatação de dentro fica); se não der, vira parágrafos simples */
 export function comTextoDaNota(partes, t, id, tx) {
   const T = tipoNota(t), xml = texto(partes, T.parte);
   const re = new RegExp(`<${T.nota}\\b[^>]*\\sw:id="${id}"[^>]*>[\\s\\S]*?</${T.nota}>`);
   if (!xml || !re.test(xml)) return partes;
-  const ja = estiloDaNota(partes, t);
+  const ja = estiloDaNota(partes, t), dela = lerNotas(partes, t).find((n) => n.id === String(id)), linhas = String(tx).split('\n');
+  if (dela && dela.paragrafos.length === linhas.length && !dela.paragrafos.some((p) => /<w:br\b/.test(p))) {
+    const novos = dela.paragrafos.map((p, i) => comTrechoNovo(p, (i === 0 && /^ /.test(textoDoP(p)) ? ' ' : '') + linhas[i]));
+    if (novos.every(Boolean)) return comParte(partes, T.parte, xml.replace(re, (tudo) => dela.paragrafos.reduce((s, p, i) => s.replace(p, () => novos[i]), tudo)));
+  }
   const nota = notaXml(T, id, tx).replace(new RegExp(`w:val="${T.idTexto}"`, 'g'), `w:val="${ja.texto || T.idTexto}"`).replace(new RegExp(`w:val="${T.idRef}"`, 'g'), `w:val="${ja.ref || T.idRef}"`);
   return comParte(partes, T.parte, xml.replace(re, () => nota));
 }

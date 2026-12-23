@@ -167,7 +167,7 @@ export function acoesPartes({ ctx }) {
     i.onchange = async () => {
       const f = i.files && i.files[0]; i.remove(); if (!f) return;
       try {
-        if (/\.txt$/i.test(f.name)) { const t = await f.text(); const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
+        if (/\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'), t = textoDoCsv(new Uint8Array(await f.arrayBuffer())); /* v0.6.230: também em ANSI */ const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
         else { const C = await import('./conteudo.js'); const c = await C.conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); blocosNoCursor(paraPm(c.corpo)); }
         aviso(`O texto de "${f.name}" entrou no documento.`);
       } catch (e) { aviso('Não deu para ler o arquivo: ' + (e.message || e)); }

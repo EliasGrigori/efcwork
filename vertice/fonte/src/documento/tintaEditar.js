@@ -51,6 +51,8 @@ function criarTinta(ed0) {
     return achou;
   }
   const svgs = () => [...papel().querySelectorAll('svg.dc-tinta')];
+  /* v0.6.230 (Grok 168.4): depois de arrastar, a tinta continua escolhida (Delete apaga, arrastar de novo leva) */
+  const escolherDeNovo = (poli, dx, dy) => setTimeout(() => { if (S.estado().ferramenta === 'laco' && !selecao) escolherNoLaco(poli.map(([x, y]) => [x + dx, y + dy])); }, 60);
 
   /* ---------- figura PNG (a alternativa para quem não lê tinta) ---------- */
   async function png(svg, w, h) {
@@ -257,7 +259,7 @@ function criarTinta(ed0) {
     caixa.className = 'dc-tinta-sel';
     caixa.style.cssText = `left:${x0 - 4}px;top:${y0 - 4}px;width:${x1 - x0 + 8}px;height:${y1 - y0 + 8}px`;
     papel().appendChild(caixa);
-    selecao = { itens, caixa, x: x0 - 4, y: y0 - 4 };
+    selecao = { itens, caixa, x: x0 - 4, y: y0 - 4, poli };
   }
   function moverSelecao(dx, dy) {
     if (!selecao) return;
@@ -314,8 +316,8 @@ function criarTinta(ed0) {
       const p = ponto(ev), dx = p[0] - arrasto.ini[0], dy = p[1] - arrasto.ini[1];
       arrasto = null;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { moverSelecao(0, 0); return; }
-      const k = escala();
-      aplicarSelecao((s, idx) => { const b = s.getBoundingClientRect(), info = s._tinta, mx = ((dx * k) / b.width) * info.w, my = ((dy * k) / b.height) * info.h; return info.locais.map((t, i) => (idx.has(i) ? { ...t, pts: t.pts.map(([x, y, tm]) => [x + mx, y + my, tm]) } : t)); });
+      const k = escala(), poli = selecao.poli;
+      aplicarSelecao((s, idx) => { const b = s.getBoundingClientRect(), info = s._tinta, mx = ((dx * k) / b.width) * info.w, my = ((dy * k) / b.height) * info.h; return info.locais.map((t, i) => (idx.has(i) ? { ...t, pts: t.pts.map(([x, y, tm]) => [x + mx, y + my, tm]) } : t)); }).then(() => escolherDeNovo(poli, dx, dy));
       return;
     }
     if (laco) { const l = laco; laco = null; l.el.remove(); if (l.pts.length > 2) escolherNoLaco(l.pts); }

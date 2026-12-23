@@ -174,3 +174,9 @@
 .ribbon[data-aba=revisao] .rb-duplo.grande [data-menu-faixa=mostrarComDoc] { width: 16px; min-width: 16px; height: auto; min-height: 28px; align-self: stretch; align-items: flex-end; padding: 0 0 12px; justify-content: center; }
 /* v0.6.213: como no Word, o grupo Modo Escuro (Alternar Modos) do Exibir só aparece com o tema escuro */
 body:not([data-theme=dark]) .ribbon[data-mod=docx] .rb-g[aria-label="Modo Escuro"] { display: none; }
+
+/* v0.6.230: o número digitado no alto da lista (registro da Mala Direta) */
+.rb-lista-ir { display: block; padding: 4px 6px 6px; }
+.rb-lista-ir input { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; }
+.rb-lista-ir input:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.app.cel .rb-lista-ir input { height: 44px; font-size: 16px; }

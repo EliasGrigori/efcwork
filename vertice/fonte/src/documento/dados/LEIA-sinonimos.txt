@@ -8,5 +8,7 @@ Licença do original: GNU Lesser General Public License versão 3 (LGPLv3) e Moz
 README_pt_BR.txt do pacote. O formato MyThes é de Kevin B. Hendricks (licença BSD, license-thes.readme).
 
 O que o Vértice mudou: só o formato. O arquivo de texto do MyThes virou JSON (cada sentido aparece uma vez; o sinônimo igual
-ao nome do sentido não se repete na lista). Nenhuma palavra foi tirada nem acrescentada. Este arquivo continua sob as mesmas
+ao nome do sentido não se repete na lista). Na v0.6.230 (23/12/2026) saíram das listas
+cerca de 2.900 palavras com erro de digitalização (por exemplo "pancadâo", "própero"): as que o dicionário ortográfico
+pt_BR do próprio VERO não reconhece. Nada foi acrescentado. Este arquivo continua sob as mesmas
 licenças do original.

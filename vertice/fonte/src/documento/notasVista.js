@@ -26,14 +26,15 @@ export function criarNotas(ctx) {
       return lerParagrafo(xml, filhos(xml)[0]);
     });
   }
-  const chaveDe = (t, nota) => t + nota.id + '|' + num(t, nota.id) + '|' + W + '|' + nota.paragrafos.join('');
-  function alturaDe(t, id) {
+  let larguras = null; /* v0.6.230: a largura do corpo de cada seção */
+  const chaveDe = (t, nota, w) => t + nota.id + '|' + num(t, nota.id) + '|' + w + '|' + nota.paragrafos.join('');
+  function alturaDe(t, id, w = W) {
     const nota = lista[t].get(id);
     if (!nota) return 0;
-    const k = chaveDe(t, nota);
+    const k = chaveDe(t, nota, w);
     if (cache.has(k)) return cache.get(k);
     const caixa = doc.createElement('div');
-    caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${W}pt`;
+    caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${w}pt`;
     doc.body.appendChild(caixa);
     let h = 0;
     try {
@@ -46,7 +47,8 @@ export function criarNotas(ctx) {
   }
 
   /** antes de medir: o número de cada nota e o que o paginador precisa saber */
-  function preparar(documento, estilos, corpo, largura) {
+  function preparar(documento, estilos, corpo, largura, geoS) {
+    larguras = geoS ? geoS.map((g) => g.largura) : null;
     doc = documento; E = estilos; W = largura;
     const partes = ctx.partes();
     nums = numerosDasNotas(corpo);
@@ -54,7 +56,7 @@ export function criarNotas(ctx) {
     lista = { f: new Map(lerNotas(partes, 'f').map((n) => [n.id, n])), e: new Map(lerNotas(partes, 'e').map((n) => [n.id, n])) };
     definirNotas({ num });
     const temF = [...nums.keys()].some((k) => k[0] === 'f');
-    return temF ? { alturaNota: (id) => alturaDe('f', id), alturaSeparador: SEPARADOR } : {};
+    return temF ? { alturaNota: (id, sec) => alturaDe('f', id, (larguras && larguras[sec]) || W), alturaSeparador: SEPARADOR } : {};
   }
   const temNotas = () => nums.size > 0;
 
@@ -67,7 +69,7 @@ export function criarNotas(ctx) {
     }
     return ids;
   }
-  const alturaDoBloco = (ids) => (ids.length ? SEPARADOR + ids.reduce((s, id) => s + alturaDe('f', id), 0) : 0);
+  const alturaDoBloco = (ids, w = W) => (ids.length ? SEPARADOR + ids.reduce((s, id) => s + alturaDe('f', id, w), 0) : 0);
 
   /* ---- a nota na tela ---- */
   function notaEl(t, nota) {
@@ -93,10 +95,10 @@ export function criarNotas(ctx) {
     });
     return el;
   }
-  function blocoDeNotas(t, ids, topo, com) {
+  function blocoDeNotas(t, ids, topo, com, w = W, x = 0) {
     const raiz = doc.createElement('div');
     raiz.className = 'dc-notas'; raiz.setAttribute('contenteditable', 'false');
-    raiz.style.cssText = `position:absolute;left:0;width:${W}pt;top:${topo}pt`;
+    raiz.style.cssText = `position:absolute;left:${x}pt;width:${w}pt;top:${topo}pt`;
     if (com !== false) { const sep = doc.createElement('div'); sep.className = 'dc-notas-sep'; sep.style.height = SEPARADOR + 'pt'; raiz.appendChild(sep); }
     for (const id of ids) raiz.appendChild(notaEl(t, lista[t].get(id)));
     return raiz;
@@ -149,7 +151,20 @@ export function criarNotas(ctx) {
     el.setAttribute('data-nf', f.fmt || 'decimal'); el.setAttribute('data-ne', e.fmt || 'lowerRoman');
   }
   /** no fim do cálculo das folhas: as notas da última folha e as de fim (acrescenta folhas quando as de fim passam) e a numeração na tela */
-  function fim({ F, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag, topo, vao }) {
+  /** v0.6.230 (Grok 148.15): no documento com seções (ou colunas), todas as notas numa camada presa ao alto do texto, cada uma no pé da folha dela */
+  function nasSecoes({ FP, folhas, porBloco, decos, alturaCorpo, alturaPag, vao }) {
+    const camada = doc.createElement('div'); let chave = '', tem = false;
+    camada.className = 'dc-notas-ancora dc-notas-secoes'; camada.setAttribute('contenteditable', 'false'); camada.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:visible';
+    const f0 = FP && FP.lista[0], rl = f0 ? f0.left + f0.g.pag.esq : 0, rt = f0 ? f0.g.topo : 0;
+    const lugar = (k) => { const f = FP && FP.lista[k]; return f ? { x: f.left + f.g.pag.esq - rl, y: f.top + f.g.topo - rt, w: f.g.largura, h: f.g.alturaCorpo ?? f.g.altura ?? alturaCorpo } : { x: 0, y: k * (alturaPag + vao), w: W, h: alturaCorpo }; };
+    const por = (t, ids, k, y) => { const l = lugar(k), el = blocoDeNotas(t, ids, l.y + y, true, l.w, l.x); camada.appendChild(el); tem = true; chave += `${t}${k}:${(l.y + y).toFixed(1)}:${l.w}:${textoDosIds(t, ids)}:${ids.map((id) => num(t, id)).join(',')};`; };
+    folhas.forEach((fl, k) => { const ids = idsDaFolha(fl, porBloco), l = lugar(k); if (ids.length) por('f', ids, k, l.h - alturaDoBloco(ids, l.w)); });
+    const idsE = [...nums.keys()].filter((q) => q[0] === 'e').map((q) => q.slice(2)).filter((id) => lista.e.has(id));
+    if (idsE.length) { const k = folhas.length - 1, fl = folhas[k] || []; por('e', idsE, k, fl.reduce((mx, p) => { const m = porBloco.get(p.bloco); return Math.max(mx, m ? p.y + m.linhas.slice(p.de, p.ate).reduce((s, l) => s + l.altura, 0) : 0); }, 0) + 12); }
+    if (tem) decos.push(Decoration.widget(0, camada, { side: -3, key: 'ns' + chave, ignoreSelection: true, stopEvent: () => true }));
+  }
+  function fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag, topo, vao }) {
+    if (temNotas() && F) nasSecoes({ FP, folhas, porBloco, decos, alturaCorpo, alturaPag, vao });
     if (temNotas() && !F) {
       const uf = folhas[folhas.length - 1] || [], up = uf[uf.length - 1], um = up && porBloco.get(up.bloco);
       const fimTexto = um ? up.y + um.linhas.slice(up.de, up.ate).reduce((s, l) => s + l.altura, 0) : 0;

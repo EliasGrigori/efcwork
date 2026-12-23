@@ -15,11 +15,15 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
   const folhas = [[]], regioes = [], secDaFolha = [secaoDe[medidas[0]?.i] ?? 0];
   let y = 0, ant = null, quebrou = false, c = 0, topoReg = 0, sAt = -1, reg = -1;
   /* v0.6.139: a altura do corpo é a da seção que começou a folha */
-  const altura = () => { const sc = secoes[secDaFolha[folhas.length - 1]]; return sc && sc.altura != null ? sc.altura : alturaCorpo; };
+  /* v0.6.230 (Grok 148.15): as notas de rodapé reservam o pé da folha também no documento com seções */
+  const nota = opcoes.alturaNota || null, SEP = opcoes.alturaSeparador || 0; let reserva = 0;
+  const notasEm = (m, de, ate) => (nota && m.refs ? m.refs.filter((r) => r.t === 'f' && r.linha >= de && r.linha < ate).reduce((s, r) => s + (nota(r.id, secDaFolha[folhas.length - 1]) || 0), 0) : 0);
+  const reservaCom = (extra) => (reserva + extra > 0 ? reserva + extra + SEP : 0);
+  const altura = () => { const sc = secoes[secDaFolha[folhas.length - 1]]; return (sc && sc.altura != null ? sc.altura : alturaCorpo) - reservaCom(0); };
   const folha = () => folhas[folhas.length - 1];
   const cols = () => (secoes[sAt] || secoes[0]).cols;
   const abrirRegiao = () => { reg = regioes.length; regioes.push({ k: folhas.length - 1, sec: sAt, topo: topoReg, idx: folha().length }); };
-  const novaPagina = () => { folhas.push([]); secDaFolha.push(sAt); y = 0; c = 0; topoReg = 0; abrirRegiao(); };
+  const novaPagina = () => { reserva = 0; folhas.push([]); secDaFolha.push(sAt); y = 0; c = 0; topoReg = 0; abrirRegiao(); };
   const nova = () => { if (c < cols().num - 1) { c++; y = topoReg; } else novaPagina(); };
   const noTopo = () => y <= topoReg + 0.001;
   const vao = (m, a) => {
@@ -75,8 +79,8 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < altura() / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i;
-      while (j < L && h + m.linhas[j].altura <= altura() + 0.01) { h += m.linhas[j].altura; j++; }
+      let h = y, j = i, ex = 0;
+      while (j < L && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) - reservaCom(0) <= altura() + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
       const resto = L - i;
       if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
@@ -87,7 +91,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
       if (n > 0) {
         const cc = cols();
         folha().push({ bloco: m.i, de: i, ate: i + n, y, vao: i === 0 ? (movido ? 0 : g) : 0, col: c, x: cc.x[c], w: cc.w[c], sec: sAt, reg, ...(cabAqui ? { cab: nCab, altCab: cabAqui } : {}) });
-        y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0);
+        y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0); reserva += notasEm(m, i, i + n);
         i += n;
       }
       if (i < L) { nova(); if (i === 0) movido = true; }

@@ -20,9 +20,12 @@ const tag1 = (x, nome) => { const m = new RegExp(`<b:${nome}>([\\s\\S]*?)</b:${n
 
 /* ---------- a fonte ---------- */
 /** "Silva, João Pedro" → { sobrenome: 'Silva', nome: 'João Pedro' }; sem vírgula: a última palavra é o sobrenome */
+/** v0.6.230 (Grok 151.3): nome de instituição (sem vírgula): fica inteiro, como o Word faz com o autor corporativo */
+export const ehInstituicao = (s) => /\b(institut\w*|associa\w+|ag[êe]ncia|minist[ée]rio|secretaria|universidade|faculdade|escola|col[ée]gio|centro|funda[çc][ãa]o|empresa|companhia|cooperativa|sindicato|federa[çc][ãa]o|confedera[çc][ãa]o|conselho|departamento|governo|prefeitura|c[âa]mara|tribunal|organiza[çc][ãa]o|comit[êe]|comiss[ãa]o|laborat[óo]rio|servi[çc]o|superintend[êe]ncia|banco|editora|normas|grupo|ltda|s\.a\.?|s\/a)(?=$|[\s.,])/i.test(s) || /^[A-ZÀ-Ú0-9&.\-]{2,}$/.test(s);
 export function lerAutor(t) {
   const s = String(t || '').trim(); if (!s) return null;
   if (s.includes(',')) { const [a, ...b] = s.split(','); return { sobrenome: a.trim(), nome: b.join(',').trim() }; }
+  if (/\s/.test(s) && ehInstituicao(s)) return { sobrenome: s, nome: '', entidade: true };
   const p = s.split(/\s+/); return p.length === 1 ? { sobrenome: p[0], nome: '' } : { sobrenome: p.pop(), nome: p.join(' ') };
 }
 export const autoresDoTexto = (t) => String(t || '').split(/\n|;/).map(lerAutor).filter(Boolean).slice(0, 20);
@@ -110,7 +113,7 @@ export function entrada(f, estilo, numero = 1) {
   if (estilo === 'ABNT') {
     const quem = !a.length ? '' : a.length > 3 ? `${sob(a[0]).toUpperCase()}, ${a[0].nome} et al. ` : a.map((x) => (x.entidade ? x.sobrenome.toUpperCase() : `${sob(x).toUpperCase()}${x.nome ? ', ' + x.nome : ''}`)).join('; ') + '. ';
     t(quem.replace(/\.\. $/, '. '));
-    if (f.tipo === 'artigo') { t(fim(f.titulo || 'Sem título') + ' '); t(f.revista || '', { b: true }); t(`${f.volume ? ', v. ' + f.volume : ''}${f.numero ? ', n. ' + f.numero : ''}${f.paginas ? ', p. ' + f.paginas : ''}, ${f.ano || '[s.d.]'}.`); }
+    if (f.tipo === 'artigo') { t(fim(f.titulo || 'Sem título') + ' '); t(f.revista || '', { b: true }); t((f.revista ? ', ' : '') + [f.volume && 'v. ' + f.volume, f.numero && 'n. ' + f.numero, f.paginas && 'p. ' + f.paginas, f.ano || '[s.d.]'].filter(Boolean).join(', ') + '.'); }
     else {
       t(f.titulo || 'Sem título', { b: true }); t('. ');
       if (f.edicao) t(`${String(f.edicao).replace(/\D/g, '') || f.edicao}. ed. `);
@@ -122,13 +125,13 @@ export function entrada(f, estilo, numero = 1) {
     const quem = !a.length ? '' : a.length === 1 ? nm(a[0]) : a.slice(0, -1).map(nm).join(', ') + ', & ' + nm(a[a.length - 1]);
     if (quem) t(fim(quem) + ' ');
     t(`(${f.ano || 's.d.'}). `);
-    if (f.tipo === 'artigo') { t(fim(f.titulo || 'Sem título') + ' '); t(f.revista || '', { i: true }); if (f.volume) { t(', '); t(f.volume, { i: true }); } t(`${f.numero ? '(' + f.numero + ')' : ''}${f.paginas ? ', ' + f.paginas : ''}.`); }
+    if (f.tipo === 'artigo') { t(fim(f.titulo || 'Sem título') + ' '); t(f.revista || '', { i: true }); if (f.volume) { if (f.revista) t(', '); t(f.volume, { i: true }); } const r = `${f.numero ? '(' + f.numero + ')' : ''}${f.paginas ? (f.revista || f.volume || f.numero ? ', ' : '') + f.paginas : ''}`; if (r || f.revista || f.volume) t(r + '.'); }
     else { t(f.titulo || 'Sem título', { i: true }); t('. '); if (f.edicao && f.tipo === 'livro') t(`(${String(f.edicao).replace(/\D/g, '') || f.edicao}ª ed.). `); if (f.editora || f.instituicao) t(fim(f.editora || f.instituicao) + ' '); if (f.url) t(f.url); }
   } else {
     const nm = (x) => (x.entidade ? x.sobrenome : `${sob(x)}${x.nome ? ' ' + iniciais(x.nome, false) : ''}`);
     t(`${numero}. `);
     if (a.length) t((a.length > 6 ? a.slice(0, 6).map(nm).join(', ') + ', et al' : a.map(nm).join(', ')) + '. ');
-    if (f.tipo === 'artigo') t(`${fim(f.titulo || 'Sem título')} ${f.revista || ''}. ${f.ano || ''}${f.volume ? ';' + f.volume : ''}${f.numero ? '(' + f.numero + ')' : ''}${f.paginas ? ':' + f.paginas : ''}.`);
+    if (f.tipo === 'artigo') t(`${fim(f.titulo || 'Sem título')} ${f.revista ? fim(f.revista) + ' ' : ''}${f.ano || ''}${f.volume ? ';' + f.volume : ''}${f.numero ? '(' + f.numero + ')' : ''}${f.paginas ? ':' + f.paginas : ''}.`);
     else if (f.tipo === 'site') t(`${f.titulo || 'Sem título'} [Internet]. ${f.ano || ''}${f.acesso ? ` [citado ${dataAcesso(f.acesso, 'Vancouver')}]` : ''}. ${f.url ? 'Disponível em: ' + f.url : ''}`.trim());
     else t(`${fim(f.titulo || 'Sem título')}${f.edicao ? ' ' + (String(f.edicao).replace(/\D/g, '') || f.edicao) + 'ª ed.' : ''} ${f.local ? f.local + ': ' : ''}${f.editora || f.instituicao || ''}; ${f.ano || ''}.`.replace(/\s+/g, ' '));
   }

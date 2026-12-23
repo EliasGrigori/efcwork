@@ -65,6 +65,9 @@
 
 /* ---- Painel de Navegação ---- */
 .dc-painel-nav { width: 300px; }
+/* v0.6.230 (Grok 159.5): Navegação e Revisões abertos juntos: um em cima do outro, cada um com a metade da altura */
+.app:not(.cel) .dc-painel-nav:has(~ .dc-painel-rev:not(.dc-painel-dir)) { max-height: calc(50% - 15px); }
+.app:not(.cel) .dc-painel-nav ~ .dc-painel-rev:not(.dc-painel-dir) { top: calc(50% + 5px); max-height: calc(50% - 15px); }
 .dc-nv-busca { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 6px; border: 1px solid var(--border-light); border-radius: var(--r-ctl, 8px); background: var(--surface); }
 .dc-nv-busca > svg { width: 15px; height: 15px; color: var(--text-muted); }
 .dc-nv-busca input { flex: 1; min-width: 120px; border: 0; background: transparent; outline: none; font-size: 13px; color: var(--text); padding: 4px 2px; }

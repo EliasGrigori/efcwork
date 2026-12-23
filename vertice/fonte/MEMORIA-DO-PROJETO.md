@@ -443,7 +443,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 23/12, 10h44):** V229-S1 publicada; o retorno do Grok (84 roteiros, v0.6.142 a v0.6.228, mais o da v0.6.229).
+**Da IA (próximo, 23/12, 13h10):** em ordem, as três juntas numa entrega só: **0.8.27 Excel, parte 3** (minigráficos, Preenchimento Relâmpago, Consolidar, Janela de Inspeção); **0.8.28 Arquivos e fotos** (Salvar como CSV, .xls e .ods, foto na célula); **0.8.29 Tabela dinâmica, parte 2** (campo calculado, mais de uma na aba, linha do tempo). A qualquer momento: o retorno do Grok (84 roteiros, v0.6.142 a v0.6.228, mais o da v0.6.229).
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -1350,3 +1350,5 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 23/12/2026 (10h43) · **v0.6.229 aprovada inteira** (V229-01 a V229-06, sem comentários) e **V229-S1 aprovada**. "Pode publicar inicia". Publicada em seguida.
 - 23/12/2026 (10h49 a 11h55) · Elias: conversa do Cwork **pausada** e "Você pode fazer todas as etapas que foi necessário no cwork". **V229-S1 pronta (Cwork v0.6.103, sem publicar)**: os três ajustes e mais um defeito achado no teste (ITEM 1042, Voltar do celular). O Vértice não mudou; só a ferramenta `scripts/layout/cwork.mjs` ganhou `CWORK_DIR`, para testar com um Cwork ainda não publicado. Detalhe: `projeto/docs/MUDANCA-v0.6.103.md`.
 - 23/12/2026 (13h03) · **Cwork v0.6.103 aprovada inteira** (ITENS 1039 a 1042 Passa) e "Pode publicar e iniciar a prx etapa". Publicada em seguida.
+- 23/12/2026 (13h10) · Cwork v0.6.103 publicada (commit `c75534a`). **Questionário:** Elias marcou Excel parte 3, Arquivos e fotos e Tabela dinâmica parte 2; logo depois (13h07): "Faz 3 etapas juntas" (uma entrega só, v0.6.230 a v0.6.232). Começou a 0.8.27 (ramo `lote08270`, v0.6.230).
+- 23/12/2026 (13h09) · **Chegou o retorno do Grok da pasta 6** (v0.6.142 a v0.6.168, testado na v0.6.228): 269 itens, 180 OK, 10 FALHA, 45 PARCIAL, 34 não testados. Guardado em `docs/grok/RESULTADO-PASTA-6-v0.6.142-a-v0.6.168.md`. Ordem da entrega (tudo junto, ramo `lote08270`): v0.6.230 correções do Grok; v0.6.231 Excel parte 3; v0.6.232 Arquivos e fotos; v0.6.233 Tabela dinâmica parte 2.

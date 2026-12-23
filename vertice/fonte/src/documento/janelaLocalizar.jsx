@@ -9,7 +9,7 @@ import { acharAvancado, textoDaTroca, ESPECIAIS, ESPECIAIS_TROCA, ALVOS, lugares
 import { chaveBusca, nivelTopico } from './buscaDoc.js';
 import { SelecaoVarios } from './comandosLocalizar.js';
 import { estilosDoArquivo } from './partesDoc.js';
-import { irParaPagina } from './vistasDoc.jsx';
+import { irParaPagina, mostrarPosicao } from './vistasDoc.jsx';
 import * as F from './formatar.js';
 
 const parar = { onKeyUp: (e) => e.stopPropagation() };
@@ -98,7 +98,7 @@ export function JanelaLocalizarAvancado({ ed, dados, area, pagina = 1, aoFechar 
     if (alvo === 'linha') {
       const ls = linhasDaTela(), cur = v.coordsAtPos(s.head), atual = Math.max(0, ls.findIndex((l) => Math.abs(l.top - cur.top) < l.h * 0.6));
       const k = escolherAlvo(ls.length, num, atual, voltar); if (k < 0) { setMsg('Digite um número de linha válido.'); return; }
-      const p = v.posAtCoords({ left: ls[k].left + 1, top: ls[k].top + ls[k].h / 2 }); if (p) { v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(p.pos))).scrollIntoView()); setMsg(`Linha ${k + 1}.`); } return;
+      const p = v.posAtCoords({ left: ls[k].left + 1, top: ls[k].top + ls[k].h / 2 }); if (p) { v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(p.pos))).scrollIntoView()); mostrarPosicao(v, st().selection.head); setMsg(`Linha ${k + 1}.`); } return;
     }
     if (alvo === 'comentario' && ed.revisao) {
       const cs = ed.revisao.lista().filter((c) => c.pos !== Infinity).sort((a, b) => a.pos - b.pos);
@@ -111,7 +111,7 @@ export function JanelaLocalizarAvancado({ ed, dados, area, pagina = 1, aoFechar 
     if (alvo === 'indicador' && num && !/^[+-]?\d+$/.test(num.trim())) k = ls.findIndex((x) => (x.nome || '').toLowerCase() === num.trim().toLowerCase());
     else { const atual = ls.reduce((m, x, i) => (x.pos <= s.from ? i : m), -1); k = escolherAlvo(ls.length, num, atual, voltar); }
     if (k < 0 || !ls[k]) { setMsg(`Não há ${(ALVOS.find((a) => a[0] === alvo) || [])[1].toLowerCase()} ${num ? 'com esse número' : 'neste documento'}.`); return; }
-    v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(Math.min(ls[k].pos, d.content.size)))).scrollIntoView());
+    v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(Math.min(ls[k].pos, d.content.size)))).scrollIntoView()); mostrarPosicao(v, st().selection.head);
     setMsg(`${(ALVOS.find((a) => a[0] === alvo) || [])[1]} ${k + 1} de ${ls.length}${ls[k].nome && alvo !== 'titulo' ? ': ' + ls[k].nome : ''}.`);
   }
   const indicadores = alvo === 'indicador' ? lugaresDe(st().doc, 'indicador').map((x) => x.nome).filter(Boolean) : [];

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { formatoDeNumero } from './notasXml.js';
+import { ehInstituicao } from './bibliografiaXml.js';
 
 const FORMATOS = [['decimal', '1, 2, 3, …'], ['lowerLetter', 'a, b, c, …'], ['upperLetter', 'A, B, C, …'], ['lowerRoman', 'i, ii, iii, …'], ['upperRoman', 'I, II, III, …'], ['chicago', '*, †, ‡, §, …']];
 const LIDERES = [['dot', 'Pontinhos'], ['hyphen', 'Traços'], ['underscore', 'Linha'], ['none', 'Nenhum']];
@@ -165,7 +166,7 @@ export function JanelaReferenciaCruzada({ dados, aoOk, aoFechar }) {
 /* ---------- v0.6.151 (0.7.6c): Citações e Bibliografia ---------- */
 const CAMPOS_FONTE = { livro: ['autores', 'titulo', 'ano', 'edicao', 'local', 'editora'], artigo: ['autores', 'titulo', 'revista', 'ano', 'volume', 'numero', 'paginas'], site: ['autores', 'titulo', 'editora', 'ano', 'url', 'acesso'], relatorio: ['autores', 'titulo', 'ano', 'instituicao', 'local', 'url'], outro: ['autores', 'titulo', 'ano', 'editora', 'local', 'url'] };
 const ROT_FONTE = { autores: 'Autores (um por linha: Sobrenome, Nome; ou o nome da instituição)', titulo: 'Título', ano: 'Ano', edicao: 'Edição', local: 'Cidade', editora: 'Editora', revista: 'Revista', volume: 'Volume', numero: 'Número', paginas: 'Páginas', url: 'Endereço (URL)', acesso: 'Data de acesso', instituicao: 'Instituição', editoraSite: 'Site' };
-const autoresDe = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean).map((s) => (s.includes(',') ? { sobrenome: s.split(',')[0].trim(), nome: s.split(',').slice(1).join(',').trim() } : s.split(/\s+/).length > 1 && !/^[A-ZÀ-Ú]{2,}$/.test(s) ? { sobrenome: s.split(/\s+/).pop(), nome: s.split(/\s+/).slice(0, -1).join(' ') } : { sobrenome: s, nome: '', entidade: true })).slice(0, 20);
+const autoresDe = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean).map((s) => (s.includes(',') ? { sobrenome: s.split(',')[0].trim(), nome: s.split(',').slice(1).join(',').trim() } : s.split(/\s+/).length > 1 && !ehInstituicao(s) ? { sobrenome: s.split(/\s+/).pop(), nome: s.split(/\s+/).slice(0, -1).join(' ') } : { sobrenome: s, nome: '', entidade: true })).slice(0, 20);
 const autoresTexto = (a) => (a || []).map((x) => x.sobrenome + (x.nome ? ', ' + x.nome : '')).join('\n');
 
 export function JanelaFonte({ dados, aoOk, aoFechar }) {
@@ -241,7 +242,7 @@ export function JanelaCampo({ dados, aoOk, aoFechar }) {
   return (
     <Janela titulo="Campo" icone="n:campoWord" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={okCancela(() => aoOk({ codigo: cod, formato: data ? fmt : '' }), 'Inserir', aoFechar)}>
       <div className="janela-c" data-janela-campo>
-        <select size={9} value={cod} data-campo="codigo" aria-label="Nome do campo" className="dc-idioma-lista" onChange={(e) => setCod(e.target.value)}>
+        <select size={9} value={cod} data-campo="codigo" aria-label="Nome do campo" className="dc-idioma-lista" onChange={(e) => { const n = e.target.value; setCod(n); if (/DATE|TIME/.test(n)) setFmt((n === 'TIME' && dados.formatos.find((f) => /^H/i.test(f))) || dados.formatos[0]); }}>
           {dados.campos.map(([k, nome, grupo]) => { const cab = grupo !== g ? (g = grupo) : null; return [cab && <option key={'g' + grupo} disabled>— {grupo} —</option>, <option key={k} value={k}>{nome}</option>]; })}
         </select>
         <p className="dc-dica">{def[3]}</p>
