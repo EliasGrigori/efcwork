@@ -43,7 +43,8 @@
 @media print { .dc-smartart .dc-sa-ph { visibility: hidden; } }
 .dc-imprimir .dc-smartart .dc-sa-ph { visibility: hidden; }
 .dc-forma[data-warp] > .dc-forma-texto { opacity: 0; }
-.dc-forma[data-warp]:has(> .dc-forma-texto[style*="visibility: hidden"]) > .dc-wa-warp { display: none; }
+/* v0.6.235: [style*=] dentro de :has() fazia o navegador refazer o estilo de tudo o que está dentro de qualquer elemento que mudasse o style (zoom do Quadro, rolagem) */
+.dc-forma[data-warp]:has(> .dc-forma-texto[data-escrevendo]) > .dc-wa-warp { display: none; }
 .janela.dc-jan-smartart { width: min(880px, 96vw); max-width: 96vw; }
 .dc-sa-jan { display: grid; grid-template-columns: 150px 1fr 230px; gap: 10px; padding: 12px; min-height: 360px; }
 .dc-sa-grupos { display: flex; flex-direction: column; gap: 2px; }

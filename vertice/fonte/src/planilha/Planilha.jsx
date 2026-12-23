@@ -1253,14 +1253,14 @@ export function Planilha({ arquivo, cx }) {
   /* sugestão de texto que já existe na coluna (como o Excel): Enter ou Tab aceita, apagar recusa */
   const autoTexto = useMemo(() => {
     if (!edit || ehFormula || edit.modo !== 'entrar' || edit.semAuto || !edit.texto || edit.cursor !== edit.texto.length || /^[\d.,%R$\s/-]+$/.test(edit.texto)) return '';
-    const q = edit.texto.toLocaleLowerCase('pt-BR');
+    const q = edit.texto.toLowerCase(); /* v0.6.235: toLowerCase simples (em português dá o mesmo): com o idioma na mão, eram 5 mil consultas por tecla */
     const achados = new Map();
     const lista = (cheias.porCol.get(edit.c) || []).slice(0, 5000);
     for (const l of lista) {
       if (l === edit.l) continue;
       const v = motor.valor(edit.abaId, l, edit.c);
       if (typeof v !== 'string' || v.length <= edit.texto.length) continue;
-      const k = v.toLocaleLowerCase('pt-BR');
+      const k = v.toLowerCase();
       if (k.startsWith(q)) achados.set(k, v);
       if (achados.size > 1) return '';
     }

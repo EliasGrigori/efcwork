@@ -115,7 +115,7 @@ export function ajustarCadeias(doc) {
       const c = t.firstElementChild; if (!c) return;
       if (i > 0) c.style.transform = `translateY(${-antes}px)`;
       t.style.clipPath = `inset(0 0 ${Math.max(0, h - (corte - antes))}px 0)`;
-      t.style.visibility = '';
+      t.style.visibility = ''; t.removeAttribute('data-escrevendo');
       antes = corte;
     });
   }

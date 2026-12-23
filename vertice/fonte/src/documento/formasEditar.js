@@ -243,7 +243,7 @@ export async function editarTexto(I, pos) {
   const box = doc.createElement('div');
   box.className = 'dc-forma-edicao';
   box.style.cssText = `left:${(rt.left - rp.left) / k}px;top:${(rt.top - rp.top) / k}px;width:${rt.width / k}px;min-height:${rt.height / k}px;color:${getComputedStyle(t).color};justify-content:${getComputedStyle(t).justifyContent}`; /* (crítico) no meio fica no meio também ao escrever */
-  papel.appendChild(box); t.style.visibility = 'hidden';
+  papel.appendChild(box); t.style.visibility = 'hidden'; t.setAttribute('data-escrevendo', '');
   const dentro = (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(n.attrs.bruto) || ['', ''])[1];
   const blocos = I.lerCabecalho(`<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${dentro}</w:hdr>`);
   const vista = abrirEdicao(I.deps(), { doc, raiz: box, blocos, E: I.E(), largura: wPt, imagem: I.imagem(), numero: () => '1', css: I.cssDoParagrafo, teclas: I.cmds.teclas, editavel: () => I.podeEditar(), aoSair: () => fecharTexto(I), aoMudar: () => I.informar() });
@@ -264,7 +264,7 @@ export function fecharTexto(I) {
   I.guardar(null); ctx.view = view;
   doc.removeEventListener('pointerdown', fora, true);
   const blocos = vista.blocos(), mudou = vista.mudou();
-  vista.destruir(); box.remove(); t.style.visibility = '';
+  vista.destruir(); box.remove(); t.style.visibility = ''; t.removeAttribute('data-escrevendo');
   const n = view.state.doc.nodeAt(pos);
   if (mudou && n && I.ehForma(n.attrs.bruto)) {
     const xml = blocos.map((b) => (b.tipo === 'p' ? I.paragrafoXml(b) : b.bruto)).join('');

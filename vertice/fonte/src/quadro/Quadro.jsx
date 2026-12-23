@@ -520,9 +520,13 @@ export function Quadro({ arquivo, cx }) {
   const contagemQ = useMemo(() => Q.contagem(c), [c]); /* v0.6.179 */
   /* v0.6.179 (0.8.4a): enquanto a tela anda (rolar, zoom, arrastar o fundo), o desenho do quadro vira uma camada só que só desliza;
      parado, ele é desenhado de novo, nítido */
-  const mexendo = useRef(0);
-  useEffect(() => { const el = areaRef.current; if (!el) return; if (!el.dataset.mexendo) el.dataset.mexendo = '1'; clearTimeout(mexendo.current); mexendo.current = setTimeout(() => { delete el.dataset.mexendo; }, 220); /* atributo próprio (não a classe): mudar a classe acordava as animações da tela a cada passo */ }, [view.x, view.y, view.z]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => clearTimeout(mexendo.current), []);
+  const mexendo = useRef(0), zoomando = useRef(0), zAntes = useRef(view.z); /* v0.6.235: data-zoom = o véu do zoom (quadro.css) */
+  useEffect(() => { const el = areaRef.current; if (!el) return undefined; if (!el.dataset.mexendo) el.dataset.mexendo = '1'; /* atributo próprio (não a classe): mudar a classe acordava as animações da tela a cada passo */
+    if (zAntes.current !== view.z) { zAntes.current = view.z; if (!el.dataset.zoom) el.dataset.zoom = '1'; }
+    clearTimeout(mexendo.current); cancelAnimationFrame(zoomando.current); /* v0.6.235: a espera começa depois de o passo aparecer na tela (num quadro grande, o desenho demorava mais que a espera e a camada era desfeita e refeita a cada passo) */
+    zoomando.current = requestAnimationFrame(() => { zoomando.current = requestAnimationFrame(() => { mexendo.current = setTimeout(() => { delete el.dataset.zoom; mexendo.current = setTimeout(() => { delete el.dataset.mexendo; }, 100); }, 120); }); }); return undefined;
+  }, [view.x, view.y, view.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { clearTimeout(mexendo.current); cancelAnimationFrame(zoomando.current); }, []);
   /* status no rodapé (e avisa o topo que o que está ligado mudou) */
   useEffect(() => {
     cx.setStatus({ ...contagemQ, sel: selValida.itens.length + (selValida.seta ? 1 : 0), zoom: vista === 'quadro' ? view.z : 0, vista, qp, modo: modo && modo.tipo });

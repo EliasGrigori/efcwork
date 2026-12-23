@@ -555,3 +555,5 @@ body[data-theme=dark]:not(.area-escura) .sup-postits.qd .kb-arrastando .kb-col.a
 .qd-rec { position: absolute; z-index: 30000; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; border: 1px solid var(--primary); background: var(--surface); color: var(--primary); font: 600 11px/20px var(--font-ui, inherit); cursor: pointer; box-shadow: var(--sh-1); }
 .qd-rec:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); }
 .qd-grupo { position: absolute; z-index: 29999; pointer-events: none; border: 1.5px dashed var(--primary); border-radius: 10px; }
+/* v0.6.235: durante o zoom (até 0,12 s depois), o navegador não procura em qual dos mil itens o mouse está: um véu por cima responde na hora */
+.qd-area[data-zoom]::after { content: ''; position: absolute; inset: 0; z-index: 1; }
