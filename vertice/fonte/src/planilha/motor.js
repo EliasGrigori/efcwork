@@ -14,7 +14,7 @@ import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
 import { cadaFormula, limitesDe, indiceDe } from './indice.js';
 import { esquecerFaixas, faixaGuardada } from './faixasGuardadas.js';
-import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; /* v0.6.241 */
+import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; /* v0.6.241 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
 
 const K = (l, c) => l * MAX_COL + c;
 const LC = (k) => [Math.floor(k / MAX_COL), k % MAX_COL];
@@ -67,7 +67,7 @@ export class Motor {
     this.dep1 = {}; this.depCol = {}; this.depLargo = {}; this.usados = {};
     this.visto = {}; /* v0.6.12 (D-16): revisão do diário das células de cada aba que este motor já levou em conta */
     this.usoNomes = new Map(); this.volateis = new Set(); this.usaSpill = new Set(); this.subtotais = new Set();
-    this.circ = new Set(); this.pilha = new Set();
+    this.circ = new Set(); this.pilha = new Set(); this.comFoto = null; this.anota = null;
     this.nomesArv = new Map();
     for (const [k, n] of Object.entries(c.nomes || {})) {
       try { this.nomesArv.set(k, ler(n.ref, 'en')); } catch { this.nomesArv.set(k, null); }
@@ -199,7 +199,7 @@ export class Motor {
 
   valorFormula(fm) {
     const vals = this.vals[fm.abaId];
-    if (vals.has(fm.k)) return vals.get(fm.k);
+    if (vals.has(fm.k)) { if (fm.fotos) lerFotos(this, fm); return vals.get(fm.k); }
     if (this.pilha.has(fm.fk)) {
       /* conta circular: todas as células do círculo ficam com 0 (como no Excel) e o app avisa */
       const p = [...this.pilha];
@@ -208,7 +208,7 @@ export class Motor {
     }
     /* a célula fica na pilha até o fim de finalizar: =C2 só devolve uma referência, e é o finalizar que
        vai buscar o valor de C2 (se C2 for =C1, sem isso a conta circular nunca era vista e a pilha estourava) */
-    this.pilha.add(fm.fk);
+    this.pilha.add(fm.fk); const ini = this.anota ? this.anota.length : 0;
     let r;
     try {
       try { r = this.calcular(fm); } catch (e) { r = e instanceof RangeError ? E.CALC : E.VALOR; }
@@ -217,7 +217,7 @@ export class Motor {
       }
     } finally { this.pilha.delete(fm.fk); }
     if (this.circ.has(fm.fk)) { this.limparSpill(fm.abaId, fm.k); r = 0; }
-    vals.set(fm.k, r);
+    vals.set(fm.k, r); if (this.anota && (this.anota.length > ini || fm.fotos)) guardarFotos(this, fm, r, ini); /* v0.6.246: a foto da IMAGEM */
     return r;
   }
 
@@ -457,7 +457,7 @@ export class Motor {
     if (area >= 16 && this.cacheMat) {
       const ch = x.abaId + '|' + x.l1 + '|' + x.c1 + '|' + l2 + '|' + c2;
       const m0 = this.cacheMat.get(ch);
-      if (m0) return faixaGuardada(this, ch, m0, x); /* v0.6.175: guardada, com as células que mudaram lidas de novo */
+      if (m0 && this.comFoto) lerFotosDaFaixa(this, x); if (m0) return faixaGuardada(this, ch, m0, x); /* v0.6.175: guardada, com as células que mudaram lidas de novo */
       const v0 = this.versaoSpill;
       const m = Mat.de(l2 - x.l1 + 1, c2 - x.c1 + 1, (i, j) => this.valor(x.abaId, x.l1 + i, x.c1 + j));
       /* só guarda se nenhuma área derramada mudou enquanto montava */
@@ -572,16 +572,16 @@ export class Motor {
     for (const id of this.c.ordem) this.vals[id].clear();
     this.circ.clear();
     this.spillPendente = [];
-    const calcular = [];
+    const calcular = [], fotos = [];
     for (const id of this.c.ordem) {
       const aba = this.c.abas[id];
       for (const [k, fm] of this.form[id]) {
-        const cel = aba.cel[chave(fm.l, fm.c)];
+        const cel = aba.cel[chave(fm.l, fm.c)]; if (cel && cel.f != null && cel.f.includes('IMAGE(')) fotos.push(fm.fk);
         if (cel && cel.v !== undefined && !cel.da && !fm.vol && !fm.erro && !fm.desc.length) this.vals[id].set(k, valorGuardado(cel) ?? 0);
         else calcular.push(fm);
       }
     }
-    const sujos = this.volateis.size ? this.espalhar(new Set(this.volateis)) : new Set();
+    const sujos = this.volateis.size || fotos.length ? this.espalhar(new Set([...this.volateis, ...fotos])) : new Set();
     for (const fk of sujos) { const [id, k] = deFK(fk); const fm = this.form[id].get(k); if (fm) { this.vals[id].delete(k); calcular.push(fm); } }
     for (const fm of calcular) this.valorFormula(fm);
     this.resolverSpill();

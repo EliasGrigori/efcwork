@@ -427,7 +427,7 @@ export function App() {
 
   /* v0.6.225: a mesma criação para o botão e para o arquivo solto */
   const executarRef = useRef(null);
-  const criarExcel = useCallback((conteudo, nome, original) => criarCom('planilha', nome, conteudo, '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executarRef.current('arquivo.relatorioExcel') }), [criarCom]);
+  const criarExcel = useCallback((conteudo, nome, original) => criarCom('planilha', nome, conteudo, /\.ods$/i.test((conteudo && conteudo.importado && conteudo.importado.arquivo) || '') ? '"{nome}" veio do arquivo .ods.' : '"{nome}" veio do Excel.', original, { rotulo: 'Ver o que veio', fazer: () => executarRef.current('arquivo.relatorioExcel') }), [criarCom]);
   const fecharExcel = useCallback(() => setAbrirExcel(false), []);
 
   const restaurar = useCallback(async (f) => {

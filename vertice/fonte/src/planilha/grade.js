@@ -1,5 +1,6 @@
 /* EFCdocs — Planilha: desenho da grade num canvas (só o que aparece na tela, por isso rola leve
    mesmo com muitas linhas) e "onde caiu o toque". */
+import { desenharFotoWeb, fotoDaCelula } from './fotoInternet.js';
 import { letraCol, MAX_LIN, MAX_COL, chave, lerChave } from './ref.js';
 import { formatar } from './formato.js';
 import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
@@ -415,6 +416,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       tx = textoCelula(motor, c, abaId, cl, cc);
       /* v0.6.196 (R51): Mostrar Fórmulas (Ctrl+'), como no Excel: a célula com fórmula mostra a fórmula, à esquerda */
       if (aba.verF && cel && cel.f != null) { let f; try { f = '=' + paraMostrar(cel.f); } catch { f = '=' + cel.f; } tx = { ...tx, t: f, al: 'e', num: false, cor: null }; }
+      else if (motor.comFoto && (!cel || cel.f != null)) { const f = fotoDaCelula(motor, abaId, cl, cc), R = f && (m ? retMescla(G, m, reg) : { x: G.xDe(cc), y: G.yDe(cl), w: w0, h }); if (R && desenharFotoWeb(ctx, f, R.x, R.y, R.w, R.h, z)) continue; } /* v0.6.246: IMAGEM */
       if (tx.t === '') continue;
       if (comBarras && typeof tx.v === 'number') { const bar = barraDeDados(motor, c, abaId, cl, cc); if (bar && bar.semValor) continue; }
       if (comIcones && typeof tx.v === 'number') { const ic = iconeCondicional(motor, c, abaId, cl, cc); if (ic && ic.semValor) continue; }

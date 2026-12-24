@@ -1,5 +1,6 @@
 /* Vértice Docs · Planilha (v0.6.244): REGEXTEST, REGEXEXTRACT e REGEXREPLACE (expressão regular) e IMAGEM.
    O Excel usa o jeito PCRE2 de escrever; aqui o padrão é passado para o jeito do navegador antes de procurar. */
+import { anotarFoto } from './fotoInternet.js';
 const CLASSE = { alpha: '\\p{L}', digit: '0-9', alnum: '\\p{L}\\p{N}', upper: '\\p{Lu}', lower: '\\p{Ll}', space: '\\s', punct: '!-\\/:-@\\[-`{-~', xdigit: '0-9A-Fa-f', word: '\\p{L}\\p{N}_', blank: ' \\t' };
 const SOLTAS = /[-/!"#%&',:;<=>@_`~ ]/;
 
@@ -34,6 +35,7 @@ function compilar(p, semCaixa) {
 /** $1, ${nome}, $0 e $$ do Excel → as partes do texto novo */
 const montar = (t, m) => t.replace(/\$(?:(\$)|(\d{1,2})|\{(\w+)\})/g, (x, c, n, nome) => { if (c) return '$'; const k = n ?? nome; if (/^\d+$/.test(k)) return +k < m.length ? m[+k] ?? '' : x; return m.groups && k in m.groups ? m.groups[k] ?? '' : x; });
 
+const nomeDaUrl = (s) => { const p = s.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop(); try { return decodeURI(p) || s; } catch { return p || s; } };
 export const regexExtras = ({ esc, N, T, ehErro, E, Mat, ehMultiplo }) => {
   const caixa = (v) => { const n = v == null ? 0 : N(v); return ehErro(n) ? n : n === 0 || n === 1 ? n : E.VALOR; }, padrao = (p, cx) => compilar(T(p == null ? '' : p), cx === 1) || E.VALOR, tem = (a) => a && a.t !== 'vazio';
   return {
@@ -48,7 +50,8 @@ export const regexExtras = ({ esc, N, T, ehErro, E, Mat, ehMultiplo }) => {
       const cx = caixa(c), k = oc == null ? 0 : N(oc); for (const e of [cx, k]) if (ehErro(e)) return e; const r = padrao(p, cx); if (ehErro(r)) return r; const s = T(t == null ? '' : t), q = T(novo == null ? '' : novo), ms = [...s.matchAll(r)], n = Math.trunc(k), alvo = n === 0 ? null : n > 0 ? n - 1 : ms.length + n;
       let out = '', fim = 0; ms.forEach((m, i) => { out += s.slice(fim, m.index) + (alvo == null || alvo === i ? montar(q, m) : m[0]); fim = m.index + m[0].length; }); out += s.slice(fim); return out.length > 32767 ? E.VALOR : out;
     }),
-    /* o Vértice não busca imagem na internet (por segurança): a célula mostra o texto alternativo e a fórmula vai inteira para o Excel, que mostra a imagem */
-    IMAGE: esc((u, alt, tam, alt2, larg) => { const s = T(u == null ? '' : u).trim(), n = tam == null ? 0 : N(tam); if (ehErro(n)) return n; if (!/^https:\/\/\S+$/i.test(s) || s.length > 255 || ![0, 1, 2, 3].includes(n) || (n === 3 ? alt2 == null && larg == null : alt2 != null || larg != null)) return E.VALOR; const a = T(alt == null ? '' : alt).trim(); return a || 'Imagem: ' + (decodeURI(s.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop()) || s); }),
+    /* v0.6.246: a célula vale a descrição e a foto aparece por cima (fotoInternet.js); a fórmula vai inteira para o Excel */
+    IMAGE: (args, ctx) => esc((u, alt, tam, alt2, larg) => { const s = T(u == null ? '' : u).trim(), n = tam == null ? 0 : N(tam); if (ehErro(n)) return n; if (!/^https:\/\/\S+$/i.test(s) || s.length > 255 || ![0, 1, 2, 3].includes(n) || (n === 3 ? alt2 == null && larg == null : alt2 != null || larg != null)) return E.VALOR; const al = alt2 == null ? 0 : N(alt2), la = larg == null ? 0 : N(larg); if (ehErro(al) || ehErro(la) || al < 0 || la < 0 || (n === 3 && !al && !la)) return E.VALOR;
+      const a = T(alt == null ? '' : alt).trim(); return anotarFoto(ctx.motor, a || 'Imagem: ' + nomeDaUrl(s), { url: s, modo: n, alt: al, larg: la }); })(args, ctx),
   };
 };

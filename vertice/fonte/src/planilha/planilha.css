@@ -478,6 +478,11 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 /* v0.6.191 (F136): imagem com corte, giro, espelho e moldura (o quadro corta; a caixa de fora não corta o giro) */
 .pl-obj.pl-obj-img { overflow: visible; } /* (camadas.css vem depois e cortava: aqui com mais peso) */
 .pl-img-quadro { border-radius: var(--r-chip); }
+.pl-obj-reto { display: contents; }
+.pl-obj-img.pl-obj-girado, .pl-obj-img.pl-obj-girado.sel { box-shadow: none; outline: 0; } /* v0.6.246: o contorno reto não aparece na imagem girada */
+.pl-obj-giro { position: absolute; inset: 0; pointer-events: none; border-radius: var(--r-chip); }
+.pl-obj-girado.sel .pl-obj-giro { box-shadow: 0 0 0 2px var(--primary); }
+.pl-obj-giro .pl-obj-alca { pointer-events: auto; }
 .pl-img-quadro img { pointer-events: none; user-select: none; display: block; }
 .pl-img-moldura { border-radius: var(--r-chip); }
 /* a janela Imagem: prévia, largura e texto à esquerda; cortar, girar e moldura à direita (no celular, um embaixo do outro) */

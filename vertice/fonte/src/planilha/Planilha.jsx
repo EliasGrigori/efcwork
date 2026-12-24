@@ -1193,7 +1193,7 @@ export function Planilha({ arquivo, cx }) {
     else {
       const o = objs.find((x) => x.id === a.id);
       const mn = o && o.tipo === 'grafico' ? GR : o && o.tipo === 'imagem' ? IMG : o && o.tipo === 'botao' ? BTN : o && o.tipo === 'forma' ? FM : ASN;
-      if (o && o.tipo === 'imagem') { const w = Math.max(mn.W_MIN * z, a.r0.w + dx); setArrObj({ ...a, moveu: true, w, h: Math.max(mn.H_MIN * z, w * o.h / o.w) }); } // a imagem não estica
+      if (o && o.tipo === 'imagem') { const g = ((o.rot || 0) * Math.PI) / 180, w = Math.max(mn.W_MIN * z, a.r0.w + dx * Math.cos(g) + dy * Math.sin(g)); setArrObj({ ...a, moveu: true, w, h: Math.max(mn.H_MIN * z, w * o.h / o.w) }); } // a imagem não estica
       else setArrObj({ ...a, moveu: true, w: Math.max(mn.W_MIN * z, a.r0.w + dx), h: Math.max(mn.H_MIN * z, a.r0.h + dy) });
     }
   };
@@ -3330,14 +3330,16 @@ export function Planilha({ arquivo, cx }) {
               if (o.tipo === 'imagem' || o.tipo === 'botao') {
                 const ehImg = o.tipo === 'imagem';
                 return (
-                  <div key={o.id + "." + (o._p || 0)} className={'pl-obj ' + (ehImg ? 'pl-obj-img' : 'pl-obj-btn') + (escolhida ? ' sel' : '')} data-obj={o.id} data-obj-tipo={o.tipo}
+                  <div key={o.id + "." + (o._p || 0)} className={'pl-obj ' + (ehImg ? 'pl-obj-img' + (o.rot ? ' pl-obj-girado' : '') : 'pl-obj-btn') + (escolhida ? ' sel' : '')} data-obj={o.id} data-obj-tipo={o.tipo}
                     role={ehImg ? 'img' : 'button'} aria-label={ehImg ? (o.nome || 'Imagem') : `${o.nome || 'Botão'}: leva para a aba ${c.abas[o.alvo] ? c.abas[o.alvo].nome : '(apagada)'}`}
                     style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)`, ...(ehImg ? {} : { background: o.cor || '#1f6f8b', fontSize: Math.max(10, Math.min(16, r.h * 0.4)) }) }}
                     onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                     onDoubleClick={() => { if (ehImg) abrirObjeto(o); }}
                     onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
                     {ehImg ? <ImagemNaGrade o={o} w={r.w} h={r.h} z={z} /> : <span className="pl-btn-t"><Icone n="seta" />{o.nome || 'Botão'}</span>}
-                    {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                    <span className={ehImg && o.rot ? 'pl-obj-giro' : 'pl-obj-reto'} style={ehImg && o.rot ? { transform: `rotate(${o.rot}deg)` } : undefined}>{/* v0.6.246: na imagem girada, o contorno e a alça giram junto (como no Excel) */}
+                      {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                    </span>
                   </div>
                 );
               }

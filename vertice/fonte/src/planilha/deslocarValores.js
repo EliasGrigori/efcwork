@@ -4,6 +4,7 @@
    e recalcula só as que podem mudar (LIN, LINS, ÍNDICE, CORRESP, DESLOC, INDIRETO, CONT.SE, CONTAR.VAZIO, matriz que derrama,
    PROCV com aproximação ou numa coluna inserida, nomes, funções voláteis...) e quem depende delas.
    v0.6.241: excluir também (recalcula quem usava o que saiu) e o desfazer dos dois. */
+import { porFotos } from './fotoInternet.js';
 import { chave } from './ref.js';
 import { indiceDe } from './indice.js';
 import { vigiar } from '../nucleo/diario.js';
@@ -78,7 +79,7 @@ export function semearDeslocado(m, antigos, { abaId, eixo, i, n, cheio }, K, for
         const p = anda ? posAntiga(fm.l, fm.c, eixo, i, n) : [fm.l, fm.c], kv = p && K(p[0], p[1]);
         /* excluir: quem usava alguma das linhas que saíram muda; desfazer uma exclusão: quem usa as que voltaram */
         if (p && n < 0) { const v = antes.get(kv); if (!v || v.deps.some((d) => pega(d, abaId, eixo, i, i - n - 1))) ok = false; } else if (cheio && fm.deps.some((d) => pega(d, abaId, eixo, i, i + n - 1))) ok = false;
-        if (ok && p && velhos.has(kv)) vals.set(k, velhos.get(kv)); else ok = false;
+        if (ok && p && velhos.has(kv)) { vals.set(k, velhos.get(kv)); const v = antes.get(kv); if (v && v.fotos) porFotos(m, fm, v.fotos); } else ok = false;
       }
       if (!ok) calcular.add(fm.fk);
     }

@@ -101,3 +101,6 @@ testar-funcoes-365
 testar-funcoes-365-cel
 testar-estabilidade-2
 testar-estabilidade-2-cel
+testar-imagem-internet
+testar-imagem-internet-cel
+testar-limpeza-v06246

@@ -2,7 +2,7 @@
    O endereço eliasgrigori.github.io é comum aos apps da família: a regra corta script de fora, eval, <base> e formulário para fora.
    Script só do próprio site e os pequenos scripts escritos dentro da página, pelo resumo (sha256) de cada um, calculado na montagem:
    se alguém mudar o script de dentro, o resumo muda junto e nada quebra sem aviso. Sem 'unsafe-inline' e sem 'unsafe-eval' no script.
-   O resto segue o que o Vértice usa: estilo escrito na página (React e a abertura), fontes do próprio site, imagens em data: e blob:,
+   O resto segue o que o Vértice usa: estilo escrito na página (React e a abertura), fontes do próprio site, imagens em data:, blob: e https: (IMAGEM),
    o trabalhador do Excel em blob:, o PDF dos Documentos externos numa moldura blob: e as molduras de imprimir (about:blank). */
 import { createHash } from 'node:crypto';
 
@@ -21,7 +21,7 @@ export function politicaCsp(html) {
     'script-src ' + scripts.join(' '),
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https:", /* v0.6.246 (V244-S1, aprovado pelo Elias em 24/12): a foto da função IMAGEM, só de endereço seguro */
     "connect-src 'self' data: blob:",
     "frame-src 'self' blob:",
     "worker-src 'self' blob:",
