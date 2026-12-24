@@ -1,6 +1,7 @@
 /* Vértice Docs · Planilha (v0.6.241): as células de uma aba depois de inserir ou excluir linhas ou colunas, numa passada só.
    Quase todo endereço novo já existia (B51 vira o que B52 era), então o texto dele é reaproveitado: montar 360 mil textos novos
    era boa parte da espera. A fórmula simples anda direto no texto (molde.js); as outras, pela árvore. */
+import { GRANDES } from '../nucleo/diario.js';
 import { chave, lerChave, MAX_COL, MAX_LIN } from './ref.js';
 import { andarNoTexto } from './molde.js';
 
@@ -16,7 +17,7 @@ export function andarCelulas(cel, eixo, i, n, alvo, pelaArvore) {
     const v = cel[ks[x]]; if (v.f == null) { out[ch] = v; continue; }
     const f = (linha && andarNoTexto(v.f, i, n, nome, true)) || pelaArvore(v.f); out[ch] = f === v.f ? v : { ...v, f };
   }
-  return out;
+  if (q > 41000) GRANDES.add(out); return out;
 }
 /** a fórmula de outra aba (só muda se cita a aba alvo) */
 export const andarDeFora = (f, eixo, i, n, alvo, pelaArvore) => (eixo === 'l' && andarNoTexto(f, i, n, alvo.toLowerCase(), false)) || pelaArvore(f);

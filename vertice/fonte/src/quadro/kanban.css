@@ -79,8 +79,13 @@
   box-shadow: 0 22px 38px -12px rgba(0, 0, 0, .40), 0 4px 10px rgba(0, 0, 0, .10); }
 .kb-vaga.kb-vaga-viva { box-sizing: border-box; animation: none; background: var(--primary-soft); border: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent); transform-origin: top center; }
 .kb-lista:has(> .kb-vaga-viva) > .kb-sem { display: none; }
+/* v0.6.245: o cursor do arrasto fica só no .kb (quem está dentro não herda) e a regra do :hover saiu (com o ponteiro preso no .kb nenhum cartão recebe o
+   mouse por cima): as duas faziam o navegador refazer o estilo de todos os cartões ao pegar e ao soltar */
 .kb-arrastando { cursor: grabbing; }
-.kb-arrastando .kb-card:hover { transform: none; }
+:where(.kb) > :where(*) { cursor: auto; }
+/* v0.6.245 (D-113): arrastar um cartão marcava de azul o texto dos outros; o cartão que se arrasta não começa seleção de texto (a caixa de escrever, sim) */
+.kb-solto { user-select: none; -webkit-user-select: none; }
+.kb-solto textarea { user-select: text; -webkit-user-select: text; }
 /* v0.6.65 (V1): cada coluna é uma raia de fundo claro e cantos redondos; o nome do quadro fica em cima, ao lado do andamento */
 .kb-col { background: rgba(255, 255, 255, .55); border: 1px solid rgba(0, 0, 0, .05); border-radius: var(--r-card, 10px); padding: 10px 10px 8px; box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset; }
 [data-theme="dark"] .kb-col { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .07); box-shadow: none; }

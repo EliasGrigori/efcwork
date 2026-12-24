@@ -1,7 +1,7 @@
 /* EFCdocs — compactação do conteúdo com o compactador do próprio navegador (gzip).
    Arquivo minúsculo, que ficaria maior compactado, fica em texto. */
 import { aosPoucos } from './aosPoucos.js';
-import { desde, vigiar } from './diario.js';
+import { GRANDES, desde, vigiar } from './diario.js';
 
 function paraBase64(bytes) {
   let s = '';
@@ -62,7 +62,6 @@ export const temCompactador = () =>
   typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
 /* ---------- planilha gigante (v0.6.241): guardada aos poucos, com a tela livre ---------- */
-const GRANDES = new WeakSet(); /* células que já se sabe que são muitas (contar 360 mil também custa) */
 const muitas = (cel) => { if (GRANDES.has(cel)) return true; let n = 0; for (const k in cel) if (++n > 40000) { GRANDES.add(cel); return true; } return false; };
 const gigante = (v) => !!v && !!v.abas && typeof v.abas === 'object' && Object.values(v.abas).some((a) => a && a.cel && muitas(a.cel));
 /** O mesmo texto de JSON.stringify(conteudo), em pedaços: as células de cada aba saem de 1.500 em 1.500. As células mudam no lugar enquanto a

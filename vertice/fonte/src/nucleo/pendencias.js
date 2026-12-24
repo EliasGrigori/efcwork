@@ -5,6 +5,7 @@
    gravado, as mudanças são refeitas e o arquivo é gravado.
    Formato: { de: carimbo (ficha.alteradoEm) do último estado gravado com certeza, lotes: [{ t: carimbo depois do lote, ops: [{ c, d } | { c, x: 1 }] }] }.
    As mudanças são "ponha este valor neste caminho" (x = apagar): refazer uma que já estava gravada não estraga nada. */
+import { GRANDES } from './diario.js';
 import { chave } from './armazem.js';
 
 const NOME = (id) => chave('pend:' + id);
@@ -12,7 +13,7 @@ const LIMITE_TEXTO = 1500000; /* acima disso não vale a pena anotar: grava logo
 const LIMITE_LOTES = 3000;
 const padrao = (a) => { if (a) return a; try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 /* valor grande demais para anotar (ex.: todas as células de uma aba trocadas de uma vez) */
-const grande = (v) => !!v && typeof v === 'object' && Object.keys(v).length > 500;
+const grande = (v) => !!v && typeof v === 'object' && (GRANDES.has(v) || Object.keys(v).length > 500);
 
 export const novoDiarioSeguro = () => ({ id: null, de: null, lotes: [], furo: 0 });
 

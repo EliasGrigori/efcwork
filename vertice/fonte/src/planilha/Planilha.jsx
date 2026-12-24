@@ -406,19 +406,22 @@ export function Planilha({ arquivo, cx }) {
   }, [c, abaId, sel]);
 
   /** Vai para um endereço (com aba) e guarda o caminho para o Alt+← voltar. */
-  const irPara = useCallback((alvo, guardar = true) => {
+  const irPara = useCallback((alvo, guardar = true, ja = false) => {
     if (guardar) voltar.current.push({ abaId, sel });
     if (voltar.current.length > 50) voltar.current.shift();
     const id = alvo.abaId || abaId;
     if (id !== abaId) trocarAba(id);
     const f = { l1: alvo.l1 ?? alvo.l, c1: alvo.c1 ?? alvo.c, l2: alvo.l2 ?? alvo.l, c2: alvo.c2 ?? alvo.c };
     const s = { ativa: { l: f.l1, c: f.c1 }, faixas: [f] };
-    setTimeout(() => {
+    const marcar = () => {
       setObjSel(null); // v0.6.4 (Grok F01): ir para uma célula solta o gráfico e a aba Gráfico some
       setSelEstado(s);
       selPorAba.current[id] = s;
       mostrarCelula(f.l1, f.c1, { centro: true });
-    }, 0);
+    };
+    /* v0.6.245 (D-112): da Caixa de Nome vai na hora; antes, quem digitava logo depois do Enter perdia as primeiras letras */
+    if (ja && id === abaId) { marcar(); if (capRef.current) capRef.current.focus({ preventScroll: true }); return; }
+    setTimeout(marcar, 0);
     setTimeout(() => capRef.current && capRef.current.focus(), 30);
   }, [abaId, sel, trocarAba, mostrarCelula]);
 
@@ -3186,11 +3189,11 @@ export function Planilha({ arquivo, cx }) {
     if (end) {
       const id = end.aba ? c.ordem.find((x) => c.abas[x].nome.toLowerCase() === end.aba.toLowerCase()) : abaId;
       if (!id) { cx.avisar(`Não existe aba chamada "${end.aba}".`, { ic: 'aviso' }); return; }
-      irPara({ abaId: id, ...end });
+      irPara({ abaId: id, ...end }, true, true);
       return;
     }
     const r = motor.refDeTexto(s, abaId);
-    if (r) { irPara({ abaId: r.abaId, l1: r.l1, c1: r.c1, l2: r.l2, c2: r.c2 }); return; }
+    if (r) { irPara({ abaId: r.abaId, l1: r.l1, c1: r.c1, l2: r.l2, c2: r.c2 }, true, true); return; }
     /* nome novo: dá nome à seleção (como no Excel) */
     const erro = validarNomeDefinido(s, c);
     if (erro) { cx.avisar(erro, { ic: 'aviso' }); return; }

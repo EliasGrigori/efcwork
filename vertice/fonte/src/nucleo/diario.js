@@ -10,6 +10,8 @@ const diarios = new WeakMap();
 const GUARDA = 4096; /* quantas mudanças o diário guarda; quem ficou mais para trás que isso refaz a conta do zero */
 
 /** Passa a vigiar o objeto (se já vigia, devolve o mesmo diário). */
+/** v0.6.245: células que já se sabe que são muitas (mais de 40 mil): contar 360 mil chaves custa, e a conta se repetia a cada linha inserida */
+export const GRANDES = new WeakSet();
 export function vigiar(obj) {
   let d = diarios.get(obj);
   if (!d) { d = { rev: 0, base: 0, itens: [] }; diarios.set(obj, d); }

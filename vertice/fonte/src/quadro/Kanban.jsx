@@ -2,7 +2,7 @@
    Arrastar um cartão muda a coluna (e a ordem); o post-it continua no mesmo lugar no quadro livre.
    v0.6.20 (parte 4): desenho novo. O cartão é o próprio post-it (papel da cor que a pessoa escolheu, sem faixa de lado);
    em cima, o andamento do quadro; cada coluna mostra quanto do quadro está nela; ao mover, os cartões deslizam até o lugar. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { criarArrastoKanban } from './kanbanArrasto.js'; /* v0.6.64: arrastar com fluidez (F1 a F7) */
 import { Mov } from '../ui/fluidez.js';
@@ -107,6 +107,41 @@ function papelDoCartao(it) {
   return { tex, style, pecas: pecasTextura(medida, cor), letra: familiaDo(it) ? { fontFamily: `"${familiaDo(it)}", var(--f, sans-serif)`, fontSize: +(15 * escalaDo(it)).toFixed(2) } : null };
 }
 
+/** Um cartão. v0.6.245: só é refeito quando muda alguma coisa que ele mostra (com mil cartões, mover um refazia todos). A.current = as ações de agora. */
+const mesmo = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]));
+const Cartao = memo(function Cartao({ it, eti, resumo, escolhido, valor, codigos, somenteLeitura, A }) {
+  const papel = papelDoCartao(it);
+  return (
+    <div className="kb-item">
+      <article className={'kb-card qi-tex-' + papel.tex + (eti ? ' kb-com-eti' : '') + (it.tipo === 'processo' ? ' kb-ativ' : '') + (escolhido ? ' sel' : '') + (somenteLeitura || it.trava ? '' : ' kb-solto')}
+        data-item={it.id} data-tipo={it.tipo} style={papel.style}
+        onPointerDown={(ev) => A.current.baixo(ev, it)}
+        onDoubleClick={() => { if (!somenteLeitura) A.current.setEditando({ id: it.id, valor: it.texto }); }}>
+        {papel.pecas.map((pc, i) => <span key={'p' + i} className={pc.cls} aria-hidden="true" style={pc.style} />)}
+        {!somenteLeitura && (it.trava ? <span className="kb-trava" title="Travado" aria-label="Travado" data-trava={it.id}><Icone n="cadeado" /></span> : <span className="kb-alca" title="Arraste para outra coluna" aria-hidden="true"><Icone n="mao" /></span>)}
+        {!somenteLeitura && !it.trava && escolhido && valor == null && (
+          <button type="button" className="kb-lixo" title={it.tipo === 'processo' ? 'Excluir a atividade (sai também do fluxo)' : 'Excluir o post-it'} aria-label={(it.tipo === 'processo' ? 'Excluir a atividade ' : 'Excluir o post-it ') + (it.cod || '')} data-kb-excluir={it.id}
+            onPointerDown={(ev) => ev.stopPropagation()} onClick={(ev) => { ev.stopPropagation(); A.current.excluirCartao(it); }}><Icone n="lixeira" /></button>
+        )}
+        {eti && <span className="kb-eti" data-eti={eti.id}><i className="kb-eti-ponto" style={{ background: eti.cor }} aria-hidden="true" />{eti.nome}</span>}
+        {codigos && <span className="kb-cod">{it.cod}</span>}
+        {tituloDe(it) && <b className="kb-tit" style={papel.letra ? { fontFamily: papel.letra.fontFamily } : undefined}>{tituloDe(it)}</b>}
+        {valor != null ? (
+          <textarea className="kb-edita" autoFocus value={valor} aria-label="Texto do post-it"
+            onChange={(ev) => A.current.setEditando({ id: it.id, valor: ev.target.value })}
+            onPointerDown={(ev) => ev.stopPropagation()}
+            onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); A.current.terminarEdicao(true); } /* v0.6.26 (D15) */ if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) A.current.terminarEdicao(true); }}
+            onBlur={() => A.current.terminarEdicao(true)} />
+        ) : <p style={{ ...(papel.letra || {}), fontWeight: it.fonte && it.fonte.n ? 700 : undefined, fontStyle: it.fonte && it.fonte.i ? 'italic' : undefined, color: it.fonte && it.fonte.cor }}>{it.texto || <span className="kb-vazio">Sem texto. Toque duas vezes para escrever.</span>}</p>}
+        <PeCartao t={resumo} coments={totalComentarios(it)} aoComentar={() => A.current.abrirGaveta(it.id)} />
+        {linhasAndamento(it).length > 0 && <div className="kb-quem" data-kb-quem>{linhasAndamento(it).map((l) => <span key={l.tipo} className={'kb-quem-' + l.tipo} data-kb-quem-tipo={l.tipo}><Icone n={l.tipo === 'fim' ? 'check' : 'usuario'} />{l.texto}</span>)}</div>} {/* v0.6.68 (R44) */}
+        {!somenteLeitura && !totalComentarios(it) && <button type="button" className="kb-com-novo" data-kb-comentar={it.id} title="Comentar" aria-label={'Comentar ' + (it.cod || 'o post-it')}
+          onPointerDown={(ev) => ev.stopPropagation()} onClick={(ev) => { ev.stopPropagation(); A.current.abrirGaveta(it.id); }}><Icone n="comentario" /></button>}
+      </article>
+    </div>
+  );
+}, (a, b) => a.it === b.it && a.escolhido === b.escolhido && a.valor === b.valor && a.codigos === b.codigos && a.somenteLeitura === b.somenteLeitura && mesmo(a.eti, b.eti) && mesmo(a.resumo, b.resumo));
+
 export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codigos, hoje, ficha }) {
   const grupos = porColuna(c);
   const [editando, setEditando] = useState(null);
@@ -127,14 +162,15 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     const el = palco.current; if (!el) return;
     const agora = new Map();
     const R = el.getBoundingClientRect(); /* v0.6.179: só os cartões à vista (com folga) deslizam; com mil cartões animar todos travava */
-    for (const k of el.querySelectorAll('.kb-card[data-item]:not(.kb-fantasma)')) { const r = k.getBoundingClientRect(); agora.set(k.dataset.item, { x: r.left + el.scrollLeft, y: r.top + el.scrollTop, k, ve: r.bottom > R.top - 300 && r.top < R.bottom + 300 }); }
+    for (const k of el.querySelectorAll('.kb-card[data-item]:not(.kb-fantasma)')) { const r = (k.closest('.kb-item') || k).getBoundingClientRect(); /* v0.6.245 (D-114): mede o lugar (.kb-item), não o cartão no meio do deslize; antes, depois de desfazer, o primeiro clique fazia os cartões deslizarem de novo e o toque duplo não abria */ agora.set(k.dataset.item, { x: r.left + el.scrollLeft, y: r.top + el.scrollTop, k, r, ve: r.bottom > R.top - 300 && r.top < R.bottom + 300 }); }
     if (!arrastando.current && !Mov.reduzido()) {
+      for (const n of agora.values()) if (n.ve) { const v = n.k.getBoundingClientRect(); n.ox = v.left - n.r.left; n.oy = v.top - n.r.top; } /* quem ainda está deslizando parte de onde a pessoa o vê (medidos todos antes de animar) */
       for (const [id, n] of agora) {
         if (!n.ve) continue;
         const a = lugares.current.get(id);
         if (!a) { if (lugares.current.size) n.k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-entra'; continue; }
         const dx = a.x - n.x, dy = a.y - n.y;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) n.k.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-desliza';
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) n.k.animate([{ transform: `translate(${dx + n.ox}px, ${dy + n.oy}px)` }, { transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-desliza';
       }
     }
     lugares.current = agora;
@@ -207,6 +243,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     aplicarQ(r.mudancas, 'Tirar coluna', 'tirou coluna');
   };
 
+  const A = useRef(null), escolhidos = new Set(sel.itens); A.current = { baixo, setEditando, excluirCartao, terminarEdicao, abrirGaveta };
   return (
     <div className="kb" ref={palco}>
       <header className="kb-and" data-kb-andamento aria-label="Andamento do quadro">
@@ -241,35 +278,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
               )}
             </header>
             <div className="kb-lista">
-              {lista.map((it) => { const papel = papelDoCartao(it), eti = etiquetaDo(c, it); return (
-                <div key={it.id} className="kb-item">
-                  <article className={'kb-card qi-tex-' + papel.tex + (eti ? ' kb-com-eti' : '') + (it.tipo === 'processo' ? ' kb-ativ' : '') + (sel.itens.includes(it.id) ? ' sel' : '')}
-                    data-item={it.id} data-tipo={it.tipo} style={papel.style}
-                    onPointerDown={(ev) => baixo(ev, it)}
-                    onDoubleClick={() => { if (!somenteLeitura) setEditando({ id: it.id, valor: it.texto }); }}>
-                    {papel.pecas.map((pc, i) => <span key={'p' + i} className={pc.cls} aria-hidden="true" style={pc.style} />)}
-                    {!somenteLeitura && (it.trava ? <span className="kb-trava" title="Travado" aria-label="Travado" data-trava={it.id}><Icone n="cadeado" /></span> : <span className="kb-alca" title="Arraste para outra coluna" aria-hidden="true"><Icone n="mao" /></span>)}
-                    {!somenteLeitura && !it.trava && sel.itens.includes(it.id) && !(editando && editando.id === it.id) && (
-                      <button type="button" className="kb-lixo" title={it.tipo === 'processo' ? 'Excluir a atividade (sai também do fluxo)' : 'Excluir o post-it'} aria-label={(it.tipo === 'processo' ? 'Excluir a atividade ' : 'Excluir o post-it ') + (it.cod || '')} data-kb-excluir={it.id}
-                        onPointerDown={(ev) => ev.stopPropagation()} onClick={(ev) => { ev.stopPropagation(); excluirCartao(it); }}><Icone n="lixeira" /></button>
-                    )}
-                    {eti && <span className="kb-eti" data-eti={eti.id}><i className="kb-eti-ponto" style={{ background: eti.cor }} aria-hidden="true" />{eti.nome}</span>}
-                    {codigos && <span className="kb-cod">{it.cod}</span>}
-                    {tituloDe(it) && <b className="kb-tit" style={papel.letra ? { fontFamily: papel.letra.fontFamily } : undefined}>{tituloDe(it)}</b>}
-                    {editando && editando.id === it.id ? (
-                      <textarea className="kb-edita" autoFocus value={editando.valor} aria-label="Texto do post-it"
-                        onChange={(ev) => setEditando({ ...editando, valor: ev.target.value })}
-                        onPointerDown={(ev) => ev.stopPropagation()}
-                        onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); terminarEdicao(true); } /* v0.6.26 (D15) */ if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) terminarEdicao(true); }}
-                        onBlur={() => terminarEdicao(true)} />
-                    ) : <p style={{ ...(papel.letra || {}), fontWeight: it.fonte && it.fonte.n ? 700 : undefined, fontStyle: it.fonte && it.fonte.i ? 'italic' : undefined, color: it.fonte && it.fonte.cor }}>{it.texto || <span className="kb-vazio">Sem texto. Toque duas vezes para escrever.</span>}</p>}
-                    <PeCartao t={resumoTarefa(c, it, hoje)} coments={totalComentarios(it)} aoComentar={() => abrirGaveta(it.id)} />
-                    {linhasAndamento(it).length > 0 && <div className="kb-quem" data-kb-quem>{linhasAndamento(it).map((l) => <span key={l.tipo} className={'kb-quem-' + l.tipo} data-kb-quem-tipo={l.tipo}><Icone n={l.tipo === 'fim' ? 'check' : 'usuario'} />{l.texto}</span>)}</div>} {/* v0.6.68 (R44) */}
-                    {!somenteLeitura && !totalComentarios(it) && <button type="button" className="kb-com-novo" data-kb-comentar={it.id} title="Comentar" aria-label={'Comentar ' + (it.cod || 'o post-it')}
-                      onPointerDown={(ev) => ev.stopPropagation()} onClick={(ev) => { ev.stopPropagation(); abrirGaveta(it.id); }}><Icone n="comentario" /></button>}
-                  </article>
-                </div>
-              ); })}
+              {lista.map((it) => <Cartao key={it.id} it={it} eti={etiquetaDo(c, it)} resumo={resumoTarefa(c, it, hoje)} escolhido={escolhidos.has(it.id)} valor={editando && editando.id === it.id ? editando.valor : null} codigos={codigos} somenteLeitura={somenteLeitura} A={A} />)}
               {!lista.length && <p className="kb-sem">{somenteLeitura ? 'Nada aqui.' : 'Arraste um post-it para cá.'}</p>}
             </div>
             {!somenteLeitura && <button type="button" className="kb-novo" onClick={() => novoNaColuna(k.id)}><Icone n="plus" />Post-it</button>}
