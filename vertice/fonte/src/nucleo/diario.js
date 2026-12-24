@@ -46,3 +46,14 @@ export function desde(obj, rev) {
   }
   return out;
 }
+
+/** v0.6.249: a lista de chaves de um objeto muito grande. Tirar 360 mil chaves para a tela de uma vez só (não dá para fazer em pedaços):
+    quem já tem a lista guarda aqui, e o diário diz o que entrou e saiu depois. Não mexer na lista devolvida. */
+const CHAVES = new WeakMap();
+export const guardarChaves = (obj, ks) => { CHAVES.set(obj, { ks, rev: vigiar(obj).rev }); };
+export function chavesDe(obj) {
+  const g = CHAVES.get(obj), rev = g && vigiar(obj).rev; if (g && g.rev === rev) return g.ks;
+  const m = g && desde(obj, g.rev); let ks;
+  if (m) { ks = [...m.values()].some((x) => x.a !== undefined && x.d === undefined) ? g.ks.filter((k) => obj[k] !== undefined) : g.ks.slice(); for (const [k, x] of m) if (x.a === undefined && x.d !== undefined) ks.push(k); } else ks = Object.keys(obj);
+  if (ks.length > 40000) guardarChaves(obj, ks); return ks;
+}

@@ -1,6 +1,6 @@
 /* EFCdocs — Planilha: as ações que mudam o arquivo (sempre como "mudanças" { caminho: valor },
    que viram uma linha no desfazer e gravam só o que mudou). */
-import { dimsDoCx } from './xlsx/cxXlsx.js';
+import { dimsDoCx } from './xlsx/cxXlsx.js'; import { tudo } from '../nucleo/tarefa.js';
 import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, textoFaixa, normalFaixa } from './ref.js'; import { titularColunasNovas } from './tituloColuna.js'; /* v0.6.61 */
 import { reescrever, deslocar, ajustarEstrutura, renomearAbaNaArvore, excluirAbaNaArvore, renomearNomeNaArvore, paraMostrar, lerGuardada, escrever, mapearRefs } from './formula.js';
 import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardarValor, eixo as eixoTam, largPadrao, altPadrao } from './modelo.js';
@@ -419,7 +419,9 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
 /* ---------------- inserir e excluir linhas e colunas ---------------- */
 
 /** n > 0 insere, n < 0 exclui, a partir do índice i. eixo 'l' ou 'c'. Ajusta fórmulas de todas as abas. */
-export function estrutura(c, abaId, eixo, i, n) {
+export const estrutura = (c, abaId, eixo, i, n) => tudo(passosEstrutura(c, abaId, eixo, i, n));
+/** v0.6.249: a mesma conta em pedaços (nucleo/tarefa.js), para a planilha gigante */
+export function* passosEstrutura(c, abaId, eixo, i, n, guardar = false) {
   const exclui = n < 0, k = Math.abs(n);
   const aba = c.abas[abaId];
   const nomeAba = aba.nome;
@@ -427,13 +429,14 @@ export function estrutura(c, abaId, eixo, i, n) {
   const move = (x) => (exclui ? (x >= i && x < i + k ? null : x >= i + k ? x - k : x) : x >= i ? x + k : x);
   /* 1) células da aba, com as fórmulas (v0.6.241: numa passada só, andarCelulas.js) */
   const ajustaAbaMin = (f, idDaFormula) => reescrever(f, (a) => ajustarEstrutura(a, { abaAlvo: nomeAba, abaDaFormula: c.abas[idDaFormula].nome, eixo, i, n }));
-  const cel = andarCelulas(aba.cel, eixo, i, n, nomeAba, (f) => ajustaAbaMin(f, abaId));
+  const cel = yield* andarCelulas(aba.cel, eixo, i, n, nomeAba, (f) => ajustaAbaMin(f, abaId), guardar && eixo === 'l');
   mud[`conteudo.abas.${abaId}.cel`] = cel; indiceDeslocado(aba.cel, cel, eixo, i, n); /* v0.6.175 */
   /* 2) fórmulas das outras abas */
   for (const id of c.ordem) {
     if (id === abaId) continue;
-    const de = c.abas[id].cel; let cel2 = null;
+    const de = c.abas[id].cel; let cel2 = null, q = 0; yield;
     for (const ch in de) {
+      if (++q % 20000 === 0) yield;
       const x = de[ch];
       if (x.f == null || !x.f.includes('!')) continue;
       const nf = andarDeFora(x.f, eixo, i, n, nomeAba, (f) => ajustaAbaMin(f, id));

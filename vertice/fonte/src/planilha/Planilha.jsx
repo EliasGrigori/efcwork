@@ -10,7 +10,7 @@ import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar,
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
-import { Motor } from './motor.js';
+import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
@@ -1659,18 +1659,12 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- estrutura ---------- */
   const linhasSel = () => ({ i: Math.min(faixa.l1, faixa.l2), n: Math.abs(faixa.l2 - faixa.l1) + 1 });
   const colsSel = () => ({ i: Math.min(faixa.c1, faixa.c2), n: Math.abs(faixa.c2 - faixa.c1) + 1 });
-  const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } motor.avisarInsercao(c, abaId, 'l', i, n); if (!mudar(O.estrutura(c, abaId, 'l', i, n), n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`)) motor.avisarInsercao(null); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
-  const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } motor.avisarInsercao(c, abaId, 'c', i, n); if (!mudar(O.estrutura(c, abaId, 'c', i, n), n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`)) motor.avisarInsercao(null); };
-  const excluirLinhas = () => {
-    const { i, n } = linhasSel();
-    const antes = contarRefErros();
-    motor.avisarInsercao(c, abaId, 'l', i, -n); if (mudar(O.estrutura(c, abaId, 'l', i, -n), n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`)) avisarRefs(antes); else motor.avisarInsercao(null); /* v0.6.241 */
-  };
-  const excluirColunas = () => {
-    const { i, n } = colsSel();
-    const antes = contarRefErros();
-    motor.avisarInsercao(c, abaId, 'c', i, -n); if (mudar(O.estrutura(c, abaId, 'c', i, -n), n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`)) avisarRefs(antes); else motor.avisarInsercao(null);
-  };
+  /* v0.6.249: na planilha gigante a conta é feita aos poucos, com a tela livre (estruturaUi.js); nas outras, na hora, como sempre */
+  const { estruturar, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
+  const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } estruturar('l', i, n, n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
+  const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } estruturar('c', i, n, n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`); };
+  const excluirLinhas = () => { const { i, n } = linhasSel(), antes = contarRefErros(); estruturar('l', i, -n, n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`, () => avisarRefs(antes)); };
+  const excluirColunas = () => { const { i, n } = colsSel(), antes = contarRefErros(); estruturar('c', i, -n, n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`, () => avisarRefs(antes)); };
   /* v0.6.198 (R51): Inserir e Excluir células; com linhas ou colunas inteiras escolhidas faz direto, como no Excel */
   const abrirDeslocar = (tipo) => {
     const f = normalFaixa(faixa), ins = tipo === 'inserir';
@@ -1995,9 +1989,9 @@ export function Planilha({ arquivo, cx }) {
     const inserir = (onde) => {
       if (n > (ehCol ? 500 : 5000)) { cx.avisar(`Selecione até ${ehCol ? 500 : 5000} ${ehCol ? 'colunas' : 'linhas'} para inserir.`, { ic: 'aviso' }); return; }
       const em = onde === 'antes' ? i : i + n;
-      mudar(O.estrutura(c, abaId, eixoX, em, n), `Inserir ${n === 1 ? (ehCol ? 'coluna ' + nome(em) : 'linha ' + nome(em)) : n + (ehCol ? ' colunas' : ' linhas')}`);
+      estruturar(eixoX, em, n, `Inserir ${n === 1 ? (ehCol ? 'coluna ' + nome(em) : 'linha ' + nome(em)) : n + (ehCol ? ' colunas' : ' linhas')}`); /* D-118: por aqui o motor não era avisado e recalculava tudo */
     };
-    const excluir = () => { const antes = contarRefErros(); if (mudar(O.estrutura(c, abaId, eixoX, i, -n), `Excluir ${quais}`)) avisarRefs(antes); };
+    const excluir = () => { const antes = contarRefErros(); estruturar(eixoX, i, -n, `Excluir ${quais}`, () => avisarRefs(antes)); };
     const mapa = ehCol ? 'ocC' : 'ocL';
     const ocultas = { some: (f) => { const m = aba[mapa] || {}; for (let k = Math.max(0, i - 1); k <= i + n; k++) if (m[k] && f(k)) return true; return false; } }; /* v0.6.45: sem listar um milhão de chaves a cada toque no cabeçalho */
     const reexibir = () => {
@@ -2621,7 +2615,7 @@ export function Planilha({ arquivo, cx }) {
         formatar: (v) => formatar(v, nfAtivo && !/%/.test(nfAtivo) ? nfAtivo : 'General').t,
         semLugar: faixa.l1 !== faixa.l2 && faixa.c1 !== faixa.c2 && false,
         dica: edit ? (ehFormula ? 'Digitando fórmula: clique nas células ou use as setas para apontar' : 'Digitando') : null,
-        modo: !edit ? 'Pronto' : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
+        modo: trabalhando ? trabalhando : !edit ? 'Pronto' : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
         zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
           zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Math.round(Number(v) * 100) / 100 || 1))),
@@ -2633,7 +2627,7 @@ export function Planilha({ arquivo, cx }) {
       },
       zoom: z,
     });
-  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista, trabalhando]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* v0.6.4: zoom do navegador muda a densidade da tela: redesenha na hora para as letras não ficarem borradas */
   const [densidade, setDensidade] = useState(0);

@@ -1,7 +1,7 @@
 /* EFCdocs — compactação do conteúdo com o compactador do próprio navegador (gzip).
    Arquivo minúsculo, que ficaria maior compactado, fica em texto. */
 import { aosPoucos } from './aosPoucos.js';
-import { GRANDES, desde, vigiar } from './diario.js';
+import { GRANDES, desde, vigiar, chavesDe } from './diario.js';
 
 function paraBase64(bytes) {
   let s = '';
@@ -67,7 +67,7 @@ const gigante = (v) => !!v && !!v.abas && typeof v.abas === 'object' && Object.v
 /** O mesmo texto de JSON.stringify(conteudo), em pedaços: as células de cada aba saem de 1.500 em 1.500. As células mudam no lugar enquanto a
     pessoa digita: o diário diz como cada uma estava no começo, então o texto é sempre o do instante em que o salvamento começou. */
 export function* pedacosDoTexto(valor) {
-  const fotos = new Map(); for (const a of Object.values(valor.abas || {})) if (a && a.cel && muitas(a.cel)) fotos.set(a.cel, { ks: Object.keys(a.cel), rev: vigiar(a.cel).rev });
+  const fotos = new Map(); for (const a of Object.values(valor.abas || {})) if (a && a.cel && muitas(a.cel)) fotos.set(a.cel, { ks: chavesDe(a.cel), rev: vigiar(a.cel).rev });
   let t = '{', p = true; const chaveJ = (k) => { const s = (p ? '' : ',') + JSON.stringify(k) + ':'; p = false; return s; };
   for (const k of Object.keys(valor)) {
     const v = valor[k]; if (v === undefined) continue; if (k !== 'abas') { t += chaveJ(k) + JSON.stringify(v); continue; }

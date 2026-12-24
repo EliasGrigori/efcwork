@@ -525,7 +525,7 @@ body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-are
 .pl-fx-ok + .pl-fx-b:not(.pl-fx-ok) { width: 32px; }
 .pl-fx.aberta .pl-nome-seta, .pl-fx.aberta .pl-fx-ok { align-self: flex-start; height: 34px; }
 /* v0.6.193 (R51): barra de status como no Excel: o modo à esquerda; à direita os modos de exibição e o zoom com controle deslizante */
-.pl-st-modo { color: var(--text-muted); font-weight: 600; min-width: 46px; }
+.pl-st-modo { color: var(--text-muted); font-weight: 600; min-width: 46px; flex: none; }
 .pl-st-fim { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
 .pl-vistas { display: inline-flex; align-items: center; gap: 0; }
 .pl-vista { width: 34px; min-height: 34px; display: inline-grid; place-items: center; border-radius: var(--r-chip, 6px); color: var(--text-muted); }

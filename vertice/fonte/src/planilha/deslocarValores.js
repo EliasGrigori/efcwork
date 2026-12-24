@@ -5,7 +5,7 @@
    PROCV com aproximação ou numa coluna inserida, nomes, funções voláteis...) e quem depende delas.
    v0.6.241: excluir também (recalcula quem usava o que saiu) e o desfazer dos dois. */
 import { porFotos } from './fotoInternet.js';
-import { chave } from './ref.js';
+import { chave } from './ref.js'; import { E } from './valores.js';
 import { indiceDe } from './indice.js';
 import { vigiar } from '../nucleo/diario.js';
 
@@ -67,18 +67,20 @@ export function* formasAndadas(form, id, novo, { abaId, eixo, i, n, cheio }) {
 
 /** O motor acabou de registrar as fórmulas do conteúdo novo (com as linhas ou colunas inseridas ou excluídas). Leva os valores antigos
     (vals de antes, por aba) para o lugar novo e recalcula só o que pode ter mudado. K(l, c) é a chave do motor; formas = as fórmulas de antes. */
-export function semearDeslocado(m, antigos, { abaId, eixo, i, n, cheio }, K, formas) {
+export function* semearDeslocado(m, antigos, { abaId, eixo, i, n, cheio }, K, formas, derramam = {}) {
   m.limparCacheMat(); m.circ.clear(); m.spillPendente = [];
-  const calcular = new Set();
+  const calcular = new Set(); let q = 0;
   for (const id of m.c.ordem) {
     const vals = m.vals[id], velhos = antigos[id], antes = formas[id], anda = id === abaId;
-    vals.clear();
+    if (vals.size) vals.clear();
     for (const [k, fm] of m.form[id]) {
+      if (++q % 3000 === 0) yield;
       let ok = !!velhos && !fm.vol && !fm.erro && !fm.desc.length && !m.usaSpill.has(fm.fk) && fm.segura(eixo);
       if (ok) {
         const p = anda ? posAntiga(fm.l, fm.c, eixo, i, n) : [fm.l, fm.c], kv = p && K(p[0], p[1]);
         /* excluir: quem usava alguma das linhas que saíram muda; desfazer uma exclusão: quem usa as que voltaram */
         if (p && n < 0) { const v = antes.get(kv); if (!v || v.deps.some((d) => pega(d, abaId, eixo, i, i - n - 1))) ok = false; } else if (cheio && fm.deps.some((d) => pega(d, abaId, eixo, i, i + n - 1))) ok = false;
+        if (ok && p && ((derramam[id] && derramam[id].has(kv)) || velhos.get(kv) === E.DESPEJAR)) ok = false; /* v0.6.249 (D-119): a conta que derrama (=B2:B4*2) derrama de novo; antes só a 1ª célula ficava */
         if (ok && p && velhos.has(kv)) { vals.set(k, velhos.get(kv)); const v = antes.get(kv); if (v && v.fotos) porFotos(m, fm, v.fotos); } else ok = false;
       }
       if (!ok) calcular.add(fm.fk);
@@ -91,7 +93,7 @@ export function semearDeslocado(m, antigos, { abaId, eixo, i, n, cheio }, K, for
     const fm = m.form[id] && m.form[id].get(k);
     if (fm) { m.vals[id].delete(k); lista.push(fm); }
   }
-  for (const fm of lista) m.valorFormula(fm);
+  for (const fm of lista) { m.valorFormula(fm); yield; }
   m.resolverSpill();
   return lista.length;
 }

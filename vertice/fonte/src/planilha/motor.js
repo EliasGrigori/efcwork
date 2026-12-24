@@ -14,7 +14,7 @@ import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
 import { cadaFormula, limitesDe, indiceDe } from './indice.js';
 import { esquecerFaixas, faixaGuardada } from './faixasGuardadas.js';
-import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; /* v0.6.241 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
+import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; import { fotografar, trocarSeServe } from './motorEstado.js'; import { tudo } from '../nucleo/tarefa.js'; /* v0.6.241 e v0.6.249 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
 
 const K = (l, c) => l * MAX_COL + c;
 const LC = (k) => [Math.floor(k / MAX_COL), k % MAX_COL];
@@ -58,7 +58,9 @@ export class Motor {
   }
 
   /* ---------------- índice ---------------- */
-  carregar(c, semCalcular = false, formas = null) {
+  carregar(c, semCalcular = false, formas = null) { tudo(this.passosCarregar(c, semCalcular, formas)); }
+  *passosCarregar(c, semCalcular = false, formas = null) { /* v0.6.249: em pedaços (nucleo/tarefa.js) */
+    let q = 0;
     this.c = c;
     this.rev = (this.rev || 0) + 1; // v0.5.1: a formatação condicional guarda resultados até o valor de alguma célula mudar
     this.idPorNome = new Map();
@@ -78,7 +80,7 @@ export class Motor {
     }
     for (const id of c.ordem) {
       const cel = c.abas[id].cel;
-      if (formas) for (const [l, col, f, lg] of formas(id)) this.registrar(id, l, col, f, lg);
+      if (formas) for (const [l, col, f, lg] of formas(id)) { this.registrar(id, l, col, f, lg); if (++q % 1500 === 0) yield; }
       else cadaFormula(cel, (l, col, x) => this.registrar(id, l, col, x.f, !!x.lg));
       this.usados[id] = null;
       this.visto[id] = { cel, rev: vigiar(cel).rev };
@@ -547,11 +549,10 @@ export class Motor {
   avisarInsercao(de, abaId, eixo, i, n) { this.dica = de ? { de, abaId, eixo, i, n } : null; }
   carregarDeslocado(novo, d) {
     const v = this.c;
-    if (this.circ.size || novo.nomes !== v.nomes || novo.ordem.length !== v.ordem.length || novo.ordem.some((id, j) => id !== v.ordem[j] || !v.abas[id] || v.abas[id].nome !== novo.abas[id].nome)) return false;
-    const antigos = this.vals;
-    const formas = this.form; this.carregar(novo, true, (id) => formasAndadas(formas[id], id, novo, d)); semearDeslocado(this, antigos, d, K, formas); /* v0.6.241: sem varrer as células de novo */
-    this.andada = andadaDe(v, novo, d); return true;
+    if (this.circ.size || novo.ordem.length !== v.ordem.length || novo.ordem.some((id, j) => id !== v.ordem[j] || !v.abas[id] || v.abas[id].nome !== novo.abas[id].nome)) return false;
+    this.guardado = fotografar(this); tudo(this.passosDeslocar(novo, d, this.vals, this.form)); this.andada = andadaDe(v, novo, d); return true;
   }
+  *passosDeslocar(novo, d, antigos, formas) { const derr = this.spillDe; yield* this.passosCarregar(novo, true, (id) => formasAndadas(formas[id], id, novo, d)); yield* semearDeslocado(this, antigos, d, K, formas, derr); } /* v0.6.241: sem varrer as células de novo */
   /** v0.6.175 (0.8.3a): anota nas faixas guardadas as células [abaId, l, c] que mudaram (faixasGuardadas.js) */
   esquecerFaixas(celulas) { esquecerFaixas(this, celulas); }
 
@@ -670,7 +671,7 @@ export class Motor {
   atualizar(novo) {
     const velho = this.c;
     if (novo === velho) return 0;
-    const dica = this.dica; this.dica = null;
+    const dica = this.dica; this.dica = null; if (trocarSeServe(this, novo)) return -1; /* v0.6.249 */
     if (dica && dica.de === velho && this.carregarDeslocado(novo, dica)) return -1; const volta = voltaDaAndada(this.andada, velho, novo); if (volta && this.carregarDeslocado(novo, volta)) return -1;
     this.rev = (this.rev || 0) + 1;
     const estrutura = novo.ordem.length !== velho.ordem.length || novo.ordem.some((id, i) => id !== velho.ordem[i] || !velho.abas[id] || velho.abas[id].nome !== novo.abas[id].nome) || novo.nomes !== velho.nomes;
