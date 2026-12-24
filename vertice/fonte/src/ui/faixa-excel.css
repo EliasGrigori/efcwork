@@ -168,6 +168,7 @@
 .ribbon[data-aba=correspondencias] .rb-duplo.grande > .rbb { padding-right: 2px; }
 .ribbon[data-aba=correspondencias] .rb-duplo.grande .rb-so-seta { width: 16px; min-width: 16px; height: auto; min-height: 28px; align-self: stretch; align-items: flex-end; padding: 0 0 12px; justify-content: center; }
 .ribbon[data-mod=docx][data-aba=correspondencias]:not([data-aperto="3"]) .rbb[data-cmd="mala.realcar"] { max-width: 100px; } /* "Realçar Campos / de Mesclagem" em 2 linhas, como no Word */
+.ribbon[data-mod=planilha][data-aba=revisao]:not([data-aperto="3"]) .rbb:is([data-cmd="revisao.protegerPasta"], [data-cmd="revisao.intervalos"]) { max-width: 104px; } /* v0.6.240: em 2 linhas, como no Excel */
 /* v0.6.213 (0.8.15a): na Revisão, o "Mostrar Comentários" (Contextual ou Lista) com a setinha ao lado do nome, como o de Correspondências: a faixa fica com 110 px */
 .ribbon[data-aba=revisao] .rb-duplo.grande:has([data-menu-faixa=mostrarComDoc]) { flex-direction: row; }
 .ribbon[data-aba=revisao] .rb-duplo.grande:has([data-menu-faixa=mostrarComDoc]) > .rbb { padding-right: 2px; }

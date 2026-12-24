@@ -50,6 +50,8 @@ export function RelatorioExcel({ rel }) {
   /* v0.6.8 (Grok): o total junta anotações e conversas ("12 comentários (9 eram conversas do Excel 365...)") */
   const totCom = (ex.notas || 0) + (ex.conversas || 0);
   if (totCom > 0) veio.push(<><b>Comentários</b>: <Dest tom="verde">{n(totCom)} {plural(totCom, 'comentário', 'comentários')}</Dest>{ex.conversas > 0 ? <> ({ex.conversas === totCom ? (totCom === 1 ? 'era conversa' : 'todos eram conversas') : <>{n(ex.conversas)} {plural(ex.conversas, 'era conversa', 'eram conversas')}</>} do Excel 365; ao salvar, {plural(ex.conversas, 'vira anotação comum', 'viram anotações comuns')})</> : null}.</>);
+  if (ex.pastaProtegida) veio.push(<><b>Pasta de trabalho protegida</b>: as abas não podem ser criadas, excluídas, renomeadas nem movidas; ao salvar, volta protegida, com a mesma senha.</>); /* v0.6.240 */
+  if (ex.intervalos > 0) veio.push(<><b>Intervalos que podem ser editados</b>: <Dest tom="verde">{n(ex.intervalos)} {plural(ex.intervalos, 'intervalo', 'intervalos')}</Dest> (Revisão › Permitir Edição de Intervalos).</>);
   if (ex.protegidas > 0) veio.push(<><b>Abas protegidas</b>: <Dest tom="verde">{n(ex.protegidas)} {plural(ex.protegidas, 'aba', 'abas')}</Dest> ({ex.nomesProtegidas && ex.nomesProtegidas.length ? ex.nomesProtegidas.slice(0, 4).join(', ') + (ex.nomesProtegidas.length > 4 ? '…' : '') + '; ' : ''}aqui ficam travadas, só as células liberadas mudam; ao salvar, voltam protegidas, com a mesma senha).</>);
   return (
     <div className="rel-excel">

@@ -114,7 +114,7 @@ export function JanelaDuplicados({ faixa, subtitulo, titulos, cabecalho0, contar
 }
 
 /* ---------- Travar modelo ---------- */
-export function JanelaTravar({ travada, liberadas, selecao, selecaoLivre, temSelecao, aoTravar, aoDestravar, aoLiberar, aoFechar, somenteLeitura, comSenha, conferirSenha }) {
+export function JanelaTravar({ intervalos = 0, travada, liberadas, selecao, selecaoLivre, temSelecao, aoTravar, aoDestravar, aoLiberar, aoFechar, somenteLeitura, comSenha, conferirSenha }) {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   /* v0.6.4: aba que veio do Excel com senha só destrava com a senha certa */
@@ -138,7 +138,8 @@ export function JanelaTravar({ travada, liberadas, selecao, selecaoLivre, temSel
       <div className="janela-c rg-corpo">
         <section className="rg-cartao">
           <span className="rg-cab">Células que ficam livres</span>
-          <p className="dd-texto">{liberadas ? `${liberadas} célula${liberadas > 1 ? 's' : ''} liberada${liberadas > 1 ? 's' : ''} para preencher.` : 'Nenhuma célula liberada ainda: com a aba protegida, nada pode ser mudado.'}</p>
+          <p className="dd-texto">{liberadas ? `${liberadas} célula${liberadas > 1 ? 's' : ''} liberada${liberadas > 1 ? 's' : ''} para preencher.` : intervalos ? 'Nenhuma célula liberada.' : 'Nenhuma célula liberada ainda: com a aba protegida, nada pode ser mudado.'}</p>
+          {intervalos > 0 && <p className="dd-texto" data-travar-inter>E mais {intervalos === 1 ? '1 intervalo' : `${intervalos} intervalos`} em Permitir Edição de Intervalos.</p>}
           {travada && <p className="dd-dica">Desproteja a aba para escolher outras células livres.</p>}
           {travada && comSenha && (
             <label className="dd-campo">Senha da aba (veio do Excel)

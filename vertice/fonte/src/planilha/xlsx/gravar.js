@@ -26,7 +26,7 @@ import { chave, letraCol, lerChave, MAX_COL, MAX_LIN } from '../ref.js';
 import { valorGuardado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
 import { ehErro } from '../valores.js';
 import { criterioParaXlsx } from '../filtroCriterios.js';
-import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */
+import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */ import { xmlDaPasta, xmlDosIntervalos } from '../protecao.js'; /* v0.6.240 */
 import { Motor } from '../motor.js';
 import { POR_EN } from '../nomesFuncoes.js';
 import { gravarValidacoes, gravarCondicionais, gravarComentarios } from './extras.js';
@@ -348,7 +348,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       const extra = Object.entries(veio ? pa : { objects: '1', scenarios: '1', ...pa }).filter(([k]) => /^[A-Za-z]+$/.test(k) && k !== 'sheet').map(([k, v]) => ` ${k}="${escapar(String(v), true)}"`).join('');
       fim += `<sheetProtection sheet="1"${extra}/>`;
     }
-    fim += xmlDosCenarios(aba); /* v0.6.239 */
+    fim += xmlDosIntervalos(aba) + xmlDosCenarios(aba); /* v0.6.240 e v0.6.239 */
     /* v0.6.6: tabela do Excel: o filtro que coincide com ela vai dentro da tabela; um filtro da aba que cruza a tabela não pode existir junto */
     const tabsAba = tabelasDaAba(c, id, aba, tabelasFora);
     const filFx = aba.fil && aba.fil.fx;
@@ -413,7 +413,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
 
   /* livro */
   const nomes = Object.values(c.nomes || {}).filter((n) => n && n.n && n.ref);
-  const wb = `${XML_CAB}<workbook xmlns="${NS}" xmlns:r="${NS_R}"><workbookPr/>` +
+  const wb = `${XML_CAB}<workbook xmlns="${NS}" xmlns:r="${NS_R}"><workbookPr/>${xmlDaPasta(c)}` +
     `<bookViews><workbookView activeTab="${primeiraVisivel}"/></bookViews><sheets>` +
     abas.map((a, i) => `<sheet name="${escapar(a.nome, true)}" sheetId="${i + 1}"${a.oculta === 'muito' ? ' state="veryHidden"' : a.oculta ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') +
     '</sheets>' +

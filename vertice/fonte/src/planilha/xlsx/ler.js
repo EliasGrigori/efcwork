@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
-import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */
+import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
@@ -620,6 +620,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     if (aba.val || aba.cf) rel.extras.abasComRegras.push(F.nome);
     if (resto.indexOf('sparklineGroup') >= 0) { const mn = lerMinis(resto, F.nome, est.corFn); if (mn.n) { aba.mini = mn.mapa; rel.extras.minis = (rel.extras.minis || 0) + mn.n; for (const [k, nome] of mn.outras) minisFora.push({ aba, k, nome }); } } /* v0.6.231 */
     if (tabelasTd.length) { const n = porTabelasDeDados(aba, tabelasTd); if (n) rel.extras.tabelasDados = (rel.extras.tabelasDados || 0) + n; if (n < tabelasTd.length) juntarFora('Tabelas de dados (teste de hipóteses)', tabelasTd.length - n, 'vêm só os valores'); } if (resto.indexOf('<scenarios') >= 0) { const l = lerCenarios(resto); if (l.length) { aba.cen = l; rel.extras.cenarios = (rel.extras.cenarios || 0) + l.length; } } /* v0.6.239 */
+    if (resto.indexOf('<protectedRanges') >= 0) { const l = lerIntervalos(resto); if (l.length) { aba.inter = l; rel.extras.intervalos = (rel.extras.intervalos || 0) + l.length; } } /* v0.6.240 */
     if (resto.indexOf('<cellWatch ') >= 0) { const l = tags(resto, 'cellWatch').map((q) => String(q.a.r || '').toUpperCase()).filter((k) => lerChave(k)).slice(0, 100); if (l.length) aba.insp = l; }
     if (F.rels) {
       const co = await lerComentarios(zip, F.rels, pessoas);
@@ -790,6 +791,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   if (est.fonteBase && est.fonteBase.tam && est.fonteBase.tam !== 11) conteudo.tamBase = est.fonteBase.tam; /* v0.6.14 (D-48) */
   /* v0.6.5: o tema do arquivo volta igual ao salvar (cores e estilos das formas e dos gráficos do Excel dependem dele) */
   if (xmlTema && xmlTema.length < 120000 && /<(\w+:)?theme\b/.test(xmlTema)) conteudo.temaXml = xmlTema.replace(/^\s*<\?xml[^>]*\?>\s*/, '');
+  { const pp = lerPasta(wb); if (pp) { conteudo.protPasta = pp; rel.extras.pastaProtegida = true; } } /* v0.6.240 */
   conteudo.calcExcel = true; // até a primeira mudança, as fórmulas começam com o último valor do Excel (abre rápido)
   /* v0.6.7: abas que eram Painel do EFCdocs voltam como Painel (as formas, gráficos e células feitos para o Excel saem) */
   if (paineisLidos.length) {

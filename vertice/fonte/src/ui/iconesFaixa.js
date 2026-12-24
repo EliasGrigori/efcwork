@@ -508,6 +508,9 @@ export const NOVOS = {
   relampago: '<path class="t" d="M3.5 5h8M3.5 10h5M3.5 15h4M3.5 20h6"/><path d="M17 3.5l-6 9h4.5l-2 8 7-10h-5l1.5-7z"/>',
   consolidar: '<rect x="3" y="3.5" width="7" height="6" rx="1"/><rect x="3" y="14.5" width="7" height="6" rx="1"/><rect class="t" x="15.5" y="8.5" width="6" height="7" rx="1"/><path class="t" d="M10.5 6.5h2.5v5h1M10.5 17.5h2.5v-5"/>',
   inspecao: '<rect class="t" x="2.5" y="4" width="19" height="16" rx="2"/><path class="t" d="M2.5 8h19"/><circle cx="8.6" cy="14" r="2.4"/><circle cx="15.4" cy="14" r="2.4"/><path d="M11 13.6q1-.7 2 0"/>',
+  /* v0.6.240: Revisão › Proteger */
+  protegerPasta: '<path class="t" d="M12.5 19.5h-8a1.5 1.5 0 0 1-1.5-1.5V6a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 19 6v4"/><path class="t" d="M3 8.5h16M8 8.5v11"/><rect x="14" y="15" width="7.5" height="6" rx="1.2"/><path d="M15.8 15v-1.3a1.95 1.95 0 0 1 3.9 0V15"/>',
+  intervalos: '<rect class="t" x="3" y="4" width="16" height="13" rx="1.5"/><path class="t" d="M3 8.3h16M3 12.6h9M8.3 4v13"/><rect x="8.3" y="8.3" width="6" height="4.3" rx=".6"/><path d="M14 20.6l.6-2.4 5-5a1.2 1.2 0 0 1 1.8 1.8l-5 5z"/>',
   /* v0.6.239: Teste de Hipóteses e Planilha de Previsão */
   hipoteses: '<rect class="t" x="2.5" y="4" width="13" height="11" rx="1.5"/><path class="t" d="M2.5 8h13M7 4v11"/><path d="M15.2 13.4a2.7 2.7 0 1 1 3.9 2.4c-.8.4-1.2.9-1.2 1.8"/><circle class="f" cx="17.9" cy="20.4" r="1"/>',
   cenarios: '<rect class="t" x="7" y="3" width="13.5" height="10" rx="1.5"/><rect x="3.5" y="8.5" width="13.5" height="12" rx="1.5"/><path d="M6.5 12.5h7.5M6.5 16.5h4.5"/>',
@@ -724,7 +727,7 @@ export const MAPA = {
   'formula.explicar': 'explicar', 'formula.origem': 'origem', 'formula.fluxo': 'fluxo', 'formula.problemas': 'verificar', 'formula.montar': 'montar',
   'arquivo.exportarCsv': 'salvarCsv', 'inserir.linhaTempo': 'linhaDeDatas', 'mini.linha': 'miniLinha', 'mini.coluna': 'miniColuna', 'mini.ganho': 'miniGanho', 'mini.editar': 'miniLinha', 'mini.limpar': 'limparFormato', 'dados.relampago': 'relampago', 'dados.consolidar': 'consolidar', 'dados.cenarios': 'cenarios', 'dados.atingirMeta': 'atingirMeta', 'dados.tabelaDados': 'tabelaDados', 'dados.previsao': 'previsao', 'formula.inspecao': 'inspecao', /* v0.6.231 */
   'dados.classificar': 'classificar', 'dados.reaplicar': 'filtroRef', 'dados.validacao': 'validacao', 'dados.duplicados': 'duplicados', 'dados.textoColunas': 'textoColunas', 'dados.agrupar': 'agrupar', 'dados.desagrupar': 'desagrupar', 'dados.subtotal': 'subtotal', 'inserir.segmentacao': 'segmentacao', 'dados.mostrarDetalhe': 'mostrarDetalhe', 'dados.ocultarDetalhe': 'ocultarDetalhe', 'dados.limparEstrutura': 'limparEstrutura', 'dados.dinamica': 'dinamica', 'dados.circular': 'circular', 'dados.limparCirculos': 'limparCirculos', 'dados.estatistica': 'estatistica', 'dados.amostra': 'amostra',
-  'revisao.ortografia': 'ortografia', 'revisao.comentarios': 'comentarios', 'revisao.travar': 'cadeado',
+  'revisao.ortografia': 'ortografia', 'revisao.comentarios': 'comentarios', 'revisao.travar': 'cadeado', 'revisao.protegerPasta': 'protegerPasta', 'revisao.intervalos': 'intervalos',
   'exibir.congelar': 'congelar', 'exibir.grade': 'grade', 'exibir.folhaClara': 'folhaClara', 'exibir.abaGrafico': 'abaGrafico', 'exibir.barraFormula': 'barraFx', 'exibir.zoom': 'zoom',
   'dados.az': 'az', 'dados.za': 'za', 'dados.limparFiltro': 'limparFiltro', 'impressao.papel': 'papel', 'impressao.grade': 'imprimirGrade', 'impressao.titulosLC': 'imprimirTitulos', 'exibir.zoom100': 'zoom100',
   'planilha.alturaLinha': 'alturaLinha', 'planilha.ajustarLinha': 'ajustarLinha', 'planilha.larguraColuna': 'larguraColuna', 'planilha.ajustarColuna': 'ajustarColuna',

@@ -92,7 +92,7 @@ const FAIXAS = {
     { id: 'revisao', nome: 'Revisão', grupos: [
       { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia'], ['g', 'revisao.estatisticas', 'Estatísticas da Pasta']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática); v0.6.197 (R51): Estatísticas */
       { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['g', 'revisao.excluirComentario', 'Excluir'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.comentarios', 'Mostrar Comentários']] },
-      { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger Planilha']] },
+      { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger Planilha'], ['g', 'revisao.protegerPasta'], ['g', 'revisao.intervalos']] },
       { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões']] }] },
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */

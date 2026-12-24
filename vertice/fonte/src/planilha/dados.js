@@ -386,12 +386,12 @@ export async function conferirSenha(campos, senha) {
 export const celulaLivre = (c, cel) => !!(cel && cel.s && c.estilos[cel.s] && c.estilos[cel.s].lib);
 
 /* caminhos que mexem no que o Excel trava; filtro e visão (zoom, congelar...) seguem livres */
-const TRAVADOS = new Set(['cel', 'alt', 'larg', 'mesc', 'objs', 'val', 'cf', 'com', 'ocC', 'zeros', 'mini']);
+const TRAVADOS = new Set(['cel', 'alt', 'larg', 'mesc', 'objs', 'val', 'cf', 'com', 'ocC', 'zeros', 'mini', 'cen', 'inter']);
 /**
  * Diz se as mudanças mexem em algo travado. mud = { caminho: valor }.
  * Devolve null (pode) ou o texto do motivo.
  */
-export function bloqueioDaProtecao(c, mud) {
+export function bloqueioDaProtecao(c, mud, livre = null) { /* v0.6.240: livre(abaId, k) = a célula está num intervalo liberado */
   const abasMud = new Map();
   for (const caminho of Object.keys(mud)) {
     const m = /^conteudo\.abas\.([^.]+)\.(.+)$/.exec(caminho);
@@ -410,13 +410,13 @@ export function bloqueioDaProtecao(c, mud) {
       if (!TRAVADOS.has(campo)) continue;
       if (campo !== 'cel') return 'Esta aba está protegida: só dá para mudar as células liberadas.';
       if (resto.length) {
-        if (!celulaLivre(c, aba.cel[resto[0]])) return 'Esta célula está protegida. Para mexer, desproteja a aba em Revisão › Proteger planilha.';
+        if (!celulaLivre(c, aba.cel[resto[0]]) && !(livre && livre(abaId, resto[0]))) return 'Esta célula está protegida. Para mexer, desproteja a aba em Revisão › Proteger planilha.';
       } else {
         const novo = valor || {};
         const ks = new Set([...Object.keys(aba.cel), ...Object.keys(novo)]);
         for (const k of ks) {
           if (aba.cel[k] === novo[k]) continue;
-          if (!celulaLivre(c, aba.cel[k])) return 'Esta aba está protegida: só dá para mudar as células liberadas.';
+          if (!celulaLivre(c, aba.cel[k]) && !(livre && livre(abaId, k))) return 'Esta aba está protegida: só dá para mudar as células liberadas.';
         }
       }
     }

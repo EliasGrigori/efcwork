@@ -477,6 +477,7 @@ export const DESCRICAO = {
   'organizar.ordenarGut': 'Ordena cada coluna pela nota GUT (gravidade x urgência x tendência).',
   'organizar.temporizador': 'Relógio para controlar o tempo da reunião.',
   'revisao.ortografia': 'Abre o Editor: liga ou desliga a ortografia do navegador (sublinhado vermelho, sugestões no botão direito) e mostra as sugestões de escrita do Vértice.',
+  'revisao.protegerPasta': 'Ninguém cria, exclui, renomeia, move nem esconde abas. A senha é opcional.', 'revisao.intervalos': 'Escolhe áreas que continuam livres, ou que pedem senha, quando a aba está protegida.', /* v0.6.240 */
   'revisao.travar': 'Deixa só as células que você liberar para quem preenche.',
   'exibir.congelar': 'Fixa linhas e colunas no alto e na esquerda enquanto você rola.',
   'exibir.grade': 'Mostra ou esconde as linhas da grade.',

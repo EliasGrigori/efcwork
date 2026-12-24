@@ -21,7 +21,7 @@ import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, problemasDaPlanilha, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
-import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; /* v0.6.231 e v0.6.232 */
+import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
@@ -444,16 +444,18 @@ export function Planilha({ arquivo, cx }) {
   const faixaPonta = () => ({ l: faixa.l1 === sel.ativa.l ? faixa.l2 : faixa.l1, c: faixa.c1 === sel.ativa.c ? faixa.c2 : faixa.c1 });
 
   /* ---------- mudanças ---------- */
-  const mudar = useCallback((mud, rotulo, acao = 'editou', opcoes = undefined) => {
+  useEffect(() => () => PR.fecharIntervalos(), []); /* v0.6.240: fechou o arquivo, os intervalos com senha trancam */
+  const mudarAgora = useRef(null); const mudar = useCallback((mud, rotulo, acao = 'editou', opcoes = undefined) => {
     if (somenteLeitura) { avisarLeitura(); return false; }
     if (!mud || !Object.keys(mud).length) return false;
     /* v0.6.3: aba travada (Revisão > Travar modelo): só as células liberadas mudam */
-    const trava = D.bloqueioDaProtecao(c, mud) || (opcoes && opcoes.din ? null : bloqueioDaDinamica(c, mud)); /* v0.6.226: o resumo da tabela dinâmica não é digitável */
+    const bl = PR.bloqueioDaAba(c, mud); if (bl && bl.intervalo) { pedirSenhaDoIntervalo(cx, bl, () => mudarAgora.current(mud, rotulo, acao, opcoes)); return false; } /* v0.6.240 */
+    const trava = (bl && bl.motivo) || PR.bloqueioDaPasta(c, mud) || (opcoes && opcoes.din ? null : bloqueioDaDinamica(c, mud)); /* v0.6.226: o resumo da tabela dinâmica não é digitável */
     if (trava) { cx.avisar(trava, { ic: 'cadeado' }); return false; }
     /* v0.5.0: veio do Excel e é a primeira mudança: daqui em diante o EFCdocs calcula tudo (não usa mais o último valor do Excel) */
     if (c.calcExcel && !('conteudo.calcExcel' in mud)) mud = { ...mud, 'conteudo.calcExcel': undefined };
     return cx.aplicar(mud, rotulo, acao, opcoes);
-  }, [somenteLeitura, cx, c, c.calcExcel]);
+  }, [somenteLeitura, cx, c, c.calcExcel]); mudarAgora.current = mudar;
   const aplicarLote = (lote, rotulo) => (lote.vazio ? false : mudar(lote.mudancas(), rotulo));
   /* v0.6.19: tabelas vivas (crescer ao digitar, Tab, alça, aba Design da Tabela) */
   const tv = usarTabelaViva({ c, abaId, ativa: sel.ativa, mudar, selecionar, avisar: cx.avisar, somenteLeitura, desfazer: () => cx.executar('editar.desfazer'), ler: () => ({ textoDe: textoDeDados, x: xDados }) }); /* v0.6.40: ler para refazer os outros filtros */ const andarTecla = usarEnterExcel({ sel, setSel, andar, tv, mescla: (l, col) => mesclaEm(mesc, l, col), linhas, colunas, mostrarCelula }); /* v0.6.88: Enter e Tab como no Excel */
@@ -1787,29 +1789,30 @@ export function Planilha({ arquivo, cx }) {
       titulo: 'Renomear aba', campo: 'Nome da aba', valor: a.nome, confirmar: 'Renomear', validar: (t) => validarNomeAba(t, c, id),
       aoConfirmar: (t) => { if (t !== a.nome) mudar(O.renomearAba(c, id, t), `Renomear aba ${a.nome} para ${t}`); },
     });
-    if (direto === 'renomear') { renomear(); return; }
+    if (direto === 'renomear') { if (PR.pastaProtegida(c)) cx.avisar(PR.AVISO_PASTA, { ic: 'cadeado' }); else renomear(); return; }
     const ocultas = c.ordem.filter((x) => c.abas[x].oculta && c.abas[x].oculta !== 'muito'); /* v0.6.49 (D-79): a muito oculta do Excel não aparece em Reexibir */
     const visiveis = c.ordem.filter((x) => !c.abas[x].oculta).length;
+    const pp = PR.pastaProtegida(c) ? 'A pasta de trabalho está protegida' : ''; /* v0.6.240 */
     setMenu({
       x: pos ? pos.x : 100, y: pos ? pos.y - 280 : 100,
       itens: somenteLeitura ? [{ nome: 'Seu perfil só permite ver', ic: 'ver', fazer: () => {}, desligado: 'Só leitura' }] : [
         /* v0.6.194 (R51): o menu da aba com os nomes e a ordem do Excel */
-        { nome: 'Inserir', ic: 'plus', dica: 'Nova aba', fazer: novaAbaFn },
-        { nome: 'Excluir', ic: 'lixeira', perigo: true, desligado: c.ordem.length <= 1 ? 'A planilha precisa de pelo menos uma aba' : '', fazer: () => cx.perguntar({
+        { nome: 'Inserir', ic: 'plus', dica: 'Nova aba', fazer: novaAbaFn, desligado: pp },
+        { nome: 'Excluir', ic: 'lixeira', perigo: true, desligado: pp || c.ordem.length <= 1 ? 'A planilha precisa de pelo menos uma aba' : '', fazer: () => cx.perguntar({
           titulo: 'Excluir a aba?', texto: `A aba "${a.nome}" e tudo o que tem nela serão excluídos. Fórmulas de outras abas que usam esta passam a mostrar #REF!. Dá para desfazer com Ctrl+Z.`,
           confirmar: 'Excluir aba', perigo: true,
           aoConfirmar: () => { const prox = c.ordem.find((x) => x !== id && !c.abas[x].oculta) || c.ordem.find((x) => x !== id); trocarAba(prox); mudar(O.excluirAba(c, id), `Excluir aba ${a.nome}`); },
         }) },
-        { nome: 'Renomear', ic: 'renomear', fazer: renomear },
-        { nome: 'Mover ou Copiar', ic: 'dupl', sub: [
+        { nome: 'Renomear', ic: 'renomear', fazer: renomear, desligado: pp },
+        { nome: 'Mover ou Copiar', ic: 'dupl', desligado: pp, fazer: () => {}, sub: pp ? undefined : [
           { nome: 'Mover para a esquerda', ic: 'setaEsq', fazer: () => mudar(O.moverAba(c, id, -1), 'Mover aba'), desligado: c.ordem.indexOf(id) === 0 ? 'Já é a primeira' : '' },
           { nome: 'Mover para a direita', ic: 'setaDir', fazer: () => mudar(O.moverAba(c, id, 1), 'Mover aba'), desligado: c.ordem.indexOf(id) === c.ordem.length - 1 ? 'Já é a última' : '' },
           { nome: 'Criar uma cópia', ic: 'dupl', fazer: () => { const r = O.duplicarAba(c, id); if (mudar(r.mud, `Duplicar aba ${a.nome}`)) setTimeout(() => trocarAba(r.id), 0); } },
         ] },
-        { nome: 'Cor da Guia', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }) },
+        { nome: 'Cor da Guia', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }), desligado: pp },
         '-',
-        { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
-        { nome: 'Reexibir', ic: 'ver', desligado: ocultas.length ? '' : 'Nenhuma aba oculta', sub: ocultas.length ? ocultas.map((x) => ({ nome: c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })) : undefined, fazer: () => {} },
+        { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: pp || visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
+        { nome: 'Reexibir', ic: 'ver', desligado: pp || (ocultas.length ? '' : 'Nenhuma aba oculta'), sub: !pp && ocultas.length ? ocultas.map((x) => ({ nome: c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })) : undefined, fazer: () => {} },
       ],
     });
   };
@@ -2234,7 +2237,7 @@ export function Planilha({ arquivo, cx }) {
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
       limparFiltro: () => { const a = alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c); return D.filtroAtivo(a.fil) ? gravarFiltro(D.semCriterios(a.fil), 'Limpar filtro', a.k) : cx.avisar('Este filtro não tem critério.', { ic: 'filtro' }); } });
     if (extra !== undefined) return extra;
-    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v) }); if (x3 !== undefined) return x3; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome }); if (x4 !== undefined) return x4; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
+    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v) }); if (x3 !== undefined) return x3; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome }); if (x4 !== undefined) return x4; const x6 = tratarProtecao(id, { c, abaId, aba, faixas: sel.faixas, mudar, cx, ed, abrirTravar: () => setJanela({ tipo: 'travar' }) }); if (x6 !== undefined) return x6; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
     /* v0.6.21 (faixa igual ao Excel): escolha feita nas caixas da faixa: "comando|valor" */
     if (id.includes('|')) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
@@ -2472,7 +2475,7 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
       case 'dados.filtrar': return !!alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c).fil;
       case 'grafico.semaforo': { const og = objs.find((x) => x.id === objSel && x.tipo === 'grafico'); return !!(og && og.g && (og.g.t === 'excel' ? og.g.plano && og.g.plano.semaforo : og.g.fx && og.g.fx.semaforo)); }
-      case 'revisao.travar': return !!aba.prot;
+      case 'revisao.travar': return !!aba.prot; case 'revisao.protegerPasta': return PR.pastaProtegida(c);
       case 'revisao.ortografia': return !!prefs.ortografia;
       case 'exibir.abaGrafico': return prefs.abaGrafico !== false;
       case 'exibir.congelar': return !!(cong && (cong.l || cong.c));
@@ -3556,9 +3559,9 @@ export function Planilha({ arquivo, cx }) {
       {janela && janela.tipo === 'estatistica' && <JanelaEstatistica faixa={janela.f} subtitulo={`Resumo de ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} titulos={(cc) => textoDeDados(janela.f.l1, cc)} numeros={(cc, cab) => AN.numerosDaColuna(janela.f, cc, cab, valorDeDados)} aoFechar={() => setJanela(null)} aoAplicar={(x) => { const r = AN.montarEstatistica(c, abaId, janela.f, { ...x, titulos: (cc) => textoDeDados(janela.f.l1, cc) }); if (r.erro) return r.erro; setJanela(null); if (mudar(r.mud, 'Estatística descritiva')) { setTimeout(() => trocarAba(r.id), 0); cx.avisar(`Resumo na aba "${r.nome}", com fórmulas ligadas aos dados. Dá para desfazer.`, { ic: 'grafico' }); } return null; }} />}
       {janela && janela.tipo === 'amostra' && <JanelaAmostra subtitulo={`Sorteio em ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} total={(cab) => { let n = 0; for (let l = janela.f.l1 + (cab ? 1 : 0); l <= janela.f.l2; l++) if (!(aba.ocL && aba.ocL[l])) n++; return n; }} aoFechar={() => setJanela(null)} aoAplicar={(x) => { const r = AN.montarAmostra(c, abaId, janela.f, { ...x, escondida: (l) => !!(aba.ocL && aba.ocL[l]), valorDe: valorDeDados }); if (r.erro) return r.erro; setJanela(null); if (mudar(r.mud, 'Amostragem')) { setTimeout(() => trocarAba(r.id), 0); cx.avisar(`${r.sorteadas} de ${r.total} linhas sorteadas na aba "${r.nome}". Dá para desfazer.`, { ic: 'lista' }); } return null; }} />}
       {janela && janela.tipo === 'travar' && (
-        <JanelaTravar travada={!!aba.prot} liberadas={D.contarLiberadas(c, aba)} selecao={nomeSel()} temSelecao
+        <JanelaTravar travada={!!aba.prot} intervalos={(aba.inter || []).length} liberadas={D.contarLiberadas(c, aba)} selecao={nomeSel()} temSelecao
           selecaoLivre={sel.faixas.some((f0) => O.existentes(aba, normalFaixa(f0)).some(([, , k]) => D.celulaLivre(c, aba.cel[k])))} somenteLeitura={somenteLeitura}
-          aoTravar={() => { setJanela(null); if (mudar({ [`conteudo.abas.${abaId}.prot`]: 1 }, 'Proteger a aba', 'editou', { limparHistorico: true })) cx.avisar('Aba protegida: só as células liberadas aceitam mudança. O desfazer foi limpo; para soltar, use Revisão › Proteger planilha.', { ic: 'cadeado' }); }}
+          aoTravar={() => { setJanela(null); PR.fecharIntervalos(abaId); if (mudar({ [`conteudo.abas.${abaId}.prot`]: 1 }, 'Proteger a aba', 'editou', { limparHistorico: true })) cx.avisar('Aba protegida: só as células liberadas aceitam mudança. O desfazer foi limpo; para soltar, use Revisão › Proteger planilha.', { ic: 'cadeado' }); }}
           comSenha={!!D.senhaDaAba(aba)} conferirSenha={(t) => D.conferirSenha(D.senhaDaAba(aba), t)}
           aoDestravar={() => { setJanela(null); if (mudar({ [`conteudo.abas.${abaId}.prot`]: undefined }, 'Desproteger a aba', 'editou', { limparHistorico: true })) cx.avisar('Aba desprotegida.', { ic: 'cadeado' }); }}
           aoLiberar={liberarSelecao} aoFechar={() => setJanela(null)} />
