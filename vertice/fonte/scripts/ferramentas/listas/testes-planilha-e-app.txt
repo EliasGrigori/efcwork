@@ -97,3 +97,5 @@ testar-protecao-2
 testar-protecao-2-cel
 testar-salvar-ods
 testar-salvar-ods-cel
+testar-funcoes-365
+testar-funcoes-365-cel

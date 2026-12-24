@@ -1,0 +1,26 @@
+diff --git a/vertice/fonte/scripts/testar-faixa.mjs b/vertice/fonte/scripts/testar-faixa.mjs
+index 1e09cd0..66145ee 100644
+--- a/vertice/fonte/scripts/testar-faixa.mjs
++++ b/vertice/fonte/scripts/testar-faixa.mjs
+@@ -291,7 +291,7 @@ const larga2 = await abrir({ w: 1920, h: 900, reduzido: true });
+ await caso('Tela larga (1920): sem aperto; os nomes das gavetas e a seta aparecem', async () => {
+   await larga2.page.click('.tabs .tab:has-text("Fórmulas")'); await espera(350);
+   const v = await larga2.page.evaluate(() => ({ aperto: document.querySelector('.ribbon').dataset.aperto || '', nomes: [...document.querySelectorAll('.ribbon [data-menu-faixa] .rot')].map((r) => (r.getBoundingClientRect().width > 20 ? r.textContent : '')).join('|') }));
+-  certo(!v.aperto && v.nomes === 'Estatística|Lógica|Texto|Data e Hora|Pesquisa|Matemática|Mais Funções', JSON.stringify(v));
++  certo(!v.aperto && v.nomes === 'Estatística|Financeira|Lógica|Texto|Data e Hora|Pesquisa|Matemática|Mais Funções', JSON.stringify(v));
+ });
+ await larga2.ctx.close();
+ 
+diff --git a/vertice/fonte/testes/planilha/v0621p2.test.mjs b/vertice/fonte/testes/planilha/v0621p2.test.mjs
+index f8d14cd..987ea71 100644
+--- a/vertice/fonte/testes/planilha/v0621p2.test.mjs
++++ b/vertice/fonte/testes/planilha/v0621p2.test.mjs
+@@ -20,7 +20,7 @@ test('Biblioteca de funções: toda função do catálogo está em uma gaveta s
+ });
+ 
+ test('Biblioteca de funções: as gavetas vêm na ordem do Excel e cada lista está em ordem alfabética', () => {
+-  assert.deepEqual(GAVETAS.map((g) => g.nome), ['Lógica', 'Texto', 'Data e Hora', 'Pesquisa e Referência', 'Matemática e Trigonometria', 'Estatística', 'Mais Funções']); /* v0.6.196 (aprovado pelo Elias em 13/12, R51): os nomes do Excel 365 */
++  assert.deepEqual(GAVETAS.map((g) => g.nome), ['Financeira', 'Lógica', 'Texto', 'Data e Hora', 'Pesquisa e Referência', 'Matemática e Trigonometria', 'Estatística', 'Mais Funções']); /* v0.6.244 (V244-T1): a Financeira ganhou botão próprio, como no Excel. */ /* v0.6.196 (aprovado pelo Elias em 13/12, R51): os nomes do Excel 365 */
+   const logica = itensDaGaveta('fnLogica').filter((x) => x.id && !x.fim).map((x) => x.nome);
+   assert.deepEqual(logica, [...logica].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+   assert.ok(logica.includes('SE') && logica.includes('SEERRO'));

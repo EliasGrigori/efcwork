@@ -75,7 +75,7 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
-      { nome: 'Biblioteca de Funções', itens: [['g', 'formula.inserir'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
+      { nome: 'Biblioteca de Funções', itens: [['g', 'formula.inserir'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
         ['col', [['menu', 'fnLogica'], ['menu', 'fnTexto'], ['menu', 'fnData']]],
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
       { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome']]] },

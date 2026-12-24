@@ -6,7 +6,7 @@
 import { E, Erro, ehErro, aNumero, aTexto, comparar } from './valores.js';
 import { Ref, Mat, ehRef, ehMat, ehMultiplo } from './tipos.js';
 import { lerGuardada, ler, dependencias, ErroFormula } from './formula.js';
-import { IMPL, potencia } from './funcoes.js'; import { chamarNome, chamarArvore, local, ehLambda, soNomes } from './lambda.js'; /* v0.6.238 */
+import { IMPL, potencia } from './funcoes.js'; import { chamarNome, chamarArvore, local, daFuncao, ehLambda, soNomes } from './lambda.js'; /* v0.6.238 */
 import { POR_EN } from './nomesFuncoes.js';
 import { MAX_COL, MAX_LIN, chave, lerChave, lerEndereco } from './ref.js';
 import { valorGuardado } from './modelo.js';
@@ -370,6 +370,7 @@ export class Motor {
         if (ctx.legado && MATRIZ_LEGADO.has(n.n)) { ctx.matrizLeg++; try { return f(n.args, ctx); } finally { ctx.matrizLeg--; } }
         return f(n.args, ctx);
       }
+      case 'eta': return daFuncao(n.n); /* v0.6.244: SOMA sem parênteses */
       case 'paren': return this.avaliar(n.a, ctx);
       case 'chamada': return chamarArvore(n, ctx); /* v0.6.238: LAMBDA(x;x*2)(4) */
       case 'un': {

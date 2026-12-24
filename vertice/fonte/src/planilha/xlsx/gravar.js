@@ -124,13 +124,15 @@ function formulaRuimParaExcel(f) {
   try { lerGuardada(f); } catch { return true; }
   return false;
 }
-const RX_MATRIZ = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|TRANSPOSE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|FREQUENCY|MMULT|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|TRIMRANGE|SINGLE|MINVERSE|MUNIT|TREND|GROWTH|LINEST|LOGEST|MODE\.MULT)\(/i;
+const RX_MATRIZ = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|TRANSPOSE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|FREQUENCY|MMULT|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|TRIMRANGE|SINGLE|MINVERSE|MUNIT|GROUPBY|PIVOTBY|REGEXEXTRACT|TREND|GROWTH|LINEST|LOGEST|MODE\.MULT)\(/i;
 
 const larguraExcel = (px) => Math.max(0, Math.trunc((px / 7) * 256) / 256);
 const ptDe = (px) => Math.round(px * 0.75 * 100) / 100;
 const numTx = (n) => (Number.isFinite(n) ? String(n) : '0');
 const hexArgb = (h) => 'FF' + String(h).replace('#', '').toUpperCase().padStart(6, '0').slice(-6);
 
+/* v0.6.244: estas só existem no Microsoft 365 */
+const FUNCOES_24 = ['GROUPBY', 'PIVOTBY', 'PERCENTOF', 'REGEXTEST', 'REGEXEXTRACT', 'REGEXREPLACE', 'IMAGE'].map((n) => POR_EN[n].pt);
 const SEM_TD = { mapa: new Map(), soltas: 0 };
 const valorXml = (v) => {
   if (v == null) return { t: '', v: '' };
@@ -560,7 +562,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   if (assinaturas) avisos.push(`${assinaturas === 1 ? 'A assinatura' : `As ${assinaturas} assinaturas`} sobre a planilha não ${assinaturas === 1 ? 'vai' : 'vão'} no Excel (chega com o Documento, na v0.7.0).`);
   if (novas.size) {
     const l = [...novas].sort();
-    avisos.push(`Usa ${l.slice(0, 4).join(', ')}${l.length > 4 ? ` e mais ${l.length - 4}` : ''}: ${l.length === 1 ? 'só funciona' : 'só funcionam'} no Excel 2021 ou no Microsoft 365.`);
+    avisos.push(`Usa ${l.slice(0, 4).join(', ')}${l.length > 4 ? ` e mais ${l.length - 4}` : ''}: ${l.length === 1 ? 'só funciona' : 'só funcionam'} no ${FUNCOES_24.some((n) => novas.has(n)) ? '' : 'Excel 2021 ou no '}Microsoft 365.`);
   }
   const bytes = await criarZip(arquivos, agora);
   void chave;

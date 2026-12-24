@@ -59,6 +59,8 @@ function lerRef(s, i) {
  * Quebra o texto (sem o "=") em pedaços. Tolerante: nunca falha; o que não entende vira { t:'ruim' }.
  * Cada pedaço tem i (início) e f (fim) no texto, para cores, dicas e "Corrigir".
  */
+/** funções que recebem outra função como argumento */
+export const COM_CONTA = new Set(['GROUPBY', 'PIVOTBY', 'MAP', 'REDUCE', 'SCAN', 'BYROW', 'BYCOL', 'MAKEARRAY']);
 export function tokenizar(s, loc = 'pt') {
   const L = LOC[loc];
   const out = [];
@@ -151,7 +153,7 @@ export function tokenizar(s, loc = 'pt') {
 const COMPARA = ['=', '<>', '<', '>', '<=', '>='];
 
 export function ler(texto, loc = 'pt') {
-  const tk = tokenizar(texto, loc);
+  const tk = tokenizar(texto, loc); let temConta = false;
   let p = 0;
   const olha = () => tk[p];
   const fim = () => (tk[p] ? tk[p].i : texto.length);
@@ -265,6 +267,7 @@ export function ler(texto, loc = 'pt') {
         espera('abre', 'Falta abrir o parêntese.');
         const achou = acharFuncao(t.v);
         const args = argumentos();
+        if (achou && COM_CONTA.has(achou.f.en)) temConta = true;
         return { t: 'fn', n: achou ? achou.f.en : t.cru || t.v, desc: !achou, como: achou ? achou.como : null, digitado: t.v, args, i: t.i, f: tk[p - 1].f };
       }
       case 'abre': {
@@ -298,10 +301,17 @@ export function ler(texto, loc = 'pt') {
     if (t.t === 'fecha') throw new ErroFormula('Este parêntese fecha algo que não foi aberto. Cada "(" precisa de um ")".', t.i);
     throw new ErroFormula('Entre dois valores falta um sinal de conta (+, -, *, /) ou o & para juntar textos.', t.i);
   }
-  return arv;
+  return temConta ? comContas(arv) : arv;
 }
 
 /* ---------------- escrita (árvore → texto) ---------------- */
+
+/* v0.6.244: SOMA sem parênteses, como em AGRUPARPOR(A2:A9;B2:B9;SOMA) ou MAPA(A2:A9;ABS): vira { t: 'eta', n: 'SUM' }. Um nome do LET ou da LAMBDA com a mesma grafia continua sendo o nome. */
+function comContas(arv) {
+  const locais = new Set(); (function vai(n) { if (!n || typeof n !== 'object') return; if (n.t === 'fn' && (n.n === 'LET' || n.n === 'LAMBDA')) n.args.slice(0, -1).forEach((a, i) => { if (a.t === 'nome' && (n.n === 'LAMBDA' || i % 2 === 0)) locais.add(a.n.toLowerCase()); }); [n.a, n.b, n.f, ...(n.args || [])].forEach(vai); })(arv);
+  const troca = (a) => { if (a.t !== 'nome' || locais.has(a.n.toLowerCase())) return a; const q = acharFuncao(a.n); return q ? { t: 'eta', n: q.f.en, i: a.i, f: a.f } : a; };
+  return (function m(n, dentro) { if (!n || typeof n !== 'object') return n; if (n.t === 'fn') { const c = COM_CONTA.has(n.n) || (dentro && (n.n === 'HSTACK' || n.n === 'VSTACK')); return { ...n, args: n.args.map((a) => m(c ? troca(a) : a, c)) }; } if (n.t === 'chamada') return { ...n, f: m(n.f), args: n.args.map((a) => m(a)) }; if (n.t === 'paren' || n.t === 'un' || n.t === 'pct') return { ...n, a: m(n.a) }; if (n.t === 'bin') return { ...n, a: m(n.a), b: m(n.b) }; return n; })(arv);
+}
 
 function numTexto(v, loc) {
   let s = String(v);
@@ -332,6 +342,7 @@ export function escrever(n, loc = 'en') {
     case 'err': return loc === 'pt' ? (ERRO_PT[n.v] || n.v) : n.v;
     case 'ref': case 'area': return refTexto(n);
     case 'nome': return n.n;
+    case 'eta': return (loc === 'pt' ? POR_EN[n.n].pt : n.n);
     case 'fn': {
       const f = !n.desc && POR_EN[n.n];
       const nome = f ? (loc === 'pt' ? f.pt : f.en) : n.n;

@@ -4,11 +4,15 @@ import { E, ehErro, aNumero } from './valores.js';
 import { Mat } from './tipos.js';
 
 export class Lambda { constructor(pars, corpo, lets) { this.pars = pars; this.corpo = corpo; this.lets = lets; } }
+/** v0.6.244: a função do Excel usada como conta (SOMA, MÉDIA): uma LAMBDA que aceita quantos valores vierem */
+const etas = new Map();
+export function daFuncao(en) { if (!etas.has(en)) { const l = new Lambda([{ n: 'a0' }], null, []); l.eta = en; etas.set(en, l); } return etas.get(en); }
 export const ehLambda = (v) => v instanceof Lambda;
 const FALTA = Symbol('faltou'); /* o argumento opcional que não veio */
 
 /** chama a LAMBDA com os valores já calculados */
 export function chamar(lam, vals, ctx) {
+  if (lam.eta) { const ns = vals.map((_, i) => ({ n: 'a' + i })); lam = new Lambda(ns, { t: 'fn', n: lam.eta, args: ns.map((p) => ({ t: 'nome', n: p.n })) }, []); }
   if (vals.length > lam.pars.length) return E.VALOR;
   const m = new Map(); for (let i = 0; i < lam.pars.length; i++) { const p = lam.pars[i]; if (i >= vals.length && !p.opc) return E.VALOR; m.set(p.n, i < vals.length ? vals[i] : FALTA); }
   const antes = ctx.lets; ctx.fundo = (ctx.fundo || 0) + 1; if (ctx.fundo > 900) { ctx.fundo--; return E.NUM; }
@@ -39,7 +43,7 @@ export const lambdaExtras = () => ({
     return new Lambda(pars, corpo, [...ctx.lets]);
   },
   ISOMITTED: (args, ctx) => { if (args[0].t !== 'nome') return false; const k = args[0].n.toLowerCase(); for (let i = ctx.lets.length - 1; i >= 0; i--) if (ctx.lets[i].has(k)) return ctx.lets[i].get(k) === FALTA; return E.NOME; },
-  MAP: (args, ctx) => { const f = ctx.av(args[args.length - 1]); if (ehErro(f)) return f; if (!ehLambda(f)) return E.VALOR; const ms = args.slice(0, -1).map((a) => ctx.mat(ctx.av(a))); if (f.pars.length !== ms.length) return E.VALOR; const L = Math.max(...ms.map((m) => m.linhas)), C = Math.max(...ms.map((m) => m.colunas)); return Mat.de(L, C, (i, j) => (ms.some((m) => i >= m.linhas || j >= m.colunas) ? E.NA : unico(chamar(f, ms.map((m) => m.d[i][j]), ctx), ctx))); },
+  MAP: (args, ctx) => { const f = ctx.av(args[args.length - 1]); if (ehErro(f)) return f; if (!ehLambda(f)) return E.VALOR; const ms = args.slice(0, -1).map((a) => ctx.mat(ctx.av(a))); if (!f.eta && f.pars.length !== ms.length) return E.VALOR; const L = Math.max(...ms.map((m) => m.linhas)), C = Math.max(...ms.map((m) => m.colunas)); return Mat.de(L, C, (i, j) => (ms.some((m) => i >= m.linhas || j >= m.colunas) ? E.NA : unico(chamar(f, ms.map((m) => m.d[i][j]), ctx), ctx))); },
   REDUCE: (args, ctx) => { const [a, b, c] = args.length === 2 ? [null, ...args] : args; const f = ctx.av(c); if (ehErro(f)) return f; if (!ehLambda(f)) return E.VALOR; const xs = ctx.mat(ctx.av(b)).d.flat(); let i = 0, r = !a || a.t === 'vazio' ? xs[i++] : ctx.av(a); for (; i < xs.length; i++) { r = chamar(f, [r, xs[i]], ctx); if (ehErro(r)) return r; } return r; },
   SCAN: (args, ctx) => { const [a, b, c] = args.length === 2 ? [null, ...args] : args; const f = ctx.av(c); if (ehErro(f)) return f; if (!ehLambda(f)) return E.VALOR; const m = ctx.mat(ctx.av(b)); let r = !a || a.t === 'vazio' ? undefined : ctx.deref(ctx.av(a)); return Mat.de(m.linhas, m.colunas, (i, j) => { r = r === undefined ? m.d[i][j] : unico(chamar(f, [r, m.d[i][j]], ctx), ctx); return r; }); },
   BYROW: (args, ctx) => { const f = ctx.av(args[1]); if (ehErro(f)) return f; if (!ehLambda(f)) return E.VALOR; const m = ctx.mat(ctx.av(args[0])); return Mat.de(m.linhas, 1, (i) => { const r = chamar(f, [new Mat([m.d[i]])], ctx); return r instanceof Mat && (r.linhas > 1 || r.colunas > 1) ? E.CALC : unico(r, ctx); }); },

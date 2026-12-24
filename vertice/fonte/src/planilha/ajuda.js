@@ -1,7 +1,7 @@
 /* EFCdocs — Planilha: a ajuda enquanto se digita a fórmula (ideias dos editores de código).
    PL07 dica do argumento e autocompletar · PL08 erro avisado antes do Enter com "Corrigir" ·
    PL09 nome da coluna junto da referência · PL10 parênteses coloridos e nomes em inglês aceitos. */
-import { tokenizar, ler, ErroFormula } from './formula.js';
+import { COM_CONTA, tokenizar, ler, ErroFormula } from './formula.js';
 import { acharFuncao, funcaoParecida, funcaoDoExcelQueFalta, POR_EN, sugerirFuncoes } from './nomesFuncoes.js';
 import { chave, letraCol } from './ref.js';
 
@@ -103,12 +103,12 @@ export function diagnosticar(texto, { nomes = new Set(), abas = new Set() } = {}
     }
   }
   /* texto sem aspas (nome que não existe) */
-  const locais = nomesDoLET(tk);
+  const locais = nomesDoLET(tk), conta = tk.some((t) => t.t === 'fn' && COM_CONTA.has((acharFuncao(t.v) || { f: {} }).f.en)); /* v0.6.244: SOMA sem parênteses vale em AGRUPARPOR e nas outras que recebem uma conta */
   for (let k = 0; k < tk.length; k++) {
     const t = tk[k];
     if (t.t !== 'nome') continue;
     const nm = t.v.toLowerCase();
-    if (nomes.has(nm) || locais.has(nm)) continue;
+    if (nomes.has(nm) || locais.has(nm) || (conta && acharFuncao(t.v) && /^(sep|fecha)$/.test((tk[k + 1] || { t: 'fecha' }).t))) continue;
     out.push({ nivel: 'erro', msg: `Não sei o que é "${t.v}": não é uma célula (como B2), nem uma função, nem um nome definido. Se for um texto, ele vai entre aspas: "${t.v}".`, i: t.i, f: t.f, troca: { i: t.i, f: t.f, novo: '"' + t.v + '"' }, rotulo: 'Pôr aspas' });
   }
   /* aba que não existe e intervalo invertido */

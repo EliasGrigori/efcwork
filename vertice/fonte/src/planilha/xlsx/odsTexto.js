@@ -43,7 +43,7 @@ export function formulaOds(n, derrama = () => null) {
     case 'err': return n.v;
     case 'ref': { if (!n.spill) return `[${refOds(n)}]`; const a = derrama(n); if (!a) throw new Error('derramada'); return `[${refOds(n, a)}]`; }
     case 'area': return `[${refOds(n)}]`;
-    case 'nome': return n.n;
+    case 'nome': case 'eta': return n.n;
     case 'fn': { if (n.n === 'SINGLE' && n.args.length === 1) return w(n.args[0]); const k = String(n.n).toUpperCase(); return (TROCA[k] || (MS.has(k) ? 'COM.MICROSOFT.' + k : k)) + '(' + n.args.map(w).join(';') + ')'; }
     case 'paren': return '(' + w(n.a) + ')';
     case 'chamada': return w(n.f) + '(' + n.args.map(w).join(';') + ')';

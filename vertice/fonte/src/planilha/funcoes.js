@@ -4,7 +4,7 @@ import { E, Erro, ehErro, aNumero, aTexto, aLogico, comparar, compararVazioNoFim
   serialHoje, serialAgora, lerDataTexto, lerHoraTexto, lerNumeroPt } from './valores.js';
 import { Ref, Mat, ehRef, ehMat, ehMultiplo } from './tipos.js';
 import { criterio, curingaParaRegex } from './criterios.js'; import { estatisticasExtras } from './funcoesEstat.js'; /* v0.6.29: CURT, DISTORÇÃO */
-import { matematicaExtras } from './funcoesMat.js'; import { estatisticaMais } from './funcoesDist.js'; import { engenhariaExtras } from './funcoesEng.js'; import { financasExtras } from './funcoesFin.js'; import { extrasGerais } from './funcoesMais.js'; import { lambdaExtras } from './lambda.js'; import { infoDinamica } from './dinamicaInfo.js'; /* v0.6.238 */ import { tabelaDeDados } from './simular.js'; /* v0.6.239 */
+import { regexExtras } from './funcoesRegex.js'; import { agruparExtras } from './funcoesAgrupar.js'; import { matematicaExtras } from './funcoesMat.js'; import { estatisticaMais } from './funcoesDist.js'; import { engenhariaExtras } from './funcoesEng.js'; import { financasExtras } from './funcoesFin.js'; import { extrasGerais } from './funcoesMais.js'; import { lambdaExtras } from './lambda.js'; import { infoDinamica } from './dinamicaInfo.js'; /* v0.6.238 */ import { tabelaDeDados } from './simular.js'; /* v0.6.239 */
 import { formatar, codigoDePt } from './formato.js';
 import { lerEndereco, MAX_LIN, MAX_COL } from './ref.js';
 
@@ -1059,4 +1059,4 @@ export const sabeCalcular = (en) => Object.prototype.hasOwnProperty.call(IMPL, e
 export { lerEndereco }; Object.assign(IMPL, estatisticasExtras({ numeros, ehErro, E })); /* v0.6.29 (D17): curtose e assimetria em funcoesEstat.js */
 /* v0.6.238: as funções do Excel que faltavam, cada grupo no seu arquivo, com os mesmos ajudantes daqui */
 const AJ = { esc, N, NI, T, numeros, vetor, IMPL, ehErro, E, Mat, Ref, ehRef, ehMat, ehMultiplo, aLogico, comparar, criterio, formatar, dataNum, diaSemana, buscaAproximada };
-Object.assign(IMPL, matematicaExtras(AJ), estatisticaMais(AJ), engenhariaExtras(AJ), financasExtras(AJ), extrasGerais(AJ), lambdaExtras(), infoDinamica(), tabelaDeDados());
+Object.assign(IMPL, matematicaExtras(AJ), estatisticaMais(AJ), engenhariaExtras(AJ), financasExtras(AJ), extrasGerais(AJ), lambdaExtras(), regexExtras(AJ), agruparExtras(AJ), infoDinamica(), tabelaDeDados());
