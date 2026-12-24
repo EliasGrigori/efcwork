@@ -7,15 +7,15 @@ import './excel3.css'; import './hipoteses.css';
 const Senha = ({ rotulo, dado, v, por, ok, foco }) => <label className="campo-t">{rotulo}<input type="password" autoComplete="new-password" autoFocus={foco} value={v} {...{ [dado]: true }} onChange={(e) => por(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ok) ok(); }} /></label>;
 const AVISO = 'Guarde bem a senha: nem o Vértice nem o Excel conseguem recuperar.';
 /** confere a senha e diz o que houve ('' = certa) */
-const erroDaSenha = async (a, t) => { const r = await P.conferirSenha(a, t); return r ? '' : r === null ? 'Esta senha foi guardada de um jeito que o Vértice não consegue conferir. Use o Excel.' : 'Senha incorreta.'; };
+const erroDaSenha = async (a, t) => { const r = await P.conferirSenha(a, t); return r ? '' : r === null ? 'Esta senha foi guardada de um jeito que o Vértice não consegue conferir. Use o programa em que ela foi feita.' : 'Senha incorreta.'; };
 
 /* ---------- Proteger Pasta de Trabalho ---------- */
 export function JanelaPasta({ x, aoFechar }) {
-  const { c, mudar, cx } = x, prot = P.pastaProtegida(c), com = prot && P.temSenha(c.protPasta.a), [s, setS] = useState(''), [s2, setS2] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false), dif = !prot && s2 !== s;
+  const { c, mudar, cx } = x, prot = P.pastaProtegida(c), com = prot && !!P.senhaDaPasta(c), [s, setS] = useState(''), [s2, setS2] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false), dif = !prot && s2 !== s;
   const gravar = (v, rot, msg) => { aoFechar(); if (mudar({ 'conteudo.protPasta': v }, rot, 'editou', { limparHistorico: true })) cx.avisar(msg, { ic: 'cadeado' }); };
   const ok = async () => {
     if (indo || dif) return; setIndo(true);
-    try { if (prot) { const e = com ? await erroDaSenha(c.protPasta.a, s) : ''; if (e) { setErro(e); setIndo(false); return; } gravar(undefined, 'Desproteger a pasta de trabalho', 'Pasta de trabalho desprotegida.'); } else { const a = await P.embaralharSenha(s); gravar(P.temSenha(a) ? { a } : {}, 'Proteger a pasta de trabalho', 'Pasta de trabalho protegida: as abas ficam como estão. O desfazer foi limpo.'); } } catch (e) { setErro(String(e.message || e)); setIndo(false); }
+    try { if (prot) { const e = com ? await erroDaSenha(P.senhaDaPasta(c), s) : ''; if (e) { setErro(e); setIndo(false); return; } gravar(undefined, 'Desproteger a pasta de trabalho', 'Pasta de trabalho desprotegida.'); } else { const a = await P.embaralharSenha(s); gravar(P.temSenha(a) ? { a } : {}, 'Proteger a pasta de trabalho', 'Pasta de trabalho protegida: as abas ficam como estão. O desfazer foi limpo.'); } } catch (e) { setErro(String(e.message || e)); setIndo(false); }
   };
   return (
     <Janela titulo="Proteger Pasta de Trabalho" icone="n:protegerPasta" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-pasta-ok data-foco={prot && !com ? '' : undefined} disabled={indo || dif || (com && !s)} onClick={ok}>{indo ? 'Um instante...' : prot ? 'Desproteger' : 'Proteger'}</button></>}>

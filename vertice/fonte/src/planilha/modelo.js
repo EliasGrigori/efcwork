@@ -53,7 +53,7 @@ export function normalizarPlanilha(c) {
   /* v0.6.5: tema do Excel (XML), para o arquivo salvo voltar com as mesmas cores do tema */
   if (typeof c.temaXml === 'string' && c.temaXml.length < 120000 && /^<(\w+:)?theme\b/.test(c.temaXml) && !/<script/i.test(c.temaXml)) out.temaXml = c.temaXml;
   if (c.calcExcel === true) out.calcExcel = true;
-  if (c.protPasta && typeof c.protPasta === 'object') { const { a, j } = c.protPasta; out.protPasta = { ...(a && typeof a === 'object' && (a.hashValue || a.password) ? { a } : {}), ...(j ? { j: 1 } : {}) }; } /* v0.6.240 */
+  if (c.protPasta && typeof c.protPasta === 'object') { const { a, j, ods } = c.protPasta; out.protPasta = { ...(a && typeof a === 'object' && (a.hashValue || a.password) ? { a } : {}), ...(ods && ods.k ? { ods } : {}), ...(j ? { j: 1 } : {}) }; } /* v0.6.240 */
   /* v0.5.1: tabelas do Excel (só os endereços, para INDIRECT("Tabela[Coluna]") das listas suspensas) */
   if (c.tabelas && typeof c.tabelas === 'object') out.tabelas = c.tabelas;
   return out;

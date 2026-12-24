@@ -12,7 +12,7 @@ import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
 import { Motor } from './motor.js';
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
-import { indiceDe } from './indice.js';
+import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
 import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHerdada, mescladas, mesclaEm, valorGuardado, paraGuardarValor, validarNomeAba, validarNomeDefinido, nomeComConta } from './modelo.js';
 import { geometria, divisaMaisPerto, pintarGrade, mesmasCores, ondeCaiu, textoCelula, fonteCanvas, FONTE_PADRAO, corLegivel, corDaGrade, estiloVisto, CURSOR_COL, CURSOR_LIN } from './grade.js';
@@ -381,15 +381,17 @@ export function Planilha({ arquivo, cx }) {
       const f = expandirMesclas({ l1: a.l, c1: a.c, l2: l, c2: col });
       setSel({ ativa: sel.ativa, faixas: [...sel.faixas.slice(0, -1), f] });
     } else if (adicionar) {
+      if (aba.prot && !PR.celulaQuePode(c, abaId, { l, c: col }, l, col, { l: 0, c: 0 })) return;
       const f = expandirMesclas({ l1: l, c1: col, l2: l, c2: col });
       setSel({ ativa: { l, c: col }, faixas: [...sel.faixas, f] });
     } else {
+      if (aba.prot) { const lim = limitesDe(aba.cel), q = PR.celulaQuePode(c, abaId, sel.ativa, l, col, { l: Math.max(lim.lMax, 0), c: Math.max(lim.cMax, 0) }); if (!q) return; l = q.l; col = q.c; } /* v0.6.242 */
       const m = mesclaEm(mesc, l, col);
       const f = m ? { l1: m.l1, c1: m.c1, l2: m.l2, c2: m.c2 } : { l1: l, c1: col, l2: l, c2: col };
       setSel({ ativa: { l: m ? m.l1 : l, c: m ? m.c1 : col }, faixas: [f] });
     }
     if (!semRolar) mostrarCelula(l, col);
-  }, [sel, setSel, mesc, mostrarCelula]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sel, setSel, mesc, mostrarCelula, c, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const trocarAba = useCallback((id, manterEdicao = false) => {
     /* a aba pode ter acabado de ser criada (ainda não está neste "c"): troca assim mesmo */
@@ -449,7 +451,7 @@ export function Planilha({ arquivo, cx }) {
     if (somenteLeitura) { avisarLeitura(); return false; }
     if (!mud || !Object.keys(mud).length) return false;
     /* v0.6.3: aba travada (Revisão > Travar modelo): só as células liberadas mudam */
-    const bl = PR.bloqueioDaAba(c, mud); if (bl && bl.intervalo) { pedirSenhaDoIntervalo(cx, bl, () => mudarAgora.current(mud, rotulo, acao, opcoes)); return false; } /* v0.6.240 */
+    const bl = PR.bloqueioDaAba(c, mud, { rotulo, din: !!(opcoes && opcoes.din) }); if (bl && bl.intervalo) { pedirSenhaDoIntervalo(cx, bl, () => mudarAgora.current(mud, rotulo, acao, opcoes)); return false; } /* v0.6.240 */
     const trava = (bl && bl.motivo) || PR.bloqueioDaPasta(c, mud) || (opcoes && opcoes.din ? null : bloqueioDaDinamica(c, mud)); /* v0.6.226: o resumo da tabela dinâmica não é digitável */
     if (trava) { cx.avisar(trava, { ic: 'cadeado' }); return false; }
     /* v0.5.0: veio do Excel e é a primeira mudança: daqui em diante o EFCdocs calcula tudo (não usa mais o último valor do Excel) */
@@ -748,7 +750,7 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- v0.6.3: imagem e botão que leva a outra aba ---------- */
   const abrirObjeto = (o) => {
     /* v0.6.6 (Grok): aba travada: forma, imagem, botão e gráfico não abrem a janela de mudar (o link da forma continua funcionando) */
-    if (aba.prot && !somenteLeitura) { setObjSel(o.id); cx.avisar('Esta aba está protegida: formas, imagens, gráficos e assinaturas não mudam. Para mexer, desproteja a aba em Revisão › Proteger planilha.', { ic: 'cadeado' }); return; }
+    if (!PR.pode(aba, 'objects') && !somenteLeitura) { setObjSel(o.id); cx.avisar('Esta aba está protegida: formas, imagens, gráficos e assinaturas não mudam. Para mexer, desproteja a aba em Revisão › Proteger planilha.', { ic: 'cadeado' }); return; }
     if (o.tipo === 'grafico') abrirGrafico(o);
     else if (o.tipo === 'imagem') { if (somenteLeitura) { avisarLeitura(); return; } setObjSel(o.id); setJanela({ tipo: 'imagem', id: o.id }); }
     else if (o.tipo === 'botao') { if (somenteLeitura) { avisarLeitura(); return; } setObjSel(o.id); setJanela({ tipo: 'botao', id: o.id }); }
@@ -1590,7 +1592,7 @@ export function Planilha({ arquivo, cx }) {
           if (r.f != null) nova.f = r.f;
           else if (!r.vazio && !r.erro) nova.v = paraGuardarValor(r.v);
           else if (r.erro) nova.v = x.texto;
-          const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(e.abaId)) : null);
+          const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(abaId)) : null);
     if (nfNovo && (!est.nf || /^general$/i.test(est.nf))) { const s = lote.estilo({ ...est, nf: nfNovo }); if (s) nova.s = s; }
           if (r.aviso && /letra O/.test(r.aviso)) corrigidas++;
           if (r.aviso && /não é uma data/.test(r.aviso)) invalidas++;
@@ -3562,9 +3564,9 @@ export function Planilha({ arquivo, cx }) {
       {janela && janela.tipo === 'estatistica' && <JanelaEstatistica faixa={janela.f} subtitulo={`Resumo de ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} titulos={(cc) => textoDeDados(janela.f.l1, cc)} numeros={(cc, cab) => AN.numerosDaColuna(janela.f, cc, cab, valorDeDados)} aoFechar={() => setJanela(null)} aoAplicar={(x) => { const r = AN.montarEstatistica(c, abaId, janela.f, { ...x, titulos: (cc) => textoDeDados(janela.f.l1, cc) }); if (r.erro) return r.erro; setJanela(null); if (mudar(r.mud, 'Estatística descritiva')) { setTimeout(() => trocarAba(r.id), 0); cx.avisar(`Resumo na aba "${r.nome}", com fórmulas ligadas aos dados. Dá para desfazer.`, { ic: 'grafico' }); } return null; }} />}
       {janela && janela.tipo === 'amostra' && <JanelaAmostra subtitulo={`Sorteio em ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} total={(cab) => { let n = 0; for (let l = janela.f.l1 + (cab ? 1 : 0); l <= janela.f.l2; l++) if (!(aba.ocL && aba.ocL[l])) n++; return n; }} aoFechar={() => setJanela(null)} aoAplicar={(x) => { const r = AN.montarAmostra(c, abaId, janela.f, { ...x, escondida: (l) => !!(aba.ocL && aba.ocL[l]), valorDe: valorDeDados }); if (r.erro) return r.erro; setJanela(null); if (mudar(r.mud, 'Amostragem')) { setTimeout(() => trocarAba(r.id), 0); cx.avisar(`${r.sorteadas} de ${r.total} linhas sorteadas na aba "${r.nome}". Dá para desfazer.`, { ic: 'lista' }); } return null; }} />}
       {janela && janela.tipo === 'travar' && (
-        <JanelaTravar travada={!!aba.prot} intervalos={(aba.inter || []).length} liberadas={D.contarLiberadas(c, aba)} selecao={nomeSel()} temSelecao
+        <JanelaTravar travada={!!aba.prot} intervalos={(aba.inter || []).length} permitidas={aba.prot ? PR.permitidas(aba).map(([, n]) => n) : null} liberadas={D.contarLiberadas(c, aba)} selecao={nomeSel()} temSelecao
           selecaoLivre={sel.faixas.some((f0) => O.existentes(aba, normalFaixa(f0)).some(([, , k]) => D.celulaLivre(c, aba.cel[k])))} somenteLeitura={somenteLeitura}
-          aoTravar={() => { setJanela(null); PR.fecharIntervalos(abaId); if (mudar({ [`conteudo.abas.${abaId}.prot`]: 1 }, 'Proteger a aba', 'editou', { limparHistorico: true })) cx.avisar('Aba protegida: só as células liberadas aceitam mudança. O desfazer foi limpo; para soltar, use Revisão › Proteger planilha.', { ic: 'cadeado' }); }}
+          aoTravar={(prot) => { setJanela(null); PR.fecharIntervalos(abaId); if (mudar({ [`conteudo.abas.${abaId}.prot`]: prot }, 'Proteger a aba', 'editou', { limparHistorico: true })) cx.avisar(`Aba protegida${D.senhaDaAba({ prot }) ? ' com senha' : ''}: só as células liberadas aceitam mudança. O desfazer foi limpo; para soltar, use Revisão › Proteger planilha.`, { ic: 'cadeado' }); }}
           comSenha={!!D.senhaDaAba(aba)} conferirSenha={(t) => D.conferirSenha(D.senhaDaAba(aba), t)}
           aoDestravar={() => { setJanela(null); if (mudar({ [`conteudo.abas.${abaId}.prot`]: undefined }, 'Desproteger a aba', 'editou', { limparHistorico: true })) cx.avisar('Aba desprotegida.', { ic: 'cadeado' }); }}
           aoLiberar={liberarSelecao} aoFechar={() => setJanela(null)} />

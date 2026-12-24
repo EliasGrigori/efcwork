@@ -5,7 +5,7 @@
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
 import { nomeAbaNaFormula, chave } from '../ref.js';
-import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
+import { atributosDe, senhaDoOds } from '../protecao.js'; import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
 
 const at = (s, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(s); return m ? desescapar(m[1]) : null; };
 /** "2.26cm", "0.45in", "12pt" → px a 100% */
@@ -84,7 +84,7 @@ function estiloCelula(E, nome, base) {
   const bd = {}; let bdc = null; for (const [lado, k] of [['', '*'], ['-top', 't'], ['-bottom', 'b'], ['-left', 'l'], ['-right', 'r']]) { const t = p['fo:border' + lado]; if (!t) continue; const l = k === '*' ? ['t', 'b', 'l', 'r'] : [k]; if (t === 'none' || /^0(?:\.0+)?(?:pt|cm|mm|in|px)?(?:\s|$)/.test(t)) { for (const x of l) delete bd[x]; continue; } for (const x of l) bd[x] = GROSSO(t); const cb = cor((/#[0-9a-f]{6}/i.exec(t) || [])[0]); if (cb && cb !== '#000000') bdc = cb; }
   if (Object.keys(bd).length) { e.bd = bd; if (bdc) e.bdc = bdc; }
   if (p['style:text-align-source'] !== 'value-type' && p['fo:text-align']) e.al = { start: 'e', left: 'e', center: 'c', end: 'd', right: 'd', justify: 'e' }[p['fo:text-align']]; if (!e.al) delete e.al;
-  const av = { top: 't', middle: 'm' }[p['style:vertical-align']]; if (av) e.av = av; if (p['fo:wrap-option'] === 'wrap') e.qb = true; if (+p['style:rotation-angle'] > 0) e.rot = Math.min(90, +p['style:rotation-angle']); if (nf) e.nf = nf;
+  const av = { top: 't', middle: 'm' }[p['style:vertical-align']]; if (av) e.av = av; if (p['fo:wrap-option'] === 'wrap') e.qb = true; if (+p['style:rotation-angle'] > 0) e.rot = Math.min(90, +p['style:rotation-angle']); if (nf) e.nf = nf; if (p['style:cell-protect'] === 'none' || p['style:cell-protect'] === 'formula-hidden') e.lib = true; /* v0.6.242 */
   return e;
 }
 /** O texto dos parágrafos (com espaços, tabulações e quebras) */
@@ -92,6 +92,7 @@ const textoDe = (x) => [...x.matchAll(/<text:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/text:
 const serial = (d) => { const m = /^(\d{4,5})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d(?:\.\d+)?))?/.exec(d || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 + 25569 + ((+m[4] || 0) * 3600 + (+m[5] || 0) * 60 + (+m[6] || 0)) / 86400 : null; };
 const duracao = (d) => { const m = /^(-?)P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?$/.exec(d || ''); return m ? ((m[1] ? -1 : 1) * ((+m[2] || 0) * 86400 + (+m[3] || 0) * 3600 + (+m[4] || 0) * 60 + (+m[5] || 0))) / 86400 : null; };
 
+export const ODS_PODE = [['select-protected-cells', 'selectLockedCells'], ['select-unprotected-cells', 'selectUnlockedCells'], ['insert-columns', 'insertColumns'], ['insert-rows', 'insertRows'], ['delete-columns', 'deleteColumns'], ['delete-rows', 'deleteRows'], ['use-autofilter', 'autoFilter'], ['use-pivot', 'pivotTables']];
 export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso = () => {}, agora } = {}) {
   const zip = lerZip(bytes), man = (await zip.texto('META-INF/manifest.xml')) || '';
   if (/encryption-data/.test(man)) throw new Error('Este arquivo tem senha para abrir. Tire a senha no LibreOffice e abra de novo.');
@@ -105,6 +106,10 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
   tabelas.forEach((T, it) => {
     const nome = at(T[1], 'table:name') || 'Planilha' + (it + 1), s = { nome, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, mesc: [], com: {}, largP: 85, altP: 17 }, estT = E.crus.table && E.crus.table[at(T[1], 'table:style-name')];
     aoProgresso({ fase: 'aba', aba: nome, i: it + 1, n: tabelas.length, linha: 0 });
+    if (at(T[1], 'table:protected') === 'true') { /* v0.6.242: aba protegida, com o que o LibreOffice deixa continuar fazendo */
+      const q = (/<(?:loext|table):table-protection\b([^>]*)/.exec(T[2]) || [])[1], sim = (n) => new RegExp(`(?:loext|table):${n}="true"`).test(q || ''), k = senhaDoOds(at(T[1], 'table:protection-key'), at(T[1], 'table:protection-key-digest-algorithm') || '');
+      s.prot = { a: atributosDe(new Set(q == null ? ['selectLockedCells', 'selectUnlockedCells'] : ODS_PODE.filter(([n]) => sim(n)).map((x) => x[1]))), ...(k ? { ods: k } : {}) };
+    }
     if (estT && /table:display="false"/.test(estT.d)) s.oculta = true;
     const usosVal = new Map(), quadros = [], pegar = (xml, l, c) => { if (!xml.includes('<draw:')) return; const q = quadrosOds(xml, K); for (const o of q.quadros) quadros.push({ ...o, l, c }); conta('Formas e caixas de texto', q.formas); }; { const cf = condicionaisOds(T[2], K, estCond); s.extra = { cfs: cf.cfs, vals: [], objs: [] }; conta('Regras de formatação condicional que não vieram', cf.fora); } /* v0.6.237 */
     const cols = []; let l = 0, c = 0, linha = null;
@@ -127,7 +132,7 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
       if (tipo === 'float' || tipo === 'percentage' || tipo === 'currency') v = Number(at(a, 'office:value')); else if (tipo === 'date') v = serial(at(a, 'office:date-value')); else if (tipo === 'time') v = duracao(at(a, 'office:time-value')); else if (tipo === 'boolean') v = at(a, 'office:boolean-value') === 'true';
       else if (tipo === 'string' || dentro) { const ruim = at(a, 'calcext:value-type') === 'error'; v = (ruim ? null : at(a, 'office:string-value')) ?? textoDe(dentro); if (ruim || (fx && /^(#(N\/D|N\/A|REF!|VALOR!|VALUE!|DIV\/0!|NOME\?|NAME\?|NUM!|NULO!|NULL!)|Err:\d+)$/.test(v))) v = { e: { '#N/D': '#N/A', '#VALOR!': '#VALUE!', '#NOME?': '#NAME?', '#NULO!': '#NULL!' }[v] || (/^#/.test(v) ? v : '#VALUE!') }; }
       if (v === null || Number.isNaN(v)) v = undefined;
-      const e = est(en), util = v !== undefined && v !== '' || fx || (e && (e.fundo || e.bd));
+      const e = est(en), util = v !== undefined && v !== '' || fx || (e && (e.fundo || e.bd || (s.prot && e.lib)));
       if (util && tag === 'table-cell' || (util && e && (e.fundo || e.bd))) {
         let f, semF; if (fx) { try { f = formulaDoOds(fx); } catch { semF = true; } }
         for (let k = 0; k < Math.min(n, v !== undefined ? 16384 : 200); k++) s.cel.push({ l, c: c + k, e, ...(tag === 'table-cell' ? { v, ...(f ? { f, ...(at(a, 'table:number-matrix-rows-spanned') ? { da: 1 } : {}) } : semF ? { semF } : {}) } : {}) });
@@ -148,5 +153,6 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
   conta('Filtro automático (as setas; as linhas escondidas continuam escondidas)', (corpo.match(/<table:database-range\b[^>]*table:display-filter-buttons="true"/g) || []).length); conta('Tabelas dinâmicas (vêm os valores)', (corpo.match(/<table:data-pilot-table\b/g) || []).length);
   if (zip.nomes.some((n) => /^Basic\/(?!script-lc|Standard\/script-lb)/.test(n))) conta('Macros');
   const nomes = []; for (const m of corpo.matchAll(/<table:named-range\b([^>]*?)\/?>/g)) { const n = at(m[1], 'table:name'), r = at(m[1], 'table:cell-range-address'); try { nomes.push({ n, ref: formulaDoOds('[' + r + ']') }); } catch { conta('Nomes que não deu para ler'); } }
-  return completarLivro(montarLivro({ abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso }), abas);
+  const pa = (/^<office:spreadsheet\b([^>]*)/.exec(corpo) || [])[1] || '', pk = senhaDoOds(at(pa, 'table:protection-key'), at(pa, 'table:protection-key-digest-algorithm') || '');
+  return completarLivro(montarLivro({ protPasta: at(pa, 'table:structure-protected') === 'true' ? { ...(pk ? { ods: pk } : {}) } : null, abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso }), abas);
 }

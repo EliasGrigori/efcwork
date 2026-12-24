@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 import { letraCol } from './ref.js';
+import { atributosDe, embaralharSenha, PERMISSOES } from './protecao.js'; import './hipoteses.css'; /* v0.6.242 */
 
 /** Nome da coluna para mostrar: "Coluna B (Nome)" quando tem cabeçalho. */
 export const rotuloColuna = (cc, cab, titulo) => `Coluna ${letraCol(cc)}${cab && titulo ? ' (' + String(titulo).slice(0, 28) + ')' : ''}`;
@@ -114,7 +115,7 @@ export function JanelaDuplicados({ faixa, subtitulo, titulos, cabecalho0, contar
 }
 
 /* ---------- Travar modelo ---------- */
-export function JanelaTravar({ intervalos = 0, travada, liberadas, selecao, selecaoLivre, temSelecao, aoTravar, aoDestravar, aoLiberar, aoFechar, somenteLeitura, comSenha, conferirSenha }) {
+export function JanelaTravar({ intervalos = 0, permitidas = null, travada, liberadas, selecao, selecaoLivre, temSelecao, aoTravar, aoDestravar, aoLiberar, aoFechar, somenteLeitura, comSenha, conferirSenha }) {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   /* v0.6.4: aba que veio do Excel com senha só destrava com a senha certa */
@@ -126,13 +127,17 @@ export function JanelaTravar({ intervalos = 0, travada, liberadas, selecao, sele
     }
     aoDestravar();
   };
+  /* v0.6.242: senha opcional e a lista do Excel do que continua permitido */
+  const [nova, setNova] = useState(''), [repete, setRepete] = useState(''), [marca, setMarca] = useState(() => new Set(PERMISSOES.filter((x) => x[2]).map((x) => x[0]))), [indo, setIndo] = useState(false), dif = nova !== repete;
+  const travar = async () => { if (dif || indo) return; let h = {}; if (nova) { setIndo(true); try { h = await embaralharSenha(nova); } catch (e) { setErro(String(e.message || e)); setIndo(false); return; } } aoTravar({ a: { ...h, ...atributosDe(marca) } }); };
+  const trocar = (k) => setMarca((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); /* como no Excel: quem não escolhe as desbloqueadas não escolhe as bloqueadas */ if (k === 'selectLockedCells' && n.has(k)) n.add('selectUnlockedCells'); if (k === 'selectUnlockedCells' && !n.has(k)) n.delete('selectLockedCells'); return n; });
   return (
     <Janela titulo="Proteger planilha" icone="cadeado" subtitulo={travada ? 'Esta aba está protegida' : 'Esta aba está livre'} aoFechar={aoFechar} classe="pl-jdados" rodape={(
       <>
         <button type="button" className="btn sm" onClick={aoFechar}>Fechar</button>
         {!somenteLeitura && (travada
           ? <button type="button" className="btn sm primary" data-foco={comSenha ? undefined : ''} data-destravar onClick={destravar}>Desproteger a aba</button>
-          : <button type="button" className="btn sm primary" data-foco onClick={aoTravar}>Proteger a aba</button>)}
+          : <button type="button" className="btn sm primary" data-foco disabled={dif || indo} onClick={travar}>{indo ? 'Um instante...' : 'Proteger a aba'}</button>)}
       </>
     )}>
       <div className="janela-c rg-corpo">
@@ -142,7 +147,7 @@ export function JanelaTravar({ intervalos = 0, travada, liberadas, selecao, sele
           {intervalos > 0 && <p className="dd-texto" data-travar-inter>E mais {intervalos === 1 ? '1 intervalo' : `${intervalos} intervalos`} em Permitir Edição de Intervalos.</p>}
           {travada && <p className="dd-dica">Desproteja a aba para escolher outras células livres.</p>}
           {travada && comSenha && (
-            <label className="dd-campo">Senha da aba (veio do Excel)
+            <label className="dd-campo">Senha da aba
               <input type="password" data-foco data-senha-aba autoComplete="off" value={senha} onChange={(ev) => { setSenha(ev.target.value); setErro(''); }} onKeyDown={(ev) => { if (ev.key === 'Enter') destravar(); }} />
             </label>
           )}
@@ -154,7 +159,13 @@ export function JanelaTravar({ intervalos = 0, travada, liberadas, selecao, sele
             </div>
           )}
         </section>
-        <p className="dd-dica">Com a aba protegida só as células liberadas aceitam digitação, colagem e apagar; o resto fica a salvo de erro de mão. O filtro continua funcionando. Proteger aqui não usa senha: serve para evitar acidente, e quem abre a janela pode desproteger. Se a aba veio do Excel com senha, a senha continua valendo e é pedida para desproteger. No Excel o arquivo sai com a aba protegida.</p>
+        {!travada && !somenteLeitura && <section className="rg-cartao">
+          <div className="hp-dois"><label className="campo-t">Senha (opcional)<input type="password" autoComplete="new-password" data-prot-senha value={nova} onChange={(e) => setNova(e.target.value)} /></label><label className="campo-t">Repita a senha<input type="password" autoComplete="new-password" data-prot-senha2 value={repete} onChange={(e) => setRepete(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') travar(); }} /></label></div>
+          {dif && repete && <p className="rg-erro" role="alert">As duas senhas estão diferentes.</p>}{nova && <p className="dd-dica">Guarde bem a senha: nem o Vértice nem o Excel conseguem recuperar.</p>}
+          <details className="hp-mais"><summary data-prot-lista>O que continua permitido ({marca.size} de {PERMISSOES.length})</summary><div className="hp-perm">{PERMISSOES.map(([k, n]) => <label key={k} className="hp-mrc"><input type="checkbox" data-perm={k} checked={marca.has(k)} onChange={() => trocar(k)} /><span>{n}</span></label>)}</div></details>
+        </section>}
+        {travada && permitidas && <p className="dd-dica" data-prot-pode>{permitidas.length ? `Continua permitido: ${permitidas.map((n) => n.charAt(0).toLowerCase() + n.slice(1)).join(', ')}.` : 'Nada mais é permitido nesta aba.'}</p>}
+        {!travada && <p className="dd-dica">Com a aba protegida, só as células liberadas aceitam digitação. No Excel o arquivo sai com a mesma proteção.</p>}
       </div>
     </Janela>
   );

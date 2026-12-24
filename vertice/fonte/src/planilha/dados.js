@@ -343,7 +343,7 @@ export const abaTravada = (aba) => !!(aba && aba.prot);
 /** Os campos da senha que vieram do arquivo (ou null se a aba não tem senha). */
 export const senhaDaAba = (aba) => {
   const a = aba && aba.prot && aba.prot.a;
-  return a && (a.password || a.hashValue) ? a : null;
+  return a && (a.password || a.hashValue) ? a : (aba && aba.prot && aba.prot.ods) || null; /* ods: { d, k } a senha que veio do LibreOffice (v0.6.242) */
 };
 /** Senha antiga do Excel (16 bits), em 4 letras e números. */
 export function hashLegado(texto) {
@@ -364,6 +364,11 @@ const paraB64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode
 /** A senha digitada confere com a do arquivo? (true / false; null se o jeito de guardar não é conhecido) */
 export async function conferirSenha(campos, senha) {
   if (!campos) return true;
+  if (campos.k) { /* v0.6.242: do .ods: sha1 (UTF-16), sha256 (UTF-8) ou a senha antiga do Excel embaralhada de novo */
+    const sub = globalThis.crypto && globalThis.crypto.subtle; if (!sub || !['sha1', 'sha256', 'excel'].includes(campos.d)) return null; const t = String(senha);
+    let b; if (campos.d === 'sha256') b = new TextEncoder().encode(t); else if (campos.d === 'excel') { const h = parseInt(hashLegado(t), 16); b = new Uint8Array([h >> 8, h & 255]); } else { b = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) { const n = t.charCodeAt(i); b[2 * i] = n & 255; b[2 * i + 1] = n >> 8; } }
+    return paraB64(new Uint8Array(await sub.digest(campos.d === 'sha256' ? 'SHA-256' : 'SHA-1', b))) === campos.k;
+  }
   if (campos.hashValue) {
     const alg = ALGORITMOS[String(campos.algorithmName || 'SHA-512').toUpperCase()];
     if (!alg || !campos.saltValue || !globalThis.crypto || !globalThis.crypto.subtle) return null;

@@ -13,7 +13,7 @@ const MAX_CELULAS = 1500000;
  * abas: [{ nome, oculta, cel: [{ l, c, v, f, e (estilo), semF, da, area, coberta }], larg, alt, ocL, ocC, mesc, cong, largP, altP, semGrade, com }]
  * nomes: [{ n, ref }] · fora: Map(item → quantos)
  */
-export function montarLivro({ abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
+export function montarLivro({ protPasta = null, abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
   if (!abas.length) throw new Error('O arquivo não tem nenhuma aba de planilha.');
   const rel = { arquivo: nomeArquivo, em: agora.toISOString(), bytes, formato: tipo, abas: [], fora: [], avisos: [], semCalculo: 0, exemplosSemCalculo: [], comRef: 0, exemploRef: '', celulas: 0, formulas: 0, extras: { validacoes: 0, listas: 0, condicionais: 0, notas: 0, conversas: 0, respostas: 0, abasComRegras: [], graficos: 0 } };
   const c = { v: 1, ordem: [], abas: {}, estilos: [{}], nomes: {}, seq: abas.length + 1 }; let estilos = [{}], soValor = 0;
@@ -36,7 +36,7 @@ export function montarLivro({ abas, nomes = [], fonte = 'Calibri', tam = 11, for
       if (s) x.s = s;
       if (!o.coberta && o.v !== undefined && !(o.v === '' && !o.f)) x.v = A.d1904 && typeof o.v === 'number' && ehData(est.nf) ? o.v + 1462 : o.v;
       if (o.f) { const r = conferir(o.f); if (r) { x.f = r.f; if (o.da) x.da = 1; if (/#REF!/.test(r.f)) { rel.comRef++; if (!rel.exemploRef) rel.exemploRef = `${nome}!${chave(o.l, o.c)}`; } if (r.falta) { rel.semCalculo++; if (rel.exemplosSemCalculo.length < 5) rel.exemplosSemCalculo.push({ f: r.f.slice(0, 120), motivo: r.falta }); } } else soValor++; } else if (o.semF) soValor++;
-      if (x.v === undefined && x.f == null && !(s && (est.fundo || est.bd) || (s && o.l <= lMax && o.c <= cMax))) continue;
+      if (x.v === undefined && x.f == null && !(s && (est.fundo || est.bd || (A.prot && est.lib)) || (s && o.l <= lMax && o.c <= cMax))) continue;
       aba.cel[chave(o.l, o.c)] = x; if (x.v !== undefined || x.f != null) ra.celulas++; if (x.f != null) ra.formulas++;
       if (++rel.celulas > MAX_CELULAS) throw new Error('O arquivo tem células demais para abrir aqui (mais de 1,5 milhão). Divida em partes menores.');
     }
@@ -46,11 +46,13 @@ export function montarLivro({ abas, nomes = [], fonte = 'Calibri', tam = 11, for
     if (A.largP) aba.largP = A.largP; if (A.altP) aba.altP = A.altP;
     const mesc = (A.mesc || []).filter((m) => m.l2 > m.l1 || m.c2 > m.c1).map(textoFaixa); if (mesc.length) aba.mesc = mesc;
     if (A.cong && (A.cong.l || A.cong.c)) aba.cong = { l: A.cong.l || 0, c: A.cong.c || 0 };
+    if (A.prot) { aba.prot = A.prot; rel.extras.protegidas = (rel.extras.protegidas || 0) + 1; (rel.extras.nomesProtegidas || (rel.extras.nomesProtegidas = [])).push(nome); } if (A.inter) { aba.inter = A.inter; rel.extras.intervalos = (rel.extras.intervalos || 0) + A.inter.length; } /* v0.6.242 */
     if (A.oculta) aba.oculta = A.oculta; if (A.semGrade) aba.semGrade = 1; if (A.com && Object.keys(A.com).length) { aba.com = A.com; rel.extras.notas += Object.keys(A.com).length; }
     c.ordem.push(id); c.abas[id] = aba; rel.abas.push(ra);
   });
   if (c.ordem.every((id) => c.abas[id].oculta)) delete c.abas[c.ordem[0]].oculta;
   for (const q of nomes) { const k = q.n.toLowerCase(), r = conferir(q.ref); if (r && !c.nomes[k] && /^[A-Za-z_\\À-ÿ][\wÀ-ÿ.\\?]*$/.test(q.n)) c.nomes[k] = { n: q.n, ref: r.f }; }
+  if (protPasta) { c.protPasta = protPasta; rel.extras.pastaProtegida = true; }
   c.estilos = estilos; if (fonte) c.fonteBase = fonte; if (tam && tam !== 11) c.tamBase = tam; c.calcExcel = true;
   rel.avisos.push(tipo === 'ods' ? 'O arquivo é do LibreOffice (.ods): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.' : 'O arquivo é do Excel antigo (.xls): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.');
   if (soValor) rel.avisos.push(`${soValor.toLocaleString('pt-BR')} ${soValor === 1 ? 'fórmula veio' : 'fórmulas vieram'} só com o valor (usa ${soValor === 1 ? '' : 'm '}outro arquivo ou uma função que não existe aqui).`.replace('usa m', 'usam'));

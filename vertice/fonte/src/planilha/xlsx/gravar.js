@@ -351,6 +351,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     let fim = '';
     /* v0.6.3: aba protegida e filtro automático (antes das mescladas, como o Excel exige) */
     if (aba.prot) {
+      if (aba.prot.ods) avisos.push(`A senha da aba "${aba.nome}" foi feita no LibreOffice e o Excel não a lê: a aba vai protegida, mas sem senha.`); /* v0.6.242 */
       const pa = (aba.prot && aba.prot.a) || {};
       /* v0.6.14 (D-37): proteção que veio do Excel volta com os atributos que tinha, nem mais nem menos; só a feita no app leva o padrão do Excel (objetos e cenários protegidos) */
       const veio = aba.prot && typeof aba.prot === 'object' && aba.prot.a;

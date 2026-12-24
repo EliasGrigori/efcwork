@@ -5,7 +5,7 @@ import { reescrever, deslocar, ajustarEstrutura, renomearAbaNaArvore, excluirAba
 import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardarValor, eixo as eixoTam, largPadrao, altPadrao } from './modelo.js';
 import { ajustarObjetosEstrutura } from './objetos.js';
 import { refsDoPlano } from './graficoPlano.js';
-import { reescreverContas, moverTabelas } from './painel.js'; import { moverIntervalos } from './protecao.js'; /* v0.6.240 */
+import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURAS, moverIntervalos } from './protecao.js'; /* v0.6.240 */
 import { continuarSerie } from './entrada.js';
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
 import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
@@ -634,7 +634,7 @@ export function estrutura(c, abaId, eixo, i, n) {
     if (nr !== def.ref) { nomes[key] = { ...def, ref: nr }; nomesMudaram = true; }
   }
   if (nomesMudaram) mud['conteudo.nomes'] = nomes;
-  return mud;
+  ESTRUTURAS.set(mud, { abaId, eixo, i, n }); return mud;
 }
 
 /* ---------------- abas ---------------- */

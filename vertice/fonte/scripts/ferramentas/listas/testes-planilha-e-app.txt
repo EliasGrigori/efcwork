@@ -93,3 +93,5 @@ testar-hipoteses-cel
 testar-protecao-planilha
 testar-protecao-planilha-cel
 testar-planilha-gigante
+testar-protecao-2
+testar-protecao-2-cel

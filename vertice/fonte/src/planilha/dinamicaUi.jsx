@@ -8,6 +8,7 @@ import { aplicarDin, semXl } from './dinamicaAcoes.js';
 import { inserirBotoesDin } from './segmentacaoUi.jsx';
 import { excluirAba, Lote } from './operacoes.js';
 import { chave } from './ref.js';
+import { pode } from './protecao.js'; /* v0.6.242 */
 import { abaDaRef, cobreOutra, expandir, recolher, refAtiva, refDaCelula, refsDaAba, usarRef } from './dinamicasVarias.js'; /* v0.6.233 */
 import { editarConta, itensDoMais } from './dinamicaExtrasUi.jsx';
 import { itensDeFiltroEGrupo, nomeDoValorNoFiltro } from './dinamicaFiltrosUi.jsx'; import { textoDoFiltro } from './dinamicaFiltros.js'; /* v0.6.234 */
@@ -27,7 +28,7 @@ export default function Dinamicas({ c: c0, abaId, ativa, mudar, pedido, novoGraf
 
   /* PD-03: ao abrir a aba, os resumos se atualizam sozinhos. Vai junto com a mudança que a pessoa fez na lista: um Ctrl+Z desfaz as duas */
   useEffect(() => {
-    if (somenteLeitura || aba.prot) return;
+    if (somenteLeitura || !pode(aba, 'pivotTables')) return;
     let at = c0, tudo = null; const av = {};
     for (const ref of refs) {
       const ex = expandir(at), a = ex.abas[ref], din = T.arrumarDin(a.din); let r; try { r = T.calcularDinamica(ex, motor, din); } catch { continue; }
