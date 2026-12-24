@@ -26,6 +26,7 @@ import { chave, letraCol, lerChave, MAX_COL, MAX_LIN } from '../ref.js';
 import { valorGuardado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
 import { ehErro } from '../valores.js';
 import { criterioParaXlsx } from '../filtroCriterios.js';
+import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */
 import { Motor } from '../motor.js';
 import { POR_EN } from '../nomesFuncoes.js';
 import { gravarValidacoes, gravarCondicionais, gravarComentarios } from './extras.js';
@@ -228,6 +229,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
 
     let lMax = 0, cMax = 0;
     const corpo = [];
+    const tds = areasDeDados(aba); if (tds.soltas) avisos.push(`${tds.soltas} ${tds.soltas > 1 ? 'células' : 'célula'} de Tabela de Dados na aba ${aba.nome} ${tds.soltas > 1 ? 'vão' : 'vai'} só com o valor (a tabela foi mudada).`); /* v0.6.239 */
     for (const l of [...linhas.keys()].sort((a, b) => a - b)) {
       const L = linhas.get(l);
       let atr = ` r="${l + 1}"`;
@@ -258,6 +260,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           continue;
         }
         /* v0.6.8: antes de gravar, confere se o Excel aceitaria a fórmula; se não, vai só o valor (sem o "reparo" do Excel) */
+        if (tds.mapa.has(r)) { let v; try { v = m.valor(id, l, cc); } catch { v = null; } const x = valorXml(v == null ? 0 : v); cels.push(x ? `<c r="${r}"${s}${x.t}>${tds.mapa.get(r) || ''}${x.v}</c>` : `<c r="${r}"${s} t="str">${tds.mapa.get(r) || ''}<v>${escapar(String(v))}</v></c>`); continue; } /* v0.6.239 */
         const fOrig = cel.f != null ? formulaOriginal(cel, mapaTab || (mapaTab = mapaParaGravar()), aba.nome, l) : null;
         if (cel.f != null && fOrig == null && formulaRuimParaExcel(cel.f)) {
           formulasFora.push(`${aba.nome}!${r}`);
@@ -345,6 +348,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       const extra = Object.entries(veio ? pa : { objects: '1', scenarios: '1', ...pa }).filter(([k]) => /^[A-Za-z]+$/.test(k) && k !== 'sheet').map(([k, v]) => ` ${k}="${escapar(String(v), true)}"`).join('');
       fim += `<sheetProtection sheet="1"${extra}/>`;
     }
+    fim += xmlDosCenarios(aba); /* v0.6.239 */
     /* v0.6.6: tabela do Excel: o filtro que coincide com ela vai dentro da tabela; um filtro da aba que cruza a tabela não pode existir junto */
     const tabsAba = tabelasDaAba(c, id, aba, tabelasFora);
     const filFx = aba.fil && aba.fil.fx;

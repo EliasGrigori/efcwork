@@ -78,6 +78,11 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  /* v0.6.239: Teste de Hipóteses e Planilha de Previsão */
+  C('dados.cenarios', 'Gerenciador de Cenários', 'n:cenarios', { chega: 'v0.6.239', mods: ['planilha'], sin: ['cenário', 'e se', 'comparar valores', 'teste de hipóteses', 'what if', 'simulação'] }),
+  C('dados.atingirMeta', 'Atingir Meta', 'n:atingirMeta', { chega: 'v0.6.239', mods: ['planilha'], sin: ['goal seek', 'qual valor dá', 'chegar no resultado', 'meta', 'teste de hipóteses', 'descobrir o valor'] }),
+  C('dados.tabelaDados', 'Tabela de Dados', 'n:tabelaDados', { chega: 'v0.6.239', mods: ['planilha'], sin: ['data table', 'testar vários valores', 'sensibilidade', 'teste de hipóteses', 'simular'] }),
+  C('dados.previsao', 'Planilha de Previsão', 'n:previsao', { chega: 'v0.6.239', mods: ['planilha'], sin: ['prever', 'forecast', 'próximos meses', 'tendência', 'futuro', 'previsão de colheita'] }),
   /* v0.6.232 (Arquivos e fotos) */
   C('arquivo.exportarCsv', 'Salvar como CSV', 'n:salvarCsv', { chega: 'v0.6.232', mods: ['planilha'], acao: 'exportar', sin: ['csv', 'texto separado', 'exportar csv', 'ponto e vírgula', 'baixar csv'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),

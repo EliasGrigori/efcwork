@@ -192,7 +192,7 @@ export class Motor {
 
   valor(abaId, l, c) {
     const k = K(l, c);
-    if (this.ov && this.ov.k === k && this.ov.abaId === abaId) return this.ov.v;
+    if (this.ov && this.ov.k === k && this.ov.abaId === abaId) return this.ov.v; if (this.ovs && this.ovs.has(abaId + '|' + k)) return this.ovs.get(abaId + '|' + k); /* v0.6.239: valores de teste (simular.js) */
     const fm = this.form[abaId] && this.form[abaId].get(k);
     if (fm) return this.valorFormula(fm);
     const sp = this.spill[abaId] && this.spill[abaId].get(k);

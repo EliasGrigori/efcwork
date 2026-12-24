@@ -82,6 +82,7 @@ MAKEARRAY|MAKEARRAY|Monta uma tabela, calculando cada célula com uma LAMBDA.|li
   busca: `
 LOOKUP|PROC|Procura numa lista em ordem e devolve o valor da mesma posição em outra.|valor_procurado:o que procurar;vetor_proc:a lista em ordem crescente;[vetor_result]:de onde tirar a resposta|=PROC(7,5;A2:A6;B2:B6)
 ADDRESS|ENDEREÇO|Escreve o endereço de uma célula como texto.|núm_lin:a linha;núm_col:a coluna;[núm_abs]:1 = $A$1, 2 = A$1, 3 = $A1, 4 = A1;[a1]:FALSO para o jeito L1C1;[texto_planilha]:o nome da aba|=ENDEREÇO(3;2)
+TABLE|TABELA|Uma célula da Tabela de Dados (Dados › Teste de Hipóteses): a conta com outro valor na entrada.|fórmula:a célula da conta;célula_de_entrada:a célula que muda;valor:o valor de teste;[célula_de_entrada2]:a segunda célula que muda;[valor2]:o segundo valor|=TABELA(B5;B2;A8)
 AREAS|ÁREAS|Quantas áreas a referência tem.|ref:a faixa|=ÁREAS(A2:B5)
 FORMULATEXT|FÓRMULATEXTO|Mostra a fórmula de uma célula como texto.|ref:a célula|=FÓRMULATEXTO(C2)|13|vol
 HYPERLINK|HIPERLINK|Mostra um texto para um endereço. Para abrir com um clique, use Inserir › Link.|local_vínculo:o endereço;[nome_amigável]:o texto que aparece|=HIPERLINK("https://exemplo.com";"Abrir")

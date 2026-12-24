@@ -88,3 +88,5 @@ testar-dinamica-3
 testar-dinamica-3-cel
 testar-excel-antigo2
 testar-funcoes-novas
+testar-hipoteses
+testar-hipoteses-cel

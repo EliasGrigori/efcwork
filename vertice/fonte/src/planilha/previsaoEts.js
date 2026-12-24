@@ -34,8 +34,20 @@ function passar(y, m, al, be, ga, guarda) {
   return { sq, L, T, S, er };
 }
 
-/** saz: 0 = sem estação pedida como 0; 1 = descobrir sozinho; >1 = o tamanho do ciclo */
-export function ajustarEts(y, saz = 1) {
+/* as mesmas contas pedidas por várias células (uma por data prevista): guarda as últimas */
+const guardadas = new Map();
+/** saz: 0 = sem estação; 1 = descobrir sozinho; >1 = o tamanho do ciclo */
+export function ajustarEts(y, saz = 1) { const k = saz + ':' + y.join(','); let r = guardadas.get(k); if (!r) { r = ajustar(y, saz); if (guardadas.size > 20) guardadas.delete(guardadas.keys().next().value); guardadas.set(k, r); } return r; }
+/** v0.6.239: as próximas n datas (mesmo dia dos meses seguintes quando a série é mensal; o último dia quando é fim de mês) */
+export function proximas(ts, n) {
+  const D = (x) => new Date(Date.UTC(1899, 11, 30) + x * 864e5), S = (a, m, d) => Math.round((Date.UTC(a, m, d) - Date.UTC(1899, 11, 30)) / 864e5), dif = ts.slice(1).map((x, i) => x - ts[i]), u = ts[ts.length - 1], out = [];
+  if (dif.every((x) => x >= 28) && ts.every((x) => x > 60 && x % 1 === 0)) {
+    const ms = ts.map((x) => D(x).getUTCFullYear() * 12 + D(x).getUTCMonth()), pm = Math.min(...ms.slice(1).map((m, i) => m - ms[i])), ult = (m) => new Date(Date.UTC(Math.floor(m / 12), m % 12 + 1, 0)).getUTCDate(), dias = ts.map((x) => D(x).getUTCDate()), fim = dias.every((d, i) => d === ult(ms[i])), dia = Math.max(...dias);
+    if (pm > 0 && (fim || dias.every((d, i) => d === Math.min(dia, ult(ms[i]))))) { for (let k = 1; k <= n; k++) { const m = ms[ms.length - 1] + k * pm; out.push(S(Math.floor(m / 12), m % 12, fim ? ult(m) : Math.min(dia, ult(m)))); } return out; }
+  }
+  const p = Math.min(...dif); for (let k = 1; k <= n; k++) out.push(u + k * p); return out;
+}
+function ajustar(y, saz) {
   const n = y.length; let m = saz === 1 ? sazonalidadeDe(y) : saz === 0 ? 1 : saz; if (m > 1 && n < 2 * m) m = 1;
   /* menor erro: grade grossa e depois passos cada vez menores */
   let best = null; const teste = (a, b, g) => { const s = passar(y, m, a, b, g).sq; if (!best || s < best.s - 1e-12 * Math.abs(best.s)) { best = { s, a, b, g }; return true; } return false; };

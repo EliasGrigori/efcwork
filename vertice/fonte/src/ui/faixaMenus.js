@@ -35,6 +35,8 @@ export const MENUS_FAIXA = {
   /* v0.6.194 (0.8.8c, R51): Orientação, Estilos de Célula e Localizar e Selecionar, como no Excel 365 */
   validacaoPl: { nome: 'Validação de Dados', ic: 'validacao', direto: 'dados.validacao', seta: 'Mais opções de Validação de Dados', dica: 'Validação de Dados|Regra para o que pode entrar na célula; na setinha, Circular Dados Inválidos e Limpar Círculos.', /* v0.6.196 (R51) */
     itens: [{ id: 'dados.validacao', nome: 'Validação de Dados…' }, { id: 'dados.circular', nome: 'Circular Dados Inválidos' }, { id: 'dados.limparCirculos', nome: 'Limpar Círculos de Validação' }] },
+  hipoteses: { nome: 'Teste de Hipóteses', ic: 'n:hipoteses', dica: 'Teste de Hipóteses|E se o preço subir? E se a colheita cair? Cenários, Atingir Meta e Tabela de Dados.', /* v0.6.239 */
+    itens: [{ id: 'dados.cenarios', nome: 'Gerenciador de Cenários…' }, { id: 'dados.atingirMeta', nome: 'Atingir Meta…' }, { id: 'dados.tabelaDados', nome: 'Tabela de Dados…' }] },
   orientacaoPl: { nome: 'Orientação', ic: 'n:orientacaoTexto', valor: 'valor.orientacaoTexto', dica: 'Orientação|Gira o texto: inclinado, para cima, para baixo ou com as letras em pé.',
     itens: [[45, 'Inclinar no Sentido Anti-Horário'], [135, 'Inclinar no Sentido Horário'], [255, 'Texto Vertical'], [90, 'Girar Texto para Cima'], [180, 'Girar Texto para Baixo'], [0, 'Sem Orientação']].map(([k, n]) => ({ id: 'formatar.orientacao|' + k, v: String(k), nome: n })).concat(['-', { id: 'formatar.formatoNumero|alinhamento', nome: 'Formatar Alinhamento da Célula' }]) },
   estilosCelula: { nome: 'Estilos de Célula', ic: 'n:estilosCelula', dica: 'Estilos de Célula|Estilos prontos do Excel: Bom, Ruim, Neutro, Título, Total, Cálculo, Nota e outros.',

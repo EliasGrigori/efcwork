@@ -1,0 +1,26 @@
+diff --git a/vertice/fonte/scripts/testar-faixa.mjs b/vertice/fonte/scripts/testar-faixa.mjs
+index 4ceb37e..1e09cd0 100644
+--- a/vertice/fonte/scripts/testar-faixa.mjs
++++ b/vertice/fonte/scripts/testar-faixa.mjs
+@@ -377,7 +377,7 @@ await caso('Área de impressão e Quebras: listas com Definir/Limpar e Inserir/R
+   certo(/não pode ser a A1/.test(await r3.locator('body').innerText()), 'avisa');
+ });
+ await caso('Dados: grupos na ordem do Excel (Classificar e filtrar, Ferramentas de dados, Estrutura de tópicos, Análise); A a Z e Z a A em coluna à esquerda de Classificar', async () => {
+-  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e Filtrar|Ferramentas de Dados|Estrutura de Tópicos|Análise', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.194 (aprovado): "Classificar e Filtrar" como no Excel 365 */ /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
++  await aba3('Dados'); const g = await grupos3(); certo(g === 'Classificar e Filtrar|Ferramentas de Dados|Previsão|Estrutura de Tópicos|Análise', g); /* v0.6.197 (aprovado pelo Elias em 13/12, R51): nomes e lugares do Excel 365 */ /* v0.6.194 (aprovado): "Classificar e Filtrar" como no Excel 365 */ /* v0.6.25: Análise depois de Ferramentas de dados, como no Excel; v0.6.37: Estrutura de tópicos entre os dois, como no Excel */
+   const az = await topo(r3, '.ribbon [data-cmd="dados.az"]'), za = await topo(r3, '.ribbon [data-cmd="dados.za"]'), cl = await topo(r3, '.ribbon [data-cmd="dados.classificar"]'), fi = await topo(r3, '.ribbon [data-cmd="dados.filtrar"]'), li = await topo(r3, '.ribbon [data-cmd="dados.limparFiltro"]');
+   certo(Math.abs(az.x - za.x) <= 2 && az.y < za.y && az.x < cl.x && cl.x < fi.x && fi.x < li.x, JSON.stringify({ az, za, cl, fi, li }));
+   const rot = await r3.evaluate(() => ['dados.filtrar', 'dados.duplicados', 'dados.validacao', 'dados.limparFiltro'].map((c) => document.querySelector(`.ribbon [data-cmd="${c}"] .rot`).textContent).join('|'));
+diff --git a/vertice/fonte/scripts/testar-formulas-dados-excel.mjs b/vertice/fonte/scripts/testar-formulas-dados-excel.mjs
+index 38fbfd5..71750ed 100644
+--- a/vertice/fonte/scripts/testar-formulas-dados-excel.mjs
++++ b/vertice/fonte/scripts/testar-formulas-dados-excel.mjs
+@@ -63,7 +63,7 @@ await caso('Calcular Agora (botão e F9) recalcula sem erro', async () => {
+ });
+ await caso('Dados: os grupos do Excel 365 e Validação de Dados com Circular e Limpar na lista', async () => {
+   await aba('Dados');
+-  igual(await grupos(), 'Classificar e Filtrar|Ferramentas de Dados|Estrutura de Tópicos|Análise');
++  igual(await grupos(), 'Classificar e Filtrar|Ferramentas de Dados|Previsão|Estrutura de Tópicos|Análise');
+   igual(Math.round(await p.locator('.ribbon').evaluate((e) => e.getBoundingClientRect().height)), 110, 'altura da faixa');
+   await p.locator('.ribbon [data-menu-faixa=validacaoPl]').click(); await espera(300);
+   igual((await p.locator('.rb-lista .rb-lista-it').allInnerTexts()).map((t) => t.trim()).join('|'), 'Validação de Dados…|Circular Dados Inválidos|Limpar Círculos de Validação');

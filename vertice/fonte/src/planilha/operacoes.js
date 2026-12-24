@@ -614,6 +614,7 @@ export function estrutura(c, abaId, eixo, i, n) {
     if (mexeu) mud[`conteudo.abas.${id}.painel`] = { ...pn, pecas };
   }
   { const mm = moverMinis(c, abaId, eixo, i, n); for (const id of Object.keys(mm)) mud[`conteudo.abas.${id}.mini`] = mm[id]; } /* v0.6.231 */
+  if (aba.cen) { const l = aba.cen.map((s) => { const cel = {}; for (const [k, v] of Object.entries(s.cel)) { const p = lerChave(k), q = p && moverFaixa({ l1: p.l, l2: p.l, c1: p.c, c2: p.c }, eixo, i, n); if (q) cel[chave(q.l1, q.c1)] = v; } return { ...s, cel }; }).filter((s) => Object.keys(s.cel).length); mud[`conteudo.abas.${abaId}.cen`] = l.length ? l : undefined; } /* v0.6.239 */
   if (aba.insp) { const v = aba.insp.map((k) => { const p = lerChave(k), q = moverFaixa({ l1: p.l, l2: p.l, c1: p.c, c2: p.c }, eixo, i, n); return q ? chave(q.l1, q.c1) : null; }).filter(Boolean); mud[`conteudo.abas.${abaId}.insp`] = v.length ? v : undefined; }
   /* 3c) v0.5.1: faixas da validação, da formatação condicional e dos comentários acompanham as linhas/colunas; as fórmulas das regras também */
   const mr = moverRegras(aba, eixo, i, n);

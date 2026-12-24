@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
-import { lerDinamicas } from './dinamicaXlsx.js';
+import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
@@ -289,7 +289,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const F = folhas[fi];
     const id = 'a' + (fi + 1);
     aoProgresso({ fase: 'aba', aba: F.nome, i: fi + 1, n: folhas.length, linha: 0 });
-    const aba = { id, nome: F.nome, cel: {} };
+    const aba = { id, nome: F.nome, cel: {} }, tabelasTd = [];
     aba.org = F.parte; /* v0.6.13 (D-29): de que parte do original veio (para devolver ao salvar o que o app não edita) */
     if (F.oculta) aba.oculta = F.oculta; /* v0.6.49 (D-79): 'muito' = veryHidden do Excel (não aparece em Reexibir) */ if (F.grafico) { aba.grafico = 1; aba.semGrade = 1; rel.extras.abasGrafico = (rel.extras.abasGrafico || 0) + 1; }
     const ra = { nome: F.nome, celulas: 0, formulas: 0, linhas: 0, cortes: [] };
@@ -411,7 +411,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
                 }
               }
             } else if (fa.t === 'dataTable') {
-              juntarFora('Tabelas de dados (teste de hipóteses)', 1, 'vêm só os valores');
+              if (fa.ref) tabelasTd.push(fa); /* v0.6.239 */
             } else if (txt) {
               f = conv(txt, F.nome, r);
               guardaOriginal(f);
@@ -619,6 +619,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     }
     if (aba.val || aba.cf) rel.extras.abasComRegras.push(F.nome);
     if (resto.indexOf('sparklineGroup') >= 0) { const mn = lerMinis(resto, F.nome, est.corFn); if (mn.n) { aba.mini = mn.mapa; rel.extras.minis = (rel.extras.minis || 0) + mn.n; for (const [k, nome] of mn.outras) minisFora.push({ aba, k, nome }); } } /* v0.6.231 */
+    if (tabelasTd.length) { const n = porTabelasDeDados(aba, tabelasTd); if (n) rel.extras.tabelasDados = (rel.extras.tabelasDados || 0) + n; if (n < tabelasTd.length) juntarFora('Tabelas de dados (teste de hipóteses)', tabelasTd.length - n, 'vêm só os valores'); } if (resto.indexOf('<scenarios') >= 0) { const l = lerCenarios(resto); if (l.length) { aba.cen = l; rel.extras.cenarios = (rel.extras.cenarios || 0) + l.length; } } /* v0.6.239 */
     if (resto.indexOf('<cellWatch ') >= 0) { const l = tags(resto, 'cellWatch').map((q) => String(q.a.r || '').toUpperCase()).filter((k) => lerChave(k)).slice(0, 100); if (l.length) aba.insp = l; }
     if (F.rels) {
       const co = await lerComentarios(zip, F.rels, pessoas);
