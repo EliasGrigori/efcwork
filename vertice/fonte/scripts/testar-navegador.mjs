@@ -1291,10 +1291,10 @@ await ctx.close();
 
 /* ---------- v0.4.2: função desconhecida, faixa compacta e dicas ---------- */
 ({ ctx, p } = await novaPagina());
-await caso('v0.4.2: função que parece outra não troca nem apaga: grava com #NOME?; só erro de digitação pede troca', async () => {
+await caso('v0.4.2: função que parece outra não troca nem apaga (a que falta mostra #NOME?); só erro de digitação pede troca', async () => {
   await novaPlanilha(p);
   await digitarEm(p, 'A1', ['1', '2', '3']);
-  for (const [ref, f] of [['C1', '=INCLINAÇÃO(A1:A3;A1:A3)'], ['C2', '=DESVQ(A1:A3)'], ['C3', '=PADRONIZAR(A1;5)'], ['C4', '=NÃOD(A1)']]) {
+  for (const [ref, f, da] of [['C1', '=INCLINAÇÃO(A1:A3;A1:A3)', '1'], ['C2', '=DESVQ(A1:A3)', '2'], ['C3', '=PADRONIZAR(A1;5;2)', '-2'], ['C4', '=SERVIÇOWEB(A1)', '#NOME?']]) { /* v0.6.238: as três primeiras já calculam */
     await celula(p, ref);
     await p.keyboard.type(f);
     await p.waitForTimeout(100);
@@ -1304,7 +1304,7 @@ await caso('v0.4.2: função que parece outra não troca nem apaga: grava com #N
     await p.waitForTimeout(100);
     await celula(p, ref);
     igual((await fxTexto(p)).trim(), f, 'a fórmula sumiu: ' + f);
-    igual(await celula(p, ref), '#NOME?', 'esperava #NOME? em ' + f);
+    igual(await celula(p, ref), da, 'resultado de ' + f);
     certo((await p.evaluate(() => document.querySelector('.pl-edcel')) === null), 'ficou editando ' + f);
   }
   /* erro de digitação continua pedindo a troca e segura o Enter */
@@ -1428,7 +1428,7 @@ const montarExemplo = async (p) => {
   await digitarEm(p, 'G1', ['Meta', '=F2*1,15', '=F3*1,15']);
   await digitarEm(p, 'H1', ['Total', '=SOMA(F2:F5)']);
 };
-await caso('v0.4.3: LAMBDA grava e mostra #NOME?; INCLINAÇÃO na prévia diz "pode gravar sem medo"; PROVC sugere PROCV', async () => {
+await caso('v0.4.3: LAMBDA grava e calcula; SERVIÇOWEB na prévia diz "pode gravar sem medo"; PROVC sugere PROCV', async () => {
   await novaPlanilha(p);
   await celula(p, 'A1');
   await p.keyboard.type('=LAMBDA(x;x*2)(4)');
@@ -1438,9 +1438,9 @@ await caso('v0.4.3: LAMBDA grava e mostra #NOME?; INCLINAÇÃO na prévia diz "p
   await p.waitForTimeout(120);
   await celula(p, 'A1');
   igual((await fxTexto(p)).trim(), '=LAMBDA(x;x*2)(4)');
-  igual(await celula(p, 'A1'), '#NOME?');
+  igual(await celula(p, 'A1'), '8');
   await celula(p, 'B1');
-  await p.keyboard.type('=INCLINAÇÃO(A1:A3;A1:A3)');
+  await p.keyboard.type('=SERVIÇOWEB(A1)');
   await p.waitForTimeout(150);
   const pr = await p.locator('.pl-previa').innerText();
   certo(/Pode gravar sem medo/.test(pr) && !/grafia/.test(pr), 'prévia: ' + pr);

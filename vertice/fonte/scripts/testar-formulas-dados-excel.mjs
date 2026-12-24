@@ -63,7 +63,7 @@ await caso('Calcular Agora (botão e F9) recalcula sem erro', async () => {
 });
 await caso('Dados: os grupos do Excel 365 e Validação de Dados com Circular e Limpar na lista', async () => {
   await aba('Dados');
-  igual(await grupos(), 'Classificar e Filtrar|Ferramentas de Dados|Estrutura de Tópicos|Análise');
+  igual(await grupos(), 'Classificar e Filtrar|Ferramentas de Dados|Previsão|Estrutura de Tópicos|Análise');
   igual(Math.round(await p.locator('.ribbon').evaluate((e) => e.getBoundingClientRect().height)), 110, 'altura da faixa');
   await p.locator('.ribbon [data-menu-faixa=validacaoPl]').click(); await espera(300);
   igual((await p.locator('.rb-lista .rb-lista-it').allInnerTexts()).map((t) => t.trim()).join('|'), 'Validação de Dados…|Circular Dados Inválidos|Limpar Círculos de Validação');
