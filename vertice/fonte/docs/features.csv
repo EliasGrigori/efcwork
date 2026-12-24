@@ -750,3 +750,10 @@ F748;Documento;Recolher e expandir Títulos;"Setinha ao lado e botão direito; s
 F749;Documento;Notas de fim em folhas novas com seções; notas na impressão;"Também no PDF";funciona;"L-149";v0.6.236;testar-notas-fim
 F750;Documento;Desenhar e editar tabela dentro de tabela;"Com o Lápis; a que vem do Word também se edita";funciona;"L-149";v0.6.236;testar-tabela-dentro
 F751;Planilha;Abrir .xls e .ods com gráficos, imagens, regras e listas;"O relatório conta o que ficou de fora";funciona;"L-150";v0.6.237;testar-excel-antigo2; antigos2.test.mjs
+F752;Planilha;Mais 357 funções do Excel, LAMBDA com nome e INFODADOSTABELADINÂMICA;"Financeira, estatística, engenharia, data, texto, busca e banco de dados";funciona;"L-151";v0.6.238;testar-funcoes-novas; v06238.test.mjs
+F753;Documento;Inserir Tabela e Tabelas Rápidas dentro da célula;"V236-S1";funciona;"";v0.6.238;testar-rapidas-doc
+F754;Planilha;Atingir Meta, Tabela de Dados e Cenários;"Dados › Previsão; vão e voltam no Excel";funciona;"L-152";v0.6.239;testar-hipoteses; v06239.test.mjs
+F755;Planilha;Planilha de Previsão;"Aba nova com margem e gráfico";funciona;"L-152";v0.6.239;testar-hipoteses
+F756;Planilha;Proteger Pasta de Trabalho;"Senha opcional";funciona;"L-153";v0.6.240;testar-protecao-planilha; v06240.test.mjs
+F757;Planilha;Permitir Edição de Intervalos;"Áreas livres ou com senha na aba protegida";funciona;"L-153";v0.6.240;testar-protecao-planilha
+F758;Planilha;Planilha gigante: inserir, excluir, desfazer, abrir, guardar e salvar em pedaços;"30 mil linhas";funciona;"L-154";v0.6.241;testar-planilha-gigante; v06241.test.mjs
