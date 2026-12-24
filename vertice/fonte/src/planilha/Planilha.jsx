@@ -3087,7 +3087,7 @@ export function Planilha({ arquivo, cx }) {
       problemas={problemas} aoCorrigir={(p) => { const t = '=' + corrigir(edit.texto.slice(1), [p]); setEdit({ ...edit, texto: t, cursor: Math.min(t.length, edit.cursor + (p.troca.novo.length - (p.troca.f - p.troca.i))), mostrarErros: false }); }}
       aoCorrigirTudo={() => { const t = '=' + corrigir(edit.texto.slice(1), problemas.filter((x) => x.nivel === 'erro')); setEdit({ ...edit, texto: t, cursor: t.length, mostrarErros: false }); }}
       previa={previa} etiquetas={etiquetas}
-      estilo={cel ? undefined : edit.onde === 'barra' || !posEditor ? { left: 8, top: 4 } : { left: Math.min(Math.max(0, posEditor.x), Math.max(0, tam.W - 380)), top: posEditor.y + posEditor.h + 4 + 40 }} />
+      estilo={cel ? undefined : edit.onde === 'barra' || !posEditor ? { left: 8, top: 4 } : { left: Math.min(Math.max(0, posEditor.x), Math.max(0, tam.W - 468)), top: posEditor.y + posEditor.h + 4 + 40 }} />
   ) : null;
 
   const campoProps = (onde) => ({

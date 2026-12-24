@@ -23,7 +23,7 @@ await soltar(new URL('../testes/amostras/amostra-dinamica.xlsx', import.meta.url
 await p.locator('.pl-aba', { hasText: 'Colheitas' }).first().click();
 await passo('digitar', async () => {
   await ir('K1'); await p.keyboard.type('=PGT'); await p.waitForTimeout(250); await foto('ajuda-pgto'); diz('ao digitar =PGT, a ajuda mostra o PGTO', /PGTO/.test(await p.locator('body').innerText()) && /prestação/i.test(await p.locator('body').innerText()));
-  diz('a caixa de ajuda cabe na tela perto da borda', await p.evaluate(() => { const r = document.querySelector('.pl-ajuda').getBoundingClientRect(); return r.right <= innerWidth && r.left >= 0; }));
+  diz('a caixa de ajuda cabe na tela perto da borda', await p.evaluate(() => { const r = document.querySelector('.pl-ajuda').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth]; }).then((v) => (v[1] <= v[2] && v[0] >= 0 ? true : console.log(v))));
   await p.keyboard.type('O(1%;24;-10000)'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); diz('PGTO(1%;24;-10000) = 470,73', /470,73/.test(await ver('K1')), await ver('K1'));
   await por('K2', '=DIVIDIRTEXTO("TRE-2026-0007";"-")'); diz('DIVIDIRTEXTO derrama em três células', (await ver('K2')).trim() === 'TRE' && (await ver('M2')).trim() === '0007', await ver('K2') + '|' + await ver('M2'));
   await por('K3', '=PREVISÃO.LINEAR(5;{10;20;30;40};{1;2;3;4})'); diz('PREVISÃO.LINEAR = 50', (await ver('K3')).trim() === '50', await ver('K3'));
