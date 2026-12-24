@@ -106,3 +106,5 @@ testar-imagem-internet-cel
 testar-limpeza-v06246
 testar-graficos-novos
 testar-graficos-novos-cel
+testar-inserir-gigante
+testar-inserir-gigante-cel

@@ -80,3 +80,5 @@ testar-ida-volta-word-doc
 testar-recolher-titulos
 testar-notas-fim
 testar-tabela-dentro
+testar-doc-parte6
+testar-doc-parte6-cel

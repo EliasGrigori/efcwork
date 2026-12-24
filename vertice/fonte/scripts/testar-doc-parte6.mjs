@@ -70,7 +70,7 @@ await passo('Planilha no Documento', async () => {
   await p.locator('.dc-texto table.dc-tab-ed td').nth(1).click(); await p.keyboard.press('Control+z'); await espera(300); diz('um passo no Desfazer tira a tabela', await p.locator('.dc-texto table.dc-tab-ed').count() === 0); await p.keyboard.press('Control+y'); await espera(300);
 });
 await passo('Instantâneo de Tela', async () => {
-  await p.locator('.dc-texto p').last().click(); await cmd('Inserir', 'inserir.instantaneo'); await p.waitForSelector('[data-janela-instantaneo]'); await foto('instantaneo-comeco');
+  await p.locator('.dc-texto p').last().click(); await menu('Inserir', 'imagensDoc', 'inserir.instantaneo'); await p.waitForSelector('[data-janela-instantaneo]'); await foto('instantaneo-comeco');
   if (CEL) { diz('no celular, que não deixa, a janela explica o outro caminho', /Inserir › Imagens/.test(await p.locator('[data-it-sem]').textContent()) && await cabe()); await p.keyboard.press('Escape'); await espera(200); return; }
   await p.locator('[data-it-capturar]').click(); await p.waitForSelector('[data-it-foto] img'); await espera(300); diz('a captura para na mesma hora (nada continua olhando a tela)', await p.evaluate(() => globalThis.__paradas) === 1 && await cabe());
   const b = await p.locator('[data-it-foto] img').boundingBox(); await p.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.25); await p.mouse.down(); await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5, { steps: 5 }); await p.mouse.up(); await espera(200); await foto('instantaneo-recorte');
