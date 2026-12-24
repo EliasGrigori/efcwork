@@ -2,6 +2,7 @@
    Ao abrir: tira os prefixos _xlfn./_xlws., troca as referências de tabela (Tabela[Coluna]) por endereços normais
    e A1# no lugar de ANCHORARRAY. Ao salvar: devolve os prefixos que o Excel espera nas funções novas. */
 import { letraCol, numCol } from '../ref.js';
+import { acharFuncao } from '../nomesFuncoes.js';
 
 /* ---------- partes do texto da fórmula ---------- */
 /** Passa pelo texto e chama fn só nos trechos fora de "texto" e de 'nome de aba'. */
@@ -32,14 +33,14 @@ function foraDeTexto(s, fn, soAspas = false) {
 
 /* ---------- prefixos ---------- */
 /** Funções que o Excel grava com _xlfn. (ou _xlfn._xlws.) por serem novas. */
-const NOVAS = ('ACOT ACOTH AGGREGATE ARABIC ARRAYTOTEXT BASE BETA.DIST BETA.INV BINOM.DIST BINOM.DIST.RANGE BINOM.INV BITAND BITLSHIFT BITOR BITRSHIFT BITXOR BYCOL BYROW ' +
+const NOVAS = ('ACOT ACOTH AGGREGATE ENCODEURL ARABIC ARRAYTOTEXT BASE BETA.DIST BETA.INV BINOM.DIST BINOM.DIST.RANGE BINOM.INV BITAND BITLSHIFT BITOR BITRSHIFT BITXOR BYCOL BYROW ' +
   'CEILING.MATH CEILING.PRECISE CHISQ.DIST CHISQ.DIST.RT CHISQ.INV CHISQ.INV.RT CHISQ.TEST CHOOSECOLS CHOOSEROWS COMBINA CONCAT CONFIDENCE.NORM CONFIDENCE.T COT COTH COVARIANCE.P COVARIANCE.S CSC CSCH ' +
   'DAYS DECIMAL DROP ECMA.CEILING ERF.PRECISE ERFC.PRECISE EXPAND EXPON.DIST F.DIST F.DIST.RT F.INV F.INV.RT F.TEST FIELDVALUE FILTERXML FLOOR.MATH FLOOR.PRECISE FORECAST.ETS FORECAST.ETS.CONFINT ' +
   'FORECAST.ETS.SEASONALITY FORECAST.ETS.STAT FORECAST.LINEAR FORMULATEXT GAMMA GAMMA.DIST GAMMA.INV GAMMALN.PRECISE GAUSS GROUPBY HSTACK HYPGEOM.DIST IFNA IFS IMAGE IMCOSH IMCOT IMCSC IMCSCH IMSEC IMSECH ' +
-  'IMSINH IMTAN ISFORMULA ISOMITTED ISOWEEKNUM LAMBDA LET LOGNORM.DIST LOGNORM.INV MAKEARRAY MAP MAXIFS MINIFS MODE.MULT MODE.SNGL MUNIT NEGBINOM.DIST NETWORKDAYS.INTL NORM.DIST NORM.INV NORM.S.DIST NORM.S.INV NUMBERVALUE ' +
+  'IMSINH IMTAN ISFORMULA ISOMITTED ISOWEEKNUM LAMBDA LET LOGNORM.DIST LOGNORM.INV MAKEARRAY MAP MAXIFS MINIFS MODE.MULT MODE.SNGL MUNIT NEGBINOM.DIST NORM.DIST NORM.INV NORM.S.DIST NORM.S.INV NUMBERVALUE ' +
   'PDURATION PERCENTILE.EXC PERCENTILE.INC PERCENTRANK.EXC PERCENTRANK.INC PERMUTATIONA PHI PIVOTBY POISSON.DIST QUARTILE.EXC QUARTILE.INC QUERYSTRING RANDARRAY RANK.AVG RANK.EQ REDUCE REGEXEXTRACT REGEXREPLACE REGEXTEST ' +
   'RRI SCAN SEC SECH SEQUENCE SHEET SHEETS SKEW.P SINGLE STDEV.P STDEV.S SWITCH T.DIST T.DIST.2T T.DIST.RT T.INV T.INV.2T T.TEST TAKE TEXTAFTER TEXTBEFORE TEXTJOIN TEXTSPLIT TOCOL TOROW TRIMRANGE UNICHAR UNICODE UNIQUE ' +
-  'VALUETOTEXT VAR.P VAR.S VSTACK WEBSERVICE WEIBULL.DIST WORKDAY.INTL WRAPCOLS WRAPROWS XLOOKUP XMATCH XOR Z.TEST ANCHORARRAY').split(' ');
+  'VALUETOTEXT VAR.P VAR.S VSTACK WEBSERVICE WEIBULL.DIST WRAPCOLS WRAPROWS XLOOKUP XMATCH XOR Z.TEST ANCHORARRAY').split(' ');
 const COM_XLWS = new Set(['FILTER', 'SORT', 'SORTBY']);
 const SET_NOVAS = new Set(NOVAS);
 
@@ -47,7 +48,7 @@ const SET_NOVAS = new Set(NOVAS);
 export function tirarPrefixos(f) {
   if (f.indexOf('_xl') < 0) return f;
   if (f.indexOf('_TRO_') >= 0) f = trocarTro(f);
-  return foraDeTexto(f, (t) => t.replace(/_xlfn\._xlws\.|_xlfn\.|_xlws\.|_xlpm\./g, ''))
+  return foraDeTexto(f, (t) => t.replace(/_xlfn\._xlws\.|_xlfn\.|_xlws\.|_xlpm\.|_xlop\./g, ''))
     .replace(/\bANCHORARRAY\((\$?[A-Z]{1,3}\$?\d+|'[^']+'!\$?[A-Z]{1,3}\$?\d+|[\wÀ-ÿ.]+!\$?[A-Z]{1,3}\$?\d+)\)/g, '$1#');
 }
 
@@ -120,6 +121,10 @@ export function porPrefixos(f) {
     const nomes = nomesDoLet(s);
     if (nomes.size) {
       s = foraDeTexto(s, (t) => t.replace(/(?<![\w.!$:À-ÿ])([A-Za-z_À-ÿ][\wÀ-ÿ.]*)(?![\w.!(:À-ÿ])/g, (m, n) => (nomes.has(n.toLowerCase()) ? '_xlpm.' + n : m)));
+      s = foraDeTexto(s, (t) => t.replace(/(?<![\w.!$:À-ÿ])([A-Za-z_À-ÿ][\wÀ-ÿ.]*)\(/g, (m, n) => (nomes.has(n.toLowerCase()) && !acharFuncao(n) ? '_xlpm.' + n + '(' : m)));
+      /* v0.6.238: parâmetro que pode faltar (a conta pergunta com ISOMITTED) leva _xlop. onde é declarado */
+      const pode = new Set([...s.matchAll(/ISOMITTED\(\s*_xlpm\.([\wÀ-ÿ.]+)\s*\)/gi)].map((m) => m[1].toLowerCase()));
+      if (pode.size) s = s.replace(/(LAMBDA\()((?:\s*_xlpm\.[\wÀ-ÿ.]+\s*,)+)/gi, (_, a, b) => a + b.replace(/_xlpm\.([\wÀ-ÿ.]+)/g, (m, n) => (pode.has(n.toLowerCase()) ? '_xlop.' + n : m)));
     }
   }
   return s;

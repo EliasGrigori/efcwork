@@ -208,4 +208,7 @@ export function validarNomeDefinido(nome, c, atual) {
   return '';
 }
 
+/** v0.6.238: "Dobro = LAMBDA(x;x*2)" no campo do nome → { nome, conta } (null: é só um nome) */
+export function nomeComConta(t) { const m = /^\s*([^=\s]+)\s*=\s*(\S[\s\S]*)$/.exec(String(t || '')); return m ? { nome: m[1], conta: m[2].trim().replace(/^=/, '') } : null; }
+
 export { chave, lerChave, letraCol, MAX_COL, MAX_LIN };

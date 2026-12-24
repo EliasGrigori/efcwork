@@ -121,7 +121,7 @@ export function tokenizar(s, loc = 'pt') {
       const f = i + nome.length;
       const up = nome.toUpperCase();
       if (s[f] === '(') {
-        out.push({ t: 'fn', v: up, i: ini, f });
+        out.push({ t: 'fn', v: up, cru: nome, i: ini, f });
       } else if (up === 'TRUE' || up === 'VERDADEIRO') out.push({ t: 'bool', v: true, i: ini, f, txt: nome });
       else if (up === 'FALSE' || up === 'FALSO') out.push({ t: 'bool', v: false, i: ini, f, txt: nome });
       else out.push({ t: 'nome', v: nome, i: ini, f });
@@ -265,7 +265,7 @@ export function ler(texto, loc = 'pt') {
         espera('abre', 'Falta abrir o parêntese.');
         const achou = acharFuncao(t.v);
         const args = argumentos();
-        return { t: 'fn', n: achou ? achou.f.en : t.v, desc: !achou, como: achou ? achou.como : null, digitado: t.v, args, i: t.i, f: tk[p - 1].f };
+        return { t: 'fn', n: achou ? achou.f.en : t.cru || t.v, desc: !achou, como: achou ? achou.como : null, digitado: t.v, args, i: t.i, f: tk[p - 1].f };
       }
       case 'abre': {
         const a = expr();
@@ -468,7 +468,7 @@ export function dependencias(arv) {
       case 'nome': nomes.add(n.n.toLowerCase()); break;
       case 'fn': {
         const f = POR_EN[n.n];
-        if (n.desc) desconhecidas.push(n.n);
+        if (n.desc) { desconhecidas.push(n.n); nomes.add(n.n.toLowerCase()); } /* v0.6.238: pode ser um nome com LAMBDA */
         if (f && f.vol) volatil = true;
         n.args.forEach(vai); break;
       }

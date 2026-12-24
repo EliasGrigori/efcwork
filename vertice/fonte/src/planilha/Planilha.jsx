@@ -14,7 +14,7 @@ import { Motor } from './motor.js';
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
-import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHerdada, mescladas, mesclaEm, valorGuardado, paraGuardarValor, validarNomeAba, validarNomeDefinido } from './modelo.js';
+import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHerdada, mescladas, mesclaEm, valorGuardado, paraGuardarValor, validarNomeAba, validarNomeDefinido, nomeComConta } from './modelo.js';
 import { geometria, divisaMaisPerto, pintarGrade, mesmasCores, ondeCaiu, textoCelula, fonteCanvas, FONTE_PADRAO, corLegivel, corDaGrade, estiloVisto, CURSOR_COL, CURSOR_LIN } from './grade.js';
 import { formatar, codigoPt, mudarCasas, FORMATO_MOEDA, FORMATO_PCT, ehFormatoData, FORMATOS } from './formato.js';
 import { TAMANHOS_LETRA } from './fontes.js';
@@ -1768,9 +1768,9 @@ export function Planilha({ arquivo, cx }) {
     if (somenteLeitura) return;
     const f = normalFaixa(faixa);
     cx.perguntar({
-      titulo: 'Dar nome', campo: `Nome para ${c.abas[abaId].nome}!${textoFaixa(f)}`, valor: '', confirmar: 'Dar nome',
-      validar: (t) => validarNomeDefinido(t, c),
-      aoConfirmar: (t) => { if (mudar(O.definirNome(c, t, O.refAbsoluta(c, abaId, f)), `Dar nome ${t}`)) cx.avisar(`Pronto. Agora dá para usar ${t} nas fórmulas, ex.: =SE(B2>=${t};"OK";"Ajustar").`, { ic: 'check' }); },
+      titulo: 'Dar nome', campo: `Nome para ${c.abas[abaId].nome}!${textoFaixa(f)}. Para guardar uma conta: Dobro = LAMBDA(x;x*2)`, valor: '', confirmar: 'Dar nome',
+      validar: (t) => { const p = nomeComConta(t); if (!p) return validarNomeDefinido(t, c); try { paraGuardar(p.conta); } catch (e) { return e.message; } return validarNomeDefinido(p.nome, c); }, /* v0.6.238: "nome = conta" */
+      aoConfirmar: (t) => { const p = nomeComConta(t); if (p) { if (mudar(O.definirNome(c, p.nome, paraGuardar(p.conta)), `Dar nome ${p.nome}`)) cx.avisar(/^LAMBDA\(/i.test(p.conta) ? `Pronto. ${p.nome} virou uma função sua: =${p.nome}(...).` : `Pronto. ${p.nome} vale ${p.conta}.`, { ic: 'check' }); return; } if (mudar(O.definirNome(c, t, O.refAbsoluta(c, abaId, f)), `Dar nome ${t}`)) cx.avisar(`Pronto. Agora dá para usar ${t} nas fórmulas, ex.: =SE(B2>=${t};"OK";"Ajustar").`, { ic: 'check' }); },
     });
   };
   const renomearNomeDef = (n) => cx.perguntar({

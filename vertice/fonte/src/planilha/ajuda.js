@@ -88,6 +88,7 @@ export function diagnosticar(texto, { nomes = new Set(), abas = new Set() } = {}
   for (const t of tk) {
     if (t.t !== 'fn') continue;
     const a = acharFuncao(t.v);
+    if (!a && (nomes.has(t.v.toLowerCase()) || nomesDoLET(tk).has(t.v.toLowerCase()))) continue; /* v0.6.238: nome com LAMBDA */
     if (!a) {
       const p = funcaoParecida(t.v);
       out.push(p

@@ -90,12 +90,14 @@ await caso('"Lista de verificação": Sim, Não e N/A centralizados; Registro e 
   certo(t[0] === 'Item a conferir|Sim|Não|N/A' && centro[1] === 'center' && centro[3] === 'center' && centro[0] !== 'center', JSON.stringify({ t0: t[0], centro }));
 });
 
-await caso('SE o cursor está dentro de uma tabela, ENTÃO O APP DEVE avisar e não pôr tabela dentro de tabela', async () => {
+await caso('SE o cursor está dentro de uma célula, ENTÃO a Tabela Rápida entra nela, na largura da célula (v0.6.238, V236-S1)', async () => {
   await naCelula(5);
   const antes = await tabelas();
   await rapida('matriz');
-  const depois = await tabelas(), aviso = await p.$eval('body', (b) => b.innerText.includes('Tabela dentro de tabela'));
-  certo(antes === 1 && depois === 1 && aviso, JSON.stringify({ antes, depois, aviso }));
+  const r = await p.evaluate(() => { const i = document.querySelector('.dc-texto td table'), td = i && i.parentElement.closest('td'); return i ? { cabe: i.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1 } : null; });
+  certo(antes === 1 && r && r.cabe, JSON.stringify({ antes, r }));
+  await p.keyboard.press('Control+z'); await espera(300);
+  certo(await p.locator('.dc-texto td table').count() === 0, 'um Ctrl+Z tira');
 });
 
 await caso('SE salvo como Word: o estilo de tabela no styles.xml, cabeçalho que repete, larguras; o LibreOffice abre', async () => {

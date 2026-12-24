@@ -292,6 +292,7 @@ export function JanelaFuncoes({ aoEscolher, aoFechar, catInicial }) {
               <dl>{f.args.map((a) => <div key={a.n}><dt>{a.n}{a.opc ? ' (opcional)' : ''}</dt><dd>{a.d}</dd></div>)}</dl>
               <p>Exemplo: <code>{f.ex}</code></p>
               {f.v === '21' && <p className="qd-dica">Esta função só existe no Excel 365 e 2021 (o da empresa).</p>}
+              {f.v === '24' && <p className="qd-dica">Esta função só existe no Excel 365 e no 2024. No 2021 a célula mostra o último valor.</p>}
             </div>
           )}
         </div>

@@ -411,7 +411,7 @@ export function criarComandos(ctx) {
       if (!v) { if (ctx.aoJanela) ctx.aoJanela('tabelasRapidas', {}); return true; }
       const m = modelosRapidos().find((x) => x.k === v);
       if (!m) return false;
-      return inserirTabela(0, 0, xmlDoModelo(m, ctx.largura(), estiloId(m.estilo)));
+      return inserirTabela(0, 0, xmlDoModelo(m, larguraAqui(), estiloId(m.estilo)));
     },
     /* v0.6.120: Inserir › Tabela › Converter Texto em Tabela (sem valor: a janela; valor "separador|colunas") */
     'inserir.textoEmTabela': (v) => {
@@ -433,11 +433,13 @@ export function criarComandos(ctx) {
 
   /** tabela nova no lugar do cursor, como no Word: no começo do parágrafo, antes dele; no fim, depois; no meio, o parágrafo se divide.
       Sempre fica um parágrafo depois da tabela, e o cursor vai para a 1ª célula. Um passo só no Desfazer. */
-  function inserirTabela(colunas, linhas, xmlPronto = null, dentro = false) { /* v0.6.124: xmlPronto = a tabela da Tabela Rápida */
-    if (!dentro && celulaDoCursor(st())) { if (ctx.aoAviso) ctx.aoAviso('Tabela dentro de tabela: ligue o Lápis (Layout da Tabela › Desenhar Tabela) e desenhe dentro da célula.'); return false; }
+  function larguraAqui() { /* v0.6.238 (V236-S1): dentro de uma célula, a largura do texto dela (pt); fora, a da folha */
+    if (!celulaDoCursor(st())) return ctx.largura(); const n = ctx.view.domAtPos(st().selection.from).node, td = (n.nodeType === 1 ? n : n.parentElement).closest('td, th'); if (!td) return ctx.largura();
+    const cs = getComputedStyle(td); return Math.max(20, Math.min(ctx.largura(), (td.offsetWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 0.75)); }
+  function inserirTabela(colunas, linhas, xmlPronto = null) { /* v0.6.124: xmlPronto = a tabela da Tabela Rápida */
     const g = garantirTabelaComGrade(ctx.parte('word/styles.xml'));
     if (g.xml !== ctx.parte('word/styles.xml')) ctx.mudarParte('word/styles.xml', g.xml);
-    const xml = xmlPronto || novaTabelaXml(colunas, linhas, ctx.largura(), g.id || '');
+    const xml = xmlPronto || novaTabelaXml(colunas, linhas, larguraAqui(), g.id || '');
     const tabela = paraPm({ blocos: [{ tipo: 'ilha', nome: 'w:tbl', bruto: xml, texto: '' }] }, esquema, xmlPronto ? ctx.E() : null).firstChild; /* v0.6.124: com os estilos, o negrito e outros formatos dos trechos da Tabela Rápida aparecem na tela */
     const s = st(), { $from } = s.selection;
     const tr = s.tr;
@@ -596,7 +598,7 @@ export function criarComandos(ctx) {
       cel.forEach((n, off) => { if (n.type.name === 'paragrafo' && (alvo == null || (q && q.pos > pc + 1 + off))) alvo = [pc + 1 + off, n]; }); if (!alvo) return;
       const emb = alvo[1].content.size && r.top > (ctx.view.nodeDOM(alvo[0]) || td).getBoundingClientRect().bottom - 3; /* embaixo do texto: depois do parágrafo */
       fazer(st().tr.setSelection(TextSelection.create(st().doc, emb ? alvo[0] + 1 + alvo[1].content.size : alvo[0] + 1)));
-      const e = garantirTabelaComGrade(ctx.parte('word/styles.xml')); inserirTabela(1, 1, tabelaDesenhadaXml(w, (r.height / k) * 15, ind, e.id || ''), true); return;
+      const e = garantirTabelaComGrade(ctx.parte('word/styles.xml')); inserirTabela(1, 1, tabelaDesenhadaXml(w, (r.height / k) * 15, ind, e.id || '')); return;
     }
     const dom = ctx.view.dom, b = dom.getBoundingClientRect(), k = b.width / (dom.offsetWidth || b.width) || 1, esq = b.left + (parseFloat(getComputedStyle(dom).paddingLeft) || 0) * k;
     const larg = ctx.largura() * 20, w = Math.min(larg, (r.width / k) * 15), ind = Math.min(Math.max(0, ((r.left - esq) / k) * 15), larg - w);

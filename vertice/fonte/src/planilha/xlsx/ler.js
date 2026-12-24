@@ -15,6 +15,7 @@ import { tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
 import { chave, letraCol, lerChave, numCol, MAX_LIN, MAX_COL } from '../ref.js';
 import { lerColunas, lerGrupoDaLinha, lerResumoDosGrupos } from './colunasXlsx.js';
 import { lerGuardada, deslocar, escrever, dependencias } from '../formula.js';
+import { nomesLocais } from '../lambda.js';
 import { IMPL } from '../funcoes.js';
 import { lerValidacoes, lerCondicionais, lerComentarios, lerPessoas } from './extras.js';
 import { lerGraficosAba, ligarRefsAoLivro } from './graficosXlsx.js'; import { criterioDoXlsx } from '../filtroCriterios.js'; import { extrasDaTabela } from './tabelasXlsx.js'; /* v0.6.39 (T0) */ import { lerSegmentacoes } from './segmentacaoXlsx.js'; /* v0.6.41 (S1) */
@@ -276,7 +277,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     try {
       const arv = lerGuardada(f);
       const d = dependencias(arv);
-      const desc = d.desconhecidas.filter((n) => !IMPL[n]);
+      const locais = d.desconhecidas.length ? nomesLocais(arv) : null, desc = d.desconhecidas.filter((n) => !IMPL[n] && !nomesDef[n.toLowerCase()] && !locais.has(n.toLowerCase())); /* v0.6.238: nome com LAMBDA */
       if (desc.length) r = 'função ' + [...new Set(desc)].join(', ');
     } catch { r = MOTIVO_NAO_LE; }
     funcaoOk.set(f, r);

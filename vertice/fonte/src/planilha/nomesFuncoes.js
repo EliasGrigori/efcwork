@@ -3,6 +3,8 @@
    arg: "nome|o que é". [nome] = opcional; nome... = pode repetir.
    v: '19' = Excel 2019 ou mais novo; '21' = Excel 2021/365 (avisa no PL21, v0.5.0). vol = recalcula sempre. */
 
+import { MAIS, APELIDOS_MAIS } from './catalogoMais.js'; /* v0.6.238: as funções que faltavam */
+
 const F = (en, pt, cat, desc, args, ex, extra = {}) => ({ en, pt, cat, desc, args: args.map(lerArg), ex, ...extra });
 function lerArg(s) {
   const [n, d] = s.split('|');
@@ -14,6 +16,7 @@ function lerArg(s) {
 export const CATEGORIAS = {
   soma: 'Somar e contar', est: 'Médias e estatística', log: 'Lógica', busca: 'Buscar',
   mat: 'Matrizes que derramam', data: 'Data e hora', texto: 'Texto', num: 'Números', info: 'Testes',
+  fin: 'Financeira', eng: 'Engenharia', bd: 'Banco de dados', comp: 'Nomes antigos (compatibilidade)', /* v0.6.238 */
 };
 
 export const FUNCOES = [
@@ -174,10 +177,11 @@ export const FUNCOES = [
   F('ISERROR', 'ÉERROS', 'info', 'VERDADEIRO se for qualquer erro.', ['valor|o valor ou conta'], '=ÉERROS(E2/D2)'),
   F('ISNA', 'É.NÃO.DISP', 'info', 'VERDADEIRO se for #N/D.', ['valor|o valor ou conta'], '=É.NÃO.DISP(PROCV(A2;Lotes!A:C;3;0))'),
   F('NA', 'NÃO.DISP', 'info', 'Devolve o erro #N/D.', [], '=NÃO.DISP()'),
+  ...MAIS.map((x) => F(...x)),
 ];
 
 /* Nomes que o Excel em pt-BR também aceita ou que a documentação mostra de outro jeito */
-const APELIDOS_PT = { 'ÉNÚMERO': 'ISNUMBER', 'ÚNICA': 'UNIQUE', 'ÉNÃO.DISP': 'ISNA', 'XOU': 'XOR', 'CONTAR.SE': 'COUNTIF', 'CONTAR.VAL': 'COUNTA' };
+const APELIDOS_PT = { ...APELIDOS_MAIS, 'ÉNÚMERO': 'ISNUMBER', 'ÚNICA': 'UNIQUE', 'ÉNÃO.DISP': 'ISNA', 'XOU': 'XOR', 'CONTAR.SE': 'COUNTIF', 'CONTAR.VAL': 'COUNTA' };
 
 export const POR_EN = Object.fromEntries(FUNCOES.map((f) => [f.en, f]));
 export const POR_PT = Object.fromEntries(FUNCOES.map((f) => [f.pt, f]));
@@ -217,16 +221,10 @@ export function distancia(a, b) {
 
 /* Funções que existem no Excel e o EFCdocs ainda não calcula (pt-BR / inglês). Servem para NÃO sugerir
    uma troca errada (CORREL não é CORRESP) e para dizer "ainda não sei calcular". */
-const DO_EXCEL_FALTAM = `TENDÊNCIA TREND|TETO.MAT CEILING.MATH|ARREDMULTB.MAT FLOOR.MATH|ARRED.MULT MROUND
-ORDEM.MED RANK.AVG|INCLINAÇÃO SLOPE|INTERCEPÇÃO INTERCEPT|PREVISÃO FORECAST|PREVISÃO.LINEAR FORECAST.LINEAR|TESTE.T T.TEST
-DIST.NORM.N NORM.DIST|INV.NORM.N NORM.INV|DIST.NORMP.N NORM.S.DIST|INV.NORMP.N NORM.S.INV|PADRONIZAR STANDARDIZE|INT.CONFIANÇA CONFIDENCE|INT.CONFIANÇA.NORM CONFIDENCE.NORM|CURT KURT|DISTORÇÃO SKEW|DESV.MÉDIO AVEDEV|DESVQ DEVSQ
-MÉDIA.GEOMÉTRICA GEOMEAN|MÉDIA.HARMÔNICA HARMEAN|MODO.MULT MODE.MULT|VAR VAR|DESVPADA STDEVA|MÁXIMOA MAXA|MÍNIMOA MINA|MÉDIAA AVERAGEA|COVARIAÇÃO.P COVARIANCE.P|RSQ RSQ|PEARSON PEARSON
-TEXTOANTES TEXTBEFORE|TEXTODEPOIS TEXTAFTER|DIVIDIRTEXTO TEXTSPLIT|EMPILHARV VSTACK|EMPILHARH HSTACK|TOMAR TAKE|DESCARTAR DROP|ESCOLHERCOLS CHOOSECOLS|ESCOLHERLINS CHOOSEROWS|ORGANIZARCOLS WRAPCOLS|ORGANIZARLINS WRAPROWS|PARACOL TOCOL|PARALIN TOROW|EXPANDIR EXPAND
-HIPERLINK HYPERLINK|PROC LOOKUP|ÁREAS AREAS|ENDEREÇO ADDRESS|CÉL CELL|TIPO TYPE|T T|N N|ÉPAR ISEVEN|ÉIMPAR ISODD|ÉREF ISREF|ÉFÓRMULA ISFORMULA|ÉNÃOTEXTO ISNONTEXT
-LOG LOG|LOG10 LOG10|LN LN|EXP EXP|SEN SIN|COS COS|TAN TAN|ASEN ASIN|ACOS ACOS|ATAN ATAN|ATAN2 ATAN2|RADIANOS RADIANS|GRAUS DEGREES|FATORIAL FACT|COMBIN COMBIN|PERMUT PERMUT|MDC GCD|MMC LCM|PAR EVEN|ÍMPAR ODD|MULT MULTINOMIAL
-MOEDA DOLLAR|FIXO FIXED|UNICODE UNICODE|ANO.FRAÇÃO YEARFRAC|DIAS360 DAYS360|DIATRABALHO.INTL WORKDAY.INTL|DIATRABALHOTOTAL.INTL NETWORKDAYS.INTL
-PGTO PMT|VP PV|VF FV|TAXA RATE|NPER NPER|VPL NPV|TIR IRR|SLN SLN|BDSOMA DSUM|BDCONTAR DCOUNT|BDMÉDIA DAVERAGE
-LAMBDA LAMBDA|DIST.NORM NORMDIST|INV.NORM NORMINV|INT.CONFIANÇA.T CONFIDENCE.T|DIST.T.BC T.DIST.2T|ARRUMARINTERVALO TRIMRANGE`;
+const DO_EXCEL_FALTAM = `MEMBROKPICUBO CUBEKPIMEMBER|MEMBROCUBO CUBEMEMBER|PROPRIEDADEMEMBROCUBO CUBEMEMBERPROPERTY|MEMBROCLASSIFICADOCUBO CUBERANKEDMEMBER|CONJUNTOCUBO CUBESET|CONTAGEMCONJUNTOCUBO CUBESETCOUNT|VALORCUBO CUBEVALUE
+RTD RTD|SERVIÇOWEB WEBSERVICE|FILTROXML FILTERXML|IMAGEM IMAGE|HISTÓRICODEAÇÕES STOCKHISTORY|TRADUZIR TRANSLATE|DETECTARIDIOMA DETECTLANGUAGE|VALORDOCAMPO FIELDVALUE
+AGRUPARPOR GROUPBY|DINAMIZARPOR PIVOTBY|PORCENTAGEMDE PERCENTOF|TESTEREGEX REGEXTEST|EXTRAIRREGEX REGEXEXTRACT|SUBSTITUIRREGEX REGEXREPLACE
+CONVERTEREURO EUROCONVERT|CHAMAR CALL|IDENT.REGISTRO REGISTER.ID`;
 const POR_FALTAM = new Set();
 for (const par of DO_EXCEL_FALTAM.split(/[|\n]/)) {
   const [pt, en] = par.trim().split(/\s+/);
@@ -242,7 +240,7 @@ export function funcaoDoExcelQueFalta(nome) {
 /** "Você quis dizer ...?": só quando a grafia é BEM parecida (SOMAA → SOMA). Nome curto ou função real do Excel que ainda falta não recebe sugestão. */
 export function funcaoParecida(nome) {
   const n = sem(String(nome).toUpperCase());
-  if (n.length < 5 || funcaoDoExcelQueFalta(nome)) return null;
+  if (n.length < 5 || funcaoDoExcelQueFalta(nome) || acharFuncao(n)) return null;
   let melhor = null, dist = 99;
   for (const f of FUNCOES) {
     for (const cand of [f.pt, f.en]) {
@@ -255,11 +253,14 @@ export function funcaoParecida(nome) {
   return dist <= (n.length >= 9 ? 2 : 1) ? melhor : null;
 }
 
+const RARAS = new Set(MAIS.map((x) => x[0]));
 /** Lista para o autocompletar: começa com o que foi digitado (pt, sem acento ou inglês). */
 export function sugerirFuncoes(prefixo, max = 8) {
   const p = sem(String(prefixo).toUpperCase());
   if (!p) return [];
   const comeca = FUNCOES.filter((f) => sem(f.pt).startsWith(p));
   const ingles = FUNCOES.filter((f) => !comeca.includes(f) && f.en.startsWith(p));
-  return [...comeca.sort((a, b) => a.pt.length - b.pt.length), ...ingles].slice(0, max);
+  /* v0.6.238: primeiro o nome exato (menos o PROC antigo, que daria lugar ao PROCX), depois as mais usadas, depois as outras; dentro de cada grupo, a mais curta */
+  const peso = (f) => (sem(f.pt) === p && f.en !== 'LOOKUP' ? 0 : RARAS.has(f.en) ? 2 : 1), ord = (a, b) => peso(a) - peso(b) || a.pt.length - b.pt.length;
+  return [...comeca.sort(ord), ...ingles.sort((a, b) => peso(a) - peso(b))].slice(0, max);
 }

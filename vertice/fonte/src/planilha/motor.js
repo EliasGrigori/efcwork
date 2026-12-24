@@ -6,7 +6,7 @@
 import { E, Erro, ehErro, aNumero, aTexto, comparar } from './valores.js';
 import { Ref, Mat, ehRef, ehMat, ehMultiplo } from './tipos.js';
 import { lerGuardada, ler, dependencias, ErroFormula } from './formula.js';
-import { IMPL, potencia } from './funcoes.js';
+import { IMPL, potencia } from './funcoes.js'; import { chamarNome, chamarArvore, local, ehLambda, soNomes } from './lambda.js'; /* v0.6.238 */
 import { POR_EN } from './nomesFuncoes.js';
 import { MAX_COL, MAX_LIN, chave, lerChave, lerEndereco } from './ref.js';
 import { valorGuardado } from './modelo.js';
@@ -228,7 +228,7 @@ export class Motor {
   }
 
   calcular(fm) {
-    if (fm.erro || fm.desc.length) {
+    if (fm.erro || (fm.desc.length && !soNomes(this, fm))) {
       /* fórmula que o EFCdocs ainda não entende (veio do Excel): mostra o último valor que o Excel calculou */
       const v = valorGuardado(this.cel(fm.abaId, fm.l, fm.c));
       return v == null ? E.NOME : v;
@@ -249,7 +249,7 @@ export class Motor {
       if (r.unica) { const v = this.valor(r.abaId, r.l1, r.c1); r = v == null ? 0 : v; }
       else r = this.matriz(r);
     }
-    if (ehMat(r)) {
+    if (ehLambda(r)) { this.limparSpill(fm.abaId, fm.k); return E.CALC; } if (ehMat(r)) {
       if (r.linhas === 0 || r.colunas === 0) { this.limparSpill(fm.abaId, fm.k); return E.CALC; }
       if (r.linhas === 1 && r.colunas === 1) { this.limparSpill(fm.abaId, fm.k); const v = r.d[0][0]; return v == null ? 0 : v; }
       return this.derramar(fm, r);
@@ -316,7 +316,7 @@ export class Motor {
   contexto(abaId, l, c) {
     const motor = this;
     const ctx = {
-      abaId, l, c, lets: [],
+      abaId, l, c, lets: [], motor,
       av: (n) => motor.avaliar(n, ctx),
       deref: (x) => motor.deref(x, ctx),
       mat: (x, limite) => motor.matriz(x, limite),
@@ -355,7 +355,7 @@ export class Motor {
       }
       case 'nome': {
         const k = n.n.toLowerCase();
-        for (let i = ctx.lets.length - 1; i >= 0; i--) if (ctx.lets[i].has(k)) return ctx.lets[i].get(k);
+        const loc = local(ctx, k); if (loc !== undefined) return loc;
         if (!this.nomesArv.has(k)) return E.NOME;
         const a = this.nomesArv.get(k);
         if (!a) return E.NOME;
@@ -366,7 +366,7 @@ export class Motor {
       }
       case 'fn': {
         const f = IMPL[n.n];
-        if (!f || n.desc) return E.NOME;
+        if (!f || n.desc) return chamarNome(this, n, ctx); /* v0.6.238: nome que guarda uma LAMBDA */
         const meta = POR_EN[n.n];
         if (meta) {
           const min = meta.args.filter((a) => !a.opc).length;
@@ -377,7 +377,7 @@ export class Motor {
         return f(n.args, ctx);
       }
       case 'paren': return this.avaliar(n.a, ctx);
-      case 'chamada': return E.NOME; // LAMBDA chamada na hora: ainda não calculada aqui
+      case 'chamada': return chamarArvore(n, ctx); /* v0.6.238: LAMBDA(x;x*2)(4) */
       case 'un': {
         const v = this.avaliar(n.a, ctx);
         if (n.o === '+') return v;

@@ -123,7 +123,7 @@ function formulaRuimParaExcel(f) {
   try { lerGuardada(f); } catch { return true; }
   return false;
 }
-const RX_MATRIZ = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|TRANSPOSE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|FREQUENCY|MMULT|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|TRIMRANGE|SINGLE)\(/i;
+const RX_MATRIZ = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|TRANSPOSE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|FREQUENCY|MMULT|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|TRIMRANGE|SINGLE|MINVERSE|MUNIT|TREND|GROWTH|LINEST|LOGEST|MODE\.MULT)\(/i;
 
 const larguraExcel = (px) => Math.max(0, Math.trunc((px / 7) * 256) / 256);
 const ptDe = (px) => Math.round(px * 0.75 * 100) / 100;
@@ -268,7 +268,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           continue;
         }
         if (cel.f != null) {
-          for (const mm of cel.f.matchAll(/([A-Z][A-Z0-9.]*)\(/g)) { const meta = POR_EN[mm[1]]; if (meta && (meta.v === '21' || meta.v === '19') && !meta.oculta) novas.add(meta.pt); }
+          for (const mm of cel.f.matchAll(/([A-Z][A-Z0-9.]*)\(/g)) { const meta = POR_EN[mm[1]]; if (meta && (meta.v === '21' || meta.v === '19' || meta.v === '24') && !meta.oculta) novas.add(meta.pt); }
           let v;
           if (cel.vc !== undefined) v = cel.vc; // v0.6.7: célula feita para o painel (o valor de agora)
           else { try { v = m.valor(id, l, cc); } catch { v = null; } }
