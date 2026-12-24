@@ -54,7 +54,7 @@ W052;Página Inicial;Fonte;Subscrito;Subscript;format.subscript;P1;v0.7.0;funcio
 W053;Página Inicial;Fonte;Sobrescrito;Superscript;format.superscript;P1;v0.7.0;funciona;v0.6.105: Sobrescrito (Ctrl+Shift++);;
 W054;Página Inicial;Fonte;Efeito: contorno;Text Effects Outline;format.outline;P2;v0.7.7;funciona;Efeito: contorno (v0.6.154);;
 W055;Página Inicial;Fonte;Efeito: sombra;Text Effects Shadow;format.shadow;P2;v0.7.7;funciona;Efeito: sombra (v0.6.154);;
-W056;Página Inicial;Fonte;Efeitos de texto e tipografia;Text Effects and Typography;format.textEffects;P2;v0.7.7;parcial;"Efeitos de texto e tipografia (v0.6.154) · só os quatro clássicos (contorno, sombra, relevo, baixo-relevo); brilho e reflexo não (L-65)";;
+W056;Página Inicial;Fonte;Efeitos de texto e tipografia;Text Effects and Typography;format.textEffects;P2;v0.7.7;funciona;"Efeitos de texto e tipografia (v0.6.154) e Brilho e Reflexo (v0.6.248, F770)";;
 W057;Página Inicial;Fonte;Cor de realce;Text Highlight Color;format.highlight;P1;v0.7.0;funciona;v0.6.105: Cor de realce (7 cores do Word);;
 W058;Página Inicial;Fonte;Cor da fonte;Font Color;format.color;P1;v0.7.0;funciona;v0.6.105: Cor da fonte (cores padrão do Word);;
 W059;Página Inicial;Fonte;Sombreamento de caractere;Character Shading;format.shading;P2;v0.7.7;funciona;Sombreamento de caractere (v0.6.154);;
@@ -140,7 +140,7 @@ W138;Inserir;Páginas;Quebra de página;Page Break;insert.pageBreak;P1;v0.7.0;fu
 W139;Inserir;Tabelas;Inserir tabela;Insert Table;insert.table;P1;v0.7.1;funciona;v0.6.113: grade e janela Inserir Tabela, tabela editável com Tab (F588 e F589);;
 W140;Inserir;Tabelas;Desenhar tabela;Draw Table;table.draw;P1;v0.7.1;funciona;v0.6.125: Inserir › Tabela › Desenhar Tabela (lista corrigida na v0.6.171);;
 W141;Inserir;Tabelas;Converter texto em tabela;Convert Text to Table;table.fromText;P1;v0.7.1;funciona;v0.6.120: Inserir › Tabela › Converter Texto em Tabela (F606);;
-W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;fora;falta;;;
+W142;Inserir;Tabelas;Planilha do Excel;Excel Spreadsheet;insert.spreadsheet;fora;v0.6.248;funciona;v0.6.248: entra como tabela, sem ligação (F768);;
 W143;Inserir;Tabelas;Tabelas rápidas;Quick Tables;table.quick;P1;v0.7.1;funciona;v0.6.124: janela com 5 modelos (F614);;
 W144;Inserir;Ilustrações;Imagens;Pictures;insert.picture;P1;v0.7.3;funciona;v0.6.131 (F624); v0.6.174: colar (Ctrl+V) e arrastar imagem para a folha (F668);imagens da Planilha (formas);
 W145;Inserir;Ilustrações;Imagens online;Online Pictures;insert.onlinePicture;fora;fora;falta;;;
@@ -149,7 +149,7 @@ W147;Inserir;Ilustrações;Ícones;Icons;insert.icon;P1;v0.7.3;funciona;v0.6.136
 W148;Inserir;Ilustrações;Modelos 3D;3D Models;insert.model3d;fora;fora;falta;;;
 W149;Inserir;Ilustrações;SmartArt;SmartArt;insert.smartArt;P3;v0.8.0;funciona;v0.6.167: SmartArt, 20 layouts e PDCA, 5 partes do Word (F661);;
 W150;Inserir;Ilustrações;Gráfico;Chart;insert.chart;P1;v0.7.3;funciona;v0.6.136 (F629);gráficos da Planilha;
-W151;Inserir;Ilustrações;Instantâneo de tela;Screenshot;insert.screenshot;fora;fora;falta;;;
+W151;Inserir;Ilustrações;Instantâneo de tela;Screenshot;insert.screenshot;fora;v0.6.248;funciona;v0.6.248: no computador (F769);;
 W152;Inserir;Ilustrações;Tela de desenho;Drawing Canvas;insert.canvas;P3;v0.8.0;funciona;v0.6.168: Tela de Desenho (wpc) (F662);;
 W153;Inserir;Suplementos;Obter suplementos;Get Add-ins;addins.get;fora;fora;falta;;;
 W154;Inserir;Mídia;Vídeo online;Online Video;insert.video;fora;fora;falta;;;
@@ -520,6 +520,6 @@ W518;Ferramentas;Revisão de Texto;Opções de AutoCorreção;AutoCorrect Option
 W519;Ferramentas;Revisão de Texto;Idioma de revisão;Set Proofing Language;review.language;P2;v0.7.5;funciona;v0.6.146: Revisão de Texto, Idioma, AutoCorreção e Editor;;W288
 W520;Ferramentas;Personalizar;Personalizar a faixa;Customize Ribbon;tools.customizeRibbon;fora;fora;funciona;v0.6.209: Personalizar a Faixa de Opções (F703);;
 W521;Ferramentas;Personalizar;Personalizar teclado;Customize Keyboard;tools.customizeKeyboard;fora;fora;funciona;v0.6.208: Personalizar Teclado (F702);;
-W522;Ferramentas;Proteção;Criptografar com senha;Encrypt with Password;file.encrypt;fora;fora;falta;;;
+W522;Ferramentas;Proteção;Criptografar com senha;Encrypt with Password;file.encrypt;fora;v0.6.248;funciona;v0.6.248: Salvar com Senha (F767);;
 W523;Ferramentas;Modelos;Modelos e suplementos;Templates and Add-ins;tools.templates;fora;fora;falta;;;
 W524;Ferramentas;Modos de Exibição;Tela inteira;Full Screen View;view.fullScreenView;P1;v0.7.0;funciona;v0.6.110: Exibir › Tela cheia, conferida no Documento;;

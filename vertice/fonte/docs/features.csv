@@ -760,6 +760,13 @@ F758;Planilha;Planilha gigante: inserir, excluir, desfazer, abrir, guardar e sal
 F759;Planilha;Proteger Planilha com senha e a lista do que continua permitido;"15 itens do Excel; .xlsx, .xls e .ods";funciona;"L-155";v0.6.242;testar-protecao-2; v06242.test.mjs
 F760;Planilha;Salvar como .ods;"LibreOffice e Google Planilhas; avisa o que não vai igual";funciona;"L-156";v0.6.243;testar-salvar-ods; v06243.test.mjs
 F761;Planilha;AGRUPARPOR, PIVOTAR e PORCENTAGEMDE;"Resumo por fórmula, que se espalha";funciona;"L-157";v0.6.244;testar-funcoes-365; v06244.test.mjs
-F762;Planilha;REGEXTEST, REGEXEXTRACT, REGEXREPLACE e IMAGEM;"IMAGEM mostra a descrição";parcial;"L-157";v0.6.244;testar-funcoes-365; v06244.test.mjs
+F762;Planilha;REGEXTEST, REGEXEXTRACT, REGEXREPLACE e IMAGEM;"IMAGEM mostra a foto (https)";funciona;"L-157, L-159";v0.6.246;testar-imagem-internet; v06246.test.mjs
 F763;Planilha;Fórmulas › Financeira;"Gaveta própria, como no Excel";funciona;"";v0.6.244;testar-funcoes-365
 F764;Quadro;Kanban grande mais leve;"Só o cartão que mudou é refeito";funciona;"L-158";v0.6.245;testar-estabilidade-2; v06245.test.mjs
+F765;Planilha;Gráficos novos: Mapa de Árvore, Explosão Solar, Histograma, Pareto, Caixa Estreita, Cascata e Funil;"Inserir e formatar";funciona;"L-160 (Mapa não)";v0.6.247;testar-graficos-novos; v06247.test.mjs
+F766;Geral;Abrir arquivo do Excel e do Word com senha;".xlsx, .xlsm e .docx";funciona;"L-161";v0.6.248;testar-doc-parte6; v06248.test.mjs
+F767;Geral;Arquivo › Salvar com Senha;"Planilha e Documento, AES-256";funciona;"L-161";v0.6.248;testar-doc-parte6; v06248.test.mjs
+F768;Documento;Inserir › Tabela › Planilha;"Parte de uma planilha vira tabela";funciona;"L-161";v0.6.248;testar-doc-parte6
+F769;Documento;Inserir › Imagens › Instantâneo de Tela;"Com recorte; só no computador";funciona;"L-161";v0.6.248;testar-doc-parte6
+F770;Documento;Efeitos de Texto › Brilho e Reflexo;"4 tamanhos e 9 reflexos do Word";funciona;"L-161";v0.6.248;testar-doc-parte6
+F771;Planilha;Planilha gigante: inserir e excluir linha sem prender a tela;"Também o Desfazer e o menu do número da linha";funciona;"L-162";v0.6.249;testar-inserir-gigante; v06249.test.mjs
