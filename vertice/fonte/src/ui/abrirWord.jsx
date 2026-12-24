@@ -8,8 +8,9 @@ const ACEITA = '.docx,application/vnd.openxmlformats-officedocument.wordprocessi
 export async function lerWordNovo(f, cx) {
   if (!f) return;
   try {
+    f = await (await import('./senhaArquivo.jsx')).destravar(f, cx); if (!f) return; /* v0.6.248: com senha, pergunta */
     const { conteudoDoDocx } = await import('../documento/conteudo.js');
-    const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
+    const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); if (f.vtSenha) c.comSenha = true;
     await cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" aberto do Word.'); /* v0.6.121 (S3) */
   } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
 }

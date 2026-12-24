@@ -32,3 +32,8 @@
 [data-solta-janela]:has(> .solta-fila) .fundo > .janela { max-height: calc(100vh - 82px); max-height: calc(100dvh - 82px); }
 .solta-aqui { position: relative; }
 .solta-campo { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* v0.6.248: arquivo com senha */
+.senha-arq { display: grid; gap: 10px; } .senha-arq p { margin: 0; overflow-wrap: anywhere; }
+.senha-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } @media (max-width: 520px) { .senha-duas { grid-template-columns: minmax(0, 1fr); } }
+.senha-jan { width: min(480px, calc(100vw - 20px)); }
+.senha-aviso { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 12.5px; color: var(--text-2, inherit); } .senha-aviso svg { width: 18px; height: 18px; flex: none; }

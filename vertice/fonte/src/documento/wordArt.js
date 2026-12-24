@@ -38,7 +38,7 @@ export const fillXml = (c) => (c ? `<w14:textFill xmlns:w14="${W14}"><w14:solidF
 export const linhaXml = (c, pt = 0.75) => (c ? `<w14:textOutline xmlns:w14="${W14}" w14:w="${Math.round(pt * EMU)}" w14:cap="flat" w14:cmpd="sng" w14:algn="ctr"><w14:solidFill>${clr(c)}</w14:solidFill><w14:prstDash w14:val="solid"/><w14:round/></w14:textOutline>` : `<w14:textOutline xmlns:w14="${W14}" w14:w="0" w14:cap="flat" w14:cmpd="sng" w14:algn="ctr"><w14:noFill/><w14:prstDash w14:val="solid"/><w14:round/></w14:textOutline>`);
 const sombraXml = () => `<w14:shadow xmlns:w14="${W14}" w14:blurRad="38100" w14:dist="19050" w14:dir="2700000" w14:sx="100000" w14:sy="100000" w14:kx="0" w14:ky="0" w14:algn="tl">${clr('000000', 60000)}</w14:shadow>`;
 const brilhoXml = (c) => `<w14:glow xmlns:w14="${W14}" w14:rad="63500">${clr(c, 60000)}</w14:glow>`;
-const ORDEM = ['glow', 'shadow', 'reflection', 'textOutline', 'textFill'];
+const ORDEM = ['glow', 'shadow', 'reflection', 'textOutline', 'textFill', 'scene3d', 'props3d', 'ligatures', 'numForm', 'numSpacing', 'stylisticSets', 'cntxtAlts']; /* v0.6.248: antes dos Recursos OpenType */
 /** põe (ou tira, com xml = '') um efeito w14 no w:rPr, na ordem do Word */
 export function comEfeito(rPr, nome, xml) {
   let r = rPr || '<w:rPr></w:rPr>';

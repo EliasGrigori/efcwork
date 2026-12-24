@@ -139,6 +139,7 @@ function w14(o, rPr, tema) {
   if (to) o.w14Linha = filho(to, 'noFill') || !filho(to, 'solidFill') ? null : { w: Math.max(0.25, Number(to.a.w || 0) / 12700), cor: corW14(filho(to, 'solidFill'), tema) || '#000000' };
   const gl = filho(rPr, 'glow');
   if (gl) o.w14Brilho = { rad: Number(gl.a.rad || 63500) / 12700, cor: corW14(gl, tema) || '#FFC000' };
+  const rf = filho(rPr, 'reflection'); if (rf) o.w14Reflexo = { ini: Number(rf.a.stA || 50000) / 1000, fim: Number(rf.a.endPos || 45000) / 1000, dist: Number(rf.a.dist || 0) / 12700 }; /* v0.6.248 */
   const sh = rPr.k.find((x) => x.n === 'shadow' && x.a.blurRad != null);
   if (sh) { o.w14Sombra = true; o.sombra = false; }
 }
@@ -161,6 +162,7 @@ export function cssEfeitos(r, base = {}) {
   if (r.w14Sombra) sombras.push('1.5px 1.5px 1.5px rgba(0,0,0,.45)'); /* v0.6.167: o WordArt */
   if (r.w14Brilho) sombras.push(`0 0 ${Math.round(r.w14Brilho.rad * 1.33)}px ${r.w14Brilho.cor}`, `0 0 ${Math.round(r.w14Brilho.rad * 0.7)}px ${r.w14Brilho.cor}`);
   if (['sombra', 'relevo', 'baixoRelevo', 'w14Sombra', 'w14Brilho'].some(dif)) c += `text-shadow:${sombras.join(',') || 'none'};`;
+  if (dif('w14Reflexo') && r.w14Reflexo) { const f = r.w14Reflexo; c += `display:inline-block;-webkit-box-reflect:below calc(${f.dist}pt - .44em) linear-gradient(transparent ${Math.max(0, 100 - f.fim * 0.78 - 22).toFixed(1)}%,rgba(0,0,0,${(f.ini / 100).toFixed(2)}) 78%);`; } /* v0.6.248: o reflexo começa na linha de base; o Firefox mostra o texto sem ele */
   if (dif('w14Fill')) c += r.w14Fill === 'none' ? 'color:transparent;' : r.w14Fill ? `color:${r.w14Fill};` : '';
   if (dif('w14Linha')) c += r.w14Linha ? `-webkit-text-stroke:${r.w14Linha.w.toFixed(2)}pt ${r.w14Linha.cor};paint-order:stroke fill;` : '';
   if (dif('contorno') || dif('relevo') || dif('baixoRelevo')) c += r.contorno ? `-webkit-text-stroke:.6px ${r.cor || '#000'};color:#fff;` : r.relevo || r.baixoRelevo ? 'color:#e8e8e8;-webkit-text-stroke:0;' : '-webkit-text-stroke:0;';

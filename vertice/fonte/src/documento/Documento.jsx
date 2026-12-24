@@ -124,6 +124,7 @@ const janDoc = () => import('./janelaDoc.jsx'); /* v0.6.161: Exibir › Janela (
 const DivisaoDoc = lazy(() => janDoc().then((m) => ({ default: m.DivisaoDoc })));
 const LadoALado = lazy(() => janDoc().then((m) => ({ default: m.LadoALado })));
 const JanelaLadoALado = lazy(() => janDoc().then((m) => ({ default: m.JanelaLadoALado })));
+const i2 = (n) => lazy(() => import('./janelasInserir2.jsx').then((m) => ({ default: m[n] }))), JanelaPlanilhaDoc = i2('JanelaPlanilhaDoc'), JanelaInstantaneo = i2('JanelaInstantaneo'), JanelaBrilhoReflexo = i2('JanelaBrilhoReflexo'); /* v0.6.248 */
 const JanelaMala = lazy(() => import('./janelasMala.jsx').then((m) => ({ default: m.JanelaMala }))); /* v0.6.162 a v0.6.164 (0.7.9): Mala Direta */
 const JANELA_IDS = new Set(['revisao.lerVoz', 'exibir.dividir', 'exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']);
 const JanelaLocalizarAvancado = lazy(() => import('./janelaLocalizar.jsx').then((m) => ({ default: m.JanelaLocalizarAvancado }))); /* v0.6.160 (0.7.8b) */
@@ -353,18 +354,20 @@ export function Documento({ arquivo, cx }) {
   }, [cx.travado, ed]);
 
   useEffect(() => {
-    const exportar = async () => {
+    const exportar = async (senha) => {
       if (edRef.current) edRef.current.descarregar();
       const atual = edRef.current ? { ...c, partes: edRef.current.partes(), corpo: edRef.current.corpo() } : c;
-      const bytes = await docxDoConteudo(atual);
+      let bytes = await docxDoConteudo(atual); if (senha) bytes = await (await import('../nucleo/cofre.js')).fecharCofre(bytes, senha); /* v0.6.248 */
       baixar(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), String(arquivo.ficha.nome || 'documento').replace(/[\\/:*?"<>|]/g, '_') + '.docx');
-      cxRef.current.avisar('Documento salvo como Word (.docx). O que o Vértice ainda não edita foi junto, como veio.', { ic: 'check' });
+      if (senha) { cxRef.current.avisar('Word com senha pronto. Só abre com a senha que você escolheu.', { ic: 'cadeado' }); return; }
+      cxRef.current.avisar(c.comSenha ? 'Documento salvo como Word (.docx), sem senha. O arquivo de origem tinha: use Salvar com Senha para pôr uma.' : 'Documento salvo como Word (.docx). O que o Vértice ainda não edita foi junto, como veio.', { ic: 'check', longo: !!c.comSenha });
     };
     cx.registrarEditor({
       trata: (id) => {
         if (acaoMacro(id, macroApi.current)) return true;
         if (id === 'ferramentas.personalizarFaixa') { import('../ui/faixaPessoal.js').then((F) => setJanela({ tipo: 'faixa', dados: { cfg: F.lerFaixa() }, k: Date.now() })); return true; } /* v0.6.209 (0.8.13c) */ /* v0.6.208: grava o comando (se estiver gravando) e trata os de Macros */
         if (id === 'arquivo.exportarWord') { exportar(); return true; }
+        if (id === 'arquivo.salvarSenha') { import('../ui/senhaArquivo.jsx').then((S) => cxRef.current.perguntar({ Componente: S.JanelaSalvarSenha, props: { oque: 'o documento', programa: 'Word', aoSalvar: exportar } })); return true; }
         if (id.startsWith('arquivo.exportarImagemDoc')) { const e = edRef.current; if (!e) return true; e.descarregar(); const todas = id.endsWith('|todas'); cxRef.current.avisar(todas ? 'Preparando as imagens das páginas…' : 'Preparando a imagem da página…', { ic: 'info' }); import('./exportarImagemDoc.js').then((M) => M.exportarImagens(e, { todas, pagina: pagRef.current, nome: arquivo.ficha.nome })).then((n) => cxRef.current.avisar(n > 1 ? `${n} páginas salvas como PNG (num .zip).` : 'Página salva como imagem PNG.', { ic: 'check' })).catch(() => cxRef.current.avisar('Não deu para montar a imagem da página.', { ic: 'aviso' })); return true; } /* v0.6.209 (0.8.13c) */
         if (IA_IDS.has(id.split('|')[0])) { setIa((o) => { const n = acaoLeitura(id, o, lerEscolhas()); if (n) guardarEscolhas(n); return n; }); return true; } /* v0.6.170 (0.8.1b) */
         if (id === 'arquivo.recuperarNaoSalvos') { setJanela({ tipo: 'recuperar', k: Date.now() }); return true; }
@@ -537,7 +540,8 @@ export function Documento({ arquivo, cx }) {
   const lerWord = async (f) => {
     if (!f) return;
     try {
-      const novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()));
+      f = await (await import('../ui/senhaArquivo.jsx')).destravar(f, cx); if (!f) return; /* v0.6.248 */
+      const novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); if (f.vtSenha) novoC.comSenha = true;
       cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" aberto do Word.'); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
     } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
   };
@@ -670,6 +674,9 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'bordasSombreamento' && <Suspense fallback={null}><JanelaBordasSombreamento key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('paragrafo.aplicarBordas|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'classificarTexto' && <Suspense fallback={null}><JanelaClassificarTexto key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('classificar.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'capitular' && <Suspense fallback={null}><JanelaCapitular key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('capitular.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'planilhaDoc' && <Suspense fallback={null}><JanelaPlanilhaDoc key={janela.k} dados={janela.dados} banco={cx.banco} cx={cx} aoFechar={fecharJanela} aoOk={(xml) => { setJanela(null); ed.view.focus(); ed.comando('inserir.planilhaDoc|' + xml); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'instantaneo' && <Suspense fallback={null}><JanelaInstantaneo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
+    {ed && janela && janela.tipo === 'brilhoReflexo' && <Suspense fallback={null}><JanelaBrilhoReflexo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.view.focus(); if (o) ed.comando('efeito.brilhoReflexo|' + JSON.stringify(o)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'fonteDoc' && <Suspense fallback={null}><JanelaFonteDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.aplicar|' + JSON.stringify(v)); }} aoPadrao={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.padrao|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'colarEspecial' && <Suspense fallback={null}><JanelaColarEspecial key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(f) => { setJanela(null); ed.view.focus(); ed.comando('colar.como|' + f); }} /></Suspense>}
     {ed && janela && janela.tipo === 'editarCampo' && <Suspense fallback={null}><JanelaEditarCampo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('campos.aplicarEdicao|' + JSON.stringify(v)); }} /></Suspense>}

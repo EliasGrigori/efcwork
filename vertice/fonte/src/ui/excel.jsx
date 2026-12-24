@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Janela, Icone } from './comum.jsx';
 import { lerArquivoExcel } from '../planilha/xlsx/abrir.js';
+import { PedirSenha, pedeSenha } from './senhaArquivo.jsx'; /* v0.6.248 */
 
 const n = (x) => Number(x || 0).toLocaleString('pt-BR');
 const kb = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
@@ -42,7 +43,7 @@ export function RelatorioExcel({ rel }) {
   if (ex.graficos > 0) veio.push(<><b>Gráficos</b>: <Dest tom="verde">{n(ex.graficos)} {plural(ex.graficos, 'gráfico', 'gráficos')}</Dest> (desenhados pelo Vértice Docs; ao salvar, voltam como gráficos do Excel).</>);
   /* v0.6.18: abas de gráfico, gráficos do Excel 2016 e barras de dados */
   if (ex.abasGrafico > 0) veio.push(<><b>Abas de gráfico</b>: <Dest tom="verde">{n(ex.abasGrafico)} {plural(ex.abasGrafico, 'aba', 'abas')}</Dest> (aqui, uma aba com o gráfico e sem linhas de grade; ao salvar, {plural(ex.abasGrafico, 'volta', 'voltam')} como aba de gráfico).</>);
-  if (ex.graficosCx > 0) veio.push(<><b>Gráficos do Excel 2016</b>: <Dest tom="verde">{n(ex.graficosCx)} {plural(ex.graficosCx, 'gráfico', 'gráficos')}</Dest> (cascata e funil desenhados aqui; os outros tipos aparecem como um quadro. Ainda não se editam aqui; ao salvar, voltam iguais).</>);
+  if (ex.graficosCx > 0) veio.push(<><b>Gráficos do Excel 2016</b>: <Dest tom="verde">{n(ex.graficosCx)} {plural(ex.graficosCx, 'gráfico', 'gráficos')}</Dest> (desenhados aqui, com Formatar Gráfico; só o de Mapa aparece como um quadro. Ao salvar, voltam iguais).</>);
   if (ex.fotos > 0) veio.push(<><b>Fotos dentro de células</b>: <Dest tom="verde">{n(ex.fotos)} {plural(ex.fotos, 'foto', 'fotos')}</Dest>.</>);
   if (ex.minis > 0) veio.push(<><b>Minigráficos</b>: <Dest tom="verde">{n(ex.minis)} {plural(ex.minis, 'minigráfico', 'minigráficos')}</Dest>.</>);
   if (ex.barras > 0) veio.push(<><b>Barras de dados</b>: <Dest tom="verde">{n(ex.barras)} {plural(ex.barras, 'regra', 'regras')}</Dest> (na grade, na impressão e no PDF; ao salvar, voltam para o Excel).</>);
@@ -129,7 +130,7 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
   const [etapa, setEtapa] = useState({ tipo: 'escolher' });
   const campo = useRef(null);
   const [arrastando, setArrastando] = useState(false);
-  const vivo = useRef(true);
+  const vivo = useRef(true), okSenha = useRef(null);
   useEffect(() => () => { vivo.current = false; }, []);
 
   const ler = async (arq) => {
@@ -137,8 +138,10 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
     if (/\.(csv|tsv)$/i.test(arq.name)) { aoFechar(); abrirCsv(arq); return; } /* v0.6.225: o CSV tem a janela dele */
     setEtapa({ tipo: 'lendo', nome: arq.name, p: null });
     try {
+      if (arq.size < 200e6 && await pedeSenha(arq)) { if (vivo.current) setEtapa({ tipo: 'senha', nome: arq.name, arq }); return; }
       const r = await lerArquivoExcel(arq, (p) => { if (vivo.current) setEtapa((e) => (e.tipo === 'lendo' ? { ...e, p } : e)); });
       if (!vivo.current) return;
+      if (arq.vtSenha && r.conteudo.importado) r.conteudo.importado.comSenha = true;
       setEtapa({ tipo: 'pronto', nome: arq.name, arq, ...r });
     } catch (e) {
       if (vivo.current) setEtapa({ tipo: 'erro', nome: arq.name, msg: e.message || String(e) });
@@ -158,7 +161,7 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
           <button type="button" className="btn sm" onClick={aoFechar}>Fechar</button>
           <button type="button" className="btn sm primary" onClick={() => { setEtapa({ tipo: 'escolher' }); setTimeout(() => campo.current && campo.current.click(), 0); }}>Escolher outro</button>
         </>)
-      : <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>;
+      : <><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>{etapa.tipo === 'senha' && <button type="button" className="btn sm primary" data-arq-senha-ok onClick={() => okSenha.current && okSenha.current()}>Abrir</button>}</>;
 
   const p = etapa.p;
   const pct = p && p.n ? Math.round(((p.i - 1) / p.n) * 100) : 0;
@@ -184,6 +187,7 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
             <p className="sub">Arquivo grande pode levar alguns segundos. A tela continua funcionando.</p>
           </div>
         )}
+        {etapa.tipo === 'senha' && <PedirSenha arq={etapa.arq} refOk={okSenha} aoAbrir={ler} />}
         {etapa.tipo === 'erro' && (
           <div className="erro-excel" role="alert">
             <p><b>Não deu para abrir {etapa.nome}.</b></p>

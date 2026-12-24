@@ -139,7 +139,7 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
   const ole = lerOle(bytes), b = ole.parte('Workbook');
   if (!b) {
     if (ole.parte('Book')) throw new Error('Este .xls é do Excel 95 ou mais antigo. Abra no Excel ou no LibreOffice, use Salvar como › Pasta de Trabalho do Excel (.xlsx) e abra o arquivo novo.');
-    if (ole.nomes.some((n) => /EncryptedPackage/i.test(n))) throw new Error('Este arquivo tem senha para abrir. Tire a senha no Excel (Arquivo › Informações › Proteger) e abra de novo.');
+    if (ole.nomes.some((n) => /EncryptedPackage/i.test(n))) throw new Error('Este arquivo tem senha para abrir. Por aqui ele não abre com a senha: use Abrir do Excel no Vértice, ou tire a senha no Excel e tente de novo.');
     throw new Error('Este arquivo não parece ser uma planilha do Excel.');
   }
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = (p) => v.getUint16(p, true), u32 = (p) => v.getUint32(p, true);

@@ -1,0 +1,87 @@
+/* v0.6.248 (Documento, parte 6): arquivo com senha (abrir e salvar, Word e Excel), Planilha no Documento, Instantâneo de Tela, Brilho e
+   Reflexo. A senha é conferida por fora com o msoffcrypto (Python). Dados inventados. CEL=1: 390 × 844 com toque.
+   Uso: node scripts/_rodar.mjs testar-doc-parte6 */
+import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { abrirSemeado } from './layout/semente.mjs';
+const CEL = process.env.CEL === '1', BASE = process.argv[2] || 'http://localhost:8731/', FOTOS = process.env.FOTOS, tmp = mkdtempSync(join(tmpdir(), 'dp6-')), py = (c, ...a) => execFileSync('python3', ['-c', c, ...a], { encoding: 'utf8' }).trim();
+py(`import openpyxl,sys,docx,msoffcrypto,io
+from openpyxl.styles import Font,PatternFill,Border,Side,Alignment
+w=openpyxl.Workbook(); s=w.active; s.title='Colheita'; f=Side(style='thin',color='7F7F7F'); g=Side(style='medium',color='2E6E3C')
+s['B2']='Colheita da semana'; s.merge_cells('B2:E2'); s['B2'].font=Font(bold=True,size=14,color='FFFFFF'); s['B2'].fill=PatternFill('solid',fgColor='2E6E3C'); s['B2'].alignment=Alignment(horizontal='center')
+for i,r in enumerate([['Talhão','Caixas','Preço','Total'],['T-01',120,18.5,'=C4*D4'],['T-02',95,19,'=C5*D5'],['T-03',140,17.25,'=C6*D6'],['Soma','=SUM(C4:C6)',None,'=SUM(E4:E6)']]):
+  for k,v in enumerate(r):
+    c=s.cell(3+i,2+k,v); c.border=Border(left=f,right=f,top=f,bottom=g if i==0 else f)
+    if i==0: c.font=Font(bold=True); c.fill=PatternFill('solid',fgColor='E2EFDA')
+    if k>1 and i: c.number_format='"R$" #,##0.00'
+s['B8']='Conferido em campo'; s['B8'].font=Font(italic=True,color='C00000'); s.row_dimensions[5].hidden=False
+s.column_dimensions['B'].width=22; t=w.create_sheet('Grande')
+for i in range(700): t.append([i+1,'Linha '+str(i+1)])
+w.save(sys.argv[1]+'/Colheita.xlsx')
+d=docx.Document(); d.add_heading('Plano do pomar',1); d.add_paragraph('Texto do arquivo com senha.'); d.save(sys.argv[1]+'/Plano.docx')
+for n in ['Colheita.xlsx','Plano.docx']:
+  o=msoffcrypto.OfficeFile(open(sys.argv[1]+'/'+n,'rb')); o.encrypt('Mamão 2026',open(sys.argv[1]+'/Fechado '+n,'wb'))`, tmp);
+const abrePy = (arq, senha) => py(`import msoffcrypto,sys,io,zipfile
+f=msoffcrypto.OfficeFile(open(sys.argv[1],'rb')); assert f.is_encrypted(); f.load_key(password=sys.argv[2],verify_password=True); o=io.BytesIO(); f.decrypt(o,verify_integrity=True); z=zipfile.ZipFile(o); print(len(z.namelist()), z.testzip()); n=[x for x in z.namelist() if x in ('word/document.xml','xl/sharedStrings.xml')]; print(z.read(n[0]).decode('utf8') if n else '')`, arq, senha);
+const nav = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+let ok = 0, ruim = 0; const diz = (n, v, x = '') => { if (v) ok++; else ruim++; console.log((v ? 'ok   ' : 'FALHA ') + n + (v ? '' : ' · ' + x)); };
+const passo = async (n, f) => { try { await f(); } catch (e) { diz(n, false, String(e.message).split('\n').slice(0, process.env.TUDO ? 14 : 1).join(' ')); await p.keyboard.press('Escape').catch(() => {}); } };
+const { ctx, page: p, erros } = await abrirSemeado(nav, BASE, { reduzido: true, tema: process.env.TEMA || 'claro', ...(CEL ? { w: 390, h: 844, toque: true, escala: 2 } : { w: 1366, h: 820 }) }); p.setDefaultTimeout(9000);
+/* a tela de mentira: o navegador de teste não tem janelas para mostrar */
+await ctx.addInitScript((cel) => { if (cel) globalThis.EFC_CEL_ABAS = true; globalThis.__paradas = 0; if (!cel) navigator.mediaDevices.getDisplayMedia = async (o) => { globalThis.__pedido = Object.keys(o); const c = document.createElement('canvas'); c.width = 1200; c.height = 700; const x = c.getContext('2d'); const f = () => { x.fillStyle = '#dfe8f5'; x.fillRect(0, 0, 1200, 700); x.fillStyle = '#c0392b'; x.fillRect(300, 175, 300, 175); x.fillStyle = '#234'; x.font = '40px sans-serif'; x.fillText('Janela do aparelho', 60, 80); }; f(); setInterval(f, 50); const s = c.captureStream(20); for (const t of s.getTracks()) { const pare = t.stop.bind(t); t.stop = () => { globalThis.__paradas++; pare(); }; } return s; }; else Object.defineProperty(MediaDevices.prototype, 'getDisplayMedia', { value: undefined, configurable: true }); }, CEL);
+await p.goto(BASE + '#/inicio'); await p.reload(); await p.waitForTimeout(800);
+const foto = async (n) => { if (FOTOS) { await p.waitForTimeout(350); await p.screenshot({ path: `${FOTOS}/${n}.png` }); } }, espera = (n) => p.waitForTimeout(n);
+const soltar = (n) => p.evaluate(([b2, n2]) => { const s = atob(b2), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const dt = new DataTransfer(); dt.items.add(new File([u], n2)); for (const e of ['dragenter', 'dragover', 'drop']) document.body.dispatchEvent(new DragEvent(e, { bubbles: true, cancelable: true, dataTransfer: dt })); }, [readFileSync(join(tmp, n)).toString('base64'), n]);
+const abaF = async (n) => { await p.locator(`.tabs .tab:has-text("${n}")`).first().click(); await espera(250); }, mostra = async (sel) => { const l = p.locator(sel).first(); if (!(await l.isVisible().catch(() => false))) { const m = p.locator('.ribbon [data-mais], .ribbon .rb-mais').first(); if (await m.isVisible().catch(() => false)) { await m.click(); await espera(250); } } await l.scrollIntoViewIfNeeded().catch(() => {}); return l; };
+const cmd = async (a, id) => { await abaF(a); await (await mostra(`[data-cmd="${id}"]`)).click(); await espera(300); }, menu = async (a, m, id) => { await abaF(a); await (await mostra(`[data-menu-faixa="${m}"]`)).click(); await espera(200); await p.locator(`.rb-lista [data-cmd="${id}"], [data-cmd="${id}"]`).last().click(); await espera(300); };
+const cabe = () => p.locator('.janela').last().evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
+const xmlDoc = async () => { await p.waitForTimeout(500); const [d] = await Promise.all([p.waitForEvent('download'), cmd('Arquivo', 'arquivo.exportarWord')]); const a = join(tmp, 'saida.docx'); await d.saveAs(a); return py(`import zipfile,sys; print(zipfile.ZipFile(sys.argv[1]).read('word/document.xml').decode('utf8'))`, a); };
+
+await passo('Excel com senha', async () => {
+  await soltar('Fechado Colheita.xlsx'); await p.waitForSelector('[data-arq-senha]'); diz('soltar um Excel com senha pergunta a senha (antes dizia para tirar a senha no Excel)', await cabe()); await foto('senha-abrir-excel');
+  await p.fill('[data-arq-senha]', 'errada'); await p.keyboard.press('Enter'); await p.waitForSelector('[data-senha-arquivo] .rg-erro'); diz('senha errada avisa e deixa tentar de novo', /Senha errada/.test(await p.locator('[data-senha-arquivo] .rg-erro').textContent())); await foto('senha-errada');
+  await p.fill('[data-arq-senha]', 'Mamão 2026'); await p.locator('[data-arq-senha-ok]').click(); await p.locator('[data-excel-abrir]').click(); await p.waitForSelector('.pl-cv'); await espera(600); const cx = p.locator('.pl-nome'); await cx.fill('E7'); await cx.press('Enter'); await espera(200);
+  diz('com a senha certa a planilha abre com as contas', /6\.440|SOMA|SUM/i.test(await p.evaluate(() => document.querySelector('.sup-planilha').innerText + [...document.querySelectorAll('input,textarea')].map((e) => e.value).join(' '))));
+});
+await passo('Excel: salvar com senha', async () => {
+  await cmd('Arquivo', 'arquivo.salvarSenha'); await p.waitForSelector('[data-salvar-senha]'); diz('Salvar com Senha cabe na tela', await cabe());
+  await p.fill('[data-senha-1]', 'Coco#1'); await p.fill('[data-senha-2]', 'Coco#2'); await p.locator('[data-salvar-senha-ok]').click(); diz('duas senhas diferentes: avisa e não salva', /diferentes/.test(await p.locator('[data-salvar-senha] .rg-erro').textContent())); await foto('salvar-senha-diferentes');
+  await p.fill('[data-senha-2]', 'Coco#1'); await foto('salvar-senha'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-salvar-senha-ok]').click()]); const a = join(tmp, 's1.xlsx'); await d.saveAs(a); const r = abrePy(a, 'Coco#1');
+  diz('o arquivo salvo só abre com a senha (conferido por outro programa) e está inteiro', /None/.test(r) && /Colheita da semana/.test(r), r.slice(0, 120)); await espera(400); await foto('salvar-senha-aviso');
+  const [d2] = await Promise.all([p.waitForEvent('download'), cmd('Arquivo', 'arquivo.exportarExcel')]); await d2.saveAs(join(tmp, 's2.xlsx')); await p.waitForFunction(() => /tinha senha/.test(document.body.innerText)); diz('salvar sem senha um arquivo que tinha senha: sai aberto e avisa', readFileSync(join(tmp, 's2.xlsx')).subarray(0, 2).toString() === 'PK'); await foto('aviso-sem-senha');
+});
+await passo('Word com senha', async () => {
+  await p.goto(BASE + '#/inicio'); await espera(500); await soltar('Fechado Plano.docx'); await p.waitForSelector('[data-arq-senha]'); await foto('senha-abrir-word'); await p.fill('[data-arq-senha]', 'nada'); await p.locator('[data-arq-senha-ok]').click(); await p.waitForSelector('[data-senha-arquivo] .rg-erro');
+  await p.fill('[data-arq-senha]', 'Mamão 2026'); await p.locator('[data-arq-senha-ok]').click(); await p.waitForSelector('.dc-texto[contenteditable=true]'); await espera(500); diz('Word com senha: senha errada avisa e a certa abre o documento', /Texto do arquivo com senha/.test(await p.locator('.dc-texto').first().textContent()));
+  await cmd('Arquivo', 'arquivo.salvarSenha'); await p.fill('[data-senha-1]', 'Relatório!'); await p.fill('[data-senha-2]', 'Relatório!'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-salvar-senha-ok]').click()]); const a = join(tmp, 's3.docx'); await d.saveAs(a); const r = abrePy(a, 'Relatório!'); diz('o Word salvo com senha abre em outro programa com a senha', /Plano do pomar/.test(r) && /None/.test(r));
+});
+await passo('Planilha no Documento', async () => {
+  await p.goto(BASE + '#/docx'); await espera(400); await p.locator('[data-novo=docx]').first().click(); await p.waitForSelector('.dc-texto[contenteditable=true]'); await p.locator('.dc-texto').first().click(); await p.keyboard.type('Relatório da colheita'); await p.keyboard.press('Enter'); await p.keyboard.type('Veja a tabela:'); await espera(300);
+  await menu('Inserir', 'tabelaDoc', 'inserir.planilhaDoc'); await p.waitForSelector('[data-janela-planilha-doc]'); await espera(500); await foto('planilha-escolher'); diz('a janela Planilha lista as planilhas do Vértice e cabe', await p.locator('[data-pd-planilha]').count() > 0 && await cabe());
+  await p.setInputFiles('[data-pd-input]', join(tmp, 'Colheita.xlsx')); await p.waitForSelector('[data-pd-resumo]'); diz('a área vem sozinha (só a parte com dados)', await p.inputValue('[data-pd-area]') === 'B2:E8', await p.inputValue('[data-pd-area]')); await foto('planilha-previa'); diz('a prévia mostra os números como na planilha', /R\$\s2\.220,00/.test(await p.locator('.dc-pd-previa').innerText()) && await cabe());
+  await p.selectOption('[data-pd-aba]', { label: 'Grande' }); diz('área maior que 500 linhas avisa e não insere', /700 linhas/.test(await p.locator('[data-pd-erro]').textContent()) && await p.locator('[data-pd-ok]').isDisabled()); await p.fill('[data-pd-area]', 'xx'); diz('área escrita errada avisa', /não é uma área/.test(await p.locator('[data-pd-erro]').textContent()));
+  await p.selectOption('[data-pd-aba]', { label: 'Colheita' }); await p.locator('[data-pd-ok]').click(); await p.waitForSelector('.dc-texto table.dc-tab-ed'); await espera(500); await foto('planilha-inserida');
+  const t = await p.$eval('.dc-texto table.dc-tab-ed', (x) => ({ h: x.offsetHeight, t: x.textContent, l: x.querySelectorAll('tr:not(.dc-vao)').length, m: [...x.querySelectorAll('td')].filter((c) => c.colSpan === 4).length, c: getComputedStyle(x.querySelector('td')).backgroundColor }));
+  diz('a tabela entra com 7 linhas, o título mesclado, a cor e as contas prontas', t.l === 7 && t.m === 1 && t.c === 'rgb(46, 110, 60)' && /R\$\s6\.440,00/.test(t.t) && t.h < 200, JSON.stringify(t).slice(0, 260));
+  const x = await xmlDoc(); diz('no .docx: larguras, mescla, cores, bordas e o cabeçalho que repete', /<w:gridSpan w:val="4"\/>/.test(x) && /w:fill="2E6E3C"/.test(x) && /<w:tblHeader\/>/.test(x) && /w:color="2E6E3C"/.test(x) && /<w:color w:val="C00000"\/>/.test(x) && !/ESTILO/.test(x), x.slice(0, 100));
+  await p.locator('.dc-texto table.dc-tab-ed td').nth(1).click(); await p.keyboard.press('Control+z'); await espera(300); diz('um passo no Desfazer tira a tabela', await p.locator('.dc-texto table.dc-tab-ed').count() === 0); await p.keyboard.press('Control+y'); await espera(300);
+});
+await passo('Instantâneo de Tela', async () => {
+  await p.locator('.dc-texto p').last().click(); await cmd('Inserir', 'inserir.instantaneo'); await p.waitForSelector('[data-janela-instantaneo]'); await foto('instantaneo-comeco');
+  if (CEL) { diz('no celular, que não deixa, a janela explica o outro caminho', /Inserir › Imagens/.test(await p.locator('[data-it-sem]').textContent()) && await cabe()); await p.keyboard.press('Escape'); await espera(200); return; }
+  await p.locator('[data-it-capturar]').click(); await p.waitForSelector('[data-it-foto] img'); await espera(300); diz('a captura para na mesma hora (nada continua olhando a tela)', await p.evaluate(() => globalThis.__paradas) === 1 && await cabe());
+  const b = await p.locator('[data-it-foto] img').boundingBox(); await p.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.25); await p.mouse.down(); await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5, { steps: 5 }); await p.mouse.up(); await espera(200); await foto('instantaneo-recorte');
+  diz('arrastar recorta um pedaço (300 × 175)', /Recorte de (29\d|30\d) × 17\d/.test(await p.locator('[data-it-medida]').textContent()), await p.locator('[data-it-medida]').textContent()); const n = await p.locator('.dc-texto img[src]').count(); await p.locator('[data-it-ok]').click(); await p.waitForFunction((q) => document.querySelectorAll('.dc-texto img[src]').length > q, n); await espera(500); await foto('instantaneo-inserido');
+  const c = await p.locator('.dc-texto img[src]:not(.ProseMirror-separator)').last().evaluate(async (i) => { await i.decode(); const k = document.createElement('canvas'); k.width = i.naturalWidth; k.height = i.naturalHeight; const y = k.getContext('2d'); y.drawImage(i, 0, 0); return [i.naturalWidth, i.naturalHeight, ...y.getImageData(k.width / 2, k.height / 2, 1, 1).data]; }); diz('só o recorte entra no documento', Math.abs(c[0] - 300) < 8 && c[2] > 180 && c[3] < 80, c.join());
+});
+await passo('Brilho e Reflexo', async () => {
+  await p.locator('.dc-texto p').first().click(); await espera(400); await p.keyboard.press('Home'); await espera(80); await p.keyboard.press('Shift+End'); await espera(200); await menu('Página Inicial', 'efeitosTextoDoc', 'formatar.brilho'); await p.waitForSelector('[data-janela-brilho]'); await p.locator('[data-br-cor=accent2]').click(); await p.locator('[data-br-tam="11"]').click(); await foto('brilho'); diz('Brilho: a janela cabe e a prévia já mostra', await cabe() && /rgb\(237, 125, 49\)/.test(await p.locator('[data-br-previa] span').evaluate((e) => getComputedStyle(e).textShadow)));
+  await p.locator('[data-br-aba=reflexo]').click(); await p.locator('[data-br-reflexo=metade0]').click(); await foto('reflexo'); await p.locator('[data-br-ok]').click(); await espera(400); await p.keyboard.press('End'); await espera(200); await foto('brilho-reflexo-folha');
+  const s = await p.locator('.dc-texto p').first().evaluate((e) => { const q = [...e.querySelectorAll('span')].find((y) => getComputedStyle(y).webkitBoxReflect !== 'none'); return q ? getComputedStyle(q).textShadow + q.textContent + Math.round(e.getBoundingClientRect().height) : ''; }); diz('na folha, o título fica com o brilho e o reflexo', /237, 125, 49.*Relatório da colheita/.test(s), s);
+  const x = await xmlDoc(), r = (/<w:rPr>(?:(?!<\/w:rPr>).)*w14:glow.*?<\/w:rPr>/s.exec(x) || [''])[0]; diz('no .docx, como o Word grava: brilho antes do reflexo', /w14:rad="139700"/.test(r) && /w14:endPos="45500"/.test(r) && r.indexOf('w14:glow') < r.indexOf('w14:reflection'), r.slice(0, 200));
+  await p.locator('.dc-texto p').first().click(); await espera(400); await p.keyboard.press('Home'); await espera(80); await p.keyboard.press('Shift+End'); await espera(200); await menu('Página Inicial', 'efeitosTextoDoc', 'formatar.reflexo'); diz('ao abrir de novo, a janela mostra o que o texto já tem', await p.locator('[data-br-reflexo=metade0]').getAttribute('aria-pressed') === 'true'); await p.locator('[data-br-reflexo=nenhum]').click(); await p.locator('[data-br-aba=brilho]').click(); diz('e a cor do brilho', await p.locator('[data-br-cor=accent2]').getAttribute('aria-pressed') === 'true'); await p.locator('[data-br-cor=nenhum]').click(); await p.locator('[data-br-ok]').click(); await espera(300); const y = await xmlDoc(); diz('Sem brilho e Sem reflexo limpam tudo', !/w14:(glow|reflection)/.test(y));
+});
+diz('nenhum erro na tela', !erros.length, erros.slice(0, 2).join(' | ')); console.log(`testar-doc-parte6${CEL ? ' (celular)' : ''}: ${ok} ok, ${ruim} falha(s)`); await nav.close(); process.exit(ruim ? 1 : 0);

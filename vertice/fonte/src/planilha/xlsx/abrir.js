@@ -49,13 +49,13 @@ export async function baixarOds(conteudo, motor, nome) {
   const url = URL.createObjectURL(new Blob([r.bytes], { type: MIME_ODS })), a = document.createElement('a'), arq = String(nome || 'planilha').replace(/[\\/:*?"<>|]/g, '_') + '.ods'; a.href = url; a.download = arq; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
   return { avisos: r.avisos, arq };
 }
-export async function baixarXlsx(conteudo, motor, nome, original = null) {
+export async function baixarXlsx(conteudo, motor, nome, original = null, senha = null) {
   /* v0.6.13 (D-29): com o arquivo original guardado, as partes que o app não edita voltam; com macros, sai .xlsm */
   /* v0.6.241: planilha gigante é montada aos poucos, com a tela livre; se alguém mudou algo no meio, monta de novo, de uma vez, com o que está agora */
   const estado = () => motor.c.ordem.map((id) => { const x = motor.c.abas[id].cel; return [x, vigiar(x).rev]; }), antes = motor.c === conteudo ? estado() : null;
   let r = await gravarXlsx(conteudo, motor, { titulo: nome, original, ceder: antes && aosPoucos() });
   if (antes) { const agora = estado(); if (agora.length !== antes.length || agora.some(([x, n], i) => x !== antes[i][0] || n !== antes[i][1])) r = await gravarXlsx(motor.c, motor, { titulo: nome, original }); }
-  const { bytes, avisos, macros } = r;
+  const { avisos, macros } = r, bytes = senha ? await (await import('../../nucleo/cofre.js')).fecharCofre(r.bytes, senha) : r.bytes;
   const blob = new Blob([bytes], { type: macros ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

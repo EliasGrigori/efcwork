@@ -2048,18 +2048,18 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /* ---------- Excel (v0.5.0) ---------- */
-  const salvarExcel = async (sabe) => {
+  const salvarExcel = async (sabe, senha = null) => {
     if (sabe !== true && quantasDinamicas(c)) { /* v0.6.227: a tabela dinâmica vai de verdade; só avisa antes quando alguma vai só com os valores */
       const o = c.importado ? await lerOriginal(ficha.id) : null, so = dinamicasSoValores(c, motor, !!(o && o.blob));
-      if (so.length) { cx.perguntar({ titulo: 'Salvar como Excel', texto: `${so.length === 1 ? `A tabela dinâmica da aba "${so[0].nome}" vai` : `${so.length} tabelas dinâmicas vão`} para o Excel só com os valores: ${so.map((x) => (so.length > 1 ? x.nome + ', ' : '') + x.motivo).join('; ')}. A lista de origem vai completa. Aqui no Vértice nada muda.`, confirmar: 'Salvar assim', aoConfirmar: () => salvarExcel(true) }); return; }
+      if (so.length) { cx.perguntar({ titulo: 'Salvar como Excel', texto: `${so.length === 1 ? `A tabela dinâmica da aba "${so[0].nome}" vai` : `${so.length} tabelas dinâmicas vão`} para o Excel só com os valores: ${so.map((x) => (so.length > 1 ? x.nome + ', ' : '') + x.motivo).join('; ')}. A lista de origem vai completa. Aqui no Vértice nada muda.`, confirmar: 'Salvar assim', aoConfirmar: () => salvarExcel(true, senha) }); return; }
     }
     try {
       cx.avisar('Montando o arquivo do Excel…', { ic: 'excel' });
       /* v0.6.13 (D-29): o original guardado no aparelho devolve o que o app não edita (macros, tabelas dinâmicas, segmentações...) */
       const o = c.importado ? await lerOriginal(ficha.id) : null;
       const orig = o && o.blob ? new Uint8Array(await o.blob.arrayBuffer()) : null;
-      const r = await baixarXlsx(c, motor, ficha.nome, orig);
-      cx.avisar(`Excel pronto: ${ficha.nome}.${r.macros ? 'xlsm' : 'xlsx'}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'excel', longo: true });
+      const r = await baixarXlsx(c, motor, ficha.nome, orig, senha);
+      cx.avisar(`Excel${senha ? ' com senha' : ''} pronto: ${ficha.nome}.${r.macros ? 'xlsm' : 'xlsx'}${!senha && c.importado && c.importado.comSenha ? '. O arquivo de origem tinha senha; esta cópia saiu sem. Use Salvar com Senha para pôr uma.' : ''}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'excel', longo: true });
     } catch (e) {
       cx.avisar('Não deu para montar o Excel: ' + (e.message || e), { ic: 'aviso', longo: true });
     }
@@ -2437,6 +2437,7 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.vistaLayout': setVista('pagina'); return true; /* v0.6.200 (R51) */
       case 'exibir.zoomSelecao': { const el = rolRef.current; if (!el) return true; const f = normalFaixa(faixa), w = colunas.pos(f.c2 + 1) - colunas.pos(f.c1), h = linhas.pos(f.l2 + 1) - linhas.pos(f.l1); const nz = Math.max(Z_MIN, Math.min(Z_MAX, Math.floor(Math.min((el.clientWidth - 60) / Math.max(1, w), (el.clientHeight - 40) / Math.max(1, h)) * 100) / 100)); zoomSelRef.current = { l: f.l1, c: f.c1, l2: f.l2, c2: f.c2 }; setZ(nz); setZoomSelN((n) => n + 1); return true; }
       case 'arquivo.exportarExcel': salvarExcel(); return true;
+      case 'arquivo.salvarSenha': import('../ui/senhaArquivo.jsx').then((S) => cx.perguntar({ Componente: S.JanelaSalvarSenha, props: { oque: 'a planilha', programa: 'Excel', aoSalvar: async (s) => { setTimeout(() => salvarExcel(false, s), 0); } } })); return true; /* v0.6.248 */
       case 'arquivo.compartilharCwork': cx.compartilharCwork(async () => { /* v0.6.16 (Ponte 1): PDF de todas as abas e a planilha original (com o que veio do Excel) */
         const imp = normalizarImp(aba.imp), { r, bytes } = await pdfDe(imp, 'todas'); if (!bytes) throw new Error(r.aviso || 'Não há nada para o PDF.');
         const o = c.importado ? await lerOriginal(ficha.id) : null, x = await gravarXlsx(c, motor, { titulo: ficha.nome, original: o && o.blob ? new Uint8Array(await o.blob.arrayBuffer()) : null });

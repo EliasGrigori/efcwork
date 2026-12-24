@@ -15,6 +15,7 @@ const paraB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000
 const deB64 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 
 export async function conteudoDoDocx(bytes) {
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error('este arquivo tem senha ou é um Word antigo (.doc). Com senha, abra por Arquivo › Abrir do Word; se for .doc, salve como .docx no Word.');
   const m = await lerDocx(bytes);
   const dec = new TextDecoder();
   const partes = m.partes.filter((p) => p.nome !== 'word/document.xml').map((p) => (TEXTO.test(p.nome) ? { nome: p.nome, texto: dec.decode(p.dados) } : { nome: p.nome, b64: paraB64(p.dados) }));

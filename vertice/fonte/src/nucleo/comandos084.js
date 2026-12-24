@@ -88,6 +88,11 @@ export const COMANDOS_084 = [
   C('dados.previsao', 'Planilha de Previsão', 'n:previsao', { chega: 'v0.6.239', mods: ['planilha'], sin: ['prever', 'forecast', 'próximos meses', 'tendência', 'futuro', 'previsão de colheita'] }),
   /* v0.6.232 (Arquivos e fotos) */
   C('arquivo.exportarOds', 'Salvar como .ods', 'n:salvarOds', { chega: 'v0.6.243', mods: ['planilha'], acao: 'exportar', sin: ['ods', 'libreoffice', 'openoffice', 'opendocument', 'calc', 'google planilhas', 'baixar ods'] }),
+  C('inserir.planilhaDoc', 'Planilha no Documento', 'n:planilhaNoDoc', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['planilha do excel', 'tabela do excel', 'inserir planilha', 'colar planilha', 'excel no word', 'trazer da planilha'] }),
+  C('inserir.instantaneo', 'Instantâneo de Tela', 'n:instantaneo', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['print', 'print da tela', 'captura de tela', 'recorte de tela', 'screenshot', 'foto da tela'] }),
+  C('formatar.brilho', 'Brilho no Texto', 'n:efeitoBrilho', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['glow', 'texto brilhante', 'luz em volta da letra', 'efeitos de texto'] }),
+  C('formatar.reflexo', 'Reflexo no Texto', 'n:efeitoReflexo', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['reflection', 'espelhado', 'espelho do texto', 'efeitos de texto'] }),
+  C('arquivo.salvarSenha', 'Salvar com Senha', 'n:salvarSenha', { chega: 'v0.6.248', mods: ['planilha', 'docx'], acao: 'exportar', sin: ['criptografar com senha', 'senha para abrir', 'proteger arquivo', 'arquivo com senha', 'trancar arquivo', 'encriptar'] }),
   C('arquivo.exportarCsv', 'Salvar como CSV', 'n:salvarCsv', { chega: 'v0.6.232', mods: ['planilha'], acao: 'exportar', sin: ['csv', 'texto separado', 'exportar csv', 'ponto e vírgula', 'baixar csv'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];
