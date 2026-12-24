@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
-import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */
+import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
@@ -272,6 +272,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const avisoFormula = (f, motivo) => { rel.semCalculo++; if (rel.exemplosSemCalculo.length < 5) rel.exemplosSemCalculo.push({ f: f.slice(0, 120), motivo }); };
   const funcaoOk = new Map();
   const checarFormula = (f) => {
+    if (moldeDe(f)) return ''; /* v0.6.241: o molde só existe para fórmula que o app lê e calcula */
     if (funcaoOk.has(f)) return funcaoOk.get(f);
     let r = '';
     try {
@@ -406,7 +407,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
               } else {
                 const ms = masters.get(fa.si);
                 if (ms) {
-                  try { f = escrever(deslocar(lerGuardada(ms.f), r - ms.l, c - ms.c), 'en'); } catch { f = ms.f; }
+                  try { if (c === ms.c) { if (ms.n === undefined) ms.n = escrever(lerGuardada(ms.f), 'en'); f = descerNoTexto(ms.n, r - ms.l); } if (f == null) f = escrever(deslocar(lerGuardada(ms.f), r - ms.l, c - ms.c), 'en'); } catch { f = ms.f; } /* v0.6.241: na mesma coluna, direto no texto */
                   if (ms.txt.indexOf('[') >= 0) x.fo = ms.txt; /* v0.6.221: a coluna calculada com Tabela[@Coluna]: o gravar confere linha a linha */
                 }
               }

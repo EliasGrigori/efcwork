@@ -19,6 +19,10 @@ export function desescapar(s) {
 export function atributos(s) {
   const o = {};
   if (!s) return o;
+  /* v0.6.241: o caso de sempre (r="A1" s="3" t="s"), sem expressão regular: é chamado uma vez por célula */
+  if (s.indexOf("'") < 0 && s.indexOf(' =') < 0 && s.indexOf('= ') < 0 && s.indexOf('\n') < 0) {
+    for (let i = 0; ;) { const j = s.indexOf('="', i); if (j < 0) return o; const f = s.indexOf('"', j + 2); if (f < 0) return o; let k = s.slice(i, j).trim(); if (k.indexOf(':') >= 0 && !k.startsWith('xml') && !k.startsWith('r:')) k = k.split(':').pop(); const v = s.slice(j + 2, f); o[k] = v.indexOf('&') >= 0 ? desescapar(v) : v; i = f + 1; }
+  }
   const rx = /([\w:.-]+)\s*=\s*"([^"]*)"|([\w:.-]+)\s*=\s*'([^']*)'/g;
   let m;
   while ((m = rx.exec(s))) {

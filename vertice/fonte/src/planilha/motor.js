@@ -12,9 +12,9 @@ import { MAX_COL, MAX_LIN, chave, lerChave, lerEndereco } from './ref.js';
 import { valorGuardado } from './modelo.js';
 import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
-import { limitesDe, indiceDe } from './indice.js';
+import { cadaFormula, limitesDe, indiceDe } from './indice.js';
 import { esquecerFaixas, faixaGuardada } from './faixasGuardadas.js';
-import { semearDeslocado, prepararArvores } from './deslocarValores.js';
+import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; /* v0.6.241 */
 
 const K = (l, c) => l * MAX_COL + c;
 const LC = (k) => [Math.floor(k / MAX_COL), k % MAX_COL];
@@ -58,7 +58,7 @@ export class Motor {
   }
 
   /* ---------------- índice ---------------- */
-  carregar(c, semCalcular = false) {
+  carregar(c, semCalcular = false, formas = null) {
     this.c = c;
     this.rev = (this.rev || 0) + 1; // v0.5.1: a formatação condicional guarda resultados até o valor de alguma célula mudar
     this.idPorNome = new Map();
@@ -78,12 +78,8 @@ export class Motor {
     }
     for (const id of c.ordem) {
       const cel = c.abas[id].cel;
-      for (const k of Object.keys(cel)) {
-        if (cel[k] && cel[k].f != null) {
-          const p = lerChave(k);
-          if (p) this.registrar(id, p.l, p.c, cel[k].f, !!cel[k].lg);
-        }
-      }
+      if (formas) for (const [l, col, f, lg] of formas(id)) this.registrar(id, l, col, f, lg);
+      else cadaFormula(cel, (l, col, x) => this.registrar(id, l, col, x.f, !!x.lg));
       this.usados[id] = null;
       this.visto[id] = { cel, rev: vigiar(cel).rev };
     }
@@ -115,11 +111,10 @@ export class Motor {
   registrar(abaId, l, c, f, lg = false) {
     const k = K(l, c);
     const fk = FK(abaId, k);
-    let arv = null, erro = null;
-    try { arv = (this.prontas && this.prontas.get(f)) || lerGuardada(f); } catch (e) { erro = e; } /* v0.6.175: a árvore pronta da linha inserida */
-    const info = { abaId, l, c, k, fk, f, arv, erro, deps: [], nomes: [], desc: [], vol: false, lg };
-    if (arv) {
-      const d = this.faixasDe(arv, abaId);
+    const info = new Conta(abaId, l, c, k, fk, f, lg);
+    if (!porMolde(info, (n) => this.abaId(n, abaId))) { /* v0.6.241: a coluna de fórmulas iguais lê o texto uma vez só (molde.js) */
+      let arv = null; try { arv = info.a = lerGuardada(f); } catch (e) { info.erro = e; }
+      const d = arv ? this.faixasDe(arv, abaId) : { faixas: [], nomes: [], desconhecidas: [], volatil: false };
       info.deps = d.faixas; info.nomes = d.nomes; info.desc = d.desconhecidas.filter((n) => !IMPL[n]);
       info.vol = d.volatil || /\b(INDIRECT|OFFSET)\(/.test(f);
       info.sub = /\b(SUBTOTAL|AGGREGATE)\(/.test(f);
@@ -130,8 +125,7 @@ export class Motor {
       if (dp.l1 === dp.l2 && dp.c1 === dp.c2) {
         const m = this.dep1[dp.abaId];
         const kk = K(dp.l1, dp.c1);
-        if (!m.has(kk)) m.set(kk, new Set());
-        m.get(kk).add(fk);
+        const t = m.get(kk); if (t === undefined) m.set(kk, fk); else if (typeof t === 'string') { if (t !== fk) m.set(kk, new Set([t, fk])); } else t.add(fk); /* v0.6.241: um só, sem conjunto */
       } else if (dp.c2 - dp.c1 + 1 > LARGO) this.depLargo[dp.abaId].push({ ...dp, fk });
       else {
         const mc = this.depCol[dp.abaId];
@@ -156,7 +150,7 @@ export class Motor {
     for (const dp of info.deps) {
       if (dp.l1 === dp.l2 && dp.c1 === dp.c2) {
         const s = this.dep1[dp.abaId].get(K(dp.l1, dp.c1));
-        if (s) s.delete(fk);
+        if (s === fk) this.dep1[dp.abaId].delete(K(dp.l1, dp.c1)); else if (s && typeof s !== 'string') s.delete(fk);
       } else if (dp.c2 - dp.c1 + 1 > LARGO) this.depLargo[dp.abaId] = this.depLargo[dp.abaId].filter((x) => x.fk !== fk);
       else {
         const mc = this.depCol[dp.abaId];
@@ -177,7 +171,7 @@ export class Motor {
   quemUsa(abaId, l, c) {
     const out = new Set();
     const s = this.dep1[abaId] && this.dep1[abaId].get(K(l, c));
-    if (s) for (const x of s) out.add(x);
+    if (typeof s === 'string') out.add(s); else if (s) for (const x of s) out.add(x);
     const col = this.depCol[abaId] && this.depCol[abaId].get(c);
     if (col) for (const x of col) if (l >= x.l1 && l <= x.l2) out.add(x.fk);
     for (const x of (this.depLargo[abaId] || [])) if (l >= x.l1 && l <= x.l2 && c >= x.c1 && c <= x.c2) out.add(x.fk);
@@ -554,8 +548,8 @@ export class Motor {
     const v = this.c;
     if (this.circ.size || novo.nomes !== v.nomes || novo.ordem.length !== v.ordem.length || novo.ordem.some((id, j) => id !== v.ordem[j] || !v.abas[id] || v.abas[id].nome !== novo.abas[id].nome)) return false;
     const antigos = this.vals;
-    this.prontas = prepararArvores(this, v, novo, d); this.carregar(novo, true); this.prontas = null; semearDeslocado(this, antigos, d, K);
-    return true;
+    const formas = this.form; this.carregar(novo, true, (id) => formasAndadas(formas[id], id, novo, d)); semearDeslocado(this, antigos, d, K, formas); /* v0.6.241: sem varrer as células de novo */
+    this.andada = andadaDe(v, novo, d); return true;
   }
   /** v0.6.175 (0.8.3a): anota nas faixas guardadas as células [abaId, l, c] que mudaram (faixasGuardadas.js) */
   esquecerFaixas(celulas) { esquecerFaixas(this, celulas); }
@@ -676,7 +670,7 @@ export class Motor {
     const velho = this.c;
     if (novo === velho) return 0;
     const dica = this.dica; this.dica = null;
-    if (dica && dica.de === velho && this.carregarDeslocado(novo, dica)) return -1;
+    if (dica && dica.de === velho && this.carregarDeslocado(novo, dica)) return -1; const volta = voltaDaAndada(this.andada, velho, novo); if (volta && this.carregarDeslocado(novo, volta)) return -1;
     this.rev = (this.rev || 0) + 1;
     const estrutura = novo.ordem.length !== velho.ordem.length || novo.ordem.some((id, i) => id !== velho.ordem[i] || !velho.abas[id] || velho.abas[id].nome !== novo.abas[id].nome) || novo.nomes !== velho.nomes;
     if (estrutura) { this.carregar(novo); return -1; }

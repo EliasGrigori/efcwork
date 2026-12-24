@@ -73,6 +73,10 @@ out.digitarTexto = { mediana: txt[Math.floor(txt.length / 2)], pior: txt[txt.len
 await ir('A50'); await quieta();
 await p.click('.tab:has-text("Página Inicial")'); await espera(200);
 out.inserirLinha = await medir(async () => { await p.click('[data-menu-faixa=inserir]'); await p.click('.rb-lista [data-cmd="planilha.inserirLinha"]'); });
+/* v0.6.241: desfazer a linha inserida e excluir uma linha */
+out.desfazerInserir = await medir(() => p.keyboard.press('Control+z'));
+await ir('A50'); await quieta(); out.excluirLinha = await medir(async () => { await p.click('[data-menu-faixa=excluir]'); await p.click('.rb-lista [data-cmd="planilha.excluirLinha"]'); }).catch((e) => ({ erro: String(e.message).split('\n')[0] }));
+await p.keyboard.press('Control+z'); await quieta();
 /* negrito na coluna B inteira */
 await ir('B:B'); await quieta();
 out.negritoColuna = await medir(() => p.keyboard.press('Control+n'));

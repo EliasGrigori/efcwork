@@ -20,7 +20,7 @@ import { formatar, codigoPt, mudarCasas, FORMATO_MOEDA, FORMATO_PCT, ehFormatoDa
 import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
-import { explicarConta, numeroEmData, causaDaConta, causaCircular, problemasDaPlanilha, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
+import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
 import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
@@ -1657,12 +1657,12 @@ export function Planilha({ arquivo, cx }) {
   const excluirLinhas = () => {
     const { i, n } = linhasSel();
     const antes = contarRefErros();
-    if (mudar(O.estrutura(c, abaId, 'l', i, -n), n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`)) avisarRefs(antes);
+    motor.avisarInsercao(c, abaId, 'l', i, -n); if (mudar(O.estrutura(c, abaId, 'l', i, -n), n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`)) avisarRefs(antes); else motor.avisarInsercao(null); /* v0.6.241 */
   };
   const excluirColunas = () => {
     const { i, n } = colsSel();
     const antes = contarRefErros();
-    if (mudar(O.estrutura(c, abaId, 'c', i, -n), n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`)) avisarRefs(antes);
+    motor.avisarInsercao(c, abaId, 'c', i, -n); if (mudar(O.estrutura(c, abaId, 'c', i, -n), n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`)) avisarRefs(antes); else motor.avisarInsercao(null);
   };
   /* v0.6.198 (R51): Inserir e Excluir células; com linhas ou colunas inteiras escolhidas faz direto, como no Excel */
   const abrirDeslocar = (tipo) => {
@@ -1679,7 +1679,7 @@ export function Planilha({ arquivo, cx }) {
       if (feito) { clipInterno = null; setCopia(null); if (!ins) avisarRefs(antes); } /* como no Excel, o tracejado do copiar some (as células andaram) */
     } } });
   };
-  const contarRefErros = () => { let n = 0; for (const id of c.ordem) for (const k of Object.keys(c.abas[id].cel)) { const x = c.abas[id].cel[k]; if (x.f && x.f.includes('#REF!')) n++; } return n; };
+  const contarRefErros = () => { let n = 0; for (const fs of Object.values(motor.form)) for (const fm of fs.values()) if (fm.f.includes('#REF!')) n++; return n; }; /* v0.6.241: pelo motor (só as fórmulas, e as de agora: o aviso de baixo conferia o conteúdo de antes) */
   const avisarRefs = (antes) => setTimeout(() => {
     const depois = contarRefErros();
     if (depois > antes) cx.avisar(`${depois - antes} ${depois - antes === 1 ? 'fórmula passou' : 'fórmulas passaram'} a mostrar #REF! (apontavam para o que foi excluído). Ctrl+Z desfaz.`, { ic: 'aviso' });
@@ -1821,7 +1821,10 @@ export function Planilha({ arquivo, cx }) {
   /* lista de problemas: refeita um instante depois de cada mudança (não atrapalha quem digita) */
   const custoProb = useRef(0); /* v0.6.12 (D-16): em planilha grande a conferência espera a pessoa parar de digitar */
   useEffect(() => {
-    const t = setTimeout(() => { const t0 = performance.now(); try { setListaProb(problemasDaPlanilha(motor, c, tituloDe)); } catch { setListaProb([]); } custoProb.current = performance.now() - t0; }, esperaDeConferir(custoProb.current));
+    /* v0.6.241: em pedaços de até 12 ms (planilha gigante não para a tela); uma mudança nova joga fora a conferência começada */
+    let t = 0, gasto = 0; const it = conferirAosPoucos(motor, c, tituloDe);
+    const seguir = () => { const t0 = performance.now(); let r; try { do r = it.next(); while (!r.done && performance.now() - t0 < 12); } catch { r = { done: true, value: [] }; } gasto += performance.now() - t0; if (r.done) { setListaProb(r.value); custoProb.current = gasto; } else t = setTimeout(seguir, 0); };
+    t = setTimeout(seguir, esperaDeConferir(custoProb.current));
     return () => clearTimeout(t);
   }, [c]); // eslint-disable-line react-hooks/exhaustive-deps
 

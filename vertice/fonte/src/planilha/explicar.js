@@ -555,6 +555,11 @@ export function formaRelativa(arv, l, col) {
   }), 'en');
 }
 
+/** as duas fórmulas (da mesma coluna) dizem a mesma coisa, cada uma na sua linha? true é certeza; false = conferir pela árvore */
+function mesmaForma(a, b) {
+  if (!a.mo || !b.mo || a.mo.m !== b.mo.m) return false; const x = a.mo.li, y = b.mo.li, ab = a.mo.m.abs, d = b.l - a.l;
+  for (let i = 0; i < x.length; i++) if (y[i] !== (ab[i] ? x[i] : x[i] + d)) return false; return true;
+}
 const COMUNS = new Set([0.5, 0.25, 0.1, 0.01, 0.001]);
 /** Número fixo dentro da conta (=E2*1,15): a meta muda e alguém esquece de trocar. */
 function numerosFixos(arv) {
@@ -590,7 +595,9 @@ export const formulaDeCima = (textoEn) => escrever(deslocar(lerGuardada(textoEn)
  * PL13: lista de problemas da planilha inteira. Cada um:
  * { id, nivel: 'erro'|'aviso', abaId, l, c, cel, texto, acoes: [...] } — erros primeiro.
  */
-export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
+export function problemasDaPlanilha(motor, c, titulo, opc) { const g = conferirAosPoucos(motor, c, titulo, opc); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+/** v0.6.241: a mesma conferência, em pedaços (cada yield é um lugar de parar); quem chama decide quando seguir */
+export function* conferirAosPoucos(motor, c, titulo, { max = 200 } = {}) {
   const out = [];
   const ordemAba = new Map(c.ordem.map((id, i) => [id, i]));
   const nomeCel = (abaId, l, col) => (c.ordem.length > 1 ? nomeAba(c, abaId) + '!' : '') + chave(l, col);
@@ -598,9 +605,10 @@ export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
 
   /* 1. erros: um item por origem, contando quantas células herdam o mesmo erro */
   const origens = new Map();
-  let vistas = 0;
+  let vistas = 0, passo = 0;
   for (const id of c.ordem) {
     for (const fm of motor.form[id].values()) {
+      if (++passo % 2000 === 0) yield;
       const v = motor.valor(id, fm.l, fm.c);
       if (!ehErro(v) || fm.desc.length) continue;
       if (++vistas > 400) break;
@@ -642,8 +650,9 @@ export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
     const aba = c.abas[id];
     const porCol = new Map();
     for (const k of Object.keys(aba.cel)) {
+      if (++passo % 4000 === 0) yield;
       const x = aba.cel[k];
-      if (typeof x.v !== 'string' || x.f != null) continue;
+      if (!x || typeof x.v !== 'string' || x.f != null) continue;
       const t = x.v.trim();
       if (!t || !/\d/.test(t) || lerNumeroPt(t) == null) continue;
       if (/^0\d/.test(t)) continue; // códigos com zero na frente (001, 0123) ficam como texto de propósito
@@ -679,8 +688,8 @@ export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
     const forms = motor.form[id];
     let n = 0;
     for (const fm of forms.values()) {
-      if (++n > 20000) break;
-      if (!fm.arv) continue;
+      if (++n > 20000) break; if (++passo % 1000 === 0) yield;
+      if (fm.erro) continue;
       if (fm.desc.length) {
         for (const f of fm.desc) {
           const nome = POR_EN[f] ? POR_EN[f].pt : f;
@@ -689,11 +698,12 @@ export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
         }
         continue;
       }
-      const forma = formaRelativa(fm.arv, fm.l, fm.c);
       const cima = forms.get((fm.l - 1) * MAX_COL + fm.c), baixo = forms.get((fm.l + 1) * MAX_COL + fm.c);
-      if (cima && baixo && cima.arv && baixo.arv) {
+      /* v0.6.241: do mesmo molde e com as linhas andando junto, é igual às vizinhas (quase todas): não monta nada */
+      let guardada = null; const forma = () => (guardada = guardada || formaRelativa(fm.arv, fm.l, fm.c));
+      if (cima && baixo && !(mesmaForma(fm, cima) && mesmaForma(fm, baixo)) && cima.arv && baixo.arv) {
         const fc = formaRelativa(cima.arv, cima.l, cima.c);
-        if (fc === formaRelativa(baixo.arv, baixo.l, baixo.c) && fc !== forma) {
+        if (fc === formaRelativa(baixo.arv, baixo.l, baixo.c) && fc !== forma()) {
           add({
             id: 'vizinha:' + id + chave(fm.l, fm.c), nivel: 'aviso', abaId: id, l: fm.l, c: fm.c,
             texto: `Fórmula diferente das vizinhas: ${chave(cima.l, cima.c)} e ${chave(baixo.l, baixo.c)} fazem =${escrever(cima.arv, 'pt')} (no jeito delas), e esta faz =${escrever(fm.arv, 'pt')}.`,
@@ -701,8 +711,9 @@ export function problemasDaPlanilha(motor, c, titulo, { max = 200 } = {}) {
           });
         }
       }
-      for (const v of numerosFixos(fm.arv)) {
-        const k = id + '|' + fm.c + '|' + v + '|' + forma;
+      const nf = fm.mo ? fm.mo.m.fixos || (fm.mo.m.fixos = numerosFixos(fm.mo.m.arv)) : numerosFixos(fm.arv);
+      for (const v of nf) {
+        const k = id + '|' + fm.c + '|' + v + '|' + forma();
         if (!fixos.has(k)) fixos.set(k, { id, v, lista: [] });
         fixos.get(k).lista.push(fm);
       }

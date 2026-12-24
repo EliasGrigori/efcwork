@@ -1,7 +1,7 @@
 /* EFCdocs — abrir e salvar Excel a partir da tela.
    Abrir: o arquivo é lido num trabalhador (código montado junto com o app, sem baixar nada); sem trabalhador, lê aqui mesmo.
    Salvar: monta o .xlsx e baixa. */
-import { gravarXlsx } from './gravar.js';
+import { gravarXlsx } from './gravar.js'; import { aosPoucos } from '../../nucleo/aosPoucos.js'; import { vigiar } from '../../nucleo/diario.js'; /* v0.6.241 */
 
 /* o build põe aqui o código do trabalhador (scripts/build.mjs); nos testes ele não existe */
 const CODIGO = typeof __EFC_TRABALHADOR_XLSX__ === 'string' ? __EFC_TRABALHADOR_XLSX__ : null; // eslint-disable-line no-undef
@@ -24,10 +24,11 @@ export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
         const url = URL.createObjectURL(new Blob([CODIGO], { type: 'text/javascript' }));
         const w = new Worker(url);
         const fim = () => { w.terminate(); URL.revokeObjectURL(url); };
+        const partes = {}; /* v0.6.241: células que chegaram em pedaços, por aba */
         w.onmessage = (ev) => {
           const d = ev.data || {};
           if (d.tipo === 'progresso') aoProgresso(d.p);
-          else if (d.tipo === 'pronto') { fim(); ok({ conteudo: d.conteudo, relatorio: d.relatorio }); } else if (d.tipo === 'erro') { fim(); falha(new Error(d.msg)); }
+          else if (d.tipo === 'celulas') { const o = partes[d.id] || (partes[d.id] = {}), { ks, vs } = d; for (let i = 0; i < ks.length; i++) o[ks[i]] = vs[i]; } else if (d.tipo === 'pronto') { fim(); for (const id of Object.keys(partes)) d.conteudo.abas[id].cel = partes[id]; ok({ conteudo: d.conteudo, relatorio: d.relatorio }); } else if (d.tipo === 'erro') { fim(); falha(new Error(d.msg)); }
         };
         w.onerror = (ev) => { fim(); falha(new Error((ev && ev.message) || 'O leitor de Excel parou.')); };
         w.postMessage({ bytes, nome: arquivo.name }, [bytes]);
@@ -43,7 +44,11 @@ export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
 /** Monta o .xlsx e baixa com o nome do arquivo. Devolve os avisos. */
 export async function baixarXlsx(conteudo, motor, nome, original = null) {
   /* v0.6.13 (D-29): com o arquivo original guardado, as partes que o app não edita voltam; com macros, sai .xlsm */
-  const { bytes, avisos, macros } = await gravarXlsx(conteudo, motor, { titulo: nome, original });
+  /* v0.6.241: planilha gigante é montada aos poucos, com a tela livre; se alguém mudou algo no meio, monta de novo, de uma vez, com o que está agora */
+  const estado = () => motor.c.ordem.map((id) => { const x = motor.c.abas[id].cel; return [x, vigiar(x).rev]; }), antes = motor.c === conteudo ? estado() : null;
+  let r = await gravarXlsx(conteudo, motor, { titulo: nome, original, ceder: antes && aosPoucos() });
+  if (antes) { const agora = estado(); if (agora.length !== antes.length || agora.some(([x, n], i) => x !== antes[i][0] || n !== antes[i][1])) r = await gravarXlsx(motor.c, motor, { titulo: nome, original }); }
+  const { bytes, avisos, macros } = r;
   const blob = new Blob([bytes], { type: macros ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

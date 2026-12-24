@@ -19,8 +19,8 @@ const RX = /^TABLE\(([^,()]+),([^,()]+),([^,()]+)(?:,([^,()]+),([^,()]+))?\)$/, 
 /** ao salvar: Map(célula → o que vai no <f>, ou '' para as outras células da área); as que não formam uma área certa ficam de fora (vão só com o valor) */
 export function areasDeDados(aba) {
   const g = new Map(), out = new Map(); let soltas = 0;
-  for (const k of Object.keys(aba.cel)) {
-    const x = aba.cel[k]; if (!x || typeof x.f !== 'string' || x.f.slice(0, 6) !== 'TABLE(') continue; out.set(k, null); const m = RX.exec(x.f), p = lerChave(k); if (!m) continue; const [f, e1, v1, e2, v2] = m.slice(1).map((t) => (t == null ? null : limpa(t))); if (!f || !e1 || !v1 || (m[4] && (!e2 || !v2))) continue;
+  for (const k in aba.cel) {
+    const x = aba.cel[k]; if (!x || typeof x.f !== 'string' || !x.f.startsWith('TABLE(')) continue; out.set(k, null); const m = RX.exec(x.f), p = lerChave(k); if (!m) continue; const [f, e1, v1, e2, v2] = m.slice(1).map((t) => (t == null ? null : limpa(t))); if (!f || !e1 || !v1 || (m[4] && (!e2 || !v2))) continue;
     let t = null, l0, c0; if (e2) { if (v1.c === p.c && v2.l === p.l && f.l === v1.l && f.c === v2.c) { t = 'dois'; l0 = f.l; c0 = f.c; } } else if (f.c === p.c && v1.l === p.l) { t = 'col'; l0 = f.l; c0 = v1.c; } else if (f.l === p.l && v1.c === p.c) { t = 'lin'; l0 = v1.l; c0 = f.c; } if (!t || p.l <= l0 || p.c <= c0) continue;
     const id = [t, l0, c0, chave(e1.l, e1.c), e2 ? chave(e2.l, e2.c) : ''].join('|'); if (!g.has(id)) g.set(id, { t, l0, c0, e1, e2, ps: [] }); g.get(id).ps.push(p);
   }

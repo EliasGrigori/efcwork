@@ -26,7 +26,7 @@ import { chave, letraCol, lerChave, MAX_COL, MAX_LIN } from '../ref.js';
 import { valorGuardado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
 import { ehErro } from '../valores.js';
 import { criterioParaXlsx } from '../filtroCriterios.js';
-import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */ import { xmlDaPasta, xmlDosIntervalos } from '../protecao.js'; /* v0.6.240 */
+import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */ import { xmlDaPasta, xmlDosIntervalos } from '../protecao.js'; /* v0.6.240 */ import { moldeDe } from '../molde.js'; /* v0.6.241 */
 import { Motor } from '../motor.js';
 import { POR_EN } from '../nomesFuncoes.js';
 import { gravarValidacoes, gravarCondicionais, gravarComentarios } from './extras.js';
@@ -131,12 +131,26 @@ const ptDe = (px) => Math.round(px * 0.75 * 100) / 100;
 const numTx = (n) => (Number.isFinite(n) ? String(n) : '0');
 const hexArgb = (h) => 'FF' + String(h).replace('#', '').toUpperCase().padStart(6, '0').slice(-6);
 
+const SEM_TD = { mapa: new Map(), soltas: 0 };
+const valorXml = (v) => {
+  if (v == null) return { t: '', v: '' };
+  if (ehErro(v)) return { t: ' t="e"', v: `<v>${escapar(v.cod)}</v>` };
+  if (typeof v === 'number') return { t: '', v: `<v>${numTx(v)}</v>` };
+  if (typeof v === 'boolean') return { t: ' t="b"', v: `<v>${v ? 1 : 0}</v>` };
+  return null;
+};
+/** v0.6.241: o que a conferência da fórmula precisa saber, uma vez por molde (a coluna de 30 mil fórmulas iguais é conferida uma vez):
+    ruim (o Excel não aceita), novas (funções do Excel 2019 em diante), matriz, igual (vai para o arquivo sem trocar nada). */
+const FORMAS = new WeakMap();
+const olharFormula = (f) => { const n = []; for (const mm of f.matchAll(/([A-Z][A-Z0-9.]*)\(/g)) { const meta = POR_EN[mm[1]]; if (meta && (meta.v === '21' || meta.v === '19' || meta.v === '24') && !meta.oculta) n.push(meta.pt); } return { ruim: formulaRuimParaExcel(f), novas: n, matriz: RX_MATRIZ.test(f) || /[A-Z]\$?\d+#/.test(f) }; };
+function formaDaFormula(f) { const q = f.length < 4000 && moldeDe(f); if (!q) return olharFormula(f); let x = FORMAS.get(q.m); if (!x) { x = olharFormula(f); x.igual = !x.ruim && escapar(porPrefixos(f)) === f; FORMAS.set(q.m, x); } return x; }
+
 /**
  * conteudo da planilha → { bytes: Uint8Array, avisos: [] }.
  * motor: o motor de cálculo já carregado (para os valores das fórmulas); se faltar, calcula aqui.
  */
 
-export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null } = {}) {
+export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null, ceder = null } = {}) {
   let m = motor || new Motor(conteudo);
   /* v0.6.7: abas Painel viram abas comuns com gráficos, formas e células (e o painel vai junto no extLst) */
   const pd = prepararDinamicas(conteudo, m, !!original); /* v0.6.227: as tabelas dinâmicas do app, com os dados de agora */
@@ -170,20 +184,21 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const abas = c.ordem.map((id) => c.abas[id]);
   const primeiraVisivel = Math.max(0, abas.findIndex((a) => !a.oculta));
 
-  abas.forEach((aba, ia) => {
+  for (const [ia, aba] of abas.entries()) {
+    if (ceder) await ceder();
     const id = aba.id || c.ordem[ia];
     if (aba.objs && aba.objs.length) { assinaturas += aba.objs.filter((o) => o.tipo === 'assinatura').length; botoes += aba.objs.filter((o) => o.tipo === 'botao').length; }
     /* junta as células por linha */
-    const linhas = new Map();
+    const linhas = new Map(); let temTd = false; const comLink = []; /* v0.6.241: tudo que se procura nas células, numa passada só */
     const por = (l, cc, x) => { let L = linhas.get(l); if (!L) { L = new Map(); linhas.set(l, L); } L.set(cc, x); };
     /* v0.6.11 (D-20): título de tabela com número (2024) vai como TEXTO, como o Excel grava; o nome da coluna é o mesmo texto */
     const titulosTexto = new Set();
     for (const t of Object.values(c.tabelas || {})) if (t && t.aba === id && t.cab && Number.isInteger(t.l1)) for (let cc = t.c1; cc <= t.c2; cc++) titulosTexto.add(letraCol(cc) + (t.l1 + 1));
-    for (const [k, cel] of Object.entries(aba.cel || {})) {
-      const p = lerChave(k);
+    for (const k in aba.cel || {}) {
+      const p = lerChave(k), cel = aba.cel[k]; if (cel && cel.lk && typeof cel.lk === 'object') comLink.push([k, cel.lk]);
       if (!p || !cel) continue;
       if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
-      por(p.l, p.c, { cel });
+      if (cel.f != null && cel.f.startsWith('TABLE(')) temTd = true; por(p.l, p.c, { cel });
     }
     /* valores das áreas derramadas (o Excel guarda o valor em cada célula da área) */
     const spills0 = (m.spillDe && m.spillDe[id]) || new Map();
@@ -228,10 +243,10 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     }
 
     let lMax = 0, cMax = 0;
-    const corpo = [];
-    const tds = areasDeDados(aba); if (tds.soltas) avisos.push(`${tds.soltas} ${tds.soltas > 1 ? 'células' : 'célula'} de Tabela de Dados na aba ${aba.nome} ${tds.soltas > 1 ? 'vão' : 'vai'} só com o valor (a tabela foi mudada).`); /* v0.6.239 */
-    for (const l of [...linhas.keys()].sort((a, b) => a - b)) {
-      const L = linhas.get(l);
+    const corpo = [], letras = [];
+    const tds = temTd ? areasDeDados(aba) : SEM_TD; if (tds.soltas) avisos.push(`${tds.soltas} ${tds.soltas > 1 ? 'células' : 'célula'} de Tabela de Dados na aba ${aba.nome} ${tds.soltas > 1 ? 'vão' : 'vai'} só com o valor (a tabela foi mudada).`); /* v0.6.239 */
+    let nl = 0; for (const l of [...linhas.keys()].sort((a, b) => a - b)) {
+      const L = linhas.get(l); if (ceder && ++nl % 100 === 0) await ceder(); /* v0.6.241: a tela continua respondendo */
       let atr = ` r="${l + 1}"`;
       const alt = aba.alt && aba.alt[l];
       if (aba.ocL && aba.ocL[l]) atr += ' hidden="1"';
@@ -242,17 +257,10 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       const cels = [];
       for (const cc of [...L.keys()].sort((a, b) => a - b)) {
         const { cel, derramado } = L.get(cc);
-        const r = letraCol(cc) + (l + 1);
+        const r = (letras[cc] || (letras[cc] = letraCol(cc))) + (l + 1);
         const s = cel.s ? ` s="${cel.s}"` : '';
         if (l > lMax) lMax = l;
         if (cc > cMax) cMax = cc;
-        const valorXml = (v) => {
-          if (v == null) return { t: '', v: '' };
-          if (ehErro(v)) return { t: ' t="e"', v: `<v>${escapar(v.cod)}</v>` };
-          if (typeof v === 'number') return { t: '', v: `<v>${numTx(v)}</v>` };
-          if (typeof v === 'boolean') return { t: ' t="b"', v: `<v>${v ? 1 : 0}</v>` };
-          return null;
-        };
         if (derramado !== undefined) {
           const x = valorXml(derramado);
           if (x) cels.push(`<c r="${r}"${s}${x.t}>${x.v}</c>`);
@@ -262,7 +270,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
         /* v0.6.8: antes de gravar, confere se o Excel aceitaria a fórmula; se não, vai só o valor (sem o "reparo" do Excel) */
         if (tds.mapa.has(r)) { let v; try { v = m.valor(id, l, cc); } catch { v = null; } const x = valorXml(v == null ? 0 : v); cels.push(x ? `<c r="${r}"${s}${x.t}>${tds.mapa.get(r) || ''}${x.v}</c>` : `<c r="${r}"${s} t="str">${tds.mapa.get(r) || ''}<v>${escapar(String(v))}</v></c>`); continue; } /* v0.6.239 */
         const fOrig = cel.f != null ? formulaOriginal(cel, mapaTab || (mapaTab = mapaParaGravar()), aba.nome, l) : null;
-        if (cel.f != null && fOrig == null && formulaRuimParaExcel(cel.f)) {
+        const olho = cel.f != null ? formaDaFormula(cel.f) : null;
+        if (cel.f != null && fOrig == null && olho.ruim) {
           formulasFora.push(`${aba.nome}!${r}`);
           let v; try { v = m.valor(id, l, cc); } catch { v = null; }
           const x = valorXml(v);
@@ -271,15 +280,15 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
           continue;
         }
         if (cel.f != null) {
-          for (const mm of cel.f.matchAll(/([A-Z][A-Z0-9.]*)\(/g)) { const meta = POR_EN[mm[1]]; if (meta && (meta.v === '21' || meta.v === '19' || meta.v === '24') && !meta.oculta) novas.add(meta.pt); }
+          for (const q of olho.novas) novas.add(q);
           let v;
           if (cel.vc !== undefined) v = cel.vc; // v0.6.7: célula feita para o painel (o valor de agora)
           else { try { v = m.valor(id, l, cc); } catch { v = null; } }
           if (v == null) v = 0;
           const area = spills.get(l * 16384 + cc);
-          const ehMatriz = !!area || !!cel.da || (!cel.lg && RX_MATRIZ.test(cel.f)) || (!cel.lg && /[A-Z]\$?\d+#/.test(cel.f));
+          const ehMatriz = !!area || !!cel.da || (!cel.lg && olho.matriz);
           /* v0.6.8: fórmula que ninguém mexeu volta como veio do arquivo */
-          const f = escapar(fOrig != null ? fOrig : porPrefixos(cel.f));
+          const f = fOrig == null && olho.igual ? cel.f : escapar(fOrig != null ? fOrig : porPrefixos(cel.f));
           let fx;
           if (ehMatriz) {
             usaMatriz = true;
@@ -369,8 +378,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     fim += gravarValidacoes(aba.val);
     /* v0.6.3: links das células (internet e e-mail vão como relação externa; os de dentro da planilha, como local) */
     { const hl = [], ext = [];
-      for (const [k, x] of Object.entries(aba.cel || {})) {
-        const lk = x && x.lk; if (!lk || typeof lk !== 'object') continue;
+      for (const [k, lk] of comLink) {
         const tip = lk.d ? ` tooltip="${escapar(String(lk.d), true)}"` : '';
         if (lk.t === 'a') {
           const alvo = c.abas[lk.a]; if (!alvo) { linksFora++; continue; }
@@ -409,7 +417,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       nome: `xl/worksheets/sheet${ia + 1}.xml`,
       dados: `${XML_CAB}<worksheet xmlns="${NS}" xmlns:r="${NS_R}">${cab}<sheetData>${corpo.join('')}</sheetData>${fim}</worksheet>`,
     });
-  });
+  }
 
   /* livro */
   const nomes = Object.values(c.nomes || {}).filter((n) => n && n.n && n.ref);

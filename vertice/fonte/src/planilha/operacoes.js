@@ -9,7 +9,7 @@ import { reescreverContas, moverTabelas } from './painel.js'; import { moverInte
 import { continuarSerie } from './entrada.js';
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
 import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
-import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { inserirLinhasNoTexto } from './deslocarFormula.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
+import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { andarCelulas, andarDeFora } from './andarCelulas.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
 
 export const LOTE_INTEIRO = 4000;
 /** Junta mudanças de células de uma aba; com muitas, troca o objeto inteiro (mais rápido e leve). */
@@ -424,34 +424,21 @@ export function estrutura(c, abaId, eixo, i, n) {
   const nomeAba = aba.nome;
   const mud = {};
   const move = (x) => (exclui ? (x >= i && x < i + k ? null : x >= i + k ? x - k : x) : x >= i ? x + k : x);
-  /* 1) células da aba */
-  const cel = {};
-  for (const ch of Object.keys(aba.cel)) {
-    const p = lerChave(ch);
-    if (!p) continue;
-    const nl = eixo === 'l' ? move(p.l) : p.l, nc = eixo === 'c' ? move(p.c) : p.c;
-    if (nl == null || nc == null || nl >= MAX_LIN || nc >= MAX_COL) continue;
-    cel[chave(nl, nc)] = aba.cel[ch];
-  }
-  /* 2) fórmulas de todas as abas */
+  /* 1) células da aba, com as fórmulas (v0.6.241: numa passada só, andarCelulas.js) */
   const ajustaAbaMin = (f, idDaFormula) => reescrever(f, (a) => ajustarEstrutura(a, { abaAlvo: nomeAba, abaDaFormula: c.abas[idDaFormula].nome, eixo, i, n }));
-  for (const ch of Object.keys(cel)) {
-    const x = cel[ch];
-    if (x.f != null) { const nf = (!exclui && eixo === 'l' && inserirLinhasNoTexto(x.f, i, k)) || ajustaAbaMin(x.f, abaId); if (nf !== x.f) cel[ch] = { ...x, f: nf }; } /* v0.6.175: a fórmula simples anda direto no texto */
-  }
-  mud[`conteudo.abas.${abaId}.cel`] = cel; if (!exclui) indiceDeslocado(aba.cel, cel, eixo, i, k); /* v0.6.175 */
+  const cel = andarCelulas(aba.cel, eixo, i, n, nomeAba, (f) => ajustaAbaMin(f, abaId));
+  mud[`conteudo.abas.${abaId}.cel`] = cel; indiceDeslocado(aba.cel, cel, eixo, i, n); /* v0.6.175 */
+  /* 2) fórmulas das outras abas */
   for (const id of c.ordem) {
     if (id === abaId) continue;
-    const outra = c.abas[id];
-    let mudou = false;
-    const cel2 = { ...outra.cel };
-    for (const ch of Object.keys(cel2)) {
-      const x = cel2[ch];
+    const de = c.abas[id].cel; let cel2 = null;
+    for (const ch in de) {
+      const x = de[ch];
       if (x.f == null || !x.f.includes('!')) continue;
-      const nf = ajustaAbaMin(x.f, id);
-      if (nf !== x.f) { cel2[ch] = { ...x, f: nf }; mudou = true; }
+      const nf = andarDeFora(x.f, eixo, i, n, nomeAba, (f) => ajustaAbaMin(f, id));
+      if (nf !== x.f) { if (!cel2) cel2 = { ...de }; cel2[ch] = { ...x, f: nf }; }
     }
-    if (mudou) mud[`conteudo.abas.${id}.cel`] = cel2;
+    if (cel2) mud[`conteudo.abas.${id}.cel`] = cel2;
   }
   /* 3) tamanhos, ocultas, mescladas e congelamento */
   const mapaIdx = (obj) => {

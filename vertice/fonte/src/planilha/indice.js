@@ -7,12 +7,13 @@ import { vigiar, desde } from '../nucleo/diario.js';
 const indices = new WeakMap();
 const cheia = (x) => !!x && (x.v !== undefined || x.f != null);
 
-function montar(cel) {
+function montar(cel, formula = null) {
   const porCol = new Map(), porLin = new Map();
   for (const k of Object.keys(cel)) {
-    if (!cheia(cel[k])) continue;
+    const x = cel[k]; if (!cheia(x)) continue;
     const p = lerChave(k);
     if (!p) continue;
+    if (formula && x.f != null) formula(p.l, p.c, x);
     let a = porCol.get(p.c); if (!a) porCol.set(p.c, (a = [])); a.push(p.l);
     a = porLin.get(p.l); if (!a) porLin.set(p.l, (a = [])); a.push(p.c);
   }
@@ -50,6 +51,13 @@ export function indiceDe(cel) {
   return ind;
 }
 
+/** v0.6.241: passa por todas as fórmulas, em ordem, e já deixa o índice pronto se ele ainda não existe (abrir varria as células duas vezes) */
+export function cadaFormula(cel, fn) {
+  const d = vigiar(cel), ind = indices.get(cel);
+  if (!ind || ind.rev !== d.rev) { const n = montar(cel, fn); n.rev = d.rev; indices.set(cel, n); return; }
+  for (const k of Object.keys(cel)) { const x = cel[k]; if (x && x.f != null) { const p = lerChave(k); if (p) fn(p.l, p.c, x); } }
+}
+
 /** Última linha e última coluna com conteúdo (-1 se a aba está vazia). */
 export function limitesDe(cel) {
   const ind = indiceDe(cel);
@@ -63,11 +71,11 @@ export function limitesDe(cel) {
 }
 
 /** v0.6.175 (0.8.3a): inserir n linhas (eixo 'l') ou colunas ('c') em i cria um objeto de células novo; o índice dele sai do índice
-    do antigo, com as posições andando (antes era montado do zero: uns 250 ms numa aba de 360 mil células). */
+    do antigo, com as posições andando (antes era montado do zero: uns 250 ms numa aba de 360 mil células). v0.6.241: n < 0 = excluir. */
 export function indiceDeslocado(celVelho, celNovo, eixo, i, n) {
   const velho = indices.get(celVelho), d0 = vigiar(celVelho);
-  if (!velho || velho.rev !== d0.rev || n <= 0) return;
-  const anda = (x) => (x >= i ? x + n : x), max = eixo === 'l' ? MAX_LIN : MAX_COL; /* o que passa do fim do livro sai (como em estrutura) */
+  if (!velho || velho.rev !== d0.rev) return;
+  const anda = (x) => (x < i ? x : x < i - n ? Infinity : x + n), max = eixo === 'l' ? MAX_LIN : MAX_COL; /* o que passa do fim do livro sai (como em estrutura) */
   const listas = (m) => { const out = new Map(); for (const [k, a] of m) { const b = a.map(anda).filter((x) => x < max); if (b.length) out.set(k, b); } return out; };
   const chaves = (m) => { const out = new Map(); for (const [k, a] of m) if (anda(k) < max) out.set(anda(k), a.slice()); return out; };
   const porCol = eixo === 'l' ? listas(velho.porCol) : chaves(velho.porCol), porLin = eixo === 'l' ? chaves(velho.porLin) : listas(velho.porLin);

@@ -2,10 +2,11 @@
    Inserir linha ou coluna vazia não muda o valor de SOMA, SOMASE, MÉDIA, MÍNIMO, MÁXIMO, CONT.NÚM, SE, contas e textos:
    as referências andam junto e a célula nova está vazia. Então o motor leva o valor que cada fórmula já tinha para o lugar novo
    e recalcula só as que podem mudar (LIN, LINS, ÍNDICE, CORRESP, DESLOC, INDIRETO, CONT.SE, CONTAR.VAZIO, matriz que derrama,
-   PROCV com aproximação ou numa coluna inserida, nomes, funções voláteis...) e quem depende delas. Excluir continua recalculando tudo
-   (o valor apagado sai das contas). */
-import { ajustarEstrutura } from './formula.js';
+   PROCV com aproximação ou numa coluna inserida, nomes, funções voláteis...) e quem depende delas.
+   v0.6.241: excluir também (recalcula quem usava o que saiu) e o desfazer dos dois. */
 import { chave } from './ref.js';
+import { indiceDe } from './indice.js';
+import { vigiar } from '../nucleo/diario.js';
 
 /* funções que dão o mesmo resultado com uma linha ou coluna vazia a mais no meio das faixas */
 const SEGURAS = new Set([
@@ -43,28 +44,41 @@ export function seguraAoInserir(arv, eixo) {
   return ok;
 }
 
-/** posição antiga (antes de inserir n em i no eixo) de uma posição nova; null se é a linha (ou coluna) inserida */
+/** posição antiga (antes de inserir n em i no eixo, ou de excluir -n) de uma posição nova; null se é a linha (ou coluna) inserida */
 export function posAntiga(l, c, eixo, i, n) {
   const x = eixo === 'l' ? l : c;
-  if (x >= i && x < i + n) return null;
-  const y = x >= i + n ? x - n : x;
+  if (n > 0 && x >= i && x < i + n) return null;
+  const y = n > 0 ? (x >= i + n ? x - n : x) : x >= i ? x - n : x;
   return eixo === 'l' ? [y, c] : [l, y];
 }
+/** posição nova de uma antiga; null se foi excluída */
+const posNova = (l, c, eixo, i, n) => { const x = eixo === 'l' ? l : c; if (n < 0 && x >= i && x < i - n) return null; const y = x >= i ? x + n : x; return eixo === 'l' ? [y, c] : [l, y]; };
+/** a faixa pega alguma das linhas (ou colunas) de a até b? */
+const pega = (d, abaId, eixo, a, b) => { if (d.abaId !== abaId) return false; const p = eixo === 'l' ? Math.min(d.l1, d.l2) : Math.min(d.c1, d.c2), q = eixo === 'l' ? Math.max(d.l1, d.l2) : Math.max(d.c1, d.c2); return p <= b && q >= a; };
 
-/** O motor acabou de registrar as fórmulas do conteúdo novo (com as linhas ou colunas inseridas). Leva os valores antigos
-    (vals de antes, por aba) para o lugar novo e recalcula só o que pode ter mudado. K(l, c) é a chave do motor. */
-export function semearDeslocado(m, antigos, { abaId, eixo, i, n }, K) {
+/** v0.6.241: as fórmulas do conteúdo novo, tiradas das que o motor já tinha (sem varrer 360 mil células): [l, c, texto, legado].
+    d.cheio = as linhas que entram têm conteúdo (é o desfazer de uma exclusão): as fórmulas delas saem do índice da aba. */
+export function* formasAndadas(form, id, novo, { abaId, eixo, i, n, cheio }) {
+  const cel = novo.abas[id].cel, anda = id === abaId;
+  for (const fm of form.values()) { const p = anda ? posNova(fm.l, fm.c, eixo, i, n) : [fm.l, fm.c], x = p && cel[chave(p[0], p[1])]; if (x && x.f != null) yield [p[0], p[1], x.f, !!x.lg]; }
+  if (anda && cheio) { const ind = indiceDe(cel), m = eixo === 'l' ? ind.porLin : ind.porCol; for (let q = i; q < i + n; q++) for (const o of m.get(q) || []) { const l = eixo === 'l' ? q : o, c = eixo === 'l' ? o : q, x = cel[chave(l, c)]; if (x && x.f != null) yield [l, c, x.f, !!x.lg]; } }
+}
+
+/** O motor acabou de registrar as fórmulas do conteúdo novo (com as linhas ou colunas inseridas ou excluídas). Leva os valores antigos
+    (vals de antes, por aba) para o lugar novo e recalcula só o que pode ter mudado. K(l, c) é a chave do motor; formas = as fórmulas de antes. */
+export function semearDeslocado(m, antigos, { abaId, eixo, i, n, cheio }, K, formas) {
   m.limparCacheMat(); m.circ.clear(); m.spillPendente = [];
   const calcular = new Set();
   for (const id of m.c.ordem) {
-    const vals = m.vals[id], velhos = antigos[id];
+    const vals = m.vals[id], velhos = antigos[id], antes = formas[id], anda = id === abaId;
     vals.clear();
     for (const [k, fm] of m.form[id]) {
-      let ok = !!velhos && !fm.vol && !fm.erro && !fm.desc.length && !!fm.arv && !m.usaSpill.has(fm.fk) && seguraAoInserir(fm.arv, eixo);
+      let ok = !!velhos && !fm.vol && !fm.erro && !fm.desc.length && !m.usaSpill.has(fm.fk) && fm.segura(eixo);
       if (ok) {
-        const p = id === abaId ? posAntiga(fm.l, fm.c, eixo, i, n) : [fm.l, fm.c];
-        const kv = p && K(p[0], p[1]);
-        if (p && velhos.has(kv)) vals.set(k, velhos.get(kv)); else ok = false;
+        const p = anda ? posAntiga(fm.l, fm.c, eixo, i, n) : [fm.l, fm.c], kv = p && K(p[0], p[1]);
+        /* excluir: quem usava alguma das linhas que saíram muda; desfazer uma exclusão: quem usa as que voltaram */
+        if (p && n < 0) { const v = antes.get(kv); if (!v || v.deps.some((d) => pega(d, abaId, eixo, i, i - n - 1))) ok = false; } else if (cheio && fm.deps.some((d) => pega(d, abaId, eixo, i, i + n - 1))) ok = false;
+        if (ok && p && velhos.has(kv)) vals.set(k, velhos.get(kv)); else ok = false;
       }
       if (!ok) calcular.add(fm.fk);
     }
@@ -81,24 +95,12 @@ export function semearDeslocado(m, antigos, { abaId, eixo, i, n }, K) {
   return lista.length;
 }
 
-/** Antes de o motor registrar o conteúdo novo: a árvore de cada fórmula que andou é a antiga com as referências andando
-    (ajustarEstrutura), sem ler o texto de novo (ler 90 mil fórmulas levava uns 550 ms). Devolve Map texto novo → árvore, que o motor
-    usa ao registrar e joga fora logo depois (não fica memória a mais). */
-export function prepararArvores(m, velho, novo, { abaId, eixo, i, n }) {
-  const alvo = velho.abas[abaId] && velho.abas[abaId].nome, prontas = new Map();
-  if (!alvo) return prontas;
-  for (const id of velho.ordem) {
-    const nomeDa = velho.abas[id].nome, celV = velho.abas[id].cel, celN = novo.abas[id] && novo.abas[id].cel;
-    if (!celN || !m.form[id]) continue;
-    for (const fm of m.form[id].values()) {
-      if (!fm.arv) continue;
-      const v = celV[chave(fm.l, fm.c)];
-      if (!v || v.f !== fm.f) continue;
-      const nl = id === abaId && eixo === 'l' && fm.l >= i ? fm.l + n : fm.l, nc = id === abaId && eixo === 'c' && fm.c >= i ? fm.c + n : fm.c;
-      const x = celN[chave(nl, nc)];
-      if (!x || x.f == null || x.f === fm.f) continue;
-      try { prontas.set(x.f, ajustarEstrutura(fm.arv, { abaAlvo: alvo, abaDaFormula: nomeDa, eixo, i, n })); } catch { /* lê do texto */ }
-    }
-  }
-  return prontas;
+/** v0.6.241: a última andada (células de antes e de depois), para o desfazer e o refazer logo em seguida andarem de volta, sem recalcular
+    tudo. Se alguma das duas foi mexida depois, não vale mais. */
+export const andadaDe = (velho, novo, d) => { const a = velho.abas[d.abaId].cel, b = novo.abas[d.abaId].cel; return { a, ra: vigiar(a).rev, b, rb: vigiar(b).rev, d }; };
+export function voltaDaAndada(q, velho, novo) {
+  const id = q && q.d.abaId; if (!q || !velho.abas[id] || !novo.abas[id]) return null;
+  const x = velho.abas[id].cel, y = novo.abas[id].cel, vai = x === q.a && y === q.b;
+  if ((!vai && !(x === q.b && y === q.a)) || vigiar(q.a).rev !== q.ra || vigiar(q.b).rev !== q.rb) return null;
+  const n = vai ? q.d.n : -q.d.n; return { ...q.d, n, cheio: n > 0 };
 }

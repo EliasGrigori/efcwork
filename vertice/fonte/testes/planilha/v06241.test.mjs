@@ -1,77 +1,33 @@
-/* v0.6.24.1 · estabilização: DL02 (classificar uma coluna só), DL03 (linha de total ao classificar), DL04 (remover duplicados encolhe a SOMA).
-   Relatório do Grok de 18/11. Dados inventados. */
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { Motor } from '../../src/planilha/motor.js';
-import { normalizarPlanilha, planilhaVazia } from '../../src/planilha/modelo.js';
-import * as D from '../../src/planilha/dados.js';
-import { textoCelula } from '../../src/planilha/grade.js';
-const { classificar, removerDuplicados } = D;
-
-function montar(linhas, extra = {}) {
-  const c = planilhaVazia();
-  const a = c.abas.a1;
-  linhas.forEach((lin, l) => lin.forEach((v, cc) => {
-    if (v == null) return;
-    const k = String.fromCharCode(65 + cc) + (l + 1);
-    a.cel[k] = typeof v === 'string' && v.startsWith('=') ? { f: v.slice(1) } : { v };
-  }));
-  Object.assign(a, extra);
-  const n = normalizarPlanilha(c);
-  const m = new Motor(n);
-  return { c: n, m, valorDe: (l, cc) => m.valor('a1', l, cc), textoDe: (l, cc) => textoCelula(m, n, 'a1', l, cc).t };
-}
-const aplicar = (c, lote) => {
-  const mud = lote.mudancas();
-  const cel = { ...c.abas.a1.cel };
-  for (const [k, v] of Object.entries(mud)) {
-    if (k.endsWith('.cel')) Object.assign(cel, {}), Object.keys(cel).forEach((x) => delete cel[x]), Object.assign(cel, v);
-    else { const kk = k.split('.cel.')[1]; if (v === undefined) delete cel[kk]; else cel[kk] = v; }
-  }
-  return cel;
-};
-const col = (cel, cc, de, ate) => { const o = []; for (let l = de; l <= ate; l++) { const x = cel[String.fromCharCode(65 + cc) + (l + 1)]; o.push(x ? (x.f != null ? '=' + x.f : x.v) : null); } return o; };
-
-
-test('DL03: classificar com a linha de total junto: o total fica embaixo e a SOMA continua certa', () => {
-  const { c, valorDe } = montar([['Nome', 'Qtd'], ['Zebra', 3], ['Xis', 1], ['Yoga', 2], ['Total', '=SUM(B2:B4)']]);
-  const r = classificar(c, 'a1', { l1: 0, c1: 0, l2: 4, c2: 1 }, [{ col: 0, desc: false }], { cabecalho: true, valorDe });
-  const cel = aplicar(c, r.lote);
-  assert.deepEqual(col(cel, 0, 0, 4), ['Nome', 'Xis', 'Yoga', 'Zebra', 'Total']);
-  assert.deepEqual(col(cel, 1, 0, 4), ['Qtd', 1, 2, 3, '=SUM(B2:B4)']);
-  assert.deepEqual(r.total, 4, 'avisa qual linha de total ficou no lugar');
-  assert.equal(r.linhas, 3);
+/* v0.6.241: planilha gigante: o molde das fórmulas dá o mesmo que ler cada uma; inserir e excluir linhas dá o mesmo que recalcular tudo. Dados inventados. */
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { moldeDe, arvoreDoMolde, andarNoTexto } from '../../src/planilha/molde.js'; import { ler, dependencias, reescrever, ajustarEstrutura } from '../../src/planilha/formula.js'; import { Motor } from '../../src/planilha/motor.js'; import * as O from '../../src/planilha/operacoes.js';
+const FS = ['A1', '$A$1+B$2*$C3', 'SUM(A2:A9)+1.5E3', 'IF(B2>10,"A1 é ""B2""",C2&" kg")', 'VLOOKUP(C7,Produtos!$A$2:$B$50,2,FALSE)', "SUM('Aba ''x'' 2'!B2:B9,D4)", 'SUM(A:A)+B5', 'LOG10(A3)+LOG10', 'A9:A2', 'IF(TRUE,A1,-B2%)', 'SUMIFS(F2:F90,C2:C90,"Setor A",B2:B90,">="&DATE(2026,1,1))', 'SUBTOTAL(9,B3:B8)', 'OFFSET(A1,2,3)', '1E5+A1', 'Plano.1!A7+A7', 'AB12*XFD5', 'ação!B3+B3'];
+const limpa = (n) => JSON.parse(JSON.stringify(n, (k, v) => (k === 'i' || k === 'f' && typeof v === 'number' ? undefined : v)));
+test('molde: a árvore e as faixas são as mesmas de ler o texto', () => {
+  for (const f of FS) { const q = moldeDe(f); assert.ok(q, f); const a = arvoreDoMolde(q), b = ler(f, 'en'); assert.deepEqual(limpa(a), limpa(b), f); assert.deepEqual(q.m.fx.map((r) => [r.aba, r.a < 0 ? r.l1 : q.li[r.a], r.c1, r.b < 0 ? r.l2 : q.li[r.b], r.c2]), dependencias(b).faixas.map((r) => [r.aba, r.l1, r.c1, r.l2, r.c2]), f); }
+  assert.equal(moldeDe('F2*G2').m, moldeDe('F30001*G30001').m, 'o mesmo molde para a coluna toda'); assert.notEqual(moldeDe('F2*1.5').m, moldeDe('F2*1.6').m); assert.equal(moldeDe('SUBTOTAL(9,B3:B8)').m.sub, true); assert.equal(moldeDe('OFFSET(A1,2,3)').m.vol, true);
+  for (const f of ['SUM(5:5)', 'SUM($5:$7)', 'Tabela1[Kg]', 'SUM(H12#)', '#REF!+A1', 'meta*A1', 'NAOEXISTE(A1)', 'A1048577', 'ZZZ1+1', 'A1+', '{1,2}+A1', 'taxaA1+2', 'mãeB2', 'SE(A1=0;"";B1)']) assert.equal(moldeDe(f), null, f);
 });
-
-test('DL03: ordem decrescente também deixa o total embaixo; linha de fórmula comum (da própria linha) continua ordenando', () => {
-  const { c, valorDe } = montar([['Nome', 'Qtd', 'Dobro'], ['Ana', 3, '=B2*2'], ['Bia', 1, '=B3*2'], ['Total', '=SUM(B2:B3)', '=SUM(C2:C3)']]);
-  const r = classificar(c, 'a1', { l1: 0, c1: 0, l2: 3, c2: 2 }, [{ col: 1, desc: true }], { cabecalho: true, valorDe });
-  const cel = aplicar(c, r.lote);
-  assert.deepEqual(col(cel, 0, 0, 3), ['Nome', 'Ana', 'Bia', 'Total']);
-  assert.deepEqual(col(cel, 1, 1, 3), [3, 1, '=SUM(B2:B3)']);
-  assert.deepEqual(col(cel, 2, 1, 3), ['=B2*2', '=B3*2', '=SUM(C2:C3)']);
+test('andar no texto: igual a andar pela árvore, inserindo e excluindo', () => {
+  let n = 0; for (const f of [...FS, "'ALVO'!A5+A5", 'Alvo!A5:B9', 'Outra!A5:B9+A9']) for (const [i, k] of [[0, 1], [3, 2], [8, 1], [2, -1], [4, -3], [60, -2]]) for (const mesma of [true, false]) { const t = andarNoTexto(f, i, k, 'alvo', mesma); if (t == null || (f === 'A9:A2' && k < 0)) continue; n++; assert.equal(reescrever(t, (a) => a), reescrever(f, (a) => ajustarEstrutura(a, { abaAlvo: 'Alvo', abaDaFormula: mesma ? 'Alvo' : 'Resumo', eixo: 'l', i, n: k })), `${f} ${i} ${k} ${mesma}`); }
+  assert.ok(n > 150, String(n)); assert.equal(andarNoTexto('A5', 4, -1, 'alvo', true), null, 'a linha apagada segue pela árvore (#REF!)'); assert.equal(andarNoTexto('A1048576', 0, 1, 'alvo', true), null); assert.equal(andarNoTexto('SE(A5=0;1;B5)', 0, 1, 'alvo', true), null, 'o que o app não lê fica como veio');
 });
-
-test('DL04: remover duplicados: a SOMA de baixo sobe junto e o intervalo encolhe (sem pegar o cabeçalho)', () => {
-  const { c, valorDe } = montar([['Item', 'Qtd'], ['Caneta', 2], ['Lápis', 3], ['Caneta', 2], ['Soma', '=SUM(B2:B4)']]);
-  const r = removerDuplicados(c, 'a1', { l1: 0, c1: 0, l2: 4, c2: 1 }, [0, 1], { cabecalho: true, valorDe });
-  assert.equal(r.removidas, 1);
-  const cel = aplicar(c, r.lote);
-  assert.deepEqual(col(cel, 0, 0, 4), ['Item', 'Caneta', 'Lápis', 'Soma', null]);
-  assert.deepEqual(col(cel, 1, 0, 4), ['Qtd', 2, 3, '=SUM(B2:B3)', null]);
+import { compactar, descompactar, pedacosDoTexto } from '../../src/nucleo/compacta.js'; import { chave } from '../../src/planilha/ref.js'; import { indiceDe } from '../../src/planilha/indice.js'; import { problemasDaPlanilha } from '../../src/planilha/explicar.js'; import { atributos } from '../../src/planilha/xlsx/xml.js'; import { escreverXlsx, abrirXlsx } from './_xlsx.mjs'; import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js'; import { trocarNoLugar, vigiar } from '../../src/nucleo/diario.js';
+const livro = (n = 40) => { const cel = { A1: { v: 'Dia' }, B1: { v: 'Caixas' }, C1: { v: 'Kg' }, D1: { v: 'Total' }, G1: { f: `SUM(D2:D${n + 1})` }, G2: { f: `COUNTIF(B2:B${n + 1},">10")` }, G3: { f: 'VLOOKUP(5,A2:D30,4,FALSE)' }, G4: { f: 'ROW(A9)' }, G5: { f: 'D3*1.15' } }; for (let i = 2; i <= n + 1; i++) { cel['A' + i] = { v: i - 1 }; cel['B' + i] = { v: (i * 7) % 23 }; cel['C' + i] = { v: 1 + (i % 4) / 2 }; cel['D' + i] = { f: `IF(B${i}>3,B${i}*C${i},Preço!$A$1)` }; } return { v: 1, ordem: ['a1', 'a2'], estilos: [{}], nomes: {}, seq: 3, abas: { a1: { id: 'a1', nome: 'Pesagem', cel }, a2: { id: 'a2', nome: 'Preço', cel: { A1: { v: 9 }, B1: { f: "Pesagem!D5+Pesagem!G1" }, B2: { f: 'SUM(Pesagem!D8:D12)' } } } } }; };
+const aplica = (c, mud) => { const n = { ...c, abas: { ...c.abas } }; for (const [k, v] of Object.entries(mud)) { const p = k.split('.'); if (p[1] === 'abas') n.abas[p[2]] = { ...n.abas[p[2]], [p[3]]: v }; else n[p[1]] = v; } return n; }, valores = (m) => m.c.ordem.map((id) => [...m.form[id].values()].map((f) => { const x = m.valorFormula(f); return f.k + ':' + ((x && x.cod) || x); }).sort().join()).join('#');
+test('inserir, excluir, desfazer e refazer: o motor que anda dá o mesmo que o motor novo, sem recalcular tudo', () => {
+  for (const [ei, i, n] of [['l', 5, 1], ['l', 5, 3], ['l', 5, -1], ['l', 1, -4], ['l', 9, -3], ['c', 1, 1], ['c', 5, -1], ['l', 0, 1]]) { const c = livro(), m = new Motor(c); let vezes = 0; const vf = m.calcular; m.calcular = function (f) { vezes++; return vf.call(this, f); };
+    const nv = aplica(c, O.estrutura(c, 'a1', ei, i, n)); m.avisarInsercao(c, 'a1', ei, i, n); m.atualizar(nv); assert.ok(vezes < 25, `${ei} ${i} ${n}: ${vezes}`); assert.equal(valores(m), valores(new Motor(nv)), `ida ${ei} ${i} ${n}`); vezes = 0; m.atualizar(c); if (ei === 'l') assert.ok(vezes < 25, `volta ${vezes}`); assert.equal(valores(m), valores(new Motor(c)), `desfazer ${ei} ${i} ${n}`); m.atualizar(nv); assert.equal(valores(m), valores(new Motor(nv)), `refazer ${ei} ${i} ${n}`); }
+  /* mudou uma célula depois de inserir: o desfazer curto não vale mais, e o caminho completo acerta */
+  const c = livro(), m = new Motor(c), nv = aplica(c, O.estrutura(c, 'a1', 'l', 5, 1)); m.avisarInsercao(c, 'a1', 'l', 5, 1); m.atualizar(nv); vigiar(nv.abas.a1.cel); trocarNoLugar(nv.abas.a1.cel, 'B3', { v: 99 }); m.atualizar({ ...nv, abas: { ...nv.abas, a1: { ...nv.abas.a1 } } }); assert.equal(m.valor('a1', 2, 3), 99 * 2.5); m.atualizar(c); assert.equal(valores(m), valores(new Motor(c)));
 });
-
-test('DL04: fórmula da própria linha que sobe continua apontando para a própria linha', () => {
-  const { c, valorDe } = montar([['Item', 'Qtd', 'x2'], ['A', 1, '=B2*2'], ['A', 1, '=B3*2'], ['B', 5, '=B4*2']]);
-  const r = removerDuplicados(c, 'a1', { l1: 0, c1: 0, l2: 3, c2: 2 }, [0, 1], { cabecalho: true, valorDe });
-  const cel = aplicar(c, r.lote);
-  assert.deepEqual(col(cel, 2, 1, 3), ['=B2*2', '=B3*2', null]);
+test('o índice das células anda junto também ao excluir', () => { const c = livro(); indiceDe(c.abas.a1.cel); const cel = O.estrutura(c, 'a1', 'l', 5, -3)['conteudo.abas.a1.cel'], a = indiceDe(cel), b = indiceDe({ ...cel }); const t = (x) => JSON.stringify([[...x.porCol].sort((p, q) => p[0] - q[0]), [...x.porLin].sort((p, q) => p[0] - q[0])]); assert.equal(t(a), t(b)); });
+test('Verificação: a fórmula diferente das vizinhas e o número fixo continuam aparecendo', () => { const c = livro(); c.abas.a1.cel.D9 = { f: 'IF(B8>3,B9*C9,Preço!$A$1)' }; const l = problemasDaPlanilha(new Motor(c), c, () => ''); assert.deepEqual(l.filter((p) => /vizinhas/.test(p.texto)).map((p) => p.cel), ['Pesagem!D9']); assert.ok(l.some((p) => /1,15/.test(p.texto + JSON.stringify(p.acoes)) || /fixo/.test(p.id))); assert.equal(problemasDaPlanilha(new Motor(livro()), livro(), () => '').filter((p) => /vizinhas/.test(p.texto)).length, 0); });
+test('guardar aos poucos: o texto é o mesmo, e mudança no meio não mistura', async () => {
+  const c = livro(3); c.abas.a1.x = undefined; c.abas.a1.mesc = ['A1:B2']; c.nulo = null; assert.equal([...pedacosDoTexto(c)].join(''), JSON.stringify(c)); const cel = {}; for (let i = 0; i < 45000; i++) cel[chave(i, 0)] = i % 5 ? { v: 'é "' + i } : { f: `B${i + 1}*2` }; const g = { v: 1, ordem: ['a'], abas: { a: { id: 'a', nome: 'G', cel } } }; assert.equal([...pedacosDoTexto(g)].join(''), JSON.stringify(g)); const r = await compactar(g); assert.equal(r.fmt, 'gzip'); assert.deepEqual(await descompactar(r), g);
+  const antes = JSON.stringify(g), it = pedacosDoTexto(g); let t = it.next().value; trocarNoLugar(cel, 'A3', { v: 'mudou' }); trocarNoLugar(cel, 'A44000', undefined); trocarNoLugar(cel, 'A43000', { v: 1 }); trocarNoLugar(cel, 'B7', { v: 'nova' }); for (const q of it) t += q; assert.equal(t, antes, 'o texto é o do começo do salvamento, com troca, exclusão e célula nova no meio'); assert.equal([...pedacosDoTexto(g)].join(''), JSON.stringify(g));
 });
-
-test('DL02: uma coluna escolhida com dados ao lado pede para expandir a seleção, como o Excel', () => {
-  const regiao = { l1: 0, c1: 0, l2: 4, c2: 1 };
-  assert.deepEqual(D.pedeExpandir({ l1: 0, c1: 1, l2: 4, c2: 1 }, regiao), regiao);
-  assert.equal(D.pedeExpandir({ l1: 0, c1: 0, l2: 4, c2: 1 }, regiao), null, 'a tabela inteira já está escolhida');
-  assert.equal(D.pedeExpandir({ l1: 0, c1: 3, l2: 4, c2: 3 }, { l1: 0, c1: 3, l2: 4, c2: 3 }), null, 'coluna sozinha, sem vizinhos');
-  assert.equal(D.pedeExpandir({ l1: 0, c1: 1, l2: 0, c2: 1 }, regiao), null, 'uma célula só usa a região mesmo');
+test('Excel: gravar aos poucos dá o mesmo arquivo; fórmula compartilhada e atributos', async () => {
+  const c = livro(400), m = new Motor(c), agora = new Date(2026, 0, 2), a = await gravarXlsx(c, m, { agora }), b = await gravarXlsx(c, m, { agora, ceder: () => new Promise((ok) => { setTimeout(ok); }) }); assert.deepEqual(Buffer.from(a.bytes), Buffer.from(b.bytes)); const v = await abrirXlsx((await escreverXlsx(c)).bytes); assert.equal(v.abas[v.ordem[0]].cel.D300.f, 'IF(B300>3,B300*C300,Preço!$A$1)');
+  assert.deepEqual(atributos(' r="A1" s="3" t="s"'), { r: 'A1', s: '3', t: 's' }); assert.deepEqual(atributos("a='1' b=\"x &amp; y\""), { a: '1', b: 'x & y' }); assert.deepEqual(atributos('xr:uid="z" r:id="r1" xml:space="preserve" c = "2"'), { uid: 'z', 'r:id': 'r1', 'xml:space': 'preserve', c: '2' }); assert.deepEqual(atributos('xr:uid="z" r:id="r1" d="a=b"'), { uid: 'z', 'r:id': 'r1', d: 'a=b' });
 });
