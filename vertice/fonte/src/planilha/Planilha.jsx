@@ -3226,7 +3226,7 @@ export function Planilha({ arquivo, cx }) {
       {/* barra de fórmula */}
       <div className={'pl-fx' + (fxAberta ? ' aberta' : '') + (fxArr != null ? ' arrastando' : '')} role="group" aria-label="Barra de fórmula" style={fxAberta ? { height: fxAltura } : undefined} data-fx-alt={fxAltura}>
         <input className="pl-nome" aria-label="Caixa de nome: endereço ou nome (digite para ir até lá ou para dar nome)" spellCheck={false}
-          value={caixaTexto != null ? caixaTexto : caixaNome} onFocus={(ev) => { setCaixaTexto(caixaNome); setTimeout(() => ev.target.select(), 0); }}
+          value={caixaTexto != null ? caixaTexto : caixaNome} onFocus={(ev) => { setCaixaTexto(caixaNome); setTimeout(() => { if (document.activeElement === ev.target) ev.target.select(); }, 0); /* v0.6.245: select() atrasado roubava o foco da grade */ }}
           onChange={(ev) => setCaixaTexto(ev.target.value)} onBlur={() => setCaixaTexto(null)}
           onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); irPelaCaixa(ev.currentTarget.value); ev.currentTarget.blur(); } if (ev.key === 'Escape') { setCaixaTexto(null); ev.currentTarget.blur(); } }} />
         {/* v0.6.193 (R51): como no Excel, a setinha da Caixa de Nome (os nomes e as tabelas) e os botões Cancelar, Inserir e fx */}

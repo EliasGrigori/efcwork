@@ -31,6 +31,8 @@ await passo('colar', async () => {
 await passo('caixa de nome', async () => {
   const lidos = []; for (const e of ['B8', 'C9', 'B40', 'C10']) { await cx.fill(e); await cx.press('Enter'); await p.keyboard.type('123'); await p.keyboard.press('Enter'); await p.waitForTimeout(250); lidos.push(e + '=' + await barra(e)); }
   diz('D-112: digitar logo depois do Enter na Caixa de Nome escreve tudo', lidos.join(' ') === 'B8=123 C9=123 B40=123 C10=123', lidos.join(' '));
+  const foco = await p.evaluate(() => { const n = document.querySelector('.pl-nome'); n.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(n, 'C12'); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return new Promise((r) => setTimeout(() => r(document.activeElement.className), 80)); });
+  diz('Enter muito rápido na Caixa de Nome: o teclado fica na grade', /pl-cap/.test(foco), foco);
   await ir('B2:C4'); diz('a Caixa de Nome continua marcando faixas (B2:C4)', /B2/.test(await cx.inputValue()) || /B2/.test(await p.locator('.pl-cap').getAttribute('aria-label')));
   await ir('Turno_1'); await ir('A1'); await ir('Turno_1'); diz('e dando nome à seleção (volta para B2)', /Célula B2/.test(await p.locator('.pl-cap').getAttribute('aria-label')), await p.locator('.pl-cap').getAttribute('aria-label')); await foto(p, 'caixa-de-nome');
 });
