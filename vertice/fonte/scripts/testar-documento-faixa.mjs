@@ -24,11 +24,9 @@ const idDe = (page, tipo) => page.evaluate(async (tp) => { const db = await new 
   /* v0.6.104: o editor chegou; o aviso "chega na v0.7.0" saiu de propósito (aprovação W-01 e "pode iniciar" de 02/12). No lugar, a folha. */
   await caso('3. PC, Documento: abre a folha do editor (o aviso "chega na v0.7.0" saiu com a v0.6.104)', async () => { await page.waitForSelector('.dc-folha', { timeout: 15000 }); certo(!/chega na v0\.7\.0/.test(await page.locator('.pagina, .wk-main, .dc-area').first().innerText()), 'o aviso antigo continua'); });
   await page.goto(BASE + '#/arq/' + await idDe(page, 'planilha')); await page.waitForSelector('.pl-cv'); await espera(500);
-  await caso('4. Planilha: o botão com bolinha (ainda não existe) explica na dica quando chega', async () => {
-    await page.locator('.tabs .tab:has-text("Inserir")').click(); await espera(300);
-    const b = page.locator('.ribbon .futuro').first(); certo(await b.count() === 1, 'nenhum botão com bolinha');
-    await b.hover(); await espera(900); const d = await page.locator('.dica-n').first().innerText().catch(() => '');
-    certo(/Chega (na|depois da) v/.test(d), 'dica sem "Chega": ' + d);
+  /* v0.6.232: o último botão com bolinha (Foto na célula) chegou; agora nenhuma aba da Planilha pode ter um */
+  await caso('4. Planilha: nenhum botão com bolinha (tudo o que estava prometido já chegou)', async () => {
+    for (const a of ['Página Inicial', 'Inserir', 'Layout da Página', 'Fórmulas', 'Dados', 'Revisão', 'Exibir']) { await page.locator(`.tabs .tab:has-text("${a}")`).first().click(); await espera(250); certo(await page.locator('.ribbon [data-cmd]').count() > 3, a + ': faixa vazia'); const n = await page.locator('.ribbon .futuro').count(); certo(n === 0, `${a}: ${n} botões com bolinha`); }
   });
   await ctx.close(); }
 { const { ctx, page } = await abrirSemeado(nav, BASE, { w: 390, h: 844, tema: 'claro', toque: true }); page.on('pageerror', (e) => erros.push(String(e)));

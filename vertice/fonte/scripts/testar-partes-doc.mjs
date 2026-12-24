@@ -10,7 +10,7 @@ import { servir } from './servirPasta.mjs';
 const ARG = process.argv[2] || 'dist';
 const srv = /^https?:/.test(ARG) ? { url: ARG, fechar: () => {} } : await servir(ARG);
 const BASE = srv.url;
-const WORD = new URL('../../../projeto/tools/visual/v0687/amostras/teste-campos-word.docx', import.meta.url).pathname;
+const WORD = new URL('../testes/amostras/amostra-ficha-de-envio.docx', import.meta.url).pathname;
 const nav = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 const ctx = await nav.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true, reducedMotion: 'reduce' });
 await ctx.addInitScript(() => { globalThis.EFC_MENU_FIXO = true; window.print = () => {}; });

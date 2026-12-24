@@ -70,11 +70,12 @@ const nomeContemTexto = (p, sel) => p.evaluate((s) => [...document.querySelector
   });
   await p.click('[data-novo=docx]'); await p.waitForTimeout(900);
   await caso('Documento: a busca mostra Alt Q', async () => { const t = await atalho(); certo(t === 'Alt Q', t); });
-  await caso('Documento: o ponto dourado de "Recortar" fica dentro do botão e não encosta no rótulo', async () => {
-    const r = await p.locator('.ribbon [data-cmd="editar.recortar"]').first().evaluate((b) => {
+  await caso('Documento: "Recortar" já funciona e não tem mais o ponto dourado; num botão que ainda tem, ele fica dentro e não encosta no rótulo', async () => { /* v0.6.235 */
+    const b1 = p.locator('.ribbon [data-cmd="editar.recortar"]').first(); certo(await b1.evaluate((b) => !b.classList.contains('futuro') && getComputedStyle(b, '::after').content === 'none'), 'Recortar com ponto');
+    const r = await b1.evaluate((b) => { b.classList.add('futuro');
       const br = b.getBoundingClientRect(), rot = b.querySelector('.rot').getBoundingClientRect(), af = getComputedStyle(b, '::after');
       const dir = br.right - parseFloat(af.right), esq = dir - parseFloat(af.width);
-      return { folga: Math.round(esq - rot.right), dentro: dir <= br.right + 0.5 };
+      const o = { folga: Math.round(esq - rot.right), dentro: dir <= br.right + 0.5 }; b.classList.remove('futuro'); return o;
     });
     certo(r.dentro && r.folga >= 3, JSON.stringify(r)); return `folga ${r.folga} px`;
   });

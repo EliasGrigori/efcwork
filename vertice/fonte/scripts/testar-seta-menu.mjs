@@ -42,8 +42,8 @@ await caso('PC (faixa com nomes): nada muda, a seta continua ao lado do nome', a
   const p = await (await nav.newContext({ viewport: { width: 1366, height: 860 } })).newPage();
   await p.addInitScript(() => { globalThis.EFC_MENU_FIXO = true; });
   await p.goto(BASE + '#/docx'); await p.click('[data-novo=docx]'); await p.waitForSelector('.dc-texto'); await p.click('.tab:has-text("Layout")'); await p.waitForTimeout(300);
-  const r = await p.$$eval('.ribbon .rb-abre', (bs) => bs.filter((b) => b.getBoundingClientRect().width > 0).map((b) => getComputedStyle(b, '::after').content));
-  certo(r.every((x) => x === 'none' || x === 'normal'), JSON.stringify(r));
+  const r = await p.$$eval('.ribbon .rb-abre', (bs) => bs.filter((b) => b.getBoundingClientRect().width > 0 && b.querySelector('.rot') && b.querySelector('.rot').getBoundingClientRect().width > 4).map((b) => getComputedStyle(b, '::after').content)); /* v0.6.235: só os que mostram o nome (os apertados, só com o ícone, levam a setinha no canto) */
+  certo(r.length >= 6 && r.every((x) => x === 'none' || x === 'normal'), JSON.stringify(r));
 });
 await caso('sem erro na página', async () => certo(!erros.length, erros.join(' | ')));
 await nav.close();

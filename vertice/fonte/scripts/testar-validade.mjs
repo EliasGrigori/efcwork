@@ -100,7 +100,8 @@ await caso('7. celular 390 px: Documentos externos e Início sem rolagem para o 
   await p.setViewportSize({ width: 1366, height: 800 });
 });
 
-await caso('8. console sem erro', async () => { const e = erros.filter((x) => !/favicon|ERR_|404/.test(x)); certo(!e.length, e.slice(0, 2).join(' | ')); });
+/* v0.6.235: o aviso de service worker é do programa de testes dentro do leitor de PDF do Chrome, não do app */
+await caso('8. console sem erro', async () => { const e = erros.filter((x) => !/favicon|ERR_|404|service workers is denied/.test(x)); certo(!e.length, e.slice(0, 2).join(' | ')); });
 await ctx.close(); await nav.close();
 console.log(`\nValidade (v0.6.184): ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
