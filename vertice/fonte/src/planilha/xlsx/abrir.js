@@ -42,6 +42,13 @@ export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
 }
 
 /** Monta o .xlsx e baixa com o nome do arquivo. Devolve os avisos. */
+/** v0.6.243: baixa como .ods; a planilha grande é montada aos poucos e, se alguém mudou algo no meio, monta de novo com o que está agora */
+export async function baixarOds(conteudo, motor, nome) {
+  const estado = () => motor.c.ordem.map((id) => { const x = motor.c.abas[id].cel; return [x, vigiar(x).rev]; }), antes = motor.c === conteudo ? estado() : null, { gravarOds, MIME_ODS } = await import('./odsSaida.js');
+  let r = await gravarOds(conteudo, motor, { titulo: nome, ceder: antes && aosPoucos() }); if (antes) { const agora = estado(); if (agora.length !== antes.length || agora.some(([x, n], i) => x !== antes[i][0] || n !== antes[i][1])) r = await gravarOds(motor.c, motor, { titulo: nome }); }
+  const url = URL.createObjectURL(new Blob([r.bytes], { type: MIME_ODS })), a = document.createElement('a'), arq = String(nome || 'planilha').replace(/[\\/:*?"<>|]/g, '_') + '.ods'; a.href = url; a.download = arq; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  return { avisos: r.avisos, arq };
+}
 export async function baixarXlsx(conteudo, motor, nome, original = null) {
   /* v0.6.13 (D-29): com o arquivo original guardado, as partes que o app não edita voltam; com macros, sai .xlsm */
   /* v0.6.241: planilha gigante é montada aos poucos, com a tela livre; se alguém mudou algo no meio, monta de novo, de uma vez, com o que está agora */

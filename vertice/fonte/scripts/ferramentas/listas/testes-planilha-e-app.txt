@@ -95,3 +95,5 @@ testar-protecao-planilha-cel
 testar-planilha-gigante
 testar-protecao-2
 testar-protecao-2-cel
+testar-salvar-ods
+testar-salvar-ods-cel

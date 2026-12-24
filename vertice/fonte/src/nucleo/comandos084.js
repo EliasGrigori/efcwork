@@ -87,6 +87,7 @@ export const COMANDOS_084 = [
   C('dados.tabelaDados', 'Tabela de Dados', 'n:tabelaDados', { chega: 'v0.6.239', mods: ['planilha'], sin: ['data table', 'testar vários valores', 'sensibilidade', 'teste de hipóteses', 'simular'] }),
   C('dados.previsao', 'Planilha de Previsão', 'n:previsao', { chega: 'v0.6.239', mods: ['planilha'], sin: ['prever', 'forecast', 'próximos meses', 'tendência', 'futuro', 'previsão de colheita'] }),
   /* v0.6.232 (Arquivos e fotos) */
+  C('arquivo.exportarOds', 'Salvar como .ods', 'n:salvarOds', { chega: 'v0.6.243', mods: ['planilha'], acao: 'exportar', sin: ['ods', 'libreoffice', 'openoffice', 'opendocument', 'calc', 'google planilhas', 'baixar ods'] }),
   C('arquivo.exportarCsv', 'Salvar como CSV', 'n:salvarCsv', { chega: 'v0.6.232', mods: ['planilha'], acao: 'exportar', sin: ['csv', 'texto separado', 'exportar csv', 'ponto e vírgula', 'baixar csv'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

@@ -447,6 +447,7 @@ export const DESCRICAO = {
   'grafico.erro': 'Barras de erro nas colunas e linhas: porcentagem, valor fixo ou desvio padrão.',
   'inserir.formas': 'Retângulo, seta, balão, caixa de texto e mais: com texto, cor e link. Vão e voltam do Excel.',
   'inserir.foto': 'Põe uma foto dentro da célula (da câmera ou do aparelho). Ela anda junto com a linha; dois cliques abrem grande.',
+  'arquivo.exportarOds': 'Baixa esta planilha como .ods, o formato do LibreOffice, com fórmulas, cores, gráficos e abas. O Google Planilhas também abre.',
   'arquivo.exportarCsv': 'Baixa uma aba como texto separado por ponto e vírgula, para outros sistemas.',
   'inserir.status': 'Coluna com opções de status (ex.: Aberto, Em andamento, Concluído).',
   'inserir.campo': 'Campo de preencher em formulário.',

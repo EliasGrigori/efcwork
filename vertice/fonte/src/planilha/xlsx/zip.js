@@ -127,7 +127,7 @@ export async function criarZip(arquivos, agora = new Date()) {
   let pos = 0;
   for (const a of arquivos) {
     const cru = typeof a.dados === 'string' ? enc.encode(a.dados) : a.dados;
-    const comp = await deflate(cru);
+    const comp = a.cru ? cru : await deflate(cru); /* v0.6.243: o mimetype do .ods vai sem compressão */
     const usar = comp.length < cru.length;
     const corpo = usar ? comp : cru;
     const nome = enc.encode(a.nome);
