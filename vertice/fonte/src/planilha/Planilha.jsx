@@ -3,7 +3,7 @@
    digitação e atalhos iguais ao Excel, formatos guardados no código do Excel, barra de fórmula com ajuda
    (dica, autocompletar, erro antes do Enter, nome da coluna, prévia), nomes fáceis, "Ir para" e "Quem usa".
    Toda mudança vira um diff: entra no desfazer (até 200 passos, com nome) e grava só o que mudou. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ler, gravar } from '../nucleo/armazem.js'; import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar, panComEmbalo } from '../ui/comum.jsx';
@@ -45,7 +45,7 @@ import { ehPainel, painelVazio, novaPeca, arrumar, textoDoNumero, textoDaMeta, N
 import { PainelView, JanelaPeca, JanelaGraficoPainel } from './painelUi.jsx';
 import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js';
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
-import { NOMES_CX } from './xlsx/cxXlsx.js';
+import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer.js'; /* v0.6.247 */
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
 import * as IL from './imprimirLivro.js';
 import { pdfDasPaginas, imagensDasPaginas, baixarBytes } from './impressaoPdf.js';
@@ -151,6 +151,7 @@ export function linhaCabecalho(aba, motor, abaId) {
   return -1;
 }
 
+const JanelaGraficoNovo = lazy(() => import('./graficoNovoUi.jsx')), EDITA_CX = new Set(TIPOS_CX.map(([t]) => t)); /* v0.6.247 */
 /* v0.5.0: planilha que veio do Excel usa a fonte padrão do arquivo (Calibri, Arial...) quando o aparelho tem */
 function familiaDa(c) {
   const base = typeof document !== 'undefined' ? getComputedStyle(document.body).fontFamily : 'sans-serif';
@@ -1047,8 +1048,8 @@ export function Planilha({ arquivo, cx }) {
   const mudarImp = (fn, rotulo) => { const atual = normalizarImp(aba.imp); mudar({ [`conteudo.abas.${abaId}.imp`]: impParaGuardar(fn(atual)) }, rotulo); };
 
   /* v0.6.18 (D-44): o gráfico novo do Excel 2016 (cascata, funil...) ainda não se edita aqui; move, muda de tamanho, apaga e volta igual */
-  const avisarCx = (o) => cx.avisar(`Este gráfico do Excel 2016 (${NOMES_CX[o.g.cx && o.g.cx.tipo] || 'tipo novo'}) acompanha as células, mas ainda não se edita aqui: dá para mover, mudar o tamanho e apagar. Ao salvar como Excel, ele volta igual.`, { ic: 'info', longo: true });
-  const abrirGrafico = (o) => { setObjSel(o.id); if (o.g && o.g.t === 'cx') { avisarCx(o); return; } setJanela({ tipo: 'grafico', id: o.id }); };
+  const avisarCx = () => cx.avisar('O Mapa do Excel (de países e estados) acompanha as células, mas ainda não se edita aqui: dá para mover, mudar o tamanho e apagar. Ao salvar como Excel, ele volta igual.', { ic: 'grafico' }); /* v0.6.247: os outros tipos já se editam */
+  const abrirGrafico = (o) => { setObjSel(o.id); if (o.g && o.g.t === 'cx') { if (EDITA_CX.has(o.g.cx.tipo)) setJanela({ tipo: 'graficoCx', id: o.id }); else avisarCx(); return; } setJanela({ tipo: 'grafico', id: o.id }); };
   /* ---------- v0.6.7: aba Gráfico: baixar imagem, duplicar e meus estilos ---------- */
   const svgDoObjGrafico = (o, tema = TEMA_CLARO, k = 1) => IL.svgDoGraficoDoLivro(c, motor, abaId, o.g, { w: o.w, h: o.h, tema, k });
   const baixarImagemGrafico = async (o) => {
@@ -1099,16 +1100,17 @@ export function Planilha({ arquivo, cx }) {
     const f = normalFaixa(faixa);
     const refD = typeof doPainel === 'string' ? doPainel : refDaCelula(aba, abaId, f.l1, f.c1), dinG = refD && (chaveDaRef(refD) ? (aba.dins || []).find((d) => d.k === chaveDaRef(refD)) : aba.din);
     if (dinG && dinG.graf) { setJanela({ tipo: 'grafico', id: null, fx: fxDoResumo(refD), faixa: dinG.area, celula: '', tipoG: typeof tipoG === 'string' ? tipoG : '' }); return; } /* v0.6.228: ligado à tabela dinâmica */
-    const area = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
+    const area = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1), novoTipo = typeof tipoG === 'string' && tipoG.startsWith('cx:') ? tipoG.slice(3) : '';
     /* v0.6.218 (0.8.17): com a aba toda (ou colunas inteiras) escolhida, como no Excel, o gráfico usa só a parte com dados */
     const u = motor.usado(abaId), grande = (f.l2 - f.l1 + 1) > 5000 || (f.c2 - f.c1 + 1) > 60;
     const alvo = area > 1 ? (grande && u.lMax >= f.l1 && u.cMax >= f.c1 ? { ...f, l2: Math.min(f.l2, u.lMax), c2: Math.min(f.c2, u.cMax) } : f) : regiaoAtual(sel.ativa.l, sel.ativa.c);
+    if (novoTipo) { setJanela({ tipo: 'graficoCx', id: null, fx: textoFaixa(alvo), faixa: alvo, tipoG: novoTipo }); return; }
     setJanela({ tipo: 'grafico', id: null, fx: textoFaixa(alvo), faixa: alvo, celula: area === 1 ? textoFaixa(f) : '', tipoG: typeof tipoG === 'string' ? tipoG : '' });
   };
   const aplicarGrafico = (g, janelaG) => {
     const lista = objetosDaAba(c.abas[abaId]);
-    const dadosAba = g.dados.aba && g.dados.aba !== abaId ? g.dados.aba : '';
-    const gg = g.t === 'excel' ? { ...g, xoAbas: (lista.find((x) => x.id === janelaG.id) || {}).g?.xoAbas } : { ...g, dados: { ...g.dados, aba: dadosAba } };
+    const dadosAba = g.dados && g.dados.aba && g.dados.aba !== abaId ? g.dados.aba : '';
+    const gg = g.t === 'cx' ? g : g.t === 'excel' ? { ...g, xoAbas: (lista.find((x) => x.id === janelaG.id) || {}).g?.xoAbas } : { ...g, dados: { ...g.dados, aba: dadosAba } };
     if (janelaG.id) { gravarObjs(comObjeto(lista, janelaG.id, { g: gg }), 'Editar gráfico'); return; }
     if (lista.length >= MAX_OBJETOS) { cx.avisar(`No máximo ${MAX_OBJETOS} objetos por aba.`, { ic: 'aviso' }); return; }
     const f = janelaG.faixa || normalFaixa(faixa);
@@ -2351,6 +2353,7 @@ export function Planilha({ arquivo, cx }) {
         if (!og) { cx.avisar('Clique num gráfico primeiro.', { ic: 'aviso' }); return true; }
         if (id === 'grafico.imagem') { baixarImagemGrafico(og); return true; }
         if (id === 'grafico.duplicar') return ed(() => duplicarGrafico(og));
+        if (og.g && og.g.t === 'cx') { cx.avisar(id === 'grafico.erro' ? 'Este tipo de gráfico não tem barras de erro (no Excel também não).' : 'Guardar estilo vale para os outros tipos de gráfico.', { ic: 'grafico' }); return true; }
         if (id === 'grafico.modelo') return ed(() => guardarModeloGrafico(og));
         setObjSel(og.id);
         setJanela({ tipo: 'grafico', id: og.id, aba: 'series', secao: 'erro' });
@@ -2362,7 +2365,7 @@ export function Planilha({ arquivo, cx }) {
         if (id === 'grafico.excluir') return ed(() => excluirObjeto(og));
         const sec = { 'grafico.estilo': 'estilo', 'grafico.cores': 'cores', 'grafico.semaforo': 'semaforo' }[id];
         setObjSel(og.id);
-        if (og.g && og.g.t === 'cx') { avisarCx(og); return true; }
+        if (og.g && og.g.t === 'cx') { abrirGrafico(og); return true; }
         setJanela(sec ? { tipo: 'grafico', id: og.id, aba: 'estilo', secao: sec } : { tipo: 'grafico', id: og.id });
         return true;
       }
@@ -3615,9 +3618,13 @@ export function Planilha({ arquivo, cx }) {
           <JanelaGrafico cel={cel} abaInicial={janela.aba} secao={janela.secao} inicial={ini} tipoInicial={janela.tipoG} modelos={modelosGrafico} aoTirarModelo={(idm) => guardarModelos(modelosGrafico.filter((x) => x.id !== idm))} faixaPadrao={janela.fx} celulaUnica={janela.celula} tema={temaGrafico} tamanho={o ? { w: o.w, h: o.h } : null}
             lerFaixa={lerFaixaDoLivro(c, motor, abaId, !!(o && o.g.plano && o.g.plano.soVisiveis === false))}
             lerDados={(fx, pl, oc) => lerDadosGrafico(fx, pl, abaId, oc)}
-            aoAplicar={(g) => aplicarGrafico(g, janela)}
+            aoAplicar={(g) => aplicarGrafico(g, janela)} aoTipoNovo={o ? undefined : (t, fx) => setJanela({ tipo: 'graficoCx', id: null, fx, faixa: janela.faixa, tipoG: t })}
             aoFechar={() => { setJanela(null); setTimeout(voltarFocoGrade, 0); }} />
         );
+      })()}
+      {janela && janela.tipo === 'graficoCx' && (() => {
+        const o = janela.id ? objs.find((x) => x.id === janela.id) : null; if (janela.id && !o) return null;
+        return <Suspense fallback={null}><JanelaGraficoNovo cel={cel} inicial={o ? o.g : null} tipoInicial={janela.tipoG} faixaPadrao={janela.fx} abaId={abaId} tema={temaGrafico} tamanho={o ? { w: o.w, h: o.h } : null} nomeDe={(id) => (c.abas[id] ? c.abas[id].nome : '')} lerMatriz={(t) => lerMatriz(c, motor, t, abaId)} lerFaixa={lerFaixaDoLivro(c, motor, abaId)} aoAplicar={(g) => aplicarGrafico(g, janela)} aoFechar={() => { setJanela(null); setTimeout(voltarFocoGrade, 0); }} /></Suspense>;
       })()}
       {janela && janela.tipo === 'condicional' && (
         <JanelaCondicional lista={aba.cf || []} faixaTexto={textoFaixas(faixasDoAlvo(janela))} selecao={(r) => regraToca(r, faixasDoAlvo(janela))} cores={coresDaPlanilha(c)} aoPegar={pegarCor}

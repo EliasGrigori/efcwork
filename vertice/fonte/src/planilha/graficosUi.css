@@ -17,7 +17,9 @@
 .ge-corpo-ins .ge-previa-c { position: static; }
 .ge-ins.gr-jan .gr-previa, .ge-lado .gr-previa { display: grid; place-items: center; }
 .ge-ins.gr-jan .gr-previa svg, .ge-lado .gr-previa svg { width: auto; max-width: 100%; }
-.ge-ins.gr-jan .gr-tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ge-ins.gr-jan .gr-tipos { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* v0.6.247: eram 3; com 17 tipos, 4 cabem sem rolar */
+.ge-ins.cx-jan .gr-tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ge-ins.gr-jan .gr-tipo > span:last-child { font-size: 11.5px; line-height: 1.15; text-align: center; }
 .ge-ins.gr-jan .gr-mini-svg svg { max-height: 58px; width: auto; max-width: 100%; margin: 0 auto; }
 .ge-ins.gr-jan .gr-tipo { padding: 4px 4px 5px; gap: 2px; }
 .ge-ins.gr-jan .gr-tipo svg { max-height: 30px; width: auto; }
@@ -49,3 +51,15 @@
 .ge-lado .rg-cartao.rg-recolhido { padding-bottom: 8px; }
 .ge-ins .ge-previa-c .rg-cab em { display: none; }
 @media (prefers-reduced-motion: reduce) { .ge-lado .rg-cartao > .rg-cab[data-recolher]::after { transition: none; } }
+
+/* ---------- v0.6.247: os gráficos novos do Excel ---------- */
+.cx-jan .gr-previa svg { display: block; width: auto; max-width: 100%; height: auto; }
+.cx-jan .gr-tipo-svg svg { width: 64px; height: 40px; }
+.cx-corpo { display: flex; flex-direction: column; gap: 12px; }
+.cx-totais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; max-height: 190px; overflow: auto; }
+.cx-jan .ge-corpo.ge-corpo-ins { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .cx-jan .ge-corpo.ge-corpo-ins { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.gr-novos { margin-top: 6px; }
+.ge-ins.gr-jan .gr-novos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ge-ins.gr-jan .gr-novos .gr-tipo { padding: 4px 1px 5px; }
+.ge-ins.gr-jan .gr-novos .gr-tipo > span:last-child { font-size: 11px; }

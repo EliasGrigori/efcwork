@@ -104,3 +104,5 @@ testar-estabilidade-2-cel
 testar-imagem-internet
 testar-imagem-internet-cel
 testar-limpeza-v06246
+testar-graficos-novos
+testar-graficos-novos-cel

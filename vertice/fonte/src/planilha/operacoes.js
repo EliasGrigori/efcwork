@@ -1,5 +1,6 @@
 /* EFCdocs — Planilha: as ações que mudam o arquivo (sempre como "mudanças" { caminho: valor },
    que viram uma linha no desfazer e gravam só o que mudou). */
+import { dimsDoCx } from './xlsx/cxXlsx.js';
 import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, textoFaixa, normalFaixa } from './ref.js'; import { titularColunasNovas } from './tituloColuna.js'; /* v0.6.61 */
 import { reescrever, deslocar, ajustarEstrutura, renomearAbaNaArvore, excluirAbaNaArvore, renomearNomeNaArvore, paraMostrar, lerGuardada, escrever, mapearRefs } from './formula.js';
 import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardarValor, eixo as eixoTam, largPadrao, altPadrao } from './modelo.js';
@@ -569,6 +570,12 @@ export function estrutura(c, abaId, eixo, i, n) {
         if (nfx !== r.fx) { r.fx = nfx; mexeu = true; }
       }
       return mexeu ? { ...g0, plano } : g0;
+    }
+    if (g0.t === 'cx' && g0.cx) {
+      /* v0.6.247 (D-115): o gráfico novo do Excel (Cascata, Funil, Mapa de Árvore...) também acompanha; antes ficava lendo as células antigas */
+      let mexeu = false; const cx = JSON.parse(JSON.stringify(g0.cx));
+      for (const r of [...dimsDoCx(cx).map((d) => d.r), cx.rs, ...(cx.mais || []).map((m) => m.rs)]) { if (!r || (r.aba || idDono) !== abaId) continue; const fs = faixasDe(r.fx).map((f) => moverFaixa(f, eixo, i, n)).filter(Boolean), nfx = fs.length ? textoFaixas(fs) : r.fx; if (nfx !== r.fx) { r.fx = nfx; mexeu = true; } }
+      return mexeu ? { ...g0, cx } : g0;
     }
     if (!g0.dados || (g0.dados.aba || idDono) !== abaId) return g0;
     const fs = faixasDe(g0.dados.fx).map((f) => moverFaixa(f, eixo, i, n)).filter(Boolean);

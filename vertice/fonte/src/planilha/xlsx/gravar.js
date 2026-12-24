@@ -423,12 +423,13 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   }
 
   /* livro */
+  const nomesCx = cacheImg.nomesCx || []; /* v0.6.247 (D-117): os endereços dos gráficos novos, como o Excel guarda */
   const nomes = Object.values(c.nomes || {}).filter((n) => n && n.n && n.ref);
   const wb = `${XML_CAB}<workbook xmlns="${NS}" xmlns:r="${NS_R}"><workbookPr/>${xmlDaPasta(c)}` +
     `<bookViews><workbookView activeTab="${primeiraVisivel}"/></bookViews><sheets>` +
     abas.map((a, i) => `<sheet name="${escapar(a.nome, true)}" sheetId="${i + 1}"${a.oculta === 'muito' ? ' state="veryHidden"' : a.oculta ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') +
     '</sheets>' +
-    (nomes.length || nomesImp.length ? `<definedNames>${nomesImp.map((n) => `<definedName name="${n.nome}" localSheetId="${n.ia}"${n.oculto ? ' hidden="1"' : ''}>${escapar(n.ref)}</definedName>`).join('')}${nomes.map((n) => { const li = n.loc ? c.ordem.indexOf(n.loc) : -1; return `<definedName name="${escapar(n.n, true)}"${li >= 0 ? ` localSheetId="${li}"` : ''}>${escapar(porPrefixos(n.ref))}</definedName>`; }).join('')}</definedNames>` : '') +
+    (nomes.length || nomesImp.length || nomesCx.length ? `<definedNames>${nomesCx.map((n) => `<definedName name="${n.n}" hidden="1">${escapar(n.ref)}</definedName>`).join('')}${nomesImp.map((n) => `<definedName name="${n.nome}" localSheetId="${n.ia}"${n.oculto ? ' hidden="1"' : ''}>${escapar(n.ref)}</definedName>`).join('')}${nomes.map((n) => { const li = n.loc ? c.ordem.indexOf(n.loc) : -1; return `<definedName name="${escapar(n.n, true)}"${li >= 0 ? ` localSheetId="${li}"` : ''}>${escapar(porPrefixos(n.ref))}</definedName>`; }).join('')}</definedNames>` : '') +
     '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>';
   const nA = abas.length;
   const relsWb = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +

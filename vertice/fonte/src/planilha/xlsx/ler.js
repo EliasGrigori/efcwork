@@ -246,6 +246,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       }
       continue;
     }
+    if (/^_xlchart\./i.test(n)) { (zip.nomesCx || (zip.nomesCx = new Map())).set(n.toLowerCase(), d.dentro.trim()); continue; } /* v0.6.247 (D-117) */
     if (/^_xl/i.test(n)) continue;
     let ref = desescapar(d.dentro).trim();
     if (/\[\d+\]/.test(ref)) { juntarFora('Nomes que apontam para outro arquivo', 1); continue; }

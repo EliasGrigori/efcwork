@@ -18,6 +18,8 @@ export const PALETA_GRAFICO = ['#0f6e8c', '#e09b2d', '#2e8b57', '#c0504d', '#7b5
 export const COR_FORA = '#c0392b';
 export const COR_MEDIA = '#2e8b57';
 
+/** v0.6.247: os tipos novos do Excel que se escolhem na faixa e na janela Inserir gráfico (a janela deles é a graficoNovoUi.jsx). */
+export const NOVOS_CX = [['waterfall', 'Cascata'], ['funnel', 'Funil'], ['treemap', 'Mapa de Árvore'], ['sunburst', 'Explosão Solar'], ['boxWhisker', 'Caixa Estreita']];
 const ehNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** v0.6.228: o gráfico ligado a uma tabela dinâmica guarda "resumo" no lugar das células; a parte do resumo que ele usa fica em aba.din.graf

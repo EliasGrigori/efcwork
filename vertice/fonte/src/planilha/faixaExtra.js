@@ -87,7 +87,7 @@ export function ajustarTamanho({ mudar, abaId, ehCol, i, n, autoAjustar }) {
 export function lerPedido(id) {
   const corte = id.indexOf('|');
   const base = corte < 0 ? id : id.slice(0, corte), v = corte < 0 ? '' : id.slice(corte + 1);
-  if (base === 'inserir.grafico' && v) return TIPOS.has(v) ? { fazer: 'grafico', tipo: v } : { fazer: 'nada' };
+  if (base === 'inserir.grafico' && v) return TIPOS.has(v) || /^cx:(waterfall|funnel|treemap|sunburst|boxWhisker)$/.test(v) ? { fazer: 'grafico', tipo: v } : { fazer: 'nada' };
   if (base === 'formula.autosoma' && v) return FUNCOES_AUTOSOMA.includes(v) ? { fazer: 'autosoma', fn: v } : { fazer: 'nada' };
   if (base === 'formula.inserir' && v.startsWith('cat:')) return { fazer: 'procurar', cat: v.slice(4) };
   if (base === 'formula.inserir' && v) return POR_EN[v] ? { fazer: 'funcao', f: POR_EN[v] } : { fazer: 'nada' };

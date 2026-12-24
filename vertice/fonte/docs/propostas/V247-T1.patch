@@ -1,0 +1,30 @@
+diff --git a/vertice/fonte/scripts/testar-faixa.mjs b/vertice/fonte/scripts/testar-faixa.mjs
+index 66145ee..dd0c859 100644
+--- a/vertice/fonte/scripts/testar-faixa.mjs
++++ b/vertice/fonte/scripts/testar-faixa.mjs
+@@ -174,7 +174,7 @@ await caso('Gráfico pelo tipo: clicar em Pizza abre "Inserir gráfico" já em P
+ await caso('Outros gráficos: a lista traz os tipos que não têm ícone e "Escolher pelos dados…"; Pareto abre a janela em Pareto', async () => {
+   await celula(q, 'A1'); await aba('Inserir'); await q.click('[data-menu-faixa=outrosGraficos]'); await q.waitForSelector(listaAberta);
+   const it = await q.evaluate((s) => [...document.querySelectorAll(s + ' [role=menuitem]')].map((b) => b.dataset.cmd).join(','), listaAberta);
+-  certo(it === 'inserir.grafico|combinado,inserir.grafico|pareto,inserir.grafico|controle,inserir.grafico|histograma,inserir.grafico|velocimetro,inserir.grafico', it);
++  certo(it === 'inserir.grafico|combinado,inserir.grafico|pareto,inserir.grafico|controle,inserir.grafico|histograma,inserir.grafico|velocimetro,inserir.grafico|cx:waterfall,inserir.grafico|cx:funnel,inserir.grafico|cx:treemap,inserir.grafico|cx:sunburst,inserir.grafico|cx:boxWhisker,inserir.grafico', it); /* v0.6.247 (V247-T1): os tipos novos do Excel */
+   await q.click(listaAberta + ' [data-cmd="inserir.grafico|pareto"]'); await q.waitForSelector('.janela.gr-jan');
+   certo(await q.evaluate(() => [...document.querySelectorAll('.janela.gr-jan .gr-tipo.on')].map((x) => x.dataset.grTipo).join(',')) === 'pareto', 'tipo');
+   await q.keyboard.press('Escape'); await espera(300); if (await q.locator('.janela.gr-jan').count()) { await q.keyboard.press('Escape'); await espera(300); }
+diff --git a/vertice/fonte/testes/excel/v0618.test.mjs b/vertice/fonte/testes/excel/v0618.test.mjs
+index dd72fd0..9d27b90 100644
+--- a/vertice/fonte/testes/excel/v0618.test.mjs
++++ b/vertice/fonte/testes/excel/v0618.test.mjs
+@@ -100,10 +100,10 @@ test('v0.6.18 (D-44): cascata solta e funil dentro do grupo do painel; o grupo n
+   assert.equal(dentro.find((o) => o.g.t === 'cx').g.cx.tipo, 'funnel');
+   assert.ok(!(rel.fora || []).some((f) => /tipo novo/.test(f.motivo || f.detalhe || '')));
+   assert.equal(rel.extras.graficosCx, 3);
+-  /* o mapa de árvore (tipo que o app ainda não desenha): solto, aparece como quadro com o nome */
++  /* o mapa de árvore (solto): desenhado desde a v0.6.247 (V247-T1), com as 5 etapas e os números das células */
+   const arv = pai.objs.find((o) => o.tipo === 'grafico' && o.g.t === 'cx' && !o.noGrupo);
+   assert.equal(arv.g.cx.tipo, 'treemap');
+-  assert.match(svgDoGrafico(arv.g, null, { w: 400, h: 260 }), /Mapa de árvore[\s\S]*volta igual ao salvar como Excel/);
++  assert.match(svgDoGrafico(arv.g, null, { w: 400, h: 260 }), /Peso de cada etapa[\s\S]*data-parte="barra/);
+   /* o desenho: cascata com 9 barras (o total em cinza) e funil com 5, com os números das células */
+   const m = new Motor(c);
+   const svg = svgDoGrafico(cas.g, null, { w: 480, h: 300, lerFaixa: lerFaixaDoLivro(c, m, idDe(c, 'Indicadores'), true) });

@@ -3,7 +3,7 @@
 import { escapar, XML_CAB } from './xml.js';
 import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
-import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js';
+import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js'; import { coresCx, estiloCx, nomeador } from './cxPartes.js';
 import { gravarForma, formaDoBotao, ancoraXml } from './formasXlsx.js';
 import { formaSemMudanca } from '../formas.js';
 import { letraCol, lerChave } from '../ref.js';
@@ -44,10 +44,10 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
   const parteDoGrafico = (o) => {
     /* v0.6.18 (D-44): gráfico novo do Excel (cx): volta o XML guardado, com os nomes e números de agora */
     if (o.g && o.g.t === 'cx') {
-      const xml = xmlDoCx(c, abaId, o.g, lerFaixaDoLivro(c, motor, abaId, true));
+      const doExcel = !!(o.g.cx && (o.g.cx.nx || o.g.cx.feito)), xml = xmlDoCx(c, abaId, o.g, lerFaixaDoLivro(c, motor, abaId, true), doExcel ? nomeador(cacheImg.nomesCx || (cacheImg.nomesCx = [])) : null);
       if (!xml) return null;
       const n = n0Chart + charts.length;
-      charts.push({ n, xml, cx: true, ...(o.g.cx.estilo ? { estilo: o.g.cx.estilo } : {}), ...(o.g.cx.cores ? { cores: o.g.cx.cores } : {}) });
+      charts.push({ n, xml, cx: true, ...(o.g.cx.estilo || doExcel ? { estilo: o.g.cx.estilo || estiloCx(o.g.cx.tipo) } : {}), ...(o.g.cx.cores || doExcel ? { cores: o.g.cx.cores || coresCx() } : {}) });
       const rid = novoRel();
       rels.push({ id: rid, tipo: 'chartEx', alvo: `../charts/chartEx${n}.xml` });
       return rid;

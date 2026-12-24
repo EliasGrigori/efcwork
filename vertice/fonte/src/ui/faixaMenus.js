@@ -4,7 +4,7 @@
 import { FONTES, TAMANHOS_LETRA } from '../planilha/fontes.js';
 import { FORMATOS } from '../planilha/formato.js';
 import { GAVETAS, itensDaGaveta, CONTAS_AUTOSOMA, OUTROS_GRAFICOS } from '../planilha/biblioteca.js';
-import { NOME_TIPO } from '../planilha/graficos.js';
+import { NOME_TIPO, NOVOS_CX } from '../planilha/graficos.js';
 import { PALETAS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
 import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
@@ -51,7 +51,7 @@ export const MENUS_FAIXA = {
   /* v0.6.21 parte 2: AutoSoma com a seta (as contas do Excel), as gavetas da Biblioteca de funções e os outros gráficos */
   autosoma: { nome: 'AutoSoma', ic: 'n:soma', direto: 'formula.autosoma', seta: 'Outras contas da AutoSoma', dica: 'Outras contas|Média, contar números, máximo e mínimo dos números acima ou ao lado.', itens: CONTAS_AUTOSOMA, fim: { id: 'formula.inserir', nome: 'Mais funções…' } },
   ...Object.fromEntries(GAVETAS.map((g) => [g.chave, { nome: g.nome, curto: g.curto, ic: g.ic, dica: g.dica, itens: () => itensDaGaveta(g.chave), classe: 'fn' }])),
-  outrosGraficos: { nome: 'Outros gráficos', ic: 'n:gMais', dica: 'Outros gráficos|Colunas com linha, Pareto, carta de controle, histograma e velocímetro.', itens: OUTROS_GRAFICOS.map((t) => ({ id: 'inserir.grafico|' + t, nome: NOME_TIPO[t] })), fim: { id: 'inserir.grafico', nome: 'Escolher pelos dados…' } },
+  outrosGraficos: { nome: 'Outros gráficos', ic: 'n:gMais', dica: 'Outros gráficos|Cascata, funil, mapa de árvore, explosão solar, caixa estreita, Pareto, histograma e outros.', itens: [...OUTROS_GRAFICOS.map((t) => ({ id: 'inserir.grafico|' + t, nome: NOME_TIPO[t] })), ...NOVOS_CX.map(([t, nome]) => ({ id: 'inserir.grafico|cx:' + t, nome }))], fim: { id: 'inserir.grafico', nome: 'Escolher pelos dados…' } },
   /* v0.6.21 parte 3: listas do Layout da Página e o Congelar painéis do Excel; "valor" marca na lista o que vale hoje */
   margens: { nome: 'Margens', ic: 'n:margens', valor: 'valor.margens', dica: 'Margens|Normal, estreita, larga ou do seu jeito.',
     itens: Object.entries(MARGENS).map(([k, m]) => ({ id: 'impressao.margens|' + k, v: k, nome: m.nome, dica: `${m.nome}|Em cima ${String(m.t).replace('.', ',')} cm, nos lados ${String(m.l).replace('.', ',')} cm.` })), fim: { id: 'impressao.margens', nome: 'Margens personalizadas…' } },

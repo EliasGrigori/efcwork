@@ -1,10 +1,10 @@
-/* Vértice Docs v0.6.18 (D-44) — desenho dos gráficos novos do Excel 2016 (cx) em SVG.
-   Cascata e funil saem desenhados com os números de agora das células. Os outros tipos (mapa de árvore, explosão solar,
-   caixa estreita, histograma, Pareto, mapa) aparecem como um quadro com o nome e o título: o desenho deles chega numa
-   versão próxima, e ao salvar como Excel eles voltam iguais. */
+/* Vértice Docs v0.6.18 (D-44) — desenho dos gráficos novos do Excel 2016 (cx) em SVG, com os números de agora das células.
+   Aqui: cascata e funil. Desde a v0.6.247, mapa de árvore, explosão solar, histograma, Pareto e caixa estreita saem no desenhoCx2.js.
+   Só o Mapa (de países e estados) aparece como um quadro com o nome; ao salvar como Excel ele volta igual. */
 import { escala, numeroCurto } from './graficos.js';
 import { formatar } from './formato.js';
 import { NOMES_CX, dadosDoCx } from './xlsx/cxXlsx.js';
+import { desenharCx2 } from './desenhoCx2.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -46,11 +46,16 @@ export function svgDoCx(g, { w = 480, h = 300, tema = {}, mini = false, lerFaixa
     if (cx.tipo === 'waterfall') cascata(); else funil();
     return fim();
   }
+  const dc = ds.find((d) => d.k === 'cat');
+  const feito = desenharCx2({ cx, partes, texto, esc, fs, pad, topo, w, h, mini, T, cats, vals, niveis: dc && dc.niveis, nf: (v) => fmtNum(v, fmt), cor0: cx.cor || (cx.pontos && cx.pontos[0]) || null,
+    series: [{ nome: cx.serie, cor: cx.cor, cats, vals }, ...(cx.mais || []).map((m) => { const q = dadosDoCx(g, lerFaixa, m.dados), c = q.find((d) => d.k === 'cat'), v = q.find((d) => d.num) || { vals: [] }; return { nome: m.serie, cor: m.cor, cats: c ? c.vals.map((z) => (z == null ? '' : String(z))) : [], vals: v.vals.map((z) => (ehNum(z) ? z : null)) }; })] });
+  if (feito) return fim();
+  if (feito === false && !mini) { partes.push(texto(w / 2, (topo + h) / 2, 'Sem números para desenhar.', { tam: fs, cor: T.fraco, anc: 'middle' })); return fim(); }
   /* tipo que o app ainda não desenha: o quadro com o nome (o gráfico volta igual ao salvar) */
   const meioY = (topo + h) / 2;
   partes.push(`<rect x="${pad}" y="${topo}" width="${w - 2 * pad}" height="${Math.max(10, h - topo - pad)}" rx="6" fill="none" stroke="${T.grade}" stroke-dasharray="4 3"/>`);
   partes.push(texto(w / 2, meioY - (mini ? 0 : 4), nomeTipo, { tam: fs + 1, cor: T.texto, anc: 'middle', negrito: true, maxW: w - 4 * pad }));
-  if (!mini) ['O desenho deste tipo chega numa versão próxima;', 'ele volta igual ao salvar como Excel.'].forEach((t, i) => partes.push(texto(w / 2, meioY + fs + 4 + i * (fs + 2), t, { tam: fs - 1, cor: T.fraco, anc: 'middle', maxW: w - 4 * pad })));
+  if (!mini) ['O Vértice não desenha este tipo;', 'ele volta igual ao salvar como Excel.'].forEach((t, i) => partes.push(texto(w / 2, meioY + fs + 4 + i * (fs + 2), t, { tam: fs - 1, cor: T.fraco, anc: 'middle', maxW: w - 4 * pad })));
   return fim();
 
   function cascata() {

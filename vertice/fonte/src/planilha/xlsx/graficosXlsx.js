@@ -6,7 +6,7 @@
    Gravar: se o gráfico que veio do Excel não foi mexido aqui, ele volta EXATAMENTE como veio (o XML original).
      Senão, o plano vira XML de novo (com toda a formatação). Os gráficos do EFCdocs levam também uma extensão com as escolhas
      do EFCdocs (o Excel ignora; ao abrir de volta, o gráfico volta igual). */
-import { ehCxXml, lerCx } from './cxXlsx.js';
+import { ehCxXml, lerCx } from './cxXlsx.js'; import { comEnderecos } from './cxPartes.js';
 import { tags, tag, escapar, XML_CAB } from './xml.js';
 import { arvore, filho, filhos, em, val, valNum, valBool, textoDe, busca } from './xmlArvore.js';
 import { letraCol, lerChave } from '../ref.js';
@@ -546,8 +546,8 @@ async function graficoDoRid(zip, relsD, rid, tema, geo, lerRelsDe = null, fontes
   if (ehCxXml(xml)) {
     const extras = {};
     if (lerRelsDe) { try { for (const r of (await lerRelsDe(rc.alvo)).values()) { if (/chartStyle$/.test(r.tipo) && r.alvo) extras.estilo = await zip.texto(r.alvo); else if (/chartColorStyle$/.test(r.tipo) && r.alvo) extras.cores = await zip.texto(r.alvo); } } catch { /* sem estilo */ } }
-    const rx = lerCx(xml, extras);
-    if (rx.fora) return { fora: rx.fora };
+    const rx = lerCx(comEnderecos(xml, zip.nomesCx), extras);
+    if (rx.fora) return { fora: rx.fora }; if (/<cx:f\b[^>]*>\s*_xlchart\./i.test(xml)) rx.g.cx.nx = true; /* veio com os nomes do Excel: volta com eles */
     return { obj: { tipo: 'grafico', ...geo, w: Math.max(60, Math.round(geo.w)), h: Math.max(40, Math.round(geo.h)), g: normalizarG(rx.g), nomeAbaDados: null, avisos: [] } };
   }
   const r2 = gDoXml(xml, tema);

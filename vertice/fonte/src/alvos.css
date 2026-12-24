@@ -132,3 +132,7 @@
 .app.cel .novo-drive-m button { min-height: 44px; }
 .app[data-menu=icones] .novo-drive-m { width: 220px; }
 .app.cel .pg-inicio .pg-cab:has([data-meta]:empty) .efl-cab-tx { display: none; } /* sem nada para mostrar, os dois botões ocupam a linha toda */
+
+/* v0.6.247 (D-116): quem recebe o clique é o botão, não o desenho de dentro. Nas galerias com figura (tipos e estilos de gráfico, formas), a tela
+   refazia o desenho entre apertar e soltar, o navegador perdia o alvo e o clique não valia. */
+button svg { pointer-events: none; }

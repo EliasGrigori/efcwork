@@ -5,12 +5,18 @@
    Os gráficos do EFCdocs guardam as mudanças em g.fx; os que vieram do Excel mudam direto no plano (g.plano). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Janela, Icone, usarEsc } from '../ui/comum.jsx';
-import { ehFxResumo, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
+import { ehFxResumo, NOVOS_CX, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
 import { svgDoGrafico, svgDoPlano, planoDoGrafico, TEMA_CLARO } from './desenhoGrafico.js';
 import { seriesDe, juntar, clonar, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS, PALETAS, fxDoEstilo, fxDoLayout, aplicarPacote, pacoteCores } from './graficoPlano.js';
 import { PainelCores } from './cores.jsx';
 import './graficosUi.css';
 import { usarRecolher } from './painelLado.js';
+
+/* v0.6.247: figuras pequenas dos tipos novos (a prévia com os dados vem na janela deles) */
+const fig = (d) => `<svg viewBox="0 0 64 40">${d}</svg>`, ret = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`, AZ = '#4472c4', LA = '#ed7d31', CZ = '#a5a5a5';
+export const FIG_NOVO = { waterfall: fig(ret(8, 22, 8, 12, AZ) + ret(19, 12, 8, 10, AZ) + ret(30, 12, 8, 7, LA) + ret(41, 8, 8, 11, AZ) + ret(52, 8, 8, 26, CZ)), funnel: fig(ret(6, 5, 52, 6, AZ) + ret(13, 13, 38, 6, AZ) + ret(20, 21, 24, 6, AZ) + ret(26, 29, 12, 6, AZ)),
+  treemap: fig(ret(6, 5, 24, 18, AZ) + ret(6, 24, 24, 11, AZ) + ret(31, 5, 17, 17, LA) + ret(49, 5, 9, 17, LA) + ret(31, 23, 27, 12, CZ)), sunburst: fig(`<circle cx="32" cy="20" r="13" fill="none" stroke="${AZ}" stroke-width="7" stroke-dasharray="45 37"/><circle cx="32" cy="20" r="13" fill="none" stroke="${LA}" stroke-width="7" stroke-dasharray="0 46 22 14"/><circle cx="32" cy="20" r="13" fill="none" stroke="${CZ}" stroke-width="7" stroke-dasharray="0 69 12 1"/><circle cx="32" cy="20" r="6.5" fill="none" stroke="${AZ}" stroke-width="4"/>`),
+  boxWhisker: fig(`<g stroke="#2a4a80" stroke-width="1.2"><path d="M20 5v30M16 5h8M16 35h8"/>${ret(13, 12, 14, 14, AZ)}<path d="M13 20h14"/></g><g stroke="#a04f16" stroke-width="1.2"><path d="M44 8v24M40 8h8M40 32h8"/>${ret(37, 14, 14, 11, LA)}<path d="M37 19h14"/></g>`) };
 
 /** O desenho (SVG) do gráfico, no tamanho pedido. */
 const ehResumo = ehFxResumo; /* v0.6.228 */
@@ -153,7 +159,7 @@ const ABAS = [['tipo', 'Tipo e dados', 'grafico'], ['estilo', 'Estilo', 'tema'],
  * inicial: g já salvo (editar) ou null (novo) · faixaPadrao: texto da seleção · lerDados(fx, porLinhas, ocultos) → { d, erro, ocultas }
  * lerFaixa: para os gráficos que vieram do Excel · tamanho: { w, h } do gráfico na grade (a prévia fica do mesmo jeito)
  */
-export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo, cel }) {
+export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo, cel, aoTipoNovo }) {
   /* v0.6.220 (V218-S1): no PC, Inserir só com o essencial (prévia, dados e tipo) e Formatar como painel ao lado, com partes recolhíveis */
   const insercao = !inicial && !cel, lado = !!inicial && !cel, corpoRef = useRef(null);
   usarRecolher(corpoRef, lado);
@@ -373,8 +379,8 @@ modelos.length > 0 && (
     )}>
       {insercao ? (
         <div className="janela-c ge-corpo ge-corpo-ins" data-grafico-janela ref={corpoRef}>
-          <div className="ge-col">{blocoPrevia}<AbaTipo parte="dados" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
-          <div className="ge-col"><AbaTipo parte="tipos" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
+          <div className="ge-col">{blocoPrevia}<AbaTipo parte="dados" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /><p className="rg-dica ge-so-ins">Cores, séries, eixos, textos e fundo: depois de inserir, em Formatar gráfico (dois cliques no gráfico).</p></div>
+          <div className="ge-col"><AbaTipo parte="tipos" {...{ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
           <div className="ge-col"><AbaTipo parte="opcoes" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />{blocoEstilos}{blocoModelos}</div>
         </div>
       ) : (
@@ -404,7 +410,7 @@ modelos.length > 0 && (
 }
 
 /* ---------- Tipo e dados ---------- */
-function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
+function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
   const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
   const empilhavel = ['colunas', 'barras', 'area'].includes(tipo);
   const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel'].includes(tipo);
@@ -469,7 +475,7 @@ function AbaTipo({ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mud
             </button>
           ))}
         </div>
-        <p className="rg-dica ge-so-ins">Cores, séries, eixos, textos e fundo: depois de inserir, em Formatar gráfico (dois cliques no gráfico).</p>
+        {aoTipoNovo && !ehResumo(fx) && <div className="gr-tipos gr-novos" role="group" aria-label="Tipos novos do Excel">{NOVOS_CX.map(([t, nome]) => <button key={t} type="button" className="gr-tipo" data-gr-novo={t} title={nome} onClick={() => aoTipoNovo(t, fx)}><span className="gr-tipo-svg" dangerouslySetInnerHTML={{ __html: FIG_NOVO[t] }} /><span>{nome}</span></button>)}</div>}
       </section>}
       {ver('opcoes') && <section className="rg-cartao ge-s-opcoes">
         <span className="rg-cab">Opções</span>
