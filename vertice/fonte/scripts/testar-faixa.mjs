@@ -291,7 +291,7 @@ const larga2 = await abrir({ w: 1920, h: 900, reduzido: true });
 await caso('Tela larga (1920): sem aperto; os nomes das gavetas e a seta aparecem', async () => {
   await larga2.page.click('.tabs .tab:has-text("Fórmulas")'); await espera(350);
   const v = await larga2.page.evaluate(() => ({ aperto: document.querySelector('.ribbon').dataset.aperto || '', nomes: [...document.querySelectorAll('.ribbon [data-menu-faixa] .rot')].map((r) => (r.getBoundingClientRect().width > 20 ? r.textContent : '')).join('|') }));
-  certo(!v.aperto && v.nomes === 'Estatística|Lógica|Texto|Data e Hora|Pesquisa|Matemática|Mais Funções', JSON.stringify(v));
+  certo(!v.aperto && v.nomes === 'Estatística|Financeira|Lógica|Texto|Data e Hora|Pesquisa|Matemática|Mais Funções', JSON.stringify(v));
 });
 await larga2.ctx.close();
 

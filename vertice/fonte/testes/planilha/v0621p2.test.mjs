@@ -20,7 +20,7 @@ test('Biblioteca de funções: toda função do catálogo está em uma gaveta s�
 });
 
 test('Biblioteca de funções: as gavetas vêm na ordem do Excel e cada lista está em ordem alfabética', () => {
-  assert.deepEqual(GAVETAS.map((g) => g.nome), ['Lógica', 'Texto', 'Data e Hora', 'Pesquisa e Referência', 'Matemática e Trigonometria', 'Estatística', 'Mais Funções']); /* v0.6.196 (aprovado pelo Elias em 13/12, R51): os nomes do Excel 365 */
+  assert.deepEqual(GAVETAS.map((g) => g.nome), ['Financeira', 'Lógica', 'Texto', 'Data e Hora', 'Pesquisa e Referência', 'Matemática e Trigonometria', 'Estatística', 'Mais Funções']); /* v0.6.244 (V244-T1): a Financeira ganhou botão próprio, como no Excel. */ /* v0.6.196 (aprovado pelo Elias em 13/12, R51): os nomes do Excel 365 */
   const logica = itensDaGaveta('fnLogica').filter((x) => x.id && !x.fim).map((x) => x.nome);
   assert.deepEqual(logica, [...logica].sort((a, b) => a.localeCompare(b, 'pt-BR')));
   assert.ok(logica.includes('SE') && logica.includes('SEERRO'));
