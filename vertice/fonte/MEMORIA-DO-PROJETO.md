@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (24/12/2026, manhã):** **v0.6.242 a v0.6.245 PRONTAS, sem publicar** (ramo `lote08380`): Proteção completa (V240-S1), Salvar como .ods, funções do Microsoft 365 com o botão Financeira, e Kanban grande mais leve. **Todos os itens APROVADOS (24/12, 10h19)**; falta só a ordem "pode publicar" (R41). V244-T1 aplicado; V244-S1 aprovado para a próxima etapa. No ar: v0.6.241.
+- **Agora (24/12/2026, manhã):** **v0.6.242 a v0.6.245 PUBLICADAS** (24/12, 16h56, ordem "Pode publicar e iniciar a próxima etapa"): Proteção completa (V240-S1), Salvar como .ods, funções do Microsoft 365 com o botão Financeira, e Kanban grande mais leve. **Todos os itens APROVADOS (24/12, 10h19)**. V244-T1 aplicado; V244-S1 aprovado para a próxima etapa. Cwork no ar: v0.6.103, sem mudança.
 - **Antes (24/12/2026, 5h08):** **v0.6.238 a v0.6.241 PUBLICADAS** com a ordem do Elias (tudo aprovado; V238-T1 e V239-T1 aplicados). No ar: Vértice v0.6.241 e Cwork v0.6.103 (sem mudança). Próxima: V240-S1 (senha e permissões em Proteger Planilha), aprovada.
 - **Antes (23/12/2026, 21h49):** **v0.6.234 a v0.6.237 PUBLICADAS** (todos os itens aprovados, "Pode publicar iniciar a próxima etapa"). Cwork no ar: v0.6.103. Próxima: etapa 0.8.34, começando pelo V236-S1 aprovado.
 - **Antes (23/12/2026, 17h06):** **v0.6.230 a v0.6.233 no ar** (ordem do Elias às 17h04: "Pode publicar e iniciar a próxima etapa"). Cwork no ar: v0.6.103, sem mudança.
@@ -763,10 +763,10 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.239 | 24/12/2026 | 0.8.35 Teste de Hipóteses (Atingir Meta, Tabela de Dados, Cenários) e Planilha de Previsão | **Publicada** (24/12/2026) |
 | v0.6.240 | 24/12/2026 | 0.8.36 Proteger Pasta de Trabalho e Permitir Edição de Intervalos | **Publicada** (24/12/2026) |
 | v0.6.241 | 24/12/2026 | 0.8.37 Planilha gigante sem travar: moldes de fórmula, andar em vez de recalcular, trabalhos em pedaços | **Publicada** (24/12/2026) |
-| v0.6.242 | 24/12/2026 | 0.8.38 Proteção completa: senha e 15 permissões em Proteger Planilha; proteção do .xls e do .ods (V240-S1); D-110 | Pronta, espera o Elias |
-| v0.6.243 | 24/12/2026 | 0.8.39 Salvar como .ods (LibreOffice e Google Planilhas); abrir .ods traz mais; D-111 | Pronta, espera o Elias |
-| v0.6.244 | 24/12/2026 | 0.8.40 AGRUPARPOR, PIVOTAR, PORCENTAGEMDE, REGEX, IMAGEM e o botão Financeira | Pronta, espera o Elias |
-| v0.6.245 | 24/12/2026 | 0.8.41 Estabilidade e rapidez, parte 2: Kanban grande; D-112, D-113, D-114 | Pronta, espera o Elias |
+| v0.6.242 | 24/12/2026 | 0.8.38 Proteção completa: senha e 15 permissões em Proteger Planilha; proteção do .xls e do .ods (V240-S1); D-110 | Aprovada e publicada em 24/12/2026 |
+| v0.6.243 | 24/12/2026 | 0.8.39 Salvar como .ods (LibreOffice e Google Planilhas); abrir .ods traz mais; D-111 | Aprovada e publicada em 24/12/2026 |
+| v0.6.244 | 24/12/2026 | 0.8.40 AGRUPARPOR, PIVOTAR, PORCENTAGEMDE, REGEX, IMAGEM e o botão Financeira | Aprovada e publicada em 24/12/2026 |
+| v0.6.245 | 24/12/2026 | 0.8.41 Estabilidade e rapidez, parte 2: Kanban grande; D-112, D-113, D-114 | Aprovada e publicada em 24/12/2026 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1415,3 +1415,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 24/12/2026 (5h20) · **Questionário:** Elias juntou à V240-S1 as etapas Salvar em outros formatos, Últimas funções do Excel 365 e Estabilidade e rapidez, parte 2, numa entrega só (ramo `lote08380`). "Pode iniciar" com Opus 5.6, esforço alto.
 - 24/12/2026 (manhã) · **v0.6.242 a v0.6.245 PRONTAS, sem publicar.** Arquivos novos: `xlsx/odsSaida.js`, `odsSaidaExtras.js`, `odsTexto.js`, `odsGrafico.js`, `odsVolta.js`; `funcoesAgrupar.js`, `funcoesRegex.js`. No Kanban cada cartão é um `Cartao` com `memo` (só o que mudou é refeito) e o `aplicarDiff` copia cada objeto uma vez só por leva. **Correção de um registro antigo:** as "4 falhas antigas da v0.6.2" no testar-navegador eram da minha divisão em faixas (o caso 190 depende dos anteriores); com as faixas 1-65, 66-140, 141-193 e 194-999 elas não acontecem. Nem app nem teste tinham defeito. **Testes:** npm test 1.353 de 1.354 (a que falta é a do V244-T1), fidelidade 49 de 49, 212 de tela (testar-faixa pede o V244-T1; textocolunas, funcoes-novas, quadro-grande, rapidez-v06235 e partes-doc falharam só com a máquina cheia e passam sozinhos), navegador 276 de 276. **Armadilha achada:** no Chrome, `input.select()` puxa o foco; atrasado por `setTimeout`, ele tirava o teclado da grade logo depois do Enter na Caixa de Nome (só seleciona se o campo ainda está em foco). Entregues: 4 páginas, 4 roteiros, `Teste-excel-v0.6.245.xlsx` (senha teste) e `Teste-libreoffice-v0.6.245.ods`.
 - 24/12/2026 (10h19) · **v0.6.242 a v0.6.245: todos os itens APROVADOS, sem comentários**, com V244-T1 (2 testes antigos atualizados; npm test 1.354 de 1.354, testar-faixa 62 de 62) e V244-S1 (mostrar a foto da função IMAGEM, só endereços https, na próxima etapa). As respostas vieram sem a ordem de publicar: não publicadas até o "pode publicar".
+- 24/12/2026 (16h56) · Elias: **"Pode publicar e iniciar a próxima etapa"** → v0.6.242 a v0.6.245 publicadas na `main` do efcwork. Próxima etapa começa pelo V244-S1.
