@@ -8,7 +8,7 @@ import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, normalFaixa, lerEnderecoCa
 import { Lote, existentes, moverFormula } from './operacoes.js';
 import { mescladas } from './modelo.js';
 import { ehErro } from './valores.js'; import { tudo } from '../nucleo/tarefa.js';
-import { reescrever, ajustarEstrutura, lerGuardada, mapearRefs } from './formula.js';
+import { reescrever, tirarLinhasNaArvore, lerGuardada, mapearRefs } from './formula.js'; import { trocarLinhasNoTexto } from './molde.js';
 import { passaCriterio, preparar } from './filtroCriterios.js';
 
 /* ---------- ordem dos valores ---------- */
@@ -182,33 +182,36 @@ const chaveDup = (v) => {
   return 't:' + String(v).toLowerCase();
 };
 /** Quais linhas de dados repetem outra (a primeira fica). colunas: números de coluna da planilha. */
-export function acharDuplicados(faixa, colunas, { cabecalho = true, valorDe }) {
+export const acharDuplicados = (faixa, colunas, op) => tudo(passosAcharDuplicados(faixa, colunas, op));
+export function* passosAcharDuplicados(faixa, colunas, { cabecalho = true, valorDe }) { /* v0.6.254: em pedaços */
   const f = normalFaixa(faixa);
   const vistos = new Set();
   const repetidas = [];
   for (let l = f.l1 + (cabecalho ? 1 : 0); l <= f.l2; l++) {
-    const k = colunas.map((cc) => chaveDup(valorDe(l, cc))).join('\u0001');
+    if (l % 200 === 0) yield; const k = colunas.map((cc) => chaveDup(valorDe(l, cc))).join('\u0001');
     if (vistos.has(k)) repetidas.push(l); else vistos.add(k);
   }
   return repetidas;
 }
 /** Apaga as linhas repetidas e sobe as de baixo (só dentro da área). Devolve { lote, removidas, restantes } ou { erro }. */
-export function removerDuplicados(c, abaId, faixa, colunas, { cabecalho = true, valorDe }) {
+export const removerDuplicados = (c, abaId, faixa, colunas, op) => tudo(passosRemoverDuplicados(c, abaId, faixa, colunas, op));
+export function* passosRemoverDuplicados(c, abaId, faixa, colunas, { cabecalho = true, valorDe }) {
   const aba = c.abas[abaId];
   const f = normalFaixa(faixa);
   if (!colunas || !colunas.length) return { erro: 'Marque pelo menos uma coluna.' };
   if (linhaTemMescla(aba, f)) return { erro: 'Tem células mescladas nesta área. Desfaça a mescla antes.' };
-  const rep = new Set(acharDuplicados(f, colunas, { cabecalho, valorDe }));
+  const rep = new Set(yield* passosAcharDuplicados(f, colunas, { cabecalho, valorDe }));
   const inicio = f.l1 + (cabecalho ? 1 : 0);
   if (!rep.size) return { lote: new Lote(c), removidas: 0, restantes: f.l2 - inicio + 1 };
   const lote = new Lote(c);
   /* DL04: as fórmulas se ajustam como numa exclusão de linhas (o Excel faz assim): =SOMA(B2:B4) embaixo vira =SOMA(B2:B3),
      e a fórmula que sobe continua apontando para a própria linha. Antes ela era copiada e o intervalo descia junto. */
-  const apagadas = [...rep].sort((a, b) => b - a);
-  const ajustar = (fx) => apagadas.reduce((g, r) => reescrever(g, (arv) => ajustarEstrutura(arv, { abaAlvo: aba.nome, abaDaFormula: aba.nome, eixo: 'l', i: r, n: -1 })), fx);
+  const soma = new Int32Array(f.l2 - f.l1 + 2); for (let l = f.l1; l <= f.l2; l++) soma[l - f.l1 + 1] = soma[l - f.l1] + (rep.has(l) ? 1 : 0); /* v0.6.254 (D-123): todas de uma vez; antes cada conta era reescrita uma vez por linha tirada */
+  const antes = (l) => (l <= f.l1 ? 0 : soma[Math.min(l - f.l1, f.l2 - f.l1 + 1)]), alvo = aba.nome.toLowerCase(), nova = (l) => (rep.has(l) ? -1 : l - antes(l));
+  const ajustar = (fx) => { const t = trocarLinhasNoTexto(fx, alvo, true, nova); return t != null ? t : reescrever(fx, (arv) => tirarLinhasNaArvore(arv, { abaAlvo: aba.nome, abaDaFormula: aba.nome, antes })); };
   let destino = inicio;
   for (let l = inicio; l <= f.l2; l++) {
-    if (rep.has(l)) continue;
+    if (l % 100 === 0) yield; if (rep.has(l)) continue;
     for (let cc = f.c1; cc <= f.c2; cc++) {
       const x = aba.cel[chave(l, cc)];
       if (destino === l) { if (x && x.f != null) { const nf = ajustar(x.f); if (nf !== x.f) lote.por(abaId, chave(l, cc), { ...x, f: nf }); } continue; }
@@ -219,7 +222,7 @@ export function removerDuplicados(c, abaId, faixa, colunas, { cabecalho = true, 
     }
     destino++;
   }
-  for (let l = destino; l <= f.l2; l++) for (let cc = f.c1; cc <= f.c2; cc++) lote.por(abaId, chave(l, cc), undefined);
+  for (let l = destino; l <= f.l2; l++) { if (l % 500 === 0) yield; for (let cc = f.c1; cc <= f.c2; cc++) lote.por(abaId, chave(l, cc), undefined); }
   return { lote, removidas: rep.size, restantes: destino - inicio };
 }
 

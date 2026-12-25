@@ -44,7 +44,7 @@ export function usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar, a
   };
   /** v0.6.251: colar, ordenar e deslocar células. passos(c): gerador -> { lote } ou { mud, trocadas }, mais o que quiser, ou { erro }. n = quantas
       células mexe. Pouca coisa ou planilha comum: na hora, como sempre. depois(r, entrou) */
-  const mexerEmMuitas = ({ passos, n, rotulo, depois, fazendo, feito }) => {
+  const mexerEmMuitas = ({ passos, n, rotulo, depois = () => {}, fazendo, feito }) => {
     if (viva.current) viva.current.terminar();
     const rot = (r) => (typeof rotulo === 'function' ? rotulo(r) : rotulo);
     const direto = () => { const cc = agora.current; if (!cc.abas[abaId]) return; const r = tudo(passos(cc)); if (r.erro || (r.lote && r.lote.vazio)) { depois(r, false); return; } depois(r, !!mudar.current(r.lote ? r.lote.mudancas() : r.mud, rot(r))); };
@@ -55,5 +55,10 @@ export function usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar, a
       const { mud, trocadas } = r.lote ? yield* r.lote.passosMudancas() : r; yield; return { ...r, mud, pronto: yield* prepararTroca(motor, comMudancas(cc, mud), trocadas) };
     }, direto, rotulo: () => cx.rotulo, depois, textos: { fazendo, feito } });
   };
-  return { estruturar, mexerEmMuitas, trabalhando };
+  /** v0.6.254: só ler (copiar): o mesmo passo a passo, sem mudar nada na planilha; vale também para quem só consulta */
+  const lerAosPoucos = ({ passos, n, depois, fazendo }) => {
+    if (viva.current) viva.current.terminar(); const direto = () => { const cc = agora.current; if (cc.abas[abaId]) depois(tudo(passos(cc)), false); };
+    if (n <= MUITAS || agora.current !== c || motor.c !== c) { direto(); return; } aosPoucos({ passos, direto, depois, textos: { fazendo } });
+  };
+  return { estruturar, mexerEmMuitas, lerAosPoucos, trabalhando };
 }

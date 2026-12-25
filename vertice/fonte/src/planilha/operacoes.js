@@ -79,14 +79,23 @@ export function existentes(aba, f) {
   return out;
 }
 
+/** v0.6.254: o mesmo, em pedaços (planilha gigante) */
+export function* passosExistentes(aba, f) {
+  if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) <= 5000) return existentes(aba, f); const out = []; let q = 0;
+  for (const k of chavesDe(aba.cel)) { if (++q % 6000 === 0) yield; const p = lerChave(k); if (p && p.l >= f.l1 && p.l <= f.l2 && p.c >= f.c1 && p.c <= f.c2) out.push([p.l, p.c, k]); }
+  return out;
+}
+
 /* ---------------- conteúdo ---------------- */
 
 /** Apaga só o conteúdo (Delete): o formato fica. */
-export function limparConteudo(c, abaId, faixas) {
+export const limparConteudo = (c, abaId, faixas) => tudo(passosLimparConteudo(c, abaId, faixas));
+export function* passosLimparConteudo(c, abaId, faixas) { /* v0.6.254: em pedaços */
+  let q = 0;
   const lote = new Lote(c);
   const aba = c.abas[abaId];
-  for (const f of faixas) for (const [, , k] of existentes(aba, f)) {
-    const cel = aba.cel[k];
+  for (const f of faixas) for (const [, , k] of yield* passosExistentes(aba, f)) {
+    if (++q % 2000 === 0) yield; const cel = aba.cel[k];
     if (cel.v === undefined && cel.f == null && !cel.im) continue;
     const { v, f: ff, im, ...resto } = cel;
     lote.por(abaId, k, resto);
@@ -179,7 +188,9 @@ export function moverFormula(f, dl, dc) {
  * Preenche "destino" continuando a "origem" (mesma largura ou altura).
  * dir: 'b' (baixo), 'c' (cima), 'd' (direita), 'e' (esquerda).
  */
-export function preencher(c, abaId, origem, destino, dir, motor) {
+export const preencher = (c, abaId, origem, destino, dir) => tudo(passosPreencher(c, abaId, origem, destino, dir));
+export function* passosPreencher(c, abaId, origem, destino, dir) { /* v0.6.254: em pedaços */
+  let q = 0;
   const lote = new Lote(c);
   const aba = c.abas[abaId];
   const vertical = dir === 'b' || dir === 'c';
@@ -201,7 +212,7 @@ export function preencher(c, abaId, origem, destino, dir, motor) {
       serie = continuarSerie(base, nDest, { ehData });
     }
     for (let j = 0; j < nDest; j++) {
-      const pos = reversa ? -(j + 1) : nOrig + j; // posição relativa ao início da origem
+      if (++q % 500 === 0) yield; const pos = reversa ? -(j + 1) : nOrig + j; // posição relativa ao início da origem
       const idxOrig = ((pos % nOrig) + nOrig) % nOrig;
       const fonte = iniciais[idxOrig];
       const [lo, co] = pega(idxOrig);
@@ -221,10 +232,11 @@ export function preencher(c, abaId, origem, destino, dir, motor) {
 }
 
 /** Ctrl+Enter: o mesmo conteúdo em toda a seleção (fórmula anda como no Excel). */
-export function preencherSelecao(c, abaId, faixas, celBase, lBase, cBase) {
-  const lote = new Lote(c);
+export const preencherSelecao = (c, abaId, faixas, celBase, lBase, cBase) => tudo(passosPreencherSelecao(c, abaId, faixas, celBase, lBase, cBase));
+export function* passosPreencherSelecao(c, abaId, faixas, celBase, lBase, cBase) {
+  const lote = new Lote(c); let q = 0;
   for (const f of faixas) for (const [l, cc] of celulasDaFaixa(f)) {
-    const k = chave(l, cc);
+    if (++q % 500 === 0) yield; const k = chave(l, cc);
     const atual = c.abas[abaId].cel[k] || {};
     const nova = { ...atual };
     delete nova.v; delete nova.f; delete nova.da; delete nova.lg;
@@ -239,11 +251,12 @@ export function preencherSelecao(c, abaId, faixas, celBase, lBase, cBase) {
 /* ---------------- copiar e colar ---------------- */
 
 /** O que vai para a área de transferência interna: as células com fórmulas e estilos. */
-export function copiar(c, abaId, f, motor) {
+export const copiar = (c, abaId, f, motor) => tudo(passosCopiar(c, abaId, f, motor));
+export function* passosCopiar(c, abaId, f, motor) { /* v0.6.254: em pedaços */
   const aba = c.abas[abaId];
   const linhas = [];
   for (let l = f.l1; l <= f.l2; l++) {
-    const lin = [];
+    if (l % 50 === 0) yield; const lin = [];
     for (let cc = f.c1; cc <= f.c2; cc++) {
       const cel = aba.cel[chave(l, cc)];
       lin.push({ cel: cel ? { ...cel } : null, estilo: cel && cel.s ? c.estilos[cel.s] : null, valor: motor ? motor.valor(abaId, l, cc) : valorGuardado(cel) });

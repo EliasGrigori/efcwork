@@ -612,14 +612,14 @@ export function* conferirAosPoucos(motor, c, titulo, { max = 200 } = {}) {
       const v = motor.valor(id, fm.l, fm.c);
       if (!ehErro(v) || fm.desc.length) continue;
       if (++vistas > 400) break;
-      const o = origemDoErro(motor, id, fm.l, fm.c);
+      yield; const o = origemDoErro(motor, id, fm.l, fm.c); /* v0.6.254: procurar a origem anda por muitas células; com muitos erros de uma vez isto prendia a tela */
       const k = o.origem.abaId + '|' + chave(o.origem.l, o.origem.c);
       if (!origens.has(k)) origens.set(k, { o, mais: 0 });
       else origens.get(k).mais++;
     }
   }
   for (const [k, { o, mais }] of origens) {
-    const causa = causaDoErro(motor, c, o.origem.abaId, o.origem.l, o.origem.c, titulo);
+    yield; const causa = causaDoErro(motor, c, o.origem.abaId, o.origem.l, o.origem.c, titulo);
     if (!causa) continue;
     /* erro que o Excel já tinha guardado (e continua igual): não é estrago do EFCdocs, então vira aviso */
     const celO = c.abas[o.origem.abaId].cel[chave(o.origem.l, o.origem.c)];

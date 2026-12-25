@@ -10,7 +10,7 @@ import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar,
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
-import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; /* v0.6.251 */
+import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; import { passosCopiaCompleta, escreverDepois } from './copiarParaFora.js'; /* v0.6.251 e v0.6.254 */
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
@@ -692,9 +692,8 @@ export function Planilha({ arquivo, cx }) {
     flushSync(() => {
       setEdit(null);
       if (preencherTudo && sel.faixas.length) {
-        const lt = O.preencherSelecao(c, e.abaId, sel.faixas, { ...nova }, e.l, e.c);
-        if (memoZero) lt.outras[`conteudo.abas.${e.abaId}.zeros`] = memoZero;
-        aplicarLote(lt, `Preencher ${contaCelulas(sel.faixas)} células`);
+        const n = contaCelulas(sel.faixas), faixas = sel.faixas, zeros = memoZero;
+        mexerEmMuitas({ n, fazendo: 'Preenchendo…', feito: 'Preenchido.', rotulo: `Preencher ${n} células`, passos: function* (cc) { const lt = yield* O.passosPreencherSelecao(cc, e.abaId, faixas, { ...nova }, e.l, e.c); if (zeros) lt.outras[`conteudo.abas.${e.abaId}.zeros`] = zeros; return { lote: lt }; } });
       } else {
         if (memoZero) lote.outras[`conteudo.abas.${e.abaId}.zeros`] = memoZero;
         lote.por(e.abaId, k, nova);
@@ -1503,32 +1502,24 @@ export function Planilha({ arquivo, cx }) {
   }, [abaId, trocarAba, mostrarCelula]);
 
   /* ---------- conteúdo: apagar, colar, copiar ---------- */
+  const noUsado = (n) => Math.min(n, (usado.lMax + 1) * (usado.cMax + 1));
+  const preencherMuitas = (o, alvo, dir, rotulo, fica) => mexerEmMuitas({ n: (alvo.l2 - alvo.l1 + 1) * (alvo.c2 - alvo.c1 + 1), fazendo: 'Preenchendo…', feito: 'Preenchido.', rotulo, passos: function* (cc) { return { lote: yield* O.passosPreencher(cc, abaId, o, alvo, dir) }; }, depois: (r, entrou) => { if (entrou && fica) setSel({ ativa: sel.ativa, faixas: [fica] }); } }); /* v0.6.254 */
   const apagar = () => {
     if (somenteLeitura) return;
-    const lote = O.limparConteudo(c, abaId, sel.faixas);
-    if (lote.vazio) return;
-    aplicarLote(lote, `Apagar ${contaCelulas(sel.faixas) === 1 ? chave(sel.ativa.l, sel.ativa.c) : contaCelulas(sel.faixas) + ' células'}`);
+    const n = contaCelulas(sel.faixas), faixas = sel.faixas; /* v0.6.254: muita coisa sai aos poucos, com a tela livre (estruturaUi.js) */
+    mexerEmMuitas({ n: noUsado(n), fazendo: 'Apagando…', feito: 'Apagado.', rotulo: `Apagar ${n === 1 ? chave(sel.ativa.l, sel.ativa.c) : n + ' células'}`, passos: function* (cc) { return { lote: yield* O.passosLimparConteudo(cc, abaId, faixas) }; } });
   };
 
+  /** v0.6.254: copiar em pedaços. pronto(r) recebe { tsv, html, lim }; muitas = o texto só fica pronto depois (copiarParaFora.js) */
   const montarCopia = (recortar) => {
     if (sel.faixas.length > 1) { cx.avisar('Para copiar, selecione uma faixa só.', { ic: 'aviso' }); return null; }
     const f = normalFaixa(faixa);
-    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) };
-    if ((lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1) > 200000) { cx.avisar('Seleção grande demais para copiar (mais de 200 mil células).', { ic: 'aviso' }); return null; }
-    const clip = O.copiar(c, abaId, lim, motor);
-    clip.marca = Math.random().toString(36).slice(2);
-    clip.recortar = !!recortar;
-    clipInterno = clip;
-    const textos = clip.linhas.map((lin, i) => lin.map((x, j) => textoCelula(motor, c, abaId, lim.l1 + i, lim.c1 + j).t));
-    const tsv = escreverTSV(textos);
-    const html = '<table data-efc="' + clip.marca + '">' + clip.linhas.map((lin, i) => '<tr>' + lin.map((x, j) => {
-      const f2 = x.cel && x.cel.f != null ? ' x:fmla="=' + escHTML(x.cel.f) + '"' : '';
-      const e = x.estilo || {};
-      const st = [e.b && 'font-weight:700', e.i && 'font-style:italic', e.cor && 'color:' + e.cor, e.fundo && 'background:' + e.fundo].filter(Boolean).join(';');
-      return `<td${f2}${st ? ` style="${st}"` : ''}>${escHTML(textos[i][j])}</td>`;
-    }).join('') + '</tr>').join('') + '</table>';
-    setCopia(recortar || true ? lim : null);
-    return { tsv, html, lim };
+    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, n = (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
+    if (n > 200000) { cx.avisar('Seleção grande demais para copiar (mais de 200 mil células).', { ic: 'aviso' }); return null; }
+    const marca = Math.random().toString(36).slice(2); let dar, r = null; const pronto = new Promise((ok) => { dar = ok; });
+    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; dar(x); } });
+    if (!r) clipInterno = null; /* o de antes não vale mais enquanto este fica pronto */
+    setCopia(lim); return { r, pronto, marca, n };
   };
 
   const colarDados = ({ html, texto, modo = 'tudo', zero = null, lembrar = false }) => {
@@ -1580,13 +1571,12 @@ export function Planilha({ arquivo, cx }) {
 
   const aoCopiar = (ev, recortar = false) => {
     if (editRef.current) return;
-    const r = montarCopia(recortar);
-    if (!r) return;
-    ev.preventDefault();
-    ev.clipboardData.setData('text/plain', r.tsv);
-    ev.clipboardData.setData('text/html', r.html);
-    const n = (r.lim.l2 - r.lim.l1 + 1) * (r.lim.c2 - r.lim.c1 + 1);
-    cx.avisar(`${recortar ? 'Recortado' : 'Copiado'}: ${n} ${n === 1 ? 'célula' : 'células'}. Cole com Ctrl+V (vale também no Excel).`, { ic: recortar ? 'recortar' : 'copiar' });
+    const m = montarCopia(recortar);
+    if (!m) return;
+    ev.preventDefault(); const txt = `${m.n} ${m.n === 1 ? 'célula' : 'células'}`, disse = () => cx.avisar(`${recortar ? 'Recortado' : 'Copiado'}: ${txt}. Cole com Ctrl+V (vale também no Excel).`, { ic: recortar ? 'recortar' : 'copiar' });
+    ev.clipboardData.setData('text/plain', m.r ? m.r.tsv : '');
+    ev.clipboardData.setData('text/html', m.r ? m.r.html : `<table data-efc="${m.marca}"></table>`);
+    if (m.r) disse(); else escreverDepois(m.pronto).then((ok) => (ok ? disse() : cx.avisar(`${txt} ${recortar ? 'recortadas' : 'copiadas'}, mas só para colar aqui no Vértice. Para colar em outro programa, escolha menos células.`, { ic: 'aviso' })));
   };
   const aoColar = (ev) => {
     if (editRef.current) return;
@@ -1615,7 +1605,7 @@ export function Planilha({ arquivo, cx }) {
   const linhasSel = () => ({ i: Math.min(faixa.l1, faixa.l2), n: Math.abs(faixa.l2 - faixa.l1) + 1 });
   const colsSel = () => ({ i: Math.min(faixa.c1, faixa.c2), n: Math.abs(faixa.c2 - faixa.c1) + 1 });
   /* v0.6.249: na planilha gigante a conta é feita aos poucos, com a tela livre (estruturaUi.js); nas outras, na hora, como sempre */
-  const { estruturar, mexerEmMuitas, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
+  const { estruturar, mexerEmMuitas, lerAosPoucos, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
   const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } estruturar('l', i, n, n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
   const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } estruturar('c', i, n, n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`); };
   const excluirLinhas = () => { const { i, n } = linhasSel(), antes = contarRefErros(); estruturar('l', i, -n, n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`, () => avisarRefs(antes)); };
@@ -2100,7 +2090,7 @@ export function Planilha({ arquivo, cx }) {
       setJanela(null);
       if (!entrou && r.lote.vazio) cx.avisar('Já estava nessa ordem.', { ic: 'classificar' }); else cx.avisar(`${r.linhas} linhas em ordem.${r.total != null ? ` A linha de total (${r.total + 1}) ficou embaixo.` : ''} Dá para desfazer.`, { ic: 'classificar' });
     } });
-    naHora = false; if (erro) return erro;
+    naHora = false; if (erro) return erro; setJanela(null);
     return null;
   };
   /* v0.6.40 (T2): cada tabela tem o filtro dela; Filtrar, Limpar e Reaplicar valem para o filtro da célula (o da tabela ou o da aba) */
@@ -2117,13 +2107,13 @@ export function Planilha({ arquivo, cx }) {
     setJanela({ tipo: 'duplicados', f, cab: temCabecalho(f) });
   };
   const aplicarDuplicados = (f, { colunas, cabecalho }) => {
-    const r = D.removerDuplicados(c, abaId, f, colunas, { cabecalho, valorDe: valorDeDados });
-    if (r.erro) return r.erro;
-    setJanela(null);
-    if (!r.removidas) { cx.avisar('Nenhuma linha repetida.', { ic: 'dupl' }); return null; }
-    aplicarLote(r.lote, 'Remover duplicados');
-    cx.avisar(`${r.removidas} linha${r.removidas > 1 ? 's' : ''} repetida${r.removidas > 1 ? 's' : ''} removida${r.removidas > 1 ? 's' : ''}; ficaram ${r.restantes}. Dá para desfazer.`, { ic: 'dupl' });
-    return null;
+    let erro = null, naHora = true;
+    mexerEmMuitas({ n: (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1), fazendo: 'Removendo…', rotulo: 'Remover duplicados', passos: (cc) => D.passosRemoverDuplicados(cc, abaId, f, colunas, { cabecalho, valorDe: valorDeDados }), depois: (r) => {
+      if (r.erro) { if (naHora) erro = r.erro; else cx.avisar(r.erro, { ic: 'aviso' }); return; }
+      setJanela(null); if (!r.removidas) { cx.avisar('Nenhuma linha repetida.', { ic: 'dupl' }); return; }
+      cx.avisar(`${r.removidas} linha${r.removidas > 1 ? 's' : ''} repetida${r.removidas > 1 ? 's' : ''} removida${r.removidas > 1 ? 's' : ''}; ficaram ${r.restantes}. Dá para desfazer.`, { ic: 'dupl' });
+    } });
+    naHora = false; if (!erro) setJanela(null); return erro; /* na planilha gigante a janela fecha e o trabalho segue na barra de baixo */
   };
   const liberarSelecao = (liberar) => {
     const faixas = sel.faixas.map(normalFaixa);
@@ -2266,13 +2256,13 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.selecionarTudo': setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] }); return true;
       case 'editar.preencherBaixo': return ed(() => {
         const f = normalFaixa(faixa);
-        if (f.l1 === f.l2) { if (f.l1 === 0) return; aplicarLote(O.preencher(c, abaId, { ...f, l1: f.l1 - 1, l2: f.l1 - 1 }, f, 'b', motor), 'Preencher para baixo'); return; }
-        aplicarLote(O.preencher(c, abaId, { ...f, l2: f.l1 }, { ...f, l1: f.l1 + 1 }, 'b', motor), 'Preencher para baixo');
+        if (f.l1 === f.l2) { if (f.l1 === 0) return; preencherMuitas({ ...f, l1: f.l1 - 1, l2: f.l1 - 1 }, f, 'b', 'Preencher para baixo'); return; }
+        preencherMuitas({ ...f, l2: f.l1 }, { ...f, l1: f.l1 + 1 }, 'b', 'Preencher para baixo');
       });
       case 'editar.preencherDireita': return ed(() => {
         const f = normalFaixa(faixa);
-        if (f.c1 === f.c2) { if (f.c1 === 0) return; aplicarLote(O.preencher(c, abaId, { ...f, c1: f.c1 - 1, c2: f.c1 - 1 }, f, 'd', motor), 'Preencher para a direita'); return; }
-        aplicarLote(O.preencher(c, abaId, { ...f, c2: f.c1 }, { ...f, c1: f.c1 + 1 }, 'd', motor), 'Preencher para a direita');
+        if (f.c1 === f.c2) { if (f.c1 === 0) return; preencherMuitas({ ...f, c1: f.c1 - 1, c2: f.c1 - 1 }, f, 'd', 'Preencher para a direita'); return; }
+        preencherMuitas({ ...f, c2: f.c1 }, { ...f, c1: f.c1 + 1 }, 'd', 'Preencher para a direita');
       });
       case 'planilha.limparConteudo': return ed(apagar);
       case 'planilha.inserirLinha': return ed(inserirLinhas);
@@ -2469,9 +2459,9 @@ export function Planilha({ arquivo, cx }) {
   };
 
   const copiarPorBotao = async (recortar) => {
-    const r = montarCopia(recortar);
-    if (!r) return;
-    try {
+    const m = montarCopia(recortar);
+    if (!m) return;
+    const r = m.r; if (!r) await escreverDepois(m.pronto); else try {
       if (navigator.clipboard && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([r.tsv], { type: 'text/plain' }), 'text/html': new Blob([r.html], { type: 'text/html' }) })]);
       } else if (navigator.clipboard) await navigator.clipboard.writeText(r.tsv);
@@ -2831,9 +2821,7 @@ export function Planilha({ arquivo, cx }) {
     if (a.tipo === 'alca' && a.alvo) {
       const n = (a.alvo.l2 - a.alvo.l1 + 1) * (a.alvo.c2 - a.alvo.c1 + 1);
       if (n > 200000) { cx.avisar('Preenchimento grande demais.', { ic: 'aviso' }); return; }
-      if (aplicarLote(O.preencher(c, abaId, a.origem, a.alvo, a.dir, motor), `Preencher ${n} ${n === 1 ? 'célula' : 'células'}`)) {
-        setSel({ ativa: sel.ativa, faixas: [a.destino] });
-      }
+      preencherMuitas(a.origem, a.alvo, a.dir, `Preencher ${n} ${n === 1 ? 'célula' : 'células'}`, a.destino);
     }
     if (a.tipo === 'sel' && pincel) aplicarPincel(sel.faixas);
     if (a.tipo === 'apontar') { const r = (editRef.current && editRef.current.onde === 'barra' ? campoBarra : campoCel).current; if (r) r.focar(); }
@@ -2856,7 +2844,7 @@ export function Planilha({ arquivo, cx }) {
     while (binTem(viz, fim + 1)) fim++;
     if (fim <= o.l2) { cx.avisar('Não achei dados na coluna ao lado para saber até onde preencher.', { ic: 'info' }); return; }
     const alvo = { ...o, l1: o.l2 + 1, l2: fim };
-    if (aplicarLote(O.preencher(c, abaId, o, alvo, 'b', motor), `Preencher até a linha ${fim + 1}`)) setSel({ ativa: sel.ativa, faixas: [{ ...o, l2: fim }] });
+    preencherMuitas(o, alvo, 'b', `Preencher até a linha ${fim + 1}`, { ...o, l2: fim });
   };
 
   const abrirMenuCelula = (x, y, o) => {
@@ -3516,7 +3504,7 @@ export function Planilha({ arquivo, cx }) {
         aoEscolher={(exp) => { const a = exp ? janela.rg : janela.f; setJanela(null); const e = aplicarClassificar(a, { niveis: [{ col: janela.col, desc: janela.desc }], cabecalho: temCabecalho(a) }); if (e) cx.avisar(e, { ic: 'aviso' }); }} />}
       {janela && janela.tipo === 'duplicados' && (
         <JanelaDuplicados faixa={janela.f} subtitulo={`Procura em ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} titulos={(cc) => textoDeDados(janela.f.l1, cc)}
-          contar={(cols, cab) => D.acharDuplicados(janela.f, cols, { cabecalho: cab, valorDe: valorDeDados }).length}
+          contar={(cols, cab) => D.passosAcharDuplicados(janela.f, cols, { cabecalho: cab, valorDe: valorDeDados })}
           aoAplicar={(x) => aplicarDuplicados(janela.f, x)} aoFechar={() => setJanela(null)} />
       )}
       {janela && janela.tipo === 'estatistica' && <JanelaEstatistica faixa={janela.f} subtitulo={`Resumo de ${textoFaixa(janela.f)}`} cabecalho0={janela.cab} titulos={(cc) => textoDeDados(janela.f.l1, cc)} numeros={(cc, cab) => AN.numerosDaColuna(janela.f, cc, cab, valorDeDados)} aoFechar={() => setJanela(null)} aoAplicar={(x) => { const r = AN.montarEstatistica(c, abaId, janela.f, { ...x, titulos: (cc) => textoDeDados(janela.f.l1, cc) }); if (r.erro) return r.erro; setJanela(null); if (mudar(r.mud, 'Estatística descritiva')) { setTimeout(() => trocarAba(r.id), 0); cx.avisar(`Resumo na aba "${r.nome}", com fórmulas ligadas aos dados. Dá para desfazer.`, { ic: 'grafico' }); } return null; }} />}

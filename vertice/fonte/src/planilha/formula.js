@@ -458,6 +458,11 @@ export function ajustarEstrutura(arv, { abaAlvo, abaDaFormula, eixo, i, n }) {
   });
 }
 
+/** v0.6.254: tirar várias linhas de uma vez (Remover duplicados): o mesmo que excluir uma por uma. antes(l) = quantas saíram acima de l */
+export const tirarLinhasNaArvore = (arv, { abaAlvo, abaDaFormula, antes }) => mapearRefs(arv, (r) => {
+  if (!daAba(r, abaAlvo, abaDaFormula)) return r; if (r.t === 'ref') return antes(r.l + 1) !== antes(r.l) ? REF_ERR : { ...r, l: r.l - antes(r.l) };
+  if (r.tipo === 'col') return r; const a = r.l1 - antes(r.l1), b = r.l2 - antes(r.l2 + 1); return b < a ? REF_ERR : { ...r, l1: a, l2: b };
+});
 export function renomearAbaNaArvore(arv, velho, novo) {
   return mapearRefs(arv, (r) => (r.aba != null && r.aba.toLowerCase() === velho.toLowerCase() ? { ...r, aba: novo } : r));
 }

@@ -1,5 +1,6 @@
 /* EFCdocs — Planilha (v0.6.3): janelas de Classificar, Remover duplicados e Travar modelo, e o menu da seta do filtro. */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { tarefa, tudo } from '../nucleo/tarefa.js';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 import { letraCol } from './ref.js';
 import { atributosDe, embaralharSenha, PERMISSOES } from './protecao.js'; import './hipoteses.css'; /* v0.6.242 */
@@ -80,14 +81,16 @@ export function JanelaDuplicados({ faixa, subtitulo, titulos, cabecalho0, contar
   const [marcadas, setMarcadas] = useState(() => new Set(cols));
   const [erro, setErro] = useState('');
   const escolhidas = cols.filter((cc) => marcadas.has(cc));
-  const quantas = useMemo(() => contar(escolhidas, cab), [escolhidas.join(','), cab]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* v0.6.254: em pedaços; na planilha comum fica pronto antes de aparecer. null = ainda contando */
+  const qual = escolhidas.join(',') + '|' + cab, poucas = (faixa.l2 - faixa.l1) * cols.length < 20000, [conta, setConta] = useState(() => (poucas ? { qual, n: tudo(contar(escolhidas, cab)).length } : {})), quantas = conta.qual === qual ? conta.n : null;
+  useEffect(() => { if (conta.qual === qual) return undefined; const t = tarefa(contar(escolhidas, cab), (r) => setConta({ qual, n: r ? r.length : 0 })); if (poucas) t.terminar(); return () => t.cancelar(); }, [qual]); // eslint-disable-line react-hooks/exhaustive-deps
   const alternar = (cc) => setMarcadas((s) => { const n = new Set(s); if (n.has(cc)) n.delete(cc); else n.add(cc); return n; });
   const aplicar = () => { const e = aoAplicar({ colunas: escolhidas, cabecalho: cab }); if (e) setErro(e); };
   return (
     <Janela titulo="Remover duplicados" icone="dupl" subtitulo={subtitulo} aoFechar={aoFechar} classe="pl-jdados" rodape={(
       <>
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn sm primary" disabled={!quantas || !escolhidas.length} data-foco onClick={aplicar}>{quantas ? `Remover ${quantas} linha${quantas > 1 ? 's' : ''}` : 'Nada repetido'}</button>
+        <button type="button" className="btn sm primary" disabled={!quantas || !escolhidas.length} data-foco onClick={aplicar}>{quantas ? `Remover ${quantas} linha${quantas > 1 ? 's' : ''}` : quantas == null ? 'Contando…' : 'Nada repetido'}</button>
       </>
     )}>
       <div className="janela-c rg-corpo">
@@ -105,7 +108,7 @@ export function JanelaDuplicados({ faixa, subtitulo, titulos, cabecalho0, contar
         </section>
         <label className="dd-cab"><input type="checkbox" checked={cab} onChange={(ev) => setCab(ev.target.checked)} /><span>A primeira linha é o cabeçalho</span></label>
         <p className="dd-previa" role="status" data-dupl-previa>
-          {!escolhidas.length ? 'Marque pelo menos uma coluna.' : quantas ? `${quantas} linha${quantas > 1 ? 's repetidas serão removidas' : ' repetida será removida'}; a primeira de cada grupo fica.` : 'Nenhuma linha repetida com estas colunas.'}
+          {!escolhidas.length ? 'Marque pelo menos uma coluna.' : quantas ? `${quantas} linha${quantas > 1 ? 's repetidas serão removidas' : ' repetida será removida'}; a primeira de cada grupo fica.` : quantas == null ? 'Contando as linhas repetidas…' : 'Nenhuma linha repetida com estas colunas.'}
         </p>
         <p className="dd-dica">Letras maiúsculas e minúsculas contam como iguais. As linhas de baixo sobem; dá para desfazer.</p>
         {erro && <p className="rg-erro" role="alert">{erro}</p>}

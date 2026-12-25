@@ -82,6 +82,13 @@ export function andarNoTexto(f, i, n, alvo, mesma) {
   return !ok || fora ? null : p ? t + f.slice(p) : f;
 }
 
+/** v0.6.254: troca o número de cada linha citada na aba alvo por nova(linha), direto no texto; nova devolve -1 = só pela árvore (null) */
+export function trocarLinhasNoTexto(f, alvo, mesma, nova) {
+  let t = '', p = 0, fora = false, u0 = -2, uv = false;
+  const ok = percorrer(f, (a, b, l, a0, a1) => { if (a0 < 0) { if (!mesma) return; } else { if (a0 !== u0) { u0 = a0; uv = semAspas(f, a0, a1) === alvo; } if (!uv) return; } const y = nova(l); if (y === l) return; if (y < 0) { fora = true; return; } t += f.slice(p, a) + (y + 1); p = b; });
+  return !ok || fora ? null : p ? t + f.slice(p) : f;
+}
+
 /** O registro de uma fórmula no motor. A árvore só é montada quando alguém calcula ou olha a fórmula (abrir 90 mil fórmulas do Excel já
     calculadas não precisa de nenhuma). */
 export class Conta {
