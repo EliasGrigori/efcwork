@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (25/12/2026, madrugada):** **v0.6.250 a v0.6.253 PRONTAS, sem publicar** (ramo `lote08460`): Documento ligado à Planilha, Planilha gigante parte 2, Senha nos formatos que faltam (e o Word antigo .doc) e Quadro mais leve. Esperam as respostas dele e a ordem de publicar. No ar: Vértice v0.6.249 e Cwork v0.6.103 (`b7c4e39`).
+- **Agora (25/12/2026, 07h):** **v0.6.250 a v0.6.253 APROVADAS inteiras (17 itens, sem comentários) e PUBLICADAS** na `main`: Documento ligado à Planilha, Planilha gigante parte 2, Senha nos formatos que faltam (e o Word antigo .doc) e Quadro mais leve. No ar: Vértice v0.6.253 e Cwork v0.6.103 (sem mudança). Próxima etapa: a que ele escolher no questionário.
 - **Antes (24/12/2026, 22h30):** **v0.6.246 a v0.6.249 APROVADAS (20 itens, com o V247-T1 aplicado) e PUBLICADAS** com o "Pode publicar e iniciar a próxima etapa" dele. No ar: Vértice v0.6.249 e Cwork v0.6.103.
 - **Antes (24/12/2026, manhã):** **v0.6.242 a v0.6.245 PUBLICADAS** (24/12, 16h56, ordem "Pode publicar e iniciar a próxima etapa"): Proteção completa (V240-S1), Salvar como .ods, funções do Microsoft 365 com o botão Financeira, e Kanban grande mais leve. **Todos os itens APROVADOS (24/12, 10h19)**. V244-T1 aplicado; V244-S1 aprovado para a próxima etapa. Cwork no ar: v0.6.103, sem mudança.
 - **Antes (24/12/2026, 5h08):** **v0.6.238 a v0.6.241 PUBLICADAS** com a ordem do Elias (tudo aprovado; V238-T1 e V239-T1 aplicados). No ar: Vértice v0.6.241 e Cwork v0.6.103 (sem mudança). Próxima: V240-S1 (senha e permissões em Proteger Planilha), aprovada.
@@ -500,7 +500,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 25/12):** esperar as respostas das páginas v0.6.250 a v0.6.253 e a ordem de publicar. Faltam as respostas das páginas v0.6.231, v0.6.232 e v0.6.233, e abrir no Excel e no Word dele os arquivos Teste da v0.6.234, v0.6.245, v0.6.249 (senha: teste) e v0.6.253.
+**Da IA (próximo, 25/12):** perguntar a próxima etapa (questionário). Faltam as respostas das páginas v0.6.231, v0.6.232 e v0.6.233, e abrir no Excel e no Word dele os arquivos Teste da v0.6.234, v0.6.245, v0.6.249 (senha: teste) e v0.6.253.
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -792,10 +792,10 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.247 | 24/12/2026 | 0.8.43 Gráficos novos do Excel: desenhar, inserir e formatar (7 tipos); D-115, D-116, D-117 | Aprovada e publicada em 24/12 |
 | v0.6.248 | 24/12/2026 | 0.8.44 Documento parte 6: arquivo com senha (Word e Excel), Planilha no Documento, Instantâneo de Tela, Brilho e Reflexo | Aprovada e publicada em 24/12 |
 | v0.6.249 | 24/12/2026 | 0.8.45 Inserir e excluir linha em planilha gigante sem travar; D-118, D-119 | Aprovada e publicada em 24/12 |
-| v0.6.250 | 24/12/2026 | 0.8.46 Documento ligado à Planilha (tabela e gráfico); D-120, D-121 | Pronta, sem publicar |
-| v0.6.251 | 24/12/2026 | 0.8.47 Planilha gigante parte 2: colar, ordenar e deslocar células aos poucos, Desfazer na hora | Pronta, sem publicar |
-| v0.6.252 | 24/12/2026 | 0.8.48 Senha no .xls, .doc e .ods, no Comparar e na Mala Direta; abre o Word antigo (.doc); D-122 | Pronta, sem publicar |
-| v0.6.253 | 25/12/2026 | 0.8.49 Kanban com mais de mil cartões sem prender a tela | Pronta, sem publicar |
+| v0.6.250 | 24/12/2026 | 0.8.46 Documento ligado à Planilha (tabela e gráfico); D-120, D-121 | Aprovada e publicada em 25/12/2026 |
+| v0.6.251 | 24/12/2026 | 0.8.47 Planilha gigante parte 2: colar, ordenar e deslocar células aos poucos, Desfazer na hora | Aprovada e publicada em 25/12/2026 |
+| v0.6.252 | 24/12/2026 | 0.8.48 Senha no .xls, .doc e .ods, no Comparar e na Mala Direta; abre o Word antigo (.doc); D-122 | Aprovada e publicada em 25/12/2026 |
+| v0.6.253 | 25/12/2026 | 0.8.49 Kanban com mais de mil cartões sem prender a tela | Aprovada e publicada em 25/12/2026 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1450,3 +1450,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 24/12/2026 (22:20) · Respostas da v0.6.246 a v0.6.249: os 20 itens APROVADOS, sem comentários (V247-T1 incluído). Depois: "Pode publicar e iniciar a próxima etapa". Com os 5 testes antigos atualizados: npm test 1.380 de 1.380, faixa 62 de 62.
 - 24/12/2026 (22h40) · Publicada a v0.6.246 a v0.6.249 (`b7c4e39`; 314 arquivos do site conferidos iguais). Questionário: o Elias escolheu as quatro juntas: **Documento ligado à Planilha (v0.6.250), Planilha gigante parte 2 (v0.6.251), Senha nos formatos que faltam (v0.6.252), Quadro mais leve (v0.6.253)**; "Pode iniciar" (Opus 5.6, esforço alto). Ramo `lote08460`.
 - 25/12/2026 (madrugada) · **v0.6.250 a v0.6.253 PRONTAS, sem publicar.** Arquivos novos: `documento/graficoDaPlanilha.js`, `ligacoesPlanilha.js`, `ligacoesUi.jsx`; `planilha/colarDeFora.js`, e em `estruturaUi.js` o `mexerEmMuitas` (qualquer mudança em muita célula, escrita como gerador, entra aos poucos) com `prepararTroca` em `motorEstado.js`; `nucleo/cifrasAntigas.js` e `senhaAntiga.js`; `documento/docx/docAntigo.js`; `scripts/medir-gigante-colar.mjs` e `medir-kanban.mjs`. **Decisão da IA a mostrar:** a ligação avisa e pergunta (não muda relatório antigo sozinha); "Atualizar sozinha" é escolha por ligação. **Por que o .doc passou a abrir:** sem isso, ".doc com senha" não teria o que mostrar. **Regressão:** npm test 1.394 de 1.394, 229 roteiros de tela (testar-codigos-doc falhou com a máquina cheia e passou sozinho), navegador 276 de 276, fidelidade 49 de 49. Nenhum teste antigo precisou mudar. Entregues: 4 páginas de aprovação, 4 roteiros do Grok, `Teste-word-ligado-v0.6.253.docx`.
+- 25/12/2026 (06:57) · **v0.6.250 a v0.6.253 APROVADAS inteiras** (V250-01 a 06; V251-01 a 04; V252-01 a 05; V253-01 e 02), sem comentários. Ordem dele: "Pode publicar e iniciar a próxima etapa". Publicadas em seguida.
