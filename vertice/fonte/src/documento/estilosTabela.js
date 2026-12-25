@@ -139,7 +139,7 @@ export function noTrPr(cabeca, nome, xml) {
   return c.replace(/<w:trPr>([\s\S]*?)<\/w:trPr>/, (todo, dentro) => {
     let d = dentro.replace(new RegExp(`<w:${nome}\\b[^>]*\\/>`), '');
     if (xml) {
-      const depois = ORDEM_TR.slice(ORDEM_TR.indexOf(nome) + 1), m = new RegExp(`<w:(${depois.join('|')})\\b`).exec(d);
+      const depois = ORDEM_TR.slice(ORDEM_TR.indexOf(nome) + 1), m = depois.length && new RegExp(`<w:(${depois.join('|')})\\b`).exec(d);
       d = m ? d.slice(0, m.index) + xml + d.slice(m.index) : d + xml;
     }
     return d ? `<w:trPr>${d}</w:trPr>` : '';
@@ -158,7 +158,7 @@ export function noTblPr(cabeca, nome, xml) {
   return c.replace(/<w:tblPr>([\s\S]*?)<\/w:tblPr>/, (todo, dentro) => {
     let d = dentro.replace(new RegExp(`<w:${nome}\\b[^>]*\\/>|<w:${nome}\\b[^>]*>[\\s\\S]*?<\\/w:${nome}>`), '');
     if (xml) {
-      const depois = ORDEM_TBL.slice(ORDEM_TBL.indexOf(nome) + 1), m = new RegExp(`<w:(${depois.join('|')})\\b`).exec(d);
+      const depois = ORDEM_TBL.slice(ORDEM_TBL.indexOf(nome) + 1), m = depois.length && new RegExp(`<w:(${depois.join('|')})\\b`).exec(d); /* D-121 (v0.6.250): a descrição, que é a última, entrava no começo */
       d = m ? d.slice(0, m.index) + xml + d.slice(m.index) : d + xml;
     }
     return `<w:tblPr>${d}</w:tblPr>`;

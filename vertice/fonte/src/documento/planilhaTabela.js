@@ -44,9 +44,9 @@ export function lerArea(c, id, motor, texto) {
 }
 const JC = { c: 'center', d: 'right', j: 'both' }, ESP = { 1: 4, 2: 12, 3: 18 };
 /** o w:tbl. op: { cores (as cores, letras e bordas da planilha), grade (linhas finas onde não há borda), repetir (a 1ª linha em cada folha) } */
-export function tabelaDaPlanilha(g, larguraPt, estiloId, op = {}) {
+export function tabelaDaPlanilha(g, larguraPt, estiloId, op = {}, fixas = null) { /* fixas (v0.6.250): as larguras (pt) que a tabela já tinha no documento */
   const cores = op.cores !== false, soma = g.larg.reduce((a, b) => a + b, 0), total = Math.min(Math.round(soma * 15), Math.round(larguraPt * 20)), f = total / (soma * 15);
-  const W = g.larg.map((w) => Math.max(60, Math.floor((w / soma) * total))), pt = (t) => Math.max(6, Math.round((f < 0.95 ? Math.max(f, 0.6) : 1) * (t || 11) * 2) / 2);
+  const W = fixas ? fixas.map((w) => Math.round(w * 20)) : g.larg.map((w) => Math.max(60, Math.floor((w / soma) * total))), pt = (t) => Math.max(6, Math.round((f < 0.95 ? Math.max(f, 0.6) : 1) * (t || 11) * 2) / 2);
   const lado = (n, b, cor) => (b ? `<w:${n} w:val="single" w:sz="${ESP[b] || 4}" w:space="0" w:color="${cor || '000000'}"/>` : op.grade ? `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>` : '');
   const linhas = g.linhas.map((L, i) => {
     const tr = (g.alt[i] ? `<w:trHeight w:val="${Math.round(g.alt[i] * 15 * Math.min(1, Math.max(f, 0.6)))}"/>` : '') + (op.repetir && i === 0 ? '<w:tblHeader/>' : '');

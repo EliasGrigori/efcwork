@@ -89,6 +89,7 @@ export const COMANDOS_084 = [
   /* v0.6.232 (Arquivos e fotos) */
   C('arquivo.exportarOds', 'Salvar como .ods', 'n:salvarOds', { chega: 'v0.6.243', mods: ['planilha'], acao: 'exportar', sin: ['ods', 'libreoffice', 'openoffice', 'opendocument', 'calc', 'google planilhas', 'baixar ods'] }),
   C('inserir.planilhaDoc', 'Planilha no Documento', 'n:planilhaNoDoc', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['planilha do excel', 'tabela do excel', 'inserir planilha', 'colar planilha', 'excel no word', 'trazer da planilha'] }),
+  C('arquivo.ligacoes', 'Ligações com Planilhas', 'n:ligacoes', { chega: 'v0.6.250', mods: ['docx'], acao: 'planilha.editar', sin: ['editar links para arquivos', 'atualizar tabela', 'atualizar da planilha', 'vínculo', 'planilha ligada', 'tabela ligada', 'gráfico ligado'] }),
   C('inserir.instantaneo', 'Instantâneo de Tela', 'n:instantaneo', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['print', 'print da tela', 'captura de tela', 'recorte de tela', 'screenshot', 'foto da tela'] }),
   C('formatar.brilho', 'Brilho no Texto', 'n:efeitoBrilho', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['glow', 'texto brilhante', 'luz em volta da letra', 'efeitos de texto'] }),
   C('formatar.reflexo', 'Reflexo no Texto', 'n:efeitoReflexo', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['reflection', 'espelhado', 'espelho do texto', 'efeitos de texto'] }),

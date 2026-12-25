@@ -7,7 +7,7 @@
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
 import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
-import { history, undo, redo, closeHistory } from 'prosemirror-history';
+import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
@@ -730,7 +730,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /** v0.6.105: botão da faixa (true se o Documento tratou) e o que a faixa mostra */
     comando: (id) => (RC.comandos[id] ? RC.comandos[id](view) : cmds.comando(id)), titulosEscondidos: () => (RC.ocultos(view.state) || { size: 0 }).size, /* v0.6.236 */
     objetos: ctx.objetos, revisao: ctx.revisao, alteracoes: ctx.alteracoes, podeComentar: () => ctx.podeComentar(), /* v0.6.135: o Painel de Seleção; v0.6.144: os comentários (o painel dos balões) */
-    graficos: ctx.graficoDoc, antes: () => corpoBase.antes, parte: (n) => parte(n), /* v0.6.136; v0.6.156: a Cor da Página e o painel de Estilos */
+    E: () => E, porPartes: (p) => porPartesDoc(p), fecharPasso: closeHistory, podeDesfazer: () => undoDepth(view.state) > 0, /* v0.6.250: ligacoesPlanilha.js */ graficos: ctx.graficoDoc, antes: () => corpoBase.antes, parte: (n) => parte(n), /* v0.6.136; v0.6.156: a Cor da Página e o painel de Estilos */
     simularCompactar: (v) => ctx.imagemDoc.compactar(v, true), /* v0.6.133: a janela Compactar Imagens mostra quanto diminui */
     busca: cmds.busca,
     porLink: (t, u) => cmds.porLink(t, u),

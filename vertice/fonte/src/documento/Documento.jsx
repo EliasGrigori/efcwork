@@ -124,7 +124,7 @@ const janDoc = () => import('./janelaDoc.jsx'); /* v0.6.161: Exibir › Janela (
 const DivisaoDoc = lazy(() => janDoc().then((m) => ({ default: m.DivisaoDoc })));
 const LadoALado = lazy(() => janDoc().then((m) => ({ default: m.LadoALado })));
 const JanelaLadoALado = lazy(() => janDoc().then((m) => ({ default: m.JanelaLadoALado })));
-const i2 = (n) => lazy(() => import('./janelasInserir2.jsx').then((m) => ({ default: m[n] }))), JanelaPlanilhaDoc = i2('JanelaPlanilhaDoc'), JanelaInstantaneo = i2('JanelaInstantaneo'), JanelaBrilhoReflexo = i2('JanelaBrilhoReflexo'); /* v0.6.248 */
+const i2 = (n) => lazy(() => import('./janelasInserir2.jsx').then((m) => ({ default: m[n] }))), JanelaPlanilhaDoc = i2('JanelaPlanilhaDoc'), JanelaInstantaneo = i2('JanelaInstantaneo'), JanelaBrilhoReflexo = i2('JanelaBrilhoReflexo'), li = (n) => lazy(() => import('./ligacoesUi.jsx').then((m) => ({ default: m[n] }))), BarraLigacoes = li('BarraLigacoes'), JanelaLigacoes = li('JanelaLigacoes'); /* v0.6.248 */
 const JanelaMala = lazy(() => import('./janelasMala.jsx').then((m) => ({ default: m.JanelaMala }))); /* v0.6.162 a v0.6.164 (0.7.9): Mala Direta */
 const JANELA_IDS = new Set(['revisao.lerVoz', 'exibir.dividir', 'exibir.verLadoALado', 'exibir.rolagemSincronizada', 'exibir.redefinirPosicao']);
 const JanelaLocalizarAvancado = lazy(() => import('./janelaLocalizar.jsx').then((m) => ({ default: m.JanelaLocalizarAvancado }))); /* v0.6.160 (0.7.8b) */
@@ -559,6 +559,7 @@ export function Documento({ arquivo, cx }) {
     } catch (e) { cx.avisar('Não deu para comparar: ' + (e && e.message ? e.message : 'arquivo inválido.'), { ic: 'aviso' }); }
   };
   /* v0.6.201 (R52): o botão direito do Word; Shift + botão direito deixa o menu do navegador (ortografia) */
+  const [temLig, setTemLig] = useState(false); useEffect(() => { if (ed) setTemLig(/\[vtc1\|/.test(JSON.stringify(c.corpo))); }, [ed]); // eslint-disable-line react-hooks/exhaustive-deps
   const [menuDoc, setMenuDoc] = useState(null);
   const menuNoClique = (ev) => {
     if (ev.defaultPrevented || ev.shiftKey || !ed || cx.cel || !ed.view.dom.contains(ev.target)) return;
@@ -592,6 +593,7 @@ export function Documento({ arquivo, cx }) {
   };
   return (
     <>
+    {ed && temLig && <Suspense fallback={null}><BarraLigacoes ed={ed} cx={cx} id={arquivo.ficha.id} /></Suspense>}
     <div ref={area} className={'sup sup-docx dc-area' + (ex.folhaEscura ? ' folha-escura' : '') + ((painelRev || ex.nav) && !cx.cel ? ' com-painel-esq' : '') + (painelDir && !cx.cel ? ' com-painel-dir' : '') + ' modo-' + ex.modo + (ex.vista ? ' com-vista' : '') + (ex.regua && !cx.cel ? ' com-regua' : '') + (jw.divisao && !ex.vista ? ' com-divisao' : '') + (jw.lado ? ' com-lado' : '') + (jw.voz ? ' com-voz' : '')} style={{ ...(jw.divisao && !ex.vista ? { flex: 'none', height: ((1 - jw.divisao) * 100) + '%' } : {}), ...(jw.lado ? { marginRight: (jw.lado.fracao * 100) + '%' } : {}) }} data-documento data-modo-exibir={ex.modo}>
       {/* encolhe só o desenho (transform): as linhas quebram igual às do medidor, que mede sem encolher */}
       <div ref={molduraRef} onContextMenu={menuNoClique} className={'dc-moldura' + (baloes && !comLista && !cx.cel ? ' com-baloes' : '')} style={g ? { width: larguraPapel * PT * escala + (baloes && !comLista && !cx.cel ? LARG_BALOES : 0), height: alturaTotal * PT * escala } : undefined}>
@@ -674,7 +676,8 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'bordasSombreamento' && <Suspense fallback={null}><JanelaBordasSombreamento key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('paragrafo.aplicarBordas|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'classificarTexto' && <Suspense fallback={null}><JanelaClassificarTexto key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('classificar.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'capitular' && <Suspense fallback={null}><JanelaCapitular key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('capitular.aplicar|' + JSON.stringify(v)); }} /></Suspense>}
-    {ed && janela && janela.tipo === 'planilhaDoc' && <Suspense fallback={null}><JanelaPlanilhaDoc key={janela.k} dados={janela.dados} banco={cx.banco} cx={cx} aoFechar={fecharJanela} aoOk={(xml) => { setJanela(null); ed.view.focus(); ed.comando('inserir.planilhaDoc|' + xml); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'planilhaDoc' && <Suspense fallback={null}><JanelaPlanilhaDoc key={janela.k} dados={janela.dados} banco={cx.banco} cx={cx} aoFechar={() => { fecharJanela(); setTemLig(true); /* v0.6.250 */ }} aoOk={(xml) => { setTemLig(true); setJanela(null); ed.view.focus(); ed.comando('inserir.planilhaDoc|' + xml); }} /></Suspense>}
+    {ed && janela && janela.tipo === 'ligacoes' && <Suspense fallback={null}><JanelaLigacoes key={janela.k} dados={janela.dados} ed={ed} cx={cx} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'instantaneo' && <Suspense fallback={null}><JanelaInstantaneo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} /></Suspense>}
     {ed && janela && janela.tipo === 'brilhoReflexo' && <Suspense fallback={null}><JanelaBrilhoReflexo key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(o) => { setJanela(null); ed.view.focus(); if (o) ed.comando('efeito.brilhoReflexo|' + JSON.stringify(o)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'fonteDoc' && <Suspense fallback={null}><JanelaFonteDoc key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.aplicar|' + JSON.stringify(v)); }} aoPadrao={(v) => { setJanela(null); ed.view.focus(); ed.comando('fonte.padrao|' + JSON.stringify(v)); }} /></Suspense>}

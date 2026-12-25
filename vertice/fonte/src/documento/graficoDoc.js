@@ -92,7 +92,8 @@ export function gradeDoXml(xml) {
 const CACHE = new Map();
 /** o desenho guardado (o mesmo gráfico no mesmo tamanho não é desenhado de novo a cada medida da folha) */
 export function svgCache(xml, w, h) {
-  const k = xml.length + ':' + xml.slice(-200) + ':' + Math.round(w) + 'x' + Math.round(h);
+  let h1 = 5381, h2 = 52711; for (let i = 0; i < xml.length; i++) { const q = xml.charCodeAt(i); h1 = Math.imul(h1, 33) ^ q; h2 = Math.imul(h2, 31) + q | 0; } /* D-120 (v0.6.250): pelo tamanho e pelo fim, 120 virar 200 parecia o mesmo gráfico e a folha não mudava */
+  const k = xml.length + ':' + h1 + ':' + h2 + ':' + Math.round(w) + 'x' + Math.round(h);
   if (!CACHE.has(k)) { if (CACHE.size > 60) CACHE.clear(); CACHE.set(k, svgDoXml(xml, w, h)); }
   return CACHE.get(k);
 }

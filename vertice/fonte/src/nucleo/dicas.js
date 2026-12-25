@@ -449,6 +449,7 @@ export const DESCRICAO = {
   'inserir.foto': 'Põe uma foto dentro da célula (da câmera ou do aparelho). Ela anda junto com a linha; dois cliques abrem grande.',
   'arquivo.exportarOds': 'Baixa esta planilha como .ods, o formato do LibreOffice, com fórmulas, cores, gráficos e abas. O Google Planilhas também abre.',
   'inserir.planilhaDoc': 'Traz uma parte de uma Planilha do Vértice ou de um arquivo do Excel como tabela, com cores, bordas e números iguais.',
+  'arquivo.ligacoes': 'As tabelas e os gráficos deste documento que vêm de uma Planilha: conferir, atualizar e tirar a ligação.',
   'inserir.instantaneo': 'Tira uma foto de uma janela ou da tela e põe no documento, inteira ou só um pedaço.',
   'formatar.brilho': 'Uma luz colorida em volta das letras.',
   'formatar.reflexo': 'As letras espelhadas embaixo, como na água.',
