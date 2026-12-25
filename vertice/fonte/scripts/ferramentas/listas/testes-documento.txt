@@ -88,3 +88,5 @@ testar-senha-formatos
 testar-senha-formatos-cel
 testar-grafico-ligado
 testar-grafico-ligado-cel
+testar-word-antigo
+testar-word-antigo-cel

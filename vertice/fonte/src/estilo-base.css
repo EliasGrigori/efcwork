@@ -1542,6 +1542,7 @@ svg {
   box-shadow: 0 10px 26px #0000004d;
   pointer-events: auto;
 }
+.toast > span { min-width: 0; overflow-wrap: anywhere; } /* v0.6.256: nome de arquivo comprido saía da tela */
 .toast svg {
   width: 18px;
   height: 18px;

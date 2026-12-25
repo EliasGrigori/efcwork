@@ -69,7 +69,7 @@ function resolvedorDeImagens(c, relsNome = 'word/_rels/document.xml.rels') { /* 
     if (cache.has(id)) return cache.get(id);
     const p = c.partes.find((x) => x.nome === alvo.get(id));
     const tipo = p && /\.png$/i.test(p.nome) ? 'image/png' : p && /\.gif$/i.test(p.nome) ? 'image/gif' : 'image/jpeg';
-    const url = p && p.b64 ? `data:${tipo};base64,${p.b64}` : null;
+    const url = p && p.b64 && !/\.(emf|wmf|tiff?|pct)$/i.test(p.nome) ? `data:${tipo};base64,${p.b64}` : null;
     cache.set(id, url);
     return url;
   };

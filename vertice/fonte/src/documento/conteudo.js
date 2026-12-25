@@ -11,7 +11,7 @@ import { limparNotas } from './notasXml.js'; /* v0.6.148: nota sem marca no text
 import { limparComentarios } from './comentariosXml.js'; /* v0.6.144: comentário sem marca (texto apagado) não vai para o Word */
 
 /** o aviso ao abrir: diz o que o .doc tinha e não veio */
-export const avisoDoWord = (op) => (op.fora && op.fora.length ? `"{nome}" aberto do Word antigo. Não veio: ${op.fora.join(', ').toLowerCase()}.` : '"{nome}" aberto do Word.');
+export const avisoDoWord = (op) => (op.fora && op.fora.length ? `"{nome}" aberto do Word antigo. Não veio: ${op.fora.map((x) => x[0].toLowerCase() + x.slice(1)).join(', ')}.` : '"{nome}" aberto do Word.');
 const TEXTO = /\.(xml|rels|vml)$/i;
 const paraB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const deB64 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));

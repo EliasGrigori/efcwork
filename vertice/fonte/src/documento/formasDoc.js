@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.134, 0.7.3d): as formas do Word (wps:wsp) lidas e desenhadas: a geometria pronta (a:prstGeom,
    pelas definições do ECMA em formasPresets.js, que carrega só quando o documento tem forma), o preenchimento e o contorno
    (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
+import { caminhosLivres } from './formaLivre.js'; /* v0.6.256 */
 import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
 import { lerGradiente, lerEfeitos, efeitosAtuais } from './efeitosForma.js';
 import { svgWarp } from './wordArtWarp.js'; /* v0.6.167 (0.8.0c): WordArt transformado */
@@ -84,7 +85,7 @@ export function lerForma(bruto) {
   const ins = (k, pad) => { const x = new RegExp(`\\b${k}="(\\d+)"`).exec(body); return (x ? Number(x[1]) : pad) / 12700; };
   const fonte = corDML((/<a:fontRef\b[^>]*>([\s\S]*?)<\/a:fontRef>/.exec(estilo) || ['', ''])[1]);
   return {
-    prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), adj, fundo, linha,
+    prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), livre: geo ? null : spPr, adj, fundo, linha,
     rot: Number((/\brot="(-?\d+)"/.exec(xfrm) || [])[1] || 0) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
     warp: (/<a:prstTxWarp prst="(\w+)"/.exec(wsp) || [])[1] || null, /* v0.6.167 */
     caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto: (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(wsp) || [])[1] ?? null,
@@ -178,8 +179,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.setAttribute('aria-hidden', 'true');
     svg.style.cssText = `position:absolute;left:0;top:${h < 1 ? -0.5 : 0}pt;width:${sw}pt;height:${sh}pt;overflow:visible;pointer-events:none${f.flipH || f.flipV ? `;transform:scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1})` : ''}`;
-    let caminhos;
-    if (defs) { const r = caminhosDaForma(defs, w, h, f.adj); caminhos = r.caminhos; caixaTexto = r.texto; }
+    let caminhos = f.prst === 'custom' ? caminhosLivres(f.livre, w, h) : null;
+    if (caminhos) { /* v0.6.256: à mão livre */ } else if (defs) { const r = caminhosDaForma(defs, w, h, f.adj); caminhos = r.caminhos; caixaTexto = r.texto; }
     else if (f.prst === 'ellipse' || f.prst === 'flowChartConnector') caminhos = [{ d: `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`, fill: 'norm', stroke: true }];
     else if (ehLinha(f.prst)) caminhos = [{ d: `M0 0L${w} ${h}`, fill: 'none', stroke: true }];
     else caminhos = [{ d: `M0 0H${w}V${h}H0Z`, fill: 'norm', stroke: true }];
