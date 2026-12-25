@@ -1,5 +1,5 @@
 /* EFCdocs — Planilha (v0.6.3): janelas de Classificar, Remover duplicados e Travar modelo, e o menu da seta do filtro. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { tarefa, tudo } from '../nucleo/tarefa.js';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 import { letraCol } from './ref.js';
@@ -81,9 +81,9 @@ export function JanelaDuplicados({ faixa, subtitulo, titulos, cabecalho0, contar
   const [marcadas, setMarcadas] = useState(() => new Set(cols));
   const [erro, setErro] = useState('');
   const escolhidas = cols.filter((cc) => marcadas.has(cc));
-  /* v0.6.254: em pedaços; na planilha comum fica pronto antes de aparecer. null = ainda contando */
+  /* v0.6.254: em pedaços; na planilha comum fica pronto antes de aparecer. null = ainda contando (useLayoutEffect: na comum, a contagem nova sai antes de a tela piscar) */
   const qual = escolhidas.join(',') + '|' + cab, poucas = (faixa.l2 - faixa.l1) * cols.length < 20000, [conta, setConta] = useState(() => (poucas ? { qual, n: tudo(contar(escolhidas, cab)).length } : {})), quantas = conta.qual === qual ? conta.n : null;
-  useEffect(() => { if (conta.qual === qual) return undefined; const t = tarefa(contar(escolhidas, cab), (r) => setConta({ qual, n: r ? r.length : 0 })); if (poucas) t.terminar(); return () => t.cancelar(); }, [qual]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (conta.qual === qual) return undefined; const t = tarefa(contar(escolhidas, cab), (r) => setConta({ qual, n: r ? r.length : 0 })); if (poucas) t.terminar(); return () => t.cancelar(); }, [qual]); // eslint-disable-line react-hooks/exhaustive-deps
   const alternar = (cc) => setMarcadas((s) => { const n = new Set(s); if (n.has(cc)) n.delete(cc); else n.add(cc); return n; });
   const aplicar = () => { const e = aoAplicar({ colunas: escolhidas, cabecalho: cab }); if (e) setErro(e); };
   return (

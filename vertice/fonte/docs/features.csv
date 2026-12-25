@@ -777,3 +777,8 @@ F775;Planilha;Planilha gigante: colar, ordenar e deslocar células sem prender a
 F776;Geral;Abrir .xls, .doc e .ods com senha;"Também no Comparar, Ver Lado a Lado, Texto de Arquivo e Mala Direta";funciona;"L-165";v0.6.252;testar-senha-formatos; v06252.test.mjs
 F777;Documento;Abrir o Word antigo (.doc);"Word 97 a 2003, vira documento novo";funciona;"L-166";v0.6.252;testar-senha-formatos; v06252.test.mjs
 F778;Quadro;Kanban com mais de mil cartões;"Escolher, arrastar, soltar, desfazer e escrever sem prender a tela";funciona;"L-167";v0.6.253;testar-kanban-leve
+F779;Planilha;Planilha gigante: copiar, apagar, preencher e remover duplicados sem prender a tela;"Também o Ctrl+Enter";funciona;"L-168";v0.6.254;testar-gigante-parte3; v06254.test.mjs
+F780;Documento;Gráficos novos do Excel no Documento;"Cascata, Funil, Mapa de Árvore, Explosão Solar, Histograma, Pareto e Caixa Estreita";funciona;"L-169";v0.6.255;testar-grafico-ligado; v06255.test.mjs
+F781;Documento;Gráfico ligado que leva as linhas novas;"Caixa em cada ligação";funciona;"L-169";v0.6.255;testar-grafico-ligado; v06255.test.mjs
+F782;Documento;Word antigo completo;"Notas, comentários, caixas de texto, desenhos, tabela dentro de tabela, tabulações e formulário";funciona;"L-170";v0.6.256;testar-word-antigo; v06256.test.mjs
+F783;Geral;Aviso no lugar da tela em branco quando o arquivo tem erro;"Voltar ao Início e Tentar de novo";funciona;"";v0.6.257;testar-revisao-v06257
