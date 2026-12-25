@@ -190,3 +190,6 @@ input.kb-titulo { min-width: 240px; outline: none; background: var(--surface); b
 @media (pointer: coarse) { .kb-gv-aba { height: 44px; } }
 .kb-gv-como { font-size: 13px; color: var(--text-dim); } /* v0.6.73 (P2) */
 .kb-gv-como b { color: var(--text); }
+/* v0.6.253: com mais de 150 cartões, os que estão fora da tela não são desenhados nem medidos; a folga deixa a sombra e a moldura do escolhido aparecerem inteiras */
+.kb-muitos .kb-item { content-visibility: auto; overflow-clip-margin: 40px; }
+@media print { .kb-muitos .kb-item { content-visibility: visible; } }

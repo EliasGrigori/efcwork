@@ -2,7 +2,7 @@
    Arrastar um cartão muda a coluna (e a ordem); o post-it continua no mesmo lugar no quadro livre.
    v0.6.20 (parte 4): desenho novo. O cartão é o próprio post-it (papel da cor que a pessoa escolheu, sem faixa de lado);
    em cima, o andamento do quadro; cada coluna mostra quanto do quadro está nela; ao mover, os cartões deslizam até o lugar. */
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { criarArrastoKanban } from './kanbanArrasto.js'; /* v0.6.64: arrastar com fluidez (F1 a F7) */
 import { Mov } from '../ui/fluidez.js';
@@ -20,6 +20,8 @@ import { cartaoDaRota, tirarCartaoDaRota } from '../ponte/conversa.js'; /* v0.6.
 import { etiquetasDe, etiquetaDo, contagemEtiquetas, passaNoFiltro, resumoFiltro, indiceNaColuna, SEM } from './etiquetas.js'; /* v0.6.66 (N1) */
 import { fluxoLigado, atividadesDoFluxo, mudancasLigarFluxo, linhasAndamento } from './fluxoKanban.js'; /* v0.6.68 (R44) */
 
+/** onde cada cartão está na tela, contando a rolagem: Map id → { k (.kb-item), x, y, w, h } */
+const lugaresDe = (el) => { const m = new Map(), sx = el.scrollLeft, sy = el.scrollTop; for (const k of el.querySelectorAll('.kb-item')) { const r = k.getBoundingClientRect(); m.set(k.firstElementChild.dataset.item, { k, x: r.left + sx, y: r.top + sy, w: r.width, h: r.height }); } return m; };
 const NIVEL = { alta: 3, media: 2, baixa: 1 };
 
 /** v0.6.65 (V2): o rodapé do cartão só com o que existe: quem responde (ícone de pessoa e nome), o prazo, o GUT e os comentários.
@@ -109,10 +111,12 @@ function papelDoCartao(it) {
 
 /** Um cartão. v0.6.245: só é refeito quando muda alguma coisa que ele mostra (com mil cartões, mover um refazia todos). A.current = as ações de agora. */
 const mesmo = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]));
-const Cartao = memo(function Cartao({ it, eti, resumo, escolhido, valor, codigos, somenteLeitura, A }) {
+/** v0.6.253: com muitos cartões, os que estão fora da tela não são desenhados (content-visibility, kanban.css); a altura de quem ainda não apareceu é estimada pelo texto */
+const MUITOS = 150, alturaDe = (it, resumo) => 34 + 21 * Math.max(1, String(it.texto || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 37)), 0)) + (tituloDe(it) ? 24 : 0) + (resumo && (resumo.resp || resumo.prazo || resumo.gut > 0) ? 30 : 0);
+const Cartao = memo(function Cartao({ it, muitos, eti, resumo, escolhido, valor, codigos, somenteLeitura, A }) {
   const papel = papelDoCartao(it);
   return (
-    <div className="kb-item">
+    <div className="kb-item" style={muitos ? { containIntrinsicSize: `auto ${alturaDe(it, resumo)}px` } : undefined}>
       <article className={'kb-card qi-tex-' + papel.tex + (eti ? ' kb-com-eti' : '') + (it.tipo === 'processo' ? ' kb-ativ' : '') + (escolhido ? ' sel' : '') + (somenteLeitura || it.trava ? '' : ' kb-solto')}
         data-item={it.id} data-tipo={it.tipo} style={papel.style}
         onPointerDown={(ev) => A.current.baixo(ev, it)}
@@ -140,12 +144,39 @@ const Cartao = memo(function Cartao({ it, eti, resumo, escolhido, valor, codigos
       </article>
     </div>
   );
-}, (a, b) => a.it === b.it && a.escolhido === b.escolhido && a.valor === b.valor && a.codigos === b.codigos && a.somenteLeitura === b.somenteLeitura && mesmo(a.eti, b.eti) && mesmo(a.resumo, b.resumo));
+}, (a, b) => a.it === b.it && a.muitos === b.muitos && a.escolhido === b.escolhido && a.valor === b.valor && a.codigos === b.codigos && a.somenteLeitura === b.somenteLeitura && mesmo(a.eti, b.eti) && mesmo(a.resumo, b.resumo));
+
+/** Uma coluna. v0.6.253: escolher ou escrever num cartão refaz só a coluna dele */
+const Coluna = memo(function Coluna({ c, k, i, lista, total, sel1, edita, codigos, hoje, muitos, somenteLeitura, A }) {
+  return (
+          <section className="kb-col" data-col={k.id} aria-label={'Coluna ' + k.nome}>
+            <header className="kb-h">
+              <button type="button" className="kb-nome" disabled={somenteLeitura} title="Renomear a coluna" onClick={() => A.current.menuColuna(k, i)}>{k.nome}</button>
+              <span className="kb-qt">{lista.length}</span>
+              <span className="kb-parte" aria-hidden="true"><i style={{ transform: `scaleX(${total ? lista.length / total : 0})` }} /></span>
+              {!somenteLeitura && (
+                <span className="kb-acoes">
+                  <button type="button" className="rbi" title="Mover a coluna para a esquerda" aria-label="Mover a coluna para a esquerda" disabled={i === 0} onClick={() => A.current.andarColuna(k.id, -1)}><Icone n="setaEsq" /></button>
+                  <button type="button" className="rbi" title="Mover a coluna para a direita" aria-label="Mover a coluna para a direita" disabled={i === c.colunas.length - 1} onClick={() => A.current.andarColuna(k.id, 1)}><Icone n="setaDir" /></button>
+                  <button type="button" className="rbi" title="Tirar a coluna (só vazia)" aria-label={'Tirar a coluna ' + k.nome} onClick={() => A.current.tirarColuna(k)}><Icone n="lixeira" /></button>
+                </span>
+              )}
+            </header>
+            <div className="kb-lista">
+              {lista.map((it) => <Cartao key={it.id} it={it} muitos={muitos} eti={etiquetaDo(c, it)} resumo={resumoTarefa(c, it, hoje)} escolhido={sel1.includes(it.id)} valor={edita && edita.id === it.id ? edita.valor : null} codigos={codigos} somenteLeitura={somenteLeitura} A={A} />)}
+              {!lista.length && <p className="kb-sem">{somenteLeitura ? 'Nada aqui.' : 'Arraste um post-it para cá.'}</p>}
+            </div>
+            {!somenteLeitura && <button type="button" className="kb-novo" onClick={() => A.current.novoNaColuna(k.id)}><Icone n="plus" />Post-it</button>}
+          </section>
+  );
+}, (a, b) => Object.keys(b).every((q) => a[q] === b[q] || (q === 'sel1' && a[q].join() === b[q].join())
+  || (q === 'c' && a.c.colunas === b.c.colunas && a.c.etiquetas === b.c.etiquetas) || (q === 'lista' && a.lista.length === b.lista.length && a.lista.every((x, i) => x === b.lista[i])))); /* mover um cartão refaz só as duas colunas dele */
 
 export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codigos, hoje, ficha }) {
-  const grupos = porColuna(c);
+  const grupos = useMemo(() => porColuna(c), [c]);
   const [editando, setEditando] = useState(null);
   const [escondidas, setEscondidas] = useState(() => new Set()); /* v0.6.66 (N1): etiquetas escondidas pelo filtro */
+  const listas = useMemo(() => Object.fromEntries(c.colunas.map((k) => [k.id, (grupos[k.id] || []).filter((it) => passaNoFiltro(it, escondidas))])), [c, grupos, escondidas]); /* v0.6.66 (N1) */
   const [gaveta, setGaveta] = useState(null); /* v0.6.67 (N2): post-it com a gaveta de comentários aberta */
   const [pedido, setPedido] = useState(0); /* v0.6.69: o balão do cartão abre a gaveta em Comentários */
   const abrirGaveta = (id) => { setGaveta(id); setPedido((n) => n + 1); };
@@ -157,38 +188,35 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
   /* v0.6.64: o arrasto mexe só no DOM (kanbanArrasto.js); o React fica sabendo no fim, com a coluna e o lugar */
   const arrastando = useRef(false), aoSoltarRef = useRef(null), arr = useRef(null);
   /* ao mover, criar ou tirar, cada cartão desliza do lugar antigo até o novo (só transform; 250 ms da escala) */
-  const palco = useRef(null), lugares = useRef(new Map());
+  /* v0.6.253: só quando o quadro muda (escolher um cartão não mede nada). O antes é medido aqui, ainda com a tela de antes; o depois, com ela pronta */
+  const palco = useRef(null), lugares = useRef(null), deslizes = useRef([]), mostrado = useRef(null), A = useRef(null), marca = [c, escondidas, codigos, editando && editando.id];
+  const mudou = !mostrado.current || marca.some((x, i) => x !== mostrado.current[i]);
+  if (mudou && palco.current && !lugares.current && !arrastando.current && !Mov.reduzido()) lugares.current = lugaresDe(palco.current);
   useLayoutEffect(() => {
-    const el = palco.current; if (!el) return;
-    const agora = new Map();
-    const R = el.getBoundingClientRect(); /* v0.6.179: só os cartões à vista (com folga) deslizam; com mil cartões animar todos travava */
-    for (const k of el.querySelectorAll('.kb-card[data-item]:not(.kb-fantasma)')) { const r = (k.closest('.kb-item') || k).getBoundingClientRect(); /* v0.6.245 (D-114): mede o lugar (.kb-item), não o cartão no meio do deslize; antes, depois de desfazer, o primeiro clique fazia os cartões deslizarem de novo e o toque duplo não abria */ agora.set(k.dataset.item, { x: r.left + el.scrollLeft, y: r.top + el.scrollTop, k, r, ve: r.bottom > R.top - 300 && r.top < R.bottom + 300 }); }
-    if (!arrastando.current && !Mov.reduzido()) {
-      for (const n of agora.values()) if (n.ve) { const v = n.k.getBoundingClientRect(); n.ox = v.left - n.r.left; n.oy = v.top - n.r.top; } /* quem ainda está deslizando parte de onde a pessoa o vê (medidos todos antes de animar) */
-      for (const [id, n] of agora) {
-        if (!n.ve) continue;
-        const a = lugares.current.get(id);
-        if (!a) { if (lugares.current.size) n.k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-entra'; continue; }
-        const dx = a.x - n.x, dy = a.y - n.y;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) n.k.animate([{ transform: `translate(${dx + n.ox}px, ${dy + n.oy}px)` }, { transform: 'none' }], { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }).id = 'kb-desliza';
-      }
+    mostrado.current = marca; const el = palco.current, antes = lugares.current; lugares.current = null;
+    if (!el || !antes || !antes.size || arrastando.current || Mov.reduzido()) return;
+    for (const a of deslizes.current) a.cancel(); deslizes.current = []; /* quem ainda deslizava recomeça de onde a pessoa o vê */
+    const R = el.getBoundingClientRect(), op = { duration: Mov.ms('--duration-fast', 250), easing: 'cubic-bezier(.22,1,.36,1)' }, mexer = [];
+    for (const [id, n] of lugaresDe(el)) {
+      if (!(n.x - el.scrollLeft < R.right + 200 && n.x - el.scrollLeft + n.w > R.left - 200 && n.y - el.scrollTop < R.bottom + 200 && n.y - el.scrollTop + n.h > R.top - 200)) continue; /* v0.6.179: só os cartões à vista (com folga) deslizam */
+      const a = antes.get(id), dx = a ? a.x - n.x : 0, dy = a ? a.y - n.y : 0; if (!a || Math.abs(dx) > 1 || Math.abs(dy) > 1) mexer.push([n.k, a, dx, dy]);
     }
-    lugares.current = agora;
+    for (const [k, a, dx, dy] of mexer) if (a) { const n = k.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], op); n.id = 'kb-desliza'; deslizes.current.push(n); } else k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], op).id = 'kb-entra';
   });
   if (!arr.current) arr.current = criarArrastoKanban({ raiz: () => palco.current, aoMudar: (v) => { arrastando.current = v; }, aoSoltar: (f) => aoSoltarRef.current(f) });
   useEffect(() => () => arr.current && arr.current.parar(), []);
   /* fim do arrasto: o deslize parte de onde cada cartão estava na tela (com a vaga), então o cartão solto não pula */
   aoSoltarRef.current = ({ id, col, indice, cancelado, lugares: ondeEstavam }) => {
-    lugares.current = new Map([...ondeEstavam].map(([k, v]) => [k, { ...v, k: null }]));
-    if (cancelado || !col || !c.itens[id] || c.itens[id].trava) return;
+    lugares.current = ondeEstavam;
+    if (cancelado || !col || !c.itens[id] || c.itens[id].trava) { lugares.current = null; return; }
     const cheia = (grupos[col] || []).filter((x) => x.id !== id), visiveis = cheia.filter((x) => passaNoFiltro(x, escondidas)); /* v0.6.66: com o filtro, a vaga conta só os à vista */
     const mud = mudancasMoverKanban(c, id, col, indiceNaColuna(cheia, visiveis, indice));
     const nome = (c.colunas.find((k) => k.id === col) || {}).nome;
-    if (Object.keys(mud).length) flushSync(() => aplicarQ(mud, 'Mover para ' + nome, 'moveu'));
+    if (Object.keys(mud).length) flushSync(() => aplicarQ(mud, 'Mover para ' + nome, 'moveu')); else lugares.current = null;
   };
   /* o andamento do quadro: quantos post-its, quantos na última coluna (feitos) e quantos com prazo vencido */
-  const todos = c.colunas.flatMap((k) => grupos[k.id] || []);
-  const feitos = todos.filter((it) => concluida(c, it)).length, vencidos = todos.filter((it) => vencida(c, it, hoje)).length;
+  const { todos, feitos, vencidos } = useMemo(() => { const l = c.colunas.flatMap((k) => grupos[k.id] || []); return { todos: l, feitos: l.filter((it) => concluida(c, it)).length, vencidos: l.filter((it) => vencida(c, it, hoje)).length }; }, [c, grupos, hoje]);
+  const muitos = todos.length > MUITOS;
   const pct = todos.length ? Math.round((feitos / todos.length) * 100) : 0;
 
   const baixo = (ev, it) => {
@@ -243,9 +271,9 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     aplicarQ(r.mudancas, 'Tirar coluna', 'tirou coluna');
   };
 
-  const A = useRef(null), escolhidos = new Set(sel.itens); A.current = { baixo, setEditando, excluirCartao, terminarEdicao, abrirGaveta };
+  A.current = { baixo, setEditando, excluirCartao, terminarEdicao, abrirGaveta, andarColuna: (id, n) => aplicarQ(moverColuna(c, id, n), 'Mover coluna', 'moveu coluna'), menuColuna, tirarColuna, novoNaColuna };
   return (
-    <div className="kb" ref={palco}>
+    <div className={'kb' + (muitos ? ' kb-muitos' : '')} ref={palco}>
       <header className="kb-and" data-kb-andamento aria-label="Andamento do quadro">
         <NomeQuadro ficha={ficha} cx={cx} />
         <b>{todos.length} {todos.some((x) => x.tipo !== 'postit') ? (todos.length === 1 ? 'cartão' : 'cartões') : todos.length === 1 ? 'post-it' : 'post-its'}</b>
@@ -261,30 +289,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
           </button>
         )}
       </header>
-      {c.colunas.map((k, i) => {
-        const lista = (grupos[k.id] || []).filter((it) => passaNoFiltro(it, escondidas)); /* v0.6.66 (N1) */
-        return (
-          <section key={k.id} className="kb-col" data-col={k.id} aria-label={'Coluna ' + k.nome}>
-            <header className="kb-h">
-              <button type="button" className="kb-nome" disabled={somenteLeitura} title="Renomear a coluna" onClick={() => menuColuna(k, i)}>{k.nome}</button>
-              <span className="kb-qt">{lista.length}</span>
-              <span className="kb-parte" aria-hidden="true"><i style={{ transform: `scaleX(${todos.length ? lista.length / todos.length : 0})` }} /></span>
-              {!somenteLeitura && (
-                <span className="kb-acoes">
-                  <button type="button" className="rbi" title="Mover a coluna para a esquerda" aria-label="Mover a coluna para a esquerda" disabled={i === 0} onClick={() => aplicarQ(moverColuna(c, k.id, -1), 'Mover coluna', 'moveu coluna')}><Icone n="setaEsq" /></button>
-                  <button type="button" className="rbi" title="Mover a coluna para a direita" aria-label="Mover a coluna para a direita" disabled={i === c.colunas.length - 1} onClick={() => aplicarQ(moverColuna(c, k.id, 1), 'Mover coluna', 'moveu coluna')}><Icone n="setaDir" /></button>
-                  <button type="button" className="rbi" title="Tirar a coluna (só vazia)" aria-label={'Tirar a coluna ' + k.nome} onClick={() => tirarColuna(k)}><Icone n="lixeira" /></button>
-                </span>
-              )}
-            </header>
-            <div className="kb-lista">
-              {lista.map((it) => <Cartao key={it.id} it={it} eti={etiquetaDo(c, it)} resumo={resumoTarefa(c, it, hoje)} escolhido={escolhidos.has(it.id)} valor={editando && editando.id === it.id ? editando.valor : null} codigos={codigos} somenteLeitura={somenteLeitura} A={A} />)}
-              {!lista.length && <p className="kb-sem">{somenteLeitura ? 'Nada aqui.' : 'Arraste um post-it para cá.'}</p>}
-            </div>
-            {!somenteLeitura && <button type="button" className="kb-novo" onClick={() => novoNaColuna(k.id)}><Icone n="plus" />Post-it</button>}
-          </section>
-        );
-      })}
+      {c.colunas.map((k, i) => { const lista = listas[k.id], tem = (id) => c.itens[id] && lista.includes(c.itens[id]); return <Coluna key={k.id} c={c} k={k} i={i} lista={lista} total={todos.length} sel1={sel.itens.filter(tem)} edita={editando && tem(editando.id) ? editando : null} codigos={codigos} hoje={hoje} muitos={muitos} somenteLeitura={somenteLeitura} A={A} />; })}
       {gaveta && c.itens[gaveta] && (
         <GavetaComentarios c={c} id={gaveta} pedido={pedido} aplicarQ={aplicarQ} somenteLeitura={somenteLeitura} fechar={() => setGaveta(null)} abrir={setGaveta}
           ids={c.colunas.flatMap((k) => (grupos[k.id] || []).filter((x) => passaNoFiltro(x, escondidas)).map((x) => x.id))} />

@@ -110,3 +110,5 @@ testar-inserir-gigante
 testar-inserir-gigante-cel
 testar-gigante-colar
 testar-gigante-colar-cel
+testar-kanban-leve
+testar-kanban-leve-cel

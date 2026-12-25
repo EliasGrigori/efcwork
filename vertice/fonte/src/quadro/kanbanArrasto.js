@@ -30,7 +30,7 @@ const SUAVE = 'cubic-bezier(.25,.8,.25,1)';
  * @param {(ativo: boolean) => void} [op.aoMudar]  avisa quando começa e quando termina
  */
 export function criarArrastoKanban(op) {
-  let ar = null; /* o arrasto em andamento */
+  let ar = null; /* o arrasto em andamento */ let deslizes = []; /* v0.6.253: os que este arrasto começou (procurar em mil cartões custava) */
   let pendente = null; /* apertou e ainda não andou 6 px */
 
   const raiz = () => op.raiz();
@@ -50,13 +50,13 @@ export function criarArrastoKanban(op) {
     if (reduzido()) return;
     const dur = token('--duration-fast', 250), lista = [...antes].filter(([e]) => e.isConnected && e !== (ar && ar.vaga));
     /* v0.6.179: primeiro tira os deslizes em andamento, depois mede todos de uma vez, depois anima (antes media e mexia um por um) */
-    for (const [e] of lista) for (const a of e.getAnimations()) if (a.id === DESLIZE) a.cancel();
+    for (const a of deslizes) a.cancel(); deslizes = [];
     const agora = lista.map(([e, r0]) => [e, r0, e.getBoundingClientRect()]);
     for (const [e, r0, r] of agora) {
       const dx = r0.left - r.left, dy = r0.top - r.top;
       if (Math.abs(dx) + Math.abs(dy) < 1) continue;
       /* sai de onde o cartão está agora (mesmo no meio de outro deslize), sem pulo */
-      e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: dur, easing: SUAVE }).id = DESLIZE;
+      const n = e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: dur, easing: SUAVE }); n.id = DESLIZE; deslizes.push(n);
     }
   };
   const colMaisPerto = (x) => {
@@ -136,7 +136,7 @@ export function criarArrastoKanban(op) {
   /* onde cada cartão está agora (o que a pessoa vê), na mesma conta do deslize do Kanban.jsx (com a rolagem) */
   function lugaresAgora(idMovido, rVaga) {
     const R = raiz(), m = new Map();
-    for (const k of R.querySelectorAll('.kb-card[data-item]')) { if (k.closest('.kb-item') && k.closest('.kb-item').style.display === 'none') continue; const r = k.getBoundingClientRect(); m.set(k.dataset.item, { x: r.left + R.scrollLeft, y: r.top + R.scrollTop }); }
+    for (const k of R.querySelectorAll('.kb-item')) { if (k.style.display === 'none') continue; const r = k.getBoundingClientRect(); m.set(k.firstElementChild.dataset.item, { x: r.left + R.scrollLeft, y: r.top + R.scrollTop }); } /* v0.6.253: mede o lugar, não o cartão de dentro (medir por dentro obriga o navegador a desenhar quem está fora da tela) */
     if (idMovido && rVaga) m.set(idMovido, { x: rVaga.left + R.scrollLeft, y: rVaga.top + R.scrollTop });
     return m;
   }
@@ -168,7 +168,7 @@ export function criarArrastoKanban(op) {
   }
 
   function limpar(a) {
-    for (const e of raiz().querySelectorAll('.kb-item')) for (const x of e.getAnimations()) if (x.id === DESLIZE) x.cancel(); /* o deslize do fim fica com o Kanban.jsx, a partir dos lugares de agora */
+    for (const x of deslizes) x.cancel(); deslizes = []; /* o deslize do fim fica com o Kanban.jsx, a partir dos lugares de agora */
     if (a.f && a.f.isConnected) a.f.remove();
     raiz().classList.remove('kb-arrastando');
     if (a.vaga && a.vaga.isConnected) a.vaga.remove();
