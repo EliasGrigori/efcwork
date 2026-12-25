@@ -770,3 +770,10 @@ F768;Documento;Inserir › Tabela › Planilha;"Parte de uma planilha vira tabel
 F769;Documento;Inserir › Imagens › Instantâneo de Tela;"Com recorte; só no computador";funciona;"L-161";v0.6.248;testar-doc-parte6
 F770;Documento;Efeitos de Texto › Brilho e Reflexo;"4 tamanhos e 9 reflexos do Word";funciona;"L-161";v0.6.248;testar-doc-parte6
 F771;Planilha;Planilha gigante: inserir e excluir linha sem prender a tela;"Também o Desfazer e o menu do número da linha";funciona;"L-162";v0.6.249;testar-inserir-gigante; v06249.test.mjs
+F772;Documento;Inserir › Tabela › Planilha: Ligar à planilha;"A tabela avisa e se atualiza quando a planilha muda";funciona;"L-163";v0.6.250;testar-ligacoes-doc
+F773;Documento;Inserir › Tabela › Planilha: Gráfico;"O gráfico da planilha entra no documento, ligado";funciona;"L-163";v0.6.250;testar-ligacoes-doc; v06250.test.mjs
+F774;Documento;Inserir › Tabela › Ligações com Planilhas;"Estado, avisar ou atualizar sozinha, abrir e tirar a ligação";funciona;"L-163";v0.6.250;testar-ligacoes-doc
+F775;Planilha;Planilha gigante: colar, ordenar e deslocar células sem prender a tela;"Também o Desfazer e a ordem pelo filtro";funciona;"L-164";v0.6.251;testar-gigante-colar; v06251.test.mjs
+F776;Geral;Abrir .xls, .doc e .ods com senha;"Também no Comparar, Ver Lado a Lado, Texto de Arquivo e Mala Direta";funciona;"L-165";v0.6.252;testar-senha-formatos; v06252.test.mjs
+F777;Documento;Abrir o Word antigo (.doc);"Word 97 a 2003, vira documento novo";funciona;"L-166";v0.6.252;testar-senha-formatos; v06252.test.mjs
+F778;Quadro;Kanban com mais de mil cartões;"Escolher, arrastar, soltar, desfazer e escrever sem prender a tela";funciona;"L-167";v0.6.253;testar-kanban-leve

@@ -45,7 +45,8 @@ await passo('janela', async () => {
   await naPlan(); await digitar('B4', '333'); await espera(1500); await noDoc(); await p.waitForFunction(() => /333/.test(document.querySelector('.dc-texto table.dc-tab-ed').innerText)); await espera(400); await foto('sozinha'); diz('no modo "Atualizar sozinha" a tabela muda sem perguntar e avisa', /Atualizado pela planilha/.test(await p.locator('body').innerText()));
 });
 await passo('word', async () => {
-  const [d] = await Promise.all([p.waitForEvent('download'), cmd('Arquivo', 'arquivo.exportarWord')]); const a = join(tmp, 'saida.docx'); await d.saveAs(a);
+  if (process.env.GUARDAR) { await p.locator('[data-lig-atualizar]').click(); await espera(900); } /* o arquivo de teste para o Word sai com a tabela e o gráfico em dia */
+  const [d] = await Promise.all([p.waitForEvent('download'), cmd('Arquivo', 'arquivo.exportarWord')]); const a = join(tmp, 'saida.docx'); await d.saveAs(a); if (process.env.GUARDAR) await d.saveAs(process.env.GUARDAR);
   const r = py(`import docx,sys,zipfile,io,openpyxl,re
 d=docx.Document(sys.argv[1]); t=d.tables[0]; print([[c.text for c in r.cells] for r in t.rows]); z=zipfile.ZipFile(sys.argv[1]); x=z.read('word/document.xml').decode('utf8'); print(len(re.findall(r'vtc1',x)), 'Tabela ligada à planilha' in x)
 r=z.read('word/_rels/document.xml.rels').decode(); rid=re.search(r'<c:chart[^>]*r:id="([^"]+)"',x).group(1); g='word/'+re.search(r'<Relationship[^>]*Id="'+rid+r'"[^>]*Target="([^"]+)"',r).group(1); print(g); c=z.read(g).decode('utf8'); print('externalData' in c, 'extLst' in c, 'T-04' in c or 'T-03' in c); e=z.read(g.replace('charts/','charts/_rels/')+'.rels').decode(); w=openpyxl.load_workbook(io.BytesIO(z.read('word/embeddings/'+re.search(r'embeddings/([^"]+)"',e).group(1)))); print(w.sheetnames, w.active['B2'].value)`, a);

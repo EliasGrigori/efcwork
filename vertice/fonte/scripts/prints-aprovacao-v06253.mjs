@@ -1,0 +1,9 @@
+/* Fotos de antes e depois das páginas de aprovação da v0.6.250 a v0.6.253. PREF=a|d, FOTOS=pasta, DIST e PORTA pelo _rodar. Dados inventados. */
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { abrirSemeado } from './layout/semente.mjs';
+const BASE = process.argv[2], PREF = process.env.PREF || 'd', FOTOS = process.env.FOTOS, AM = new URL('../testes/amostras/senha/', import.meta.url).pathname, nav = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const { page: p } = await abrirSemeado(nav, BASE, { reduzido: true, tema: 'claro', w: 1366, h: 820 }); p.setDefaultTimeout(9000); const espera = (n) => p.waitForTimeout(n), foto = async (n) => { await espera(450); await p.screenshot({ path: `${FOTOS}/${PREF}-${n}.png` }); };
+const soltar = (arq, nome) => p.evaluate(([b2, n2]) => { const s = atob(b2), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const dt = new DataTransfer(); dt.items.add(new File([u], n2)); for (const e of ['dragenter', 'dragover', 'drop']) document.body.dispatchEvent(new DragEvent(e, { bubbles: true, cancelable: true, dataTransfer: dt })); }, [readFileSync(arq).toString('base64'), nome]);
+for (const [a, n, f] of [['planilha-rc4.xls', 'Colheita antiga.xls', 'xls'], ['planilha-argon2.ods', 'Colheita.ods', 'ods'], ['documento-antigo.doc', 'Relatório antigo.doc', 'doc'], ['documento-rc4.doc', 'Relatório fechado.doc', 'doc-senha']]) { try { await p.goto(BASE + '#/inicio'); await espera(700); await soltar(AM + a, n); await espera(1500); await foto(f); await p.keyboard.press('Escape'); await espera(400); await p.keyboard.press('Escape'); } catch (e) { console.log(f, e.message.split('\n')[0]); } }
+await nav.close();
