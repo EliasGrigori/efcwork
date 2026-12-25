@@ -1,6 +1,6 @@
 # MEMÓRIA DO PROJETO · Vértice Docs (EFCdocs)
 
-Atualizado em 25/12/2026 · No ar: **v0.6.253** (ver a seção 4) · história: **v0.6.156** (v0.6.153 Códigos de campo e Índice de Autoridades; v0.6.154 janela Fonte e Área de Transferência; v0.6.155 Parágrafo e Letra Capitular; v0.6.156 Estilos e Design) · antes: **v0.6.152** (v0.6.150 Legendas, Índice de Ilustrações, Indicador, Referência Cruzada; v0.6.151 Citações e Bibliografia; v0.6.152 Índice remissivo, Campos, Fórmula, Partes Rápidas; aprovadas V150-01 a V152-06 e publicadas juntas em 06/12) · **Cwork v0.6.87 (Word no kit) guardada sem publicar, no ramo `cwork0687`:** o Elias segurou a aprovação porque o preenchimento automático não atende todas as empresas; quer testar antes o PAINEL FLUTUANTE de resumo · Próxima: teste animado do painel flutuante (Opus 5.5 alto); depois lote 0.7.7 (Fonte, Parágrafo e Estilos), 0.7.8, 0.7.9, 0.8.0 · Roteiros do Grok v0.6.142 a v0.6.152 e Cwork v0.6.87 para o Elias mandar.
+Atualizado em 25/12/2026 · No ar: **v0.6.257** (ver a seção 4) · história: **v0.6.156** (v0.6.153 Códigos de campo e Índice de Autoridades; v0.6.154 janela Fonte e Área de Transferência; v0.6.155 Parágrafo e Letra Capitular; v0.6.156 Estilos e Design) · antes: **v0.6.152** (v0.6.150 Legendas, Índice de Ilustrações, Indicador, Referência Cruzada; v0.6.151 Citações e Bibliografia; v0.6.152 Índice remissivo, Campos, Fórmula, Partes Rápidas; aprovadas V150-01 a V152-06 e publicadas juntas em 06/12) · **Cwork v0.6.87 (Word no kit) guardada sem publicar, no ramo `cwork0687`:** o Elias segurou a aprovação porque o preenchimento automático não atende todas as empresas; quer testar antes o PAINEL FLUTUANTE de resumo · Próxima: teste animado do painel flutuante (Opus 5.5 alto); depois lote 0.7.7 (Fonte, Parágrafo e Estilos), 0.7.8, 0.7.9, 0.8.0 · Roteiros do Grok v0.6.142 a v0.6.152 e Cwork v0.6.87 para o Elias mandar.
 
 Arquivo único com tudo que foi feito, o que falta e as versões. Ler antes de qualquer trabalho. Sobe junto com cada versão. Nunca guardar aqui dado real, senha ou chave.
 
@@ -150,7 +150,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 ## 4. Estado atual
 
 - **Fase do método:** Fase 2 (ciclos de versão). Fase 0 aprovada em 11/11; Fase 1 (rede de segurança) em 11/11, completada pelo Sabiá 2.1 na v0.6.21 parte 2 (ida e volta do que fica no aparelho).
-- **Agora (25/12/2026, tarde):** **v0.6.254 a v0.6.257 PRONTAS, sem publicar** (ramo `lote08500`): Planilha gigante parte 3, Ligação completa com a Planilha, Word antigo completo e Revisão geral de defeitos. Esperam as respostas dele e a ordem de publicar. No ar: Vértice v0.6.253 e Cwork v0.6.103 (`d047402`).
+- **Agora (25/12/2026, 17h):** **v0.6.254 a v0.6.257 PUBLICADAS** ("Todos estão aprovados pode publicar", 25/12, 17h02): Planilha gigante parte 3, Ligação completa com a Planilha, Word antigo completo e Revisão geral de defeitos. Os 21 itens das páginas V254 a V257 foram APROVADOS, com as sugestões V256-S1 (mostrar EMF e WMF na tela e respeitar a moldura de texto) e V257-S1 (somar várias abas de uma vez). No ar: Vértice v0.6.257 e Cwork v0.6.103.
 - **Antes (25/12/2026, 07h):** **v0.6.250 a v0.6.253 APROVADAS inteiras (17 itens, sem comentários) e PUBLICADAS** na `main` (`d047402`, 324 arquivos do site conferidos iguais): Documento ligado à Planilha, Planilha gigante parte 2, Senha nos formatos que faltam (e o Word antigo .doc) e Quadro mais leve. No ar: Vértice v0.6.253 e Cwork v0.6.103 (sem mudança).
 - **Antes (24/12/2026, 22h30):** **v0.6.246 a v0.6.249 APROVADAS (20 itens, com o V247-T1 aplicado) e PUBLICADAS** com o "Pode publicar e iniciar a próxima etapa" dele. No ar: Vértice v0.6.249 e Cwork v0.6.103.
 - **Antes (24/12/2026, manhã):** **v0.6.242 a v0.6.245 PUBLICADAS** (24/12, 16h56, ordem "Pode publicar e iniciar a próxima etapa"): Proteção completa (V240-S1), Salvar como .ods, funções do Microsoft 365 com o botão Financeira, e Kanban grande mais leve. **Todos os itens APROVADOS (24/12, 10h19)**. V244-T1 aplicado; V244-S1 aprovado para a próxima etapa. Cwork no ar: v0.6.103, sem mudança.
@@ -524,7 +524,7 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 
 *Reescrita em 19/11/2026: os itens de 17/11 que já viraram versões (v0.6.22 a v0.6.32) saíram daqui; o que aconteceu com cada um está na seção 8 e no registro.*
 
-**Da IA (próximo, 25/12, tarde):** esperar as respostas das páginas v0.6.254 a v0.6.257 e a ordem de publicar. Faltam as respostas das páginas v0.6.231, v0.6.232 e v0.6.233, e abrir no Excel e no Word dele os arquivos Teste da v0.6.234, v0.6.245, v0.6.249 (senha: teste), v0.6.253 e v0.6.257.
+**Da IA (próximo, 25/12, 17h):** lote de **oito versões numa entrega só** (v0.6.258 a v0.6.265), pedido por ele porque vai ficar ocupado. Já aprovadas: V256-S1 e V257-S1. Faltam as respostas das páginas v0.6.231, v0.6.232 e v0.6.233, e abrir no Excel e no Word dele os arquivos Teste da v0.6.234, v0.6.245, v0.6.249 (senha: teste), v0.6.253 e v0.6.257.
 
 **Do dono:**
 1. Confirmar a **lista de palavras do dono** (19/11: mandou a lista atual, com os nomes da empresa e da fazenda, e quatro nomes novos (a marca e três pessoas), dizendo "quero mudar"; a IA perguntou se é somar ou trocar; a marca e o nome dele aparecem no próprio projeto e no nome do repositório). A lista não fica neste arquivo.
@@ -820,10 +820,10 @@ Vértice Docs (repositório e endereço: EFCdocs): app instalável (PWA) com **P
 | v0.6.251 | 24/12/2026 | 0.8.47 Planilha gigante parte 2: colar, ordenar e deslocar células aos poucos, Desfazer na hora | Aprovada e publicada em 25/12/2026 |
 | v0.6.252 | 24/12/2026 | 0.8.48 Senha no .xls, .doc e .ods, no Comparar e na Mala Direta; abre o Word antigo (.doc); D-122 | Aprovada e publicada em 25/12/2026 |
 | v0.6.253 | 25/12/2026 | 0.8.49 Kanban com mais de mil cartões sem prender a tela | Aprovada e publicada em 25/12/2026 |
-| v0.6.254 | 25/12/2026 | 0.8.50 Planilha gigante parte 3: copiar, apagar, preencher e remover duplicados aos poucos; D-123 | Pronta, sem publicar |
-| v0.6.255 | 25/12/2026 | 0.8.51 Gráficos novos no Documento e gráfico ligado que leva as linhas novas; D-124 | Pronta, sem publicar |
-| v0.6.256 | 25/12/2026 | 0.8.52 Word antigo completo; D-125 | Pronta, sem publicar |
-| v0.6.257 | 25/12/2026 | 0.8.53 Revisão geral de defeitos; D-126 a D-141 | Pronta, sem publicar |
+| v0.6.254 | 25/12/2026 | 0.8.50 Planilha gigante parte 3: copiar, apagar, preencher e remover duplicados aos poucos; D-123 | Publicada em 25/12/2026 |
+| v0.6.255 | 25/12/2026 | 0.8.51 Gráficos novos no Documento e gráfico ligado que leva as linhas novas; D-124 | Publicada em 25/12/2026 |
+| v0.6.256 | 25/12/2026 | 0.8.52 Word antigo completo; D-125 | Publicada em 25/12/2026 |
+| v0.6.257 | 25/12/2026 | 0.8.53 Revisão geral de defeitos; D-126 a D-141 | Publicada em 25/12/2026 |
 
 As versões anteriores não têm os dois números (o método 2.0 não pedia). O que se sabe delas está na tabela de baixo e no registro.
 
@@ -1481,3 +1481,4 @@ Cada linha completa (itens aprovados, achados do Grok, números dos testes, comm
 - 25/12/2026 (06:57) · **v0.6.250 a v0.6.253 APROVADAS inteiras** (V250-01 a 06; V251-01 a 04; V252-01 a 05; V253-01 e 02), sem comentários. Ordem dele: "Pode publicar e iniciar a próxima etapa". Publicadas em seguida.
 - 25/12/2026 (~07:35) · Questionário: ele marcou as quatro partes ("Revisão geral de defeitos", "Planilha gigante, parte 3", "Ligação completa com a Planilha", "Word antigo completo") e "Pode iniciar" (Opus 5.6, esforço alto). Ordem da IA: a revisão geral fica por último, para conferir também o que entrar agora.
 - 25/12/2026 (tarde) · **v0.6.254 a v0.6.257 PRONTAS, sem publicar.** Arquivos novos: `documento/graficoNovoDoc.js`, `graficoLinhasNovas.js`, `formaLivre.js`, `documento/docx/docAntigoDesenho.js`, `ui/protecao.jsx`. **Como a revisão foi feita:** varredura de todas as telas (claro, escuro, computador e celular), 502 planilhas sorteadas comparando o motor que anda com o motor do zero, e perto de 850 arquivos públicos do projeto Apache POI (fora do repositório) abertos no app e comparados com o valor que o Excel guardou. **Decisão da IA a mostrar:** ligação antiga não passa a levar linha nova sozinha. Nenhum teste antigo mudou. **Regressão:** npm test 1.417 de 1.417, 237 roteiros de tela (testar-rapidez-v06235 falhou com a máquina cheia e passou sozinho), navegador 276 (2 falharam: a janela Remover Duplicados mostrava "Contando..." por um instante ao trocar a coluna; consertado e repetido certo), fidelidade 49 de 49. Entregues: 4 páginas de aprovação (V254 a V257, com as sugestões V256-S1 e V257-S1), roteiros do Grok, aviso do Cwork, `Teste-word-graficos-v0.6.257.docx`, `Teste-word-antigo-v0.6.257.doc` e os zips.
+- 25/12/2026 (17h02) · **Aprovadas V254 a V257 (21 itens, sem comentários) e ordem de publicar.** Pedido novo: "a próxima etapa conseguimos fazer de oito atualizações de uma vez só pois vou me manter ocupado e eu não vou poder estar exercitando com tanta frequência". A próxima entrega leva oito versões juntas.
