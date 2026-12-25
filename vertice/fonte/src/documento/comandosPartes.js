@@ -163,12 +163,12 @@ export function acoesPartes({ ctx }) {
   /* ---------- Texto de Arquivo ---------- */
   function textoDeArquivo() {
     if (!pode()) return true;
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.docx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'; i.setAttribute('data-texto-arquivo', '');
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.docx,.doc,.txt,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'; i.setAttribute('data-texto-arquivo', '');
     i.onchange = async () => {
       const f = i.files && i.files[0]; i.remove(); if (!f) return;
       try {
         if (/\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'), t = textoDoCsv(new Uint8Array(await f.arrayBuffer())); /* v0.6.230: também em ANSI */ const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
-        else { const C = await import('./conteudo.js'); const c = await C.conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); blocosNoCursor(paraPm(c.corpo)); }
+        else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }); blocosNoCursor(paraPm(c.corpo)); }
         aviso(`O texto de "${f.name}" entrou no documento.`);
       } catch (e) { aviso('Não deu para ler o arquivo: ' + (e.message || e)); }
     };

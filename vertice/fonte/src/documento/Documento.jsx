@@ -2,7 +2,7 @@
    O editor (ProseMirror e a paginação) carrega à parte, só quando um Documento abre. Aqui ficam as folhas de fundo
    (cabeçalho, rodapé e número da página), o salvar no aparelho e o "Exportar Word". */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx } from './conteudo.js';
+import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx, avisoDoWord } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraOpcoes.js'; /* v0.6.184: sem puxar o ProseMirror na abertura do app */
@@ -279,7 +279,7 @@ export function Documento({ arquivo, cx }) {
   }, [mala]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!ed) return; const m = cx.numerais || 'arabe'; if (m === 'arabe' && !ed.__numerais) return; ed.__numerais = m; import('./numeraisDoc.js').then((N) => N.ligarNumerais(ed.view, m)); }, [ed, cx.numerais]); /* v0.6.169 (0.8.1a): Opções › Numerais */
   useEffect(() => { if (!ed) return; if (!(mala && mala.realcar) && !ed.__realce) return; ed.__realce = !!(mala && mala.realcar); import('./malaDoc.js').then((D) => D.ligarRealce(ed, ed.__realce)); }, [ed, mala && mala.realcar]); // eslint-disable-line react-hooks/exhaustive-deps
-  const apiMala = () => ({
+  const apiMala = () => ({ destravar,
     ed: edRef.current, banco: cxRef.current.banco, nome: arquivo.ficha.nome || 'Documento', mala: () => conteudoRef.current.mala || null,
     gravarMala: (m, rot) => { cxRef.current.aplicar({ 'conteudo.mala': m }, rot); conteudoRef.current = { ...conteudoRef.current, mala: m }; import('./malaDoc.js').then((D) => m && D.aplicarPrevia(edRef.current, m)); },
     gravar: (m, rot) => { cxRef.current.aplicar({ 'conteudo.mala': m }, rot); conteudoRef.current = { ...conteudoRef.current, mala: m }; },
@@ -317,7 +317,7 @@ export function Documento({ arquivo, cx }) {
         podeEditar: () => !cxRef.current.travado && cxRef.current.pode('planilha.editar') && !iaRef.current, /* v0.6.170: na Leitura Avançada o texto fica só para ler, como no Word */
         aoFolhas: (info) => { setN(info.paginas); setPagAtual(info.pagina || 1); if (exRef.current.regua) setTique((t) => t + 1); /* v0.6.159: a Régua acompanha o parágrafo do cursor */ setGeo(info.geo); setLc((info.linhasCol || '') + numLinhasAssin(edRef.current, info.paginas)); /* v0.6.157: os Números de Linha mudam com o texto */ cxRef.current.setStatus({ documento: { ...info, zoomPct: Math.round(escalaRef.current * 100), modo: exRef.current.modo, foco: !!exRef.current.foco, leitura: !!exRef.current.leitura, gravando: gravRef.current ? gravRef.current.nome : null } }); /* v0.6.203: o zoom e o modo na barra de baixo */ if (cxRef.current.setContexto) cxRef.current.setContexto({ tabelaDoc: !!info.naTabela, cabecalhoDoc: !!info.cabecalho, topicosDoc: exRef.current.modo === 'topicos', leituraDoc: !!iaRef.current, /* v0.6.170 */ imagemDoc: !!info.imagem && !info.forma && !info.grafico && !info.smartart && !info.tinta, /* v0.6.168: a tinta não tem Formato da Imagem */ formaDoc: !!info.forma, graficoDoc: !!info.grafico, smartArtDoc: !!info.smartart, equacaoDoc: !!info.equacao, desenvolvedor: lerDev() }); /* v0.6.165 */ }, /* v0.6.126: a aba Cabeçalho e Rodapé */
         aoAtalho: (id) => cxRef.current.executar(id),
-        aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }), aoPerguntar: (o) => (cxRef.current.perguntar ? cxRef.current.perguntar(o) : null), /* v0.6.206: Salvar como Novo Conjunto */
+        aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }), aoDestravar: (f) => import('../ui/senhaArquivo.jsx').then((S) => S.destravar(f, cxRef.current)), aoPerguntar: (o) => (cxRef.current.perguntar ? cxRef.current.perguntar(o) : null), /* v0.6.206: Salvar como Novo Conjunto */
         aoJanela: (tipo, dados) => (tipo === 'painelSelecao' ? setPainelSel((x) => !x) : tipo === 'painelTransferencia' ? setPainelDir((x) => (x && x.tipo === 'transferencia' ? null : { tipo: 'transferencia', k: Date.now() })) : /* v0.6.154 */ tipo === 'painelEstilos' ? setPainelDir((x) => (x && x.tipo === 'estilos' ? null : { tipo: 'estilos', k: Date.now() })) : /* v0.6.156 */ tipo === 'painelRevisao' ? setPainelRev((x) => !x) : tipo === 'painelEditor' ? setPainelDir((x) => (x && x.tipo === 'editor' ? null : { tipo: 'editor', k: Date.now() })) : tipo === 'painelSinonimos' ? setPainelDir({ tipo: 'sinonimos', dados, k: Date.now() }) : setJanela({ tipo, dados, k: Date.now() })), /* v0.6.145: o Painel de Revisão; v0.6.146: Editor e Sinônimos */
         autor: () => { const q = cxRef.current.eu ? cxRef.current.eu() : null; return (q && q.nome) || 'Autor'; }, guardarNome: guardarNomeDoAparelho, /* v0.6.144: quem comenta */
       });
@@ -501,7 +501,7 @@ export function Documento({ arquivo, cx }) {
       let conteudo = null;
       if (x.tipo === 'ficha') { const r = await cx.banco.abrir(x.id); conteudo = r && r.conteudo; if (conteudo && !ehDocumentoNovo(conteudo)) conteudo = documentoDeAntigo(conteudo); }
       else if (x.tipo === 'versao') { const v = (c.versoes || []).find((y) => y.id === x.id); if (v) conteudo = { v: 1, ...conteudoDaVersao(v, { partes: ed.partes() }) }; }
-      else conteudo = await conteudoDoDocx(new Uint8Array(await x.arquivo.arrayBuffer()));
+      else { const f = await destravar(x.arquivo); if (!f) return; conteudo = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), { nome: f.name }); }
       if (!conteudo) throw new Error('O documento não abriu.');
       mudarJw({ lado: { outro: { nome: x.nome || 'Documento', conteudo }, fracao: 0.5, sinc: true } });
     } catch (e) { cx.avisar('Não deu para abrir ao lado: ' + ((e && e.message) || e), { ic: 'alerta' }); }
@@ -537,20 +537,21 @@ export function Documento({ arquivo, cx }) {
     if (z.tipo && ed.editandoCabecalho() !== z.tipo) ed.editarCabecalho(z.tipo, z.k); /* toque duplo no celular */
     else if (!z.tipo && ed.editandoCabecalho()) ed.fecharCabecalho();
   };
+  const destravar = async (f) => (await import('../ui/senhaArquivo.jsx')).destravar(f, cx); /* v0.6.248 e v0.6.252: com senha, pergunta */
   const lerWord = async (f) => {
     if (!f) return;
     try {
-      f = await (await import('../ui/senhaArquivo.jsx')).destravar(f, cx); if (!f) return; /* v0.6.248 */
-      const novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); if (f.vtSenha) novoC.comSenha = true;
-      cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), novoC, '"{nome}" aberto do Word.'); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
-    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
+      f = await destravar(f); if (!f) return;
+      const op = { nome: f.name }, novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) novoC.comSenha = true;
+      cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), novoC, avisoDoWord(op)); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
+    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é do Word.'), { ic: 'aviso' }); }
   };
   /* v0.6.147 (W309, W310): Comparar e Combinar abrem um documento novo com as diferenças em alterações controladas */
   const fazerComparacao = async (v) => {
     setJanela(null);
     try {
       const [M, C] = await Promise.all([janelasVer(), import('./comparar.js')]);
-      const a = await M.lerOrigem(v.original, { ed, conteudo: c }), b = await M.lerOrigem(v.revisado, { ed, conteudo: c });
+      const a = await M.lerOrigem(v.original, { ed, conteudo: c, destravar }), b = a && await M.lerOrigem(v.revisado, { ed, conteudo: c, destravar }); if (!b) return; /* desistiu da senha */
       const data = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
       const r = v.modo === 'combinar' ? C.combinarDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data }) : C.compararDocumentos({ corpoA: a.corpo, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data });
       const nome = (v.modo === 'combinar' ? 'Combinado - ' : 'Comparação - ') + M.nomeDaOrigem(v.original, arquivo.ficha.nome || 'Documento', c) + ' e ' + M.nomeDaOrigem(v.revisado, arquivo.ficha.nome || 'Documento', c);
@@ -700,7 +701,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'colunas' && <Suspense fallback={null}><JanelaColunas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porColunas(v); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
-    <input ref={campoWord} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
+    <input ref={campoWord} type="file" accept=".docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
     {ed && janela && ['novoMarcador', 'novoNumero', 'novaNiveis'].includes(janela.tipo) && (() => {
       /* v0.6.112: as três janelas de listas do Word; OK aplica a lista nos parágrafos escolhidos (um passo no Desfazer) */
       const J = { novoMarcador: JanelaNovoMarcador, novoNumero: JanelaNovoNumero, novaNiveis: JanelaNovaNiveis }[janela.tipo];

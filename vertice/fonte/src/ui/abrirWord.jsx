@@ -3,16 +3,16 @@
 import { useRef } from 'react';
 import { Icone } from './comum.jsx';
 
-const ACEITA = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const ACEITA = '.docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export async function lerWordNovo(f, cx) {
   if (!f) return;
   try {
     f = await (await import('./senhaArquivo.jsx')).destravar(f, cx); if (!f) return; /* v0.6.248: com senha, pergunta */
-    const { conteudoDoDocx } = await import('../documento/conteudo.js');
-    const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer())); if (f.vtSenha) c.comSenha = true;
-    await cx.criarCom('docx', f.name.replace(/\.docx$/i, ''), c, '"{nome}" aberto do Word.'); /* v0.6.121 (S3) */
-  } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é um .docx do Word.'), { ic: 'aviso' }); }
+    const { conteudoDoDocx, avisoDoWord } = await import('../documento/conteudo.js');
+    const op = { nome: f.name }, c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) c.comSenha = true;
+    await cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), c, avisoDoWord(op)); /* v0.6.121 (S3) */
+  } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é do Word.'), { ic: 'aviso' }); }
 }
 
 /** Para o menu do Novo: ele fecha no clique, então o campo de arquivo nasce fora dele e some depois da escolha (ou do Cancelar). */
@@ -30,7 +30,7 @@ export function AbrirWord({ cx }) {
   return (
     <>
       <input ref={campo} type="file" accept={ACEITA} hidden data-word-arquivo onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWordNovo(f, cx); }} />
-      <button type="button" className="btn" data-abrir-word disabled={!!bloq} data-dica="Abrir do Word|Traz uma cópia de um arquivo .docx como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
+      <button type="button" className="btn" data-abrir-word disabled={!!bloq} data-dica="Abrir do Word|Traz uma cópia de um arquivo do Word (.docx ou .doc) como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
     </>
   );
 }

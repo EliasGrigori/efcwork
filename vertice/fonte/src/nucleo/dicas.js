@@ -167,7 +167,7 @@ export const DESCRICAO = {
   'partes.galeria': 'Os trechos guardados neste aparelho para pôr em qualquer documento.',
   'partes.autotexto': 'Os textos prontos (AutoTexto) guardados neste aparelho.',
   'partes.salvarSelecao': 'Guarda o trecho escolhido como Parte Rápida ou AutoTexto, neste aparelho.',
-  'inserir.textoArquivo': 'Põe no cursor o texto de outro Word (.docx) ou de um .txt.',
+  'inserir.textoArquivo': 'Põe no cursor o texto de outro Word (.docx ou .doc) ou de um .txt.',
   'referencias.inserirCitacao': 'Põe a citação da fonte no texto, no estilo escolhido (ex.: SILVA, 2020).',
   'referencias.novaFonte': 'Cadastra um livro, artigo, site ou relatório para citar.',
   'referencias.gerenciarFontes': 'As fontes deste documento e as da Lista Mestra do aparelho: copiar, editar e excluir.',
@@ -549,7 +549,7 @@ export const DESCRICAO = {
   'formatar.novoMarcador': 'Escolha o símbolo, a fonte, a cor e o alinhamento do marcador, com prévia. Vale para os parágrafos escolhidos e vai igual para o Word.', /* v0.6.112 */
   'formatar.novoFormatoNumero': 'Escolha o estilo do número (1, I, A, a, i, 01), o texto antes e depois (ex.: "Etapa 1:"), a fonte e o alinhamento.',
   'formatar.novaListaNiveis': 'Monte uma lista de até 9 níveis: o número de cada nível, se mostra os de cima (1.1.1) e onde fica o número e o texto.',
-  'arquivo.abrirWord': 'Traz uma cópia de um arquivo .docx como documento novo. O original não muda.', /* v0.6.110 */
+  'arquivo.abrirWord': 'Traz uma cópia de um arquivo do Word (.docx ou .doc) como documento novo. O original não muda.', /* v0.6.110 */
   'arquivo.informacoes': 'Onde o arquivo está, quem criou e quem alterou, contagem de páginas, palavras e caracteres, e as propriedades do Word (título, assunto, autor, palavras-chave).',
   'arquivo.fechar': 'Fecha o documento e volta para a lista. O que foi escrito já está salvo.',
   'editar.repetir': 'Faz de novo a última formatação no que estiver escolhido (F4). O Ctrl+Y também repete quando não há nada para refazer.',

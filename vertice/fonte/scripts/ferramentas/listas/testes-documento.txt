@@ -84,3 +84,5 @@ testar-doc-parte6
 testar-doc-parte6-cel
 testar-ligacoes-doc
 testar-ligacoes-doc-cel
+testar-senha-formatos
+testar-senha-formatos-cel

@@ -64,7 +64,7 @@ function UsarLista({ api, aoFechar }) {
   const arquivo = async (f) => {
     try {
       if (/\.csv$|\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'); setCsv({ texto: textoDoCsv(new Uint8Array(await f.arrayBuffer())), /* v0.6.230 (Grok 162.11): ANSI, UTF-8 e UTF-16 */ nome: f.name.replace(/\.(csv|txt)$/i, '') }); setLivro(null); setErro(''); return; }
-      const { lerArquivoExcel } = await import('../planilha/xlsx/abrir.js'); const r = await lerArquivoExcel(f); abrirLivro(r.conteudo, f.name.replace(/\.xls[xm]$/i, ''), 'xlsx');
+      const { lerArquivoExcel } = await import('../planilha/xlsx/abrir.js'); const a = api.destravar ? await api.destravar(f) : f; if (!a) return; /* v0.6.252 */ const r = await lerArquivoExcel(a); abrirLivro(r.conteudo, f.name.replace(/\.(xls[xm]?|ods)$/i, ''), 'xlsx');
     } catch (e) { setErro(String(e.message || e)); }
   };
   const tabela = useMemo(() => { if (csv) return M.lerCsv(csv.texto, cab); if (!livro) return null; return M.tabelaDaAba(livro.abas.find((a) => a.id === aba), cab); }, [csv, livro, aba, cab]);
@@ -75,13 +75,13 @@ function UsarLista({ api, aoFechar }) {
     aoFechar();
   };
   return (
-    <Janela titulo={tabela ? 'Selecionar Tabela' : 'Selecionar Fonte de Dados'} icone="n:usarListaMala" subtitulo="Os destinatários vêm de uma Planilha do Vértice, de um Excel (.xlsx) ou de um .csv" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-mm"
-      rodape={<Rodape ok={ok} aoFechar={aoFechar} desligado={!tabela} extra={<button type="button" className="btn sm" data-mm-arquivo onClick={() => arq.current && arq.current.click()}>Arquivo .xlsx ou .csv…</button>} />}>
+    <Janela titulo={tabela ? 'Selecionar Tabela' : 'Selecionar Fonte de Dados'} icone="n:usarListaMala" subtitulo="Os destinatários vêm de uma Planilha do Vértice, de um arquivo do Excel ou de um .csv" aoFechar={aoFechar} classe="rg-jan dc-jan dc-jan-mm"
+      rodape={<Rodape ok={ok} aoFechar={aoFechar} desligado={!tabela} extra={<button type="button" className="btn sm" data-mm-arquivo onClick={() => arq.current && arq.current.click()}>Arquivo do Excel ou .csv…</button>} />}>
       <div className="janela-c" data-janela-usar-lista>
-        <input ref={arq} type="file" hidden accept=".xlsx,.xlsm,.csv,.txt" data-mm-input onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) arquivo(f); e.target.value = ''; }} />
+        <input ref={arq} type="file" hidden accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt" data-mm-input onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) arquivo(f); e.target.value = ''; }} />
         {erro && <p className="rg-alerta nivel-warning">{erro}</p>}
         {!tabela && <section className="rg-cartao"><span className="rg-cab">Planilhas do Vértice</span>
-          {planilhas === null ? <p className="dc-pr-resumo">Procurando…</p> : !planilhas.length ? <p className="dc-pr-resumo" data-mm-sem-planilha>Não há planilhas. Use “Arquivo .xlsx ou .csv…”.</p>
+          {planilhas === null ? <p className="dc-pr-resumo">Procurando…</p> : !planilhas.length ? <p className="dc-pr-resumo" data-mm-sem-planilha>Não há planilhas. Use “Arquivo do Excel ou .csv…”.</p>
             : <ul className="dc-lado-lista">{planilhas.map((f) => <li key={f.id}><button type="button" data-mm-planilha={f.id} onClick={() => ficha(f)}><Icone n="planilha" /><span><b>{f.nome}</b><small>Planilha do Vértice</small></span></button></li>)}</ul>}
         </section>}
         {tabela && <>

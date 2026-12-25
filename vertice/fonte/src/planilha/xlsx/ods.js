@@ -76,7 +76,7 @@ const duracao = (d) => { const m = /^(-?)P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:
 export const ODS_PODE = [['select-protected-cells', 'selectLockedCells'], ['select-unprotected-cells', 'selectUnlockedCells'], ['insert-columns', 'insertColumns'], ['insert-rows', 'insertRows'], ['delete-columns', 'deleteColumns'], ['delete-rows', 'deleteRows'], ['use-autofilter', 'autoFilter'], ['use-pivot', 'pivotTables']];
 export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso = () => {}, agora } = {}) {
   const zip = lerZip(bytes), man = (await zip.texto('META-INF/manifest.xml')) || '';
-  if (/encryption-data/.test(man)) throw new Error('Este arquivo tem senha para abrir. Tire a senha no LibreOffice e abra de novo.');
+  if (/encryption-data/.test(man)) throw new Error('Este arquivo tem senha para abrir. Abra por Arquivo › Abrir do Excel, que pergunta a senha.');
   const x = await zip.texto('content.xml'), sx = (await zip.texto('styles.xml')) || '', set = (await zip.texto('settings.xml')) || '';
   if (!x || !/<office:spreadsheet\b/.test(x)) throw new Error('Este arquivo não é uma planilha do OpenDocument (.ods).');
   const E = lerEstilosOds([sx, x.slice(0, x.indexOf('<office:body'))]), padrao = estiloCelula(E, 'Default', ''), base = padrao.fonte || 'Liberation Sans', tamB = padrao.tam || 11, cache = new Map(), fora = new Map(), conta = (k, n = 1) => n && fora.set(k, (fora.get(k) || 0) + n);

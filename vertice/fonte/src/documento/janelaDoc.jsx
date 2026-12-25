@@ -167,8 +167,8 @@ export function JanelaLadoALado({ docs, versoes, aoEscolher, aoFechar }) {
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
         <button type="button" className="btn sm primary" data-janela-ok disabled={!x} onClick={() => aoEscolher(x)}>OK</button></>}>
       <div className="janela-c">
-        <input ref={arquivo} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-lado-input onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) aoEscolher({ tipo: 'arquivo', arquivo: f, nome: f.name.replace(/\.docx$/i, '') }); }} />
-        {!itens.length ? <p className="dc-pr-resumo" data-lado-nenhum>Não há outro documento nem versão deste. Use “Arquivo do Word…” para abrir um .docx ao lado.</p> : (
+        <input ref={arquivo} type="file" accept=".docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-lado-input onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) aoEscolher({ tipo: 'arquivo', arquivo: f, nome: f.name.replace(/\.docx$/i, '') }); }} />
+        {!itens.length ? <p className="dc-pr-resumo" data-lado-nenhum>Não há outro documento nem versão deste. Use “Arquivo do Word…” para abrir um .docx ou .doc ao lado.</p> : (
           <ul className="dc-lado-lista" role="listbox" aria-label="Documentos">
             {itens.map((i) => <li key={i.k}><button type="button" role="option" aria-selected={!!x && x.k === i.k} className={x && x.k === i.k ? 'ativo' : ''} data-lado-item={i.k} onClick={() => setX({ ...i.o, k: i.k })} onDoubleClick={() => aoEscolher(i.o)}><Icone n="docx" /><span><b>{i.nome}</b><small>{i.sub}</small></span></button></li>)}
           </ul>

@@ -83,7 +83,7 @@ function cssDoParagrafo(f, r, lh) {
     + ';' + Object.entries(varsLinha(f)).map(([k, v]) => `${k}:${v}`).join(';');
 }
 
-export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, autor = () => '', guardarNome = null } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, aoDestravar = null, autor = () => '', guardarNome = null } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
   const doc = alvo.ownerDocument;
   definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
@@ -344,7 +344,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const novoParagrafo = splitBlockAs((n, fim) => ({ type: n.type, attrs: { ...n.attrs, bruto: '', assin: '', abre: '<w:p>', ...(fim ? { pPr: pPrDoProximo(n.attrs.pPr, parte('word/styles.xml')) } : {}) } })); /* v0.6.161: no fim do Título, o seguinte é Normal */
   /* v0.6.105: a formatação (faixa e atalhos do Word) */
   const ctx = {
-    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, aoPerguntar, largura: () => largura, autor, guardarNome, geometria, paginaDoBloco(i) { for (let k = 0; k < ultimoResultado.folhas.length; k++) if (ultimoResultado.folhas[k].some((p) => p.bloco === i)) return folhaInfo(k).texto; return '1'; }, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, refazer() { cacheMedidas.clear(); ctx.view.dispatch(ctx.view.state.tr.setMeta(chave, true)); }, /* v0.6.144: trocar partes sem refazer os estilos (comentários); v0.6.145: medir de novo (o modo da revisão mudou) */
+    view: null, E: () => E, parte, aoAtalho, aoAviso, aoJanela, aoPerguntar, aoDestravar, largura: () => largura, autor, guardarNome, geometria, paginaDoBloco(i) { for (let k = 0; k < ultimoResultado.folhas.length; k++) if (ultimoResultado.folhas[k].some((p) => p.bloco === i)) return folhaInfo(k).texto; return '1'; }, trocarPartes(f) { const n = f(partes); if (n !== partes) { partes = n; partesMudaram = true; } }, refazer() { cacheMedidas.clear(); ctx.view.dispatch(ctx.view.state.tr.setMeta(chave, true)); }, /* v0.6.144: trocar partes sem refazer os estilos (comentários); v0.6.145: medir de novo (o modo da revisão mudou) */
     mudarParte(nome, texto) { if (parte(nome) === texto) return; partes = partes.some((p) => p.nome === nome) ? partes.map((p) => (p.nome === nome ? { nome, texto } : p)) : [...partes, { nome, texto }]; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; },
     partes: () => partes, comando: (id) => cmds.comando(id), paragrafoXml: (n) => paragrafoXml(dePm(esquema.nodes.doc.create(null, [n]), { antes: '', depois: '' }).blocos[0]), /* v0.6.140 */
     mudarPartes(f) { const novas = f(partes); if (novas !== partes) { partes = novas; partesMudaram = true; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; } },

@@ -5,7 +5,7 @@ import { Icone, Janela } from '../ui/comum.jsx';
 import { quandoVersao, conteudoDaVersao } from './versoesDoc.js';
 import { conteudoDoDocx } from './conteudo.js';
 
-const ORIGENS = [['atual', 'Este documento'], ['versao', 'Uma versão do histórico'], ['arquivo', 'Um arquivo do Word (.docx)']];
+const ORIGENS = [['atual', 'Este documento'], ['versao', 'Uma versão do histórico'], ['arquivo', 'Um arquivo do Word (.docx ou .doc)']];
 function Origem({ rotulo, nome, valor, aoMudar, versoes }) {
   return (
     <section className="rg-cartao" data-origem={nome}><h3>{rotulo}</h3>
@@ -13,7 +13,7 @@ function Origem({ rotulo, nome, valor, aoMudar, versoes }) {
         {ORIGENS.filter(([k]) => k !== 'versao' || versoes.length).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
       </select>
       {valor.tipo === 'versao' && <select value={valor.id || ''} data-campo={nome + '-versao'} aria-label="Versão" onChange={(e) => aoMudar({ ...valor, id: e.target.value })}><option value="">Escolha a versão</option>{[...versoes].reverse().map((v) => <option key={v.id} value={v.id}>{quandoVersao(v.em)}{v.motivo ? ' · ' + v.motivo : v.auto ? ' · automática' : ''}</option>)}</select>}
-      {valor.tipo === 'arquivo' && <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-campo={nome + '-arquivo'} aria-label="Arquivo do Word" onChange={(e) => aoMudar({ ...valor, arquivo: e.target.files && e.target.files[0] })} />}
+      {valor.tipo === 'arquivo' && <input type="file" accept=".docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-campo={nome + '-arquivo'} aria-label="Arquivo do Word" onChange={(e) => aoMudar({ ...valor, arquivo: e.target.files && e.target.files[0] })} />}
     </section>
   );
 }
@@ -43,13 +43,14 @@ export function JanelaComparar({ dados, aoOk, aoFechar }) {
 }
 
 /** lê a origem escolhida: { corpo, partes } */
-export async function lerOrigem(x, { ed, conteudo }) {
+export async function lerOrigem(x, { ed, conteudo, destravar }) {
   if (x.tipo === 'atual') return { corpo: ed.corpo(), partes: ed.partes() };
   if (x.tipo === 'versao') { const v = (conteudo.versoes || []).find((y) => y.id === x.id); if (!v) throw new Error('A versão não existe mais.'); const c = conteudoDaVersao(v, { partes: ed.partes() }); return { corpo: c.corpo, partes: c.partes }; }
-  const c = await conteudoDoDocx(new Uint8Array(await x.arquivo.arrayBuffer()));
+  const f = destravar ? await destravar(x.arquivo) : x.arquivo; if (!f) return null;
+  const c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), { nome: f.name });
   return { corpo: c.corpo, partes: c.partes };
 }
-export const nomeDaOrigem = (x, nomeDoc, conteudo) => (x.tipo === 'atual' ? nomeDoc : x.tipo === 'arquivo' ? String(x.arquivo.name || 'Word').replace(/\.docx$/i, '') : (() => { const v = (conteudo.versoes || []).find((y) => y.id === x.id); return v ? 'versão de ' + quandoVersao(v.em) : 'versão'; })());
+export const nomeDaOrigem = (x, nomeDoc, conteudo) => (x.tipo === 'atual' ? nomeDoc : x.tipo === 'arquivo' ? String(x.arquivo.name || 'Word').replace(/\.docx?$/i, '') : (() => { const v = (conteudo.versoes || []).find((y) => y.id === x.id); return v ? 'versão de ' + quandoVersao(v.em) : 'versão'; })());
 
 export function PainelVersoes({ conteudo, podeEditar, aoSalvar, aoRestaurar, aoComparar, aoCopia, aoFechar }) {
   const [motivo, setMotivo] = useState('');

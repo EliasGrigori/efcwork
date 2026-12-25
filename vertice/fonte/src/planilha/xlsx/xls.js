@@ -2,7 +2,7 @@
    Vem: valores, fórmulas (viram fórmulas de verdade), letra, cores, bordas, alinhamento, formato de número, larguras, alturas,
    ocultas, mescladas, painéis congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e
    validação (xlsExtras.js). Não vem (o relatório conta): formas, filtros, macros e abas de gráfico.
-   Excel 95 ou mais antigo e arquivo com senha são recusados com a explicação. Sem tela. */
+   Excel 95 ou mais antigo é recusado com a explicação; com senha, quem abre antes é o nucleo/senhaAntiga.js. Sem tela. */
 import { corDe, FORMATOS_EMBUTIDOS } from './estilos.js';
 import { nomeAbaNaFormula, letraCol, chave, textoFaixa } from '../ref.js'; import { protDoXls } from '../protecao.js'; /* v0.6.242 */
 import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { cfXls, colar, condFmt, figurasXls, formasXls, graficoXls, lugarXls, validacaoXls } from './xlsExtras.js'; /* v0.6.237 */
@@ -21,12 +21,15 @@ export function lerOle(b) {
   const cadeia = (s, limite = Infinity) => { const l = []; let n = 0; while (s < FIM && l.length * tam < limite) { if (++n > max) throw new Error('O arquivo .xls está quebrado.'); l.push(s); s = fat[s] ?? 0xfffffffe; } return l; };
   const juntar = (l, n) => { const o = new Uint8Array(Math.min(n, l.length * tam)); l.forEach((s, i) => { const p = ini(s); o.set(b.subarray(p, Math.min(b.length, p + Math.min(tam, o.length - i * tam))), i * tam); }); return o; };
   const dir = juntar(cadeia(u32(48)), Infinity), dv = new DataView(dir.buffer), entradas = [];
-  for (let p = 0; p + 128 <= dir.length; p += 128) { const n = dv.getUint16(p + 64, true); if (!n || !dir[p + 66]) continue; let nome = ''; for (let i = 0; i < n - 2; i += 2) nome += String.fromCharCode(dv.getUint16(p + i, true)); entradas.push({ nome, tipo: dir[p + 66], s: dv.getUint32(p + 116, true), n: dv.getUint32(p + 120, true) }); }
+  for (let p = 0; p + 128 <= dir.length; p += 128) { const n = dv.getUint16(p + 64, true); if (!n || !dir[p + 66]) continue; let nome = ''; for (let i = 0; i < n - 2; i += 2) nome += String.fromCharCode(dv.getUint16(p + i, true)); entradas.push({ k: p / 128, nome, tipo: dir[p + 66], s: dv.getUint32(p + 116, true), n: dv.getUint32(p + 120, true) }); }
   const raiz = entradas.find((e) => e.tipo === 5); let miniFat = null, miniDados = null;
+  /* D-122 (v0.6.252): um arquivo dentro do outro (planilha dentro do .xls, desenho dentro do .doc) repete os nomes; vale primeiro o que está na raiz */
+  const naRaiz = new Set(), fila = raiz ? [dv.getInt32(raiz.k * 128 + 76, true)] : []; while (fila.length) { const k = fila.pop(); if (k < 0 || k * 128 + 128 > dir.length || naRaiz.has(k)) continue; naRaiz.add(k); fila.push(dv.getInt32(k * 128 + 68, true), dv.getInt32(k * 128 + 72, true)); }
+  const achar = (nome) => { const l = entradas.filter((x) => x.tipo === 2 && x.nome.toLowerCase() === nome.toLowerCase()); return l.find((x) => naRaiz.has(x.k)) || l[0]; };
   return {
-    nomes: entradas.map((e) => e.nome),
+    nomes: entradas.map((e) => e.nome), naRaiz: (nome) => { const e = achar(nome); return !!e && (naRaiz.has(e.k) || !naRaiz.size); },
     parte(nome) {
-      const e = entradas.find((x) => x.tipo === 2 && x.nome.toLowerCase() === nome.toLowerCase()); if (!e) return null;
+      const e = achar(nome); if (!e) return null;
       if (e.n >= corte || !raiz) return juntar(cadeia(e.s, e.n), e.n);
       if (!miniFat) { const f = juntar(cadeia(u32(60)), Infinity), d = new DataView(f.buffer); miniFat = []; for (let i = 0; i + 4 <= f.length; i += 4) miniFat.push(d.getUint32(i, true)); miniDados = juntar(cadeia(raiz.s, raiz.n), raiz.n); }
       const o = new Uint8Array(e.n); let s = e.s, i = 0; while (s < FIM && i < e.n) { o.set(miniDados.subarray(s * mini, s * mini + Math.min(mini, e.n - i)), i); i += mini; s = miniFat[s] ?? 0xfffffffe; } return o;
@@ -152,7 +155,7 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
   for (const r of seguir(0)) {
     const { id, i } = r;
     if (id === 0x0a) break;
-    if (id === 0x2f) throw new Error('Este arquivo tem senha para abrir. Tire a senha no Excel e abra de novo.');
+    if (id === 0x2f) throw new Error('Este arquivo tem senha para abrir. Abra por Arquivo › Abrir do Excel, que pergunta a senha.');
     if (id === 0x85) abas.push({ pos: u32(i), oculta: (b[i + 4] & 3) === 2 ? 'muito' : (b[i + 4] & 3) === 1, tipo: b[i + 5], nome: lerTexto(b, i + 6, 1).t });
     else if (id === 0x22) d1904 = !!u16(i); else if (id === 0x12) pasta.est = u16(i); else if (id === 0x19) pasta.jan = u16(i); else if (id === 0x13) pasta.senha = u16(i); /* v0.6.242: pasta protegida */
     else if (id === 0x31) { const g = u16(i + 2); fontes.push({ tam: u16(i) / 20, i: !!(g & 2), st: !!(g & 8), icv: u16(i + 4), b: u16(i + 6) >= 600, u: !!b[i + 10], nome: lerTexto(b, i + 14, 1).t }); }

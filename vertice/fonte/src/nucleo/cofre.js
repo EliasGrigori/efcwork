@@ -26,7 +26,7 @@ async function base(alg, sal, senha, voltas) { let h = await resumo(alg, junta(s
 const P = 4096;
 
 /** O arquivo está num cofre do Office? (pasta OLE com o EncryptedPackage) */
-export function temCofre(b) { if (!ehOle(b)) return false; try { return lerOle(b).nomes.some((n) => /^EncryptedPackage$/i.test(n)); } catch { return false; } }
+export function temCofre(b) { if (!ehOle(b)) return false; try { return lerOle(b).naRaiz('EncryptedPackage'); } catch { return false; } }
 
 /** Abre com a senha → os bytes do .docx, .xlsx... Senha errada: SenhaErrada. */
 export async function abrirCofre(bytes, senha) {

@@ -1,19 +1,22 @@
-/* Vértice Docs v0.6.248 — arquivo do Word e do Excel com senha para abrir: a pergunta da senha ao abrir e a janela Salvar com Senha
+/* Vértice Docs v0.6.248 — arquivo do Word, do Excel e do LibreOffice com senha para abrir: a pergunta da senha ao abrir e a janela Salvar com Senha
    (no Office, Arquivo › Informações › Proteger › Criptografar com Senha). O cofre é o nucleo/cofre.js; a senha não fica guardada. */
 import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela } from './comum.jsx';
 
-const cofre = () => import('../nucleo/cofre.js'), ASSINA = [0xd0, 0xcf, 0x11, 0xe0];
+const cofre = () => import('../nucleo/senhaAntiga.js'), ASSINA = [0xd0, 0xcf, 0x11, 0xe0], ODF = 'mimetypeapplication/vnd.oasis';
 export const Campo = ({ rotulo, dado, v, por, ok, foco }) => <label className="campo-t">{rotulo}<input type="password" autoComplete="new-password" autoFocus={foco} value={v} {...{ [dado]: true }} onChange={(e) => por(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} /></label>;
 /** O arquivo pede senha? (só lê o começo; o resto só se for a pasta do Office) */
-export async function pedeSenha(arq) { const a = new Uint8Array(await arq.slice(0, 4).arrayBuffer()); if (!ASSINA.every((x, i) => a[i] === x)) return false; return (await cofre()).temCofre(new Uint8Array(await arq.arrayBuffer())); }
+export async function pedeSenha(arq) {
+  const a = new Uint8Array(await arq.slice(0, 80).arrayBuffer()), ole = ASSINA.every((x, i) => a[i] === x), odf = a[0] === 0x50 && a[1] === 0x4b && String.fromCharCode(...a.slice(30)).startsWith(ODF); if (!ole && !odf) return false;
+  const C = await cofre(), b = new Uint8Array(await arq.arrayBuffer()), t = await C.senhaDe(b); return !!t && !(t === 'xls' && C.abrirXlsSemPerguntar(b)); /* v0.6.252: .xls, .doc e .ods */
+}
 
 /** A senha do arquivo: dentro de uma janela que já existe (abrir Excel) ou na JanelaSenha. aoAbrir(arquivo já aberto) */
 export function PedirSenha({ arq, aoAbrir, refOk }) {
   const [s, setS] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false), vivo = useRef(true); useEffect(() => () => { vivo.current = false; }, []);
   const ok = async () => {
     if (indo) return; if (!s) { setErro('Digite a senha do arquivo.'); return; } setIndo(true); setErro('');
-    try { const C = await cofre(), b = await C.abrirCofre(new Uint8Array(await arq.arrayBuffer()), s); if (vivo.current) { const f = new File([b], arq.name, { type: arq.type }); f.vtSenha = true; aoAbrir(f); }; } catch (e) { if (!vivo.current) return; setIndo(false); setErro(e && e.constructor && e.message === 'Senha errada.' ? 'Senha errada. Confira as maiúsculas e tente de novo.' : (e && e.message) || String(e)); }
+    try { const C = await cofre(), b = await C.abrirComSenha(new Uint8Array(await arq.arrayBuffer()), s); if (vivo.current) { const f = new File([b], arq.name, { type: arq.type }); f.vtSenha = true; aoAbrir(f); }; } catch (e) { if (!vivo.current) return; setIndo(false); setErro(e && e.constructor && e.message === 'Senha errada.' ? 'Senha errada. Confira as maiúsculas e tente de novo.' : (e && e.message) || String(e)); }
   };
   if (refOk) refOk.current = ok;
   return (

@@ -10,12 +10,18 @@ import { escapar } from './docx/xmlBruto.js';
 import { limparNotas } from './notasXml.js'; /* v0.6.148: nota sem marca no texto não vai para o Word */
 import { limparComentarios } from './comentariosXml.js'; /* v0.6.144: comentário sem marca (texto apagado) não vai para o Word */
 
+/** o aviso ao abrir: diz o que o .doc tinha e não veio */
+export const avisoDoWord = (op) => (op.fora && op.fora.length ? `"{nome}" aberto do Word antigo. Não veio: ${op.fora.join(', ').toLowerCase()}.` : '"{nome}" aberto do Word.');
 const TEXTO = /\.(xml|rels|vml)$/i;
 const paraB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const deB64 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 
-export async function conteudoDoDocx(bytes) {
-  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error('este arquivo tem senha ou é um Word antigo (.doc). Com senha, abra por Arquivo › Abrir do Word; se for .doc, salve como .docx no Word.');
+/** v0.6.252: o Word antigo (.doc) também: vira .docx na leitura (docx/docAntigo.js). op.fora recebe o que não veio; op.nome serve só ao aviso */
+export async function conteudoDoDocx(bytes, op = {}) {
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
+    if (await (await import('../nucleo/senhaAntiga.js')).senhaDe(bytes)) throw new Error('este arquivo tem senha para abrir. Abra por Arquivo › Abrir do Word, que pergunta a senha.');
+    let r; try { r = await (await import('./docx/docAntigo.js')).docParaDocx(bytes); } catch (e) { throw e instanceof RangeError || e instanceof TypeError ? new Error('o arquivo do Word está quebrado.') : e; } bytes = r.bytes; op.fora = r.fora; op.antigo = true;
+  } else if (/\.doc$/i.test(op.nome || '') && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error('este .doc não é, por dentro, um documento do Word antigo. Se ele abre no Word, use Salvar como › Documento do Word (.docx) e abra o arquivo novo.');
   const m = await lerDocx(bytes);
   const dec = new TextDecoder();
   const partes = m.partes.filter((p) => p.nome !== 'word/document.xml').map((p) => (TEXTO.test(p.nome) ? { nome: p.nome, texto: dec.decode(p.dados) } : { nome: p.nome, b64: paraB64(p.dados) }));
