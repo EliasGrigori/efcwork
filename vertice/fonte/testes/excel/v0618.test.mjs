@@ -100,10 +100,10 @@ test('v0.6.18 (D-44): cascata solta e funil dentro do grupo do painel; o grupo n
   assert.equal(dentro.find((o) => o.g.t === 'cx').g.cx.tipo, 'funnel');
   assert.ok(!(rel.fora || []).some((f) => /tipo novo/.test(f.motivo || f.detalhe || '')));
   assert.equal(rel.extras.graficosCx, 3);
-  /* o mapa de árvore (tipo que o app ainda não desenha): solto, aparece como quadro com o nome */
+  /* o mapa de árvore (solto): desenhado desde a v0.6.247 (V247-T1), com as 5 etapas e os números das células */
   const arv = pai.objs.find((o) => o.tipo === 'grafico' && o.g.t === 'cx' && !o.noGrupo);
   assert.equal(arv.g.cx.tipo, 'treemap');
-  assert.match(svgDoGrafico(arv.g, null, { w: 400, h: 260 }), /Mapa de árvore[\s\S]*volta igual ao salvar como Excel/);
+  assert.match(svgDoGrafico(arv.g, null, { w: 400, h: 260 }), /Peso de cada etapa[\s\S]*data-parte="barra/);
   /* o desenho: cascata com 9 barras (o total em cinza) e funil com 5, com os números das células */
   const m = new Motor(c);
   const svg = svgDoGrafico(cas.g, null, { w: 480, h: 300, lerFaixa: lerFaixaDoLivro(c, m, idDe(c, 'Indicadores'), true) });

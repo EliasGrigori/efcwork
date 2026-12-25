@@ -174,7 +174,7 @@ await caso('Gráfico pelo tipo: clicar em Pizza abre "Inserir gráfico" já em P
 await caso('Outros gráficos: a lista traz os tipos que não têm ícone e "Escolher pelos dados…"; Pareto abre a janela em Pareto', async () => {
   await celula(q, 'A1'); await aba('Inserir'); await q.click('[data-menu-faixa=outrosGraficos]'); await q.waitForSelector(listaAberta);
   const it = await q.evaluate((s) => [...document.querySelectorAll(s + ' [role=menuitem]')].map((b) => b.dataset.cmd).join(','), listaAberta);
-  certo(it === 'inserir.grafico|combinado,inserir.grafico|pareto,inserir.grafico|controle,inserir.grafico|histograma,inserir.grafico|velocimetro,inserir.grafico', it);
+  certo(it === 'inserir.grafico|combinado,inserir.grafico|pareto,inserir.grafico|controle,inserir.grafico|histograma,inserir.grafico|velocimetro,inserir.grafico|cx:waterfall,inserir.grafico|cx:funnel,inserir.grafico|cx:treemap,inserir.grafico|cx:sunburst,inserir.grafico|cx:boxWhisker,inserir.grafico', it); /* v0.6.247 (V247-T1): os tipos novos do Excel */
   await q.click(listaAberta + ' [data-cmd="inserir.grafico|pareto"]'); await q.waitForSelector('.janela.gr-jan');
   certo(await q.evaluate(() => [...document.querySelectorAll('.janela.gr-jan .gr-tipo.on')].map((x) => x.dataset.grTipo).join(',')) === 'pareto', 'tipo');
   await q.keyboard.press('Escape'); await espera(300); if (await q.locator('.janela.gr-jan').count()) { await q.keyboard.press('Escape'); await espera(300); }

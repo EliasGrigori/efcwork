@@ -5217,17 +5217,17 @@ await caso('v0.6.18 (D-43, D-44, D-45): abrir a planilha com aba de gráfico, ca
   certo(fimB2[0] > 235 && fimB2[1] > 235, 'a menor barra antiga (10%) não chega a 70% da célula B2: ' + fimB2);
   certo(abaGr && abaGr.width > 800, 'o gráfico ocupa a aba de gráfico: ' + JSON.stringify(abaGr));
   igual(funil, 5, 'funil com 5 barras, dentro do grupo:');
-  certo(/Mapa de árvore/.test(mapa), 'o mapa de árvore aparece como quadro com o nome');
+  certo(/Peso de cada etapa/.test(mapa) && /data-parte="barra/.test(mapa), 'o mapa de árvore aparece desenhado (v0.6.247, V247-T1)');
   certo(!aviso.join(' ').includes('não está disponível'), 'sem a caixa de aviso do Excel antigo');
   certo(/72/.test(e2txt), 'E2 continua com o número (só não aparece na grade): ' + e2txt);
 });
 
-await caso('v0.6.18: gráfico do Excel 2016 não abre o editor (avisa); barras de dados novas pela janela de regras, com "só a barra"', async () => {
+await caso('v0.6.18: gráfico do Excel 2016 abre o Formatar Gráfico dele (v0.6.247, V247-T1); barras de dados novas pela janela de regras, com "só a barra"', async () => {
   const { ctx, p } = await novaPagina();
   await p.goto(BASE + '#/'); await p.click('[data-abrir-excel]'); await p.setInputFiles('[data-excel-arquivo]', AMOSTRA_V0618);
   await p.waitForSelector('[data-excel-abrir]'); await p.click('[data-excel-abrir]'); await p.waitForSelector('.pl-cv'); await p.waitForTimeout(600);
-  await p.locator('[data-grafico="cx"]').first().dblclick(); await p.waitForTimeout(300);
-  const aviso = await p.locator('.toast').last().innerText(), janela = await p.locator('.ge-jan, [data-ge-layout]').count();
+  await p.locator('[data-grafico="cx"]').first().dblclick(); await p.waitForSelector('[data-cx-previa]');
+  const titulo = await p.locator('.janela').last().innerText(); await p.keyboard.press('Escape'); await p.waitForTimeout(300); if (await p.locator('[data-cx-previa]').count()) { await p.locator('.janela').last().getByRole('button', { name: 'Cancelar' }).click(); await p.waitForTimeout(300); }
   /* a regra nova: Barras de dados em H2:H6 (números digitados) */
   await digitarEm(p, 'H2', ['10', '20', '30', '40', '50']);
   await celula(p, 'H2'); await p.keyboard.down('Shift'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowDown'); await p.keyboard.up('Shift');
@@ -5244,8 +5244,7 @@ await caso('v0.6.18: gráfico do Excel 2016 não abre o editor (avisa); barras d
   const [dl] = await Promise.all([p.waitForEvent('download'), cmd(p, 'arquivo.exportarExcel')]);
   const bytes = new Uint8Array(readFileSync(await dl.path()));
   await ctx.close();
-  certo(/ainda não se edita aqui/.test(aviso) && /Cascata/.test(aviso), 'aviso do gráfico: ' + aviso);
-  igual(janela, 0, 'o editor de gráfico não abre:');
+  certo(/Formatar gráfico/i.test(titulo) && /Cascata/.test(titulo), 'a janela do gráfico: ' + titulo.slice(0, 200));
   certo(/Barras de dados lisas/.test(lista) && /só a barra/.test(lista), 'a lista mostra as barras que vieram: ' + lista.slice(0, 300));
   igual(previa, 1, 'prévia da barra:');
   igual(h6, '50', 'a célula continua com o número:');
