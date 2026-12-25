@@ -49,10 +49,11 @@ export function JanelaLigacoes({ ed, cx, aoFechar }) {
         {!l ? <p className="dc-pr-resumo" role="status">Conferindo as planilhas…</p> : !l.length ? <p className="dc-pr-resumo" data-lig-vazio>Nenhuma ligação ainda. Use Inserir › Tabela › Planilha e escolha uma planilha do Vértice.</p>
           : <ul className="dc-lig-lista">{l.map((x, i) => { const [n, k] = ESTADO[x.estado]; return (
             <li key={i} data-lig={i} data-lig-estado={x.estado}>
-              <button type="button" className="dc-lig-que" title="Mostrar no documento" onClick={() => ver(x)}><Icone n={x.m.tipo === 'g' ? 'n:grafico' : 'n:planilhaNoDoc'} /><span><b>{x.nome || x.m.nome}</b><small>{x.m.tipo === 'g' ? 'Gráfico' : x.m.alvo === '*' ? 'Tabela, acompanha as linhas novas' : 'Tabela, área ' + x.m.alvo}{x.novo ? ' · ' + x.novo.nomeAba : ''}</small></span></button>
+              <button type="button" className="dc-lig-que" title="Mostrar no documento" onClick={() => ver(x)}><Icone n={x.m.tipo === 'g' ? 'n:grafico' : 'n:planilhaNoDoc'} /><span><b>{x.nome || x.m.nome}</b><small>{x.m.tipo === 'g' ? (x.m.op.novas ? 'Gráfico, acompanha as linhas novas' : 'Gráfico') : x.m.alvo === '*' ? 'Tabela, acompanha as linhas novas' : 'Tabela, área ' + x.m.alvo}{x.novo ? ' · ' + x.novo.nomeAba : ''}</small></span></button>
               <span className={'dc-lig-estado ' + k} title={x.erro || undefined}>{n}</span>
               <div className="dc-lig-acoes">
                 <select aria-label="Quando a planilha mudar" title="Quando a planilha mudar" value={x.m.modo} disabled={!pode} data-lig-modo onChange={(e) => marca(x, { ...x.m, modo: e.target.value })}>{MODOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+                {x.m.tipo === 'g' && x.estado !== 'sumiu' && <label className="dc-marca"><input type="checkbox" checked={!!x.m.op.novas} disabled={!pode} data-lig-novas onChange={(e) => marca(x, { ...x.m, op: { ...x.m.op, novas: e.target.checked }, selo: '' })} /> Levar as linhas novas</label>}
                 {x.estado !== 'sumiu' && <button type="button" className="btn sm" data-lig-ir onClick={() => { aoFechar(); ed.descarregar(); cx.abrir(x.m.id); }}>Abrir a planilha</button>}
                 <button type="button" className="btn sm" data-lig-tirar disabled={!pode} title="A tabela ou o gráfico fica como está; só para de atualizar" onClick={() => marca(x, null)}>Tirar a ligação</button>
               </div>

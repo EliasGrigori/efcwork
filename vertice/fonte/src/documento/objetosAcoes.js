@@ -2,7 +2,7 @@
    e o laço do Selecionar Objetos. O que responde no primeiro clique (Ctrl + clique, quais estão escolhidos) fica em objetosVista.js.
    Sem ProseMirror aqui: o NodeSelection vem do editor (ed.NodeSelection). As contas ficam em objetosDoc.js. */
 import { ehImagemEditavel } from './desenhoDoc.js';
-import { lerFigura } from './figura.js';
+import { comReserva, lerFigura } from './figura.js';
 
 const PX = 4 / 3;
 /** ed: o mesmo do objetosVista (view, multi, porMulti, papel, geometria, podeEditar, aviso, esquema, NodeSelection); base: { escolhidos(), selecionar(pos), referencia() } */
@@ -28,7 +28,7 @@ export function criarAcoes(ed, base) {
   }
   const trocar = (mapa) => {
     let tr = v().state.tr;
-    for (const [pos, bruto] of mapa) { const n = tr.doc.nodeAt(pos); if (n && bruto !== n.attrs.bruto) tr = tr.setNodeMarkup(pos, null, { ...n.attrs, bruto }); }
+    for (const [pos, bruto] of mapa) { const n = tr.doc.nodeAt(pos); if (n && bruto !== n.attrs.bruto) tr = tr.setNodeMarkup(pos, null, { ...n.attrs, bruto: comReserva(bruto) }); }
     if (tr.docChanged) v().dispatch(tr);
   };
   const api = {

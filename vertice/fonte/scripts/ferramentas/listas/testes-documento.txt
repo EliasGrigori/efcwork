@@ -86,3 +86,5 @@ testar-ligacoes-doc
 testar-ligacoes-doc-cel
 testar-senha-formatos
 testar-senha-formatos-cel
+testar-grafico-ligado
+testar-grafico-ligado-cel

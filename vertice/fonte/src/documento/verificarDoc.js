@@ -7,7 +7,7 @@ import { CORE } from './docx/propriedades.js';
 import { todasAsSecoes, porSecao } from './secoes.js';
 import { nivelTopico } from './buscaDoc.js';
 
-const IMAGEM = /<pic:pic\b/, GRAFICO = /<c:chart\b/, GRUPO = /<wpg:wgp\b/, FORMA = /<wps:wsp\b/;
+const IMAGEM = /<pic:pic\b/, GRAFICO = /<cx?:chart\b/, GRUPO = /<wpg:wgp\b/, FORMA = /<wps:wsp\b/;
 const comDesenho = (b) => /<wp:(inline|anchor)\b/.test(b || '');
 const decorativa = (b) => /<adec:decorative\b[^>]*val="1"/.test(b || '');
 const descricao = (b) => { const m = /<wp:docPr\b[^>]*?\sdescr="([^"]*)"/.exec(b || ''); return m ? m[1].trim() : ''; };
@@ -193,7 +193,7 @@ const RECURSOS = [
   { id: 'secaoRepetida', rx: /<w15:repeatingSection\b/g, nome: 'Seção repetida (controle)', some: ['97', '2007', '2010'], o: 'Vira um controle comum.' },
   { id: 'equacoes', rx: /<m:oMath\b/g, nome: 'Equações', some: ['97'], o: 'Viram imagem e não dá para editar.' },
   { id: 'smartart', rx: /drawingml\/2006\/diagram"/g, nome: 'SmartArt', some: ['97'], o: 'Vira uma imagem só.' },
-  { id: 'graficos', rx: /<c:chart\b/g, nome: 'Gráficos', some: ['97'], o: 'Viram imagem.' },
+  { id: 'graficos', rx: /<cx?:chart\b/g, nome: 'Gráficos', some: ['97'], o: 'Viram imagem.' },
   { id: 'formas', rx: /<wps:wsp\b/g, nome: 'Formas e caixas de texto', some: ['97', '2007'], o: 'Os efeitos novos viram os do formato antigo.' },
   { id: 'artisticos', rx: /<a14:imgEffect\b/g, nome: 'Efeitos artísticos em imagens', some: ['97', '2007'], o: 'A imagem aparece sem o efeito.' },
   { id: 'decorativa', rx: /<adec:decorative\b/g, nome: 'Imagem marcada como decorativa', some: ['97', '2007', '2010'], o: 'A marca de decorativa se perde.' },

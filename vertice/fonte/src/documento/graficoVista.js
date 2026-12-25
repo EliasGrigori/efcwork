@@ -7,9 +7,9 @@ import { registrarGraficos } from './desenhoDoc.js';
 export function registrarCom(m, partes) { registrarGraficos({ svg: (bruto, w, h) => { const p = m.parteDoGrafico(partes(), rIdDe(bruto)); const x = p && (partes().find((q) => q.nome === p) || {}).texto; return x ? m.svgCache(x, w, h) : ''; } }); }
 /** v0.6.167 (0.8.0c): o SmartArt do Word (dgm:relIds) */
 export const ehSmartArt = (bruto) => /<dgm:relIds\b/.test(bruto || '');
-export const ehGrafico = (bruto) => /drawingml\/2006\/chart"/.test(bruto || '') && /<c:chart\b[^>]*r:id="/.test(bruto || '');
-function rIdDe(bruto) { return (/<c:chart\b[^>]*r:id="([^"]+)"/.exec(bruto) || [])[1]; }
-const _rIdDe = (bruto) => (/<c:chart\b[^>]*r:id="([^"]+)"/.exec(bruto) || [])[1];
+/* v0.6.255: o gráfico novo (Cascata, Funil...) desenha igual, mas a aba Design do Gráfico é só dos tipos comuns: os números dele vêm da planilha */
+export const ehGrafico = (bruto) => !/2014\/chartex"/.test(bruto || '') && /drawingml\/2006\/chart"/.test(bruto || '') && /<c:chart\b[^>]*r:id="/.test(bruto || '');
+function rIdDe(bruto) { return (/<cx?:chart\b[^>]*r:id="([^"]+)"/.exec(bruto) || [])[1]; }
 /** ed: { view, esquema, partes(), porPartes(p), podeEditar(), aviso(m), largura() } */
 export function criarGraficos(ed) {
   let G = null;

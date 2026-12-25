@@ -3,9 +3,9 @@ import { EFEITO_BR, chaveDoReflexo } from './brilhoReflexo.js';
 import { garantirTabelaComGrade } from './tabelaPm.js';
 /** v0.6.250: o gráfico da planilha entra onde está o cursor. o: { livro, novo, m } (ligacoesPlanilha.js); m = null: sem ligação */
 async function porGrafico(ctx, o, larguraPt) {
-  const [K, G, L] = await Promise.all([ctx.graficoDoc.carregar(), import('./graficoDaPlanilha.js'), import('./ligacoesPlanilha.js')]), e = ctx.graficoDoc.ed, xl = await G.pastaDoGrafico(o.livro.c, o.livro.motor, o.novo.xml), r = K.comGraficoPartes(e.partes(), o.novo.xml, xl);
+  const [K, G, L] = await Promise.all([ctx.graficoDoc.carregar(), import('./graficoDaPlanilha.js'), import('./ligacoesPlanilha.js')]), e = ctx.graficoDoc.ed, xl = await G.pastaDoGrafico(o.livro.c, o.livro.motor, o.novo.xml), r = await K.comGraficoDaPlanilha(e.partes(), o.novo, xl);
   const v = ctx.view, f = Math.min(1, larguraPt / o.novo.w); let id = 0; v.state.doc.descendants((n) => { if (n.attrs && n.attrs.bruto) for (const x of n.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +x[1]); }); e.porPartes(r.partes);
-  let b = K.trechoGrafico({ rId: r.rId, cx: Math.round(o.novo.w * f * 12700), cy: Math.round(o.novo.h * f * 12700), id: id + 1 }); if (o.m) b = L.marcarGrafico(b, o.m);
+  let b = K.trechoGrafico({ rId: r.rId, rImg: r.rImg, novo: r.novo, cx: Math.round(o.novo.w * f * 12700), cy: Math.round(o.novo.h * f * 12700), id: id + 1 }); if (o.m) b = L.marcarGrafico(b, o.m);
   let tr = v.state.tr; if (tr.selection.node) tr.setSelection(tr.selection.constructor.near(tr.doc.resolve(tr.selection.to))); tr = tr.replaceSelectionWith(e.esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' }), false); v.dispatch(tr.scrollIntoView()); v.focus();
 }
 export function acoesInserir2({ ctx, trechos, estado, inserirTabela, largura }) {

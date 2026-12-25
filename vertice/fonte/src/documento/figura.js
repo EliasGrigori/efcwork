@@ -21,7 +21,7 @@ function eixo(bruto, nome) {
 /** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
 export function lerFigura(bruto) {
   const grupo = !!bruto && /<wpg:wgp\b/.test(bruto); /* v0.6.135: o grupo também */
-  const grafico = !!bruto && !grupo && /<c:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto); /* v0.6.168: e a tinta e a Tela de Desenho */ /* v0.6.136: e o gráfico; v0.6.167: e o SmartArt (o mesmo jeito de quadro) */
+  const grafico = !!bruto && !grupo && /<cx?:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto); /* v0.6.168: e a tinta e a Tela de Desenho */ /* v0.6.136: e o gráfico; v0.6.167: e o SmartArt (o mesmo jeito de quadro) */
   const forma = !!bruto && !grupo && /<wps:wsp\b/.test(bruto) && !/<pic:pic\b/.test(bruto); /* v0.6.134: a forma também */
   if (!bruto || !(/<pic:pic\b/.test(bruto) || forma || grupo || grafico)) return null;
   const anc = /<wp:anchor\b([^>]*)>/.exec(bruto);
@@ -141,6 +141,12 @@ export function comCorte(bruto, c) {
   const rect = ['l', 't', 'r', 'b'].some((k) => v(k)) ? `<a:srcRect${['l', 't', 'r', 'b'].map((k) => (v(k) ? ` ${k}="${v(k)}"` : '')).join('')}/>` : '';
   const sem = bruto.replace(/<a:srcRect\b[^>]*\/>|<a:srcRect\b[^>]*>[\s\S]*?<\/a:srcRect>/, '');
   return rect ? sem.replace(/(<\/a:blip>|<a:blip\b[^>]*\/>)(\s*)(<a:stretch|<a:tile|<\/pic:blipFill>)/, `$1$2${rect}$3`) : sem;
+}
+/** v0.6.255: o gráfico novo tem dois desenhos (o gráfico e, para quem não o conhece, a foto): o que muda no primeiro vale para o segundo */
+export function comReserva(bruto) {
+  if (!/<cx?:chart\b/.test(bruto) || !/<mc:Fallback>/.test(bruto)) return bruto; const D = /<w:drawing\b[\s\S]*?<\/w:drawing>/, i = bruto.indexOf('<mc:Fallback>'), a = D.exec(bruto.slice(0, i)), b = D.exec(bruto.slice(i)); if (!a || !b) return bruto;
+  const G = /<a:graphic\b[\s\S]*<\/a:graphic>/, foto = G.exec(b[0]), e = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(a[0]); if (!foto || !e) return bruto;
+  return bruto.slice(0, i) + bruto.slice(i).replace(b[0], () => a[0].replace(G, () => foto[0].replace(/(<a:ext )cx="\d+" cy="\d+"/, `$1cx="${e[1]}" cy="${e[2]}"`)));
 }
 /** o tamanho (pt) no wp:extent e no a:ext */
 export const comTamanhoPt = (bruto, w, h) => bruto.replace(/(<wp:extent )cx="\d+" cy="\d+"/, `$1cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"`).replace(/(<a:ext )cx="\d+" cy="\d+"/, `$1cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"`);

@@ -6,6 +6,8 @@ import { construir } from '../planilha/graficoPlano.js';
 import { dadosDaFaixa } from '../planilha/graficos.js';
 import { xmlDoPlano, planoDoXml } from '../planilha/xlsx/graficosXlsx.js';
 import { svgDoPlano, TEMA_CLARO } from '../planilha/desenhoGrafico.js';
+import { ehCxXml, lerCx } from '../planilha/xlsx/cxXlsx.js'; import { svgDoCx } from '../planilha/desenhoCx.js'; /* v0.6.255 */
+import { comNovoPartes, trechoNovo, fotoDoSvg } from './graficoNovoDoc.js';
 import { criarZip } from '../planilha/xlsx/zip.js';
 
 export const TIPOS_DOC = [['colunas', 'Colunas'], ['barras', 'Barras'], ['linha', 'Linha'], ['area', 'Área'], ['pizza', 'Pizza'], ['rosca', 'Rosca'], ['dispersao', 'Dispersão (X Y)'], ['combinado', 'Colunas + Linha']];
@@ -99,6 +101,7 @@ export function svgCache(xml, w, h) {
 }
 /** o desenho (SVG em texto) do XML do gráfico, no tamanho w × h (pt) */
 export function svgDoXml(xml, w, h) {
+  if (ehCxXml(xml)) { const r = lerCx(xml); return r.g ? svgDoCx(r.g, { w: w * 4 / 3, h: h * 4 / 3 }) : ''; } /* v0.6.255: Cascata, Funil... */
   const r = planoDoXml(xml);
   if (!r.plano) return '';
   return svgDoPlano(r.plano, { w: w * 4 / 3, h: h * 4 / 3, tema: TEMA_CLARO, rotulo: 'Gráfico' });
@@ -144,8 +147,13 @@ export function comGraficoPartes(partes, xml, xlsxB64, rIdAntigo = null) {
   novas = comParte(novas, relsGraf, CAB + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/package" Target="../embeddings/${nomeXl.replace('word/embeddings/', '')}"/></Relationships>`);
   return { partes: novas, rId };
 }
+/** v0.6.255: o gráfico que vem da planilha: { partes, rId, novo, rImg }. novo: Cascata, Funil... (outra parte do Word e uma foto para quem não o conhece) */
+export async function comGraficoDaPlanilha(partes, g, xlsxB64) {
+  if (!ehCxXml(g.xml)) return comGraficoPartes(partes, g.xml, xlsxB64); const foto = await fotoDoSvg(svgDoXml(g.xml, g.w, g.h), g.w, g.h); return { ...comNovoPartes(partes, g.xml, xlsxB64, foto), novo: true };
+}
 /** o trecho do gráfico alinhado com o texto, como o Word grava */
-export function trechoGrafico({ rId, cx, cy, id }) {
+export function trechoGrafico({ rId, cx, cy, id, novo, rImg }) {
+  if (novo) return trechoNovo({ rId, rImg, cx, cy, id });
   return `<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Gráfico ${id}"/><wp:cNvGraphicFramePr/>`
     + `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${NS_R}" r:id="${rId}"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }

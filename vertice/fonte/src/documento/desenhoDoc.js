@@ -31,19 +31,19 @@ function elementoGrafico(doc, bruto, w, h) {
     if (e) return e;
     const v = doc.createElement('div'); v.className = 'dc-smartart'; v.style.cssText = `position:relative;width:${w}pt;height:${h}pt;background:#f2f4f6;border:1px dashed #b9c0c8`; return v;
   }
-  if (!GRAF || !/drawingml\/2006\/chart"/.test(bruto)) return null;
+  if (!GRAF || !/drawingml\/2006\/chart"|<cx:chart\b/.test(bruto)) return null;
   const d = doc.createElement('div');
   d.className = 'dc-grafico';
   d.setAttribute('data-forma', 'grafico');
   d.style.cssText = `position:relative;width:${w}pt;height:${h}pt;line-height:normal;overflow:hidden;background:#fff`;
-  const svg = GRAF.svg(bruto, w, h);
+  const svg = GRAF.svg(bruto, w, h); if (!svg && /<pic:pic\b/.test(bruto)) return null; /* v0.6.255: sem desenho, vale a foto que o Word guardou */
   if (svg) { d.innerHTML = svg; const s = d.firstElementChild; if (s) { s.setAttribute('width', '100%'); s.setAttribute('height', '100%'); s.style.display = 'block'; } }
   return d;
 }
 
 export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
-export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<c:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto || ''); /* v0.6.168: e a tinta e a Tela */ /* v0.6.167: e o SmartArt */ /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
+export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<cx?:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto || ''); /* v0.6.168: e a tinta e a Tela */ /* v0.6.167: e o SmartArt */ /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
 export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(bruto || '');
 export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */

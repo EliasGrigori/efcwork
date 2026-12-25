@@ -4,7 +4,7 @@
    v0.6.133 (0.7.3c): a flutuante também (arrastar para mudar de lugar), as alças dos lados, a alça de girar e o modo Cortar. */
 import { NodeSelection } from 'prosemirror-state';
 import { ehImagemEditavel, tamanhoEmu } from './desenhoDoc.js';
-import { lerFigura, comRotacao, comTamanhoPt, comPosicaoXY, estiloDaFigura } from './figura.js';
+import { comReserva, lerFigura, comRotacao, comTamanhoPt, comPosicaoXY, estiloDaFigura } from './figura.js';
 
 const EMU_PT = 12700, EMU_CM = 360000, MIN_PT = 6, PX = 4 / 3;
 const CANTOS = ['nw', 'ne', 'sw', 'se'], LADOS = ['n', 's', 'e', 'w'];
@@ -35,7 +35,7 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
   const gravar = (bruto) => {
     const pos = getPos(), v = ed.view, n = v.state.doc.nodeAt(pos);
     if (!n) return;
-    const tr = v.state.tr.setNodeMarkup(pos, null, { ...n.attrs, bruto });
+    const tr = v.state.tr.setNodeMarkup(pos, null, { ...n.attrs, bruto: comReserva(bruto) });
     v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
   };
   let arrasto = null, corte = null;

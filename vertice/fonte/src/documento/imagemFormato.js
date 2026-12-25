@@ -4,7 +4,7 @@
 import * as IM from './imagemDoc.js';
 import * as AJ from './imagemAjustes.js';
 import { ehImagemEditavel, tamanhoEmu, comTamanhoEmu, altDe } from './desenhoDoc.js';
-import { lerFigura, comRotacao, comCorte, comTamanhoPt, comXfrm, xNaColuna, estiloDaFigura } from './figura.js';
+import { comReserva, lerFigura, comRotacao, comCorte, comTamanhoPt, comXfrm, xNaColuna, estiloDaFigura } from './figura.js';
 
 const EMU_PT = 12700, EMU_CM = 360000, MIN_PT = 6, PX = 4 / 3;
 /** v0.6.158: tira do documento a figura rId (a do Efeito Artístico anterior) e a ligação dela, quando ninguém mais usa */
@@ -41,7 +41,7 @@ export function criarFormato(ed) {
   const carregar = () => Promise.resolve(IM);
   const ajustes = () => Promise.resolve(AJ);
   const sel = ed.sel; /* a imagem escolhida (imagemVista.js passa) */
-  const trocar = (pos, attrs) => { const v = ed.view, tr = v.state.tr.setNodeMarkup(pos, null, attrs); v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos))); v.focus(); };
+  const trocar = (pos, attrs) => { const v = ed.view, tr = v.state.tr.setNodeMarkup(pos, null, { ...attrs, bruto: comReserva(attrs.bruto) }); v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos))); v.focus(); };
   const proximoId = () => {
     let m = 0;
     ed.view.state.doc.descendants((n) => { if (n.attrs && n.attrs.bruto) for (const x of n.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) m = Math.max(m, +x[1]); });
