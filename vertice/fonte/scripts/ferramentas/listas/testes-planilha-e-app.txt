@@ -108,3 +108,5 @@ testar-graficos-novos
 testar-graficos-novos-cel
 testar-inserir-gigante
 testar-inserir-gigante-cel
+testar-gigante-colar
+testar-gigante-colar-cel

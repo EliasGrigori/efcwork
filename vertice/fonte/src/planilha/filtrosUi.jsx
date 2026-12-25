@@ -33,7 +33,7 @@ export function alternarFiltroDaCelula({ c, abaId, ativa, area, mudar, avisar, l
 
 /** As setas de todos os filtros da aba e o menu aberto. menuFiltro = { col, k } (k null = filtro da aba). */
 export function SetasDeFiltro(p) {
-  const { c, abaId, G, tam, motor, menuFiltro, setMenuFiltro, textoDe, valorDe, xDados, gravar, aplicarLote, avisar, voltarFoco } = p;
+  const { c, abaId, G, tam, motor, menuFiltro, setMenuFiltro, textoDe, valorDe, xDados, gravar, mexerEmMuitas, avisar, voltarFoco } = p;
   const aba = c.abas[abaId];
   const out = [];
   for (const { k, fil } of FT.filtrosDaAba(c, abaId)) {
@@ -63,9 +63,7 @@ export function SetasDeFiltro(p) {
     const fechar = () => { setMenuFiltro(null); setTimeout(voltarFoco, 0); };
     const ordenar = () => {
       setMenuFiltro(null);
-      const r = D.cicloDeOrdem(c, abaId, cc, { valorDe, ...(k == null ? {} : { fil, guardar: FT.guardarNaTabela(c, k) }) });
-      if (r.erro) { avisar(r.erro, { ic: 'aviso' }); return; }
-      aplicarLote(r.lote, r.rotulo); avisar(r.aviso, { ic: 'classificar' });
+      mexerEmMuitas({ n: (ff.l2 - ff.l1 + 1) * (ff.c2 - ff.c1 + 1), fazendo: 'Ordenando…', rotulo: (r) => r.rotulo, depois: (r) => { if (r.erro) avisar(r.erro, { ic: 'aviso' }); else avisar(r.aviso, { ic: 'classificar' }); }, passos: (cc2) => D.passosCicloDeOrdem(cc2, abaId, cc, { valorDe, ...(k == null ? {} : { fil, guardar: FT.guardarNaTabela(cc2, k) }) }) }); /* v0.6.251: aos poucos na planilha gigante */
     };
     out.push(
       <MenuFiltro key={'menu:' + pre + cc + ':' + fil.fx} x={Math.max(G.hw, Math.min(x0, tam.W - 304))} y={Math.min(y1 + 2, Math.max(G.hh, tam.H - 420))} tipo={tipoDaColuna(amostras)} cores={cores} criterio={fil.cr && fil.cr[cc]}

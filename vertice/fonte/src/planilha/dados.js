@@ -7,7 +7,7 @@
 import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, normalFaixa, lerEnderecoCaixa, textoFaixa } from './ref.js';
 import { Lote, existentes, moverFormula } from './operacoes.js';
 import { mescladas } from './modelo.js';
-import { ehErro } from './valores.js';
+import { ehErro } from './valores.js'; import { tudo } from '../nucleo/tarefa.js';
 import { reescrever, ajustarEstrutura, lerGuardada, mapearRefs } from './formula.js';
 import { passaCriterio, preparar } from './filtroCriterios.js';
 
@@ -77,7 +77,15 @@ export function pedeExpandir(sel, regiao) {
  * (só as que aparecem trocam de lugar entre si, como no Excel).
  * Devolve { lote, linhas } ou { erro }.
  */
-export function classificar(c, abaId, faixa, niveis, { cabecalho = true, valorDe }) {
+export const classificar = (c, abaId, faixa, niveis, op) => tudo(passosClassificar(c, abaId, faixa, niveis, op));
+/** v0.6.251: a mesma ordem de sort() (a posição desempata), em pedaços */
+function* emOrdem(a, comp) {
+  if (a.length < 2000) return a.sort(comp);
+  let de = a, para = new Array(a.length); const n = a.length, B = 500; for (let i = 0; i < n; i += B) { const p = de.slice(i, i + B).sort(comp); for (let j = 0; j < p.length; j++) de[i + j] = p[j]; yield; }
+  for (let w = B; w < n; w *= 2) { for (let i = 0; i < n; i += 2 * w) { const m = Math.min(i + w, n), f = Math.min(i + 2 * w, n); let x = i, y = m; for (let k = i; k < f; k++) { if (k % 500 === 0) yield; para[k] = x < m && (y >= f || comp(de[x], de[y]) <= 0) ? de[x++] : de[y++]; } } [de, para] = [para, de]; }
+  return de;
+}
+export function* passosClassificar(c, abaId, faixa, niveis, { cabecalho = true, valorDe }) {
   const aba = c.abas[abaId];
   const f0 = normalFaixa(faixa);
   const l1 = f0.l1 + (cabecalho ? 1 : 0);
@@ -93,8 +101,8 @@ export function classificar(c, abaId, faixa, niveis, { cabecalho = true, valorDe
   for (let l = l1; l <= f.l2; l++) if (!fora[l]) linhas.push(l);
   if (linhas.length < 2) return { erro: 'Só uma linha aparece no filtro: nada para pôr em ordem.' };
   const chaves = new Map();
-  for (const l of linhas) chaves.set(l, niveis.map((n) => valorDe(l, n.col)));
-  const ordem = linhas.map((l, i) => ({ l, i })).sort((x, y) => {
+  let q = 0; for (const l of linhas) { if (++q % 1000 === 0) yield; chaves.set(l, niveis.map((n) => valorDe(l, n.col))); }
+  const ordem = yield* emOrdem(linhas.map((l, i) => ({ l, i })), (x, y) => {
     const kx = chaves.get(x.l), ky = chaves.get(y.l);
     for (let n = 0; n < niveis.length; n++) {
       const r = compararNivel(kx[n], ky[n], niveis[n].desc);
@@ -105,9 +113,9 @@ export function classificar(c, abaId, faixa, niveis, { cabecalho = true, valorDe
   const lote = new Lote(c);
   let mexeu = 0;
   const perm = linhas.map((destino, pos) => [destino, ordem[pos].l]); /* v0.6.24.3: [destino, origem] para o ciclo de ordem voltar ao padrão */
-  linhas.forEach((destino, pos) => {
-    const origem = ordem[pos].l;
-    if (origem === destino) return;
+  for (let pos = 0; pos < linhas.length; pos++) {
+    const destino = linhas[pos], origem = ordem[pos].l; if (pos % 50 === 0) yield;
+    if (origem === destino) continue;
     mexeu++;
     for (let cc = f.c1; cc <= f.c2; cc++) {
       const x = aba.cel[chave(origem, cc)];
@@ -116,15 +124,17 @@ export function classificar(c, abaId, faixa, niveis, { cabecalho = true, valorDe
       if (x.f != null) nova.f = moverFormula(x.f, destino - origem, 0);
       lote.por(abaId, chave(destino, cc), nova);
     }
-  });
+  }
   return { lote, linhas: linhas.length, mexeu, total, perm };
 }
 
 /* ---------- v0.6.24.3: ordem em ciclo no menu do filtro, igual ao EFCwork (ordem padrão, crescente, decrescente, padrão) ----------
    aba.fil.ord = { col, dir: 'asc'|'desc', fx, orig: { linha atual: linha de antes da primeira ordem } } (só as que mudaram de lugar).
    Voltar ao padrão põe cada linha de volta no lugar de antes. Se a área do filtro mudou, não dá para voltar (diz para usar o Ctrl+Z). */
-function moverLinhas(lote, aba, abaId, f, pares) {
+function* moverLinhas(lote, aba, abaId, f, pares) {
+  let q = 0;
   for (const [destino, origem] of pares) {
+    if (++q % 50 === 0) yield;
     if (destino === origem) continue;
     for (let cc = f.c1; cc <= f.c2; cc++) {
       const x = aba.cel[chave(origem, cc)];
@@ -137,7 +147,8 @@ function moverLinhas(lote, aba, abaId, f, pares) {
 }
 export const estadoDaOrdem = (fil, col) => (fil && fil.ord && fil.ord.col === col && fil.ord.fx === fil.fx ? fil.ord.dir : null);
 /** v0.6.40 (T2): fil e guardar(filNovo) → mudanças servem para o filtro de uma tabela (filtrosTabela.js); sem eles, é o da aba. */
-export function cicloDeOrdem(c, abaId, col, { valorDe, fil: dado, guardar }) {
+export const cicloDeOrdem = (c, abaId, col, op) => tudo(passosCicloDeOrdem(c, abaId, col, op));
+export function* passosCicloDeOrdem(c, abaId, col, { valorDe, fil: dado, guardar }) {
   const aba = c.abas[abaId], fil = dado || aba.fil, f = faixaDoFiltro(fil);
   const por = (lote, x) => Object.assign(lote.outras, guardar ? guardar(x) : { [`conteudo.abas.${abaId}.fil`]: x });
   if (!f) return { erro: 'Esta aba não tem filtro.' };
@@ -148,16 +159,17 @@ export function cicloDeOrdem(c, abaId, col, { valorDe, fil: dado, guardar }) {
     /* volta à ordem de antes */
     const orig = (ord && ord.orig) || {};
     const lote = new Lote(c);
-    moverLinhas(lote, aba, abaId, f, Object.entries(orig).map(([atual, antes]) => [Number(antes), Number(atual)]));
+    yield* moverLinhas(lote, aba, abaId, f, Object.entries(orig).map(([atual, antes]) => [Number(antes), Number(atual)]));
     por(lote, semOrd);
     return { lote, rotulo: 'Voltar à ordem padrão', aviso: 'As linhas voltaram à ordem de antes. Dá para desfazer.', dir: null };
   }
   const desc = agora === 'asc';
-  const r = classificar(c, abaId, f, [{ col, desc }], { cabecalho: true, valorDe });
+  const r = yield* passosClassificar(c, abaId, f, [{ col, desc }], { cabecalho: true, valorDe });
   if (r.erro) return { erro: r.erro };
   const antes = (ord && ord.orig) || {}, orig = {};
   for (const [destino, origem] of r.perm) { const o = antes[origem] ?? origem; if (o !== destino) orig[destino] = o; }
-  for (const k of Object.keys(antes)) { const l = Number(k); if (!r.perm.some((p) => p[0] === l) && antes[k] !== l) orig[l] = antes[k]; }
+  const mexidas = new Set(r.perm.map((p) => p[0])); /* v0.6.251: procurar na lista a cada linha levava o quadrado do tamanho */
+  for (const k of Object.keys(antes)) { const l = Number(k); if (!mexidas.has(l) && antes[k] !== l) orig[l] = antes[k]; }
   por(r.lote, { ...semOrd, ord: { col, dir: desc ? 'desc' : 'asc', fx: fil.fx, orig } });
   return { lote: r.lote, rotulo: 'Classificar', aviso: `${r.linhas} linhas em ordem${r.total != null ? `; a linha de total (${r.total + 1}) ficou embaixo` : ''}. Toque de novo para ${desc ? 'voltar à ordem padrão' : 'inverter'}.`, dir: desc ? 'desc' : 'asc' };
 }

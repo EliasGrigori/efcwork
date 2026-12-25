@@ -90,6 +90,11 @@ export class Conta {
   /** dá o mesmo valor depois de inserir linhas (ou excluir as que ela não usa)? A resposta é do molde: serve para a coluna toda. */
   segura(eixo) { if (!this.mo) return !!this.a && seguraAoInserir(this.a, eixo); const s = this.mo.m.seg; if (s[eixo] === undefined) s[eixo] = seguraAoInserir(this.mo.m.arv, eixo); return s[eixo]; }
 }
+/** v0.6.251: alguma referência da fórmula à aba alvo (minúsculas) passa em testa(l1, l2, c1, c2)? null = só pela árvore. mesma = a fórmula está na aba alvo */
+export function algumaRef(f, alvo, mesma, testa) {
+  const q = moldeDe(f); if (!q) return null; const { m, li } = q;
+  return m.fx.some((r) => { if (r.spill || (r.aba == null ? !mesma : String(r.aba).toLowerCase() !== alvo)) return !!r.spill; const a = r.a < 0 ? r.l1 : li[r.a], b = r.b < 0 ? r.l2 : li[r.b]; return testa(Math.min(a, b), Math.max(a, b), Math.min(r.c1, r.c2), Math.max(r.c1, r.c2)); });
+}
 const SEM = [];
 /** Preenche a conta pelo molde; false = ler o texto. idDe(nome) dá o id da aba (null se não existe). */
 export function porMolde(conta, idDe) {

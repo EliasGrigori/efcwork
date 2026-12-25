@@ -10,7 +10,7 @@ import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar,
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
-import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */
+import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; /* v0.6.251 */
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
@@ -57,7 +57,7 @@ import { gravarXlsx } from './xlsx/gravar.js'; import { dinamicasSoValores } fro
 import { nomeDoAparelho, guardarNomeDoAparelho } from '../nucleo/quem.js'; import { validacaoEm, listaDaCelula, opcoesLista, valorValido, mensagemDeErro, comentarioEm, textoDoComentario, listaComentarios, tirarDeFaixas, regraToca, textoFaixas } from './regras.js';
 import { ImagemNaGrade } from './imagemUi.jsx'; /* v0.6.191 (F136) */
 import { quebrasDaAba } from './quebrasVista.js'; /* v0.6.193 (R51) */
-import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { passosDaFormula } from './avaliarFormula.js'; import { VistaLayoutPagina } from './layoutPaginaUi.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { deslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial, JanelaZoomExcel } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
+import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstatisticas, trocarRefsPorValores } from './menusExcel.jsx'; import { passosDaFormula } from './avaliarFormula.js'; import { VistaLayoutPagina } from './layoutPaginaUi.jsx'; import { alturasParaGirar } from './alturaGirada.js'; import { passosDeslocarCelulas } from './deslocarCelulas.js'; import { colarEspecial } from './colarEspecial.js'; import { JanelaDeslocar, JanelaColarEspecial, JanelaZoomExcel } from './celulasUi.jsx'; import { estatisticasPasta, LINHAS_ATUAL, LINHAS_PASTA } from './estatisticasPasta.js'; /* v0.6.194 (R51) */
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
@@ -1536,11 +1536,11 @@ export function Planilha({ arquivo, cx }) {
     const marca = html && /data-efc="([^"]+)"/.exec(html);
     const destino = normalFaixa(faixa);
     if (clipInterno && ((marca && marca[1] === clipInterno.marca) || (!html && !texto))) {
-      const { lote, area } = O.colar(c, abaId, destino.l1, destino.c1, clipInterno, { modo, recortar: clipInterno.recortar, motor, destinoFaixa: destino });
-      const n = (area.l2 - area.l1 + 1) * (area.c2 - area.c1 + 1);
-      aplicarLote(lote, (clipInterno.recortar ? 'Mover ' : modo === 'valores' ? 'Colar valores em ' : 'Colar ') + n + (n === 1 ? ' célula' : ' células'));
-      if (clipInterno.recortar) { clipInterno = null; setCopia(null); }
-      setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] });
+      const clip = clipInterno, conta = (f) => (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1); /* v0.6.251: muita coisa entra aos poucos, com a tela livre (estruturaUi.js) */
+      mexerEmMuitas({ n: Math.max(conta(destino) > MAX_LIN ? 0 : conta(destino), clip.linhas.length * clip.linhas[0].length), fazendo: 'Colando…', feito: 'Colado.', rotulo: ({ area }) => { const n = conta(area); return (clip.recortar ? 'Mover ' : modo === 'valores' ? 'Colar valores em ' : 'Colar ') + n + (n === 1 ? ' célula' : ' células'); }, passos: (cc) => O.passosColar(cc, abaId, destino.l1, destino.c1, clip, { modo, recortar: clip.recortar, destinoFaixa: destino }), depois: ({ area }) => {
+        if (clip.recortar && clipInterno === clip) { clipInterno = null; setCopia(null); }
+        setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] });
+      } });
       return;
     }
     /* de fora (Excel, Google Planilhas, página): tabela HTML ou texto com tabulação */
@@ -1572,55 +1572,10 @@ export function Planilha({ arquivo, cx }) {
         return;
       }
     }
-    const memoNovo = {};
-    const lote = new O.Lote(c);
-    let corrigidas = 0, invalidas = 0, maxC = 0;
-    linhasTx.forEach((lin, i) => {
-      maxC = Math.max(maxC, lin.length);
-      lin.forEach((x, j) => {
-        const l = destino.l1 + i, col = destino.c1 + j;
-        if (l >= MAX_LIN || col >= MAX_COL) return;
-        const k = chave(l, col);
-        const atual = celOuHerdada(aba, l, col, lote.pegar(abaId, k)) || {};
-        const est = estiloDe({ estilos: lote.estilos }, atual);
-        const nova = { ...atual };
-        delete nova.v; delete nova.f;
-        if (x.formula && modo !== 'valores') {
-          try { lerFormula(x.formula.replace(/^=/, ''), 'en'); nova.f = x.formula.replace(/^=/, ''); } catch { nova.v = x.texto; }
-        } else {
-          let r = lerEntrada(x.texto, est.nf || 'General');
-          if (r.zeroNaFrente) {
-            const esc = (aba.zeros || {})[col] || zero;
-            if (esc === 't') r = { v: r.zeroNaFrente, texto: true };
-            if (zero && lembrar && !(aba.zeros || {})[col]) memoNovo[col] = zero;
-          }
-          if (r.f != null) nova.f = r.f;
-          else if (!r.vazio && !r.erro) nova.v = paraGuardarValor(r.v);
-          else if (r.erro) nova.v = x.texto;
-          const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(abaId)) : null);
-    if (nfNovo && (!est.nf || /^general$/i.test(est.nf))) { const s = lote.estilo({ ...est, nf: nfNovo }); if (s) nova.s = s; }
-          if (r.aviso && /letra O/.test(r.aviso)) corrigidas++;
-          if (r.aviso && /não é uma data/.test(r.aviso)) invalidas++;
-        }
-        lote.por(abaId, k, nova);
-      });
-    });
-    const area = { l1: destino.l1, c1: destino.c1, l2: Math.min(MAX_LIN - 1, destino.l1 + linhasTx.length - 1), c2: Math.min(MAX_COL - 1, destino.c1 + maxC - 1) };
-    if (total <= 20000) {
-      const itens = [];
-      for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) {
-        const x = lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j));
-        if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: lote.estilos }, x) });
-      }
-      alargar(lote, abaId, itens);
-    }
-    if (Object.keys(memoNovo).length) lote.outras[`conteudo.abas.${abaId}.zeros`] = { ...(aba.zeros || {}), ...memoNovo };
-    aplicarLote(lote, `Colar ${total} ${total === 1 ? 'célula' : 'células'}`);
-    setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] });
-    const avisos = [];
-    if (corrigidas) avisos.push(`${corrigidas} ${corrigidas === 1 ? 'data tinha' : 'datas tinham'} a letra O no lugar do zero e ${corrigidas === 1 ? 'foi corrigida' : 'foram corrigidas'}`);
-    if (invalidas) avisos.push(`${invalidas} ${invalidas === 1 ? 'data não existe e ficou' : 'datas não existem e ficaram'} como texto`);
-    if (avisos.length) cx.avisar(avisos.join('; ') + '.', { ic: 'aviso' });
+    const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } alargar(r.lote, abaId, itens); };
+    mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: (cc) => passosColarDeFora({ c: cc, abaId, destino, linhasTx, modo, zero, lembrar, nfDe: nfDaRef(abaId), larguras }), depois: (r) => {
+      setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' });
+    } });
   };
 
   const aoCopiar = (ev, recortar = false) => {
@@ -1660,7 +1615,7 @@ export function Planilha({ arquivo, cx }) {
   const linhasSel = () => ({ i: Math.min(faixa.l1, faixa.l2), n: Math.abs(faixa.l2 - faixa.l1) + 1 });
   const colsSel = () => ({ i: Math.min(faixa.c1, faixa.c2), n: Math.abs(faixa.c2 - faixa.c1) + 1 });
   /* v0.6.249: na planilha gigante a conta é feita aos poucos, com a tela livre (estruturaUi.js); nas outras, na hora, como sempre */
-  const { estruturar, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
+  const { estruturar, mexerEmMuitas, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
   const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } estruturar('l', i, n, n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
   const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } estruturar('c', i, n, n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`); };
   const excluirLinhas = () => { const { i, n } = linhasSel(), antes = contarRefErros(); estruturar('l', i, -n, n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`, () => avisarRefs(antes)); };
@@ -1673,11 +1628,10 @@ export function Planilha({ arquivo, cx }) {
     cx.perguntar({ Componente: JanelaDeslocar, props: { tipo, aoEscolher: (como) => {
       if (como === 'linha') return ins ? inserirLinhas() : excluirLinhas();
       if (como === 'coluna') return ins ? inserirColunas() : excluirColunas();
-      const antes = contarRefErros(), r = deslocarCelulas(c, abaId, f, como);
-      if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; }
-      const n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
-      const feito = mudar(r.mud, `${ins ? 'Inserir' : 'Excluir'} ${n === 1 ? 'célula' : n + ' células'} em ${textoFaixa(f)}`);
-      if (feito) { clipInterno = null; setCopia(null); if (!ins) avisarRefs(antes); } /* como no Excel, o tracejado do copiar some (as células andaram) */
+      const antes = contarRefErros(), n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
+      mexerEmMuitas({ n: (usado.lMax + 1) * (usado.cMax + 1), fazendo: ins ? 'Inserindo…' : 'Excluindo…', feito: ins ? 'Células inseridas.' : 'Células excluídas.', rotulo: `${ins ? 'Inserir' : 'Excluir'} ${n === 1 ? 'célula' : n + ' células'} em ${textoFaixa(f)}`, passos: (cc) => passosDeslocarCelulas(cc, abaId, f, como), depois: (r, entrou) => {
+        if (r.erro) cx.avisar(r.erro, { ic: 'aviso' }); else if (entrou) { clipInterno = null; setCopia(null); if (!ins) avisarRefs(antes); } /* como no Excel, o tracejado do copiar some (as células andaram) */
+      } });
     } } });
   };
   const contarRefErros = () => { let n = 0; for (const fs of Object.values(motor.form)) for (const fm of fs.values()) if (fm.f.includes('#REF!')) n++; return n; }; /* v0.6.241: pelo motor (só as fórmulas, e as de agora: o aviso de baixo conferia o conteúdo de antes) */
@@ -2140,12 +2094,13 @@ export function Planilha({ arquivo, cx }) {
     setJanela({ tipo: 'classificar', f, cab: temCabecalho(f), col: sel.ativa.c });
   };
   const aplicarClassificar = (f, { niveis, cabecalho }) => {
-    const r = D.classificar(c, abaId, f, niveis, { cabecalho, valorDe: valorDeDados });
-    if (r.erro) return r.erro;
-    setJanela(null);
-    if (r.lote.vazio) { cx.avisar('Já estava nessa ordem.', { ic: 'classificar' }); return null; }
-    aplicarLote(r.lote, 'Classificar');
-    cx.avisar(`${r.linhas} linhas em ordem.${r.total != null ? ` A linha de total (${r.total + 1}) ficou embaixo.` : ''} Dá para desfazer.`, { ic: 'classificar' });
+    const n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1); let erro = null, naHora = true;
+    mexerEmMuitas({ n, fazendo: 'Ordenando…', rotulo: 'Classificar', passos: (cc) => D.passosClassificar(cc, abaId, f, niveis, { cabecalho, valorDe: valorDeDados }), depois: (r, entrou) => {
+      if (r.erro) { if (naHora) erro = r.erro; else cx.avisar(r.erro, { ic: 'aviso' }); return; }
+      setJanela(null);
+      if (!entrou && r.lote.vazio) cx.avisar('Já estava nessa ordem.', { ic: 'classificar' }); else cx.avisar(`${r.linhas} linhas em ordem.${r.total != null ? ` A linha de total (${r.total + 1}) ficou embaixo.` : ''} Dá para desfazer.`, { ic: 'classificar' });
+    } });
+    naHora = false; if (erro) return erro;
     return null;
   };
   /* v0.6.40 (T2): cada tabela tem o filtro dela; Filtrar, Limpar e Reaplicar valem para o filtro da célula (o da tabela ou o da aba) */
@@ -3464,7 +3419,7 @@ export function Planilha({ arquivo, cx }) {
           );
         })()}
         {/* v0.6.3: setas do filtro e menu de valores; v0.6.40 (T2): o da aba e o de cada tabela (filtrosUi.jsx) */}
-        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && (aba.din || aba.dins) && <VistaDinamica c={c} abaId={abaId} ativa={sel.ativa} selecionar={selecionar} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} novoGrafico={(ref) => novoGraficoJanela('', ref)} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} aplicarLote={aplicarLote} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
+        {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && (aba.din || aba.dins) && <VistaDinamica c={c} abaId={abaId} ativa={sel.ativa} selecionar={selecionar} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} novoGrafico={(ref) => novoGraficoJanela('', ref)} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} mexerEmMuitas={mexerEmMuitas} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
         {!cel && ajuda && <div className="pl-ajuda-ancora">{ajuda}</div>}
         {cel && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}</>)}
         {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}

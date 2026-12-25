@@ -6,7 +6,7 @@
 import { reescrever, mapearRefs } from './formula.js';
 import { chave, lerChave, MAX_LIN, MAX_COL, normalFaixa } from './ref.js';
 import { mescladas } from './modelo.js';
-import { faixasDe, textoFaixas } from './regras.js';
+import { faixasDe, textoFaixas } from './regras.js'; import { tudo } from '../nucleo/tarefa.js'; import { chavesDe, guardarChaves, GRANDES } from '../nucleo/diario.js'; import { passosIndice } from './indice.js'; import { algumaRef } from './molde.js'; /* v0.6.251 */
 
 const REF_ERR = { t: 'err', v: '#REF!' };
 export const COMO_DESLOCAR = { direita: { eixo: 'c', exclui: false }, baixo: { eixo: 'l', exclui: false }, esquerda: { eixo: 'c', exclui: true }, cima: { eixo: 'l', exclui: true } };
@@ -45,7 +45,9 @@ export function ajustarDeslocamento(arv, { abaAlvo, abaDaFormula, eixo, a1, a2, 
 }
 
 /** Mudanças para gravar (caminho: valor) ou { erro }. */
-export function deslocarCelulas(c, abaId, faixa, como) {
+export const deslocarCelulas = (c, abaId, faixa, como) => tudo(passosDeslocarCelulas(c, abaId, faixa, como));
+/** v0.6.251: a mesma conta em pedaços; trocadas = as células que mudaram, por aba (para o motor, motorEstado.js) */
+export function* passosDeslocarCelulas(c, abaId, faixa, como) {
   const p = planoDeslocar(faixa, como);
   if (!p) return { erro: 'Escolha para onde as células vão.' };
   const { eixo, a1, a2, i, n } = p;
@@ -61,17 +63,22 @@ export function deslocarCelulas(c, abaId, faixa, como) {
   const mud = {};
   const posNova = (l, cc) => { if (!naParte(l, cc)) return { l, c: cc }; const v = mover(eixo === 'l' ? l : cc, i, n); if (v == null) return null; const q = eixo === 'l' ? { l: v, c: cc } : { l, c: v }; return q.l >= MAX_LIN || q.c >= MAX_COL ? null : q; };
   /* 1) células da aba */
-  const cel = {};
-  for (const k of Object.keys(aba.cel)) { const q0 = lerChave(k); if (!q0) continue; const q = posNova(q0.l, q0.c); if (q) cel[chave(q.l, q.c)] = aba.cel[k]; }
+  const cel = {}, de = aba.cel, nks = [], tr = [], trocadas = { [abaId]: tr }; let z = 0; yield;
+  for (const k of chavesDe(de)) {
+    if (++z % 6000 === 0) yield; const q0 = lerChave(k); if (!q0) continue; if (!naParte(q0.l, q0.c)) { cel[k] = de[k]; nks.push(k); continue; }
+    tr.push(k); const q = posNova(q0.l, q0.c); if (q) { const kn = chave(q.l, q.c); cel[kn] = de[k]; nks.push(kn); if (de[kn] === undefined) tr.push(kn); }
+  }
   /* 2) fórmulas de todas as abas */
-  const ajusta = (f, idDaFormula) => reescrever(f, (a) => ajustarDeslocamento(a, { abaAlvo: nomeAba, abaDaFormula: c.abas[idDaFormula].nome, eixo, a1, a2, i, n }));
-  for (const k of Object.keys(cel)) { const x = cel[k]; if (x.f != null) { const nf = ajusta(x.f, abaId); if (nf !== x.f) cel[k] = { ...x, f: nf }; } }
+  const alvo = nomeAba.toLowerCase(), noCaminho = (l1, l2, c1, c2) => (eixo === 'l' ? c1 <= a2 && c2 >= a1 && l2 >= i : l1 <= a2 && l2 >= a1 && c2 >= i);
+  const ajusta = (f, idDaFormula) => (algumaRef(f, alvo, idDaFormula === abaId, noCaminho) === false ? f : reescrever(f, (a) => ajustarDeslocamento(a, { abaAlvo: nomeAba, abaDaFormula: c.abas[idDaFormula].nome, eixo, a1, a2, i, n })));
+  for (const k of nks) { if (++z % 500 === 0) yield; const x = cel[k]; if (x.f != null) { const nf = ajusta(x.f, abaId); if (nf !== x.f) { cel[k] = { ...x, f: nf }; const p = lerChave(k); if (!naParte(p.l, p.c)) tr.push(k); /* as que andaram já estão */ } } }
+  if (nks.length > 41000) { GRANDES.add(cel); guardarChaves(cel, nks); } yield* passosIndice(cel, nks);
   mud[`conteudo.abas.${abaId}.cel`] = cel;
   for (const id of c.ordem) {
     if (id === abaId) continue;
-    const outra = c.abas[id]; let mudou = false; const cel2 = { ...outra.cel };
-    for (const k of Object.keys(cel2)) { const x = cel2[k]; if (x.f == null || !x.f.includes('!')) continue; const nf = ajusta(x.f, id); if (nf !== x.f) { cel2[k] = { ...x, f: nf }; mudou = true; } }
-    if (mudou) mud[`conteudo.abas.${id}.cel`] = cel2;
+    const outra = c.abas[id]; let cel2 = null; const de2 = outra.cel; yield;
+    for (const k of chavesDe(de2)) { if (++z % 2000 === 0) yield; const x = de2[k]; if (x.f == null || !x.f.includes('!')) continue; const nf = ajusta(x.f, id); if (nf !== x.f) { if (!cel2) { cel2 = { ...de2 }; trocadas[id] = []; } cel2[k] = { ...x, f: nf }; trocadas[id].push(k); } }
+    if (cel2) mud[`conteudo.abas.${id}.cel`] = cel2;
   }
   /* 3) comentários e mescladas */
   if (aba.com) { const com = {}; for (const [k, v] of Object.entries(aba.com)) { const q0 = lerChave(k); const q = q0 && posNova(q0.l, q0.c); if (q) com[chave(q.l, q.c)] = v; } mud[`conteudo.abas.${abaId}.com`] = Object.keys(com).length ? com : undefined; }
@@ -95,5 +102,5 @@ export function deslocarCelulas(c, abaId, faixa, como) {
     }).filter(Boolean);
     mud[`conteudo.abas.${abaId}.${campo}`] = lista.length ? lista : undefined;
   }
-  return { mud, area: p.f };
+  return { mud, area: p.f, trocadas };
 }

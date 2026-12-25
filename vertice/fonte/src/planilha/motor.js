@@ -14,7 +14,7 @@ import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
 import { cadaFormula, limitesDe, indiceDe } from './indice.js';
 import { esquecerFaixas, faixaGuardada } from './faixasGuardadas.js';
-import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; import { fotografar, trocarSeServe } from './motorEstado.js'; import { tudo } from '../nucleo/tarefa.js'; /* v0.6.241 e v0.6.249 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
+import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; import { guardarEstado, trocarSeServe } from './motorEstado.js'; import { tudo } from '../nucleo/tarefa.js'; /* v0.6.241 e v0.6.249 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
 
 const K = (l, c) => l * MAX_COL + c;
 const LC = (k) => [Math.floor(k / MAX_COL), k % MAX_COL];
@@ -550,7 +550,7 @@ export class Motor {
   carregarDeslocado(novo, d) {
     const v = this.c;
     if (this.circ.size || novo.ordem.length !== v.ordem.length || novo.ordem.some((id, j) => id !== v.ordem[j] || !v.abas[id] || v.abas[id].nome !== novo.abas[id].nome)) return false;
-    this.guardado = fotografar(this); tudo(this.passosDeslocar(novo, d, this.vals, this.form)); this.andada = andadaDe(v, novo, d); return true;
+    guardarEstado(this); tudo(this.passosDeslocar(novo, d, this.vals, this.form)); this.andada = andadaDe(v, novo, d); return true;
   }
   *passosDeslocar(novo, d, antigos, formas) { const derr = this.spillDe; yield* this.passosCarregar(novo, true, (id) => formasAndadas(formas[id], id, novo, d)); yield* semearDeslocado(this, antigos, d, K, formas, derr); } /* v0.6.241: sem varrer as células de novo */
   /** v0.6.175 (0.8.3a): anota nas faixas guardadas as células [abaId, l, c] que mudaram (faixasGuardadas.js) */
@@ -634,13 +634,13 @@ export class Motor {
     }
   }
   /** Todas as fórmulas que dependem (direta ou indiretamente) das fk iniciais. */
-  espalhar(inicio) {
-    const vistos = new Set(inicio);
+  espalhar(inicio) { return tudo(this.passosEspalhar(inicio)); }
+  *passosEspalhar(inicio) {
+    let n = 0; const vistos = new Set(inicio);
     const fila = [...inicio];
     while (fila.length) {
-      const fk = fila.pop();
-      const [id, k] = deFK(fk);
-      const [l, c] = LC(k);
+      const fk = fila.pop(); if (++n % 300 === 0) yield;
+      const [id, k] = deFK(fk), [l, c] = LC(k);
       for (const x of this.quemUsa(id, l, c)) if (!vistos.has(x)) { vistos.add(x); fila.push(x); }
       const s = this.spillDe[id] && this.spillDe[id].get(k);
       if (s) {
@@ -689,7 +689,7 @@ export class Motor {
         const diario = v && v.cel === a.cel ? desde(a.cel, v.rev) : null;
         if (!diario) { this.carregar(novo); return -1; }
         for (const [k, m] of diario) if (m.a !== m.d) mudou.push([id, k, m]);
-        if (mudou.length > 4000) { this.carregar(novo); return -1; }
+        if (mudou.length > 4000) { guardarEstado(this); this.carregar(novo); return -1; }
         continue;
       }
       /* o objeto das células foi trocado por outro. O antigo pode ter mudado no lugar depois da última vez que este motor olhou
@@ -700,7 +700,7 @@ export class Motor {
       for (const k of Object.keys(a.cel)) if (a.cel[k] !== b.cel[k]) mudou.push([id, k, atras && atras.get(k)]);
       for (const k of Object.keys(b.cel)) if (!(k in a.cel)) mudou.push([id, k, atras && atras.get(k)]);
       if (atras) for (const [k, m] of atras) if (a.cel[k] === b.cel[k] && m.a !== m.d) mudou.push([id, k, m]);
-      if (mudou.length > 4000) { this.carregar(novo); return -1; }
+      if (mudou.length > 4000) { guardarEstado(this); this.carregar(novo); return -1; }
     }
     this.c = novo;
     for (const id of novo.ordem) { const cel = novo.abas[id].cel; this.visto[id] = { cel, rev: vigiar(cel).rev }; }

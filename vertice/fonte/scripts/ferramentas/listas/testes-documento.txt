@@ -82,3 +82,5 @@ testar-notas-fim
 testar-tabela-dentro
 testar-doc-parte6
 testar-doc-parte6-cel
+testar-ligacoes-doc
+testar-ligacoes-doc-cel

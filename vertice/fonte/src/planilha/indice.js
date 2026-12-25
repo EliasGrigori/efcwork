@@ -22,6 +22,15 @@ function montar(cel, formula = null) {
   return { porCol, porLin, rev: 0, lim: null };
 }
 
+/** v0.6.251: o índice de um objeto de células novo, em pedaços (nucleo/tarefa.js); ks = as chaves dele, se quem chamou já tem */
+export function* passosIndice(cel, ks = Object.keys(cel)) {
+  const porCol = new Map(), porLin = new Map(); let q = 0;
+  for (const k of ks) { if (++q % 8000 === 0) yield; if (!cheia(cel[k])) continue; const p = lerChave(k); if (!p) continue; let a = porCol.get(p.c); if (!a) porCol.set(p.c, (a = [])); a.push(p.l); a = porLin.get(p.l); if (!a) porLin.set(p.l, (a = [])); a.push(p.c); }
+  const emOrdem = (a) => { for (let i = 1; i < a.length; i++) if (a[i - 1] > a[i]) { a.sort((x, y) => x - y); return; } };
+  for (const a of porCol.values()) { emOrdem(a); yield; } q = 0; for (const a of porLin.values()) { emOrdem(a); if (++q % 4000 === 0) yield; }
+  indices.set(cel, { porCol, porLin, rev: vigiar(cel).rev, lim: null });
+}
+
 /** posição de x na lista ordenada (ou onde entraria) */
 function lugar(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
 function entrar(mapa, chave, x, ind) {

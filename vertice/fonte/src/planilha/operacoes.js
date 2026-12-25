@@ -7,7 +7,7 @@ import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardar
 import { ajustarObjetosEstrutura } from './objetos.js';
 import { refsDoPlano } from './graficoPlano.js';
 import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURAS, moverIntervalos } from './protecao.js'; /* v0.6.240 */
-import { continuarSerie } from './entrada.js';
+import { continuarSerie } from './entrada.js'; import { descerNoTexto } from './molde.js'; import { chavesDe, guardarChaves, GRANDES } from '../nucleo/diario.js'; import { passosIndice } from './indice.js'; /* v0.6.251 */
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
 import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
 import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { andarCelulas, andarDeFora } from './andarCelulas.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
@@ -15,23 +15,36 @@ import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalS
 export const LOTE_INTEIRO = 4000;
 /** Junta mudanças de células de uma aba; com muitas, troca o objeto inteiro (mais rápido e leve). */
 export class Lote {
-  constructor(c) { this.c = c; this.cels = {}; this.outras = {}; this.estilos = c.estilos; }
+  constructor(c) { this.c = c; this.cels = {}; this.ks = {}; /* as chaves de cada aba, em lista: tirar 300 mil de um objeto para a tela */ this.outras = {}; this.estilos = c.estilos; this.jaEst = new Map(); }
   pegar(abaId, k) {
     const m = this.cels[abaId];
     if (m && k in m) return m[k];
     return this.c.abas[abaId].cel[k];
   }
   por(abaId, k, cel) {
-    if (!this.cels[abaId]) this.cels[abaId] = {};
+    if (!this.cels[abaId]) { this.cels[abaId] = {}; this.ks[abaId] = []; } if (!(k in this.cels[abaId])) this.ks[abaId].push(k);
     if (cel && cel.im && (cel.v !== undefined || cel.f != null)) { const { im: _im, ...r } = cel; cel = r; } /* v0.6.232: a célula com foto que ganha valor perde a foto */
     const limpo = cel && (cel.v !== undefined || cel.f != null || cel.s || cel.im) ? cel : undefined;
     this.cels[abaId][k] = limpo;
   }
-  estilo(e) { const r = indiceEstilo(this.estilos, e); this.estilos = r.estilos; return r.s; }
+  estilo(e) { const j = this.jaEst.get(e); if (j !== undefined) return j; const r = indiceEstilo(this.estilos, e); this.estilos = r.estilos; if (e) this.jaEst.set(e, r.s); return r.s; } /* v0.6.251: o mesmo estilo em 50 mil células é procurado uma vez */
+  /** v0.6.251: as mudanças em pedaços (planilha gigante); as células novas já saem com o índice e a lista de chaves prontos */
+  *passosMudancas() {
+    const out = { ...this.outras }, trocadas = {};
+    for (const [abaId, m] of Object.entries(this.cels)) {
+      const de = this.c.abas[abaId].cel, ks = chavesDe(de), cel = {}, nks = [], novas = this.ks[abaId]; let q = 0; yield;
+      for (const k of ks) { if (++q % 8000 === 0) yield; const v = k in m ? m[k] : de[k]; if (v !== undefined) { cel[k] = v; nks.push(k); } }
+      yield; for (const k of novas) { if (++q % 8000 === 0) yield; if (m[k] !== undefined && de[k] === undefined) { cel[k] = m[k]; nks.push(k); } }
+      if (nks.length > 41000) { GRANDES.add(cel); guardarChaves(cel, nks); } yield* passosIndice(cel, nks);
+      out[`conteudo.abas.${abaId}.cel`] = cel; trocadas[abaId] = novas;
+    }
+    if (this.estilos !== this.c.estilos) out['conteudo.estilos'] = this.estilos;
+    return { mud: out, trocadas };
+  }
   mudancas() {
     const out = { ...this.outras };
     for (const [abaId, m] of Object.entries(this.cels)) {
-      const ks = Object.keys(m);
+      const ks = this.ks[abaId];
       /* v0.6.12 (D-16): até 4.000 células vão uma a uma (a troca é no lugar e o motor só olha essas); acima disso troca o objeto inteiro */
       if (ks.length > LOTE_INTEIRO) {
         const cel = { ...this.c.abas[abaId].cel };
@@ -44,7 +57,7 @@ export class Lote {
   }
   get vazio() { return !Object.keys(this.cels).length && !Object.keys(this.outras).length; }
   /** v0.6.22: cópia do que está no lote agora (para gravar em dois passos: o que foi digitado e o que a tabela fez sozinha) */
-  copia() { const n = new Lote(this.c); n.estilos = this.estilos; n.outras = { ...this.outras }; for (const [a, m] of Object.entries(this.cels)) n.cels[a] = { ...m }; return n; }
+  copia() { const n = new Lote(this.c); n.estilos = this.estilos; n.outras = { ...this.outras }; for (const [a, m] of Object.entries(this.cels)) { n.cels[a] = { ...m }; n.ks[a] = this.ks[a].slice(); } return n; }
 }
 
 const celulasDaFaixa = function* (f) {
@@ -156,6 +169,7 @@ export function aplicarBordas(c, abaId, faixas, tipo) {
 /** Fórmula copiada de (lo, co) para (ld, cd): anda as referências sem $. */
 export function moverFormula(f, dl, dc) {
   if (!dl && !dc) return f;
+  if (!dc) { const t = descerNoTexto(f, dl); if (t != null) return t; } /* v0.6.251 */
   return reescrever(f, (a) => deslocar(a, dl, dc));
 }
 
@@ -324,7 +338,9 @@ export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v
 }
 
 /** Cola o que foi copiado a partir de (l, c). modo: 'tudo' | 'valores' | 'formatos'. Devolve { lote, area }. */
-export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false, motor, destinoFaixa = null } = {}) {
+export const colar = (c, abaId, l0, c0, clip, op) => tudo(passosColar(c, abaId, l0, c0, clip, op));
+export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false, destinoFaixa = null } = {}) { /* v0.6.251: em pedaços */
+  let q = 0;
   const lote = new Lote(c);
   const L = clip.linhas.length, C = clip.linhas[0].length;
   /* seleção maior que o copiado e múltipla dele: repete (como o Excel) */
@@ -336,12 +352,12 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
   }
   if (recortar && clip.abaId) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
-      lote.por(clip.abaId, chave(clip.f.l1 + i, clip.f.c1 + j), undefined);
+      if (++q % 2000 === 0) yield; lote.por(clip.abaId, chave(clip.f.l1 + i, clip.f.c1 + j), undefined);
     }
   }
   for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
-      const l = transpor ? l0 + j : l0 + ri * L + i, cc = transpor ? c0 + i : c0 + rj * C + j;
+      if (++q % 1000 === 0) yield; const l = transpor ? l0 + j : l0 + ri * L + i, cc = transpor ? c0 + i : c0 + rj * C + j;
       if (l >= MAX_LIN || cc >= MAX_COL) continue;
       const item = clip.linhas[i][j];
       const k = chave(l, cc);
@@ -394,9 +410,9 @@ export function colar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false,
     const nomeOrig = c.abas[clip.abaId].nome, nomeDest = c.abas[abaId].nome;
     for (const id of c.ordem) {
       const aba = c.abas[id];
-      for (const k of Object.keys(aba.cel)) {
-        const cel = lote.pegar(id, k);
-        if (!cel || cel.f == null) continue;
+      for (const k of chavesDe(aba.cel)) {
+        if (++q % 4000 === 0) yield; const cel = lote.pegar(id, k);
+        if (!cel || cel.f == null) continue; yield;
         const novo = reescrever(cel.f, (a) => mapearRefs(a, (r) => {
           const abaR = r.aba == null ? c.abas[id].nome : r.aba;
           if (abaR.toLowerCase() !== nomeOrig.toLowerCase()) return r;
