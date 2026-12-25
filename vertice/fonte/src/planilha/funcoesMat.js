@@ -22,7 +22,7 @@ export const matematicaExtras = ({ esc, N, NI, numeros, ehErro, E, Mat, ehRef })
   /** pares de duas faixas do mesmo tamanho (as contas do SOMAX...) */
   const pares = (f) => (args, ctx) => {
     const a = ctx.mat(ctx.av(args[0])), b = ctx.mat(ctx.av(args[1])); if (a.linhas * a.colunas !== b.linhas * b.colunas) return E.NA;
-    const x = a.d.flat(), y = b.d.flat(); let s = 0; for (let i = 0; i < x.length; i++) { if (ehErro(x[i])) return x[i]; if (ehErro(y[i])) return y[i]; if (typeof x[i] === 'number' && typeof y[i] === 'number') s += f(x[i], y[i]); } return s;
+    const x = a.d.flat(), y = b.d.flat(); let s = 0, pares = 0; for (let i = 0; i < x.length; i++) { if (ehErro(x[i])) return x[i]; if (ehErro(y[i])) return y[i]; if (typeof x[i] === 'number' && typeof y[i] === 'number') { s += f(x[i], y[i]); pares++; } } return pares ? s : E.DIV0; /* v0.6.257: sem nenhum par de números, como o Excel */
   };
   const teto = (x, s) => (s === 0 || x === 0 ? 0 : limpo(Math.ceil(limpo(x / Math.abs(s))) * Math.abs(s))), piso = (x, s) => (s === 0 || x === 0 ? 0 : limpo(Math.floor(limpo(x / Math.abs(s))) * Math.abs(s)));
   const comModo = (sobe) => esc((n, s, m) => { const x = N(n), g = s == null ? 1 : N(s), k = m == null ? 0 : N(m); if (ehErro(x)) return x; if (ehErro(g)) return g; if (ehErro(k)) return k; if (!g) return 0; const cima = x < 0 && k !== 0 ? !sobe : sobe; return cima ? teto(x, g) : piso(x, g); });

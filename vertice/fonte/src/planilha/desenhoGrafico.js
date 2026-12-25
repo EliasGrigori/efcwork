@@ -166,7 +166,7 @@ export function svgDoPlano(P0, { w = 480, h = 300, tema = TEMA_CLARO, mini = fal
   }
   const vazio = !P.grupos.length || (P.grupos.every((G) => G.tipo !== 'gauge') && !seriesDe(P).some(({ S }) => (S.vals.num || []).some(ehNum)));
   if (vazio) {
-    add(txt(w / 2, h / 2, 'Escolha células com números para o gráfico', { tam: fs, cor: corFraco, anc: 'middle' }));
+    if (w >= 230) add(txt(w / 2, h / 2, 'Escolha células com números para o gráfico', { tam: fs, cor: corFraco, anc: 'middle' }));
     return envolver(partes, C, w, h, rotulo);
   }
 

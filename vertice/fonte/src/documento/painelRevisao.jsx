@@ -2,13 +2,14 @@
    O painel lista as alterações (inserido, excluído, formatação, parágrafo) e os comentários, com quem fez e quando; clicar leva
    até lá, e cada alteração tem Aceitar e Rejeitar. As Opções: o que mostrar, como exibir e o nome que vai nas alterações.
    Carregam só quando abrem. */
+import { instante } from './comentariosXml.js'; /* v0.6.257 */
 import { useEffect, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { corDoAutor, MODOS } from './revisaoModo.js';
 import { loginDoCwork } from '../nucleo/quem.js';
 
 const NOME = { ins: 'Inserido', del: 'Excluído', formato: 'Formatado', paragrafo: 'Parágrafo', ilha: 'Alterado' };
-const quando = (d) => { const t = Date.parse(d); if (!t) return ''; const x = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${p(x.getDate())}/${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+const quando = (d) => { const t = instante(d); if (!t) return ''; const x = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${p(x.getDate())}/${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
 
 export function PainelRevisao({ ed, n, aoFechar }) {
   const [, setTick] = useState(0);

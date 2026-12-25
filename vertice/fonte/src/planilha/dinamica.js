@@ -17,6 +17,7 @@
    O resumo é gravado como células comuns: gráfico, fórmula, impressão e PDF usam como qualquer outra célula.
    Regras do Excel: linhas escondidas por filtro na lista entram; maiúscula e minúscula contam igual; total e subtotal são
    refeitos a partir das linhas (a média do total é a média de todas as linhas, não a média das médias). */
+import { indiceDe } from './indice.js';
 import { chave, letraCol, normalFaixa, lerEndereco, nomeAbaNaFormula, textoFaixa, MAX_COL } from './ref.js';
 import { ehErro, dataDe } from './valores.js';
 import { formatar, ehFormatoData, MESES_CURTOS } from './formato.js';
@@ -95,7 +96,9 @@ function ondeEsta(c, motor, src) {
   if (!c.abas[src.aba]) return { erro: 'A lista de origem não existe mais.' };
   const f = { ...src };
   if (src.cresce) while (fileira(motor, src.aba, f, f.l2 + 1)) f.l2++; /* linhas novas logo embaixo entram sozinhas (se a pessoa escolheu só um pedaço da lista, não) */
-  return { id: src.aba, l1: f.l1, d0: f.l1 + 1, dN: f.l2, c1: f.c1, c2: f.c2, nome: `${c.abas[src.aba].nome}!${textoFaixa({ l1: f.l1, c1: f.c1, l2: f.l2, c2: f.c2 })}` };
+  /* v0.6.257 (D-139): origem com a coluna inteira (A:G): lê até a última linha que tem alguma coisa, e não o milhão de linhas (abrir levava 30 s) */
+  let ate; if (f.l2 - f.l1 > 5000) { let u = f.l1; for (const l of indiceDe(c.abas[src.aba].cel).porLin.keys()) if (l > u && l <= f.l2) u = l; if (u < f.l2) { ate = f.l2; f.l2 = Math.max(u, f.l1 + 1); } }
+  return { id: src.aba, l1: f.l1, d0: f.l1 + 1, dN: f.l2, ate, c1: f.c1, c2: f.c2, nome: `${c.abas[src.aba].nome}!${textoFaixa({ l1: f.l1, c1: f.c1, l2: f.l2, c2: f.c2 })}` };
 }
 
 /** Os campos da lista: { id, d0, dN, nome, ult, campos: [{ n, col, num, nf }] } ou { erro }. */
@@ -120,7 +123,7 @@ export function lerFonte(c, motor, src) {
     const data = !!nf && ehFormatoData(nf);
     campos.push({ n, col, data, num: cheias > 0 && nums > cheias / 2 && !data, nf: nf && nf !== 'General' ? nf : '', quebrado });
   }
-  return { id: o.id, d0: o.d0, dN: o.dN, nome: o.nome, ult: o.ult, campos, total: Math.max(0, o.dN - o.d0 + 1) };
+  return { id: o.id, d0: o.d0, dN: o.dN, ate: o.ate, nome: o.nome, ult: o.ult, campos, total: Math.max(0, o.dN - o.d0 + 1) };
 }
 
 /** A origem a partir da célula ou da seleção. Devolve { src } ou { erro }. */
@@ -228,7 +231,7 @@ export function calcularDinamica(c, motor, din0) {
   const faltam = [...new Set([...[...din.fil, ...din.col, ...din.lin, ...din.ocu].filter((x) => !cp.has(x.n)), ...din.val.filter((x) => !campoVal(x.n))].map((x) => x.n))];
   const ha = (l) => l.filter((x) => cp.has(x.n));
   const fil = ha(din.fil), col = ha(din.col), lin = ha(din.lin), val = din.val.filter((x) => campoVal(x.n)).map((x) => (cp.has(x.n) ? x : { ...x, fn: 'soma' })), ocu = ha(din.ocu), per = ha(din.per).filter((x) => cp.get(x.n).data), V = val.length;
-  din = { ...din, tit: fonte.campos.map((x) => x.n), src: din.src.k == null ? { ...din.src, l2: fonte.dN } : fonte.ult ? { ...din.src, ult: fonte.ult } : din.src };
+  din = { ...din, tit: fonte.campos.map((x) => x.n), src: din.src.k == null ? { ...din.src, l2: fonte.ate ?? fonte.dN } : fonte.ult ? { ...din.src, ult: fonte.ult } : din.src };
   if (faltam.length && !fil.length && !col.length && !lin.length && !V) return { erro: 'Os campos usados no resumo não existem mais na lista de origem.', din, fonte };
   const nomesV = nomesDosValores(val), L0 = (din.em && din.em.l) || 0, C0 = (din.em && din.em.c) || 0;
   if (!fil.length && !col.length && !lin.length && !V) return { cels: new Map(), area: null, marcas: [], fonte, din, faltam, larg: {} };

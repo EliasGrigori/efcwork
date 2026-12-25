@@ -4,11 +4,11 @@
    Resolver ou Reabrir, Editar (lápis) e Excluir (lixeira no canto de cima, como nas outras telas). Carrega só com comentário na tela. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icone } from '../ui/comum.jsx';
-import { iniciaisDe } from './comentariosXml.js';
+import { iniciaisDe, instante } from './comentariosXml.js';
 import { nomeDoAparelho, loginDoCwork } from '../nucleo/quem.js';
 
 const VAO = 8;
-const quando = (d) => { const t = Date.parse(d); if (!t) return ''; const x = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+const quando = (d) => { const t = instante(d); if (!t) return ''; const x = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`; };
 const pararTeclas = { onKeyUp: (e) => e.stopPropagation(), onKeyPress: (e) => e.stopPropagation() };
 
 /** caixa de escrever (comentário novo, resposta ou edição): Ctrl+Enter publica, Esc desiste */

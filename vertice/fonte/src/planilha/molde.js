@@ -106,6 +106,6 @@ const SEM = [];
 /** Preenche a conta pelo molde; false = ler o texto. idDe(nome) dá o id da aba (null se não existe). */
 export function porMolde(conta, idDe) {
   const q = moldeDe(conta.f); if (!q) return false; const { m, li } = q; conta.mo = q; conta.nomes = SEM; conta.desc = SEM; conta.vol = m.vol; conta.sub = m.sub;
-  for (const r of m.fx) { const id = r.aba == null ? conta.abaId : idDe(r.aba); if (id) conta.deps.push({ abaId: id, l1: r.a < 0 ? r.l1 : li[r.a], c1: r.c1, l2: r.b < 0 ? r.l2 : li[r.b], c2: r.c2, spill: r.spill }); }
+  for (const r of m.fx) { const id = r.aba == null ? conta.abaId : idDe(r.aba); if (!id) continue; const a = r.a < 0 ? r.l1 : li[r.a], b = r.b < 0 ? r.l2 : li[r.b]; conta.deps.push({ abaId: id, l1: Math.min(a, b), c1: Math.min(r.c1, r.c2), l2: Math.max(a, b), c2: Math.max(r.c1, r.c2), spill: r.spill }); } /* v0.6.257 (D-129) */
   return true;
 }

@@ -204,7 +204,7 @@
 .dc-insp-l:last-child { border-bottom: 0; }
 .dc-insp-l .dc-marca { flex: none; }
 .dc-insp-txt { flex: 1; display: grid; gap: 2px; }
-.dc-insp-l:not(:has(.dc-insp-ic)) .dc-insp-txt { padding-top: 22px; margin-left: -10px; }
+.dc-insp-l:not(:has(.dc-insp-ic)) { flex-direction: column; gap: 0; } .dc-insp-l:not(:has(.dc-insp-ic)) .dc-marca { flex: initial; } .dc-insp-l:not(:has(.dc-insp-ic)) .dc-insp-txt { padding-left: 32px; } .dc-insp-txt { min-width: 0; } /* v0.6.257 (D-130): no celular a explicação saía da janela; agora fica embaixo do nome */
 .dc-insp-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
 .dc-insp-ic svg { width: 16px; height: 16px; }
 .dc-insp-ic.ok { background: var(--green-soft, #e7f6ec); color: #15803d; }

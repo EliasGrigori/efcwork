@@ -97,7 +97,7 @@ export function lerCorpo(xml) {
 
 /** bytes do .docx → modelo do Documento. As outras partes do pacote ficam guardadas como vieram. */
 export async function lerDocx(bytes) {
-  const z = lerZip(bytes);
+  let z; try { z = lerZip(bytes); } catch (e) { throw new Error(String((e && e.message) || e).replace('do Excel (.xlsx)', 'do Word (.docx)')); } /* v0.6.257 */
   if (!z.tem('word/document.xml')) throw new Error('Não é um documento do Word (.docx): falta word/document.xml.');
   const partes = [];
   for (const nome of z.nomes) partes.push({ nome, dados: await z.bytes(nome) });

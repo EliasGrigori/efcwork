@@ -92,6 +92,15 @@ export function lerEndereco(texto) {
   return { aba, ...normalFaixa({ l1: a.l, c1: a.c, l2: b.l, c2: b.c }) };
 }
 
+/** v0.6.257 (D-140): INDIRETO("L2C3";FALSO): linha e coluna em número (L ou R, C), soltas ou contadas a partir da célula da conta ([-1]). */
+export function lerL1C1(texto, l, c) {
+  const m = /^(?:'((?:[^']|'')+)'|([^!:'"]+))!(.+)$/.exec(String(texto || '').trim()), aba = m ? (m[1] != null ? m[1].replace(/''/g, "'") : m[2]) : null;
+  const p = (m ? m[3] : String(texto || '').trim()).split(':'); if (p.length > 2) return null;
+  const um = (t) => { const x = /^(?:[LR](\d+|\[-?\d+\])?)?(?:C(\d+|\[-?\d+\])?)?$/i.exec(t); if (!x || !t) return null; const n = (v, base) => (v == null ? base : v[0] === '[' ? base + +v.slice(1, -1) : +v - 1), temL = /^[LR]/i.test(t), temC = /C/i.test(t), a = n(x[1], l), b = n(x[2], c);
+    if (a < 0 || b < 0 || a >= MAX_LIN || b >= MAX_COL) return null; return { l1: temL ? a : 0, l2: temL ? a : MAX_LIN - 1, c1: temC ? b : 0, c2: temC ? b : MAX_COL - 1 }; };
+  const a = um(p[0]), b = p[1] == null ? a : um(p[1]); return a && b ? { aba, l1: Math.min(a.l1, b.l1), c1: Math.min(a.c1, b.c1), l2: Math.max(a.l2, b.l2), c2: Math.max(a.c2, b.c2) } : null;
+}
+
 /** O que a caixa de nome aceita: tudo o de lerEndereco, mais colunas inteiras (C:C, B:D) e linhas inteiras (3:3, 2:5). */
 export function lerEnderecoCaixa(texto) {
   const t = String(texto || '').trim();

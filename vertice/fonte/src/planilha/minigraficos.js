@@ -109,7 +109,8 @@ export function dadosDoMini(motor, c, abaId, l, col, guarda) {
 
 /* ---------- o desenho ---------- */
 /** As peças do desenho numa caixa w × h: { t: 'l', p: [[x, y]...] } linha · { t: 'r', x, y, w, h } retângulo · { t: 'o', x, y, r } bolinha */
-export function pecasDoMini({ m, v, lim }, w, h) {
+export function pecasDoMini(dados, w, h) {
+  if (!dados) return []; const { m, v, lim } = dados;
   const vs = v.filter((x) => x != null), out = [], n = v.length;
   if (!vs.length || w < 4 || h < 4) return out;
   const pad = Math.min(4, h * 0.14, w * 0.1), W = w - 2 * pad, H = h - 2 * pad;
@@ -187,7 +188,7 @@ export function lerMinis(resto, nomeAba, corDe) {
     const dest = liga('high') ? cor('colorHigh', '') : liga('low') ? cor('colorLow', '') : liga('first') ? cor('colorFirst', '') : liga('last') ? cor('colorLast', '') : cor('colorHigh', '');
     const op = soOpcoes({ t, cor: cor('colorSeries', MINI_NOVO.cor), neg: cor('colorNegative', MINI_NOVO.neg), dest: dest || MINI_NOVO.dest, marca: liga('markers'), alto: liga('high'), baixo: liga('low'), pri: liga('first'), ult: liga('last'), negs: liga('negative'), eixo: liga('displayXAxis'), mesma: a.maxAxisType === 'group' || a.minAxisType === 'group' });
     for (const s of g[2].matchAll(/<(?:x14:)?sparkline>([\s\S]*?)<\/(?:x14:)?sparkline>/g)) {
-      const f = desescapar((/<xm:f>([\s\S]*?)<\/xm:f>/.exec(s[1]) || [])[1] || '').replace(/\$/g, ''), k = String((/<xm:sqref>([\s\S]*?)<\/xm:sqref>/.exec(s[1]) || [])[1] || '').trim().toUpperCase();
+      const f = desescapar((/<xm:f>([\s\S]*?)<\/xm:f>/.exec(s[1]) || [])[1] || '').replace(/\$/g, ''), k = String((/<xm:sqref>([\s\S]*?)<\/xm:sqref>/.exec(s[1]) || [])[1] || '').replace(/\$/g, '').trim().toUpperCase(); /* v0.6.257 (D-138): o LibreOffice escreve $G$3, e a planilha inteira não abria */
       const m = /^(?:'((?:[^']|'')+)'|([^!]+))!(.+)$/.exec(f), nome = m ? (m[1] ? m[1].replace(/''/g, "'") : m[2]) : nomeAba, r = lerEndereco((m ? m[3] : f).toUpperCase());
       if (!lerChave(k) || !r) continue;
       if (!id) id = 'x' + k; mapa[k] = { g: id, ...op, r: textoFaixa(normalFaixa(r)) }; n++;

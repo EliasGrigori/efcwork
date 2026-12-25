@@ -25,6 +25,8 @@ export async function conteudoDoDocx(bytes, op = {}) {
   const m = await lerDocx(bytes);
   const dec = new TextDecoder();
   const partes = m.partes.filter((p) => p.nome !== 'word/document.xml').map((p) => (TEXTO.test(p.nome) ? { nome: p.nome, texto: dec.decode(p.dados) } : { nome: p.nome, b64: paraB64(p.dados) }));
+  /* v0.6.257 (D-137): sem nenhum parágrafo (só uma tabela, ou nada) não havia onde escrever, e a folha ficava sem altura. O Word também põe um */
+  const bs = m.corpo.blocos, fim = bs.length && bs[bs.length - 1].nome === 'w:sectPr' ? bs.length - 1 : bs.length; if (!bs.some((b) => b.tipo === 'p')) bs.splice(fim, 0, { tipo: 'p', abre: '<w:p>', pPr: '', itens: [], bruto: '', assin: '' });
   return { v: 1, partes, corpo: m.corpo };
 }
 

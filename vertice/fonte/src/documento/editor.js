@@ -37,7 +37,7 @@ export function prepararFormas(conteudo) {
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
 import { buscaPlugin } from './buscaDoc.js'; import { criarRecolher } from './recolherTitulos.js'; /* v0.6.236 */
 import { enderecoDoLink } from './edicaoDoc.js';
-import { parteTexto } from './conteudo.js';
+import { parteTexto } from './conteudo.js'; import { definirHoraDoWord } from './comentariosXml.js';
 import { lerMarca, semMarca, desenharMarca } from './marcaDagua.js'; /* v0.6.130 (0.7.2d) */
 import { parteDe as parteCR, temPrimeira, lerNumeracao, formatarNumero, temParesImpares, kindDaFolha } from './cabecalhoRefs.js'; /* v0.6.128: primeira página e formato dos números */ /* v0.6.126 (0.7.2a); S1: a edição (cabecalhoVista.js) carrega só quando abre */
 import { paragrafoXml } from './docx/gravarDocx.js';
@@ -87,7 +87,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const doc = alvo.ownerDocument;
   definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
-  let partes = conteudo.partes, partesMudaram = false;
+  let partes = conteudo.partes, partesMudaram = false; definirHoraDoWord(partes); /* v0.6.257 */
   const parte = (nome) => parteTexto({ partes }, nome);
   let E = null;
   const refazerEstilos = () => { E = lerEstilos({ estilos: parte('word/styles.xml'), numeracao: parte('word/numbering.xml'), tema: parte('word/theme/theme1.xml'), ajustes: parte('word/settings.xml') || '' }); }; /* v0.6.157: e a hifenização */

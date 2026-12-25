@@ -8,7 +8,7 @@ import { Ref, Mat, ehRef, ehMat, ehMultiplo } from './tipos.js';
 import { lerGuardada, ler, dependencias, ErroFormula } from './formula.js';
 import { IMPL, potencia } from './funcoes.js'; import { chamarNome, chamarArvore, local, daFuncao, ehLambda, soNomes } from './lambda.js'; /* v0.6.238 */
 import { POR_EN } from './nomesFuncoes.js';
-import { MAX_COL, MAX_LIN, chave, lerChave, lerEndereco } from './ref.js';
+import { MAX_COL, MAX_LIN, chave, lerChave, lerEnderecoCaixa, lerL1C1 } from './ref.js';
 import { valorGuardado } from './modelo.js';
 import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
@@ -99,7 +99,7 @@ export class Motor {
     const out = [];
     for (const f of d.faixas) {
       const id = this.abaId(f.aba, abaId);
-      if (id) out.push({ abaId: id, l1: f.l1, c1: f.c1, l2: f.l2, c2: f.c2, spill: f.spill });
+      if (id) out.push({ abaId: id, l1: Math.min(f.l1, f.l2), c1: Math.min(f.c1, f.c2), l2: Math.max(f.l1, f.l2), c2: Math.max(f.c1, f.c2), spill: f.spill }); /* v0.6.257 (D-129): SOMA(B9:B2) não percebia quando a célula mudava */
     }
     if (prof < 5) {
       for (const n of d.nomes) {
@@ -322,7 +322,7 @@ export class Motor {
       linhaOculta: (a, ll) => { const aba = motor.c.abas[a]; return !!(aba && aba.ocL && aba.ocL[ll]); },
       /* linha escondida por um filtro (veio do Excel): o SUBTOTAL sempre pula, como no Excel */
       linhaFiltrada: (a, ll) => { const aba = motor.c.abas[a]; return !!(aba && aba.ocF && aba.ocF[ll] && aba.ocL && aba.ocL[ll]); },
-      refDeTexto: (t) => motor.refDeTexto(t, abaId),
+      refDeTexto: (t) => motor.refDeTexto(t, abaId), refL1C1(t) { return motor.refPor(lerL1C1(t, this.l, this.c), abaId); },
     };
     return ctx;
   }
@@ -529,7 +529,9 @@ export class Motor {
       const outra = this.mapaTab.size ? trocarTabelas(String(t).trim(), this.mapaTab, { aba: this.c.abas[abaAtual] ? this.c.abas[abaAtual].nome : '', l: 0 }) : null;
       if (outra && outra !== String(t).trim() && outra.indexOf('[') < 0 && !/#REF!/.test(outra)) return this.refDeTexto(outra, abaAtual);
     }
-    const e = lerEndereco(t);
+    return this.refPor(lerEnderecoCaixa(t), abaAtual); /* v0.6.257 (D-140): também A:A e 1:10 */
+  }
+  refPor(e, abaAtual) {
     if (!e) return null;
     const id = e.aba ? this.abaId(e.aba, abaAtual) : abaAtual;
     if (!id) return null;
@@ -597,7 +599,7 @@ export class Motor {
       for (const a of areas) {
         for (let l = a.l1; l <= a.l2; l++) for (let c = a.c1; c <= a.c2; c++) for (const fk of this.quemUsa(a.abaId, l, c)) sujos.add(fk);
       }
-      for (const fk of this.usaSpill) sujos.add(fk);
+      for (const fk of this.usaSpill) sujos.add(fk); if (this.volateis.size) for (const fk of this.volateis) { const [id, k] = deFK(fk), fm = this.form[id] && this.form[id].get(k); if (fm && /\b(?:INDIRECT|OFFSET)\(/i.test(fm.f)) sujos.add(fk); } /* v0.6.257 (D-128): INDIRETO e DESLOC só sabem para onde olham na hora da conta */
       if (!sujos.size) break;
       this.propagar(sujos);
     }

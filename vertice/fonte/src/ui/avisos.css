@@ -15,3 +15,8 @@
 .toast .toast-x:hover, .toast .toast-x:focus-visible { opacity: 1; }
 .toast .toast-x svg { width: 16px; height: 16px; }
 .toast button:not(.toast-x) + .toast-x { margin-left: 4px; }
+/* v0.6.257 (D-136): o arquivo que não desenhou */
+.protecao { display: grid; place-items: center; padding: 24px 14px; }
+.protecao-c { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: start; width: min(520px, 100%); padding: 18px; }
+.protecao-c > svg { width: 26px; height: 26px; color: var(--primary); } .protecao-c b { overflow-wrap: anywhere; } .protecao-c p { margin: 6px 0 0; }
+.protecao-b { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

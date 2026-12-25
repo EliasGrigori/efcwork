@@ -202,5 +202,10 @@ export function marcaDaIlha(bruto) {
 /** ids de comentário que aparecem num pedaço de XML */
 export const idsNoXml = (bruto) => [...new Set([...String(bruto || '').matchAll(/<w:comment(?:RangeStart|RangeEnd|Reference)\b[^>]*\sw:id="(\d+)"/g)].map((m) => m[1]))];
 
-/** data do Word (sem milissegundos), como o Word grava */
-export const dataWord = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+/** a data de agora como o Word a entende. v0.6.257 (D-127): o Word grava a hora do relógio de quem escreveu (e ainda põe um Z no fim, sem
+    querer dizer hora de Londres). Antes o comentário feito aqui às 9h30 aparecia no Word às 12h30, e o do Word das 9h30 aparecia aqui às 6h30 */
+export const dataWord = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+let doWord = false;
+export const definirHoraDoWord = (partes) => { doWord = /<Application>[^<]*Microsoft/i.test(texto(partes || [], 'docProps/app.xml')); };
+/** o instante (ms) de uma data de comentário ou de alteração */
+export const instante = (d) => Date.parse(doWord ? String(d || '').replace(/Z$/, '') : d);

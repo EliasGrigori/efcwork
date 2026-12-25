@@ -85,11 +85,8 @@ export function aNumero(v) {
   if (v instanceof Erro) return v;
   if (typeof v === 'string') {
     if (v.trim() === '') return E.VALOR;
-    const n = lerNumeroPt(v.replace(/%$/, ''));
-    if (n != null) return /%$/.test(v.trim()) ? n / 100 : n;
-    const d = lerDataTexto(v);
-    if (d != null) return d;
-    return E.VALOR;
+    const n = lerValorTexto(v);
+    return n == null ? E.VALOR : n;
   }
   return E.VALOR;
 }
@@ -201,6 +198,17 @@ export function lerHoraTexto(t) {
   const h = +m[1], mi = +m[2], se = +(m[3] || 0);
   if (mi > 59 || se > 59 || h > 9999) return null;
   return (h * 3600 + mi * 60 + se) / 86400;
+}
+/** v0.6.257 (D-141): o número de um texto dentro de uma conta ou de uma condição, como no Excel em português: 3%, R$ 5,00, 10:30, 25/12/2026 14:30,
+   1-fev-2020 e 1 de fevereiro de 2020. null se não for número. */
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], CHEIOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const dataPorExtenso = (s) => { const m = /^(\d{1,2})(?:\s*[-/]\s*|\s+de\s+|\s+)([a-zç]+)\.?(?:(?:\s*[-/]\s*|\s+de\s+|\s+)(\d{4}|\d{2}))?$/i.exec(s); if (!m) return null; const n = m[2].toLowerCase(), k = MESES.indexOf(n) + 1 || CHEIOS.indexOf(n) + 1 || (n === 'marco' ? 3 : 0); return k ? lerDataTexto(`${m[1]}/${k}${m[3] ? '/' + m[3] : ''}`) : null; };
+export function lerValorTexto(t) {
+  const s = String(t).trim(); let n = lerNumeroPt(s); if (n != null) return n; if (!/^[-+(]?\s*(R\$|[\d,])/i.test(s)) return null;
+  if (/%$/.test(s)) { n = lerNumeroPt(s.slice(0, -1)); return n == null ? null : n / 100; }
+  if (/R\$/i.test(s)) return lerNumeroPt(s.replace(/^([-+(]?)\s*R\$\s*/i, '$1'));
+  const m = /^(\S.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/.exec(s), dia = (x) => lerDataTexto(x) ?? dataPorExtenso(x); if (m) { const d = dia(m[1]), h = lerHoraTexto(m[2]); return d == null || h == null ? null : d + h; }
+  return dia(s) ?? lerHoraTexto(s);
 }
 /** v0.6.14 (D-36): ordem do CLASSIFICAR e do CLASSIFICARPOR do Excel: vazio sempre por último, nas duas direções; o resto como comparar. */
 export function compararVazioNoFim(a, b, dir) { if (a == null || b == null) return a == null && b == null ? 0 : a == null ? 1 : -1; return comparar(a, b) * dir; }

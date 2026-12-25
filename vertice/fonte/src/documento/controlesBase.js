@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.142, S1): o pouco dos Controles de Conteúdo que o editor usa já ao abrir (desenhar o controle,
    a seção repetida, a trava de apagar). O resto (inserir, preencher, Propriedades) fica em controlesDoc.js e carrega no uso. */
 import { Plugin, NodeSelection } from 'prosemirror-state';
+import { filhos } from './docx/xmlBruto.js';
 
 export const sdtPrDe = (b) => (/<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(b || '') || [])[1] || '';
 export const des = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -18,8 +19,10 @@ export function basicoDoControle(b) {
 export const naoApaga = (b) => /<w:lock w:val="(sdtLocked|sdtContentLocked)"/.test(sdtPrDe(b));
 /** os itens da seção repetida: [{ xml (o sdt do item), paragrafos (XML de dentro), texto }] */
 export function itensDaSecao(b) {
-  const dentro = (/^<w:sdt\b[\s\S]*?<w:sdtContent>([\s\S]*)<\/w:sdtContent><\/w:sdt>$/.exec(b) || [])[1] || '';
-  return [...dentro.matchAll(/<w:sdt>(?:(?!<w:sdt>)[\s\S])*?<w15:repeatingSectionItem\b[\s\S]*?<w:sdtContent>([\s\S]*?)<\/w:sdtContent><\/w:sdt>/g)].map((m) => ({ xml: m[0], paragrafos: m[1], texto: [...m[1].matchAll(/<w:p\b[\s\S]*?<\/w:p>|<w:p\/>/g)].map((p) => [...p[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => des(t[1])).join('')).join('\n') }));
+  /* v0.6.257 (D-135): pelos pares de verdade. Com outro controle dentro do item (os modelos de currículo do Word são assim), o corte saía no meio e o documento não abria */
+  const conteudoDe = (x, n) => filhos(x, n.dentroIni, n.dentroFim).find((q) => q.nome === 'w:sdtContent'), texto = (x) => [...x.matchAll(/<w:p\b[\s\S]*?<\/w:p>|<w:p\/>/g)].map((p) => [...p[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => des(t[1])).join('')).join('\n');
+  let raiz; try { raiz = filhos(b)[0]; } catch { return []; } const c = raiz && raiz.nome === 'w:sdt' && conteudoDe(b, raiz); if (!c) return [];
+  return filhos(b, c.dentroIni, c.dentroFim).filter((x) => x.nome === 'w:sdt').map((x) => ({ xml: b.slice(x.ini, x.fim), d: conteudoDe(b, x) })).filter((x) => x.d && /<w15:repeatingSectionItem\b/.test(sdtPrDe(x.xml))).map(({ xml, d }) => { const paragrafos = b.slice(d.dentroIni, d.dentroFim); return { xml, paragrafos, texto: texto(paragrafos) }; });
 }
 /** os parágrafos que a tela desenha (os de todos os itens da seção repetida, ou os de dentro de outro controle de bloco) */
 export function paragrafosDoBloco(b) {

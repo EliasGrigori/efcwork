@@ -82,7 +82,13 @@ function testaCond(c, v) {
 }
 
 /* ---------- datas e horas ---------- */
-function formatarData(corpo, v) {
+/** v0.6.257 (D-134): os segundos são arredondados para o que o formato mostra, como no Excel (37,64 s vira 38), e o resto da conta de quebrados
+    some antes: 8:00 + 9:00 + ... dava 93:00 em vez de 94:00 em [h]:mm */
+function acertarHora(corpo, v) {
+  const t = tiraLiterais(corpo); if (!/h|s|\[m+\]/i.test(t.replace(/AM\/PM/ig, 'h'))) return v; const f = /s\]?\.(0+)/i.exec(t), k = 86400 * (/s/i.test(t) ? 10 ** (f ? Math.min(3, f[1].length) : 0) : 1000); return Math.round(v * k) / k;
+}
+function formatarData(corpo, v0) {
+  const v = acertarHora(corpo, v0);
   const { ano, mes, dia } = dataDe(v);
   const temAmPm = /AM\/PM|A\/P/i.test(corpo);
   const hr = horaDe(v);
@@ -123,10 +129,10 @@ function formatarData(corpo, v) {
       case 'h': { const h = temAmPm ? ((hr.h + 11) % 12) + 1 : hr.h; return t.n >= 2 ? p2(h) : String(h); }
       case 'min': return t.n >= 2 ? p2(hr.m) : String(hr.m);
       case 's': return t.n >= 2 ? p2(hr.s) : String(hr.s);
-      case 'frac': return ',' + String(Math.floor(hr.ms / 1000 * 10 ** t.n)).padStart(t.n, '0');
-      case 'hacum': return String(Math.floor(v * 24)).padStart(t.n, '0');
-      case 'macum': return String(Math.floor(v * 1440)).padStart(t.n, '0');
-      case 'sacum': return String(Math.floor(v * 86400)).padStart(t.n, '0');
+      case 'frac': return ',' + String(Math.floor(hr.ms / 1000 * 10 ** t.n + 1e-6)).padStart(t.n, '0');
+      case 'hacum': return String(Math.floor(v * 24 + 1e-6)).padStart(t.n, '0');
+      case 'macum': return String(Math.floor(v * 1440 + 1e-6)).padStart(t.n, '0');
+      case 'sacum': return String(Math.floor(v * 86400 + 1e-6)).padStart(t.n, '0');
       default: return '';
     }
   }).join('');

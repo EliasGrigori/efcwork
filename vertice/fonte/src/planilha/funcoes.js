@@ -1,7 +1,7 @@
 /* EFCdocs — Planilha: as funções (cerca de 120), com as regras do Excel.
    Cada função recebe os nós da conta (args) e o contexto (ctx) do motor. */
 import { E, Erro, ehErro, aNumero, aTexto, aLogico, comparar, compararVazioNoFim, serialDe, dataDe, horaDe, diaSemana, diasNoMes,
-  serialHoje, serialAgora, lerDataTexto, lerHoraTexto, lerNumeroPt } from './valores.js';
+  serialHoje, serialAgora, lerHoraTexto, lerNumeroPt, lerValorTexto } from './valores.js';
 import { Ref, Mat, ehRef, ehMat, ehMultiplo } from './tipos.js';
 import { criterio, curingaParaRegex } from './criterios.js'; import { estatisticasExtras } from './funcoesEstat.js'; /* v0.6.29: CURT, DISTORÇÃO */
 import { regexExtras } from './funcoesRegex.js'; import { agruparExtras } from './funcoesAgrupar.js'; import { matematicaExtras } from './funcoesMat.js'; import { estatisticaMais } from './funcoesDist.js'; import { engenhariaExtras } from './funcoesEng.js'; import { financasExtras } from './funcoesFin.js'; import { extrasGerais } from './funcoesMais.js'; import { lambdaExtras } from './lambda.js'; import { infoDinamica } from './dinamicaInfo.js'; /* v0.6.238 */ import { tabelaDeDados } from './simular.js'; /* v0.6.239 */
@@ -12,8 +12,12 @@ const ok = (n) => (typeof n === 'number' && !Number.isFinite(n) ? E.NUM : n);
 
 /* ---------- ajudantes ---------- */
 
+/** v0.6.257 (D-132): na conta que veio de um Excel antigo, uma faixa onde cabe um valor só (NÚM.CARACT(A1:A9), PROCV(A:A;...)) vale a célula da
+    mesma linha ou coluna da conta. Antes, ao recalcular, valia a primeira da faixa */
+const daLinha = (v, ctx) => (ctx.legado && !ctx.matrizLeg && ehRef(v) && !v.unica ? ctx.deref(v) : v);
 /** Junta tamanhos para "derramar" uma função de valor único sobre matrizes (como o Excel 365). */
 function aplicarEmMatriz(vals, fn, ctx) {
+  if (ctx.legado && !ctx.matrizLeg) vals = vals.map((v) => daLinha(v, ctx));
   if (!vals.some(ehMultiplo)) return fn(...vals.map((v) => ctx.deref(v)));
   const ms = vals.map((v) => (ehMultiplo(v) ? ctx.mat(v) : null));
   const L = Math.max(...ms.map((m, i) => (m ? m.linhas : 1)));
@@ -153,16 +157,16 @@ function testeBusca(alvo, curinga) {
 }
 const mesmoTipo = (a, b) => (typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string') || (typeof a === 'boolean' && typeof b === 'boolean');
 
-/** Busca aproximada em lista ordenada (crescente): o último que é <= alvo. */
+/** Busca aproximada: a posição do último que é <= alvo. v0.6.257 (D-133): meio a meio, como o Excel; em lista fora de ordem (PROCV sem o
+    FALSO, por exemplo) a resposta é a mesma do Excel, e em lista grande é bem mais rápida. Vazios, erros e outros tipos são pulados */
 function buscaAproximada(lista, alvo) {
-  let achou = -1;
-  for (let i = 0; i < lista.length; i++) {
-    const v = lista[i];
-    if (v == null || !mesmoTipo(v, alvo)) continue;
-    if (comparar(v, alvo) <= 0) achou = i;
-    else break;
+  let lo = -1, hi = lista.length; const bom = (i) => lista[i] != null && mesmoTipo(lista[i], alvo);
+  while (hi - lo > 1) {
+    const meio = (lo + hi) >> 1; let k = meio; while (k < hi && !bom(k)) k++; if (k >= hi) { hi = meio; continue; }
+    const r = comparar(lista[k], alvo); if (r === 0) { while (k + 1 < hi && bom(k + 1) && comparar(lista[k + 1], alvo) === 0) k++; return k; }
+    if (r < 0) lo = k; else hi = meio === k ? k : meio;
   }
-  return achou;
+  while (lo >= 0 && !bom(lo)) lo--; return lo;
 }
 
 /** Busca do PROCX/CORRESPX. Devolve o índice ou -1. */
@@ -293,7 +297,7 @@ export const IMPL = {
   MINIFS: (args, ctx) => condicional(args, ctx, 1, (xs) => (xs.length ? Math.min(...xs) : 0)),
   COUNTIF: (args, ctx) => {
     const m = ctx.mat(ctx.av(args[0]));
-    const condV = ctx.av(args[1]);
+    const condV = daLinha(ctx.av(args[1]), ctx);
     const conta = (cond) => { const t = criterio(cond); let n = 0; for (const r of m.d) for (const x of r) if (t(x)) n++; return n; };
     if (ehMultiplo(condV)) { const cm = ctx.mat(condV); return Mat.de(cm.linhas, cm.colunas, (i, j) => conta(cm.d[i][j])); }
     return conta(ctx.deref(condV));
@@ -451,7 +455,7 @@ export const IMPL = {
 
   /* Lógica (preguiçosas: só calculam o lado que precisa) */
   IF: (args, ctx) => {
-    const teste = ctx.av(args[0]);
+    const teste = daLinha(ctx.av(args[0]), ctx);
     const lado = (b) => {
       const n = b ? args[1] : args[2];
       if (!n) return b ? true : false;
@@ -485,7 +489,7 @@ export const IMPL = {
   XOR: (args, ctx) => logicos(args, ctx, (xs) => xs.filter(Boolean).length % 2 === 1),
   NOT: esc((v) => { const b = aLogico(v); return ehErro(b) ? b : !b; }),
   IFERROR: (args, ctx) => {
-    const v = ctx.av(args[0]);
+    const v = daLinha(ctx.av(args[0]), ctx);
     if (ehMultiplo(v)) {
       const alt = ctx.av(args[1]);
       return aplicarEmMatriz([ctx.mat(v), alt], (x, a) => (ehErro(x) ? a : x), ctx);
@@ -494,7 +498,7 @@ export const IMPL = {
     return ehErro(x) ? (args[1].t === 'vazio' ? 0 : ctx.av(args[1])) : v;
   },
   IFNA: (args, ctx) => {
-    const v = ctx.av(args[0]);
+    const v = daLinha(ctx.av(args[0]), ctx);
     if (ehMultiplo(v)) {
       const alt = ctx.av(args[1]);
       return aplicarEmMatriz([ctx.mat(v), alt], (x, a) => (ehErro(x) && x.cod === '#N/A' ? a : x), ctx);
@@ -514,7 +518,7 @@ export const IMPL = {
     return i < args.length ? ctx.av(args[i]) : E.NA;
   },
   CHOOSE: (args, ctx) => {
-    const iv = ctx.av(args[0]);
+    const iv = daLinha(ctx.av(args[0]), ctx);
     if (ehMultiplo(iv)) {
       const opcoes = args.slice(1).map((a) => ctx.av(a));
       return aplicarEmMatriz([ctx.mat(iv)], (x) => { const k = NI(x); if (ehErro(k)) return k; if (k < 1 || k > opcoes.length) return E.VALOR; return ctx.deref(opcoes[k - 1]); }, ctx);
@@ -570,7 +574,7 @@ export const IMPL = {
     return i < 0 ? E.NA : i + 1;
   },
   XLOOKUP: (args, ctx) => {
-    const alvoV = ctx.av(args[0]);
+    const alvoV = daLinha(ctx.av(args[0]), ctx);
     const pesq = ctx.av(args[1]);
     const ret = ctx.av(args[2]);
     const vt = vetor(pesq, ctx);
@@ -625,7 +629,8 @@ export const IMPL = {
   INDIRECT: (args, ctx) => {
     const t = ctx.deref(ctx.av(args[0]));
     if (ehErro(t)) return t;
-    return ctx.refDeTexto(T(t)) || E.REF;
+    let a1 = true; if (args[1]) { a1 = args[1].t === 'vazio' ? false : aLogico(ctx.deref(ctx.av(args[1]))); if (ehErro(a1)) return a1; }
+    return (a1 ? ctx.refDeTexto(T(t)) : ctx.refL1C1(T(t))) || E.REF;
   },
   ROW: (args, ctx) => {
     if (!args.length || args[0].t === 'vazio') return ctx.l + 1;
@@ -738,7 +743,7 @@ export const IMPL = {
     const [x, y, z] = [NI(a), NI(m), NI(d)];
     const e = [x, y, z].find(ehErro); if (e) return e;
     if (x < 0 || x > 9999) return E.NUM;
-    const s = serialDe(x, y, z);
+    const s = serialDe(x, y, 1) + z - 1; /* v0.6.257: DATA(1900;2;29) = 60, como no Excel */
     return s < 0 ? E.NUM : s;
   }),
   TIME: esc((h, m, s) => {
@@ -794,7 +799,7 @@ export const IMPL = {
     for (let d = i; d <= f; d++) if (util(d, fer)) n++;
     return n * sinal;
   },
-  DATEVALUE: esc((t) => { if (typeof t !== 'string') return E.VALOR; const s = lerDataTexto(t); return s == null ? E.VALOR : s; }),
+  DATEVALUE: esc((t) => { if (typeof t !== 'string') return E.VALOR; const s = /[/\-a-zç]/i.test(t) ? lerValorTexto(t) : null; return s == null || s < 1 ? E.VALOR : Math.floor(s); }),
   TIMEVALUE: esc((t) => { if (typeof t !== 'string') return E.VALOR; const s = lerHoraTexto(t); return s == null ? E.VALOR : s; }),
 
   /* Texto */
@@ -879,11 +884,7 @@ export const IMPL = {
   }),
   VALUE: esc((t) => {
     if (typeof t === 'number') return t;
-    const s = T(t).replace(/R\$\s*/i, '').trim();
-    const n = aNumero(s);
-    if (!ehErro(n)) return n;
-    const h = lerHoraTexto(s);
-    return h == null ? E.VALOR : h;
+    return aNumero(T(t).replace(/R\$\s*/i, '').trim());
   }),
   REPT: esc((t, n) => { const k = NI(n); if (ehErro(k)) return k; if (k < 0) return E.VALOR; const s = T(t).repeat(k); return s.length > 32767 ? E.VALOR : s; }),
   EXACT: esc((a, b) => T(a) === T(b)),
@@ -904,7 +905,7 @@ export const IMPL = {
   }),
   FLOOR: esc((n, m) => {
     const x = N(n), s = N(m); if (ehErro(x)) return x; if (ehErro(s)) return s;
-    if (s === 0) return E.DIV0;
+    if (s === 0) return x === 0 ? 0 : E.DIV0;
     if (x > 0 && s < 0) return E.NUM;
     return Number((Math.floor(Number((x / s).toPrecision(14))) * s).toPrecision(15)) + 0;
   }),
@@ -923,7 +924,7 @@ export const IMPL = {
   /* Testes (recebem o erro em vez de passar adiante) */
   ISBLANK: (args, ctx) => {
     const v = ctx.av(args[0]);
-    if (ehMultiplo(v)) return aplicarEmMatriz([ctx.mat(v)], (x) => x == null, ctx);
+    if (ehMultiplo(v) && !(ctx.legado && !ctx.matrizLeg)) return aplicarEmMatriz([ctx.mat(v)], (x) => x == null, ctx);
     return ehRef(v) ? ctx.deref(v) == null : false;
   },
   ISNUMBER: esc((v) => typeof v === 'number', { aceitaErro: true }),
@@ -999,7 +1000,7 @@ function agregarCom(cod, refs, ctx, op) {
 function kEsimo(args, ctx, maior) {
   const xs = numeros([args[0]], ctx);
   if (ehErro(xs)) return xs;
-  const kv = ctx.av(args[1]);
+  const kv = daLinha(ctx.av(args[1]), ctx);
   const um = (k0) => {
     const k = N(k0);
     if (ehErro(k)) return k;
@@ -1015,7 +1016,7 @@ function kEsimo(args, ctx, maior) {
 function logicos(args, ctx, fn) {
   const xs = [];
   for (const a of args) {
-    if (a.t === 'vazio') continue;
+    if (a.t === 'vazio') { xs.push(false); continue; } /* E(A1;) no Excel: o espaço vazio é FALSO */
     const v = ctx.av(a);
     if (ehRef(v) || ehMat(v)) {
       let e = null;
@@ -1032,7 +1033,7 @@ function logicos(args, ctx, fn) {
 }
 
 function procVH(args, ctx, horizontal) {
-  const alvoV = ctx.av(args[0]);
+  const alvoV = daLinha(ctx.av(args[0]), ctx);
   const tab = ctx.av(args[1]);
   const m = ctx.mat(tab);
   const idx = NI(ctx.deref(ctx.av(args[2])));

@@ -1,5 +1,5 @@
 /* EFCdocs — Planilha: condições do CONT.SE, SOMASE, MÉDIASES... (">=0,5", "Ajustar", "<>", "L-*"). */
-import { lerNumeroPt as lerNumeroPt0, lerDataTexto, ehErro, comparar } from './valores.js';
+import { lerValorTexto as lerNumeroPt0, ehErro, comparar } from './valores.js';
 
 /* CONT.SES com milhares de linhas lê o mesmo texto muitas vezes: guarda a leitura */
 const memoNum = new Map();
@@ -46,8 +46,7 @@ export function criterio(c) {
     if (op === '<>') return (v) => !(v == null || v === '');
     return () => false;
   }
-  let alvo = lerNumeroPt(resto);
-  if (alvo == null) alvo = lerDataTexto(resto);
+  const alvo = lerNumeroPt(resto); /* v0.6.257 (D-141): também 3%, R$ 5,00, data e hora */
   if (alvo != null) {
     const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && op === '=' ? lerNumeroPt(v) : null);
     switch (op) {
@@ -65,6 +64,7 @@ export function criterio(c) {
     const b = up === 'VERDADEIRO' || up === 'TRUE';
     if (op === '=') return (v) => v === b;
     if (op === '<>') return (v) => v !== b;
+    return (v) => typeof v === 'boolean' && (op === '<' ? v < b : op === '>' ? v > b : op === '<=' ? v <= b : v >= b);
   }
   if (op === '=' || op === '<>') {
     const rx = temCuringa(resto) ? curingaParaRegex(resto) : null;

@@ -11,7 +11,7 @@ import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabel
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
-import { tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
+import { RX_SO_DINAMICA, tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
 import { chave, letraCol, lerChave, numCol, MAX_LIN, MAX_COL } from '../ref.js';
 import { lerColunas, lerGrupoDaLinha, lerResumoDosGrupos } from './colunasXlsx.js';
 import { lerGuardada, deslocar, escrever, dependencias } from '../formula.js';
@@ -29,7 +29,6 @@ import { indiceEstilo, LARG_PADRAO, ALT_PADRAO, NOME_ABA_PADRAO } from '../model
 import { painelDoXml } from './painelXlsx.js';
 const MOTIVO_NAO_LE = 'o Vértice Docs ainda não entende esta fórmula';
 const RX_SEMPRE_MATRIZ = /(^|[^\w])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|RANDARRAY|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS)\(/i;
-const RX_SO_DINAMICA = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|LET|LAMBDA)\(/i;
 
 export const LIMITES = {
   tetoFormatadas: 20000, // v0.6.9.2: células vazias só com borda/cor de fundo, longe do último dado, que ainda ficam por aba

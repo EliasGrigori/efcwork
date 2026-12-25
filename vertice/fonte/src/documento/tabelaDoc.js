@@ -67,7 +67,11 @@ export function comEstiloDaTabela(E, pPr, estilo, conds = []) {
 }
 
 /** desenha a tabela; larguraPt: a largura do corpo (só para tabela sem grade); modo: compatibilityMode do arquivo */
-export function desenharTabela(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 15, imagem = null } = {}) {
+let fundo = 0; /* v0.6.257 (D-136): tabela dentro de tabela sem fim (arquivo estragado) estourava a pilha */
+export function desenharTabela(...a) {
+  if (fundo > 25) { const d = a[0].createElement('div'); d.textContent = '…'; return d; } fundo++; try { return desenharTabela1(...a); } finally { fundo--; }
+}
+function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 15, imagem = null } = {}) {
   const tbl = filhosBrutos(bruto)[0];
   const tblPr = pr(bruto, tbl, 'w:tblPr');
   const grade = filhosBrutos(bruto, tbl.dentroIni, tbl.dentroFim).find((x) => x.nome === 'w:tblGrid');

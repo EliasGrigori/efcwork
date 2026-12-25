@@ -235,3 +235,5 @@ export function assinatura(f, l, c) {
 }
 
 export { foraDeTexto, qAba };
+/** funções que só existem no Excel novo: a fórmula é sempre de matriz dinâmica */
+export const RX_SO_DINAMICA = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|LET|LAMBDA)\(/i;

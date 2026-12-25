@@ -16,7 +16,7 @@ export const chaveAlteracoes = new PluginKey('alteracoes');
 const SETTINGS = 'word/settings.xml';
 const RE_ILHA_REV = /<w:(?:ins|del|moveFrom|moveTo)\b[^>]*w:author=|<w:(?:rPrChange|pPrChange)\b/;
 const RE_PAR_REV = /<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<w:(?:ins|del)\b|<w:pPrChange\b/;
-const dataWord = (d = new Date()) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+import { dataWord } from './comentariosXml.js'; /* v0.6.257 (D-127) */
 const atr = (t, a) => { const m = new RegExp(`\\s${a}="([^"]*)"`).exec(t || ''); return m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : ''; };
 
 /** as alterações do documento, na ordem do texto: [{ tipo: 'ins'|'del'|'formato'|'paragrafo'|'ilha', de, ate, autor, data, texto, id }] */

@@ -326,7 +326,7 @@ modelos.length > 0 && (
                   return (
                     <span key={m.id} className="ge-modelo">
                       <button type="button" className="ge-est" title={'Usar o estilo "' + m.nome + '"'} data-ge-modelo={m.id} onClick={() => setG(() => ({ ...aplicarPacote(gv, m.fx), escolhido: true }))}>
-                        <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
+                        <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, comExemplo(d), lerFaixa), { w: 120, h: 72, mini: true }) }} />
                         <span>{m.nome}</span>
                       </button>
                       {aoTirarModelo && <button type="button" className="iconbtn ge-modelo-x" aria-label={'Tirar o estilo ' + m.nome} title="Tirar este estilo da lista" onClick={() => aoTirarModelo(m.id)}><Icone n="x" /></button>}
@@ -346,7 +346,7 @@ modelos.length > 0 && (
                 return (
                   <button key={id} type="button" className={'ge-est' + (g.estilo === id ? ' on' : '')} title={desc} aria-pressed={g.estilo === id} data-ge-estilo={id}
                     onClick={() => setG(() => ({ ...aplicarPacote(gv, fxDoEstilo(id, series.length), { estilo: id }), escolhido: true }))}>
-                    <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, d, lerFaixa), { w: 120, h: 72, mini: true }) }} />
+                    <span dangerouslySetInnerHTML={{ __html: svgDoPlano(planoDoGrafico(gx, comExemplo(d), lerFaixa), { w: 120, h: 72, mini: true }) }} />
                     <span>{nome}</span>
                   </button>
                 );
@@ -409,6 +409,8 @@ modelos.length > 0 && (
   );
 }
 
+/* v0.6.257 (D-131): sem números escolhidos, as figurinhas mostravam um pedaço de frase cortada; agora mostram o jeito de cada tipo com um exemplo */
+const EXEMPLO = { cats: ['A', 'B', 'C', 'D'], series: [{ nome: '1', vals: [3, 5, 4, 6], j: 1 }, { nome: '2', vals: [2, 3, 3, 4], j: 2 }], temCat: true, cab: true, data: false }, comExemplo = (d) => (d && d.series && d.series.length ? d : EXEMPLO);
 /* ---------- Tipo e dados ---------- */
 function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
   const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
@@ -461,7 +463,7 @@ function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lid
         <div className="gr-recs">
           {rec.map((t, i) => (
             <button key={t} type="button" className={'gr-mini' + (tipo === t ? ' on' : '')} data-gr-rec={t} aria-pressed={tipo === t} onClick={() => muda({ t, escolhido: true })}>
-              <span className="gr-mini-svg" dangerouslySetInnerHTML={{ __html: svgDoGrafico({ ...gv, t, titulo: '', fx: undefined }, d, { w: 132, h: 78, tema, mini: true }) }} />
+              <span className="gr-mini-svg" dangerouslySetInnerHTML={{ __html: svgDoGrafico({ ...gv, t, titulo: '', fx: undefined }, comExemplo(d), { w: 132, h: 78, tema, mini: true }) }} />
               <span className="gr-mini-n">{NOME_TIPO[t]}{i === 0 && <em>Recomendado</em>}</span>
             </button>
           ))}
@@ -470,7 +472,7 @@ function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lid
         <div className="gr-tipos" role="group" aria-label="Tipo de gráfico">
           {TIPOS_GRAFICO.map(([t, nome]) => (
             <button key={t} type="button" className={'gr-tipo' + (tipo === t ? ' on' : '')} data-gr-tipo={t} aria-pressed={tipo === t} title={nome} onClick={() => muda({ t, escolhido: true })}>
-              <span className="gr-tipo-svg" dangerouslySetInnerHTML={{ __html: svgDoGrafico({ ...gv, t, titulo: '', fx: undefined }, d, { w: 64, h: 40, tema, mini: true }) }} />
+              <span className="gr-tipo-svg" dangerouslySetInnerHTML={{ __html: svgDoGrafico({ ...gv, t, titulo: '', fx: undefined }, comExemplo(d), { w: 64, h: 40, tema, mini: true }) }} />
               <span>{nome}</span>
             </button>
           ))}

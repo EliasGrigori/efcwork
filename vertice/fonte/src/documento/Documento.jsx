@@ -293,6 +293,7 @@ export function Documento({ arquivo, cx }) {
     envelopeNoComeco: (miolo) => cxRef.current.aplicar({ 'conteudo.corpo': malaDocRef.current.corpoComAntes(edRef.current, miolo) }, 'Adicionar Envelope ao Documento'),
   });
   const malaDocRef = useRef(null); /* v0.6.164: o malaDoc.js já carregado (as janelas de envelope e etiqueta usam) */
+  const [falha, setFalha] = useState(null); if (falha) throw falha; /* quem mostra o aviso é ui/protecao.jsx */
   const versaoFeita = useRef(false), copiaFeita = useRef(false); /* v0.6.170: a cópia de como estava ao abrir (Recuperar Documentos Não Salvos) */
   const fichaRef = useRef(arquivo.ficha); fichaRef.current = arquivo.ficha;
 
@@ -326,7 +327,7 @@ export function Documento({ arquivo, cx }) {
       if (e.revisao) { const ver = () => { setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); setComLista(e.revisao.vista() === 'lista' && e.revisao.mostrar()); }; ver(); e.revisao.ouvir(ver); } /* v0.6.213: Lista = painel ao lado */
       setEd(e);
       if (!cxRef.current.cel && !cxRef.current.travado && cxRef.current.pode('planilha.editar') && !e.view.state.doc.textContent && e.view.state.doc.childCount <= 2) /* o parágrafo e a marca do fim da seção */ { let n = 0; const por = () => { if (!vivo || e.view.isDestroyed || document.activeElement !== document.body) return; if (e.view.dom.offsetParent) e.view.focus(); else if (n++ < 20) setTimeout(por, 60); }; setTimeout(por, 60); } /* v0.6.229: documento em branco abre com o cursor, como no Word (no celular não, para o teclado não subir sozinho) */
-    });
+    }).catch((er) => { if (vivo) setFalha(er || new Error('o documento não abriu')); }); /* v0.6.257 (D-136): antes ficava "Abrindo o documento..." para sempre */
     return () => { vivo = false; if (e) { e.descarregar(); e.destruir(); } edRef.current = null; };
   }, [novo, arquivo.ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

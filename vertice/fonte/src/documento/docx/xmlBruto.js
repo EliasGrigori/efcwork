@@ -12,7 +12,7 @@ function fimDaTag(xml, i) {
   throw new Error('XML do Word quebrado: tag sem fim.');
 }
 
-const nomeDa = (abre) => /^<\/?([\w:.-]+)/.exec(abre)[1];
+const nomeDa = (abre) => { const m = /^<\/?([\w:.-]+)/.exec(abre); if (!m) throw new Error('XML do Word quebrado: ' + abre.slice(0, 30)); return m[1]; };
 
 /** Filhos diretos do trecho [ini, fim) do xml: [{ nome, ini, fim, abre, dentroIni, dentroFim, vazio }]. Texto solto é ignorado. */
 export function filhos(xml, ini = 0, fim = xml.length) {

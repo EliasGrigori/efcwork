@@ -63,7 +63,7 @@ export const extrasGerais = ({ esc, N, NI, T, IMPL, numeros, vetor, ehErro, E, M
     /* busca */
     LOOKUP: (args, ctx) => { const a = ctx.av(args[0]), m = M(args, ctx, 1), deitada = m.colunas > m.linhas, ch = m.linhas === 1 || m.colunas === 1 ? m.d.flat() : deitada ? m.d[0] : m.d.map((l) => l[0]); let rs = null; if (tem(args[2])) { const t = vetor(ctx.av(args[2]), ctx); if (!t) return E.NA; rs = t.lista; } else rs = m.linhas === 1 || m.colunas === 1 ? ch : deitada ? m.d[m.linhas - 1] : m.d.map((l) => l[m.colunas - 1]);
       /* o jeito do Excel: meio a meio, pulando erros e tipos diferentes (é o que faz =PROC(2;1/(A1:A9<>"");A1:A9) achar o último) */
-      const um = (x) => { if (ehErro(x)) return x; if (x == null) x = 0; let lo = 0, hi = ch.length - 1, r = -1; const ok = (y) => y != null && typeof y === typeof x; while (lo <= hi) { const md = (lo + hi) >> 1; let k = md; while (k <= hi && !ok(ch[k])) k++; if (k > hi) { hi = md - 1; continue; } if (comparar(ch[k], x) <= 0) { r = k; lo = k + 1; } else hi = md - 1; } if (r < 0) return E.NA; const o = rs[r]; return o === undefined ? E.NA : o == null ? 0 : o; }; if (ehMultiplo(a)) { const q = ctx.mat(a); return Mat.de(q.linhas, q.colunas, (i, j) => um(q.d[i][j])); } return um(ctx.deref(a)); },
+      const um = (x) => { if (ehErro(x)) return x; if (x == null) x = 0; const r = buscaAproximada(ch, x); if (r < 0) return E.NA; const o = rs[r]; return o === undefined ? E.NA : o == null ? 0 : o; }; if (ehMultiplo(a)) { const q = ctx.mat(a); return Mat.de(q.linhas, q.colunas, (i, j) => um(q.d[i][j])); } return um(ctx.deref(a)); },
     ADDRESS: (args, ctx) => { const l = n1(args, ctx, 0), c = n1(args, ctx, 1), t = n1(args, ctx, 2, 1), a = b1(args, ctx, 3, true), p = v1(args, ctx, 4, null); for (const e of [l, c, t, a, p]) if (ehErro(e)) return e; const L = Math.trunc(l), C = Math.trunc(c), k = Math.trunc(t); if (k < 1 || k > 4 || (a && (L < 1 || L > MAX_LIN || C < 1 || C > MAX_COL))) return E.VALOR; return (p != null ? (T(p) === '' ? '' : nomeAbaNaFormula(T(p))) + '!' : '') + enderecoDe(L, C, k, a); },
     AREAS: (args, ctx) => { const r = ctx.av(args[0]); return ehRef(r) ? 1 : ehErro(r) ? r : E.VALOR; }, HYPERLINK: (args, ctx) => { const u = v1(args, ctx, 0, ''); if (ehErro(u)) return u; return tem(args[1]) ? (ctx.deref(ctx.av(args[1])) ?? 0) : T(u); },
     FORMULATEXT: (args, ctx) => porCel(args, ctx, (r) => { const f = formulaDe(ctx, r); if (f == null) return E.NA; try { return '=' + escrever(lerGuardada(f), 'pt'); } catch { return '=' + f; } }),
@@ -86,5 +86,5 @@ export const extrasGerais = ({ esc, N, NI, T, IMPL, numeros, vetor, ehErro, E, M
   };
   /* as versões "B" contam bytes: em português cada letra é um byte, igual às comuns */
   for (const [x, y] of [['LENB', 'LEN'], ['LEFTB', 'LEFT'], ['RIGHTB', 'RIGHT'], ['MIDB', 'MID'], ['FINDB', 'FIND'], ['SEARCHB', 'SEARCH'], ['REPLACEB', 'REPLACE']]) b[x] = (args, ctx) => IMPL[y](args, ctx);
-  void numeros; void formatar; void buscaAproximada; void numeroGeral; void dataValida; void lerDataTexto; return b;
+  void numeros; void formatar; void numeroGeral; void dataValida; void lerDataTexto; return b;
 };

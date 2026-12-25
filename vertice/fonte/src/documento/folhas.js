@@ -1,5 +1,6 @@
 /* Vértice Docs · Documento (prova 1, 02/12/2026): monta as folhas para ver (cabeçalho, corpo repartido e rodapé). */
 import { desenharParagrafo, desenharTabela, PX } from './paginar.js';
+import { ajustarPendentes } from './tabsDoc.js'; /* v0.6.257 */
 import { molduraDaFolha } from './estilos.js'; /* v0.6.156: a borda da página sai na impressão */
 
 export function desenharBlocosFolha(doc, blocos, E, largura, numero, imagem = null) {
@@ -15,7 +16,7 @@ export function desenharBlocosFolha(doc, blocos, E, largura, numero, imagem = nu
 export function alturaDe(doc, blocos, E, largura) {
   const d = desenharBlocosFolha(doc, blocos, E, largura, () => '1');
   d.style.cssText = `position:absolute;left:-10000px;width:${largura}pt`;
-  doc.body.appendChild(d);
+  doc.body.appendChild(d); ajustarPendentes(d);
   const h = d.getBoundingClientRect().height / PX;
   d.remove();
   return h;

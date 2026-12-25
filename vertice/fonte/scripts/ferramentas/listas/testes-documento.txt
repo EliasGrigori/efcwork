@@ -90,3 +90,5 @@ testar-grafico-ligado
 testar-grafico-ligado-cel
 testar-word-antigo
 testar-word-antigo-cel
+testar-revisao-v06257
+testar-revisao-v06257-cel

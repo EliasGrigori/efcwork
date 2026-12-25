@@ -8,7 +8,7 @@ import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
 import { elementoDoDesenho } from './desenhoDoc.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina, cssEfeitos, cssParExtra } from './estilos.js';
-import { ajustarTabsDom } from './tabsDoc.js'; /* v0.6.155 */
+import { ajustarTabsDom, tabsDepois } from './tabsDoc.js'; /* v0.6.155 */
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
@@ -52,8 +52,8 @@ function estiloTrecho(el, r) {
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
 /** v0.6.148 (0.7.6a): a linha do sumário como no Word: o título, os pontinhos (ou traços, ou linha) e o número da página à direita */
-export function comLider(doc, el, s, texto, pPr) { /* v0.6.153: também a linha do Índice de Autoridades (sem link) */
-  const lid = (/<w:tab w:val="right"[^>]*w:leader="(\w+)"/.exec(pPr || '') || [])[1] || 'none', k = texto.lastIndexOf('\t');
+export function comLider(doc, el, s, texto, pPr, lider = null) { /* v0.6.153: também a linha do Índice de Autoridades (sem link) */
+  const lid = lider || (/<w:tab w:val="right"[^>]*w:leader="(\w+)"/.exec(pPr || '') || [])[1] || 'none', k = texto.lastIndexOf('\t');
   const part = (t) => { const x = doc.createElement('span'); x.textContent = t; return x; };
   el.style.display = 'flex'; el.style.alignItems = 'flex-end'; el.style.gap = '0';
   const a = part(texto.slice(0, k)); a.style.flex = '0 1 auto'; a.style.minWidth = '0';
@@ -122,7 +122,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     }
     if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
     const toc = it.nome === 'w:hyperlink' && /w:anchor="(_(?:Toc|Ref)[^"]*)"/.exec(it.bruto); /* v0.6.150: e o Índice de Ilustrações (_Ref) */ /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
-    if (toc) { el.setAttribute('data-ancora', toc[1]); if (it.texto.includes('\t') && /<w:tab w:val="right"/.test(p.pPr || '')) { comLider(doc, el, s, it.texto, p.pPr); continue; } }
+    if (toc) { el.setAttribute('data-ancora', toc[1]); const td = (f.tabs || []).find((t) => t.tipo === 'right'); if (it.texto.includes('\t') && td) { comLider(doc, el, s, it.texto, p.pPr, td.lider); continue; } } /* v0.6.257: a parada pode vir do estilo (Sumário 1) */
     const fim = vivos.get(ix); /* v0.6.173: campo composto sem número guardado: o número entra no fim do campo */
     s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero() : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
@@ -133,6 +133,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   /* v0.6.113: parágrafo que termina numa quebra de linha (Shift+Enter): a marca ¶ fica na linha de baixo, como no Word e no LibreOffice
      (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
+  tabsDepois(el, f); /* v0.6.257 (D-126) */
   return { el, f, r, rl: proprio || naGrade ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
 }
 
