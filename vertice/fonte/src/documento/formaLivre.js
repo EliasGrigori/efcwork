@@ -4,7 +4,7 @@ const n2 = (x) => Math.round(x * 1000) / 1000;
 export function caminhosLivres(spPr, w, h) {
   const g = (/<a:custGeom\b[\s\S]*?<\/a:custGeom>/.exec(spPr || '') || [''])[0], out = [];
   for (const p of g.matchAll(/<a:path\b([^>]*)>([\s\S]*?)<\/a:path>/g)) {
-    const at = (k) => (new RegExp(`\\b${k}="([^"]*)"`).exec(p[1]) || [])[1], W = Number(at('w')) || w * 12700, H = Number(at('h')) || h * 12700, sx = w / W, sy = h / H, nomes = { l: 0, t: 0, r: W, b: H, w: W, h: H, hc: W / 2, vc: H / 2 };
+    const at = (k) => (new RegExp(`\\b${k}="([^"]*)"`).exec(p[1]) || [])[1], W = Number(at('w')) || w * 12700, H = Number(at('h')) || h * 12700, sx = W ? w / W : 1, sy = H ? h / H : 1 /* v0.6.263: linha deitada, sem altura */, nomes = { l: 0, t: 0, r: W, b: H, w: W, h: H, hc: W / 2, vc: H / 2 };
     const num = (v) => { const x = Number(v); return Number.isFinite(x) ? x : v in nomes ? nomes[v] : NaN; }, P = (x, y) => `${n2(x * sx)} ${n2(y * sy)}`; let d = '', cx = 0, cy = 0, ruim = false;
     for (const c of p[2].matchAll(/<a:(moveTo|lnTo|cubicBezTo|quadBezTo|arcTo|close)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/a:\1>)/g)) {
       const pts = [...(c[3] || '').matchAll(/<a:pt\b[^>]*\bx="([^"]*)"[^>]*\by="([^"]*)"/g)].map((q) => [num(q[1]), num(q[2])]); if (pts.some((q) => q.some(Number.isNaN))) { ruim = true; break; }

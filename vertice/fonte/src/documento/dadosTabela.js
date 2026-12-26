@@ -157,10 +157,10 @@ export function textoParaTabela(state, sel, v, n, modelo) {
     });
   }
   const linhaTpl = modelo.child(0);
-  const nos = linhas.map((cs) => s.nodes.linha.create(linhaTpl.attrs, Array.from({ length: n }, (_, c) => {
+  const nos = linhas.map((cs) => s.nodes.linha.create({ ...linhaTpl.attrs, antes: '', fim: '' }, Array.from({ length: n }, (_, c) => {
     const tc = linhaTpl.child(c), x = cs[c];
     const pPr = x ? x.base.attrs.pPr.replace(/<w:numPr>[\s\S]*?<\/w:numPr>/, '').replace(/<w:pPr><\/w:pPr>/, '') : '';
-    return s.nodes.celula.create(tc.attrs, s.nodes.paragrafo.create({ abre: '<w:p>', pPr, bruto: '', assin: '' }, x ? x.conteudo : null));
+    return s.nodes.celula.create({ ...tc.attrs, antes: '', fim: '' }, s.nodes.paragrafo.create({ abre: '<w:p>', pPr, bruto: '', assin: '' }, x ? x.conteudo : null));
   })));
   const tabela = modelo.type.create({ ...modelo.attrs, bruto: '', assin: '' }, nos);
   const tr = state.tr;

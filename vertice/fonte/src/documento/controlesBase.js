@@ -2,7 +2,7 @@
    a seção repetida, a trava de apagar). O resto (inserir, preencher, Propriedades) fica em controlesDoc.js e carrega no uso. */
 import { comSinal } from './blocosCom.js';
 import { Plugin, NodeSelection } from 'prosemirror-state';
-import { filhos } from './docx/xmlBruto.js';
+import { filhos, blocosDe } from './docx/xmlBruto.js';
 
 export const sdtPrDe = (b) => (/<w:sdtPr\b[^>]*>([\s\S]*?)<\/w:sdtPr>/.exec(b || '') || [])[1] || '';
 export const des = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -29,7 +29,7 @@ export function itensDaSecao(b) {
 export function paragrafosDoBloco(b) {
   const itens = /<w15:repeatingSectionItem\b/.test(b) ? itensDaSecao(b) : null;
   if (itens) return itens.map((i) => i.paragrafos).join('');
-  return (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b) || [])[1] || '';
+  return blocosDe(b).map((x) => b.slice(x.ini, x.fim)).join(''); /* v0.6.263: e os de dentro de outros controles */
 }
 /** não deixa apagar o controle que tem "O controle não pode ser excluído" (a não ser pelo próprio controle) */
 const comTrava = comSinal((x) => !!x.attrs && x.attrs.nome === 'w:sdt' && naoApaga(x.attrs.bruto)); /* v0.6.262 */

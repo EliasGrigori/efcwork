@@ -7,7 +7,7 @@
    O resto do Documento (medida, páginas, impressão, .docx, guardar no aparelho) continua vendo uma ilha de tabela.
    Tabela com algo que o editor não sabe pôr no lugar (marcador entre linhas, célula sem parágrafo) continua ilha. */
 import { TextSelection } from 'prosemirror-state';
-import { filhos, textoVisivel } from './docx/xmlBruto.js';
+import { filhos, textoVisivel, semCaixa, ehCaixa, pedacosFecham } from './docx/xmlBruto.js';
 import { lerParagrafo, assinatura } from './docx/lerDocx.js';
 import { paragrafoXml } from './docx/gravarDocx.js';
 
@@ -24,48 +24,52 @@ export function lerTabela(bruto) {
   const tbl = filhos(bruto)[0];
   if (!tbl || tbl.nome !== 'w:tbl' || tbl.vazio) return null;
   const fs = filhos(bruto, tbl.dentroIni, tbl.dentroFim);
-  let k = 0;
-  while (k < fs.length && CABECA_TBL.has(fs[k].nome)) k++;
-  const trs = fs.slice(k);
-  if (!trs.length || trs.some((f) => f.nome !== 'w:tr' || f.vazio)) return null;
+  const cab = fs.filter((f) => CABECA_TBL.has(f.nome)), aposCab = cab.length ? cab[cab.length - 1].fim : tbl.dentroIni;
+  if (fs.some((f) => f.ini >= aposCab && f.nome !== 'w:tr' && !ehCaixa(f.nome))) return null; /* marcador solto entre as linhas: fica ilha */
+  const trs = semCaixa(bruto, aposCab, tbl.dentroFim, 'w:tr'); /* v0.6.263: também as linhas dentro de controle, e com marcador entre elas */
+  if (!trs.length || trs.some((f) => f.vazio)) return null;
   const linhas = [];
   for (const tr of trs) {
     const ft = filhos(bruto, tr.dentroIni, tr.dentroFim);
-    let j = 0;
-    while (j < ft.length && CABECA_TR.has(ft[j].nome)) j++;
-    const tcs = ft.slice(j);
-    if (!tcs.length || tcs.some((f) => f.nome !== 'w:tc' || f.vazio)) return null;
+    const cabL = ft.filter((f) => CABECA_TR.has(f.nome)), apos = cabL.length ? cabL[cabL.length - 1].fim : tr.dentroIni;
+    if (ft.some((f) => f.ini >= apos && f.nome !== 'w:tc' && !ehCaixa(f.nome))) return null;
+    const tcs = semCaixa(bruto, apos, tr.dentroFim, 'w:tc');
+    if (!tcs.length || tcs.some((f) => f.vazio)) return null;
     const celulas = [];
     for (const tc of tcs) {
       const fc = filhos(bruto, tc.dentroIni, tc.dentroFim);
       const temPr = fc[0] && fc[0].nome === 'w:tcPr';
       const dentro = fc.slice(temPr ? 1 : 0);
-      if (!dentro.some((f) => f.nome === 'w:p')) return null;
+      if (!dentro.length) return null;
       celulas.push({
-        abre: tc.abre, cabeca: temPr ? bruto.slice(fc[0].ini, fc[0].fim) : '',
+        abre: tc.abre, antes: tc.antes, fim: tc.fecho, cabeca: temPr ? bruto.slice(fc[0].ini, fc[0].fim) : '',
         blocos: dentro.map((f) => (f.nome === 'w:p' ? lerParagrafo(bruto, f) : { tipo: 'ilha', nome: f.nome, bruto: bruto.slice(f.ini, f.fim), texto: textoVisivel(bruto.slice(f.ini, f.fim)) })),
       });
     }
-    linhas.push({ abre: tr.abre, cabeca: bruto.slice(tr.dentroIni, j ? ft[j - 1].fim : tr.dentroIni), celulas });
+    linhas.push({ abre: tr.abre, antes: tr.antes, fim: tr.fecho, cabeca: bruto.slice(tr.dentroIni, apos), celulas });
   }
-  return { abre: tbl.abre, cabeca: bruto.slice(tbl.dentroIni, k ? fs[k - 1].fim : tbl.dentroIni), linhas };
+  return { abre: tbl.abre, cabeca: bruto.slice(tbl.dentroIni, aposCab), linhas };
 }
 
 /** a "impressão digital" da tabela, para saber se algo mudou */
-const assinDe = (t) => JSON.stringify([t.abre, t.cabeca, t.linhas.map((l) => [l.abre, l.cabeca, l.celulas.map((c) => [c.abre, c.cabeca, c.blocos.map((b) => (b.tipo === 'p' ? [b.abre, assinatura(b.pPr, b.itens)] : b.bruto))])])]);
+const assinDe = (t) => JSON.stringify([t.abre, t.cabeca, t.linhas.map((l) => [l.abre, l.cabeca, l.antes || '', l.fim || '', l.celulas.map((c) => [c.abre, c.cabeca, c.antes || '', c.fim || '', c.blocos.map((b) => (b.tipo === 'p' ? [b.abre, assinatura(b.pPr, b.itens)] : b.bruto))])])]);
 
 /** XML da tabela a partir do desenho (parágrafo sem mudança sai com o XML original) */
 export function tabelaXml(t) {
-  return t.abre + t.cabeca + t.linhas.map((l) => l.abre + l.cabeca + l.celulas.map((c) => c.abre + c.cabeca + c.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('') + (c.blocos.length && c.blocos[c.blocos.length - 1].nome === 'w:tbl' ? '<w:p/>' : '') + '</w:tc>' /* o Word exige um parágrafo no fim da célula */).join('') + '</w:tr>').join('') + '</w:tbl>';
+  /* v0.6.263: as caixas em volta das linhas e das células voltam; se uma linha apagada levou metade de uma, ficam só as linhas (o texto não se perde) */
+  const comCaixa = (l) => (pedacosFecham(l.flatMap((x) => [x.antes || '', x.fim || ''])) ? (x, m) => (x.antes || '') + m + (x.fim || '') : (x, m) => m);
+  const naLinha = comCaixa(t.linhas), cel = (c) => c.abre + c.cabeca + c.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('') + (c.blocos.length && c.blocos[c.blocos.length - 1].nome === 'w:tbl' ? '<w:p/>' : '') + '</w:tc>'; /* o Word exige um parágrafo no fim da célula */
+  return t.abre + t.cabeca + t.linhas.map((l) => { const naCel = comCaixa(l.celulas); return naLinha(l, l.abre + l.cabeca + l.celulas.map((c) => naCel(c, cel(c))).join('') + '</w:tr>'); }).join('') + '</w:tbl>';
 }
 
 /** ilha de tabela → nó tabela do ProseMirror (ou null, se fica ilha). paragrafo(b): o nó de um parágrafo do modelo */
-export function tabelaParaPm(b, s, paragrafo) {
-  const t = lerTabela(b.bruto);
+const FUNDO = 24; /* v0.6.263: tabela dentro de tabela além disto fica guardada como veio (um arquivo com 5 mil, uma dentro da outra, travava) */
+export function tabelaParaPm(b, s, paragrafo, nivel = 0) {
+  const t = nivel < FUNDO && lerTabela(b.bruto);
   if (!t) return null;
-  const blocoPm = (x) => (x.tipo === 'p' ? paragrafo(x) : (x.nome === 'w:tbl' && tabelaParaPm(x, s, paragrafo)) || s.nodes.ilhaBloco.create({ bruto: x.bruto, nome: x.nome, texto: x.texto }));
-  const linhas = t.linhas.map((l) => s.nodes.linha.create({ abre: l.abre, cabeca: l.cabeca },
-    l.celulas.map((c) => s.nodes.celula.create({ abre: c.abre, cabeca: c.cabeca }, c.blocos.map(blocoPm)))));
+  const blocoPm = (x) => (x.tipo === 'p' ? paragrafo(x) : (x.nome === 'w:tbl' && tabelaParaPm(x, s, paragrafo, nivel + 1)) || s.nodes.ilhaBloco.create({ bruto: x.bruto, nome: x.nome, texto: x.texto }));
+  const linhas = t.linhas.map((l) => s.nodes.linha.create({ abre: l.abre, cabeca: l.cabeca, antes: l.antes || '', fim: l.fim || '' },
+    l.celulas.map((c) => s.nodes.celula.create({ abre: c.abre, cabeca: c.cabeca, antes: c.antes || '', fim: c.fim || '' }, c.blocos.map(blocoPm)))));
   return s.nodes.tabela.create({ abre: t.abre, cabeca: t.cabeca, bruto: b.bruto, assin: assinDe(t) }, linhas);
 }
 
@@ -77,9 +81,9 @@ export function tabelaDePm(n, paragrafo) {
     l.forEach((c) => {
       const blocos = [];
       c.forEach((x) => blocos.push(x.type.name === 'paragrafo' ? paragrafo(x) : x.type.name === 'tabela' ? tabelaDePm(x, paragrafo) : { tipo: 'ilha', nome: x.attrs.nome, bruto: x.attrs.bruto, texto: x.attrs.texto }));
-      celulas.push({ abre: c.attrs.abre, cabeca: c.attrs.cabeca, blocos });
+      celulas.push({ abre: c.attrs.abre, cabeca: c.attrs.cabeca, antes: c.attrs.antes, fim: c.attrs.fim, blocos });
     });
-    t.linhas.push({ abre: l.attrs.abre, cabeca: l.attrs.cabeca, celulas });
+    t.linhas.push({ abre: l.attrs.abre, cabeca: l.attrs.cabeca, antes: l.attrs.antes, fim: l.attrs.fim, celulas });
   });
   const bruto = n.attrs.bruto && assinDe(t) === n.attrs.assin ? n.attrs.bruto : tabelaXml(t);
   return { tipo: 'ilha', nome: 'w:tbl', bruto, texto: textoVisivel(bruto) };

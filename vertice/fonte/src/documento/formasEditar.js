@@ -3,7 +3,7 @@
    folha e muda preenchimento, contorno, setas, estilo, texto (direção, alinhamento, margens) e a geometria (Alterar Forma).
    Carrega só no uso; não importa o ProseMirror (a NodeSelection vem do editor). */
 import { lerForma, carregarFormas, ehLinha } from './formasDoc.js';
-import { lerFigura } from './figura.js';
+import { lerFigura, elementoXml, textoDaCaixaXml } from './figura.js';
 import { gradientePronto, gradFillXml, comSombra, comBrilho, comBisel } from './efeitosForma.js';
 
 const EMU = 12700;
@@ -135,7 +135,7 @@ export function comCorpoTexto(bruto, at) {
 /** põe o lugar do texto (wps:txbx) na forma que não tem */
 export const comTexto = (bruto) => (/<wps:txbx\b/.test(bruto) ? bruto : bruto.replace(/<wps:bodyPr\b/, `<wps:txbx><w:txbxContent>${/<wps:cNvSpPr\b[^>]*txBox="1"/.test(bruto) ? '<w:p/>' : '<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>'}</w:txbxContent></wps:txbx><wps:bodyPr`)); /* na forma, o texto centralizado, como no Word */
 /** troca os parágrafos de dentro (o XML de cada um) */
-export const comParagrafos = (bruto, xml) => bruto.replace(/<w:txbxContent>[\s\S]*?<\/w:txbxContent>/, `<w:txbxContent>${xml || '<w:p/>'}</w:txbxContent>`);
+export const comParagrafos = (bruto, xml) => { const e = elementoXml(bruto, 'w:txbxContent'); return e ? bruto.slice(0, e.ini) + `<w:txbxContent>${xml || '<w:p/>'}</w:txbxContent>` + bruto.slice(e.fim) : bruto; }; /* v0.6.263: caixa com outra caixa dentro perdia o resto */
 
 /** os dados para o painel Formatar Forma */
 export function dadosForma(bruto) {
@@ -244,7 +244,7 @@ export async function editarTexto(I, pos) {
   box.className = 'dc-forma-edicao';
   box.style.cssText = `left:${(rt.left - rp.left) / k}px;top:${(rt.top - rp.top) / k}px;width:${rt.width / k}px;min-height:${rt.height / k}px;color:${getComputedStyle(t).color};justify-content:${getComputedStyle(t).justifyContent}`; /* (crítico) no meio fica no meio também ao escrever */
   papel.appendChild(box); t.style.visibility = 'hidden'; t.setAttribute('data-escrevendo', '');
-  const dentro = (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(n.attrs.bruto) || ['', ''])[1];
+  const dentro = textoDaCaixaXml(n.attrs.bruto) || '';
   const blocos = I.lerCabecalho(`<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${dentro}</w:hdr>`);
   const vista = abrirEdicao(I.deps(), { doc, raiz: box, blocos, E: I.E(), largura: wPt, imagem: I.imagem(), numero: () => '1', css: I.cssDoParagrafo, teclas: I.cmds.teclas, editavel: () => I.podeEditar(), aoSair: () => fecharTexto(I), aoMudar: () => I.informar() });
   vista.view.dom.setAttribute('aria-label', 'Texto da forma');

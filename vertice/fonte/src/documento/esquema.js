@@ -41,8 +41,8 @@ export const esquema = new Schema({
        bordas, larguras e células juntas vêm da medida (decorações), igual à tabela desenhada na folha */
     tabela: { group: 'bloco', content: 'linha+', isolating: true, attrs: { abre: { default: '<w:tbl>' }, cabeca: { default: '' }, bruto: { default: '' }, assin: { default: '' } },
       toDOM: (n) => ['table', { class: 'dc-tab dc-tab-ed' }, ['colgroup', ...gradeDe(n.attrs.cabeca).map((w) => ['col', { style: `width:${w}pt` }])], ['tbody', 0]] },
-    linha: { content: 'celula+', attrs: { abre: { default: '<w:tr>' }, cabeca: { default: '' } }, toDOM: () => ['tr', 0] },
-    celula: { content: '(paragrafo | ilhaBloco | tabela)+' /* v0.6.236: tabela dentro de tabela */, isolating: true, attrs: { abre: { default: '<w:tc>' }, cabeca: { default: '' } }, toDOM: () => ['td', 0] },
+    linha: { content: 'celula+', attrs: { abre: { default: '<w:tr>' }, cabeca: { default: '' }, antes: { default: '' }, fim: { default: '' } } /* v0.6.263: a caixa em volta (controle) */, toDOM: () => ['tr', 0] },
+    celula: { content: '(paragrafo | ilhaBloco | tabela)+' /* v0.6.236: tabela dentro de tabela */, isolating: true, attrs: { abre: { default: '<w:tc>' }, cabeca: { default: '' }, antes: { default: '' }, fim: { default: '' } }, toDOM: () => ['td', 0] },
     text: { group: 'inline' },
     ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
       toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false', ...notaDaIlha(n.attrs.bruto) }, n.attrs.texto],

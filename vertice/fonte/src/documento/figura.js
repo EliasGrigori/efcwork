@@ -19,7 +19,31 @@ function eixo(bruto, nome) {
 }
 
 /** tudo que muda o desenho da imagem; null se não for uma imagem do Word */
+/* v0.6.263: o desenho em VML (vmlDesenho.js, só quando o documento tem) vira o XML do Word de hoje na hora de desenhar */
+let VML = null;
+export const registrarVml = (m) => { VML = m; };
+export const desenhosDe = (b) => (VML && b && /<w:(?:pict|object)\b/.test(b) && !/<w:drawing\b/.test(semTextoDasCaixas(b)) ? VML.desenhosDoVml(b) : null);
+export const desenhoDe = (b) => { const d = desenhosDe(b); return d && d.length ? d[0] : b; };
+/** v0.6.263: sem o que está escrito dentro das caixas de texto: uma foto dentro da caixa fazia a caixa toda virar a foto (a legenda sumia) */
+export function semTextoDasCaixas(b) {
+  if (!b || !b.includes('<w:txbxContent')) return b || '';
+  let out = '', i = 0, prof = 0;
+  for (const m of b.matchAll(/<(\/?)w:txbxContent\b[^>]*?(\/?)>/g)) { if (m[2]) continue; if (!m[1]) { if (prof++ === 0) out += b.slice(i, m.index); } else if (--prof === 0) i = m.index + m[0].length; }
+  return prof > 0 ? b : out + b.slice(i);
+}
+/** o 1.º elemento com esse nome, inteiro, mesmo com outros iguais dentro dele: { ini, fim, dentroIni, dentroFim } ou null */
+export function elementoXml(b, nome) {
+  let prof = 0, r = null;
+  for (const m of (b || '').matchAll(new RegExp(`<(/?)${nome}\\b[^>]*?(/?)>`, 'g'))) {
+    if (m[2]) { if (!prof) return { ini: m.index, fim: m.index + m[0].length, dentroIni: m.index + m[0].length, dentroFim: m.index + m[0].length }; continue; }
+    if (!m[1]) { if (prof++ === 0) r = { ini: m.index, dentroIni: m.index + m[0].length }; } else if (prof && --prof === 0) return { ...r, dentroFim: m.index, fim: m.index + m[0].length };
+  }
+  return null;
+}
+/** o que está escrito dentro da caixa de texto (XML dos parágrafos), ou null */
+export const textoDaCaixaXml = (b) => { const e = elementoXml(b, 'w:txbxContent'); return e ? b.slice(e.dentroIni, e.dentroFim) : null; };
 export function lerFigura(bruto) {
+  bruto = semTextoDasCaixas(desenhoDe(bruto));
   const grupo = !!bruto && /<wpg:wgp\b/.test(bruto); /* v0.6.135: o grupo também */
   const grafico = !!bruto && !grupo && /<cx?:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto); /* v0.6.168: e a tinta e a Tela de Desenho */ /* v0.6.136: e o gráfico; v0.6.167: e o SmartArt (o mesmo jeito de quadro) */
   const forma = !!bruto && !grupo && /<wps:wsp\b/.test(bruto) && !/<pic:pic\b/.test(bruto); /* v0.6.134: a forma também */

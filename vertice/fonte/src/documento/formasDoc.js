@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.134, 0.7.3d): as formas do Word (wps:wsp) lidas e desenhadas: a geometria pronta (a:prstGeom,
    pelas definições do ECMA em formasPresets.js, que carrega só quando o documento tem forma), o preenchimento e o contorno
    (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
+import { elementoXml, textoDaCaixaXml, semTextoDasCaixas } from './figura.js';
 import { caminhosLivres } from './formaLivre.js'; /* v0.6.256 */
 import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
 import { lerGradiente, lerEfeitos, efeitosAtuais } from './efeitosForma.js';
@@ -16,6 +17,7 @@ export const formasProntas = () => PRESETS;
 
 /* as cores do tema Office (2013 em diante), como o Word usa quando o documento não traz outro tema */
 const TEMA = { dk1: '000000', lt1: 'FFFFFF', dk2: '44546A', lt2: 'E7E6E6', accent1: '4472C4', accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', hlink: '0563C1', folHlink: '954F72' };
+const TEMA_OFFICE = { ...TEMA };
 const APELIDO = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
 const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, s, l]; };
 const rgb = (h, s, l) => { if (!s) return [l, l, l].map((x) => Math.round(x * 255)); const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((x) => Math.round(x * 255)); };
@@ -43,6 +45,8 @@ let EFEITOS_TEMA = [], TEMA_VISTO = null;
 export function definirTemaFormas(xml) {
   if (xml === TEMA_VISTO) return;
   TEMA_VISTO = xml;
+  const esq = (/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/.exec(xml || '') || [''])[0]; /* v0.6.263: as cores do tema DO DOCUMENTO (a forma saía sempre com as do Office 2013) */
+  for (const k of Object.keys(TEMA)) { const m = new RegExp(`<a:${k}>\\s*<a:(?:srgbClr val|sysClr\\b[^>]*lastClr)="([0-9A-Fa-f]{6})"`).exec(esq); TEMA[k] = m ? m[1].toUpperCase() : TEMA_OFFICE[k]; }
   EFEITOS_TEMA = [...((/<a:effectStyleLst>([\s\S]*?)<\/a:effectStyleLst>/.exec(xml || '') || [])[1] || '').matchAll(/<a:effectStyle>([\s\S]*?)<\/a:effectStyle>/g)].map((m) => m[1]);
 }
 function efeitoDoTema(spPr, estilo) {
@@ -55,9 +59,9 @@ function efeitoDoTema(spPr, estilo) {
   return Object.keys(e).length || reflexo ? { efeitos: { ...e, ...(reflexo ? { reflexo: true } : {}) }, efeitoTema: k } : {};
 }
 export function lerForma(bruto) {
-  const ch = (/<mc:Choice\b[\s\S]*?<\/mc:Choice>/.exec(bruto) || [bruto])[0];
-  const wsp = (/<wps:wsp\b[\s\S]*?<\/wps:wsp>/.exec(ch) || [])[0];
-  if (!wsp) return null;
+  const pedaco = (b, n) => { const e = elementoXml(b, n); return e && b.slice(e.ini, e.fim); }, ch = pedaco(bruto, 'mc:Choice') || bruto; /* v0.6.263: caixa com outra forma dentro */
+  const inteiro = pedaco(ch, 'wps:wsp'); if (!inteiro) return null;
+  const texto = textoDaCaixaXml(inteiro), wsp = texto ? semTextoDasCaixas(inteiro) : inteiro;
   const spPr = (/<wps:spPr\b[^>]*\/>|<wps:spPr\b[^>]*>[\s\S]*?<\/wps:spPr>/.exec(wsp) || [''])[0];
   const estilo = (/<wps:style>[\s\S]*?<\/wps:style>/.exec(wsp) || [''])[0];
   const geo = /<a:prstGeom prst="(\w+)"/.exec(spPr);
@@ -88,7 +92,7 @@ export function lerForma(bruto) {
     prst: geo ? geo[1] : (/<a:custGeom\b/.test(spPr) ? 'custom' : 'rect'), livre: geo ? null : spPr, adj, fundo, linha,
     rot: Number((/\brot="(-?\d+)"/.exec(xfrm) || [])[1] || 0) / 60000, flipH: /flipH="1"/.test(xfrm), flipV: /flipV="1"/.test(xfrm),
     warp: (/<a:prstTxWarp prst="(\w+)"/.exec(wsp) || [])[1] || null, /* v0.6.167 */
-    caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto: (/<w:txbxContent>([\s\S]*?)<\/w:txbxContent>/.exec(wsp) || [])[1] ?? null,
+    caixa: /<wps:cNvSpPr\b[^>]*txBox="1"/.test(wsp), texto,
     cadeia: (/<wps:txbx\b[^>]*\bid="(\d+)"/.exec(wsp) || [])[1] || null, ligada: (() => { const m = /<wps:linkedTxbx\b[^>]*\bid="(\d+)"[^>]*\bseq="(\d+)"/.exec(wsp); return m ? { id: m[1], seq: Number(m[2]) } : null; })(), /* v0.6.157: caixas de texto ligadas */
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
     ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',

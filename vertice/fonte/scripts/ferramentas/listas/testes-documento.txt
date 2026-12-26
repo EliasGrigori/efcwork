@@ -94,3 +94,5 @@ testar-revisao-v06257
 testar-revisao-v06257-cel
 testar-doc-grande-2
 testar-doc-grande-2-cel
+testar-word-sem-perder
+testar-word-sem-perder-cel

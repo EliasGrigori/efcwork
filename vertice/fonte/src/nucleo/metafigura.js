@@ -191,4 +191,4 @@ function wmf(u8) {
 /** bytes de um .emf ou .wmf → { svg, w, h } (tamanho em pixels a 96 por polegada) ou null (não é, está quebrado ou só tem EMF+) */
 export function metafiguraParaSvg(u8) { try { return emf(u8) || wmf(u8); } catch { return null; } }
 export const ehMetafigura = (nome) => /\.(emf|wmf)$/i.test(String(nome || ''));
-export const svgParaUrl = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+export const svgParaUrl = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '')); /* v0.6.263: meia letra solta na figura derrubava o documento */

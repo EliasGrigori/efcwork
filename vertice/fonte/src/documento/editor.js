@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
+import { vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -22,7 +22,7 @@ import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
-import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js'; import { vistaDaImagem as figuraNaTela } from '../nucleo/figuras.js'; /* v0.6.259 */
+import { definirGeometriaFig, lerFigura, yDaFigura, desenhoDe, registrarVml } from './figura.js'; import { vistaDaImagem as figuraNaTela } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
 import { criarGraficos, registrarCom, ehGrafico, ehSmartArt } from './graficoVista.js'; /* v0.6.136 (0.7.3f); v0.6.167: SmartArt */
@@ -30,8 +30,8 @@ let MOD_GRAF = null, MOD_SA = null, MOD_TI = null; /* v0.6.167: o SmartArt; v0.6
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
-  const motor = RE_MOTOR.test(tudo) ? carregarMotor().catch(() => null) : null; /* v0.6.142 */
-  const graf = Promise.all([/<cx?:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : null, /<dgm:relIds\b/.test(tudo) ? import('./smartArtVista.js').then((m) => { MOD_SA = m; return m.carregarDesenho(); }).catch(() => null) : null, /<w14:contentPart\b|<wpc:wpc\b/.test(tudo) ? import('./tintaVista.js').then((m) => { MOD_TI = m; }).catch(() => null) : null]); /* v0.6.136: o desenho do gráfico; v0.6.167: e o do SmartArt */
+  if (/<w:(?:pict|object)\b/.test(tudo)) { const p = Promise.all([import('./vmlDesenho.js').then((V) => { registrarVml(V); }), import('./formasDoc.js').then((m) => { registrarFormas(m); return m.carregarFormas(); })]).catch(() => null); return Promise.all([p, prepararResto(tudo)]); } return prepararResto(tudo); /* v0.6.263: caixas, formas, fotos e objetos em VML */
+} function prepararResto(tudo) { const motor = RE_MOTOR.test(tudo) ? carregarMotor().catch(() => null) : null; /* v0.6.142 */ const graf = Promise.all([/<cx?:chart\b/.test(tudo) ? import('./graficoDoc.js').then((m) => { MOD_GRAF = m; }).catch(() => null) : null, /<dgm:relIds\b/.test(tudo) ? import('./smartArtVista.js').then((m) => { MOD_SA = m; return m.carregarDesenho(); }).catch(() => null) : null, /<w14:contentPart\b|<wpc:wpc\b/.test(tudo) ? import('./tintaVista.js').then((m) => { MOD_TI = m; }).catch(() => null) : null]); /* v0.6.136: o desenho do gráfico; v0.6.167: e o do SmartArt */
   if (!/<wps:wsp\b|<wpg:wgp\b/.test(tudo)) return Promise.all([graf, motor]);
   return Promise.all([graf, motor]).then(() => import('./formasDoc.js')).then((m) => { registrarFormas(m); return [...tudo.matchAll(/<a:prstGeom prst="(\w+)"/g)].some((x) => x[1] !== 'rect') ? m.carregarFormas() : null; }).catch(() => null);
 } /* v0.6.133 (0.7.3c): a imagem flutuante */
@@ -157,7 +157,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     corpo.blocos.forEach((b, i) => {
       if (b.tipo !== 'p' || !ondeEsta.has(i)) return;
       for (const it of b.itens) {
-        if (!it.bruto || !/<wp:anchor\b/.test(it.bruto)) continue;
+        if (!it.bruto || !/<wp:anchor\b/.test(desenhoDe(it.bruto))) continue;
         const f = lerFigura(it.bruto);
         if (!f || !f.flut) continue;
         const y = yDaFigura(f);
@@ -261,7 +261,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, prox.de, vao + topo, 't' + k + ':' + prox.de + ':' + (vao + topo).toFixed(1)));
           if (prox.cab) decos.push(...cabecalhoNaTabela(alvoPm.n, alvoPm.pos, prox.de, m.el, prox.cab, 'c' + k + ':' + prox.de)); /* v0.6.118 */
         } else if (prox.bloco === pedaco.bloco) {
-          decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo }] }));
+          decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo, ...lugarNoBloco(m, prox.de, larguraDe ? larguraDe(pedaco.bloco) : largura) }] }));
         } else {
           const prox2 = posBloco[prox.bloco];
           if (prox2) { decos.push(Decoration.widget(prox2.pos, el, { side: -1, key: 'b' + k + ':' + (vao + topo).toFixed(1) })); NVd(prox2.pos); }
@@ -303,6 +303,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaBloco: (node, view, getPos, decos) => {
       const dom = doc.createElement('div');
       dom.className = 'dc-ilha'; dom.setAttribute('contenteditable', 'false'); dom.setAttribute('data-ilha', node.attrs.nome);
+      const controleNaTela = (alvoN, dd) => (E.comFoto ? E.comFoto(node.attrs.bruto, () => controleDesenhado(alvoN, dd)) : controleDesenhado(alvoN, dd)), controleDesenhado = (alvoN, dd) => { const xml = paragrafosDoBloco(node.attrs.bruto), pe = [...filhosXml(xml)]; for (const f of pe) alvoN.appendChild(f.nome === 'w:tbl' ? (() => { const x = xml.slice(f.ini, f.fim), des = () => desenharTabela(doc, x, E, largura, { modo: regras.modo, imagem }); return E.comFoto ? E.comFoto(x, des) : des(); })() : desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el); vaosNoBloco(doc, alvoN, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); };
       const desenhar = (dd) => {
         dom.textContent = '';
         if (node.attrs.nome === 'w:tbl') {
@@ -311,11 +312,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const q = (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || []);
           for (const x of q) { const tr = t.rows[x.linha]; if (tr) { const v = doc.createElement('tr'); v.className = 'dc-vao'; v.style.cssText = `height:${x.altura}pt;border:0`; tr.before(v); } }
           dom.appendChild(t);
-        } else if (ehSumario(node.attrs.bruto)) { desenharSumarioNo(dom, node, view, doc, E, imagem); } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
+        } else if (ehSumario(node.attrs.bruto)) { desenharSumarioNo(dom, node, view, doc, E, imagem); vaosNoBloco(doc, dom, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
           const c = lerControle(node.attrs.bruto); dom.classList.add('dc-cc-bloco'); dom.setAttribute('data-tipo', c.tipo); dom.setAttribute('data-titulo', c.titulo || (c.tipo === 'repetida' ? 'Seção repetida' : 'Galeria de blocos'));
-          const xml = paragrafosDoBloco(node.attrs.bruto);
-          for (const f of filhosXml(xml)) if (f.nome === 'w:p') dom.appendChild(desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el);
-        } else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto;
+          controleNaTela(dom, dd);
+        } else if (node.attrs.nome === 'w:sdt' || node.attrs.nome === 'w:customXml') controleNaTela(dom, dd); else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto; /* v0.6.263: com o formato, as tabelas e os desenhos de dentro (saía só o texto) */
       };
       desenhar(decos);
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };

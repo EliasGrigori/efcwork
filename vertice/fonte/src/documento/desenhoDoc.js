@@ -3,7 +3,8 @@
    do texto, sem quebra) NÃO ocupa lugar na linha: antes ele virava um bloco laranja do tamanho do desenho e empurrava a folha
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
-import { lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
+import { filhos, textoVisivel } from './docx/xmlBruto.js';
+import { elementoXml, desenhosDe, semTextoDasCaixas, lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 import { elementoEquacao, ehEquacaoXml } from './equacaoMml.js'; /* v0.6.165 */
 import { ehAsia, elementoAsia } from './asiaDoc.js'; /* v0.6.169 */
 const EMU = 12700;
@@ -14,13 +15,19 @@ export const formasCarregadas = () => FORMAS;
 let PARTES_DOC = null; /* v0.6.169 (0.8.1a): as partes do documento (o tema, para os efeitos do Design › Efeitos) */
 export const registrarPartesDoc = (f) => { PARTES_DOC = f; };
 const temaDoDoc = () => { const l = PARTES_DOC && PARTES_DOC(); const t = l && l.find((p) => p.nome === 'word/theme/theme1.xml'); return (t && t.texto) || ''; };
+const elementoGrupo = (...a) => { if (FORMAS.definirTemaFormas) FORMAS.definirTemaFormas(temaDoDoc()); return FORMAS.elementoGrupo(...a); }; /* v0.6.263: o grupo também com as cores do tema do documento */
 const elementoForma = (...a) => { if (!FORMAS) return null; if (FORMAS.definirTemaFormas) FORMAS.definirTemaFormas(temaDoDoc()); return FORMAS.elementoForma(...a); };
 /* v0.6.136 (0.7.3f): o desenho do gráfico (graficoDoc.js) também só carrega quando o documento tem gráfico ou ao inserir o 1º */
 let GRAF = null, SART = null, TINTA = null;
 export const registrarGraficos = (m) => { GRAF = m; };
 export const registrarSmartArt = (m) => { SART = m; }; /* v0.6.167 (0.8.0c): o SmartArt (smartArtVista.js) */
 export const registrarTinta = (m) => { TINTA = m; }; /* v0.6.168 (0.8.0d): a tinta e a Tela de Desenho (tintaVista.js) */
-function elementoGrafico(doc, bruto, w, h) {
+function elementoGrafico(doc, bruto, w, h, caixaDeTexto = null, imagem = null) {
+  const tela = FORMAS && /<wpc:wpc\b/.test(bruto) && /<(?:wps:wsp|pic:pic|wpg:grpSp)\b/.test(bruto) && elementoXml(bruto, 'wpc:wpc');
+  if (tela) { /* v0.6.263: a Tela de Desenho com formas, textos e fotos (só a tinta aparecia) */
+    const g = elementoGrupo(doc, `<wpg:wgp>${bruto.slice(tela.dentroIni, tela.dentroFim)}</wpg:wgp>`, w, h, caixaDeTexto, imagem), t = /<w14:contentPart\b/.test(bruto) && TINTA && TINTA.elemento(doc, bruto, w, h);
+    g.classList.add('dc-tela'); if (t) for (const x of [...t.children]) g.appendChild(x); return g;
+  }
   if (/<w14:contentPart\b|<wpc:wpc\b/.test(bruto)) { /* v0.6.168: a tinta (do Word ou nossa) e a Tela de Desenho */
     const e = TINTA && TINTA.elemento(doc, bruto, w, h);
     if (e) return e;
@@ -41,11 +48,11 @@ function elementoGrafico(doc, bruto, w, h) {
   return d;
 }
 
-export const ehFlutuante = (bruto) => /<wp:anchor\b/.test(bruto) && !/<wp:inline\b/.test(bruto);
+export const ehFlutuante = (bruto) => { const b = semTextoDasCaixas(bruto); return /<wp:anchor\b/.test(b) && !/<wp:inline\b/.test(b); }; /* v0.6.263: figura na linha dentro da caixa flutuante */
 /* v0.6.131 (0.7.3a): a imagem "alinhada com o texto" (wp:inline com pic:pic) é a que se seleciona e muda de tamanho */
 export const ehImagemEditavel = (bruto) => /<wp:(inline|anchor)\b/.test(bruto || '') && /<pic:pic\b|<wps:wsp\b|<wpg:wgp\b|<cx?:chart\b|<dgm:relIds\b|<w14:contentPart\b|<wpc:wpc\b/.test(bruto || ''); /* v0.6.168: e a tinta e a Tela */ /* v0.6.167: e o SmartArt */ /* v0.6.136: e o gráfico */ /* v0.6.133: a flutuante também; v0.6.134: e a forma; v0.6.135: e o grupo */
-export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(bruto || '');
-export const ehForma = (bruto) => /<wps:wsp\b/.test(bruto || '') && !/<pic:pic\b|<wpg:wgp\b/.test(bruto || '');
+export const ehGrupoDoc = (bruto) => /<wpg:wgp\b/.test(semTextoDasCaixas(bruto));
+export const ehForma = (bruto) => { const b = semTextoDasCaixas(bruto); return /<wps:wsp\b/.test(b) && !/<pic:pic\b|<wpg:wgp\b/.test(b); };
 /** o tamanho em EMU (12700 por ponto, 360000 por cm) */
 export const tamanhoEmu = (bruto) => { const m = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto || ''); return m ? { cx: +m[1], cy: +m[2] } : null; };
 /** troca o tamanho no wp:extent e no a:ext da figura */
@@ -58,15 +65,25 @@ export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto
     v0.6.133 (0.7.3c): opc.yRel = o alto da imagem presa à folha, em pt a partir do alto do parágrafo (o editor calcula pelas folhas) */
 export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
   if (ehEquacaoXml(bruto)) return elementoEquacao(doc, bruto); /* v0.6.165 (0.8.0a): a equação do Word */
+  const vs = desenhosDe(bruto); /* v0.6.263: caixa, forma, foto ou objeto em VML */
+  if (vs) { if (!vs.length) return null; if (vs.length > 1) { const s = doc.createElement('span'); s.className = 'dc-varios'; for (const v of vs) { const e = elementoDoDesenho(doc, v, imagem, caixaDeTexto, opc); if (e) s.appendChild(e); } return s; } [bruto] = vs; }
+  if (/^<w:(?:hyperlink|sdt)\b/.test(bruto) && /<w:drawing\b/.test(bruto)) { /* v0.6.263: link (ou controle) com texto e figura juntos: só a figura aparecia */
+    const h0 = filhos(bruto)[0], link = h0.nome === 'w:hyperlink', h = link ? h0 : filhos(bruto, h0.dentroIni, h0.dentroFim).find((x) => x.nome === 'w:sdtContent') || h0, rs = filhos(bruto, h.dentroIni, h.dentroFim).map((r) => bruto.slice(r.ini, r.fim));
+    if (rs.some((r) => textoVisivel(r))) { const s = doc.createElement('span'); if (link) { s.className = 'dc-link'; s.style.cssText = 'color:#0563c1'; } for (const r of rs) { const t = textoVisivel(r), e = /<w:drawing\b/.test(r) ? elementoDoDesenho(doc, r, imagem, caixaDeTexto, opc) : null; if (t) { const x = doc.createElement('span'); if (link) x.style.textDecoration = 'underline'; x.textContent = t; s.appendChild(x); } if (e) s.appendChild(e); } return s; }
+  }
   if (ehAsia(bruto)) return elementoAsia(doc, bruto); /* v0.6.169 (0.8.1a): Guia Fonético e Circundar Caracteres do Word, só para ver */
   const ext = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(bruto);
   if (!ext) return null;
   const [w, h] = [ext[1] / EMU, ext[2] / EMU];
   const fig = lerFigura(bruto);
-  if (!ehFlutuante(bruto) && fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h); if (ge) { ge.classList.add('dc-img'); ge.style.display = 'inline-block'; ge.style.verticalAlign = 'baseline'; return ge; } } /* v0.6.136 */
+  if (!ehFlutuante(bruto) && fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h, caixaDeTexto, imagem); if (ge) { ge.classList.add('dc-img'); ge.style.display = 'inline-block'; ge.style.verticalAlign = 'baseline'; return ge; } } /* v0.6.136 */
   if (!ehFlutuante(bruto) && fig && fig.tipo === 'forma') { /* v0.6.134: forma alinhada com o texto */
     const fe = elementoForma(doc, bruto, w, h, caixaDeTexto);
     if (fe) { fe.classList.add('dc-img'); fe.style.display = 'inline-block'; fe.style.verticalAlign = 'baseline'; if (fig.rot) fe.style.transform = `rotate(${fig.rot}deg)`; return fe; }
+  }
+  if (!ehFlutuante(bruto) && fig && fig.tipo === 'grupo' && FORMAS) { /* v0.6.263: grupo alinhado com o texto (aparecia só um quadrado cinza) */
+    const ge = elementoGrupo(doc, bruto, w, h, caixaDeTexto, imagem);
+    if (ge) { ge.classList.add('dc-img'); ge.style.display = 'inline-block'; ge.style.verticalAlign = 'baseline'; if (fig.rot) ge.style.transform = `rotate(${fig.rot}deg)`; return ge; }
   }
   if (!ehFlutuante(bruto)) {
     const src = imagem && imagem(bruto);
@@ -80,13 +97,13 @@ export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc =
   const ancora = doc.createElement('span');
   ancora.className = 'dc-ancora';
   ancora.style.cssText = 'display:inline-block;position:relative;width:0;height:0;vertical-align:top;overflow:visible';
-  const src = fig && fig.tipo === 'imagem' && !/<wpg:wgp\b/.test(bruto) && imagem && imagem(bruto);
+  const src = fig && fig.tipo === 'imagem' && !/<wpg:wgp\b/.test(semTextoDasCaixas(bruto)) && imagem && imagem(bruto);
   if (src && /<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* v0.6.135: oculta no Painel de Seleção */
   if (src) return imagemFlutuante(doc, ancora, fig, src, bruto, opc);
-  if (fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h); if (ge) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, ge); } /* v0.6.136: o gráfico flutuante */
+  if (fig && fig.tipo === 'grafico') { const ge = elementoGrafico(doc, bruto, w, h, caixaDeTexto, imagem); if (ge) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, ge); } /* v0.6.136: o gráfico flutuante */
   if (fig && (fig.tipo === 'forma' || (fig.tipo === 'grupo' && FORMAS))) { /* v0.6.134 (0.7.3d): a forma flutuante, posta como a imagem (quebra, posição, ordem, giro); v0.6.135: e o grupo */
     if (/<wp:docPr\b[^>]*\shidden="(1|true)"/.test(bruto)) { ancora.setAttribute('data-oculto', ''); return ancora; } /* Painel de Seleção › Ocultar */
-    const fe = fig.tipo === 'grupo' ? FORMAS.elementoGrupo(doc, bruto, w, h, caixaDeTexto, imagem) : elementoForma(doc, bruto, w, h, caixaDeTexto);
+    const fe = fig.tipo === 'grupo' ? elementoGrupo(doc, bruto, w, h, caixaDeTexto, imagem) : elementoForma(doc, bruto, w, h, caixaDeTexto);
     if (fe) return imagemFlutuante(doc, ancora, fig, null, bruto, opc, fe);
   }
   const pos = (eixo) => { const m = new RegExp(`<wp:position${eixo} relativeFrom="(\\w+)">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>`).exec(bruto); return m ? { de: m[1], v: Number(m[2]) / EMU } : null; };

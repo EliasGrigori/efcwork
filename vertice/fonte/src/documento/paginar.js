@@ -6,10 +6,10 @@
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
 import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
-import { elementoDoDesenho } from './desenhoDoc.js';
+import { elementoDoDesenho } from './desenhoDoc.js'; import { desenhoDe } from './figura.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina, cssEfeitos, cssParExtra } from './estilos.js';
 import { ajustarTabsDom, tabsDepois } from './tabsDoc.js'; /* v0.6.155 */
-import { filhos, textoVisivel } from './docx/xmlBruto.js';
+import { filhos, textoVisivel, blocosDe } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
 
@@ -141,7 +141,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
 export function desenharCaixa(doc, xml, E, larguraPt, imagem = null) {
   const d = doc.createElement('div');
   d.style.cssText = `width:${larguraPt}pt`;
-  for (const f of filhos(xml)) {
+  for (const f of blocosDe(xml)) { /* v0.6.263: também os de dentro de controle */
     if (f.nome === 'w:p') d.appendChild(desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el);
     else if (f.nome === 'w:tbl') d.appendChild(desenharTabela(doc, xml.slice(f.ini, f.fim), E, larguraPt, { imagem }));
   }
@@ -172,6 +172,37 @@ function linhasDe(doc, el, comTexto = false) {
   tops.sort((a, b2) => a.y - b2.y);
   const alt = el.getBoundingClientRect().height / PX;
   return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
+}
+
+/** v0.6.263: as linhas de um controle com vários parágrafos (e tabelas): cada uma diz em qual filho está, para a folha poder acabar ali */
+function linhasDoBloco(doc, el, textos) {
+  const base = el.getBoundingClientRect(), fs = [...el.children].map((c) => ({ c, topo: (c.getBoundingClientRect().top - base.top) / PX })), alt = base.height / PX, out = [];
+  if (!fs.length) return linhasDe(doc, el, textos);
+  fs.forEach(({ c, topo }, k) => { const ls = c.tagName === 'TABLE' ? [...c.rows].map((r) => ({ topo: (r.getBoundingClientRect().top - base.top) / PX - topo, texto: r.textContent })) : linhasDe(doc, c, textos); ls.forEach((l, i) => out.push({ ...l, topo: l.topo + topo, filho: k, sub: i, subTopo: l.topo })); });
+  return out.map((l, i) => ({ ...l, topo: i ? l.topo : 0, altura: Math.max(0, (i + 1 < out.length ? out[i + 1].topo : alt) - (i ? l.topo : 0)) }));
+}
+/** onde fica a linha de um controle: o filho, a linha dele e a letra */
+export const lugarNoBloco = (m, k, larguraPt) => { const l = m.linhas[k]; if (!l || l.filho == null) return {}; const c = m.el.children[l.filho]; return { filho: l.filho, sub: l.sub, pos: l.sub && c && c.tagName !== 'TABLE' ? posDaLinha(c.ownerDocument, c.cloneNode(true), l.subTopo, larguraPt) : null }; };
+/** v0.6.263: o vão do fim da folha dentro de um controle desenhado (o.quebras: [{ linha, altura, filho, sub, pos }]) */
+export function vaosNoBloco(doc, el, quebras) {
+  const fs = [...el.children]; /* antes de pôr os vãos */
+  const vao = (tag, x) => { const v = doc.createElement(tag); v.className = 'dc-vao'; v.setAttribute('contenteditable', 'false'); v.style.cssText = `display:${tag === 'tr' ? 'table-row' : 'block'};height:${x.altura}pt;border:0`; return v; };
+  for (const x of quebras.slice().reverse()) {
+    const c = fs[x.filho]; if (!c) continue;
+    if (c.tagName === 'TABLE') { const tr = c.rows[x.sub]; if (tr && x.sub) tr.before(vao('tr', x)); else c.before(vao('div', x)); continue; }
+    if (!x.sub || x.pos == null) { c.before(vao('div', x)); continue; }
+    let falta = x.pos; /* a mesma conta do posDaLinhaMedida: o que não é texto vale 1 */
+    (function anda(no) {
+      for (const f of [...no.childNodes]) {
+        if (f.nodeType === 1 && f.hasAttribute('data-marcador')) continue;
+        if (f.nodeType === 1 && !f.hasAttribute('data-um')) { if (anda(f)) return true; continue; }
+        if (falta <= 0) { f.before(vao('span', x)); return true; }
+        if (f.nodeType === 1) { falta -= 1; continue; }
+        const n = f.data.replace(/\u200b/g, '').length; if (falta < n) { f.splitText(falta).before(vao('span', x)); return true; } falta -= n;
+      }
+      return false;
+    }(c));
+  }
 }
 
 /** v0.6.148: as notas cuja marca cai em cada linha do parágrafo: [{ t, id, linha }] */
@@ -255,7 +286,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
        fazia o navegador arrumar a caixa inteira de novo: num Word de 100 páginas, uns 3 segundos para abrir) */
     if (caixa.firstChild && !(fimFlut > 0 && fimFluxo < fimFlut - 0.5)) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
-    const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(it.bruto));
+    const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto)));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
@@ -297,16 +328,18 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, junta ? { ...b, junta } : b, E, undefined, imagem, f0, yRelDe));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
-      const dentro = /<w15:repeatingSection\b|<w:docPartList\b/.test(b.bruto) ? paragrafosDoBloco(b.bruto) : (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b.bruto) || [])[1] || ''; /* v0.6.140: os itens da seção repetida */
-      const ps = filhos(dentro).filter((x) => x.nome === 'w:p').map((x) => lerParagrafo(dentro, x));
-      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
+      if (E.fotografar) E.fotografar(b.bruto);
+      const dentro = paragrafosDoBloco(b.bruto); /* v0.6.140: os itens da seção repetida */
+      const ps = filhos(dentro).map((x) => (x.nome === 'w:tbl' ? { tabela: dentro.slice(x.ini, x.fim) } : lerParagrafo(dentro, x)));
+      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
     caixa.appendChild(el);
     if (b.tipo === 'p' && f.tabs && f.tabs.length) ajustarTabsDom(el, f); /* v0.6.155: as tabulações do parágrafo (com o texto já na caixa) */
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
-    const linhas = linhasDe(doc, el, textos);
+    f = f || { antes: 0, depois: 0 };
+    const linhas = b.tipo === 'p' ? linhasDe(doc, el, textos) : linhasDoBloco(doc, el, textos);
     const m = { i, tipo: b.tipo === 'p' ? 'p' : 'bloco', el, f, r: f0 ? f0.r : null, rl, linhas, antes: f.antes || 0, depois: f.depois || 0, marcadorLarg, refs: refsDeNotas(doc, el, linhas), junta };
     if (chave) cache.set(chave, m);
     return m;

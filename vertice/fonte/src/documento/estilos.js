@@ -207,6 +207,7 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
     let r;
     if (!s) r = { p: { ...base.p }, r: { ...base.r } };
     else {
+      cache.set(id, { p: { ...base.p }, r: { ...base.r } }); /* v0.6.263: estilo baseado nele mesmo (ou em roda) não trava */
       const pai = s.a && em(s, 'basedOn') ? doEstilo(em(s, 'basedOn').a.val) : { p: { ...base.p }, r: { ...base.r } };
       r = { p: aplicarP({ ...pai.p }, filho(s, 'pPr')), r: aplicarR({ ...pai.r }, filho(s, 'rPr'), fontesTema) };
     }

@@ -5,7 +5,7 @@
    bordas da tabela, do estilo de tabela e de cada célula, sombreamento, margens das células, altura das linhas
    (trHeight) e alinhamento vertical. A mesma função serve à medida, à tela e à impressão. */
 import { arvore, filho, filhos, em } from '../planilha/xlsx/xmlArvore.js';
-import { filhos as filhosBrutos } from './docx/xmlBruto.js';
+import { filhos as filhosBrutos, semCaixa, blocosDe } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 
 const tw = (v) => (v == null ? 0 : Number(v) / 20);
@@ -93,13 +93,13 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
   t.style.cssText = `border-collapse:collapse;table-layout:fixed;width:${larg}pt;${jc === 'center' ? 'margin-left:auto;margin-right:auto' : (jc === 'right' || jc === 'end') !== rtl ? 'margin-left:auto;margin-right:' + (rtl ? ind : 0) + 'pt' : `margin-left:${ind}pt`}${rtl ? ';direction:rtl' : ''}`;
   if (cols.length) { const cg = doc.createElement('colgroup'); for (const c of cols) { const col = doc.createElement('col'); col.style.width = c + 'pt'; cg.appendChild(col); } t.appendChild(cg); }
 
-  const linhas = filhosBrutos(bruto, tbl.dentroIni, tbl.dentroFim).filter((x) => x.nome === 'w:tr');
+  const linhas = semCaixa(bruto, tbl.dentroIni, tbl.dentroFim, 'w:tr') /* v0.6.263: também as de dentro de controle */;
   /* 1ª volta: onde cada célula começa na grade, quantas colunas ocupa e se continua a de cima (vMerge) */
   const mapa = linhas.map((tr) => {
     let c = 0;
     const trPr = pr(bruto, tr, 'w:trPr');
     c += Number(em(trPr, 'gridBefore')?.a.val || 0);
-    const cel = filhosBrutos(bruto, tr.dentroIni, tr.dentroFim).filter((x) => x.nome === 'w:tc').map((tc) => {
+    const cel = semCaixa(bruto, tr.dentroIni, tr.dentroFim, 'w:tc').map((tc) => {
       const tcPr = pr(bruto, tc, 'w:tcPr');
       const span = Number(em(tcPr, 'gridSpan')?.a.val || 1);
       const vm = em(tcPr, 'vMerge');
@@ -185,7 +185,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       const caixa = exata ? doc.createElement('div') : td;
       if (exata) { caixa.style.cssText = `max-height:${tw(h.a.val)}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;
-      filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f, j) => {
+      filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f0, j) => (f0.nome === 'w:sdt' || f0.nome === 'w:customXml' ? blocosDe(bruto, f0.ini, f0.fim) : [f0]).forEach((f) => { /* v0.6.263: controle dentro da célula */
         if (f.nome === 'w:p') {
           const pp = lerParagrafo(bruto, f);
           const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))).el;
@@ -199,7 +199,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
           if (E.fotografar) E.fotografar(sub); /* v0.6.120 (D-93): a tabela de dentro fica ilha no editor e é desenhada de novo na tela */
           const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); /* v0.6.236: a de dentro também se edita */
         }
-      });
+      }));
       linha.appendChild(td);
     });
     t.appendChild(linha);

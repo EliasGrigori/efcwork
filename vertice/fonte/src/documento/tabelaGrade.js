@@ -30,14 +30,14 @@ export function lerGrade(t) {
   const W = larguras(t.attrs.cabeca), linhas = [], cels = [], porPos = new Map();
   let ok = W.length > 0;
   t.forEach((linha, offL, r) => {
-    linhas.push({ abre: linha.attrs.abre, cabeca: linha.attrs.cabeca });
+    linhas.push({ abre: linha.attrs.abre, cabeca: linha.attrs.cabeca, antes: linha.attrs.antes, fim: linha.attrs.fim });
     if (/<w:(gridBefore|gridAfter)\b/.test(linha.attrs.cabeca)) ok = false;
     let c = 0;
     linha.forEach((cel, offC) => {
       const pr = cel.attrs.cabeca, cs = spanDe(pr), pos = 1 + offL + 1 + offC;
       const de = vmDe(pr) === 'cont' ? cels.find((x) => x.c0 === c && x.cs === cs && x.r0 + x.rs === r) : null;
-      if (de) { de.cont.set(r - de.r0, { abre: cel.attrs.abre, cabeca: pr, conteudo: cel.content }); de.rs++; porPos.set(pos, { cel: de, r }); }
-      else { const x = { r0: r, c0: c, rs: 1, cs, abre: cel.attrs.abre, tcPr: pr, conteudo: cel.content, cont: new Map(), mudou: false }; cels.push(x); porPos.set(pos, { cel: x, r }); }
+      if (de) { de.cont.set(r - de.r0, { abre: cel.attrs.abre, antes: cel.attrs.antes, fim: cel.attrs.fim, cabeca: pr, conteudo: cel.content }); de.rs++; porPos.set(pos, { cel: de, r }); }
+      else { const x = { r0: r, c0: c, rs: 1, cs, abre: cel.attrs.abre, antes: cel.attrs.antes, fim: cel.attrs.fim, tcPr: pr, conteudo: cel.content, cont: new Map(), mudou: false }; cels.push(x); porPos.set(pos, { cel: x, r }); }
       c += cs;
     });
     if (c !== W.length) ok = false;
@@ -56,11 +56,11 @@ const soma = (W, a, n) => W.slice(a, a + n).reduce((x, y) => x + y, 0);
 export function montarTabela(s, g, attrs) {
   const filhos = g.linhas.map((L, r) => {
     const cs = g.cels.filter((c) => c.r0 <= r && r < c.r0 + c.rs).sort((a, b) => a.c0 - b.c0);
-    return s.nodes.linha.create({ abre: L.abre, cabeca: L.cabeca }, cs.map((c) => {
+    return s.nodes.linha.create({ abre: L.abre, cabeca: L.cabeca, antes: L.antes || '', fim: L.fim || '' }, cs.map((c) => {
       const k = r - c.r0, w = soma(g.W, c.c0, c.cs);
-      if (k === 0) return s.nodes.celula.create({ abre: c.abre, cabeca: c.mudou ? tcPrCom(c.tcPr, { span: c.cs, vm: c.rs > 1 ? 'restart' : null, w }) : c.tcPr }, c.conteudo);
+      if (k === 0) return s.nodes.celula.create({ abre: c.abre, antes: c.antes || '', fim: c.fim || '', cabeca: c.mudou ? tcPrCom(c.tcPr, { span: c.cs, vm: c.rs > 1 ? 'restart' : null, w }) : c.tcPr }, c.conteudo);
       const o = c.cont.get(k);
-      return s.nodes.celula.create({ abre: o ? o.abre : '<w:tc>', cabeca: o && !c.mudou ? o.cabeca : tcPrCom(o ? o.cabeca : c.tcPr, { span: c.cs, vm: 'cont', w }) }, o ? o.conteudo : vazioDe(s, c.conteudo));
+      return s.nodes.celula.create({ abre: o ? o.abre : '<w:tc>', antes: (o && o.antes) || '', fim: (o && o.fim) || '', cabeca: o && !c.mudou ? o.cabeca : tcPrCom(o ? o.cabeca : c.tcPr, { span: c.cs, vm: 'cont', w }) }, o ? o.conteudo : vazioDe(s, c.conteudo));
     }));
   });
   let cab = attrs.cabeca;
