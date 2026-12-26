@@ -31,7 +31,7 @@ function chaveOffice(b, senha, de) {
 /** tudo aberto, com a chave trocada a cada bloco */
 const abrirBlocos = (b, chave, bloco) => { const o = new Uint8Array(b.length); for (let i = 0, k = 0; i < b.length; i += bloco, k++) o.set(rc4(chave(k))(b.subarray(i, i + bloco)), i); return o; };
 /** a mesma pasta OLE com algumas partes trocadas (as subpastas, como macros, não vão: já não eram lidas) */
-const outraPasta = (ole, novas) => { const o = {}; for (const n of ['Workbook', 'WordDocument', '0Table', '1Table', 'Data', '\u0005SummaryInformation']) { const p = novas[n] || ole.parte(n); if (p) o[n] = p; } return gravarOle(o); };
+const outraPasta = (ole, novas) => { const o = {}; for (const n of ['Workbook', 'Book', 'WordDocument', '0Table', '1Table', 'Data', '\u0005SummaryInformation']) { const p = novas[n] || ole.parte(n); if (p) o[n] = p; } return gravarOle(o); };
 
 /* ---------- .xls ---------- */
 const LIVRES = new Set([0x809, 0x2f, 0x194, 0x195, 0xe1, 0x196, 0x138]); /* registros que o Excel nunca fecha */
@@ -45,7 +45,7 @@ function tabelaXor(senha, verif) {
   const ror = (x) => ((x >> 1) | (x << 7)) & 255, a = new Uint8Array(16), alto = k >> 8, baixo = k & 255; for (let i = 0; i < 16; i++) a[i] = ror((i < s.length ? s[i] : PAD[i - s.length]) ^ (i & 1 ? alto : baixo)); return a;
 }
 export function abrirXls(bytes, senha) {
-  const ole = lerOle(bytes), b = ole.parte('Workbook'), f = b && filePass(b); if (!f) return bytes; const v = dv(b), tipo = v.getUint16(f.p + 4, true), cab = b.slice(f.p + 6, f.p + 4 + f.n), out = b.slice();
+  const ole = lerOle(bytes), nome = ole.parte('Workbook') ? 'Workbook' : 'Book', b = ole.parte(nome), f = b && filePass(b); if (!f) return bytes; const v = dv(b), velho = v.getUint16(4, true) < 0x600 /* v0.6.272: no Excel 95 só existe a troca de letras, sem o campo do tipo */, tipo = velho ? 0 : v.getUint16(f.p + 4, true), cab = b.slice(f.p + (velho ? 4 : 6), f.p + 4 + f.n), out = b.slice();
   const xor = tipo === 0 ? tabelaXor(senha, dv(cab).getUint16(2, true)) : null, chave = xor ? null : chaveOffice(cab, senha, 'Excel'), claro = xor ? null : abrirBlocos(b, chave, 1024);
   for (let p = 0; p + 4 <= b.length;) {
     const id = v.getUint16(p, true), n = Math.min(v.getUint16(p + 2, true), b.length - p - 4), i = p + 4;
@@ -53,7 +53,7 @@ export function abrirXls(bytes, senha) {
     else if (!LIVRES.has(id)) { const pula = id === 0x85 ? 4 : 0; /* onde a aba começa fica sempre aberto */ if (xor) for (let q = pula; q < n; q++) { const x = b[i + q] ^ xor[(i + q + n) & 15]; out[i + q] = ((x >> 5) | (x << 3)) & 255; } else out.set(claro.subarray(i + pula, i + n), i + pula); }
     p = i + n;
   }
-  return outraPasta(ole, { Workbook: out });
+  return outraPasta(ole, { [nome]: out });
 }
 /** O Excel antigo fecha com esta senha fixa a pasta que só está protegida (sem senha para abrir): abre sozinho. null = tem senha de verdade */
 export function abrirXlsSemPerguntar(bytes) { try { return abrirXls(bytes, 'VelvetSweatshop'); } catch { return null; } }
@@ -103,7 +103,7 @@ export async function abrirOds(bytes, senha) {
 export async function senhaDe(b) {
   if (ehOle(b)) {
     if (temCofre(b)) return 'cofre'; let ole; try { ole = lerOle(b); } catch { return null; }
-    const w = ole.parte('Workbook'); if (w) return filePass(w) ? 'xls' : null; return docFechado(ole.parte('WordDocument')) ? 'doc' : null;
+    const w = ole.parte('Workbook') || ole.parte('Book'); if (w) return filePass(w) ? 'xls' : null; return docFechado(ole.parte('WordDocument')) ? 'doc' : null;
   }
   if (b[0] === 0x50 && b[1] === 0x4b) { try { const z = lerZip(b); return z.tem('META-INF/manifest.xml') && /encryption-data/.test(await manifesto(z)) ? 'ods' : null; } catch { return null; } }
   return null;

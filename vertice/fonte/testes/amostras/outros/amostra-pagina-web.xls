@@ -1,0 +1,10 @@
+<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"><style>
+.txt{mso-number-format:"\@";} .cab{background:#1f6f4d;color:#ffffff;font-weight:bold;text-align:center} .tot td{font-weight:bold;border-top:1.5pt solid black;background-color:#f3ead7}
+</style><script>window.x = 1;</script></head><body><h2>Relat&oacute;rio de colheita (inventado)</h2>Emitido em 26/12/2026<br><br>
+<table border="1" cellspacing="0"><tr class="cab"><td width="70">C&oacute;digo</td><td width="190">Produto</td><td>Caixas</td><td>Pre&ccedil;o</td><td>Data</td></tr>
+<tr><td class="txt">001</td><td>Mamão formosa</td><td align="right">1.120</td><td align="right">R$ 2,50</td><td>12/05/2026</td></tr>
+<tr><td class="txt">002</td><td>Acerola</td><td align="right">85,5</td><td align="right">R$ 7,25</td><td>13/05/2026</td></tr>
+<tr><td class="txt">010</td><td>Melão</td><td align="right">40</td><td align="right">R$ 3,10</td><td>14/05/2026</td></tr>
+<tr class="tot"><td colspan="2">Total</td><td>1.245,5</td><td>&nbsp;</td><td>&nbsp;</td></tr></table><br>
+<table border="1"><tr><th>Lote</th><th>Chave</th></tr><tr><td rowspan="2">A&nbsp;1</td><td>35261212345678000199550010000001231000001234</td></tr><tr><td><b>Conferido</b> por Fulana<br>em duas vias</td></tr></table>
+<p>P&aacute;gina 1 de 1</p></body></html>

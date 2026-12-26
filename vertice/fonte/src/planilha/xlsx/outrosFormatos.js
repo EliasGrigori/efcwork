@@ -13,7 +13,7 @@ const MAX_CELULAS = 2500000;
  * abas: [{ nome, oculta, cel: [{ l, c, v, f, e (estilo), semF, da, area, coberta }], larg, alt, ocL, ocC, mesc, cong, largP, altP, semGrade, com }]
  * nomes: [{ n, ref }] · fora: Map(item → quantos)
  */
-export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
+export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aviso = '', aoProgresso = () => {} }) {
   if (!abas.length) throw new Error('O arquivo não tem nenhuma aba de planilha.');
   const rel = { arquivo: nomeArquivo, em: agora.toISOString(), bytes, formato: tipo, abas: [], fora: [], avisos: [], semCalculo: 0, exemplosSemCalculo: [], comRef: 0, exemploRef: '', celulas: 0, formulas: 0, extras: { validacoes: 0, listas: 0, condicionais: 0, notas: 0, conversas: 0, respostas: 0, abasComRegras: [], graficos: 0 } };
   const c = { v: 1, ordem: [], abas: {}, estilos: [{}], nomes: {}, seq: abas.length + 1 }; let estilos = [{}], soValor = 0;
@@ -57,7 +57,7 @@ export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], f
   if (iter) c.iter = iter; /* v0.6.258 */
   if (protPasta) { c.protPasta = protPasta; rel.extras.pastaProtegida = true; }
   c.estilos = estilos; if (fonte) c.fonteBase = fonte; if (tam && tam !== 11) c.tamBase = tam; c.calcExcel = true;
-  rel.avisos.push(tipo === 'ods' ? 'O arquivo é do LibreOffice (.ods): aqui ele vira uma planilha do Vértice. Em Salvar como Excel, sai como .xlsx; para voltar ao LibreOffice, use Salvar como .ods.' : 'O arquivo é do Excel antigo (.xls): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.');
+  rel.avisos.push(aviso ? aviso : tipo === 'ods' ? 'O arquivo é do LibreOffice (.ods): aqui ele vira uma planilha do Vértice. Em Salvar como Excel, sai como .xlsx; para voltar ao LibreOffice, use Salvar como .ods.' : 'O arquivo é do Excel antigo (.xls): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.');
   if (soValor) rel.avisos.push(`${soValor.toLocaleString('pt-BR')} ${soValor === 1 ? 'fórmula veio' : 'fórmulas vieram'} só com o valor (usa ${soValor === 1 ? '' : 'm '}outro arquivo ou uma função que não existe aqui).`.replace('usa m', 'usam'));
   rel.fora = [...fora].map(([item, qtd]) => ({ item, qtd, detalhe: '' }));
   c.importado = rel; aoProgresso({ fase: 'pronto' }); void letraCol;

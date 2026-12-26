@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<Styles><Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style><Style ss:ID="s1"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F6F4D" ss:Pattern="Solid"/></Style><Style ss:ID="s2"><NumberFormat ss:Format="Short Date"/></Style><Style ss:ID="s3"><NumberFormat ss:Format="&quot;R$&quot;\ #,##0.00"/></Style></Styles>
+<Names><NamedRange ss:Name="Taxa" ss:RefersTo="=Resumo!R1C2"/></Names>
+<Worksheet ss:Name="Colheita"><Table><Column ss:Width="120"/><Column ss:Index="4" ss:Hidden="1"/><Row><Cell ss:MergeAcross="2" ss:StyleID="s1"><Data ss:Type="String">Colheita (inventada) &amp; preço</Data></Cell></Row>
+<Row ss:Index="3"><Cell><Data ss:Type="String">Mamão</Data><Comment ss:Author="Ana"><ss:Data xmlns="http://www.w3.org/TR/REC-html40"><B>Ana:</B>&#10;Conferir</ss:Data></Comment></Cell><Cell><Data ss:Type="Number">120</Data></Cell><Cell ss:StyleID="s3"><Data ss:Type="Number">2.5</Data></Cell></Row>
+<Row><Cell><Data ss:Type="String">Acerola</Data></Cell><Cell><Data ss:Type="Number">85.5</Data></Cell><Cell ss:StyleID="s3"><Data ss:Type="Number">7.25</Data></Cell></Row>
+<Row><Cell><Data ss:Type="String">Total</Data></Cell><Cell ss:Formula="=SUM(R[-2]C:R[-1]C)"><Data ss:Type="Number">205.5</Data></Cell><Cell ss:Formula="=R[-2]C[-1]*R3C3+Taxa"><Data ss:Type="Number">300.15</Data></Cell></Row>
+<Row><Cell ss:StyleID="s2"><Data ss:Type="DateTime">2026-12-26T00:00:00.000</Data></Cell><Cell><Data ss:Type="Boolean">1</Data></Cell><Cell ss:HRef="https://exemplo.com/"><Data ss:Type="String">Link</Data></Cell></Row></Table>
+<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><SplitHorizontal>1</SplitHorizontal><DoNotDisplayGridlines/></WorksheetOptions></Worksheet>
+<Worksheet ss:Name="Resumo"><Table><Row><Cell><Data ss:Type="String">Taxa</Data></Cell><Cell><Data ss:Type="Number">0.15</Data></Cell></Row></Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><Visible>SheetHidden</Visible></WorksheetOptions></Worksheet></Workbook>

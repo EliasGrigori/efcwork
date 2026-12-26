@@ -1,0 +1,24 @@
+MIME-Version: 1.0
+X-Document-Type: Workbook
+Content-Type: multipart/related; boundary="----=_P1"
+
+------=_P1
+Content-Location: file:///C:/x/livro.htm
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="us-ascii"
+
+<html><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Janeiro</x:Name></x:ExcelWorksheet><x:ExcelWorksheet><x:Name>Mar=E7o</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><frameset></frameset></html>
+------=_P1
+Content-Location: file:///C:/x/sheet001.htm
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="us-ascii"
+
+<html><body><table><tr><td class=3Dxl1 x:num=3D"12.5">12,5</td><td>Mam&atilde;o</td></tr></table></body></html>
+------=_P1
+Content-Location: file:///C:/x/sheet002.htm
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="us-ascii"
+
+<html><body><table><tr><td class=3Dxl1 x:num=3D"12.5">12,5</td><td>Mel=E3o =
+inventado</td></tr></table></body></html>
+------=_P1--

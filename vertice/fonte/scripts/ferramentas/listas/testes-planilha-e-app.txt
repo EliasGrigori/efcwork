@@ -130,3 +130,5 @@ testar-nuvem-pastas
 testar-nuvem-pastas-cel
 testar-revisao-cwork
 testar-revisao-cwork-cel
+testar-xls-outros
+testar-xls-outros-cel
