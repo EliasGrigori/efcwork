@@ -516,6 +516,7 @@ export const DESCRICAO = {
   'pagina.cabecalho': 'Cabeçalho do POP com logo, código, revisão e data, repetido em todas as páginas.',
   'pagina.sumario': 'Monta o sumário a partir dos títulos.',
   'revisao.concluir': 'Fecha a revisão do documento, com o motivo.',
+  'revisao.compararPlanilha': 'Compara esta planilha com outra e mostra o que mudou: valores, fórmulas, linhas, colunas e abas.',
   'revisao.comparar': 'Compara duas versões (este documento, uma versão do histórico ou um Word) e abre um documento novo com as diferenças marcadas.',
   'arquivo.renomear': 'Muda o nome do arquivo.',
   'arquivo.lixeira': 'Manda o arquivo para a lixeira. Dá para restaurar.',

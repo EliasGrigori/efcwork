@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela, usarEsc } from '../ui/comum.jsx';
 
-export function PainelBusca({ busca, substituir: comSubstituir, podeEditar, aoFechar, n }) {
-  const [q, setQ] = useState('');
+export function PainelBusca({ busca, substituir: comSubstituir, podeEditar, aoFechar, n, inicial = '' }) {
+  const [q, setQ] = useState(inicial);
+  useEffect(() => { if (inicial) setQ(inicial); }, [inicial]); /* v0.6.282 */
   const [novo, setNovo] = useState('');
   const [caso, setCaso] = useState(false);
   const [palavra, setPalavra] = useState(false);

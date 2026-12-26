@@ -18,7 +18,8 @@ export function Paleta({ mod, cx, aoFechar }) {
   /* além dos comandos, o editor aberto acha células, nomes, abas e títulos de coluna (PL14) */
   const montar = (texto) => {
     const doEditor = cx.buscarNoEditor ? cx.buscarNoEditor(texto).map((x) => ({ ...x, editor: true })) : [];
-    return [...doEditor, ...buscarComandos(texto, mod, 9)].slice(0, 12);
+    const t = String(texto || '').trim(), dentro = t.length > 1 ? [{ id: 'app.procurar', nome: `Procurar “${t.slice(0, 40)}” dentro dos arquivos`, ic: 'busca', dir: '', editor: true, fazer: () => cx.executar('app.procurar|' + t) }] : []; /* v0.6.282 */
+    return [...[...doEditor, ...buscarComandos(texto, mod, 9)].slice(0, 12 - dentro.length).filter((x) => !dentro.length || x.id !== 'app.procurar'), ...dentro];
   };
   const lista = useMemo(() => montar(q), [q, mod]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSel(0); }, [q]);

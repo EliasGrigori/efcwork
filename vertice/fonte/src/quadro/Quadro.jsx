@@ -511,9 +511,9 @@ export function Quadro({ arquivo, cx }) {
     }
   };
 
-  const maos = useRef({}); maos.current = { trata, ligado, guardar: () => guardarTexto() };
+  const maos = useRef({}); maos.current = { trata, ligado, guardar: () => guardarTexto(), irA: (id) => { const it = c.itens[id]; if (!it) return; setSel({ itens: [id], seta: null }); if (vista === 'kanban') { const e = document.querySelector('.kb-card[data-item="' + CSS.escape(id) + '"]'); if (e) e.scrollIntoView({ block: 'center', inline: 'center' }); } else mostrarItem(it); } }; /* v0.6.282 */
   useEffect(() => {
-    cx.registrarEditor({ trata: (id) => maos.current.trata(id), ligado: (id) => maos.current.ligado(id) });
+    cx.registrarEditor({ trata: (id) => maos.current.trata(id), ligado: (id) => maos.current.ligado(id), irA: (o) => maos.current.irA(o.item) });
     const solta = antesDeSair(arquivo.ficha.id, () => maos.current.guardar()); /* v0.6.26 (PL03): sair da página ou esconder o app no meio da edição passa o texto para o arquivo (o app guarda e recupera ao abrir); v0.6.229: o Voltar também */
     return () => { cx.registrarEditor(null); solta(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

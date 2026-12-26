@@ -19,7 +19,7 @@ import { tamanhoLegivel } from '../nucleo/compacta.js';
 import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
-const JanelaAtalhos = sobDemanda(() => import('./atalhosUi.jsx'), 'JanelaAtalhos', { janela: true }), JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { antes: true, janela: true }), StatusPlanilha = sobDemanda(() => import('../planilha/partes.jsx'), 'StatusPlanilha', { nada: true }), PainelCampos = sobDemanda(() => import('../ponte/camposUi.jsx'), 'PainelCampos', { nada: true });
+const JanelaProcurar = sobDemanda(() => import('../procurar/procurarUi.jsx'), 'JanelaProcurar', { janela: true }), JanelaAtalhos = sobDemanda(() => import('./atalhosUi.jsx'), 'JanelaAtalhos', { janela: true }), JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { antes: true, janela: true }), StatusPlanilha = sobDemanda(() => import('../planilha/partes.jsx'), 'StatusPlanilha', { nada: true }), PainelCampos = sobDemanda(() => import('../ponte/camposUi.jsx'), 'PainelCampos', { nada: true });
 export function telaDoApp(q) {
   const { semGravar, gravarJa, aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
   return (
@@ -102,7 +102,7 @@ export function telaDoApp(q) {
         </>
       )}
       {paleta && <Paleta mod={mod} cx={cx} aoFechar={() => setPaleta(false)} />}
-      {opcoes === 'atalhos' ? <JanelaAtalhos mod={aberto ? mod : null} aoFechar={() => setOpcoes(false)} /> : opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
+      {opcoes && opcoes.procurar != null ? <JanelaProcurar banco={cx.banco} texto={opcoes.procurar} aoAbrir={cx.irAoLugar} aoFechar={() => setOpcoes(false)} /> : opcoes === 'atalhos' ? <JanelaAtalhos mod={aberto ? mod : null} aoFechar={() => setOpcoes(false)} /> : opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
       {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
       {cx.lanc && cx.lanc.janela}{/* v0.6.183: Lançar na pasta e Cancelar com motivo */}
       {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}

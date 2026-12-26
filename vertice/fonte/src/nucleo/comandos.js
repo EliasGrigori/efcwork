@@ -69,7 +69,7 @@ export const COMANDOS = [
   C('app.inicio', 'Ir para o início', 'casa', { sin: ['home', 'tela inicial', 'voltar'] }),
   C('app.buscar', 'O que você quer fazer?', 'busca', { sin: ['procurar comando', 'ajuda', 'pesquisar'], atalho: 'Ctrl+K' }),
   C('app.opcoes', 'Opções', 'gear', { sin: ['configurações', 'preferências', 'ajustes'] }),
-  C('app.copia', 'Cópia de segurança', 'baixar', { chega: 'v0.6.278', sin: ['backup', 'becape', 'guardar tudo', 'salvar tudo', 'restaurar', 'trazer de volta', 'onedrive', 'trocar de computador'] }), C('app.atalhos', 'Atalhos do teclado', 'teclado', { chega: 'v0.6.281', sin: ['teclas', 'atalho', 'só com o teclado', 'acessibilidade', 'leitor de tela'] }),
+  C('app.copia', 'Cópia de segurança', 'baixar', { chega: 'v0.6.278', sin: ['backup', 'becape', 'guardar tudo', 'salvar tudo', 'restaurar', 'trazer de volta', 'onedrive', 'trocar de computador'] }), C('app.procurar', 'Procurar nos arquivos', 'busca', { chega: 'v0.6.282', sin: ['procurar dentro', 'buscar em todos', 'achar texto', 'pesquisar conteúdo', 'onde está escrito'] }), C('app.atalhos', 'Atalhos do teclado', 'teclado', { chega: 'v0.6.281', sin: ['teclas', 'atalho', 'só com o teclado', 'acessibilidade', 'leitor de tela'] }),
 
   C('arquivo.novo', 'Novo', 'novo', { sin: ['criar', 'novo arquivo', 'em branco'], acao: 'arquivo.criar' }),
   C('arquivo.novaPlanilha', 'Nova planilha', 'planilha', { sin: ['criar planilha', 'excel'], acao: 'arquivo.criar' }),
@@ -441,7 +441,7 @@ export const COMANDOS = [
   C('revisao.alteracaoAnterior', 'Alteração Anterior', 'n:altAnterior', { sin: ['voltar alteração', 'mudança de cima'], chega: V6145, mods: ['docx'] }),
   C('revisao.alteracaoProxima', 'Próxima Alteração', 'n:altProxima', { sin: ['seguinte alteração', 'mudança de baixo'], chega: V6145, mods: ['docx'] }),
   C('revisao.concluir', 'Concluir revisão', 'assinatura', { sin: ['nova revisão', 'mandar para aprovação'], chega: V7, mods: ['docx'], acao: 'revisao.concluir' }),
-  C('revisao.comparar', 'Comparar', 'comparar', { sin: ['diferença entre versões', 'o que mudou', 'comparar documentos', 'comparar revisões'], chega: V6147, mods: ['docx'] }), /* v0.6.147 (0.7.5d) */
+  C('revisao.compararPlanilha', 'Comparar planilhas', 'n:compararDoc', { sin: ['diferença entre planilhas', 'o que mudou', 'comparar versões', 'duas planilhas'], chega: 'v0.6.283', mods: ['planilha'] }), C('revisao.comparar', 'Comparar', 'comparar', { sin: ['diferença entre versões', 'o que mudou', 'comparar documentos', 'comparar revisões'], chega: V6147, mods: ['docx'] }), /* v0.6.147 (0.7.5d) */
   C('revisao.combinar', 'Combinar', 'n:combinarDoc', { sin: ['juntar revisões', 'combinar documentos', 'juntar alterações de duas pessoas'], chega: V6147, mods: ['docx'] }),
   C('arquivo.historicoVersoes', 'Histórico de Versões', 'historico', { sin: ['versões salvas', 'versão anterior', 'restaurar versão', 'histórico'], chega: V6147, mods: ['docx'] }),
   C('arquivo.imprimirMarcacoes', 'Imprimir Marcações', 'n:imprimirMarc', { sin: ['imprimir com alterações', 'imprimir comentários', 'imprimir sem marcas'], chega: V6147, mods: ['docx'] }),

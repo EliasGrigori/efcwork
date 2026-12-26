@@ -487,6 +487,7 @@ export function App() {
   const menuAuto = !globalThis.EFC_MENU_FIXO && media && !cel && planilhaAberta && prefs.menu !== 'oculto' && !menuNaPlanilha;
   const menuEf = menuAuto ? 'oculto' : prefs.menu;
 
+  const lugarRef = useRef(null); /* v0.6.282 */
   const semPermissaoRef = useRef(null);
   const semPermissao = useCallback((acao, ficha) => {
     const f = ficha || (abertoRef.current && abertoRef.current.arquivo.ficha);
@@ -552,7 +553,7 @@ export function App() {
       case 'app.inicio': irPara(''); return;
       case 'app.buscar': setPaleta(true); return;
       case 'app.opcoes': setOpcoes(true); return;
-      case 'exibir.tema': setOpcoes('tema'); return; case 'app.copia': setOpcoes('copia'); return; case 'app.atalhos': setOpcoes('atalhos'); return; /* v0.6.278 */
+      case 'exibir.tema': setOpcoes('tema'); return; case 'app.copia': setOpcoes('copia'); return; case 'app.atalhos': setOpcoes('atalhos'); return; case 'app.procurar': setOpcoes({ procurar: idCheio.slice(id.length + 1) }); return; /* v0.6.282 */ /* v0.6.278 */
       case 'arquivo.novo': if (mod === 'docx' && atual && editorRef.current && editorRef.current.trata && editorRef.current.trata('arquivo.novoPagina')) return; criarNovo(mod || 'planilha'); return; /* v0.6.214: no Documento, a página Novo do Word */
       case 'arquivo.novaPlanilha': case 'arquivo.novoDocumento': case 'arquivo.novoQuadro': criarNovo(NOVO_POR_CMD[id]); return;
       case 'arquivo.abrir': setAbrirExcel(true); return;
@@ -648,7 +649,9 @@ export function App() {
     /* para o editor */
     aplicar, avisar, chamarFaixa, perguntar: setPergunta, temJanela: !!(paleta || opcoes || pergunta || gaveta || linhaTempo),
     pode: (acao) => !semPermissao(acao), travado, editarAqui, /* v0.6.174 */ buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },
-    registrarEditor: (ed) => { editorRef.current = ed; }, setStatus: setStatusEd, setContexto, contexto: contextoEd,
+    /* v0.6.282: abrir um arquivo já no lugar do achado; o editor que chega recebe o pedido guardado */
+    irAoLugar: (id, ir, q) => { const a = abertoRef.current, ed = editorRef.current; if (a && a.arquivo.ficha.id === id && ed && ed.irA) { ed.irA({ ...ir, q }); return; } lugarRef.current = { id, ir: { ...ir, q } }; irPara('arq/' + id); },
+    registrarEditor: (ed) => { editorRef.current = ed; const l = lugarRef.current, a = abertoRef.current; if (ed && ed.irA && l && a && a.arquivo.ficha.id === l.id) { lugarRef.current = null; setTimeout(() => { if (editorRef.current === ed) ed.irA(l.ir); }, 350); } }, setStatus: setStatusEd, setContexto, contexto: contextoEd,
     alvoPainel, alvoRodape, abrirPainel: () => setPref('painel', true), painelAberto: prefs.painel, cel, numerais: prefs.numerais, /* v0.6.169 */
     compartilharCwork: (gerar) => { const a = abertoRef.current; if (a) ponte.compartilhar(a.arquivo.ficha, gerar); },
     /* v0.6.20 (R9): o envio ao Cwork guardado no aparelho, para o histórico da gaveta e do painel */

@@ -11,6 +11,7 @@ import { chave, letraCol, normalFaixa, textoFaixa } from './ref.js';
 const preguica = (nome) => { const L = lazy(() => import('./excel3Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
 const JanelaMini = preguica('JanelaMini'), JanelaConsolidar = preguica('JanelaConsolidar'), JanelaIterativo = preguica('JanelaIterativo');
 export const PainelInspecao = preguica('PainelInspecao');
+export const CompararPlanilhas = (() => { const L = lazy(() => import('./compararUi.jsx').then((m) => ({ default: m.CompararPlanilhas }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })(); /* v0.6.283 */
 
 const temValor = (aba, l, c) => { const x = aba.cel[chave(l, c)]; return !!x && (x.f != null || (x.v != null && x.v !== '')); };
 
@@ -79,6 +80,7 @@ export function fazerRelampago({ c, abaId, aba, motor, ativa, faixa, mudar, cx, 
 /** Trata o comando se for daqui (undefined = não é). */
 export function tratarExcel3(id, x) {
   switch (id) {
+    case 'revisao.compararPlanilha': x.alternarComparar(); return true;
     case 'mini.linha': return x.ed(() => abrirMini(x, 'linha'));
     case 'mini.coluna': return x.ed(() => abrirMini(x, 'coluna'));
     case 'mini.ganho': return x.ed(() => abrirMini(x, 'ganho'));

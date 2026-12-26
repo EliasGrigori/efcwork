@@ -368,6 +368,7 @@ export function Documento({ arquivo, cx }) {
       cxRef.current.avisar(c.comSenha ? 'Documento salvo como Word (.docx), sem senha. O arquivo de origem tinha: use Salvar com Senha para pôr uma.' : 'Documento salvo como Word (.docx). O que o Vértice ainda não edita foi junto, como veio.', { ic: 'check', longo: !!c.comSenha });
     };
     cx.registrarEditor({
+      irA: (o) => { if (o.texto && o.q) setJanela({ tipo: 'localizar', dados: { substituir: false, q: o.q }, k: Date.now() }); }, /* v0.6.282 */
       trata: (id) => {
         if (acaoMacro(id, macroApi.current)) return true;
         if (id === 'ferramentas.personalizarFaixa') { import('../ui/faixaPessoal.js').then((F) => setJanela({ tipo: 'faixa', dados: { cfg: F.lerFaixa() }, k: Date.now() })); return true; } /* v0.6.209 (0.8.13c) */ /* v0.6.208: grava o comando (se estiver gravando) e trata os de Macros */
@@ -693,7 +694,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'indiceAutoridades' && <Suspense fallback={null}><JanelaIndiceAutoridades key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('autoridades.inserir|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'salvarParte' && <Suspense fallback={null}><JanelaSalvarParte key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.view.focus(); ed.comando('partes.salvar|' + JSON.stringify(v)); }} /></Suspense>}
     {ed && janela && janela.tipo === 'partes' && <Suspense fallback={null}><JanelaPartes key={janela.k} dados={janela.dados} cmd={(c) => ed.comando(c)} aoFechar={() => { fecharJanela(); ed.view.focus(); }} /></Suspense>}
-    {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
+    {ed && janela && janela.tipo === 'localizar' && <PainelBusca busca={ed.busca} substituir={janela.dados.substituir} inicial={janela.dados.q} podeEditar={podeEditar} n={geo} aoFechar={fecharJanela} key="busca" />}
     {ed && janela && janela.tipo === 'link' && (
       <JanelaLink dados={janela.dados} key={janela.k} aoFechar={fecharJanela}
         aoOk={(t, u) => { setJanela(null); ed.porLink(t, u); }}

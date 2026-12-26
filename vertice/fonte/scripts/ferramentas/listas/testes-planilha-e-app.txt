@@ -145,3 +145,7 @@ testar-abertura-rapida-cel
 testar-papel
 testar-papel-cel
 testar-teclado
+testar-procurar
+testar-procurar-cel
+testar-comparar-planilhas
+testar-comparar-planilhas-cel
