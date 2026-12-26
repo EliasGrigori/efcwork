@@ -138,3 +138,5 @@ testar-semana
 testar-semana-cel
 testar-revisao-3
 testar-revisao-3-cel
+testar-copia
+testar-copia-cel

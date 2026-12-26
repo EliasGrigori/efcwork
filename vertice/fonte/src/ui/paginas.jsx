@@ -8,6 +8,7 @@ import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
 import { dadosDoArquivo } from './gaveta.jsx';
 import { AbrirWord } from './abrirWord.jsx'; /* v0.6.224 */
 import { AvisoValidade } from '../pastas/AvisoValidade.jsx';
+import { LembreteCopia } from '../copia/LembreteCopia.jsx';
 import { usarTabela } from './colunas.jsx';
 import { filtrarPorColunas, temFiltroDeColuna, temAlgoParaLimpar, mudarTabela, limparColunasSoltas } from './tabelaColunas.js';
 
@@ -217,6 +218,7 @@ export function Inicio({ fichas, cx, demo, lendo }) {
         <AbrirWord cx={cx} />{/* v0.6.224 (V223-S2) */}
         {cx.instalar && <button type="button" className="btn instalar" onClick={cx.instalar}><Icone n="instalar" />Instalar</button>}
       </CabPagina>
+      <LembreteCopia fichas={fichas} cx={cx} />{/* v0.6.278 */}
       <AvisoValidade fichas={fichas} />{/* v0.6.184: documentos externos a vencer e vencidos */}
       <CartoesInicio cx={cx} />
       <ListaFiltrada chave="inicio" titulo="Recentes" sub unidade={['arquivo', 'arquivos']} todos={lista} tipos={['planilha', 'docx', 'postits']} cx={cx} lendo={lendo}

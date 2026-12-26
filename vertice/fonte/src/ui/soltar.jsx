@@ -7,8 +7,10 @@ import { separarSoltos, trazArquivo } from '../nucleo/soltar.js';
 import { lerWordNovo } from './abrirWord.jsx';
 import { JanelaAbrirExcel } from './excel.jsx';
 import { JanelaImportarPdf, destinosDoPdf } from './externos.jsx';
+import { usarCopiaDoDia } from '../copia/LembreteCopia.jsx';
 import './soltar.css';
 
+const JanelaRestaurar = lazy(() => import('../copia/copiaUi.jsx').then((m) => ({ default: m.JanelaRestaurar })));
 const JanelaAbrirCsv = lazy(() => import('./abrirCsv.jsx'));
 /** Outra tela que escolheu um arquivo (ex.: um .csv na janela do Excel) manda para a mesma fila. */
 export const abrirArquivos = (lista) => dispatchEvent(new CustomEvent('vt-abrir-arquivos', { detail: lista }));
@@ -16,7 +18,9 @@ export const abrirArquivos = (lista) => dispatchEvent(new CustomEvent('vt-abrir-
 export function SoltarArquivo({ cx, criarExcel, avisar, nuvem, fecharExcel }) {
   const [sobre, setSobre] = useState(false), [fila, setFila] = useState(null); /* { itens, i } */
   const conta = useRef(0), filaRef = useRef(null); filaRef.current = fila;
+  const cxRef = useRef(cx); cxRef.current = cx; usarCopiaDoDia(cx.banco, cx.demo); const [volta, setVolta] = useState(null); /* v0.6.278 */
   const abrir = useCallback((lista) => {
+    const cop = Array.from(lista || []).find((f) => /\.vertice$/i.test(f.name || '')); if (cop) { if (cxRef.current.demo || !cxRef.current.pode('arquivo.criar')) avisar(cxRef.current.demo ? 'Na demonstração não dá para restaurar uma cópia.' : 'Seu perfil não cria arquivos.', { ic: 'aviso' }); else setVolta(cop); return; }
     const { abrir: itens, aviso } = separarSoltos(lista);
     if (aviso) avisar(aviso, { ic: 'info', longo: true });
     if (itens.length) setFila((f) => (f ? { ...f, itens: [...f.itens, ...itens] } : { itens, i: 0 }));
@@ -45,7 +49,6 @@ export function SoltarArquivo({ cx, criarExcel, avisar, nuvem, fecharExcel }) {
   const seguir = useCallback(() => setFila((f) => (f && f.i + 1 < f.itens.length ? { ...f, i: f.i + 1 } : null)), []);
   const item = fila && fila.itens[fila.i], tipo = item && item.tipo;
   /* o que barra cada tipo (perfil Visitante, demonstração, nuvem só de leitura) */
-  const cxRef = useRef(cx); cxRef.current = cx;
   const barrado = !item ? '' : tipo === 'pdf' || tipo === 'foto'
     ? (cx.bloqueado('arquivo.novoDocumento') || (!cx.pode('arquivo.criar') || (nuvem && nuvem.ligada && !nuvem.pode) || !destinosDoPdf().length ? 'Você não tem permissão para guardar PDF aqui.' : ''))
     : cx.bloqueado(tipo === 'word' ? 'arquivo.novoDocumento' : 'arquivo.abrir');
@@ -62,6 +65,7 @@ export function SoltarArquivo({ cx, criarExcel, avisar, nuvem, fecharExcel }) {
   const criou = async (fazer) => { await fazer(); seguir(); };
   return (
     <>
+      {volta && <Suspense fallback={null}><JanelaRestaurar arquivo={volta} cx={cx} aoFechar={() => setVolta(null)} /></Suspense>}
       {sobre && !document.querySelector('.fundo .janela') && (
         <div className="solta-tela" aria-hidden="true">
           <div className="solta-tela-c"><Icone n="importar" /><b>Solte para abrir</b><span>Excel, CSV, Word, LibreOffice, página da web, PDF ou foto de um papel. O original não muda.</span></div>

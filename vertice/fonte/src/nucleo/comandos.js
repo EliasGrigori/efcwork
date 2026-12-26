@@ -69,6 +69,7 @@ export const COMANDOS = [
   C('app.inicio', 'Ir para o início', 'casa', { sin: ['home', 'tela inicial', 'voltar'] }),
   C('app.buscar', 'O que você quer fazer?', 'busca', { sin: ['procurar comando', 'ajuda', 'pesquisar'], atalho: 'Ctrl+K' }),
   C('app.opcoes', 'Opções', 'gear', { sin: ['configurações', 'preferências', 'ajustes'] }),
+  C('app.copia', 'Cópia de segurança', 'baixar', { chega: 'v0.6.278', sin: ['backup', 'becape', 'guardar tudo', 'salvar tudo', 'restaurar', 'trazer de volta', 'onedrive', 'trocar de computador'] }),
 
   C('arquivo.novo', 'Novo', 'novo', { sin: ['criar', 'novo arquivo', 'em branco'], acao: 'arquivo.criar' }),
   C('arquivo.novaPlanilha', 'Nova planilha', 'planilha', { sin: ['criar planilha', 'excel'], acao: 'arquivo.criar' }),

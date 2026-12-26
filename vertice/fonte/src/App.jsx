@@ -564,7 +564,7 @@ export function App() {
       case 'app.inicio': irPara(''); return;
       case 'app.buscar': setPaleta(true); return;
       case 'app.opcoes': setOpcoes(true); return;
-      case 'exibir.tema': setOpcoes('tema'); return;
+      case 'exibir.tema': setOpcoes('tema'); return; case 'app.copia': setOpcoes('copia'); return; /* v0.6.278 */
       case 'arquivo.novo': if (mod === 'docx' && atual && editorRef.current && editorRef.current.trata && editorRef.current.trata('arquivo.novoPagina')) return; criarNovo(mod || 'planilha'); return; /* v0.6.214: no Documento, a página Novo do Word */
       case 'arquivo.novaPlanilha': case 'arquivo.novoDocumento': case 'arquivo.novoQuadro': criarNovo(NOVO_POR_CMD[id]); return;
       case 'arquivo.abrir': setAbrirExcel(true); return;
@@ -656,6 +656,7 @@ export function App() {
     renomear: (nome) => { const a = abertoRef.current; if (a && nome !== a.arquivo.ficha.nome) renomearArquivo(a.arquivo.ficha, nome); },
     dataHora, tamanho: tamanhoLegivel,
     instalar: estadoPwa.instalar ? pedirInstalacao : null,
+    nuvem, gravarTudo: async () => { gravarJa(); const f = fila.current, ate = Date.now() + 4000; while ((f.pendente || f.rodando) && Date.now() < ate) await new Promise((ok) => setTimeout(ok, 60)); }, /* v0.6.278: a cópia leva o que acabou de ser escrito */
     /* para o editor */
     aplicar, avisar, chamarFaixa, perguntar: setPergunta, temJanela: !!(paleta || opcoes || pergunta || gaveta || linhaTempo),
     pode: (acao) => !semPermissao(acao), travado, editarAqui, /* v0.6.174 */ buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },

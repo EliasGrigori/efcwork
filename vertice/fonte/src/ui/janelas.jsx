@@ -1,13 +1,16 @@
 /* EFCdocs — busca "O que você quer fazer?", Opções e painel lateral do arquivo. */
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { buscarComandos, chegaNa, PorId, textoChega } from '../nucleo/comandos.js';
 import { TEMAS, AMOSTRAS, ROTULOS } from '../nucleo/prefs.js';
 import { PERFIS } from '../nucleo/perfis.js';
 import { TIPOS } from '../nucleo/modelo.js';
 import { temaDoCwork } from '../nucleo/temaCwork.js';
-import { Icone, Janela } from './comum.jsx';
+import { Icone, Janela, dataHora } from './comum.jsx';
 import { CabGaveta, Situacao, Historico, situacaoArquivo, subDoArquivo, etapasDoArquivo } from './gaveta.jsx';
 import { ROTULO_CURTO } from './faixa.jsx';
+import { estadoCopia } from '../copia/quando.js'; /* v0.6.278 */
+const SecaoCopia = lazy(() => import('../copia/copiaUi.jsx').then((m) => ({ default: m.SecaoCopia })));
+const resumoCopia = () => { const e = estadoCopia(); return e.em ? `Última em ${dataHora(e.em).slice(0, 10)}${e.pasta ? ' · sozinha' : ''}` : 'Nenhuma ainda'; };
 
 export function Paleta({ mod, cx, aoFechar }) {
   const [q, setQ] = useState('');
@@ -140,6 +143,10 @@ export function Opcoes({ prefs, setPref, cx, aoFechar, demo, versao, espaco, abr
           <p>Só para testar o que cada tipo de pessoa pode fazer. Dentro do Cwork, o perfil vem do login.</p>
         </Secao>
         )}
+        {/* v0.6.278 (0.8.74): tudo num arquivo só, e a volta */}
+        <Secao id="copia" titulo="Cópia de segurança" abertas={abertas} alternar={alternar} resumo={demo ? 'Fora da demonstração' : resumoCopia()}>
+          <Suspense fallback={<p>Carregando…</p>}><SecaoCopia cx={cx} /></Suspense>
+        </Secao>
         <Secao id="sobre" titulo="Sobre" abertas={abertas} alternar={alternar} resumo={`Vértice Docs ${versao}`}>
           <p>{demo ? 'Modo demonstração (até 3 arquivos, banco separado).' : 'Tudo fica neste aparelho.'}{espaco ? ` Espaço usado: ${espaco}.` : ''}</p>
           {cx.instalar && <button type="button" className="btn sm" onClick={cx.instalar}><Icone n="instalar" />Instalar o Vértice Docs</button>}
