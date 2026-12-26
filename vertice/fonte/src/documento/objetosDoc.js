@@ -2,6 +2,7 @@
    Junta formas e imagens flutuantes num grupo do Word (wpg:wgp: cada uma no lugar dela, na escala do grupo) e desfaz; alinha e
    distribui pelos lugares que elas têm na folha; lista as flutuantes com nome, ordem e Mostrar/Ocultar (wp:docPr hidden).
    Carrega só no uso; não importa o ProseMirror. */
+import { filhos as filhosXml } from './docx/xmlBruto.js';
 import { lerFigura, xNaColuna, yDaFigura, comPosicaoXY } from './figura.js';
 
 const EMU = 12700;
@@ -59,24 +60,25 @@ export function agrupar(objs, { id, z }) {
 }
 
 /** Desagrupar: os objetos de dentro, cada um na sua flutuante, no mesmo lugar (x e y do grupo no quadro dele) */
-export function desagrupar(bruto, { proximoId }) {
-  const g = lerFigura(bruto), gx = xNaColuna(g), gy = yDaFigura(g), deFolha = gy.de === 'folha';
+export function desagrupar(bruto, { proximoId, lugar = null }) { /* lugar: v0.6.273, o do grupo alinhado com o texto (pt, da margem e do alto do parágrafo) */
+  const g = lerFigura(bruto), na = !g.flut, gx = na ? (lugar || { x: 0 }).x : xNaColuna(g), gy = na ? { de: 'paragrafo', y: (lugar || { y: 0 }).y } : yDaFigura(g), deFolha = gy.de === 'folha';
   const grp = parte(bruto, /<wpg:grpSpPr\b[\s\S]*?<\/wpg:grpSpPr>/), n = (re) => Number((re.exec(grp) || [])[1] || 0);
   const chX = n(/<a:chOff x="(-?\d+)"/), chY = n(/<a:chOff [^>]*y="(-?\d+)"/), chW = n(/<a:chExt cx="(\d+)"/) || 1, chH = n(/<a:chExt [^>]*cy="(\d+)"/) || 1;
   const kx = (g.w * EMU) / chW, ky = (g.h * EMU) / chH;
   const dentro = (/<wpg:wgp\b[^>]*>([\s\S]*)<\/wpg:wgp>/.exec(bruto) || ['', ''])[1];
   const out = [];
-  for (const m of dentro.matchAll(/<wps:wsp\b[\s\S]*?<\/wps:wsp>|<pic:pic\b[\s\S]*?<\/pic:pic>/g)) {
-    const xml = m[0], t = parte(xml, /<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/), v = (re) => Number((re.exec(t) || [])[1] || 0);
+  for (const q of filhosXml(dentro)) { /* v0.6.273: um nível por vez, como no Word: o grupo de dentro sai como grupo, no lugar dele */
+    if (!/^(?:wps:wsp|pic:pic|wpg:grpSp)$/.test(q.nome)) continue; const xml = dentro.slice(q.ini, q.fim), sub = q.nome === 'wpg:grpSp'; if (/^<wps:wsp><wps:cNvPr id="\d+" name="Fundo [^"]*"\/>/.test(xml) && xml.endsWith('<a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp>')) continue; /* o quadro invisível da Tela de Desenho antiga */
+    const t = parte(xml, /<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/), v = (re) => Number((re.exec(t) || [])[1] || 0);
     const x = gx + ((v(/<a:off x="(-?\d+)"/) - chX) * kx) / EMU, y = gy.y + ((v(/<a:off [^>]*y="(-?\d+)"/) - chY) * ky) / EMU;
     const w = (v(/<a:ext cx="(\d+)"/) * kx) / EMU, h = (v(/<a:ext [^>]*cy="(\d+)"/) * ky) / EMU;
     /* v0.6.143 (Grok 5): o grupo girado (ou espelhado) passa o giro para cada um, em volta do centro do grupo, como no Word */
     const at0 = (/<a:xfrm\b([^>]*)>/.exec(t) || ['', ''])[1];
     const giro = girarNoGrupo(g, gx, gy.y, { x, y, w, h }, { rot: v(/\brot="(-?\d+)"/), flipH: /flipH="1"/.test(at0), flipV: /flipV="1"/.test(at0) });
-    const novoXf = () => `<a:xfrm${giro.at(at0)}><a:off x="0" y="0"/><a:ext cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"/></a:xfrm>`;
-    const conteudo = xml.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/, novoXf(t));
+    const novoXf = () => `<a:xfrm${giro.at(at0)}><a:off x="0" y="0"/><a:ext cx="${Math.round(w * EMU)}" cy="${Math.round(h * EMU)}"/>${sub ? parte(t, /<a:chOff\b[^>]*\/>/) + parte(t, /<a:chExt\b[^>]*\/>/) : ''}</a:xfrm>`;
+    let conteudo = xml.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/, novoXf(t)); if (sub) conteudo = conteudo.replace(/^<wpg:grpSp>(?:<wpg:cNvPr\b[^>]*?(?:\/>|>[\s\S]*?<\/wpg:cNvPr>))?/, '<wpg:wgp>').replace(/<\/wpg:grpSp>$/, '</wpg:wgp>');
     const id = proximoId(), forma = /^<wps:wsp/.test(xml);
-    out.push(ancora({ conteudo, uri: forma ? NS.wps : 'http://schemas.openxmlformats.org/drawingml/2006/picture', requer: forma ? 'wps' : null, x: giro.x, y: giro.y, w, h, z: (g.z || 251659264) + out.length, id, nome: `${forma ? 'Forma' : 'Imagem'} ${id}`, quebra: quebraDe(bruto), atras: g.atras, deFolha }));
+    out.push(ancora({ conteudo, uri: sub ? NS.wpg : forma ? NS.wps : 'http://schemas.openxmlformats.org/drawingml/2006/picture', requer: sub ? 'wpg' : forma ? 'wps' : null, x: giro.x, y: giro.y, w, h, z: (g.z || 251659264) + out.length, id, nome: `${sub ? 'Grupo' : forma ? 'Forma' : 'Imagem'} ${id}`, quebra: quebraDe(bruto), atras: g.atras, deFolha }));
   }
   return out;
 }

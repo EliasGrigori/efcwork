@@ -76,6 +76,10 @@ export function svgWarp(doc, txbx, prst, w, h) {
   }
   const est = `font-family:${j.fonte},Calibri,Carlito,sans-serif;font-size:${fs.toFixed(2)}px;${j.negrito ? 'font-weight:700;' : ''}${j.italico ? 'font-style:italic;' : ''}`;
   const cor = j.fundo === 'none' ? 'none' : j.fundo, linha = j.linha ? `stroke="${j.linha.cor}" stroke-width="${Math.max(0.3, j.linha.w).toFixed(2)}" paint-order="stroke"` : '';
+  if (prst === 'textPlain') { /* v0.6.273: o WordArt simples: o texto estica até encher a caixa, como no Word */
+    const soma = larguras(doc, texto, j, 10).reduce((a, b) => a + b, 0) || 1, k = h / 7.6; /* a altura das letras maiúsculas com o espaço da perna, em 10 pt */
+    svg.innerHTML = `<text style="${est.replace(/font-size:[^;]+/, 'font-size:10px')}" fill="${cor}" ${linha ? linha.replace(/stroke-width="[^"]+"/, `stroke-width="${(Math.max(0.3, j.linha.w) / k).toFixed(3)}"`) : ''} transform="translate(0 ${(h * 0.9).toFixed(2)}) scale(${(w / soma).toFixed(4)} ${k.toFixed(4)})">${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`; return svg;
+  }
   svg.innerHTML = [...texto].map((ch, i) => { const p = pos[i]; return `<text text-anchor="middle" style="${est}" fill="${cor}" ${linha} transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.rot.toFixed(1)})${p.s !== 1 ? ` scale(1 ${p.s.toFixed(2)})` : ''}">${ch.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`; }).join('');
   return svg;
 }

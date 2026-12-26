@@ -96,3 +96,5 @@ testar-doc-grande-2
 testar-doc-grande-2-cel
 testar-word-sem-perder
 testar-word-sem-perder-cel
+testar-desenho-antigo
+testar-desenho-antigo-cel

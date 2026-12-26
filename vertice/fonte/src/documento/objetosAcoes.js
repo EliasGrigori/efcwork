@@ -53,7 +53,12 @@ export function criarAcoes(ed, base) {
         const pos = escolhidos()[0], n = pos != null && view.state.doc.nodeAt(pos);
         if (!n || !/<wpg:wgp\b/.test(n.attrs.bruto)) { ed.aviso('Escolha um grupo para desagrupar.'); return false; }
         let id = 0; view.state.doc.descendants((x) => { if (x.attrs && x.attrs.bruto) for (const m of x.attrs.bruto.matchAll(/<wp:docPr id="(\d+)"/g)) id = Math.max(id, +m[1]); });
-        const partes = D2.desagrupar(n.attrs.bruto, { proximoId: () => ++id });
+        const f0 = lerFigura(n.attrs.bruto), lugar = f0.flut ? null : (() => { /* v0.6.273: o grupo na linha do texto: cada parte fica onde está na tela */
+          const dom = view.nodeDOM(pos), c = dom.querySelector('.dc-img') || dom, r = c.getBoundingClientRect(), rp = view.nodeDOM(view.state.doc.resolve(pos).start() - 1).getBoundingClientRect(), rt = view.dom.getBoundingClientRect(), k = escala() * PX;
+          return { x: (r.left + r.width / 2 - rt.left) / k - f0.w / 2, y: (r.top + r.height / 2 - rp.top) / k - f0.h / 2 };
+        })(), partes = D2.desagrupar(n.attrs.bruto, { proximoId: () => ++id, lugar }); if (!f0.flut) { /* o texto de baixo continua embaixo: a parte que desce mais fica em Superior e Inferior */
+          const fundo = partes.map((b) => { const f = lerFigura(b); return (f.V.off || 0) + f.h; }), i = fundo.indexOf(Math.max(...fundo)); partes[i] = partes[i].replace(/<wp:wrapNone\b[^>]*\/>/, '<wp:wrapTopAndBottom/>');
+        }
         const nos = partes.map((b) => ed.esquema.nodes.ilhaInline.create({ bruto: b, nome: 'w:r', texto: '' }));
         let tr = view.state.tr.replaceWith(pos, pos + n.nodeSize, nos);
         ed.porMulti([]);

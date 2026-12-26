@@ -22,6 +22,8 @@ function eixo(bruto, nome) {
 /* v0.6.263: o desenho em VML (vmlDesenho.js, só quando o documento tem) vira o XML do Word de hoje na hora de desenhar */
 let VML = null;
 export const registrarVml = (m) => { VML = m; };
+/** v0.6.273: o desenho antigo no formato em que dá para editar (null: não é VML, ou só dá para ver) */
+export const vmlEditavel = (b) => (VML && b && b.includes('<w:pict') ? VML.vmlParaEditar(b) : null);
 export const desenhosDe = (b) => (VML && b && /<w:(?:pict|object)\b/.test(b) && !/<w:drawing\b/.test(semTextoDasCaixas(b)) ? VML.desenhosDoVml(b) : null);
 export const desenhoDe = (b) => { const d = desenhosDe(b); return d && d.length ? d[0] : b; };
 /** v0.6.263: sem o que está escrito dentro das caixas de texto: uma foto dentro da caixa fazia a caixa toda virar a foto (a legenda sumia) */

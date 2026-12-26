@@ -39,6 +39,11 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
     v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
   };
   let arrasto = null, corte = null;
+  /* v0.6.273: no toque, o ProseMirror deixa o clique para o navegador, e a forma (ou a foto) não se escolhia no celular */
+  caixa.addEventListener('click', (ev) => {
+    if (!ed.podeEditar() || !ev.pointerType || ev.pointerType === 'mouse' || caixa.classList.contains('sel') || ev.target.closest('[data-alca]')) return; const v = ed.view, pos = getPos();
+    ev.preventDefault(); v.dispatch(v.state.tr.setSelection(NodeSelection.create(v.state.doc, pos)));
+  });
   const tamanho = (ev, a = arrasto) => {
     const k = escala(), dx = (ev.clientX - a.x) / k * (a.lado.includes('w') ? -1 : 1), dy = (ev.clientY - a.y) / k * (a.lado.includes('n') ? -1 : 1);
     const lim = (v, max) => Math.min(max, Math.max(MIN_PT, v));

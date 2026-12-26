@@ -7,6 +7,7 @@ import { familiaCss, POSICAO_K, lhTrechoCss, cssEfeitos } from './estilos.js';
 import { textoVisivel } from './docx/xmlBruto.js';
 import { tabelaParaPm, tabelaDePm, gradeDe } from './tabelaPm.js';
 import { corDoAutor } from './revisaoModo.js';
+import { vmlEditavel } from './figura.js'; /* v0.6.273 */
 /** v0.6.146 (0.7.5c): o idioma do trecho (w:lang) e o "não verificar ortografia" (w:noProof) viram lang e spellcheck na tela */
 export function idiomaDoTrecho(rPr) {
   const o = {};
@@ -44,7 +45,7 @@ export const esquema = new Schema({
     linha: { content: 'celula+', attrs: { abre: { default: '<w:tr>' }, cabeca: { default: '' }, antes: { default: '' }, fim: { default: '' } } /* v0.6.263: a caixa em volta (controle) */, toDOM: () => ['tr', 0] },
     celula: { content: '(paragrafo | ilhaBloco | tabela)+' /* v0.6.236: tabela dentro de tabela */, isolating: true, attrs: { abre: { default: '<w:tc>' }, cabeca: { default: '' }, antes: { default: '' }, fim: { default: '' } }, toDOM: () => ['td', 0] },
     text: { group: 'inline' },
-    ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' } }, leafText: (n) => n.attrs.texto,
+    ilhaInline: { group: 'inline', inline: true, atom: true, attrs: { bruto: {}, nome: {}, texto: { default: '' }, velho: { default: null } }, leafText: (n) => n.attrs.texto,
       toDOM: (n) => ['span', { class: 'dc-ilha-i', 'data-ilha': n.attrs.nome, 'data-bruto': n.attrs.bruto, contenteditable: 'false', ...notaDaIlha(n.attrs.bruto) }, n.attrs.texto],
       parseDOM: [{ tag: 'span[data-bruto]', getAttrs: (d) => ({ bruto: d.getAttribute('data-bruto'), nome: d.getAttribute('data-ilha') || 'w:r', texto: d.textContent }) }] },
   },
@@ -78,6 +79,10 @@ export function cssDoTrecho(r, base) {
 }
 
 
+/** v0.6.273: o desenho antigo (VML) entra no formato que dá para editar, com o original guardado; sem mudança, é o original que volta (dePm) */
+function ilhaDoModelo(i, s) { const novo = vmlEditavel(i.bruto); return s.nodes.ilhaInline.create({ bruto: novo || i.bruto, nome: i.nome, texto: textoVisivel(i.bruto), ...(novo ? { velho: { novo, orig: i.bruto } } : {}) }); }
+/** o que a ilha leva para o arquivo */
+export const brutoDaIlha = (f) => (f.attrs.velho && f.attrs.velho.novo === f.attrs.bruto ? f.attrs.velho.orig : f.attrs.bruto);
 /** modelo do .docx → documento do ProseMirror (E: os estilos do arquivo, para o estilo de tela de cada trecho) */
 export function paraPm(corpo, s = esquema, E = null) {
   const blocos = corpo.blocos.map(function bloco(b) {
@@ -85,7 +90,7 @@ export function paraPm(corpo, s = esquema, E = null) {
     if (b.tipo !== 'p' && b.nome === 'w:tbl') { const t = tabelaParaPm(b, s, bloco); if (t) return t; }
     if (b.tipo !== 'p') return s.nodes.ilhaBloco.create({ bruto: b.bruto, nome: b.nome, texto: b.texto });
     /* v0.6.109: o texto da ilha é refeito do XML (documentos guardados antes ficam com a regra nova) */
-    const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [s.nodes.ilhaInline.create({ bruto: i.bruto, nome: i.nome, texto: textoVisivel(i.bruto) })]
+    const inl = b.itens.flatMap((i) => (i.tipo === 'ilha' ? [ilhaDoModelo(i, s)]
       : i.texto ? [s.text(i.texto, [...(i.rPr ? [s.marks.formato.create({ rPr: i.rPr, css: rp ? cssDoTrecho(E.trecho(rp, i.rPr), rp) : '' })] : []), ...(i.rev ? [s.marks.revisao.create(i.rev)] : [])])] : [])); /* v0.6.145: a alteração controlada */
     return s.nodes.paragrafo.create({ abre: b.abre, pPr: b.pPr, bruto: b.bruto, assin: b.assin }, inl);
   });
@@ -97,7 +102,7 @@ function paragrafoDePm(n) {
   const itens = [];
   n.forEach((f) => {
     if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'), r = f.marks.find((x) => x.type.name === 'revisao'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '', ...(r ? { rev: { t: r.attrs.t, id: r.attrs.id, autor: r.attrs.autor, data: r.attrs.data } } : {}) }); }
-    else itens.push({ tipo: 'ilha', bruto: f.attrs.bruto, nome: f.attrs.nome, texto: f.attrs.texto });
+    else itens.push({ tipo: 'ilha', bruto: brutoDaIlha(f), nome: f.attrs.nome, texto: f.attrs.texto });
   });
   return { tipo: 'p', abre: n.attrs.abre, pPr: n.attrs.pPr, bruto: n.attrs.bruto, assin: n.attrs.assin, itens: juntar(itens) };
 }
