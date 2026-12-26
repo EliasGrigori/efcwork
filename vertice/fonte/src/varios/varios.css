@@ -1,0 +1,14 @@
+.vr-barra { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 20px); padding: 8px 10px 8px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, .24); }
+.app:not(.cel):not([data-menu=oculto]) .vr-barra { left: calc(50% + 100px); }
+.app.cel .vr-barra { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+.vr-todos { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.vr-todos input, .vr-caixa { width: 18px; height: 18px; accent-color: var(--primary); flex: none; margin: 0; }
+.vr-anda { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.vr-anda:empty { display: none; }
+.vr-lixo:not(:disabled) { color: var(--crit); }
+.tb-arq tr.vr-sim > td { background: var(--primary-soft); }
+.tb-arq .abre .ri.vr-ri { background: none; border-color: transparent; box-shadow: none; }
+.pagina:has(.vr-barra) .efl-tabela-rola { padding-bottom: 64px; }
+@media (max-width: 640px) { .app.cel .vr-barra { left: 10px; right: 10px; transform: none; justify-content: flex-end; } .vr-todos { margin-right: auto; min-height: 44px; } .vr-barra .btn, .vr-barra .iconbtn { min-height: 44px; min-width: 44px; } }
+.app.cel .efl-cab:has(> .pg-acoes > .vr-liga:only-child) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; }
+.app.cel .efl-cab:has(> .pg-acoes > .vr-liga:only-child) > .pg-acoes { flex: none; width: auto; margin: 0; }

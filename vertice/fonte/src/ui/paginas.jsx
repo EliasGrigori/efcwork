@@ -2,7 +2,8 @@
 import { TIPOS, ativos, naLixeira, maisRecentes } from '../nucleo/modelo.js';
 import { LIMITE_DEMO } from '../nucleo/banco.js';
 import { deEdicao } from '../nucleo/separar.js'; /* v0.6.86: o que está na rede não aparece nas abas de edição */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { BarraVarios } from '../varios/BarraVarios.jsx'; import '../varios/varios.css'; /* v0.6.284 */
 import { Icone, dataHora, usarEsc } from './comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from './listas.jsx';
 import { dadosDoArquivo } from './gaveta.jsx';
@@ -119,16 +120,22 @@ function ListaFiltrada({ chave, titulo, unidade, todos, tipos, cx, vazio, lendo,
   const base = aplicarFiltro(todos, FILTRO_PADRAO);
   const lista = filtrarPorColunas(base, colunas, st);
   const comColunas = temFiltroDeColuna(st);
+  /* v0.6.284: escolher vários arquivos (baixar juntos, lixeira). null = desligado */
+  const [esc, setEsc] = useState(null), sairEsc = useCallback(() => setEsc(null), []), idsJa = lista.map((x) => x.id).join();
+  useEffect(() => { setEsc((e) => { if (!e) return e; const v = new Set(lista.filter((x) => e.has(x.id)).map((x) => x.id)); return v.size === e.size ? e : v; }); }, [idsJa]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trocaEsc = (id) => setEsc((e) => { const v = new Set(e); if (v.has(id)) v.delete(id); else v.add(id); return v; });
   return (
     <>
       <CabPagina titulo={titulo} sub={sub} meta={<><SeloTotal n={lista.length} total={todos.length} unidade={unidade} lendo={lendo} />{meta}</>}>
         {temAlgoParaLimpar(st) && <LimparFiltros tabela={tabela} />}
+        {todos.length > 1 && <button type="button" className={'iconbtn vr-liga' + (esc ? ' on' : '')} data-varios aria-pressed={!!esc} aria-label="Escolher vários arquivos" title="Escolher vários arquivos" onClick={() => setEsc((e) => (e ? null : new Set()))}><Icone n="varios" /></button>}
         {acoes}
       </CabPagina>
       <TabelaArquivos nome={tabela} rotulo={titulo} colunas={colunas} itens={lista} base={base} unidade={unidade} lendo={lendo} reinicia={f.q + '|' + f.tipo + '|' + f.ordem}
         vazio={todos.length ? 'Nenhum arquivo com esse filtro.' : vazio}
         detalhe={(x) => dadosDoArquivo(x, cx)}
-        linha={(x, extra) => <LinhaArquivo key={x.id} f={x} cx={cx} semTipo={semTipo} lixeira={lixeira} extra={extra} />} />
+        linha={(x, extra) => <LinhaArquivo key={x.id} f={x} cx={cx} semTipo={semTipo} lixeira={lixeira} extra={esc ? { ...extra, esc: esc.has(x.id), trocaEsc } : extra} />} />
+      {esc && <BarraVarios lista={lista} escolhidos={esc} mudar={setEsc} cx={cx} lixeira={lixeira} aoSair={sairEsc} />}
     </>
   );
 }
@@ -143,10 +150,10 @@ export function LinhaArquivo({ f, cx, lixeira, semTipo, extra }) {
   const bloq = (acao) => cx.bloqueado(acao, f);
   const quando = lixeira ? dataHora(f.lixeiraEm) : dataHora(f.alteradoEm);
   return (
-    <Tr className={'arq' + (extra && extra.naGaveta ? ' na-gaveta' : '')} data-id={f.id}>
+    <Tr className={'arq' + (extra && extra.naGaveta ? ' na-gaveta' : '') + (extra && extra.esc ? ' vr-sim' : '')} data-id={f.id}>
       <td className="c-nome">
-        <button type="button" className="abre" onClick={() => (lixeira ? null : cx.abrir(f.id))} disabled={lixeira} title={f.nome} style={lixeira ? { cursor: 'default' } : undefined}>
-          <span className="ri"><Icone n={f.tipo} /></span>
+        <button type="button" className="abre" {...(extra && extra.trocaEsc ? { role: 'checkbox', 'aria-checked': !!extra.esc, onClick: () => extra.trocaEsc(f.id) } : { onClick: () => (lixeira ? null : cx.abrir(f.id)), disabled: lixeira, style: lixeira ? { cursor: 'default' } : undefined })} title={f.nome}>
+          {extra && extra.trocaEsc ? <span className="ri vr-ri"><input type="checkbox" className="vr-caixa" checked={!!extra.esc} readOnly tabIndex={-1} aria-hidden="true" style={{ pointerEvents: 'none' }} /></span> : <span className="ri"><Icone n={f.tipo} /></span>}
           <span className="txt">
             <b>{f.nome}</b>
             <span className="so-cel">{semTipo ? '' : TIPOS[f.tipo].nome + ' · '}{quando}</span>
