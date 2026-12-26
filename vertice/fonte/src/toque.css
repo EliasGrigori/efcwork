@@ -32,7 +32,8 @@ html.dedo .pl-obj-barra .iconbtn { width: 38px; height: 38px; }
 .pl-minibarra { box-sizing: border-box; max-width: calc(100vw - 12px); }
 /* v0.6.276: a última mudança não conseguiu ser gravada */
 .salvo.falhou, .salvo.falhou i { color: var(--bad, #b3261e); }
-.salvo.falhou i { background: currentColor; animation: none; }
+.salvo.falhou i { background: currentColor !important; animation: none; }
+.salvo.sujo:not(.falhou) i { background: var(--warn) !important; } /* o tema claro pintava de verde mesmo salvando */
 /* v0.6.277: o aviso é só para ler: o toque passa por ele e chega no botão que ficou embaixo (com um painel aberto no celular, ele cobria o Refazer) */
 .toasts, .toast { pointer-events: none; }
 .toast button { pointer-events: auto; }

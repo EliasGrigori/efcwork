@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react';
 
 const ouvem = new Set(), avisar = () => { for (const f of ouvem) f(); };
 export function ligarDedo(doc = document) {
-  const raiz = doc.documentElement, ver = (ev) => { const d = ev.pointerType === 'touch'; if (ev.pointerType && d !== raiz.classList.contains('dedo')) { raiz.classList.toggle('dedo', d); avisar(); } };
+  const raiz = doc.documentElement, ver = (ev) => { const d = ev.pointerType === 'touch'; if (ev.pointerType && d !== raiz.classList.contains('dedo')) { raiz.classList.toggle('dedo', d); depois(); } };
+  /* a tela só redesenha quando o gesto acaba: redesenhar no começo trocava a peça que o dedo estava arrastando */
+  const depois = () => { const f = () => { doc.removeEventListener('pointerup', f, true); doc.removeEventListener('pointercancel', f, true); setTimeout(avisar, 0); }; doc.addEventListener('pointerup', f, true); doc.addEventListener('pointercancel', f, true); };
   doc.addEventListener('pointerdown', ver, true); doc.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && !ev.buttons && (ev.movementX || ev.movementY) && raiz.classList.contains('dedo')) { raiz.classList.remove('dedo'); avisar(); } }, { capture: true, passive: true });
 }
 export const noDedo = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dedo');
