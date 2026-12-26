@@ -1,5 +1,6 @@
 /* EFCdocs — imagens da planilha ⇄ figuras do Excel (xdr:pic dentro do desenho da aba). v0.6.3.
    Ler: figura presa a uma célula vira objeto 'imagem' (guardada pequena, em texto data:). Gravar: o inverso. */
+import { ehMeta, extDaFigura, MIME_FIGURA, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
 import { tag } from './xml.js';
 import { aparenciaDoXml } from '../imagemAparencia.js';
 import { escapar, desescapar } from './xml.js';
@@ -10,7 +11,7 @@ import { IMG, imagemValida } from '../objetos.js';
 const EMU = 9525;
 const largCol = (aba, c) => (aba.ocC && aba.ocC[c] ? 0 : aba.larg && aba.larg[c] != null ? aba.larg[c] : largPadrao(aba));
 const altLin = (aba, l) => (aba.ocL && aba.ocL[l] ? 0 : aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba));
-const TIPOS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+const TIPOS = MIME_FIGURA;
 
 export function paraBase64(bytes) {
   let s = '';
@@ -22,7 +23,7 @@ const deBase64 = (b64) => { const s = atob(b64); const u = new Uint8Array(s.leng
 /** Bytes da figura → texto data: pequeno o bastante; reduz se der (só onde há OffscreenCanvas). Devolve '' se não couber. */
 export async function figuraParaTexto(bytes, tipo) {
   const direto = `data:${tipo};base64,${paraBase64(bytes)}`;
-  if (direto.length <= IMG.MAX_CHARS) return direto;
+  if (direto.length <= IMG.MAX_CHARS || ehMeta(direto)) return direto;
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return '';
   try {
     const bmp = await createImageBitmap(new Blob([bytes], { type: tipo }));
@@ -84,9 +85,9 @@ export function gravarImagensAba(aba, n0, idIni = 100) {
   const lista = (aba.objs || []).filter((o) => o.tipo === 'imagem');
   const ancoras = [], rels = [], midias = [];
   lista.forEach((o, k) => {
-    const m = /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(o.src || '');
+    const m = RX_FIGURA.exec(o.src || '');
     if (!m) return;
-    const ext = m[1] === 'jpeg' ? 'jpeg' : m[1];
+    const ext = extDaFigura(m[1]);
     const n = n0 + midias.length + 1;
     midias.push({ nome: `xl/media/image${n}.${ext}`, bytes: deBase64(m[2]), ext });
     const rid = `rIdI${midias.length}`;

@@ -2,6 +2,7 @@
    Ler: cada âncora vira um objeto; o grupo vira um objeto com várias partes; gráficos de dentro do grupo saem como gráficos soltos;
      segmentações de dados (slicers) ficam fora e a importação avisa. O XML original fica guardado (xo) para voltar igual.
    Gravar: forma sem mexer volta com o XML original (só a posição é refeita); mexida ou nova é escrita de novo. */
+import { extDaFigura, MIME_FIGURA, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
 import { arvore, filho, filhos } from './xmlArvore.js';
 import { escapar } from './xml.js';
 import { lerCor, lerSpPr } from './graficosXlsx.js';
@@ -14,7 +15,7 @@ const EMU_PT = 12700;
 const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const largCol = (aba, c) => (aba.ocC && aba.ocC[c] ? 0 : aba.larg && aba.larg[c] != null ? aba.larg[c] : largPadrao(aba));
 const altLin = (aba, l) => (aba.ocL && aba.ocL[l] ? 0 : aba.alt && aba.alt[l] != null ? aba.alt[l] : altPadrao(aba));
-const TIPOS_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+const TIPOS_IMG = MIME_FIGURA;
 const int = (v, p = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : p; };
 /** v0.6.58 (D-30): a foto de fundo de uma forma (spPr/blipFill) como texto data:, ou null se não der para abrir. */
 async function fotoDoFundo(bf, ctx) {
@@ -531,9 +532,9 @@ export function gravarForma(o, ctx) {
   const deBase64 = (b64) => { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const reg = (tipo, v) => {
     if (tipo === 'link') { const a = alvoDoLink(v); if (!a) return null; const id = ctx.novoRel(); rels.push({ id, tipo: 'hyperlink', ...a }); return id; }
-    const m = /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(v || '');
+    const m = RX_FIGURA.exec(v || '');
     if (!m) return null;
-    const ext = m[1] === 'jpeg' ? 'jpeg' : m[1];
+    const ext = extDaFigura(m[1]);
     const md = ctx.novaMidia(ext, v);
     if (!md.ja) midias.push({ nome: md.nome, bytes: deBase64(m[2]), ext });
     const id = ctx.novoRel(); rels.push({ id, tipo: 'image', alvo: md.alvo }); return id;

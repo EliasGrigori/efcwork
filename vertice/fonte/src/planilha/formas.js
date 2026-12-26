@@ -12,6 +12,7 @@
      efeito: { sombra?: { cor, alfa, blur, dist, dir }, brilho?: { cor, alfa, raio } } (pt e graus)
      texto: { pars:[{ al, runs:[{ t, tam?, cor?, neg?, it?, sub?, tach?, fonte? }] , tam? }], anc, ins:[l,t,r,b] px, wrap, vert?, cor?, tam?, clip?, ligado?: { aba?, abaNome?, ref } }
      link: { aba, ref? } (outra aba) | { abaNome, ref? } (aba que não veio) | { url } */
+import { RX_FIGURA, vistaDaImagem } from '../nucleo/figuras.js'; /* v0.6.259 */
 
 export const FM = { W: 160, H: 64, W_MIN: 2, H_MIN: 2, MAX_PARTES: 120 };
 export const COR_FORMA = '#2f6f8f';
@@ -357,7 +358,7 @@ function pontaDaLinha(id, tipo, corL, larg) {
 function preenchimento(pr, id, defs) {
   if (!pr || pr.t === 'nenhum') return 'fill="none"';
   /* v0.6.58 (D-30): foto de fundo esticada na forma, como o Excel (blipFill com stretch) */
-  if (pr.t === 'imagem' && pr.src) { defs.push(`<pattern id="${id}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(pr.src)}" x="0" y="0" width="1" height="1" preserveAspectRatio="none"/></pattern>`); return `fill="url(#${id})"`; }
+  if (pr.t === 'imagem' && pr.src) { defs.push(`<pattern id="${id}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(vistaDaImagem(pr.src))}" x="0" y="0" width="1" height="1" preserveAspectRatio="none"/></pattern>`); return `fill="url(#${id})"`; }
   if (pr.t === 'degrade' && Array.isArray(pr.paradas) && pr.paradas.length) {
     const st = pr.paradas.map((s) => `<stop offset="${r2(Math.max(0, Math.min(1, s.p || 0)))}" stop-color="${cor(s.cor, '#888888')}"${s.alfa != null && s.alfa < 1 ? ` stop-opacity="${r2(s.alfa)}"` : ''}/>`).join('');
     if (pr.forma === 'circulo') defs.push(`<radialGradient id="${id}" cx="50%" cy="50%" r="70%">${st}</radialGradient>`);
@@ -412,7 +413,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
     /* figura recortada num desenho (elipse, cantos redondos...) */
     let cp = '';
     if (p.corte) { defs.push(`<clipPath id="${uid}-r${k}"><path d="${caminhoDoDesenho(p.corte, w, h, p.adj || {}).d}"/></clipPath>`); cp = ` clip-path="url(#${uid}-r${k})"`; }
-    corpo += `<image href="${esc(p.src)}" x="0" y="0" width="${r2(w)}" height="${r2(h)}" preserveAspectRatio="none"${cp}/>`;
+    corpo += `<image href="${esc(vistaDaImagem(p.src))}" x="0" y="0" width="${r2(w)}" height="${r2(h)}" preserveAspectRatio="none"${cp}/>`;
     if (ln) corpo += `<rect x="0" y="0" width="${r2(w)}" height="${r2(h)}" fill="none" stroke="${corL}" stroke-width="${r2(larg)}"/>`;
   } else {
     const fill = aberto ? 'fill="none"' : preenchimento(p.preench, `${uid}-p${k}`, defs);
@@ -587,7 +588,7 @@ function limparCust(cust) {
   }
   return out.length ? out : undefined;
 }
-const SRC_OK = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const SRC_OK = RX_FIGURA;
 export function limparParte(p) {
   if (!p || typeof p !== 'object') return null;
   const g = p.g === 'img' || p.g === 'cust' || CONHECIDOS.has(p.g) ? p.g : 'rect';

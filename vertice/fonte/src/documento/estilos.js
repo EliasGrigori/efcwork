@@ -60,7 +60,7 @@ function aplicarP(o, pPr) {
   const ol = filho(pPr, 'outlineLvl'); if (ol) o.nivelTopico = Number(ol.a.val);
   if (filho(pPr, 'collapsed')) o.recolhido = true; const tt = filho(pPr, 'textboxTightWrap'); if (tt) o.ajusteApertado = tt.a.val && tt.a.val !== 'none' ? tt.a.val : ''; /* v0.6.211 (0.8.14b): Recolhido por padrão e Ajuste apertado */
   for (const [k, n] of [['espelhar', 'mirrorIndents'], ['semNumLinha', 'suppressLineNumbers'], ['semHifen', 'suppressAutoHyphens']]) { const x = filho(pPr, n); if (x) o[k] = liga(x); }
-  const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : null;
+  const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : lerMoldura(fr.a); if (o.capitular && o.capitular.tipo === 'bloco') { o.moldura = o.capitular; o.capitular = null; } else o.moldura = null; /* v0.6.259: moldura de texto */
   const tb = filho(pPr, 'tabs');
   if (tb) { let l = (o.tabs || []).slice(); for (const t of filhos(tb, 'tab')) { const pos = tw(t.a.pos); l = l.filter((x) => Math.abs(x.pos - pos) > 0.5); if (t.a.val !== 'clear') l.push({ pos, tipo: t.a.val || 'left', lider: t.a.leader || 'none' }); } o.tabs = l.sort((x, y) => x.pos - y.pos); }
   return o;
@@ -88,8 +88,10 @@ export function cssParExtra(f, junta = null, vao = null) {
   if (f.sombreamento) c += `background-color:${f.sombreamento};`;
   if (f.alin === 'distribute') c += 'text-align:justify;text-align-last:justify;';
   if (f.rtl) c += 'direction:rtl;';
-  if (f.capitular) c += 'z-index:1;' + /* v0.6.230 (Grok 155.6): o fundo do parágrafo de baixo não cobre a letra */ (f.capitular.tipo === 'margin' ? `float:left;width:0;direction:rtl;text-align:right;white-space:nowrap;margin-left:-${f.capitular.espaco || 0}pt;padding:0;` : `float:left;margin-right:${f.capitular.espaco || 0}pt;padding-left:0;text-indent:0;`);
-  if (f.capitular && f.linha && f.linha.tipo === 'exata') c += `height:${f.linha.pt}pt;max-height:${f.linha.pt}pt;overflow:visible;margin-bottom:0;`; /* a letra ocupa só as linhas pedidas (o resto do parágrafo seguinte não contorna) */ /* na margem: largura zero e o texto escorre para a esquerda */
+  if (f.moldura) { const m = f.moldura; c += `${m.w ? `width:${m.w}pt;` : 'width:max-content;max-width:100%;'}${m.al === 'c' ? 'margin-left:auto;margin-right:auto;' : m.al === 'd' ? 'margin-left:auto;' : m.x ? `margin-left:${m.x}pt;` : ''}`; }
+  if (f.capitular && f.capitular.tipo === 'moldura') { const m = f.capitular; c += `z-index:1;float:${m.al === 'd' ? 'right;clear:right' : 'left;clear:left'};width:${m.w}pt;margin-left:${m.al === 'd' ? m.espaco : m.x || 0}pt;margin-right:${m.al === 'd' ? m.x || 0 : m.espaco}pt;`; }
+  else if (f.capitular) c += 'z-index:1;' + /* v0.6.230 (Grok 155.6): o fundo do parágrafo de baixo não cobre a letra */ (f.capitular.tipo === 'margin' ? `float:left;width:0;direction:rtl;text-align:right;white-space:nowrap;margin-left:-${f.capitular.espaco || 0}pt;padding:0;` : `float:left;margin-right:${f.capitular.espaco || 0}pt;padding-left:0;text-indent:0;`);
+  if (f.capitular && f.capitular.tipo !== 'moldura' && f.linha && f.linha.tipo === 'exata') c += `height:${f.linha.pt}pt;max-height:${f.linha.pt}pt;overflow:visible;margin-bottom:0;`; /* a letra ocupa só as linhas pedidas (o resto do parágrafo seguinte não contorna) */ /* na margem: largura zero e o texto escorre para a esquerda */
   return c;
 }
 
@@ -322,9 +324,17 @@ export function molduraDaFolha(doc, pag) {
     + ['top', 'left', 'bottom', 'right'].map((k) => (L[k] ? `border-${k}:${lado(L[k])};` : '')).join('') + (Object.values(L).some((x) => x.sombra) ? 'box-shadow:3pt 3pt 0 -0.5pt #000;' : '');
   return d;
 }
+/* v0.6.259 (V256-S1): moldura de texto do Word antigo (o parágrafo com lugar próprio e o texto em volta). Se sobra espaço ao lado, o texto contorna; se não, ela
+   fica no fluxo com a largura e o lado certos. O lugar contado a partir da folha vira o lugar a partir da margem. A altura (w:y) fica onde o parágrafo está. */
+let folha = { esq: 72, larg: 451.3 };
+function lerMoldura(a) {
+  const w = a.w ? tw(a.w) : 0, hs = tw(a.hSpace || 0), al = a.xAlign === 'right' || a.xAlign === 'outside' ? 'd' : a.xAlign === 'center' ? 'c' : 'e'; if (!w && a.x == null && !a.xAlign) return null;
+  let x = al === 'e' && a.x != null ? Math.max(0, tw(a.x) - (a.hAnchor === 'page' ? folha.esq : 0)) : 0, lado = al; const sobra = folha.larg - w - hs; if (al === 'e' && w && x > sobra / 2 && x + w > folha.larg * 0.75) { lado = 'd'; x = Math.max(0, folha.larg - x - w); } if (w && x > sobra) x = Math.max(0, sobra);
+  const livre = lado === 'd' ? sobra - x : Math.max(sobra - x, x - hs); return w && al !== 'c' && livre >= 72 && !/^(none|notBeside|topAndBottom)$/.test(a.wrap || 'around') && !(lado === 'e' && x > sobra - x) ? { tipo: 'moldura', w, al: lado, x, espaco: hs } : { tipo: 'bloco', w: Math.min(w, folha.larg), al: lado, x: lado === 'd' ? 0 : x };
+}
 export function lerPagina(sectPrXml) {
   const s = arvore(sectPrXml || '<w:sectPr/>');
-  const sz = filho(s, 'pgSz'), mg = filho(s, 'pgMar');
+  const sz = filho(s, 'pgSz'), mg = filho(s, 'pgMar'); folha = { esq: tw(mg?.a.left) ?? 72, larg: (tw(sz?.a.w) ?? 595.3) - (tw(mg?.a.left) ?? 72) - (tw(mg?.a.right) ?? 72) };
   return {
     largura: tw(sz?.a.w) ?? 595.3, altura: tw(sz?.a.h) ?? 841.9,
     cima: tw(mg?.a.top) ?? 72, baixo: tw(mg?.a.bottom) ?? 72, esq: tw(mg?.a.left) ?? 72, dir: tw(mg?.a.right) ?? 72,

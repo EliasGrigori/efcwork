@@ -1,5 +1,6 @@
 /* EFCdocs v0.6.5 — o desenho de uma aba (xl/drawings/drawingN.xml): gráficos, imagens, formas e botões, NA ORDEM da aba
    (o primeiro fica embaixo, o último em cima, como no Excel). */
+import { extDaFigura, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
 import { escapar, XML_CAB } from './xml.js';
 import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
@@ -87,9 +88,9 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
       continue;
     }
     if (o.tipo === 'imagem') {
-      const m = /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(o.src || '');
+      const m = RX_FIGURA.exec(o.src || '');
       if (!m) continue;
-      const ext = m[1] === 'jpeg' ? 'jpeg' : m[1];
+      const ext = extDaFigura(m[1]);
       const md = novaMidia(ext, o.src);
       if (!md.ja) midias.push({ nome: md.nome, bytes: deBase64(m[2]), ext });
       const rid = novoRel();

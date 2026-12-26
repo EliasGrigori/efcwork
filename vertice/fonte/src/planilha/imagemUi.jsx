@@ -1,5 +1,6 @@
 /* Vértice Docs v0.6.191 (etapa 0.8.7, F136): a imagem da Planilha na grade e a janela Imagem com Tamanho, Cortar, Girar,
    Moldura e Texto alternativo (como o Formato da Imagem do Documento). A prévia mostra cada mudança na hora. */
+import { vistaDaImagem } from '../nucleo/figuras.js';
 import { useMemo, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { estilosDaImagem, limparAparencia, comCorte, girada, espelhada, tamanhoOriginal, MOLDURAS, CORES_MOLDURA } from './imagemAparencia.js';
@@ -9,7 +10,7 @@ export function ImagemNaGrade({ o, w, h, z = 1 }) {
   const e = estilosDaImagem(o, w, h, z);
   return (
     <span className="pl-img-quadro" style={e.quadro}>
-      <img src={o.src} alt={o.nome || ''} draggable={false} style={e.foto} />
+      <img src={vistaDaImagem(o.src)} alt={o.nome || ''} draggable={false} style={e.foto} />
       {e.moldura && <span className="pl-img-moldura" style={e.moldura} aria-hidden="true" />}
     </span>
   );

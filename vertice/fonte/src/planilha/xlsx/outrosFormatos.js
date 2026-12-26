@@ -1,6 +1,6 @@
 /* Vértice Docs v0.6.232 — do .xls e do .ods para a planilha do Vértice: a parte comum aos dois leitores (xls.js e ods.js). Recebe as
    abas já lidas e monta o conteúdo e o mesmo relatório do .xlsx. A fórmula que o Vértice não entende fica só com o valor. Sem tela. */
-import { chave, letraCol, MAX_LIN, MAX_COL, textoFaixa } from '../ref.js';
+import { chave, lerChave, letraCol, MAX_LIN, MAX_COL, textoFaixa } from '../ref.js';
 import { lerGuardada, dependencias, escrever } from '../formula.js';
 import { IMPL } from '../funcoes.js';
 import { indiceEstilo } from '../modelo.js';
@@ -43,7 +43,7 @@ export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], f
     rel.celulas += ra.celulas - Object.keys(aba.cel).length; rel.formulas += ra.formulas;
     { const q = {}; for (const w of Object.values(A.larg || {})) q[w] = (q[w] || 0) + 1; const [w, n] = Object.entries(q).sort((a, b) => b[1] - a[1])[0] || []; if (n > 100 && +w >= 8) A.largP = +w; } /* a largura da maioria é a padrão */
     for (const k of ['larg', 'alt', 'ocL', 'ocC']) { const m = {}; for (const i of Object.keys(A[k] || {})) if (+i <= (k === 'larg' || k === 'ocC' ? Math.max(cMax + 40, 60) : Math.max(lMax + 200, 300)) && !(k === 'larg' && A.larg[i] === A.largP) && !(k === 'alt' && A.alt[i] === A.altP)) m[i] = A[k][i]; if (Object.keys(m).length) aba[k] = m; }
-    for (const k of ['grpL', 'grpC']) if (A[k] && Object.keys(A[k]).length) aba[k] = A[k]; if (A.fil) aba.fil = A.fil; if (A.cor) aba.cor = A.cor; /* v0.6.243 */
+    for (const k of ['grpL', 'grpC']) if (A[k] && Object.keys(A[k]).length) aba[k] = A[k]; if (A.fil) { aba.fil = A.fil; const [p, q] = A.fil.fx.split(':').map(lerChave); if (p && q && aba.ocL && Object.keys(A.fil.cr || {}).length) for (const k of Object.keys(aba.ocL)) if (+k > p.l && +k <= q.l) (aba.ocF || (aba.ocF = {}))[k] = 1; } /* v0.6.259: escondidas pelo filtro */ if (A.cor) aba.cor = A.cor; /* v0.6.243 */
     if (A.largP) aba.largP = A.largP; if (A.altP) aba.altP = A.altP;
     const mesc = (A.mesc || []).filter((m) => m.l2 > m.l1 || m.c2 > m.c1).map(textoFaixa); if (mesc.length) aba.mesc = mesc;
     if (A.cong && (A.cong.l || A.cong.c)) aba.cong = { l: A.cong.l || 0, c: A.cong.c || 0 };

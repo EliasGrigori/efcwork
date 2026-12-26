@@ -19,6 +19,13 @@ function lerForma(b, r) {
   if (!f.texto && f.props.has(0x80)) f.texto = f.props.get(0x80).v; return f;
 }
 function lerGrupo(b, r) { let g = null; const filhos = []; for (const q of registros(b, r.i, r.i + r.n)) { if (q.tipo === 0xf003) { const s = lerGrupo(b, q); if (s) filhos.push(s); } else if (q.tipo === 0xf004) { const f = lerForma(b, q); if (!g) g = f; else filhos.push(f); } } if (g) g.filhos = filhos; return g; }
+/** v0.6.259: os desenhos de uma aba do Excel antigo: { filhos: [forma com ini, fim, ancora] } */
+export function lerGrupoDeDesenhos(b) {
+  const [dg] = registros(b, 0, b.length); if (!dg || dg.tipo !== 0xf002) return null; const v = vista(b);
+  const marca = (g, r) => { let k = 0; const todos = registros(b, r.i, r.i + r.n).filter((q) => q.tipo === 0xf003 || q.tipo === 0xf004); const um = (f, q) => { f.ini = q.i; f.fim = q.i + q.n; for (const z of registros(b, q.i, q.i + q.n)) if (z.tipo === 0xf010 && z.n >= 18) f.ancora = [2, 4, 6, 8, 10, 12, 14, 16].map((d) => v.getUint16(z.i + d, true)); return f; };
+    todos.forEach((q, i) => { if (!i) { if (q.tipo === 0xf004) um(g, q); return; } const f = g.filhos[k++]; if (!f) return; if (q.tipo === 0xf004) um(f, q); else marca(f, q); }); return g; };
+  for (const r of registros(b, dg.i, dg.i + dg.n)) if (r.tipo === 0xf003) { const g = lerGrupo(b, r); return g ? marca(g, r) : null; } return null;
+}
 /** a parte de desenho: { formas: Map(id → forma, com z), fotos: [{ i }] (onde está cada imagem no WordDocument), padrao } */
 export function lerDesenhos(b, i, n) {
   const formas = new Map(), out = { formas, blips: [], padrao: new Map() }, fim = i + n, v = vista(b); if (n < 16) return out; const [dgg] = registros(b, i, fim); if (!dgg || dgg.tipo !== 0xf000) return out;
@@ -43,7 +50,7 @@ export async function lerBlip(b, p) {
 export function criarDesenhista(dsn, ctx) {
   const { esc } = ctx; let id = 1000;
   const val = (f, k, pad) => { const q = f.props.get(k) || dsn.padrao.get(k); return q ? q.v : pad; }, i32 = (n) => n | 0, liga = (f, k, bit, pad) => { for (const m of [f.props, dsn.padrao]) { const q = m.get(k); if (q && (q.v >>> (bit + 16)) & 1) return !!((q.v >>> bit) & 1); } return pad; };
-  const cor = (n, pad) => { if (n == null || n >>> 24 >= 0x10) return pad; return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  const cor = (n, pad) => { const q = n != null && ctx.cor ? ctx.cor(n) : null; if (q) return q.replace('#', '').toUpperCase(); if (n == null || n >>> 24 >= 0x10) return pad; return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(); };
   const alfa = (n) => (n != null && n < 65536 ? `<a:alpha val="${Math.round((n / 65536) * 100000)}"/>` : ''), solida = (c, o) => `<a:solidFill><a:srgbClr val="${c}">${alfa(o)}</a:srgbClr></a:solidFill>`;
   const xf = (f, q, tag = 'a:xfrm') => { const g = i32(val(f, 4, 0)) / 65536; return `<${tag}${g ? ` rot="${Math.round((((g % 360) + 360) % 360) * 60000)}"` : ''}${f.sinais & 0x40 ? ' flipH="1"' : ''}${f.sinais & 0x80 ? ' flipV="1"' : ''}><a:off x="${Math.round(q.x)}" y="${Math.round(q.y)}"/><a:ext cx="${Math.max(0, Math.round(q.w))}" cy="${Math.max(0, Math.round(q.h))}"/>`; };
   /* girada perto de 90°: o arquivo guarda a caixa já deitada */
@@ -63,10 +70,11 @@ export function criarDesenhista(dsn, ctx) {
     return `<pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="${esc(nomeDe(f) || 'Imagem ' + n)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${r}"/>${c.length ? `<a:srcRect${c.map(([k, v]) => ` ${k}="${v}"`).join('')}/>` : ''}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr>${xf(f, q)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${linha}</pic:spPr></pic:pic>`;
   }
   function wsp(f, q, solta) {
-    const arte = f.tipo >= 136 && f.tipo <= 175 ? utf16((f.props.get(0xc0) || {}).x || []) : '', g = arte ? { x: '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', fecha: true } : geometria(f), n = ++id, tx = !arte && f.texto ? ctx.texto(f.texto) : '', cheia = !arte && g.fecha && liga(f, 0x1bf, 4, f.props.has(0x181)) /* sem dizer se é cheia nem a cor: vazia, como o LibreOffice */, k = (p, pad) => i32(val(f, p, pad));
+    const arte = f.tipo >= 136 && f.tipo <= 175 ? utf16((f.props.get(0xc0) || {}).x || []) : '', g = arte ? { x: '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>', fecha: true } : geometria(f), n = ++id, tx = !arte && f.texto ? ctx.texto(f.texto) : '', cheia = !arte && g.fecha && liga(f, 0x1bf, 4, ctx.excel || f.props.has(0x181)) /* sem dizer se é cheia nem a cor: vazia, como o LibreOffice */, k = (p, pad) => i32(val(f, p, pad));
     const ls = arte.split(/\r\n?|\n/), pt = Math.max(8, Math.min(200, Math.floor(Math.min((q.h / 12700) * 0.78 / ls.length, q.w / 12700 / (0.58 * Math.max(1, ...ls.map((l) => l.length))))))), /* o WordArt estica o texto até encher a forma: a letra sai do tamanho dela */ letra = utf16((f.props.get(0xc5) || {}).x || []), corArte = corDaArte(f), dentro = arte ? `<wps:txbx><w:txbxContent>${ls.map((l) => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${letra ? `<w:rFonts w:ascii="${esc(letra)}" w:hAnsi="${esc(letra)}"/>` : ''}<w:color w:val="${corArte}"/><w:sz w:val="${pt * 2}"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join('')}</w:txbxContent></wps:txbx>` : tx;
+    const [mx, my] = ctx.excel && liga(f, 0xbf, 3, false) ? [27432, 22860] : [91440, 45720]; /* o Excel antigo com a margem automática */
     const vert = { 1: 'vert', 2: 'vert270', 3: 'vert' }[val(f, 0x88, 0)], anc = { 1: 'ctr', 2: 'b', 4: 'ctr', 5: 'b' }[val(f, 0x87, 0)] || 't';
-    return `<wps:wsp>${solta ? '' : `<wps:cNvPr id="${n}" name="${esc(nomeDe(f) || 'Forma ' + n)}"/>`}<wps:cNvSpPr${f.tipo === 202 ? ' txBox="1"' : ''}/><wps:spPr>${xf(f, q)}</a:xfrm>${g.x}${cheia ? solida(cor(val(f, 0x181), 'FFFFFF'), val(f, 0x182)) : '<a:noFill/>'}${arte ? '<a:ln><a:noFill/></a:ln>' : linhaXml(f, true)}</wps:spPr>${dentro}<wps:bodyPr rot="0" vert="${vert || 'horz'}" wrap="square" lIns="${k(0x81, 91440)}" tIns="${k(0x82, 45720)}" rIns="${k(0x83, 91440)}" bIns="${k(0x84, 45720)}" anchor="${anc}" anchorCtr="0">${arte ? '<a:prstTxWarp prst="textPlain"><a:avLst/></a:prstTxWarp>' : ''}<a:noAutofit/></wps:bodyPr></wps:wsp>`;
+    return `<wps:wsp>${solta ? '' : `<wps:cNvPr id="${n}" name="${esc(nomeDe(f) || 'Forma ' + n)}"/>`}<wps:cNvSpPr${f.tipo === 202 ? ' txBox="1"' : ''}/><wps:spPr>${xf(f, q)}</a:xfrm>${g.x}${cheia ? solida(cor(val(f, 0x181), 'FFFFFF'), val(f, 0x182)) : '<a:noFill/>'}${arte ? '<a:ln><a:noFill/></a:ln>' : linhaXml(f, true)}</wps:spPr>${dentro}<wps:bodyPr rot="0" vert="${vert || 'horz'}" wrap="square" lIns="${k(0x81, mx)}" tIns="${k(0x82, my)}" rIns="${k(0x83, mx)}" bIns="${k(0x84, my)}" anchor="${anc}" anchorCtr="0">${arte ? '<a:prstTxWarp prst="textPlain"><a:avLst/></a:prstTxWarp>' : ''}<a:noAutofit/></wps:bodyPr></wps:wsp>`;
   }
   const corDaArte = (f) => { const c = cor(val(f, 0x181), '000000'), o = val(f, 0x182, 65536) / 65536; return o >= 1 ? c : [0, 2, 4].map((k) => Math.round(parseInt(c.slice(k, k + 2), 16) * o + 255 * (1 - o)).toString(16).padStart(2, '0')).join('').toUpperCase(); };
   /** a marca d'água do Word: vai como o Word de hoje grava (VML), que o Vértice, o Word e o LibreOffice conhecem */
@@ -92,5 +100,5 @@ export function criarDesenhista(dsn, ctx) {
     const des = `<w:drawing><wp:anchor distT="${d(0x385, 0)}" distB="${d(0x387, 0)}" distL="${d(0x384, 114300)}" distR="${d(0x386, 114300)}" simplePos="0" relativeHeight="${251658240 + f.z * 1024}" behindDoc="${atras ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${eixo('H', ['margin', 'page', 'column', 'character'][relH] || 'column', ph, s.l * EMU + (w - q.w) / 2)}${eixo('V', ['margin', 'page', 'paragraph', 'line'][relV] || 'paragraph', pv, s.t * EMU + (h - q.h) / 2)}<wp:extent cx="${Math.round(q.w)}" cy="${Math.round(q.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${quebra}<wp:docPr id="${n}" name="${esc(nomeDe(f) || (tipo === 'pic' ? 'Imagem ' : 'Desenho ') + n)}"${altDe(f) ? ` descr="${esc(altDe(f))}"` : ''}/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${URI}">${corpo}</a:graphicData></a:graphic></wp:anchor></w:drawing>`;
     return tipo === 'pic' ? des : `<mc:AlternateContent><mc:Choice Requires="${tipo}">${des}</mc:Choice></mc:AlternateContent>`;
   };
-  return { soltos, naLinha };
+  return { soltos, naLinha, corpo: (f, q) => uma(f, q, true) };
 }

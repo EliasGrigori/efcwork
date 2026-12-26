@@ -1,7 +1,7 @@
 /* EFCdocs — .xlsx ⇄ validação de dados (listas suspensas), formatação condicional e comentários (v0.5.1). */
 import { atributos, tags, tag, textoRico, desescapar, escapar, XML_CAB } from './xml.js';
 import { faixasDe, ancoraDe, novoIdRegra } from '../regras.js';
-import { chave, lerChave } from '../ref.js';
+import { chave, lerChave, letraCol } from '../ref.js';
 import { lerDxf } from './estilos.js';
 import { porPrefixos } from './formulas.js';
 import { lerEscala, lerIcones, gravarEscala, gravarIcones } from '../escalasIcones.js'; /* v0.6.176 */
@@ -84,6 +84,13 @@ function lerBarra(velha, nova, corFn, conv, nomeAba, lin) {
   return b;
 }
 
+/** v0.6.259: a conta da regra de data na célula (nomes do arquivo do Excel), ou null */
+export function formulaDoPeriodo(t, cel) {
+  const D = `INT(${cel})`, H = 'TODAY()', S = `WEEKDAY(${H})`, mes = (n) => `AND(${cel}<>"",MONTH(${cel})=MONTH(EDATE(${H},${n})),YEAR(${cel})=YEAR(EDATE(${H},${n})))`, ano = (n) => `AND(${cel}<>"",YEAR(${cel})=YEAR(${H})${n ? (n > 0 ? '+1' : '-1') : ''})`;
+  return { today: `${D}=${H}`, yesterday: `${D}=${H}-1`, tomorrow: `${D}=${H}+1`, last7Days: `AND(${H}-${D}<=6,${D}<=${H})`, thisWeek: `AND(${H}-${D}<=${S}-1,${D}-${H}<=7-${S})`, lastWeek: `AND(${H}-${D}>=${S},${H}-${D}<${S}+7)`, nextWeek: `AND(${D}-${H}>7-${S},${D}-${H}<15-${S})`,
+    thisMonth: mes(0), lastMonth: mes(-1), nextMonth: mes(1), thisYear: ano(0), lastYear: ano(-1), nextYear: ano(1) }[t] || null;
+}
+
 /** Lê as regras da aba na ordem de força (a de cima ganha). dxfs vem do styles.xml. */
 export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
   const regras = [];
@@ -94,7 +101,7 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
   for (const m of resto.matchAll(/<x14:cfRule\b([^>]*?)>([\s\S]*?)<\/x14:cfRule>/g)) { const a = atributos(m[1]); if ((a.type === 'dataBar' || a.type === 'iconSet') && a.id) x14Barras.set(a.id, m[2]); }
   const ligadas = new Set();
   const um = (fx, a, dentro, x14) => {
-    const tipo = a.type;
+    const tipo = a.type === 'timePeriod' ? 'expression' : a.type; /* v0.6.259: regra de data (hoje, esta semana...) vira a fórmula que o Excel guarda junto */
     const lin0 = () => ancoraDe(faixasDe(fx)).l;
     /* v0.6.176 (0.8.3b): escala de cor e conjunto de ícones (antes ficavam de fora e sumiam ao salvar) */
     if (tipo === 'colorScale') { const es = lerEscala(dentro, corFn, conv, nomeAba, lin0()); if (!es) { fora.escalas++; return; } regras.push({ id: novoIdRegra(), fx, t: 'colorScale', es, e: {}, _p: +a.priority || 0 }); return; }
@@ -114,7 +121,6 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       const ic = lerIcones(dentro, x14, conv, nomeAba, lin0()); if (!ic) { fora.icones++; return; }
       regras.push({ id: novoIdRegra(), fx, t: 'iconSet', ic, e: {}, _p: +a.priority || 0 }); return;
     }
-    if (tipo === 'timePeriod') { fora.periodo++; return; }
     if (!TIPOS_CF.has(tipo) || a.stdDev) { fora.outras++; return; }
     let e;
     if (x14) { const d = /<x14:dxf>([\s\S]*?)<\/x14:dxf>/.exec(dentro); e = d ? lerDxf(d[1], corFn) : null; } else e = a.dxfId != null ? dxfs[+a.dxfId] : null;
@@ -128,6 +134,7 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       if (fs[0] != null) r.f1 = conv(fs[0], nomeAba, lin);
       if (fs[1] != null) r.f2 = conv(fs[1], nomeAba, lin);
     } else if (tipo === 'expression') {
+      if (fs[0] == null && a.type === 'timePeriod') { const p = ancoraDe(faixasDe(fx)); fs[0] = formulaDoPeriodo(a.timePeriod, `${letraCol(p.c)}${p.l + 1}`); }
       if (fs[0] == null) { fora.outras++; return; }
       r.f1 = conv(fs[0], nomeAba, lin);
     } else if (tipo === 'containsText' || tipo === 'notContainsText' || tipo === 'beginsWith' || tipo === 'endsWith') {

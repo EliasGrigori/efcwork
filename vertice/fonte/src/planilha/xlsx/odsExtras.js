@@ -1,5 +1,8 @@
 /* Vértice Docs v0.6.237 — .ods: gráficos, imagens, formatação condicional e validação (o que ods.js não lia). Devolve a descrição simples que
    antigosExtras.js transforma no mesmo de um .xlsx. As funções de base (atributos, medidas, fórmula) vêm de ods.js em K, para não dar volta. */
+import { formasDoOds } from './formasAntigas.js'; /* v0.6.259 */
+import { formulaDoPeriodo } from './extras.js';
+import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { moverFormula } from '../operacoes.js';
 import { lerChave, letraCol } from '../ref.js';
 import { desescapar, escapar } from './xml.js';
@@ -56,7 +59,7 @@ export function condicionaisOds(xml, K, estilo) {
         out.push({ fx, a: { type: 'dataBar' }, dentro: `<dataBar${sv}>${es.map(cfvo).join('')}<color ${corX(at(a, 'calcext:positive-color'))}/></dataBar>${x14}` }); continue;
       }
       if (t === 'icon-set') { const es = [...d.matchAll(/<calcext:formatting-entry\b([^>]*?)\/?>/g)].map((x) => x[1]); out.push({ fx, a: { type: 'iconSet' }, dentro: `<iconSet iconSet="${at(a, 'calcext:icon-set-type') || '3TrafficLights1'}"${at(a, 'calcext:show-value') === 'false' ? ' showValue="0"' : ''}>${es.map(cfvo).join('')}</iconSet>` }); continue; }
-      if (t === 'date-is') { fora++; continue; }
+      if (t === 'date-is') { const q = String(at(a, 'calcext:date') || '').replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^last7Days?$/, 'last7Days'), p = lerChave(fx.split(' ')[0].split(':')[0]), F = p && formulaDoPeriodo(q, `${letraCol(p.c)}${p.l + 1}`); if (F) out.push({ fx, a: { type: 'expression' }, fs: [F], e: estilo(at(a, 'calcext:style')) }); else fora++; continue; } /* v0.6.259 */
       const v = String(at(a, 'calcext:value') || '').trim(), base = baseDe(at(a, 'calcext:base-cell-address')), e = estilo(at(a, 'calcext:apply-style-name')), g = (nome) => (v.startsWith(nome + '(') ? dentroDe(v, nome) : null), um = (x) => levar(f(x), base, fx), regra = (A, fs = []) => { if (fs.some((x) => x == null)) fora++; else out.push({ fx, a: A, fs, e }); };
       const cmp = /^(<=|>=|!=|<>|=|<|>)([\s\S]+)$/.exec(v), txt = (x) => x.replace(/^"|"$/g, '').replace(/""/g, '"'); let x;
       if (cmp) regra({ type: 'cellIs', operator: OP[cmp[1]] }, [um(cmp[2])]);
@@ -112,17 +115,19 @@ export function graficoOds(x, K) {
 /** os desenhos de um pedaço do XML: [{ x, y, w, h (px), href, objeto, nome }], e quantas formas ficaram de fora */
 export function quadrosOds(xml, K) {
   const { at, px } = K, out = []; let formas = 0;
+  if (K.estilo && /<draw:(?!frame\b|image\b|object)|<draw:text-box\b/.test(xml)) { for (const f of formasDoOds(xml, K)) out.push({ ...f, forma: 1 }); formas = (xml.match(/<draw:control\b/g) || []).length; xml = xml.replace(/<draw:g\b[\s\S]*<\/draw:g>/g, '').replace(/<draw:frame\b[^>]*>\s*<draw:text-box[\s\S]*?<\/draw:frame>/g, ''); } /* v0.6.259 */
   const sem = xml.replace(/<draw:frame\b([^>]*)>([\s\S]*?)<\/draw:frame>/g, (_, a, d) => {
     const ob = /<draw:object\b[^>]*xlink:href="([^"]*)"/.exec(d), im = /<draw:image\b[^>]*xlink:href="([^"]*)"/.exec(d); if (!ob && !im) { formas++; return ''; }
     const ds = /<svg:(?:desc|title)>([^<]*)</.exec(d); out.push({ x: px(at(a, 'svg:x')) || 0, y: px(at(a, 'svg:y')) || 0, w: px(at(a, 'svg:width')) || 240, h: px(at(a, 'svg:height')) || 160, objeto: ob ? desescapar(ob[1]).replace(/^\.\//, '') : null, href: im ? desescapar(im[1]).replace(/^\.\//, '') : null, nome: ds ? desescapar(ds[1]) : '' }); return '';
   });
-  formas += (sem.match(/<draw:(?:custom-shape|line|rect|ellipse|circle|connector|polygon|polyline|path|g|control)\b/g) || []).length; return { quadros: out, formas };
+  if (!K.estilo) formas += (sem.match(/<draw:(?:custom-shape|line|rect|ellipse|circle|connector|polygon|polyline|path|g|control)\b/g) || []).length; return { quadros: out, formas };
 }
-const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+const MIME = MIME_FIGURA;
 /** quadros com o lugar (pos) → objetos de antigosExtras; conta(item, n) para o que não vem */
 export async function objetosOds(lista, zip, K, conta) {
   const objs = [];
   for (const q of lista) {
+    if (q.forma) { objs.push({ t: 'forma', pos: q.pos, partes: q.partes, nome: q.nome }); continue; }
     if (q.objeto) { const G = graficoOds(await zip.texto(q.objeto + '/content.xml'), K); if (G) { objs.push({ t: 'grafico', pos: q.pos, G }); continue; } if (!q.href) { conta('Objetos de outros programas'); continue; } }
     const ext = String(q.href || '').split('.').pop().toLowerCase(), mime = MIME[ext] || (q.objeto ? 'image/png' : null); let bytes = null; try { bytes = mime && zip.tem(q.href) ? await zip.bytes(q.href) : null; } catch { bytes = null; }
     if (!bytes || (q.objeto && !(bytes[0] === 0x89 && bytes[1] === 0x50))) { conta(q.objeto ? 'Objetos de outros programas' : 'Imagens de um tipo que não abre'); continue; } objs.push({ t: 'imagem', pos: q.pos, bytes, mime, nome: q.nome });

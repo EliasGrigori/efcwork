@@ -22,7 +22,7 @@ import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
-import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js';
+import { definirGeometriaFig, lerFigura, yDaFigura } from './figura.js'; import { vistaDaImagem as figuraNaTela } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
 import { criarGraficos, registrarCom, ehGrafico, ehSmartArt } from './graficoVista.js'; /* v0.6.136 (0.7.3f); v0.6.167: SmartArt */
@@ -69,7 +69,7 @@ function resolvedorDeImagens(c, relsNome = 'word/_rels/document.xml.rels') { /* 
     if (cache.has(id)) return cache.get(id);
     const p = c.partes.find((x) => x.nome === alvo.get(id));
     const tipo = p && /\.png$/i.test(p.nome) ? 'image/png' : p && /\.gif$/i.test(p.nome) ? 'image/gif' : 'image/jpeg';
-    const url = p && p.b64 && !/\.(emf|wmf|tiff?|pct)$/i.test(p.nome) ? `data:${tipo};base64,${p.b64}` : null;
+    const url = p && p.b64 && /\.(emf|wmf)$/i.test(p.nome) ? figuraNaTela(`data:image/x-${p.nome.slice(-3).toLowerCase()};base64,${p.b64}`) : p && p.b64 && !/\.(emf|wmf|tiff?|pct)$/i.test(p.nome) ? `data:${tipo};base64,${p.b64}` : null;
     cache.set(id, url);
     return url;
   };

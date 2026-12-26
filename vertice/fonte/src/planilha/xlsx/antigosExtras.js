@@ -2,6 +2,7 @@
    uma descrição simples de cada coisa; aqui ela vira o mesmo que vem de um .xlsx, pelos mesmos leitores (graficosXlsx.js e extras.js). Sem tela.
    Por aba: extra = { cfs: [{ fx, a: atributos da regra, fs: [fórmulas], e: estilo, dentro: miolo pronto }], vals: [{ a, f1, f2 }],
    objs: [{ t: 'imagem', pos, bytes, mime, nome } | { t: 'grafico', pos, G }] }; pos = { l, c, dx, dy, w, h } em px. */
+import { lerFormaDaAncora } from './formasXlsx.js'; import { limparForma } from '../formas.js'; /* v0.6.259 */
 import { escapar } from './xml.js';
 import { lerCondicionais, lerValidacoes } from './extras.js';
 import { gDoXml, ligarRefsAoLivro } from './graficosXlsx.js';
@@ -70,6 +71,12 @@ export async function completarLivro(res, abas) {
       if (o.t === 'imagem') {
         const src = o.bytes && o.bytes.length ? await figuraParaTexto(o.bytes, o.mime) : ''; if (!imagemValida(src)) { fora('Imagens', src ? 'formato que não abre' : 'figura grande demais'); continue; }
         (aba.objs || (aba.objs = [])).push({ id: idObjeto(), tipo: 'imagem', ...pos, w: Math.max(IMG.W_MIN, Math.round(o.pos.w)), h: Math.max(IMG.H_MIN, Math.round(o.pos.h)), src, nome: String(o.nome || '').slice(0, 200) }); rel.extras.imagens = (rel.extras.imagens || 0) + 1; continue;
+      }
+      if (o.t === 'forma') { /* v0.6.259 */
+        const w = Math.max(1, Math.round(o.pos.w)), h = Math.max(1, Math.round(o.pos.h)); let f = null;
+        if (o.partes) f = limparForma({ partes: o.partes, w, h, w0: o.pos.w, h0: o.pos.h, nome: o.nome || 'Forma' }, { id: idObjeto(), ...pos });
+        else { const figs = o.figs || [], relsD = new Map(figs.map((q, k) => ['f' + k, { alvo: `f${k}.${{ 'image/jpeg': 'jpg', 'image/x-emf': 'emf', 'image/x-wmf': 'wmf' }[q.mime] || 'png'}` }])); try { const r = await lerFormaDaAncora(o.xml, { zip: { bytes: async (n) => (figs[parseInt(n.slice(1), 10)] || {}).bytes }, relsD, tema: null, fontes: {}, aba, geo: { ...pos, w, h } }); f = r.obj; } catch { f = null; } }
+        if (!f) { fora('Formas e caixas de texto'); continue; } f.id = idObjeto(); for (const k of ['xo', 'xoRels', 'xoNs', 'xoSig']) delete f[k]; (aba.objs || (aba.objs = [])).push(f); rel.extras.formas = (rel.extras.formas || 0) + 1; continue;
       }
       const r = gDoXml(xmlDoGraficoAntigo(o.G)); if (r.fora) { fora('Gráficos', r.fora); continue; }
       const g = { ...r.g }; delete g.xo; delete g.xoSig; soGuardado += ligarRefsAoLivro(g, idDoNome, aba.id); delete g.xoSig; delete g.xoAbas; for (const a of r.avisos || []) avisos.add(a);

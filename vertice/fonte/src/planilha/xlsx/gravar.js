@@ -2,6 +2,7 @@
    Vai: valores, fórmulas (com o valor já calculado), estilos, larguras, alturas, ocultas, mescladas, congelar painéis,
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
+import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { externosDoXlsx, iterNoXml } from './externosXlsx.js';
 import { gravarMinis } from '../minigraficos.js';
 import { juntarFotos, temFoto } from '../fotoCelula.js'; /* v0.6.232 */
@@ -455,7 +456,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const tipos = `${XML_CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
     (notas.length ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : '') +
-    [...new Set([...desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)), ...fotos.extensoes()])].map((e) => `<Default Extension="${e}" ContentType="image/${e}"/>`).join('') +
+    [...new Set([...desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)), ...fotos.extensoes()])].map((e) => `<Default Extension="${e}" ContentType="${MIME_FIGURA[e] || 'image/' + e}"/>`).join('') +
     `<Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>` +
     abas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join('') +
     `<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${CT}sharedStrings+xml"/>` +

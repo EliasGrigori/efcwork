@@ -2,6 +2,7 @@
    Vai: valores, fórmulas com o resultado, matrizes, estilos, tabelas com as cores, larguras, alturas, ocultas, grupos, mescladas, painéis congelados,
    links, comentários, nomes, validação, formatação condicional, filtros, gráficos, imagens, formas, proteção e configurar página. O que não cabe no
    formato vai num aviso. Sem tela. */
+import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { criarZip } from './zip.js';
 import { comPaineisParaExcel } from './painelXlsx.js';
 import { xmlDoGraficoObjeto, planoDoXml } from './graficosXlsx.js';
@@ -52,7 +53,7 @@ export async function gravarOds(conteudo, motor, { agora = new Date(), titulo = 
     if (!tb && !bool) porS[s] = n; return n;
   };
   const doCf = (x) => cached(cfs, 'cf', JSON.stringify(x), (n) => `<style:style style:name="${n}" style:family="table-cell" style:parent-style-name="Default">${miolodoEstilo(x)}</style:style>`);
-  const figs = new Map(), figura = (src) => { let n = figs.get(src); if (!n) { const ext = ((/^data:image\/(\w+)/.exec(src) || [])[1] || 'png').replace('jpeg', 'jpg'); n = `Pictures/figura${figs.size + 1}.${ext}`; figs.set(src, n); arquivos.push({ nome: n, dados: bytesDe(src) }); man.push([n, `image/${ext === 'jpg' ? 'jpeg' : ext}`]); } return `<draw:image xlink:href="${n}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`; };
+  const figs = new Map(), figura = (src) => { let n = figs.get(src); if (!n) { const ext = ((/^data:image\/([\w-]+)/.exec(src) || [])[1] || 'png').replace('jpeg', 'jpg').replace('x-', ''); n = `Pictures/figura${figs.size + 1}.${ext}`; figs.set(src, n); arquivos.push({ nome: n, dados: bytesDe(src) }); man.push([n, MIME_FIGURA[ext] || `image/${ext}`]); } return `<draw:image xlink:href="${n}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`; };
   const nomeDe = (id) => (c.abas[id] ? c.abas[id].nome : null), linkDe = (lk) => (lk.url || lk.u ? lk.url || lk.u : nomeDe(lk.aba || lk.a) ? `#${abaOds(nomeDe(lk.aba || lk.a)).slice(1)}.${lk.ref || lk.r || 'A1'}` : null);
   const lerLigado = (g) => { const id = g.aba || c.ordem.find((x) => c.abas[x].nome === g.abaNome), p = lerChave(String(g.ref || '').replace(/\$/g, '')); if (!c.abas[id] || !p) return null; const cel = c.abas[id].cel[chave(p.l, p.c)], v = cel && cel.vc !== undefined ? cel.vc : m.valor(id, p.l, p.c); return v == null ? '' : formatar(v, (estilos[(cel && cel.s) || 0] || {}).nf).t; };
   let nObj = 0, nVal = 0, soValor = 0; const semLo = new Set(), novas = new Set(), exemplos = [], regras = [], tabelas = [], bancos = [], paginas = [], mestres = [], vistas = [], estAba = [];

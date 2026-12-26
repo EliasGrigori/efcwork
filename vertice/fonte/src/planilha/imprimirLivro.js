@@ -1,6 +1,7 @@
 /* Vértice Docs — Planilha: imprimir e PDF sem depender da tela (v0.6.17). Estas funções saíram do Planilha.jsx sem mudar
    o que fazem: recebem o conteúdo (c) e o motor de contas e devolvem as páginas. Servem à tela (Imprimir, PDF, Compartilhar)
    e à Ponte 2 (preencher uma cópia em memória e imprimir a pedido do EFCwork). */
+import { RX_FIGURA, vistaDaImagem } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { MAX_LIN, MAX_COL, chave, lerChave, textoFaixa, normalFaixa, lerEndereco } from './ref.js';
 import { svgDaImagem } from './imagemAparencia.js';
 import { eixo, largPadrao, altPadrao, estiloDe, mescladas, mesclaEm } from './modelo.js';
@@ -77,7 +78,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
     }
     /* v0.6.78: a imagem do Excel (logotipo, marca d'água) sai como imagem; antes caía no desenho da assinatura (linha + "Picture") */
     if (o.tipo === 'imagem') {
-      const src = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(String(o.src || '')) ? o.src : '';
+      const src = RX_FIGURA.test(String(o.src || '')) ? vistaDaImagem(o.src) : '';
       return { ...o, svg: svgDaImagem(o, src, 'imp' + o.id) }; /* v0.6.191 (F136): com corte, giro, espelho e moldura */
     }
     const nome = String(o.nome || '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

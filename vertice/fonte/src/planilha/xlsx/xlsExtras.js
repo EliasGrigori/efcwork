@@ -5,6 +5,8 @@ import { letraCol } from '../ref.js';
 const faixa = (l1, l2, c1, c2) => `${letraCol(c1)}${l1 + 1}${l1 === l2 && c1 === c2 ? '' : `:${letraCol(c2)}${l2 + 1}`}`;
 const faixas = (K, p) => { const n = K.u16(p), l = []; for (let k = 0; k < n; k++) l.push([0, 2, 4, 6].map((d) => K.u16(p + 2 + k * 8 + d))); return l; };
 
+export const faixasXls = (K, p) => faixas(K, p).map((x) => faixa(...x)).join(' ');
+
 /* ---------- validação (DV) ---------- */
 const TV = [null, 'whole', 'decimal', 'list', 'date', 'time', 'textLength', 'custom'], OV = ['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual'];
 export function validacaoXls(r, K) {
@@ -18,15 +20,20 @@ export function validacaoXls(r, K) {
 const OC = [null, 'between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual'];
 const BORDA = [0, 1, 2, 1, 1, 3, 3, 1, 2, 1, 2, 1, 2, 2];
 export const condFmt = (r, K) => { const fs = faixas(K, r.i + 12); return fs.length ? { fx: fs.map((x) => faixa(...x)).join(' '), base: { l: K.u16(r.i + 4), c: K.u16(r.i + 8) } } : null; };
-export function cfXls(r, K, faixaCf) {
-  const { b, u16, u32, cor } = K, ct = b[r.i], n1 = u16(r.i + 2), n2 = u16(r.i + 4), g = u32(r.i + 6); let p = r.i + 12; const e = {}, ini = r.i + r.n - n1 - n2; if (!faixaCf || (ct !== 1 && ct !== 2) || ini < p) return null;
-  if (g & 0x2000000) p += u16(r.i + 10) & 1 ? u16(p) : 2; /* formato de número da regra: fica o da célula */
+/** o estilo da regra (DXFN), a partir do começo dele */
+export function estiloDaRegra(K, i) {
+  const { b, u16, u32, cor } = K, g = u32(i); let p = i + 6; const e = {};
+  if (g & 0x2000000) p += u16(i + 4) & 1 ? u16(p) : 2; /* formato de número da regra: fica o da célula */
   if (g & 0x4000000) {
     const op = u32(p + 68), peso = u16(p + 72), sub = b[p + 76], c = u32(p + 80), mud = u32(p + 88); if (!(mud & 2)) { if (op & 2) e.i = true; if (peso >= 600 && peso <= 1000) e.b = true; } if (!(mud & 0x80) && op & 0x80) e.st = true; if (!u32(p + 96) && sub) e.u = true; if (c !== 0xffffffff && c < 64) { const h = cor(c); if (h) e.cor = h; } p += 118;
   }
   if (g & 0x8000000) p += 8;
   if (g & 0x10000000) { const x = u32(p), y = u32(p + 4), L = [['l', x & 15, (x >>> 16) & 127], ['r', (x >>> 4) & 15, (x >>> 23) & 127], ['t', (x >>> 8) & 15, y & 127], ['b', (x >>> 12) & 15, (y >>> 7) & 127]].filter((q) => q[1]); if (L.length) { e.bd = {}; for (const [k, t, c] of L) { e.bd[k] = BORDA[t] || 1; const h = cor(c); if (h && h !== '#000000' && !e.bdc) e.bdc = h; } } p += 8; }
   if (g & 0x20000000) { const pad = u16(p) >>> 10, q = u16(p + 2), h = cor(pad > 1 ? q & 127 : (q >>> 7) & 127) || cor(q & 127); if (h) e.fundo = h; } /* liso: nas regras, a cor vem na de trás */
+  return e;
+}
+export function cfXls(r, K, faixaCf) {
+  const { b, u16 } = K, ct = b[r.i], n1 = u16(r.i + 2), n2 = u16(r.i + 4), ini = r.i + r.n - n1 - n2; if (!faixaCf || (ct !== 1 && ct !== 2) || ini < r.i + 12) return null; const e = estiloDaRegra(K, r.i + 6);
   const f1 = n1 ? K.formula(ini, n1, faixaCf.base) : null, f2 = n2 ? K.formula(ini + n1, n2, faixaCf.base) : null; if (f1 == null || (n2 && f2 == null)) return null;
   return { fx: faixaCf.fx, a: { ...(ct === 1 ? { type: 'cellIs', operator: OC[b[r.i + 1]] || 'equal' } : { type: 'expression' }), stopIfTrue: 1 /* no Excel antigo vale só a primeira regra que der certo */ }, fs: n2 ? [f1, f2] : [f1], e };
 }
@@ -37,8 +44,8 @@ export const colar = (l) => { const o = new Uint8Array(l.reduce((s, x) => s + x.
 function andar(o, i, fim, f) { const v = new DataView(o.buffer, o.byteOffset, o.byteLength); while (i + 8 <= fim) { const vi = v.getUint16(i, true), tipo = v.getUint16(i + 2, true), n = v.getUint32(i + 4, true), z = Math.min(fim, i + 8 + n); if (f({ tipo, inst: vi >> 4, i: i + 8, fim: z, v }) && (vi & 15) === 15) andar(o, i + 8, z, f); i += 8 + n; } }
 /** as figuras do livro, na ordem do número delas: [{ bytes, mime } | { fora }] */
 export function figurasXls(o) {
-  const out = [], blip = (r, tipo) => { const dois = { 0xf01a: 0x3d5, 0xf01b: 0x217, 0xf01d: 0x46b, 0xf01e: 0x6e1, 0xf01f: 0x7a9, 0xf02a: 0x6e3 }[tipo] === r.inst; const p = r.i + 16 + (dois ? 16 : 0) + 1; if (tipo === 0xf01e) return { bytes: o.slice(p, r.fim), mime: 'image/png' }; if (tipo === 0xf01d || tipo === 0xf02a) return { bytes: o.slice(p, r.fim), mime: 'image/jpeg' }; if (tipo === 0xf01f) { const d = o.slice(p, r.fim); return { bytes: dibParaPng(d), mime: 'image/png' }; } return { fora: tipo === 0xf01a || tipo === 0xf01b ? 'desenho do Windows (EMF ou WMF)' : 'tipo que não abre' }; };
-  andar(o, 0, o.length, (r) => { if (r.tipo === 0xf000 || r.tipo === 0xf001) return true; if (r.tipo === 0xf007) { let q = null; const cb = o[r.i + 33] || 0; if (r.fim > r.i + 44 + cb) andar(o, r.i + 36 + cb, r.fim, (x) => { q = q || blip(x, x.tipo); return false; }); out.push(q && (q.fora || (q.bytes && q.bytes.length)) ? q : { fora: 'figura sem arquivo' }); } return false; }); return out;
+  const out = [], blip = (r, tipo) => { const dois = { 0xf01a: 0x3d5, 0xf01b: 0x217, 0xf01d: 0x46b, 0xf01e: 0x6e1, 0xf01f: 0x7a9, 0xf02a: 0x6e3 }[tipo] === r.inst; const p = r.i + 16 + (dois ? 16 : 0) + 1; if (tipo === 0xf01e) return { bytes: o.slice(p, r.fim), mime: 'image/png' }; if (tipo === 0xf01d || tipo === 0xf02a) return { bytes: o.slice(p, r.fim), mime: 'image/jpeg' }; if (tipo === 0xf01f) { const d = o.slice(p, r.fim); return { bytes: dibParaPng(d), mime: 'image/png' }; } return tipo === 0xf01a || tipo === 0xf01b ? { meta: r.i - 8 } : { fora: 'tipo que não abre' }; };
+  andar(o, 0, o.length, (r) => { if (r.tipo === 0xf000 || r.tipo === 0xf001) return true; if (r.tipo === 0xf007) { let q = null; const cb = o[r.i + 33] || 0; if (r.fim > r.i + 44 + cb) andar(o, r.i + 36 + cb, r.fim, (x) => { q = q || blip(x, x.tipo); return false; }); out.push(q && (q.fora || q.meta != null || (q.bytes && q.bytes.length)) ? q : { fora: 'figura sem arquivo' }); } return false; }); return out;
 }
 /** figura DIB (o miolo de um .bmp) de 24 ou 32 bits, sem compressão → PNG sem compactar (stored) */
 function dibParaPng(d) {

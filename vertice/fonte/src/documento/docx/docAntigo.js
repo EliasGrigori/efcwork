@@ -53,11 +53,18 @@ export async function docParaDocx(bytes) {
     } });
     return Object.keys(o).sort().map((k) => o[k]).join('');
   };
+  /** moldura de texto (framePr): m = { byte de baixo da ordem: valor } */
+  const molduraXml = (m) => {
+    const cap = m[0x2c] || 0, tp = cap & 7, lin = (cap >> 3) & 31, pc = m[0x1b], w = m[0x1a], X = m[0x18], Y = m[0x19], wr = m[0x23]; if (!tp && !w && X == null && Y == null && !(wr > 0)) return '';
+    const ax = { '-4': 'center', '-8': 'right', '-12': 'inside', '-16': 'outside' }[X], ay = { '-4': 'top', '-8': 'center', '-12': 'bottom', '-16': 'inside', '-20': 'outside' }[Y], h = m[0x2b] || 0;
+    return `<w:framePr${tp ? ` w:dropCap="${tp === 2 ? 'margin' : 'drop'}" w:lines="${lin || 3}"` : ''}${w > 0 ? ` w:w="${w}"` : ''}${h & 0x7fff ? ` w:h="${h & 0x7fff}" w:hRule="${h & 0x8000 ? 'atLeast' : 'exact'}"` : ''}${m[0x2f] ? ` w:hSpace="${m[0x2f]}"` : ''}${m[0x2e] ? ` w:vSpace="${m[0x2e]}"` : ''} w:wrap="${['auto', 'notBeside', 'around', 'none', 'tight', 'through'][wr] || 'around'}" w:vAnchor="${['margin', 'page', 'text'][pc == null ? 0 : (pc >> 4) & 3] || 'text'}" w:hAnchor="${['text', 'margin', 'page'][pc == null ? 0 : (pc >> 6) & 3] || 'text'}"${ax ? ` w:xAlign="${ax}"` : X ? ` w:x="${X}"` : ''}${ay ? ` w:yAlign="${ay}"` : Y ? ` w:y="${Y}"` : ''}/>`;
+  };
   /** pPr: { x: xml, tab, fimLinha, itap, def (tabela), ... } */
   const pPr = (b, i, f, istd) => {
     const o = {}, r = { itap: 0 }, ind = {}, esp = {}, bv = new DataView(b.buffer, b.byteOffset, b.byteLength), s16 = (p) => bv.getInt16(p, true), lin = {};
     cadaSprm(b, i, f, (op, p, n) => { const x = b[p]; switch (op) {
       case 0x2403: case 0x2461: o.p = `<w:jc w:val="${JC[x] || 'left'}"/>`; break; case 0x840f: case 0x845e: ind.left = s16(p); break; case 0x840e: case 0x845d: ind.right = s16(p); break; case 0x8411: case 0x8460: ind.first = s16(p); break;
+      case 0x8418: case 0x8419: case 0x841a: case 0x842e: case 0x842f: (r.mold = r.mold || {})[op & 0xff] = s16(p); break; case 0x442b: case 0x442c: (r.mold = r.mold || {})[op & 0xff] = bv.getUint16(p, true); break; case 0x261b: case 0x2423: (r.mold = r.mold || {})[op & 0xff] = x; break; /* v0.6.259: moldura de texto e letra capitular */
       case 0xa413: esp.before = bv.getUint16(p, true); break; case 0xa414: esp.after = bv.getUint16(p, true); break; case 0x6412: { const y = s16(p), m = s16(p + 2); if (y) { esp.line = Math.abs(y); esp.lineRule = m ? 'auto' : y < 0 ? 'exact' : 'atLeast'; } break; }
       case 0x2405: o.b = x ? '<w:keepLines/>' : '<w:keepLines w:val="0"/>'; break; case 0x2406: o.a = x ? '<w:keepNext/>' : '<w:keepNext w:val="0"/>'; break; case 0x2407: o.c = x ? '<w:pageBreakBefore/>' : ''; break; case 0x246d: o.m2 = x ? '<w:contextualSpacing/>' : ''; break;
       case 0xc60d: case 0xc615: { /* v0.6.256: as tabulações (com pontinhos no sumário, centralizada e à direita no rodapé) */
@@ -68,6 +75,7 @@ export async function docParaDocx(bytes) {
       case 0x6424: case 0x6425: case 0x6426: case 0x6427: { const lado = ['top', 'left', 'bottom', 'right'][op - 0x6424]; lin[lado] = borda80(b, p, lado); break; } case 0xc64e: case 0xc64f: case 0xc650: case 0xc651: { const lado = ['top', 'left', 'bottom', 'right'][op - 0xc64e]; lin[lado] = borda(b, p, lado); break; }
       case 0xd608: r.def = { b, i: p, n }; break; case 0xd609: r.shd80 = { b, i: p, n }; break; case 0xd612: r.shd = { b, i: p, n }; break; case 0x5400: r.jcT = bv.getUint16(p, true); break; case 0x9602: r.vao = s16(p); break; case 0x3404: r.cabT = !!x; break; case 0x9407: r.alt = s16(p); break; case 0xd605: r.bT = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((l, k) => borda80(b, p + k * 4, l)).join(''); break; case 0xd613: r.bT = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((l, k) => borda(b, p + k * 8, l)).join(''); break; default:
     } });
+    if (r.mold && !r.tab) o.c2 = molduraXml(r.mold);
     if (r.ilfo) o.d = `<w:numPr><w:ilvl w:val="${r.ilvl || 0}"/><w:numId w:val="${r.ilfo > 0 && r.ilfo < 0x7ff ? r.ilfo : 0}"/></w:numPr>`; else if (r.ilfo === 0) o.d = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>';
     const bs = ['top', 'left', 'bottom', 'right'].map((l) => lin[l] || '').join(''); if (bs) o.j = `<w:pBdr>${bs}</w:pBdr>`; if (Object.keys(esp).length) o.l = `<w:spacing${Object.entries(esp).map(([k, y]) => ` w:${k}="${y}"`).join('')}/>`;
     if (r.tabs && r.tabs.size) o.k2 = `<w:tabs>${[...r.tabs].sort((a, c) => a[0] - c[0]).map(([y, t]) => `<w:tab w:val="${t}" w:pos="${y}"/>`).join('')}</w:tabs>`;
@@ -98,7 +106,7 @@ export async function docParaDocx(bytes) {
   } }
 
   /* ---- fotos ---- */
-  const midia = [], esperas = [], guardar = (ext, x) => { const k = midia.length + 1, m = { nome: `image${k}.${ext}`, dados: x }; midia.push(m); if (ext === 'emf' || ext === 'wmf') conta('Imagens EMF e WMF (estão no arquivo, mas só o Word mostra)'); return 'rImg' + k; };
+  const midia = [], esperas = [], guardar = (ext, x) => { const k = midia.length + 1, m = { nome: `image${k}.${ext}`, dados: x }; midia.push(m); return 'rImg' + k; };
   const naLinha = (rid, lg, al) => { const k = +rid.slice(4), x = Math.round((lg || 2880) * 635), y = Math.round((al || 2880) * 635); return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${x}" cy="${y}"/><wp:docPr id="${k}" name="Imagem ${k}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${k}" name="${midia[k - 1].nome}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${x}" cy="${y}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`; };
   const foto = (fc) => {
     if (!dados || fc + 68 > dados.length) return ''; const b = new DataView(dados.buffer, dados.byteOffset, dados.byteLength), n = b.getInt32(fc, true), cb = b.getUint16(fc + 4, true), fim = Math.min(dados.length, fc + n), lg = Math.abs(b.getInt16(fc + 28, true) * b.getUint16(fc + 32, true)) / 1000, al = Math.abs(b.getInt16(fc + 30, true) * b.getUint16(fc + 34, true)) / 1000;

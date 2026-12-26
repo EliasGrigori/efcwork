@@ -2,6 +2,7 @@
    Cada aba guarda  objs: [{ id, tipo:'assinatura', l, c, dx, dy, w, h, nome, rub? }]
    (l, c = célula onde o canto de cima à esquerda está presa; dx, dy = folga em px a 100%; w, h = tamanho em px a 100%).
    O objeto acompanha a célula quando se inserem ou excluem linhas e colunas. A rubrica fica só no arquivo. */
+import { ehMeta, RX_FIGURA } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { MAX_COL, MAX_LIN } from './ref.js';
 import { limparAparencia } from './imagemAparencia.js';
 import { ASN, limparNome, rubricaValida } from '../nucleo/assinatura.js';
@@ -14,7 +15,7 @@ export const GR = { W: 480, H: 300, W_MIN: 180, H_MIN: 120 };
 /* v0.6.3: imagem (foto ou desenho guardado no arquivo) e botão que leva a outra aba */
 export const IMG = { W: 240, H: 160, W_MIN: 24, H_MIN: 24, MAX_CHARS: 500000 }; // MAX_CHARS: tamanho do texto da imagem guardada (cerca de 370 KB)
 export const BTN = { W: 180, H: 40, W_MIN: 72, H_MIN: 26 };
-export const imagemValida = (src) => typeof src === 'string' && src.length <= IMG.MAX_CHARS && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
+export const imagemValida = (src) => typeof src === 'string' && src.length <= (ehMeta(src) ? 4 : 1) * IMG.MAX_CHARS && RX_FIGURA.test(src);
 const COR_BOTAO = /^#[0-9a-fA-F]{6}$/;
 
 export const MAX_OBJETOS = 400; // v0.6.5: painéis do Excel têm muitas formas
