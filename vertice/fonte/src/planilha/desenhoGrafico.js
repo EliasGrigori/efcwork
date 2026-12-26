@@ -4,6 +4,7 @@
    rosca + pizza, colunas + linhas, eixo da direita, linha curva, marcadores, rótulos com formato, mínimo e máximo dos eixos...).
    O mesmo SVG serve para a tela, a impressão/PDF e as miniaturas.
    Cada parte leva data-parte="..." para o editor saber onde a pessoa clicou (titulo, legenda, fundo, area, eixo:y, serie:2, ponto:0:3). */
+import { caminhoDaTendencia } from './tendencia.js';
 import { svgDoCx } from './desenhoCx.js';
 import { NOME_TIPO, escala, numeroCurto } from './graficos.js';
 import { construir, resolverPlano, seriesDe, corSemaforo, metaPadraoDe, PT } from './graficoPlano.js';
@@ -602,7 +603,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
     if (P.destaque && P.destaque.como === 'max' && i === lista[0].i) { const vals = S.vals.num || []; const mx = Math.max(...vals.filter(ehNum)); if (v === mx) return { t: 'solido', cor: P.destaque.cor }; }
     return null;
   };
-  const rotulos = [];
+  const rotulos = [], tende = (S, i, cor, pts, py, deitado) => { const d = caminhoDaTendencia(S.tendencia, pts, py, deitado); if (d) rotulos.unshift(`<path d="${d}" fill="none"${atrLinha(S.tendencia.linha, cor, 1.5) || ` stroke="${cor}"`} stroke-dasharray="${S.tendencia.linha && S.tendencia.linha.tr ? '' : '5 4'}" data-parte="serie:${i}" data-tendencia="1"/>`); };
   /* barras */
   for (const G of grupos.filter((x) => x.tipo === 'bar')) {
     const pYg = G.eixo2 ? pY2 : pY;
@@ -618,7 +619,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
     G.series.forEach((S, j) => {
       const i = serieIndice(P, S);
       const cor = corDaSerie(P, i, S);
-      add(`<g data-parte="serie:${i}"${C.efeito(S.efeito)}>`);
+      add(`<g data-parte="serie:${i}"${C.efeito(S.efeito)}>`); const centros = []; /* v0.6.264 */
       (S.vals.num || []).forEach((v0, k) => {
         if (!ehNum(v0)) return;
         let v = v0;
@@ -634,6 +635,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
         const st = atrLinha(ln, null, 1) || '';
         const raio = P.nativo && !P.colado && !st ? 2 : 0;
         const r = horiz ? { x: Math.min(pa, pb), y: c0, w: Math.max(1, Math.abs(pb - pa)), h: Math.max(1, larg - (P.colado ? 0.5 : 0)) } : { x: c0, y: Math.min(pa, pb), w: Math.max(1, larg - (P.colado ? 0.5 : 0)), h: Math.max(1, Math.abs(pb - pa)) };
+        centros.push([k, v0, horiz ? r.y + r.h / 2 : r.x + r.w / 2]);
         add(`<rect x="${r1(r.x)}" y="${r1(r.y)}" width="${r1(r.w)}" height="${r1(r.h)}" rx="${raio}"${C.preench(pr, cor)}${st}${pt.efeito ? C.efeito(pt.efeito) : ''} data-parte="ponto:${i}:${k}"/>`);
         if (S.erro && !emp && !tot) { const e = tamanhoDoErro(S, v0); if (e) barraDeErro(add, horiz ? r.y + r.h / 2 : r.x + r.w / 2, pYg(v0 + e), pYg(v0 - e), Math.max(2, Math.min(6, (horiz ? r.h : r.w) * 0.3)), horiz, corTexto); }
         const R2 = rotuloDoPonto(S, k);
@@ -660,7 +662,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
           rotulos.push(txt(x, y, t, { tam, cor: corR, negrito: !!R2.negrito, anc }));
         }
       });
-      add('</g>');
+      add('</g>'); if (!emp && !mini) tende(S, i, cor, centros, pYg, horiz);
     });
   }
   /* áreas */
@@ -682,7 +684,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
       }
       const d = `M${topoV.map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}L${baseV.reverse().map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}Z`;
       const pr = S.preench || { t: 'solido', cor, alfa: P.nativo ? 0.35 : 1 };
-      add(`<path d="${d}"${C.preench(pr, cor)}${atrLinha(S.contorno || S.linha, P.nativo ? cor : null, 2) || ''}${C.efeito(S.efeito)} data-parte="serie:${i}"/>`);
+      add(`<path d="${d}"${C.preench(pr, cor)}${atrLinha(S.contorno || S.linha, P.nativo ? cor : null, 2) || ''}${C.efeito(S.efeito)} data-parte="serie:${i}"/>`); if (!emp && !mini) tende(S, i, cor, topoV.map((p, k) => [k, (S.vals.num || [])[k], p[0]]).filter((q) => ehNum(q[1])), pYg);
       if (!mini) topoV.forEach((p, k) => {
         const R2 = rotuloDoPonto(S, k); const v = (S.vals.num || [])[k];
         if (!R2 || !ehNum(v) || !(R2.val || R2.pct || R2.cat || R2.nome || R2.faixa)) return;

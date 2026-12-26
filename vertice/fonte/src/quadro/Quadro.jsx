@@ -2,6 +2,7 @@
    Quadro livre (post-its, formas de fluxograma, texto, imagem, raias, páginas, legenda) com setas presas,
    visão Kanban dos mesmos post-its, exportar PNG/PDF paisagem e imprimir.
    Toda mudança vira um diff: entra no desfazer/refazer e grava só o que mudou. */
+import { usarLotes } from './lotes.js';
 import { usarGraficoQ } from './graficoQuadroUi.jsx'; /* v0.6.186 a v0.6.188 (0.8.6): gráfico no quadro */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { ler, gravar } from '../nucleo/armazem.js';
@@ -578,6 +579,8 @@ export function Quadro({ arquivo, cx }) {
   const itensJsx = useMemo(() => ordenados.map((it, i) => (
               <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (alvoLigar === it.id)} codigos={qp.codigos} escondeTexto={editId === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : marcarEstavel} aoComentario={abrirCom} aoSairComentario={sairCom} gq={graf.gq(it)} />
             )), [ordenados, selValida.itens, alvoLigar, qp.codigos, editId, cv, hoje, c, somenteLeitura]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { lotes, refDe, pronto, quais } = usarLotes({ ordenados, base: (id) => c.itens[id], escolhidos: selValida.itens, view, areaRef }); /* v0.6.264: com muitos itens, só os lotes perto da tela são desenhados */
+  const itensNaTela = useMemo(() => (lotes ? lotes.map((l) => <div key={l.k} ref={refDe(l.k)} style={{ display: 'contents' }} data-lote={l.k}>{pronto(l.k) && l.itens.map(([, i]) => itensJsx[i])}</div>) : itensJsx), [lotes, itensJsx, quais]); // eslint-disable-line react-hooks/exhaustive-deps
   const editItem = editando && editando.id ? cv.itens[editando.id] : null;
   /* nas formas, o texto de quem escreve fica no meio da caixa (como na forma desenhada) */
   const taRef = useRef(null);
@@ -612,7 +615,7 @@ export function Quadro({ arquivo, cx }) {
           onPointerDown={aoBaixar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} onDoubleClick={aoDuploClique}
           role="application" aria-label={'Quadro ' + ficha.nome}>
           <div className="qd-mundo" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-            {itensJsx}
+            {itensNaTela}
             <CamadaSetas c={cv} selSeta={selValida.seta} ligando={ligando} editandoSeta={editSeta && editSeta.id} /><CamadaQuebras c={c} mostrar={vista === 'quadro' && qp.quebras !== false} />
             {[...recConta.entries()].map(([id, n]) => cv.itens[id] && ( /* v0.6.181: o ramo recolhido: "+N" ao lado do cartão; o clique abre */
               <button key={'rec' + id} type="button" className="qd-rec" data-recolhido={id} title={`Abrir o ramo (${n} ${n === 1 ? 'cartão escondido' : 'cartões escondidos'})`} aria-label={`Abrir o ramo: ${n} escondidos`} disabled={somenteLeitura}

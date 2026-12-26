@@ -41,7 +41,7 @@
 .ge-lado .ge-dir { gap: 10px; }
 /* a prévia fica presa no alto do painel enquanto se mexe nas partes (como antes na janela: a meta se arrasta nela) */
 .ge-lado .ge-previa-c { position: sticky; top: -12px; z-index: 4; box-shadow: 0 6px 12px -8px rgba(0, 0, 0, .25); }
-.ge-lado .ge-abas { position: static; }
+.ge-lado .ge-abas { position: relative; }
 .ge-lado .ge-abas { top: 0; }
 .ge-lado .rg-cartao > .rg-cab[data-recolher] { cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 28px; border-radius: var(--r-chip); }
 .ge-lado .rg-cartao > .rg-cab[data-recolher]::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: .6; transition: transform var(--duration-quick); }

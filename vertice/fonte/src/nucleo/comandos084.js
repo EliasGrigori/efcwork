@@ -21,6 +21,10 @@ export const COMANDOS_084 = [
   C('grafQ.legenda', 'Legenda', 'n:legendaGraf', { chega: 'v0.6.188', sin: ['legenda do gráfico'] }),
   C('grafQ.rotulos', 'Rótulos de Dados', 'n:rotulosGraf', { chega: 'v0.6.188', sin: ['valores no gráfico', 'números nas barras'] }),
   C('grafQ.cores', 'Cores do Gráfico', 'grafico', { chega: 'v0.6.188', sin: ['paleta do gráfico', 'cores das barras', 'estilo do gráfico'] }),
+  C('grafQ.formatar', 'Formatar Gráfico', 'n:formatarGraf', { chega: 'v0.6.264', sin: ['formatar gráfico do quadro', 'cores das séries', 'eixos do gráfico', 'fundo do gráfico', 'linha de tendência'] }),
+  C('grafQ.estilo', 'Estilos Rápidos de Gráfico', 'grafico', { chega: 'v0.6.264', sin: ['estilo pronto do gráfico', 'gráfico escuro', 'semáforo da qualidade'] }),
+  C('grafQ.layout', 'Layout Rápido de Gráfico', 'n:legendaGraf', { chega: 'v0.6.264', sin: ['layout do gráfico', 'onde fica a legenda'] }),
+  C('grafQ.limpar', 'Tirar a Formatação', 'n:limparGraf', { chega: 'v0.6.264', sin: ['formato padrão do gráfico', 'desfazer as cores do gráfico'] }),
   C('grafQ.atualizar', 'Atualizar da Planilha', 'atualizar', { chega: 'v0.6.187', sin: ['atualizar gráfico', 'dados da planilha', 'recarregar gráfico'] }),
   C('grafQ.desligar', 'Usar Dados Próprios', 'n:editarDados', { chega: 'v0.6.187', sin: ['desligar da planilha', 'parar de atualizar', 'congelar dados do gráfico'] }),
   /* v0.6.194 (0.8.8c, R51): Página Inicial da Planilha com os grupos do Excel 365 (Orientação, Recuo, Estilos de Célula, Localizar e Selecionar) */

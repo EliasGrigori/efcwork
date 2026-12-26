@@ -159,7 +159,7 @@ const ABAS = [['tipo', 'Tipo e dados', 'grafico'], ['estilo', 'Estilo', 'tema'],
  * inicial: g já salvo (editar) ou null (novo) · faixaPadrao: texto da seleção · lerDados(fx, porLinhas, ocultos) → { d, erro, ocultas }
  * lerFaixa: para os gráficos que vieram do Excel · tamanho: { w, h } do gráfico na grade (a prévia fica do mesmo jeito)
  */
-export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo, cel, aoTipoNovo }) {
+export function JanelaGrafico({ abaInicial, secao, inicial, tipoInicial, faixaPadrao, celulaUnica, lerDados, lerFaixa, aoAplicar, aoFechar, tema, tamanho, modelos = [], aoTirarModelo, cel, aoTipoNovo, fonteDados }) { /* fonteDados: v0.6.264, no Quadro os números vêm da tabelinha dele */
   /* v0.6.220 (V218-S1): no PC, Inserir só com o essencial (prévia, dados e tipo) e Formatar como painel ao lado, com partes recolhíveis */
   const insercao = !inicial && !cel, lado = !!inicial && !cel, corpoRef = useRef(null);
   usarRecolher(corpoRef, lado);
@@ -355,7 +355,7 @@ modelos.length > 0 && (
           </section>
   );
   return (
-    <Janela titulo={inicial ? 'Formatar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (ehResumo(fx) ? 'tabela dinâmica' : fx || '—')} aoFechar={tentarFechar} classe={'gr-jan ge-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
+    <Janela titulo={inicial ? 'Formatar gráfico' : 'Inserir gráfico'} icone="grafico" subtitulo={ehX ? 'Veio do Excel: tudo que você não mexer continua igual' : 'Dados: ' + (fonteDados ? fonteDados : ehResumo(fx) ? 'tabela dinâmica' : fx || '—')} aoFechar={tentarFechar} classe={'gr-jan ge-jan' + (insercao ? ' ge-ins' : '') + (lado ? ' ge-lado' : '')} rodape={(
       <>
         {perguntaSair ? (
           <>
@@ -379,7 +379,7 @@ modelos.length > 0 && (
     )}>
       {insercao ? (
         <div className="janela-c ge-corpo ge-corpo-ins" data-grafico-janela ref={corpoRef}>
-          <div className="ge-col">{blocoPrevia}<AbaTipo parte="dados" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /><p className="rg-dica ge-so-ins">Cores, séries, eixos, textos e fundo: depois de inserir, em Formatar gráfico (dois cliques no gráfico).</p></div>
+          <div className="ge-col">{blocoPrevia}<AbaTipo parte="dados" {...{ fonteDados, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /><p className="rg-dica ge-so-ins">Cores, séries, eixos, textos e fundo: depois de inserir, em Formatar gráfico (dois cliques no gráfico).</p></div>
           <div className="ge-col"><AbaTipo parte="tipos" {...{ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} /></div>
           <div className="ge-col"><AbaTipo parte="opcoes" {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />{blocoEstilos}{blocoModelos}</div>
         </div>
@@ -395,7 +395,7 @@ modelos.length > 0 && (
             {ABAS.map(([k, t, ic]) => <button key={k} type="button" role="tab" aria-selected={aba === k} data-ge-aba={k} onClick={() => setAba(k)}><Icone n={ic} /><span>{t}</span></button>)}
           </div>
           <div className="ge-painel" role="tabpanel">
-            {aba === 'tipo' && <AbaTipo {...{ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />}
+            {aba === 'tipo' && <AbaTipo {...{ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />}
             {aba === 'estilo' && <AbaEstilo {...{ g, gv, P, setG, series, cores }} />}
             {aba === 'series' && <AbaSeries {...{ g, gv, ehX, tipo, P, series, serieSel, setSerieSel, pontoSel, setPontoSel, mx, cores }} />}
             {aba === 'eixos' && <AbaEixos {...{ P, eixoSel, setEixoSel, mx, cores, ehX, g, mudaOp }} />}
@@ -412,7 +412,7 @@ modelos.length > 0 && (
 /* v0.6.257 (D-131): sem números escolhidos, as figurinhas mostravam um pedaço de frase cortada; agora mostram o jeito de cada tipo com um exemplo */
 const EXEMPLO = { cats: ['A', 'B', 'C', 'D'], series: [{ nome: '1', vals: [3, 5, 4, 6], j: 1 }, { nome: '2', vals: [2, 3, 3, 4], j: 2 }], temCat: true, cab: true, data: false }, comExemplo = (d) => (d && d.series && d.series.length ? d : EXEMPLO);
 /* ---------- Tipo e dados ---------- */
-function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
+function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
   const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
   const empilhavel = ['colunas', 'barras', 'area'].includes(tipo);
   const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel'].includes(tipo);
@@ -452,9 +452,9 @@ function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lid
     <>
       {ver('dados') && <section className="rg-cartao ge-s-dados">
         <span className="rg-cab">Dados</span>
-        {ehResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>}
+        {fonteDados ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-fonte>{fonteDados}</output></Campo> : ehResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>}
         <label className="rg-chk"><input type="checkbox" checked={!!g.porLinhas} onChange={(ev) => muda({ porLinhas: ev.target.checked || undefined })} /> Cada linha é uma série (em vez de cada coluna)</label>
-        <label className="rg-chk"><input type="checkbox" checked={!!g.op.ocultos} data-gr-ocultos onChange={(ev) => mudaOp({ ocultos: ev.target.checked || undefined })} /> Mostrar também linhas e colunas ocultas {lido.ocultas ? <em className="ge-nota">({lido.ocultas} oculta{lido.ocultas === 1 ? '' : 's'} fora agora, como no Excel)</em> : null}</label>
+        {!fonteDados && <label className="rg-chk"><input type="checkbox" checked={!!g.op.ocultos} data-gr-ocultos onChange={(ev) => mudaOp({ ocultos: ev.target.checked || undefined })} /> Mostrar também linhas e colunas ocultas {lido.ocultas ? <em className="ge-nota">({lido.ocultas} oculta{lido.ocultas === 1 ? '' : 's'} fora agora, como no Excel)</em> : null}</label>}
         {lido.erro && <p className="rg-erro" role="alert">{lido.erro}</p>}
         <Campo rotulo="Título"><input value={g.titulo} data-gr-titulo maxLength={120} onChange={(ev) => muda({ titulo: ev.target.value })} placeholder="Ex.: Cloro residual por ponto" /></Campo>
       </section>}

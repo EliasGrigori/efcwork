@@ -181,5 +181,6 @@ export const ABA_DESIGN_GRAFICO_Q = {
     { nome: 'Dados', itens: [['g', 'grafQ.dados'], ['col', ['grafQ.atualizar', 'grafQ.desligar']]] },
     { nome: 'Tipo', itens: [['gm', 'tipoGrafQ']] },
     { nome: 'Layouts de Gráfico', itens: [['col', [['menu', 'tituloGrafQ'], ['menu', 'legendaGrafQ'], ['menu', 'rotulosGrafQ']]]] },
-    { nome: 'Estilos', itens: [['gm', 'coresGrafQ']] }],
+    { nome: 'Estilos', itens: [['gm', 'estiloGrafQ'], ['gm', 'coresGrafQ']] },
+    { nome: 'Formatar', itens: [['g', 'grafQ.formatar'], ['col', [['menu', 'layoutGrafQ'], 'grafQ.limpar']]] }], /* v0.6.264 */
 };

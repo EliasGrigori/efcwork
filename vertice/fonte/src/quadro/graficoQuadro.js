@@ -9,8 +9,8 @@
      origem: 'grade' | 'planilha' | 'postits' (de onde vêm os dados; 'fonte' já é a letra do item),
      lig?: { id, nome, aba, faixa, em } (v0.6.187: de qual Planilha vieram os dados e quando foram lidos; sumiu?: true),
      conta?: { por: 'coluna' | 'cor' | 'etiqueta' | 'situacao', so?: 'postit' } (v0.6.188: o que contar nos post-its) } */
-import { dadosDaFaixa, TIPOS_GRAFICO, NOME_TIPO } from '../planilha/graficos.js';
-import { construir } from '../planilha/graficoPlano.js';
+import { dadosDaFaixa, TIPOS_GRAFICO, NOME_TIPO, fxSeguro } from '../planilha/graficos.js';
+import { construir, aplicarPacote, fxDoEstilo, fxDoLayout, pacoteCores, PALETAS } from '../planilha/graficoPlano.js';
 import { svgDoPlano, TEMA_CLARO } from '../planilha/desenhoGrafico.js';
 
 /** os 12 tipos: os 8 do Documento e os da qualidade (Pareto, Carta de controle, Histograma, Velocímetro) */
@@ -65,6 +65,7 @@ export function gValido(g) {
   if (op.empilhado === '100') out.op.empilhado = '100'; else if (op.empilhado === true) out.op.empilhado = true;
   if (Array.isArray(op.cores)) { const c = op.cores.filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 8); if (c.length) out.op.cores = c; }
   if (op.sentido === 'menor') out.op.sentido = 'menor';
+  const fx = fxSeguro(o.fx); if (fx && Object.keys(fx).length) out.fx = fx; if (o.porLinhas) out.porLinhas = true; /* v0.6.264: Formatar gráfico, como na Planilha */
   if (typeof o.estilo === 'string' && /^[\w-]{1,20}$/.test(o.estilo)) out.estilo = o.estilo;
   return out;
 }
@@ -86,23 +87,54 @@ export function normalizarGraficoQ(it) {
 }
 
 /** a tabelinha (grade) vira os dados do desenho: categorias e séries */
-export function dadosDaGrade(grade) {
+export function dadosDaGrade(grade, porLinhas = false) {
   const g = (grade || []).filter((l) => l.some((x) => String(x ?? '').trim() !== ''));
   if (!g.length) return { cats: [], series: [] };
   const nC = Math.max(1, ...g.map((l) => l.length));
   const ler = (l, c) => { const x = (g[l] || [])[c]; const n = numeroBr(x); return n != null ? n : String(x ?? '').trim() || null; };
-  return dadosDaFaixa({ l1: 0, l2: g.length - 1, c1: 0, c2: nC - 1 }, ler, (l, c) => String((g[l] || [])[c] ?? ''));
+  return dadosDaFaixa({ l1: 0, l2: g.length - 1, c1: 0, c2: nC - 1 }, ler, (l, c) => String((g[l] || [])[c] ?? ''), porLinhas);
 }
 
 /** o plano do desenho (mesmo motor da Planilha), com a legenda também em cima e à esquerda (como no Documento) */
 export function planoDoGraficoQ(it, grade = it.grade) {
   const g = gValido(it.gr);
-  const d = dadosDaGrade(grade);
+  const d = dadosDaGrade(grade, g.porLinhas);
   const op = { ...g.op, legenda: g.op.legenda === 'nao' ? 'nao' : g.op.legenda === 'dir' ? 'dir' : 'baixo' };
-  const P = construir({ t: g.t, titulo: g.titulo, op, fx: null }, d);
-  if (!g.titulo) P.titulo = null;
-  if (P.legenda && ['cima', 'esq'].includes(g.op.legenda)) P.legenda.pos = g.op.legenda === 'cima' ? 't' : 'l';
+  const P = construir({ t: g.t, titulo: g.titulo, op, fx: g.fx || null }, d);
+  if (!g.titulo && !(g.fx && g.fx.titulo && g.fx.titulo.texto)) P.titulo = null;
+  if (P.legenda && !(g.fx && g.fx.legenda && g.fx.legenda.pos) && ['cima', 'esq'].includes(g.op.legenda)) P.legenda.pos = g.op.legenda === 'cima' ? 't' : 'l';
   return P;
+}
+
+/* ---------- v0.6.264: Formatar gráfico (a janela da Planilha) ---------- */
+const POS_LEG = { cima: 't', esq: 'l', dir: 'r', baixo: 'b' }, LEG_POS = { t: 'cima', l: 'esq', r: 'dir', b: 'baixo' };
+/** o g do quadro como a janela da Planilha espera (a legenda em cima e à esquerda vai na formatação) */
+export function paraJanelaG(gr) {
+  const g = gValido(gr), fx = { ...(g.fx || {}) }; if (['cima', 'esq'].includes(g.op.legenda) && !(fx.legenda && fx.legenda.pos)) fx.legenda = { ...(fx.legenda || {}), pos: POS_LEG[g.op.legenda] };
+  return { ...g, dados: { aba: '', fx: '' }, op: { ...g.op, legenda: g.op.legenda === 'nao' ? 'nao' : g.op.legenda === 'dir' ? 'dir' : 'baixo' }, ...(Object.keys(fx).length ? { fx } : {}) };
+}
+/** e de volta */
+export function daJanelaG(g) {
+  const fx = g.fx || {}, op = { ...g.op }; for (const k of Object.keys(op)) if (op[k] === undefined || op[k] === '') delete op[k];
+  op.legenda = fx.legenda === null ? 'nao' : fx.legenda && fx.legenda.pos ? LEG_POS[fx.legenda.pos] || op.legenda : op.legenda;
+  return gValido({ t: g.t, titulo: g.titulo, op, fx: g.fx, estilo: g.estilo, porLinhas: g.porLinhas });
+}
+/** os menus da faixa (título, legenda, rótulos) por cima da formatação já feita */
+export function comMenuG(gr, o) {
+  const g = gValido(gr), out = { ...g, ...('titulo' in o ? { titulo: o.titulo } : {}), op: { ...g.op, ...(o.op || {}) } }; if (!g.fx) return out;
+  const fx = JSON.parse(JSON.stringify(g.fx));
+  if ('titulo' in o) { if (fx.titulo === null) delete fx.titulo; else if (fx.titulo) delete fx.titulo.texto; }
+  if (o.op && 'legenda' in o.op && fx.legenda !== undefined) fx.legenda = o.op.legenda === 'nao' ? null : { ...(fx.legenda || {}), pos: POS_LEG[o.op.legenda] };
+  if (o.op && 'rotulos' in o.op) { if (fx.rotulos !== undefined) fx.rotulos = o.op.rotulos ? { ...(fx.rotulos || {}), val: true } : null; for (const s of Object.values(fx.series || {})) if (s && 'rotulos' in s) { if (o.op.rotulos) s.rotulos = { ...(s.rotulos || {}), val: true }; else s.rotulos = null; } }
+  return { ...out, fx };
+}
+/** estilo rápido, layout rápido, paleta e tirar a formatação */
+export function comPacoteG(gr, tipo, id, grade) {
+  const g = paraJanelaG(gr), it = { gr, grade }, P = planoDoGraficoQ(it, grade), n = Math.max(1, dadosDaGrade(grade, g.porLinhas).series.length);
+  if (tipo === 'limpar') { const r = gValido(gr); delete r.fx; delete r.estilo; delete r.op.cores; return r; }
+  if (tipo === 'estilo') return daJanelaG(aplicarPacote(g, fxDoEstilo(id, n), { estilo: id }));
+  if (tipo === 'layout') return daJanelaG(aplicarPacote(g, fxDoLayout(id, { titulo: g.titulo || 'Título do gráfico' })));
+  const p = PALETAS.find(([k]) => k === id); return p ? daJanelaG(aplicarPacote(g, pacoteCores(P, p[2]), { op: { ...g.op, cores: p[2].slice() } })) : gValido(gr);
 }
 
 const CACHE = new Map();
@@ -128,6 +160,6 @@ export function gradeParaTipo(t, grade) {
 
 /** a descrição do gráfico para o leitor de tela (texto alternativo automático) */
 export function descricaoQ(it) {
-  const g = gValido(it.gr), d = dadosDaGrade(it.grade);
+  const g = gValido(it.gr), d = dadosDaGrade(it.grade, g.porLinhas);
   return `${NOME_TIPO[g.t] || 'Gráfico'}${g.titulo ? ': ' + g.titulo : ''}, ${d.cats.length} ${d.cats.length === 1 ? 'categoria' : 'categorias'} e ${d.series.length} ${d.series.length === 1 ? 'série' : 'séries'}`;
 }

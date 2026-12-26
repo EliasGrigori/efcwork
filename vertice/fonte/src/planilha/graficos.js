@@ -167,6 +167,19 @@ function copiaJson(x, max = 400000) {
 }
 
 /** Limpa o que veio de arquivo ou de colar. */
+/** v0.6.264: a formatação do gráfico (cores, letras, eixos) sem nada que saia escrito no desenho como etiqueta: a cor é cor, o nome curto é nome
+    curto. Vale para o que vem de arquivo, da área de transferência e do quadro. */
+const TEXTO_LIVRE = new Set(['texto', 'fmt', 'nome', 'txt']), RX_COR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d.,% ]+\))$/i;
+export function fxSeguro(fx) {
+  const limpa = (v, k, n) => {
+    if (v === null || typeof v === 'boolean') return v; if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+    if (typeof v === 'string') { if (TEXTO_LIVRE.has(k)) return v.slice(0, 200); if (/^cor/i.test(k)) return RX_COR.test(v) ? v : undefined; return /["<>&]/.test(v) ? undefined : v.slice(0, 80); }
+    if (n > 12 || typeof v !== 'object') return undefined;
+    if (Array.isArray(v)) return v.slice(0, 2000).map((x) => limpa(x, k, n + 1)).filter((x) => x !== undefined);
+    const o = {}; for (const [kk, x] of Object.entries(v)) { if (kk === '__proto__' || kk === 'constructor') continue; const y = limpa(x, kk, n + 1); if (y !== undefined) o[kk] = y; } return o;
+  };
+  const c = copiaJson(fx); return c && typeof c === 'object' && !Array.isArray(c) ? limpa(c, '', 0) : null;
+}
 export function normalizarG(g) {
   const tipos = new Set([...TIPOS_GRAFICO.map((t) => t[0]), 'excel', 'cx']);
   const o = g && typeof g === 'object' ? g : {};
@@ -193,7 +206,7 @@ export function normalizarG(g) {
   if (o.porLinhas) out.porLinhas = true;
   if (o.xl) out.xl = String(o.xl).slice(0, 40); // tipo original do Excel (quando não temos igual)
   /* v0.6.1: formatação do editor (fx), estilo rápido e o plano do gráfico que veio do Excel (com o XML original) */
-  const fx = copiaJson(o.fx); if (fx) out.fx = fx;
+  const fx = fxSeguro(o.fx); if (fx) out.fx = fx;
   if (typeof o.estilo === 'string') out.estilo = o.estilo.slice(0, 20);
   /* v0.6.18 (D-44): gráfico novo do Excel (cascata, funil...): o XML guardado e o que o desenho usa */
   if (out.t === 'cx') {

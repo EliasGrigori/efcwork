@@ -5,7 +5,7 @@ import { FONTES, TAMANHOS_LETRA } from '../planilha/fontes.js';
 import { FORMATOS } from '../planilha/formato.js';
 import { GAVETAS, itensDaGaveta, CONTAS_AUTOSOMA, OUTROS_GRAFICOS } from '../planilha/biblioteca.js';
 import { NOME_TIPO, NOVOS_CX } from '../planilha/graficos.js';
-import { PALETAS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
+import { PALETAS, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
 import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
@@ -204,6 +204,10 @@ export const MENUS_FAIXA = {
     itens: [['nao', 'Nenhuma'], ['dir', 'Direita'], ['cima', 'Superior'], ['esq', 'Esquerda'], ['baixo', 'Inferior']].map(([k, n]) => ({ id: 'grafQ.legenda|' + k, nome: n })) },
   rotulosGrafQ: { nome: 'Rótulos de Dados', curto: 'Rótulos', ic: 'n:rotulosGraf', dica: 'Rótulos de Dados|Mostra o valor em cima de cada barra, ponto ou fatia.',
     itens: [{ id: 'grafQ.rotulos|nao', nome: 'Nenhum' }, { id: 'grafQ.rotulos|sim', nome: 'Mostrar' }] },
+  estiloGrafQ: { nome: 'Estilos Rápidos de Gráfico', curto: 'Estilos Rápidos', ic: 'n:estiloForma', dica: 'Estilos Rápidos|O visual inteiro de uma vez: Clássico, Limpo, Apresentação, Escuro, Semáforo da qualidade e Mínimo.', /* v0.6.264 */
+    itens: ESTILOS_RAPIDOS.map(([k, n, d]) => ({ id: 'grafQ.estilo|' + k, nome: n, dica: d })) },
+  layoutGrafQ: { nome: 'Layout Rápido de Gráfico', curto: 'Layout Rápido', ic: 'n:legendaGraf', dica: 'Layout Rápido|Onde ficam o título, a legenda, os valores e o nome dos eixos.',
+    itens: LAYOUTS_RAPIDOS.map(([k, n]) => ({ id: 'grafQ.layout|' + k, nome: n })) },
   coresGrafQ: { nome: 'Cores do Gráfico', curto: 'Cores', ic: 'grafico', dica: 'Cores do Gráfico|Paletas prontas (a Semáforo e a Cinza com destaque são boas para metas).',
     itens: PALETAS.map(([k, n]) => ({ id: 'grafQ.cores|' + k, nome: n })) },
   /* v0.6.135 (0.7.3e): Página Inicial › Selecionar e Organizar › Alinhar e Agrupar, como no Word */

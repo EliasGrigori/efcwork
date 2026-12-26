@@ -1,13 +1,16 @@
 /* Vértice Docs v0.6.186 a v0.6.188 (etapa 0.8.6, F159) · Gráfico no Quadro: a janela (tipo, dados e opções, com a prévia ao lado)
    e o gancho que liga o gráfico à tela do quadro: Inserir, dois cliques, a aba Design do Gráfico e a atualização das ligadas.
    Regras em graficoQuadro.js (desenho), graficoLigado.js (Planilha) e graficoPostits.js (contar os post-its). */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Janela } from '../ui/comum.jsx';
-import { TIPOS_Q, DA_QUALIDADE, GRADE_PADRAO_Q, LEGENDAS, gValido, svgDoGraficoQ, gradeParaTipo, numeroBr, descricaoQ } from './graficoQuadro.js';
+import { TEMA_CLARO } from '../planilha/desenhoGrafico.js'; import { ler as lerPref } from '../nucleo/armazem.js';
+import { dadosDaGrade, paraJanelaG, daJanelaG, comMenuG, comPacoteG, TIPOS_Q, DA_QUALIDADE, GRADE_PADRAO_Q, LEGENDAS, gValido, svgDoGraficoQ, gradeParaTipo, numeroBr, descricaoQ } from './graficoQuadro.js';
 import { CONTAS_Q, gradeDosPostits, gradeAgora } from './graficoPostits.js';
 import { PALETAS } from '../planilha/graficoPlano.js';
 import './graficoQuadro.css';
 
+const JanelaFormatar = lazy(() => import('../planilha/graficosUi.jsx').then((m) => ({ default: m.JanelaGrafico }))); /* só ao formatar */
+const modelosG = () => { try { const v = lerPref('planilha-modelos-grafico', []); return Array.isArray(v) ? v.slice(0, 8) : []; } catch { return []; } }; /* Meus estilos: os guardados na Planilha */
 const ROT = 'Atualizar gráfico da planilha';
 const canalDasAbas = (demo) => { try { return typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('efcdocs-abas' + (demo ? '-demo' : '')) : null; } catch { return null; } };
 
@@ -18,6 +21,7 @@ const canalDasAbas = (demo) => { try { return typeof BroadcastChannel !== 'undef
  */
 export function usarGraficoQ(q) {
   const { c, cx, aplicarQ, inserir, umItem, somenteLeitura } = q;
+  const [fmt, setFmt] = useState(null); /* v0.6.264: { id, aba } */
   const [jan, setJan] = useState(null); /* { id (null = novo), it } */
   const cRef = useRef(c); cRef.current = c;
   const graf = umItem && umItem.tipo === 'grafico' ? umItem : null;
@@ -85,10 +89,14 @@ export function usarGraficoQ(q) {
     switch (cmd) {
       case 'grafQ.dados': abrir(graf); return true;
       case 'grafQ.tipo': if (!v) { abrir(graf); return true; } return mudarGr((g) => ({ ...g, t: v }), 'Tipo do gráfico');
-      case 'grafQ.titulo': if (!v) return true; return mudarGr((g) => ({ ...g, titulo: v === 'nenhum' ? '' : g.titulo || 'Título do gráfico' }), 'Título do gráfico');
-      case 'grafQ.legenda': if (!v) return true; return mudarGr((g) => ({ ...g, op: { ...g.op, legenda: v } }), 'Legenda do gráfico');
-      case 'grafQ.rotulos': if (!v) return true; return mudarGr((g) => ({ ...g, op: { ...g.op, rotulos: v === 'sim' } }), 'Rótulos do gráfico');
-      case 'grafQ.cores': { if (!v) return true; const p = PALETAS.find(([k]) => k === v); return mudarGr((g) => ({ ...g, estilo: v, op: { ...g.op, cores: p ? p[2] : [] } }), 'Cores do gráfico'); }
+      case 'grafQ.titulo': if (!v) return true; return mudarGr((g) => comMenuG(g, { titulo: v === 'nenhum' ? '' : g.titulo || (g.fx && g.fx.titulo && g.fx.titulo.texto) || 'Título do gráfico' }), 'Título do gráfico');
+      case 'grafQ.legenda': if (!v) return true; return mudarGr((g) => comMenuG(g, { op: { legenda: v } }), 'Legenda do gráfico');
+      case 'grafQ.rotulos': if (!v) return true; return mudarGr((g) => comMenuG(g, { op: { rotulos: v === 'sim' } }), 'Rótulos do gráfico');
+      case 'grafQ.cores': { if (!v) return true; const p = PALETAS.find(([k]) => k === v); if (gValido(graf.gr).fx) return mudarGr((g) => comPacoteG(g, 'cores', v, gradeAgora(cRef.current, graf)), 'Cores do gráfico'); return mudarGr((g) => ({ ...g, estilo: v, op: { ...g.op, cores: p ? p[2] : [] } }), 'Cores do gráfico'); }
+      /* v0.6.264: Formatar gráfico, como na Planilha */
+      case 'grafQ.formatar': setFmt({ id: graf.id, aba: v || undefined }); return true;
+      case 'grafQ.estilo': case 'grafQ.layout': { if (!v) { setFmt({ id: graf.id, aba: 'estilo' }); return true; } const tp = cmd.slice(6); return mudarGr((g) => comPacoteG(g, tp, v, gradeAgora(cRef.current, graf)), tp === 'estilo' ? 'Estilo do gráfico' : 'Layout do gráfico'); }
+      case 'grafQ.limpar': if (!gValido(graf.gr).fx) { cx.avisar('Este gráfico já está com o formato padrão.', { ic: 'info' }); return true; } return mudarGr((g) => comPacoteG(g, 'limpar', '', []), 'Tirar a formatação do gráfico');
       case 'grafQ.atualizar': if (graf.origem !== 'planilha') { cx.avisar('Só o gráfico ligado a uma planilha se atualiza. Este usa a tabelinha própria ou os post-its.', { ic: 'info' }); return true; } atualizar([graf.lig.id], true); return true;
       case 'grafQ.desligar': {
         if (graf.origem === 'grade') { cx.avisar('Este gráfico já usa a tabelinha própria.', { ic: 'info' }); return true; }
@@ -99,7 +107,13 @@ export function usarGraficoQ(q) {
     }
   };
   const gq = (it) => (it.tipo === 'grafico' && it.origem === 'postits' ? JSON.stringify(gradeAgora(c, it)) : undefined);
-  const janela = jan && <JanelaGraficoQ c={c} cx={cx} novo={!jan.id} inicial={jan.it} aoFechar={() => setJan(null)} aoOk={ok} />;
+  const itF = fmt && c.itens[fmt.id], gradeF = itF ? gradeAgora(c, itF) : null;
+  const janelaF = itF && itF.tipo === 'grafico' && <Suspense fallback={null}><JanelaFormatar cel={cx.cel} abaInicial={fmt.aba} inicial={paraJanelaG(itF.gr)} faixaPadrao="" tema={TEMA_CLARO} tamanho={{ w: itF.w, h: itF.h }} modelos={modelosG()}
+    fonteDados={itF.origem === 'planilha' ? 'planilha "' + ((itF.lig && itF.lig.nome) || '') + '"' : itF.origem === 'postits' ? 'post-its deste quadro' : 'tabelinha do gráfico'}
+    lerDados={(fx, pl) => ({ d: dadosDaGrade(gradeF, pl), aba: '', fx: '' })}
+    aoAplicar={(g) => { const it = cRef.current.itens[fmt.id]; if (!it) return; const gr = daJanelaG(g); aplicarQ({ ['itens.' + it.id]: { ...it, gr, texto: descricaoQ({ gr, grade: gradeF }) } }, 'Formatar gráfico', 'editou gráfico'); }}
+    aoFechar={() => setFmt(null)} /></Suspense>;
+  const janela = janelaF || jan && <JanelaGraficoQ c={c} cx={cx} novo={!jan.id} inicial={jan.it} aoFechar={() => setJan(null)} aoOk={ok} />;
   return { janela, novo, abrir, trata, gq, atualizar };
 }
 
