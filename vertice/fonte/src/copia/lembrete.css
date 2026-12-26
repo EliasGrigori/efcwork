@@ -2,3 +2,5 @@
 .copia-lembra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border-light); border-left: 3px solid var(--warn); border-radius: var(--r-ctl); background: var(--surface); font-size: 13px; }
 .copia-lembra span { flex: 1; min-width: 200px; }
 .copia-lembra > svg { width: 18px; height: 18px; flex: none; color: var(--warn); }
+/* v0.6.279: a parte que não carregou, por cima da tela */
+.fundo.protecao-j { display: grid; place-items: center; padding: 16px; }

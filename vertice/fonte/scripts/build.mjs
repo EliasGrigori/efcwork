@@ -53,7 +53,12 @@ const css = assets.find((f) => f.endsWith('.css'));
 
 for (const f of readdirSync(join(raiz, 'publico'))) copyFileSync(join(raiz, 'publico', f), join(dist, f));
 
+/* v0.6.279: as partes que a primeira tela usa vêm todas de uma vez (sem isto, o navegador só descobria cada uma depois de ler a anterior) */
+const saidas = r.metafile.outputs, chaveDe = Object.fromEntries(Object.keys(saidas).map((k) => [k.split('/').pop(), k])), primeiras = new Set(), pilha = [js];
+while (pilha.length) for (const i of saidas[chaveDe[pilha.pop()]].imports) { const n = i.path.split('/').pop(); if (i.kind === 'import-statement' && !primeiras.has(n)) { primeiras.add(n); pilha.push(n); } }
+const adiante = [js, ...primeiras].map((f) => `<link rel="modulepreload" href="./assets/${f}">`).join('');
 const index = comCsp(readFileSync(join(raiz, 'scripts/index.modelo.html'), 'utf8')) /* v0.6.101: regra de segurança (CSP) */
+  .replace('</head>', adiante + '\n</head>')
   .replace('{{CSS}}', './assets/' + css)
   .replace('{{JS}}', './assets/' + js);
 writeFileSync(join(dist, 'index.html'), index);

@@ -4,7 +4,6 @@ import { Motor } from '../planilha/motor.js';
 import { normalizarPlanilha } from '../planilha/modelo.js';
 import { normalizarImp } from '../planilha/impressao.js';
 import { gerarImpressao } from '../planilha/imprimirLivro.js';
-import { EFD } from './ponte.js';
 import { camposDoLivro, preencher, conferirPedido, PAGINAS_MAX } from './campos.js';
 
 /** As abas que saem no pedido: as visíveis que têm campo do Cwork marcado, na ordem do livro; sem nenhuma, a primeira visível. */
@@ -37,9 +36,4 @@ export function paginasDoPedido(item, arquivo, revAtual) {
   return { paginas, folhas: r.folhas.length, conteudos: folhas, campos: campos.length };
 }
 
-/** "Preencher e imprimir" a partir do resumo do envio: vale só o que o documento tem marcado (o resto fica no painel). */
-export function pedidoDoResumo(resumo, conteudo) {
-  const marcados = new Set(camposDoLivro(conteudo).campos.map((x) => x.lista || x.chave)), dados = {};
-  for (const [k, v] of Object.entries(resumo.dados || {})) if (marcados.has(k) && k in EFD.CAMPOS) dados[k] = v;
-  return { local: true, pid: 'plocal00', docId: resumo.docId, de: 'efcwork', copias: 1, criadoEm: new Date().toISOString(), dados, titulo: resumo.titulo || '' };
-}
+export { pedidoDoResumo } from './resumo.js'; /* v0.6.279: à parte, para o app não carregar a impressão da planilha ao abrir */

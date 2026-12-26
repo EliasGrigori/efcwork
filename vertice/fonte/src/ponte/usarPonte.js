@@ -8,7 +8,7 @@ import { irPara } from '../ui/comum.jsx';
 import { ponteDoCwork } from '../nucleo/loginCwork.js'; import { molduraDoCwork } from '../nucleo/emCwork.js';
 import { EFD, montarEnvio, PODE_COMPARTILHAR, SUBABAS } from './ponte.js';
 import { camposDoLivro, camposParaPub } from './campos.js';
-import { pedidoDoResumo } from './pedido.js';
+import { pedidoDoResumo } from './resumo.js';
 import { temCaixa, lerEstado, marcarEstado, porNaCaixa, conferirRecebidos, esperandoAqui, pegar, apagar, ouvir } from './caixa.js';
 
 const AVISADOS = new Set();

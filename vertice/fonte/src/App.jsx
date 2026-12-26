@@ -19,31 +19,18 @@ import { quemSou, nomeGravado, ehDono, definirLogin } from './nucleo/quem.js'; /
 import { lerLogin, ponteDoCwork, aoMudarLogin, situacaoDoAcesso } from './nucleo/loginCwork.js'; /* v0.6.73 (P2): login do Cwork */
 import { usarNuvem } from './ponte/usarNuvem.js'; /* v0.6.75 (P4): nuvem do Cwork */
 import { TelaAcesso } from './ui/acessoCwork.jsx';
-import { TelaSemMenus, docDaRota } from './ui/modoDocumento.jsx';
+import { docDaRota } from './nucleo/rotaDoc.js'; import { sobDemanda, adiantarTelas } from './ui/sobDemanda.jsx'; /* v0.6.279 */
 import { molduraDoCwork } from './nucleo/emCwork.js'; import { usarTemaCwork } from './nucleo/temaCwork.js'; /* v0.6.81: tema do Cwork */
 import { avisarCwork } from './nucleo/emCwork.js'; /* v0.6.72 (P1): a aba do Cwork mostra o arquivo aberto */
 import { normalizarPrefs } from './nucleo/prefs.js';
-import { normalizarQuadro } from './quadro/modelo.js';
-import { Icone, Avisos, Pergunta, useMedia, useRota, usarVoltar, irPara, dataHora, hora } from './ui/comum.jsx';
-import { Topo } from './ui/faixa.jsx';
-import { DicasComandos } from './ui/dica.jsx';
-import { Menu, BarraCelular } from './ui/menu.jsx';
-import { Paleta, Opcoes, Painel } from './ui/janelas.jsx';
-import { Inicio, ListaDoTipo, Lixeira, EditorEmBreve } from './ui/paginas.jsx'; /* v0.6.184: EmBreve saiu (Pastas pronta) */
-import { Quadro } from './quadro/Quadro.jsx';
-import { Planilha } from './planilha/Planilha.jsx';
-import { normalizarPlanilha } from './planilha/modelo.js';
-import { StatusPlanilha } from './planilha/partes.jsx';
-import { LinhaDoTempo } from './ui/historico.jsx';
-import { JanelaAbrirExcel } from './ui/excel.jsx';
-import { SoltarArquivo } from './ui/soltar.jsx';
+import { useMedia, useRota, usarVoltar, irPara, dataHora, hora } from './ui/comum.jsx';
 import { usarPonte, podeSalvarNoCwork, marcarPedido } from './ponte/usarPonte.js'; import { bloqueioLixeira } from './nucleo/separar.js'; /* v0.6.87 */
-import { DocsInternos, JanelaInterno, ResumoEnvio } from './ui/internos.jsx'; import { DocsExternos, verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
-import { PainelCampos, TelaPedido, TelaEtiquetas } from './ponte/camposUi.jsx';
+import { verPdfDepois } from './ui/externos.jsx'; /* v0.6.82: PDF no Vértice */
 import { usarLancamentos } from './pastas/usarLancamentos.jsx'; import { ehRegistro } from './pastas/lancamento.js'; /* v0.6.183 (0.8.5b) */
 import { usePwa, abrirConteudo } from './ui/appPartes.jsx'; import { usarTecladoDoCelular } from './ui/tecladoCelular.js'; import { conteudoDaRota } from './ui/conteudoApp.jsx'; import { telaDoApp } from './ui/telaApp.jsx'; /* v0.6.103 */
 
 /* v0.6.103: TRILHA, TITULOS, usePwa, abrirConteudo e AlcaMenu moram em ui/appPartes.jsx */
+const TelaSemMenus = sobDemanda(() => import('./ui/modoDocumento.jsx'), 'TelaSemMenus');
 const NOVO_POR_CMD = { 'arquivo.novaPlanilha': 'planilha', 'arquivo.novoDocumento': 'docx', 'arquivo.novoQuadro': 'postits' };
 const DO_MODULO = { planilha: 'da planilha', docx: 'do documento', postits: 'do quadro' };
 
@@ -141,6 +128,7 @@ export function App() {
     return () => { removeEventListener('pointerdown', seguir, true); removeEventListener('keydown', seguir, true); };
   }, []);
 
+  useEffect(() => { adiantarTelas(); }, []); /* v0.6.279 */
   const { fichas, lendo, recarregar, trocarFicha } = usarLista(banco, avisar); /* v0.6.276 */
 
   /* ---------- o mesmo arquivo em duas abas do navegador (nada pode se perder em silêncio) ----------

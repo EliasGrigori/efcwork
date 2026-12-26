@@ -12,13 +12,7 @@ import { normalizarImp } from './impressao.js';
 import { gerarImpressao, areaUsada } from './imprimirLivro.js';
 
 /** "#/documento/<id>" ou "#/documento/<id>/<aba>" → { id, aba } (rota já sem o "#/"). */
-export function rotaDoDocumento(rota) {
-  const m = /^documento\/([^/]+)(?:\/(.+))?$/.exec(String(rota || ''));
-  if (!m) return null;
-  let aba = m[2] || '';
-  try { aba = decodeURIComponent(aba); } catch { /* endereço torto: vale como veio */ }
-  return { id: m[1], aba };
-}
+export { rotaDoDocumento } from '../nucleo/rotaDoc.js'; /* v0.6.279 */
 
 /** A aba pedida (pelo id ou pelo nome); sem pedido ou sem achar, a primeira visível. */
 export function abaDoDocumento(c, pedida) {

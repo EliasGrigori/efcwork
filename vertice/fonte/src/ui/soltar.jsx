@@ -5,11 +5,12 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Icone } from './comum.jsx';
 import { separarSoltos, trazArquivo } from '../nucleo/soltar.js';
 import { lerWordNovo } from './abrirWord.jsx';
-import { JanelaAbrirExcel } from './excel.jsx';
+import { sobDemanda } from './sobDemanda.jsx'; /* v0.6.279 */
 import { JanelaImportarPdf, destinosDoPdf } from './externos.jsx';
 import { usarCopiaDoDia } from '../copia/LembreteCopia.jsx';
 import './soltar.css';
 
+const JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { janela: true });
 const JanelaRestaurar = lazy(() => import('../copia/copiaUi.jsx').then((m) => ({ default: m.JanelaRestaurar })));
 const JanelaAbrirCsv = lazy(() => import('./abrirCsv.jsx'));
 /** Outra tela que escolheu um arquivo (ex.: um .csv na janela do Excel) manda para a mesma fila. */

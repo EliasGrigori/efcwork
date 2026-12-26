@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icone, Pergunta, Avisos, usarEsc } from './comum.jsx';
 import { ResumoEnvio } from './internos.jsx';
 import { avisarCwork } from '../nucleo/emCwork.js';
-import { abrirParaDocumento, paginasDoDocumento, escreverNoDocumento, textoDoCampo, opcoesDoCampo, rotaDoDocumento } from '../planilha/modoDocumento.js';
+import { abrirParaDocumento, paginasDoDocumento, escreverNoDocumento, textoDoCampo, opcoesDoCampo } from '../planilha/modoDocumento.js';
 import { normalizarImp } from '../planilha/impressao.js';
 import { gerarImpressao, imprimirPaginas } from '../planilha/imprimirLivro.js';
 import { svgDaPagina } from '../planilha/paginaDesenho.js';
@@ -18,12 +18,7 @@ import { normalizarPlanilha } from '../planilha/modelo.js';
 import { ProporRevisao, SituacaoRevisao, temRascunho } from './proporRevisao.jsx'; import { portaRevisoes, usarRevisoes } from '../ponte/revisoes.js'; /* v0.6.270 */
 import './modoDocumento.css';
 
-/** O documento que a rota pede. Quem só entra pelo documento ligado (ITEM 195) também vê "#/arq/<id>" assim. */
-export function docDaRota(rota, login) {
-  const d = rotaDoDocumento(rota);
-  if (d) return d;
-  return login && login.soDocumento && rota.startsWith('arq/') ? { id: rota.slice(4), aba: '' } : null;
-}
+export { docDaRota } from '../nucleo/rotaDoc.js'; /* v0.6.279 */
 
 function Campo({ f, pg, conteudo, motor, abaId, aoEscrever }) {
   const [rascunho, setRascunho] = useState(null);

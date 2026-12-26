@@ -3,15 +3,15 @@
 import { DocsExternos } from './externos.jsx';
 import { DocsInternos } from './internos.jsx';
 import { EditorEmBreve, Inicio, ListaDoTipo, Lixeira } from './paginas.jsx';
-import { Planilha } from '../planilha/Planilha.jsx';
-import { Quadro } from '../quadro/Quadro.jsx';
 import { TIPOS } from '../nucleo/modelo.js';
-import { Documento } from '../documento/Documento.jsx';
-import { TelaEtiquetas, TelaPedido } from '../ponte/camposUi.jsx';
 import { irPara } from './comum.jsx';
 import { Protecao } from './protecao.jsx'; /* v0.6.257 */
-import { TelaRevisao } from './telaRevisao.jsx'; /* v0.6.270 */
 import { PaginaPastas } from '../pastas/PaginaPastas.jsx'; /* v0.6.182 (0.8.5a) */
+import { sobDemanda } from './sobDemanda.jsx';
+
+/* v0.6.279: cada editor só entra quando alguém abre um arquivo dele (e chega antes, com o app parado) */
+export const Planilha = sobDemanda(() => import('../planilha/Planilha.jsx'), 'Planilha', { antes: true }), Documento = sobDemanda(() => import('../documento/Documento.jsx'), 'Documento', { antes: true }), Quadro = sobDemanda(() => import('../quadro/Quadro.jsx'), 'Quadro', { antes: true });
+const TelaPedido = sobDemanda(() => import('../ponte/camposUi.jsx'), 'TelaPedido'), TelaEtiquetas = sobDemanda(() => import('../ponte/camposUi.jsx'), 'TelaEtiquetas'), TelaRevisao = sobDemanda(() => import('./telaRevisao.jsx'), 'TelaRevisao');
 
 export function conteudoDaRota(q) {
   const { abrindo, aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota } = q;

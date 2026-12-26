@@ -4,13 +4,11 @@
 import { Avisos, Icone, Pergunta, hora } from './comum.jsx';
 import { BarraCelular, Menu } from './menu.jsx';
 import { DicasComandos } from './dica.jsx';
-import { JanelaAbrirExcel } from './excel.jsx';
 import { JanelaInterno, ResumoEnvio } from './internos.jsx'; import { FaixaRegistro } from '../pastas/usarLancamentos.jsx';
 import { LinhaDoTempo } from './historico.jsx';
 import { Opcoes, Painel, Paleta } from './janelas.jsx';
-import { PainelCampos } from '../ponte/camposUi.jsx';
 import { SoltarArquivo } from './soltar.jsx';
-import { StatusPlanilha } from '../planilha/partes.jsx';
+import { sobDemanda } from './sobDemanda.jsx'; /* v0.6.279 */
 import { TIPOS, VERSAO } from '../nucleo/modelo.js';
 import { TopoDaRota } from '../pastas/topoPasta.jsx'; /* v0.6.223 */
 import { atualizarAgora } from '../nucleo/pwa.js';
@@ -20,6 +18,7 @@ import { tamanhoLegivel } from '../nucleo/compacta.js';
 import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
+const JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { antes: true, janela: true }), StatusPlanilha = sobDemanda(() => import('../planilha/partes.jsx'), 'StatusPlanilha', { nada: true }), PainelCampos = sobDemanda(() => import('../ponte/camposUi.jsx'), 'PainelCampos', { nada: true });
 export function telaDoApp(q) {
   const { semGravar, gravarJa, aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
   return (
