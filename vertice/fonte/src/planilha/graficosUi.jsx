@@ -395,7 +395,7 @@ modelos.length > 0 && (
             {ABAS.map(([k, t, ic]) => <button key={k} type="button" role="tab" aria-selected={aba === k} data-ge-aba={k} onClick={() => setAba(k)}><Icone n={ic} /><span>{t}</span></button>)}
           </div>
           <div className="ge-painel" role="tabpanel">
-            {aba === 'tipo' && <AbaTipo {...{ g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />}
+            {aba === 'tipo' && <AbaTipo {...{ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, lerFaixa, carta }} />}
             {aba === 'estilo' && <AbaEstilo {...{ g, gv, P, setG, series, cores }} />}
             {aba === 'series' && <AbaSeries {...{ g, gv, ehX, tipo, P, series, serieSel, setSerieSel, pontoSel, setPontoSel, mx, cores }} />}
             {aba === 'eixos' && <AbaEixos {...{ P, eixoSel, setEixoSel, mx, cores, ehX, g, mudaOp }} />}
@@ -477,7 +477,7 @@ function AbaTipo({ aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lid
             </button>
           ))}
         </div>
-        {aoTipoNovo && !ehResumo(fx) && <div className="gr-tipos gr-novos" role="group" aria-label="Tipos novos do Excel">{NOVOS_CX.map(([t, nome]) => <button key={t} type="button" className="gr-tipo" data-gr-novo={t} title={nome} onClick={() => aoTipoNovo(t, fx)}><span className="gr-tipo-svg" dangerouslySetInnerHTML={{ __html: FIG_NOVO[t] }} /><span>{nome}</span></button>)}</div>}
+        {aoTipoNovo && <div className="gr-tipos gr-novos" role="group" aria-label="Tipos novos do Excel">{NOVOS_CX.map(([t, nome]) => <button key={t} type="button" className="gr-tipo" data-gr-novo={t} title={nome} onClick={() => aoTipoNovo(t, fx)}><span className="gr-tipo-svg" dangerouslySetInnerHTML={{ __html: FIG_NOVO[t] }} /><span>{nome}</span></button>)}</div>}
       </section>}
       {ver('opcoes') && <section className="rg-cartao ge-s-opcoes">
         <span className="rg-cab">Opções</span>

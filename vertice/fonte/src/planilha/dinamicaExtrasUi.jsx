@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as T from './dinamica.js';
+import { chaveCalc } from './itemCalculado.js';
 import { erroDoNome, prepararContas, trocarNome } from './campoCalculado.js';
 import { abaDaRef, cobreOutra, lugarParaMaisUma, refDaCelula, usarRef } from './dinamicasVarias.js';
 import { abrirInserirTempo } from './linhaTempoUi.jsx';
@@ -36,28 +37,41 @@ export function editarConta({ c, din, r, motor, cx, aplicar }, n) {
   } : null;
   cx.perguntar({ Componente: JanelaConta, props: { nome: n || '', conta: atual ? atual.f : '', campos: [...daLista, ...outras.map((x) => x.n)], botoes: [...r.fonte.campos.filter((x) => x.num).map((x) => x.n), ...outras.map((x) => x.n)], daLista, outras, previa, aoAplicar, aoExcluir } });
 }
-export function JanelaConta({ nome: n0, conta, campos, botoes, daLista, outras, previa, aoAplicar, aoExcluir, aoFechar }) {
+/* ---------------- item calculado (v0.6.260) ---------------- */
+const TX_CAMPO = { ja: 'Campo calculado', novo: 'Novo campo calculado', nome: 'Margem', conta: '= Receita - Custo', lista: 'Campos', dica: 'A conta usa a soma de cada campo, em cada linha do resumo.', total: 'No total da lista', excluir: 'Excluir o campo calculado' };
+const TX_ITEM = { ja: 'Item calculado', novo: 'Novo item calculado', nome: 'Norte e Sul', conta: '= Norte + Sul', lista: 'Itens', dica: 'O item vira mais uma linha do campo e também entra no total geral, como no Excel.', total: 'Dá', excluir: 'Excluir o item calculado' };
+export function editarItem({ c, din, r, motor, cx, aplicar }, campo, t0) {
+  const itens = T.itensDoCampo(c, motor, r.fonte, { n: campo }).filter((x) => x.k !== 'v'), daLista = itens.map((x) => x.t), lista = (din.ic || {})[campo] || [], outros = lista.filter((x) => x.t !== t0), atual = lista.find((x) => x.t === t0);
+  const previa = (t, f) => { if (!din.val.length) return null; const q = T.calcularDinamica(c, motor, { src: din.src, lin: [{ n: campo }], calc: din.calc, val: [{ ...din.val[0], p: undefined }], ic: { [campo]: [...outros, { t, f }] } }); if (q.erro) return null; const o = q.est.ordemL.find((x) => !x.total && x.p === T.SEP + chaveCalc(t)), x = o && q.cels.get(chave(o.l, 1)); return x && x.v !== undefined ? (typeof x.v === 'object' ? x.v.e : formatar(x.v, x.nf || 'General').t) : null; };
+  const aoAplicar = (t, f) => {
+    const todos = [...daLista, ...lista.map((x) => x.t)], l = atual ? lista.map((x) => (x.t === t0 ? { t, f } : t === t0 ? x : { ...x, f: trocarNome(x.f, todos, t0, t) })) : [...lista, { t, f }], k0 = chaveCalc(t0 || ''), troca = (fs) => fs.map((x) => (atual && x.n === campo && x.fora ? { ...x, fora: x.fora.map((k) => (k === k0 ? chaveCalc(t) : k)) } : x));
+    aplicar({ ...T.comItensCalc(din, campo, l), lin: troca(din.lin), col: troca(din.col) }, `Item calculado ${t}`);
+  };
+  const aoExcluir = atual ? () => { const usa = [...prepararContas(outros.map((x) => ({ n: x.t, f: x.f })), [...daLista, t0]).values()].find((x) => x.usa.includes(t0)); if (usa) { cx.avisar(`O item ${usa.n} usa esta conta. Mude ele antes de excluir.`, { ic: 'aviso' }); return false; } aplicar(T.comItensCalc(din, campo, outros), `Excluir o item ${t0}`); return true; } : null;
+  cx.perguntar({ Componente: JanelaConta, props: { tx: TX_ITEM, sub: campo, nome: t0 || '', conta: atual ? atual.f : '', campos: [...daLista, ...outros.map((x) => x.t)], botoes: [...daLista.slice(0, 200), ...outros.map((x) => x.t)], daLista, outras: outros.map((x) => ({ n: x.t, f: x.f })), previa, aoAplicar, aoExcluir } });
+}
+export function JanelaConta({ tx = TX_CAMPO, sub, nome: n0, conta, campos, botoes, daLista, outras, previa, aoAplicar, aoExcluir, aoFechar }) {
   const [nome, setNome] = useState(n0), [f, setF] = useState(conta || ''), [tocou, setTocou] = useState(!!n0), caixa = useRef(null);
   const limpa = f.trim().replace(/^=\s*/, ''), nm = nome.trim();
-  const erroF = useMemo(() => (limpa ? prepararContas([...outras, { n: nm || '\u0002', f: limpa }], daLista).get(nm || '\u0002').erro || '' : ''), [limpa, nm]); // eslint-disable-line react-hooks/exhaustive-deps
-  const erroN = nm ? erroDoNome(nm, campos) : '', ok = nm && limpa && !erroF && !erroN;
+  const dizer = (t) => (tx === TX_ITEM ? t.replace(/campo calculado/g, 'item calculado').replace(/\b(o|um) campo\b/g, '$1 item').replace('Receita - Custo', 'Norte + Sul') : t), erroF = useMemo(() => (limpa ? prepararContas([...outras, { n: nm || '\u0002', f: limpa }], daLista).get(nm || '\u0002').erro || '' : ''), [limpa, nm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const erroN = nm ? dizer(erroDoNome(nm, campos)).replace('ao campo', tx === TX_ITEM ? 'ao item' : 'ao campo') : '', ok = nm && limpa && !erroF && !erroN;
   const total = useMemo(() => { if (!limpa || erroF) return ''; try { return previa(nm || 'Conta', limpa) || ''; } catch { return ''; } }, [limpa, erroF]); // eslint-disable-line react-hooks/exhaustive-deps
   const por = (t) => { const el = caixa.current, a = el ? el.selectionStart : f.length, b = el ? el.selectionEnd : f.length, antes = f.slice(0, a), s = (antes && !/[\s(;=]$/.test(antes) ? ' ' : '') + t; setF(antes + s + f.slice(b)); setTocou(true); cursor.current = a + s.length; if (el) el.focus(); };
   const cursor = useRef(null); useLayoutEffect(() => { if (cursor.current == null || !caixa.current) return; const q = cursor.current; cursor.current = null; caixa.current.setSelectionRange(q, q); });
   const nomeNaConta = (x) => (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(x) ? x : `'${x.replace(/'/g, "''")}'`);
   const aplicar = () => { if (!ok) return; aoAplicar(nm, limpa); aoFechar(); };
   return (
-    <Janela titulo={n0 ? 'Campo calculado' : 'Novo campo calculado'} icone="n:funcao" aoFechar={aoFechar} classe="pl-jdados din-jconta"
-      acoes={aoExcluir && <button type="button" className="iconbtn" data-din-conta-excluir aria-label="Excluir o campo calculado" title="Excluir o campo calculado" onClick={() => { if (aoExcluir()) aoFechar(); }}><Icone n="lixeira" /></button>} rodape={(
+    <Janela titulo={n0 ? tx.ja : tx.novo} subtitulo={sub} icone="n:funcao" aoFechar={aoFechar} classe="pl-jdados din-jconta"
+      acoes={aoExcluir && <button type="button" className="iconbtn" data-din-conta-excluir aria-label={tx.excluir} title={tx.excluir} onClick={() => { if (aoExcluir()) aoFechar(); }}><Icone n="lixeira" /></button>} rodape={(
         <><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-din-conta-ok disabled={!ok} onClick={aplicar}>OK</button></>
       )}>
       <div className="janela-c rg-corpo">
         <section className="rg-cartao">
-          <label className="campo-t">Nome<input data-foco data-din-conta-nome value={nome} maxLength={60} placeholder="Margem" onChange={(ev) => setNome(ev.target.value)} /></label>
-          <label className="campo-t">Conta<textarea ref={caixa} rows={2} spellCheck={false} data-din-conta-f value={f} placeholder="= Receita - Custo" onChange={(ev) => { setF(ev.target.value); setTocou(true); }} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); aplicar(); } }} /></label>
-          <p className={'dd-dica' + ((tocou && erroF) || erroN ? ' din-erro' : '')} data-din-conta-aviso role={(tocou && erroF) || erroN ? 'alert' : undefined}>{erroN || (tocou && erroF) || (total ? `No total da lista: ${total}` : 'A conta usa a soma de cada campo, em cada linha do resumo.')}</p>
+          <label className="campo-t">Nome<input data-foco data-din-conta-nome value={nome} maxLength={60} placeholder={tx.nome} onChange={(ev) => setNome(ev.target.value)} /></label>
+          <label className="campo-t">Conta<textarea ref={caixa} rows={2} spellCheck={false} data-din-conta-f value={f} placeholder={tx.conta} onChange={(ev) => { setF(ev.target.value); setTocou(true); }} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); aplicar(); } }} /></label>
+          <p className={'dd-dica' + ((tocou && erroF) || erroN ? ' din-erro' : '')} data-din-conta-aviso role={(tocou && erroF) || erroN ? 'alert' : undefined}>{erroN || (tocou && dizer(erroF)) || (total ? `${tx.total}: ${total}${tx === TX_ITEM ? '. ' + tx.dica : ''}` : tx.dica)}</p>
         </section>
-        <section className="rg-cartao"><span className="rg-cab">Campos</span>
+        <section className="rg-cartao"><span className="rg-cab">{tx.lista}</span>
           <div className="din-conta-campos">{(botoes.length ? botoes : campos).map((x) => <button key={x} type="button" className="btn sm" data-din-conta-campo={x} onClick={() => por(nomeNaConta(x))}>{x}</button>)}</div>
           <div className="din-conta-sinais">{['+', '-', '*', '/', '(', ')'].map((x) => <button key={x} type="button" className="btn sm" aria-label={{ '+': 'Mais', '-': 'Menos', '*': 'Vezes', '/': 'Dividido por', '(': 'Abre parêntese', ')': 'Fecha parêntese' }[x]} onClick={() => por(x)}>{x}</button>)}</div>
         </section>

@@ -2,17 +2,35 @@
    Num campo de Linhas ou Colunas: filt = { t: 'rot', op, a, b } (pelo nome do item), { t: 'val', op, a, b, v } (pelo número) ou
    { t: 'top', n, m: 'itens' | 'pct' | 'soma', b: 1 = os menores, v }; v = 'campo|conta' de Valores. Como no Excel, um filtro por campo:
    escolher itens na lista tira o filtro, e o contrário também.
+   v0.6.260: { t: 'dat', op, a, b } = filtro de data (a e b em dias; os períodos contam a partir de hoje). Vale para a data da lista, mesmo com o campo por mês ou ano.
    Grupos: o campo aparece como { n, g: 'fx' } (din.fx[n] = { de, ate, por }) ou { n, g: 'gi' } (din.ag[n] = [{ t: nome, ks: [itens] }]). */
 import { compararOrdem } from './dados.js';
+import { faixaDoPeriodo, PERIODOS, serial } from './filtroCriterios.js';
 
 export const OPS_ROTULO = [['contem', 'Contém'], ['naoContem', 'Não contém'], ['comeca', 'Começa com'], ['naoComeca', 'Não começa com'], ['termina', 'Termina com'], ['naoTermina', 'Não termina com'], ['igual', 'É igual a'], ['dif', 'É diferente de'], ['maior', 'É maior que'], ['maiorIg', 'É maior ou igual a'], ['menor', 'É menor que'], ['menorIg', 'É menor ou igual a'], ['entre', 'Está entre'], ['fora', 'Não está entre']];
 export const OPS_VALOR = OPS_ROTULO.slice(6);
 export const MODOS_TOP = [['itens', 'itens'], ['pct', '% do total'], ['soma', 'até somar']];
+/* v0.6.260: filtro de data */
+export const OPS_DATA = [['igual', 'É igual a'], ['dif', 'É diferente de'], ['antes', 'É antes de'], ['depois', 'É depois de'], ['entre', 'Está entre'], ...PERIODOS.slice(0, 9), ['esteTri', 'Este trimestre'], ['triPassado', 'Trimestre passado'], ['proximoTri', 'Próximo trimestre'], ...PERIODOS.slice(9), ['ateHoje', 'Do começo do ano até hoje'],
+  ...['1º', '2º', '3º', '4º'].map((t, i) => ['t' + (i + 1), `${t} trimestre de qualquer ano`]), ...['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'].map((t, i) => ['m' + (i + 1), `${t} de qualquer ano`])];
+export const comDataDigitada = (op) => ['igual', 'dif', 'antes', 'depois', 'entre'].includes(op);
+/** O dia (número do Excel) entra? O que não é data fica de fora, como no Excel. */
+export function testeDaData(f, hoje = new Date()) {
+  const { op } = f, m = /^([mt])(\d+)$/.exec(op), mes = (v) => new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).getUTCMonth(); let de = -Infinity, ate = Infinity;
+  if (m) return (v) => typeof v === 'number' && v >= 1 && (m[1] === 'm' ? mes(v) === +m[2] - 1 : Math.floor(mes(v) / 3) === +m[2] - 1);
+  if (op === 'dif') return (v) => typeof v === 'number' && Math.floor(v) !== f.a;
+  const y = hoje.getFullYear(), t = Math.floor(hoje.getMonth() / 3), tri = (k) => [serial(new Date(y, (t + k) * 3, 1)), serial(new Date(y, (t + k + 1) * 3, 0))];
+  if (op === 'igual') de = ate = f.a; else if (op === 'antes') ate = f.a - 1; else if (op === 'depois') de = f.a + 1; else if (op === 'entre') { de = f.a; ate = f.b; }
+  else [de, ate] = { esteTri: () => tri(0), triPassado: () => tri(-1), proximoTri: () => tri(1), ateHoje: () => [serial(new Date(y, 0, 1)), serial(hoje)] }[op]?.() || faixaDoPeriodo(op, hoje) || [de, ate];
+  return (v) => typeof v === 'number' && Math.floor(v) >= de && Math.floor(v) <= ate;
+}
+const brData = (n) => { const d = new Date(Date.UTC(1899, 11, 30) + n * 86400000); return [d.getUTCDate(), d.getUTCMonth() + 1].map((x) => String(x).padStart(2, '0')).join('/') + '/' + d.getUTCFullYear(); };
 export const comDois = (op) => op === 'entre' || op === 'fora';
 const nomeOp = (op) => (OPS_ROTULO.find((x) => x[0] === op) || ['', op])[1].toLowerCase();
 /** "contém ma", "10 maiores por Soma de Peso": para a dica e o painel. */
 export function textoDoFiltro(f, nomeValor = '') {
   if (!f) return '';
+  if (f.t === 'dat') return `${(OPS_DATA.find((x) => x[0] === f.op) || ['', f.op])[1].toLowerCase()}${comDataDigitada(f.op) ? ' ' + brData(f.a) : ''}${f.op === 'entre' ? ' e ' + brData(f.b) : ''}`;
   if (f.t === 'top') return `${f.m === 'soma' ? (f.b ? 'menores' : 'maiores') + ' até somar ' + br(f.n) : br(f.n) + (f.m === 'pct' ? '%' : '') + (f.b ? ' menores' : ' maiores')}${nomeValor ? ' por ' + nomeValor : ''}`;
   return `${f.t === 'val' && nomeValor ? nomeValor + ' ' : ''}${nomeOp(f.op)} ${br(f.a)}${comDois(f.op) ? ' e ' + br(f.b) : ''}`;
 }
@@ -20,7 +38,7 @@ const br = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR', { maximumFr
 /** "1.234,5" vira número; texto que não é número volta null. */
 export function numeroBr(t) { const s = String(t == null ? '' : t).trim(); if (!/^-?(\d{1,3}(\.\d{3})+|\d+)?(,\d+)?$/.test(s) || !/\d/.test(s)) return null; return Number(s.replace(/\./g, '').replace(',', '.')); }
 
-export const filtroServe = (f) => !!f && typeof f === 'object' && (f.t === 'top' ? f.n > 0 : (f.t === 'rot' || f.t === 'val') && OPS_ROTULO.some((x) => x[0] === f.op) && f.a !== undefined && f.a !== '' && (!comDois(f.op) || (f.b !== undefined && f.b !== '')));
+export const filtroServe = (f) => !!f && typeof f === 'object' && (f.t === 'dat' ? OPS_DATA.some((x) => x[0] === f.op) && (!comDataDigitada(f.op) || Number.isInteger(f.a)) && (f.op !== 'entre' || (Number.isInteger(f.b) && f.b >= f.a)) : f.t === 'top' ? f.n > 0 : (f.t === 'rot' || f.t === 'val') && OPS_ROTULO.some((x) => x[0] === f.op) && f.a !== undefined && f.a !== '' && (!comDois(f.op) || (f.b !== undefined && f.b !== '')));
 const cmp = (op, r1, r2) => (op === 'igual' ? r1 === 0 : op === 'dif' ? r1 !== 0 : op === 'maior' ? r1 > 0 : op === 'maiorIg' ? r1 >= 0 : op === 'menor' ? r1 < 0 : op === 'menorIg' ? r1 <= 0 : op === 'entre' ? r1 >= 0 && r2 <= 0 : r1 < 0 || r2 > 0);
 /* * e ? valem como no Excel (~* é o asterisco mesmo) */
 const curinga = (t, antes, depois) => new RegExp('^' + (antes ? '[^]*' : '') + String(t).replace(/~([*?~])|([*?])|([.+^${}()|[\]\\])/g, (m, esc, c, x) => (esc ? '\\' + esc : c ? (c === '*' ? '[^]*' : '[^]') : '\\' + x)) + (depois ? '[^]*' : '') + '$', 'iu');

@@ -10,9 +10,10 @@ import { ehErro, erroPorCodigo, dataDe, horaDe, serialDe } from '../valores.js';
 import { valorGuardado, estiloDe, indiceEstilo } from '../modelo.js';
 import { MESES_CURTOS } from '../formato.js';
 import { chaveNova, dinsDaAba, refDin, refsDoSeg, ligadoA } from '../dinamicasVarias.js'; import { periodoDaMemoria } from './tempoXlsx.js'; import { lerConta, prepararContas } from '../campoCalculado.js'; /* v0.6.233 */
+import { itensCalcDe } from '../itemCalculado.js'; /* v0.6.260 */
 import { SEP, arrumarDin, camposComBotoes, estiloDoExcel, estiloVindoDoExcel, faixaDoGrafico, mesmoCampo, calcularDinamica, chaveItem, estiloDin, modoDe, itensDoCampo, mesmoCorpo, nomesDosValores, porCima, rotuloCampo } from '../dinamica.js';
 
-import { filtroDoXml, filtroXml } from './dinFiltrosXlsx.js'; import { filtroServe, quantasFaixas, textoDaFaixa } from '../dinamicaFiltros.js'; /* v0.6.234 */
+import { filtroDoXml, filtroXml, filtrosDoArquivo } from './dinFiltrosXlsx.js'; import { filtroServe, quantasFaixas, textoDaFaixa } from '../dinamicaFiltros.js'; /* v0.6.234 */
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const REL_PKG = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -78,10 +79,12 @@ export function porQueNaoVai(c, motor, r) {
   const { fil, col, lin, val, ocu } = r.est, f = r.fonte;
   if (!val.length) return 'não tem campo em Valores';
   if (!lin.length) return 'não tem campo em Linhas';
+  for (const m of r.est.icDe.values()) for (const q of m.values()) if (q.erro) return `o item calculado ${q.t} tem erro na conta`; if (r.est.icDe.size && val.some((v) => v.fn === 'media')) return 'tem item calculado junto com Média (o Excel não aceita)';
   for (const v of val) { const q = r.est.contas.get(v.n); if (q && q.erro) return `o campo calculado ${v.n} tem erro na conta`; }
   const src = r.din.src, tab = src.k != null && c.tabelas && c.tabelas[src.k];
   if (tab ? !tab.cab : false) return 'a tabela de origem está sem a linha de títulos';
   for (const cp of f.campos) { const v = motor.valor(f.id, f.d0 - 1, cp.col); if (vazio(v) || (typeof v === 'string' && !v.trim())) return 'a lista de origem tem coluna sem título'; if (ehErro(v)) return 'a lista de origem tem título com erro'; if (!tab && typeof v === 'number' && cp.n !== String(v)) return 'a lista de origem tem data no título'; }
+  { const ds = [...lin, ...col].filter((x) => filtroServe(x.filt) && x.filt.t === 'dat'); if (ds.some((x, i) => r.est.per.some((p) => p.n === x.n) || ds.findIndex((y) => y.n === x.n) < i)) return 'a mesma data tem mais de um filtro'; }
   for (const cp of f.campos) {
     const usos = [...fil, ...col, ...lin, ...ocu].filter((x) => x.n === cp.n); if (!usos.some((x) => x.g)) continue;
     const gi = usos.some((x) => x.g === 'gi'), fx = usos.some((x) => x.g === 'fx'); /* v0.6.234 */
@@ -116,7 +119,7 @@ const itemXml = (v, data) => (vazio(v) ? '<m/>' : typeof v === 'number' ? (data 
 
 /** As partes de uma tabela dinâmica: { cache, registros, tabela }. */
 export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId, juntos = null }) {
-  if (juntos) r = { ...r, din: { ...r.din, fx: juntos.fx, ag: juntos.ag } };
+  if (juntos) r = { ...r, din: { ...r.din, fx: juntos.fx, ag: juntos.ag, ic: juntos.ic } };
   const contas = juntos ? juntos.contas : r.est.contas;
   const f = r.fonte, { fil, col, lin, val, ocu, per, nomesV, cols, ordemL, topo, nCab, largura } = r.est, op = r.din.op, linhas = [], rel = [];
   for (let l = f.d0; l <= f.dN; l++) linhas.push(l);
@@ -131,6 +134,12 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId,
     const vals = linhas.map((l) => { const v = motor.valor(f.id, l, cp.col); return v && typeof v === 'object' && !ehErro(v) ? null : v; });
     const us = eixos.filter((q) => q.x.n === cp.n), its = itensDaColuna(vals, cp, us.length > 0);
     return { cp, n, vals, us, ...its };
+  });
+  /* v0.6.260: itens calculados: entram nos itens do campo (f="1") e a conta vai em <calculatedItems> */
+  const calcI = []; campos.forEach((q, fld) => {
+    const l = q.idx && itensCalcDe(r.din, { n: q.cp.n }); if (!l) return; const nomes = [...itensDoCampo(c, motor, f, { n: q.cp.n }).map((x) => x.t), ...l.map((x) => x.t)]; let xs = '', n = q.idx.size; q.ic = new Set();
+    for (const x of l) { const k = chaveItem(x.t); if (q.idx.has(k)) continue; q.idx.set(k, n); q.ic.add(k); xs += `<s v="${e(x.t.trim())}" f="1"/>`; calcI.push(`<calculatedItem formula="${e(lerConta(x.f, nomes).xl)}"><pivotArea cacheIndex="1" outline="0" fieldPosition="0"><references count="1"><reference field="${fld}" count="1"><x v="${n}"/></reference></references></pivotArea></calculatedItem>`); n++; }
+    q.xml = q.xml.replace(/ count="\d+">/, ` count="${n}">`).replace('</sharedItems>', xs + '</sharedItems>');
   });
   const extras = [];
   const faixaDe = (q) => { let mn = Infinity, mx = -Infinity; for (const v of q.vals) { if (v < mn) mn = v; if (v > mx) mx = v; } return [Math.floor(mn), Math.floor(mx) + 1]; };
@@ -168,29 +177,29 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId,
     if (!q.uso) continue;
     const x = q.uso.x, fora = new Set(x.fora || []), ord = x.ord || 'az';
     let ks = q.grupo ? q.grupo.map(([k], i) => ({ k, x: i })) : itensDoCampo(c, motor, f, x, r.din).map(({ k }) => ({ k, x: q.idx.get(k) }));
-    if (ord === 'za') { const v = ks.filter((o) => o.k === 'v'); ks = [...ks.filter((o) => o.k !== 'v').reverse(), ...v]; }
+    if (ord === 'za') { const fim = (o) => o.k === 'v' || (q.ic && q.ic.has(o.k)), v = ks.filter(fim); ks = [...ks.filter((o) => !fim(o)).reverse(), ...v]; }
     q.itens = ks; q.posItem = new Map(ks.map((o, i) => [o.k, i])); q.fora = fora;
     const reais = ks.filter((o) => o.k !== '<' && o.k !== '>'), ficam = reais.filter((o) => !fora.has(o.k)); q.unico = q.uso.z === 'Page' && fora.size && ficam.length === 1 ? q.posItem.get(ficam[0].k) : null;
   }
   const sub = op.sub !== false, ultimo = { Row: lin.length - 1, Col: col.length - 1, Page: -1 };
   const fldVal = val.map((v) => { const i = campos.findIndex((q) => q.cp.n === v.n); return i >= 0 ? i : calcs.find((q) => q.app === v.n).pos; });
-  const medidaDe = (x) => Math.max(0, val.findIndex((v) => `${v.n}|${v.fn || 'soma'}` === x.filt.v)), comFilt = [...lin, ...col].filter((x) => filtroServe(x.filt) && (x.filt.t === 'rot' || val.length)); /* v0.6.234 */
+  const medidaDe = (x) => Math.max(0, val.findIndex((v) => `${v.n}|${v.fn || 'soma'}` === x.filt.v)), comFilt = [...lin, ...col].filter((x) => filtroServe(x.filt) && (x.filt.t === 'rot' || x.filt.t === 'dat' || val.length)); /* v0.6.234 */
   const camposXml = todos.map((q) => {
-    const dado = (fldVal.includes(q.pos) && !q.extra ? ' dataField="1"' : '') + (q.uso && comFilt.includes(q.uso.x) && q.uso.x.filt.t !== 'rot' ? ' measureFilter="1"' : '');
+    const dado = (fldVal.includes(q.pos) && !q.extra ? ' dataField="1"' : '') + (q.uso && comFilt.includes(q.uso.x) && !['rot', 'dat'].includes(q.uso.x.filt.t) ? ' measureFilter="1"' : '');
     if (!q.uso) return `<pivotField${dado} showAll="0"/>`;
     const { x, z, i } = q.uso, comSub = z === 'Page' || i === ultimo[z] || sub, ord = x.ord || 'az', rot = rotuloCampo(x);
     const fech = new Set(); if (z === 'Row' && x.fech) for (const p of x.fech) fech.add(p.split(SEP).pop());
-    if (z === 'Oc') return `<pivotField${rotuloCampo(x) !== q.n ? ` name="${e(rotuloCampo(x))}"` : ''}${dado} showAll="0"><items count="${q.itens.length + 1}">${q.itens.map((o) => `<item${q.fora.has(o.k) ? ' h="1"' : ''} x="${o.x}"/>`).join('')}<item t="default"/></items></pivotField>`;
-    const its = q.itens.map((o) => `<item${q.fora.has(o.k) && q.unico == null ? ' h="1"' : ''}${fech.has(o.k) ? ' sd="0"' : ''} x="${o.x}"/>`);
+    if (z === 'Oc') return `<pivotField${rotuloCampo(x) !== q.n ? ` name="${e(rotuloCampo(x))}"` : ''}${dado} showAll="0"><items count="${q.itens.length + 1}">${q.itens.map((o) => `<item${q.fora.has(o.k) ? ' h="1"' : ''}${q.ic && q.ic.has(o.k) ? ' f="1"' : ''} x="${o.x}"/>`).join('')}<item t="default"/></items></pivotField>`;
+    const its = q.itens.map((o) => `<item${q.fora.has(o.k) && q.unico == null ? ' h="1"' : ''}${fech.has(o.k) ? ' sd="0"' : ''}${q.ic && q.ic.has(o.k) ? ' f="1"' : ''} x="${o.x}"/>`);
     if (comSub) its.push('<item t="default"/>');
     const porValor = (ord === 'maior' || ord === 'menor') && val.length ? '<autoSortScope><pivotArea dataOnly="0" outline="0" fieldPosition="0"><references count="1"><reference field="4294967294" count="1" selected="0"><x v="0"/></reference></references></pivotArea></autoSortScope>' : '';
-    return `<pivotField${rot !== q.n ? ` name="${e(rot)}"` : ''} axis="axis${z}"${dado}${q.fora.size && q.unico == null && z === 'Page' ? ' multipleItemSelectionAllowed="1"' : ''} showAll="0"${z === 'Page' ? '' : ` sortType="${ord === 'za' || ord === 'maior' ? 'descending' : 'ascending'}"`}${comSub ? '' : ' defaultSubtotal="0"'}><items count="${its.length}">${its.join('')}</items>${porValor}</pivotField>`;
+    return `<pivotField${rot !== q.n ? ` name="${e(rot)}"` : ''} axis="axis${z}"${dado}${q.fora.size && q.unico == null && z === 'Page' ? ' multipleItemSelectionAllowed="1"' : ''} showAll="0"${z === 'Page' || (q.ic && ord !== 'maior' && ord !== 'menor') ? '' : ` sortType="${ord === 'za' || ord === 'maior' ? 'descending' : 'ascending'}"`}${comSub ? '' : ' defaultSubtotal="0"'}><items count="${its.length}">${its.join('')}</items>${porValor}</pivotField>`;
   });
 
   for (const q of calcs) camposXml.push(`<pivotField${fldVal.includes(q.pos) ? ' dataField="1"' : ''} dragToRow="0" dragToCol="0" dragToPage="0" showAll="0" defaultSubtotal="0"/>`);
   /* a linha do tempo filtra pelas datas do campo (filtro "entre", com o dia inteiro) */
   const filtros = per.map((p, i) => { const pos = campos.findIndex((q) => q.cp.n === p.n); return `<filter fld="${pos}" type="dateBetween" evalOrder="-1" id="${i + 1}" name="${e(campos[pos].n)}"><autoFilter ref="A1"><filterColumn colId="0"><customFilters and="1"><customFilter operator="greaterThanOrEqual" val="${p.de}"/><customFilter operator="lessThanOrEqual" val="${p.ate}"/></customFilters></filterColumn></autoFilter><extLst><ext uri="{0605FD5F-26C8-4aeb-8148-2DB25E43C511}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"><x15:pivotFilter useWholeDay="1"/></ext></extLst></filter>`; });
-  comFilt.forEach((x) => { const q = todos.find((t) => t.uso && t.uso.x === x); filtros.push(filtroXml(x.filt, { fld: q.pos, id: filtros.length + 1, medida: x.filt.t === 'rot' ? 0 : medidaDe(x), numero: !q.extra && !q.grupo && q.cp.num })); });
+  comFilt.forEach((x) => { const q = todos.find((t) => t.uso && t.uso.x === x); filtros.push(filtroXml(x.filt, { fld: x.filt.t === 'dat' ? campos.findIndex((t) => t.cp.n === x.n) : q.pos, id: filtros.length + 1, medida: ['rot', 'dat'].includes(x.filt.t) ? 0 : medidaDe(x), numero: !q.extra && !q.grupo && q.cp.num })); });
 
   /* ---- a ordem das linhas e das colunas do resumo ---- */
   const v = (n) => (n ? `<x v="${n}"/>` : '<x/>');
@@ -220,7 +229,7 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId,
   for (let i = 0; i < linhas.length; i++) rel.push('<r>' + campos.map((q) => { const x = q.vals[i]; return q.idx ? `<x v="${q.idx.get(chaveItem(typeof x === 'string' && !x.trim() ? null : x))}"/>` : itemXml(x, q.data); }).join('') + '</r>');
   const fonte = nomeTabela ? `<worksheetSource name="${e(nomeTabela)}"/>` : `<worksheetSource ref="${textoFaixa({ l1: f.d0 - 1, c1: f.campos[0].col, l2: f.dN, c2: f.campos[f.campos.length - 1].col })}" sheet="${e(c.abas[f.id].nome)}"/>`;
   const cache = `${XML_CAB}<pivotCacheDefinition xmlns="${NS}" xmlns:r="${NS_R}" r:id="rId1" refreshOnLoad="1" refreshedBy="Vértice Docs" refreshedDate="46000" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="${linhas.length}"><cacheSource type="worksheet">${fonte}</cacheSource><cacheFields count="${todos.length + calcs.length}">`
-    + campos.map((q) => `<cacheField name="${e(q.n)}" numFmtId="${q.data ? 14 : 0}">${q.xml}${q.grupoXml || ''}</cacheField>`).join('') + extras.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" databaseField="0">${q.xml}</cacheField>`).join('') + calcs.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" formula="${e(q.xl)}" databaseField="0"/>`).join('') + `</cacheFields><extLst><ext uri="{725AE2AE-9491-48be-B2B4-4EB974FC3084}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:pivotCacheDefinition pivotCacheId="${cacheId}"/></ext></extLst></pivotCacheDefinition>`;
+    + campos.map((q) => `<cacheField name="${e(q.n)}" numFmtId="${q.data ? 14 : 0}">${q.xml}${q.grupoXml || ''}</cacheField>`).join('') + extras.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" databaseField="0">${q.xml}</cacheField>`).join('') + calcs.map((q) => `<cacheField name="${e(q.n)}" numFmtId="0" formula="${e(q.xl)}" databaseField="0"/>`).join('') + `</cacheFields>${calcI.length ? `<calculatedItems count="${calcI.length}">${calcI.join('')}</calculatedItems>` : ''}<extLst><ext uri="{725AE2AE-9491-48be-B2B4-4EB974FC3084}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:pivotCacheDefinition pivotCacheId="${cacheId}"/></ext></extLst></pivotCacheDefinition>`;
   /* para os botões (segNovasXlsx.js): os itens de cada campo, na ordem, com a posição na memória */
   const segs = new Map(todos.filter((q) => q.uso).map((q) => [rotuloCampo(q.uso.x), { nome: q.n, itens: q.itens.map((o) => ({ k: o.k, x: o.x, s: !q.fora.has(o.k) })) }]));
   const datas = new Map(campos.filter((q) => q.cp.data).map((q) => { const [a, b] = q.vals.some((v) => typeof v === 'number') ? faixaDe({ vals: q.vals.filter((v) => typeof v === 'number') }) : [1, 2], p = per.find((x) => x.n === q.cp.n); return [q.cp.n, { nome: q.n, min: a, max: b - 1, de: p && p.de, ate: p && p.ate }]; })); /* para a linha do tempo (tempoXlsx.js) */
@@ -236,15 +245,15 @@ function grupoDasLigadas(c, lista) {
   const por = new Map(); for (const x of lista) { const g = achar(x.ref); if (!por.has(g)) por.set(g, []); por.get(g).push(x); }
   for (const l of por.values()) {
     if (l.length < 2) continue;
-    const campos = [], calc = [], fx = {}, ag = {}; let ok = true;
+    const campos = [], calc = [], fx = {}, ag = {}, ic = {}; let ok = true;
     for (const { r } of l) {
       const e2 = r.est; for (const x of [...e2.fil, ...e2.col, ...e2.lin, ...e2.ocu, ...e2.per]) { const y = { n: x.n, ...(x.g ? { g: x.g } : {}) }; if (!campos.some((q) => mesmoCampo(q, y))) campos.push(y); }
       for (const x of r.din.calc) { const y = calc.find((q) => q.n === x.n); if (!y) calc.push(x); else if (y.f !== x.f) ok = false; }
-      for (const [de, para] of [[r.din.fx, fx], [r.din.ag, ag]]) for (const n of Object.keys(de || {})) { if (para[n] && JSON.stringify(para[n]) !== JSON.stringify(de[n])) ok = false; para[n] = de[n]; }
+      for (const [de, para] of [[r.din.fx, fx], [r.din.ag, ag], [r.din.ic, ic]]) for (const n of Object.keys(de || {})) { if (para[n] && JSON.stringify(para[n]) !== JSON.stringify(de[n])) ok = false; para[n] = de[n]; }
     }
     for (const x of campos) { const gs = campos.filter((y) => y.n === x.n).map((y) => y.g || ''); if (gs.length > 1 && !gs.every((g) => g === '' || g === 'gi') && gs.some((g) => ['', 'fx', 'gi'].includes(g))) ok = false; } /* por dia numa e por mês na outra: não cabe na mesma memória */
     if (!ok) continue;
-    const g = { campos, fx, ag, contas: prepararContas(calc, l[0].r.fonte.campos.map((x) => x.n)) }; for (const x of l) out.set(x.ref, g);
+    const g = { campos, fx, ag, ic, contas: prepararContas(calc, l[0].r.fonte.campos.map((x) => x.n)) }; for (const x of l) out.set(x.ref, g);
   }
   return out;
 }
@@ -379,7 +388,6 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   const cd = tag(cx, 'pivotCacheDefinition'), cs = tag(cx, 'cacheSource');
   if (!cd || !cs || cs.a.type !== 'worksheet') erroSe('ligada a banco de dados ou a outro arquivo');
   if (/<cacheHierarchies\b/.test(cx)) erroSe('ligada a banco de dados ou a outro arquivo');
-  if (/<calculatedItems\b/.test(cx)) erroSe('tem item calculado');
   /* a origem */
   const ws = tag(cs.dentro, 'worksheetSource'); if (!ws || ws.a['r:id']) erroSe('ligada a banco de dados ou a outro arquivo');
   let src = null;
@@ -405,7 +413,7 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   if ([...prepararContas(calc, cs2.map((x) => x.n)).values()].some((x) => x.erro)) erroSe('tem campo calculado com uma conta que o Vértice não tem');
   /* e as linhas do tempo: o período de cada data (o filtro "entre" da tabela dinâmica é o delas) */
   const datas = tempos.map((t) => { const x = cf.find((y) => y.n === t.campo); if (!x || !x.campo) erroSe('tem linha do tempo de um campo que não existe mais'); return x; }), per = tempos.flatMap((t, i) => (t.per ? [{ n: datas[i].campo, ...t.per }] : []));
-  const filtros = tags(tag(pt.dentro, 'filters')?.dentro || '', 'filter').filter((q) => !(datas.includes(cf[+q.a.fld]) && q.a.type === 'dateBetween')); /* os de rótulo e de valor: no fim (v0.6.234) */
+  const filtros = filtrosDoArquivo(pt.dentro).filter((q) => !(datas.includes(cf[+q.a.fld]) && q.a.type === 'dateBetween')); /* os de rótulo e de valor: no fim (v0.6.234) */
   if (cf.some((x) => x.formula != null && x.banco)) erroSe('tem campo calculado fora do padrão do Excel');
   const grupo = (x) => { const rp = x.fg && tag(x.fg.dentro, 'rangePr'); if (x.fg && /<discretePr\b/.test(x.fg.dentro)) return 'gi'; return rp ? rp.a.groupBy || 'range' : null; };
   const valores = (x, g) => {
@@ -438,6 +446,13 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
     if (z !== 'fil') { const v = /<autoSortScope\b/.test(p.dentro), d = p.a.sortType === 'descending'; if (v) f.ord = d ? 'maior' : 'menor'; else if (d) f.ord = 'za'; }
     return { f, fech: its.filter((t) => t.a.sd === '0' || t.a.sd === 'false').map((t) => ks[+t.a.x]).filter((k) => k != null), its, ks, sub: simNao(p.a.defaultSubtotal, true) };
   };
+  /* v0.6.260: os itens calculados: cada um é um item de um campo; a conta de uma célula só (que o Excel também guarda ali) não dá */
+  const ic = {}; for (const x of tags(tag(cx, 'calculatedItems')?.dentro || '', 'calculatedItem')) {
+    const rs = tags(tag(x.dentro, 'references')?.dentro || '', 'reference'), i = rs.length === 1 ? +rs[0].a.field : NaN, y = cf[i], xs = rs.length === 1 ? tags(rs[0].dentro, 'x') : [], nomes = y && y.si ? [...y.si.dentro.matchAll(/<(?:\w+:)?(s|n|d|b|e|m)\b([^>]*?)\/?>/g)].map((m) => desescapar(atributos(m[2]).v || '').trim()) : [], t = xs.length === 1 ? nomes[+(xs[0].a.v || 0)] : null;
+    if (!y || !y.campo || y.fg || !t) erroSe('tem item calculado de um jeito que o Vértice não tem');
+    const q = lerConta(String(x.a.formula || '').replace(/(?:'(?:[^']|'')*'|[\p{L}_][\p{L}\p{N}_.]*)\[(?:'((?:[^']|'')*)'|([^\]]*))\]/gu, (_, a, b) => "'" + (a ?? b.replace(/'/g, "''")) + "'"), nomes.filter((n) => n && n !== t), true); if (q.erro) erroSe('tem item calculado com uma conta que o Vértice não tem');
+    (ic[y.campo] || (ic[y.campo] = [])).push({ t, f: q.pt });
+  }
   const eixo = (t) => tags(tag(pt.dentro, t)?.dentro || '', 'field').map((x) => +x.a.x);
   const eL = eixo('rowFields'), eC = eixo('colFields'), dados = tags(tag(pt.dentro, 'dataFields')?.dentro || '', 'dataField');
   if (eL.includes(-2)) erroSe('tem os valores em Linhas'); if (eC.includes(-2) && eC[eC.length - 1] !== -2) erroSe('tem os valores antes de outro campo em Colunas');
@@ -457,7 +472,7 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   /* v0.6.234: os filtros de rótulo e de valor vão para o campo deles, que precisa estar em Linhas ou Colunas */
   const eixosF = new Map([...eL.map((i, j) => [i, lin[j]]), ...eC.filter((i) => i !== -2).map((i, j) => [i, col[j]])]);
   for (const q of filtros) {
-    const alvo = eixosF.get(+q.a.fld), filt = filtroDoXml(q, (i) => (val[i] ? `${val[i].v.n}|${val[i].v.fn}` : null)); if (!alvo || !filt || (alvo.f.g && filt.t === 'rot' && !['gi'].includes(alvo.f.g))) erroSe('tem filtro de rótulo, de valor ou de data que o Vértice não tem');
+    const alvo = eixosF.get(+q.a.fld) || (/^(date|today|yest|tomo|this|last|next|year|[MQ]\d)/.test(q.a.type) ? [...eixosF].filter(([i]) => cf[i].fg && +(cf[i].fg.a.base ?? i) === +q.a.fld).map((z) => z[1])[0] : undefined), filt = filtroDoXml(q, (i) => (val[i] ? `${val[i].v.n}|${val[i].v.fn}` : null)); if (!alvo || !filt || (alvo.f.g && filt.t === 'rot' && !['gi'].includes(alvo.f.g))) erroSe('tem filtro de rótulo, de valor ou de data que o Vértice não tem');
     if (alvo.f.fora || alvo.f.filt) erroSe('tem mais de um filtro no mesmo campo'); alvo.f.filt = filt;
   }
   const nomes = nomesDosValores(val.map((x) => x.v)); val.forEach((x, i) => { if (x.nome && x.nome.toLowerCase() !== nomes[i].toLowerCase()) x.v.r = x.nome; });
@@ -471,5 +486,5 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
     return { n: f.n, ...(f.g ? { g: f.g } : {}) };
   });
   const si = tag(pt.dentro, 'pivotTableStyleInfo'), est = si && estiloVindoDoExcel(si.a.name, simNao(si.a.showRowStripes, false));
-  return { src, botoes, datas: datas.map((x) => x.campo), ...(calc.length ? { calc } : {}), ...(per.length ? { per } : {}), ...(ocu.length ? { ocu } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(Object.keys(ag).length ? { ag } : {}), ...(est ? { est } : {}), fil, col: col.map((x) => x.f), lin: lin.map((x) => x.f), val: val.map((x) => x.v), op, tit: cs2.map((x) => x.n), fechK: lin.map((x) => x.fech) };
+  return { src, botoes, datas: datas.map((x) => x.campo), ...(calc.length ? { calc } : {}), ...(per.length ? { per } : {}), ...(ocu.length ? { ocu } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(Object.keys(ag).length ? { ag } : {}), ...(Object.keys(ic).length ? { ic } : {}), ...(est ? { est } : {}), fil, col: col.map((x) => x.f), lin: lin.map((x) => x.f), val: val.map((x) => x.v), op, tit: cs2.map((x) => x.n), fechK: lin.map((x) => x.fech) };
 }

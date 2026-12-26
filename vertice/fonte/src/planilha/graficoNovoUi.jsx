@@ -5,10 +5,11 @@ import { useMemo, useRef, useState } from 'react';
 import { Janela } from '../ui/comum.jsx';
 import { Campo, Cor, FIG_NOVO, Seg } from './graficosUi.jsx';
 import { svgDoCx } from './desenhoCx.js';
-import { separarColunas } from './cxDados.js';
-import { TIPOS_CX, COM_HIERARQUIA, novoCx, mudarCx, refsDoCx } from './xlsx/cxFeito.js';
-import { textoFaixa, chave } from './ref.js';
+import { montarNovo } from './cxMontar.js'; import { ehFxResumo } from './graficos.js'; /* v0.6.260 */
+import { TIPOS_CX, COM_HIERARQUIA, mudarCx, refsDoCx } from './xlsx/cxFeito.js';
+import { textoFaixa } from './ref.js';
 import { faixasDe } from './regras.js';
+import { ehRefResumo } from './cxLer.js';
 import { usarRecolher } from './painelLado.js';
 
 const NOME = Object.fromEntries(TIPOS_CX), txt = (v) => (typeof v === 'number' ? String(v).replace('.', ',') : ''), lerN = (t) => { const s = String(t).trim().replace(/\./g, (x, i, q) => (q.includes(',') ? '' : x)).replace(',', '.'); if (!s) return undefined; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
@@ -21,22 +22,12 @@ function Numero({ valor, aoMudar, dado, dica = 'automático', rotulo }) {
 
 /** A área dos dados em texto, se as partes do gráfico formarem um retângulo só. */
 export function areaDoCx(g, nomeDe, abaId) {
-  const rs = [...refsDoCx(g), g.cx.rs, ...(g.cx.mais || []).map((m) => m.rs)].filter(Boolean); if (!rs.length || rs.some((r) => (r.aba || '') !== (rs[0].aba || ''))) return '';
+  const rs = [...refsDoCx(g), g.cx.rs, ...(g.cx.mais || []).map((m) => m.rs)].filter(Boolean); if (rs.length && ehRefResumo(rs[0].fx)) return (rs[0].aba && rs[0].aba !== abaId ? `'${nomeDe(rs[0].aba).replace(/'/g, "''")}'!` : '') + rs[0].fx.split('#')[0]; /* v0.6.260: ligado à tabela dinâmica */
+  if (!rs.length || rs.some((r) => (r.aba || '') !== (rs[0].aba || ''))) return '';
   const fs = rs.map((r) => faixasDe(r.fx)[0]).filter(Boolean); if (fs.length !== rs.length) return ''; const a = { l1: Math.min(...fs.map((f) => f.l1)), c1: Math.min(...fs.map((f) => f.c1)), l2: Math.max(...fs.map((f) => f.l2)), c2: Math.max(...fs.map((f) => f.c2)) };
   for (let c = a.c1; c <= a.c2; c++) if (!fs.some((f) => f.c1 <= c && f.c2 >= c && f.l2 === a.l2)) return '';
   const ab = rs[0].aba && rs[0].aba !== abaId ? nomeDe(rs[0].aba) : ''; return (ab ? (/^[A-Za-z_][\w.]*$/.test(ab) ? ab : `'${ab.replace(/'/g, "''")}'`) + '!' : '') + textoFaixa(a);
 }
-/** Dados lidos + tipo → o gráfico (ou o erro). q = { titulo, cor, rotulos, op, subtotais } */
-export function montarNovo(lido, tipo, q, abaId, nomeDe) {
-  if (lido.erro) return { erro: lido.erro }; const s = separarColunas(lido.m, tipo); if (s.erro) return { erro: s.erro };
-  const aba = lido.aba === abaId ? '' : lido.aba, { f } = lido, l0 = f.l1 + (s.cab ? 1 : 0), col = (c, l1 = l0, l2 = f.l2, c2 = c) => ({ aba, fx: textoFaixa({ l1, c1: f.c1 + c, l2, c2: f.c1 + c2 }) });
-  if (l0 > f.l2) return { erro: 'Faltam as linhas com os números.' };
-  const cats = s.cats.length && !(tipo === 'clusteredColumn' && !(q.op && q.op.porCat)) ? { ...col(s.cats[0], l0, f.l2, s.cats[s.cats.length - 1]), niveis: s.cats.length } : null;
-  const series = s.nums.map((c) => ({ ...col(c), rs: s.cab ? { aba, fx: chave(f.l1, f.c1 + c) } : null, nome: s.cab ? String((lido.m[0][c] || {}).t || '') : '' }));
-  const op = { ...(q.op || {}) }; if (tipo === 'pareto' && !cats) delete op.porCat; else if (tipo === 'pareto' && op.porCat === undefined && !op.tam && !op.n) op.porCat = true;
-  return { g: novoCx({ tipo, titulo: q.titulo, cor: q.cor, rotulos: q.rotulos, op, subtotais: q.subtotais || [], cats, series }, (a) => nomeDe(a || abaId)) };
-}
-
 export default function JanelaGraficoNovo({ inicial, tipoInicial = 'treemap', faixaPadrao = '', lerMatriz, lerFaixa, nomeDe, abaId, tema, tamanho, cel, aoAplicar, aoFechar }) {
   const lado = !!inicial && !cel, insercao = !inicial && !cel, corpo = useRef(null); usarRecolher(corpo, lado);
   const area0 = useMemo(() => (inicial ? areaDoCx(inicial, nomeDe, abaId) : faixaPadrao), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,9 +56,9 @@ export default function JanelaGraficoNovo({ inicial, tipoInicial = 'treemap', fa
     </section>);
   const dados = (
     <section className="rg-cartao"><span className="rg-cab">Dados</span>
-      <Campo rotulo="Células"><input value={fx} data-cx-fx spellCheck={false} placeholder={inicial && !area0 ? 'As do arquivo; escreva para trocar' : 'A1:C20'} onChange={(ev) => { setFx(ev.target.value); setErroG(''); }} /></Campo>
+      {ehFxResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-cx-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-cx-fx spellCheck={false} placeholder={inicial && !area0 ? 'As do arquivo; escreva para trocar' : 'A1:C20'} onChange={(ev) => { setFx(ev.target.value); setErroG(''); }} /></Campo>}
       <Campo rotulo="Título"><input value={q.titulo} data-cx-titulo maxLength={120} placeholder="Sem título" onChange={(ev) => muda({ titulo: ev.target.value })} /></Campo>
-      {COM_HIERARQUIA.has(tipo) && <p className="rg-dica">As colunas de nomes vão do grupo maior para o menor, e os números ficam na última. Nome vazio repete o de cima.</p>}
+      {COM_HIERARQUIA.has(tipo) && !ehFxResumo(fx) && <p className="rg-dica">As colunas de nomes vão do grupo maior para o menor, e os números ficam na última. Nome vazio repete o de cima.</p>}
     </section>);
   const tipos = (
     <section className="rg-cartao"><span className="rg-cab">Tipo</span>

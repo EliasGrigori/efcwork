@@ -1098,6 +1098,7 @@ export function Planilha({ arquivo, cx }) {
   const novoGraficoJanela = (tipoG, doPainel) => {
     const f = normalFaixa(faixa);
     const refD = typeof doPainel === 'string' ? doPainel : refDaCelula(aba, abaId, f.l1, f.c1), dinG = refD && (chaveDaRef(refD) ? (aba.dins || []).find((d) => d.k === chaveDaRef(refD)) : aba.din);
+    if (dinG && dinG.graf && typeof tipoG === 'string' && tipoG.startsWith('cx:')) { setJanela({ tipo: 'graficoCx', id: null, fx: fxDoResumo(refD), faixa: dinG.area, tipoG: tipoG.slice(3) }); return; } /* v0.6.260 */
     if (dinG && dinG.graf) { setJanela({ tipo: 'grafico', id: null, fx: fxDoResumo(refD), faixa: dinG.area, celula: '', tipoG: typeof tipoG === 'string' ? tipoG : '' }); return; } /* v0.6.228: ligado à tabela dinâmica */
     const area = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1), novoTipo = typeof tipoG === 'string' && tipoG.startsWith('cx:') ? tipoG.slice(3) : '';
     /* v0.6.218 (0.8.17): com a aba toda (ou colunas inteiras) escolhida, como no Excel, o gráfico usa só a parte com dados */
@@ -1134,7 +1135,7 @@ export function Planilha({ arquivo, cx }) {
         ancora = ancoraNoPonto(G, cxv, cyv);
       }
     }
-    if (gg.dados && ehFxResumo(gg.dados.fx) && janelaG.faixa) { /* v0.6.228: sem cobrir o resumo, os botões de filtro e o painel de campos */
+    if ((gg.dados ? ehFxResumo(gg.dados.fx) : ehFxResumo(janelaG.fx)) && janelaG.faixa) { /* v0.6.228: sem cobrir o resumo, os botões de filtro e o painel de campos */
       const a = janelaG.faixa, pn = document.querySelector('.din-painel:not(.cel)'), gr = document.querySelector('.pl-cv'), q = pn && gr && pn.getBoundingClientRect(), b = gr && gr.getBoundingClientRect();
       const cxs = [...[a, ...dinsDaAba(aba).map((d) => d.area).filter(Boolean)].map((a) => ({ x: G.xDe(a.c1), y: G.yDe(a.l1), w: G.xDe(a.c2 + 1) - G.xDe(a.c1), h: G.yDe(a.l2 + 1) - G.yDe(a.l1) })), ...(aba.seg || []).map((s) => retDoObjeto(posDaSeg(aba, s), G)), ...lista.map((x) => retDoObjeto(x, G))];
       if (q && b && b.width) { const e = G.W / b.width; cxs.push({ x: (q.left - b.left) * e, y: 0, w: G.W, h: G.H }); }

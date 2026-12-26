@@ -11,6 +11,7 @@
      graf: a parte do resumo que o gráfico ligado usa ({ l1, c1, l2, c2, pl, pc, nomes }),
      calc: [{ n, f }] campos calculados (v0.6.233, campoCalculado.js), per: [{ n, de, ate }] período da linha do tempo (dias, inclusive),
      filt (num campo de Linhas ou Colunas), fx e ag: filtro de rótulo ou valor, faixas de números e itens agrupados (v0.6.234, dinamicaFiltros.js),
+     ic: { [campo]: [{ t, f }] } itens calculados (v0.6.260, itemCalculado.js),
      em: { l, c } (canto do resumo; A1 se não vier), xl: veio do Excel e ninguém mexeu ({ p: parte, igual, s }),
      area (onde o resumo está agora), larg (larguras postas sozinhas), tit (títulos vistos na última conta)
    }
@@ -27,7 +28,8 @@ import { compararOrdem, tipoDeOrdem } from './dados.js';
 import { tabelaEm, linhasDeDados } from './tabelaViva.js';
 import { mesmoValor } from './dinamicaIgual.js';
 import { prepararContas, trocarNome } from './campoCalculado.js'; /* v0.6.233 */
-import { faixaDoNumero, faixaServe, filtroServe, gruposServem, saemPeloValor, testeDoRotulo, textoDaFaixa } from './dinamicaFiltros.js'; /* v0.6.234 */
+import { faixaDoNumero, faixaServe, filtroServe, gruposServem, saemPeloValor, testeDoRotulo, testeDaData, textoDaFaixa } from './dinamicaFiltros.js'; /* v0.6.234 */
+import { calcNoFim, itensCalcDe, prepararItens } from './itemCalculado.js'; /* v0.6.260 */
 import { dinsDaAba, largDasOutras, chaveNova, refDin, ligadoA, semLigacao } from './dinamicasVarias.js';
 
 export const FUNCOES_DIN = [['soma', 'Soma', 'Soma de '], ['conta', 'Contagem', 'Contagem de '], ['media', 'Média', 'Média de '], ['maior', 'Maior', 'Maior de '], ['menor', 'Menor', 'Menor de ']];
@@ -57,7 +59,7 @@ export function modoDe(cp, f, din) {
 const objeto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : undefined);
 const lista = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object' && typeof y.n === 'string') : []);
 /** Completa o que faltar (arquivo antigo ou estragado não derruba a tela). */
-export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), ocu: lista(d.ocu), calc: lista(d.calc).filter((x) => typeof x.f === 'string'), per: lista(d.per).filter((x) => typeof x.de === 'number' && typeof x.ate === 'number'), ...(d.fx ? { fx: objeto(d.fx) } : {}), ...(d.ag ? { ag: objeto(d.ag) } : {}), op: d.op && typeof d.op === 'object' ? d.op : {} });
+export const arrumarDin = (d) => ({ ...d, src: d.src || {}, fil: lista(d.fil), col: lista(d.col), lin: lista(d.lin), val: lista(d.val), ocu: lista(d.ocu), calc: lista(d.calc).filter((x) => typeof x.f === 'string'), per: lista(d.per).filter((x) => typeof x.de === 'number' && typeof x.ate === 'number'), ...(d.fx ? { fx: objeto(d.fx) } : {}), ...(d.ag ? { ag: objeto(d.ag) } : {}), ...(d.ic ? { ic: objeto(d.ic) } : {}), op: d.op && typeof d.op === 'object' ? d.op : {} });
 
 /* ---------------- a lista de origem ---------------- */
 const vazio = (v) => v == null || v === '';
@@ -173,7 +175,7 @@ export function seguirTitulos(din, campos) {
   const chaves = (o) => Object.fromEntries(Object.entries(o).map(([n, x]) => [troca.get(n) || n, x]));
   const f = (l) => l.map((x) => (troca.has(x.n) ? { ...x, n: troca.get(x.n) } : x));
   let calc = din.calc || []; for (const [de, para] of troca) calc = calc.map((x) => ({ ...x, f: trocarNome(x.f, [...antes, ...agora, ...calc.map((y) => y.n)], de, para) }));
-  return { ...din, fil: f(din.fil), col: f(din.col), lin: f(din.lin), val: f(din.val), ...(calc.length ? { calc } : {}), ...(din.per && din.per.length ? { per: f(din.per) } : {}), ...(din.fx ? { fx: chaves(din.fx) } : {}), ...(din.ag ? { ag: chaves(din.ag) } : {}) };
+  return { ...din, fil: f(din.fil), col: f(din.col), lin: f(din.lin), val: f(din.val), ...(calc.length ? { calc } : {}), ...(din.per && din.per.length ? { per: f(din.per) } : {}), ...(din.fx ? { fx: chaves(din.fx) } : {}), ...(din.ag ? { ag: chaves(din.ag) } : {}), ...(din.ic ? { ic: chaves(din.ic) } : {}) };
 }
 
 /* ---------------- itens ---------------- */
@@ -186,7 +188,9 @@ export function itensDoCampo(c, motor, fonte, f, din) {
   const cp = fonte.campos.find((x) => x.n === f.n); if (!cp) return [];
   const m = new Map(), q = modoDe(cp, f, din);
   for (let l = fonte.d0; l <= fonte.dN; l++) { const v = q.ler(normalItem(valorEm(motor, fonte.id, l, cp.col))), k = chaveItem(v); if (!m.has(k)) m.set(k, v); }
-  return [...m].sort((a, b) => compararItens(a[1], b[1], false)).map(([k, v]) => ({ k, v, t: textoItem(v, cp.nf, q.texto) }));
+  const out = [...m].sort((a, b) => compararItens(a[1], b[1], false)).map(([k, v]) => ({ k, v, t: textoItem(v, cp.nf, q.texto) }));
+  if (din) for (const x of itensCalcDe(din, f) || []) { const k = chaveItem(x.t); if (!m.has(k)) out.push({ k, v: x.t.trim(), t: x.t.trim(), calc: 1 }); } /* v0.6.260 */
+  return out;
 }
 function compararItens(a, b, desc) {
   const va = tipoDeOrdem(a) === 4, vb = tipoDeOrdem(b) === 4;
@@ -199,6 +203,7 @@ export const SEP = '\u0001';
 const novoAc = () => ({ s: 0, n: 0, cn: 0, mx: -Infinity, mn: Infinity, er: null });
 function somar(a, v) { if (vazio(v)) return; a.n++; if (ehErro(v)) { if (!a.er) a.er = v; return; } if (typeof v === 'number') { a.s += v; a.cn++; if (v > a.mx) a.mx = v; if (v < a.mn) a.mn = v; } }
 const limpo = (x) => (Number.isInteger(x) ? x : +x.toPrecision(15)); /* 0,1 + 0,2 = 0,3 */
+const juntarAc = (a, b) => { a.s += b.s; a.n += b.n; a.cn += b.cn; if (b.mx > a.mx) a.mx = b.mx; if (b.mn < a.mn) a.mn = b.mn; if (b.er && !a.er) a.er = b.er; };
 function resultado(a, fn) {
   if (!a) return undefined;
   if (fn === 'conta') return a.n;
@@ -238,40 +243,61 @@ export function calcularDinamica(c, motor, din0) {
 
   /* 1) uma passada pela lista */
   const modos = new Map([...fil, ...col, ...lin, ...ocu].map((f) => [f, modoDe(cp.get(f.n), f, din)]));
-  const eixos = [...fil, ...col, ...lin, ...ocu].map((f, i) => ({ col: cp.get(f.n).col, ler: modos.get(f).ler, fora: f.fora && f.fora.length ? new Set(f.fora) : null, ...rotulo(f, i >= fil.length && i < fil.length + col.length + lin.length) }));
+  const icDe = new Map(); for (const f of [...lin, ...col]) { const l = itensCalcDe(din, f); if (l) icDe.set(f, prepararItens(l.filter((x) => x.t.trim()), itensDoCampo(c, motor, fonte, { n: f.n }))); } /* v0.6.260: itens calculados */
+  const eixos = [...fil, ...col, ...lin, ...ocu].map((f, i) => ({ col: cp.get(f.n).col, ler: modos.get(f).ler, ic: icDe.get(f), dia: i >= fil.length && i < fil.length + col.length + lin.length && filtroServe(f.filt) && f.filt.t === 'dat' ? testeDaData(f.filt) : null, fora: f.fora && f.fora.length ? new Set(f.fora) : null, ...rotulo(f, i >= fil.length && i < fil.length + col.length + lin.length) }));
   /* v0.6.234: o filtro pelo nome do item (só em Linhas e Colunas); a resposta de cada item fica guardada */
   function rotulo(f, vale) { if (!vale || !filtroServe(f.filt) || f.filt.t !== 'rot') return {}; const ok = testeDoRotulo(f.filt), nf = cp.get(f.n).nf, tx = modos.get(f).texto, m = new Map(); return { passa: (k, v) => { let r = m.get(k); if (r === undefined) m.set(k, (r = ok(tx(v) === undefined ? v : null, textoItem(v, nf, tx)))); return r; } }; }
   const nF = fil.length, nC = col.length, nL = lin.length, basesC = [...new Set(val.flatMap((v) => (campoVal(v.n).calc ? campoVal(v.n).calc.usa : [])))], posBase = new Map(basesC.map((n, i) => [n, V + i])), colsV = [...val.map((v) => (cp.has(v.n) ? cp.get(v.n).col : -1)), ...basesC.map((n) => cp.get(n).col)], V2 = colsV.length, tempos = per.map((x) => ({ col: cp.get(x.n).col, de: x.de, ate: x.ate + 1 }));
   let raizL, raizC, ac, usadas; const ks = new Array(eixos.length), vs = new Array(eixos.length), tiraL = [], tiraC = [];
   /* v0.6.234: filtros de valor (10 maiores, maior que...): cada um olha os números depois dos anteriores e tira os itens; a lista é lida de novo sem eles, para os totais só terem o que aparece */
-  const porValor = V ? [...lin.map((f, d) => ({ f, d, tira: tiraL, lin: true })), ...col.map((f, d) => ({ f, d, tira: tiraC }))].filter((x) => filtroServe(x.f.filt) && x.f.filt.t !== 'rot') : [];
+  const porValor = V ? [...lin.map((f, d) => ({ f, d, tira: tiraL, lin: true })), ...col.map((f, d) => ({ f, d, tira: tiraC }))].filter((x) => filtroServe(x.f.filt) && x.f.filt.t !== 'rot' && x.f.filt.t !== 'dat') : [];
   const passar = () => {
   raizL = { f: new Map(), p: '' }; raizC = { f: new Map(), p: '' }; ac = new Map(); usadas = new Uint8Array(Math.max(0, fonte.dN - fonte.d0 + 1));
-  let nosL = 0, nosC = 0;
+  let nosL = 0, nosC = 0; const folhas = new Map();
+  let pC, pL;
+  /* os nós da linha em cada eixo (pC e pL), criando os que faltam; true = passou do limite */
+  function caminhos(kk, vv) {
+    pC = [raizC]; pL = [raizL]; let no = raizC;
+    for (let i = 0; i < nC; i++) { const k = kk[nF + i]; let f = no.f.get(k); if (!f) { f = { k, v: vv[nF + i], f: new Map(), p: no.p + SEP + k }; if (eixos[nF + i].ic && eixos[nF + i].ic.has(k)) f.calc = 1; no.f.set(k, f); if (++nosC > MAX_COLUNAS_DIN) return true; } pC.push((no = f)); }
+    no = raizL;
+    for (let i = 0; i < nL; i++) { const k = kk[nF + nC + i]; let f = no.f.get(k); if (!f) { f = { k, v: vv[nF + nC + i], f: new Map(), p: no.p + SEP + k }; if (eixos[nF + nC + i].ic && eixos[nF + nC + i].ic.has(k)) f.calc = 1; no.f.set(k, f); if (++nosL > MAX_LINHAS_DIN) return true; } pL.push((no = f)); }
+    return false;
+  }
+  const demais = () => ({ erro: nosC > MAX_COLUNAS_DIN ? `O campo em Colunas tem itens demais (o limite é ${MAX_COLUNAS_DIN}). Passe para Linhas ou filtre antes.` : `O resumo passaria de ${MAX_LINHAS_DIN.toLocaleString('pt-BR')} linhas. Tire um campo de Linhas ou filtre antes.`, din, fonte, muitos: true });
   linhas: for (let l = fonte.d0; l <= fonte.dN; l++) {
     for (const t of tempos) { const v = valorEm(motor, fonte.id, l, t.col); if (typeof v !== 'number' || v < t.de || v >= t.ate) continue linhas; }
-    for (let i = 0; i < eixos.length; i++) {
-      const v = eixos[i].ler(normalItem(valorEm(motor, fonte.id, l, eixos[i].col))), k = chaveItem(v);
-      if (eixos[i].fora && eixos[i].fora.has(k)) continue linhas;
-      if (eixos[i].passa && !eixos[i].passa(k, v)) continue linhas;
+    let oc = 0; for (let i = 0; i < eixos.length; i++) {
+      const x = normalItem(valorEm(motor, fonte.id, l, eixos[i].col)); if (eixos[i].dia && !eixos[i].dia(x)) continue linhas;
+      const v = eixos[i].ler(x), k = chaveItem(v);
+      if ((eixos[i].fora && eixos[i].fora.has(k)) || (eixos[i].passa && !eixos[i].passa(k, v))) { if (!eixos[i].ic) continue linhas; oc |= 1 << i; } /* v0.6.260: o item escondido ainda conta para o item calculado */
       ks[i] = k; vs[i] = v;
     }
     if (!eixos.length || V || nL || nC) { /* linha toda vazia no meio da lista não vira item */
       let algo = false; for (let i = 0; i < eixos.length && !algo; i++) algo = ks[i] !== 'v'; for (let j = 0; j < V2 && !algo; j++) algo = colsV[j] >= 0 && !vazio(valorEm(motor, fonte.id, l, colsV[j]));
       if (!algo) continue;
     }
-    if (tiraL.length) { let p = ''; for (let i = 0; i < nL; i++) { p += SEP + ks[nF + nC + i]; if (tiraL[i] && tiraL[i].has(p)) continue linhas; } }
-    if (tiraC.length) { let p = ''; for (let i = 0; i < nC; i++) { p += SEP + ks[nF + i]; if (tiraC[i] && tiraC[i].has(p)) continue linhas; } }
+    if (tiraL.length) { let p = ''; for (let i = 0; i < nL; i++) { p += SEP + ks[nF + nC + i]; if (tiraL[i] && tiraL[i].has(p)) { if (!eixos[nF + nC + i].ic) continue linhas; oc |= 1 << (nF + nC + i); } } }
+    if (tiraC.length) { let p = ''; for (let i = 0; i < nC; i++) { p += SEP + ks[nF + i]; if (tiraC[i] && tiraC[i].has(p)) { if (!eixos[nF + i].ic) continue linhas; oc |= 1 << (nF + i); } } }
+    if (icDe.size) { const kf = ks.slice(nF, nF + nC + nL).join(SEP); let q = folhas.get(kf); if (!q) folhas.set(kf, (q = { ks: ks.slice(), vs: vs.slice(), oc, x: colsV.map(novoAc) })); for (let j = 0; j < V2; j++) if (colsV[j] >= 0) somar(q.x[j], valorEm(motor, fonte.id, l, colsV[j])); if (oc) continue linhas; }
     usadas[l - fonte.d0] = 1;
-    const pC = [raizC], pL = [raizL];
-    let no = raizC;
-    for (let i = 0; i < nC; i++) { const k = ks[nF + i]; let f = no.f.get(k); if (!f) { f = { k, v: vs[nF + i], f: new Map(), p: no.p + SEP + k }; no.f.set(k, f); if (++nosC > MAX_COLUNAS_DIN) return { erro: `O campo em Colunas tem itens demais (o limite é ${MAX_COLUNAS_DIN}). Passe para Linhas ou filtre antes.`, din, fonte, muitos: true }; } pC.push((no = f)); }
-    no = raizL;
-    for (let i = 0; i < nL; i++) { const k = ks[nF + nC + i]; let f = no.f.get(k); if (!f) { f = { k, v: vs[nF + nC + i], f: new Map(), p: no.p + SEP + k }; no.f.set(k, f); if (++nosL > MAX_LINHAS_DIN) return { erro: `O resumo passaria de ${MAX_LINHAS_DIN.toLocaleString('pt-BR')} linhas. Tire um campo de Linhas ou filtre antes.`, din, fonte, muitos: true }; } pL.push((no = f)); }
+    if (caminhos(ks, vs)) return demais();
     for (const a of pL) for (const b of pC) {
       const kk = a.p + '|' + b.p; let x = ac.get(kk);
       if (!x) { x = new Array(V2); for (let j = 0; j < V2; j++) x[j] = novoAc(); ac.set(kk, x); }
       for (let j = 0; j < V2; j++) if (colsV[j] >= 0) somar(x[j], valorEm(motor, fonte.id, l, colsV[j]));
+    }
+  }
+  /* v0.6.260: os itens calculados, um campo de cada vez (Linhas, depois Colunas): a conta usa os números dos outros itens no mesmo cruzamento */
+  for (const i of [...lin.map((_, d) => nF + nC + d), ...col.map((_, d) => nF + d)]) {
+    const ic = eixos[i].ic; if (!ic) continue; const grupos = new Map(), nivel = i >= nF + nC ? i - nF - nC : i - nF, tira = i >= nF + nC ? tiraL : tiraC, ini = i >= nF + nC ? nF + nC : nF;
+    for (const q of folhas.values()) { const g = q.ks.slice(nF, nF + nC + nL).map((k, j) => (j + nF === i ? '' : k)).join(SEP); let G = grupos.get(g); if (!G) grupos.set(g, (G = { ks: q.ks, vs: q.vs, oc: q.oc & ~(1 << i), m: new Map() })); G.m.set(q.ks[i], q.x); }
+    for (const G of grupos.values()) for (const it of ic.values()) {
+      if (it.usa.size && ![...it.usa].some((k) => G.m.has(k))) continue; const k2 = G.ks.slice(), v2 = G.vs.slice(); k2[i] = it.k; v2[i] = it.t; let oc = G.oc;
+      if ((eixos[i].fora && eixos[i].fora.has(it.k)) || (eixos[i].passa && !eixos[i].passa(it.k, it.t)) || (tira[nivel] && tira[nivel].has(SEP + k2.slice(ini, i + 1).join(SEP)))) oc |= 1 << i;
+      const x2 = colsV.map((_, j) => { const a = novoAc(); if (colsV[j] < 0) return a; const fn = j < V ? val[j].fn : 'soma', r = it.valor((k) => { const y = G.m.get(k), z = y && resultado(y[j], fn); return z === undefined ? 0 : z; }); if (r && typeof r === 'object') { a.er = { cod: r.e }; a.n = 1; } else if (fn === 'conta') a.n = r; else { a.s = a.mx = a.mn = r; a.n = a.cn = 1; } return a; });
+      folhas.set(k2.slice(nF, nF + nC + nL).join(SEP), { ks: k2, vs: v2, oc, x: x2 }); if (oc) continue;
+      if (caminhos(k2, v2)) return demais();
+      for (const a of pL) for (const b of pC) { const kk = a.p + '|' + b.p; let x = ac.get(kk); if (!x) ac.set(kk, (x = colsV.map(novoAc))); for (let j = 0; j < V2; j++) juntarAc(x[j], x2[j]); }
     }
   }
   return null;
@@ -297,7 +323,7 @@ export function calcularDinamica(c, motor, din0) {
     if ((ord === 'maior' || ord === 'menor') && V) {
       const nv = (x) => { const r = total(x.p); return typeof r === 'number' ? r : null; };
       itens.sort((a, b) => { const x = nv(a), y = nv(b); return (x == null || y == null ? (x == null) - (y == null) : ord === 'maior' ? y - x : x - y) || compararItens(a.v, b.v, false); });
-    } else itens.sort((a, b) => compararItens(a.v, b.v, ord === 'za'));
+    } else itens.sort((a, b) => calcNoFim(a, b) || compararItens(a.v, b.v, ord === 'za'));
     return itens;
   };
 
@@ -371,7 +397,7 @@ export function calcularDinamica(c, motor, din0) {
   const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc + C0] = Math.max(80, Math.min(320, larg[letraCol(cc + C0)] || 0));
   for (const m of marcas) { m.l += L0; m.c += C0; }
   return { cels, area: { l1: L0, c1: C0, l2: L0 + l - 1, c2: C0 + Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN,
-    linhasP, colsP, contas, usadas, modos, est: { fil, col, lin, val, ocu, per, contas, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
+    linhasP, colsP, contas, usadas, modos, est: { fil, col, lin, val, ocu, per, contas, icDe, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
 }
 
 /* ---------------- gravar ---------------- */
@@ -508,7 +534,7 @@ export function itensDosBotoes(c, motor, abaId, f) {
   const com = new Set(), eu = modoDe(meu, f, din);
   linhas: for (let l = fonte.d0; l <= fonte.dN; l++) { for (const t of tempos) { const v = valorEm(motor, fonte.id, l, t.col); if (typeof v !== 'number' || v < t.de || v >= t.ate) continue linhas; } for (const o of outros) if (o.fora.has(chaveItem(o.ler(normalItem(valorEm(motor, fonte.id, l, o.col)))))) continue linhas; com.add(chaveItem(eu.ler(normalItem(valorEm(motor, fonte.id, l, meu.col))))); }
   const fora = new Set(foraDe(din, f));
-  return itensDoCampo(c, motor, fonte, f, din).map((x) => ({ k: x.k, t: x.t, ok: com.has(x.k), marcado: !fora.has(x.k) }));
+  return itensDoCampo(c, motor, fonte, f, din).map((x) => ({ k: x.k, t: x.t, ok: x.calc ? true : com.has(x.k), marcado: !fora.has(x.k) }));
 }
 
 /** A parte do resumo que vira gráfico: sem totais; com grupos, o grupo de fora (com o subtotal dele). */
@@ -534,6 +560,13 @@ export function linhasDoNumero(motor, r, l, cc) {
   for (let i = f.d0; i <= f.dN; i++) if (r.usadas[i - f.d0] && dentroDe(caminho(lin, i), pL) && dentroDe(caminho(col, i), pC) && fileira(motor, f.id, { c1: f.campos[0].col, c2: f.campos[f.campos.length - 1].col }, i)) out.push(i);
   return out;
 }
+/** A célula (l, cc) é de um item calculado? (não tem linhas da lista) */
+export function celulaDeItemCalc(r, l, cc) {
+  const de = (p, fs) => String(p || '').split(SEP).slice(1).some((k, d) => { const m = r.est.icDe.get(fs[d]); return !!m && m.has(k); });
+  return !!(r && r.linhasP && r.linhasP.has(l) && r.colsP.has(cc)) && (de(r.linhasP.get(l), r.est.lin) || de(r.colsP.get(cc).p, r.est.col));
+}
+/** Põe, muda ou tira os itens calculados do campo n (lista vazia = tira todos). */
+export function comItensCalc(din, n, l) { const ic = { ...(din.ic || {}) }; if (l.length) ic[n] = l; else delete ic[n]; return { ...din, ic: Object.keys(ic).length ? ic : undefined }; }
 /** Aba nova "Detalhe 1" com as linhas da lista (valores copiados, sem ligação com a lista). */
 export function criarDetalhe(c, motor, depoisDe, r, linhas) {
   const usados = new Set(c.ordem.map((id) => c.abas[id].nome.toLowerCase())); let n = 1; while (usados.has('detalhe ' + n)) n++;
@@ -586,6 +619,7 @@ export function agruparData(din, z, i, gs) {
   const it = din[z][i], l = din[z], prim = l.findIndex((x) => x.n === it.n), d = { ...din };
   for (const o of ONDE) if (o !== z) d[o] = d[o].filter((x) => x.n !== it.n);
   const novos = gs.map((g) => l.find((x) => x.n === it.n && (x.g || '') === g) || { n: it.n, ...(g ? { g } : {}) });
+  { const f = l.find((x) => x.n === it.n && x.filt && x.filt.t === 'dat'); if (f && novos.length && !novos.some((x) => x.filt)) { const { fora: _f, ...r } = novos[0]; novos[0] = { ...r, filt: f.filt }; } } /* v0.6.260: o filtro de data continua */
   const resto = l.filter((x) => x.n !== it.n); resto.splice(l.slice(0, prim).filter((x) => x.n !== it.n).length, 0, ...novos); d[z] = resto;
   return semFechados(d);
 }

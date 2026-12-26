@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as T from './dinamica.js';
-import { MODOS_TOP, OPS_ROTULO, OPS_VALOR, comDois, faixaInicial, faixaServe, filtroServe, gruposServem, numeroBr, quantasFaixas, textoDaFaixa } from './dinamicaFiltros.js';
+import { editarItem } from './dinamicaExtrasUi.jsx'; import { itensCalcDe } from './itemCalculado.js'; /* v0.6.260 */
+import { comDataDigitada, MODOS_TOP, OPS_DATA, OPS_ROTULO, OPS_VALOR, comDois, faixaInicial, faixaServe, filtroServe, gruposServem, numeroBr, quantasFaixas, textoDaFaixa } from './dinamicaFiltros.js';
 
 const br = (n) => (typeof n === 'number' ? String(n).replace('.', ',') : n == null ? '' : String(n));
 const valores = (din) => { const ns = T.nomesDosValores(din.val), u = new Set(); return din.val.map((v, i) => [`${v.n}|${v.fn || 'soma'}`, ns[i]]).filter(([k]) => !u.has(k) && u.add(k)); };
@@ -14,15 +15,20 @@ export function itensDeFiltroEGrupo(x) {
   const { din, z, i, f, campo, cx, aplicar } = x, out = []; if (!campo) return out;
   const nome = T.rotuloCampo(f), filt = filtroServe(f.filt) ? f.filt : null, por = (novo, rot) => aplicar(T.mudarItem(din, z, i, { filt: novo || undefined }), rot);
   const abrir = (t) => cx.perguntar({ Componente: JanelaFiltro, props: { t, nome, atual: filt && filt.t === t ? filt : null, vals: valores(din), aoAplicar: (n) => por(n, `Filtrar ${nome}`), aoLimpar: filt ? () => por(null, `Limpar o filtro de ${nome}`) : null } });
-  const semNome = campo.data ? 'Para datas, use a linha do tempo' : f.g === 'fx' ? 'Mude as faixas ou filtre os itens' : '', semVal = din.val.length ? '' : 'Ponha um campo em Valores antes';
-  if (z !== 'fil') out.push({ nome: 'Filtrar por nome ou valor', ic: filt ? 'check' : 'chevron', fazer: () => x.abrirMenu(x.el, [
-    { nome: 'Filtro de rótulo', ic: filt && filt.t === 'rot' ? 'check' : undefined, desligado: semNome, fazer: () => abrir('rot') },
+  const semNome = campo.data ? 'Use o filtro de data' : f.g === 'fx' ? 'Mude as faixas ou filtre os itens' : '', semVal = din.val.length ? '' : 'Ponha um campo em Valores antes';
+  if (z !== 'fil') out.push({ nome: campo.data ? 'Filtrar por data ou valor' : 'Filtrar por nome ou valor', ic: filt ? 'check' : 'chevron', fazer: () => x.abrirMenu(x.el, [
+    campo.data ? { nome: 'Filtro de data', ic: filt && filt.t === 'dat' ? 'check' : undefined, fazer: () => cx.perguntar({ Componente: JanelaFiltroData, props: { nome: campo.n, atual: filt && filt.t === 'dat' ? filt : null, aoAplicar: (n) => por(n, `Filtrar ${nome}`), aoLimpar: filt && filt.t === 'dat' ? () => por(null, `Limpar o filtro de ${nome}`) : null } }) }
+      : { nome: 'Filtro de rótulo', ic: filt && filt.t === 'rot' ? 'check' : undefined, desligado: semNome, fazer: () => abrir('rot') },
     { nome: 'Filtro de valor', ic: filt && filt.t === 'val' ? 'check' : undefined, desligado: semVal, fazer: () => abrir('val') },
     { nome: '10 maiores', ic: filt && filt.t === 'top' ? 'check' : undefined, desligado: semVal, fazer: () => abrir('top') },
     ...(filt ? ['-', { nome: 'Limpar o filtro', ic: 'n:limparFiltro', fazer: () => por(null, `Limpar o filtro de ${nome}`) }] : []),
   ]) });
   if (campo.num && f.g !== 'gi') out.push({ nome: f.g === 'fx' ? 'Mudar as faixas' : 'Agrupar em faixas', ic: 'chevron', fazer: () => faixas(x) });
   if (!campo.data && f.g !== 'fx') out.push({ nome: f.g === 'gi' ? 'Mudar os grupos' : 'Agrupar os itens', ic: 'chevron', fazer: () => grupos(x) });
+  if (z !== 'fil' && !campo.data && !campo.num) {
+    const tem = itensCalcDe(din, f) || [], sem = f.g ? 'Desfaça antes os grupos deste campo' : din.ag && din.ag[f.n] ? 'Desfaça antes os grupos deste campo' : din.val.some((v) => v.fn === 'media') ? 'Não vale junto com Média (regra do Excel)' : '', novo = () => editarItem(x, f.n, null);
+    out.push({ nome: 'Item calculado', ic: tem.length ? 'check' : 'n:funcao', desligado: sem, fazer: () => (tem.length ? x.abrirMenu(x.el, [...tem.map((q) => ({ nome: q.t, ic: 'n:funcao', fazer: () => editarItem(x, f.n, q.t) })), '-', { nome: 'Novo item calculado', ic: 'mais', fazer: novo }]) : novo()) });
+  }
   return out;
 }
 function faixas({ din, f, campo, r, motor, cx, aplicar }) {
@@ -60,6 +66,22 @@ export function JanelaFiltro({ t, nome, atual, vals, aoAplicar, aoLimpar, aoFech
   );
 }
 
+const isoDe = (n) => (Number.isInteger(n) ? new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10) : ''), diaDe = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t || ''); return m ? Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000) : null; };
+/** v0.6.260: filtro de data: um dia, antes, depois, entre, ou um período contado a partir de hoje. */
+export function JanelaFiltroData({ nome, atual, aoAplicar, aoLimpar, aoFechar }) {
+  const at = atual || {}, [op, setOp] = useState(at.op || 'entre'), [a, setA] = useState(isoDe(at.a)), [b, setB] = useState(isoDe(at.b)), dig = comDataDigitada(op), dois = op === 'entre', na = diaDe(a), nb = diaDe(b);
+  const novo = { t: 'dat', op, ...(dig ? { a: na } : {}), ...(dois ? { b: nb } : {}) }, erro = dois && na != null && nb != null && nb < na ? 'A segunda data precisa ser depois da primeira.' : '', ok = !erro && filtroServe(novo), aplicar = () => { if (!ok) return; aoFechar(); aoAplicar(novo); };
+  const campo = (v, set, id) => <input type="date" data-din-fd={id} aria-label={id === 'a' ? (dois ? 'Primeira data' : 'Data') : 'Segunda data'} value={v} onChange={(ev) => set(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); aplicar(); } }} />;
+  return (
+    <Janela titulo="Filtro de data" icone="data" subtitulo={nome} aoFechar={aoFechar} classe="pl-jdados din-jfiltro" acoes={aoLimpar && <Lixeira id="data-din-fd-limpar" nome="Limpar o filtro" fazer={() => { aoFechar(); aoLimpar(); }} />} rodape={<Rodape {...{ aoFechar, ok, aplicar }} id="data-din-fd-ok" />}>
+      <section className="rg-cartao">
+        <label className="campo-t">Mostrar as linhas em que a data<select data-foco data-din-fd="op" value={op} onChange={(ev) => setOp(ev.target.value)}><optgroup label="Data escolhida">{OPS_DATA.slice(0, 5).map(([k, n]) => <option key={k} value={k}>{n.toLowerCase()}</option>)}</optgroup><optgroup label="Contando de hoje">{OPS_DATA.slice(5, 21).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup><optgroup label="Em qualquer ano">{OPS_DATA.slice(21).map(([k, n]) => <option key={k} value={k}>{n.replace(' de qualquer ano', '')}</option>)}</optgroup></select></label>
+        {dig && <div className={'campo-t din-f-linha' + (dois ? ' dois' : '')}>{campo(a, setA, 'a')}{dois && <><span>e</span>{campo(b, setB, 'b')}</>}</div>}
+        <p className={'dd-dica' + (erro ? ' din-erro' : '')} role={erro ? 'alert' : undefined} data-din-fd-aviso>{erro || (dig ? 'Vale para o dia, mesmo com o campo por mês ou por ano.' : op.length < 4 ? 'Junta o mesmo período de todos os anos.' : 'Muda sozinho com o passar dos dias, ao abrir a planilha.')}</p>
+      </section>
+    </Janela>
+  );
+}
 export function JanelaFaixas({ nome, atual, inteiro, mn, mx, aoAplicar, aoDesfazer, aoFechar }) {
   const [de, setDe] = useState(br(atual.de)), [ate, setAte] = useState(br(atual.ate)), [por, setPor] = useState(br(atual.por));
   const d = { de: numeroBr(de), ate: numeroBr(ate), por: numeroBr(por) }, ok = faixaServe(d), n = ok ? quantasFaixas(d) : 0, ap = () => { if (!ok) return; aoFechar(); aoAplicar(d); };

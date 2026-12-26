@@ -84,7 +84,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
     const calc = (campoDe(f.n) || {}).calc;
     if (z === 'val') {
       if (calc) out.push({ nome: 'Mudar a conta', ic: 'n:funcao', fazer: () => conta(f.n) });
-      else for (const [id, nome] of T.FUNCOES_DIN) out.push({ nome, ic: marca((f.fn || 'soma') === id), fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id, r: undefined, ...(id === 'soma' || id === 'conta' ? {} : { p: undefined }) }), `${nome} de ${f.n}`) });
+      else for (const [id, nome] of T.FUNCOES_DIN) out.push({ nome, ic: marca((f.fn || 'soma') === id), desligado: id === 'media' && din.ic && Object.keys(din.ic).length ? 'Não vale junto com item calculado (regra do Excel)' : '', fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id, r: undefined, ...(id === 'soma' || id === 'conta' ? {} : { p: undefined }) }), `${nome} de ${f.n}`) });
       const pode = (f.fn || 'soma') === 'soma' || f.fn === 'conta';
       out.push('-', { nome: 'Mostrar em % do total', ic: f.p ? 'check' : 'chevron', desligado: pode ? '' : 'Só com Soma ou Contagem', fazer: () => abrirMenu(el, [['', 'Sem %'], ...T.PORCENTOS].map(([p, nome]) => ({ nome, ic: marca((f.p || '') === p), fazer: () => aplicar(T.mudarItem(din, z, i, { p: p || undefined, r: undefined, nf: undefined }), nome) }))) });
       out.push({ nome: 'Formato do número', ic: 'chevron', fazer: () => abrirMenu(el, FORMATOS_VAL.map(([nf, nome]) => ({ nome, ic: marca((f.nf || '') === nf), fazer: () => aplicar(T.mudarItem(din, z, i, { nf: nf || undefined }), 'Formato do número') }))) }); /* troca o menu de lugar: um submenu ao lado cobriria este na borda da tela */
@@ -116,6 +116,7 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
     if (doExcel) { cx.avisar('Esta tabela dinâmica ainda está com o desenho do Excel. Toque em Atualizar para ver as linhas de um número.', { ic: 'info', longo: true }); return; }
     const ls = r.erro ? null : T.linhasDoNumero(motor, r, detalhe.l, detalhe.c);
     if (!ls) { cx.avisar('Escolha um número do resumo para ver as linhas dele.', { ic: 'info' }); return; }
+    if (!ls.length && T.celulaDeItemCalc(r, detalhe.l, detalhe.c)) { cx.avisar('Este número vem de um item calculado: é uma conta, sem linhas da lista.', { ic: 'info' }); return; }
     if (!ls.length) { cx.avisar('Nenhuma linha da lista entra nesta célula.', { ic: 'info' }); return; }
     if (ls.length > T.MAX_DETALHE) { cx.avisar(`São ${ls.length.toLocaleString('pt-BR')} linhas; o limite é ${T.MAX_DETALHE.toLocaleString('pt-BR')}. Escolha um número menor.`, { ic: 'aviso' }); return; }
     if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return; }

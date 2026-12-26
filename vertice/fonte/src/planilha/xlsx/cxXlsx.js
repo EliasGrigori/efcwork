@@ -4,6 +4,7 @@
    para desenhar: tipo, título, categorias, valores, subtotais da cascata e cores. Gravar: volta o XML guardado, com as fórmulas
    apontando para o nome de agora das abas e os números de agora das células (o Excel desenha pelo que estiver guardado).
    No desenho da aba ele vai dentro de um "AlternateContent", com a caixa de aviso para o Excel antigo, como o Excel grava. */
+import { ehRefResumo, enderecoDoResumo } from '../cxLer.js'; /* v0.6.260 */
 import { escapar, desescapar } from './xml.js';
 
 export const NS_CX = 'http://schemas.microsoft.com/office/drawing/2014/chartex';
@@ -149,9 +150,9 @@ export function xmlDoCx(c, abaId, g, lerFaixa, nomear = null) {
     const A = id && c.abas[id]; if (!A) return f;
     return `${nomeNaFormula(A.nome)}!${comCifrao(r.fx)}`;
   };
-  const comNome = (t) => (nomear && refDaFormula(t) ? nomear(t, cx.tipo) : t); /* como o Excel: um nome escondido para cada endereço */
+  const comNome = (t) => (nomear && (refDaFormula(t) || /^\(.+,.+\)$/.test(t)) ? nomear(t, cx.tipo) : t); /* como o Excel: um nome escondido para cada endereço */
   /* v0.6.247 (D-115): o endereço é o de agora (anda com as linhas e colunas inseridas), não o que veio escrito no XML */
-  const deRef = (r) => { const A = c.abas[r.aba || abaId]; return A ? `${nomeNaFormula(A.nome)}!${comCifrao(r.fx)}` : null; };
+  const deRef = (r) => { const A = c.abas[r.aba || abaId]; if (A && ehRefResumo(r.fx)) { const fx = enderecoDoResumo(A, r.fx), l = fx ? fx.split(' ').map((p) => `${nomeNaFormula(A.nome)}!${comCifrao(p)}`) : []; return l.length > 1 ? `(${l.join(',')})` : l[0] || null; } /* v0.6.260 */ return A ? `${nomeNaFormula(A.nome)}!${comCifrao(r.fx)}` : null; };
   const porId = new Map([[String(cx.dataId || '0'), cx.dados || []], ...(cx.mais || []).map((m) => [String(m.dataId), m.dados || []])]);
   const nivel = (la, vals) => `<cx:lvl${/\sptCount="\d+"/.test(la) ? la.replace(/\sptCount="\d+"/, ` ptCount="${vals.length}"`) : `${la} ptCount="${vals.length}"`}>${vals.map((val, i) => (val == null || val === '' ? '' : `<cx:pt idx="${i}">${escapar(String(val))}</cx:pt>`)).join('')}</cx:lvl>`;
   x = x.replace(/<cx:data\b([^>]*)>[\s\S]*?<\/cx:data>/g, (bloco, at) => {
