@@ -27,3 +27,5 @@ testar-janelas-escuras-quadro
 testar-rapidez-v06235
 testar-quadro-formatar
 testar-quadro-formatar-cel
+testar-kanban-milhares
+testar-kanban-milhares-cel

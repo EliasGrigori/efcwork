@@ -191,5 +191,18 @@ input.kb-titulo { min-width: 240px; outline: none; background: var(--surface); b
 .kb-gv-como { font-size: 13px; color: var(--text-dim); } /* v0.6.73 (P2) */
 .kb-gv-como b { color: var(--text); }
 /* v0.6.253: com mais de 150 cartões, os que estão fora da tela não são desenhados nem medidos; a folga deixa a sombra e a moldura do escolhido aparecerem inteiras */
-.kb-muitos .kb-item { content-visibility: auto; overflow-clip-margin: 40px; }
-@media print { .kb-muitos .kb-item { content-visibility: visible; } }
+.kb-muitos .kb-item, .kb-bloco:not([data-n]) { content-visibility: auto; overflow-clip-margin: 40px; }
+.kb-bloco > .kb-item { content-visibility: visible; }
+.kb-bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; } /* v0.6.271 */
+@media print { .kb-muitos .kb-item, .kb-bloco:not([data-n]) { content-visibility: visible; } }
+/* v0.6.271: com muitos cartões, cada um tem a sua camada, e o painel do filtro aparecia por baixo deles */
+.kb-muitos .kb-and:has(.kb-filtro-p) { z-index: 30; }
+/* v0.6.271: no celular, o filtro e o botão do fluxo ficavam fora da tela, sem como chegar neles: o nome encolhe, a barra sai e os dois viram ícone */
+.app.cel .kb-and:has(.kb-filtro, .kb-fluxo) .kb-and-barra { display: none; }
+.app.cel .kb-and:has(.kb-filtro, .kb-fluxo) .kb-titulo { max-width: calc(100vw - 272px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app.cel .kb-and:has(.kb-filtro, .kb-fluxo) b { font-size: 16px; white-space: nowrap; }
+.app.cel .kb-and .kb-filtro-b, .app.cel .kb-and .kb-fluxo { width: 44px; height: 44px; padding: 0; justify-content: center; }
+.app.cel .kb-and .kb-filtro-b > span, .app.cel .kb-and .kb-fluxo > span { display: none; }
+.app.cel .kb-filtro-p { position: fixed; left: 12px; right: 12px; top: auto; margin-top: 6px; width: auto; }
+.app.cel .kb-and:has(.kb-filtro):not(:has(.kb-fluxo)) .kb-titulo { max-width: calc(100vw - 220px); }
+.kb-bloco .kb-card, .kb-bloco .kb-card * { transition: none; } /* rolando com o mouse em cima, cada cartão que passava começava uma animação: era o que mais pesava */

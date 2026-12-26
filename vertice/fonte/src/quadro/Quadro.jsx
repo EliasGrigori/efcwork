@@ -579,7 +579,7 @@ export function Quadro({ arquivo, cx }) {
   const itensJsx = useMemo(() => ordenados.map((it, i) => (
               <ItemView key={it.id} it={it} zi={zi(it, i)} sel={selValida.itens.includes(it.id) || (alvoLigar === it.id)} codigos={qp.codigos} escondeTexto={editId === it.id} tarefa={it.tipo === 'postit' ? resumoTarefa(cv, it, hoje) : null} caixa={it.tipo === 'postit' && mostraCaixas(c)} feito={it.tipo === 'postit' && estaFeito(c, it)} aoMarcar={somenteLeitura ? null : marcarEstavel} aoComentario={abrirCom} aoSairComentario={sairCom} gq={graf.gq(it)} />
             )), [ordenados, selValida.itens, alvoLigar, qp.codigos, editId, cv, hoje, c, somenteLeitura]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { lotes, refDe, pronto, quais } = usarLotes({ ordenados, base: (id) => c.itens[id], escolhidos: selValida.itens, view, areaRef }); /* v0.6.264: com muitos itens, só os lotes perto da tela são desenhados */
+  const { lotes, refDe, pronto, quais } = usarLotes({ ordenados, base: (id) => c.itens[id], escolhidos: selValida.itens, view, areaRef, ativo: vista !== 'kanban' }); /* v0.6.264: com muitos itens, só os lotes perto da tela são desenhados */
   const itensNaTela = useMemo(() => (lotes ? lotes.map((l) => <div key={l.k} ref={refDe(l.k)} style={{ display: 'contents' }} data-lote={l.k}>{pronto(l.k) && l.itens.map(([, i]) => itensJsx[i])}</div>) : itensJsx), [lotes, itensJsx, quais]); // eslint-disable-line react-hooks/exhaustive-deps
   const editItem = editando && editando.id ? cv.itens[editando.id] : null;
   /* nas formas, o texto de quem escreve fica no meio da caixa (como na forma desenhada) */

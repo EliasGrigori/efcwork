@@ -22,14 +22,16 @@ export function aVista(l, view, area, folga = FOLGA) {
 }
 
 /** desenha(it, i) → JSX do item. Devolve o que vai dentro do mundo do quadro. */
-export function usarLotes({ ordenados, base, escolhidos, view, areaRef }) {
+export function usarLotes({ ordenados, base, escolhidos, view, areaRef, ativo = true }) {
   const lotes = useMemo(() => (ordenados.length > MUITOS ? emLotes(ordenados, base) : null), [ordenados]); // eslint-disable-line react-hooks/exhaustive-deps
   /* ao abrir, primeiro os lotes da tela; os outros entram aos poucos, com a tela livre */
   const [montados, setMontados] = useState(() => new Set()), [tudo, setTudo] = useState(false);
   useEffect(() => {
-    if (!lotes || tudo) return undefined; const faltam = lotes.filter((l) => !montados.has(l.k)); if (!faltam.length) { setTudo(true); return undefined; }
+    if (!lotes || tudo || !ativo) return undefined; const faltam = lotes.filter((l) => !montados.has(l.k)); if (!faltam.length) { setTudo(true); return undefined; }
     const t = setTimeout(() => { const n = new Set(montados); let q = 0; for (const l of faltam) { n.add(l.k); q += l.itens.length; if (q > 120) break; } setMontados(n); }, montados.size ? 12 : 60); return () => clearTimeout(t);
-  }, [lotes, montados, tudo]);
+  }, [lotes, montados, tudo, ativo]);
+  /* v0.6.271: no Kanban o quadro livre sai da página; ao voltar, os da tela vêm primeiro de novo (antes montava todos de uma vez) */
+  useEffect(() => { if (!ativo) { setMontados(new Set()); setTudo(false); } }, [ativo]);
   const caixas = useRef(new Map()), refs = useRef(new Map());
   const refDe = (k) => { let f = refs.current.get(k); if (!f) { f = (el) => { if (el) caixas.current.set(k, el); else caixas.current.delete(k); }; refs.current.set(k, f); } return f; };
   useLayoutEffect(() => {

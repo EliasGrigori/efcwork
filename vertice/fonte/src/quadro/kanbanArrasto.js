@@ -16,6 +16,7 @@
    Com "movimento reduzido": sem deslize, sem voo, o fantasma vai junto com a mão. */
 
 import Mov from '../layout/efc-movimento.cjs';
+import { itensParaMedir, proxNaColuna, antesDeQual, ultimoDe, indiceDaVaga } from './kanbanBlocos.js'; /* v0.6.271 */
 
 const DESLIZE = 'kb-desliza';
 const reduzido = () => Mov.reduzido();
@@ -34,11 +35,9 @@ export function criarArrastoKanban(op) {
   let pendente = null; /* apertou e ainda não andou 6 px */
 
   const raiz = () => op.raiz();
-  const cartoesVisiveis = (lista) => [...lista.children].filter((e) => e.classList.contains('kb-item') && e.style.display !== 'none');
-  const proxVisivel = (e) => { let n = e.nextElementSibling; while (n && !(n.classList.contains('kb-item') && n.style.display !== 'none')) n = n.nextElementSibling; return n; };
   /* v0.6.179 (0.8.4a): só os cartões à vista (com uma folga) deslizam: com mil cartões, medir e animar todos travava a tela */
   const perto = (r, R) => r.bottom > R.top - 300 && r.top < R.bottom + 300 && r.right > R.left - 300 && r.left < R.right + 300;
-  const posicoes = () => { const m = new Map(), R = raiz().getBoundingClientRect(); for (const e of raiz().querySelectorAll('.kb-item, .kb-vaga-viva')) { if (e.style.display === 'none') continue; const r = e.getBoundingClientRect(); if (perto(r, R)) m.set(e, r); } return m; };
+  const posicoes = () => { const m = new Map(), R = raiz().getBoundingClientRect(); for (const e of itensParaMedir(raiz())) { if (e.style.display === 'none') continue; const r = e.getBoundingClientRect(); if (perto(r, R)) m.set(e, r); } return m; };
   /* posição final do item na tela, sem o deslize em andamento (offsetTop não conta o transform) */
   const topoFinal = (e) => {
     const R = raiz(); let y = 0, n = e;
@@ -68,17 +67,16 @@ export function criarArrastoKanban(op) {
   function moverVaga() {
     const col = colMaisPerto(ar.mx); if (!col) return;
     const lista = col.querySelector('.kb-lista'); if (!lista) return;
-    const vaga = ar.vaga, naLista = vaga.parentNode === lista;
-    let antesDe = null;
-    for (const k of cartoesVisiveis(lista)) {
+    const vaga = ar.vaga, naLista = lista.contains(vaga);
+    const antesDe = antesDeQual(lista, ar.my, topoFinal, (k) => {
       const meio = topoFinal(k) + k.offsetHeight / 2;
       const vagaAntes = naLista && (vaga.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (ar.my < meio + (vagaAntes ? 8 : -8)) { antesDe = k; break; }
-    }
-    if (naLista && proxVisivel(vaga) === antesDe) return;
+      return ar.my < meio + (vagaAntes ? 8 : -8);
+    });
+    if (naLista && proxNaColuna(vaga) === antesDe) return;
     const p = posicoes();
-    if (antesDe) lista.insertBefore(vaga, antesDe);
-    else { const ult = cartoesVisiveis(lista).pop(); lista.insertBefore(vaga, ult ? ult.nextSibling : lista.firstChild); }
+    if (antesDe) antesDe.parentNode.insertBefore(vaga, antesDe);
+    else { const ult = ultimoDe(lista); (ult ? ult.parentNode : lista).insertBefore(vaga, ult ? ult.nextSibling : lista.firstChild); }
     deslizar(p);
     if (!reduzido()) vaga.animate([{ opacity: 0.3, transform: 'scaleY(.92)' }, { opacity: 1, transform: 'none' }], { duration: token('--duration-fast', 250), easing: SUAVE });
     for (const c of raiz().querySelectorAll('.kb-col')) c.classList.toggle('alvo', c === col);
@@ -136,7 +134,7 @@ export function criarArrastoKanban(op) {
   /* onde cada cartão está agora (o que a pessoa vê), na mesma conta do deslize do Kanban.jsx (com a rolagem) */
   function lugaresAgora(idMovido, rVaga) {
     const R = raiz(), m = new Map();
-    for (const k of R.querySelectorAll('.kb-item')) { if (k.style.display === 'none') continue; const r = k.getBoundingClientRect(); m.set(k.firstElementChild.dataset.item, { x: r.left + R.scrollLeft, y: r.top + R.scrollTop }); } /* v0.6.253: mede o lugar, não o cartão de dentro (medir por dentro obriga o navegador a desenhar quem está fora da tela) */
+    for (const k of itensParaMedir(R)) { if (k.style.display === 'none' || !k.firstElementChild) continue; const r = k.getBoundingClientRect(); m.set(k.firstElementChild.dataset.item, { x: r.left + R.scrollLeft, y: r.top + R.scrollTop }); } /* v0.6.253: mede o lugar, não o cartão de dentro (medir por dentro obriga o navegador a desenhar quem está fora da tela) */
     if (idMovido && rVaga) m.set(idMovido, { x: rVaga.left + R.scrollLeft, y: rVaga.top + R.scrollTop });
     return m;
   }
@@ -153,8 +151,7 @@ export function criarArrastoKanban(op) {
     const dur = reduzido() ? 0 : dist < 160 ? token('--duration-quick', 150) : dist < 480 ? token('--duration-fast', 250) : token('--duration-medium', 350);
     const fim = () => {
       if (!a.vaga.isConnected) { limpar(a); ar = null; if (op.aoMudar) op.aoMudar(false); return; }
-      const lista = a.vaga.parentNode, col = a.vaga.closest('.kb-col');
-      let indice = 0; for (const e of lista.children) { if (e === a.vaga) break; if (e.classList.contains('kb-item') && e.style.display !== 'none') indice++; }
+      const col = a.vaga.closest('.kb-col'), indice = indiceDaVaga(a.vaga.closest('.kb-lista'), a.vaga);
       const lugares = lugaresAgora(a.id, a.vaga.getBoundingClientRect());
       limpar(a); ar = null;
       if (op.aoMudar) op.aoMudar(false);
