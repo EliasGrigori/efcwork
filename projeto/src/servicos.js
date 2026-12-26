@@ -99,6 +99,7 @@ const Notif = {
 /* ---------- pedidos ao superior (autorizações) ---------- */
 const APROV_RECUSA = {}; /* v0.6.24: APROV_RECUSA[tipo] = (payload, pedido) => … ; o que muda quando o pedido é reprovado (aprovar.js) */
 const aprovDecideAqui = a => !!(a && (APROV_APLICA[a.tipo] || !a.payload)); /* pedido sem payload (pedido geral) só muda a situação */
+const APROV_ABRE = {}; /* v0.6.104: APROV_ABRE[tipo] = { rot, abre(pedido) } : o pedido se decide noutra tela (a revisão do Vértice); no sino o botão leva até ela */
 const APROV_APLICA = {}; /* APROV_APLICA[tipo] = async (payload, pedido) => … ; só os tipos com tela refeita aqui podem ser decididos no EFCwork */
 const Aprov = {
   async pedir(p) { /* v0.6.8 (varredura): se a gravação falhar, avisa e devolve null (antes falhava em silêncio, sem mensagem nenhuma) */
@@ -125,7 +126,7 @@ const Aprov = {
     return S.aprov.filter(a => a.status === 'pendente' && ((a.paraIds || []).indexOf(u.id) >= 0 || (isPrincipal(u) && !(a.paraIds || []).some(id => { const x = userById(id); return x && !x.bloqueado && x.id !== a.solicitanteId; }))));
   },
   meusPendentes() { const u = S.user; return u ? S.aprov.filter(a => a.status === 'pendente' && a.solicitanteId === u.id) : []; },
-  async decidir(id, ok, motivo) {
+  async decidir(id, ok, motivo, calado) { /* calado (v0.6.104): quem chamou (o Vértice) já avisa na tela dele */
     const a = S.aprov.find(x => x.id === id); if (!a) return false;
     if (a.status !== 'pendente') { aviso('Esse pedido já foi decidido por ' + ((a.decisao && a.decisao.nome) || 'outra pessoa') + '.'); return false; }
     if (!Aprov.podeDecidir(a)) { aviso('Só quem foi indicado como superior (ou o Administrador) pode decidir.', 'erro'); return false; }
@@ -137,7 +138,7 @@ const Aprov = {
     if (!ok && APROV_RECUSA[a.tipo]) { try { await APROV_RECUSA[a.tipo](a.payload, Object.assign({ id: id }, a)); } catch (e) { aviso('Reprovado, mas não foi aplicado: ' + (e.message || svErro(e)), 'erro'); } }
     Notif.send({ nivel: ok ? 'info' : 'aviso', titulo: ok ? 'Autorização aprovada' : 'Autorização reprovada', texto: S.user.nome + (ok ? ' aprovou: ' : ' reprovou: ') + a.titulo + (motivo ? ' · ' + motivo : ''), para: [a.solicitanteId], refTipo: 'aprovacao', refId: id }).catch(() => {});
     Audit.log({ acao: ok ? 'aprovar' : 'reprovar', entidade: 'aprovacao', entidadeId: id, resumo: (ok ? 'Aprovou' : 'Reprovou') + ' o pedido de ' + a.solicitanteNome + ': ' + a.titulo + (motivo ? ' · motivo: ' + motivo : ''), antes: { status: 'pendente' }, depois: { status: ok ? 'aprovado' : 'reprovado', decidido_por: S.user.nome, motivo: motivo || '' }, autorizadoPor: { id: S.user.id, nome: S.user.nome } });
-    aviso(ok ? 'Aprovado.' : 'Reprovação registrada.');
+    if (!calado) aviso(ok ? 'Aprovado.' : 'Reprovação registrada.');
     return true;
   }
 };
@@ -151,5 +152,5 @@ CS_CARGAS.push(() => {
     const mudou = me.perfil !== S.user.perfil || !!me.estrela !== !!S.user.estrela || JSON.stringify(me.atrib || null) !== JSON.stringify(S.user.atrib || null);
     S.user = Object.assign({ id: S.user.id }, me); if (mudou) { notifLigar(); render(); } else if (S.rota.area === 'adm') { if (S.gv && !S.fm) gvDesenha(); else if (!S.gv) render(); } /* v0.6.26: a tela Pessoas acompanha as mudanças */
   });
-  csOuve('sv2_aprov', l => { S.aprov = l; snAtualiza(); }, { order: 'ts', limit: 400 });
+  csOuve('sv2_aprov', l => { S.aprov = l; snAtualiza(); if (typeof vrMudou === 'function') vrMudou(); }, { order: 'ts', limit: 400 });
 });

@@ -15,6 +15,7 @@ import { chave } from '../planilha/ref.js';
 import { pegarFolha } from '../ponte/rascunhoPedido.js';
 import { responder, apagar, pdfDaResposta } from '../ponte/caixa.js';
 import { normalizarPlanilha } from '../planilha/modelo.js';
+import { ProporRevisao, SituacaoRevisao, temRascunho } from './proporRevisao.jsx'; import { portaRevisoes, usarRevisoes } from '../ponte/revisoes.js'; /* v0.6.270 */
 import './modoDocumento.css';
 
 /** O documento que a rota pede. Quem só entra pelo documento ligado (ITEM 195) também vê "#/arq/<id>" assim. */
@@ -95,6 +96,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
   const [escreveu, setEscreveu] = useState(false);
   const [mudouAqui, setMudouAqui] = useState(false); /* o Vértice inteiro gravou este documento em outra aba deste aparelho */
   const atual = useRef(null);
+  const original = useRef(null), [propondo, setPropondo] = useState(false), revisoes = usarRevisoes(id); /* v0.6.270: quem só lê propõe mudança numa cópia do documento (nunca da folha preenchida) */
   const pedidoRef = useRef(null); /* v0.6.81: o pedido do Cwork de onde veio a folha aberta (ou null) */
   const naLista = fichas.find((f) => f.id === id) || null;
   const versaoNova = naLista && naLista.nuvem ? naLista.nuvem.versao : 0;
@@ -104,6 +106,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
     if (!r || r.ficha.status === 'lixeira') { setDoc(null); setFalta('nao'); return; }
     const d = abrirParaDocumento(r, abaPedida);
     if (!d) { setDoc({ ficha: r.ficha, abaId: null, versao: 0 }); setFalta('tipo'); return; }
+    original.current = structuredClone(d.conteudo);
     /* v0.6.80: veio do pedido do Cwork já preenchido ("Escrever nesta folha"): parte da folha preenchida, só na memória */
     const pf = pegarFolha(id);
     if (pf && pf.conteudo) { d.conteudo = normalizarPlanilha(structuredClone(pf.conteudo)); if (pf.abaId && d.conteudo.abas[pf.abaId]) d.abaId = pf.abaId; }
@@ -180,17 +183,20 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
     perguntar({ titulo: 'Abrir o Vértice inteiro?', texto: 'O que você escreveu aqui não vai junto e se perde.', confirmar: 'Abrir', aoConfirmar: irAoVertice });
   };
 
-  const pronto = !!(montado && montado.paginas.length);
+  const pronto = !!(montado && montado.paginas.length), podePropor = !!(pronto && login && login.semSalvar && portaRevisoes());
   const itens = [];
   if (podeAtualizar && doc) itens.push({ id: 'atualizar', rot: 'Atualizar documento', ic: 'renomear', fazer: atualizarDocumento });
   if (pronto) itens.push({ id: 'pdf', rot: 'Baixar PDF', ic: 'pdf', fazer: baixarPdf });
   const semCampos = pronto && montado.livres.size === 0;
   const soImp = pronto ? normalizarImp(conteudo.abas[doc.abaId].imp) : null;
 
+  if (propondo && podePropor) return <ProporRevisao ficha={doc.ficha} original={original.current} abaInicial={doc.abaId} login={login} avisar={avisar} perguntar={perguntar} aoSair={() => setPropondo(false)} />;
+
   return (
     <div className="md" data-modo-documento={doc && !falta ? 'pronto' : falta || 'lendo'} data-orient={soImp ? soImp.orient : undefined}>
       <header className="md-barra">
         <span className="md-nome" title={nome}>{nome}</span>
+        {podePropor && <button type="button" className="btn sm md-propor" data-md-propor onClick={() => setPropondo(true)}><Icone n="renomear" /><span>Propor mudança</span></button>}
         {pronto && <button type="button" className="iconbtn md-bt" data-md-imprimir aria-label="Imprimir" title="Imprimir" onClick={imprimir}><Icone n="imprimir" /></button>}
         {itens.length > 0 && <MenuPontos itens={itens} />}
       </header>
@@ -198,6 +204,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
         <div className="md-aviso" role="alert"><span>Há uma versão nova deste documento.</span>
           <button type="button" className="btn sm" data-md-nova onClick={() => perguntar({ titulo: 'Carregar a versão nova?', texto: 'O que você escreveu aqui se perde.', confirmar: 'Carregar', aoConfirmar: () => carregar().catch(() => {}) })}>Carregar</button></div>
       )}
+      {podePropor && <SituacaoRevisao revisoes={revisoes} rascunho={temRascunho(login.uid, id)} aoContinuar={() => setPropondo(true)} />}
       {semCampos && <p className="md-nota" data-md-sem-campos>Este modelo não tem células liberadas: aqui é só para imprimir.</p>}
       <div className="md-corpo">
         <main className="md-folhas" id="conteudo">

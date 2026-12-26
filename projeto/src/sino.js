@@ -25,7 +25,7 @@ function snToastNovos() {
   let d = $('#sn-toast'); if (!d) { d = document.createElement('div'); d.id = 'sn-toast'; d.className = 'sn-toast'; d.setAttribute('role', 'alert'); document.body.appendChild(d); }
   d.setAttribute('data-id', a.id);
   d.innerHTML = '<div class="sn-tc">' + ic('sino') + '<span><small>Pedido para você confirmar' + (novos.length > 1 ? ' · +' + (novos.length - 1) + ' no sino' : '') + '</small><b>' + esc(a.titulo) + '</b>' + (a.descricao ? '<em>' + esc(a.descricao) + '</em>' : '') + '<small>' + esc(a.solicitanteNome || '') + ' · ' + fmtDT(a.ts) + '</small></span><button type="button" class="bt ic-so" data-act="sn-tx" aria-label="Fechar">' + ic('x') + '</button></div>' +
-    '<div class="sn-bts"><button type="button" class="bt" data-act="sn-ver">Ver no sino</button>' + (aqui ? '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button>' : '') + '</div>';
+    '<div class="sn-bts"><button type="button" class="bt" data-act="sn-ver">Ver no sino</button>' + (APROV_ABRE[a.tipo] ? '<button type="button" class="bt pr" data-act="sn-outra" data-id="' + esc(a.id) + '">' + esc(APROV_ABRE[a.tipo].rot) + '</button>' : aqui ? '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button>' : '') + '</div>'; /* v0.6.104: sn-outra */
 }
 const SN_LIM = 40;
 /* detalhe do aviso dentro do sino: texto inteiro, de quem e quando; o que é do EFClaudian leva para lá */
@@ -42,7 +42,7 @@ function snGaveta() {
     const aqui = aprovDecideAqui(a);
     return '<div class="sn-pd"><b>' + esc(a.titulo) + '</b>' + (a.descricao ? '<span>' + esc(a.descricao) + '</span>' : '') + '<small>Pedido por ' + esc(a.solicitanteNome || '') + ' · ' + fmtDT(a.ts) + '</small>' +
       (S.snRep === a.id ? '<div class="fm-c"><span class="fm-r">Por que recusa?</span><textarea class="fm-i" id="sn-mot" rows="2"></textarea></div><div class="sn-bts"><button type="button" class="bt" data-act="sn-rep-x">Voltar</button><button type="button" class="bt pr" data-act="sn-rep-ok" data-id="' + esc(a.id) + '">Recusar</button></div>'
-        : aqui ? '<div class="sn-bts"><button type="button" class="bt" data-act="sn-rep" data-id="' + esc(a.id) + '">Recusar</button><button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button></div>'
+        : aqui ? '<div class="sn-bts"><button type="button" class="bt" data-act="sn-rep" data-id="' + esc(a.id) + '">Recusar</button>' + (APROV_ABRE[a.tipo] ? '<button type="button" class="bt pr" data-act="sn-outra" data-id="' + esc(a.id) + '">' + esc(APROV_ABRE[a.tipo].rot) + '</button></div>' : '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button></div>')
         : '<small class="sn-nd">Tipo de pedido ainda não decidido aqui. Avise o Administrador.</small>') + '</div>'; /* v0.6.24: todos os tipos do EFClaudian já são decididos aqui; sem link para o EFClaudian */
   }).join('');
   const lp = snLibP();
@@ -79,6 +79,7 @@ function snAbreRef(n) {
     bebedouro: () => (vai('inspecoes', 'cloro'), true),
     cloro: () => (vai('inspecoes', 'cloro'), true),
     lancamento: () => (vai('documentos', 'historico'), true),
+    aprovacao: () => { const a = S.aprov.find(x => x.id === id), t = a && APROV_ABRE[a.tipo]; return !!t && t.abre(a) !== false; }, /* v0.6.104: a revisão do Vértice abre nele */
     impresso: () => (vai('documentos', 'impressos'), true),
     inventario: () => (vai('almox', 'contagem'), true),
     almox: () => (vai('almox', 'solicitacoes'), true),
@@ -102,6 +103,7 @@ document.addEventListener('click', async e => {
   else if (a === 'sn-lib-x') { S.snRepLib = null; gvDesenha(true); }
   else if (a === 'sn-lib-rep-ok') { t.disabled = true; if (await ppLibRecusa(t.getAttribute('data-k'), '#sn-lib-mot')) S.snRepLib = null; else t.disabled = false; snAtualiza(); if (snAberto()) gvDesenha(true); }
   else if (a === 'sn-apr') { t.disabled = true; const ok = await Aprov.decidir(id, true); const x = $('#sn-toast'); if (x && x.getAttribute('data-id') === id) x.remove(); if (ok) aviso('Confirmado.'); if (snAberto()) gvDesenha(true); }
+  else if (a === 'sn-outra') { const x = $('#sn-toast'), p = S.aprov.find(q => q.id === id); if (x) x.remove(); if (p && APROV_ABRE[p.tipo]) APROV_ABRE[p.tipo].abre(p); }
   else if (a === 'sn-tx') { const x = $('#sn-toast'); if (x) x.remove(); }
   else if (a === 'sn-ver') { const x = $('#sn-toast'); if (x) x.remove(); snAbrir(); }
   else if (a === 'sn-abre') {

@@ -10,6 +10,7 @@ import { Documento } from '../documento/Documento.jsx';
 import { TelaEtiquetas, TelaPedido } from '../ponte/camposUi.jsx';
 import { irPara } from './comum.jsx';
 import { Protecao } from './protecao.jsx'; /* v0.6.257 */
+import { TelaRevisao } from './telaRevisao.jsx'; /* v0.6.270 */
 import { PaginaPastas } from '../pastas/PaginaPastas.jsx'; /* v0.6.182 (0.8.5a) */
 
 export function conteudoDaRota(q) {
@@ -28,6 +29,7 @@ export function conteudoDaRota(q) {
   } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true">{abrindo && <p className="abrindo-arq" role="status">Abrindo o arquivo…</p>}</div>; /* v0.6.261: planilha gigante leva um ou dois segundos */
   else if (pidPedido && /^et/.test(pidPedido)) conteudo = <TelaEtiquetas key={pidPedido} pid={pidPedido.slice(2)} banco={banco} fichas={fichas} avisar={avisar} />; /* v0.6.78 (etapa 3): etiquetas das amostras */
   else if (pidPedido) conteudo = pidPedido === 'local' && !ponte.pedidoLocal ? <div className="pagina" aria-busy="true" /> : <TelaPedido key={pidPedido} pid={pidPedido} local={pidPedido === 'local' ? ponte.pedidoLocal : null} banco={banco} avisar={avisar} aoSair={(doc) => irPara(pidPedido === 'local' ? (ponte.pedidoLocal.semMenus ? 'documento/' : 'arq/') + ponte.pedidoLocal.docId : doc ? 'documento/' + doc : '')} />;
+  else if (rota.startsWith('revisao/')) conteudo = <TelaRevisao key={rota} id={decodeURIComponent(rota.slice(8))} banco={banco} fichas={fichas} lendo={lendo} cx={cx} nuvem={nuvem} />; /* v0.6.270 */
   else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
   else if (Object.hasOwn(TIPOS, rota)) conteudo = <ListaDoTipo tipo={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
   else if (rota === 'lixeira') conteudo = <Lixeira fichas={fichas} lendo={lendo} cx={cx} />;

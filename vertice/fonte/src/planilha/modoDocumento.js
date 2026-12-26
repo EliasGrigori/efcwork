@@ -62,9 +62,13 @@ export function opcoesDoCampo(c, motor, abaId, l, col) {
  * { conteudo, aviso } (a regra só avisa). Texto que começa com "=" entra como texto: aqui só se escreve.
  */
 export function escreverNoDocumento(c, motor, abaId, l, col, texto) {
+  if (!camposLiberados(c, abaId).has(chave(l, col))) return { erro: 'Esta célula não está liberada no modelo.' };
+  return escreverNaCelula(c, motor, abaId, l, col, texto);
+}
+/** v0.6.270: o mesmo, sem olhar se a célula é liberada (a proposta de revisão muda qualquer célula da cópia). */
+export function escreverNaCelula(c, motor, abaId, l, col, texto) {
   const A = c.abas[abaId], k = chave(l, col);
-  if (!camposLiberados(c, abaId).has(k)) return { erro: 'Esta célula não está liberada no modelo.' };
-  const atual = A.cel[k], est = estiloDe(c, atual);
+  const atual = A.cel[k] || {}, est = estiloDe(c, atual);
   const t = String(texto ?? '');
   let r = lerEntrada(t.startsWith('=') ? "'" + t : t, est.nf || 'General');
   if (r.zeroNaFrente) r = { v: r.zeroNaFrente }; /* 001 continua 001 */
@@ -91,7 +95,7 @@ export function escreverNoDocumento(c, motor, abaId, l, col, texto) {
 }
 
 /** A área da folha: a de impressão do modelo; sem ela, a área usada mais as células liberadas (mesmo vazias e sem borda). */
-function impDoDocumento(c, motor, abaId, livres) {
+export function impDoDocumento(c, motor, abaId, livres) {
   const imp = normalizarImp(c.abas[abaId].imp);
   if (imp.area && lerEndereco(imp.area)) return imp;
   const a = areaUsada(c, motor, abaId) || { l1: 0, c1: 0, l2: 0, c2: 0 };

@@ -128,3 +128,5 @@ testar-nuvem-lancamentos
 testar-nuvem-lancamentos-cel
 testar-nuvem-pastas
 testar-nuvem-pastas-cel
+testar-revisao-cwork
+testar-revisao-cwork-cel

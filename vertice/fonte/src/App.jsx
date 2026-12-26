@@ -645,7 +645,7 @@ export function App() {
   }, [opcoes]);
 
   const cx = {
-    mod, executar, bloqueado, ligado, valorDe, demo, setPref, banco, recarregar, eu, /* v0.6.82: Documentos externos importa e troca o PDF */
+    mod, executar, bloqueado, ligado, valorDe, demo, setPref, banco, recarregar, eu, salvouFora: (id) => postar({ t: 'salvou', arq: id }), /* v0.6.270 */ /* v0.6.82: Documentos externos importa e troca o PDF */
     abrir: (id) => irPara('arq/' + id),
     perguntarNome, lixeira: mandarLixeira, restaurar, excluirDeVez, criarCom,
     renomear: (nome) => { const a = abertoRef.current; if (a && nome !== a.arquivo.ficha.nome) renomearArquivo(a.arquivo.ficha, nome); },
