@@ -6,12 +6,15 @@
    O Vértice não carrega o Firebase: lê e grava pela porta do Cwork, recurso 'nuvem' ({ listar, ler, gravar }).
    Envio e conflito: enviarPendentes do nuvem.js (versão esperada; alguém gravou no meio → cópia em conflito).
    Parte sem tela (testada no node com a nuvem falsa). */
-import { criarFila, enviarPendentes, motivoDaNuvem } from './nuvem.js';
+import { criarFila, enviarPendentes, motivoDaNuvem } from './nuvem.js'; import { registroSobe, juntarRegistro, juntarPdf } from './registrosNuvem.js';
 
 export const PASTAS_NUVEM = ['Etiquetas', 'Fichas e custódias', 'Formulários', 'Fluxogramas', 'POPs e procedimentos']; /* = SUBABAS (ponte.js) e IP_PASTAS do Cwork */
 
 /** O arquivo vai para a nuvem? Só numa das 5 pastas. */
 export const vaiParaNuvem = (f) => !!f && PASTAS_NUVEM.includes(f.pastaNome);
+/** v0.6.266: o que sobe = o das 5 pastas e o registro lançado (com o número já dado). */
+const sobe = (f) => vaiParaNuvem(f) || registroSobe(f);
+const juntarFichas = (daNuvem, meu) => juntarRegistro(daNuvem.ficha, meu.ficha) || juntarPdf(daNuvem, meu);
 
 /** A nuvem do Cwork no formato que o nuvem.js usa (null se o Cwork não tem o recurso). */
 export function remotoDoCwork(ponte) {
@@ -65,7 +68,7 @@ export async function puxar({ local, remoto, fila, podeSalvar, agora = new Date(
  * Liga o banco à nuvem. banco = criarBanco(...) (usa banco.backend, banco.ouvir e banco.lembrarNuvem).
  * Devolve { puxar, enviar, parar, situacao(id) }. aoMudar(resultado) avisa a tela para ler a lista de novo.
  */
-export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste aparelho', aoMudar = () => {}, espera = 1500 }) {
+export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste aparelho', aoMudar = () => {}, espera = 1500, antesDeEnviar = null, depoisDeTrazer = null }) {
   const local = banco.backend;
   const aoMarcar = (id, nuvem) => banco.lembrarNuvem(id, nuvem);
   let rodando = null, de_novo = false, relogio = null, vivo = true;
@@ -76,8 +79,9 @@ export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste 
     if (!podeSalvar || !vivo) return null;
     if (rodando) { de_novo = true; return rodando; }
     rodando = (async () => {
+      if (antesDeEnviar) { try { await antesDeEnviar(); } catch { /* sem internet: o número espera a próxima vez */ } } /* v0.6.267 */
       fila.lista().forEach((id) => enviando.add(id));
-      const r = await enviarPendentes({ local, remoto, fila, quem, aoMarcar });
+      const r = await enviarPendentes({ local, remoto, fila, quem, aoMarcar, juntar: juntarFichas });
       enviando.clear();
       const em = new Date().toISOString();
       r.enviados.forEach((id) => erros.delete(id)); r.conflitos.forEach((x) => erros.delete(x.id));
@@ -92,16 +96,17 @@ export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste 
     const r = await puxar({ local, remoto, fila, podeSalvar, aoMarcar });
     const antes = erroReceber;
     erroReceber = r.parou ? { texto: motivoDaNuvem(r.parou), em: new Date().toISOString() } : null;
+    if (depoisDeTrazer && !r.parou) { try { await depoisDeTrazer(); } catch { /* fica para a próxima */ } } /* v0.6.268: pastas e avisos vistos */
     if (r.baixados.length || !!antes !== !!erroReceber) aoMudar(r);
     return r;
   }
   /* primeira vez de quem salva: o que já estava nas 5 pastas e nunca subiu entra na fila */
   async function primeiraVez() {
     if (!podeSalvar) return;
-    for (const r of await local.todos()) if (vaiParaNuvem(r.ficha) && !(r.ficha.nuvem && r.ficha.nuvem.versao) && r.ficha.status !== 'lixeira') fila.por(r.id);
+    for (const r of await local.todos()) if (sobe(r.ficha) && !(r.ficha.nuvem && r.ficha.nuvem.versao) && r.ficha.status !== 'lixeira') fila.por(r.id);
   }
   const parar = banco.ouvir ? banco.ouvir((ficha) => {
-    if (!podeSalvar || !vaiParaNuvem(ficha)) return;
+    if (!podeSalvar || !sobe(ficha)) return;
     fila.por(ficha.id);
     clearTimeout(relogio); relogio = setTimeout(enviar, espera);
   }) : () => {};
@@ -118,7 +123,7 @@ export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste 
     pendentes: () => fila.lista().length,
     /** 'enviando' · 'na-fila' · 'nuvem' · 'aparelho' (para a tela mostrar) */
     situacao(ficha) {
-      if (!ficha || !vaiParaNuvem(ficha)) return 'aparelho';
+      if (!ficha || !sobe(ficha)) return 'aparelho';
       if (enviando.has(ficha.id)) return 'enviando';
       if (fila.lista().includes(ficha.id)) return 'na-fila';
       return ficha.nuvem && ficha.nuvem.versao ? 'nuvem' : 'na-fila';

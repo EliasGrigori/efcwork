@@ -35,7 +35,7 @@ async function idCopiaLivre(local, id, agora) {
  * Se a pessoa salvar enquanto o envio está no caminho, o que ela salvou fica e o arquivo continua na fila (vai na próxima).
  * aoMarcar(id, nuvem): avisa o banco da versão nova da nuvem (banco.lembrarNuvem), para o próximo salvar não apagar.
  */
-export async function enviarPendentes({ local, remoto, fila, quem = 'neste aparelho', agora = new Date().toISOString(), aoMarcar = () => {} }) {
+export async function enviarPendentes({ local, remoto, fila, quem = 'neste aparelho', agora = new Date().toISOString(), aoMarcar = () => {}, juntar = null }) {
   const out = { enviados: [], conflitos: [], falhas: [], parou: null };
   for (const id of fila.lista()) {
     const rec = await local.um(id);
@@ -64,6 +64,15 @@ export async function enviarPendentes({ local, remoto, fila, quem = 'neste apare
       if (!daNuvem) { /* sumiu da nuvem: manda de novo como arquivo novo */
         const f = semNuvem(meu.ficha);
         await local.por({ ...meu, ficha: f }); aoMarcar(id, null);
+        continue;
+      }
+      const junta = juntar ? juntar(daNuvem, meu) : null; /* v0.6.266: o mesmo registro mudou nos dois lados: junta as mudanças da ficha, sem cópia em conflito */
+      if (junta) {
+        let r3;
+        try { r3 = await remoto.gravar({ ficha: { ...semNuvem(junta), id }, pacote: daNuvem.pacote }, daNuvem.versao); } catch (e) { out.parou = String((e && e.message) || e || 'sem internet'); break; }
+        const nuvem = { versao: r3 && r3.ok ? r3.versao : daNuvem.versao, em: agora };
+        await local.por({ ...meu, marca: novaMarca(), ficha: { ...junta, id, nuvem }, pacote: daNuvem.pacote }); aoMarcar(id, nuvem);
+        (out.juntados = out.juntados || []).push(id); if (r3 && r3.ok) { fila.tirar(id); out.enviados.push(id); }
         continue;
       }
       if (meu.ficha.status === 'lixeira') { /* v0.6.86 (revisor): mandar para a lixeira (ou tirar da rede) vence quem gravou no meio, sem cópia em conflito:

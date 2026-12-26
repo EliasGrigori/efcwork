@@ -124,3 +124,7 @@ testar-formas-antigas
 testar-formas-antigas-cel
 testar-revisao-v06265
 testar-revisao-v06265-cel
+testar-nuvem-lancamentos
+testar-nuvem-lancamentos-cel
+testar-nuvem-pastas
+testar-nuvem-pastas-cel

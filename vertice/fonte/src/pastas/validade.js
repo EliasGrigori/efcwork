@@ -90,12 +90,21 @@ export function avisosDeValidade(fichas, vistos = {}, hoje = new Date()) {
   return out.sort((a, b) => a.s.dias - b.s.dias);
 }
 
-export function lerVistos(g = typeof localStorage !== 'undefined' ? localStorage : null) {
-  try { const v = JSON.parse((g && g.getItem(CHAVE_VISTOS)) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+export function lerVistos(g = typeof localStorage !== 'undefined' ? localStorage : null, chave = CHAVE_VISTOS) {
+  try { const v = JSON.parse((g && g.getItem(chave)) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
-export function marcarVistos(itens, g = typeof localStorage !== 'undefined' ? localStorage : null) {
-  const v = lerVistos(g);
+export function marcarVistos(itens, g = typeof localStorage !== 'undefined' ? localStorage : null, chave = CHAVE_VISTOS) {
+  const v = lerVistos(g, chave);
   for (const { f, s } of itens) if (s.estado !== 'vencido') v[f.id] = s.estado;
-  try { if (g) g.setItem(CHAVE_VISTOS, JSON.stringify(v)); } catch { /* aparelho cheio: o aviso volta na próxima vez */ }
+  try { if (g) g.setItem(chave, JSON.stringify(v)); } catch { /* aparelho cheio: o aviso volta na próxima vez */ }
   return v;
 }
+
+/* ---------- v0.6.269: os vistos da mesma conta em dois aparelhos ---------- */
+const ORDEM = ['60', '30', '7'];
+/** Junta: de cada documento vale o estágio mais perto do vencimento que a pessoa já viu. */
+export function juntarVistos(a, b) {
+  const out = {}; for (const v of [a, b]) for (const [id, e] of Object.entries(v && typeof v === 'object' ? v : {})) if (ORDEM.includes(e) && ORDEM.indexOf(e) > ORDEM.indexOf(out[id])) out[id] = e;
+  return vistosEmOrdem(out);
+}
+export const vistosEmOrdem = (v) => Object.fromEntries(Object.entries(v || {}).filter(([, e]) => ORDEM.includes(e)).sort(([x], [y]) => (x < y ? -1 : 1)));

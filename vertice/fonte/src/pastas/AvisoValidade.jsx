@@ -1,15 +1,15 @@
 /* Vértice Docs v0.6.184 (0.8.5c) · aviso no Início dos documentos externos a vencer (60, 30 e 7 dias) e vencidos.
-   "Entendi" guarda o estágio visto neste aparelho: o aviso volta no estágio seguinte. Vencido fica até renovar. */
-import { useMemo, useState } from 'react';
+   "Entendi" guarda o estágio visto (na conta, desde a v0.6.269): o aviso volta no estágio seguinte. Vencido fica até renovar. */
+import { useMemo } from 'react';
 import { Icone, irPara } from '../ui/comum.jsx';
 import { Situacao } from '../ui/gaveta.jsx';
 import { verPdfDepois } from '../ui/externos.jsx';
-import { avisosDeValidade, lerVistos, marcarVistos } from './validade.js';
+import { avisosDeValidade } from './validade.js'; import { usarVistos, marcar } from './vistos.js'; /* v0.6.269 */
 import { pastaVisivel } from '../nucleo/loginCwork.js';
 import { loginDoCwork } from '../nucleo/quem.js';
 
 export function AvisoValidade({ fichas }) {
-  const [vistos, setVistos] = useState(lerVistos);
+  const vistos = usarVistos();
   const lg = loginDoCwork();
   const itens = useMemo(() => avisosDeValidade((fichas || []).filter((f) => !f.pastaNome || pastaVisivel(lg, f.pastaNome)), vistos), [fichas, vistos, lg]);
   if (!itens.length) return null;
@@ -18,7 +18,7 @@ export function AvisoValidade({ fichas }) {
   return (
     <section className="ext-avisos" aria-label="Validade dos documentos externos" data-ext-avisos>
       <div className="ext-avisos-cab"><Icone n="aviso" /><span>{titulo}</span>
-        {aVencer > 0 && <button type="button" className="btn sm" data-ext-entendi title="Esconde os avisos de agora; eles voltam aos 30 e aos 7 dias. Vencido fica até renovar." onClick={() => setVistos(marcarVistos(itens))}>Entendi</button>}
+        {aVencer > 0 && <button type="button" className="btn sm" data-ext-entendi title="Esconde os avisos de agora; eles voltam aos 30 e aos 7 dias. Vencido fica até renovar." onClick={() => marcar(itens)}>Entendi</button>}
       </div>
       <ul>
         {itens.slice(0, 6).map(({ f, s }) => (

@@ -5,7 +5,7 @@
    - Revisar um lançado só com "Nova revisão": cria uma cópia para editar; o lançado continua igual até a revisão nova
      ser lançada, e aí vira Obsoleto (fica guardado, só para ler).
    - Número de cada lançamento: SIGLA-ANO-NNNN (ex.: TRE-2026-0001), em sequência por pasta e ano; a revisão mantém o número
-     e sobe a Rev. (00, 01...). Hoje a sequência é deste aparelho; a nuvem chega na v0.9.0.
+     e sobe a Rev. (00, 01...). Dentro do Cwork a sequência é da nuvem (v0.6.266, nucleo/registrosNuvem.js); fora, é do aparelho.
    - O documento interno (modelo que vai para o Cwork) não vira registro: lançar faz uma cópia, e o modelo continua onde está.
    Parte sem tela (testada no node). */
 import { novoId } from '../nucleo/modelo.js';
@@ -20,7 +20,7 @@ export const ehRegistro = (f) => !!(f && f.lanc);
 export const situacaoLanc = (f) => (!ehRegistro(f) ? '' : f.lanc.cancelado ? 'cancelado' : f.lanc.obsoleto ? 'obsoleto' : 'lancado');
 export const revTexto = (n) => 'Rev. ' + String(n || 0).padStart(2, '0');
 /** O texto do número com a revisão (a Rev. 00 não aparece). */
-export const numeroComRev = (l) => (l ? l.numero + (l.rev ? ' · ' + revTexto(l.rev) : '') : '');
+export const numeroComRev = (l) => (l ? (l.aguarda ? `${l.aguarda.sigla}-${l.aguarda.ano} (aguardando número)` : l.numero + (l.rev ? ' · ' + revTexto(l.rev) : '')) : '');
 
 /** O próximo número da pasta no ano: SIGLA-ANO-NNNN. Conta todos os registros do aparelho com a mesma sigla e ano (até cancelados). */
 export function proximoNumero(fichas, sigla, ano) {
@@ -47,7 +47,7 @@ export function planoDoLancamento(fichas, ficha, pasta, agora = new Date()) {
   if (pasta.doCwork && !pasta.salvar) return { erro: 'No Cwork você só lê essa pasta: não pode lançar nela.' };
   const r = ficha.revisaoDe; /* veio de "Nova revisão" */
   const anterior = r ? (fichas || []).find((f) => f.id === r.id) : null;
-  if (r && anterior && situacaoLanc(anterior) === 'lancado' && anterior.lanc.pasta === pasta.id) {
+  if (r && anterior && situacaoLanc(anterior) === 'lancado' && (anterior.lanc.pasta === pasta.id || (pasta.tambem || []).includes(anterior.lanc.pasta))) {
     return { erro: '', numero: anterior.lanc.numero, rev: (anterior.lanc.rev || 0) + 1, substitui: anterior.id, copia: !!ficha.pastaNome };
   }
   return { erro: '', numero: proximoNumero(fichas, pasta.sigla, agora.getFullYear()), rev: 0, substitui: null, copia: !!ficha.pastaNome, revisaoPerdida: !!r };
@@ -59,7 +59,7 @@ export function dadosDoLancamento({ pasta, plano, quem, agora = new Date().toISO
     pasta: pasta.id, pastaNome: pasta.nome, numero: plano.numero, rev: plano.rev || 0,
     em: agora, por: quemNome(quem), porId: quemId(quem),
     ...(plano.substitui ? { substitui: plano.substitui } : {}), ...(modelo ? { modelo } : {}),
-    arquivado: null, cancelado: null, obsoleto: null,
+    arquivado: null, cancelado: null, obsoleto: null, ...(plano.aguarda ? { aguarda: plano.aguarda } : {}), /* v0.6.267 */
   };
 }
 
@@ -102,6 +102,7 @@ export function fichaDaRevisao(f, quem, agora = new Date().toISOString(), id = n
 /** Pode fazer "Nova revisão" deste registro? '' ou o motivo. Só do vigente, e uma revisão aberta por vez. */
 export function bloqueioRevisao(fichas, f) {
   if (situacaoLanc(f) !== 'lancado') return f && f.lanc && f.lanc.cancelado ? 'Registro cancelado não ganha revisão.' : 'Só o registro vigente ganha revisão.';
+  if (f.lanc.aguarda) return 'Este registro ainda espera o número: faça a revisão depois que ele chegar.'; /* v0.6.267 */
   const aberta = (fichas || []).find((x) => x.revisaoDe && x.revisaoDe.id === f.id && !x.lanc && x.status !== 'lixeira');
   return aberta ? `Já existe uma revisão em andamento: "${aberta.nome}".` : '';
 }
@@ -118,6 +119,8 @@ export function textoDoSelo(f, dataHora = (t) => t) {
 /** O histórico do registro para a gaveta. */
 export function etapasDoRegistro(f, dataHora = (t) => t) {
   const l = f.lanc, e = [{ nome: 'Lançado', data: dataHora(l.em), quem: l.por, txt: numeroComRev(l) + ' em ' + l.pastaNome, feito: true }];
+  for (const x of l.antigos || []) e.push({ nome: 'Número trocado', data: dataHora(x.em), quem: x.por, txt: 'Era ' + x.numero, feito: true }); /* v0.6.267 */
+  if (l.aguarda) e.push({ nome: 'Aguardando número', data: '', quem: '', txt: 'Sai quando a internet voltar', feito: false }); else if (l.numeradoEm && !(l.antigos || []).length) e.push({ nome: 'Número recebido', data: dataHora(l.numeradoEm), quem: '', txt: l.numero, feito: true });
   if (l.arquivado) e.push({ nome: 'Arquivado', data: dataHora(l.arquivado.em), quem: l.arquivado.por, txt: '', feito: true });
   if (l.obsoleto) e.push({ nome: 'Obsoleto', data: dataHora(l.obsoleto.em), quem: l.obsoleto.por, txt: 'Substituído pela ' + revTexto(l.obsoleto.rev), feito: true });
   if (l.cancelado) e.push({ nome: 'Cancelado', data: dataHora(l.cancelado.em), quem: l.cancelado.por, txt: 'Motivo: ' + l.cancelado.motivo, feito: true });

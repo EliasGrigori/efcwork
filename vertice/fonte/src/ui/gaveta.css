@@ -27,8 +27,8 @@
 .side.gv-lista:focus { outline: none; }
 .gv-corpo { flex: 1; min-height: 0; overflow: auto; }
 .gv-corpo .side-s:first-child { border-top: 1px solid var(--border); }
-.gv-pe { flex: none; display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); }
-.gv-pe .btn { flex: 1 1 0; justify-content: center; min-width: 0; height: 36px; white-space: nowrap; }
+.gv-pe { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+.gv-pe .btn { flex: 1 1 0; justify-content: center; min-width: max-content; /* v0.6.266: três ações de nome comprido saíam cortadas; agora descem para outra linha */ height: 36px; white-space: nowrap; }
 .tb-arq tr.arq.na-gaveta td { background: var(--primary-soft); }
 .tb-arq .acoes .iconbtn[aria-pressed="true"] { color: var(--primary); }
 .app.cel .side.gv-lista { position: fixed; top: auto; width: auto; max-height: 78%; }

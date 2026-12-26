@@ -1,6 +1,6 @@
 /* Vértice Docs v0.6.182 (etapa 0.8.5a) · tela Pastas (#/pastas) e uma pasta aberta (#/pastas/<id>).
    Regras em pastas.js. Visual: família (cabeçalho, sub-abas, tabela, gaveta) e estilo Camadas nas janelas. */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { TIPOS } from '../nucleo/modelo.js';
 import { Janela, Icone, dataHora, irPara } from '../ui/comum.jsx';
 import { CabPagina, SeloTotal, TabelaArquivos, Tr } from '../ui/listas.jsx';
@@ -8,18 +8,19 @@ import { BotaoDetalhes, LimparFiltros } from '../ui/paginas.jsx';
 import { usarTabela } from '../ui/colunas.jsx';
 import { filtrarPorColunas, temAlgoParaLimpar } from '../ui/tabelaColunas.js';
 import { situacaoLanc, numeroComRev, etapasDoRegistro } from './lancamento.js';
-import { Situacao } from '../ui/gaveta.jsx';
+import { Situacao } from '../ui/gaveta.jsx'; import { situacaoNuvem } from '../ui/internos.jsx'; import { numerosRepetidos, aguardando } from './numerar.js'; /* v0.6.266 e v0.6.267 */
 import { usarRegistro, registroAtual, mudarRegistro } from './usarPastas.js';
 import { pastasEmVigor, lancamentosDa, siglaSugerida, vivas, criarPasta, renomearPasta, arquivarPasta, reabrirPasta, excluirPasta, conferirPasta, etapasDaPasta, MOTIVO_MINIMO } from './pastas.js';
 import './pastas.css';
 
 const AVISO_CWORK = 'Estas pastas vêm do Cwork, com as permissões dele. Criar, renomear ou tirar pasta é no Cwork (Administração › Pastas do Vértice).';
+const AVISO_JUNTAS = 'As pastas marcadas Cwork vêm de lá e se mudam lá (Administração › Pastas do Vértice). As outras são do Vértice: só Administrador e Líder veem, iguais em todos os aparelhos.';
 const contar = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
 
 /* v0.6.223: um endereço quebrado (#/pastas/%) cai em "essa pasta não existe", sem erro */
 const idDaRota = (rota) => { try { return decodeURIComponent(rota.slice(7)); } catch { return rota.slice(7); } };
 
-function usarAcoes(cx) {
+function usarAcoes(cx, outras) {
   const [janela, setJanela] = useState(null); /* { qual: 'nova'|'renomear'|'arquivar'|'excluir', p } */
   const quem = cx.eu ? cx.eu() : null;
   const fazer = (res, ok) => {
@@ -28,26 +29,28 @@ function usarAcoes(cx) {
     setJanela(null); if (ok) cx.avisar(ok, { ic: 'check' }); return '';
   };
   return {
-    janela, setJanela, quem,
-    criar: (d) => { const res = criarPasta(registroAtual(), d, quem); return fazer(res, `Pasta "${String(d.nome).trim()}" criada.`); },
-    renomear: (p, d) => fazer(renomearPasta(registroAtual(), p.id, d, quem), 'Pasta renomeada.'),
+    janela, setJanela, quem, outras,
+    criar: (d) => { const res = criarPasta(registroAtual(), d, quem, undefined, outras); return fazer(res, `Pasta "${String(d.nome).trim()}" criada.`); },
+    renomear: (p, d) => fazer(renomearPasta(registroAtual(), p.id, d, quem, undefined, outras), 'Pasta renomeada.'),
     arquivar: (p) => fazer(arquivarPasta(registroAtual(), p.id, quem), `Pasta "${p.nome}" arquivada.`),
     reabrir: (p) => fazer(reabrirPasta(registroAtual(), p.id, quem), `Pasta "${p.nome}" reaberta.`),
     excluir: (p, motivo, n) => fazer(excluirPasta(registroAtual(), p.id, motivo, quem, n), `Pasta "${p.nome}" excluída. O motivo ficou guardado.`),
   };
 }
 
+const SO_LER = { criar: false, renomear: false, arquivar: false, excluir: false }; /* a pasta que vem do Cwork se muda no Cwork */
 /** As permissões desta tela (perfil do Vértice; dentro do Cwork, a gestão é no Cwork). */
 function permissoes(cx, doCwork, demo) {
   const pode = (a) => !demo && !doCwork && cx.pode(a);
   return { criar: pode('pasta.criar'), renomear: pode('pasta.renomear'), arquivar: pode('pasta.arquivar'), excluir: pode('pasta.excluir') };
 }
 
-export function PaginaPastas({ rota, fichas, lendo, cx, demo }) {
+export function PaginaPastas({ rota, fichas, lendo, cx, demo, nuvem }) {
+  useEffect(() => { if (nuvem && nuvem.atualizar) nuvem.atualizar(); }, [rota, nuvem]); /* v0.6.266: quem abre Pastas vê o que os outros lançaram */
   const reg = usarRegistro();
   const vigor = pastasEmVigor(reg, cx.login);
-  const acoes = usarAcoes(cx);
-  const pd = permissoes(cx, vigor.doCwork, demo);
+  const acoes = usarAcoes(cx, vigor.proprias ? vigor.lista.filter((p) => p.doCwork) : []);
+  const pd = permissoes(cx, vigor.doCwork && !vigor.proprias, demo);
   const id = rota.startsWith('pastas/') ? idDaRota(rota) : null;
   if (demo) {
     return (
@@ -61,7 +64,7 @@ export function PaginaPastas({ rota, fichas, lendo, cx, demo }) {
   const aberta = id ? todas.find((p) => p.id === id) : null;
   const janelas = <JanelasPasta acoes={acoes} fichas={fichas} />;
   if (id) {
-    return <>{aberta ? <PastaAberta p={aberta} fichas={fichas} lendo={lendo} cx={cx} pd={pd} acoes={acoes} doCwork={vigor.doCwork} />
+    return <>{aberta ? <PastaAberta p={aberta} fichas={fichas} lendo={lendo} cx={cx} pd={aberta.doCwork ? SO_LER : pd} acoes={acoes} nuvem={nuvem} />
       : <div className="pagina pg-lista pastas"><CabPagina titulo="Pastas" meta={null} /><p className="pst-nota" data-pst-sumiu>Essa pasta não existe mais ou você não tem acesso a ela. <button type="button" className="pst-link" onClick={() => irPara('pastas')}>Ver as pastas</button></p></div>}{janelas}</>;
   }
   return <><ListaDePastas vigor={vigor} fichas={fichas} lendo={lendo} cx={cx} pd={pd} acoes={acoes} />{janelas}</>;
@@ -69,10 +72,10 @@ export function PaginaPastas({ rota, fichas, lendo, cx, demo }) {
 
 function ListaDePastas({ vigor, fichas, lendo, cx, pd, acoes }) {
   const [aba, setAba] = useState('uso');
-  const abas = [['uso', 'Em uso', vigor.lista.length], ...(vigor.doCwork ? [] : [['arq', 'Arquivadas', vigor.arquivadas.length]]), ...(vigor.excluidas.length ? [['exc', 'Excluídas', vigor.excluidas.length]] : [])];
+  const abas = [['uso', 'Em uso', vigor.lista.length], ...(vigor.doCwork && !vigor.proprias ? [] : [['arq', 'Arquivadas', vigor.arquivadas.length]]), ...(vigor.excluidas.length ? [['exc', 'Excluídas', vigor.excluidas.length]] : [])];
   const sub = abas.some((a) => a[0] === aba) ? aba : 'uso';
   const lista = sub === 'uso' ? vigor.lista : sub === 'arq' ? vigor.arquivadas : vigor.excluidas;
-  const nL = (p) => lancamentosDa(fichas, p.id).length;
+  const nL = (p) => lancamentosDa(fichas, p).length;
   /* v0.6.224 (V223-S1): o menu da coluna (ordenar, filtrar, mover, travar) como nas outras listas; cada aba guarda o seu */
   const tabela = 'pastas-' + sub, st = usarTabela(tabela);
   const data = (em, sem) => ({ tipo: 'data', v: (p) => Date.parse(em(p)) || (sem ? 0 : ''), txt: (p) => (em(p) ? dataHora(em(p)) : sem) });
@@ -92,10 +95,10 @@ function ListaDePastas({ vigor, fichas, lendo, cx, pd, acoes }) {
         </div>
         <div className="efl-ferramentas">{temAlgoParaLimpar(st) && <LimparFiltros tabela={tabela} />}</div>
       </div>
-      {vigor.doCwork && <p className="pst-nota" data-pst-cwork><Icone n="info" />{AVISO_CWORK}</p>}
+      {vigor.doCwork && <p className="pst-nota" data-pst-cwork><Icone n="info" />{vigor.proprias ? AVISO_JUNTAS : AVISO_CWORK}</p>}
       <TabelaArquivos nome={tabela} rotulo={'Pastas: ' + abas.find((a) => a[0] === sub)[1]} colunas={colunas} itens={itens} base={lista} unidade={['pasta', 'pastas']} lendo={lendo} reinicia={sub}
         vazio={lista.length ? 'Nenhuma pasta com esse filtro.' : sub === 'uso' ? (vigor.doCwork ? 'O Cwork não liberou nenhuma pasta para você.' : 'Nenhuma pasta em uso.') : sub === 'arq' ? 'Nenhuma pasta arquivada.' : 'Nenhuma pasta excluída.'}
-        detalhe={sub === 'exc' ? null : (p) => dadosDaPasta(p, nL(p), pd, acoes)}
+        detalhe={sub === 'exc' ? null : (p) => dadosDaPasta(p, nL(p), p.doCwork ? SO_LER : pd, acoes)}
         linha={(p, extra) => sub === 'exc' ? (
           <Tr className="arq pst-linha excluida" key={p.id} data-id={p.id} data-pst-excluida={p.id}>
             <td className="c-codigo">{p.sigla}</td>
@@ -113,10 +116,10 @@ function ListaDePastas({ vigor, fichas, lendo, cx, pd, acoes }) {
               </button>
             </td>
             <td className="c-qt" data-pst-qt={p.id}>{nL(p)}</td>
-            <td className="c-quando">{p.arquivada ? dataHora(p.arquivada.em) : p.criadaEm ? dataHora(p.criadaEm) : 'Cwork'}</td>
+            <td className="c-quando">{p.arquivada ? dataHora(p.arquivada.em) : p.criadaEm ? dataHora(p.criadaEm) : <em className="pst-marca">Cwork</em>}</td>
             <td className="c-acoes"><span className="acoes">
               <BotaoDetalhes nome={p.nome} extra={extra} />
-              {pd.renomear && !p.arquivada && <button type="button" className="iconbtn" data-pst-renomear={p.id} aria-label={'Renomear a pasta ' + p.nome} title="Renomear" onClick={() => acoes.setJanela({ qual: 'renomear', p })}><Icone n="renomear" /></button>}
+              {pd.renomear && !p.doCwork && !p.arquivada && <button type="button" className="iconbtn" data-pst-renomear={p.id} aria-label={'Renomear a pasta ' + p.nome} title="Renomear" onClick={() => acoes.setJanela({ qual: 'renomear', p })}><Icone n="renomear" /></button>}
             </span></td>
           </Tr>
         )} />
@@ -158,41 +161,48 @@ const COLS_LANC = [
   { id: 'acoes', rot: <span className="so-leitor">Ações</span>, cls: 'c-acoes', fixa: true },
 ];
 
+/* v0.6.266: dentro do Cwork, onde o registro está (a coluna só aparece com a nuvem ligada) */
+const comNuvem = (nuvem) => (nuvem && nuvem.ligada ? [...COLS_LANC.slice(0, -1), { id: 'nuvem', rot: 'Nuvem', cls: 'c-nuvem', v: (f) => nuvemTx(nuvem, f) }, COLS_LANC[COLS_LANC.length - 1]] : COLS_LANC);
+const nuvemTx = (nuvem, f) => { if (aguardando(f)) return 'Aguardando número'; const t = situacaoNuvem(nuvem, f); return t.replace(/ · versão \d+$/, ''); };
+const nuvemTom = (nuvem, f) => (aguardando(f) || (nuvem.erro && nuvem.erro(f.id)) ? 'warn' : f.nuvem && f.nuvem.versao ? 'ok' : '');
+
 /** A gaveta do registro: selo, histórico e o que dá para fazer. */
-function dadosDoRegistro(f, cx, pd) {
+function dadosDoRegistro(f, cx, pd, nuvem, repetido) {
   const s = situacaoLanc(f), l = f.lanc, acs = [{ id: 'abrir', rotulo: 'Abrir (só para ler)', ic: f.tipo, tipo: 'ouro', fazer: () => cx.abrir(f.id) }];
   if (s === 'lancado') {
     acs.push({ id: 'revisao', rotulo: 'Nova revisão', ic: 'revisao', fazer: () => cx.lanc.novaRevisao(f), bloq: cx.bloqueado('arquivo.novaRevisao', f) || '' });
     if (pd.arquivar) acs.push(l.arquivado ? { id: 'desarquivar', rotulo: 'Voltar para Lançamentos', ic: 'restaurar', fazer: () => cx.lanc.arquivar(f, false) } : { id: 'arquivar', rotulo: 'Arquivar', ic: 'arquivar', fazer: () => cx.lanc.arquivar(f, true) });
     const bc = cx.bloqueado('arquivo.cancelar', f);
+    if (repetido && cx.lanc.numeroNovo) acs.push({ id: 'numero', rotulo: 'Dar número novo', ic: 'refazer', fazer: () => cx.lanc.numeroNovo(f), bloq: bc || '' });
     if (!bc) acs.push({ id: 'cancelar', rotulo: 'Cancelar com motivo', ic: 'x', tipo: 'apagar', fazer: () => cx.lanc.cancelar(f) });
   }
   const [tom, tx] = SIT[s];
   return {
     sub: 'Registro · ' + numeroComRev(l), titulo: f.nome,
-    situacoes: [{ tom, texto: sitTx(f) }],
-    linhas: [['Pasta', l.pastaNome], ['Número', numeroComRev(l)], ['Lançado por', l.por], ...(l.modelo ? [['Modelo', l.modelo.nome + (l.modelo.codigo ? ' (' + l.modelo.codigo + ')' : '')]] : []), ...(l.cancelado ? [['Motivo do cancelamento', l.cancelado.motivo]] : [])],
+    situacoes: [{ tom, texto: sitTx(f) }, ...(repetido ? [{ tom: 'warn', texto: 'Número repetido' }] : []), ...(nuvem && nuvem.ligada ? [{ tom: nuvemTom(nuvem, f), texto: nuvemTx(nuvem, f) }] : [])],
+    linhas: [...(repetido ? [['Mesmo número de', repetido.nome + ', lançado antes por ' + repetido.lanc.por]] : []), ['Pasta', l.pastaNome], ['Número', numeroComRev(l)], ['Lançado por', l.por], ...(l.modelo ? [['Modelo', l.modelo.nome + (l.modelo.codigo ? ' (' + l.modelo.codigo + ')' : '')]] : []), ...(l.cancelado ? [['Motivo do cancelamento', l.cancelado.motivo]] : [])],
     etapas: etapasDoRegistro(f, dataHora), acoes: acs, sit: tx,
   };
 }
 
-function PastaAberta({ p, fichas, lendo, cx, pd, acoes, doCwork }) {
+function PastaAberta({ p, fichas, lendo, cx, pd, acoes, nuvem }) {
+  const cols = comNuvem(nuvem), temNuvem = cols !== COLS_LANC, reps = numerosRepetidos(fichas);
   const [aba, setAba] = useState('lanc');
-  const todos = lancamentosDa(fichas, p.id).sort((a, b) => String(b.lanc.em || '').localeCompare(String(a.lanc.em || '')));
+  const todos = lancamentosDa(fichas, p).sort((a, b) => String(b.lanc.em || '').localeCompare(String(a.lanc.em || '')));
   const vigente = (f) => situacaoLanc(f) === 'lancado' && !f.lanc.arquivado;
   const emUso = todos.filter(vigente), arq = todos.filter((f) => !vigente(f));
   const base = aba === 'arq' ? arq : emUso;
   const st = usarTabela('pasta-lanc');
-  const lista = filtrarPorColunas(base, COLS_LANC, st);
+  const lista = filtrarPorColunas(base, cols, st);
   const excluir = pd.excluir && (
     <button type="button" className="iconbtn pst-lixeira" data-pst-excluir={p.id} aria-label={'Excluir a pasta ' + p.nome}
       title={todos.length ? 'Com lançamentos, a pasta não pode ser excluída: só arquivada.' : 'Excluir a pasta (só vazia, com motivo)'} disabled={todos.length > 0}
       onClick={() => acoes.setJanela({ qual: 'excluir', p })}><Icone n="lixeira" /></button>
   );
   return (
-    <div className="pagina pg-lista internos pastas pst-aberta" data-pst-aberta={p.id}>
+    <div className={'pagina pg-lista internos pastas pst-aberta' + (temNuvem ? ' com-nuvem' : '')} data-pst-aberta={p.id}>
       <CabPagina titulo={<span className="pst-tit"><button type="button" className="iconbtn pst-voltar" aria-label="Voltar para Pastas" title="Voltar para Pastas" data-pst-voltar onClick={() => irPara('pastas')}><Icone n="setaEsq" /></button><span>{p.nome}</span></span>}
-        meta={<><button type="button" className="iconbtn pst-voltar-cel" aria-label="Voltar para Pastas" title="Voltar para Pastas" data-pst-voltar-cel onClick={() => irPara('pastas')}><Icone n="setaEsq" /></button><span className="efl-selo pst-sigla" data-pst-sigla>{p.sigla}</span><SeloTotal n={lista.length} total={base.length} unidade={['registro', 'registros']} lendo={lendo} />{p.arquivada && <Situacao tom="" data-pst-arquivada>Arquivada em {dataHora(p.arquivada.em)}</Situacao>}{doCwork && <Situacao tom="">{p.salvar ? 'Do Cwork · você lança' : 'Do Cwork · você só lê'}</Situacao>}</>}>
+        meta={<><button type="button" className="iconbtn pst-voltar-cel" aria-label="Voltar para Pastas" title="Voltar para Pastas" data-pst-voltar-cel onClick={() => irPara('pastas')}><Icone n="setaEsq" /></button><span className="efl-selo pst-sigla" data-pst-sigla>{p.sigla}</span><SeloTotal n={lista.length} total={base.length} unidade={['registro', 'registros']} lendo={lendo} />{p.arquivada && <Situacao tom="" data-pst-arquivada>Arquivada em {dataHora(p.arquivada.em)}</Situacao>}{p.doCwork && <Situacao tom="">{p.salvar ? 'Do Cwork · você lança' : 'Do Cwork · você só lê'}</Situacao>}</>}>
         {temAlgoParaLimpar(st) && <LimparFiltros tabela="pasta-lanc" />}
         {pd.renomear && !p.arquivada && <button type="button" className="btn sm" data-pst-renomear={p.id} aria-label={'Renomear a pasta ' + p.nome} title="Renomear" onClick={() => acoes.setJanela({ qual: 'renomear', p })}><Icone n="renomear" /><span className="pst-rot">Renomear</span></button>}
         {pd.arquivar && (p.arquivada
@@ -206,19 +216,20 @@ function PastaAberta({ p, fichas, lendo, cx, pd, acoes, doCwork }) {
         </div>
       </div>
       {p.arquivada && <p className="pst-nota" data-pst-nota-arq><Icone n="cadeado" />Pasta arquivada: o que está nela fica guardado só para ler e ela não recebe lançamento novo.</p>}
-      <TabelaArquivos nome="pasta-lanc" rotulo={p.nome + ': ' + (aba === 'arq' ? 'Arquivados' : 'Lançamentos')} colunas={COLS_LANC} itens={lista} base={base} unidade={['registro', 'registros']} lendo={lendo} reinicia={p.id + '|' + aba}
+      <TabelaArquivos nome="pasta-lanc" rotulo={p.nome + ': ' + (aba === 'arq' ? 'Arquivados' : 'Lançamentos')} colunas={cols} itens={lista} base={base} unidade={['registro', 'registros']} lendo={lendo} reinicia={p.id + '|' + aba}
         vazio={base.length ? 'Nenhum registro com esse filtro.' : aba === 'arq' ? 'Nada arquivado nesta pasta. Aqui ficam os registros arquivados, cancelados e obsoletos.' : 'Nenhum lançamento nesta pasta ainda. Para lançar, abra uma planilha, um documento ou um quadro e use Arquivo › Lançar na pasta.'}
-        detalhe={(f) => dadosDoRegistro(f, cx, pd)}
+        detalhe={(f) => dadosDoRegistro(f, cx, pd, nuvem, reps.get(f.id))}
         linha={(f, extra) => {
           const [tom] = SIT[situacaoLanc(f)];
           return (
             <Tr className={'arq lc-linha lc-' + situacaoLanc(f) + (extra.naGaveta ? ' na-gaveta' : '')} key={f.id} data-id={f.id} data-lc={f.lanc.numero}>
-              <td className="c-codigo">{numeroComRev(f.lanc)}</td>
-              <td className="c-nome"><button type="button" className="abre" title={f.nome} onClick={() => cx.abrir(f.id)}><span className="ri"><Icone n={f.tipo} /></span><span className="txt"><b>{f.nome}</b><span className="so-cel">{numeroComRev(f.lanc)} · {sitTx(f)}</span></span></button></td>
+              <td className="c-codigo">{f.lanc.aguarda ? <>{f.lanc.aguarda.sigla}-{f.lanc.aguarda.ano}<small className="lc-rep" data-lc-aguarda={f.id}>Aguardando número</small></> : numeroComRev(f.lanc)}{reps.has(f.id) && <small className="lc-rep" data-lc-rep={f.id}>Número repetido</small>}</td>
+              <td className="c-nome"><button type="button" className="abre" title={f.nome} onClick={() => cx.abrir(f.id)}><span className="ri"><Icone n={f.tipo} /></span><span className="txt"><b>{f.nome}</b><span className="so-cel">{f.lanc.aguarda ? `${f.lanc.aguarda.sigla}-${f.lanc.aguarda.ano} · Aguardando número` : `${numeroComRev(f.lanc)} · ${sitTx(f)}`}{reps.has(f.id) ? ' · Número repetido' : ''}</span></span></button></td>
               <td className="c-tipo">{TIPOS[f.tipo] ? TIPOS[f.tipo].nome : ''}</td>
               <td className="c-mes">{mesTx(f.lanc.em)}</td>
               <td className="c-situacao"><Situacao tom={tom} data-lc-sit={f.lanc.numero}>{sitTx(f)}</Situacao></td>
               <td className="c-quando">{dataHora(f.lanc.em)}</td>
+              {temNuvem && <td className="c-nuvem"><Situacao tom={nuvemTom(nuvem, f)} data-lc-nuvem={f.id} title={situacaoNuvem(nuvem, f)}>{nuvemTx(nuvem, f)}</Situacao>{nuvem.pode && nuvem.erro(f.id) && <button type="button" className="int-tentar" data-int-tentar={f.id} onClick={() => nuvem.tentar(f.id)}>Tentar de novo</button>}</td>}
               <td className="c-acoes"><span className="acoes"><BotaoDetalhes nome={f.nome} extra={extra} /></span></td>
             </Tr>
           );
@@ -232,20 +243,20 @@ function JanelasPasta({ acoes, fichas }) {
   const j = acoes.janela;
   if (!j) return null;
   const fechar = () => acoes.setJanela(null);
-  if (j.qual === 'nova' || j.qual === 'renomear') return <JanelaNomePasta p={j.p} aoFechar={fechar} aoSalvar={(d) => (j.p ? acoes.renomear(j.p, d) : acoes.criar(d))} />;
+  if (j.qual === 'nova' || j.qual === 'renomear') return <JanelaNomePasta p={j.p} outras={acoes.outras} aoFechar={fechar} aoSalvar={(d) => (j.p ? acoes.renomear(j.p, d) : acoes.criar(d))} />;
   if (j.qual === 'arquivar') return <JanelaArquivar p={j.p} n={lancamentosDa(fichas, j.p.id).length} aoFechar={fechar} aoArquivar={() => acoes.arquivar(j.p)} />;
   if (j.qual === 'excluir') { const n = lancamentosDa(fichas, j.p.id).length; return <JanelaExcluir p={j.p} n={n} aoFechar={fechar} aoExcluir={(m) => acoes.excluir(j.p, m, n)} />; }
   return null;
 }
 
-function JanelaNomePasta({ p, aoFechar, aoSalvar }) {
-  const usadas = vivas(registroAtual()).filter((x) => !p || x.id !== p.id).map((x) => x.sigla);
+function JanelaNomePasta({ p, outras = [], aoFechar, aoSalvar }) {
+  const usadas = [...outras, ...vivas(registroAtual())].filter((x) => !p || x.id !== p.id).map((x) => x.sigla);
   const [nome, setNome] = useState(p ? p.nome : '');
   const [sigla, setSigla] = useState(p ? p.sigla : '');
   const [mexeuSigla, setMexeu] = useState(!!p);
   const [erro, setErro] = useState('');
   const sg = mexeuSigla ? sigla : (nome.trim() ? siglaSugerida(nome, usadas) : '');
-  const previa = conferirPasta(registroAtual(), { nome, sigla: sg }, p ? p.id : null);
+  const previa = conferirPasta(registroAtual(), { nome, sigla: sg }, p ? p.id : null, outras);
   const salvar = () => { const e = aoSalvar({ nome, sigla: sg }); if (e) setErro(e); };
   return (
     <Janela titulo={p ? 'Renomear pasta' : 'Nova pasta'} icone="pasta" subtitulo={p ? p.nome : 'Lugar dos lançamentos (registros)'} aoFechar={aoFechar} classe="pst-janela"

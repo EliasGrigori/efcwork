@@ -49,6 +49,7 @@
 .app.cel .pst-aberta .pg-acoes .btn.sm svg { width: 18px; height: 18px; margin: 0; }
 .app.cel .pst-rot { display: none; }
 /* aba Excluídas: o ícone com a mesma folga das outras listas e a data embaixo do nome */
+.toast > button { flex: none; white-space: nowrap; } /* v0.6.267: "Ver na pasta" quebrava em três linhas */
 .pst-nome .so-cel { display: none; }
 .pst-nome .txt { min-width: 0; }
 .app.cel .pst-linha.excluida .pst-nome { display: flex; gap: 10px; padding-left: 10px; }
@@ -60,3 +61,19 @@
 /* aba Excluídas no PC: o ícone com a folga das outras listas; a linha pequena (sigla e data) só onde a coluna da data não cabe */
 .app:not(.cel) .pst-linha.excluida .pst-nome { padding-left: 10px; }
 @media (min-width: 1241px) { .app:not(.cel) .pst-linha.excluida .pst-nome .so-cel { display: none; } }
+/* ---------- v0.6.266 a v0.6.268: a nuvem ---------- */
+.lc-rep { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--warn); white-space: normal; }
+/* com a coluna Nuvem: as outras cedem espaço para o nome aparecer */
+.app:not(.cel) .com-nuvem .tb-arq .c-codigo { width: 148px; }
+.app:not(.cel) .com-nuvem .tb-arq .c-tipo { width: 104px; }
+.app:not(.cel) .com-nuvem .tb-arq .c-mes { width: 142px; }
+.app:not(.cel) .com-nuvem .tb-arq .c-situacao { width: 108px; }
+.app:not(.cel) .com-nuvem .tb-arq .c-quando { width: 138px; }
+.app:not(.cel) .com-nuvem .tb-arq .c-nuvem { width: 158px; }
+@media (max-width: 1500px) { .app:not(.cel) .com-nuvem .tb-arq .c-tipo { display: none; } } /* o ícone já diz o tipo */
+@media (max-width: 1240px) { .app:not(.cel) .com-nuvem .tb-arq .c-mes, .app:not(.cel) .com-nuvem .tb-arq .c-tipo { display: none; } }
+.pst-marca { flex: none; padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; font-size: 11px; font-weight: 600; font-style: normal; color: var(--text-muted); }
+/* v0.6.266: no celular, o texto do registro lançado ficava numa coluna de uma palavra por linha ao lado dos botões */
+.app.cel .faixa-aviso.lc-faixa { gap: 6px 8px; padding: 8px 10px; }
+.app.cel .faixa-aviso.lc-faixa > span { flex: 1 1 calc(100% - 30px); }
+.app.cel .faixa-aviso.lc-faixa > .btn { flex: 1 1 auto; margin: 0; }

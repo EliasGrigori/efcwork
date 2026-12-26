@@ -466,7 +466,7 @@ export function App() {
   const autorPonte = useMemo(() => quemSou({ perfil: perfilEf }), [login && login.uid, login && login.nome]); // eslint-disable-line react-hooks/exhaustive-deps
   const ponte = usarPonte({ banco, fichas, recarregar, avisar, aberto, autor: autorPonte, mudarFichaArquivo, idDocumento: docMd && docMd.id, perguntar: setPergunta }); /* v0.6.86: tirar da rede pergunta antes */ /* v0.6.73: o arquivo que vem de um pedido do Cwork leva a conta */
   const ponteRef = useRef(ponte); ponteRef.current = ponte;
-  const lanc = usarLancamentos({ banco, fichas, recarregar, avisar, abertoRef, salvar, setTravado, eu, login, recarregarAberto }); const lancRef = useRef(lanc); lancRef.current = lanc; /* v0.6.183 (0.8.5b): Lançar na pasta, Cancelar com motivo, Nova revisão */
+  const lanc = usarLancamentos({ banco, fichas, nuvem, recarregar, avisar, abertoRef, salvar, setTravado, eu, login, recarregarAberto }); const lancRef = useRef(lanc); lancRef.current = lanc; /* v0.6.183 (0.8.5b): Lançar na pasta, Cancelar com motivo, Nova revisão */
   const pidRota = rota.startsWith('abrir/') ? rota.slice(6) : null;
   useEffect(() => { if (pidRota) ponteRef.current.abrirDaCaixa(pidRota); }, [pidRota]);
   useEffect(() => { if (rota === 'internos') ponteRef.current.atualizarEstado(); }, [rota]);

@@ -4,7 +4,8 @@
    - Principal (Admin) e Estrela (Editor) criam e renomeiam.
    - Pasta vazia: exclui com motivo (o motivo fica guardado). Com lançamentos: só arquivar (e reabrir depois).
    - Dentro do Cwork (com a lista pastas() dele): valem as pastas e as permissões do Cwork; criar e mudar pasta é no Cwork.
-   Fora do Cwork a lista mora neste aparelho (chave efcdocs:pastas); a nuvem chega na v0.9.0.
+   A lista mora no aparelho (chave efcdocs:pastas). Dentro do Cwork, com a nuvem, quem salva (Administrador e Líder ★) vê também estas
+   pastas próprias, iguais em todos os aparelhos (v0.6.268, juntarPastas.js).
    Parte sem tela (testada no node). */
 
 export const CHAVE = 'efcdocs:pastas';
@@ -63,19 +64,21 @@ export const abertas = (r) => vivas(r).filter((p) => !p.arquivada);
 export const arquivadas = (r) => vivas(r).filter((p) => p.arquivada);
 export const excluidas = (r) => r.pastas.filter((p) => p.excluida);
 
-/** Os lançamentos de uma pasta (os arquivos lançados nela; chegam na v0.6.183). */
-export const lancamentosDa = (fichas, id) => (fichas || []).filter((f) => f && f.lanc && f.lanc.pasta === id);
+/** Os lançamentos de uma pasta (o id ou a pasta; a do Cwork mostra também os da pasta própria de mesmo nome: p.tambem). */
+export const lancamentosDa = (fichas, qual) => { const ids = qual && typeof qual === 'object' ? [qual.id, ...(qual.tambem || [])] : [qual]; return (fichas || []).filter((f) => f && f.lanc && ids.includes(f.lanc.pasta)); };
 
 /** Confere nome e sigla de uma pasta nova ou renomeada. Devolve o texto do erro ou ''. */
-export function conferirPasta(r, { nome, sigla }, id = null) {
+export function conferirPasta(r, { nome, sigla }, id = null, outras = []) { /* outras: as pastas do Cwork (v0.6.268) */
   const n = String(nome || '').trim();
   if (!n) return 'Digite o nome da pasta.';
   if (n.length > 60) return 'Use no máximo 60 letras no nome.';
   if (/[\\/:*?"<>|]/.test(n)) return 'Não use \\ / : * ? " < > | no nome.';
   if (vivas(r).some((p) => p.id !== id && chaveNome(p.nome) === chaveNome(n))) return 'Já existe uma pasta com esse nome.';
+  if (outras.some((p) => chaveNome(p.nome) === chaveNome(n))) return 'O Cwork já tem uma pasta com esse nome.';
   const s = String(sigla || '').trim().toUpperCase();
   if (!/^[A-Z][A-Z0-9]{1,4}$/.test(s)) return 'A sigla tem de 2 a 5 letras ou números, começando por letra (ex.: TRE).';
   if (vivas(r).some((p) => p.id !== id && p.sigla === s)) return 'Essa sigla já é de outra pasta.';
+  if (outras.some((p) => p.sigla === s)) return 'Essa sigla já é de uma pasta do Cwork.';
   return '';
 }
 
@@ -85,8 +88,8 @@ const achar = (r, id) => r.pastas.find((p) => p.id === id && !p.excluida);
 const novoIdPasta = (r, agora) => { let id; let i = 0; do { id = 'p' + Date.parse(agora).toString(36) + (i ? i.toString(36) : ''); i++; } while (r.pastas.some((p) => p.id === id)); return id; };
 
 /** Cria uma pasta. Devolve { r, erro, id }. */
-export function criarPasta(r, dados, quem, agora = new Date().toISOString()) {
-  const erro = conferirPasta(r, dados);
+export function criarPasta(r, dados, quem, agora = new Date().toISOString(), outras = []) {
+  const erro = conferirPasta(r, dados, null, outras);
   if (erro) return { r, erro };
   const id = novoIdPasta(r, agora), por = quemTx(quem);
   const p = { id, nome: String(dados.nome).trim(), sigla: String(dados.sigla).trim().toUpperCase(), criadaEm: agora, criadaPor: por, arquivada: null, excluida: null, eventos: [{ o: 'criada', em: agora, por }] };
@@ -94,10 +97,10 @@ export function criarPasta(r, dados, quem, agora = new Date().toISOString()) {
 }
 
 /** Renomeia (nome e sigla). A sigla dos lançamentos já feitos não muda: o número fica como foi dado. */
-export function renomearPasta(r, id, dados, quem, agora = new Date().toISOString()) {
+export function renomearPasta(r, id, dados, quem, agora = new Date().toISOString(), outras = []) {
   const p = achar(r, id);
   if (!p) return { r, erro: 'Essa pasta não existe mais.' };
-  const erro = conferirPasta(r, dados, id);
+  const erro = conferirPasta(r, dados, id, outras);
   if (erro) return { r, erro };
   const nome = String(dados.nome).trim(), sigla = String(dados.sigla).trim().toUpperCase();
   if (nome === p.nome && sigla === p.sigla) return { r, erro: '' };
@@ -148,6 +151,11 @@ export function pastasDoCwork(login) {
 /** As pastas que esta pessoa vê agora: { lista, doCwork }. */
 export function pastasEmVigor(r, login) {
   const cw = pastasDoCwork(login);
+  if (cw && login.proprias) { /* v0.6.268: as 5 do Cwork e as próprias; a própria com o nome de uma do Cwork (Formulários, Fluxogramas) aparece dentro dela */
+    const donas = new Map(cw.map((p) => [chaveNome(p.nome), p])), minhas = (l) => l.filter((p) => !donas.has(chaveNome(p.nome))).map((p) => ({ ...p, propria: true }));
+    for (const p of vivas(r)) { const c = donas.get(chaveNome(p.nome)); if (c) c.tambem = [...(c.tambem || []), p.id]; }
+    return { lista: [...cw, ...minhas(abertas(r))], arquivadas: minhas(arquivadas(r)), excluidas: minhas(excluidas(r)), doCwork: true, proprias: true };
+  }
   return cw ? { lista: cw, arquivadas: [], excluidas: [], doCwork: true } : { lista: abertas(r), arquivadas: arquivadas(r), excluidas: excluidas(r), doCwork: false };
 }
 

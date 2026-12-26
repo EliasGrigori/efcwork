@@ -42,7 +42,7 @@ export function lerLogin(win) {
     return { uid: String(u.uid).slice(0, 128), nome: String(u.nome || '').trim().slice(0, 80), perfil: perfilDoCwork(u), perfilCwork: String(u.perfil || ''), estrela: !!u.estrela, contaTeste: !!u.contaTeste,
       /* v0.6.76: soDocumento = só entra pelo documento ligado (ITEM 195); semSalvar = não atualiza o modelo (ITEM 196) */
       ...(u.acesso === 'documento' ? { soDocumento: true } : {}), ...(u.salvar === false ? { semSalvar: true } : {}),
-      ...(lerPastas(p) ? { pastas: lerPastas(p) } : {}) }; /* v0.6.99: as 5 pastas com { nome, ler, editar, salvar } (Administração › Pastas do Vértice) */
+      ...(lerPastas(p) ? { pastas: lerPastas(p) } : {}), ...(u.salvar && p.nuvem && typeof p.nuvem.gravar === 'function' ? { proprias: true } : {}) /* v0.6.268: vê também as pastas próprias do Vértice */ }; /* v0.6.99: as 5 pastas com { nome, ler, editar, salvar } (Administração › Pastas do Vértice) */
   } catch { return null; }
 }
 

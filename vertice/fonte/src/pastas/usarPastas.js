@@ -17,4 +17,7 @@ function assinar(f) {
   return () => { ouvintes.delete(f); if (!ouvintes.size && typeof removeEventListener === 'function') removeEventListener('storage', outraAba); };
 }
 
+/** v0.6.268: fn() a cada mudança da lista (a nuvem). Devolve a função que para de ouvir. */
+export const ouvirRegistro = (f) => assinar(f);
+
 export const usarRegistro = () => useSyncExternalStore(assinar, registroAtual);

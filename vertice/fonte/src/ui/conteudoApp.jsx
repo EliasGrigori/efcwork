@@ -31,7 +31,7 @@ export function conteudoDaRota(q) {
   else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
   else if (Object.hasOwn(TIPOS, rota)) conteudo = <ListaDoTipo tipo={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
   else if (rota === 'lixeira') conteudo = <Lixeira fichas={fichas} lendo={lendo} cx={cx} />;
-  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas' || rota.startsWith('pastas/')) conteudo = <PaginaPastas rota={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} />; /* v0.6.182: a tela de verdade */
+  else if (rota === 'externos') conteudo = <DocsExternos fichas={fichas} lendo={lendo} nuvem={nuvem} cx={cx} editar={(f) => ponte.setJanela({ ficha: f })} />; else if (rota === 'pastas' || rota.startsWith('pastas/')) conteudo = <PaginaPastas rota={rota} fichas={fichas} lendo={lendo} cx={cx} demo={demo} nuvem={nuvem} />; /* v0.6.182: a tela de verdade */
   else conteudo = <Inicio fichas={fichas} lendo={lendo} cx={cx} demo={demo} />;
   return conteudo;
 }
