@@ -792,3 +792,8 @@ F790;Quadro;Formatar o gráfico do quadro como na Planilha;"Estilos, layout, cor
 F791;Quadro;Quadro com muitos itens desenha só o que está perto da tela;"Acima de 300 itens";funciona;"L-178";v0.6.264;testar-quadro-formatar; v06264.test.mjs
 F792;Planilha;Abrir .xlsx gravado por outros programas (.NET, Python);"";funciona;"L-179";v0.6.265;testar-revisao-v06265; v06265.test.mjs
 F793;Geral;Mensagem de erro sempre em português;"";funciona;"";v0.6.265;testar-revisao-v06265; v06265.test.mjs
+F794;Pastas;Registro lançado na nuvem, com número único entre aparelhos;"Dentro do Cwork, para quem salva";funciona;"L-180";v0.6.266;testar-nuvem-lancamentos; v06266.test.mjs
+F795;Pastas;Lançar sem internet e receber o número depois;"Aguardando número";funciona;"L-181";v0.6.267;testar-nuvem-lancamentos; v06266.test.mjs
+F796;Pastas;Número repetido marcado e botão Dar número novo;"O antigo fica no histórico";funciona;"L-181";v0.6.267;testar-nuvem-lancamentos; v06266.test.mjs
+F797;Pastas;Pastas próprias iguais em todos os aparelhos;"Só Administrador e Líder";funciona;"L-182";v0.6.268;testar-nuvem-pastas; v06266.test.mjs
+F798;Documentos externos;Aviso de validade visto vale para a conta;"";funciona;"L-183";v0.6.269;testar-nuvem-pastas; v06266.test.mjs
