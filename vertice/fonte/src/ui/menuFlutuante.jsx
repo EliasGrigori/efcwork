@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Icone, usarEsc } from './comum.jsx';
 
 export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
-  const ref = useRef(null);
+  const ref = useRef(null), desceu = useRef(false); /* v0.6.275: o dedo que segurou para abrir o menu, ao soltar, não escolhe o item que apareceu embaixo dele */
   usarEsc(aoFechar, !sub, ref);
+  const piso = topo ? 90 : 6; /* v0.6.275: com a minibarra em cima, o menu alto não passa por baixo dela (escondia o Recortar) */
   const [pos, setPos] = useState({ x, y, alt: null });
   const [aberto, setAberto] = useState(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const medir = () => { const r = el.getBoundingClientRect(), alt = Math.min(el.scrollHeight + 2, innerHeight - 12); setPos({ x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(6, Math.min(y, innerHeight - alt - 6)), alt: el.scrollHeight + 2 > innerHeight - 12 ? alt : null }); };
+    const medir = () => { const mb = topo && el.previousElementSibling, r = el.getBoundingClientRect(), alt = Math.min(el.scrollHeight + 2, innerHeight - 6 - piso); setPos({ mini: mb ? Math.max(6, Math.min(x, innerWidth - mb.offsetWidth - 6)) : null, x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(piso, Math.min(y, innerHeight - alt - 6)), alt: el.scrollHeight + 2 > innerHeight - 12 ? alt : null }); };
     medir(); requestAnimationFrame(medir); /* de novo no quadro seguinte: os ícones e a minibarra podem mudar a altura */
     if (sub) return;
     const fora = (ev) => { if (!el.contains(ev.target) && !(ev.target.closest && ev.target.closest('.pl-menu-sub, .pl-minibarra'))) aoFechar(); };
@@ -23,8 +24,8 @@ export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
   const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub }); };
   return (
     <>
-      {topo && <div className="pl-minibarra card" style={{ left: pos.x, top: Math.max(6, pos.y - 84) }} onPointerDown={(ev) => ev.stopPropagation()}>{topo}</div>}
-      <div className={'pl-menu card' + (sub ? ' pl-menu-sub' : '')} ref={ref} role="menu" style={{ left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 12px)', overflowY: 'auto' }}
+      {topo && <div className="pl-minibarra card" style={{ left: pos.mini ?? pos.x, top: Math.max(6, pos.y - 84) }} onPointerDown={(ev) => ev.stopPropagation()}>{topo}</div>}
+      <div className={'pl-menu card' + (sub ? ' pl-menu-sub' : '')} ref={ref} role="menu" onPointerDownCapture={() => { desceu.current = true; }} onClickCapture={(ev) => { if (ev.detail > 0 && !desceu.current) { ev.preventDefault(); ev.stopPropagation(); } }} style={{ left: pos.x, top: pos.y, maxHeight: `calc(100vh - ${piso + 6}px)`, overflowY: 'auto' }}
         onKeyDown={(ev) => {
           const bs = [...ref.current.querySelectorAll('.pl-menu-l button:not([disabled])')];
           const i = bs.indexOf(document.activeElement);

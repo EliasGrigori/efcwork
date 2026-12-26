@@ -29,3 +29,5 @@ testar-quadro-formatar
 testar-quadro-formatar-cel
 testar-kanban-milhares
 testar-kanban-milhares-cel
+testar-toque-kanban
+testar-toque-kanban-cel

@@ -1,0 +1,32 @@
+/* Vértice Docs v0.6.275 (0.8.71) · o dedo no computador com tela de toque: a área de pegar das alças cresce (o desenho não), e as setas pequenas também.
+   html.dedo = o último toque foi com o dedo (nucleo/dedo.js). No celular as alças já têm 44 px. */
+html.dedo .app:not(.cel) .dc-alca::before, html.dedo :is(.qd-alca, .pl-obj-alca, .pn-alca, .tv-alca)::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
+html.dedo .app:not(.cel) .dc-girar { z-index: 3; }
+html.dedo .app:not(.cel) .dc-girar::before { content: ''; position: absolute; inset: -16px -14px 0; border-radius: 50%; }
+html.dedo .app:not(.cel) .qd-ponto::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+html.dedo .app:not(.cel) .kb-alca { width: 36px; height: 36px; right: 0; top: 0; }
+/* a alça da largura da coluna e da altura da linha (só com a coluna ou a linha inteira escolhida) */
+.pl-alca-tam { position: absolute; z-index: 8; width: 40px; height: 40px; margin: -20px 0 0 -20px; touch-action: none; cursor: col-resize; }
+.pl-alca-tam.lin { cursor: row-resize; }
+.pl-alca-tam::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 18px; margin: -10px 0 0 -5px; border-radius: 5px; background: var(--surface); border: 2px solid var(--primary); box-sizing: content-box; }
+.pl-alca-tam.lin::after { width: 18px; height: 8px; margin: -5px 0 0 -10px; }
+/* a borda da barra de fórmula é fina e o navegador puxa o toque para ela: pelo dedo, só o risco do meio (senão a letra da coluna não se escolhia) */
+html.dedo .pl-fx-alca { pointer-events: none; }
+html.dedo .pl-fx-alca i { pointer-events: auto; opacity: 1; }
+html.dedo .pl-seta-filtro { width: 24px; height: 24px; }
+html.dedo .toast button { min-height: 44px; margin-block: -12px; }
+html.dedo .pl-obj-barra .iconbtn { width: 38px; height: 38px; }
+
+/* arrastar a borda da tabela do Documento (arrastarTabela.js) */
+.dc-cur-col, .dc-cur-col * { cursor: col-resize !important; }
+.dc-cur-lin, .dc-cur-lin * { cursor: row-resize !important; }
+.dc-tab-arrasta, .dc-tab-arrasta * { -webkit-user-select: none; user-select: none; }
+.dc-tab-guia { position: absolute; z-index: 30; pointer-events: none; }
+.dc-tab-guia.coluna { width: 0; border-left: 1.5px dashed #865f1f; }
+.dc-tab-guia.linha { height: 0; border-top: 1.5px dashed #865f1f; }
+.dc-tab-alcas { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 29; }
+.dc-tab-alca { position: absolute; width: 40px; height: 40px; touch-action: none; cursor: col-resize; }
+.dc-tab-alca.linha { cursor: row-resize; }
+.dc-tab-alca::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -8px 0 0 -8px; background: #fff; border: 2px solid #865f1f; border-radius: 50%; }
+@media print { .dc-tab-alcas, .dc-tab-guia { display: none; } }
+.pl-minibarra { box-sizing: border-box; max-width: calc(100vw - 12px); }

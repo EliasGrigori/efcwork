@@ -166,6 +166,7 @@ import { desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */
 import { Icone, usarEsc } from '../ui/comum.jsx'; /* v0.6.159: o botão Sair do Foco */
 const numLinhasAssin = (ed, n) => { if (!ed || !ed.numerosDaFolha) return ''; let s = ''; for (let k = 0; k < (n || 0); k++) { const l = ed.numerosDaFolha(k); if (!l.length && !s) continue; s += k + ':' + l.length + ':' + (l.length ? Math.round(l[l.length - 1].y) : 0) + ';'; } return s; };
 import './documento.css';
+import { noDedo } from '../nucleo/dedo.js'; /* v0.6.275 */
 import './exibir.css'; /* v0.6.159 (0.7.8a) */
 import './equacao.css'; /* v0.6.165 (0.8.0a) */
 import './tinta.css'; /* v0.6.168 (0.8.0d): Desenhar */
@@ -248,7 +249,8 @@ export function Documento({ arquivo, cx }) {
     return () => { parar(); definirDocJanela('', ''); document.title = antes; };
   }, [arquivo.ficha.id, nomeDoc]);
   useEffect(() => { cxRef.current.setStatus((st) => ({ ...(st || {}), exibir: JSON.stringify(ex) })); }, [ex]);
-  useEffect(() => { if (!ed) return undefined; let des = null, vivo = true; import('./blocoDoc.js').then((B) => { if (vivo) des = B.ligarBloco(ed.view, { aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }) }); }); return () => { vivo = false; if (des) des(); }; }, [ed]); /* v0.6.161: Alt + arrastar = bloco */ /* a faixa acende o modo de agora */
+  useEffect(() => { if (!ed) return undefined; let des = null, vivo = true; import('./blocoDoc.js').then((B) => { if (vivo) des = B.ligarBloco(ed.view, { aoAviso: (t) => cxRef.current.avisar(t, { ic: 'info' }) }); }); return () => { vivo = false; if (des) des(); }; }, [ed]); /* v0.6.161: Alt + arrastar = bloco */
+  useEffect(() => { if (!ed) return undefined; let des = null, vivo = true; import('./arrastarTabela.js').then((T) => { if (vivo) des = T.ligarArrastarTabela(ed.view, { podeEditar: () => ed.view.editable, aviso: (t) => cxRef.current.avisar(t, { ic: 'info' }), comDedo: noDedo }); }).catch(() => null); return () => { vivo = false; if (des) des(); }; }, [ed]); /* v0.6.275: arrastar a borda da tabela */ /* a faixa acende o modo de agora */
   /* v0.6.160 (0.7.8b): Estrutura de Tópicos: liga os níveis no editor e mostra a aba Estrutura de Tópicos */
   const topicosAntes = useRef(false);
   useEffect(() => {

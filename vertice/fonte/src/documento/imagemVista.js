@@ -57,7 +57,8 @@ export function vistaDaImagem(doc, node, getPos, des, ed) {
   caixa.addEventListener('pointerdown', (ev) => {
     if (!ed.podeEditar() || ev.button > 0) return;
     if ((ev.ctrlKey || ev.shiftKey) && ed.alternar && !ev.target.closest('[data-alca]')) { ev.preventDefault(); ev.stopPropagation(); ed.alternar(getPos()); return; } /* v0.6.135: escolher vários */
-    const h = ev.target.closest('[data-alca]'), sel = caixa.classList.contains('sel');
+    const sel = caixa.classList.contains('sel'); let h = ev.target.closest('[data-alca]');
+    if (h && !corte && ev.pointerType === 'touch' && caixa.classList.contains('dc-flutuante')) { const q = caixa.getBoundingClientRect(), fx = (ev.clientX - q.left) / q.width, fy = (ev.clientY - q.top) / q.height; if (fx > .2 && fx < .8 && fy > .2 && fy < .8) h = null; } /* v0.6.275: em figura pequena as alças do dedo cobriam tudo e não dava para mover */
     if (corte) { if (h && h.hasAttribute('data-corte')) { corte.iniciar(ev, h.getAttribute('data-corte')); } return; }
     if (!h && !(sel && caixa.classList.contains('dc-flutuante'))) return;
     ev.preventDefault(); ev.stopPropagation();

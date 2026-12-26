@@ -3,10 +3,10 @@ import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { abrirSemeado } from '../layout/semente.mjs';
-export async function comecar({ w = 1366, h = 860 } = {}) {
+export async function comecar({ w = 1366, h = 860, toque = false } = {}) {
   const CEL = process.env.CEL === '1', BASE = process.argv[2] || 'http://localhost:8731/', FOTOS = process.env.FOTOS, nav = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
   let ok = 0, ruim = 0; const diz = (n, v, x = '') => { if (v) ok++; else ruim++; console.log((v ? 'ok   ' : 'FALHA ') + n + (v ? '' : ' · ' + x)); };
-  const { ctx, page: p, erros } = await abrirSemeado(nav, BASE, { reduzido: true, tema: process.env.TEMA || 'claro', ...(CEL ? { w: 390, h: 844, toque: true, escala: 2 } : { w, h }) }); p.setDefaultTimeout(9000);
+  const { ctx, page: p, erros } = await abrirSemeado(nav, BASE, { reduzido: true, tema: process.env.TEMA || 'claro', ...(CEL ? { w: 390, h: 844, toque: true, escala: 2 } : { w, h, toque }) }); p.setDefaultTimeout(9000);
   await ctx.addInitScript((c) => { if (c) globalThis.EFC_CEL_ABAS = true; }, CEL); await p.goto(BASE + '#/inicio'); await p.reload(); await p.waitForTimeout(800);
   const foto = async (n, op = {}) => { if (FOTOS) { await p.waitForTimeout(500); await p.screenshot({ path: `${FOTOS}/${n}.png`, ...op }); } };
   const passo = async (n, f) => { try { await f(); } catch (e) { diz(n, false, String(e.message).split('\n')[0]); await foto('falha-' + n.replace(/\W+/g, '-').slice(0, 40)); await p.keyboard.press('Escape').catch(() => {}); } };
@@ -19,6 +19,13 @@ export async function comecar({ w = 1366, h = 860 } = {}) {
   const comando = async (nome) => { if (CEL) await p.locator('.topbar [aria-label="O que você quer fazer?"]').first().click(); else await p.keyboard.press('Alt+q'); const i = p.locator('.paleta input').first(); await i.waitFor(); await i.fill(nome); await p.waitForTimeout(350); await i.press('Enter'); await p.waitForTimeout(300); };
   /** Planilha: o valor mostrado da célula */
   const valor = async (ref) => { await ir(ref); const alvo = ref.toUpperCase(); await p.waitForFunction((x) => ((document.querySelector('.pl-cap') || {}).getAttribute?.('aria-label') || '').startsWith('Célula ' + x + ':'), alvo, { timeout: 3000 }).catch(() => {}); return ((await p.locator('.pl-cap').getAttribute('aria-label')) || '').replace(/^Célula [A-Z]+\d+: /, ''); };
+  /** v0.6.275: o dedo de verdade (eventos de toque do navegador): tocar, arrastar (seg = segurar antes) e segurar */
+  let cdp = null; const T = async (type, pts) => { cdp = cdp || await ctx.newCDPSession(p); return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }); };
+  const dedo = {
+    tocar: async (x, y, n = 1) => { for (let i = 0; i < n; i++) { await T('touchStart', [{ x, y, id: 1 }]); await p.waitForTimeout(40); await T('touchEnd', []); await p.waitForTimeout(n > 1 ? 90 : 300); } await p.waitForTimeout(300); },
+    arrastar: async (x, y, dx, dy, { seg = 0, meio = null } = {}) => { await T('touchStart', [{ x, y, id: 1 }]); if (seg) await p.waitForTimeout(seg); for (let i = 1; i <= 12; i++) { await T('touchMove', [{ x: x + dx * i / 12, y: y + dy * i / 12, id: 1 }]); await p.waitForTimeout(16); } if (meio) await meio(); await T('touchEnd', []); await p.waitForTimeout(500); },
+    segurar: async (x, y) => { await T('touchStart', [{ x, y, id: 1 }]); await p.waitForTimeout(800); await T('touchEnd', []); await p.waitForTimeout(400); },
+  };
   const fim = async () => { const e = erros.filter((x) => !/ERR_|Failed to load|net::/.test(String(x))); diz('nenhum erro no console', !e.length, e.slice(0, 2).join(' | ')); await nav.close(); console.log(`${ok} ok, ${ruim} falha(s)`); process.exit(ruim ? 1 : 0); };
-  return { CEL, BASE, FOTOS, ctx, p, erros, diz, passo, foto, soltar, abrir, ir, comando, valor, fim };
+  return { CEL, BASE, FOTOS, ctx, p, erros, diz, passo, foto, soltar, abrir, ir, comando, valor, dedo, fim };
 }

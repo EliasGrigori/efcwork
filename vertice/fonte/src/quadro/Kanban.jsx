@@ -19,6 +19,7 @@ import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { valid
 import { GavetaComentarios, totalComentarios } from './comentariosKanban.jsx'; /* v0.6.67 (N2) */
 import { cartaoDaRota, tirarCartaoDaRota } from '../ponte/conversa.js'; /* v0.6.85 */
 import { etiquetasDe, etiquetaDo, contagemEtiquetas, passaNoFiltro, resumoFiltro, indiceNaColuna, SEM } from './etiquetas.js'; /* v0.6.66 (N1) */
+import { segurarPara, ligarTrava } from '../nucleo/segurar.js'; /* v0.6.275 */
 import { fluxoLigado, atividadesDoFluxo, mudancasLigarFluxo, linhasAndamento } from './fluxoKanban.js'; /* v0.6.68 (R44) */
 
 /** onde cada cartão está na tela, contando a rolagem: Map id → { k (.kb-item), x, y, w, h } */
@@ -215,6 +216,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     }
     for (const [k, a, dx, dy] of mexer) if (a) { const n = k.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], op); n.id = 'kb-desliza'; deslizes.current.push(n); } else k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], op).id = 'kb-entra';
   });
+  useEffect(() => ligarTrava(palco.current), []); /* v0.6.275: segurar e arrastar com o dedo */
   if (!arr.current) arr.current = criarArrastoKanban({ raiz: () => palco.current, aoMudar: (v) => { arrastando.current = v; }, aoSoltar: (f) => aoSoltarRef.current(f) });
   useEffect(() => () => arr.current && arr.current.parar(), []);
   /* fim do arrasto: o deslize parte de onde cada cartão estava na tela (com a vaga), então o cartão solto não pula */
@@ -238,7 +240,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     setSel({ itens: [it.id], seta: null });
     if (somenteLeitura || it.trava) return; /* v0.6.61: travado não sai da coluna arrastando */
     /* no toque, só a alça arrasta (assim o dedo ainda rola a coluna) */
-    if (ev.pointerType === 'touch' && !ev.target.closest('.kb-alca')) return;
+    if (ev.pointerType === 'touch' && !ev.target.closest('.kb-alca')) { const cartao = ev.currentTarget; segurarPara(ev, () => arr.current.baixo(ev, it.id, cartao, true)); return; } /* v0.6.275: ou segurar o post-it um instante */
     arr.current.baixo(ev, it.id, ev.currentTarget);
   };
 

@@ -61,7 +61,7 @@ import { MiniBarra, ESTILOS_CELULA, comEstiloCelula, JanelaAvaliar, JanelaEstati
 import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios, ListaSuspensa, Balao } from './regrasUi.jsx';
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
-import * as AN from './analise.js'; import { JanelaEstatistica, JanelaAmostra } from './analiseUi.jsx'; /* v0.6.25: ideias I01, I02 e I04 */
+import { useDedo } from '../nucleo/dedo.js'; import * as AN from './analise.js'; import { JanelaEstatistica, JanelaAmostra } from './analiseUi.jsx'; /* v0.6.25: ideias I01, I02 e I04 */
 import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, JanelaCongelar, JanelaFuncoes, JanelaNomes, JanelaOrigem, JanelaLocalizar, JanelaZeros, JanelaNumeroData, BarraSimbolos, ESTATS } from './partes.jsx';
 
 const Z_MIN = 0.1, Z_MAX = 4; /* v0.6.199 (R51): de 10% a 400%, como no Excel */
@@ -164,7 +164,7 @@ export function Planilha({ arquivo, cx }) {
   const ficha = arquivo.ficha;
   const c = arquivo.conteudo;
   const somenteLeitura = !cx.pode('planilha.editar');
-  const cel = !!cx.cel;
+  const cel = !!cx.cel, dedo = useDedo(); /* v0.6.275: no computador, o último toque foi com o dedo */
 
   /* ---------- motor de cálculo (recalcula só o que mudou) ---------- */
   const motorRef = useRef(null);
@@ -2803,8 +2803,9 @@ export function Planilha({ arquivo, cx }) {
           if (campoCel.current) campoCel.current.focar();
         }
         else selecionar(o.l, o.c, { semRolar: true });
-      } else if (o.tipo === 'col') setSel({ ativa: { l: Math.max(cl, G.l0), c: o.c }, faixas: [{ l1: 0, l2: MAX_LIN - 1, c1: o.c, c2: o.c }] });
-      else if (o.tipo === 'lin') setSel({ ativa: { l: o.l, c: Math.max(cc0, G.c0) }, faixas: [{ c1: 0, c2: MAX_COL - 1, l1: o.l, l2: o.l }] });
+      } else if (o.tipo === 'col' || o.tipo === 'bordaCol') setSel({ ativa: { l: Math.max(cl, G.l0), c: o.c }, faixas: [{ l1: 0, l2: MAX_LIN - 1, c1: o.c, c2: o.c }] });
+      else if (o.tipo === 'lin' || o.tipo === 'bordaLin') setSel({ ativa: { l: o.l, c: Math.max(cc0, G.c0) }, faixas: [{ c1: 0, c2: MAX_COL - 1, l1: o.l, l2: o.l }] }); /* v0.6.275: o dedo em cima da divisa também escolhe */
+      else if (o.tipo === 'canto') setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] });
       return;
     }
     const a = arrasto;
@@ -2832,7 +2833,7 @@ export function Planilha({ arquivo, cx }) {
     if (a.tipo === 'sel' && pincel) aplicarPincel(sel.faixas);
     if (a.tipo === 'apontar') { const r = (editRef.current && editRef.current.onde === 'barra' ? campoBarra : campoCel).current; if (r) r.focar(); }
   };
-  const ultimoToque = useRef(null);
+  const ultimoToque = useRef(null), alcaDe = useRef(null);
   const ultimoClique = useRef(null);
 
   const aplicarPincel = (faixas) => {
@@ -3154,15 +3155,26 @@ export function Planilha({ arquivo, cx }) {
     if (x < G.hw - 10 || y < G.hh - 10 || x > tam.W + 10 || y > tam.H + 10) return null;
     return (
       <span className={'pl-alca-cel ' + qual} style={{ left: x, top: y }} aria-label={qual === 'a' ? 'Alça do início da seleção' : 'Alça do fim da seleção'}
-        onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } setArrasto({ tipo: 'alcaCel', qual, fixo: qual === 'a' ? { l: f.l2, c: f.c2 } : { l: f.l1, c: f.c1 } }); }}
+        onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } const p0 = ponto(ev), cx0 = ev.clientX, cy0 = ev.clientY; alcaDe.current = { ...p0, longo: setTimeout(() => { if (!alcaDe.current) return; alcaDe.current = null; setArrasto(null); if (!pincaRecente(pincaRef.current)) abrirMenuCelula(cx0, cy0, ondeCaiu(G, p0.x, p0.y)); }, 550) }; setArrasto({ tipo: 'alcaCel', qual, fixo: qual === 'a' ? { l: f.l2, c: f.c2 } : { l: f.l1, c: f.c1 } }); }}
         onPointerMove={(ev) => {
           if (!arrasto || arrasto.tipo !== 'alcaCel') return;
-          const p = ponto(ev);
+          const p = ponto(ev); if (alcaDe.current && Math.hypot(p.x - alcaDe.current.x, p.y - alcaDe.current.y) < 6) return; if (alcaDe.current) clearTimeout(alcaDe.current.longo); alcaDe.current = null;
           rolarNaBorda(p);
           const l = Math.max(0, G.linEm(Math.max(G.hh + 1, Math.min(tam.H - 2, p.y)))), col = Math.max(0, G.colEm(Math.max(G.hw + 1, Math.min(tam.W - 2, p.x))));
           setSel({ ativa: sel.ativa, faixas: [normalFaixa({ l1: arrasto.fixo.l, c1: arrasto.fixo.c, l2: l, c2: col })] });
         }}
-        onPointerUp={() => setArrasto(null)} onPointerCancel={() => setArrasto(null)} />
+        onPointerUp={(ev) => { const p = alcaDe.current; alcaDe.current = null; setArrasto(null); if (p) { clearTimeout(p.longo); toque.current = { p, o: ondeCaiu(G, p.x, p.y), t: Date.now(), id: ev.pointerId }; aoSoltar(ev); } /* v0.6.275: tocar na alça sem arrastar vale como tocar na célula embaixo dela (dois toques escrevem) */ }} onPointerCancel={() => { if (alcaDe.current) clearTimeout(alcaDe.current.longo); alcaDe.current = null; setArrasto(null); }} />
+    );
+  };
+
+  /* v0.6.275: com a coluna (ou a linha) inteira escolhida pelo dedo, a alça na divisa dela muda a largura (ou a altura), como no Excel do celular */
+  const alcaTam = () => {
+    const f = normalFaixa(faixa), col = f.l1 === 0 && f.l2 === MAX_LIN - 1, lin = f.c1 === 0 && f.c2 === MAX_COL - 1; if (col === lin) return null;
+    const pos = col ? G.xFim(f.c2) : G.yFim(f.l2); if (pos < (col ? G.hw : G.hh) - 4 || pos > (col ? tam.W : tam.H) + 4) return null;
+    return (
+      <span className={'pl-alca-tam ' + (col ? 'col' : 'lin')} style={col ? { left: pos, top: G.hh / 2 } : { left: G.hw / 2, top: pos }} aria-label={col ? 'Mudar a largura da coluna' : 'Mudar a altura da linha'} data-alca-tam={col ? 'col' : 'lin'}
+        onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } const p = ponto(ev); setArrasto(col ? { tipo: 'largura', c: f.c2, x0: p.x, w0: colunas.tam(f.c2) } : { tipo: 'altura', l: f.l2, y0: p.y, h0: linhas.tam(f.l2) }); }}
+        onPointerMove={(ev) => { if (arrasto) aoMover(ev); }} onPointerUp={aoSoltar} onPointerCancel={() => setArrasto(null)} />
     );
   };
 
@@ -3415,8 +3427,8 @@ export function Planilha({ arquivo, cx }) {
         {/* v0.6.3: setas do filtro e menu de valores; v0.6.40 (T2): o da aba e o de cada tabela (filtrosUi.jsx) */}
         {!painelAtivo && <Segmentacoes c={c} abaId={abaId} G={G} tam={tam} motor={motor} mudar={mudar} avisar={cx.avisar} perguntar={cx.perguntar} somenteLeitura={somenteLeitura} rolarPor={(dx, dy) => rolRef.current && rolRef.current.scrollBy({ left: dx / fatorX, top: dy / fatorY })} />}{!painelAtivo && (aba.din || aba.dins) && <VistaDinamica c={c} abaId={abaId} ativa={sel.ativa} selecionar={selecionar} G={G} tam={tam} motor={motor} mudar={mudar} cx={cx} somenteLeitura={somenteLeitura} cel={cel} trocarAba={trocarAba} voltarFoco={voltarFocoGrade} editando={!!edit} detalhe={detalheDin} novoGrafico={(ref) => novoGraficoJanela('', ref)} />}{!edit && <SetasDeFiltro c={c} abaId={abaId} G={G} tam={tam} motor={motor} menuFiltro={menuFiltro} setMenuFiltro={setMenuFiltro} textoDe={textoDeDados} valorDe={valorDeDados} xDados={xDados} gravar={gravarFiltro} mexerEmMuitas={mexerEmMuitas} avisar={cx.avisar} voltarFoco={voltarFocoGrade} />}
         {!cel && ajuda && <div className="pl-ajuda-ancora">{ajuda}</div>}
-        {cel && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}</>)}
-        {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel, editando: !!edit })}
+        {(cel || dedo) && !edit && !somenteLeitura && !painelAtivo && (<>{alcaCel('a')}{alcaCel('b')}{alcaTam()}</>)}
+        {!painelAtivo && tv.alca({ G, tam, ponto, rolarNaBorda, faixa, toque: cel || dedo, editando: !!edit })}
         {!cel || !edit ? <PainelProblemas alvo={cel ? null : cx.alvoRodape} lista={listaProb} aberto={probAberto} aoAlternar={() => { if (probAberto) setTimeout(voltarFocoGrade, 0); setProbAberto(!probAberto); }} somenteLeitura={somenteLeitura}
           aoIr={(p) => { if (cel) setProbAberto(false); /* no celular a lista cobre a grade */ irPara({ abaId: p.abaId, l: p.l, c: p.c }); }} aoAcao={fazerAcao} /> : null}
         {inspAberta && !painelAtivo && (!cel || !edit) && <PainelInspecao c={c} abaId={abaId} motor={motor} faixas={sel.faixas} mudar={mudar} somenteLeitura={somenteLeitura} irPara={irPara} aoFechar={() => { setInspAberta(false); setTimeout(voltarFocoGrade, 0); }} />}

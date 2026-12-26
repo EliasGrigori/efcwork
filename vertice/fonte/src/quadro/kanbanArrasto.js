@@ -198,11 +198,11 @@ export function criarArrastoKanban(op) {
 
   return {
     /** Chamado no pointerdown do cartão que pode ser arrastado. */
-    baixo(ev, id, cartao) {
+    baixo(ev, id, cartao, ja = false) {
       if (ar || pendente) return;
       const r = cartao.getBoundingClientRect();
       pendente = { id, cartao, px: ev.clientX, py: ev.clientY, dx: ev.clientX - r.left, dy: ev.clientY - r.top, pid: ev.pointerId, mx: ev.clientX, my: ev.clientY };
-      porOuvintes();
+      porOuvintes(); if (ja) comecar(); /* v0.6.275: pelo dedo, segurar já levanta o cartão */
     },
     ativo: () => !!ar,
     /** Ao sair da tela no meio do arrasto: limpa sem gravar nada. */
