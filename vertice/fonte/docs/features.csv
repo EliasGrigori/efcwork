@@ -797,3 +797,10 @@ F795;Pastas;Lançar sem internet e receber o número depois;"Aguardando número"
 F796;Pastas;Número repetido marcado e botão Dar número novo;"O antigo fica no histórico";funciona;"L-181";v0.6.267;testar-nuvem-lancamentos; v06266.test.mjs
 F797;Pastas;Pastas próprias iguais em todos os aparelhos;"Só Administrador e Líder";funciona;"L-182";v0.6.268;testar-nuvem-pastas; v06266.test.mjs
 F798;Documentos externos;Aviso de validade visto vale para a conta;"";funciona;"L-183";v0.6.269;testar-nuvem-pastas; v06266.test.mjs
+F799;Planilha;Propor mudança (quem só lê) com revisão num rascunho;"Dentro do Cwork v0.6.104";funciona;"L-185";v0.6.270;testar-revisao-cwork; v06270.test.mjs
+F800;Planilha;Ver o antes e o depois da proposta e decidir;"Líder com estrela ou Administrador";funciona;"L-185";v0.6.270;testar-revisao-cwork; v06270.test.mjs
+F801;Quadro;Kanban com milhares de cartões sem travar;"Acima de 1.200 cartões";funciona;"L-186";v0.6.271;testar-kanban-milhares
+F802;Planilha;Abrir Excel 95 e anteriores (.xls);"Com ou sem senha";funciona;"L-187";v0.6.272;testar-xls-outros; v06272.test.mjs
+F803;Planilha;Abrir .xls que é página da web, MHT, XML 2003 ou simples;"";funciona;"L-187";v0.6.272;testar-xls-outros; v06272.test.mjs
+F804;Documento;Editar o desenho antigo do Word (VML);"O que não muda volta igual";funciona;"L-188";v0.6.273;testar-desenho-antigo; v06273.test.mjs
+F805;Documento;Desagrupar grupo alinhado com o texto;"";funciona;"L-188";v0.6.273;testar-desenho-antigo; v06273.test.mjs

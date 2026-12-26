@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-GW/E3ncY/d8mE4jMKkfth4Bk3WmrH4T3ufyqMASHE2Q=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-77dYGNLBKWkDngKnKuYzNv/uY9uPwAv8G/ODPIHrQ80=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -3395,7 +3395,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.103';
+const VERSAO = '0.6.104';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -4301,6 +4301,7 @@ const Notif = {
 /* ---------- pedidos ao superior (autorizações) ---------- */
 const APROV_RECUSA = {}; /* v0.6.24: APROV_RECUSA[tipo] = (payload, pedido) => … ; o que muda quando o pedido é reprovado (aprovar.js) */
 const aprovDecideAqui = a => !!(a && (APROV_APLICA[a.tipo] || !a.payload)); /* pedido sem payload (pedido geral) só muda a situação */
+const APROV_ABRE = {}; /* v0.6.104: APROV_ABRE[tipo] = { rot, abre(pedido) } : o pedido se decide noutra tela (a revisão do Vértice); no sino o botão leva até ela */
 const APROV_APLICA = {}; /* APROV_APLICA[tipo] = async (payload, pedido) => … ; só os tipos com tela refeita aqui podem ser decididos no EFCwork */
 const Aprov = {
   async pedir(p) { /* v0.6.8 (varredura): se a gravação falhar, avisa e devolve null (antes falhava em silêncio, sem mensagem nenhuma) */
@@ -4327,7 +4328,7 @@ const Aprov = {
     return S.aprov.filter(a => a.status === 'pendente' && ((a.paraIds || []).indexOf(u.id) >= 0 || (isPrincipal(u) && !(a.paraIds || []).some(id => { const x = userById(id); return x && !x.bloqueado && x.id !== a.solicitanteId; }))));
   },
   meusPendentes() { const u = S.user; return u ? S.aprov.filter(a => a.status === 'pendente' && a.solicitanteId === u.id) : []; },
-  async decidir(id, ok, motivo) {
+  async decidir(id, ok, motivo, calado) { /* calado (v0.6.104): quem chamou (o Vértice) já avisa na tela dele */
     const a = S.aprov.find(x => x.id === id); if (!a) return false;
     if (a.status !== 'pendente') { aviso('Esse pedido já foi decidido por ' + ((a.decisao && a.decisao.nome) || 'outra pessoa') + '.'); return false; }
     if (!Aprov.podeDecidir(a)) { aviso('Só quem foi indicado como superior (ou o Administrador) pode decidir.', 'erro'); return false; }
@@ -4339,7 +4340,7 @@ const Aprov = {
     if (!ok && APROV_RECUSA[a.tipo]) { try { await APROV_RECUSA[a.tipo](a.payload, Object.assign({ id: id }, a)); } catch (e) { aviso('Reprovado, mas não foi aplicado: ' + (e.message || svErro(e)), 'erro'); } }
     Notif.send({ nivel: ok ? 'info' : 'aviso', titulo: ok ? 'Autorização aprovada' : 'Autorização reprovada', texto: S.user.nome + (ok ? ' aprovou: ' : ' reprovou: ') + a.titulo + (motivo ? ' · ' + motivo : ''), para: [a.solicitanteId], refTipo: 'aprovacao', refId: id }).catch(() => {});
     Audit.log({ acao: ok ? 'aprovar' : 'reprovar', entidade: 'aprovacao', entidadeId: id, resumo: (ok ? 'Aprovou' : 'Reprovou') + ' o pedido de ' + a.solicitanteNome + ': ' + a.titulo + (motivo ? ' · motivo: ' + motivo : ''), antes: { status: 'pendente' }, depois: { status: ok ? 'aprovado' : 'reprovado', decidido_por: S.user.nome, motivo: motivo || '' }, autorizadoPor: { id: S.user.id, nome: S.user.nome } });
-    aviso(ok ? 'Aprovado.' : 'Reprovação registrada.');
+    if (!calado) aviso(ok ? 'Aprovado.' : 'Reprovação registrada.');
     return true;
   }
 };
@@ -4353,7 +4354,7 @@ CS_CARGAS.push(() => {
     const mudou = me.perfil !== S.user.perfil || !!me.estrela !== !!S.user.estrela || JSON.stringify(me.atrib || null) !== JSON.stringify(S.user.atrib || null);
     S.user = Object.assign({ id: S.user.id }, me); if (mudou) { notifLigar(); render(); } else if (S.rota.area === 'adm') { if (S.gv && !S.fm) gvDesenha(); else if (!S.gv) render(); } /* v0.6.26: a tela Pessoas acompanha as mudanças */
   });
-  csOuve('sv2_aprov', l => { S.aprov = l; snAtualiza(); }, { order: 'ts', limit: 400 });
+  csOuve('sv2_aprov', l => { S.aprov = l; snAtualiza(); if (typeof vrMudou === 'function') vrMudou(); }, { order: 'ts', limit: 400 });
 });
 
 /* ===== planilha.js ===== */
@@ -7187,7 +7188,7 @@ function snToastNovos() {
   let d = $('#sn-toast'); if (!d) { d = document.createElement('div'); d.id = 'sn-toast'; d.className = 'sn-toast'; d.setAttribute('role', 'alert'); document.body.appendChild(d); }
   d.setAttribute('data-id', a.id);
   d.innerHTML = '<div class="sn-tc">' + ic('sino') + '<span><small>Pedido para você confirmar' + (novos.length > 1 ? ' · +' + (novos.length - 1) + ' no sino' : '') + '</small><b>' + esc(a.titulo) + '</b>' + (a.descricao ? '<em>' + esc(a.descricao) + '</em>' : '') + '<small>' + esc(a.solicitanteNome || '') + ' · ' + fmtDT(a.ts) + '</small></span><button type="button" class="bt ic-so" data-act="sn-tx" aria-label="Fechar">' + ic('x') + '</button></div>' +
-    '<div class="sn-bts"><button type="button" class="bt" data-act="sn-ver">Ver no sino</button>' + (aqui ? '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button>' : '') + '</div>';
+    '<div class="sn-bts"><button type="button" class="bt" data-act="sn-ver">Ver no sino</button>' + (APROV_ABRE[a.tipo] ? '<button type="button" class="bt pr" data-act="sn-outra" data-id="' + esc(a.id) + '">' + esc(APROV_ABRE[a.tipo].rot) + '</button>' : aqui ? '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button>' : '') + '</div>'; /* v0.6.104: sn-outra */
 }
 const SN_LIM = 40;
 /* detalhe do aviso dentro do sino: texto inteiro, de quem e quando; o que é do EFClaudian leva para lá */
@@ -7204,7 +7205,7 @@ function snGaveta() {
     const aqui = aprovDecideAqui(a);
     return '<div class="sn-pd"><b>' + esc(a.titulo) + '</b>' + (a.descricao ? '<span>' + esc(a.descricao) + '</span>' : '') + '<small>Pedido por ' + esc(a.solicitanteNome || '') + ' · ' + fmtDT(a.ts) + '</small>' +
       (S.snRep === a.id ? '<div class="fm-c"><span class="fm-r">Por que recusa?</span><textarea class="fm-i" id="sn-mot" rows="2"></textarea></div><div class="sn-bts"><button type="button" class="bt" data-act="sn-rep-x">Voltar</button><button type="button" class="bt pr" data-act="sn-rep-ok" data-id="' + esc(a.id) + '">Recusar</button></div>'
-        : aqui ? '<div class="sn-bts"><button type="button" class="bt" data-act="sn-rep" data-id="' + esc(a.id) + '">Recusar</button><button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button></div>'
+        : aqui ? '<div class="sn-bts"><button type="button" class="bt" data-act="sn-rep" data-id="' + esc(a.id) + '">Recusar</button>' + (APROV_ABRE[a.tipo] ? '<button type="button" class="bt pr" data-act="sn-outra" data-id="' + esc(a.id) + '">' + esc(APROV_ABRE[a.tipo].rot) + '</button></div>' : '<button type="button" class="bt pr" data-act="sn-apr" data-id="' + esc(a.id) + '">' + ic('ok') + 'Confirmar</button></div>')
         : '<small class="sn-nd">Tipo de pedido ainda não decidido aqui. Avise o Administrador.</small>') + '</div>'; /* v0.6.24: todos os tipos do EFClaudian já são decididos aqui; sem link para o EFClaudian */
   }).join('');
   const lp = snLibP();
@@ -7241,6 +7242,7 @@ function snAbreRef(n) {
     bebedouro: () => (vai('inspecoes', 'cloro'), true),
     cloro: () => (vai('inspecoes', 'cloro'), true),
     lancamento: () => (vai('documentos', 'historico'), true),
+    aprovacao: () => { const a = S.aprov.find(x => x.id === id), t = a && APROV_ABRE[a.tipo]; return !!t && t.abre(a) !== false; }, /* v0.6.104: a revisão do Vértice abre nele */
     impresso: () => (vai('documentos', 'impressos'), true),
     inventario: () => (vai('almox', 'contagem'), true),
     almox: () => (vai('almox', 'solicitacoes'), true),
@@ -7264,6 +7266,7 @@ document.addEventListener('click', async e => {
   else if (a === 'sn-lib-x') { S.snRepLib = null; gvDesenha(true); }
   else if (a === 'sn-lib-rep-ok') { t.disabled = true; if (await ppLibRecusa(t.getAttribute('data-k'), '#sn-lib-mot')) S.snRepLib = null; else t.disabled = false; snAtualiza(); if (snAberto()) gvDesenha(true); }
   else if (a === 'sn-apr') { t.disabled = true; const ok = await Aprov.decidir(id, true); const x = $('#sn-toast'); if (x && x.getAttribute('data-id') === id) x.remove(); if (ok) aviso('Confirmado.'); if (snAberto()) gvDesenha(true); }
+  else if (a === 'sn-outra') { const x = $('#sn-toast'), p = S.aprov.find(q => q.id === id); if (x) x.remove(); if (p && APROV_ABRE[p.tipo]) APROV_ABRE[p.tipo].abre(p); }
   else if (a === 'sn-tx') { const x = $('#sn-toast'); if (x) x.remove(); }
   else if (a === 'sn-ver') { const x = $('#sn-toast'); if (x) x.remove(); snAbrir(); }
   else if (a === 'sn-abre') {
@@ -11241,10 +11244,11 @@ async function vtNuvemGravar(dados, esperada) {
 }
 try {
   Object.defineProperty(window, 'CworkPonteVertice', {
-    value: Object.freeze({ versao: 1, recursos: Object.freeze(['usuario', 'evento', 'acesso', 'pastas', 'nuvem', 'etiquetas', 'conversas']), usuario: () => vtUsuario(), pastas: () => vtPastasDe(S.user),
+    value: Object.freeze({ versao: 1, recursos: Object.freeze(['usuario', 'evento', 'acesso', 'pastas', 'nuvem', 'etiquetas', 'conversas', 'revisoes']), usuario: () => vtUsuario(), pastas: () => vtPastasDe(S.user),
       nuvem: Object.freeze({ listar: () => vtNuvemListar(), ler: id => vtNuvemLer(id), gravar: (dados, esperada) => vtNuvemGravar(dados, esperada) }),
       etiquetas: Object.freeze({ ler: pid => (typeof etPortaLer === 'function' ? etPortaLer(pid) : null) }), /* v0.6.43 (etapa 3) */
-      conversas: Object.freeze({ avisar: d => (typeof cvVtAvisar === 'function' ? cvVtAvisar(d) : Promise.resolve({ ok: false })) }) }), /* v0.6.43 (etapa 3): o pedido de etiquetas (etiquetas.js); v0.6.51: comentário do Kanban/post-it vira conversa e aviso no sino (conversa.js) */
+      conversas: Object.freeze({ avisar: d => (typeof cvVtAvisar === 'function' ? cvVtAvisar(d) : Promise.resolve({ ok: false })) }),
+      revisoes: Object.freeze({ listar: arq => vrListar(arq), ler: id => vrLer(id), pedir: d => vrPedir(d), decidir: (id, ok, motivo) => vrDecidir(id, ok, motivo) }) }), /* v0.6.104: pedir para editar (vtrev.js) */ /* v0.6.43 (etapa 3): o pedido de etiquetas (etiquetas.js); v0.6.51: comentário do Kanban/post-it vira conversa e aviso no sino (conversa.js) */
     writable: false, configurable: false, enumerable: false
   });
 } catch (e) { console.warn('porta do Vértice:', e); }
@@ -11334,6 +11338,54 @@ csAppsFamilia = function (n) {
   const tudo = CS_APPS.slice(); CS_APPS.splice(0, CS_APPS.length, ...tudo.filter(a => a.id !== 'docs'));
   try { return vtAppsOrig.apply(this, arguments); } finally { CS_APPS.splice(0, CS_APPS.length, ...tudo); }
 };
+
+/* ===== vtrev.js ===== */
+/* EFCwork · vtrev.js — "Pedir para editar" do Vértice (v0.6.104, ITENS 1043 a 1046). Prefixo: vr.
+   Escolha do Elias em 26/12/2026 (opção B do desenho de 02/12): quem só lê muda uma cópia no Vértice e propõe; o superior (Líder ★) ou o
+   Administrador vê o antes e o depois e decide. O documento de verdade só muda quando alguém que salva aprova.
+   - O pedido é um pedido ao superior como os outros (sv2_aprov, tipo 'vertice_rev'), com as células mudadas no payload. Nenhuma regra nova no Firebase.
+   - Quem aplica é o Vértice (é ele que conhece a planilha): por isso, no sino, o botão é "Ver e decidir", que abre #/revisao/<id> nele.
+   - A porta (vertice.js, recurso 'revisoes') só mostra a cada um os pedidos que ele fez ou pode decidir; o Administrador vê todos. */
+const VR_TIPO = 'vertice_rev', VR_ITENS = 300, VR_LETRAS = 200000;
+const vrTxt = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
+APROV_APLICA[VR_TIPO] = async () => {}; /* quem aplica é o Vértice, antes de decidir */
+APROV_ABRE[VR_TIPO] = { rot: 'Ver e decidir', abre: a => vrAbre(a) };
+const vrMeu = a => !!(a && a.tipo === VR_TIPO && S.user && (a.solicitanteId === S.user.id || (a.paraIds || []).indexOf(S.user.id) >= 0 || isPrincipal(S.user)));
+const vrResumo = a => ({ id: a.id, arq: a.refId || '', nome: (a.payload && a.payload.nome) || '', status: a.status, porId: a.solicitanteId, por: a.solicitanteNome || '', em: a.ts || '', motivo: (a.payload && a.payload.motivo) || '', n: ((a.payload && a.payload.itens) || []).length,
+  para: (a.paraNomes || []).join(', '), minha: !!S.user && a.solicitanteId === S.user.id, posso: Aprov.podeDecidir(a) && vtLiga(), decisao: a.decisao ? { por: a.decisao.nome || '', em: a.decisao.ts || '', motivo: a.decisao.motivo || '' } : null });
+/* abre a tela certa: quem decide vê a comparação; quem pediu vê o documento */
+function vrAbre(a) {
+  if (!a || typeof jnAbrir !== 'function') return false;
+  const rota = a.status === 'pendente' && vtLiga() && Aprov.podeDecidir(a) ? '#/revisao/' + encodeURIComponent(a.id) : (vtLiga() ? '#/arq/' : '#/documento/') + encodeURIComponent(a.refId || ''), vai = () => jnAbrir('docs', rota);
+  if (S.gv) { gvFecharSo(); if (csTemCamada('gv')) csCamadaSaiu('gv', vai); else vai(); } else vai(); /* a gaveta sai da pilha do voltar antes: senão o Vértice abria atrás dela */
+  return true;
+}
+/* o que a porta entrega ao Vértice */
+const vrListar = arq => (S.aprov || []).filter(a => vrMeu(a) && (!arq || a.refId === String(arq))).map(vrResumo);
+function vrLer(id) { const a = (S.aprov || []).find(x => x.id === String(id)); return vrMeu(a) ? Object.assign(vrResumo(a), { versao: Number(a.payload && a.payload.versao) || 0, itens: JSON.parse(JSON.stringify((a.payload && a.payload.itens) || [])) }) : null; }
+async function vrPedir(d) {
+  const u = S.user, vu = vtUsuario(); if (!u || !vu) return { ok: false, motivo: 'Entre no Cwork de novo.' };
+  if (!DEMO && navigator.onLine === false) return { ok: false, motivo: 'Sem internet. O rascunho fica guardado aqui: envie quando a internet voltar.' };
+  const arq = vrTxt(d && d.arq, 120), nome = vrTxt(d && d.nome, 120), motivo = vrTxt(d && d.motivo, 500);
+  if (!arq || /[\/_]/.test(arq) || !nome || motivo.length < 3) return { ok: false, motivo: 'Faltou o documento ou o motivo.' };
+  const val = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean' ? v : v == null ? null : String(v).slice(0, 5000);
+  const itens = [].concat((d && d.itens) || []).slice(0, VR_ITENS + 1).map(x => ({ abaId: vrTxt(x.abaId, 60), aba: vrTxt(x.aba, 60), cel: vrTxt(x.cel, 12), av: val(x.av), at: String(x.at == null ? '' : x.at).slice(0, 5000), dv: val(x.dv), dt: String(x.dt == null ? '' : x.dt).slice(0, 5000), nf: vrTxt(x.nf, 80) })).filter(x => /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(x.cel));
+  if (!itens.length) return { ok: false, motivo: 'Nada foi mudado.' };
+  if (itens.length > VR_ITENS || JSON.stringify(itens).length > VR_LETRAS) return { ok: false, motivo: 'São mudanças demais para uma proposta só (até ' + VR_ITENS + ' células). Mande em partes.' };
+  const id = await Aprov.pedir({ tipo: VR_TIPO, titulo: 'Revisão de "' + nome + '"', descricao: nPl(itens.length, 'célula mudada', 'células mudadas') + ' · Motivo: ' + motivo, refTipo: 'vertice', refId: arq, payload: { v: 1, nome: nome, versao: Number(d.versao) || 0, motivo: motivo, itens: itens } });
+  if (!id) return { ok: false, motivo: 'O Cwork não conseguiu enviar o pedido.' };
+  const a = (S.aprov || []).find(x => x.id === id); return { ok: true, id: id, para: a ? (a.paraNomes || []).join(', ') : '' };
+}
+async function vrDecidir(id, ok, motivo) {
+  const a = (S.aprov || []).find(x => x.id === String(id)); if (!a || a.tipo !== VR_TIPO) return { ok: false, motivo: 'Este pedido não está mais aqui.' };
+  if (a.status !== 'pendente') return { ok: false, decidido: true, motivo: 'Este pedido já foi decidido por ' + ((a.decisao && a.decisao.nome) || 'outra pessoa') + '.' };
+  if (!vtLiga() || !Aprov.podeDecidir(a)) return { ok: false, motivo: 'Só o superior indicado no pedido ou o Administrador decide.' };
+  if (!DEMO && navigator.onLine === false) return { ok: false, motivo: 'Sem internet: a decisão precisa dela.' };
+  return await Aprov.decidir(a.id, !!ok, vrTxt(motivo, 500), true) ? { ok: true } : { ok: false, motivo: 'O Cwork não conseguiu gravar a decisão.' };
+}
+/* o Vértice sabe na hora que chegou ou foi decidido um pedido */
+let vrUlt = '';
+function vrMudou() { const k = vrListar().map(x => x.id + x.status).join('|'); if (k === vrUlt) return; vrUlt = k; try { window.dispatchEvent(new Event('cwork:revisoes')); } catch (e) { console.warn(e); } }
 
 /* ===== monitora.js ===== */
 /* EFCwork · monitora.js — v0.6.66 · o Monitoramento dentro do Cwork, igual ao Vértice (Etapa 0 do PLANO-MONITORAMENTO-NO-CWORK;
