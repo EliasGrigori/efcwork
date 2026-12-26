@@ -90,6 +90,7 @@ export function App() {
   const [paleta, setPaleta] = useState(false);
   const [opcoes, setOpcoes] = useState(false);
   const [pergunta, setPergunta] = useState(null);
+  const perguntaAntes = useRef(null); useEffect(() => { setPergunta((q) => (q && q === perguntaAntes.current ? null : q)); }, [rota]); useEffect(() => { perguntaAntes.current = pergunta; }); /* v0.6.277: a janela que era do arquivo não fica aberta por cima da tela seguinte */
   const [avisos, setAvisos] = useState([]);
   /* a faixa "só para ver" pisca quando a pessoa tenta mexer (o aviso embaixo some em segundos) */
   const [piscando, setPiscando] = useState(false);

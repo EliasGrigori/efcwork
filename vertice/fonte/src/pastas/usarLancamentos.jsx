@@ -13,6 +13,7 @@ import { planoDoLancamento, dadosDoLancamento, fichaDoRegistro, mudancasObsoleto
  */
 export function usarLancamentos(q) {
   const [janela, setJanela] = useState(null); /* { qual: 'lancar' | 'cancelar', f } */
+  useEffect(() => { if (!janela) return undefined; const f = () => setJanela(null); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, [janela]); /* v0.6.277: sair da tela fecha a janela */
   const reg = usarRegistro();
   const { banco, recarregar, avisar, abertoRef, salvar, setTravado, eu } = q;
   const fichaAberta = () => (abertoRef.current ? abertoRef.current.arquivo.ficha : null);

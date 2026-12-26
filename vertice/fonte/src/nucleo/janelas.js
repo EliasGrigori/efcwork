@@ -102,7 +102,7 @@ function organizarEsta(r) {
 /** Organizar Tudo. Devolve { total, organizadas }. */
 export async function organizarTudo() {
   const lista = listaJanelas(), tela = typeof screen !== 'undefined' ? screen : undefined, rs = retangulos(lista.length, tela);
-  respostas = [];
+  const vieram = []; respostas = vieram; /* v0.6.277: clicar duas vezes seguidas dava erro: a segunda vez apagava a lista da primeira */
   const minhas = [];
   lista.forEach((j, i) => {
     if (j.aqui) { minhas.push(organizarEsta(rs[i])); return; }
@@ -112,8 +112,8 @@ export async function organizarTudo() {
   });
   const aqui = await Promise.all(minhas);
   await new Promise((ok) => setTimeout(ok, 700));
-  const total = lista.length, organizadas = aqui.filter(Boolean).length + respostas.filter(Boolean).length;
-  respostas = null;
+  const total = lista.length, organizadas = aqui.filter(Boolean).length + vieram.filter(Boolean).length;
+  if (respostas === vieram) respostas = null;
   return { total, organizadas: Math.min(total, organizadas) };
 }
 

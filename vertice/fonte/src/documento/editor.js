@@ -5,7 +5,7 @@
      o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
-import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state';
+import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -390,7 +390,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(gravar, 400); }
     },
   });
-  ctx.view = view;
+  ctx.view = view; ctx.principal = view; /* v0.6.277 */
   /* v0.6.131 (0.7.3a): Inserir › Imagens e Formato da Imagem */
   ctx.imagemDoc = criarImagens({ view, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
     largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
@@ -743,7 +743,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
     porColunas: (o) => cmds.porColunas(o), /* v0.6.138: a janela Mais Colunas */
     ligado: (id) => cmds.ligado(id),
-    destruir() { clearTimeout(espera); adiador.limpar(); if (edicao) fecharCabecalho(false); view.destroy(); },
+    destruir() { clearTimeout(espera); adiador.limpar(); if (edicao) fecharCabecalho(false); aposentar(view); /* v0.6.277: sair com o Localizar aberto deixava o app em branco */ },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
     /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
     desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, folhaInfo(k).g.largura, numeroDa(k), imagemDa(tipo, k)),

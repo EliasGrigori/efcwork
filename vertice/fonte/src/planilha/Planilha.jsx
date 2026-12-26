@@ -1240,6 +1240,16 @@ export function Planilha({ arquivo, cx }) {
     voltarFocoGrade();
     if (e && e.abaId !== abaId) trocarAba(e.abaId, true);
   };
+  /* v0.6.277: com a célula aberta e o foco perdido (um clique na faixa, num botão), o Esc não cancelava e a letra digitada sumia */
+  const cancelarRef = useRef(null); cancelarRef.current = cancelar;
+  useEffect(() => {
+    if (!edit) return undefined;
+    const f = (ev) => {
+      const a = document.activeElement; if (ev.defaultPrevented || (a && a.matches('input, textarea, select, [contenteditable=true]')) || document.querySelector('.janela, .paleta, .rb-lista, .pl-menu, .menu-pop, .ef-lista')) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); cancelarRef.current(); } else if (ev.key.length === 1 && ev.key !== ' ' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { const c = (editRef.current && editRef.current.onde === 'barra' ? campoBarra : campoCel).current; if (c) c.focar(); }
+    };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  }, [!edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* contexto da fórmula sendo digitada (para a ajuda) */
   const ehFormula = edit && edit.texto.startsWith('=');

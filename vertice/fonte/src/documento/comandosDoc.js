@@ -18,7 +18,7 @@ function noUso(carregar, ids) {
   const pegar = () => feito || (feito = carregar());
   return Object.fromEntries(ids.map((id) => [id, (v) => { pegar().then((A) => A[id] && A[id](v)).catch(() => null); return true; }]));
 }
-import { criarBusca } from './buscaDoc.js';
+import { criarBusca, chaveBusca } from './buscaDoc.js';
 import { CHAVE_CODIGOS } from './camposCodigo.js'; /* v0.6.153 */
 import { criarPincel } from './transferenciaDoc.js'; /* v0.6.154: Pincel de Formatação e o painel da Área de Transferência */
 const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; const ESPESSURAS = [2, 4, 6, 8, 12, 18, 24]; /* v0.6.123: em oitavos de pt (¼ a 3 pt), como no Word */
@@ -186,7 +186,7 @@ export function criarComandos(ctx) {
     if (u && !u.startsWith('#') && /^(https?:|mailto:)/i.test(u)) window.open(u, '_blank', 'noopener');
     return true;
   }
-  const busca = criarBusca(() => ctx.view);
+  const busca = criarBusca(() => (chaveBusca.getState(ctx.view.state) ? ctx.view : ctx.principal || ctx.view));
   /* o cursor que o navegador acabou de mudar (Ctrl+Home, por exemplo) e o editor ainda não leu */
   function pegarCursor() {
     const v = ctx.view, ds = v.dom.ownerDocument.getSelection();

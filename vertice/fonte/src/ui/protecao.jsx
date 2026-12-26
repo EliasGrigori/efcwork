@@ -26,3 +26,26 @@ export class Protecao extends Component {
     );
   }
 }
+
+/** v0.6.277: a proteção do app inteiro. Um erro ao sair de uma tela deixava tudo em branco; agora o app se refaz sozinho na mesma página (os arquivos estão gravados)
+    e, se o erro voltar em seguida, mostra o que fazer. */
+export class ProtecaoGeral extends Component {
+  constructor(p) { super(p); this.state = { erro: null, vez: 0 }; this.em = 0; }
+
+  static getDerivedStateFromError(erro) { return { erro }; }
+
+  componentDidCatch(erro) { try { console.warn('Vértice Docs: a tela parou e foi refeita.', erro); } catch { /* sem console */ } const agora = Date.now(), seguido = agora - this.em < 8000; this.em = agora; if (!seguido) this.setState((s) => ({ erro: null, vez: s.vez + 1 })); }
+
+  render() {
+    const { erro, vez } = this.state; if (!erro) return <Fragment key={vez}>{this.props.children}</Fragment>;
+    return (
+      <div className="pagina protecao" role="alert" data-protecao-geral>
+        <section className="rg-cartao protecao-c">
+          <Icone n="aviso" />
+          <div><b>O Vértice parou nesta tela.</b><p>Seus arquivos estão guardados neste aparelho. Volte ao Início; se repetir, anote o que estava fazendo e avise.</p></div>
+          <div className="protecao-b"><button type="button" className="btn sm primary" onClick={() => { location.hash = '#/inicio'; location.reload(); }}>Voltar ao Início</button></div>
+        </section>
+      </div>
+    );
+  }
+}

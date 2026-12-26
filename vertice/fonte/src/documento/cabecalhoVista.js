@@ -5,6 +5,7 @@
 /* S1: o ProseMirror e o desenho vêm do editor (deps), não daqui: assim esta carga leva só o código do cabeçalho
    e o editor continua numa parte só (se este arquivo importasse o ProseMirror, ele viraria uma parte dividida entre os dois). */
 import { tabsPlugin } from './tabsDoc.js';
+import { aposentar } from './aposentar.js';
 import * as CR from './cabecalhoRodape.js'; /* v0.6.126 (S1): vem junto, na mesma carga, só quando o cabeçalho abre */
 export { CR };
 
@@ -68,6 +69,6 @@ export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numer
     view,
     blocos: () => dePm(view.state.doc, base).blocos,
     mudou: () => mudou, /* abrir e fechar sem escrever não regrava a parte (a do Word fica igual, letra por letra) */
-    destruir: () => view.destroy(),
+    destruir: () => aposentar(view),
   };
 }

@@ -5,6 +5,7 @@
    Carrega só quando abre. */
 import { ACEITA_DOC } from '../nucleo/formatosDoc.js'; /* v0.6.274 */
 import { useEffect, useRef, useState } from 'react';
+import { aposentar } from './aposentar.js';
 import { EditorState, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView, DecorationSet } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
@@ -91,7 +92,7 @@ export function DivisaoDoc({ ed, fracao, aoFracao, aoFechar }) {
     const conferir = setInterval(() => { if (v2 && !v2.state.doc.eq(main.state.doc)) v2.updateState(novoEstado(main.state.doc, plugins, v2.state.selection)); }, 1200);
     /* começa no mesmo lugar da parte de cima */
     try { const c = main.coordsAtPos(main.state.selection.head), d = v2.coordsAtPos(main.state.selection.head), r = caixa.current.querySelector('.dc-div-rolo'); if (r) r.scrollTop += d.top - r.getBoundingClientRect().top - 40; void c; } catch { /* sem medida */ }
-    return () => { clearInterval(conferir); main.setProps({ dispatchTransaction: orig }); const v = v2; v2 = null; v.destroy(); };
+    return () => { clearInterval(conferir); main.setProps({ dispatchTransaction: orig }); const v = v2; v2 = null; aposentar(v); };
   }, [ed]);
   const larg = ed.view.dom.offsetWidth || 600;
   return (

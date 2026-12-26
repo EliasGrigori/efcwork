@@ -139,7 +139,7 @@ export function acoesLocalizar({ ctx, pars, comando }) {
   }
 
   /* ---------- Estrutura de Tópicos ---------- */
-  const top = () => chaveBusca.getState(st()).topicos;
+  const top = () => (chaveBusca.getState(st()) || {}).topicos;
   const mudarTop = (m) => { const t = top(); if (!t && !m.ligar) return true; v().dispatch(st().tr.setMeta(chaveBusca, { topicos: m.ligar ? { nomes: [...nomes()], recolhidos: [], mostrar: 10, formatacao: true, primeira: false } : m.desligar ? null : { ...t, ...m } })); return true; };
   const parsDaSelecao = () => F.paragrafosDa(st());
   /** põe cada parágrafo no nível n (1 a 9 = Título n, 10 = Corpo de Texto) */

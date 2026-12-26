@@ -93,9 +93,9 @@ function decosTopicos(doc, t) {
 }
 
 /** liga a busca às ações: devolve { procurar, proxima, anterior, substituir, substituirTudo, fechar, estado } */
-export function criarBusca(getView) {
+export function criarBusca(getView) { /* v0.6.277: getView devolve o texto do documento mesmo com o cabeçalho aberto (o Localizar com o cabeçalho aberto derrubava a tela) */
   const st = () => getView().state;
-  const est = () => chaveBusca.getState(st());
+  const est = () => chaveBusca.getState(st()) || { achados: [], atual: -1 };
   const ir = (i) => {
     const v = getView(), s = est();
     if (!s.achados.length) return;

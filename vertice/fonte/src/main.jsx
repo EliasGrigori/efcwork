@@ -1,6 +1,7 @@
 /* EFCdocs — ponto de entrada. */
 import { createRoot } from 'react-dom/client';
 import { App } from './App.jsx';
+import { ProtecaoGeral } from './ui/protecao.jsx'; /* v0.6.277 */
 import { iniciarPwa } from './nucleo/pwa.js';
 import './estilo-base.css';
 import './quadro/quadro.css';
@@ -29,7 +30,7 @@ import { ligarModoAba } from './nucleo/emCwork.js'; /* v0.6.72 (P1): modo aba de
 ligarDedo();
 
 ligarModoAba();
-createRoot(document.getElementById('raiz')).render(<App />);
+createRoot(document.getElementById('raiz')).render(<ProtecaoGeral><App /></ProtecaoGeral>);
 iniciarPwa();
 instalarFluidez();
 
