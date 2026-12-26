@@ -21,7 +21,7 @@ body[data-theme=papel] {
   --bg: #f7f5ef; --surface: #fffefb; --surface-2: #f2eee4; --surface-3: #e9e3d3;
   --border: #e6dfcf; --border-light: #d8cdb2;
   --text: #1e1b14; --text-muted: #5b5443; --text-dim: #6f6754;
-  --primary: #865f1f; --primary-soft: rgba(154, 113, 40, .13); --on-primary: #1c1406;
+  --primary: #865f1f; --primary-soft: rgba(154, 113, 40, .13); --on-primary: #fffefb; /* v0.6.265 (D-147): a letra escura sobre o marrom ficava com contraste 3,2; agora 5,6. O botão dourado usa --ouro-tx */
   --ok: #2f7d4f; --warn: #8a5e09; --crit: #b33a32; --info: #2a6a88;
   --ok-soft: rgba(47, 125, 79, .13); --warn-soft: rgba(154, 106, 12, .14); --crit-soft: rgba(179, 58, 50, .12); --info-soft: rgba(42, 106, 136, .12);
   --row-hover: #f2eee4; --star: #9a7128;
@@ -171,3 +171,5 @@ body[data-theme=papel] .tabs .tab.active, body[data-theme=dark] .tabs .tab.activ
 .em-cwork .menu-alca svg { pointer-events: none; } /* a seta (16 px) passava da faixa e pegava o toque por cima dos números */
 .em-cwork .menu-alca:hover, .em-cwork .menu-alca:focus-visible { width: 22px; opacity: 1; box-shadow: 2px 2px 9px rgba(12, 28, 38, .38); }
 .em-cwork .menu-alca.puxa { width: 30px; opacity: 1; }
+/* v0.6.265: botão ligado da faixa, com o mouse em cima, tinha contraste de 3,9 */
+body[data-theme=papel] .ribbon :is(.rbb, .rbs).on { color: color-mix(in srgb, var(--primary) 80%, #1e1b14); }

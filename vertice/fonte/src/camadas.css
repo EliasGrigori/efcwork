@@ -124,7 +124,7 @@
 .rg-realce:hover .rg-amostra, .rg-realce:focus-visible .rg-amostra { outline: 0; }
 .rg-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--surface); border: 1px solid var(--border); }
 .rg-seg button { padding: 3px 10px; border-radius: var(--r-chip); font-size: 13px; font-weight: 600; color: var(--text-muted); }
-.rg-seg button[aria-pressed=true] { background: var(--primary); color: var(--on-primary); }
+.rg-seg button:is([aria-pressed=true], [aria-checked=true]), .rg-seg button:is([aria-pressed=true], [aria-checked=true]):hover:not(:disabled) { background: var(--primary); color: var(--on-primary); } /* v0.6.265: o escolhido por aria-checked (Tabulação, Bordas, Letra Capitular) não aparecia marcado; e o mouse em cima não tira o fundo */
 .rg-previa-c .rg-previa { padding: 10px; border-radius: var(--r-ctl); background: #fff; border: 1px solid var(--border); }
 .rg-previa-c .rg-amostra { display: block; width: 100%; text-align: left; padding: 6px 10px; font-size: 13px; white-space: pre; }
 @media (max-width: 720px) { .rg-duas { grid-template-columns: 1fr; } }
@@ -204,7 +204,7 @@ body.pegando-cor .pl-cv { cursor: crosshair !important; }
 .gr-mini.on { border-color: var(--primary); box-shadow: var(--anel); }
 .gr-mini-svg svg { display: block; width: 100%; height: auto; border-radius: var(--r-chip); }
 .gr-mini-n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; font-weight: 600; }
-.gr-mini-n em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); }
+.gr-mini-n em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 86%, var(--text)); }
 .gr-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .gr-tipo { display: grid; justify-items: center; gap: 3px; padding: 5px 4px 6px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .gr-tipo:hover { color: var(--text); border-color: var(--border-light); }

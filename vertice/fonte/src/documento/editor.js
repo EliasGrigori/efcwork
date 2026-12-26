@@ -315,7 +315,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         } else if (ehSumario(node.attrs.bruto)) { desenharSumarioNo(dom, node, view, doc, E, imagem); vaosNoBloco(doc, dom, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); } else if (node.attrs.nome === 'w:sdt' && /<w15:repeatingSection\b|<w:docPartList\b/.test(node.attrs.bruto)) { /* v0.6.140: a seção repetida e a galeria, desenhadas como a medida */
           const c = lerControle(node.attrs.bruto); dom.classList.add('dc-cc-bloco'); dom.setAttribute('data-tipo', c.tipo); dom.setAttribute('data-titulo', c.titulo || (c.tipo === 'repetida' ? 'Seção repetida' : 'Galeria de blocos'));
           controleNaTela(dom, dd);
-        } else if (node.attrs.nome === 'w:sdt' || node.attrs.nome === 'w:customXml') controleNaTela(dom, dd); else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto; /* v0.6.263: com o formato, as tabelas e os desenhos de dentro (saía só o texto) */
+        } else if (node.attrs.nome === 'w:sdt' || node.attrs.nome === 'w:customXml') { controleNaTela(dom, dd); for (const e of dom.querySelectorAll(':scope > .dc-p')) e.className = 'dc-pv'; /* v0.6.265: só para ver, não é parágrafo que se escreve */ } else if (node.attrs.nome !== 'w:sectPr') dom.textContent = node.attrs.texto; /* v0.6.263: com o formato, as tabelas e os desenhos de dentro (saía só o texto) */
       };
       desenhar(decos);
       return { dom, update: (n2, d2) => { if (n2.type !== node.type || n2.attrs.bruto !== node.attrs.bruto) return false; node = n2; desenhar(d2); return true; }, ignoreMutation: () => true, stopEvent: () => false };
@@ -363,7 +363,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const palavrasDe = (n, pai) => {
     let q = conta.get(n); if (q !== undefined) return q; q = 0;
     if (n.type.name === 'paragrafo') q = (textoPar(n, pai, ' ').match(PALAVRA) || []).length;
-    else if (n.type.name === 'ilhaBloco') q = n.attrs.nome === 'w:tbl' ? (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length : 0;
+    else if (n.type.name === 'ilhaBloco') q = n.attrs.nome === 'w:sectPr' ? 0 : (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length; /* v0.6.265: o sumário, a capa e os controles também contam */
     else n.forEach((f) => { q += palavrasDe(f, n); }); conta.set(n, q); return q;
   };
   const contar = (d) => { palavras = 0; d.forEach((n) => { palavras += palavrasDe(n, d); }); };

@@ -136,3 +136,6 @@
 /* v0.6.247 (D-116): quem recebe o clique é o botão, não o desenho de dentro. Nas galerias com figura (tipos e estilos de gráfico, formas), a tela
    refazia o desenho entre apertar e soltar, o navegador perdia o alvo e o clique não valia. */
 button svg { pointer-events: none; }
+/* v0.6.265: 44 px no celular onde faltava (temporizador, sair do foco, "Ir" do assistente) */
+.app.cel .qd-timer .chipb, .app.cel .dc-foco-sair { min-height: 44px; }
+.app.cel .qd-assist li > .btn { min-width: 44px; }

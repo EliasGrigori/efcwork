@@ -35,7 +35,7 @@ export function lerZip(bytes) {
     let cTam = U32(bytes, p + 20), uTam = U32(bytes, p + 24);
     const nLen = U16(bytes, p + 28), xLen = U16(bytes, p + 30), cLen = U16(bytes, p + 32);
     let local = U32(bytes, p + 42);
-    const nome = dec.decode(bytes.subarray(p + 46, p + 46 + nLen));
+    const nome = dec.decode(bytes.subarray(p + 46, p + 46 + nLen)).replace(/\\/g, '/'); /* v0.6.265: programas antigos em .NET gravam xl\workbook.xml */
     /* campo extra do ZIP64 */
     let x = p + 46 + nLen;
     const xFim = x + xLen;

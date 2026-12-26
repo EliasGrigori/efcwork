@@ -122,3 +122,5 @@ testar-varias-abas
 testar-varias-abas-cel
 testar-formas-antigas
 testar-formas-antigas-cel
+testar-revisao-v06265
+testar-revisao-v06265-cel

@@ -727,7 +727,7 @@ body .toasts[data-com~=painel][data-menu=cel] { bottom: auto; top: calc(56px + e
 .dc-painel-estilos .dc-est-lista li.on { background: color-mix(in srgb, var(--primary, #b8892e) 16%, transparent); }
 .dc-painel-estilos .dc-est-nome { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; border-radius: 6px; font: inherit; }
 .dc-painel-estilos .dc-est-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
-.dc-painel-estilos .dc-est-nome small { color: var(--muted, #6b7280); font-size: 11px; }
+.dc-painel-estilos .dc-est-nome small { color: var(--text-muted); font-size: 11px; }
 .dc-painel-estilos .dc-est-nome:hover { background: var(--hover, rgba(0,0,0,.05)); }
 .dc-painel-estilos .dc-est-menu { position: absolute; right: 0; top: 100%; z-index: 3; display: flex; flex-direction: column; min-width: 230px; padding: 4px; border-radius: 10px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: var(--sh-2); }
 .dc-painel-estilos .dc-est-menu button { text-align: left; padding: 7px 10px; border: 0; background: none; color: var(--text); border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; }
@@ -900,3 +900,4 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .app.cel .dc-tit-seta { opacity: .75; }
 .app.cel .dc-tit-seta::after { content: ''; position: absolute; inset: -12px -4px -12px -18px; }
 .dc-topicos .dc-tit-seta { display: none; }
+body[data-theme=dark] .dc-painel-estilos .dc-est-nome span { filter: brightness(1.75); } /* v0.6.265: o nome do estilo na cor dele, legível no escuro */

@@ -45,7 +45,7 @@ const trocados = new Map(); /* nó de texto -> texto original */
 const PULAR = 'svg, math, .dc-eq, [data-eq]';
 export function numeraisNoElemento(el, modo = MODO) {
   if (!el || efetivo(modo) === 'arabe' || !/[0-9]/.test(el.textContent || '')) return;
-  const ps = el.matches && el.matches('.dc-p, p') ? [el] : [...el.querySelectorAll('.dc-p, p')];
+  const ps = el.matches && el.matches('.dc-p, .dc-pv, p') ? [el] : [...el.querySelectorAll('.dc-p, .dc-pv, p')];
   const par = !ps.length && el.closest ? el.closest('.dc-p') : null; /* campo no meio da linha: o Contexto olha o parágrafo dele */
   for (const p of ps.length ? ps : [el]) {
     const rtl = getComputedStyle(p).direction === 'rtl' || !!(par && (getComputedStyle(par).direction === 'rtl' || ARABE_ESCRITA.test(par.textContent || ''))), w = p.ownerDocument.createTreeWalker(p, 4), nos = [];

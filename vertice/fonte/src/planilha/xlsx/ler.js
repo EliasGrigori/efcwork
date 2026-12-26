@@ -6,6 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
+import { zipDoExcel } from './zipDoExcel.js';
 import { lerExternos, lerIter } from './externosXlsx.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
@@ -87,7 +88,7 @@ export function larguraPadraoDoExcel(a) {
   return Math.max(8, Math.min(600, Math.ceil((b * 7 + 5) / 8) * 8));
 }
 export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgresso = () => {}, limites = limitesDoAparelho(), agora = new Date() } = {}) {
-  const zip = lerZip(bytes);
+  const zip = zipDoExcel(lerZip(bytes)); /* v0.6.265: também o de outros programas (<x:c>, strict, aspas simples) */
   const rel = {
     arquivo: nomeArquivo, em: agora.toISOString(), bytes: bytes.length || bytes.byteLength || 0,
     abas: [], fora: [], avisos: [], semCalculo: 0, exemplosSemCalculo: [], comRef: 0, exemploRef: '', celulas: 0, formulas: 0,

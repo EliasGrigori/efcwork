@@ -9,6 +9,7 @@
    - nada é editado por dentro, a não ser os números que mudam de arquivo para arquivo (id da aba e da tabela);
    - a tabela dinâmica é marcada para se atualizar ao abrir no Excel (os dados podem ter mudado aqui).
    Recebe a lista de partes já montada por gravar.js e mexe nela. Ver docs/ARMADILHAS-EXCEL.md. */
+import { zipDoExcel } from './zipDoExcel.js';
 import { lerZip } from './zip.js';
 import { XML_CAB, tag, tags } from './xml.js';
 import { ajustarParteTempo } from './tempoXlsx.js'; /* v0.6.233 */
@@ -115,7 +116,7 @@ function filtrar(xml, nome, fica) {
  */
 export async function devolver(arquivos, abas, bytesOriginal) {
   const res = { macros: false, dinamicas: 0, segmentacoes: 0, linhasTempo: 0, controles: 0, suplementos: 0, soltas: 0, perdidos: [] };
-  let zip; try { zip = lerZip(bytesOriginal); } catch { return res; }
+  let zip; try { zip = zipDoExcel(lerZip(bytesOriginal)); } catch { return res; }
   const tem = new Set(zip.nomes);
   const por = new Map(arquivos.map((a) => [a.nome, a]));
   const texto = async (n) => (tem.has(n) ? zip.texto(n) : null);

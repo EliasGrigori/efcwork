@@ -233,4 +233,5 @@ export function ajustarVerticais(t) {
 }
 
 /** o texto da tabela, para contar palavras */
-export const textoDaTabela = (bruto) => (bruto.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map((x) => x.replace(/<[^>]+>/g, '')).join(' ');
+/** v0.6.265: o texto corrido de um bloco: os trechos do mesmo parágrafo juntos (a palavra partida em dois trechos é uma só), tabulação e quebra separam */
+export const textoDaTabela = (bruto) => bruto.replace(/<mc:Fallback>.*?<\/mc:Fallback>/gs, '').split('</w:p>').map((p) => (p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>|<w:(?:tab|br|cr)\b[^>]*\/>/g) || []).map((x) => (x.startsWith('<w:t>') || x.startsWith('<w:t ') ? x.replace(/<[^>]+>/g, '') : ' ')).join('')).join(' ').trim();

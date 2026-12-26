@@ -1,4 +1,5 @@
 /* EFCdocs — lê o .xlsx num "trabalhador" (outra linha de execução): a tela não trava com arquivo grande. */
+import { erroClaro } from '../../nucleo/erroClaro.js';
 import { lerQualquer } from './lerQualquer.js'; /* v0.6.232: .xlsx, .xls e .ods */
 
 self.onmessage = async (ev) => {
@@ -17,6 +18,6 @@ self.onmessage = async (ev) => {
     }
     self.postMessage({ tipo: 'pronto', conteudo: r.conteudo, relatorio: r.relatorio });
   } catch (e) {
-    self.postMessage({ tipo: 'erro', msg: (e && e.message) || String(e) });
+    self.postMessage({ tipo: 'erro', msg: erroClaro(e, 'O arquivo está quebrado ou não é do tipo que o nome dele diz.') });
   }
 };

@@ -1,5 +1,6 @@
 /* Vértice Docs v0.6.224 (0.8.21, V223-S2) · Abrir do Word: a mesma leitura em Documentos, no Início e no botão Novo.
    Traz uma cópia de um .docx como documento novo; o original não muda. (Até a v0.6.223 morava em paginas.jsx, só em Documentos.) */
+import { erroClaro } from '../nucleo/erroClaro.js';
 import { useRef } from 'react';
 import { Icone } from './comum.jsx';
 
@@ -12,7 +13,7 @@ export async function lerWordNovo(f, cx) {
     const { conteudoDoDocx, avisoDoWord } = await import('../documento/conteudo.js');
     const op = { nome: f.name }, c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) c.comSenha = true;
     await cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), c, avisoDoWord(op)); /* v0.6.121 (S3) */
-  } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é do Word.'), { ic: 'aviso' }); }
+  } catch (e) { cx.avisar('Não deu para abrir: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
 }
 
 /** Para o menu do Novo: ele fecha no clique, então o campo de arquivo nasce fora dele e some depois da escolha (ou do Cancelar). */

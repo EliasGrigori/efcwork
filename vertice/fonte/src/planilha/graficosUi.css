@@ -63,3 +63,6 @@
 .ge-ins.gr-jan .gr-novos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ge-ins.gr-jan .gr-novos .gr-tipo { padding: 4px 1px 5px; }
 .ge-ins.gr-jan .gr-novos .gr-tipo > span:last-child { font-size: 11px; }
+/* v0.6.265: no celular, o resumo numa linha e os botões juntos na outra (o Salvar caía sozinho) */
+.app.cel .ge-jan > .janela-r { flex-wrap: wrap; row-gap: 6px; }
+.app.cel .ge-jan > .janela-r > .gr-dica { flex: 1 1 100%; }

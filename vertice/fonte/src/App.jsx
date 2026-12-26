@@ -486,7 +486,7 @@ export function App() {
     aoConfirmar: async () => { await banco.excluirDeVez(f.id); apagarOriginal(f.id); await recarregar(); avisar(`"${f.nome}" foi apagado para sempre.`, { ic: 'x' }); },
   }), [banco, recarregar, avisar]);
 
-  const mod = aberto ? aberto.arquivo.ficha.tipo : TIPOS[rota] ? rota : null;
+  const mod = aberto ? aberto.arquivo.ficha.tipo : Object.hasOwn(TIPOS, rota) ? rota : null;
   /* v0.6.22 (D3): em tela média, com a planilha aberta, o menu lateral se esconde sozinho (a escolha guardada não muda) */
   /* v0.6.63 (relatório de 25/11): vale para os três editores (o Documento em branco ficava com o menu aberto, diferente da Planilha e do Quadro) */
   const planilhaAberta = !!aberto; /* só com o arquivo aberto (a lista de arquivos não conta) */

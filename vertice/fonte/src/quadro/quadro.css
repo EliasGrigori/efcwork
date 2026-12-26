@@ -188,6 +188,7 @@ body.relevo .qd-vistas .on { box-shadow: inset 0 1px #ffffff1a, 0 1px 2px #00000
   border-radius: var(--r-ctl); font-size: 14px; font-weight: 600; box-shadow: 0 8px 22px rgba(0,0,0,.3);
 }
 .qd-modo svg { width: 18px; height: 18px; flex: none; }
+.app.cel .qd > .qd-modo:not(.leitura), .app.cel .qd-area > .qd-modo:not(.leitura) { left: 10px; right: 62px; transform: none; max-width: none; } .app.cel .qd-modo:not(.leitura) > span { flex: 1; } /* v0.6.265: no celular o aviso ficava numa coluna de quatro linhas */
 .qd-modo .btn { background: var(--bg); color: var(--text); border-color: transparent; }
 .qd-modo.leitura { position: relative; left: auto; top: auto; transform: none; margin: 8px auto 0; padding: 6px 12px; z-index: 1; }
 .qd > .qd-modo.leitura { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); }
@@ -372,6 +373,7 @@ em.gut-baixa { background: #d1fadf; color: #067647; }
 .qd-lamp svg { width: 18px; height: 18px; }
 .qd-lamp.tem { color: var(--primary); }
 .qd-lamp em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center; background: var(--crit); color: #fff; font-size: 12px; }
+body[data-theme=dark] .foot-verif .qd-lamp em { color: #1c1406; }
 .qd-assist {
   position: absolute; right: 10px; bottom: 10px; z-index: 48; width: min(360px, calc(100% - 20px)); max-height: min(60%, 420px); overflow: auto;
   padding: 10px; border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 10px 28px rgba(0,0,0,.28);
@@ -464,7 +466,7 @@ em.gut-baixa { background: #d1fadf; color: #067647; }
 .qd-imp-area { position: absolute; border: 1px dashed rgba(71,84,103,.45); pointer-events: none; box-sizing: border-box; }
 .qd-imp-cab { position: absolute; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #1f2328; font-size: max(7px, 1.6cqw); border-bottom: 1px solid #d0d5dd; padding-bottom: .3em; white-space: nowrap; overflow: hidden; }
 .qd-imp-cab span { font-size: .72em; color: #475467; }
-.qd-imp-rod { position: absolute; color: #737a85; font-size: max(6px, 1.1cqw); white-space: nowrap; }
+.qd-imp-rod { position: absolute; color: #6a717c; font-size: max(6px, 1.1cqw); white-space: nowrap; }
 /* v0.6.55: comentário no estilo do Word — marcador no canto de cima por fora e cartão com as respostas */
 .qi-com { position: absolute; right: -11px; top: -11px; z-index: 3; width: 24px; height: 24px; padding: 0; border: 1px solid rgba(0,0,0,.12); border-radius: 8px 8px 8px 2px; background: #ffe58f; color: #5c4400; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.12), 0 3px 8px rgba(16,24,40,.12); transition: transform var(--duration-quick); }
 .qi-com svg { width: 14px; height: 14px; }
@@ -535,12 +537,12 @@ body[data-theme=dark] .qd-quebra-folha span, body[data-theme=dark] .qd-quebra-ar
 .qi-fase.com-nota { right: 22px; }
 
 /* v0.6.81 (decisão do Elias, 27/11): no tema escuro, a área do quadro fica clara como uma folha; Aparência › "Área de trabalho escura" deixa escura */
-body[data-theme=dark]:not(.area-escura) .qd-area, body[data-theme=dark]:not(.area-escura) .sup-postits.qd { --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe7; --border: #d8d6cf; --border-light: #c9c6bd; --text: #1f1f1f; --text-muted: #555b66; --text-dim: #77736a; --qd-traco: #c9c6bd; background-color: #ffffff; color: #1f1f1f; }
+body[data-theme=dark]:not(.area-escura) .qd-area, body[data-theme=dark]:not(.area-escura) .sup-postits.qd { --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe7; --border: #d8d6cf; --border-light: #c9c6bd; --text: #1f1f1f; --text-muted: #555b66; --text-dim: #6c685f; --qd-traco: #c9c6bd; --bg: #f7f5ef; --primary: #865f1f; --primary-soft: rgba(154, 113, 40, .13); --on-primary: #fffefb; --ok: #2f7d4f; --warn: #8a5e09; --crit: #b33a32; --info: #2a6a88; background-color: #ffffff; color: #1f1f1f; } /* v0.6.265 (D-149): também o dourado, o verde e o vermelho do claro; o aviso "Agora toque no destino da seta" saía preto no preto */
 body[data-theme=dark]:not(.area-escura) .qd-area.com-cor { background-color: color-mix(in srgb, var(--qd-cor) 10%, #ffffff); }
 
 /* v0.6.223 (V222-S1, aprovada em 22/12): as janelas do Quadro voltam às cores do tema escuro; a folha, o Kanban, a barra do post-it
    e o assistente seguem claros. Mesmos valores do tema escuro do cwork.css (as contas de lá só valem no body). */
-body[data-theme=dark]:not(.area-escura) .sup-postits.qd .janela { --surface: #121524; --surface-2: #181c2e; --surface-3: #20253a; --border: #2a2b3b; --border-light: #3d3b4b; --text: #f3eee3; --text-muted: #bcb3a1; --text-dim: #9a917f; color: var(--text); }
+body[data-theme=dark]:not(.area-escura) .sup-postits.qd .janela { --surface: #121524; --surface-2: #181c2e; --surface-3: #20253a; --border: #2a2b3b; --border-light: #3d3b4b; --text: #f3eee3; --text-muted: #bcb3a1; --text-dim: #9a917f; --bg: #0b0d16; --primary: #d9b46a; --primary-soft: rgba(217, 180, 106, .14); --on-primary: #1c1406; --ok: #7fbf98; --warn: #e2b55f; --crit: #e38b7d; --info: #8fb8d0; color: var(--text); }
 
 /* a amostra do Fundo mostra a folha como ela fica: clara */
 body[data-theme=dark]:not(.area-escura) .sup-postits.qd .janela .qd-fundo-am { --surface: #ffffff; --surface-2: #f4f4f2; --surface-3: #ebebe7; --border: #d8d6cf; --border-light: #c9c6bd; --text: #1f1f1f; --text-muted: #555b66; --text-dim: #77736a; --qd-traco: #c9c6bd; background-color: #ffffff; }

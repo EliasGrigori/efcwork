@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.152, 0.7.6d): Inserir › Partes Rápidas (Galeria, AutoTexto, Campo, Salvar Seleção), Texto de Arquivo,
    Layout da Tabela › Fórmula e Referências › Índice (Marcar Entrada, Inserir Índice, Atualizar Índice), como no Word.
    Partes Rápidas e AutoTexto ficam no aparelho e começam vazias (decisão do Elias de 05/12). Carrega no primeiro uso. */
+import { erroClaro } from '../nucleo/erroClaro.js';
 import { TextSelection } from 'prosemirror-state';
 import { Slice } from 'prosemirror-model';
 import { esquema, dePm, paraPm } from './esquema.js';
@@ -170,7 +171,7 @@ export function acoesPartes({ ctx }) {
         if (/\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'), t = textoDoCsv(new Uint8Array(await f.arrayBuffer())); /* v0.6.230: também em ANSI */ const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
         else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }); blocosNoCursor(paraPm(c.corpo)); }
         aviso(`O texto de "${f.name}" entrou no documento.`);
-      } catch (e) { aviso('Não deu para ler o arquivo: ' + (e.message || e)); }
+      } catch (e) { aviso('Não deu para ler o arquivo: ' + erroClaro(e, 'ele está quebrado ou não é do Word.')); }
     };
     i.hidden = true; i.addEventListener('cancel', () => i.remove()); /* v0.6.216 (revisão geral): sem o "Escolher arquivo" no pé da tela quando se cancela */
     document.body.appendChild(i); i.click();

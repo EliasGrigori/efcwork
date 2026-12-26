@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.104, 1ª parte da v0.7.0): a tela do Documento.
    O editor (ProseMirror e a paginação) carrega à parte, só quando um Documento abre. Aqui ficam as folhas de fundo
    (cabeçalho, rodapé e número da página), o salvar no aparelho e o "Exportar Word". */
+import { erroClaro } from '../nucleo/erroClaro.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx, avisoDoWord } from './conteudo.js';
 import { baixar } from '../quadro/exportar.js';
@@ -505,7 +506,7 @@ export function Documento({ arquivo, cx }) {
       else { const f = await destravar(x.arquivo); if (!f) return; conteudo = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), { nome: f.name }); }
       if (!conteudo) throw new Error('O documento não abriu.');
       mudarJw({ lado: { outro: { nome: x.nome || 'Documento', conteudo }, fracao: 0.5, sinc: true } });
-    } catch (e) { cx.avisar('Não deu para abrir ao lado: ' + ((e && e.message) || e), { ic: 'alerta' }); }
+    } catch (e) { cx.avisar('Não deu para abrir ao lado: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'alerta' }); }
   };
   /* v0.6.126 (0.7.2a): duplo clique no alto (ou no pé) da folha abre o cabeçalho (ou rodapé) ali, como no Word; no texto, fecha.
      O clique no alto ou no pé não chega ao texto (senão o cursor pula e a tela rola antes do segundo clique) */
@@ -545,7 +546,7 @@ export function Documento({ arquivo, cx }) {
       f = await destravar(f); if (!f) return;
       const op = { nome: f.name }, novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) novoC.comSenha = true;
       cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), novoC, avisoDoWord(op)); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
-    } catch (e) { cx.avisar('Não deu para abrir: ' + (e && e.message ? e.message : 'o arquivo não é do Word.'), { ic: 'aviso' }); }
+    } catch (e) { cx.avisar('Não deu para abrir: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
   };
   /* v0.6.147 (W309, W310): Comparar e Combinar abrem um documento novo com as diferenças em alterações controladas */
   const fazerComparacao = async (v) => {
@@ -558,7 +559,7 @@ export function Documento({ arquivo, cx }) {
       const nome = (v.modo === 'combinar' ? 'Combinado - ' : 'Comparação - ') + M.nomeDaOrigem(v.original, arquivo.ficha.nome || 'Documento', c) + ' e ' + M.nomeDaOrigem(v.revisado, arquivo.ficha.nome || 'Documento', c);
       definirModoRev('todas'); /* o resultado abre com todas as marcações, como no Word */
       cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".');
-    } catch (e) { cx.avisar('Não deu para comparar: ' + (e && e.message ? e.message : 'arquivo inválido.'), { ic: 'aviso' }); }
+    } catch (e) { cx.avisar('Não deu para comparar: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
   };
   /* v0.6.201 (R52): o botão direito do Word; Shift + botão direito deixa o menu do navegador (ortografia) */
   const [temLig, setTemLig] = useState(false); useEffect(() => { if (ed) setTemLig(/\[vtc1\|/.test(JSON.stringify(c.corpo))); }, [ed]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -267,7 +267,7 @@ export async function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso 
       for (const o of objetos) {
         const f = fs.find((x) => x.fim === o.fim) || fs.filter((x) => x.fim <= o.fim).pop(), pos = f && f.ancora ? lugarXls(f.ancora, s) : null;
         if (o.t === 5 && pos) { let G = null; try { G = graficoXls(o.graf || [], K); } catch { G = null; } if (G && !G.fora) { s.extra.objs.push({ t: 'grafico', pos, G }); continue; } conta('Gráficos que não vieram'); continue; }
-        if (o.t === 8 && pos) { const q = figs[(f.pib || 0) - 1]; if (q && q.bytes) { s.extra.objs.push({ t: 'imagem', pos, bytes: q.bytes, mime: q.mime, nome: f.nome || '' }); continue; } conta('Imagens de um tipo que não abre'); continue; }
+        if (o.t === 8 && pos) { const q = figs[(f.pib || 0) - 1]; if (q && q.bytes) { s.extra.objs.push({ t: 'imagem', pos, bytes: q.bytes, mime: q.mime, nome: f.nome || '' }); continue; } conta(f.pib ? 'Imagens de um tipo que não abre' : 'Botões e caixas de controle'); /* v0.6.265: a figura sem foto é um botão ou caixa do Visual Basic */ continue; }
         if (!CONTROLES_XLS.has(o.t)) continue; conta('Botões e caixas de controle');
       }
       let ff = []; try { ff = formasDoXls(colar(draw), todosObj, { cor, letra: (k) => { const f = fontes[k >= 4 ? k - 1 : k]; return f && { ...f, cor: cor(f.icv) }; }, foto: (k) => (figs[k - 1] && figs[k - 1].bytes ? 'f' + (k - 1) : '') }); } catch { conta('Formas e caixas de texto'); } /* v0.6.259 */

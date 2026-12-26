@@ -1,4 +1,5 @@
 /* EFCdocs — janelas do Excel: escolher o arquivo, acompanhar a leitura e o relatório do que veio e do que ficou de fora. */
+import { erroClaro } from '../nucleo/erroClaro.js';
 import { useEffect, useRef, useState } from 'react';
 import { Janela, Icone } from './comum.jsx';
 import { lerArquivoExcel } from '../planilha/xlsx/abrir.js';
@@ -144,7 +145,7 @@ export function JanelaAbrirExcel({ aoFechar, aoAbrir, arquivoInicial }) {
       if (arq.vtSenha && r.conteudo.importado) r.conteudo.importado.comSenha = true;
       setEtapa({ tipo: 'pronto', nome: arq.name, arq, ...r });
     } catch (e) {
-      if (vivo.current) setEtapa({ tipo: 'erro', nome: arq.name, msg: e.message || String(e) });
+      if (vivo.current) setEtapa({ tipo: 'erro', nome: arq.name, msg: erroClaro(e, 'O arquivo está quebrado ou não é do tipo que o nome dele diz.') });
     }
   };
   /* v0.6.22 (D-62): arquivo solto em cima do app já chega aqui para ler */
