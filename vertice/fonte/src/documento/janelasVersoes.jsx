@@ -1,11 +1,12 @@
 /* Vértice Docs · Documento (v0.6.147, 0.7.5d): a janela Comparar/Combinar Documentos, o painel Histórico de Versões e a folha de
    comentários do Imprimir Marcações. Carregam só quando abrem. */
+import { ACEITA_DOC } from '../nucleo/formatosDoc.js'; /* v0.6.274 */
 import { useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { quandoVersao, conteudoDaVersao } from './versoesDoc.js';
 import { conteudoDoDocx } from './conteudo.js';
 
-const ORIGENS = [['atual', 'Este documento'], ['versao', 'Uma versão do histórico'], ['arquivo', 'Um arquivo do Word (.docx ou .doc)']];
+const ORIGENS = [['atual', 'Este documento'], ['versao', 'Uma versão do histórico'], ['arquivo', 'Um arquivo do Word (.docx, .doc, .rtf ou .odt)']];
 function Origem({ rotulo, nome, valor, aoMudar, versoes }) {
   return (
     <section className="rg-cartao" data-origem={nome}><h3>{rotulo}</h3>
@@ -13,7 +14,7 @@ function Origem({ rotulo, nome, valor, aoMudar, versoes }) {
         {ORIGENS.filter(([k]) => k !== 'versao' || versoes.length).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
       </select>
       {valor.tipo === 'versao' && <select value={valor.id || ''} data-campo={nome + '-versao'} aria-label="Versão" onChange={(e) => aoMudar({ ...valor, id: e.target.value })}><option value="">Escolha a versão</option>{[...versoes].reverse().map((v) => <option key={v.id} value={v.id}>{quandoVersao(v.em)}{v.motivo ? ' · ' + v.motivo : v.auto ? ' · automática' : ''}</option>)}</select>}
-      {valor.tipo === 'arquivo' && <input type="file" accept=".docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-campo={nome + '-arquivo'} aria-label="Arquivo do Word" onChange={(e) => aoMudar({ ...valor, arquivo: e.target.files && e.target.files[0] })} />}
+      {valor.tipo === 'arquivo' && <input type="file" accept={ACEITA_DOC} data-campo={nome + '-arquivo'} aria-label="Arquivo do Word" onChange={(e) => aoMudar({ ...valor, arquivo: e.target.files && e.target.files[0] })} />}
     </section>
   );
 }

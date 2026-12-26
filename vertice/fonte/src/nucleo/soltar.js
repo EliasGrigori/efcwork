@@ -1,6 +1,7 @@
 /* Vértice Docs — arquivo solto em cima do app (v0.6.22, D-62; v0.6.225: Word, PDF, foto, CSV e vários de uma vez).
    O que fazer com cada tipo. Regra pura, sem tela. */
 
+import { ehOutroDoc } from './formatosDoc.js';
 const EXCEL = /\.(xlsx|xlsm|xltx|xltm)$/i;
 export const MAX_SOLTOS = 20;
 
@@ -24,12 +25,12 @@ export function avisoDoArquivo(tipo, nome = '') {
     case 'excel': case 'csv': case 'word': case 'pdf': case 'foto': return null;
     case 'excelAntigo': return `${q} é do Excel antigo (.xls). Abra no Excel, use Salvar como › Pasta de Trabalho do Excel (.xlsx) e solte o arquivo novo aqui.`;
     case 'wordAntigo': return `${q} não é um .docx. Abra no Word, use Salvar como › Documento do Word (.docx) e solte o arquivo novo aqui.`;
-    default: return `${q} não é um arquivo que o Vértice abre. Solte Excel (.xlsx ou .xls), LibreOffice (.ods), CSV, Word (.docx ou .doc), PDF ou foto (JPG, PNG).`;
+    default: return `${q} não é um arquivo que o Vértice abre. Solte Excel (.xlsx ou .xls), LibreOffice (.ods ou .odt), CSV, Word (.docx, .doc ou .rtf), página da web, texto (.txt), PDF ou foto (JPG, PNG).`;
   }
 }
 
 /** v0.6.232: o .xls e o .ods abrem na mesma janela do Excel */
-const comoAbre = (arq) => { const t = tipoDoArquivo(arq.name, arq.type); return t === 'excelAntigo' || /\.(ods|ots)$/i.test(arq.name || '') || /opendocument\.spreadsheet/.test(arq.type || '') ? 'excel' : /\.doc$/i.test(arq.name || '') ? 'word' : t; }; /* v0.6.252: e o Word antigo (.doc) abre como documento */
+const comoAbre = (arq) => { const t = tipoDoArquivo(arq.name, arq.type); return t === 'excelAntigo' || /\.(ods|ots)$/i.test(arq.name || '') || /opendocument\.spreadsheet/.test(arq.type || '') ? 'excel' : ehOutroDoc(arq.name) ? 'word' : t; }; /* v0.6.252: e o Word antigo (.doc) abre como documento */
 /** Vários de uma vez: { abrir: [{ tipo, arq }], aviso } na ordem em que vieram; até MAX_SOLTOS. */
 export function separarSoltos(lista) {
   const l = Array.from(lista || []).map((arq) => ({ tipo: comoAbre(arq), arq }));

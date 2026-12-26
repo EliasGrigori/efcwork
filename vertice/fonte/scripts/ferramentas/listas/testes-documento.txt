@@ -98,3 +98,5 @@ testar-word-sem-perder
 testar-word-sem-perder-cel
 testar-desenho-antigo
 testar-desenho-antigo-cel
+testar-outros-doc
+testar-outros-doc-cel

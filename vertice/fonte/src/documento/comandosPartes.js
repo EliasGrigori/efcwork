@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.152, 0.7.6d): Inserir › Partes Rápidas (Galeria, AutoTexto, Campo, Salvar Seleção), Texto de Arquivo,
    Layout da Tabela › Fórmula e Referências › Índice (Marcar Entrada, Inserir Índice, Atualizar Índice), como no Word.
    Partes Rápidas e AutoTexto ficam no aparelho e começam vazias (decisão do Elias de 05/12). Carrega no primeiro uso. */
+import { ACEITA_DOC } from '../nucleo/formatosDoc.js'; /* v0.6.274 */
 import { erroClaro } from '../nucleo/erroClaro.js';
 import { TextSelection } from 'prosemirror-state';
 import { Slice } from 'prosemirror-model';
@@ -164,7 +165,7 @@ export function acoesPartes({ ctx }) {
   /* ---------- Texto de Arquivo ---------- */
   function textoDeArquivo() {
     if (!pode()) return true;
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.docx,.doc,.txt,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain'; i.setAttribute('data-texto-arquivo', '');
+    const i = document.createElement('input'); i.type = 'file'; i.accept = ACEITA_DOC + ',text/plain'; i.setAttribute('data-texto-arquivo', '');
     i.onchange = async () => {
       const f = i.files && i.files[0]; i.remove(); if (!f) return;
       try {

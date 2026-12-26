@@ -28,7 +28,7 @@ export function corWeb(t) {
   const s = String(t || '').trim().toLowerCase(); let m; if (NOMES[s]) return NOMES[s]; if ((m = /^#?([\da-f]{6})\b/.exec(s))) return '#' + m[1]; if ((m = /^#([\da-f])([\da-f])([\da-f])\b/.exec(s))) return '#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
   if ((m = /^rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)(?:\D+([\d.]+))?/.exec(s))) return m[4] === '0' ? null : '#' + [1, 2, 3].map((k) => Math.min(255, +m[k]).toString(16).padStart(2, '0')).join(''); return null;
 }
-const regras = (t) => { const o = {}; for (const p of String(t || '').match(/(?:[^;"']|"[^"]*"|'[^']*')+/g) || []) { const i = p.indexOf(':'); if (i > 0) o[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).replace(/!\s*important/i, '').trim(); } return o; };
+export const regras = (t) => { const o = {}; for (const p of String(t || '').match(/(?:[^;"']|"[^"]*"|'[^']*')+/g) || []) { const i = p.indexOf(':'); if (i > 0) o[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).replace(/!\s*important/i, '').trim(); } return o; };
 const TAM = (s) => { const m = /^([\d.]+)\s*(pt|px|em|%)?/i.exec(s || ''); if (!m) return 0; const n = +m[1]; return Math.round((m[2] === 'px' || !m[2] ? n * 0.75 : m[2] === 'em' ? n * 11 : m[2] === '%' ? (n * 11) / 100 : n) * 10) / 10; };
 const FONTE_HTML = [0, 8, 10, 12, 14, 18, 24, 36], MSO = { 'short date': 'dd/mm/yyyy', 'long date': 'd" de "mmmm" de "yyyy', 'general date': 'dd/mm/yyyy hh:mm', 'medium date': 'dd-mmm-yy', 'short time': 'hh:mm', 'long time': 'hh:mm:ss', 'medium time': 'hh:mm', fixed: '0.00', standard: '#,##0.00', percent: '0.00%', currency: '"R$" #,##0.00', 'euro currency': '"€" #,##0.00', scientific: '0.00E+00', 'yes/no': '"Sim";"Sim";"Não"', 'true/false': '"Verdadeiro";"Verdadeiro";"Falso"' };
 export const formatoMso = (t) => { let s = String(t || '').trim().replace(/^["']|["']$/g, '').replace(/\\0022/g, '"').replace(/\\([\da-f]{4})/gi, (x, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\([^\d])/g, '$1').trim(); if (!s || /^general$/i.test(s)) return ''; if (s === '@' || s === '\\@') return '@'; s = MSO[s.toLowerCase()] || s; if (/[dy]/i.test(s) && /MM/.test(s)) s = s.replace(/M/g, 'm'); return s.length > 200 ? '' : s; };
@@ -42,10 +42,10 @@ function porEstilo(e, r) {
   return e;
 }
 /** as regras do <style>: td, .classe, td.classe e, antes delas, as de fora (.total td) */
-function folhaDeEstilo(css) {
+export function folhaDeEstilo(css) {
   const m = new Map(); for (const x of css.replace(/<!--|-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const r = regras(x[2]); for (const s0 of x[1].split(',')) { const s = s0.trim().toLowerCase(), ps = s.split(/[\s>]+/).filter(Boolean), ult = ps.pop(); if (!ult || /[:@#[*+~]/.test(s) || !/^(?:td|th|tr|table|span)?(?:\.[\w-]+)?$/.test(ult)) continue; if (!m.has(ult)) m.set(ult, []); m.get(ult).push({ r, pais: ps.filter((x) => !/^(html|body|tbody|thead|tfoot|div)$/.test(x)) }); } } return m;
 }
-const atributosDe = (t) => { const o = {}; for (const m of t.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) { const k = m[1].toLowerCase(); if (!(k in o)) o[k] = semEntidades(m[2] ?? m[3] ?? m[4] ?? ''); } return o; };
+export const atributosDe = (t) => { const o = {}; for (const m of t.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) { const k = m[1].toLowerCase(); if (!(k in o)) o[k] = semEntidades(m[2] ?? m[3] ?? m[4] ?? ''); } return o; };
 const MARCA = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', s: 'st', strike: 'st', del: 'st' };
 const limpa = (e) => { const o = {}; for (const k of Object.keys(e)) if (e[k] !== undefined) o[k] = e[k]; return o; };
 

@@ -11,7 +11,7 @@ import { limparNotas } from './notasXml.js'; /* v0.6.148: nota sem marca no text
 import { limparComentarios } from './comentariosXml.js'; /* v0.6.144: comentário sem marca (texto apagado) não vai para o Word */
 
 /** o aviso ao abrir: diz o que o .doc tinha e não veio */
-export const avisoDoWord = (op) => (op.fora && op.fora.length ? `"{nome}" aberto do Word antigo. Não veio: ${op.fora.map((x) => x[0].toLowerCase() + x.slice(1)).join(', ')}.` : '"{nome}" aberto do Word.');
+export const avisoDoWord = (op) => (op.origem ? `"{nome}" aberto. Veio de ${op.origem}.${op.fora && op.fora.length ? ` Não veio: ${op.fora.map((x) => x[0].toLowerCase() + x.slice(1)).join(', ')}.` : ''}` : op.fora && op.fora.length ? `"{nome}" aberto do Word antigo. Não veio: ${op.fora.map((x) => x[0].toLowerCase() + x.slice(1)).join(', ')}.` : '"{nome}" aberto do Word.');
 const TEXTO = /\.(xml|rels|vml)$/i;
 const paraB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const deB64 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
@@ -21,7 +21,10 @@ export async function conteudoDoDocx(bytes, op = {}) {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
     if (await (await import('../nucleo/senhaAntiga.js')).senhaDe(bytes)) throw new Error('este arquivo tem senha para abrir. Abra por Arquivo › Abrir do Word, que pergunta a senha.');
     let r; try { r = await (await import('./docx/docAntigo.js')).docParaDocx(bytes); } catch (e) { throw e instanceof RangeError || e instanceof TypeError ? new Error('o arquivo do Word está quebrado.') : e; } bytes = r.bytes; op.fora = r.fora; op.antigo = true;
-  } else if (/\.doc$/i.test(op.nome || '') && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error('este .doc não é, por dentro, um documento do Word antigo. Se ele abre no Word, use Salvar como › Documento do Word (.docx) e abra o arquivo novo.');
+  } else { /* v0.6.274: .rtf, .odt, página da web, XML do Word e texto (muito ".doc" de sistema é um destes por dentro) */
+    const zip = bytes[0] === 0x50 && bytes[1] === 0x4b, r = zip && !/\.(?:odt|ott)$/i.test(op.nome || '') && bytes[30] !== 0x6d ? null : await (await import('./docx/outrosDoc.js')).outroParaDocx(bytes, op.nome || ''); if (r) { bytes = r.bytes; op.fora = r.fora; op.origem = r.origem; }
+    else if (/\.doc$/i.test(op.nome || '') && !zip) throw new Error('este .doc não é, por dentro, um documento do Word antigo. Se ele abre no Word, use Salvar como › Documento do Word (.docx) e abra o arquivo novo.');
+  }
   const m = await lerDocx(bytes);
   const dec = new TextDecoder();
   const partes = m.partes.filter((p) => p.nome !== 'word/document.xml').map((p) => (TEXTO.test(p.nome) ? { nome: p.nome, texto: dec.decode(p.dados) } : { nome: p.nome, b64: paraB64(p.dados) }));

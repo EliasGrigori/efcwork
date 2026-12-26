@@ -1,0 +1,56 @@
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="----=_parte"; type="text/html"
+
+------=_parte
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Location: file:///C:/certificado.htm
+
+<html xmlns:o=3D"urn:schemas-microsoft-com:office:office" xmlns:w=3D"u=
+rn:schemas-microsoft-com:office:word"><head><meta charset=3D"utf-8"><t=
+itle>Certificado</title><style>@page { size: 21cm 29.7cm; margin: 2cm =
+} body { font-family: Verdana, sans-serif; font-size: 11pt } .t { colo=
+r: #2f5f1e; text-align: center } td, th { border: 1px solid #444; padd=
+ing: 4px } .n { text-align: right } #x { background: #fff4d6 }</style>=
+<script>alert('nunca roda')</script></head>
+<body><h1 class=3D"t">Certificado de treinamento</h1><p>Certificamos q=
+ue <b>Fulano de Tal</b> participou do treinamento de <i>boas pr&aacute=
+;ticas</i>, com carga de <span style=3D"color:#c05621">4 horas</span>.=
+</p><ol><li>Higiene das m&atilde;os<ul><li>antes de entrar</li></ul></=
+li><li>Uso do uniforme</li></ol>
+<table width=3D"100%"><tr id=3D"x"><th>M&oacute;dulo</th><th>Nota</th>=
+</tr><tr><td>Teoria</td><td class=3D"n">9,5</td></tr><tr><td colspan=
+=3D"2" align=3D"center">Aprovado</td></tr></table><p style=3D"text-align=
+:center"><img src=3D"certificado_arquivos/foto.png" width=3D"160" heig=
+ht=3D"100" alt=3D"Fruta"></p><p>Consulte <a href=3D"https://exemplo.co=
+m/cert">exemplo.com/cert</a>.<br>Emitido em 26/12/2026.</p></body></ht=
+ml>
+
+------=_parte
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: file:///C:/certificado_arquivos/foto.png
+
+iVBORw0KGgoAAAANSUhEUgAAAPAAAACWCAIAAABvmpKCAAAESElEQVR4Xu3dPW7UUBhG4RkE66Ch
+pIdlIArKVJT0rIGekoqSImIZLCAbQEqRNjVFUGTJcXzv+GfsSTznPU9HkYFxjj5/1wNkf3N7vZMo
+XlDeiHTPoIVi0EIxaKEYtFAMWigGLZSXqHezAZ+/fZj7p/jx9ffcL9EhTmihGLRQDFooBi0UgxaK
+QQvFoIVi0EIxaKEYtFAMWigGLRSDFopBC8WghWLQQjFoofgvVlbw8+Pbh1d592buK3a//OLyau6X
+q8ugj/eo45W0r2nZxzHo2U7Rccmyj2PQMzxNyj3Nb+rAnmjv/z46xWjKn96/bl7ny92rKS/Y9X3/
+r/nlrz9/h7/WrEcZ9IiBlNuIu5YE3TUQt1kPMOiD5qa8fEKXzHoug66r1lwdyU+jWrajumTQfVtL
+eXQPMesuPyl8ZMs173b1W8TogTWKE/pBWcYz7hjDyg3EOd0w6HsbH8xVbtVVBn1Og7nkqO5J36HP
+aM2oKpei8JU6Ouhzr7lh0z7lqO/Nmz0CjrLpVuiEZszmLptuhAbdc76zebjpQIlB98Yzo+bqPh14
+QIwLGlyzTcetHPiabTpuQrdIm0aJ/e4GBAUduFC2ct57StAhy8bAQ4+QplOCHvhOgwUuHhFBhwyn
+UQnXISLozPFcfeKBxw+6O5YCb8G9v72EH9L8oBUFHrTjuVw82EMaHrTSkINmj6IlwFeGHHTyw41S
+yIE4JWiFwAbtcXB4SFO3DmzQymTQQmEGTb2frgt5lZhB+3zjEPyzDn7QimLQQjFooQCDRp51ToR3
+rYBBeyIcxj4XwoNWGoMWikELxaCFYtBCMWihGLRQDFooBi0UgxaKQQvFoIUCD7r6E97Dsa8JMOiL
+y6vwZKfjXStg0Epm0EIxaKHwg2afgebCXw1m0LyzzikgrxIzaMUyaKFgg+7eT/GL40Td64DcN3Y7
+btDKhJ3QPQ7pkCtADpp6V10OfGXIQSsQPGiPho2E42ADHrTS8IN2SOeM58QJHXLYb6W9X/6E3u3I
+h/pZwA83WhFBxz6TThvPQStHbzglfKd77zFhPAcFHb54hNScFXTU4pFwC6rK2qFDFo/MZSP0gxV8
+08k1h64c4KbDaw4NusTYOBnvYqGsHbpVnvrPvYbyz5/zZKMrNOjqU7zzbdqaoz8phM1pa3ZCc5q2
+5p79ze31wjUcoPoz3Df+M7GrC1Lm3txl0A/KrDfbtIP5EIN+ZPuj2sE8LPcpR1X1lr2dpx/WPMoJ
+Xbe1UW3KExn0QdWmG0+2Ww/cHDz/VRn0iOfK2pSPY9CTDGS94sweXdadyqMMeobRrFsTd5LRglum
+PJFBzzY961WY8iwGfbyTlm3HxzHoFaxYth0vZNDrm9W3Ba/LoIXiR99CMWihGLRQDFooBi0UgxaK
+QQvFoIVi0EIxaKEYtFAMWigGLRSDFopBC8WghWLQQjFooRi0UAxaKAYtFIMWikEL5T/0Yp5JKqkG
+ewAAAABJRU5ErkJggg==
+
+------=_parte--

@@ -5,7 +5,7 @@
    ao salvar, o VML original sai como veio. */
 import { filhos } from './docx/xmlBruto.js';
 import { FORMAS } from './docx/formasMso.js';
-import { geometriaFig } from './figura.js';
+import { geometriaFig, semTextoDasCaixas } from './figura.js';
 
 const PT = 12700, UNI = { pt: PT, in: 914400, cm: 360000, mm: 36000, px: 9525, pc: 152400, pi: 152400, emu: 1 };
 const FIGURAS = new Set(['v:shape', 'v:rect', 'v:roundrect', 'v:oval', 'v:line', 'v:polyline', 'v:arc', 'v:curve', 'v:image', 'v:group']);
@@ -135,7 +135,7 @@ function semOsTextos(x, fazer) {
 }
 /** o trecho <w:r> no formato do Word de hoje, pronto para editar; null quando o desenho só dá para ver */
 export function vmlParaEditar(bruto) {
-  if (!/^<w:r[\s>]/.test(bruto) || SO_VER.test(bruto)) return null; const i = bruto.indexOf('<w:pict'), f = bruto.lastIndexOf('</w:pict>'); if (i < 0 || f < i) return null;
+  if (!/^<w:r[\s>]/.test(bruto) || SO_VER.test(semTextoDasCaixas(bruto))) return null; const i = bruto.indexOf('<w:pict'), f = bruto.lastIndexOf('</w:pict>'); if (i < 0 || f < i) return null;
   const antes = bruto.slice(0, i), depois = bruto.slice(f + 9); if (!/^\s*<\/w:r>$/.test(depois) || /<w:(?:t|tab|br|sym|drawing|fldChar|instrText|delText|noBreakHyphen)\b/.test(antes)) return null;
   const l = desenhosDoVml(bruto); if (l.length !== 1 || l.perde) return null;
   const base = numeroDo(bruto), novos = new Map(), id = (k) => { if (!novos.has(k)) novos.set(k, base + novos.size); return novos.get(k); };

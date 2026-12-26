@@ -1,6 +1,7 @@
 /* Vértice Docs · Documento (v0.6.104, 1ª parte da v0.7.0): a tela do Documento.
    O editor (ProseMirror e a paginação) carrega à parte, só quando um Documento abre. Aqui ficam as folhas de fundo
    (cabeçalho, rodapé e número da página), o salvar no aparelho e o "Exportar Word". */
+import { ACEITA_DOC, semExtensaoDoc } from '../nucleo/formatosDoc.js'; /* v0.6.274 */
 import { erroClaro } from '../nucleo/erroClaro.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx, avisoDoWord } from './conteudo.js';
@@ -545,7 +546,7 @@ export function Documento({ arquivo, cx }) {
     try {
       f = await destravar(f); if (!f) return;
       const op = { nome: f.name }, novoC = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) novoC.comSenha = true;
-      cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), novoC, avisoDoWord(op)); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
+      cx.criarCom('docx', semExtensaoDoc(f.name), novoC, avisoDoWord(op)); /* v0.6.121 (S3): aviso curto, de uma linha, que some antes e não cobre a folha */
     } catch (e) { cx.avisar('Não deu para abrir: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
   };
   /* v0.6.147 (W309, W310): Comparar e Combinar abrem um documento novo com as diferenças em alterações controladas */
@@ -703,7 +704,7 @@ export function Documento({ arquivo, cx }) {
     {ed && janela && janela.tipo === 'colunas' && <Suspense fallback={null}><JanelaColunas key={janela.k} dados={janela.dados} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porColunas(v); ed.view.focus(); }} /></Suspense>}
     {ed && janela && janela.tipo === 'pagina' && <JanelaPagina pg={janela.dados} key={janela.k} aoFechar={fecharJanela} aoOk={(v) => { setJanela(null); ed.porPagina(v); ed.view.focus(); }} />}
     {ed && janela && janela.tipo === 'info' && <JanelaInfo key={janela.k} ficha={arquivo.ficha} est={janela.dados.est} props={janela.dados.props} podeEditar={podeEditar} dataHora={cx.dataHora} aoFechar={fecharJanela} aoOk={salvarProps} />}
-    <input ref={campoWord} type="file" accept=".docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
+    <input ref={campoWord} type="file" accept={ACEITA_DOC} hidden data-word-arquivo-doc onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWord(f); }} />
     {ed && janela && ['novoMarcador', 'novoNumero', 'novaNiveis'].includes(janela.tipo) && (() => {
       /* v0.6.112: as três janelas de listas do Word; OK aplica a lista nos parágrafos escolhidos (um passo no Desfazer) */
       const J = { novoMarcador: JanelaNovoMarcador, novoNumero: JanelaNovoNumero, novaNiveis: JanelaNovaNiveis }[janela.tipo];

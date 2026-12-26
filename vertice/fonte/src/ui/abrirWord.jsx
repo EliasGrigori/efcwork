@@ -3,8 +3,8 @@
 import { erroClaro } from '../nucleo/erroClaro.js';
 import { useRef } from 'react';
 import { Icone } from './comum.jsx';
+import { ACEITA_DOC as ACEITA, semExtensaoDoc } from '../nucleo/formatosDoc.js'; /* v0.6.274 */
 
-const ACEITA = '.docx,.doc,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export async function lerWordNovo(f, cx) {
   if (!f) return;
@@ -12,7 +12,7 @@ export async function lerWordNovo(f, cx) {
     f = await (await import('./senhaArquivo.jsx')).destravar(f, cx); if (!f) return; /* v0.6.248: com senha, pergunta */
     const { conteudoDoDocx, avisoDoWord } = await import('../documento/conteudo.js');
     const op = { nome: f.name }, c = await conteudoDoDocx(new Uint8Array(await f.arrayBuffer()), op); if (f.vtSenha) c.comSenha = true;
-    await cx.criarCom('docx', f.name.replace(/\.docx?$/i, ''), c, avisoDoWord(op)); /* v0.6.121 (S3) */
+    await cx.criarCom('docx', semExtensaoDoc(f.name), c, avisoDoWord(op)); /* v0.6.121 (S3) */
   } catch (e) { cx.avisar('Não deu para abrir: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
 }
 
@@ -31,7 +31,7 @@ export function AbrirWord({ cx }) {
   return (
     <>
       <input ref={campo} type="file" accept={ACEITA} hidden data-word-arquivo onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lerWordNovo(f, cx); }} />
-      <button type="button" className="btn" data-abrir-word disabled={!!bloq} data-dica="Abrir do Word|Traz uma cópia de um arquivo do Word (.docx ou .doc) como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
+      <button type="button" className="btn" data-abrir-word disabled={!!bloq} data-dica="Abrir do Word|Traz uma cópia de um arquivo do Word (.docx, .doc ou .rtf), do LibreOffice (.odt), página da web ou .txt como documento novo. O original não muda." onClick={() => campo.current && campo.current.click()}><Icone n="docx" />Abrir do Word</button>
     </>
   );
 }
