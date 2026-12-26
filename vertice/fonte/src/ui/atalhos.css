@@ -1,0 +1,12 @@
+.atl-jan { width: min(620px, 94vw); }
+.atl-c { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.atl-busca { width: 100%; min-height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; }
+.atl-lista { overflow: auto; max-height: 56vh; max-height: min(56dvh, 560px); border-radius: 8px; }
+.atl-lista:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.atl-lista h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--text); }
+.atl-lista section:first-child h3 { margin-top: 0; }
+.atl-lista dl { margin: 0; }
+.atl-lista dl > div { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 12px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--border); }
+.atl-lista dt, .atl-lista dd { margin: 0; font-size: 13px; color: var(--text); }
+.atl-lista kbd { font: 600 12px/1.4 inherit; font-family: inherit; padding: 2px 7px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2, var(--surface)); color: var(--text); }
+.atl-nada { color: var(--text-muted); font-size: 13px; }

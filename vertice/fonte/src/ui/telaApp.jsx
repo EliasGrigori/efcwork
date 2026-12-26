@@ -1,6 +1,7 @@
 /* Vértice Docs v0.6.103 (item 10 do pacote de 01/12): a tela principal (menu, topo com a faixa, área, painel, rodapé e janelas).
    Tirado do App.jsx sem mudar o código; é uma função comum (não um componente), então nada é montado de novo.
    q: o que o App passa a cada desenho. */
+import { irParaConteudo } from './acessivel.js';
 import { Avisos, Icone, Pergunta, hora } from './comum.jsx';
 import { BarraCelular, Menu } from './menu.jsx';
 import { DicasComandos } from './dica.jsx';
@@ -18,11 +19,12 @@ import { tamanhoLegivel } from '../nucleo/compacta.js';
 import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
-const JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { antes: true, janela: true }), StatusPlanilha = sobDemanda(() => import('../planilha/partes.jsx'), 'StatusPlanilha', { nada: true }), PainelCampos = sobDemanda(() => import('../ponte/camposUi.jsx'), 'PainelCampos', { nada: true });
+const JanelaAtalhos = sobDemanda(() => import('./atalhosUi.jsx'), 'JanelaAtalhos', { janela: true }), JanelaAbrirExcel = sobDemanda(() => import('./excel.jsx'), 'JanelaAbrirExcel', { antes: true, janela: true }), StatusPlanilha = sobDemanda(() => import('../planilha/partes.jsx'), 'StatusPlanilha', { nada: true }), PainelCampos = sobDemanda(() => import('../ponte/camposUi.jsx'), 'PainelCampos', { nada: true });
 export function telaDoApp(q) {
   const { semGravar, gravarJa, aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
   return (
     <div className={'app' + (cel ? ' cel' : '')} data-menu={menuEf} data-menu-auto={menuAuto ? '' : undefined} data-layout={prefs.layout} data-faixa={prefs.faixa}>
+      <button type="button" className="pular" data-pular onClick={irParaConteudo}>Ir para o conteúdo</button>{/* v0.6.281 */}
       {!cel && menuEf !== 'oculto' && <Menu rota={rota} modAtual={mod} cont={contagem} prefs={prefs} cx={cx} />}
       {!cel && menuEf === 'oculto' && (
         <AlcaMenu aoAbrir={() => (menuAuto ? setMenuNaPlanilha(true) : cx.executar('exibir.menuCompleto'))} />
@@ -55,7 +57,7 @@ export function telaDoApp(q) {
         <TopoDaRota rota={rota} titulo={TITULOS[rota] || 'Vértice Docs'} trilha={TRILHA[rota]} ficha={ficha} salvo={salvo} prefs={prefs} cx={cx} cel={cel}
           aba={aba} setAba={setAba} faixaTemp={faixaTemp} setFaixaTemp={setFaixaTemp} abrirGaveta={() => (!cel && menuEf === 'oculto' ? (menuAuto ? setMenuNaPlanilha(true) : cx.executar('exibir.menuCompleto')) : setGaveta(true))} />
         <div className="work">
-          <main className="wk-main" id="conteudo">{conteudo}</main>
+          <main className="wk-main" id="conteudo">{aberto && <h1 className="so-leitor">{ficha.nome}</h1>}{conteudo}</main>
           {aberto && prefs.painel && (
             <Painel aberto={aberto} cx={cx} fechar={() => setPref('painel', false)}
               extra={ficha.tipo === 'postits' || ficha.tipo === 'planilha' ? <div className="painel-extra" ref={setAlvoPainel} /> : null} />
@@ -100,7 +102,7 @@ export function telaDoApp(q) {
         </>
       )}
       {paleta && <Paleta mod={mod} cx={cx} aoFechar={() => setPaleta(false)} />}
-      {opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
+      {opcoes === 'atalhos' ? <JanelaAtalhos mod={aberto ? mod : null} aoFechar={() => setOpcoes(false)} /> : opcoes && <Opcoes prefs={prefs} setPref={setPref} cx={cx} aoFechar={() => setOpcoes(false)} demo={demo} versao={VERSAO} espaco={espaco} abrir={opcoes} />}
       {pergunta && <Pergunta p={pergunta} aoFechar={() => setPergunta(null)} />}
       {cx.lanc && cx.lanc.janela}{/* v0.6.183: Lançar na pasta e Cancelar com motivo */}
       {ponte.janela && <JanelaInterno ficha={ponte.janela.ficha} fichas={fichas} depois={!!ponte.janela.depois} aoSalvar={ponte.salvarInterno} aoFechar={() => ponte.setJanela(null)} />}

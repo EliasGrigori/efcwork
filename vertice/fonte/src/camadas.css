@@ -22,6 +22,7 @@
 
 /* ---------- fundo e janela ---------- */
 .fundo { background: rgba(12, 26, 36, .30); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.janela:focus { outline: none; }
 .janela {
   border-radius: var(--r-jan); border: 1px solid var(--border); box-shadow: var(--sh-jan);
 }
@@ -227,7 +228,7 @@ body.pegando-cor .pl-cv { cursor: crosshair !important; }
 /* ---------- Imprimir e PDF (v0.6.0) ---------- */
 .imp-jan { width: min(1180px, calc(100vw - 20px)); max-height: 90vh; }
 .imp-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 12px; align-items: start; }
-.imp-previa-col { position: sticky; top: 0; }
+.imp-previa-col { position: sticky; top: 0; isolation: isolate; } /* v0.6.281: as linhas das margens não passam por cima do título da janela */
 .imp-seg { flex-wrap: wrap; }
 .imp-marg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
 .imp-marg label { display: grid; grid-template-columns: 1fr 58px 18px; align-items: center; gap: 4px; font-size: 13px; color: var(--text-muted); }

@@ -49,6 +49,7 @@ import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
 import * as IL from './imprimirLivro.js';
 import { pdfDasPaginas, imagensDasPaginas, baixarBytes } from './impressaoPdf.js';
+import { usarFalaDaCelula } from './falaCelula.js';
 import { JanelaImprimir } from './imprimirUi.jsx';
 import { JanelaAssinatura, AssinaturaView } from '../ui/assinatura.jsx';
 import { RelatorioExcel } from '../ui/excel.jsx';
@@ -3007,6 +3008,7 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- painel lateral: a célula ativa ---------- */
   const valorAtivo = motor.valor(abaId, sel.ativa.l, sel.ativa.c);
   const fmAtiva = motor.formula(abaId, sel.ativa.l, sel.ativa.c);
+  usarFalaDaCelula(() => { const f = normalFaixa(faixa), k = chave(sel.ativa.l, sel.ativa.c), n = (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1), m = mesclaEm(mesc, sel.ativa.l, sel.ativa.c), so = n === 1 || !!(m && m.l1 === f.l1 && m.c1 === f.c1 && m.l2 === f.l2 && m.c2 === f.c2); return { endereco: so ? k : chave(f.l1, f.c1), texto: formatar(valorAtivo, estiloAtivo.nf).t, formula: !!fmAtiva, comentario: !!(aba.com && aba.com[k]), faixa: so ? null : { lins: f.l2 - f.l1 + 1, cols: f.c2 - f.c1 + 1 }, ate: chave(f.l2, f.c2) }; }, `${abaId}:${sel.ativa.l}:${sel.ativa.c}:${faixa.l1}:${faixa.c1}:${faixa.l2}:${faixa.c2}`); /* v0.6.281 */
   const usadaPor = motor.dependentes(abaId, sel.ativa.l, sel.ativa.c).length;
   const secaoPainel = (
     <div className="side-s pl-painel">

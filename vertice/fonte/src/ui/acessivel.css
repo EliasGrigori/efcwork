@@ -1,0 +1,8 @@
+/* v0.6.281: só com o teclado e leitor de tela */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pular { position: fixed; left: 12px; top: 8px; z-index: 3000; min-height: 36px; padding: 0 16px; border: 1px solid var(--primary); border-radius: var(--r, 10px); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); }
+.pular:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; pointer-events: none; }
+.kb-card:focus-visible, .qd-area:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.qd-area:focus-visible { outline-offset: -2px; }
+.qd-area:focus:not(:focus-visible), .kb-card:focus:not(:focus-visible) { outline: none; }
+.tabs .tab:focus-visible, .pl-aba:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }

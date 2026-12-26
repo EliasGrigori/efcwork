@@ -1,5 +1,5 @@
 /* EFCdocs — topo: nome do arquivo, busca, faixa tipo Excel (opção A) e barra curta (opção B). */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'; import { vizinho } from './acessivel.js';
 import { createPortal } from 'react-dom';
 import { GRAFICOS_NA_FAIXA } from '../planilha/biblioteca.js';
 import { TEMAS, AMOSTRAS } from '../nucleo/prefs.js';
@@ -287,10 +287,9 @@ function ListaFaixa({ ancora, fechar, rotulo, estreita, larga, children }) {
     setPos({ left, top: r.bottom + 4, minWidth: Math.max(larg, estreita ? 0 : r.width), maxHeight: Math.max(160, innerHeight - r.bottom - 16), origem: (r.left - left + 12) + 'px 0' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!pos || !ref.current) return;
-    const alvo = ref.current.querySelector('[data-foco-lista]') || ref.current.querySelector('[aria-checked=true]') || ref.current.querySelector('button:not(:disabled)');
-    if (alvo) alvo.focus({ preventScroll: true });
-    if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'nearest' });
+    if (!pos || !ref.current) return undefined;
+    const focar = () => { const alvo = ref.current && (ref.current.querySelector('[data-foco-lista]') || ref.current.querySelector('[aria-checked=true]') || ref.current.querySelector('button:not(:disabled)')); if (alvo) { alvo.focus({ preventScroll: true }); if (alvo.scrollIntoView) alvo.scrollIntoView({ block: 'nearest' }); } return !!alvo; };
+    if (focar()) return undefined; const ob = new MutationObserver(() => { if (focar()) ob.disconnect(); }); ob.observe(ref.current, { childList: true, subtree: true }); return () => ob.disconnect(); /* v0.6.281: a lista que chega depois (Formas, WordArt) também recebe o teclado */
   }, [pos]);
   useEffect(() => {
     const fora = (ev) => { if (!ev.target.closest('.rb-lista') && !(ancora.current && ancora.current.contains(ev.target))) fechar(); };
@@ -300,11 +299,11 @@ function ListaFaixa({ ancora, fechar, rotulo, estreita, larga, children }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   usarEsc(() => { fechar(); if (ancora.current) ancora.current.focus(); }, true);
   const tecla = (ev) => {
-    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp' && ev.key !== 'Home' && ev.key !== 'End') return;
-    ev.preventDefault();
-    const bs = [...ref.current.querySelectorAll('button:not(:disabled)')], i = bs.indexOf(document.activeElement);
-    const n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length;
-    if (bs[n]) bs[n].focus();
+    if (!/^(Arrow\w+|Home|End|Tab)$/.test(ev.key) || ev.defaultPrevented || (ev.key !== 'Tab' && ev.target.matches('input,textarea,select'))) return;
+    const bs = [...ref.current.querySelectorAll('button:not(:disabled),input,select,[tabindex="0"]')].filter((b) => b.tabIndex >= 0 && b.getClientRects().length), i = bs.indexOf(document.activeElement); /* v0.6.281: nas listas em grade a seta anda na direção dela, e o Tab não sai da lista */
+    const vai = ev.key === 'Tab' ? (ev.shiftKey ? (i <= 0 ? bs[bs.length - 1] : null) : i === bs.length - 1 ? bs[0] : null) : ev.key === 'Home' ? bs[0] : ev.key === 'End' ? bs[bs.length - 1] : vizinho(bs, document.activeElement, ev.key);
+    if (ev.key !== 'Tab' || vai) ev.preventDefault();
+    if (vai) vai.focus();
   };
   if (!pos) return null;
   return createPortal(

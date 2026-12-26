@@ -613,7 +613,7 @@ export function Quadro({ arquivo, cx }) {
         <div className={'qd-area' + (modo ? ' modo-' + modo.tipo : '') + (fundoValido(c.fundo).cor !== 'padrao' ? ' com-cor' : '')} ref={areaRef} data-fundo={fundoValido(c.fundo).tipo}
           style={estiloDoFundo(c.fundo, view)}
           onPointerDown={aoBaixar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} onDoubleClick={aoDuploClique}
-          role="application" aria-label={'Quadro ' + ficha.nome}>
+          role="application" tabIndex={0} aria-label={'Quadro ' + ficha.nome} aria-description="Seta: escolhe o primeiro item. Alt com seta: vai ao item vizinho. Enter: escreve no item. Seta: move o item escolhido. Tab: cria o próximo item ligado. Esc: solta.">
           <div className="qd-mundo" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
             {itensNaTela}
             <CamadaSetas c={cv} selSeta={selValida.seta} ligando={ligando} editandoSeta={editSeta && editSeta.id} /><CamadaQuebras c={c} mostrar={vista === 'quadro' && qp.quebras !== false} />

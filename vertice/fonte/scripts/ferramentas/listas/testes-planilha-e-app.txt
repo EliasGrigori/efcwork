@@ -144,3 +144,4 @@ testar-abertura-rapida
 testar-abertura-rapida-cel
 testar-papel
 testar-papel-cel
+testar-teclado

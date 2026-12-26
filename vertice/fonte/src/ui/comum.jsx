@@ -80,6 +80,21 @@ if (typeof window !== 'undefined') {
     }, 0);
   }, true);
 }
+/* v0.6.281: o Tab fica dentro da janela aberta (dá a volta no fim). Vale só quando a camada de cima é uma janela; menu e lista por
+   cima dela cuidam do próprio teclado. Fica no fim da fila (bolha): quem trata o Tab dentro da janela (grade, lista) vem antes. */
+const TABS = 'button,input,select,textarea,a[href],[tabindex],[contenteditable="true"]';
+export const alcancaveis = (raiz) => [...raiz.querySelectorAll(TABS)].filter((e) => !e.disabled && e.tabIndex >= 0 && e.type !== 'hidden' && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Tab' || ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey || !pilhaEsc.length) return;
+    const topo = pilhaEsc[pilhaEsc.length - 1], j = topo.el && topo.el.current;
+    if (!j || !j.matches || !j.matches('.janela, [data-prende-tab]')) return;
+    const l = alcancaveis(j); if (!l.length) { ev.preventDefault(); j.focus(); return; }
+    const a = document.activeElement, mesmo = (x) => x === a || (a && a.type === 'radio' && x.type === 'radio' && a.name && x.name === a.name), dentro = j.contains(a) && a !== j;
+    const vai = !dentro ? (ev.shiftKey ? l[l.length - 1] : l[0]) : ev.shiftKey ? (mesmo(l[0]) ? l[l.length - 1] : null) : mesmo(l[l.length - 1]) ? l[0] : null;
+    if (vai) { ev.preventDefault(); vai.focus(); if (vai.select && /^(text|search|number|)$/.test(vai.type || 'x')) vai.select(); }
+  });
+}
 /** Liga o Esc de uma camada (janela, menu, painel). `el` (opcional) é o elemento da camada. */
 export function usarEsc(fechar, ativo = true, el = null, deixar = null) {
   const ref = useRef(fechar);
@@ -108,11 +123,15 @@ export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo
   useEffect(() => { contarJanela(true); return () => contarJanela(false); }, []); /* v0.6.150: o Cwork escurece a faixa das abas junto */
   useEffect(() => {
     const foco = ref.current && (ref.current.querySelector('[data-foco]') || ref.current.querySelector('input,textarea,button.primary,button.perigo,select'));
+    const antes = document.activeElement, eu = ref.current;
     if (foco) foco.focus();
+    if (eu && !eu.contains(document.activeElement)) eu.focus({ preventScroll: true }); /* v0.6.281: janela sem campo nenhum também recebe o teclado */
+    /* v0.6.281: fechada pelo botão ou pelo clique fora, o teclado volta para onde estava (antes ficava solto na página) */
+    return () => { setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body) && antes && antes !== document.body && antes.isConnected && !(antes.matches('input,textarea,[contenteditable="true"]') && matchMedia('(pointer: coarse)').matches)) antes.focus({ preventScroll: true }); }, 0); };
   }, []);
   return (
     <div className="fundo" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) aoFechar(); }}>
-      <div className={'janela ' + classe} role="dialog" aria-modal="true" aria-label={rotulo || titulo} ref={ref}>
+      <div className={'janela ' + classe} role="dialog" aria-modal="true" aria-label={rotulo || titulo} ref={ref} tabIndex={-1}>
         {titulo && (
           <div className="janela-h">
             {icone && <span className="janela-ic" aria-hidden="true"><Icone n={icone} /></span>}

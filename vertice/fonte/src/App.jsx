@@ -552,7 +552,7 @@ export function App() {
       case 'app.inicio': irPara(''); return;
       case 'app.buscar': setPaleta(true); return;
       case 'app.opcoes': setOpcoes(true); return;
-      case 'exibir.tema': setOpcoes('tema'); return; case 'app.copia': setOpcoes('copia'); return; /* v0.6.278 */
+      case 'exibir.tema': setOpcoes('tema'); return; case 'app.copia': setOpcoes('copia'); return; case 'app.atalhos': setOpcoes('atalhos'); return; /* v0.6.278 */
       case 'arquivo.novo': if (mod === 'docx' && atual && editorRef.current && editorRef.current.trata && editorRef.current.trata('arquivo.novoPagina')) return; criarNovo(mod || 'planilha'); return; /* v0.6.214: no Documento, a página Novo do Word */
       case 'arquivo.novaPlanilha': case 'arquivo.novoDocumento': case 'arquivo.novoQuadro': criarNovo(NOVO_POR_CMD[id]); return;
       case 'arquivo.abrir': setAbrirExcel(true); return;

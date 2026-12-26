@@ -520,7 +520,7 @@ body .toasts[data-com~=planilha]:not([data-menu=cel]) { bottom: calc(76px + env(
 .rg-seg.pl-jimg-mold button { min-height: 34px; }
 /* v0.6.193 (R51): barra de fórmulas como no Excel: setinha da Caixa de Nome, o separador e os botões Cancelar e Inserir (só valem digitando) */
 .pl-fx .pl-nome { width: 96px; border-right: 0; }
-.pl-nome-seta { width: 22px; flex: none; display: grid; place-items: center; color: var(--text-muted); border-right: 1px solid var(--border); }
+.pl-nome-seta { width: 24px; flex: none; display: grid; place-items: center; color: var(--text-muted); border-right: 1px solid var(--border); }
 .pl-nome-seta svg { width: 13px; height: 13px; }
 .pl-nome-seta:hover { background: var(--surface-2); color: var(--text); }
 .pl-fx-sep { width: 10px; flex: none; align-self: center; height: 16px; background: radial-gradient(circle, var(--text-dim, #999) 1.2px, transparent 1.6px) center / 4px 5px repeat-y; opacity: .8; }

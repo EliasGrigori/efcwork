@@ -6,6 +6,8 @@ import { fazerIrmao } from './mapaMental.js';
 import { limites } from './geometria.js';
 import { useEffect } from 'react';
 import { LIGAVEL, clipQ } from './comumQuadro.js';
+import { falaDoItem, itemNaDirecao } from './tecladoItens.js';
+import { anunciar } from '../ui/acessivel.js';
 
 export function usarRodaETeclado(q) {
   const { aplicarQ, area, areaRef, c, centroVisivel, colarClip, comecarEdicao, copiar, cx, duplicar, escolherImagem, espaco, excluir, janela, mostrarItem, proximo, selValida, setEditando, setModo, setSel, setView, somenteLeitura, trata, umItem, vista, zoomEm } = q;
@@ -33,6 +35,8 @@ export function usarRodaETeclado(q) {
       const ctrl = ev.ctrlKey || ev.metaKey;
       const k = ev.key.toLowerCase();
       if (ev.key === 'Escape') { setModo(null); setSel({ itens: [], seta: null }); return; }
+      /* v0.6.281: Alt+seta escolhe o item vizinho; sem nada escolhido, a seta escolhe o primeiro */
+      if (/^Arrow/.test(ev.key) && vista === 'quadro' && !ctrl && (ev.altKey || (!selValida.itens.length && !selValida.seta && (ev.target === document.body || (ev.target.closest && ev.target.closest('.qd-area')))))) { const alvo = itemNaDirecao(c, selValida.itens[0], ev.key); ev.preventDefault(); if (alvo) { setSel({ itens: [alvo.id], seta: null }); mostrarItem(alvo); anunciar(falaDoItem(alvo, null)); } return; }
       if (somenteLeitura) return;
       if (ev.key === 'Delete' || ev.key === 'Backspace') { if (selValida.itens.length || selValida.seta) { ev.preventDefault(); excluir(); } return; }
       if (ctrl && k === 'c') { if (selValida.itens.length) { ev.preventDefault(); copiar(false); } return; }

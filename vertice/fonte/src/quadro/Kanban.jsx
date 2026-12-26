@@ -10,6 +10,7 @@ import { Mov } from '../ui/fluidez.js';
 import { vencida, concluida } from './tarefa.js';
 import { Icone } from '../ui/comum.jsx';
 import { resumoTarefa } from './tarefa.js';
+import { falaDoItem, teclaNoCartao } from './tecladoItens.js'; import { anunciar } from '../ui/acessivel.js'; /* v0.6.281 */
 import { AVISO_TRAVADO } from './arrumar.js'; /* v0.6.61 */
 import { COR, porColuna, mudancasMoverKanban, adicionarColuna, renomearColuna, removerColuna, moverColuna, novoItem, vagaKanban, mudancasCampo, mudancasExcluir } from './modelo.js';
 import { tituloDe } from './postit.js'; /* v0.6.51: título do post-it no cartão */
@@ -24,6 +25,7 @@ import { fluxoLigado, atividadesDoFluxo, mudancasLigarFluxo, linhasAndamento } f
 
 /** onde cada cartão está na tela, contando a rolagem: Map id → { k (.kb-item), x, y, w, h } */
 const lugaresDe = (el) => { const m = new Map(), sx = el.scrollLeft, sy = el.scrollTop; for (const k of itensParaMedir(el)) { if (!k.classList.contains('kb-item')) continue; const r = k.getBoundingClientRect(); m.set(k.firstElementChild.dataset.item, { k, x: r.left + sx, y: r.top + sy, w: r.width, h: r.height }); } return m; };
+const focarCartao = (id) => requestAnimationFrame(() => { const e = document.querySelector('.kb-card[data-item="' + CSS.escape(id) + '"]'); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); /* v0.6.281 */
 const NIVEL = { alta: 3, media: 2, baixa: 1 };
 
 /** v0.6.65 (V2): o rodapé do cartão só com o que existe: quem responde (ícone de pessoa e nome), o prazo, o GUT e os comentários.
@@ -115,12 +117,12 @@ function papelDoCartao(it) {
 const mesmo = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => a[k] === b[k]));
 /** v0.6.253: com muitos cartões, os que estão fora da tela não são desenhados (content-visibility, kanban.css); a altura de quem ainda não apareceu é estimada pelo texto */
 const MUITOS = 150, alturaDe = (it, resumo) => 34 + 21 * Math.max(1, String(it.texto || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 37)), 0)) + (tituloDe(it) ? 24 : 0) + (resumo && (resumo.resp || resumo.prazo || resumo.gut > 0) ? 30 : 0);
-const Cartao = memo(function Cartao({ it, muitos, eti, resumo, escolhido, valor, codigos, somenteLeitura, A }) {
+const Cartao = memo(function Cartao({ it, muitos, eti, resumo, escolhido, primeiro, coluna, valor, codigos, somenteLeitura, A }) {
   const papel = papelDoCartao(it);
   return (
     <div className="kb-item" style={muitos ? { containIntrinsicSize: `auto ${alturaDe(it, resumo)}px` } : undefined}>
       <article className={'kb-card qi-tex-' + papel.tex + (eti ? ' kb-com-eti' : '') + (it.tipo === 'processo' ? ' kb-ativ' : '') + (escolhido ? ' sel' : '') + (somenteLeitura || it.trava ? '' : ' kb-solto')}
-        data-item={it.id} data-tipo={it.tipo} style={papel.style}
+        data-item={it.id} data-tipo={it.tipo} style={papel.style} tabIndex={escolhido || primeiro ? 0 : -1} aria-label={falaDoItem(it, null) + ', coluna ' + coluna} onFocus={(ev) => { if (ev.target === ev.currentTarget && !escolhido) A.current.escolher(it.id); }} onKeyDown={(ev) => A.current.tecla(ev, it)} /* v0.6.281 */
         onPointerDown={(ev) => A.current.baixo(ev, it)}
         onDoubleClick={() => { if (!somenteLeitura) A.current.setEditando({ id: it.id, valor: it.texto }); }}>
         {papel.pecas.map((pc, i) => <span key={'p' + i} className={pc.cls} aria-hidden="true" style={pc.style} />)}
@@ -133,7 +135,7 @@ const Cartao = memo(function Cartao({ it, muitos, eti, resumo, escolhido, valor,
         {codigos && <span className="kb-cod">{it.cod}</span>}
         {tituloDe(it) && <b className="kb-tit" style={papel.letra ? { fontFamily: papel.letra.fontFamily } : undefined}>{tituloDe(it)}</b>}
         {valor != null ? (
-          <textarea className="kb-edita" autoFocus value={valor} aria-label="Texto do post-it"
+          <textarea className="kb-edita" autoFocus onFocus={(ev) => { const n = ev.target.value.length; ev.target.setSelectionRange(n, n); }} value={valor} aria-label="Texto do post-it"
             onChange={(ev) => A.current.setEditando({ id: it.id, valor: ev.target.value })}
             onPointerDown={(ev) => ev.stopPropagation()}
             onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); A.current.terminarEdicao(true); } /* v0.6.26 (D15) */ if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) A.current.terminarEdicao(true); }}
@@ -149,7 +151,7 @@ const Cartao = memo(function Cartao({ it, muitos, eti, resumo, escolhido, valor,
 }, (a, b) => a.it === b.it && a.muitos === b.muitos && a.escolhido === b.escolhido && a.valor === b.valor && a.codigos === b.codigos && a.somenteLeitura === b.somenteLeitura && mesmo(a.eti, b.eti) && mesmo(a.resumo, b.resumo));
 
 /** v0.6.271: um bloco de cartões da coluna; só é refeito quando um dos dele muda. Enquanto não entra (falta), guarda a altura estimada */
-const cartao = (it, q) => <Cartao key={it.id} it={it} muitos={q.muitos} eti={etiquetaDo(q.c, it)} resumo={resumoTarefa(q.c, it, q.hoje)} escolhido={q.sel1.includes(it.id)} valor={q.edita && q.edita.id === it.id ? q.edita.valor : null} codigos={q.codigos} somenteLeitura={q.somenteLeitura} A={q.A} />;
+const cartao = (it, q) => <Cartao key={it.id} it={it} muitos={q.muitos} eti={etiquetaDo(q.c, it)} resumo={resumoTarefa(q.c, it, q.hoje)} escolhido={q.sel1.includes(it.id)} primeiro={q.primeiro === it.id} coluna={q.coluna} valor={q.edita && q.edita.id === it.id ? q.edita.valor : null} codigos={q.codigos} somenteLeitura={q.somenteLeitura} A={q.A} />;
 const Bloco = memo(function Bloco({ itens, falta, ...q }) {
   const alt = itens.reduce((n, it) => n + GAP + alturaDe(it, resumoTarefa(q.c, it, q.hoje)), -GAP);
   return falta ? <div className="kb-bloco" data-n={itens.length} style={{ height: alt }} aria-hidden="true" /> : <div className="kb-bloco" style={{ containIntrinsicHeight: `auto ${alt}px` }}>{itens.map((it) => cartao(it, q))}</div>;
@@ -157,8 +159,8 @@ const Bloco = memo(function Bloco({ itens, falta, ...q }) {
   || (q === 'sel1' && a.sel1.filter((x) => tem(a, x)).join() === b.sel1.filter((x) => tem(b, x)).join()) || (q === 'edita' && !(a.edita && tem(a, a.edita.id)) && !(b.edita && tem(b, b.edita.id))) || (q === 'c' && a.c.colunas === b.c.colunas && a.c.etiquetas === b.c.etiquetas)); });
 
 /** Uma coluna. v0.6.253: escolher ou escrever num cartão refaz só a coluna dele */
-const Coluna = memo(function Coluna({ c, k, i, lista, total, sel1, edita, codigos, hoje, muitos, prontos, somenteLeitura, A }) {
-  const q = { c, sel1, edita, codigos, hoje, muitos, somenteLeitura, A };
+const Coluna = memo(function Coluna({ c, k, i, lista, total, sel1, edita, codigos, hoje, muitos, prontos, primeiro, somenteLeitura, A }) {
+  const q = { c, sel1, edita, codigos, hoje, muitos, somenteLeitura, A, primeiro, coluna: k.nome };
   return (
           <section className="kb-col" data-col={k.id} aria-label={'Coluna ' + k.nome}>
             <header className="kb-h">
@@ -256,7 +258,8 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     if (salvar && editando && c.itens[editando.id] && editando.valor !== c.itens[editando.id].texto) {
       aplicarQ(mudancasCampo(c, [editando.id], { texto: editando.valor }), 'Editar texto', 'editou texto');
     }
-    setEditando(null);
+    const id = editando && editando.id; setEditando(null);
+    if (id) setTimeout(() => { if (document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) focarCartao(id); }, 0); /* v0.6.281 */
   };
   /* v0.6.26 (PL03): sair da página ou esconder o app no meio da edição guarda o texto (o app anota e recupera ao abrir) */
   const fimRef = useRef(null); fimRef.current = () => terminarEdicao(true);
@@ -287,7 +290,9 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
     aplicarQ(r.mudancas, 'Tirar coluna', 'tirou coluna');
   };
 
-  A.current = { baixo, setEditando, excluirCartao, terminarEdicao, abrirGaveta, andarColuna: (id, n) => aplicarQ(moverColuna(c, id, n), 'Mover coluna', 'moveu coluna'), menuColuna, tirarColuna, novoNaColuna };
+  A.current = { baixo, setEditando, excluirCartao, terminarEdicao, abrirGaveta, andarColuna: (id, n) => aplicarQ(moverColuna(c, id, n), 'Mover coluna', 'moveu coluna'), menuColuna, tirarColuna, novoNaColuna,
+    escolher: (id) => setSel({ itens: [id], seta: null }), /* v0.6.281: só com o teclado */
+    tecla: (ev, it) => { if (teclaNoCartao(ev, it, { colunas: c.colunas, listas, focar: focarCartao, editar: (x) => setEditando({ id: x.id, valor: x.texto }), abrir: abrirGaveta, soLeitura: somenteLeitura, mover: (id, col, indice) => { aoSoltarRef.current({ id, col, indice, lugares: palco.current && !Mov.reduzido() ? lugaresDe(palco.current) : null }); focarCartao(id); anunciar(`Movido para ${(c.colunas.find((k) => k.id === col) || {}).nome}, lugar ${indice + 1}`); } })) { ev.preventDefault(); ev.stopPropagation(); } } };
   return (
     <div className={'kb' + (muitos ? ' kb-muitos' : '')} ref={palco}>
       <header className="kb-and" data-kb-andamento aria-label="Andamento do quadro">
@@ -305,7 +310,7 @@ export function KanbanVista({ c, aplicarQ, somenteLeitura, sel, setSel, cx, codi
           </button>
         )}
       </header>
-      {c.colunas.map((k, i) => { const lista = listas[k.id], tem = (id) => c.itens[id] && lista.includes(c.itens[id]); return <Coluna key={k.id} c={c} k={k} i={i} lista={lista} total={todos.length} sel1={sel.itens.filter(tem)} edita={editando && tem(editando.id) ? editando : null} codigos={codigos} hoje={hoje} muitos={muitos} prontos={prontos} somenteLeitura={somenteLeitura} A={A} />; })}
+      {c.colunas.map((k, i) => { const lista = listas[k.id], tem = (id) => c.itens[id] && lista.includes(c.itens[id]); return <Coluna key={k.id} c={c} k={k} i={i} lista={lista} total={todos.length} sel1={sel.itens.filter(tem)} edita={editando && tem(editando.id) ? editando : null} codigos={codigos} hoje={hoje} muitos={muitos} prontos={prontos} primeiro={!sel.itens.length && lista[0] && !c.colunas.slice(0, i).some((x) => listas[x.id].length) ? lista[0].id : ''} somenteLeitura={somenteLeitura} A={A} />; })}
       {gaveta && c.itens[gaveta] && (
         <GavetaComentarios c={c} id={gaveta} pedido={pedido} aplicarQ={aplicarQ} somenteLeitura={somenteLeitura} fechar={() => setGaveta(null)} abrir={setGaveta}
           ids={c.colunas.flatMap((k) => (grupos[k.id] || []).filter((x) => passaNoFiltro(x, escondidas)).map((x) => x.id))} />

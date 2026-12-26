@@ -21,13 +21,13 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
   const visiveis = c.ordem.filter((id) => !c.abas[id].oculta);
   const ocultas = c.ordem.length - visiveis.length;
   return (
-    <div className="pl-abas" role="tablist" aria-label="Abas da planilha" ref={ref}>
+    <div className="pl-abas" ref={ref}>
       {/* v0.6.193 (R51): como no Excel, as setas para correr as abas à esquerda e o mais (nova aba) logo depois delas */}
       <span className="pl-abas-setas some-cel">
         <button type="button" className="pl-abas-seta" data-abas-seta="esq" aria-label="Abas anteriores" title="Abas anteriores (Ctrl + clique: a primeira)" onClick={(ev) => { const l = ref.current && ref.current.querySelector('.pl-abas-l'); if (l) l.scrollBy({ left: ev.ctrlKey ? -1e5 : -140, behavior: 'smooth' }); }}><Icone n="chevron" /></button>
         <button type="button" className="pl-abas-seta" data-abas-seta="dir" aria-label="Próximas abas" title="Próximas abas (Ctrl + clique: a última)" onClick={(ev) => { const l = ref.current && ref.current.querySelector('.pl-abas-l'); if (l) l.scrollBy({ left: ev.ctrlKey ? 1e5 : 140, behavior: 'smooth' }); }}><Icone n="chevronDir" /></button>
       </span>
-      <div className="pl-abas-l">
+      <div className="pl-abas-l" role="tablist" aria-label="Abas da planilha" onKeyDown={(ev) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[ev.key], l = d && [...ev.currentTarget.querySelectorAll('[role=tab]')], i = d ? l.indexOf(ev.target) : -1; if (i < 0 || ev.ctrlKey || ev.altKey) return; ev.preventDefault(); l[(i + d + l.length) % l.length].focus(); }}>{/* v0.6.281: setas andam entre as abas; Enter abre */}
         {visiveis.map((id) => {
           const a = c.abas[id];
           return (
@@ -38,7 +38,7 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
               {a.cor && <span className="pl-aba-ponto" aria-hidden="true" />}
               {a.painel && <span className="pl-aba-pn" aria-hidden="true"><Icone n="n:painelNovo" /></span>}
               {a.nome}
-              {id === abaId && <span className="pl-aba-mais" role="button" tabIndex={-1} aria-label="Opções da aba" onClick={(ev) => { ev.stopPropagation(); const r = ev.currentTarget.getBoundingClientRect(); aoMenu(id, { x: r.left, y: r.top }); }}><Icone n="chevronBaixo" /></span>}
+              {id === abaId && <span className="pl-aba-mais" aria-hidden="true" title="Opções da aba" onClick={(ev) => { ev.stopPropagation(); const r = ev.currentTarget.getBoundingClientRect(); aoMenu(id, { x: r.left, y: r.top }); }}><Icone n="chevronBaixo" /></span>}
             </button>
           );
         })}

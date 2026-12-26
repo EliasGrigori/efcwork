@@ -151,7 +151,7 @@ export function ModoLeitura({ ed, titulo, aoFechar }) {
   teclasRef.current = teclas;
   const Seg = ({ k, opcoes, rotulo }) => <div className="rg-seg" role="radiogroup" aria-label={rotulo}>{opcoes.map(([v, n]) => <button key={v} type="button" role="radio" aria-checked={prefs[k] === v} aria-pressed={prefs[k] === v} data-leitura={k + ':' + v} onClick={() => mudar(k, v)}>{n}</button>)}</div>;
   return (
-    <div ref={raiz} className={`dc-leitura cor-${prefs.cor} larg-${prefs.largura} lay-${prefs.layout}`} data-modo-leitura tabIndex={-1} role="dialog" aria-label="Modo de Leitura">
+    <div ref={raiz} className={`dc-leitura cor-${prefs.cor} larg-${prefs.largura} lay-${prefs.layout}`} data-modo-leitura data-prende-tab tabIndex={-1} role="dialog" aria-label="Modo de Leitura">
       <header className="dc-lt-topo">
         <div className="dc-lt-menus">
           <button type="button" className="dc-lt-menu" aria-haspopup="menu" aria-expanded={menu} data-leitura-menu onClick={() => setMenu(!menu)}>Exibir</button>
