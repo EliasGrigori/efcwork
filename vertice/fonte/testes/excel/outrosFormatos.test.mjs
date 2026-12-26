@@ -40,7 +40,7 @@ test('.xls que não dá: senha, Excel 95, página da web e texto dizem o que faz
   const b = am('amostra-antigos.xls'), acha = (id) => { for (let i = 512; i < b.length - 4; i += 1) if (b[i] === 0x09 && b[i + 1] === 0x08 && b[i + 2] === 0x10 && b[i + 4] === 0 && b[i + 5] === 6) return i; return id; }, i = acha(-1);
   const velho = b.slice(); velho[i + 5] = 5; await assert.rejects(lerQualquer(velho, { nomeArquivo: 'v.xls' }), /Excel 95/);
   const senha = b.slice(), p = i + 4 + 16; senha[p] = 0x2f; senha[p + 1] = 0; await assert.rejects(lerQualquer(senha, { nomeArquivo: 's.xls' }), /senha/);
-  await assert.rejects(lerQualquer(new TextEncoder().encode('<html><table><tr><td>1</td></tr></table></html>'), { nomeArquivo: 'h.xls' }), /página da web/);
+  assert.equal((await lerQualquer(new TextEncoder().encode('<html><table><tr><td>1</td></tr></table></html>'), { nomeArquivo: 'h.xls' })).conteudo.abas.a1.cel.A1.v, 1); /* v0.6.272 (V272-T1): a página da web agora abre */
   await assert.rejects(lerQualquer(new TextEncoder().encode('a\tb'), { nomeArquivo: 't.xls' }), /\.xlsx/);
   assert.equal((await lerQualquer(am('amostra-antigos.xlsx'), { nomeArquivo: 'trocado.xls' })).conteudo.ordem.length, 3);
 });
