@@ -6,7 +6,7 @@ import { textoVisivel } from './docx/xmlBruto.js';
 import { paragrafoXml } from './docx/gravarDocx.js';
 import { lerCorpo } from './docx/lerDocx.js';
 import * as M from './malaDireta.js';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { camposDoDoc } from './camposCodigo.js';
 import { primeiraEtiqueta, tabelaEtiquetas, comProximo, ETIQUETAS, ETIQUETA_PADRAO } from './malaEtiquetas.js';
 
@@ -68,7 +68,7 @@ export function ligarRealce(ed, sim) {
       if (um ? !RE_CAMPO.test(um.attrs.bruto || '') : !M.ehDaMala(c.instr)) continue;
       st.doc.nodesBetween(c.ini, c.fim, (n, p) => { if (n.isInline && p >= c.ini && p < c.fim) ds.push(n.isText ? Decoration.inline(p, p + n.nodeSize, { class: 'dc-mm-campo' }) : Decoration.node(p, p + n.nodeSize, { class: 'dc-mm-campo' })); return true; });
     }
-    cache = { doc: st.doc, set: DecorationSet.create(st.doc, ds) };
+    cache = { doc: st.doc, set: criarDecos(st.doc, ds) };
     return cache.set;
   } });
 }

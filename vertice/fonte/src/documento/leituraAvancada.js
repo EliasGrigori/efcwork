@@ -4,7 +4,7 @@
    Aqui fica o que não é tela: as escolhas, a divisão em sílabas do português e o plugin que mostra os pontinhos das sílabas.
    A camada (faixa do foco e cores) fica em camadaLeitura.jsx. */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 
 export { LARGURAS, CORES_LEITURA, FOCOS } from './leituraOpcoes.js'; /* v0.6.184: as listas moram em leituraOpcoes.js (sem ProseMirror) */
 /* v0.6.184: escolhas e comandos (sem ProseMirror) moram em leituraOpcoes.js; daqui são repassados */
@@ -79,7 +79,7 @@ function decos(doc) {
     }
     return false;
   });
-  return DecorationSet.create(doc, l);
+  return criarDecos(doc, l);
 }
 const plugin = () => new Plugin({ key: chave, state: { init: (_, st) => decos(st.doc), apply: (tr, v, _, st) => (tr.getMeta(chave) ? decos(st.doc) : tr.docChanged ? v.map(tr.mapping, tr.doc) : v) }, props: { decorations: (st) => chave.getState(st) } });
 /** Liga ou desliga os pontinhos das sílabas no editor. */

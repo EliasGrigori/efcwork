@@ -6,7 +6,7 @@
    - a lista das alterações (texto inserido e excluído, formatação, parágrafo e o que ficou nas ilhas) para Aceitar, Rejeitar,
      Anterior, Próxima e o Painel de Revisão (os comandos carregam no uso: comandosAlteracoes.js). */
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { ReplaceStep } from 'prosemirror-transform';
 import { Fragment, Slice } from 'prosemirror-model';
 import { marcarFormatacao } from './formatoControlado.js';
@@ -16,15 +16,17 @@ export const chaveAlteracoes = new PluginKey('alteracoes');
 const SETTINGS = 'word/settings.xml';
 const RE_ILHA_REV = /<w:(?:ins|del|moveFrom|moveTo)\b[^>]*w:author=|<w:(?:rPrChange|pPrChange)\b/;
 const RE_PAR_REV = /<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<w:(?:ins|del)\b|<w:pPrChange\b/;
+import { comSinal } from './blocosCom.js';
 import { dataWord } from './comentariosXml.js'; /* v0.6.257 (D-127) */
 const atr = (t, a) => { const m = new RegExp(`\\s${a}="([^"]*)"`).exec(t || ''); return m ? m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : ''; };
 
+const comRevisao = comSinal((n) => (n.isText ? n.marks.some((m) => m.type.name === 'revisao' || (m.type.name === 'formato' && /<w:rPrChange\b/.test(m.attrs.rPr))) : n.type.name === 'paragrafo' ? RE_PAR_REV.test(n.attrs.pPr || '') : !!(n.attrs && n.attrs.bruto) && RE_ILHA_REV.test(n.attrs.bruto))); /* v0.6.262 */
 /** as alterações do documento, na ordem do texto: [{ tipo: 'ins'|'del'|'formato'|'paragrafo'|'ilha', de, ate, autor, data, texto, id }] */
 export function listaAlteracoes(doc) {
   const out = [];
   let atual = null;
   const fechar = () => { if (atual) { out.push(atual); atual = null; } };
-  doc.descendants((n, pos, pai) => {
+  comRevisao(doc, (n, pos, pai) => {
     if (n.isText) {
       const r = n.marks.find((m) => m.type.name === 'revisao');
       const f = n.marks.find((m) => m.type.name === 'formato');
@@ -39,7 +41,7 @@ export function listaAlteracoes(doc) {
     if ((n.type.name === 'ilhaInline' || n.type.name === 'ilhaBloco') && RE_ILHA_REV.test(n.attrs.bruto || '')) { fechar(); const ch = /<w:(?:ins|del|moveFrom|moveTo|rPrChange|pPrChange)\b[^>]*>/.exec(n.attrs.bruto)[0]; out.push({ tipo: 'ilha', de: pos, ate: pos + n.nodeSize, autor: atr(ch, 'w:author'), data: atr(ch, 'w:date'), texto: n.attrs.texto || (n.attrs.nome === 'w:tbl' ? 'Tabela' : 'Objeto') }); return false; }
     if (n.type.name === 'ilhaInline' || n.type.name === 'ilhaBloco') { fechar(); return false; }
     return true;
-  });
+  }, fechar);
   fechar();
   return out.map(({ chave, pai, ...x }) => x).sort((a, b) => a.de - b.de);
 }
@@ -145,7 +147,7 @@ export function criarAlteracoes(ctx) {
           if (x.tipo === 'paragrafo') pars.add(x.de);
         }
         const barra = () => { const d = document.createElement('span'); d.className = 'dc-rev-barra'; d.setAttribute('contenteditable', 'false'); d.setAttribute('aria-hidden', 'true'); d.title = m === 'simples' ? 'Mostrar as marcações' : 'Esconder as marcações'; return d; };
-        return DecorationSet.create(st.doc, [...pars].flatMap((p) => { const n = st.doc.nodeAt(p); return n ? [Decoration.node(p, p + n.nodeSize, { class: 'dc-rev-par' }), Decoration.widget(p + 1, barra, { side: -1, key: 'rb' + m, ignoreSelection: true })] : []; }));
+        return criarDecos(st.doc, [...pars].flatMap((p) => { const n = st.doc.nodeAt(p); return n ? [Decoration.node(p, p + n.nodeSize, { class: 'dc-rev-par' }), Decoration.widget(p + 1, barra, { side: -1, key: 'rb' + m, ignoreSelection: true })] : []; }));
       },
       handleDOMEvents: {
         /* Marcação Simples: clicar na barra vermelha da margem mostra todas as marcações (e de novo volta), como no Word */

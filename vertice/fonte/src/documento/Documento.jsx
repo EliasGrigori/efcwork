@@ -303,9 +303,9 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     if (!novo || !alvo.current) return undefined;
     let vivo = true, e = null;
-    import('./editor.js').then((m) => Promise.all([m.prepararFormas(c), import('./fontesDoc.js').then((F) => F.prepararFontes(c))]).then(() => m)).then((m) => { /* v0.6.143 (Grok 7): as letras de mesmas medidas, quando faltam no aparelho */ /* v0.6.134: as formas do Word (geometria) antes de desenhar */
+    import('./editor.js').then((m) => Promise.all([m.prepararFormas(c), import('./fontesDoc.js').then((F) => F.prepararFontes(c)), import('./aquecer.js')]).then(([, , A]) => A.aquecer(m.criarEditor, alvo.current, c, () => vivo && !!alvo.current)).then((prontas) => [m, prontas])).then(([m, prontas]) => { /* v0.6.143 (Grok 7): as letras de mesmas medidas, quando faltam no aparelho */ /* v0.6.134: as formas do Word (geometria) antes de desenhar */
       if (!vivo) return;
-      e = m.criarEditor(alvo.current, c, {
+      e = m.criarEditor(alvo.current, c, { prontas, /* v0.6.262: já medido aos poucos */
         aoMudar: (corpo, partes, rotulo) => {
           try { const u = edRef.current && edRef.current.ultimaEdicao(), h = u != null ? u : edRef.current && edRef.current.view.state.selection.head /* v0.6.230 (Grok 160.14): onde foi a mudança, não onde o cursor está quando ela é gravada */, l = lugaresEdicao.current; if (h != null && !(l.length && Math.abs(l[0] - h) < 25)) { l.unshift(h); l.length = Math.min(l.length, 4); } voltaK.current = 0; try { localStorage.setItem(CHAVE_LUGARES, JSON.stringify(l)); } catch { /* sem espaço */ } } catch { /* sem editor */ } /* v0.6.160: Shift+F5; v0.6.174: guardado */
           /* v0.6.147: antes da primeira mudança desta vez, uma versão automática do que estava (no máximo uma a cada 10 minutos) */

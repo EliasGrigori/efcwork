@@ -6,13 +6,13 @@
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
 import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state';
-import { EditorView, Decoration, DecorationSet } from 'prosemirror-view';
+import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { medir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
+import { medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -83,7 +83,7 @@ function cssDoParagrafo(f, r, lh) {
     + ';' + Object.entries(varsLinha(f)).map(([k, v]) => `${k}:${v}`).join(';');
 }
 
-export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, aoDestravar = null, autor = () => '', guardarNome = null } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
+export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, aoDestravar = null, autor = () => '', guardarNome = null, prontas = null, soMedir = false } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
   const doc = alvo.ownerDocument;
   definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
@@ -143,7 +143,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     definirGeometriaFig({ largura, esq: pag.esq, dir: pag.dir, cima: pag.cima, baixo: pag.baixo, larguraPag: pag.largura, alturaPag: pag.altura, cab: pag.cab }); /* v0.6.133 */
   }
   const sect0 = conteudo.corpo.blocos.find((b) => b.nome === 'w:sectPr');
-  medirFolha(sect0 ? sect0.bruto : '');
+  medirFolha(sect0 ? sect0.bruto : ''); if (prontas) prontas.forEach((m, k) => cacheMedidas.set(k, m)); /* v0.6.262: o que o aquecer.js já mediu */
 
   /* ---------- paginação viva ---------- */
   const chave = new PluginKey('folhas');
@@ -274,8 +274,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const assin = FP ? JSON.stringify([geometria.raiz, geometria.papel, FP.lista.map((f) => f.g.papel + f.top)]) : '';
     if (assin !== assinaturaPapel) { assinaturaPapel = assin; geo++; geometria.geo = geo; }
     ultimoResultado = { folhas, n: folhas.length, medidas, linhas: folhas.linhas || [] };
-    return DecorationSet.create(pmDoc, decos);
-  }
+    return criarDecos(pmDoc, decos);
+  } if (soMedir) { const ss = secoesDoCorpo(corpoBase.blocos), g = MOTOR && ss.length > 1 ? MOTOR.geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null, SI = (MOTOR || SEM_MOTOR).infoSecoes(corpoBase.blocos, largura, SEC, g); return { cache: cacheMedidas, passos: passosMedir(doc, corpoBase, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, larguraDe: SI.multi ? (i) => SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null }) }; } /* v0.6.262: só mede, aos poucos, antes de montar (aquecer.js) */
   /* v0.6.135 (0.7.3e): vários objetos escolhidos juntos (Ctrl ou Shift + clique, ou o laço do Selecionar Objetos) */
   const chaveMulti = new PluginKey('multiObjetos');
   const multiPlugin = new Plugin({
@@ -290,7 +290,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         return l;
       },
     },
-    props: { decorations: (st) => { const l = chaveMulti.getState(st); return l.length ? DecorationSet.create(st.doc, l.map((p) => Decoration.node(p, p + 1, { class: 'dc-multi' }))) : null; } },
+    props: { decorations: (st) => { const l = chaveMulti.getState(st); return l.length ? criarDecos(st.doc, l.map((p) => Decoration.node(p, p + 1, { class: 'dc-multi' }))) : null; } },
   });
   const RC = criarRecolher({ parte }, chave), adiador = criarAdiador(() => { if (view && !view.isDestroyed) view.dispatch(view.state.tr.setMeta(chave, true).setMeta('addToHistory', false)); }); const folhasPlugin = new Plugin({ /* v0.6.172 (0.8.2a): documento grande não refaz as folhas a cada tecla (adiarFolhas.js) */
     key: chave,
@@ -354,19 +354,19 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     doc: paraPm(conteudo.corpo, esquema, E),
     plugins: [passaMarcas, selecaoTabela, history(), keymap({ /* v0.6.115: selecaoTabela primeiro (Delete nas células escolhidas vem antes do teclado comum) */ 'Mod-z': (s, d) => (ctx.fora ? ((ctx.fora = false), (ctx.refazFora = (ctx.refazFora || 0) + 1), aoAtalho('editar.desfazer'), true) : undo(s, d)), /* v0.6.143 (Grok 17): logo depois de Propriedades (fora do texto), o Ctrl+Z desfaz ela, como o botão */ 'Shift-Mod-z': (s, d) => redo(s, d) || (ctx.refazFora > 0 && (ctx.refazFora--, aoAtalho('editar.refazer'), true)), Enter: chainCommands(cmds.enterVazio, newlineInCode, createParagraphNear, liftEmptyBlock, novoParagrafo), Backspace: cmds.backspace, ...cmds.teclas }), keymap(baseKeymap), RC.plugin, folhasPlugin, multiPlugin, buscaPlugin, travaControles((m) => aoAviso && aoAviso(m)), guardaSecaoFinal, ...guardas(ctx), codigosDeCampo, tabsPlugin(ctx), ...criarRevisao(ctx), ...criarAlteracoes(ctx), ...criarOrtografia(ctx), colarImagem(ctx)], /* v0.6.174: colar e arrastar imagem; v0.6.144: a aba Revisão (comentários); v0.6.145: Controlar Alterações; v0.6.146: AutoCorreção */
   });
-  let espera = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
+  let espera = null, avisoDepois = null, palavras = 0, paginaAtual = 1, edicao = null; /* v0.6.126: edicao = o cabeçalho ou rodapé aberto na folha */
   /* v0.6.109: o texto das tabelas também conta (antes um formulário todo em tabela dava "0 palavras") */
   const PALAVRA = /[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu;
   /* v0.6.113: o texto de cada parágrafo; na tabela editável conta também o texto de link e campo (como contava a tabela só para ver) */
   const textoPar = (n, pai, leaf) => n.textBetween(0, n.content.size, ' ', pai && pai.type.name === 'celula' ? (f) => f.attrs.texto || leaf : leaf);
-  const contar = (d) => {
-    palavras = 0;
-    d.descendants((n, pos, pai) => {
-      if (n.type.name === 'paragrafo') { palavras += (textoPar(n, pai, ' ').match(PALAVRA) || []).length; return false; }
-      if (n.type.name === 'ilhaBloco') { if (n.attrs.nome === 'w:tbl') palavras += (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length; return false; }
-      return true;
-    });
+  const conta = new WeakMap(); /* v0.6.262: cada bloco guarda as palavras dele; a cada tecla só o bloco que mudou é contado de novo */
+  const palavrasDe = (n, pai) => {
+    let q = conta.get(n); if (q !== undefined) return q; q = 0;
+    if (n.type.name === 'paragrafo') q = (textoPar(n, pai, ' ').match(PALAVRA) || []).length;
+    else if (n.type.name === 'ilhaBloco') q = n.attrs.nome === 'w:tbl' ? (textoDaTabela(n.attrs.bruto).match(PALAVRA) || []).length : 0;
+    else n.forEach((f) => { q += palavrasDe(f, n); }); conta.set(n, q); return q;
   };
+  const contar = (d) => { palavras = 0; d.forEach((n) => { palavras += palavrasDe(n, d); }); };
   /* a folha onde está o cursor: pela altura do cursor dentro do papel */
   const informar = () => {
     let pagina = 1;
@@ -386,7 +386,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const novo = view.state.apply(/^(paste|drop)$/.test(tr.getMeta('uiEvent') || '') ? closeHistory(tr) : tr); /* v0.6.178 (Grok 171.5): colar é um passo só no Desfazer, mesmo logo depois de digitar */
       view.updateState(novo);
       if (tr.docChanged) { contar(novo.doc); ctx.fora = false; ctx.refazFora = 0; } /* v0.6.143: a última mudança voltou a ser no texto */
-      informar();
+      clearTimeout(avisoDepois); if (tr.docChanged && adiador.pesado(tr)) avisoDepois = setTimeout(() => { if (!view.isDestroyed) informar(); }, 120); else informar(); /* v0.6.262 */
       if (tr.docChanged) { clearTimeout(espera); espera = setTimeout(gravar, 400); }
     },
   });

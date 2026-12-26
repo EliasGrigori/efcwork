@@ -3,7 +3,7 @@
    Título com "Recolhido por padrão" (w15:collapsed) já abre recolhido. A setinha de um Título comum vale só enquanto o documento está aberto.
    Ir para um trecho escondido (Localizar, Navegação, Sumário, comentário) abre os Títulos que o escondem. */
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { nivelTopico } from './buscaDoc.js';
 import { estilosDoArquivo } from './partesDoc.js';
 import { ehDigitacao } from './adiarFolhas.js';
@@ -37,7 +37,7 @@ export function criarRecolher(ctx, chaveFolhas) {
       decos.push(Decoration.node(x.pos, x.pos + x.n.nodeSize, { class: 'dc-tit' + (on ? ' dc-tit-rec' : '') }), Decoration.widget(x.pos + 1, () => seta(on), { side: -1, key: 'rt' + on, ignoreSelection: true }));
     }
     const ocultos = new Set(); for (const i of k.esconde.keys()) { const x = k.lista[i]; ocultos.add(i); decos.push(Decoration.node(x.pos, x.pos + x.n.nodeSize, { class: 'dc-recolhido' })); }
-    return { rec, padrao, ocultos, k, nm: nomes(), decos: decos.length ? DecorationSet.create(doc, decos) : DecorationSet.empty };
+    return { rec, padrao, ocultos, k, nm: nomes(), decos: decos.length ? criarDecos(doc, decos) : DecorationSet.empty };
   };
   const seta = (on) => { const b = document.createElement('span'); b.className = 'dc-tit-seta'; b.setAttribute('contenteditable', 'false'); b.setAttribute('role', 'button'); b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', on ? 'Expandir o título' : 'Recolher o título'); b.title = on ? 'Expandir' : 'Recolher'; return b; };
   const padroes = (doc) => { const s = new Set(); doc.forEach((n, p) => { if (n.type.name === 'paragrafo' && ehPadrao(n.attrs.pPr)) s.add(p); }); return s; };

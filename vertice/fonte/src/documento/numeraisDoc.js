@@ -2,7 +2,7 @@
    algarismos indo-arábicos), Contexto (Hindi perto de texto árabe ou em parágrafo da direita para a esquerda) e Sistema (como o
    idioma do aparelho). Só muda o desenho (na tela e na impressão): o arquivo guarda os algarismos de sempre, como o Word. */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 
 export const NUMERAIS = { arabe: 'Árabe', hindi: 'Hindi', contexto: 'Contexto', sistema: 'Sistema' };
 const HINDI = '٠١٢٣٤٥٦٧٨٩', ARABE_ESCRITA = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
@@ -37,7 +37,7 @@ function decos(doc) {
     }
     return false;
   });
-  return DecorationSet.create(doc, l);
+  return criarDecos(doc, l);
 }
 /* v0.6.178 (Grok 169.11): os campos (data, número da página), o Sumário e o resto das ilhas desenham o texto delas fora do
    ProseMirror: os algarismos trocam direto na tela (o editor não lê o que muda dentro de uma ilha) e voltam no Árabe */

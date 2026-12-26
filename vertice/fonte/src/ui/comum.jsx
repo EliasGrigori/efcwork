@@ -1,6 +1,6 @@
 /* EFCdocs — peças comuns da tela: ícone, janelas, avisos, rotas e datas. */
 import { contarJanela } from '../nucleo/emCwork.js'; import { abrirCamada } from '../nucleo/voltar.js'; /* v0.6.229 */
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ICONES } from './icones.js';
 import { NOVOS } from './iconesFaixa.js';
 
@@ -167,9 +167,22 @@ export function Pergunta({ p, aoFechar }) {
   );
 }
 
+/* v0.6.262: o que está aberto na tela muda o lugar do aviso. Antes era uma regra "body:has(...)" no CSS, que obrigava o navegador a
+   refazer o estilo do documento inteiro a cada pedaço posto na tela (num Word de 200 páginas, 14 ms por parágrafo colado) */
+const PERTO = [['assist', '.qd-assist'], ['planilha', '.pl-cv'], ['painel', '.dc-coms-cel, .dc-painel-rev, .dc-painel-sel']];
+const oQueTemPerto = () => PERTO.filter(([, s]) => document.querySelector(s)).map(([n]) => n).join(' ');
+
 export function Avisos({ lista, tirar, menu }) {
+  const [com, setCom] = useState(''), tem = lista.length > 0;
+  useLayoutEffect(() => {
+    if (!tem) return undefined;
+    const ver = () => setCom(oQueTemPerto());
+    ver();
+    const ob = new MutationObserver(ver); ob.observe(document.body, { childList: true, subtree: true });
+    return () => ob.disconnect();
+  }, [tem]);
   return (
-    <div className="toasts" aria-live="polite" data-menu={menu}>
+    <div className="toasts" aria-live="polite" data-menu={menu} data-com={com || undefined}>
       {lista.map((a) => (
         <div className="toast" role="status" key={a.id}>
           {a.ic === 'check'

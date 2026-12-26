@@ -3,7 +3,7 @@
    Agora, quando refazer as folhas custa mais que LIMITE e a mudança é só escrever ou apagar letras dentro de um parágrafo,
    a tela continua com as folhas de antes (andando junto com o texto) e elas são refeitas logo que a pessoa para de escrever
    (ESPERA), ou no máximo a cada MAXIMO enquanto escreve sem parar. Documento pequeno continua refazendo na hora. */
-export const LIMITE = 12, ESPERA = 220, MAXIMO = 1200;
+export const LIMITE = 12, ESPERA = 220, MAXIMO = 1200, PESADO = 48, TETO = 6000;
 
 /** A transação só escreve ou apaga letras dentro de um mesmo parágrafo (sem quebrar, juntar ou mudar formato). */
 export function ehDigitacao(tr) {
@@ -32,13 +32,15 @@ export function criarAdiador(refazer, { limite = LIMITE, espera = ESPERA, maximo
     adiar(tr) {
       if (custo < limite || !ehDigitacao(tr)) return false;
       const t = relogio();
-      if (!timer) desde = t; else if (t - desde > maximo) return false;
+      if (!timer) desde = t; else if (t - desde > (custo > PESADO ? Math.min(TETO, Math.max(maximo, custo * 25)) : maximo)) return false; /* v0.6.262: no documento de centenas de páginas, quem escreve sem parar espera menos vezes */
       if (timer) cancelar(timer);
       timer = agendar(() => { timer = null; refazer(); }, espera);
       return true;
     },
     limpar,
     pendente: () => !!timer,
+    /** v0.6.262: documento pesado e só digitação: a barra e os botões podem esperar um instante */
+    pesado: (tr) => custo > PESADO && ehDigitacao(tr),
     custo: () => custo,
   };
 }

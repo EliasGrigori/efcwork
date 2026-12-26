@@ -1921,9 +1921,9 @@ body[data-theme=papel] .selo.warn, body[data-theme=papel] .novo .em { background
 .toasts[data-menu] { left: auto; }
 .toast { padding: 6px 12px; align-items: center; border-radius: 7px; min-height: 34px; }
 .toast svg { margin-top: 0; }
-body:has(.qd-assist) .toasts { right: 490px; }
+body .toasts[data-com~=assist] { right: 490px; }
 .toasts[data-menu=cel] { left: 50%; right: auto; transform: translate(-50%); width: min(440px, calc(100% - 24px)); }
-body:has(.qd-assist) .toasts[data-menu=cel] { right: auto; }
+body .toasts[data-com~=assist][data-menu=cel] { right: auto; }
 
 /* ---------- v0.4.9 (L02/L05): cartões grandes de criar, com prévia em branco do arquivo ---------- */
 .cartoes-novos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 880px; margin-bottom: 8px; }

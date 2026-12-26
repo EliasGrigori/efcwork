@@ -3,7 +3,8 @@
    Os campos escondidos (XE do índice e TA do índice de autoridades) aparecem com o ¶ ligado, como no Word.
    Só muda a tela: o arquivo continua igual. */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { comSinal } from './blocosCom.js';
+import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { desescapar } from './docx/xmlBruto.js';
 
 export const CHAVE_CODIGOS = new PluginKey('codigosDeCampo');
@@ -14,9 +15,10 @@ export const ehEscondido = (instr) => /^\s*(XE|TA|TC|RD)\b/i.test(instr || '');
 
 /** todos os campos do texto, em ordem: [{ ini, fim, tipo: 'simples'|'composto', instr, sep, travado, nivel }]
     ini e fim são as posições do editor; sep é onde começa o resultado (composto) */
+const comCampo = comSinal((n) => n.type.name === 'ilhaInline' && (n.attrs.nome === 'w:fldSimple' || /<w:fldChar\b|<w:instrText\b/.test(n.attrs.bruto || ''))); /* v0.6.262 */
 export function camposDoDoc(doc) {
   const out = [], pilha = [];
-  doc.descendants((n, pos) => {
+  comCampo(doc, (n, pos) => {
     if (n.type.name === 'ilhaBloco') return false;
     if (n.type.name !== 'ilhaInline') return true;
     const b = n.attrs.bruto || '';
@@ -60,7 +62,7 @@ function decoracoes(doc, est) {
       if (c.sep < c.fim) ds.push(Decoration.inline(c.sep, c.fim, { class: 'dc-campo-oculto' }));
     }
   }
-  return DecorationSet.create(doc, ds);
+  return criarDecos(doc, ds);
 }
 
 /** o estado da tela: { todos: Alt+F9 ligado, um: campos trocados com Shift+F9 (as posições de começo), marcas: o ¶ ligado } */

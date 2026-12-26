@@ -2,7 +2,7 @@
    Procura no texto dos parágrafos (um achado não atravessa ilha: link, campo, imagem). Todos os achados ficam pintados
    na folha; o atual fica mais forte. Substituir mantém a formatação do texto trocado; Substituir tudo é um passo só no Desfazer. */
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { CAIXAS } from './tabelaPm.js';
 
 export const chaveBusca = new PluginKey('busca');
@@ -60,7 +60,7 @@ export const buscaPlugin = new Plugin({
       const s = chaveBusca.getState(st), decos = [];
       if (s.achados.length && (s.q || s.fixos)) for (let i = 0; i < s.achados.length; i++) { const a = s.achados[i]; decos.push(Decoration.inline(a.de, a.ate, { class: s.estilo === 'selecao' ? 'dc-sel-sem' : s.estilo === 'voz' ? (i === 0 ? 'dc-voz-par' : 'dc-voz') : i === s.atual ? 'dc-achado dc-achado-atual' : 'dc-achado' })); }
       if (s.topicos) decos.push(...decosTopicos(st.doc, s.topicos));
-      return decos.length ? DecorationSet.create(st.doc, decos) : null;
+      return decos.length ? criarDecos(st.doc, decos) : null;
     },
     attributes(st) { const s = chaveBusca.getState(st); return s.estilo === 'selecao' ? { class: 'dc-com-semelhante' } : s.topicos ? { class: 'dc-topicos' + (s.topicos.formatacao === false ? ' sem-formato' : '') + (s.topicos.primeira ? ' so-primeira' : '') } : null; },
   },

@@ -1,8 +1,10 @@
 /* Vértice Docs · Documento (v0.6.155, 0.7.7b): as tabulações do Word (Esquerda, Centralizada, Direita e Decimal, com preenchimento).
    O navegador só conhece a tabulação de passo fixo; aqui cada Tab do parágrafo com paradas próprias ganha a largura até a parada certa,
    medida depois que o texto está na tela (na folha do editor e na medida das páginas). Posições contadas da margem, como no Word. */
+import { comSinal } from './blocosCom.js';
+const comTab = comSinal((n) => (n.isText ? n.text.includes('\t') : n.type.name === 'ilhaInline' && n.attrs.nome === 'w:hyperlink' && String(n.attrs.texto || '').includes('\t')) || (n.isTextblock && n.textContent.includes('\t'))); /* v0.6.262 */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 
 let tabPadrao = 35.4; /* 708 twips = 1,25 cm, o padrão do Word */
 export const definirTabPadrao = (pt) => { if (pt > 0) tabPadrao = pt; };
@@ -78,7 +80,7 @@ export function tabsPlugin(ctx) {
     if (ctx.parte) definirTabPadrao(padraoDoSettings(ctx.parte('word/settings.xml')));
     const atual = CHAVE.getState(view.state), ds = [];
     let mudou = false;
-    view.state.doc.descendants((par, pos) => {
+    comTab(view.state.doc, (par, pos) => {
       if (par.type.name !== 'paragrafo') return true;
       let link = false; par.forEach((q) => { if (q.type.name === 'ilhaInline' && q.attrs.nome === 'w:hyperlink' && String(q.attrs.texto || '').includes('\t')) link = true; });
       if (!link && !par.textContent.includes('\t')) return false;
@@ -109,7 +111,7 @@ export function tabsPlugin(ctx) {
       return false;
     });
     if (!mudou && ds.length === atual.find().length) return null;
-    return DecorationSet.create(view.state.doc, ds);
+    return criarDecos(view.state.doc, ds);
   }
   return new Plugin({
     key: CHAVE,

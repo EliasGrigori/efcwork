@@ -469,7 +469,7 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 .app.cel .pl-jsub .campo-t select { height: 44px; }
 /* v0.6.93 (varredura CQ de 01/12): no PC, com a planilha aberta, os avisos sobem acima das abas das folhas e da barra de baixo
    (antes cobriam as abas, o "+" e o zoom); no celular já ficavam acima */
-body:has(.pl-cv) .toasts:not([data-menu=cel]) { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body .toasts[data-com~=planilha]:not([data-menu=cel]) { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 /* v0.6.190 (F197): a regra da validação numa frase, para conferir antes de aplicar */
 .rg-frase { display: flex; gap: 8px; align-items: flex-start; padding: 9px 11px; border-radius: var(--r-ctl, 8px); background: var(--primary-soft, var(--surface-2)); color: var(--text); font-size: 13px; line-height: 1.45; }
 .rg-frase svg { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--primary); }

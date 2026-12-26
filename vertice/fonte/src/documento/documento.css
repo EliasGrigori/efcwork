@@ -652,7 +652,7 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-area.com-painel-esq { padding-left: 336px; }
 .dc-area.com-painel-dir { padding-right: 340px; }
 /* v0.6.147 (S1 aprovada): no celular, com um painel embaixo (Comentários, Revisão, Histórico, Objetos), o aviso sobe para cima da tela e não cobre os botões do painel */
-body:has(.app.cel .dc-coms-cel, .app.cel .dc-painel-rev, .app.cel .dc-painel-sel) .toasts[data-menu=cel] { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); }
+body .toasts[data-com~=painel][data-menu=cel] { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); }
 /* v0.6.148 (0.7.6a): notas de rodapé e de fim. O número da marca vem de um contador (ordem no texto); formato e começo vêm de data-nf, data-ne e do counter-reset do editor */
 .dc-texto { counter-reset: nf 0 ne 0; }
 .dc-texto .dc-ilha-i[data-nota] { background: none; vertical-align: super; font-size: .65em; line-height: 0; color: inherit; cursor: pointer; }

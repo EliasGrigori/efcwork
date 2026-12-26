@@ -26,6 +26,7 @@ export const BARRAS = [
   { nome: 'abas do editor de gráfico', barra: '.ge-abas', item: 'button', ativo: '[aria-selected=true]', modo: 'pilula', painel: (b) => b.nextElementSibling },
   { nome: 'jeitos de fazer a rubrica', barra: '.seg[role=tablist]', item: 'button', ativo: '.on', modo: 'pilula', painel: (b) => b.nextElementSibling },
 ];
+const TODAS = BARRAS.map((c) => c.barra).join(', ');
 const estado = new WeakMap(); /* barra → { indice, caixa } */
 
 function caixaDe(barra, el) {
@@ -61,7 +62,7 @@ function olhaBarra(cfg, barra) {
   estado.set(barra, { indice, caixa });
 }
 function olhaBarras() {
-  for (const cfg of BARRAS) for (const b of $$(cfg.barra)) olhaBarra(cfg, b);
+  for (const b of $$(TODAS)) for (const cfg of BARRAS) if (b.matches(cfg.barra)) olhaBarra(cfg, b); /* v0.6.262: uma procura só na página (eram várias a cada tecla) */
 }
 
 /* ---------- a) troca de área: o conteúdo da tela entra deslizando ---------- */
@@ -158,6 +159,7 @@ export function instalarFluidez() {
   new MutationObserver((lista) => {
     let olhar = false;
     for (const m of lista) {
+      const noTexto = m.target.parentElement && m.target.parentElement.closest('.dc-texto'); if (noTexto) continue; /* v0.6.262: dentro do texto do Documento não há aba, menu nem janela (a cada tecla isto olhava a página toda) */
       if (m.type === 'attributes') { if (!m.target.classList.contains('fz-ind') && !m.target.dataset.fzFant) olhar = true; continue; }
       if (m.type === 'characterData') { const e = m.target.parentElement; if (e && e.matches('.erro-t, [role=alert]')) erroMudou(e); continue; }
       for (const no of m.removedNodes) {

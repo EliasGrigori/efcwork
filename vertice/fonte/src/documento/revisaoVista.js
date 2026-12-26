@@ -3,7 +3,7 @@
    o comentário escolhido mais forte, como no Word) e avisar o painel dos balões quando algo muda. Os comandos (novo, responder,
    resolver, excluir) carregam no uso (comandosRevisao.js). */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { lerComentarios, marcaDaIlha, idsNoXml } from './comentariosXml.js';
 
 export const chaveRevisao = new PluginKey('revisao');
@@ -77,7 +77,7 @@ export function criarRevisao(ctx) {
       ds.push(Decoration.inline(a.ini + 1, a.fim, { class: cls, 'data-com': id }));
     }
     for (const [id, a] of anc) if (a.ref != null && !feitos.has(id)) ds.push(Decoration.node(a.ref, a.ref + 1, { class: 'dc-com-ref' + (id === est.ativo ? ' dc-com-ativo' : ''), 'data-com-ref': id }));
-    return ds.length ? DecorationSet.create(st.doc, ds) : null;
+    return ds.length ? criarDecos(st.doc, ds) : null;
   }
   const mostrar = (anc) => (est.mostrar != null ? est.mostrar : (anc ? anc.size > 0 : comentarios().length > 0));
   let pendente = 0;

@@ -104,17 +104,11 @@ const blocoDe = (doc, pos) => doc.resolve(Math.min(pos, doc.content.size)).index
 
 /** a seção que vale num bloco do doc: { node, pos, emParagrafo, sect } (o 1º parágrafo com sectPr dali para baixo, ou o do fim) */
 export function secaoDoBloco(doc, indice) {
-  let pos = 0, achado = null;
-  for (let i = 0; i < doc.childCount; i++) {
-    const n = doc.child(i);
-    if (i >= indice && !achado) {
-      if (n.type.name === 'paragrafo' && sectDoPPr(n.attrs.pPr)) achado = { node: n, pos, emParagrafo: true, sect: sectDoPPr(n.attrs.pPr), indice: i };
-      else if (n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:sectPr') achado = { node: n, pos, emParagrafo: false, sect: n.attrs.bruto, indice: i };
-    }
-    pos += n.nodeSize;
-  }
-  return achado;
+  return secoesGuardadas(doc).find((s) => s.indice >= indice) || null;
 }
+/* v0.6.262: os botões da faixa perguntam a seção do cursor a cada tecla; o doc não muda depois de feito, então a lista fica guardada */
+const SECOES = new WeakMap();
+const secoesGuardadas = (doc) => { let l = SECOES.get(doc); if (!l) { l = todasAsSecoes(doc); SECOES.set(doc, l); } return l; };
 /** todas as seções do doc, em ordem: [{ node, pos, emParagrafo, sect, indice }] */
 export function todasAsSecoes(doc) {
   const out = [];

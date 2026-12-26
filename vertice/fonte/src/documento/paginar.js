@@ -233,20 +233,24 @@ function posDaLinhaMedida(doc, el, topo) {
 
 /** mede todos os blocos com a largura do corpo da página.
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
-export function medir(doc, corpo, E, pag, opcoes = {}) {
+export function medir(doc, corpo, E, pag, opcoes = {}) { const g = passosMedir(doc, corpo, E, pag, opcoes); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+/** v0.6.262: a mesma conta, bloco por bloco (quem chama pode deixar a tela respirar entre um e outro: aquecer.js) */
+export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
   const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null, ocultos = null, formas = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
-  GRADE = pag.gradeTipo && pag.gradeTipo !== 'default' ? pag.grade : 0; /* v0.6.169 (0.8.1a): a grade de linhas do documento */
+  const grade = GRADE = pag.gradeTipo && pag.gradeTipo !== 'default' ? pag.grade : 0; /* v0.6.169 (0.8.1a): a grade de linhas do documento */
   const largura = pag.largura - pag.esq - pag.dir;
-  const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr).p.bordas || null) : 'null');
+  const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr, { semNumero: true }).p.bordas || null) : 'null');
   const caixa = doc.createElement('div');
-  caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt`;
+  caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt;height:10px;contain:size layout style`; /* v0.6.262: contain: cada medida arruma só esta caixa, e não a página toda */
   doc.body.appendChild(caixa);
   if (E.zerar) E.zerar();
   /* v0.6.133 (0.7.3c): a imagem com o texto em volta (float) muda as linhas dos parágrafos seguintes: enquanto ela não acaba, os
      parágrafos são medidos em sequência (sem o guardado) e com o espaço entre eles */
   let fimFlut = -1, ultimo = null, fimFluxo = 0;
   const topoCaixa = () => caixa.getBoundingClientRect().top;
-  const out = corpo.blocos.map((b, i) => {
+  const out = [];
+  try { for (let i = 0; i < corpo.blocos.length; i++) { GRADE = grade; out.push(umBloco(corpo.blocos[i], i)); yield i; } } finally { caixa.remove(); }
+  function umBloco(b, i) {
     /* v0.6.172 (0.8.2a): fora da sombra de uma imagem, cada bloco é medido sozinho na caixa (com todos empilhados, cada medida
        fazia o navegador arrumar a caixa inteira de novo: num Word de 100 páginas, uns 3 segundos para abrir) */
     if (caixa.firstChild && !(fimFlut > 0 && fimFluxo < fimFlut - 0.5)) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
@@ -264,7 +268,7 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     }
     if (r) ultimo = r;
     return r;
-  });
+  }
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
     if (ocultos && ocultos.has(i)) { if (b.tipo === 'p') { const f = E.paragrafo(b.pPr); if (formas) formas.set(i, f); } else if (b.nome === 'w:tbl' && E.fotografar) E.fotografar(b.bruto); return null; } /* v0.6.236: embaixo de um Título recolhido: não ocupa lugar (a numeração anda) */
@@ -307,7 +311,6 @@ export function medir(doc, corpo, E, pag, opcoes = {}) {
     if (chave) cache.set(chave, m);
     return m;
   }
-  caixa.remove();
   /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
   for (const m of out) if (m && m.tipo === 'p') { m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]); m.quebraCol = terminaEmQuebra(corpo.blocos[m.i], 'column'); } /* v0.6.138: e a de coluna */
   return out.filter(Boolean);

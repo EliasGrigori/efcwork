@@ -1,5 +1,6 @@
 /* Vértice Docs · Documento (v0.6.142, S1): o pouco dos Controles de Conteúdo que o editor usa já ao abrir (desenhar o controle,
    a seção repetida, a trava de apagar). O resto (inserir, preencher, Propriedades) fica em controlesDoc.js e carrega no uso. */
+import { comSinal } from './blocosCom.js';
 import { Plugin, NodeSelection } from 'prosemirror-state';
 import { filhos } from './docx/xmlBruto.js';
 
@@ -31,8 +32,9 @@ export function paragrafosDoBloco(b) {
   return (/<w:sdtContent>([\s\S]*)<\/w:sdtContent>/.exec(b) || [])[1] || '';
 }
 /** não deixa apagar o controle que tem "O controle não pode ser excluído" (a não ser pelo próprio controle) */
+const comTrava = comSinal((x) => !!x.attrs && x.attrs.nome === 'w:sdt' && naoApaga(x.attrs.bruto)); /* v0.6.262 */
 const contas = new WeakMap();
-const conta = (doc) => { if (contas.has(doc)) return contas.get(doc); let n = 0; doc.descendants((x) => { if (x.attrs && x.attrs.nome === 'w:sdt' && naoApaga(x.attrs.bruto)) n++; return x.type.name !== 'paragrafo' || x.childCount > 0; }); contas.set(doc, n); return n; };
+const conta = (doc) => { if (contas.has(doc)) return contas.get(doc); let n = 0; comTrava(doc, (x) => { if (x.attrs && x.attrs.nome === 'w:sdt' && naoApaga(x.attrs.bruto)) n++; return x.type.name !== 'paragrafo' || x.childCount > 0; }); contas.set(doc, n); return n; };
 export function travaControles(aviso) {
   return new Plugin({
     filterTransaction(tr, state) {
