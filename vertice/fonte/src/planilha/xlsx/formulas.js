@@ -46,6 +46,7 @@ const SET_NOVAS = new Set(NOVAS);
 
 /** Do arquivo para o EFCdocs: sem prefixos; ANCHORARRAY(A1) → A1#; _xlpm.x → x (nomes do LET/LAMBDA). */
 export function tirarPrefixos(f) {
+  if (f.includes('[0]!')) f = foraDeTexto(f, (t) => t.replace(/\[0\]!/g, '')); /* v0.6.258: nome deste arquivo mesmo */
   if (f.indexOf('_xl') < 0) return f;
   if (f.indexOf('_TRO_') >= 0) f = trocarTro(f);
   return foraDeTexto(f, (t) => t.replace(/_xlfn\._xlws\.|_xleta\.|_xlfn\.|_xlws\.|_xlpm\.|_xlop\./g, ''))

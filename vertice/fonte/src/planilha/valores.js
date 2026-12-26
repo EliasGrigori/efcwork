@@ -203,11 +203,17 @@ export function lerHoraTexto(t) {
    1-fev-2020 e 1 de fevereiro de 2020. null se não for número. */
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], CHEIOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const dataPorExtenso = (s) => { const m = /^(\d{1,2})(?:\s*[-/]\s*|\s+de\s+|\s+)([a-zç]+)\.?(?:(?:\s*[-/]\s*|\s+de\s+|\s+)(\d{4}|\d{2}))?$/i.exec(s); if (!m) return null; const n = m[2].toLowerCase(), k = MESES.indexOf(n) + 1 || CHEIOS.indexOf(n) + 1 || (n === 'marco' ? 3 : 0); return k ? lerDataTexto(`${m[1]}/${k}${m[3] ? '/' + m[3] : ''}`) : null; };
+/** v0.6.258: mar/2026, mar-26, março/2026, 3/2026 e 12/26 (não existe mês 26) = o dia 1 daquele mês, como no Excel. */
+export function lerMesAno(s) {
+  const m = /^(?:([a-zç]{3,9})\.?|(\d{1,2}))[-/](\d{4}|\d{2})$/i.exec(s); if (!m) return null; const n = (m[1] || '').toLowerCase(), k = m[2] ? +m[2] : MESES.indexOf(n) + 1 || CHEIOS.indexOf(n) + 1 || (n === 'marco' ? 3 : 0);
+  if (k < 1 || k > 12 || (m[2] && m[3].length === 2 && +m[3] < 13)) return null; const a = m[3].length === 2 ? +m[3] + (+m[3] < 30 ? 2000 : 1900) : +m[3]; return a >= 1900 && a <= 9999 ? serialDe(a, k, 1) : null;
+}
+export const lerDataPorExtenso = (s) => dataPorExtenso(s);
 export function lerValorTexto(t) {
-  const s = String(t).trim(); let n = lerNumeroPt(s); if (n != null) return n; if (!/^[-+(]?\s*(R\$|[\d,])/i.test(s)) return null;
+  const s = String(t).trim(); let n = lerNumeroPt(s); if (n != null) return n; if (!/^[-+(]?\s*(R\$|[\d,])/i.test(s)) return lerMesAno(s);
   if (/%$/.test(s)) { n = lerNumeroPt(s.slice(0, -1)); return n == null ? null : n / 100; }
   if (/R\$/i.test(s)) return lerNumeroPt(s.replace(/^([-+(]?)\s*R\$\s*/i, '$1'));
-  const m = /^(\S.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/.exec(s), dia = (x) => lerDataTexto(x) ?? dataPorExtenso(x); if (m) { const d = dia(m[1]), h = lerHoraTexto(m[2]); return d == null || h == null ? null : d + h; }
+  const m = /^(\S.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/.exec(s), dia = (x) => lerDataTexto(x) ?? dataPorExtenso(x) ?? lerMesAno(x); if (m) { const d = dia(m[1]), h = lerHoraTexto(m[2]); return d == null || h == null ? null : d + h; }
   return dia(s) ?? lerHoraTexto(s);
 }
 /** v0.6.14 (D-36): ordem do CLASSIFICAR e do CLASSIFICARPOR do Excel: vazio sempre por último, nas duas direções; o resto como comparar. */

@@ -184,6 +184,7 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 .pl-aba[style*="--aba-cor"] { background: color-mix(in srgb, var(--aba-cor) 16%, transparent); }
 .pl-aba.on[style*="--aba-cor"] { background: color-mix(in srgb, var(--aba-cor) 22%, var(--surface)); }
 .pl-aba.on { background: var(--surface); color: var(--text); }
+.pl-aba.junta { background: var(--surface); color: var(--text); box-shadow: inset 0 -3px 0 var(--primary); } /* v0.6.258: abas juntas numa conta (Shift + clique) */
 .pl-aba.on:after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--primary); }
 .pl-aba-mais { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; color: var(--text-muted); }
 .pl-aba-mais svg { width: 14px; height: 14px; }

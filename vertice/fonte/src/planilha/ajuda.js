@@ -113,8 +113,9 @@ export function diagnosticar(texto, { nomes = new Set(), abas = new Set() } = {}
   }
   /* aba que não existe e intervalo invertido */
   for (const t of tk) {
-    if ((t.t === 'ref' || t.t === 'area') && t.v.aba != null && abas.size && !abas.has(t.v.aba.toLowerCase())) {
-      out.push({ nivel: 'erro', msg: `Não há nenhuma aba chamada "${t.v.aba}" neste arquivo. Confira o nome na barra de abas, embaixo (maiúsculas e minúsculas não importam).`, i: t.i, f: t.f });
+    const falta = (t.t === 'ref' || t.t === 'area') && abas.size ? [t.v.aba, t.v.ate].find((x) => x != null && x[0] !== '[' && !abas.has(x.toLowerCase())) : null;
+    if (falta) {
+      out.push({ nivel: 'erro', msg: `Não há nenhuma aba chamada "${falta}" neste arquivo. Confira o nome na barra de abas, embaixo (maiúsculas e minúsculas não importam).`, i: t.i, f: t.f });
     }
     if (t.t === 'area' && t.v.tipo === 'cel' && (t.v.l1 > t.v.l2 || t.v.c1 > t.v.c2)) {
       const txt = texto.slice(t.i, t.f);

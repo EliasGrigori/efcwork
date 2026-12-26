@@ -6,6 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
+import { lerExternos, lerIter } from './externosXlsx.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
@@ -106,6 +107,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     else if (/styles$/.test(r.tipo)) pEst = r.alvo;
     else if (/theme$/.test(r.tipo)) pTema = r.alvo;
   }
+  const ext = await lerExternos(zip, wb, relsWb, lerRels, relsDe), iter = lerIter(wb); /* v0.6.258 */
   const date1904 = /<workbookPr\b[^>]*date1904="(1|true)"/.test(wb);
   if (date1904) rel.avisos.push('O arquivo usa o sistema de datas de 1904 (Mac antigo): as datas foram convertidas para o sistema de 1900.');
 
@@ -223,7 +225,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   if (botoesMacro.length) rel.botoesMacro = botoesMacro;
   if (conta(/vbaProject\.bin$/i)) rel.temMacros = true;
   if (conta(/^xl\/webextensions\//i)) juntarFora('Suplementos do Office', conta(/^xl\/webextensions\/webextension\d*\.xml$/i) || 1, 'voltam iguais ao salvar como Excel', true);
-  if (conta(/^xl\/externalLinks\//i)) juntarFora('Vínculos com outros arquivos', conta(/^xl\/externalLinks\/externalLink\d*\.xml$/i), 'as fórmulas que usam outro arquivo mostram o último valor');
+  if (conta(/^xl\/externalLinks\//i)) juntarFora('Vínculos com outros arquivos', conta(/^xl\/externalLinks\/externalLink\d*\.xml$/i), ext ? 'as contas usam os valores que o Excel guardou do outro arquivo; os vínculos voltam iguais ao salvar como Excel' : 'as fórmulas que usam outro arquivo mostram o último valor', !!ext);
   if (conta(/^xl\/(connections\.xml|queryTables\/)/i)) juntarFora('Consultas e conexões de dados (Power Query)', 1);
 
   /* nomes definidos */
@@ -248,7 +250,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     if (/^_xlchart\./i.test(n)) { (zip.nomesCx || (zip.nomesCx = new Map())).set(n.toLowerCase(), d.dentro.trim()); continue; } /* v0.6.247 (D-117) */
     if (/^_xl/i.test(n)) continue;
     let ref = desescapar(d.dentro).trim();
-    if (/\[\d+\]/.test(ref)) { juntarFora('Nomes que apontam para outro arquivo', 1); continue; }
+    if (/\[\d+\]/.test(ref = ref.replace(/\[0\]!/g, '')) && !(ext && /\[\d+\][^!'\]]*'?!/.test(ref))) { juntarFora('Nomes que apontam para outro arquivo', 1); continue; }
     ref = conv(ref, null, 0);
     const k = n.toLowerCase();
     /* repetido: fica o do livro todo (sem localSheetId), que as outras abas usam; os de uma aba só vão para "Ficou de fora" */
@@ -793,6 +795,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* v0.6.5: o tema do arquivo volta igual ao salvar (cores e estilos das formas e dos gráficos do Excel dependem dele) */
   if (xmlTema && xmlTema.length < 120000 && /<(\w+:)?theme\b/.test(xmlTema)) conteudo.temaXml = xmlTema.replace(/^\s*<\?xml[^>]*\?>\s*/, '');
   { const pp = lerPasta(wb); if (pp) { conteudo.protPasta = pp; rel.extras.pastaProtegida = true; } } /* v0.6.240 */
+  if (ext) { conteudo.vinc = ext.vinc; if (Object.keys(ext.fora).length) conteudo.fora = ext.fora; } if (iter) conteudo.iter = iter;
   conteudo.calcExcel = true; // até a primeira mudança, as fórmulas começam com o último valor do Excel (abre rápido)
   /* v0.6.7: abas que eram Painel do EFCdocs voltam como Painel (as formas, gráficos e células feitos para o Excel saem) */
   if (paineisLidos.length) {

@@ -48,6 +48,7 @@ export const COMANDOS_084 = [
   C('exibir.vistaQuebra', 'Visualização da Quebra de Página', 'quebrapag', { chega: 'v0.6.197', mods: ['planilha'], sin: ['quebra de página', 'ver páginas', 'onde a página quebra'] }),
   C('exibir.vistaLayout', 'Layout da Página', 'pagina', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ver como sai impresso', 'layout de impressão'] }),
   C('exibir.zoomSelecao', 'Zoom na Seleção', 'n:zoomSel', { chega: 'v0.6.197', mods: ['planilha'], sin: ['ampliar seleção', 'caber a seleção', 'zoom no que escolhi'] }),
+  C('formula.iterativo', 'Cálculo Iterativo', 'n:iterativo', { chega: 'v0.6.258', mods: ['planilha'], sin: ['conta circular', 'referência circular', 'iterativo', 'opções de cálculo'] }),
   C('formula.calcularAgora', 'Calcular Agora', 'atualizar', { chega: 'v0.6.196', mods: ['planilha'], atalho: 'F9', sin: ['recalcular', 'f9', 'calcular tudo'] }),
   /* v0.6.208 (0.8.13b): Exibir › Macros e Personalizar Teclado, como no Word (ficam neste aparelho) */
   C('exibir.macros', 'Exibir Macros', 'n:macros', { chega: 'v0.6.208', mods: ['docx'], sin: ['macro', 'macros', 'executar macro', 'automatizar'] }),

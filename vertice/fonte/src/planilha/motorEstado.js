@@ -10,7 +10,7 @@ const QUANTOS = typeof navigator !== 'undefined' && navigator.deviceMemory && na
 export const guardarEstado = (m, est = fotografar(m), sai = null) => { m.guardados = [est, ...(m.guardados || []).filter((x) => x !== sai)].slice(0, QUANTOS); };
 /** o estado guardado é o deste conteúdo? (as mesmas células de cada aba, sem mudança nenhuma desde então, e o mesmo escondido) */
 export function serve(est, novo) {
-  if (!est || !est.c || est.c.nomes !== novo.nomes || est.c.ordem.length !== novo.ordem.length) return false;
+  if (!est || !est.c || est.c.nomes !== novo.nomes || est.c.iter !== novo.iter || est.c.ordem.length !== novo.ordem.length) return false;
   return novo.ordem.every((id, j) => { const a = novo.abas[id], b = est.c.abas[id], v = est.visto[id]; return id === est.c.ordem[j] && b && v && a.nome === b.nome && a.ocL === b.ocL && a.ocF === b.ocF && a.cel === v.cel && vigiar(a.cel).rev === v.rev; });
 }
 /** troca o motor pelo estado pronto (ou pelo guardado), se for o deste conteúdo; false = segue o caminho de sempre */

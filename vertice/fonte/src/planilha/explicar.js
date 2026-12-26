@@ -3,6 +3,7 @@
    PL12 "Por que deu erro?": segue a cadeia de células até onde o erro começa e diz o motivo.
    PL13 "Problemas": todos os erros e avisos da planilha numa lista.
    PL15 A conta desenhada: caixas e setas de onde vem a conta e para onde vai. */
+import { abasEntre } from './variasAbas.js';
 import { lerGuardada, escrever, mapearRefs, deslocar, dependencias } from './formula.js';
 import { POR_EN, funcaoDoExcelQueFalta } from './nomesFuncoes.js';
 import { ehErro, ERRO_EXPLICA, numeroGeral, lerNumeroPt } from './valores.js';
@@ -40,7 +41,7 @@ export const txtData = (v) => { try { return formatar(v, Number.isInteger(v) ? '
 const FN_DATA = new Set(['TODAY', 'NOW', 'DATE', 'DATEVALUE', 'EDATE', 'EOMONTH', 'WORKDAY', 'WORKDAY.INTL']);
 
 /** Nome da aba pelo id (ou o id, se sumiu). */
-const nomeAba = (c, id) => (c.abas[id] ? c.abas[id].nome : id);
+const nomeAba = (c, id) => (c.abas[id] ? c.abas[id].nome : c.fora && c.fora[id] ? `${c.fora[id].nome} do arquivo ${c.fora[id].arq || 'de fora'}` : id);
 const nfDe = (c, abaId, l, col) => { const a = c.abas[abaId]; return a ? estiloDe(c, a.cel[chave(l, col)]).nf : undefined; };
 
 /** Contexto comum: motor, conteúdo, a célula da conta e o título das colunas (‹Cloro livre›). */
@@ -57,6 +58,7 @@ function criarCtx(motor, c, abaId, l, col, titulo) {
   };
   /** Texto do valor de um nó: célula com o formato dela; faixa vira "24 valores". */
   ctx.valorTxt = (n) => {
+    if (n.ate != null) { const q = abasEntre(c.ordem, motor.abaId(n.aba), motor.abaId(n.ate)).length; return q ? `${q} abas` : 'aba que não existe'; } /* v0.6.258 */
     const v = ctx.avaliar(n);
     if (ehRef(v)) {
       if (v.unica) return txtValor(motor.valor(v.abaId, v.l1, v.c1), nfDe(c, v.abaId, v.l1, v.c1));
@@ -71,7 +73,7 @@ function criarCtx(motor, c, abaId, l, col, titulo) {
   /** "B2 ‹Cloro livre›" (o título só para célula da mesma aba, abaixo do cabeçalho). */
   ctx.rotuloRef = (n) => {
     const id = ctx.idAba(n);
-    const pre = n.aba != null ? nomeAba(c, id) + '!' : '';
+    const pre = n.ate != null ? `${n.aba}:${n.ate}!` : n.aba != null ? nomeAba(c, id) + '!' : '';
     if (n.t === 'ref') {
       const t = id ? ctx.titulo(id, n.l, n.c) : null;
       return pre + chave(n.l, n.c) + (t ? ` ‹${t}›` : '');
@@ -81,7 +83,7 @@ function criarCtx(motor, c, abaId, l, col, titulo) {
   };
   return ctx;
 }
-const textoFaixaRef = (n) => escrever({ ...n, aba: null }, 'pt');
+const textoFaixaRef = (n) => escrever({ ...n, aba: null, ate: undefined }, 'pt');
 
 /* ---------------- PL11: a fórmula em linhas ---------------- */
 
@@ -144,7 +146,7 @@ function frases(ctx) {
     const conta = n && ((n.t === 'bin' && ['+', '-', '*', '/', '^', '&'].includes(n.o)) || (n.t === 'fn' && !ehIf(n)));
     return conta ? `${f(n)} (= ${vt(n)})` : mostra(n);
   };
-  const naAba = (n, id) => (n.aba != null ? ` da aba ${nomeAba(ctx.c, id)}` : '');
+  const naAba = (n, id) => (n.ate != null ? ` das abas ${n.aba} até ${n.ate}` : n.aba != null ? ` da aba ${nomeAba(ctx.c, id)}` : '');
   /** Como um pedaço aparece na frase: B2 vira "o Cloro livre (B2 = 1,2)". */
   const d = (n) => {
     switch (n.t) {
@@ -549,9 +551,9 @@ export function causaDaConta(motor, c, abaId, l, col, titulo) {
 /** A forma da fórmula sem as posições (para comparar com as vizinhas): A2*1,15 na linha 2 = A3*1,15 na linha 3. */
 export function formaRelativa(arv, l, col) {
   return escrever(mapearRefs(arv, (n) => {
-    if (n.t === 'ref') return { t: 'nome', n: `R${n.al ? n.l : '[' + (n.l - l) + ']'}C${n.ac ? n.c : '[' + (n.c - col) + ']'}${n.aba ? '@' + n.aba : ''}` };
+    if (n.t === 'ref') return { t: 'nome', n: `R${n.al ? n.l : '[' + (n.l - l) + ']'}C${n.ac ? n.c : '[' + (n.c - col) + ']'}${n.aba ? '@' + n.aba + (n.ate ? ':' + n.ate : '') : ''}` };
     const p = (x, abs, base) => (abs ? x : '[' + (x - base) + ']');
-    return { t: 'nome', n: `R${p(n.l1, n.al1, l)}C${p(n.c1, n.ac1, col)}:R${p(n.l2, n.al2, l)}C${p(n.c2, n.ac2, col)}${n.aba ? '@' + n.aba : ''}` };
+    return { t: 'nome', n: `R${p(n.l1, n.al1, l)}C${p(n.c1, n.ac1, col)}:R${p(n.l2, n.al2, l)}C${p(n.c2, n.ac2, col)}${n.aba ? '@' + n.aba + (n.ate ? ':' + n.ate : '') : ''}` };
   }), 'en');
 }
 

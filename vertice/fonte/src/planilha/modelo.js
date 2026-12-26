@@ -6,7 +6,7 @@
 import { chave, lerChave, letraCol, MAX_COL, MAX_LIN, normalFaixa } from './ref.js';
 import { erroPorCodigo, Erro } from './valores.js';
 import { normalizarObjetos } from './objetos.js';
-import { normalizarPainel } from './painel.js';
+import { normalizarPainel } from './painel.js'; import { normalizarIter } from './circular.js';
 
 export const LARG_PADRAO = 80; // px a 100% (o Excel usa 64 px; aqui um pouco mais largo para o toque)
 export const ALT_PADRAO = 22;
@@ -52,7 +52,7 @@ export function normalizarPlanilha(c) {
   if (Number.isFinite(c.tamBase) && c.tamBase >= 1 && c.tamBase <= 409) out.tamBase = c.tamBase; /* v0.6.14 (D-48): tamanho da letra do Normal */
   /* v0.6.5: tema do Excel (XML), para o arquivo salvo voltar com as mesmas cores do tema */
   if (typeof c.temaXml === 'string' && c.temaXml.length < 120000 && /^<(\w+:)?theme\b/.test(c.temaXml) && !/<script/i.test(c.temaXml)) out.temaXml = c.temaXml;
-  if (c.calcExcel === true) out.calcExcel = true;
+  if (c.calcExcel === true) out.calcExcel = true; { const it = normalizarIter(c.iter); if (it) out.iter = it; } /* v0.6.258: cálculo iterativo */ if (c.fora && typeof c.fora === 'object') out.fora = c.fora; if (Array.isArray(c.vinc) && c.vinc.length) out.vinc = c.vinc; /* v0.6.258: os valores que o Excel guardou das contas com outro arquivo */
   if (c.protPasta && typeof c.protPasta === 'object') { const { a, j, ods } = c.protPasta; out.protPasta = { ...(a && typeof a === 'object' && (a.hashValue || a.password) ? { a } : {}), ...(ods && ods.k ? { ods } : {}), ...(j ? { j: 1 } : {}) }; } /* v0.6.240 */
   /* v0.5.1: tabelas do Excel (só os endereços, para INDIRECT("Tabela[Coluna]") das listas suspensas) */
   if (c.tabelas && typeof c.tabelas === 'object') out.tabelas = c.tabelas;

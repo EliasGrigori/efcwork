@@ -39,3 +39,5 @@
 .cs-previa { margin: 0; max-height: 160px; overflow: auto; font: 12px/1.5 var(--mono, ui-monospace, monospace); white-space: pre; color: var(--text); }
 .ft-quadro { display: flex; justify-content: center; border-radius: var(--r-ctl, 8px); background: var(--surface-2, rgba(127,127,127,.1)); overflow: hidden; }
 .ft-quadro img { display: block; max-width: 100%; max-height: min(56vh, 520px); object-fit: contain; }
+
+.rg-campo.it-campo { grid-template-columns: 1fr auto; } /* v0.6.258 */

@@ -346,6 +346,7 @@ export const DESCRICAO = {
   'formula.removerSetas': 'Tira as setas de Rastrear Precedentes e Dependentes.',
   'formula.mostrarFormulas': 'Mostra a fórmula no lugar do resultado em todas as células da aba (Ctrl+` com o acento grave).',
   'formula.avaliar': 'Mostra a fórmula com o valor de cada célula no lugar do endereço e o resultado.',
+  'formula.iterativo': 'Deixa a conta que depende dela mesma (circular) ser refeita até o resultado parar de mudar, como nas Opções do Excel.',
   'formula.calcularAgora': 'Calcula a planilha de novo (F9).',
   'formatar.diminuirRecuo': 'Aproxima o texto da borda da célula (tira um nível de recuo).',
   'formatar.aumentarRecuo': 'Afasta o texto da borda da célula (um nível de recuo a mais), como no Excel.',

@@ -20,11 +20,12 @@ export const abaOds = (nome) => `$${/^[A-Za-z_À-ÿ][\wÀ-ÿ]*$/.test(nome) && !
 const cel = (l, c, al, ac) => `.${ac ? '$' : ''}${letraCol(c)}${al ? '$' : ''}${l + 1}`;
 /** o conteúdo de [ ]: aba + célula ou faixa */
 export function refOds(n, area) {
-  const a = n.aba == null ? '' : abaOds(n.aba);
+  const a = n.aba == null ? '' : abaOds(n.aba), z = n.ate == null ? '' : abaOds(n.ate); /* v0.6.258: várias abas */
+  if (n.t === 'ref' && z) return a + cel(n.l, n.c, n.al, n.ac) + ':' + z + cel(n.l, n.c, n.al, n.ac);
   if (n.t === 'ref') return a + cel(n.l, n.c, n.al, n.ac) + (area ? ':' + cel(n.l + area.nl - 1, n.c + area.nc - 1, n.al, n.ac) : '');
-  if (n.tipo === 'col') return `${a}.${n.ac1 ? '$' : ''}${letraCol(n.c1)}$1:.${n.ac2 ? '$' : ''}${letraCol(n.c2)}$1048576`;
-  if (n.tipo === 'lin') return `${a}.$A${n.al1 ? '$' : ''}${n.l1 + 1}:.$XFD${n.al2 ? '$' : ''}${n.l2 + 1}`;
-  return a + cel(n.l1, n.c1, n.al1, n.ac1) + ':' + cel(n.l2, n.c2, n.al2, n.ac2);
+  if (n.tipo === 'col') return `${a}.${n.ac1 ? '$' : ''}${letraCol(n.c1)}$1:${z}.${n.ac2 ? '$' : ''}${letraCol(n.c2)}$1048576`;
+  if (n.tipo === 'lin') return `${a}.$A${n.al1 ? '$' : ''}${n.l1 + 1}:${z}.$XFD${n.al2 ? '$' : ''}${n.l2 + 1}`;
+  return a + cel(n.l1, n.c1, n.al1, n.ac1) + ':' + z + cel(n.l2, n.c2, n.al2, n.ac2);
 }
 /* o LibreOffice 24.8 e o 25.8 passaram a calcular estas; as outras do Excel 365 ele não tem: vão com o valor, para não virar #NOME? */
 const LO_248 = new Set('LET XMATCH XLOOKUP UNIQUE SEQUENCE RANDARRAY FILTER SORT SORTBY'.split(' ')), LO_258 = new Set('TEXTBEFORE TEXTAFTER TEXTSPLIT VSTACK HSTACK CHOOSECOLS CHOOSEROWS TAKE DROP TOCOL TOROW WRAPCOLS WRAPROWS EXPAND'.split(' '));

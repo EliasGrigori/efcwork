@@ -14,13 +14,13 @@ import { trocarTabelas } from './xlsx/formulas.js';
 import { vigiar, desde } from '../nucleo/diario.js';
 import { cadaFormula, limitesDe, indiceDe } from './indice.js';
 import { esquecerFaixas, faixaGuardada } from './faixasGuardadas.js';
-import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; import { guardarEstado, trocarSeServe } from './motorEstado.js'; import { tudo } from '../nucleo/tarefa.js'; /* v0.6.241 e v0.6.249 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
+import { andadaDe, formasAndadas, semearDeslocado, voltaDaAndada } from './deslocarValores.js'; import { Conta, porMolde } from './molde.js'; import { guardarEstado, trocarSeServe } from './motorEstado.js'; import { tudo } from '../nucleo/tarefa.js'; import { abasEntre, abrirVarias } from './variasAbas.js'; import { iterar, ultimoValor } from './circular.js'; /* v0.6.258 */ /* v0.6.241 e v0.6.249 */ import { guardarFotos, lerFotos, lerFotosDaFaixa } from './fotoInternet.js';
 
 const K = (l, c) => l * MAX_COL + c;
 const LC = (k) => [Math.floor(k / MAX_COL), k % MAX_COL];
 const FK = (abaId, k) => abaId + '|' + k;
 const deFK = (fk) => { const i = fk.lastIndexOf('|'); return [fk.slice(0, i), +fk.slice(i + 1)]; };
-const LARGO = 60;
+const LARGO = 60, VAZIO = new Map();
 /* funções cujos argumentos o Excel antigo calcula como matriz mesmo sem Ctrl+Shift+Enter */
 const MATRIZ_LEGADO = new Set(['SUMPRODUCT', 'LOOKUP', 'INDEX', 'MMULT', 'MDETERM', 'MINVERSE', 'FREQUENCY', 'AGGREGATE', 'LINEST', 'LOGEST', 'TREND', 'GROWTH', 'SUMX2MY2', 'SUMX2PY2', 'SUMXMY2']); // faixas com mais colunas que isso vão para a lista "larga" do índice
 
@@ -64,7 +64,7 @@ export class Motor {
     this.c = c;
     this.rev = (this.rev || 0) + 1; // v0.5.1: a formatação condicional guarda resultados até o valor de alguma célula mudar
     this.idPorNome = new Map();
-    for (const id of c.ordem) this.idPorNome.set(c.abas[id].nome.toLowerCase(), id);
+    for (const id of c.ordem) this.idPorNome.set(c.abas[id].nome.toLowerCase(), id); for (const k in c.fora || {}) this.idPorNome.set(k, k); /* v0.6.258: outro arquivo, com os valores guardados */
     this.form = {}; this.vals = {}; this.spill = {}; this.spillDe = {};
     this.dep1 = {}; this.depCol = {}; this.depLargo = {}; this.usados = {};
     this.visto = {}; /* v0.6.12 (D-16): revisão do diário das células de cada aba que este motor já levou em conta */
@@ -98,8 +98,8 @@ export class Motor {
     const d = dependencias(arv);
     const out = [];
     for (const f of d.faixas) {
-      const id = this.abaId(f.aba, abaId);
-      if (id) out.push({ abaId: id, l1: Math.min(f.l1, f.l2), c1: Math.min(f.c1, f.c2), l2: Math.max(f.l1, f.l2), c2: Math.max(f.c1, f.c2), spill: f.spill }); /* v0.6.257 (D-129): SOMA(B9:B2) não percebia quando a célula mudava */
+      const id = this.abaId(f.aba, abaId), ids = f.ate == null ? [id] : abasEntre(this.c.ordem, id, this.abaId(f.ate, abaId));
+      for (const id of ids) if (id && this.c.abas[id]) out.push({ abaId: id, l1: Math.min(f.l1, f.l2), c1: Math.min(f.c1, f.c2), l2: Math.max(f.l1, f.l2), c2: Math.max(f.c1, f.c2), spill: f.spill }); /* v0.6.257 (D-129): SOMA(B9:B2) não percebia quando a célula mudava */
     }
     if (prof < 5) {
       for (const n of d.nomes) {
@@ -107,7 +107,7 @@ export class Motor {
         if (a) out.push(...this.faixasDe(a, abaId, prof + 1).faixas);
       }
     }
-    return { faixas: out, nomes: d.nomes, volatil: d.volatil, desconhecidas: d.desconhecidas };
+    return { faixas: out, nomes: d.nomes, volatil: d.volatil, desconhecidas: d.desconhecidas, semValor: d.faixas.some((f) => f.aba && f.aba[0] === '[' && !this.idPorNome.has(f.aba.toLowerCase())) };
   }
 
   registrar(abaId, l, c, f, lg = false) {
@@ -118,6 +118,7 @@ export class Motor {
       let arv = null; try { arv = info.a = lerGuardada(f); } catch (e) { info.erro = e; }
       const d = arv ? this.faixasDe(arv, abaId) : { faixas: [], nomes: [], desconhecidas: [], volatil: false };
       info.deps = d.faixas; info.nomes = d.nomes; info.desc = d.desconhecidas.filter((n) => !IMPL[n]);
+      if (d.semValor) info.erro = new ErroFormula('usa outro arquivo', 0); /* sem os valores do outro arquivo: fica o que o Excel calculou */
       info.vol = d.volatil || /\b(INDIRECT|OFFSET)\(/.test(f);
       info.sub = /\b(SUBTOTAL|AGGREGATE)\(/.test(f);
     }
@@ -182,7 +183,7 @@ export class Motor {
 
   /* ---------------- leitura de valores ---------------- */
   cel(abaId, l, c) {
-    const a = this.c.abas[abaId];
+    const a = this.c.abas[abaId] || (this.c.fora && this.c.fora[abaId]);
     return a ? a.cel[chave(l, c)] : undefined;
   }
 
@@ -204,9 +205,9 @@ export class Motor {
     if (vals.has(fm.k)) { if (fm.fotos) lerFotos(this, fm); return vals.get(fm.k); }
     if (this.pilha.has(fm.fk)) {
       /* conta circular: todas as células do círculo ficam com 0 (como no Excel) e o app avisa */
-      const p = [...this.pilha];
+      const p = [...this.pilha]; this.circNova = true;
       for (const x of p.slice(p.indexOf(fm.fk))) this.circ.add(x);
-      return 0;
+      return this.c.iter ? ultimoValor(this, fm) : 0;
     }
     /* a célula fica na pilha até o fim de finalizar: =C2 só devolve uma referência, e é o finalizar que
        vai buscar o valor de C2 (se C2 for =C1, sem isso a conta circular nunca era vista e a pilha estourava) */
@@ -214,11 +215,11 @@ export class Motor {
     let r;
     try {
       try { r = this.calcular(fm); } catch (e) { r = e instanceof RangeError ? E.CALC : E.VALOR; }
-      if (!this.circ.has(fm.fk)) {
+      if (this.c.iter || !this.circ.has(fm.fk)) {
         try { r = this.finalizar(fm, r); } catch (e) { r = e instanceof RangeError ? E.CALC : E.VALOR; }
       }
     } finally { this.pilha.delete(fm.fk); }
-    if (this.circ.has(fm.fk)) { this.limparSpill(fm.abaId, fm.k); r = 0; }
+    if (!this.c.iter && this.circ.has(fm.fk)) { this.limparSpill(fm.abaId, fm.k); r = 0; }
     vals.set(fm.k, r); if (this.anota && (this.anota.length > ini || fm.fotos)) guardarFotos(this, fm, r, ini); /* v0.6.246: a foto da IMAGEM */
     return r;
   }
@@ -331,7 +332,7 @@ export class Motor {
     switch (n.t) {
       case 'num': case 'str': case 'bool': return n.v;
       case 'err': return Object.values(E).find((e) => e.cod === n.v) || E.REF;
-      case 'ref': {
+      case 'ref': { if (n.ate != null) return E.VALOR;
         const id = this.abaId(n.aba, ctx.abaId);
         if (!id) return E.REF;
         if (n.spill) {
@@ -344,7 +345,7 @@ export class Motor {
         }
         return new Ref(id, n.l, n.c, n.l, n.c);
       }
-      case 'area': {
+      case 'area': { if (n.ate != null) return E.VALOR;
         const id = this.abaId(n.aba, ctx.abaId);
         if (!id) return E.REF;
         return new Ref(id, n.l1, n.c1, n.l2, n.c2);
@@ -363,7 +364,7 @@ export class Motor {
       case 'fn': {
         const f = IMPL[n.n];
         if (!f || n.desc) return chamarNome(this, n, ctx); /* v0.6.238: nome que guarda uma LAMBDA */
-        const meta = POR_EN[n.n];
+        const meta = POR_EN[n.n]; if (n.varias) { const a = abrirVarias(this, n, ctx); if (ehErro(a)) return a; n = { ...n, args: a }; }
         if (meta) {
           const min = meta.args.filter((a) => !a.opc).length;
           const max = meta.args.some((a) => a.rep) ? Infinity : meta.args.length;
@@ -396,7 +397,7 @@ export class Motor {
         return this.levantar([a, b], (x, y) => opBin(n.o, x, y), ctx);
       }
       case 'arr': return new Mat(n.lin.map((l) => l.map((x) => this.avaliar(x, ctx))));
-      case 'vazio': return null;
+      case 'vazio': return null; case 'pronto': return n.v;
       default: return E.VALOR;
     }
   }
@@ -433,12 +434,12 @@ export class Motor {
 
   usado(abaId) {
     if (!this.usados[abaId]) {
-      const aba = this.c.abas[abaId];
+      const aba = this.c.abas[abaId] || (this.c.fora && this.c.fora[abaId]);
       let lMax = -1, cMax = -1;
       if (aba) {
         /* v0.6.12 (D-16): vem do índice vivo da aba (antes varria todas as células a cada mudança) */
         ({ lMax, cMax } = limitesDe(aba.cel));
-        for (const s of this.spillDe[abaId].values()) { if (s.l2 > lMax) lMax = s.l2; if (s.c2 > cMax) cMax = s.c2; }
+        for (const s of (this.spillDe[abaId] || VAZIO).values()) { if (s.l2 > lMax) lMax = s.l2; if (s.c2 > cMax) cMax = s.c2; }
       }
       this.usados[abaId] = { lMax, cMax };
     }
@@ -486,7 +487,7 @@ export class Motor {
       /* faixa grande: só as células que existem (mais as que derramam) */
       /* v0.6.175 (0.8.3a): pelo índice vivo por coluna (ou por linha) da aba; antes passava por todas as células da aba a cada faixa
          (SOMA(F3:F30002) numa aba de 360 mil células levava uns 200 ms a cada número digitado) */
-      const ind = indiceDe(this.c.abas[x.abaId].cel);
+      const ind = indiceDe((this.c.abas[x.abaId] || this.c.fora[x.abaId]).cel);
       const pos = [];
       const porCol = c2 - x.c1 <= l2 - x.l1;
       const mapa = porCol ? ind.porCol : ind.porLin, d1 = porCol ? x.c1 : x.l1, d2 = porCol ? c2 : l2, e1 = porCol ? x.l1 : x.c1, e2 = porCol ? l2 : c2;
@@ -498,7 +499,7 @@ export class Motor {
         for (let i = lo; i < lista.length && lista[i] <= e2; i++) pos.push(porCol ? K(lista[i], d) : K(d, lista[i]));
       }
       const n0 = pos.length;
-      for (const kk of this.spill[x.abaId].keys()) {
+      for (const kk of (this.spill[x.abaId] || VAZIO).keys()) {
         const [ll, cc] = LC(kk);
         if (ll >= x.l1 && ll <= l2 && cc >= x.c1 && cc <= c2) pos.push(kk);
       }
@@ -590,7 +591,7 @@ export class Motor {
     this.resolverSpill();
   }
   /** Quando uma área derramada muda, quem usa aquelas células recalcula; segue adiante só o que mudou de valor. */
-  resolverSpill() {
+  resolverSpill() { if (this.circNova && this.c.iter) iterar(this);
     for (let volta = 0; volta < 10 && this.spillPendente && this.spillPendente.length; volta++) {
       const areas = this.spillPendente;
       this.spillPendente = [];
@@ -676,7 +677,7 @@ export class Motor {
     const dica = this.dica; this.dica = null; if (trocarSeServe(this, novo)) return -1; /* v0.6.249 */
     if (dica && dica.de === velho && this.carregarDeslocado(novo, dica)) return -1; const volta = voltaDaAndada(this.andada, velho, novo); if (volta && this.carregarDeslocado(novo, volta)) return -1;
     this.rev = (this.rev || 0) + 1;
-    const estrutura = novo.ordem.length !== velho.ordem.length || novo.ordem.some((id, i) => id !== velho.ordem[i] || !velho.abas[id] || velho.abas[id].nome !== novo.abas[id].nome) || novo.nomes !== velho.nomes;
+    const estrutura = novo.ordem.length !== velho.ordem.length || novo.ordem.some((id, i) => id !== velho.ordem[i] || !velho.abas[id] || velho.abas[id].nome !== novo.abas[id].nome) || novo.nomes !== velho.nomes || novo.iter !== velho.iter;
     if (estrutura) { this.carregar(novo); return -1; }
     const mudou = [];
     let ocultasMudaram = false;
@@ -767,7 +768,7 @@ export class Motor {
     return [...lista].map((fk) => { const [id, k] = deFK(fk); const [ll, cc] = LC(k); return { abaId: id, l: ll, c: cc }; });
   }
   circulares() {
-    return [...this.circ].map((fk) => { const [id, k] = deFK(fk); const [l, c] = LC(k); return { abaId: id, l, c }; });
+    return this.c.iter ? [] : [...this.circ].map((fk) => { const [id, k] = deFK(fk); const [l, c] = LC(k); return { abaId: id, l, c }; });
   }
   /** Prévia: calcula um texto de fórmula (pt-BR, sem "=") no lugar da célula, sem gravar. */
   previa(textoPt, abaId, l, c) {

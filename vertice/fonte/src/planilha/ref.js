@@ -74,7 +74,7 @@ export const dentro = (f, l, c) => l >= f.l1 && l <= f.l2 && c >= f.c1 && c <= f
 
 /** Nome de aba numa fórmula: entre aspas simples se tiver espaço ou sinal. */
 export function nomeAbaNaFormula(nome) {
-  if (/^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_.]*$/.test(nome) && !lerChave(nome) && !/^R\d*C\d*$/i.test(nome)) return nome;
+  if (/^(?:\[\d+\])?[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_.]*$/.test(nome) && !lerChave(nome) && !/^R\d*C\d*$/i.test(nome)) return nome;
   return "'" + String(nome).replace(/'/g, "''") + "'";
 }
 

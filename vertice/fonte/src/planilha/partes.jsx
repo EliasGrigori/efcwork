@@ -12,7 +12,7 @@ import { numeroGeral } from './valores.js';
 export { CORES_PALETA } from './cores.jsx';
 
 /* ---------- abas da planilha (embaixo) ---------- */
-export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitura }) {
+export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitura, juntas = null }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current && ref.current.querySelector('[aria-selected="true"]');
@@ -31,9 +31,9 @@ export function AbasPlanilha({ c, abaId, aoTrocar, aoNova, aoMenu, somenteLeitur
         {visiveis.map((id) => {
           const a = c.abas[id];
           return (
-            <button key={id} type="button" role="tab" aria-selected={id === abaId} className={'pl-aba' + (id === abaId ? ' on' : '')}
+            <button key={id} type="button" role="tab" aria-selected={id === abaId} className={'pl-aba' + (id === abaId ? ' on' : '') + (juntas && juntas.includes(id) ? ' junta' : '')}
               style={a.cor ? { '--aba-cor': a.cor } : undefined} data-aba={a.nome} data-painel={a.painel ? '' : undefined} title={a.painel ? 'Painel' : undefined}
-              onClick={() => aoTrocar(id)} onDoubleClick={() => !somenteLeitura && aoMenu(id, null, 'renomear')}
+              onClick={(ev) => aoTrocar(id, ev)} onDoubleClick={() => !somenteLeitura && aoMenu(id, null, 'renomear')}
               onContextMenu={(ev) => { ev.preventDefault(); aoMenu(id, { x: ev.clientX, y: ev.clientY }); }}>
               {a.cor && <span className="pl-aba-ponto" aria-hidden="true" />}
               {a.painel && <span className="pl-aba-pn" aria-hidden="true"><Icone n="n:painelNovo" /></span>}

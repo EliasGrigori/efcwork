@@ -114,3 +114,5 @@ testar-kanban-leve
 testar-kanban-leve-cel
 testar-gigante-parte3
 testar-gigante-parte3-cel
+testar-varias-abas
+testar-varias-abas-cel

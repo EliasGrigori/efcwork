@@ -9,7 +9,7 @@ import { lerEntrada } from './entrada.js';
 import { chave, letraCol, normalFaixa, textoFaixa } from './ref.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel3Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
-const JanelaMini = preguica('JanelaMini'), JanelaConsolidar = preguica('JanelaConsolidar');
+const JanelaMini = preguica('JanelaMini'), JanelaConsolidar = preguica('JanelaConsolidar'), JanelaIterativo = preguica('JanelaIterativo');
 export const PainelInspecao = preguica('PainelInspecao');
 
 const temValor = (aba, l, c) => { const x = aba.cel[chave(l, c)]; return !!x && (x.f != null || (x.v != null && x.v !== '')); };
@@ -86,6 +86,7 @@ export function tratarExcel3(id, x) {
     case 'mini.limpar': return x.ed(() => { const r = M.semMinisNaFaixa(x.aba, x.faixas.map(normalFaixa)); if (!r.n) { x.cx.avisar('Não há minigráfico nas células escolhidas.', { ic: 'info' }); return; } x.mudar({ [`conteudo.abas.${x.abaId}.mini`]: r.mapa }, 'Limpar minigráficos'); });
     case 'dados.relampago': return x.ed(() => fazerRelampago(x));
     case 'dados.consolidar': return x.ed(() => { const f = normalFaixa(x.faixa); x.cx.perguntar({ Componente: JanelaConsolidar, props: { x, destino: { l: f.l1, c: f.c1 } } }); });
+    case 'formula.iterativo': return x.ed(() => { x.cx.perguntar({ Componente: JanelaIterativo, props: { x } }); }); /* v0.6.258 */
     case 'formula.inspecao': x.alternarInspecao(); return true;
     default: return undefined;
   }

@@ -1,7 +1,7 @@
 /* EFCdocs — Planilha: o que a pessoa digita vira valor (como o Excel em pt-BR),
    com a robustez pedida no PL26: data digitada com a letra O no lugar do zero é corrigida com aviso,
    e data que não existe (31/02) fica como texto com aviso, em vez de virar número errado. */
-import { lerNumeroPt, lerDataTexto, lerHoraTexto, serialDe, dataDe, dataValida, ERRO_DE_PT, ERRO_PT, erroPorCodigo } from './valores.js';
+import { lerNumeroPt, lerDataTexto, lerDataPorExtenso, lerMesAno, lerHoraTexto, serialDe, dataDe, dataValida, ERRO_DE_PT, ERRO_PT, erroPorCodigo } from './valores.js';
 import { paraGuardar } from './formula.js';
 import { FORMATO_MOEDA, FORMATO_DATA, FORMATO_HORA, MESES, MESES_CURTOS } from './formato.js';
 
@@ -51,6 +51,8 @@ export function lerEntrada(texto, formatoAtual = 'General') {
   }
   const d = lerDataTexto(s);
   if (d != null) return { v: d, nf: FORMATO_DATA };
+  /* v0.6.258: mar/2026 e 15-mar, com o formato que o Excel põe */
+  { const x = lerDataPorExtenso(s); if (x != null) return { v: x, nf: /\d{2}$/.test(s) && !/^\d+$/.test(s) ? 'dd/mmm/yy' : 'dd/mmm' }; const y = lerMesAno(s); if (y != null) return { v: y, nf: 'mmm/yy' }; }
   m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/.exec(s);
   if (m) {
     const ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];

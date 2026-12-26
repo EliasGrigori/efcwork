@@ -2,9 +2,10 @@
    Vem: valores, fórmulas, letra, cores, bordas, alinhamento, formato de número, larguras, alturas, ocultas, mescladas, painéis
    congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e validação (odsExtras.js). Não vem
    (o relatório conta): formas, filtros e macros. Sem tela. */
+import { prefixo } from '../formula.js';
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
-import { nomeAbaNaFormula, chave } from '../ref.js';
+import { chave } from '../ref.js';
 import { atributosDe, senhaDoOds } from '../protecao.js'; import { montarLivro } from './outrosFormatos.js'; import { filtrosDoOds, formatoDe, nomeDoOds } from './odsVolta.js'; /* v0.6.243 */ import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
 
 const at = (s, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(s); return m ? desescapar(m[1]) : null; };
@@ -13,6 +14,8 @@ export const pxDe = (t) => { const m = /^(-?[\d.]+)(cm|mm|in|pt|px|pc)?$/.exec(S
 
 /** A$1:A$1048576 é a coluna inteira (A:A); $A5:$XFD5, a linha inteira (v0.6.243) */
 const inteira = (r) => { let m = /^(\$?[A-Z]+)\$1:(\$?[A-Z]+)\$1048576$/.exec(r); if (m) return m[1] + ':' + m[2]; m = /^\$A(\$?\d+):\$XFD(\$?\d+)$/.exec(r); return m ? m[1] + ':' + m[2] : r; };
+/** v0.6.258: cálculo iterativo */
+const iterDoOds = (x) => { const m = /<table:iteration\b([^>]*)>/.exec(x); return m && at(m[1], 'table:status') === 'enable' ? { n: +(at(m[1], 'table:steps') || 100), d: +(at(m[1], 'table:maximum-difference') || 0.001) } : null; };
 /** [$'Plan 2'.$A1:.B9] e o ponto e vírgula do OpenDocument → a fórmula como o Excel guarda. */
 export function formulaDoOds(tx) {
   let t = String(tx || '').replace(/^(?:of|oooc|msoxl):/i, '').replace(/^=/, ''), s = '', chaves = 0;
@@ -26,8 +29,8 @@ export function formulaDoOds(tx) {
       if (/#REF!/.test(d)) { s += '#REF!'; continue; }
       const partes = []; { let p = '', a = false; for (const k of d) { if (k === "'") a = !a; if (k === ':' && !a) { partes.push(p); p = ''; } else p += k; } partes.push(p); }
       const um = (p) => { const m = /^(?:\$?(?:'((?:[^']|'')+)'|([^'.]*)))?\.(\$?[A-Z]*\$?\d*)$/i.exec(p); if (!m) throw new Error('ref'); return { a: m[1] != null ? m[1].replace(/''/g, "'") : m[2] || '', r: m[3] }; };
-      const q = partes.map(um); if (q[1] && q[1].a && q[1].a !== q[0].a) throw new Error('3D');
-      s += (q[0].a ? nomeAbaNaFormula(q[0].a) + '!' : '') + inteira(q.map((x) => x.r).join(':')); continue;
+      const q = partes.map(um); const ate = q[1] && q[1].a && q[1].a !== q[0].a ? q[1].a : undefined; /* v0.6.258: [$Jan.C1:$Dez.C1] = Jan:Dez!C1 */
+      s += (q[0].a ? prefixo({ aba: q[0].a, ate }) : '') + inteira((ate && q[0].r === q[1].r ? q.slice(0, 1) : q).map((x) => x.r).join(':')); continue;
     }
     if (ch === '#') { const er = /^#(?:REF!|N\/A|DIV\/0!|VALUE!|NAME\?|NUM!|NULL!)/i.exec(t.slice(i)); if (er) { s += er[0]; i += er[0].length; continue; } } /* v0.6.243 */
     if (ch === '{') chaves++; if (ch === '}') chaves--;
@@ -138,5 +141,5 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
   if (zip.nomes.some((n) => /^Basic\/(?!script-lc|Standard\/script-lb)/.test(n))) conta('Macros');
   const nomes = []; for (const m of corpo.matchAll(/<table:named-expression\b([^>]*?)\/?>/g)) { try { nomes.push({ n: at(m[1], 'table:name'), ref: formulaDoOds(at(m[1], 'table:expression')) }); } catch { conta('Nomes que não deu para ler'); } } for (const m of corpo.matchAll(/<table:named-range\b([^>]*?)\/?>/g)) { const n = at(m[1], 'table:name'), r = at(m[1], 'table:cell-range-address'); try { nomes.push({ n, ref: formulaDoOds('[' + r + ']') }); } catch { conta('Nomes que não deu para ler'); } }
   const pa = (/^<office:spreadsheet\b([^>]*)/.exec(corpo) || [])[1] || '', pk = senhaDoOds(at(pa, 'table:protection-key'), at(pa, 'table:protection-key-digest-algorithm') || '');
-  return completarLivro(montarLivro({ protPasta: at(pa, 'table:structure-protected') === 'true' ? { ...(pk ? { ods: pk } : {}) } : null, abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso }), abas);
+  return completarLivro(montarLivro({ iter: iterDoOds(corpo), protPasta: at(pa, 'table:structure-protected') === 'true' ? { ...(pk ? { ods: pk } : {}) } : null, abas, nomes, fonte: base, tam: tamB, fora, nomeArquivo, bytes: bytes.length, agora, tipo: 'ods', aoProgresso }), abas);
 }

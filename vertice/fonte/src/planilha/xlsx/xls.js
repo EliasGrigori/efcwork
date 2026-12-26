@@ -3,8 +3,9 @@
    ocultas, mescladas, painéis congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e
    validação (xlsExtras.js). Não vem (o relatório conta): formas, filtros, macros e abas de gráfico.
    Excel 95 ou mais antigo é recusado com a explicação; com senha, quem abre antes é o nucleo/senhaAntiga.js. Sem tela. */
+import { prefixo } from '../formula.js';
 import { corDe, FORMATOS_EMBUTIDOS } from './estilos.js';
-import { nomeAbaNaFormula, letraCol, chave, textoFaixa } from '../ref.js'; import { protDoXls } from '../protecao.js'; /* v0.6.242 */
+import { letraCol, chave, textoFaixa } from '../ref.js'; import { protDoXls } from '../protecao.js'; /* v0.6.242 */
 import { montarLivro } from './outrosFormatos.js'; import { completarLivro } from './antigosExtras.js'; import { cfXls, colar, condFmt, figurasXls, formasXls, graficoXls, lugarXls, validacaoXls } from './xlsExtras.js'; /* v0.6.237 */
 
 const ASSINA = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -95,8 +96,8 @@ export function formulaDoBiff(b, i, n, ctx, base) {
       case 0x39: { const x = ctx.externas[u16(i)], nm = x && ctx.nomesDeFora[x.livro] && ctx.nomesDeFora[x.livro][u16(i + 2) - 1]; i += 6; if (!nm) throw new NaoDa('nome de fora'); p.push(nm.replace(/^_xlfn\./i, '')); break; }
       case 0x3a: case 0x3b: case 0x3c: case 0x3d: {
         const x = ctx.externas[u16(i)]; i += 2; if (!x || !ctx.internos[x.livro]) throw new NaoDa('outro arquivo');
-        const a = ctx.abas[x.a], z = ctx.abas[x.z]; if (!a || !z) { p.push('#REF!'); i += t === 0x3a || t === 0x3c ? 4 : 8; break; } if (x.a !== x.z) throw new NaoDa('3D');
-        if (t === 0x3a) { p.push(nomeAbaNaFormula(a.nome) + '!' + refDe(u16(i), u16(i + 2), !!base && base.rel3d).t); i += 4; } else if (t === 0x3b) { p.push(nomeAbaNaFormula(a.nome) + '!' + areaDe(i, !!base && base.rel3d)); i += 8; } else { p.push('#REF!'); i += t === 0x3c ? 4 : 8; }
+        const a = ctx.abas[x.a], z = ctx.abas[x.z]; if (!a || !z) { p.push('#REF!'); i += t === 0x3a || t === 0x3c ? 4 : 8; break; } const nm = prefixo({ aba: a.nome, ate: x.a !== x.z ? z.nome : undefined }); /* v0.6.258: Jan:Dez!C1 */
+        if (t === 0x3a) { p.push(nm + refDe(u16(i), u16(i + 2), !!base && base.rel3d).t); i += 4; } else if (t === 0x3b) { p.push(nm + areaDe(i, !!base && base.rel3d)); i += 8; } else { p.push('#REF!'); i += t === 0x3c ? 4 : 8; }
         break;
       }
       default: throw new NaoDa('pedaço 0x' + t0.toString(16));
@@ -224,6 +225,7 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
         case 0x4bc: repetidas.push({ l1: u16(i), l2: u16(i + 2), c1: b[i + 4], c2: b[i + 5], i: i + 10, n: u16(i + 8) }); break;
         case 0x221: matrizes.push({ l1: u16(i), l2: u16(i + 2), c1: b[i + 4], c2: b[i + 5], i: i + 14, n: u16(i + 12) }); break;
         case 0x208: { const l = u16(i), h = u16(i + 6), g = u32(i + 12); if (g & 0x20) s.ocL[l] = 1; if (!(h & 0x8000) && h) s.alt[l] = Math.round(((h & 0x7fff) / 20) * (4 / 3)); break; }
+        case 0x11: pasta.iter = u16(i) || pasta.iter; break; case 0x0c: pasta.itn = u16(i); break; case 0x10: pasta.itd = v.getFloat64(i, true); break; /* v0.6.258 */
         case 0x7d: { const z = Math.min(255, u16(i + 2)), w = larguraPx(u16(i + 4)), oc = u16(i + 8) & 1; for (let c = u16(i); c <= z; c++) { if (oc) s.ocC[c] = 1; s.larg[c] = w; } break; }
         case 0x55: s.largP = Math.max(8, Math.ceil((u16(i) * 7 + 5) / 8) * 8); break;
         case 0x225: { const h = u16(i + 2); if (h) s.altP = Math.round((h / 20) * (4 / 3)); if (u16(i) & 2) conta('Linhas escondidas até o fim da aba'); break; }
@@ -263,5 +265,5 @@ export function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso = () =
     lidas.push(s);
   });
   const defs = []; nomes.forEach((q, k) => { if (q.pronto || q.macro || q.oculto || /^_xl/i.test(q.n)) return; const [i, n] = nomesBrutos[k]; let ref = null; try { ref = formulaDoBiff(b, i, n, ctx, { l: 0, c: 0 }); } catch { ref = null; } if (ref) defs.push({ n: q.n, ref }); else conta('Nomes que não deu para ler'); });
-  return completarLivro(montarLivro({ protPasta: pasta.est ? { ...(pasta.senha ? { a: { password: pasta.senha.toString(16).toUpperCase().padStart(4, '0') } } : {}), ...(pasta.jan ? { j: 1 } : {}) } : null, abas: lidas, nomes: defs, fonte: base.nome, tam: base.tam, fora, nomeArquivo, bytes: bytes.length, limites, agora, tipo: 'xls', aoProgresso }), lidas);
+  return completarLivro(montarLivro({ iter: pasta.iter ? { n: pasta.itn || 100, d: pasta.itd ?? 0.001 } : null, protPasta: pasta.est ? { ...(pasta.senha ? { a: { password: pasta.senha.toString(16).toUpperCase().padStart(4, '0') } } : {}), ...(pasta.jan ? { j: 1 } : {}) } : null, abas: lidas, nomes: defs, fonte: base.nome, tam: base.tam, fora, nomeArquivo, bytes: bytes.length, limites, agora, tipo: 'xls', aoProgresso }), lidas);
 }

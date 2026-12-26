@@ -80,7 +80,7 @@ const FAIXAS = {
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
       { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome']]] },
       { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']], ['g', 'formula.inspecao']] },
-      { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora']] },
+      { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora'], ['g', 'formula.iterativo']] },
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [

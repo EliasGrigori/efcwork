@@ -31,7 +31,7 @@ import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem 
 import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, lugarLivre, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
 import { FM, temLink, textoDaForma } from './formas.js';
 import { FormaView, JanelaForma, valoresLigados } from './formasUi.jsx';
-import * as I from './inserir.js';
+import * as I from './inserir.js'; import { abasEntre } from './variasAbas.js'; /* v0.6.258 */
 import { JanelaTabela, JanelaStatus, JanelaLink, JanelaBotao, JanelaImagem } from './inserirUi.jsx';
 import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
@@ -1296,7 +1296,7 @@ export function Planilha({ arquivo, cx }) {
   const refsDaFormula = useMemo(() => {
     if (!ehFormula) return SEM_REFS;
     const { refs } = pedacosColoridos(edit.texto.slice(1));
-    return refs.filter((r) => (r.aba == null ? edit.abaId === abaId : c.abas[abaId].nome.toLowerCase() === String(r.aba).toLowerCase()))
+    return refs.filter((r) => (r.aba == null ? edit.abaId === abaId : r.ate != null ? abasEntre(c.ordem, motor.abaId(r.aba), motor.abaId(r.ate)).includes(abaId) : c.abas[abaId].nome.toLowerCase() === String(r.aba).toLowerCase()))
       .map((r) => ({ ...(r.t === 'ref' ? { l1: r.l, c1: r.c, l2: r.l, c2: r.c } : normalFaixa(r)), cor: r.cor }))
       .map((r) => ({ ...r, l2: Math.min(r.l2, Math.max(r.l1, usado.lMax + 1, G.l1)), c2: Math.min(r.c2, Math.max(r.c1, usado.cMax + 1, G.c1)) }));
   }, [ehFormula, edit && edit.texto, abaId, c.abas, usado, G.l1, G.c1]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1353,9 +1353,14 @@ export function Planilha({ arquivo, cx }) {
   };
   const textoRefPara = (f, abaDoClique) => {
     const e = editRef.current;
+    if (e.ateAba && c.abas[e.ateAba] && e.ateAba !== abaDoClique) { /* v0.6.258: Shift + clique em outra aba: Jan:Dez!C1 */
+      const [a, b] = c.ordem.indexOf(e.ateAba) < c.ordem.indexOf(abaDoClique) ? [e.ateAba, abaDoClique] : [abaDoClique, e.ateAba], x = normalFaixa(f);
+      return refTexto({ aba: c.abas[a].nome, ate: c.abas[b].nome, ...(x.l1 === x.l2 && x.c1 === x.c2 ? { t: 'ref', l: x.l1, c: x.c1 } : { t: 'area', tipo: 'cel', ...x }) });
+    }
     const pref = abaDoClique !== e.abaId ? nomeAbaNaFormula(c.abas[abaDoClique].nome) + '!' : '';
     return pref + textoFaixa(normalFaixa(f));
   };
+  const juntarAbas = (id) => { const e = editRef.current; if (!e) return; const n = { ...e, onde: 'barra', ateAba: id }; editRef.current = n; setEdit(n); if (n.aponta && n.aponta.ponta) { const { ancora: a, ponta: p } = n.aponta; apontar({ l1: a.l, c1: a.c, l2: p.l, c2: p.c }); } };
   const apontar = (f, abaDoClique = abaId) => {
     const e = editRef.current;
     if (!e) return;
@@ -3039,7 +3044,7 @@ export function Planilha({ arquivo, cx }) {
       problemas={problemas} aoCorrigir={(p) => { const t = '=' + corrigir(edit.texto.slice(1), [p]); setEdit({ ...edit, texto: t, cursor: Math.min(t.length, edit.cursor + (p.troca.novo.length - (p.troca.f - p.troca.i))), mostrarErros: false }); }}
       aoCorrigirTudo={() => { const t = '=' + corrigir(edit.texto.slice(1), problemas.filter((x) => x.nivel === 'erro')); setEdit({ ...edit, texto: t, cursor: t.length, mostrarErros: false }); }}
       previa={previa} etiquetas={etiquetas}
-      estilo={cel ? undefined : edit.onde === 'barra' || !posEditor ? { left: 8, top: 4 } : { left: Math.min(Math.max(0, posEditor.x), Math.max(0, tam.W - 468)), top: posEditor.y + posEditor.h + 4 + 40 }} />
+      estilo={cel ? undefined : edit.abaId !== abaId ? { left: 8, top: tam.H, transform: 'translateY(calc(-100% - 10px))' } /* v0.6.258: apontando em outra aba, embaixo: em cima tapava as células que se quer clicar */ : edit.onde === 'barra' || !posEditor ? { left: 8, top: 4 } : { left: Math.min(Math.max(0, posEditor.x), Math.max(0, tam.W - 468)), top: posEditor.y + posEditor.h + 4 + 40 }} />
   ) : null;
 
   const campoProps = (onde) => ({
@@ -3443,7 +3448,7 @@ export function Planilha({ arquivo, cx }) {
       )}
 
       <div className="pl-rodape">
-        <AbasPlanilha c={c} abaId={abaId} aoTrocar={(id) => { if (edit && ehFormula) { setEdit({ ...edit, onde: 'barra' }); trocarAba(id, true); } else trocarAba(id); }} aoNova={novaAbaFn} aoMenu={menuAba} somenteLeitura={somenteLeitura} />
+        <AbasPlanilha c={c} abaId={abaId} juntas={edit && ehFormula && edit.ateAba ? abasEntre(c.ordem, abaId, edit.ateAba) : null} aoTrocar={(id, ev) => { if (edit && ehFormula) { if (ev && ev.shiftKey && id !== abaId) { juntarAbas(id); return; } setEdit({ ...edit, onde: 'barra', ateAba: null }); trocarAba(id, true); } else trocarAba(id); }} aoNova={novaAbaFn} aoMenu={menuAba} somenteLeitura={somenteLeitura} />
         {/* v0.6.193 (R51): o zoom foi para a barra de status, com os modos de exibição (como no Excel) */}
       </div>
 

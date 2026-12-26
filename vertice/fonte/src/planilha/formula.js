@@ -4,7 +4,7 @@
 
 import { MAX_LIN, MAX_COL, numCol, letraCol, nomeAbaNaFormula } from './ref.js';
 import { acharFuncao, POR_EN } from './nomesFuncoes.js';
-import { ERRO_PT, ERRO_DE_PT } from './valores.js';
+import { ERRO_PT, ERRO_DE_PT } from './valores.js'; import { ehVarias, excluirVarias, renomearVarias } from './variasAbas.js'; /* v0.6.258 */
 
 export const LOC = {
   pt: { sep: ';', dec: ',', arrCol: '\\', arrLin: ';', V: 'VERDADEIRO', F: 'FALSO' },
@@ -17,7 +17,7 @@ export class ErroFormula extends Error {
 
 const RX_ERRO = /^#(DIV\/0!|N\/A|N\/D|REF!|VALUE!|VALOR!|NAME\?|NOME\?|NUM!|NÚM!|NULL!|NULO!|SPILL!|DESPEJAR!|CALC!)/i;
 const RX_ABA_ASPAS = /^'((?:[^']|'')+)'!/;
-const RX_ABA = /^([A-Za-zÀ-ÿ_][\wÀ-ÿ.]*)!/;
+const RX_ABA = /^((?:\[\d+\])?[A-Za-zÀ-ÿ_][\wÀ-ÿ.]*)!/, RX_ABAS = /^([A-Za-zÀ-ÿ_][\wÀ-ÿ.]*):([A-Za-zÀ-ÿ_][\wÀ-ÿ.]*)!/; /* v0.6.258: Jan:Dez!C1 e [1]Plan1!A1 (outro arquivo) */
 const RX_CEL = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})(?::(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7}))?(?![\wÀ-ÿ.(])/;
 const RX_COLS = /^(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![\wÀ-ÿ.(])/;
 const RX_LINS = /^(\$?)(\d{1,7}):(\$?)(\d{1,7})(?![\wÀ-ÿ.(])/;
@@ -28,29 +28,30 @@ const linOk = (n) => n >= 1 && n <= MAX_LIN;
 /** Lê a célula/faixa na posição (com aba opcional). null se não for referência. */
 function lerRef(s, i) {
   const resto = s.slice(i);
-  let aba = null, tam = 0;
+  let aba = null, ate = null, tam = 0;
   let m = RX_ABA_ASPAS.exec(resto);
-  if (m) { aba = m[1].replace(/''/g, "'"); tam = m[0].length; }
+  if (m) { aba = m[1].replace(/''/g, "'"); tam = m[0].length; const p = aba.indexOf(':'); if (p > 0 && p < aba.length - 1) { ate = aba.slice(p + 1); aba = aba.slice(0, p); } }
+  else if ((m = RX_ABAS.exec(resto))) { aba = m[1]; ate = m[2]; tam = m[0].length; }
   else if ((m = RX_ABA.exec(resto))) { aba = m[1]; tam = m[0].length; }
-  const r = resto.slice(tam);
+  const r = resto.slice(tam), x = ate == null || ate.toLowerCase() === aba.toLowerCase() ? { aba } : { aba, ate };
   if ((m = RX_CEL.exec(r))) {
     const c1 = numCol(m[2]), l1 = +m[4];
     if (c1 >= 0 && linOk(l1)) {
       if (m[6]) {
         const c2 = numCol(m[6]), l2 = +m[8];
         if (c2 < 0 || !linOk(l2)) return null;
-        return { t: 'area', tipo: 'cel', aba, l1: l1 - 1, c1, l2: l2 - 1, c2, al1: !!m[3] && m[3] === '$', ac1: m[1] === '$', al2: m[7] === '$', ac2: m[5] === '$', tam: tam + m[0].length };
+        return { t: 'area', tipo: 'cel', ...x, l1: l1 - 1, c1, l2: l2 - 1, c2, al1: !!m[3] && m[3] === '$', ac1: m[1] === '$', al2: m[7] === '$', ac2: m[5] === '$', tam: tam + m[0].length };
       }
-      return { t: 'ref', aba, l: l1 - 1, c: c1, al: m[3] === '$', ac: m[1] === '$', tam: tam + m[0].length };
+      return { t: 'ref', ...x, l: l1 - 1, c: c1, al: m[3] === '$', ac: m[1] === '$', tam: tam + m[0].length };
     }
   }
   if ((m = RX_COLS.exec(r))) {
     const c1 = numCol(m[2]), c2 = numCol(m[4]);
-    if (c1 >= 0 && c2 >= 0) return { t: 'area', tipo: 'col', aba, l1: 0, l2: MAX_LIN - 1, c1, c2, ac1: m[1] === '$', ac2: m[3] === '$', al1: false, al2: false, tam: tam + m[0].length };
+    if (c1 >= 0 && c2 >= 0) return { t: 'area', tipo: 'col', ...x, l1: 0, l2: MAX_LIN - 1, c1, c2, ac1: m[1] === '$', ac2: m[3] === '$', al1: false, al2: false, tam: tam + m[0].length };
   }
   if ((m = RX_LINS.exec(r))) {
     const l1 = +m[2], l2 = +m[4];
-    if (linOk(l1) && linOk(l2)) return { t: 'area', tipo: 'lin', aba, c1: 0, c2: MAX_COL - 1, l1: l1 - 1, l2: l2 - 1, al1: m[1] === '$', al2: m[3] === '$', ac1: false, ac2: false, tam: tam + m[0].length };
+    if (linOk(l1) && linOk(l2)) return { t: 'area', tipo: 'lin', ...x, c1: 0, c2: MAX_COL - 1, l1: l1 - 1, l2: l2 - 1, al1: m[1] === '$', al2: m[3] === '$', ac1: false, ac2: false, tam: tam + m[0].length };
   }
   return aba ? { t: 'abaSemRef', aba, tam } : null;
 }
@@ -98,7 +99,7 @@ export function tokenizar(s, loc = 'pt') {
       if (anterior && (anterior.t === 'ref') && anterior.f === i) { anterior.spill = true; anterior.f = i + 1; i++; continue; }
       out.push({ t: 'ruim', v: ch, i: ini, f: i + 1 }); i++; continue;
     }
-    if (podeRef && (/[A-Za-zÀ-ÿ_'$\d]/.test(ch))) {
+    if (podeRef && (/[A-Za-zÀ-ÿ_'$\d[]/.test(ch))) {
       const r = lerRef(s, i);
       if (r && r.t !== 'abaSemRef') {
         const { tam, ...v } = r;
@@ -268,7 +269,7 @@ export function ler(texto, loc = 'pt') {
         const achou = acharFuncao(t.v);
         const args = argumentos();
         if (achou && COM_CONTA.has(achou.f.en)) temConta = true;
-        return { t: 'fn', n: achou ? achou.f.en : t.cru || t.v, desc: !achou, como: achou ? achou.como : null, digitado: t.v, args, i: t.i, f: tk[p - 1].f };
+        return { t: 'fn', n: achou ? achou.f.en : t.cru || t.v, desc: !achou, como: achou ? achou.como : null, digitado: t.v, args, ...(args.some(ehVarias) ? { varias: true } : null), i: t.i, f: tk[p - 1].f };
       }
       case 'abre': {
         const a = expr();
@@ -322,14 +323,14 @@ function numTexto(v, loc) {
   }
   return loc === 'pt' ? s.replace('.', ',') : s;
 }
-const prefixo = (aba) => (aba == null ? '' : nomeAbaNaFormula(aba) + '!');
+export const prefixo = (n) => (n.aba == null ? '' : n.ate == null ? nomeAbaNaFormula(n.aba) + '!' : nomeAbaNaFormula(n.aba) === n.aba && nomeAbaNaFormula(n.ate) === n.ate ? `${n.aba}:${n.ate}!` : `'${`${n.aba}:${n.ate}`.replace(/'/g, "''")}'!`);
 const celTx = (l, c, al, ac) => (ac ? '$' : '') + letraCol(c) + (al ? '$' : '') + (l + 1);
 
 export function refTexto(n) {
-  if (n.t === 'ref') return prefixo(n.aba) + celTx(n.l, n.c, n.al, n.ac) + (n.spill ? '#' : '');
-  if (n.tipo === 'col') return prefixo(n.aba) + (n.ac1 ? '$' : '') + letraCol(n.c1) + ':' + (n.ac2 ? '$' : '') + letraCol(n.c2);
-  if (n.tipo === 'lin') return prefixo(n.aba) + (n.al1 ? '$' : '') + (n.l1 + 1) + ':' + (n.al2 ? '$' : '') + (n.l2 + 1);
-  return prefixo(n.aba) + celTx(n.l1, n.c1, n.al1, n.ac1) + ':' + celTx(n.l2, n.c2, n.al2, n.ac2);
+  if (n.t === 'ref') return prefixo(n) + celTx(n.l, n.c, n.al, n.ac) + (n.spill ? '#' : '');
+  if (n.tipo === 'col') return prefixo(n) + (n.ac1 ? '$' : '') + letraCol(n.c1) + ':' + (n.ac2 ? '$' : '') + letraCol(n.c2);
+  if (n.tipo === 'lin') return prefixo(n) + (n.al1 ? '$' : '') + (n.l1 + 1) + ':' + (n.al2 ? '$' : '') + (n.l2 + 1);
+  return prefixo(n) + celTx(n.l1, n.c1, n.al1, n.ac1) + ':' + celTx(n.l2, n.c2, n.al2, n.ac2);
 }
 
 export function escrever(n, loc = 'en') {
@@ -418,7 +419,7 @@ export function deslocar(arv, dl, dc) {
   });
 }
 
-const daAba = (n, abaAlvo, abaDaFormula) => { const a = n.aba == null ? abaDaFormula : n.aba; return a != null && abaAlvo != null && String(a).toLowerCase() === String(abaAlvo).toLowerCase(); };
+const daAba = (n, abaAlvo, abaDaFormula) => { if (n.ate != null) return false; /* várias abas: o endereço não anda (como no Excel) */ const a = n.aba == null ? abaDaFormula : n.aba; return a != null && abaAlvo != null && String(a).toLowerCase() === String(abaAlvo).toLowerCase(); };
 
 /**
  * Inserir (n > 0) ou excluir (n < 0) linhas/colunas a partir do índice i na aba abaAlvo.
@@ -464,10 +465,10 @@ export const tirarLinhasNaArvore = (arv, { abaAlvo, abaDaFormula, antes }) => ma
   if (r.tipo === 'col') return r; const a = r.l1 - antes(r.l1), b = r.l2 - antes(r.l2 + 1); return b < a ? REF_ERR : { ...r, l1: a, l2: b };
 });
 export function renomearAbaNaArvore(arv, velho, novo) {
-  return mapearRefs(arv, (r) => (r.aba != null && r.aba.toLowerCase() === velho.toLowerCase() ? { ...r, aba: novo } : r));
+  return mapearRefs(arv, (r) => renomearVarias(r, velho, novo));
 }
-export function excluirAbaNaArvore(arv, nome) {
-  return mapearRefs(arv, (r) => (r.aba != null && r.aba.toLowerCase() === nome.toLowerCase() ? REF_ERR : r));
+export function excluirAbaNaArvore(arv, nome, nomes = []) {
+  return mapearRefs(arv, (r) => (r.ate != null ? excluirVarias(r, nome, nomes) || REF_ERR : r.aba != null && r.aba.toLowerCase() === nome.toLowerCase() ? REF_ERR : r));
 }
 export function renomearNomeNaArvore(arv, velho, novo) {
   return mapearRefs(arv, (r) => r, (n) => (n.n.toLowerCase() === velho.toLowerCase() ? { ...n, n: novo } : n));
@@ -479,8 +480,8 @@ export function dependencias(arv) {
   let volatil = false, desconhecidas = [];
   (function vai(n) {
     switch (n.t) {
-      case 'ref': faixas.push({ aba: n.aba, l1: n.l, c1: n.c, l2: n.l, c2: n.c, spill: !!n.spill }); break;
-      case 'area': faixas.push({ aba: n.aba, l1: n.l1, c1: n.c1, l2: n.l2, c2: n.c2 }); break;
+      case 'ref': faixas.push({ aba: n.aba, ate: n.ate, l1: n.l, c1: n.c, l2: n.l, c2: n.c, spill: !!n.spill }); break;
+      case 'area': faixas.push({ aba: n.aba, ate: n.ate, l1: n.l1, c1: n.c1, l2: n.l2, c2: n.c2 }); break;
       case 'nome': nomes.add(n.n.toLowerCase()); break;
       case 'fn': {
         const f = POR_EN[n.n];

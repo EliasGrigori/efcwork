@@ -13,7 +13,7 @@ const MAX_CELULAS = 1500000;
  * abas: [{ nome, oculta, cel: [{ l, c, v, f, e (estilo), semF, da, area, coberta }], larg, alt, ocL, ocC, mesc, cong, largP, altP, semGrade, com }]
  * nomes: [{ n, ref }] · fora: Map(item → quantos)
  */
-export function montarLivro({ protPasta = null, abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
+export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], fonte = 'Calibri', tam = 11, fora = new Map(), nomeArquivo, bytes = 0, agora = new Date(), tipo, aoProgresso = () => {} }) {
   if (!abas.length) throw new Error('O arquivo não tem nenhuma aba de planilha.');
   const rel = { arquivo: nomeArquivo, em: agora.toISOString(), bytes, formato: tipo, abas: [], fora: [], avisos: [], semCalculo: 0, exemplosSemCalculo: [], comRef: 0, exemploRef: '', celulas: 0, formulas: 0, extras: { validacoes: 0, listas: 0, condicionais: 0, notas: 0, conversas: 0, respostas: 0, abasComRegras: [], graficos: 0 } };
   const c = { v: 1, ordem: [], abas: {}, estilos: [{}], nomes: {}, seq: abas.length + 1 }; let estilos = [{}], soValor = 0;
@@ -54,6 +54,7 @@ export function montarLivro({ protPasta = null, abas, nomes = [], fonte = 'Calib
   for (const [id, k, u] of links) { const x = c.abas[id].cel[k], m = /^#(?:\$?'((?:[^']|'')+)'|\$?([^'.!]+))[.!]\$?([A-Z]+)\$?(\d+)/i.exec(u), alvo = m && c.ordem.find((i) => c.abas[i].nome === (m[1] != null ? m[1].replace(/''/g, "'") : m[2])); if (!x) continue; if (alvo) x.lk = { t: 'a', a: alvo, r: m[3].toUpperCase() + m[4] }; else { const s = urlSegura(u); if (s) x.lk = { t: 'u', u: s }; } }
   if (c.ordem.every((id) => c.abas[id].oculta)) delete c.abas[c.ordem[0]].oculta;
   for (const q of nomes) { const k = q.n.toLowerCase(), r = conferir(q.ref); if (r && !c.nomes[k] && /^[A-Za-z_\\À-ÿ][\wÀ-ÿ.\\?]*$/.test(q.n)) c.nomes[k] = { n: q.n, ref: r.f }; }
+  if (iter) c.iter = iter; /* v0.6.258 */
   if (protPasta) { c.protPasta = protPasta; rel.extras.pastaProtegida = true; }
   c.estilos = estilos; if (fonte) c.fonteBase = fonte; if (tam && tam !== 11) c.tamBase = tam; c.calcExcel = true;
   rel.avisos.push(tipo === 'ods' ? 'O arquivo é do LibreOffice (.ods): aqui ele vira uma planilha do Vértice. Em Salvar como Excel, sai como .xlsx; para voltar ao LibreOffice, use Salvar como .ods.' : 'O arquivo é do Excel antigo (.xls): aqui ele vira uma planilha do Vértice e, ao salvar, sai como .xlsx.');

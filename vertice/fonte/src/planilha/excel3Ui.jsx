@@ -147,3 +147,23 @@ export function PainelInspecao({ c, abaId, motor, faixas, mudar, somenteLeitura,
   );
 }
 const mostra = (f) => { try { return paraMostrar(f); } catch { return f; } };
+
+/* v0.6.258: Opções > Fórmulas > Habilitar cálculo iterativo, do Excel */
+export function JanelaIterativo({ x, aoFechar }) {
+  const it = x.c.iter, [liga, setLiga] = useState(!!it), [n, setN] = useState(String(it ? it.n : 100)), [d, setD] = useState(String(it ? it.d : 0.001).replace('.', ','));
+  const nn = Number(n), dn = Number(d.replace(',', '.')), erro = !liga ? '' : !(Number.isInteger(nn) && nn >= 1 && nn <= 32767) ? 'O número de vezes vai de 1 a 32767.' : !(d.trim() !== '' && dn >= 0) ? 'A diferença é um número a partir de 0.' : '';
+  const ok = () => { if (erro) return; aoFechar(); const novo = liga ? { n: nn, d: dn } : undefined; if (JSON.stringify(novo) !== JSON.stringify(it)) x.mudar({ 'conteudo.iter': novo }, liga ? 'Ligar o cálculo iterativo' : 'Desligar o cálculo iterativo'); };
+  return (
+    <Janela titulo="Cálculo Iterativo" icone="n:iterativo" subtitulo="Para contas que dependem delas mesmas" aoFechar={aoFechar} classe="rg-jan" rodape={<><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-foco data-iter-ok disabled={!!erro} onClick={ok}>OK</button></>}>
+      <div className="janela-c rg-corpo">
+        <section className="rg-cartao">
+          <label className="dd-col"><input type="checkbox" data-iter-liga checked={liga} onChange={(e) => setLiga(e.target.checked)} /><span>Habilitar cálculo iterativo</span></label>
+          <label className="rg-campo it-campo"><span>Número máximo de vezes</span><input type="text" inputMode="numeric" data-iter-n disabled={!liga} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 90 }} /></label>
+          <label className="rg-campo it-campo"><span>Parar quando mudar menos que</span><input type="text" inputMode="decimal" data-iter-d disabled={!liga} value={d} onChange={(e) => setD(e.target.value)} style={{ width: 90 }} /></label>
+          {erro && <p className="rg-erro" role="alert">{erro}</p>}
+        </section>
+        <p className="rg-dica">Desligado, a conta circular fica em 0 e o Vértice avisa. Ligado, ela é refeita até o resultado parar de mudar.</p>
+      </div>
+    </Janela>
+  );
+}

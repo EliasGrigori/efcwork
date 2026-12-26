@@ -52,7 +52,7 @@ export function moldeDe(f) {
 }
 function criar(t, n) {
   let q = 0; const f = t.replace(/\u0001/g, () => String(BASE + q++)); let arv; try { arv = ler(f, 'en'); } catch { return null; }
-  const d = dependencias(arv); if (d.nomes.length || d.desconhecidas.length) return null;
+  const d = dependencias(arv); if (d.nomes.length || d.desconhecidas.length || d.faixas.some((r) => r.ate != null || (r.aba && r.aba[0] === '['))) return null;
   const idx = (l) => (l >= BASE - 1 && l < BASE - 1 + n ? l - BASE + 1 : -1); let vistas = 0;
   const fx = d.faixas.map((r) => { const a = idx(r.l1), b = idx(r.l2); vistas += a >= 0 ? 1 : 0; if (b !== a && b >= 0) vistas++; return { aba: r.aba, c1: r.c1, c2: r.c2, a, b, l1: r.l1, l2: r.l2, spill: r.spill }; });
   if (vistas !== n) return null; /* alguma referência virou outra coisa: não arrisca */

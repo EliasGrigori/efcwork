@@ -735,7 +735,7 @@ export function renomearAba(c, abaId, novo) {
 
 /** Excluir a aba: quem apontava para ela passa a mostrar #REF! (como o Excel). */
 export function excluirAba(c, abaId) {
-  const nome = c.abas[abaId].nome;
+  const nome = c.abas[abaId].nome, nomesAntes = c.ordem.map((id) => c.abas[id].nome);
   const mud = { [`conteudo.abas.${abaId}`]: undefined, 'conteudo.ordem': c.ordem.filter((x) => x !== abaId) };
   for (const id of c.ordem) {
     if (id === abaId) continue;
@@ -745,13 +745,13 @@ export function excluirAba(c, abaId) {
     for (const ch of Object.keys(cel)) {
       const x = cel[ch];
       if (x.f == null || !x.f.includes('!')) continue;
-      const nf = reescrever(x.f, (a) => excluirAbaNaArvore(a, nome));
+      const nf = reescrever(x.f, (a) => excluirAbaNaArvore(a, nome, nomesAntes));
       if (nf !== x.f) { cel[ch] = { ...x, f: nf }; mudou = true; }
     }
     if (mudou) mud[`conteudo.abas.${id}.cel`] = cel;
     { const perde = (ref, d) => d && !d.xl && ((d.ocu && d.ocu.length) || (d.per && d.per.length)) && (c.abas[abaId].seg || []).some((s) => s.din === ref || (s.tb && s.tb.includes(ref))) ? { ...d, ocu: undefined, per: undefined } : d; if (perde(id, aba.din) !== aba.din) mud[`conteudo.abas.${id}.din`] = perde(id, aba.din); const ds = aba.dins, nds = ds && ds.map((d) => perde(`${id}~${d.k}`, d)); if (ds && nds.some((x, j) => x !== ds[j])) mud[`conteudo.abas.${id}.dins`] = nds; } /* v0.6.228: os botões saíram com a aba; o filtro que só eles faziam também (o resumo se refaz ao abrir) */
     if (aba.mini && Object.values(aba.mini).some((m) => m.a === abaId)) { const v = Object.fromEntries(Object.entries(aba.mini).filter(([, m]) => m.a !== abaId)); mud[`conteudo.abas.${id}.mini`] = Object.keys(v).length ? v : undefined; } /* v0.6.231 */
-    if (aba.painel && Array.isArray(aba.painel.pecas)) { const pn = reescreverContas(aba.painel, (f) => reescrever(f, (a) => excluirAbaNaArvore(a, nome))); if (pn !== aba.painel) mud[`conteudo.abas.${id}.painel`] = pn; }
+    if (aba.painel && Array.isArray(aba.painel.pecas)) { const pn = reescreverContas(aba.painel, (f) => reescrever(f, (a) => excluirAbaNaArvore(a, nome, nomesAntes))); if (pn !== aba.painel) mud[`conteudo.abas.${id}.painel`] = pn; }
   }
   return mud;
 }
