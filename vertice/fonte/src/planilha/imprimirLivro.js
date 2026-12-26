@@ -138,17 +138,27 @@ export function gerarImpressao(c, motor, { imp, alvo, abaId, faixa, nomeArquivo,
   return { paginas: todas, esc, aviso };
 }
 
+/** A página da janela de imprimir. v0.6.280: cada folha no seu papel (a pasta inteira com abas em pé e deitadas saía toda no papel da
+    primeira, e a aba deitada ficava cortada ou encolhida). */
+export function paginaParaImprimir(paginas, titulo) {
+  const papeis = [], qual = (p) => { const k = p.W + 'x' + p.H; let i = papeis.findIndex((x) => x.k === k); if (i < 0) { papeis.push({ k, W: p.W, H: p.H }); i = papeis.length - 1; } return i; };
+  const folhas = paginas.map((p, i) => `<div class="pg pp${qual(p)}">${svgDaPagina(p, { id: 'i' + i + '_' })}</div>`).join('');
+  const css = papeis.map((x, i) => `${i ? `@page pp${i}` : '@page'}{size:${x.W}pt ${x.H}pt;margin:0}.pp${i}{width:${x.W}pt;height:${x.H}pt;${i ? `page:pp${i}` : ''}}`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${String(titulo || 'planilha').replace(/[<>&]/g, '')}</title><style>${css}html,body{margin:0;padding:0;background:#fff}.pg{overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg:last-child{page-break-after:auto;break-after:auto}.pg svg{display:block;width:100%;height:100%}</style></head><body>${folhas}</body></html>`;
+}
+
 /** Manda as páginas para a impressora (janela de imprimir do navegador), por um quadro escondido. */
 export async function imprimirPaginas(paginas, titulo) {
   if (!paginas.length) return;
-  const p0 = paginas[0];
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${String(titulo || 'planilha').replace(/[<>&]/g, '')}</title><style>@page{size:${p0.W}pt ${p0.H}pt;margin:0}html,body{margin:0;padding:0;background:#fff}.pg{width:${p0.W}pt;height:${p0.H}pt;overflow:hidden;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}.pg svg{display:block;width:100%;height:100%}</style></head><body>${paginas.map((p, i) => `<div class="pg">${svgDaPagina(p, { id: 'i' + i + '_' })}</div>`).join('')}</body></html>`;
+  const html = paginaParaImprimir(paginas, titulo);
   const fr = document.createElement('iframe');
   fr.setAttribute('aria-hidden', 'true');
   fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   document.body.appendChild(fr);
   const d = fr.contentDocument;
   d.open(); d.write(html); d.close();
-  await new Promise((ok) => setTimeout(ok, 250));
+  /* v0.6.280: espera as fotos das páginas ficarem prontas (até 8 s); antes eram sempre 250 ms, e foto grande saía em branco */
+  const fotos = [...new Set([...d.querySelectorAll('image')].map((i) => i.getAttribute('href') || i.getAttribute('xlink:href')).filter(Boolean))];
+  await Promise.race([Promise.all([new Promise((ok) => setTimeout(ok, 250)), ...fotos.map((src) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = src; }))]), new Promise((ok) => setTimeout(ok, 8000))]);
   try { fr.contentWindow.focus(); fr.contentWindow.print(); } finally { setTimeout(() => fr.remove(), 60000); }
 }

@@ -3,6 +3,7 @@
    v0.6.6 (Grok B03): com transparência (RGB + máscara de opacidade, compactados), para o painel escuro aparecer por baixo
    e o texto branco não sumir; imagem sem nenhum ponto transparente continua JPEG (menor). */
 import { textoPdf, textoInfo } from '../quadro/pdf.js';
+import { trechosPdf, chaveTrecho, desenharTrecho, fontesInvisiveis } from './letrasPdf.js';
 
 /* larguras da Helvetica e da Helvetica-Bold (AFM), caracteres 32 a 126, em milésimos do tamanho */
 const HN = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
@@ -45,8 +46,9 @@ export function pdfDasPaginas(paginas, { titulo = 'Planilha', imagens = new Map(
     } else n = add({ dict: `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>`, stream: im.bytes });
     idImg.set(svg, n);
   }
-  const fontes = `/Font << /F1 ${F[0]} 0 R /F2 ${F[1]} 0 R /F3 ${F[2]} 0 R /F4 ${F[3]} 0 R >>`;
-  const kids = [];
+  const inv = fontesInvisiveis(add); /* v0.6.280 */
+  const fontesBase = `/Font << /F1 ${F[0]} 0 R /F2 ${F[1]} 0 R /F3 ${F[2]} 0 R /F4 ${F[3]} 0 R`;
+  const kids = [], folhas = [];
   for (const pag of paginas) {
     const H = pag.H;
     const c = [];
@@ -57,10 +59,22 @@ export function pdfDasPaginas(paginas, { titulo = 'Planilha', imagens = new Map(
       else if (o.k === 'line') c.push(`${rgb(o.cor)} RG ${f2(o.w)} w ${f2(o.x1)} ${f2(H - o.y1)} m ${f2(o.x2)} ${f2(H - o.y2)} l S`);
       else if (o.k === 'text') {
         const fn = o.bold && o.italic ? '/F4' : o.bold ? '/F2' : o.italic ? '/F3' : '/F1';
-        const w = larguraHelvetica(o.t, o.size, o.bold);
+        /* v0.6.280: o que a fonte do PDF não tem (≤, ☑, Ω, outros alfabetos) entra como desenho da mesma letra */
+        const trechos = trechosPdf(o.t).map((tr) => { const im = tr.fora ? imagens.get(chaveTrecho(o, tr.t)) : null; return { ...tr, im, w: im ? im.medida.larg * o.size : larguraHelvetica(tr.t, o.size, o.bold) }; });
+        const w = trechos.reduce((a, b) => a + b.w, 0);
         const x = o.anchor === 'middle' ? o.x - w / 2 : o.anchor === 'end' ? o.x - w : o.x;
         const clip = o.clip ? `${f2(o.clip.x)} ${f2(H - o.clip.y - o.clip.h)} ${f2(o.clip.w)} ${f2(o.clip.h)} re W n ` : '';
-        let s = `q ${clip}${rgb(o.cor)} rg BT ${fn} ${f2(o.size)} Tf ${f2(x)} ${f2(H - o.y)} Td ${textoPdf(o.t)} Tj ET`;
+        let s = `q ${clip}${rgb(o.cor)} rg`, xt = x;
+        for (const tr of trechos) {
+          if (!tr.im) s += ` BT ${fn} ${f2(o.size)} Tf ${f2(xt)} ${f2(H - o.y)} Td ${textoPdf(tr.t)} Tj ET`;
+          else {
+            const n = idImg.get(chaveTrecho(o, tr.t)), m = tr.im.medida; usadas.add(n);
+            s += ` q ${f2(m.w * o.size)} 0 0 ${f2((m.cima + m.baixo) * o.size)} ${f2(xt - m.lado * o.size)} ${f2(H - o.y - m.baixo * o.size)} cm /Im${n} Do Q`;
+            const ps = inv.escrever(tr.t), tot = ps.reduce((a, b) => a + b.n, 0) * 0.5 * o.size;
+            s += ` BT 3 Tr ${f2((tr.w / tot) * 100)} Tz ${f2(xt)} ${f2(H - o.y)} Td ${ps.map((q) => `/V${q.fonte} ${f2(o.size)} Tf <${q.hex}> Tj`).join(' ')} ET BT 0 Tr 100 Tz ET`;
+          }
+          xt += tr.w;
+        }
         if (o.under) s += ` ${rgb(o.cor)} RG ${f2(o.size * 0.06)} w ${f2(x)} ${f2(H - o.y - o.size * 0.12)} m ${f2(x + w)} ${f2(H - o.y - o.size * 0.12)} l S`;
         if (o.strike) s += ` ${rgb(o.cor)} RG ${f2(o.size * 0.06)} w ${f2(x)} ${f2(H - o.y + o.size * 0.3)} m ${f2(x + w)} ${f2(H - o.y + o.size * 0.3)} l S`;
         c.push(s + ' Q');
@@ -73,17 +87,20 @@ export function pdfDasPaginas(paginas, { titulo = 'Planilha', imagens = new Map(
         /* v0.6.8: texto invisível (modo 3) por cima da forma: dá para pesquisar e copiar */
         if (o.oculto) {
           const sz = Math.max(4, Math.min(12, o.h * 0.5));
-          const lw = larguraHelvetica(o.oculto, sz, false) || 1;
+          const esp = trechosPdf(o.oculto).some((tr) => tr.fora) ? inv.escrever(o.oculto) : null; /* v0.6.280 */
+          const lw = esp ? esp.reduce((a, b) => a + b.n, 0) * 0.5 * sz : larguraHelvetica(o.oculto, sz, false) || 1;
           const tz = Math.max(1, Math.min(100, (o.w * 0.95 / lw) * 100));
-          c.push(`q ${clip}BT 3 Tr /F1 ${f2(sz)} Tf ${f2(tz)} Tz ${f2(o.x + o.w * 0.02)} ${f2(H - o.y - o.h / 2 - sz / 3)} Td ${textoPdf(o.oculto)} Tj ET Q`);
+          c.push(`q ${clip}BT 3 Tr /F1 ${f2(sz)} Tf ${f2(tz)} Tz ${f2(o.x + o.w * 0.02)} ${f2(H - o.y - o.h / 2 - sz / 3)} Td ${esp ? esp.map((q) => `/V${q.fonte} ${f2(sz)} Tf <${q.hex}> Tj`).join(' ') : textoPdf(o.oculto) + ' Tj'} ET Q`);
         }
       }
     }
     const cb = bytesLatin1(c.join('\n'));
     const nC = add({ dict: `<< /Length ${cb.length} >>`, stream: cb });
     const xo = usadas.size ? ` /XObject << ${[...usadas].map((n) => `/Im${n} ${n} 0 R`).join(' ')} >>` : '';
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(pag.W)} ${f2(pag.H)}] /Resources << ${fontes}${xo} >> /Contents ${nC} 0 R >>`));
+    folhas.push([pag, xo, nC]);
   }
+  const fontes = [fontesBase, ...inv.fechar()].join(' ') + ' >>';
+  for (const [pag, xo, nC] of folhas) kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(pag.W)} ${f2(pag.H)}] /Resources << ${fontes}${xo} >> /Contents ${nC} 0 R >>`));
   objetos[1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
   const info = add(`<< /Title ${textoInfo(titulo)} /Producer ${textoInfo('Vértice Docs')} /Creator ${textoInfo('Vértice Docs')} >>`);
   const partes = [];
@@ -158,6 +175,11 @@ export async function svgParaImagemPdf(svg, wPt, hPt, fator = 3) {
 export async function imagensDasPaginas(paginas) {
   const imagens = new Map();
   for (const p of paginas) for (const o of p.ops) if (o.k === 'img' && !imagens.has(o.svg)) { try { imagens.set(o.svg, await svgParaImagemPdf(o.svg, o.w, o.h)); } catch { imagens.set(o.svg, null); } }
+  for (const p of paginas) for (const o of p.ops) if (o.k === 'text') for (const tr of trechosPdf(o.t)) { /* v0.6.280 */
+    if (!tr.fora) continue;
+    const k = chaveTrecho(o, tr.t); if (imagens.has(k)) continue;
+    try { const d = desenharTrecho(o, tr.t), s = d && separarAlfa(d.rgba); if (!s) { imagens.set(k, null); continue; } const [r, a] = await Promise.all([compactar(s.rgb), compactar(s.alfa)]); imagens.set(k, { ...(r && a ? { rgb: r, alfa: a, flate: true } : { ...s, flate: false }), w: d.w, h: d.h, medida: d.medida }); } catch { imagens.set(k, null); }
+  }
   return imagens;
 }
 /** v0.6.16: baixa os bytes com o nome dado. */

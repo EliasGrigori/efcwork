@@ -104,18 +104,21 @@ export function lerForma(bruto) {
 /* v0.6.157 (0.7.7d): caixas de texto ligadas (Criar Vínculo): o texto da 1ª caixa que não cabe continua nas seguintes, linha inteira por linha inteira */
 const TEXTOS_CADEIA = new Map();
 let pedidoCadeia = 0;
-function agendarCadeias(doc) { const w = doc.defaultView; if (!w || pedidoCadeia) return; pedidoCadeia = w.requestAnimationFrame(() => { pedidoCadeia = 0; ajustarCadeias(doc); }); }
+function agendarCadeias(doc) { const w = doc.defaultView; if (!w || pedidoCadeia) return; pedidoCadeia = w.requestAnimationFrame(() => { pedidoCadeia = 0; if (ajustarCadeias(doc)) { if (semMedida++ < 40) agendarCadeias(doc); } else semMedida = 0; }); } /* v0.6.280: caixa ainda sem tamanho (o app acabando de montar): tenta de novo no próximo quadro */
+let semMedida = 0;
 export function ajustarCadeias(doc) {
-  const grupos = new Map();
+  const grupos = new Map(); let falta = false;
   for (const t of doc.querySelectorAll('[data-cadeia]')) { const raiz = t.closest('.dc-texto, .dc-imprimir, .dc-folhas') || doc.body, k = t.getAttribute('data-cadeia'); if (!grupos.has(raiz)) grupos.set(raiz, new Map()); const g = grupos.get(raiz); if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
   for (const g of grupos.values()) for (const caixas of g.values()) {
     caixas.sort((a, b) => Number(a.getAttribute('data-seq')) - Number(b.getAttribute('data-seq')));
     const t0 = caixas[0]; if (!t0 || t0.getAttribute('data-seq') !== '0' || !t0.firstElementChild) continue;
+    if (!t0.clientHeight) { falta = true; continue; }
     const r0 = t0.getBoundingClientRect(), esc = (r0.width / (t0.offsetWidth || r0.width || 1)) || 1, c0 = t0.firstElementChild, topo = c0.getBoundingClientRect().top;
     const g2 = doc.createRange(); g2.selectNodeContents(c0);
     const fundos = [...new Set([...g2.getClientRects()].filter((r) => r.height > 0).map((r) => Math.round((r.bottom - topo) / esc * 10) / 10))].sort((a, b) => a - b);
     let antes = 0;
     caixas.forEach((t, i) => {
+      if (i > 0 && t.querySelector(':scope > [data-espera]')) { const novo = c0.cloneNode(true), velho = t.firstElementChild; novo.style.width = velho.style.width; velho.replaceWith(novo); }
       const h = t.clientHeight, cabe = fundos.filter((y) => y <= antes + h + 0.5).pop() ?? antes + h, corte = Math.max(antes, cabe);
       const c = t.firstElementChild; if (!c) return;
       if (i > 0) c.style.transform = `translateY(${-antes}px)`;
@@ -124,6 +127,7 @@ export function ajustarCadeias(doc) {
       antes = corte;
     });
   }
+  return falta;
 }
 
 /* v0.6.158 (0.7.7e): o gradiente (defs) e os efeitos: sombra externa e brilho no filtro CSS do SVG; sombra interna e bisel num filtro do SVG */
@@ -210,7 +214,7 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
   if (f.ligada && f.texto == null && TEXTOS_CADEIA.has(f.ligada.id)) f.texto = TEXTOS_CADEIA.get(f.ligada.id);
   const torto = f.warp && f.warp !== 'textNoShape' && f.texto; /* v0.6.167 (0.8.0c): o WordArt transformado: as letras no caminho; o texto normal fica invisível por baixo (é nele que se escreve) */
   if (torto) { d.setAttribute('data-warp', f.warp); d.appendChild(svgWarp(doc, f.texto, f.warp, w, h)); }
-  if (f.texto != null && caixaDeTexto && !LINHAS.has(f.prst)) {
+  if ((f.texto != null || f.ligada) && caixaDeTexto && !LINHAS.has(f.prst)) {
     const simples = d.style.border !== '' || d.style.background !== '';
     const bw = simples && ln ? esp : 0;
     const L = caixaTexto.l + f.ins.l + bw, T = caixaTexto.t + f.ins.t + bw, R = w - caixaTexto.r + f.ins.r + bw, B = h - caixaTexto.b + f.ins.b + bw;
@@ -220,7 +224,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     const larg = Math.max(10, (vert ? h : w) - L - R);
     t.style.cssText = `position:absolute;left:${L - bw}pt;top:${T - bw}pt;right:${R - bw}pt;bottom:${B - bw}pt;display:flex;flex-direction:column;justify-content:${{ ctr: 'center', b: 'flex-end' }[f.ancoraTexto] || 'flex-start'};overflow:visible;${f.corTexto ? `color:${f.corTexto};` : ''}`;
     if (vert) { t.style.writingMode = vert === 90 ? 'vertical-rl' : 'vertical-rl'; if (vert === 270) t.style.transform = 'rotate(180deg)'; }
-    const c = caixaDeTexto(f.texto, larg);
+    let c = f.texto != null ? caixaDeTexto(f.texto, larg) : null;
+    if (!c && f.ligada) { c = doc.createElement('div'); c.style.width = larg + 'pt'; c.setAttribute('data-espera', ''); } /* v0.6.280: a ligada desenhada antes da primeira recebe o texto dela no ajuste (na impressão a segunda coluna sumia) */
     if (c && (f.cadeia || f.ligada)) { t.setAttribute('data-cadeia', f.cadeia || f.ligada.id); t.setAttribute('data-seq', String(f.ligada ? f.ligada.seq : 0)); t.style.overflow = 'hidden'; t.style.justifyContent = 'flex-start'; if (f.ligada) t.style.visibility = 'hidden'; agendarCadeias(doc); }
     if (c) t.appendChild(c);
     d.appendChild(t);

@@ -40,7 +40,7 @@ export async function exportarImagens(e, { todas = false, pagina = 1, nome = 'Do
   try {
     await Promise.all([...raiz.querySelectorAll('img')].map((im) => (im.decode ? im.decode().catch(() => {}) : null)));
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    if (raiz.querySelector('[data-cadeia]')) (await import('./formasDoc.js')).ajustarCadeias(document);
+    (await import('./flutuantesNoPapel.js')).acertarFlutuantes(raiz); /* v0.6.280 */
     (await import('./numeraisDoc.js')).numeraisNaFolha(raiz);
     const { toCanvas } = await import('html-to-image');
     const fontEmbedCSS = await fontesEmbutidas(raiz);

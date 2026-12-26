@@ -3,7 +3,7 @@
 
 import { canvasDoQuadro, quebrarTexto, marcaDemo, FONTE, COR_TEXTO, COR_GUT, fontesProntas, carregarImagens } from './desenho.js';
 import { normalizarImpQ, paginasDaImpressao, canvasDaFolha, tamanhoPapel } from './impressaoQuadro.js';
-import { montarPdfFolhas } from './pdf.js';
+import { montarPdfFolhas, cabeNoPdf } from './pdf.js';
 import { COR, porColuna, listaItens, folhas, recorte, noKanban } from './modelo.js';
 import { derivar } from './legenda.js';
 import { resumoTarefa, hojeISO } from './tarefa.js';
@@ -160,7 +160,10 @@ export async function pdfDoQuadro(c, nome, { vista, codigos, demo, imp, escolhid
   if (vista !== 'kanban') {
     const { cfg, lista } = await folhasConfiguradas(c, { imp, escolhidos, codigos, demo });
     const folhasPdf = [];
-    for (const { pg, cv } of lista) {
+    const letraFora = cfg.cabRod && lista.some(({ pg }) => ![...(nome + rotuloFolha(pg))].every(cabeNoPdf)); /* v0.6.280: nome com símbolo que a fonte do PDF não tem: o cabeçalho vai no desenho */
+    for (const [i, { pg, cv: cv0 }] of lista.entries()) {
+      if (letraFora) { const cv = folhaInteira(pg, cv0, nome, cfg, i, lista.length); folhasPdf.push({ jpeg: { bytes: new Uint8Array(await (await paraBlob(cv, 'image/jpeg', 0.92)).arrayBuffer()), w: cv.width, h: cv.height }, pagina: { w: pg.W, h: pg.H }, area: { x: 0, y: 0, w: pg.W, h: pg.H }, margem: pg.area.x, semTexto: true }); continue; }
+      const cv = cv0;
       const jpg = new Uint8Array(await (await paraBlob(cv, 'image/jpeg', 0.92)).arrayBuffer());
       folhasPdf.push({ jpeg: { bytes: jpg, w: cv.width, h: cv.height }, pagina: { w: pg.W, h: pg.H }, area: pg.area, margem: pg.area.x, semTexto: !cfg.cabRod, direita: rotuloFolha(pg) });
     }

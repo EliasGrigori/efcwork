@@ -200,6 +200,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
           const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); /* v0.6.236: a de dentro também se edita */
         }
       }));
+      if (exata && caixa.querySelector('.dc-ancora > *')) { caixa.style.overflow = 'visible'; td.style.overflow = 'visible'; } /* v0.6.280: a altura exata corta o texto, não o desenho flutuante (o cartão de visita saía pela metade no papel) */
       linha.appendChild(td);
     });
     t.appendChild(linha);

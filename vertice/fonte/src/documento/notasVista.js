@@ -194,6 +194,6 @@ export function criarNotas(ctx) {
     if (ctx.view) naVista(ctx.view.dom);
   }
   /** v0.6.236: as notas da folha k para a impressão e o PDF (antes só apareciam na tela), no corpo da folha, com a largura w */
-  const paraImprimir = (k, w) => (ultimo || []).filter((x) => x.k === k && x.ids.length).map((x) => blocoDeNotas(x.t, x.ids, x.y, x.sep, w));
+  const paraImprimir = (k, w) => (ultimo || []).filter((x) => x.k === k && (x.ids.length || x.sep)).map((x) => blocoDeNotas(x.t, x.ids, x.y, x.sep, w));
   return { preparar, temNotas, fim, paraImprimir, idsDaFolha, widgetDaFolha, fimDoDocumento, naVista, num, alturaDe };
 }

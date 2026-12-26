@@ -776,7 +776,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const xi = ped.xp != null ? ped.xp : ped.x || 0; /* v0.6.139: na folha, da margem da seção */
           const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
           const el = m.el.cloneNode(true);
-          el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
+          if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
           pedaco.appendChild(el);
           corpo.appendChild(pedaco);
           if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */

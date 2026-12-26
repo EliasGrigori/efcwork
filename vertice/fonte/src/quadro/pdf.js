@@ -3,7 +3,9 @@
 
 const A4 = { w: 842, h: 595 }; /* paisagem, em pontos */
 
-const WIN = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97 };
+const WIN = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, 'ƒ': 0x83, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f, '\u2212': 0x2d, '\u2010': 0x2d, '\u2011': 0x2d, '\u2002': 0x20, '\u2003': 0x20, '\u2009': 0x20, '\u202f': 0xa0 }; /* v0.6.280: a tabela completa (‰, ™, œ...) e os traços e espaços especiais */
+/** v0.6.280: a fonte padrão do PDF tem este caractere? */
+export const cabeNoPdf = (ch) => { const c = ch.codePointAt(0); return WIN[ch] != null || c < 0x80 || (c >= 0xa0 && c <= 0xff); };
 
 /** Texto → string PDF entre parênteses, já escapada, em WinAnsi. */
 export function textoPdf(t) {
