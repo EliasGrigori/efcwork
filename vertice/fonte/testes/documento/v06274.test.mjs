@@ -34,7 +34,7 @@ test('v0.6.274: .rtf: páginas de código, símbolo, \\u, alteração controlada
   assert.match(await rtf("\\f1 \\'cf\\'f0\\'e8 \\f0 ma\\'e7\\'e3 \\u8364? fim\\par"), /При .*maçã € fim/s); assert.match(await rtf("\\f2\\'b7\\f0 x\\par"), /<w:sym w:font="Symbol" w:char="F0B7"\/>/); assert.match(await rtf('a{\\revised novo}{\\deleted velho}\\par'), /<w:ins [^>]*>.*novo.*<w:del [^>]*>.*<w:delText[^>]*>velho/s);
   const t = await rtf('\\trowd\\clvmgf\\cellx1000\\cellx2000\\intbl a\\cell b\\cell\\row\\trowd\\clvmrg\\cellx1000\\cellx2000\\intbl\\cell c\\cell\\row\\pard fim\\par'); assert.match(t, /vMerge w:val="restart"/); assert.equal((t.match(/<w:tr>/g) || []).length, 2); assert.match(t, /<\/w:tbl><w:p>.*fim/s);
   assert.match(await rtf('um\\par}dois e mais um tanto de texto para o fim\\par'), /um.*dois e mais/s); assert.match(await rtf('{\\pard\\phpg\\pvpg\\posx500\\posy600\\absw3000 solto\\par}'), /<w:framePr w:w="3000"[^>]*w:hAnchor="page"[^>]*w:x="500" w:y="600"/); assert.match(await rtf('a\\b b\\b0 c\\par'), /<w:b\/>/);
-  assert.ok((await outroParaDocx(enc.encode('{\\rtf1'), 'x.rtf')).bytes.length > 500, 'o arquivo cortado abre com o que tem');
+  await assert.rejects(outroParaDocx(enc.encode('{\\rtf1'), 'x.rtf'), /vazio ou cortado/); assert.match(await doc(outroParaDocx(enc.encode('{\\rtf1 meio cort'), 'x.rtf')), /meio cort/, 'o arquivo cortado abre com o que tem');
 });
 
 test('v0.6.274: .odt: estilos, lista, tabela, nota, quadro, equação, foto e rodapé', async () => {

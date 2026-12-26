@@ -208,10 +208,10 @@ export async function rtfParaDocx(b) {
     if (E.novo && E.dest !== 'pict') { E.novo = estrela; if (destino(k, n)) { estrela = false; E.novo = false; continue; } } estrela = false; E.novo = false;
     const salta = comando(k, n); if (salta > 0) { if (E.dest === 'pict') E.pict.bin = b.slice(i + 1, i + 1 + salta); i += salta; }
   }
-  soltar(); while (pilha.length) fechar(); void altaSub;
+  soltar(); const cortado = pilha.length > 0; while (pilha.length) fechar(); void altaSub;
   /* o fim do corpo */
   E.L = CORPO; E.dest = 'corpo'; if (CORPO.temPar || CORPO.runs || !CORPO.x) { const n = itap(); if (n && CORPO.niveis.length) nivel(CORPO, n).cel += parXml(CORPO); else { nivel(CORPO, 0); CORPO.x += parXml(CORPO); } } nivel(CORPO, 0); if (/<\/w:tbl>$/.test(CORPO.x)) CORPO.x += '<w:p/>';
-  if (!nPar && !fotos.l.length) throw new Error('O arquivo .rtf está vazio ou quebrado.');
+  if (cortado && !fotos.l.length && !/<w:t[ >]/.test(CORPO.x)) throw new Error('o arquivo .rtf está vazio ou cortado. Se ele abre no Word, use Salvar como › Documento do Word (.docx) e abra o arquivo novo.');
   const ult = fimSecao();
   /* cada marca aberta precisa do fim */
   let corpo = CORPO.x; if (R.marcas && R.marcas.size) for (const id of R.marcas.values()) corpo = corpo.replace(new RegExp(`<w:bookmarkStart w:id="${id}"[^>]*/>`), '');

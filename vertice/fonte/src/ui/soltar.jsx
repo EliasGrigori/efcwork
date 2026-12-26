@@ -64,7 +64,7 @@ export function SoltarArquivo({ cx, criarExcel, avisar, nuvem, fecharExcel }) {
     <>
       {sobre && !document.querySelector('.fundo .janela') && (
         <div className="solta-tela" aria-hidden="true">
-          <div className="solta-tela-c"><Icone n="importar" /><b>Solte para abrir</b><span>Excel, CSV, Word, PDF ou foto de um papel. O original não muda.</span></div>
+          <div className="solta-tela-c"><Icone n="importar" /><b>Solte para abrir</b><span>Excel, CSV, Word, LibreOffice, página da web, PDF ou foto de um papel. O original não muda.</span></div>
         </div>
       )}
       {item && !barrado && (
