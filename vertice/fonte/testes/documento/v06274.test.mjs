@@ -65,3 +65,7 @@ test('v0.6.274: o .xls que é só texto separado vira planilha; uma linha solta 
   const r = await lerQualquer(am('amostra-relatorio-texto.xls'), { nomeArquivo: 'rel.xls' }), a = r.conteudo.abas.a1; assert.equal(a.cel.A2.v, '001'); assert.equal(a.cel.C2.v, 1120); assert.equal(a.cel.C3.v, 85.5); assert.equal(a.cel.B2.v, 'Mamão formosa'); assert.equal(r.conteudo.estilos[a.cel.E2.s].nf, 'dd/mm/yyyy');
   await assert.rejects(lerQualquer(enc.encode('a\tb'), { nomeArquivo: 't.xls' }), /\.xlsx/); await assert.rejects(lerQualquer(enc.encode('uma\nlista\nsó'), { nomeArquivo: 't.xls' }), /\.xlsx/);
 });
+
+test('PDF ou foto com nome de .doc não entra como texto', () => {
+  const b = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0)); for (const t of ['%PDF-1.4\n1 0 obj', '\u0089PNG\r\n', '\u00ff\u00d8\u00ff\u00e0', 'ab\u0001\u0002c']) assert.equal(tipoDoTexto(b(t), 'velho.doc'), null, t); assert.equal(tipoDoTexto(b('Só um texto.'), 'nota.doc'), 'txt');
+});
