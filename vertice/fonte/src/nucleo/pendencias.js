@@ -30,13 +30,19 @@ function escrever(d, armazem) {
 /** Anota um lote de mudanças ainda não gravadas. Devolve false quando não deu para anotar (quem chamou grava na hora).
     de = carimbo do último estado gravado deste arquivo; seq = número da mudança; t = carimbo do arquivo depois dela. */
 export function anotar(d, id, de, seq, t, ops, armazem) {
-  if (d.id !== id) { d.id = id; d.de = de; d.lotes = []; d.furo = 0; }
+  if (d.id !== id) { const p = lerPendencia(id, armazem); d.id = id; d.de = de; d.lotes = p && p.de === de ? p.lotes.map((l) => ({ ...l, seq: 0 })) : []; d.furo = 0; } /* v0.6.276: voltou a este arquivo com mudança ainda não gravada: o diário dele continua de onde estava */
   /* depois de uma mudança que não deu para anotar, nada mais entra até uma gravação cobrir o buraco (senão o diário pularia um passo) */
   if (d.furo) return false;
   if (!ops || !ops.length || d.lotes.length >= LIMITE_LOTES || ops.some((o) => grande(o.d))) { d.furo = seq; return false; }
   d.lotes.push({ seq, t, ops: ops.map((o) => (o.d === undefined ? { c: o.c, x: 1 } : { c: o.c, d: o.d })) });
   if (escrever(d, armazem)) return true;
   d.lotes.pop(); d.furo = seq; return false;
+}
+
+/** v0.6.276: a gravação falhou: anota as mudanças soltas deste arquivo ([{ id, seq, t, ops }]) que o diário ainda não tem, na ordem. */
+export function anotarSoltas(d, id, de, soltas, armazem) {
+  for (const x of soltas) { if (x.id !== id || (d.id === id && d.lotes.some((l) => l.t === x.t))) continue; if (d.id !== id) { const p = lerPendencia(id, armazem); if (p && p.de === de && p.lotes.some((l) => l.t === x.t)) continue; } if (!anotar(d, id, de, x.seq, x.t, x.ops, armazem)) return false; }
+  return true;
 }
 
 /** A gravação do estado da mudança `seq` (carimbo t) terminou: o que ela cobre sai do diário. */

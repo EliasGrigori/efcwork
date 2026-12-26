@@ -5,7 +5,7 @@
 import { compactar, descompactar, guardaMuito } from './compacta.js';
 import { ativos } from './modelo.js';
 
-export const LIMITE_DEMO = 3;
+export const LIMITE_DEMO = 3, MAX_HIST = 3000;
 export const nomeBanco = (demo) => (demo ? 'efcdocs-demo' : 'efcdocs');
 
 export function bancoNaMemoria() {
@@ -28,6 +28,8 @@ export function bancoNaMemoria() {
   };
 }
 
+/* v0.6.276: o arquivo só conta como gravado quando chegou ao disco mesmo (sem isto, uma queda de energia podia levar os últimos segundos já marcados como salvos) */
+const FIRME = (loja, modo) => (loja === 'arquivos' && modo === 'readwrite' ? { durability: 'strict' } : undefined);
 function bancoIndexedDB(nome) {
   let aberto = null;
   const abrir = () => aberto || (aberto = new Promise((ok, erro) => {
@@ -37,11 +39,13 @@ function bancoIndexedDB(nome) {
       if (!db.objectStoreNames.contains('arquivos')) db.createObjectStore('arquivos', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('hist')) db.createObjectStore('hist', { autoIncrement: true });
     };
-    req.onsuccess = () => ok(req.result);
-    req.onerror = () => erro(req.error);
+    req.onsuccess = () => { const db = req.result; db.onclose = () => { aberto = null; }; db.onversionchange = () => { db.close(); aberto = null; }; ok(db); };
+    req.onerror = () => { aberto = null; erro(req.error); };
   }));
-  const tx = (loja, modo, fazer) => abrir().then((db) => new Promise((ok, erro) => {
-    const t = db.transaction(loja, modo);
+  /* v0.6.276: o navegador às vezes derruba a ligação com o banco (volta da suspensão, limpeza de dados). Antes, dali em diante nada mais gravava até recarregar a página: agora abre de novo e repete uma vez. */
+  const comBanco = async (fazer) => { try { return await fazer(await abrir()); } catch (e) { if (!e || !/^(InvalidState|Unknown|TransactionInactive)Error$/.test(e.name)) throw e; aberto = null; return fazer(await abrir()); } };
+  const tx = (loja, modo, fazer) => comBanco((db) => new Promise((ok, erro) => {
+    const t = db.transaction(loja, modo, FIRME(loja, modo));
     const req = fazer(t.objectStore(loja));
     let resultado;
     if (req) req.onsuccess = () => { resultado = req.result; };
@@ -55,8 +59,8 @@ function bancoIndexedDB(nome) {
     um: (id) => tx('arquivos', 'readonly', (s) => s.get(id)).then((r) => r || null),
     por: (r) => tx('arquivos', 'readwrite', (s) => s.put(r)),
     /* grava só se ninguém gravou no meio (outra aba): ler e gravar na mesma transação */
-    porSe: (r, esperado) => abrir().then((db) => new Promise((ok, erro) => {
-      const t = db.transaction('arquivos', 'readwrite');
+    porSe: (r, esperado) => comBanco((db) => new Promise((ok, erro) => {
+      const t = db.transaction('arquivos', 'readwrite', FIRME('arquivos', 'readwrite'));
       const s = t.objectStore('arquivos');
       let gravou = false;
       const g = s.get(r.id);
@@ -73,6 +77,8 @@ function bancoIndexedDB(nome) {
     tira: (id) => tx('arquivos', 'readwrite', (s) => s.delete(id)),
     anota: (ev) => tx('hist', 'readwrite', (s) => s.add(ev)),
     eventos: () => tx('hist', 'readonly', (s) => s.getAll()),
+    /* v0.6.276: o histórico guardava um registro por mudança, para sempre; ficam os últimos */
+    podar: async (max) => { const ks = await tx('hist', 'readonly', (s) => s.getAllKeys()); if (ks.length > max) await tx('hist', 'readwrite', (s) => s.delete(IDBKeyRange.upperBound(ks[ks.length - max - 1]))); return Math.max(0, ks.length - max); },
   };
 }
 
@@ -101,7 +107,7 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
     if (ficha.nuvem) nuvens.set(ficha.id, ficha.nuvem);
   };
   /* v0.6.75 (P4): quem quer saber de cada gravação (a sincronia com a nuvem). Erro de quem ouve não atrapalha o salvar. */
-  const ouvintes = new Set();
+  let anotados = 0; const ouvintes = new Set();
   const avisarOuvintes = (ficha) => { for (const fn of ouvintes) { try { fn(ficha); } catch { /* fica para a próxima */ } } };
   const proximaGravacao = async (ficha) => {
     if (!gravacoes.has(ficha.id)) lembrar((await backend.um(ficha.id) || {}).ficha); /* só a primeira vez na sessão, se não abriu antes */
@@ -147,9 +153,9 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
         const ok = await backend.porSe(r, esperado);
         if (!ok) { gravacoes.delete(ficha.id); return { conflito: true }; }
       } else await backend.por(r);
-      if (acao) await anotar(acao, ficha);
+      if (acao) try { await anotar(acao, ficha); if (++anotados % 300 === 1 && backend.podar) backend.podar(MAX_HIST).catch(() => {}); } catch { /* v0.6.276: o arquivo já está gravado; sem espaço para o histórico, não é falha de gravação */ }
       avisarOuvintes(ficha);
-      return { bytesOriginal: pacote.bytesOriginal, bytesFinal: pacote.bytesFinal, fmt: pacote.fmt, marca, gravacao };
+      return { ficha, bytesOriginal: pacote.bytesOriginal, bytesFinal: pacote.bytesFinal, fmt: pacote.fmt, marca, gravacao };
     },
     async abrir(id) {
       const r = await backend.um(id);

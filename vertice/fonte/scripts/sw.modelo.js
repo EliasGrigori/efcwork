@@ -20,6 +20,9 @@ self.addEventListener('message', (ev) => { if (ev.data === 'pular') self.skipWai
 
 const guardada = () => caches.open(VERSAO).then((c) => c.match('./index.html').then((x) => x || c.match('./')));
 
+/* v0.6.276: sem internet com a versão nova esperando a vez, a tela já pode ser a nova: a parte que falta aqui está no guardado da nova */
+const deOutra = async (r) => { for (const k of await caches.keys()) if (k.indexOf(PREFIXO) === 0 && k !== VERSAO) { const x = await (await caches.open(k)).match(r); if (x) return x; } return null; };
+
 /* a tela: primeiro a internet (pega a versão nova), no máximo 3,5 s; sem internet ou lenta, a guardada */
 function navegar(r) {
   const rede = fetch(r).then((resp) => {
@@ -43,5 +46,5 @@ self.addEventListener('fetch', (ev) => {
   ev.respondWith(caches.open(VERSAO).then((c) => c.match(r).then((x) => x || fetch(r).then((resp) => {
     if (resp && resp.status === 200) c.put(r, resp.clone());
     return resp;
-  }))));
+  }, (e) => deOutra(r).then((y) => { if (y) return y; throw e; })))));
 });

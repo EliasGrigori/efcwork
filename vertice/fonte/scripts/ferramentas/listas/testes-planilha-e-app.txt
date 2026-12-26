@@ -134,3 +134,5 @@ testar-xls-outros
 testar-xls-outros-cel
 testar-toque-planilha
 testar-toque-planilha-cel
+testar-semana
+testar-semana-cel

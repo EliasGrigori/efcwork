@@ -4,10 +4,12 @@
 import { guardarOriginal, apagarOriginal } from './nucleo/originais.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ehDemo, ler, gravar } from './nucleo/armazem.js';
+import { usarLista } from './nucleo/usarLista.js';
+import { semEspaco, SEM_ESPACO } from './nucleo/erroClaro.js'; /* v0.6.276 */
 import { pwa, atualizarAgora, pedirInstalacao } from './nucleo/pwa.js';
 import { TIPOS, VERSAO, criarArquivo, validarNome, carimbar, ativos } from './nucleo/modelo.js';
 import { esperaDeGravar } from './nucleo/ritmo.js';
-import { novoDiarioSeguro, anotar as anotarPendencia, gravou as pendenciaGravada, lerPendencia, apagarPendencia, recuperar } from './nucleo/pendencias.js';
+import { anotarSoltas, novoDiarioSeguro, anotar as anotarPendencia, gravou as pendenciaGravada, lerPendencia, apagarPendencia, recuperar } from './nucleo/pendencias.js';
 import { criarDiff, novoHistorico, fazer, desfazer, refazer, podeDesfazer, podeRefazer, rotuloDesfazer, juntarUltimas } from './nucleo/diff.js';
 import { tamanhoLegivel } from './nucleo/compacta.js';
 import { criarBanco } from './nucleo/banco.js';
@@ -68,9 +70,7 @@ export function App() {
   const [menuNaPlanilha, setMenuNaPlanilha] = useState(false); /* a pessoa abriu o menu com a planilha aberta */
   const rota = useRota();
   const banco = useMemo(() => criarBanco({ demo }), [demo]);
-  const [fichas, setFichas] = useState([]);
   /* v0.6.20 (R10): enquanto a primeira leitura não chega, as listas mostram o esqueleto em vez de "nada ainda" */
-  const [lendo, setLendo] = useState(true);
 
   /* arquivo aberto: { arquivo, h (histórico), tamanho, sujo, salvoEm } — também num ref para os atalhos */
   const [aberto, setAbertoEstado] = useState(null);
@@ -140,12 +140,7 @@ export function App() {
     return () => { removeEventListener('pointerdown', seguir, true); removeEventListener('keydown', seguir, true); };
   }, []);
 
-  const recarregar = useCallback(async () => {
-    try { setFichas(await banco.fichas()); } catch { avisar('Não foi possível ler os arquivos deste aparelho.', { ic: 'aviso' }); }
-    setLendo(false);
-  }, [banco, avisar]);
-  useEffect(() => { recarregar(); }, [recarregar]);
-
+  const { fichas, lendo, recarregar, trocarFicha } = usarLista(banco, avisar); /* v0.6.276 */
 
   /* ---------- o mesmo arquivo em duas abas do navegador (nada pode se perder em silêncio) ----------
      Cada gravação leva uma "marca"; a aba só grava se a marca guardada é a que ela conhece.
@@ -153,7 +148,8 @@ export function App() {
   const abaApp = useMemo(() => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), []);
   const canal = useMemo(() => (typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('efcdocs-abas' + (demo ? '-demo' : '')) : null), [demo]);
   const marcas = useRef(new Map());
-  const fila = useRef({ pendente: null, rodando: false, custo: 0, custoDe: null, desde: 0, relogio: null, seq: 0, gravado: new Map(), seguro: novoDiarioSeguro() });
+  const fila = useRef({ pendente: null, rodando: false, custo: 0, custoDe: null, desde: 0, relogio: null, seq: 0, gravado: new Map(), seguro: novoDiarioSeguro(), soltas: [], falhas: 0 });
+  const [semGravar, setSemGravar] = useState(null); /* v0.6.276: { id, nome, cheio } enquanto a última mudança não consegue ser gravada */
   const [travado, setTravadoEstado] = useState(null);
   const travadoRef = useRef(null);
   const setTravado = useCallback((v) => { travadoRef.current = v; setTravadoEstado(v); }, []);
@@ -192,7 +188,7 @@ export function App() {
         /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
         const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar');
         gravarJaRef.current();
-        const ate = Date.now() + 2500, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } setTravado({ motivo: 'outraAba' }); postar({ t: 'soltei', arq: meu, para: m.de }); };
+        const ate = Date.now() + 2500, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ setTravado({ motivo: 'outraAba' }); postar({ t: 'soltei', arq: meu, para: m.de }); };
         solta();
       } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current(); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
         recarregarAberto().then(() => { setTravado(null); avisarRef.current('A outra aba fechou este arquivo. Agora dá para editar aqui.', { ic: 'check' }); });
@@ -209,7 +205,8 @@ export function App() {
   useEffect(() => {
     if (!canal) return undefined;
     const bat = (typeof globalThis !== 'undefined' && globalThis.EFC_BATIDA) || { a: 15000, b: 90000 };
-    const id = setInterval(() => {
+    let bateu = Date.now(); const id = setInterval(() => {
+      const dormiu = Date.now() - bateu > bat.b; bateu = Date.now(); if (dormiu) vivoEm.current = Date.now(); /* v0.6.276: o computador acabou de acordar: a outra aba também dormiu, espera ela dar sinal */
       const a = abertoRef.current;
       if (!a) return;
       const t = travadoRef.current;
@@ -294,15 +291,20 @@ export function App() {
         }
         marcas.current.set(id, t.marca);
         f.gravado.set(id, arquivo.ficha.alteradoEm); pendenciaGravada(f.seguro, id, seq, arquivo.ficha.alteradoEm);
+        f.soltas = f.soltas.filter((x) => x.id !== id || x.seq > seq); if (f.falhas) { f.falhas = 0; setSemGravar(null); avisar('Gravado: nenhuma mudança se perdeu.', { ic: 'check' }); }
         setAberto((atual) => (atual && atual.arquivo === arquivo ? { ...atual, tamanho: t, sujo: false, salvoEm: new Date().toISOString() } : atual));
         postar({ t: 'salvou', arq: id });
-        recarregar();
-      } catch {
-        avisar('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.', { ic: 'aviso' });
+        trocarFicha(t.ficha);
+      } catch (e) {
+        /* v0.6.276: sem espaço (ou com o banco do navegador fora do ar), a mudança não se perde: fica no diário de segurança, a tela avisa enquanto durar e o app tenta de novo sozinho */
+        const id = arquivo.ficha.id; f.falhas++; if (!f.pendente) f.pendente = { arquivo, acao, forcar, seq };
+        anotarSoltas(f.seguro, id, f.gravado.get(id) || null, f.soltas);
+        setSemGravar({ id, nome: arquivo.ficha.nome, cheio: semEspaco(e) }); clearTimeout(f.relogio); f.relogio = setTimeout(() => { f.relogio = null; rodarRef.current(); }, Math.min(60000, 4000 * f.falhas));
       }
     }
     f.rodando = false;
-  }, [banco, recarregar, avisar, setAberto, postar, setTravado]);
+  }, [banco, trocarFicha, avisar, setAberto, postar, setTravado]);
+  const rodarRef = useRef(null); rodarRef.current = rodarFila;
 
   const salvar = useCallback((novo, acao, forcar = false, ops = null) => {
     setAberto({ ...novo, sujo: true });
@@ -312,18 +314,20 @@ export function App() {
        de digitar; no máximo 20 s sem gravar. Sair da página, trocar de aba do navegador ou fechar o arquivo grava na hora. */
     clearTimeout(f.relogio); f.relogio = null;
     /* arquivo que ainda não foi gravado nesta sessão: o custo é estimado pelo tamanho dele (uns 40 MB de texto por segundo) */
-    const idArq = novo.arquivo.ficha.id;
+    const idArq = novo.arquivo.ficha.id, jaNoDiario = ops === 'recuperado';
+    if (!jaNoDiario) { f.soltas.push({ id: idArq, seq: f.seq, t: novo.arquivo.ficha.alteradoEm, ops }); if (f.soltas.length > 500) f.soltas.shift(); } /* as mudanças ainda não gravadas, para o caso de a gravação falhar */
     if (f.custoDe !== idArq) { f.custoDe = idArq; f.custo = novo.tamanho && novo.tamanho.bytesOriginal ? novo.tamanho.bytesOriginal / 40000 : 0; }
     if (!f.desde) f.desde = Date.now();
     let espera = forcar || Date.now() - f.desde > 20000 ? 0 : esperaDeGravar(f.custo);
     /* diário de segurança (nucleo/pendencias.js): a mudança que vai esperar fica anotada na hora; se não der para anotar, grava já */
     /* v0.6.26 (PL03): mudança feita enquanto a página sai ou fica escondida também vai para o diário (a gravação no banco pode não terminar) */
-    if ((espera || f.seguro.lotes.length || f.seguro.furo || f.saindo) && !anotarPendencia(f.seguro, idArq, f.gravado.get(idArq) || null, f.seq, novo.arquivo.ficha.alteradoEm, ops)) espera = 0;
+    if (!jaNoDiario && (espera || f.falhas || f.seguro.lotes.length || f.seguro.furo || f.saindo) && !anotarPendencia(f.seguro, idArq, f.gravado.get(idArq) || null, f.seq, novo.arquivo.ficha.alteradoEm, ops)) espera = 0;
     if (!espera) rodarFila(); else f.relogio = setTimeout(() => { f.relogio = null; rodarFila(); }, espera);
   }, [setAberto, rodarFila]);
 
   recuperarRef.current = (novo, n) => {
-    salvar(novo, 'alterou', false, null);
+    const pend = lerPendencia(novo.arquivo.ficha.id); if (pend) fila.current.seguro = { id: novo.arquivo.ficha.id, de: pend.de, lotes: pend.lotes.map((l) => ({ ...l, seq: 0 })), furo: 0 }; /* v0.6.276: se ainda não der para gravar, o diário continua inteiro */
+    salvar(novo, 'alterou', false, 'recuperado');
     avisar(n === 1 ? 'Recuperei 1 mudança que ainda não tinha sido gravada neste aparelho.' : `Recuperei ${n} mudanças que ainda não tinham sido gravadas neste aparelho.`, { ic: 'check' });
   };
 
@@ -404,7 +408,7 @@ export function App() {
       await recarregar();
       irPara('arq/' + a.ficha.id);
     } catch (e) {
-      avisar(e.message, { ic: 'aviso' });
+      avisar(semEspaco(e) ? SEM_ESPACO : e.message, { ic: 'aviso', longo: semEspaco(e) });
     }
   }, [banco, recarregar, avisar]);
 
@@ -422,7 +426,7 @@ export function App() {
       avisar(aviso ? aviso.replace('{nome}', a.ficha.nome) : `"${a.ficha.nome}" foi criado. A planilha continua igual.`, acao ? { ic: 'check', acao } : { ic: 'check', longo: !!aviso && aviso.length > 60 }); /* v0.6.121 (S3): aviso curto some no tempo normal */
       return true;
     } catch (e) {
-      avisar(e.message, { ic: 'aviso' });
+      avisar(semEspaco(e) ? SEM_ESPACO : e.message, { ic: 'aviso', longo: semEspaco(e) });
       return false;
     }
   }, [banco, recarregar, avisar]);
@@ -564,7 +568,7 @@ export function App() {
       case 'arquivo.novaPlanilha': case 'arquivo.novoDocumento': case 'arquivo.novoQuadro': criarNovo(NOVO_POR_CMD[id]); return;
       case 'arquivo.abrir': setAbrirExcel(true); return;
       /* v0.6.23: Ctrl+B do Excel em português; o Vértice já salva sozinho, aqui grava na hora e confirma */
-      case 'arquivo.salvar': if (atual) { if (atual.sujo) salvar(atual, 'salvou', true); avisar(`Salvo: ${atual.arquivo.ficha.nome}. O Vértice também salva sozinho a cada mudança.`, { ic: 'check' }); } return;
+      case 'arquivo.salvar': if (atual) { if (atual.sujo) salvar(atual, 'salvou', true, 'recuperado'); /* nada mudou: não mexe no diário */ avisar(`Salvo: ${atual.arquivo.ficha.nome}. O Vértice também salva sozinho a cada mudança.`, { ic: 'check' }); } return;
       case 'arquivo.renomear': if (atual) perguntarNome(atual.arquivo.ficha); return;
       case 'arquivo.lixeira': if (atual) mandarLixeira(atual.arquivo.ficha); return;
       case 'arquivo.interno': if (atual) ponteRef.current.setJanela({ ficha: atual.arquivo.ficha }); return;
@@ -674,7 +678,7 @@ export function App() {
 
   const conteudo = conteudoDaRota({ abrindo: abrindo && abrindo === idRota, aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota }); /* v0.6.103: em ui/conteudoApp.jsx */
 
-  const salvo = aberto ? { sujo: aberto.sujo, texto: aberto.sujo ? 'Salvando…' : 'Salvo ' + hora(aberto.salvoEm) } : null;
+  const salvo = aberto ? { sujo: aberto.sujo, falhou: !!(aberto.sujo && semGravar && semGravar.id === aberto.arquivo.ficha.id), texto: aberto.sujo && semGravar && semGravar.id === aberto.arquivo.ficha.id ? 'Não salvo' : aberto.sujo ? 'Salvando…' : 'Salvo ' + hora(aberto.salvoEm) } : null;
   const ultimo = aberto && podeDesfazer(aberto.h) ? rotuloDesfazer(aberto.h) : '';
   const ficha = aberto ? aberto.arquivo.ficha : null;
   const st = statusEd || {};
@@ -683,5 +687,5 @@ export function App() {
   if (docMd || pidRota || (login && login.soDocumento) || (pidPedido && (pidPedido !== 'local' || (ponte.pedidoLocal && ponte.pedidoLocal.semMenus)))) { /* v0.6.76: modo documento (e o pedido do Cwork) */
     return <TelaSemMenus doc={docMd} pidRota={pidRota} login={login} pergunta={pergunta} fecharPergunta={() => setPergunta(null)} avisos={avisos} tirarAviso={tirarAviso} pedido={pidPedido ? conteudo : null}
       banco={banco} fichas={fichas} lendo={lendo} avisar={avisar} perguntar={setPergunta} canal={canal} resumo={ponte.resumo} fecharResumo={ponte.fecharResumo} preencherDoResumo={ponte.preencherDoResumo} />; }
-  return telaDoApp({ aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo }); /* v0.6.103: a tela em ui/telaApp.jsx */
+  return telaDoApp({ semGravar, gravarJa, aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo }); /* v0.6.103: a tela em ui/telaApp.jsx */
 }

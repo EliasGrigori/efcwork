@@ -741,7 +741,7 @@ export function Topo({ titulo, trilha, ficha, salvo, prefs, cx, cel, aba, setAba
         <span className="tb-mini">
           {mostraMenu && <button type="button" className="iconbtn" aria-label="Abrir menu" onClick={abrirGaveta}><Icone n="menu" /></button>}
           <NomeArquivo ficha={ficha} cx={cx} />
-          <span className={'salvo' + (salvo.sujo ? ' sujo' : '')} aria-live="polite" title={salvo.texto}><i /></span>
+          <span className={'salvo' + (salvo.sujo ? ' sujo' : '') + (salvo.falhou ? ' falhou' : '')} aria-live="polite" title={salvo.texto}><i /></span>
         </span>
       )}
       {abasDoModulo(cx.mod, cx.contexto).map((a) => (
@@ -774,7 +774,7 @@ export function Topo({ titulo, trilha, ficha, salvo, prefs, cx, cel, aba, setAba
         {mostraMenu && <button type="button" className="iconbtn" aria-label="Abrir menu" onClick={abrirGaveta}><Icone n="menu" /></button>}
         <div className="tb-tit">
           {temArquivo ? <NomeArquivo ficha={ficha} cx={cx} /> : trilha !== undefined && !cel ? <p className="tb-trilha" data-trilha>{trilha ? <span>{trilha} / </span> : null}<b><Letras texto={titulo} canal="topo" /></b></p> : <h1><Letras texto={titulo} canal="topo" /></h1>}
-          {temArquivo && <span className={'salvo' + (salvo.sujo ? ' sujo' : '')} aria-live="polite"><i />{salvo.texto}</span>}
+          {temArquivo && <span className={'salvo' + (salvo.sujo ? ' sujo' : '') + (salvo.falhou ? ' falhou' : '')} aria-live="polite"><i />{salvo.texto}</span>}
         </div>
         {temArquivo && <BotaoCmd id="editar.desfazer" tipo="i" cx={cx} />}
         {temArquivo && !cel && <BotaoCmd id="editar.refazer" tipo="i" cx={cx} />}

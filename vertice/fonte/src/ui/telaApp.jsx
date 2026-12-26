@@ -21,7 +21,7 @@ import { AlcaMenu, TITULOS, TRILHA } from './appPartes.jsx';
 import { InfoDocumento, VistasDocumento } from './statusDoc.jsx'; /* v0.6.203 (R52) */
 
 export function telaDoApp(q) {
-  const { aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
+  const { semGravar, gravarJa, aba, aberto, abertoRef, abrirExcel, aplicarDiff, avisar, avisos, bloqueado, camposAbertos, cel, contagem, conteudo, criarExcel, cx, demo, editarAqui, espaco, estadoPwa, executar, faixaTemp, fecharExcel, ficha, fichas, gaveta, irParaPasso, linhaTempo, menuAuto, menuEf, mod, nuvem, opcoes, paleta, pergunta, piscando, ponte, postar, prefs, recarregarAberto, rota, salvar, salvo, setAba, setAbrirExcel, setAlvoPainel, setAlvoRodape, setCamposAbertos, setFaixaTemp, setGaveta, setLinhaTempo, setMenuNaPlanilha, setOpcoes, setPaleta, setPergunta, setPref, setTravado, st, tirarAviso, travado, ultimo } = q;
   return (
     <div className={'app' + (cel ? ' cel' : '')} data-menu={menuEf} data-menu-auto={menuAuto ? '' : undefined} data-layout={prefs.layout} data-faixa={prefs.faixa}>
       {!cel && menuEf !== 'oculto' && <Menu rota={rota} modAtual={mod} cont={contagem} prefs={prefs} cx={cx} />}
@@ -31,6 +31,12 @@ export function telaDoApp(q) {
       <div className="col">
         {estadoPwa.aviso && (
           <button type="button" className="faixa-aviso nova" onClick={atualizarAgora}><Icone n="atualizar" />Versão nova pronta. Toque para atualizar.</button>
+        )}
+        {semGravar && (
+          <div className="faixa-aviso trava" role="alert" data-sem-gravar>{/* v0.6.276 */}
+            <Icone n="aviso" /><span>{semGravar.cheio ? 'O aparelho está sem espaço' : 'O navegador não deixou gravar'}: as últimas mudanças de <b>{semGravar.nome}</b> ainda não foram gravadas. {semGravar.cheio ? 'Libere espaço; o' : 'O'} Vértice tenta de novo sozinho.</span>
+            <button type="button" className="btn sm" onClick={gravarJa}>Tentar agora</button>
+          </div>
         )}
         {aberto && travado && travado.motivo === 'outraAba' && (
           <div className={'faixa-aviso trava' + (piscando ? ' piscar' : '')} role="alert">
@@ -67,7 +73,7 @@ export function telaDoApp(q) {
               <>
                 <span className="some-cel"><b>{TIPOS[ficha.tipo].nome}</b></span>
                 {ficha.tipo === 'planilha' && st.planilha && st.planilha.modo && <span className="some-cel pl-st-modo" data-modo={st.planilha.modo}>{st.planilha.modo}</span>}
-                <span className="some-cel foot-salvo">{aberto.sujo ? 'Salvando…' : <>{/* v0.6.15 (F05 aprovado): o certo se desenha a cada gravação */}<svg key={aberto.salvoEm || 0} className="foot-certo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{'Salvo neste aparelho às ' + hora(aberto.salvoEm)}</>}</span>
+                <span className="some-cel foot-salvo">{salvo && salvo.falhou ? 'Não salvo' : aberto.sujo ? 'Salvando…' : <>{/* v0.6.15 (F05 aprovado): o certo se desenha a cada gravação */}<svg key={aberto.salvoEm || 0} className="foot-certo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{'Salvo neste aparelho às ' + hora(aberto.salvoEm)}</>}</span>
                 {ultimo && <button type="button" className="some-cel foot-desfazer" title="Ver a linha do tempo do desfazer" onClick={() => setLinhaTempo(true)}>Desfazer: {ultimo}</button>}
                 <span className="sts">
                   {ficha.tipo === 'planilha' && <StatusPlanilha st={st.planilha} />}
