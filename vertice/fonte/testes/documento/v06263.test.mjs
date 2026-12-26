@@ -23,7 +23,7 @@ const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main
 const par = (x) => lerCorpo(`<w:document ${W}><w:body>${x}</w:body></w:document>`).blocos[0];
 
 test('v0.6.263: o Word da internet (texto em word/document22.xml) abre e sai como um .docx comum, com as ligações certas', async () => {
-  const c = await conteudoDoDocx(amostra('amostra-word-internet.docx')), nomes = c.partes.map((p) => p.nome);
+  const c = await conteudoDoDocx(amostra('outros/amostra-word-internet.docx')), nomes = c.partes.map((p) => p.nome);
   assert.ok(nomes.includes('word/_rels/document.xml.rels')); assert.ok(!nomes.some((n) => /document22/.test(n)));
   assert.ok(c.partes.every((p) => !/document22/.test(p.texto || '')), 'nenhuma ligação aponta para o nome antigo');
   assert.match(JSON.stringify(c.corpo), /Formulário de conferência/);
@@ -43,7 +43,7 @@ test('v0.6.263: XML de outros programas (strict, ns0, aspas simples, espaço ant
 });
 
 test('v0.6.263: tabela com linha e célula dentro de controle se edita e volta igual; apagar a linha não quebra o XML', async () => {
-  const c = await conteudoDoDocx(amostra('amostra-word-internet.docx')), t0 = c.corpo.blocos.find((b) => b.nome === 'w:tbl').bruto, t = lerTabela(t0);
+  const c = await conteudoDoDocx(amostra('outros/amostra-word-internet.docx')), t0 = c.corpo.blocos.find((b) => b.nome === 'w:tbl').bruto, t = lerTabela(t0);
   assert.deepEqual(t.linhas.map((l) => l.celulas.length), [3, 3, 3]); assert.equal(tabelaXml(t), t0);
   assert.match(t.linhas[1].celulas[0].antes, /^<w:sdt>.*<w:sdtContent>$/); assert.equal(t.linhas[1].celulas[0].fim, '</w:sdtContent></w:sdt>');
   const sem = tabelaXml({ ...t, linhas: t.linhas.slice(0, 2) }); assert.equal((sem.match(/<w:sdt>/g) || []).length, 3); assert.equal((sem.match(/<w:sdt>/g) || []).length, (sem.match(/<\/w:sdt>/g) || []).length);

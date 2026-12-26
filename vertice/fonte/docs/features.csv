@@ -782,3 +782,13 @@ F780;Documento;Gráficos novos do Excel no Documento;"Cascata, Funil, Mapa de Á
 F781;Documento;Gráfico ligado que leva as linhas novas;"Caixa em cada ligação";funciona;"L-169";v0.6.255;testar-grafico-ligado; v06255.test.mjs
 F782;Documento;Word antigo completo;"Notas, comentários, caixas de texto, desenhos, tabela dentro de tabela, tabulações e formulário";funciona;"L-170";v0.6.256;testar-word-antigo; v06256.test.mjs
 F783;Geral;Aviso no lugar da tela em branco quando o arquivo tem erro;"Voltar ao Início e Tentar de novo";funciona;"";v0.6.257;testar-revisao-v06257
+F784;Planilha;Conta que usa a mesma célula de várias abas, cálculo iterativo e conta com outro arquivo;"SOMA(Jan:Dez!C1)";funciona;"L-172";v0.6.258;testar-varias-abas; v06258.test.mjs
+F785;Planilha;Desenho EMF e WMF, formas, filtros e regras do Excel antigo e do LibreOffice;"Moldura de texto no Documento";funciona;"L-173";v0.6.259;testar-formas-antigas; v06259.test.mjs
+F786;Planilha;Tabela dinâmica: item calculado, filtro de data e gráficos novos ligados;"";funciona;"L-174";v0.6.260;testar-dinamica-4; v06260.test.mjs
+F787;Planilha;Planilha com até 1,5 milhão de células por aba;"";funciona;"L-175";v0.6.261;testar-gigante-4; v06261.test.mjs
+F788;Documento;Documento de centenas de páginas sem travar;"Abrir, escrever, Enter e colar";funciona;"L-176";v0.6.262;testar-doc-grande-2; v06262.test.mjs
+F789;Documento;Word da internet, controle dentro de tabela e desenho antigo (VML);"";funciona;"L-177";v0.6.263;testar-word-sem-perder; v06263.test.mjs
+F790;Quadro;Formatar o gráfico do quadro como na Planilha;"Estilos, layout, cores, séries, eixos, textos e fundo";funciona;"L-178";v0.6.264;testar-quadro-formatar; v06264.test.mjs
+F791;Quadro;Quadro com muitos itens desenha só o que está perto da tela;"Acima de 300 itens";funciona;"L-178";v0.6.264;testar-quadro-formatar; v06264.test.mjs
+F792;Planilha;Abrir .xlsx gravado por outros programas (.NET, Python);"";funciona;"L-179";v0.6.265;testar-revisao-v06265; v06265.test.mjs
+F793;Geral;Mensagem de erro sempre em português;"";funciona;"";v0.6.265;testar-revisao-v06265; v06265.test.mjs

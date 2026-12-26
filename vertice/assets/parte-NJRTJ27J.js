@@ -1,0 +1,1 @@
+function d(c){let i=new WeakMap,f=t=>{let e=i.get(t);if(e!==void 0)return e;e=!!c(t);for(let r=0;!e&&r<t.childCount;r++)e=f(t.child(r));return i.set(t,e),e};return(t,e,r)=>t.forEach((n,o,a)=>{if(!f(n)){r&&r();return}e(n,o,t,a)!==!1&&n.content.size&&n.nodesBetween(0,n.content.size,e,o+1)})}export{d as a};

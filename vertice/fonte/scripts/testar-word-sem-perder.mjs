@@ -8,7 +8,7 @@ const { CEL, p, diz, passo, foto, abrir, fim } = await comecar({ h: 900 });
 const A = (n) => new URL('../testes/amostras/' + n, import.meta.url).pathname;
 const salvar = async () => { await p.waitForTimeout(900); await p.click('.tab:has-text("Arquivo")'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('.ribbon [data-cmd="arquivo.exportarWord"]').first().click()]); return lerZip(new Uint8Array(readFileSync(await d.path()))); };
 await passo('Word da internet', async () => {
-  await abrir(A('amostra-word-internet.docx'), '.dc-texto .dc-p', 1500);
+  await abrir(A('outros/amostra-word-internet.docx'), '.dc-texto .dc-p', 1500);
   const r = await p.evaluate(() => { const t = document.querySelector('.dc-texto'); return { tx: t.textContent, tabs: t.querySelectorAll('table').length, cels: [...t.querySelectorAll('table')].map((x) => x.querySelectorAll('td').length), verde: [...t.querySelectorAll('*')].some((e) => e.textContent === 'Resumo da conferência' && getComputedStyle(e).color === 'rgb(31, 111, 67)'), papel: document.querySelector('.dc-area').textContent }; });
   diz('abre e mostra o texto', /Formulário de conferência/.test(r.tx)); diz('as células dentro de controle aparecem', /Mamão formosa/.test(r.tx) && /L-2207/.test(r.tx) && /128/.test(r.tx) && r.cels[0] === 9, JSON.stringify(r.cels)); diz('a linha dentro de controle aparece', /Acerola/.test(r.tx)); diz('o controle de bloco sai com a cor e a tabela dele', r.verde && r.cels[1] === 3); diz('o número da página do controle aparece no rodapé', /página 1/.test(r.papel)); await foto('internet');
 });
