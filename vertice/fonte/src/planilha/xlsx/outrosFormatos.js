@@ -7,7 +7,7 @@ import { indiceEstilo } from '../modelo.js';
 import { tirarPrefixos, RX_SO_DINAMICA } from './formulas.js'; import { urlSegura } from '../inserir.js';
 
 const ehData = (nf) => !!nf && /[dmyhs]/i.test(nf.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) && !/^[#0.,%E+\-\s]*$/.test(nf);
-const MAX_CELULAS = 1500000;
+const MAX_CELULAS = 2500000;
 
 /**
  * abas: [{ nome, oculta, cel: [{ l, c, v, f, e (estilo), semF, da, area, coberta }], larg, alt, ocL, ocC, mesc, cong, largP, altP, semGrade, com }]
@@ -38,7 +38,7 @@ export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], f
       if (o.f) { const r = conferir(o.f); if (r) { x.f = r.f; if (o.da || RX_SO_DINAMICA.test(r.f)) x.da = 1; else x.lg = 1; /* v0.6.257 (D-132): conta comum do Excel antigo e do LibreOffice não derrama */ if (/#REF!/.test(r.f)) { rel.comRef++; if (!rel.exemploRef) rel.exemploRef = `${nome}!${chave(o.l, o.c)}`; } if (r.falta) { rel.semCalculo++; if (rel.exemplosSemCalculo.length < 5) rel.exemplosSemCalculo.push({ f: r.f.slice(0, 120), motivo: r.falta }); } } else soValor++; } else if (o.semF) soValor++;
       if (x.v === undefined && x.f == null && !(s && (est.fundo || est.bd || (A.prot && est.lib)) || (s && o.l <= lMax && o.c <= cMax))) continue;
       aba.cel[chave(o.l, o.c)] = x; if (x.v !== undefined || x.f != null) ra.celulas++; if (x.f != null) ra.formulas++;
-      if (++rel.celulas > MAX_CELULAS) throw new Error('O arquivo tem células demais para abrir aqui (mais de 1,5 milhão). Divida em partes menores.');
+      if (++rel.celulas > MAX_CELULAS) throw new Error('O arquivo tem células demais para abrir aqui (mais de 2,5 milhões). Divida em partes menores.');
     }
     rel.celulas += ra.celulas - Object.keys(aba.cel).length; rel.formulas += ra.formulas;
     { const q = {}; for (const w of Object.values(A.larg || {})) q[w] = (q[w] || 0) + 1; const [w, n] = Object.entries(q).sort((a, b) => b[1] - a[1])[0] || []; if (n > 100 && +w >= 8) A.largP = +w; } /* a largura da maioria é a padrão */

@@ -1,7 +1,7 @@
 /* EFCdocs — abrir e salvar Excel a partir da tela.
    Abrir: o arquivo é lido num trabalhador (código montado junto com o app, sem baixar nada); sem trabalhador, lê aqui mesmo.
    Salvar: monta o .xlsx e baixa. */
-import { gravarXlsx } from './gravar.js'; import { aosPoucos } from '../../nucleo/aosPoucos.js'; import { vigiar } from '../../nucleo/diario.js'; /* v0.6.241 */
+import { gravarXlsx } from './gravar.js'; import { juntarPedaco, porPedacos } from '../../nucleo/compacta.js'; /* v0.6.261 */ import { aosPoucos } from '../../nucleo/aosPoucos.js'; import { vigiar } from '../../nucleo/diario.js'; /* v0.6.241 */
 
 /* o build põe aqui o código do trabalhador (scripts/build.mjs); nos testes ele não existe */
 const CODIGO = typeof __EFC_TRABALHADOR_XLSX__ === 'string' ? __EFC_TRABALHADOR_XLSX__ : null; // eslint-disable-line no-undef
@@ -28,7 +28,7 @@ export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
         w.onmessage = (ev) => {
           const d = ev.data || {};
           if (d.tipo === 'progresso') aoProgresso(d.p);
-          else if (d.tipo === 'celulas') { const o = partes[d.id] || (partes[d.id] = {}), { ks, vs } = d; for (let i = 0; i < ks.length; i++) o[ks[i]] = vs[i]; } else if (d.tipo === 'pronto') { fim(); for (const id of Object.keys(partes)) d.conteudo.abas[id].cel = partes[id]; ok({ conteudo: d.conteudo, relatorio: d.relatorio }); } else if (d.tipo === 'erro') { fim(); falha(new Error(d.msg)); }
+          else if (d.tipo === 'celulas') juntarPedaco(partes, d); else if (d.tipo === 'pronto') { fim(); porPedacos(d.conteudo, partes); ok({ conteudo: d.conteudo, relatorio: d.relatorio }); } else if (d.tipo === 'erro') { fim(); falha(new Error(d.msg)); }
         };
         w.onerror = (ev) => { fim(); falha(new Error((ev && ev.message) || 'O leitor de Excel parou.')); };
         w.postMessage({ bytes, nome: arquivo.name }, [bytes]);

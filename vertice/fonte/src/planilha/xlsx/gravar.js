@@ -2,6 +2,7 @@
    Vai: valores, fórmulas (com o valor já calculado), estilos, larguras, alturas, ocultas, mescladas, congelar painéis,
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
+import { chavesDe } from '../../nucleo/diario.js'; /* v0.6.261 */
 import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { externosDoXlsx, iterNoXml } from './externosXlsx.js';
 import { gravarMinis } from '../minigraficos.js';
@@ -193,16 +194,17 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const id = aba.id || c.ordem[ia];
     if (aba.objs && aba.objs.length) { assinaturas += aba.objs.filter((o) => o.tipo === 'assinatura').length; botoes += aba.objs.filter((o) => o.tipo === 'botao').length; }
     /* junta as células por linha */
-    const linhas = new Map(); let temTd = false; const comLink = []; /* v0.6.241: tudo que se procura nas células, numa passada só */
+    const linhas = new Map(), derrs = new Map(); let temTd = false; const comLink = []; /* v0.6.241: tudo que se procura nas células, numa passada só */
     const por = (l, cc, x) => { let L = linhas.get(l); if (!L) { L = new Map(); linhas.set(l, L); } L.set(cc, x); };
     /* v0.6.11 (D-20): título de tabela com número (2024) vai como TEXTO, como o Excel grava; o nome da coluna é o mesmo texto */
     const titulosTexto = new Set();
     for (const t of Object.values(c.tabelas || {})) if (t && t.aba === id && t.cab && Number.isInteger(t.l1)) for (let cc = t.c1; cc <= t.c2; cc++) titulosTexto.add(letraCol(cc) + (t.l1 + 1));
-    for (const k in aba.cel || {}) {
+    let nk = 0; for (const k of chavesDe(aba.cel || {})) {
+      if (ceder && ++nk % 4000 === 0) await ceder(); /* v0.6.261 */
       const p = lerChave(k), cel = aba.cel[k]; if (cel && cel.lk && typeof cel.lk === 'object') comLink.push([k, cel.lk]);
       if (!p || !cel) continue;
       if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
-      if (cel.f != null && cel.f.startsWith('TABLE(')) temTd = true; por(p.l, p.c, { cel });
+      if (cel.f != null && cel.f.startsWith('TABLE(')) temTd = true; por(p.l, p.c, cel);
     }
     /* valores das áreas derramadas (o Excel guarda o valor em cada célula da área) */
     const spills0 = (m.spillDe && m.spillDe[id]) || new Map();
@@ -213,7 +215,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       for (let i = s.l1; i <= s.l2 && livre; i++) for (let j = s.c1; j <= s.c2; j++) {
         if (i === s.l1 && j === s.c1) continue;
         const L = linhas.get(i), atual = L && L.get(j);
-        if (atual && atual.derramado === undefined && (atual.cel.f != null || (atual.cel.v !== undefined && atual.cel.v !== ''))) { livre = false; break; }
+        if (atual && !derrs.has(i * 16384 + j) && (atual.f != null || (atual.v !== undefined && atual.v !== ''))) { livre = false; break; }
       }
       if (livre) spills.set(k, s);
     }
@@ -223,7 +225,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
         const L = linhas.get(i);
         const atual = L && L.get(j);
         const v = s.m.d[i - s.l1][j - s.c1];
-        por(i, j, { cel: atual ? atual.cel : {}, derramado: v == null ? 0 : v });
+        por(i, j, atual || {}); derrs.set(i * 16384 + j, v == null ? 0 : v);
       }
     }
     for (const k of Object.keys(aba.alt || {})) if (!linhas.has(+k)) linhas.set(+k, new Map());
@@ -249,7 +251,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     let lMax = 0, cMax = 0;
     const corpo = [], letras = [];
     const tds = temTd ? areasDeDados(aba) : SEM_TD; if (tds.soltas) avisos.push(`${tds.soltas} ${tds.soltas > 1 ? 'células' : 'célula'} de Tabela de Dados na aba ${aba.nome} ${tds.soltas > 1 ? 'vão' : 'vai'} só com o valor (a tabela foi mudada).`); /* v0.6.239 */
-    let nl = 0; for (const l of [...linhas.keys()].sort((a, b) => a - b)) {
+    const simples = !tds.mapa.size && !titulosTexto.size; let nl = 0; for (const l of [...linhas.keys()].sort((a, b) => a - b)) {
       const L = linhas.get(l); if (ceder && ++nl % 100 === 0) await ceder(); /* v0.6.241: a tela continua respondendo */
       let atr = ` r="${l + 1}"`;
       const alt = aba.alt && aba.alt[l];
@@ -259,12 +261,16 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       if (alt != null && alt !== altPadrao(aba)) atr += ` ht="${ptDe(alt)}" customHeight="1"`;
       if (aba.estL && aba.estL[l] && c.estilos && c.estilos[aba.estL[l]]) atr += ` s="${aba.estL[l]}" customFormat="1"`;
       const cels = [];
-      for (const cc of [...L.keys()].sort((a, b) => a - b)) {
-        const { cel, derramado } = L.get(cc);
+      const ccs = [...L.keys()]; for (let i = 1; i < ccs.length; i++) if (ccs[i] < ccs[i - 1]) { ccs.sort((a, b) => a - b); break; }
+      for (const cc of ccs) {
+        const cel = L.get(cc), derramado = derrs.size ? derrs.get(l * 16384 + cc) : undefined;
         const r = (letras[cc] || (letras[cc] = letraCol(cc))) + (l + 1);
         const s = cel.s ? ` s="${cel.s}"` : '';
         if (l > lMax) lMax = l;
         if (cc > cMax) cMax = cc;
+        if (simples && derramado === undefined && cel.f == null && !cel.im) { /* v0.6.261: valor e formato, o caso de quase todas */
+          const v = cel.v; if (typeof v === 'number') { cels.push(`<c r="${r}"${s}><v>${numTx(v)}</v></c>`); continue; } if (typeof v === 'string') { cels.push(`<c r="${r}"${s} t="s"><v>${ss(v)}</v></c>`); continue; }
+        }
         if (derramado !== undefined) {
           const x = valorXml(derramado);
           if (x) cels.push(`<c r="${r}"${s}${x.t}>${x.v}</c>`);
@@ -568,7 +574,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const l = [...novas].sort();
     avisos.push(`Usa ${l.slice(0, 4).join(', ')}${l.length > 4 ? ` e mais ${l.length - 4}` : ''}: ${l.length === 1 ? 'só funciona' : 'só funcionam'} no ${FUNCOES_24.some((n) => novas.has(n)) ? '' : 'Excel 2021 ou no '}Microsoft 365.`);
   }
-  const bytes = await criarZip(arquivos, agora);
+  const bytes = await criarZip(arquivos, agora, ceder);
   void chave;
   return { bytes, avisos, macros: !!(dv && dv.macros) };
 }

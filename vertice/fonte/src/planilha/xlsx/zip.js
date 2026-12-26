@@ -97,18 +97,29 @@ export function lerZip(bytes) {
 
 /* ---------- gravar ---------- */
 let TABELA_CRC = null;
-export function crc32(b) {
+export const crc32 = (b) => (crcMais(0xffffffff, b) ^ 0xffffffff) >>> 0;
+/** v0.6.261: a conta em pedaços: começa em 0xffffffff e, no fim, inverte */
+function crcMais(c, b) {
   if (!TABELA_CRC) {
     TABELA_CRC = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; TABELA_CRC[n] = c >>> 0; }
   }
-  let c = 0xffffffff;
   for (let i = 0; i < b.length; i++) c = TABELA_CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+  return c;
 }
+const PEDACO = 1 << 20;
+/** v0.6.261: texto muito grande (a aba gigante) vira bytes de 1 em 1 milhão de letras, cedendo a vez para a tela entre um e outro */
+async function emPedacos(enc, t, ceder) { const partes = []; let c = 0xffffffff, n = 0; for (let i = 0; i < t.length;) { let f = Math.min(t.length, i + PEDACO); const u = t.charCodeAt(f - 1); if (f < t.length && u >= 0xd800 && u < 0xdc00) f--; const b = enc.encode(t.slice(i, f)); c = crcMais(c, b); n += b.length; partes.push(b); i = f; if (ceder) await ceder(); } return { partes, n, crc: (c ^ 0xffffffff) >>> 0 }; }
 
+/* v0.6.261: compactar muito de uma vez também para a tela: vai para um trabalhador, se o navegador deixar */
+const CODIGO = `onmessage = async (m) => { try { const r = new Uint8Array(await new Response(new Blob(m.data).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); postMessage(r, [r.buffer]); } catch (e) { postMessage(null); } };`;
+function deflateLonge(partes) {
+  if (typeof Worker !== 'function' || typeof document === 'undefined') return null;
+  return new Promise((ok) => { let w, u; const fim = (r) => { if (w) w.terminate(); if (u) URL.revokeObjectURL(u); ok(r); }; try { u = URL.createObjectURL(new Blob([CODIGO], { type: 'text/javascript' })); w = new Worker(u); w.onmessage = (m) => fim(m.data); w.onerror = () => fim(null); w.postMessage(partes); } catch { fim(null); } });
+}
 async function deflate(b) {
-  const s = new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  if (Array.isArray(b)) { const r = await deflateLonge(b); if (r) return r; }
+  const s = new Blob(Array.isArray(b) ? b : [b]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
 
@@ -119,19 +130,20 @@ function dataDos(d) {
 }
 
 /** Monta o ZIP. arquivos = [{ nome, dados: Uint8Array | string }]. */
-export async function criarZip(arquivos, agora = new Date()) {
+export async function criarZip(arquivos, agora = new Date(), ceder = null) {
   const enc = new TextEncoder();
   const [hora, data] = dataDos(agora);
   const blocos = [];
   const central = [];
   let pos = 0;
   for (const a of arquivos) {
-    const cru = typeof a.dados === 'string' ? enc.encode(a.dados) : a.dados;
-    const comp = a.cru ? cru : await deflate(cru); /* v0.6.243: o mimetype do .ods vai sem compressão */
-    const usar = comp.length < cru.length;
+    const g = typeof a.dados === 'string' && a.dados.length > 2 * PEDACO && !a.cru ? await emPedacos(enc, a.dados, ceder) : null;
+    let cru = g ? { length: g.n } : typeof a.dados === 'string' ? enc.encode(a.dados) : a.dados;
+    const comp = a.cru ? cru : await deflate(g ? g.partes : cru); /* v0.6.243: o mimetype do .ods vai sem compressão */
+    const usar = comp.length < cru.length; if (g && !usar) { cru = new Uint8Array(g.n); let q = 0; for (const b of g.partes) { cru.set(b, q); q += b.length; } }
     const corpo = usar ? comp : cru;
     const nome = enc.encode(a.nome);
-    const crc = crc32(cru);
+    const crc = g ? g.crc : crc32(cru);
     const h = new Uint8Array(30 + nome.length);
     const v = new DataView(h.buffer);
     v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, usar ? 8 : 0, true);

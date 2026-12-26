@@ -2,7 +2,7 @@
    Cada registro: { id, ficha, pacote } — pacote é o conteúdo compactado.
    Tudo o que acontece fica anotado no histórico ("hist"). */
 
-import { compactar, descompactar } from './compacta.js';
+import { compactar, descompactar, guardaMuito } from './compacta.js';
 import { ativos } from './modelo.js';
 
 export const LIMITE_DEMO = 3;
@@ -93,6 +93,7 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
      A última de cada arquivo fica na memória; a primeira vez lê do aparelho uma vez só. */
   const gravacoes = new Map();
   const nuvens = new Map(); /* a versão da nuvem que cada arquivo conhece (ficha.nuvem): o salvar não pode apagar */
+  let recem = null;
   const lixo = new Set(); /* v0.6.87 (sobra do revisor da v0.6.86): o que foi para a lixeira nesta aba; o salvar atrasado (Ctrl+B no instante de "Tirar da rede") não tira de lá */
   const lembrar = (ficha) => {
     if (!ficha) return;
@@ -127,7 +128,7 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
     async criar(arquivo) {
       const pode = await this.podeCriar();
       if (!pode.ok) throw Object.assign(new Error(pode.motivo), { codigo: 'limite-demo' });
-      await this.salvar(arquivo, 'criou');
+      const g = await this.salvar(arquivo, 'criou'); recem = guardaMuito(arquivo.conteudo) && g.marca ? { id: arquivo.ficha.id, marca: g.marca, conteudo: arquivo.conteudo } : null; /* v0.6.261: a planilha gigante que acabou de chegar abre sem ser lida de novo */
       return arquivo;
     },
     /**
@@ -153,11 +154,12 @@ export function criarBanco({ demo = false, backend = bancoPadrao(demo), agora = 
     async abrir(id) {
       const r = await backend.um(id);
       if (!r) return null;
+      const pronto = recem && recem.id === id && recem.marca === r.marca ? recem.conteudo : null; recem = null;
       lembrar(r.ficha); /* v0.6.72: o salvar já sabe o número e a versão da nuvem sem ler de novo */
       return {
         ficha: r.ficha,
         marca: r.marca || null,
-        conteudo: await descompactar(r.pacote),
+        conteudo: pronto || await descompactar(r.pacote),
         tamanho: { bytesOriginal: r.pacote.bytesOriginal, bytesFinal: r.pacote.bytesFinal, fmt: r.pacote.fmt },
       };
     },

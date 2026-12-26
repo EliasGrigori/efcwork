@@ -29,6 +29,7 @@ import { urlSegura } from '../inserir.js';
 import { indiceEstilo, LARG_PADRAO, ALT_PADRAO, NOME_ABA_PADRAO } from '../modelo.js';
 import { painelDoXml } from './painelXlsx.js';
 const MOTIVO_NAO_LE = 'o Vértice Docs ainda não entende esta fórmula';
+const RX_CEL = /^\s+r="([A-Z]{1,3})(\d+)"(?:\s+s="(\d+)")?(?:\s+t="(s|n|str|b|e)")?\s*$/;
 const RX_SEMPRE_MATRIZ = /(^|[^\w])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|RANDARRAY|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS)\(/i;
 
 export const LIMITES = {
@@ -36,9 +37,11 @@ export const LIMITES = {
   folga: 1000, // linhas vazias (ou de fórmula que dá vazio) que ficam depois do último dado
   ocultas: 20000, // linhas ocultas com valores no fim: acima disso, cortadas
   guardaPendentes: 30000, // linhas "sem nada à vista" guardadas esperando para ver se vem dado depois
-  celulasAba: 300000,
-  celulasTotal: 800000,
+  celulasAba: 1500000, /* v0.6.261: eram 300 mil por aba e 800 mil na pasta */
+  celulasTotal: 2500000,
 };
+/** Aparelho com pouca memória (menos de 4 GB) lê menos: planilha grande demais fecharia a página. */
+export const limitesDoAparelho = () => (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory < 4 ? { ...LIMITES, celulasAba: 500000, celulasTotal: 1000000 } : LIMITES);
 
 const NS_REL = /^https?:\/\/[^ ]*\/relationships\//;
 
@@ -83,7 +86,7 @@ export function larguraPadraoDoExcel(a) {
   const b = Number.isFinite(bw) && bw >= 0 ? bw : 8;
   return Math.max(8, Math.min(600, Math.ceil((b * 7 + 5) / 8) * 8));
 }
-export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgresso = () => {}, limites = LIMITES, agora = new Date() } = {}) {
+export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgresso = () => {}, limites = limitesDoAparelho(), agora = new Date() } = {}) {
   const zip = lerZip(bytes);
   const rel = {
     arquivo: nomeArquivo, em: agora.toISOString(), bytes: bytes.length || bytes.byteLength || 0,
@@ -312,7 +315,10 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       if (pararEm != null) return;
       if (nCel + L.cells.length > limites.celulasAba || totalCel + L.cells.length > limites.celulasTotal) { pararEm = L.r; return; }
       for (const x of L.cells) {
-        const k = chave(L.r, x.c);
+        const k = x.k || chave(L.r, x.c);
+        if (x.k && x.f == null) { /* v0.6.261: célula simples (valor e formato), o caso de quase todas */
+          const v = x.v; if (v === undefined && !x.s) continue; aba.cel[k] = v === undefined ? { s: x.s } : x.s ? { v, s: x.s } : { v }; nCel++; totalCel++; if (v !== undefined) { if (L.r > lMax) lMax = L.r; if (x.c > cMax) cMax = x.c; } continue;
+        }
         const cel = {};
         if (x.v !== undefined) cel.v = x.v;
         if (x.f != null) {
@@ -368,15 +374,25 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       else if (a.ht && Number.isFinite(parseFloat(a.ht)) && Math.abs(Math.round(parseFloat(a.ht) * 4 / 3) - altDaAba()) >= 1) L.ht = Math.round(parseFloat(a.ht) * 4 / 3);
       let temValor = false, temVisivel = false;
       if (corpo) {
-        const rx = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
-        let m, cAuto = -1;
-        while ((m = rx.exec(corpo))) {
-          const ca = atributos(m[1]);
+        let cAuto = -1, ph = 0;
+        for (;;) {
+          /* v0.6.261: sem expressão regular na célula comum (r, s, t e <v>): é o laço que roda uma vez por célula */
+          let i = corpo.indexOf('<c', ph); if (i < 0) break; const dep = corpo.charCodeAt(i + 2); if (dep !== 32 && dep !== 62 && dep !== 47 && dep !== 10 && dep !== 13 && dep !== 9) { ph = i + 2; continue; }
+          const j = corpo.indexOf('>', i + 2); if (j < 0) break; const so = corpo.charCodeAt(j - 1) === 47, bruto = corpo.slice(i + 2, so ? j - 1 : j); let dentro = '';
+          if (so) ph = j + 1; else { const k = corpo.indexOf('</c>', j); if (k < 0) break; dentro = corpo.slice(j + 1, k); ph = k + 4; }
+          const mr = RX_CEL.exec(bruto); /* só r, s e t, nessa ordem */
+          if (mr && !(cobertos.size && cobertos.has(r)) && (so || (dentro.startsWith('<v>') && dentro.endsWith('</v>')))) {
+            const c = numCol(mr[1]), tv = mr[4]; cAuto = c; let v;
+            if (!so && dentro.length > 7) { const t = dentro.slice(3, -4); if (tv === 's') v = textos[+t] ?? ''; else if (tv === undefined || tv === 'n') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); } else if (tv === 'str') v = desescapar(t); else if (tv === 'b') v = t === '1' || t === 'true'; else v = { e: desescapar(t).trim() }; } else if (!so) { if (tv === 's') v = textos[0] ?? ''; else if (tv === 'str') v = ''; else if (tv === 'b') v = false; else if (tv === 'e') v = { e: '' }; }
+            const s = sDe(mr[3]); if (typeof v === 'number' && date1904 && ehFormatoData(nfDe(s))) v += 1462;
+            if (v !== undefined && v !== '') { temValor = true; if (!L.oculta) temVisivel = true; }
+            if (v !== undefined || s) L.cells.push({ k: +mr[2] === r + 1 ? mr[1] + mr[2] : undefined, c, s, v }); continue;
+          }
+          const ca = atributos(bruto);
           let c;
           if (ca.r) { const p = /^([A-Z]+)/.exec(ca.r); c = p ? numCol(p[1]) : cAuto + 1; } else c = cAuto + 1;
           cAuto = c;
           if (c < 0) continue;
-          const dentro = m[2] || '';
           const x = { c, s: sDe(ca.s) };
           /* valor */
           const vm = dentro.indexOf('<v') >= 0 ? /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(dentro) : null;
@@ -388,7 +404,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
             else if (tv === 'str') v = desescapar(t);
             else if (tv === 'b') v = t === '1' || t === 'true';
             else if (tv === 'e') v = { e: desescapar(t).trim() };
-            else if (tv === 'd') { const d = Date.parse(t); v = Number.isFinite(d) ? d / 86400000 + 25569 : desescapar(t); } else if (t !== '') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); }
+            else if (tv === 'd') { const d = Date.parse(/T/.test(t) && !/(?:Z|[+-]\d\d:?\d\d)$/i.test(t.trim()) ? t.trim() + 'Z' : t); /* v0.6.261 (D-144): sem fuso no arquivo é a hora escrita; antes saía com 3 horas a mais */ v = Number.isFinite(d) ? d / 86400000 + 25569 : desescapar(t); } else if (t !== '') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); }
           }
           if (typeof v === 'number' && date1904 && ehFormatoData(nfDe(x.s))) v += 1462;
           /* fórmula */

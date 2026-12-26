@@ -10,7 +10,7 @@ import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar,
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
-import { Motor } from './motor.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; import { passosCopiaCompleta, escreverDepois } from './copiarParaFora.js'; /* v0.6.251 e v0.6.254 */
+import { pegarMotor } from './motorPronto.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; import { passosCopiaCompleta, escreverDepois } from './copiarParaFora.js'; /* v0.6.251 e v0.6.254 */
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
@@ -169,7 +169,7 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- motor de cálculo (recalcula só o que mudou) ---------- */
   const motorRef = useRef(null);
   const motor = useMemo(() => {
-    if (!motorRef.current) motorRef.current = new Motor(c);
+    if (!motorRef.current) motorRef.current = pegarMotor(c); /* v0.6.261: já montado aos poucos, na planilha gigante */
     else motorRef.current.atualizar(c);
     return motorRef.current;
   }, [c]);

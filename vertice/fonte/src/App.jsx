@@ -235,7 +235,7 @@ export function App() {
   }, [postar, recarregarAberto, setTravado, avisar]);
 
   /* abrir arquivo pela rota #/arq/<id> */
-  const docMd = docDaRota(rota, login), idRota = rota.startsWith('arq/') && !docMd ? rota.slice(4) : null; /* v0.6.76: modo documento */ const [faltou, setFaltou] = useState({ id: '', n: 0 }); /* v0.6.85: aberto pelo aviso do Cwork, o arquivo pode ainda estar vindo da nuvem */
+  const docMd = docDaRota(rota, login), idRota = rota.startsWith('arq/') && !docMd ? rota.slice(4) : null; /* v0.6.76: modo documento */ const [abrindo, setAbrindo] = useState(''); const [faltou, setFaltou] = useState({ id: '', n: 0 }); /* v0.6.85: aberto pelo aviso do Cwork, o arquivo pode ainda estar vindo da nuvem */
   useEffect(() => {
     let vivo = true;
     setGaveta(false);
@@ -244,8 +244,9 @@ export function App() {
     if (!idRota) { setAberto(null); setStatusEd(null); setContextoEd({}); setTravado(null); return undefined; }
     if (abertoRef.current && abertoRef.current.arquivo.ficha.id === idRota) return undefined;
     setTravado(null);
-    banco.abrir(idRota).then((r) => {
-      if (!vivo) return;
+    const aviso = setTimeout(() => { if (vivo) setAbrindo(idRota); }, 350), chega = () => { clearTimeout(aviso); if (vivo) setAbrindo(''); };
+    banco.abrir(idRota).then(async (r) => {
+      if (!vivo) return; if (!r || r.ficha.tipo !== 'planilha' || r.ficha.status === 'lixeira') chega();
       if (r && r.ficha.tipo === 'pdf' && r.ficha.status !== 'lixeira') { verPdfDepois(r.ficha.id); irPara('externos'); return; } /* v0.6.82: o PDF abre na página Documentos externos */ if (!r || r.ficha.status === 'lixeira') { const n = faltou.id === idRota ? faltou.n : 0; if (!r && login && n < 5) { setTimeout(() => { if (vivo) setFaltou({ id: idRota, n: n + 1 }); }, 2000); return; } /* v0.6.85: espera a nuvem (até 10 s) */
         avisar('Esse arquivo não está mais neste aparelho.', { ic: 'aviso' });
         irPara('');
@@ -254,6 +255,7 @@ export function App() {
       marcas.current.set(r.ficha.id, r.marca);
       fila.current.gravado.set(r.ficha.id, r.ficha.alteradoEm);
       const lido = { arquivo: { ficha: r.ficha, conteudo: abrirConteudo(r.ficha, r.conteudo) }, h: novoHistorico(), tamanho: r.tamanho, sujo: false, salvoEm: r.ficha.alteradoEm };
+      if (r.ficha.tipo === 'planilha' && r.tamanho.bytesOriginal > 1500000) { try { await (await import('./planilha/motorPronto.js')).prepararMotor(lido.arquivo.conteudo, () => vivo); } catch { /* monta ao aparecer, como sempre */ } if (!vivo) return; } chega(); /* v0.6.261 */
       /* v0.6.12: mudanças que a página fechou sem gravar (arquivo grande grava com atraso) são refeitas a partir do diário de segurança */
       const pend = lerPendencia(r.ficha.id);
       const refeitas = pend ? recuperar(lido.arquivo, pend) : 0;
@@ -264,7 +266,7 @@ export function App() {
       setFaixaTemp(false);
       postar({ t: 'abri', arq: r.ficha.id });
     });
-    return () => { vivo = false; };
+    return () => { vivo = false; clearTimeout(aviso); setAbrindo(''); };
   }, [idRota, banco, avisar, setAberto, postar, setTravado, faltou]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recuperarRef = useRef(() => {});
@@ -670,7 +672,7 @@ export function App() {
     return c;
   }, [fichas]);
 
-  const conteudo = conteudoDaRota({ aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota }); /* v0.6.103: em ui/conteudoApp.jsx */
+  const conteudo = conteudoDaRota({ abrindo: abrindo && abrindo === idRota, aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota }); /* v0.6.103: em ui/conteudoApp.jsx */
 
   const salvo = aberto ? { sujo: aberto.sujo, texto: aberto.sujo ? 'Salvando…' : 'Salvo ' + hora(aberto.salvoEm) } : null;
   const ultimo = aberto && podeDesfazer(aberto.h) ? rotuloDesfazer(aberto.h) : '';

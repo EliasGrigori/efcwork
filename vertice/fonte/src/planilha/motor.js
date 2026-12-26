@@ -80,7 +80,7 @@ export class Motor {
     }
     for (const id of c.ordem) {
       const cel = c.abas[id].cel;
-      if (formas) for (const [l, col, f, lg] of formas(id)) { this.registrar(id, l, col, f, lg); if (++q % 1500 === 0) yield; }
+      if (formas) for (const x of formas(id)) { if (!x) { yield; continue; } this.registrar(id, x[0], x[1], x[2], x[3]); if (++q % 1500 === 0) yield; }
       else cadaFormula(cel, (l, col, x) => this.registrar(id, l, col, x.f, !!x.lg));
       this.usados[id] = null;
       this.visto[id] = { cel, rev: vigiar(cel).rev };
@@ -559,20 +559,22 @@ export class Motor {
   /** v0.6.175 (0.8.3a): anota nas faixas guardadas as células [abaId, l, c] que mudaram (faixasGuardadas.js) */
   esquecerFaixas(celulas) { esquecerFaixas(this, celulas); }
 
-  recalcularTudo() {
-    this.limparCacheMat();
+  recalcularTudo() { tudo(this.passosRecalcular()); }
+  *passosRecalcular() {
+    let q = 0; this.limparCacheMat();
     for (const id of this.c.ordem) { this.vals[id].clear(); }
     this.circ.clear();
     this.spillPendente = [];
-    for (const fm of this.todasFormulas()) this.valorFormula(fm);
+    for (const fm of this.todasFormulas()) { this.valorFormula(fm); if (++q % 40 === 0) yield; }
     this.resolverSpill();
   }
   /**
    * v0.5.0: arquivo que veio do Excel e ainda não foi mexido: as fórmulas começam com o último valor que o Excel
    * calculou (abre na hora); só calculam agora as de matriz dinâmica (derramam), as voláteis (HOJE, AGORA...) e quem depende delas.
    */
-  semearDoExcel() {
-    this.limparCacheMat();
+  semearDoExcel() { tudo(this.passosSemear()); }
+  *passosSemear() { /* v0.6.261: em pedaços, para abrir a planilha gigante sem parar a tela */
+    let q = 0; this.limparCacheMat();
     for (const id of this.c.ordem) this.vals[id].clear();
     this.circ.clear();
     this.spillPendente = [];
@@ -580,6 +582,7 @@ export class Motor {
     for (const id of this.c.ordem) {
       const aba = this.c.abas[id];
       for (const [k, fm] of this.form[id]) {
+        if (++q % 4000 === 0) yield;
         const cel = aba.cel[chave(fm.l, fm.c)]; if (cel && cel.f != null && cel.f.includes('IMAGE(')) fotos.push(fm.fk);
         if (cel && cel.v !== undefined && !cel.da && !fm.vol && !fm.erro && !fm.desc.length) this.vals[id].set(k, valorGuardado(cel) ?? 0);
         else calcular.push(fm);
@@ -587,7 +590,7 @@ export class Motor {
     }
     const sujos = this.volateis.size || fotos.length ? this.espalhar(new Set([...this.volateis, ...fotos])) : new Set();
     for (const fk of sujos) { const [id, k] = deFK(fk); const fm = this.form[id].get(k); if (fm) { this.vals[id].delete(k); calcular.push(fm); } }
-    for (const fm of calcular) this.valorFormula(fm);
+    for (const fm of calcular) { this.valorFormula(fm); if (++q % 40 === 0) yield; }
     this.resolverSpill();
   }
   /** Quando uma área derramada muda, quem usa aquelas células recalcula; segue adiante só o que mudou de valor. */

@@ -13,7 +13,7 @@ import { Protecao } from './protecao.jsx'; /* v0.6.257 */
 import { PaginaPastas } from '../pastas/PaginaPastas.jsx'; /* v0.6.182 (0.8.5a) */
 
 export function conteudoDaRota(q) {
-  const { aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota } = q;
+  const { abrindo, aberto, avisar, banco, cx, demo, fichas, idRota, lendo, nuvem, pidPedido, pidRota, ponte, rota } = q;
   let conteudo;
   if (aberto) {
     const t = aberto.arquivo.ficha.tipo;
@@ -25,7 +25,7 @@ export function conteudoDaRota(q) {
           ? <Documento key={aberto.arquivo.ficha.id} arquivo={aberto.arquivo} cx={cx} /> /* v0.6.104 */
           : <EditorEmBreve tipo={t} />;
     conteudo = <Protecao key={aberto.arquivo.ficha.id} nome={aberto.arquivo.ficha.nome}>{conteudo}</Protecao>;
-  } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true" />;
+  } else if (idRota || pidRota) conteudo = <div className="pagina" aria-busy="true">{abrindo && <p className="abrindo-arq" role="status">Abrindo o arquivo…</p>}</div>; /* v0.6.261: planilha gigante leva um ou dois segundos */
   else if (pidPedido && /^et/.test(pidPedido)) conteudo = <TelaEtiquetas key={pidPedido} pid={pidPedido.slice(2)} banco={banco} fichas={fichas} avisar={avisar} />; /* v0.6.78 (etapa 3): etiquetas das amostras */
   else if (pidPedido) conteudo = pidPedido === 'local' && !ponte.pedidoLocal ? <div className="pagina" aria-busy="true" /> : <TelaPedido key={pidPedido} pid={pidPedido} local={pidPedido === 'local' ? ponte.pedidoLocal : null} banco={banco} avisar={avisar} aoSair={(doc) => irPara(pidPedido === 'local' ? (ponte.pedidoLocal.semMenus ? 'documento/' : 'arq/') + ponte.pedidoLocal.docId : doc ? 'documento/' + doc : '')} />;
   else if (rota === 'internos') conteudo = <DocsInternos fichas={fichas} lendo={lendo} nuvem={nuvem} estado={ponte.estado} cx={cx} acrescentar={() => ponte.setJanela({})} editar={(f) => ponte.setJanela({ ficha: f })} />;
