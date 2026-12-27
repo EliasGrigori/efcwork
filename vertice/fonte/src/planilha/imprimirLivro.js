@@ -1,6 +1,7 @@
 /* Vértice Docs — Planilha: imprimir e PDF sem depender da tela (v0.6.17). Estas funções saíram do Planilha.jsx sem mudar
    o que fazem: recebem o conteúdo (c) e o motor de contas e devolvem as páginas. Servem à tela (Imprimir, PDF, Compartilhar)
    e à Ponte 2 (preencher uma cópia em memória e imprimir a pedido do EFCwork). */
+import { imprimirMoldura } from '../ui/imprimirMoldura.js';
 import { RX_FIGURA, vistaDaImagem } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { MAX_LIN, MAX_COL, chave, lerChave, textoFaixa, normalFaixa, lerEndereco } from './ref.js';
 import { svgDaImagem } from './imagemAparencia.js';
@@ -160,5 +161,5 @@ export async function imprimirPaginas(paginas, titulo) {
   /* v0.6.280: espera as fotos das páginas ficarem prontas (até 8 s); antes eram sempre 250 ms, e foto grande saía em branco */
   const fotos = [...new Set([...d.querySelectorAll('image')].map((i) => i.getAttribute('href') || i.getAttribute('xlink:href')).filter(Boolean))];
   await Promise.race([Promise.all([new Promise((ok) => setTimeout(ok, 250)), ...fotos.map((src) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = src; }))]), new Promise((ok) => setTimeout(ok, 8000))]);
-  try { fr.contentWindow.focus(); fr.contentWindow.print(); } finally { setTimeout(() => fr.remove(), 60000); }
+  imprimirMoldura(fr);
 }

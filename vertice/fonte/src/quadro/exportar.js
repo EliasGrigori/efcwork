@@ -1,6 +1,7 @@
 /* EFCdocs — exportar o quadro: PNG, PDF paisagem e imprimir.
    Na visão Kanban, exporta as colunas; na visão de quadro, o quadro inteiro. */
 
+import { imprimirMoldura } from '../ui/imprimirMoldura.js';
 import { canvasDoQuadro, quebrarTexto, marcaDemo, FONTE, COR_TEXTO, COR_GUT, fontesProntas, carregarImagens } from './desenho.js';
 import { normalizarImpQ, paginasDaImpressao, canvasDaFolha, tamanhoPapel } from './impressaoQuadro.js';
 import { montarPdfFolhas, cabeNoPdf } from './pdf.js';
@@ -223,9 +224,7 @@ export async function imprimir(c, nome, { vista, codigos, demo, imp, escolhidos 
     doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${nome.replace(/[<>&]/g, '')}</title><style>@page{size:${TAM_CSS[cfg.papel] || 'A4'} ${cfg.orient === 'paisagem' ? 'landscape' : 'portrait'};margin:0}html,body{margin:0}img{display:block;width:${(P.w / 72).toFixed(3)}in;height:${(P.h / 72).toFixed(3)}in;break-after:page}img:last-child{break-after:auto}</style></head><body></body></html>`);
     doc.close();
     await Promise.all(lista.map(({ pg, cv }, i) => new Promise((ok) => { const img = doc.createElement('img'); img.alt = ''; img.onload = ok; img.onerror = ok; img.src = folhaInteira(pg, cv, nome, cfg, i, lista.length).toDataURL('image/png'); doc.body.appendChild(img); })));
-    fr.contentWindow.focus();
-    fr.contentWindow.print();
-    setTimeout(() => fr.remove(), 60000);
+    imprimirMoldura(fr);
     return;
   }
   const saida = await canvasesDaSaida(c, vista, { escala: 2, codigos, demo });
@@ -250,7 +249,5 @@ export async function imprimir(c, nome, { vista, codigos, demo, imp, escolhidos 
     imgs.push([img, f.cv.toDataURL('image/png')]);
   }
   await Promise.all(imgs.map(([img, url]) => new Promise((ok) => { img.onload = ok; img.onerror = ok; img.src = url; })));
-  fr.contentWindow.focus();
-  fr.contentWindow.print();
-  setTimeout(() => fr.remove(), 60000);
+  imprimirMoldura(fr);
 }
