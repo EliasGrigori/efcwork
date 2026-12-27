@@ -17,4 +17,4 @@
 .lt-ponta { position: absolute; top: 37px; width: 14px; margin-left: -7px; height: calc(var(--seg-min, 28px) - 6px); padding: 0; border: 0; background: none; cursor: ew-resize; touch-action: none; z-index: 2; }
 .lt-ponta::before { content: ''; position: absolute; top: -2px; bottom: -2px; left: 4px; width: 6px; box-sizing: border-box; border: 1px solid var(--surface); background: color-mix(in srgb, var(--seg-azul) 70%, #000); }
 .lt-ponta:focus-visible { outline: 1px solid var(--seg-azul); }
-@media (pointer: coarse) { .lt-ponta { width: 30px; margin-left: -15px; } .lt-ponta::before { left: 12px; } .lt-dentro { min-height: 82px; } }
+@media (pointer: coarse) { .lt-ponta { width: 30px; margin-left: -15px; } .lt-ponta::before { left: 12px; } .lt-dentro { min-height: 88px; } .lt-b, .lt-ponta { height: var(--seg-min, 44px); } }

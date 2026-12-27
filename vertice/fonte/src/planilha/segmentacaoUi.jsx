@@ -112,6 +112,7 @@ export function Segmentacoes({ c, abaId, G, tam, motor, mudar, avisar, perguntar
     const p = posDaSeg(aba, s), r = retDoObjeto(p, G), a = arr && arr.nome === s.nome ? arr : null;
     if (a && a.modo === 'mover') { r.x += a.ddx; r.y += a.ddy; }
     if (a && a.modo === 'tamanho') { r.w = Math.max(SEG.W_MIN * z, r.w + a.ddx); r.h = Math.max(SEG.H_MIN * z, r.h + a.ddy); }
+    else if (minimo >= 40) r.h = Math.max(r.h, z * ((s.semTitulo ? 0 : 48) + (s.tempo ? 142 : 44) + 12)); /* v0.6.285 (Grok 228.8): no celular os botões têm 44 px; a caixa baixa do Excel mostrava só a borda deles */
     const rc = recorteDoObjeto(p, r, G);
     if (!rc.visivel && !a) return null;
     const aplicar = (fil, rotulo) => (e.din ? aplicarDins({ c, lista: e.refs.map((ref) => ({ ref, novo: dinComFora(c, e, fil, ref) })), motor, mudar, avisar, perguntar, somenteLeitura, rotulo }) : gravarFiltroComAviso({ c, abaId: e.t.aba, k: e.alvo.k, fil, rotulo, mudar, avisar, textoDe: e.ler.textoDe, x: e.ler.x }));
