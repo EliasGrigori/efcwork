@@ -85,8 +85,8 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
           if (letra(k)) while (letra(fila.current[0])) k.key += fila.current.shift().key;
           repor(k, texto); await quadroAnim(); if (!doc) await quadroAnim();
         }
-      } finally { indo.current = null; fila.current = []; }
-    })();
+      } finally { indo.current = null; tomada.indo = null; fila.current = []; }
+    })(); tomada.indo = indo.current;
     return indo.current;
   }, []);
 
@@ -94,15 +94,16 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
   useEffect(() => {
     if (!id) return undefined;
     const presa = () => travadoRef.current && travadoRef.current.motivo === 'outraAba' && emJanelasDoMesmo();
-    const livre = (el) => !document.querySelector('.fundo, .paleta') && !(el && el.closest && el.closest('input, select, textarea:not(.pl-cap)'));
+    const dentro = (el) => !(el && el.closest && el.closest('input, select, textarea:not(.pl-cap):not(.ef-campo):not(.qd-edita)')); /* o que se digita na busca ou na Caixa de Nome fica lá */
+    const livre = (el) => !document.querySelector('.fundo, .paleta') && dentro(el);
     const tecla = (ev) => {
-      if (!ev.isTrusted || !(indo.current || presa()) || (!indo.current && !livre(ev.target)) || !(indo.current ? ev.key.length === 1 || EDITA.test(ev.key) || /^(Tab|Home|End|Page|Arrow)/.test(ev.key) : teclaQueEdita(ev))) return;
+      if (!ev.isTrusted || !(indo.current || presa()) || !(indo.current ? dentro(ev.target) : livre(ev.target)) || !(indo.current ? ev.key.length === 1 || EDITA.test(ev.key) || /^(Tab|Home|End|Page|Arrow)/.test(ev.key) : teclaQueEdita(ev))) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
       fila.current.push({ key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey });
       tomar();
     };
     const colar = (ev) => {
-      if (!ev.isTrusted || !ev.clipboardData || !(indo.current || presa()) || (!indo.current && !livre(ev.target))) return;
+      if (!ev.isTrusted || !ev.clipboardData || !(indo.current || presa()) || !(indo.current ? dentro(ev.target) : livre(ev.target))) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
       const cola = new DataTransfer(); for (const t of ev.clipboardData.types) if (t !== 'Files') cola.setData(t, ev.clipboardData.getData(t)); for (const f of ev.clipboardData.files) cola.items.add(f);
       fila.current.push({ key: 'colar', cola }); tomar();

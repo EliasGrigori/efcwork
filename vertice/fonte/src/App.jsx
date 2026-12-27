@@ -8,7 +8,7 @@ import { usarLista } from './nucleo/usarLista.js';
 import { semEspaco, SEM_ESPACO } from './nucleo/erroClaro.js'; /* v0.6.276 */
 import { pwa, atualizarAgora, pedirInstalacao } from './nucleo/pwa.js';
 import { TIPOS, VERSAO, criarArquivo, validarNome, carimbar, ativos } from './nucleo/modelo.js';
-import { esperaDeGravar } from './nucleo/ritmo.js'; import { emJanelasDoMesmo } from './nucleo/janelas.js'; import { usarJanelas, comandoDeJanela, herdarEdicao, anotarRival } from './ui/usarJanelas.js'; /* v0.6.288 */
+import { esperaDeGravar } from './nucleo/ritmo.js'; import { emJanelasDoMesmo, tomada } from './nucleo/janelas.js'; import { usarJanelas, comandoDeJanela, herdarEdicao, anotarRival } from './ui/usarJanelas.js'; /* v0.6.288 */
 import { anotarSoltas, novoDiarioSeguro, anotar as anotarPendencia, gravou as pendenciaGravada, lerPendencia, apagarPendencia, recuperar } from './nucleo/pendencias.js';
 import { criarDiff, novoHistorico, fazer, desfazer, refazer, podeDesfazer, podeRefazer, rotuloDesfazer, juntarUltimas } from './nucleo/diff.js';
 import { tamanhoLegivel } from './nucleo/compacta.js';
@@ -166,7 +166,7 @@ export function App() {
   const herdar = useCallback((texto) => herdarEdicao({ texto, abaApp, postar, abertoRef, travadoRef, vivoEm, recarregarAberto, setTravado, avisarRef }), [abaApp, postar, recarregarAberto, setTravado]); /* v0.6.288 */
 
   useEffect(() => {
-    if (!canal) return undefined; let foi = false; /* esta janela já está fechando */
+    if (!canal) return undefined; let foi = false, soltando = false; /* foi: esta janela já está fechando */
     const tratar = (ev) => {
       const m = ev.data || {};
       const meu = abertoRef.current && abertoRef.current.arquivo.ficha.id;
@@ -183,11 +183,11 @@ export function App() {
         const s = segue.current; if (m.n != null && s.de === m.de && s.n >= m.n) return; /* o que foi gravado já está na tela */
         s.de = m.de; s.n = -1; recarregarAberto().then(() => { if (s.de === m.de && m.n != null) s.n = m.n; });
       } else if (m.t === 'segura' && m.para === abaApp) { if (soltouRef.current) soltouRef.current.mais(); }
-      else if (m.t === 'assumir' && !travadoRef.current) {
-        /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
-        const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar');
+      else if (m.t === 'assumir' && (tomada.indo || !travadoRef.current)) {
+        if (tomada.indo) { /* v0.6.288: ainda recebendo a edição: termina de escrever o que foi digitado aqui e passa adiante */ postar({ t: 'segura', arq: meu, para: m.de }); tomada.indo.then(() => { if (!travadoRef.current && !foi) tratar(ev); }); return; } if (soltando) return; soltando = true; /* com três janelas, quem está recebendo passa adiante */
+        const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar'); /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
         gravarJaRef.current(); if (fila.current.pendente || fila.current.rodando) postar({ t: 'segura', arq: meu, para: m.de }); /* v0.6.288: arquivo grande leva mais de 2,5 s para gravar; a outra janela espera */
-        const ate = Date.now() + 30000, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ segue.current = { de: m.de, n: -1 }; setTravado({ motivo: 'outraAba' }); const s = { t: 'soltei', arq: meu, para: m.de }; if (!postar({ ...s, h: abertoRef.current.h })) postar(s); };
+        const ate = Date.now() + 30000, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } soltando = false; vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ segue.current = { de: m.de, n: -1 }; setTravado({ motivo: 'outraAba' }); const s = { t: 'soltei', arq: meu, para: m.de }; if (!postar({ ...s, h: abertoRef.current.h })) postar(s); };
         solta();
       } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current.ok(m.h); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
         herdar('A outra aba fechou este arquivo. Agora dá para editar aqui.');

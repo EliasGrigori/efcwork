@@ -8,7 +8,7 @@ import { ehDemo } from './armazem.js';
 
 const eu = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), num: 1, arq: '', nome: '' };
 const outras = new Map(); /* id -> { id, num, arq, nome } */
-export const tomada = { cursor: false }; /* v0.6.288: o Documento ainda vai pôr o cursor onde foi o clique */
+export const tomada = { cursor: false, indo: null }; /* v0.6.288: indo = a edição está vindo para cá; cursor = o Documento ainda vai pôr o cursor onde foi o clique */
 const abertasPorMim = new Map(); /* id da janela -> objeto window (o navegador só deixa mexer nessas) */
 const ouvintes = new Set();
 let canal = null, respostas = null, copiaAqui = null;
