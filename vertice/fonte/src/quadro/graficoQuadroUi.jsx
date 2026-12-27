@@ -41,7 +41,9 @@ export function usarGraficoQ(q) {
   };
 
   /* ---------- v0.6.187: ligadas à Planilha: ao abrir o quadro e quando a Planilha é salva (em outra janela) ---------- */
-  const atualizando = useRef(false);
+  const atualizando = useRef(false), vivos = useRef(new Map()), chaveLig = (l) => l.id + '|' + (l.abaId || l.aba) + '|' + l.faixa;
+  /* v0.6.285 (Grok 187.O4): desfazer outra coisa podia trazer os números velhos junto; os de agora voltam sozinhos */
+  useEffect(() => { if (somenteLeitura) return; const m = {}; for (const [id, v] of vivos.current) { const it = c.itens[id]; if (it && it.origem === 'planilha' && it.lig && chaveLig(it.lig) === v.k && JSON.stringify(it.grade) !== JSON.stringify(v.grade)) m['itens.' + id] = { ...it, grade: v.grade, lig: v.lig }; } if (Object.keys(m).length) aplicarQ(m, ROT, 'atualizou gráfico', { semHistorico: true }); }, [c]); // eslint-disable-line react-hooks/exhaustive-deps
   const atualizar = useCallback(async (soIds = null, avisar = false) => {
     if (atualizando.current) return;
     const cc = cRef.current;
@@ -56,9 +58,11 @@ export function usarGraficoQ(q) {
         lidas.set(id, r && r.ficha && r.ficha.tipo === 'planilha' && r.ficha.status !== 'lixeira' ? { conteudo: r.conteudo, nome: r.ficha.nome } : null);
       }
       const atual = cRef.current;
-      const { mudancas, sumiram, atualizados } = L.mudancasDosLigados(ligados.map((it) => atual.itens[it.id]).filter(Boolean), lidas);
-      if (Object.keys(mudancas).length && !somenteLeitura) aplicarQ(mudancas, ROT, 'atualizou gráfico');
+      const { mudancas, sumiram, atualizados, semAba } = L.mudancasDosLigados(ligados.map((it) => atual.itens[it.id]).filter(Boolean), lidas);
+      if (Object.keys(mudancas).length && !somenteLeitura) aplicarQ(mudancas, ROT, 'atualizou gráfico', avisar ? {} : { semHistorico: true });
+      for (const it0 of ligados) { const it = (mudancas['itens.' + it0.id]) || atual.itens[it0.id]; if (it && it.lig && !it.lig.sumiu) vivos.current.set(it.id, { k: chaveLig(it.lig), grade: it.grade, lig: it.lig }); }
       if (sumiram) cx.avisar(sumiram === 1 ? 'A planilha de um gráfico não está mais aqui: ele ficou com os últimos dados.' : `As planilhas de ${sumiram} gráficos não estão mais aqui: eles ficaram com os últimos dados.`, { ic: 'aviso', longo: true });
+      else if (semAba) cx.avisar('A aba da planilha que o gráfico usava não existe mais: ele ficou com os últimos dados.', { ic: 'aviso', longo: true });
       else if (avisar) cx.avisar(atualizados ? 'Gráfico atualizado com os dados da planilha.' : 'O gráfico já está com os dados de agora da planilha.', { ic: 'check' });
     } finally { atualizando.current = false; }
   }, [cx, aplicarQ, somenteLeitura]);
@@ -144,7 +148,7 @@ export function JanelaGraficoQ({ c, cx, novo, inicial, aoFechar, aoOk }) {
     const abaUsar = aba && ab.includes(aba) ? aba : ab[0];
     const fx = sugerir || !faixa ? L.current.faixaUsada(p.conteudo, abaUsar) : faixa;
     const r = L.current.gradeDaPlanilha(p.conteudo, abaUsar, fx);
-    setLig({ id, nome: p.nome, aba: abaUsar, faixa: r.faixa || fx });
+    setLig({ id, nome: p.nome, aba: abaUsar, faixa: r.faixa || fx, ...(r.abaId ? { abaId: r.abaId } : {}) });
     if (r.erro) { setErro(r.erro); setLida(null); } else setLida({ grade: r.grade });
   };
   useEffect(() => { if (origem === 'planilha' && lig.id) ler(lig.id, lig.aba, lig.faixa); }, [origem]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,7 +166,7 @@ export function JanelaGraficoQ({ c, cx, novo, inicial, aoFechar, aoOk }) {
   const podeOk = origem !== 'planilha' || (lig.id && lida && !erro);
   const confirmar = () => {
     const dados = { gr, origem, grade: origem === 'grade' ? grade : origem === 'planilha' ? lida.grade : gradeUsada };
-    if (origem === 'planilha') dados.lig = { id: lig.id, nome: lig.nome, aba: lig.aba, faixa: lig.faixa, em: new Date().toISOString() };
+    if (origem === 'planilha') dados.lig = { id: lig.id, nome: lig.nome, aba: lig.aba, faixa: lig.faixa, ...(lig.abaId ? { abaId: lig.abaId } : {}), em: new Date().toISOString() };
     if (origem === 'postits') dados.conta = { por: conta };
     dados.texto = descricaoQ({ gr, grade: dados.grade });
     aoOk(dados);

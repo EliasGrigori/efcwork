@@ -78,7 +78,7 @@ export function normalizarGraficoQ(it) {
   it.origem = ['planilha', 'postits'].includes(it.origem) ? it.origem : 'grade';
   it.grade = gradeValida(it.grade) || (it.origem === 'grade' ? GRADE_PADRAO_Q.map((l) => [...l]) : [['']]);
   if (it.origem === 'planilha') {
-    if (LIG_OK(it.lig)) it.lig = { id: it.lig.id, nome: String(it.lig.nome || '').slice(0, 120), aba: String(it.lig.aba || '').slice(0, 31), faixa: it.lig.faixa.toUpperCase().replace(/\$/g, ''), em: typeof it.lig.em === 'string' ? it.lig.em.slice(0, 30) : '', ...(it.lig.sumiu ? { sumiu: true } : {}) };
+    if (LIG_OK(it.lig)) it.lig = { id: it.lig.id, nome: String(it.lig.nome || '').slice(0, 120), aba: String(it.lig.aba || '').slice(0, 31), ...(typeof it.lig.abaId === 'string' && /^[\w-]{1,64}$/.test(it.lig.abaId) ? { abaId: it.lig.abaId } : {}), faixa: it.lig.faixa.toUpperCase().replace(/\$/g, ''), em: typeof it.lig.em === 'string' ? it.lig.em.slice(0, 30) : '', ...(it.lig.sumiu ? { sumiu: it.lig.sumiu === 'aba' ? 'aba' : true } : {}) };
     else { it.origem = 'grade'; delete it.lig; }
   } else delete it.lig;
   if (it.origem === 'postits') it.conta = { por: CONTAS.includes(it.conta && it.conta.por) ? it.conta.por : 'coluna' };

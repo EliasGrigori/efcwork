@@ -520,7 +520,7 @@ function GraficoView({ it, gq }) {
   return (
     <>
       <div className="qi-graf" role="img" aria-label={it.texto || descricaoQ({ ...it, grade })} dangerouslySetInnerHTML={{ __html: svg }} />
-      {lig && <span className={'qi-graf-lig' + (lig.sumiu ? ' sumiu' : '')} data-graf-lig={lig.sumiu ? 'sumiu' : 'ok'} title={lig.sumiu ? 'A planilha "' + lig.nome + '" não está mais aqui: o gráfico ficou com os últimos dados.' : 'Dados da planilha "' + lig.nome + '" (' + (lig.aba ? lig.aba + '!' : '') + lig.faixa + ')'}><Icone n={lig.sumiu ? 'aviso' : 'planilha'} /></span>}
+      {lig && <span className={'qi-graf-lig' + (lig.sumiu ? ' sumiu' : '')} data-graf-lig={lig.sumiu ? 'sumiu' : 'ok'} title={lig.sumiu === 'aba' ? 'A aba "' + lig.aba + '" não existe mais na planilha "' + lig.nome + '": o gráfico ficou com os últimos dados.' : lig.sumiu ? 'A planilha "' + lig.nome + '" não está mais aqui: o gráfico ficou com os últimos dados.' : 'Dados da planilha "' + lig.nome + '" (' + (lig.aba ? lig.aba + '!' : '') + lig.faixa + ')'}><Icone n={lig.sumiu ? 'aviso' : 'planilha'} /></span>}
       {it.origem === 'postits' && <span className="qi-graf-lig" data-graf-lig="postits" title="Contado dos post-its deste quadro"><Icone n="postits" /></span>}
     </>
   );

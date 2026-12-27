@@ -35,13 +35,14 @@ export function faixaUsada(conteudo, nomeAba) {
  * Lê a faixa da planilha (conteúdo do arquivo) e devolve { grade, aba, faixa } ou { erro }.
  * nomeAba vazio = a primeira aba.
  */
-export function gradeDaPlanilha(conteudo, nomeAba, faixaTxt) {
+export function gradeDaPlanilha(conteudo, nomeAba, faixaTxt, abaId, umaSo = false) {
   const f = lerFaixaQ(faixaTxt);
   if (!f) return { erro: 'Faixa inválida. Escreva como na Planilha, por exemplo A1:C6.' };
   if (f.l2 - f.l1 + 1 > MAX_L || f.c2 - f.c1 + 1 > MAX_C) return { erro: `A faixa é grande demais para um gráfico do quadro (até ${MAX_L} linhas e ${MAX_C} colunas).` };
   let c;
   try { c = normalizarPlanilha(structuredClone(conteudo)); } catch { return { erro: 'Não deu para ler essa planilha.' }; }
-  const id = nomeAba ? c.ordem.find((k) => c.abas[k].nome === nomeAba) : c.ordem[0];
+  /* v0.6.285 (Grok 187.O2): a ligação segue a aba mesmo com o nome trocado; ligação antiga (só o nome) numa planilha de uma aba só vale também */
+  const id = (abaId && c.ordem.includes(abaId) ? abaId : null) || (nomeAba ? c.ordem.find((k) => c.abas[k].nome === nomeAba) || (umaSo && !abaId && c.ordem.length === 1 ? c.ordem[0] : null) : c.ordem[0]);
   if (!id) return { erro: `A aba "${nomeAba}" não existe mais nessa planilha.` };
   const motor = new Motor(c);
   const grade = [];
@@ -55,7 +56,7 @@ export function gradeDaPlanilha(conteudo, nomeAba, faixaTxt) {
     grade.push(linha);
   }
   const letra = (n) => { let s = ''; for (n += 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
-  return { grade, aba: c.abas[id].nome, faixa: `${letra(f.c1)}${f.l1 + 1}:${letra(f.c2)}${f.l2 + 1}` };
+  return { grade, aba: c.abas[id].nome, abaId: id, faixa: `${letra(f.c1)}${f.l1 + 1}:${letra(f.c2)}${f.l2 + 1}` };
 }
 
 /**
@@ -63,17 +64,17 @@ export function gradeDaPlanilha(conteudo, nomeAba, faixaTxt) {
  * lidas: Map(id → { conteudo, nome } | null (não existe mais)). agora: o carimbo de leitura.
  */
 export function mudancasDosLigados(itens, lidas, agora = new Date().toISOString()) {
-  const mudancas = {}; let sumiram = 0, atualizados = 0;
+  const mudancas = {}; let sumiram = 0, atualizados = 0, semAba = 0;
   for (const it of itens) {
     if (it.tipo !== 'grafico' || it.origem !== 'planilha' || !it.lig || !lidas.has(it.lig.id)) continue;
     const p = lidas.get(it.lig.id);
     if (!p) { if (!it.lig.sumiu) { mudancas['itens.' + it.id] = { ...it, lig: { ...it.lig, sumiu: true } }; sumiram++; } continue; }
-    const r = gradeDaPlanilha(p.conteudo, it.lig.aba, it.lig.faixa);
-    if (r.erro) { if (!it.lig.sumiu) { mudancas['itens.' + it.id] = { ...it, lig: { ...it.lig, sumiu: true } }; sumiram++; } continue; }
-    const lig = { id: it.lig.id, nome: p.nome || it.lig.nome, aba: r.aba, faixa: r.faixa, em: agora };
-    if (JSON.stringify(r.grade) === JSON.stringify(it.grade) && !it.lig.sumiu && lig.nome === it.lig.nome) continue; /* nada mudou: não mexe no arquivo */
+    const r = gradeDaPlanilha(p.conteudo, it.lig.aba, it.lig.faixa, it.lig.abaId, true);
+    if (r.erro) { if (!it.lig.sumiu) { mudancas['itens.' + it.id] = { ...it, lig: { ...it.lig, sumiu: 'aba' } }; semAba++; } continue; }
+    const lig = { id: it.lig.id, nome: p.nome || it.lig.nome, aba: r.aba, abaId: r.abaId, faixa: r.faixa, em: agora };
+    if (JSON.stringify(r.grade) === JSON.stringify(it.grade) && !it.lig.sumiu && lig.nome === it.lig.nome && lig.aba === it.lig.aba && lig.abaId === it.lig.abaId) continue; /* nada mudou: não mexe no arquivo */
     mudancas['itens.' + it.id] = { ...it, grade: r.grade, lig };
-    atualizados++;
+    if (JSON.stringify(r.grade) !== JSON.stringify(it.grade) || it.lig.sumiu) atualizados++;
   }
-  return { mudancas, sumiram, atualizados };
+  return { mudancas, sumiram, atualizados, semAba };
 }

@@ -15,7 +15,7 @@ export function trataOrganizar(id, { c, selecionados, aplicarQ, avisar, setSel, 
     return true;
   }
   if (id === 'organizar.desagrupar') { const r = mudancasDesagrupar(c, selecionados); if (r.erro) return erro(r.erro); aplicarQ(r.mud, 'Desagrupar', 'moveu'); return true; }
-  if (id === 'organizar.arvore') { const r = mudancasArvore(c, selecionados); if (r.erro) return erro(r.erro); if (Object.keys(r.mud).length) aplicarQ(r.mud, 'Organizar em árvore', 'moveu'); else avisar('O mapa já está organizado em árvore.', { ic: 'info' }); return true; }
+  if (id === 'organizar.arvore') { const r = mudancasArvore(c, selecionados); if (r.erro) return erro(r.erro); if (Object.keys(r.mud).length) { aplicarQ(r.mud, 'Organizar em árvore', 'moveu'); if (r.volta) avisar(`Há uma seta que volta para o começo do mapa: organizei a partir de "${r.volta}".`, { ic: 'info', longo: true }); } else avisar('O mapa já está organizado em árvore.', { ic: 'info' }); return true; }
   if (id === 'organizar.grade') { const r = mudancasGrade(c, selecionados); if (r.erro) return erro(r.erro); if (Object.keys(r.mud).length) aplicarQ(r.mud, 'Organizar em grade', 'moveu'); else avisar('Os itens já estão em grade.', { ic: 'info' }); return true; }
   const recolher = id === 'organizar.recolher';
   const r = mudancasRecolher(c, selecionados, recolher); if (r.erro) return erro(r.erro);

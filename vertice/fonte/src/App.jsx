@@ -363,6 +363,7 @@ export function App() {
       const depois = abertoRef.current;
       if (depois) setAberto({ ...depois, h: novoHistorico() });
     }
+    if (ok && opcoes.semHistorico) { const depois = abertoRef.current; if (depois) setAberto({ ...depois, h: atual.h }); return ok; } /* v0.6.285 (Grok 187.O4): o que o app atualiza sozinho não entra no Desfazer */
     if (ok && juntar) {
       const depois = abertoRef.current;
       if (depois) setAberto({ ...depois, h: juntarUltimas(depois.h) });

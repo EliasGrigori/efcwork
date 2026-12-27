@@ -730,6 +730,7 @@ export function Quadro({ arquivo, cx }) {
           achar={(q) => {
             const ids = Q.localizar(c, q);
             if (!ids.length) return `Nada encontrado para "${q}".`;
+            if (vista === 'kanban' && ids.some((id) => document.querySelector('.kb-card[data-item="' + CSS.escape(id) + '"]'))) { const no = ids.filter((id) => document.querySelector('.kb-card[data-item="' + CSS.escape(id) + '"]')); maos.current.irA(no[0]); setSel({ itens: no, seta: null }); return `${no.length} ${no.length === 1 ? 'cartão encontrado e marcado' : 'cartões encontrados e marcados'} no Kanban.`; } /* v0.6.285 (Grok 253.5): no Kanban, vai ao cartão sem trocar de tela */
             setVista('quadro');
             setSel({ itens: ids, seta: null });
             const lim = limites(ids.map((id) => c.itens[id]));

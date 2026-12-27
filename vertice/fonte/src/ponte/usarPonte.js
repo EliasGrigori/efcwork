@@ -58,16 +58,17 @@ export function usarPonte({ banco, fichas, recarregar, avisar, aberto, autor, mu
     const avisarAbrir = (pid, nome) => depois(() => /^#\/(abrir|documento)\//.test(location.hash) || jaAvisou(pid) || avisar(`Chegou do Cwork para abrir: ${nome || 'um arquivo'}.`, { ic: 'abrir', acao: { rotulo: 'Abrir', fazer: () => irPara('abrir/' + pid) } }));
     /* v0.6.17 (Ponte 2): pedido de impressão com os dados do Cwork */
     const avisarPedido = (i) => depois(() => { if (/^#\/(abrir|documento|pedido)\//.test(location.hash)) { marcarPedido(i.pid); return; } if (jaAvisouPedido(i.pid)) return; /* v0.6.185: uma vez só neste aparelho */ const f = fichasRef.current.find((x) => x.id === i.docId); avisar(`O Cwork pediu para imprimir ${f ? '"' + f.nome + '"' : 'um documento'}.`, { ic: 'imprimir', longo: true, acao: { rotulo: 'Ver e imprimir', fazer: () => irPara('pedido/' + i.pid) } }); });
-    esperandoAqui().then((l) => { const i = l.filter((x) => x.tipo === 'abrir').pop(); if (i) avisarAbrir(i.pid, i.nomeArquivo); const p = l.filter((x) => x.tipo === 'pedido').pop(); if (p) avisarPedido(p); }).catch(() => {});
-    atualizarEstado();
+    /* v0.6.285 (Grok 185.O1): olha a caixa também ao voltar para o Vértice e ao trocar de tela (o recado podia ter chegado sem o aviso na hora) */
+    const olhar = () => esperandoAqui().then((l) => { const i = l.filter((x) => x.tipo === 'abrir').pop(); if (i) avisarAbrir(i.pid, i.nomeArquivo); const p = l.filter((x) => x.tipo === 'pedido').pop(); if (p) avisarPedido(p); }).catch(() => {});
+    olhar(); atualizarEstado();
     const parar = ouvir(async (m) => {
       if (m.oQue === 'abrir') { const i = await pegar(m.pid); if (i) avisarAbrir(m.pid, i.nomeArquivo); }
       if (m.oQue === 'resumo') lerResumo(idAberto);
       if (m.oQue === 'pedido') { const i = await pegar(m.pid); if (i) avisarPedido(i); }
     });
-    const foco = () => atualizarEstado();
-    addEventListener('focus', foco);
-    return () => { parar(); removeEventListener('focus', foco); };
+    const foco = () => { atualizarEstado(); olhar(); }, tela = () => { if (/^#\/?(inicio|planilhas|documentos|quadros)?$/.test(location.hash)) olhar(); }, relogio = setInterval(() => { if (document.visibilityState === 'visible') olhar(); }, 15000);
+    addEventListener('focus', foco); addEventListener('hashchange', tela);
+    return () => { parar(); clearInterval(relogio); removeEventListener('focus', foco); removeEventListener('hashchange', tela); };
   }, [avisar, atualizarEstado, lerResumo, idAberto]);
 
   /** #/abrir/<pid>: abre o arquivo que o Cwork mandou (o daqui, se já existe; senão, o que veio junto) e mostra o resumo. */

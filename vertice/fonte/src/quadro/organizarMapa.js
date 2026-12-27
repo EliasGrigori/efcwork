@@ -22,6 +22,12 @@ export function raizDe(c, id) {
   for (let p = paiDe(c, r); p && !vistos.has(p); p = paiDe(c, r)) { vistos.add(p); r = p; }
   return r;
 }
+/** v0.6.285 (Grok 181.O5): com uma seta que volta para o começo não há "cartão sem pai": vale o do círculo que está mais à esquerda (e mais alto) */
+export function comecoDoMapa(c, id) {
+  const r = raizDe(c, id); if (!paiDe(c, r)) return { raiz: r, volta: false };
+  const caminho = [r]; for (let p = paiDe(c, r); p && !caminho.includes(p); p = paiDe(c, p)) caminho.push(p);
+  return { raiz: caminho.sort((a, b) => c.itens[a].x - c.itens[b].x || c.itens[a].y - c.itens[b].y)[0], volta: true };
+}
 /** Todos os de baixo de um cartão (o ramo inteiro), sem ele. */
 export function ramoDe(c, id) {
   const out = [], vistos = new Set([id]), fila = [id];
@@ -33,7 +39,7 @@ export function ramoDe(c, id) {
 export function mudancasArvore(c, ids) {
   const esc = ids.filter((i) => ligavel(c, i));
   if (esc.length !== 1) return { erro: 'Escolha um cartão do mapa (o de cima ou qualquer um dele) para organizar em árvore.' };
-  const raiz = raizDe(c, esc[0]);
+  const { raiz, volta } = comecoDoMapa(c, esc[0]);
   if (!filhosDe(c, raiz).length) return { erro: 'Este cartão não tem cartões ligados por seta saindo dele. Use Tab para criar o próximo, já ligado.' };
   const vistos = new Set([raiz]), filhos = new Map(), altura = new Map();
   const montar = (id) => { const fs = c.itens[id].rec ? [] : filhosDe(c, id).filter((f) => !vistos.has(f)); fs.forEach((f) => vistos.add(f)); filhos.set(id, fs); fs.forEach(montar); };
@@ -55,7 +61,7 @@ export function mudancasArvore(c, ids) {
     for (const f of fs) { pos(f, y); y += altura.get(f) + ESP_Y; }
   };
   pos(raiz, c.itens[raiz].y);
-  return { mud, n: vistos.size };
+  return { mud, n: vistos.size, ...(volta ? { volta: String(c.itens[raiz].texto || '').trim().slice(0, 40) || 'o cartão da esquerda' } : {}) };
 }
 
 /** Organizar em grade: { mud, n } ou { erro }. */
