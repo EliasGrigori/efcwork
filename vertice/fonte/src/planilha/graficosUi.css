@@ -35,6 +35,7 @@
 @media (max-width: 1100px) { .ge-corpo.ge-corpo-ins, .ge-ins.fm-jan .fm-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ge-ins.fm-jan :is(.ge-esq, .fm-s-pre, .fm-s-ln, .fm-s-link), .ge-ins.fm-jan .ge-dir > .rg-cartao { grid-column: auto; grid-row: auto; } }
 /* Formatar: painel ao lado da planilha, da altura da tela, com as partes recolhíveis */
 .fundo:has(> .janela.ge-lado) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; justify-content: flex-end; align-items: stretch; padding: 0; }
+.fundo:has(> .janela.ge-lado)::before { display: none; } /* v0.6.285 (Grok V220-03): a película vinha do ::before (fluidez.css), que o fundo transparente não tirava */
 .janela.ge-lado { position: fixed; top: 8px; right: 8px; bottom: 8px; width: min(460px, calc(100vw - 16px)); max-height: none; height: auto; margin: 0; }
 .ge-lado .ge-corpo { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .ge-lado .ge-esq { display: contents; }

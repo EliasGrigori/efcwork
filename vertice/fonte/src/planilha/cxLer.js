@@ -22,6 +22,19 @@ export function enderecoDoResumo(aba, fx) {
   const q = celulasDoResumo(aba, fx); if (!q) return null; const out = []; for (let i = 0; i < q.ls.length;) { let j = i; while (j + 1 < q.ls.length && q.ls[j + 1] === q.ls[j] + 1) j++; const a = chave(q.ls[i], q.c), b = chave(q.ls[j], q.c); out.push(a === b ? a : a + ':' + b); i = j + 1; } return out.join(' ');
 }
 
+/** v0.6.285 (Grok 260.3): gráfico novo que veio do arquivo preso às células do resumo: volta a acompanhar a tabela dinâmica (senão, com menos
+    itens no filtro, o "Total geral" subia para dentro dele). Só quando as células são exatamente as do resumo. */
+export function religarAoResumo(abas, aba, dims) {
+  for (const d of dims) {
+    if (!d.r || ehRefResumo(d.r.fx)) continue; const A = abas[d.r.aba || aba.id]; if (!A) continue;
+    const refs = [[A.din, 'resumo'], ...(A.dins || []).map((x) => [x, 'resumo~' + x.k])].filter(([x]) => x && x.graf); let achou = null;
+    for (const [x, base] of refs) { const n = x.graf.c2 - x.graf.c1; for (const p of ['c', ...Array.from({ length: Math.min(60, n) }, (_, i) => String(i))]) if (enderecoDoResumo(A, `${base}#${p}`) === d.r.fx) { achou = `${base}#${p}`; break; } if (achou) break; }
+    if (achou) d.pronto = achou;
+  }
+  /* todas as partes (nomes e números) ou nenhuma: metade presa e metade solta misturaria as linhas */
+  const com = dims.filter((d) => d.r); if (com.length && com.every((d) => d.pronto)) for (const d of com) d.r = { ...d.r, fx: d.pronto }; for (const d of dims) delete d.pronto;
+}
+
 export function lerMatriz(c, motor, texto, abaPadrao) {
   let t = String(texto || '').trim().replace(/\$/g, ''), aba = abaPadrao; const m = /^(?:'((?:[^']|'')+)'|([^!]+))!(.+)$/.exec(t);
   if (m) { const n = (m[1] ? m[1].replace(/''/g, "'") : m[2]).trim().toLocaleLowerCase('pt-BR'); aba = c.ordem.find((x) => c.abas[x].nome.toLocaleLowerCase('pt-BR') === n); if (!aba) return { erro: `Não achei a aba "${(m[1] || m[2]).trim()}".` }; t = m[3].trim(); }

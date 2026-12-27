@@ -21,7 +21,7 @@ import { nomesLocais } from '../lambda.js';
 import { IMPL } from '../funcoes.js';
 import { lerValidacoes, lerCondicionais, lerComentarios, lerPessoas } from './extras.js';
 import { lerGraficosAba, ligarRefsAoLivro } from './graficosXlsx.js'; import { criterioDoXlsx } from '../filtroCriterios.js'; import { extrasDaTabela } from './tabelasXlsx.js'; /* v0.6.39 (T0) */ import { lerSegmentacoes } from './segmentacaoXlsx.js'; /* v0.6.41 (S1) */
-import { ligarCx } from './cxXlsx.js'; import { faixaDoResumo } from '../graficos.js';
+import { ligarCx, dimsDoCx } from './cxXlsx.js'; import { religarAoResumo } from '../cxLer.js'; import { faixaDoResumo } from '../graficos.js';
 import { noCantoDaAbaDeGrafico } from './abaGraficoXlsx.js';
 import { ligarFormaAoLivro } from './formasXlsx.js';
 import { lerImpressaoAba, lerNomesImpressao } from './impressaoXlsx.js';
@@ -835,6 +835,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   }
   /* a tabela dinâmica não abriu no painel (ou está com outro desenho): o gráfico dela vira o do arquivo, preso às células */
   for (const { aba, obj, alt, idDe } of graficosDoResumo) { const q = faixaDoResumo(conteudo.abas[obj.g.dados.aba] || aba, obj.g.dados.fx); if (!(q && q.f)) { ligarRefsAoLivro(alt, idDe, aba.id); aba.objs = (aba.objs || []).map((o) => (o.id === obj.id ? { ...o, g: alt } : o)); } }
+  for (const A of Object.values(conteudo.abas)) for (const o of A.objs || []) if (o.g && o.g.t === 'cx' && o.g.cx) religarAoResumo(conteudo.abas, A, dimsDoCx(o.g.cx)); /* v0.6.285 */
   await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin, temposDin); /* v0.6.41 (S1): segmentações de tabela; v0.6.228: e de tabela dinâmica */
   rel.fora = [...fora.values()];
   conteudo.importado = rel;

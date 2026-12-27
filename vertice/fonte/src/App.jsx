@@ -74,7 +74,7 @@ export function App() {
 
   const [aba, setAba] = useState('inicio');
   const [faixaTemp, setFaixaTemp] = useState(false);
-  const [gaveta, setGaveta] = useState(false); usarVoltar(() => setGaveta(false), gaveta); /* v0.6.229 */
+  const [gaveta, setGaveta] = useState(false); usarVoltar(() => setGaveta(false), gaveta); /* v0.6.229 */ const [painelAgora, setPainelAgora] = useState(false), painelAntes = useRef(null); useEffect(() => { if (painelAntes.current === false && prefs.painel) setPainelAgora(true); if (!prefs.painel) setPainelAgora(false); painelAntes.current = !!prefs.painel; }, [prefs.painel]); usarVoltar(() => setPref('painel', false), painelAgora && !!prefs.painel && /^#\/arq\//.test(location.hash)); /* v0.6.285 (Grok 229.3): o painel do lado, aberto nesta visita, também fecha com o Voltar */
   const [paleta, setPaleta] = useState(false);
   const [opcoes, setOpcoes] = useState(false);
   const [pergunta, setPergunta] = useState(null);
@@ -108,6 +108,8 @@ export function App() {
     if (meta && sup) meta.setAttribute('content', sup);
     gravar('prefs', prefs, { demo });
   }, [prefs, demo, temaCwork]);
+  /* v0.6.285 (Grok 229.5): o tema trocado numa aba do navegador vale nas outras abas do Vértice */
+  useEffect(() => { const ao = (ev) => { if (!ev.key || !/^efcdocs(-demo)?:prefs$/.test(ev.key)) return; const n = ler('prefs', null, { demo }); if (n && n.tema) setPrefs((p) => (p.tema === n.tema ? p : { ...p, tema: n.tema })); }; addEventListener('storage', ao); return () => removeEventListener('storage', ao); }, [demo]);
 
   const avisar = useCallback((texto, extra = {}) => {
     const id = Date.now() + Math.random();

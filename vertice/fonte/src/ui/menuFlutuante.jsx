@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icone, usarEsc } from './comum.jsx';
 
-export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
+export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false, foca, aoVoltar }) {
   const ref = useRef(null), desceu = useRef(false); /* v0.6.275: o dedo que segurou para abrir o menu, ao soltar, não escolhe o item que apareceu embaixo dele */
   usarEsc(aoFechar, !sub, ref);
   const piso = topo ? 90 : 6; /* v0.6.275: com a minibarra em cima, o menu alto não passa por baixo dela (escondia o Recortar) */
@@ -14,14 +14,14 @@ export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
     if (!el) return;
     const medir = () => { const mb = topo && el.previousElementSibling, r = el.getBoundingClientRect(), alt = Math.min(el.scrollHeight + 2, innerHeight - 6 - piso); setPos({ mini: mb ? Math.max(6, Math.min(x, innerWidth - mb.offsetWidth - 6)) : null, x: Math.max(6, Math.min(x, innerWidth - r.width - 6)), y: Math.max(piso, Math.min(y, innerHeight - alt - 6)), alt: el.scrollHeight + 2 > innerHeight - 12 ? alt : null }); };
     medir(); requestAnimationFrame(medir); /* de novo no quadro seguinte: os ícones e a minibarra podem mudar a altura */
-    if (sub) return;
+    if (sub) { if (foca) requestAnimationFrame(() => { const b1 = el.querySelector('.pl-menu-l button:not([disabled])'); if (b1) b1.focus(); }); return; } /* v0.6.285 (Grok 194.6): aberto pelo teclado, o foco entra no submenu */
     const fora = (ev) => { if (!el.contains(ev.target) && !(ev.target.closest && ev.target.closest('.pl-menu-sub, .pl-minibarra'))) aoFechar(); };
     setTimeout(() => addEventListener('pointerdown', fora), 0);
     const b = el.querySelector('.pl-menu-l button:not([disabled])');
     if (b) b.focus();
     return () => removeEventListener('pointerdown', fora);
   }, [x, y]); // eslint-disable-line react-hooks/exhaustive-deps
-  const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub }); };
+  const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub, foca: ev.type === 'click' && ev.detail === 0, de: ev.currentTarget }); };
   return (
     <>
       {topo && <div className="pl-minibarra card" style={{ left: pos.mini ?? pos.x, top: Math.max(6, pos.y - 84) }} onPointerDown={(ev) => ev.stopPropagation()}>{topo}</div>}
@@ -32,7 +32,7 @@ export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
           if (ev.key === 'ArrowDown') { ev.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
           if (ev.key === 'ArrowUp') { ev.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
           if (ev.key === 'ArrowRight' && document.activeElement && document.activeElement.dataset.sub) { ev.preventDefault(); document.activeElement.click(); }
-          if (ev.key === 'ArrowLeft' && sub) { ev.preventDefault(); aoFechar(); }
+          if (ev.key === 'ArrowLeft' && sub) { ev.preventDefault(); (aoVoltar || aoFechar)(); }
         }}>
         <div className="pl-menu-l">
           {itens.filter(Boolean).map((it, i) => (it === '-'
@@ -52,7 +52,7 @@ export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false }) {
             )))}
         </div>
       </div>
-      {aberto && <MenuFlutuante sub x={aberto.x} y={aberto.y} itens={aberto.itens} aoFechar={() => { setAberto(null); if (!sub) aoFechar(); }} />}
+      {aberto && <MenuFlutuante key={aberto.i} sub x={aberto.x} y={aberto.y} itens={aberto.itens} foca={aberto.foca} aoVoltar={() => { const b = aberto.de; setAberto(null); if (b) b.focus(); }} aoFechar={() => { setAberto(null); if (!sub) aoFechar(); }} />}
     </>
   );
 }

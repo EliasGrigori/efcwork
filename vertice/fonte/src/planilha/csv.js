@@ -78,6 +78,7 @@ export function valorDoCsv(campo, decimal = ',') {
   if (r.vazio || r.erro || r.f != null || r.aviso) return { v: t };
   if (typeof r.v === 'string') return { v: t };
   if (r.v && typeof r.v === 'object') return { v: t }; /* #N/D escrito no arquivo fica como texto */
+  if (/^\d{12,15}$/.test(s)) return { v: r.v, nf: '0' }; /* v0.6.285 (Grok 225.3): código de barras aparece inteiro, não 7,89E+12 */
   return r.nf ? { v: r.v, nf: r.nf } : { v: r.v };
 }
 

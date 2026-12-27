@@ -28,6 +28,7 @@
 .pl-fx-mais { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 7px; font-size: 11px; line-height: 18px; color: var(--text-muted, #5b6b76); background: color-mix(in srgb, var(--primary) 10%, transparent); vertical-align: 1px; }
 /* v0.4.7: barra de fórmula esticável (alça embaixo + botão v/^ na ponta) */
 .pl-fx { position: relative; }
+.pl-fx.fora { display: none; } /* v0.6.285: Exibir › Mostrar › Barra de Fórmulas */
 .pl-fx.arrastando { user-select: none; }
 .pl-fx-exp {
   width: 30px; flex: none; align-self: flex-start; height: 34px; display: grid; place-items: center;

@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { TIPOS } from '../nucleo/modelo.js';
-import { Icone, usarEsc, dataHora } from './comum.jsx';
+import { Icone, usarEsc, usarVoltar, dataHora } from './comum.jsx';
 
 const peca = () => (typeof window !== 'undefined' ? window.EFCLayout : null);
 const TOM = { ok: 'ok', warn: 'wa', wa: 'wa', crit: 'cr', cr: 'cr' };
@@ -113,7 +113,7 @@ export function CabGaveta({ sub, titulo, fechar, rotuloFechar = 'Fechar', nav })
  * dados = { sub, titulo, situacoes: [{ tom, texto }], linhas: [[rótulo, valor]], etapas, acoes: [{ rotulo, ic, fazer, tipo, bloq }] }
  */
 export function GavetaLista({ id, dados, ids, abrir, fechar }) {
-  usarEsc(fechar, true);
+  usarEsc(fechar, true); usarVoltar(fechar); /* v0.6.285 (Grok 229.3) */
   const ref = useRef(null);
   /* o teclado entra na gaveta quando ela abre (o Esc devolve para o botão que abriu) */
   useEffect(() => { const el = ref.current; if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true }); }, []);

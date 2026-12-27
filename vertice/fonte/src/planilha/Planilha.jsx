@@ -2009,6 +2009,8 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /* ---------- Excel (v0.5.0) ---------- */
+  /* v0.6.285 (Grok 199.5): o zoom de cada aba, mudado aqui, vai no arquivo do Excel */
+  const comZoomDeAgora = (cc) => { const g = { ...(ler('pl-zoom-abas:' + ficha.id, null) || {}), [abaId]: z }, abas = {}; for (const [id, A] of Object.entries(cc.abas)) { const q = g[id] ? Math.round(g[id] * 100) : null; abas[id] = q && q !== ((A.vistaXl && A.vistaXl.z) || 100) ? { ...A, vistaXl: { ...(A.vistaXl || {}), z: q } } : A; } return { ...cc, abas }; };
   const salvarExcel = async (sabe, senha = null) => {
     if (sabe !== true && quantasDinamicas(c)) { /* v0.6.227: a tabela dinâmica vai de verdade; só avisa antes quando alguma vai só com os valores */
       const o = c.importado ? await lerOriginal(ficha.id) : null, so = dinamicasSoValores(c, motor, !!(o && o.blob));
@@ -2019,7 +2021,7 @@ export function Planilha({ arquivo, cx }) {
       /* v0.6.13 (D-29): o original guardado no aparelho devolve o que o app não edita (macros, tabelas dinâmicas, segmentações...) */
       const o = c.importado ? await lerOriginal(ficha.id) : null;
       const orig = o && o.blob ? new Uint8Array(await o.blob.arrayBuffer()) : null;
-      const r = await baixarXlsx(c, motor, ficha.nome, orig, senha);
+      const r = await baixarXlsx(comZoomDeAgora(c), motor, ficha.nome, orig, senha);
       cx.avisar(`Excel${senha ? ' com senha' : ''} pronto: ${ficha.nome}.${r.macros ? 'xlsm' : 'xlsx'}${!senha && c.importado && c.importado.comSenha ? '. O arquivo de origem tinha senha; esta cópia saiu sem. Use Salvar com Senha para pôr uma.' : ''}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'excel', longo: true });
     } catch (e) {
       cx.avisar('Não deu para montar o Excel: ' + (e.message || e), { ic: 'aviso', longo: true });
@@ -2397,7 +2399,7 @@ export function Planilha({ arquivo, cx }) {
       case 'revisao.excluirComentario': { const { l, c: col } = sel.ativa; if (!(aba.com && aba.com[chave(l, col)])) { cx.avisar('A célula escolhida não tem comentário.', { ic: 'info' }); return true; } return ed(() => { excluirComentario(l, col); setBalao(null); }); }
       case 'exibir.vistaNormal': setVista('normal'); return true;
       case 'exibir.vistaQuebra': setVista('quebra'); cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); return true;
-      case 'exibir.vistaLayout': setVista('pagina'); return true; /* v0.6.200 (R51) */
+      case 'exibir.vistaLayout': return verPagina(); /* v0.6.200 (R51) */
       case 'exibir.zoomSelecao': { const el = rolRef.current; if (!el) return true; const f = normalFaixa(faixa), w = colunas.pos(f.c2 + 1) - colunas.pos(f.c1), h = linhas.pos(f.l2 + 1) - linhas.pos(f.l1); const nz = Math.max(Z_MIN, Math.min(Z_MAX, Math.floor(Math.min((el.clientWidth - 60) / Math.max(1, w), (el.clientHeight - 40) / Math.max(1, h)) * 100) / 100)); zoomSelRef.current = { l: f.l1, c: f.c1, l2: f.l2, c2: f.c2 }; setZ(nz); setZoomSelN((n) => n + 1); return true; }
       case 'arquivo.exportarExcel': salvarExcel(); return true;
       case 'arquivo.salvarSenha': import('../ui/senhaArquivo.jsx').then((S) => cx.perguntar({ Componente: S.JanelaSalvarSenha, props: { oque: 'a planilha', programa: 'Excel', aoSalvar: async (s) => { setTimeout(() => salvarExcel(false, s), 0); } } })); return true; /* v0.6.248 */
@@ -2591,7 +2593,7 @@ export function Planilha({ arquivo, cx }) {
         zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
           zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 1))),
-          vista: (k) => { setVista(k); /* v0.6.200 (R51): Layout da Página na tela, como no Excel */ if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
+          vista: (k) => { if (k === 'pagina') { verPagina(); return; } setVista(k); /* v0.6.200 (R51): Layout da Página na tela, como no Excel */ if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
           copiar: (t) => { try { navigator.clipboard.writeText(t); cx.avisar(`Copiado: ${t}`, { ic: 'copiar' }); } catch { cx.avisar(t, { ic: 'info' }); } },
           porConta: (fn, onde) => porConta(fn, onde),
           alternar: (k) => setPrefs((p) => ({ ...p, status: p.status.includes(k) ? p.status.filter((x) => x !== k) : [...p.status, k].sort((a, b) => ESTATS.findIndex(([x]) => x === a) - ESTATS.findIndex(([x]) => x === b)) })),
@@ -2626,6 +2628,8 @@ export function Planilha({ arquivo, cx }) {
   /* ---------- desenho ---------- */
   const familia = useMemo(() => familiaDa(c), [c.fonteBase]); // eslint-disable-line react-hooks/exhaustive-deps
   const setasDaAba = useMemo(() => setas.filter((s) => s.para.abaId === abaId && s.de.abaId === abaId), [setas, abaId]);
+  /* v0.6.285: em tela estreita a folha não cabe: diz por que, em vez de só acender o botão */
+  function verPagina() { if (cel) { cx.avisar('O Layout da Página precisa de uma tela mais larga (900 pontos ou mais). Aqui, veja as folhas em Arquivo › Imprimir.', { ic: 'pagina', longo: true }); return true; } setVista('pagina'); return true; }
   const layoutPg = useMemo(() => (vista === 'pagina' && !cel ? gerarImpressao(normalizarImp(aba.imp), 'aba') : null), [vista, cel, c, motor.rev, abaId, aba.imp]); // eslint-disable-line react-hooks/exhaustive-deps
   const quebrasVista = useMemo(() => (vista === 'quebra' && !cel ? quebrasDaAba(c, motor, abaId) : null), [vista, cel, c, motor.rev, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
   const desenhado = useRef(null), pintar = useRef(() => {}), quadro = useRef(0);
