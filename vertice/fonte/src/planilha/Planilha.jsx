@@ -2082,7 +2082,7 @@ export function Planilha({ arquivo, cx }) {
     mudar({ [`conteudo.abas.${abaId}.com`]: Object.keys(resto).length ? resto : undefined }, `Excluir comentário de ${k}`);
   };
   useEffect(() => { setLista(null); setBalao((b) => (b && b.fixo && (b.l !== sel.ativa.l || b.c !== sel.ativa.c) ? null : b)); }, [sel.ativa.l, sel.ativa.c, abaId]); /* v0.6.197: o balão aberto pelo Próximo/Anterior some quando a seleção sai da célula */
-  useEffect(() => { if (edit) { setLista(null); setBalao(null); } }, [edit]);
+  useEffect(() => { if (edit) { if (lista) setLista(null); if (balao) setBalao(null); } }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps -- v0.6.287 (L-201): sem o "if", cada letra digitada deixava um desenho inútil na fila; num aparelho lento a fila não esvaziava e o React parava (erro 185), perdendo a letra
 
   /* ---------- v0.6.3: Classificar, Filtrar, Remover duplicados e Travar modelo ---------- */
   const valorDeDados = (l, cc) => { const v = motor.valor(abaId, l, cc); return v && typeof v === 'object' && !ehErro(v) ? null : v; };

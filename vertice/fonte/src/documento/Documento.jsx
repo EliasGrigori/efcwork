@@ -328,7 +328,7 @@ export function Documento({ arquivo, cx }) {
       });
       e.vao = m.VAO;
       edRef.current = e;
-      if (e.revisao) { const ver = () => { setBaloes(e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity)); setComLista(e.revisao.vista() === 'lista' && e.revisao.mostrar()); }; ver(); e.revisao.ouvir(ver); } /* v0.6.213: Lista = painel ao lado */
+      if (e.revisao) { let vb = null, vl = null; const ver = () => { const nb = e.revisao.mostrar() && e.revisao.lista().some((x) => x.pos !== Infinity), nl = e.revisao.vista() === 'lista' && e.revisao.mostrar(); if (nb !== vb) { vb = nb; setBaloes(nb); } if (nl !== vl) { vl = nl; setComLista(nl); } /* v0.6.287: só quando muda (era a cada letra) */ }; ver(); e.revisao.ouvir(ver); } /* v0.6.213: Lista = painel ao lado */
       setEd(e);
       if (!cxRef.current.cel && !cxRef.current.travado && cxRef.current.pode('planilha.editar')) /* v0.6.285: todo documento aberto já recebe o teclado, como no Word (antes, só o em branco) */ { let n = 0; const por = () => { if (!vivo || e.view.isDestroyed || document.activeElement !== document.body) return; if (e.view.dom.offsetParent) e.view.focus(); else if (n++ < 20) setTimeout(por, 60); }; setTimeout(por, 60); } /* v0.6.229: documento em branco abre com o cursor, como no Word (no celular não, para o teclado não subir sozinho) */
     }).catch((er) => { if (vivo) setFalha(er || new Error('o documento não abriu')); }); /* v0.6.257 (D-136): antes ficava "Abrindo o documento..." para sempre */

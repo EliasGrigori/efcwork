@@ -153,3 +153,5 @@ testar-varios
 testar-varios-cel
 testar-retorno265
 testar-retorno265-cel
+testar-digitar-lento
+testar-digitar-lento-cel

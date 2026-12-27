@@ -22,7 +22,7 @@ export function Paleta({ mod, cx, aoFechar }) {
     return [...[...doEditor, ...buscarComandos(texto, mod, 9)].slice(0, 12 - dentro.length).filter((x) => !dentro.length || x.id !== 'app.procurar'), ...dentro];
   };
   const lista = useMemo(() => montar(q), [q, mod]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSel(0); }, [q]);
+  useEffect(() => { if (sel) setSel(0); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const rodar = (item) => { aoFechar(); setTimeout(() => (item.editor ? item.fazer() : cx.executar(item.id)), 0); };
   return (
     <Janela aoFechar={aoFechar} classe="paleta" rotulo="O que você quer fazer?">

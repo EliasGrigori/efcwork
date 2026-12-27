@@ -481,12 +481,11 @@ function Faixa({ aba, cx, flutua, cel, estilo }) {
   const [est, setEst] = useState({ corte: null, medir: true, aperto: 0, curtos: 0 }); /* v0.6.21: aperto 1 = antes de mandar grupo para o "Mais", os botões de linha ficam só com o ícone (o Excel faz igual) */
   const [maisAberto, setMaisAberto] = useState(false);
   /* tela estreita (celular ou janela pequena): a faixa rola de lado; setas mostram que tem mais */
-  const [lados, setLados] = useState({ esq: false, dir: false });
+  const [lados, setLados] = useState({ esq: false, dir: false }), ladosR = useRef(lados); ladosR.current = lados;
   const medirLados = () => {
     const el = ref.current;
-    if (!el || !cel) { setLados((x) => (x.esq || x.dir ? { esq: false, dir: false } : x)); return; }
-    const esq = el.scrollLeft > 4, dir = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
-    setLados((x) => (x.esq === esq && x.dir === dir ? x : { esq, dir }));
+    const esq = !!el && cel && el.scrollLeft > 4, dir = !!el && cel && el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    if (ladosR.current.esq !== esq || ladosR.current.dir !== dir) setLados({ esq, dir }); /* v0.6.287 (L-201): só mexe quando muda; pedir de novo a cada letra deixava o React com trabalho atrasado */
   };
   useEffect(() => { medirLados(); }); // eslint-disable-line react-hooks/exhaustive-deps
   const rolar = (d) => { const el = ref.current; if (el) el.scrollBy({ left: d * Math.max(160, el.clientWidth * 0.6), behavior: 'smooth' }); };
