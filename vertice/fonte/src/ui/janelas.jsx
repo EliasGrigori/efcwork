@@ -36,7 +36,7 @@ export function Paleta({ mod, cx, aoFechar }) {
             if (ev.key === 'Enter') {
               /* usa o texto do campo agora (quem digita rápido e dá Enter não perde o que digitou) */
               const l = ev.currentTarget.value === q ? lista : montar(ev.currentTarget.value);
-              const item = l[ev.currentTarget.value === q ? sel : 0];
+              const item = l[ev.currentTarget.value === q ? sel : 0] || l[0]; /* v0.6.281: o mouse parado em cima da lista podia deixar escolhida uma linha que não existe mais, e o Enter não fazia nada */
               if (item) rodar(item);
             }
           }} />
@@ -47,7 +47,7 @@ export function Paleta({ mod, cx, aoFechar }) {
             const chega = c.editor ? null : chegaNa(c, mod);
             return (
               <li key={c.id} role="option" id={'pl-' + i} aria-selected={i === sel}>
-                <button type="button" className={i === sel ? 'sel' : ''} onMouseEnter={() => setSel(i)} onClick={() => rodar(c)} data-cmd={c.editor ? undefined : c.id}>
+                <button type="button" className={i === sel ? 'sel' : ''} onMouseMove={() => { if (sel !== i) setSel(i); }} onClick={() => rodar(c)} data-cmd={c.editor ? undefined : c.id}>
                   <Icone n={c.ic} /><span>{c.nome}</span><span className="dir">{c.editor ? c.dir : chega ? textoChega(chega) : c.atalho || ''}</span>
                 </button>
               </li>
