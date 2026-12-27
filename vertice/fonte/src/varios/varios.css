@@ -12,3 +12,8 @@
 @media (max-width: 640px) { .app.cel .vr-barra { left: 10px; right: 10px; transform: none; justify-content: flex-end; } .vr-todos { margin-right: auto; min-height: 44px; } .vr-barra .btn, .vr-barra .iconbtn { min-height: 44px; min-width: 44px; } }
 .app.cel .efl-cab:has(> .pg-acoes > .vr-liga:only-child) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; }
 .app.cel .efl-cab:has(> .pg-acoes > .vr-liga:only-child) > .pg-acoes { flex: none; width: auto; margin: 0; }
+/* v0.6.286: no celular, com o botão de escolher, os três não cabiam ao lado da contagem ("Documentos" passava da tela): eles vão para a linha de baixo */
+.app.cel .pg-cab:not(.sub):has(> .pg-acoes > .vr-liga:not(:only-child)) { flex-wrap: wrap; }
+.app.cel .pg-cab:not(.sub):has(> .pg-acoes > .vr-liga:not(:only-child)) > .pg-acoes { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
+.app.cel .pg-acoes > .vr-liga:not(:only-child) { flex: none; width: 44px; }
+.app.cel .pg-acoes:has(> .vr-liga:not(:only-child)) > .btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; white-space: nowrap; }
