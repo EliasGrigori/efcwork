@@ -156,7 +156,7 @@ export function usarTabelaViva(p) {
 
   const executar = (id) => {
     if (!id.startsWith('tabela.')) return false;
-    if (!naCelula) { avisar('Clique numa célula da tabela.', { ic: 'info' }); return true; }
+    if (!naCelula) { avisar(id === 'tabela.filtro' ? 'Clique numa célula da tabela. Na tabela dinâmica, use Inserir › Segmentação de Dados.' : 'Clique numa célula da tabela.', { ic: 'info', longo: id === 'tabela.filtro' }); return true; }
     const { k, t } = naCelula;
     switch (id) {
       case 'tabela.nome': setJan({ tipo: 'nome', k }); break;

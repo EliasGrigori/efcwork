@@ -165,6 +165,12 @@ export function textoDaOrigem(c, src) {
   return f && c.abas[f.aba] ? `${nomeAbaNaFormula(c.abas[f.aba].nome)}!${textoFaixa({ l1: f.l1, c1: f.c1, l2: f.l2, c2: f.c2 })}` : '';
 }
 
+/** v0.6.285 (Grok 226.15): há mais dados logo depois de uma ou mais linhas em branco? { em (linha em branco), n (linhas de fora) } ou null */
+export function sobraDepoisDoVazio(motor, src) {
+  if (!src || src.k != null || src.l2 == null) return null; const max = motor.usado(src.aba).lMax; let l = src.l2 + 1; while (l <= max && l <= src.l2 + 3 && !fileira(motor, src.aba, src, l)) l++;
+  if (l > max || l > src.l2 + 3) return null; let n = 0; for (; l <= max && n < 5000; l++) if (fileira(motor, src.aba, src, l)) n++; return n ? { em: src.l2 + 1, n } : null;
+}
+
 /** Título trocado na lista (a coluna é a mesma): o campo troca de nome junto. */
 export function seguirTitulos(din, campos) {
   const antes = din.tit;
