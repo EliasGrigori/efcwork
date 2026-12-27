@@ -316,6 +316,10 @@ body[data-theme=papel] .tk-num, .pl.clara .pl-edcel .tk-num { color: #1d5fae; }
 .faixa-aviso.trava { background: var(--crit-soft); color: var(--text); flex-wrap: wrap; border-bottom: 1px solid var(--crit); }
 .faixa-aviso.trava svg { color: var(--crit); }
 .faixa-aviso.trava .btn { min-height: 28px; }
+/* v0.6.289: nas janelas do mesmo arquivo é aviso, não alarme: um rótulo pequeno embaixo, que não empurra a tela quando a edição troca de janela */
+.faixa-aviso.trava.em-janela { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100vw - 24px); flex-wrap: nowrap; padding: 5px 6px 5px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 6px 18px rgba(0, 0, 0, .16); font-size: 13px; }
+.faixa-aviso.trava.em-janela svg { color: var(--primary); }
+.app:has(.faixa-aviso.em-janela) .qd-modo.leitura { display: none; }
 
 /* ---------- v0.4.3: entender a conta ---------- */
 .janela-r .sp { flex: 1; }
