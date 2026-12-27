@@ -80,6 +80,26 @@ export const passaMarcas = new Plugin({
   },
 });
 
+/** v0.6.285 (Grok 173.O1): com um desenho escolhido (um clique), digitar nunca apaga o desenho. Na forma e na caixa de texto a letra entra
+    dentro dela, no fim do que já está escrito; na foto e no gráfico ela entra logo depois. Quem apaga é o Delete e o Backspace. */
+const ehDesenho = (n) => !!n && /^ilha/.test(n.type.name) && /<(?:w:drawing|w:pict|w:object|mc:AlternateContent)\b/.test(n.attrs.bruto || '') && !/<w:sdt\b/.test((n.attrs.bruto || '').slice(0, 40));
+const digitarNoDesenho = (ctx) => {
+  let fila = '', indo = false;
+  const depois = (view, pos, texto) => { const n = view.state.doc.nodeAt(pos); if (!n) return; const p = Math.min(pos + n.nodeSize, view.state.doc.content.size), s = Selection.findFrom(view.state.doc.resolve(p), 1, true) || Selection.findFrom(view.state.doc.resolve(p), -1, true); if (!s) return; const tr = view.state.tr.setSelection(n.isInline ? TextSelection.create(view.state.doc, p) : s); view.dispatch(tr.insertText(texto).scrollIntoView()); };
+  return new Plugin({ props: { handleTextInput(view, de, ate, texto) {
+    const s = view.state.selection; if (!(s instanceof NodeSelection) || !ehDesenho(s.node)) return false;
+    if (!view.editable) return true;
+    if (!/<wps:wsp\b/.test(s.node.attrs.bruto) || /<(?:wpg:wgp|wpc:wpc|dgm:relIds)\b/.test(s.node.attrs.bruto) || !ctx.formaDoc) { depois(view, s.from, texto); return true; }
+    fila += texto; if (indo) return true;
+    indo = true; const pos = s.from;
+    Promise.resolve(ctx.formaDoc.editarTexto(pos)).catch(() => false).then((ok) => {
+      const t = fila; fila = ''; indo = false; const v = ctx.view;
+      if (ok && v && v !== view) v.dispatch(v.state.tr.setSelection(Selection.atEnd(v.state.doc)).insertText(t).scrollIntoView());
+    });
+    return true;
+  } } });
+};
+
 const chave = new PluginKey('ultimaEdicao');
 const guardaEdicao = new Plugin({
   key: chave,
@@ -94,4 +114,4 @@ const guardaEdicao = new Plugin({
   },
 });
 export const ultimaEdicao = (view) => chave.getState(view.state);
-export const guardas = (ctx) => [guardaPagina, comentariosApagados(() => !!(ctx.alteracoes && ctx.alteracoes.controlando())), guardaEdicao];
+export const guardas = (ctx) => [guardaPagina, comentariosApagados(() => !!(ctx.alteracoes && ctx.alteracoes.controlando())), guardaEdicao, digitarNoDesenho(ctx)];
