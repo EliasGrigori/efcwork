@@ -6,13 +6,16 @@
 const RE_PECA = /<w:fldChar\b[^>]*w:fldCharType="(begin|separate|end)"[^>]*\/?>|<w:instrText\b[^>]*>([^<]*)<\/w:instrText>/g;
 const tipoDe = (instr) => (/^\s*PAGE\b/i.test(instr) ? 'pagina' : /^\s*(NUMPAGES|SECTIONPAGES)\b/i.test(instr) ? 'total' : null);
 
+/** v0.6.285 (Grok 173.O2): o formato pedido no próprio campo (PAGE \\* ROMAN, \\* alphabetic...); null = o da seção */
+export const formatoDoCampo = (instr) => { const m = /\\\*\s*(roman|alphabetic|arabic)\b/i.exec(String(instr || '')); if (!m) return null; const n = m[1].toLowerCase(), alto = m[1][0] !== m[1][0].toLowerCase(); return n === 'arabic' ? 'decimal' : (alto ? 'upper' : 'lower') + (n === 'roman' ? 'Roman' : 'Letter'); };
+
 /** itens = os trechos do parágrafo ({ tipo: 'texto', texto } ou { tipo: 'ilha', bruto }); devolve Map índice → papel */
 export function camposDePagina(itens) {
-  const papel = new Map(), pilha = [];
+  const papel = new Map(), pilha = []; papel.fmt = new Map(); const anota = (i, f) => { const x = formatoDoCampo(f.instr); if (x) papel.fmt.set(i, x); };
   (itens || []).forEach((it, i) => {
     const topo = pilha[pilha.length - 1];
     if (it.tipo === 'texto') {
-      if (topo && topo.sep && topo.tipo && pilha.length === 1) { papel.set(i, topo.usado ? 'oculto' : topo.tipo); topo.usado = true; }
+      if (topo && topo.sep && topo.tipo && pilha.length === 1) { papel.set(i, topo.usado ? 'oculto' : topo.tipo); anota(i, topo); topo.usado = true; }
       return;
     }
     const b = it.bruto || '';
@@ -22,7 +25,7 @@ export function camposDePagina(itens) {
       const c = pilha[pilha.length - 1];
       if (m[1] === 'begin') pilha.push({ instr: '', sep: false, tipo: null, usado: false });
       else if (m[1] === 'separate') { if (c) { c.sep = true; c.tipo = tipoDe(c.instr); } }
-      else if (m[1] === 'end') { const f = pilha.pop(); if (f && !f.sep) f.tipo = tipoDe(f.instr); if (f && f.tipo && !f.usado && !pilha.length) papel.set(i, f.tipo + 'Fim'); }
+      else if (m[1] === 'end') { const f = pilha.pop(); if (f && !f.sep) f.tipo = tipoDe(f.instr); if (f && f.tipo && !f.usado && !pilha.length) { papel.set(i, f.tipo + 'Fim'); anota(i, f); } }
       else if (m[2] != null && c) c.instr += m[2];
     }
   });

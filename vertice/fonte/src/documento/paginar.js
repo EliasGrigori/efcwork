@@ -62,9 +62,12 @@ export function comLider(doc, el, s, texto, pPr, lider = null) { /* v0.6.153: ta
   s.remove(); el.append(a, l, n);
 }
 
-import { camposDePagina } from './camposPagina.js'; /* v0.6.173 */
+import { camposDePagina, formatoDoCampo } from './camposPagina.js'; /* v0.6.173 */
 let GRADE = 0;
-export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
+let FOLHA = null;
+/** v0.6.285 (Grok 173.O2): enquanto a folha é desenhada, o número dela vale também dentro da tabela e da caixa de texto do rodapé */
+export const comNumeroDaFolha = (numero, fn) => { const a = FOLHA; FOLHA = numero; try { return fn(); } finally { FOLHA = a; } };
+export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imagem = null, pronto = null, yRelDe = null) { /* v0.6.133: yRelDe(bruto) = o alto da imagem presa à folha */
   const pr = pronto || E.paragrafo(p.pPr), f = pr.p;
   const vazio = !p.itens.some((it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n'));
   const r = vazio && pr.rMarca ? pr.rMarca : pr.r; /* v0.6.109: parágrafo vazio tem a altura da marca ¶ */
@@ -102,7 +105,7 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
   for (const [ix, it] of p.itens.entries()) {
     if (it.tipo === 'texto') {
       const papel = vivos.get(ix); if (papel === 'oculto') continue;
-      const s = doc.createElement('span'); s.textContent = papel === 'pagina' ? numero() : papel === 'total' && numero.total ? numero.total() : it.texto;
+      const s = doc.createElement('span'); s.textContent = papel === 'pagina' ? numero(vivos.fmt.get(ix)) : papel === 'total' && numero.total ? numero.total(vivos.fmt.get(ix)) : it.texto;
       const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
       if (it.rev) s.style.cssText += cssRev(it.rev); /* v0.6.145: a alteração controlada aparece (ou some) como no editor */
       /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
@@ -124,7 +127,8 @@ export function desenharParagrafo(doc, p, E, numero = () => '1', imagem = null, 
     const toc = it.nome === 'w:hyperlink' && /w:anchor="(_(?:Toc|Ref)[^"]*)"/.exec(it.bruto); /* v0.6.150: e o Índice de Ilustrações (_Ref) */ /* v0.6.148: a linha do sumário (texto, pontinhos e número) */
     if (toc) { el.setAttribute('data-ancora', toc[1]); const td = (f.tabs || []).find((t) => t.tipo === 'right'); if (it.texto.includes('\t') && td) { comLider(doc, el, s, it.texto, p.pPr, td.lider); continue; } } /* v0.6.257: a parada pode vir do estilo (Sumário 1) */
     const fim = vivos.get(ix); /* v0.6.173: campo composto sem número guardado: o número entra no fim do campo */
-    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero() : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total() : it.texto; /* v0.6.126: "Página X de Y" */
+    const fmtC = vivos.fmt.get(ix) || formatoDoCampo((/w:instr="([^"]*)"/.exec(it.bruto) || [])[1]);
+    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero(fmtC) : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total(fmtC) : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }

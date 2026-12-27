@@ -453,7 +453,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   }
   const blocosDa = (tipo, k) => { const f = folhaInfo(k); return f.g.blocos[tipo + '|' + f.kind] || []; };
   const imagemDa = (tipo, k) => { const f = folhaInfo(k); return f.g.imagens[tipo + '|' + f.kind] || imagem; };
-  const numeroDa = (k) => Object.assign(() => folhaInfo(k).texto, { total: () => String(ultimoResultado.n) });
+  const numeroDa = (k) => Object.assign((f) => (f ? formatarNumero(folhaInfo(k).numero, f) : folhaInfo(k).texto), { total: (f) => (f ? formatarNumero(ultimoResultado.n, f) : String(ultimoResultado.n)) });
   const marcaDa = (k) => { const f = folhaInfo(k); return f.g.marcas[f.kind]; };
   const kAtual = () => (edicao ? edicao.k : Math.max(0, paginaAtual - 1));
   /** a seção onde se mexe: a do cabeçalho aberto, ou a do cursor (no PM: { node, pos, emParagrafo, sect }) */
