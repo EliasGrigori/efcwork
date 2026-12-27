@@ -2111,7 +2111,7 @@ export function Planilha({ arquivo, cx }) {
     mexerEmMuitas({ n, fazendo: 'Ordenando…', rotulo: 'Classificar', passos: (cc) => D.passosClassificar(cc, abaId, f, niveis, { cabecalho, valorDe: valorDeDados }), depois: (r, entrou) => {
       if (r.erro) { if (naHora) erro = r.erro; else cx.avisar(r.erro, { ic: 'aviso' }); return; }
       setJanela(null);
-      if (!entrou && r.lote.vazio) cx.avisar('Já estava nessa ordem.', { ic: 'classificar' }); else cx.avisar(`${r.linhas} linhas em ordem.${r.total != null ? ` A linha de total (${r.total + 1}) ficou embaixo.` : ''} Dá para desfazer.`, { ic: 'classificar' });
+      if (!entrou && r.lote.vazio) cx.avisar('Já estava nessa ordem.', { ic: 'classificar' }); else if (entrou) /* v0.6.285 (Grok 242.2): na aba protegida fica o aviso da proteção */ cx.avisar(`${r.linhas} linhas em ordem.${r.total != null ? ` A linha de total (${r.total + 1}) ficou embaixo.` : ''} Dá para desfazer.`, { ic: 'classificar' });
     } });
     naHora = false; if (erro) return erro; setJanela(null);
     return null;
@@ -2353,7 +2353,8 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.grade': mudar({ [`conteudo.abas.${abaId}.semGrade`]: aba.semGrade ? undefined : 1 }, aba.semGrade ? 'Mostrar linhas de grade' : 'Esconder linhas de grade'); return true;
       case 'exibir.folhaClara': if (areaClara() && !prefs.folhaClara) { cx.setPref('areaEscura', true); cx.avisar('A grade volta a seguir o tema escuro.', { ic: 'tema' }); return true; } setPrefs((p) => ({ ...p, folhaClara: !p.folhaClara })); cx.avisar(prefs.folhaClara ? 'A grade volta a seguir o tema.' : 'Folha clara: a grade fica branca neste aparelho.', { ic: 'tema' }); return true;
       case 'exibir.zoom': setJanela({ tipo: 'zoom' }); return true;
-      case 'exibir.barraFormula': alternarFx(); return true;
+      case 'exibir.barraFormula': if (prefs.semFx) setPrefs((p) => ({ ...p, semFx: undefined })); alternarFx(); return true;
+      case 'exibir.mostrarFx': setPrefs((p) => ({ ...p, semFx: p.semFx ? undefined : 1 })); return true;
       case 'inserir.tabela': return ed(abrirTabela);
       case 'inserir.status': return ed(abrirStatus);
       case 'inserir.imagem': return ed(() => pedirImagem(null));
@@ -2447,6 +2448,7 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.titulos': return !aba.semCab;
       case 'exibir.folhaClara': return !!prefs.folhaClara || areaClara();
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
+      case 'exibir.mostrarFx': return !prefs.semFx;
       case 'dados.filtrar': return !!alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c).fil;
       case 'grafico.semaforo': { const og = objs.find((x) => x.id === objSel && x.tipo === 'grafico'); return !!(og && og.g && (og.g.t === 'excel' ? og.g.plano && og.g.plano.semaforo : og.g.fx && og.g.fx.semaforo)); }
       case 'revisao.travar': return !!aba.prot; case 'revisao.protegerPasta': return PR.pastaProtegida(c);
@@ -3203,7 +3205,7 @@ export function Planilha({ arquivo, cx }) {
   return (
     <div className={'sup sup-planilha pl' + (somenteLeitura ? ' leitura' : '') + (prefs.folhaClara || areaClara() ? ' clara' : '') + (cel ? ' pl-cel' : '') + (painelAtivo ? ' pl-com-painel' : '')} ref={raiz}>
       {/* barra de fórmula */}
-      <div className={'pl-fx' + (fxAberta ? ' aberta' : '') + (fxArr != null ? ' arrastando' : '')} role="group" aria-label="Barra de fórmula" style={fxAberta ? { height: fxAltura } : undefined} data-fx-alt={fxAltura}>
+      <div className={'pl-fx' + (fxAberta ? ' aberta' : '') + (fxArr != null ? ' arrastando' : '') + (prefs.semFx && !cel ? ' fora' : '')} role="group" aria-label="Barra de fórmula" style={fxAberta ? { height: fxAltura } : undefined} data-fx-alt={fxAltura}>
         <input className="pl-nome" aria-label="Caixa de nome: endereço ou nome (digite para ir até lá ou para dar nome)" spellCheck={false}
           value={caixaTexto != null ? caixaTexto : caixaNome} onFocus={(ev) => { setCaixaTexto(caixaNome); setTimeout(() => { if (document.activeElement === ev.target) ev.target.select(); }, 0); /* v0.6.245: select() atrasado roubava o foco da grade */ }}
           onChange={(ev) => setCaixaTexto(ev.target.value)} onBlur={() => setCaixaTexto(null)}

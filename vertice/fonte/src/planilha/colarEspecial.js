@@ -62,7 +62,7 @@ export function colarEspecial(c, abaId, destino, clip, op, motor) {
           delete nova.v; delete nova.f;
           if (f != null) nova.f = f; else if (v !== undefined) nova.v = v;
         }
-        if (colar === 'tudo' || colar === 'semBordas') { if (item && item.cel && item.cel.lk) nova.lk = { ...item.cel.lk }; }
+        if (colar === 'tudo' || colar === 'semBordas') { delete nova.im; if (item && item.cel && item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; if (item && item.cel && item.cel.lk) nova.lk = { ...item.cel.lk }; }
       }
       /* formato */
       const de = (item && item.estilo) || {};

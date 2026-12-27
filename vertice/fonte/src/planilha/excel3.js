@@ -73,7 +73,7 @@ export function fazerRelampago({ c, abaId, aba, motor, ativa, faixa, mudar, cx, 
   for (const n of q.novos) { const e = nums ? lerEntrada(n.t) : null, x = aba.cel[chave(n.l, col)]; lote.por(abaId, chave(n.l, col), { ...(x && x.s ? { s: x.s } : modelo && modelo.s ? { s: modelo.s } : {}), v: e && typeof e.v === 'number' ? e.v : n.t }); }
   if (!mudar(lote.mudancas(), 'Preenchimento Relâmpago')) return false;
   const n = q.novos.length;
-  cx.avisar(`${n} célula${n > 1 ? 's preenchidas' : ' preenchida'} na coluna ${letraCol(col)}${q.falhas ? `; ${q.falhas} ${q.falhas > 1 ? 'linhas não combinam' : 'linha não combina'} com o exemplo e ${q.falhas > 1 ? 'ficaram' : 'ficou'} em branco` : ''}. Confira: Ctrl+Z desfaz.`, { ic: 'n:relampago' });
+  cx.avisar(`${n} célula${n > 1 ? 's preenchidas' : ' preenchida'} na coluna ${letraCol(col)}${q.falhas ? `; ${q.falhas} ${q.falhas > 1 ? 'linhas não combinam' : 'linha não combina'} com o exemplo e ${q.falhas > 1 ? 'ficaram' : 'ficou'} em branco` : ''}. ${q.duvida ? `O exemplo servia para mais de um jeito: em ${letraCol(col)}${q.duvida.l + 1} entrou "${q.duvida.veio}", mas podia ser "${q.duvida.t}". Se não era isso, desfaça (Ctrl+Z), escreva mais um exemplo e aperte Ctrl+E.` : 'Confira: Ctrl+Z desfaz.'}`, { ic: 'n:relampago', longo: !!q.duvida });
   return true;
 }
 

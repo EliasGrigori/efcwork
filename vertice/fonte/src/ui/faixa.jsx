@@ -96,7 +96,7 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões'], ['g', 'revisao.compararPlanilha', 'Comparar']] }] }, /* v0.6.283 */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.barraFormula', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]]] },
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta']]]] },
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
       { nome: 'Janela', itens: [['gm', 'congelar']] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR[0].itens] }] },
   ],

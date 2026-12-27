@@ -12,6 +12,7 @@ import { faixaDoFiltro } from './dados.js';
 import { filtroDaAbaNaTabela, tirarFiltro, ligarFiltro } from './filtrosTabela.js';
 import { titulosDaTabela, nomeDeTabelaValido, formatarComoTabela } from './inserir.js';
 import { estiloDaTabela, coresDoTema, temEstiloVivo, ESTILO_PADRAO } from './tabelaEstilo.js';
+import { mapearRefs, lerGuardada } from './formula.js';
 
 const vazia = (x) => !x || ((x.v === undefined || x.v === '') && x.f == null);
 export const linhasDeDados = (t) => ({ d0: t.l1 + (t.cab ? 1 : 0), dN: t.l2 - (t.tot ? 1 : 0) });
@@ -129,6 +130,8 @@ const accDoLote = (lote, abaId) => ({ pegar: (k) => lote.pegar(abaId, k), por: (
  * D-12: depois de gravar a célula digitada no lote. Se ela está logo abaixo (ou à direita) de uma tabela, a tabela cresce.
  * Devolve { nome, onde: 'linha'|'coluna' } ou null. A tabela com linha de totais não cresce por baixo (como no Excel).
  */
+/* v0.6.285 (Grok V221-02): a conta logo abaixo que soma a própria tabela (=SOMA(Estoque[Valor])) é um total de fora: a tabela não a engole, como no Excel */
+const contaATabela = (c, abaId, x, t) => { if (!x || x.f == null) return false; let sim = false; try { const nome = c.abas[abaId].nome; mapearRefs(lerGuardada(x.f), (n) => { if ((n.aba == null || n.aba === nome) && n.ate == null) { const r = n.t === 'ref' ? { l1: n.l, l2: n.l, c1: n.c, c2: n.c } : { l1: n.tipo === 'col' ? 0 : n.l1, l2: n.tipo === 'col' ? 1e7 : n.l2, c1: n.tipo === 'lin' ? 0 : n.c1, c2: n.tipo === 'lin' ? 1e7 : n.c2 }; if (r.l2 > r.l1 && !(r.l2 < t.l1 || r.l1 > t.l2 || r.c2 < t.c1 || r.c1 > t.c2)) sim = true; } return n; }); } catch { return false; } return sim; };
 export function crescerAoDigitar(c, lote, abaId, l, col) {
   if (!c.tabelas) return null;
   const aba = c.abas[abaId];
@@ -138,6 +141,7 @@ export function crescerAoDigitar(c, lote, abaId, l, col) {
     let nf = null, onde = null;
     if (!t.tot && l === t.l2 + 1 && col >= t.c1 && col <= t.c2) { nf = { l1: t.l1, c1: t.c1, l2: l, c2: t.c2 }; onde = 'linha'; }
     else if (col === t.c2 + 1 && l >= t.l1 && l <= t.l2) { nf = { l1: t.l1, c1: t.c1, l2: t.l2, c2: col }; onde = 'coluna'; }
+    if (onde === 'linha' && contaATabela(c, abaId, lote.pegar(abaId, chave(l, col)), t)) continue;
     if (!nf || !livre(c, abaId, k, onde === 'linha' ? { l1: l, c1: t.c1, l2: l, c2: t.c2 } : { l1: t.l1, c1: col, l2: t.l2, c2: col })) continue;
     levarPara(c, abaId, k, t, nf, accDoLote(lote, abaId), lote.outras, aba);
     return { nome: t.nome, onde };

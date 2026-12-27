@@ -329,6 +329,7 @@ export const DESCRICAO = {
   'formatar.centro': 'Centraliza o texto.',
   'formatar.direita': 'Alinha o texto à direita.',
   'formatar.quebrar': 'Deixa o texto em várias linhas dentro da célula.',
+  'exibir.mostrarFx': 'Mostra ou esconde a barra de fórmula (com a caixa de nome), como no Excel. Escondida, dá para digitar direto na célula.',
   'exibir.titulos': 'Mostra ou esconde as letras das colunas e os números das linhas (A B C e 1 2 3), como no Excel.',
   'impressao.largura': 'Em quantas páginas de largura a impressão cabe.',
   'impressao.altura': 'Em quantas páginas de altura a impressão cabe.',

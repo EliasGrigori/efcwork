@@ -37,6 +37,7 @@ export const COMANDOS_084 = [
   C('impressao.altura', 'Altura', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['caber na altura', 'páginas de altura'] }),
   C('impressao.escalaPct', 'Escala', 'n:ajustar', { chega: 'v0.6.195', mods: ['planilha'], sin: ['porcentagem da impressão', 'diminuir a impressão', 'zoom da impressão'] }),
   C('exibir.titulos', 'Títulos', 'n:titulosPl', { chega: 'v0.6.195', mods: ['planilha'], sin: ['cabeçalhos', 'letras das colunas', 'números das linhas', 'esconder a b c'] }),
+  C('exibir.mostrarFx', 'Barra de fórmula: mostrar ou esconder', 'barraFormula', { chega: 'v0.6.285', mods: ['planilha'], sin: ['esconder a barra de fórmulas', 'barra de fórmulas', 'ocultar fx'] }),
   /* v0.6.196 (0.8.9b, R51): Fórmulas do Excel 365 (Auditoria de Fórmulas e Cálculo) */
   C('formula.rastrearPrecedentes', 'Rastrear Precedentes', 'n:rastrearPrec', { chega: 'v0.6.196', mods: ['planilha'], sin: ['de onde vem a conta', 'setas das células usadas', 'precedentes'] }),
   C('formula.rastrearDependentes', 'Rastrear Dependentes', 'n:rastrearDep', { chega: 'v0.6.196', mods: ['planilha'], sin: ['quem usa a célula', 'setas para as fórmulas', 'dependentes'] }),

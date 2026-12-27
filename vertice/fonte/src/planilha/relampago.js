@@ -42,14 +42,14 @@ function candidatos(linha) {
     if (nums.length) por({ c, q: 'digitos' }, 1.5);
     for (const x of new Set(s.match(/ - |[@,;:/\\|(-]/g) || [])) { por({ c, q: 'antes', s: x }, 1.5); por({ c, q: 'depois', s: x }, 1.5); }
     /* iniciais e pontas: da coluna e de cada palavra */
-    for (let k = 1; k <= Math.min(8, s.length - 1); k++) { por({ c, q: 'tudo', k }, 1.9 + k * 0.1); por({ c, q: 'tudo', k: -k }, 2 + k * 0.1); }
+    for (let k = 1; k <= Math.min(8, s.length - 1); k++) { por({ c, q: 'tudo', k }, 1.9 + k * 0.1); por({ c, q: 'tudo', k: -k }, 2.4 + k * 0.1); }
     if (w.length > 1) w.slice(0, 8).forEach((x, i) => { for (let k = 1; k <= Math.min(4, x.length - 1); k++) { por({ c, q: 'pal', n: i, k }, 1.7 + k * 0.12 + i * 0.05); por({ c, q: 'pal', n: i - w.length, k }, 1.75 + k * 0.12); } });
   });
   return out;
 }
 /* um pedaço saiu sem acento (joao): os outros também saem, se os exemplos deixam (e-mail, código) */
 const semAcentos = (rec) => (rec.some((p) => /a$/.test(p.t || '')) ? rec.map((p) => (p.fixo != null || /a$/.test(p.t || '') ? p : { ...p, t: { M: 'Ma', m: 'ma' }[p.t] || (p.t ? p.t : 'a') })) : null);
-const custoFixo = (s) => [...s].reduce((t, ch) => t + (/[\p{L}\p{N}]/u.test(ch) ? 1.6 : 0.25), 0.4);
+const custoFixo = (s) => [...s].reduce((t, ch) => t + (/[\p{L}\p{N}]/u.test(ch) ? 2.4 : 0.25), 0.4);
 
 /** Aprende com os exemplos: [{ linha: [textos], sai: 'texto' }] → receita ou null. */
 export function aprender(exs) {
@@ -66,7 +66,7 @@ export function aprender(exs) {
     const a = fila[m]; fila[m] = fila[fila.length - 1]; fila.pop();
     if (a.i === n) { if (serve(a.rec)) { const s = semAcentos(a.rec); return s && serve(s) ? s : a.rec; } continue; }
     const q = vezes.get(a.i) || 0; if (q > 60) continue; vezes.set(a.i, q + 1);
-    for (const c of cs) if (alvo.startsWith(c.tx, a.i)) { const rec = [...a.rec, c.p]; if (exs.length === 1 || combina(rec)) fila.push({ i: a.i + c.tx.length, custo: a.custo + c.custo, rec }); }
+    for (const c of cs) if (alvo.startsWith(c.tx, a.i)) { const rec = [...a.rec, c.p], outra = c.p.c != null && a.rec.some((x) => x.c != null && x.c !== c.p.c) ? 0.9 : 0; /* v0.6.285 (Grok 231.3): misturar colunas só quando uma não basta */ if (exs.length === 1 || combina(rec)) fila.push({ i: a.i + c.tx.length, custo: a.custo + c.custo + outra, rec }); }
     if (!(a.rec.length && a.rec[a.rec.length - 1].fixo != null)) for (let k = 1; k <= Math.min(24, n - a.i); k++) { const fixo = alvo.slice(a.i, a.i + k), rec = [...a.rec, { fixo }]; if (exs.length === 1 || combina(rec)) fila.push({ i: a.i + k, custo: a.custo + custoFixo(fixo), rec }); }
   }
   return null;
@@ -83,5 +83,11 @@ export function relampago(ls) {
   const novos = []; let falhas = 0;
   for (const x of vazias) { if (x === ls[0] || x.linha.every((t) => !String(t ?? '').trim())) continue; const t = aplicarReceita(rec, x.linha); if (t == null) falhas++; else novos.push({ l: x.l, t }); }
   if (!novos.length) return { erro: 'Não achei um padrão com esses exemplos. Escreva mais um ou dois e tente de novo.' };
-  return { receita: rec, novos, falhas, exemplos: exs };
+  /* v0.6.285 (Grok 231.8): o exemplo também serve olhando outra coluna e daria outro resultado: quem chama avisa */
+  let duvida = null; const cols = new Set(rec.filter((p) => p.c != null).map((p) => p.c)), nc = Math.max(...ls.map((x) => x.linha.length));
+  if (nc <= 12) for (let c = 0; c < nc && !duvida; c++) if (!cols.has(c) || cols.size > 1) {
+    const so = (x) => x.linha.map((t, i) => (i === c ? t : '')), r2 = aprender(exs.map((e) => ({ ...e, linha: so(e) }))); if (!r2 || r2.some((p) => p.fixo != null && /[\p{L}\p{N}]/u.test(p.fixo))) continue;
+    for (const n of novos) { const t = aplicarReceita(r2, so(ls.find((x) => x.l === n.l))); if (t != null && t !== n.t) { duvida = { l: n.l, t, veio: n.t }; break; } }
+  }
+  return { receita: rec, novos, falhas, exemplos: exs, duvida };
 }

@@ -400,6 +400,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         if (item && item.cel && item.cel.f != null) nova.f = transpor ? transporFormula(item.cel.f, clip.f.l1 + i, clip.f.c1 + j, l, cc) : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
         else if (item && item.cel && item.cel.v !== undefined) nova.v = item.cel.v;
         else if (item && item.valor != null) nova.v = paraGuardarValor(item.valor);
+        if (transpor && item && item.cel && item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im };
         if (transpor && item && item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
       } else if (modo === 'formatos') {
         nova = { ...atual };
@@ -417,7 +418,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
             nova.f = recortar ? item.cel.f : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
             if (clip.abaId && clip.abaId !== abaId && !recortar) nova.f = item.cel.f && moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
           } else if (item.cel.v !== undefined) nova.v = item.cel.v;
-          if (item.cel.lk) nova.lk = { ...item.cel.lk }; // v0.6.4 (Grok B07): o link vai junto ao colar
+          if (item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; /* v0.6.285 (Grok 232.4): a foto da célula vai junto */ if (item.cel.lk) nova.lk = { ...item.cel.lk }; // v0.6.4 (Grok B07): o link vai junto ao colar
           if (item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
         } else if (item && item.valor != null && !item.cel) {
           nova.v = item.valor;
