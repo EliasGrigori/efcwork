@@ -432,12 +432,27 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
   /* recortar e colar: fórmulas que apontavam para a origem passam a apontar para o destino */
   if (recortar && clip.abaId && modo === 'tudo') {
     const dl = l0 - clip.f.l1, dc = c0 - clip.f.c1;
-    const nomeOrig = c.abas[clip.abaId].nome, nomeDest = c.abas[abaId].nome;
+    const nomeOrig = c.abas[clip.abaId].nome, nomeDest = c.abas[abaId].nome, outra = clip.abaId !== abaId, foram = new Set();
+    /* v0.6.288: as contas que mudaram de lugar: a que aponta para dentro do que foi recortado segue junto; levada para outra aba, a que aponta para fora continua na aba de onde
+       saiu, como no Excel (antes a conta movida para células vazias ficava apontando para o lugar que esvaziou, e mostrava 0) */
+    for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
+      const item = clip.linhas[i][j]; if (!item || !item.cel || item.cel.f == null) continue; if (++q % 1000 === 0) yield;
+      for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) {
+        const k = chave(l0 + ri * L + i, c0 + rj * C + j), cel = lote.pegar(abaId, k); if (!cel || cel.f == null) continue; foram.add(k);
+        const novo = reescrever(cel.f, (a) => mapearRefs(a, (r) => {
+          const daOrig = r.aba == null || r.aba.toLowerCase() === nomeOrig.toLowerCase(); if (!daOrig) return r;
+          if (r.t === 'ref' && r.l >= clip.f.l1 && r.l <= clip.f.l2 && r.c >= clip.f.c1 && r.c <= clip.f.c2) return { ...r, l: r.l + dl, c: r.c + dc, aba: r.aba == null ? r.aba : nomeDest };
+          if (r.t === 'area' && r.tipo === 'cel' && r.l1 >= clip.f.l1 && r.l2 <= clip.f.l2 && r.c1 >= clip.f.c1 && r.c2 <= clip.f.c2) return { ...r, l1: r.l1 + dl, l2: r.l2 + dl, c1: r.c1 + dc, c2: r.c2 + dc, aba: r.aba == null ? r.aba : nomeDest };
+          return outra && r.aba == null ? { ...r, aba: nomeOrig } : r;
+        }));
+        if (novo !== cel.f) lote.por(abaId, k, { ...cel, f: novo });
+      }
+    }
     for (const id of c.ordem) {
       const aba = c.abas[id];
       for (const k of chavesDe(aba.cel)) {
         if (++q % 4000 === 0) yield; const cel = lote.pegar(id, k);
-        if (!cel || cel.f == null) continue; yield;
+        if (!cel || cel.f == null || (id === abaId && foram.has(k))) continue; yield;
         const novo = reescrever(cel.f, (a) => mapearRefs(a, (r) => {
           const abaR = r.aba == null ? c.abas[id].nome : r.aba;
           if (abaR.toLowerCase() !== nomeOrig.toLowerCase()) return r;

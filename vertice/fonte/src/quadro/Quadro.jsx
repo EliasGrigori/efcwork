@@ -16,7 +16,7 @@ import { trataOrganizar } from './trataOrganizar.js'; import { semRecolhidos, es
 import { VERSAO } from '../nucleo/modelo.js';
 import { ItemView, CamadaSetas, PontosLigacao, Alca, BarraSelecao, Minimapa, Temporizador, JanelaCores, JanelaFormas, JanelaLocalizar, JanelaModelos, Ferramentas, CoresCelular, Assistente, PainelTarefa, PainelLegenda, PortalPainel } from './partes.jsx';
 import { KanbanVista } from './Kanban.jsx';
-import { Z_MIN, Z_MAX, limitarZ, COM_TEXTO, COM_COR, LIGAVEL, NOME_TIPO, clipQ } from './comumQuadro.js'; import { criarGestos } from './gestosQuadro.js'; import { usarRodaETeclado } from './tecladoQuadro.js'; import { barraDaSelecao } from './barraQuadro.jsx'; import { painelDoQuadro } from './painelQuadro.jsx'; /* v0.6.102 */
+import { Z_MIN, Z_MAX, limitarZ, COM_TEXTO, COM_COR, LIGAVEL, NOME_TIPO, clipQ, clipDaVez, levarMarca } from './comumQuadro.js'; import { criarGestos } from './gestosQuadro.js'; import { usarRodaETeclado } from './tecladoQuadro.js'; import { barraDaSelecao } from './barraQuadro.jsx'; import { painelDoQuadro } from './painelQuadro.jsx'; /* v0.6.102 */
 import { derivar, mudancasLegenda, alturaLegenda } from './legenda.js';
 import { resumoTarefa, hojeISO, mudancasOrdenarGut, mudancasTarefa, valorGut } from './tarefa.js';
 import { problemas } from './assistente.js';
@@ -233,13 +233,13 @@ export function Quadro({ arquivo, cx }) {
 
   const copiar = useCallback((recortar) => {
     if (!selValida.itens.length) { avisoSelecione(); return; }
-    clipQ.interno = Q.copiar(c, selValida.itens);
+    clipQ.interno = { ...Q.copiar(c, selValida.itens), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) };
     clipQ.marca = clipQ.interno.itens.map((i) => i.texto).join('\n') || ' ';
     /* v0.4.9: a rubrica vai junto, mas só no armazenamento deste aparelho (nunca na área de transferência do sistema, que leva só o nome);
        se não couber, a cópia segue sem a rubrica */
     try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca })); }
-    catch { try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca, itens: clipQ.interno.itens.map((i) => { if (i.tipo !== 'assinatura') return i; const { rub, ...resto } = i; return resto; }) })); } catch { /* cheio */ } }
-    try { navigator.clipboard && navigator.clipboard.writeText(clipQ.marca).catch(() => {}); } catch { /* sem permissão */ }
+    catch { try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca, itens: clipQ.interno.itens.map((i) => { if (i.tipo !== 'assinatura') return i; const { rub, ...resto } = i; return resto; }) })); } catch { try { localStorage.removeItem('efcdocs:clip-quadro'); } catch { /* sem guarda */ } /* cheio: vale a da memória */ } }
+    levarMarca(clipQ.marca, clipQ.interno.id); /* v0.6.288 */
     if (recortar) {
       aplicarQ(Q.mudancasExcluir(c, selValida.itens), 'Recortar', 'recortou');
       setSel({ itens: [], seta: null });
@@ -278,13 +278,11 @@ export function Quadro({ arquivo, cx }) {
     setSel({ itens: r.ids, seta: null });
     /* a próxima colagem sai um pouco mais adiante, em vez de cair em cima desta */
     if (clip.marca) clipQ.marca = clip.marca; /* depois de recarregar a marca vem do aparelho; sem isso a 2ª colagem não era reconhecida */
-    clipQ.interno = { itens: clip.itens.map((i) => ({ ...i, x: i.x + desl.x, y: i.y + desl.y })), setas: clip.setas || [], ...(clip.marca ? { marca: clip.marca } : {}) };
+    clipQ.interno = { itens: clip.itens.map((i) => ({ ...i, x: i.x + desl.x, y: i.y + desl.y })), setas: clip.setas || [], ...(clip.marca ? { marca: clip.marca } : {}), ...(clip.id ? { id: clip.id } : {}) };
   }, [c, selValida, aplicarQ, cx, area]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const colar = useCallback(() => {
-    let clip = clipQ.interno;
-    if (!clip) { try { clip = JSON.parse(localStorage.getItem('efcdocs:clip-quadro') || 'null'); } catch { clip = null; } }
-    colarClip(clip);
+    colarClip(clipDaVez());
   }, [colarClip]);
 
   const duplicar = useCallback(() => {

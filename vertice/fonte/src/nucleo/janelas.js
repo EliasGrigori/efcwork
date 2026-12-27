@@ -11,7 +11,7 @@ const outras = new Map(); /* id -> { id, num, arq, nome } */
 export const tomada = { cursor: false }; /* v0.6.288: o Documento ainda vai pôr o cursor onde foi o clique */
 const abertasPorMim = new Map(); /* id da janela -> objeto window (o navegador só deixa mexer nessas) */
 const ouvintes = new Set();
-let canal = null, respostas = null;
+let canal = null, respostas = null, copiaAqui = null;
 
 try { const n = Number(new URL(location.href).searchParams.get('janela')); if (n > 1) eu.num = Math.floor(n); } catch { /* sem endereço */ }
 
@@ -25,6 +25,7 @@ function tratar(ev) {
   if (m.t === 'quem') { apresentar(); return; }
   if (m.t === 'sou') { outras.set(m.de, m.j); avisar(); return; }
   if (m.t === 'saiu') { outras.delete(m.de); avisar(); return; }
+  if (m.t === 'copia') { if (m.arq && m.arq === eu.arq && copiaAqui) copiaAqui(m.clip); return; }
   if (m.para !== eu.id) return;
   if (m.t === 'focar') { try { window.focus(); } catch { /* o navegador decide */ } return; }
   if (m.t === 'organizar') { organizarEsta(m.r).then((ok) => postar({ t: 'organizei', para: m.de, ok })); return; }
@@ -46,6 +47,10 @@ export function definirDocJanela(arq, nome) {
   if (eu.arq === (arq || '') && eu.nome === (nome || '')) return;
   eu.arq = arq || ''; eu.nome = nome || ''; apresentar(); avisar();
 }
+
+/* v0.6.288: o que foi copiado (ou recortado) na Planilha vale inteiro nas outras janelas do mesmo arquivo, com fórmulas e formatos */
+export const ouvirCopia = (f) => { copiaAqui = f; };
+export function mandarCopia(clip) { if (emJanelasDoMesmo()) postar({ t: 'copia', arq: eu.arq, clip }); }
 
 export const minhaJanela = () => ({ ...eu });
 export const ouvirJanelas = (f) => { ouvintes.add(f); return () => ouvintes.delete(f); };

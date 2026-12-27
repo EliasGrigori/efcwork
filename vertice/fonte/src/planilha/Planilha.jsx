@@ -3,7 +3,7 @@
    digitação e atalhos iguais ao Excel, formatos guardados no código do Excel, barra de fórmula com ajuda
    (dica, autocompletar, erro antes do Enter, nome da coluna, prévia), nomes fáceis, "Ir para" e "Quem usa".
    Toda mudança vira um diff: entra no desfazer (até 200 passos, com nome) e grava só o que mudou. */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ouvirCopia, mandarCopia } from '../nucleo/janelas.js'; import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ler, gravar } from '../nucleo/armazem.js'; import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar, panComEmbalo } from '../ui/comum.jsx';
@@ -75,7 +75,7 @@ const vazioOuTexto = (v) => v == null || v === '';
 const FUNCOES_CEL = ['SOMA', 'SE', 'PROCV', 'CONT.SE', 'MÉDIA', 'HOJE'];
 
 /* área de transferência interna (vale entre planilhas deste aparelho) */
-let clipInterno = null;
+let clipInterno = null; ouvirCopia((clip) => { clipInterno = clip; }); /* v0.6.288: a cópia vale nas janelas do mesmo arquivo */
 
 /* v0.4.7: barra de fórmula esticável (como no Excel): mínimo = a altura de sempre; máximo = 220 px */
 const FX_MIN = 34;
@@ -1540,7 +1540,7 @@ export function Planilha({ arquivo, cx }) {
     const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, n = (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
     if (n > 200000) { cx.avisar('Seleção grande demais para copiar (mais de 200 mil células).', { ic: 'aviso' }); return null; }
     const marca = Math.random().toString(36).slice(2); let dar, r = null; const pronto = new Promise((ok) => { dar = ok; });
-    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; dar(x); } });
+    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
     if (!r) clipInterno = null; /* o de antes não vale mais enquanto este fica pronto */
     setCopia(lim); return { r, pronto, marca, n };
   };
@@ -1552,7 +1552,7 @@ export function Planilha({ arquivo, cx }) {
     if (clipInterno && ((marca && marca[1] === clipInterno.marca) || (!html && !texto))) {
       const clip = clipInterno, conta = (f) => (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1); /* v0.6.251: muita coisa entra aos poucos, com a tela livre (estruturaUi.js) */
       mexerEmMuitas({ n: Math.max(conta(destino) > MAX_LIN ? 0 : conta(destino), clip.linhas.length * clip.linhas[0].length), fazendo: 'Colando…', feito: 'Colado.', rotulo: ({ area }) => { const n = conta(area); return (clip.recortar ? 'Mover ' : modo === 'valores' ? 'Colar valores em ' : 'Colar ') + n + (n === 1 ? ' célula' : ' células'); }, passos: (cc) => O.passosColar(cc, abaId, destino.l1, destino.c1, clip, { modo, recortar: clip.recortar, destinoFaixa: destino }), depois: ({ area }) => {
-        if (clip.recortar && clipInterno === clip) { clipInterno = null; setCopia(null); }
+        if (clip.recortar && clipInterno === clip) { clipInterno = null; setCopia(null); mandarCopia(null); }
         setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] });
       } });
       return;

@@ -7,7 +7,7 @@ import { novaJanela, organizarTudo, focarJanela, definirDocJanela, ouvirJanelas,
 
 const quadroAnim = () => new Promise((ok) => { const t = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
 const ONDE = '.dc-texto, .pl-grade, .pl-cv, .pl-cap, .qd-area, .kb';
-const EDITA = /^(Backspace|Delete|Enter|F2)$/, COM_CTRL = /^[vxzy]$/i;
+const EDITA = /^(Backspace|Delete|Enter|F2)$/, COM_CTRL = /^[xzy]$/i; /* o Ctrl+V chega pelo evento de colar */
 
 /** A tecla mudaria o arquivo? (setas, atalhos de ver e de copiar não passam a edição) */
 export function teclaQueEdita(ev) {
@@ -30,8 +30,10 @@ const ANDA = { ArrowLeft: ['left', 'character'], ArrowRight: ['right', 'characte
 /** Põe uma tecla guardada onde está o teclado agora, como se ela tivesse sido apertada neste momento. */
 function repor(k, texto) {
   const el = document.activeElement || document.body;
+  if (k.cola) { el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: k.cola, bubbles: true, cancelable: true })); return; }
   const ev = new KeyboardEvent('keydown', { key: texto ? k.key[0] : k.key, code: k.code, ctrlKey: k.ctrlKey, metaKey: k.metaKey, shiftKey: k.shiftKey, bubbles: true, cancelable: true });
-  if (!el.dispatchEvent(ev) || k.ctrlKey || k.metaKey) return;
+  if (!el.dispatchEvent(ev)) return;
+  if (k.ctrlKey || k.metaKey) { if (/^x$/i.test(k.key)) document.execCommand('cut'); return; }
   const anda = ANDA[k.key], sel = anda && getSelection(); if (sel && sel.modify && el.closest('.dc-texto')) { sel.modify(k.shiftKey ? 'extend' : 'move', ...anda); return; }
   if (texto) document.execCommand('insertText', false, k.key);
   else if (k.key === 'Backspace') document.execCommand('delete');
@@ -79,7 +81,7 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
         if (fila.current.length) { const t = document.querySelector('.dc-texto[contenteditable=true]'); if (t && !t.contains(document.activeElement)) t.focus({ preventScroll: true }); }
         /* letras seguidas entram de uma vez; no Documento, palavra por palavra (a correção automática age no espaço) */
         while (fila.current.length) {
-          const k = fila.current.shift(), doc = !!document.querySelector('.dc-texto'), letra = (x) => !!x && x.key.length === 1 && !x.ctrlKey && !x.metaKey && (!doc || x.key !== ' '), texto = k.key.length === 1 && !k.ctrlKey && !k.metaKey;
+          const k = fila.current.shift(), doc = !!document.querySelector('.dc-texto'), letra = (x) => !!x && !x.cola && x.key.length === 1 && !x.ctrlKey && !x.metaKey && (!doc || x.key !== ' '), texto = k.key.length === 1 && !k.ctrlKey && !k.metaKey;
           if (letra(k)) while (letra(fila.current[0])) k.key += fila.current.shift().key;
           repor(k, texto); await quadroAnim(); if (!doc) await quadroAnim();
         }
@@ -99,9 +101,15 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
       fila.current.push({ key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey });
       tomar();
     };
+    const colar = (ev) => {
+      if (!ev.isTrusted || !ev.clipboardData || !(indo.current || presa()) || (!indo.current && !livre(ev.target))) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      const cola = new DataTransfer(); for (const t of ev.clipboardData.types) if (t !== 'Files') cola.setData(t, ev.clipboardData.getData(t)); for (const f of ev.clipboardData.files) cola.items.add(f);
+      fila.current.push({ key: 'colar', cola }); tomar();
+    };
     const dedo = (ev) => { if (ev.button === 0 && presa() && tipo !== 'docx' && livre(ev.target) && ev.target.closest && ev.target.closest(ONDE)) tomar(); };
-    addEventListener('keydown', tecla, true); addEventListener('pointerdown', dedo, true);
-    return () => { removeEventListener('keydown', tecla, true); removeEventListener('pointerdown', dedo, true); };
+    addEventListener('keydown', tecla, true); addEventListener('pointerdown', dedo, true); addEventListener('paste', colar, true);
+    return () => { removeEventListener('keydown', tecla, true); removeEventListener('pointerdown', dedo, true); removeEventListener('paste', colar, true); };
   }, [id, tipo, tomar, travadoRef]);
   return tomar;
 }

@@ -5,7 +5,7 @@ import { andarSuave, deltaEmPx, rodaDeMouse } from '../ui/comum.jsx';
 import { fazerIrmao } from './mapaMental.js';
 import { limites } from './geometria.js';
 import { useEffect } from 'react';
-import { LIGAVEL, clipQ } from './comumQuadro.js';
+import { LIGAVEL, clipDaVez } from './comumQuadro.js';
 import { falaDoItem, itemNaDirecao } from './tecladoItens.js';
 import { anunciar } from '../ui/acessivel.js';
 
@@ -64,9 +64,8 @@ export function usarRodaETeclado(q) {
       const img = [...dt.files].find((f) => /^image\//.test(f.type));
       if (img) { ev.preventDefault(); escolherImagem(img); return; }
       const texto = dt.getData('text/plain');
-      const interno = clipQ.interno || (() => { try { return JSON.parse(localStorage.getItem('efcdocs:clip-quadro') || 'null'); } catch { return null; } })();
-      const marca = clipQ.interno ? clipQ.marca : (interno && interno.marca);
-      if (interno && (!texto || texto === marca)) { ev.preventDefault(); colarClip(interno); return; }
+      const interno = clipDaVez(), marca = interno && interno.marca, id = (/data-efc-q="([^"]+)"/.exec(dt.getData('text/html') || '') || [])[1];
+      if (interno && (id ? id === interno.id : !texto || texto === marca)) { ev.preventDefault(); colarClip(interno); return; }
       if (texto && texto.trim()) {
         ev.preventDefault();
         const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
