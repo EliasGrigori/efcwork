@@ -42,6 +42,15 @@ export function pararGravacao(api) {
   if (g.combo && comboValido(g.combo)) atribuir(g.combo, 'macro:' + m.nome);
   api.aviso(`Macro ${m.nome} guardada neste aparelho (${resumo(m)}).${g.combo ? ' Atalho: ' + g.combo + '.' : ''}`);
 }
+/** v0.6.285 (Grok V208-01): apagar uma letra comum é o navegador que faz; a tecla repetida pela macro não passa por ele, então apaga aqui
+    (com Ctrl, a palavra). */
+function apagarUm(w, tras, palavra) {
+  const st = w.state, s = st.selection; if (!w.editable) return;
+  if (!s.empty) { w.dispatch(st.tr.deleteSelection()); return; }
+  const $p = s.$from, t = $p.parent.textBetween(0, $p.parent.content.size, null, '\ufffc'), i = $p.parentOffset; let n = 0;
+  if (tras) { const a = t.slice(0, i); n = !a ? 0 : palavra ? (/(?:\s+|[^\s\ufffc]+\s*|\ufffc)$/.exec(a) || [''])[0].length || 1 : [...a].pop().length; if (n) w.dispatch(st.tr.delete(s.from - n, s.from)); }
+  else { const b = t.slice(i); n = !b ? 0 : palavra ? (/^(?:\s+|[^\s\ufffc]+\s*|\ufffc)/.exec(b) || [''])[0].length || 1 : [...b][0].length; if (n) w.dispatch(st.tr.delete(s.from, s.from + n)); }
+}
 export function rodar(nome, api) {
   const m = lerMacros().find((x) => x.nome === nome);
   if (!m) { api.aviso(`A macro ${nome} não existe mais.`); return Promise.resolve(); }
@@ -49,7 +58,7 @@ export function rodar(nome, api) {
   return rodarMacro(m, {
     executar: (id) => api.executar(id),
     escrever: (s) => { const w = api.view(); if (w && w.editable) w.dispatch(w.state.tr.insertText(s)); },
-    tecla: (p) => { const w = api.view(); if (w) w.dom.dispatchEvent(new KeyboardEvent('keydown', { key: p.key, code: p.code, ctrlKey: !!p.ctrl, altKey: !!p.alt, shiftKey: !!p.shift, bubbles: true, cancelable: true })); },
+    tecla: (p) => { const w = api.view(); if (!w) return; const ev = new KeyboardEvent('keydown', { key: p.key, code: p.code, ctrlKey: !!p.ctrl, altKey: !!p.alt, shiftKey: !!p.shift, bubbles: true, cancelable: true }); w.dom.dispatchEvent(ev); if (!ev.defaultPrevented && !p.alt && (p.key === 'Backspace' || p.key === 'Delete')) apagarUm(w, p.key === 'Backspace', !!p.ctrl); },
   }).then(() => { if (v) v.focus(); });
 }
 export function renomearMacro(de, para) {

@@ -546,7 +546,7 @@ export function criarComandos(ctx) {
   /** o comando da faixa ("id" ou "id|valor"); devolve true se o Documento tratou */
   function comando(idCheio) {
     const k = idCheio.indexOf('|'), id = k < 0 ? idCheio : idCheio.slice(0, k), v = k < 0 ? undefined : idCheio.slice(k + 1);
-    const a = ACOES[id];
+    const a = ACOES[id]; if (ctx.notaFoco && ctx.notaFoco(id)) return true; /* v0.6.285: negrito, itálico e sublinhado dentro da nota */
     if (!a) return false;
     if (!ctx.view.editable && !SO_LER.has(id) && !PROTEGIDO_PODE.has(id) && !VER_PODE.has(id) && !(CAMPOS_PODE.has(id) && ctx.campos && ctx.campos()) && !(COMENTAR_PODE.has(id) && ctx.podeComentar && ctx.podeComentar())) return true; /* v0.6.141: o que vale com o documento protegido; v0.6.144: e os comentários */
     const r = a(v);

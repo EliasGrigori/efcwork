@@ -28,19 +28,19 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
     if (!pode()) return true;
     const st = S.listaDeEstilos(estilos()).find((s) => s.id === id); if (!st) return aviso('Este estilo não está mais no documento.');
     /* v0.6.212 (0.8.14c): estilo vinculado com só um pedaço do parágrafo escolhido vale como estilo de caractere, como no Word */
-    const sel = v().state.selection, car = vinc && st.tipo === 'paragraph' && st.vinculo && S.listaDeEstilos(estilos()).some((s) => s.id === st.vinculo && s.tipo === 'character');
-    if (car && !sel.empty && sel.$from.sameParent(sel.$to) && (sel.from > sel.$from.start() || sel.to < sel.$from.end())) return trechos((rPr) => porRPr(rPr, 'w:rStyle', `<w:rStyle w:val="${st.vinculo}"/>`));
+    const sel = v().state.selection, pedaco = vinc && st.tipo === 'paragraph' && !sel.empty && sel.$from.sameParent(sel.$to) && (sel.from > sel.$from.start() || sel.to < sel.$from.end());
+    if (pedaco) { const g = S.garantirVinculo(estilos(), id); if (g.vinculo) { if (g.xml !== estilos()) { ctx.mudarParte('word/styles.xml', g.xml); if (ctx.refazer) ctx.refazer(); } return trechos((rPr) => porRPr(rPr, 'w:rStyle', `<w:rStyle w:val="${g.vinculo}"/>`)); } }
     if (st.tipo === 'character') return trechos((rPr) => porRPr(rPr, 'w:rStyle', `<w:rStyle w:val="${id}"/>`));
     return pars(F.ESTILO(id, idNormal(estilos())));
   }
-  function rapido(nome) {
+  function rapido(nome, vinc) {
     if (!pode()) return true;
     const h = /^heading (\d)$/i.exec(nome);
     let x = estilos(), id;
     if (h) { const g = garantirTitulo(x, Number(h[1])); x = g.xml; id = g.id; } else { const g = S.garantirRapido(x, nome, idNormal(x)); x = g.xml; id = g.id; }
     if (!id) return aviso('Este estilo não está no documento.');
     if (x !== estilos()) ctx.mudarParte('word/styles.xml', x);
-    return aplicarId(id);
+    return aplicarId(id, vinc);
   }
 
   /* ---------- Criar e Modificar ---------- */
@@ -204,7 +204,7 @@ export function acoesEstilos({ ctx, pars, trechos, estado }) {
   const janelaBordasPagina = () => { if (ctx.aoAtalho) ctx.aoAtalho('paragrafo.bordasSombreamento|pagina'); return true; };
 
   return {
-    'estilos.rapido': (nome) => rapido(nome || 'Normal'),
+    'estilos.rapido': (a) => { const [nome, vinc] = String(a || 'Normal').split('|'); return rapido(nome, vinc === 'vinc'); },
     'estilos.aplicar': (a) => { const [id, vinc] = String(a || '').split('|'); return aplicarId(id, vinc === 'vinc'); },
     'estilos.selecionarTodas': (id) => selecionarTodas(id),
     'estilos.removerGaleria': (id) => removerGaleria(id),

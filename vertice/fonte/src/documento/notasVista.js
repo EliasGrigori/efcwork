@@ -7,7 +7,7 @@ import { Decoration } from 'prosemirror-view';
 import { filhos } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { desenharParagrafo, definirNotas } from './paginar.js';
-import { formatarNumero } from './cabecalhoRefs.js'; /* v0.6.236 */
+import { formatarNumero } from './cabecalhoRefs.js'; import { flagsDaTela, comMarcas, FORMATO_NOTA } from './notaFormato.js';
 import { lerNotas, numerosDasNotas, comTextoDaNota, opcoesDeNotas, formatoDeNumero } from './notasXml.js';
 
 const PX = 4 / 3;
@@ -83,16 +83,29 @@ export function criarNotas(ctx) {
       el.appendChild(p);
     });
     const textoAtual = () => ps.map((p, i) => { const c = p.cloneNode(true); const n = c.querySelector('.dc-nt-n'); if (n && i === 0) n.remove(); return c.textContent.replace(/​/g, '').replace(i === 0 ? /^\s+/ : /^$/, ''); }).join('\n');
-    const antes = nota.texto;
+    const antes = nota.texto; let formatou = false;
+    /* v0.6.285 (Grok 230.7): negrito, itálico e sublinhado na nota (Ctrl+N, Ctrl+I, Ctrl+S ou a faixa) vão para o Word; antes só apareciam na tela */
+    const formatar = (id) => { const k = FORMATO_NOTA[id]; if (!k || !ctx.view.editable) return false; doc.execCommand('styleWithCSS', false, true); doc.execCommand(k); formatou = true; return true; };
+    el.addEventListener('focusin', () => { ctx.notaFoco = formatar; });
+    el.addEventListener('beforeinput', (ev) => { if (/^format(Bold|Italic|Underline)$/.test(ev.inputType)) formatou = true; });
+    /** as mudanças de formato: o que está na tela contra o que o XML (já com o texto novo) desenharia */
+    const comFormatoNovo = (partes, tela) => {
+      const n2 = lerNotas(partes, t).find((x) => x.id === nota.id); if (!n2 || n2.paragrafos.length !== tela.length) return partes;
+      const caixa = doc.createElement('div'); caixa.style.cssText = `position:absolute;left:-10000px;top:0;width:${W}pt`; doc.body.appendChild(caixa); let dele;
+      try { dele = paragrafosDaNota(t, n2).map((p, i) => { const d = desenharParagrafo(doc, p, E).el; if (i === 0 && d.firstChild && d.firstChild.nodeType === 1) d.firstChild.classList.add('dc-nt-n'); caixa.appendChild(d); return d; }).map((d, i) => flagsDaTela(d, i === 0)); } finally { caixa.remove(); }
+      return comMarcas(partes, t, nota.id, n2.paragrafos, tela, dele);
+    };
     el.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ctx.view.focus(); return; }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey) { const id = { n: 'formatar.negrito', i: 'formatar.italico', s: 'formatar.sublinhado' }[String(ev.key).toLowerCase()]; if (id && formatar(id)) { ev.preventDefault(); ev.stopPropagation(); return; } }
       if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); ev.stopPropagation(); ctx.view.focus(); }
     });
     el.addEventListener('focusout', (ev) => {
       if (ev.relatedTarget && el.contains(ev.relatedTarget)) return;
-      const novo = textoAtual();
-      if (novo === antes) return;
-      setTimeout(() => { if (ctx.gravarPartes) { ctx.gravarPartes((p) => comTextoDaNota(p, t, nota.id, novo), 'Nota'); ctx.refazer(); } }, 0);
+      if (ctx.notaFoco === formatar) ctx.notaFoco = null;
+      const novo = textoAtual(), tela = formatou ? ps.map((p, i) => flagsDaTela(p, i === 0)) : null;
+      if (novo === antes && !tela) return;
+      setTimeout(() => { if (ctx.gravarPartes) { ctx.gravarPartes((p) => { const q = novo === antes ? p : comTextoDaNota(p, t, nota.id, novo); return tela ? comFormatoNovo(q, tela) : q; }, 'Nota'); ctx.refazer(); } }, 0);
     });
     return el;
   }

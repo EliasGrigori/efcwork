@@ -41,7 +41,7 @@ export function JanelaGravarMacro({ dados, aoOk, aoFechar }) {
     <Janela titulo="Gravar Macro" icone="n:macroGravar" subtitulo="Grava os comandos e o que você digitar, até Parar Gravação" aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={rodape}>
       <div className="janela-c" data-janela-gravar-macro>
         <section className="rg-cartao"><span className="rg-cab">MACRO</span>
-          <label className="campo rg-campo"><span>Nome da macro</span><input type="text" value={nome} maxLength={80} data-foco data-campo="nomeMacro" onChange={(e) => setNome(e.target.value.trim())} /></label>
+          <label className="campo rg-campo"><span>Nome da macro</span><input type="text" value={nome} maxLength={80} data-foco data-campo="nomeMacro" onChange={(e) => setNome(e.target.value.replace(/\s+/g, '_'))} /></label>
           <label className="campo rg-campo"><span>Descrição</span><input type="text" value={desc} maxLength={200} data-campo="descMacro" onChange={(e) => setDesc(e.target.value)} /></label>
         </section>
         <section className="rg-cartao"><span className="rg-cab">ATRIBUIR MACRO A: TECLADO</span>
@@ -66,7 +66,7 @@ export function JanelaMacros({ dados, aoExecutar, aoRenomear, aoExcluir, aoGrava
     <Janela titulo="Macros" icone="n:macros" subtitulo={l.length ? `${l.length} macro${l.length === 1 ? '' : 's'} neste aparelho` : 'Nenhuma macro ainda'} aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={rodape} acoes={acoes}>
       <div className="janela-c" data-janela-macros>
         <section className="rg-cartao"><span className="rg-cab">NOME DA MACRO</span>
-          <div className="dc-macro-nome"><input type="text" value={novo} maxLength={80} data-campo="renomear" disabled={!m} onChange={(e) => setNovo(e.target.value.trim())} />
+          <div className="dc-macro-nome"><input type="text" value={novo} maxLength={80} data-campo="renomear" disabled={!m} title="O nome da macro não tem espaço: ele vira _" onChange={(e) => setNovo(e.target.value.replace(/\s+/g, '_'))} />
             <button type="button" className="btn sm" data-macro-renomear disabled={!podeRenomear} onClick={() => { aoRenomear(sel, novo); setL(l.map((x) => (x.nome === sel ? { ...x, nome: novo } : x))); setSel(novo); }}>Renomear</button></div>
           <div className="dc-macro-lista" role="listbox" aria-label="Macros">
             {l.length ? l.map((x) => (

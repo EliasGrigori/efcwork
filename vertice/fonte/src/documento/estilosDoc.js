@@ -49,6 +49,18 @@ export function garantirRapido(xml, nome, idNormal = 'Normal') {
   return { xml: String(xml).replace(/<\/w:styles>\s*$/, st + '</w:styles>'), id, tipo: def.tipo };
 }
 
+/** v0.6.285 (Grok V212-02): os estilos do Word (Título 1, Citação...) são vinculados: cada um tem o par de caractere ("Título 1 Char"), usado
+    quando só um pedaço do parágrafo está escolhido. O documento criado aqui não tinha o par. Devolve { xml, vinculo } (vinculo '' = não é o caso). */
+export function garantirVinculo(xml, id) {
+  const l = listaDeEstilos(xml), st = l.find((s) => s.id === id); if (!st || st.tipo !== 'paragraph') return { xml, vinculo: '' };
+  if (st.vinculo && l.some((s) => s.id === st.vinculo && s.tipo === 'character')) return { xml, vinculo: st.vinculo };
+  if (!/^(heading [1-9]|title|subtitle|quote|intense quote)$/i.test(st.nome)) return { xml, vinculo: '' };
+  const ids = new Set(l.map((s) => s.id)), rPr = propsDoEstilo(st).rPr; let c = id + 'Char'; for (let i = 1; ids.has(c); i++) c = id + 'Char' + i;
+  const base = l.find((s) => s.nome.toLowerCase() === 'default paragraph font'), semLink = st.xml.replace(/<w:link\b[^>]*\/>/, ''), depois = /<w:next\b[^>]*\/>/.exec(semLink) || /<w:basedOn\b[^>]*\/>/.exec(semLink) || /<w:name\b[^>]*\/>/.exec(semLink); if (!depois) return { xml, vinculo: '' };
+  const novo = semLink.replace(depois[0], () => `${depois[0]}<w:link w:val="${c}"/>`), par = `<w:style w:type="character" w:customStyle="1" w:styleId="${c}"><w:name w:val="${escapar(st.pt)} Char"/>${base ? `<w:basedOn w:val="${base.id}"/>` : ''}<w:link w:val="${id}"/>${rPr}</w:style>`;
+  return { xml: xml.replace(st.xml, () => novo).replace(/<\/w:styles>\s*$/, () => par + '</w:styles>'), vinculo: c };
+}
+
 /** o XML de um estilo novo ou modificado: o = { id?, nome, tipo, base, prox, rapido, rPr, pPr } */
 export function estiloXml(o) {
   const tipo = o.tipo === 'character' ? 'character' : 'paragraph';

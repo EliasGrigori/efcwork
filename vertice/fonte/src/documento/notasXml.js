@@ -143,6 +143,11 @@ export function comTextoDaNota(partes, t, id, tx) {
   const nota = notaXml(T, id, tx).replace(new RegExp(`w:val="${T.idTexto}"`, 'g'), `w:val="${ja.texto || T.idTexto}"`).replace(new RegExp(`w:val="${T.idRef}"`, 'g'), `w:val="${ja.ref || T.idRef}"`);
   return comParte(partes, T.parte, xml.replace(re, () => nota));
 }
+/** v0.6.285: troca os parágrafos da nota id pelos novos (mesma quantidade) */
+export function comParteDaNota(partes, T, id, velhos, novos) {
+  const xml = texto(partes, T.parte), re = new RegExp(`<${T.nota}\\b[^>]*\\sw:id="${id}"[^>]*>[\\s\\S]*?</${T.nota}>`); if (!xml) return partes;
+  return comParte(partes, T.parte, xml.replace(re, (tudo) => velhos.reduce((s, p, i) => s.replace(p, () => novos[i]), tudo)));
+}
 /** tira notas (ids) da parte */
 export function semNotas(partes, t, ids) {
   const T = tipoNota(t);
