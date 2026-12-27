@@ -158,3 +158,4 @@ testar-digitar-lento-cel
 testar-duas-janelas
 testar-copiar-janelas
 testar-teclado-imprimir
+testar-janelas-depressa
