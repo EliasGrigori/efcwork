@@ -336,7 +336,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande, prim }) { /* prim: v0.6.19
         if (!cmd) return null;
         const bloq = cx.bloqueado(base(x)), info = dicaDoComando(cmd, cx.mod), puro = typeof x === 'string';
         const ic = puro ? (ICONE_FAIXA[id] ? 'n:' + ICONE_FAIXA[id] : cmd.ic) : x.ic;
-        const ligado = m.marcaLigado && cx.ligado ? cx.ligado(base(x)) === true : false; /* v0.6.30: lista de opções que ligam e desligam */
+        const ligado = m.marcaLigado && cx.ligado ? cx.ligado(m.marcaItem ? id : base(x)) === true : false; /* v0.6.30: lista de opções que ligam e desligam */
         const marcado = (!puro && x.v !== undefined && x.v === atual) || ligado;
         return (
           <button key={id} type="button" data-fam={base(x).split('.')[0]} role={!puro && x.v !== undefined ? 'menuitemradio' : m.marcaLigado ? 'menuitemcheckbox' : 'menuitem'} aria-checked={(!puro && x.v !== undefined) || m.marcaLigado ? marcado : undefined}

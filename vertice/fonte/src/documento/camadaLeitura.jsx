@@ -42,6 +42,21 @@ export function CamadaLeitura({ ed, area, ia }) {
     const fim = r.bottom - a.top + area.scrollTop, ini = r.top - a.top + area.scrollTop;
     return { top: c.top - (passo - alto) / 2 - a.top + area.scrollTop, h: passo, ini, fim };
   };
+  /* v0.6.285 (Grok 170.10): as linhas de verdade em volta da escolhida: título, letra maior e espaço entre parágrafos têm altura própria,
+     e a faixa de altura fixa cortava linhas ao meio. As bordas ficam no meio do vão entre uma linha e a outra. */
+  const linhasEmVolta = (f, n) => {
+    const v = ed.view, r = v.dom.getBoundingClientRect(), a = area.getBoundingClientRect(), dy = area.scrollTop - a.top;
+    const em = (y) => { if (y < r.top || y > r.bottom) return null; const p = v.posAtCoords({ left: r.left + 6, top: y }); if (!p) return null; try { const c = v.coordsAtPos(p.pos); return c.bottom > c.top ? { t: c.top, b: c.bottom } : null; } catch { return null; } };
+    const passo = (l, d) => { for (let k = 3; k < 160; k += 4) { const q = em(d > 0 ? l.b + k : l.t - k); if (q && (d > 0 ? q.t > l.t + 2 : q.t < l.t - 2)) return q; } return null; };
+    const meio = em(f.top + f.h / 2 - dy); if (!meio) return null;
+    const ls = [meio]; let cima = Math.floor(n / 2), baixo = n - 1 - cima;
+    while (cima > 0) { const q = passo(ls[0], -1); if (!q) break; ls.unshift(q); cima--; } baixo += cima;
+    while (baixo > 0) { const q = passo(ls[ls.length - 1], 1); if (!q) break; ls.push(q); baixo--; }
+    while (baixo > 0) { const q = passo(ls[0], -1); if (!q) break; ls.unshift(q); baixo--; }
+    const p = ls[0], u = ls[ls.length - 1], ant = passo(p, -1), prox = passo(u, 1);
+    const t = ant ? Math.max(p.t - 8, Math.min(p.t, (ant.b + p.t) / 2)) : p.t - 2, b = prox ? Math.min(u.b + 8, Math.max(u.b, (u.b + prox.t) / 2)) : u.b + 2;
+    return { top: t + dy, h: b - t };
+  };
   useEffect(() => {
     if (!ia.foco || !area) { setFaixa(null); return undefined; }
     if (!faixaRef.current) { const r = ed.view.dom.getBoundingClientRect(), a = area.getBoundingClientRect(); setFaixa(linhaEm(Math.max(r.top, a.top) + 30)); }
@@ -68,5 +83,6 @@ export function CamadaLeitura({ ed, area, ia }) {
   /* v0.6.178 (Grok 170.10): perto do começo e do fim do texto a faixa fica inteira dentro dele (as 5 linhas aparecem, sem cortar) */
   let top = faixa.top - Math.floor(n / 2) * faixa.h;
   if (faixa.fim != null) { while (top + n * faixa.h > faixa.fim + 2 && top - faixa.h >= faixa.ini - 2) top -= faixa.h; while (top < faixa.ini - 2 && top + n * faixa.h + faixa.h <= faixa.fim + 2) top += faixa.h; }
+  const real = linhasEmVolta(faixa, n); if (real) return createPortal(<div className="dc-ia-foco" data-ia-foco={n} aria-hidden="true" style={{ top: real.top, height: real.h }} />, area);
   return createPortal(<div className="dc-ia-foco" data-ia-foco={n} aria-hidden="true" style={{ top, height: n * faixa.h }} />, area);
 }

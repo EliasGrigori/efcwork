@@ -664,7 +664,7 @@ export function criarComandos(ctx) {
     if (id === 'valor.ctxDoc') return ctx; /* v0.6.160: a janela da Localização Avançada lê os estilos e as partes */
     if (id === 'equacao.unicode' || id === 'equacao.latex') return formatoEq() === id.slice(8); if (id === 'equacao.textoNormal') return estadoEq.normal; if (id === 'equacao.numero') return estadoEq.numerada; /* v0.6.166 */
     if (id.startsWith('desenhar.') || id === 'revisao.ocultarTinta') return ligadoTinta(id); /* v0.6.168 (0.8.0d) */ if (id === 'equacao.exibicao' || id === 'valor.jcEq') { const n = st().selection.node, eq = n && ehEquacaoXml(n.attrs.bruto) ? lerEquacao(n.attrs.bruto) : null; return id === 'valor.jcEq' ? (eq && eq.para ? justificacao(eq) : '') : !!(eq && eq.para); } /* v0.6.165 */
-    const e = estado();
+    const e = estado(); if (id.startsWith('paragrafo.borda|')) { const b = (e.par && e.par.bordas) || {}, t = (k) => !!(b[k] && b[k].val !== 'none' && b[k].val !== 'nil'), q = id.slice(16), ext = t('top') && t('bottom') && t('left') && t('right'); return q === 'nenhuma' ? !['top', 'bottom', 'left', 'right', 'between'].some(t) : q === 'externas' ? ext : q === 'todas' ? ext && t('between') : t({ inferior: 'bottom', superior: 'top', esquerda: 'left', direita: 'right', internas: 'between' }[q]); } /* v0.6.285 (Grok 265.4) */
     const pg = F.paginaAtual(sectDoCursor()); /* v0.6.139: a página da seção do cursor */
     switch (id) {
       case 'tabelaDoc.cabecalho': case 'tabelaDoc.total': case 'tabelaDoc.tirasLinhas': case 'tabelaDoc.primeiraCol': case 'tabelaDoc.ultimaCol': case 'tabelaDoc.tirasColunas': {
