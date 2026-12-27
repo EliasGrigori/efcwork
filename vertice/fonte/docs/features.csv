@@ -831,3 +831,8 @@ F829;Planilha;Zoom e posição de cada aba, também no .xlsx;"";funciona;"D-186"
 F830;Planilha;Barra de fórmula: mostrar e esconder;"Exibir > Mostrar";funciona;"D-189";v0.6.285;testar-retorno265
 F831;Documento;Negrito, itálico e sublinhado na nota;"";funciona;"D-193";v0.6.286;testar-retorno265-doc
 F832;Documento;Número da página no formato do campo;"";funciona;"D-192";v0.6.286;testar-retorno265-doc; camposPagina.test.mjs
+F833;Planilha;Nova Janela, Organizar Tudo e Alternar Janelas;"Exibir > Janela";funciona;"L-202";v0.6.288;testar-duas-janelas; testar-janelas-depressa
+F834;Quadro;Nova Janela, Organizar Tudo e Alternar Janelas;"Exibir > Janela";funciona;"L-202";v0.6.288;testar-duas-janelas
+F835;App;Editar em qualquer janela do mesmo arquivo, com um Desfazer só;"";funciona;"L-202";v0.6.288;testar-duas-janelas
+F836;App;Copiar numa janela e colar na outra, com contas e formatos;"";funciona;"L-202";v0.6.288;testar-copiar-janelas
+F837;App;Digitar sem pausa em aparelho lento sem perder letra;"";funciona;"L-201";v0.6.287;testar-digitar-lento

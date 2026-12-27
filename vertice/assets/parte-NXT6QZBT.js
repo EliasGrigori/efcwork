@@ -1,0 +1,1 @@
+function o(t){let e=document.activeElement,n=()=>{document.activeElement===t&&(t.blur(),window.focus(),e&&e!==document.body&&e.isConnected&&e.focus({preventScroll:!0}))};t.contentWindow.addEventListener("afterprint",()=>setTimeout(n,0));try{t.contentWindow.focus(),t.contentWindow.print()}finally{n(),setTimeout(()=>{n(),t.remove()},6e4)}}export{o as a};
