@@ -28,9 +28,9 @@ export function JanelaProcurar({ banco, texto = '', aoAbrir, aoFechar }) {
       <div className="janela-c pq-c" data-procurar onKeyDown={setas}>
         <div className="pq-topo">
           <input type="search" ref={campo} value={q} data-foco data-pq-q placeholder="Palavra, número ou &quot;frase exata&quot;" aria-label="O que procurar dentro dos arquivos" onChange={(ev) => setQ(ev.target.value)} />
-          <select value={tipo} data-pq-tipo aria-label="Em que arquivos" onChange={(ev) => setTipo(ev.target.value)}><option value="">Todos</option><option value="planilha">Planilhas</option><option value="docx">Documentos</option><option value="postits">Quadros</option></select>
+          <select value={tipo} data-pq-tipo aria-label="Em que arquivos" onChange={(ev) => setTipo(ev.target.value)}><option value="">Todos</option><option value="planilha">Planilhas</option><option value="docx">Documentos</option><option value="postits">Quadros</option><option value="pdf">PDFs</option></select>
         </div>
-        <p className="pq-conta" role="status" data-pq-conta>{!termos.length ? 'Procura no texto das células, dos documentos, dos post-its e dos comentários.' : anda ? `Procurando…${anda[1] ? ` ${anda[0]} de ${anda[1]}` : ''}` : fim ? (l.length ? `${total} ${total === 1 ? 'lugar' : 'lugares'} em ${l.length} ${l.length === 1 ? 'arquivo' : 'arquivos'}` : `Nada com “${q.trim()}” nos ${fim.arquivos} arquivos deste aparelho.`) : ''}</p>
+        <p className="pq-conta" role="status" data-pq-conta>{!termos.length ? 'Procura no texto das células, dos documentos, dos post-its, dos PDFs e dos comentários.' : anda ? `Procurando…${anda[1] ? ` ${anda[0]} de ${anda[1]}` : ''}` : fim ? (l.length ? `${total} ${total === 1 ? 'lugar' : 'lugares'} em ${l.length} ${l.length === 1 ? 'arquivo' : 'arquivos'}` : `Nada com “${q.trim()}” nos ${fim.arquivos} arquivos deste aparelho.`) : ''}</p>
         <div className="pq-lista">
           {l.slice(0, 200).map(({ f, l: achados, total: n }) => { const quantos = abertos[f.id] ? achados.length : 3; return (
             <section key={f.id} className="pq-arq" data-pq-arq={f.nome}>
@@ -40,6 +40,7 @@ export function JanelaProcurar({ banco, texto = '', aoAbrir, aoFechar }) {
             </section>); })}
         </div>
         {fim && fim.semContas > 0 && <p className="pq-nota">{fim.semContas === 1 ? 'Uma planilha muito grande entrou' : `${fim.semContas} planilhas muito grandes entraram`} sem o resultado das fórmulas.</p>}
+        {fim && fim.fotos > 0 && <p className="pq-nota" data-pq-fotos>{fim.fotos === 1 ? 'Um PDF é só foto' : `${fim.fotos} PDFs são só foto`} (ou tem senha): ali só o nome é procurado.</p>}
       </div>
     </Janela>
   );

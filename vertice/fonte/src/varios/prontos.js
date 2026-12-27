@@ -9,7 +9,7 @@ export function nomeLivre(nome, ext, usados) { let n = nome + ext, i = 2; while 
 
 /** { ext, bytes } do arquivo f, no formato do programa dele */
 export async function arquivoPronto(banco, f) {
-  if (f.tipo === 'pdf') { const o = await lerOriginal(f.id); if (!o || !o.blob) throw new Error('o PDF não está neste aparelho.'); return { ext: '.pdf', bytes: new Uint8Array(await o.blob.arrayBuffer()) }; }
+  if (f.tipo === 'pdf') { const r = await banco.backend.um(f.id), c = r && r.pacote ? await descompactar(r.pacote) : null; if (!c || !c.pdf) throw new Error('o PDF não está neste aparelho.'); return { ext: '.pdf', bytes: new Uint8Array(await (await import('../nucleo/pdf.js')).blobDoPdf(c).arrayBuffer()) }; }
   const r = await banco.backend.um(f.id); if (!r || !r.pacote) throw new Error('não está mais neste aparelho.');
   const c = await descompactar(r.pacote);
   if (f.tipo === 'planilha') {

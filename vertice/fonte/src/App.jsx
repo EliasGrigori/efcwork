@@ -56,6 +56,7 @@ export function App() {
   const media = useMedia('(min-width: 900px) and (max-width: 1499px)') && !cel; /* v0.6.22 (D3): tela média */
   const [menuNaPlanilha, setMenuNaPlanilha] = useState(false); /* a pessoa abriu o menu com a planilha aberta */
   const rota = useRota();
+  const lugarRef = useRef(null); /* v0.6.282 */
   const banco = useMemo(() => criarBanco({ demo }), [demo]);
   /* v0.6.20 (R10): enquanto a primeira leitura não chega, as listas mostram o esqueleto em vez de "nada ainda" */
 
@@ -233,7 +234,7 @@ export function App() {
     const aviso = setTimeout(() => { if (vivo) setAbrindo(idRota); }, 350), chega = () => { clearTimeout(aviso); if (vivo) setAbrindo(''); };
     banco.abrir(idRota).then(async (r) => {
       if (!vivo) return; if (!r || r.ficha.tipo !== 'planilha' || r.ficha.status === 'lixeira') chega();
-      if (r && r.ficha.tipo === 'pdf' && r.ficha.status !== 'lixeira') { verPdfDepois(r.ficha.id); irPara('externos'); return; } /* v0.6.82: o PDF abre na página Documentos externos */ if (!r || r.ficha.status === 'lixeira') { const n = faltou.id === idRota ? faltou.n : 0; if (!r && login && n < 5) { setTimeout(() => { if (vivo) setFaltou({ id: idRota, n: n + 1 }); }, 2000); return; } /* v0.6.85: espera a nuvem (até 10 s) */
+      if (r && r.ficha.tipo === 'pdf' && r.ficha.status !== 'lixeira') { const lg = lugarRef.current; lugarRef.current = null; verPdfDepois(r.ficha.id, lg && lg.id === r.ficha.id ? lg.ir.pagina : 0); irPara('externos'); return; } /* v0.6.82: o PDF abre na página Documentos externos */ if (!r || r.ficha.status === 'lixeira') { const n = faltou.id === idRota ? faltou.n : 0; if (!r && login && n < 5) { setTimeout(() => { if (vivo) setFaltou({ id: idRota, n: n + 1 }); }, 2000); return; } /* v0.6.85: espera a nuvem (até 10 s) */
         avisar('Esse arquivo não está mais neste aparelho.', { ic: 'aviso' });
         irPara('');
         return;
@@ -487,7 +488,6 @@ export function App() {
   const menuAuto = !globalThis.EFC_MENU_FIXO && media && !cel && planilhaAberta && prefs.menu !== 'oculto' && !menuNaPlanilha;
   const menuEf = menuAuto ? 'oculto' : prefs.menu;
 
-  const lugarRef = useRef(null); /* v0.6.282 */
   const semPermissaoRef = useRef(null);
   const semPermissao = useCallback((acao, ficha) => {
     const f = ficha || (abertoRef.current && abertoRef.current.arquivo.ficha);

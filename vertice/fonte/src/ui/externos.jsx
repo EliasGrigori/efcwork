@@ -18,8 +18,8 @@ import { situacaoValidade, conferirValidade, validadeDaFicha, mudancasSubstituid
 import './externos.css';
 
 /* "Abrir" um PDF (de qualquer lista do Vértice) vem para cá: App manda para #/externos e pede para ver */
-const PEDIDO = { id: null };
-export function verPdfDepois(id) { PEDIDO.id = id; try { dispatchEvent(new CustomEvent('vt-ver-pdf', { detail: id })); } catch { /* sem janela (node) */ } }
+const PEDIDO = { id: null, pagina: 0 };
+export function verPdfDepois(id, pagina = 0) { PEDIDO.id = id; PEDIDO.pagina = pagina; /* v0.6.285: aberto na página do achado */ try { dispatchEvent(new CustomEvent('vt-ver-pdf', { detail: id })); } catch { /* sem janela (node) */ } }
 
 /* v0.6.225: o tamanho do arquivo escolhido (e que a foto vira PDF) */
 const tamanhoTx = (f) => (f.size >= 1048576 ? (f.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + (tipoDoArquivo(f) === 'foto' ? ' · a foto vira um PDF' : '');
@@ -204,6 +204,7 @@ export function JanelaImportarPdf({ pasta, cx, aoFechar, trocar, renovar, dados,
 
 /** Ver o PDF: folha na tela, imprimir, baixar e (quem salva) trocar pela versão nova. */
 export function VerPdf({ id, cx, pode, aoFechar, renovar }) {
+  const [pagina] = useState(() => { const n = PEDIDO.pagina; PEDIDO.pagina = 0; return n; });
   const [rec, setRec] = useState(null), [url, setUrl] = useState(''), [erro, setErro] = useState(''), [trocar, setTrocar] = useState(false), [vez, setVez] = useState(0);
   const quadro = useRef(null);
   /* celular e tablet: o navegador não mostra PDF dentro do quadro e imprime em branco (revisor); abre o PDF no visualizador do aparelho */
@@ -234,7 +235,7 @@ export function VerPdf({ id, cx, pode, aoFechar, renovar }) {
         <div className="ext-folha">
           {erro ? <p className="ext-erro" role="alert">{erro}</p>
             : url && toque ? <button type="button" className="btn ext-abrir" data-ext-abrir onClick={abrirFora}><Icone n="pdf" />Abrir o PDF</button>
-            : url ? <iframe ref={quadro} src={url} title={'PDF: ' + nome} data-ext-quadro />
+            : url ? <iframe ref={quadro} src={pagina > 1 ? `${url}#page=${pagina}` : url} title={'PDF: ' + nome} data-ext-quadro />
               : <p className="op-dica">Abrindo…</p>}
         </div>
         {rec && <small className="ext-pe">{'Alterado por ' + (rec.ficha.alteradoPor || '—') + ' em ' + dataHora(rec.ficha.alteradoEm)}</small>}
