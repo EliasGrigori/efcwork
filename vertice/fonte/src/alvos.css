@@ -139,3 +139,5 @@ button svg { pointer-events: none; }
 /* v0.6.265: 44 px no celular onde faltava (temporizador, sair do foco, "Ir" do assistente) */
 .app.cel .qd-timer .chipb, .app.cel .dc-foco-sair { min-height: 44px; }
 .app.cel .qd-assist li > .btn { min-width: 44px; }
+/* v0.6.285: no celular o botão principal continua "com o dedo em cima" depois do toque: o fundo ficava claro e o desenho continuava branco (sumia) */
+.ribbon [data-prim]:hover:not(:disabled) svg.ic-novo { color: inherit; }
