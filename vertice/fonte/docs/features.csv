@@ -813,3 +813,13 @@ F811;Planilha;Alças do dedo no computador com tela de toque; largura e altura p
 F812;Quadro;Kanban: segurar o post-it e arrastar com o dedo;"";funciona;"L-190";v0.6.275;testar-toque-kanban
 F813;App;Sem espaço no aparelho: aviso fixo, diário e nova tentativa;"";funciona;"L-191";v0.6.276;testar-semana; v06276.test.mjs
 F814;App;Refazer a tela sozinho depois de um erro;"";funciona;"L-192";v0.6.277;testar-revisao-3
+F815;App;Cópia de segurança de tudo num arquivo;"Baixar, restaurar escolhendo";funciona;"L-193";v0.6.278;testar-copia; copia.test.mjs
+F816;App;Cópia de segurança sozinha, uma por dia, numa pasta;"Chrome e Edge";funciona;"L-193";v0.6.278;testar-copia
+F817;App;Lembrete de cópia de segurança no Início;"";funciona;"L-193";v0.6.278;testar-copia
+F818;App;Editores sob demanda; aviso quando uma parte não carrega;"";funciona;"L-194";v0.6.279;testar-abertura-rapida
+F819;Planilha;PDF com qualquer símbolo e alfabeto; cada aba no seu papel;"";funciona;"L-195";v0.6.280;testar-papel; letras-pdf.test.mjs
+F820;Documento;Impressão com caixas flutuantes e ligadas iguais à tela;"";funciona;"L-195";v0.6.280;testar-papel
+F821;App;F6 entre as partes, Ir para o conteúdo, Tab preso na janela;"";funciona;"L-196";v0.6.281;testar-teclado
+F822;Quadro;Quadro e Kanban só com o teclado;"";funciona;"L-196";v0.6.281;testar-teclado; teclado.test.mjs
+F823;Planilha;Leitor de tela fala a célula;"";funciona;"L-196";v0.6.281;testar-teclado; teclado.test.mjs
+F824;App;Janela Atalhos do teclado;"";funciona;"L-196";v0.6.281;testar-teclado
