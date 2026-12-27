@@ -823,3 +823,11 @@ F821;App;F6 entre as partes, Ir para o conteúdo, Tab preso na janela;"";funcion
 F822;Quadro;Quadro e Kanban só com o teclado;"";funciona;"L-196";v0.6.281;testar-teclado; teclado.test.mjs
 F823;Planilha;Leitor de tela fala a célula;"";funciona;"L-196";v0.6.281;testar-teclado; teclado.test.mjs
 F824;App;Janela Atalhos do teclado;"";funciona;"L-196";v0.6.281;testar-teclado
+F825;App;Procurar dentro dos arquivos e ir ao lugar;"Alt+Q";funciona;"L-197";v0.6.282;testar-procurar; procurar.test.mjs
+F826;App;Procurar no texto do PDF importado;"";funciona;"L-197";v0.6.285;testar-procurar; texto-pdf.test.mjs
+F827;Planilha;Comparar com outra planilha, com relatório;"Revisão > Comparar";funciona;"L-198";v0.6.283;testar-comparar-planilhas; comparar.test.mjs
+F828;App;Vários arquivos: baixar num .zip, lixeira, restaurar, apagar;"";funciona;"L-199";v0.6.284;testar-varios; varios.test.mjs
+F829;Planilha;Zoom e posição de cada aba, também no .xlsx;"";funciona;"D-186";v0.6.285;testar-retorno265
+F830;Planilha;Barra de fórmula: mostrar e esconder;"Exibir > Mostrar";funciona;"D-189";v0.6.285;testar-retorno265
+F831;Documento;Negrito, itálico e sublinhado na nota;"";funciona;"D-193";v0.6.286;testar-retorno265-doc
+F832;Documento;Número da página no formato do campo;"";funciona;"D-192";v0.6.286;testar-retorno265-doc; camposPagina.test.mjs

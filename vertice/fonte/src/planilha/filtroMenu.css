@@ -38,4 +38,4 @@
 @media (prefers-reduced-motion: reduce) { .pl-seta-filtro.discreta { transition: none; } }
 @media (pointer: coarse) { .pl-seta-filtro.discreta { width: 22px; height: 22px; margin: -8px 0 0 -8px; } .pl-seta-filtro.discreta svg { width: 12px; height: 12px; } .col-menu.pl-fmenu .col-li { min-height: 44px; } }
 /* v0.6.286 (Grok V233-04): a área de toque da setinha passa do desenho, sem tapar a célula */
-@media (pointer: coarse) { .pl-seta-filtro.discreta::after { content: ''; position: absolute; inset: -6px -4px -6px -12px; } }
+@media (pointer: coarse) { .pl-seta-filtro.discreta.din-seta::after { content: ''; position: absolute; inset: 0 -4px -6px -14px; } } /* sem subir: em cima fica a letra da coluna */

@@ -36,7 +36,7 @@ def pagina(versao, subtitulo, resumo, itens, arquivo):
 </article>''')
     n = len(itens)
     out = (MODELO.replace('{{ITENS}}', EXTRA + '\n'.join(partes)).replace('{{RESUMO}}', resumo).replace('{{VERSAO}}', versao)
-           .replace('{{SUBTITULO}}', subtitulo).replace('{{N}}', str(n)).replace('<p>04/11/2026 · ', '<p>26/12/2026 · ').replace('nada vai ao GitHub antes da sua aprovação', 'já publicada, como você pediu em 26/12'))
+           .replace('{{SUBTITULO}}', subtitulo).replace('{{N}}', str(n)).replace('<p>04/11/2026 · ', '<p>27/12/2026 · ').replace('nada vai ao GitHub antes da sua aprovação', 'já publicada, como você pediu em 26/12'))
     assert out.count('class="item"') == n and '{{' not in out
     open(os.path.join(saida, arquivo), 'w', encoding='utf-8').write(out)
     print(arquivo, round(len(out) / 1024), 'KB')
@@ -71,7 +71,7 @@ pagina('v0.6.284', 'Vários arquivos de uma vez (0.8.80)', NUMS(2) + COMUM + TES
            ('V284-02', 'Na lixeira também', C, '<p>Restaurar ou apagar vários de uma vez. Apagar para sempre pergunta antes.</p>', 'Está bom?', [('Lixeira', 'varios-lixeira')]),
        ], 'aprovacao-vertice-v0.6.284.html')
 
-RET = '<p>O zip que você mandou hoje à noite (testes da v0.6.265) trazia 34 pontos. Os da Planilha e do Quadro estão aqui; os do Documento e do celular, na página da v0.6.286.</p>'
+RET = '<p>O zip que você mandou em 26/12 à noite (testes da v0.6.265) trazia 34 pontos. Os da Planilha e do Quadro estão aqui; os do Documento e do celular, na página da v0.6.286.</p>'
 pagina('v0.6.285', 'Retorno dos testes: Planilha e Quadro', NUMS(12) + COMUM + RET + TESTES,
        [
            ('V285-01', 'Ordenar pela seta do filtro só mexia em 400 linhas', D, AR + '<p><b>É o mais importante:</b> numa lista maior que 400 linhas, o resto ficava fora de ordem sem aviso. Agora vai até o fim.</p>', 'De acordo?', AD('ordenar')),
