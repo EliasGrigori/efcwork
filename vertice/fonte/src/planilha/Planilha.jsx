@@ -181,7 +181,9 @@ export function Planilha({ arquivo, cx }) {
   const aba = c.abas[abaId];
   const [sel, setSelEstado] = useState(() => selecaoDaVista(c.abas[abaIdEstado] && c.abas[abaIdEstado].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] }); /* v0.6.177: a célula escolhida que veio do Excel */
   const selPorAba = useRef({});
-  const [z, setZ] = useState(() => { const vx = c.abas[abaIdEstado] && c.abas[abaIdEstado].vistaXl; const v = Number(ler('pl-zoom:' + ficha.id, vx && vx.z ? vx.z / 100 : 1)); return v >= Z_MIN && v <= Z_MAX ? v : 1; }); /* v0.6.177: sem zoom guardado aqui, o da aba no Excel */
+  /* v0.6.285 (Grok 177.2): cada aba tem o seu zoom, como no Excel; sem um guardado, o da planilha (até a v0.6.284) ou o que veio do Excel */
+  const zoomDa = (id) => { const vx = c.abas[id] && c.abas[id].vistaXl, g = ler('pl-zoom-abas:' + ficha.id, null), v = Number(g && g[id] != null ? g[id] : g ? (vx && vx.z ? vx.z / 100 : 1) : ler('pl-zoom:' + ficha.id, vx && vx.z ? vx.z / 100 : 1)); return v >= Z_MIN && v <= Z_MAX ? v : 1; };
+  const [z, setZ] = useState(() => zoomDa(abaIdEstado)), rolPorAba = useRef({}); /* v0.6.177: sem zoom guardado aqui, o da aba no Excel */
   const [rol, setRol] = useState({ x: 0, y: 0 });
   const [tam, setTam] = useState({ W: 800, H: 500 });
   const [edit, setEditEstado] = useState(null);
@@ -240,7 +242,7 @@ export function Planilha({ arquivo, cx }) {
   const toque = useRef(null);
 
   useEffect(() => { gravar('planilha-prefs', prefs); }, [prefs]);
-  useEffect(() => { gravar('pl-zoom:' + ficha.id, z); }, [z, ficha.id]);
+  useEffect(() => { const g = ler('pl-zoom-abas:' + ficha.id, null) || {}; if (zoomDa(abaId) !== z || g[abaId] == null) gravar('pl-zoom-abas:' + ficha.id, { ...g, [abaId]: z }); }, [z, ficha.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { gravar('pl-aba:' + ficha.id, abaId); }, [abaId, ficha.id]);
 
   const setSel = useCallback((s) => { setSelEstado(s); selPorAba.current[abaId] = s; }, [abaId]);
@@ -358,7 +360,8 @@ export function Planilha({ arquivo, cx }) {
   useEffect(() => { const p = zoomSelRef.current; if (!p || !rolRef.current) return; zoomSelRef.current = null; const y = p.l >= cl ? Math.max(0, linhas.pos(p.l) - linhas.pos(cl)) : rol.y, x = p.c >= cc0 ? Math.max(0, colunas.pos(p.c) - colunas.pos(cc0)) : rol.x; extensao.current = { l: Math.max(extensao.current.l, Math.min(MAX_LIN, p.l2 + 60)), c: Math.max(extensao.current.c, Math.min(MAX_COL, p.c2 + 12)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [z, zoomSelN]); // eslint-disable-line react-hooks/exhaustive-deps
   /* v0.6.177 (0.8.3c, fecha o L-06): a primeira vez que a aba aparece, ela fica rolada como estava no Excel (célula do canto de cima) */
   const vistasVistas = useRef(new Set());
-  useEffect(() => { if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(aba.vistaXl); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const g = rolPorAba.current[abaId]; if (g && (g.x || g.y)) { extensao.current = { ...g.ext }; setRol((r) => ({ ...r })); requestAnimationFrame(() => requestAnimationFrame(() => { if (rolRef.current) { rolRef.current.scrollTop = g.y; rolRef.current.scrollLeft = g.x; } })); return; }
+    if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(aba.vistaXl); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- seleção e navegação ---------- */
   const expandirMesclas = (f) => {
@@ -398,8 +401,8 @@ export function Planilha({ arquivo, cx }) {
   const trocarAba = useCallback((id, manterEdicao = false) => {
     /* a aba pode ter acabado de ser criada (ainda não está neste "c"): troca assim mesmo */
     if (!manterEdicao && editRef.current) confirmarRef.current(null);
-    selPorAba.current[abaId] = sel;
-    setAbaIdEstado(id);
+    selPorAba.current[abaId] = sel; if (id !== abaId && rolRef.current) rolPorAba.current[abaId] = { x: rolRef.current.scrollLeft, y: rolRef.current.scrollTop, ext: { ...extensao.current } }; /* v0.6.285 (Grok 177.O1): a aba volta rolada como estava */
+    setAbaIdEstado(id); if (id !== abaId) setZ(zoomDa(id));
     setSelEstado(selPorAba.current[id] || selecaoDaVista(c.abas[id] && c.abas[id].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
     setRol({ x: 0, y: 0 });
     extensao.current = { l: 0, c: 0 };
@@ -592,7 +595,9 @@ export function Planilha({ arquivo, cx }) {
     const abaE = c.abas[e.abaId];
     if (!abaE) { setEdit(null); return true; }
     /* v0.6.4: Tabela[Coluna] digitado na fórmula vira o endereço da coluna */
-    const texto = I.tabelasNaFormula(c, e.texto, e.abaId, e.l);
+    let texto = I.tabelasNaFormula(c, e.texto, e.abaId, e.l);
+    /* v0.6.285 (Grok 229.1): saindo da tela com a conta pela metade, nada se perde: fecha os parênteses que faltam; se nem assim vale, fica como texto */
+    if (sair && texto.startsWith('=') && texto.length > 1) { const vale = (t) => !diagnosticar(t.slice(1), { nomes: nomesDefinidos, abas: nomesAbas }).some((p) => p.nivel === 'erro') && !lerEntrada(t, 'General').erro; if (!vale(texto)) { const sem = texto.replace(/"[^"]*"/g, ''), n = (sem.match(/\(/g) || []).length - (sem.match(/\)/g) || []).length, t2 = texto + ')'.repeat(Math.max(0, n)); texto = n > 0 && !/[(;:+\-*/^&<>=]$/.test(texto.trim()) && vale(t2) ? t2 : "'" + e.texto; } }
     if (e.texto === e.original && !preencherTudo) {
       flushSync(() => setEdit(null));
       voltarFocoGrade();
@@ -656,7 +661,7 @@ export function Planilha({ arquivo, cx }) {
       const reg = validacaoEm(abaE, e.l, e.c);
       if (reg && reg.t !== 'any' && reg.me && !valorValido(motor, c, e.abaId, reg, e.l, e.c, r.v, texto)) {
         const m = mensagemDeErro(reg);
-        if (sair) return false; /* valor que a regra da célula não aceita: não entra */
+        if (sair) { cx.avisar(`"${String(e.texto).slice(0, 40)}" não entrou em ${k}: a regra da célula não aceita esse valor.`, { ic: 'aviso', longo: true }); return false; } /* valor que a regra da célula não aceita: não entra (v0.6.285: e avisa) */
         setJanela({
           tipo: 'valerro', titulo: m.titulo, texto: m.texto, nivel: m.nivel,
           aoContinuar: () => { setJanela(null); confirmarRef.current(mover, { preencherTudo, zero, lembrar, numdata, validado: true }); },
@@ -836,14 +841,15 @@ export function Planilha({ arquivo, cx }) {
     /* v0.6.1 (Grok G01): fórmula que dá vazio não conta, senão a região ia até a linha 403 */
     const tem = (l, cc) => { const x = aba.cel[chave(l, cc)]; if (!x) return false; if (x.f !== undefined) { const v = motor.valor(abaId, l, cc); return v != null && v !== ''; } return x.v !== undefined && x.v !== ''; };
     let f = { l1: l0, l2: l0, c1: c0, c2: c0 };
+    /* v0.6.285 (Grok 251.5): vai até o fim dos dados. Antes parava em 400 linhas, e filtrar ou ordenar pela seta deixava o resto de fora */
     for (let volta = 0; volta < 400; volta++) {
       let cresceu = false;
       const linhaTem = (l) => { for (let cc = Math.max(0, f.c1 - 1); cc <= f.c2 + 1; cc++) if (tem(l, cc)) return true; return false; };
       const colTem = (cc) => { for (let l = Math.max(0, f.l1 - 1); l <= f.l2 + 1; l++) if (tem(l, cc)) return true; return false; };
-      if (f.l1 > 0 && linhaTem(f.l1 - 1)) { f.l1--; cresceu = true; }
-      if (f.l2 - f.l1 < 5000 && linhaTem(f.l2 + 1)) { f.l2++; cresceu = true; }
-      if (f.c1 > 0 && colTem(f.c1 - 1)) { f.c1--; cresceu = true; }
-      if (f.c2 - f.c1 < 60 && colTem(f.c2 + 1)) { f.c2++; cresceu = true; }
+      while (f.l1 > 0 && linhaTem(f.l1 - 1)) { f.l1--; cresceu = true; }
+      while (linhaTem(f.l2 + 1)) { f.l2++; cresceu = true; }
+      while (f.c1 > 0 && colTem(f.c1 - 1)) { f.c1--; cresceu = true; }
+      while (f.c2 - f.c1 < 400 && colTem(f.c2 + 1)) { f.c2++; cresceu = true; }
       if (!cresceu) break;
     }
     return f;
@@ -2455,19 +2461,21 @@ export function Planilha({ arquivo, cx }) {
     }
   };
 
+  /* v0.6.285 (Grok 176.3): dentro de tabela o Excel não mescla (a tabela ficaria quebrada no arquivo) */
+  const mesclaNaTabela = (f) => { const t = Object.values(c.tabelas || {}).find((r) => r && r.aba === abaId && !(f.l2 < r.l1 || f.l1 > r.l2 || f.c2 < r.c1 || f.c1 > r.c2)); if (t) cx.avisar('Dentro de uma tabela não dá para mesclar células, como no Excel. Para mesclar, use Design da Tabela › Converter em Intervalo.', { ic: 'info', longo: true }); return !!t; };
   const alternarMescla = () => {
     const f = normalFaixa(faixa);
     const m = mesclaEm(mesc, sel.ativa.l, sel.ativa.c);
     if (m && f.l1 === m.l1 && f.c1 === m.c1 && f.l2 === m.l2 && f.c2 === m.c2) { mudar(O.desmesclar(c, abaId, f), 'Desfazer mesclagem'); return; }
     if (f.l1 === f.l2 && f.c1 === f.c2) { if (m) mudar(O.desmesclar(c, abaId, m), 'Desfazer mesclagem'); else cx.avisar('Selecione duas ou mais células para mesclar.', { ic: 'info' }); return; }
     if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 10000) { cx.avisar('Faixa grande demais para mesclar.', { ic: 'aviso' }); return; }
-    const fazer = () => aplicarLote(O.mesclar(c, abaId, f), 'Mesclar e centralizar');
+    if (mesclaNaTabela(f)) return; const fazer = () => aplicarLote(O.mesclar(c, abaId, f), 'Mesclar e centralizar');
     if (O.perdeValoresAoMesclar(c, abaId, f)) {
       cx.perguntar({ titulo: 'Mesclar células?', texto: 'Só o valor da primeira célula (em cima, à esquerda) fica. Os outros valores serão apagados (dá para desfazer).', confirmar: 'Mesclar', aoConfirmar: fazer });
     } else fazer();
   };
 
-  const outrasMesclas = (qual) => { /* v0.6.176: Mesclar Através, Mesclar Células (sem centralizar) e Desfazer Mesclagem */ const f = normalFaixa(faixa); if (qual === 'formatar.desmesclar') { mudar(O.desmesclar(c, abaId, f), 'Desfazer mesclagem'); return; } if (f.l1 === f.l2 && f.c1 === f.c2) { cx.avisar('Selecione duas ou mais células para mesclar.', { ic: 'info' }); return; } if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 10000) { cx.avisar('Faixa grande demais para mesclar.', { ic: 'aviso' }); return; } const atraves = qual === 'formatar.mesclarAtraves'; if (atraves && f.c1 === f.c2) { cx.avisar('Mesclar Através junta as colunas de cada linha: selecione duas colunas ou mais.', { ic: 'info' }); return; } const fazer = () => aplicarLote(atraves ? mesclarAtraves(c, abaId, f) : O.mesclar(c, abaId, f, false), atraves ? 'Mesclar através' : 'Mesclar células'); if (atraves ? perdeAoMesclarAtraves(c, abaId, f) : O.perdeValoresAoMesclar(c, abaId, f)) cx.perguntar({ titulo: 'Mesclar células?', texto: atraves ? 'Em cada linha, só o valor da primeira célula fica. Os outros serão apagados (dá para desfazer).' : 'Só o valor da primeira célula (em cima, à esquerda) fica. Os outros valores serão apagados (dá para desfazer).', confirmar: 'Mesclar', aoConfirmar: fazer }); else fazer(); };
+  const outrasMesclas = (qual) => { /* v0.6.176: Mesclar Através, Mesclar Células (sem centralizar) e Desfazer Mesclagem */ const f = normalFaixa(faixa); if (qual === 'formatar.desmesclar') { mudar(O.desmesclar(c, abaId, f), 'Desfazer mesclagem'); return; } if (f.l1 === f.l2 && f.c1 === f.c2) { cx.avisar('Selecione duas ou mais células para mesclar.', { ic: 'info' }); return; } if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 10000) { cx.avisar('Faixa grande demais para mesclar.', { ic: 'aviso' }); return; } if (mesclaNaTabela(f)) return; const atraves = qual === 'formatar.mesclarAtraves'; if (atraves && f.c1 === f.c2) { cx.avisar('Mesclar Através junta as colunas de cada linha: selecione duas colunas ou mais.', { ic: 'info' }); return; } const fazer = () => aplicarLote(atraves ? mesclarAtraves(c, abaId, f) : O.mesclar(c, abaId, f, false), atraves ? 'Mesclar através' : 'Mesclar células'); if (atraves ? perdeAoMesclarAtraves(c, abaId, f) : O.perdeValoresAoMesclar(c, abaId, f)) cx.perguntar({ titulo: 'Mesclar células?', texto: atraves ? 'Em cada linha, só o valor da primeira célula fica. Os outros serão apagados (dá para desfazer).' : 'Só o valor da primeira célula (em cima, à esquerda) fica. Os outros valores serão apagados (dá para desfazer).', confirmar: 'Mesclar', aoConfirmar: fazer }); else fazer(); };
   const abrirMenuBordas = () => {
     const b = document.querySelector('[data-cmd="formatar.bordas"]');
     const r = b ? b.getBoundingClientRect() : { left: 200, bottom: 150 };
@@ -2580,7 +2588,7 @@ export function Planilha({ arquivo, cx }) {
         modo: trabalhando ? trabalhando : !edit ? 'Pronto' : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
         zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
-          zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Math.round(Number(v) * 100) / 100 || 1))),
+          zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 1))),
           vista: (k) => { setVista(k); /* v0.6.200 (R51): Layout da Página na tela, como no Excel */ if (k === 'quebra') cx.avisar('Visualização da Quebra de Página: o que fica cinza não sai na impressão; os traços azuis mostram onde cada página começa.', { ic: 'quebrapag' }); },
           copiar: (t) => { try { navigator.clipboard.writeText(t); cx.avisar(`Copiado: ${t}`, { ic: 'copiar' }); } catch { cx.avisar(t, { ic: 'info' }); } },
           porConta: (fn, onde) => porConta(fn, onde),
@@ -2957,7 +2965,7 @@ export function Planilha({ arquivo, cx }) {
     abrirMenuCelula(ev.clientX, ev.clientY, ondeCaiu(G, p.x, p.y));
   };
 
-  const aoRoda = (ev) => { if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); setZ((zz) => Math.max(Z_MIN, Math.min(Z_MAX, Math.round((zz * (ev.deltaY < 0 ? 1.1 : 1 / 1.1)) * 20) / 20))); } else if (rodaDeMouse(ev) && rolRef.current) { ev.preventDefault(); const el = rolRef.current, d = deltaEmPx(ev, tam.H * 0.85), f = faltaAndar(el); if (cl > 0 && fatorY === 1 && d.dy) { const y0 = el.scrollTop + f.dy, a = divisaMaisPerto(linhas, cl, Math.max(0, y0 + d.dy), z) - y0; if (a * d.dy > 0) d.dy = a; } if (cc0 > 0 && fatorX === 1 && d.dx) { const x0 = el.scrollLeft + f.dx, a = divisaMaisPerto(colunas, cc0, Math.max(0, x0 + d.dx), z) - x0; if (a * d.dx > 0) d.dx = a; } rolarSuave(el, d.dx, d.dy); } }; /* v0.6.27: o clique da roda vira uma transição curta (com congeladas, já mira a linha inteira: um movimento só) */
+  const aoRoda = (ev) => { if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); setZ((zz) => { const fino = zz < 0.6 ? 50 : 20, n = Math.round(zz * (ev.deltaY < 0 ? 1.1 : 1 / 1.1) * fino) / fino; return Math.max(Z_MIN, Math.min(Z_MAX, n === zz ? zz + (ev.deltaY < 0 ? 1 : -1) / fino : n)); }); } else if (rodaDeMouse(ev) && rolRef.current) { ev.preventDefault(); const el = rolRef.current, d = deltaEmPx(ev, tam.H * 0.85), f = faltaAndar(el); if (cl > 0 && fatorY === 1 && d.dy) { const y0 = el.scrollTop + f.dy, a = divisaMaisPerto(linhas, cl, Math.max(0, y0 + d.dy), z) - y0; if (a * d.dy > 0) d.dy = a; } if (cc0 > 0 && fatorX === 1 && d.dx) { const x0 = el.scrollLeft + f.dx, a = divisaMaisPerto(colunas, cc0, Math.max(0, x0 + d.dx), z) - x0; if (a * d.dx > 0) d.dx = a; } rolarSuave(el, d.dx, d.dy); } }; /* v0.6.27: o clique da roda vira uma transição curta (com congeladas, já mira a linha inteira: um movimento só) */
   const pincaRef = useRef({ d0: 0, z0: 1 }); /* v0.6.22 (D-61): pinça de dois dedos no celular e na tela de toque; ela cancela o toque de um dedo */
   pincaRef.current.aoComecar = () => { if (toque.current) { clearTimeout(toque.current.longo); toque.current = null; } setArrasto((a) => (a && a.tipo === 'alcaCel' ? null : a)); };
   useEffect(() => {

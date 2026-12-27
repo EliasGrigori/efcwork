@@ -182,6 +182,17 @@ export function moverFormula(f, dl, dc) {
   return reescrever(f, (a) => deslocar(a, dl, dc));
 }
 
+/** v0.6.285 (Grok V198-02): a fórmula colada com Transpor. A distância até cada célula troca de linha para coluna, como no Excel: em C2,
+    =B2*2 (a da esquerda) vira, uma linha abaixo, a de cima. Endereço com $ continua na mesma célula. */
+export function transporFormula(f, lO, cO, lN, cN) {
+  const fora = (l, c) => l < 0 || c < 0 || l >= MAX_LIN || c >= MAX_COL, ERR = { t: 'err', v: '#REF!' };
+  return reescrever(f, (a) => mapearRefs(a, (n) => {
+    if (n.t === 'ref') { if (n.al || n.ac) return n; const l = lN + (n.c - cO), c = cN + (n.l - lO); return fora(l, c) ? ERR : { ...n, l, c }; }
+    if (n.tipo === 'col' || n.tipo === 'lin' || n.al1 || n.al2 || n.ac1 || n.ac2) return n;
+    const l1 = lN + (n.c1 - cO), l2 = lN + (n.c2 - cO), c1 = cN + (n.l1 - lO), c2 = cN + (n.l2 - lO); return fora(l1, c1) || fora(l2, c2) ? ERR : { ...n, l1, l2, c1, c2 };
+  }));
+}
+
 /* ---------------- alça de preenchimento e Ctrl+Enter / Ctrl+D ---------------- */
 
 /**
@@ -386,7 +397,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         /* Fórmulas: o conteúdo (fórmula ou valor) sem o formato de lá; Transpor: tudo, com linhas e colunas trocadas */
         nova = modo === 'formulas' ? { ...atual } : {};
         delete nova.f; delete nova.v;
-        if (item && item.cel && item.cel.f != null) nova.f = moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
+        if (item && item.cel && item.cel.f != null) nova.f = transpor ? transporFormula(item.cel.f, clip.f.l1 + i, clip.f.c1 + j, l, cc) : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
         else if (item && item.cel && item.cel.v !== undefined) nova.v = item.cel.v;
         else if (item && item.valor != null) nova.v = paraGuardarValor(item.valor);
         if (transpor && item && item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }

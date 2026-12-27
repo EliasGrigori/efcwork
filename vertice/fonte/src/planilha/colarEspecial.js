@@ -2,7 +2,7 @@
    Colar: Tudo, Fórmulas, Valores, Formatos, Comentários, Validação, Tudo exceto bordas, Larguras da coluna,
    Fórmulas e formatos de número, Valores e formatos de número. Operação: Nenhuma, Adição, Subtração, Multiplicação, Divisão.
    Ignorar em branco (a célula vazia de lá não apaga a daqui) e Transpor. Sem tela: dá para testar. */
-import { Lote, moverFormula, colarRegras } from './operacoes.js';
+import { Lote, moverFormula, transporFormula, colarRegras } from './operacoes.js';
 import { chave, MAX_LIN, MAX_COL } from './ref.js';
 import { estiloDe, paraGuardarValor, largPadrao } from './modelo.js';
 
@@ -44,7 +44,7 @@ export function colarEspecial(c, abaId, destino, clip, op, motor) {
       if (COM_CONTEUDO.has(colar)) {
         let f = null, v;
         const comFormula = colar !== 'valores' && colar !== 'valoresNum' && item && item.cel && item.cel.f != null;
-        if (comFormula) f = moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
+        if (comFormula) f = transpor ? transporFormula(item.cel.f, clip.f.l1 + i, clip.f.c1 + j, l, cc) : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
         else if (colar === 'valores' || colar === 'valoresNum') v = item && item.valor != null ? paraGuardarValor(item.valor) : undefined;
         else v = item && item.cel && item.cel.v !== undefined ? item.cel.v : item && item.valor != null ? paraGuardarValor(item.valor) : undefined;
         if (operacao !== 'nenhuma') {
