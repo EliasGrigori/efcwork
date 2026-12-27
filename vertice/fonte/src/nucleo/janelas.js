@@ -1,13 +1,14 @@
 /* Vértice Docs v0.6.170 (0.8.1b): Exibir › Janela › Nova Janela, Organizar Tudo e Alternar Janelas, como no Word.
    Cada janela (ou aba) do Vértice se apresenta às outras por um canal do navegador (BroadcastChannel): número, documento e nome.
    Nova Janela abre o mesmo documento em outra janela, com o número seguinte ("Relatório:2"); como já acontecia com duas abas,
-   a segunda fica só para ver (com "Editar aqui") e acompanha o que a primeira grava.
+   a segunda acompanha a primeira; clicar ou digitar nela passa a edição para ela (ui/usarJanelas.js, v0.6.288).
    Organizar Tudo põe as janelas uma embaixo da outra: o navegador só deixa mudar o tamanho das que foram abertas pelo Nova Janela.
    Alternar Janelas lista as janelas abertas e traz a escolhida para a frente. */
 import { ehDemo } from './armazem.js';
 
 const eu = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), num: 1, arq: '', nome: '' };
 const outras = new Map(); /* id -> { id, num, arq, nome } */
+export const tomada = { cursor: false }; /* v0.6.288: o Documento ainda vai pôr o cursor onde foi o clique */
 const abertasPorMim = new Map(); /* id da janela -> objeto window (o navegador só deixa mexer nessas) */
 const ouvintes = new Set();
 let canal = null, respostas = null;

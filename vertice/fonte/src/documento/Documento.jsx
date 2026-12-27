@@ -8,7 +8,7 @@ import { documentoDeAntigo, ehDocumentoNovo, docxDoConteudo, conteudoDoDocx, avi
 import { baixar } from '../quadro/exportar.js';
 import { imprimirFolhas } from './imprimirDoc.js';
 import { IA_IDS, acaoLeitura, ligadoLeitura, lerEscolhas, guardarEscolhas } from './leituraOpcoes.js'; /* v0.6.184: sem puxar o ProseMirror na abertura do app */
-import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { novaJanela, organizarTudo, focarJanela, minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, listaJanelas, emJanelasDoMesmo } from '../nucleo/janelas.js';
+import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */ import { minhaJanela, definirDocJanela, ouvirJanelas, tituloJanela, emJanelasDoMesmo, tomada } from '../nucleo/janelas.js'; import { comandoDeJanela } from '../ui/usarJanelas.js';
 import { guardarCopia, corpoTemConteudo } from '../nucleo/recuperar.js';
 import { PainelBusca, JanelaLink } from './janelasDoc.jsx';
 import { acaoMacro, comecarGravacao, rodar as rodarMacroDoc, renomearMacro, excluirMacro, ouvirTeclado, ouvirGravacao } from './macrosUi.js'; /* v0.6.208 (0.8.13b): Macros e Personalizar Teclado */
@@ -347,7 +347,7 @@ export function Documento({ arquivo, cx }) {
   useEffect(() => {
     const el = area.current;
     if (!el || !cx.travado || cx.travado.motivo !== 'outraAba' || !cxRef.current.editarAqui) return undefined;
-    const clique = (ev) => { if (ev.button !== 0 || !ev.target.closest || !ev.target.closest('.dc-texto') || !emJanelasDoMesmo()) return; el.removeEventListener('pointerdown', clique); cliqueRef.current = { x: ev.clientX, y: ev.clientY }; cxRef.current.editarAqui(true); };
+    const clique = (ev) => { if (ev.button !== 0 || !ev.target.closest || !ev.target.closest('.dc-texto') || !emJanelasDoMesmo()) return; el.removeEventListener('pointerdown', clique); cliqueRef.current = { x: ev.clientX, y: ev.clientY }; tomada.cursor = true; setTimeout(() => { tomada.cursor = false; }, 4000); (cxRef.current.tomar || cxRef.current.editarAqui)(true); };
     el.addEventListener('pointerdown', clique);
     return () => el.removeEventListener('pointerdown', clique);
   }, [cx.travado, ed]);
@@ -355,7 +355,7 @@ export function Documento({ arquivo, cx }) {
     const c = cliqueRef.current;
     if (cx.travado || !c || !ed) return;
     cliqueRef.current = null;
-    import('prosemirror-state').then(({ TextSelection }) => { let n = 0; const por = () => { const v = edRef.current && edRef.current.view; if (!v || v.isDestroyed) return; if (!v.editable && n++ < 20) { setTimeout(por, 60); return; } const p = v.posAtCoords({ left: c.x, top: c.y }); if (p) v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, p.pos))); v.focus(); }; setTimeout(por, 60); }); /* espera o texto ficar editável antes de pôr o cursor */
+    import('prosemirror-state').then(({ TextSelection }) => { let n = 0; const por = () => { const v = edRef.current && edRef.current.view; if (!v || v.isDestroyed) { tomada.cursor = false; return; } if (!v.editable && n++ < 20) { setTimeout(por, 60); return; } const p = v.posAtCoords({ left: c.x, top: c.y }); if (p) v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, p.pos))); v.focus(); tomada.cursor = false; }; setTimeout(por, 60); }); /* espera o texto ficar editável antes de pôr o cursor */
   }, [cx.travado, ed]);
 
   useEffect(() => {
@@ -377,9 +377,7 @@ export function Documento({ arquivo, cx }) {
         if (id.startsWith('arquivo.exportarImagemDoc')) { const e = edRef.current; if (!e) return true; e.descarregar(); const todas = id.endsWith('|todas'); cxRef.current.avisar(todas ? 'Preparando as imagens das páginas…' : 'Preparando a imagem da página…', { ic: 'info' }); import('./exportarImagemDoc.js').then((M) => M.exportarImagens(e, { todas, pagina: pagRef.current, nome: arquivo.ficha.nome })).then((n) => cxRef.current.avisar(n > 1 ? `${n} páginas salvas como PNG (num .zip).` : 'Página salva como imagem PNG.', { ic: 'check' })).catch(() => cxRef.current.avisar('Não deu para montar a imagem da página.', { ic: 'aviso' })); return true; } /* v0.6.209 (0.8.13c) */
         if (IA_IDS.has(id.split('|')[0])) { setIa((o) => { const n = acaoLeitura(id, o, lerEscolhas()); if (n) guardarEscolhas(n); return n; }); return true; } /* v0.6.170 (0.8.1b) */
         if (id === 'arquivo.recuperarNaoSalvos') { setJanela({ tipo: 'recuperar', k: Date.now() }); return true; }
-        if (id === 'exibir.novaJanela') { if (edRef.current) edRef.current.descarregar(); if (!novaJanela()) cxRef.current.avisar('O navegador não deixou abrir a janela nova. Libere as janelas do Vértice (pop-ups) e tente de novo.', { ic: 'aviso' }); return true; }
-        if (id === 'exibir.organizarTudo') { organizarTudo().then(({ total, organizadas }) => cxRef.current.avisar(total < 2 ? 'Só esta janela do Vértice está aberta. Use Nova Janela para abrir outra.' : organizadas >= total ? `As ${total} janelas ficaram uma embaixo da outra.` : `Organizei ${organizadas} de ${total} janelas. O navegador só deixa mudar o tamanho das janelas abertas pelo Nova Janela.`, { ic: 'info' })); return true; }
-        if (id.startsWith('exibir.alternarJanelas')) { const l = listaJanelas(), alvo = id.split('|')[1] || (l[(l.findIndex((j) => j.aqui) + 1) % l.length] || {}).id; if (alvo) focarJanela(alvo); return true; }
+        if (/^exibir\.(novaJanela|organizarTudo|alternarJanelas)/.test(id)) { if (id === 'exibir.novaJanela' && edRef.current) edRef.current.descarregar(); return comandoDeJanela(id, cxRef.current.avisar); }
         if (id === 'arquivo.camposCwork') { setPainelDir((x) => (x && x.tipo === 'campos' ? null : { tipo: 'campos', k: Date.now() })); return true; } /* v0.6.149 */
         /* v0.6.110 (0.7.0f): Arquivo › Abrir do Word (cópia como documento novo) e Informações e Propriedades */
         if (id === 'arquivo.abrirWord') { if (campoWord.current) campoWord.current.click(); return true; }

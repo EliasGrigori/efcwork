@@ -8,7 +8,7 @@ import { usarLista } from './nucleo/usarLista.js';
 import { semEspaco, SEM_ESPACO } from './nucleo/erroClaro.js'; /* v0.6.276 */
 import { pwa, atualizarAgora, pedirInstalacao } from './nucleo/pwa.js';
 import { TIPOS, VERSAO, criarArquivo, validarNome, carimbar, ativos } from './nucleo/modelo.js';
-import { esperaDeGravar } from './nucleo/ritmo.js';
+import { esperaDeGravar } from './nucleo/ritmo.js'; import { emJanelasDoMesmo } from './nucleo/janelas.js'; import { usarJanelas, comandoDeJanela, herdarEdicao, anotarRival } from './ui/usarJanelas.js'; /* v0.6.288 */
 import { anotarSoltas, novoDiarioSeguro, anotar as anotarPendencia, gravou as pendenciaGravada, lerPendencia, apagarPendencia, recuperar } from './nucleo/pendencias.js';
 import { criarDiff, novoHistorico, fazer, desfazer, refazer, podeDesfazer, podeRefazer, rotuloDesfazer, juntarUltimas } from './nucleo/diff.js';
 import { tamanhoLegivel } from './nucleo/compacta.js';
@@ -146,7 +146,7 @@ export function App() {
   const travadoRef = useRef(null);
   const setTravado = useCallback((v) => { travadoRef.current = v; setTravadoEstado(v); }, []);
   const avisarRef = useRef(avisar);
-  const vivoEm = useRef(0);
+  const vivoEm = useRef(0), segue = useRef({ de: '', n: -1 }); /* v0.6.288: até que mudança da outra janela esta já mostra */
 
   /** Lê de novo o arquivo aberto do aparelho (o que a outra aba gravou). */
   const recarregarAberto = useCallback(async () => {
@@ -162,35 +162,42 @@ export function App() {
   }, [banco, setAberto]);
 
   const nuvem = usarNuvem({ banco, login, demo, recarregar, abertoRef, recarregarAberto, avisarRef }); /* v0.6.75 (P4): a nuvem do Cwork (ponte/usarNuvem.js) */
-  const postar = useCallback((m) => { try { if (canal) canal.postMessage({ ...m, de: abaApp }); } catch { /* sem canal */ } }, [canal, abaApp]);
+  const postar = useCallback((m) => { try { if (canal) canal.postMessage({ ...m, de: abaApp }); return !!canal; } catch { return false; /* sem canal */ } }, [canal, abaApp]);
+  const herdar = useCallback((texto) => herdarEdicao({ texto, abaApp, postar, abertoRef, travadoRef, vivoEm, recarregarAberto, setTravado, avisarRef }), [abaApp, postar, recarregarAberto, setTravado]); /* v0.6.288 */
 
   useEffect(() => {
-    if (!canal) return undefined;
+    if (!canal) return undefined; let foi = false; /* esta janela já está fechando */
     const tratar = (ev) => {
       const m = ev.data || {};
       const meu = abertoRef.current && abertoRef.current.arquivo.ficha.id;
       if (!meu || m.arq !== meu || m.de === abaApp) return;
       if (m.t === 'vivo') { if (travadoRef.current && travadoRef.current.motivo === 'outraAba') vivoEm.current = Date.now(); }
+      else if (m.t === 'quero') { anotarRival(m); if (!travadoRef.current && !foi) postar({ t: 'vivo', arq: meu }); }
       else if (m.t === 'abri' && !travadoRef.current) postar({ t: 'tenho', arq: meu, para: m.de });
       else if (m.t === 'tenho' && m.para === abaApp && !travadoRef.current) {
-        vivoEm.current = Date.now();
+        vivoEm.current = Date.now(); segue.current = { de: m.de, n: -1 };
         setTravado({ motivo: 'outraAba' });
-      } else if (m.t === 'salvou' && travadoRef.current && travadoRef.current.motivo === 'outraAba') recarregarAberto();
+      } else if (m.t === 'mudou') { /* v0.6.288: a mudança da outra janela aparece aqui na hora, sem ler o arquivo de novo */
+        const s = segue.current, a = abertoRef.current; if (!travadoRef.current || travadoRef.current.motivo !== 'outraAba' || s.de !== m.de) return; if (s.n < 0 || m.n !== s.n + 1) { s.n = -1; return; } s.n = m.n; setAberto({ ...a, arquivo: fazer(novoHistorico(), a.arquivo, { ops: m.ops }).estado, salvoEm: new Date().toISOString() });
+      } else if (m.t === 'salvou' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
+        const s = segue.current; if (m.n != null && s.de === m.de && s.n >= m.n) return; /* o que foi gravado já está na tela */
+        s.de = m.de; s.n = -1; recarregarAberto().then(() => { if (s.de === m.de && m.n != null) s.n = m.n; });
+      } else if (m.t === 'segura' && m.para === abaApp) { if (soltouRef.current) soltouRef.current.mais(); }
       else if (m.t === 'assumir' && !travadoRef.current) {
         /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
         const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar');
-        gravarJaRef.current();
-        const ate = Date.now() + 2500, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ setTravado({ motivo: 'outraAba' }); postar({ t: 'soltei', arq: meu, para: m.de }); };
+        gravarJaRef.current(); if (fila.current.pendente || fila.current.rodando) postar({ t: 'segura', arq: meu, para: m.de }); /* v0.6.288: arquivo grande leva mais de 2,5 s para gravar; a outra janela espera */
+        const ate = Date.now() + 30000, solta = () => { const f = fila.current; if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ segue.current = { de: m.de, n: -1 }; setTravado({ motivo: 'outraAba' }); const s = { t: 'soltei', arq: meu, para: m.de }; if (!postar({ ...s, h: abertoRef.current.h })) postar(s); };
         solta();
-      } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current(); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
-        recarregarAberto().then(() => { setTravado(null); avisarRef.current('A outra aba fechou este arquivo. Agora dá para editar aqui.', { ic: 'check' }); });
+      } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current.ok(m.h); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
+        herdar('A outra aba fechou este arquivo. Agora dá para editar aqui.');
       }
     };
     canal.addEventListener('message', tratar);
-    const sair = () => { const a = abertoRef.current; if (a && !travadoRef.current) postar({ t: 'fechei', arq: a.arquivo.ficha.id }); };
-    addEventListener('pagehide', sair);
-    return () => { canal.removeEventListener('message', tratar); removeEventListener('pagehide', sair); };
-  }, [canal, abaApp, postar, recarregarAberto, setTravado]);
+    const sair = () => { foi = true; const a = abertoRef.current; if (a && !travadoRef.current) postar({ t: 'fechei', arq: a.arquivo.ficha.id }); };
+    const volta = () => { foi = false; }; addEventListener('pagehide', sair); addEventListener('pageshow', volta);
+    return () => { canal.removeEventListener('message', tratar); removeEventListener('pagehide', sair); removeEventListener('pageshow', volta); };
+  }, [canal, abaApp, postar, recarregarAberto, setTravado, herdar]);
 
   /* Batida: quem edita o arquivo avisa a cada poucos segundos que continua aí. Se a aba que "segura" o arquivo
      fechou à força (celular que mata o app, navegador que cai) e deixou de avisar, a marca velha é solta. */
@@ -204,24 +211,25 @@ export function App() {
       const t = travadoRef.current;
       if (!t) postar({ t: 'vivo', arq: a.arquivo.ficha.id });
       else if (t.motivo === 'outraAba' && Date.now() - vivoEm.current > bat.b) {
-        recarregarAberto().then(() => { setTravado(null); avisarRef.current('A outra aba não responde mais. Agora dá para editar aqui.', { ic: 'check' }); });
+        herdar('A outra aba não responde mais. Agora dá para editar aqui.');
       }
     }, bat.a);
     return () => clearInterval(id);
-  }, [canal, postar, recarregarAberto, setTravado]);
+  }, [canal, postar, herdar]);
 
-  const soltouRef = useRef(null), gravarJaRef = useRef(() => {});
+  const soltouRef = useRef(null), jaDisse = useRef(false), gravarJaRef = useRef(() => {});
   const editarAqui = useCallback(async (auto = false) => {
     const a = abertoRef.current;
     if (!a) return;
     /* v0.6.174: espera a outra janela gravar e soltar (soltei); se ela não responder, segue em 2,5 s como antes */
-    const soltou = new Promise((ok) => { soltouRef.current = ok; setTimeout(ok, 2500); });
+    const soltou = new Promise((ok) => { let t = setTimeout(ok, 2500); soltouRef.current = { ok, mais: () => { clearTimeout(t); t = setTimeout(ok, 32000); } }; });
     postar({ t: 'assumir', arq: a.arquivo.ficha.id });
-    await soltou; soltouRef.current = null;
-    await recarregarAberto();
+    const h = await soltou; soltouRef.current = null;
+    await recarregarAberto(); if (h && h.feitos && emJanelasDoMesmo()) setAberto((x) => x && { ...x, h }); /* v0.6.288: o desfazer é um só para as duas janelas, como no Excel */
     setTravado(null);
-    avisar(auto === true ? 'Agora você edita nesta janela. A outra ficou só para ver e acompanha.' : 'Agora você edita nesta aba. A outra ficou só para ver.', { ic: 'check' });
-  }, [postar, recarregarAberto, setTravado, avisar]);
+    if (auto !== true || !jaDisse.current) avisar(auto === true ? 'Agora você edita nesta janela. A outra ficou só para ver e acompanha.' : 'Agora você edita nesta aba. A outra ficou só para ver.', { ic: 'check' }); if (auto === true) jaDisse.current = true;
+  }, [postar, recarregarAberto, setTravado, avisar, setAberto]);
+  const tomar = usarJanelas({ ficha: aberto && aberto.arquivo.ficha, travadoRef, editarAqui }); /* v0.6.288 */
 
   /* abrir arquivo pela rota #/arq/<id> */
   const docMd = docDaRota(rota, login), idRota = rota.startsWith('arq/') && !docMd ? rota.slice(4) : null; /* v0.6.76: modo documento */ const [abrindo, setAbrindo] = useState(''); const [faltou, setFaltou] = useState({ id: '', n: 0 }); /* v0.6.85: aberto pelo aviso do Cwork, o arquivo pode ainda estar vindo da nuvem */
@@ -285,7 +293,7 @@ export function App() {
         f.gravado.set(id, arquivo.ficha.alteradoEm); pendenciaGravada(f.seguro, id, seq, arquivo.ficha.alteradoEm);
         f.soltas = f.soltas.filter((x) => x.id !== id || x.seq > seq); if (f.falhas) { f.falhas = 0; setSemGravar(null); avisar('Gravado: nenhuma mudança se perdeu.', { ic: 'check' }); }
         setAberto((atual) => (atual && atual.arquivo === arquivo ? { ...atual, tamanho: t, sujo: false, salvoEm: new Date().toISOString() } : atual));
-        postar({ t: 'salvou', arq: id });
+        postar({ t: 'salvou', arq: id, n: seq });
         trocarFicha(t.ficha);
       } catch (e) {
         /* v0.6.276: sem espaço (ou com o banco do navegador fora do ar), a mudança não se perde: fica no diário de segurança, a tela avisa enquanto durar e o app tenta de novo sozinho */
@@ -302,6 +310,7 @@ export function App() {
     setAberto({ ...novo, sujo: true });
     const f = fila.current;
     f.pendente = { arquivo: novo.arquivo, acao, forcar, seq: ++f.seq };
+    if (Array.isArray(ops) && ops.length < 20000 && novo.arquivo.ficha.tipo !== 'docx' && emJanelasDoMesmo()) postar({ t: 'mudou', arq: novo.arquivo.ficha.id, n: f.seq, ops: ops.map((o) => ({ c: o.c, d: o.d })) }); /* v0.6.288 */
     /* v0.6.12 (D-16): arquivo pequeno grava na hora, como sempre. Arquivo grande (gravar prende a tela) espera a pessoa parar
        de digitar; no máximo 20 s sem gravar. Sair da página, trocar de aba do navegador ou fechar o arquivo grava na hora. */
     clearTimeout(f.relogio); f.relogio = null;
@@ -315,7 +324,7 @@ export function App() {
     /* v0.6.26 (PL03): mudança feita enquanto a página sai ou fica escondida também vai para o diário (a gravação no banco pode não terminar) */
     if (!jaNoDiario && (espera || f.falhas || f.seguro.lotes.length || f.seguro.furo || f.saindo) && !anotarPendencia(f.seguro, idArq, f.gravado.get(idArq) || null, f.seq, novo.arquivo.ficha.alteradoEm, ops)) espera = 0;
     if (!espera) rodarFila(); else f.relogio = setTimeout(() => { f.relogio = null; rodarFila(); }, espera);
-  }, [setAberto, rodarFila]);
+  }, [setAberto, rodarFila, postar]);
 
   recuperarRef.current = (novo, n) => {
     const pend = lerPendencia(novo.arquivo.ficha.id); if (pend) fila.current.seguro = { id: novo.arquivo.ficha.id, de: pend.de, lotes: pend.lotes.map((l) => ({ ...l, seq: 0 })), furo: 0 }; /* v0.6.276: se ainda não der para gravar, o diário continua inteiro */
@@ -508,15 +517,16 @@ export function App() {
   const bloqueado = useCallback((id, ficha) => {
     const cmd = PorId[id];
     if (!cmd) return semPermissao(id, ficha);
+    const semPermissao2 = (acao) => { const r = semPermissao(acao, ficha); return r === MSG_TRAVADO && emJanelasDoMesmo() ? '' : r; }; /* v0.6.288: nas janelas do mesmo arquivo o botão fica aceso e passa a edição para cá (executar) */
     if (id === 'editar.historico') return aberto && (podeDesfazer(aberto.h) || podeRefazer(aberto.h)) ? '' : 'Nada no histórico ainda';
-    if ((mod === 'planilha' || mod === 'docx') && cmd.acao === 'quadro.editar') return semPermissao('planilha.editar', ficha);
+    if ((mod === 'planilha' || mod === 'docx') && cmd.acao === 'quadro.editar') return semPermissao2('planilha.editar');
     if (id === 'editar.desfazer') return aberto && podeDesfazer(aberto.h) ? '' : 'Nada para desfazer';
     if (id === 'editar.refazer') return aberto && podeRefazer(aberto.h) ? '' : 'Nada para refazer';
     if (id === 'arquivo.novo' && !mod) return '';
     if (id === 'arquivo.novaRevisao' || id === 'arquivo.cancelar') { const fa = ficha || (aberto && aberto.arquivo.ficha); if (!fa || !fa.lanc || fa.lanc.cancelado || fa.lanc.obsoleto) return 'Só para um registro lançado (vigente)'; } /* v0.6.183 */
     if (cmd.soImagem && !(statusEd && statusEd.documento && statusEd.documento.imagem)) return statusEd && statusEd.documento && statusEd.documento.protegido ? 'O documento está protegido (Restringir Edição): as imagens não mudam' : 'Escolha uma imagem primeiro'; /* v0.6.178 (Grok 171.11) */ /* v0.6.133: Organizar da aba Layout */
     if (cmd.soForma && !(statusEd && statusEd.documento && statusEd.documento.forma)) return 'Escolha uma forma primeiro'; /* v0.6.134 */
-    return cmd.acao && cmd.acao !== 'exportar' ? semPermissao(cmd.acao, ficha) : '';
+    return cmd.acao && cmd.acao !== 'exportar' ? semPermissao2(cmd.acao) : '';
   }, [aberto, semPermissao, mod, statusEd]);
   /* v0.6.26: o "Desfazer" de um aviso guarda o executar daquela hora; ele pergunta ao bloqueado de agora (senão a 1ª exclusão dizia "Nada para desfazer") */
   const bloqueadoRef = useRef(bloqueado); bloqueadoRef.current = bloqueado;
@@ -550,8 +560,10 @@ export function App() {
     }
     const bloq = bloqueadoRef.current(id);
     if (bloq) { avisar(bloq, { ic: 'aviso' }); return; }
+    if (travadoRef.current && travadoRef.current.motivo === 'outraAba' && cmd.acao && !['ver', 'exportar', 'arquivo.criar'].includes(cmd.acao) && emJanelasDoMesmo()) { tomar().then(() => { if (!travadoRef.current) executarRef.current(idCheio); }); return; } /* v0.6.288 */
     if (faixaTemp && !id.startsWith('exibir.faixa')) setFaixaTemp(false);
     const atual = abertoRef.current;
+    if (mod !== 'docx' && comandoDeJanela(idCheio, avisar)) return; /* v0.6.288 */
     switch (id) {
       case 'app.inicio': irPara(''); return;
       case 'app.buscar': setPaleta(true); return;
@@ -651,7 +663,7 @@ export function App() {
     nuvem, gravarTudo: async () => { gravarJa(); const f = fila.current, ate = Date.now() + 4000; while ((f.pendente || f.rodando) && Date.now() < ate) await new Promise((ok) => setTimeout(ok, 60)); }, /* v0.6.278: a cópia leva o que acabou de ser escrito */
     /* para o editor */
     aplicar, avisar, chamarFaixa, perguntar: setPergunta, temJanela: !!(paleta || opcoes || pergunta || gaveta || linhaTempo),
-    pode: (acao) => !semPermissao(acao), travado, editarAqui, /* v0.6.174 */ buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },
+    pode: (acao) => !semPermissao(acao), travado, editarAqui, tomar, /* v0.6.174 */ buscarNoEditor: (q) => { const ed = editorRef.current; return ed && ed.buscar ? ed.buscar(q) : []; },
     /* v0.6.282: abrir um arquivo já no lugar do achado; o editor que chega recebe o pedido guardado */
     irAoLugar: (id, ir, q) => { const a = abertoRef.current, ed = editorRef.current; if (a && a.arquivo.ficha.id === id && ed && ed.irA) { ed.irA({ ...ir, q }); return; } lugarRef.current = { id, ir: { ...ir, q } }; irPara('arq/' + id); },
     registrarEditor: (ed) => { editorRef.current = ed; const l = lugarRef.current, a = abertoRef.current; if (ed && ed.irA && l && a && a.arquivo.ficha.id === l.id) { lugarRef.current = null; setTimeout(() => { if (editorRef.current === ed) ed.irA(l.ir); }, 350); } }, setStatus: setStatusEd, setContexto, contexto: contextoEd,

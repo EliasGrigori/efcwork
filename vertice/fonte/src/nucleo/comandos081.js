@@ -6,9 +6,9 @@ export const COMANDOS_081 = [
   C('pagina.reduzir', 'Reduzir uma Página', 'n:reduzirPagina', { chega: V6169, sin: ['caber em uma página', 'diminuir uma página', 'encolher o texto', 'ajustar a uma página', 'sobrou uma linha na outra página'] }),
   C('design.efeitos', 'Efeitos', 'n:efeitosTema', { chega: V6169, sin: ['efeitos do tema', 'sombra das formas', 'brilho das formas', 'estilo das formas do tema'] }),
   /* v0.6.170 (0.8.1b): janelas e leitura */
-  C('exibir.novaJanela', 'Nova Janela', 'n:novaJanela', { chega: V6170, sin: ['abrir em outra janela', 'segunda janela', 'mesmo documento em duas janelas', 'duplicar janela'] }),
-  C('exibir.organizarTudo', 'Organizar Tudo', 'n:organizarTudo', { chega: V6170, sin: ['organizar janelas', 'janelas uma embaixo da outra', 'lado a lado janelas'] }),
-  C('exibir.alternarJanelas', 'Alternar Janelas', 'n:alternarJanelas', { chega: V6170, sin: ['trocar de janela', 'ir para outra janela', 'janelas abertas'] }),
+  C('exibir.novaJanela', 'Nova Janela', 'n:novaJanela', { chega: V6170, mods: ['docx', 'planilha', 'postits'], sin: ['abrir em outra janela', 'segunda janela', 'mesmo documento em duas janelas', 'duplicar janela'] }),
+  C('exibir.organizarTudo', 'Organizar Tudo', 'n:organizarTudo', { chega: V6170, mods: ['docx', 'planilha', 'postits'], sin: ['organizar janelas', 'janelas uma embaixo da outra', 'lado a lado janelas'] }),
+  C('exibir.alternarJanelas', 'Alternar Janelas', 'n:alternarJanelas', { chega: V6170, mods: ['docx', 'planilha', 'postits'], sin: ['trocar de janela', 'ir para outra janela', 'janelas abertas'] }),
   C('exibir.leituraAvancada', 'Leitura Avançada', 'n:leituraAvancada', { chega: V6170, sin: ['leitura imersiva', 'immersive reader', 'ler melhor', 'leitura com foco', 'dislexia'] }),
   C('leitura.largura', 'Largura da Coluna', 'n:larguraColunaLeitura', { chega: V6170, sin: ['coluna mais estreita', 'texto mais estreito'] }),
   C('leitura.cor', 'Cor da Página da Leitura', 'n:corPagina', { chega: V6170, sin: ['sépia', 'inverter cores', 'fundo da leitura'] }),

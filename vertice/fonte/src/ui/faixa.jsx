@@ -98,7 +98,7 @@ const FAIXAS = {
       { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
       { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta']]]] },
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
-      { nome: 'Janela', itens: [['gm', 'congelar']] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR[0].itens] }] },
+      { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['gm', 'congelar'], ['col', ['exibir.organizarTudo', ['menu', 'alternarJanelasDoc']]]] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR_DOC[1].itens] }] },
   ],
   /* v0.6.105 (2ª parte da v0.7.0): o Documento ganha as abas do Word com o que já funciona; o resto continua guardado em docxFuturo */
   docx: [ABA_ARQUIVO_DOC,
@@ -164,7 +164,7 @@ const FAIXAS = {
       { nome: 'Reunião', itens: [['g', 'organizar.temporizador']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [
       { nome: 'Revisão', itens: [['g', 'revisao.ortografia'], ['g', 'editar.comentar']] }] },
-    { id: 'exibir', nome: 'Exibir', grupos: [{ nome: 'Quadro', itens: [['g', 'exibir.ajustar'], ['g', 'exibir.zoom'], ['g', 'exibir.minimapa'], ['g', 'exibir.codigos'], ['g', 'exibir.caixas'], ['g', 'exibir.fundo'], ['g', 'exibir.quebras'], ['g', 'exibir.ferramentas'], ['g', 'exibir.assistente']] }, ...GRUPOS_EXIBIR] },
+    { id: 'exibir', nome: 'Exibir', grupos: [{ nome: 'Quadro', itens: [['g', 'exibir.ajustar'], ['g', 'exibir.zoom'], ['g', 'exibir.minimapa'], ['g', 'exibir.codigos'], ['g', 'exibir.caixas'], ['g', 'exibir.fundo'], ['g', 'exibir.quebras'], ['g', 'exibir.ferramentas'], ['g', 'exibir.assistente']] }, { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['col', ['exibir.organizarTudo', ['menu', 'alternarJanelasDoc']]]] }, ...GRUPOS_EXIBIR] },
   ],
 };
 

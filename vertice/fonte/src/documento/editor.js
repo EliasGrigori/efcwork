@@ -5,7 +5,7 @@
      o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
-import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js';
+import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js'; import { mesmoLugar } from './lugarDoCursor.js';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -718,7 +718,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       corpoBase = corpo;
       if (edicao) fecharCabecalho(false); /* v0.6.126: o desfazer do app fecha a edição do cabeçalho sem gravar */
       if (novasPartes && novasPartes !== partes) { partes = novasPartes; partesMudaram = false; refazerEstilos(); cacheMedidas.clear(); geometria.E = E; sectAtual = null; } /* v0.6.126: o cabeçalho pode ter mudado: refaz a folha */
-      view.updateState(EditorState.create({ doc: paraPm(corpo, esquema, E), plugins: view.state.plugins })); contar(view.state.doc); informar(); ctx.fora = true; /* v0.6.230 (Grok 164.5): o que veio de fora (envelope, desfazer do app) sai com Ctrl+Z */
+      { const doc = paraPm(corpo, esquema, E); view.updateState(EditorState.create({ doc, selection: mesmoLugar(view.state, doc) /* v0.6.288 */, plugins: view.state.plugins })); } contar(view.state.doc); informar(); ctx.fora = true; /* v0.6.230 (Grok 164.5): o que veio de fora (envelope, desfazer do app) sai com Ctrl+Z */
     },
     /** grava já o que está pendente (sair da página, salvar agora) */
     descarregar() { gravarCabAberto(); if (espera) { clearTimeout(espera); gravar(); } }, ultimaEdicao: () => ultimaEdicao(view), /* v0.6.230 (Grok 149.9): o cabeçalho aberto também vai */
