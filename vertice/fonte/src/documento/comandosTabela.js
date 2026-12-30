@@ -39,7 +39,7 @@ function trocar(state, i, g, r, c) {
   return tr.scrollIntoView();
 }
 
-export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; mexer nas linhas e colunas dela chega numa próxima parte.';
+export const AVISO_TORTA = 'Esta tabela veio do Word com linhas de tamanhos diferentes; as linhas dela não batem com as colunas, e o Vértice não mexe nelas (o texto pode ser mudado).';
 
 /** os comandos; devolvem { tr } ou { aviso } */
 export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, largura, naturais, caneta } = {}) {
@@ -114,7 +114,7 @@ export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, lar
   /* v0.6.119: Alinhamento (vertical no tcPr, horizontal nos parágrafos da célula) e Direção do Texto, nas células escolhidas */
   if (id === 'tabelaDoc.alinhar' || id === 'tabelaDoc.direcao') {
     if (!g.ok) return { aviso: AVISO_TORTA };
-    const dentro = g.cels.filter((c) => !(c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0));
+    const dentro = g.cels.filter((c) => !c.falta && !(c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0));
     if (id === 'tabelaDoc.direcao') {
       const nova = PROXIMA_DIRECAO[direcaoDe(q.celAtual.tcPr)] || 'tbRl';
       for (const c of dentro) G.mudarTcPr(c, (x) => noTcPr(x, 'textDirection', nova === 'lrTb' ? null : `<w:textDirection w:val="${nova}"/>`));
@@ -158,7 +158,7 @@ export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, lar
   if (id === 'tabelaDoc.sombrear' || id === 'tabelaDoc.bordas') {
     if (!g.ok) return { aviso: AVISO_TORTA };
     for (const c of g.cels) {
-      if (c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0) continue;
+      if (c.falta || c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0) continue;
       const f = id === 'tabelaDoc.sombrear' ? (x) => comFundo(x, v && v !== 'auto' ? v.replace('#', '') : null) : (x) => comBordas(x, ladosDaBorda(v, c, q), caneta);
       G.mudarTcPr(c, f);
     }
@@ -202,8 +202,8 @@ export function comandoTabela(state, id, v, { estiloId, alturas, alinharPar, lar
       const tr = state.tr;
       if (r === 0) { tr.insert(i.pos, par); return { tr: tr.setSelection(TextSelection.create(tr.doc, i.pos + 1)).scrollIntoView() }; }
       const [a, b] = G.dividirGrade(s, g, r);
-      tr.replaceWith(i.pos, i.pos + t.nodeSize, [G.montarTabela(s, a, t.attrs), par, G.montarTabela(s, b, t.attrs)]);
-      const p = i.pos + tr.doc.child(tr.doc.resolve(i.pos).index(0)).nodeSize + 1;
+      const cima = G.montarTabela(s, a, t.attrs); tr.replaceWith(i.pos, i.pos + t.nodeSize, [cima, par, G.montarTabela(s, b, t.attrs)]);
+      const p = i.pos + cima.nodeSize + 1; /* v0.6.293: vale também na tabela dentro de outra */
       return { tr: tr.setSelection(TextSelection.create(tr.doc, p)).scrollIntoView() };
     }
     default: return null;

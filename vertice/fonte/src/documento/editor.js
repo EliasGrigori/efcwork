@@ -5,7 +5,7 @@
      o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
-import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js'; import { mesmoLugar } from './lugarDoCursor.js'; import * as HJ from './historicoJanelas.js';
+import { EditorState, Plugin, PluginKey, NodeSelection, TextSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js'; import { mesmoLugar } from './lugarDoCursor.js'; import * as HJ from './historicoJanelas.js';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -21,7 +21,7 @@ import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js'
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
 import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
-import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
+import { temNova, figurasNaParte, limparDePassagem } from './imagemCabecalho.js'; import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura, desenhoDe, registrarVml } from './figura.js'; import { vistaDaImagem as figuraNaTela } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
@@ -44,7 +44,7 @@ import { paragrafoXml } from './docx/gravarDocx.js';
 import { sectCom } from './formatar.js';
 import { secoesDoCorpo, tipoDaSecao, lerColunas, sectDoPPr, NOME_SECAO, todasAsSecoes, secaoDoCursor, porSecao, guardaSecaoFinal } from './secoes.js';
 import { parteEfetiva, vinculada } from './cabecalhoRefs.js'; /* v0.6.139 (0.7.2f): Vincular ao Anterior */
-import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
+import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaControles, miolo, daParaEscrever, sdtPrDe } from './controlesBase.js'; /* v0.6.140 (0.7.4a): Controles de Conteúdo; v0.6.142: o resto carrega no uso */
 const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
 import { modoProtecao } from './protecaoLer.js'; import { criarRevisao } from './revisaoVista.js'; import { criarAlteracoes } from './alteracoesVista.js'; import { guardas, ultimaEdicao, passaMarcas } from './guardasDoc.js'; /* v0.6.230 */ import { criarOrtografia, ortografiaLigada } from './ortografiaVista.js'; /* v0.6.141 (0.7.4b); v0.6.144 (0.7.5a); v0.6.145 (0.7.5b); v0.6.146 (0.7.5c) */
 /* v0.6.142 (S1): o motor de seções e colunas carrega só quando o documento tem seção, coluna ou quebra de coluna */
@@ -52,7 +52,7 @@ let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
 export const carregarMotor = () => motorCarga || (motorCarga = import('./motorSecoes.js').then((m) => { MOTOR = m; return m; }));
 const RE_MOTOR = /<w:pPr\b[^>]*>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b|<w:cols\b[^>]*w:num="(?:[2-9]|\d\d)"|<w:br\b[^>]*w:type="column"/;
-import { filhos as filhosXml } from './docx/xmlBruto.js'; import { ehSumario, desenharSumarioNo } from './sumarioVista.js'; /* v0.6.148: o sumário na tela */ import { codigosDeCampo } from './camposCodigo.js'; /* v0.6.153: Alt+F9 */
+import { filhos as filhosXml, textoVisivel } from './docx/xmlBruto.js'; import { ehSumario, desenharSumarioNo } from './sumarioVista.js'; /* v0.6.148: o sumário na tela */ import { codigosDeCampo } from './camposCodigo.js'; /* v0.6.153: Alt+F9 */
 import { lerParagrafo } from './docx/lerDocx.js';
 const SEC = { secoesDoCorpo, tipoDaSecao, lerColunas };
 
@@ -392,8 +392,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   });
   ctx.view = view; ctx.principal = view; /* v0.6.277 */
   /* v0.6.131 (0.7.3a): Inserir › Imagens e Formato da Imagem */
-  ctx.imagemDoc = criarImagens({ view, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
-    largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => imagem });
+  ctx.imagemDoc = criarImagens({ get view() { return ctx.view; }, esquema, partes: () => partes, porPartes: (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); },
+    largura: () => largura, podeEditar, aviso: (m) => aoAviso && aoAviso(m), editandoCabecalho: () => !!edicao, imagem: () => (edicao ? edicao.imagem : imagem) }); /* v0.6.293: vale também no cabeçalho aberto */
   /* v0.6.136 (0.7.3f): Gráfico e Ícones */
   const porPartesDoc = (p) => { partes = p; partesMudaram = true; imagem = resolvedorDeImagens({ partes }); cacheMedidas.clear(); };
   ctx.porMidia = (p) => porPartesDoc(p); /* v0.6.140: a imagem do controle de imagem */
@@ -414,11 +414,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   /* escrever dentro da forma ou da caixa de texto (formasEditar.js, só ao usar): um ProseMirror pequeno por cima do texto dela, o mesmo do cabeçalho */
   let edForma = null;
   const internos = {
-    view, doc, alvo, carregar: () => carregar(), cmds, ctx, NodeSelection, podeEditar, informar, lerCabecalho, paragrafoXml, cssDoParagrafo, PX, ehForma,
-    E: () => E, imagem: () => imagem, estado: () => edForma, guardar: (x) => { edForma = x; },
-    deps: () => ({ EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho }),
+    view, doc, alvo, carregar: () => carregar(), cmds, ctx, NodeSelection, TextSelection, podeEditar, informar, lerCabecalho, paragrafoXml, cssDoParagrafo, PX, ehForma,
+    CT: { miolo, daParaEscrever, sdtPrDe, textoVisivel }, E: () => E, imagem: () => imagem, estado: () => edForma, guardar: (x) => { edForma = x; },
+    deps: () => ({ EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho, ehImagemEditavel, colar: colarImagem(ctx), vistaImagem: (n, gp, des, v) => vistaDaImagem(doc, n, gp, des, { view: v, podeEditar, largura: () => largura }) }),
   };
-  const editarTextoForma = (pos) => ctx.formaDoc.modulo().then((F) => F.editarTexto(internos, pos));
+  const editarTextoForma = (pos) => ctx.formaDoc.modulo().then((F) => F.editarTexto(internos, pos)); ctx.editarBloco = (pos) => import('./escreverBloco.js').then((F) => F.editarBloco(internos, pos)); /* v0.6.293 */
   const fecharTextoForma = () => (edForma && edForma.F ? edForma.F.fecharTexto(internos) : false);
   ctx.fecharTextoForma = fecharTextoForma;
   ctx.carregarMotor = carregarMotor; /* v0.6.142: Quebras e Colunas esperam o motor antes de mudar o documento */
@@ -495,10 +495,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     if (fixo) fixo.style.visibility = 'hidden';
     const blocos = blocosDa(tipo, k);
     const numero = numeroDa(k);
-    edicao = { tipo, k, kind, box, fixo, etiqueta, eraVazio: !blocos.length, sec: fi.sec };
+    const imgCab = (b) => (temNova(b) ? imagem : imagemDa(tipo, k))(b); edicao = { tipo, k, kind, box, fixo, etiqueta, eraVazio: !blocos.length, sec: fi.sec, imagem: imgCab };
     posicionar();
-    const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho };
-    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura: fi.g.largura, imagem: imagemDa(tipo, k), numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
+    const deps = { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock, esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho, ehImagemEditavel, colar: colarImagem(ctx), vistaImagem: (n, gp, des, v) => vistaDaImagem(doc, n, gp, des, { view: v, podeEditar, largura: () => fi.g.largura }) };
+    const vista = abrirEdicao(deps, { doc, raiz: box, blocos, E, largura: fi.g.largura, imagem: imgCab, numero, css: cssDoParagrafo, teclas: cmds.teclas, editavel: () => podeEditar(), aoSair: () => fecharCabecalho(), aoMudar: () => informar() });
     /* v0.6.128 (crítico): no celular a folha fica pequena e a etiqueta cobria o texto: ela vira uma barra fixa no pé da tela */
     const celular = !!doc.querySelector('.app.cel');
     if (celular) {
@@ -523,7 +523,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     vista.destruir(); box.remove(); if (etiqueta) etiqueta.remove(); alvo.parentElement.classList.remove('dc-editando-cr');
     if (fixo) fixo.style.visibility = '';
     if (gravarAgora && vista.mudou() && !(eraVazio && vazioDe(blocos))) porCabRod(tipo, blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), undefined, kind, { sec });
-    view.focus(); informar();
+    { const l = limparDePassagem(partes); if (l !== partes) porPartesDoc(l); } view.focus(); informar(); /* v0.6.293 */
     return true;
   }
   /** grava o que vai dentro do cabeçalho (ou rodapé): cria a parte e a referência se faltar; um passo no Desfazer do app */
@@ -536,7 +536,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     let nome = parteEfetiva(todas.map((x) => x.sect), Math.max(0, todas.findIndex((x) => x.pos === s.pos)), parte('word/_rels/document.xml.rels'), tipo, kind).nome, novas = partes, novoSect = sect;
     if (!nome) { const c = CR.criarParte(partes, tipo); novas = c.partes; nome = c.nome; novoSect = CR.comReferencia(sect, tipo, c.rId, kind); }
     const velho = parteTexto({ partes: novas }, nome);
-    if (prep) { const r = prep(novas, nome); novas = r.partes; dentro = r.dentro; } /* v0.6.130: a imagem da marca d'água nos rels do cabeçalho */
+    { const r = figurasNaParte(novas, nome, dentro); novas = r.partes; dentro = r.dentro; } if (prep) { const r = prep(novas, nome); novas = r.partes; dentro = r.dentro; } /* v0.6.130: a imagem da marca d'água nos rels do cabeçalho */
     /* v0.6.130: quem troca o que vai no cabeçalho (edição, modelos, números) não leva a marca d'água junto: ela volta aqui */
     if (!marca && tipo === 'header') { const m = CR.trechosDaMarca(velho)[0]; if (m && !CR.trechosDaMarca(dentro).length) dentro = CR.comMarca(dentro, m); }
     novas = CR.comParte(novas, nome, CR.xmlDaParte(tipo, dentro, CR.abreDe(velho)));

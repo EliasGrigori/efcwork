@@ -81,12 +81,12 @@ export function classificar(state, i, v) {
     .filter((k) => Number.isInteger(k.col) && k.col >= 0 && k.col < i.g.W.length && ['texto', 'numero', 'data'].includes(k.tipo));
   if (!chaves.length) return {};
   const { t, g, q } = i;
-  if (!g.ok) return { aviso: 'Esta tabela veio do Word com linhas de tamanhos diferentes; classificar chega numa próxima parte.' };
+  if (!g.ok) return { aviso: 'Esta tabela veio do Word com linhas de tamanhos diferentes; não dá para classificar.' };
   /* as linhas escolhidas (de uma linha até outra), ou a tabela toda menos o cabeçalho */
   let a, b = t.childCount - 1;
   if (i.varias && q.r1 > q.r0) { a = q.r0; b = q.r1; } else a = Math.max(c0 === '1' ? 1 : 0, linhasDeCabecalho(t));
   if (b - a < 1) return { aviso: 'Não há linhas para classificar.' };
-  if (g.cels.some((x) => x.rs > 1 && x.r0 + x.rs - 1 >= a && x.r0 <= b)) return { aviso: 'Não dá para classificar linhas com células mescladas na vertical (o Word também não deixa).' };
+  if (g.cels.some((x) => !x.falta && x.rs > 1 && x.r0 + x.rs - 1 >= a && x.r0 <= b)) return { aviso: 'Não dá para classificar linhas com células mescladas na vertical (o Word também não deixa).' };
   const ord = [];
   for (let r = a; r <= b; r++) ord.push({ r, txt: chaves.map((k) => textoNa(t, g, r, k.col)) });
   ord.sort((x, y) => {

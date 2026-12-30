@@ -15,7 +15,7 @@ const VAZIO = { tipo: 'p', abre: '<w:p>', pPr: '', itens: [], bruto: '', assin: 
     Devolve { view, blocos(), destruir() } */
 export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numero, css, teclas = {}, editavel = () => true, aoSair, aoMudar = () => {} }) {
   const { EditorState, Plugin, PluginKey, EditorView, Decoration, DecorationSet, history, undo, redo, keymap, baseKeymap, splitBlockAs, chainCommands, createParagraphNear, liftEmptyBlock,
-    esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho } = deps;
+    esquema, paraPm, dePm, desenharParagrafo, desenharTabela, desenharCaixa, decosDaTabela, selecaoTabela, elementoDoDesenho, vistaImagem, ehImagemEditavel, colar } = deps;
   const base = { antes: '', depois: '', blocos: blocos.length ? blocos : [VAZIO] };
   const chave = new PluginKey('cabecalhoVista');
   function enfeitar(pmDoc) {
@@ -42,8 +42,9 @@ export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numer
   });
   const nodeViews = {
     ilhaBloco: (node) => { const d = doc.createElement('div'); d.className = 'dc-ilha'; d.setAttribute('contenteditable', 'false'); return { dom: d, ignoreMutation: () => true }; },
-    ilhaInline: (node) => {
+    ilhaInline: (node, v, getPos) => {
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem)); /* o logotipo e as caixas do cabeçalho */
+      if (des && ehImagemEditavel(node.attrs.bruto) && (des.tagName === 'IMG' || des.querySelector('.dc-flut'))) { const vv = vistaImagem(node, getPos, des, v); return { ...vv, update: (n2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto }; } /* v0.6.293: com as alças, como no texto */
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome);
       const b = node.attrs.bruto || '';
@@ -56,7 +57,7 @@ export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numer
   let view = null, mudou = false;
   const estado = EditorState.create({
     doc: paraPm(base, esquema, E),
-    plugins: [selecaoTabela, history(), keymap({ ...teclas, Escape: () => { aoSair(); return true; }, 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(createParagraphNear, liftEmptyBlock, novoParagrafo) }), keymap(baseKeymap), enfeites, tabsPlugin({ E: () => E })], /* v0.6.257: as tabulações também ao editar o cabeçalho */
+    plugins: [selecaoTabela, colar, history(), keymap({ ...teclas, Escape: () => { aoSair(); return true; }, 'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo, Enter: chainCommands(createParagraphNear, liftEmptyBlock, novoParagrafo) }), keymap(baseKeymap), enfeites, tabsPlugin({ E: () => E })], /* v0.6.257: as tabulações também ao editar o cabeçalho */
   });
   view = new EditorView(raiz, {
     state: estado,

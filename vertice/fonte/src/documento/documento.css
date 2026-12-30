@@ -901,3 +901,7 @@ body[data-theme=dark] .sup.sup-docx.dc-area.modo-impressao:not([data-ia]) { back
 .app.cel .dc-tit-seta::after { content: ''; position: absolute; inset: -12px -4px -12px -18px; }
 .dc-topicos .dc-tit-seta { display: none; }
 body[data-theme=dark] .dc-painel-estilos .dc-est-nome span { filter: brightness(1.75); } /* v0.6.265: o nome do estilo na cor dele, legível no escuro */
+/* v0.6.293: escrever dentro do controle que ocupa parágrafos inteiros */
+.dc-bloco-edicao { position: absolute; z-index: 25; box-sizing: border-box; background: #fff; outline: 1.5px dashed #865f1f; outline-offset: 3px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
+.dc-bloco-edicao .dc-texto { min-height: inherit; }
+.dc-vao-ini { border: 0 !important; padding: 0 !important; background: none !important; }

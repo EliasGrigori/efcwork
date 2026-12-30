@@ -142,7 +142,7 @@ export function cliqueAtras(view, ev) {
 const ASSINCRONOS = ['refazerAssinatura', 'artistico', 'fonteSemFundo', 'semFundo', /* v0.6.171 */ 'inserir', 'assinatura', 'tamanho', 'alterar', 'redefinir', 'dadosAlt', 'textoAlt', 'quebra', 'posicao', 'ordem', 'girar', 'correcao', 'recolorir', 'transparencia', 'borda', 'estilo', 'dadosLayout', 'layout', 'compactar'];
 export function criarImagens(ed) {
   let F = null;
-  const carregar = () => (F ? Promise.resolve(F) : import('./imagemFormato.js').then((m) => (F = m.criarFormato({ ...ed, NodeSelection, sel }))));
+  const carregar = () => (F ? Promise.resolve(F) : import('./imagemFormato.js').then((m) => (F = m.criarFormato(Object.assign(Object.create(ed), { NodeSelection, sel })))));
   const sel = () => imagemSelecionada(ed.view.state);
   const api = {
     selecionada: () => !!sel(),

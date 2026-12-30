@@ -57,7 +57,7 @@ export function aplicarPropriedades(state, o, antes, extra = {}) {
   if (o.vAlign !== antes.vAlign) passo((st) => {
     const i = tabelaDaSelecao(st); if (!i || !i.g.ok) return { aviso: AVISO_TORTA };
     const { q } = i, va = { t: null, c: 'center', b: 'bottom' }[o.vAlign];
-    for (const c of i.g.cels) if (!(c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0)) G.mudarTcPr(c, (x) => noTcPr(x, 'vAlign', va ? `<w:vAlign w:val="${va}"/>` : null));
+    for (const c of i.g.cels) if (!c.falta && !(c.r0 > q.r1 || c.r0 + c.rs - 1 < q.r0 || c.c0 > q.c1 || c.c0 + c.cs - 1 < q.c0)) G.mudarTcPr(c, (x) => noTcPr(x, 'vAlign', va ? `<w:vAlign w:val="${va}"/>` : null));
     return { tr: st.tr.replaceWith(i.pos, i.pos + i.t.nodeSize, G.montarTabela(st.schema, i.g, i.t.attrs)) };
   });
   /* Texto Alt */
@@ -78,7 +78,7 @@ export function deslocarCelulas(state, sentido) {
   const s = state.schema, vazio = () => [s.nodes.paragrafo.create({ abre: '<w:p>', pPr: '', bruto: '', assin: '' })];
   const nL = t.childCount, nC = g.W.length;
   const na = (r, c) => g.cels.find((x) => x.r0 <= r && r < x.r0 + x.rs && x.c0 <= c && c < x.c0 + x.cs);
-  const simples = (x) => x && x.rs === 1 && x.cs === 1;
+  const simples = (x) => x && !x.falta && x.rs === 1 && x.cs === 1;
   if (sentido === 'esquerda') {
     const k = q.c1 - q.c0 + 1;
     for (let r = q.r0; r <= q.r1; r++) {

@@ -98,7 +98,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
   const mapa = linhas.map((tr) => {
     let c = 0;
     const trPr = pr(bruto, tr, 'w:trPr');
-    c += Number(em(trPr, 'gridBefore')?.a.val || 0);
+    const vao = Number(em(trPr, 'gridBefore')?.a.val || 0); c += vao;
     const cel = semCaixa(bruto, tr.dentroIni, tr.dentroFim, 'w:tc').map((tc) => {
       const tcPr = pr(bruto, tc, 'w:tcPr');
       const span = Number(em(tcPr, 'gridSpan')?.a.val || 1);
@@ -107,7 +107,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       c += span;
       return o;
     });
-    return { tr, trPr, cel };
+    return { tr, trPr, cel, vao };
   });
   mapa.forEach((l, i) => l.cel.forEach((o) => {
     if (o.junta) return;
@@ -158,6 +158,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
     if (h && Number(h.a.val)) linha.style.height = tw(h.a.val) + 'pt'; /* "pelo menos" (o padrão do Word); "exata" corta abaixo */
     const exata = h && h.a.hRule === 'exact';
     const tc = em(l.trPr, 'tblHeader'); if (tc && tc.a.val !== '0' && tc.a.val !== 'false') linha.setAttribute('data-cab', ''); /* v0.6.118: repete no alto de cada folha */
+    if (l.vao > 0) { const v = doc.createElement('td'); v.className = 'dc-vao-ini'; v.colSpan = l.vao; linha.appendChild(v); } /* v0.6.293: a linha que começa depois das outras */
     l.cel.forEach((o, k) => {
       if (o.junta) return;
       const td = doc.createElement('td');

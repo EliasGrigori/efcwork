@@ -23,10 +23,11 @@ function doParagrafo(pe) {
 const GUARDADO = new WeakMap();
 export function decosDaTabela(node, pos, el) {
   const g = GUARDADO.get(node);
-  if (g && g.el === el) return g.specs.map(([a, b, at]) => Decoration.node(pos + a, pos + b, at));
+  const dec = ([a, b, at]) => (b === 'vao' ? Decoration.widget(pos + a, (v) => { const td = v.dom.ownerDocument.createElement('td'); td.className = 'dc-vao-ini'; td.colSpan = at; td.setAttribute('contenteditable', 'false'); return td; }, { side: -1, ignoreSelection: true, key: 'vao' + at }) : Decoration.node(pos + a, pos + b, at));
+  if (g && g.el === el) return g.specs.map(dec);
   const specs = calcularDecos(node, el);
   GUARDADO.set(node, { el, specs });
-  return specs.map(([a, b, at]) => Decoration.node(pos + a, pos + b, at));
+  return specs.map(dec);
 }
 function calcularDecos(node, el) {
   const out = [], pos = 0;
@@ -34,6 +35,7 @@ function calcularDecos(node, el) {
   node.forEach((linha, offL, i) => {
     const pL = pos + 1 + offL, tr = linhas[i];
     if (tr && tr.style.cssText) out.push([pL, pL + linha.nodeSize, { style: tr.style.cssText }]);
+    const vao = tr && tr.querySelector(':scope > td.dc-vao-ini'); if (vao) out.push([pL + 1, 'vao', vao.colSpan]); /* v0.6.293 */
     linha.forEach((cel, offC, k) => {
       const pC = pL + 1 + offC;
       const td = tr && tr.querySelector(`:scope > td[data-cel="${i}:${k}"]`);
@@ -49,7 +51,7 @@ function calcularDecos(node, el) {
       cel.forEach((par, offP, j) => {
         if (par.type.name === 'tabela') { /* v0.6.236: a tabela de dentro, do mesmo jeito */
           const te = td.querySelector(`:scope > table[data-f="${j}"], :scope > div > table[data-f="${j}"]`), p0 = pC + 1 + offP; if (!te) return;
-          out.push([p0, p0 + par.nodeSize, { style: te.style.cssText }]); for (const [a, b, at] of calcularDecos(par, te)) out.push([p0 + a, p0 + b, at]); return;
+          out.push([p0, p0 + par.nodeSize, { style: te.style.cssText }]); for (const [a, b, at] of calcularDecos(par, te)) out.push([p0 + a, b === 'vao' ? b : p0 + b, at]); return;
         }
         if (par.type.name !== 'paragrafo') return;
         const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);

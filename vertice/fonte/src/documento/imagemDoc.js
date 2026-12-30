@@ -57,7 +57,7 @@ const RELS = 'word/_rels/document.xml.rels';
 const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 /** o arquivo em word/media/imagemN.ext, o tipo no [Content_Types].xml e a ligação nos rels do documento: { partes, rId } */
-export function comMidiaDoc(partes, b64, ext) {
+export function comMidiaDoc(partes, b64, ext, prefixo = 'rIdImg') {
   const nomes = new Set(partes.map((p) => p.nome));
   let n = 1;
   while (nomes.has(`word/media/imagem${n}.${ext}`)) n++;
@@ -67,9 +67,9 @@ export function comMidiaDoc(partes, b64, ext) {
   const rels = texto(novas, RELS) || CAB + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
   const ids = new Set([...rels.matchAll(/\bId="([^"]+)"/g)].map((m) => m[1]));
   let k = 1;
-  while (ids.has('rIdImg' + k)) k++;
-  novas = comParte(novas, RELS, rels.replace(/<\/Relationships>\s*$/, `<Relationship Id="rIdImg${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/imagem${n}.${ext}"/></Relationships>`));
-  return { partes: novas, rId: 'rIdImg' + k };
+  while (ids.has(prefixo + k)) k++;
+  novas = comParte(novas, RELS, rels.replace(/<\/Relationships>\s*$/, `<Relationship Id="${prefixo}${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/imagem${n}.${ext}"/></Relationships>`));
+  return { partes: novas, rId: prefixo + k };
 }
 
 const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main', NS_PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';

@@ -324,7 +324,7 @@ export const COMANDOS = [
   C('tabelaDoc.margens', 'Margens da Célula', 'tabela', { sin: ['espaço dentro da célula', 'margem da célula'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.autoajuste', 'AutoAjuste', 'tabela', { sin: ['ajustar ao conteúdo', 'ajustar à janela', 'largura fixa'], chega: V619, mods: ['docx'], acao: 'planilha.editar' }),
   C('tabelaDoc.dividirTabela', 'Dividir Tabela', 'tabela', { sin: ['partir tabela', 'separar tabela', 'duas tabelas'], chega: V615, mods: ['docx'], acao: 'planilha.editar' }),
-  C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura'], chega: porModulo(V61, V6131, null), acao: 'quadro.editar' }), /* v0.6.131: no Documento também */
+  C('inserir.imagem', 'Imagem', 'imagem', { sin: ['foto', 'figura', 'logotipo', 'logo'], chega: porModulo(V61, V6131, null), acao: 'quadro.editar' }), /* v0.6.131: no Documento também */
   /* v0.6.19 (Tabelas vivas): aba contextual "Design da Tabela" (aparece com a célula dentro de uma tabela) */
   C('tabela.nome', 'Nome da tabela', 'renomear', { sin: ['renomear tabela', 'mudar nome da tabela'], mods: ['planilha'], ed: true }),
   C('tabela.redimensionar', 'Redimensionar tabela', 'tabela', { sin: ['aumentar tabela', 'mudar tamanho da tabela', 'esticar tabela'], mods: ['planilha'], ed: true }),

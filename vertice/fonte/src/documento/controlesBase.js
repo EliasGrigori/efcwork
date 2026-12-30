@@ -70,3 +70,6 @@ function digitarNoControle(view, de, ate, texto) {
   }, () => { indo = false; fila = ''; });
   return true;
 }
+/** v0.6.293: o miolo (w:sdtContent) do controle; e se ele é de escrever na própria folha (texto ou capa, sem trava nem repetição) */
+export const miolo = (b) => { try { const r = filhos(b)[0], c = r && r.nome === 'w:sdt' && filhos(b, r.dentroIni, r.dentroFim).find((x) => x.nome === 'w:sdtContent'); return c && !c.vazio ? c : null; } catch { return null; } };
+export function daParaEscrever(b) { const p = sdtPrDe(b), t = tipoDoControle(p); return (t === 'formatado' || t === 'texto' || (t === 'galeria' && /<w:docPartObj\b/.test(p) && !/w:val="(Table of|Bibliograph|Index|Citation)/.test(p))) && !/<w:lock w:val="(contentLocked|sdtContentLocked)"/.test(p) && !/<w15:repeatingSection/.test(b) && !!miolo(b); }

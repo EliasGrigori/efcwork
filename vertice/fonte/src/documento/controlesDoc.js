@@ -4,8 +4,8 @@
    Seção repetida (w15:repeatingSection) e Galeria de blocos de construção (w:docPartList) ficam entre os parágrafos (um bloco).
    Só regras e XML: a tela (preencher, Modo de Design, Propriedades) fica em controlesVista.js. */
 import { escapar } from './docx/xmlBruto.js';
-import { sdtPrDe, des, ehControle, tipoDoControle, naoApaga, itensDaSecao, paragrafosDoBloco } from './controlesBase.js';
-export { ehControle, naoApaga, itensDaSecao, paragrafosDoBloco };
+import { sdtPrDe, des, ehControle, tipoDoControle, naoApaga, itensDaSecao, paragrafosDoBloco, daParaEscrever } from './controlesBase.js';
+export { ehControle, naoApaga, itensDaSecao, paragrafosDoBloco, daParaEscrever };
 
 export const NS_W14 = 'http://schemas.microsoft.com/office/word/2010/wordml', NS_W15 = 'http://schemas.microsoft.com/office/word/2012/wordml';
 export const TIPOS_CC = {

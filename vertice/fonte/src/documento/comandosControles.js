@@ -88,6 +88,7 @@ export function cliqueNoControle(ctx, pos, node, alvo) {
   if (ctx.view.dom.classList.contains('dc-design')) return false;
   const c = C.lerControle(node.attrs.bruto);
   if (c.tipo === 'caixa') { ctx.comando('controle.preencher|' + JSON.stringify({ pos, acao: 'marcar', valor: !c.marcado })); return true; }
+  if (node.type.name === 'ilhaBloco' && ctx.editarBloco && C.daParaEscrever(node.attrs.bruto)) { ctx.editarBloco(pos); return true; } /* v0.6.293: escreve na própria folha */
   const r = alvo.getBoundingClientRect();
   if (ctx.aoJanela) ctx.aoJanela('controle', { pos, ...c, texto: c.plc ? '' : C.textoDoControle(node.attrs.bruto), itensSecao: c.tipo === 'repetida' ? C.itensDaSecao(node.attrs.bruto).map((i) => i.texto) : null, blocos: c.tipo === 'galeria' ? C.BLOCOS_PRONTOS.map((b) => ({ id: b.id, nome: b.nome })) : null, rect: { x: r.left, y: r.bottom, w: r.width, top: r.top } });
   return true;

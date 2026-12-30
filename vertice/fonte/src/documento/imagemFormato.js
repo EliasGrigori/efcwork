@@ -3,6 +3,7 @@
    Carrega só no 1º uso (imagemVista.js chama). Não importa o ProseMirror: a NodeSelection vem do editor (ed.NodeSelection). */
 import * as IM from './imagemDoc.js';
 import * as AJ from './imagemAjustes.js';
+import { PREFIXO_CAB } from './imagemCabecalho.js';
 import { ehImagemEditavel, tamanhoEmu, comTamanhoEmu, altDe } from './desenhoDoc.js';
 import { comReserva, lerFigura, comRotacao, comCorte, comTamanhoPt, comXfrm, xNaColuna, estiloDaFigura } from './figura.js';
 
@@ -40,6 +41,9 @@ export function criarFormato(ed) {
   const { NodeSelection } = ed;
   const carregar = () => Promise.resolve(IM);
   const ajustes = () => Promise.resolve(AJ);
+  /* v0.6.293: no cabeçalho a figura nova tem ligação de passagem (imagemCabecalho.js), e a antiga fica: a ligação dela é da parte, não do documento */
+  const midia = (ps, b64, ext) => IM.comMidiaDoc(ps, b64, ext, ed.editandoCabecalho() ? PREFIXO_CAB : 'rIdImg');
+  const tirar = (ps, id) => (ed.editandoCabecalho() ? ps : tirarMidia(ps, id));
   const sel = ed.sel; /* a imagem escolhida (imagemVista.js passa) */
   const trocar = (pos, attrs) => { const v = ed.view, tr = v.state.tr.setNodeMarkup(pos, null, { ...attrs, bruto: comReserva(attrs.bruto) }); v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos))); v.focus(); };
   const proximoId = () => {
@@ -84,7 +88,6 @@ export function criarFormato(ed) {
     selecionada: () => !!sel(),
     async inserir(file) {
       if (!ed.podeEditar()) return false;
-      if (ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr a imagem no texto (imagem no cabeçalho chega depois).'); return false; }
       const r0 = await ler(file);
       if (!r0) return false;
       return colocar(r0.m, r0.li.b64, r0.li.ext, r0.m.ajustar(r0.li.w, r0.li.h, ed.largura()), r0.li.nome, '');
@@ -94,7 +97,6 @@ export function criarFormato(ed) {
       let d = v;
       if (typeof v === 'string') { try { d = JSON.parse(v); } catch { return false; } }
       if (!d || !String(d.signatario || '').trim() || !ed.podeEditar()) return false;
-      if (ed.editandoCabecalho()) { ed.aviso('Feche o cabeçalho para pôr a linha de assinatura no texto.'); return false; }
       const m = await carregar(), a = m.desenharAssinatura(d);
       const dd = { signatario: String(d.signatario).trim(), cargo: String(d.cargo || '').trim(), email: String(d.email || '').trim(), instrucoes: String(d.instrucoes || ''), comentarios: !!d.comentarios, mostrarData: d.mostrarData !== false }; /* v0.6.215 */
       return colocar(m, a.b64, 'png', { cx: Math.round(a.wPt * m.EMU_PT), cy: Math.round(a.hPt * m.EMU_PT) }, 'Linha de assinatura', ['Linha de assinatura: ' + d.signatario, d.cargo, d.email].filter(Boolean).join(', '), m.tituloAssinatura(dd));
@@ -109,7 +111,7 @@ export function criarFormato(ed) {
       const d = o.config ? { ...d0, ...o.config, assinado: null } : { ...d0, assinado: { nome: String(o.nome || '').trim(), data: new Date().toISOString(), comentario: d0.comentarios ? String(o.comentario || '').trim() : '' } };
       let rub = null;
       if (!o.config && o.rub) { rub = new Image(); await new Promise((ok) => { rub.onload = ok; rub.onerror = ok; rub.src = o.rub; }); if (!rub.naturalWidth) rub = null; }
-      const a = m.desenharAssinatura(d, rub), r = m.comMidiaDoc(ed.partes(), a.b64, 'png');
+      const a = m.desenharAssinatura(d, rub), r = midia(ed.partes(), a.b64, 'png');
       ed.porPartes(r.partes);
       const n = ed.view.state.doc.nodeAt(pos);
       if (!n) return false;
@@ -122,7 +124,7 @@ export function criarFormato(ed) {
   };
   /** a imagem nova no lugar da seleção, já selecionada */
   function colocar(m, b64, ext, tam, nome, descr, titulo = '') {
-    const r = m.comMidiaDoc(ed.partes(), b64, ext);
+    const r = midia(ed.partes(), b64, ext);
     ed.porPartes(r.partes);
     const no = ed.esquema.nodes.ilhaInline.create({ bruto: m.trechoImagem({ rId: r.rId, ...tam, id: proximoId(), nome, descr, titulo }), nome: 'w:r', texto: '' });
     const v = ed.view;
@@ -151,7 +153,7 @@ export function criarFormato(ed) {
       if (!s || !ed.podeEditar()) return false;
       const pos = s.from, r0 = await ler(file);
       if (!r0) return false;
-      const { m, li } = r0, r = m.comMidiaDoc(ed.partes(), li.b64, li.ext);
+      const { m, li } = r0, r = midia(ed.partes(), li.b64, li.ext);
       ed.porPartes(r.partes);
       const n = ed.view.state.doc.nodeAt(pos);
       if (!n || !ehImagemEditavel(n.attrs.bruto)) return false;
@@ -169,7 +171,7 @@ export function criarFormato(ed) {
       const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
       const fundo = tudo || !orig ? '' : orig.fundo || (orig.efeito === 'semFundo' ? atual : '');
       const sobras = [orig && atual !== orig.rId && atual !== fundo ? atual : null, tudo && orig && orig.fundo ? orig.fundo : null].filter(Boolean); /* a figura do efeito anterior sai do documento */
-      const semSobras = () => sobras.reduce((p, id) => tirarMidia(p, id), ed.partes());
+      const semSobras = () => sobras.reduce((p, id) => tirar(p, id), ed.partes());
       if (k === 'nenhum') {
         if (!orig) return true;
         ed.porPartes(semSobras());
@@ -179,7 +181,7 @@ export function criarFormato(ed) {
       if (!E.ARTISTICOS.some(([x]) => x === k)) return false;
       const fig = await comEfeito(E, ed.imagem()(m.comEmbed(n0.attrs.bruto, fundo || rIdOrig)), k);
       if (!fig) { ed.aviso('Não consegui abrir esta imagem para o efeito.'); return false; }
-      const r = m.comMidiaDoc(semSobras(), fig.b64, fig.ext);
+      const r = midia(semSobras(), fig.b64, fig.ext);
       ed.porPartes(r.partes);
       const n = ed.view.state.doc.nodeAt(pos);
       if (!n) return false;
@@ -202,13 +204,13 @@ export function criarFormato(ed) {
       if (!n0 || !ehImagemEditavel(n0.attrs.bruto)) return false;
       const orig = E.originalDe(n0.attrs.bruto), atual = (/<a:blip\b[^>]*\br:embed="([^"]+)"/.exec(n0.attrs.bruto) || [])[1], rIdOrig = orig ? orig.rId : atual;
       const k = orig && E.ARTISTICOS.some(([x]) => x === orig.efeito) && orig.efeito !== 'nenhum' ? orig.efeito : '';
-      let partes = [orig && atual !== orig.rId ? atual : null, orig && orig.fundo].filter(Boolean).reduce((p, id) => tirarMidia(p, id), ed.partes());
-      const r = m.comMidiaDoc(partes, b64, 'png'); partes = r.partes;
+      let partes = [orig && atual !== orig.rId ? atual : null, orig && orig.fundo].filter(Boolean).reduce((p, id) => tirar(p, id), ed.partes());
+      const r = midia(partes, b64, 'png'); partes = r.partes;
       let bruto;
       if (k) {
         const fig = await comEfeito(E, 'data:image/png;base64,' + b64, k);
         if (!fig) return false;
-        const r2 = m.comMidiaDoc(partes, fig.b64, 'png'); partes = r2.partes;
+        const r2 = midia(partes, fig.b64, 'png'); partes = r2.partes;
         bruto = (b) => E.comArtistico(b, k, r2.rId, rIdOrig, r.rId);
       } else bruto = (b) => E.comArtistico(b, 'semFundo', r.rId, rIdOrig);
       ed.porPartes(partes);
