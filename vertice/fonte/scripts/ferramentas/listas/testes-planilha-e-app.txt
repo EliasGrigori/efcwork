@@ -163,3 +163,5 @@ testar-revisao-cwork-doc
 testar-revisao-cwork-doc-cel
 testar-excel-fora
 testar-excel-fora-cel
+testar-horas-de-uso
+testar-horas-de-uso-cel

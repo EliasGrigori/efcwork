@@ -7,7 +7,7 @@
 import { lerHtml } from './docx/lerHtmlDoc.js';
 import { juntar, soOQueUsa } from './juntarDocx.js';
 
-const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', CHAVE = 'efcdocs:clip-doc', MAX = 3e6;
+const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', CHAVE = 'efcdocs:clip-doc', MAX = 1.5e6;
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 export const doOffice = (h) => /urn:schemas-microsoft-com:office|mso-|class="?Mso|docs-internal-guid|<google-sheets/i.test(h.slice(0, 20000));
 /** tem o que o texto comum não leva (letra, tabela, lista, quebra...)? */

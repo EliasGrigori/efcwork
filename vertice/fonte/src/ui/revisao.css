@@ -72,3 +72,5 @@
 .rvd-janela .erro-t { display: block; margin: 0 16px 12px; }
 .rvd.larga { display: block; }
 .rvd.larga .rvd-lista { width: max-content; align-items: flex-start; }
+/* v0.6.295: documento de 200 folhas: o navegador só arruma as folhas que aparecem (o tamanho de cada uma já é certo) */
+.rvd-folha { content-visibility: auto; }

@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
+import { vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -26,7 +26,7 @@ import { definirGeometriaFig, lerFigura, yDaFigura, desenhoDe, registrarVml } fr
 import { criarFormas } from './formasVista.js';
 import { criarObjetos } from './objetosVista.js'; /* v0.6.135 (0.7.3e) */
 import { criarGraficos, registrarCom, ehGrafico, ehSmartArt } from './graficoVista.js'; /* v0.6.136 (0.7.3f); v0.6.167: SmartArt */
-let MOD_GRAF = null, MOD_SA = null, MOD_TI = null; /* v0.6.167: o SmartArt; v0.6.168: a tinta */
+let MOD_GRAF = null, MOD_SA = null, MOD_TI = null; const ABERTOS = [], SEM = () => [], usarPartes = (f) => { if (MOD_GRAF) registrarCom(MOD_GRAF, f); if (MOD_SA) MOD_SA.registrar(f); if (MOD_TI) MOD_TI.registrar(f); registrarPartesDoc(f); }; /* v0.6.295: os documentos abertos: ao fechar um, vale o que ficou aberto (e o fechado sai da memória) */ /* v0.6.167: o SmartArt; v0.6.168: a tinta */
 /** v0.6.134: documento com forma do Word (que não seja retângulo ou linha): a geometria das formas carrega antes de desenhar */
 export function prepararFormas(conteudo) {
   const tudo = (conteudo.corpo && conteudo.corpo.blocos || []).map((b) => b.bruto || (b.itens || []).map((i) => i.bruto || '').join('')).join('') + (conteudo.partes || []).filter((p) => /^word\/(header|footer)\d*\.xml$/.test(p.nome)).map((p) => p.texto || '').join('');
@@ -48,7 +48,7 @@ import { ehControle, basicoDoControle as lerControle, paragrafosDoBloco, travaCo
 const cliqueNoControle = (...a) => { import('./comandosControles.js').then((m) => m.cliqueNoControle(...a)); return true; };
 import { modoProtecao } from './protecaoLer.js'; import { criarRevisao } from './revisaoVista.js'; import { criarAlteracoes } from './alteracoesVista.js'; import { guardas, ultimaEdicao, passaMarcas } from './guardasDoc.js'; /* v0.6.230 */ import { criarOrtografia, ortografiaLigada } from './ortografiaVista.js'; /* v0.6.141 (0.7.4b); v0.6.144 (0.7.5a); v0.6.145 (0.7.5b); v0.6.146 (0.7.5c) */
 /* v0.6.142 (S1): o motor de seções e colunas carrega só quando o documento tem seção, coluna ou quebra de coluna */
-let MOTOR = null, motorCarga = null;
+const razaoDe = (doc) => (fonte) => linhaSimples(doc, fonte, 1); /* v0.6.295: fora do criarEditor: guardada para todos, segurava o documento fechado inteiro na memória */ let MOTOR = null, motorCarga = null;
 const SEM_MOTOR = { infoSecoes: () => ({ multi: false, secoes: [], secaoDe: [] }), paginarSecoes: null, planoDoFluxo: null, geoSecoes: null, folhasDasSecoes: null };
 export const carregarMotor = () => motorCarga || (motorCarga = import('./motorSecoes.js').then((m) => { MOTOR = m; return m; }));
 const RE_MOTOR = /<w:pPr\b[^>]*>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b|<w:cols\b[^>]*w:num="(?:[2-9]|\d\d)"|<w:br\b[^>]*w:type="column"/;
@@ -85,7 +85,7 @@ function cssDoParagrafo(f, r, lh) {
 
 export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, aoDestravar = null, autor = () => '', guardarNome = null, prontas = null, soMedir = false } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
   const doc = alvo.ownerDocument;
-  definirRazaoLinha((fonte) => linhaSimples(doc, fonte, 1)); /* v0.6.109: altura de linha dos trechos de letra maior */
+  definirRazaoLinha(razaoDe(doc)); /* v0.6.109: altura de linha dos trechos de letra maior */
   /* v0.6.105: as partes (estilos, numeração) podem mudar: Título 1 e listas acrescentam definições */
   let partes = conteudo.partes, partesMudaram = false; definirHoraDoWord(partes); /* v0.6.257 */
   const parte = (nome) => parteTexto({ partes }, nome);
@@ -95,7 +95,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   const podeBase = podeEditar; /* v0.6.141: documento protegido (Restringir Edição) não se edita; no modo de campos, só os controles */
   podeEditar = () => podeBase() && modoProtecao(parte) === 'tudo';
   let imagem = resolvedorDeImagens(conteudo); /* v0.6.131: refeito quando entra uma imagem nova */
-  if (MOD_GRAF) registrarCom(MOD_GRAF, () => partes); if (MOD_SA) MOD_SA.registrar(() => partes); if (MOD_TI) MOD_TI.registrar(() => partes); registrarPartesDoc(() => partes); /* v0.6.168: a tinta; v0.6.169: o tema das formas */ /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
+  const minhasPartes = () => partes; ABERTOS.push(minhasPartes); usarPartes(minhasPartes); /* v0.6.168: a tinta; v0.6.169: o tema das formas */ /* v0.6.136: o gráfico se desenha com as partes de agora; v0.6.167: o SmartArt também */
   const ajustes = parte('word/settings.xml');
   const regras = { somar: /doNotUseHTMLParagraphAutoSpacing/.test(ajustes), modo: Number((/compatibilityMode" w:uri="[^"]*" w:val="(\d+)/.exec(ajustes) || [])[1] || 15) };
   const cacheMedidas = new Map(); const NV = criarNotas({ partes: () => partes, get view() { return ctx.view; }, gravarPartes: (f, r) => ctx.gravarPartes(f, r), refazer: () => ctx.refazer() }); /* v0.6.148 */
@@ -743,7 +743,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     porMargens: (m) => cmds.porMargens(m), /* v0.6.119 */
     porColunas: (o) => cmds.porColunas(o), /* v0.6.138: a janela Mais Colunas */
     ligado: (id) => cmds.ligado(id),
-    destruir() { clearTimeout(espera); adiador.limpar(); if (edicao) fecharCabecalho(false); aposentar(view); /* v0.6.277: sair com o Localizar aberto deixava o app em branco */ },
+    destruir() { clearTimeout(espera); adiador.limpar(); const q = ABERTOS.indexOf(minhasPartes); if (q >= 0) { ABERTOS.splice(q, 1); usarPartes(ABERTOS[ABERTOS.length - 1] || SEM); if (!ABERTOS.length) definirNotas(null); } if (edicao) fecharCabecalho(false); aposentar(view); /* v0.6.277: sair com o Localizar aberto deixava o app em branco */ },
     editarCabecalho: (tipo, k) => editarCabecalho(tipo, k), /* v0.6.126 */
     /** v0.6.128: o cabeçalho (ou rodapé) desenhado da folha k, com o da primeira página e o número no formato da seção */
     desenharCabRod: (tipo, k) => desenharBlocosFolha(doc, blocosDa(tipo, k), E, folhaInfo(k).g.largura, numeroDa(k), imagemDa(tipo, k)),

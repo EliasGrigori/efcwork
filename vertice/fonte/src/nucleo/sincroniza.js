@@ -103,7 +103,7 @@ export function criarSincronia({ banco, remoto, fila, podeSalvar, quem = 'neste 
   /* primeira vez de quem salva: o que já estava nas 5 pastas e nunca subiu entra na fila */
   async function primeiraVez() {
     if (!podeSalvar) return;
-    for (const r of await local.todos()) if (sobe(r.ficha) && !(r.ficha.nuvem && r.ficha.nuvem.versao) && r.ficha.status !== 'lixeira') fila.por(r.id);
+    for (const f of local.fichas ? await local.fichas() : (await local.todos()).map((r) => r.ficha)) if (sobe(f) && !(f.nuvem && f.nuvem.versao) && f.status !== 'lixeira') fila.por(f.id);
   }
   const parar = banco.ouvir ? banco.ouvir((ficha) => {
     if (!podeSalvar || !sobe(ficha)) return;
