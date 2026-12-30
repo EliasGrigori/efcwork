@@ -804,7 +804,7 @@ export function Planilha({ arquivo, cx }) {
   /* v0.6.5: link de uma forma (como no Excel: um clique vai para a aba ou abre o site) */
   const irAoLink = (lk) => {
     if (!lk) return;
-    if (lk.url) { try { window.open(lk.url, '_blank', 'noopener'); } catch { /* sem janela */ } return; }
+    if (lk.url) { const u = I.urlSegura(lk.url); if (!u) { cx.avisar('Esse endereço não é seguro para abrir.', { ic: 'aviso' }); return; } /* v0.6.296: como no link da célula */ try { window.open(u, '_blank', 'noopener,noreferrer'); } catch { /* sem janela */ } return; }
     if (!lk.aba || !c.abas[lk.aba]) { cx.avisar(lk.abaNome ? `A aba "${lk.abaNome}" não veio do Excel.` : 'A aba desse link foi apagada. Mude a forma (Ctrl + clique) para escolher outra.', { ic: 'aviso' }); return; }
     const p = lk.ref ? lerChave(lk.ref) : null;
     irPara({ abaId: lk.aba, l: p ? p.l : 0, c: p ? p.c : 0 });
@@ -3234,7 +3234,7 @@ export function Planilha({ arquivo, cx }) {
         {!cel && <span className="pl-fx-sep" aria-hidden="true" />}
         {!cel && <button type="button" className="pl-fx-b pl-fx-ok" data-fx-cancelar aria-label="Cancelar" title="Cancelar (Esc)" disabled={!edit} onMouseDown={(ev) => ev.preventDefault()} onClick={() => { if (editRef.current) { cancelar(); setTimeout(voltarFocoGrade, 0); } }}><Icone n="x" /></button>}
         {!cel && <button type="button" className="pl-fx-b pl-fx-ok" data-fx-confirmar aria-label="Inserir" title="Inserir (Enter)" disabled={!edit} onMouseDown={(ev) => ev.preventDefault()} onClick={() => { if (editRef.current && confirmar(null)) setTimeout(voltarFocoGrade, 0); }}><Icone n="check" /></button>}
-        <button type="button" className="pl-fx-b" title="Inserir função" aria-label="Inserir função" data-cmd="formula.inserir" onClick={() => trata('formula.inserir')}><i>fx</i></button>
+        <button type="button" className="pl-fx-b" title="Inserir função" aria-label="Inserir função" data-cmd="formula.inserir" onClick={() => trata('formula.inserir')}><i aria-hidden="true">fx</i></button>
         <div className="pl-fx-campo" onClick={() => { if (!edit && !somenteLeitura) comecarEdicao({ modo: 'editar', onde: cel ? 'banda' : 'barra' }); }}>
           {edit && !cel
             ? <CampoFormula ref={campoBarra} {...campoProps('barra')} classe="barra" rotulo="Conteúdo da célula" focar={edit.onde === 'barra'} />

@@ -8,6 +8,7 @@ import { juntar } from './docx/lerDocx.js';
 import { xmlDecidido, rPrAceito, pPrAceito, semMarcaPar } from './comandosAlteracoes.js';
 import { porPPr, filhoXml } from './docx/propsXml.js';
 import { lerComentarios, comComentario } from './comentariosXml.js';
+import { compararTabelas, daParaComparar } from './compararTabela.js'; /* v0.6.296 */
 
 const RE_TOKEN = /\s+|\p{N}+(?:[.,:/]\p{N}+)*%?|[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*|[^\s\p{L}\p{N}]/gu; /* número com vírgula, data e hora contam como uma palavra */
 const ehMarcaCom = (b) => /^<w:commentRange(?:Start|End)\b[^>]*\/>$|^<w:r\b[^>]*>(?:<w:rPr>[\s\S]*?<\/w:rPr>)?<w:commentReference\b[^>]*\/><\/w:r>$/.test(b || '');
@@ -61,29 +62,36 @@ export function compararCorpos(a, b, o) {
   let id = o.idInicial || 900000;
   const rev = (t) => ({ t, id: String(id++), autor: o.autor || 'Autor', data: o.data });
   const ins = rev('ins'), del = rev('del');
-  const marcarPar = (bl, r) => ({ ...bl, bruto: '', assin: '', pPr: comMarcaPar(bl.pPr, r), itens: bl.itens.filter((i) => i.tipo === 'texto' || ehMarcaCom(i.bruto) || r.t === 'ins').map((i) => (i.tipo === 'texto' ? { ...i, rev: i.rev && r.t === 'ins' ? i.rev : r } : i)) });
+  const blocos = blocosComparados(A, B, ins, del, o);
+  /* o fim do corpo (a seção do documento) fica por último */
+  const s = blocos.findIndex((x) => x.tipo !== 'p' && x.nome === 'w:sectPr');
+  if (s >= 0 && s !== blocos.length - 1) blocos.push(blocos.splice(s, 1)[0]);
+  return { antes: B.antes, depois: B.depois, blocos };
+}
+const marcarPar = (bl, r) => ({ ...bl, bruto: '', assin: '', pPr: comMarcaPar(bl.pPr, r), itens: bl.itens.filter((i) => i.tipo === 'texto' || ehMarcaCom(i.bruto) || r.t === 'ins').map((i) => (i.tipo === 'texto' ? { ...i, rev: i.rev && r.t === 'ins' ? i.rev : r } : i)) });
+/** os blocos (do corpo ou de uma célula) de b com as diferenças de a marcadas */
+function blocosComparados(A, B, ins, del, o) {
+  const op = { lcs, marcar: marcarPar, comparar: (a, b) => blocosComparados({ blocos: a }, { blocos: b }, ins, del, o) }, ehTab = (x) => !!x && x.nome === 'w:tbl' && daParaComparar(x.bruto), tabela = (y, x) => ({ ...(x || y), assin: '', bruto: compararTabelas(y ? y.bruto : null, x ? x.bruto : null, ins, del, op) });
   const blocos = [], ka = A.blocos.map(textoDe), kb = B.blocos.map(textoDe);
   const pares = lcs(A.blocos.map((x, i) => [x.tipo + ':' + ka[i], i]), B.blocos.map((x, i) => [x.tipo + ':' + kb[i], i]), (x) => x[0]);
   let ia = 0, ib = 0;
   const trecho = (fa, fb) => { /* os blocos que mudaram entre dois iguais */
     const xa = A.blocos.slice(ia, fa), xb = B.blocos.slice(ib, fb);
-    const pa = xa.filter((x) => x.tipo === 'p'), pb = xb.filter((x) => x.tipo === 'p');
-    let k = 0;
+    const pa = xa.filter((x) => x.tipo === 'p'), ta = xa.filter((x) => x.nome === 'w:tbl');
+    let k = 0, kt = 0;
     for (const x of xb) {
-      if (x.tipo !== 'p') { blocos.push(x); continue; } /* tabela e outras ilhas novas entram sem marca (limite) */
+      if (x.nome === 'w:tbl') { const y = ta[kt++]; blocos.push(ehTab(x) && (!y || ehTab(y)) ? tabela(y || null, x) : x); continue; } /* v0.6.296: a tabela, célula por célula */
+      if (x.tipo !== 'p') { blocos.push(x); continue; } /* outras ilhas novas entram sem marca (limite) */
       const y = pa[k++];
       if (!y) { blocos.push(marcarPar(x, ins)); continue; }
       blocos.push(compararParagrafo(y, x, ins, del, o));
     }
     for (const y of pa.slice(k)) blocos.push(marcarPar(y, del));
-    void pb;
+    for (const y of ta.slice(kt)) if (ehTab(y)) blocos.push(tabela(y, null));
   };
   for (const [i, j] of pares) { trecho(i, j); const x = A.blocos[i], y = B.blocos[j]; blocos.push(o.combinar && x.tipo === 'p' && x.itens.some((t) => t.tipo === 'ilha' && ehMarcaCom(t.bruto)) ? compararParagrafo(x, y, ins, del, o) : y); ia = i + 1; ib = j + 1; } /* Combinar: o parágrafo igual com comentário do original fica com as marcas dele */
   trecho(A.blocos.length, B.blocos.length);
-  /* o fim do corpo (a seção do documento) fica por último */
-  const s = blocos.findIndex((x) => x.tipo !== 'p' && x.nome === 'w:sectPr');
-  if (s >= 0 && s !== blocos.length - 1) blocos.push(blocos.splice(s, 1)[0]);
-  return { antes: B.antes, depois: B.depois, blocos };
+  return blocos;
 }
 
 /** um parágrafo que mudou: palavra por palavra */

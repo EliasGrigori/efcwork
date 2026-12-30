@@ -46,9 +46,19 @@ export function pPrRejeitado(pPr) {
 }
 /** a marca de inserção/exclusão da marca ¶ (dentro do rPr do pPr) */
 export const semMarcaPar = (pPr) => pPr.replace(/(<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*?)<w:(?:ins|del)\b[^>]*\/>/g, '$1').replace(/<w:rPr><\/w:rPr>/g, '');
+const RE_LINHA = /<w:trPr>(?:(?!<\/w:trPr>)[\s\S])*?<w:(ins|del)\b[^>]*\/>/;
+export const marcaDaLinha = (trPr) => (RE_LINHA.exec(trPr || '') || [])[1] || '', semMarcaLinha = (trPr) => trPr.replace(/(<w:trPr>(?:(?!<\/w:trPr>)[\s\S])*?)<w:(?:ins|del)\b[^>]*\/>/g, '$1').replace(/<w:trPr><\/w:trPr>/g, '');
+/** v0.6.296: a linha de tabela inserida ou excluída (a marca fica no trPr): sai inteira, ou fica sem a marca */
+function linhasDecididas(xml, aceitar) {
+  let s = xml; for (let m = RE_LINHA.exec(s), n = 0; m && n < 5000; m = RE_LINHA.exec(s), n++) {
+    const i = Math.max(s.lastIndexOf('<w:tr>', m.index), s.lastIndexOf('<w:tr ', m.index)); if (i < 0) break; const sai = (m[1] === 'del') === aceitar;
+    s = sai ? s.slice(0, i) + s.slice(filhos(s, i)[0].fim) : s.slice(0, m.index) + semMarcaLinha(m[0] + '</w:trPr>').replace(/<\/w:trPr>$/, '') + (semMarcaLinha(m[0] + '</w:trPr>') ? '' : '<w:trPr>') + s.slice(m.index + m[0].length);
+  }
+  return s;
+}
 /** aceitar ou rejeitar tudo o que ficou dentro de um pedaço de XML do Word */
 export function xmlDecidido(bruto, aceitar) {
-  let s = marcasDeMover(bruto);
+  let s = marcasDeMover(linhasDecididas(bruto, aceitar));
   if (aceitar) { s = tirar(tirar(s, 'del'), 'moveFrom'); s = desembrulhar(desembrulhar(s, 'ins'), 'moveTo'); s = s.replace(/<w:rPrChange\b[^>]*\/>|<w:rPrChange\b[^>]*>[\s\S]*?<\/w:rPrChange>/g, '').replace(/<w:pPrChange\b[^>]*>[\s\S]*?<\/w:pPrChange>/g, ''); }
   else { s = tirar(tirar(s, 'ins'), 'moveTo'); s = voltarTexto(desembrulhar(desembrulhar(s, 'del'), 'moveFrom')); s = s.replace(/<w:rPr>((?:(?!<\/w:rPr>)[\s\S])*?)<w:rPrChange\b[^>]*>(?:<w:rPr>([\s\S]*?)<\/w:rPr>|<w:rPr\/>)?<\/w:rPrChange><\/w:rPr>/g, (x, a, b) => (b ? `<w:rPr>${b}</w:rPr>` : '')).replace(/<w:pPr>[\s\S]*?<\/w:pPr>/g, (p) => pPrRejeitado(p)); }
   return s;
@@ -110,6 +120,12 @@ export function acoesAlteracoes({ ctx }) {
         if (!novos) continue;
         tr.replaceWith(x.de, x.de + n.nodeSize, novos);
       }
+    }
+    /* v0.6.296: a linha inserida ou excluída, depois que não sobra nenhuma alteração dentro dela: sai, ou perde a marca */
+    const ls = []; tr.doc.descendants((n, pos) => { if (n.type.name === 'linha' && marcaDaLinha(n.attrs.cabeca)) ls.push([n, pos]); return !n.isTextblock; });
+    for (const [n, pos] of ls.reverse()) {
+      let resta = false; n.descendants((x) => { if (x.marks.some((m) => m.type === sc.marks.revisao) || (x.type.name === 'paragrafo' && /<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*?<w:(?:ins|del)\b/.test(x.attrs.pPr))) resta = true; return !resta; }); if (resta) continue;
+      if ((marcaDaLinha(n.attrs.cabeca) === 'del') === aceitar) { const $l = tr.doc.resolve(pos), so = $l.parent.childCount === 1; if (so) tr.delete($l.before(), $l.after()); else tr.delete(pos, pos + n.nodeSize); } else tr.setNodeMarkup(pos, null, { ...n.attrs, cabeca: semMarcaLinha(n.attrs.cabeca) });
     }
     v().dispatch(tr.scrollIntoView());
     gravar(rotulo);
