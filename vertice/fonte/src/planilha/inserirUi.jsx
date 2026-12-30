@@ -85,11 +85,11 @@ export function JanelaStatus({ subtitulo, fx0, aoAplicar, aoFechar }) {
 
 /* ---------- Link ---------- */
 export function JanelaLink({ c, celula, atual, texto0, abaAtualId, aoSalvar, aoRemover, aoFechar }) {
-  const tipo0 = atual ? (atual.t === 'a' ? 'a' : /^mailto:/i.test(atual.u || '') ? 'e' : 'u') : 'u';
+  const tipo0 = atual ? (atual.t === 'a' || atual.t === 'n' ? 'a' : /^mailto:/i.test(atual.u || '') ? 'e' : 'u') : 'u';
   const [tipo, setTipo] = useState(tipo0);
-  const [u, setU] = useState(atual && atual.t === 'u' ? String(atual.u).replace(/^mailto:/i, '') : '');
+  const [u, setU] = useState(atual && (atual.t === 'u' || atual.t === 'f') ? String(atual.u).replace(/^mailto:/i, '') : '');
   const [aba, setAba] = useState(atual && atual.t === 'a' ? atual.a : abaAtualId);
-  const [ref, setRef] = useState(atual && atual.t === 'a' ? atual.r : 'A1');
+  const [ref, setRef] = useState(atual && atual.t === 'a' ? atual.r : atual && atual.t === 'n' ? atual.n : 'A1');
   const [texto, setTexto] = useState(texto0 || '');
   const [erro, setErro] = useState('');
   const abas = c.ordem.filter((id) => !c.abas[id].oculta || id === aba);
@@ -114,7 +114,7 @@ export function JanelaLink({ c, celula, atual, texto0, abaAtualId, aoSalvar, aoR
           {tipo === 'a' && (
             <>
               <label className="rg-campo"><span>Aba</span><select value={aba} data-lk-aba onChange={(ev) => setAba(ev.target.value)}>{abas.map((id) => <option key={id} value={id}>{c.abas[id].nome}</option>)}</select></label>
-              <label className="rg-campo"><span>Célula</span><input value={ref} data-lk-ref spellCheck={false} maxLength={12} onChange={(ev) => { setRef(ev.target.value); setErro(''); }} /></label>
+              <label className="rg-campo"><span>Célula ou nome</span><input value={ref} data-lk-ref spellCheck={false} maxLength={255} onChange={(ev) => { setRef(ev.target.value); setErro(''); }} /></label>
             </>
           )}
         </section>

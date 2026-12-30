@@ -402,7 +402,7 @@ export function causaDoErro(motor, c, abaId, l, col, titulo) {
     motivo = 'A fórmula tem um erro de escrita e não pôde ser lida. Abra a célula (dois cliques) para ver o que falta.';
   } else if (o.cod === '#NAME?') {
     const faltam = fm.desc.map((n) => (POR_EN[n] ? POR_EN[n].pt : n));
-    const nomes = dependencias(fm.arv).nomes.filter((n) => !motor.nomesArv.has(n));
+    const nomes = dependencias(fm.arv).nomes.filter((n) => !motor.nomesArv.has(n) && !motor.arvNome(n, fm.abaId));
     if (faltam.length) motivo = `${faltam.join(', ')} ${faltam.length === 1 ? 'é uma função' : 'são funções'} que o Vértice Docs ainda não calcula${faltam.some((n) => funcaoDoExcelQueFalta(n)) ? ' (no Excel funciona)' : ''}. A fórmula está guardada e não se perde.`;
     else if (nomes.length) motivo = `"${nomes[0]}" não é uma célula, uma função nem um nome definido. Se for texto, ponha entre aspas; se for um nome, crie em Fórmulas › Dar nome.`;
     else motivo = ERRO_EXPLICA[o.cod];

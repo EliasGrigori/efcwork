@@ -8,7 +8,7 @@
      são cortadas, e o relatório diz onde. */
 import { zipDoExcel } from './zipDoExcel.js';
 import { lerExternos, lerIter } from './externosXlsx.js';
-import { lerMinis } from '../minigraficos.js'; import { lerFotos } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
+import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
@@ -20,13 +20,13 @@ import { lerGuardada, deslocar, escrever, dependencias } from '../formula.js';
 import { nomesLocais } from '../lambda.js';
 import { IMPL } from '../funcoes.js';
 import { lerValidacoes, lerCondicionais, lerComentarios, lerPessoas } from './extras.js';
-import { lerGraficosAba, ligarRefsAoLivro } from './graficosXlsx.js'; import { criterioDoXlsx } from '../filtroCriterios.js'; import { extrasDaTabela } from './tabelasXlsx.js'; /* v0.6.39 (T0) */ import { lerSegmentacoes } from './segmentacaoXlsx.js'; /* v0.6.41 (S1) */
+import { lerGraficosAba, ligarRefsAoLivro } from './graficosXlsx.js'; import { colunaDoXlsx } from '../filtroCriterios.js'; import { extrasDaTabela } from './tabelasXlsx.js'; /* v0.6.39 (T0) */ import { lerSegmentacoes } from './segmentacaoXlsx.js'; /* v0.6.41 (S1) */
 import { ligarCx, dimsDoCx } from './cxXlsx.js'; import { religarAoResumo } from '../cxLer.js'; import { faixaDoResumo } from '../graficos.js';
 import { noCantoDaAbaDeGrafico } from './abaGraficoXlsx.js';
 import { ligarFormaAoLivro } from './formasXlsx.js';
-import { lerImpressaoAba, lerNomesImpressao } from './impressaoXlsx.js';
+import { lerImpressaoAba, lerNomesImpressao, lerFigurasDoCR } from './impressaoXlsx.js';
 import { idObjeto } from '../objetos.js';
-import { urlSegura } from '../inserir.js';
+import { urlSegura, linkDeArquivo } from '../inserir.js';
 import { indiceEstilo, LARG_PADRAO, ALT_PADRAO, NOME_ABA_PADRAO } from '../modelo.js';
 import { painelDoXml } from './painelXlsx.js';
 const MOTIVO_NAO_LE = 'o Vértice Docs ainda não entende esta fórmula';
@@ -170,7 +170,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       const fcx = {};
       for (const fc of tags((tag(t.dentro, 'autoFilter') || {}).dentro || '', 'filterColumn')) fcx[+fc.a.colId || 0] = fc.bruto.replace(/\scolId="[^"]*"/, '');
       tabelas.set(nome.toLowerCase(), {
-        nome, aba: f.nome, l1: p1.l, c1: p1.c, l2: p2.l, c2: p2.c, cols, ...extrasDaTabela(t),
+        nome, aba: f.nome, l1: p1.l, c1: p1.c, l2: p2.l, c2: p2.c, cols, ...extrasDaTabela(t, est.dxfs),
         ...(Object.keys(fcx).length ? { fcx } : {}),
         cab: t.a.headerRowCount === '0' ? 0 : 1, tot: +(t.a.totalsRowCount || 0) > 0 || t.a.totalsRowShown === '1' && +(t.a.totalsRowCount || 0) > 0 ? 1 : 0,
         est: comEstiloProprio(estiloDaTabela(tag(t.dentro, 'tableStyleInfo')), est.tabProprias) || { sem: 1 }, // v0.6.8 (Grok): sem estilo no arquivo, volta sem estilo; v0.6.58 (D-17): estilo próprio leva as peças
@@ -206,9 +206,9 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const formasLidas = []; // v0.6.5: formas (links e textos ligados apontam para o nome da aba até o fim)
   let grFora = 0;
   const nPartesGrafico = conta(/^xl\/charts\/chart\d+\.xml$/i);
-  const nMidias = conta(/^xl\/media\//i);
-  let imgLidas = 0;
-  const fotosCel = await lerFotos(zip, figuraParaTexto); /* v0.6.232: Map vm → foto */
+  const nMidias = conta(/^xl\/media\/[^/]+$/i); /* v0.6.292: a pasta vazia não conta */
+  let imgLidas = 0; const fundosLidos = new Set();
+  const fotosCel = await lerFotos(zip, figuraParaTexto); imgLidas += new Set([...fotosCel.values()].map((f) => f.src)).size; /* v0.6.232: Map vm → foto */
   const minisFora = []; const linksLocais = []; // links de uma aba para outra, ligados no fim
   if (conta(/^xl\/(slicers|slicerCaches|timelines|timelineCaches)\//i)) {
     /* v0.6.13: conta cada segmentação e linha do tempo (uma parte pode ter várias) */
@@ -258,9 +258,10 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     ref = conv(ref, null, 0);
     const k = n.toLowerCase();
     /* repetido: fica o do livro todo (sem localSheetId), que as outras abas usam; os de uma aba só vão para "Ficou de fora" */
+    if (d.a.localSheetId != null && Number.isInteger(+d.a.localSheetId) && vezes.get(k) > 1) { nomesDef[k + '@#' + d.a.localSheetId] = { n, ref, locIdx: +d.a.localSheetId }; continue; } /* v0.6.292: repetido em várias abas: cada aba usa o dela */
     if (nomesDef[k]) {
-      if (d.a.localSheetId == null && nomesDef[k].local) { nomesDef[k] = { n, ref }; juntarFora('Nomes que só valem numa aba (repetidos)', 1, n); }
-      else juntarFora('Nomes que só valem numa aba (repetidos)', 1, n);
+      if (d.a.localSheetId == null && nomesDef[k].local) nomesDef[k] = { n, ref };
+      else juntarFora('Nomes repetidos', 1, n);
       continue;
     }
     nomesDef[k] = { n, ref };
@@ -269,7 +270,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
        (a conta não muda: o EFCdocs procura em todas) */
     if (d.a.localSheetId != null && Number.isInteger(+d.a.localSheetId) && vezes.get(k) === 1) nomesDef[k].locIdx = +d.a.localSheetId;
   }
-  if (areasImpressao) juntarFora('Áreas de impressão com várias partes', areasImpressao, 'veio só a primeira parte');
+  if (areasImpressao) juntarFora('Áreas de impressão com várias partes', areasImpressao, 'uma das partes não é uma faixa de células e ficou de fora');
 
   /* ---------- cada aba ---------- */
   const conteudo = { v: 1, ordem: [], abas: {}, estilos: null, nomes: nomesDef, seq: folhas.length + 1 };
@@ -284,7 +285,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     try {
       const arv = lerGuardada(f);
       const d = dependencias(arv);
-      const locais = d.desconhecidas.length ? nomesLocais(arv) : null, desc = d.desconhecidas.filter((n) => !IMPL[n] && !nomesDef[n.toLowerCase()] && !locais.has(n.toLowerCase())); /* v0.6.238: nome com LAMBDA */
+      const locais = d.desconhecidas.length ? nomesLocais(arv) : null, desc = d.desconhecidas.filter((n) => !IMPL[n] && !nomesDef[n.toLowerCase()] && !vezes.has(n.toLowerCase()) && !locais.has(n.toLowerCase())); /* v0.6.238: nome com LAMBDA */
       if (desc.length) r = 'função ' + [...new Set(desc)].join(', ');
     } catch { r = MOTIVO_NAO_LE; }
     funcaoOk.set(f, r);
@@ -585,7 +586,8 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const ultCol = Math.max(cMax + 50, 25);
     lerColunas(aba, colsDef, ultCol, sDe);
     /* v0.6.0: configurar página (margens, papel, escala, títulos e área de impressão, cabeçalho e rodapé, quebras) */
-    { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}); if (imp) aba.imp = imp; }
+    { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}); if (imp) { imgLidas += await lerFigurasDoCR(zip, F.rels, resto, imp, async (z, parte) => lerRels(await z.texto(relsDe(parte)), parte)); aba.imp = imp; } }
+    { const pf = /<picture\b[^>]*r:id="([^"]+)"/.exec(resto), rf = pf && F.rels && F.rels.get(pf[1]); if (rf && rf.alvo) { const f = await lerFundo(zip, rf.alvo, figuraParaTexto); if (f) { aba.fig = f; fundosLidos.add(rf.alvo); } } } /* v0.6.292: plano de fundo da aba */
     /* v0.6.7: aba que era um Painel do EFCdocs (o JSON vai no extLst): volta como Painel depois de ler todas as abas */
     if (resto.indexOf('urn:efcdocs:painel') >= 0) paineisLidos.push({ aba, resto: resto.slice(resto.indexOf('<efc:painel>')) });
     /* v0.6.0: gráficos da aba */
@@ -656,13 +658,15 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
         let lk = null;
         if (h.a['r:id']) {
           const rr = F.rels && F.rels.get(h.a['r:id']);
-          const u = rr && rr.externo ? urlSegura(rr.url) : '';
-          if (u) lk = { t: 'u', u, ...(dica ? { d: dica } : {}) };
+          const u = rr && rr.externo ? urlSegura(rr.url) : '', l = h.a.location ? String(h.a.location).slice(0, 255) : '';
+          if (rr && rr.externo && linkDeArquivo(rr.url)) lk = { t: 'f', u: rr.url, ...(l ? { l } : {}), ...(dica ? { d: dica } : {}) }; /* v0.6.292: o arquivo não abre daqui, mas o link fica e volta ao salvar */
+          else if (u) lk = { t: 'u', u: l && !u.includes('#') ? u + '#' + l : u, ...(dica ? { d: dica } : {}) };
         } else if (h.a.location) {
-          const m = /^(?:'((?:[^']|'')+)'|([^'!]+))!\$?([A-Za-z]+)\$?(\d+)(?::.*)?$/.exec(String(h.a.location).trim());
-          if (m) linksLocais.push({ aba, p1, p2, nomeAba: (m[1] ? m[1].replace(/''/g, "'") : m[2]).toLowerCase(), r: `${m[3].toUpperCase()}${m[4]}`, d: dica });
+          const loc = String(h.a.location).trim().replace(/^#/, ''), m = /^(?:'((?:[^']|'')+)'|([^'!]+))!\$?([A-Za-z]+)\$?(\d+)(?::.*)?$/.exec(loc) || /^()()\$?([A-Za-z]{1,3})\$?(\d+)(?::.*)?$/.exec(loc);
+          if (m) linksLocais.push({ aba, p1, p2, nomeAba: (m[1] ? m[1].replace(/''/g, "'") : m[2] || F.nome).toLowerCase(), r: `${m[3].toUpperCase()}${m[4]}`, d: dica });
+          else if (nomesDef[loc.toLowerCase()]) lk = { t: 'n', n: nomesDef[loc.toLowerCase()].n, ...(dica ? { d: dica } : {}) };
           else perdidos++;
-          continue;
+          if (!lk) continue;
         }
         if (!lk) { perdidos++; continue; }
         for (let l = p1.l; l <= Math.min(p2.l, p1.l + 200); l++) for (let cc = p1.c; cc <= Math.min(p2.c, p1.c + 50); cc++) {
@@ -670,7 +674,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
         }
         rel.extras.links = (rel.extras.links || 0) + 1;
       }
-      if (perdidos) juntarFora('Links nas células', perdidos, 'link para arquivo, nome definido ou endereço que o Vértice Docs não abre; o texto vem');
+      if (perdidos) juntarFora('Links nas células', perdidos, 'o endereço não é seguro ou não existe; o texto vem');
     }
     /* v0.6.3: filtro automático (setas + critérios de lista) e aba protegida */
     const filtros = [...(F.filtros || [])];
@@ -684,17 +688,12 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
         const cr = {}, cx = {};
         let naoEntram = 0;
         for (const fc of colunas) {
-          const lista = tag(fc.dentro, 'filters');
           const col = p1.c + (+fc.a.colId || 0);
-          if (lista && !/<dateGroupItem\b/.test(lista.dentro) && col >= p1.c && col <= p2.c) {
-            const v = tags(lista.dentro, 'filter').map((x) => x.a.val ?? '');
-            if (lista.a.blank === '1' || lista.a.blank === 'true') v.push('');
-            cr[col] = { v };
-          } else if (col >= p1.c && col <= p2.c) { const k = criterioDoXlsx(fc.dentro); /* v0.6.24.3: texto, número, data, 10 primeiros e média valem no app; o resto fica como veio */ if (k) cr[col] = k; else { naoEntram++; cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); } }
+          if (col >= p1.c && col <= p2.c) { const k = colunaDoXlsx(fc.dentro, est.dxfs); /* v0.6.24.3 e v0.6.292: lista, datas, cor, texto, número, 10 primeiros e média valem no app; o resto fica como veio */ if (k) { cr[col] = k; if (k.dg) cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); } else { naoEntram++; cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); } }
         }
         /* v0.6.11 (D-24): critério que o app não entende (data, cor, "maiores que") fica guardado em cx e volta ao salvar */
         aba.fil = { fx: `${chave(p1.l, p1.c)}:${chave(p2.l, p2.c)}`, cr, ...(Object.keys(cx).length ? { cx } : {}) };
-        if (naoEntram) juntarFora('Filtros', naoEntram, 'critérios de data, cor ou "maiores que" ficam como vieram (as linhas continuam escondidas e o critério volta ao salvar); para mudar, use o filtro aqui');
+        if (naoEntram) juntarFora('Filtros', naoEntram, 'critérios que o app não conhece (como o de ícone) ficam como vieram (as linhas continuam escondidas e o critério volta ao salvar); para mudar, use o filtro aqui');
       } else if (colunas.length) juntarFora('Filtros', 1, 'as linhas escondidas pelo filtro continuam escondidas; os botões de filtro não vêm');
       if (colunas.length && p1 && p2) filtros.push({ l1: p1.l + 1, l2: p2.l });
     }
@@ -722,7 +721,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     conteudo.abas[id] = aba;
     for (const nm of Object.values(nomesDef)) if (nm.locIdx === F.idx) { nm.loc = id; delete nm.locIdx; }
   }
-  for (const nm of Object.values(nomesDef)) { delete nm.locIdx; delete nm.local; }
+  for (const [k, nm] of Object.entries(nomesDef)) { if (k.includes('@#')) { delete nomesDef[k]; if (nm.loc) nomesDef[k.replace(/@#.*$/, '@' + nm.loc)] = nm; } delete nm.locIdx; delete nm.local; }
 
   if (abasZero.length) rel.avisos.push(`${abasZero.length === 1 ? `Na aba "${abasZero[0]}"` : `Nas abas ${abasZero.map((n) => `"${n}"`).join(', ')}`}, as linhas que o arquivo não lista ficavam escondidas no Excel; aqui continuam escondidas (Layout › Reexibir mostra de novo).`);
   if (tabelas.size) rel.avisos.push(`${tabelas.size === 1 ? 'A tabela' : `As ${tabelas.size} tabelas`} do Excel ${tabelas.size === 1 ? 'vem e volta' : 'vêm e voltam'} ao salvar como Excel; aqui, nas fórmulas, o nome da coluna virou o endereço${exemploTabela ? ` (por exemplo, ${exemploTabela})` : ''}. A conta é a mesma.`);
@@ -746,7 +745,10 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     a.nome = n;
   });
   if (conteudo.ordem.every((id) => conteudo.abas[id].oculta)) delete conteudo.abas[conteudo.ordem[0]].oculta;
-  if (nMidias > imgLidas && !fora.has('Imagens')) juntarFora('Imagens', nMidias - imgLidas, 'figuras dentro de formas, de células ou de fundo não vêm');
+  /* v0.6.292: a figura que é só a cara de um botão, controle ou objeto incorporado já foi contada com ele */
+  let deControle = 0; for (const n of nomes.filter((x) => /^xl\/drawings\/_rels\/vmlDrawing[^/]*\.vml\.rels$/i.test(x))) { const s = new Set(); for (const r of lerRels(await zip.texto(n), n.replace('/_rels/', '/').replace(/\.rels$/, '')).values()) if (/\.(emf|wmf)$/i.test(r.alvo || '')) s.add(r.alvo); deControle += s.size; }
+  imgLidas += fundosLidos.size + deControle;
+  if (nMidias > imgLidas && !fora.has('Imagens')) juntarFora('Imagens', nMidias - imgLidas, 'figuras dentro de formas ou de gráficos não vêm');
   if (nPartesGrafico > graficosLidos.length + grFora) juntarFora('Gráficos', nPartesGrafico - graficosLidos.length - grFora, 'não estão presos a nenhuma aba');
   /* links de dentro da planilha: o nome da aba vira o id */
   {

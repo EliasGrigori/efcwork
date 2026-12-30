@@ -312,8 +312,8 @@ export function JanelaNomes({ c, aoIr, aoRenomear, aoExcluir, aoNovo, aoFechar, 
             <thead><tr><th>Nome</th><th>Aponta para</th><th /></tr></thead>
             <tbody>
               {lista.map((n) => (
-                <tr key={n.n}>
-                  <td><b>{n.n}</b></td>
+                <tr key={n.n + (n.loc || '')}>
+                  <td><b>{n.n}</b>{n.loc && c.abas[n.loc] && <small className="pl-nome-loc"> só em {c.abas[n.loc].nome}</small>}</td>
                   <td><button type="button" className="lnk" onClick={() => { aoIr(n); aoFechar(); }}>{paraMostrar(n.ref)}</button></td>
                   <td className="acoes">
                     {!somenteLeitura && aoMudar && <button type="button" className="iconbtn" title="Mudar o valor ou para onde aponta (todas as fórmulas acompanham)" aria-label={'Mudar ' + n.n} onClick={() => aoMudar(n)}><Icone n="formatar" /></button>}

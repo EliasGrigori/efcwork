@@ -251,7 +251,7 @@ const prepDe = (fil, col, x, f) => {
 const passa = (fil, col, texto, l, x, f) => {
   const cr = fil.cr[col];
   if (!cr) return true;
-  if (Array.isArray(cr.v)) return cr.v.includes(texto);
+  if (Array.isArray(cr.v) && !cr.dg) return cr.v.includes(texto);
   return passaCriterio(cr, x && x.valorDe ? x.valorDe(l, col) : texto, texto, x && x.corDe ? x.corDe(l, col) : null, prepDe(fil, col, x, f));
 };
 /** Linhas de dados que o filtro esconde. textoDe(l, c) = texto mostrado na célula; x = { valorDe, corDe }. */
@@ -271,7 +271,7 @@ export function linhasEscondidasPeloFiltro(fil, textoDe, x) {
  * quem foi escondido por outra coluna aparece com ok:false.
  * Devolve [{ t (texto), n (quantas linhas), marcado, ok }], em ordem crescente (vazios no fim).
  */
-export function valoresDaColuna(fil, col, textoDe, valorDe, corDe) {
+export function valoresDaColuna(fil, col, textoDe, valorDe, corDe, comValor = false) {
   const f = faixaDoFiltro(fil);
   if (!f) return [];
   const cr = fil.cr || {};
@@ -286,14 +286,14 @@ export function valoresDaColuna(fil, col, textoDe, valorDe, corDe) {
   }
   const lista = [...mapa.values()].sort((a, b) => compararNivel(a.v, b.v, false));
   const atual = cr[col];
-  return lista.map((e) => ({ t: e.t, n: e.n, ok: e.ok, marcado: atual && Array.isArray(atual.v) ? atual.v.includes(e.t) : true }));
+  return lista.map((e) => ({ t: e.t, n: e.n, ok: e.ok, marcado: atual && Array.isArray(atual.v) ? passaCriterio(atual, e.v, e.t) : true, ...(comValor ? { v: e.v } : {}) }));
 }
 /** Muda o critério de uma coluna: escolhidos = textos que ficam. Todos marcados = sem critério. */
-export function comCriterio(fil, col, escolhidos, todos) {
+export function comCriterio(fil, col, escolhidos, todos, dg) {
   const cr = { ...(fil.cr || {}) };
   const sel = [...new Set(escolhidos)];
   if (todos && sel.length >= todos.length && todos.every((t) => sel.includes(t))) delete cr[col];
-  else cr[col] = { v: sel };
+  else cr[col] = { v: sel, ...(dg && dg.length ? { dg } : {}) }; /* v0.6.292: dg = as datas marcadas, por ano, mês ou dia (o Excel guarda assim) */
   return { ...fil, cr };
 }
 export const semCriterios = (fil) => ({ ...fil, cr: {} });
@@ -303,7 +303,9 @@ export const semCriterios = (fil) => ({ ...fil, cr: {} });
  * Devolve as mudanças { 'conteudo.abas.ID.ocL': ..., ...ocF } já prontas para cx.aplicar.
  */
 /** v0.6.11 (Grok B05): aviso quando o critério que veio do Excel (data, cor) sai porque a pessoa mexeu no filtro aqui. */
-export const AVISO_CX = ' O filtro de data ou de cor que veio do Excel saiu: agora valem só os filtros feitos aqui.';
+/** v0.6.292: há critério do Excel que o app não aplica? (o de data fica também em cx, como veio, mas vale aqui) */
+export const temCxFora = (fil) => !!(fil && fil.cx && Object.keys(fil.cx).some((k) => !(fil.cr && fil.cr[k])));
+export const AVISO_CX = ' Um filtro que veio do Excel saiu: agora valem só os filtros feitos aqui.';
 export function mudancasDoFiltro(aba, abaId, fil, textoDe, x) {
   /* v0.6.11 (D-24): mexeu no filtro aqui, o critério que veio do Excel e que o app não entende (data, cor) sai junto,
      para a tela e o arquivo ficarem iguais (as linhas que ele escondia passam a seguir só os critérios daqui) */

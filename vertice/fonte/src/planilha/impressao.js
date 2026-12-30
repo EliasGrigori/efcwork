@@ -1,11 +1,14 @@
 /* EFCdocs v0.6.0 — Imprimir e PDF da planilha: configurar página e paginar (regras puras, como no Excel).
    Cada aba guarda  imp: {
-     area: 'A1:F41' (vazio = o que tem dado), orient: 'retrato'|'paisagem', papel: 'A4'|'carta'|'oficio',
+     area: 'A1:F41' ou várias partes 'A1:F41;H1:J9' (vazio = o que tem dado), orient: 'retrato'|'paisagem', papel: 'A4'|'carta'|'oficio',
      marg: { t, b, l, r, cab, rod } em cm, escala: { modo: 'nenhum'|'pagina'|'colunas'|'linhas'|'pct'|'paginas', pct, largura, altura },
      titLin: '1:2' (linhas repetidas no topo), titCol: 'A:A' (colunas repetidas à esquerda),
      cab: { e, c, d }, rod: { e, c, d } (textos com &[Página] &[Páginas] &[Data] &[Hora] &[Aba] &[Arquivo]),
+     cab1/rod1 (1ª página diferente) e cabP/rodP (páginas pares diferentes): só existem quando ligados (v0.6.292), num1: número da 1ª página,
      grade, titulos (A B C / 1 2 3), centH, centV, ordem: 'baixo'|'lado', qL: [linhas onde começa página], qC: [colunas] }
    Medidas internas em pontos (1/72 pol.). 1 px da grade = 0,75 pt (como o Excel a 96 ppp). */
+
+import { limparCR, secoes, textoDoLado, ladoParaExcel } from './cabecalhoPagina.js'; import { lerEndereco, normalFaixa } from './ref.js';
 
 export const PAPEIS = { A4: { w: 595.28, h: 841.89, nome: 'A4 (21 × 29,7 cm)', xl: 9 }, carta: { w: 612, h: 792, nome: 'Carta (21,6 × 27,9 cm)', xl: 1 }, oficio: { w: 612, h: 1008, nome: 'Ofício (21,6 × 35,6 cm)', xl: 5 } };
 export const MARGENS = {
@@ -29,9 +32,9 @@ export function normalizarImp(x) {
   const o = x && typeof x === 'object' ? x : {};
   const m = o.marg && typeof o.marg === 'object' ? o.marg : {};
   const e = o.escala && typeof o.escala === 'object' ? o.escala : {};
-  const tr = (q) => ({ e: txt(q && q.e), c: txt(q && q.c), d: txt(q && q.d) });
+  const tr = (q) => limparCR(q, txt), extra = {}; for (const k of ['cab1', 'rod1', 'cabP', 'rodP']) if (o[k] && typeof o[k] === 'object') extra[k] = tr(o[k]); if (Number.isInteger(o.num1) && o.num1 >= 0 && o.num1 < 1e5) extra.num1 = o.num1;
   return {
-    area: txt(o.area, 60).toUpperCase().replace(/\$/g, ''),
+    area: txt(o.area, 600).toUpperCase().replace(/\$/g, ''),
     orient: o.orient === 'paisagem' ? 'paisagem' : 'retrato',
     papel: PAPEIS[o.papel] ? o.papel : 'A4',
     marg: { t: num(m.t, 1.9, 0, 10), b: num(m.b, 1.9, 0, 10), l: num(m.l, 1.8, 0, 10), r: num(m.r, 1.8, 0, 10), cab: num(m.cab, 0.8, 0, 10), rod: num(m.rod, 0.8, 0, 10) },
@@ -40,13 +43,19 @@ export function normalizarImp(x) {
     cab: o.cab ? tr(o.cab) : { ...IMP_PADRAO.cab }, rod: o.rod ? tr(o.rod) : { ...IMP_PADRAO.rod },
     grade: !!o.grade, titulos: !!o.titulos, centH: !!o.centH, centV: !!o.centV, ordem: o.ordem === 'lado' ? 'lado' : 'baixo',
     qL: Array.isArray(o.qL) ? [...new Set(o.qL.filter((v) => Number.isInteger(v) && v > 0))].sort((a, b) => a - b).slice(0, 1000) : [],
-    qC: Array.isArray(o.qC) ? [...new Set(o.qC.filter((v) => Number.isInteger(v) && v > 0))].sort((a, b) => a - b).slice(0, 500) : [],
+    qC: Array.isArray(o.qC) ? [...new Set(o.qC.filter((v) => Number.isInteger(v) && v > 0))].sort((a, b) => a - b).slice(0, 500) : [], ...extra,
   };
 }
 /** Só guarda no arquivo o que é diferente do padrão (arquivo pequeno). */
 export function impParaGuardar(imp) {
   const n = normalizarImp(imp);
   return JSON.stringify(n) === JSON.stringify(normalizarImp({})) ? undefined : n;
+}
+
+/** v0.6.292: a área de impressão pode ter várias partes (cada uma sai na página dela): 'A1:B9;D1:E9' → faixas; null = texto que não é área. */
+export function lerAreas(t) {
+  const ps = String(t || '').split(/[;,]/).map((x) => x.trim()).filter(Boolean), fs = ps.map((x) => lerEndereco(x));
+  return fs.some((f) => !f) ? null : fs.map(normalFaixa);
 }
 
 /** "1:2" → { a: 0, b: 1 } · "A:B" → { a: 0, b: 1 } (0 a n-1); null se vazio ou inválido */
@@ -187,36 +196,16 @@ export function textoCampos(t, { pagina, paginas, aba, arquivo, agora = new Date
 
 /* ---------- Excel: cabeçalho/rodapé (&L &C &R, &P &N &D &T &A &F) ---------- */
 export function cabParaExcel(q) {
-  const conv = (t) => String(t || '').replace(/&(?!\[)/g, '&&').replace(/&\[P[áa]gina\]/gi, '&P').replace(/&\[P[áa]ginas\]/gi, '&N').replace(/&\[Data\]/gi, '&D').replace(/&\[Hora\]/gi, '&T').replace(/&\[Aba\]/gi, '&A').replace(/&\[Arquivo\]/gi, '&F');
   const p = [];
-  if (q.e) p.push('&L' + conv(q.e));
-  if (q.c) p.push('&C' + conv(q.c));
-  if (q.d) p.push('&R' + conv(q.d));
+  for (const [l, k] of [['e', '&L'], ['c', '&C'], ['d', '&R']]) if (q[l]) p.push(k + ladoParaExcel(q, l));
   return p.join('');
 }
-export function cabDoExcel(s) {
-  const out = { e: '', c: '', d: '' };
-  if (!s) return out;
-  let atual = 'c';
-  let i = 0;
-  const t = String(s);
-  while (i < t.length) {
-    const ch = t[i];
-    if (ch === '&' && i + 1 < t.length) {
-      const k = t[i + 1];
-      if (k === 'L') { atual = 'e'; i += 2; continue; }
-      if (k === 'C') { atual = 'c'; i += 2; continue; }
-      if (k === 'R') { atual = 'd'; i += 2; continue; }
-      const mapa = { P: '&[Página]', N: '&[Páginas]', D: '&[Data]', T: '&[Hora]', A: '&[Aba]', F: '&[Arquivo]', '&': '&' };
-      if (mapa[k]) { out[atual] += mapa[k]; i += 2; continue; }
-      if (k === '"') { const f = t.indexOf('"', i + 2); i = f < 0 ? t.length : f + 1; continue; } // fonte: pula
-      if (/[0-9]/.test(k)) { i += 2; while (/[0-9]/.test(t[i] || '')) i++; continue; } // tamanho: pula
-      if (/[BIUSXYEKGHOZ]/.test(k)) { i += 2; continue; } // negrito, itálico... pula
-      i += 2; continue;
-    }
-    out[atual] += ch; i++;
-  }
-  return { e: out.e.slice(0, 120), c: out.c.slice(0, 120), d: out.d.slice(0, 120) };
+/** Só o texto. cabCompleto traz também a letra (negrito, tamanho, cor), v0.6.292. */
+export const cabDoExcel = (s) => { const { x: _x, ...q } = cabCompleto(s); return q; };
+export function cabCompleto(s) {
+  const r = secoes(s), out = { e: textoDoLado(r.e).slice(0, 255), c: textoDoLado(r.c).slice(0, 255), d: textoDoLado(r.d).slice(0, 255) }, x = {};
+  for (const l of ['e', 'c', 'd']) if (out[l] && ladoParaExcel(out, l) !== r[l]) x[l] = r[l]; /* v0.6.292: a letra (negrito, tamanho, cor) vem junto */
+  return Object.keys(x).length ? { ...out, x } : out;
 }
 
 /**

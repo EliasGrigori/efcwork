@@ -8,7 +8,7 @@ import { ajustarObjetosEstrutura } from './objetos.js';
 import { refsDoPlano } from './graficoPlano.js';
 import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURAS, moverIntervalos } from './protecao.js'; /* v0.6.240 */
 import { continuarSerie } from './entrada.js'; import { descerNoTexto } from './molde.js'; import { chavesDe, guardarChaves, GRANDES } from '../nucleo/diario.js'; import { passosIndice } from './indice.js'; /* v0.6.251 */
-import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js';
+import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js'; import { normalizarImp, impParaGuardar, lerAreas, lerIntervalo } from './impressao.js';
 import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
 import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { andarCelulas, andarDeFora } from './andarCelulas.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
 
@@ -666,6 +666,7 @@ export function* passosEstrutura(c, abaId, eixo, i, n, guardar = false) {
     const pecas = pn.pecas.map((q) => { if (q.t !== 'grafico') return q; const g = moverG(q.g, id); if (g === q.g) return q; mexeu = true; return { ...q, g }; });
     if (mexeu) mud[`conteudo.abas.${id}.painel`] = { ...pn, pecas };
   }
+  if (aba.imp) { const v = moverImp(aba.imp, eixo, i, n); if (v !== aba.imp) mud[`conteudo.abas.${abaId}.imp`] = v; } /* v0.6.292 */
   { const mm = moverMinis(c, abaId, eixo, i, n); for (const id of Object.keys(mm)) mud[`conteudo.abas.${id}.mini`] = mm[id]; } /* v0.6.231 */
   if (aba.cen) { const l = aba.cen.map((s) => { const cel = {}; for (const [k, v] of Object.entries(s.cel)) { const p = lerChave(k), q = p && moverFaixa({ l1: p.l, l2: p.l, c1: p.c, c2: p.c }, eixo, i, n); if (q) cel[chave(q.l1, q.c1)] = v; } return { ...s, cel }; }).filter((s) => Object.keys(s.cel).length); mud[`conteudo.abas.${abaId}.cen`] = l.length ? l : undefined; } /* v0.6.239 */
   if (aba.inter) { const v = moverIntervalos(aba.inter, eixo, i, n); if (!v || v.some((q, j) => q !== aba.inter[j]) || v.length !== aba.inter.length) mud[`conteudo.abas.${abaId}.inter`] = v; } /* v0.6.240 */
@@ -764,6 +765,7 @@ export function renomearAba(c, abaId, novo) {
 export function excluirAba(c, abaId) {
   const nome = c.abas[abaId].nome, nomesAntes = c.ordem.map((id) => c.abas[id].nome);
   const mud = { [`conteudo.abas.${abaId}`]: undefined, 'conteudo.ordem': c.ordem.filter((x) => x !== abaId) };
+  { const l = Object.entries(c.nomes || {}), fica = l.filter(([k]) => !k.endsWith('@' + abaId)); if (fica.length < l.length) mud['conteudo.nomes'] = Object.fromEntries(fica); } /* v0.6.292: o nome que só valia nela sai junto */
   for (const id of c.ordem) {
     if (id === abaId) continue;
     const aba = c.abas[id];
@@ -796,7 +798,8 @@ export function duplicarAba(c, abaId) {
   copia.id = id; copia.nome = `${base} (${n})`;
   for (const d of [copia.din, ...(copia.dins || [])]) if (d) { delete d.xl; delete d.ocu; delete d.per; /* a cópia não leva os botões: o filtro só deles também não */ } delete copia.dinX; delete copia.dinNao; /* v0.6.227 */
   delete copia.org; delete copia.seg; delete copia.segFora; /* v0.6.13 (D-29): a cópia não leva as partes do original (a tabela dinâmica e as segmentações ficam com a aba de origem; v0.6.44: também no app) */
-  return { id, mud: { [`conteudo.abas.${id}`]: copia, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1 } };
+  const locais = Object.entries(c.nomes || {}).filter(([, n]) => n && n.loc === abaId), troca = (r) => reescrever(r, (a) => renomearAbaNaArvore(a, orig.nome, copia.nome)); /* v0.6.292: a cópia leva os nomes que só valem na aba, apontando para ela (como o Excel) */
+  return { id, mud: { [`conteudo.abas.${id}`]: copia, 'conteudo.ordem': ordem, 'conteudo.seq': c.seq + 1, ...(locais.length ? { 'conteudo.nomes': { ...c.nomes, ...Object.fromEntries(locais.map(([k, n]) => [k.replace(/@.*$/, '') + '@' + id, { ...n, ref: troca(n.ref), loc: id }])) } } : {}) } };
 }
 
 export function moverAba(c, abaId, delta) {
@@ -809,22 +812,36 @@ export function moverAba(c, abaId, delta) {
   return { 'conteudo.ordem': ordem };
 }
 
-/* ---------------- nomes definidos (PL16) ---------------- */
-
-export function definirNome(c, nome, refTexto) {
-  return { [`conteudo.nomes.${nome.toLowerCase()}`]: { n: nome, ref: refTexto } };
+/** v0.6.292: a área de impressão, as quebras de página e os títulos que repetem acompanham as linhas e colunas (como no Excel). */
+export function moverImp(imp0, eixo, i, n) {
+  const imp = normalizarImp(imp0), out = { ...imp }, k = eixo === 'l' ? 'qL' : 'qC', t = eixo === 'l' ? 'titLin' : 'titCol';
+  const fs = imp.area ? lerAreas(imp.area) : null;
+  if (fs && fs.length) out.area = fs.map((f) => moverFaixa(f, eixo, i, n)).filter(Boolean).map((f) => textoFaixa(f)).join(';');
+  out[k] = imp[k].map((q) => (q < i ? q : n > 0 ? q + n : q > i - n - 1 ? q + n : 0)).filter((q) => q > 0);
+  const r = lerIntervalo(imp[t], eixo); if (r) { const f = moverFaixa(eixo === 'l' ? { l1: r.a, l2: r.b, c1: 0, c2: 0 } : { l1: 0, l2: 0, c1: r.a, c2: r.b }, eixo, i, n); out[t] = !f ? '' : eixo === 'l' ? `${f.l1 + 1}:${f.l2 + 1}` : `${letraCol(f.c1)}:${letraCol(f.c2)}`; }
+  return JSON.stringify(normalizarImp(out)) === JSON.stringify(imp) ? imp0 : impParaGuardar(out);
 }
 
-/** Renomear troca em todas as fórmulas de uma vez ("renomear símbolo"). */
-export function renomearNome(c, velho, novo) {
-  const kv = velho.toLowerCase();
+/* ---------------- nomes definidos (PL16) ---------------- */
+
+export function definirNome(c, nome, refTexto, k = nome.toLowerCase()) {
+  const v = (c.nomes || {})[k]; return { 'conteudo.nomes': { ...c.nomes, [k]: { n: nome, ref: refTexto, ...(v && v.loc ? { loc: v.loc } : {}) } } }; /* inteiro: nome com ponto (Meta.Cloro) não pode virar caminho (D-203) */
+}
+
+/** v0.6.292: a chave de um nome da lista: 'nome', ou 'nome@aba' quando ele só vale numa aba e há outro igual. */
+export const chaveDoNome = (c, def) => Object.keys(c.nomes || {}).find((k) => c.nomes[k] === def) || String(def.n).toLowerCase();
+
+/** Renomear troca em todas as fórmulas de uma vez ("renomear símbolo"). kv = chaveDoNome: o que só vale numa aba troca só nela. */
+export function renomearNome(c, velho, novo, kv = velho.toLowerCase()) {
+  const soEm = kv.includes('@') ? kv.slice(kv.indexOf('@') + 1) : '';
   const def = c.nomes[kv];
   const nomes = { ...c.nomes };
   delete nomes[kv];
-  nomes[novo.toLowerCase()] = { ...def, n: novo };
+  nomes[novo.toLowerCase() + (soEm ? '@' + soEm : '')] = { ...def, n: novo };
   const mud = { 'conteudo.nomes': nomes };
   const rx = new RegExp('(^|[^\\wÀ-ÿ.])' + velho.replace(/[.\\]/g, '\\$&') + '(?![\\wÀ-ÿ.(!])', 'i');
   for (const id of c.ordem) {
+    if (soEm ? id !== soEm : c.nomes[kv + '@' + id]) continue; /* na aba que tem o próprio nome, é ele que vale */
     const aba = c.abas[id];
     const cel = { ...aba.cel };
     let mudou = false;
@@ -839,9 +856,9 @@ export function renomearNome(c, velho, novo) {
   return mud;
 }
 
-export function excluirNome(c, nome) {
+export function excluirNome(c, nome, k = nome.toLowerCase()) {
   const nomes = { ...c.nomes };
-  delete nomes[nome.toLowerCase()];
+  delete nomes[k];
   return { 'conteudo.nomes': nomes };
 }
 

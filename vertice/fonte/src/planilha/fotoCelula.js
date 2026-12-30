@@ -87,3 +87,17 @@ export function tamanhoDe(b, ext) {
   if (/jpe?g/.test(ext)) for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { h: u16(i + 5), w: u16(i + 7) }; i += 2 + u16(i + 2); }
   return { w: 400, h: 300 };
 }
+
+/* ---------- v0.6.292: plano de fundo da aba (aba.fig = { src, w, h } em pixels), repetido por trás das células como no Excel ---------- */
+export async function lerFundo(zip, nome, paraTexto) {
+  const b = await zip.bytes(nome), ext = nome.split('.').pop().toLowerCase(), tipo = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp' }[ext], src = b && tipo ? await paraTexto(b, tipo) : '';
+  return src ? { src, ...tamanhoDe(b, ext) } : null;
+}
+/** Pinta o fundo dentro do recorte atual; x0, y0 = onde a célula A1 está (com a rolagem). */
+export function pintarFundo(ctx, fig, x0, y0, z, { x, y, w, h }) {
+  const img = aberta(fig.src); if (!img) return;
+  const lw = Math.max(4, fig.w * z), lh = Math.max(4, fig.h * z), ini = (a, o, p) => o + Math.floor((a - o) / p) * p;
+  for (let yy = ini(y, y0, lh); yy < y + h; yy += lh) for (let xx = ini(x, x0, lw); xx < x + w; xx += lw) ctx.drawImage(img, xx, yy, lw, lh);
+}
+/** <picture> da aba ia: { ext, partes: [{ nome, dados }], alvo } */
+export function fundoParaXlsx(fig, ia) { const ext = (/^data:image\/(\w+)/.exec(fig.src) || [])[1] || 'png', nome = `imageFundo${ia + 1}.${ext}`; return { ia, ext, alvo: `../media/${nome}`, partes: [{ nome: 'xl/media/' + nome, dados: bytesDe(fig.src) }] }; }

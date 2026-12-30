@@ -1,8 +1,8 @@
 /* Vértice Docs (v0.6.259): os tipos de figura que o app guarda (texto data:) e o endereço que a tela mostra. O EMF e o WMF ficam guardados como vieram
    (voltam iguais para o Excel e o Word) e aparecem desenhados por metafigura.js. */
 import { metafiguraParaSvg, svgParaUrl } from './metafigura.js';
-export const RX_FIGURA = /^data:image\/(png|jpeg|webp|gif|x-emf|x-wmf);base64,([A-Za-z0-9+/=]+)$/;
-export const MIME_FIGURA = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
+export const RX_FIGURA = /^data:image\/(png|jpeg|webp|gif|bmp|x-emf|x-wmf);base64,([A-Za-z0-9+/=]+)$/;
+export const MIME_FIGURA = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf' };
 /** 'x-emf' → 'emf' (o fim do nome do arquivo) e 'emf' → 'image/x-emf' */
 export const extDaFigura = (tipo) => String(tipo).replace(/^x-/, '');
 export const ehMeta = (src) => typeof src === 'string' && /^data:image\/x-[ew]mf;/.test(src);

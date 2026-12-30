@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Janela, Icone } from '../ui/comum.jsx';
 import { PAPEIS, MARGENS, CM, normalizarImp, lerIntervalo } from './impressao.js';
 import { svgDaPagina } from './paginaDesenho.js';
+import { CabecalhoRodape } from './cabecalhoUi.jsx';
 
-const CAMPOS = [['&[Página]', 'Página'], ['&[Páginas]', 'Total de páginas'], ['&[Data]', 'Data'], ['&[Hora]', 'Hora'], ['&[Aba]', 'Aba'], ['&[Arquivo]', 'Arquivo']];
 const cmTx = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 const lerCm = (t) => { const n = Number(String(t).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 10 ? n : null; };
 const presetMargem = (m) => Object.keys(MARGENS).find((k) => ['t', 'b', 'l', 'r', 'cab', 'rod'].every((q) => Math.abs(MARGENS[k][q] - m[q]) < 0.01)) || 'pers';
@@ -83,17 +83,6 @@ export function JanelaImprimir({ imp0, nota, selecaoTexto, temVariasAbas, secao,
     if (k === 'l') return { left: (m.l * CM / pgAtual.W) * 100 + '%' };
     return { left: ((pgAtual.W - m.r * CM) / pgAtual.W) * 100 + '%' };
   };
-  const [focoCR, setFocoCR] = useState({ onde: 'rod', lado: 'c' });
-  const inserirCampo = (onde, lado, campo) => muda({ [onde]: { ...imp[onde], [lado]: (imp[onde][lado] ? imp[onde][lado] + ' ' : '') + campo } });
-  const linhaCR = (onde, rotulo) => (
-    <div className="imp-cr">
-      <span className="imp-cr-rot">{rotulo}</span>
-      {[['e', 'Esquerda'], ['c', 'Centro'], ['d', 'Direita']].map(([lado, nome]) => (
-        <input key={lado} value={imp[onde][lado]} placeholder={nome} aria-label={`${rotulo}: ${nome}`} data-imp-cr={onde + lado} maxLength={120} onChange={(ev) => muda({ [onde]: { ...imp[onde], [lado]: ev.target.value } })}
-          onFocus={() => setFocoCR({ onde, lado })} />
-      ))}
-    </div>
-  );
   return (
     <Janela titulo="Imprimir e PDF" icone="imprimir" subtitulo={`${n} página${n === 1 ? '' : 's'} · escala ${Math.round(r.esc * 100)}%`} aoFechar={aoFechar} classe="imp-jan" rodape={(
       <>
@@ -118,6 +107,7 @@ export function JanelaImprimir({ imp0, nota, selecaoTexto, temVariasAbas, secao,
                 <span className="rg-linha">
                   <input value={imp.area} data-imp-area placeholder="tudo que tem dado" spellCheck={false} onChange={(ev) => muda({ area: ev.target.value })} style={{ flex: 1 }} />
                   <button type="button" className="btn sm" onClick={() => muda({ area: selecaoTexto })}>Usar a seleção</button>
+                  {imp.area && <button type="button" className="btn sm" data-imp-area-mais title="Acrescenta a seleção como outra parte: cada parte sai na página dela" onClick={() => muda({ area: imp.area.split(/[;,]/).filter((x) => x && x !== selecaoTexto).concat(selecaoTexto).join(';') })}>Acrescentar</button>}
                 </span>
               </label>
             )}
@@ -177,14 +167,7 @@ export function JanelaImprimir({ imp0, nota, selecaoTexto, temVariasAbas, secao,
             <label className="rg-campo"><span>Colunas à esquerda</span><input value={imp.titCol} data-imp-titcol placeholder="ex.: A:A" spellCheck={false} onChange={(ev) => muda({ titCol: ev.target.value })} /></label>
             {errTit && <p className="rg-erro">Use linhas como 1:2 e colunas como A:B.</p>}
           </section>
-          <section className="rg-cartao" data-imp-sec="cabecalho">
-            <span className="rg-cab">Cabeçalho e rodapé</span>
-            {linhaCR('cab', 'Cabeçalho')}
-            {linhaCR('rod', 'Rodapé')}
-            <div className="imp-campos" role="group" aria-label="Inserir campo">
-              {CAMPOS.map(([c, nome]) => <button key={c} type="button" className="btn sm" onMouseDown={(ev) => ev.preventDefault()} onClick={() => inserirCampo(focoCR.onde, focoCR.lado, c)}>+ {nome}</button>)}
-            </div>
-          </section>
+          <CabecalhoRodape imp={imp} muda={muda} />
           <section className="rg-cartao" data-imp-sec="opcoes">
             <span className="rg-cab">Opções</span>
             <div className="imp-chks">

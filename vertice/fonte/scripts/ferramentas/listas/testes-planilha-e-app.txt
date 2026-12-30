@@ -161,3 +161,5 @@ testar-teclado-imprimir
 testar-janelas-depressa
 testar-revisao-cwork-doc
 testar-revisao-cwork-doc-cel
+testar-excel-fora
+testar-excel-fora-cel

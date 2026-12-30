@@ -23,7 +23,7 @@ export function chamar(lam, vals, ctx) {
 export function local(ctx, nome) { const k = nome.toLowerCase(); for (let i = ctx.lets.length - 1; i >= 0; i--) if (ctx.lets[i].has(k)) { const v = ctx.lets[i].get(k); return v === FALTA ? null : v; } return undefined; }
 /** f(1;2) onde f é um nome (do LET, da LAMBDA ou um nome definido); undefined = não é nome nenhum */
 export function chamarNome(motor, n, ctx) {
-  let f = local(ctx, n.n); if (f === undefined) { const a = motor.nomesArv.get(n.n.toLowerCase()); if (!a) return E.NOME; const antes = ctx.lets; ctx.lets = []; try { f = ctx.av(a); } finally { ctx.lets = antes; } }
+  let f = local(ctx, n.n); if (f === undefined) { const a = motor.arvNome(n.n.toLowerCase(), ctx.abaId); if (!a) return E.NOME; const antes = ctx.lets; ctx.lets = []; try { f = ctx.av(a); } finally { ctx.lets = antes; } }
   if (ehErro(f)) return f; return ehLambda(f) ? chamar(f, n.args.map((a) => (a.t === 'vazio' ? null : ctx.av(a))), ctx) : E.REF;
 }
 export function chamarArvore(n, ctx) { const f = ctx.av(n.f); if (ehErro(f)) return f; return ehLambda(f) ? chamar(f, n.args.map((a) => (a.t === 'vazio' ? null : ctx.av(a))), ctx) : E.REF; }
@@ -31,7 +31,7 @@ export function chamarArvore(n, ctx) { const f = ctx.av(n.f); if (ehErro(f)) ret
 /** os nomes criados dentro da própria conta (LET e parâmetros da LAMBDA) */
 export function nomesLocais(arv) { const s = new Set(); (function vai(n) { if (!n || typeof n !== 'object') return; if (n.t === 'fn' && (n.n === 'LET' || n.n === 'LAMBDA')) n.args.slice(0, -1).forEach((a, i) => { if (a.t === 'nome' && (n.n === 'LAMBDA' || i % 2 === 0)) s.add(a.n.toLowerCase()); }); for (const f of [n.a, n.b, n.f]) if (f && f.t) vai(f); if (Array.isArray(n.args)) n.args.forEach(vai); })(arv); return s; }
 /** a fórmula só tem "funções desconhecidas" que são nomes (definidos ou do LET)? */
-export function soNomes(motor, fm) { if (!fm.arv) return false; const s = nomesLocais(fm.arv); return fm.desc.every((n) => s.has(n.toLowerCase()) || motor.nomesArv.has(n.toLowerCase())); }
+export function soNomes(motor, fm) { if (!fm.arv) return false; const s = nomesLocais(fm.arv); return fm.desc.every((n) => s.has(n.toLowerCase()) || motor.nomesArv.has(n.toLowerCase()) || !!motor.arvNome(n.toLowerCase(), fm.abaId)); }
 /** o corpo pergunta por ÉOMITIDO(x)? então x pode faltar */
 const omissiveis = new WeakMap();
 function podeFaltar(corpo) { if (!corpo || typeof corpo !== 'object') return new Set(); if (!omissiveis.has(corpo)) { const s = new Set(); (function vai(n) { if (!n || typeof n !== 'object') return; if (n.t === 'fn' && n.n === 'ISOMITTED' && n.args[0] && n.args[0].t === 'nome') s.add(n.args[0].n.toLowerCase()); for (const f of [n.a, n.b, n.f]) if (f && f.t) vai(f); if (Array.isArray(n.args)) n.args.forEach(vai); })(corpo); omissiveis.set(corpo, s); } return omissiveis.get(corpo); }

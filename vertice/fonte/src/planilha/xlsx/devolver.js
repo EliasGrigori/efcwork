@@ -316,7 +316,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
           alvoVml = `xl/drawings/vmlDrawingDv${it.ia + 1}.vml`;
           const cab = (/^[\s\S]*?<\/o:shapelayout>/.exec(vmlX) || [(/^[\s\S]*?<xml\b[^>]*>/.exec(vmlX) || ['<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'])[0]])[0];
           por1(alvoVml, cab + tiposForma.join('') + formasCtl.join('') + '</xml>'); novosPadroes.set('vml', CT_VML);
-          gx = noFim(gx, `<legacyDrawing r:id="${novaRel({ tipo: REL + 'vmlDrawing', alvo: alvoVml })}"/>`);
+          { const el = `<legacyDrawing r:id="${novaRel({ tipo: REL + 'vmlDrawing', alvo: alvoVml })}"/>`; const pos = /<legacyDrawingHF|<picture /.exec(gx); gx = pos ? gx.slice(0, pos.index) + el + gx.slice(pos.index) : noFim(gx, el); }
         }
         /* imagens das formas (botão com figura): as relações do desenho antigo vão junto */
         const usadas = new Set(formasCtl.flatMap((s) => [...s.matchAll(/\bo:relid="([^"]*)"/g)].map((m) => m[1])));
@@ -439,7 +439,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
 /** Põe um elemento no fim da aba, no lugar que o Excel exige: depois do desenho e antes das tabelas e das listas (extLst).
     antesDoAntigo = true põe antes do desenho antigo (legacyDrawing): é o caso do <drawing>. */
 export function noFim(gx, el, antesDoAntigo = false) {
-  const marcas = antesDoAntigo ? ['<legacyDrawing', '<mc:AlternateContent', '<controls', '<tableParts', '</worksheet>'] : ['<tableParts', '</worksheet>'];
+  const marcas = antesDoAntigo ? ['<legacyDrawing', '<picture', '<mc:AlternateContent', '<controls', '<tableParts', '</worksheet>'] : ['<tableParts', '</worksheet>'];
   const fim = gx.lastIndexOf('</sheetData>') >= 0 ? gx.lastIndexOf('</sheetData>') : gx.lastIndexOf('<sheetData/>');
   /* v0.6.44 (revisor da S3): a lista da aba (extLst) é só a que fecha a raiz; a barra de dados tem um extLst dentro da regra */
   const ext = extLstDaRaiz(gx, 'worksheet');

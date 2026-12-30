@@ -70,8 +70,9 @@ export class Motor {
     this.visto = {}; /* v0.6.12 (D-16): revisão do diário das células de cada aba que este motor já levou em conta */
     this.usoNomes = new Map(); this.volateis = new Set(); this.usaSpill = new Set(); this.subtotais = new Set();
     this.circ = new Set(); this.pilha = new Set(); this.comFoto = null; this.anota = null;
-    this.nomesArv = new Map();
+    this.nomesArv = new Map(); this.comLocais = false;
     for (const [k, n] of Object.entries(c.nomes || {})) {
+      if (k.includes('@')) this.comLocais = true;
       try { this.nomesArv.set(k, ler(n.ref, 'en')); } catch { this.nomesArv.set(k, null); }
     }
     for (const id of c.ordem) {
@@ -88,6 +89,9 @@ export class Motor {
     if (semCalcular) return; else if (c.calcExcel) this.semearDoExcel(); else this.recalcularTudo();
   }
 
+  /** v0.6.292: o nome como vale nesta aba: o que só vale nela (chave 'nome@aba') ganha do nome da pasta toda, como no Excel. */
+  arvNome(k, abaId) { const x = this.comLocais && this.nomesArv.get(k + '@' + abaId); return x !== undefined && x !== false ? x : this.nomesArv.get(k); }
+
   abaId(nome, atual) {
     if (nome == null) return atual;
     return this.idPorNome.get(String(nome).toLowerCase()) || null;
@@ -103,7 +107,7 @@ export class Motor {
     }
     if (prof < 5) {
       for (const n of d.nomes) {
-        const a = this.nomesArv.get(n);
+        const a = this.arvNome(n, abaId);
         if (a) out.push(...this.faixasDe(a, abaId, prof + 1).faixas);
       }
     }
@@ -353,8 +357,7 @@ export class Motor {
       case 'nome': {
         const k = n.n.toLowerCase();
         const loc = local(ctx, k); if (loc !== undefined) return loc;
-        if (!this.nomesArv.has(k)) return E.NOME;
-        const a = this.nomesArv.get(k);
+        const a = this.arvNome(k, ctx.abaId);
         if (!a) return E.NOME;
         if (!ctx.prof) ctx.prof = 0;
         if (ctx.prof > 20) return E.CALC;
@@ -516,8 +519,8 @@ export class Motor {
 
   refDeTexto(t, abaAtual) {
     const k = String(t).trim().toLowerCase();
-    if (this.nomesArv.get(k)) {
-      const r = this.avaliar(this.nomesArv.get(k), this.contexto(abaAtual, 0, 0));
+    if (this.arvNome(k, abaAtual)) {
+      const r = this.avaliar(this.arvNome(k, abaAtual), this.contexto(abaAtual, 0, 0));
       return ehRef(r) ? r : null;
     }
     /* v0.5.1: INDIRECT("Tabela[Coluna]") e nome de tabela que veio do Excel (a lista suspensa usa muito) */

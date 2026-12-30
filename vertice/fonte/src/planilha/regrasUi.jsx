@@ -329,7 +329,7 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
   const [n, setN] = useState(r0.n || 10);
   const [pc, setPc] = useState(!!r0.pc);
   const [bx, setBx] = useState(!!r0.bx);
-  const [ab, setAb] = useState(r0.ab !== 0);
+  const [ab, setAb] = useState(r0.ab !== 0), [dp, setDp] = useState(r0.dp || 0);
   const [e, setE] = useState(r0.e || {});
   const [par, setPar] = useState(!!r0.par);
   const [fx, setFx] = useState(r0.fx || faixaTexto);
@@ -360,7 +360,7 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
     } else if (textoT) {
       if (!tx) { setErro('Escreva o texto.'); return; }
       r.tx = tx;
-    } else if (t === 'top10') { r.n = Math.max(1, Math.floor(+n || 10)); if (pc) r.pc = 1; if (bx) r.bx = 1; } else if (t === 'aboveAverage') { if (!ab) r.ab = 0; }
+    } else if (t === 'top10') { r.n = Math.max(1, Math.floor(+n || 10)); if (pc) r.pc = 1; if (bx) r.bx = 1; } else if (t === 'aboveAverage') { if (!ab) r.ab = 0; if (dp) r.dp = dp; }
     if (par) r.par = 1;
     aoOk(r);
   };
@@ -390,7 +390,7 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
               </div>
             </div>
           )}
-          {t === 'aboveAverage' && <label className="rg-campo"><span>Quais</span><select value={ab ? 'a' : 'b'} onChange={(ev) => setAb(ev.target.value === 'a')}><option value="a">Acima da média</option><option value="b">Abaixo da média</option></select></label>}
+          {t === 'aboveAverage' && <label className="rg-campo"><span>Quais</span><select data-cond-media value={(ab ? 'a' : 'b') + (dp || '')} onChange={(ev) => { setAb(ev.target.value[0] === 'a'); setDp(+ev.target.value.slice(1) || 0); }}>{[0, 1, 2, 3].flatMap((k) => [['a', 'acima'], ['b', 'abaixo']].map(([v, r]) => <option key={v + k} value={v + (k || '')}>{k ? `${k} ${k > 1 ? 'desvios' : 'desvio'} padrão ${r} da média` : r[0].toUpperCase() + r.slice(1) + ' da média'}</option>))}</select></label>}
           <label className="rg-campo"><span>Vale em</span><input value={fx} data-cond-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} /></label>
         </section>
         {ehBarra && (

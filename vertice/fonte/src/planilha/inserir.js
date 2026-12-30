@@ -160,15 +160,18 @@ export function urlSegura(u) {
   if (!ESQUEMAS.test(t)) { if (/^[^@/]+@[^@/]+\.[^@/]+$/.test(t)) t = 'mailto:' + t; else if (/^[^/\s]+\.[^/\s]+/.test(t)) t = 'https://' + t; else return ''; }
   return t;
 }
-/** Link da célula: { t:'u', u } (internet ou e-mail) ou { t:'a', a: abaId, r: 'B3' } (dentro da planilha). */
+/** v0.6.292: endereço de um arquivo (do computador, da rede ou da mesma pasta), que o navegador não deixa abrir daqui. */
+export const linkDeArquivo = (u) => { const t = String(u || '').trim(); return !!t && t.length <= 2000 && !/[<>"\n]/.test(t) && (/^(file:|\\\\|[a-z]:[\\/]|\.{1,2}[\\/])/i.test(t) || (!/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^www\./i.test(t) && !/^[^\\/\s]+\.[^\\/\s]+\//.test(t) && /\.(xls[xmb]?|xlt[xm]?|csv|doc[xm]?|ppt[xm]?|pdf|txt|rtf|od[tsp]|png|jpe?g|zip)$/i.test(t))); };
+/** Link da célula: { t:'u', u } (internet ou e-mail) ou { t:'a', a: abaId, r: 'B3' } (dentro da planilha), { t:'n', n: 'Nome' } (nome definido) ou { t:'f', u } (arquivo). */
 export function novoLink(tipo, campos, c) {
   const d = String(campos.d || '').slice(0, 255) || undefined;
   if (tipo === 'a') {
     if (!c.abas[campos.a]) return { erro: 'Escolha a aba para onde o link leva.' };
-    const r = String(campos.r || 'A1').trim().toUpperCase();
+    const r = String(campos.r || 'A1').trim().toUpperCase(), nd = (c.nomes || {})[r.toLowerCase()]; if (nd) return { lk: { t: 'n', n: nd.n, ...(d ? { d } : {}) } };
     if (!lerChave(r)) return { erro: 'A célula precisa ser um endereço, como B3.' };
     return { lk: { t: 'a', a: campos.a, r, ...(d ? { d } : {}) } };
   }
+  if (tipo === 'u' && linkDeArquivo(campos.u)) return { lk: { t: 'f', u: String(campos.u).trim(), ...(d ? { d } : {}) } };
   const u = urlSegura(tipo === 'e' ? 'mailto:' + String(campos.u || '').replace(/^mailto:/i, '') : campos.u);
   if (!u) return { erro: tipo === 'e' ? 'Escreva um e-mail, como nome@empresa.com.br.' : 'Escreva um endereço de internet, como www.exemplo.com.br.' };
   if (tipo === 'e' && !/^mailto:[^@\s]+@[^@\s]+\.[^@\s]+/i.test(u)) return { erro: 'Escreva um e-mail, como nome@empresa.com.br.' };
@@ -179,6 +182,7 @@ export const linkDaCelula = (aba, l, c) => { const x = aba.cel[chave(l, c)]; ret
 export function descreverLink(lk, c) {
   if (!lk) return '';
   if (lk.t === 'a') return `${c && c.abas[lk.a] ? c.abas[lk.a].nome : 'aba apagada'}!${lk.r}`;
+  if (lk.t === 'n') return lk.n; if (lk.t === 'f') { let t = String(lk.u).replace(/^file:\/*/i, ''); try { t = decodeURI(t); } catch { /* como veio */ } return t.slice(-60); }
   return String(lk.u || '').replace(/^mailto:/i, '').replace(/^https?:\/\//i, '').slice(0, 60);
 }
 /** Coloca o link na célula; se o texto está vazio, o texto vira o endereço. O visual (azul sublinhado) só entra se a célula ainda não tem cor. */

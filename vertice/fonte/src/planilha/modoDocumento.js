@@ -8,7 +8,7 @@ import { lerEntrada } from './entrada.js';
 import { validacaoEm, valorValido, mensagemDeErro, listaDaCelula, opcoesLista } from './regras.js';
 import { celulaLivre } from './dados.js';
 import { textoCelula } from './grade.js';
-import { normalizarImp } from './impressao.js';
+import { normalizarImp, lerAreas } from './impressao.js';
 import { gerarImpressao, areaUsada } from './imprimirLivro.js';
 
 /** "#/documento/<id>" ou "#/documento/<id>/<aba>" → { id, aba } (rota já sem o "#/"). */
@@ -91,7 +91,7 @@ export function escreverNaCelula(c, motor, abaId, l, col, texto) {
 /** A área da folha: a de impressão do modelo; sem ela, a área usada mais as células liberadas (mesmo vazias e sem borda). */
 export function impDoDocumento(c, motor, abaId, livres) {
   const imp = normalizarImp(c.abas[abaId].imp);
-  if (imp.area && lerEndereco(imp.area)) return imp;
+  if (imp.area && (lerAreas(imp.area) || []).length) return imp;
   const a = areaUsada(c, motor, abaId) || { l1: 0, c1: 0, l2: 0, c2: 0 };
   for (const k of livres) { const p = lerChave(k); if (p.l > a.l2) a.l2 = p.l; if (p.c > a.c2) a.c2 = p.c; }
   return { ...imp, area: textoFaixa(normalFaixa(a)) };

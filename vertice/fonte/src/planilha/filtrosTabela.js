@@ -9,7 +9,7 @@
      coincide com ela, aquele filtro é o dela.
    - aba.ocF continua sendo a soma das linhas que os filtros escondem (o da aba e os das tabelas); elas também estão em aba.ocL. */
 import { textoFaixa } from './ref.js';
-import { faixaDoFiltro, linhasEscondidasPeloFiltro } from './dados.js';
+import { faixaDoFiltro, linhasEscondidasPeloFiltro, temCxFora } from './dados.js';
 
 export const faixaDaTabela = (t) => ({ l1: t.l1, c1: t.c1, l2: t.l2 - (t.tot ? 1 : 0), c2: t.c2 });
 /** O filtro da aba coincide com a tabela (jeito de antes da v0.6.40, quando a aba tinha um filtro só). */
@@ -79,7 +79,7 @@ export function mudancasDosFiltros(c, abaId, k, fil, textoDe, x) {
   for (const e of filtrosDaAba(c, abaId)) {
     if (e.k === k) continue;
     for (const l of linhasEscondidasPeloFiltro(e.fil, textoDe, x)) esconder(l);
-    if (e.fil.cx && Object.keys(e.fil.cx).length) {
+    if (temCxFora(e.fil)) {
       const f = faixaDoFiltro(e.fil);
       for (const s of Object.keys(antigoF)) { const l = +s; if (l > f.l1 && l <= f.l2) esconder(l); }
     }

@@ -39,3 +39,19 @@
 @media (pointer: coarse) { .pl-seta-filtro.discreta { width: 22px; height: 22px; margin: -8px 0 0 -8px; } .pl-seta-filtro.discreta svg { width: 12px; height: 12px; } .col-menu.pl-fmenu .col-li { min-height: 44px; } }
 /* v0.6.286 (Grok V233-04): a área de toque da setinha passa do desenho, sem tapar a célula */
 @media (pointer: coarse) { .pl-seta-filtro.discreta.din-seta::after { content: ''; position: absolute; inset: 0 -4px -6px -14px; } } /* sem subir: em cima fica a letra da coluna */
+/* v0.6.292: datas por ano e mês, e a segunda condição */
+.pl-fdata-l { display: flex; align-items: center; }
+.pl-fdata-l .col-li { flex: 1; min-width: 0; padding-left: 2px; }
+.pl-fdata-b { all: unset; box-sizing: border-box; width: 24px; height: 28px; display: grid; place-items: center; flex: none; color: var(--text-muted); cursor: pointer; border-radius: var(--r-chip); }
+.pl-fdata-b:hover { color: var(--text); background: var(--surface-2); }
+.pl-fdata-b:focus-visible { box-shadow: var(--anel); }
+.pl-fdata-b svg { width: 14px; height: 14px; }
+.pl-fdata-d { padding-left: 42px; }
+.pl-fcond-eou { display: flex; gap: 6px; align-items: center; }
+.pl-fcond-eou button { all: unset; box-sizing: border-box; min-width: 44px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-ctl); font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; background: var(--surface); }
+.pl-fcond-eou button.on { border-color: var(--gold); color: var(--text); background: var(--surface-2); }
+.pl-fcond-eou button:focus-visible { box-shadow: var(--anel); }
+.pl-fcond-eou .tira { min-width: 30px; margin-left: auto; border-color: transparent; }
+.pl-fcond-eou .tira svg { width: 14px; height: 14px; }
+.pl-fcond-mais { justify-self: start; font-size: 13px; }
+@media (pointer: coarse) { .pl-fdata-b { width: 34px; height: 40px; } .pl-fcond-eou button { height: 38px; } }

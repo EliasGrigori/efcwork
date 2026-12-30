@@ -15,7 +15,7 @@ export function gravarFiltroComAviso({ c, abaId, k = null, fil, rotulo, mudar, a
   const feito = mudar(FT.mudancasDosFiltros(c, abaId, k, fil, textoDe, x), rotulo);
   if (feito !== false && fil) {
     const n = D.contagemDoFiltro(k == null ? fil : FT.filDaTabela({ ...c.tabelas[k], fil }), textoDe, x);
-    if (n.total) avisar(n.visiveis + ' de ' + n.total + ' linhas aparecem.' + (fil.cx ? D.AVISO_CX : ''), { ic: 'filtro' });
+    if (n.total) avisar(n.visiveis + ' de ' + n.total + ' linhas aparecem.' + (D.temCxFora(fil) ? D.AVISO_CX : ''), { ic: 'filtro' });
   }
   return feito;
 }
@@ -67,9 +67,9 @@ export function SetasDeFiltro(p) {
     };
     out.push(
       <MenuFiltro key={'menu:' + pre + cc + ':' + fil.fx} x={Math.max(G.hw, Math.min(x0, tam.W - 304))} y={Math.min(y1 + 2, Math.max(G.hh, tam.H - 420))} tipo={tipoDaColuna(amostras)} cores={cores} criterio={fil.cr && fil.cr[cc]}
-        titulo={textoDe(ff.l1, cc) || 'coluna ' + letraCol(cc)} valores={D.valoresDaColuna(fil, cc, textoDe, valorDe, xDados.corDe)} filtrada={D.colunaFiltrada(fil, cc)}
+        titulo={textoDe(ff.l1, cc) || 'coluna ' + letraCol(cc)} valores={D.valoresDaColuna(fil, cc, textoDe, valorDe, xDados.corDe, true)} filtrada={D.colunaFiltrada(fil, cc)}
         ordem={D.estadoDaOrdem(fil, cc)} aoCiclo={ordenar}
-        aoAplicar={(esc, todos) => { gravar(D.comCriterio(fil, cc, esc, todos), 'Filtrar', k); fechar(); }}
+        aoAplicar={(esc, todos, dg) => { gravar(D.comCriterio(fil, cc, esc, todos, dg), 'Filtrar', k); fechar(); }}
         aoCriterio={(cr) => { gravar({ ...fil, cr: { ...fil.cr, [cc]: cr } }, 'Filtrar', k); fechar(); }}
         aoLimparColuna={() => { setMenuFiltro(null); const cr = { ...fil.cr }; delete cr[cc]; gravar({ ...fil, cr }, 'Limpar o filtro da coluna', k); }}
         aoFechar={fechar} />,

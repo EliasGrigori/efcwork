@@ -6,14 +6,14 @@ import { chavesDe } from '../../nucleo/diario.js'; /* v0.6.261 */
 import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { externosDoXlsx, iterNoXml } from './externosXlsx.js';
 import { gravarMinis } from '../minigraficos.js';
-import { juntarFotos, temFoto } from '../fotoCelula.js'; /* v0.6.232 */
+import { juntarFotos, temFoto, fundoParaXlsx } from '../fotoCelula.js'; /* v0.6.232 */
 import { prepararDinamicas, gravarDinamicas } from './dinamicaXlsx.js';
 import { virarAbasDeGrafico } from './abaGraficoXlsx.js'; import { vistaParaGravar } from '../vistaXl.js'; /* v0.6.177 */
 import { CT_CX, CT_ESTILO, CT_CORES, REL_ESTILO, REL_CORES } from './cxXlsx.js';
 import { gravarDesenhoAba } from './desenhoXlsx.js';
 import { comPaineisParaExcel, extDoPainel } from './painelXlsx.js';
 import { TEMA_XML } from './temaPadrao.js';
-import { gravarImpressaoAba } from './impressaoXlsx.js';
+import { gravarImpressaoAba, partesDasFiguras } from './impressaoXlsx.js';
 import { criarZip } from './zip.js';
 import { devolver } from './devolver.js';
 import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */
@@ -28,7 +28,7 @@ import { lerGuardada } from '../formula.js';
 import { chave, letraCol, lerChave, MAX_COL, MAX_LIN } from '../ref.js';
 import { valorGuardado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
 import { ehErro } from '../valores.js';
-import { criterioParaXlsx } from '../filtroCriterios.js';
+import { criterioParaXlsx, gruposParaXlsx, colunaDoXlsx } from '../filtroCriterios.js';
 import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */ import { xmlDaPasta, xmlDosIntervalos } from '../protecao.js'; /* v0.6.240 */ import { moldeDe } from '../molde.js'; /* v0.6.241 */
 import { Motor } from '../motor.js';
 import { POR_EN } from '../nomesFuncoes.js';
@@ -42,7 +42,7 @@ const CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
 /** v0.6.11 (D-24): <filterColumn> guardado como veio do Excel, com o número da coluna da faixa. */
 const colunaCrua = (bruto, colId) => String(bruto).replace(/^<((?:\w+:)?filterColumn)\b/, `<$1 colId="${colId}"`);
 /** v0.6.3: <autoFilter> com os critérios de lista (textos que ficam; '' = células vazias). */
-function gravarFiltro(fil) {
+function gravarFiltro(fil, dxfs) {
   if (!fil || !/^[A-Z]+\d+:[A-Z]+\d+$/.test(fil.fx || '')) return '';
   const [a1, a2] = fil.fx.split(':').map(lerChave), dentroDa = (c) => a1 && a2 && c >= a1.c && c <= a2.c; /* v0.6.40: coluna fora da faixa o Excel "repara" */
   const cols = Object.keys(fil.cr || {}).map(Number).filter(dentroDa).sort((x, y) => x - y);
@@ -52,11 +52,13 @@ function gravarFiltro(fil) {
   const dentro = [...cols, ...crus].sort((x, y) => x - y).map((col) => {
     if (!fil.cr || !fil.cr[col]) return colunaCrua(fil.cx[col], col - a1.c);
     /* v0.6.24 parte 2: texto, número, data, 10 primeiros e média como o Excel grava; a cor fica só no app (as linhas continuam escondidas) */
+    if (fil.cr[col].dg && fil.cx && fil.cx[col] && JSON.stringify(colunaDoXlsx(fil.cx[col])) === JSON.stringify(fil.cr[col])) return colunaCrua(fil.cx[col], col - a1.c); /* v0.6.292: data que ninguém mexeu volta como veio */
+    if (fil.cr[col].k === 'cor') { const e = fil.cr[col], de = e.fundo != null, est = de ? { fundo: e.fundo || '', filtro: 1 } : { cor: e.cor || '', filtro: 1 }, j = JSON.stringify(est); let i = dxfs.findIndex((d) => JSON.stringify(d) === j); if (i < 0) i = dxfs.push(est) - 1; return `<filterColumn colId="${col - a1.c}"><colorFilter dxfId="${i}"${de ? '' : ' cellColor="0"'}/></filterColumn>`; } /* v0.6.292 */
     if (!Array.isArray(fil.cr[col].v)) { const x = criterioParaXlsx(fil.cr[col]); return x ? colunaCrua(x, col - a1.c) : ''; }
     const v = fil.cr[col].v || [];
     const vazio = v.includes('');
-    const itens = v.filter((t) => t !== '').map((t) => `<filter val="${escapar(t, true)}"/>`).join('');
-    return `<filterColumn colId="${col - a1.c}"><filters${vazio ? ' blank="1"' : ''}>${itens}</filters></filterColumn>`;
+    const dg = fil.cr[col].dg, itens = v.filter((t) => t !== '' && !(dg && /^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(t))).map((t) => `<filter val="${escapar(t, true)}"/>`).join('');
+    return `<filterColumn colId="${col - a1.c}"><filters${vazio ? ' blank="1"' : ''}>${itens}${gruposParaXlsx(dg)}</filters></filterColumn>`;
   }).join('');
   return `<autoFilter ref="${fil.fx}">${dentro}</autoFilter>`;
 }
@@ -179,7 +181,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const cacheImg = { mapa: new Map(), n: 0 }; // v0.6.8: a mesma imagem vai uma vez só
   let botoes = 0;
   let formasGravadas = 0, botoesGravados = 0; // v0.6.5
-  let linksFora = 0;
+  let linksFora = 0; const figsCR = [], fundos = [];
   const linksExt = new Map(); // ia → [{ id, url }] relações externas da aba
   let imagensFora = 0;
   const nomesImp = []; // v0.6.0: área e títulos de impressão (nomes definidos _xlnm)
@@ -375,7 +377,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const cruza = (tb) => { if (!filFx) return false; const [a, b] = filFx.split(':').map(lerChave); return a && b && !(b.l < tb.t.l1 || a.l > tb.t.l2 || b.c < tb.t.c1 || a.c > tb.t.c2); };
     const filNaTabela = tabsAba.find((tb) => tb.t.cab && filFx === tb.refAuto);
     if (!filNaTabela && !tabsAba.some(cruza) && aba.fil) {
-      fim += gravarFiltro(aba.fil);
+      fim += gravarFiltro(aba.fil, dxfs);
       /* v0.6.8 (Grok): o Excel guarda a faixa do filtro também no nome escondido _FilterDatabase */
       const [fa, fb] = aba.fil.fx.split(':');
       const dol = (r) => r.replace(/^([A-Z]+)(\d+)$/, '$$$1$$$2');
@@ -391,12 +393,13 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     { const hl = [], ext = [];
       for (const [k, lk] of comLink) {
         const tip = lk.d ? ` tooltip="${escapar(String(lk.d), true)}"` : '';
+        if (lk.t === 'n') { hl.push(`<hyperlink ref="${k}" location="${escapar(lk.n, true)}"${tip}/>`); continue; } /* v0.6.292: link para um nome */
         if (lk.t === 'a') {
           const alvo = c.abas[lk.a]; if (!alvo) { linksFora++; continue; }
           hl.push(`<hyperlink ref="${k}" location="${escapar("'" + alvo.nome.replace(/'/g, "''") + "'!" + lk.r, true)}"${tip}/>`);
         } else if (lk.u) {
           const id = `rIdH${ext.length + 1}`; ext.push({ id, url: lk.u });
-          hl.push(`<hyperlink ref="${k}" r:id="${id}"${tip}/>`);
+          hl.push(`<hyperlink ref="${k}" r:id="${id}"${lk.l ? ` location="${escapar(lk.l, true)}"` : ''}${tip}/>`);
         }
       }
       if (hl.length) { fim += `<hyperlinks>${hl.join('')}</hyperlinks>`; if (ext.length) linksExt.set(ia, ext); } }
@@ -407,14 +410,16 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     if (gr) { fim += '<drawing r:id="rId3"/>'; desenhos.push({ ia, ...gr }); nChart += gr.charts.length; nImg = cacheImg.n; formasGravadas += gr.formas; botoesGravados += gr.botoes; }
     const co = gravarComentarios(aba.com, ia);
     if (co) { fim += '<legacyDrawing r:id="rId1"/>'; notas.push({ ia, ...co }); conversas += co.conversas; }
+    { const hf = ip.figuras && ip.figuras.length ? partesDasFiguras(ip.figuras, ia) : null; if (hf) { fim += '<legacyDrawingHF r:id="rIdHF"/>'; figsCR.push({ ia, ...hf }); } } /* v0.6.292 */
+    if (aba.fig && aba.fig.src) { fim += '<picture r:id="rIdFig"/>'; fundos.push(fundoParaXlsx(aba.fig, ia)); }
     if (tabsAba.length) {
       const ids = tabsAba.map((tb) => {
         const n = tabelasG.length + 1;
         /* v0.6.11 (D-24): o filtro da própria tabela volta com os critérios que vieram do Excel */
         const fcx = Object.entries(tb.t.fcx || {}).filter(([k]) => +k >= 0 && +k < tb.cols.length).sort((x, y) => x[0] - y[0]);
         /* v0.6.40 (T2): o filtro da própria tabela (mexido no app; sem mexer, o fcx volta como veio); sf = tabela sem setas */
-        const auto = tb === filNaTabela ? gravarFiltro(aba.fil).replace(/ref="[^"]+"/, `ref="${tb.refAuto}"`) : tb.t.sf ? ''
-          : tb.t.fil && !tb.t.fcx ? gravarFiltro({ ...tb.t.fil, fx: tb.refAuto })
+        const auto = tb === filNaTabela ? gravarFiltro(aba.fil, dxfs).replace(/ref="[^"]+"/, `ref="${tb.refAuto}"`) : tb.t.sf ? ''
+          : tb.t.fil && !tb.t.fcx ? gravarFiltro({ ...tb.t.fil, fx: tb.refAuto }, dxfs)
           : fcx.length ? `<autoFilter ref="${tb.refAuto}">${fcx.map(([k, b]) => colunaCrua(b, +k)).join('')}</autoFilter>` : `<autoFilter ref="${tb.refAuto}"/>`;
         const ordemDoApp = tb === filNaTabela ? aba.fil && aba.fil.ord : tb.t.fil && tb.t.fil.ord;
         tabelasG.push({ ia, n, xml: xmlDaTabela(tb, n, ordemDoApp ? auto : comOrdenacao(auto, tb.t, tb.ref), aba) }); /* v0.6.39 (T0): ordenação guardada (não volta se a ordem foi refeita no app) */
@@ -461,8 +466,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const app = `${XML_CAB}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Vértice Docs</Application></Properties>`;
   const tipos = `${XML_CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
-    (notas.length ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : '') +
-    [...new Set([...desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)), ...fotos.extensoes()])].map((e) => `<Default Extension="${e}" ContentType="${MIME_FIGURA[e] || 'image/' + e}"/>`).join('') +
+    (notas.length || figsCR.length ? '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>' : '') +
+    [...new Set([...desenhos.flatMap((d) => (d.midias || []).map((m) => m.ext)), ...fotos.extensoes(), ...figsCR.flatMap((x) => x.exts), ...fundos.map((x) => x.ext)])].map((e) => `<Default Extension="${e}" ContentType="${MIME_FIGURA[e] || 'image/' + e}"/>`).join('') +
     `<Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>` +
     abas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join('') +
     `<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${CT}sharedStrings+xml"/>` +
@@ -511,16 +516,17 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       ]),
       ...(d.midias || []).map((m) => ({ nome: m.nome, dados: m.bytes })),
     ]),
-    ...tabelasG.map((t) => ({ nome: `xl/tables/table${t.n}.xml`, dados: t.xml })),
+    ...figsCR.flatMap((x) => x.partes), ...fundos.flatMap((x) => x.partes), ...tabelasG.map((t) => ({ nome: `xl/tables/table${t.n}.xml`, dados: t.xml })),
     /* rels das abas: comentários (rId1, rId2), gráficos (rId3) e tabelas (rIdT) */
     ...abas.map((_, ia) => {
       const n = notas.find((x) => x.ia === ia), d = desenhos.find((x) => x.ia === ia);
       const le = linksExt.get(ia);
       const tb = tabelasG.filter((x) => x.ia === ia);
-      if (!n && !d && !le && !tb.length) return null;
+      const hf = figsCR.some((x) => x.ia === ia); const fu = fundos.find((x) => x.ia === ia); if (!n && !d && !le && !tb.length && !hf && !fu) return null;
       return { nome: `xl/worksheets/_rels/sheet${ia + 1}.xml.rels`, dados: `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
         (n ? `<Relationship Id="rId1" Type="${REL}vmlDrawing" Target="../drawings/vmlDrawing${ia + 1}.vml"/><Relationship Id="rId2" Type="${REL}comments" Target="../comments${ia + 1}.xml"/>` : '') +
         (d ? `<Relationship Id="rId3" Type="${REL}drawing" Target="../drawings/drawing${ia + 1}.xml"/>` : '') +
+        (fu ? `<Relationship Id="rIdFig" Type="${REL}image" Target="${fu.alvo}"/>` : '') + (hf ? `<Relationship Id="rIdHF" Type="${REL}vmlDrawing" Target="../drawings/vmlDrawingHF${ia + 1}.vml"/>` : '') +
         (le ? le.map((x) => `<Relationship Id="${x.id}" Type="${REL}hyperlink" Target="${escapar(x.url, true)}" TargetMode="External"/>`).join('') : '') +
         tb.map((x) => `<Relationship Id="rIdT${x.n}" Type="${REL}table" Target="../tables/table${x.n}.xml"/>`).join('') + '</Relationships>' };
     }).filter(Boolean),

@@ -1743,10 +1743,16 @@ export function Planilha({ arquivo, cx }) {
       aoConfirmar: (t) => { const p = nomeComConta(t); if (p) { if (mudar(O.definirNome(c, p.nome, paraGuardar(p.conta)), `Dar nome ${p.nome}`)) cx.avisar(/^LAMBDA\(/i.test(p.conta) ? `Pronto. ${p.nome} virou uma função sua: =${p.nome}(...).` : `Pronto. ${p.nome} vale ${p.conta}.`, { ic: 'check' }); return; } if (mudar(O.definirNome(c, t, O.refAbsoluta(c, abaId, f)), `Dar nome ${t}`)) cx.avisar(`Pronto. Agora dá para usar ${t} nas fórmulas, ex.: =SE(B2>=${t};"OK";"Ajustar").`, { ic: 'check' }); },
     });
   };
+  /** v0.6.292: plano de fundo da aba (só na tela, como no Excel) */
+  const escolherFundo = (id) => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('data-fundo-arq', '1'); i.style.display = 'none'; document.body.appendChild(i);
+    i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; try { const im = await lerImagem(f, { semWebp: true }); if (mudar({ [`conteudo.abas.${id}.fig`]: { src: im.src, w: im.w, h: im.h } }, 'Plano de fundo da aba')) cx.avisar('Plano de fundo posto. Ele aparece só na tela: não sai na impressão, como no Excel.', { ic: 'imagem' }); } catch (e) { cx.avisar(String(e.message || e), { ic: 'aviso' }); } };
+    i.click();
+  };
   const renomearNomeDef = (n) => cx.perguntar({
     titulo: 'Renomear nome', campo: 'Novo nome (troca em todas as fórmulas)', valor: n.n, confirmar: 'Renomear',
     validar: (t) => validarNomeDefinido(t, c, n.n),
-    aoConfirmar: (t) => { if (t !== n.n) mudar(O.renomearNome(c, n.n, t), `Renomear ${n.n} para ${t}`); },
+    aoConfirmar: (t) => { if (t !== n.n) mudar(O.renomearNome(c, n.n, t, O.chaveDoNome(c, n)), `Renomear ${n.n} para ${t}`); },
   });
 
   /* ---------- abas ---------- */
@@ -1778,6 +1784,7 @@ export function Planilha({ arquivo, cx }) {
           { nome: 'Criar uma cópia', ic: 'dupl', fazer: () => { const r = O.duplicarAba(c, id); if (mudar(r.mud, `Duplicar aba ${a.nome}`)) setTimeout(() => trocarAba(r.id), 0); } },
         ] },
         { nome: 'Cor da Guia', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }), desligado: pp },
+        a.fig ? { nome: 'Tirar o plano de fundo', ic: 'imagem', desligado: pp, fazer: () => mudar({ [`conteudo.abas.${id}.fig`]: undefined }, 'Tirar o plano de fundo') } : { nome: 'Plano de fundo…', ic: 'imagem', desligado: pp, fazer: () => escolherFundo(id) },
         '-',
         { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: pp || visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
         { nome: 'Reexibir', ic: 'ver', desligado: pp || (ocultas.length ? '' : 'Nenhuma aba oculta'), sub: !pp && ocultas.length ? ocultas.map((x) => ({ nome: c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })) : undefined, fazer: () => {} },
@@ -2179,6 +2186,8 @@ export function Planilha({ arquivo, cx }) {
   const removerLink = (l, col) => { setJanela(null); aplicarLote(I.tirarLink(c, abaId, l, col), 'Tirar o link'); setTimeout(voltarFocoGrade, 0); };
   const abrirLink = (lk) => {
     if (!lk) return;
+    if (lk.t === 'n') { const r = motor.refDeTexto(lk.n, abaId); if (r) irPara({ abaId: r.abaId, l1: r.l1, c1: r.c1, l2: r.l2, c2: r.c2 }); else cx.avisar(`O nome "${lk.n}" desse link não existe mais.`, { ic: 'aviso' }); return; }
+    if (lk.t === 'f') { cx.avisar(`Este link leva a um arquivo do computador (${I.descreverLink(lk)}), e o navegador não abre arquivo daqui. Abra pelo Vértice ou pela pasta. O link volta ao salvar como Excel.`, { ic: 'info' }); return; }
     if (lk.t === 'a') {
       if (!c.abas[lk.a]) { cx.avisar('A aba desse link foi apagada.', { ic: 'aviso' }); return; }
       const p = lerChave(lk.r) || { l: 0, c: 0 };
@@ -3640,9 +3649,9 @@ export function Planilha({ arquivo, cx }) {
           aoMudar={(n) => cx.perguntar({
             titulo: 'Mudar ' + n.n, campo: 'Vale (um número, uma célula ou uma faixa, ex.: 1,15 ou Metas!B3)', valor: paraMostrar(n.ref), confirmar: 'Mudar',
             validar: (t) => { try { paraGuardar(t.trim().replace(/^=/, '')); return ''; } catch (e) { return e.message; } },
-            aoConfirmar: (t) => { if (mudar(O.definirNome(c, n.n, paraGuardar(t.trim().replace(/^=/, ''))), `Mudar ${n.n}`)) cx.avisar(`${n.n} agora vale ${t.trim()}. Todas as fórmulas que usam o nome acompanham.`, { ic: 'check' }); },
+            aoConfirmar: (t) => { if (mudar(O.definirNome(c, n.n, paraGuardar(t.trim().replace(/^=/, '')), O.chaveDoNome(c, n)), `Mudar ${n.n}`)) cx.avisar(`${n.n} agora vale ${t.trim()}. Todas as fórmulas que usam o nome acompanham.`, { ic: 'check' }); },
           })}
-          aoExcluir={(n) => cx.perguntar({ titulo: 'Excluir o nome?', texto: `As fórmulas que usam ${n.n} passam a mostrar #NOME?.`, confirmar: 'Excluir', perigo: true, aoConfirmar: () => mudar(O.excluirNome(c, n.n), `Excluir nome ${n.n}`) })} />
+          aoExcluir={(n) => cx.perguntar({ titulo: 'Excluir o nome?', texto: `As fórmulas que usam ${n.n} passam a mostrar #NOME?.`, confirmar: 'Excluir', perigo: true, aoConfirmar: () => mudar(O.excluirNome(c, n.n, O.chaveDoNome(c, n)), `Excluir nome ${n.n}`) })} />
       )}
       {janela && janela.tipo === 'origem' && (() => {
         const nomeAba = (id) => (c.abas[id] ? c.abas[id].nome : '?');

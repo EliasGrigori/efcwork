@@ -30,6 +30,10 @@ export const ESCALAS_PRONTAS = [
 export const novaEscala = (cores) => ({ pts: cores.length === 3 ? [{ t: 'min', cor: cores[0] }, { t: 'percentile', v: 50, cor: cores[1] }, { t: 'max', cor: cores[2] }] : [{ t: 'min', cor: cores[0] }, { t: 'max', cor: cores[1] }] });
 export const novosIcones = (nome = '3Arrows') => { const n = (CONJUNTOS[nome] || CONJUNTOS['3Arrows']).length; return { nome, pts: Array.from({ length: n }, (_, i) => ({ t: 'percent', v: Math.round(i * 100 / n) })) }; };
 
+const sim = (v) => v === '1' || v === 'true';
+/** As figuras do conjunto da regra, da de baixo para a de cima (com as escolhidas uma a uma). */
+export const figurasDe = (ic) => (ic && ic.cus && ic.cus.length === ic.pts.length ? ic.cus : CONJUNTOS[ic && ic.nome]);
+const cfIcone = (f) => { for (const [s, l] of Object.entries(CONJUNTOS)) { const i = l.indexOf(f); if (i >= 0) return `<x14:cfIcon iconSet="${s}" iconId="${i}"/>`; } return '<x14:cfIcon iconSet="NoIcons" iconId="0"/>'; };
 const valorCfvo = (f, conv, nomeAba, lin) => { if (f == null || f === '') return undefined; const ff = desescapar(String(f)).trim(); return /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(ff) ? +ff : conv(ff, nomeAba, lin); };
 function lerCfvos(dentro, x14, conv, nomeAba, lin) {
   const rx = x14 ? /<x14:cfvo\b([^>]*?)(?:\/>|>([\s\S]*?)<\/x14:cfvo>)/g : /<cfvo\b([^>]*?)(?:\/>|>[\s\S]*?<\/cfvo>)/g;
@@ -45,7 +49,7 @@ export function lerEscala(dentro, corFn, conv, nomeAba, lin) {
   const m = /<colorScale\b[^>]*>([\s\S]*?)<\/colorScale>/.exec(dentro || '');
   if (!m) return null;
   const pts = lerCfvos(m[1], false, conv, nomeAba, lin);
-  const cores = [...m[1].matchAll(/<color\b[^>]*\/>/g)].map((c) => corFn(c[0], 'color'));
+  const cores = [...m[1].matchAll(/<color\b[^>]*>/g)].map((c) => corFn(c[0].replace(/\/?>$/, '/>'), 'color'));
   if (pts.length < 2 || pts.length > 3 || cores.length !== pts.length || cores.some((c) => !c)) return null;
   return { pts: pts.map((p, i) => ({ ...p, cor: cores[i] })) };
 }
@@ -54,10 +58,12 @@ export function lerIcones(dentro, x14, conv, nomeAba, lin) {
   const m = (x14 ? /<x14:iconSet\b([^>]*?)(?:\/>|>([\s\S]*?)<\/x14:iconSet>)/ : /<iconSet\b([^>]*?)(?:\/>|>([\s\S]*?)<\/iconSet>)/).exec(dentro || '');
   if (!m) return null;
   const a = atributos(m[1]), nome = a.iconSet || '3TrafficLights1';
-  if (!CONJUNTOS[nome] || a.custom === '1' || /cfIcon/.test(m[2] || '')) return null;
+  if (!CONJUNTOS[nome]) return null;
   const pts = lerCfvos(m[2], x14, conv, nomeAba, lin);
   if (pts.length !== CONJUNTOS[nome].length) return null;
   const ic = { nome, pts };
+  /* v0.6.292: ícones escolhidos um a um (Excel 2010): cus[i] = figura do app, '' = sem ícone */
+  if (sim(a.custom)) { const l = [...String(m[2] || '').matchAll(/<x14:cfIcon\b([^>]*)>/g)].map((x) => { const q = atributos(x[1]), s = CONJUNTOS[q.iconSet]; return q.iconSet === 'NoIcons' ? '' : s && s[+q.iconId]; }); if (l.length !== pts.length || l.some((x) => x == null)) return null; ic.cus = l; }
   if (a.reverse === '1' || a.reverse === 'true') ic.rev = 1;
   if (a.showValue === '0' || a.showValue === 'false') ic.semValor = 1;
   return ic;
@@ -73,9 +79,9 @@ export const gravarEscala = (r, prio, porPrefixos) => `<cfRule type="colorScale"
 /** [regra comum ou '', bloco x14 ou ''] */
 export function gravarIcones(r, prio, porPrefixos, escaparFx, ns) {
   const ic = r.ic, at = `${ic.rev ? ' reverse="1"' : ''}${ic.semValor ? ' showValue="0"' : ''}`;
-  if (!SO_X14.has(ic.nome)) return [`<cfRule type="iconSet" priority="${prio}"><iconSet${ic.nome !== '3TrafficLights1' ? ` iconSet="${ic.nome}"` : ''}${at}>${ic.pts.map((p) => cfvoXml(p, porPrefixos)).join('')}</iconSet></cfRule>`, ''];
+  if (!SO_X14.has(ic.nome) && !ic.cus) return [`<cfRule type="iconSet" priority="${prio}"><iconSet${ic.nome !== '3TrafficLights1' ? ` iconSet="${ic.nome}"` : ''}${at}>${ic.pts.map((p) => cfvoXml(p, porPrefixos)).join('')}</iconSet></cfRule>`, ''];
   const id = `{EFC1C000-0176-4000-8000-${String(prio).padStart(12, '0')}}`;
-  return ['', `<x14:conditionalFormatting xmlns:xm="${ns}"><x14:cfRule type="iconSet" priority="${prio}" id="${id}"><x14:iconSet iconSet="${ic.nome}"${at}>${ic.pts.map((p) => cfvoXml(p, porPrefixos, true)).join('')}</x14:iconSet></x14:cfRule><xm:sqref>${escaparFx(r.fx)}</xm:sqref></x14:conditionalFormatting>`];
+  return ['', `<x14:conditionalFormatting xmlns:xm="${ns}"><x14:cfRule type="iconSet" priority="${prio}" id="${id}"><x14:iconSet iconSet="${ic.nome}"${ic.cus ? ' custom="1"' : ''}${at}>${ic.pts.map((p) => cfvoXml(p, porPrefixos, true)).join('')}${ic.cus ? ic.cus.map(cfIcone).join('') : ''}</x14:iconSet></x14:cfRule><xm:sqref>${escaparFx(r.fx)}</xm:sqref></x14:conditionalFormatting>`];
 }
 
 /* ---------- cores e ícones da célula ---------- */

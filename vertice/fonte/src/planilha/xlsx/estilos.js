@@ -94,6 +94,7 @@ export function lerDxf(dentro, corFn) {
       /* no dxf o Excel guarda a cor do fundo em bgColor (e em fgColor quando o tipo é "solid" sem bgColor) */
       const fundo = corFn(p.dentro, 'bgColor') || corFn(p.dentro, 'fgColor');
       if (fundo && p.a.patternType !== 'none') e.fundo = fundo;
+      const fg = corFn(p.dentro, 'fgColor'); if (fg) Object.defineProperty(e, 'fg', { value: fg }); /* v0.6.292: o filtro pela cor da letra guarda a cor aqui */
     }
   }
   return e;
@@ -260,7 +261,7 @@ function dxfXml(e) {
   /* v0.6.14 (D-38): sublinhado desligado é <u val="none"/>; <u val="0"/> o Excel (e o leitor) entendem como sublinhado */
   f += sn('b', 'b') + sn('i', 'i') + sn('st', 'strike') + (e.u === true ? '<u/>' : e.u === false ? '<u val="none"/>' : '');
   if (e.cor) f += `<color rgb="${hexArgb(e.cor)}"/>`;
-  return '<dxf>' + (f ? `<font>${f}</font>` : '') + (e.fundo ? `<fill><patternFill><bgColor rgb="${hexArgb(e.fundo)}"/></patternFill></fill>` : '') + '</dxf>';
+  return '<dxf>' + (f ? `<font>${f}</font>` : '') + (e.fundo ? `<fill><patternFill${e.filtro ? ' patternType="solid"' : ''}><bgColor rgb="${hexArgb(e.fundo)}"/></patternFill></fill>` : e.filtro && e.cor ? `<fill><patternFill patternType="solid"><fgColor rgb="${hexArgb(e.cor)}"/><bgColor rgb="FFFFFFFF"/></patternFill></fill>` : e.filtro && e.fundo === '' ? '<fill><patternFill patternType="none"><fgColor indexed="64"/><bgColor indexed="65"/></patternFill></fill>' : '') + '</dxf>';
 }
 
 /* v0.6.14 (D-46): como a grade mostra cada alinhamento que ela não desenha */

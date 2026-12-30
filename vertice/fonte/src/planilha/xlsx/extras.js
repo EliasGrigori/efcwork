@@ -121,9 +121,9 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       const ic = lerIcones(dentro, x14, conv, nomeAba, lin0()); if (!ic) { fora.icones++; return; }
       regras.push({ id: novoIdRegra(), fx, t: 'iconSet', ic, e: {}, _p: +a.priority || 0 }); return;
     }
-    if (!TIPOS_CF.has(tipo) || a.stdDev) { fora.outras++; return; }
+    if (!TIPOS_CF.has(tipo)) { fora.outras++; return; }
     let e;
-    if (x14) { const d = /<x14:dxf>([\s\S]*?)<\/x14:dxf>/.exec(dentro); e = d ? lerDxf(d[1], corFn) : null; } else e = a.dxfId != null ? dxfs[+a.dxfId] : null;
+    if (x14) { const d = /<x14:dxf>([\s\S]*?)<\/x14:dxf>/.exec(dentro); e = d ? lerDxf(d[1], corFn) : {}; } else e = a.dxfId != null ? dxfs[+a.dxfId] : {}; /* v0.6.292: sem formato também vale (o "parar se verdadeiro") */
     if (!e) { fora.outras++; return; }
     const lin = ancoraDe(faixasDe(fx)).l;
     const fs = x14 ? [...dentro.matchAll(/<xm:f>([\s\S]*?)<\/xm:f>/g)].map((m) => desescapar(m[1]).trim()) : [...dentro.matchAll(/<formula>([\s\S]*?)<\/formula>/g)].map((m) => desescapar(m[1]).trim());
@@ -145,7 +145,7 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       if (sim(a.bottom)) r.bx = 1;
     } else if (tipo === 'aboveAverage') {
       if (a.aboveAverage === '0' || a.aboveAverage === 'false') r.ab = 0;
-      if (sim(a.equalAverage)) r.ig = 1;
+      if (sim(a.equalAverage)) r.ig = 1; if (+a.stdDev > 0) r.dp = Math.min(3, Math.round(+a.stdDev));
     }
     regras.push(r);
   };
@@ -323,7 +323,7 @@ export function gravarCondicionais(cf, dxfs, exts = null) {
       case 'containsErrors': formulas = [`ISERROR(${A1})`]; break;
       case 'notContainsErrors': formulas = [`NOT(ISERROR(${A1}))`]; break;
       case 'top10': a += ` rank="${Math.max(1, Math.floor(r.n || 10))}"${r.pc ? ' percent="1"' : ''}${r.bx ? ' bottom="1"' : ''}`; break;
-      case 'aboveAverage': if (r.ab === 0) a += ' aboveAverage="0"'; if (r.ig) a += ' equalAverage="1"'; break;
+      case 'aboveAverage': if (r.ab === 0) a += ' aboveAverage="0"'; if (r.ig) a += ' equalAverage="1"'; if (r.dp) a += ` stdDev="${r.dp}"`; break;
       default: break;
     }
     const fx = formulas.filter((f) => f != null && f !== '').map((f) => `<formula>${escapar(porPrefixos(f))}</formula>`).join('');

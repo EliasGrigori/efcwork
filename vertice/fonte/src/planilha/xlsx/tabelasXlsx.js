@@ -8,20 +8,16 @@
    v0.6.40 (T2): o filtro da tabela vira o filtro dela no app (fil, com setas); tabela sem <autoFilter> fica sem setas (sf). */
 import { tags, tag, desescapar, escapar } from './xml.js';
 import { chave, lerChave } from '../ref.js';
-import { criterioDoXlsx } from '../filtroCriterios.js';
+import { colunaDoXlsx } from '../filtroCriterios.js';
 
 /** Critérios do <autoFilter> da tabela: lista de valores e os que o app entende vão em cr; o resto, cru, em cx (como no filtro da aba). */
-function filtroDaTabelaXlsx(af, ref) {
+function filtroDaTabelaXlsx(af, ref, dxfs) {
   const p1 = lerChave(String(ref || '').split(':')[0]);
   const cr = {}, cx = {};
   if (!p1) return { cr };
   for (const fc of tags(af.dentro || '', 'filterColumn')) {
-    const col = p1.c + (+fc.a.colId || 0), lista = tag(fc.dentro, 'filters');
-    if (lista && !/<dateGroupItem\b/.test(lista.dentro)) {
-      const v = tags(lista.dentro, 'filter').map((x) => x.a.val ?? '');
-      if (lista.a.blank === '1' || lista.a.blank === 'true') v.push('');
-      cr[col] = { v };
-    } else { const k = criterioDoXlsx(fc.dentro); if (k) cr[col] = k; else cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); }
+    const col = p1.c + (+fc.a.colId || 0);
+    { const k = colunaDoXlsx(fc.dentro, dxfs); if (k) cr[col] = k; else cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); }
   }
   return { cr, ...(Object.keys(cx).length ? { cx } : {}) };
 }
@@ -30,7 +26,7 @@ function filtroDaTabelaXlsx(af, ref) {
 const FN_DO_CODIGO = { 101: 'average', 102: 'countNums', 103: 'count', 104: 'max', 105: 'min', 107: 'stdDev', 109: 'sum', 110: 'var', 1: 'average', 2: 'countNums', 3: 'count', 4: 'max', 5: 'min', 7: 'stdDev', 9: 'sum', 10: 'var' };
 
 /** Ao ler: { fxc: { nomeDaColuna: fórmula }, ord: '<sortState…>', ordRef, fil | sf } com o que existir. */
-export function extrasDaTabela(t) {
+export function extrasDaTabela(t, dxfs) {
   const out = {};
   const fxc = {};
   for (const c of tags(t.dentro, 'tableColumn')) {
@@ -38,7 +34,7 @@ export function extrasDaTabela(t) {
     if (f && f.dentro && !/array="1"/.test(f.bruto)) fxc[desescapar(c.a.name || '')] = desescapar(f.dentro);
   }
   if (Object.keys(fxc).length) out.fxc = fxc;
-  if (t.a.headerRowCount !== '0') { const af = tag(t.dentro, 'autoFilter'); if (af) out.fil = filtroDaTabelaXlsx(af, t.a.ref); else out.sf = 1; }
+  if (t.a.headerRowCount !== '0') { const af = tag(t.dentro, 'autoFilter'); if (af) out.fil = filtroDaTabelaXlsx(af, t.a.ref, dxfs); else out.sf = 1; }
   const so = tag(t.dentro, 'sortState');
   if (so) { out.ord = so.bruto; out.ordRef = t.a.ref; }
   return out;

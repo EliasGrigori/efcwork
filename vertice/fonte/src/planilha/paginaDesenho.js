@@ -2,7 +2,7 @@
    paginar() diz quais linhas e colunas vão em cada página; aqui cada página vira uma lista de traços
    (retângulo, linha, texto, imagem) que serve para a prévia (SVG), para Imprimir (SVG) e para o PDF (vetor). */
 import { lugarDaFoto } from './fotoInternet.js';
-import { PX_PT, textoCampos, CM } from './impressao.js';
+import { PX_PT, textoCampos, CM } from './impressao.js'; import { desenharCR, crDaPagina } from './cabecalhoPagina.js'; import { vistaDaImagem } from '../nucleo/figuras.js';
 import { letraCol } from './ref.js';
 import { opsDaBarra } from './regras.js';
 import { svgDoMini } from './minigraficos.js'; import { svgDaFoto, caberFoto } from './fotoCelula.js'; import { svgDoIcone } from './escalasIcones.js'; /* v0.6.177: ícones da formatação condicional na impressão e no PDF */
@@ -13,14 +13,15 @@ const largTexto = (t, pt, b) => larguraHelvetica(t, pt, b);
 const FATOR_FONTE = 0.9;
 const corOk = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
 
+const svgDoCR = (im) => { const s = vistaDaImagem(im.src); return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${im.w} ${im.h}" width="${im.w}" height="${im.h}"><image href="${s}" xlink:href="${s}" width="${im.w}" height="${im.h}" preserveAspectRatio="none"/></svg>`; };
+
 /**
  * fonte: { tamCol(c), tamLin(l), celula(l, c) → { t, al, e, vazio } , mescla(l, c) → { l1,c1,l2,c2 } | null,
  *          objetos: [{ l, c, dx, dy, w, h, svg }], aba, arquivo, agora }
  * Devolve [{ W, H, ops }]
  */
-export function desenharPaginas(pg, fonte) {
+export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length, primeira = true } = {}) { /* v0.6.292: ini = número da 1ª página, total = de todas */
   const { imp, esc, util } = pg;
-  const total = pg.paginas.length;
   return pg.paginas.map((p, n) => {
     const ops = [];
     const campos2 = []; /* v0.6.76: o lugar das células liberadas (modo documento) */
@@ -129,15 +130,10 @@ export function desenharPaginas(pg, fonte) {
       ops.push({ k: 'img', ...pos, svg: o.svg, clip: { x: x0, y: y0, w: xFim - x0, h: yFim - y0 }, ...(o.textoOculto ? { oculto: o.textoOculto } : {}) });
     }
     /* cabeçalho e rodapé */
-    const campos = { pagina: n + 1, paginas: total, aba: fonte.aba, arquivo: fonte.arquivo, agora: fonte.agora };
-    const fsC = 9;
-    const linhaCR = (q, yy) => {
-      if (q.e) ops.push({ k: 'text', x: util.x0, y: yy, t: textoCampos(q.e, campos), size: fsC, cor: '#333333', anchor: 'start' });
-      if (q.c) ops.push({ k: 'text', x: W / 2, y: yy, t: textoCampos(q.c, campos), size: fsC, cor: '#333333', anchor: 'middle' });
-      if (q.d) ops.push({ k: 'text', x: util.x0 + util.w, y: yy, t: textoCampos(q.d, campos), size: fsC, cor: '#333333', anchor: 'end' });
-    };
-    linhaCR(imp.cab, imp.marg.cab * CM + fsC);
-    linhaCR(imp.rod, H - imp.marg.rod * CM);
+    const campos = { pagina: ini + n, paginas: total, aba: fonte.aba, arquivo: fonte.arquivo, agora: fonte.agora };
+    const [cabV, rodV] = crDaPagina(imp, primeira && n === 0, ini + n), op = { x0: util.x0, xm: W / 2, x1: util.x0 + util.w, trocar: (t) => textoCampos(t, campos), svgDe: svgDoCR, largura: largTexto };
+    desenharCR(ops, cabV, { ...op, y: imp.marg.cab * CM });
+    desenharCR(ops, rodV, { ...op, y: H - imp.marg.rod * CM, embaixo: true });
     return { W, H, ops, n: n + 1, area: { x: x0, y: y0, w: larg, h: alt }, grade: { cols: p.cols.map((c) => [c, xs.get(c), tc(c)]), lins: p.lins.map((l) => [l, ys.get(l), tl(l)]), topo: util.y0, pe: util.y0 + util.h }, ...(fonte.editavel ? { campos: campos2 } : {}) }; /* area: v0.6.77 (etiquetas); grade: v0.6.200 (o Layout da Página acha a célula do clique) */
   });
 }

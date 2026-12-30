@@ -13,7 +13,7 @@ import { aTexto, aNumero, ehErro, comparar, E } from './valores.js';
 import { Ref, Mat, ehRef, ehMat } from './tipos.js';
 import { formatar } from './formato.js';
 import { estiloDe } from './modelo.js';
-import { CONJUNTOS, NOMES_CONJUNTO, corNaEscala, iconeNaEscala } from './escalasIcones.js'; /* v0.6.176 */
+import { CONJUNTOS, figurasDe, NOMES_CONJUNTO, corNaEscala, iconeNaEscala } from './escalasIcones.js'; /* v0.6.176 */
 
 /* ---------- faixas ("A1:B5 D3") ---------- */
 const CACHE_FX = new Map();
@@ -129,7 +129,7 @@ export function descreverRegra(r) {
     case 'beginsWith': return `Texto começa com "${r.tx || ''}"`;
     case 'endsWith': return `Texto termina com "${r.tx || ''}"`;
     case 'top10': return `${r.bx ? 'Menores' : 'Maiores'} ${r.n || 10}${r.pc ? '%' : ''} valores`;
-    case 'aboveAverage': return r.ab === 0 ? 'Abaixo da média' : 'Acima da média';
+    case 'aboveAverage': return `${r.dp ? `${r.dp} ${r.dp > 1 ? 'desvios padrão' : 'desvio padrão'} ` : ''}${r.ab === 0 ? 'abaixo' : 'acima'} da média`.replace(/^./, (x) => x.toUpperCase());
     case 'dataBar': return `Barras de dados${r.b && r.b.lisa ? ' lisas' : ''}${r.b && r.b.semValor ? ', só a barra' : ''}`;
     case 'colorScale': return `Escala de ${r.es && r.es.pts.length === 3 ? '3' : '2'} cores`; /* v0.6.176 */
     case 'iconSet': return `Conjunto de ícones: ${(r.ic && NOMES_CONJUNTO[r.ic.nome]) || ''}${r.ic && r.ic.semValor ? ', só o ícone' : ''}`;
@@ -205,7 +205,8 @@ function acerta(motor, abaId, it, l, c) {
     }
     case 'aboveAverage': {
       if (typeof v !== 'number') return false;
-      const { media } = todosOsValores(motor, abaId, it);
+      const { media: m0, nums } = todosOsValores(motor, abaId, it); let media = m0;
+      if (r.dp) { const dp = nums.length > 1 ? Math.sqrt(nums.reduce((s, x) => s + (x - m0) ** 2, 0) / (nums.length - 1)) : 0; media = m0 + (r.ab === 0 ? -1 : 1) * r.dp * dp; } /* v0.6.292: desvios padrão, como no Excel */
       if (r.ab === 0) return r.ig ? v <= media : v < media;
       return r.ig ? v >= media : v > media;
     }
@@ -333,8 +334,8 @@ export function iconeCondicional(motor, c, abaId, l, col) {
     if (typeof v !== 'number' || !Number.isFinite(v)) return null;
     const lim = limitesDosPontos(motor, abaId, it, it.r.ic.pts);
     if (!lim.length) return null;
-    const figs = CONJUNTOS[it.r.ic.nome];
-    return figs ? { fig: figs[iconeNaEscala(it.r.ic, lim, v)], semValor: !!it.r.ic.semValor } : null;
+    const figs = figurasDe(it.r.ic);
+    const fig = figs && figs[iconeNaEscala(it.r.ic, lim, v)]; return fig ? { fig, semValor: !!it.r.ic.semValor } : null;
   }
   return null;
 }

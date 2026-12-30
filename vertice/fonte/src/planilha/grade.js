@@ -7,7 +7,7 @@ import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
 import { ehErro } from './valores.js';
-import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; import { temFoto, desenharFoto } from './fotoCelula.js'; /* v0.6.176 */
+import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; import { temFoto, desenharFoto, pintarFundo } from './fotoCelula.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
 
@@ -169,6 +169,14 @@ export function textoCelula(motor, c, abaId, l, col) {
 /**
  * Desenha tudo. p = { cv, ctx, c, motor, abaId, G, cores, sel, refsFormula, copia, spill, familia, grade, celular, mesclas }
  */
+/** v0.6.292: o plano de fundo da aba (figura repetida) num retângulo da grade; anda junto com as células. */
+function fundoDaAba(p, r) {
+  const { ctx, G } = p, fig = p.c.abas[p.abaId].fig; if (!fig || !fig.src) return;
+  const c = Math.max(0, G.c0 || 0), l = Math.max(0, G.l0 || 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+  pintarFundo(ctx, fig, G.xDe(c) - G.colunas.pos(c) * G.z, G.yDe(l) - G.linhas.pos(l) * G.z, G.z, r);
+  ctx.restore();
+}
 export function desenhar(p) {
   const { ctx, c, motor, abaId, G, cores, sel, familia } = p;
   const aba = c.abas[abaId];
@@ -202,6 +210,7 @@ export function desenhar(p) {
     ctx.save();
     ctx.beginPath(); ctx.rect(q.x, q.y, q.w, q.h); ctx.clip();
     if (soParado) { ctx.fillStyle = cores.fundo; ctx.fillRect(q.x, q.y, q.w, q.h); }
+    fundoDaAba(p, q); /* v0.6.292 */
     desenharCelulas(p, q.L, q.C, mesc, q.reg);
     if (p.quebras) desenharQuebras(p);
     if (p.circulos && p.circulos.length) desenharCirculos(p, q);
@@ -243,11 +252,10 @@ function desenharSetas(p) {
 /* v0.6.193 (R51): Visualização da Quebra de Página: fora da área de impressão fica cinza, a borda da área e o começo de cada
    página com traço azul (como no Excel), e o número da página bem clarinho no meio dela */
 function desenharQuebras(p) {
-  const { ctx, G } = p, q = p.quebras, a = q.area;
-  const x1 = G.xDe(a.c1), y1 = G.yDe(a.l1), x2 = G.xFim(a.c2), y2 = G.yFim(a.l2);
+  const { ctx, G } = p, q = p.quebras, ps = q.partes.map((t) => ({ ...t, x1: G.xDe(t.area.c1), y1: G.yDe(t.area.l1), x2: G.xFim(t.area.c2), y2: G.yFim(t.area.l2) }));
   ctx.save();
   ctx.fillStyle = 'rgba(128,128,128,.32)';
-  ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); ctx.rect(x1, y1, x2 - x1, y2 - y1); ctx.fill('evenodd');
+  ctx.beginPath(); ctx.rect(0, 0, G.W, G.H); for (const { x1, y1, x2, y2 } of ps) ctx.rect(x1, y1, x2 - x1, y2 - y1); ctx.fill('evenodd');
   ctx.font = `700 ${Math.round(46 * G.z)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(120,120,120,.28)';
   for (const pg of q.paginas) {
     const px1 = G.xDe(pg.c1), py1 = G.yDe(pg.l1), px2 = G.xFim(pg.c2), py2 = G.yFim(pg.l2);
@@ -255,10 +263,12 @@ function desenharQuebras(p) {
     ctx.fillText('Página ' + pg.n, (px1 + px2) / 2, (py1 + py2) / 2);
   }
   ctx.strokeStyle = '#2f6fd1'; ctx.lineWidth = Math.max(2, 2.5 * G.z);
-  ctx.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2);
+  for (const { x1, y1, x2, y2, lins, cols } of ps) {
+  ctx.setLineDash([]); ctx.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2);
   ctx.setLineDash([7, 4]);
-  for (const l of q.lins) { const y = Math.round(G.yDe(l)); ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); }
-  for (const c of q.cols) { const x = Math.round(G.xDe(c)); ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); }
+  for (const l of lins) { const y = Math.round(G.yDe(l)); ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); }
+  for (const c of cols) { const x = Math.round(G.xDe(c)); ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); }
+  }
   ctx.restore();
 }
 
@@ -321,6 +331,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
     if (!R) continue;
     ctx.fillStyle = e.fundo || cores.fundo;
     preencher(R.x, R.y, R.w, R.h);
+    if (!e.fundo) fundoDaAba(p, R);
   }
   /* linhas de grade */
   if (p.grade) {
@@ -349,6 +360,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       if (!R) continue;
       ctx.fillStyle = e.fundo || cores.fundo;
       { const x0 = px(R.x), y0 = px(R.y); ctx.fillRect(x0, y0, px(R.x + R.w) - x0 - 1 / dpr, px(R.y + R.h) - y0 - 1 / dpr); }
+      if (!e.fundo) fundoDaAba(p, R);
     }
   }
   /* v0.6.18 (D-45): barras de dados (por cima da grade, por baixo do texto) */

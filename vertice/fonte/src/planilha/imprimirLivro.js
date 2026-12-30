@@ -14,7 +14,7 @@ import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { dadosDoMini, temMini } from './minigraficos.js'; import { temFoto } from './fotoCelula.js'; import { fotoDaCelula, fotoParaPapel } from './fotoInternet.js'; /* v0.6.231 e v0.6.232 */
-import { paginar, normalizarImp } from './impressao.js';
+import { paginar, normalizarImp, lerAreas } from './impressao.js';
 import { desenharPaginas, svgDaPagina } from './paginaDesenho.js';
 
 /** Texto da célula ligada a uma forma (caixa de texto que mostra o valor da célula). */
@@ -118,24 +118,29 @@ export function areaUsada(c, motor, idA) {
 /** As páginas da impressão. alvo: 'todas' (abas visíveis), 'aba' ou 'sel' (a faixa dada). Devolve { paginas, esc, aviso }. */
 export function gerarImpressao(c, motor, { imp, alvo, abaId, faixa, nomeArquivo, editavel }) {
   const ids = alvo === 'todas' ? c.ordem.filter((x) => !c.abas[x].oculta) : [abaId];
-  let todas = [], esc = 1, aviso = '';
+  const partes = []; let esc = 1, aviso = '';
   for (const idA of ids) {
     const impA = idA === abaId ? imp : normalizarImp(c.abas[idA].imp);
-    let area = null;
-    if (alvo === 'sel' && idA === abaId) area = normalFaixa(faixa);
-    else if (impA.area) { const f0 = lerEndereco(impA.area); area = f0 ? normalFaixa(f0) : null; if (!f0 && idA === abaId) aviso = `"${impA.area}" não é uma área válida (use, por exemplo, A1:F40).`; }
-    if (!area) area = areaUsada(c, motor, idA);
-    if (!area) continue;
-    if ((area.l2 - area.l1 + 1) * (area.c2 - area.c1 + 1) > 3000000) { aviso = 'Área grande demais para imprimir de uma vez: escolha uma parte.'; continue; }
+    let areas = null;
+    if (alvo === 'sel' && idA === abaId) areas = [normalFaixa(faixa)];
+    else if (impA.area) { areas = lerAreas(impA.area); if (!areas && idA === abaId) aviso = `"${impA.area}" não é uma área válida (use, por exemplo, A1:F40).`; }
+    if (!areas || !areas.length) { const u = areaUsada(c, motor, idA); areas = u ? [u] : []; }
+    if (!areas.length) continue;
+    if (areas.reduce((s, a) => s + (a.l2 - a.l1 + 1) * (a.c2 - a.c1 + 1), 0) > 3000000) { aviso = 'Área grande demais para imprimir de uma vez: escolha uma parte.'; continue; }
     const fonte = fonteImpressao(c, motor, idA, nomeArquivo);
     if (editavel && idA === abaId) fonte.editavel = editavel; /* v0.6.76: modo documento */
-    const pg = paginar(impA, area, fonte.tamCol, fonte.tamLin, { objetos: fonte.objetos || [] });
-    if (pg.paginas.length > 500) { aviso = `Daria ${pg.paginas.length} páginas: escolha uma área menor ou use "Aba toda numa página" / "Todas as colunas numa página".`; continue; }
-    if (idA === abaId) esc = pg.esc;
-    todas = todas.concat(desenharPaginas(pg, fonte));
+    /* v0.6.292: cada parte da área sai na página dela, todas na mesma escala (a menor), como no Excel */
+    const faz = (im) => areas.map((a) => paginar(im, a, fonte.tamCol, fonte.tamLin, { objetos: fonte.objetos || [] }));
+    let pgs = faz(impA); const menor = Math.min(...pgs.map((p) => p.esc)); if (pgs.length > 1 && pgs.some((p) => p.esc !== menor)) pgs = faz({ ...impA, escala: { ...impA.escala, modo: 'pct', pct: menor * 100 } });
+    const nPg = pgs.reduce((s, p) => s + p.paginas.length, 0);
+    if (nPg > 500) { aviso = `Daria ${nPg} páginas: escolha uma área menor ou use "Aba toda numa página" / "Todas as colunas numa página".`; continue; }
+    if (idA === abaId) esc = pgs[0].esc;
+    pgs.forEach((pg, i) => partes.push({ pg, fonte, primeira: !i, num1: i ? undefined : impA.num1 }));
   }
+  /* numera as páginas no conjunto todo (v0.6.292: antes cada aba recomeçava do 1); a aba com número próprio recomeça nele */
+  const total = partes.reduce((s, p) => s + p.pg.paginas.length, 0), todas = []; let num = 1;
+  for (const p of partes) { if (p.num1 != null) num = p.num1; for (const x of desenharPaginas(p.pg, p.fonte, { ini: num, total, primeira: p.primeira })) todas.push(x); num += p.pg.paginas.length; }
   if (!todas.length && !aviso) aviso = 'Não há nada para imprimir: a aba está vazia.';
-  /* numera as páginas no conjunto todo */
   return { paginas: todas, esc, aviso };
 }
 
