@@ -341,6 +341,7 @@ export function Documento({ arquivo, cx }) {
     ultimo.current = c.corpo; ultimasPartes.current = c.partes; ed.trocar(c.corpo, c.partes);
   }, [ed, novo, c && c.corpo, c && c.partes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ed) ed.view.setProps({}); }, [ed, cx.travado, !!ia]);
+  const histVindo = useRef(null); useEffect(() => { const h = histVindo.current; if (ed && h && !cx.travado) { histVindo.current = null; ed.trazerHistorico(h); } }, [ed, cx.travado, c && c.corpo]); /* v0.6.291: o Desfazer veio junto da outra janela */
   /* v0.6.174 (0.8.2c): na janela só para ver (a da Nova Janela ou outra aba), clicar no texto passa a edição para esta janela, como no
      Word, onde as duas editam; a outra grava o que faltava, fica só para ver e acompanha. O cursor vai para onde foi o clique. */
   const cliqueRef = useRef(null);
@@ -368,6 +369,7 @@ export function Documento({ arquivo, cx }) {
       cxRef.current.avisar(c.comSenha ? 'Documento salvo como Word (.docx), sem senha. O arquivo de origem tinha: use Salvar com Senha para pôr uma.' : 'Documento salvo como Word (.docx). O que o Vértice ainda não edita foi junto, como veio.', { ic: 'check', longo: !!c.comSenha });
     };
     cx.registrarEditor({
+      historico: { levar: () => (edRef.current ? edRef.current.levarHistorico() : null), trazer: (h) => { histVindo.current = h; } }, /* v0.6.291 */
       irA: (o) => { if (o.texto && o.q) setJanela({ tipo: 'localizar', dados: { substituir: false, q: o.q }, k: Date.now() }); }, /* v0.6.282 */
       trata: (id) => {
         if (acaoMacro(id, macroApi.current)) return true;

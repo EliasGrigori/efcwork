@@ -187,9 +187,9 @@ export function App() {
         if (tomada.indo) { /* v0.6.288: ainda recebendo a edição: termina de escrever o que foi digitado aqui e passa adiante */ postar({ t: 'segura', arq: meu, para: m.de }); tomada.indo.then(() => { if (!travadoRef.current && !foi) tratar(ev); }); return; } if (soltando) return; soltando = true; /* com três janelas, quem está recebendo passa adiante */
         const guarda = () => { const ed = editorRef.current; if (ed && ed.trata) ed.trata('arquivo.salvar'); gravarJaRef.current(); }; guarda(); /* v0.6.174 (0.8.2c): antes de soltar, grava o que ainda estava esperando e avisa a outra janela (soltei), para ela abrir já com tudo */
         if (fila.current.pendente || fila.current.rodando) postar({ t: 'segura', arq: meu, para: m.de }); /* v0.6.288: arquivo grande leva mais de 2,5 s para gravar; a outra janela espera */
-        const ate = Date.now() + 30000, solta = () => { const f = fila.current; if (!f.rodando) guarda(); /* o que foi digitado aqui enquanto gravava também vai */ if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } soltando = false; vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ segue.current = { de: m.de, n: -1 }; setTravado({ motivo: 'outraAba' }); const s = { t: 'soltei', arq: meu, para: m.de }; if (!postar({ ...s, h: abertoRef.current.h })) postar(s); };
+        const ate = Date.now() + 30000, solta = () => { const f = fila.current; if (!f.rodando) guarda(); /* o que foi digitado aqui enquanto gravava também vai */ if ((f.pendente || f.rodando) && Date.now() < ate) { setTimeout(solta, 50); return; } soltando = false; vivoEm.current = Date.now(); /* v0.6.276: sem isto, esta aba achava que a outra não respondia e voltava a editar junto */ segue.current = { de: m.de, n: -1 }; setTravado({ motivo: 'outraAba' }); const s = { t: 'soltei', arq: meu, para: m.de }; const eh = editorRef.current && editorRef.current.historico; if (!postar({ ...s, h: abertoRef.current.h, hd: eh && eh.levar() })) postar(s); }; /* v0.6.291: hd = o Desfazer do Documento */
         solta();
-      } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current.ok(m.h); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
+      } else if (m.t === 'soltei' && m.para === abaApp && soltouRef.current) { soltouRef.current.ok([m.h, m.hd]); soltouRef.current = null; } else if (m.t === 'fechei' && travadoRef.current && travadoRef.current.motivo === 'outraAba') {
         herdar('A outra aba fechou este arquivo. Agora dá para editar aqui.');
       }
     };
@@ -224,7 +224,7 @@ export function App() {
     /* v0.6.174: espera a outra janela gravar e soltar (soltei); se ela não responder, segue em 2,5 s como antes */
     const soltou = new Promise((ok) => { let t = setTimeout(ok, 2500); soltouRef.current = { ok, mais: () => { clearTimeout(t); t = setTimeout(ok, 32000); } }; });
     postar({ t: 'assumir', arq: a.arquivo.ficha.id });
-    const h = await soltou; soltouRef.current = null;
+    const [h, hd] = (await soltou) || []; soltouRef.current = null; if (hd && editorRef.current && editorRef.current.historico) editorRef.current.historico.trazer(hd);
     await recarregarAberto(); if (h && h.feitos && emJanelasDoMesmo()) setAberto((x) => x && { ...x, h }); /* v0.6.288: o desfazer é um só para as duas janelas, como no Excel */
     setTravado(null);
     if (auto !== true || !jaDisse.current) avisar(auto === true ? 'Agora você edita nesta janela. A outra ficou só para ver e acompanha.' : 'Agora você edita nesta aba. A outra ficou só para ver.', { ic: 'check' }); if (auto === true) jaDisse.current = true;

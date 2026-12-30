@@ -5,7 +5,7 @@
      o espaço antes de cada parágrafo, o formato (fonte, recuo, linha), o número da lista, e um vão onde a folha acaba,
      do tamanho certo para a próxima linha cair no alto da folha seguinte;
    - o que o editor ainda não mexe fica nas ilhas (prova 2) e volta igual no .docx. */
-import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js'; import { mesmoLugar } from './lugarDoCursor.js';
+import { EditorState, Plugin, PluginKey, NodeSelection } from 'prosemirror-state'; import { aposentar } from './aposentar.js'; import { mesmoLugar } from './lugarDoCursor.js'; import * as HJ from './historicoJanelas.js';
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -722,7 +722,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
     /** grava já o que está pendente (sair da página, salvar agora) */
     descarregar() { gravarCabAberto(); if (espera) { clearTimeout(espera); gravar(); } }, ultimaEdicao: () => ultimaEdicao(view), /* v0.6.230 (Grok 149.9): o cabeçalho aberto também vai */
-    corpo: () => dePm(view.state.doc, corpoBase),
+    corpo: () => dePm(view.state.doc, corpoBase), levarHistorico: () => HJ.levarHistorico(view.state), trazerHistorico: (h) => { const s = HJ.trazerHistorico(view.state, h); if (s) { view.updateState(s); ctx.fora = false; } return !!s; }, /* v0.6.291 */
     partes: () => partes,
     estatisticas,
     /** v0.6.110: troca partes sem mexer no texto (Propriedades) e grava já, com o nome do passo no desfazer */

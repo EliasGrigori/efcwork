@@ -30,6 +30,9 @@ const ANDA = { ArrowLeft: ['left', 'character'], ArrowRight: ['right', 'characte
 /** Põe uma tecla guardada onde está o teclado agora, como se ela tivesse sido apertada neste momento. */
 function repor(k, texto) {
   const el = document.activeElement || document.body;
+  if (k.dedo) { /* v0.6.291: o gesto do mouse que começou antes de a edição chegar */
+    const e = k.dedo; (document.elementFromPoint(e.clientX, e.clientY) || k.alvo).dispatchEvent(new e.constructor(e.type, e)); return;
+  }
   if (k.cola) { el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: k.cola, bubbles: true, cancelable: true })); return; }
   const ev = new KeyboardEvent('keydown', { key: texto ? k.key[0] : k.key, code: k.code, ctrlKey: k.ctrlKey, metaKey: k.metaKey, shiftKey: k.shiftKey, bubbles: true, cancelable: true });
   if (!el.dispatchEvent(ev)) return;
@@ -68,7 +71,7 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
     return () => { parar(); definirDocJanela('', ''); document.title = antes; };
   }, [id, tipo, nome]);
 
-  const indo = useRef(null), fila = useRef([]), editarRef = useRef(editarAqui); editarRef.current = editarAqui;
+  const indo = useRef(null), segura = useRef(false), fila = useRef([]), editarRef = useRef(editarAqui); editarRef.current = editarAqui;
   /** Passa a edição para esta janela (uma vez só, mesmo com vários pedidos juntos) e repõe o que foi digitado no caminho. */
   const tomar = useCallback(() => {
     if (indo.current) return indo.current;
@@ -83,7 +86,7 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
         while (fila.current.length) {
           const k = fila.current.shift(), doc = !!document.querySelector('.dc-texto'), letra = (x) => !!x && !x.cola && x.key.length === 1 && !x.ctrlKey && !x.metaKey && (!doc || x.key !== ' '), texto = k.key.length === 1 && !k.ctrlKey && !k.metaKey;
           if (letra(k)) while (letra(fila.current[0])) k.key += fila.current.shift().key;
-          repor(k, texto); await quadroAnim(); if (!doc) await quadroAnim();
+          repor(k, texto); if (k.dedo && k.dedo.type !== 'pointerdown') continue; await quadroAnim(); if (!doc) await quadroAnim();
         }
       } finally { indo.current = null; tomada.indo = null; fila.current = []; }
     })(); tomada.indo = indo.current;
@@ -108,9 +111,14 @@ export function usarJanelas({ ficha, travadoRef, editarAqui }) {
       const cola = new DataTransfer(); for (const t of ev.clipboardData.types) if (t !== 'Files') cola.setData(t, ev.clipboardData.getData(t)); for (const f of ev.clipboardData.files) cola.items.add(f);
       fila.current.push({ key: 'colar', cola }); tomar();
     };
-    const dedo = (ev) => { if (ev.button === 0 && presa() && tipo !== 'docx' && livre(ev.target) && ev.target.closest && ev.target.closest(ONDE)) tomar(); };
-    addEventListener('keydown', tecla, true); addEventListener('pointerdown', dedo, true); addEventListener('paste', colar, true);
-    return () => { removeEventListener('keydown', tecla, true); removeEventListener('pointerdown', dedo, true); removeEventListener('paste', colar, true); };
+    /* v0.6.291: no Quadro, o primeiro gesto já arrasta: os movimentos ficam guardados e entram quando a edição chega (0,1 s) */
+    const gesto = (ev) => {
+      if (!ev.isTrusted || tipo !== 'postits' || ev.pointerType === 'touch' || !indo.current || !segura.current) return false;
+      ev.preventDefault(); ev.stopImmediatePropagation(); if (/^pointer|^(?:dbl)?click/.test(ev.type)) fila.current.push({ key: 'gesto', dedo: ev, alvo: ev.target }); return true;
+    };
+    const dedo = (ev) => { if (gesto(ev)) return; if (ev.button === 0 && presa() && tipo !== 'docx' && livre(ev.target) && ev.target.closest && ev.target.closest(ONDE)) { segura.current = true; tomar().finally(() => { segura.current = false; }); gesto(ev); } };
+    addEventListener('keydown', tecla, true); addEventListener('pointerdown', dedo, true); addEventListener('paste', colar, true); const G = ['pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick']; for (const t of G) addEventListener(t, gesto, true);
+    return () => { removeEventListener('keydown', tecla, true); removeEventListener('pointerdown', dedo, true); removeEventListener('paste', colar, true); for (const t of G) removeEventListener(t, gesto, true); };
   }, [id, tipo, tomar, travadoRef]);
   return tomar;
 }
