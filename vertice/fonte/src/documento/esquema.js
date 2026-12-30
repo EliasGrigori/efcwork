@@ -55,7 +55,7 @@ export const esquema = new Schema({
       parseDOM: [{ tag: 'span[data-rpr]', getAttrs: (d) => ({ rPr: d.getAttribute('data-rpr'), css: d.getAttribute('style') || '' }) }] },
     /* v0.6.145 (0.7.5b): alteração controlada (<w:ins>, <w:del>). Não se estende ao digitar do lado (inclusive: false): quem marca o
        texto novo é o Controlar Alterações. Como aparece depende do modo (classe no editor, CSS) */
-    revisao: { attrs: { t: {}, id: { default: '' }, autor: { default: '' }, data: { default: '' } }, inclusive: false,
+    revisao: { attrs: { t: {}, id: { default: '' }, autor: { default: '' }, data: { default: '' }, ins: { default: null } /* v0.6.298: excluído por um, mas inserido antes por outro: { id, autor, data } */ }, inclusive: false,
       toDOM: (m) => ['span', { class: 'dc-rev dc-rev-' + m.attrs.t, 'data-rev': m.attrs.t, 'data-rev-autor': m.attrs.autor, style: '--rev-cor:' + corDoAutor(m.attrs.autor), title: (m.attrs.t === 'del' ? 'Excluído por ' : 'Inserido por ') + (m.attrs.autor || 'Autor') }, 0],
       parseDOM: [{ tag: 'span[data-rev]', getAttrs: (d) => ({ t: d.getAttribute('data-rev') === 'del' ? 'del' : 'ins', autor: d.getAttribute('data-rev-autor') || '' }) }] },
   },
@@ -101,7 +101,7 @@ export function paraPm(corpo, s = esquema, E = null) {
 function paragrafoDePm(n) {
   const itens = [];
   n.forEach((f) => {
-    if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'), r = f.marks.find((x) => x.type.name === 'revisao'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '', ...(r ? { rev: { t: r.attrs.t, id: r.attrs.id, autor: r.attrs.autor, data: r.attrs.data } } : {}) }); }
+    if (f.isText) { const m = f.marks.find((x) => x.type.name === 'formato'), r = f.marks.find((x) => x.type.name === 'revisao'); itens.push({ tipo: 'texto', texto: f.text, rPr: m ? m.attrs.rPr : '', ...(r ? { rev: { t: r.attrs.t, id: r.attrs.id, autor: r.attrs.autor, data: r.attrs.data, ...(r.attrs.ins ? { ins: r.attrs.ins } : {}) } } : {}) }); }
     else itens.push({ tipo: 'ilha', bruto: brutoDaIlha(f), nome: f.attrs.nome, texto: f.attrs.texto });
   });
   return { tipo: 'p', abre: n.attrs.abre, pPr: n.attrs.pPr, bruto: n.attrs.bruto, assin: n.attrs.assin, itens: juntar(itens) };

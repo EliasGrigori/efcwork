@@ -10,7 +10,7 @@ const DO_TEXTO = new Set(['w:t', 'w:tab', 'w:lastRenderedPageBreak', 'w:noBreakH
 const CARACTERE = { 'w:tab': '\t', 'w:noBreakHyphen': '\u2011', 'w:softHyphen': '\u00AD' };
 
 /* v0.6.145 (0.7.5b): a alteração controlada de um trecho (inserção ou exclusão do Word): { t: 'ins' | 'del', id, autor, data } */
-export const chaveRev = (r) => (r ? `${r.t}|${r.id}|${r.autor}|${r.data}` : '');
+export const chaveRev = (r) => (r ? `${r.t}|${r.id}|${r.autor}|${r.data}${r.ins ? `|${r.ins.id}|${r.ins.autor}|${r.ins.data}` : ''}` : '');
 /** Junta trechos vizinhos com o mesmo formato (e a mesma alteração controlada): a forma comparável de um parágrafo. */
 export function juntar(itens) {
   const out = [];
@@ -42,6 +42,7 @@ function lerRevisao(xml, f) {
   const rev = { t: del ? 'del' : 'ins', id: atr(f.abre, 'w:id'), autor: atr(f.abre, 'w:author'), data: atr(f.abre, 'w:date') };
   const out = [];
   for (const r of filhos(xml, f.dentroIni, f.dentroFim)) {
+    if (r.nome === 'w:del' && !del) { const l = lerRevisao(xml, r); if (!l || l.some((x) => x.rev.ins)) return null; for (const x of l) out.push({ ...x, rev: { ...x.rev, ins: { id: rev.id, autor: rev.autor, data: rev.data } } }); continue; } /* v0.6.298: inserido por um e excluído por outro */
     if (r.nome !== 'w:r') return null;
     const t = lerTrecho(xml, r, del);
     if (!t) return null;

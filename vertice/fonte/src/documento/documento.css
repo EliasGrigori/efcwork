@@ -602,6 +602,10 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-ins { color: var(--rev-cor); text-decoration: underline; text-decoration-color: var(--rev-cor); }
 .dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-del { color: var(--rev-cor); text-decoration: line-through; text-decoration-color: var(--rev-cor); }
 .dc-texto p.dc-rev-par { position: relative; }
+.dc-rev-par-sinal { position: absolute; text-indent: 0; margin-left: 2px; color: var(--rev-cor); user-select: none; pointer-events: none; }
+.dc-rev-par-sinal.del { text-decoration: line-through; } .dc-rev-par-sinal.ins { text-decoration: underline; }
+.dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-img-sel.dc-rev-del { outline: 2px dashed var(--rev-cor); opacity: .5; }
+.dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-img-sel.dc-rev-ins { outline: 1.5px solid var(--rev-cor); }
 .dc-rev-barra { position: absolute; left: -17pt; top: 0; bottom: 0; width: 10pt; cursor: pointer; text-indent: 0; }
 .dc-rev-barra::before { content: ''; position: absolute; left: 4pt; top: 1pt; bottom: 1pt; border-left: 1.5pt solid #d13438; }
 .dc-texto[data-rev-modo="todas"] .dc-rev-barra::before { border-left-color: #8a8886; }

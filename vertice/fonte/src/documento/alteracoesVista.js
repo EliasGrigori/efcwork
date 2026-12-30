@@ -8,9 +8,10 @@
 import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import { Decoration } from 'prosemirror-view'; import { criarDecos } from './decoRapida.js';
 import { ReplaceStep } from 'prosemirror-transform';
-import { Fragment, Slice } from 'prosemirror-model';
+import { Slice } from 'prosemirror-model';
 import { marcarFormatacao } from './formatoControlado.js';
-import { modoRev, definirModoRev, tiposRev, definirTiposRev } from './revisaoModo.js';
+import { apagadoMarcado, tabelaMarcada, marcaPar, comMarcaPar, semMarcaPar, comMarcaLinha, marcaLinha, figuraSolta, figuraMarcada, autorXml } from './estruturaControlada.js'; /* v0.6.298 */
+import { modoRev, definirModoRev, tiposRev, definirTiposRev, corDoAutor } from './revisaoModo.js';
 
 export const chaveAlteracoes = new PluginKey('alteracoes');
 const SETTINGS = 'word/settings.xml';
@@ -31,13 +32,15 @@ export function listaAlteracoes(doc) {
       const r = n.marks.find((m) => m.type.name === 'revisao');
       const f = n.marks.find((m) => m.type.name === 'formato');
       if (r) {
-        if (atual && atual.tipo === r.attrs.t && atual.chave === r.attrs.t + r.attrs.id + r.attrs.autor && atual.ate === pos && atual.pai === pai) { atual.ate = pos + n.nodeSize; atual.texto += n.text; }
-        else { fechar(); atual = { tipo: r.attrs.t, de: pos, ate: pos + n.nodeSize, autor: r.attrs.autor, data: r.attrs.data, id: r.attrs.id, texto: n.text, chave: r.attrs.t + r.attrs.id + r.attrs.autor, pai }; }
+        if (atual && atual.tipo === r.attrs.t && atual.chave === r.attrs.t + r.attrs.id + r.attrs.autor + (r.attrs.ins ? r.attrs.ins.autor : '') && atual.ate === pos && atual.pai === pai) { atual.ate = pos + n.nodeSize; atual.texto += n.text; }
+        else { fechar(); atual = { tipo: r.attrs.t, de: pos, ate: pos + n.nodeSize, autor: r.attrs.autor, data: r.attrs.data, id: r.attrs.id, texto: n.text, chave: r.attrs.t + r.attrs.id + r.attrs.autor + (r.attrs.ins ? r.attrs.ins.autor : ''), pai }; }
       } else fechar();
       if (f && /<w:rPrChange\b/.test(f.attrs.rPr)) { const ch = /<w:rPrChange\b[^>]*>/.exec(f.attrs.rPr)[0]; out.push({ tipo: 'formato', de: pos, ate: pos + n.nodeSize, autor: atr(ch, 'w:author'), data: atr(ch, 'w:date'), texto: n.text }); }
       return false;
     }
-    if (n.type.name === 'paragrafo') { fechar(); if (RE_PAR_REV.test(n.attrs.pPr || '')) { const ch = /<w:(?:ins|del|pPrChange)\b[^>]*>/.exec(n.attrs.pPr)[0]; out.push({ tipo: 'paragrafo', de: pos, ate: pos + n.nodeSize, autor: atr(ch, 'w:author'), data: atr(ch, 'w:date'), texto: /<w:pPrChange\b/.test(ch) ? 'Formatação do parágrafo' : /<w:del\b/.test(ch) ? 'Marca de parágrafo excluída' : 'Marca de parágrafo inserida', sub: /<w:pPrChange\b/.test(ch) ? 'pPr' : /<w:del\b/.test(ch) ? 'del' : 'ins' }); } return true; }
+    if (n.type.name === 'paragrafo') { fechar(); if (RE_PAR_REV.test(n.attrs.pPr || '')) { /* v0.6.298: a ¶ e a formatação do parágrafo são duas alterações */
+      const q = marcaPar(n.attrs.pPr), base = { tipo: 'paragrafo', de: pos, ate: pos + n.nodeSize }, ch = (/<w:pPrChange\b[^>]*>/.exec(n.attrs.pPr) || [''])[0]; if (q) { const x = new RegExp(`<w:${q.t}\\b[^>]*>`).exec(n.attrs.pPr)[0]; out.push({ ...base, autor: atr(x, 'w:author'), data: atr(x, 'w:date'), texto: q.t === 'del' ? 'Marca de parágrafo excluída' : 'Marca de parágrafo inserida', sub: q.t }); }
+      if (ch) out.push({ ...base, autor: atr(ch, 'w:author'), data: atr(ch, 'w:date'), texto: 'Formatação do parágrafo', sub: 'pPr' }); } return true; }
     if ((n.type.name === 'ilhaInline' || n.type.name === 'ilhaBloco') && RE_ILHA_REV.test(n.attrs.bruto || '')) { fechar(); const ch = /<w:(?:ins|del|moveFrom|moveTo|rPrChange|pPrChange)\b[^>]*>/.exec(n.attrs.bruto)[0]; out.push({ tipo: 'ilha', de: pos, ate: pos + n.nodeSize, autor: atr(ch, 'w:author'), data: atr(ch, 'w:date'), texto: n.attrs.texto || (n.attrs.nome === 'w:tbl' ? 'Tabela' : 'Objeto') }); return false; }
     if (n.type.name === 'ilhaInline' || n.type.name === 'ilhaBloco') { fechar(); return false; }
     return true;
@@ -67,16 +70,6 @@ export function criarAlteracoes(ctx) {
   };
   /* a exclusão da mesma pessoa que já está no pedaço apagado (o texto escondido da Marcação Simples entra junto na mudança) */
   const delNoSlice = (slice, autor, tipo) => { let r = null; slice.content.descendants((n) => { if (!r && n.isText) { const m = n.marks.find((x) => x.type === tipo && x.attrs.t === 'del' && x.attrs.autor === autor); if (m) r = m; } return !r; }); return r; };
-  function marcarSlice(slice, marca, tipo) {
-    let soTexto = true;
-    const f = (frag) => { const out = []; frag.forEach((n) => {
-      if (n.isText) { const r = n.marks.find((m) => m.type === tipo); if (r && r.attrs.t === 'ins') return; out.push(r ? n : n.mark(marca.addToSet(n.marks))); return; } /* o que a revisão inseriu e apagou some de vez */
-      if (n.type.name === 'paragrafo') { out.push(n.copy(f(n.content))); return; }
-      if (n.type.name !== 'ilhaInline') soTexto = false; /* tabela e ilha de bloco: a exclusão não é controlada (limite) */
-    }); return Fragment.fromArray(out); };
-    const c = f(slice.content);
-    return soTexto ? new Slice(c, slice.openStart, slice.openEnd) : null;
-  }
   const plugin = new Plugin({
     key: chaveAlteracoes,
     appendTransaction(trs, velho, novo) {
@@ -88,7 +81,11 @@ export function criarAlteracoes(ctx) {
       const ops = [];
       for (const [t, ti] of usar) t.steps.forEach((st, k) => {
         if (!(st instanceof ReplaceStep)) return;
-        const antes = t.docs[k], m = mapaDepois(ti, k);
+        const antes = t.docs[k], m = mapaDepois(ti, k), unico = st.slice.content.childCount === 1 && !st.slice.openStart && !st.slice.openEnd ? st.slice.content.firstChild : null, era = unico && st.to > st.from ? antes.nodeAt(st.from) : null;
+        if (era && era.type === unico.type && st.to === st.from + era.nodeSize) { /* v0.6.298: a mesma peça trocada no lugar */
+          if (unico.type.name === 'ilhaInline') return; /* tamanho, corte, estilo: o Word também não controla */
+          if (unico.type.name === 'tabela') { ops.push({ tab: era, pos: m(st.from, -1) }); return; }
+        }
         if (st.slice.size) ops.push({ ins: true, a: m(st.from, -1), b: m(st.from + st.slice.size, 1) });
         if (st.to > st.from) ops.push({ ins: false, pos: m(st.from, -1), slice: antes.slice(st.from, st.to), puro: !st.slice.size, tras: t.getMeta('apagarTras') || (!t.getMeta('apagarFrente') && velho.selection.empty && velho.selection.head === st.to && st.to - st.from <= 2) });
       });
@@ -99,18 +96,30 @@ export function criarAlteracoes(ctx) {
         if (b <= a) continue;
         const viz = vizinha(tr.doc, a, 'ins', autor) || vizinha(tr.doc, b, 'ins', autor);
         const marca = viz || tipo.create({ t: 'ins', id: novoId(novo.doc), autor, data });
-        tr.doc.nodesBetween(a, b, (n, pos) => { if (n.isText && !n.marks.some((x) => x.type === tipo)) tr.addMark(Math.max(a, pos), Math.min(b, pos + n.nodeSize), marca); return true; });
+        tr.doc.nodesBetween(a, b, (n, pos) => { if (n.isText && !n.marks.some((x) => x.type === tipo && x.attrs.t === 'ins' && x.attrs.autor === autor)) tr.addMark(Math.max(a, pos), Math.min(b, pos + n.nodeSize), marca); return true; }); /* v0.6.298: escrever no meio de um trecho excluído (ou inserido por outra pessoa) herdava a marca dele: Rejeitar deixava a letra nova */
+        const troca = [], minha = (m) => !!m && m.t === 'ins' && m.autor === autorXml(autor); tr.doc.nodesBetween(a, b, (n, pos) => { const fim = pos + n.nodeSize; /* v0.6.298: a ¶, a figura e a linha de tabela que entraram */
+          if (n.type.name === 'paragrafo' && fim - 1 >= a && fim <= b && !minha(marcaPar(n.attrs.pPr))) troca.push([pos, { ...n.attrs, pPr: comMarcaPar(semMarcaPar(n.attrs.pPr), marca.attrs) }]);
+          else if (n.type.name === 'linha' && pos >= a && fim <= b && !minha(marcaLinha(n.attrs.cabeca))) troca.push([pos, { ...n.attrs, cabeca: comMarcaLinha(n.attrs.cabeca, marca.attrs) }]);
+          else if (figuraSolta(n) && pos >= a && fim <= b) troca.push([pos, figuraMarcada(n, marca.attrs).attrs]); return true; });
+        for (const [pos, attrs] of troca) tr.setNodeMarkup(pos, null, attrs, tr.doc.nodeAt(pos).marks);
       }
       let cursor = null;
-      for (const o of ops.filter((x) => !x.ins).reverse()) {
+      for (const o of ops.filter((x) => !x.ins && !x.tab).reverse()) {
         const pos = tr.mapping.map(o.pos, -1);
         const viz = vizinha(tr.doc, pos, 'del', autor) || delNoSlice(o.slice, autor, tipo);
-        const s = marcarSlice(o.slice, viz || tipo.create({ t: 'del', id: novoId(novo.doc), autor, data }), tipo);
-        if (!s || !s.content.size) continue;
-        try { tr.replace(pos, pos, s); } catch { continue; }
+        const r = viz ? { ...viz.attrs, t: 'del', ins: null } : { t: 'del', id: novoId(novo.doc), autor, data }, q = apagadoMarcado(o.slice, r, tipo); if (!q) continue;
+        const pri = q.itens.firstChild, ult = q.itens.lastChild, par = (n) => !!n && n.type.name === 'paragrafo', s = new Slice(q.itens, par(pri) && o.slice.openStart ? 1 : 0, par(ult) && o.slice.openEnd ? 1 : 0);
+        if (s.size > 0) { try { tr.replace(pos, pos, s); } catch { continue; } } else if (!q.par) continue;
+        if (q.par) { const $l = tr.doc.resolve(pos), l = $l.parent; if (par(l)) tr.setNodeMarkup($l.before(), null, { ...l.attrs, pPr: q.par(l.attrs.pPr) }); }
         if (o.puro) cursor = o.tras ? pos : tr.mapping.map(o.pos, 1); /* Backspace: o cursor fica antes do excluído; Delete: depois */
       }
+      let naTab = null;
+      for (const o of ops.filter((x) => x.tab)) {
+        const pos = tr.mapping.map(o.pos, -1), nova = tr.doc.nodeAt(pos); if (!nova || nova.type.name !== 'tabela') continue;
+        const m = tabelaMarcada(o.tab, nova, { id: novoId(novo.doc), autor, data }, tipo); if (!m) continue; naTab = Math.min(novo.selection.head, pos + m.nodeSize - 2); tr.replaceWith(pos, pos + nova.nodeSize, m);
+      }
       if (!tr.docChanged) return null;
+      if (naTab != null) { try { tr.setSelection(TextSelection.near(tr.doc.resolve(naTab))); } catch { /* fica onde está */ } return tr; }
       if (cursor != null && novo.selection.empty) { try { tr.setSelection(TextSelection.create(tr.doc, Math.min(cursor, tr.doc.content.size))); } catch { /* fica onde está */ } }
       return tr;
     },
@@ -147,7 +156,10 @@ export function criarAlteracoes(ctx) {
           if (x.tipo === 'paragrafo') pars.add(x.de);
         }
         const barra = () => { const d = document.createElement('span'); d.className = 'dc-rev-barra'; d.setAttribute('contenteditable', 'false'); d.setAttribute('aria-hidden', 'true'); d.title = m === 'simples' ? 'Mostrar as marcações' : 'Esconder as marcações'; return d; };
-        return criarDecos(st.doc, [...pars].flatMap((p) => { const n = st.doc.nodeAt(p); return n ? [Decoration.node(p, p + n.nodeSize, { class: 'dc-rev-par' }), Decoration.widget(p + 1, barra, { side: -1, key: 'rb' + m, ignoreSelection: true })] : []; }));
+        /* v0.6.298: a ¶ inserida ou excluída aparece no fim do parágrafo (sem ocupar lugar, para as linhas não mudarem) */
+        const sinal = (q) => () => { const d = document.createElement('span'); d.className = 'dc-rev-par-sinal ' + q.t; d.style.setProperty('--rev-cor', corDoAutor(q.autor)); d.setAttribute('contenteditable', 'false'); d.textContent = '¶'; d.title = (q.t === 'del' ? 'Fim de parágrafo excluído por ' : 'Fim de parágrafo inserido por ') + (q.autor || 'Autor'); return d; };
+        const sinais = [...pars].flatMap((p) => { const n = st.doc.nodeAt(p), q = n && tiposRev().insercoes ? marcaPar(n.attrs.pPr) : null; return q && (m === 'todas' || q.t === 'del') ? [Decoration.widget(p + n.nodeSize - 1, sinal(q), { side: 1, key: 'rs' + q.t + q.autor, ignoreSelection: true })] : []; });
+        return criarDecos(st.doc, sinais.concat([...pars].flatMap((p) => { const n = st.doc.nodeAt(p); return n ? [Decoration.node(p, p + n.nodeSize, { class: 'dc-rev-par' }), Decoration.widget(p + 1, barra, { side: -1, key: 'rb' + m, ignoreSelection: true })] : []; })));
       },
       handleDOMEvents: {
         /* Marcação Simples: clicar na barra vermelha da margem mostra todas as marcações (e de novo volta), como no Word */

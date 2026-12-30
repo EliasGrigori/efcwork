@@ -20,7 +20,7 @@ import { textoDaTabela } from './tabelaDoc.js';
 import { decosDaTabela, vaoNaTabela, cabecalhoNaTabela } from './tabelaVista.js';
 import { selecaoTabela } from './comandosTabela.js';
 import { celulaDoCursor } from './tabelaPm.js';
-import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc } from './desenhoDoc.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem, colarComForma } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
+import { elementoDoDesenho, ehImagemEditavel, ehForma, ehGrupoDoc, registrarFormas, registrarPartesDoc, revDaFigura } from './desenhoDoc.js'; import { corDoAutor } from './revisaoModo.js'; import { criarAdiador } from './adiarFolhas.js'; /* v0.6.172 */ import { colarImagem, colarComForma } from './colarImagem.js'; /* v0.6.174 */ import { vistaEquacao } from './equacaoVista.js'; import { ehEquacaoXml } from './equacaoModelo.js'; /* v0.6.165 (0.8.0a): a equação do Word */
 import { temNova, figurasNaParte, limparDePassagem } from './imagemCabecalho.js'; import { vistaDaImagem, criarImagens, imagemSelecionada, cliqueAtras } from './imagemVista.js'; /* v0.6.131 (0.7.3a) */
 import { definirGeometriaFig, lerFigura, yDaFigura, desenhoDe, registrarVml } from './figura.js'; import { vistaDaImagem as figuraNaTela } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { criarFormas } from './formasVista.js';
@@ -322,10 +322,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     },
     ilhaInline: (node, v, getPos, decos) => { if (ehEquacaoXml(node.attrs.bruto)) return vistaEquacao(doc, node, v, getPos, ctx); /* v0.6.165 */
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
-      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
+      const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel, editor: true }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
       if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.classList.contains('dc-grafico') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
         const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos), alternar: (pos) => alternar(pos) });
-        return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
+        { const r = revDaFigura(node.attrs.bruto); if (r) { vv.dom.classList.add('dc-rev', 'dc-rev-' + r.t); vv.dom.style.setProperty('--rev-cor', corDoAutor(r.autor)); vv.dom.title = (r.t === 'del' ? 'Excluído por ' : 'Inserido por ') + (r.autor || 'Autor'); } } return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }
       if (des) return { dom: des, ignoreMutation: () => true };
       const s = doc.createElement('span'); s.className = 'dc-ilha-i'; s.setAttribute('data-ilha', node.attrs.nome); s.textContent = node.attrs.texto; for (const [k, v] of Object.entries(notaDaIlha(node.attrs.bruto))) s.setAttribute(k, v);

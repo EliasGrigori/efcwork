@@ -13,14 +13,15 @@ function trechoXml(t) {
 }
 const at = (s) => escapar(String(s || '')).replace(/"/g, '&quot;');
 /* v0.6.145 (0.7.5b): os trechos vizinhos da mesma alteração controlada saem dentro de um <w:ins> ou <w:del>, como o Word grava */
+const abre = (t, r) => `<w:${t} w:id="${at(r.id)}" w:author="${at(r.autor || 'Autor')}"${r.data ? ` w:date="${at(r.data)}"` : ''}>`, fecha = (k) => (k.startsWith('del') ? '</w:del>' + (k.split('|').length > 4 ? '</w:ins>' : '') : '</w:ins>');
 function itensXml(itens) {
   let out = '', aberto = '';
   for (const i of itens) {
     const k = i.tipo === 'texto' ? chaveRev(i.rev) : '';
-    if (k !== aberto) { if (aberto) out += aberto.startsWith('del') ? '</w:del>' : '</w:ins>'; if (k) out += `<w:${i.rev.t} w:id="${at(i.rev.id)}" w:author="${at(i.rev.autor || 'Autor')}"${i.rev.data ? ` w:date="${at(i.rev.data)}"` : ''}>`; aberto = k; }
+    if (k !== aberto) { if (aberto) out += fecha(aberto); if (k) out += (i.rev.ins ? abre('ins', i.rev.ins) : '') + abre(i.rev.t, i.rev); aberto = k; }
     out += i.tipo === 'texto' ? trechoXml(i) : i.bruto;
   }
-  if (aberto) out += aberto.startsWith('del') ? '</w:del>' : '</w:ins>';
+  if (aberto) out += fecha(aberto);
   return out;
 }
 

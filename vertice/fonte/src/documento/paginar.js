@@ -324,7 +324,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       return m;
     }
     const f0 = b.tipo === 'p' ? E.paragrafo(b.pPr) : null; /* a numeração anda mesmo quando o parágrafo vem do guardado */
-    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + 'g' + GRADE + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) + (f0.p.bordas ? '|' + bordaDe(corpo.blocos[i - 1]) + bordaDe(corpo.blocos[i + 1]) : '') : null; /* v0.6.155: a borda dos vizinhos muda o desenho */
+    const chave = cache && !textos && !semGuardado && b.tipo === 'p' ? wk + 'g' + GRADE + JSON.stringify([b.pPr, b.itens.map((x) => (x.tipo === 'texto' ? (x.rev ? [x.rPr, x.texto, x.rev.t, x.rev.autor, modoRev()] : [x.rPr, x.texto]) : /^<w:(?:ins|del)\b/.test(x.bruto) ? [x.bruto, modoRev()] : notaChave(x.bruto))), f0.p.marcador || '', f0.p.marcadorR || '', f0.p.marcadorJc || '']) + (f0.p.bordas ? '|' + bordaDe(corpo.blocos[i - 1]) + bordaDe(corpo.blocos[i + 1]) : '') : null; /* v0.6.155: a borda dos vizinhos muda o desenho */
     if (chave && cache.has(chave)) return { ...cache.get(chave), i, f: f0.p, r: f0.r };
     let el, f;
     let rl = null;

@@ -6,6 +6,7 @@
 import { TextSelection } from 'prosemirror-state';
 import { listaAlteracoes } from './alteracoesVista.js';
 import { MODOS } from './revisaoModo.js';
+import { marcaPar, semMarcaPar as limpaPar, marcaLinha } from './estruturaControlada.js';
 import { paraPm, cssDoTrecho } from './esquema.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { filhos } from './docx/xmlBruto.js';
@@ -45,13 +46,13 @@ export function pPrRejeitado(pPr) {
   return corpo ? `<w:pPr>${corpo}</w:pPr>` : '';
 }
 /** a marca de inserção/exclusão da marca ¶ (dentro do rPr do pPr) */
-export const semMarcaPar = (pPr) => pPr.replace(/(<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*?)<w:(?:ins|del)\b[^>]*\/>/g, '$1').replace(/<w:rPr><\/w:rPr>/g, '');
+export const semMarcaPar = (p) => limpaPar(p) || (p ? '<w:pPr></w:pPr>' : '');
 const RE_LINHA = /<w:trPr>(?:(?!<\/w:trPr>)[\s\S])*?<w:(ins|del)\b[^>]*\/>/;
 export const marcaDaLinha = (trPr) => (RE_LINHA.exec(trPr || '') || [])[1] || '', semMarcaLinha = (trPr) => trPr.replace(/(<w:trPr>(?:(?!<\/w:trPr>)[\s\S])*?)<w:(?:ins|del)\b[^>]*\/>/g, '$1').replace(/<w:trPr><\/w:trPr>/g, '');
 /** v0.6.296: a linha de tabela inserida ou excluída (a marca fica no trPr): sai inteira, ou fica sem a marca */
 function linhasDecididas(xml, aceitar) {
   let s = xml; for (let m = RE_LINHA.exec(s), n = 0; m && n < 5000; m = RE_LINHA.exec(s), n++) {
-    const i = Math.max(s.lastIndexOf('<w:tr>', m.index), s.lastIndexOf('<w:tr ', m.index)); if (i < 0) break; const sai = (m[1] === 'del') === aceitar;
+    const i = Math.max(s.lastIndexOf('<w:tr>', m.index), s.lastIndexOf('<w:tr ', m.index)); if (i < 0) break; const pr = s.slice(m.index, s.indexOf('</w:trPr>', m.index)), sai = (aceitar ? /<w:del\b/ : /<w:ins\b/).test(pr);
     s = sai ? s.slice(0, i) + s.slice(filhos(s, i)[0].fim) : s.slice(0, m.index) + semMarcaLinha(m[0] + '</w:trPr>').replace(/<\/w:trPr>$/, '') + (semMarcaLinha(m[0] + '</w:trPr>') ? '' : '<w:trPr>') + s.slice(m.index + m[0].length);
   }
   return s;
@@ -84,7 +85,7 @@ export function acoesAlteracoes({ ctx }) {
   function decidir(lista, aceitar, rotulo) {
     if (!pode()) return aviso('Este documento não pode ser editado (está protegido ou só para ver).');
     if (!lista.length) return aviso(aceitar ? 'Nenhuma alteração para aceitar aqui.' : 'Nenhuma alteração para rejeitar aqui.');
-    const st = v().state, sc = st.schema, tr = st.tr.setMeta('semControle', true), E = ctx.E();
+    const st = v().state, sc = st.schema, tr = st.tr.setMeta('semControle', true), E = ctx.E(), todas = lista.length >= A().lista().length; /* v0.6.298: excluído por um e inserido por outro: Rejeitar só esta volta a ser inserido; Rejeitar todas tira */
     /* 1º a formatação dos trechos (não muda as posições) */
     for (const x of lista.filter((y) => y.tipo === 'formato')) {
       tr.doc.nodesBetween(x.de, x.ate, (n, pos, pai) => {
@@ -102,13 +103,13 @@ export function acoesAlteracoes({ ctx }) {
     /* depois o resto, de trás para a frente (o que muda de tamanho não mexe no que vem antes) */
     for (const x of lista.filter((y) => y.tipo !== 'formato').sort((a, b) => b.de - a.de)) {
       if (x.tipo === 'ins') { if (aceitar) tr.removeMark(x.de, x.ate, sc.marks.revisao); else tr.delete(x.de, x.ate); continue; }
-      if (x.tipo === 'del') { if (aceitar) tr.delete(x.de, x.ate); else tr.removeMark(x.de, x.ate, sc.marks.revisao); continue; }
+      if (x.tipo === 'del') { const t = tr.doc.nodeAt(x.de), m = t && t.marks.find((q) => q.type === sc.marks.revisao), i = m && m.attrs.ins; if (aceitar || (i && todas)) tr.delete(x.de, x.ate); else { tr.removeMark(x.de, x.ate, sc.marks.revisao); if (i) tr.addMark(x.de, x.ate, sc.marks.revisao.create({ t: 'ins', ...i })); } continue; }
       const n = tr.doc.nodeAt(x.de);
       if (!n) continue;
       if (x.tipo === 'paragrafo') {
-        const pPr = x.sub === 'pPr' ? (aceitar ? pPrAceito(n.attrs.pPr) : pPrRejeitado(n.attrs.pPr)) : semMarcaPar(n.attrs.pPr);
+        const q = marcaPar(n.attrs.pPr), dois = !!q && q.t === 'del' && q.ins, pPr = x.sub === 'pPr' ? (aceitar ? pPrAceito(n.attrs.pPr) : pPrRejeitado(n.attrs.pPr)) : limpaPar(n.attrs.pPr, dois && !aceitar && !todas ? 'del' : '');
         tr.setNodeMarkup(x.de, null, { ...n.attrs, pPr });
-        const juntar = (x.sub === 'del' && aceitar) || (x.sub === 'ins' && !aceitar);
+        const juntar = (x.sub === 'del' && aceitar) || (x.sub === 'ins' && !aceitar) || (dois && !aceitar && todas && x.sub === 'del');
         const fim = x.de + n.nodeSize, prox = tr.doc.resolve(fim).nodeAfter;
         if (juntar && prox && prox.type.name === 'paragrafo') { try { tr.join(fim); } catch { /* não junta */ } }
         continue;
@@ -125,7 +126,7 @@ export function acoesAlteracoes({ ctx }) {
     const ls = []; tr.doc.descendants((n, pos) => { if (n.type.name === 'linha' && marcaDaLinha(n.attrs.cabeca)) ls.push([n, pos]); return !n.isTextblock; });
     for (const [n, pos] of ls.reverse()) {
       let resta = false; n.descendants((x) => { if (x.marks.some((m) => m.type === sc.marks.revisao) || (x.type.name === 'paragrafo' && /<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*?<w:(?:ins|del)\b/.test(x.attrs.pPr))) resta = true; return !resta; }); if (resta) continue;
-      if ((marcaDaLinha(n.attrs.cabeca) === 'del') === aceitar) { const $l = tr.doc.resolve(pos), so = $l.parent.childCount === 1; if (so) tr.delete($l.before(), $l.after()); else tr.delete(pos, pos + n.nodeSize); } else tr.setNodeMarkup(pos, null, { ...n.attrs, cabeca: semMarcaLinha(n.attrs.cabeca) });
+      const ml = marcaLinha(n.attrs.cabeca); if (aceitar ? ml.t === 'del' : ml.t === 'ins' || ml.ins) { const $l = tr.doc.resolve(pos), so = $l.parent.childCount === 1; if (so) tr.delete($l.before(), $l.after()); else tr.delete(pos, pos + n.nodeSize); } else tr.setNodeMarkup(pos, null, { ...n.attrs, cabeca: semMarcaLinha(n.attrs.cabeca) });
     }
     v().dispatch(tr.scrollIntoView());
     gravar(rotulo);

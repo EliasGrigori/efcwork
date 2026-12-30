@@ -109,3 +109,5 @@ testar-colar-doc
 testar-colar-doc-cel
 testar-comparar-tabela
 testar-comparar-tabela-cel
+testar-controle-estrutura
+testar-controle-estrutura-cel

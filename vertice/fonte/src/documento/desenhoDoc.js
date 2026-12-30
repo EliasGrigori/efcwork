@@ -3,6 +3,7 @@
    do texto, sem quebra) NÃO ocupa lugar na linha: antes ele virava um bloco laranja do tamanho do desenho e empurrava a folha
    (a cadeia de custódia ia de 1 para 4 folhas). A imagem flutuante presa à coluna e ao parágrafo aparece no lugar dela;
    formas (linhas, retângulos) e o que é preso à página ainda não são desenhados. */
+import { corDoAutor, revOculta, revMarcada } from './revisaoModo.js';
 import { filhos, textoVisivel } from './docx/xmlBruto.js';
 import { elementoXml, desenhosDe, semTextoDasCaixas, lerFigura, cssDaFigura, bordaAparte, cssBorda, xNaColuna, yDaFigura, zDaFigura, QUEBRA_FLUTUA, geometriaFig, caixaGirada } from './figura.js';
 import { elementoEquacao, ehEquacaoXml } from './equacaoMml.js'; /* v0.6.165 */
@@ -63,7 +64,15 @@ export const altDe = (bruto) => ((/<wp:docPr\b[^>]*\sdescr="([^"]*)"/.exec(bruto
 
 /** o elemento do desenho; imagem(bruto) devolve o endereço da figura (ou null).
     v0.6.133 (0.7.3c): opc.yRel = o alto da imagem presa à folha, em pt a partir do alto do parágrafo (o editor calcula pelas folhas) */
+/** v0.6.298: a figura inserida ou excluída com o Controlar Alterações: some ou ganha contorno conforme o modo, igual ao texto (no editor quem decide é o CSS) */
+export const revDaFigura = (bruto) => { const m = /^<w:(ins|del)\b[^>]*>(<w:del\b[^>]*>)?/.exec(bruto || ''); return m ? { t: m[2] ? 'del' : m[1], autor: ((/\sw:author="([^"]*)"/.exec(m[2] || m[0]) || [])[1] || '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') } : null; };
 export function elementoDoDesenho(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
+  const e = desenhoSemRevisao(doc, bruto, imagem, caixaDeTexto, opc), r = e && revDaFigura(bruto); if (!r) return e;
+  if (opc.editor) { e.classList.add('dc-rev', 'dc-rev-' + r.t); e.style.setProperty('--rev-cor', corDoAutor(r.autor)); return e; }
+  if (revOculta(r.t)) { const s = doc.createElement('span'); s.style.display = 'none'; s.appendChild(e); return s; }
+  if (revMarcada()) { e.style.outline = (r.t === 'del' ? '2px dashed ' : '1.5px solid ') + corDoAutor(r.autor); if (r.t === 'del') e.style.opacity = '.5'; } return e;
+}
+function desenhoSemRevisao(doc, bruto, imagem, caixaDeTexto = null, opc = {}) {
   if (ehEquacaoXml(bruto)) return elementoEquacao(doc, bruto); /* v0.6.165 (0.8.0a): a equação do Word */
   const vs = desenhosDe(bruto); /* v0.6.263: caixa, forma, foto ou objeto em VML */
   if (vs) { if (!vs.length) return null; if (vs.length > 1) { const s = doc.createElement('span'); s.className = 'dc-varios'; for (const v of vs) { const e = elementoDoDesenho(doc, v, imagem, caixaDeTexto, opc); if (e) s.appendChild(e); } return s; } [bruto] = vs; }
