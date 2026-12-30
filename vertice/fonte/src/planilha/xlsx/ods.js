@@ -2,7 +2,7 @@
    Vem: valores, fórmulas, letra, cores, bordas, alinhamento, formato de número, larguras, alturas, ocultas, mescladas, painéis
    congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e validação (odsExtras.js). Não vem
    (o relatório conta): formas, filtros e macros. Sem tela. */
-import { prefixo } from '../formula.js';
+import { prefixo } from '../formula.js'; import { vistaDeAgora } from '../vistaXl.js'; /* v0.6.302 */
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
 import { chave } from '../ref.js';
@@ -131,7 +131,8 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
     for (const q of s.matriz || []) for (const o of s.cel) if (o.l >= q.l1 && o.l <= q.l2 && o.c >= q.c1 && o.c <= q.c2 && !(o.l === q.l1 && o.c === q.c1)) o.coberta = 1;
     /* painéis congelados (settings.xml) */
     const cfg = (new RegExp(`<config:config-item-map-entry config:name="${nome.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">([\\s\\S]*?)</config:config-item-map-entry>`).exec(set) || [])[1];
-    if (cfg) { const g = (k) => (new RegExp(`config:name="${k}"[^>]*>([^<]*)<`).exec(cfg) || [])[1], cc = g('HorizontalSplitMode') === '2' ? +g('HorizontalSplitPosition') : 0, cl = g('VerticalSplitMode') === '2' ? +g('VerticalSplitPosition') : 0; if (cc || cl) s.cong = { l: cl, c: cc }; if (g('ShowGrid') === 'false') s.semGrade = 1; }
+    if (cfg) { const g = (k) => (new RegExp(`config:name="${k}"[^>]*>([^<]*)<`).exec(cfg) || [])[1], cc = g('HorizontalSplitMode') === '2' ? +g('HorizontalSplitPosition') : 0, cl = g('VerticalSplitMode') === '2' ? +g('VerticalSplitPosition') : 0; if (cc || cl) s.cong = { l: cl, c: cc }; if (g('ShowGrid') === 'false') s.semGrade = 1; const N = (k) => Math.max(0, +g(k) || 0), v = vistaDeAgora(null, { z: g('ZoomType') === '0' || !g('ZoomType') ? N('ZoomValue') / 100 || 1 : 1, canto: { l: N('PositionBottom'), c: cc ? N('PositionRight') : N('PositionLeft') }, sel: { ativa: { l: N('CursorPositionY'), c: N('CursorPositionX') }, faixas: [] } }, s.cong); if (v) s.vistaXl = v; } /* v0.6.302: zoom, canto e célula escolhida */
+    if ((/config:name="ActiveTable"[^>]*>([^<]*)</.exec(set) || [])[1] === nome.replace(/&/g, '&amp;')) s.ativa = 1;
     { const q = Object.entries(livresAlt).sort((x, y) => y[1] - x[1])[0]; if (q && +q[0] >= 8) s.altP = +q[0]; if (estT) { const k = /table:tab-color="(#[0-9a-fA-F]{6})"/.exec(estT.d); if (k) s.cor = k[1].toLowerCase(); } } /* v0.6.243: a altura da maioria é a padrão; a cor da guia */
     s.extra.vals = valsDaAba(usosVal, regrasVal);
     { const w = (k) => (s.ocC[k] ? 0 : s.larg[k] ?? s.largP), h = (k) => (s.ocL[k] ? 0 : s.alt[k] ?? s.altP); for (const q of quadros) { let { l, c, x: dx, y: dy } = q; if (l == null) { l = 0; c = 0; } while (dx >= w(c) && c < 16000) { dx -= w(c); c++; } while (dy >= h(l) && l < 1e6) { dy -= h(l); l++; } q.pos = { l, c, dx: Math.max(0, dx), dy: Math.max(0, dy), w: q.w, h: q.h }; } s.quadros = quadros; } /* v0.6.237: o lugar do desenho na grade */

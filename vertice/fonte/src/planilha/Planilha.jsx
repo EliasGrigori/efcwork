@@ -25,7 +25,7 @@ import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaCon
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
-import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */ import { selecaoDaVista, cantoDaVista } from './vistaXl.js'; /* v0.6.177 */
+import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */ import { selecaoDaVista, cantoDaVista, vistaDeAgora } from './vistaXl.js'; /* v0.6.177 */ import { acompanharTexto, alturaDaLinha, criarMedidor, familiaDa } from './alturaTexto.js'; /* v0.6.302 */
 import * as D from './dados.js';
 import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem } from './dadosUi.jsx';
 import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, lugarLivre, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
@@ -153,12 +153,6 @@ export function linhaCabecalho(aba, motor, abaId) {
 }
 
 const JanelaGraficoNovo = lazy(() => import('./graficoNovoUi.jsx')), EDITA_CX = new Set(TIPOS_CX.map(([t]) => t)); /* v0.6.247 */
-/* v0.5.0: planilha que veio do Excel usa a fonte padrão do arquivo (Calibri, Arial...) quando o aparelho tem */
-function familiaDa(c) {
-  const base = typeof document !== 'undefined' ? getComputedStyle(document.body).fontFamily : 'sans-serif';
-  return c && c.fonteBase && /^[\w À-ÿ-]{1,40}$/.test(c.fonteBase) ? `"${c.fonteBase}", ${base}` : base;
-}
-
 /* v0.6.28: no toque, mover objeto pede segurar o dedo (trava de toque acidental) */
 const COMO_MOVER = () => (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Segure o dedo e arraste para mover' : 'Arraste para mover');
 export function Planilha({ arquivo, cx }) {
@@ -176,10 +170,12 @@ export function Planilha({ arquivo, cx }) {
   }, [c]);
 
   /* ---------- estado da tela ---------- */
-  const [abaIdEstado, setAbaIdEstado] = useState(() => { const s = ler('pl-aba:' + ficha.id, null); return c.abas[s] ? s : c.ordem.find((id) => !c.abas[id].oculta) || c.ordem[0]; });
+  const [abaIdEstado, setAbaIdEstado] = useState(() => { const s = ler('pl-aba:' + ficha.id, null); const xl = c.importado && !c.importado.daqui && c.importado.ativa; return c.abas[s] ? s : c.abas[xl] && !c.abas[xl].oculta ? xl : c.ordem.find((id) => !c.abas[id].oculta) || c.ordem[0]; }); /* v0.6.302: a aba em que o Excel estava */
   const abaId = c.abas[abaIdEstado] ? abaIdEstado : c.ordem[0];
   const aba = c.abas[abaId];
-  const [sel, setSelEstado] = useState(() => selecaoDaVista(c.abas[abaIdEstado] && c.abas[abaIdEstado].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] }); /* v0.6.177: a célula escolhida que veio do Excel */
+  /* v0.6.302 (L-118): onde cada aba ficou (canto e célula escolhida) neste aparelho; sem isso, onde estava no Excel */
+  const lugarDa = (id) => { const g = (ler('pl-lugar:' + ficha.id, null) || {})[id]; return g || (c.abas[id] && c.abas[id].vistaXl) || null; };
+  const [sel, setSelEstado] = useState(() => selecaoDaVista(lugarDa(abaIdEstado)) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] }); /* v0.6.177: a célula escolhida que veio do Excel */
   const selPorAba = useRef({});
   /* v0.6.285 (Grok 177.2): cada aba tem o seu zoom, como no Excel; sem um guardado, o da planilha (até a v0.6.284) ou o que veio do Excel */
   const zoomDa = (id) => { const vx = c.abas[id] && c.abas[id].vistaXl, g = ler('pl-zoom-abas:' + ficha.id, null), v = Number(g && g[id] != null ? g[id] : g ? (vx && vx.z ? vx.z / 100 : 1) : ler('pl-zoom:' + ficha.id, vx && vx.z ? vx.z / 100 : 1)); return v >= Z_MIN && v <= Z_MAX ? v : 1; };
@@ -361,7 +357,7 @@ export function Planilha({ arquivo, cx }) {
   /* v0.6.177 (0.8.3c, fecha o L-06): a primeira vez que a aba aparece, ela fica rolada como estava no Excel (célula do canto de cima) */
   const vistasVistas = useRef(new Set());
   useEffect(() => { const g = rolPorAba.current[abaId]; if (g && (g.x || g.y)) { extensao.current = { ...g.ext }; setRol((r) => ({ ...r })); requestAnimationFrame(() => requestAnimationFrame(() => { if (rolRef.current) { rolRef.current.scrollTop = g.y; rolRef.current.scrollLeft = g.x; } })); return; }
-    if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(aba.vistaXl); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (vistasVistas.current.has(abaId)) return; vistasVistas.current.add(abaId); const p = cantoDaVista(lugarDa(abaId)); const el = rolRef.current; if (!p || !el) return; const y = p.l >= cl ? linhas.pos(p.l) - linhas.pos(cl) : 0, x = p.c >= cc0 ? colunas.pos(p.c) - colunas.pos(cc0) : 0; extensao.current = { l: Math.min(MAX_LIN, Math.max(extensao.current.l, p.l + 80)), c: Math.min(MAX_COL, Math.max(extensao.current.c, p.c + 20)) }; setRol({ x, y }); requestAnimationFrame(() => { if (!rolRef.current) return; rolRef.current.scrollTop = (y * z) / fatorY; rolRef.current.scrollLeft = (x * z) / fatorX; }); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- seleção e navegação ---------- */
   const expandirMesclas = (f) => {
@@ -398,12 +394,18 @@ export function Planilha({ arquivo, cx }) {
     if (!semRolar) mostrarCelula(l, col);
   }, [sel, setSel, mesc, mostrarCelula, c, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** v0.6.302: a célula do canto da tela (depois das congeladas) */
+  const cantoAgora = () => ({ l: rol.y > 1 ? linhas.em(linhas.pos(cl) + rol.y + 1) : cl, c: rol.x > 1 ? colunas.em(colunas.pos(cc0) + rol.x + 1) : cc0 });
+  const lugarAgora = () => vistaDeAgora(null, { canto: cantoAgora(), sel }, { l: cl, c: cc0 }) || { at: 'A1' };
+  const guardarLugar = () => { const g = ler('pl-lugar:' + ficha.id, null) || {}, v = lugarAgora(); if (JSON.stringify(g[abaId]) !== JSON.stringify(v)) gravar('pl-lugar:' + ficha.id, { ...g, [abaId]: v }); };
+  const guardarLugarRef = useRef(guardarLugar); guardarLugarRef.current = guardarLugar;
+  useEffect(() => { const f = () => guardarLugarRef.current(), v = () => { if (document.hidden) f(); }; addEventListener('pagehide', f); document.addEventListener('visibilitychange', v); return () => { f(); removeEventListener('pagehide', f); document.removeEventListener('visibilitychange', v); }; }, []);
   const trocarAba = useCallback((id, manterEdicao = false) => {
     /* a aba pode ter acabado de ser criada (ainda não está neste "c"): troca assim mesmo */
     if (!manterEdicao && editRef.current) confirmarRef.current(null);
-    selPorAba.current[abaId] = sel; if (id !== abaId && rolRef.current) rolPorAba.current[abaId] = { x: rolRef.current.scrollLeft, y: rolRef.current.scrollTop, ext: { ...extensao.current } }; /* v0.6.285 (Grok 177.O1): a aba volta rolada como estava */
+    selPorAba.current[abaId] = sel; if (id !== abaId && rolRef.current) rolPorAba.current[abaId] = { x: rolRef.current.scrollLeft, y: rolRef.current.scrollTop, ext: { ...extensao.current } }; guardarLugar(); /* v0.6.285 (Grok 177.O1): a aba volta rolada como estava */
     setAbaIdEstado(id); if (id !== abaId) setZ(zoomDa(id));
-    setSelEstado(selPorAba.current[id] || selecaoDaVista(c.abas[id] && c.abas[id].vistaXl) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
+    setSelEstado(selPorAba.current[id] || selecaoDaVista(lugarDa(id)) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
     setRol({ x: 0, y: 0 });
     extensao.current = { l: 0, c: 0 };
     if (rolRef.current) { rolRef.current.scrollTop = 0; rolRef.current.scrollLeft = 0; }
@@ -702,7 +704,7 @@ export function Planilha({ arquivo, cx }) {
         mexerEmMuitas({ n, fazendo: 'Preenchendo…', feito: 'Preenchido.', rotulo: `Preencher ${n} células`, passos: function* (cc) { const lt = yield* O.passosPreencherSelecao(cc, e.abaId, faixas, { ...nova }, e.l, e.c); if (zeros) lt.outras[`conteudo.abas.${e.abaId}.zeros`] = zeros; return { lote: lt }; } });
       } else {
         if (memoZero) lote.outras[`conteudo.abas.${e.abaId}.zeros`] = memoZero;
-        lote.por(e.abaId, k, nova);
+        lote.por(e.abaId, k, nova); if (e.abaId === abaId && nova.f == null) acompanharTexto({ c, abaId, lote, linhas: [e.l], cheias, textoDe: textoVisto }); /* v0.6.302 */
         if (nova.v !== undefined) alargar(lote, e.abaId, [{ col: e.c, v: nova.v, est: estiloDe({ estilos: lote.estilos }, nova) }]);
         const soTexto = r.vazio ? null : lote.copia(); /* v0.6.22 (D01 da v0.6.19): igual ao Excel, o 1º Ctrl+Z desfaz só a expansão da tabela */
         if (!r.vazio) avisoTabela = tv.aoConfirmar(lote, e.abaId, e.l, e.c);
@@ -1609,7 +1611,8 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- formatar ---------- */
   const formatarSel = (fn, rotulo) => {
-    const lote = O.mudarEstilo(c, abaId, sel.faixas, fn);
+    const lote = O.mudarEstilo(c, abaId, sel.faixas, fn), ls = new Set(); for (const f0 of sel.faixas) { const f = normalFaixa(f0); if (f.l2 - f.l1 < 3000) for (let l = f.l1; l <= f.l2; l++) if (cheias.porLin.has(l)) ls.add(l); }
+    if (!lote.vazio && ls.size) acompanharTexto({ c, abaId, lote, linhas: ls, cheias, textoDe: textoVisto }); /* v0.6.302: a linha acompanha a quebra e o tamanho da letra */
     aplicarLote(lote, rotulo);
   };
   /* Alinhar: se todas as células escolhidas já estão nesse alinhamento, desfaz; senão põe em todas
@@ -1663,6 +1666,9 @@ export function Planilha({ arquivo, cx }) {
     mudar({ [`conteudo.abas.${abaId}.${campo}`]: atual }, (mostrar ? 'Reexibir ' : 'Ocultar ') + (eixoX === 'l' ? 'linhas' : 'colunas'));
   };
 
+  /** v0.6.302: a altura que o texto da linha pede (null = a padrão), com o que a célula mostra */
+  const textoVisto = (l, col) => String(textoCelula(motor, c, abaId, l, col).t ?? '');
+  const alturaDe = () => { const ctx = criarMedidor(), familia = familiaDa(c); return (l) => alturaDaLinha({ c, aba, l, cols: cheias.porLin.get(l) || [], ctx, familia, textoDe: textoVisto }); };
   /** Largura que cabe o maior texto da coluna (dois toques na divisa). */
   const autoAjustar = (col) => {
     const cv = document.createElement('canvas').getContext('2d');
@@ -1974,7 +1980,7 @@ export function Planilha({ arquivo, cx }) {
     };
     const ocultarEssas = () => { const atual = { ...(aba[mapa] || {}) }; const max = ehCol ? MAX_COL : MAX_LIN; for (let k = i, ate = i + n >= max ? max : i + Math.min(n, 100000); k < ate; k++) atual[k] = 1; mudar({ [`conteudo.abas.${abaId}.${mapa}`]: atual }, `Ocultar ${quais}`); };
     const tamanho = () => pedirTamanho({ cx, mudar, abaId, ehCol, i, n, atual: ehCol ? colunas.tam(i) || largPadrao(aba) : linhas.tam(i) || altPadrao(aba) });
-    const ajustar = () => ajustarTamanho({ mudar, abaId, ehCol, i, n, autoAjustar });
+    const ajustar = () => ajustarTamanho({ mudar, abaId, ehCol, i, n, autoAjustar, alturaDe: alturaDe() });
     const ro = somenteLeitura;
     setMenu({
       x, y,
@@ -2001,7 +2007,7 @@ export function Planilha({ arquivo, cx }) {
         { nome: 'Reexibir', ic: 'ver', fazer: reexibir, desligado: ocultas.some((k) => k >= i - 1 && k <= i + n) ? '' : `Nenhuma ${ehCol ? 'coluna' : 'linha'} oculta ao lado. Selecione as ${ehCol ? 'colunas' : 'linhas'} dos dois lados da que está oculta.` },
         '-',
         { nome: ehCol ? `Inserir ${n === 1 ? 'coluna' : n + ' colunas'} depois (à direita)` : `Inserir ${n === 1 ? 'linha' : n + ' linhas'} depois (abaixo)`, ic: 'inserir', fazer: () => inserir('depois') },
-        { nome: ehCol ? 'Ajustar à largura do texto' : 'Voltar à altura padrão', ic: 'ajustar', fazer: ajustar },
+        { nome: ehCol ? 'Ajustar à largura do texto' : 'Ajustar à altura do texto', ic: 'ajustar', fazer: ajustar },
         ...(ehCol && n === 1 ? [{
           nome: (aba.zeros || {})[i] ? `Zeros à esquerda: perguntar de novo (hoje: ${aba.zeros[i] === 't' ? 'texto' : 'número'})` : 'Zeros à esquerda: sempre texto nesta coluna', ic: 'renomear',
           fazer: () => {
@@ -2016,7 +2022,8 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- Excel (v0.5.0) ---------- */
   /* v0.6.285 (Grok 199.5): o zoom de cada aba, mudado aqui, vai no arquivo do Excel */
-  const comZoomDeAgora = (cc) => { const g = { ...(ler('pl-zoom-abas:' + ficha.id, null) || {}), [abaId]: z }, abas = {}; for (const [id, A] of Object.entries(cc.abas)) { const q = g[id] ? Math.round(g[id] * 100) : null; abas[id] = q && q !== ((A.vistaXl && A.vistaXl.z) || 100) ? { ...A, vistaXl: { ...(A.vistaXl || {}), z: q } } : A; } return { ...cc, abas }; };
+  /* v0.6.302: junto com a célula escolhida, o canto e a aba aberta; vai à parte, para a planilha gigante continuar sendo montada aos poucos (a cópia desligava isso) */
+  const vistaDaTela = () => { guardarLugar(); const gz = { ...(ler('pl-zoom-abas:' + ficha.id, null) || {}), [abaId]: z }, gl = ler('pl-lugar:' + ficha.id, null) || {}, abas = {}; for (const [id, A] of Object.entries(c.abas)) { const L = gl[id], base = L ? { ...(A.vistaXl && A.vistaXl.z ? { z: A.vistaXl.z } : {}), ...L } : A.vistaXl; abas[id] = vistaDeAgora(base, { z: gz[id] }); } return { abas, ativa: abaId }; };
   const salvarExcel = async (sabe, senha = null) => {
     if (sabe !== true && quantasDinamicas(c)) { /* v0.6.227: a tabela dinâmica vai de verdade; só avisa antes quando alguma vai só com os valores */
       const o = c.importado ? await lerOriginal(ficha.id) : null, so = dinamicasSoValores(c, motor, !!(o && o.blob));
@@ -2027,7 +2034,7 @@ export function Planilha({ arquivo, cx }) {
       /* v0.6.13 (D-29): o original guardado no aparelho devolve o que o app não edita (macros, tabelas dinâmicas, segmentações...) */
       const o = c.importado ? await lerOriginal(ficha.id) : null;
       const orig = o && o.blob ? new Uint8Array(await o.blob.arrayBuffer()) : null;
-      const r = await baixarXlsx(comZoomDeAgora(c), motor, ficha.nome, orig, senha);
+      const r = await baixarXlsx(c, motor, ficha.nome, orig, senha, vistaDaTela());
       cx.avisar(`Excel${senha ? ' com senha' : ''} pronto: ${ficha.nome}.${r.macros ? 'xlsm' : 'xlsx'}${!senha && c.importado && c.importado.comSenha ? '. O arquivo de origem tinha senha; esta cópia saiu sem. Use Salvar com Senha para pôr uma.' : ''}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'excel', longo: true });
     } catch (e) {
       cx.avisar('Não deu para montar o Excel: ' + (e.message || e), { ic: 'aviso', longo: true });
@@ -2213,13 +2220,13 @@ export function Planilha({ arquivo, cx }) {
     }
     if (id.startsWith('tabela.')) return tv.executar(id);
     /* v0.6.21 parte 2: tipo do gráfico, conta da AutoSoma, função da Biblioteca e Formatar › altura e largura (faixaExtra.js) */
-    const extra = tratarFaixaExtra(id, { ed, segmentacao: () => abrirInserirSegmentacao({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), linhaTempo: () => abrirInserirLinhaDoTempo({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), dinamica: () => abrirDinamica({ c, abaId, ativa: sel.ativa, faixa, motor, mudar, cx, trocarAba, redesenhar: () => setRol((r) => ({ ...r })) }), subtotal: () => abrirSubtotal({ c, abaId, area: areaDeDados(), textoDe: textoDeDados, mudar, cx }), contorno: (cmd) => executarContorno(cmd, { aba, abaId, faixa, mudar, cx }), textoColunas: () => abrirTextoColunas({ c, abaId, faixa, textoDe: textoDeDados, aplicarLote, cx }), novoGrafico: novoGraficoJanela, autoSoma, usarFuncao, procurarFuncao: (cat) => setJanela({ tipo: 'funcoes', cat }), tamanho: (a) => pedirTamanho({ cx, mudar, abaId, ...a }), ajustar: (a) => ajustarTamanho({ mudar, abaId, autoAjustar, ...a }),
+    const extra = tratarFaixaExtra(id, { ed, segmentacao: () => abrirInserirSegmentacao({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), linhaTempo: () => abrirInserirLinhaDoTempo({ c, abaId, ativa: sel.ativa, motor, mudar, cx }), dinamica: () => abrirDinamica({ c, abaId, ativa: sel.ativa, faixa, motor, mudar, cx, trocarAba, redesenhar: () => setRol((r) => ({ ...r })) }), subtotal: () => abrirSubtotal({ c, abaId, area: areaDeDados(), textoDe: textoDeDados, mudar, cx }), contorno: (cmd) => executarContorno(cmd, { aba, abaId, faixa, mudar, cx }), textoColunas: () => abrirTextoColunas({ c, abaId, faixa, textoDe: textoDeDados, aplicarLote, cx }), novoGrafico: novoGraficoJanela, autoSoma, usarFuncao, procurarFuncao: (cat) => setJanela({ tipo: 'funcoes', cat }), tamanho: (a) => pedirTamanho({ cx, mudar, abaId, ...a }), ajustar: (a) => ajustarTamanho({ mudar, abaId, autoAjustar, alturaDe: alturaDe(), ...a }),
       medida: (ehCol) => { const f = normalFaixa(faixa), i = ehCol ? f.c1 : f.l1, n = (ehCol ? f.c2 : f.l2) - i + 1; return { i, n, atual: ehCol ? colunas.tam(i) || largPadrao(aba) : linhas.tam(i) || altPadrao(aba) }; },
       imp: normalizarImp(aba.imp), mudarImp, janelaImp: (secao) => setJanela({ tipo: 'imprimir', secao }), avisar: cx.avisar, faixa, ativa: sel.ativa, zoom: setZ, congelar: (v, rot) => mudar({ [`conteudo.abas.${abaId}.cong`]: v }, rot),
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
       limparFiltro: () => { const a = alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c); return D.filtroAtivo(a.fil) ? gravarFiltro(D.semCriterios(a.fil), 'Limpar filtro', a.k) : cx.avisar('Este filtro não tem critério.', { ic: 'filtro' }); } });
     if (extra !== undefined) return extra;
-    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v), alternarComparar: () => setCompAberta((v) => !v) }); if (x3 !== undefined) return x3; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome }); if (x4 !== undefined) return x4; const x6 = tratarProtecao(id, { c, abaId, aba, faixas: sel.faixas, mudar, cx, ed, abrirTravar: () => setJanela({ tipo: 'travar' }) }); if (x6 !== undefined) return x6; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
+    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v), alternarComparar: () => setCompAberta((v) => !v) }); if (x3 !== undefined) return x3; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome, vistaDaTela }); if (x4 !== undefined) return x4; const x6 = tratarProtecao(id, { c, abaId, aba, faixas: sel.faixas, mudar, cx, ed, abrirTravar: () => setJanela({ tipo: 'travar' }) }); if (x6 !== undefined) return x6; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
     /* v0.6.21 (faixa igual ao Excel): escolha feita nas caixas da faixa: "comando|valor" */
     if (id.includes('|')) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
@@ -2760,7 +2767,7 @@ export function Planilha({ arquivo, cx }) {
       setArrasto({ tipo: 'largura', c: o.c, x0: p.x, w0: colunas.tam(o.c) });
       try { cvRef.current.setPointerCapture(ev.pointerId); } catch { /* sem captura */ }
     } else if (o.tipo === 'bordaLin' && !somenteLeitura) {
-      if (detalhe === 2) { mudar({ [`conteudo.abas.${abaId}.alt.${o.l}`]: undefined }, `Altura da linha ${o.l + 1}`); return; }
+      if (detalhe === 2) { mudar({ [`conteudo.abas.${abaId}.alt.${o.l}`]: alturaDe()(o.l) || undefined }, `Ajustar altura da linha ${o.l + 1}`); return; }
       setArrasto({ tipo: 'altura', l: o.l, y0: p.y, h0: linhas.tam(o.l) });
       try { cvRef.current.setPointerCapture(ev.pointerId); } catch { /* sem captura */ }
     }

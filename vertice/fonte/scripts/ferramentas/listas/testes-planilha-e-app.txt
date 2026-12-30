@@ -165,3 +165,5 @@ testar-excel-fora
 testar-excel-fora-cel
 testar-horas-de-uso
 testar-horas-de-uso-cel
+testar-vista-altura
+testar-vista-altura-cel

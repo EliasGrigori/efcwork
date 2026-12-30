@@ -38,7 +38,7 @@ export function tratarArquivosFotos(id, x) {
   if (id === 'arquivo.exportarCsv') { x.cx.perguntar({ Componente: JanelaSalvarCsv, props: { c: x.c, abaId: x.abaId, motor: x.motor, nome: x.nome || 'Planilha', avisar: x.cx.avisar } }); return true; }
   if (id === 'arquivo.exportarOds') {
     x.cx.avisar('Montando o arquivo .ods…', { ic: 'n:salvarOds' });
-    baixarOds(x.c, x.motor, x.nome || 'Planilha').then((r) => x.cx.avisar(`Pronto: ${r.arq}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'n:salvarOds', longo: true }), (er) => x.cx.avisar('Não deu para montar o .ods: ' + ((er && er.message) || er), { ic: 'aviso', longo: true })); return true;
+    baixarOds(x.c, x.motor, x.nome || 'Planilha', x.vistaDaTela && x.vistaDaTela()).then((r) => x.cx.avisar(`Pronto: ${r.arq}${r.avisos.length ? '. ' + r.avisos.join(' ') : ''}`, { ic: 'n:salvarOds', longo: true }), (er) => x.cx.avisar('Não deu para montar o .ods: ' + ((er && er.message) || er), { ic: 'aviso', longo: true })); return true;
   }
   if (id === 'inserir.foto') return x.ed(() => { if (temFoto(x.aba.cel[chave(x.ativa.l, x.ativa.c)])) abrirFoto(x); else escolherFoto(x); });
   return undefined;

@@ -39,6 +39,18 @@ export function vistaParaGravar(vx, cong) {
   return out;
 }
 
+/** v0.6.302 (L-118): a vista de agora no lugar da que veio: { z (1 = 100%), canto: { l, c }, sel }. Só entra o que não é o padrão */
+export function vistaDeAgora(velha, { z, canto, sel } = {}, cong = null) {
+  const v = { ...(velha || {}) };
+  if (z) { const q = Math.round(z * 100); if (q === 100) delete v.z; else v.z = q; }
+  if (canto) { if (canto.l > ((cong && cong.l) || 0) || canto.c > ((cong && cong.c) || 0)) v.tl = celulaTexto(Math.max(canto.l, (cong && cong.l) || 0), Math.max(canto.c, (cong && cong.c) || 0)); else delete v.tl; }
+  if (sel && sel.ativa) {
+    const { l, c } = sel.ativa, f = sel.faixas.find((q) => l >= Math.min(q.l1, q.l2) && l <= Math.max(q.l1, q.l2) && c >= Math.min(q.c1, q.c2) && c <= Math.max(q.c1, q.c2)) || { l1: l, l2: l, c1: c, c2: c }, at = celulaTexto(l, c), a = celulaTexto(Math.min(f.l1, f.l2), Math.min(f.c1, f.c2)), b = celulaTexto(Math.max(f.l1, f.l2), Math.max(f.c1, f.c2)), sq = a === b ? a : a + ':' + b;
+    if (at === 'A1' && sq === 'A1') { delete v.at; delete v.sq; } else { v.at = at; if (sq === at) delete v.sq; else v.sq = sq; }
+  }
+  return Object.keys(v).length ? v : null;
+}
+
 /** a seleção inicial da aba pela vista (ou null) */
 export function selecaoDaVista(vx) {
   const a = vx && vx.at && lerChave(vx.at);

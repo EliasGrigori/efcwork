@@ -157,7 +157,7 @@ function formaDaFormula(f) { const q = f.length < 4000 && moldeDe(f); if (!q) re
  * motor: o motor de cálculo já carregado (para os valores das fórmulas); se faltar, calcula aqui.
  */
 
-export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null, ceder = null } = {}) {
+export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null, ceder = null, vista: vistas = null /* v0.6.302: { abas: { id: vistaXl }, ativa } da tela */ } = {}) {
   let m = motor || new Motor(conteudo);
   /* v0.6.7: abas Painel viram abas comuns com gráficos, formas e células (e o painel vai junto no extLst) */
   const pd = prepararDinamicas(conteudo, m, !!original); /* v0.6.227: as tabelas dinâmicas do app, com os dados de agora */
@@ -189,7 +189,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const tabelasG = []; // v0.6.6: { ia, n, xml }
   const tabelasFora = [];
   const abas = c.ordem.map((id) => c.abas[id]);
-  const primeiraVisivel = Math.max(0, abas.findIndex((a) => !a.oculta));
+  const naTela = (vistas && vistas.ativa) || (c.importado && c.importado.ativa), iAt = c.ordem.indexOf(naTela), primeiraVisivel = iAt >= 0 && !abas[iAt].oculta ? iAt : Math.max(0, abas.findIndex((a) => !a.oculta)); /* a aba que abre: a da tela, a do arquivo ou a primeira */
 
   for (const [ia, aba] of abas.entries()) {
     if (ceder) await ceder();
@@ -349,7 +349,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const outlinePr = aba.grpAcima || aba.grpEsq ? `<outlinePr${aba.grpAcima ? ' summaryBelow="0"' : ''}${aba.grpEsq ? ' summaryRight="0"' : ''}/>` : ''; /* v0.6.37 */
     if (aba.cor || ip.sheetPr || outlinePr) cab += `<sheetPr>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;
     cab += `<dimension ref="A1${lMax || cMax ? ':' + letraCol(cMax) + (lMax + 1) : ''}"/>`;
-    const cg = aba.cong, vx = vistaParaGravar(aba.vistaXl, cg); /* v0.6.177: a vista que veio do Excel (canto, célula escolhida e zoom) volta */
+    const cg = aba.cong, vx = vistaParaGravar(vistas && vistas.abas && c.ordem[ia] in vistas.abas ? vistas.abas[c.ordem[ia]] : aba.vistaXl, cg); /* v0.6.177: a vista que veio do Excel (canto, célula escolhida e zoom) volta */
     let vista = `<sheetView${aba.semGrade && !aba.grafico ? ' showGridLines="0"' : ''}${aba.semCab ? ' showRowColHeaders="0"' : ''}${aba.verF ? ' showFormulas="1"' : ''} workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}${vx.zoom}${vx.tl && !(cg && (cg.l > 0 || cg.c > 0)) ? ` topLeftCell="${vx.tl}"` : ''}>`;
     if (cg && (cg.l > 0 || cg.c > 0)) {
       const painel = cg.l > 0 && cg.c > 0 ? 'bottomRight' : cg.l > 0 ? 'bottomLeft' : 'topRight', canto = vx.tl || `${letraCol(cg.c || 0)}${(cg.l || 0) + 1}`;

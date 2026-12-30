@@ -48,7 +48,7 @@ export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], f
     const mesc = (A.mesc || []).filter((m) => m.l2 > m.l1 || m.c2 > m.c1).map(textoFaixa); if (mesc.length) aba.mesc = mesc;
     if (A.cong && (A.cong.l || A.cong.c)) aba.cong = { l: A.cong.l || 0, c: A.cong.c || 0 };
     if (A.prot) { aba.prot = A.prot; rel.extras.protegidas = (rel.extras.protegidas || 0) + 1; (rel.extras.nomesProtegidas || (rel.extras.nomesProtegidas = [])).push(nome); } if (A.inter) { aba.inter = A.inter; rel.extras.intervalos = (rel.extras.intervalos || 0) + A.inter.length; } /* v0.6.242 */
-    if (A.oculta) aba.oculta = A.oculta; if (A.semGrade) aba.semGrade = 1; if (A.com && Object.keys(A.com).length) { aba.com = A.com; rel.extras.notas += Object.keys(A.com).length; }
+    if (A.vistaXl) aba.vistaXl = A.vistaXl; if (A.ativa && !A.oculta) rel.ativa = id; /* v0.6.302 */ if (A.oculta) aba.oculta = A.oculta; if (A.semGrade) aba.semGrade = 1; if (A.com && Object.keys(A.com).length) { aba.com = A.com; rel.extras.notas += Object.keys(A.com).length; }
     c.ordem.push(id); c.abas[id] = aba; rel.abas.push(ra);
   });
   for (const [id, k, u] of links) { const x = c.abas[id].cel[k], m = /^#(?:\$?'((?:[^']|'')+)'|\$?([^'.!]+))[.!]\$?([A-Z]+)\$?(\d+)/i.exec(u), alvo = m && c.ordem.find((i) => c.abas[i].nome === (m[1] != null ? m[1].replace(/''/g, "'") : m[2])); if (!x) continue; if (alvo) x.lk = { t: 'a', a: alvo, r: m[3].toUpperCase() + m[4] }; else { const s = urlSegura(u); if (s) x.lk = { t: 'u', u: s }; } }

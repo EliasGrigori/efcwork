@@ -75,12 +75,12 @@ export function pedirTamanho({ cx, mudar, abaId, ehCol, i, n, atual }) {
   });
 }
 
-/** Coluna: a largura do maior texto. Linha: a altura volta a se ajustar sozinha. */
-export function ajustarTamanho({ mudar, abaId, ehCol, i, n, autoAjustar }) {
+/** Coluna: a largura do maior texto. Linha: a altura do texto (v0.6.302, alturaDe); sem texto maior, a padrão. */
+export function ajustarTamanho({ mudar, abaId, ehCol, i, n, autoAjustar, alturaDe = null }) {
   if (ehCol) { for (let k = i; k < i + Math.min(n, 60); k++) autoAjustar(k); return; }
   const mud = {};
-  for (let k = i; k < i + Math.min(n, 2000); k++) mud[`conteudo.abas.${abaId}.alt.${k}`] = undefined;
-  mudar(mud, `Altura padrão da ${quaisDe(false, i, n)}`);
+  for (let k = i; k < i + Math.min(n, 2000); k++) mud[`conteudo.abas.${abaId}.alt.${k}`] = (alturaDe && alturaDe(k)) || undefined;
+  mudar(mud, `${alturaDe ? 'Ajustar altura' : 'Altura padrão'} da ${quaisDe(false, i, n)}`);
 }
 
 /** O que o id pede, sem tocar em nada (para testar sem tela). Devolve null se não é daqui. */

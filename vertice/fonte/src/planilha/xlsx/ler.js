@@ -340,6 +340,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       }
       /* v0.6.8 (Grok): altura escolhida à mão no Excel fica guardada mesmo igual à padrão (o Alt+Enter não pode mudar) */
       if (L.ht != null && (L.ht !== altDaAba() || L.mao)) { (aba.alt || (aba.alt = {}))[L.r] = L.ht; }
+      if (L.semHt && !L.oculta && !altFixa()) { const cs = []; for (const x of L.cells) { const e = x.s ? estilos[x.s] : null, q = x.v !== undefined || x.f != null; if (q && ((e && (e.qb || e.rot || e.tam > 11)) || (typeof x.v === 'string' && x.v.includes('\n')))) cs.push(x.c); } if (cs.length) ((rel.semAlt ||= {})[aba.id] ||= []).push([L.r, cs]); } /* v0.6.302 (L-117): linha sem altura no arquivo: o Excel mede ao abrir; aqui, alturaTexto.js, depois de ler */
       if (L.oculta) { (aba.ocL || (aba.ocL = {}))[L.r] = 1; } lerGrupoDaLinha(aba, L); /* v0.6.37: grupo de linhas (Agrupar) */
       /* v0.6.14 (D-47): estilo da linha inteira (customFormat) */
       if (L.s) (aba.estL || (aba.estL = {}))[L.r] = L.s;
@@ -354,7 +355,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     };
 
     /* v0.6.6: altura padrão das linhas do arquivo (defaultRowHeight em pontos; sem ela, 15 pt = 20 px) */
-    let altP = null;
+    let altP = null, fixa = null; const altFixa = () => { if (fixa == null) { const sf = tag(cab, 'sheetFormatPr'); fixa = !!sf && /^(1|true)$/.test(sf.a.customHeight || ''); } return fixa; }; /* a padrão escolhida à mão: o Excel não mexe nas linhas */
     const altDaAba = () => {
       if (altP == null) {
         const sf = tag(cab, 'sheetFormatPr');
@@ -369,7 +370,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       const r = (a.r ? +a.r : (linha.ult ?? -1) + 2) - 1;
       linha.ult = r;
       if (r >= MAX_LIN) return;
-      const L = { r, cells: [], oculta: a.hidden === '1' || a.hidden === 'true', ht: null, s: a.customFormat === '1' ? sDe(a.s) : 0, niv: Math.min(7, +(a.outlineLevel || 0) || 0), fech: a.collapsed === '1' || a.collapsed === 'true' };
+      const L = { r, cells: [], oculta: a.hidden === '1' || a.hidden === 'true', ht: null, s: a.customFormat === '1' ? sDe(a.s) : 0, niv: Math.min(7, +(a.outlineLevel || 0) || 0), fech: a.collapsed === '1' || a.collapsed === 'true', semHt: !a.ht };
       if (!L.oculta) linhasDef.add(r);
       /* v0.6.6: a linha guarda a altura dela quando é diferente da padrão do arquivo (aba.altP), como o Excel mostra */
       if (a.ht && (a.customHeight === '1' || a.customHeight === 'true')) { L.ht = Math.max(0, Math.round(parseFloat(a.ht) * 4 / 3)); L.mao = true; }
@@ -840,7 +841,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   for (const A of Object.values(conteudo.abas)) for (const o of A.objs || []) if (o.g && o.g.t === 'cx' && o.g.cx) religarAoResumo(conteudo.abas, A, dimsDoCx(o.g.cx)); /* v0.6.285 */
   await lerSegmentacoes(zip, folhas, relsWb, conteudo, lerRels, relsDe, fora, segsDin, temposDin); /* v0.6.41 (S1): segmentações de tabela; v0.6.228: e de tabela dinâmica */
   rel.fora = [...fora.values()];
-  conteudo.importado = rel;
+  conteudo.importado = rel; { const at = +((/<(?:\w+:)?workbookView\b[^>]*\sactiveTab="(\d+)"/.exec(wb) || [])[1] || 0), f = at && folhas.find((x) => x.idx === at || x.i === at), id = f && (f.id || conteudo.ordem[at]); if (id && conteudo.abas[id] && !conteudo.abas[id].oculta) { rel.ativa = id; if (/<Application>Vértice Docs</.test((await zip.texto('docProps/app.xml')) || '')) rel.daqui = 1; } } /* o arquivo salvo aqui e reaberto aqui continua abrindo na primeira aba (um teste antigo pede); no Excel ele abre na aba certa */ /* v0.6.302: abre na aba em que o Excel estava */
   aoProgresso({ fase: 'pronto' });
   void letraCol;
   return { conteudo, relatorio: rel };
