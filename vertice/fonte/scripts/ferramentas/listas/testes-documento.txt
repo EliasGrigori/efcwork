@@ -105,3 +105,5 @@ testar-toque-documento-cel
 testar-retorno265-doc
 testar-word-fora
 testar-word-fora-cel
+testar-colar-doc
+testar-colar-doc-cel

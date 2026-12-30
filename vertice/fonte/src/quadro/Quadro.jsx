@@ -239,7 +239,7 @@ export function Quadro({ arquivo, cx }) {
        se não couber, a cópia segue sem a rubrica */
     try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca })); }
     catch { try { localStorage.setItem('efcdocs:clip-quadro', JSON.stringify({ ...clipQ.interno, marca: clipQ.marca, itens: clipQ.interno.itens.map((i) => { if (i.tipo !== 'assinatura') return i; const { rub, ...resto } = i; return resto; }) })); } catch { try { localStorage.removeItem('efcdocs:clip-quadro'); } catch { /* sem guarda */ } /* cheio: vale a da memória */ } }
-    levarMarca(clipQ.marca, clipQ.interno.id); /* v0.6.288 */
+    levarMarca(clipQ.marca, clipQ.interno.id, clipQ.interno.itens.map((i) => i.texto || '').filter((t) => t.trim())); /* v0.6.288 */
     if (recortar) {
       aplicarQ(Q.mudancasExcluir(c, selValida.itens), 'Recortar', 'recortou');
       setSel({ itens: [], seta: null });

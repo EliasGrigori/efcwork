@@ -19,8 +19,8 @@ export function clipDaVez() {
   return g;
 }
 /** Põe na área de transferência o texto dos itens e o código da cópia, sem depender de permissão do navegador (sem ela, o Ctrl+V colava o que estava lá antes). */
-export function levarMarca(texto, id) {
-  const por = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); ev.clipboardData.setData('text/plain', texto); ev.clipboardData.setData('text/html', `<span data-efc-q="${id}">${texto.replace(/[&<>]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[x]).replace(/\n/g, '<br>')}</span>`); };
+export function levarMarca(texto, id, itens = null) { /* v0.6.293: cada item é um parágrafo (no Documento, no Word e no Excel vinham todos colados) */
+  const por = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); ev.clipboardData.setData('text/plain', texto); ev.clipboardData.setData('text/html', `<div data-efc-q="${id}">${(itens || texto.split('\n')).map((t) => `<p>${String(t).replace(/[&<>]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[x]).replace(/\n/g, '<br style="mso-data-placement:same-cell">')}</p>`).join('')}</div>`); };
   let foi = false; addEventListener('copy', por, true); try { foi = document.execCommand('copy'); } catch { /* o navegador não deixa */ } removeEventListener('copy', por, true);
   if (!foi) try { navigator.clipboard && navigator.clipboard.writeText(texto).catch(() => {}); } catch { /* sem permissão */ }
 }

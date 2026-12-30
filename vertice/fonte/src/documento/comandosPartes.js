@@ -6,7 +6,7 @@ import { erroClaro } from '../nucleo/erroClaro.js';
 import { TextSelection } from 'prosemirror-state';
 import { Slice } from 'prosemirror-model';
 import { esquema, dePm, paraPm } from './esquema.js';
-import { textoVisivel } from './docx/xmlBruto.js';
+import { textoVisivel } from './docx/xmlBruto.js'; import { paragrafoXml } from './docx/gravarDocx.js';
 import { lerCorpo } from './docx/lerDocx.js';
 import * as W from './camposWord.js';
 
@@ -170,7 +170,7 @@ export function acoesPartes({ ctx }) {
       const f = i.files && i.files[0]; i.remove(); if (!f) return;
       try {
         if (/\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'), t = textoDoCsv(new Uint8Array(await f.arrayBuffer())); /* v0.6.230: também em ANSI */ const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
-        else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }); blocosNoCursor(paraPm(c.corpo)); }
+        else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }), { juntar } = await import('./juntarDocx.js'); let j; ctx.mudarPartes((ps) => { j = juntar(ps, c.partes, c.corpo.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('')); return j.partes; }); blocosNoCursor(paraPm(lerCorpo('<w:document><w:body>' + j.corpo + '</w:body></w:document>'), esquema, ctx.E ? ctx.E() : null)); } /* v0.6.293: com as figuras, as listas, os links e os estilos dele (as figuras vinham trocadas) */
         aviso(`O texto de "${f.name}" entrou no documento.`);
       } catch (e) { aviso('Não deu para ler o arquivo: ' + erroClaro(e, 'ele está quebrado ou não é do Word.')); }
     };

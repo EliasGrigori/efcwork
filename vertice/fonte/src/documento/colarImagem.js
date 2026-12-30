@@ -3,6 +3,10 @@
    Word (que leva junto uma figura do trecho) continua colando o texto. Arrastar um arquivo de imagem põe a imagem onde ela foi solta.
    Usa o mesmo caminho do Inserir › Imagens (o tamanho cabe na largura do texto). */
 import { Plugin, TextSelection } from 'prosemirror-state';
+import { Slice, Fragment } from 'prosemirror-model';
+import { esquema, paraPm, dePm } from './esquema.js';
+import { lerCorpo } from './docx/lerDocx.js';
+import { paragrafoXml } from './docx/gravarDocx.js';
 
 /** as imagens que dá para colar: só quando não há texto junto */
 export function imagensDaTransferencia(dt) {
@@ -30,6 +34,32 @@ export function colarImagem(ctx) {
         const p = view.posAtCoords({ left: ev.clientX, top: ev.clientY });
         if (p) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(p.pos))));
         return por(view, fs);
+      },
+    },
+  });
+}
+
+/* v0.6.293: colar com o que veio junto (colarDeFora.js, que carrega logo depois de abrir). O caminho comum do ProseMirror continua para o texto simples. */
+export function colarComForma(ctx) {
+  let M = null, html = '', fatia = null, view0 = null;
+  ctx.idDoc = Math.random().toString(36).slice(2); ctx.PM = { Slice, Fragment, TextSelection, esquema, paraPm, dePm, lerCorpo, blocoXml: (b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto) };
+  const carregar = () => (M ? Promise.resolve(M) : import('./colarDeFora.js').then((m) => (M = m)));
+  const guarda = (v) => { fatia = v.state.selection.empty ? null : v.state.selection.content(); return false; };
+  /* depois do ProseMirror escrever a cópia: o código dela vai no HTML */
+  const depois = (ev) => {
+    const f = fatia; fatia = null; if (!f || !M || !ev.clipboardData) return;
+    try { const id = M.guardarCopia(ctx, f), h = id && ev.clipboardData.getData('text/html'); if (h) ev.clipboardData.setData('text/html', h.replace(/data-pm-slice=/, `data-vtx-doc="${id}" data-pm-slice=`)); } catch { /* a cópia comum já foi */ }
+  };
+  return new Plugin({
+    view(view) { view0 = view; const t = setTimeout(() => carregar().catch(() => {}), 1500); for (const e of ['copy', 'cut']) view.dom.addEventListener(e, depois); return { destroy() { clearTimeout(t); for (const e of ['copy', 'cut']) view0.dom.removeEventListener(e, depois); } }; },
+    props: {
+      handleDOMEvents: { copy: guarda, cut: guarda },
+      transformPastedHTML: (h) => { html = h; return h; },
+      handlePaste(view, ev, slice) {
+        const h = html; html = ''; if (!h || !view.editable) return false;
+        if (M) return M.colarHtml(ctx, view, h);
+        carregar().then(() => { if (!view.isDestroyed && !M.colarHtml(ctx, view, h)) view.dispatch(view.state.tr.replaceSelection(slice).setMeta('paste', true).setMeta('uiEvent', 'paste')); }, () => view.dispatch(view.state.tr.replaceSelection(slice)));
+        return true;
       },
     },
   });

@@ -1,5 +1,6 @@
 /* Vértice Docs v0.6.102 (item 9 do pacote de 01/12): roda do mouse e teclado do quadro (hook: chamado no mesmo lugar, a ordem dos hooks não muda).
    Tirado do Quadro.jsx sem mudar o código (o Quadro passava do limite de 800 linhas). q: o que o Quadro passa a cada desenho. */
+import { lerTSV } from '../planilha/entrada.js';
 import * as Q from './modelo.js';
 import { andarSuave, deltaEmPx, rodaDeMouse } from '../ui/comum.jsx';
 import { fazerIrmao } from './mapaMental.js';
@@ -68,7 +69,8 @@ export function usarRodaETeclado(q) {
       if (interno && (id ? id === interno.id : !texto || texto === marca)) { ev.preventDefault(); colarClip(interno); return; }
       if (texto && texto.trim()) {
         ev.preventDefault();
-        const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        /* v0.6.293: do Excel ou da Planilha vem em colunas e com aspas na célula de duas linhas: cada linha é um post-it, uma célula por linha dele */
+        const linhas = (/\t|^"/m.test(texto) ? lerTSV(texto).map((l) => l.map((t) => t.trim()).filter(Boolean).join('\n')) : texto.split(/\r?\n/)).map((l) => l.trim()).filter(Boolean);
         const MAX_COLAR = 200;
         const sobrou = Math.max(0, linhas.length - MAX_COLAR);
         linhas.length = Math.min(linhas.length, MAX_COLAR);

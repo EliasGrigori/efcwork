@@ -235,7 +235,11 @@ export function escreverTSV(linhas) {
 
 /** Tabela HTML (do Excel ou de páginas) → linhas de { texto, formula? } usando o DOM do navegador. */
 export function lerTabelaHTML(html, DOM = typeof DOMParser !== 'undefined' ? DOMParser : null) {
-  if (!DOM || !html || !/<table/i.test(html)) return null;
+  if (!DOM || !html) return null;
+  if (/data-efc-q=/.test(html)) { /* v0.6.294: post-its do Quadro: um em cada célula, também os de duas linhas */
+    const ps = [...new DOM().parseFromString(html.replace(/<br[^>]*>/g, '\n'), 'text/html').querySelectorAll('[data-efc-q] p')]; return ps.length ? ps.map((x) => [{ texto: x.textContent.trim(), formula: null }]) : null;
+  }
+  if (!/<table/i.test(html)) return null;
   const doc = new DOM().parseFromString(html, 'text/html');
   const tab = doc.querySelector('table');
   if (!tab) return null;
