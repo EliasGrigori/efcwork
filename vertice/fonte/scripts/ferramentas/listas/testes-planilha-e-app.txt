@@ -159,3 +159,5 @@ testar-duas-janelas
 testar-copiar-janelas
 testar-teclado-imprimir
 testar-janelas-depressa
+testar-revisao-cwork-doc
+testar-revisao-cwork-doc-cel

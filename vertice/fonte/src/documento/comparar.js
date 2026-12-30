@@ -120,3 +120,8 @@ export function combinarDocumentos({ corpoA, partesA, corpoB, partesB, autor, da
   for (const c of ca) partes = comComentario(partes, { id: novo.get(c.id), autor: c.autor, data: c.data, texto: c.texto, pai: c.pai ? novo.get(c.pai) : null });
   return { corpo, partes };
 }
+
+/* v0.6.290: para a proposta de mudança (propostaDoc.js) */
+export const partirPalavras = (t) => String(t || '').match(RE_TOKEN) || [];
+export const lcsPalavras = (a, b) => lcs(a, b);
+export const marcaDoParagrafo = (p, r) => ({ ...p, bruto: '', assin: '', pPr: comMarcaPar(p.pPr, r), itens: p.itens.map((i) => (i.tipo === 'texto' ? { ...i, rev: r } : i)) });

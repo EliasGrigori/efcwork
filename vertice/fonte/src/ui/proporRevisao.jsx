@@ -24,6 +24,29 @@ export function SituacaoRevisao({ revisoes, rascunho, aoContinuar }) {
   );
 }
 
+/** Manda a proposta pela porta do Cwork; devolve o que falta (ou '') e avisa quando foi. v0.6.290: a mesma da planilha e do documento. */
+export async function enviarProposta({ ficha, motivo, itens, avisar }) {
+  const porta = portaRevisoes(); if (!porta) return 'O Cwork não respondeu. O rascunho continua guardado aqui.';
+  let r; try { r = await porta.pedir({ arq: ficha.id, nome: ficha.nome, versao: (ficha.nuvem && ficha.nuvem.versao) || 0, motivo: motivo.trim(), itens }); } catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
+  if (!r || !r.ok) return String((r && r.motivo) || 'Não deu para enviar. O rascunho continua guardado aqui.').replace(/\(até (\d+) células\)/, ficha.tipo === 'docx' ? '(até $1 parágrafos)' : '$&');
+  avisar('Proposta enviada' + (r.para ? ' para ' + r.para : '') + '. Você recebe a resposta no sino do Cwork.', { ic: 'check', longo: true }); return '';
+}
+/** O motivo e os botões, no pé da lista de mudanças. aoEnviar devolve o erro (ou ''). */
+export function FimDaProposta({ motivo, aoMotivo, aoDescartar, aoEnviar }) {
+  const [enviando, setEnviando] = useState(false), [erro, setErro] = useState(''), campo = useRef(null), vivo = useRef(true); useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
+  const enviar = async () => {
+    if (enviando) return; if (motivo.trim().length < 3) { setErro('Escreva por que o documento deve mudar.'); if (campo.current) campo.current.focus(); return; }
+    setEnviando(true); setErro(''); const e = await aoEnviar(); if (vivo.current) { setEnviando(false); setErro(e || ''); }
+  };
+  return (
+    <div className="rv-pe">
+      <label className="campo-t">Por que deve mudar?
+        <textarea ref={campo} rows={2} maxLength={500} value={motivo} data-rv-motivo onChange={(ev) => { aoMotivo(ev.target.value); setErro(''); }} />
+        <span className="erro-t" role="alert">{erro}</span></label>
+      <div className="rv-bts"><button type="button" className="btn sm" data-rv-descartar onClick={aoDescartar}>Descartar</button><button type="button" className="btn sm primary" data-rv-enviar disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : 'Enviar proposta'}</button></div>
+    </div>);
+}
+
 export function ProporRevisao({ ficha, original, abaInicial, login, avisar, perguntar, aoSair }) {
   const g = guarda(), uid = login.uid, arq = ficha.id;
   const inicio = useMemo(() => { /* o rascunho guardado volta; o que já mudou no documento desde então fica de fora */
@@ -32,9 +55,9 @@ export function ProporRevisao({ ficha, original, abaInicial, login, avisar, perg
     return { conteudo: aplicarItens(original, bons), tocadas: bons.map((x) => ({ abaId: x.abaId, k: x.cel })), motivo: r.motivo || '', fora: l.filter((x) => x.sit !== 'ok' && x.sit !== 'ja').length };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [conteudo, setConteudo] = useState(inicio.conteudo), [tocadas, setTocadas] = useState(inicio.tocadas), [motivo, setMotivo] = useState(inicio.motivo);
-  const [abaId, setAbaId] = useState(abaInicial), [foco, setFoco] = useState(null), [enviando, setEnviando] = useState(false), [erro, setErro] = useState('');
+  const [abaId, setAbaId] = useState(abaInicial), [foco, setFoco] = useState(null);
   const itens = useMemo(() => mudancas(original, conteudo, tocadas), [original, conteudo, tocadas]);
-  const feito = useRef(false), campoMotivo = useRef(null);
+  const feito = useRef(false);
   useEffect(() => { if (inicio.fora) avisar(`${inicio.fora === 1 ? 'Uma mudança do rascunho saiu' : inicio.fora + ' mudanças do rascunho saíram'}: o documento mudou nessas células depois.`, { ic: 'aviso', longo: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!g || feito.current) return; guardarRascunho(g, uid, arq, { itens, motivo, em: new Date().toISOString() }); }, [itens, motivo, g, uid, arq]);
 
@@ -47,18 +70,7 @@ export function ProporRevisao({ ficha, original, abaInicial, login, avisar, perg
   const desfazer = (x) => setConteudo((c) => { const o = original.abas[x.abaId].cel[x.cel], cel = { ...c.abas[x.abaId].cel }; if (o) cel[x.cel] = o; else delete cel[x.cel]; return { ...c, abas: { ...c.abas, [x.abaId]: { ...c.abas[x.abaId], cel } } }; });
   const sair = () => { if (itens.length) avisar('O rascunho ficou guardado neste aparelho.', { ic: 'check' }); aoSair(); };
   const descartar = () => perguntar({ titulo: 'Descartar o rascunho?', texto: 'As mudanças que você escreveu aqui se perdem. O documento continua como está.', confirmar: 'Descartar', perigo: true, aoConfirmar: () => { feito.current = true; if (g) guardarRascunho(g, uid, arq, null); aoSair(); } });
-  const enviar = async () => {
-    if (enviando) return;
-    if (motivo.trim().length < 3) { setErro('Escreva por que o documento deve mudar.'); if (campoMotivo.current) campoMotivo.current.focus(); return; }
-    if (itens.length > MAX_ITENS) { setErro(`São ${itens.length} células: mande até ${MAX_ITENS} por vez.`); return; }
-    const porta = portaRevisoes(); if (!porta) { setErro('O Cwork não respondeu. O rascunho continua guardado aqui.'); return; }
-    setEnviando(true); setErro('');
-    let r; try { r = await porta.pedir({ arq, nome: ficha.nome, versao: (ficha.nuvem && ficha.nuvem.versao) || 0, motivo: motivo.trim(), itens }); } catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
-    setEnviando(false);
-    if (!r || !r.ok) { setErro((r && r.motivo) || 'Não deu para enviar. O rascunho continua guardado aqui.'); return; }
-    feito.current = true; if (g) guardarRascunho(g, uid, arq, null);
-    avisar('Proposta enviada' + (r.para ? ' para ' + r.para : '') + '. Você recebe a resposta no sino do Cwork.', { ic: 'check', longo: true }); aoSair();
-  };
+  const enviar = async () => { const e = itens.length > MAX_ITENS ? `São ${itens.length} células: mande até ${MAX_ITENS} por vez.` : await enviarProposta({ ficha, motivo, itens, avisar }); if (e) return e; feito.current = true; if (g) guardarRascunho(g, uid, arq, null); aoSair(); return ''; };
 
   return (
     <div className="md rv" data-propor={arq}>
@@ -80,13 +92,7 @@ export function ProporRevisao({ ficha, original, abaInicial, login, avisar, perg
                 <button type="button" className="iconbtn" data-rv-tirar={x.cel} aria-label={'Desfazer a mudança da célula ' + x.cel} title="Desfazer esta mudança" onClick={() => desfazer(x)}><Icone n="desfazer" /></button>
                 <AntesDepois x={x} />
               </li>))}</ul>}
-          {itens.length > 0 && (
-            <div className="rv-pe">
-              <label className="campo-t">Por que deve mudar?
-                <textarea ref={campoMotivo} rows={2} maxLength={500} value={motivo} data-rv-motivo onChange={(ev) => { setMotivo(ev.target.value); setErro(''); }} />
-                <span className="erro-t" role="alert">{erro}</span></label>
-              <div className="rv-bts"><button type="button" className="btn sm" data-rv-descartar onClick={descartar}>Descartar</button><button type="button" className="btn sm primary" data-rv-enviar disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : 'Enviar proposta'}</button></div>
-            </div>)}
+          {itens.length > 0 && <FimDaProposta motivo={motivo} aoMotivo={setMotivo} aoDescartar={descartar} aoEnviar={enviar} />}
         </aside>
       </div>
     </div>

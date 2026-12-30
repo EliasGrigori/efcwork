@@ -16,6 +16,7 @@ import { pegarFolha } from '../ponte/rascunhoPedido.js';
 import { responder, apagar, pdfDaResposta } from '../ponte/caixa.js';
 import { normalizarPlanilha } from '../planilha/modelo.js';
 import { ProporRevisao, SituacaoRevisao, temRascunho } from './proporRevisao.jsx'; import { portaRevisoes, usarRevisoes } from '../ponte/revisoes.js'; /* v0.6.270 */
+import { sobDemanda } from './sobDemanda.jsx'; const DocxLido = sobDemanda(() => import('./docxLido.jsx'), 'DocxLido'); /* v0.6.290 */
 import './modoDocumento.css';
 
 export { docDaRota } from '../nucleo/rotaDoc.js'; /* v0.6.279 */
@@ -99,6 +100,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
   const carregar = useCallback(async () => {
     const r = await banco.abrir(id);
     if (!r || r.ficha.status === 'lixeira') { setDoc(null); setFalta('nao'); return; }
+    if (r.ficha.tipo === 'docx') { setConteudo(r.conteudo); setMudouAqui(false); setFalta(''); setDoc({ ficha: r.ficha, abaId: null, docx: true, versao: (r.ficha.nuvem && r.ficha.nuvem.versao) || 0 }); return; } /* v0.6.290 */
     const d = abrirParaDocumento(r, abaPedida);
     if (!d) { setDoc({ ficha: r.ficha, abaId: null, versao: 0 }); setFalta('tipo'); return; }
     original.current = structuredClone(d.conteudo);
@@ -183,6 +185,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
   if (podeAtualizar && doc) itens.push({ id: 'atualizar', rot: 'Atualizar documento', ic: 'renomear', fazer: atualizarDocumento });
   if (pronto) itens.push({ id: 'pdf', rot: 'Baixar PDF', ic: 'pdf', fazer: baixarPdf });
   const semCampos = pronto && montado.livres.size === 0;
+  if (doc && doc.docx && !falta && conteudo) return <DocxLido key={doc.versao + '|' + (doc.ficha.alteradoEm || '')} id={id} ficha={doc.ficha} conteudo={conteudo} login={login} avisar={avisar} perguntar={perguntar} menu={itens.length > 0 ? <MenuPontos itens={itens} /> : null} />;
   const soImp = pronto ? normalizarImp(conteudo.abas[doc.abaId].imp) : null;
 
   if (propondo && podePropor) return <ProporRevisao ficha={doc.ficha} original={original.current} abaInicial={doc.abaId} login={login} avisar={avisar} perguntar={perguntar} aoSair={() => setPropondo(false)} />;
@@ -204,7 +207,7 @@ export function ModoDocumento({ id, abaPedida, banco, fichas, lendo, login, avis
       <div className="md-corpo">
         <main className="md-folhas" id="conteudo">
           {falta === 'nao' && <p className="md-vazio">{lendo ? 'Procurando o documento…' : 'Este documento ainda não está neste aparelho.'}</p>}
-          {falta === 'tipo' && <p className="md-vazio">Por enquanto, só a planilha abre como documento.</p>}
+          {falta === 'tipo' && <p className="md-vazio">O quadro não abre como documento.</p>}
           {falta === 'erro' && <p className="md-vazio">Não deu para abrir o documento.</p>}
           {montado && !pronto && <p className="md-vazio">{montado.aviso || 'Não há nada para mostrar.'}</p>}
           {pronto && montado.paginas.map((pg, i) => (

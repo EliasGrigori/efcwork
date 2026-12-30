@@ -3,13 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icone, dataHora, irPara } from './comum.jsx';
 import { CabPagina } from './listas.jsx';
-import { FolhaRevisao, AbasRevisao, AntesDepois } from './folhaRevisao.jsx';
-import { avaliar, aplicarItens } from '../planilha/revisao.js';
-import { normalizarPlanilha } from '../planilha/modelo.js';
+import { TIPOS } from './tiposRevisao.jsx'; /* v0.6.290: planilha e documento */
 import { senhaDaAba, conferirSenha } from '../planilha/dados.js';
 import { portaRevisoes } from '../ponte/revisoes.js'; import { nomeGravado } from '../nucleo/quem.js';
 
-const SIT = { ja: 'O documento já está assim.', mudou: 'Alguém mudou esta célula depois da proposta.', conta: 'Esta célula virou uma conta: não dá para aplicar.', sem: 'Esta aba não existe mais no documento.' };
 const podeMarcar = (x) => x.sit === 'ok' || x.sit === 'mudou';
 
 export function TelaRevisao({ id, banco, fichas, lendo, cx, nuvem }) {
@@ -24,30 +21,31 @@ export function TelaRevisao({ id, banco, fichas, lendo, cx, nuvem }) {
   }, [lerPedido]);
   const f = ped ? fichas.find((x) => x.id === ped.arq) : null, versao = f ? `${f.gravacao || ''}|${f.alteradoEm || ''}|${(f.nuvem && f.nuvem.versao) || ''}` : '';
   useEffect(() => { if (nuvem && nuvem.atualizar) nuvem.atualizar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const abrirArq = useCallback(async () => { const r = ped ? await banco.abrir(ped.arq) : null; return r && r.ficha.tipo === 'planilha' && r.ficha.status !== 'lixeira' ? { ...r, conteudo: normalizarPlanilha(r.conteudo) } : null; }, [banco, ped]);
+  const abrirArq = useCallback(async () => { const r = ped ? await banco.abrir(ped.arq) : null; return r && TIPOS[r.ficha.tipo] && r.ficha.status !== 'lixeira' ? { ...r, conteudo: TIPOS[r.ficha.tipo].abrir(r.conteudo) } : null; }, [banco, ped]);
   useEffect(() => { if (!ped) return undefined; let v = true; abrirArq().then((r) => { if (v) setArq(r || false); }).catch(() => { if (v) setArq(false); }); return () => { v = false; }; }, [ped, versao, abrirArq]);
 
-  const itens = useMemo(() => (ped && arq ? avaliar(arq.conteudo, ped.itens) : []), [ped, arq]);
+  const T = TIPOS[(arq && arq.ficha.tipo) || (f && f.tipo)] || TIPOS.planilha, SIT = T.sit, Mudanca = T.Mudanca, FolhasT = T.Folhas, doc = T === TIPOS.docx;
+  const itens = useMemo(() => (ped && arq ? TIPOS[arq.ficha.tipo].avaliar(arq.conteudo, ped.itens) : []), [ped, arq]);
   const marcado = (x) => podeMarcar(x) && (marcados ? marcados.has(x.aba + '|' + x.cel) : x.sit === 'ok');
   const vao = itens.filter(marcado), pendente = !!ped && ped.status === 'pendente';
-  const previa = useMemo(() => (arq ? aplicarItens(arq.conteudo, pendente ? vao : []) : null), [arq, pendente, vao.map((x) => x.aba + x.cel).join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const aba = previa && (previa.abas[abaId] ? abaId : (itens.find((x) => x.sit !== 'sem') || {}).abaId || previa.ordem.find((i) => !previa.abas[i].oculta));
+  const previa = useMemo(() => (!arq ? null : doc ? arq.conteudo : T.aplicar(arq.conteudo, pendente ? vao : [])), [arq, pendente, vao.map((x) => x.aba + x.cel).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aba = doc ? 'doc' : previa && (previa.abas[abaId] ? abaId : (itens.find((x) => x.sit !== 'sem') || {}).abaId || previa.ordem.find((i) => !previa.abas[i].oculta));
   const troca = (x) => setMarcados(() => { const s = new Set(vao.map((y) => y.aba + '|' + y.cel)), k = x.aba + '|' + x.cel; if (s.has(k)) s.delete(k); else s.add(k); return s; });
 
   const aplicarEDecidir = async () => {
     if (ocupado) return; setOcupado(true);
     try {
-      const chaves = new Set(vao.map((x) => x.aba + '|' + x.cel)), monta = async () => { const r = await abrirArq(); if (!r) throw new Error('o documento não está mais neste aparelho.'); const l = avaliar(r.conteudo, ped.itens).filter((x) => chaves.has(x.aba + '|' + x.cel)); return { r, l }; };
+      const chaves = new Set(vao.map((x) => x.aba + '|' + x.cel)), monta = async () => { const r = await abrirArq(); if (!r) throw new Error('o documento não está mais neste aparelho.'); const l = TIPOS[r.ficha.tipo].avaliar(r.conteudo, ped.itens).filter((x) => chaves.has(x.aba + '|' + x.cel)); return { r, l }; };
       const { r, l } = await monta(); /* sempre em cima do documento de agora */
       const novas = l.filter((x) => x.sit === 'mudou' && (itens.find((y) => y.aba === x.aba && y.cel === x.cel) || {}).agora !== x.agora);
       if (novas.length) { setArq(r); cx.avisar('O documento mudou enquanto você olhava. Confira de novo antes de aprovar.', { ic: 'aviso', longo: true }); return; }
       const resto = ped.itens.length - vao.length, d = await portaRevisoes().decidir(id, true, resto ? `Aplicadas ${vao.length} de ${ped.itens.length} mudanças.` : '');
       if (!d || !d.ok) { cx.avisar((d && d.motivo) || 'Não deu para gravar a decisão.', { ic: 'aviso', longo: true }); setPed(lerPedido()); return; }
-      const grava = async (x) => { const agora = new Date().toISOString(); return banco.salvar({ ficha: { ...x.r.ficha, alteradoEm: agora, alteradoPor: nomeGravado(cx.eu()) }, conteudo: aplicarItens(x.r.conteudo, x.l) }, 'aprovou a revisão', x.r.marca || undefined); };
+      const grava = async (x) => { const agora = new Date().toISOString(); return banco.salvar({ ficha: { ...x.r.ficha, alteradoEm: agora, alteradoPor: nomeGravado(cx.eu()) }, conteudo: T.aplicar(x.r.conteudo, x.l, nomeGravado(cx.eu())) }, 'aprovou a revisão', x.r.marca || undefined); };
       let g = await grava({ r, l }); for (let i = 0; g.conflito && !g.lixeira && i < 3; i++) g = await grava(await monta()); /* outra janela gravou no meio: refaz em cima do novo */
       if (g.conflito) throw new Error('outra janela está gravando este documento. A proposta ficou aprovada: faça a mudança à mão.');
       cx.salvouFora(ped.arq); setPed(lerPedido()); await cx.recarregar();
-      cx.avisar(`Revisão aprovada: ${vao.length === 1 ? '1 célula mudou' : vao.length + ' células mudaram'} em "${ped.nome}".`, { ic: 'check', longo: true, acao: { rotulo: 'Abrir o documento', fazer: () => irPara('arq/' + ped.arq) } });
+      cx.avisar(`Revisão aprovada: ${T.feito(vao.length)} em "${ped.nome}".`, { ic: 'check', longo: true, acao: { rotulo: 'Abrir o documento', fazer: () => irPara('arq/' + ped.arq) } });
     } catch (e) { cx.avisar('Não deu para aplicar: ' + ((e && e.message) || e), { ic: 'aviso', longo: true }); } finally { if (vivo.current) setOcupado(false); }
   };
   /* célula travada numa aba com senha: quem aprova precisa saber a senha, como na Planilha */
@@ -81,15 +79,14 @@ export function TelaRevisao({ id, banco, fichas, lendo, cx, nuvem }) {
             <h2>{ped.itens.length === 1 ? '1 mudança' : ped.itens.length + ' mudanças'}</h2>
             <ul className="rv-lista">{itens.map((x) => (
               <li key={x.aba + x.cel} data-rv-item={x.cel} data-rv-sit={x.sit} className={pendente && !marcado(x) ? 'fora' : ''}>
-                {pode && podeMarcar(x) && <input type="checkbox" checked={marcado(x)} data-rv-marca={x.cel} aria-label={`Aplicar a mudança da célula ${x.cel}`} onChange={() => troca(x)} />}
-                <button type="button" className="rv-ir" disabled={x.sit === 'sem'} onClick={() => { setAbaId(x.abaId); setFoco({ cel: x.cel }); }}>{x.aba} · {x.cel}</button>
-                <AntesDepois x={x} />
-                {pendente && x.sit !== 'ok' && <p className="rv-alerta">{SIT[x.sit]}{x.sit === 'mudou' && <> Agora está: <b>{x.agora === '' ? 'vazia' : x.agora}</b>.</>}</p>}
+                {pode && podeMarcar(x) && <input type="checkbox" checked={marcado(x)} data-rv-marca={x.cel} aria-label={`Aplicar a mudança ${T.nomeDe(x)}`} onChange={() => troca(x)} />}
+                <button type="button" className="rv-ir" disabled={x.sit === 'sem'} onClick={() => { setAbaId(x.abaId); setFoco({ ...x }); }}>{T.lugar(x)}</button>
+                <Mudanca x={x} />
+                {pendente && x.sit !== 'ok' && <p className="rv-alerta">{SIT[x.sit]}{x.sit === 'mudou' && <> Agora está: <b>{x.agora === '' ? T.vazia : x.agora}</b>.</>}</p>}
               </li>))}</ul>
           </aside>
           <div className="rv-meio">
-            <AbasRevisao conteudo={previa} abaId={aba} aoMudar={setAbaId} conta={(i) => itens.filter((x) => x.abaId === i).length} />
-            <FolhaRevisao conteudo={previa} abaId={aba} nome={ped.nome} mudadas={new Set((pendente ? vao : itens).filter((x) => x.abaId === aba).map((x) => x.cel))} foco={foco} />
+            <FolhasT previa={previa} atual={arq.conteudo} aba={aba} nome={ped.nome} itens={itens} vistos={pendente ? vao : doc ? [] : itens} foco={foco} aoAba={setAbaId} autor={ped.por} />
           </div>
         </div>)}
     </div>
