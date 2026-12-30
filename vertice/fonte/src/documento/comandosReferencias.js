@@ -110,20 +110,22 @@ export function acoesReferencias({ ctx }) {
   function paginasDosBlocos(corpo) {
     const m = new Map();
     corpo.blocos.forEach((b, i) => { if (b.tipo === 'p') m.set(i, ctx.paginaDoBloco ? ctx.paginaDoBloco(i) : '1'); });
+    for (const t of titulosDoCorpo(corpo, estilosXml(), { tabelas: true })) if (t.dentro != null) m.set(t.bloco + '.' + t.linha, ctx.paginaDoBloco ? ctx.paginaDoBloco(t.bloco, t.linha) : '1'); /* v0.6.300 */
     return m;
   }
   /** dá um indicador _Toc a cada Título (no texto do editor) e devolve os Títulos */
   function marcarTitulos() {
     let corpo = corpoAgora();
-    const antes = titulosDoCorpo(corpo, estilosXml());
+    const antes = titulosDoCorpo(corpo, estilosXml(), { tabelas: true });
     const r = comMarcasDeTitulo(corpo, antes);
     const novos = r.titulos.filter((t, k) => !antes[k].marca);
     if (novos.length) {
       const tr = v().state.tr, pos = [];
       v().state.doc.forEach((n, p) => pos.push({ n, p }));
       for (const t of [...novos].reverse()) {
-        const alvo = pos[t.bloco]; if (!alvo || alvo.n.type.name !== 'paragrafo') continue;
-        const b = r.corpo.blocos[t.bloco], ini = b.itens[0], fim = b.itens[b.itens.length - 1];
+        let alvo = pos[t.bloco]; if (alvo && t.dentro != null && alvo.n.type.name === 'tabela') { let k = -1, q = null; alvo.n.descendants((n, p) => { if (n.type.name === 'paragrafo' && ++k === t.dentro) q = { n, p: alvo.p + 1 + p }; return !q && !n.isTextblock; }); alvo = q; }
+        if (!alvo || alvo.n.type.name !== 'paragrafo') continue;
+        const b = r.corpo.blocos[t.bloco], ini = t.ini || b.itens[0], fim = t.fim || b.itens[b.itens.length - 1];
         tr.insert(alvo.p + alvo.n.nodeSize - 1, esquema.nodes.ilhaInline.create({ bruto: fim.bruto, nome: fim.nome, texto: '' }));
         tr.insert(alvo.p + 1, esquema.nodes.ilhaInline.create({ bruto: ini.bruto, nome: ini.nome, texto: '' }));
       }

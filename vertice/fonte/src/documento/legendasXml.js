@@ -28,7 +28,7 @@ export function comResultado(bruto, texto, rPr = null) {
   return `${abre}><w:r>${r}<w:t xml:space="preserve">${escapar(String(texto))}</w:t></w:r></w:fldSimple>`;
 }
 export const seqXml = (rotulo, n) => `<w:fldSimple w:instr=" SEQ ${at(rotulo.replace(/\s/g, '_'))} \\* ARABIC "><w:r><w:rPr><w:noProof/></w:rPr><w:t>${n}</w:t></w:r></w:fldSimple>`;
-export const refXml = (marca, tipo, texto, link = true) => `<w:fldSimple w:instr=" ${tipo} ${marca}${link ? ' \\h' : ''} "><w:r><w:t xml:space="preserve">${escapar(String(texto))}</w:t></w:r></w:fldSimple>`;
+export const refXml = (marca, tipo, texto, link = true, mais = '') => `<w:fldSimple w:instr=" ${tipo} ${marca}${mais}${link ? ' \\h' : ''} "><w:r>${mais === ' \\f' ? '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>' : ''}<w:t xml:space="preserve">${escapar(String(texto))}</w:t></w:r></w:fldSimple>`;
 
 /* ---------- indicadores ---------- */
 export const nomeValido = (n) => /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_]{0,39}$/.test(String(n || ''));

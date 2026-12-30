@@ -38,3 +38,16 @@ export function comTrechoNovo(xml, novo) {
   });
   return s + xml.slice(at);
 }
+
+/** v0.6.300: os parágrafos (XML) com as linhas novas: os que não mudaram ficam como estão, os que mudaram levam só o pedaço novo e os que entraram
+    são simples. simples(texto): um parágrafo comum. Serve para a nota e para o comentário. */
+export function comLinhasNovas(ps, linhas, simples) {
+  const velhas = ps.map(textoDoP), n = ps.length, m = linhas.length; if (!n) return linhas.map(simples);
+  let a = 0; while (a < n && a < m && velhas[a] === linhas[a]) a++; let z = 0; while (z < n - a && z < m - a && velhas[n - 1 - z] === linhas[m - 1 - z]) z++;
+  const meio = ps.slice(a, n - z), novas = linhas.slice(a, m - z), saida = novas.map((t, i) => { const x = i < meio.length ? comTrechoNovo(meio[i], t) : null; if (x) return x; return simples(t); });
+  return [...ps.slice(0, a), ...saida, ...ps.slice(n - z)];
+}
+/** os trechos de um parágrafo com a letra (negrito, itálico, sublinhado, riscado): [{ t, n, i, s, r }] */
+export function trechosComLetra(xml) {
+  const out = []; for (const m of xml.matchAll(/<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)) { const t = textoDoP(m[1]); if (!t) continue; const rp = (/^\s*<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(m[1]) || ['', ''])[1], tem = (k) => { const x = new RegExp(`<w:${k}\\b([^>]*)\\/>`).exec(rp); return !!x && !/w:val="(?:0|false|none|off)"/.test(x[1]); }; const f = { t, n: tem('b'), i: tem('i'), s: tem('u'), r: tem('strike') }, u = out[out.length - 1]; if (u && u.n === f.n && u.i === f.i && u.s === f.s && u.r === f.r) u.t += t; else out.push(f); } return out;
+}

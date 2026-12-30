@@ -10,7 +10,7 @@ import { pode, PERFIS, MATRIZ } from '../../src/nucleo/perfis.js';
 import { normalizarPrefs, prefsPadrao, TEMAS, AMOSTRAS, estiloDaFaixa } from '../../src/nucleo/prefs.js';
 import { ehDemo, chave, ler, gravar } from '../../src/nucleo/armazem.js';
 
-test('versão é v0.6.299', () => assert.equal(VERSAO, 'v0.6.299'));
+test('versão é v0.6.300', () => assert.equal(VERSAO, 'v0.6.300'));
 
 test('pegar e por não mexem no original', () => {
   const o = { a: { b: 1 } };

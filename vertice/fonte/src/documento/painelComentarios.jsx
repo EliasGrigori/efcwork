@@ -41,7 +41,7 @@ function Balao({ c, on, ed, editando, pode, pedeNome, estilo, refEl, rolar = fal
       <span className="dc-bal-av" aria-hidden="true">{x.iniciais || iniciaisDe(x.autor)}</span>
       <span className="dc-bal-nomes"><b>{x.autor || 'Autor'}</b>{x.data && <time dateTime={x.data}>{quando(x.data)}</time>}</span>
       {pode && !novo && editarId !== x.id && (
-        <span className="dc-bal-acoes">
+        <span className="dc-bal-acoes" onMouseDown={(e) => e.stopPropagation()}>{/* v0.6.300: no celular, encostar no lápis abria a conversa, o painel subia e o toque caía fora do botão */}
           {x.id === c.id && !c.resolvido && <button type="button" className="btn sm ic" data-com-resolver aria-label="Resolver a conversa" title="Resolver" onClick={(e) => { e.stopPropagation(); cmd('comentario.resolver', c.id); }}><Icone n="check" /></button>}
           <button type="button" className="btn sm ic" data-com-editar aria-label={'Editar o comentário de ' + (x.autor || 'Autor')} title="Editar" onClick={(e) => { e.stopPropagation(); ed.revisao.escolher(c.id); setEditarId(x.id); }}><Icone n="renomear" /></button>
           <button type="button" className="btn sm ic" data-com-excluir aria-label={x.id === c.id ? 'Excluir a conversa' : 'Excluir a resposta'} title={x.id === c.id ? 'Excluir conversa' : 'Excluir resposta'} onClick={(e) => { e.stopPropagation(); cmd('comentario.excluir', x.id); }}><Icone n="lixeira" /></button>
@@ -51,7 +51,7 @@ function Balao({ c, on, ed, editando, pode, pedeNome, estilo, refEl, rolar = fal
   );
   const corpo = (x) => (editarId === x.id
     ? <Escrever inicial={x.texto} rotulo="Editar o comentário" botao="Salvar" aoCancelar={() => setEditarId(null)} aoPublicar={(t) => { setEditarId(null); cmd('comentario.editar', { id: x.id, texto: t }); }} />
-    : <p className="dc-bal-txt">{x.texto}</p>);
+    : <p className="dc-bal-txt">{x.letra ? x.letra.map((l, i) => <span key={i}>{i ? '\n' : ''}{l.map((y, k) => <span key={k} style={{ ...(y.n ? { fontWeight: 700 } : {}), ...(y.i ? { fontStyle: 'italic' } : {}), ...(y.s || y.r ? { textDecoration: [y.s && 'underline', y.r && 'line-through'].filter(Boolean).join(' ') } : {}) }}>{y.t}</span>)}</span>) : x.texto}</p>);
   return (
     <article ref={refEl} className={['dc-bal', on && 'on', c.resolvido && 'feito'].filter(Boolean).join(' ')} style={estilo} data-com-balao={c.id} aria-label={'Comentário de ' + (c.autor || 'Autor')} onMouseDown={escolher}>
       {pessoa(c)}

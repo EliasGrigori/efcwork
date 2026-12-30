@@ -5,6 +5,7 @@
    - no texto ficam três marcas: <w:commentRangeStart w:id/>, <w:commentRangeEnd w:id/> e o trecho com <w:commentReference w:id/>.
    Parte sem tela (testada no node). Nada daqui guarda o nome de ninguém além do autor que a pessoa escreveu. */
 import { filhos, desescapar, escapar } from './docx/xmlBruto.js';
+import { comLinhasNovas, textoDoP, trechosComLetra } from './notaTrecho.js'; /* v0.6.300: a letra do comentário */
 
 const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 export const COM = 'word/comments.xml', EXT = 'word/commentsExtended.xml', IDS = 'word/commentsIds.xml', EXS = 'word/commentsExtensible.xml';
@@ -37,6 +38,9 @@ function textoDoComentario(xml, c) {
 }
 const paraIdDe = (xml, c) => { const ps = filhos(xml, c.dentroIni, c.dentroFim).filter((p) => p.nome === 'w:p'); return ps.length ? at(ps[ps.length - 1].abre, 'w14:paraId') : ''; };
 
+/** v0.6.300: { letra: [[{ t, n, i, s, r }]] } só quando algum trecho tem negrito, itálico, sublinhado ou riscado */
+function letraDoComentario(xml, c) { if (!/<w:(?:b|i|u|strike)\b/.test(xml.slice(c.dentroIni, c.dentroFim))) return {}; const l = filhos(xml, c.dentroIni, c.dentroFim).filter((p) => p.nome === 'w:p').map((p) => trechosComLetra(xml.slice(p.ini, p.fim))); return l.some((x) => x.some((y) => y.n || y.i || y.s || y.r)) ? { letra: l } : {}; }
+
 /** os comentários do documento, na ordem do comments.xml: [{ id, autor, iniciais, data, texto, paraId, pai, resolvido }] */
 export function lerComentarios(partes) {
   const xml = texto(partes, COM);
@@ -47,7 +51,7 @@ export function lerComentarios(partes) {
   for (const m of texto(partes, EXT).matchAll(/<w15:commentEx\b[^>]*\/?>/g)) ext.set(at(m[0], 'w15:paraId'), { pai: at(m[0], 'w15:paraIdParent'), feito: /^(1|true)$/.test(at(m[0], 'w15:done')) });
   const lista = filhos(xml, raiz.dentroIni, raiz.dentroFim).filter((c) => c.nome === 'w:comment').map((c) => ({
     id: at(c.abre, 'w:id'), autor: at(c.abre, 'w:author'), iniciais: at(c.abre, 'w:initials'), data: at(c.abre, 'w:date'),
-    texto: textoDoComentario(xml, c), paraId: paraIdDe(xml, c),
+    texto: textoDoComentario(xml, c), paraId: paraIdDe(xml, c), ...letraDoComentario(xml, c),
   }));
   const porPara = new Map(lista.filter((c) => c.paraId).map((c) => [c.paraId, c.id]));
   for (const c of lista) { const e = ext.get(c.paraId) || {}; c.pai = (e.pai && porPara.get(e.pai)) || null; c.resolvido = !!e.feito; }
@@ -120,7 +124,14 @@ export function comTexto(partes, id, t, autor = null) {
   if (!c) return partes;
   const re = new RegExp(`<w:comment\\b[^>]*\\sw:id="${id}"[^>]*>[\\s\\S]*?</w:comment>`);
   const quem = autor ? { autor, iniciais: iniciaisDe(autor) } : {};
-  return comParte(partes, COM, xml.replace(re, () => comentarioXml({ ...c, ...quem, texto: t, paraId: c.paraId || paraIdLivre(partes) })));
+  return comParte(partes, COM, xml.replace(re, (tudo) => {
+    const novo = comentarioXml({ ...c, ...quem, texto: t, paraId: c.paraId || paraIdLivre(partes) }), ps = filhos(tudo)[0], velhos = ps ? filhos(tudo, ps.dentroIni, ps.dentroFim) : [];
+    /* v0.6.300: o comentário formatado no Word guarda a letra do que não mudou (antes virava texto simples) */
+    if (!velhos.length || velhos.some((p) => p.nome !== 'w:p') || !/<w:rPr>/.test(tudo) || /<w:br\b/.test(tudo)) return novo;
+    const linhas = String(t || '').replace(/\r/g, '').split('\n'), xs = velhos.map((p) => tudo.slice(p.ini, p.fim)), simples = novo.match(/<w:p\b[\s\S]*?<\/w:p>/g), semRef = (x) => x.replace(/<w:r\b[^>]*>(?:<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?<w:annotationRef\/><\/w:r>/, ''), l = comLinhasNovas(xs, linhas, (y) => semRef(simples[linhas.indexOf(y)]));
+    const semId = (x) => x.replace(/^(<w:p\b[^>]*?)\sw14:paraId="[^"]*"/, '$1'), pid = c.paraId || paraIdLivre(partes); l.forEach((x, i) => { if (i < l.length - 1) { if (x.includes(`w14:paraId="${pid}"`)) l[i] = semId(x); } else l[i] = semId(x).replace(/^<w:p\b/, `<w:p w14:paraId="${pid}"`); });
+    return novo.slice(0, novo.indexOf('>') + 1) + l.join('') + '</w:comment>';
+  }));
 }
 
 /** antes de salvar como Word: tira o comentário que perdeu as marcas (o texto comentado foi apagado, como faz o Word) e a marca

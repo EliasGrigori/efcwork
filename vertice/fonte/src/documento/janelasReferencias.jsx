@@ -141,9 +141,10 @@ export function JanelaIndicador({ dados, aoAdicionar, aoIr, aoExcluir, aoFechar 
   );
 }
 
-const COMO = { titulos: [['texto', 'Texto do título'], ['pagina', 'Número da página']], indicadores: [['texto', 'Texto do indicador'], ['pagina', 'Número da página']], legendas: [['texto', 'Somente rótulo e número'], ['pagina', 'Número da página']] };
+const COMO_NOTA = [['texto', 'Número da nota'], ['sobrescrito', 'Número da nota (sobrescrito)'], ['pagina', 'Número da página'], ['posicao', 'Acima ou abaixo']]; /* v0.6.300 */
+const COMO = { titulos: [['texto', 'Texto do título'], ['pagina', 'Número da página'], ['posicao', 'Acima ou abaixo']], indicadores: [['texto', 'Texto do indicador'], ['pagina', 'Número da página'], ['posicao', 'Acima ou abaixo']], notasRodape: COMO_NOTA, notasFim: COMO_NOTA, legendas: [['texto', 'Somente rótulo e número'], ['pagina', 'Número da página'], ['posicao', 'Acima ou abaixo']] };
 export function JanelaReferenciaCruzada({ dados, aoOk, aoFechar }) {
-  const tipos = [['titulos', 'Título'], ['indicadores', 'Indicador'], ...(dados.rotulos || []).map((r) => ['l:' + r, r])];
+  const tipos = [['titulos', 'Título'], ['indicadores', 'Indicador'], ['notasRodape', 'Nota de rodapé'], ['notasFim', 'Nota de fim'], ...(dados.rotulos || []).map((r) => ['l:' + r, r])];
   const [tipo, setTipo] = useState('titulos'), [como, setComo] = useState('texto'), [alvo, setAlvo] = useState(''), [link, setLink] = useState(true);
   const grupo = tipo.startsWith('l:') ? 'legendas' : tipo;
   const itens = grupo === 'legendas' ? (dados.legendas || []).filter((l) => l.rotulo.toLowerCase() === tipo.slice(2).toLowerCase()) : (dados[grupo] || []);
@@ -154,7 +155,7 @@ export function JanelaReferenciaCruzada({ dados, aoOk, aoFechar }) {
         <label className="campo rg-campo"><span>Inserir referência a</span><select value={como} data-campo="como" onChange={(e) => setComo(e.target.value)}>{COMO[grupo].map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="dc-marca"><input type="checkbox" checked={link} data-campo="link" onChange={(e) => setLink(e.target.checked)} /> Inserir como link</label>
         <section className="rg-cartao"><h3>Para qual item</h3>
-          {!itens.length ? <p className="dc-dica">Não há {grupo === 'titulos' ? 'títulos (use os estilos Título 1, 2 e 3)' : grupo === 'indicadores' ? 'indicadores (Inserir › Indicador)' : 'legendas deste rótulo (Referências › Inserir Legenda)'} neste documento.</p> : (
+          {!itens.length ? <p className="dc-dica">Não há {grupo === 'titulos' ? 'títulos (use os estilos Título 1, 2 e 3)' : grupo === 'indicadores' ? 'indicadores (Inserir › Indicador)' : grupo === 'notasRodape' ? 'notas de rodapé (Referências › Inserir Nota de Rodapé)' : grupo === 'notasFim' ? 'notas de fim (Referências › Inserir Nota de Fim)' : 'legendas deste rótulo (Referências › Inserir Legenda)'} neste documento.</p> : (
             <ul className="dc-ind-lista" data-referencia-itens>{itens.map((x) => (
               <li key={x.chave}><label className="dc-marca"><input type="radio" name="refalvo" checked={alvo === x.chave} data-ref-alvo={x.chave} onChange={() => setAlvo(x.chave)} /> <span style={{ paddingLeft: x.nivel ? (x.nivel - 1) * 14 : 0 }}>{x.texto}</span></label></li>))}</ul>)}
         </section>

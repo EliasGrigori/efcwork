@@ -5,7 +5,7 @@ import { esquema, dePm, paraPm } from './esquema.js';
 import { lerCorpo } from './docx/lerDocx.js';
 import { textoVisivel } from './docx/xmlBruto.js';
 import * as L from './legendasXml.js';
-import { titulosDoCorpo, larguraTwips } from './sumarioXml.js';
+import { titulosDoCorpo, larguraTwips } from './sumarioXml.js'; import { numerosDasNotas, opcoesDeNotas, lerNotas, formatoDeNumero } from './notasXml.js';
 import * as W from './camposWord.js'; /* v0.6.152: os campos do Word e a fórmula da tabela também se atualizam no F9 */
 import { gradeDaCelula } from './comandosPartes.js';
 
@@ -43,6 +43,11 @@ export function acoesLegendas({ ctx }) {
     return out.map((x) => ({ ...x, texto: x.texto.replace(/\s+/g, ' ').trim() }));
   }
 
+  /** v0.6.300: "acima" ou "abaixo"; em outra página, "na página 3", como o Word */
+  const ondeFica = (alvo, daqui) => { const p = pagina(alvo); return p !== pagina(daqui) ? 'na página ' + p : alvo < daqui ? 'acima' : 'abaixo'; };
+  /** o número da nota que vem logo depois do indicador (no formato escolhido) */
+  function numeroDaNota(pos) { let k = ''; const d = v().state.doc; d.nodesBetween(pos, Math.min(d.content.size, pos + 3), (n) => { const m = !k && n.type.name === 'ilhaInline' && /<w:(foot|end)noteReference\b[^>]*?\sw:id="(-?\d+)/.exec(n.attrs.bruto || ''); if (m) k = (m[1] === 'foot' ? 'f:' : 'e:') + m[2]; return true; }); const n = k && numerosDasNotas(dePm(d, { antes: '', depois: '' })).get(k); if (!n) return ''; const o = opcoesDeNotas(ctx.partes(), k[0]); return formatoDeNumero(o.fmt, n + o.ini - 1); }
+
   /* ---------- Atualizar Campos (F9) ---------- */
   const infoCampos = () => { const p = W.propriedades(ctx.parte('docProps/core.xml')), n = v().state.doc.childCount; let palavras = 0; v().state.doc.descendants((x) => { if (x.isText) palavras += (x.text.match(/[\p{L}\p{N}]+/gu) || []).length; return true; }); return { ...p, agora: new Date().toISOString(), total: ctx.paginaDoBloco ? ctx.paginaDoBloco(n - 1) : '1', palavras, usuario: (ctx.autor && ctx.autor()) || '' }; };
   function atualizarCampos(silencioso = false) {
@@ -54,7 +59,7 @@ export function acoesLegendas({ ctx }) {
       if (/^<w:fldSimple\b[^>]*\bw:fldLock="(1|true|on)"/.test(x.bruto)) continue; /* v0.6.153: campo travado (Ctrl+F11) não muda, como no Word */
       const c = L.campoSimples(x.bruto); let novo = null;
       if (c.codigo === 'SEQ' && nums.has(x.chave)) novo = nums.get(x.chave);
-      else if (c.codigo === 'REF' && marcas.has(c.args[0])) novo = marcas.get(c.args[0]).texto;
+      else if ((c.codigo === 'REF' || c.codigo === 'NOTEREF') && marcas.has(c.args[0])) { const a = marcas.get(c.args[0]); novo = c.args.includes('\\p') ? ondeFica(a.pos, x.chave) : c.codigo === 'NOTEREF' ? numeroDaNota(a.pos) : a.texto; } /* v0.6.300: acima e abaixo; número da nota */
       else if (c.codigo === 'PAGEREF' && marcas.has(c.args[0])) novo = pagina(marcas.get(c.args[0]).pos);
       else if (c.codigo.startsWith('=')) { const f = W.lerFormula(c.instr), g = gradeDaCelula(st, x.chave); if (f && g) novo = W.formatarNumero(W.avaliarFormula(f.formula, g.grade, g.l, g.c), f.fmt); }
       else if (c.codigo !== 'PAGE') { const r = W.resultadoDoCampo(c.instr, infoCampos()); if (r != null) novo = r; }
@@ -187,7 +192,8 @@ export function acoesLegendas({ ctx }) {
     const tit = titulosDoCorpo(corpo, estilos()).map((t) => ({ chave: 't:' + t.bloco, texto: t.texto, nivel: t.nivel }));
     const ind = visiveis().map((x) => ({ chave: 'i:' + x.nome, texto: x.nome }));
     const leg = legendas('').map((l) => ({ chave: 'l:' + l.marca, texto: l.texto, rotulo: l.rotulo }));
-    return { titulos: tit, indicadores: ind, legendas: leg };
+    const nums = numerosDasNotas(corpo), notas = (t) => { const o = opcoesDeNotas(ctx.partes(), t), tx = new Map(lerNotas(ctx.partes(), t).map((n) => [n.id, n.texto])); return [...nums].filter(([k]) => k[0] === t).map(([k, n]) => ({ chave: 'n:' + k, texto: formatoDeNumero(o.fmt, n + o.ini - 1) + ' ' + (tx.get(k.slice(2)) || '').replace(/\s+/g, ' ').slice(0, 90) })); }; /* v0.6.300 */
+    return { titulos: tit, indicadores: ind, legendas: leg, notasRodape: notas('f'), notasFim: notas('e') };
   }
   function janelaReferencia() {
     if (ctx.aoJanela) ctx.aoJanela('referenciaCruzada', { ...itensDaReferencia(), rotulos: [...new Set([...L.ROTULOS, ...legendas('').map((l) => l.rotulo)])] });
@@ -196,6 +202,11 @@ export function acoesLegendas({ ctx }) {
   /** a marca (indicador) para onde a referência aponta; o título ganha um _Ref… quando ainda não tem */
   function marcaDoAlvo(chave) {
     if (chave.startsWith('i:') || chave.startsWith('l:')) return chave.slice(2);
+    if (chave.startsWith('n:')) { /* a nota: o indicador fica em volta do número dela */
+      const re = new RegExp(`<w:${chave[2] === 'f' ? 'foot' : 'end'}noteReference\\b[^>]*?\\sw:id="${chave.slice(4)}"`); let onde = -1; v().state.doc.descendants((n, pos) => { if (onde < 0 && n.type.name === 'ilhaInline' && re.test(n.attrs.bruto)) onde = pos; return onde < 0; }); if (onde < 0) return '';
+      const $p = v().state.doc.resolve(onde), antes = $p.nodeBefore && $p.nodeBefore.type.name === 'ilhaInline' && marcaDe($p.nodeBefore.attrs.bruto); if (antes && /^_Ref/.test(antes.nome)) return antes.nome;
+      const nome = L.nomeRef(nomesUsados()), id = L.maiorId(xmlTudo()) + 1; v().dispatch(v().state.tr.insert(onde + 1, ilha(L.marcaFim(id), 'w:bookmarkEnd')).insert(onde, ilha(L.marcaIni(id, nome), 'w:bookmarkStart')).setMeta('addToHistory', false)); return nome;
+    }
     const bloco = Number(chave.slice(2)); let ini = 0; const doc = v().state.doc;
     for (let i = 0; i < bloco; i++) ini += doc.child(i).nodeSize;
     const p = doc.child(bloco);
@@ -208,10 +219,10 @@ export function acoesLegendas({ ctx }) {
   function inserirReferencia(o) {
     if (!pode()) return true;
     if (!o || !o.alvo) return aviso('Escolha para qual item a referência aponta.');
-    const marca = marcaDoAlvo(o.alvo), marcas = new Map(indicadores().map((x) => [x.nome, x])), alvo = marcas.get(marca);
+    const marca = marcaDoAlvo(o.alvo), nota = o.alvo.startsWith('n:'), marcas = new Map(indicadores().map((x) => [x.nome, x])), alvo = marcas.get(marca);
     const pagina0 = alvo ? pagina(alvo.pos) : '1';
-    const xml = L.refXml(marca, o.como === 'pagina' ? 'PAGEREF' : 'REF', o.como === 'pagina' ? pagina0 : (alvo ? alvo.texto : ''), o.link !== false);
-    const st = v().state;
+    if (!alvo) return aviso('Não achei esse item no documento.');
+    const st = v().state, xml = L.refXml(marca, o.como === 'pagina' ? 'PAGEREF' : nota ? 'NOTEREF' : 'REF', o.como === 'pagina' ? pagina0 : o.como === 'posicao' ? ondeFica(alvo.pos, st.selection.from) : nota ? numeroDaNota(alvo.pos) : alvo.texto, o.link !== false, o.como === 'posicao' ? ' \\p' : nota && o.como === 'sobrescrito' ? ' \\f' : '');
     v().dispatch(st.tr.replaceSelectionWith(ilha(xml, 'w:fldSimple'), true).scrollIntoView());
     v().focus();
     return true;

@@ -3,6 +3,7 @@
    um parágrafo de título e uma linha por Título, cada uma um link (w:hyperlink w:anchor="_Toc…") com o texto, uma tabulação
    com pontinhos e o número da página (campo PAGEREF). Cada Título ganha um indicador _Toc… (w:bookmarkStart).
    Parte sem tela (testada no node): quem sabe a página de cada Título é o editor (paginar), que entra aqui como "paginas". */
+import { semCaixa } from './docx/xmlBruto.js'; import { lerParagrafo } from './docx/lerDocx.js'; import { paragrafoXml } from './docx/gravarDocx.js'; /* v0.6.300 */
 import { filhos, escapar, desescapar } from './docx/xmlBruto.js';
 import { estilosDoArquivo } from './partesDoc.js';
 
@@ -24,17 +25,26 @@ export function nivelDoTitulo(pPr, nomesPorId) {
 const nomesDosEstilos = (estilosXml) => new Map(estilosDoArquivo(estilosXml).map((s) => [s.id, s.nome]));
 const textoDoItem = (it) => (it.tipo === 'texto' ? it.texto : it.texto && it.texto !== '\n' ? it.texto : '');
 
-/** os Títulos do corpo (fora de tabelas), na ordem: [{ bloco, nivel, texto, marca }] ; marca = o _Toc que já está no parágrafo */
-export function titulosDoCorpo(corpo, estilosXml) {
+/* v0.6.300: os parágrafos de dentro de uma tabela, na ordem do editor: [{ ini, fim, linha }] (linha: a da tabela de fora) */
+function paragrafosDaTabela(xml) {
+  const out = [], anda = (t, fora) => semCaixa(xml, t.dentroIni, t.dentroFim, 'w:tr').forEach((l, k) => { for (const c of semCaixa(xml, l.dentroIni, l.dentroFim, 'w:tc')) for (const f of filhos(xml, c.dentroIni, c.dentroFim)) { if (f.nome === 'w:p') out.push({ ini: f.ini, fim: f.fim, f, linha: fora == null ? k : fora }); else if (f.nome === 'w:tbl') anda(f, fora == null ? k : fora); } });
+  const t = filhos(xml)[0]; if (t && t.nome === 'w:tbl') anda(t, null); return out;
+}
+/** os Títulos do corpo, na ordem: [{ bloco, nivel, texto, marca }] ; marca = o _Toc que já está no parágrafo. tabelas: também os de dentro das
+    tabelas, como o Word ({ ..., dentro: a ordem do parágrafo na tabela, linha }) */
+export function titulosDoCorpo(corpo, estilosXml, { tabelas = false } = {}) {
   const nomes = nomesDosEstilos(estilosXml), out = [];
-  corpo.blocos.forEach((b, i) => {
-    if (b.tipo !== 'p') return;
+  const ver = (b, i, mais) => {
     const nivel = nivelDoTitulo(b.pPr, nomes);
     if (!nivel) return;
     const texto = b.itens.map(textoDoItem).join('').replace(/\s+/g, ' ').trim();
     if (!texto) return;
     const marca = b.itens.map((it) => (it.bruto && /<w:bookmarkStart\b[^>]*w:name="(_Toc[^"]*)"/.exec(it.bruto)) || null).find(Boolean);
-    out.push({ bloco: i, nivel, texto, marca: marca ? marca[1] : '' });
+    out.push({ bloco: i, nivel, texto, marca: marca ? marca[1] : '', ...mais });
+  };
+  corpo.blocos.forEach((b, i) => {
+    if (b.tipo === 'p') { ver(b, i); return; } if (!tabelas || b.nome !== 'w:tbl' || !/<w:pStyle\b|<w:outlineLvl\b/.test(b.bruto)) return;
+    paragrafosDaTabela(b.bruto).forEach((p, k) => ver(lerParagrafo(b.bruto, p.f), i, { dentro: k, linha: p.linha }));
   });
   return out;
 }
@@ -56,6 +66,7 @@ export function comMarcasDeTitulo(corpo, titulos) {
     const nome = nomeToc(usados, 7919 * (k + 1) + t.texto.length * 104729 + t.bloco * 31);
     const b = blocos[t.bloco], ini = { tipo: 'ilha', nome: 'w:bookmarkStart', bruto: `<w:bookmarkStart w:id="${id}" w:name="${nome}"/>`, texto: '' }, fim = { tipo: 'ilha', nome: 'w:bookmarkEnd', bruto: `<w:bookmarkEnd w:id="${id}"/>`, texto: '' };
     id++;
+    if (t.dentro != null) { const x = blocos[t.bloco].bruto, p = paragrafosDaTabela(x)[t.dentro], q = lerParagrafo(x, p.f); blocos[t.bloco] = { ...blocos[t.bloco], bruto: x.slice(0, p.ini) + paragrafoXml({ ...q, bruto: '', itens: [ini, ...q.itens, fim] }) + x.slice(p.fim) }; return { ...t, marca: nome, ini, fim }; }
     blocos[t.bloco] = { ...b, bruto: '', itens: [ini, ...b.itens, fim] };
     return { ...t, marca: nome };
   });
@@ -138,7 +149,7 @@ export function sumarioManualXml(est, twips, semente = 1) {
 
 /** as linhas do sumário a partir dos Títulos e das páginas (paginas: bloco → texto do número) */
 export function linhasDoSumario(titulos, paginas, niveis = 3) {
-  return titulos.filter((t) => t.nivel <= niveis).map((t) => ({ nivel: t.nivel, texto: t.texto, marca: t.marca, pagina: paginas.get(t.bloco) || '1' }));
+  return titulos.filter((t) => t.nivel <= niveis).map((t) => ({ nivel: t.nivel, texto: t.texto, marca: t.marca, pagina: (t.dentro != null && paginas.get(t.bloco + '.' + t.linha)) || paginas.get(t.bloco) || '1' }));
 }
 
 /** os _Toc que o sumário aponta (para "só os números de página") */

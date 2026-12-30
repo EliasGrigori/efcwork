@@ -113,3 +113,5 @@ testar-controle-estrutura
 testar-controle-estrutura-cel
 testar-comparar-formato
 testar-comparar-formato-cel
+testar-notas-sumario-300
+testar-notas-sumario-300-cel

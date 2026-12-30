@@ -5,7 +5,7 @@
    - o número (1, 2, 3...) não é guardado: vem da ordem das marcas no texto (como no Word).
    Parte sem tela (testada no node). Nada daqui guarda dado de ninguém. */
 import { filhos, desescapar, escapar } from './docx/xmlBruto.js';
-import { comTrechoNovo, textoDoP } from './notaTrecho.js';
+import { comTrechoNovo, textoDoP, comLinhasNovas } from './notaTrecho.js';
 
 const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const RELS = 'word/_rels/document.xml.rels', CT = '[Content_Types].xml', SET = 'word/settings.xml', EST = 'word/styles.xml';
@@ -141,6 +141,10 @@ export function comTextoDaNota(partes, t, id, tx) {
     if (novos.every(Boolean)) return comParte(partes, T.parte, xml.replace(re, (tudo) => dela.paragrafos.reduce((s, p, i) => s.replace(p, () => novos[i]), tudo)));
   }
   const nota = notaXml(T, id, tx).replace(new RegExp(`w:val="${T.idTexto}"`, 'g'), `w:val="${ja.texto || T.idTexto}"`).replace(new RegExp(`w:val="${T.idRef}"`, 'g'), `w:val="${ja.ref || T.idRef}"`);
+  if (dela && dela.paragrafos.length && !dela.paragrafos.some((p) => /<w:br\b/.test(p))) { /* v0.6.300: com uma linha a mais ou a menos, o resto da nota perdia a letra */
+    const simples = nota.match(/<w:p\b[\s\S]*?<\/w:p>/g) || [], ls = linhas.map((l, i) => (i === 0 && /^ /.test(textoDoP(dela.paragrafos[0])) ? ' ' : '') + l), novos = comLinhasNovas(dela.paragrafos, ls, (t) => simples[ls.indexOf(t)] || simples[simples.length - 1]);
+    return comParte(partes, T.parte, xml.replace(re, (tudo) => { const i = tudo.indexOf(dela.paragrafos[0]), u = dela.paragrafos[dela.paragrafos.length - 1], f = tudo.lastIndexOf(u) + u.length; return i < 0 ? nota : tudo.slice(0, i) + novos.join('') + tudo.slice(f); }));
+  }
   return comParte(partes, T.parte, xml.replace(re, () => nota));
 }
 /** v0.6.285: troca os parágrafos da nota id pelos novos (mesma quantidade) */
