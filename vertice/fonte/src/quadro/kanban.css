@@ -146,9 +146,8 @@ input.kb-titulo { min-width: 240px; outline: none; background: var(--surface); b
 .kb-com-novo svg { width: 15px; height: 15px; }
 .kb-card:hover .kb-com-novo, .kb-com-novo:focus-visible, .app.cel .kb-com-novo { opacity: 1; }
 .kb-com-novo:hover { background: rgba(0, 0, 0, .07); }
-/* v0.6.294: o botão ficava por cima do fim do nome do responsável */
-.kb-card:hover .kb-com-novo { background: rgba(255, 255, 255, .92); }
-@media (pointer: fine) { .app.cel .kb-card:has(.kb-com-novo) .kb-pe { padding-right: 32px; } }
+/* v0.6.294: o botão ficava por cima do fim do nome do responsável. O lugar dele fica reservado (sem pular quando o mouse chega) */
+@media (pointer: fine) { .kb-card:has(> .kb-com-novo) .kb-pe { padding-right: 32px; } }
 /* no toque o dedo "puxa" para o botão mais perto: o balãozinho no canto de baixo roubava o toque da alça em cartão baixo.
    No toque ele só aparece no cartão escolhido, no alto, ao lado da lixeira (longe da alça) */
 @media (pointer: coarse) {

@@ -562,7 +562,7 @@ export function Documento({ arquivo, cx }) {
       const r = v.modo === 'combinar' ? C.combinarDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data }) : C.compararDocumentos({ corpoA: a.corpo, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data });
       const nome = (v.modo === 'combinar' ? 'Combinado - ' : 'Comparação - ') + M.nomeDaOrigem(v.original, arquivo.ficha.nome || 'Documento', c) + ' e ' + M.nomeDaOrigem(v.revisado, arquivo.ficha.nome || 'Documento', c);
       definirModoRev('todas'); /* o resultado abre com todas as marcações, como no Word */
-      cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".');
+      cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, (v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".') + (r.semMarca ? ` Atenção: ${r.semMarca === 1 ? 'uma tabela que mudou tem' : r.semMarca + ' tabelas que mudaram têm'} campos de formulário do Word entre as linhas e entrou sem marca. Confira à mão.`.replace(/têm(.*)entrou/, 'têm$1entraram') : ''));
     } catch (e) { cx.avisar('Não deu para comparar: ' + erroClaro(e, 'o arquivo está quebrado ou não é do Word.'), { ic: 'aviso' }); }
   };
   /* v0.6.201 (R52): o botão direito do Word; Shift + botão direito deixa o menu do navegador (ortografia) */

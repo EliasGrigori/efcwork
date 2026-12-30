@@ -71,7 +71,7 @@ export function compararCorpos(a, b, o) {
 const marcarPar = (bl, r) => ({ ...bl, bruto: '', assin: '', pPr: comMarcaPar(bl.pPr, r), itens: bl.itens.filter((i) => i.tipo === 'texto' || ehMarcaCom(i.bruto) || r.t === 'ins').map((i) => (i.tipo === 'texto' ? { ...i, rev: i.rev && r.t === 'ins' ? i.rev : r } : i)) });
 /** os blocos (do corpo ou de uma célula) de b com as diferenças de a marcadas */
 function blocosComparados(A, B, ins, del, o) {
-  const op = { lcs, marcar: marcarPar, comparar: (a, b) => blocosComparados({ blocos: a }, { blocos: b }, ins, del, o) }, ehTab = (x) => !!x && x.nome === 'w:tbl' && daParaComparar(x.bruto), tabela = (y, x) => ({ ...(x || y), assin: '', bruto: compararTabelas(y ? y.bruto : null, x ? x.bruto : null, ins, del, op) });
+  const op = { lcs, marcar: marcarPar, comparar: (a, b) => blocosComparados({ blocos: a }, { blocos: b }, ins, del, o) }, ehTab = (x) => !!x && x.nome === 'w:tbl' && daParaComparar(x.bruto), tabela = (y, x) => { try { return { ...(x || y), assin: '', bruto: compararTabelas(y ? y.bruto : null, x ? x.bruto : null, ins, del, op) }; } catch (e) { if (e instanceof RangeError) return x || y; throw e; } /* tabela dentro de tabela centenas de vezes: fica sem marca */ };
   const blocos = [], ka = A.blocos.map(textoDe), kb = B.blocos.map(textoDe);
   const pares = lcs(A.blocos.map((x, i) => [x.tipo + ':' + ka[i], i]), B.blocos.map((x, i) => [x.tipo + ':' + kb[i], i]), (x) => x[0]);
   let ia = 0, ib = 0;
@@ -80,7 +80,7 @@ function blocosComparados(A, B, ins, del, o) {
     const pa = xa.filter((x) => x.tipo === 'p'), ta = xa.filter((x) => x.nome === 'w:tbl');
     let k = 0, kt = 0;
     for (const x of xb) {
-      if (x.nome === 'w:tbl') { const y = ta[kt++]; blocos.push(ehTab(x) && (!y || ehTab(y)) ? tabela(y || null, x) : x); continue; } /* v0.6.296: a tabela, célula por célula */
+      if (x.nome === 'w:tbl') { const y = ta[kt++]; const da = ehTab(x) && (!y || ehTab(y)); if (!da && o.sem) o.sem.n++; blocos.push(da ? tabela(y || null, x) : x); continue; } /* v0.6.296: a tabela, célula por célula */
       if (x.tipo !== 'p') { blocos.push(x); continue; } /* outras ilhas novas entram sem marca (limite) */
       const y = pa[k++];
       if (!y) { blocos.push(marcarPar(x, ins)); continue; }
@@ -112,7 +112,7 @@ export function compararParagrafo(pa, pb, ins, del, o = {}) {
 
 /** Comparar: { corpo, partes } do documento novo (as partes são as do revisado) */
 export function compararDocumentos({ corpoA, corpoB, partesB, autor, data }) {
-  return { corpo: compararCorpos(corpoA, corpoB, { autor, data }), partes: partesB };
+  const sem = { n: 0 }; return { corpo: compararCorpos(corpoA, corpoB, { autor, data, sem }), partes: partesB, semMarca: sem.n };
 }
 
 /** Combinar: guarda as alterações que o revisado já tinha e junta os comentários dos dois (os do original ganham números novos) */
@@ -123,10 +123,10 @@ export function combinarDocumentos({ corpoA, partesA, corpoB, partesB, autor, da
   const novo = new Map(ca.map((c, k) => [c.id, String(max + 1 + k)]));
   const troca = (b) => (typeof b === 'string' ? b.replace(/(<w:comment(?:RangeStart|RangeEnd|Reference)\b[^>]*\sw:id=")(\d+)(")/g, (m, x, n, y) => (novo.has(n) ? x + novo.get(n) + y : m)) : b);
   const A2 = { ...corpoA, blocos: corpoA.blocos.map((b) => ({ ...b, ...(b.bruto ? { bruto: troca(b.bruto) } : {}), ...(b.itens ? { itens: b.itens.map((i) => (i.bruto ? { ...i, bruto: troca(i.bruto) } : i)) } : {}) })) };
-  const corpo = compararCorpos(A2, corpoB, { autor, data, combinar: true });
+  const sem = { n: 0 }, corpo = compararCorpos(A2, corpoB, { autor, data, combinar: true, sem });
   let partes = partesB;
   for (const c of ca) partes = comComentario(partes, { id: novo.get(c.id), autor: c.autor, data: c.data, texto: c.texto, pai: c.pai ? novo.get(c.pai) : null });
-  return { corpo, partes };
+  return { corpo, partes, semMarca: sem.n };
 }
 
 /* v0.6.290: para a proposta de mudança (propostaDoc.js) */
