@@ -18,19 +18,20 @@ pagina('v0.6.291', 'Um Desfazer só entre as janelas (0.8.87)', NUMS(2) + COMUM 
            ('V291-02', 'Quadro: arrastar já no primeiro toque', C, '<p>Na janela que só acompanhava, o primeiro toque só passava a edição. Agora o mesmo toque já arrasta.</p>', 'Está bom?', []),
        ], 'aprovacao-vertice-v0.6.291.html')
 
-pagina('v0.6.292', 'Excel: o que ainda ficava de fora (0.8.88)', NUMS(6) + COMUM + TESTES,
+pagina('v0.6.292', 'Excel: o que ainda ficava de fora (0.8.88)', NUMS(7) + COMUM + TESTES,
        [
            ('V292-01', 'Filtro de data por ano e mês', C, '<p>Como no Excel. Também "neste trimestre", "de janeiro até hoje" e duas condições (E / Ou). O filtro por cor agora vai e volta no .xlsx.</p>', 'Está bom?', AD('filtrodata', 'Antes: uma data por linha', 'Agora: por ano e mês')),
            ('V292-02', 'Logotipo no cabeçalho da impressão', C, '<p>Com negrito, tamanho e cor no texto, primeira página diferente, pares e ímpares, e o número em que começa a contar. Vai e volta no Excel.</p>', 'Está bom?', [('A janela do cabeçalho', 'd-cabxl')]),
            ('V292-03', 'Área de impressão em partes, que acompanha as linhas', D, AR + '<p>Inserir ou excluir linhas não mudava a área de impressão, as quebras nem os títulos: podia sair folha cortada. Agora acompanham.</p>', 'De acordo?', []),
            ('V292-04', 'Nome que vale só numa aba', C, '<p>O mesmo nome pode existir em duas abas, cada um com o seu valor, como no Excel.</p>', 'Está bom?', [('Gerenciador de Nomes', 'd-nomes')]),
            ('V292-05', 'Nome com ponto não funcionava', D, AR + '<p>Um nome como Meta.Cloro era aceito, mas a conta dava erro.</p>', 'De acordo?', []),
-           ('V292-06', 'Links, plano de fundo e cores', C, '<p>Link para arquivo e para nome, plano de fundo da aba, e regras de formatação condicional que antes ficavam só guardadas.</p>', 'Está bom?', []),
+           ('V292-06', 'Links, plano de fundo e cores', C, '<p>Link para arquivo e para nome, plano de fundo da aba (Layout da Página › Plano de Fundo), e regras de formatação condicional que antes ficavam só guardadas.</p>', 'Está bom?', []),
+           ('V292-T1', 'Um teste antigo precisa da sua autorização', 'Preciso da sua resposta', '<p class="pergunta">Um teste da v0.6.11 espera o aviso "um filtro que veio do Excel saiu". Agora o filtro de data do Excel não sai mais, então o aviso seria falso. O sistema está certo; é o teste que ficou velho. Só mudo teste antigo com o seu aprovado.</p>', 'Posso atualizar esse teste?', []),
        ], 'aprovacao-vertice-v0.6.292.html')
 
 pagina('v0.6.293', 'Word: o que ainda ficava de fora (0.8.89)', NUMS(6) + COMUM + TESTES,
        [
-           ('V293-01', 'Colar do Word, do Excel e da internet', D, AR + '<p><b>É o mais importante:</b> ao colar no Documento, só entrava o texto. A tabela virava palavras coladas e a lista virava texto comum.</p><p>Agora vêm negrito, cor, listas, tabelas, links e títulos. Da internet, entra com a letra do seu documento, como o Word faz.</p>', 'De acordo?', AD('colar', 'Do Word, antes', 'Do Word, agora') + AD('site', 'Da internet, antes', 'Da internet, agora')),
+           ('V293-01', 'Colar do Word, do Excel e da internet', D, AR + '<p><b>É o mais importante:</b> ao colar no Documento, só entrava o texto. A tabela virava linhas soltas (a do Excel, palavras coladas) e a lista virava texto comum.</p><p>Agora vêm negrito, cor, listas, tabelas, links e títulos. Da internet, entra com a letra do seu documento, como o Word faz.</p>', 'De acordo?', AD('colar', 'Do Word, antes', 'Do Word, agora') + AD('site', 'Da internet, antes', 'Da internet, agora')),
            ('V293-02', 'De um documento para outro', D, AR + '<p>Copiar de um documento do Vértice e colar em outro perdia a tabela, a figura e a lista. Agora vão juntas.</p><p>Texto de Arquivo tinha um defeito pior: a figura podia aparecer trocada. Consertado.</p>', 'De acordo?', []),
            ('V293-03', 'Logotipo no cabeçalho e no rodapé', C, '<p>Antes aparecia o aviso "imagem no cabeçalho chega depois".</p>', 'Está bom?', [('Agora', 'd-cabdoc')]),
            ('V293-04', 'Tabela com linhas de tamanhos diferentes', D, AR + '<p>A linha que começa mais para dentro aparecia no lugar errado, e os botões da tabela avisavam que não dava.</p>', 'De acordo?', AD('vao')),

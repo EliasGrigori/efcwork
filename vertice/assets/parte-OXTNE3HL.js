@@ -1,0 +1,1 @@
+function e(o){let t=/^documento\/([^/]+)(?:\/(.+))?$/.exec(String(o||""));if(!t)return null;let n=t[2]||"";try{n=decodeURIComponent(n)}catch{}return{id:t[1],aba:n}}function c(o,t){let n=e(o);return n||(t&&t.soDocumento&&o.startsWith("arq/")?{id:o.slice(4),aba:""}:null)}export{c as a};

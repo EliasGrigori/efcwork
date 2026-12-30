@@ -836,3 +836,12 @@ F834;Quadro;Nova Janela, Organizar Tudo e Alternar Janelas;"Exibir > Janela";fun
 F835;App;Editar em qualquer janela do mesmo arquivo, com um Desfazer só;"";funciona;"L-202";v0.6.288;testar-duas-janelas
 F836;App;Copiar numa janela e colar na outra, com contas e formatos;"";funciona;"L-202";v0.6.288;testar-copiar-janelas
 F837;App;Digitar sem pausa em aparelho lento sem perder letra;"";funciona;"L-201";v0.6.287;testar-digitar-lento
+F838;Documento;Propor mudança (quem só lê) e decidir;"Revisão";funciona;"L-203";v0.6.290;testar-revisao-cwork-doc
+F839;Planilha;Filtro de data por ano e mês, duas condições e cor;"Dados > Filtro";funciona;"";v0.6.292;testar-excel-fora
+F840;Planilha;Cabeçalho e rodapé da impressão com logotipo e letra;"Layout > Imprimir Títulos";funciona;"";v0.6.292;testar-excel-fora
+F841;Planilha;Nome que vale só numa aba;"Fórmulas > Gerenciador de Nomes";funciona;"";v0.6.292;testar-excel-fora
+F842;Planilha;Plano de fundo da aba;"Layout da Página > Plano de Fundo";funciona;"";v0.6.292;testar-excel-fora
+F843;Documento;Colar do Word, do Excel e da internet com a formatação;"";funciona;"L-203";v0.6.293;testar-colar-doc
+F844;Documento;Copiar de um documento e colar em outro com tabelas, figuras e listas;"";funciona;"L-203";v0.6.293;testar-colar-doc
+F845;Documento;Imagem no cabeçalho e no rodapé;"Cabeçalho e Rodapé > Imagens";funciona;"";v0.6.293;testar-word-fora
+F846;Documento;Comparar e Combinar dentro das tabelas;"Revisão > Comparar";funciona;"L-58";v0.6.296;testar-comparar-tabela
