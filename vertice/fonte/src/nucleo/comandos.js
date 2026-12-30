@@ -574,6 +574,7 @@ export const COMANDOS = [
   C('impressao.limparArea', 'Limpar área de impressão', 'x', { sin: ['área de impressão'], mods: ['planilha', 'postits'] }),
   C('impressao.quebra', 'Inserir quebra de página', 'quebrapag', { sin: ['quebra', 'página nova'], mods: ['planilha'] }),
   C('impressao.semQuebras', 'Remover quebras de página', 'quebrapag', { sin: ['quebra'], mods: ['planilha'] }),
+  C('impressao.fundo', 'Plano de Fundo', 'imagem', { sin: ['imagem de fundo', 'foto atrás da aba', 'marca d\'água'], mods: ['planilha'] }),
   C('impressao.titulos', 'Imprimir Títulos', 'titulo', { sin: ['repetir linhas', 'cabeçalho em toda página', 'títulos de impressão'], mods: ['planilha'], acao: 'exportar' }),
   C('impressao.ajustar', 'Ajustar à página', 'ajustar', { sin: ['escala', 'caber numa página', 'reduzir'], mods: ['planilha', 'postits'], acao: 'exportar' }),
   /* v0.6.21 parte 3 (R25): Tamanho do papel e as Opções de planilha (imprimir a grade e as letras e números) */

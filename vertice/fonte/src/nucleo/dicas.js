@@ -569,6 +569,7 @@ export const DESCRICAO = {
   'impressao.limparArea': 'Volta a imprimir tudo que tem dado na aba.',
   'impressao.quebra': 'Começa uma página nova antes da célula escolhida (linha, coluna ou as duas).',
   'impressao.semQuebras': 'Tira as quebras de página que você pôs.',
+  'impressao.fundo': 'Põe uma imagem atrás das células desta aba, só na tela. Com imagem posta, tira.',
   'impressao.titulos': 'Repete linhas no topo (e colunas à esquerda) em toda página impressa.',
   'impressao.ajustar': 'Encolhe para caber: aba toda numa página, todas as colunas numa página ou uma porcentagem.',
   'impressao.papel': 'Tamanho da folha impressa: A4, Carta ou Ofício.',

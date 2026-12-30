@@ -732,7 +732,7 @@ export const MAPA = {
   'painel.arrumar': 'painelArrumar', 'painel.pdf': 'painelPdf', 'painel.mudar': 'painelMudar', 'painel.excluir': 'painelExcluir',
   'inserir.assinatura': 'assinatura', 'inserir.link': 'link', 'inserir.tirarLink': 'linkTirar', 'inserir.botao': 'botao', 'inserir.formas': 'formas', 'editar.comentar': 'comentar',
   'impressao.margens': 'margens', 'impressao.orientacao': 'orientacao', 'impressao.area': 'area', 'impressao.quebra': 'quebraPag',
-  'impressao.titulos': 'titulos', 'impressao.limparArea': 'limparArea', 'impressao.semQuebras': 'semQuebras', 'impressao.cabecalho': 'cabRod',
+  'impressao.fundo': 'imagem', 'impressao.titulos': 'titulos', 'impressao.limparArea': 'limparArea', 'impressao.semQuebras': 'semQuebras', 'impressao.cabecalho': 'cabRod',
   'impressao.ajustar': 'ajustar', 'impressao.configurar': 'imprimir',
   'formula.inserir': 'funcao', 'formula.nome': 'nome', 'formula.nomes': 'nomes', 'planilha.cabecalho': 'linhaTitulos',
   'formula.explicar': 'explicar', 'formula.origem': 'origem', 'formula.fluxo': 'fluxo', 'formula.problemas': 'verificar', 'formula.montar': 'montar',

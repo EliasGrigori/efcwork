@@ -69,7 +69,7 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['g', 'inserir.painel'], ['col', ['inserir.status', 'inserir.botao', 'inserir.foto']]] }] },
     /* v0.6.21 parte 3 (R25): Layout da Página nos lugares do Excel (Configurar página, Dimensionar para ajustar, Opções de planilha) */
     { id: 'layout', nome: 'Layout da Página', grupos: [
-      { nome: 'Configurar Página', itens: [['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.titulos']], janela: 'impressao.configurar' }, /* v0.6.195 (R51): nomes e grupos do Excel 365 */
+      { nome: 'Configurar Página', itens: [['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.fundo'], ['g', 'impressao.titulos']], janela: 'impressao.configurar' }, /* v0.6.195 (R51): nomes e grupos do Excel 365 */
       { nome: 'Dimensionar para Ajustar', itens: [['pilha', [[['cx', 'larguraPag'], ['cx', 'alturaPag']], [['num', 'escalaPag']]]]], janela: 'impressao.ajustar' }, /* duas linhas: a faixa do PC fica com 28 px (R50) */
       { nome: 'Opções de Planilha', itens: [['col', [['r', 'exibir.grade', 'Exibir linhas de grade'], ['r', 'impressao.grade', 'Imprimir linhas de grade']]], ['col', [['r', 'exibir.titulos', 'Exibir títulos'], ['r', 'impressao.titulosLC', 'Imprimir títulos']]]] },
       { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },

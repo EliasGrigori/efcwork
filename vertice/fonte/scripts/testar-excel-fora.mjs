@@ -44,8 +44,7 @@ await passo('imprimir', async () => {
   const v = await salvo(), m = v.conteudo.abas[v.conteudo.ordem[0]].imp; diz('tudo volta do Excel', m.area === 'A1:C10;E1:G2' && m.cab.e === 'Relatório de água' && /Bold/.test(m.cab.x.e) && m.cab.img.d.w > 10 && m.cab1.c === 'Capa' && m.rodP.e === 'par' && m.num1 === 7, JSON.stringify(m).slice(0, 300));
 });
 await passo('plano de fundo', async () => {
-  const t = p.locator('.pl-aba:has-text("Coletas"), [data-aba]:has-text("Coletas")').first(); if (CEL) { await t.dispatchEvent('contextmenu'); } else await t.click({ button: 'right' }); await p.waitForTimeout(200);
-  const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 5000 }), p.locator('.menu :text("Plano de fundo…"), [role="menu"] :text("Plano de fundo…")').first().click()]); await fc.setFiles('/tmp/logo.png'); await p.waitForTimeout(900); await foto('6-fundo');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 8000 }), comando('Plano de Fundo')]); await fc.setFiles('/tmp/logo.png'); await p.waitForTimeout(900); await foto('6-fundo');
   const v = await salvo(); diz('o plano de fundo vai e volta', !!v.conteudo.abas[v.conteudo.ordem[0]].fig, Object.keys(v.conteudo.abas[v.conteudo.ordem[0]]).join());
 });
 await fim();

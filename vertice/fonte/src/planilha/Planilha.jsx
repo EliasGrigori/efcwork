@@ -1784,7 +1784,6 @@ export function Planilha({ arquivo, cx }) {
           { nome: 'Criar uma cópia', ic: 'dupl', fazer: () => { const r = O.duplicarAba(c, id); if (mudar(r.mud, `Duplicar aba ${a.nome}`)) setTimeout(() => trocarAba(r.id), 0); } },
         ] },
         { nome: 'Cor da Guia', ic: 'cor', fazer: () => setJanela({ tipo: 'corAba', id }), desligado: pp },
-        a.fig ? { nome: 'Tirar o plano de fundo', ic: 'imagem', desligado: pp, fazer: () => mudar({ [`conteudo.abas.${id}.fig`]: undefined }, 'Tirar o plano de fundo') } : { nome: 'Plano de fundo…', ic: 'imagem', desligado: pp, fazer: () => escolherFundo(id) },
         '-',
         { nome: 'Ocultar', ic: 'ver', fazer: () => { if (mudar({ [`conteudo.abas.${id}.oculta`]: true }, `Ocultar aba ${a.nome}`)) trocarAbaVizinha(1); }, desligado: pp || visiveis <= 1 ? 'Precisa ficar pelo menos uma aba visível' : '' },
         { nome: 'Reexibir', ic: 'ver', desligado: pp || (ocultas.length ? '' : 'Nenhuma aba oculta'), sub: !pp && ocultas.length ? ocultas.map((x) => ({ nome: c.abas[x].nome, ic: 'ver', fazer: () => { mudar({ [`conteudo.abas.${x}.oculta`]: undefined }, `Reexibir aba ${c.abas[x].nome}`); setTimeout(() => trocarAba(x), 0); } })) : undefined, fazer: () => {} },
@@ -2369,6 +2368,7 @@ export function Planilha({ arquivo, cx }) {
       case 'inserir.tabela': return ed(abrirTabela);
       case 'inserir.status': return ed(abrirStatus);
       case 'inserir.imagem': return ed(() => pedirImagem(null));
+      case 'impressao.fundo': return ed(() => { if (!c.abas[abaId].fig) escolherFundo(abaId); else if (mudar({ [`conteudo.abas.${abaId}.fig`]: undefined }, 'Tirar o plano de fundo')) cx.avisar('Plano de fundo tirado. Ctrl+Z devolve.', { ic: 'imagem' }); }); /* v0.6.297: no lugar do Excel (Layout da Página) */
       case 'inserir.link': return ed(() => setJanela({ tipo: 'link', l: sel.ativa.l, c: sel.ativa.c }));
       case 'inserir.botao': return ed(() => setJanela({ tipo: 'botao', id: null }));
       case 'inserir.formas': return ed(() => setJanela({ tipo: 'forma', id: null, ancora: ancoraNova() }));
