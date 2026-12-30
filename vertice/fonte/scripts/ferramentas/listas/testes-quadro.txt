@@ -31,3 +31,5 @@ testar-kanban-milhares
 testar-kanban-milhares-cel
 testar-toque-kanban
 testar-toque-kanban-cel
+testar-quadro-fora
+testar-quadro-fora-cel

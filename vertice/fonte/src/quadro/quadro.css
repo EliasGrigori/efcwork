@@ -398,6 +398,8 @@ body[data-theme=dark] .foot-verif .qd-lamp em { color: #1c1406; }
 
 /* texto do item: o que não cabe termina em reticências */
 .qi-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+/* v0.6.294: na largura toda. Na largura do texto as reticências de "tem mais" ficavam cortadas ("6…" aparecia como "6.") */
+.qi:not(.qi-tex-destaque) .qi-t > .qi-clamp { flex: none; box-sizing: border-box; width: calc(100% + 16px); max-width: none; margin: 0 -8px; padding: 0 8px; }
 
 .qi-tar-l1 .sem-resp { font-weight: 400; font-style: italic; color: #667085; }
 
