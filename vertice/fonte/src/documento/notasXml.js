@@ -51,7 +51,7 @@ export function marcasNoCorpo(corpo) {
   const ver = (v) => {
     if (typeof v === 'string') { if (v.includes('noteReference')) for (const m of v.matchAll(/<w:(foot|end)noteReference\b[^>]*?\sw:id=\\?"(-?\d+)/g)) out.push({ t: m[1] === 'foot' ? 'f' : 'e', id: m[2] }); }
     else if (Array.isArray(v)) { for (const x of v) ver(x); }
-    else if (v && typeof v === 'object') { for (const k in v) ver(v[k]); }
+    else if (v && typeof v === 'object') { const p = v.tipo === 'p' && v.itens; for (const k in v) if (!(p && (k === 'bruto' || k === 'assin'))) ver(v[k]); } /* v0.6.301: o parágrafo guarda o XML de quando chegou; a nota apagada dele continuava contando (e ia para o Word) */
   };
   ver(corpo.blocos);
   return out;

@@ -2,6 +2,8 @@
    O texto do Word aponta para fora dele: a figura e o link pelo número da ligação (r:embed="rId5"), a lista pelo numId, o estilo pelo código.
    No outro documento esses números são de outra coisa (a figura aparecia trocada, a lista virava outra). Aqui cada coisa vai junto, com
    número novo. Só textos, sem tela. partes: [{ nome, texto } | { nome, b64 }], as do conteúdo do Documento. */
+import { porNotas, separarNotas } from './juntarNotas.js';
+
 const RELS = 'word/_rels/document.xml.rels', CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NSR = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const TIPO = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/', W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', CTW = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
 const acha = (ps, n) => ps.find((p) => p.nome === n), tx = (ps, n) => (acha(ps, n) || {}).texto || '';
@@ -12,15 +14,16 @@ const relsDe = (n) => n.replace(/([^/]+)$/, '_rels/$1.rels');
 const caminho = (base, alvo) => { if (alvo.startsWith('/')) return alvo.slice(1); const p = base.split('/').slice(0, -1); for (const x of alvo.split('/')) if (x === '..') p.pop(); else if (x !== '.') p.push(x); return p.join('/'); };
 const escRx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** tira do pedaço o que só faz sentido no documento de onde veio: seções, notas e comentários (ficam em outras partes) */
-export function limparDeFora(xml) {
-  return xml.replace(/<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/g, '').replace(/<w:comment(?:RangeStart|RangeEnd)\b[^>]*\/>/g, '')
+/** tira do pedaço o que só faz sentido no documento de onde veio: as seções; e, no Comparar, as notas e os comentários (na cópia eles vão junto: juntarNotas.js) */
+export function limparDeFora(xml, notas = false) {
+  const x = xml.replace(/<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/g, ''); if (notas) return x;
+  return x.replace(/<w:comment(?:RangeStart|RangeEnd)\b[^>]*\/>/g, '')
     .replace(/<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?<w:(?:footnoteReference|endnoteReference|commentReference)\b[^>]*\/>(?:(?!<\/w:r>)[\s\S])*?<\/w:r>/g, '');
 }
 
 /** corpo (XML de blocos) da origem → { partes, corpo } do destino, com as figuras, os links, as listas e os estilos dele */
-export function juntar(destino, origem, corpo0) {
-  let partes = destino, corpo = limparDeFora(corpo0);
+export function juntar(destino, origem, corpo0, { notas = true } = {}) {
+  let partes = destino, corpo = limparDeFora(corpo0, notas);
   const CT = '[Content_Types].xml', ctO = tx(origem, CT), feitos = new Map(), nomes = new Set(partes.map((p) => p.nome));
   const comTipo = (nome, deQual) => { /* o tipo da parte nova, igual ao da origem */
     let ct = tx(partes, CT); if (!ct) return; const ov = new RegExp(`<Override\\b[^>]*PartName="/${escRx(deQual)}"[^>]*>`).exec(ctO), ext = nome.slice(nome.lastIndexOf('.') + 1).toLowerCase();
@@ -35,19 +38,26 @@ export function juntar(destino, origem, corpo0) {
     if (rs.length) { let r = tx(origem, relsDe(nome)); for (const x of rs) if (!x.fora) { const q = levar(caminho(nome, x.alvo)); if (q) r = r.replace(`Target="${x.alvo}"`, `Target="/${q}"`); } partes = por(partes, relsDe(novo), r); }
     return novo;
   };
-  const novaRel = (tipo, alvo, fora) => {
-    let r = tx(partes, RELS) || `${CAB}<Relationships xmlns="${NSR}"></Relationships>`; r = r.replace(/<Relationships\b([^>]*)\/>\s*$/, '<Relationships$1></Relationships>');
+  const novaRel = (tipo, alvo, fora, onde = RELS) => {
+    let r = tx(partes, onde) || `${CAB}<Relationships xmlns="${NSR}"></Relationships>`; r = r.replace(/<Relationships\b([^>]*)\/>\s*$/, '<Relationships$1></Relationships>');
     const ja = rels(r).find((x) => x.tipo === tipo && x.alvo === alvo && x.fora === fora); if (ja) return ja.id; let k = 1; while (r.includes(`Id="rIdJ${k}"`)) k++;
-    partes = por(partes, RELS, r.replace(/<\/Relationships>\s*$/, `<Relationship Id="rIdJ${k}" Type="${tipo}" Target="${alvo}"${fora ? ' TargetMode="External"' : ''}/></Relationships>`)); return 'rIdJ' + k;
+    partes = por(partes, onde, r.replace(/<\/Relationships>\s*$/, `<Relationship Id="rIdJ${k}" Type="${tipo}" Target="${alvo}"${fora ? ' TargetMode="External"' : ''}/></Relationships>`)); return 'rIdJ' + k;
   };
 
   /* figuras, gráficos e links */
-  const daO = new Map(rels(tx(origem, RELS)).map((x) => [x.id, x])), ids = new Map();
-  corpo = corpo.replace(/(\br:(?:embed|id|link|pict|dm|lo|qs|cs)=")([^"]*)"/g, (tudo, a, id) => {
-    if (!ids.has(id)) { const x = daO.get(id); let n = null; if (x && x.fora) n = novaRel(x.tipo, x.alvo, true); else if (x) { const q = levar(caminho('word/document.xml', x.alvo)); if (q) n = novaRel(x.tipo, q.replace(/^word\//, ''), false); } ids.set(id, n); }
-    return ids.get(id) ? `${a}${ids.get(id)}"` : '\u0001';
-  });
-  if (corpo.includes('\u0001')) corpo = corpo.replace(/(<w:hyperlink\b[^>]*?)\s?\u0001/g, '$1').replace(/<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?\u0001[\s\S]*?<\/w:r>/g, '').replace(/\s?\u0001/g, ''); /* a ligação que não existe: o texto do link fica, a figura sai */
+  const ligar = (x, parte, onde) => {
+    const daO = new Map(rels(tx(origem, relsDe(parte))).map((r) => [r.id, r])), ids = new Map();
+    let c = x.replace(/(\br:(?:embed|id|link|pict|dm|lo|qs|cs)=")([^"]*)"/g, (tudo, a, id) => {
+      if (!ids.has(id)) { const r = daO.get(id); let n = null; if (r && r.fora) n = novaRel(r.tipo, r.alvo, true, onde); else if (r) { const q = levar(caminho(parte, r.alvo)); if (q) n = novaRel(r.tipo, q.replace(/^word\//, ''), false, onde); } ids.set(id, n); }
+      return ids.get(id) ? `${a}${ids.get(id)}"` : '\u0001';
+    });
+    if (c.includes('\u0001')) c = c.replace(/(<w:hyperlink\b[^>]*?)\s?\u0001/g, '$1').replace(/<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?\u0001[\s\S]*?<\/w:r>/g, '').replace(/\s?\u0001/g, ''); /* a ligação que não existe: o texto do link fica, a figura sai */
+    return c;
+  };
+  corpo = ligar(corpo, 'word/document.xml', RELS);
+  /* v0.6.301: as notas e os comentários entram na fila atrás do texto (os estilos e as listas deles são trocados do mesmo jeito) e saem no fim */
+  const N = notas ? separarNotas(partes, origem, corpo, { troca: (x, parte) => ligar(x, parte, relsDe(parte)) }) : { corpo, itens: [] };
+  corpo = N.corpo + N.itens.map((i) => '\u0003' + i.xml).join('');
 
   /* estilos: o que o documento já tem (pelo nome) é o dele; o que falta vai junto, com os de que ele depende */
   const estO = tx(origem, 'word/styles.xml'), listar = (x) => new Map([...String(x).matchAll(/<w:style\b[^>]*>[\s\S]*?<\/w:style>/g)].map((m) => [at(m[0], 'w:styleId'), m[0]])), nomeDe = (x) => ((/<w:name\b[^>]*w:val="([^"]*)"/.exec(x) || [])[1] || '').toLowerCase(), tipoDe = (x) => at(x.slice(0, x.indexOf('>') + 1), 'w:type');
@@ -79,6 +89,7 @@ export function juntar(destino, origem, corpo0) {
   const trocaListas = (x) => x.replace(/<w:numId\b[^>]*w:val="([^"]*)"[^>]*\/>/g, (t, id) => { const q = levarLista(id); return q ? `<w:numId w:val="${q}"/>` : '<w:numId w:val="0"/>'; });
   corpo = trocaListas(corpo);
   if (novosEst.length) { const nv = novosEst.map(trocaListas).join(''); estD = tx(partes, 'word/styles.xml'); partes = por(partes, 'word/styles.xml', estD.replace(/<\/w:styles>\s*$/, () => nv + '</w:styles>')); }
+  if (N.itens.length) { const l = corpo.split('\u0003'); corpo = l[0]; partes = porNotas(partes, origem, N.itens.map((i, k) => ({ ...i, xml: l[k + 1] }))); }
   return { partes, corpo };
 }
 /** só o que o pedaço usa: serve para guardar a cópia (as partes vêm mínimas) */

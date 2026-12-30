@@ -6,6 +6,9 @@
    Carrega logo depois de abrir (e no uso). O ProseMirror vem do editor (ctx.PM). */
 import { lerHtml } from './docx/lerHtmlDoc.js';
 import { juntar, soOQueUsa } from './juntarDocx.js';
+import { idsUsados, renovarNotas, temNotaOuComentario } from './juntarNotas.js'; /* v0.6.301 */
+import { notasDoWord, separarNotasDoWord } from './notasDoHtml.js';
+import { guardarGrande, lerGrande } from './copiaGrande.js';
 
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', CHAVE = 'efcdocs:clip-doc', MAX = 1.5e6;
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -13,13 +16,14 @@ export const doOffice = (h) => /urn:schemas-microsoft-com:office|mso-|class="?Ms
 /** tem o que o texto comum não leva (letra, tabela, lista, quebra...)? */
 export const temForma = (h) => /<(?:b|strong|i|em|u|s|del|table|ul|ol|li|h[1-6]|br|img|a|font|sup|sub|code|pre|blockquote|hr)\b|style=|<p[\s>][\s\S]*<p[\s>]|<div[\s>][\s\S]*<div[\s>]/i.test(h);
 
-/** o HTML como um .docx em pedaços: { partes, corpo, fora } */
-export function pedacosDoHtml(html, op) {
-  const r = lerHtml(html, op), rel = (id, tipo, alvo, fora) => `<Relationship Id="${id}" Type="${R}/${tipo}" Target="${alvo}"${fora ? ' TargetMode="External"' : ''}/>`, e = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/** o HTML como um .docx em pedaços: { partes, corpo, fora }. v0.6.301: as notas e os comentários do Word vêm como notas e comentários */
+export function pedacosDoHtml(html0, op) {
+  const W = notasDoWord(html0), html = W ? W.html : html0, r = lerHtml(html, op), rel = (id, tipo, alvo, fora) => `<Relationship Id="${id}" Type="${R}/${tipo}" Target="${alvo}"${fora ? ' TargetMode="External"' : ''}/>`, e = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const fotos = r.fotos.l.map((m, k) => ({ nome: 'word/media/' + m.nome, b64: b64(m.b), k, t: m.f.t }));
-  return { corpo: r.corpo, fora: r.fora, partes: [{ nome: '[Content_Types].xml', texto: `<Types>${[...new Set(fotos.map((f) => f.t))].map((t) => `<Default Extension="${t}" ContentType="image/${{ emf: 'x-emf', wmf: 'x-wmf' }[t] || t}"/>`).join('')}</Types>` },
+  const p = { corpo: r.corpo, fora: r.fora, partes: [{ nome: '[Content_Types].xml', texto: `<Types>${[...new Set(fotos.map((f) => f.t))].map((t) => `<Default Extension="${t}" ContentType="image/${{ emf: 'x-emf', wmf: 'x-wmf' }[t] || t}"/>`).join('')}</Types>` },
     { nome: 'word/_rels/document.xml.rels', texto: `<Relationships>${r.links.map((l, k) => rel('rLk' + (k + 1), 'hyperlink', e(l), 1)).join('')}${fotos.map((f) => rel('rImg' + (f.k + 1), 'image', f.nome.replace('word/', ''))).join('')}</Relationships>` },
     { nome: 'word/styles.xml', texto: `<w:styles ${NS}>${r.titulos}</w:styles>` }, { nome: 'word/numbering.xml', texto: `<w:numbering ${NS}>${r.listas}</w:numbering>` }, ...fotos.map(({ nome, b64: x }) => ({ nome, b64: x }))] };
+  return W ? separarNotasDoWord(p, W) : p;
 }
 
 /** põe os blocos no lugar da seleção, juntando com o parágrafo do cursor como o Word */
@@ -44,14 +48,31 @@ export function porDeFora(ctx, view, origem, corpo) {
   return inserir(ctx, view, blocosDe(ctx, j.corpo));
 }
 
+/** os números de notas e comentários que estão no texto agora */
+function idsNoTexto(doc) { let x = ''; doc.descendants((n) => { if (n.type.name !== 'paragrafo' && n.attrs && n.attrs.bruto && temNotaOuComentario(n.attrs.bruto)) x += n.attrs.bruto; }); return idsUsados(x); }
+/** cola no mesmo documento: a nota e o comentário copiados viram outros iguais, como no Word */
+function colarAqui(ctx, view, corpo0) {
+  let corpo = corpo0; if (temNotaOuComentario(corpo0)) ctx.mudarPartes((ps) => { const r = renovarNotas(ps, corpo0, idsNoTexto(view.state.doc)); corpo = r.corpo; return r.partes; });
+  return inserir(ctx, view, blocosDe(ctx, corpo));
+}
+/** v0.6.301: arrastar com Ctrl (copiar arrastando) um trecho com nota ou comentário */
+export function soltarCopia(ctx, view, fatia, pos) {
+  const q = corpoDaFatia(ctx, fatia); if (!q || !temNotaOuComentario(q.corpo)) return false;
+  view.dispatch(view.state.tr.setSelection(ctx.PM.TextSelection.near(view.state.doc.resolve(pos)))); return colarAqui(ctx, view, q.corpo);
+}
+
 /** cola o HTML. Devolve false quando o caminho comum já serve. */
-export function colarHtml(ctx, view, html) {
+export function colarHtml(ctx, view, html, senao = null) {
   if (!view.editable) return false;
   const id = (/data-vtx-doc="([^"]+)"/.exec(html) || [])[1];
   if (id || /data-pm-slice/.test(html)) {
     const c = id && copiaDe(id); if (!c) return false;
-    if (c.doc === ctx.idDoc && !c.tabela) return false; /* o próprio documento, sem tabela: já entra igual */
-    if (c.doc === ctx.idDoc) return inserir(ctx, view, blocosDe(ctx, c.corpoAqui));
+    if (c.grande) { /* v0.6.301: a cópia grande de outra aba está no banco do aparelho; se já não estiver, entra como antes */
+      lerGrande(id).then((g) => { if (view.isDestroyed) return; if (g) porDeFora(ctx, view, g.partes, g.corpo); else if (senao) senao(); });
+      return true;
+    }
+    if (c.doc === ctx.idDoc && !c.tabela && !temNotaOuComentario(c.corpoAqui)) return false; /* o próprio documento, sem tabela: já entra igual */
+    if (c.doc === ctx.idDoc) return colarAqui(ctx, view, c.corpoAqui);
     return porDeFora(ctx, view, c.partes, c.corpo);
   }
   if (!temForma(html)) return false;
@@ -65,15 +86,23 @@ export function colarHtml(ctx, view, html) {
 /* ---------- a cópia feita aqui ---------- */
 let guardada = null;
 function copiaDe(id) { if (guardada && guardada.id === id) return guardada; try { const g = JSON.parse(localStorage.getItem(CHAVE) || 'null'); return g && g.id === id ? g : null; } catch { return null; } }
-/** guarda o que foi copiado (fatia: Slice do ProseMirror) e devolve o código que vai no HTML, ou '' */
-export function guardarCopia(ctx, fatia) {
+/** a fatia (Slice do ProseMirror) como XML: { corpo, tabela } ou null */
+function corpoDaFatia(ctx, fatia) {
   const { esquema, dePm, blocoXml } = ctx.PM; let c = fatia.content; const tipo = c.firstChild && c.firstChild.type.name;
   if (tipo === 'celula') c = ctx.PM.Fragment.from(esquema.nodes.linha.create(null, c)); if (tipo === 'celula' || tipo === 'linha') c = ctx.PM.Fragment.from(esquema.nodes.tabela.create({ cabeca: gradeDe(c.firstChild) }, c));
-  let doc; try { doc = esquema.nodes.doc.create(null, c); doc.check(); } catch { return ''; }
+  let doc; try { doc = esquema.nodes.doc.create(null, c); doc.check(); } catch { return null; }
   const corpo = dePm(doc, { antes: '', depois: '', blocos: [] }).blocos.map(blocoXml).join(''); let tabela = false; doc.forEach((n) => { if (n.type.name === 'tabela') tabela = true; });
+  return { corpo, tabela };
+}
+/** guarda o que foi copiado e devolve o código que vai no HTML, ou '' */
+export function guardarCopia(ctx, fatia) {
+  const q = corpoDaFatia(ctx, fatia); if (!q) return ''; const { corpo, tabela } = q;
   const m = soOQueUsa(ctx.partes(), corpo), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   guardada = { id, doc: ctx.idDoc, tabela, corpoAqui: corpo, corpo: m.corpo, partes: m.partes };
-  try { const s = JSON.stringify({ ...guardada, corpoAqui: undefined, doc: '' }); if (s.length < MAX) localStorage.setItem(CHAVE, s); else localStorage.removeItem(CHAVE); } catch { try { localStorage.removeItem(CHAVE); } catch { /* sem guarda */ } }
+  try {
+    const s = JSON.stringify({ ...guardada, corpoAqui: undefined, doc: '' }), g = s.length >= MAX; localStorage.setItem(CHAVE, g ? JSON.stringify({ id, grande: 1 }) : s);
+    guardarGrande(g ? id : null, g ? { corpo: m.corpo, partes: m.partes } : null); /* acima de 1,5 MB vai para o banco do aparelho; a cópia pequena apaga a grande de antes */
+  } catch { try { localStorage.removeItem(CHAVE); } catch { /* sem guarda */ } }
   return id;
 }
 const gradeDe = (linha) => { let g = ''; linha.forEach((c) => { const n = +((/<w:gridSpan\b[^>]*w:val="(\d+)"/.exec(c.attrs.cabeca) || [])[1] || 1), w = +((/<w:tcW\b[^>]*w:w="(\d+)"/.exec(c.attrs.cabeca) || [])[1] || 2000); for (let i = 0; i < n; i++) g += `<w:gridCol w:w="${Math.round(w / n)}"/>`; }); return `<w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('')}</w:tblBorders></w:tblPr><w:tblGrid>${g}</w:tblGrid>`; };

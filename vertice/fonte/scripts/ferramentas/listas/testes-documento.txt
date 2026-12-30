@@ -115,3 +115,5 @@ testar-comparar-formato
 testar-comparar-formato-cel
 testar-notas-sumario-300
 testar-notas-sumario-300-cel
+testar-colar-notas
+testar-colar-notas-cel

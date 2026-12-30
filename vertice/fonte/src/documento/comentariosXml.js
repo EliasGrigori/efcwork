@@ -84,7 +84,7 @@ function paragrafosXml(t, paraId) {
     return `<w:p w14:paraId="${pid}" w14:textId="77777777">${i === 0 ? '<w:r><w:annotationRef/></w:r>' : ''}<w:r>${ps}</w:r></w:p>`;
   }).join('');
 }
-const comentarioXml = (c) => `<w:comment w:id="${attr(c.id)}" w:author="${attr(c.autor || 'Autor')}" w:date="${attr(c.data)}" w:initials="${attr(c.iniciais || iniciaisDe(c.autor))}">${paragrafosXml(c.texto, c.paraId)}</w:comment>`;
+const comentarioXml = (c) => `<w:comment w:id="${attr(c.id)}" w:author="${attr(c.autor || 'Autor')}"${c.data ? ` w:date="${attr(c.data)}"` : ''} w:initials="${attr(c.iniciais || iniciaisDe(c.autor))}">${paragrafosXml(c.texto, c.paraId)}</w:comment>`;
 
 function garantirLigacoes(partes) {
   let p = partes;
@@ -137,7 +137,7 @@ export function comTexto(partes, id, t, autor = null) {
 /** antes de salvar como Word: tira o comentário que perdeu as marcas (o texto comentado foi apagado, como faz o Word) e a marca
     que aponta para comentário que não existe mais. corpo = o corpo do Documento ({ blocos }) */
 export function limparComentarios(partes, corpo) {
-  const todo = JSON.stringify(corpo.blocos);
+  const todo = JSON.stringify(corpo.blocos, (k, v) => (v && v.tipo === 'p' && v.itens ? { itens: v.itens, pPr: v.pPr } : v)); /* v0.6.301: o que vale são os trechos de agora, não o XML de quando o parágrafo chegou */
   const noTexto = new Set([...todo.matchAll(/<w:comment(?:RangeStart|RangeEnd|Reference)\b[^>]*?\sw:id=\\?"(\d+)/g)].map((m) => m[1]));
   const lista = lerComentarios(partes);
   if (!lista.length && !noTexto.size) return { partes, corpo };

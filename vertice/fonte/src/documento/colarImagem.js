@@ -57,9 +57,14 @@ export function colarComForma(ctx) {
       transformPastedHTML: (h) => { html = h; return h; },
       handlePaste(view, ev, slice) {
         const h = html; html = ''; if (!h || !view.editable) return false;
-        if (M) return M.colarHtml(ctx, view, h);
-        carregar().then(() => { if (!view.isDestroyed && !M.colarHtml(ctx, view, h)) view.dispatch(view.state.tr.replaceSelection(slice).setMeta('paste', true).setMeta('uiEvent', 'paste')); }, () => view.dispatch(view.state.tr.replaceSelection(slice)));
+        const comum = () => { if (!view.isDestroyed) view.dispatch(view.state.tr.replaceSelection(slice).setMeta('paste', true).setMeta('uiEvent', 'paste')); };
+        if (M) return M.colarHtml(ctx, view, h, comum);
+        carregar().then(() => { if (!view.isDestroyed && !M.colarHtml(ctx, view, h, comum)) comum(); }, comum);
         return true;
+      },
+      handleDrop(view, ev, slice, moveu) { /* v0.6.301: copiar arrastando (Ctrl) com nota ou comentário */
+        const p = !moveu && M && view.editable && view.dragging && slice && view.posAtCoords({ left: ev.clientX, top: ev.clientY }); if (!p) return false;
+        const f = view.dragging.slice; return M.soltarCopia(ctx, view, f, p.pos) ? (ev.preventDefault(), true) : false;
       },
     },
   });

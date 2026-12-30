@@ -142,7 +142,7 @@ export function compararDocumentos({ corpoA, corpoB, partesA = null, partesB, au
 function figuras(partesA, partesB) {
   let partes = partesB; const lado = (ps) => { const rel = (ps.find((p) => p.nome === 'word/_rels/document.xml.rels') || {}).texto || '', alvo = new Map([...rel.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [(/\sId="([^"]*)"/.exec(m[0]) || [])[1], (/\sTarget="([^"]*)"/.exec(m[0]) || [])[1] || ''])), nota = new Map(); const de = (id) => { if (nota.has(id)) return nota.get(id); const t = alvo.get(id) || '', p = ps.find((x) => x.nome === (t[0] === '/' ? t.slice(1) : 'word/' + t)), v = p ? (p.b64 ? p.b64.length + ':' + p.b64.slice(0, 64) + p.b64.slice(-200) + p.b64.slice(p.b64.length >> 1, (p.b64.length >> 1) + 200) : p.texto) : t; nota.set(id, v); return v; };
     return (x) => { if (!ehFigura(x)) return x; const v = [...x.matchAll(/\sr:(?:embed|id|link|pict|dm)="([^"]*)"/g)].map((m) => de(m[1])).join('|'); return /<pic:pic\b/.test(x) && !/<wps:|<wpg:/.test(x) ? 'F' + v : 'F' + x.replace(/\sr:\w+="[^"]*"/g, '').replace(/<wp:docPr\b[^>]*\/?>/g, '').replace(/\s(?:wp14:\w+|w14:\w+|w:rsid\w*|id|name)="[^"]*"/g, '') + v; }; };
-  return { figA: lado(partesA), figB: lado(partesB), trazer: (x) => { const j = levarPartes(partes, partesA, x); partes = j.partes; return j.corpo; }, partes: () => partes };
+  return { figA: lado(partesA), figB: lado(partesB), trazer: (x) => { const j = levarPartes(partes, partesA, x, { notas: false }); partes = j.partes; return j.corpo; }, partes: () => partes };
 }
 
 /** Combinar: guarda as alterações que o revisado já tinha e junta os comentários dos dois (os do original ganham números novos) */
