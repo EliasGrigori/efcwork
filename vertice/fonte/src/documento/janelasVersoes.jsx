@@ -22,13 +22,13 @@ export function JanelaComparar({ dados, aoOk, aoFechar }) {
   const combinar = dados.modo === 'combinar';
   const [ori, setOri] = useState({ tipo: dados.versoes.length ? 'versao' : 'arquivo', id: dados.versoes.length ? dados.versoes[dados.versoes.length - 1].id : '' });
   const [rev, setRev] = useState({ tipo: 'atual' });
-  const [rotulo, setRotulo] = useState(dados.autor || '');
+  const [rotulo, setRotulo] = useState(dados.autor || ''), [formato, setFormato] = useState(true); /* v0.6.299: como a caixa Formatação do Word */
   const [erro, setErro] = useState('');
   const pronto = (x) => (x.tipo === 'atual' || (x.tipo === 'versao' && x.id) || (x.tipo === 'arquivo' && x.arquivo));
   const ok = () => {
     if (!pronto(ori) || !pronto(rev)) { setErro('Escolha os dois documentos.'); return; }
     if (ori.tipo === 'atual' && rev.tipo === 'atual') { setErro('O original e o revisado não podem ser o mesmo documento.'); return; }
-    aoOk({ modo: dados.modo, original: ori, revisado: rev, rotulo: rotulo.trim() || 'Autor' });
+    aoOk({ modo: dados.modo, original: ori, revisado: rev, rotulo: rotulo.trim() || 'Autor', formato });
   };
   return (
     <Janela titulo={combinar ? 'Combinar Documentos' : 'Comparar Documentos'} icone={combinar ? 'n:combinarDoc' : 'n:compararDoc'} aoFechar={aoFechar} classe="rg-jan dc-jan" rodape={<><span style={{ flex: 1 }} /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-janela-ok onClick={ok}>OK</button></>}>
@@ -36,6 +36,7 @@ export function JanelaComparar({ dados, aoOk, aoFechar }) {
         <Origem rotulo="Documento original" nome="original" valor={ori} aoMudar={setOri} versoes={dados.versoes} />
         <Origem rotulo="Documento revisado" nome="revisado" valor={rev} aoMudar={setRev} versoes={dados.versoes} />
         <label className="campo rg-campo"><span>Nome nas alterações</span><input value={rotulo} maxLength={60} data-campo="rotulo" onChange={(e) => setRotulo(e.target.value)} /></label>
+        <label className="dc-marca"><input type="checkbox" checked={formato} data-campo="formato" onChange={(e) => setFormato(e.target.checked)} /> Marcar também a formatação que mudou</label>
         <p className="dc-dica">{combinar ? 'O resultado abre num documento novo, com as diferenças marcadas, as alterações que o revisado já tinha e os comentários dos dois.' : 'O resultado abre num documento novo, com as diferenças marcadas (Controlar Alterações). As alterações que já estavam nos documentos contam como aceitas.'}</p>
         {erro && <p className="dc-ccp-erro" role="alert">{erro}</p>}
       </div>

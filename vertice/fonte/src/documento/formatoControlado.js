@@ -14,6 +14,12 @@ const pLimpo = (p) => miolo((p || '').replace(RXP, '').replace(/<w:rPr>[\s\S]*?<
 const rAntes = (r) => { const m = /<w:rPrChange\b[^>]*>([\s\S]*?)<\/w:rPrChange>/.exec(r || ''); return m ? miolo(m[1], 'rPr') : null; };
 const pAntes = (p) => { const m = /<w:pPrChange\b[^>]*>([\s\S]*?)<\/w:pPrChange>/.exec(p || ''); return m ? miolo(m[1], 'pPr') : null; };
 
+/* v0.6.299: para o Comparar: a letra e o parágrafo de agora com o de antes guardado dentro (ou null quando são iguais). quem: { id, autor, data } */
+const semRuido = (x) => x.replace(/<w:(?:lang|noProof|webHidden)\b[^>]*\/>/g, '').replace(/\sw:(?:hint|rsid\w*)="[^"]*"/g, '').replace(/<w:(?:ins|del)\b[^>]*\/>/g, '');
+const deQuem = (q) => `w:id="${q.id}" w:author="${esc(q.autor)}" w:date="${q.data}"`;
+export function letraMudou(antes, agora, q) { const a = rLimpo(antes), b = rLimpo(agora); if (semRuido(a) === semRuido(b)) return null; return porRPr((agora || '').replace(RX, ''), 'w:rPrChange', `<w:rPrChange ${deQuem(q)}><w:rPr>${a}</w:rPr></w:rPrChange>`); }
+export function paragrafoMudou(antes, agora, q) { const a = pLimpo(antes), b = pLimpo(agora); if (semRuido(a) === semRuido(b)) return null; const c = `<w:pPrChange ${deQuem(q)}><w:pPr>${a}</w:pPr></w:pPrChange>`, s = (agora || '').replace(RXP, ''); return s ? s.replace(/<\/w:pPr>$|\/>$/, (x) => (x[0] === '/' ? '>' : '') + c + '</w:pPr>') : `<w:pPr>${c}</w:pPr>`; }
+
 /** Põe as marcas numa transação nova (tr), comparando o documento de antes e o de agora. Devolve true se marcou algo. */
 export function marcarFormatacao({ trs, velho, novo, tr, autor, data, novoId }) {
   const faixas = [];

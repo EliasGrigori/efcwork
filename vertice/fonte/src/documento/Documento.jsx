@@ -559,7 +559,7 @@ export function Documento({ arquivo, cx }) {
       const [M, C] = await Promise.all([janelasVer(), import('./comparar.js')]);
       const a = await M.lerOrigem(v.original, { ed, conteudo: c, destravar }), b = a && await M.lerOrigem(v.revisado, { ed, conteudo: c, destravar }); if (!b) return; /* desistiu da senha */
       const data = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-      const r = v.modo === 'combinar' ? C.combinarDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data }) : C.compararDocumentos({ corpoA: a.corpo, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data });
+      const r = v.modo === 'combinar' ? C.combinarDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data, formato: v.formato !== false }) : C.compararDocumentos({ corpoA: a.corpo, partesA: a.partes, corpoB: b.corpo, partesB: b.partes, autor: v.rotulo, data, formato: v.formato !== false });
       const nome = (v.modo === 'combinar' ? 'Combinado - ' : 'Comparação - ') + M.nomeDaOrigem(v.original, arquivo.ficha.nome || 'Documento', c) + ' e ' + M.nomeDaOrigem(v.revisado, arquivo.ficha.nome || 'Documento', c);
       definirModoRev('todas'); /* o resultado abre com todas as marcações, como no Word */
       cx.criarCom('docx', nome.slice(0, 120), { v: 1, partes: r.partes, corpo: r.corpo }, (v.modo === 'combinar' ? 'Documentos combinados: "{nome}".' : 'Documentos comparados: "{nome}".') + (r.semMarca ? ` Atenção: ${r.semMarca === 1 ? 'uma tabela que mudou tem' : r.semMarca + ' tabelas que mudaram têm'} campos de formulário do Word entre as linhas e entrou sem marca. Confira à mão.`.replace(/têm(.*)entrou/, 'têm$1entraram') : ''));

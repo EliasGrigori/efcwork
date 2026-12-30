@@ -111,3 +111,5 @@ testar-comparar-tabela
 testar-comparar-tabela-cel
 testar-controle-estrutura
 testar-controle-estrutura-cel
+testar-comparar-formato
+testar-comparar-formato-cel

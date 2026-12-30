@@ -1,0 +1,20 @@
+/* v0.6.299: o Comparar com a formatação e com as figuras. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compararDocumentos } from '../../src/documento/comparar.js';
+import { rPrRejeitado, pPrRejeitado } from '../../src/documento/comandosAlteracoes.js';
+import { lerCorpo } from '../../src/documento/docx/lerDocx.js';
+import { corpoXml } from '../../src/documento/docx/gravarDocx.js';
+const C = (x) => lerCorpo(`<w:document><w:body>${x}<w:sectPr/></w:body></w:document>`), P = (r, p = '') => `<w:p>${p}${r}</w:p>`, R = (t, r = '') => `<w:r>${r && `<w:rPr>${r}</w:rPr>`}<w:t xml:space="preserve">${t}</w:t></w:r>`;
+const comp = (a, b, o = {}) => { const r = compararDocumentos({ corpoA: C(a), corpoB: C(b), partesA: o.pa || [], partesB: o.pb || [], autor: 'Rui', data: 'D', formato: true, ...o }); return { ...r, x: corpoXml(r.corpo) }; };
+test('negrito novo: só o trecho, e guarda como era', () => { const { x } = comp(P(R('um dois três')), P(R('um ') + R('dois', '<w:b/>') + R(' três'))); assert.equal((x.match(/<w:rPrChange /g) || []).length, 1); assert.match(x, /<w:rPr><w:b\/><w:rPrChange [^>]*><w:rPr><\/w:rPr><\/w:rPrChange><\/w:rPr><w:t[^>]*>dois</); assert.ok(!/<w:(?:ins|del) /.test(x)); assert.equal(rPrRejeitado(/<w:rPr>[\s\S]*<\/w:rPr>(?=<w:t)/.exec(x)[0]), ''); });
+test('texto e formato juntos; sem a caixa Formatação, nada de formato', () => { const a = P(R('valor 10', '<w:i/>')), b = P(R('valor 12', '<w:b/>')), { x } = comp(a, b); assert.match(x, /<w:b\/><w:rPrChange [^>]*><w:rPr><w:i\/>/); assert.match(x, /<w:del [^>]*><w:r><w:rPr><w:i\/><\/w:rPr><w:delText[^>]*>10</); assert.ok(!/rPrChange/.test(comp(a, b, { formato: false }).x)); });
+test('parágrafo: alinhamento e estilo', () => { const { x } = comp(P(R('a')), P(R('a'), '<w:pPr><w:jc w:val="center"/></w:pPr>')), p = /<w:pPr>[\s\S]*<\/w:pPr>(?=<w:r>)/.exec(x)[0]; assert.match(p, /<w:pPrChange /); assert.equal(pPrRejeitado(p).replace('<w:pPr></w:pPr>', ''), ''); });
+test('idioma, revisão ortográfica e códigos do Word não contam como mudança', () => { assert.ok(!/Change/.test(comp(P(R('a b', '<w:lang w:val="pt-BR"/>')), P(R('a ', '<w:noProof/>') + R('b'))).x)); });
+const rel = (id, t) => ({ nome: 'word/_rels/document.xml.rels', texto: `<Relationships><Relationship Id="${id}" Type="x/image" Target="media/${t}"/></Relationships>` }), F = (id, cx = 9) => `<w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="9"/><wp:docPr id="${cx}" name="n${cx}"/><pic:pic><a:blip r:embed="${id}"/></pic:pic></wp:inline></w:drawing></w:r>`;
+test('a mesma imagem com outro número e outro tamanho não é mudança; trocada, sai uma e entra outra, com o arquivo junto', () => {
+  const pa = [rel('rId5', 'a.png'), { nome: 'word/media/a.png', b64: 'AAAA' }], pb = [rel('rId9', 'b.png'), { nome: 'word/media/b.png', b64: 'AAAA' }]; assert.ok(!/<w:(?:ins|del) /.test(comp(P(R('x') + F('rId5')), P(R('x') + F('rId9', 20)), { pa, pb }).x));
+  const pc = [rel('rId5', 'a.png'), { nome: 'word/media/a.png', b64: 'BBBB' }], r = comp(P(R('x') + F('rId5')), P(R('x') + F('rId5')), { pa, pb: pc }), d = /<w:del [^>]*><w:r><w:drawing>[\s\S]*?r:embed="([^"]*)"/.exec(r.x); assert.ok(d && /<w:ins [^>]*><w:r><w:drawing>/.test(r.x)); assert.notEqual(d[1], 'rId5'); const alvo = new RegExp(`Id="${d[1]}"[^>]*Target="([^"]*)"`).exec(r.partes.find((p) => /rels$/.test(p.nome)).texto)[1]; assert.equal(r.partes.find((p) => p.nome === 'word/' + alvo).b64, 'AAAA');
+  const s = comp(P(R('x') + F('rId5')) + P(F('rId5')), P(R('x')), { pa, pb: [] }); assert.equal((s.x.match(/<w:del [^>]*><w:r><w:drawing>/g) || []).length, 2);
+});
+test('parágrafo novo no começo não desencontra os outros', () => { const t = ['lavar as mãos com sabão', 'usar luvas limpas', 'anotar o cloro na planilha'], { x } = comp(t.map((y) => P(R(y))).join(''), [P(R('conferir o uniforme')), P(R('lavar bem as mãos com sabão')), P(R('usar luvas novas limpas')), P(R('anotar o cloro na planilha diária'))].join('')); assert.ok(!/<w:del /.test(x), x.slice(0, 900)); assert.equal((x.match(/<w:ins [^>]*><w:r>/g) || []).length, 4); });
