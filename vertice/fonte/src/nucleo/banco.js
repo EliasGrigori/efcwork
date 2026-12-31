@@ -4,6 +4,7 @@
 
 import { compactar, descompactar, guardaMuito } from './compacta.js';
 import { ativos } from './modelo.js';
+import { criarFichario } from './fichario.js'; /* v0.6.304 */
 
 export const LIMITE_DEMO = 3, MAX_HIST = 3000;
 export const nomeBanco = (demo) => (demo ? 'efcdocs-demo' : 'efcdocs');
@@ -53,20 +54,21 @@ function bancoIndexedDB(nome) {
     t.onerror = () => erro(t.error);
     t.onabort = () => erro(t.error);
   }));
+  const F = criarFichario(nome + '-fichas', comBanco);
   return {
-    tipo: 'indexeddb',
+    tipo: 'indexeddb', aoCorrigir: (f) => F.aoCorrigir(f),
     todos: () => tx('arquivos', 'readonly', (s) => s.getAll()),
     /* v0.6.295: só as fichas, para as listas. Lê de poucos em poucos e larga o conteúdo na hora: com centenas de arquivos, trazer todos de uma vez
        enchia a memória (no celular a aba podia fechar sozinha). Tudo na mesma transação: a lista é de um instante só. */
-    fichas: () => comBanco((db) => new Promise((ok, erro) => {
+    fichas: async () => (await F.todas()) || comBanco((db) => new Promise((ok, erro) => {
       const t = db.transaction('arquivos', 'readonly'), s = t.objectStore('arquivos'), LOTE = 16, l = [];
       const pega = (de) => { const g = s.getAll(de === undefined ? undefined : IDBKeyRange.lowerBound(de, true), LOTE); g.onsuccess = () => { const r = g.result; for (const x of r) l.push(x.ficha); if (r.length === LOTE) pega(r[LOTE - 1].id); }; };
       pega(); t.oncomplete = () => ok(l); t.onerror = () => erro(t.error); t.onabort = () => erro(t.error);
     })),
-    um: (id) => tx('arquivos', 'readonly', (s) => s.get(id)).then((r) => r || null),
-    por: (r) => tx('arquivos', 'readwrite', (s) => s.put(r)),
+    um: (id) => tx('arquivos', 'readonly', (s) => s.get(id)).then((r) => { F.visto(r); return r || null; }),
+    por: async (r) => { await F.sujar(r.id); await tx('arquivos', 'readwrite', (s) => s.put(r)); F.guardar(r); },
     /* grava só se ninguém gravou no meio (outra aba): ler e gravar na mesma transação */
-    porSe: (r, esperado) => comBanco((db) => new Promise((ok, erro) => {
+    porSe: (r, esperado) => F.sujar(r.id).then(() => comBanco((db) => new Promise((ok, erro) => {
       const t = db.transaction('arquivos', 'readwrite', FIRME('arquivos', 'readwrite'));
       const s = t.objectStore('arquivos');
       let gravou = false;
@@ -77,11 +79,11 @@ function bancoIndexedDB(nome) {
         s.put(r);
         gravou = true;
       };
-      t.oncomplete = () => ok(gravou);
+      t.oncomplete = () => { if (gravou) F.guardar(r); ok(gravou); };
       t.onerror = () => erro(t.error);
       t.onabort = () => erro(t.error);
-    })),
-    tira: (id) => tx('arquivos', 'readwrite', (s) => s.delete(id)),
+    }))),
+    tira: async (id) => { await F.sujar(id); await tx('arquivos', 'readwrite', (s) => s.delete(id)); },
     anota: (ev) => tx('hist', 'readwrite', (s) => s.add(ev)),
     eventos: () => tx('hist', 'readonly', (s) => s.getAll()),
     /* v0.6.276: o histórico guardava um registro por mudança, para sempre; ficam os últimos */

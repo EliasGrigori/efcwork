@@ -172,3 +172,5 @@ testar-dinamica-2-cel
 testar-dinamica-como
 testar-dinamica-como-cel
 testar-excel3
+testar-fichario
+testar-fichario-cel

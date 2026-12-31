@@ -11,6 +11,7 @@ export function usarLista(banco, avisar) {
   }, [banco, avisar]);
   eu.current = recarregar;
   useEffect(() => { recarregar(); }, [recarregar]);
+  useEffect(() => { const b = banco.backend; if (!b || !b.aoCorrigir) return undefined; b.aoCorrigir(() => eu.current()); return () => b.aoCorrigir(null); }, [banco]); /* v0.6.304: a conferência das fichas achou uma velha */
   const trocarFicha = useCallback((f) => { mexeu.current++; setFichas((l) => { const i = l.findIndex((x) => x.id === f.id); return i < 0 ? [...l, f] : l.map((x, k) => (k === i ? f : x)); }); }, []);
   /* o que outra aba fez aparece ao voltar para esta */
   useEffect(() => {
