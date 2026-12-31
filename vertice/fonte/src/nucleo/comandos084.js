@@ -101,5 +101,12 @@ export const COMANDOS_084 = [
   C('formatar.reflexo', 'Reflexo no Texto', 'n:efeitoReflexo', { chega: 'v0.6.248', mods: ['docx'], acao: 'planilha.editar', sin: ['reflection', 'espelhado', 'espelho do texto', 'efeitos de texto'] }),
   C('arquivo.salvarSenha', 'Salvar com Senha', 'n:salvarSenha', { chega: 'v0.6.248', mods: ['planilha', 'docx'], acao: 'exportar', sin: ['criptografar com senha', 'senha para abrir', 'proteger arquivo', 'arquivo com senha', 'trancar arquivo', 'encriptar'] }),
   C('arquivo.exportarCsv', 'Salvar como CSV', 'n:salvarCsv', { chega: 'v0.6.232', mods: ['planilha'], acao: 'exportar', sin: ['csv', 'texto separado', 'exportar csv', 'ponto e vírgula', 'baixar csv'] }),
+  /* v0.6.316 */
+  C('editar.irEspecial', 'Ir Para Especial', 'n:irEspecial', { chega: 'v0.6.316', mods: ['planilha'], sin: ['células em branco', 'selecionar vazias', 'células visíveis', 'selecionar fórmulas', 'constantes', 'região atual', 'última célula'] }),
+  C('editar.preencherCima', 'Preencher para cima', 'setaCima', { chega: 'v0.6.316', mods: ['planilha'], acao: 'planilha.editar', sin: ['copiar para cima'] }),
+  C('editar.preencherEsquerda', 'Preencher para a esquerda', 'setaEsq', { chega: 'v0.6.316', mods: ['planilha'], acao: 'planilha.editar', sin: ['copiar para a esquerda'] }),
+  C('editar.preencherSerie', 'Preencher Série', 'n:preencherSerie', { chega: 'v0.6.316', mods: ['planilha'], acao: 'planilha.editar', sin: ['sequência', 'progressão', 'de 5 em 5', 'datas seguidas', 'dias úteis', 'série'] }),
+  C('formula.nomesDaSelecao', 'Criar a partir da Seleção', 'n:nomesSel', { chega: 'v0.6.316', mods: ['planilha'], acao: 'planilha.editar', sin: ['criar nomes', 'nomes pelos títulos', 'nome da seleção'] }),
+  C('formula.usarNome', 'Usar em Fórmula', 'n:usarNome', { chega: 'v0.6.316', mods: ['planilha'], acao: 'planilha.editar', atalho: 'F3', sin: ['colar nome', 'usar nome', 'lista de nomes'] }),
   C('editar.irParaPl', 'Ir para', 'n:irPara', { chega: 'v0.6.194', mods: ['planilha'], atalho: 'F5', sin: ['ir para célula', 'ir até', 'f5', 'endereço'] }),
 ];

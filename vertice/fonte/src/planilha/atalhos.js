@@ -12,6 +12,8 @@ export function atalhoDe({ key = '', code = '', ctrlKey = false, metaKey = false
   const ctrl = ctrlKey || metaKey, k = key.toLowerCase(), d = dig(key, code);
   if (!ctrl) {
     if (key === 'F3' && shiftKey && !altKey) return 'formula.inserir';
+    if (key === 'F3' && !shiftKey && !altKey) return 'formula.usarNome'; /* v0.6.316 */
+    if (altKey && !shiftKey && (key === ';' || code === 'Semicolon')) return 'editar.irEspecial|visiveis';
     if (key === 'F7' && !shiftKey && !altKey) return 'revisao.ortografia';
     if ((key === 'F11' && shiftKey && !altKey) || (key === 'F1' && shiftKey && altKey)) return 'planilha.novaAba';
     if (altKey && !shiftKey && (key === '=' || code === 'Equal')) return 'formula.autosoma';
@@ -28,6 +30,7 @@ export function atalhoDe({ key = '', code = '', ctrlKey = false, metaKey = false
     return null;
   }
   if (shiftKey) {
+    if (key === 'F3') return 'formula.nomesDaSelecao'; /* v0.6.316 */
     if (k === 'z') return 'cx:editar.refazer';
     if (k === 'u') return 'exibir.barraFormula';
     if (k === 'l') return 'dados.filtrar';

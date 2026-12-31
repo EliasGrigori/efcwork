@@ -18,7 +18,7 @@ import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHe
 import { geometria, divisaMaisPerto, pintarGrade, mesmasCores, ondeCaiu, textoCelula, fonteCanvas, FONTE_PADRAO, corLegivel, corDaGrade, estiloVisto, CURSOR_COL, CURSOR_LIN } from './grade.js';
 import { formatar, codigoPt, mudarCasas, FORMATO_MOEDA, FORMATO_PCT, ehFormatoData, FORMATOS } from './formato.js';
 import { TAMANHOS_LETRA } from './fontes.js';
-import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js'; import { JanelaLocalizar } from './localizarUi.jsx'; import { passosLocalizar, passosSubstituir, proximoDe, rxDe, trocarNaCelula } from './localizar.js';
+import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js'; import { JanelaLocalizar } from './localizarUi.jsx'; import { irEspecial, nomesDaSelecao, palpiteDaSerie, preencherSerie, TIPOS_IR } from './irEspecial.js'; import { JanelaIrEspecial, JanelaNomesSelecao, JanelaSerie, JanelaUsarNome } from './irEspecialUi.jsx'; import { passosLocalizar, passosSubstituir, proximoDe, rxDe, trocarNaCelula } from './localizar.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
 import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
@@ -43,7 +43,7 @@ import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
 import { ehPainel, painelVazio, novaPeca, arrumar, textoDoNumero, textoDaMeta, NOME_PECA, PAINEL, alturaDoPainel } from './painel.js';
 import { PainelView, JanelaPeca, JanelaGraficoPainel } from './painelUi.jsx';
-import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { estilosNoTrecho, rtDe, rtDepois, rtNoTrecho, rtSobra } from './ricoCelula.js'; import { CampoRico } from './campoRico.jsx';
+import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { mudancasEntre } from './subtotal.js'; import { estilosNoTrecho, rtDe, rtDepois, rtNoTrecho, rtSobra } from './ricoCelula.js'; import { CampoRico } from './campoRico.jsx';
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer.js'; /* v0.6.247 */
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
@@ -1557,16 +1557,21 @@ export function Planilha({ arquivo, cx }) {
 
   /** v0.6.254: copiar em pedaços. pronto(r) recebe { tsv, html, lim }; muitas = o texto só fica pronto depois (copiarParaFora.js) */
   const montarCopia = (recortar) => {
-    if (sel.faixas.length > 1) { cx.avisar('Para copiar, selecione uma faixa só.', { ic: 'aviso' }); return null; }
-    const f = normalFaixa(faixa);
-    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, n = (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
+    /* v0.6.316 (D-235): lista filtrada copia só o que aparece; várias faixas que formam uma grade (as mesmas linhas ou as mesmas colunas) vão juntas, como no Excel */
+    const varias = sel.faixas.length > 1; let so = null; const f = varias ? O.contorno(sel.faixas.map(normalFaixa)) : normalFaixa(faixa), fim = { l: Math.max(f.l1, usado.lMax), c: Math.max(f.c1, usado.cMax) };
+    { const g = varias ? O.gradeDeFaixas(sel.faixas.map(normalFaixa), fim) : null; if (varias && !g) { cx.avisar('Para copiar várias faixas juntas, elas precisam ter as mesmas linhas ou as mesmas colunas.', { ic: 'aviso' }); return null; } const some = O.filtrada(aba), L = g ? g.L : null, l2 = Math.min(f.l2, fim.l); let tem = !!g; if (!g) for (let l = f.l1; l <= l2; l++) if (some(l)) { tem = true; break; }
+      if (tem) { const Ls = (L || Array.from({ length: l2 - f.l1 + 1 }, (_, i) => f.l1 + i)).filter((l) => !some(l)); if (!Ls.length) { cx.avisar('Todas as linhas escolhidas estão escondidas pelo filtro.', { ic: 'aviso' }); return null; } so = { L: Ls, C: g ? g.C : Array.from({ length: Math.min(f.c2, fim.c) - f.c1 + 1 }, (_, j) => f.c1 + j) }; } }
+    if (recortar && so) { cx.avisar(varias ? 'Recortar vale para uma faixa só. Use Copiar.' : 'Há linhas escondidas pelo filtro no meio. Use Copiar (vão só as que aparecem) ou tire o filtro para recortar.', { ic: 'aviso' }); return null; }
+    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, n = so ? so.L.length * so.C.length : (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
     if (n > 200000) { cx.avisar('Seleção grande demais para copiar (mais de 200 mil células).', { ic: 'aviso' }); return null; }
     const marca = Math.random().toString(36).slice(2); let dar, r = null; const pronto = new Promise((ok) => { dar = ok; });
-    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
+    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca, so }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
     if (!r) clipInterno = null; /* o de antes não vale mais enquanto este fica pronto */
     setCopia(lim); return { r, pronto, marca, n };
   };
 
+  /* v0.6.316: colar várias linhas por cima da lista filtrada escreve também nas escondidas (como no Excel): avisa */
+  const avisarEscondidas = (area, linhas) => { const some = O.filtrada(aba); if (linhas < 2) return false; let n = 0; for (let l = area.l1; l <= area.l2 && l < area.l1 + 200000; l++) if (some(l)) n++; if (n) cx.avisar(`A colagem também escreveu em ${n === 1 ? '1 linha escondida' : `${n.toLocaleString('pt-BR')} linhas escondidas`} pelo filtro.`, { ic: 'aviso', acao: { rotulo: 'Desfazer', fazer: () => cx.executar('editar.desfazer') } }); return !!n; };
   const colarDados = ({ html, texto, modo = 'tudo', zero = null, lembrar = false }) => {
     if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return; }
     const marca = html && /data-efc="([^"]+)"/.exec(html);
@@ -1576,6 +1581,7 @@ export function Planilha({ arquivo, cx }) {
       mexerEmMuitas({ n: Math.max(conta(destino) > MAX_LIN ? 0 : conta(destino), clip.linhas.length * clip.linhas[0].length), fazendo: 'Colando…', feito: 'Colado.', rotulo: ({ area }) => { const n = conta(area); return (clip.recortar ? 'Mover ' : modo === 'valores' ? 'Colar valores em ' : 'Colar ') + n + (n === 1 ? ' célula' : ' células'); }, passos: (cc) => O.passosColar(cc, abaId, destino.l1, destino.c1, clip, { modo, recortar: clip.recortar, destinoFaixa: destino }), depois: ({ area }) => {
         if (clip.recortar && clipInterno === clip) { clipInterno = null; setCopia(null); mandarCopia(null); }
         setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] });
+        avisarEscondidas(area, clip.linhas.length);
       } });
       return;
     }
@@ -1610,7 +1616,7 @@ export function Planilha({ arquivo, cx }) {
     }
     const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } if (rica && modo === 'tudo') largurasDeLa(r.lote, abaId, rica.larg, destino, r.area); alargar(r.lote, abaId, itens); if (rica) acompanharTexto({ c, abaId, lote: r.lote, linhas: linhasTx.map((_, i) => destino.l1 + i), cheias, textoDe: textoVisto }); };
     mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: (cc) => passosColarDeFora({ c: cc, abaId, destino, linhasTx, modo, zero, lembrar, nfDe: nfDaRef(abaId), larguras, ...(rica ? { mesc: rica.mesc, comEstilo: rica.comEstilo } : {}) }), depois: (r) => {
-      setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' }); else if (rica && modo === 'tudo' && rica.comEstilo && (rica.mesc.length || rica.linhas.some((l) => l.some((x) => x.rt || (x.e && Object.keys(x.e).length))))) cx.avisar('Colado com a formatação de lá.', { ic: 'colar', acao: { rotulo: 'Só os valores', fazer: () => { cx.executar('editar.desfazer'); setTimeout(() => colarRef.current({ html, texto, modo: 'valores', zero: zero || undefined }), 60); } } });
+      setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); if (avisarEscondidas(r.area, linhasTx.length)) return; const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' }); else if (rica && modo === 'tudo' && rica.comEstilo && (rica.mesc.length || rica.linhas.some((l) => l.some((x) => x.rt || (x.e && Object.keys(x.e).length))))) cx.avisar('Colado com a formatação de lá.', { ic: 'colar', acao: { rotulo: 'Só os valores', fazer: () => { cx.executar('editar.desfazer'); setTimeout(() => colarRef.current({ html, texto, modo: 'valores', zero: zero || undefined }), 60); } } });
     } });
   };
   const colarRef = useRef(null); colarRef.current = colarDados;
@@ -1690,8 +1696,14 @@ export function Planilha({ arquivo, cx }) {
   const { estruturar, mexerEmMuitas, lerAosPoucos, trabalhando } = usarEstrutura({ c, abaId, motor, usado, somenteLeitura, mudar: mudarAgora, avisar: cel ? cx.avisar : null });
   const inserirLinhas = () => { const { i, n } = linhasSel(); if (n > 5000) { cx.avisar('Selecione até 5.000 linhas para inserir.', { ic: 'aviso' }); return; } estruturar('l', i, n, n === 1 ? `Inserir linha ${i + 1}` : `Inserir ${n} linhas`); }; /* v0.6.175: o motor leva os valores (não recalcula tudo) */
   const inserirColunas = () => { const { i, n } = colsSel(); if (n > 500) { cx.avisar('Selecione até 500 colunas para inserir.', { ic: 'aviso' }); return; } estruturar('c', i, n, n === 1 ? `Inserir coluna ${letraCol(i)}` : `Inserir ${n} colunas`); };
-  const excluirLinhas = () => { const { i, n } = linhasSel(), antes = contarRefErros(); estruturar('l', i, -n, n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`, () => avisarRefs(antes)); };
-  const excluirColunas = () => { const { i, n } = colsSel(), antes = contarRefErros(); estruturar('c', i, -n, n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`, () => avisarRefs(antes)); };
+  /* v0.6.316: várias linhas separadas (com Ctrl, ou com o filtro ligado): saem todas de uma vez, e a escondida pelo filtro fica */
+  const excluirVarias = (eixo) => {
+    const lin = eixo === 'l', gs = O.juntarTrechos(sel.faixas.map(normalFaixa).flatMap((f) => (lin ? O.trechosVisiveis(aba, f.l1, Math.min(f.l2, Math.max(f.l1, usado.lMax))) : [[f.c1, f.c2]]))); if (gs.length < 2 && !(lin && gs.length === 1 && gs[0][1] - gs[0][0] + 1 !== linhasSel().n && O.filtrada(aba) !== O.filtrada(null))) return false;
+    if (!gs.length) { cx.avisar('Todas as linhas escolhidas estão escondidas pelo filtro.', { ic: 'aviso' }); return true; } if (gs.length > 400) { cx.avisar(`São ${gs.length.toLocaleString('pt-BR')} pedaços separados. Classifique pela coluna do filtro antes: as linhas ficam juntas e saem de uma vez.`, { ic: 'aviso', longo: true }); return true; }
+    const n = gs.reduce((q, [a, b]) => q + b - a + 1, 0), antes = contarRefErros(), novo = O.excluirGrupos(c, abaId, eixo, gs); if (mudar(mudancasEntre(c, novo), `Excluir ${n} ${lin ? 'linhas' : 'colunas'}`)) { avisarRefs(antes); setSel({ ativa: lin ? { l: gs[0][0], c: sel.ativa.c } : { l: sel.ativa.l, c: gs[0][0] }, faixas: [lin ? { l1: gs[0][0], l2: gs[0][0], c1: 0, c2: MAX_COL - 1 } : { l1: 0, l2: MAX_LIN - 1, c1: gs[0][0], c2: gs[0][0] }] }); } return true;
+  };
+  const excluirLinhas = () => { if (excluirVarias('l')) return; const { i, n } = linhasSel(), antes = contarRefErros(); estruturar('l', i, -n, n === 1 ? `Excluir linha ${i + 1}` : `Excluir ${n} linhas`, () => avisarRefs(antes)); };
+  const excluirColunas = () => { if (excluirVarias('c')) return; const { i, n } = colsSel(), antes = contarRefErros(); estruturar('c', i, -n, n === 1 ? `Excluir coluna ${letraCol(i)}` : `Excluir ${n} colunas`, () => avisarRefs(antes)); };
   /* v0.6.198 (R51): Inserir e Excluir células; com linhas ou colunas inteiras escolhidas faz direto, como no Excel */
   const abrirDeslocar = (tipo) => {
     const f = normalFaixa(faixa), ins = tipo === 'inserir';
@@ -1740,6 +1752,8 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /* ---------- AutoSoma e "pôr a conta" ---------- */
+  /* v0.6.316: na lista filtrada a AutoSoma vira SUBTOTAL, que segue o filtro (o Excel faz igual) */
+  const contaDe = (fn, f) => { const k = { SOMA: 9, MÉDIA: 1, 'CONT.NÚM': 2, MÁXIMO: 4, MÍNIMO: 5 }[fn], some = O.filtrada(aba); if (k && f.l2 > f.l1) for (let l = f.l1; l <= f.l2; l++) if (some(l)) return `SUBTOTAL(${k};${textoFaixa(f)})`; return `${fn}(${textoFaixa(f)})`; };
   const autoSoma = (fn = 'SOMA') => {
     if (somenteLeitura) return;
     const f = normalFaixa(faixa);
@@ -1752,7 +1766,7 @@ export function Planilha({ arquivo, cx }) {
       let ini = a;
       while (ini - 1 >= 0 && num(ini - 1, col)) ini--;
       let txt;
-      if (a >= 0 && num(a, col)) txt = `=${fn}(${textoFaixa({ l1: ini, c1: col, l2: a, c2: col })})`;
+      if (a >= 0 && num(a, col)) txt = `=${contaDe(fn, { l1: ini, c1: col, l2: a, c2: col })}`;
       else {
         let b = col - 1;
         while (b >= 0 && !num(l, b) && b > col - 3) b--;
@@ -1774,7 +1788,7 @@ export function Planilha({ arquivo, cx }) {
         let l = Math.min(f.l2, usado.lMax) + 1;
         while (aba.cel[chave(l, col)] && (aba.cel[chave(l, col)].v !== undefined || aba.cel[chave(l, col)].f != null)) l++;
         if (l >= MAX_LIN) continue;
-        const fx = paraGuardar(`${fn}(${textoFaixa({ l1: f.l1, c1: col, l2: Math.min(f.l2, usado.lMax), c2: col })})`);
+        const fx = paraGuardar(contaDe(fn, { l1: f.l1, c1: col, l2: Math.min(f.l2, usado.lMax), c2: col }));
         lote.por(abaId, chave(l, col), { ...(aba.cel[chave(l, col)] || {}), f: fx });
         feitas.push(chave(l, col));
       }
@@ -2262,7 +2276,13 @@ export function Planilha({ arquivo, cx }) {
   };
 
   const usarFuncao = (f) => { if (editRef.current && editRef.current.texto.startsWith('=')) inserirNoCursor(f.pt + '('); else comecarEdicao({ texto: '=' + f.pt + '(', modo: 'entrar' }); };
+  const abrirIrEspecial = (valor) => { /* v0.6.316: vale também para quem só consulta */
+        const ir = (op) => { const r = irEspecial({ c, abaId, motor, faixas: sel.faixas.map(normalFaixa), ativa: sel.ativa, ...op }); if (r.erro) return r.erro; const a = r.faixas[0], dentro = r.faixas.some((f) => sel.ativa.l >= f.l1 && sel.ativa.l <= f.l2 && sel.ativa.c >= f.c1 && sel.ativa.c <= f.c2), at = dentro ? sel.ativa : { l: a.l1, c: a.c1 }; setSel({ ativa: at, faixas: r.faixas }); setTimeout(() => mostrarCelula(at.l, at.c, {}), 0); cx.avisar(`${r.n.toLocaleString('pt-BR')} ${r.n === 1 ? 'célula escolhida' : 'células escolhidas'}.${op.tipo === 'branco' ? ' Escreva e aperte Ctrl+Enter para preencher todas.' : ''}`, { ic: 'check' }); return ''; };
+        if (valor && TIPOS_IR.some(([k]) => k === valor)) { const e = ir({ tipo: valor }); if (e) cx.avisar(e, { ic: 'info' }); return; }
+        cx.perguntar({ Componente: JanelaIrEspecial, props: { subtitulo: contaCelulas(sel.faixas) > 1 ? `Dentro de ${nomeSel()}` : 'Na aba inteira', aoIr: ir } });
+      };
   const trata = (id) => {
+    if (id.startsWith('editar.irEspecial') && !painelAtivo) { abrirIrEspecial(id.split('|')[1]); return true; }
     const ed = (fn) => { if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return true; } fn(); return true; };
     /* v0.6.7: na aba Painel, os comandos de células não valem; Imprimir e PDF fazem o painel numa página */
     if (painelAtivo) {
@@ -2351,11 +2371,19 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.pincel': return ed(() => { setPincel(estiloAtivo); cx.avisar('Toque na célula ou arraste na faixa que vai receber o formato.', { ic: 'pincel' }); });
       case 'editar.localizar': setJanela({ tipo: 'localizar' }); return true;
       case 'editar.selecionarTudo': setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] }); return true;
-      case 'editar.preencherBaixo': return ed(() => {
-        const f = normalFaixa(faixa);
-        if (f.l1 === f.l2) { if (f.l1 === 0) return; preencherMuitas({ ...f, l1: f.l1 - 1, l2: f.l1 - 1 }, f, 'b', 'Preencher para baixo'); return; }
-        preencherMuitas({ ...f, l2: f.l1 }, { ...f, l1: f.l1 + 1 }, 'b', 'Preencher para baixo');
+      case 'editar.preencherBaixo': case 'editar.preencherCima': return ed(() => { /* v0.6.316: também para cima; na lista filtrada, a partir da primeira que aparece */
+        const f = normalFaixa(faixa), cima = id === 'editar.preencherCima', some = O.filtrada(aba), rot = cima ? 'Preencher para cima' : 'Preencher para baixo', d = cima ? 'c' : 'b'; let a = cima ? f.l2 : f.l1; const p = cima ? -1 : 1;
+        if (f.l1 === f.l2) { a -= p; while (a >= 0 && a < MAX_LIN && some(a)) a -= p; if (a < 0 || a >= MAX_LIN) return; preencherMuitas({ ...f, l1: a, l2: a }, f, d, rot); return; }
+        while (a >= f.l1 && a <= f.l2 && some(a)) a += p; if (a < f.l1 || a > f.l2 || (cima ? a === f.l1 : a === f.l2)) return; preencherMuitas({ ...f, l1: a, l2: a }, cima ? { ...f, l2: a - 1 } : { ...f, l1: a + 1 }, d, rot);
       });
+      case 'editar.preencherEsquerda': return ed(() => { const f = normalFaixa(faixa); if (f.c1 === f.c2) { if (f.c1 >= MAX_COL - 1) return; preencherMuitas({ ...f, c1: f.c1 + 1, c2: f.c1 + 1 }, f, 'e', 'Preencher para a esquerda'); return; } preencherMuitas({ ...f, c1: f.c2 }, { ...f, c2: f.c2 - 1 }, 'e', 'Preencher para a esquerda'); });
+      case 'editar.preencherSerie': return ed(() => { const f0 = normalFaixa(faixa), f = { ...f0, l2: Math.min(f0.l2, Math.max(f0.l1, f0.l1 + 199999)), c2: Math.min(f0.c2, f0.c1 + 2000) }; cx.perguntar({ Componente: JanelaSerie, props: { inicial: palpiteDaSerie(c, abaId, f), lerLimite: (t) => { const r = lerEntrada(t, 'General'); return typeof r.v === 'number' ? r.v : NaN; }, aoAplicar: (op) => { const r = preencherSerie(c, abaId, f, op); if (r.erro) return r.erro; if (!aplicarLote(r.lote, 'Preencher série')) return 'Não deu para preencher aqui.'; setSel({ ativa: sel.ativa, faixas: [r.area] }); return ''; } } }); });
+      case 'formula.nomesDaSelecao': return ed(() => {
+        const f = normalFaixa(faixa), lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, txt = (l, k) => textoCelula(motor, c, abaId, l, k).t, ehTx = (l, k) => typeof motor.valor(abaId, l, k) === 'string'; if (lim.l1 === lim.l2 && lim.c1 === lim.c2) { cx.avisar('Escolha a tabela com os títulos (na linha de cima ou na coluna da esquerda).', { ic: 'info' }); return; }
+        cx.perguntar({ Componente: JanelaNomesSelecao, props: { faixa: textoFaixa(lim), inicial: { cima: lim.l2 > lim.l1 && ehTx(lim.l1, lim.c2), esquerda: lim.c2 > lim.c1 && ehTx(lim.l2, lim.c1), baixo: false, direita: false }, contar: (o) => nomesDaSelecao(c, lim, o, txt), aoCriar: (o) => { const { itens } = nomesDaSelecao(c, lim, o, txt); let c2 = c; for (const x of itens) c2 = { ...c2, nomes: O.definirNome(c2, x.nome, O.refAbsoluta(c, abaId, x.f))['conteudo.nomes'] }; if (mudar({ 'conteudo.nomes': c2.nomes }, itens.length === 1 ? `Dar nome ${itens[0].nome}` : `Criar ${itens.length} nomes`)) cx.avisar(`${itens.length === 1 ? `Nome ${itens[0].nome} criado` : `${itens.length} nomes criados`}. Use nas fórmulas: =SOMA(${itens[0].nome})`, { ic: 'check' }); } } });
+      });
+      case 'formula.usarNome': { if (somenteLeitura) return true; const l = Object.entries(c.nomes || {}).filter(([, d]) => d && d.n && !/^_xlnm/i.test(d.n)).map(([k, d]) => ({ k, n: d.n, vale: '=' + paraMostrar(d.ref) })).sort((a, b) => a.n.localeCompare(b.n, 'pt-BR')); if (!l.length) { cx.avisar('Ainda não há nomes. Use Fórmulas, Definir Nome.', { ic: 'info' }); return true; }
+        cx.perguntar({ Componente: JanelaUsarNome, props: { nomes: l, aoUsar: (n) => setTimeout(() => { const e = editRef.current; if (e && e.texto.startsWith('=')) inserirNoCursor(n); else { if (e) confirmar(); comecarEdicao({ texto: '=' + n, modo: 'entrar' }); } }, 40) } }); return true; }
       case 'editar.preencherDireita': return ed(() => {
         const f = normalFaixa(faixa);
         if (f.c1 === f.c2) { if (f.c1 === 0) return; preencherMuitas({ ...f, c1: f.c1 - 1, c2: f.c1 - 1 }, f, 'd', 'Preencher para a direita'); return; }
@@ -2635,7 +2663,7 @@ export function Planilha({ arquivo, cx }) {
 
   /* status: soma, média e contagem da seleção (PL06) */
   const calc = useMemo(() => {
-    let soma = 0, n = 0, cont = 0, min = Infinity, max = -Infinity, celulas = 0;
+    let soma = 0, n = 0, cont = 0, min = Infinity, max = -Infinity, celulas = 0; const some = O.filtrada(aba); /* v0.6.316: a linha que o filtro esconde não entra na conta, como no Excel */
     for (const f0 of sel.faixas) {
       const f = normalFaixa(f0);
       celulas += (f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1);
@@ -2643,7 +2671,7 @@ export function Planilha({ arquivo, cx }) {
       if (lim.l2 < lim.l1 || lim.c2 < lim.c1) continue;
       const area = (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
       const visitar = (l, col) => {
-        const v = motor.valor(abaId, l, col);
+        if (some(l)) return; const v = motor.valor(abaId, l, col);
         if (v == null || v === '') return;
         cont++;
         if (typeof v === 'number') { soma += v; n++; if (v < min) min = v; if (v > max) max = v; }

@@ -186,3 +186,5 @@ testar-colar-formatado
 testar-colar-formatado-cel
 testar-localizar-planilha
 testar-localizar-planilha-cel
+testar-filtrada
+testar-filtrada-cel

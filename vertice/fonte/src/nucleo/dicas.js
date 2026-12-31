@@ -353,6 +353,12 @@ export const DESCRICAO = {
   'formatar.aumentarRecuo': 'Afasta o texto da borda da célula (um nível de recuo a mais), como no Excel.',
   'formatar.orientacao': 'Gira o texto da célula: inclinado, para cima, para baixo ou com as letras em pé.',
   'formatar.estiloCelula': 'Estilos prontos do Excel: Bom, Ruim, Neutro, Título, Total e outros.',
+  'editar.irEspecial': 'Escolhe de uma vez as células em branco, as fórmulas, as que aparecem, as com comentário e outras.',
+  'editar.preencherCima': 'Copia a célula de baixo para toda a seleção, para cima.',
+  'editar.preencherEsquerda': 'Copia a célula da direita para toda a seleção, para a esquerda.',
+  'editar.preencherSerie': 'Continua a sequência: de tanto em tanto, multiplicando ou por data (dia, dia útil, mês ou ano).',
+  'formula.nomesDaSelecao': 'Dá nome às colunas ou linhas da tabela usando os títulos dela.',
+  'formula.usarNome': 'Mostra os nomes da pasta para pôr na fórmula.',
   'editar.irParaPl': 'Vai até uma célula ou um nome (F5): escreva na Caixa de Nome.',
   'formatar.mesclar': 'Junta as células selecionadas numa só e põe o texto no meio.',
   'formatar.mesclarAtraves': 'Junta as colunas de cada linha da seleção, linha por linha (uma mescla por linha).', /* v0.6.176 */
@@ -697,7 +703,7 @@ export const ATALHOS = {
        com o app instalado vale Ctrl+N; em qualquer lugar valem Ctrl+2 e Ctrl+Alt+N. Ctrl+B é Salvar, como no Excel em português. */
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'formatar.tachado': 'Ctrl+5', 'arquivo.salvar': 'Ctrl+B',
     'formatar.formatoNumero': 'Ctrl+1', 'formatar.moeda': 'Ctrl+Shift+$', 'formatar.porcentagem': 'Ctrl+Shift+%',
-    'editar.preencherBaixo': 'Ctrl+D', 'editar.preencherDireita': 'Ctrl+R', 'editar.localizar': 'Ctrl+L',
+    'editar.preencherBaixo': 'Ctrl+D', 'editar.preencherDireita': 'Ctrl+R', 'formula.usarNome': 'F3', 'formula.nomesDaSelecao': 'Ctrl+Shift+F3', 'editar.localizar': 'Ctrl+L',
     'formula.autosoma': 'Alt+=', 'exibir.barraFormula': 'Ctrl+Shift+U', 'planilha.limparConteudo': 'Delete',
     'inserir.link': 'Ctrl+K', 'inserir.tabela': 'Ctrl+Alt+T', 'dados.filtrar': 'Ctrl+Shift+L', 'formula.inserir': 'Shift+F3',
     'planilha.ocultarLinha': 'Ctrl+9', 'planilha.ocultarColuna': 'Ctrl+0', 'planilha.novaAba': 'Shift+F11', 'revisao.ortografia': 'F7',

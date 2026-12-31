@@ -4,6 +4,7 @@ import { dimsDoCx } from './xlsx/cxXlsx.js'; import { tudo } from '../nucleo/tar
 import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, textoFaixa, normalFaixa } from './ref.js'; import { titularColunasNovas } from './tituloColuna.js'; /* v0.6.61 */
 import { reescrever, deslocar, ajustarEstrutura, renomearAbaNaArvore, excluirAbaNaArvore, renomearNomeNaArvore, paraMostrar, lerGuardada, escrever, mapearRefs } from './formula.js';
 import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardarValor, eixo as eixoTam, largPadrao, altPadrao } from './modelo.js';
+import { criarDiff, aplicarDiff } from '../nucleo/diff.js';
 import { ajustarObjetosEstrutura } from './objetos.js'; import { rtComEstilo, rtDe } from './ricoCelula.js';
 import { refsDoPlano } from './graficoPlano.js';
 import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURAS, moverIntervalos } from './protecao.js'; /* v0.6.240 */
@@ -88,14 +89,30 @@ export function* passosExistentes(aba, f) {
 
 /* ---------------- conteúdo ---------------- */
 
+/* v0.6.316 (D-235): com o filtro ligado, copiar, apagar, formatar, preencher e excluir linhas mexem só no que aparece, como no Excel. A linha escondida à
+   mão continua entrando (no Excel também). filtrada(aba)(l) → a linha l foi escondida pelo filtro. */
+const NAO = () => false;
+export function filtrada(aba) { const F = aba && aba.ocF, H = aba && aba.ocL; if (!F || !H) return NAO; for (const k in F) if (F[k]) return (l) => !!(F[k] && F[l] && H[l]); return NAO; }
+/** as linhas da faixa que aparecem, em trechos seguidos: [[de, até]] */
+export function trechosVisiveis(aba, l1, l2) { const some = filtrada(aba), out = []; if (some === NAO) return [[l1, l2]]; let i = l1; for (let l = l1; l <= l2 + 1; l++) if (l > l2 || some(l)) { if (l > i) out.push([i, l - 1]); i = l + 1; } return out; }
+
+export const contorno = (fs) => ({ l1: Math.min(...fs.map((f) => f.l1)), l2: Math.max(...fs.map((f) => f.l2)), c1: Math.min(...fs.map((f) => f.c1)), c2: Math.max(...fs.map((f) => f.c2)) });
+/** trechos que se tocam ou se repetem viram um só: [[de, até]] em ordem */
+export function juntarTrechos(l) { const r = []; for (const [a, b] of [...l].sort((x, y) => x[0] - y[0])) { const u = r[r.length - 1]; if (u && a <= u[1] + 1) u[1] = Math.max(u[1], b); else r.push([a, b]); } return r; }
+/** várias faixas que juntas são "estas linhas × estas colunas" → { L, C }; senão null. fim = até onde há conteúdo */
+export function gradeDeFaixas(fs, fim) {
+  const gl = juntarTrechos(fs.map((f) => [f.l1, Math.min(f.l2, Math.max(f.l1, fim.l))])), gc = juntarTrechos(fs.map((f) => [f.c1, Math.min(f.c2, Math.max(f.c1, fim.c))])), lista = (g) => g.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)), nl = gl.reduce((q, [a, b]) => q + b - a + 1, 0), nc = gc.reduce((q, [a, b]) => q + b - a + 1, 0); if (nl * nc > 1e6) return null;
+  let area = 0; for (const f of fs) area += (Math.min(f.l2, Math.max(f.l1, fim.l)) - f.l1 + 1) * (Math.min(f.c2, Math.max(f.c1, fim.c)) - f.c1 + 1); return area === nl * nc ? { L: lista(gl), C: lista(gc) } : null;
+}
+
 /** Apaga só o conteúdo (Delete): o formato fica. */
 export const limparConteudo = (c, abaId, faixas) => tudo(passosLimparConteudo(c, abaId, faixas));
 export function* passosLimparConteudo(c, abaId, faixas) { /* v0.6.254: em pedaços */
   let q = 0;
   const lote = new Lote(c);
-  const aba = c.abas[abaId];
-  for (const f of faixas) for (const [, , k] of yield* passosExistentes(aba, f)) {
-    if (++q % 2000 === 0) yield; const cel = aba.cel[k];
+  const aba = c.abas[abaId], some = filtrada(aba);
+  for (const f of faixas) for (const [l, , k] of yield* passosExistentes(aba, f)) {
+    if (++q % 2000 === 0) yield; if (some(l)) continue; const cel = aba.cel[k];
     if (cel.v === undefined && cel.f == null && !cel.im) continue;
     const { v, f: ff, im, ...resto } = cel;
     lote.por(abaId, k, resto);
@@ -105,10 +122,10 @@ export function* passosLimparConteudo(c, abaId, faixas) { /* v0.6.254: em pedaç
 
 export function limparFormatos(c, abaId, faixas) {
   const lote = new Lote(c);
-  const aba = c.abas[abaId];
-  for (const f of faixas) for (const [, , k] of existentes(aba, f)) {
+  const aba = c.abas[abaId], some = filtrada(aba);
+  for (const f of faixas) for (const [l, , k] of existentes(aba, f)) {
     const cel = aba.cel[k];
-    if (!cel.s) continue;
+    if (!cel.s || some(l)) continue;
     const { s, ...resto } = cel;
     lote.por(abaId, k, resto);
   }
@@ -122,13 +139,13 @@ export function limparFormatos(c, abaId, faixas) {
  * Com coluna/linha inteira selecionada, mexe só nas células que existem (mais as da área usada).
  */
 export function mudarEstilo(c, abaId, faixas, fn, lote = new Lote(c)) {
-  const aba = c.abas[abaId];
+  const aba = c.abas[abaId], some = filtrada(aba);
   const visto = new Set();
   for (const f0 of faixas) {
     const area = (f0.l2 - f0.l1 + 1) * (f0.c2 - f0.c1 + 1);
     const lista = area <= 20000 ? [...celulasDaFaixa(f0)].map(([l, cc]) => [l, cc, chave(l, cc)]) : existentes(aba, f0);
-    for (const [, , k] of lista) {
-      if (visto.has(k)) continue;
+    for (const [l, , k] of lista) {
+      if (visto.has(k) || some(l)) continue;
       visto.add(k);
       const cel = lote.pegar(abaId, k) || {};
       const e = estiloDe({ estilos: lote.estilos }, cel);
@@ -146,11 +163,11 @@ export function mudarEstilo(c, abaId, faixas, fn, lote = new Lote(c)) {
 
 /** Bordas: tipo 'todas' | 'contorno' | 'baixo' | 'cima' | 'esq' | 'dir' | 'nenhuma' | 'grossa' */
 export function aplicarBordas(c, abaId, faixas, tipo) {
-  const lote = new Lote(c);
+  const lote = new Lote(c), some = filtrada(c.abas[abaId]);
   for (const f of faixas) {
     mudarEstilo(c, abaId, [f], (e) => e, lote); // garante as células
     for (const [l, cc] of celulasDaFaixa(f)) {
-      const k = chave(l, cc);
+      if (some(l)) continue; const k = chave(l, cc);
       const cel = lote.pegar(abaId, k) || {};
       const e = { ...estiloDe({ estilos: lote.estilos }, cel) };
       let bd = { ...(e.bd || {}) };
@@ -201,11 +218,18 @@ export function transporFormula(f, lO, cO, lN, cN) {
  * dir: 'b' (baixo), 'c' (cima), 'd' (direita), 'e' (esquerda).
  */
 export const preencher = (c, abaId, origem, destino, dir) => tudo(passosPreencher(c, abaId, origem, destino, dir));
+/* na lista filtrada preencher é copiar: a linha escondida não dá nem recebe, e não há sequência (o Excel faz igual) */
+function* preencherFiltrada(c, abaId, o, d, dir, lote, some) {
+  const aba = c.abas[abaId], vert = dir === 'b' || dir === 'c', tras = dir === 'c' || dir === 'e'; let q = 0; const lista = (a, b) => { const r = []; for (let l = a; l <= b; l++) if (!some(l)) r.push(l); return r; }, poe = function* (lo, co, ld, cd) { if (++q % 500 === 0) yield; const x = aba.cel[chave(lo, co)]; lote.por(abaId, chave(ld, cd), x ? (x.f != null ? { ...x, f: moverFormula(x.f, ld - lo, cd - co) } : { ...x }) : undefined); };
+  if (vert) { const L = lista(o.l1, o.l2), D = lista(d.l1, d.l2); if (!L.length) return; if (tras) { L.reverse(); D.reverse(); } for (let i = 0; i < D.length; i++) for (let k = o.c1; k <= o.c2; k++) yield* poe(L[i % L.length], k, D[i], k); return; }
+  const n = o.c2 - o.c1 + 1; for (const l of lista(o.l1, o.l2)) for (let k = d.c1; k <= d.c2; k++) yield* poe(l, tras ? o.c2 - ((o.c1 - 1 - k) % n) : o.c1 + ((k - d.c1) % n), l, k);
+}
 export function* passosPreencher(c, abaId, origem, destino, dir) { /* v0.6.254: em pedaços */
   let q = 0;
   const lote = new Lote(c);
   const aba = c.abas[abaId];
-  const vertical = dir === 'b' || dir === 'c';
+  const vertical = dir === 'b' || dir === 'c', some = filtrada(aba); let pulos = false; if (some !== NAO) for (let l = Math.min(origem.l1, destino.l1); l <= Math.max(origem.l2, destino.l2); l++) if (some(l)) { pulos = true; break; }
+  if (pulos) { yield* preencherFiltrada(c, abaId, origem, destino, dir, lote, some); return lote; }
   const nOrig = vertical ? origem.l2 - origem.l1 + 1 : origem.c2 - origem.c1 + 1;
   const nDest = vertical ? destino.l2 - destino.l1 + 1 : destino.c2 - destino.c1 + 1;
   const faixas = vertical ? origem.c2 - origem.c1 + 1 : origem.l2 - origem.l1 + 1;
@@ -246,9 +270,9 @@ export function* passosPreencher(c, abaId, origem, destino, dir) { /* v0.6.254: 
 /** Ctrl+Enter: o mesmo conteúdo em toda a seleção (fórmula anda como no Excel). */
 export const preencherSelecao = (c, abaId, faixas, celBase, lBase, cBase) => tudo(passosPreencherSelecao(c, abaId, faixas, celBase, lBase, cBase));
 export function* passosPreencherSelecao(c, abaId, faixas, celBase, lBase, cBase) {
-  const lote = new Lote(c); let q = 0;
+  const lote = new Lote(c), some = filtrada(c.abas[abaId]); let q = 0;
   for (const f of faixas) for (const [l, cc] of celulasDaFaixa(f)) {
-    if (++q % 500 === 0) yield; const k = chave(l, cc);
+    if (++q % 500 === 0) yield; if (some(l)) continue; const k = chave(l, cc);
     const atual = c.abas[abaId].cel[k] || {};
     const nova = { ...atual };
     delete nova.v; delete nova.f; delete nova.da; delete nova.lg;
@@ -264,18 +288,26 @@ export function* passosPreencherSelecao(c, abaId, faixas, celBase, lBase, cBase)
 
 /** O que vai para a área de transferência interna: as células com fórmulas e estilos. */
 export const copiar = (c, abaId, f, motor) => tudo(passosCopiar(c, abaId, f, motor));
-export function* passosCopiar(c, abaId, f, motor) { /* v0.6.254: em pedaços */
+/* v0.6.316: so = { L: [linhas], C: [colunas] }: copia só essas (lista filtrada, várias faixas, células visíveis); f é o retângulo em volta */
+export const linhaDoClip = (clip, i) => (clip.L ? clip.L[i] : clip.f.l1 + i), colunaDoClip = (clip, j) => (clip.C ? clip.C[j] : clip.f.c1 + j);
+const seguidos = (l) => { const r = []; l.forEach((x, i) => { const u = r[r.length - 1]; if (u && x === u.a + u.n) u.n++; else r.push({ a: x, i, n: 1 }); }); return r; };
+function regrasSalteadas(aba, so) {
+  const R = { val: [], cf: [], com: [], mini: [] }; if (!(aba.val || aba.cf || aba.com || aba.mini)) return R; const gl = seguidos(so.L), gc = seguidos(so.C); if (gl.length * gc.length > 2000) return R;
+  for (const a of gl) for (const b of gc) { const r = regrasDaFaixa(aba, { l1: a.a, l2: a.a + a.n - 1, c1: b.a, c2: b.a + b.n - 1 }); for (const k of ['val', 'cf']) for (const x of r[k]) { const q = ancoraDe(x.rel); R[k].push({ ...x, orig: { l: a.a + q.l, c: b.a + q.c }, rel: x.rel.map((z) => ({ l1: z.l1 + a.i, l2: z.l2 + a.i, c1: z.c1 + b.i, c2: z.c2 + b.i })) }); } for (const k of ['com', 'mini']) for (const x of r[k]) R[k].push({ ...x, ol: a.a + x.l, oc: b.a + x.c, l: x.l + a.i, c: x.c + b.i }); }
+  return R;
+}
+export function* passosCopiar(c, abaId, f, motor, so = null) { /* v0.6.254: em pedaços */
   const aba = c.abas[abaId];
-  const linhas = [];
-  for (let l = f.l1; l <= f.l2; l++) {
-    if (l % 50 === 0) yield; const lin = [];
-    for (let cc = f.c1; cc <= f.c2; cc++) {
+  const linhas = [], LL = so ? so.L : Array.from({ length: f.l2 - f.l1 + 1 }, (_, i) => f.l1 + i), CC = so ? so.C : Array.from({ length: f.c2 - f.c1 + 1 }, (_, j) => f.c1 + j);
+  for (let i = 0; i < LL.length; i++) {
+    const l = LL[i]; if (i % 50 === 0) yield; const lin = [];
+    for (const cc of CC) {
       const cel = aba.cel[chave(l, cc)];
       lin.push({ cel: cel ? { ...cel } : null, estilo: cel && cel.s ? c.estilos[cel.s] : null, valor: motor ? motor.valor(abaId, l, cc) : valorGuardado(cel) });
     }
     linhas.push(lin);
   }
-  return { abaId, f, linhas, larguras: null, regras: regrasDaFaixa(aba, f) };
+  return { abaId, f, linhas, larguras: null, ...(so ? { L: so.L, C: so.C, regras: regrasSalteadas(aba, so) } : { regras: regrasDaFaixa(aba, f) }) };
 }
 
 /* v0.6.0: validação, cores por regra e comentários vão junto ao copiar (como "Colar tudo" do Excel) */
@@ -304,7 +336,7 @@ function regrasDaFaixa(aba, f) {
   const mini = []; for (const [k, v] of Object.entries(aba.mini || {})) { const p = lerChave(k); if (p && p.l >= f.l1 && p.l <= f.l2 && p.c >= f.c1 && p.c <= f.c2) mini.push({ l: p.l - f.l1, c: p.c - f.c1, v }); } /* v0.6.231 */
   return { val: pega(aba.val), cf: pega(aba.cf), com, mini };
 }
-const mesmaRegra = (a, b) => { const x = { ...a }, y = { ...b }; for (const o of [x, y]) { delete o.fx; delete o.id; delete o.rel; } return JSON.stringify(x) === JSON.stringify(y); };
+const mesmaRegra = (a, b) => { const x = { ...a }, y = { ...b }; for (const o of [x, y]) { delete o.fx; delete o.id; delete o.rel; delete o.orig; } return JSON.stringify(x) === JSON.stringify(y); };
 /** Põe as regras copiadas no destino (lote.outras). blocos: [{ l, c }] cantos onde cada cópia foi colada. */
 export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v0.6.198: também 'validacao' e 'comentarios' (Colar Especial) */
   const R = clip.regras;
@@ -329,15 +361,15 @@ export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v
   if (modo === 'tudo' && (R.mini && R.mini.length || aba.mini)) {
     const mao = { ...(semMinisNaFaixa({ mini: atual('mini') }, area).mapa || {}) }, mesmaAba = clip.abaId === abaId;
     if (recortar && clip.abaId && R.mini.length) { const o = mesmaAba ? mao : { ...(c.abas[clip.abaId].mini || {}) }; for (const x of R.mini) delete o[chave(clip.f.l1 + x.l, clip.f.c1 + x.c)]; if (!mesmaAba) lote.outras[`conteudo.abas.${clip.abaId}.mini`] = Object.keys(o).length ? o : undefined; }
-    for (const b of blocos) { const gs = {}; for (const x of (R.mini || [])) { const g = gs[x.v.g] || (gs[x.v.g] = recortar ? x.v.g : novoGrupo()), v = recortar ? { ...x.v, ...(mesmaAba || x.v.a ? {} : { a: clip.abaId }) } : andar(x.v, b.l - clip.f.l1, b.c - clip.f.c1, g); if (v) mao[chave(b.l + x.l, b.c + x.c)] = v; } }
+    for (const b of blocos) { const gs = {}; for (const x of (R.mini || [])) { const g = gs[x.v.g] || (gs[x.v.g] = recortar ? x.v.g : novoGrupo()), v = recortar ? { ...x.v, ...(mesmaAba || x.v.a ? {} : { a: clip.abaId }) } : andar(x.v, b.l + x.l - (x.ol ?? clip.f.l1 + x.l), b.c + x.c - (x.oc ?? clip.f.c1 + x.c), g); if (v) mao[chave(b.l + x.l, b.c + x.c)] = v; } }
     if (Object.keys(mao).length || aba.mini) lote.outras[k('mini')] = Object.keys(mao).length ? mao : undefined;
   }
   const novasDe = (lista) => {
     const out = [];
     for (const r of lista) for (const b of blocos) {
       const fs = r.rel.map((x) => ({ l1: b.l + x.l1, c1: b.c + x.c1, l2: Math.min(MAX_LIN - 1, b.l + x.l2), c2: Math.min(MAX_COL - 1, b.c + x.c2) }));
-      const a0 = ancoraDe(r.rel.map((x) => ({ l1: clip.f.l1 + x.l1, c1: clip.f.c1 + x.c1 }))), a1 = ancoraDe(fs);
-      const { rel, ...resto } = moverParams(r, a1.l - a0.l, a1.c - a0.c); void rel;
+      const a0 = r.orig || ancoraDe(r.rel.map((x) => ({ l1: clip.f.l1 + x.l1, c1: clip.f.c1 + x.c1 }))), a1 = ancoraDe(fs);
+      const { rel, orig, ...resto } = moverParams(r, a1.l - a0.l, a1.c - a0.c); void rel; void orig;
       out.push({ ...resto, fx: textoFaixas(fs) });
     }
     return out;
@@ -375,6 +407,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
     const dl = destinoFaixa.l2 - destinoFaixa.l1 + 1, dc = destinoFaixa.c2 - destinoFaixa.c1 + 1;
     if (dl % L === 0 && dc % C === 0) { repL = dl / L; repC = dc / C; }
   }
+  const some = L === 1 && repL > 1 ? filtrada(c.abas[abaId]) : NAO; /* v0.6.316: uma linha colada em várias: só nas que aparecem */
   if (recortar && clip.abaId) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
       if (++q % 2000 === 0) yield; lote.por(clip.abaId, chave(clip.f.l1 + i, clip.f.c1 + j), undefined);
@@ -383,7 +416,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
   for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
       if (++q % 1000 === 0) yield; const l = transpor ? l0 + j : l0 + ri * L + i, cc = transpor ? c0 + i : c0 + rj * C + j;
-      if (l >= MAX_LIN || cc >= MAX_COL) continue;
+      if (l >= MAX_LIN || cc >= MAX_COL || some(l)) continue;
       const item = clip.linhas[i][j];
       const k = chave(l, cc);
       const atual = lote.pegar(abaId, k) || {};
@@ -392,13 +425,13 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         /* Colar Vínculo: a célula passa a mostrar a de origem (=A1, ou ='Outra aba'!A1), com o formato que já tinha */
         nova = { ...atual }; delete nova.v;
         const nomeO = clip.abaId && clip.abaId !== abaId && c.abas[clip.abaId] ? c.abas[clip.abaId].nome : null;
-        const ref = letraCol(clip.f.c1 + j) + (clip.f.l1 + i + 1);
+        const ref = letraCol(colunaDoClip(clip, j)) + (linhaDoClip(clip, i) + 1);
         if (clip.f) nova.f = nomeO ? (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(nomeO) ? nomeO : "'" + nomeO.replace(/'/g, "''") + "'") + '!' + ref : ref;
       } else if (modo === 'formulas' || transpor) {
         /* Fórmulas: o conteúdo (fórmula ou valor) sem o formato de lá; Transpor: tudo, com linhas e colunas trocadas */
         nova = modo === 'formulas' ? { ...atual } : {};
         delete nova.f; delete nova.v;
-        if (item && item.cel && item.cel.f != null) nova.f = transpor ? transporFormula(item.cel.f, clip.f.l1 + i, clip.f.c1 + j, l, cc) : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
+        if (item && item.cel && item.cel.f != null) nova.f = transpor ? transporFormula(item.cel.f, linhaDoClip(clip, i), colunaDoClip(clip, j), l, cc) : moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
         else if (item && item.cel && item.cel.v !== undefined) nova.v = item.cel.v;
         else if (item && item.valor != null) nova.v = paraGuardarValor(item.valor);
         if (transpor && item && item.cel && item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im };
@@ -416,8 +449,8 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         nova = {};
         if (item && item.cel) {
           if (item.cel.f != null) {
-            nova.f = recortar ? item.cel.f : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
-            if (clip.abaId && clip.abaId !== abaId && !recortar) nova.f = item.cel.f && moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
+            nova.f = recortar ? item.cel.f : moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
+            if (clip.abaId && clip.abaId !== abaId && !recortar) nova.f = item.cel.f && moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
           } else if (item.cel.v !== undefined) { nova.v = item.cel.v; if (item.cel.rt) nova.rt = item.cel.rt; }
           if (item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; /* v0.6.285 (Grok 232.4): a foto da célula vai junto */ if (item.cel.lk) nova.lk = { ...item.cel.lk }; // v0.6.4 (Grok B07): o link vai junto ao colar
           if (item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
@@ -476,6 +509,8 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
 /* ---------------- inserir e excluir linhas e colunas ---------------- */
 
 /** n > 0 insere, n < 0 exclui, a partir do índice i. eixo 'l' ou 'c'. Ajusta fórmulas de todas as abas. */
+/** v0.6.316: exclui várias linhas (ou colunas) separadas de uma vez. grupos: [[de, até]] em ordem. Devolve o conteúdo novo. */
+export function excluirGrupos(c, abaId, eixo, grupos) { let e = { conteudo: c }; for (let k = grupos.length - 1; k >= 0; k--) e = aplicarDiff(e, criarDiff(e, estrutura(e.conteudo, abaId, eixo, grupos[k][0], -(grupos[k][1] - grupos[k][0] + 1)))); return e.conteudo; }
 export const estrutura = (c, abaId, eixo, i, n) => tudo(passosEstrutura(c, abaId, eixo, i, n));
 /** v0.6.249: a mesma conta em pedaços (nucleo/tarefa.js), para a planilha gigante */
 export function* passosEstrutura(c, abaId, eixo, i, n, guardar = false) {

@@ -78,7 +78,7 @@ const FAIXAS = {
       { nome: 'Biblioteca de Funções', itens: [['g', 'formula.inserir'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
         ['col', [['menu', 'fnLogica'], ['menu', 'fnTexto'], ['menu', 'fnData']]],
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
-      { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome']]] },
+      { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome', 'formula.usarNome', 'formula.nomesDaSelecao']]] },
       { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']], ['g', 'formula.inspecao']] },
       { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora'], ['g', 'formula.iterativo']] },
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
