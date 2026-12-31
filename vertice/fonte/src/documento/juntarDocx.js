@@ -14,16 +14,16 @@ const relsDe = (n) => n.replace(/([^/]+)$/, '_rels/$1.rels');
 const caminho = (base, alvo) => { if (alvo.startsWith('/')) return alvo.slice(1); const p = base.split('/').slice(0, -1); for (const x of alvo.split('/')) if (x === '..') p.pop(); else if (x !== '.') p.push(x); return p.join('/'); };
 const escRx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** tira do pedaço o que só faz sentido no documento de onde veio: as seções; e, no Comparar, as notas e os comentários (na cópia eles vão junto: juntarNotas.js) */
-export function limparDeFora(xml, notas = false) {
-  const x = xml.replace(/<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/g, ''); if (notas) return x;
+/** tira do pedaço o que só faz sentido no documento de onde veio: as seções; e, no Comparar, as notas e os comentários (na cópia eles vão junto: juntarNotas.js). v0.6.308: a cópia leva também as seções dos parágrafos (secoes), com o cabeçalho e o rodapé */
+export function limparDeFora(xml, notas = false, secoes = false) {
+  const x = secoes ? xml : xml.replace(/<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/g, ''); if (notas) return x;
   return x.replace(/<w:comment(?:RangeStart|RangeEnd)\b[^>]*\/>/g, '')
     .replace(/<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?<w:(?:footnoteReference|endnoteReference|commentReference)\b[^>]*\/>(?:(?!<\/w:r>)[\s\S])*?<\/w:r>/g, '');
 }
 
 /** corpo (XML de blocos) da origem → { partes, corpo } do destino, com as figuras, os links, as listas e os estilos dele */
-export function juntar(destino, origem, corpo0, { notas = true } = {}) {
-  let partes = destino, corpo = limparDeFora(corpo0, notas);
+export function juntar(destino, origem, corpo0, { notas = true, secoes = false } = {}) {
+  let partes = destino, corpo = limparDeFora(corpo0, notas, secoes);
   const CT = '[Content_Types].xml', ctO = tx(origem, CT), feitos = new Map(), nomes = new Set(partes.map((p) => p.nome));
   const comTipo = (nome, deQual) => { /* o tipo da parte nova, igual ao da origem */
     let ct = tx(partes, CT); if (!ct) return; const ov = new RegExp(`<Override\\b[^>]*PartName="/${escRx(deQual)}"[^>]*>`).exec(ctO), ext = nome.slice(nome.lastIndexOf('.') + 1).toLowerCase();
@@ -58,6 +58,9 @@ export function juntar(destino, origem, corpo0, { notas = true } = {}) {
   /* v0.6.301: as notas e os comentários entram na fila atrás do texto (os estilos e as listas deles são trocados do mesmo jeito) e saem no fim */
   const N = notas ? separarNotas(partes, origem, corpo, { troca: (x, parte) => ligar(x, parte, relsDe(parte)) }) : { corpo, itens: [] };
   corpo = N.corpo + N.itens.map((i) => '\u0003' + i.xml).join('');
+  /* v0.6.308: o texto dos cabeçalhos e rodapés que vieram com as seções também entra na fila, para os estilos e as listas dele */
+  const H = secoes ? [...feitos.values()].filter((n) => /^word\/(?:header|footer)\d*\.xml$/.test(n)).map((nome) => ({ nome, xml: tx(partes, nome) })) : [];
+  corpo += H.map((h) => '\u0004' + h.xml).join('');
 
   /* estilos: o que o documento já tem (pelo nome) é o dele; o que falta vai junto, com os de que ele depende */
   const estO = tx(origem, 'word/styles.xml'), listar = (x) => new Map([...String(x).matchAll(/<w:style\b[^>]*>[\s\S]*?<\/w:style>/g)].map((m) => [at(m[0], 'w:styleId'), m[0]])), nomeDe = (x) => ((/<w:name\b[^>]*w:val="([^"]*)"/.exec(x) || [])[1] || '').toLowerCase(), tipoDe = (x) => at(x.slice(0, x.indexOf('>') + 1), 'w:type');
@@ -89,11 +92,12 @@ export function juntar(destino, origem, corpo0, { notas = true } = {}) {
   const trocaListas = (x) => x.replace(/<w:numId\b[^>]*w:val="([^"]*)"[^>]*\/>/g, (t, id) => { const q = levarLista(id); return q ? `<w:numId w:val="${q}"/>` : '<w:numId w:val="0"/>'; });
   corpo = trocaListas(corpo);
   if (novosEst.length) { const nv = novosEst.map(trocaListas).join(''); estD = tx(partes, 'word/styles.xml'); partes = por(partes, 'word/styles.xml', estD.replace(/<\/w:styles>\s*$/, () => nv + '</w:styles>')); }
+  if (H.length) { const l = corpo.split('\u0004'); corpo = l[0]; H.forEach((h, k) => { partes = por(partes, h.nome, l[k + 1]); }); }
   if (N.itens.length) { const l = corpo.split('\u0003'); corpo = l[0]; partes = porNotas(partes, origem, N.itens.map((i, k) => ({ ...i, xml: l[k + 1] }))); }
   return { partes, corpo };
 }
 /** só o que o pedaço usa: serve para guardar a cópia (as partes vêm mínimas) */
 export function soOQueUsa(origem, corpo) {
   const base = [{ nome: '[Content_Types].xml', texto: '<Types></Types>' }, { nome: 'word/styles.xml', texto: `<w:styles ${W}></w:styles>` }];
-  return juntar(base, origem, corpo);
+  return juntar(base, origem, corpo, { secoes: true });
 }

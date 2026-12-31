@@ -9,6 +9,7 @@ import { juntar, soOQueUsa } from './juntarDocx.js';
 import { idsUsados, renovarNotas, temNotaOuComentario } from './juntarNotas.js'; /* v0.6.301 */
 import { notasDoWord, separarNotasDoWord } from './notasDoHtml.js';
 import { guardarGrande, lerGrande } from './copiaGrande.js';
+import { inserirComSecoes, secoesDaCopia, semSecoes, temSecao } from './colarSecoes.js'; /* v0.6.308 */
 
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', CHAVE = 'efcdocs:clip-doc', MAX = 1.5e6;
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -27,7 +28,8 @@ export function pedacosDoHtml(html0, op) {
 }
 
 /** põe os blocos no lugar da seleção, juntando com o parágrafo do cursor como o Word */
-function inserir(ctx, view, blocos) {
+function inserir(ctx, view, blocos0, volta = false) {
+  let blocos = blocos0; if (blocos.some((b) => temSecao(b.attrs.pPr))) { const t = inserirComSecoes(ctx, view, blocos, volta); if (t) { view.dispatch(t.setMeta('paste', true).setMeta('uiEvent', 'paste').scrollIntoView()); return true; } blocos = semSecoes(blocos); } /* na tabela e no cabeçalho não há seção */
   const { Slice, Fragment, TextSelection } = ctx.PM, st = view.state, { $from, $to } = st.selection, par = $from.parent, ehP = (n) => n.type.name === 'paragrafo';
   while (blocos.length > 1 && ehP(blocos[blocos.length - 1]) && !blocos[blocos.length - 1].childCount && !ehP(blocos[blocos.length - 2])) blocos.pop(); /* o parágrafo vazio de depois da tabela */
   if (!blocos.length) return true;
@@ -44,7 +46,7 @@ function inserir(ctx, view, blocos) {
 const blocosDe = (ctx, corpo) => { const d = ctx.PM.paraPm(ctx.PM.lerCorpo(`<w:document ${NS}><w:body>${corpo}</w:body></w:document>`), ctx.PM.esquema, ctx.E()), l = []; d.forEach((n) => { if (!(n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:sectPr')) l.push(n); }); return l; };
 /** corpo e partes de fora → no lugar do cursor */
 export function porDeFora(ctx, view, origem, corpo) {
-  let j = null; ctx.mudarPartes((ps) => { j = juntar(ps, origem, corpo); return j.partes; });
+  let j = null; ctx.mudarPartes((ps) => { j = juntar(ps, origem, corpo, { secoes: true }); return j.partes; });
   return inserir(ctx, view, blocosDe(ctx, j.corpo));
 }
 
@@ -52,8 +54,9 @@ export function porDeFora(ctx, view, origem, corpo) {
 function idsNoTexto(doc) { let x = ''; doc.descendants((n) => { if (n.type.name !== 'paragrafo' && n.attrs && n.attrs.bruto && temNotaOuComentario(n.attrs.bruto)) x += n.attrs.bruto; }); return idsUsados(x); }
 /** cola no mesmo documento: a nota e o comentário copiados viram outros iguais, como no Word */
 function colarAqui(ctx, view, corpo0) {
-  let corpo = corpo0; if (temNotaOuComentario(corpo0)) ctx.mudarPartes((ps) => { const r = renovarNotas(ps, corpo0, idsNoTexto(view.state.doc)); corpo = r.corpo; return r.partes; });
-  return inserir(ctx, view, blocosDe(ctx, corpo));
+  const g = guardada && guardada.cortou, st = view.state, volta = !!g && st.selection.empty && g.doc === st.doc && g.pos === st.selection.from; /* v0.6.308: recortou e colou no mesmo lugar, sem mexer em mais nada: as seções voltam como eram */
+  let corpo = volta ? g.corpo : corpo0; if (temNotaOuComentario(corpo0)) ctx.mudarPartes((ps) => { const r = renovarNotas(ps, corpo, idsNoTexto(view.state.doc)); corpo = r.corpo; return r.partes; });
+  return inserir(ctx, view, blocosDe(ctx, corpo), volta);
 }
 /** v0.6.301: arrastar com Ctrl (copiar arrastando) um trecho com nota ou comentário */
 export function soltarCopia(ctx, view, fatia, pos) {
@@ -71,7 +74,7 @@ export function colarHtml(ctx, view, html, senao = null) {
       lerGrande(id).then((g) => { if (view.isDestroyed) return; if (g) porDeFora(ctx, view, g.partes, g.corpo); else if (senao) senao(); });
       return true;
     }
-    if (c.doc === ctx.idDoc && !c.tabela && !temNotaOuComentario(c.corpoAqui)) return false; /* o próprio documento, sem tabela: já entra igual */
+    if (c.doc === ctx.idDoc && !c.tabela && !c.secao && !temNotaOuComentario(c.corpoAqui)) return false; /* o próprio documento, sem tabela: já entra igual */
     if (c.doc === ctx.idDoc) return colarAqui(ctx, view, c.corpoAqui);
     return porDeFora(ctx, view, c.partes, c.corpo);
   }
@@ -87,20 +90,21 @@ export function colarHtml(ctx, view, html, senao = null) {
 let guardada = null;
 function copiaDe(id) { if (guardada && guardada.id === id) return guardada; try { const g = JSON.parse(localStorage.getItem(CHAVE) || 'null'); return g && g.id === id ? g : null; } catch { return null; } }
 /** a fatia (Slice do ProseMirror) como XML: { corpo, tabela } ou null */
-function corpoDaFatia(ctx, fatia) {
+function corpoDaFatia(ctx, fatia, doc0 = null, crua = false) {
   const { esquema, dePm, blocoXml } = ctx.PM; let c = fatia.content; const tipo = c.firstChild && c.firstChild.type.name;
   if (tipo === 'celula') c = ctx.PM.Fragment.from(esquema.nodes.linha.create(null, c)); if (tipo === 'celula' || tipo === 'linha') c = ctx.PM.Fragment.from(esquema.nodes.tabela.create({ cabeca: gradeDe(c.firstChild) }, c));
   let doc; try { doc = esquema.nodes.doc.create(null, c); doc.check(); } catch { return null; }
+  const secao = temSecao(JSON.stringify(c.content.map((n) => (n.attrs && n.attrs.pPr) || ''))); if (secao) doc = esquema.nodes.doc.create(null, secoesDaCopia(c, doc0 || ctx.view.state.doc, fatia.openEnd > 0, crua));
   const corpo = dePm(doc, { antes: '', depois: '', blocos: [] }).blocos.map(blocoXml).join(''); let tabela = false; doc.forEach((n) => { if (n.type.name === 'tabela') tabela = true; });
-  return { corpo, tabela };
+  return { corpo, tabela, secao };
 }
 /** guarda o que foi copiado e devolve o código que vai no HTML, ou '' */
-export function guardarCopia(ctx, fatia) {
-  const q = corpoDaFatia(ctx, fatia); if (!q) return ''; const { corpo, tabela } = q;
+export function guardarCopia(ctx, fatia, doc = null) {
+  const q = corpoDaFatia(ctx, fatia, doc); if (!q) return ''; const { corpo, tabela, secao } = q;
   const m = soOQueUsa(ctx.partes(), corpo), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  guardada = { id, doc: ctx.idDoc, tabela, corpoAqui: corpo, corpo: m.corpo, partes: m.partes };
+  guardada = { id, doc: ctx.idDoc, tabela, secao, corpoAqui: corpo, corpo: m.corpo, partes: m.partes, cortou: secao && doc && ctx.view.state.doc !== doc ? { doc: ctx.view.state.doc, pos: ctx.view.state.selection.from, corpo: corpoDaFatia(ctx, fatia, doc, true).corpo } : null };
   try {
-    const s = JSON.stringify({ ...guardada, corpoAqui: undefined, doc: '' }), g = s.length >= MAX; localStorage.setItem(CHAVE, g ? JSON.stringify({ id, grande: 1 }) : s);
+    const s = JSON.stringify({ ...guardada, corpoAqui: undefined, cortou: undefined, doc: '' }), g = s.length >= MAX; localStorage.setItem(CHAVE, g ? JSON.stringify({ id, grande: 1 }) : s);
     guardarGrande(g ? id : null, g ? { corpo: m.corpo, partes: m.partes } : null); /* acima de 1,5 MB vai para o banco do aparelho; a cópia pequena apaga a grande de antes */
   } catch { try { localStorage.removeItem(CHAVE); } catch { /* sem guarda */ } }
   return id;

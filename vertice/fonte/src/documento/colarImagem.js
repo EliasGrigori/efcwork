@@ -44,11 +44,11 @@ export function colarComForma(ctx) {
   let M = null, html = '', fatia = null, view0 = null;
   ctx.idDoc = Math.random().toString(36).slice(2); ctx.PM = { Slice, Fragment, TextSelection, esquema, paraPm, dePm, lerCorpo, blocoXml: (b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto) };
   const carregar = () => (M ? Promise.resolve(M) : import('./colarDeFora.js').then((m) => (M = m)));
-  const guarda = (v) => { fatia = v.state.selection.empty ? null : v.state.selection.content(); return false; };
+  const guarda = (v) => { fatia = v.state.selection.empty ? null : { f: v.state.selection.content(), doc: v.state.doc }; return false; }; /* v0.6.308: o documento de antes de recortar, para as seções */
   /* depois do ProseMirror escrever a cópia: o código dela vai no HTML */
   const depois = (ev) => {
-    const f = fatia; fatia = null; if (!f || !M || !ev.clipboardData) return;
-    try { const id = M.guardarCopia(ctx, f), h = id && ev.clipboardData.getData('text/html'); if (h) ev.clipboardData.setData('text/html', h.replace(/data-pm-slice=/, `data-vtx-doc="${id}" data-pm-slice=`)); } catch { /* a cópia comum já foi */ }
+    const q = fatia, f = q && q.f; fatia = null; if (!f || !M || !ev.clipboardData) return;
+    try { const id = M.guardarCopia(ctx, f, q.doc), h = id && ev.clipboardData.getData('text/html'); if (h) ev.clipboardData.setData('text/html', h.replace(/data-pm-slice=/, `data-vtx-doc="${id}" data-pm-slice=`)); } catch { /* a cópia comum já foi */ }
   };
   return new Plugin({
     view(view) { view0 = view; const t = setTimeout(() => carregar().catch(() => {}), 1500); for (const e of ['copy', 'cut']) view.dom.addEventListener(e, depois); return { destroy() { clearTimeout(t); for (const e of ['copy', 'cut']) view0.dom.removeEventListener(e, depois); } }; },

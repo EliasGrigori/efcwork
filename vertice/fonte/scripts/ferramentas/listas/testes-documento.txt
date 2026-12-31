@@ -131,3 +131,5 @@ testar-macros-teclado-doc
 testar-menu-doc-word
 testar-revisao-cwork-formato
 testar-revisao-cwork-formato-cel
+testar-copiar-secoes
+testar-copiar-secoes-cel
