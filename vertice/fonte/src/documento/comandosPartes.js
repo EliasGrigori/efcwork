@@ -163,6 +163,11 @@ export function acoesPartes({ ctx }) {
     return true;
   }
   /* ---------- Texto de Arquivo ---------- */
+  /* v0.6.313: o arquivo tem quebra de seção: cada parte dele entra com o papel, as margens, o cabeçalho e o rodapé dela, depois do parágrafo do cursor, como no Word (a última segue o documento) */
+  async function comSecoes(novo) {
+    const { inserirComSecoes, secoesDaCopia, semSecoes } = await import('./colarSecoes.js'), view = v(), $f = view.state.selection.$from, l = []; secoesDaCopia(novo.content, novo, false).forEach((n) => { if (!(n.type.name === 'ilhaBloco' && n.attrs.nome === 'w:sectPr')) l.push(n); });
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, $f.end(1)))); const t = inserirComSecoes({ PM: { TextSelection }, mudarPartes: (f) => ctx.mudarPartes(f) }, view, l); if (!t) { blocosNoCursor(novo.type.create(null, semSecoes(l))); return true; } view.dispatch(t.scrollIntoView()); view.focus(); return true;
+  }
   function textoDeArquivo() {
     if (!pode()) return true;
     const i = document.createElement('input'); i.type = 'file'; i.accept = ACEITA_DOC + ',text/plain'; i.setAttribute('data-texto-arquivo', '');
@@ -170,7 +175,7 @@ export function acoesPartes({ ctx }) {
       const f = i.files && i.files[0]; i.remove(); if (!f) return;
       try {
         if (/\.txt$/i.test(f.name)) { const { textoDoCsv } = await import('../planilha/csv.js'), t = textoDoCsv(new Uint8Array(await f.arrayBuffer())); /* v0.6.230: também em ANSI */ const xml = t.split(/\r?\n/).map((l) => `<w:p><w:r><w:t xml:space="preserve">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join(''); blocosNoCursor(noDoXml(xml)); }
-        else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }), { juntar } = await import('./juntarDocx.js'); let j; ctx.mudarPartes((ps) => { j = juntar(ps, c.partes, c.corpo.blocos.map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join('')); return j.partes; }); blocosNoCursor(paraPm(lerCorpo('<w:document><w:body>' + j.corpo + '</w:body></w:document>'), esquema, ctx.E ? ctx.E() : null)); } /* v0.6.293: com as figuras, as listas, os links e os estilos dele (as figuras vinham trocadas) */
+        else { const C = await import('./conteudo.js'), a = ctx.aoDestravar ? await ctx.aoDestravar(f) : f; if (!a) return; /* v0.6.252 */ const c = await C.conteudoDoDocx(new Uint8Array(await a.arrayBuffer()), { nome: f.name }), { juntar } = await import('./juntarDocx.js'); let j; const xml = c.corpo.blocos.filter((b) => b.nome !== 'w:sectPr').map((b) => (b.tipo === 'p' ? paragrafoXml(b) : b.bruto)).join(''), sec = /<w:sectPr\b/.test(xml) && v().state.selection.$from.depth === 1; ctx.mudarPartes((ps) => { j = juntar(ps, c.partes, xml, { secoes: !!sec }); return j.partes; }); const novo = paraPm(lerCorpo('<w:document><w:body>' + j.corpo + '</w:body></w:document>'), esquema, ctx.E ? ctx.E() : null); if (!sec || !await comSecoes(novo)) blocosNoCursor(novo); } /* v0.6.293: com as figuras, as listas, os links e os estilos dele (as figuras vinham trocadas) */
         aviso(`O texto de "${f.name}" entrou no documento.`);
       } catch (e) { aviso('Não deu para ler o arquivo: ' + erroClaro(e, 'ele está quebrado ou não é do Word.')); }
     };

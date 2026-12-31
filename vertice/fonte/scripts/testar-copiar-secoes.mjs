@@ -20,6 +20,10 @@ await passo('de um documento para outro', async () => {
   await p.keyboard.press('Control+z'); await w(600); const q = await secs(); diz('Desfazer volta tudo de uma vez', igual(q.secs, [REL]) && q.ps.length === 4, diga(q)); await p.keyboard.press('Control+y'); await w(600); diz('Refazer também', (await secs()).secs.length === 3);
   try { execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', '/tmp', s.a], { stdio: 'ignore', timeout: 90000 }); const o = execFileSync('pdfinfo', ['-f', '1', '-l', '9', s.a.replace('.docx', '.pdf')], { encoding: 'utf8' }), pg = [...o.matchAll(/Page\s+\d+ size:\s+([\d.]+) x ([\d.]+)/g)].map((m) => +m[1] > +m[2]); diz('no LibreOffice: em pé, deitada, em pé', igual(pg, [false, true, false]), JSON.stringify(pg)); } catch (e) { diz('no LibreOffice: em pé, deitada, em pé', false, String(e.message).slice(0, 120)); }
 });
+await passo('Texto de Arquivo', async () => { /* v0.6.313 */
+  await abrir(am('destino'), '.dc-texto .dc-p', 3000); await vai('Parágrafo 2', 'End'); const [fc] = await Promise.all([p.waitForEvent('filechooser'), comando('Texto de Arquivo')]); await fc.setFiles(am('origem')); await w(2500); await foto('secao-arquivo'); const s = await secs();
+  diz('Texto de Arquivo traz as seções do outro Word', s.secs.length > 2 && s.secs.some((x) => igual(x, DEIT)) && igual(s.secs[0], REL) && igual(s.secs[s.secs.length - 1].slice(0, 3), REL.slice(0, 3)), diga(s)); await p.keyboard.press('Control+z'); await w(600); diz('Desfazer volta', igual((await secs()).secs, [REL]));
+});
 await passo('sem a quebra', async () => {
   await abrir(am('origem'), '.dc-texto .dc-p', 3000); await escolhe('Tabela larga', 'Fim da tabela'); await copia(); await abrir(am('destino'), '.dc-texto .dc-p', 3000); await vai('Parágrafo 2', 'End'); await cola(); const s = await secs(); diz('sem copiar a quebra, entra só o texto, como no Word', igual(s.secs, [REL]) && s.ps.includes('TABELA'), diga(s));
 });
