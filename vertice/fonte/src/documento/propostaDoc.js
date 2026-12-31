@@ -2,9 +2,11 @@
    Quem só lê muda o texto de uma CÓPIA; a proposta é a lista dos parágrafos mudados, e quem salva confere e aplica no documento de agora.
    item = { abaId: 'doc', aba: 'Texto', cel, av, at, dv, dt }: 'P12' = o texto do 12º parágrafo; 'NA12', 'NB12'... = parágrafo novo depois do 12º.
    av e dv = o texto com um sinal no lugar do que não é texto (imagem, campo, link), que nunca se perde; dv vazio (null) = tirar o parágrafo.
-   O formato não viaja: o texto novo pega o do trecho do lado, e o que não mudou fica como está. */
+   O texto novo pega a letra do trecho do lado, e o que não mudou fica como está. v0.6.307: a formatação proposta é um item à parte, 'F12' (do 12º)
+   ou 'FA12' (do parágrafo novo NA12), com dv = os trechos (propostaFormato.js). */
 import { Fragment, Slice } from 'prosemirror-model';
 import { esquema, paraPm, dePm } from './esquema.js';
+import { alinhamentoDe, comFormato, falaDosOps, lerOps, letrasDe, mudarBase, opsDe } from './propostaFormato.js';
 import { compararParagrafo, lcsPalavras, marcaDoParagrafo, partirPalavras } from './comparar.js';
 
 export const MAX_ITENS = 300, MAX_TEXTO = 5000; /* os limites do Cwork (vtrev.js) */
@@ -78,14 +80,29 @@ export const podeTirar = (x) => !x.sozinho && !temSecao(x.p) && !(textoComSinais
 const ordemNova = (cel) => (/^N([A-Z])(\d+)$/.exec(cel) || [])[1] || '';
 const numero = (cel) => Number((/(\d+)$/.exec(cel) || [])[1] || 0);
 export const ehNovo = (x) => /^N[A-Z]\d+$/.test(x.cel);
-export const lugarDe = (x) => (ehNovo(x) ? `Novo, depois do parágrafo ${numero(x.cel)}` : `Parágrafo ${numero(x.cel)}`) + (x.dv === null && !ehNovo(x) ? ' (sai)' : '');
+export const ehFormato = (x) => /^F[A-Z]?\d+$/.test(x.cel);
+/** o item de texto que vai junto com o de formatação: 'F12' → 'P12'; 'FA12' → 'NA12' */
+const parDe = (cel) => (/^F\d/.test(cel) ? 'P' + cel.slice(1) : 'N' + cel.slice(1));
+/** o parágrafo desenhado de que o item fala: o número, ou 'NA12' */
+export const entradaDe = (x, n = numero(x.cel)) => (ehNovo(x) ? x.cel : /^F[A-Z]/.test(x.cel) ? parDe(x.cel) : n);
+export const lugarDe = (x) => (ehFormato(x) ? (/^F[A-Z]/.test(x.cel) ? `Novo, depois do parágrafo ${numero(x.cel)}` : `Parágrafo ${numero(x.cel)}`) + ', formatação' : lugarDoTexto(x));
+const lugarDoTexto = (x) => (ehNovo(x) ? `Novo, depois do parágrafo ${numero(x.cel)}` : `Parágrafo ${numero(x.cel)}`) + (x.dv === null && !ehNovo(x) ? ' (sai)' : '');
 
-/** O rascunho { textos: { n: texto | null }, novos: [{ n, texto }] } → os itens da proposta. */
-export function itensDe(lista, rasc) {
-  const out = [];
+/** o parágrafo do rascunho antes da formatação: o que é, com o texto proposto (novo = o texto do parágrafo novo) */
+export const paragrafoDoRascunho = (x, texto, novo) => (novo ? novoComo(x.p, texto) : texto == null || texto === x.t ? x.p : comTexto(x.p, texto));
+/** para a janela: a letra de cada posição e o alinhamento, com os trechos já propostos por cima */
+export function vistaDoRascunho(x, texto, novo, ops, E) { const p = paragrafoDoRascunho(x, texto, novo), q = ops && ops.length ? comFormato(p, ops, fantasma) : p; return { ...letrasDe(q, E, fantasma), al: alinhamentoDe(q, E) }; }
+/** da janela: o texto e a letra que a pessoa quer → os trechos que mudam */
+export function trechosMudados(x, texto, novo, letras, al, E) { const v = vistaDoRascunho(x, texto, novo, null, E); return opsDe(v.letras, letras, v.al, al); }
+
+/** O rascunho { textos: { n: texto | null }, novos: [{ n, texto, ops? }], fmts?: { n: ops } } → os itens da proposta. E = lerEstilos do documento (só para dizer a formatação em palavras). */
+export function itensDe(lista, rasc, E = null) {
+  const out = [], item = (cel, x, o) => out.push({ abaId: 'doc', aba: 'Texto', cel, av: x.t, ...o }), fmts = rasc.fmts || {};
+  const formato = (cel, x, texto, novo, ops, partes) => { if (!ops || !ops.length || !E) return; const v = vistaDoRascunho(x, texto, novo, null, E); item(cel, x, { ...falaDosOps(ops, texto, v.letras, v.al, (t) => paraMostrar(t, partes)), dv: JSON.stringify(ops) }); };
   for (const x of lista) {
-    const t = rasc.textos[x.n]; if (t !== undefined && t !== x.t) out.push({ abaId: 'doc', aba: 'Texto', cel: 'P' + x.n, av: x.t, at: paraMostrar(x.t, x.partes), dv: t, dt: t === null ? '' : paraMostrar(t, x.partes) });
-    rasc.novos.filter((v) => v.n === x.n && v.texto.trim()).slice(0, 26).forEach((v, k) => out.push({ abaId: 'doc', aba: 'Texto', cel: 'N' + String.fromCharCode(65 + k) + x.n, av: x.t, at: '', dv: v.texto, dt: v.texto }));
+    const t = rasc.textos[x.n]; if (t !== undefined && t !== x.t) item('P' + x.n, x, { at: paraMostrar(x.t, x.partes), dv: t, dt: t === null ? '' : paraMostrar(t, x.partes) });
+    if (t !== null) formato('F' + x.n, x, t === undefined ? x.t : t, false, fmts[x.n], x.partes);
+    rasc.novos.filter((v) => v.n === x.n && v.texto.trim()).slice(0, 26).forEach((v, k) => { const L = String.fromCharCode(65 + k); item('N' + L + x.n, x, { at: '', dv: v.texto, dt: v.texto }); formato('F' + L + x.n, x, v.texto, true, v.ops, []); });
   }
   return out;
 }
@@ -95,29 +112,41 @@ const pal = (t) => new Set(partirPalavras(t).filter((s) => s.trim()));
 export function avaliar(corpo, itens) {
   const { lista } = paragrafosDe(corpo), usados = new Set();
   const acha = (t, n, livre) => { let m = null; for (const x of lista) if (x.t === t && (!livre || !usados.has(x.n)) && (!m || Math.abs(x.n - n) < Math.abs(m.n - n))) m = x; return m; };
-  return itens.map((x) => {
+  const por = new Map(itens.map((x) => [x.cel, x])), par = (x) => por.get(parDe(x.cel)), saida = itens.map((x) => {
+    if (ehFormato(x) && par(x)) return null; /* vai com o item de texto: depois */
     const n = numero(x.cel), base = { ...x, abaId: 'doc', aba: 'Texto', agora: '' };
-    if (!/^(?:P|N[A-Z])\d+$/.test(x.cel) || typeof x.av !== 'string') return { ...base, sit: 'sem' };
+    if (!/^(?:P|F|N[A-Z])\d+$/.test(x.cel) || typeof x.av !== 'string' || (ehFormato(x) && !lerOps(x.dv))) return { ...base, sit: 'sem' };
+    if (ehFormato(x)) base.base = x.av;
     if (ehNovo(x)) { const a = acha(x.av, n); if (!a) return { ...base, sit: 'sem' }; const viz = lista.slice(a.n, a.n + 1 + ordemNova(x.cel).charCodeAt(0) - 65).some((y) => y.t === x.dv); return { ...base, alvo: a.n, sit: viz ? 'ja' : 'ok' }; }
-    const a = acha(x.av, n, true); if (a) { usados.add(a.n); return { ...base, alvo: a.n, agora: paraMostrar(a.t, a.partes), sit: x.dv === null && !podeTirar(a) ? 'conta' : 'ok' }; }
-    const feito = x.dv === null ? null : acha(x.dv, n); if (feito) return { ...base, alvo: feito.n, sit: 'ja', agora: x.dt };
+    const a = acha(x.av, n, true); if (a) { usados.add(a.n); return { ...base, alvo: a.n, agora: paraMostrar(a.t, a.partes), sit: x.dv === null && !podeTirar(a) ? 'conta' : ehFormato(x) && jaTem(a.p, lerOps(x.dv), x.av, a.t) ? 'ja' : 'ok' }; }
+    const feito = x.dv === null || ehFormato(x) ? null : acha(x.dv, n); if (feito) return { ...base, alvo: feito.n, sit: 'ja', agora: x.dt };
     const p = pal(x.av); let m = null, melhor = 0.5; /* o mais parecido, e o mais perto no empate */
     for (const y of lista) { if (usados.has(y.n) || !y.t || itens.some((z) => z.av === y.t)) continue; const q = pal(y.t); let c = 0; for (const s of q) if (p.has(s)) c += 1; const v = c / Math.max(1, p.size, q.size); if (v > melhor || (m && v === melhor && Math.abs(y.n - n) < Math.abs(m.n - n))) { m = y; melhor = v; } }
     if (!m) return { ...base, sit: 'sem' };
     usados.add(m.n); return { ...base, alvo: m.n, sit: 'mudou', agora: paraMostrar(m.t, m.partes) };
   });
+  return saida.map((r, i) => {
+    if (r) return r; const x = itens[i], q = saida[itens.indexOf(par(x))], base = { ...x, abaId: 'doc', aba: 'Texto', agora: '', base: q.dv == null ? '' : q.dv }, ops = lerOps(x.dv);
+    if (!ops || q.dv == null || q.sit === 'sem' || !q.alvo) return { ...base, sit: 'sem' }; if (ehNovo(q)) return { ...base, alvo: q.alvo, sit: q.sit };
+    const a = lista[q.alvo - 1]; return { ...base, alvo: q.alvo, agora: q.agora, sit: q.sit === 'ja' && jaTem(a.p, ops, q.dv, a.t) ? 'ja' : q.sit === 'mudou' ? 'mudou' : 'ok' };
+  });
 }
+const cara = (p) => JSON.stringify([p.pPr || '', juntos(p.itens.map(({ rev, ...i }) => i)).map((i) => [i.texto, i.rPr || ''])]);
+const jaTem = (p, ops, base, t) => cara(comFormato(p, mudarBase(ops, base, t), fantasma)) === cara(p);
 
 /** Aplica os itens já avaliados. marcar = { autor, data }: em vez de trocar, mostra o que entra e o que sai (alterações marcadas). */
 export function aplicarItens(corpo, itens, marcar = null) {
-  const { doc, lista } = paragrafosDe(corpo), acoes = [];
+  const { doc, lista } = paragrafosDe(corpo), acoes = [], fmt = new Map(itens.filter((x) => ehFormato(x) && x.alvo).map((x) => [/^F[A-Z]/.test(x.cel) ? parDe(x.cel) : x.alvo, x])), feitos = new Set();
   const rev = (t) => ({ t, id: String(900000 + acoes.length), autor: marcar.autor || 'Autor', data: marcar.data || '2026-01-01T00:00:00Z' });
+  const comF = (p, chave) => { const f = fmt.get(chave), ops = f && lerOps(f.dv); return ops ? comFormato(p, mudarBase(ops, f.base == null ? f.av : f.base, textoComSinais(p).t), fantasma) : p; };
+  const troca = (a, novo) => { feitos.add(a.n); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: [noDe(marcar ? compararParagrafo(a.p, novo, rev('ins'), rev('del'), fmt.has(a.n) ? { fmt: rev('fmt') } : {}) : { ...novo, itens: juntos(novo.itens) })] }); };
   for (const x of itens) {
-    const a = x.alvo && lista[x.alvo - 1]; if (!a) continue;
-    if (ehNovo(x)) { const p = novoComo(a.p, x.dv); acoes.push({ pos: a.pos + a.no.nodeSize, ate: a.pos + a.no.nodeSize, o: ordemNova(x.cel), nos: [noDe(marcar ? marcaDoParagrafo(p, rev('ins')) : p)] }); continue; }
-    if (x.dv === null) { if (!podeTirar(a)) continue; acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: marcar ? [noDe(marcaDoParagrafo(a.p, rev('del')))] : [] }); continue; }
-    const novo = comTexto(a.p, x.dv); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: [noDe(marcar ? compararParagrafo(a.p, novo, rev('ins'), rev('del')) : novo)] });
+    const a = x.alvo && lista[x.alvo - 1]; if (!a || ehFormato(x)) continue;
+    if (ehNovo(x)) { const p = comF(novoComo(a.p, x.dv), x.cel); acoes.push({ pos: a.pos + a.no.nodeSize, ate: a.pos + a.no.nodeSize, o: ordemNova(x.cel), nos: [noDe(marcar ? marcaDoParagrafo(p, rev('ins')) : p)] }); continue; }
+    if (x.dv === null) { if (!podeTirar(a)) continue; feitos.add(a.n); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: marcar ? [noDe(marcaDoParagrafo(a.p, rev('del')))] : [] }); continue; }
+    troca(a, comF(comTexto(a.p, x.dv), a.n));
   }
+  for (const k of fmt.keys()) if (typeof k === 'number' && !feitos.has(k)) troca(lista[k - 1], comF(lista[k - 1].p, k)); /* só a formatação */
   if (!acoes.length) return corpo;
   /* de trás para a frente: cada troca não muda o lugar das que faltam; os novos do mesmo parágrafo entram na ordem */
   acoes.sort((p, q) => q.pos - p.pos || q.ate - p.ate || (q.o < p.o ? -1 : 1));
@@ -131,7 +160,8 @@ export function lerRascunhoDoc(g, uid, arq) { try { const r = JSON.parse(g.getIt
 export function guardarRascunhoDoc(g, uid, arq, r) { try { if (r && r.itens.length) g.setItem(chaveRasc(uid, arq), JSON.stringify(r)); else g.removeItem(chaveRasc(uid, arq)); return true; } catch { return false; } }
 /** O rascunho guardado, em cima do documento de agora: { textos, novos, fora } */
 export function rascunhoDe(corpo, itens) {
-  const textos = {}, novos = []; let fora = 0;
-  for (const x of avaliar(corpo, itens)) { if (x.sit === 'ja') continue; if (x.sit !== 'ok') { fora += 1; continue; } if (ehNovo(x)) novos.push({ n: x.alvo, texto: x.dv }); else textos[x.alvo] = x.dv; }
-  return { textos, novos, fora };
+  const textos = {}, novos = [], fmts = {}, deN = new Map(); let fora = 0;
+  for (const x of avaliar(corpo, itens)) { if (x.sit === 'ja') continue; if (x.sit !== 'ok') { fora += 1; continue; } if (ehFormato(x)) { const o = lerOps(x.dv), v = deN.get(parDe(x.cel)); if (/^F[A-Z]/.test(x.cel)) { if (v) v.ops = o; } else fmts[x.alvo] = o; } else if (ehNovo(x)) { const v = { n: x.alvo, texto: x.dv }; novos.push(v); deN.set(x.cel, v); } else textos[x.alvo] = x.dv; }
+  return { textos, novos, fmts, fora };
 }
+export { mudarBase };

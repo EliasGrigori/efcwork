@@ -174,3 +174,5 @@ testar-dinamica-como-cel
 testar-excel3
 testar-fichario
 testar-fichario-cel
+testar-comparar-vista
+testar-comparar-vista-cel

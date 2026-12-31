@@ -1,14 +1,18 @@
 /* Vértice Docs · Planilha (v0.6.283): comparar duas planilhas. Parte sem tela.
    Antes de comparar célula com célula, alinha as linhas e as colunas das duas (uma linha inserida no meio não faz todas as de baixo
    parecerem mudadas). Saída por aba: { aba, abaId, itens: [{ tipo, ... }] }; tipo:
-   'cel' (l, c do Depois; k, kA; at, dt = como aparece; conta = só a fórmula mudou), 'lin+' 'lin-' 'col+' 'col-' (pos, texto). */
+   'cel' (l, c do Depois; k, kA; at, dt = como aparece; conta = só a fórmula mudou), 'lin+' 'lin-' 'col+' 'col-' (pos, texto).
+   v0.6.306: formato, mescladas, escondidas, regras de cor, comentários e objetos vêm de compararVista.js, com { onde, de, pa }. */
 import { Motor } from './motor.js';
 import { textoCelula } from './grade.js';
 import { chave, lerChave, letraCol } from './ref.js';
+import { compararVista } from './compararVista.js';
 
 const vazio = (v) => v === undefined || v === null || v === '';
 const igual = (a, b) => (vazio(a) && vazio(b)) || a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))) || (typeof a === 'object' && typeof b === 'object' && !!a && !!b && a.e === b.e);
-const sinal = (v) => (vazio(v) ? '' : typeof v === 'number' ? 'n' + Number(v.toPrecision(12)) : typeof v === 'object' ? 'e' + v.e : typeof v === 'boolean' ? 'b' + v : 't' + v);
+/* v0.6.306: texto muito comprido entra na assinatura da linha pelo começo e por um resumo (12 mil células com textos de 100 mil letras enchiam a memória) */
+const longos = new Map(), longo = (v) => { let h = longos.get(v); if (h === undefined) { let x = 5381; for (let i = 0; i < v.length; i++) x = ((x * 33) ^ v.charCodeAt(i)) | 0; h = '\u0002' + v.length + ':' + x; if (longos.size > 2000) longos.clear(); longos.set(v, h); } return h; };
+const sinal = (v) => (vazio(v) ? '' : typeof v === 'number' ? 'n' + Number(v.toPrecision(12)) : typeof v === 'object' ? 'e' + v.e : typeof v === 'boolean' ? 'b' + v : v.length > 300 ? 't' + v.slice(0, 200) + longo(v) : 't' + v);
 
 /** a aba em memória: linhas usadas, com os valores já calculados */
 function lerAba(c, motor, id) {
@@ -72,7 +76,7 @@ function compararAba(cA, mA, idA, cB, mB, idB) {
   const mapaL = new Map(), textoL = (X, c, mo, id, l) => [...X.lin.get(l).keys()].sort((a, b) => a - b).slice(0, 6).map((k) => textoCelula(mo, c, id, l, k).t).filter((t) => t !== '').join(' · ').slice(0, 160);
   for (const [i, j] of pl) if (i >= 0 && j >= 0) mapaL.set(LA.l[i], LB.l[j]);
   /* a linha vazia entre duas que andaram anda junto (para a conta apontada para ela) */
-  for (const [a, b] of pc) { if (a >= 0 && b < 0 && kA[a] && kA[a].s.size) itens.push({ tipo: 'col-', pos: a, texto: kA[a].cab.slice(1) }); if (a < 0 && b >= 0 && kB[b].s.size) itens.push({ tipo: 'col+', pos: b, texto: kB[b].cab.slice(1) }); }
+  for (const [a, b] of pc) { if (a >= 0 && b < 0 && kA[a] && kA[a].s.size) itens.push({ tipo: 'col-', pos: a, texto: kA[a].cab.slice(1, 160) }); if (a < 0 && b >= 0 && kB[b].s.size) itens.push({ tipo: 'col+', pos: b, texto: kB[b].cab.slice(1, 160) }); }
   for (const [i, j] of pl) {
     if (j < 0) { if (LA.as[i].length) itens.push({ tipo: 'lin-', pos: LA.l[i], texto: textoL(A, cA, mA, idA, LA.l[i]) }); continue; }
     if (i < 0) { if (LB.as[j].length) itens.push({ tipo: 'lin+', pos: LB.l[j], texto: textoL(B, cB, mB, idB, LB.l[j]) }); continue; }
@@ -81,10 +85,11 @@ function compararAba(cA, mA, idA, cB, mB, idB) {
       const ca = doB.get(c), a = ma.get(ca) || {}, b = mb.get(c) || {}, mesmo = igual(a.v, b.v);
       const conta = (a.f === undefined) !== (b.f === undefined) || (a.f !== undefined && a.f !== b.f && contaNoDepois(a.f, mapaL, mapaC) !== b.f);
       if (mesmo && !conta) continue;
-      itens.push({ tipo: 'cel', l: lb, c, k: chave(lb, c), kA: chave(la, ca), at: textoCelula(mA, cA, idA, la, ca).t, dt: textoCelula(mB, cB, idB, lb, c).t, ...(conta ? { fa: a.f, fb: b.f } : {}), ...(mesmo ? { conta: true } : {}) });
+      itens.push({ tipo: 'cel', l: lb, c, k: chave(lb, c), kA: chave(la, ca), at: textoCelula(mA, cA, idA, la, ca).t, dt: textoCelula(mB, cB, idB, lb, c).t, ...(conta ? { fa: a.f, fb: b.f } : {}), ...(mesmo ? { conta: true } : {}) }); if (!mesmo) { const u = itens[itens.length - 1]; if (u.at === u.dt) { const q = (v) => (typeof v === 'number' ? ' (número)' : typeof v === 'string' ? ' (texto)' : ''); if (q(a.v) !== q(b.v)) { u.at += q(a.v); u.dt += q(b.v); } else if (typeof a.v === 'number') { u.at = String(a.v).replace('.', ','); u.dt = String(b.v).replace('.', ','); } } } /* v0.6.306: 2024 número e 2024 texto, ou 0,5 e 0,48 sem casas, apareciam iguais dos dois lados */
     }
   }
-  return itens;
+  const nl = new Set(), nc = new Set(); for (const [i, j] of pl) if (i < 0) nl.add(LB.l[j]); for (const [a, b] of pc) if (a < 0 && b >= 0 && kB[b] && kB[b].s.size) nc.add(b);
+  return itens.concat(compararVista(cA, idA, cB, idB, mapaL, mapaC, nl, nc));
 }
 
 const MAX = 400000;
@@ -108,15 +113,20 @@ export async function compararPlanilhas(antes, depois, aoAndar = () => {}) {
   return { abas: out, novas, tiradas, total: out.reduce((s, x) => s + x.itens.length + (x.nomeAntes ? 1 : 0), 0) + novas.length + tiradas.length };
 }
 
-export const oQueMudou = (x) => ({ 'lin+': 'Linha nova', 'lin-': 'Linha que saiu', 'col+': 'Coluna nova', 'col-': 'Coluna que saiu' }[x.tipo] || (x.conta ? 'Fórmula' : 'Valor'));
-export const lugarDoItem = (x) => (x.tipo === 'cel' ? x.k : x.tipo[0] === 'l' ? 'Linha ' + (x.pos + 1) : 'Coluna ' + letraCol(x.pos));
+/** os assuntos do filtro da lista */
+export const ASSUNTOS = [['conteudo', 'Conteúdo'], ['formato', 'Formatação'], ['comentario', 'Comentários'], ['objeto', 'Gráficos e imagens']];
+export const assuntoDe = (x) => (x.tipo === 'com' ? 'comentario' : x.tipo === 'obj' ? 'objeto' : ['fmt', 'mesc', 'ocu', 'cf'].includes(x.tipo) ? 'formato' : 'conteudo');
+const vaiVem = (x, nome, g = 'o') => (x.falta === 'antes' ? `${nome} nov${g}` : x.falta === 'depois' ? `${nome} que saiu` : nome);
+const NOVOS = { fmt: () => 'Formato', mesc: () => 'Células mescladas', ocu: () => 'Escondida ou à mostra', cf: (x) => vaiVem(x, 'Regra de cor', 'a'), com: (x) => vaiVem(x, 'Comentário'), obj: (x) => { const t = x.nome.split(' ')[0]; return vaiVem(x, t, /a$/.test(t) || t === 'Imagem' ? 'a' : 'o'); } };
+export const oQueMudou = (x) => (NOVOS[x.tipo] ? NOVOS[x.tipo](x) : ({ 'lin+': 'Linha nova', 'lin-': 'Linha que saiu', 'col+': 'Coluna nova', 'col-': 'Coluna que saiu' }[x.tipo] || (x.conta ? 'Fórmula' : 'Valor')));
+export const lugarDoItem = (x) => (NOVOS[x.tipo] ? x.onde || x.k || x.kA : x.tipo === 'cel' ? x.k : x.tipo[0] === 'l' ? 'Linha ' + (x.pos + 1) : 'Coluna ' + letraCol(x.pos));
 /** as linhas do relatório: Aba, Lugar, O que mudou, Antes, Depois */
 export function linhasDoRelatorio(r) {
   const l = [];
   for (const n of r.novas) l.push([n, 'Aba', 'Aba nova', '', n]); for (const n of r.tiradas) l.push([n, 'Aba', 'Aba que saiu', n, '']);
   for (const a of r.abas) {
     if (a.nomeAntes) l.push([a.aba, 'Aba', 'Nome da aba', a.nomeAntes, a.aba]);
-    for (const x of a.itens) { const cel = x.tipo === 'cel'; l.push([a.aba, lugarDoItem(x), oQueMudou(x), cel ? (x.conta ? (x.fa !== undefined ? '=' + x.fa : x.at) : x.at) : x.tipo[3] === '-' ? x.texto : '', cel ? (x.conta ? (x.fb !== undefined ? '=' + x.fb : x.dt) : x.dt) : x.tipo[3] === '+' ? x.texto : '']); }
+    for (const x of a.itens) { if (NOVOS[x.tipo]) { const fala = (q) => q.map((y) => y.t).join('; '); l.push([a.aba, x.ondeTudo || lugarDoItem(x), oQueMudou(x) + (x.tipo === 'obj' && !x.falta && /"/.test(x.nome) ? ' ' + x.nome.slice(x.nome.indexOf('"')) : ''), fala(x.de), fala(x.pa)]); continue; } const cel = x.tipo === 'cel'; l.push([a.aba, lugarDoItem(x), oQueMudou(x), cel ? (x.conta ? (x.fa !== undefined ? '=' + x.fa : x.at) : x.at) : x.tipo[3] === '-' ? x.texto : '', cel ? (x.conta ? (x.fb !== undefined ? '=' + x.fb : x.dt) : x.dt) : x.tipo[3] === '+' ? x.texto : '']); }
   }
   return l;
 }

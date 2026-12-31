@@ -101,7 +101,7 @@ test('arquivo do LibreOffice abre no painel; com segmentação ligada também (v
   const s = (await lerXlsx(amostra('amostra-v0613.xlsx'))).conteudo; assert.equal(s.abas.a2.din.lin[0].n, 'Região'); assert.equal(s.abas.a2.seg[0].din, 'a2'); assert.ok(!Object.values(s.abas).some((a) => a.dinNao));
   const x = await montar(CASOS.cruzada), g = await gravarXlsx(x.c, new Motor(x.c));
   const troca = async (parte, de, para) => { const z = lerZip(g.bytes), l = []; for (const n of z.nomes) { let t = await z.texto(n); if (n.endsWith(parte)) { assert.ok(t.includes(de), de); t = t.replace(de, para); } l.push({ nome: n, dados: t }); } return (await lerXlsx(await criarZip(l))).conteudo.abas.a2; };
-  assert.match((await troca('pivotTable1.xml', 'fld="4"', 'fld="4" subtotal="stdDev"')).dinNao[0].m, /conta que o Vértice não tem/);
+  assert.equal((await troca('pivotTable1.xml', 'fld="4"', 'fld="4" subtotal="stdDev"')).din.val[0].fn, 'desv');
   assert.match((await troca('Definition1.xml', '<cacheField name="Talhão"', '<cacheField name="Talhão" formula="1"')).dinNao[0].m, /calculado/);
   assert.match((await troca('Definition1.xml', 'type="worksheet"', 'type="external"')).dinNao[0].m, /banco de dados/);
   const t = await troca('pivotTable1.xml', '<item x="0"/><item x="1"/>', '<item x="1"/><item x="0"/>'); assert.ok(t.din, 'ordem à mão ainda abre');

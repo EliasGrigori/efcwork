@@ -31,6 +31,9 @@ test('acumulado, posição, pai e índice', () => {
 test('contar números, produto, desvio e variância da população', () => {
   const r = (fn) => montar({ lin: [T], val: [P({ fn })] }).col('B', 5); assert.deepEqual(r('contanum'), ['Contar Números de Peso', 3, 1, 2, 6]); assert.equal(r('produto')[1], 6000); assert.equal(r('varp')[1], 66.666667); assert.equal(r('desvp')[1], 8.164966); assert.equal(r('var')[1], 100); assert.equal(r('var')[2], '#DIV/0!');
 });
+test('v0.6.306: DesvPad da amostra', () => {
+  const r = montar({ lin: [T], val: [P({ fn: 'desv' })] }).col('B', 5); assert.equal(r[0], 'DesvPad de Peso'); assert.equal(r[1], 10); assert.equal(r[2], '#DIV/0!');
+});
 test('valores em Linhas: um embaixo do outro, com subtotais e totais', () => {
   const x = montar({ lin: [T], val: [P(), P({ fn: 'conta' })], op: { vl: 1 } }); assert.deepEqual(x.col('A', 12), ['Talhão / Valores', 'T1', 'Soma de Peso', 'Contagem de Peso', 'T2', 'Soma de Peso', 'Contagem de Peso', 'T3', 'Soma de Peso', 'Contagem de Peso', 'Total Soma de Peso', 'Total Contagem de Peso']); assert.deepEqual(x.col('B', 12).slice(1), [undefined, 60, 3, undefined, 60, 1, undefined, 40, 2, 160, 6]);
   assert.equal(linhasDoNumero(new Motor(x.c), x.r, 2, 1).length, 3);

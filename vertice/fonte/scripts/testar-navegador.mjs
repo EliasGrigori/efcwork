@@ -4698,7 +4698,7 @@ await caso('v0.6.11: com filtro ligado, o texto do título não passa por baixo 
 });
 
 /* v0.6.11 (Grok B05): mexer no filtro aqui avisa que o filtro de data que veio do Excel saiu */
-await caso('v0.6.11: filtro de data que veio do Excel: mexer no filtro aqui mostra o aviso de que ele saiu', async () => {
+await caso('v0.6.292: filtro de data que veio do Excel: mexer no filtro aqui não tira o dele', async () => {
   const { ctx, p } = await novaPagina({ viewport: { width: 1366, height: 800 } });
   await abrirAmostra(p, AMOSTRA_V0611); await p.click('[data-excel-abrir]'); await p.waitForSelector('.pl-cv'); await p.waitForTimeout(600);
   await p.locator('.pl-aba:has-text("FILTRO DATA")').click(); await p.waitForTimeout(500);
@@ -4709,7 +4709,7 @@ await caso('v0.6.11: filtro de data que veio do Excel: mexer no filtro aqui most
   const aviso = await p.locator('.toast, [role=status]').allInnerTexts();
   await print(p, 'v0611-aviso-filtro-de-fora');
   await ctx.close();
-  certo(aviso.some((t) => /veio do Excel saiu/.test(t)), 'aviso: ' + aviso.join(' | '));
+  certo(aviso.some((t) => /linhas aparecem/.test(t) && !/veio do Excel saiu/.test(t)), 'aviso: ' + aviso.join(' | ')); /* v0.6.292: o filtro de data do Excel agora continua valendo junto */
 });
 
 /* v0.6.11.1 (D-15, print do Elias de 04/11): com colunas congeladas e a planilha rolada para o lado, as setas do filtro das

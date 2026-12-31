@@ -15,9 +15,8 @@ export const comoDe = (p) => DE.get(p);
 export const ehPct = (p) => !!(DE.get(p) || [])[4];
 export const formatoDoComo = (p) => (ehPct(p) ? '0.00%' : p === 'ordc' || p === 'ordd' ? '0' : p === 'ind' ? '#,##0.00' : null);
 
-/* DesvPad (o da amostra) fica de fora: um teste antigo pede que ele continue guardado (docs/propostas/V303-T1.patch) */
 /** as contas a mais do Excel: [id, nome, começo do nome da coluna, no arquivo] */
-export const FUNCOES_MAIS = [['contanum', 'Contar Números', 'Contar Números de ', 'countNums'], ['produto', 'Produto', 'Produto de ', 'product'], ['desvp', 'DesvPadp (população)', 'DesvPadp de ', 'stdDevp'], ['var', 'Var (amostra)', 'Var de ', 'var'], ['varp', 'Varp (população)', 'Varp de ', 'varp']];
+export const FUNCOES_MAIS = [['contanum', 'Contar Números', 'Contar Números de ', 'countNums'], ['produto', 'Produto', 'Produto de ', 'product'], ['desv', 'DesvPad (amostra)', 'DesvPad de ', 'stdDev'], ['desvp', 'DesvPadp (população)', 'DesvPadp de ', 'stdDevp'], ['var', 'Var (amostra)', 'Var de ', 'var'], ['varp', 'Varp (população)', 'Varp de ', 'varp']];
 export const semItemCalc = (fn) => ['media', 'desv', 'desvp', 'var', 'varp'].includes(fn); /* regra do Excel */
 /** o resultado das contas a mais; a = { cn, m, m2, pr } */
 export function resultadoMais(a, fn) {

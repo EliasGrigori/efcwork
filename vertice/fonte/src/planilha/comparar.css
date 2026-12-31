@@ -22,3 +22,9 @@
 .cmp-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .cmp-ocup { font-size: 13px; color: var(--text-muted); }
 .app.cel .qd-assist.pl-cmp { height: 58%; } .app.cel .cmp-it { min-height: 44px; } .app.cel .pl-cmp header .iconbtn, .app.cel .cmp-pe .btn { min-width: 44px; min-height: 44px; }
+/* v0.6.306: o filtro único da lista e os pedaços do formato (com o quadrinho da cor) */
+.cmp-filtro { flex: none; margin: 0 0 4px; } .cmp-filtro > .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2px 10px; margin-top: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; }
+.cmp-ops label { display: flex; align-items: center; gap: 7px; min-height: 30px; font-size: 13px; color: var(--text); cursor: pointer; } .cmp-ops small { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cmp-v del, .cmp-v ins { min-width: 0; } .cmp-pd i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; border-radius: 3px; border: 1px solid var(--border-strong, rgba(127, 127, 127, .6)); vertical-align: -1px; }
+.cmp-nome { color: var(--text-muted); overflow-wrap: anywhere; } .app.cel .cmp-ops label { min-height: 44px; } .app.cel .cmp-filtro > .btn { min-height: 44px; }
