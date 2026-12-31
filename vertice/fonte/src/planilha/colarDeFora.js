@@ -21,7 +21,7 @@ export function* passosColarDeFora({ c, abaId, destino, linhasTx, modo = 'tudo',
       if (x.formula && modo !== 'valores') {
         try { lerFormula(x.formula.replace(/^=/, ''), 'en'); nova.f = x.formula.replace(/^=/, ''); } catch { nova.v = x.texto; }
       } else {
-        let r = x.v !== undefined ? { v: x.v } : x.str && x.texto ? { v: x.texto } : lerEntrada(x.texto, est.nf || 'General'); if (x.num !== undefined && est.nf !== '@' && r.f == null) { if (typeof r.v !== 'number' || est.nf) r = { v: x.num }; else r.v = x.num; } /* o número inteiro, sem o arredondamento da tela */
+        let r = x.v !== undefined ? { v: x.v } : x.str && x.texto ? { v: x.texto } : lerEntrada(x.texto, est.nf || 'General'); if (x.num !== undefined && !/^#/.test(x.texto) && est.nf !== '@' && r.f == null) { if (typeof r.v !== 'number' || est.nf) r = { v: x.num }; else r.v = x.num; } /* o número inteiro, sem o arredondamento da tela */
         if (r.zeroNaFrente) {
           const esc = (aba.zeros || {})[col] || zero;
           if (esc === 't') r = { v: r.zeroNaFrente, texto: true };
