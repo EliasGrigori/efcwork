@@ -33,3 +33,9 @@ test('v0.6.311: a letra só no trecho escolhido', () => {
   assert.deepEqual(estilosNoTrecho('Atenção: lavar', rtNoTrecho('Atenção: lavar', null, 0, 8, { i: 1 }, neg), 6, 10, { i: 1 }).map((e) => [!!e.b, !!e.i]), [[true, true], [false, true]]);
 });
 test('v0.6.311: pedaços iguais à célula não ficam guardados', () => { assert.equal(rtSobra([{ t: 'a', p: 1, b: 1, tam: 11, fonte: 'Calibri' }], { b: true }), true); assert.equal(rtSobra([{ t: 'a', p: 1, b: 1, tam: 11 }, { t: 'b', p: 1, tam: 11 }], { b: true }), false); assert.equal(rtSobra([{ t: 'a' }], {}), true); });
+test('v0.6.314: a letra dos pedaços vai e volta no .ods', async () => {
+  const { gravarOds } = await import('../../src/planilha/xlsx/odsSaida.js'), { lerOds } = await import('../../src/planilha/xlsx/ods.js'), c = await abre(B), r = await gravarOds(c, new Motor(c), {}), d = normalizarPlanilha((await lerOds(r.bytes)).conteudo), a = c.abas.a1.cel, z = d.abas[d.ordem[0]].cel; for (const k of ['A2', 'B2', 'A3', 'B3', 'A4', 'B4']) assert.equal(fala(z[k].rt), fala(a[k].rt), k);
+});
+test('v0.6.314: e vem do .xls antigo', async () => {
+  const { lerXls } = await import('../../src/planilha/xlsx/xls.js'), c = normalizarPlanilha((await lerXls(new Uint8Array(readFileSync(new URL('../amostras/amostra-texto-rico.xls', import.meta.url))))).conteudo), a = c.abas[c.ordem[0]].cel; assert.equal(fala(a.A2.rt), 'Atenção: {b}|não misture {}|cloro{b #c00000}| com ácido{}'); assert.equal(fala(a.B2.rt), 'Área: 12 m{}|2{super}');
+});

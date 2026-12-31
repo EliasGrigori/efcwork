@@ -18,7 +18,7 @@ import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHe
 import { geometria, divisaMaisPerto, pintarGrade, mesmasCores, ondeCaiu, textoCelula, fonteCanvas, FONTE_PADRAO, corLegivel, corDaGrade, estiloVisto, CURSOR_COL, CURSOR_LIN } from './grade.js';
 import { formatar, codigoPt, mudarCasas, FORMATO_MOEDA, FORMATO_PCT, ehFormatoData, FORMATOS } from './formato.js';
 import { TAMANHOS_LETRA } from './fontes.js';
-import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js';
+import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js'; import { JanelaLocalizar } from './localizarUi.jsx'; import { passosLocalizar, passosSubstituir, proximoDe, rxDe, trocarNaCelula } from './localizar.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
 import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
@@ -63,7 +63,7 @@ import { JanelaValidacao, JanelaCondicional, JanelaComentario, JanelaComentarios
 import { ASN } from '../nucleo/assinatura.js';
 import { CampoFormula, AjudaFormula } from './EditorFormula.jsx';
 import { useDedo } from '../nucleo/dedo.js'; import * as AN from './analise.js'; import { JanelaEstatistica, JanelaAmostra } from './analiseUi.jsx'; /* v0.6.25: ideias I01, I02 e I04 */
-import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, JanelaCongelar, JanelaFuncoes, JanelaNomes, JanelaOrigem, JanelaLocalizar, JanelaZeros, JanelaNumeroData, BarraSimbolos, ESTATS } from './partes.jsx';
+import { AbasPlanilha, MenuFlutuante, JanelaCor, JanelaFormato, JanelaFonte, JanelaCongelar, JanelaFuncoes, JanelaNomes, JanelaOrigem, JanelaZeros, JanelaNumeroData, BarraSimbolos, ESTATS } from './partes.jsx';
 
 const Z_MIN = 0.1, Z_MAX = 4; /* v0.6.199 (R51): de 10% a 400%, como no Excel */
 const CORES_FOLHA_CLARA = {
@@ -413,7 +413,7 @@ export function Planilha({ arquivo, cx }) {
   }, [c, abaId, sel]);
 
   /** Vai para um endereço (com aba) e guarda o caminho para o Alt+← voltar. */
-  const irPara = useCallback((alvo, guardar = true, ja = false) => {
+  const irPara = useCallback((alvo, guardar = true, ja = false, semFoco = false) => { /* semFoco (v0.6.315): o teclado fica na janela aberta */
     if (guardar) voltar.current.push({ abaId, sel });
     if (voltar.current.length > 50) voltar.current.shift();
     const id = alvo.abaId || abaId;
@@ -429,7 +429,7 @@ export function Planilha({ arquivo, cx }) {
     /* v0.6.245 (D-112): da Caixa de Nome vai na hora; antes, quem digitava logo depois do Enter perdia as primeiras letras */
     if (ja && id === abaId) { marcar(); if (capRef.current) capRef.current.focus({ preventScroll: true }); return; }
     setTimeout(marcar, 0);
-    setTimeout(() => capRef.current && capRef.current.focus(), 30);
+    if (!semFoco) setTimeout(() => capRef.current && capRef.current.focus(), 30);
   }, [abaId, sel, trocarAba, mostrarCelula]);
 
   const andar = (dl, dc, { estender = false, pular = false } = {}) => {
@@ -1631,6 +1631,32 @@ export function Planilha({ arquivo, cx }) {
   };
 
   /* ---------- formatar ---------- */
+  /* v0.6.315: Localizar e Substituir */
+  const localizar = (() => {
+    const t = { formula: (x) => '=' + paraMostrar(x.f), editar: textoParaEditar, visto: (id, l, k) => textoCelula(motor, c, id, l, k).t }, nCel = (op) => (op.onde === 'pasta' ? c.ordem : [abaId]).reduce((n, id) => n + (c.abas[id].cel ? Object.keys(c.abas[id].cel).length : 0), 0), faixas = () => sel.faixas.map(normalFaixa), quantas = (n, u, v) => `${n.toLocaleString('pt-BR')} ${n === 1 ? u : v}`;
+    const livre = (id, k, x) => !c.abas[id].prot || !!estiloDe(c, x).lib;
+    const procurar = (q, op, pronto) => lerAosPoucos({ n: nCel(op), fazendo: 'Procurando…', passos: (cc) => passosLocalizar({ c: cc, abaId, faixas: faixas(), q, op, t }), depois: (r) => {
+      if (r.lista.length || op.onde === 'pasta' || c.ordem.length < 2) { pronto(r.lista, r.lista.length ? '' : `Nada encontrado para "${q}".`); return; }
+      const f = roda1(passosLocalizar({ c, abaId, q, op: { ...op, onde: 'pasta' }, t })); pronto([], f && f.lista.length ? `Nada ${op.onde === 'selecao' ? 'no que está escolhido' : 'nesta aba'}. Em todas as abas: ${quantas(f.lista.length, 'célula', 'células')}. Mude em Opções, Onde.` : `Nada encontrado para "${q}".`);
+    } });
+    const roda1 = (g) => { let r = g.next(), n = 0; while (!r.done) { if (++n > 100) return null; r = g.next(); } return r.value; };
+    const ir = (lista, q, op, volta, fala, antes = '') => { const r = proximoDe(lista, c, { id: abaId, ...sel.ativa }, op, volta); if (op.onde === 'selecao') { const p = { l: r.x.l, c: r.x.c }; setSel({ ativa: p, faixas: sel.faixas }); mostrarCelula(p.l, p.c, { centro: true }); } else irPara({ abaId: r.x.id, l: r.x.l, c: r.x.c }, false, false, true); fala(`${antes}${quantas(lista.length, 'célula encontrada', 'células encontradas')}. Mostrando ${c.abas[r.x.id].nome}!${chave(r.x.l, r.x.c)} (${r.i + 1} de ${lista.length}).${r.deu && lista.length > 1 ? (volta ? ' Voltou pelo fim.' : ' Chegou ao fim e recomeçou.') : ''}`); };
+    return {
+      aoAchar: (q, op, volta, fala) => procurar(q, op, (l, m) => { if (!l.length) fala(m); else ir(l, q, op, volta, fala); }),
+      aoTodos: (q, op, pronto) => procurar(q, op, (l, m) => pronto(l.slice(0, 501).map((x) => ({ ...x, aba: c.abas[x.id].nome, t: x.com || (c.abas[x.id].cel[chave(x.l, x.c)] || {}).f != null && op.em !== 'valores' ? x.com || t.formula(c.abas[x.id].cel[chave(x.l, x.c)]) + '  ' + t.visto(x.id, x.l, x.c) : t.visto(x.id, x.l, x.c) })).concat(l.slice(501)), m || quantas(l.length, 'célula encontrada', 'células encontradas') + '. Toque numa para ir até ela.')),
+      aoSubstituir: (q, novo, op, fala) => {
+        const k = chave(sel.ativa.l, sel.ativa.c), x = aba.cel[k], achou = x && (x.v !== undefined || x.f != null) && rxDe(q, op).test(x.f != null ? t.formula(x) : textoParaEditar(x, estiloDe(c, x)));
+        if (!achou) { procurar(q, { ...op, em: 'formulas' }, (l, m) => { if (!l.length) fala(m); else ir(l, q, op, false, fala); }); return; }
+        const r = trocarNaCelula(c, x, q, novo, op, t); if (r.erro) { fala(r.erro === 'matriz' ? `${k} é de uma fórmula de matriz: troque pela barra de fórmulas.` : `Em ${k} a fórmula ficaria com erro. Não troquei.`); return; }
+        const lote = new O.Lote(c); if (r.nf) r.cel.s = lote.estilo({ ...estiloDe(c, x), nf: r.nf }); lote.por(abaId, k, r.cel); if (aplicarLote(lote, `Substituir em ${k}`) === false) { fala('Não deu para trocar aqui.'); return; }
+        const c2 = { ...c, abas: { ...c.abas, [abaId]: { ...aba, cel: { ...aba.cel, [k]: r.cel } } } }, f = roda1(passosLocalizar({ c: c2, abaId, faixas: faixas(), q, op: { ...op, em: 'formulas' }, t })); if (f && f.lista.length) ir(f.lista, q, op, false, fala, `Trocado em ${k}. `); else fala(`Trocado em ${k}. Não há mais nenhuma.`);
+      },
+      aoSubstituirTudo: (q, novo, op, fala) => mexerEmMuitas({ n: nCel(op), fazendo: 'Trocando…', feito: 'Trocado.', rotulo: (r) => `Substituir em ${quantas(r.n, 'célula', 'células')}`, passos: (cc) => passosSubstituir({ c: cc, abaId, faixas: faixas(), q, novo, op, t, livre }), depois: (r, foi) => {
+        const p = r.pulou, nao = [p.presa && quantas(p.presa, 'protegida', 'protegidas'), p.formula && quantas(p.formula, 'fórmula que ficaria com erro', 'fórmulas que ficariam com erro'), p.matriz && quantas(p.matriz, 'fórmula de matriz', 'fórmulas de matriz')].filter(Boolean).join(', ');
+        fala((r.n && foi !== false ? `Trocado em ${quantas(r.n, 'célula', 'células')}${r.abas > 1 ? ` de ${r.abas} abas` : ''}. Ctrl+Z desfaz.` : r.n ? 'Não deu para trocar aqui.' : `Nada para trocar com "${q}"${op.onde === 'pasta' ? '' : op.onde === 'selecao' ? ' no que está escolhido' : ' nesta aba'}.`) + (nao ? ` Ficaram como estavam: ${nao}.` : ''));
+      } }),
+    };
+  })();
   const formatarSel = (fn, rotulo) => {
     if (formatarTrecho(fn)) return; /* v0.6.311: editando, com um trecho escolhido: só nele */
     const lote = O.mudarEstilo(c, abaId, sel.faixas, fn), ls = new Set(); for (const f0 of sel.faixas) { const f = normalFaixa(f0); if (f.l2 - f.l1 < 3000) for (let l = f.l1; l <= f.l2; l++) if (cheias.porLin.has(l)) ls.add(l); }
@@ -3758,37 +3784,7 @@ export function Planilha({ arquivo, cx }) {
         );
       })()}
       {janela && janela.tipo === 'localizar' && (
-        <JanelaLocalizar somenteLeitura={somenteLeitura} aoFechar={() => setJanela(null)}
-          aoAchar={(q) => {
-            const ql = q.toLowerCase();
-            const lista = [];
-            for (const id of c.ordem) for (const k of Object.keys(c.abas[id].cel)) {
-              const p = lerChave(k); if (!p) continue;
-              const x = c.abas[id].cel[k];
-              const t = (x.f != null ? '=' + paraMostrar(x.f) + ' ' : '') + textoCelula(motor, c, id, p.l, p.c).t;
-              if (t.toLowerCase().includes(ql)) lista.push({ id, ...p });
-            }
-            if (!lista.length) return `Nada encontrado para "${q}".`;
-            const ordem = new Map(c.ordem.map((id, i) => [id, i]));
-            lista.sort((a, b) => ordem.get(a.id) - ordem.get(b.id) || a.l - b.l || a.c - b.c);
-            const atualIdx = ordem.get(abaId);
-            const prox = lista.find((x) => ordem.get(x.id) > atualIdx || (x.id === abaId && (x.l > sel.ativa.l || (x.l === sel.ativa.l && x.c > sel.ativa.c)))) || lista[0];
-            irPara({ abaId: prox.id, l: prox.l, c: prox.c }, false);
-            return `${lista.length} ${lista.length === 1 ? 'célula encontrada' : 'células encontradas'}. Mostrando ${c.abas[prox.id].nome}!${chave(prox.l, prox.c)}.`;
-          }}
-          aoSubstituir={(q, novo) => {
-            const lote = new O.Lote(c);
-            let n = 0;
-            const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-            for (const id of c.ordem) for (const k of Object.keys(c.abas[id].cel)) {
-              const x = c.abas[id].cel[k];
-              if (typeof x.v === 'string' && rx.test(x.v)) { lote.por(id, k, { ...x, v: x.v.replace(rx, novo) }); n++; }
-              rx.lastIndex = 0;
-            }
-            if (!n) return `Nada para trocar (só textos digitados são trocados; fórmulas ficam como estão).`;
-            aplicarLote(lote, `Substituir ${n} ${n === 1 ? 'célula' : 'células'}`);
-            return `${n} ${n === 1 ? 'troca feita' : 'trocas feitas'}. Ctrl+Z desfaz.`;
-          }} />
+        <JanelaLocalizar somenteLeitura={somenteLeitura} temSelecao={contaCelulas(sel.faixas) > 1} aoFechar={() => setJanela(null)} {...localizar} aoIr={(x) => irPara({ abaId: x.id, l: x.l, c: x.c }, false, false, true)} />
       )}
       {janela && janela.tipo === 'relExcel' && (
         <Janela titulo={'O que veio do Excel' + (c.importado && c.importado.arquivo ? ` (${c.importado.arquivo})` : '')} icone="excel" aoFechar={() => setJanela(null)} classe="janela-excel"

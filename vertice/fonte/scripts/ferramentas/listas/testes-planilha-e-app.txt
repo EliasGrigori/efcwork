@@ -184,3 +184,5 @@ testar-formatar-trecho
 testar-formatar-trecho-cel
 testar-colar-formatado
 testar-colar-formatado-cel
+testar-localizar-planilha
+testar-localizar-planilha-cel

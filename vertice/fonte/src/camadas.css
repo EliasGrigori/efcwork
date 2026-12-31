@@ -430,6 +430,12 @@ svg.ic-novo .barra { stroke: var(--primary); }
 .janela .campo input:focus, .janela .campo select:focus { outline: 0; border-color: var(--primary); box-shadow: var(--anel); }
 .janela .rg-campo.campo { grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; }
 .loc-jan { width: min(460px, calc(100vw - 20px)); }
+/* v0.6.315: a janela fica solta no canto: a planilha aparece e aceita o clique, como no Excel */
+.fundo:has(> .janela.loc-jan) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; justify-content: flex-end; align-items: flex-end; padding: 0 26px 64px 0; } .fundo > .janela.loc-jan { pointer-events: auto; max-height: min(620px, calc(100dvh - 210px)); } .app.cel .fundo:has(> .janela.loc-jan), .fundo.cel:has(> .janela.loc-jan) { padding: 0 8px 8px; }
+.fundo:has(> .janela.loc-jan)::before { display: none; }
+@media (max-width: 700px) { .fundo:has(> .janela.loc-jan) { padding: 0 8px 8px; justify-content: center; } .fundo > .janela.loc-jan { max-height: 62dvh; } }
+.loc-troca { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; } .loc-mais { max-width: 100%; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .loc-ops { display: grid; gap: 8px; } /* v0.6.315 */
+.loc-lista { max-height: 210px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-ctl); } .loc-lista button { display: grid; grid-template-columns: minmax(64px, auto) 1fr; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; text-align: left; font: inherit; font-size: 13px; cursor: pointer; content-visibility: auto; } .loc-lista button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .loc-lista button:hover, .loc-lista button.on { background: var(--surface-2); } .app.cel .loc-lista button { min-height: 44px; align-items: center; }
 .loc-msg { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--info-soft, var(--surface-2)); font-size: 13px; }
 
 /* v0.6.2 (P02): margens arrastáveis na prévia */
