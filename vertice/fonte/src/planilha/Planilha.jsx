@@ -43,7 +43,7 @@ import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
 import { ehPainel, painelVazio, novaPeca, arrumar, textoDoNumero, textoDaMeta, NOME_PECA, PAINEL, alturaDoPainel } from './painel.js';
 import { PainelView, JanelaPeca, JanelaGraficoPainel } from './painelUi.jsx';
-import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { rtDe, rtDepois } from './ricoCelula.js';
+import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { estilosNoTrecho, rtDe, rtDepois, rtNoTrecho } from './ricoCelula.js'; import { CampoRico } from './campoRico.jsx';
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer.js'; /* v0.6.247 */
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
@@ -233,7 +233,7 @@ export function Planilha({ arquivo, cx }) {
   /* v0.6.9: canvas só do que fica parado (cabeçalhos e congelados), fora da área que rola */
   const cvCongRef = useRef(null);
   const capRef = useRef(null);
-  const campoCel = useRef(null);
+  const campoCel = useRef(null), selEd = useRef([0, 0]); /* v0.6.311: o trecho escolhido no campo de edição */
   const campoBarra = useRef(null);
   const toque = useRef(null);
 
@@ -508,8 +508,8 @@ export function Planilha({ arquivo, cx }) {
     if (m) { l = m.l1; col = m.c1; } if (naDinamica(aba, l, col)) { cx.avisar(AVISO_DIN, { ic: 'info' }); return; }
     const x = aba.cel[chave(l, col)]; if (texto == null && x && x.im && abrirFoto({ c, abaId, aba, ativa: { l, c: col }, mudar, cx })) return; /* v0.6.232: a célula com foto abre a foto */
     const t = texto != null ? texto : textoParaEditar(x, estiloDe(c, x));
-    setSemSug(false); setSelSug(0);
-    setEdit({ texto: t, cursor: cursor == null ? t.length : cursor, modo, onde, l, c: col, abaId, original: textoParaEditar(x, estiloDe(c, x)), aponta: null });
+    setSemSug(false); setSelSug(0); const p0 = cursor == null ? t.length : cursor; selEd.current = [p0, p0]; const rt = texto == null && x && x.rt && t === x.v ? rtDe(x) : null; /* v0.6.311 */
+    setEdit({ texto: t, cursor: p0, modo, onde, l, c: col, abaId, original: textoParaEditar(x, estiloDe(c, x)), aponta: null, ...(rt ? { rt, hist: [], refaz: [] } : {}) });
     mostrarCelula(l, col);
   }, [somenteLeitura, cx, mesc, aba, c, sel, abaId, cel, mostrarCelula]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -600,7 +600,7 @@ export function Planilha({ arquivo, cx }) {
     let texto = I.tabelasNaFormula(c, e.texto, e.abaId, e.l);
     /* v0.6.285 (Grok 229.1): saindo da tela com a conta pela metade, nada se perde: fecha os parênteses que faltam; se nem assim vale, fica como texto */
     if (sair && texto.startsWith('=') && texto.length > 1) { const vale = (t) => !diagnosticar(t.slice(1), { nomes: nomesDefinidos, abas: nomesAbas }).some((p) => p.nivel === 'erro') && !lerEntrada(t, 'General').erro; if (!vale(texto)) { const sem = texto.replace(/"[^"]*"/g, ''), n = (sem.match(/\(/g) || []).length - (sem.match(/\)/g) || []).length, t2 = texto + ')'.repeat(Math.max(0, n)); texto = n > 0 && !/[(;:+\-*/^&<>=]$/.test(texto.trim()) && vale(t2) ? t2 : "'" + e.texto; } }
-    if (e.texto === e.original && !preencherTudo) {
+    if (e.texto === e.original && !e.rtNovo && !preencherTudo) {
       flushSync(() => setEdit(null));
       voltarFocoGrade();
       if (e.abaId !== abaId) trocarAba(e.abaId, true);
@@ -678,7 +678,7 @@ export function Planilha({ arquivo, cx }) {
     delete nova.v; delete nova.f; delete nova.da; delete nova.lg; delete nova.fo; // fórmula digitada aqui é sempre do Excel novo (matriz dinâmica)
     if (r.f != null) { nova.f = r.f; const fo = I.originalComTabelas(c, e.texto, r.f, e.abaId, e.l); if (fo) nova.fo = [fo, r.f]; } /* v0.6.221: Tabela[Coluna] digitado vai assim para o Excel */
     else if (!r.vazio) nova.v = paraGuardarValor(r.v);
-    if (nova.rt) { const rt = rtDe(atual), n = rt && typeof nova.v === 'string' && rtDepois(rt, nova.v); if (n) nova.rt = n; else delete nova.rt; } /* v0.6.310: o que não mudou no texto guarda a letra */
+    if (nova.rt || e.rt) { const rt = e.hist ? e.rt : rtDe(atual), n = rt && typeof nova.v === 'string' && rtDepois(rt, nova.v); if (n) nova.rt = n; else delete nova.rt; } /* v0.6.310: o que não mudou no texto guarda a letra */
     const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(e.abaId)) : null);
     if (nfNovo && (!est.nf || /^general$/i.test(est.nf))) { const s = lote.estilo({ ...est, nf: nfNovo }); if (s) nova.s = s; }
     if (numdata === 'n') { const s = lote.estilo({ ...est, nf: 'General' }); if (s) nova.s = s; }
@@ -1336,19 +1336,31 @@ export function Planilha({ arquivo, cx }) {
     return out;
   }, [ehFormula, edit && edit.texto, tituloCols]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* v0.6.311: a célula com pedaços de outra letra: o texto muda, a letra do resto fica; com desfazer próprio (o do navegador não sabe da letra) */
+  const comRt = (e, texto) => { if (!e.hist) return {}; const d = texto.length - e.texto.length, junto = Math.abs(d) === 1 && e.histD === d && e.histCur === e.cursor && Date.now() - (e.histEm || 0) < 700 && texto.split('\n').length === e.texto.split('\n').length; return { rt: e.rt && !texto.startsWith('=') ? rtDepois(e.rt, texto) : null, hist: junto ? e.hist : [...e.hist, { texto: e.texto, rt: e.rt, cursor: e.cursor }].slice(-200), refaz: [], histEm: Date.now(), histD: d, histCur: e.cursor + d }; };
+  const voltarNoCampo = (de, para) => { const e = editRef.current, x = e.hist && e[de][e[de].length - 1]; if (!x) return false; const cur = Math.min(x.cursor, x.texto.length); selEd.current = [cur, cur]; setEdit({ ...e, texto: x.texto, rt: x.rt, cursor: cur, aponta: null, histEm: 0, [de]: e[de].slice(0, -1), [para]: [...e[para], { texto: e.texto, rt: e.rt, cursor: e.cursor }] }); return true; };
+  const trechoEd = () => { const e = editRef.current; if (!e || !e.texto || e.texto.startsWith('=')) return null; const q = (e.onde === 'barra' ? campoBarra : campoCel).current, el = q && q.el(), [a, z] = el && typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd] : selEd.current; return z > a && z <= e.texto.length ? { e, a, z, est: estiloDe(c, c.abas[e.abaId] && c.abas[e.abaId].cel[chave(e.l, e.c)]) } : null; };
+  const estilosTrecho = () => { const t = trechoEd(); return t && estilosNoTrecho(t.e.texto, t.e.rt, t.a, t.z, t.est); };
+  const letraDoTrecho = () => { const l = estilosTrecho(); return l ? JSON.stringify(['b', 'i', 'u', 'st', 'tam', 'fonte'].map((k) => (l.every((e) => e[k] === l[0][k]) ? l[0][k] : null))) : ''; }; /* a faixa acende os botões do trecho */
+  /* true = resolveu no trecho escolhido */
+  const formatarTrecho = (fn) => {
+    const t = trechoEd(); if (!t) return false; const { e, a, z, est } = t, rt = rtNoTrecho(e.texto, e.rt, a, z, est, fn, c.fonteBase || 'Calibri'); if (!rt) return false; const lido = lerEntrada(e.texto, est.nf || 'General');
+    if (typeof lido.v !== 'string') { cx.avisar('Número e data têm uma letra só na célula inteira, como no Excel.', { ic: 'info' }); return true; }
+    setEdit({ ...e, rt, rtNovo: true, hist: [...(e.hist || []), { texto: e.texto, rt: e.rt || null, cursor: e.cursor }], refaz: [], histEm: 0, modo: 'editar' }); setTimeout(() => { const r = (e.onde === 'barra' ? campoBarra : campoCel).current; if (r) { r.focar(); const q = r.el(); if (q && !(q.selectionStart === a && q.selectionEnd === z)) q.setSelectionRange(a, z); selEd.current = [a, z]; } }, 0); return true;
+  };
   const mudarTexto = (texto, cursor, soCursor) => {
     const e = editRef.current;
     if (!e) return;
     if (soCursor) { if (e.cursor !== cursor) setEdit({ ...e, cursor }); return; }
-    setSemSug(false); setSelSug(0);
-    setEdit({ ...e, texto, cursor, aponta: null, mostrarErros: false, semAuto: e.semAuto || texto.length < e.texto.length });
+    setSemSug(false); setSelSug(0); selEd.current = [cursor, cursor];
+    setEdit({ ...e, ...comRt(e, texto), texto, cursor, aponta: null, mostrarErros: false, semAuto: e.semAuto || texto.length < e.texto.length });
   };
 
   const inserirNoCursor = (txt) => {
     const e = editRef.current;
     if (!e) { comecarEdicao({ texto: txt, modo: 'entrar' }); return; }
     const t = e.texto.slice(0, e.cursor) + txt + e.texto.slice(e.cursor);
-    setEdit({ ...e, texto: t, cursor: e.cursor + txt.length, aponta: null });
+    selEd.current = [e.cursor + txt.length, e.cursor + txt.length]; setEdit({ ...e, ...comRt(e, t), texto: t, cursor: e.cursor + txt.length, aponta: null });
     setTimeout(() => { const r = (e.onde === 'barra' ? campoBarra : campoCel).current; if (r) r.focar(); }, 0);
   };
 
@@ -1424,7 +1436,9 @@ export function Planilha({ arquivo, cx }) {
       }
       if (!e.texto.startsWith('=')) { ev.preventDefault(); confirmar([dl, dc]); }
     }
-    if (ctrl && ev.key.toLowerCase() === 'z' && e.texto === e.original) { ev.preventDefault(); cancelar(); cx.executar('editar.desfazer'); }
+    if (ctrl && trechoEd()) { const at = atalhoDe(ev); if (/^formatar\.(negrito|italico|sublinhado|tachado)$/.test(at || '')) { ev.preventDefault(); ev.stopPropagation(); alternarEstilo({ negrito: 'b', italico: 'i', sublinhado: 'u', tachado: 'st' }[at.slice(9)], ''); return; } } /* v0.6.311 */
+    if (ctrl && !ev.altKey && e.hist && /^[zy]$/i.test(ev.key) && voltarNoCampo(/z/i.test(ev.key) && !ev.shiftKey ? 'hist' : 'refaz', /z/i.test(ev.key) && !ev.shiftKey ? 'refaz' : 'hist')) { ev.preventDefault(); ev.stopPropagation(); return; }
+    if (ctrl && ev.key.toLowerCase() === 'z' && e.texto === e.original && !e.rtNovo) { ev.preventDefault(); cancelar(); cx.executar('editar.desfazer'); }
   };
 
   /** F4: troca A1 → $A$1 → A$1 → $A1 → A1 na referência onde está o cursor. */
@@ -1612,6 +1626,7 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- formatar ---------- */
   const formatarSel = (fn, rotulo) => {
+    if (formatarTrecho(fn)) return; /* v0.6.311: editando, com um trecho escolhido: só nele */
     const lote = O.mudarEstilo(c, abaId, sel.faixas, fn), ls = new Set(); for (const f0 of sel.faixas) { const f = normalFaixa(f0); if (f.l2 - f.l1 < 3000) for (let l = f.l1; l <= f.l2; l++) if (cheias.porLin.has(l)) ls.add(l); }
     if (!lote.vazio && ls.size) acompanharTexto({ c, abaId, lote, linhas: ls, cheias, textoDe: textoVisto }); /* v0.6.302: a linha acompanha a quebra e o tamanho da letra */
     aplicarLote(lote, rotulo);
@@ -1624,7 +1639,7 @@ export function Planilha({ arquivo, cx }) {
     formatarSel((e) => ({ ...e, al: todas ? undefined : valor }), rotulo);
   };
   const alternarEstilo = (campo, rotulo) => {
-    const ligado = !!estiloAtivo[campo];
+    const tr = estilosTrecho(), ligado = tr && 'biust'.includes(campo) ? tr.every((e) => e[campo]) : !!estiloAtivo[campo];
     formatarSel((e) => { const n = { ...e }; if (ligado) delete n[campo]; else n[campo] = 1; return n; }, rotulo);
   };
 
@@ -2275,7 +2290,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.meio': return ed(() => formatarSel((e) => ({ ...e, av: e.av === 'm' || e.av === 'c' ? undefined : 'm' }), 'Alinhar no meio'));
       case 'formatar.baixo': return ed(() => formatarSel((e) => { const n = { ...e }; delete n.av; return n; }, 'Alinhar embaixo'));
       case 'formatar.aumentarFonte': case 'formatar.diminuirFonte': return ed(() => {
-        const atual = estiloAtivo.tam || 11, sobe = id === 'formatar.aumentarFonte';
+        const tr = estilosTrecho(), atual = (tr ? tr[0] : estiloAtivo).tam || 11, sobe = id === 'formatar.aumentarFonte';
         const novo = sobe ? TAMANHOS_LETRA.find((t) => t > atual) : [...TAMANHOS_LETRA].reverse().find((t) => t < atual);
         if (novo) formatarSel((e) => ({ ...e, tam: novo === 11 ? undefined : novo }), sobe ? 'Aumentar a letra' : 'Diminuir a letra');
       });
@@ -2444,10 +2459,10 @@ export function Planilha({ arquivo, cx }) {
   const ligado = (id) => {
     if (id.startsWith('tabela.')) return tv.ligado(id);
     switch (id) {
-      case 'formatar.negrito': return !!estiloAtivo.b;
-      case 'formatar.italico': return !!estiloAtivo.i;
-      case 'formatar.sublinhado': return !!estiloAtivo.u;
-      case 'formatar.tachado': return !!estiloAtivo.st;
+      case 'formatar.negrito': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.b) : !!estiloAtivo.b; }
+      case 'formatar.italico': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.i) : !!estiloAtivo.i; }
+      case 'formatar.sublinhado': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.u) : !!estiloAtivo.u; }
+      case 'formatar.tachado': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.st) : !!estiloAtivo.st; }
       case 'formatar.esquerda': return estiloAtivo.al === 'e';
       case 'formatar.centro': return estiloAtivo.al === 'c';
       case 'formatar.direita': return estiloAtivo.al === 'd';
@@ -2456,9 +2471,9 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.meio': return estiloAtivo.av === 'm' || estiloAtivo.av === 'c';
       case 'formatar.baixo': return !estiloAtivo.av || estiloAtivo.av === 'b';
       /* o que as caixas da faixa mostram (v0.6.21) */
-      case 'valor.fonte': return estiloAtivo.fonte || '';
+      case 'valor.fonte': return (((edit && estilosTrecho()) || [])[0] || estiloAtivo).fonte || '';
       case 'valor.orientacaoTexto': return String(estiloAtivo.rot || 0);
-      case 'valor.tamanho': return estiloAtivo.tam || 11;
+      case 'valor.tamanho': return (((edit && estilosTrecho()) || [])[0] || estiloAtivo).tam || 11;
       case 'valor.numero': { const f = FORMATOS.find((x) => x.cod === (estiloAtivo.nf || 'General')); return f ? f.id : 'outro'; }
       case 'formatar.mesclar': return !!mesclaEm(mesc, sel.ativa.l, sel.ativa.c);
       case 'formatar.moeda': return (estiloAtivo.nf || '').includes('R$');
@@ -2618,7 +2633,7 @@ export function Planilha({ arquivo, cx }) {
       },
       zoom: z,
     });
-  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista, trabalhando]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista, trabalhando, edit && letraDoTrecho()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* v0.6.4: zoom do navegador muda a densidade da tela: redesenha na hora para as letras não ficarem borradas */
   const [densidade, setDensidade] = useState(0);
@@ -3085,7 +3100,7 @@ export function Planilha({ arquivo, cx }) {
     return { x, y, w, h };
   })() : null;
   const estEdit = edit ? estiloDe(c, c.abas[edit.abaId] && c.abas[edit.abaId].cel[chave(edit.l, edit.c)]) : {};
-  const largEditor = posEditor ? Math.max(posEditor.w, Math.min(tam.W - posEditor.x - 4, 12 + (edit.texto.length + 1) * 7.6 * z)) : 0;
+  const largEditor = posEditor ? Math.max(posEditor.w, Math.min(tam.W - posEditor.x - 4, 12 + (edit.texto.length + 1) * 7.6 * z * (edit.rt ? Math.max(1.1, ...edit.rt.map((r) => (r.tam || 11) / 11)) : 1))) : 0;
   const ajuda = edit && ehFormula ? (
     <AjudaFormula ctxCursor={ctxCursor} sugest={sugest} selSug={selSug} aoEscolher={escolherSugestao}
       problemas={problemas} aoCorrigir={(p) => { const t = '=' + corrigir(edit.texto.slice(1), [p]); setEdit({ ...edit, texto: t, cursor: Math.min(t.length, edit.cursor + (p.troca.novo.length - (p.troca.f - p.troca.i))), mostrarErros: false }); }}
@@ -3100,7 +3115,7 @@ export function Planilha({ arquivo, cx }) {
     aoFocar: () => { if (editRef.current && editRef.current.onde !== onde) setEdit({ ...editRef.current, onde }); },
     aoSair: () => {},
     fantasma: autoTexto,
-    corretor: !!prefs.ortografia, // v0.6.3: Revisão > Ortografia
+    corretor: !!prefs.ortografia, selRef: selEd, // v0.6.3: Revisão > Ortografia
   });
 
   /* v0.4.7: esticar a barra de fórmula */
@@ -3414,7 +3429,8 @@ export function Planilha({ arquivo, cx }) {
         {/* edição dentro da célula (computador) */}
         {editandoAqui && !cel && posEditor && (
           <div className="pl-edcel" style={{ left: posEditor.x, top: posEditor.y, minWidth: posEditor.w, width: largEditor, minHeight: posEditor.h, font: fonteCanvas(estEdit, z, familia), background: estEdit.fundo || undefined, color: estEdit.cor ? corLegivel(estEdit.cor, estEdit.fundo || cores.fundoHex, estEdit.fundo ? null : cores.texto) : undefined }}>
-            <CampoFormula ref={campoCel} {...campoProps('celula')} classe="celula" rotulo={'Editando ' + chave(edit.l, edit.c)} focar={edit.onde === 'celula'} />
+            {edit.rt && !ehFormula ? <CampoRico ref={campoCel} {...campoProps('celula')} rt={rtDepois(edit.rt, edit.texto) || [{ t: edit.texto }]} est={estEdit} z={z} familia={familia} corDe={(h) => corLegivel(h, estEdit.fundo || cores.fundoHex, estEdit.fundo ? null : cores.texto)} rotulo={'Editando ' + chave(edit.l, edit.c)} focar={edit.onde === 'celula'} />
+              : <CampoFormula ref={campoCel} {...campoProps('celula')} classe="celula" rotulo={'Editando ' + chave(edit.l, edit.c)} focar={edit.onde === 'celula'} />}
           </div>
         )}
         {/* v0.5.1: seta da lista suspensa, balão do aviso e balão de comentário */}
@@ -3489,8 +3505,9 @@ export function Planilha({ arquivo, cx }) {
           {(ehFormula || edit.texto === '') && <BarraSimbolos aoInserir={inserirNoCursor} funcoes={FUNCOES_CEL} />}
           <div className="pl-banda-l">
             <span className="pl-banda-cel">{chave(edit.l, edit.c)}</span>
-            <CampoFormula ref={campoCel} {...campoProps('banda')} classe="banda" rotulo={'Conteúdo de ' + chave(edit.l, edit.c)} focar
-              modoTeclado={!ehFormula && tipoColuna === 'numero' ? 'decimal' : undefined} />
+            {edit.rt && !ehFormula ? <CampoRico ref={campoCel} {...campoProps('banda')} classe="banda" rt={rtDepois(edit.rt, edit.texto) || [{ t: edit.texto }]} est={{ ...estEdit, tam: undefined }} z={1.21} familia={familia} corDe={(h) => corLegivel(h, cores.fundoHex, cores.texto)} rotulo={'Conteúdo de ' + chave(edit.l, edit.c)} focar />
+              : <CampoFormula ref={campoCel} {...campoProps('banda')} classe="banda" rotulo={'Conteúdo de ' + chave(edit.l, edit.c)} focar
+                modoTeclado={!ehFormula && tipoColuna === 'numero' ? 'decimal' : undefined} />}
             {tipoColuna === 'data' && !ehFormula && (
               <label className="iconbtn pl-cal" title="Escolher a data no calendário" aria-label="Calendário">
                 <Icone n="data" />
@@ -3515,7 +3532,7 @@ export function Planilha({ arquivo, cx }) {
       <PortalPainel alvo={cx.alvoPainel}>{secaoPainel}</PortalPainel>
 
       {asn && <JanelaAssinatura inicial={asn.inicial} titulo={asn.id ? 'Editar assinatura' : 'Nova assinatura'} confirmar={asn.id ? 'Salvar' : 'Inserir'} aoConfirmar={confirmarAssinatura} aoFechar={() => { setAsn(null); setTimeout(voltarFocoGrade, 0); }} />}
-      {janela && janela.tipo === 'corFonte' && <JanelaCor titulo="Cor da fonte" icone="corfonte" semCor="Automática" valor={estiloAtivo.cor} cores={coresDaPlanilha(c)} aoPegar={() => pegarCor('cor')} leitura={{ fundo: estiloAtivo.fundo }}
+      {janela && janela.tipo === 'corFonte' && <JanelaCor titulo="Cor da fonte" icone="corfonte" semCor="Automática" valor={((estilosTrecho() || [])[0] || estiloAtivo).cor} cores={coresDaPlanilha(c)} aoPegar={() => pegarCor('cor')} leitura={{ fundo: estiloAtivo.fundo }}
         trocar={{ de: estiloAtivo.cor, rotulo: estiloAtivo.cor ? 'com esta cor de letra' : 'com letra automática' }} aoTrocar={(hex) => { const r = trocarCorNaAba(O, c, abaId, 'cor', estiloAtivo.cor, hex); aplicarLote(r.lote, `Trocar a cor da letra em ${r.n} células`); }}
         aoEscolher={(hex) => formatarSel((e) => ({ ...e, cor: hex || undefined }), 'Cor da fonte')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'fundo' && <JanelaCor titulo="Cor de preenchimento" icone="balde" semCor="Sem preenchimento" valor={estiloAtivo.fundo} cores={coresDaPlanilha(c)} aoPegar={() => pegarCor('fundo')} leitura={{ letra: estiloAtivo.cor }}
@@ -3523,7 +3540,7 @@ export function Planilha({ arquivo, cx }) {
         aoEscolher={(hex) => formatarSel((e) => ({ ...e, fundo: hex || undefined }), 'Cor de preenchimento')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'corAba' && <JanelaCor titulo="Cor da aba" icone="cor" semCor="Sem cor" valor={c.abas[janela.id] && c.abas[janela.id].cor} cores={coresDaPlanilha(c)} aoEscolher={(hex) => mudar({ [`conteudo.abas.${janela.id}.cor`]: hex || undefined }, 'Cor da aba')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'formato' && <JanelaFormato estilo={estiloAtivo} abaInicial={janela.aba || 'numero'} aoEstilo={(x) => formatarSel((e) => ({ ...e, ...x }), 'Formatar células')} atual={estiloAtivo.nf} exemplo={typeof valorAtivo === 'number' ? valorAtivo : undefined} aoAplicar={(cod) => formatarSel((e) => ({ ...e, nf: /^general$/i.test(cod) ? undefined : cod }), 'Formato de número')} aoFechar={() => setJanela(null)} />}
-      {janela && janela.tipo === 'fonte' && <JanelaFonte estilo={estiloAtivo} aoAplicar={(x) => formatarSel((e) => ({ ...e, ...x }), 'Fonte')} aoFechar={() => setJanela(null)} />}
+      {janela && janela.tipo === 'fonte' && <JanelaFonte estilo={(estilosTrecho() || [])[0] || estiloAtivo} aoAplicar={(x) => formatarSel((e) => ({ ...e, ...x }), 'Fonte')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'congelar' && <JanelaCongelar ativa={sel.ativa} cong={cong} aoEscolher={(v) => mudar({ [`conteudo.abas.${abaId}.cong`]: v && (v.l || v.c) ? v : undefined }, v ? 'Congelar painéis' : 'Descongelar painéis')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'funcoes' && <JanelaFuncoes catInicial={janela.cat} aoEscolher={usarFuncao} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'numdata' && <JanelaNumeroData valor={janela.valor} mostra={janela.mostra} aoEscolher={janela.aoEscolher} aoFechar={janela.aoFechar} />}

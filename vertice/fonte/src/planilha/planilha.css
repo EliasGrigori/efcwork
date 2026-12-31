@@ -72,6 +72,7 @@
 .ef.formula .ef-campo { color: transparent; }
 .ef-fantasma { color: var(--text); background: var(--primary-soft); opacity: .75; }
 .ef.formula .ef-campo::selection { background: rgba(26, 115, 232, .3); color: transparent; }
+.ef.rico .ef-campo { cursor: text; word-break: break-word; } /* v0.6.311: parte do texto com outra letra */
 .ef.barra { font-family: 'DejaVu Sans Mono', ui-monospace, Consolas, monospace; font-size: 14px; }
 .ef.barra .ef-cores, .ef.barra .ef-campo { padding: 6px 2px; }
 .tk-fn { color: var(--text); font-weight: 400; text-shadow: .45px 0 0 currentColor, -.45px 0 0 currentColor; } /* negrito de mentira: o de verdade alarga a letra e o cursor fica para trás */

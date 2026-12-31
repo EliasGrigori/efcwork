@@ -5,7 +5,7 @@ import { pedacosColoridos, assinatura } from './ajuda.js';
 import { Icone } from '../ui/comum.jsx';
 
 /** O campo: textarea transparente por cima das cores. */
-export const CampoFormula = forwardRef(function CampoFormula({ valor, cursor, aoMudar, aoTecla, aoFocar, aoSair, classe = '', estilo, rotulo, modoTeclado, focar, linhaUnica, fantasma, corretor }, ref) {
+export const CampoFormula = forwardRef(function CampoFormula({ valor, cursor, aoMudar, aoTecla, aoFocar, aoSair, classe = '', estilo, rotulo, modoTeclado, focar, linhaUnica, fantasma, corretor, selRef }, ref) {
   const ta = useRef(null);
   const fundo = useRef(null);
   const selUser = useRef(null); // v0.5.1: trecho selecionado de propósito (Ctrl+A, arrastar): o cursor automático não pode desfazer
@@ -58,7 +58,7 @@ export const CampoFormula = forwardRef(function CampoFormula({ valor, cursor, ao
         aria-label={rotulo} rows={1} inputMode={modoTeclado || 'text'} wrap={linhaUnica ? 'off' : 'soft'}
         onChange={(ev) => { selUser.current = null; aoMudar(ev.target.value, ev.target.selectionStart); }}
         onSelect={(ev) => {
-          const { selectionStart: a, selectionEnd: z } = ev.target;
+          const { selectionStart: a, selectionEnd: z } = ev.target; if (selRef) selRef.current = [a, z]; /* v0.6.311: o trecho escolhido, para o Negrito valer só nele */
           if (a !== z) { selUser.current = { s: a, e: z }; if (z !== cursor) aoMudar(ev.target.value, z, true); } else { selUser.current = null; if (a !== cursor) aoMudar(ev.target.value, a, true); }
           sincRolagem();
         }}

@@ -36,6 +36,20 @@ export function rtDepois(rt, novo) {
   if (a + z === 0) return null; const corta = (de, ate) => { const o = []; let k = 0; for (const r of rt) { const i = Math.max(de, k), j = Math.min(ate, k + r.t.length); if (j > i) o.push({ ...r, t: r.t.slice(i - k, j - k) }); k += r.t.length; } return o; };
   const ini = corta(0, a), fim = corta(velho.length - z, velho.length), meio = novo.slice(a, novo.length - z), viz = ini[ini.length - 1] || fim[0], l = junta([...ini, ...(meio ? [{ ...viz, t: meio }] : []), ...fim]); return l.length > 1 || (l[0] && l[0].p) ? l : null;
 }
+/** a letra só no trecho [a, z) (v0.6.311). fn recebe o estilo do pedaço e devolve o novo, como em operacoes.mudarEstilo. null = fn mexeu em algo que não é letra (vale para a célula) */
+export function rtNoTrecho(texto, rt, a, z, est, fn, fonteBase = 'Calibri') {
+  const out = []; let k = 0;
+  for (const r of rt && rt.length ? rt : [{ t: texto }]) {
+    const i = Math.max(a, k), j = Math.min(z, k + r.t.length), corta = (de, ate) => { if (ate > de) out.push({ ...r, t: r.t.slice(de - k, ate - k) }); }; if (j <= i) { out.push(r); k += r.t.length; continue; }
+    corta(k, i); const e = { ...estiloDoPedaco(r, est) }, n = fn(e) || e; for (const c of new Set([...Object.keys(e), ...Object.keys(n)])) if (!CHAVES.includes(c) && JSON.stringify(e[c]) !== JSON.stringify(n[c])) return null;
+    const q = { t: r.t.slice(i - k, j - k), p: 1, tam: n.tam || 11, fonte: n.fonte || fonteBase }; for (const c of ['b', 'i', 'u', 'st']) if (n[c]) q[c] = 1; if (n.cor) q.cor = n.cor; if (n.va) q.va = n.va; out.push(q); corta(j, k + r.t.length); k += r.t.length;
+  }
+  return junta(out);
+}
+/** o estilo da célula com a letra do pedaço */
+export const estiloDoPedaco = (r, est) => { const e = { ...est }; if (!r.p) return e; for (const c of CHAVES) { if (r[c] && !(c === 'tam' && r[c] === 11)) e[c] = r[c]; else delete e[c]; } return e; };
+/** os estilos que há no trecho */
+export function estilosNoTrecho(texto, rt, a, z, est) { const l = []; let k = 0; for (const r of rt && rt.length ? rt : [{ t: texto }]) { if (Math.min(z, k + r.t.length) > Math.max(a, k)) l.push(estiloDoPedaco(r, est)); k += r.t.length; } return l; }
 /** o formato foi mudado na célula inteira: o que mudou vale para todos os pedaços, como no Excel */
 export function rtComEstilo(rt, antes, depois) {
   const mud = ['b', 'i', 'u', 'st', 'tam', 'fonte', 'cor'].filter((k) => (antes[k] || '') !== (depois[k] || '')); if (!mud.length) return rt;
