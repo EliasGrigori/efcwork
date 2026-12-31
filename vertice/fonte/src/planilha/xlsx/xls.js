@@ -121,7 +121,7 @@ function lerTexto(b, i, bytesTam) {
 }
 /** A tabela de textos (SST) com as continuações: o texto pode ser cortado no meio e a parte nova repete a marca de largura. */
 function lerSst(partes) {
-  const out = []; let q = 0, i = 8; const acabou = () => q >= partes.length;
+  const out = [], ricas = new Map(); out.ricas = ricas; /* v0.6.314: onde a letra muda dentro do texto: [[posição, fonte]] */  let q = 0, i = 8; const acabou = () => q >= partes.length;
   const passa = () => { while (!acabou() && i >= partes[q].length) { i -= partes[q].length; q++; if (i > 0) continue; i = 0; } };
   const u8 = () => { passa(); return acabou() ? 0 : partes[q][i++]; }, u16 = () => u8() | (u8() << 8);
   const total = partes[0][4] | (partes[0][5] << 8) | (partes[0][6] << 16) | (partes[0][7] << 24);
@@ -133,7 +133,8 @@ function lerSst(partes) {
       if (i >= partes[q].length) { q++; i = 0; if (acabou()) break; g = partes[q][i++]; } /* cortado: a continuação começa com a marca */
       if (g & 1) { t += String.fromCharCode(partes[q][i] | (partes[q][i + 1] << 8)); i += 2; } else t += String.fromCharCode(partes[q][i++]);
     }
-    let pula = rico * 4 + asia; while (pula > 0 && !acabou()) { const d = Math.min(pula, partes[q].length - i); i += d; pula -= d; if (pula > 0) { q++; i = 0; } }
+    if (rico && !acabou()) { const l = []; for (let k = 0; k < rico; k++) l.push([u16(), u16()]); if (rico <= 500) ricas.set(out.length, l); }
+    let pula = asia; while (pula > 0 && !acabou()) { const d = Math.min(pula, partes[q].length - i); i += d; pula -= d; if (pula > 0) { q++; i = 0; } }
     out.push(t);
   }
   return out;
@@ -163,7 +164,7 @@ export async function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso 
     if (id === 0x2f) throw new Error('Este arquivo tem senha para abrir. Abra por Arquivo › Abrir do Excel, que pergunta a senha.');
     if (id === 0x85) abas.push({ pos: u32(i), oculta: (b[i + 4] & 3) === 2 ? 'muito' : (b[i + 4] & 3) === 1, tipo: b[i + 5], nome: lerTexto(b, i + 6, 1).t });
     else if (id === 0x3d) pasta.ativa = u16(i + 10); else if (id === 0x22) d1904 = !!u16(i); else if (id === 0x12) pasta.est = u16(i); else if (id === 0x19) pasta.jan = u16(i); else if (id === 0x13) pasta.senha = u16(i); /* v0.6.242: pasta protegida */
-    else if (id === 0x31) { const g = u16(i + 2); fontes.push({ tam: u16(i) / 20, i: !!(g & 2), st: !!(g & 8), icv: u16(i + 4), b: u16(i + 6) >= 600, u: !!b[i + 10], nome: lerTexto(b, i + 14, 1).t }); }
+    else if (id === 0x31) { const g = u16(i + 2); fontes.push({ tam: u16(i) / 20, va: [null, 'super', 'sub'][u16(i + 8)] || null, i: !!(g & 2), st: !!(g & 8), icv: u16(i + 4), b: u16(i + 6) >= 600, u: !!b[i + 10], nome: lerTexto(b, i + 14, 1).t }); }
     else if (id === 0x41e) fmts[u16(i)] = lerTexto(b, i + 2, 2).t;
     else if (id === 0xe0) xfs.push({ f: u16(i), nf: u16(i + 2), lib: !(u16(i + 4) & 1), al: b[i + 6], rot: b[i + 7], ind: b[i + 8] & 15, enc: !!(b[i + 8] & 16), b1: u32(i + 10), b2: u32(i + 14), cor: u16(i + 18) });
     else if (id === 0x92) { paleta = []; for (let k = 0; k < u16(i); k++) paleta.push([b[i + 2 + k * 4], b[i + 3 + k * 4], b[i + 4 + k * 4]].map((x) => x.toString(16).padStart(2, '0')).join('')); }
@@ -178,6 +179,8 @@ export async function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso 
   if (ole.nomes.some((n) => /^_VBA_PROJECT/i.test(n))) fora.set('Macros (VBA)', 1); else fora.delete('Macros (VBA)');
   const ctx = { nomes, abas, externas, internos, nomesDeFora };
   const cor = (n) => { if (n >= 64 || n === 0x7fff) return null; if (n >= 8 && paleta && paleta[n - 8]) return '#' + paleta[n - 8]; const h = corDe({ indexed: String(n) }, null); return h ? h.toLowerCase() : null; };
+  /* v0.6.314: parte do texto com outra letra */
+  const ricoDe = (t, l) => { const o = [], ate = (k) => (l[k + 1] ? l[k + 1][0] : t.length); if (!l.length || !t) return undefined; if (l[0][0] > 0) o.push({ t: t.slice(0, l[0][0]) }); l.forEach(([p, k], j) => { const f = fontes[k >= 4 ? k - 1 : k], s = t.slice(p, ate(j)); if (!s) return; if (!f) { o.push({ t: s }); return; } const c = cor(f.icv), q = { t: s, p: 1, tam: f.tam || 11, fonte: f.nome }; for (const z of ['b', 'i', 'u', 'st']) if (f[z]) q[z] = 1; if (c && c !== '#000000') q.cor = c; if (f.va) q.va = f.va; o.push(q); }); return o.length > 1 || (o[0] && o[0].p) ? o : undefined; };
   const base = fontes[0] || { nome: 'Arial', tam: 10 }, AL = [null, 'e', 'c', 'd', 'e', 'e', 'c', 'c'], AV = ['t', 'm', null, 'm', 'm'];
   const estilo = xfs.map((x) => {
     const e = {}, f = fontes[x.f >= 4 ? x.f - 1 : x.f] || base;
@@ -214,7 +217,7 @@ export async function lerXls(bytes, { nomeArquivo = 'planilha.xls', aoProgresso 
         case 0x203: por(u16(i), u16(i + 2), u16(i + 4), { v: v.getFloat64(i + 6, true) }); break;
         case 0x27e: por(u16(i), u16(i + 2), u16(i + 4), { v: rk(v, i + 6) }); break;
         case 0xbd: for (let k = 0, c = u16(i + 2); i + 4 + k * 6 + 6 <= r.prox - 2; k++) por(u16(i), c + k, u16(i + 4 + k * 6), { v: rk(v, i + 6 + k * 6) }); break;
-        case 0xfd: por(u16(i), u16(i + 2), u16(i + 4), { v: sst[u32(i + 6)] ?? '' }); break;
+        case 0xfd: por(u16(i), u16(i + 2), u16(i + 4), { v: sst[u32(i + 6)] ?? '', ...(sst.ricas && sst.ricas.has(u32(i + 6)) ? { rt: ricoDe(sst[u32(i + 6)], sst.ricas.get(u32(i + 6))) } : {}) }); break;
         case 0x204: case 0xd6: por(u16(i), u16(i + 2), u16(i + 4), { v: lerTexto(b, i + 6, 2).t }); break;
         case 0x205: por(u16(i), u16(i + 2), u16(i + 4), { v: b[i + 7] ? { e: ERROS[b[i + 6]] || '#N/A' } : !!b[i + 6] }); break;
         case 0x201: por(u16(i), u16(i + 2), u16(i + 4), {}); break;

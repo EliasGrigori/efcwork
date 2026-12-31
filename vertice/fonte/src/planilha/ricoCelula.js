@@ -29,7 +29,8 @@ export const htmlRico = (rt) => rt.map((r) => { const t = escapar(r.t).replace(/
 /** a letra de cada pedaço para desenhar: [{ t, e }] (e = o estilo da célula com a letra do pedaço) */
 export const pedacosRico = (rt, e) => rt.map((r) => (r.p ? { t: r.t, va: r.va, e: { ...e, b: !!r.b, i: !!r.i, u: !!r.u, st: !!r.st, tam: r.tam || 11, fonte: r.fonte || e.fonte, cor: r.cor || null } } : { t: r.t, e }));
 
-const junta = (l) => l.filter((r) => r.t).reduce((o, r) => { const u = o[o.length - 1]; if (u && !!u.p === !!r.p && CHAVES.every((k) => (u[k] || 0) === (r[k] || 0))) o[o.length - 1] = { ...u, t: u.t + r.t }; else o.push({ ...r }); return o; }, []);
+/** pedaços vizinhos com a mesma letra viram um só */
+export const junta = (l) => l.filter((r) => r.t).reduce((o, r) => { const u = o[o.length - 1]; if (u && !!u.p === !!r.p && CHAVES.every((k) => (u[k] || 0) === (r[k] || 0))) o[o.length - 1] = { ...u, t: u.t + r.t }; else o.push({ ...r }); return o; }, []);
 /** o texto mudou digitando: o que ficou igual no começo e no fim guarda a letra; o novo pega a do lado */
 export function rtDepois(rt, novo) {
   const velho = rt.map((r) => r.t).join(''); if (novo === velho) return rt; let a = 0; while (a < velho.length && a < novo.length && velho[a] === novo[a]) a += 1; let z = 0; while (z < velho.length - a && z < novo.length - a && velho[velho.length - 1 - z] === novo[novo.length - 1 - z]) z += 1;

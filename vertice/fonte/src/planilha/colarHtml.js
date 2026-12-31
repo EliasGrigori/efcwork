@@ -21,7 +21,7 @@ function formatoDe(a) {
 /** { linhas: [[{ texto, formula, e, rt, num, lk }]], mesc, comEstilo } ou null. comEstilo: veio de uma planilha: a célula sem nada também limpa o formato de baixo, como no Excel */
 export function lerColagem(html) {
   if (!html || html.length > 30e6 || /data-efc-q=/.test(html) || !/<table[\s>]/i.test(html)) return null; const google = /google-sheets-html-origin|data-sheets-root/i.test(html); let r;
-  try { r = abaDoHtml(google ? html.replace(/\btd\s*\{\s*border:\s*1px solid #cccccc;?\s*\}/gi, '').replace(/(<table\b[^>]*?)\sborder=(["']?)1\2/gi, '$1') : html, '', new Map(), { cola: true }); } catch { return null; } const { brutas, mesc, css } = r; if (!brutas.length) return null;
+  try { r = abaDoHtml(google ? html.replace(/\btd\s*\{\s*border:\s*1px solid #cccccc;?\s*\}/gi, '').replace(/(<table\b[^>]*?)\sborder=(["']?)1\2/gi, '$1') : html, '', new Map(), { cola: true }); } catch { return null; } const { brutas, mesc, css, larg } = r; if (!brutas.length) return null;
   const td = {}; for (const x of css.get('td') || []) if (!x.pais.length) Object.assign(td, x.r); const base = google ? 'Arial' : String(td['font-family'] || '').split(',')[0].replace(/["']/g, '').trim(), tamB = google ? 10 : (/([\d.]+)pt/.exec(td['font-size'] || '') || [])[1] || 11;
   const planilha = google || /Excel\.Sheet|x:(?:str|num|fmla)|mso-number-format|sdval=|LibreOffice|OpenOffice|data-efc="/i.test(html), L = brutas.reduce((m, x) => Math.max(m, x.l), 0), linhas = Array.from({ length: L + 1 }, () => []), coberta = new Set(); for (const m of mesc) for (let l = m.l1; l <= Math.min(m.l2, L); l++) for (let c = m.c1; c <= Math.min(m.c2, m.c1 + 400); c++) if (l !== m.l1 || c !== m.c1) coberta.add(l + ':' + c);
   for (const x of brutas) {
@@ -30,5 +30,5 @@ export function lerColagem(html) {
     const rt = x.rt ? x.rt.map((q) => (q.p ? { ...tira({ ...q }), tam: tira({ ...q }).tam || 11 } : q)) : null; const lin = linhas[x.l]; while (lin.length < x.c) lin.push({ texto: '', falta: 1, ...(coberta.has(x.l + ':' + lin.length) ? { coberta: 1 } : {}) }); lin[x.c] = { texto: x.t, formula: x.f || null, ...tipoDe(x.a || {}), e, ...(rt ? { rt } : {}), ...(num !== undefined ? { num } : {}), ...(x.lk ? { lk: x.lk } : {}) };
   }
   for (const m of mesc) for (let l = m.l1; l <= Math.min(m.l2, L); l++) { while (linhas[l].length <= Math.min(m.c2, m.c1 + 400)) linhas[l].push({ texto: '', falta: 1, coberta: 1 }); } /* o tamanho da área conta as mescladas */
-  return { linhas, mesc: mesc.map((m) => ({ ...m, l2: Math.min(m.l2, L) })).filter((m) => m.l2 > m.l1 || m.c2 > m.c1), comEstilo: planilha || brutas.some((x) => Object.keys(x.e).length) };
+  return { linhas, larg: planilha ? larg : {}, mesc: mesc.map((m) => ({ ...m, l2: Math.min(m.l2, L) })).filter((m) => m.l2 > m.l1 || m.c2 > m.c1), comEstilo: planilha || brutas.some((x) => Object.keys(x.e).length) };
 }

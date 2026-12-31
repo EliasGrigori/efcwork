@@ -5,7 +5,7 @@
 import { prefixo } from '../formula.js'; import { vistaDeAgora } from '../vistaXl.js'; /* v0.6.302 */
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
-import { chave } from '../ref.js';
+import { chave } from '../ref.js'; import { junta } from '../ricoCelula.js';
 import { atributosDe, senhaDoOds } from '../protecao.js'; import { montarLivro } from './outrosFormatos.js'; import { filtrosDoOds, formatoDe, nomeDoOds } from './odsVolta.js'; /* v0.6.243 */ import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
 
 const at = (s, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(s); return m ? desescapar(m[1]) : null; };
@@ -62,7 +62,7 @@ function estiloCelula(E, nome, base) {
   for (const s of linha) { if (s.nf && E.nf[s.nf] != null) nf = E.nf[s.nf]; for (const m of s.d.matchAll(/<style:(?:table-cell|paragraph|text)-properties\b([^>]*?)\/?>/g)) for (const a of m[1].matchAll(/([\w-]+:[\w-]+)="([^"]*)"/g)) p[a[1]] = desescapar(a[2]); }
   const e = {}, cor = (x) => (/^#[0-9a-f]{6}$/i.test(x || '') ? x.toLowerCase() : null);
   if (/bold|[6-9]00/.test(p['fo:font-weight'] || '')) e.b = true; if (/italic|oblique/.test(p['fo:font-style'] || '')) e.i = true;
-  if (p['style:text-underline-style'] && p['style:text-underline-style'] !== 'none') e.u = true; if (p['style:text-line-through-style'] && p['style:text-line-through-style'] !== 'none') e.st = true;
+  if (p['style:text-underline-style'] && p['style:text-underline-style'] !== 'none') e.u = true; if (riscado(p)) e.st = true;
   const tam = PX_PT(p['fo:font-size']); if (tam && tam !== 11) e.tam = tam; const fo = E.fontes[p['style:font-name']] || p['fo:font-family'] || p['style:font-name']; if (fo && fo !== base) e.fonte = fo;
   const c = cor(p['fo:color']); if (c && c !== '#000000') e.cor = c; const f = cor(p['fo:background-color']); if (f) e.fundo = f;
   const bd = {}; let bdc = null; for (const [lado, k] of [['', '*'], ['-top', 't'], ['-bottom', 'b'], ['-left', 'l'], ['-right', 'r']]) { const t = p['fo:border' + lado]; if (!t) continue; const l = k === '*' ? ['t', 'b', 'l', 'r'] : [k]; if (t === 'none' || /^0(?:\.0+)?(?:pt|cm|mm|in|px)?(?:\s|$)/.test(t)) { for (const x of l) delete bd[x]; continue; } for (const x of l) bd[x] = GROSSO(t); const cb = cor((/#[0-9a-f]{6}/i.exec(t) || [])[0]); if (cb && cb !== '#000000') bdc = cb; }
@@ -71,8 +71,26 @@ function estiloCelula(E, nome, base) {
   const av = { top: 't', middle: 'm' }[p['style:vertical-align']]; if (av) e.av = av; if (p['fo:wrap-option'] === 'wrap') e.qb = true; { const n = Math.round((pxDe(p['fo:margin-left']) || 0) / 13.33); if (n > 0 && e.al) e.ind = Math.min(15, n); } if (+p['style:rotation-angle'] > 0) e.rot = +p['style:rotation-angle'] <= 90 ? +p['style:rotation-angle'] : +p['style:rotation-angle'] >= 270 ? 450 - p['style:rotation-angle'] : 90; if (p['style:direction'] === 'ttb') e.rot = 255; if (p['style:shrink-to-fit'] === 'true') e.enc = true; if (nf) e.nf = nf; if (p['style:cell-protect'] === 'none' || p['style:cell-protect'] === 'formula-hidden') e.lib = true; /* v0.6.242 */
   return e;
 }
+/* o LibreOffice às vezes escreve só o tipo (single), sem o estilo (v0.6.314) */
+function riscado(p) { const s = p['style:text-line-through-style'], t = p['style:text-line-through-type']; return s ? s !== 'none' : !!t && t !== 'none'; }
 /** O texto dos parágrafos (com espaços, tabulações e quebras) */
 const textoDe = (x) => [...x.matchAll(/<text:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/text:p>)/g)].map((m) => desescapar((m[1] || '').replace(/<text:s\b([^>]*)\/>/g, (_, a) => ' '.repeat(+(at(a, 'text:c') || 1))).replace(/<text:tab\b[^>]*\/>/g, '\t').replace(/<text:line-break\b[^>]*\/>/g, '\n').replace(/<[^>]+>/g, ''))).join('\n');
+/* v0.6.314: o parágrafo com pedaços de outra letra (<text:span>): cada pedaço muda só o que o estilo dele diz; o resto é da célula */
+export function ricoDoOds(dentro, v, estilo, ec) {
+  if (!/<text:span\b/.test(dentro)) return undefined; const out = []; let q = 0;
+  for (const m of dentro.matchAll(/<text:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/text:p>)/g)) {
+    if (q++) out.push({ t: '\n' }); const pil = []; for (const x of (m[1] || '').matchAll(/<(\/?)text:([\w-]+)([^>]*?)(\/?)>|<[^>]+>|([^<]+)/g)) {
+      let t = x[5] != null ? desescapar(x[5]) : ''; if (x[2] === 'span' && !x[4]) { if (x[1]) pil.pop(); else pil.push(at(x[3], 'text:style-name')); continue; } if (x[2] === 's') t = ' '.repeat(+(at(x[3], 'text:c') || 1)); else if (x[2] === 'tab') t = '\t'; else if (x[2] === 'line-break') t = '\n'; if (!t) continue;
+      const p = {}; for (const n of pil) if (n) Object.assign(p, estilo(n, 'text')); const k = Object.keys(p).length ? letraDoOds(p, ec) : null; out.push(k ? { t, p: 1, ...k } : { t });
+    }
+  }
+  return out.some((r) => r.p) && out.map((r) => r.t).join('') === v && out.length <= 2000 ? junta(out) : undefined;
+}
+function letraDoOds(p, ec) {
+  const r = { tam: ec.tam || 11 }, peso = p['fo:font-weight'], it = p['fo:font-style'], u = p['style:text-underline-style'], st = p['style:text-line-through-style'], c = p['fo:color'], pos = p['style:text-position'] || '', fo = p['style:font-name'] || p['fo:font-family'];
+  if (peso ? /bold|[6-9]00/.test(peso) : ec.b) r.b = 1; if (it ? /italic|oblique/.test(it) : ec.i) r.i = 1; if (u ? u !== 'none' : ec.u) r.u = 1; if (st || p['style:text-line-through-type'] ? riscado(p) : ec.st) r.st = 1; const tam = PX_PT(p['fo:font-size']); if (tam) r.tam = tam; if (/^#[0-9a-f]{6}$/i.test(c || '')) { if (c !== '#000000') r.cor = c.toLowerCase(); } else if (ec.cor) r.cor = ec.cor;
+  const nome = fo ? String(fo).replace(/'/g, '') : ec.fonte; if (nome) r.fonte = nome; if (/^super|^[1-9]/.test(pos) && !/^0%/.test(pos)) r.va = 'super'; else if (/^sub|^-/.test(pos)) r.va = 'sub'; return r;
+}
 const serial = (d) => { const m = /^(\d{4,5})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d(?:\.\d+)?))?/.exec(d || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 + 25569 + ((+m[4] || 0) * 3600 + (+m[5] || 0) * 60 + (+m[6] || 0)) / 86400 : null; };
 const duracao = (d) => { const m = /^(-?)P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?$/.exec(d || ''); return m ? ((m[1] ? -1 : 1) * ((+m[2] || 0) * 86400 + (+m[3] || 0) * 3600 + (+m[4] || 0) * 60 + (+m[5] || 0))) / 86400 : null; };
 
@@ -122,7 +140,7 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
       const e = est(en), util = v !== undefined && v !== '' || fx || (e && (e.fundo || e.bd || (s.prot && e.lib)));
       if (util && tag === 'table-cell' || (util && e && (e.fundo || e.bd))) {
         let f, semF; if (fx) { try { f = formulaDoOds(fx); } catch { semF = true; } }
-        for (let k = 0; k < Math.min(n, v !== undefined ? 16384 : 200); k++) s.cel.push({ l, c: c + k, e, ...(tag === 'table-cell' ? { v, ...(lk ? { lk } : {}), ...(f ? { f, ...(at(a, 'table:number-matrix-rows-spanned') ? { da: 1 } : {}) } : semF ? { semF } : {}) } : {}) });
+        for (let k = 0; k < Math.min(n, v !== undefined ? 16384 : 200); k++) s.cel.push({ l, c: c + k, e, ...(tag === 'table-cell' ? { v, ...(typeof v === 'string' && !fx && dentro.includes('<text:span') ? { rt: ricoDoOds(dentro, v, estilo, e || {}) } : {}), ...(lk ? { lk } : {}), ...(f ? { f, ...(at(a, 'table:number-matrix-rows-spanned') ? { da: 1 } : {}) } : semF ? { semF } : {}) } : {}) });
         if (f && at(a, 'table:number-matrix-rows-spanned')) s.matriz = [...(s.matriz || []), { l1: l, c1: c, l2: l + +at(a, 'table:number-matrix-rows-spanned') - 1, c2: c + +(at(a, 'table:number-matrix-columns-spanned') || 1) - 1 }];
       }
       const ml = +(at(a, 'table:number-rows-spanned') || 1), mc = +(at(a, 'table:number-columns-spanned') || 1); if (ml > 1 || mc > 1) s.mesc.push({ l1: l, c1: c, l2: l + ml - 1, c2: c + mc - 1 });

@@ -60,6 +60,12 @@ export function formulaOds(n, derrama = () => null) {
 const linhaTx = (t) => escapar(t).replace(/\t/g, '<text:tab/>').replace(/^ | {2,}| $/g, (s) => (s.length === 1 ? '<text:s/>' : ` <text:s text:c="${s.length - 1}"/>`));
 export const paragrafos = (t, link) => String(t).split(/\r\n|\r|\n/).map((x) => `<text:p>${link ? `<text:a xlink:href="${e(link)}" xlink:type="simple">${linhaTx(x)}</text:a>` : linhaTx(x)}</text:p>`).join('');
 
+/** v0.6.314: o texto com pedaços de outra letra. estilo(r) → o nome do estilo do pedaço */
+export function paragrafosRico(rt, estilo, link) {
+  const ls = [[]]; for (const r of rt) r.t.split(/\r\n|\r|\n/).forEach((t, i) => { if (i) ls.push([]); if (t) ls[ls.length - 1].push({ r, t }); });
+  return ls.map((l) => { const d = l.map(({ r, t }) => (r.p ? `<text:span text:style-name="${estilo(r)}">${linhaTx(t)}</text:span>` : linhaTx(t))).join(''); return `<text:p>${link ? `<text:a xlink:href="${e(link)}" xlink:type="simple">${d}</text:a>` : d}</text:p>`; }).join('');
+}
+
 /* ---------- formato de número ---------- */
 const CORES = { black: '#000000', preto: '#000000', blue: '#0000ff', azul: '#0000ff', cyan: '#00ffff', ciano: '#00ffff', green: '#00ff00', verde: '#00ff00', magenta: '#ff00ff', red: '#ff0000', vermelho: '#ff0000', white: '#ffffff', branco: '#ffffff', yellow: '#ffff00', amarelo: '#ffff00' };
 const partirSecoes = (cod) => { const out = ['']; let asp = false, col = false; for (let i = 0; i < cod.length; i++) { const ch = cod[i]; if (!asp && (ch === '\\' || ch === '_' || ch === '*')) { out[out.length - 1] += ch + (cod[++i] ?? ''); continue; } if (ch === '"') asp = !asp; else if (!asp && ch === '[') col = true; else if (!asp && ch === ']') col = false; else if (ch === ';' && !asp && !col) { out.push(''); continue; } out[out.length - 1] += ch; } return out; };

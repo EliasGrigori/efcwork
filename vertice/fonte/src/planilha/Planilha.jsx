@@ -564,6 +564,11 @@ export function Planilha({ arquivo, cx }) {
 
   /** Número ou data que não cabe numa coluna de largura padrão: alarga a coluna (como o Excel faz ao digitar). */
   const medidor = useRef(null);
+  /* v0.6.314: colar numa coluna que estava vazia e sem largura própria: vem a largura de lá (o Excel deixa no botão de opções) */
+  const largurasDeLa = (lote, id, larg, d, area) => {
+    const a = c.abas[id], cols = Object.keys(larg || {}).filter((k) => d.c1 + +k <= area.c2 && !(a.larg && a.larg[d.c1 + +k] != null)); if (!cols.length) return; const cheias = new Set(); for (const k in a.cel) { const x = a.cel[k]; if (x.v === undefined && x.f == null) continue; const p = lerChave(k); if (p.l < area.l1 || p.l > area.l2) cheias.add(p.c); }
+    for (const k of cols) if (!cheias.has(d.c1 + +k) && Math.abs(larg[k] - largPadrao(a)) > 2) lote.outras[`conteudo.abas.${id}.larg.${d.c1 + +k}`] = larg[k];
+  };
   const alargar = (lote, id, itens) => {
     const a = c.abas[id];
     const porCol = new Map();
@@ -571,7 +576,7 @@ export function Planilha({ arquivo, cx }) {
     const m = medidor.current;
     const familia = familiaDa(c);
     for (const { col, v, est } of itens) {
-      if (typeof v !== 'number' || (a.larg && a.larg[col] != null)) continue;
+      if (typeof v !== 'number' || (a.larg && a.larg[col] != null) || lote.outras[`conteudo.abas.${id}.larg.${col}`] != null) continue;
       const t = formatar(v, est.nf).t;
       m.font = fonteCanvas(est, 1, familia);
       const w = Math.ceil(m.measureText(t).width + 12);
@@ -1603,7 +1608,7 @@ export function Planilha({ arquivo, cx }) {
         return;
       }
     }
-    const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } alargar(r.lote, abaId, itens); if (rica) acompanharTexto({ c, abaId, lote: r.lote, linhas: linhasTx.map((_, i) => destino.l1 + i), cheias, textoDe: textoVisto }); };
+    const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } if (rica && modo === 'tudo') largurasDeLa(r.lote, abaId, rica.larg, destino, r.area); alargar(r.lote, abaId, itens); if (rica) acompanharTexto({ c, abaId, lote: r.lote, linhas: linhasTx.map((_, i) => destino.l1 + i), cheias, textoDe: textoVisto }); };
     mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: (cc) => passosColarDeFora({ c: cc, abaId, destino, linhasTx, modo, zero, lembrar, nfDe: nfDaRef(abaId), larguras, ...(rica ? { mesc: rica.mesc, comEstilo: rica.comEstilo } : {}) }), depois: (r) => {
       setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' }); else if (rica && modo === 'tudo' && rica.comEstilo && (rica.mesc.length || rica.linhas.some((l) => l.some((x) => x.rt || (x.e && Object.keys(x.e).length))))) cx.avisar('Colado com a formatação de lá.', { ic: 'colar', acao: { rotulo: 'Só os valores', fazer: () => { cx.executar('editar.desfazer'); setTimeout(() => colarRef.current({ html, texto, modo: 'valores', zero: zero || undefined }), 60); } } });
     } });

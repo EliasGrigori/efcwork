@@ -19,9 +19,12 @@ import { temMini } from '../minigraficos.js';
 import { PAPEIS, normalizarImp, lerIntervalo } from '../impressao.js';
 import { pode } from '../protecao.js';
 import { estilosDoGrafico, graficoParaOds, NS_ODS, CAB_ODS } from './odsGrafico.js';
-import { abaOds, arvoreDe, versaoLo, e, formulaOds, numeroOds, paragrafos } from './odsTexto.js';
+import { abaOds, arvoreDe, versaoLo, e, formulaOds, numeroOds, paragrafos, paragrafosRico } from './odsTexto.js';
 import { condicionaisParaOds, faixasTx, filtroParaOds, formaParaOds, miolodoEstilo, quadroPos, validacoesParaOds } from './odsSaidaExtras.js';
-import { ODS_PODE } from './ods.js';
+import { ODS_PODE } from './ods.js'; import { rtDe } from '../ricoCelula.js';
+
+/** v0.6.314: a letra inteira do pedaço, com o que está desligado também (senão ele herda da célula) */
+const letraRicaOds = (r) => ` fo:font-weight="${r.b ? 'bold' : 'normal'}" fo:font-style="${r.i ? 'italic' : 'normal'}" style:text-underline-style="${r.u ? 'solid' : 'none'}"${r.u ? ' style:text-underline-width="auto" style:text-underline-color="font-color"' : ''} style:text-line-through-style="${r.st ? 'solid' : 'none'}" fo:font-size="${r.tam || 11}pt" fo:color="${/^#[0-9a-f]{6}$/i.test(r.cor || '') ? r.cor : '#000000'}"${r.fonte ? ` fo:font-family="${e(r.fonte)}"` : ''} style:text-position="${r.va ? r.va + ' 58%' : '0% 100%'}"`;
 
 export const MIME_ODS = 'application/vnd.oasis.opendocument.spreadsheet';
 const pol = (px) => `${Math.round((px / 96) * 10000) / 10000}in`;
@@ -123,7 +126,7 @@ export async function gravarOds(conteudo, motor, { agora = new Date(), titulo = 
         if (ehErro(v)) { at += ` office:value-type="string" office:string-value="" calcext:value-type="error"`; dentro = `<text:p>${e(v.cod)}</text:p>`; }
         else if (typeof v === 'number') { const dt = fmt && ehFormatoData(fmt) ? dataIso(v) : null; at += dt ? ` office:value-type="date" office:date-value="${dt}" calcext:value-type="date"` : fmt && /%/.test(fmt) ? ` office:value-type="percentage" office:value="${v}" calcext:value-type="percentage"` : ` office:value-type="float" office:value="${v}" calcext:value-type="float"`; }
         else if (typeof v === 'boolean') at += ` office:value-type="boolean" office:boolean-value="${v}" calcext:value-type="boolean"`; else at += ` office:value-type="string"${f && v === '' ? ' office:string-value=""' : ''} calcext:value-type="string"`;
-        if (!ehErro(v)) dentro = paragrafos(typeof v === 'string' ? v : fmt ? formatar(v, fmt).t : formatar(v, '').t, q.lk && linkDe(q.lk));
+        const rt = q.rt && !f && rtDe(q); if (rt && rt.map((r) => r.t).join('') === v) dentro = paragrafosRico(rt, (r) => doT('t', letraRicaOds(r)), q.lk && linkDe(q.lk)); else if (!ehErro(v)) dentro = paragrafos(typeof v === 'string' ? v : fmt ? formatar(v, fmt).t : formatar(v, '').t, q.lk && linkDe(q.lk));
       }
       if (q.im && temFoto(q)) { const w = larg(k), h = alt(l), r = caberFoto(q.im, 0, 0, w, h); (x.des || (x.des = [])).push(`<draw:frame draw:z-index="${z++}"${quadroPos(r.x, r.y, r.w, r.h).at}>${figura(q.im.src)}${q.im.a ? `<svg:desc>${e(q.im.a)}</svg:desc>` : ''}</draw:frame>`); fora('foto na célula (vai como imagem por cima dela)'); }
       if (x.com) { const n = x.com; let t = n.t || ''; for (const r of n.r || []) t += `\n\n${r.a ? r.a + ' respondeu: ' : 'Resposta: '}${r.t}`; dentro = `<office:annotation office:display="false">${n.a ? `<dc:creator>${e(n.a)}</dc:creator>` : ''}${paragrafos(t)}</office:annotation>` + dentro; }

@@ -110,7 +110,7 @@ export function abaDoHtml(html0, nome, fora, { cola = false } = {}) { /* cola (v
     if (tag === 'a') { const h = atributosDe(bruto).href; if (h && !C.lk) C.lk = h; } if (tag === 'input') { const a = atributosDe(bruto); if (a.value && !/hidden|button|submit/i.test(a.type || '')) C.t += a.value; }
   }
   if (T) { while (T) { fechaLinha(); L = Math.max(L, T.maxL); T = pilha.pop() || null; } } despeja(); void dentro;
-  if (cola) return { brutas: brutas.map((x) => ({ ...x, e: limpa(x.e) })), mesc: s.mesc, css };
+  if (cola) return { brutas: brutas.map((x) => ({ ...x, e: limpa(x.e) })), mesc: s.mesc, css, larg: s.larg };
   /* sem largura e altura no arquivo: a coluna do tamanho do maior texto (até 400) e a linha com a altura das quebras, como o Excel faz */
   const dasMesc = new Set(s.mesc.filter((q) => q.c2 > q.c1).map((q) => k(q.l1, q.c1))), maior = {}; for (const x of brutas) { const ls = x.t.split('\n'); if (ls.length > 1 && !s.alt[x.l]) s.alt[x.l] = Math.min(400, ls.length * 20); if (x.c > 0 || tabelasEm.has(x.l)) if (!dasMesc.has(k(x.l, x.c)) && x.t) maior[x.c] = Math.max(maior[x.c] || 0, ...ls.map((q) => q.length * (x.e.b ? 7.6 : 7) + 14)); }
   for (const [c, w] of Object.entries(maior)) if (!s.larg[c] && w > 70) s.larg[c] = Math.round(Math.min(400, w));
