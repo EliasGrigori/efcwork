@@ -340,14 +340,14 @@ export function gravarComentarios(com, indiceAba) {
   const ks = Object.keys(com || {}).map((k) => ({ k, p: lerChave(k) })).filter((q) => q.p).sort((a, b) => a.p.l - b.p.l || a.p.c - b.p.c);
   if (!ks.length) return null;
   const autores = [];
-  const idAutor = (a) => { const n = a || 'Vértice Docs'; let i = autores.indexOf(n); if (i < 0) { autores.push(n); i = autores.length - 1; } return i; };
+  const idAutor = (a) => { const n = a || ''; let i = autores.indexOf(n); if (i < 0) { autores.push(n); i = autores.length - 1; } return i; };
   const lista = ks.map(({ k, p }, i) => {
     const x = com[k];
-    const aut = x.a || 'Vértice Docs';
+    const aut = x.a || ''; /* v0.6.317 (D-242): sem autor continua sem autor (antes voltava assinado "Vértice Docs") */
     let corpo = x.t || '';
     for (const r of x.r || []) corpo += `\n\n${r.a ? r.a + ' respondeu: ' : 'Resposta: '}${r.t}`;
     const id = idAutor(x.a);
-    const txt = `<text><r><rPr><b/><sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/></rPr><t>${escapar(aut)}:</t></r><r>${FONTE_NOTA}<t xml:space="preserve">\n${escapar(corpo)}</t></r></text>`;
+    const txt = `<text>${aut ? `<r><rPr><b/><sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/></rPr><t>${escapar(aut)}:</t></r>` : ''}<r>${FONTE_NOTA}<t xml:space="preserve">${aut ? '\n' : ''}${escapar(corpo)}</t></r></text>`;
     return { k, p, i, xml: `<comment ref="${k}" authorId="${id}" shapeId="0">${txt}</comment>` };
   });
   const comments = `${XML_CAB}<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors>${autores.map((a) => `<author>${escapar(a)}</author>`).join('')}</authors><commentList>${lista.map((q) => q.xml).join('')}</commentList></comments>`;
