@@ -117,3 +117,15 @@ testar-notas-sumario-300
 testar-notas-sumario-300-cel
 testar-colar-notas
 testar-colar-notas-cel
+testar-barra-doc-word
+testar-conjuntos-design-doc
+testar-desenhar-tabela-word-doc
+testar-estilos-galeria-doc
+testar-exibir-revisao-word-doc
+testar-faixa-nomes-word-doc
+testar-faixa-pessoal-imagem-doc
+testar-grok-v06230-doc
+testar-grok-v06230-doc2
+testar-janelas-novas-cel
+testar-macros-teclado-doc
+testar-menu-doc-word

@@ -17,7 +17,8 @@ export function irParaPagina(ed, area, k) {
   const f = area.querySelector(`.dc-folha[data-folha="${k + 1}"]`); if (!f) return;
   area.scrollTop += f.getBoundingClientRect().top - area.getBoundingClientRect().top - 16;
   const r = f.getBoundingClientRect(), esc = r.width / (f.offsetWidth || r.width || 1), fi = ed.folhaInfo(k);
-  const p = ed.view.posAtCoords({ left: r.left + (fi.g.pag.esq * PT + 6) * esc, top: r.top + (fi.g.topo * PT + 6) * esc });
+  let p = ed.view.posAtCoords({ left: r.left + (fi.g.pag.esq * PT + 6) * esc, top: r.top + (fi.g.topo * PT + 6) * esc });
+  if (!p) { const y = r.top + fi.g.topo * PT * esc - 2, el = [...ed.view.dom.children].find((q) => { const b = q.getBoundingClientRect(); return b.height > 0 && b.top >= y && b.top < r.bottom; }); if (el) p = { pos: ed.view.posAtDOM(el, 0) }; } /* v0.6.303: com a janela Ir Para por cima do começo da folha, o cursor ficava onde estava */
   if (p) ed.view.dispatch(ed.view.state.tr.setSelection(TextSelection.near(ed.view.state.doc.resolve(Math.min(p.pos, ed.view.state.doc.content.size)))));
   ed.view.focus();
 }

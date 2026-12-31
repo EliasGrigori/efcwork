@@ -30,6 +30,7 @@ import { mesmoValor } from './dinamicaIgual.js';
 import { prepararContas, trocarNome } from './campoCalculado.js'; /* v0.6.233 */
 import { faixaDoNumero, faixaServe, filtroServe, gruposServem, saemPeloValor, testeDoRotulo, testeDaData, textoDaFaixa } from './dinamicaFiltros.js'; /* v0.6.234 */
 import { calcNoFim, itensCalcDe, prepararItens } from './itemCalculado.js'; /* v0.6.260 */
+import { COMO, FUNCOES_MAIS, comoDe, contaComo, formatoDoComo, resultadoMais } from './dinamicaComo.js'; import { SEP } from './dinamicaTipos.js'; /* v0.6.303 */
 import { dinsDaAba, largDasOutras, chaveNova, refDin, ligadoA, semLigacao } from './dinamicasVarias.js';
 
 export const FUNCOES_DIN = [['soma', 'Soma', 'Soma de '], ['conta', 'Contagem', 'Contagem de '], ['media', 'Média', 'Média de '], ['maior', 'Maior', 'Maior de '], ['menor', 'Menor', 'Menor de ']];
@@ -37,8 +38,9 @@ export const ORDENS_DIN = [['az', 'De A a Z (ou do menor)'], ['za', 'De Z a A (o
 export const ZONAS = [['fil', 'Filtros'], ['col', 'Colunas'], ['lin', 'Linhas'], ['val', 'Valores']];
 export const MAX_LINHAS_DIN = 20000, MAX_COLUNAS_DIN = 400;
 export const GRUPOS_DATA = [['ano', 'ano'], ['tri', 'trimestre'], ['mes', 'mês']];
-export const PORCENTOS = [['tot', '% do total geral', ' (% do total)'], ['lin', '% do total da linha', ' (% da linha)'], ['col', '% do total da coluna', ' (% da coluna)']];
-export const nomeDoValor = (v) => v.r || (FUNCOES_DIN.find((x) => x[0] === v.fn) || FUNCOES_DIN[0])[2] + v.n + (v.p ? (PORCENTOS.find((x) => x[0] === v.p) || ['', '', ''])[2] : '');
+export const PORCENTOS = COMO.slice(0, 3); /* os de sempre; os outros jeitos em dinamicaComo.js (v0.6.303) */
+export { COMO, FUNCOES_MAIS, semItemCalc } from './dinamicaComo.js';
+export const nomeDoValor = (v) => v.r || (FUNCOES_DIN.find((x) => x[0] === v.fn) || FUNCOES_MAIS.find((x) => x[0] === v.fn) || FUNCOES_DIN[0])[2] + v.n + (v.p ? (comoDe(v.p) || ['', '', ''])[2] : '');
 /** Os nomes dos valores sem repetir (o segundo igual ganha 2, como no Excel). */
 export function nomesDosValores(val) { const u = new Set(); return val.map((v) => { const b = nomeDoValor(v); let n = b; for (let i = 2; u.has(n.toLowerCase()); i++) n = b + i; u.add(n.toLowerCase()); return n; }); }
 /** "Data (mês)": o nome do campo como aparece no painel e no resumo. */
@@ -205,15 +207,16 @@ function compararItens(a, b, desc) {
 }
 
 /* ---------------- as contas ---------------- */
-export const SEP = '\u0001';
-const novoAc = () => ({ s: 0, n: 0, cn: 0, mx: -Infinity, mn: Infinity, er: null });
-function somar(a, v) { if (vazio(v)) return; a.n++; if (ehErro(v)) { if (!a.er) a.er = v; return; } if (typeof v === 'number') { a.s += v; a.cn++; if (v > a.mx) a.mx = v; if (v < a.mn) a.mn = v; } }
+export { SEP } from './dinamicaTipos.js';
+const novoAc = () => ({ s: 0, n: 0, cn: 0, mx: -Infinity, mn: Infinity, er: null, m: 0, m2: 0, pr: 1 });
+function somar(a, v) { if (vazio(v)) return; a.n++; if (ehErro(v)) { if (!a.er) a.er = v; return; } if (typeof v === 'number') { a.s += v; a.cn++; if (v > a.mx) a.mx = v; if (v < a.mn) a.mn = v; const d = v - a.m; a.m += d / a.cn; a.m2 += d * (v - a.m); a.pr *= v; } }
 const limpo = (x) => (Number.isInteger(x) ? x : +x.toPrecision(15)); /* 0,1 + 0,2 = 0,3 */
-const juntarAc = (a, b) => { a.s += b.s; a.n += b.n; a.cn += b.cn; if (b.mx > a.mx) a.mx = b.mx; if (b.mn < a.mn) a.mn = b.mn; if (b.er && !a.er) a.er = b.er; };
+const juntarAc = (a, b) => { { const n = a.cn + b.cn, d = b.m - a.m; if (n) { a.m2 += b.m2 + (d * d * a.cn * b.cn) / n; a.m += (d * b.cn) / n; } a.pr *= b.pr; } a.s += b.s; a.n += b.n; a.cn += b.cn; if (b.mx > a.mx) a.mx = b.mx; if (b.mn < a.mn) a.mn = b.mn; if (b.er && !a.er) a.er = b.er; };
 function resultado(a, fn) {
   if (!a) return undefined;
   if (fn === 'conta') return a.n;
   if (a.er) return { e: a.er.cod };
+  if (fn && fn !== 'soma' && FUNCOES_MAIS.some((x) => x[0] === fn)) { const r = resultadoMais(a, fn); return typeof r === 'number' ? limpo(r) : r; }
   if (fn === 'media') return a.cn ? limpo(a.s / a.cn) : undefined;
   if (fn === 'maior') return a.cn ? a.mx : undefined;
   if (fn === 'menor') return a.cn ? a.mn : undefined;
@@ -221,8 +224,8 @@ function resultado(a, fn) {
 }
 const formatoDoValor = (v, cp) => {
   if (v.nf) return v.nf;
-  if (v.p) return '0.00%';
-  if (v.fn === 'conta') return '#,##0';
+  { const f = v.p && formatoDoComo(v.p); if (f) return f; }
+  if (v.fn === 'conta' || v.fn === 'contanum') return '#,##0'; if (['desv', 'desvp', 'var', 'varp'].includes(v.fn)) return '#,##0.00';
   if (cp.nf) return cp.nf;
   return v.fn === 'media' || cp.quebrado ? '#,##0.00' : '#,##0';
 };
@@ -300,7 +303,7 @@ export function calcularDinamica(c, motor, din0) {
     for (const G of grupos.values()) for (const it of ic.values()) {
       if (it.usa.size && ![...it.usa].some((k) => G.m.has(k))) continue; const k2 = G.ks.slice(), v2 = G.vs.slice(); k2[i] = it.k; v2[i] = it.t; let oc = G.oc;
       if ((eixos[i].fora && eixos[i].fora.has(it.k)) || (eixos[i].passa && !eixos[i].passa(it.k, it.t)) || (tira[nivel] && tira[nivel].has(SEP + k2.slice(ini, i + 1).join(SEP)))) oc |= 1 << i;
-      const x2 = colsV.map((_, j) => { const a = novoAc(); if (colsV[j] < 0) return a; const fn = j < V ? val[j].fn : 'soma', r = it.valor((k) => { const y = G.m.get(k), z = y && resultado(y[j], fn); return z === undefined ? 0 : z; }); if (r && typeof r === 'object') { a.er = { cod: r.e }; a.n = 1; } else if (fn === 'conta') a.n = r; else { a.s = a.mx = a.mn = r; a.n = a.cn = 1; } return a; });
+      const x2 = colsV.map((_, j) => { const a = novoAc(); if (colsV[j] < 0) return a; const fn = j < V ? val[j].fn : 'soma', r = it.valor((k) => { const y = G.m.get(k), z = y && resultado(y[j], fn); return z === undefined ? 0 : z; }); if (r && typeof r === 'object') { a.er = { cod: r.e }; a.n = 1; } else if (fn === 'conta') a.n = r; else { a.s = a.mx = a.mn = a.m = a.pr = r; a.n = a.cn = 1; } return a; });
       folhas.set(k2.slice(nF, nF + nC + nL).join(SEP), { ks: k2, vs: v2, oc, x: x2 }); if (oc) continue;
       if (caminhos(k2, v2)) return demais();
       for (const a of pL) for (const b of pC) { const kk = a.p + '|' + b.p; let x = ac.get(kk); if (!x) ac.set(kk, (x = colsV.map(novoAc))); for (let j = 0; j < V2; j++) juntarAc(x[j], x2[j]); }
@@ -315,11 +318,6 @@ export function calcularDinamica(c, motor, din0) {
     const descer = (no, n) => { if (n < d) { for (const x of no.f.values()) descer(x, n + 1); return; } const ir = [...no.f.values()].map((x) => { const r = cru(naLinha ? x.p : '', naLinha ? '' : x.p, jv); return { p: x.p, n: typeof r === 'number' ? r : null }; }); for (const x of saemPeloValor(f.filt, ir)) sai.add(x.p); };
     descer(naLinha ? raizL : raizC, 0); if (sai.size) tira[d] = sai; 
   }
-  const conta = (a, b, j) => {
-    const r = cru(a, b, j), p = val[j].p; if (!p || typeof r !== 'number') return r;
-    const t = cru(p === 'lin' ? a : '', p === 'col' ? b : '', j); if (typeof t !== 'number') return t;
-    return t === 0 ? { e: '#DIV/0!' } : limpo(r / t);
-  };
   const celItem = (v, f) => (v == null ? { v: '(vazio)' } : ehErro(v) ? { v: { e: v.cod } } : modos.get(f).texto(v) !== undefined ? { v: modos.get(f).texto(v) } : { v: typeof v === 'string' ? v.trim() : v, nf: cp.get(f.n).nf });
 
   /* 2) a ordem dos itens */
@@ -333,8 +331,15 @@ export function calcularDinamica(c, motor, din0) {
     return itens;
   };
 
+  /* v0.6.303: Mostrar valores como: cada valor com o seu jeito; os irmãos vêm na ordem da tela */
+  const filhosG = new Map(), filhos = (naLinha, pai) => {
+    const kg = (naLinha ? 'l' : 'c') + pai; let r = filhosG.get(kg); if (r) return r; let no = naLinha ? raizL : raizC, d = 0; for (const k of pai.split(SEP).slice(1)) { no = no && no.f.get(k); d++; }
+    r = no ? ordenar(no, naLinha ? lin : col, d, (p) => (naLinha ? cru(p, '', 0) : cru('', p, 0))).map((x) => x.p) : []; filhosG.set(kg, r); return r;
+  };
+  const jeitos = val.map((v, j) => (comoDe(v.p) ? contaComo(v, { cru: (a, b) => cru(a, b, j), lin, col, filhos, limpo, mesmo: mesmoCampo }) : null)), conta = (a, b, j) => (jeitos[j] ? jeitos[j](a, b) : cru(a, b, j));
+
   /* 3) as colunas do resumo: [{ p, rot: [texto por nível], total }] */
-  const cols = [], W = Math.max(1, V), op = din.op;
+  const op = din.op, vl = !!op.vl && V > 1, cols = [], W = vl ? 1 : Math.max(1, V); /* vl (v0.6.303): os valores um embaixo do outro, em Linhas */
   const descerC = (no, d, rot) => {
     ordenar(no, col, d, (p) => cru('', p, 0)).forEach((x, i) => {
       const r = i === 0 ? [...rot] : rot.map(() => null); r.push(celItem(x.v, col[d]));
@@ -360,7 +365,7 @@ export function calcularDinamica(c, motor, din0) {
     por(l, 1, { v: t, tipo: 'escolha' }); marcas.push({ t: 'filtro', l, c: 1, z: 'fil', i, on: !!(f.fora && f.fora.length) }); l++;
   });
   if (nF) l++;
-  const largura = 1 + (temV || nC ? cols.length * W : 0), topo = l, nCab = nC ? 1 + nC + (V > 1 ? 1 : 0) : 1;
+  const largura = 1 + (temV || nC ? cols.length * W : 0), topo = l, nCab = nC ? 1 + nC + (V > 1 && !vl ? 1 : 0) : 1;
   for (let i = 0; i < nCab; i++) for (let cc = 0; cc < largura; cc++) por(topo + i, cc, { tipo: 'cab' });
   const rotL = lin.map(rotuloCampo).join(' / '), ult = topo + nCab - 1;
   if (nC) {
@@ -369,14 +374,27 @@ export function calcularDinamica(c, motor, din0) {
     marcas.push({ t: 'campo', l: topo, c: 1, z: 'col', on: col.some(comFiltro) });
     cols.forEach((k, i) => {
       k.rot.forEach((r, d) => { if (r) por(topo + 1 + d, 1 + i * W, { ...r, tipo: 'cab', al: 'd', livre: k.geral }); });
-      if (V > 1) val.forEach((v, j) => por(ult, 1 + i * W + j, { v: nomesV[j], tipo: 'cab', al: 'd', livre: k.geral }));
+      if (V > 1 && !vl) val.forEach((v, j) => por(ult, 1 + i * W + j, { v: nomesV[j], tipo: 'cab', al: 'd', livre: k.geral }));
     });
-  } else if (temV) val.forEach((v, j) => por(topo, 1 + j, { v: nomesV[j], tipo: 'cab', al: 'd' }));
-  if (nL) { por(ult, 0, { v: rotL, tipo: 'cab' }); marcas.push({ t: 'campo', l: ult, c: 0, z: 'lin', on: lin.some(comFiltro) }); }
+  } else if (vl) por(topo, 1, { v: 'Valores', tipo: 'cab', al: 'd', livre: true }); else if (temV) val.forEach((v, j) => por(topo, 1 + j, { v: nomesV[j], tipo: 'cab', al: 'd' }));
+  if (vl && !nL) por(ult, 0, { v: 'Valores', tipo: 'cab' }); if (nL) { por(ult, 0, { v: vl ? rotL + ' / Valores' : rotL, tipo: 'cab' }); marcas.push({ t: 'campo', l: ult, c: 0, z: 'lin', on: lin.some(comFiltro) }); }
   l = ult + 1;
   const nfs = val.map((v) => formatoDoValor(v, campoVal(v.n)));
-  if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) colsP.set(C0 + 1 + i * W + j, { p: k.p, j }); });
+  if (temV) cols.forEach((k, i) => { for (let j = 0; j < W; j++) colsP.set(C0 + 1 + i * W + j, { p: k.p, j }); });
   const valores = (li, p, tipo) => { linhasP.set(L0 + li, p); if (temV) cols.forEach((k, i) => { for (let j = 0; j < V; j++) por(li, 1 + i * W + j, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo, z: tipo ? 0 : faixa % 2 }); }); };
+  /* v0.6.303: uma linha para cada valor (rótulo antes: 'Total ' ou o nome do grupo) */
+  const linhasV = (p, tipo, ind, antes, extra) => val.forEach((v, j) => {
+    ordemL.push({ p, l: L0 + l, j, ...extra }); por(l, 0, { v: antes + nomesV[j], tipo: tipo || 'item', z: tipo ? 0 : ++faixa % 2, ind, al: 'e' }); if (tipo) for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo });
+    linhasP.set(L0 + l, p); linhasJ.set(L0 + l, j); cols.forEach((k, i) => por(l, 1 + i, { v: conta(p, k.p, j), nf: nfs[j], tipo: k.total && !tipo ? 'forte' : tipo, z: tipo ? 0 : faixa % 2 })); l++;
+  });
+  const linhasJ = new Map(), textoDoItem = (x, f) => textoItem(x.v, cp.get(f.n).nf, modos.get(f).texto);
+  const descerVL = (no, d) => {
+    for (const x of ordenar(no, lin, d, (p) => cru(p, '', 0))) {
+      const grupo = d < nL - 1, fechado = grupo && (lin[d].fech || []).includes(x.p), folha = !grupo || fechado; ordemL.push({ p: x.p, d, l: L0 + l, grupo, fechado, cab: 1 });
+      por(l, 0, { ...celItem(x.v, lin[d]), tipo: 'grupo', z: 0, ind: nL > 1 ? 2 * d + (grupo ? 2 : 1) : 0, al: 'e' }); for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'grupo' }); if (grupo) marcas.push({ t: 'grupo', l, c: 0, i: d, p: x.p, d, aberto: !fechado }); l++;
+      if (folha) linhasV(x.p, '', (nL > 1 ? 2 * d + 1 : 0) + 2, '', { d: d + 1, v: 1 }); else { descerVL(x, d + 1); if (op.sub !== false) linhasV(x.p, 'grupo', 2 * d + 2, textoDoItem(x, lin[d]) + ' ', { d, sub: 1 }); }
+    }
+  };
   const descerL = (no, d) => {
     for (const x of ordenar(no, lin, d, (p) => cru(p, '', 0))) {
       const grupo = d < nL - 1, fechado = grupo && (lin[d].fech || []).includes(x.p);
@@ -389,8 +407,9 @@ export function calcularDinamica(c, motor, din0) {
     }
   };
   const ordemL = [];
-  if (nL) descerL(raizL, 0);
-  if ((op.gl !== false || !nL) && (temV || !nL)) { ordemL.push({ total: true, l: L0 + l }); por(l, 0, { v: 'Total geral', tipo: 'total' }); for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'total' }); valores(l, '', 'total'); l++; }
+  if (vl) { if (nL) descerVL(raizL, 0); if (!nL) linhasV('', '', 0, '', { d: 0, v: 1 }); else if (op.gl !== false) linhasV('', 'total', 0, 'Total ', { total: true }); }
+  else if (nL) descerL(raizL, 0);
+  if (!vl && (op.gl !== false || !nL) && (temV || !nL)) { ordemL.push({ total: true, l: L0 + l }); por(l, 0, { v: 'Total geral', tipo: 'total' }); for (let cc = 1; cc < largura; cc++) por(l, cc, { tipo: 'total' }); valores(l, '', 'total'); l++; }
 
   /* 5) larguras (texto mais comprido de cada coluna) */
   const larg = {};
@@ -403,7 +422,7 @@ export function calcularDinamica(c, motor, din0) {
   const largN = {}; for (let cc = 0; cc < Math.max(largura, nF ? 2 : 1); cc++) largN[cc + C0] = Math.max(80, Math.min(320, larg[letraCol(cc + C0)] || 0));
   for (const m of marcas) { m.l += L0; m.c += C0; }
   return { cels, area: { l1: L0, c1: C0, l2: L0 + l - 1, c2: C0 + Math.max(largura - 1, nF ? 1 : 0) }, marcas, fonte, din, faltam, larg: largN,
-    linhasP, colsP, contas, usadas, modos, est: { fil, col, lin, val, ocu, per, contas, icDe, nomesV, cols, ordemL, nfs, topo: L0 + topo, nCab, largura } };
+    linhasP, colsP, linhasJ, contas, usadas, modos, est: { fil, col, lin, val, ocu, per, contas, icDe, nomesV, cols, ordemL, nfs, vl, topo: L0 + topo, nCab, largura } };
 }
 
 /* ---------------- gravar ---------------- */
@@ -545,7 +564,7 @@ export function itensDosBotoes(c, motor, abaId, f) {
 
 /** A parte do resumo que vira gráfico: sem totais; com grupos, o grupo de fora (com o subtotal dele). */
 export function faixaDoGrafico(r) {
-  if (!r.area || !r.est || !r.est.val.length || !r.est.lin.length) return undefined;
+  if (!r.area || !r.est || !r.est.val.length || !r.est.lin.length || r.est.vl) return undefined; /* com os valores em Linhas não há colunas para o gráfico ligado */
   const { ordemL, cols, nomesV, val, lin, col, topo, nCab } = r.est, V = val.length, C0 = r.area.c1, cab = topo + nCab - 1;
   const itens = ordemL.filter((o) => !o.total), comSub = lin.length === 1 || r.din.op.sub !== false, usa = itens.filter((o) => (comSub ? o.d === 0 : !o.grupo || o.fechado)); if (!usa.length) return undefined;
   const l2 = usa[usa.length - 1].l, tem = new Set(usa.map((o) => o.l)), pl = []; for (let l = cab + 1; l < l2; l++) if (!tem.has(l)) pl.push(l);

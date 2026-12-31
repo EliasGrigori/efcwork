@@ -1,0 +1,26 @@
+diff --git a/vertice/fonte/testes/excel/dinamica.test.mjs b/vertice/fonte/testes/excel/dinamica.test.mjs
+index 204f2e6..bf33464 100644
+--- a/vertice/fonte/testes/excel/dinamica.test.mjs
++++ b/vertice/fonte/testes/excel/dinamica.test.mjs
+@@ -101,7 +101,7 @@ test('arquivo do LibreOffice abre no painel; com segmentação ligada também (v
+   const s = (await lerXlsx(amostra('amostra-v0613.xlsx'))).conteudo; assert.equal(s.abas.a2.din.lin[0].n, 'Região'); assert.equal(s.abas.a2.seg[0].din, 'a2'); assert.ok(!Object.values(s.abas).some((a) => a.dinNao));
+   const x = await montar(CASOS.cruzada), g = await gravarXlsx(x.c, new Motor(x.c));
+   const troca = async (parte, de, para) => { const z = lerZip(g.bytes), l = []; for (const n of z.nomes) { let t = await z.texto(n); if (n.endsWith(parte)) { assert.ok(t.includes(de), de); t = t.replace(de, para); } l.push({ nome: n, dados: t }); } return (await lerXlsx(await criarZip(l))).conteudo.abas.a2; };
+-  assert.match((await troca('pivotTable1.xml', 'fld="4"', 'fld="4" subtotal="stdDev"')).dinNao[0].m, /conta que o Vértice não tem/);
++  assert.equal((await troca('pivotTable1.xml', 'fld="4"', 'fld="4" subtotal="stdDev"')).din.val[0].fn, 'desv');
+   assert.match((await troca('Definition1.xml', '<cacheField name="Talhão"', '<cacheField name="Talhão" formula="1"')).dinNao[0].m, /calculado/);
+   assert.match((await troca('Definition1.xml', 'type="worksheet"', 'type="external"')).dinNao[0].m, /banco de dados/);
+   const t = await troca('pivotTable1.xml', '<item x="0"/><item x="1"/>', '<item x="1"/><item x="0"/>'); assert.ok(t.din, 'ordem à mão ainda abre');
+--- a/vertice/fonte/src/planilha/dinamicaComo.js
++++ b/vertice/fonte/src/planilha/dinamicaComo.js
+@@ -15,9 +15,8 @@
+ export const ehPct = (p) => !!(DE.get(p) || [])[4];
+ export const formatoDoComo = (p) => (ehPct(p) ? '0.00%' : p === 'ordc' || p === 'ordd' ? '0' : p === 'ind' ? '#,##0.00' : null);
+ 
+-/* DesvPad (o da amostra) fica de fora: um teste antigo pede que ele continue guardado (docs/propostas/V303-T1.patch) */
+ /** as contas a mais do Excel: [id, nome, começo do nome da coluna, no arquivo] */
+-export const FUNCOES_MAIS = [['contanum', 'Contar Números', 'Contar Números de ', 'countNums'], ['produto', 'Produto', 'Produto de ', 'product'], ['desvp', 'DesvPadp (população)', 'DesvPadp de ', 'stdDevp'], ['var', 'Var (amostra)', 'Var de ', 'var'], ['varp', 'Varp (população)', 'Varp de ', 'varp']];
++export const FUNCOES_MAIS = [['contanum', 'Contar Números', 'Contar Números de ', 'countNums'], ['produto', 'Produto', 'Produto de ', 'product'], ['desv', 'DesvPad (amostra)', 'DesvPad de ', 'stdDev'], ['desvp', 'DesvPadp (população)', 'DesvPadp de ', 'stdDevp'], ['var', 'Var (amostra)', 'Var de ', 'var'], ['varp', 'Varp (população)', 'Varp de ', 'varp']];
+ export const semItemCalc = (fn) => ['media', 'desv', 'desvp', 'var', 'varp'].includes(fn); /* regra do Excel */
+ /** o resultado das contas a mais; a = { cn, m, m2, pr } */
+ export function resultadoMais(a, fn) {

@@ -11,6 +11,7 @@ import { chave } from './ref.js';
 import { pode } from './protecao.js'; /* v0.6.242 */
 import { abaDaRef, cobreOutra, expandir, recolher, refAtiva, refDaCelula, refsDaAba, usarRef } from './dinamicasVarias.js'; /* v0.6.233 */
 import { editarConta, itensDoMais } from './dinamicaExtrasUi.jsx';
+import { JanelaComo } from './dinamicaComoUi.jsx'; /* v0.6.303 */
 import { itensDeFiltroEGrupo, nomeDoValorNoFiltro } from './dinamicaFiltrosUi.jsx'; import { textoDoFiltro } from './dinamicaFiltros.js'; /* v0.6.234 */
 import { aplicarMud } from './tabelaViva.js';
 import './dinamica.css';
@@ -84,9 +85,11 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
     const calc = (campoDe(f.n) || {}).calc;
     if (z === 'val') {
       if (calc) out.push({ nome: 'Mudar a conta', ic: 'n:funcao', fazer: () => conta(f.n) });
-      else for (const [id, nome] of T.FUNCOES_DIN) out.push({ nome, ic: marca((f.fn || 'soma') === id), desligado: id === 'media' && din.ic && Object.keys(din.ic).length ? 'Não vale junto com item calculado (regra do Excel)' : '', fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id, r: undefined, ...(id === 'soma' || id === 'conta' ? {} : { p: undefined }) }), `${nome} de ${f.n}`) });
+      else for (const [id, nome] of T.FUNCOES_DIN) out.push({ nome, ic: marca((f.fn || 'soma') === id), desligado: id === 'media' && din.ic && Object.keys(din.ic).length ? 'Não vale junto com item calculado (regra do Excel)' : '', fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id, r: undefined, ...(id === 'soma' || id === 'conta' || !['tot', 'lin', 'col'].includes(f.p) ? {} : { p: undefined }) }), `${nome} de ${f.n}`) });
+      if (!calc) out.push({ nome: 'Mais contas', ic: T.FUNCOES_MAIS.some((x) => x[0] === f.fn) ? 'check' : 'chevron', fazer: () => abrirMenu(el, T.FUNCOES_MAIS.map(([id, nome]) => ({ nome, ic: marca(f.fn === id), desligado: T.semItemCalc(id) && din.ic && Object.keys(din.ic).length ? 'Não vale junto com item calculado (regra do Excel)' : '', fazer: () => aplicar(T.mudarItem(din, z, i, { fn: id, r: undefined, ...(['tot', 'lin', 'col'].includes(f.p) ? { p: undefined } : {}) }), `${nome} de ${f.n}`) }))) }); /* v0.6.303 */
       const pode = (f.fn || 'soma') === 'soma' || f.fn === 'conta';
-      out.push('-', { nome: 'Mostrar em % do total', ic: f.p ? 'check' : 'chevron', desligado: pode ? '' : 'Só com Soma ou Contagem', fazer: () => abrirMenu(el, [['', 'Sem %'], ...T.PORCENTOS].map(([p, nome]) => ({ nome, ic: marca((f.p || '') === p), fazer: () => aplicar(T.mudarItem(din, z, i, { p: p || undefined, r: undefined, nf: undefined }), nome) }))) });
+      out.push('-', { nome: 'Mostrar em % do total', ic: f.p ? 'check' : 'chevron', desligado: pode ? '' : 'Só com Soma ou Contagem', fazer: () => abrirMenu(el, [['', 'Sem %'], ...T.PORCENTOS].map(([p, nome]) => ({ nome, ic: marca((f.p || '') === p), fazer: () => aplicar(T.mudarItem(din, z, i, { p: p || undefined, pb: undefined, pi: undefined, r: undefined, nf: undefined }), nome) }))) });
+      out.push({ nome: 'Mostrar valores como', ic: 'n:funcao', fazer: () => cx.perguntar({ Componente: JanelaComo, props: { f, titulo: T.nomeDoValor({ ...f, p: undefined, r: undefined }), pode, campos: [...din.lin, ...din.col].filter((x) => campoDe(x.n)), itensDe: (x) => T.itensDoCampo(c, motor, r.fonte, x, din).filter((y) => !(x.fora || []).includes(y.k)), aoAplicar: (q) => aplicar(T.mudarItem(din, z, i, { p: undefined, pb: undefined, pi: undefined, ...q, r: undefined, nf: undefined }), 'Mostrar valores como') } }) }); /* v0.6.303 */
       out.push({ nome: 'Formato do número', ic: 'chevron', fazer: () => abrirMenu(el, FORMATOS_VAL.map(([nf, nome]) => ({ nome, ic: marca((f.nf || '') === nf), fazer: () => aplicar(T.mudarItem(din, z, i, { nf: nf || undefined }), 'Formato do número') }))) }); /* troca o menu de lugar: um submenu ao lado cobriria este na borda da tela */
     } else {
       out.push({ nome: 'Filtrar os itens', ic: 'filtro', fazer: () => filtrar(z, i) });
@@ -108,6 +111,8 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
   const estilos = () => cx.perguntar({ Componente: JanelaEstilos, props: { atual: din.est || {}, aoAplicar: (est) => aplicar({ ...din, est: Object.keys(est).length ? est : undefined }, 'Estilo da tabela dinâmica') } });
   const grafico = () => { if (!T.faixaDoGrafico(r)) { cx.avisar('Ponha um campo em Linhas e outro em Valores para fazer o gráfico.', { ic: 'info' }); return; } if (doExcel || !din.graf) { cx.avisar('Toque em Atualizar antes: o gráfico acompanha o resumo feito aqui.', { ic: 'info' }); return; } if (cel) setAberto(false); novoGrafico(); };
   const menuTotais = (el) => { const op = din.op, it = (k, nome) => ({ nome, ic: op[k] !== false ? 'check' : undefined, fazer: () => aplicar({ ...din, op: { ...op, [k]: op[k] === false ? undefined : false } }, 'Totais da tabela dinâmica') }); abrirMenu(el, [it('gl', 'Total geral embaixo'), it('gc', 'Total geral ao lado'), it('sub', 'Subtotal dos grupos')]); };
+  /* v0.6.303: com dois valores ou mais, eles ficam lado a lado (Colunas) ou um embaixo do outro (Linhas), como o Σ Valores do Excel */
+  const porValores = (z) => { if ((z === 'lin') !== !!din.op.vl) aplicar({ ...din, op: { ...din.op, vl: z === 'lin' ? 1 : undefined } }, z === 'lin' ? 'Valores em Linhas' : 'Valores em Colunas'); };
 
   /* v0.6.227: ver as linhas que formaram um número (dois cliques, dois toques ou o menu da célula) */
   useEffect(() => {
@@ -131,13 +136,14 @@ function Dinamica({ c, abaId, G, tam, motor, mudar, cx, somenteLeitura, cel, tro
       {!din.area && !r.erro && (emUso || varias) && <p className="din-vazia" style={din.em ? { left: G.xDe(din.em.c) + 4, top: G.yDe(din.em.l) + 2 } : { left: G.hw + 24, top: G.hh + 36 }}>Marque os campos no painel para montar o resumo.</p>}
       {emUso && !aberto && !editando && <button type="button" className="btn sm din-abrir" data-din-abrir onClick={() => setAberto(true)}><Icone n="tabela" />Campos</button>}
       {emUso && aberto && !editando && (
-        <Painel key={abaId} {...{ conta, avisar: cx.avisar, aoMais: (el) => abrirMenu(el, itensDoMais(extra)), doExcel, motor, curto: !cel && tam.H < 452 + 38 * (aMais(din.fil, din.col) + aMais(din.lin, din.val) + (doExcel || r.erro || aviso ? 1 : 0)), din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, estilos, grafico, aplicar, campoDe }} aoFechar={() => { setAberto(false); setTimeout(voltarFoco, 0); }} aoMenu={(el, z, i) => abrirMenu(el, itensDoMenu(z, i, el))} />
+        <Painel key={abaId} {...{ porValores, menuValores: (el) => abrirMenu(el, [['col', 'Lado a lado (em Colunas)'], ['lin', 'Um embaixo do outro (em Linhas)']].map(([z, nome]) => ({ nome, ic: (z === 'lin') === !!din.op.vl ? 'check' : undefined, fazer: () => porValores(z) }))), conta, avisar: cx.avisar, aoMais: (el) => abrirMenu(el, itensDoMais(extra)), doExcel, motor, curto: !cel && tam.H < 452 + 38 * (aMais(din.fil, comSigma(din, 'col')) + aMais(comSigma(din, 'lin'), din.val) + (doExcel || r.erro || aviso ? 1 : 0)), din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, estilos, grafico, aplicar, campoDe }} aoFechar={() => { setAberto(false); setTimeout(voltarFoco, 0); }} aoMenu={(el, z, i) => abrirMenu(el, itensDoMenu(z, i, el))} />
       )}
       {menu && <MenuFlutuante x={menu.x} y={menu.y} itens={menu.itens} aoFechar={() => setMenu(null)} />}
     </>
   );
 }
 let vistoDetalhe = 0;
+const comSigma = (din, z) => (din.val.length > 1 && z === (din.op.vl ? 'lin' : 'col') ? [...din[z], 0] : din[z]);
 const aMais = (a, b) => Math.min(2, Math.max(0, a.length - 1, b.length - 1)); /* linhas de campos além da primeira (o painel fica mais junto para não rolar) */
 const sameArea = (a, b) => (!a || !b ? !a && !b : a.l1 === b.l1 && a.c1 === b.c1 && a.l2 === b.l2 && a.c2 === b.c2);
 
@@ -162,7 +168,7 @@ function Marcas({ marcas, din, G, tam, somenteLeitura, aoGrupo, aoFiltro, aoCamp
 }
 
 /* ---------------- o painel ---------------- */
-function Painel({ doExcel, motor, curto, din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, estilos, grafico, aplicar, campoDe, aoFechar, aoMenu, aoMais, conta, avisar }) {
+function Painel({ porValores, menuValores, doExcel, motor, curto, din, r, campos, cel, somenteLeitura, aviso, excluir, atualizar, mudarOrigem, menuTotais, estilos, grafico, aplicar, campoDe, aoFechar, aoMenu, aoMais, conta, avisar }) {
   const raiz = useRef(null), [busca, setBusca] = useState(''), [arr, setArr] = useState(null), pulou = useRef(false);
   const vistos = busca ? campos.filter((x) => x.n.toLowerCase().includes(busca.toLowerCase())) : campos;
   /* arrastar: o campo da lista (mouse) ou o que já está numa área (mouse, caneta e dedo pela alça) */
@@ -180,8 +186,9 @@ function Painel({ doExcel, motor, curto, din, r, campos, cel, somenteLeitura, av
       setArr(null); if (!ativo) return;
       pulou.current = true; setTimeout(() => { pulou.current = false; }, 0);
       const a = solta ? alvoEm(e.clientX, e.clientY) : null; if (!a) return;
-      const cp = campoDe(de.n); if (!cp) return;
+      const cp = de.sigma ? {} : campoDe(de.n); if (!cp) return;
       if (cp.calc && a.z !== 'val') { avisar('O campo calculado só vai em Valores.', { ic: 'info' }); return; }
+      if (de.sigma) { if (a.z === 'lin' || a.z === 'col') porValores(a.z); else avisar('Os valores ficam em Linhas ou em Colunas.', { ic: 'info' }); return; }
       if (de.z === a.z && (a.pos === de.i || a.pos === de.i + 1)) return;
       aplicar(de.z ? T.moverItem(din, de.z, de.i, a.z, a.pos, cp) : porNovo(cp, a), `${de.n} em ${NOME_ZONA[a.z]}`);
     };
@@ -218,7 +225,8 @@ function Painel({ doExcel, motor, curto, din, r, campos, cel, somenteLeitura, av
               <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : T.rotuloCampo(f)) + (f.filt && T.comFiltro(f) && !(f.fora && f.fora.length) ? ': ' + textoDoFiltro(f.filt, f.filt.t === 'rot' ? '' : nomeDoValorNoFiltro(din, f.filt)) : ': opções')} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{T.rotuloCampo(f)}</span>{z === 'val' && <em>{(f.p ? '% ' : '') + (T.FUNCOES_DIN.find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1]}</em>}{T.comFiltro(f) && <Icone n="filtro" />}</button>
               {!somenteLeitura && <button type="button" className="din-chip-x" aria-label={`Tirar ${f.n} de ${nome}`} title="Tirar" onClick={cliqueSo(() => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`))}><Icone n="x" /></button>}
             </div>))}
-            {!din[z].length && <small className="din-nada">{arr ? 'Solte aqui' : 'Vazio'}</small>}
+            {din.val.length > 1 && z === (din.op.vl ? 'lin' : 'col') && <div className="din-sigma" data-din-sigma={z} onPointerDown={(ev) => pegar(ev, { n: 'Valores', sigma: 1 })}><i className="din-alca" aria-hidden="true" /><button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title="Os valores: lado a lado (Colunas) ou um embaixo do outro (Linhas)" onClick={cliqueSo((ev) => menuValores(ev.currentTarget))}>Valores</button></div>}
+            {!din[z].length && !(din.val.length > 1 && z === (din.op.vl ? 'lin' : 'col')) && <small className="din-nada">{arr ? 'Solte aqui' : 'Vazio'}</small>}
           </div>
         </div>))}</div>
       {!somenteLeitura && <footer className="din-pe"><button type="button" className="btn sm" data-din-totais onClick={(ev) => menuTotais(ev.currentTarget)}>Totais<Icone n="chevronBaixo" /></button><button type="button" className="btn sm" data-din-estilo onClick={estilos}>Estilo</button><button type="button" className="btn sm" data-din-grafico onClick={grafico}>Gráfico</button><button type="button" className="btn sm" data-din-atualizar onClick={atualizar}>Atualizar</button></footer>}

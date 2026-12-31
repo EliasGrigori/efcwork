@@ -167,3 +167,8 @@ testar-horas-de-uso
 testar-horas-de-uso-cel
 testar-vista-altura
 testar-vista-altura-cel
+testar-dinamica-2
+testar-dinamica-2-cel
+testar-dinamica-como
+testar-dinamica-como-cel
+testar-excel3

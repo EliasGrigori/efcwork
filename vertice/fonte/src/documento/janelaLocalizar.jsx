@@ -84,9 +84,15 @@ export function JanelaLocalizarAvancado({ ed, dados, area, pagina = 1, aoFechar 
     const out = [];
     for (const el of v.dom.querySelectorAll(':scope > .dc-p, :scope > table, :scope > *')) {
       const rg = document.createRange(); rg.selectNodeContents(el);
-      for (const r of rg.getClientRects()) { if (r.height < 3 || r.width < 1) continue; const u = out[out.length - 1]; if (!u || Math.abs(u.top - r.top) > r.height * 0.5) out.push({ top: r.top, left: r.left, h: r.height }); }
+      for (const r of rg.getClientRects()) { if (r.height < 3 || r.width < 1) continue; const u = out[out.length - 1]; if (!u || Math.abs(u.top - r.top) > r.height * 0.5) out.push({ top: r.top, left: r.left, h: r.height, el }); }
     }
     return out;
+  };
+  /* v0.6.303: o lugar da linha pelo texto, e não por um ponto da tela: com a linha fora da tela o Ir Para não saía do lugar */
+  const comecoDaLinha = (l) => {
+    let a = v.posAtDOM(l.el, 0), b = a; try { const no = st().doc.resolve(a); b = no.depth ? no.end(1) : a + ((st().doc.nodeAt(a) || {}).nodeSize || 1) - 1; } catch { return a; }
+    const topo = (p) => { try { const c = v.coordsAtPos(p, 1); return (c.top + c.bottom) / 2; } catch { return -Infinity; } }, meta = l.top - l.h * 0.2;
+    while (a < b) { const m = (a + b) >> 1; if (topo(m) >= meta) b = m; else a = m + 1; } return a;
   };
   function ir(voltar) {
     const d = st().doc, s = st().selection;
@@ -98,7 +104,7 @@ export function JanelaLocalizarAvancado({ ed, dados, area, pagina = 1, aoFechar 
     if (alvo === 'linha') {
       const ls = linhasDaTela(), cur = v.coordsAtPos(s.head), atual = Math.max(0, ls.findIndex((l) => Math.abs(l.top - cur.top) < l.h * 0.6));
       const k = escolherAlvo(ls.length, num, atual, voltar); if (k < 0) { setMsg('Digite um número de linha válido.'); return; }
-      const p = v.posAtCoords({ left: ls[k].left + 1, top: ls[k].top + ls[k].h / 2 }); if (p) { v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(p.pos))).scrollIntoView()); mostrarPosicao(v, st().selection.head); setMsg(`Linha ${k + 1}.`); } return;
+      const p = comecoDaLinha(ls[k]); v.dispatch(st().tr.setSelection(TextSelection.near(d.resolve(p))).scrollIntoView()); mostrarPosicao(v, st().selection.head); setMsg(`Linha ${k + 1}.`); return;
     }
     if (alvo === 'comentario' && ed.revisao) {
       const cs = ed.revisao.lista().filter((c) => c.pos !== Infinity).sort((a, b) => a.pos - b.pos);

@@ -16,10 +16,10 @@ export function MenuFlutuante({ x, y, itens, aoFechar, topo, sub = false, foca, 
     medir(); requestAnimationFrame(medir); /* de novo no quadro seguinte: os ícones e a minibarra podem mudar a altura */
     if (sub) { if (foca) requestAnimationFrame(() => { const b1 = el.querySelector('.pl-menu-l button:not([disabled])'); if (b1) b1.focus(); }); return; } /* v0.6.285 (Grok 194.6): aberto pelo teclado, o foco entra no submenu */
     const fora = (ev) => { if (!el.contains(ev.target) && !(ev.target.closest && ev.target.closest('.pl-menu-sub, .pl-minibarra'))) aoFechar(); };
-    setTimeout(() => addEventListener('pointerdown', fora), 0);
+    const depois = setTimeout(() => addEventListener('pointerdown', fora), 0);
     const b = el.querySelector('.pl-menu-l button:not([disabled])');
     if (b) b.focus();
-    return () => removeEventListener('pointerdown', fora);
+    return () => { clearTimeout(depois); removeEventListener('pointerdown', fora); }; /* v0.6.303: o menu fechado antes disso deixava a escuta para trás, e o menu seguinte fechava ao tocar num item, sem fazer nada */
   }, [x, y]); // eslint-disable-line react-hooks/exhaustive-deps
   const abrirSub = (ev, it, i) => { const r = ev.currentTarget.getBoundingClientRect(); setAberto({ i, x: r.right - 4, y: r.top - 6, itens: it.sub, foca: ev.type === 'click' && ev.detail === 0, de: ev.currentTarget }); };
   return (

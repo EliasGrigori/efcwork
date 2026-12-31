@@ -17,8 +17,8 @@ export function MenuEquacao({ x, y, itens, aoFechar, executar }) {
     if (r.bottom > innerHeight - 8) el.style.top = Math.max(8, innerHeight - r.height - 8) + 'px';
     const b = el.querySelector('button'); if (b) b.focus({ preventScroll: true });
     const fora = (ev) => { if (!el.contains(ev.target)) aoFechar(); };
-    setTimeout(() => document.addEventListener('mousedown', fora, true), 0);
-    return () => document.removeEventListener('mousedown', fora, true);
+    const t = setTimeout(() => document.addEventListener('mousedown', fora, true), 0);
+    return () => { clearTimeout(t); document.removeEventListener('mousedown', fora, true); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tecla = (ev) => {
     if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;

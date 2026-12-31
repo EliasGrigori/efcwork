@@ -10,7 +10,7 @@ import { ehErro, erroPorCodigo, dataDe, horaDe, serialDe } from '../valores.js';
 import { valorGuardado, estiloDe, indiceEstilo } from '../modelo.js';
 import { MESES_CURTOS } from '../formato.js';
 import { chaveNova, dinsDaAba, refDin, refsDoSeg, ligadoA } from '../dinamicasVarias.js'; import { periodoDaMemoria } from './tempoXlsx.js'; import { lerConta, prepararContas } from '../campoCalculado.js'; /* v0.6.233 */
-import { itensCalcDe } from '../itemCalculado.js'; /* v0.6.260 */
+import { itensCalcDe } from '../itemCalculado.js'; /* v0.6.260 */ import { FUNCOES_MAIS, comoDe, formatoDoComo } from '../dinamicaComo.js'; /* v0.6.303 */
 import { SEP, arrumarDin, camposComBotoes, estiloDoExcel, estiloVindoDoExcel, faixaDoGrafico, mesmoCampo, calcularDinamica, chaveItem, estiloDin, modoDe, itensDoCampo, mesmoCorpo, nomesDosValores, porCima, rotuloCampo } from '../dinamica.js';
 
 import { filtroDoXml, filtroXml, filtrosDoArquivo } from './dinFiltrosXlsx.js'; import { filtroServe, quantasFaixas, textoDaFaixa } from '../dinamicaFiltros.js'; /* v0.6.234 */
@@ -19,8 +19,11 @@ const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships
 const REL_PKG = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
-const FN_XL = { conta: 'count', media: 'average', maior: 'max', menor: 'min' }, FN_APP = { sum: 'soma', count: 'conta', average: 'media', max: 'maior', min: 'menor' };
-const PCT_XL = { tot: 'percentOfTotal', lin: 'percentOfRow', col: 'percentOfCol' }, PCT_APP = { percentOfTotal: 'tot', percentOfRow: 'lin', percentOfCol: 'col' };
+const FN_XL = { conta: 'count', media: 'average', maior: 'max', menor: 'min', ...Object.fromEntries(FUNCOES_MAIS.map((x) => [x[0], x[3]])) }, FN_APP = { sum: 'soma', count: 'conta', average: 'media', max: 'maior', min: 'menor', ...Object.fromEntries(FUNCOES_MAIS.map((x) => [x[3], x[0]])) };
+const trocar = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
+const PCT_XL = { tot: 'percentOfTotal', lin: 'percentOfRow', col: 'percentOfCol', de: 'percent', dif: 'difference', pdif: 'percentDiff', acum: 'runTotal', ind: 'index' }, PCT_APP = trocar(PCT_XL);
+/* v0.6.303: os do Excel 2010 em diante vão numa extensão do campo */
+const PCT14_XL = { pai: 'percentOfParent', pail: 'percentOfParentRow', paic: 'percentOfParentCol', pacum: 'percentOfRunningTotal', ordc: 'rankAscending', ordd: 'rankDescending' }, PCT14_APP = trocar(PCT14_XL), ANTES = 1048828, DEPOIS = 1048829;
 const GR_XL = { mes: 'months', tri: 'quarters', ano: 'years' }, GR_APP = { months: 'mes', quarters: 'tri', years: 'ano' };
 const PRONTOS = { 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 14: 'dd/mm/yyyy' };
 const vazio = (v) => v == null || v === '';
@@ -121,7 +124,7 @@ const itemXml = (v, data) => (vazio(v) ? '<m/>' : typeof v === 'number' ? (data 
 export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId, juntos = null }) {
   if (juntos) r = { ...r, din: { ...r.din, fx: juntos.fx, ag: juntos.ag, ic: juntos.ic } };
   const contas = juntos ? juntos.contas : r.est.contas;
-  const f = r.fonte, { fil, col, lin, val, ocu, per, nomesV, cols, ordemL, topo, nCab, largura } = r.est, op = r.din.op, linhas = [], rel = [];
+  const f = r.fonte, { fil, col, lin, val, ocu, per, nomesV, cols, ordemL, topo, nCab, largura, vl } = r.est, op = r.din.op, linhas = [], rel = [];
   for (let l = f.d0; l <= f.dN; l++) linhas.push(l);
   /* ---- os campos: os da lista e, no fim, os de data agrupada a mais ---- */
   const eixos = [...fil.map((x, i) => ({ x, z: 'Page', i })), ...col.map((x, i) => ({ x, z: 'Col', i })), ...lin.map((x, i) => ({ x, z: 'Row', i })), ...ocu.map((x, i) => ({ x, z: 'Oc', i }))];
@@ -204,8 +207,9 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId,
   /* ---- a ordem das linhas e das colunas do resumo ---- */
   const v = (n) => (n ? `<x v="${n}"/>` : '<x/>');
   const posNivel = (l, d, k) => { const q = todos.find((t) => t.uso && t.uso.x === l[d]); return q.posItem.get(k); };
-  const linXml = ordemL.map((o) => (o.total ? '<i t="grand"><x/></i>' : `<i${o.d ? ` r="${o.d}"` : ''}>${v(posNivel(lin, o.d, o.p.split(SEP)[o.d + 1]))}</i>`));
-  const V = val.length, colXml = []; let antes = null;
+  const iV = (o) => (o.j ? ` i="${o.j}"` : ''), nV = (o) => (o.d ? ` r="${o.d}"` : ''); /* v0.6.303: com os valores em Linhas, cada valor é uma linha */
+  const linXml = ordemL.map((o) => (o.j != null ? (o.total ? `<i t="grand"${iV(o)}><x/></i>` : o.sub ? `<i t="default"${nV(o)}${iV(o)}>${v(posNivel(lin, o.d, o.p.split(SEP)[o.d + 1]))}</i>` : `<i${nV(o)}${iV(o)}>${v(o.j)}</i>`) : o.total ? '<i t="grand"><x/></i>' : `<i${o.d ? ` r="${o.d}"` : ''}>${v(posNivel(lin, o.d, o.p.split(SEP)[o.d + 1]))}</i>`));
+  const V = vl ? Math.min(1, val.length) : val.length, colXml = []; let antes = null;
   for (const k of cols) for (let j = 0; j < V; j++) {
     const i = j ? ` i="${j}"` : '';
     if (k.geral) { colXml.push(col.length ? `<i t="grand"${i}><x/></i>` : V > 1 ? `<i${i}>${v(j)}</i>` : '<i/>'); continue; }
@@ -217,10 +221,11 @@ export function partesDaDinamica(c, motor, r, { cacheId, nome, nomeTabela, nfId,
   }
   const a = r.area, nF = fil.length;
   const local = `<location ref="${textoFaixa({ l1: topo, c1: a.c1, l2: a.l2, c2: a.c1 + largura - 1 })}" firstHeaderRow="${!col.length && V > 1 ? 0 : 1}" firstDataRow="${col.length ? nCab : 1}" firstDataCol="1"${nF ? ` rowPageCount="${nF}" colPageCount="1"` : ''}/>`;
-  const dados = val.map((x, j) => { const nf = r.est.nfs[j], id = nf && nf !== 'General' ? nfId(nf) : 0; return `<dataField name="${e(nomeLivre(nomesV[j], usados))}" fld="${fldVal[j]}"${FN_XL[x.fn] ? ` subtotal="${FN_XL[x.fn]}"` : ''}${PCT_XL[x.p] ? ` showDataAs="${PCT_XL[x.p]}"` : ''} baseField="0" baseItem="0"${id ? ` numFmtId="${id}"` : ''}/>`; });
+  const baseDe = (x) => { const q = x.pb && todos.find((y) => y.uso && ['Row', 'Col'].includes(y.uso.z) && mesmoCampo(y.uso.x, x.pb)); if (!q) return ' baseField="0" baseItem="0"'; const i = x.pi === '<' ? ANTES : x.pi === '>' ? DEPOIS : x.pi != null && q.posItem.has(x.pi) ? q.posItem.get(x.pi) : 0; return ` baseField="${q.pos}" baseItem="${i}"`; };
+  const dados = val.map((x, j) => { const nf = r.est.nfs[j], id = nf && nf !== 'General' ? nfId(nf) : 0; return `<dataField name="${e(nomeLivre(nomesV[j], usados))}" fld="${fldVal[j]}"${FN_XL[x.fn] ? ` subtotal="${FN_XL[x.fn]}"` : ''}${PCT_XL[x.p] ? ` showDataAs="${PCT_XL[x.p]}"` : ''}${baseDe(x)}${id ? ` numFmtId="${id}"` : ''}${PCT14_XL[x.p] ? `><extLst><ext uri="{E15A36E0-9728-4e99-A89B-3F7291B0FE68}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:dataField pivotShowAs="${PCT14_XL[x.p]}"/></ext></extLst></dataField>` : '/>'}`; });
   const lista = (t, xs) => (xs.length ? `<${t} count="${xs.length}">${xs.join('')}</${t}>` : '');
-  const tabela = `${XML_CAB}<pivotTableDefinition xmlns="${NS}" name="${e(nome)}" cacheId="${cacheId}" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" dataCaption="Valores" grandTotalCaption="Total geral" updatedVersion="6" minRefreshableVersion="3" useAutoFormatting="1"${op.gc === false ? ' rowGrandTotals="0"' : ''}${op.gl === false ? ' colGrandTotals="0"' : ''} itemPrintTitles="1" createdVersion="6" indent="0" outline="1" outlineData="1" multipleFieldFilters="0" rowHeaderCaption="${e(lin.map(rotuloCampo).join(' / '))}"${col.length ? ` colHeaderCaption="${e(col.map(rotuloCampo).join(' / '))}"` : ''}>${local}`
-    + lista('pivotFields', camposXml) + lista('rowFields', lin.map((x) => `<field x="${posDe(x)}"/>`)) + lista('rowItems', linXml)
+  const tabela = `${XML_CAB}<pivotTableDefinition xmlns="${NS}" name="${e(nome)}" cacheId="${cacheId}"${vl ? ' dataOnRows="1"' : ''} applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" dataCaption="Valores" grandTotalCaption="Total geral" updatedVersion="6" minRefreshableVersion="3" useAutoFormatting="1"${op.gc === false ? ' rowGrandTotals="0"' : ''}${op.gl === false ? ' colGrandTotals="0"' : ''} itemPrintTitles="1" createdVersion="6" indent="0" outline="1" outlineData="1" multipleFieldFilters="0" rowHeaderCaption="${e(lin.map(rotuloCampo).join(' / '))}"${col.length ? ` colHeaderCaption="${e(col.map(rotuloCampo).join(' / '))}"` : ''}>${local}`
+    + lista('pivotFields', camposXml) + lista('rowFields', [...lin.map((x) => `<field x="${posDe(x)}"/>`), ...(vl ? ['<field x="-2"/>'] : [])]) + lista('rowItems', linXml)
     + lista('colFields', [...col.map((x) => `<field x="${posDe(x)}"/>`), ...(V > 1 ? ['<field x="-2"/>'] : [])]) + lista('colItems', colXml)
     + lista('pageFields', fil.map((x) => { const q = todos.find((t) => t.uso && t.uso.x === x); return `<pageField fld="${q.pos}"${q.unico != null ? ` item="${q.unico}"` : ''} hier="-1"/>`; }))
     + lista('dataFields', dados) + '<pivotTableStyleInfo name="' + estiloDoExcel(r.din.est) + '" showRowHeaders="1" showColHeaders="1" showRowStripes="' + (r.din.est && r.din.est.fx ? 1 : 0) + '" showColStripes="0" showLastColumn="1"/>' + lista('filters', filtros) + '</pivotTableDefinition>';
@@ -455,8 +460,8 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   }
   const eixo = (t) => tags(tag(pt.dentro, t)?.dentro || '', 'field').map((x) => +x.a.x);
   const eL = eixo('rowFields'), eC = eixo('colFields'), dados = tags(tag(pt.dentro, 'dataFields')?.dentro || '', 'dataField');
-  if (eL.includes(-2)) erroSe('tem os valores em Linhas'); if (eC.includes(-2) && eC[eC.length - 1] !== -2) erroSe('tem os valores antes de outro campo em Colunas');
-  const lin = eL.map((i) => umCampo(i, 'lin')), col = eC.filter((i) => i !== -2).map((i) => umCampo(i, 'col'));
+  const vl = eL.includes(-2); if (vl && eL[eL.length - 1] !== -2) erroSe('tem os valores antes de outro campo em Linhas'); if (eC.includes(-2) && eC[eC.length - 1] !== -2) erroSe('tem os valores antes de outro campo em Colunas');
+  const lin = eL.filter((i) => i !== -2).map((i) => umCampo(i, 'lin')), col = eC.filter((i) => i !== -2).map((i) => umCampo(i, 'col'));
   const fil = tags(tag(pt.dentro, 'pageFields')?.dentro || '', 'pageField').map((x) => {
     const q = umCampo(+x.a.fld, 'fil'); if (x.a.item == null) return q.f;
     const it = q.its[+x.a.item], so = it && q.ks[+it.a.x], todos = [...new Set(q.ks.filter((k) => k != null))];
@@ -465,9 +470,15 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
   const val = dados.map((x) => {
     const q = cf[+x.a.fld], fn = FN_APP[x.a.subtotal || 'sum']; if (!q || !q.campo) erroSe('um campo não existe mais na lista de origem');
     if (!fn) erroSe('usa uma conta que o Vértice não tem (desvio, produto...)');
-    const s = x.a.showDataAs || 'normal'; if (s !== 'normal' && !PCT_APP[s] || /<ext\b/.test(x.dentro) && /pivotShowAs/.test(x.dentro)) erroSe('mostra os valores de um jeito que o Vértice não tem');
-    if (q.calc) return { v: { n: q.campo, fn: 'soma', ...(PCT_APP[s] ? { p: PCT_APP[s] } : {}), nf: nfs.get(+x.a.numFmtId) || (PCT_APP[s] ? '0.00%' : 'General') }, nome: (x.a.name || '').trim() };
-    return { v: { n: q.campo, fn, ...(PCT_APP[s] ? { p: PCT_APP[s] } : {}), nf: nfs.get(+x.a.numFmtId) || (PCT_APP[s] ? '0.00%' : 'General') }, nome: (x.a.name || '').trim() };
+    const s = x.a.showDataAs || 'normal', s14 = (/\bpivotShowAs="([^"]*)"/.exec(x.dentro || '') || [])[1], jp = s14 ? PCT14_APP[s14] : PCT_APP[s]; if (!jp && (s14 || s !== 'normal')) erroSe('mostra os valores de um jeito que o Vértice não tem');
+    let como = jp ? { p: jp } : {}; const pede = jp && comoDe(jp)[3];
+    if (pede) { /* v0.6.303: o campo e o item base */
+      const i = +(x.a.baseField || 0), b = [...eL.filter((y) => y !== -2).map((y, k) => [y, lin[k]]), ...eC.filter((y) => y !== -2).map((y, k) => [y, col[k]])].find((y) => y[0] === i); if (!b) erroSe('compara com um campo que não está em Linhas nem em Colunas');
+      como = { ...como, pb: { n: b[1].f.n, ...(b[1].f.g ? { g: b[1].f.g } : {}) } }; if (pede === 'item') { const bi = +(x.a.baseItem || 0), it = b[1].its[bi]; como.pi = bi === ANTES ? '<' : bi === DEPOIS ? '>' : it && b[1].ks[+it.a.x]; if (como.pi == null) erroSe('compara com um item que não existe mais'); }
+    }
+    const nfP = jp && (formatoDoComo(jp) || null);
+    if (q.calc) return { v: { n: q.campo, fn: 'soma', ...como, nf: nfs.get(+x.a.numFmtId) || nfP || 'General' }, nome: (x.a.name || '').trim() };
+    return { v: { n: q.campo, fn, ...como, nf: nfs.get(+x.a.numFmtId) || nfP || 'General' }, nome: (x.a.name || '').trim() };
   });
   /* v0.6.234: os filtros de rótulo e de valor vão para o campo deles, que precisa estar em Linhas ou Colunas */
   const eixosF = new Map([...eL.map((i, j) => [i, lin[j]]), ...eC.filter((i) => i !== -2).map((i, j) => [i, col[j]])]);
@@ -476,7 +487,7 @@ function lerUma(c, motor, pt, cx, nfs, comBotoes = [], tempos = []) {
     if (alvo.f.fora || alvo.f.filt) erroSe('tem mais de um filtro no mesmo campo'); alvo.f.filt = filt;
   }
   const nomes = nomesDosValores(val.map((x) => x.v)); val.forEach((x, i) => { if (x.nome && x.nome.toLowerCase() !== nomes[i].toLowerCase()) x.v.r = x.nome; });
-  const comNiveis = [...lin.slice(0, -1), ...col.slice(0, -1)], op = {};
+  const comNiveis = [...lin.slice(0, -1), ...col.slice(0, -1)], op = vl ? { vl: 1 } : {};
   if (comNiveis.length && comNiveis.every((x) => !x.sub)) op.sub = false;
   if (!simNao(pt.a.rowGrandTotals, true)) op.gc = false; if (!simNao(pt.a.colGrandTotals, true)) op.gl = false;
   /* os campos com botões (segmentação): o filtro deles vale mesmo fora das áreas */

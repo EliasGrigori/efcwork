@@ -19,8 +19,8 @@ export function PainelControle({ dados, aoOk, aoFechar }) {
     const f = el.querySelector('input,textarea,button[data-item]'); if (f) f.focus();
     const fora = (e) => { if (!el.contains(e.target)) aoFechar(); };
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); aoFechar(); } };
-    setTimeout(() => document.addEventListener('pointerdown', fora, true), 0); el.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', fora, true); el.removeEventListener('keydown', esc); };
+    const t = setTimeout(() => document.addEventListener('pointerdown', fora, true), 0); el.addEventListener('keydown', esc);
+    return () => { clearTimeout(t); document.removeEventListener('pointerdown', fora, true); el.removeEventListener('keydown', esc); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ok = (acao, valor) => aoOk({ pos: d.pos, acao, valor });
   const larg = Math.min(320, innerWidth - 16), x = Math.max(8, Math.min(d.rect.x, innerWidth - larg - 8));
