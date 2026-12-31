@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-77dYGNLBKWkDngKnKuYzNv/uY9uPwAv8G/ODPIHrQ80=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-pXnIc+/k8Z9wHXaACPHNkp7imZZoyVoD0o5xPGhEIAc=' https://www.gstatic.com/firebasejs/13.4.0/ https://www.google.com/recaptcha/enterprise.js https://www.gstatic.com/recaptcha/releases/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://eliasgrigori.github.io blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://docseliasflorencio.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>EFCwork</title>
 <meta name="description" content="EFCwork · Cwork Quality · controle de qualidade agrícola da família EFClaudian.">
@@ -3395,7 +3395,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Mov;
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.104';
+const VERSAO = '0.6.105';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -3427,6 +3427,13 @@ function appCheckLigar(app) {
     S._appCheck = 'ligado'; return true;
   } catch (e) { console.warn('App Check:', e && (e.code || e.message)); S._appCheck = 'erro'; return false; }
 }
+/* v0.6.105 (ITEM 1048): o Firebase recusou a leitura com a senha certa. Foi o App Check (a proteção contra robôs não deu a este navegador o
+   comprovante dela) ou foram as regras? true = foi a proteção. Só pergunta; não muda nem contorna a proteção. */
+async function appCheckRecusou() {
+  if (S._appCheck !== 'ligado') return S._appCheck === 'erro';
+  try { const app = firebase.apps.find(x => x.name === 'efcwork') || firebase.app(), t = await Promise.race([app.appCheck().getToken(false), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 8000))]); return !(t && t.token); } catch (e) { console.warn('App Check:', e && (e.code || e.message)); return true; }
+}
+const APPCHECK_AVISO = 'A senha está certa, mas a proteção contra robôs do Firebase não reconheceu este navegador. Entre pelo Chrome ou pelo Edge do seu aparelho. O navegador na nuvem do Claude não passa por ela.';
 function storeAvisoCheio() { try { aviso('O armazenamento deste navegador está cheio. Libere espaço para o app guardar os dados.', 'erro'); } catch {} }
 
 const Store = (function () {
@@ -4171,8 +4178,9 @@ async function csCarregaUsuario(uidAtual) {
   if (erro && csTerminado(erro) && csPodeReparar()) { S.pronto = false; S._erroEntrar = ''; render(); Data.reparaCache(); return; }
   if (!u || u.ativo === false || u.bloqueado) {
     try { await Data.auth.signOut(); } catch {}
+    const prot = !!erro && !csTerminado(erro) && /permission|app.?check/i.test(String(erro.code || '') + ' ' + String(erro.message || '')) && await appCheckRecusou(); /* v0.6.105 (ITEM 1048) */
     /* v0.4.1: diferencia "não achou o perfil" de "não conseguiu ler" (antes, um erro de leitura aparecia como "sem perfil") */
-    S.user = null; S.pronto = true; S._erroEntrar = erro ? (csTerminado(erro) ? 'A senha está certa, mas o cache deste aparelho travou. Feche todas as abas do EFCwork e do EFClaudian e abra de novo; se continuar, avise o administrador.' : 'A senha está certa, mas não deu para ler o seu perfil (' + (/permission/i.test((erro && (erro.code || erro.message)) || '') ? 'o Firebase recusou a leitura: confira as regras ou o App Check' : svErro(erro)) + '). Tente de novo; se continuar, avise o administrador.')
+    S.user = null; S.pronto = true; S._erroEntrar = prot ? APPCHECK_AVISO : erro ? (csTerminado(erro) ? 'A senha está certa, mas o cache deste aparelho travou. Feche todas as abas do EFCwork e do EFClaudian e abra de novo; se continuar, avise o administrador.' : 'A senha está certa, mas não deu para ler o seu perfil (' + (/permission/i.test((erro && (erro.code || erro.message)) || '') ? 'o Firebase recusou a leitura: confira as regras' : svErro(erro)) + '). Tente de novo; se continuar, avise o administrador.')
       : !u ? 'A senha está certa, mas este acesso não tem perfil no app. Confira se digitou o seu login ou o e-mail completo (com @), igual ao do EFClaudian.' : 'Este acesso está bloqueado. Fale com o administrador.'; render(); return;
   }
   S.user = Object.assign({ id: uidAtual }, u); S.pronto = true; S._erroEntrar = ''; try { sessionStorage.removeItem('cw-reparou'); } catch {}
@@ -11371,8 +11379,10 @@ async function vrPedir(d) {
   const val = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean' ? v : v == null ? null : String(v).slice(0, 5000);
   const itens = [].concat((d && d.itens) || []).slice(0, VR_ITENS + 1).map(x => ({ abaId: vrTxt(x.abaId, 60), aba: vrTxt(x.aba, 60), cel: vrTxt(x.cel, 12), av: val(x.av), at: String(x.at == null ? '' : x.at).slice(0, 5000), dv: val(x.dv), dt: String(x.dt == null ? '' : x.dt).slice(0, 5000), nf: vrTxt(x.nf, 80) })).filter(x => /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(x.cel));
   if (!itens.length) return { ok: false, motivo: 'Nada foi mudado.' };
-  if (itens.length > VR_ITENS || JSON.stringify(itens).length > VR_LETRAS) return { ok: false, motivo: 'São mudanças demais para uma proposta só (até ' + VR_ITENS + ' células). Mande em partes.' };
-  const id = await Aprov.pedir({ tipo: VR_TIPO, titulo: 'Revisão de "' + nome + '"', descricao: nPl(itens.length, 'célula mudada', 'células mudadas') + ' · Motivo: ' + motivo, refTipo: 'vertice', refId: arq, payload: { v: 1, nome: nome, versao: Number(d.versao) || 0, motivo: motivo, itens: itens } });
+  const doc = itens.every(x => x.abaId === 'doc'), nF = doc ? itens.filter(x => x.cel[0] === 'F').length : 0, nT = itens.length - nF; /* v0.6.105 (ITEM 1047): a proposta do documento do Word fala em texto e formatação, não em célula */
+  const oque = !doc ? nPl(itens.length, 'célula mudada', 'células mudadas') : [nT ? nPl(nT, 'mudança no texto', 'mudanças no texto') : '', nF ? (nT ? nPl(nF, 'na formatação', 'na formatação') : nPl(nF, 'mudança na formatação', 'mudanças na formatação')) : ''].filter(Boolean).join(' e ');
+  if (itens.length > VR_ITENS || JSON.stringify(itens).length > VR_LETRAS) return { ok: false, motivo: 'São mudanças demais para uma proposta só (até ' + VR_ITENS + (doc ? ' mudanças' : ' células') + '). Mande em partes.' };
+  const id = await Aprov.pedir({ tipo: VR_TIPO, titulo: 'Revisão de "' + nome + '"', descricao: oque + ' · Motivo: ' + motivo, refTipo: 'vertice', refId: arq, payload: { v: 1, nome: nome, versao: Number(d.versao) || 0, motivo: motivo, itens: itens } });
   if (!id) return { ok: false, motivo: 'O Cwork não conseguiu enviar o pedido.' };
   const a = (S.aprov || []).find(x => x.id === id); return { ok: true, id: id, para: a ? (a.paraNomes || []).join(', ') : '' };
 }

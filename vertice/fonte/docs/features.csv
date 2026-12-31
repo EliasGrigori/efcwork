@@ -854,3 +854,11 @@ F852;Planilha;Célula, canto e aba aberta de cada aba;"";funciona;"L-204";v0.6.3
 F853;Planilha;Tabela dinâmica: Mostrar valores como;"";funciona;"L-204";v0.6.303;testar-dinamica-como
 F854;Planilha;Tabela dinâmica: valores em Linhas;"";funciona;"L-204";v0.6.303;testar-dinamica-como
 F855;App;Lista de arquivos com as fichas à parte;"";funciona;"L-204";v0.6.304;testar-fichario
+F856;Planilha;Comparar planilhas: formatação, comentários, gráficos e imagens;"Revisão > Comparar";funciona;"L-205";v0.6.306;testar-comparar-vista
+F857;Documento;Propor mudança na formatação (dentro do Cwork);"Propor mudança";funciona;"L-205";v0.6.307;testar-revisao-cwork-formato
+F858;Documento;Copiar e colar com quebra de seção;"";funciona;"L-205";v0.6.308;testar-copiar-secoes
+F859;Planilha;Gráfico ligado a nome ou a várias áreas;"";funciona;"L-205";v0.6.309;testar-grafico-nome
+F860;Planilha;Letra diferente em parte do texto da célula;"";funciona;"L-206";v0.6.310;testar-texto-rico
+F861;Planilha;Formatar só uma parte do texto; sobrescrito e subscrito;"Página Inicial";funciona;"L-206";v0.6.311;testar-formatar-trecho
+F862;Planilha;Colar de fora com a formatação;"";funciona;"L-206";v0.6.312;testar-colar-formatado
+F863;Documento;Texto de Arquivo com as seções;"Inserir > Texto de Arquivo";funciona;"L-205";v0.6.313;testar-copiar-secoes
