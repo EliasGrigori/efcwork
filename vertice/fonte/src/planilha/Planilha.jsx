@@ -18,7 +18,7 @@ import { eixo, ALT_PADRAO, LARG_PADRAO, largPadrao, altPadrao, estiloDe, celOuHe
 import { geometria, divisaMaisPerto, pintarGrade, mesmasCores, ondeCaiu, textoCelula, fonteCanvas, FONTE_PADRAO, corLegivel, corDaGrade, estiloVisto, CURSOR_COL, CURSOR_LIN } from './grade.js';
 import { formatar, codigoPt, mudarCasas, FORMATO_MOEDA, FORMATO_PCT, ehFormatoData, FORMATOS } from './formato.js';
 import { TAMANHOS_LETRA } from './fontes.js';
-import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js';
+import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
 import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
@@ -1576,7 +1576,7 @@ export function Planilha({ arquivo, cx }) {
     }
     /* de fora (Excel, Google Planilhas, página): tabela HTML ou texto com tabulação */
     let linhasTx = null;
-    const tab = lerTabelaHTML(html);
+    const rica = lerColagem(html), tab = rica ? rica.linhas : lerTabelaHTML(html); /* v0.6.312: com a formatação de lá */
     if (tab && tab.length) linhasTx = tab;
     else if (texto != null) linhasTx = lerTSV(texto).map((l) => l.map((t) => ({ texto: t })));
     if (!linhasTx || !linhasTx.length) return;
@@ -1587,10 +1587,10 @@ export function Planilha({ arquivo, cx }) {
       const cods = [];
       const cols = new Set();
       linhasTx.forEach((lin, i) => lin.forEach((x, j) => {
-        if (x.formula && modo !== 'valores') return;
+        if ((x.formula && modo !== 'valores') || x.str) return;
         const col = destino.c1 + j, t = String(x.texto ?? '').trim();
         if (!/^0\d*[1-9]\d*$/.test(t) || (aba.zeros || {})[col]) return;
-        const nf = estiloDe(c, aba.cel[chave(destino.l1 + i, col)]).nf;
+        const nf = (rica && rica.comEstilo && modo !== 'valores' ? x.e || {} : estiloDe(c, aba.cel[chave(destino.l1 + i, col)])).nf;
         if (nf && !/^general$/i.test(nf)) return;
         cods.push(t); cols.add(col);
       }));
@@ -1603,11 +1603,12 @@ export function Planilha({ arquivo, cx }) {
         return;
       }
     }
-    const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } alargar(r.lote, abaId, itens); };
-    mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: (cc) => passosColarDeFora({ c: cc, abaId, destino, linhasTx, modo, zero, lembrar, nfDe: nfDaRef(abaId), larguras }), depois: (r) => {
-      setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' });
+    const larguras = (r) => { if (total > 20000) return; const itens = []; for (let i = 0; i < linhasTx.length; i++) for (let j = 0; j < linhasTx[i].length; j++) { const x = r.lote.pegar(abaId, chave(destino.l1 + i, destino.c1 + j)); if (x && typeof x.v === 'number') itens.push({ col: destino.c1 + j, v: x.v, est: estiloDe({ estilos: r.lote.estilos }, x) }); } alargar(r.lote, abaId, itens); if (rica) acompanharTexto({ c, abaId, lote: r.lote, linhas: linhasTx.map((_, i) => destino.l1 + i), cheias, textoDe: textoVisto }); };
+    mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: (cc) => passosColarDeFora({ c: cc, abaId, destino, linhasTx, modo, zero, lembrar, nfDe: nfDaRef(abaId), larguras, ...(rica ? { mesc: rica.mesc, comEstilo: rica.comEstilo } : {}) }), depois: (r) => {
+      setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' }); else if (rica && modo === 'tudo' && rica.comEstilo && (rica.mesc.length || rica.linhas.some((l) => l.some((x) => x.rt || (x.e && Object.keys(x.e).length))))) cx.avisar('Colado com a formatação de lá.', { ic: 'colar', acao: { rotulo: 'Só os valores', fazer: () => { cx.executar('editar.desfazer'); setTimeout(() => colarRef.current({ html, texto, modo: 'valores', zero: zero || undefined }), 60); } } });
     } });
   };
+  const colarRef = useRef(null); colarRef.current = colarDados;
 
   const aoCopiar = (ev, recortar = false) => {
     if (editRef.current) return;

@@ -4,7 +4,7 @@ import { chave, lerChave, letraCol, MAX_LIN, MAX_COL, textoFaixa } from '../ref.
 import { lerGuardada, dependencias, escrever } from '../formula.js';
 import { IMPL } from '../funcoes.js';
 import { indiceEstilo } from '../modelo.js';
-import { tirarPrefixos, RX_SO_DINAMICA } from './formulas.js'; import { urlSegura } from '../inserir.js';
+import { tirarPrefixos, RX_SO_DINAMICA } from './formulas.js'; import { urlSegura } from '../inserir.js'; import { rtDe } from '../ricoCelula.js';
 
 const ehData = (nf) => !!nf && /[dmyhs]/i.test(nf.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) && !/^[#0.,%E+\-\s]*$/.test(nf);
 const MAX_CELULAS = 2500000;
@@ -34,7 +34,7 @@ export function montarLivro({ protPasta = null, iter = null, abas, nomes = [], f
       if (o.l >= MAX_LIN || o.c >= MAX_COL) continue;
       const s = sDe(arrumaNf(o.e)), x = {}, est = o.e || {}; if (o.f && /^(TRUE|FALSE)(\(\))?$/.test(o.f)) o.f = null; /* verdadeiro e falso soltos são valores */
       if (s) x.s = s; if (o.lk) links.push([id, chave(o.l, o.c), o.lk]);
-      if (!o.coberta && o.v !== undefined && !(o.v === '' && !o.f)) x.v = A.d1904 && typeof o.v === 'number' && ehData(est.nf) ? o.v + 1462 : o.v;
+      if (!o.coberta && o.v !== undefined && !(o.v === '' && !o.f)) x.v = A.d1904 && typeof o.v === 'number' && ehData(est.nf) ? o.v + 1462 : o.v; if (o.rt && rtDe({ v: x.v, rt: o.rt }) && !o.f) x.rt = o.rt; /* v0.6.312 */
       if (o.f) { const r = conferir(o.f); if (r) { x.f = r.f; if (o.da || RX_SO_DINAMICA.test(r.f)) x.da = 1; else x.lg = 1; /* v0.6.257 (D-132): conta comum do Excel antigo e do LibreOffice não derrama */ if (/#REF!/.test(r.f)) { rel.comRef++; if (!rel.exemploRef) rel.exemploRef = `${nome}!${chave(o.l, o.c)}`; } if (r.falta) { rel.semCalculo++; if (rel.exemplosSemCalculo.length < 5) rel.exemplosSemCalculo.push({ f: r.f.slice(0, 120), motivo: r.falta }); } } else soValor++; } else if (o.semF) soValor++;
       if (x.v === undefined && x.f == null && !(s && (est.fundo || est.bd || (A.prot && est.lib)) || (s && o.l <= lMax && o.c <= cMax))) continue;
       aba.cel[chave(o.l, o.c)] = x; if (x.v !== undefined || x.f != null) ra.celulas++; if (x.f != null) ra.formulas++;
