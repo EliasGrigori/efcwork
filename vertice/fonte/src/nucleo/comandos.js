@@ -167,8 +167,8 @@ export const COMANDOS = [
   C('formatar.titulo', 'Estilo título', 'titulo', { sin: ['cabeçalho', 'título 1', 'heading'], chega: V7, mods: ['docx'] }),
   /* v0.6.105 (2ª parte da v0.7.0): o resto da Página Inicial do Word no Documento */
   C('formatar.justificar', 'Justificar', 'aesq', { sin: ['ctrl j', 'alinhar dos dois lados', 'justificado'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
-  C('formatar.subscrito', 'Subscrito', 'letraMenos', { sin: ['índice embaixo', 'h2o'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
-  C('formatar.sobrescrito', 'Sobrescrito', 'letraMais', { sin: ['expoente', 'índice em cima', 'm²'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
+  C('formatar.subscrito', 'Subscrito', 'letraMenos', { sin: ['índice embaixo', 'h2o'], chega: V605, mods: ['docx', 'planilha'], acao: 'planilha.editar' }),
+  C('formatar.sobrescrito', 'Sobrescrito', 'letraMais', { sin: ['expoente', 'índice em cima', 'm²'], chega: V605, mods: ['docx', 'planilha'], acao: 'planilha.editar' }),
   C('formatar.realce', 'Cor de realce do texto', 'balde', { sin: ['marca-texto', 'grifar', 'destacar', 'amarelo'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.fonteDoc', 'Fonte', 'titulo', { sin: ['tipo de letra', 'letra', 'calibri', 'arial', 'times'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),
   C('formatar.tamanhoDoc', 'Tamanho da fonte', 'titulo', { sin: ['tamanho da letra', 'letra maior', 'letra menor'], chega: V605, mods: ['docx'], acao: 'planilha.editar' }),

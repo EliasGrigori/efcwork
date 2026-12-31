@@ -48,6 +48,8 @@ export function rtNoTrecho(texto, rt, a, z, est, fn, fonteBase = 'Calibri') {
 }
 /** o estilo da célula com a letra do pedaço */
 export const estiloDoPedaco = (r, est) => { const e = { ...est }; if (!r.p) return e; for (const c of CHAVES) { if (r[c] && !(c === 'tam' && r[c] === 11)) e[c] = r[c]; else delete e[c]; } return e; };
+/** todos os pedaços ficaram com a letra da célula: não precisa mais deles */
+export const rtSobra = (rt, est, fonteBase = 'Calibri') => rt.every((r) => { if (!r.p) return true; const e = estiloDoPedaco(r, est); return CHAVES.every((c) => (c === 'fonte' ? (e.fonte || fonteBase) === (est.fonte || fonteBase) : (e[c] || (c === 'tam' ? 11 : 0)) == (est[c] || (c === 'tam' ? 11 : 0)))); }); // eslint-disable-line eqeqeq
 /** os estilos que há no trecho */
 export function estilosNoTrecho(texto, rt, a, z, est) { const l = []; let k = 0; for (const r of rt && rt.length ? rt : [{ t: texto }]) { if (Math.min(z, k + r.t.length) > Math.max(a, k)) l.push(estiloDoPedaco(r, est)); k += r.t.length; } return l; }
 /** o formato foi mudado na célula inteira: o que mudou vale para todos os pedaços, como no Excel */

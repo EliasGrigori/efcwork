@@ -43,7 +43,7 @@ import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
 import { ehPainel, painelVazio, novaPeca, arrumar, textoDoNumero, textoDaMeta, NOME_PECA, PAINEL, alturaDoPainel } from './painel.js';
 import { PainelView, JanelaPeca, JanelaGraficoPainel } from './painelUi.jsx';
-import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { estilosNoTrecho, rtDe, rtDepois, rtNoTrecho } from './ricoCelula.js'; import { CampoRico } from './campoRico.jsx';
+import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { estilosNoTrecho, rtDe, rtDepois, rtNoTrecho, rtSobra } from './ricoCelula.js'; import { CampoRico } from './campoRico.jsx';
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer.js'; /* v0.6.247 */
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
@@ -1639,6 +1639,14 @@ export function Planilha({ arquivo, cx }) {
     O.mudarEstilo(c, abaId, sel.faixas, (e) => { if (e.al !== valor) todas = false; return e; });
     formatarSel((e) => ({ ...e, al: todas ? undefined : valor }), rotulo);
   };
+  /* v0.6.311: sobrescrito e subscrito (m², H₂O): no trecho escolhido, ou no texto inteiro das células escolhidas */
+  const porPosicao = (va) => {
+    const tr = estilosTrecho(), muda = (tem) => (e) => { const n = { ...e }; if (tem) delete n.va; else n.va = va; return n; }; if (tr) { formatarTrecho(muda(tr.every((e) => e.va === va))); return; }
+    if (editRef.current) { cx.avisar('Escolha a parte do texto que deve subir ou descer.', { ic: 'info' }); return; }
+    const l = []; for (const f of sel.faixas) for (const [i, j] of O.existentes(aba, normalFaixa(f))) { const x = aba.cel[chave(i, j)]; if (x && x.f == null && typeof x.v === 'string' && x.v && l.length < 5000) l.push([chave(i, j), x]); }
+    if (!l.length) { cx.avisar('Só texto pode ficar sobrescrito ou subscrito. Para uma parte só, abra a célula (F2), escolha o trecho e use o comando.', { ic: 'info', longo: true }); return; }
+    const tem = l.every(([, x]) => (rtDe(x) || []).length && rtDe(x).every((r) => r.va === va)), lote = new O.Lote(c); for (const [k, x] of l) { const rt = rtNoTrecho(x.v, rtDe(x), 0, x.v.length, estiloDe(c, x), muda(tem), c.fonteBase || 'Calibri'), n = { ...x, rt }; if (!rt || rtSobra(rt, estiloDe(c, x), c.fonteBase || 'Calibri')) delete n.rt; lote.por(abaId, k, n); } aplicarLote(lote, va === 'super' ? 'Sobrescrito' : 'Subscrito');
+  };
   const alternarEstilo = (campo, rotulo) => {
     const tr = estilosTrecho(), ligado = tr && 'biust'.includes(campo) ? tr.every((e) => e[campo]) : !!estiloAtivo[campo];
     formatarSel((e) => { const n = { ...e }; if (ligado) delete n[campo]; else n[campo] = 1; return n; }, rotulo);
@@ -2277,6 +2285,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.italico': return ed(() => alternarEstilo('i', 'Itálico'));
       case 'formatar.sublinhado': return ed(() => alternarEstilo('u', 'Sublinhado'));
       case 'formatar.tachado': return ed(() => alternarEstilo('st', 'Tachado')); /* v0.6.23: Ctrl+5 */
+      case 'formatar.sobrescrito': case 'formatar.subscrito': return ed(() => porPosicao(id === 'formatar.sobrescrito' ? 'super' : 'sub'));
       case 'formatar.corFonte': return ed(() => setJanela({ tipo: 'corFonte' }));
       case 'formatar.preenchimento': return ed(() => setJanela({ tipo: 'fundo' }));
       case 'formatar.bordas': return ed(() => abrirMenuBordas());
@@ -2464,6 +2473,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.italico': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.i) : !!estiloAtivo.i; }
       case 'formatar.sublinhado': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.u) : !!estiloAtivo.u; }
       case 'formatar.tachado': { const tr = edit && estilosTrecho(); return tr ? tr.every((e) => e.st) : !!estiloAtivo.st; }
+      case 'formatar.sobrescrito': case 'formatar.subscrito': { const tr = edit && estilosTrecho(), v = id === 'formatar.sobrescrito' ? 'super' : 'sub'; return !!tr && tr.every((e) => e.va === v); }
       case 'formatar.esquerda': return estiloAtivo.al === 'e';
       case 'formatar.centro': return estiloAtivo.al === 'c';
       case 'formatar.direita': return estiloAtivo.al === 'd';
@@ -3541,7 +3551,7 @@ export function Planilha({ arquivo, cx }) {
         aoEscolher={(hex) => formatarSel((e) => ({ ...e, fundo: hex || undefined }), 'Cor de preenchimento')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'corAba' && <JanelaCor titulo="Cor da aba" icone="cor" semCor="Sem cor" valor={c.abas[janela.id] && c.abas[janela.id].cor} cores={coresDaPlanilha(c)} aoEscolher={(hex) => mudar({ [`conteudo.abas.${janela.id}.cor`]: hex || undefined }, 'Cor da aba')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'formato' && <JanelaFormato estilo={estiloAtivo} abaInicial={janela.aba || 'numero'} aoEstilo={(x) => formatarSel((e) => ({ ...e, ...x }), 'Formatar células')} atual={estiloAtivo.nf} exemplo={typeof valorAtivo === 'number' ? valorAtivo : undefined} aoAplicar={(cod) => formatarSel((e) => ({ ...e, nf: /^general$/i.test(cod) ? undefined : cod }), 'Formato de número')} aoFechar={() => setJanela(null)} />}
-      {janela && janela.tipo === 'fonte' && <JanelaFonte estilo={(estilosTrecho() || [])[0] || estiloAtivo} aoAplicar={(x) => formatarSel((e) => ({ ...e, ...x }), 'Fonte')} aoFechar={() => setJanela(null)} />}
+      {janela && janela.tipo === 'fonte' && <JanelaFonte trecho={!!estilosTrecho()} estilo={(estilosTrecho() || [])[0] || estiloAtivo} aoAplicar={(x) => formatarSel((e) => ({ ...e, ...x }), 'Fonte')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'congelar' && <JanelaCongelar ativa={sel.ativa} cong={cong} aoEscolher={(v) => mudar({ [`conteudo.abas.${abaId}.cong`]: v && (v.l || v.c) ? v : undefined }, v ? 'Congelar painéis' : 'Descongelar painéis')} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'funcoes' && <JanelaFuncoes catInicial={janela.cat} aoEscolher={usarFuncao} aoFechar={() => setJanela(null)} />}
       {janela && janela.tipo === 'numdata' && <JanelaNumeroData valor={janela.valor} mostra={janela.mostra} aoEscolher={janela.aoEscolher} aoFechar={janela.aoFechar} />}

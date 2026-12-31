@@ -207,14 +207,15 @@ export function JanelaFormato({ atual, exemplo, aoAplicar, aoFechar, estilo = {}
 }
 
 /* ---------- fonte ---------- */
-export function JanelaFonte({ estilo, aoAplicar, aoFechar }) {
+export function JanelaFonte({ estilo, aoAplicar, aoFechar, trecho = false }) { /* trecho (v0.6.311): só a parte do texto escolhida na célula; aí também dá para subir e descer a letra */
+  const [va, setVa] = useState(estilo.va || '');
   const [fonte, setFonte] = useState(estilo.fonte || '');
   const [tam, setTam] = useState(estilo.tam || 11);
   return (
     <Janela titulo="Fonte" icone="corfonte" aoFechar={aoFechar} rodape={(
       <>
         <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn primary" onClick={() => { aoAplicar({ fonte: fonte || undefined, tam: Number(tam) === 11 ? undefined : Number(tam) }); aoFechar(); }}>Aplicar</button>
+        <button type="button" className="btn primary" onClick={() => { aoAplicar({ fonte: fonte || undefined, tam: Number(tam) === 11 ? undefined : Number(tam), ...(trecho ? { va: va || undefined } : {}) }); aoFechar(); }}>Aplicar</button>
       </>
     )}>
       <div className="janela-c">
@@ -228,6 +229,9 @@ export function JanelaFonte({ estilo, aoAplicar, aoFechar }) {
             {TAMANHOS_LETRA.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
+        {trecho && <label className="campo">Posição
+          <select value={va} data-fonte-va onChange={(ev) => setVa(ev.target.value)}><option value="">Normal</option><option value="super">Sobrescrito (m²)</option><option value="sub">Subscrito (H₂O)</option></select>
+        </label>}
       </div>
     </Janela>
   );

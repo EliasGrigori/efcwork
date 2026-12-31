@@ -1,7 +1,7 @@
 /* v0.6.310: parte do texto da célula com outra letra (ricoCelula.js). Dados inventados. */
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { lerXlsx } from '../../src/planilha/xlsx/ler.js'; import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js'; import { lerZip } from '../../src/planilha/xlsx/zip.js'; import { Motor } from '../../src/planilha/motor.js'; import { normalizarPlanilha } from '../../src/planilha/modelo.js'; import * as O from '../../src/planilha/operacoes.js'; import { textoCelula } from '../../src/planilha/grade.js';
-import { estilosNoTrecho, htmlRico, lerRico, rtNoTrecho, linhasRico, pedacosRico, rtComEstilo, rtDe, rtDepois, xmlRico } from '../../src/planilha/ricoCelula.js';
+import { estilosNoTrecho, htmlRico, lerRico, rtNoTrecho, rtSobra, linhasRico, pedacosRico, rtComEstilo, rtDe, rtDepois, xmlRico } from '../../src/planilha/ricoCelula.js';
 const B = new Uint8Array(readFileSync(new URL('../amostras/amostra-texto-rico.xlsx', import.meta.url))), abre = async (b) => normalizarPlanilha((await lerXlsx(b)).conteudo), fala = (rt) => rt.map((r) => r.t + (r.p ? '{' + ['b', 'i', 'u', 'st', 'cor', 'tam', 'va'].filter((k) => r[k] && !(k === 'tam' && r[k] === 11)).map((k) => (r[k] === 1 ? k : r[k])).join(' ') + '}' : '')).join('|');
 test('lê do Excel, grava igual e abre de novo igual', async () => {
   const c = await abre(B), q = c.abas.a1.cel; assert.equal(q.A2.v, 'Atenção: não misture cloro com ácido'); assert.equal(fala(q.A2.rt), 'Atenção: {b}|não misture {}|cloro{b #c00000}| com ácido{}'); assert.equal(fala(q.B2.rt), 'Área: 12 m|2{super}'); assert.equal(fala(q.B3.rt), 'H|2{sub}|O e {}|grande{i 18}'); assert.equal(fala(q.A4.rt), 'sublinhado azul{u #0070c0}| e {}|riscado{st}'); assert.equal(q.A5.rt, undefined); assert.equal(q.A6.rt, undefined);
@@ -32,3 +32,4 @@ test('v0.6.311: a letra só no trecho escolhido', () => {
   assert.deepEqual(rtNoTrecho('ab', null, 0, 1, { b: 1, tam: 14, fonte: 'Arial', nf: '@' }, (e) => { const n = { ...e }; delete n.b; return n; }), [{ t: 'a', p: 1, tam: 14, fonte: 'Arial' }, { t: 'b' }]);
   assert.deepEqual(estilosNoTrecho('Atenção: lavar', rtNoTrecho('Atenção: lavar', null, 0, 8, { i: 1 }, neg), 6, 10, { i: 1 }).map((e) => [!!e.b, !!e.i]), [[true, true], [false, true]]);
 });
+test('v0.6.311: pedaços iguais à célula não ficam guardados', () => { assert.equal(rtSobra([{ t: 'a', p: 1, b: 1, tam: 11, fonte: 'Calibri' }], { b: true }), true); assert.equal(rtSobra([{ t: 'a', p: 1, b: 1, tam: 11 }, { t: 'b', p: 1, tam: 11 }], { b: true }), false); assert.equal(rtSobra([{ t: 'a' }], {}), true); });
