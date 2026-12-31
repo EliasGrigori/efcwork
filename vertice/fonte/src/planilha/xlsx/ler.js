@@ -785,7 +785,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       if (o.g.t === 'excel') {
         /* v0.6.1: gráfico do Excel com a formatação toda; as referências passam a apontar para o id da aba */
         const g = { ...o.g };
-        soGuardado += ligarRefsAoLivro(g, (nome) => porNome.get(String(nome).toLowerCase()) || null, aba.id);
+        soGuardado += ligarRefsAoLivro(g, (nome) => porNome.get(String(nome).toLowerCase()) || null, aba.id, (n) => { const k = String(n).toLowerCase(); return Object.keys(conteudo.nomes || {}).some((q) => q === k || q.startsWith(k + '@#')); });
         (aba.objs || (aba.objs = [])).push({ id: idObjeto(), ...resto, g });
         continue;
       }
@@ -794,7 +794,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       const obj = { id: idObjeto(), ...resto, g: { ...o.g, dados: { ...o.g.dados, aba: idAba && idAba !== aba.id ? idAba : '' } } };
       (aba.objs || (aba.objs = [])).push(obj); if (alt) graficosDoResumo.push({ aba, obj, alt, idDe: (nome) => porNome.get(String(nome).toLowerCase()) || null });
     }
-    if (soGuardado) rel.avisos.push(`Em ${soGuardado === 1 ? 'uma série de gráfico' : `${soGuardado} séries de gráfico`}, os dados vêm de outro arquivo, de várias áreas ou de uma aba que não veio: o gráfico mostra os números que o Excel guardou e não acompanha mais as células.`);
+    if (soGuardado) rel.avisos.push(`Em ${soGuardado === 1 ? 'uma série de gráfico' : `${soGuardado} séries de gráfico`}, os dados vêm de outro arquivo ou de uma aba que não veio: o gráfico mostra os números que o Excel guardou.`);
     for (const a of avisosG) rel.avisos.push(`Gráficos: ${a}.`);
     /* v0.6.5: formas: o nome da aba dos links vira o id; e tudo do desenho na ordem do Excel (o de cima por último) */
     let linksSemAba = 0;

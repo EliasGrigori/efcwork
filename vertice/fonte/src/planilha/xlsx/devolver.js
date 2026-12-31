@@ -333,7 +333,10 @@ export async function devolver(arquivos, abas, bytesOriginal) {
       const semGemeas = dx.replace(/<mc:AlternateContent\b[^>]*>\s*<mc:Choice\b[^>]*>\s*<xdr:(twoCellAnchor|oneCellAnchor|absoluteAnchor)\b[\s\S]*?<\/xdr:\1>\s*<\/mc:Choice>[\s\S]*?<\/mc:AlternateContent>/g, (b) => { if (controles && /<a14:compatExt\b/.test(b)) blocosD.push(b); else if (/<(?:sle:slicer|tsle:timeslicer)\b/.test(b) && nomesVivos.has(desXml(atr((/<(?:sle:slicer|tsle:timeslicer)\b([^>]*?)\/?>/.exec(b) || ['', ''])[1], 'name') || ''))) blocosD.push(b); return ''; }); /* segmentação com o AlternateContent por fora da âncora (outra forma que o arquivo pode ter) */
       let k = 0;
       for (const m of semGemeas.matchAll(/<xdr:(twoCellAnchor|oneCellAnchor|absoluteAnchor)\b[\s\S]*?<\/xdr:\1>/g)) {
-        const a = m[0]; if (!/<(?:sle:slicer|tsle:timeslicer)\b/.test(a)) continue;
+        const a = m[0];
+        /* v0.6.309 (D-229): a forma escondida e o SmartArt não aparecem no app, e sumiam do arquivo ao salvar: voltam como vieram */
+        if (/<a:graphicData\b[^>]*\/diagram"/.test(a) || (/^<xdr:\w+Anchor\b[^>]*>(?:(?!<xdr:(?:sp|cxnSp|grpSp|pic|graphicFrame)\b)[\s\S])*<xdr:(?:sp|cxnSp)\b[^>]*>\s*<xdr:nv(?:Sp|Cxn)[^>]*>\s*<xdr:cNvPr\b[^>]*\shidden="(?:1|true)"/.test(a) && !/<a14:compatExt\b/.test(a))) { blocosD.push(a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)); continue; }
+        if (!/<(?:sle:slicer|tsle:timeslicer)\b/.test(a)) continue;
         const nomeDe = (s) => desXml(atr((/<(?:sle:slicer|tsle:timeslicer)\b([^>]*?)\/?>/.exec(s) || ['', ''])[1], 'name') || '');
         const corpo = a.slice(a.indexOf('>') + 1).replace(/^\s*<xdr:from>[\s\S]*?<\/xdr:from>\s*(?:<xdr:to>[\s\S]*?<\/xdr:to>\s*)?|^\s*<xdr:pos\b[^>]*\/>\s*/, '').replace(/^\s*<xdr:ext\b[^>]*\/>\s*/, '');
         if (/^\s*<xdr:grpSp\b/.test(corpo)) {
@@ -350,8 +353,11 @@ export async function devolver(arquivos, abas, bytesOriginal) {
       }
       /* relações usadas dentro dos blocos (figura de um controle): vão com número novo */
       const relsD = []; let junto = blocosD.join('');
-      junto = junto.replace(/\b(r:(?:embed|id|link|pict))="([^"]*)"/g, (q, a, v) => { const r = relsDO.find((x) => x.id === v); if (!r) return q; let n = relsD.find((x) => x.velho === v); if (!n) { n = { velho: v, id: novoId(), tipo: r.tipo, alvo: r.alvo, fora: r.fora }; relsD.push(n); } return `${a}="${n.id}"`; });
+      junto = junto.replace(/\b(r:(?:embed|id|link|pict|dm|lo|qs|cs))="([^"]*)"/g, (q, a, v) => { const r = relsDO.find((x) => x.id === v); if (!r) return q; let n = relsD.find((x) => x.velho === v); if (!n) { n = { velho: v, id: novoId(), tipo: r.tipo, alvo: r.alvo, fora: r.fora }; relsD.push(n); } return `${a}="${n.id}"`; });
       for (const r of relsD) { if (r.fora) continue; if (por.has(r.alvo) && !tem.has(r.alvo)) continue; if (por.has(r.alvo)) { const novo = dirDe(r.alvo) + 'dv_' + r.alvo.slice(r.alvo.lastIndexOf('/') + 1); por1(novo, await zip.bytes(r.alvo), ctOrig.get(r.alvo)); if (!ctOrig.get(r.alvo)) { const e = novo.slice(novo.lastIndexOf('.') + 1).toLowerCase(); if (padraoOrig.has(e)) novosPadroes.set(e, padraoOrig.get(e)); } r.alvo = novo; } else await copiar(r.alvo); }
+      /* o SmartArt tem o desenho pronto numa parte ligada pelo número dentro dos dados dele (dsp:dataModelExt relId) */
+      for (const r of relsD.filter((x) => /\/diagramData$/.test(x.tipo) && !x.fora)) { const p = por.get(r.alvo); if (!p) continue; p.dados = String(p.dados).replace(/(<dsp:dataModelExt\b[^>]*\brelId=")([^"]*)"/g, (q, a, v) => { const x = relsDO.find((y) => y.id === v); if (!x || x.fora) return q; const n = { velho: v, id: novoId(), tipo: x.tipo, alvo: x.alvo }; relsD.push(n); return `${a}${n.id}"`; }); }
+      for (const r of relsD) if (/\/diagramDrawing$/.test(r.tipo)) await copiar(r.alvo, true);
       maisRels(nomeD, relsD);
       /* v0.6.14 (D-55): grupo de controles que volta não pode ter o mesmo número de objeto das formas do app (o número do
          controle em si fica: é ele que liga ao desenho antigo pelo spid) */

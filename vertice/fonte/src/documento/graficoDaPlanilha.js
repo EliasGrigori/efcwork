@@ -46,7 +46,7 @@ export function xmlParaWord(xml) {
 export function comValoresDeAgora(xml, c, motor, aba) {
   const porNome = new Map(c.ordem.map((id) => [c.abas[id].nome.toLowerCase(), id])), ler = lerFaixaDoLivro(c, motor, aba, /<(?:\w+:)?plotVisOnly\b[^>]*val="(?:0|false)"/.test(xml));
   return xml.replace(/<((?:\w+:)?)(numRef|strRef)>\s*<\1f>([^<]*)<\/\1f>([\s\S]*?)<\/\1\2>/g, (tudo, p, tipo, f, resto) => {
-    const x = /^(?:'((?:[^']|'')+)'|([^'!(,]+))!(.+)$/.exec(des(f).trim()), id = x && porNome.get((x[1] != null ? x[1].replace(/''/g, "'") : x[2]).toLowerCase()), r = id && ler({ aba: id, fx: x[3] }); if (!r) return tudo;
+    const x = /^(?:'((?:[^']|'')+)'|([^'!(,]+))!(.+)$/.exec(des(f).trim()), id = x && porNome.get((x[1] != null ? x[1].replace(/''/g, "'") : x[2]).toLowerCase()), r = (id && ler({ aba: id, fx: x[3] })) || ler({ f0: des(f).trim() }); if (!r) return tudo; /* v0.6.309: também por nome definido */
     const nums = r.num.every((v, i) => v != null || !r.txt[i]), nome = nums && (tipo === 'numRef' || r.num.some((v) => v != null)) ? 'num' : 'str', v = nome === 'num' ? r.num : r.txt, fc = (new RegExp(`<${p}formatCode>([^<]*)<`).exec(resto) || [])[1];
     return `<${p}${nome}Ref><${p}f>${f}</${p}f><${p}${nome}Cache>${nome === 'num' ? `<${p}formatCode>${fc || 'General'}</${p}formatCode>` : ''}<${p}ptCount val="${v.length}"/>${v.map((q, i) => (q == null || q === '' ? '' : `<${p}pt idx="${i}"><${p}v>${esc(q)}</${p}v></${p}pt>`)).join('')}</${p}${nome}Cache></${p}${nome}Ref>`;
   });

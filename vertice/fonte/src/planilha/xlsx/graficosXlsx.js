@@ -139,8 +139,9 @@ function lerFonte(no, tema) {
 /* ============================================================ ler: XML → plano ============================================================ */
 /** Referência do Excel ('Aba 1'!$B$2:$B$6) → { aba: nome, fx: 'B2:B6' } (null: várias áreas ou outro arquivo) */
 export function lerRef(f) {
-  const t = String(f || '').trim().replace(/^\(|\)$/g, '');
-  if (!t || t.includes(',') || /^\[/.test(t) || /^'\[/.test(t)) return null;
+  const t = String(f || '').trim().replace(/^\(|\)$/g, ''), partes = t.split(/,(?=(?:[^']*'[^']*')*[^']*$)/);
+  if (partes.length > 1) { const l = partes.map(lerRef); return l.every((x) => x && x.aba === l[0].aba) ? { aba: l[0].aba, fx: l.map((x) => x.fx).join(' ') } : null; } /* v0.6.309 (D-228): várias áreas da mesma aba */
+  if (!t || /^\[/.test(t) || /^'\[/.test(t)) return null;
   const m = /^(?:'((?:[^']|'')+)'|([^!]+))!(\$?[A-Z]+\$?\d+)(?::(\$?[A-Z]+\$?\d+))?$/i.exec(t);
   if (!m) return null;
   const a = lerChave(m[3].replace(/\$/g, '').toUpperCase()), b = lerChave((m[4] || m[3]).replace(/\$/g, '').toUpperCase());
@@ -203,7 +204,7 @@ function lerSerie(s, tema) {
   if (tx) {
     const c = lerCache(tx);
     const v = filho(tx, 'v');
-    S.nome = { txt: (c.txt && c.txt.join(' ')) || (v && v.t) || '', ref: c.ref };
+    S.nome = { txt: (c.txt && c.txt.join(' ')) || (v && v.t) || '', ref: c.ref, ...(c.f && !c.ref ? { f0: c.f.trim() } : {}) };
   } else S.nome = { txt: '', ref: null };
   const sp = lerSpPr(filho(s, 'spPr'), tema);
   if (sp.preench !== undefined) S.preench = sp.preench;
@@ -256,10 +257,10 @@ function lerSerie(s, tema) {
   }
   const cat = lerCache(filho(s, 'cat') || filho(s, 'xVal'));
   S.cats = { txt: cat.txt, num: cat.num, ref: cat.ref, fmt: cat.fmt };
-  if (cat.f && !cat.ref) S.cats.semRef = true;
+  if (cat.f && !cat.ref) { S.cats.semRef = true; S.cats.f0 = cat.f.trim(); } /* v0.6.309 (D-228): nome definido, outro arquivo ou áreas de abas diferentes: a fórmula fica guardada e volta no arquivo */
   const v = lerCache(filho(s, 'val') || filho(s, 'yVal'));
   S.vals = { num: v.num || [], ref: v.ref, fmt: v.fmt };
-  if (v.f && !v.ref) S.vals.semRef = true;
+  if (v.f && !v.ref) { S.vals.semRef = true; S.vals.f0 = v.f.trim(); }
   if (valBool(s, 'invertIfNegative', false)) S.invNeg = true;
   return S;
 }
@@ -605,10 +606,11 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       }
       if (tipo === 'graphicFrame') {
         const gf = /<(?:\w+:)?chart\b[^>]*\b(?:r:)?id="([^"]+)"/.exec(el);
-        if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
+        if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else if (/\/diagram"/.test(el)) fora.push({ item: 'SmartArt da planilha', motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
         if (g.fora) { fora.push({ motivo: g.fora }); continue; }
+        { const cn = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], q = (a) => desescaparX((new RegExp(`\\s${a}="([^"]*)"`).exec(cn) || [])[1] || ''); if (g.obj.g) g.obj.g.nv = { n: q('name'), d: q('descr') }; }
         objs.push({ ...g.obj, ordem });
         continue;
       }
@@ -659,7 +661,7 @@ export function geoDaAncora(an, aba) {
 }
 
 /** Depois de ler todas as abas: nomes de aba das referências → ids. Devolve quantas referências ficaram só com o que veio guardado. */
-export function ligarRefsAoLivro(g, idDoNome, abaDoGrafico) {
+export function ligarRefsAoLivro(g, idDoNome, abaDoGrafico, temNome = () => false) {
   if (g.t !== 'excel' || !g.plano) return 0;
   let semAba = 0;
   const nomes = {};
@@ -675,7 +677,11 @@ export function ligarRefsAoLivro(g, idDoNome, abaDoGrafico) {
     for (const k of ['nome', 'cats', 'vals']) {
       if (S[k] && S[k].ref) S[k].ref = liga(S[k].ref);
       /* v0.6.4 (Grok): referência a outro arquivo ([1]Planilha!A1) ou a várias áreas não tem aba aqui: conta no aviso da importação */
-      else if (S[k] && S[k].semRef) fora = true;
+      else if (S[k] && S[k].f0) {
+        /* v0.6.309 (D-228): o nome definido deste arquivo se resolve aqui e acompanha as células */
+        const q = /^(?:\[0\]|'((?:[^'[\]]|'')+)'|([^'!()[\]]+))!([^!'()[\],:$]+)$/.exec(S[k].f0), aba = q && (q[1] != null ? q[1].replace(/''/g, "'") : q[2]), id = aba && idDoNome(aba);
+        if (q && temNome(q[3]) && (!aba || id)) { if (id) nomes[id] = aba; delete S[k].semRef; } else if (k !== 'nome') fora = true;
+      }
     }
     if (fora) semAba++;
     /* v0.6.6: rótulos com o "valor das células" */
@@ -771,7 +777,7 @@ export function xmlDoPlano(P0, ctx = {}) {
   const serieXml = (G, S, iGlob) => {
     const i = idx++;
     const corS = S.preench && S.preench.t === 'solido' ? S.preench.cor : pal[iGlob % pal.length];
-    const nomeRef = tr(S.nome && S.nome.ref);
+    const deQue = (x) => (x && x.ref ? tr(x.ref) : x && x.f0 && ctx.f0 ? ctx.f0(x.f0) : null), nomeRef = deQue(S.nome);
     const tx = nomeRef ? `<c:tx><c:strRef><c:f>${escapar(nomeRef)}</c:f>${strCache([S.nome.txt || ''])}</c:strRef></c:tx>` : `<c:tx><c:v>${escapar((S.nome && S.nome.txt) || `Série ${i + 1}`)}</c:v></c:tx>`;
     const linha = G.tipo === 'line' || G.tipo === 'scatter';
     let sp;
@@ -796,15 +802,15 @@ export function xmlDoPlano(P0, ctx = {}) {
     const erroB = S.erro && ehNum(S.erro.v) && (G.tipo === 'bar' || G.tipo === 'line') ? `<c:errBars>${G.tipo === 'line' ? '<c:errDir val="y"/>' : ''}<c:errBarType val="both"/><c:errValType val="${{ pct: 'percentage', fixo: 'fixedVal', desvio: 'stdDev' }[S.erro.tipo] || 'percentage'}"/><c:noEndCap val="0"/><c:val val="${S.erro.v}"/>${spPr(null, { t: 'solido', cor: '#404040', larg: 1 })}</c:errBars>` : '';
     const tend = S.tendencia ? `<c:trendline>${spPr(null, S.tendencia.linha || { t: 'solido', cor: corS, larg: 1.5, tr: 'sysDash' })}<c:trendlineType val="${S.tendencia.tipo === 'media' ? 'movingAvg' : 'linear'}"/>${S.tendencia.tipo === 'media' ? `<c:period val="${Math.max(2, S.tendencia.periodo || 2)}"/>` : ''}<c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline>` : '';
     /* categorias (ou X da dispersão) e valores */
-    const catRef = tr(S.cats && S.cats.ref);
+    const catRef = deQue(S.cats);
     const nomeCat = G.tipo === 'scatter' ? 'xVal' : 'cat';
     let cat = '';
-    if (S.cats && (S.cats.num || S.cats.txt)) {
+    if (S.cats && (S.cats.num || S.cats.txt || (catRef && S.cats.f0))) {
       const numerico = G.tipo === 'scatter' || (S.cats.num && S.cats.num.some(ehNum) && S.cats.fmt);
       if (numerico) cat = catRef ? `<c:${nomeCat}><c:numRef><c:f>${escapar(catRef)}</c:f>${numCache(S.cats.num || [], S.cats.fmt)}</c:numRef></c:${nomeCat}>` : `<c:${nomeCat}>${numCache(S.cats.num || [], S.cats.fmt, 'numLit')}</c:${nomeCat}>`;
       else cat = catRef ? `<c:${nomeCat}><c:strRef><c:f>${escapar(catRef)}</c:f>${strCache(S.cats.txt || [])}</c:strRef></c:${nomeCat}>` : `<c:${nomeCat}>${strLit(S.cats.txt || [])}</c:${nomeCat}>`;
     }
-    const valRef = tr(S.vals.ref);
+    const valRef = deQue(S.vals);
     const nomeVal = G.tipo === 'scatter' ? 'yVal' : 'val';
     const vals = valRef ? `<c:${nomeVal}><c:numRef><c:f>${escapar(valRef)}</c:f>${numCache(S.vals.num || [], S.vals.fmt)}</c:numRef></c:${nomeVal}>` : `<c:${nomeVal}>${numCache(S.vals.num || [], S.vals.fmt, 'numLit')}</c:${nomeVal}>`;
     const ini = `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${sp}`;
@@ -939,6 +945,7 @@ function textoDaRef(c, abaDoGrafico) {
     const A = c.abas[id];
     const fs = faixasDe(r.fx);
     if (!A || !fs.length) return null;
+    if (fs.length > 1) return `(${fs.map((f) => refF(A.nome, f.l1, f.c1, f.l2, f.c2)).join(',')})`; /* v0.6.309 */
     const f = fs[0];
     return refF(A.nome, f.l1, f.c1, f.l2, f.c2);
   };
@@ -974,6 +981,7 @@ export function xmlComNomesAtuais(xml, xoAbas, c) {
     const f0 = f.replace(/&apos;/g, "'");
     const f1 = f0.replace(RE_ABA, (m, q, s) => {
       const nome = q != null ? q.replace(/''/g, "'") : s;
+      if (nome[0] === '[') { const n = +(/^\[(\d+)\]/.exec(nome) || [])[1]; if (!(n === 0 || n <= (c.vinc || []).length)) ok = false; return m; } /* v0.6.309 (D-228): [0] = este arquivo; [1] = o 1º ligado, que volta junto */
       const t = troca.get(nome.toLowerCase());
       const final = t || nome;
       if (!vivos.has(final.toLowerCase())) ok = false;
@@ -993,7 +1001,7 @@ export function xmlDoGraficoObjeto(c, motor, aba, abaId, o) {
       const sigOk = g.xo && g.xoSig && assinaturaPlano(g.plano) === g.xoSig;
       const fixo = sigOk ? xmlComNomesAtuais(g.xo, g.xoAbas || o.g.xoAbas || {}, c) : null;
       if (fixo) xml = fixo;
-      else xml = xmlDoPlano(lerNumeros(c, motor, g.plano, abaId), { textoRef: textoDaRef(c, abaId) });
+      else xml = xmlDoPlano(lerNumeros(c, motor, g.plano, abaId), { textoRef: textoDaRef(c, abaId), f0: (f) => { const x = xmlComNomesAtuais(`<c:f>${escapar(f)}</c:f>`, g.xoAbas || o.g.xoAbas || {}, c); return x && desescaparX(x.slice(5, -6)); } });
     } else {
       const abaD = g.dados.aba && c.abas[g.dados.aba] ? g.dados.aba : abaId;
       const A = c.abas[abaD];
@@ -1047,7 +1055,7 @@ export function comFormasDoGrafico(xml, o, c = null) {
 /** v0.6.5: a parte de dentro da âncora de um gráfico (graphicFrame) com o r:id dado. */
 export function frameDoGrafico(o, id, rid) {
   const g = normalizarG(o.g);
-  return `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="Gráfico ${id}" descr="${escapar(g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
+  return `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${escapar((g.nv && g.nv.n) || `Gráfico ${id}`, true)}" descr="${escapar((g.nv && g.nv.d) || g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
     `<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame>`;
 }
 export { NS_C, NS_A, NS_R, NS_XDR };
@@ -1097,9 +1105,9 @@ function lerPlanoDaPlanilha(c, motor, plano, abaDoGrafico, ocultosTambem) {
   const P = clonar(plano);
   const ler = lerFaixaDoLivro(c, motor, abaDoGrafico, ocultosTambem || plano.soVisiveis === false);
   for (const { S } of seriesDe(P)) {
-    if (S.vals && S.vals.ref) { const r = ler(S.vals.ref); if (r) S.vals.num = r.num; }
-    if (S.cats && S.cats.ref) { const r = ler(S.cats.ref); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
-    if (S.nome && S.nome.ref) { const r = ler(S.nome.ref); if (r && r.txt.length) S.nome.txt = r.txt.join(' '); }
+    if (S.vals && (S.vals.ref || S.vals.f0)) { const r = ler(S.vals.ref || S.vals); if (r) S.vals.num = r.num; }
+    if (S.cats && (S.cats.ref || S.cats.f0)) { const r = ler(S.cats.ref || S.cats); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
+    if (S.nome && (S.nome.ref || S.nome.f0)) { const r = ler(S.nome.ref || S.nome); if (r && r.txt.length) S.nome.txt = r.txt.join(' '); }
     if (S.rotFaixa && S.rotFaixa.ref) { const r = ler(S.rotFaixa.ref); if (r && r.txt) S.rotFaixa.txt = r.txt; }
   }
   if (P.titulo && P.titulo.ref) { const r = ler(P.titulo.ref); if (r && r.txt) P.titulo.texto = r.txt.filter(Boolean).join(' ') || P.titulo.texto; }

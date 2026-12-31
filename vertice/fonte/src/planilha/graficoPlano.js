@@ -235,9 +235,9 @@ export function resolverPlano(plano, lerFaixa) {
   const P = clonar(plano);
   if (!lerFaixa) return P;
   for (const { S } of seriesDe(P)) {
-    if (S.vals && S.vals.ref) { const r = lerFaixa(S.vals.ref); if (r) S.vals.num = r.num; }
-    if (S.cats && S.cats.ref) { const r = lerFaixa(S.cats.ref); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
-    if (S.nome && S.nome.ref) { const r = lerFaixa(S.nome.ref); if (r && r.txt && r.txt.length) S.nome.txt = r.txt.filter(Boolean).join(' '); }
+    if (S.vals && (S.vals.ref || S.vals.f0)) { const r = lerFaixa(S.vals.ref || S.vals); /* v0.6.309 (D-228): f0 = nome definido ou outro arquivo */ if (r) S.vals.num = r.num; }
+    if (S.cats && (S.cats.ref || S.cats.f0)) { const r = lerFaixa(S.cats.ref || S.cats); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
+    if (S.nome && (S.nome.ref || S.nome.f0)) { const r = lerFaixa(S.nome.ref || S.nome); if (r && r.txt && r.txt.length) S.nome.txt = r.txt.filter(Boolean).join(' '); }
   }
   for (const G of P.grupos) if (G.tipo === 'gauge' && G.valorRef) { const r = lerFaixa(G.valorRef); if (r && r.num && ehNum(r.num[0])) G.valor = r.num[0]; }
   /* v0.6.6: título ligado a célula, rótulos com o "valor das células" e o texto ligado das caixas por cima do gráfico */

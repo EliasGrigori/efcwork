@@ -1,0 +1,37 @@
+/* v0.6.309 (D-228 a D-230): o gráfico ligado a nome definido, DESLOC, várias áreas ou outro arquivo; a forma escondida; o SmartArt; o nome do gráfico. Tudo inventado. */
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { lerXlsx } from '../../src/planilha/xlsx/ler.js'; import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js'; import { lerZip, criarZip } from '../../src/planilha/xlsx/zip.js'; import { Motor } from '../../src/planilha/motor.js'; import { normalizarPlanilha } from '../../src/planilha/modelo.js';
+import { lerFaixaDoLivro } from '../../src/planilha/xlsx/faixaDoLivro.js'; import { resolverPlano } from '../../src/planilha/graficoPlano.js'; import { lerRef } from '../../src/planilha/xlsx/graficosXlsx.js'; import { comValoresDeAgora } from '../../src/documento/graficoDaPlanilha.js';
+const B = new Uint8Array(readFileSync(new URL('../amostras/amostra-grafico-nome.xlsx', import.meta.url))), abre = async (b) => { const r = await lerXlsx(b); return { c: normalizarPlanilha(r.conteudo), av: JSON.stringify(r) }; }, graf = (c) => c.abas.a1.objs.filter((o) => o.tipo === 'grafico');
+const fs = async (b, n) => [...(await lerZip(b).texto(`xl/charts/chart${n}.xml`)).matchAll(/<c:f>([^<]*)/g)].map((m) => m[1]), agora = (c, k) => { const s = resolverPlano(graf(c)[k].g.plano, lerFaixaDoLivro(c, new Motor(c), 'a1')).grupos[0].series[0]; return [s.cats.txt, s.vals.num]; };
+test('aberto e salvo, cada gráfico continua com a ligação que tinha', async () => {
+  const { c, av } = await abre(B), g = (await gravarXlsx(c, new Motor(c), { original: B })).bytes; for (const n of [1, 2, 3]) assert.deepEqual(await fs(g, n), await fs(B, n)); assert.deepEqual(await fs(g, 1), ['[0]!meses', '[0]!cloro']); assert.ok(!/números que o Excel guardou/.test(av));
+});
+test('o gráfico acompanha as células: nome com DESLOC cresce com a lista; nome fixo e duas áreas também', async () => {
+  const { c } = await abre(B); assert.deepEqual(agora(c, 0), [['Jan', 'Fev', 'Mar', 'Abr'], [1.2, 0.9, 1.4, 1.1]]); assert.deepEqual(agora(c, 1)[1], [7, 7.1, 6.9, 7.2]); assert.deepEqual(agora(c, 2), [['Jan', 'Fev', 'Abr'], [1.2, 0.9, 1.1]]);
+  c.abas.a1 = { ...c.abas.a1, cel: { ...c.abas.a1.cel, A6: { v: 'Mai' }, B6: { v: 2 }, B2: { v: 5 } } }; assert.deepEqual(agora(c, 0), [['Jan', 'Fev', 'Mar', 'Abr', 'Mai'], [5, 0.9, 1.4, 1.1, 2]]); assert.deepEqual(agora(c, 2)[1], [5, 0.9, 1.1]);
+});
+test('mudar a cor não desfaz a ligação; renomear a aba acompanha', async () => {
+  const { c } = await abre(B); graf(c)[0].g.plano.grupos[0].series[0].preench = { t: 'solido', cor: '#c00000' }; graf(c)[2].g.plano.grupos[0].series[0].preench = { t: 'solido', cor: '#c00000' }; c.abas.a1.nome = 'Leituras de 2026'; for (const n of Object.values(c.nomes)) n.ref = n.ref.replace(/Coletas!/g, "'Leituras de 2026'!");
+  const g = (await gravarXlsx(c, new Motor(c), { original: B })).bytes; assert.deepEqual(await fs(g, 1), ['[0]!meses', '[0]!cloro']); assert.match(await lerZip(g).texto('xl/charts/chart1.xml'), /C00000/i); assert.deepEqual(await fs(g, 3), ["('Leituras de 2026'!$A$2:$A$3,'Leituras de 2026'!$A$5)", "('Leituras de 2026'!$B$2:$B$3,'Leituras de 2026'!$B$5)"]);
+  const v = await abre(g); assert.deepEqual(agora(v.c, 0)[1], [1.2, 0.9, 1.4, 1.1]);
+});
+test('referências: várias áreas da mesma aba, vírgula no nome da aba, abas diferentes', () => {
+  assert.deepEqual(lerRef("('A, B'!$A$1:$A$2,'A, B'!$A$4)"), { aba: 'A, B', fx: 'A1:A2 A4' }); assert.equal(lerRef('(X!$A$1,Y!$A$1)'), null); assert.equal(lerRef('[0]!nome'), null); assert.deepEqual(lerRef('X!$A$1:$B$2'), { aba: 'X', fx: 'A1:B2' });
+});
+test('no Documento, o gráfico por nome leva os números de agora', async () => {
+  const { c } = await abre(B); c.abas.a1.cel.B2 = { v: 8 }; const x = comValoresDeAgora('<c:val><c:numRef><c:f>[0]!cloro</c:f><c:numCache><c:ptCount val="1"/></c:numCache></c:numRef></c:val>', c, new Motor(c), 'a1'); assert.match(x, /<c:ptCount val="4"\/><c:pt idx="0"><c:v>8<\/c:v>/);
+});
+test('forma escondida, SmartArt e nome do gráfico voltam ao salvar', async () => {
+  const z = lerZip(B), l = [], anc = (d) => `<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>30</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>36</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>${d}<xdr:clientData/></xdr:twoCellAnchor>`, R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', DG = 'http://schemas.openxmlformats.org/drawingml/2006/diagram';
+  for (const n of z.nomes) {
+    let t = await z.texto(n);
+    if (n === 'xl/drawings/drawing1.xml') t = t.replace('name="Chart 1"', 'name="Cloro do mês" descr="Colunas com o cloro de cada mês"').replace('</xdr:wsDr>', anc('<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="90" name="Escondida" hidden="1"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:sp>') + anc(`<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="91" name="Fluxo"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${DG}"><dgm:relIds xmlns:dgm="${DG}" xmlns:r="${R}" r:dm="rId91" r:lo="rId92" r:qs="rId93" r:cs="rId94"/></a:graphicData></a:graphic></xdr:graphicFrame>`) + '</xdr:wsDr>');
+    if (n === 'xl/drawings/_rels/drawing1.xml.rels') t = t.replace('</Relationships>', [['91', R + '/diagramData', 'data1'], ['92', R + '/diagramLayout', 'layout1'], ['93', R + '/diagramQuickStyle', 'quickStyle1'], ['94', R + '/diagramColors', 'colors1'], ['95', 'http://schemas.microsoft.com/office/2007/relationships/diagramDrawing', 'drawing1']].map(([i, tp, a]) => `<Relationship Id="rId${i}" Type="${tp}" Target="../diagrams/${a}.xml"/>`).join('') + '</Relationships>');
+    if (n === '[Content_Types].xml') t = t.replace('</Types>', ['data', 'layout', 'quickStyle', 'colors', 'drawing'].map((k) => `<Override PartName="/xl/diagrams/${k}1.xml" ContentType="application/vnd.teste.${k}+xml"/>`).join('') + '</Types>'); l.push({ nome: n, dados: t });
+  }
+  for (const k of ['data', 'layout', 'quickStyle', 'colors', 'drawing']) l.push({ nome: `xl/diagrams/${k}1.xml`, dados: k === 'data' ? '<dgm:dataModel xmlns:dgm="d"><dsp:dataModelExt xmlns:dsp="s" relId="rId95"/></dgm:dataModel>' : `<${k}/>` });
+  const b = await criarZip(l), { c, av } = await abre(b), o = lerZip((await gravarXlsx(c, new Motor(c), { original: b })).bytes), d = await o.texto('xl/drawings/drawing1.xml'), rl = await o.texto('xl/drawings/_rels/drawing1.xml.rels'); assert.match(av, /SmartArt da planilha/);
+  assert.match(d, /name="Escondida" hidden="1"/); assert.match(d, /name="Cloro do mês" descr="Colunas com o cloro de cada mês"/); const ids = /r:dm="(\w+)" r:lo="(\w+)" r:qs="(\w+)" r:cs="(\w+)"/.exec(d).slice(1); ids.forEach((i, k) => assert.match(rl, new RegExp(`Id="${i}"[^>]*Target="[^"]*${['data', 'layout', 'quickStyle', 'colors'][k]}1\\.xml"`)));
+  const id = /relId="(\w+)"/.exec(await o.texto('xl/diagrams/data1.xml'))[1]; assert.match(rl, new RegExp(`Id="${id}"[^>]*diagramDrawing[^>]*drawing1\\.xml"`)); assert.match(await o.texto('[Content_Types].xml'), /\/xl\/diagrams\/drawing1\.xml/); const u = [...d.matchAll(/<xdr:cNvPr\b[^>]*\bid="(\d+)"/g)].map((m) => m[1]); assert.equal(new Set(u).size, u.length);
+});

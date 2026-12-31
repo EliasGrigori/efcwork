@@ -207,6 +207,7 @@ export function normalizarG(g) {
   if (o.xl) out.xl = String(o.xl).slice(0, 40); // tipo original do Excel (quando não temos igual)
   /* v0.6.1: formatação do editor (fx), estilo rápido e o plano do gráfico que veio do Excel (com o XML original) */
   const fx = fxSeguro(o.fx); if (fx) out.fx = fx;
+  if (o.nv && typeof o.nv === 'object') { const { n, d } = o.nv, q = { ...(typeof n === 'string' && n ? { n: n.slice(0, 255) } : {}), ...(typeof d === 'string' && d ? { d: d.slice(0, 1000) } : {}) }; if (q.n || q.d) out.nv = q; } /* v0.6.309 (D-230): o nome e o texto alternativo que o gráfico tinha no Excel */
   if (typeof o.estilo === 'string') out.estilo = o.estilo.slice(0, 20);
   /* v0.6.18 (D-44): gráfico novo do Excel (cascata, funil...): o XML guardado e o que o desenho usa */
   if (out.t === 'cx') {

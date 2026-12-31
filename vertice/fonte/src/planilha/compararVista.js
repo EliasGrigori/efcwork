@@ -63,7 +63,7 @@ function fontesGraf(g, c, id) {
   return [r(g.dados)].filter(Boolean);
 }
 /* a aparência: tudo menos os números, os endereços, o título e o que é só do arquivo */
-const CALADO = new Set(['ref', 'num', 'txt', 'cache', 'xo', 'xoSig', 'xoRels', 'xoAbas', 'xml', 'dataId', 'dados', 'abas', 'f', 'id', 'titulo', 'rs', 'r', 'niveis']);
+const CALADO = new Set(['ref', 'num', 'txt', 'cache', 'xo', 'xoSig', 'xoRels', 'xoAbas', 'xml', 'dataId', 'dados', 'abas', 'f', 'id', 'titulo', 'rs', 'r', 'niveis', 'nv']);
 const aparencia = (g) => JSON.stringify(g, (k, v) => (CALADO.has(k) ? undefined : v));
 
 function objetos(cA, idA, cB, idB, leva) {

@@ -176,3 +176,5 @@ testar-fichario
 testar-fichario-cel
 testar-comparar-vista
 testar-comparar-vista-cel
+testar-grafico-nome
+testar-grafico-nome-cel
