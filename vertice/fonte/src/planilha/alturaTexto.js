@@ -7,6 +7,7 @@ import { altPadrao, estiloDe, largCol } from './modelo.js';
 import { fonteCanvas, quebrar } from './grade.js';
 import { alturaGirada } from './alturaGirada.js';
 import { chave } from './ref.js';
+import { linhasRico, pedacosRico, rtDe, tamDoPedaco } from './ricoCelula.js';
 
 const MAX = 546, PAD = 4; /* 409,5 pontos, o limite do Excel */
 /** a altura de uma linha de texto nesse tamanho de letra (11 pt = 20 px, 14 pt = 25 px, 20 pt = 35 px: a tabela do Excel com Calibri) */
@@ -19,8 +20,12 @@ export function familiaDa(c) {
 export const criarMedidor = () => { try { return document.createElement('canvas').getContext('2d'); } catch { return null; } };
 
 /** quanto a célula pede, em px (0 = cabe na altura padrão) */
-export function alturaDaCelula(ctx, familia, e, texto, larg) {
+export function alturaDaCelula(ctx, familia, e, texto, larg, rt = null) {
   const pt = e.tam || 11, t = String(texto ?? ''); if (!t) return 0;
+  if (rt && !e.rot) { /* v0.6.310: pedaços com outra letra: a linha tem a altura do maior */
+    const peds = pedacosRico(rt, e), fontes = peds.map((p) => fonteCanvas({ ...p.e, tam: tamDoPedaco(p) }, 1, familia)), medir = (k, s) => { if (!ctx) return s.length * (peds[k].e.tam || 11) * 0.6; ctx.font = fontes[k]; return ctx.measureText(s).width; };
+    const ls = linhasRico(peds, e.qb ? Math.max(4, larg - 2 * PAD) : Infinity, medir).map((l) => Math.max(...(l.length ? l.map((s) => peds[s.k].e.tam || 11) : [pt]))); return ls.length === 1 && ls[0] <= 11 ? 0 : Math.min(MAX, ls.reduce((a, q) => a + umaLinha(q), 0));
+  }
   const h1 = umaLinha(pt), quebra = e.qb || t.includes('\n'); if (!quebra && !e.rot) return pt > 11 ? h1 : 0;
   if (ctx) ctx.font = fonteCanvas(e, 1, familia);
   if (!quebra) return Math.min(MAX, alturaGirada(ctx ? ctx.measureText(t).width : t.length * pt * 0.6, pt * (4 / 3) * 0.9, e.rot, [...t].length));
@@ -33,9 +38,9 @@ export function alturaDaCelula(ctx, familia, e, texto, larg) {
 export function alturaDaLinha({ c, aba, l, cols, ctx, familia = familiaDa(c), celDe = (k) => aba.cel[k], estilos = c.estilos, textoDe = (_l, _c, x) => (typeof x.v === 'string' ? x.v : x.v == null ? '' : String(x.v)) }) {
   const mesc = aba.mesc || []; let h = 0;
   for (const col of cols) {
-    const x = celDe(chave(l, col)); if (!x || (x.v === undefined && x.f == null)) continue; const e = estiloDe({ estilos }, x); if (!e.qb && !(e.tam > 11) && !e.rot && !(typeof x.v === 'string' && x.v.includes('\n'))) continue;
+    const x = celDe(chave(l, col)); if (!x || (x.v === undefined && x.f == null)) continue; const e = estiloDe({ estilos }, x); if (!e.qb && !(e.tam > 11) && !e.rot && !x.rt && !(typeof x.v === 'string' && x.v.includes('\n'))) continue;
     const w = largCol(aba, col); if (!w || mesc.some((m) => l >= m.l1 && l <= m.l2 && col >= m.c1 && col <= m.c2)) continue;
-    h = Math.max(h, alturaDaCelula(ctx, familia, e, textoDe(l, col, x), w));
+    h = Math.max(h, alturaDaCelula(ctx, familia, e, textoDe(l, col, x), w, x.rt ? rtDe(x) : null));
   }
   return h > altPadrao(aba) ? h : null;
 }

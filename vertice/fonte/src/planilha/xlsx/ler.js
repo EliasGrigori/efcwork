@@ -12,7 +12,7 @@ import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } fro
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
-import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js';
+import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js'; import { lerRico } from '../ricoCelula.js';
 import { RX_SO_DINAMICA, tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
 import { chave, letraCol, lerChave, numCol, MAX_LIN, MAX_COL } from '../ref.js';
 import { lerColunas, lerGrupoDaLinha, lerResumoDosGrupos } from './colunasXlsx.js';
@@ -116,18 +116,19 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   if (date1904) rel.avisos.push('O arquivo usa o sistema de datas de 1904 (Mac antigo): as datas foram convertidas para o sistema de 1900.');
 
   aoProgresso({ fase: 'textos' });
-  const textos = [];
+  const textos = [], ricos = new Map(); /* v0.6.310: os textos com pedaços de outra letra (o XML; a letra é lida depois do tema) */
   if (pSst) {
     const sx = await zip.texto(pSst);
     const rx = /<si>([\s\S]*?)<\/si>|<si\/>/g;
     let m;
-    while ((m = rx.exec(sx))) textos.push(m[1] ? textoRico(m[1]) : '');
+    while ((m = rx.exec(sx))) { if (m[1] && m[1].indexOf('<r') >= 0 && /<r[\s>]/.test(m[1])) ricos.set(textos.length, m[1]); textos.push(m[1] ? textoRico(m[1]) : ''); }
   }
   const xmlTema = pTema ? await zip.texto(pTema) : null;
   const tema = lerTema(xmlTema);
   /* v0.6.5: fontes do tema (o texto das formas usa "+mn-lt" = a fonte do corpo) */
   const fontesTema = { menor: ((/<a:minorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri', maior: ((/<a:majorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri Light' };
   const est = lerEstilos(pEst ? await zip.texto(pEst) : null, tema);
+  const corDaLetra = (a) => corDe(a, tema); for (const [k, x] of ricos) { const rt = lerRico(x, corDaLetra); if (rt) ricos.set(k, rt); else ricos.delete(k); }
   const pessoas = await lerPessoas(zip, relsWb);
 
   /* estilos do EFCdocs (sem repetição) e a ponte xf do Excel → índice do EFCdocs */
@@ -319,7 +320,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       for (const x of L.cells) {
         const k = x.k || chave(L.r, x.c);
         if (x.k && x.f == null) { /* v0.6.261: célula simples (valor e formato), o caso de quase todas */
-          const v = x.v; if (v === undefined && !x.s) continue; aba.cel[k] = v === undefined ? { s: x.s } : x.s ? { v, s: x.s } : { v }; nCel++; totalCel++; if (v !== undefined) { if (L.r > lMax) lMax = L.r; if (x.c > cMax) cMax = x.c; } continue;
+          const v = x.v; if (v === undefined && !x.s) continue; aba.cel[k] = v === undefined ? { s: x.s } : x.s ? { v, s: x.s } : { v }; if (x.rt) aba.cel[k].rt = x.rt; nCel++; totalCel++; if (v !== undefined) { if (L.r > lMax) lMax = L.r; if (x.c > cMax) cMax = x.c; } continue;
         }
         const cel = {};
         if (x.v !== undefined) cel.v = x.v;
@@ -332,7 +333,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
           else if (motivo) avisoFormula(x.f, motivo);
           if (motivo === MOTIVO_NAO_LE && !cel.fo) cel.fo = [x.fo || x.f, x.f]; // v0.6.8: o EFCdocs não lê, mas veio do Excel: volta igual
         }
-        if (x.s) cel.s = x.s; if (x.im) cel.im = x.im;
+        if (x.rt && x.f == null) cel.rt = x.rt; if (x.s) cel.s = x.s; if (x.im) cel.im = x.im;
         if (cel.v === undefined && cel.f == null && !cel.s && !cel.im) continue;
         aba.cel[k] = cel;
         nCel++; totalCel++;
@@ -386,10 +387,10 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
           const mr = RX_CEL.exec(bruto); /* só r, s e t, nessa ordem */
           if (mr && !(cobertos.size && cobertos.has(r)) && (so || (dentro.startsWith('<v>') && dentro.endsWith('</v>')))) {
             const c = numCol(mr[1]), tv = mr[4]; cAuto = c; let v;
-            if (!so && dentro.length > 7) { const t = dentro.slice(3, -4); if (tv === 's') v = textos[+t] ?? ''; else if (tv === undefined || tv === 'n') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); } else if (tv === 'str') v = desescapar(t); else if (tv === 'b') v = t === '1' || t === 'true'; else v = { e: desescapar(t).trim() }; } else if (!so) { if (tv === 's') v = textos[0] ?? ''; else if (tv === 'str') v = ''; else if (tv === 'b') v = false; else if (tv === 'e') v = { e: '' }; }
+            let rt; if (!so && dentro.length > 7) { const t = dentro.slice(3, -4); if (tv === 's') { v = textos[+t] ?? ''; if (ricos.size) rt = ricos.get(+t); } else if (tv === undefined || tv === 'n') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); } else if (tv === 'str') v = desescapar(t); else if (tv === 'b') v = t === '1' || t === 'true'; else v = { e: desescapar(t).trim() }; } else if (!so) { if (tv === 's') v = textos[0] ?? ''; else if (tv === 'str') v = ''; else if (tv === 'b') v = false; else if (tv === 'e') v = { e: '' }; }
             const s = sDe(mr[3]); if (typeof v === 'number' && date1904 && ehFormatoData(nfDe(s))) v += 1462;
             if (v !== undefined && v !== '') { temValor = true; if (!L.oculta) temVisivel = true; }
-            if (v !== undefined || s) L.cells.push({ k: +mr[2] === r + 1 ? mr[1] + mr[2] : undefined, c, s, v }); continue;
+            if (v !== undefined || s) L.cells.push({ k: +mr[2] === r + 1 ? mr[1] + mr[2] : undefined, c, s, v, rt }); continue;
           }
           const ca = atributos(bruto);
           let c;
@@ -401,9 +402,9 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
           const vm = dentro.indexOf('<v') >= 0 ? /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(dentro) : null;
           const tv = ca.t || 'n';
           let v;
-          if (tv === 'inlineStr') { const is = /<is>([\s\S]*?)<\/is>/.exec(dentro); v = is ? textoRico(is[1]) : undefined; /* v0.6.219: sem <is> a célula é vazia (antes virava texto "" e contava no CONT.VALORES) */ } else if (vm) {
+          if (tv === 'inlineStr') { const is = /<is>([\s\S]*?)<\/is>/.exec(dentro); v = is ? textoRico(is[1]) : undefined; if (is) x.rt = lerRico(is[1], corDaLetra) || undefined; /* v0.6.219: sem <is> a célula é vazia (antes virava texto "" e contava no CONT.VALORES) */ } else if (vm) {
             const t = vm[1];
-            if (tv === 's') v = textos[+t] ?? '';
+            if (tv === 's') { v = textos[+t] ?? ''; if (ricos.size) x.rt = ricos.get(+t); }
             else if (tv === 'str') v = desescapar(t);
             else if (tv === 'b') v = t === '1' || t === 'true';
             else if (tv === 'e') v = { e: desescapar(t).trim() };

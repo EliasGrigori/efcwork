@@ -43,7 +43,7 @@ import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
 import { ehPainel, painelVazio, novaPeca, arrumar, textoDoNumero, textoDaMeta, NOME_PECA, PAINEL, alturaDoPainel } from './painel.js';
 import { PainelView, JanelaPeca, JanelaGraficoPainel } from './painelUi.jsx';
-import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js';
+import { refsDoPlano, pacoteDoGrafico } from './graficoPlano.js'; import { rtDe, rtDepois } from './ricoCelula.js';
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { TIPOS_CX } from './xlsx/cxFeito.js'; import { lerMatriz } from './cxLer.js'; /* v0.6.247 */
 import { normalizarImp, impParaGuardar, sugestaoPainel } from './impressao.js';
@@ -678,6 +678,7 @@ export function Planilha({ arquivo, cx }) {
     delete nova.v; delete nova.f; delete nova.da; delete nova.lg; delete nova.fo; // fórmula digitada aqui é sempre do Excel novo (matriz dinâmica)
     if (r.f != null) { nova.f = r.f; const fo = I.originalComTabelas(c, e.texto, r.f, e.abaId, e.l); if (fo) nova.fo = [fo, r.f]; } /* v0.6.221: Tabela[Coluna] digitado vai assim para o Excel */
     else if (!r.vazio) nova.v = paraGuardarValor(r.v);
+    if (nova.rt) { const rt = rtDe(atual), n = rt && typeof nova.v === 'string' && rtDepois(rt, nova.v); if (n) nova.rt = n; else delete nova.rt; } /* v0.6.310: o que não mudou no texto guarda a letra */
     const nfNovo = r.nf || (r.f != null ? formatoDaFormula(r.f, nfDaRef(e.abaId)) : null);
     if (nfNovo && (!est.nf || /^general$/i.test(est.nf))) { const s = lote.estilo({ ...est, nf: nfNovo }); if (s) nova.s = s; }
     if (numdata === 'n') { const s = lote.estilo({ ...est, nf: 'General' }); if (s) nova.s = s; }

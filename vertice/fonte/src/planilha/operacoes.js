@@ -4,7 +4,7 @@ import { dimsDoCx } from './xlsx/cxXlsx.js'; import { tudo } from '../nucleo/tar
 import { chave, lerChave, MAX_COL, MAX_LIN, letraCol, textoFaixa, normalFaixa } from './ref.js'; import { titularColunasNovas } from './tituloColuna.js'; /* v0.6.61 */
 import { reescrever, deslocar, ajustarEstrutura, renomearAbaNaArvore, excluirAbaNaArvore, renomearNomeNaArvore, paraMostrar, lerGuardada, escrever, mapearRefs } from './formula.js';
 import { indiceEstilo, estiloDe, abaVazia, mescladas, valorGuardado, paraGuardarValor, eixo as eixoTam, largPadrao, altPadrao } from './modelo.js';
-import { ajustarObjetosEstrutura } from './objetos.js';
+import { ajustarObjetosEstrutura } from './objetos.js'; import { rtComEstilo, rtDe } from './ricoCelula.js';
 import { refsDoPlano } from './graficoPlano.js';
 import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURAS, moverIntervalos } from './protecao.js'; /* v0.6.240 */
 import { continuarSerie } from './entrada.js'; import { descerNoTexto } from './molde.js'; import { chavesDe, guardarChaves, GRANDES } from '../nucleo/diario.js'; import { passosIndice } from './indice.js'; /* v0.6.251 */
@@ -137,6 +137,7 @@ export function mudarEstilo(c, abaId, faixas, fn, lote = new Lote(c)) {
       if ((cel.s || 0) === s) continue;
       const nc = { ...cel };
       if (s) nc.s = s; else delete nc.s;
+      if (nc.rt) { const rt = rtDe(nc); if (rt) nc.rt = rtComEstilo(rt, e, novo); else delete nc.rt; } /* v0.6.310: negrito na célula toda vale para todos os pedaços */
       lote.por(abaId, k, nc);
     }
   }
@@ -417,7 +418,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
           if (item.cel.f != null) {
             nova.f = recortar ? item.cel.f : moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
             if (clip.abaId && clip.abaId !== abaId && !recortar) nova.f = item.cel.f && moverFormula(item.cel.f, l - (clip.f.l1 + i), cc - (clip.f.c1 + j));
-          } else if (item.cel.v !== undefined) nova.v = item.cel.v;
+          } else if (item.cel.v !== undefined) { nova.v = item.cel.v; if (item.cel.rt) nova.rt = item.cel.rt; }
           if (item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; /* v0.6.285 (Grok 232.4): a foto da célula vai junto */ if (item.cel.lk) nova.lk = { ...item.cel.lk }; // v0.6.4 (Grok B07): o link vai junto ao colar
           if (item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
         } else if (item && item.valor != null && !item.cel) {

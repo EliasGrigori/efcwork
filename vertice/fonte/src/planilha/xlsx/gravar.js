@@ -18,7 +18,7 @@ import { criarZip } from './zip.js';
 import { devolver } from './devolver.js';
 import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */
 const soParte = (l) => `${l.length === 1 ? `Os botões "${l[0]}" vão` : `${l.length} grupos de botões vão`} para o Excel ligados só à primeira tabela dinâmica: as outras agrupam os campos de outro jeito, e o Excel não aceita.`; /* v0.6.234 */ /* v0.6.44 (S3) */
-import { escapar, XML_CAB } from './xml.js';
+import { escapar, XML_CAB } from './xml.js'; import { rtDe, xmlRico } from '../ricoCelula.js';
 import { gravarEstilos } from './estilos.js';
 import { colunasXml } from './colunasXlsx.js';
 import { nivelMax } from '../contorno.js';
@@ -166,6 +166,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
   const avisos = [];
   const textos = [], idxTexto = new Map();
   const ss = (t) => { let i = idxTexto.get(t); if (i == null) { i = textos.length; textos.push(t); idxTexto.set(t, i); } return i; };
+  const ricos = new Map(), ssc = (cel, v) => { const rt = rtDe(cel); if (!rt) return ss(v); const x = xmlRico(rt); let i = ricos.get(x); if (i == null) { i = textos.length; textos.push({ x }); ricos.set(x, i); } return i; }; /* v0.6.310: parte do texto com outra letra */
   const fotos = juntarFotos(); /* v0.6.232: fotos nas células */
   let usaMatriz = false; let mapaTab = null; /* v0.6.221: as tabelas como vão para o arquivo (nomes das colunas = títulos de agora), para conferir as fórmulas com Tabela[Coluna] */
   const mapaParaGravar = () => { const mp = new Map(); for (const [id, a] of Object.entries(c.abas || {})) for (const x of tabelasDaAba(c, id, a, [])) mp.set(String(x.t.nome).toLowerCase(), { ...x.t, aba: a.nome, cols: x.cols }); return mp; };
@@ -271,7 +272,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
         if (l > lMax) lMax = l;
         if (cc > cMax) cMax = cc;
         if (simples && derramado === undefined && cel.f == null && !cel.im) { /* v0.6.261: valor e formato, o caso de quase todas */
-          const v = cel.v; if (typeof v === 'number') { cels.push(`<c r="${r}"${s}><v>${numTx(v)}</v></c>`); continue; } if (typeof v === 'string') { cels.push(`<c r="${r}"${s} t="s"><v>${ss(v)}</v></c>`); continue; }
+          const v = cel.v; if (typeof v === 'number') { cels.push(`<c r="${r}"${s}><v>${numTx(v)}</v></c>`); continue; } if (typeof v === 'string') { cels.push(`<c r="${r}"${s} t="s"><v>${ssc(cel, v)}</v></c>`); continue; }
         }
         if (derramado !== undefined) {
           const x = valorXml(derramado);
@@ -454,7 +455,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     `<Relationship Id="rId${nA + 4}" Type="${REL}theme" Target="theme/theme1.xml"/>` + ex.rels +
     '</Relationships>';
   const sst = `${XML_CAB}<sst xmlns="${NS}" count="${textos.length}" uniqueCount="${textos.length}">` +
-    textos.map((t) => `<si><t${/^\s|\s$|\n/.test(t) ? ' xml:space="preserve"' : ''}>${escapar(t)}</t></si>`).join('') + '</sst>';
+    textos.map((t) => t.x ? `<si>${t.x}</si>` : `<si><t${/^\s|\s$|\n/.test(t) ? ' xml:space="preserve"' : ''}>${escapar(t)}</t></si>`).join('') + '</sst>';
   const metadata = fotos.tem ? fotos.metadados(usaMatriz) : `${XML_CAB}<metadata xmlns="${NS}" xmlns:xda="http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray">` +
     '<metadataTypes count="1"><metadataType name="XLDAPR" minSupportedVersion="120000" copy="1" pasteAll="1" pasteValues="1" merge="1" splitFirst="1" rowColShift="1" clearFormats="1" clearComments="1" assign="1" coerce="1" cellMeta="1"/></metadataTypes>' +
     '<futureMetadata name="XLDAPR" count="1"><bk><extLst><ext uri="{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}"><xda:dynamicArrayProperties fDynamic="1" fCollapsed="0"/></ext></extLst></bk></futureMetadata>' +

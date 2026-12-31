@@ -4,7 +4,7 @@
 import { lugarDaFoto } from './fotoInternet.js';
 import { PX_PT, textoCampos, CM } from './impressao.js'; import { desenharCR, crDaPagina } from './cabecalhoPagina.js'; import { vistaDaImagem } from '../nucleo/figuras.js';
 import { letraCol } from './ref.js';
-import { opsDaBarra } from './regras.js';
+import { opsDaBarra } from './regras.js'; import { linhasRico, pedacosRico, tamDoPedaco } from './ricoCelula.js';
 import { svgDoMini } from './minigraficos.js'; import { svgDaFoto, caberFoto } from './fotoCelula.js'; import { svgDoIcone } from './escalasIcones.js'; /* v0.6.177: ícones da formatação condicional na impressão e no PDF */
 import { larguraHelvetica } from './impressaoPdf.js';
 
@@ -81,6 +81,13 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
       const pt = (e.tam || 11) * esc * FATOR_FONTE;
       const cor = corOk(cel.cor) || corOk(e.cor) || '#000000';
       const pad = 2 * esc;
+      /* v0.6.310: parte do texto com outra letra */
+      const peds = cel.rt && pedacosRico(cel.rt, e), ptP = peds && peds.map((q) => tamDoPedaco(q) * esc * FATOR_FONTE), medirP = (k, s) => largTexto(s, ptP[k], peds[k].e.b), linhaP = (lin, xi, yb, clip) => { let xp = xi; for (const s of lin) { const q = peds[s.k], pc = (q.e.tam || 11) * esc * FATOR_FONTE; ops.push({ k: 'text', x: xp, y: yb + (q.va === 'super' ? -pc * 0.36 : q.va === 'sub' ? pc * 0.14 : 0), t: s.t, anchor: 'start', clip, size: ptP[s.k], bold: !!q.e.b, italic: !!q.e.i, cor: corOk(cel.cor) || corOk(q.e.cor) || (q.e === e ? cor : '#000000'), under: !!q.e.u, strike: !!q.e.st }); xp += s.w; } }, somaP = (lin) => lin.reduce((a, s) => a + s.w, 0);
+      if (peds && (e.qb || String(cel.t).includes('\n'))) {
+        const ls = linhasRico(peds, e.qb ? tx.w - pad * 2 : Infinity, medirP), alts = ls.map((l) => Math.max(pt, ...l.map((s) => (peds[s.k].e.tam || 11) * esc * FATOR_FONTE)) * 1.2), tot = alts.reduce((a, b) => a + b, 0); let yt = e.av === 't' ? tx.y + pad : e.av === 'm' || e.av === 'c' ? tx.y + (tx.h - tot) / 2 : tx.y + tx.h - tot - pad;
+        ls.forEach((l, i) => { const lw = somaP(l); linhaP(l, cel.al === 'c' ? tx.x + (tx.w - lw) / 2 : cel.al === 'd' ? tx.x + tx.w - pad - lw : tx.x + pad, yt + alts[i] * 0.8, { x: tx.x, y: tx.y, w: tx.w, h: tx.h }); yt += alts[i]; }); continue;
+      }
+      const linP = peds && linhasRico(peds, Infinity, medirP)[0];
       const base = { size: pt, bold: !!e.b, italic: !!e.i, cor, under: !!e.u, strike: !!e.st };
       if (e.qb || String(cel.t).includes('\n')) {
         const linhas = quebrar(String(cel.t), tx.w - pad * 2, pt, e.b);
@@ -95,7 +102,7 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
         continue;
       }
       let cx1 = tx.x, cx2 = tx.x + tx.w;
-      const precisa = largTexto(cel.t, pt, e.b) + pad * 2;
+      const precisa = (linP ? somaP(linP) : largTexto(cel.t, pt, e.b)) + pad * 2;
       if (!tx.m && precisa > tx.w && typeof cel.v === 'string') {
         const idx = p.cols.indexOf(tx.c);
         if (cel.al !== 'd') for (let k = idx + 1; k < p.cols.length && cx2 - tx.x < precisa; k++) { if (!vazia(tx.l, p.cols[k])) break; cx2 += tc(p.cols[k]); }
@@ -110,6 +117,7 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
         if (largTexto(t, pt * f, e.b) <= util2 + 0.01) base.size = pt * f;
         else t = '#'.repeat(Math.max(1, Math.floor(util2 / (pt * 0.55))));
       }
+      if (linP) { const lw = precisa - pad * 2; linhaP(linP, cel.al === 'c' ? (cx1 + cx2 - lw) / 2 : cel.al === 'd' ? cx2 - pad - lw : cx1 + pad, yy, { x: cx1, y: tx.y, w: cx2 - cx1, h: tx.h }); continue; }
       const xx = cel.al === 'c' ? (cx1 + cx2) / 2 : cel.al === 'd' ? cx2 - pad : cx1 + pad;
       ops.push({ k: 'text', x: xx, y: yy, t, anchor: cel.al === 'c' ? 'middle' : cel.al === 'd' ? 'end' : 'start', clip: { x: cx1, y: tx.y, w: cx2 - cx1, h: tx.h }, ...base });
     }

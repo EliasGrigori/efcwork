@@ -89,7 +89,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   return {
     tamCol: (k) => ec.tam(k), tamLin: (k) => el.tam(k),
     /* v0.6.18 (D-45): a barra de dados vai junto; "só a barra" esconde o número */
-    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k), cf = A.cel[chave(l, k)]; const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(barra ? { barra } : {}), ...(icone ? { icone } : {}), ...(temFoto(cf) ? { foto: cf.im } : fotoWeb(motor, idA, l, k, tc.t)), ...(comMini && A.mini[chave(l, k)] ? { mini: dadosDoMini(motor, c, idA, l, k, escMini) } : {}) }; },
+    celula: (l, k) => { const tc = textoCelula(motor, c, idA, l, k), cf = A.cel[chave(l, k)]; const barra = comBarras && typeof tc.v === 'number' ? barraDeDados(motor, c, idA, l, k) : null; const icone = comIcones && typeof tc.v === 'number' ? iconeCondicional(motor, c, idA, l, k) : null; return { t: (barra && barra.semValor) || (icone && icone.semValor) ? '' : tc.t, al: tc.al, e: tc.e, v: tc.v, cor: tc.cor, ...(tc.rt ? { rt: tc.rt } : {}), ...(barra ? { barra } : {}), ...(icone ? { icone } : {}), ...(temFoto(cf) ? { foto: cf.im } : fotoWeb(motor, idA, l, k, tc.t)), ...(comMini && A.mini[chave(l, k)] ? { mini: dadosDoMini(motor, c, idA, l, k, escMini) } : {}) }; },
     mescla: (l, k) => mesclaEm(ms, l, k),
     objetos, aba: A.nome, arquivo: nomeArquivo || 'Planilha', agora: new Date(),
   };

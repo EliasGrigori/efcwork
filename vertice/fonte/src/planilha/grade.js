@@ -6,7 +6,7 @@ import { formatar } from './formato.js';
 import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
-import { ehErro } from './valores.js';
+import { ehErro } from './valores.js'; import { linhasRico, pedacosRico, rtDe, tamDoPedaco } from './ricoCelula.js';
 import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; import { temFoto, desenharFoto, pintarFundo } from './fotoCelula.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
@@ -163,7 +163,7 @@ export function textoCelula(motor, c, abaId, l, col) {
   const r = formatar(v, e.nf);
   let al = e.al;
   if (!al) al = typeof v === 'number' ? 'd' : typeof v === 'boolean' || ehErro(v) ? 'c' : 'e';
-  return { ...r, v, e, al, cel };
+  const rt = cel && cel.rt && rtDe(cel); return { ...r, v, e, al, cel, ...(rt && r.t === cel.v ? { rt } : {}) }; /* v0.6.310: pedaços com outra letra */
 }
 
 /**
@@ -532,6 +532,17 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   const tam = pxDaFonte(e.tam || FONTE_PADRAO) * z;
   const pad = PAD * z;
   let texto = tx.t;
+  /* v0.6.310: parte do texto com outra letra: cada pedaço com a fonte e a cor dele (no texto girado vale a letra da célula) */
+  const peds = tx.rt && !e.rot ? pedacosRico(tx.rt, e) : null, fonteP = peds && peds.map((q) => fonteCanvas({ ...q.e, tam: tamDoPedaco(q) }, z, familia)), medirP = (k, t) => { ctx.font = fonteP[k]; return ctx.measureText(t).width; };
+  const escreveP = (lin, x0, yb0, corBase) => {
+    let xp = x0; for (const s of lin) { const q = peds[s.k], tp = pxDaFonte(q.e.tam || FONTE_PADRAO) * z, yp = yb0 + (q.va === 'super' ? -tp * 0.36 : q.va === 'sub' ? tp * 0.14 : 0); ctx.font = fonteP[s.k]; ctx.fillStyle = tx.cor || !q.e.cor ? corBase : corLegivel(q.e.cor, fundo.startsWith('#') ? fundo : cores.fundoHex, e.fundo ? null : cores.texto); ctx.fillText(s.t, snap(xp), snap(yp)); if (q.e.u) ctx.fillRect(xp, yb0 + 2 * z, s.w, Math.max(1, z)); if (q.e.st) ctx.fillRect(xp, yp - tp * 0.3, s.w, Math.max(1, z)); xp += s.w; }
+  };
+  if (peds && (e.qb || texto.includes('\n'))) {
+    const linhas = linhasRico(peds, e.qb ? w - 2 * pad : Infinity, medirP), alts = linhas.map((l) => Math.max(tam, ...l.map((s) => pxDaFonte(peds[s.k].e.tam || FONTE_PADRAO) * z)) * 1.25), total = alts.reduce((a, b) => a + b, 0);
+    let yt = e.av === 't' ? y + pad : e.av === 'm' || e.av === 'c' ? y + (h - total) / 2 : y + h - total - pad; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    linhas.forEach((l, i) => { const lw = l.reduce((a, s) => a + s.w, 0); escreveP(l, tx.al === 'd' ? x + w - pad - lw : tx.al === 'c' ? x + (w - lw) / 2 : x + pad, yt + alts[i] * 0.8, cor); yt += alts[i]; }); ctx.restore(); return;
+  }
+  const linP = peds && linhasRico(peds, Infinity, medirP)[0]; if (peds) ctx.font = fonteCanvas(e, z, familia);
   /* v0.6.4: Alt+Enter (quebra de linha no texto) se desenha igual à quebra de texto, sem o espaço no lugar da quebra */
   if (e.qb || (typeof texto === 'string' && texto.includes('\n'))) {
     /* quebra de texto dentro da célula */
@@ -569,7 +580,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
     ctx.restore();
     return;
   }
-  let largura = ctx.measureText(texto).width;
+  let largura = linP ? linP.reduce((a, s) => a + s.w, 0) : ctx.measureText(texto).width;
   /* número que não cabe: #### (como o Excel) */
   /* número em "Geral" que não cabe: vira notação científica antes de virar #### (como o Excel) */
   if (tx.num && largura > w - 2 * pad && (!e.nf || /^general$/i.test(e.nf)) && typeof tx.v === 'number') {
@@ -630,7 +641,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   const escreve = (a, b, c2) => {
     ctx.save();
     ctx.beginPath(); ctx.rect(a, y, b - a, h); ctx.clip();
-    ctx.fillStyle = c2;
+    ctx.fillStyle = c2; if (linP) { escreveP(linP, xx, yb, c2); ctx.restore(); return; }
     ctx.fillText(texto, snap(xx), snap(yb));
     if (e.u) ctx.fillRect(xx, yb + 2 * z, largura, Math.max(1, z));
     if (e.st) ctx.fillRect(xx, yb - tam * 0.3, largura, Math.max(1, z));
