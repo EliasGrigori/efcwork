@@ -61,9 +61,9 @@ function bancoIndexedDB(nome) {
     /* v0.6.295: só as fichas, para as listas. Lê de poucos em poucos e larga o conteúdo na hora: com centenas de arquivos, trazer todos de uma vez
        enchia a memória (no celular a aba podia fechar sozinha). Tudo na mesma transação: a lista é de um instante só. */
     fichas: async () => (await F.todas()) || comBanco((db) => new Promise((ok, erro) => {
-      const t = db.transaction('arquivos', 'readonly'), s = t.objectStore('arquivos'), LOTE = 16, l = [];
-      const pega = (de) => { const g = s.getAll(de === undefined ? undefined : IDBKeyRange.lowerBound(de, true), LOTE); g.onsuccess = () => { const r = g.result; for (const x of r) l.push(x.ficha); if (r.length === LOTE) pega(r[LOTE - 1].id); }; };
-      pega(); t.oncomplete = () => ok(l); t.onerror = () => erro(t.error); t.onabort = () => erro(t.error);
+      const t = db.transaction('arquivos', 'readonly'), s = t.objectStore('arquivos'), LOTE = 16, l = [], cop = [];
+      const pega = (de) => { const g = s.getAll(de === undefined ? undefined : IDBKeyRange.lowerBound(de, true), LOTE); g.onsuccess = () => { const r = g.result; for (const x of r) { l.push(x.ficha); if (F.quer(x.id)) cop.push(F.copia(x)); } if (r.length === LOTE) pega(r[LOTE - 1].id); }; };
+      pega(); t.oncomplete = () => { ok(l); F.encher(cop); }; t.onerror = () => erro(t.error); t.onabort = () => erro(t.error);
     })),
     um: (id) => tx('arquivos', 'readonly', (s) => s.get(id)).then((r) => { F.visto(r); return r || null; }),
     por: async (r) => { await F.sujar(r.id); await tx('arquivos', 'readwrite', (s) => s.put(r)); F.guardar(r); },

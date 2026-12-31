@@ -403,7 +403,7 @@ export function Planilha({ arquivo, cx }) {
   const trocarAba = useCallback((id, manterEdicao = false) => {
     /* a aba pode ter acabado de ser criada (ainda não está neste "c"): troca assim mesmo */
     if (!manterEdicao && editRef.current) confirmarRef.current(null);
-    selPorAba.current[abaId] = sel; if (id !== abaId && rolRef.current) rolPorAba.current[abaId] = { x: rolRef.current.scrollLeft, y: rolRef.current.scrollTop, ext: { ...extensao.current } }; guardarLugar(); /* v0.6.285 (Grok 177.O1): a aba volta rolada como estava */
+    selPorAba.current[abaId] = sel; if (id !== abaId && rolRef.current) rolPorAba.current[abaId] = { x: rolRef.current.scrollLeft, y: rolRef.current.scrollTop, ext: { ...extensao.current } }; guardarLugarRef.current(); /* v0.6.285 (Grok 177.O1): a aba volta rolada como estava */
     setAbaIdEstado(id); if (id !== abaId) setZ(zoomDa(id));
     setSelEstado(selPorAba.current[id] || selecaoDaVista(lugarDa(id)) || { ativa: { l: 0, c: 0 }, faixas: [{ l1: 0, c1: 0, l2: 0, c2: 0 }] });
     setRol({ x: 0, y: 0 });
@@ -3001,11 +3001,13 @@ export function Planilha({ arquivo, cx }) {
     return () => { el.removeEventListener('wheel', aoRoda); solta(); };
   });
 
+  /* v0.6.305: fechar um menu tocando na Caixa de Nome (ou em outro campo) devolvia o teclado para a grade, e o que se digitava ia para a célula */
+  const noutroCampo = () => { const a = document.activeElement; return !!a && a !== capRef.current && a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable="true"]'); };
   /* foco no campo escondido (recebe o teclado da grade) */
   useEffect(() => {
     if (edit || janela || menu || cx.temJanela) return undefined;
     /* espera a tecla que fechou a janela terminar (o Enter não pode virar texto na célula) */
-    const t = setTimeout(() => { if (!editRef.current && capRef.current && !document.querySelector('.fundo, .pl-menu')) capRef.current.focus({ preventScroll: true }); }, 0);
+    const t = setTimeout(() => { if (!editRef.current && capRef.current && !document.querySelector('.fundo, .pl-menu') && !noutroCampo()) capRef.current.focus({ preventScroll: true }); }, 0);
     return () => clearTimeout(t);
   }, [edit, janela, menu, cx.temJanela]);
 
