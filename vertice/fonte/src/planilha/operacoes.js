@@ -307,7 +307,7 @@ export function* passosCopiar(c, abaId, f, motor, so = null) { /* v0.6.254: em p
     }
     linhas.push(lin);
   }
-  return { abaId, f, linhas, larguras: null, ...(so ? { L: so.L, C: so.C, regras: regrasSalteadas(aba, so) } : { regras: regrasDaFaixa(aba, f) }) };
+  return { abaId, f, linhas, larguras: null, ...(so ? { L: so.L, C: so.C, regras: regrasSalteadas(aba, so) } : { regras: regrasDaFaixa(aba, f), mesc: mescladas(aba).filter((m) => m.l1 >= f.l1 && m.l2 <= f.l2 && m.c1 >= f.c1 && m.c2 <= f.c2).map((m) => ({ l1: m.l1 - f.l1, l2: m.l2 - f.l1, c1: m.c1 - f.c1, c2: m.c2 - f.c1 })) }) };
 }
 
 /* v0.6.0: validação, cores por regra e comentários vão junto ao copiar (como "Colar tudo" do Excel) */
@@ -394,11 +394,32 @@ export function colarRegras(c, abaId, clip, blocos, modo, lote, recortar) { /* v
   }
 }
 
+/** v0.6.317 (D-237): as mescladas do que foi copiado entram no destino (e as que estavam lá saem), como no Excel; antes, só vinham ao colar de fora. em = mescladas a partir do canto de cada bloco */
+export function colarMescladas(c, abaId, em, blocos, tam, lote, { transpor = false, recortar = null } = {}) {
+  const k = `conteudo.abas.${abaId}.mesc`, nome = (m) => m.t || textoFaixa(m), origem = recortar && recortar.em && recortar.em.length ? recortar : null, tira = (l, f) => l.filter((m) => m.l2 < f.l1 || m.l1 > f.l2 || m.c2 < f.c1 || m.c1 > f.c2);
+  const nova = blocos.flatMap((b) => em.map((m) => (transpor ? { l1: b.l + m.c1, l2: b.l + m.c2, c1: b.c + m.l1, c2: b.c + m.l2 } : { l1: b.l + m.l1, l2: b.l + m.l2, c1: b.c + m.c1, c2: b.c + m.c2 }))).filter((m) => m.l2 < MAX_LIN && m.c2 < MAX_COL);
+  if (origem && origem.abaId !== abaId) lote.outras[`conteudo.abas.${origem.abaId}.mesc`] = tira(mescladas(c.abas[origem.abaId]), origem.f).map(nome);
+  const tem = mescladas(k in lote.outras ? { mesc: lote.outras[k] } : c.abas[abaId]); if (!nova.length && !origem && (tam.l * tam.c === 1 || !tem.length)) return;
+  let fica = origem && origem.abaId === abaId ? tira(tem, origem.f) : tem; for (const b of blocos) fica = tira(fica, { l1: b.l, c1: b.c, l2: b.l + (transpor ? tam.c : tam.l) - 1, c2: b.c + (transpor ? tam.l : tam.c) - 1 });
+  if (nova.length || fica.length !== tem.length) lote.outras[k] = [...fica, ...nova].map(nome);
+}
+
 /** Cola o que foi copiado a partir de (l, c). modo: 'tudo' | 'valores' | 'formatos'. Devolve { lote, area }. */
+/** v0.6.317: o Pincel leva o desenho da faixa inteira (formatos, mescladas e cores por regra), como no Excel: num toque, do tamanho copiado; numa faixa maior, repete até encher. Uma célula só na lista filtrada não mexe nas escondidas */
+export function pincelar(c, abaId, clip, faixas) {
+  const L = clip.linhas.length, C = clip.linhas[0].length, lote = new Lote(c); if (L * C === 1) { const x = clip.linhas[0][0], fs = faixas.map((f) => ({ ...f })), l = mudarEstilo(c, abaId, fs, () => ({ ...((x && x.estilo) || {}) })), R = clip.regras; if (R && R.cf.length) { const u = fs[0]; colarRegras(c, abaId, { ...clip, regras: { ...R, val: [], com: [], mini: [], cf: R.cf.map((r) => ({ ...r, rel: fs.map((f) => ({ l1: f.l1 - u.l1, c1: f.c1 - u.c1, l2: f.l2 - u.l1, c2: f.c2 - u.c1 })) })) } }, [{ l: u.l1, c: u.c1 }], 'formatos', l, false); } return { lote: l, areas: fs }; }
+  const areas = []; let feitas = 0;
+  for (const f of faixas) {
+    const nl = Math.min(MAX_LIN - f.l1, Math.max(L, f.l2 - f.l1 + 1)), nc = Math.min(MAX_COL - f.c1, Math.max(C, f.c2 - f.c1 + 1)); if (nl * nc > 200000 || (feitas += nl * nc) > 400000) return { erro: 'Faixa grande demais para o Pincel (mais de 200 mil células).' };
+    const linhas = Array.from({ length: nl }, (_, i) => Array.from({ length: nc }, (_, j) => clip.linhas[i % L][j % C])), rep = (m) => { const o = []; for (let i = 0; i < nl; i += L) for (let j = 0; j < nc; j += C) { const x = { l1: m.l1 + i, l2: m.l2 + i, c1: m.c1 + j, c2: m.c2 + j }; o.push(x); } return o; }, cabe = (x) => x.l2 < nl && x.c2 < nc;
+    const cl = { ...clip, linhas, L: undefined, C: undefined, mesc: (clip.mesc || []).flatMap(rep).filter(cabe), regras: { val: [], com: [], mini: [], cf: ((clip.regras && clip.regras.cf) || []).map((r) => ({ ...r, rel: r.rel.flatMap(rep).filter((x) => x.l1 < nl && x.c1 < nc).map((x) => ({ ...x, l2: Math.min(x.l2, nl - 1), c2: Math.min(x.c2, nc - 1) })) })) } };
+    areas.push(tudo(passosColar(c, abaId, f.l1, f.c1, cl, { modo: 'formatos', lote, pular: f.l2 > f.l1 })).area);
+  }
+  return { lote, areas };
+}
 export const colar = (c, abaId, l0, c0, clip, op) => tudo(passosColar(c, abaId, l0, c0, clip, op));
-export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false, destinoFaixa = null } = {}) { /* v0.6.251: em pedaços */
+export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar = false, destinoFaixa = null, lote = new Lote(c), pular = false } = {}) { /* v0.6.251: em pedaços */
   let q = 0;
-  const lote = new Lote(c);
   const L = clip.linhas.length, C = clip.linhas[0].length;
   /* seleção maior que o copiado e múltipla dele: repete (como o Excel) */
   let repL = 1, repC = 1;
@@ -407,7 +428,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
     const dl = destinoFaixa.l2 - destinoFaixa.l1 + 1, dc = destinoFaixa.c2 - destinoFaixa.c1 + 1;
     if (dl % L === 0 && dc % C === 0) { repL = dl / L; repC = dc / C; }
   }
-  const some = L === 1 && repL > 1 ? filtrada(c.abas[abaId]) : NAO; /* v0.6.316: uma linha colada em várias: só nas que aparecem */
+  const some = pular || (L === 1 && repL > 1) ? filtrada(c.abas[abaId]) : NAO; /* v0.6.316: uma linha colada em várias: só nas que aparecem */
   if (recortar && clip.abaId) {
     for (let i = 0; i < L; i++) for (let j = 0; j < C; j++) {
       if (++q % 2000 === 0) yield; lote.por(clip.abaId, chave(clip.f.l1 + i, clip.f.c1 + j), undefined);
@@ -430,9 +451,10 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
       } else if (modo === 'formulas' || transpor) {
         /* Fórmulas: o conteúdo (fórmula ou valor) sem o formato de lá; Transpor: tudo, com linhas e colunas trocadas */
         nova = modo === 'formulas' ? { ...atual } : {};
-        delete nova.f; delete nova.v;
+        delete nova.f; delete nova.v; delete nova.rt; delete nova.da; delete nova.lg;
         if (item && item.cel && item.cel.f != null) nova.f = transpor ? transporFormula(item.cel.f, linhaDoClip(clip, i), colunaDoClip(clip, j), l, cc) : moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
-        else if (item && item.cel && item.cel.v !== undefined) nova.v = item.cel.v;
+        if (nova.f != null) { if (item.cel.lg) nova.lg = 1; }
+        else if (item && item.cel && item.cel.v !== undefined) { nova.v = item.cel.v; if (transpor && item.cel.rt) nova.rt = item.cel.rt; if (transpor && item.cel.lk) nova.lk = { ...item.cel.lk }; } /* v0.6.317 (D-238): a letra dos pedaços e o link também ao transpor */
         else if (item && item.valor != null) nova.v = paraGuardarValor(item.valor);
         if (transpor && item && item.cel && item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im };
         if (transpor && item && item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
@@ -442,7 +464,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         if (s) nova.s = s; else delete nova.s;
       } else if (modo === 'valores') {
         nova = { ...atual };
-        delete nova.f; delete nova.v;
+        delete nova.f; delete nova.v; delete nova.rt; delete nova.da; delete nova.lg;
         const v = item ? item.valor : null;
         if (v != null) nova.v = paraGuardarValor(v);
       } else {
@@ -450,7 +472,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
         if (item && item.cel) {
           if (item.cel.f != null) {
             nova.f = recortar ? item.cel.f : moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
-            if (clip.abaId && clip.abaId !== abaId && !recortar) nova.f = item.cel.f && moverFormula(item.cel.f, l - linhaDoClip(clip, i), cc - colunaDoClip(clip, j));
+            if (item.cel.lg) nova.lg = 1; /* v0.6.317: a conta antiga de matriz continua do mesmo jeito */
           } else if (item.cel.v !== undefined) { nova.v = item.cel.v; if (item.cel.rt) nova.rt = item.cel.rt; }
           if (item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; /* v0.6.285 (Grok 232.4): a foto da célula vai junto */ if (item.cel.lk) nova.lk = { ...item.cel.lk }; // v0.6.4 (Grok B07): o link vai junto ao colar
           if (item.estilo) { const s = lote.estilo(item.estilo); if (s) nova.s = s; }
@@ -462,6 +484,7 @@ export function* passosColar(c, abaId, l0, c0, clip, { modo = 'tudo', recortar =
       lote.por(abaId, k, nova);
     }
   }
+  if (modo === 'tudo' || modo === 'formatos' || transpor) { const bs = []; for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) bs.push({ l: l0 + ri * L, c: c0 + rj * C }); if (bs.length < 20000) colarMescladas(c, abaId, clip.mesc || [], bs, { l: L, c: C }, lote, { transpor, recortar: recortar && clip.abaId ? { abaId: clip.abaId, f: clip.f, em: clip.mesc } : null }); }
   if (!transpor && modo !== 'vinculo') { const blocos = []; for (let ri = 0; ri < repL; ri++) for (let rj = 0; rj < repC; rj++) blocos.push({ l: l0 + ri * L, c: c0 + rj * C }); colarRegras(c, abaId, clip, blocos, modo === 'formulas' ? 'valores' : modo, lote, recortar); }
   /* recortar e colar: fórmulas que apontavam para a origem passam a apontar para o destino */
   if (recortar && clip.abaId && modo === 'tudo') {

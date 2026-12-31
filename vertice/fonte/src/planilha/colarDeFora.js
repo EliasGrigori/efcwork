@@ -2,7 +2,7 @@
    (nucleo/tarefa.js), para 50 mil células não travarem a tela. A regra de cada célula é a mesma de sempre (antes ficava em Planilha.jsx). */
 import { Lote } from './operacoes.js';
 import { chave, MAX_LIN, MAX_COL } from './ref.js';
-import { celOuHerdada, estiloDe, paraGuardarValor } from './modelo.js';
+import { celOuHerdada, estiloDe, paraGuardarValor, valorGuardado } from './modelo.js';
 import { ler as lerFormula } from './formula.js';
 import { lerEntrada } from './entrada.js';
 import { formatoDaFormula } from './formatoAuto.js'; import { rtDe } from './ricoCelula.js'; import { mescladas } from './modelo.js'; import { textoFaixa } from './ref.js'; import { urlSegura } from './inserir.js';
@@ -44,6 +44,13 @@ export function* passosColarDeFora({ c, abaId, destino, linhasTx, modo = 'tudo',
   if (larguras) larguras(r);
   if (Object.keys(memoNovo).length) lote.outras[`conteudo.abas.${abaId}.zeros`] = { ...(aba.zeros || {}), ...memoNovo };
   return r;
+}
+/** v0.6.317: o que veio do Excel (ou de outro programa) vira uma cópia como a daqui de dentro, para o Colar Especial, o Transpor e as outras opções. Devolve o clip ou null */
+export function* passosClipDeFora({ c, linhasTx, rica, nfDe, zero = 't' }) {
+  const id = '\u0001fora', C = linhasTx.reduce((m, l) => Math.max(m, l.length), 0); if (!C) return null;
+  const faz = { ...c, ordem: [...c.ordem, id], abas: { ...c.abas, [id]: { nome: 'fora', cel: {} } } }, r = yield* passosColarDeFora({ c: faz, abaId: id, destino: { l1: 0, c1: 0 }, linhasTx, zero, nfDe, comEstilo: !!(rica && rica.comEstilo) }), linhas = [];
+  for (let i = 0; i < linhasTx.length; i++) { if (i % 50 === 0) yield; const lin = []; for (let j = 0; j < C; j++) { const cel = r.lote.pegar(id, chave(i, j)) || null, x = linhasTx[i][j]; let valor = cel && cel.v !== undefined ? valorGuardado(cel) : null; if (cel && cel.f != null && x) { const y = x.num !== undefined ? { v: x.num } : lerEntrada(String(x.texto ?? '').replace(/^=.*/, ''), 'General'); valor = y.v ?? null; } lin.push({ cel: cel && Object.keys(cel).length ? cel : null, estilo: cel && cel.s ? r.lote.estilos[cel.s] : null, valor }); } linhas.push(lin); }
+  return { fora: true, soTexto: !(rica && rica.comEstilo), abaId: null, f: { l1: 0, c1: 0, l2: linhas.length - 1, c2: C - 1 }, linhas, larguras: null, largs: (rica && rica.larg) || {}, mesc: (rica && rica.comEstilo && rica.mesc) || [], regras: { val: [], cf: [], com: [], mini: [] } };
 }
 export function avisosDaColagem({ corrigidas, invalidas }) {
   const a = [];

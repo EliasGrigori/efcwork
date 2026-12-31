@@ -188,3 +188,5 @@ testar-localizar-planilha
 testar-localizar-planilha-cel
 testar-filtrada
 testar-filtrada-cel
+testar-colar-especial
+testar-colar-especial-cel

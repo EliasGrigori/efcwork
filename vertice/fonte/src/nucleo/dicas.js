@@ -289,7 +289,7 @@ export const DESCRICAO = {
   'editar.colar': 'Cola o que foi copiado. Vindo do Excel, leva também as fórmulas.',
   'editar.recortar': 'Copia e tira do lugar. As fórmulas que apontam para lá seguem junto.',
   'editar.copiar': 'Copia a seleção para colar em outro lugar, no Vértice Docs ou no Excel.',
-  'editar.pincel': 'Copia só o formato (cor, bordas, número) e aplica em outra seleção.',
+  'editar.pincel': 'Copia só o formato (cor, bordas, número, mescladas) da faixa e aplica em outra. Dois toques deixam ligado até o Esc.',
   'editar.localizar': 'Procura um texto e, se quiser, troca por outro.',
   'editar.comentar': 'Deixa uma observação presa à célula, ao item ou, no Documento, ao texto escolhido (sem nada escolhido, à palavra do cursor).',
   'revisao.comentarios': 'Lista todos os comentários desta aba para ir direto a cada um.',

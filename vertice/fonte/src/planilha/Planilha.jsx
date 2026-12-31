@@ -3,14 +3,14 @@
    digitação e atalhos iguais ao Excel, formatos guardados no código do Excel, barra de fórmula com ajuda
    (dica, autocompletar, erro antes do Enter, nome da coluna, prévia), nomes fáceis, "Ir para" e "Quem usa".
    Toda mudança vira um diff: entra no desfazer (até 200 passos, com nome) e grava só o que mudou. */
-import { ouvirCopia, mandarCopia } from '../nucleo/janelas.js'; import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ouvirCopia, mandarCopia } from '../nucleo/janelas.js'; import { tudo } from '../nucleo/tarefa.js'; import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ler, gravar } from '../nucleo/armazem.js'; import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar, panComEmbalo } from '../ui/comum.jsx';
 import { coresDaPlanilha, trocarCorNaAba } from './cores.jsx';
 import { lerOriginal } from '../nucleo/originais.js';
 import { PortalPainel } from '../quadro/partes.jsx';
-import { pegarMotor } from './motorPronto.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; import { passosCopiaCompleta, escreverDepois } from './copiarParaFora.js'; /* v0.6.251 e v0.6.254 */
+import { pegarMotor } from './motorPronto.js'; import { usarEstrutura } from './estruturaUi.js'; /* v0.6.249 */ import { passosClipDeFora, passosColarDeFora, avisosDaColagem } from './colarDeFora.js'; import { passosCopiaCompleta, escreverDepois } from './copiarParaFora.js'; /* v0.6.251 e v0.6.254 */
 import { MAX_LIN, MAX_COL, chave, lerChave, letraCol, textoFaixa, textoFaixaCaixa, normalFaixa, lerEndereco, lerEnderecoCaixa, nomeAbaNaFormula } from './ref.js';
 import { indiceDe, limitesDe } from './indice.js';
 import { esperaDeConferir } from '../nucleo/ritmo.js';
@@ -419,6 +419,7 @@ export function Planilha({ arquivo, cx }) {
     const id = alvo.abaId || abaId;
     if (id !== abaId) trocarAba(id);
     const f = { l1: alvo.l1 ?? alvo.l, c1: alvo.c1 ?? alvo.c, l2: alvo.l2 ?? alvo.l, c2: alvo.c2 ?? alvo.c };
+    if (f.l1 === f.l2 && f.c1 === f.c2 && c.abas[id]) { const m = mesclaEm(id === abaId ? mesc : mescladas(c.abas[id]), f.l1, f.c1); if (m) Object.assign(f, { l1: m.l1, c1: m.c1, l2: m.l2, c2: m.c2 }); } /* v0.6.317 (D-240): dentro da mesclada, escolhe a mesclada inteira, como no Excel */
     const s = { ativa: { l: f.l1, c: f.c1 }, faixas: [f] };
     const marcar = () => {
       setObjSel(null); // v0.6.4 (Grok F01): ir para uma célula solta o gráfico e a aba Gráfico some
@@ -430,7 +431,7 @@ export function Planilha({ arquivo, cx }) {
     if (ja && id === abaId) { marcar(); if (capRef.current) capRef.current.focus({ preventScroll: true }); return; }
     setTimeout(marcar, 0);
     if (!semFoco) setTimeout(() => capRef.current && capRef.current.focus(), 30);
-  }, [abaId, sel, trocarAba, mostrarCelula]);
+  }, [abaId, sel, trocarAba, mostrarCelula, c, mesc]);
 
   const andar = (dl, dc, { estender = false, pular = false } = {}) => {
     const inC = estender && faixa.l1 === 0 && faixa.l2 === MAX_LIN - 1, inL = estender && faixa.c1 === 0 && faixa.c2 === MAX_COL - 1; if ((inC && dl) || (inL && dc)) return; const base = estender ? { l: inC ? sel.ativa.l : faixaPonta().l, c: inL ? sel.ativa.c : faixaPonta().c } : sel.ativa; /* v0.6.47 (D-80): coluna ou linha inteira continua inteira; só cresce para o lado */
@@ -1562,16 +1563,18 @@ export function Planilha({ arquivo, cx }) {
     { const g = varias ? O.gradeDeFaixas(sel.faixas.map(normalFaixa), fim) : null; if (varias && !g) { cx.avisar('Para copiar várias faixas juntas, elas precisam ter as mesmas linhas ou as mesmas colunas.', { ic: 'aviso' }); return null; } const some = O.filtrada(aba), L = g ? g.L : null, l2 = Math.min(f.l2, fim.l); let tem = !!g; if (!g) for (let l = f.l1; l <= l2; l++) if (some(l)) { tem = true; break; }
       if (tem) { const Ls = (L || Array.from({ length: l2 - f.l1 + 1 }, (_, i) => f.l1 + i)).filter((l) => !some(l)); if (!Ls.length) { cx.avisar('Todas as linhas escolhidas estão escondidas pelo filtro.', { ic: 'aviso' }); return null; } so = { L: Ls, C: g ? g.C : Array.from({ length: Math.min(f.c2, fim.c) - f.c1 + 1 }, (_, j) => f.c1 + j) }; } }
     if (recortar && so) { cx.avisar(varias ? 'Recortar vale para uma faixa só. Use Copiar.' : 'Há linhas escondidas pelo filtro no meio. Use Copiar (vão só as que aparecem) ou tire o filtro para recortar.', { ic: 'aviso' }); return null; }
-    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, n = so ? so.L.length * so.C.length : (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
+    const mf = (aba.mesc || []).length < 5000 ? mescladas(aba).filter((m) => m.l1 >= f.l1 && m.l2 <= f.l2 && m.c1 >= f.c1 && m.c2 <= f.c2 && m.l1 <= fim.l && m.c1 <= fim.c) : []; /* v0.6.317: a mesclada vai inteira, mesmo com a sobra vazia */
+    const lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax, ...mf.map((m) => m.l2))), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax, ...mf.map((m) => m.c2))) }, n = so ? so.L.length * so.C.length : (lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1);
     if (n > 200000) { cx.avisar('Seleção grande demais para copiar (mais de 200 mil células).', { ic: 'aviso' }); return null; }
     const marca = Math.random().toString(36).slice(2); let dar, r = null; const pronto = new Promise((ok) => { dar = ok; });
-    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca, so }), depois: (x) => { r = x; x.clip.recortar = !!recortar; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
+    lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca, so }), depois: (x) => { r = x; x.clip.recortar = !!recortar; x.clip.txt = x.tsv.length < 2e6 ? x.tsv.replace(/\r/g, '').replace(/\n+$/, '') : null; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
     if (!r) clipInterno = null; /* o de antes não vale mais enquanto este fica pronto */
     setCopia(lim); return { r, pronto, marca, n };
   };
 
   /* v0.6.316: colar várias linhas por cima da lista filtrada escreve também nas escondidas (como no Excel): avisa */
   const avisarEscondidas = (area, linhas) => { const some = O.filtrada(aba); if (linhas < 2) return false; let n = 0; for (let l = area.l1; l <= area.l2 && l < area.l1 + 200000; l++) if (some(l)) n++; if (n) cx.avisar(`A colagem também escreveu em ${n === 1 ? '1 linha escondida' : `${n.toLocaleString('pt-BR')} linhas escondidas`} pelo filtro.`, { ic: 'aviso', acao: { rotulo: 'Desfazer', fazer: () => cx.executar('editar.desfazer') } }); return !!n; };
+  const lerDeFora = (html, texto) => { const rica = lerColagem(html), tab = rica ? rica.linhas : lerTabelaHTML(html); /* v0.6.312: com a formatação de lá */ return { rica, linhasTx: tab && tab.length ? tab : texto != null && texto !== '' ? lerTSV(texto).map((l) => l.map((t) => ({ texto: t }))) : null }; };
   const colarDados = ({ html, texto, modo = 'tudo', zero = null, lembrar = false }) => {
     if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return; }
     const marca = html && /data-efc="([^"]+)"/.exec(html);
@@ -1586,13 +1589,14 @@ export function Planilha({ arquivo, cx }) {
       return;
     }
     /* de fora (Excel, Google Planilhas, página): tabela HTML ou texto com tabulação */
-    let linhasTx = null;
-    const rica = lerColagem(html), tab = rica ? rica.linhas : lerTabelaHTML(html); /* v0.6.312: com a formatação de lá */
-    if (tab && tab.length) linhasTx = tab;
-    else if (texto != null) linhasTx = lerTSV(texto).map((l) => l.map((t) => ({ texto: t })));
-    if (!linhasTx || !linhasTx.length) return;
+    const { rica, linhasTx } = lerDeFora(html, texto); if (!linhasTx || !linhasTx.length) return;
     const total = linhasTx.reduce((n, l) => n + l.length, 0);
     if (total > 200000) { cx.avisar('Colagem grande demais (mais de 200 mil células). Divida em partes.', { ic: 'aviso' }); return; }
+    if (modo === 'vinculo') { cx.avisar('Colar Vínculo vale só para o que foi copiado aqui no Vértice.', { ic: 'info' }); return; }
+    if (modo === 'transpor' || modo === 'formulas' || modo === 'formatos') { /* v0.6.317: estas opções também valem para o que veio do Excel (antes colava tudo, sem transpor) */
+      if (modo === 'formatos' && !(rica && rica.comEstilo)) { cx.avisar('O que foi copiado é só texto: não tem formatação para colar.', { ic: 'info' }); return; }
+      mexerEmMuitas({ n: total, fazendo: 'Colando…', feito: 'Colado.', rotulo: `Colar ${total} ${total === 1 ? 'célula' : 'células'}`, passos: function* (cc) { const cl = yield* passosClipDeFora({ c: cc, linhasTx, rica, nfDe: nfDaRef(abaId) }); return yield* O.passosColar(cc, abaId, destino.l1, destino.c1, cl, { modo, destinoFaixa: destino }); }, depois: ({ area }) => { setSel({ ativa: { l: area.l1, c: area.c1 }, faixas: [area] }); avisarEscondidas(area, area.l2 - area.l1 + 1); } }); return;
+    }
     /* códigos com zero na frente (001, 0042): pergunta uma vez se ficam como texto */
     if (!zero) {
       const cods = [];
@@ -2368,7 +2372,10 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.recortar': return ed(() => copiarPorBotao(true));
       case 'editar.colar': return ed(() => colarPorBotao('tudo'));
       case 'editar.colarValores': return ed(() => colarPorBotao('valores'));
-      case 'editar.pincel': return ed(() => { setPincel(estiloAtivo); cx.avisar('Toque na célula ou arraste na faixa que vai receber o formato.', { ic: 'pincel' }); });
+      case 'editar.pincel': return ed(() => { /* v0.6.317: leva o desenho da faixa inteira; dois toques no botão deixam ligado até o Esc, como no Excel */
+        if (pincel) { if (!pincel.fixo && Date.now() - pincel.em < 900) { setPincel({ ...pincel, fixo: true }); cx.avisar('Pincel ligado: vale para quantas faixas quiser. Esc desliga.', { ic: 'pincel' }); } else setPincel(null); return; }
+        const f = normalFaixa(faixa), lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }; if ((lim.l2 - lim.l1 + 1) * (lim.c2 - lim.c1 + 1) > 50000) { cx.avisar('Escolha até 50 mil células para o Pincel.', { ic: 'aviso' }); return; }
+        setPincel({ clip: tudo(O.passosCopiar(c, abaId, lim, null)), em: Date.now(), fixo: false }); cx.avisar('Toque na célula ou arraste na faixa que vai receber o formato.', { ic: 'pincel' }); });
       case 'editar.localizar': setJanela({ tipo: 'localizar' }); return true;
       case 'editar.selecionarTudo': setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] }); return true;
       case 'editar.preencherBaixo': case 'editar.preencherCima': return ed(() => { /* v0.6.316: também para cima; na lista filtrada, a partir da primeira que aparece */
@@ -2487,9 +2494,7 @@ export function Planilha({ arquivo, cx }) {
       /* v0.6.198 (R51): Inserir e Excluir células e Colar Especial com as janelas do Excel */
       case 'planilha.inserirCelulas': case 'planilha.excluirCelulas': return ed(() => abrirDeslocar(id === 'planilha.inserirCelulas' ? 'inserir' : 'excluir'));
       case 'editar.colarEspecial': {
-        if (!clipInterno) { cx.avisar('Copie as células antes (Ctrl+C): o Colar Especial usa o que foi copiado aqui.', { ic: 'info' }); return true; }
-        if (clipInterno.recortar) { cx.avisar('Depois de Recortar só dá para Colar (como no Excel). Use Copiar para o Colar Especial.', { ic: 'info' }); return true; }
-        return ed(() => cx.perguntar({ Componente: JanelaColarEspecial, props: { aoVinculo: () => colarDados({ modo: 'vinculo' }), aoColar: (op) => { const destino = normalFaixa(faixa); const r = colarEspecial(c, abaId, destino, clipInterno, op, motor); if (!r.lote.vazio && aplicarLote(r.lote, 'Colar Especial') !== false) setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); } } }));
+        return ed(abrirColarEspecial);
       }
       case 'revisao.comentarioAnterior': case 'revisao.comentarioProximo': { const lista = listaComentarios(aba); if (!lista.length && !c.ordem.some((x) => x !== abaId && listaComentarios(c.abas[x]).length)) { cx.avisar('A pasta não tem comentários.', { ic: 'info' }); return true; } const { l, c: col } = sel.ativa, depois = (q) => q.p.l > l || (q.p.l === l && q.p.c > col), antes = (q) => q.p.l < l || (q.p.l === l && q.p.c < col); const prox = id.endsWith('Proximo'), aqui = prox ? lista.find(depois) : [...lista].reverse().find(antes);
         if (aqui) { selecionar(aqui.p.l, aqui.p.c); setBalao({ l: aqui.p.l, c: aqui.p.c, fixo: true }); return true; }
@@ -2599,22 +2604,30 @@ export function Planilha({ arquivo, cx }) {
     } catch { /* fica só a cópia interna */ }
     cx.avisar(recortar ? 'Recortado. Escolha o destino e cole.' : 'Copiado. Cole aqui ou no Excel.', { ic: recortar ? 'recortar' : 'copiar' });
   };
-  const colarPorBotao = async (modo) => {
-    if (clipInterno) { colarDados({ modo }); return; }
+  /* v0.6.317 (D-239): quem copiou aqui, foi ao Excel e copiou lá, pelo botão recebia a cópia velha daqui. Se a janela perdeu o foco depois da cópia, lê o que está na área de transferência */
+  const lerDaArea = async () => {
+    const N = navigator.clipboard; if (!N) return null;
     try {
-      if (navigator.clipboard && navigator.clipboard.read) {
-        const itens = await navigator.clipboard.read();
-        for (const it of itens) {
-          const html = it.types.includes('text/html') ? await (await it.getType('text/html')).text() : '';
-          const texto = it.types.includes('text/plain') ? await (await it.getType('text/plain')).text() : '';
-          colarDados({ html, texto, modo });
-          return;
-        }
-      }
-      if (navigator.clipboard && navigator.clipboard.readText) { colarDados({ texto: await navigator.clipboard.readText(), modo }); return; }
+      if (N.read) { let itens; try { itens = await N.read({ unsanitized: ['text/html'] }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; itens = await N.read(); } /* sem limpar: o formato do Excel vem inteiro (é lido só como texto) */
+        for (const it of itens) { const de = async (t) => (it.types.includes(t) ? (await it.getType(t)).text() : ''), html = await de('text/html'), texto = await de('text/plain'); if (html || texto) return { html, texto }; } }
+      if (N.readText) { const texto = await N.readText(); return texto ? { html: '', texto } : null; }
     } catch { /* sem permissão */ }
+    return null;
+  };
+  const ehDaqui = (de) => { const m = /data-efc="([^"]+)"/.exec(de.html || ''), lim = (t) => String(t || '').replace(/\r/g, '').replace(/\n+$/, ''); return !!clipInterno && (m ? m[1] === clipInterno.marca : clipInterno.txt != null && lim(de.texto) === clipInterno.txt); };
+  const colarPorBotao = async (modo) => {
+    if (clipInterno && !clipInterno.saiu) { colarDados({ modo }); return; }
+    const de = await lerDaArea(); if (de && !ehDaqui(de)) { colarRef.current({ ...de, modo }); return; }
+    if (clipInterno) { clipInterno.saiu = false; colarRef.current({ modo }); return; }
     cx.avisar('O navegador não deixou ler a área de transferência. Use Ctrl+V (ou segure na célula e escolha Colar).', { ic: 'info' });
   };
+  const abrirColarEspecial = async () => {
+    const lerClip = (de, pronto) => { const { rica, linhasTx } = lerDeFora(de.html, de.texto); if (!linhasTx || !linhasTx.length) { cx.avisar('O que foi copiado não tem texto nem tabela.', { ic: 'info' }); return; } const n = linhasTx.reduce((m, l) => m + l.length, 0); if (n > 200000) { cx.avisar('Colagem grande demais (mais de 200 mil células). Divida em partes.', { ic: 'aviso' }); return; } lerAosPoucos({ n, fazendo: 'Lendo o que foi copiado…', passos: (cc) => passosClipDeFora({ c: cc, linhasTx, rica, nfDe: nfDaRef(abaId) }), depois: (x) => x && pronto(x) }); };
+    const abre = (clip) => cx.perguntar({ Componente: JanelaColarEspecial, props: { clip, lerArea: lerDaArea, lerClip: (de, pronto) => (ehDaqui(de) ? pronto(clipInterno) : lerClip(de, pronto)), aoVinculo: () => colarDados({ modo: 'vinculo' }), aoColar: (op, cl) => { const destino = normalFaixa(faixa), r = colarEspecial(c, abaId, destino, cl, op, motor); if (!r.lote.vazio && aplicarLote(r.lote, 'Colar Especial') !== false) { setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); avisarEscondidas(r.area, r.area.l2 - r.area.l1 + 1); } } } });
+    if (clipInterno && !clipInterno.saiu) { if (clipInterno.recortar) { cx.avisar('Depois de Recortar só dá para Colar (como no Excel). Use Copiar para o Colar Especial.', { ic: 'info' }); return; } abre(clipInterno); return; }
+    const de = await lerDaArea(); if (de && !ehDaqui(de)) { lerClip(de, abre); return; } if (clipInterno && !clipInterno.recortar) { clipInterno.saiu = false; abre(clipInterno); return; } abre(null);
+  };
+  useEffect(() => { const sai = () => { if (clipInterno) clipInterno.saiu = true; }; window.addEventListener('blur', sai); return () => window.removeEventListener('blur', sai); }, []);
 
   /* ---------- registro no app (faixa, busca Ctrl+K, status) ---------- */
   const buscar = (q) => {
@@ -2964,10 +2977,9 @@ export function Planilha({ arquivo, cx }) {
   const ultimoClique = useRef(null);
 
   const aplicarPincel = (faixas) => {
-    const est = pincel;
-    setPincel(null);
-    const lote = O.mudarEstilo(c, abaId, faixas, () => ({ ...est }));
-    aplicarLote(lote, 'Pincel de formatação');
+    const p0 = pincel; if (!p0.fixo) setPincel(null);
+    const fs = faixas.map(normalFaixa).map((f) => ({ ...f, l2: f.l2 >= MAX_LIN - 1 ? Math.max(f.l1, usado.lMax) : f.l2, c2: f.c2 >= MAX_COL - 1 ? Math.max(f.c1, usado.cMax) : f.c2 })), r = O.pincelar(c, abaId, p0.clip, p0.clip.linhas.length * p0.clip.linhas[0].length === 1 ? faixas.map(normalFaixa) : fs); if (r.erro) { cx.avisar(r.erro, { ic: 'aviso' }); return; }
+    if (aplicarLote(r.lote, 'Pincel de formatação') !== false && r.areas.length === 1) setSel({ ativa: { l: r.areas[0].l1, c: r.areas[0].c1 }, faixas: r.areas });
   };
 
   /** Dois toques na alça: preenche até o fim dos dados da coluna vizinha (como o Excel). */
@@ -3564,7 +3576,7 @@ export function Planilha({ arquivo, cx }) {
           aoIr={(p) => { if (cel) setProbAberto(false); /* no celular a lista cobre a grade */ irPara({ abaId: p.abaId, l: p.l, c: p.c }); }} aoAcao={fazerAcao} /> : null}
         {compAberta && <CompararPlanilhas c={c} ficha={ficha} cx={cx} irPara={(a) => { irPara(a); setTimeout(() => maos.current.mostrar(a.l, a.c), 60); }} aoFechar={() => { setCompAberta(false); setTimeout(() => { if (capRef.current && document.activeElement === document.body) capRef.current.focus({ preventScroll: true }); }, 0); }} />}
         {inspAberta && !painelAtivo && (!cel || !edit) && <PainelInspecao c={c} abaId={abaId} motor={motor} faixas={sel.faixas} mudar={mudar} somenteLeitura={somenteLeitura} irPara={irPara} aoFechar={() => { setInspAberta(false); setTimeout(voltarFocoGrade, 0); }} />}
-        {pincel && <div className="qd-modo pl-modo"><Icone n="pincel" />Toque onde vai o formato.<button type="button" className="btn sm" onClick={() => setPincel(null)}>Cancelar</button></div>}
+        {pincel && <div className="qd-modo pl-modo"><Icone n="pincel" />{pincel.fixo ? 'Pincel ligado: toque em quantas quiser.' : 'Toque onde vai o formato.'}<button type="button" className="btn sm" onClick={() => setPincel(null)}>Cancelar</button></div>}
         {pegaCor && <div className="qd-modo pl-modo pl-modo-cor" data-pega-cor><Icone n="contagotas" />Toque na célula de onde vem a cor.<button type="button" className="btn sm" onClick={cancelarPegaCor}>Cancelar</button></div>}
       </div>
 

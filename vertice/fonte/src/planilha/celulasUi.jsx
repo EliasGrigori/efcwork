@@ -1,9 +1,9 @@
 /* Vértice Docs v0.6.198 (etapa 0.8.10, R51): as janelas do Excel 365 para Inserir e Excluir células
    (deslocar para a direita, para baixo, para a esquerda ou para cima; linha inteira; coluna inteira) e o Colar Especial.
    As regras estão em deslocarCelulas.js e colarEspecial.js. Estilo Camadas. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Janela } from '../ui/comum.jsx';
-import { OPCOES_COLAR, OPERACOES } from './colarEspecial.js';
+import { OPCOES_COLAR, OPERACOES, servePara } from './colarEspecial.js';
 
 const OPC_DESLOCAR = {
   inserir: [['direita', 'Deslocar células para a direita'], ['baixo', 'Deslocar células para baixo'], ['linha', 'Linha inteira'], ['coluna', 'Coluna inteira']],
@@ -33,23 +33,28 @@ export function JanelaDeslocar({ tipo, inicial, aoEscolher, aoFechar }) {
   );
 }
 
-export function JanelaColarEspecial({ aoColar, aoVinculo, aoFechar }) {
+/* v0.6.317: também o que veio do Excel ou de outro programa; sem a permissão do navegador, a janela espera o Ctrl+V */
+export function JanelaColarEspecial({ clip: clip0, lerClip, lerArea, aoColar, aoVinculo, aoFechar }) {
+  const [clip, setClip] = useState(clip0), fora = clip && clip.fora ? clip : null, L = clip ? clip.linhas.length : 0, C = clip ? clip.linhas[0].length : 0;
+  const [falha, setFalha] = useState(false), chegou = (x) => { setClip(x); setOp((o) => (servePara(o.colar, x.fora ? x : null) ? o : { ...o, colar: 'tudo' })); };
+  useEffect(() => { const f = (ev) => { if (!ev.clipboardData) return; ev.preventDefault(); ev.stopPropagation(); lerClip({ html: ev.clipboardData.getData('text/html'), texto: ev.clipboardData.getData('text/plain') }, chegou); }; window.addEventListener('paste', f, true); return () => window.removeEventListener('paste', f, true); }, [lerClip]);
   const [op, setOp] = useState({ colar: 'tudo', operacao: 'nenhuma', ignorarBranco: false, transpor: false });
   const muda = (k, v) => setOp((o) => ({ ...o, [k]: v }));
   const soCelulas = op.colar === 'larguras' || op.colar === 'comentarios' || op.colar === 'validacao' || op.colar === 'formatos';
   return (
-    <Janela titulo="Colar Especial" icone="colar" subtitulo="Escolha o que colar e se faz conta com o que já está aqui" aoFechar={aoFechar} classe="rg-jan pl-jcolarEsp" rodape={(
+    <Janela titulo="Colar Especial" icone="colar" subtitulo={!clip ? 'Falta trazer o que foi copiado' : fora ? `Copiado de outro programa: ${L} ${L === 1 ? 'linha' : 'linhas'} e ${C} ${C === 1 ? 'coluna' : 'colunas'}${fora.soTexto ? ', só o texto' : ''}` : 'Escolha o que colar e se faz conta com o que já está aqui'} aoFechar={aoFechar} classe="rg-jan pl-jcolarEsp" rodape={(
       <>
-        <button type="button" className="btn sm" data-colar-vinculo onClick={() => { aoFechar(); aoVinculo(); }}>Colar Vínculo</button>
+        <button type="button" className="btn sm" data-colar-vinculo disabled={!clip || !!fora} onClick={() => { aoFechar(); aoVinculo(); }}>Colar Vínculo</button>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn sm primary" data-foco data-colar-ok onClick={() => { aoFechar(); aoColar(op); }}>OK</button>
+        <button type="button" className="btn sm primary" data-foco data-colar-ok disabled={!clip} onClick={() => { aoFechar(); aoColar(op, clip); }}>OK</button>
       </>
     )}>
       <div className="janela-c rg-corpo pl-ce">
+        {!clip && <div className="loc-msg pl-ce-falta" role="status" data-ce-falta><span>{falha ? 'O navegador não deixou ler. Aperte Ctrl+V nesta janela ou permita a leitura no cadeado do endereço.' : 'Copie as células no Excel ou aqui. Depois, aperte Ctrl+V nesta janela ou toque no botão.'}</span><button type="button" className="btn sm" onClick={() => { lerArea().then((d) => { if (d) lerClip(d, chegou); else setFalha(true); }); }}>Trazer o que foi copiado</button></div>}
         <section className="rg-cartao" role="radiogroup" aria-label="Colar"><span className="rg-cab">Colar</span>
           <div className="pl-ce-grade">
-            {OPCOES_COLAR.map(([k, nome]) => <label key={k} className="dd-col"><input type="radio" name="pl-ce-colar" data-ce-colar={k} checked={op.colar === k} onChange={() => muda('colar', k)} /><span>{nome}</span></label>)}
+            {OPCOES_COLAR.map(([k, nome]) => <label key={k} className="dd-col"><input type="radio" name="pl-ce-colar" data-ce-colar={k} disabled={!servePara(k, fora)} checked={op.colar === k} onChange={() => muda('colar', k)} /><span>{nome}</span></label>)}
           </div>
         </section>
         <section className="rg-cartao" role="radiogroup" aria-label="Operação"><span className="rg-cab">Operação</span>

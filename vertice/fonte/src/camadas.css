@@ -681,3 +681,4 @@ svg.ic-novo .barra { stroke: var(--primary); }
 
 /* v0.6.20 (regra de fluidez): todo arquivo com movimento desliga com "movimento reduzido" */
 @media (prefers-reduced-motion: reduce) { .ge-previa [data-parte], .ge-est, .ribbon[data-estilo=D] .rbb .q { transition: none !important; } }
+.pl-ce-falta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .pl-ce-falta span { flex: 1 1 200px; } /* v0.6.317 */

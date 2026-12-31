@@ -2,12 +2,14 @@
    Colar: Tudo, Fórmulas, Valores, Formatos, Comentários, Validação, Tudo exceto bordas, Larguras da coluna,
    Fórmulas e formatos de número, Valores e formatos de número. Operação: Nenhuma, Adição, Subtração, Multiplicação, Divisão.
    Ignorar em branco (a célula vazia de lá não apaga a daqui) e Transpor. Sem tela: dá para testar. */
-import { Lote, moverFormula, transporFormula, colarRegras, linhaDoClip, colunaDoClip } from './operacoes.js';
+import { Lote, moverFormula, transporFormula, colarRegras, colarMescladas, linhaDoClip, colunaDoClip } from './operacoes.js';
 import { chave, MAX_LIN, MAX_COL } from './ref.js';
 import { estiloDe, paraGuardarValor, largPadrao } from './modelo.js';
 
 export const OPCOES_COLAR = [['tudo', 'Tudo'], ['formulas', 'Fórmulas'], ['valores', 'Valores'], ['formatos', 'Formatos'], ['comentarios', 'Comentários'], ['validacao', 'Validação'],
   ['semBordas', 'Tudo exceto bordas'], ['larguras', 'Larguras da coluna'], ['formulasNum', 'Fórmulas e formatos de número'], ['valoresNum', 'Valores e formatos de número']];
+/** v0.6.317: o que veio de fora não traz comentário nem validação; só texto (sem tabela) também não traz formato nem largura */
+export const servePara = (k, fora) => !fora || (fora.soTexto ? !['formatos', 'semBordas', 'larguras', 'comentarios', 'validacao'].includes(k) : k !== 'comentarios' && k !== 'validacao' && (k !== 'larguras' || Object.keys(fora.largs || {}).length > 0));
 export const OPERACOES = [['nenhuma', 'Nenhuma'], ['somar', 'Adição'], ['subtrair', 'Subtração'], ['multiplicar', 'Multiplicação'], ['dividir', 'Divisão']];
 const SINAL = { somar: '+', subtrair: '-', multiplicar: '*', dividir: '/' };
 const CONTA = { somar: (a, b) => a + b, subtrair: (a, b) => a - b, multiplicar: (a, b) => a * b };
@@ -27,7 +29,7 @@ export function colarEspecial(c, abaId, destino, clip, op, motor) {
   const nL = transpor ? C : L * repL, nC = transpor ? L : C * repC;
   if (colar === 'larguras') {
     const orig = c.abas[clip.abaId] || c.abas[abaId];
-    for (let j = 0; j < nC && c0 + j < MAX_COL; j++) { const cj = colunaDoClip(clip, j % C); const w = orig.larg && orig.larg[cj] != null ? orig.larg[cj] : largPadrao(orig); lote.outras[`conteudo.abas.${abaId}.larg.${c0 + j}`] = w; }
+    for (let j = 0; j < nC && c0 + j < MAX_COL; j++) { const cj = colunaDoClip(clip, j % C); if (clip.fora) { if (clip.largs && clip.largs[cj] > 0) lote.outras[`conteudo.abas.${abaId}.larg.${c0 + j}`] = clip.largs[cj]; continue; } const w = orig.larg && orig.larg[cj] != null ? orig.larg[cj] : largPadrao(orig); lote.outras[`conteudo.abas.${abaId}.larg.${c0 + j}`] = w; }
     return { lote, area: { l1: l0, c1: c0, l2: Math.min(MAX_LIN - 1, l0 + nL - 1), c2: Math.min(MAX_COL - 1, c0 + nC - 1) } };
   }
   const blocos = [];
@@ -59,14 +61,15 @@ export function colarEspecial(c, abaId, destino, clip, op, motor) {
           else if (operacao === 'dividir') nova.v = daqui / b;
           else nova.v = CONTA[operacao](daqui, b);
         } else {
-          delete nova.v; delete nova.f;
-          if (f != null) nova.f = f; else if (v !== undefined) nova.v = v;
+          delete nova.v; delete nova.f; delete nova.rt; delete nova.da; delete nova.lg;
+          if (f != null) { nova.f = f; if (item.cel.lg) nova.lg = 1; } else if (v !== undefined) { nova.v = v; if ((colar === 'tudo' || colar === 'semBordas') && item && item.cel && item.cel.rt && item.cel.v === v) nova.rt = item.cel.rt; /* v0.6.317 (D-238): a letra dos pedaços vai junto */ }
         }
         if (colar === 'tudo' || colar === 'semBordas') { delete nova.im; if (item && item.cel && item.cel.im && nova.f == null && nova.v === undefined) nova.im = { ...item.cel.im }; if (item && item.cel && item.cel.lk) nova.lk = { ...item.cel.lk }; }
       }
       /* formato */
       const de = (item && item.estilo) || {};
-      if (colar === 'tudo' || colar === 'formatos') { const s = lote.estilo(de); if (s) nova.s = s; else delete nova.s; }
+      if (clip.soTexto) { const aqui = estiloDe({ estilos: lote.estilos }, atual); if (de.nf && (colar === 'formulasNum' || colar === 'valoresNum' || (colar === 'tudo' && operacao === 'nenhuma' && (!aqui.nf || /^general$/i.test(aqui.nf))))) { const s = lote.estilo({ ...aqui, nf: de.nf }); if (s) nova.s = s; } } /* texto puro: o formato daqui fica; a data e a moeda reconhecidas entram */
+      else if (colar === 'tudo' || colar === 'formatos') { const s = lote.estilo(de); if (s) nova.s = s; else delete nova.s; }
       else if (colar === 'semBordas') {
         const aqui = estiloDe({ estilos: lote.estilos }, atual), e = { ...de };
         delete e.bd; delete e.bdt; delete e.bdcs; if (aqui.bd) e.bd = aqui.bd; if (aqui.bdt) e.bdt = aqui.bdt; if (aqui.bdcs) e.bdcs = aqui.bdcs;
@@ -78,6 +81,7 @@ export function colarEspecial(c, abaId, destino, clip, op, motor) {
       if (colar !== 'comentarios' && colar !== 'validacao') lote.por(abaId, k, nova);
     }
   }
+  if ((colar === 'tudo' || colar === 'semBordas' || colar === 'formatos') && !clip.soTexto && !op.ignorarBranco) colarMescladas(c, abaId, clip.mesc || [], blocos, { l: L, c: C }, lote, { transpor });
   /* regras que vão junto: validação, cores por regra e comentários */
   if (!transpor) {
     const modoRegras = colar === 'tudo' || colar === 'semBordas' ? 'tudo' : colar === 'formatos' ? 'formatos' : colar === 'comentarios' ? 'comentarios' : colar === 'validacao' ? 'validacao' : null;
