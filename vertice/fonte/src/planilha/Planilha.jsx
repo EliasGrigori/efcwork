@@ -1549,7 +1549,10 @@ export function Planilha({ arquivo, cx }) {
 
   /* ---------- conteúdo: apagar, colar, copiar ---------- */
   const noUsado = (n) => Math.min(n, (usado.lMax + 1) * (usado.cMax + 1));
-  const preencherMuitas = (o, alvo, dir, rotulo, fica) => mexerEmMuitas({ n: (alvo.l2 - alvo.l1 + 1) * (alvo.c2 - alvo.c1 + 1), fazendo: 'Preenchendo…', feito: 'Preenchido.', rotulo, passos: function* (cc) { return { lote: yield* O.passosPreencher(cc, abaId, o, alvo, dir) }; }, depois: (r, entrou) => { if (entrou && fica) setSel({ ativa: sel.ativa, faixas: [fica] }); } }); /* v0.6.254 */
+  const ateOUsado = (f) => ({ ...f, l2: f.l2 >= MAX_LIN - 1 && f.l2 - f.l1 > 1000 ? Math.max(f.l1, usado.lMax) : f.l2, c2: f.c2 >= MAX_COL - 1 && f.c2 - f.c1 > 100 ? Math.max(f.c1, usado.cMax) : f.c2 });
+  const preencherMuitas = (o0, alvo0, dir, rotulo, fica) => { /* v0.6.317 (D-241): linhas ou colunas inteiras: vai até onde há dados (antes tentava as 16 milhões de células e dava erro) */
+    const vert = dir === 'b' || dir === 'c', L = Math.max(usado.lMax, 0), C = Math.max(usado.cMax, 0), o = ateOUsado(o0), alvo = ateOUsado(alvo0); if (vert ? alvo0.l1 > L && alvo.l2 < alvo0.l2 : alvo0.c1 > C && alvo.c2 < alvo0.c2) return; return preencherJa(o, alvo, dir, rotulo, fica); };
+  const preencherJa = (o, alvo, dir, rotulo, fica) => mexerEmMuitas({ n: (alvo.l2 - alvo.l1 + 1) * (alvo.c2 - alvo.c1 + 1), fazendo: 'Preenchendo…', feito: 'Preenchido.', rotulo, passos: function* (cc) { return { lote: yield* O.passosPreencher(cc, abaId, o, alvo, dir) }; }, depois: (r, entrou) => { if (entrou && fica) setSel({ ativa: sel.ativa, faixas: [fica] }); } }); /* v0.6.254 */
   const apagar = () => {
     if (somenteLeitura) return;
     const n = contaCelulas(sel.faixas), faixas = sel.faixas; /* v0.6.254: muita coisa sai aos poucos, com a tela livre (estruturaUi.js) */
@@ -2379,11 +2382,11 @@ export function Planilha({ arquivo, cx }) {
       case 'editar.localizar': setJanela({ tipo: 'localizar' }); return true;
       case 'editar.selecionarTudo': setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] }); return true;
       case 'editar.preencherBaixo': case 'editar.preencherCima': return ed(() => { /* v0.6.316: também para cima; na lista filtrada, a partir da primeira que aparece */
-        const f = normalFaixa(faixa), cima = id === 'editar.preencherCima', some = O.filtrada(aba), rot = cima ? 'Preencher para cima' : 'Preencher para baixo', d = cima ? 'c' : 'b'; let a = cima ? f.l2 : f.l1; const p = cima ? -1 : 1;
+        const cima = id === 'editar.preencherCima', f = cima ? ateOUsado(normalFaixa(faixa)) : normalFaixa(faixa), some = O.filtrada(aba), rot = cima ? 'Preencher para cima' : 'Preencher para baixo', d = cima ? 'c' : 'b'; let a = cima ? f.l2 : f.l1; const p = cima ? -1 : 1;
         if (f.l1 === f.l2) { a -= p; while (a >= 0 && a < MAX_LIN && some(a)) a -= p; if (a < 0 || a >= MAX_LIN) return; preencherMuitas({ ...f, l1: a, l2: a }, f, d, rot); return; }
         while (a >= f.l1 && a <= f.l2 && some(a)) a += p; if (a < f.l1 || a > f.l2 || (cima ? a === f.l1 : a === f.l2)) return; preencherMuitas({ ...f, l1: a, l2: a }, cima ? { ...f, l2: a - 1 } : { ...f, l1: a + 1 }, d, rot);
       });
-      case 'editar.preencherEsquerda': return ed(() => { const f = normalFaixa(faixa); if (f.c1 === f.c2) { if (f.c1 >= MAX_COL - 1) return; preencherMuitas({ ...f, c1: f.c1 + 1, c2: f.c1 + 1 }, f, 'e', 'Preencher para a esquerda'); return; } preencherMuitas({ ...f, c1: f.c2 }, { ...f, c2: f.c2 - 1 }, 'e', 'Preencher para a esquerda'); });
+      case 'editar.preencherEsquerda': return ed(() => { const f = ateOUsado(normalFaixa(faixa)); if (f.c1 === f.c2) { if (f.c1 >= MAX_COL - 1) return; preencherMuitas({ ...f, c1: f.c1 + 1, c2: f.c1 + 1 }, f, 'e', 'Preencher para a esquerda'); return; } preencherMuitas({ ...f, c1: f.c2 }, { ...f, c2: f.c2 - 1 }, 'e', 'Preencher para a esquerda'); });
       case 'editar.preencherSerie': return ed(() => { const f0 = normalFaixa(faixa), f = { ...f0, l2: Math.min(f0.l2, Math.max(f0.l1, f0.l1 + 199999)), c2: Math.min(f0.c2, f0.c1 + 2000) }; cx.perguntar({ Componente: JanelaSerie, props: { inicial: palpiteDaSerie(c, abaId, f), lerLimite: (t) => { const r = lerEntrada(t, 'General'); return typeof r.v === 'number' ? r.v : NaN; }, aoAplicar: (op) => { const r = preencherSerie(c, abaId, f, op); if (r.erro) return r.erro; if (!aplicarLote(r.lote, 'Preencher série')) return 'Não deu para preencher aqui.'; setSel({ ativa: sel.ativa, faixas: [r.area] }); return ''; } } }); });
       case 'formula.nomesDaSelecao': return ed(() => {
         const f = normalFaixa(faixa), lim = { ...f, l2: Math.min(f.l2, Math.max(f.l1, usado.lMax)), c2: Math.min(f.c2, Math.max(f.c1, usado.cMax)) }, txt = (l, k) => textoCelula(motor, c, abaId, l, k).t, ehTx = (l, k) => typeof motor.valor(abaId, l, k) === 'string'; if (lim.l1 === lim.l2 && lim.c1 === lim.c2) { cx.avisar('Escolha a tabela com os títulos (na linha de cima ou na coluna da esquerda).', { ic: 'info' }); return; }

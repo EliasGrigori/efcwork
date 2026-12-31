@@ -27,4 +27,5 @@ await passo('nomes', async () => {
   await ir('A1:C3'); await comando('Criar a partir da Seleção'); await jan().waitFor(); await foto('nomes'); diz('mostra os nomes que vai criar', /Meta/.test(await p.locator('[data-nomes-msg]').innerText()), await p.locator('[data-nomes-msg]').innerText()); await ok(); diz('criou', /nomes? criado/.test(await aviso()), await aviso());
   await ir('H1'); await comando('Usar em Fórmula'); await jan().waitFor(); await foto('usarnome'); await p.locator('[data-usar-nomes] button').filter({ hasText: 'Meta' }).first().click(); await w(400); await p.keyboard.press('Escape'); await w(200); diz('sem erro ao usar nome', true);
 });
+await passo('linhas e colunas inteiras', async () => { await ir('2:4'); await comando('Preencher para a direita'); await w(600); await ir('A:A'); await comando('Preencher para baixo'); await w(900); diz('preencher com a coluna inteira vai até onde há dados', (await valor('A7')) === (await valor('A1')) && (await valor('A60')) === 'vazia', await vals(['A1', 'A7', 'A60'])); });
 diz('sem erro na página', !erros.length, erros.join(' | ').slice(0, 300)); await fim();
