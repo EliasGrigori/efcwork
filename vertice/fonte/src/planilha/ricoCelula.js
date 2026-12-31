@@ -24,6 +24,8 @@ export const rtDe = (cel) => (cel && cel.rt && cel.f == null && typeof cel.v ===
 const rPr = (r) => (r.x && RX_X.test(r.x) ? r.x : `${r.b ? '<b/>' : ''}${r.i ? '<i/>' : ''}${r.st ? '<strike/>' : ''}${r.u ? '<u/>' : ''}${r.va ? `<vertAlign val="${r.va}script"/>` : ''}<sz val="${r.tam || 11}"/>${r.cor && /^#[0-9a-f]{6}$/i.test(r.cor) ? `<color rgb="FF${r.cor.slice(1).toUpperCase()}"/>` : ''}<rFont val="${escapar(r.fonte || 'Calibri', true)}"/>`);
 /** rt → o miolo do <si> */
 export const xmlRico = (rt) => rt.map((r) => `<r>${r.p ? `<rPr>${rPr(r)}</rPr>` : ''}<t xml:space="preserve">${escapar(r.t)}</t></r>`).join('');
+/** para colar fora daqui (Word, e-mail, Excel) */
+export const htmlRico = (rt) => rt.map((r) => { const t = escapar(r.t).replace(/\n/g, '<br>'); if (!r.p) return t; const s = [`font-weight:${r.b ? 700 : 400}`, `font-style:${r.i ? 'italic' : 'normal'}`, `font-size:${r.tam || 11}pt`, `color:${r.cor && /^#[0-9a-f]{6}$/i.test(r.cor) ? r.cor : '#000000'}`, (r.u || r.st) && `text-decoration:${r.u ? 'underline' : ''}${r.u && r.st ? ' ' : ''}${r.st ? 'line-through' : ''}`, r.va && `vertical-align:${r.va}`].filter(Boolean).join(';'); return `<span style="${s}">${t}</span>`; }).join('');
 /** a letra de cada pedaço para desenhar: [{ t, e }] (e = o estilo da célula com a letra do pedaço) */
 export const pedacosRico = (rt, e) => rt.map((r) => (r.p ? { t: r.t, va: r.va, e: { ...e, b: !!r.b, i: !!r.i, u: !!r.u, st: !!r.st, tam: r.tam || 11, fonte: r.fonte || e.fonte, cor: r.cor || null } } : { t: r.t, e }));
 

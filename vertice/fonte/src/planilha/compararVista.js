@@ -2,7 +2,7 @@
    comentários, gráficos, imagens e formas. Parte sem tela; compararPlanilhas.js entrega as linhas e colunas já alinhadas (mL, mC: Antes → Depois).
    Itens: { tipo:'fmt', k, kA, onde, de:[{t,cor}], pa:[{t,cor}] } · 'com' · 'obj' · 'mesc' · 'ocu' · 'cf'. "falta" = 'depois' (só existe no Antes) ou 'antes'. */
 import { chave, lerChave, letraCol } from './ref.js';
-import { estiloDe, celOuHerdada, mescladas } from './modelo.js';
+import { estiloDe, celOuHerdada, mescladas } from './modelo.js'; import { rtDe } from './ricoCelula.js';
 import { descreverRegra, faixasDe, textoDoComentario } from './regras.js';
 import { FORMATOS } from './formato.js';
 import { NOME_TIPO } from './graficos.js';
@@ -89,6 +89,11 @@ function objetos(cA, idA, cB, idB, leva) {
   for (const a of A) if (!usados.has(a)) it.push({ tipo: 'obj', kA: chave(a.l, a.c), nome: nomeObj(a), falta: 'depois', de: [{ t: nomeObj(a) }], pa: [] });
   return it;
 }
+/** os pedaços com outra letra, em palavras */
+function falaRico(rt) {
+  const l = (rt || []).filter((r) => r.p && r.t.trim()).map((r) => { const f = [r.b && 'negrito', r.i && 'itálico', r.u && 'sublinhado', r.st && 'riscado', r.va && (r.va === 'super' ? 'sobrescrito' : 'subscrito'), r.cor && 'letra ' + nomeDaCorF(r.cor), r.tam && r.tam !== 11 && `tamanho ${String(r.tam).replace('.', ',')}`].filter(Boolean); return f.length ? `"${r.t.trim().slice(0, 40)}" ${f.join(', ')}` : null; }).filter(Boolean);
+  return l.length ? l.slice(0, 6).join('; ') + (l.length > 6 ? '; e mais ' + (l.length - 6) : '') : 'texto todo com a letra da célula';
+}
 export function levaFaixa(fx, leva) {
   return String(fx).split(':').map((k) => { const p = lerChave(k.replace(/\$/g, '')); if (!p) return k; const q = leva(p.l, p.c); return q ? chave(q[0], q[1]) : k; }).join(':');
 }
@@ -105,7 +110,8 @@ export function compararVista(cA, idA, cB, idB, mL, mC, novasL = new Set(), nova
   /* formato */
   const grupos = new Map(), memo = new Map(), vistos = new Set();
   const ve = (l, c, lA, cc) => {
-    const a = estiloDe(cA, celOuHerdada(A, lA, cc, (A.cel || {})[chave(lA, cc)])), b = estiloDe(cB, celOuHerdada(B, l, c, (B.cel || {})[chave(l, c)]));
+    const xA = (A.cel || {})[chave(lA, cc)], xB = (B.cel || {})[chave(l, c)], a = estiloDe(cA, celOuHerdada(A, lA, cc, xA)), b = estiloDe(cB, celOuHerdada(B, l, c, xB));
+    if (((xA && xA.rt) || (xB && xB.rt)) && xA && xB && xA.v === xB.v) { const q = falaRico(rtDe(xA)), w = falaRico(rtDe(xB)); if (q !== w) grupos.set('rt' + l + ':' + c, { d: { de: [{ t: q }], pa: [{ t: w }] }, ps: [[l, c]], a: [lA, cc] }); } /* v0.6.310: parte do texto com outra letra */
     if (a === b) return; let m = memo.get(a); if (!m) memo.set(a, (m = new Map())); let d = m.get(b); if (d === undefined) { d = mudancaDoFormato(a, cA, b, cB); m.set(b, d); } if (!d) return;
     const s = JSON.stringify(d); if (!grupos.has(s)) grupos.set(s, { d, ps: [], a: [lA, cc] }); grupos.get(s).ps.push([l, c]);
   };

@@ -14,11 +14,15 @@ test('v0.6.306: formato, mescladas, escondidas, regra de cor, comentários, grá
   const q = {}; for (const x of r.abas[0].itens) q[assuntoDe(x)] = (q[assuntoDe(x)] || 0) + 1; assert.deepEqual(q, { conteudo: 1, formato: 7, comentario: 3, objeto: 4 }); assert.equal(r.total, 15);
 });
 test('v0.6.306: a mesma planilha, e a mesma salva e aberta de novo, não têm diferença', async () => {
-  for (const n of ['amostra-comparar-vista-depois.xlsx', 'amostra-v0610.xlsx', 'amostra-v0618.xlsx', 'amostra-qualidade.xlsx', 'amostra-formas.xlsx', 'amostra-painel-excel.xlsx']) {
+  for (const n of ['amostra-comparar-vista-depois.xlsx', 'amostra-v0610.xlsx', 'amostra-v0618.xlsx', 'amostra-qualidade.xlsx', 'amostra-formas.xlsx', 'amostra-painel-excel.xlsx', 'amostra-texto-rico.xlsx']) {
     const a = await le(n), v = normalizarPlanilha((await lerXlsx((await gravarXlsx(a, new Motor(a))).bytes)).conteudo); assert.deepEqual(linhas(await compararPlanilhas(a, await le(n))), [], n); assert.deepEqual(linhas(await compararPlanilhas(a, v)), n === 'amostra-v0610.xlsx' ? ['B1 | Valor | 2024 (número) | 2024 (texto)', 'C1 | Valor | 2025 (número) | 2025 (texto)'] : [], n + ' salva de novo'); /* título de tabela vira texto ao salvar, como no Excel */
   }
 });
 test('v0.6.306: faixas juntas e cor em palavras', () => {
   assert.deepEqual(juntarFaixas([[0, 0], [0, 1], [1, 0], [1, 1], [3, 0], [2, 5]]).map(txtFaixa), ['A1:B2', 'F3', 'A4']);
   assert.deepEqual(['#ffffff', '#000000', '#fff2cc', '#c00000', '#1f6e54', '#833c0b', '#7f7f7f', '#ddebf7'].map(nomeDaCor), ['branco', 'preto', 'amarelo claro', 'vermelho', 'verde escuro', 'marrom', 'cinza', 'azul claro']);
+});
+test('v0.6.310: parte do texto com outra letra aparece na comparação', async () => {
+  const a = await le('amostra-texto-rico.xlsx'), b = await le('amostra-texto-rico.xlsx'); delete b.abas.a1.cel.A2.rt; const r = b.abas.a1.cel.B4.rt; r[1] = { ...r[1], b: 0, cor: '#c00000' };
+  assert.deepEqual(linhas(await compararPlanilhas(a, b)), ['A2 | Formato | "Atenção:" negrito; "cloro" negrito, letra vermelha | texto todo com a letra da célula', 'B4 | Formato | "negrito" negrito | "negrito" letra vermelha']);
 });
