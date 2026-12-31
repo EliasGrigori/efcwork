@@ -610,7 +610,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
         if (g.fora) { fora.push({ motivo: g.fora }); continue; }
-        { const cn = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], q = (a) => desescaparX((new RegExp(`\\s${a}="([^"]*)"`).exec(cn) || [])[1] || ''); if (g.obj.g) g.obj.g.nv = { n: q('name'), d: q('descr') }; }
+        { const cn = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], q = (a) => desescaparX((new RegExp(`\\s${a}="([^"]*)"`).exec(cn) || [])[1] || ''); if (g.obj.g) { const n = q('name'), d = q('descr'); if (n || d) g.obj.g.nv = { ...(n ? { n } : {}), ...(d ? { d } : {}) }; } }
         objs.push({ ...g.obj, ordem });
         continue;
       }
