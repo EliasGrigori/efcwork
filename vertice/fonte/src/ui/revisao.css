@@ -74,3 +74,11 @@
 .rvd.larga .rvd-lista { width: max-content; align-items: flex-start; }
 /* v0.6.295: documento de 200 folhas: o navegador só arruma as folhas que aparecem (o tamanho de cada uma já é certo) */
 .rvd-folha { content-visibility: auto; }
+/* v0.6.307: a formatação na janela do parágrafo */
+.rvd-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 12px 16px 0; }
+.rvd-faixa + .rvd-campo { margin-top: 6px; } .rvd-faixa select { height: 32px; margin: 0 4px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-ctl, 7px); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.rvd-faixa .iconbtn[aria-pressed="true"], .rvd-faixa .iconbtn[aria-expanded="true"] { background: var(--primary-soft); color: var(--primary); }
+.rvd-cores { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 16px 0; } .rvd-cores + .rvd-campo { margin-top: 8px; }
+.rvd-cor { width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-strong, rgba(127, 127, 127, .6)); border-radius: 7px; cursor: pointer; } .rvd-cor.sem { width: auto; padding: 0 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.rvd-cor[aria-pressed="true"] { outline: 2px solid var(--primary); outline-offset: 1px; } .rvd-cor:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) { .rvd-faixa .iconbtn, .rvd-cor { min-width: 44px; min-height: 44px; } .rvd-faixa select { height: 44px; font-size: 16px; } }

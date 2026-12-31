@@ -129,3 +129,5 @@ testar-grok-v06230-doc2
 testar-janelas-novas-cel
 testar-macros-teclado-doc
 testar-menu-doc-word
+testar-revisao-cwork-formato
+testar-revisao-cwork-formato-cel

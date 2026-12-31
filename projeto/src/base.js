@@ -1,7 +1,7 @@
 /* EFCwork · base.js — configuração, armazenamento do aparelho, ajudantes, ícones e dados (Firebase ou modo demonstração).
    Prefixo dos nomes deste módulo: nenhum (é a base). Os outros módulos usam prefixos próprios (cs, en, ini, ar, adm).
    Store e Data vieram do EFClaudian v2.102.59 (mesmo projeto Firebase, mesmas coleções sv2_*), quase sem mudança. */
-const VERSAO = '0.6.104';
+const VERSAO = '0.6.105';
 /* v0.6.90 ITEM 840: "1 item", "2 itens" (no lugar de "item(ns)") */
 const nPl = (n, um, varios) => n + ' ' + (Number(n) === 1 ? um : varios);
 /* v0.6.86 (rapidez): um comparador de português só, para todas as ordenações por nome. Antes cada comparação criava um novo
@@ -33,6 +33,13 @@ function appCheckLigar(app) {
     S._appCheck = 'ligado'; return true;
   } catch (e) { console.warn('App Check:', e && (e.code || e.message)); S._appCheck = 'erro'; return false; }
 }
+/* v0.6.105 (ITEM 1048): o Firebase recusou a leitura com a senha certa. Foi o App Check (a proteção contra robôs não deu a este navegador o
+   comprovante dela) ou foram as regras? true = foi a proteção. Só pergunta; não muda nem contorna a proteção. */
+async function appCheckRecusou() {
+  if (S._appCheck !== 'ligado') return S._appCheck === 'erro';
+  try { const app = firebase.apps.find(x => x.name === 'efcwork') || firebase.app(), t = await Promise.race([app.appCheck().getToken(false), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 8000))]); return !(t && t.token); } catch (e) { console.warn('App Check:', e && (e.code || e.message)); return true; }
+}
+const APPCHECK_AVISO = 'A senha está certa, mas a proteção contra robôs do Firebase não reconheceu este navegador. Entre pelo Chrome ou pelo Edge do seu aparelho. O navegador na nuvem do Claude não passa por ela.';
 function storeAvisoCheio() { try { aviso('O armazenamento deste navegador está cheio. Libere espaço para o app guardar os dados.', 'erro'); } catch {} }
 
 const Store = (function () {

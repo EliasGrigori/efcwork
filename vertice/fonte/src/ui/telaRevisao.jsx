@@ -45,7 +45,7 @@ export function TelaRevisao({ id, banco, fichas, lendo, cx, nuvem }) {
       let g = await grava({ r, l }); for (let i = 0; g.conflito && !g.lixeira && i < 3; i++) g = await grava(await monta()); /* outra janela gravou no meio: refaz em cima do novo */
       if (g.conflito) throw new Error('outra janela está gravando este documento. A proposta ficou aprovada: faça a mudança à mão.');
       cx.salvouFora(ped.arq); setPed(lerPedido()); await cx.recarregar();
-      cx.avisar(`Revisão aprovada: ${T.feito(vao.length)} em "${ped.nome}".`, { ic: 'check', longo: true, acao: { rotulo: 'Abrir o documento', fazer: () => irPara('arq/' + ped.arq) } });
+      cx.avisar(`Revisão aprovada: ${T.feito(vao.length, vao)} em "${ped.nome}".`, { ic: 'check', longo: true, acao: { rotulo: 'Abrir o documento', fazer: () => irPara('arq/' + ped.arq) } });
     } catch (e) { cx.avisar('Não deu para aplicar: ' + ((e && e.message) || e), { ic: 'aviso', longo: true }); } finally { if (vivo.current) setOcupado(false); }
   };
   /* célula travada numa aba com senha: quem aprova precisa saber a senha, como na Planilha */

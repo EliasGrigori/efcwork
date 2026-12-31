@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icone, Janela } from './comum.jsx';
 import { modoRev, definirModoRev } from '../documento/revisaoModo.js';
-import { ehNovo, podeTirar } from '../documento/propostaDoc.js';
+import { ehFormato, ehNovo, podeTirar } from '../documento/propostaDoc.js';
+import { CampoParagrafo } from './campoParagrafo.jsx';
 import '../documento/documento.css'; import './revisao.css';
 
 const PT = 4 / 3;
@@ -57,27 +58,16 @@ export function FolhasDocx({ conteudo, marcadas = false, chaves = null, mudados 
 }
 
 /* ---------- a janela que muda um parágrafo ---------- */
-const RE = /[\ue000-\uf8ff]/;
-function montarCampo(el, t, partes) {
-  el.textContent = '';
-  for (const c of String(t).split(/([\ue000-\uf8ff])/)) {
-    if (!c) continue; if (!RE.test(c)) { el.appendChild(document.createTextNode(c)); continue; }
-    const s = document.createElement('span'), n = partes[c.charCodeAt(0) - 0xe000] || ''; s.className = 'rvd-peca'; s.contentEditable = 'false'; s.dataset.peca = c; s.textContent = n === '\n' ? '↵' : n === '\t' ? '⇥' : n; el.appendChild(s);
-    if (n === '\n') el.appendChild(document.createElement('br'));
-  }
-}
-const lerCampo = (el) => { let t = ''; const anda = (n) => { for (const x of n.childNodes) { if (x.nodeType === 3) t += x.data.replace(/[\n\u00a0]/g, ' ').replace(/[\ue000-\uf8ff]/g, ''); else if (x.dataset && x.dataset.peca) t += x.dataset.peca; else if (x.nodeName !== 'BR') { if (t && x.nodeName === 'DIV') t += ' '; anda(x); } } }; anda(el); return t; };
-
-/** x = o parágrafo (propostaDoc.paragrafosDe); texto = o de agora no rascunho; novo = escreve um parágrafo depois dele */
-export function JanelaParagrafo({ x, texto, novo, aoGuardar, aoNovo, aoFechar }) {
+/** x = o parágrafo (propostaDoc.paragrafosDe); texto = o de agora no rascunho; novo = escreve um parágrafo depois dele; vista = a letra de cada posição
+    (v0.6.307). aoGuardar(texto | null, { letras, al }) */
+export function JanelaParagrafo({ x, texto, novo, vista, aoGuardar, aoNovo, aoFechar }) {
   const campo = useRef(null), [erro, setErro] = useState('');
-  useEffect(() => { montarCampo(campo.current, novo ? texto || '' : texto === null ? x.t : texto, novo ? [] : x.partes); campo.current.focus(); const s = getSelection(); s.selectAllChildren(campo.current); s.collapseToEnd(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const guardar = () => {
-    const t = lerCampo(campo.current), falta = novo ? [] : x.partes.filter((_, i) => !t.includes(String.fromCharCode(0xe000 + i)));
+    const { t, L, al } = campo.current.ler(), falta = novo ? [] : x.partes.filter((_, i) => !t.includes(String.fromCharCode(0xe000 + i)));
     if (novo ? !t.trim() : !t.trim() && podeTirar(x)) { if (novo) setErro('Escreva o texto do parágrafo.'); else aoGuardar(null); return; }
-    if (falta.length) { setErro('Não dá para tirar daqui ' + falta.map((p) => (p === '\n' ? 'a quebra de linha' : p === '\t' ? 'a tabulação' : p)).join(', ') + '. Se isso deve sair, escreva no motivo.'); montarCampo(campo.current, x.t, x.partes); return; }
+    if (falta.length) { setErro('Não dá para tirar daqui ' + falta.map((p) => (p === '\n' ? 'a quebra de linha' : p === '\t' ? 'a tabulação' : p)).join(', ') + '. Se isso deve sair, escreva no motivo.'); campo.current.repor(x.t); return; }
     if (t.length > 5000) { setErro('O texto passou de 5.000 letras.'); return; }
-    aoGuardar(t);
+    const e = aoGuardar(t, { letras: L, al }); if (e) setErro(e);
   };
   return (
     <Janela titulo={novo ? 'Parágrafo novo' : 'Mudar o parágrafo'} aoFechar={aoFechar} classe="rvd-janela" rodape={<>
@@ -86,15 +76,13 @@ export function JanelaParagrafo({ x, texto, novo, aoGuardar, aoNovo, aoFechar })
       <span className="rvd-vao" />
       <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
       <button type="button" className="btn sm primary" data-rvd-ok onClick={guardar}>Guardar no rascunho</button></>}>
-      <div ref={campo} className="rvd-campo" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={novo ? 'Texto do parágrafo novo' : 'Texto do parágrafo'} data-foco data-rvd-campo
-        onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (ev.ctrlKey || ev.metaKey) guardar(); } }}
-        onPaste={(ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ')); }} />
+      <CampoParagrafo ref={campo} texto={novo ? texto || '' : texto === null ? x.t : texto} partes={novo ? [] : x.partes} vista={vista} rotulo={novo ? 'Texto do parágrafo novo' : 'Texto do parágrafo'} aoConfirmar={guardar} aoErro={setErro} />
       <p className="erro-t" role="alert">{erro}</p>
     </Janela>
   );
 }
 
 /** Antes e depois de um parágrafo */
-export const AntesDepoisTexto = ({ x }) => (ehNovo(x) ? <dl className="rv-ad"><div><dt>Entra</dt><dd className="rv-novo">{x.dt}</dd></div></dl>
+export const AntesDepoisTexto = ({ x }) => (ehFormato(x) ? <dl className="rv-ad"><div><dt>Antes</dt><dd>{x.at}</dd></div><div><dt>Depois</dt><dd className="rv-novo">{x.dt}</dd></div></dl> : ehNovo(x) ? <dl className="rv-ad"><div><dt>Entra</dt><dd className="rv-novo">{x.dt}</dd></div></dl>
   : <dl className="rv-ad"><div><dt>Antes</dt><dd>{x.at === '' ? <em>vazio</em> : x.at}</dd></div><div><dt>Depois</dt><dd className="rv-novo">{x.dv === null ? <em>o parágrafo sai</em> : x.dt === '' ? <em>vazio</em> : x.dt}</dd></div></dl>);
 export { Icone };

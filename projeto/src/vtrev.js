@@ -29,8 +29,10 @@ async function vrPedir(d) {
   const val = v => typeof v === 'number' && isFinite(v) || typeof v === 'boolean' ? v : v == null ? null : String(v).slice(0, 5000);
   const itens = [].concat((d && d.itens) || []).slice(0, VR_ITENS + 1).map(x => ({ abaId: vrTxt(x.abaId, 60), aba: vrTxt(x.aba, 60), cel: vrTxt(x.cel, 12), av: val(x.av), at: String(x.at == null ? '' : x.at).slice(0, 5000), dv: val(x.dv), dt: String(x.dt == null ? '' : x.dt).slice(0, 5000), nf: vrTxt(x.nf, 80) })).filter(x => /^[A-Z]{1,3}[1-9]\d{0,6}$/.test(x.cel));
   if (!itens.length) return { ok: false, motivo: 'Nada foi mudado.' };
-  if (itens.length > VR_ITENS || JSON.stringify(itens).length > VR_LETRAS) return { ok: false, motivo: 'São mudanças demais para uma proposta só (até ' + VR_ITENS + ' células). Mande em partes.' };
-  const id = await Aprov.pedir({ tipo: VR_TIPO, titulo: 'Revisão de "' + nome + '"', descricao: nPl(itens.length, 'célula mudada', 'células mudadas') + ' · Motivo: ' + motivo, refTipo: 'vertice', refId: arq, payload: { v: 1, nome: nome, versao: Number(d.versao) || 0, motivo: motivo, itens: itens } });
+  const doc = itens.every(x => x.abaId === 'doc'), nF = doc ? itens.filter(x => x.cel[0] === 'F').length : 0, nT = itens.length - nF; /* v0.6.105 (ITEM 1047): a proposta do documento do Word fala em texto e formatação, não em célula */
+  const oque = !doc ? nPl(itens.length, 'célula mudada', 'células mudadas') : [nT ? nPl(nT, 'mudança no texto', 'mudanças no texto') : '', nF ? (nT ? nPl(nF, 'na formatação', 'na formatação') : nPl(nF, 'mudança na formatação', 'mudanças na formatação')) : ''].filter(Boolean).join(' e ');
+  if (itens.length > VR_ITENS || JSON.stringify(itens).length > VR_LETRAS) return { ok: false, motivo: 'São mudanças demais para uma proposta só (até ' + VR_ITENS + (doc ? ' mudanças' : ' células') + '). Mande em partes.' };
+  const id = await Aprov.pedir({ tipo: VR_TIPO, titulo: 'Revisão de "' + nome + '"', descricao: oque + ' · Motivo: ' + motivo, refTipo: 'vertice', refId: arq, payload: { v: 1, nome: nome, versao: Number(d.versao) || 0, motivo: motivo, itens: itens } });
   if (!id) return { ok: false, motivo: 'O Cwork não conseguiu enviar o pedido.' };
   const a = (S.aprov || []).find(x => x.id === id); return { ok: true, id: id, para: a ? (a.paraNomes || []).join(', ') : '' };
 }

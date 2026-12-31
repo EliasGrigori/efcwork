@@ -49,7 +49,7 @@ const pedacos = (t) => String(t).split(/([\ue000-\uf8ff])/).flatMap((x) => (!x ?
 export function mudarBase(ops, de, para) {
   if (de === para) return ops; const A = pedacos(de), B = pedacos(para), onde = new Array(de.length).fill(-1); let pa = 0, pb = 0, ia = 0, ib = 0;
   for (const [i, j] of lcsPalavras(A, B)) { while (ia < i) pa += A[ia++].length; while (ib < j) pb += B[ib++].length; for (let k = 0; k < A[i].length; k++) onde[pa + k] = pb + k; }
-  const out = []; for (const x of ops) { if (x.al) { out.push(x); continue; } let u = null; for (let k = x.a; k < x.z; k++) { const q = onde[k]; if (q === undefined || q < 0) { u = null; continue; } if (u && u.z === q) u.z = q + 1; else out.push((u = { a: q, z: q + 1, m: x.m })); } }
+  const out = []; for (const x of ops) { if (x.al) { out.push(x); continue; } let u = null; for (let k = x.a; k < x.z; k++) { const q = onde[k]; if (q === undefined || q < 0) continue; if (u && u.z === q) u.z = q + 1; else out.push((u = { a: q, z: q + 1, m: x.m })); } }
   return out;
 }
 
