@@ -320,7 +320,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
         if (cel.f == null && (typeof v === 'number' || typeof v === 'boolean') && titulosTexto.has(r)) { cels.push(`<c r="${r}"${s} t="s"><v>${ss(textoDeTitulo(v))}</v></c>`); continue; }
         const x = valorXml(v);
         if (x) cels.push(`<c r="${r}"${s}${x.t}>${x.v}</c>`);
-        else cels.push(`<c r="${r}"${s} t="s"><v>${ss(String(v))}</v></c>`);
+        else cels.push(`<c r="${r}"${s} t="s"><v>${ssc(cel, String(v))}</v></c>`);
       }
       corpo.push(`<row${atr}>${cels.join('')}</row>`);
     }

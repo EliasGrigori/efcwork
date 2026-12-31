@@ -177,11 +177,11 @@ export function xmlDoCx(c, abaId, g, lerFaixa, nomear = null) {
 
 /** O quadro do gráfico no desenho da aba (com a caixa de aviso para o Excel antigo). w e h em px. */
 export function frameDoCx(o, id, rid) {
-  const nome = escapar((o.g && o.g.titulo) || NOMES_CX[o.g && o.g.cx && o.g.cx.tipo] || 'Gráfico', true);
+  const nv = (o.g && o.g.nv) || {}, nome = escapar(nv.n || (o.g && o.g.titulo) || NOMES_CX[o.g && o.g.cx && o.g.cx.tipo] || 'Gráfico', true);
   const cxW = Math.round((o.w || 480) * 9525), cxH = Math.round((o.h || 300) * 9525);
   return '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">' +
     '<mc:Choice xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" Requires="cx1">' +
-    `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${nome}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
+    `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${nome}"${nv.d ? ` descr="${escapar(nv.d, true)}"` : ''}/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
     `<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_CX}"><cx:chart xmlns:cx="${NS_CX}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame></mc:Choice>` +
     '<mc:Fallback><xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="0" name=""/><xdr:cNvSpPr><a:spLocks noTextEdit="1"/></xdr:cNvSpPr></xdr:nvSpPr>' +
     `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxW}" cy="${cxH}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:prstClr val="white"/></a:solidFill><a:ln w="1"><a:solidFill><a:prstClr val="green"/></a:solidFill></a:ln></xdr:spPr>` +

@@ -610,7 +610,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
         if (g.fora) { fora.push({ motivo: g.fora }); continue; }
-        { const cn = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], q = (a) => desescaparX((new RegExp(`\\s${a}="([^"]*)"`).exec(cn) || [])[1] || ''); if (g.obj.g) { const n = q('name'), d = q('descr'); if (n || d) g.obj.g.nv = { ...(n ? { n } : {}), ...(d ? { d } : {}) }; } }
+        { const cn = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], q = (a) => desescaparX((new RegExp(`\\s${a}="([^"]*)"`).exec(cn) || [])[1] || ''); if (g.obj.g) { const n = q('name'), d = q('descr'), gg = g.obj.g; if ((n || d) && !(/^Gráfico \d+$/.test(n) && d === (gg.titulo || NOME_TIPO[gg.t] || 'Gráfico do Vértice Docs'))) g.obj.g.nv = { ...(n ? { n } : {}), ...(d ? { d } : {}) }; } }
         objs.push({ ...g.obj, ordem });
         continue;
       }
@@ -1055,7 +1055,7 @@ export function comFormasDoGrafico(xml, o, c = null) {
 /** v0.6.5: a parte de dentro da âncora de um gráfico (graphicFrame) com o r:id dado. */
 export function frameDoGrafico(o, id, rid) {
   const g = normalizarG(o.g);
-  return `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${escapar((g.nv && g.nv.n) || `Gráfico ${id}`, true)}" descr="${escapar((g.nv && g.nv.d) || g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
+  return `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="${escapar((g.nv && g.nv.n) || `Gráfico ${id}`, true)}"${g.nv && g.nv.n && !g.nv.d ? '' : ` descr="${escapar((g.nv && g.nv.d) || g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"`}/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
     `<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame>`;
 }
 export { NS_C, NS_A, NS_R, NS_XDR };
@@ -1079,7 +1079,7 @@ export function gravarGraficosAba(c, motor, aba, abaId, n0, extra = null) {
     while (lin < 1048575 && (altLin(aba, lin) <= 0 ? y > 0 : y >= altLin(aba, lin))) { y -= Math.max(0, altLin(aba, lin)); lin++; }
     ancoras.push(`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${o.c}</xdr:col><xdr:colOff>${Math.round(o.dx * EMU)}</xdr:colOff><xdr:row>${o.l}</xdr:row><xdr:rowOff>${Math.round(o.dy * EMU)}</xdr:rowOff></xdr:from>` +
       `<xdr:to><xdr:col>${col}</xdr:col><xdr:colOff>${Math.round(x * EMU)}</xdr:colOff><xdr:row>${lin}</xdr:row><xdr:rowOff>${Math.round(y * EMU)}</xdr:rowOff></xdr:to>` +
-      `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k + 2}" name="Gráfico ${k + 1}" descr="${escapar(g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
+      `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k + 2}" name="${escapar((g.nv && g.nv.n) || `Gráfico ${k + 1}`, true)}"${g.nv && g.nv.n && !g.nv.d ? '' : ` descr="${escapar((g.nv && g.nv.d) || g.titulo || NOME_TIPO[g.t] || 'Gráfico do Vértice Docs', true)}"`}/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>` +
       `<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="rIdG${charts.length}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`);
   });
   if (!charts.length && !imagens) return null;

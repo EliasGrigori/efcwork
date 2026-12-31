@@ -15,7 +15,7 @@ export function* passosCopiaCompleta({ c, abaId, lim, motor, marca }) {
       const st = [e.b && 'font-weight:700', e.i && 'font-style:italic', hex(e.cor) && 'color:' + e.cor, hex(e.fundo) && 'background:' + e.fundo, /* v0.6.312: o resto do formato também vai */
         (e.u || e.st) && `text-decoration:${[e.u && 'underline', e.st && 'line-through'].filter(Boolean).join(' ')}`, e.tam && `font-size:${+e.tam}pt`, e.fonte && `font-family:'${String(e.fonte).replace(/[^\w À-ÿ-]/g, '')}'`, { e: 'text-align:left', c: 'text-align:center', d: 'text-align:right' }[e.al], { t: 'vertical-align:top', m: 'vertical-align:middle', c: 'vertical-align:middle' }[e.av], e.qb && 'white-space:normal',
         ...Object.keys(LADO).filter((k) => bd[k]).map((k) => `border-${LADO[k]}:${bd[k] === 3 ? '1.5pt' : bd[k] === 2 ? '1.0pt' : '.5pt'} solid ${hex((e.bdcs || {})[k]) ? e.bdcs[k] : hex(e.bdc) ? e.bdc : 'windowtext'}`), e.nf && (num || e.nf === '@') && !/^general$/i.test(e.nf) && `mso-number-format:"${String(e.nf).replace(/[\\"]/g, (q) => '\\' + (q === '"' ? '0022' : q)).replace(/[<>&]/g, '')}"`].filter(Boolean).join(';');
-      const rt = x.cel && x.cel.rt && rtDe(x.cel); return `<td${vao.size ? vao.get(onde) || '' : ''}${f}${st ? ` style='${st.replace(/'/g, '&#39;')}'` : ''}>${rt && t === x.cel.v ? htmlRico(rt) : escHTML(t)}</td>`; /* v0.6.310: a letra dos pedaços vai junto */
+      const rt = x.cel && x.cel.rt && rtDe(x.cel); return `<td${vao.size ? vao.get(onde) || '' : ''}${f}${st ? ` style="${st.replace(/"/g, '&quot;')}"` : ''}>${rt && t === x.cel.v ? htmlRico(rt) : escHTML(t)}</td>`; /* v0.6.310: a letra dos pedaços vai junto */
     });
     tsv.push(escreverTSV([textos])); html.push('<tr>' + tr.join('') + '</tr>');
   }

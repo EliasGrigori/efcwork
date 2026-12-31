@@ -178,3 +178,9 @@ testar-comparar-vista
 testar-comparar-vista-cel
 testar-grafico-nome
 testar-grafico-nome-cel
+testar-texto-rico
+testar-texto-rico-cel
+testar-formatar-trecho
+testar-formatar-trecho-cel
+testar-colar-formatado
+testar-colar-formatado-cel
