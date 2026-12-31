@@ -845,3 +845,12 @@ F843;Documento;Colar do Word, do Excel e da internet com a formatação;"";funci
 F844;Documento;Copiar de um documento e colar em outro com tabelas, figuras e listas;"";funciona;"L-203";v0.6.293;testar-colar-doc
 F845;Documento;Imagem no cabeçalho e no rodapé;"Cabeçalho e Rodapé > Imagens";funciona;"";v0.6.293;testar-word-fora
 F846;Documento;Comparar e Combinar dentro das tabelas;"Revisão > Comparar";funciona;"L-58";v0.6.296;testar-comparar-tabela
+F847;Documento;Controlar Alterações em parágrafos, imagens e linhas de tabela;"Revisão";funciona;"L-56";v0.6.298;testar-controle-estrutura
+F848;Documento;Comparar: formatação e imagens;"Revisão > Comparar";funciona;"L-58";v0.6.299;testar-comparar-formato
+F849;Documento;Referência Cruzada para nota e acima ou abaixo;"Referências";funciona;"";v0.6.300;testar-notas-sumario-300
+F850;Documento;Copiar e colar com notas e comentários;"";funciona;"L-204";v0.6.301;testar-colar-notas
+F851;Planilha;Altura da linha pelo texto;"";funciona;"";v0.6.302;testar-vista-altura
+F852;Planilha;Célula, canto e aba aberta de cada aba;"";funciona;"L-204";v0.6.302;testar-vista-altura
+F853;Planilha;Tabela dinâmica: Mostrar valores como;"";funciona;"L-204";v0.6.303;testar-dinamica-como
+F854;Planilha;Tabela dinâmica: valores em Linhas;"";funciona;"L-204";v0.6.303;testar-dinamica-como
+F855;App;Lista de arquivos com as fichas à parte;"";funciona;"L-204";v0.6.304;testar-fichario

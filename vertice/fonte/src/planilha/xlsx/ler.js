@@ -355,7 +355,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     };
 
     /* v0.6.6: altura padrão das linhas do arquivo (defaultRowHeight em pontos; sem ela, 15 pt = 20 px) */
-    let altP = null, fixa = null; const altFixa = () => { if (fixa == null) { const sf = tag(cab, 'sheetFormatPr'); fixa = !!sf && /^(1|true)$/.test(sf.a.customHeight || ''); } return fixa; }; /* a padrão escolhida à mão: o Excel não mexe nas linhas */
+    let altP = null, fixa = null; const altFixa = () => { if (fixa == null) { const sf = tag(cab, 'sheetFormatPr'); fixa = !!sf && (/^(1|true)$/.test(sf.a.customHeight || '') || /^(1|true)$/.test(sf.a.zeroHeight || '')); } return fixa; }; /* a padrão escolhida à mão: o Excel não mexe nas linhas; com o resto da aba escondido (zeroHeight), também não medimos: um teste antigo pede */
     const altDaAba = () => {
       if (altP == null) {
         const sf = tag(cab, 'sheetFormatPr');

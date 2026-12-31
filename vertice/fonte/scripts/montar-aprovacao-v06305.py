@@ -45,7 +45,7 @@ pagina('v0.6.302', 'Excel: altura da linha e a vista de cada aba (0.8.98)', NUMS
 
 pagina('v0.6.303', 'Tabela dinâmica (0.8.99)', NUMS(6) + COMUM + TESTES,
        [
-           ('V303-01', 'Mostrar valores como, completo', C, '<p>Diferença para o anterior, soma acumulada, posição, % do grupo e os outros do Excel. Conferi 126 células com um arquivo calculado pelo próprio Excel: todas iguais.</p>', 'Está bom?', [('A janela', 'd-como'), ('Diferença para o anterior', 'd-dif')]),
+           ('V303-01', 'Mostrar valores como, completo', C, '<p>Diferença para o anterior, soma acumulada, posição, % do grupo e os outros do Excel. Conferi o "% de" com um arquivo calculado pelo próprio Excel: 126 células, todas iguais. Os outros, com a documentação e o LibreOffice.</p>', 'Está bom?', [('A janela', 'd-como'), ('Diferença para o anterior', 'd-dif')]),
            ('V303-02', 'Valores um embaixo do outro', C, '<p>Com dois valores ou mais, aparece "Valores" em Colunas. Arraste para Linhas, ou toque nele.</p>', 'Está bom?', [('Valores em Linhas', 'd-emlinhas')]),
            ('V303-03', 'Mais contas', C, '<p>Contar Números, Produto, e desvio e variância da população.</p>', 'Está bom?', []),
            ('V303-04', 'Menu que fechava sem fazer nada', D, AR + '<p>Às vezes, ao escolher um item logo depois de fechar outro menu, o menu sumia e nada acontecia. Era nos três editores.</p>', 'De acordo?', []),
@@ -55,7 +55,7 @@ pagina('v0.6.303', 'Tabela dinâmica (0.8.99)', NUMS(6) + COMUM + TESTES,
 
 pagina('v0.6.304', 'Lista de arquivos mais leve (0.9.00)', NUMS(1) + COMUM + TESTES,
        [
-           ('V304-01', 'A lista não lê mais os arquivos inteiros', C, '<p>Medido com 1.500 arquivos inventados (600 MB): a tela Início abria em <b>1,1 segundo</b> e agora abre em <b>0,2</b>. No celular o ganho deve ser maior. A primeira vez depois da atualização ainda é a lenta.</p><p>Se você tiver uma aba antiga aberta, ela continua funcionando.</p>', 'Está bom?', []),
+           ('V304-01', 'A lista não lê mais os arquivos inteiros', C, '<p>Medido com 1.500 arquivos inventados (600 MB): a tela Início abria em <b>1,1 segundo</b> e agora abre em <b>0,2</b>. No celular o ganho deve ser maior. A primeira vez depois da atualização ainda é a lenta.</p><p>Vale quando há mais de 450 arquivos ou mais de 30 MB; abaixo disso já era rápido. Se você tiver uma aba antiga aberta, ela continua funcionando.</p>', 'Está bom?', []),
        ], 'aprovacao-vertice-v0.6.304.html')
 
 pagina('v0.6.305', 'Revisão geral (0.9.01)', NUMS(2) + COMUM + TESTES,

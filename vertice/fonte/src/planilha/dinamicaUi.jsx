@@ -18,6 +18,7 @@ import './dinamica.css';
 
 const NOME_GRUPO = { ano: 'Ano', tri: 'Trimestre', mes: 'Mês', '': 'Dia' };
 const FORMATOS_VAL = [['', 'Automático'], ['General', 'Geral'], ['#,##0', '1.234'], ['#,##0.00', '1.234,56'], ['"R$" #,##0.00', 'R$ 1.234,56'], ['0.0%', '12,3%'], ['0.00%', '12,34%']];
+const ROTULO_COMO = { dif: 'Diferença', acum: 'Acumulado', ordc: 'Posição', ordd: 'Posição', ind: 'Índice' }; /* v0.6.303 */
 const NOME_ZONA = Object.fromEntries(T.ZONAS);
 
 /** Todas as tabelas dinâmicas da aba (v0.6.233: pode ter mais de uma). O painel é o da que está em uso: a da célula escolhida ou a última. */
@@ -222,7 +223,7 @@ function Painel({ porValores, menuValores, doExcel, motor, curto, din, r, campos
           <div className="din-chips">{din[z].map((f, i) => (
             <div key={z + i + T.rotuloCampo(f)} className={'din-chip' + (campoDe(f.n) ? '' : ' falta') + (arr && arr.alvo && arr.alvo.z === z && arr.alvo.pos === i ? ' antes' : '')} data-din-chip={T.rotuloCampo(f)} onPointerDown={(ev) => pegar(ev, { n: f.n, z, i })}>
               <i className="din-alca" aria-hidden="true" />
-              <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : T.rotuloCampo(f)) + (f.filt && T.comFiltro(f) && !(f.fora && f.fora.length) ? ': ' + textoDoFiltro(f.filt, f.filt.t === 'rot' ? '' : nomeDoValorNoFiltro(din, f.filt)) : ': opções')} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{T.rotuloCampo(f)}</span>{z === 'val' && <em>{(f.p ? '% ' : '') + (T.FUNCOES_DIN.find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1]}</em>}{T.comFiltro(f) && <Icone n="filtro" />}</button>
+              <button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title={(z === 'val' ? T.nomeDoValor(f) : T.rotuloCampo(f)) + (f.filt && T.comFiltro(f) && !(f.fora && f.fora.length) ? ': ' + textoDoFiltro(f.filt, f.filt.t === 'rot' ? '' : nomeDoValorNoFiltro(din, f.filt)) : ': opções')} onClick={cliqueSo((ev) => aoMenu(ev.currentTarget, z, i))}><span>{T.rotuloCampo(f)}</span>{z === 'val' && <em>{ROTULO_COMO[f.p] || (f.p ? '% ' : '') + ([...T.FUNCOES_DIN, ...T.FUNCOES_MAIS].find((x) => x[0] === f.fn) || T.FUNCOES_DIN[0])[1].replace(/ \(.*/, '')}</em>}{T.comFiltro(f) && <Icone n="filtro" />}</button>
               {!somenteLeitura && <button type="button" className="din-chip-x" aria-label={`Tirar ${f.n} de ${nome}`} title="Tirar" onClick={cliqueSo(() => aplicar(T.tirarItem(din, z, i), `Tirar ${f.n}`))}><Icone n="x" /></button>}
             </div>))}
             {din.val.length > 1 && z === (din.op.vl ? 'lin' : 'col') && <div className="din-sigma" data-din-sigma={z} onPointerDown={(ev) => pegar(ev, { n: 'Valores', sigma: 1 })}><i className="din-alca" aria-hidden="true" /><button type="button" className="din-chip-n" disabled={somenteLeitura} aria-haspopup="menu" title="Os valores: lado a lado (Colunas) ou um embaixo do outro (Linhas)" onClick={cliqueSo((ev) => menuValores(ev.currentTarget))}>Valores</button></div>}
