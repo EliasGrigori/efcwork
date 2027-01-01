@@ -58,14 +58,14 @@ const FAIXAS = {
        Nova aba, Inserir linha e Inserir coluna moram em Página Inicial › Células › Inserir, como no Excel. */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela'], ['g', 'inserir.caixaSelecao']] }, /* v0.6.333: Caixa de Seleção */
-      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas']] },
+      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['g', 'inserir.iconePl']] }, /* v0.6.338: Ícones */
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
       { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados'], ['g', 'inserir.linhaTempo', 'Linha do Tempo']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
       { nome: 'Comentários', itens: [['g', 'editar.comentar']] },
-      { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura']]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
+      { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura', ['menu', 'wordArtPl']]]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
       { nome: 'Do Vértice', itens: [['g', 'inserir.painel'], ['col', ['inserir.status', 'inserir.botao', 'inserir.foto']]] }] },
     /* v0.6.21 parte 3 (R25): Layout da Página nos lugares do Excel (Configurar página, Dimensionar para ajustar, Opções de planilha) */
     { id: 'layout', nome: 'Layout da Página', grupos: [
@@ -84,19 +84,19 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
-      { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za']], ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar'], ['r', 'dados.avancado', 'Avançado']]]] }, /* v0.6.331: Avançado, como no Excel */
+      { nome: 'Classificar e Filtrar', itens: [['col', ['dados.az', 'dados.za', ['r', 'dados.obter', 'Obter Dados']]] /* v0.6.338 */, ['g', 'dados.classificar'], ['g', 'dados.filtrar', 'Filtro'], ['col', [['r', 'dados.limparFiltro', 'Limpar'], ['r', 'dados.reaplicar', 'Reaplicar'], ['r', 'dados.avancado', 'Avançado']]]] }, /* v0.6.331: Avançado, como no Excel */
       { nome: 'Ferramentas de Dados', itens: [['g', 'dados.textoColunas', 'Texto para Colunas'], ['col', ['dados.relampago', ['r', 'dados.duplicados', 'Remover Duplicatas'], ['menu', 'validacaoPl']]], ['g', 'dados.consolidar']] }, /* v0.6.196 (R51): como no Excel, Remover Duplicatas e Validação de Dados pequenos; Circular e Limpar na setinha */
       { nome: 'Previsão', itens: [['gm', 'hipoteses'], ['g', 'dados.previsao']] }, /* v0.6.239 */ { nome: 'Estrutura de Tópicos', itens: [['g', 'dados.agrupar', 'Agrupar'], ['g', 'dados.desagrupar', 'Desagrupar'], ['g', 'dados.subtotal', 'Subtotal'], ['col', [['r', 'dados.mostrarDetalhe', 'Mostrar Detalhe'], ['r', 'dados.ocultarDetalhe', 'Ocultar Detalhe'], ['r', 'dados.limparEstrutura', 'Limpar Estrutura de Tópicos']]]] }, /* v0.6.37: Estrutura de tópicos, como no Excel; v0.6.38: Subtotal */
       /* v0.6.25: no lugar do grupo Análise do Excel (Análise de Dados) */
       { nome: 'Análise', itens: [['g', 'dados.analise'], ['g', 'dados.solver'], ['g', 'dados.estatistica', 'Estatística Descritiva'], ['g', 'dados.amostra', 'Amostragem']] }] },
     { id: 'revisao', nome: 'Revisão', grupos: [
-      { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia'], ['g', 'revisao.estatisticas', 'Estatísticas da Pasta']] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática); v0.6.197 (R51): Estatísticas */
+      { nome: 'Revisão de Texto', itens: [['g', 'revisao.ortografia', 'Ortografia'], ['g', 'revisao.estatisticas', 'Estatísticas da Pasta'], ['col', [['r', 'revisao.sinonimosPl', 'Sinônimos'], ['r', 'revisao.acessibilidadePl', 'Acessibilidade']]]] }, /* v0.6.188: na Planilha o nome do Excel (o Word diz Ortografia e Gramática); v0.6.197 (R51): Estatísticas */
       { nome: 'Comentários', itens: [['g', 'editar.comentar', 'Novo Comentário'], ['g', 'revisao.excluirComentario', 'Excluir'], ['col', [['r', 'revisao.comentarioAnterior', 'Anterior'], ['r', 'revisao.comentarioProximo', 'Próximo']]], ['g', 'revisao.comentarios', 'Mostrar Comentários']] },
       { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger Planilha'], ['g', 'revisao.protegerPasta'], ['g', 'revisao.intervalos']] },
       { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões'], ['g', 'revisao.compararPlanilha', 'Comparar']] }] }, /* v0.6.283 */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta'], ['menu', 'foco']]]] },
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta'], ['menu', 'foco'], ['r', 'exibir.navegacaoPl', 'Navegação']]]] },
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
       { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['gm', 'congelar'], ['col', [['menu', 'dividirPl'], 'exibir.organizarTudo', ['menu', 'alternarJanelasDoc']]]] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR_DOC[1].itens] }] },
   ],

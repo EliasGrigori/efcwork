@@ -3,6 +3,8 @@ import { ler, gravar } from '../nucleo/armazem.js';
 import { FUNCOES } from './nomesFuncoes.js';
 import { CORES, TEMAS } from '../documento/temasDoc.js';
 
+/* v0.6.338: as cores do WordArt da planilha */
+export const WORDART = [['azul', 'Azul', '#4472c4'], ['laranja', 'Laranja', '#ed7d31'], ['verde', 'Verde', '#70ad47'], ['dourado', 'Dourado', '#d9a300'], ['vermelho', 'Vermelho', '#c00000'], ['roxo', 'Roxo', '#7030a0'], ['cinza', 'Cinza', '#7f7f7f'], ['preto', 'Preto', '#1f1f1f']];
 export const VIVO = { estilos: [], tema: null };
 /* v0.6.336: os temas do Office, com a cor do primeiro destaque (as cores e as fontes inteiras estão em ../documento/temasDoc.js) */
 export const TEMAS_PL = Object.entries(TEMAS).map(([nome, [c]]) => ({ nome, cor: '#' + CORES[c].accent1 }));

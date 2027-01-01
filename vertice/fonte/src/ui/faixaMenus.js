@@ -8,7 +8,7 @@ import { NOME_TIPO, NOVOS_CX } from '../planilha/graficos.js';
 import { PALETAS, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
 import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
-import { itensDosEstilos, itensRecentes } from '../planilha/menusVivos.js'; import { CORES_FOCO } from '../planilha/focoCelula.js'; /* v0.6.333 */ import { ALINHAMENTOS } from '../planilha/organizar.js'; import { TEMAS_PL } from '../planilha/menusVivos.js'; /* v0.6.336 */
+import { itensDosEstilos, itensRecentes } from '../planilha/menusVivos.js'; import { CORES_FOCO } from '../planilha/focoCelula.js'; /* v0.6.333 */ import { ALINHAMENTOS } from '../planilha/organizar.js'; import { TEMAS_PL, WORDART } from '../planilha/menusVivos.js'; /* v0.6.336 */
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { conjuntosPessoais } from '../documento/conjuntosEstilo.js'; /* v0.6.206 */
@@ -400,6 +400,7 @@ export const MENUS_FAIXA = {
   fnRec: { nome: 'Inserir Função', ic: 'n:fnRec', direto: 'formula.inserir', principal: true, lado: true, seta: 'Usadas Recentemente', dica: 'Usadas Recentemente|As dez últimas funções que você escolheu.', itens: () => [{ cab: 'Usadas Recentemente' }, ...itensRecentes()], classe: 'fn' },
   opcoesCalculo: { nome: 'Opções de Cálculo', ic: 'n:opcoesCalculo', valor: 'valor.calculo', dica: 'Opções de Cálculo|No automático, a planilha se calcula a cada mudança. No manual, ela espera o Calcular Agora (F9).',
     itens: [{ id: 'formula.opcoesCalculo|auto', v: 'auto', nome: 'Automático' }, { id: 'formula.opcoesCalculo|manual', v: 'manual', nome: 'Manual' }, '-', { id: 'formula.iterativo', nome: 'Cálculo Iterativo…' }] },
+  wordArtPl: { nome: 'WordArt', ic: 'n:wordArt', dica: 'WordArt|Um título grande e colorido por cima das células.', itens: WORDART.map(([k, n, cor]) => ({ id: 'inserir.wordArtPl|' + k, nome: n, cor })) }, /* v0.6.338 */
   /* v0.6.337: Organizar os objetos, como no Excel */
   organizarPl: { nome: 'Organizar', ic: 'n:frente', dica: 'Organizar|Qual objeto fica por cima, alinhar, agrupar e o Painel de Seleção.', itens: [{ id: 'planilha.objFrente', nome: 'Trazer para a Frente', ic: 'n:frente' }, { id: 'planilha.objAvancar', nome: 'Avançar', ic: 'n:frente' }, { id: 'planilha.objRecuar', nome: 'Recuar', ic: 'n:tras' }, { id: 'planilha.objTras', nome: 'Enviar para Trás', ic: 'n:tras' }, '-', ...ALINHAMENTOS.map(([k, n]) => ({ id: 'planilha.objAlinhar|' + k, nome: n, ic: k.startsWith('dist') ? 'n:distribuirQ' : 'n:alinharQ' })), '-', { id: 'planilha.objAgrupar', nome: 'Agrupar', ic: 'n:agruparQ' }, { id: 'planilha.objDesagrupar', nome: 'Desagrupar', ic: 'n:desagruparQ' }, '-', { id: 'planilha.painelSelecao', nome: 'Painel de Seleção', ic: 'n:painelSelecao' }] },
   /* v0.6.336: Temas, Cores e Fontes da planilha */

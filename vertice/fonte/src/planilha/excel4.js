@@ -3,10 +3,12 @@
    x = { c, abaId, aba, motor, ativa, faixa, faixas, mudar, cx, ed, regiao(l, c), area(), trocarAba, trata, somenteLeitura } */
 import { createElement, lazy, Suspense } from 'react';
 import { limparAvancado } from './filtroAvancado.js';
-import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js'; import * as OG from './organizar.js'; import { idObjeto } from './objetos.js';
+import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js'; import * as OG from './organizar.js'; import { idObjeto, novaImagem } from './objetos.js'; import { novaForma } from './formas.js'; import { WORDART } from './menusVivos.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
 const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo'), JanelaTema = preguica('JanelaTema'); export const PainelSelecao = preguica('PainelSelecao');
+const preguica5 = (nome) => { const L = lazy(() => import('./excel5Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
+const JanelaObter = preguica5('JanelaObter'), JanelaIcones = preguica5('JanelaIcones'), JanelaSinonimos = preguica5('JanelaSinonimos'); export const PainelNavegacao = preguica5('PainelNavegacao'), PainelAcessibilidade = preguica5('PainelAcessibilidade'); /* v0.6.338 */
 const JanelaSolver = (() => { const L = lazy(() => import('./solverUi.jsx').then((m) => ({ default: m.JanelaSolver }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })();
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
@@ -26,6 +28,13 @@ export function tratarExcel4(id, x) {
     case 'dados.avancado': return abrir(JanelaFiltroAvancado, sugerir(x));
     case 'dados.analise': { const f = normalFaixa(x.area()); return abrir(JanelaAnalise, { area: f.l1 === f.l2 && f.c1 === f.c2 ? '' : textoFaixa(f), f }); }
     case 'dados.solver': return abrir(JanelaSolver, { m0: x.aba.solver || null, obj: textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c }) }); /* v0.6.335 */
+    /* v0.6.338 */
+    case 'dados.obter': return abrir(JanelaObter, {});
+    case 'inserir.iconePl': return abrir(JanelaIcones, { aoInserir: (svg, nome) => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(im, 0, 0, 256, 256); x.porObjeto(novaImagem({ src: cv.toDataURL('image/png'), nome: nome[0].toUpperCase() + nome.slice(1), w: 72, h: 72 }, x.ancora()), 'Inserir ícone'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); } });
+    case 'inserir.wordArtPl': return tratarExcel4('inserir.wordArtPl|azul', x);
+    case 'exibir.navegacaoPl': x.painel('nav'); return true;
+    case 'revisao.acessibilidadePl': x.painel('ac'); return true;
+    case 'revisao.sinonimosPl': { const k = textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c }), cel = x.aba.cel[k], t = cel && cel.f == null && typeof cel.v === 'string' ? cel.v : ''; x.cx.perguntar({ Componente: JanelaSinonimos, props: { palavras: [...new Set(t.match(/\p{L}{3,}/gu) || [])], aoTrocar: (de, para) => x.ed(() => { const { rt, ...r } = cel; void rt; x.mudar({ [`conteudo.abas.${x.abaId}.cel.${k}`]: { ...r, v: t.replace(new RegExp(`(^|[^\\p{L}])${de}(?![\\p{L}])`, 'u'), (q, a) => a + para) } }, `Trocar "${de}" por "${para}"`); }) } }); return true; }
     /* v0.6.337: Organizar */
     case 'planilha.painelSelecao': x.painelSelecao(); return true;
     case 'planilha.objFrente': case 'planilha.objAvancar': case 'planilha.objRecuar': case 'planilha.objTras': case 'planilha.objAgrupar': case 'planilha.objDesagrupar': return x.ed(() => {
@@ -47,6 +56,7 @@ export function tratarExcel4(id, x) {
     case 'formatar.novoEstilo': return abrir(JanelaNovoEstilo, { e: estiloVisto(x.c, x.aba.cel[textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c })], x.motor, x.abaId, x.ativa.l, x.ativa.c) });
     default: {
       if (id.startsWith('formula.opcoesCalculo')) { const man = id.endsWith('|manual') || (!id.includes('|') && !x.c.calcMan); return x.ed(() => { if (!!x.c.calcMan === man) return; if (x.mudar({ 'conteudo.calcMan': man || undefined }, man ? 'Cálculo manual' : 'Cálculo automático')) x.cx.avisar(man ? 'Cálculo manual: as contas esperam o Calcular Agora (F9).' : 'Cálculo automático: a planilha se calcula a cada mudança.', { ic: 'n:opcoesCalculo' }); }); }
+      if (id.startsWith('inserir.wordArtPl|')) return x.ed(() => { const e = WORDART.find((q) => q[0] === id.slice(18)) || WORDART[0], f = novaForma('textBox', x.ancora(), idObjeto(), { texto: 'Seu texto aqui' }), p = f.partes[0]; p.w = f.w = f.w0 = 360; p.h = f.h = f.h0 = 64; p.texto = { ...p.texto, pars: [{ al: 'ctr', runs: [{ t: 'Seu texto aqui', tam: 32, neg: true, cor: e[2] }] }], anc: 'ctr' }; if (x.porObjeto({ ...f, nome: 'WordArt' }, 'Inserir WordArt')) x.cx.avisar('Dois cliques no WordArt para escrever o seu texto.', { ic: 'n:wordArt' }); }); /* v0.6.338 */
       if (id.startsWith('planilha.objAlinhar')) return x.ed(() => { const k = id.split('|')[1] || 'esquerda', q = OG.ALINHAMENTOS.find((a) => a[0] === k), r = OG.alinhar(x.objs, [...x.escolhidos], k, x.grade); if (r.erro) { x.cx.avisar(r.erro, { ic: 'info' }); return; } if (r.lista !== x.objs) x.gravarObjs(r.lista, q[1]); }); /* v0.6.337 */
       if (id.startsWith('planilha.tema')) { /* v0.6.336 */
         const [cmd, nome] = id.split('|'), qual = { 'planilha.tema': ['tema', 'Tema', 'temaPl'], 'planilha.temaCores': ['cores', 'Cores do tema', 'coresTemaPl'], 'planilha.temaFontes': ['fontes', 'Fontes do tema', 'fontesTemaPl'] }[cmd]; if (!qual) return undefined;

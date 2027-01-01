@@ -84,6 +84,13 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  /* v0.6.338 */
+  C('dados.obter', 'Obter Dados', 'n:obterDados', { chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['trazer dados', 'importar aba', 'dados de outra planilha', 'atualizar dados', 'power query', 'de arquivo'] }),
+  C('inserir.iconePl', 'Ícones', 'n:iconesDoc', { chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['ícone', 'figura pronta', 'pictograma', 'símbolo de segurança'] }),
+  C('inserir.wordArtPl', 'WordArt', 'n:wordArt', { chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['texto artístico', 'título bonito', 'letra grande'] }),
+  C('exibir.navegacaoPl', 'Navegação', 'n:navegacao', { chega: 'v0.6.338', mods: ['planilha'], sin: ['lista de abas', 'achar tabela', 'achar gráfico', 'painel de navegação', 'mapa da planilha'] }),
+  C('revisao.acessibilidadePl', 'Verificar Acessibilidade', 'n:acessibilidade', { chega: 'v0.6.338', mods: ['planilha'], sin: ['acessibilidade', 'leitor de tela', 'texto alternativo', 'contraste'] }),
+  C('revisao.sinonimosPl', 'Dicionário de Sinônimos', 'n:sinonimos', { chega: 'v0.6.338', mods: ['planilha'], sin: ['sinônimo', 'outra palavra', 'palavra parecida'] }),
   C('planilha.painelSelecao', 'Painel de Seleção', 'n:painelSelecao', { chega: 'v0.6.337', mods: ['planilha'], sin: ['objetos da aba', 'esconder gráfico', 'lista de objetos', 'camadas'] }),
   C('planilha.objFrente', 'Trazer para a Frente', 'n:frente', { chega: 'v0.6.337', mods: ['planilha'], acao: 'planilha.editar', sin: ['por cima', 'primeiro plano'] }),
   C('planilha.objAvancar', 'Avançar Objeto', 'n:frente', { chega: 'v0.6.337', mods: ['planilha'], acao: 'planilha.editar', sin: ['uma camada para cima'] }),
