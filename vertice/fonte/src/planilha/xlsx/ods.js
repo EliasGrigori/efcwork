@@ -2,6 +2,7 @@
    Vem: valores, fórmulas, letra, cores, bordas, alinhamento, formato de número, larguras, alturas, ocultas, mescladas, painéis
    congelados, comentários, nomes e, desde a v0.6.237, gráficos, imagens, formatação condicional e validação (odsExtras.js). Não vem
    (o relatório conta): formas, filtros e macros. Sem tela. */
+import { areaDoOds, paginasDoOds } from './paginaAntigos.js';
 import { prefixo } from '../formula.js'; import { vistaDeAgora } from '../vistaXl.js'; /* v0.6.302 */
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
@@ -50,7 +51,7 @@ function lerEstilosOds(xmls) {
     for (const m of x.matchAll(/<number:(number|currency|percentage|date|time|text|boolean)-style\b([^>]*?)>([\s\S]*?)<\/number:\1-style>/g)) {
       nf[at(m[2], 'style:name')] = formatoDe(m[1], m[2], m[3], (n) => nf[n]);
     }
-    for (const m of x.matchAll(/<style:(style|default-style)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/style:\1>)/g)) { const fam = at(m[2], 'style:family'), nome = m[1] === 'default-style' ? '*' : at(m[2], 'style:name'); (crus[fam] || (crus[fam] = {}))[nome] = { pai: at(m[2], 'style:parent-style-name'), nf: at(m[2], 'style:data-style-name'), d: m[3] || '' }; }
+    for (const m of x.matchAll(/<style:(style|default-style)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/style:\1>)/g)) { const fam = at(m[2], 'style:family'), nome = m[1] === 'default-style' ? '*' : at(m[2], 'style:name'); (crus[fam] || (crus[fam] = {}))[nome] = { pai: at(m[2], 'style:parent-style-name'), nf: at(m[2], 'style:data-style-name'), d: m[3] || '', ...(fam === 'table' ? { mp: at(m[2], 'style:master-page-name') } : {}) }; }
   }
   return { nf, crus, fontes };
 }
@@ -105,6 +106,7 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
   const medida = (fam, n, p) => { const s = n && E.crus[fam] && E.crus[fam][n]; return s ? pxDe(at((/<style:table-(?:column|row)-properties\b([^>]*)/.exec(s.d) || [])[1] || '', p)) : null; };
   const guardados = new Map(), estilo = (n, fam) => { const ch = fam + '|' + (n || ''); let o = guardados.get(ch); if (o) return o; o = {}; const mapa = E.crus[fam] || {}, l = []; let k = n, q = 0; while (k && mapa[k] && q++ < 20) { l.unshift(mapa[k].d); k = mapa[k].pai; } if (fam !== 'text' && mapa['*']) l.unshift(mapa['*'].d); for (const d of l) for (const m of d.matchAll(/([\w-]+:[\w-]+)="([^"]*)"/g)) o[m[1]] = desescapar(m[2]); if (o['style:font-name'] && E.fontes[o['style:font-name']]) o['style:font-name'] = E.fontes[o['style:font-name']]; guardados.set(ch, o); return o; };
   const K = { at, px: pxDe, texto: textoDe, formula: formulaDoOds, estilo }, regrasVal = validacoesOds(x.slice(x.indexOf('<office:spreadsheet')), K), comum = estiloCelula(E, 'Default', base), porNome = E.crus['table-cell'] || {}, estCond = (n) => { const k = porNome[n] ? n : Object.keys(porNome).find((x) => x.replace(/_([0-9a-f]{2,4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16))) === n); if (!k) return {}; const q = { ...estiloCelula(E, k, base) }; /* o nome interno troca os sinais por _5f_ */ for (const k of Object.keys(comum)) if (JSON.stringify(q[k]) === JSON.stringify(comum[k])) delete q[k]; return q; }; /* v0.6.237 */
+  const pagDe = paginasDoOds(sx, at);
   const abas = [], corpo = x.slice(x.indexOf('<office:spreadsheet')), tabelas = [...corpo.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)];
   tabelas.forEach((T, it) => {
     const nome = at(T[1], 'table:name') || 'Planilha' + (it + 1), s = { nome, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, grpL: {}, grpC: {}, mesc: [], com: {}, largP: 85, altP: 17 }, estT = E.crus.table && E.crus.table[at(T[1], 'table:style-name')];
@@ -117,10 +119,13 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
     const usosVal = new Map(), quadros = [], pegar = (xml, l, c) => { if (!xml.includes('<draw:')) return; const q = quadrosOds(xml, K); for (const o of q.quadros) quadros.push({ ...o, l, c }); conta('Formas e caixas de texto', q.formas); }; { const cf = condicionaisOds(T[2], K, estCond); s.extra = { cfs: cf.cfs, vals: [], objs: [] }; conta('Regras de formatação condicional que não vieram', cf.fora); } /* v0.6.237 */
     const cols = []; let l = 0, c = 0, linha = null, nivL = 0, nivC = 0; const livresAlt = {};
     /* célula por célula, em ordem: colunas, linhas e o que tem dentro */
-    const rx = /<(\/?)table:(table-column-group|table-row-group|table-column|table-row|table-cell|covered-table-cell|shapes)(?![\w-])([^>]*?)(\/?)>/g; let m;
+    const qb = { qL: [], qC: [], defs: areaDoOds(at(T[1], 'table:print-ranges')) }, quebraEm = (fam, n) => { const q = n && E.crus[fam] && E.crus[fam][n]; return !!q && /fo:break-before="page"/.test(q.d); }; let titIni = 0; /* v0.6.330 (D-328) */
+    const rx = /<(\/?)table:(table-header-rows|table-header-columns|table-column-group|table-row-group|table-column|table-row|table-cell|covered-table-cell|shapes)(?![\w-])([^>]*?)(\/?)>/g; let m;
     while ((m = rx.exec(T[2]))) {
       const [, fecha, tag, a, so] = m;
       if (tag === 'shapes') { if (!fecha && !so) { const z = T[2].indexOf('</table:shapes>', rx.lastIndex); if (z > 0) { pegar(T[2].slice(rx.lastIndex, z), null, null); rx.lastIndex = z + 15; } } continue; }
+      if (tag === 'table-header-rows') { if (!fecha) titIni = l; else if (l > titIni) qb.defs.titLin = `${titIni + 1}:${l}`; continue; } if (tag === 'table-header-columns') { if (!fecha) titIni = cols.length; else if (cols.length > titIni) qb.defs.titCol = `${letraCol(titIni)}:${letraCol(cols.length - 1)}`; continue; }
+      if (tag === 'table-column' && cols.length && quebraEm('table-column', at(a, 'table:style-name'))) qb.qC.push(cols.length); if (tag === 'table-row' && !fecha && l && quebraEm('table-row', at(a, 'table:style-name'))) qb.qL.push(l);
       if (tag === 'table-column-group') { nivC += fecha ? -1 : 1; continue; } if (tag === 'table-row-group') { nivL += fecha ? -1 : 1; continue; } /* v0.6.243 */
       if (tag === 'table-column') { const n = Math.min(+(at(a, 'table:number-columns-repeated') || 1), 16384), w = medida('table-column', at(a, 'table:style-name'), 'style:column-width'), oc = /collapse|filter/.test(at(a, 'table:visibility') || ''), d = at(a, 'table:default-cell-style-name'); for (let k = 0; k < n && cols.length < 1024; k++) { if (w != null) s.larg[cols.length] = w; if (oc) s.ocC[cols.length] = 1; if (nivC) s.grpC[cols.length] = Math.min(7, nivC); cols.push(d); } continue; }
       if (tag === 'table-row') {
@@ -152,6 +157,7 @@ export async function lerOds(bytes, { nomeArquivo = 'planilha.ods', aoProgresso 
     if (cfg) { const g = (k) => (new RegExp(`config:name="${k}"[^>]*>([^<]*)<`).exec(cfg) || [])[1], cc = g('HorizontalSplitMode') === '2' ? +g('HorizontalSplitPosition') : 0, cl = g('VerticalSplitMode') === '2' ? +g('VerticalSplitPosition') : 0; if (cc || cl) s.cong = { l: cl, c: cc }; if (g('ShowGrid') === 'false') s.semGrade = 1; const N = (k) => Math.max(0, +g(k) || 0), v = vistaDeAgora(null, { z: g('ZoomType') === '0' || !g('ZoomType') ? N('ZoomValue') / 100 || 1 : 1, canto: { l: N('PositionBottom'), c: cc ? N('PositionRight') : N('PositionLeft') }, sel: { ativa: { l: N('CursorPositionY'), c: N('CursorPositionX') }, faixas: [] } }, s.cong); if (v) s.vistaXl = v; } /* v0.6.302: zoom, canto e célula escolhida */
     if ((/config:name="ActiveTable"[^>]*>([^<]*)</.exec(set) || [])[1] === nome.replace(/&/g, '&amp;')) s.ativa = 1;
     { const q = Object.entries(livresAlt).sort((x, y) => y[1] - x[1])[0]; if (q && +q[0] >= 8) s.altP = +q[0]; if (estT) { const k = /table:tab-color="(#[0-9a-fA-F]{6})"/.exec(estT.d); if (k) s.cor = k[1].toLowerCase(); } } /* v0.6.243: a altura da maioria é a padrão; a cor da guia */
+    try { const q = estT && estT.mp ? pagDe(estT.mp, qb) : pagDe('Default', qb); if (q) s.imp = q; } catch { /* fica a página padrão */ }
     s.extra.vals = valsDaAba(usosVal, regrasVal);
     { const w = (k) => (s.ocC[k] ? 0 : s.larg[k] ?? s.largP), h = (k) => (s.ocL[k] ? 0 : s.alt[k] ?? s.altP); for (const q of quadros) { let { l, c, x: dx, y: dy } = q; if (l == null) { l = 0; c = 0; } while (dx >= w(c) && c < 16000) { dx -= w(c); c++; } while (dy >= h(l) && l < 1e6) { dy -= h(l); l++; } q.pos = { l, c, dx: Math.max(0, dx), dy: Math.max(0, dy), w: q.w, h: q.h }; } s.quadros = quadros; } /* v0.6.237: o lugar do desenho na grade */
     abas.push(s);

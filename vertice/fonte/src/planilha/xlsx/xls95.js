@@ -3,6 +3,7 @@
    larguras, alturas, ocultas, painéis congelados, comentários, nomes e proteção. Não vem (o relatório conta): gráficos, desenhos e macros.
    Dos 2, 3 e 4 e do simples: os valores e o formato do número (a conta vem só com o resultado).
    As contas são traduzidas para o jeito do Excel 97 (BIFF8) e lidas por quem já sabe (formulaDoBiff, xls.js). Sem tela. */
+import { paginaDoXls, registroDaPagina } from './paginaAntigos.js'; import { larguraDoDigito } from './larguraDigito.js';
 import { corDe, FORMATOS_EMBUTIDOS } from './estilos.js';
 import { chave } from '../ref.js';
 import { protDoXls } from '../protecao.js';
@@ -73,7 +74,7 @@ export async function lerXls95(bytes, { nomeArquivo = 'planilha.xls', aoProgress
     else if (id === 0xe0) xfs.push({ f: u16(i), nf: u16(i + 2), lib: !(u16(i + 4) & 1), al: b[i + 6], or: b[i + 7] & 3, a: u32(i + 8), b: u32(i + 12) });
     else if (id === 0x443 || id === 0x243) xfs.push({ nf: b[i + 1] }); else if (id === 0x43) xfs.push({ nf: b[i + 2] & 0x3f });
     else if (id === 0x92) { paleta = []; for (let k = 0; k < u16(i); k++) paleta.push([b[i + 2 + k * 4], b[i + 3 + k * 4], b[i + 4 + k * 4]].map((x) => x.toString(16).padStart(2, '0')).join('')); }
-    else if (id === 0x18 && ver === 5) { const g = u16(i), n = b[i + 3], q = le(b.subarray(i + 14, i + 14 + n)); nomes.push({ n: q, pronto: !!(g & 0x20), oculto: !!(g & 1), macro: !!(g & 0xe) }); brutos.push([i + 14 + n, u16(i + 4)]); }
+    else if (id === 0x18 && ver === 5) { const g = u16(i), n = b[i + 3], q = le(b.subarray(i + 14, i + 14 + n)); nomes.push({ n: q, pronto: !!(g & 0x20), oculto: !!(g & 1), macro: !!(g & 0xe), loc: u16(i + 8) }); brutos.push([i + 14 + n, u16(i + 4)]); }
     else return false; return true;
   };
   if (ver === 5) for (const r of seguir(0)) { if (r.id === 0x0a) break; doLivro(r); }
@@ -95,9 +96,11 @@ export async function lerXls95(bytes, { nomeArquivo = 'planilha.xls', aoProgress
     if (A.tipo !== 0) { conta(A.tipo === 2 ? 'Abas de gráfico' : 'Abas de macro antiga'); return; }
     aoProgresso({ fase: 'aba', aba: A.nome, i: na + 1, n: abas.length, linha: 0 });
     const s = { nome: A.nome, oculta: A.oculta, cel: [], larg: {}, alt: {}, ocL: {}, ocC: {}, mesc: [], largP: 64, altP: 17, com: {}, ...(d1904 ? { d1904 } : {}) }, por = (l, c, x, q) => { const o = { l, c, e: estilo[x], ...q }; s.cel.push(o); return o; }; let fundo = 0, ult = null, congelado = false, nota = null; const pend = [], rep = [], mat = [], prot = {};
+    const pagina = {}, KP = { u16, f64: (p) => v.getFloat64(p, true), texto: t8, largo: 0 }, dig = base.nome ? larguraDoDigito(base.nome, base.tam) : 7;
     const v2 = (i) => estilo[b[i + 4] & 63]; /* Excel 2: o formato vem na própria célula */
     for (const r of seguir(A.pos)) {
       const { id, i } = r; if (id === 0x809 || id === 0x409 || id === 0x209 || id === 0x09) { fundo++; if (fundo === 2) conta('Gráficos'); continue; } if (id === 0x0a) { if (--fundo <= 0) break; continue; } if (fundo > 1) continue;
+      if (ver === 5 && registroDaPagina(pagina, id, i, r.n, KP)) continue; /* v0.6.330 (D-328) */
       switch (id) {
         case 0x203: por(u16(i), u16(i + 2), u16(i + 4), { v: v.getFloat64(i + 6, true) }); break;
         case 0x27e: por(u16(i), u16(i + 2), u16(i + 4), { v: rk(v, i + 6) }); break;
@@ -117,9 +120,9 @@ export async function lerXls95(bytes, { nomeArquivo = 'planilha.xls', aoProgress
         case 0x4bc: rep.push({ l1: u16(i), l2: u16(i + 2), c1: b[i + 4], c2: b[i + 5], i: i + 10, n: u16(i + 8) }); break;
         case 0x221: mat.push({ l1: u16(i), l2: u16(i + 2), c1: b[i + 4], c2: b[i + 5], i: i + 14, n: u16(i + 12) }); break;
         case 0x208: { const l = u16(i), h = u16(i + 6), g = r.n >= 16 ? u32(i + 12) : 0; if (g & 0x20) s.ocL[l] = 1; if (!(h & 0x8000) && h) s.alt[l] = Math.round(((h & 0x7fff) / 20) * (4 / 3)); break; }
-        case 0x7d: { const z = Math.min(255, u16(i + 2)), w = larguraPx(u16(i + 4)), oc = u16(i + 8) & 1; for (let c = u16(i); c <= z; c++) { if (oc) s.ocC[c] = 1; s.larg[c] = w; } break; }
-        case 0x24: for (let c = b[i]; c <= b[i + 1]; c++) s.larg[c] = larguraPx(u16(i + 2)); break;
-        case 0x55: s.largP = Math.max(8, Math.ceil((u16(i) * 7 + 5) / 8) * 8); break;
+        case 0x7d: { const z = Math.min(255, u16(i + 2)), w = larguraPx(u16(i + 4), dig), oc = u16(i + 8) & 1; for (let c = u16(i); c <= z; c++) { if (oc) s.ocC[c] = 1; s.larg[c] = w; } break; }
+        case 0x24: for (let c = b[i]; c <= b[i + 1]; c++) s.larg[c] = larguraPx(u16(i + 2), dig); break;
+        case 0x55: s.largP = Math.max(8, Math.ceil((u16(i) * dig + 2 * Math.ceil(dig / 4) + 1) / 8) * 8); break;
         case 0x225: { const h = u16(i + 2); if (h) s.altP = Math.round((h / 20) * (4 / 3)); break; }
         case 0x23e: { const g = u16(i); congelado = !!(g & 8); if (!(g & 2)) s.semGrade = 1; break; }
         case 0x41: if (congelado) s.cong = { l: u16(i + 2), c: u16(i) }; break;
@@ -133,6 +136,7 @@ export async function lerXls95(bytes, { nomeArquivo = 'planilha.xls', aoProgress
       if (m) { if (o.l === m.l1 && o.c === m.c1) { o.f = formula(m.i, m.n, null); if (o.f == null) o.semF = true; else { o.da = 1; if (m.l2 > m.l1 || m.c2 > m.c1) o.area = m; } } else o.coberta = [m.l1, m.c1]; continue; }
       const q = rep.find((x) => dentro(x) && x.l1 <= l && l <= x.l2) || rep.find(dentro); o.f = q ? formula(q.i, q.n, { l: o.l, c: o.c, rel3d: false }) : null; if (o.f == null) o.semF = true;
     }
+    if (ver === 5) { const refs = []; nomes.forEach((q, k) => { const cod = q.pronto && q.loc === na + 1 && q.n.length === 1 ? q.n.charCodeAt(0) : 0; if (cod === 6 || cod === 7) refs.push([cod, formula(...brutos[k], { l: 0, c: 0 })]); }); try { const q = paginaDoXls(pagina, refs); if (q) s.imp = q; } catch { /* fica a página padrão */ } }
     if (prot.on) s.prot = protDoXls({ senha: prot.senha }); lidas.push(s);
   });
   const nm = []; nomes.forEach((q, k) => { if (q.pronto || q.oculto || q.macro) return; const [ini, n] = brutos[k], ref = n ? formula(ini, n, { l: 0, c: 0 }) : null; if (ref) nm.push({ n: q.n, ref }); else conta('Nomes que não vieram'); });
