@@ -415,7 +415,7 @@ const EXEMPLO = { cats: ['A', 'B', 'C', 'D'], series: [{ nome: '1', vals: [3, 5,
 function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
   const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
   const empilhavel = ['colunas', 'barras', 'area'].includes(tipo);
-  const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel'].includes(tipo);
+  const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel', 'radar', 'bolhas', 'acoes'].includes(tipo);
   /* v0.6.8 (Grok): girar e furo ficam em Tipo e dados, também nos gráficos do Excel (velocímetro) */
   const blocoRedondo = (() => {
         const pz = P && P.grupos && P.grupos.find((G) => G.tipo === 'pie' || G.tipo === 'doughnut');
@@ -484,6 +484,9 @@ function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, 
         <div className="rg-linha">
           <label className="rg-chk"><input type="checkbox" checked={g.op.rotulos} data-gr-rotulos onChange={(ev) => mudaOp({ rotulos: ev.target.checked })} /> Mostrar os valores</label>
         </div>
+        {tipo === 'radar' && <label className="rg-chk"><input type="checkbox" checked={!!g.op.cheio} data-gr-cheio onChange={(ev) => mudaOp({ cheio: ev.target.checked || undefined })} /> Radar preenchido</label>}
+        {tipo === 'bolhas' && <p className="rg-dica">As colunas são, nesta ordem: X, Y e o tamanho da bolha. Cada par a mais (Y e tamanho) é outra série.</p>}
+        {tipo === 'acoes' && <p className="rg-dica">As colunas são, nesta ordem: abertura (se tiver), máximo, mínimo e fechamento. Com o volume na frente, ele vira colunas.</p>}
         {empilhavel && <Campo rotulo="Empilhar"><Seg rotulo="Empilhar" dado="empilhado" valor={g.op.empilhado === '100' ? '100' : g.op.empilhado ? 'sim' : 'nao'} opcoes={[['nao', 'Lado a lado'], ['sim', 'Empilhado'], ['100', '100%']]} aoMudar={(v) => mudaOp({ empilhado: v === '100' ? '100' : v === 'sim' })} /></Campo>}
         {temMeta && <Campo rotulo={tipo === 'velocimetro' ? 'Meta' : 'Meta (linha)'}><Num valor={g.op.meta} dado="meta" placeholder="Ex.: 2" aoMudar={(n) => mudaOp({ meta: n })} /></Campo>}
         {tipo === 'velocimetro' && (
@@ -559,11 +562,11 @@ function AbaSeries({ g, ehX, tipo, P, series, serieSel, setSerieSel, pontoSel, s
   if (!it) return <p className="rg-dica">Escolha os dados primeiro.</p>;
   const { G, S } = it;
   const corS = corDe(S.preench) || corDe(S.linha) || (P.paleta || [])[i % Math.max(1, (P.paleta || []).length)] || '#0f6e8c';
-  const linha = G.tipo === 'line' || G.tipo === 'scatter';
+  const linha = G.tipo === 'line' || G.tipo === 'scatter' || G.tipo === 'stock' || (G.tipo === 'radar' && G.estilo !== 'filled');
   const redondo = G.tipo === 'pie' || G.tipo === 'doughnut';
   const R = S.rotulos || {};
   const setS = (patch) => mx((x) => setSerie(x, i, patch));
-  const podeTipo = ehX ? !redondo && G.tipo !== 'scatter' && G.tipo !== 'gauge' : DIRETOS.has(tipo);
+  const podeTipo = ehX ? !redondo && !/^(scatter|gauge|radar|bubble|stock)$/.test(G.tipo) : DIRETOS.has(tipo);
   const tipoAtual = G.tipo;
   const fxS = (g.fx && g.fx.series && g.fx.series[i]) || {};
   const nPts = Math.max((S.vals.num || []).length, (S.cats.txt || []).length);

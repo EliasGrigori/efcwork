@@ -10,7 +10,7 @@ export const TIPOS_GRAFICO = [
   ['colunas', 'Colunas'], ['barras', 'Barras'], ['linha', 'Linha'], ['area', 'Área'],
   ['pizza', 'Pizza'], ['rosca', 'Rosca'], ['combinado', 'Colunas + linha'],
   ['pareto', 'Pareto'], ['controle', 'Carta de controle'], ['histograma', 'Histograma'], ['dispersao', 'Dispersão'],
-  ['velocimetro', 'Velocímetro'],
+  ['velocimetro', 'Velocímetro'], ['radar', 'Radar'], ['bolhas', 'Bolhas'], ['acoes', 'Ações'], /* v0.6.332 */
 ];
 export const NOME_TIPO = { ...Object.fromEntries(TIPOS_GRAFICO), excel: 'Gráfico do Excel', cx: 'Gráfico do Excel 2016' };
 /* paleta segura para daltonismo (base Okabe-Ito, ajustada ao tom do EFCdocs) */
@@ -218,6 +218,7 @@ export function normalizarG(g) {
   if (num(op.max) !== undefined) out.op.max = op.max;
   if (op.sentido === 'menor') out.op.sentido = 'menor';
   if (Array.isArray(op.faixas)) out.op.faixas = op.faixas.filter((f) => f && ehNum(f.ate) && /^#[0-9a-f]{6}$/i.test(f.cor)).slice(0, 12).map((f) => ({ ate: f.ate, cor: f.cor }));
+  if (op.cheio) out.op.cheio = true; /* v0.6.332: radar preenchido */
   if (op.ocultos) out.op.ocultos = true;
   if (o.porLinhas) out.porLinhas = true;
   if (o.xl) out.xl = String(o.xl).slice(0, 40); // tipo original do Excel (quando não temos igual)

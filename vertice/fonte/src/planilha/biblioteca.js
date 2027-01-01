@@ -49,4 +49,4 @@ export const GRAFICOS_NA_FAIXA = {
   area: { nome: 'Área', ic: 'n:gArea', dica: 'Área|Como a linha, com a parte de baixo preenchida.' },
   dispersao: { nome: 'Dispersão', ic: 'n:gDispersao', dica: 'Dispersão|Mostra a relação entre duas medidas.' },
 };
-export const OUTROS_GRAFICOS = ['combinado', 'pareto', 'controle', 'histograma', 'velocimetro'];
+export const OUTROS_GRAFICOS = ['combinado', 'pareto', 'controle', 'histograma', 'velocimetro', 'radar', 'bolhas', 'acoes'];

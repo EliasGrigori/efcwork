@@ -12,7 +12,7 @@
    Linha Ln = null | { t:'solido'|'nenhum', cor, larg (pt), tr ('solid'|'dash'|'sysDash'|'dot'|'sysDot'|'lgDash'|'dashDot') }
    Eixo E = { tipo:'cat'|'val', pos, apagado, min, max, passo, fmt, grade:Ln|null, linha:Ln|null, rotulo:{ tam, cor, negrito, girar },
               titulo:{ texto, tam, cor, negrito }|null, inverter, cruza:'auto'|'max'|'min'|número, entre:bool }
-   Grupo G = { tipo:'bar'|'line'|'area'|'pie'|'doughnut'|'scatter'|'gauge', dir:'col'|'bar', agrup:'clustered'|'stacked'|'percentStacked'|'standard',
+   Grupo G = { tipo:'bar'|'line'|'area'|'pie'|'doughnut'|'scatter'|'gauge'|'radar' (estilo)|'bubble' (escala, S.tams)|'stock' (minMax, barras) (v0.6.332), dir:'col'|'bar', agrup:'clustered'|'stacked'|'percentStacked'|'standard',
                espaco, sobrepor, giro, furo, eixo2, variar, series:[S] }
    Série S = { nome:{ txt, ref }, cats:{ txt, num, ref, fmt }, vals:{ num, ref, fmt }, preench, contorno, linha, efeito, suave,
                marcador:{ forma, tam, preench, contorno }|null, rotulos:{ val, pct, cat, nome, pos, fmt, tam, cor, negrito }|null,
@@ -138,6 +138,22 @@ export function construir(g, d, refs = null) {
       P.eixos.x = eixoVal('b', op.eixoX, { grade: null, linha: { t: 'solido', cor: null } });
       break;
     }
+    case 'radar':
+      ser.forEach((S) => { const cor = S.preench.cor; S.marcador = op.cheio ? null : { forma: 'circle', tam: 5 }; if (op.cheio) { S.preench = { t: 'solido', cor, alfa: 0.35 }; S.contorno = { t: 'solido', cor, larg: 1.65 }; } });
+      P.grupos = [{ tipo: 'radar', estilo: op.cheio ? 'filled' : 'marker', series: ser }]; P.eixos.x.grade = { t: 'solido', cor: null };
+      break;
+    case 'bolhas': { /* X, Y e Tamanho; com mais colunas, cada par a mais é outra série (Y2 e Tamanho 2). Com duas colunas só, o X é 1, 2, 3... */
+      const pares = [], x = ser.length > 2 ? ser[0] : null, ys = x ? ser.slice(1) : ser; for (let i = 0; i < ys.length; i += 2) pares.push([ys[i], ys[i + 1] || null]);
+      const lista = pares.map(([S, T], i) => { const cor = cores[i % cores.length]; return { ...S, cats: { txt: d.temCat ? d.cats : null, num: x ? x.vals.num : d.cats.map((_, k) => k + 1), ref: x ? x.vals.ref : null }, tams: T ? { num: T.vals.num, ref: T.vals.ref, fmt: T.vals.fmt } : { num: S.vals.num.map(() => 1), ref: null }, preench: { t: 'solido', cor, alfa: 0.7 }, contorno: { t: 'solido', cor: '#ffffff', larg: 0.75 } }; });
+      P.grupos = [{ tipo: 'bubble', escala: 100, series: lista }]; P.eixos.x = eixoVal('b', op.eixoX, { grade: null, linha: { t: 'solido', cor: null } }); if (lista.length < 2 && P.legenda) P.legenda = null;
+      break;
+    }
+    case 'acoes': { /* Máx., Mín. e Fech.; com quatro colunas, Abertura na frente; com cinco, Volume (colunas) na frente */
+      const vol = ser.length >= 5 ? ser[0] : null, s4 = (vol ? ser.slice(1) : ser).slice(0, 4); s4.forEach((S) => { S.preench = null; S.linha = { t: 'nenhum' }; S.marcador = { forma: 'none' }; }); if (s4.length === 3) s4[2].marcador = { forma: 'dash', tam: 9, preench: solido(cores[0]), contorno: { t: 'nenhum' } };
+      if (vol) { vol.preench = { t: 'solido', cor: '#b9c7cf' }; P.grupos.push({ tipo: 'bar', dir: 'col', agrup: 'clustered', espaco: 60, sobrepor: 0, series: [vol] }); P.eixos.x2 = { ...eixoCat('b'), apagado: true }; P.eixos.y2 = eixoVal('r', '', { grade: null, cruza: 'max' }); }
+      if (s4.length) P.grupos.push({ tipo: 'stock', eixo2: !!vol, minMax: true, barras: s4.length === 4 ? { espaco: 150, alta: { preench: solido('#2e8b57') }, baixa: { preench: solido('#c0392b') } } : null, series: s4 }); P.legenda = null;
+      break;
+    }
     case 'pareto': {
       const p = pareto(d);
       const nome = (d.series[0] && d.series[0].nome) || 'Quantidade';
@@ -237,6 +253,7 @@ export function resolverPlano(plano, lerFaixa) {
   for (const { S } of seriesDe(P)) {
     if (S.vals && (S.vals.ref || S.vals.f0)) { const r = lerFaixa(S.vals.ref || S.vals); /* v0.6.309 (D-228): f0 = nome definido ou outro arquivo */ if (r) S.vals.num = r.num; }
     if (S.cats && (S.cats.ref || S.cats.f0)) { const r = lerFaixa(S.cats.ref || S.cats); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
+    if (S.tams && S.tams.ref) { const r = lerFaixa(S.tams.ref); if (r) S.tams.num = r.num; } /* v0.6.332: o tamanho das bolhas */
     if (S.nome && (S.nome.ref || S.nome.f0)) { const r = lerFaixa(S.nome.ref || S.nome); if (r && r.txt && r.txt.length) S.nome.txt = r.txt.filter(Boolean).join(' '); }
   }
   for (const G of P.grupos) if (G.tipo === 'gauge' && G.valorRef) { const r = lerFaixa(G.valorRef); if (r && r.num && ehNum(r.num[0])) G.valor = r.num[0]; }
@@ -253,7 +270,7 @@ export function resolverPlano(plano, lerFaixa) {
 /** Todas as referências de um plano (para mexer quando as linhas/colunas mudam). */
 export function refsDoPlano(P) {
   const out = [];
-  for (const { S } of seriesDe(P)) for (const k of ['nome', 'cats', 'vals']) if (S[k] && S[k].ref) out.push(S[k].ref);
+  for (const { S } of seriesDe(P)) for (const k of ['nome', 'cats', 'vals', 'tams']) if (S[k] && S[k].ref) out.push(S[k].ref);
   for (const G of (P && P.grupos) || []) if (G.valorRef) out.push(G.valorRef);
   /* v0.6.6 */
   if (P && P.titulo && P.titulo.ref) out.push(P.titulo.ref);
@@ -375,7 +392,7 @@ export function pacoteCores(P, cores) {
       const cor = cores[i % cores.length];
       fx.series[i] = S.preench && S.preench.t === 'nenhum'
         ? { contorno: { t: 'solido', cor } }
-        : { preench: solido(cor), ...(G.tipo === 'line' || G.tipo === 'scatter' ? { linha: { ...(S.linha || {}), t: S.linha && S.linha.t === 'nenhum' ? 'nenhum' : 'solido', cor }, marcador: S.marcador ? { ...S.marcador, preench: solido(cor), contorno: { t: 'solido', cor } } : S.marcador } : {}) };
+        : { preench: solido(cor), ...(G.tipo === 'line' || G.tipo === 'scatter' || (G.tipo === 'radar' && G.estilo !== 'filled') ? { linha: { ...(S.linha || {}), t: S.linha && S.linha.t === 'nenhum' ? 'nenhum' : 'solido', cor }, marcador: S.marcador ? { ...S.marcador, preench: solido(cor), contorno: { t: 'solido', cor } } : S.marcador } : {}) };
     }
   });
   return fx;
@@ -405,7 +422,7 @@ export function materializarCores(P0) {
   const P = clonar(P0);
   const meta = metaPadraoDe(P);
   seriesDe(P).forEach(({ G, S }, i) => {
-    if (G.tipo === 'pie' || G.tipo === 'doughnut' || G.tipo === 'gauge') return;
+    if (/^(pie|doughnut|gauge|radar|bubble|stock)$/.test(G.tipo)) return;
     const vals = S.vals.num || [];
     const mx = Math.max(...vals.filter(ehNum));
     vals.forEach((v, k) => {

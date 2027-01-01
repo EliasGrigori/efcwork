@@ -210,7 +210,7 @@ export function svgDoPlano(P0, { w = 480, h = 300, tema = TEMA_CLARO, mini = fal
   if (la && la.w && la.h && !mini) area = { x: la.x * w, y: la.y * h, w: Math.max(10, la.w * w), h: Math.max(10, la.h * h), dentro: la.alvo === 'inner' };
 
   const soRedondo = P.grupos.every((G) => G.tipo === 'pie' || G.tipo === 'doughnut' || G.tipo === 'gauge');
-  if (soRedondo) desenharRedondos(P, area, { C, add, fs, corTexto, corFraco, mini });
+  if (P.grupos.every((G) => G.tipo === 'radar')) desenharRadar(P, area, { C, add, fs, corTexto, corFraco, mini, T }); else if (soRedondo) desenharRedondos(P, area, { C, add, fs, corTexto, corFraco, mini });
   else desenharComEixos(P, area, { C, add, fs, corTexto, corFraco, mini, T, w, h, pad });
 
   if (caixaLeg) desenharLegenda(itensLeg, caixaLeg, { add, C, fsLeg, corLeg, negrito: !!leg.negrito });
@@ -259,7 +259,8 @@ function itensDaLegenda(P) {
   lista.forEach(({ G, S }, i) => {
     if (oc.has(i) || S.oculta) return;
     const cor = corDaSerie(P, i, S);
-    const linha = G.tipo === 'line' || (G.tipo === 'scatter' && !(S.linha && S.linha.t === 'nenhum'));
+    if (G.tipo === 'stock') { const ver = S.linha && S.linha.t === 'solido', mk = S.marcador && S.marcador.forma !== 'none' ? S.marcador : null; out.push({ nome: S.nome.txt || `Série ${i + 1}`, pr: { t: 'nenhum' }, ln: ver ? S.linha : { t: 'nenhum' }, linha: ver, cor, i, marcador: ver ? mk : null }); return; }
+    const linha = G.tipo === 'line' || (G.tipo === 'radar' && G.estilo !== 'filled') || (G.tipo === 'scatter' && !(S.linha && S.linha.t === 'nenhum'));
     out.push({ nome: S.nome.txt || `Série ${i + 1}`, pr: S.preench || { t: 'solido', cor }, ln: linha ? (S.linha || { t: 'solido', cor }) : S.contorno, linha, marcador: (G.tipo === 'line' || G.tipo === 'scatter') && S.marcador && S.marcador.forma !== 'none' ? S.marcador : null, cor, i });
   });
   for (const r of P.ref || []) if (r.leg) out.push({ nome: r.leg, ln: { t: 'solido', cor: r.cor, tr: r.tr ? 'dash' : 'solid', larg: 1.5 }, linha: true, cor: r.cor });
@@ -407,6 +408,25 @@ function desenharRedondos(P, A, { C, add, fs, corTexto, mini }) {
     primeiro = false;
   }
 }
+/* v0.6.332: folga nas pontas do eixo, para a bolha grande não sair do desenho */
+function folgaBolhas(vs, mini) { const q = vs.filter(ehNum); if (!q.length) return; const a = Math.min(...q), b = Math.max(...q), d = (b - a || Math.abs(b) || 1) * (mini ? 0.12 : 0.1); vs.push(a >= 0 && a - d < 0 ? 0 : a - d, b + d); }
+/* ============================================================ radar (v0.6.332) ============================================================ */
+function desenharRadar(P, A, { C, add, fs, corTexto, corFraco, mini, T }) {
+  const lista = seriesDe(P), n = Math.max(0, ...lista.map(({ S }) => Math.max((S.vals.num || []).length, (S.cats && S.cats.txt || []).length))); if (!n) return; const E = P.eixos || {}, ex = E.x || {}, ey = E.y || {}, s0 = lista.find(({ S }) => S.cats && (S.cats.txt || S.cats.num)), cat = (k) => { const c = s0 && s0.S.cats; return !c ? String(k + 1) : c.txt && c.txt[k] != null ? String(c.txt[k]) : c.num && ehNum(c.num[k]) ? fmtValor(P, c.num[k], c.fmt) : String(k + 1); };
+  const vs = lista.flatMap(({ S }) => (S.vals.num || []).filter(ehNum)), m0 = Math.min(0, ...vs), m1 = Math.max(...vs, m0 + 1e-9), r0 = ehNum(ey.min) && ehNum(ey.max) && ehNum(ey.passo) ? null : escalaExcel(m0, m1, mini ? 3 : 6, { fx: ey }), min = ehNum(ey.min) ? ey.min : r0 ? r0.min : 0, max = ehNum(ey.max) ? ey.max : r0 ? r0.max : 1; let ticks = r0 ? r0.ticks.filter((v) => v >= min - 1e-9 && v <= max + 1e-9) : []; if (!r0) for (let v = min; v <= max + 1e-9 && ticks.length < 60; v += ey.passo) ticks.push(v);
+  const ver = !mini && !ex.apagado && ex.rotPos !== 'none', fsC = ex.rotulo && ehNum(ex.rotulo.tam) ? ex.rotulo.tam * PT : fs - 1, corC = (ex.rotulo && ex.rotulo.cor) || corFraco, cats = Array.from({ length: n }, (_, k) => corte(cat(k), 18)), lado = ver ? Math.min(A.w * 0.28, Math.max(...cats.map((c) => larguraTexto(c, fsC))) + 8) : 2, alto = ver ? fsC + 8 : 2;
+  const cx = A.x + A.w / 2, cy = A.y + A.h / 2, R = Math.max(8, Math.min(A.w / 2 - lado, A.h / 2 - alto)), ang = (k) => -Math.PI / 2 + (k * 2 * Math.PI) / n, raio = (v) => ((Math.min(max, Math.max(min, v)) - min) / ((max - min) || 1)) * R, em = (k, v) => [cx + Math.cos(ang(k)) * raio(v), cy + Math.sin(ang(k)) * raio(v)], volta = (v) => 'M' + Array.from({ length: n }, (_, k) => em(k, v).map(r1).join(' ')).join('L') + 'Z';
+  if (P.area && (P.area.preench || P.area.borda)) add(`<path d="${volta(max)}"${C.preench(P.area.preench, 'none')}${atrLinha(P.area.borda, null, 1) || ''} data-parte="area"/>`);
+  add('<g data-parte="eixo:y">'); if (!ey.grade || ey.grade.t !== 'nenhum') for (const v of ticks) if (v > min) add(`<path d="${volta(v)}" fill="none"${atrLinha(ey.grade, T.grade, 1)}/>`); for (let k = 0; k < n; k++) { const q = em(k, max); add(`<line x1="${r1(cx)}" y1="${r1(cy)}" x2="${r1(q[0])}" y2="${r1(q[1])}"${atrLinha(ex.grade && ex.grade.t !== 'nenhum' ? ex.grade : null, T.grade, 1) || ` stroke="${T.grade}"`}/>`); } add('</g>');
+  const rotulos = []; for (const { G, S } of lista) { if (S.oculta) continue; const i = serieIndice(P, S), cor = corDaSerie(P, i, S), cheio = G.estilo === 'filled', vals = S.vals.num || []; add(`<g data-parte="serie:${i}"${C.efeito(S.efeito)}>`); const pts = Array.from({ length: n }, (_, k) => (ehNum(vals[k]) ? [...em(k, vals[k]), k] : P.vazio === 'zero' || cheio ? [...em(k, Math.max(0, min)), k] : null));
+    if (cheio) add(`<path d="M${pts.map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}Z"${C.preench(S.preench || { t: 'solido', cor }, cor)}${atrLinha(S.contorno, null, 1.5) || ''} stroke-linejoin="round"/>`);
+    else { const st = atrLinha(S.linha, cor, P.nativo ? (mini ? 1.5 : 2.2) : 2.25 * PT); if (st) { if (pts.every(Boolean)) add(`<path d="M${pts.map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}Z" fill="none"${st} stroke-linejoin="round"/>`); else { for (let k = 0; k < n; k++) { const a = pts[k], b = pts[(k + 1) % n]; if (a && b) add(`<path d="M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}" fill="none"${st} stroke-linecap="round"/>`); } } }
+      if (!mini && G.estilo !== 'standard' && (S.marcador ? S.marcador.forma !== 'none' : true)) for (const p of pts) if (p) { const pt = (S.pontos && S.pontos[p[2]]) || {}; let m = { ...(S.marcador || { forma: 'circle', tam: 5 }), ...(pt.marcador || {}) }; if (m.forma === 'auto') m = { ...m, forma: 'circle' }; if (P.nativo && !m.preench) m = { ...m, preench: { t: 'solido', cor: '#ffffff' }, contorno: m.contorno || { t: 'solido', cor, larg: 1.5 } }; add(marcador(m, p[0], p[1], cor, C)); } }
+    add('</g>'); if (!mini) for (const p of pts) { const R2 = p && ehNum(vals[p[2]]) && rotuloDoPonto(S, p[2]); if (R2 && (R2.val || R2.cat || R2.nome || R2.txt)) { const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1; rotulos.push(txt(p[0], p[1] - 7, textoRotulo(P, R2, S, p[2], vals[p[2]], 0), { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' })); } } }
+  if (!mini && !ey.apagado && ey.rotPos !== 'none') { const fsV = ey.rotulo && ehNum(ey.rotulo.tam) ? ey.rotulo.tam * PT : fs - 2, corV = (ey.rotulo && ey.rotulo.cor) || corFraco; for (const v of ticks) add(txt(cx - 4, em(0, v)[1] + fsV / 3, fmtValor(P, v, ey.fmt || (lista[0] && lista[0].S.vals.fmt) || null), { tam: fsV, cor: corV, anc: 'end' })); }
+  if (ver) { add('<g data-parte="eixo:x">'); cats.forEach((c, k) => { const a = ang(k), co = Math.cos(a), se = Math.sin(a), x = cx + co * (R + 6), y = cy + se * (R + 6) + (Math.abs(co) < 0.05 ? (se < 0 ? -2 : fsC) : fsC / 3 + se * fsC * 0.4); add(txt(x, y, c, { tam: fsC, cor: corC, negrito: !!(ex.rotulo && ex.rotulo.negrito), anc: Math.abs(co) < 0.05 ? 'middle' : co > 0 ? 'start' : 'end' })); }); add('</g>'); }
+  rotulos.forEach(add);
+}
 const serieIndice = (P, S) => seriesDe(P).findIndex((x) => x.S === S);
 function setor(cx, cy, r0, r, a, b, cheio) {
   const p = (ang, rr) => `${r1(cx + Math.cos(ang) * rr)} ${r1(cy + Math.sin(ang) * rr)}`;
@@ -454,7 +474,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
   const ex = E.x || { tipo: 'cat', pos: 'b' }, ey = E.y || { tipo: 'val', pos: 'l' };
   const grupos = P.grupos.filter((G) => G.tipo !== 'pie' && G.tipo !== 'doughnut' && G.tipo !== 'gauge');
   const horiz = grupos.some((G) => G.tipo === 'bar' && G.dir === 'bar' && !G.eixo2);
-  const disp = grupos.some((G) => G.tipo === 'scatter');
+  const disp = grupos.some((G) => G.tipo === 'scatter' || G.tipo === 'bubble');
   const lista = seriesDe(P).map((x, i) => ({ ...x, i })).filter(({ G }) => grupos.includes(G));
   const nCat = Math.max(0, ...lista.map(({ S }) => Math.max((S.vals.num || []).length, (S.cats.txt || []).length)));
   const s0 = lista.find(({ S }) => S.cats && (S.cats.txt || S.cats.num));
@@ -474,7 +494,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
       if (G.tipo === 'bar' || G.tipo === 'area') temBarra = true;
       const emp = G.agrup === 'stacked' || G.agrup === 'percentStacked';
       if (G.agrup === 'percentStacked') pct = true;
-      if (G.tipo === 'scatter') { for (const S of G.series) vs.push(...(S.vals.num || [])); continue; }
+      if (G.tipo === 'scatter' || G.tipo === 'bubble') { for (const S of G.series) vs.push(...(S.vals.num || [])); if (G.tipo === 'bubble') folgaBolhas(vs, mini); continue; }
       if (emp) {
         for (let k = 0; k < nCat; k++) {
           let pos = 0, neg = 0, tot = 0;
@@ -526,7 +546,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
   const EY2 = temSec ? montarEscala(E.y2, vSec.vs.length ? vSec : vPri, horiz) : null;
   let EX = null;
   if (disp) {
-    const xs = lista.flatMap(({ S }) => (S.cats.num || [])).filter(ehNum);
+    const xs = lista.flatMap(({ S }) => (S.cats.num || [])).filter(ehNum); if (grupos.some((G) => G.tipo === 'bubble')) folgaBolhas(xs, mini);
     EX = montarEscala(ex, { vs: xs.length ? xs : [0, 1], temBarra: false }, true);
   }
   const fmtEixo = (e, Esc, v) => fmtValor(P, v, (e && e.fmt) || Esc.fmt || (lista[0] && lista[0].S.vals.fmt) || null);
@@ -699,6 +719,26 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
         rotulos.push(txt(p[0], p[1] - 6, textoRotulo(P, R2, S, k, v, 0), { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' }));
       });
     });
+  }
+  /* v0.6.332: bolhas (a maior ocupa um quarto do lado menor, como no Excel; a área é que mostra o tamanho) */
+  for (const G of grupos.filter((x) => x.tipo === 'bubble')) {
+    const pYg = G.eixo2 ? pY2 : pY, maior = Math.max(0, ...G.series.flatMap((S) => ((S.tams && S.tams.num) || []).filter(ehNum).map(Math.abs))), rM = (Math.min(x1 - x0, y1 - y0) / 8) * ((G.escala ?? 100) / 100);
+    G.series.forEach((S) => { const i = serieIndice(P, S), cor = corDaSerie(P, i, S); add(`<g data-parte="serie:${i}"${C.efeito(S.efeito)}>`);
+      const ordem = (S.vals.num || []).map((v, k) => [v, (S.cats.num || [])[k], ehNum(((S.tams && S.tams.num) || [])[k]) ? S.tams.num[k] : 0, k]).filter((q) => ehNum(q[0]) && ehNum(q[1]) && (q[2] > 0 || (q[2] < 0 && G.negativas))).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])); /* as pequenas por cima */
+      for (const [v, xv, t, k] of ordem) { const q = maior ? Math.abs(t) / maior : 1, r = Math.max(1.2, rM * (G.porLado ? q : Math.sqrt(q))), pt = (S.pontos && S.pontos[k]) || {}, X = pX(xv), Y = pYg(v); add(`<circle cx="${r1(X)}" cy="${r1(Y)}" r="${r1(r)}"${C.preench(pt.preench || S.preench || { t: 'solido', cor, alfa: 0.75 }, cor)}${atrLinha(pt.contorno || S.contorno, null, 1) || ''} data-parte="ponto:${i}:${k}"/>`);
+        const R2 = rotuloDoPonto(S, k); if (!mini && R2 && (R2.val || R2.cat || R2.nome || R2.tamanho || R2.faixa || R2.txt)) { const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1, pos = R2.pos || 'r', tx = R2.tamanho && !R2.val && !R2.cat && !R2.nome ? fmtValor(P, t, S.tams.fmt) : textoRotulo(P, R2, S, k, v, 0); rotulos.push(pos === 'ctr' ? txt(X, Y + tam / 3, tx, { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' }) : pos === 't' ? txt(X, Y - r - 3, tx, { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' }) : pos === 'b' ? txt(X, Y + r + tam, tx, { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' }) : txt(pos === 'l' ? X - r - 3 : X + r + 3, Y + tam / 3, tx, { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: pos === 'l' ? 'end' : 'start' })); } }
+      add('</g>'); });
+  }
+  /* v0.6.332: ações: a linha do máximo ao mínimo, a caixa da abertura ao fechamento (verde subiu, vermelha caiu) e o traço do fechamento */
+  for (const G of grupos.filter((x) => x.tipo === 'stock')) {
+    const pYg = G.eixo2 ? pY2 : pY, ss = G.series, at = (S, k) => { const v = S && (S.vals.num || [])[k]; return ehNum(v) ? v : null; };
+    for (let k = 0; k < nCat; k++) {
+      const vs = ss.map((S) => at(S, k)).filter((v) => v != null); if (!vs.length) continue; const X = posCat(k);
+      if (G.minMax !== false) add(`<line x1="${r1(X)}" y1="${r1(pYg(Math.max(...vs)))}" x2="${r1(X)}" y2="${r1(pYg(Math.min(...vs)))}"${atrLinha(G.linhaMinMax, corFraco, 1.2) || ` stroke="${corFraco}"`} data-acao="linha"/>`);
+      const a = at(ss[0], k), f = at(ss[ss.length - 1], k); if (G.barras && a != null && f != null) { const q = f >= a ? G.barras.alta : G.barras.baixa, lw = espCat / (1 + (G.barras.espaco ?? 150) / 100), ya = pYg(a), yf = pYg(f); add(`<rect x="${r1(X - lw / 2)}" y="${r1(Math.min(ya, yf))}" width="${r1(lw)}" height="${r1(Math.max(1, Math.abs(yf - ya)))}"${C.preench((q && q.preench) || { t: 'solido', cor: f >= a ? '#ffffff' : '#404040' }, '#ffffff')}${atrLinha((q && q.contorno) || (q && q.preench ? null : { t: 'solido', cor: '#404040', larg: 0.75 }), null, 1) || ''} data-acao="${f >= a ? 'alta' : 'baixa'}"/>`); }
+    }
+    ss.forEach((S) => { const i = serieIndice(P, S), cor = corDaSerie(P, i, S), ln = S.linha && S.linha.t !== 'nenhum' ? atrLinha(S.linha, cor, 1.5) : '', pts = (S.vals.num || []).map((v, k) => (ehNum(v) ? [posCat(k), pYg(v), k] : null)).filter(Boolean); add(`<g data-parte="serie:${i}">`); if (ln && pts.length) add(`<path d="${caminho(pts, false)}" fill="none"${ln}/>`); if (S.marcador && S.marcador.forma !== 'none') for (const p of pts) add(marcador(S.marcador, p[0], p[1], cor, C, mini ? 0.6 : 1)); add('</g>');
+      if (!mini) for (const p of pts) { const R2 = rotuloDoPonto(S, p[2]); if (R2 && (R2.val || R2.cat || R2.nome || R2.txt)) { const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1; rotulos.push(txt(p[0] + 7, p[1] + tam / 3, textoRotulo(P, R2, S, p[2], S.vals.num[p[2]], 0), { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito })); } } });
   }
   /* linhas e dispersão */
   for (const G of grupos.filter((x) => x.tipo === 'line' || x.tipo === 'scatter')) {

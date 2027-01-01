@@ -179,8 +179,8 @@ function lerRotulos(dl, tema) {
   if (valBool(dl, 'showVal', false)) R.val = true;
   if (valBool(dl, 'showPercent', false)) R.pct = true;
   if (valBool(dl, 'showCatName', false)) R.cat = true;
-  if (valBool(dl, 'showSerName', false)) R.nome = true;
-  if (!R.val && !R.pct && !R.cat && !R.nome) return null;
+  if (valBool(dl, 'showSerName', false)) R.nome = true; if (valBool(dl, 'showBubbleSize', false)) R.tamanho = true; /* v0.6.332 */
+  if (!R.val && !R.pct && !R.cat && !R.nome && !R.tamanho) return null;
   const nf = filho(dl, 'numFmt');
   if (nf && nf.a.formatCode && nf.a.sourceLinked !== '1') R.fmt = nf.a.formatCode;
   const pos = val(dl, 'dLblPos');
@@ -269,6 +269,7 @@ function lerSerie(s, tema) {
   const v = lerCache(filho(s, 'val') || filho(s, 'yVal'));
   S.vals = { num: v.num || [], ref: v.ref, fmt: v.fmt };
   if (v.f && !v.ref) { S.vals.semRef = true; S.vals.f0 = v.f.trim(); }
+  const bz = filho(s, 'bubbleSize'); if (bz) { const t = lerCache(bz); S.tams = { num: t.num || [], ref: t.ref, fmt: t.fmt }; } /* v0.6.332 */
   if (valBool(s, 'invertIfNegative', false)) S.invNeg = true;
   return S;
 }
@@ -310,7 +311,7 @@ function lerEixo(ax, tema) {
   return E;
 }
 
-const GRUPOS_XL = { barChart: 'bar', bar3DChart: 'bar', lineChart: 'line', line3DChart: 'line', areaChart: 'area', area3DChart: 'area', pieChart: 'pie', pie3DChart: 'pie', ofPieChart: 'pie', doughnutChart: 'doughnut', scatterChart: 'scatter', bubbleChart: 'scatter', radarChart: 'line', stockChart: 'line' };
+const GRUPOS_XL = { barChart: 'bar', bar3DChart: 'bar', lineChart: 'line', line3DChart: 'line', areaChart: 'area', area3DChart: 'area', pieChart: 'pie', pie3DChart: 'pie', ofPieChart: 'pie', doughnutChart: 'doughnut', scatterChart: 'scatter', bubbleChart: 'bubble', radarChart: 'radar', stockChart: 'stock' };
 
 /** chart.xml do Excel → { plano } ou { fora: motivo }. tema: as 12 cores do tema do arquivo. */
 /** v0.6.6: <c:layout><c:manualLayout> → { x, y, w?, h?, alvo } em frações do gráfico (null = automático). */
@@ -393,12 +394,15 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
     const tp = GRUPOS_XL[gx.n];
     if (!tp) continue;
     if (/3D/.test(gx.n)) avisos.push('3D desenhado sem profundidade');
-    if (gx.n === 'radarChart' || gx.n === 'stockChart' || gx.n === 'bubbleChart') avisos.push('radar, ações e bolhas são desenhados de forma simples');
     const G = { tipo: tp, series: filhos(gx, 'ser').map((s) => lerSerie(s, temaH)) };
     if (tp === 'bar') { G.dir = val(gx, 'barDir') || 'col'; G.agrup = val(gx, 'grouping') || 'clustered'; G.espaco = valNum(gx, 'gapWidth', 150); G.sobrepor = valNum(gx, 'overlap', G.agrup === 'clustered' ? 0 : 100); }
     else if (tp === 'line' || tp === 'area') { G.agrup = val(gx, 'grouping') || 'standard'; if (tp === 'line') G.marcas = valBool(gx, 'marker', true); }
     else if (tp === 'pie' || tp === 'doughnut') { G.giro = valNum(gx, 'firstSliceAng', 0); if (tp === 'doughnut') G.furo = valNum(gx, 'holeSize', 50); }
     else if (tp === 'scatter') G.estilo = val(gx, 'scatterStyle') || 'lineMarker';
+    /* v0.6.332: radar, bolhas e ações desenhados como no Excel */
+    else if (tp === 'radar') G.estilo = val(gx, 'radarStyle') || 'standard';
+    else if (tp === 'bubble') { G.escala = valNum(gx, 'bubbleScale', 100); if (val(gx, 'sizeRepresents') === 'w') G.porLado = true; if (valBool(gx, 'showNegBubbles', false)) G.negativas = true; }
+    else if (tp === 'stock') { const hl = filho(gx, 'hiLowLines'), ud = filho(gx, 'upDownBars'), q = (n) => { const b = ud && filho(ud, n), s = b && lerSpPr(filho(b, 'spPr'), temaH); return s ? { ...(s.preench ? { preench: s.preench } : {}), ...(s.contorno ? { contorno: s.contorno } : {}) } : {}; }; G.minMax = !!hl; const lm = hl && lerSpPr(filho(hl, 'spPr'), temaH).contorno; if (lm) G.linhaMinMax = lm; G.barras = ud ? { espaco: valNum(ud, 'gapWidth', 150), alta: q('upBars'), baixa: q('downBars') } : null; }
     G.variar = valBool(gx, 'varyColors', tp === 'pie' || tp === 'doughnut');
     /* rótulos do grupo valem para as séries que não têm os seus */
     const dlg = filho(gx, 'dLbls');
@@ -413,7 +417,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
     for (const S of G.series) {
       if (S.rotulos === undefined) delete S.rotulos;
       /* nas linhas e na dispersão, a "linha" da série é o traço */
-      if ((tp === 'line' || tp === 'scatter' || tp === 'radar') && S.contorno !== undefined) { S.linha = S.contorno; delete S.contorno; }
+      if ((tp === 'line' || tp === 'scatter' || tp === 'stock' || (tp === 'radar' && G.estilo !== 'filled')) && S.contorno !== undefined) { S.linha = S.contorno; delete S.contorno; }
       if ((tp === 'pie' || tp === 'doughnut') && S.rotulos && !S.rotulos.pos) S.rotulos.pos = tp === 'pie' ? 'bestFit' : 'ctr';
     }
     P.grupos.push(G);
@@ -447,7 +451,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
   /* eixos do plano: x/y primários, x2/y2 secundários */
   const doPar = (ids) => (ids || []).map((id) => eixos.get(id)).filter(Boolean);
   const pri = doPar(parPrimario);
-  const disp = P.grupos.some((G) => G.tipo === 'scatter' && !G.eixo2);
+  const disp = P.grupos.some((G) => (G.tipo === 'scatter' || G.tipo === 'bubble') && !G.eixo2);
   const xP = disp ? pri.find((e) => e.pos === 'b' || e.pos === 't') || pri[0] : pri.find((e) => e.tipo === 'cat') || pri[0];
   const yP = pri.find((e) => e !== xP) || null;
   const sec = P.grupos.find((G) => G.eixo2);
@@ -686,7 +690,7 @@ export function ligarRefsAoLivro(g, idDoNome, abaDoGrafico, temNome = () => fals
   };
   for (const { S } of seriesDe(g.plano)) {
     let fora = false;
-    for (const k of ['nome', 'cats', 'vals']) {
+    for (const k of ['nome', 'cats', 'vals', 'tams']) {
       if (S[k] && S[k].ref) S[k].ref = liga(S[k].ref);
       /* v0.6.4 (Grok): referência a outro arquivo ([1]Planilha!A1) ou a várias áreas não tem aba aqui: conta no aviso da importação */
       else if (S[k] && S[k].f0) {
@@ -762,8 +766,8 @@ const strLit = (lista) => `<c:strLit><c:ptCount val="${lista.length}"/>${lista.m
 function rotulosXml(R, tipoG) {
   if (!R) return '';
   const pos = R.pos && /^(bestFit|b|ctr|inBase|inEnd|l|outEnd|r|t)$/.test(R.pos) ? R.pos : null;
-  const posOk = pos && !(tipoG === 'line' && /^(inBase|inEnd|outEnd|bestFit)$/.test(pos)) && !(tipoG === 'bar' && /^(l|r|t|b|bestFit)$/.test(pos)) && !(/pie|doughnut/.test(tipoG) && /^(l|r|t|b|inBase)$/.test(pos)) && !(tipoG === 'doughnut');
-  return `${R.fmt ? `<c:numFmt formatCode="${escapar(R.fmt, true)}" sourceLinked="0"/>` : ''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr({ tam: R.tam, cor: R.cor, negrito: R.negrito })}${posOk ? `<c:dLblPos val="${pos}"/>` : ''}<c:showLegendKey val="0"/><c:showVal val="${R.val ? 1 : 0}"/><c:showCatName val="${R.cat ? 1 : 0}"/><c:showSerName val="${R.nome ? 1 : 0}"/><c:showPercent val="${R.pct ? 1 : 0}"/><c:showBubbleSize val="0"/>${R.sep ? `<c:separator>${escapar(R.sep)}</c:separator>` : ''}`;
+  const posOk = pos && !(tipoG === 'line' && /^(inBase|inEnd|outEnd|bestFit)$/.test(pos)) && !(tipoG === 'bar' && /^(l|r|t|b|bestFit)$/.test(pos)) && !(/pie|doughnut/.test(tipoG) && /^(l|r|t|b|inBase)$/.test(pos)) && !(tipoG === 'doughnut') && !(tipoG === 'radar' && pos !== 'outEnd') && !(/bubble|stock/.test(tipoG) && /^(inBase|inEnd|outEnd|bestFit)$/.test(pos));
+  return `${R.fmt ? `<c:numFmt formatCode="${escapar(R.fmt, true)}" sourceLinked="0"/>` : ''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr({ tam: R.tam, cor: R.cor, negrito: R.negrito })}${posOk ? `<c:dLblPos val="${pos}"/>` : ''}<c:showLegendKey val="0"/><c:showVal val="${R.val ? 1 : 0}"/><c:showCatName val="${R.cat ? 1 : 0}"/><c:showSerName val="${R.nome ? 1 : 0}"/><c:showPercent val="${R.pct ? 1 : 0}"/><c:showBubbleSize val="${R.tamanho ? 1 : 0}"/>${R.sep ? `<c:separator>${escapar(R.sep)}</c:separator>` : ''}`;
 }
 const FORMAS = new Set(['circle', 'dash', 'diamond', 'dot', 'none', 'plus', 'square', 'star', 'triangle', 'x', 'auto']);
 function marcadorXml(m, corPadrao) {
@@ -791,7 +795,7 @@ export function xmlDoPlano(P0, ctx = {}) {
     const corS = S.preench && S.preench.t === 'solido' ? S.preench.cor : pal[iGlob % pal.length];
     const deQue = (x) => (x && x.ref ? tr(x.ref) : x && x.f0 && ctx.f0 ? ctx.f0(x.f0) : null), nomeRef = deQue(S.nome);
     const tx = nomeRef ? `<c:tx><c:strRef><c:f>${escapar(nomeRef)}</c:f>${strCache([S.nome.txt || ''])}</c:strRef></c:tx>` : `<c:tx><c:v>${escapar((S.nome && S.nome.txt) || `Série ${i + 1}`)}</c:v></c:tx>`;
-    const linha = G.tipo === 'line' || G.tipo === 'scatter';
+    const xy = G.tipo === 'scatter' || G.tipo === 'bubble', linha = G.tipo === 'line' || G.tipo === 'scatter' || G.tipo === 'stock' || (G.tipo === 'radar' && G.estilo !== 'filled');
     let sp;
     if (linha) sp = spPr(null, S.linha || (G.tipo === 'scatter' && G.estilo === 'marker' ? { t: 'nenhum' } : { t: 'solido', cor: corS, larg: 2.25 }), S.efeito);
     else if (G.tipo === 'pie' || G.tipo === 'doughnut') sp = spPr(S.preench, S.contorno || { t: 'solido', cor: '#ffffff', larg: 1 }, S.efeito);
@@ -815,20 +819,23 @@ export function xmlDoPlano(P0, ctx = {}) {
     const tend = S.tendencia ? `<c:trendline>${spPr(null, S.tendencia.linha || { t: 'solido', cor: corS, larg: 1.5, tr: 'sysDash' })}<c:trendlineType val="${S.tendencia.tipo === 'media' ? 'movingAvg' : 'linear'}"/>${S.tendencia.tipo === 'media' ? `<c:period val="${Math.max(2, S.tendencia.periodo || 2)}"/>` : ''}<c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline>` : '';
     /* categorias (ou X da dispersão) e valores */
     const catRef = deQue(S.cats);
-    const nomeCat = G.tipo === 'scatter' ? 'xVal' : 'cat';
+    const nomeCat = xy ? 'xVal' : 'cat';
     let cat = '';
     if (S.cats && (S.cats.num || S.cats.txt || (catRef && S.cats.f0))) {
-      const numerico = G.tipo === 'scatter' || (S.cats.num && S.cats.num.some(ehNum) && S.cats.fmt);
+      const numerico = xy || (S.cats.num && S.cats.num.some(ehNum) && S.cats.fmt);
       if (numerico) cat = catRef ? `<c:${nomeCat}><c:numRef><c:f>${escapar(catRef)}</c:f>${numCache(S.cats.num || [], S.cats.fmt)}</c:numRef></c:${nomeCat}>` : `<c:${nomeCat}>${numCache(S.cats.num || [], S.cats.fmt, 'numLit')}</c:${nomeCat}>`;
       else cat = catRef ? `<c:${nomeCat}><c:strRef><c:f>${escapar(catRef)}</c:f>${strCache(S.cats.txt || [])}</c:strRef></c:${nomeCat}>` : `<c:${nomeCat}>${strLit(S.cats.txt || [])}</c:${nomeCat}>`;
     }
     const valRef = deQue(S.vals);
-    const nomeVal = G.tipo === 'scatter' ? 'yVal' : 'val';
+    const nomeVal = xy ? 'yVal' : 'val';
     const vals = valRef ? `<c:${nomeVal}><c:numRef><c:f>${escapar(valRef)}</c:f>${numCache(S.vals.num || [], S.vals.fmt)}</c:numRef></c:${nomeVal}>` : `<c:${nomeVal}>${numCache(S.vals.num || [], S.vals.fmt, 'numLit')}</c:${nomeVal}>`;
     const ini = `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${sp}`;
     if (G.tipo === 'bar') return `${ini}<c:invertIfNegative val="0"/>${pts}${dLbls}${tend}${erroB}${cat}${vals}${extRot}</c:ser>`;
     if (G.tipo === 'area') return `${ini}${pts}${dLbls}${tend}${cat}${vals}${extRot}</c:ser>`;
     if (G.tipo === 'pie' || G.tipo === 'doughnut') return `${ini}${S.explodir ? `<c:explosion val="${Math.round(S.explodir)}"/>` : ''}${pts}${dLbls}${cat}${vals}${extRot}</c:ser>`;
+    /* v0.6.332 */
+    if (G.tipo === 'bubble') { const tr2 = S.tams && S.tams.ref ? tr(S.tams.ref) : null, tn = (S.tams && S.tams.num) || []; return `${ini}<c:invertIfNegative val="0"/>${pts}${dLbls}${cat}${vals}<c:bubbleSize>${tr2 ? `<c:numRef><c:f>${escapar(tr2)}</c:f>${numCache(tn, S.tams.fmt)}</c:numRef>` : numCache(tn, null, 'numLit')}</c:bubbleSize><c:bubble3D val="0"/>${extRot}</c:ser>`; }
+    if (G.tipo === 'radar') return `${ini}${S.marcador && G.estilo !== 'filled' ? marcadorXml(S.marcador, (S.linha && S.linha.cor) || corS) : G.estilo === 'marker' ? '' : '<c:marker><c:symbol val="none"/></c:marker>'}${pts}${dLbls}${cat}${vals}${extRot}</c:ser>`;
     const mk = S.marcador ? marcadorXml(S.marcador, S.linha && S.linha.cor || corS) : G.tipo === 'line' && P.nativo ? '<c:marker><c:symbol val="none"/></c:marker>' : '';
     return `${ini}${mk}${pts}${dLbls}${tend}${G.tipo === 'line' ? erroB : ''}${cat}${vals}<c:smooth val="${S.suave ? 1 : 0}"/>${extRot}</c:ser>`;
   };
@@ -842,6 +849,9 @@ export function xmlDoPlano(P0, ctx = {}) {
     else if (G.tipo === 'pie') plot += `<c:pieChart><c:varyColors val="${G.variar === false ? 0 : 1}"/>${ser}<c:firstSliceAng val="${Math.round(G.giro || 0)}"/></c:pieChart>`;
     else if (G.tipo === 'doughnut') plot += `<c:doughnutChart><c:varyColors val="${G.variar === false ? 0 : 1}"/>${ser}<c:firstSliceAng val="${Math.round(G.giro || 0)}"/><c:holeSize val="${Math.max(10, Math.min(90, Math.round(G.furo ?? 50)))}"/></c:doughnutChart>`;
     else if (G.tipo === 'scatter') plot += `<c:scatterChart><c:scatterStyle val="${G.estilo === 'smoothMarker' ? 'smoothMarker' : 'lineMarker'}"/><c:varyColors val="0"/>${ser}${ax}</c:scatterChart>`;
+    else if (G.tipo === 'radar') plot += `<c:radarChart><c:radarStyle val="${/^(standard|marker|filled)$/.test(G.estilo) ? G.estilo : 'marker'}"/><c:varyColors val="0"/>${ser}${ax}</c:radarChart>`;
+    else if (G.tipo === 'bubble') plot += `<c:bubbleChart><c:varyColors val="0"/>${ser}<c:bubbleScale val="${Math.max(0, Math.min(300, Math.round(G.escala ?? 100)))}"/><c:showNegBubbles val="${G.negativas ? 1 : 0}"/>${G.porLado ? '<c:sizeRepresents val="w"/>' : ''}${ax}</c:bubbleChart>`;
+    else if (G.tipo === 'stock') { const br = G.barras, q = (b) => (b ? spPr(b.preench, b.contorno) : ''); plot += `<c:stockChart>${ser}${G.minMax === false ? '' : `<c:hiLowLines>${spPr(null, G.linhaMinMax || { t: 'solido', cor: '#5b6b76', larg: 1 })}</c:hiLowLines>`}${br ? `<c:upDownBars><c:gapWidth val="${Math.round(br.espaco ?? 150)}"/><c:upBars>${q(br.alta)}</c:upBars><c:downBars>${q(br.baixa)}</c:downBars></c:upDownBars>` : ''}${ax}</c:stockChart>`; }
     else if (G.tipo === 'gauge') plot += xmlVelocimetro(G, () => idx++);
   }
   /* linhas de referência (meta, LSC, média, LIC, 80%) como séries de linha escritas */
@@ -860,7 +870,7 @@ export function xmlDoPlano(P0, ctx = {}) {
   /* eixos */
   const temEixos = P.grupos.some((G) => !/^(pie|doughnut|gauge)$/.test(G.tipo));
   if (temEixos) {
-    const disp = P.grupos.some((G) => G.tipo === 'scatter' && !G.eixo2);
+    const disp = P.grupos.some((G) => (G.tipo === 'scatter' || G.tipo === 'bubble') && !G.eixo2);
     const E = P.eixos || {};
     plot += eixoXml(E.x || { tipo: 'cat' }, A1, A2, horiz ? 'l' : 'b', disp ? 'val' : 'cat');
     plot += eixoXml(E.y || { tipo: 'val' }, A2, A1, horiz ? 'b' : 'l', 'val');
@@ -1117,7 +1127,7 @@ function lerPlanoDaPlanilha(c, motor, plano, abaDoGrafico, ocultosTambem) {
   const P = clonar(plano);
   const ler = lerFaixaDoLivro(c, motor, abaDoGrafico, ocultosTambem || plano.soVisiveis === false);
   for (const { S } of seriesDe(P)) {
-    if (S.vals && (S.vals.ref || S.vals.f0)) { const r = ler(S.vals.ref || S.vals); if (r) S.vals.num = r.num; }
+    if (S.vals && (S.vals.ref || S.vals.f0)) { const r = ler(S.vals.ref || S.vals); if (r) S.vals.num = r.num; } if (S.tams && S.tams.ref) { const r = ler(S.tams.ref); if (r) S.tams.num = r.num; }
     if (S.cats && (S.cats.ref || S.cats.f0)) { const r = ler(S.cats.ref || S.cats); if (r) { S.cats.txt = r.txt; S.cats.num = r.num; } }
     if (S.nome && (S.nome.ref || S.nome.f0)) { const r = ler(S.nome.ref || S.nome); if (r && r.txt.length) S.nome.txt = r.txt.join(' '); }
     if (S.rotFaixa && S.rotFaixa.ref) { const r = ler(S.rotFaixa.ref); if (r && r.txt) S.rotFaixa.txt = r.txt; }

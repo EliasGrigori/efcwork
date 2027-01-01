@@ -195,3 +195,5 @@ testar-smartart-planilha-cel
 testar-papel-planilha
 testar-papel-planilha-cel
 testar-planilha-inteira
+testar-excel4
+testar-excel4-cel
