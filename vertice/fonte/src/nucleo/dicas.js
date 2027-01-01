@@ -410,6 +410,8 @@ export const DESCRICAO = {
   'mini.ganho': 'Mostra na célula o que foi positivo (em cima) e o que foi negativo (embaixo).',
   'mini.editar': 'Muda os dados, as cores e os pontos marcados do minigráfico da célula.',
   'mini.limpar': 'Tira os minigráficos das células escolhidas; os números ficam.',
+  'dados.avancado': 'Filtra por critérios escritos em células, com E e OU, e pode copiar o resultado para outro lugar ou tirar os repetidos.',
+  'dados.analise': 'Anova, correlação, regressão, teste T, histograma, média móvel e as outras ferramentas de análise do Excel.',
   'dados.relampago': 'Escreva um exemplo ao lado da lista (o primeiro nome, o código...) e o resto da coluna é preenchido no mesmo jeito.',
   'dados.consolidar': 'Junta várias áreas, até de outras abas, num resultado só: soma, média, contagem...',
   'dados.cenarios': 'Guarda conjuntos de valores com nome (Safra boa, Safra ruim) e troca de um para o outro com um clique.',

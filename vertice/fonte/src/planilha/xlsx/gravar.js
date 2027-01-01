@@ -348,7 +348,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const ip = gravarImpressaoAba(aba.imp, aba.nome);
     for (const nm of ip.nomes) nomesImp.push({ ...nm, ia });
     const outlinePr = aba.grpAcima || aba.grpEsq ? `<outlinePr${aba.grpAcima ? ' summaryBelow="0"' : ''}${aba.grpEsq ? ' summaryRight="0"' : ''}/>` : ''; /* v0.6.37 */
-    if (aba.cor || ip.sheetPr || outlinePr) cab += `<sheetPr>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;
+    const filA = aba.filA && aba.ocF && /^[A-Z]+\d+:[A-Z]+\d+$/.test(aba.filA) && !aba.fil; if (filA) nomesImp.push({ nome: '_xlnm._FilterDatabase', ref: `'${String(aba.nome).replace(/'/g, "''")}'!${aba.filA.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')}`, ia, oculto: true }); /* v0.6.331: o Filtro Avançado, do jeito que o Excel guarda */
+    if (aba.cor || ip.sheetPr || outlinePr || filA) cab += `<sheetPr${filA ? ' filterMode="1"' : ''}>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;
     cab += `<dimension ref="A1${lMax || cMax ? ':' + letraCol(cMax) + (lMax + 1) : ''}"/>`;
     const cg = aba.cong, vx = vistaParaGravar(vistas && vistas.abas && c.ordem[ia] in vistas.abas ? vistas.abas[c.ordem[ia]] : aba.vistaXl, cg); /* v0.6.177: a vista que veio do Excel (canto, célula escolhida e zoom) volta */
     let vista = `<sheetView${aba.semGrade && !aba.grafico ? ' showGridLines="0"' : ''}${aba.semCab ? ' showRowColHeaders="0"' : ''}${aba.verF ? ' showFormulas="1"' : ''} workbookViewId="0"${ia === primeiraVisivel ? ' tabSelected="1"' : ''}${vx.zoom}${vx.tl && !(cg && (cg.l > 0 || cg.c > 0)) ? ` topLeftCell="${vx.tl}"` : ''}>`;

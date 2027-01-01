@@ -34,6 +34,7 @@ export function listraDeLinha(t, l, ocL) {
 export function faixasFiltradas(aba, tabelas) {
   const out = [];
   if (aba && temCriterio(aba.fil)) { const f = faixaDoFiltro(aba.fil); if (f) out.push({ l1: f.l1 + 1, l2: f.l2 }); }
+  if (aba && aba.filA && aba.ocF) { const f = faixaDoFiltro({ fx: aba.filA }); if (f) out.push({ l1: f.l1 + 1, l2: f.l2 }); } /* v0.6.331: Filtro Avançado */
   for (const t of tabelas || []) if (temCriterio(t.fil)) out.push({ l1: t.l1 + (t.cab ? 1 : 0), l2: t.l2 - (t.tot ? 1 : 0) });
   return out;
 }

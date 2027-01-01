@@ -588,6 +588,7 @@ export function* passosEstrutura(c, abaId, eixo, i, n, guardar = false) {
     if (aba.estCFim) { const v = move(aba.estCFim.c); mud[`conteudo.abas.${abaId}.estCFim`] = { ...aba.estCFim, c: v == null ? i : v }; }
   }
   if (aba.fil) mud[`conteudo.abas.${abaId}.fil`] = moverFiltro(aba.fil, eixo, move);
+  if (aba.filA) { const f = moverFiltro({ fx: aba.filA, cr: {} }, eixo, move); mud[`conteudo.abas.${abaId}.filA`] = f ? f.fx : undefined; } /* v0.6.331: a área do Filtro Avançado */
   if (aba.mesc && aba.mesc.length) {
     const nova = [];
     for (const m of mescladas(aba)) {

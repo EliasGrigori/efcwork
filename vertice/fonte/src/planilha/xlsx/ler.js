@@ -239,7 +239,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* nomes definidos */
   const nomesDef = {};
   let areasImpressao = 0;
-  const defsImp = {}; // v0.6.0: área e títulos de impressão por aba (índice da aba no livro)
+  const defsFil = {}; const defsImp = {}; // v0.6.0: área e títulos de impressão por aba (índice da aba no livro)
   const defs = tags(tag(wb, 'definedNames')?.dentro || '', 'definedName');
   /* v0.6.14 (D-49): quantas vezes cada nome aparece (o mesmo nome em várias abas e no livro todo) */
   const vezes = new Map();
@@ -247,6 +247,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   for (const d of defs) {
     const n = d.a.name || '';
     if (/^_xlnm\./i.test(n)) {
+      if (/_FilterDatabase$/i.test(n) && d.a.localSheetId != null) { const q = /!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/.exec(desescapar(d.dentro).trim()); if (q) defsFil[+d.a.localSheetId] = `${q[1]}${q[2]}:${q[3]}${q[4]}`; } /* v0.6.331 */
       if (/Print_(Area|Titles)/i.test(n) && d.a.localSheetId != null) {
         const x = lerNomesImpressao(n, d.dentro);
         const k = +d.a.localSheetId;
@@ -702,6 +703,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
       } else if (colunas.length) juntarFora('Filtros', 1, 'as linhas escondidas pelo filtro continuam escondidas; os botões de filtro não vêm');
       if (colunas.length && p1 && p2) filtros.push({ l1: p1.l + 1, l2: p2.l });
     }
+    if (!filtros.length && !aba.fil && aba.ocL && defsFil[F.idx] && /<sheetPr\b[^>]*\bfilterMode="(1|true)"/.test(cab) && !/<autoFilter\b/.test(resto)) { const [p1, p2] = defsFil[F.idx].split(':').map(lerChave); if (p1 && p2) { aba.filA = defsFil[F.idx]; filtros.push({ l1: p1.l + 1, l2: p2.l }); } } /* v0.6.331: Filtro Avançado feito no Excel */
     if (filtros.length && aba.ocL) {
       for (const k of Object.keys(aba.ocL)) { const l = +k; if (filtros.some((x) => l >= x.l1 && l <= x.l2)) (aba.ocF || (aba.ocF = {}))[l] = 1; }
     }

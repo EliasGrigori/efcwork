@@ -114,6 +114,9 @@ VALUETOTEXT|VALORPARATEXTO|Passa qualquer valor para texto.|valor:o valor ou fai
 ARRAYTOTEXT|MATRIZPARATEXTO|Põe uma faixa inteira num texto só.|matriz:a faixa;[formato]:1 no jeito de matriz, com chaves|=MATRIZPARATEXTO(A2:B4)|21
 ENCODEURL|CODIFURL|Prepara um texto para entrar num endereço da internet.|texto:o texto|=CODIFURL("mamão formosa")|13
 ASC|ASC|Troca letras de largura dupla (asiáticas) pelas comuns.|texto:o texto|=ASC(A2)
+DBCS|DBCS|Troca letras comuns pelas de largura dupla (asiáticas).|texto:o texto|=DBCS(A2)
+PHONETIC|FONÉTICA|O texto de leitura (furigana) de uma célula em japonês; em português, o próprio texto.|referência:a célula|=FONÉTICA(A2)
+FILTERXML|FILTROXML|Tira um pedaço de um texto em XML (a nota fiscal eletrônica, por exemplo).|xml:o texto em XML;xpath:o caminho, entre aspas, ex. "//item/nome"|=FILTROXML(A2;"//produto/nome")|13
 BAHTTEXT|BAHTTEXT|Escreve o número por extenso em tailandês, com a moeda baht.|núm:o número|=BAHTTEXT(100)
 LENB|NÚM.CARACTB|Quantos bytes o texto tem (em português, o mesmo que NÚM.CARACT).|texto:o texto|=NÚM.CARACTB(A2)
 LEFTB|ESQUERDAB|Os primeiros bytes do texto (em português, o mesmo que ESQUERDA).|texto:o texto;[núm_bytes]:quantos|=ESQUERDAB(A2;3)
@@ -312,6 +315,7 @@ TBILLPRICE|OTNVALOR|O preço de um título do Tesouro.|liquidação:quando compr
 TBILLYIELD|OTNLUCRO|O lucro de um título do Tesouro.|liquidação:quando comprou;vencimento:até um ano depois;pr:o preço por 100|=OTNLUCRO(A2;B2;98,45)`,
   eng: `
 CONVERT|CONVERTER|Passa de uma unidade para outra (peso, volume, área, temperatura...).|núm:o valor;de_unidade:ex. "lbm", "gal", "uk_acre", "F";para_unidade:ex. "kg", "l", "ha", "C"|=CONVERTER(10;"ha";"m2")
+EUROCONVERT|CONVERTEREURO|Troca um valor entre o euro e as moedas que ele substituiu, pela taxa fixa oficial.|número:o valor;origem:a moeda de agora, ex. "DEM";destino:a moeda de destino, ex. "EUR";[precisão_total]:VERDADEIRO = sem arredondar;[precisão_triangulação]:3 ou mais = casas do euro no meio da conta|=CONVERTEREURO(100;"DEM";"EUR")
 BIN2DEC|BINADEC|De binário para decimal.|núm:até 10 algarismos|=BINADEC(1100100)
 BIN2HEX|BINAHEX|De binário para hexadecimal.|núm:até 10 algarismos;[casas]:quantas casas|=BINAHEX(11111011;4)
 BIN2OCT|BINAOCT|De binário para octal.|núm:até 10 algarismos;[casas]:quantas casas|=BINAOCT(1001;3)
@@ -372,4 +376,4 @@ L.bd = [['DSUM', 'BDSOMA', 'Soma uma coluna da tabela, só das linhas que atende
 /** [en, pt, categoria, o que faz, [args], exemplo, extra] para o F() do nomesFuncoes.js */
 export const MAIS = Object.entries(L).flatMap(([cat, t]) => t.trim().split('\n').map((l) => { const [en, pt, d, a, ex, v, vol] = l.split('|'); return [en, pt, cat, d, a ? a.split(';').map((x) => { const i = x.indexOf(':'); return x.slice(0, i) + '|' + x.slice(i + 1); }) : [], ex, { ...(v === '21' || v === '19' || v === '24' ? { v } : {}), ...(vol ? { vol: true } : {}) }]; }));
 /** outros nomes que também valem (jeitos novos e antigos de escrever) */
-export const APELIDOS_MAIS = { TESTEREGEX: 'REGEXTEST', TESTREGEX: 'REGEXTEST', 'REGEX.TESTAR': 'REGEXTEST', REGEXTESTE: 'REGEXTEST', EXTRAIRREGEX: 'REGEXEXTRACT', REGEXEXTRAIR: 'REGEXEXTRACT', 'REGEX.EXTRAIR': 'REGEXEXTRACT', SUBSTITUIRREGEX: 'REGEXREPLACE', REGEXSUBSTITUIR: 'REGEXREPLACE', 'REGEX.SUBSTITUIR': 'REGEXREPLACE', DINAMIZARPOR: 'PIVOTBY', PIVOTARPOR: 'PIVOTBY', 'SOMASEQUÊNCIA': 'SERIESSUM', TOMAR: 'TAKE', MAPA: 'MAP', MAPEAR: 'MAP', REDUZIR: 'REDUCE', PORLINHA: 'BYROW', PORCOLUNA: 'BYCOL', CRIARMATRIZ: 'MAKEARRAY', 'ÉÍMPAR': 'ISODD', 'ÁRABE': 'ARABIC', 'COVARIÂNCIA.P': 'COVARIANCE.P', 'COVARIÂNCIA.S': 'COVARIANCE.S', ORGANIZARCOLS: 'WRAPCOLS', ORGANIZARLINS: 'WRAPROWS', PARALINHA: 'TOROW', PERMUTAR: 'PERMUT', 'ARRED.MULT': 'MROUND', 'ANO.FRAÇÃO': 'YEARFRAC', 'ÉNÃOTEXTO': 'ISNONTEXT', 'ORDEM.MED': 'RANK.AVG', FIXO: 'FIXED', FI: 'PHI' };
+export const APELIDOS_MAIS = { TESTEREGEX: 'REGEXTEST', TESTREGEX: 'REGEXTEST', 'REGEX.TESTAR': 'REGEXTEST', REGEXTESTE: 'REGEXTEST', EXTRAIRREGEX: 'REGEXEXTRACT', REGEXEXTRAIR: 'REGEXEXTRACT', 'REGEX.EXTRAIR': 'REGEXEXTRACT', SUBSTITUIRREGEX: 'REGEXREPLACE', REGEXSUBSTITUIR: 'REGEXREPLACE', 'REGEX.SUBSTITUIR': 'REGEXREPLACE', DINAMIZARPOR: 'PIVOTBY', PIVOTARPOR: 'PIVOTBY', 'SOMASEQUÊNCIA': 'SERIESSUM', TOMAR: 'TAKE', MAPA: 'MAP', MAPEAR: 'MAP', REDUZIR: 'REDUCE', PORLINHA: 'BYROW', PORCOLUNA: 'BYCOL', CRIARMATRIZ: 'MAKEARRAY', 'ÉÍMPAR': 'ISODD', 'ÁRABE': 'ARABIC', 'COVARIÂNCIA.P': 'COVARIANCE.P', 'COVARIÂNCIA.S': 'COVARIANCE.S', ORGANIZARCOLS: 'WRAPCOLS', ORGANIZARLINS: 'WRAPROWS', PARALINHA: 'TOROW', PERMUTAR: 'PERMUT', 'ARRED.MULT': 'MROUND', 'ANO.FRAÇÃO': 'YEARFRAC', 'ÉNÃOTEXTO': 'ISNONTEXT', 'ORDEM.MED': 'RANK.AVG', FIXO: 'FIXED', JIS: 'DBCS', FI: 'PHI' };

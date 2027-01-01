@@ -1,0 +1,16 @@
+/* Vértice Docs v0.6.331 — Filtro Avançado e Análise de Dados (estilo Camadas) */
+.x4-seg { align-self: flex-start; }
+.x4-lis { margin: 2px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.janela.x4-analise { width: min(780px, calc(100vw - 24px)); }
+.x4-duas { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+.x4-lista { height: 400px; overflow: auto; border: 1px solid var(--border-light, var(--border)); border-radius: var(--r-ctl, 8px); padding: 4px; background: var(--surface); }
+.x4-lista:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.x4-op { padding: 7px 10px; font-size: 13px; line-height: 1.3; border-radius: var(--r-chip, 6px); cursor: pointer; }
+.x4-op:hover { background: var(--hover, rgba(127, 127, 127, .12)); }
+.x4-op.on { background: color-mix(in srgb, var(--primary) 16%, transparent); font-weight: 600; box-shadow: inset 3px 0 0 var(--primary); }
+.x4-form { display: grid; gap: 12px; min-width: 0; } .x4-oque { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
+.x4-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; } .x4-larga { grid-column: 1 / -1; }
+.x4-campos input:not([type="checkbox"]), .x4-campos select, .x4-saida input, .x4-so-cel select { width: 100%; min-width: 0; box-sizing: border-box; }
+.x4-saida { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; } .x4-saida .campo-t { width: 120px; }
+.x4-duas > .x4-so-cel { display: none; }
+@media (max-width: 640px) { .x4-duas { grid-template-columns: 1fr; } .x4-lista { display: none; } .x4-duas > .x4-so-cel { display: grid; } }

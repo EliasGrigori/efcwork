@@ -84,6 +84,9 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  /* v0.6.331 (Excel, parte 4): Filtro Avançado e Análise de Dados */
+  C('dados.avancado', 'Filtro Avançado', 'n:filtroAvancado', { chega: 'v0.6.331', mods: ['planilha'], acao: 'planilha.editar', sin: ['filtro avançado', 'critérios', 'copiar filtrado', 'registros exclusivos', 'sem repetir', 'advanced filter'] }),
+  C('dados.analise', 'Análise de Dados', 'n:analiseDados', { chega: 'v0.6.331', mods: ['planilha'], acao: 'planilha.editar', sin: ['anova', 'regressão', 'correlação', 'covariância', 'teste t', 'teste f', 'teste z', 'histograma', 'média móvel', 'ferramentas de análise', 'toolpak', 'estatística'] }),
   /* v0.6.240: Revisão › Proteger */
   C('revisao.protegerPasta', 'Proteger Pasta de Trabalho', 'n:protegerPasta', { chega: 'v0.6.240', mods: ['planilha'], sin: ['proteger as abas', 'proteger estrutura', 'senha', 'travar abas', 'workbook'] }),
   C('revisao.intervalos', 'Permitir Edição de Intervalos', 'n:intervalos', { chega: 'v0.6.240', mods: ['planilha'], sin: ['liberar células', 'intervalo com senha', 'permitir que usuários editem', 'proteger', 'allow edit ranges'] }),
