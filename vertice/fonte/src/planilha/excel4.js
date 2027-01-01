@@ -6,7 +6,7 @@ import { limparAvancado } from './filtroAvancado.js';
 import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
-const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo');
+const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo'), JanelaTema = preguica('JanelaTema');
 const JanelaSolver = (() => { const L = lazy(() => import('./solverUi.jsx').then((m) => ({ default: m.JanelaSolver }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })();
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
@@ -40,6 +40,10 @@ export function tratarExcel4(id, x) {
     case 'formatar.novoEstilo': return abrir(JanelaNovoEstilo, { e: estiloVisto(x.c, x.aba.cel[textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c })], x.motor, x.abaId, x.ativa.l, x.ativa.c) });
     default: {
       if (id.startsWith('formula.opcoesCalculo')) { const man = id.endsWith('|manual') || (!id.includes('|') && !x.c.calcMan); return x.ed(() => { if (!!x.c.calcMan === man) return; if (x.mudar({ 'conteudo.calcMan': man || undefined }, man ? 'Cálculo manual' : 'Cálculo automático')) x.cx.avisar(man ? 'Cálculo manual: as contas esperam o Calcular Agora (F9).' : 'Cálculo automático: a planilha se calcula a cada mudança.', { ic: 'n:opcoesCalculo' }); }); }
+      if (id.startsWith('planilha.tema')) { /* v0.6.336 */
+        const [cmd, nome] = id.split('|'), qual = { 'planilha.tema': ['tema', 'Tema', 'temaPl'], 'planilha.temaCores': ['cores', 'Cores do tema', 'coresTemaPl'], 'planilha.temaFontes': ['fontes', 'Fontes do tema', 'fontesTemaPl'] }[cmd]; if (!qual) return undefined;
+        if (!nome) return abrir(JanelaTema, { qual: qual[0] }); return x.ed(() => { import('./temaPlanilha.js').then((T) => { const r = T.mudarTema(x.c, { [qual[0]]: nome }); if (!Object.keys(r.mud).length) return; x.mudar(r.mud, `${qual[1]}: ${nome}`); }); });
+      }
       if (id.startsWith('exibir.dividirVista|')) { x.dividir(id.slice(20)); return true; }
       if (id.startsWith('exibir.focoCelula|')) { const k = id.slice(18); x.setPrefs((p) => ({ ...p, foco: k, ...(k !== 'nao' ? { focoCor: k } : {}) })); return true; }
       return undefined;

@@ -203,3 +203,5 @@ testar-dividir
 testar-dividir-cel
 testar-solver
 testar-solver-cel
+testar-tema
+testar-tema-cel

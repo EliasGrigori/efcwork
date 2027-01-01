@@ -1,8 +1,11 @@
 /* Vértice Docs · Planilha (v0.6.333): as listas da faixa que mudam com o uso: os estilos de célula da pessoa e as funções usadas recentemente. */
 import { ler, gravar } from '../nucleo/armazem.js';
 import { FUNCOES } from './nomesFuncoes.js';
+import { CORES, TEMAS } from '../documento/temasDoc.js';
 
-export const VIVO = { estilos: [] };
+export const VIVO = { estilos: [], tema: null };
+/* v0.6.336: os temas do Office, com a cor do primeiro destaque (as cores e as fontes inteiras estão em ../documento/temasDoc.js) */
+export const TEMAS_PL = Object.entries(TEMAS).map(([nome, [c]]) => ({ nome, cor: '#' + CORES[c].accent1 }));
 export const itensDosEstilos = () => (VIVO.estilos.length ? [{ cab: 'Personalizado' }, ...VIVO.estilos.map((q, i) => ({ id: 'formatar.estiloCelula|p:' + i, nome: q.nome, cor: q.e.fundo || q.e.cor || '#ffffff', dica: q.nome + '|Estilo feito nesta planilha.' })), '-'] : []);
 
 const CHAVE = 'planilha-fn-recentes', PADRAO = ['SUM', 'AVERAGE', 'IF', 'COUNT', 'MAX', 'MIN', 'SUMIF', 'XLOOKUP', 'PMT', 'STDEV.S'];

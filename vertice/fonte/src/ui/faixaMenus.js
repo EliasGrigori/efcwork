@@ -8,7 +8,7 @@ import { NOME_TIPO, NOVOS_CX } from '../planilha/graficos.js';
 import { PALETAS, ESTILOS_RAPIDOS, LAYOUTS_RAPIDOS } from '../planilha/graficoPlano.js'; /* v0.6.188: cores do gráfico do quadro */
 import { MARGENS, PAPEIS } from '../planilha/impressao.js';
 import { AJUSTES, CONGELAR } from '../planilha/faixaExtra.js';
-import { itensDosEstilos, itensRecentes } from '../planilha/menusVivos.js'; import { CORES_FOCO } from '../planilha/focoCelula.js'; /* v0.6.333 */
+import { itensDosEstilos, itensRecentes } from '../planilha/menusVivos.js'; import { CORES_FOCO } from '../planilha/focoCelula.js'; /* v0.6.333 */ import { TEMAS_PL } from '../planilha/menusVivos.js'; /* v0.6.336 */
 import { FONTES_Q, garantirFonte } from '../quadro/fontesQ.js'; /* v0.6.57 */
 import { TEXTURAS } from '../quadro/texturas.js';
 import { conjuntosPessoais } from '../documento/conjuntosEstilo.js'; /* v0.6.206 */
@@ -400,6 +400,8 @@ export const MENUS_FAIXA = {
   fnRec: { nome: 'Inserir Função', ic: 'n:fnRec', direto: 'formula.inserir', principal: true, lado: true, seta: 'Usadas Recentemente', dica: 'Usadas Recentemente|As dez últimas funções que você escolheu.', itens: () => [{ cab: 'Usadas Recentemente' }, ...itensRecentes()], classe: 'fn' },
   opcoesCalculo: { nome: 'Opções de Cálculo', ic: 'n:opcoesCalculo', valor: 'valor.calculo', dica: 'Opções de Cálculo|No automático, a planilha se calcula a cada mudança. No manual, ela espera o Calcular Agora (F9).',
     itens: [{ id: 'formula.opcoesCalculo|auto', v: 'auto', nome: 'Automático' }, { id: 'formula.opcoesCalculo|manual', v: 'manual', nome: 'Manual' }, '-', { id: 'formula.iterativo', nome: 'Cálculo Iterativo…' }] },
+  /* v0.6.336: Temas, Cores e Fontes da planilha */
+  temaPl: { nome: 'Temas', ic: 'n:temasDoc', valor: 'valor.temaPl', dica: 'Temas|As cores e as fontes da planilha de uma vez, com os temas do Office.', itens: () => [...TEMAS_PL.map((t) => ({ id: 'planilha.tema|' + t.nome, v: t.nome, nome: t.nome, cor: t.cor })), '-', { id: 'planilha.temaCores', nome: 'Cores…' }, { id: 'planilha.temaFontes', nome: 'Fontes…' }] },
   dividirPl: { nome: 'Dividir', ic: 'n:dividirVista', direto: 'exibir.dividirVista', seta: 'Como dividir', valor: 'valor.dividir', dica: 'Dividir|Duas vistas da mesma aba, cada uma com a rolagem dela: dá para ver o começo e o fim ao mesmo tempo.',
     itens: [{ id: 'exibir.dividirVista|cima', v: 'cima', nome: 'Em cima e embaixo' }, { id: 'exibir.dividirVista|lado', v: 'lado', nome: 'Lado a lado' }, '-', { id: 'exibir.dividirVista|nao', v: 'nao', nome: 'Tirar a divisão' }] },
   foco: { nome: 'Célula em Foco', ic: 'n:focoCelula', direto: 'exibir.focoCelula', seta: 'Cor do foco', valor: 'valor.foco', dica: 'Célula em Foco|Pinta de leve a linha e a coluna da célula escolhida, para não se perder numa planilha larga.',

@@ -5,7 +5,7 @@
    5. Trocar na aba toda (só nas janelas de célula)                  6. Aviso de leitura (contraste da letra com o fundo) */
 import { useState } from 'react';
 import { Icone } from '../ui/comum.jsx';
-import { estiloDe } from './modelo.js';
+import { estiloDe } from './modelo.js'; import { VIVO } from './menusVivos.js'; import { paletaDoTema } from './temaPlanilha.js'; /* v0.6.336: as cores do tema */
 
 export const CORES_PALETA = [
   ['#000000', 'Preto'], ['#595959', 'Cinza escuro'], ['#7f7f7f', 'Cinza'], ['#c00000', 'Vermelho escuro'], ['#ff0000', 'Vermelho'],
@@ -128,12 +128,12 @@ export function PainelCores({ rotulo, valor, aoMudar, semCor = 'Sem cor', cores 
     <div className="cr-painel" role="group" aria-label={rotulo || 'Cores'} data-cores>
       {rotulo && <span className="cr-rot">{rotulo}</span>}
       <div className="cr-abas" role="tablist">
-        {[['tema', 'Paleta'], ['doc', 'Desta planilha'], ['rec', 'Recentes']].map(([k, t]) => (
+        {[['tema', 'Paleta'], ...(VIVO.tema ? [['cores', 'Do tema']] : []), ['doc', 'Desta planilha'], ['rec', 'Recentes']].map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={aba === k} className={aba === k ? 'on' : ''} data-cr-aba={k} onClick={() => setAba(k)}>{t}</button>
         ))}
       </div>
       {semCor !== null && <button type="button" className={'cr-sem' + (!atual ? ' on' : '')} onClick={() => escolher(undefined)}>{semCor}</button>}
-      {lista.length ? (
+      {aba === 'cores' ? <div className="cr-tema" data-cr-tema>{paletaDoTema(VIVO.tema).map((col, i) => <span key={i}>{col.map(([hex, nome], j) => <button key={j} type="button" className={atual === hex ? 'on' : ''} title={nome} aria-label={nome} aria-pressed={atual === hex} style={{ background: hex }} data-cor={hex} onClick={() => escolher(hex)} />)}</span>)}</div> : lista.length ? (
         <div className="cr-amostras">
           {lista.map(([hex, nome]) => (
             <span key={hex} className="cr-am-c">

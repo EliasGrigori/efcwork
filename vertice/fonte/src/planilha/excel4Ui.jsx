@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as FA from './filtroAvancado.js';
 import * as AD from './analiseDados.js';
+import * as T from './temaPlanilha.js';
 import { lerCelula } from './hipoteses.js';
 import { letraCol, textoFaixa } from './ref.js';
 import { lerNumeroPt } from './valores.js';
@@ -96,6 +97,17 @@ export function JanelaNovoEstilo({ x, e, aoFechar }) {
         {lista.length > 0 && <details className="hp-mais"><summary>{plural(lista.length, 'estilo feito', 'estilos feitos')} nesta planilha</summary>{lista.map((q, i) => <div key={q.nome} className="x4-est"><i style={{ background: q.e.fundo || '#ffffff', color: q.e.cor || '#1f1f1f', fontWeight: q.e.b ? 700 : 400 }}>Aa</i><b>{q.nome}</b><button type="button" className="iconbtn" data-ne-tirar={i} aria-label={`Apagar o estilo ${q.nome}`} title="Apagar" onClick={() => setLista(lista.filter((_, j) => j !== i))}><Icone n="lixeira" /></button></div>)}</details>}
         {lista.length !== feitos.length && <button type="button" className="btn sm" data-ne-so-apagar onClick={() => gravar(lista, 'Apagar estilos de célula', 'Estilos apagados. As células que já usavam ficam como estão.')}>Só apagar os que tirei da lista</button>}
       </div>
+    </Janela>
+  );
+}
+
+/* ---------- Temas (v0.6.336): a mesma escolha da faixa, com as cores à mostra (celular e busca de comandos) ---------- */
+export function JanelaTema({ x, qual, aoFechar }) {
+  const [op, setOp] = useState(() => T.nomesAtuais(x.c)[qual]), lista = qual === 'fontes' ? T.NOMES_FONTES : qual === 'cores' ? T.NOMES_CORES : T.NOMES_TEMAS, tit = { tema: 'Temas', cores: 'Cores do Tema', fontes: 'Fontes do Tema' }[qual];
+  const ok = () => { const r = T.mudarTema(x.c, { [qual]: op }); aoFechar(); if (Object.keys(r.mud).length) x.mudar(r.mud, `${tit}: ${op}`); };
+  return (
+    <Janela titulo={tit} icone={{ tema: 'n:temasDoc', cores: 'n:coresTema', fontes: 'n:fontesTema' }[qual]} aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={lista.includes(op)} dado="data-tm-ok" rotulo="Aplicar" />}>
+      <div className="janela-c rg-corpo"><div className="tm-lista" role="radiogroup" aria-label={tit}>{lista.map((n) => { const cs = T.coresDe(qual, n), f = T.fontesDe(qual, n); return <button key={n} type="button" role="radio" aria-checked={op === n} className={'tm-it' + (op === n ? ' on' : '')} data-tm={n} onClick={() => setOp(n)} onDoubleClick={ok}><b>{n}</b>{cs && <span className="tm-cores" aria-hidden="true">{cs.map((h, i) => <i key={i} style={{ background: '#' + h }} />)}</span>}{f && <small style={{ fontFamily: `'${f[1]}'` }}>{f[1]}</small>}</button>; })}</div></div>
     </Janela>
   );
 }

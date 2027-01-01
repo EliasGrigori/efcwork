@@ -1,0 +1,11 @@
+/* v0.6.336: Layout da Página › Temas. Uso: node scripts/_rodar.mjs testar-tema (e -cel) */
+import { comecar } from './ferramentas/base.mjs';
+const { p, diz, passo, abrir, comando, ir, foto, fim, CEL } = await comecar(), w = (n) => p.waitForTimeout(n); await abrir('testes/amostras/amostra-tema.xlsx', '.pl-cv', 1000);
+const barras = () => p.evaluate(() => [...document.querySelectorAll('.pl-obj svg rect')].map((r) => (r.getAttribute('fill') || '').toLowerCase())), tem = async (h) => (await barras()).includes(h);
+await passo('Temas', async () => {
+  if (CEL) await ir('G6'); diz('o gráfico começa com as cores do arquivo', await tem('#4f81bd'), (await barras()).slice(0, 4).join()); if (CEL) { await comando('Tema da Planilha'); await p.locator('[data-tm="Faceta"]').click(); await foto('tema-janela'); await p.locator('[data-tm-ok]').click(); } else { await p.locator('.tabs .tab', { hasText: /^\s*Layout da Página\s*$/ }).first().click(); await p.locator('[data-menu-faixa="temaPl"]').click(); await w(250); diz('a lista marca o tema de agora', await p.locator('.rb-lista .on').innerText() === 'Office 2007 - 2010'); await foto('tema-lista'); await p.locator('[data-cmd="planilha.tema|Faceta"]').click(); } await w(900); diz('o gráfico muda de cor', await tem('#90c226') && !await tem('#4f81bd'), (await barras()).slice(0, 4).join()); await foto('tema'); await p.keyboard.press('Control+z'); await w(600); diz('Desfazer volta', await tem('#4f81bd'));
+});
+await passo('cores do tema na escolha de cor', async () => {
+  await ir('B8'); await comando('Cores do Tema'); await p.waitForSelector('[data-tm]'); await foto('tema-cores'); diz('doze conjuntos', await p.locator('[data-tm]').count() === 12); await p.locator('[data-tm="Verde"]').click(); await p.locator('[data-tm-ok]').click(); await w(700); if (CEL) await ir('G6'); diz('só as cores mudam', await tem('#549e39')); await ir('B8'); await comando('Cor de preenchimento'); await p.waitForSelector('[data-cr-aba="cores"]'); await p.locator('[data-cr-aba="cores"]').click(); await w(200); diz('60 tons do tema', await p.locator('[data-cr-tema] button').count() === 60); await p.locator('[data-cr-tema] [data-cor="#549e39"]').first().click(); await foto('tema-paleta'); await p.locator('.janela .btn.primary').click(); await w(400); diz('a janela fecha', await p.locator('.janela').count() === 0);
+});
+await fim();

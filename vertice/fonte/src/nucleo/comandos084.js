@@ -84,6 +84,9 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  C('planilha.tema', 'Tema da Planilha', 'n:temasDoc', { chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['temas', 'trocar as cores', 'tema do office', 'aparência da planilha'] }),
+  C('planilha.temaCores', 'Cores do Tema', 'n:coresTema', { chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['paleta', 'cores da planilha', 'trocar cores'] }),
+  C('planilha.temaFontes', 'Fontes do Tema', 'n:fontesTema', { chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['letra da planilha toda', 'fonte padrão', 'trocar a letra'] }),
   C('dados.solver', 'Solver', 'n:solver', { chega: 'v0.6.335', mods: ['planilha'], acao: 'planilha.editar', sin: ['otimizar', 'melhor resultado', 'maior lucro', 'menor custo', 'programação linear', 'restrições', 'quanto plantar'] }),
   /* v0.6.333 (Excel, parte 4): Caixa de Seleção, Opções de Cálculo, Célula em Foco, Limpar e outros */
   C('inserir.caixaSelecao', 'Caixa de Seleção', 'n:caixaCelula', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['checkbox', 'caixinha', 'marcar feito', 'lista de verificação', 'checklist', 'tarefa feita'] }),

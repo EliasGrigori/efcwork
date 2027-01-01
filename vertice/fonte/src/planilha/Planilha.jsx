@@ -21,7 +21,7 @@ import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js'; import { JanelaLocalizar } from './localizarUi.jsx'; import { irEspecial, nomesDaSelecao, palpiteDaSerie, preencherSerie, TIPOS_IR } from './irEspecial.js'; import { JanelaIrEspecial, JanelaNomesSelecao, JanelaSerie, JanelaUsarNome } from './irEspecialUi.jsx'; import { passosLocalizar, passosSubstituir, proximoDe, rxDe, trocarNaCelula } from './localizar.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
-import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarExcel4, limparFiltroAvancado } from './excel4.js'; import { alternarCaixas, apagarCaixas, caixaEm } from './caixaCelula.js'; import { VIVO, anotarUso } from './menusVivos.js'; import { corDoFoco } from './focoCelula.js'; /* v0.6.333 */ import { VistaDividida, limites } from './vistaDividida.jsx'; /* v0.6.334 */ import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
+import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarExcel4, limparFiltroAvancado } from './excel4.js'; import { alternarCaixas, apagarCaixas, caixaEm } from './caixaCelula.js'; import { VIVO, anotarUso } from './menusVivos.js'; import { corDoFoco } from './focoCelula.js'; /* v0.6.333 */ import { VistaDividida, limites } from './vistaDividida.jsx'; import { nomesAtuais } from './temaPlanilha.js'; /* v0.6.334 */ import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
@@ -2537,7 +2537,7 @@ export function Planilha({ arquivo, cx }) {
       default: return false;
     }
   };
-  VIVO.estilos = c.estCel || []; /* v0.6.333: a lista Estilos de Célula */
+  VIVO.estilos = c.estCel || []; VIVO.tema = c; /* v0.6.333: a lista Estilos de Célula */
   const ligado = (id) => {
     if (id.startsWith('tabela.')) return tv.ligado(id);
     switch (id) {
@@ -2564,7 +2564,7 @@ export function Planilha({ arquivo, cx }) {
       case 'exibir.grade': return !aba.semGrade;
       case 'exibir.titulos': return !aba.semCab;
       case 'exibir.dividirVista': return !!dividida; case 'valor.dividir': return dividida ? dividida.modo : 'nao'; /* v0.6.334 */
-      case 'exibir.focoCelula': return !!prefs.foco && prefs.foco !== 'nao'; case 'valor.foco': return prefs.foco || 'nao'; case 'valor.calculo': return c.calcMan ? 'manual' : 'auto'; /* v0.6.333 */
+      case 'exibir.focoCelula': return !!prefs.foco && prefs.foco !== 'nao'; case 'valor.foco': return prefs.foco || 'nao'; case 'valor.temaPl': return nomesAtuais(c).tema; /* v0.6.336 */ case 'valor.calculo': return c.calcMan ? 'manual' : 'auto'; /* v0.6.333 */
       case 'exibir.folhaClara': return !!prefs.folhaClara || areaClara();
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
       case 'exibir.mostrarFx': return !prefs.semFx;

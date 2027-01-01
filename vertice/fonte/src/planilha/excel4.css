@@ -48,3 +48,10 @@
 @media (prefers-reduced-motion: reduce) { .sv-gira { animation-duration: 4s; } }
 .sv-tab { max-height: 260px; overflow: auto; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border); } .sv-tab table { width: 100%; border-collapse: collapse; font-size: 13px; } .sv-tab th, .sv-tab td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border); font-weight: 400; } .sv-tab th:first-child { text-align: left; } .sv-tab thead th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; } .sv-tab .alvo th, .sv-tab .alvo td { font-weight: 700; }
 @media (max-width: 560px) { .sv-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .sv-lin input:first-child { grid-column: 1; } .sv-lin select { grid-column: 2; } .sv-lin input[data-sv-d], .sv-nada { grid-column: 1 / 3; grid-row: 2; } .sv-lin .iconbtn { grid-column: 3; grid-row: 1; } .sv-nada { display: none; } .sv-lin input, .sv-lin select { height: 44px; } }
+
+/* v0.6.336: Temas */
+.tm-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.tm-it { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; font: inherit; } .tm-it:hover { background: var(--surface-2); } .tm-it.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.tm-it b { font-size: 13px; } .tm-it small { color: var(--text-muted); } .tm-cores { display: flex; gap: 3px; } .tm-cores i { width: 18px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cr-tema { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; } .cr-tema > span { display: grid; gap: 3px; } .cr-tema button { height: 20px; border: 0; padding: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); cursor: pointer; } .cr-tema > span button:first-child { margin-bottom: 4px; } .cr-tema button.on { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (pointer: coarse) { .cr-tema button { height: 30px; } }
