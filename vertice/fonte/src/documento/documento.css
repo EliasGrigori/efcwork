@@ -713,6 +713,7 @@ body .toasts[data-com~=painel][data-menu=cel] { bottom: auto; top: calc(56px + e
 .dc-texto.dc-marcas .dc-cod-oculto { display: inline; }
 /* v0.6.154 (0.7.7a): texto oculto só aparece com o ¶ (sublinhado pontilhado); o Pincel de Formatação ligado muda o cursor */
 .dc-texto.dc-marcas { --dc-oculto: inline; }
+.dc-texto:not(.dc-marcas) > .dc-p-some { display: none; }
 .dc-texto.dc-pincel-fmt, .dc-texto.dc-pincel-fmt * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 2v14M1.5 2h5M1.5 16h5'/%3E%3Crect x='12' y='3' width='9' height='5' rx='1' fill='%23f3d68b'/%3E%3Cpath d='M16.5 8v3h-4v3'/%3E%3C/svg%3E") 4 9, text; }
 .dc-jan .dc-fonte-previa { min-height: 54px; display: flex; align-items: center; justify-content: center; padding: 8px 12px; border: 1px solid var(--border-light, var(--border)); border-radius: 8px; background: #fff; color: #000; overflow: hidden; white-space: nowrap; }
 .dc-jan .dc-fonte-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
@@ -910,3 +911,7 @@ body[data-theme=dark] .dc-painel-estilos .dc-est-nome span { filter: brightness(
 .dc-bloco-edicao { position: absolute; z-index: 25; box-sizing: border-box; background: #fff; outline: 1.5px dashed #865f1f; outline-offset: 3px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
 .dc-bloco-edicao .dc-texto { min-height: inherit; }
 .dc-vao-ini { border: 0 !important; padding: 0 !important; background: none !important; }
+/* v0.6.324 (D-255, D-258): o separador que o editor põe ao lado de uma figura com texto em volta, ou de uma equação em linha própria, ocupava uma linha
+   só dele: a figura descia e o texto não contornava, e a equação ficava com uma linha vazia em cima e outra embaixo */
+.dc-texto img.ProseMirror-separator { border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
+.dc-texto img.ProseMirror-separator:has(+ .dc-ancora), .dc-texto img.ProseMirror-separator:has(+ .dc-eq-bloco) { position: absolute; }

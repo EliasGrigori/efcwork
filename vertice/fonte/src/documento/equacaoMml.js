@@ -123,7 +123,7 @@ export function elementoEquacao(doc, bruto) {
   s.className = 'dc-eq' + (eq.para ? ' dc-eq-exib' : '');
   s.setAttribute('contenteditable', 'false');
   s.setAttribute('data-eq', eq.para ? 'exibicao' : 'linha');
-  if (eq.para) s.style.cssText = 'display:block;margin:0.2em 0';
+  if (eq.para) s.style.cssText = 'display:block;padding:0.2em 0' /* v0.6.324 (D-258): com margem, a medida da folha não contava o espaço */;
   s.innerHTML = mmlDaEquacao(eq);
   return s;
 }

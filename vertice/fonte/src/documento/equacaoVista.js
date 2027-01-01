@@ -30,7 +30,7 @@ export function vistaEquacao(doc, node, view, getPos, ctx) {
     if (!el) { el = elementoEquacao(doc, node.attrs.bruto); dom.prepend(el); return; }
     el.className = 'dc-eq' + (eq.para ? ' dc-eq-exib' : '');
     el.setAttribute('data-eq', eq.para ? 'exibicao' : 'linha');
-    el.style.cssText = eq.para ? 'display:block;margin:0.2em 0' : '';
+    el.style.cssText = eq.para ? 'display:block;padding:0.2em 0' : '';
     el.innerHTML = mmlDaEquacao(eq);
   };
   desenhar();

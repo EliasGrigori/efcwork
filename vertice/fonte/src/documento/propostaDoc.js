@@ -38,7 +38,7 @@ export function paragrafosDe(corpo) {
     if (b.type.name === 'paragrafo') { const p = modelo(b); out.push({ n: out.length + 1, bloco, dentro: 0, pos: posB, no: b, p, tabela: false, sozinho: doc.childCount < 3, ...textoComSinais(p) }); return; }
     if (b.type.name !== 'tabela') return;
     let k = 0, cega = false; b.descendants((x) => { if (x.type.name === 'ilhaBloco') cega = true; return !cega; }); /* célula com controle do Word: a ordem na folha não bate com a do texto */
-    b.descendants((x, pos, pai) => { if (x.type.name !== 'paragrafo') return true; const p = modelo(x); out.push({ n: out.length + 1, bloco, dentro: cega ? -1 : k, pos: posB + 1 + pos, no: x, p, tabela: true, sozinho: pai.childCount < 2, ...textoComSinais(p) }); k += 1; return false; });
+    b.descendants((x, pos, pai) => { if (x.type.name !== 'paragrafo') return true; const p = modelo(x); out.push({ n: out.length + 1, bloco, dentro: cega ? -1 : k, pos: posB + 1 + pos, no: x, p, tabela: true, sozinho: pai.childCount < 2 || (pai.lastChild === x && pai.child(pai.childCount - 2).type.name !== 'paragrafo') /* v0.6.324: depois da tabela de dentro, a célula precisa terminar num parágrafo */, ...textoComSinais(p) }); k += 1; return false; });
   });
   return { doc, lista: out };
 }
