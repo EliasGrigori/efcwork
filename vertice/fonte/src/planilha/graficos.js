@@ -160,6 +160,22 @@ export function escala(min, max, alvo = 5) {
   return { min: a, max: b, passo, ticks };
 }
 
+/** v0.6.328 (D-318): a escala automática do Excel, para os gráficos que vieram dele (e do Word). Começa no zero quando a diferença passa de 1/6 do maior
+    valor, sobra 5% antes da ponta, e o passo é 1, 2 ou 5 × 10ⁿ. maxDiv = quantos intervalos cabem; fx = { min, max, passo } escritos no eixo. */
+export function escalaExcel(mn, mx, maxDiv = 10, { pct = false, zero = false, fx = {} } = {}) {
+  if (!ehNum(mn) || !ehNum(mx)) { mn = 0; mx = 1; }
+  const dif = mx - mn, temMin = ehNum(fx.min), temMax = ehNum(fx.max); let lo, hi;
+  if (mn === mx) { lo = Math.min(0, mn); hi = Math.max(0, mx); if (lo === hi) hi = 1; else if (!pct) { lo *= 1.05; hi *= 1.05; } }
+  else if (mn >= 0) { lo = zero || dif / mx > 1 / 6 ? 0 : mn - dif / 2; hi = mx + 0.05 * (mx - (lo === 0 ? 0 : mn)); } else if (mx <= 0) { hi = zero || dif / -mn > 1 / 6 ? 0 : mx + dif / 2; lo = mn - 0.05 * ((hi === 0 ? 0 : mx) - mn); } else { lo = mn - 0.05 * dif; hi = mx + 0.05 * dif; }
+  if (pct) { hi = mx > 0 ? Math.min(hi, 1) : 0; lo = mn < 0 ? Math.max(lo, -1) : 0; }
+  if (temMin) lo = fx.min; if (temMax) hi = fx.max; if (hi <= lo) { if (temMax && !temMin) lo = hi - 1; else hi = lo + 1; }
+  let passo = ehNum(fx.passo) && fx.passo > 0 ? fx.passo : 0, a = lo, b = hi; const baixo = (p) => (temMin ? lo : Math.floor(lo / p + 1e-9) * p), alto = (p) => (temMax ? hi : temMin && !passo ? lo + Math.ceil((hi - lo) / p - 1e-9) * p : Math.ceil(hi / p - 1e-9) * p);
+  if (!passo) { const p10 = 10 ** (Math.floor(Math.log10((hi - lo) / Math.max(2, maxDiv))) - 1); for (const m of [1, 2, 5, 10, 20, 50, 100, 200, 500]) { passo = m * p10; if ((alto(passo) - baixo(passo)) / passo <= Math.max(2, maxDiv) + 1e-6) break; } }
+  a = baixo(passo); b = alto(passo); if ((b - a) / passo > 200) passo = (b - a) / 10;
+  const ticks = []; for (let v = a; v <= b + passo * 1e-6; v += passo) ticks.push(+v.toFixed(10));
+  return { min: +a.toFixed(10), max: +b.toFixed(10), passo, ticks };
+}
+
 /* cópia segura de um objeto que veio de fora (sem funções, com limite de tamanho) */
 function copiaJson(x, max = 400000) {
   if (!x || typeof x !== 'object') return undefined;

@@ -28,7 +28,7 @@ import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt
 import * as O from './operacoes.js'; import { mesclarAtraves, perdeAoMesclarAtraves } from './mesclarAtraves.js'; /* v0.6.176 */ import { selecaoDaVista, cantoDaVista, vistaDeAgora } from './vistaXl.js'; /* v0.6.177 */ import { acompanharTexto, alturaDaLinha, criarMedidor, familiaDa } from './alturaTexto.js'; /* v0.6.302 */
 import * as D from './dados.js';
 import { JanelaClassificar, JanelaDuplicados, JanelaTravar, JanelaExpandirOrdem } from './dadosUi.jsx';
-import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, lugarLivre, ancoraNoPonto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
+import { objetosDaAba, novaAssinatura, novoGrafico, novaImagem, novoBotao, caberImagem, GR, IMG, BTN, mudancaObjetos, comObjeto, semObjeto, retDoObjeto, lugarLivre, ancoraNoPonto, ancoraDoSolto, recorteDoObjeto, pedacosDoObjeto, MAX_OBJETOS, idObjeto } from './objetos.js';
 import { FM, temLink, textoDaForma } from './formas.js';
 import { FormaView, JanelaForma, valoresLigados } from './formasUi.jsx';
 import * as I from './inserir.js'; import { abasEntre } from './variasAbas.js'; /* v0.6.258 */
@@ -1229,7 +1229,7 @@ export function Planilha({ arquivo, cx }) {
     const nomeDo = { grafico: 'gráfico', imagem: 'imagem', botao: 'botão', forma: 'forma' }[o.tipo] || 'assinatura';
     if (a.modo === 'mover') {
       /* o canto de cima à esquerda decide a célula; fora da área das células, volta para a borda */
-      const an = ancoraNoPonto(G, Math.max(G.hw + 1, a.x), Math.max(G.hh + 1, a.y));
+      const an = ancoraDoSolto(G, o, a.x, a.y);
       let lista = comObjeto(objs, o.id, an);
       /* v0.6.8: grupo do Excel com gráfico dentro (velocímetro sobre o painel): o gráfico vai junto, e os dois continuam
          voltando juntos para o Excel */
@@ -3501,6 +3501,7 @@ export function Planilha({ arquivo, cx }) {
           style={{ left: Math.max(0, Math.min(tam.W - 2, G.xDe(sel.ativa.c))), top: Math.max(0, Math.min(tam.H - 2, G.yDe(sel.ativa.l))) }}
           autoCapitalize="off" autoComplete="off" spellCheck={false} inputMode={cel ? 'none' : undefined}
           onKeyDown={teclaGrade}
+          onFocus={() => { if (!editRef.current) return; setTimeout(() => { const e = editRef.current, r = e && document.activeElement === capRef.current && (e.onde === 'barra' ? campoBarra : campoCel).current; if (r) r.focar(); }, 0); }} /* v0.6.327 (D-303): com a célula sendo escrita, fechar uma janela devolvia o foco para a grade: nem o Esc nem as letras chegavam ao texto */
           onInput={(ev) => {
             const t = ev.target.value; ev.target.value = '';
             if (!t || /^[\r\n\t]+$/.test(t) || editRef.current) return;

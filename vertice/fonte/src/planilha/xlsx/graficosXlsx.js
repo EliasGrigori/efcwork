@@ -13,7 +13,7 @@ import { comDesvio, parteDe } from '../../nucleo/corDrawing.js';
 import { arvore, filho, filhos, em, val, valNum, valBool, textoDe, busca } from './xmlArvore.js';
 import { letraCol, lerChave } from '../ref.js';
 import { lerFiguraDaAncora } from './imagensXlsx.js';
-import { lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
+import { ancoraEscondida, lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
 import { LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao, estiloDe } from '../modelo.js';
 import { ehFxResumo, dadosDaFaixa, faixaDoResumo, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
 import { construir, seriesDe, clonar, refsDoPlano, materializarCores } from '../graficoPlano.js';
@@ -239,7 +239,12 @@ function lerSerie(s, tema) {
     for (const u of filhos(dl, 'dLbl')) {
       const i = valNum(u, 'idx');
       if (!ehNum(i)) continue;
-      const Ru = lerRotulos(u, tema);
+      let Ru = lerRotulos(u, tema); const tt = filho(u, 'tx'), cr = tt && filho(tt, 'rich');
+      /* v0.6.328 (D-319): rótulo escrito à mão (ou ligado a uma célula): antes aparecia o valor */
+      if (tt && !valBool(u, 'delete')) {
+        const todos = (no, n) => no.k.flatMap((q) => (q.n === n ? [q] : todos(q, n))), txt = cr ? (todos(cr, 'fld').length ? null : filhos(cr, 'p').map((q) => todos(q, 't').map((x) => x.t || '').join('')).join('\n')) : ((lerCache(tt).txt || [])[0] ?? null);
+        if (txt) { const f = cr && todos(cr, 'rPr')[0], cp = f && f.a.sz ? { tam: +f.a.sz / 100 } : {}; Ru = { ...(Ru || { val: true }), ...cp, ...(f && f.a.b === '1' ? { negrito: true } : {}), txt: txt.slice(0, 500) }; }
+      }
       (S.pontos[i] || (S.pontos[i] = {})).rotulo = Ru === null ? false : Ru || undefined;
     }
   }
@@ -599,6 +604,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         tipo = tipoDoElemento(el);
         if (!el) { fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
       }
+      if (ancoraEscondida(el) && !/<a14:compatExt\b/.test(an.dentro)) continue; /* D-308 */
       const geo = geoDaAncora(an, aba);
       /* v0.6.3: figuras (imagens) presas a células */
       if (tipo === 'pic') {
@@ -799,7 +805,7 @@ export function xmlDoPlano(P0, ctx = {}) {
         pts += `<c:dPt><c:idx val="${k}"/>${G.tipo === 'bar' ? '<c:invertIfNegative val="0"/>' : ''}${linha && p.marcador ? marcadorXml(p.marcador, corS) : ''}<c:bubble3D val="0"/>${p.explodir ? `<c:explosion val="${Math.round(p.explodir)}"/>` : ''}${spPr(linha ? null : p.preench, linha ? null : p.contorno, p.efeito)}</c:dPt>`;
       }
       if (p.rotulo === false) dl += `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>`;
-      else if (p.rotulo) dl += `<c:dLbl><c:idx val="${k}"/>${rotulosXml({ ...(S.rotulos || {}), ...p.rotulo }, G.tipo)}</c:dLbl>`;
+      else if (p.rotulo) dl += `<c:dLbl><c:idx val="${k}"/>${p.rotulo.txt ? `<c:tx><c:rich><a:bodyPr/><a:lstStyle/>${String(p.rotulo.txt).split('\n').map((t) => `<a:p><a:r><a:rPr lang="pt-BR"/><a:t>${escapar(t)}</a:t></a:r></a:p>`).join('')}</c:rich></c:tx>` : ''}${rotulosXml({ ...(S.rotulos || {}), ...p.rotulo }, G.tipo)}</c:dLbl>`;
     }
     const faixaRot = S.rotulos && S.rotulos.faixa && S.rotFaixa ? tr(S.rotFaixa.ref) : null;
     const dLbls = S.rotulos || dl ? `<c:dLbls>${dl}${S.rotulos ? rotulosXml(S.rotulos, G.tipo) : '<c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>'}${G.tipo === 'pie' ? '<c:showLeaderLines val="1"/>' : ''}${faixaRot ? `<c:extLst><c:ext uri="${URI_ROT_MOSTRA}" xmlns:c15="${NS_C15}"><c15:showDataLabelsRange val="1"/></c:ext></c:extLst>` : ''}</c:dLbls>` : '';

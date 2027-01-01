@@ -211,6 +211,7 @@ export function lerMesAno(s) {
 export const lerDataPorExtenso = (s) => dataPorExtenso(s);
 export function lerValorTexto(t) {
   const s = String(t).trim(); let n = lerNumeroPt(s); if (n != null) return n; if (!/^[-+(]?\s*(R\$|[\d,])/i.test(s)) return lerMesAno(s);
+  { const f = /^([+-])?(\d+) +(\d{1,5})\/([1-9]\d{0,4})$/.exec(s); if (f) return (f[1] === '-' ? -1 : 1) * (+f[2] + f[3] / f[4]); } /* v0.6.328: 1 1/2 */
   if (/%$/.test(s)) { n = lerNumeroPt(s.slice(0, -1)); return n == null ? null : n / 100; }
   if (/R\$/i.test(s)) return lerNumeroPt(s.replace(/^([-+(]?)\s*R\$\s*/i, '$1'));
   const m = /^(\S.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/.exec(s), dia = (x) => lerDataTexto(x) ?? dataPorExtenso(x) ?? lerMesAno(x); if (m) { const d = dia(m[1]), h = lerHoraTexto(m[2]); return d == null || h == null ? null : d + h; }

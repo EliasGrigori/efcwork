@@ -8,14 +8,14 @@ import { svgDaImagem } from './imagemAparencia.js';
 import { eixo, largPadrao, altPadrao, estiloDe, mescladas, mesclaEm } from './modelo.js';
 import { textoCelula } from './grade.js';
 import { objetosDaAba } from './objetos.js';
-import { svgDaForma } from './formas.js';
+import { folgaDoDesenho, svgDaForma } from './formas.js';
 import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
 import { lerFaixaDoLivro } from './xlsx/graficosXlsx.js';
 import { dadosDoMini, temMini } from './minigraficos.js'; import { temFoto } from './fotoCelula.js'; import { fotoDaCelula, fotoParaPapel } from './fotoInternet.js'; /* v0.6.231 e v0.6.232 */
-import { paginar, normalizarImp, lerAreas } from './impressao.js';
-import { desenharPaginas, svgDaPagina } from './paginaDesenho.js';
+import { paginar, normalizarImp, lerAreas, PX_PT } from './impressao.js'; import { larguraHelvetica } from './impressaoPdf.js';
+import { desenharPaginas, svgDaPagina, FATOR_FONTE } from './paginaDesenho.js';
 
 /** Texto da célula ligada a uma forma (caixa de texto que mostra o valor da célula). */
 export const lerLigadoDe = (c, motor, idPadrao) => (lg) => {
@@ -68,6 +68,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   const comBarras = temBarras(A), comIcones = temIcones(A);
   const comMini = temMini(A), escMini = new Map();
   const objetos = objetosDaAba(A).map((o) => {
+    const folga = folgaDoDesenho(o); if (folga) o = { ...o, folga }; /* v0.6.328 (D-310) */
     if (o.tipo === 'grafico') {
       return { ...o, svg: svgDoGraficoDoLivro(c, motor, idA, o.g, { w: o.w, h: o.h }) };
     }
@@ -99,6 +100,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
 export function areaUsada(c, motor, idA) {
   const A = c.abas[idA];
   let l2 = -1, c2 = -1;
+  const fim = new Map(); /* a última célula com texto de cada linha */
   for (const [k, x] of Object.entries(A.cel || {})) {
     if (!x) continue;
     const e = x.s ? (c.estilos[x.s] || {}) : {};
@@ -107,9 +109,18 @@ export function areaUsada(c, motor, idA) {
     /* fórmula que dá vazio (a folga copiada até o fim) não estica a impressão */
     if (p && !e.fundo && !e.bd && (x.v === '' || x.f !== undefined)) { let v; try { v = motor.valor(idA, p.l, p.c); } catch { v = null; } if (v == null || v === '') continue; }
     if (p) { if (p.l > l2) l2 = p.l; if (p.c > c2) c2 = p.c; }
+    if (p && (x.v !== undefined || x.f !== undefined)) { const u = fim.get(p.l); if (!u || p.c > u.c) fim.set(p.l, { c: p.c, e, x }); }
   }
   const ec = eixo(A.larg, A.ocC, largPadrao(A), MAX_COL), el = eixo(A.alt, A.ocL, altPadrao(A), MAX_LIN);
-  for (const o of objetosDaAba(A)) { const cf = ec.em(ec.pos(o.c) + o.dx + o.w - 1), lf = el.em(el.pos(o.l) + o.dy + o.h - 1); if (lf > l2) l2 = lf; if (cf > c2) c2 = cf; }
+  for (const o of objetosDaAba(A)) { const fg = folgaDoDesenho(o), d = fg && Math.max(...fg) >= 4 ? fg : [0, 0, 0, 0]; /* v0.6.328: a forma virada conta até onde ela chega */ const cf = ec.em(ec.pos(o.c) + o.dx + o.w + d[2] - 1), lf = el.em(el.pos(o.l) + o.dy + o.h + d[3] - 1); if (lf > l2) l2 = lf; if (cf > c2) c2 = cf; }
+  /* v0.6.328 (D-304): o texto que passa da última coluna usada sai inteiro, como no Excel (antes era cortado na beirada) */
+  const ms = mescladas(A);
+  for (const [l, u] of fim) {
+    const e = u.e, larg = ec.tam(u.c); if (e.qb || e.rot || larg <= 0 || (typeof u.x.v === 'string' && u.x.v.length * (e.tam || 11) < larg * 0.9) || mesclaEm(ms, l, u.c)) continue;
+    const tc = textoCelula(motor, c, idA, l, u.c); if (typeof tc.v !== 'string' || tc.al === 'd' || !tc.t || String(tc.t).includes('\n')) continue;
+    const w = larguraHelvetica(String(tc.t), (e.tam || 11) * FATOR_FONTE, !!e.b) / PX_PT + 3, sobra = tc.al === 'c' ? (w - larg) / 2 : w - larg; if (sobra <= 1) continue;
+    const cf = ec.em(ec.pos(u.c) + larg + sobra); if (cf > c2) c2 = Math.min(cf, u.c + 60);
+  }
   for (const k of Object.keys(A.mini || {})) { const p = lerChave(k); if (p) { if (p.l > l2) l2 = p.l; if (p.c > c2) c2 = p.c; } }
   for (const m of mescladas(A)) { if (m.l2 > l2) l2 = m.l2; if (m.c2 > c2) c2 = m.c2; }
   return l2 < 0 ? null : { l1: 0, c1: 0, l2, c2 };

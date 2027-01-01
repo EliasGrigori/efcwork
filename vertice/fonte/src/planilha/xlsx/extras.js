@@ -138,7 +138,7 @@ export function lerCondicionais(resto, dxfs, conv, nomeAba, corFn) {
       if (fs[0] == null) { fora.outras++; return; }
       r.f1 = conv(fs[0], nomeAba, lin);
     } else if (tipo === 'containsText' || tipo === 'notContainsText' || tipo === 'beginsWith' || tipo === 'endsWith') {
-      r.tx = a.text != null ? a.text : '';
+      if (a.text == null && fs[0]) { r.t = 'expression'; r.f1 = conv(fs[0], nomeAba, lin); } else r.tx = a.text != null ? a.text : ''; /* v0.6.328 (D-306): o texto vem de uma célula (contém o que está em B1): vale a fórmula que o Excel guarda junto */
     } else if (tipo === 'top10') {
       r.n = +a.rank || 10;
       if (sim(a.percent)) r.pc = 1;

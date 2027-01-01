@@ -6,11 +6,13 @@ import { PX_PT, textoCampos, CM } from './impressao.js'; import { desenharCR, cr
 import { letraCol } from './ref.js';
 import { opsDaBarra } from './regras.js'; import { linhasRico, pedacosRico, tamDoPedaco } from './ricoCelula.js';
 import { svgDoMini } from './minigraficos.js'; import { svgDaFoto, caberFoto } from './fotoCelula.js'; import { svgDoIcone } from './escalasIcones.js'; /* v0.6.177: ícones da formatação condicional na impressão e no PDF */
+import { lugarGirado } from './textoGirado.js';
+import { geralQueCabe } from './formato.js';
 import { larguraHelvetica } from './impressaoPdf.js';
 
 const largTexto = (t, pt, b) => larguraHelvetica(t, pt, b);
 /* na tela a letra é pt*(4/3)*0,9 px dentro da coluna; no papel a mesma proporção evita ####/corte que só aparecia no PDF */
-const FATOR_FONTE = 0.9;
+export const FATOR_FONTE = 0.9;
 const corOk = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
 
 const svgDoCR = (im) => { const s = vistaDaImagem(im.src); return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${im.w} ${im.h}" width="${im.w}" height="${im.h}"><image href="${s}" xlink:href="${s}" width="${im.w}" height="${im.h}" preserveAspectRatio="none"/></svg>`; };
@@ -74,6 +76,17 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
       if (cantoAqui && fonte.editavel && fonte.editavel(L, C)) campos2.push({ l: L, c: C, x: cx, y: cy, w: cw, h: ch, tam: (e.tam || 11) * esc * FATOR_FONTE, al: cel.al || 'e', qb: !!e.qb, b: !!e.b });
       if (cantoAqui && cel.t !== '' && cel.t != null) textos.push({ cel, e, x: cx, y: cy, w: cw, h: ch, l, c, m });
     }
+    /* v0.6.328 (D-304): o texto que começou na folha da esquerda continua nesta, como no Excel */
+    const c0 = p.cols[p.nRepC || 0];
+    if (c0 > 0) for (const l of p.lins) {
+      if (textos.some((t) => t.l === l && t.c === c0) || fonte.mescla(l, c0)) continue; let c = c0 - 1, antes = 0; const lim = Math.max(0, c0 - 60);
+      for (; c >= lim; c--) { const w = tc(c); antes += w; if (w > 0 && fonte.celula(l, c).t) break; }
+      if (c < lim || antes > 3000) continue; const cel = fonte.celula(l, c), e = cel.e || {};
+      if (typeof cel.v !== 'string' || cel.al !== 'e' || e.qb || e.rot || cel.rt || String(cel.t).includes('\n') || fonte.mescla(l, c)) continue;
+      const pt = (e.tam || 11) * esc * FATOR_FONTE, ini = xs.get(c0) - antes + 2 * esc + (e.ind > 0 ? e.ind * 6.75 * esc : 0); if (ini + largTexto(cel.t, pt, e.b) <= xs.get(c0) + 1) continue;
+      let x2 = xs.get(c0); for (let k = p.nRepC || 0; k < p.cols.length; k++) { if (fonte.celula(l, p.cols[k]).t || fonte.mescla(l, p.cols[k])) break; x2 = xs.get(p.cols[k]) + tc(p.cols[k]); }
+      const h = tl(l), yc = ys.get(l); ops.push({ k: 'text', x: ini, y: e.av === 't' ? yc + 2 * esc + pt * 0.85 : e.av === 'm' || e.av === 'c' ? yc + h / 2 + pt * 0.35 : yc + h - 2 * esc - pt * 0.12, t: String(cel.t), anchor: 'start', clip: { x: xs.get(c0), y: yc, w: x2 - xs.get(c0), h }, size: pt, bold: !!e.b, italic: !!e.i, cor: corOk(cel.cor) || corOk(e.cor) || '#000000', under: !!e.u, strike: !!e.st });
+    }
     /* texto: transborda para as vizinhas vazias (à esquerda/direita), como no Excel; com quebra, fica na célula */
     const vazia = (l, c) => { const q = fonte.celula(l, c); return !q.t && !fonte.mescla(l, c); };
     for (const tx of textos) {
@@ -81,44 +94,53 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
       const pt = (e.tam || 11) * esc * FATOR_FONTE;
       const cor = corOk(cel.cor) || corOk(e.cor) || '#000000';
       const pad = 2 * esc;
+      const rec = e.ind > 0 && cel.al !== 'c' ? Math.min(250, e.ind) * 9 * 0.75 * esc : 0, recE = cel.al === 'd' ? 0 : rec, recD = cel.al === 'd' ? rec : 0; /* v0.6.328 (D-313): o recuo do Excel também no papel */
+      if (e.rot && cel.t !== '' && typeof cel.t === 'string') { /* v0.6.328 (D-316): o texto girado também no papel, no lugar da tela */
+        const q = lugarGirado({ texto: cel.t.replace(/\n/g, e.qb ? '\n' : ' '), rot: e.rot, al: e.al, av: e.av, x: tx.x, y: tx.y, w: tx.w, h: tx.h, tam: pt, pad, lg: (t) => largTexto(t, pt, e.b), quebrar: e.qb ? (t, l) => quebrar(t, l, pt, e.b) : null }), larga = q.solto ? 400 : 0;
+        for (const ln of q.linhas) ops.push({ k: 'text', x: q.cx + (ln.meio ? 0 : ln.x), y: q.cy + ln.y, t: ln.t, anchor: ln.meio ? 'middle' : 'start', clip: { x: tx.x - larga, y: tx.y, w: tx.w + 2 * larga, h: tx.h }, ...(q.ang ? { gira: [q.ang, q.cx, q.cy] } : {}), size: pt, bold: !!e.b, italic: !!e.i, cor, under: !!e.u, strike: !!e.st });
+        continue;
+      }
       /* v0.6.310: parte do texto com outra letra */
       const peds = cel.rt && pedacosRico(cel.rt, e), ptP = peds && peds.map((q) => tamDoPedaco(q) * esc * FATOR_FONTE), medirP = (k, s) => largTexto(s, ptP[k], peds[k].e.b), linhaP = (lin, xi, yb, clip) => { let xp = xi; for (const s of lin) { const q = peds[s.k], pc = (q.e.tam || 11) * esc * FATOR_FONTE; ops.push({ k: 'text', x: xp, y: yb + (q.va === 'super' ? -pc * 0.36 : q.va === 'sub' ? pc * 0.14 : 0), t: s.t, anchor: 'start', clip, size: ptP[s.k], bold: !!q.e.b, italic: !!q.e.i, cor: corOk(cel.cor) || corOk(q.e.cor) || (q.e === e ? cor : '#000000'), under: !!q.e.u, strike: !!q.e.st }); xp += s.w; } }, somaP = (lin) => lin.reduce((a, s) => a + s.w, 0);
       if (peds && (e.qb || String(cel.t).includes('\n'))) {
-        const ls = linhasRico(peds, e.qb ? tx.w - pad * 2 : Infinity, medirP), alts = ls.map((l) => Math.max(pt, ...l.map((s) => (peds[s.k].e.tam || 11) * esc * FATOR_FONTE)) * 1.2), tot = alts.reduce((a, b) => a + b, 0); let yt = e.av === 't' ? tx.y + pad : e.av === 'm' || e.av === 'c' ? tx.y + (tx.h - tot) / 2 : tx.y + tx.h - tot - pad;
-        ls.forEach((l, i) => { const lw = somaP(l); linhaP(l, cel.al === 'c' ? tx.x + (tx.w - lw) / 2 : cel.al === 'd' ? tx.x + tx.w - pad - lw : tx.x + pad, yt + alts[i] * 0.8, { x: tx.x, y: tx.y, w: tx.w, h: tx.h }); yt += alts[i]; }); continue;
+        const ls = linhasRico(peds, e.qb ? tx.w - pad * 2 - rec : Infinity, medirP), alts = ls.map((l) => Math.max(pt, ...l.map((s) => (peds[s.k].e.tam || 11) * esc * FATOR_FONTE)) * 1.2), tot = alts.reduce((a, b) => a + b, 0); let yt = e.av === 't' ? tx.y + pad : e.av === 'm' || e.av === 'c' ? tx.y + (tx.h - tot) / 2 : tx.y + tx.h - tot - pad;
+        ls.forEach((l, i) => { const lw = somaP(l); linhaP(l, cel.al === 'c' ? tx.x + (tx.w - lw) / 2 : cel.al === 'd' ? tx.x + tx.w - pad - recD - lw : tx.x + pad + recE, yt + alts[i] * 0.8, { x: tx.x, y: tx.y, w: tx.w, h: tx.h }); yt += alts[i]; }); continue;
       }
       const linP = peds && linhasRico(peds, Infinity, medirP)[0];
       const base = { size: pt, bold: !!e.b, italic: !!e.i, cor, under: !!e.u, strike: !!e.st };
       if (e.qb || String(cel.t).includes('\n')) {
-        const linhas = quebrar(String(cel.t), tx.w - pad * 2, pt, e.b);
+        const linhas = quebrar(String(cel.t), tx.w - pad * 2 - rec, pt, e.b);
         const alturaL = pt * 1.2;
         const tot = linhas.length * alturaL;
         let yy = e.av === 't' ? tx.y + pad + pt : e.av === 'm' || e.av === 'c' ? tx.y + (tx.h - tot) / 2 + pt * 0.95 : tx.y + tx.h - tot - pad + pt;
         for (const ln of linhas) {
-          const xx = cel.al === 'c' ? tx.x + tx.w / 2 : cel.al === 'd' ? tx.x + tx.w - pad : tx.x + pad;
+          const xx = cel.al === 'c' ? tx.x + tx.w / 2 : cel.al === 'd' ? tx.x + tx.w - pad - recD : tx.x + pad + recE;
           ops.push({ k: 'text', x: xx, y: yy, t: ln, anchor: cel.al === 'c' ? 'middle' : cel.al === 'd' ? 'end' : 'start', clip: { x: tx.x, y: tx.y, w: tx.w, h: tx.h }, ...base });
           yy += alturaL;
         }
         continue;
       }
       let cx1 = tx.x, cx2 = tx.x + tx.w;
-      const precisa = (linP ? somaP(linP) : largTexto(cel.t, pt, e.b)) + pad * 2;
+      const precisa = (linP ? somaP(linP) : largTexto(cel.t, pt, e.b)) + pad * 2 + rec;
       if (!tx.m && precisa > tx.w && typeof cel.v === 'string') {
         const idx = p.cols.indexOf(tx.c);
         if (cel.al !== 'd') for (let k = idx + 1; k < p.cols.length && cx2 - tx.x < precisa; k++) { if (!vazia(tx.l, p.cols[k])) break; cx2 += tc(p.cols[k]); }
         if (cel.al === 'd' || cel.al === 'c') for (let k = idx - 1; k >= 0 && cx2 - cx1 < precisa; k--) { if (!vazia(tx.l, p.cols[k])) break; cx1 -= tc(p.cols[k]); }
       }
+      /* v0.6.328: VERDADEIRO e os erros (#DIV/0!) que não cabem encolhem até 70%; antes perdiam as pontas */
+      if (precisa > tx.w && !tx.m && !linP && (typeof cel.v === 'boolean' || (cel.v && typeof cel.v === 'object'))) { const u = tx.w - pad * 2; base.size = pt * Math.max(0.7, Math.min(1, u / Math.max(1, largTexto(cel.t, pt, e.b)))); }
       const yy = e.av === 't' ? tx.y + pad + pt * 0.85 : e.av === 'm' || e.av === 'c' ? tx.y + tx.h / 2 + pt * 0.35 : tx.y + tx.h - pad - pt * 0.12;
       /* número ou data que não cabe: encolhe a letra até 70%; só então vira ### (como no Excel) */
       let t = String(cel.t);
       if (typeof cel.v === 'number' && precisa > tx.w) {
-        const util2 = tx.w - pad * 2;
+        const util2 = tx.w - pad * 2 - rec;
+        if ((!e.nf || /^general$/i.test(e.nf)) && /^[-+\d,.E]+$/.test(t)) t = geralQueCabe(cel.v, (q) => largTexto(q, pt, e.b), util2) ?? t; /* v0.6.328: igual à tela e ao Excel */
         const f = Math.max(0.7, util2 / Math.max(1, largTexto(t, pt, e.b)));
         if (largTexto(t, pt * f, e.b) <= util2 + 0.01) base.size = pt * f;
         else t = '#'.repeat(Math.max(1, Math.floor(util2 / (pt * 0.55))));
       }
-      if (linP) { const lw = precisa - pad * 2; linhaP(linP, cel.al === 'c' ? (cx1 + cx2 - lw) / 2 : cel.al === 'd' ? cx2 - pad - lw : cx1 + pad, yy, { x: cx1, y: tx.y, w: cx2 - cx1, h: tx.h }); continue; }
-      const xx = cel.al === 'c' ? (cx1 + cx2) / 2 : cel.al === 'd' ? cx2 - pad : cx1 + pad;
+      if (linP) { const lw = precisa - pad * 2 - rec; linhaP(linP, cel.al === 'c' ? (cx1 + cx2 - lw) / 2 : cel.al === 'd' ? cx2 - pad - recD - lw : cx1 + pad + recE, yy, { x: cx1, y: tx.y, w: cx2 - cx1, h: tx.h }); continue; }
+      const xx = cel.al === 'c' ? (cx1 + cx2) / 2 : cel.al === 'd' ? cx2 - pad - recD : cx1 + pad + recE;
       ops.push({ k: 'text', x: xx, y: yy, t, anchor: cel.al === 'c' ? 'middle' : cel.al === 'd' ? 'end' : 'start', clip: { x: cx1, y: tx.y, w: cx2 - cx1, h: tx.h }, ...base });
     }
     for (const b of bordas) {
@@ -135,7 +157,7 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
     for (const o of fonte.objetos || []) {
       const pos = posObjeto(o, p, xs, ys, tc, tl, fonte, esc);
       if (!pos) continue;
-      ops.push({ k: 'img', ...pos, svg: o.svg, clip: { x: x0, y: y0, w: xFim - x0, h: yFim - y0 }, ...(o.textoOculto ? { oculto: o.textoOculto } : {}) });
+      ops.push({ k: 'img', ...pos, svg: o.svg, ...(o.folga ? { folga: o.folga } : {}), clip: { x: x0, y: y0, w: xFim - x0, h: yFim - y0 }, ...(o.textoOculto ? { oculto: o.textoOculto } : {}) });
     }
     /* cabeçalho e rodapé */
     const campos = { pagina: ini + n, paginas: total, aba: fonte.aba, arquivo: fonte.arquivo, agora: fonte.agora };
@@ -159,7 +181,8 @@ function posObjeto(o, p, xs, ys, tc, tl, fonte, esc) {
   const w = o.w * PX_PT * esc, h = o.h * PX_PT * esc;
   const ultC = p.cols[p.cols.length - 1], ultL = p.lins[p.lins.length - 1];
   const xFim = xs.get(ultC) + tc(ultC), yFim = ys.get(ultL) + tl(ultL);
-  if (x >= xFim || y >= yFim || x + w <= baseX || y + h <= baseY) return null;
+  const [fe, ft, fd, fb] = (o.folga || [0, 0, 0, 0]).map((v) => v * PX_PT * esc);
+  if (x - fe >= xFim || y - ft >= yFim || x + w + fd <= baseX || y + h + fb <= baseY) return null;
   return { x, y, w, h };
 }
 
@@ -190,7 +213,7 @@ export function svgDaPagina(pag, { id = 'p' } = {}) {
       let cp = '';
       if (o.clip) { const cid = `${id}c${nClip++}`; defs.push(`<clipPath id="${cid}"><rect x="${r2(o.clip.x)}" y="${r2(o.clip.y)}" width="${r2(o.clip.w)}" height="${r2(o.clip.h)}"/></clipPath>`); cp = ` clip-path="url(#${cid})"`; }
       const deco = [o.under ? 'underline' : '', o.strike ? 'line-through' : ''].filter(Boolean).join(' ');
-      partes.push(`<text x="${r2(o.x)}" y="${r2(o.y)}" font-size="${r2(o.size)}"${o.bold ? ' font-weight="700"' : ''}${o.italic ? ' font-style="italic"' : ''} fill="${o.cor}" text-anchor="${o.anchor}"${deco ? ` text-decoration="${deco}"` : ''}${cp} xml:space="preserve">${esc(o.t)}</text>`);
+      const g = o.gira; partes.push(`${g ? `<g${cp}>` : ''}<text x="${r2(o.x)}" y="${r2(o.y)}" font-size="${r2(o.size)}"${o.bold ? ' font-weight="700"' : ''}${o.italic ? ' font-style="italic"' : ''} fill="${o.cor}" text-anchor="${o.anchor}"${deco ? ` text-decoration="${deco}"` : ''}${g ? ` transform="rotate(${r2(g[0])} ${r2(g[1])} ${r2(g[2])})"` : cp} xml:space="preserve">${esc(o.t)}</text>${g ? '</g>' : ''}`);
     } else if (o.k === 'img') {
       const cid = `${id}c${nClip++}`;
       defs.push(`<clipPath id="${cid}"><rect x="${r2(o.clip.x)}" y="${r2(o.clip.y)}" width="${r2(o.clip.w)}" height="${r2(o.clip.h)}"/></clipPath>`);

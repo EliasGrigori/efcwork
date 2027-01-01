@@ -15,6 +15,7 @@ import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
 import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js'; import { lerRico } from '../ricoCelula.js';
 import { RX_SO_DINAMICA, tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
 import { chave, letraCol, lerChave, numCol, MAX_LIN, MAX_COL } from '../ref.js';
+import { larguraDoDigito, pxDaLargura } from './larguraDigito.js';
 import { lerColunas, lerGrupoDaLinha, lerResumoDosGrupos } from './colunasXlsx.js';
 import { lerGuardada, deslocar, escrever, dependencias } from '../formula.js';
 import { nomesLocais } from '../lambda.js';
@@ -80,12 +81,12 @@ function estiloDaTabela(ts) {
 }
 /** v0.6.6: <sheetFormatPr> → largura padrão das colunas em px (como o Excel: defaultColWidth em caracteres,
     ou baseColWidth + 5 px de margem, arredondado para múltiplo de 8; sem nada = 8 caracteres = 64 px). */
-export function larguraPadraoDoExcel(a) {
+export function larguraPadraoDoExcel(a, d = 7) {
   const dw = a && a.defaultColWidth != null ? parseFloat(a.defaultColWidth) : NaN;
-  if (Number.isFinite(dw) && dw > 0) return Math.max(8, Math.min(600, Math.trunc(((256 * dw + Math.trunc(128 / 7)) / 256) * 7)));
+  if (Number.isFinite(dw) && dw > 0) return Math.max(8, Math.min(600, pxDaLargura(dw, d)));
   const bw = a && a.baseColWidth != null ? parseFloat(a.baseColWidth) : 8;
   const b = Number.isFinite(bw) && bw >= 0 ? bw : 8;
-  return Math.max(8, Math.min(600, Math.ceil((b * 7 + 5) / 8) * 8));
+  return Math.max(8, Math.min(600, Math.ceil((b * d + 2 * Math.ceil(d / 4) + 1) / 8) * 8));
 }
 export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgresso = () => {}, limites = limitesDoAparelho(), agora = new Date() } = {}) {
   const zip = zipDoExcel(lerZip(bytes)); /* v0.6.265: também o de outros programas (<x:c>, strict, aspas simples) */
@@ -103,6 +104,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   let pWb = 'xl/workbook.xml';
   for (const r of relsRaiz.values()) if (/officeDocument$/.test(r.tipo) && r.alvo) pWb = r.alvo;
   const wb = await zip.texto(pWb);
+  const doApp = /<Application>\s*(?:Vértice Docs|EFC)/i.test((await zip.texto('docProps/app.xml').catch(() => '')) || ''); /* v0.6.328: escrito pelo próprio app */
   if (!wb) throw new Error('Este arquivo não parece ser do Excel (falta o workbook.xml).');
   const relsWb = lerRels(await zip.texto(relsDe(pWb)), pWb);
   let pSst = null, pEst = null, pTema = null;
@@ -128,6 +130,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* v0.6.5: fontes do tema (o texto das formas usa "+mn-lt" = a fonte do corpo) */
   const fontesTema = { menor: ((/<a:minorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri', maior: ((/<a:majorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri Light' };
   const est = lerEstilos(pEst ? await zip.texto(pEst) : null, tema);
+  const digito = larguraDoDigito(est.fonteBase && est.fonteBase.nome, est.fonteBase && est.fonteBase.tam); /* v0.6.328 (D-317) */
   const corDaLetra = (a) => corDe(a, tema); for (const [k, x] of ricos) { const rt = lerRico(x, corDaLetra); if (rt) ricos.set(k, rt); else ricos.delete(k); }
   const pessoas = await lerPessoas(zip, relsWb);
 
@@ -538,7 +541,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const sfp = tag(cab, 'sheetFormatPr');
     if (sfp && (sfp.a.zeroHeight === '1' || sfp.a.zeroHeight === 'true')) { zeroAltura = true; aba.zeroH = 1; }
     /* v0.6.6: largura padrão das colunas do arquivo (as colunas sem largura própria ficam como no Excel, ex.: 64 px) */
-    aba.largP = larguraPadraoDoExcel(sfp && sfp.a);
+    aba.largP = larguraPadraoDoExcel(sfp && sfp.a, digito);
     const colsDef = tags(tag(cab, 'cols')?.dentro || '', 'col');
 
     /* ---------- fim da aba: o que fica das linhas pendentes ---------- */
@@ -586,9 +589,9 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
 
     /* colunas: largura, ocultas */
     const ultCol = Math.max(cMax + 50, 25);
-    lerColunas(aba, colsDef, ultCol, sDe);
+    lerColunas(aba, colsDef, ultCol, sDe, digito);
     /* v0.6.0: configurar página (margens, papel, escala, títulos e área de impressão, cabeçalho e rodapé, quebras) */
-    { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}); if (imp) { imgLidas += await lerFigurasDoCR(zip, F.rels, resto, imp, async (z, parte) => lerRels(await z.texto(relsDe(parte)), parte)); aba.imp = imp; } }
+    { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}, doApp); if (imp) { imgLidas += await lerFigurasDoCR(zip, F.rels, resto, imp, async (z, parte) => lerRels(await z.texto(relsDe(parte)), parte)); aba.imp = imp; } }
     { const pf = /<picture\b[^>]*r:id="([^"]+)"/.exec(resto), rf = pf && F.rels && F.rels.get(pf[1]); if (rf && rf.alvo) { const f = await lerFundo(zip, rf.alvo, figuraParaTexto); if (f) { aba.fig = f; fundosLidos.add(rf.alvo); } } } /* v0.6.292: plano de fundo da aba */
     /* v0.6.7: aba que era um Painel do EFCdocs (o JSON vai no extLst): volta como Painel depois de ler todas as abas */
     if (resto.indexOf('urn:efcdocs:painel') >= 0) paineisLidos.push({ aba, resto: resto.slice(resto.indexOf('<efc:painel>')) });

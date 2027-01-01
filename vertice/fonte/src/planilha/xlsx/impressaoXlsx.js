@@ -16,6 +16,7 @@ export function gravarImpressaoAba(imp0, nomeA) {
   const out = { sheetPr: '', printOptions: '', margens: '', pageSetup: '', headerFooter: '', quebras: '', nomes: [] };
   out.margens = `<pageMargins left="${pol(m.l)}" right="${pol(m.r)}" top="${pol(m.t)}" bottom="${pol(m.b)}" header="${pol(m.cab)}" footer="${pol(m.rod)}"/>`;
   if (!guarda) { out.margens = '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'; return out; }
+  if (imp.vx && JSON.stringify(normalizarImp({ ...imp, marg: undefined })) === JSON.stringify(normalizarImp({ vx: 1, cab: {}, rod: {} }))) { out.headerFooter = '<headerFooter/>'; return out; } /* D-311: volta como veio; o vazio diz ao app que não tem rodapé */
   const po = [imp.centH ? ' horizontalCentered="1"' : '', imp.centV ? ' verticalCentered="1"' : '', imp.titulos ? ' headings="1"' : '', imp.grade ? ' gridLines="1"' : ''].join('');
   if (po) out.printOptions = `<printOptions${po}/>`;
   const e = imp.escala;
@@ -48,7 +49,7 @@ export function gravarImpressaoAba(imp0, nomeA) {
 }
 
 /** Lê a configuração de página da aba. cab = XML antes de sheetData, resto = XML depois; defs = { area, titulos } dos nomes definidos. */
-export function lerImpressaoAba(cab, resto, defs = {}) {
+export function lerImpressaoAba(cab, resto, defs = {}, doApp = true) {
   const x = {};
   const po = tag(resto, 'printOptions');
   if (po) { const s = (k) => po.a[k] === '1' || po.a[k] === 'true'; x.centH = s('horizontalCentered'); x.centV = s('verticalCentered'); x.titulos = s('headings'); x.grade = s('gridLines'); }
@@ -79,7 +80,7 @@ export function lerImpressaoAba(cab, resto, defs = {}) {
   if (defs.area) x.area = defs.area;
   if (defs.titLin) x.titLin = defs.titLin;
   if (defs.titCol) x.titCol = defs.titCol;
-  if (!po && !ps && !hf && !defs.area && !defs.titLin && !defs.titCol && !x.qL.length && !x.qC.length) return undefined;
+  if (!po && !ps && !(hf && hf.dentro) && !defs.area && !defs.titLin && !defs.titCol && !x.qL.length && !x.qC.length) { if (doApp && !hf) return undefined; x.vx = 1; } /* v0.6.328 (D-311): aba do Excel sem configuração de página: sem o "Página 1 de 1" que é do app, e com as margens dela */
   return impParaGuardar(x);
 }
 

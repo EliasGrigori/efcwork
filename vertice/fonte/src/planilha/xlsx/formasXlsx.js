@@ -7,7 +7,7 @@ import { arvore, filho, filhos } from './xmlArvore.js';
 import { escapar } from './xml.js';
 import { lerCor, lerSpPr } from './graficosXlsx.js';
 import { figuraParaTexto } from './imagensXlsx.js';
-import { LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
+import { viradaDeLado, LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao } from '../modelo.js';
 import { CONHECIDOS, assinaturaForma, formaSemMudanca, limparForma, PT_PX } from '../formas.js';
 
 export const EMU = 9525;
@@ -27,14 +27,24 @@ async function fotoDoFundo(bf, ctx) {
 }
 
 /** Ponto (px a partir do canto da célula l,c + dx,dy) → âncora { l, c, dx, dy } (anda pelas larguras e alturas). */
-export function ancoraMais(aba, l, c, dx, dy, ox, oy) {
+export function ancoraMais(aba, l, c, dx, dy, ox, oy, fora = false) {
   let x = dx + ox, y = dy + oy;
   while (x < 0 && c > 0) { c--; x += largCol(aba, c); }
   while (y < 0 && l > 0) { l--; y += altLin(aba, l); }
   /* v0.6.8: colunas e linhas ocultas (largura zero) no caminho são puladas sem parar a conta */
   while (c < 16383 && (largCol(aba, c) <= 0 || x >= largCol(aba, c))) { x -= Math.max(0, largCol(aba, c)); c++; }
   while (l < 1048575 && (altLin(aba, l) <= 0 || y >= altLin(aba, l))) { y -= Math.max(0, altLin(aba, l)); l++; }
-  return { l, c, dx: Math.max(0, x), dy: Math.max(0, y) };
+  return { l, c, dx: fora ? x : Math.max(0, x), dy: fora ? y : Math.max(0, y) };
+}
+
+/* v0.6.328 (D-307): figura ou forma virada de lado (de 45° a 135° e de 225° a 315°). O Excel guarda na âncora o lugar que ela ocupa JÁ virada, e a
+   largura e a altura de antes de virar ficam no xfrm. O app gira o quadro em volta do meio: a caixa dele é a de antes de virar. */
+export { viradaDeLado };
+export function caixaVirada(aba, g) { const d = (g.w - g.h) / 2, a = ancoraMais(aba, g.l, g.c, g.dx, g.dy, d, -d, true); return { ...g, ...a, w: g.h, h: g.w }; }
+/** a caixa de antes de virar. cx e cy (px, do xfrm): arquivo que já guarda a âncora sem virar (o app até a v0.6.327) fica como está */
+export function caixaLida(aba, g, rot, cx, cy) {
+  if (!viradaDeLado(rot)) return g; const perto = (a, b) => Math.abs(a - b) <= Math.max(3, b * 0.04);
+  return cx > 0 && cy > 0 && perto(cx, g.w) && perto(cy, g.h) ? g : caixaVirada(aba, g);
 }
 
 /* ============================================================ ler ============================================================ */
@@ -47,6 +57,8 @@ export function elementoDaAncora(dentro) {
 }
 /** Tipo do primeiro elemento: 'sp', 'cxnSp', 'grpSp', 'pic', 'graphicFrame', 'AlternateContent', 'contentPart'... */
 export const tipoDoElemento = (el) => { const m = /^<(?:\w+:)?(\w+)\b/.exec(el); return m ? m[1] : ''; };
+/** v0.6.328 (D-308): figura, grupo ou gráfico escondido no Excel (Painel de Seleção): não aparece nem imprime, e volta ao salvar (devolver.js) */
+export const ancoraEscondida = (el) => /^<(?:\w+:)?\w+\b[^>]*>\s*<(?:\w+:)?nv\w+\b[^>]*>\s*<(?:\w+:)?cNvPr\b[^>]*\shidden="(?:1|true)"/.test(el);
 const ehSegmentacao = (s) => /slicer|timeslicer/i.test(s);
 
 /** Tira de dentro do grupo os blocos de segmentação de dados e os gráficos (que viram objetos soltos). */
@@ -94,6 +106,7 @@ function lerTexto(tb, padrao, fontes, tema) {
   };
   if (bp.a.vert && bp.a.vert !== 'horz') t.vert = bp.a.vert === 'vert270' ? 'vert270' : 'vert';
   if (bp.a.rot && int(bp.a.rot)) t.rotT = int(bp.a.rot) / 60000;
+  if (bp.a.upright === '1' || bp.a.upright === 'true') t.dp = 1; /* v0.6.328 (D-307): "Não girar o texto" */
   if (bp.a.vertOverflow === 'clip') t.clip = true;
   if (padrao.cor) t.cor = padrao.cor;
   /* tamanho de base do lstStyle */
@@ -201,7 +214,6 @@ export async function lerFormaDaAncora(el, ctx) {
     gruposGraficos = lg.graficos;
   }
   const raiz = arvore(paraLer || bruto);
-  const { W, H } = { W: ctx.geo.w, H: ctx.geo.h };
   const partes = [];
   const xoRels = {};
   let xoOk = true;
@@ -213,6 +225,8 @@ export async function lerFormaDaAncora(el, ctx) {
     const off = x && filho(x, 'off'), ext = x && filho(x, 'ext');
     return { ox: off ? int(off.a.x) : 0, oy: off ? int(off.a.y) : 0, cx: ext ? int(ext.a.cx) : 0, cy: ext ? int(ext.a.cy) : 0 };
   };
+  { const x0 = xf0(raiz), e0 = offExt(x0), rot = x0 && x0.a.rot ? int(x0.a.rot) / 60000 : 0; if (rot && ctx.aba) { const g = caixaLida(ctx.aba, ctx.geo, rot, e0.cx / EMU, e0.cy / EMU); if (g !== ctx.geo) ctx = { ...ctx, geo: g }; } }
+  const { W, H } = { W: ctx.geo.w, H: ctx.geo.h };
   const topo = offExt(xf0(raiz));
   const T0 = { ax: topo.cx ? W / topo.cx : 1 / EMU, bx: 0, ay: topo.cy ? H / topo.cy : 1 / EMU, by: 0 };
   T0.bx = -topo.ox * T0.ax; T0.by = -topo.oy * T0.ay;
@@ -443,7 +457,7 @@ function textoXml(t, ctx) {
   if (!t) return '';
   const ins = t.ins || [9.6, 4.8, 9.6, 4.8];
   const bp = `<a:bodyPr wrap="${t.wrap === false ? 'none' : 'square'}" lIns="${Math.round(ins[0] * EMU)}" tIns="${Math.round(ins[1] * EMU)}" rIns="${Math.round(ins[2] * EMU)}" bIns="${Math.round(ins[3] * EMU)}"` +
-    `${t.vert ? ` vert="${t.vert}"` : ''}${t.rotT ? ` rot="${Math.round(t.rotT * 60000)}"` : ''}${t.clip ? ' vertOverflow="clip" horzOverflow="clip"' : ''} rtlCol="0" anchor="${t.anc || 't'}"/>`;
+    `${t.vert ? ` vert="${t.vert}"` : ''}${t.rotT ? ` rot="${Math.round(t.rotT * 60000)}"` : ''}${t.dp ? ' upright="1"' : ''}${t.clip ? ' vertOverflow="clip" horzOverflow="clip"' : ''} rtlCol="0" anchor="${t.anc || 't'}"/>`;
   let valor = null;
   if (t.ligado && t.ligado.v != null) valor = t.ligado.v; // v0.6.7: número do painel (o valor de agora já pronto)
   else if (t.ligado && ctx.lerLigado) { try { valor = ctx.lerLigado(t.ligado); } catch { valor = null; } }
@@ -495,6 +509,7 @@ function absoluto(aba, o) {
 
 /** Âncora de duas células para um objeto (o canto de baixo calculado pelas larguras/alturas). */
 export function ancoraXml(aba, o, inner, editAs = 'oneCell') {
+  { const rot = o.tipo === 'imagem' ? o.rot : o.partes && o.partes.length === 1 ? o.partes[0].rot : 0; if (viradaDeLado(rot)) o = caixaVirada(aba, o); } /* D-307 */
   /* v0.6.8: coluna ou linha oculta (largura zero) no meio do objeto é pulada; antes a conta parava nela e o Excel
      encolhia o objeto até a borda dela (o velocímetro virava um ponto e o logotipo ficava pequeno) */
   let col = o.c, x = o.dx + o.w;

@@ -3,7 +3,8 @@
 import { MAX_COL } from '../ref.js';
 import { largPadrao } from '../modelo.js';
 
-const larguraExcel = (px) => Math.max(0, Math.trunc((px / 7) * 256) / 256);
+import { larguraDoPx, pxDaLargura } from './larguraDigito.js';
+
 const ehOculta = (cd) => cd.a.hidden === '1' || cd.a.hidden === 'true';
 
 /** v0.6.37: linha lida com grupo (outlineLevel) e botão fechado (collapsed) → aba.grpL e aba.grpFL. */
@@ -18,13 +19,13 @@ export function lerResumoDosGrupos(aba, op) {
 }
 
 /** <col> lidos → aba.larg, aba.ocC, aba.ocCFim (e ocCFimAte), aba.estC, aba.estCFim. ultCol = até onde vão uma a uma. */
-export function lerColunas(aba, colsDef, ultCol, sDe) {
+export function lerColunas(aba, colsDef, ultCol, sDe, dig = 7) {
   for (const cd of colsDef) {
     /* v0.6.14 (D-52): faixa curta depois do limite de leitura (ex.: só a XFD com largura própria) também fica */
     const c1 = +cd.a.min - 1, c2 = +cd.a.max - +cd.a.min < 64 && !ehOculta(cd) ? +cd.a.max - 1 : Math.min(+cd.a.max - 1, ultCol);
     if (!(c1 >= 0)) continue;
     const w = cd.a.width != null ? parseFloat(cd.a.width) : null;
-    const px = w != null ? Math.max(0, Math.trunc(((256 * w + Math.trunc(128 / 7)) / 256) * 7)) : null;
+    const px = w != null ? pxDaLargura(w, dig) : null;
     /* v0.6.11 (D-23): colunas ocultas até o fim da aba (max = 16384): as de depois de ultCol não viram uma a uma; fica a marca */
     if (ehOculta(cd) && +cd.a.max >= MAX_COL && +cd.a.max - 1 > ultCol) aba.ocCFim = Math.min(aba.ocCFim ?? Infinity, c1);
     /* v0.6.14 (D-52): ocultas até quase o fim (14 a 16383, com a XFD visível): a faixa oculta vai até onde o arquivo disse */
@@ -68,7 +69,8 @@ export function lerColunas(aba, colsDef, ultCol, sDe) {
 
 /** v0.6.14 (D-47): as <col> da aba. Cada coluna com largura própria ou oculta vai sozinha (como antes); o estilo da coluna
     inteira (aba.estC por coluna e aba.estCFim até o fim) entra junto e, onde só há estilo, vai como faixa (min..max). */
-export function colunasXml(aba, colunas, fimOculto, estilos) {
+export function colunasXml(aba, colunas, fimOculto, estilos, dig = 7) {
+  const larguraExcel = (px) => larguraDoPx(px, dig);
   const estDe = (cc) => {
     const s = (aba.estC && aba.estC[cc]) || (aba.estCFim && cc >= aba.estCFim.c ? aba.estCFim.s : 0);
     return s && estilos[s] ? s : 0;

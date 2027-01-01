@@ -42,6 +42,10 @@ export function lerEntrada(texto, formatoAtual = 'General') {
   /* 001, 0042: só dígitos, começa com zero e tem outro dígito depois (00 e 000 não perguntam). O número perde o zero; quem decide é a pessoa (zeroNaFrente) */
   if (n != null) return /^0\d*[1-9]\d*$/.test(s) ? { v: n, zeroNaFrente: s } : { v: n };
 
+  /* v0.6.328 (D-309): fração: 0 1/2, 1 3/4; e 1/2 sozinho numa célula já no formato Fração (nas outras é data, como no Excel) */
+  m = /^([+-])?(?:(\d+) +)?(\d{1,5})\/([1-9]\d{0,4})$/.exec(s);
+  if (m && (m[2] != null || /[#?0] *\/ *[0-9#?]/.test(formatoAtual))) { const k = '?'.repeat(Math.min(3, Math.max(m[3].length, m[4].length))); return { v: (m[1] === '-' ? -1 : 1) * ((+m[2] || 0) + +m[3] / +m[4]), nf: `# ${k}/${k}` }; }
+
   /* data com a letra O no lugar do zero (1O/1O/2026) */
   const pareceData = /^[\dOo]{1,2}[/-][\dOo]{1,2}([/-][\dOo]{2,4})?$/.test(s) && /[Oo]/.test(s);
   if (pareceData) {

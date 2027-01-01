@@ -2,7 +2,8 @@
    mesmo com muitas linhas) e "onde caiu o toque". */
 import { desenharFotoWeb, fotoDaCelula } from './fotoInternet.js';
 import { letraCol, MAX_LIN, MAX_COL, chave, lerChave } from './ref.js';
-import { formatar } from './formato.js';
+import { lugarGirado } from './textoGirado.js';
+import { geralQueCabe, formatar } from './formato.js';
 import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
@@ -530,7 +531,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   else if (e.fundo && e.fundo.startsWith('#')) { try { cor = luz(rgb(e.fundo)) > 0.35 ? '#1f1f1f' : '#ffffff'; } catch { /* cor inválida */ } }
   ctx.fillStyle = cor;
   const tam = pxDaFonte(e.tam || FONTE_PADRAO) * z;
-  const pad = PAD * z;
+  const pad = PAD * z, recQ = e.ind > 0 && tx.al !== 'c' ? Math.min(250, e.ind) * 9 * z : 0; /* v0.6.328 (D-313): o recuo também no texto com quebra */
   let texto = tx.t;
   /* v0.6.310: parte do texto com outra letra: cada pedaço com a fonte e a cor dele (no texto girado vale a letra da célula) */
   const peds = tx.rt && !e.rot ? pedacosRico(tx.rt, e) : null, fonteP = peds && peds.map((q) => fonteCanvas({ ...q.e, tam: tamDoPedaco(q) }, z, familia)), medirP = (k, t) => { ctx.font = fonteP[k]; return ctx.measureText(t).width; };
@@ -538,44 +539,37 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
     let xp = x0; for (const s of lin) { const q = peds[s.k], tp = pxDaFonte(q.e.tam || FONTE_PADRAO) * z, yp = yb0 + (q.va === 'super' ? -tp * 0.36 : q.va === 'sub' ? tp * 0.14 : 0); ctx.font = fonteP[s.k]; ctx.fillStyle = tx.cor || !q.e.cor ? corBase : corLegivel(q.e.cor, fundo.startsWith('#') ? fundo : cores.fundoHex, e.fundo ? null : cores.texto); ctx.fillText(s.t, snap(xp), snap(yp)); if (q.e.u) ctx.fillRect(xp, yb0 + 2 * z, s.w, Math.max(1, z)); if (q.e.st) ctx.fillRect(xp, yp - tp * 0.3, s.w, Math.max(1, z)); xp += s.w; }
   };
   if (peds && (e.qb || texto.includes('\n'))) {
-    const linhas = linhasRico(peds, e.qb ? w - 2 * pad : Infinity, medirP), alts = linhas.map((l) => Math.max(tam, ...l.map((s) => pxDaFonte(peds[s.k].e.tam || FONTE_PADRAO) * z)) * 1.25), total = alts.reduce((a, b) => a + b, 0);
+    const linhas = linhasRico(peds, e.qb ? Math.max(4, w - 2 * pad - recQ) : Infinity, medirP), alts = linhas.map((l) => Math.max(tam, ...l.map((s) => pxDaFonte(peds[s.k].e.tam || FONTE_PADRAO) * z)) * 1.25), total = alts.reduce((a, b) => a + b, 0);
     let yt = e.av === 't' ? y + pad : e.av === 'm' || e.av === 'c' ? y + (h - total) / 2 : y + h - total - pad; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    linhas.forEach((l, i) => { const lw = l.reduce((a, s) => a + s.w, 0); escreveP(l, tx.al === 'd' ? x + w - pad - lw : tx.al === 'c' ? x + (w - lw) / 2 : x + pad, yt + alts[i] * 0.8, cor); yt += alts[i]; }); ctx.restore(); return;
+    linhas.forEach((l, i) => { const lw = l.reduce((a, s) => a + s.w, 0); escreveP(l, tx.al === 'd' ? x + w - pad - recQ - lw : tx.al === 'c' ? x + (w - lw) / 2 : x + pad + recQ, yt + alts[i] * 0.8, cor); yt += alts[i]; }); ctx.restore(); return;
   }
   const linP = peds && linhasRico(peds, Infinity, medirP)[0]; if (peds) ctx.font = fonteCanvas(e, z, familia);
+  /* v0.6.194 (R51): Orientação do Excel (textRotation). v0.6.328: com o alinhamento da célula e, em pé, com quebra (textoGirado.js, o mesmo do papel) */
+  if (e.rot && typeof texto === 'string' && texto !== '') {
+    const q = lugarGirado({ texto: texto.replace(/\n/g, e.qb ? '\n' : ' '), rot: e.rot, al: e.al, av: e.av, x, y, w, h, tam, pad, lg: (t) => ctx.measureText(t).width, quebrar: e.qb ? (t, l) => quebrar(ctx, t, l) : null });
+    ctx.save(); ctx.beginPath(); ctx.rect(q.solto ? x - 600 : x, y, q.solto ? w + 1200 : w, h); ctx.clip();
+    ctx.translate(snap(q.cx), snap(q.cy)); if (q.ang) ctx.rotate((q.ang * Math.PI) / 180);
+    for (const ln of q.linhas) {
+      const lw = ctx.measureText(ln.t).width, x0 = ln.meio ? -lw / 2 : ln.x; ctx.fillText(ln.t, x0, ln.y);
+      if (e.u) ctx.fillRect(x0, ln.y + 2 * z, lw, Math.max(1, z)); if (e.st) ctx.fillRect(x0, ln.y - tam * 0.3, lw, Math.max(1, z));
+    }
+    ctx.restore();
+    return;
+  }
   /* v0.6.4: Alt+Enter (quebra de linha no texto) se desenha igual à quebra de texto, sem o espaço no lugar da quebra */
   if (e.qb || (typeof texto === 'string' && texto.includes('\n'))) {
     /* quebra de texto dentro da célula */
-    const linhas = quebrar(ctx, texto, w - 2 * pad);
+    const linhas = quebrar(ctx, texto, Math.max(4, w - 2 * pad - recQ));
     const alt = tam * 1.25;
     const total = linhas.length * alt;
     let y0 = e.av === 't' ? y + pad + tam : e.av === 'm' || e.av === 'c' ? y + (h - total) / 2 + tam : y + h - total - pad + tam;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
     for (const ln of linhas) {
       const lw = ctx.measureText(ln).width;
-      const xx = tx.al === 'd' ? x + w - pad - lw : tx.al === 'c' ? x + (w - lw) / 2 : x + pad;
+      const xx = tx.al === 'd' ? x + w - pad - recQ - lw : tx.al === 'c' ? x + (w - lw) / 2 : x + pad + recQ;
       ctx.fillText(ln, snap(xx), snap(y0));
       if (e.u) ctx.fillRect(xx, y0 + 2 * z, lw, Math.max(1, z));
       y0 += alt;
-    }
-    ctx.restore();
-    return;
-  }
-  /* v0.6.194 (R51): Orientação do Excel (textRotation): 1 a 90 sobe (anti-horário), 91 a 180 desce (horário), 255 = letras em pé uma embaixo da outra */
-  if (e.rot && typeof texto === 'string' && texto !== '') {
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    if (e.rot === 255) {
-      const alt = tam * 1.15, letras = [...texto], total = letras.length * alt;
-      let yy = e.av === 't' ? y + pad + tam : e.av === 'm' || e.av === 'c' ? y + (h - total) / 2 + tam : y + h - total - pad + tam;
-      ctx.textAlign = 'center';
-      for (const ch of letras) { ctx.fillText(ch, snap(x + w / 2), snap(yy)); yy += alt; }
-      ctx.textAlign = 'left';
-    } else {
-      const ang = e.rot <= 90 ? -e.rot : e.rot - 90;
-      const lw = ctx.measureText(texto).width;
-      ctx.translate(x + w / 2, y + h / 2); ctx.rotate((ang * Math.PI) / 180);
-      ctx.fillText(texto, -lw / 2, tam * 0.35);
-      if (e.u) ctx.fillRect(-lw / 2, tam * 0.35 + 2 * z, lw, Math.max(1, z));
     }
     ctx.restore();
     return;
@@ -584,23 +578,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   /* número que não cabe: #### (como o Excel) */
   /* número em "Geral" que não cabe: vira notação científica antes de virar #### (como o Excel) */
   if (tx.num && largura > w - 2 * pad && (!e.nf || /^general$/i.test(e.nf)) && typeof tx.v === 'number') {
-    /* primeiro tira casas depois da vírgula (0,947368 e não 9,4737E-01), como o Excel; só números muito pequenos ou grandes vão para a científica */
-    if (Number.isFinite(tx.v) && Math.abs(tx.v) >= 1e-3 && Math.abs(tx.v) < 1e15) {
-      for (let casas = 9; casas >= 0; casas--) {
-        let t = tx.v.toFixed(casas);
-        if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, '');
-        t = t.replace('.', ',');
-        const lt = ctx.measureText(t).width;
-        if (lt <= w - 2 * pad && Number(t.replace(',', '.')) !== 0) { texto = t; largura = lt; break; }
-      }
-    }
-  }
-  if (tx.num && largura > w - 2 * pad && (!e.nf || /^general$/i.test(e.nf)) && typeof tx.v === 'number') {
-    for (let casas = 5; casas >= 0 && largura > w - 2 * pad; casas--) {
-      const [m, ex] = tx.v.toExponential(casas).split('e');
-      texto = m.replace('.', ',') + 'E' + (+ex < 0 ? '-' : '+') + String(Math.abs(+ex)).padStart(2, '0');
-      largura = ctx.measureText(texto).width;
-    }
+    const t = geralQueCabe(tx.v, (q) => ctx.measureText(q).width, w - 2 * pad); if (t != null) { texto = t; largura = ctx.measureText(t).width; }
   }
   if (tx.num && largura > w - 2 * pad && !mesclaEm(mesc, l, col)) {
     const um = ctx.measureText('#').width || 6;
@@ -613,6 +591,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   if (e.ind > 0) { const rec = Math.min(250, e.ind) * 9 * z; if (tx.al === 'e') xx += rec; else if (tx.al === 'd') xx -= rec; }
   /* texto que passa da célula: avança sobre as vizinhas vazias (só texto à esquerda/direita) */
   let x1 = x, x2 = x + w;
+  const vizs = [], fundoDaViz = (cc) => (aba.cel[chave(l, cc)] ? estiloVisto(c, aba.cel[chave(l, cc)], motor, abaId, l, cc).fundo : null) || null;
   if (largura > w - 2 * pad && !tx.num && !tx.semVazar) {
     if (tx.al === 'e' || tx.al === 'c') {
       let cc = col + 1;
@@ -620,9 +599,10 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
         if (aba.cel[chave(l, cc)] && aba.cel[chave(l, cc)].v !== undefined) break;
         if (aba.cel[chave(l, cc)] && aba.cel[chave(l, cc)].f != null) break;
         if (motor.areaDerramada(abaId, l, cc)) break;
-        /* v0.6.1: não passa por cima de mesclada nem apaga o fundo pintado da vizinha */
+        /* v0.6.1: não passa por cima de mesclada */
         if (mesc.length && mesclaEm(mesc, l, cc)) break;
-        if (aba.cel[chave(l, cc)] && estiloVisto(c, aba.cel[chave(l, cc)], motor, abaId, l, cc).fundo) break;
+        /* v0.6.328 (D-315): passa por cima da vizinha pintada, sem apagar o fundo dela, como no Excel e no papel (antes o título parava na 1ª) */
+        vizs.push({ a: x2, b: x2 + G.colunas.tam(cc) * z, f: fundoDaViz(cc) });
         x2 += G.colunas.tam(cc) * z;
         cc++;
       }
@@ -632,7 +612,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
       while (x1 > xx - pad && cc >= 0 && cc > col - 40) {
         if (aba.cel[chave(l, cc)] && (aba.cel[chave(l, cc)].v !== undefined || aba.cel[chave(l, cc)].f != null)) break;
         if (mesc.length && mesclaEm(mesc, l, cc)) break;
-        if (aba.cel[chave(l, cc)] && estiloVisto(c, aba.cel[chave(l, cc)], motor, abaId, l, cc).fundo) break;
+        vizs.unshift({ a: x1 - G.colunas.tam(cc) * z, b: x1, f: fundoDaViz(cc) });
         x1 -= G.colunas.tam(cc) * z;
         cc--;
       }
@@ -647,17 +627,18 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
     if (e.st) ctx.fillRect(xx, yb - tam * 0.3, largura, Math.max(1, z));
     ctx.restore();
   };
-  /* apaga a grade sob o texto que avança para as vizinhas */
-  ctx.fillStyle = cores.fundo;
-  if (x2 > x + w) ctx.fillRect(x + w - (e.fundo ? 0 : w) + 1, y + 1, x2 - (x + w - (e.fundo ? 0 : w)) - 2, h - 2);
-  if (x1 < x) ctx.fillRect(x1 + 1, y + 1, x - x1 + (e.fundo ? 0 : w) - 2, h - 2);
-  if (e.fundo && (x2 > x + w || x1 < x)) {
-    /* dentro da célula pintada usa a cor do fundo dela; fora, a do tema */
-    escreve(x, x + w, cor);
-    const fora = e.cor || tx.cor ? corLegivel(tx.cor || e.cor, cores.fundoHex, cores.texto) : cores.texto;
-    if (x2 > x + w) escreve(x + w, x2, fora);
-    if (x1 < x) escreve(x1, x, fora);
-  } else escreve(x1, x2, cor);
+  if (!vizs.length) { escreve(x1, x2, cor); return; }
+  /* apaga a grade sob o texto que avança para as vizinhas sem cor; na pintada só escreve por cima */
+  const k0 = vizs.findIndex((v) => v.a >= x + w - 0.01); vizs.splice(k0 < 0 ? vizs.length : k0, 0, { a: x, b: x + w, f: e.fundo || null, dela: true });
+  for (let k = 0; k < vizs.length;) {
+    const v = vizs[k]; let m = k; while (m + 1 < vizs.length && vizs[m + 1].f === v.f) m++;
+    const ult = vizs[m];
+    if (!v.f && (m > k || !v.dela)) { ctx.fillStyle = cores.fundo; ctx.fillRect(v.a + 1, y + 1, ult.b - v.a - 2, h - 2); }
+    /* dentro da célula pintada, a cor que se lê no fundo dela; fora, a do tema */
+    const c0 = tx.cor || e.cor, fh = v.f && String(v.f).startsWith('#') ? v.f : cores.fundoHex;
+    escreve(v.a, ult.b, v.f === (e.fundo || null) ? cor : c0 ? corLegivel(c0, fh, v.f ? null : cores.texto) : v.f ? corLegivel('#000000', fh, null) : cores.texto);
+    k = m + 1;
+  }
 }
 
 export function quebrar(ctx, texto, larg) {

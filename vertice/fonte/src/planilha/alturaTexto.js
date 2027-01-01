@@ -21,7 +21,7 @@ export const criarMedidor = () => { try { return document.createElement('canvas'
 
 /** quanto a célula pede, em px (0 = cabe na altura padrão) */
 export function alturaDaCelula(ctx, familia, e, texto, larg, rt = null) {
-  const pt = e.tam || 11, t = String(texto ?? ''); if (!t) return 0;
+  const pt = e.tam || 11, t = String(texto ?? ''); if (!t) return 0; if (e.ind > 0 && e.al !== 'c') larg = Math.max(8, larg - Math.min(250, e.ind) * 9);
   if (rt && !e.rot) { /* v0.6.310: pedaços com outra letra: a linha tem a altura do maior */
     const peds = pedacosRico(rt, e), fontes = peds.map((p) => fonteCanvas({ ...p.e, tam: tamDoPedaco(p) }, 1, familia)), medir = (k, s) => { if (!ctx) return s.length * (peds[k].e.tam || 11) * 0.6; ctx.font = fontes[k]; return ctx.measureText(s).width; };
     const ls = linhasRico(peds, e.qb ? Math.max(4, larg - 2 * PAD) : Infinity, medir).map((l) => Math.max(...(l.length ? l.map((s) => peds[s.k].e.tam || 11) : [pt]))); return ls.length === 1 && ls[0] <= 11 ? 0 : Math.min(MAX, ls.reduce((a, q) => a + umaLinha(q), 0));

@@ -6,7 +6,7 @@
    Cada parte leva data-parte="..." para o editor saber onde a pessoa clicou (titulo, legenda, fundo, area, eixo:y, serie:2, ponto:0:3). */
 import { caminhoDaTendencia } from './tendencia.js';
 import { svgDoCx } from './desenhoCx.js';
-import { NOME_TIPO, escala, numeroCurto } from './graficos.js';
+import { NOME_TIPO, escala, escalaExcel, numeroCurto } from './graficos.js';
 import { construir, resolverPlano, seriesDe, corSemaforo, metaPadraoDe, PT } from './graficoPlano.js';
 import { formatar } from './formato.js';
 import { svgDaForma } from './formas.js';
@@ -342,6 +342,7 @@ function barraDeErro(add, cx, pa, pb, cap, horiz, cor) {
   add(`<path d="${d}" fill="none" stroke="${cor}" stroke-width="1.2" stroke-linecap="round" data-erro="1"/>`);
 }
 function textoRotulo(P, R, S, k, v, tot) {
+  if (R.txt != null) return R.txt; /* v0.6.328 (D-319): rótulo escrito à mão no Excel */
   const p = [];
   /* v0.6.6: "valor das células" (o Excel põe na frente) */
   if (R.faixa && S.rotFaixa && S.rotFaixa.txt && S.rotFaixa.txt[k] != null && S.rotFaixa.txt[k] !== '') p.push(String(S.rotFaixa.txt[k]));
@@ -389,7 +390,7 @@ function desenharRedondos(P, A, { C, add, fs, corTexto, mini }) {
           add(`<path d="${d}"${C.preench(pr, '#888')}${atrLinha(ln, null, 1) || ''}${C.efeito(pt.efeito || S.efeito)} data-parte="ponto:${serieIndice(P, S)}:${k}"/>`);
         }
         const R2 = rotuloDoPonto(S, k);
-        if (!mini && R2 && (R2.val || R2.pct || R2.cat || R2.nome || R2.faixa) && !(invisivel && !(pt.rotulo)) && !(R2.min && v / tot < R2.min)) {
+        if (!mini && R2 && (R2.val || R2.pct || R2.cat || R2.nome || R2.faixa || R2.txt) && !(invisivel && !(pt.rotulo)) && !(R2.min && v / tot < R2.min)) {
           const t = textoRotulo(P, R2, S, k, v, tot);
           const fora = R2.pos === 'outEnd' || (R2.pos === 'bestFit' && v / tot < 0.08);
           const rr = fora ? r1x + 12 : r0 ? (r0 + r1x) / 2 : r1x * 0.62;
@@ -485,11 +486,17 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
     for (const r of P.ref || []) if (!!r.eixo2 === e2) vs.push(r.v);
     return { vs: vs.filter(ehNum), temBarra, pct };
   };
-  const montarEscala = (e, info) => {
+  const montarEscala = (e, info, deitado = false) => {
     let mn = Math.min(...info.vs), mx = Math.max(...info.vs);
     if (!info.vs.length) { mn = 0; mx = 1; }
     if (info.temBarra) { mn = Math.min(0, mn); mx = Math.max(0, mx); }
     if (P.folga && !info.temBarra) { const f = (mx - mn) * P.folga || 1; mn -= f; mx += f; }
+    if (!P.nativo && !P.folga && !mini) { /* v0.6.328 (D-318): gráfico do Excel ou do Word: a escala é a dele (começo no zero, folga em cima, passo 1, 2 ou 5) */
+      const fsR = e && e.rotulo && ehNum(e.rotulo.tam) ? e.rotulo.tam * PT : fs - 1, vs = info.vs, m0 = vs.length ? Math.min(...vs) : 0, m1 = vs.length ? Math.max(...vs) : 1, area = grupos.some((G) => G.tipo === 'area');
+      const alt = Math.max(30, A.h - fs * 2.4 - (ex && ex.titulo && ex.titulo.texto ? fs + 6 : 0)), larg = Math.max(...[m0, m1].map((v) => larguraTexto(fmtValor(P, +v.toPrecision(3), (e && e.fmt) || (info.pct ? '0%' : null) || (lista[0] && lista[0].S.vals.fmt)), fsR)));
+      const r = escalaExcel(m0, m1, Math.floor(deitado ? (A.w * 0.85) / Math.max(28, larg * 1.35) : alt / (fsR * 1.7)), { pct: info.pct, zero: area || !vs.length, fx: e || {} });
+      return { min: r.min, max: r.max, ticks: r.ticks, fmt: e && e.fmt ? e.fmt : info.pct ? '0%' : null };
+    }
     if (e && ehNum(e.min)) mn = e.min;
     if (e && ehNum(e.max)) mx = e.max;
     if (mx <= mn) mx = mn + 1;
@@ -514,13 +521,13 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
     return { min: s.min, max: s.max, ticks, fmt };
   };
   const vPri = faixaValores(false), vSec = faixaValores(true);
-  const EY = montarEscala(ey, vPri);
+  const EY = montarEscala(ey, vPri, horiz);
   const temSec = grupos.some((G) => G.eixo2) || (P.ref || []).some((r) => r.eixo2);
-  const EY2 = temSec ? montarEscala(E.y2, vSec.vs.length ? vSec : vPri) : null;
+  const EY2 = temSec ? montarEscala(E.y2, vSec.vs.length ? vSec : vPri, horiz) : null;
   let EX = null;
   if (disp) {
     const xs = lista.flatMap(({ S }) => (S.cats.num || [])).filter(ehNum);
-    EX = montarEscala(ex, { vs: xs.length ? xs : [0, 1], temBarra: false });
+    EX = montarEscala(ex, { vs: xs.length ? xs : [0, 1], temBarra: false }, true);
   }
   const fmtEixo = (e, Esc, v) => fmtValor(P, v, (e && e.fmt) || Esc.fmt || (lista[0] && lista[0].S.vals.fmt) || null);
 
@@ -639,7 +646,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
         add(`<rect x="${r1(r.x)}" y="${r1(r.y)}" width="${r1(r.w)}" height="${r1(r.h)}" rx="${raio}"${C.preench(pr, cor)}${st}${pt.efeito ? C.efeito(pt.efeito) : ''} data-parte="ponto:${i}:${k}"/>`);
         if (S.erro && !emp && !tot) { const e = tamanhoDoErro(S, v0); if (e) barraDeErro(add, horiz ? r.y + r.h / 2 : r.x + r.w / 2, pYg(v0 + e), pYg(v0 - e), Math.max(2, Math.min(6, (horiz ? r.h : r.w) * 0.3)), horiz, corTexto); }
         const R2 = rotuloDoPonto(S, k);
-        if (R2 && !mini && (R2.val || R2.pct || R2.cat || R2.nome || R2.faixa)) {
+        if (R2 && !mini && (R2.val || R2.pct || R2.cat || R2.nome || R2.faixa || R2.txt)) {
           const t = textoRotulo(P, R2, S, k, v0, tot ? tot[k] : 0);
           const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1;
           const pos = R2.pos || (emp ? 'ctr' : 'outEnd');
@@ -687,7 +694,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
       add(`<path d="${d}"${C.preench(pr, cor)}${atrLinha(S.contorno || S.linha, P.nativo ? cor : null, 2) || ''}${C.efeito(S.efeito)} data-parte="serie:${i}"/>`); if (!emp && !mini) tende(S, i, cor, topoV.map((p, k) => [k, (S.vals.num || [])[k], p[0]]).filter((q) => ehNum(q[1])), pYg);
       if (!mini) topoV.forEach((p, k) => {
         const R2 = rotuloDoPonto(S, k); const v = (S.vals.num || [])[k];
-        if (!R2 || !ehNum(v) || !(R2.val || R2.pct || R2.cat || R2.nome || R2.faixa)) return;
+        if (!R2 || !ehNum(v) || !(R2.val || R2.pct || R2.cat || R2.nome || R2.faixa || R2.txt)) return;
         const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1;
         rotulos.push(txt(p[0], p[1] - 6, textoRotulo(P, R2, S, k, v, 0), { tam, cor: R2.cor || corTexto, negrito: !!R2.negrito, anc: 'middle' }));
       });
@@ -736,7 +743,7 @@ function desenharComEixos(P, A, { C, add, fs, corTexto, corFraco, mini, T, w = A
       if (!mini) pts.forEach((p) => {
         if (!p) return;
         const R2 = rotuloDoPonto(S, p[2]);
-        if (!R2 || !(R2.val || R2.pct || R2.cat || R2.nome || R2.faixa)) return;
+        if (!R2 || !(R2.val || R2.pct || R2.cat || R2.nome || R2.faixa || R2.txt)) return;
         const v = (S.vals.num || [])[p[2]];
         const t = textoRotulo(P, R2, S, p[2], v, 0);
         const tam = ehNum(R2.tam) ? R2.tam * PT : fs - 1;

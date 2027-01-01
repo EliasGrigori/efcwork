@@ -32,7 +32,7 @@ export function normalizarImp(x) {
   const o = x && typeof x === 'object' ? x : {};
   const m = o.marg && typeof o.marg === 'object' ? o.marg : {};
   const e = o.escala && typeof o.escala === 'object' ? o.escala : {};
-  const tr = (q) => limparCR(q, txt), extra = {}; for (const k of ['cab1', 'rod1', 'cabP', 'rodP']) if (o[k] && typeof o[k] === 'object') extra[k] = tr(o[k]); if (Number.isInteger(o.num1) && o.num1 >= 0 && o.num1 < 1e5) extra.num1 = o.num1;
+  const tr = (q) => limparCR(q, txt), extra = {}; for (const k of ['cab1', 'rod1', 'cabP', 'rodP']) if (o[k] && typeof o[k] === 'object') extra[k] = tr(o[k]); if (Number.isInteger(o.num1) && o.num1 >= 0 && o.num1 < 1e5) extra.num1 = o.num1; if (o.vx) extra.vx = 1; /* v0.6.328: veio do Excel sem configuração de página */
   return {
     area: txt(o.area, 600).toUpperCase().replace(/\$/g, ''),
     orient: o.orient === 'paisagem' ? 'paisagem' : 'retrato',
@@ -219,7 +219,7 @@ export function sugestaoPainel(imp0, formas) {
   if (imp.escala.modo !== 'nenhum' || imp.area) return null;
   const grandes = (formas || []).filter((o) => o && o.w > 0 && o.h > 0);
   if (!grandes.length) return null;
-  const nunca = !imp0;
+  const nunca = !imp0 || !!imp0.vx;
   /* v0.6.8 (Grok): vale o conjunto (formas e gráficos espalhados pela aba), não só a maior forma; x/y = onde o objeto
      começa na aba, em px (sem x/y, só o tamanho dele conta) */
   const temPos = grandes.every((o) => typeof o.x === 'number' && typeof o.y === 'number');

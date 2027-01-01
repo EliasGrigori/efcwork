@@ -213,3 +213,5 @@ export function validarNomeDefinido(nome, c, atual) {
 export function nomeComConta(t) { const m = /^\s*([^=\s]+)\s*=\s*(\S[\s\S]*)$/.exec(String(t || '')); return m ? { nome: m[1], conta: m[2].trim().replace(/^=/, '') } : null; }
 
 export { chave, lerChave, letraCol, MAX_COL, MAX_LIN };
+/** v0.6.328 (D-307): figura ou forma virada de lado (de 45° a 135° e de 225° a 315°): a caixa dela, sem virar, pode começar antes da 1ª linha ou coluna */
+export const viradaDeLado = (rot) => { const g = ((+rot || 0) % 180 + 180) % 180; return g >= 45 && g < 135; };

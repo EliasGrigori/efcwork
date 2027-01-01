@@ -64,7 +64,8 @@ export function pdfDasPaginas(paginas, { titulo = 'Planilha', imagens = new Map(
         const w = trechos.reduce((a, b) => a + b.w, 0);
         const x = o.anchor === 'middle' ? o.x - w / 2 : o.anchor === 'end' ? o.x - w : o.x;
         const clip = o.clip ? `${f2(o.clip.x)} ${f2(H - o.clip.y - o.clip.h)} ${f2(o.clip.w)} ${f2(o.clip.h)} re W n ` : '';
-        let s = `q ${clip}${rgb(o.cor)} rg`, xt = x;
+        let gira = ''; if (o.gira) { const a = (o.gira[0] * Math.PI) / 180, c0 = Math.cos(a), s0 = Math.sin(a), X = o.gira[1], Y = H - o.gira[2], f5 = (v) => v.toFixed(5); gira = `${f5(c0)} ${f5(-s0)} ${f5(s0)} ${f5(c0)} ${f2(X - c0 * X - s0 * Y)} ${f2(Y + s0 * X - c0 * Y)} cm `; } /* v0.6.328: texto girado */
+        let s = `q ${clip}${gira}${rgb(o.cor)} rg`, xt = x;
         for (const tr of trechos) {
           if (!tr.im) s += ` BT ${fn} ${f2(o.size)} Tf ${f2(xt)} ${f2(H - o.y)} Td ${textoPdf(tr.t)} Tj ET`;
           else {
@@ -83,7 +84,7 @@ export function pdfDasPaginas(paginas, { titulo = 'Planilha', imagens = new Map(
         if (!n) continue;
         usadas.add(n);
         const clip = o.clip ? `${f2(o.clip.x)} ${f2(H - o.clip.y - o.clip.h)} ${f2(o.clip.w)} ${f2(o.clip.h)} re W n ` : '';
-        c.push(`q ${clip}${f2(o.w)} 0 0 ${f2(o.h)} ${f2(o.x)} ${f2(H - o.y - o.h)} cm /Im${n} Do Q`);
+        const lg = comFolga(o); c.push(`q ${clip}${f2(lg.w)} 0 0 ${f2(lg.h)} ${f2(lg.x)} ${f2(H - lg.y - lg.h)} cm /Im${n} Do Q`);
         /* v0.6.8: texto invisível (modo 3) por cima da forma: dá para pesquisar e copiar */
         if (o.oculto) {
           const sz = Math.max(4, Math.min(12, o.h * 0.5));
@@ -171,10 +172,17 @@ export async function svgParaImagemPdf(svg, wPt, hPt, fator = 3) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+/** v0.6.328 (D-310): a imagem com a sobra que passa da caixa (forma virada, ponta do balão, sombra): a foto sai maior, e no lugar certo da página */
+function comFolga(o) {
+  const vb = o.folga && /viewBox="0 0 ([\d.]+) ([\d.]+)" width="[\d.]+" height="[\d.]+"/.exec(o.svg); if (!vb) return o;
+  const [e, t, d, b] = o.folga, W = +vb[1], H = +vb[2], kx = o.w / W, ky = o.h / H;
+  return { x: o.x - e * kx, y: o.y - t * ky, w: (W + e + d) * kx, h: (H + t + b) * ky, svg: o.svg.replace(vb[0], `viewBox="${-e} ${-t} ${W + e + d} ${H + t + b}" width="${W + e + d}" height="${H + t + b}"`) };
+}
+
 /** v0.6.16: as imagens (gráficos) das páginas, uma vez cada, prontas para o PDF. */
 export async function imagensDasPaginas(paginas) {
   const imagens = new Map();
-  for (const p of paginas) for (const o of p.ops) if (o.k === 'img' && !imagens.has(o.svg)) { try { imagens.set(o.svg, await svgParaImagemPdf(o.svg, o.w, o.h)); } catch { imagens.set(o.svg, null); } }
+  for (const p of paginas) for (const o of p.ops) if (o.k === 'img' && !imagens.has(o.svg)) { try { const q = comFolga(o); imagens.set(o.svg, await svgParaImagemPdf(q.svg, q.w, q.h)); } catch { imagens.set(o.svg, null); } }
   for (const p of paginas) for (const o of p.ops) if (o.k === 'text') for (const tr of trechosPdf(o.t)) { /* v0.6.280 */
     if (!tr.fora) continue;
     const k = chaveTrecho(o, tr.t); if (imagens.has(k)) continue;

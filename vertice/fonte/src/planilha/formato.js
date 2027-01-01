@@ -27,6 +27,8 @@ export const FORMATOS = [
   { id: 'porcentagem', nome: 'Porcentagem', cod: '0%' },
   { id: 'porcentagem2', nome: 'Porcentagem com 2 casas', cod: '0.00%' },
   { id: 'cientifico', nome: 'Científico', cod: '0.00E+00' },
+  { id: 'fracao', nome: 'Fração', cod: '# ?/?' }, /* v0.6.328 */
+  { id: 'fracao2', nome: 'Fração com 2 dígitos', cod: '# ??/??' },
   { id: 'texto', nome: 'Texto', cod: '@' },
 ];
 export const FORMATO_MOEDA = '"R$" #,##0.00';
@@ -55,7 +57,7 @@ function secoes(cod) {
 
 /** Tira colchetes de cor, condição e moeda; devolve { corpo, cor, cond }. */
 function limparSecao(s) {
-  let cor = null, cond = null;
+  let cor = null, cond = null, lg = null;
   const corpo = s.replace(/\[([^\]]*)\]/g, (m, x) => {
     const k = x.toLowerCase();
     if (CORES[k]) { cor = CORES[k]; return ''; }
@@ -63,13 +65,21 @@ function limparSecao(s) {
     const mc = /^(<=|>=|<>|<|>|=)\s*(-?[\d.,]+)$/.exec(x);
     if (mc) { cond = { op: mc[1], v: Number(mc[2].replace(',', '.')) }; return ''; }
     const mm = /^\$([^-\]]*)(-[0-9a-fA-F]+)?$/.exec(x);
-    if (mm) return '"' + mm[1] + '"';
+    if (mm) { if (mm[2]) lg = mm[2].slice(1); return '"' + mm[1] + '"'; }
     if (/^(h+|m+|s+)$/i.test(x)) return m; // horas acumuladas [h]
     return '';
   });
-  return { corpo, cor, cond };
+  return { corpo, cor, cond, lg };
 }
 
+/* v0.6.328 (D-312): o mês e o dia da semana na língua que o formato pede ([$-409] = inglês), como no Excel; antes saíam sempre em português */
+const LINGUAS = { 1: 'ar', 2: 'bg', 3: 'ca', 4: 'zh', 5: 'cs', 6: 'da', 7: 'de', 8: 'el', 9: 'en', 10: 'es', 11: 'fi', 12: 'fr', 13: 'he', 14: 'hu', 15: 'is', 16: 'it', 17: 'ja', 18: 'ko', 19: 'nl', 20: 'nb', 21: 'pl', 24: 'ro', 25: 'ru', 26: 'hr', 27: 'sk', 29: 'sv', 30: 'th', 31: 'tr', 33: 'id', 34: 'uk', 36: 'sl', 37: 'et', 38: 'lv', 39: 'lt', 42: 'vi', 45: 'eu', 86: 'gl' }, NOMES = new Map();
+function nomesNaLingua(cod) { /* { mes: [[curto], [longo]], dia: [[curto], [longo]] } ou null (português) */
+  const n = parseInt(cod, 16) & 0xffff, lg = n === 0xf800 || n === 0xf400 || n === 0x800 || n === 0x400 ? null : LINGUAS[n & 0x3ff]; if (!lg) return null; let r = NOMES.get(lg); if (r !== undefined) return r;
+  try { const f = (o) => { const x = new Intl.DateTimeFormat(lg, { ...o, timeZone: 'UTC', calendar: 'gregory' }); return (d) => x.formatToParts(d).filter((p) => p.type === 'month' || p.type === 'weekday').map((p) => p.value).join('').replace(/\.$/, ''); }, doze = [...Array(12).keys()].map((m) => new Date(Date.UTC(2024, m, 15))), sete = [...Array(7).keys()].map((d) => new Date(Date.UTC(2024, 8, 1 + d)));
+    const longo = f({ month: 'long', day: 'numeric' }), curto = f({ month: 'short', day: 'numeric' }), dl = f({ weekday: 'long' }), dc = f({ weekday: 'short' }); r = { mes: [doze.map(curto), doze.map(longo)], dia: [sete.map(dc), sete.map(dl)] }; } catch { r = null; }
+  NOMES.set(lg, r); return r;
+}
 const RX_DATA = /(y+|a{2,}|d+|h+|s+|m{3,}|AM\/PM|A\/P|\[h+\]|\[m+\]|\[s+\])/i; // m{3,}: "mmmm" sozinho é o mês por extenso
 const tiraLiterais = (s) => s.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/_./g, '').replace(/\*./g, '');
 export const ehFormatoData = (cod) => !ehGeral(cod) && secoes(cod).some((s) => RX_DATA.test(tiraLiterais(limparSecao(s).corpo)) && !/[0#?]/.test(tiraLiterais(limparSecao(s).corpo).replace(/\.0+/, '')));
@@ -87,7 +97,8 @@ function testaCond(c, v) {
 function acertarHora(corpo, v) {
   const t = tiraLiterais(corpo); if (!/h|s|\[m+\]/i.test(t.replace(/AM\/PM/ig, 'h'))) return v; const f = /s\]?\.(0+)/i.exec(t), k = 86400 * (/s/i.test(t) ? 10 ** (f ? Math.min(3, f[1].length) : 0) : 1000); return Math.round(v * k) / k;
 }
-function formatarData(corpo, v0) {
+function formatarData(corpo, v0, lg = null) {
+  const ln = lg && /m{3}|d{3}/i.test(corpo) ? nomesNaLingua(lg) : null, [MC, ML] = ln ? ln.mes : [MESES_CURTOS, MESES], [DC, DL] = ln ? ln.dia : [DIAS_CURTOS, DIAS];
   const v = acertarHora(corpo, v0);
   const { ano, mes, dia } = dataDe(v);
   const temAmPm = /AM\/PM|A\/P/i.test(corpo);
@@ -124,8 +135,8 @@ function formatarData(corpo, v0) {
     if (t.ampm) return t.ampm.length > 3 ? (hr.h < 12 ? 'AM' : 'PM') : (hr.h < 12 ? 'A' : 'P');
     switch (t.dec) {
       case 'y': return t.n <= 2 ? p2(ano % 100) : String(ano);
-      case 'm': return t.n === 1 ? String(mes) : t.n === 2 ? p2(mes) : t.n === 3 ? MESES_CURTOS[mes - 1] : t.n === 5 ? MESES[mes - 1][0] : MESES[mes - 1];
-      case 'd': return t.n === 1 ? String(dia) : t.n === 2 ? p2(dia) : t.n === 3 ? DIAS_CURTOS[diaSemana(v) - 1] : DIAS[diaSemana(v) - 1];
+      case 'm': return t.n === 1 ? String(mes) : t.n === 2 ? p2(mes) : t.n === 3 ? MC[mes - 1] : t.n === 5 ? ML[mes - 1][0] : ML[mes - 1];
+      case 'd': return t.n === 1 ? String(dia) : t.n === 2 ? p2(dia) : t.n === 3 ? DC[diaSemana(v) - 1] : DL[diaSemana(v) - 1];
       case 'h': { const h = temAmPm ? ((hr.h + 11) % 12) + 1 : hr.h; return t.n >= 2 ? p2(h) : String(h); }
       case 'min': return t.n >= 2 ? p2(hr.m) : String(hr.m);
       case 's': return t.n >= 2 ? p2(hr.s) : String(hr.s);
@@ -143,7 +154,34 @@ function agrupar(int) {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+/* v0.6.328 (D-309): fração ("# ?/?", "# ??/??", "# ?/8"). Antes o número aparecia pela metade ("25 /"). */
+const FRACAO = /^(.*?)(?:([0#?,]+)([^0#?/]+))?([0#?]+)( *)\/( *)([0#?]+|[1-9]\d*)(.*)$/;
+/** a fração mais perto de x (0 ou mais) com o de baixo até max */
+function fracaoPerto(x, max) {
+  let p0 = 0, q0 = 1, p1 = 1, q1 = 0, r = x;
+  for (let volta = 0; volta < 40; volta++) {
+    const a = Math.floor(r + 1e-9), q2 = q0 + a * q1;
+    if (q2 > max) { const k = Math.floor((max - q0) / q1), pa = p0 + k * p1, qa = q0 + k * q1; return qa > 0 && Math.abs(pa / qa - x) < Math.abs(p1 / q1 - x) ? [pa, qa] : [p1, q1]; }
+    [p0, q0, p1, q1] = [p1, q1, p0 + a * p1, q2]; const f = r - a; if (f < 1e-9) break; r = 1 / f;
+  }
+  return [p1, q1];
+}
+function formatarFracao(corpo, v, comSinal) {
+  const lits = []; /* o que está entre aspas ou com barra fica de fora da procura */
+  const s = corpo.replace(/"([^"]*)"?|\\(.)|[_*](.)/g, (t, a, b) => { lits.push(a ?? b ?? ' '); return String.fromCharCode(0xe000 + lits.length - 1); }), m = FRACAO.exec(s);
+  if (!m) return null;
+  const volta = (t) => t.replace(/[\ue000-\uf8ff]/g, (c) => lits[c.charCodeAt(0) - 0xe000] ?? ''), [, antes, mi, meio = '', mn, e1, e2, md, depois] = m, fixo = /^[1-9]/.test(md) ? +md : 0;
+  const x = Math.abs(v) * 100 ** ((tiraLiterais(corpo).match(/%/g) || []).length); let int = mi ? Math.floor(x + 1e-12) : 0, n, d; const resto = Math.max(0, x - int);
+  if (fixo) { d = fixo; n = Math.round(resto * fixo); } else [n, d] = fracaoPerto(resto, 10 ** Math.min(7, md.length) - 1);
+  if (mi && n >= d) { int++; n = 0; }
+  const casas = (t, mask, dir) => { const min = (mask.match(/0/g) || []).length; t = t.padStart(min, '0'); const f = ' '.repeat(Math.max(0, mask.replace(/#/g, '').length - t.length)); return dir ? t + f : f + t; };
+  const ti = !mi ? '' : int || !n ? casas(mi.includes(',') ? agrupar(String(int)) : String(int), mi.replace(/,/g, '')) : casas('', mi.replace(/,/g, ''));
+  const fr = mi && !n && !/0/.test(mn) ? ' '.repeat((meio + mn + e1 + e2 + md).replace(/#/g, '').length + 1) : volta(meio) + casas(String(n), mn) + e1 + '/' + e2 + (fixo ? md : casas(String(d), md, true));
+  return (comSinal && v < 0 && (int || n) ? '-' : '') + volta(antes) + ti + fr + volta(depois);
+}
+
 function formatarNumero(corpo, v, comSinal) {
+  if (corpo.includes('/')) { const f = formatarFracao(corpo, v, comSinal); if (f != null) return f; }
   /* separa literais e o "miolo" numérico */
   let pct = 0;
   let saida = [];
@@ -238,10 +276,21 @@ export function formatar(v, cod) {
   const limpo = tiraLiterais(sec.corpo);
   if (RX_DATA.test(limpo) && !/[0#?]/.test(limpo.replace(/\.0+/, ''))) {
     if (v < 0 || v > 2958465) return { t: '#'.repeat(8), cor: null, num: true };
-    return { t: formatarData(sec.corpo, v), cor: sec.cor, num: true };
+    return { t: formatarData(sec.corpo, v, sec.lg), cor: sec.cor, num: true };
   }
   if (/^general$/i.test(sec.corpo.trim())) return { t: (comSinal ? '' : '') + numeroGeral(comSinal ? v : Math.abs(v)), cor: sec.cor, num: true };
   return { t: formatarNumero(sec.corpo, v, comSinal), cor: sec.cor, num: true };
+}
+
+/** Número em "Geral" que não cabe na coluna: primeiro perde casas depois da vírgula (0,947368), depois vira científica (1,16E+09), como no Excel.
+    medir(t) = largura; cabe = espaço. Serve à tela e, desde a v0.6.328, ao papel. null = nem assim coube. */
+export function geralQueCabe(v, medir, cabe) {
+  if (Number.isFinite(v) && Math.abs(v) >= 1e-3 && Math.abs(v) < 1e15) for (let casas = 9; casas >= 0; casas--) {
+    let t = v.toFixed(casas); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); t = t.replace('.', ',');
+    if (medir(t) <= cabe && Number(t.replace(',', '.')) !== 0) return t;
+  }
+  for (let casas = 5; casas >= 0; casas--) { const [m, ex] = v.toExponential(casas).split('e'), t = m.replace('.', ',') + 'E' + (+ex < 0 ? '-' : '+') + String(Math.abs(+ex)).padStart(2, '0'); if (medir(t) <= cabe) return t; }
+  return null;
 }
 
 /* ---------- código em pt-BR (como o Excel mostra) ↔ código guardado ---------- */
@@ -282,7 +331,7 @@ export function mudarCasas(cod, delta, exemplo = 0) {
     base = casas ? '0.' + '0'.repeat(casas) : '0';
   }
   return secoes(base).map((s) => {
-    if (secaoEhData(s)) return s;
+    if (secaoEhData(s) || /[0#?] *\/ *[0-9#?]/.test(tiraLiterais(s))) return s; /* data e fração não têm casas */
     /* acha a posição do ponto decimal e do último 0/# fora de literais */
     let ponto = -1, ultimo = -1, zerosDepois = 0;
     andar(s, (ch, i) => {

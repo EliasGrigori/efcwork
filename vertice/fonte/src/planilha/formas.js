@@ -302,7 +302,7 @@ export function arrumarTexto(texto, largura, valorLigado = null) {
     /* pedaços: palavras (com o espaço que vem depois), cada um com o estilo do pedaço do Excel */
     const pal = [];
     for (const r of runs) {
-      const tam = (r.tam || tamPadrao) * PT_PX * (r.sub ? 0.66 : 1);
+      const tam = (r.tam || tamPadrao) * PT_PX; /* v0.6.328 (D-314): r.sub é sublinhado, não subscrito: a letra saía a 66% */
       for (const parte of String(r.t).split(/(\n)/)) {
         if (parte === '\n') { pal.push({ quebra: true }); continue; }
         for (const m of parte.match(/\S+\s*|\s+/g) || []) pal.push({ t: m, px: medir(m, tam, r.neg, r.it, familia(r.fonte)), run: r, tam });
@@ -438,7 +438,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
   if (t && (t.ligado || (t.pars && t.pars.some((q) => q.runs && q.runs.some((r) => String(r.t || '').length))))) {
     const valor = t.ligado && lerLigado ? lerLigado(t.ligado) : null;
     const ins = Array.isArray(t.ins) ? t.ins : [9.6, 4.8, 9.6, 4.8];
-    const tx = t.cx ? { x: t.cx[0] * w, y: t.cx[1] * h, w: t.cx[2] * w, h: t.cx[3] * h } : geo.txt || { x: 0, y: 0, w, h };
+    const lado = t.dp && p.rot && Math.abs(Math.tan(((p.rot % 180) * Math.PI) / 180)) >= 1, tx = lado ? { x: (w - h) / 2, y: (h - w) / 2, w: h, h: w } : t.cx ? { x: t.cx[0] * w, y: t.cx[1] * h, w: t.cx[2] * w, h: t.cx[3] * h } : geo.txt || { x: 0, y: 0, w, h };
     const vert = t.vert === 'vert' || t.vert === 'vert270' || t.vert === 'eaVert';
     const W = Math.max(1, (vert ? tx.h : tx.w) - ins[0] - ins[2]), H = Math.max(1, (vert ? tx.w : tx.h) - ins[1] - ins[3]);
     const arr = arrumarTexto(t, W, valor);
@@ -467,6 +467,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
     let clip = '';
     if (t.clip) { defs.push(`<clipPath id="${uid}-c${k}"><rect x="0" y="0" width="${r2(W)}" height="${r2(H)}"/></clipPath>`); clip = ` clip-path="url(#${uid}-c${k})"`; }
     /* área do texto também recebe o clique (caixa de texto sem fundo) */
+    if (t.dp && p.rot) tr = `rotate(${r2(-p.rot)} ${r2(w / 2)} ${r2(h / 2)}) ` + tr; /* v0.6.328: a forma gira e o texto fica em pé */
     s += `<g transform="${tr}"${clip}><rect x="0" y="0" width="${r2(W)}" height="${r2(H)}" fill="#000" fill-opacity="0" class="fm-toque"/>${lin}</g>`;
   }
   return s + '</g>';
@@ -481,6 +482,26 @@ export function svgDaForma(o, w = o.w, h = o.h, opc = {}) {
   const partes = (o.partes || []).map((p, k) => svgDaParte(p, k, uid, defs, sx, sy, opc.lerLigado)).join('');
   const W = Math.max(1, w), H = Math.max(1, h);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${r2(W)} ${r2(H)}" width="${r2(W)}" height="${r2(H)}" overflow="visible">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${partes}</svg>`;
+}
+
+/** v0.6.328 (D-310): quanto o desenho passa da caixa dele, em px [esquerda, cima, direita, baixo], ou null (cabe). Forma ou imagem virada, ponta do
+    balão, sombra, brilho e linha grossa passam; no PDF o que passava era cortado. */
+export function folgaDoDesenho(o) {
+  const W = o.w, H = o.h, f = [0, 0, 0, 0], poe = (x1, y1, x2, y2) => { f[0] = Math.max(f[0], -x1); f[1] = Math.max(f[1], -y1); f[2] = Math.max(f[2], x2 - W); f[3] = Math.max(f[3], y2 - H); };
+  const uma = (x, y, w, h, rot, ln, ef, bal) => {
+    const g = ((rot || 0) * Math.PI) / 180, c = Math.abs(Math.cos(g)), s = Math.abs(Math.sin(g)), q = ln + (bal ? Math.max(w * bal[0], h * bal[1]) : 0), ww = w + 2 * q, hh = h + 2 * q, lw = (ww * c + hh * s) / 2, lh = (ww * s + hh * c) / 2, cx = x + w / 2, cy = y + h / 2;
+    poe(cx - lw, cy - lh, cx + lw, cy + lh); if (!ef) return;
+    const b = ef.brilho ? (ef.brilho.raio || 0) * PT_PX * 1.5 : 0, sb = ef.sombra, d = sb ? (sb.dist || 0) * PT_PX : 0, r = Math.max(b, sb ? (sb.blur || 0) * PT_PX : 0) + d; if (r) poe(cx - lw - r, cy - lh - r, cx + lw + r, cy + lh + r);
+  };
+  if (o.tipo === 'imagem') { if (o.rot) uma(0, 0, W, H, o.rot, 0); } else if (o.tipo === 'forma') {
+    const w0 = o.w0 || W || 1, h0 = o.h0 || H || 1, sx = w0 > 0.5 ? W / w0 : 1, sy = h0 > 0.5 ? H / h0 : 1;
+    for (const p of o.partes || []) {
+      const ln = p.linha && p.linha.t !== 'nenhum' ? p.linha : null, lg = ln ? ((ln.larg ?? 0.75) * PT_PX) / 2 : 0, ponta = ln && ((ln.ini && ln.ini !== 'none') || (ln.fim && ln.fim !== 'none')) ? lg * 2 * 3 : 0; let bal = null;
+      if (/callout/i.test(p.g || '')) { const v = Object.values(p.adj || {}).map((q) => +q / 1e5), cen = /^(wedge|cloud)/.test(p.g), m = v.length ? Math.max(0, ...v.map((q) => (cen ? Math.abs(q) - 0.5 : Math.max(q - 1, -q)))) : 0.3; if (m) bal = [Math.min(4, m), Math.min(4, m)]; }
+      uma(p.x * sx, p.y * sy, p.w * sx, p.h * sy, p.rot, Math.max(lg, ponta), p.efeito, bal);
+    }
+  }
+  return f.some((v) => v > 1) ? f.map((v) => Math.ceil(v)) : null;
 }
 
 /* ============================================================ regras ============================================================ */
@@ -570,7 +591,7 @@ function limparTexto(t) {
   if (['vert', 'vert270', 'eaVert'].includes(t.vert)) o.vert = t.vert;
   const c = limparCor(t.cor); if (c) o.cor = c;
   if (ehNum(t.tam)) o.tam = limitar(t.tam, 1, 400, 11);
-  if (ehNum(t.rotT) && t.rotT) o.rotT = limitar(t.rotT, -360, 360, 0);
+  if (ehNum(t.rotT) && t.rotT) o.rotT = limitar(t.rotT, -360, 360, 0); if (t.dp) o.dp = 1;
   if (t.clip) o.clip = true;
   if (Array.isArray(t.cx) && t.cx.length === 4 && t.cx.every(ehNum)) o.cx = t.cx.map((v) => limitar(v, -20, 20, 0)); /* v0.6.318: o lugar do texto dentro da forma (SmartArt), em partes de 1 */
   /* v0.6.14 (D-51): a ordem das chaves fica como o leitor faz ({ aba, ref } ou { ref, abaNome }); trocada, a assinatura da forma

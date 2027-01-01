@@ -20,7 +20,7 @@ import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } fro
 const soParte = (l) => `${l.length === 1 ? `Os botões "${l[0]}" vão` : `${l.length} grupos de botões vão`} para o Excel ligados só à primeira tabela dinâmica: as outras agrupam os campos de outro jeito, e o Excel não aceita.`; /* v0.6.234 */ /* v0.6.44 (S3) */
 import { escapar, XML_CAB } from './xml.js'; import { rtDe, xmlRico } from '../ricoCelula.js';
 import { gravarEstilos } from './estilos.js';
-import { colunasXml } from './colunasXlsx.js';
+import { colunasXml } from './colunasXlsx.js'; import { larguraDoDigito, larguraDoPx } from './larguraDigito.js';
 import { nivelMax } from '../contorno.js';
 import { extrasDaColuna, comOrdenacao } from './tabelasXlsx.js';
 import { porPrefixos } from './formulas.js'; import { formulaOriginal } from '../refsTabela.js'; /* v0.6.221 */
@@ -131,7 +131,7 @@ function formulaRuimParaExcel(f) {
 }
 const RX_MATRIZ = /(^|[^\w.])(FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|TRANSPOSE|RANDARRAY|XLOOKUP|XMATCH|TEXTSPLIT|VSTACK|HSTACK|TOCOL|TOROW|CHOOSECOLS|CHOOSEROWS|TAKE|DROP|EXPAND|WRAPCOLS|WRAPROWS|FREQUENCY|MMULT|LET|LAMBDA|MAP|REDUCE|SCAN|BYROW|BYCOL|MAKEARRAY|TRIMRANGE|SINGLE|MINVERSE|MUNIT|GROUPBY|PIVOTBY|REGEXEXTRACT|TREND|GROWTH|LINEST|LOGEST|MODE\.MULT)\(/i;
 
-const larguraExcel = (px) => Math.max(0, Math.trunc((px / 7) * 256) / 256);
+
 const ptDe = (px) => Math.round(px * 0.75 * 100) / 100;
 const numTx = (n) => (Number.isFinite(n) ? String(n) : '0');
 const hexArgb = (h) => 'FF' + String(h).replace('#', '').toUpperCase().padStart(6, '0').slice(-6);
@@ -342,7 +342,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     }
     /* v0.6.45 (D-70): colunas escondidas no app até a XFD também vão numa faixa só (antes, uma <col> por coluna: 16 mil) */
     { let s = fimOcultoL(aba.ocC, MAX_COL, 2); if (s != null) { for (const cc of colunas.keys()) { const x = colunas.get(cc); if (cc >= s && (x.w != null || x.niv || x.fech)) s = cc + 1; } for (const k of Object.keys(aba.estC || {})) if (+k >= s) s = +k + 1; if (aba.estCFim && aba.estCFim.c > s) s = aba.estCFim.c; } if (s != null && s < MAX_COL && fimOculto == null && !Number.isInteger(aba.ocCFim)) fimOculto = s; } /* começa depois da última com largura, estilo ou grupo próprios */ /* só as escondidas no app: a marca do Excel (ocCFim) já tem a regra dela */
-    const cols = colunasXml(aba, colunas, fimOculto, c.estilos || []);
+    const cols = colunasXml(aba, colunas, fimOculto, c.estilos || [], larguraDoDigito(c.fonteBase, c.tamBase));
 
     let cab = '';
     const ip = gravarImpressaoAba(aba.imp, aba.nome);
@@ -359,7 +359,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     } else if (vx.at) vista += `<selection activeCell="${vx.at}" sqref="${vx.sq}"/>`;
     vista += '</sheetView>';
     cab += `<sheetViews>${vista}</sheetViews>`;
-    cab += `<sheetFormatPr defaultColWidth="${larguraExcel(largPadrao(aba))}" defaultRowHeight="${ptDe(altPadrao(aba))}" customHeight="1"${zeroH ? ' zeroHeight="1"' : ''}${nivelMax(aba, 'l') ? ` outlineLevelRow="${nivelMax(aba, 'l')}"` : ''}${nivelMax(aba, 'c') ? ` outlineLevelCol="${nivelMax(aba, 'c')}"` : ''}/>`;
+    cab += `<sheetFormatPr defaultColWidth="${larguraDoPx(largPadrao(aba), larguraDoDigito(c.fonteBase, c.tamBase))}" defaultRowHeight="${ptDe(altPadrao(aba))}" customHeight="1"${zeroH ? ' zeroHeight="1"' : ''}${nivelMax(aba, 'l') ? ` outlineLevelRow="${nivelMax(aba, 'l')}"` : ''}${nivelMax(aba, 'c') ? ` outlineLevelCol="${nivelMax(aba, 'c')}"` : ''}/>`;
     if (cols.length) cab += `<cols>${cols.join('')}</cols>`;
     let fim = '';
     /* v0.6.3: aba protegida e filtro automático (antes das mescladas, como o Excel exige) */

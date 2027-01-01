@@ -2,12 +2,13 @@
    Cada aba guarda  objs: [{ id, tipo:'assinatura', l, c, dx, dy, w, h, nome, rub? }]
    (l, c = célula onde o canto de cima à esquerda está presa; dx, dy = folga em px a 100%; w, h = tamanho em px a 100%).
    O objeto acompanha a célula quando se inserem ou excluem linhas e colunas. A rubrica fica só no arquivo. */
+import { viradaDeLado } from './modelo.js';
 import { ehMeta, RX_FIGURA } from '../nucleo/figuras.js'; /* v0.6.259 */
 import { MAX_COL, MAX_LIN } from './ref.js';
 import { limparAparencia } from './imagemAparencia.js';
 import { ASN, limparNome, rubricaValida } from '../nucleo/assinatura.js';
 import { normalizarG } from './graficos.js';
-import { limparForma } from './formas.js';
+import { folgaDoDesenho, limparForma } from './formas.js';
 
 /* v0.6.0: gráfico também é objeto da aba (tipo 'grafico', com g = { t, titulo, dados, op }) */
 export const GR = { W: 480, H: 300, W_MIN: 180, H_MIN: 120 };
@@ -25,6 +26,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const objetosDaAba = (aba) => (aba && Array.isArray(aba.objs) ? aba.objs : []);
 
 /** Limpa a lista que veio de um arquivo (ou de colar): tira o que está quebrado e a rubrica que não for PNG em texto. */
+const rotDe = (o) => (o.tipo === 'imagem' ? o.rot : o.tipo === 'forma' && Array.isArray(o.partes) && o.partes.length === 1 && o.partes[0] ? o.partes[0].rot : 0);
+/* a folga da âncora não é negativa, menos na virada de lado presa na 1ª linha ou coluna (v0.6.328) */
+const folgaDe = (o, k, cel) => (num(o[k], 0) < 0 && !(num(o[cel], 0) > 0) && viradaDeLado(rotDe(o)) ? Math.max(-3000, num(o[k], 0)) : Math.max(0, num(o[k], 0)));
 export function normalizarObjetos(lista) {
   if (!Array.isArray(lista)) return [];
   const ids = new Set();
@@ -33,7 +37,7 @@ export function normalizarObjetos(lista) {
     if (!o || (o.tipo !== 'assinatura' && o.tipo !== 'grafico' && o.tipo !== 'imagem' && o.tipo !== 'botao' && o.tipo !== 'forma') || !o.id || ids.has(o.id) || out.length >= MAX_OBJETOS) continue;
     ids.add(o.id);
     if (o.tipo === 'forma') {
-      const f = limparForma(o, { id: String(o.id), l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1), dx: Math.max(0, num(o.dx, 0)), dy: Math.max(0, num(o.dy, 0)) });
+      const f = limparForma(o, { id: String(o.id), l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1), dx: folgaDe(o, 'dx', 'c'), dy: folgaDe(o, 'dy', 'l') });
       if (f) { if (o.xoRels && typeof o.xoRels === 'object' && f.xo) f.xoRels = o.xoRels; out.push(f); }
       continue;
     }
@@ -42,7 +46,7 @@ export function normalizarObjetos(lista) {
       out.push({
         id: String(o.id), tipo: 'imagem',
         l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1),
-        dx: Math.max(0, num(o.dx, 0)), dy: Math.max(0, num(o.dy, 0)),
+        dx: folgaDe(o, 'dx', 'c'), dy: folgaDe(o, 'dy', 'l'),
         w: clamp(num(o.w, IMG.W), IMG.W_MIN, 4000), h: clamp(num(o.h, IMG.H), IMG.H_MIN, 4000),
         src: o.src, nome: String(o.nome || '').slice(0, 200), ...limparAparencia(o), /* v0.6.191 (F136): corte, giro, espelho e moldura */
       });
@@ -191,6 +195,15 @@ export function lugarLivre(cxs, area, w, h, min = 0.5) {
   return null;
 }
 
+/** v0.6.328: o mesmo para o objeto o que foi solto em (x, y): a borda que conta é a da caixa já virada */
+export function ancoraDoSolto(G, o, x, y) {
+  if (!viradaDeLado(rotDe(o))) return ancoraNoPonto(G, Math.max(G.hw + 1, x), Math.max(G.hh + 1, y));
+  const d = ((o.w - o.h) / 2) * G.z; x = Math.max(G.hw + 1, x + d) - d; y = Math.max(G.hh + 1, y - d) + d;
+  const de = (e, p, ini, topo) => { const w = topo < p ? null : e.pos(ini) + (p - topo) / G.z; if (w == null) return null; if (w < 0) return [0, w]; const k = e.em(w); return [k, w - e.pos(k)]; };
+  const a = ancoraNoPonto(G, Math.max(G.hw + 1, x), Math.max(G.hh + 1, y)), cx = x > G.hw ? null : de(G.colunas, x, a.c, G.xDe(a.c)), cy = y > G.hh ? null : de(G.linhas, y, a.l, G.yDe(a.l));
+  return { l: cy ? cy[0] : a.l, c: cx ? cx[0] : a.c, dx: cx ? cx[1] : a.dx, dy: cy ? cy[1] : a.dy };
+}
+
 /** Âncora (célula + folga) para um ponto da tela: usado ao soltar o objeto depois de arrastar. */
 export function ancoraNoPonto(G, x, y) {
   const l = Math.max(0, G.linEm(y)), c = Math.max(0, G.colEm(x));
@@ -204,9 +217,15 @@ export function ancoraNoPonto(G, x, y) {
 export function recorteDoObjeto(o, r, G) {
   const x0 = o.c < G.cc ? G.hw : G.hw + G.fx, x1 = o.c < G.cc ? G.hw + G.fx : G.W;
   const y0 = o.l < G.cl ? G.hh : G.hh + G.fy, y1 = o.l < G.cl ? G.hh + G.fy : G.H;
-  const corte = { l: Math.max(0, x0 - r.x), t: Math.max(0, y0 - r.y), r: Math.max(0, r.x + r.w - x1), b: Math.max(0, r.y + r.h - y1) };
-  const visivel = corte.l + corte.r < Math.max(1, r.w) && corte.t + corte.b < Math.max(1, r.h); // v0.6.5: linha reta tem altura zero
-  return { visivel, corte, semCorte: !corte.l && !corte.t && !corte.r && !corte.b };
+  return corteNaArea(o, r, x0, y0, x1, y1, G.z);
+}
+/* v0.6.328 (D-310): a forma virada, o balão e a sombra passam da caixa: o corte é na beira da área, não na beira da caixa (antes, com a caixa passando da
+   beira de um lado, o que sobrava dos outros também sumia) */
+function corteNaArea(o, r, x0, y0, x1, y1, z) {
+  const b = { l: x0 - r.x, t: y0 - r.y, r: r.x + r.w - x1, b: r.y + r.h - y1 }, f = o.tipo === 'forma' || o.tipo === 'imagem' ? folgaDoDesenho(o) : null;
+  if (!f) { const corte = { l: Math.max(0, b.l), t: Math.max(0, b.t), r: Math.max(0, b.r), b: Math.max(0, b.b) }; return { visivel: corte.l + corte.r < Math.max(1, r.w) && corte.t + corte.b < Math.max(1, r.h), /* v0.6.5: linha reta tem altura zero */ corte, semCorte: !corte.l && !corte.t && !corte.r && !corte.b }; }
+  const [e, t, d, p] = f.map((v) => v * z), vis = r.x - e < x1 && r.x + r.w + d > x0 && r.y - t < y1 && r.y + r.h + p > y0;
+  return { visivel: vis, corte: b, semCorte: b.l <= -e && b.t <= -t && b.r <= -d && b.b <= -p };
 }
 
 /**
@@ -229,9 +248,8 @@ export function pedacosDoObjeto(o, G, arrastando = false) {
   const out = [];
   for (const fy of ys) for (const fx of xs) {
     const r = { x: fx.v, y: fy.v, w, h };
-    const corte = { l: Math.max(0, fx.a - r.x), t: Math.max(0, fy.a - r.y), r: Math.max(0, r.x + w - fx.b), b: Math.max(0, r.y + h - fy.b) };
-    const visivel = corte.l + corte.r < Math.max(1, w) && corte.t + corte.b < Math.max(1, h);
-    if (visivel) out.push({ ...o, _p: out.length, _r: r, _rc: { visivel, corte, semCorte: !corte.l && !corte.t && !corte.r && !corte.b }, _semAlca: true });
+    const rc = corteNaArea(o, r, fx.a, fy.a, fx.b, fy.b, z);
+    if (rc.visivel) out.push({ ...o, _p: out.length, _r: r, _rc: rc, _semAlca: true });
   }
   if (!out.length) return [{ ...o, _rc: { visivel: false } }];
   out[out.length - 1]._semAlca = false; /* a alça de tamanho fica no pedaço do canto de baixo */
