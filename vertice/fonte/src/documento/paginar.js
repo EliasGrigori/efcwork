@@ -63,7 +63,7 @@ export function comLider(doc, el, s, texto, pPr, lider = null) { /* v0.6.153: ta
 }
 
 import { comPedacos, cortarLinha, linhaReal } from './tabelaParte.js'; /* v0.6.320 */
-import { comSombra, flutuar, guardarSombra, ladoDoTexto, lerTblp, presaNaFolha, xDaTabela } from './tabelaFlut.js'; /* v0.6.322: a tabela com texto em volta */
+import { calcoDeCima, comSombra, flutuar, guardarSombra, ladoDoTexto, lerTblp, presaNaFolha, xDaTabela } from './tabelaFlut.js'; /* v0.6.322: a tabela com texto em volta */
 import { camposDePagina, formatoDoCampo } from './camposPagina.js'; /* v0.6.173 */
 let GRADE = 0;
 let FOLHA = null;
@@ -330,6 +330,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
       if (naSombra) guardarSombra(r.el, caixa, caixa.querySelectorAll('.dc-flut-fora, [data-solta]')); /* v0.6.322 (D-252): no papel o bloco fica sozinho */
+      if (naSombra && r.tipo !== 'p') { const d = (r.el.getBoundingClientRect().top - topoCaixa() - fluxo0) / PX - (parseFloat(r.el.style.marginTop) || 0); r.desce = d > 0.5 ? d : 0; } /* v0.6.324 (D-276): a tabela que não cabe do lado da figura desce até o fim dela; a conta da folha não sabia */
       if (!(r.f && r.f.capitular)) fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
       if (temFlut) for (const fl of r.el.querySelectorAll('.dc-flut-fora')) fimFlut = Math.max(fimFlut, fl.getBoundingClientRect().bottom - topoCaixa() + parseFloat(fl.style.marginBottom || 0) * PX);
     }
@@ -350,7 +351,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     caixa.appendChild(t); ajustarPendentes(t); ajustarVerticais(t); const q = t.getBoundingClientRect(), alto = q.height / PX, corpoAlt = pag.altura - Math.max(pag.cima, 0) - Math.max(pag.baixo, 0);
     if (!alto || Math.max(0, y) + alto > corpoAlt) { t.remove(); return null; }
     if (E.fotografar) E.fotografar(b.bruto); const base = q.top, linhas = [...t.rows].map((tr) => { const k = tr.getBoundingClientRect(); return { topo: (k.top - base) / PX, altura: k.height / PX, texto: tr.textContent }; });
-    t.setAttribute('data-solta', ''); const s = flutuar(t, tp, { y, larg, alto, col, x }); s.y = (t.getBoundingClientRect().top - topoCaixa() - fimFluxo) / PX; fimFlut = Math.max(fimFlut, t.getBoundingClientRect().bottom - topoCaixa() + tp.dist.b * PX);
+    t.setAttribute('data-solta', ''); const s = flutuar(t, tp, { y, larg, alto, col, x }); if (s.cima) t.before(calcoDeCima(doc, s)); s.y = (t.getBoundingClientRect().top - topoCaixa() - fimFluxo) / PX; fimFlut = Math.max(fimFlut, t.getBoundingClientRect().bottom - topoCaixa() + tp.dist.b * PX);
     return (ultimo = { i, tipo: 'tabela', el: t, linhas: [{ topo: 0, altura: 0, texto: linhas.map((l) => l.texto).join(' ') }], antes: 0, depois: ultimo ? ultimo.depois || 0 : 0, cab: 0, solta: { ...s, folha: folha ? tp : null, base: y - Math.max(0, s.y) } });
   }
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
@@ -479,7 +480,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     if (ant && ant.quebraDepois) { if (y > 0 || folha().length) nova(); quebrou = true; }
     if (f.quebraAntes && y > 0) { nova(); quebrou = true; }
     if (soltas.length && y > 0 && y + altoSoltas() > alturaCorpo) nova(); /* v0.6.322: a tabela solta vai com o parágrafo dela para a folha seguinte */
-    let g = vao(m, ant);
+    let g = vao(m, ant) + (y > 0 && m.desce || 0);
     const tudo = g + total(m);
     /* manter com o próximo: este parágrafo inteiro + a 1ª linha do próximo na mesma folha */
     if (f.manterProx && medidas[k + 1] && y > 0 && fimDoTrecho(m.linhas, 0) === m.linhas.length) {

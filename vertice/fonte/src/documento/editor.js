@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo, cssEfeitos } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { comecaNaLinhaNova, decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
+import { calcoDeCima, comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { comecaNaLinhaNova, decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -241,6 +241,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
               }
             }
           }
+          if (m.solta && m.solta.cima) decos.push(Decoration.widget(alvoPm.pos, () => calcoDeCima(doc, m.solta), { side: 0, key: 'ts' + m.solta.lado + m.solta.cima, ignoreSelection: true })); /* v0.6.322 */
           if (m.rl && m.rl.daGrade) alvoPm.n.forEach((t, off) => { if (t.isText && !t.marks.some((x) => x.type.name === 'formato')) decos.push(Decoration.inline(alvoPm.pos + 1 + off, alvoPm.pos + 1 + off + t.nodeSize, { style: `font-family:${familiaCss(m.r.fonte)};font-size:${m.r.pt}pt` })); }); /* v0.6.324 (D-272): com a grade de linhas, o texto sem formato próprio ficava do tamanho da maior letra do parágrafo */
           /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
           if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }

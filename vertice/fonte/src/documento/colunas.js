@@ -64,7 +64,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     if (ant && ant.quebraCol) { nova(); quebrou = true; }
     if (f.quebraAntes && !noTopo()) { novaPagina(); quebrou = true; }
     if (soltas.length && !noTopo() && y + soltas.reduce((h, t) => Math.max(h, t.solta.y + t.solta.alto), 0) > altura()) nova();
-    let g = vao(m, ant);
+    let g = vao(m, ant) + (!noTopo() && m.desce || 0);
     const tudo = g + total(m);
     if (f.manterProx && medidas[k + 1] && !noTopo() && fimDoTrecho(m.linhas, 0, cols().num > 1) === m.linhas.length) {
       const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);

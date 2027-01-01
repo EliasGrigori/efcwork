@@ -32,26 +32,28 @@ export function ladoDoTexto(x, larg, col, dist) { const dir = col - x - larg - d
 /** põe a tabela desenhada no lugar: muda o estilo dela e devolve { x, y, larg, alto } (y = da linha de cima até a tabela) */
 export function flutuar(el, t, { y, larg, alto, col, x }) {
   const { lado, cheia } = ladoDoTexto(x, larg, col, t.dist), s = el.style, yy = Math.max(0, y), r = (v) => Math.round(v * 100) / 100;
-  s.cssFloat = lado; s.clear = lado; s.marginTop = r(yy) + 'pt'; s.marginBottom = r(t.dist.b) + 'pt';
+  const cima = yy - t.dist.t > 0.5 ? r(yy - t.dist.t) : 0; /* o texto corre por cima: um calço sem largura desce a tabela (com margem, outra tabela no caminho era jogada para baixo) */
+  s.cssFloat = lado; s.clear = lado; s.marginTop = r(yy - cima) + 'pt'; s.marginBottom = r(t.dist.b) + 'pt';
   if (lado === 'left') { s.marginLeft = r(x) + 'pt'; s.marginRight = r(cheia ? Math.max(0, col - x - larg) : t.dist.r) + 'pt'; } else { s.marginRight = r(col - x - larg) + 'pt'; s.marginLeft = r(cheia ? Math.max(0, x) : t.dist.l) + 'pt'; }
-  const cima = Math.max(0, yy - t.dist.t); if (cima > 0.5) s.setProperty('shape-outside', `inset(${r(cima)}pt 0 0 0) margin-box`);
-  return { x, y: yy, larg, alto, cima };
+  return { x, y: yy, larg, alto, cima, lado };
 }
+/** o calço que desce a tabela solta até o lugar dela */
+export function calcoDeCima(doc, s) { const c = doc.createElement('div'); c.className = 'dc-calco'; c.setAttribute('contenteditable', 'false'); c.style.cssText = `float:${s.lado};clear:${s.lado};width:0;height:${s.cima}pt`; return c; }
 
 /** o que empurra o texto de um bloco medido na sombra de figuras e tabelas: [{ lado, larg, de, ate }] em pt, a partir do alto do bloco */
 const SOMBRA = new WeakMap();
 export function guardarSombra(el, caixa, flutuantes) {
   const c = caixa.getBoundingClientRect(), b = el.getBoundingClientRect(), l = [];
   for (const f of flutuantes) {
-    if (f === el || el.contains(f) || !f.isConnected) continue; const q = f.getBoundingClientRect(), cs = getComputedStyle(f), px = (k) => parseFloat(cs[k]) || 0, corte = /inset\(([\d.]+)px/.exec(cs.shapeOutside || '');
-    const topo = q.top - px('marginTop') + (corte ? Number(corte[1]) : 0), ate = (q.bottom + px('marginBottom') - b.top) / PX; if (ate <= 0.5 || q.width === 0) continue;
+    if (f === el || el.contains(f) || !f.isConnected) continue; const q = f.getBoundingClientRect(), cs = getComputedStyle(f), px = (k) => parseFloat(cs[k]) || 0;
+    const topo = q.top - px('marginTop'), ate = (q.bottom + px('marginBottom') - b.top) / PX; if (ate <= 0.5 || q.width === 0) continue;
     const lado = cs.cssFloat === 'right' ? 'right' : 'left', larg = (lado === 'left' ? q.right + px('marginRight') - c.left : c.right - (q.left - px('marginLeft'))) / PX; if (larg > 0.5) l.push({ de0: f, lado, larg, de: Math.max(0, (topo - b.top) / PX), ate });
   }
   if (l.length) SOMBRA.set(el, l); return l;
 }
 /** os calços invisíveis que fazem o bloco sozinho (no papel, ou medido de novo) quebrar as linhas como na sombra */
 export function comSombra(doc, medido, el, onde) {
-  for (const s of SOMBRA.get(medido) || []) { const c = doc.createElement('div'); c.className = 'dc-calco'; c.style.cssText = `float:${s.lado};width:${s.larg.toFixed(2)}pt;height:${s.ate.toFixed(2)}pt${s.de > 0.5 ? `;shape-outside:inset(${s.de.toFixed(2)}pt 0 0 0)` : ''}`; onde.appendChild(c); }
+  for (const s of SOMBRA.get(medido) || []) { if (s.de > 0.5) onde.appendChild(calcoDeCima(doc, { lado: s.lado, cima: s.de.toFixed(2) })); const c = doc.createElement('div'); c.className = 'dc-calco'; c.style.cssText = `float:${s.lado};${s.de > 0.5 ? `clear:${s.lado};` : ''}width:${s.larg.toFixed(2)}pt;height:${(s.ate - Math.max(0, s.de > 0.5 ? s.de : 0)).toFixed(2)}pt`; onde.appendChild(c); }
   onde.appendChild(el); return onde;
 }
 /** o 1º bloco medido na sombra de uma figura (ou tabela) que ficou em outra folha, ou null */
