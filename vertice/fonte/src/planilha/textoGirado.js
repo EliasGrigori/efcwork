@@ -13,7 +13,7 @@ export function lugarGirado({ texto, rot, al, av, x, y, w, h, tam, pad, lg, queb
   }
   const g = rot <= 90 ? rot : 90 - rot, ang = -g, r = (ang * Math.PI) / 180, cos = Math.cos(r), sen = Math.sin(r), pe = Math.abs(g) === 90, lado = al || (pe === g > 0 ? 'd' : 'e');
   const ls = pe && quebrar ? quebrar(texto, h - 2 * pad) : [texto], L = ls.map(lg), lar = Math.max(0, ...L), T = ls.length * alt, bh = lar * Math.abs(sen) + T * Math.abs(cos);
-  const sobe = Math.max(0, h - 2 * pad - bh) * (topo ? 1 : meioV ? 0.5 : 0);
+  const vao = Math.max(0, h - 2 * pad - bh), sobe = vao * (topo ? 1 : meioV || (pe && vao <= tam * 0.6) ? 0.5 : 0); /* linha na altura do texto: a folga fica igual em cima e embaixo */
   const pos = (i) => { const sob = lar - L[i], k = !pe ? 0 : meioV ? 0.5 : topo === g > 0 ? 1 : 0; return { t: ls[i], x: -lar / 2 + sob * k, y: -T / 2 + alt * i + (alt - tam) / 2 + tam * 0.85 }; };
   if (pe) { const bw = T; return { ang, cx: lado === 'e' ? x + pad + bw / 2 : lado === 'd' ? x + w - pad - bw / 2 : x + w / 2, cy: y + h - pad - bh / 2 - sobe, linhas: ls.map((_, i) => pos(i)) }; }
   /* inclinado: a ponta de baixo do texto fica no pé da célula, no lado do alinhamento, e o resto avança para o lado, como no Excel */

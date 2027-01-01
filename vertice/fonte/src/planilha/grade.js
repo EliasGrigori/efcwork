@@ -548,7 +548,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   if (e.rot && typeof texto === 'string' && texto !== '') {
     const q = lugarGirado({ texto: texto.replace(/\n/g, e.qb ? '\n' : ' '), rot: e.rot, al: e.al, av: e.av, x, y, w, h, tam, pad, lg: (t) => ctx.measureText(t).width, quebrar: e.qb ? (t, l) => quebrar(ctx, t, l) : null });
     ctx.save(); ctx.beginPath(); ctx.rect(q.solto ? x - 600 : x, y, q.solto ? w + 1200 : w, h); ctx.clip();
-    ctx.translate(snap(q.cx), snap(q.cy)); if (q.ang) ctx.rotate((q.ang * Math.PI) / 180);
+    ctx.translate(q.cx, q.cy); if (q.ang) ctx.rotate((q.ang * Math.PI) / 180);
     for (const ln of q.linhas) {
       const lw = ctx.measureText(ln.t).width, x0 = ln.meio ? -lw / 2 : ln.x; ctx.fillText(ln.t, x0, ln.y);
       if (e.u) ctx.fillRect(x0, ln.y + 2 * z, lw, Math.max(1, z)); if (e.st) ctx.fillRect(x0, ln.y - tam * 0.3, lw, Math.max(1, z));
