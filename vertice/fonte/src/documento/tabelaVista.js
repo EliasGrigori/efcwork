@@ -55,7 +55,7 @@ function calcularDecos(node, el) {
         }
         if (par.type.name !== 'paragrafo') return;
         const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);
-        if (pe) out.push([pC + 1 + offP, pC + 1 + offP + par.nodeSize, doParagrafo(pe)]);
+        if (pe) out.push([pC + 1 + offP, pC + 1 + offP + par.nodeSize, pe.hasAttribute('data-some') ? { ...doParagrafo(pe), class: 'dc-p-some' } /* v0.6.324 (D-282): o texto excluído (ou oculto) da célula não deixa uma linha vazia na tela: a linha excluída da tabela some, como no papel */ : doParagrafo(pe)]);
       });
     });
   });

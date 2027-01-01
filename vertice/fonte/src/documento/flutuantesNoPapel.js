@@ -24,3 +24,13 @@ export function acertarFlutuantes(raiz) {
     if (cadeias) ajustarCadeias(raiz.ownerDocument);
   } finally { raiz.style.cssText = css; }
 }
+
+/** v0.6.324 (D-280): o degradê, a textura e o recorte do desenho são achados pelo nome (url(#nome)). A folha de imprimir é cópia da tela, com os mesmos nomes, e na
+    impressão a tela está escondida: o navegador achava o nome na parte escondida e a forma saía sem cor nenhuma. Aqui as cópias ganham nomes só delas. */
+let vez = 0;
+export function nomesProprios(raiz) {
+  const donos = [...raiz.querySelectorAll('svg [id]')]; if (!donos.length) return raiz; const suf = '-p' + ++vez, nomes = new Set(donos.map((d) => d.id)), troca = (v) => v.replace(/(url\(["']?#|^#)([^)"']+)/g, (t, a, n) => (nomes.has(n) ? a + n + suf : t));
+  for (const d of donos) d.id += suf;
+  for (const e of raiz.querySelectorAll('svg, svg *')) for (const at of [...e.attributes]) if (at.name !== 'id' && at.value.includes('#')) { const v = troca(at.value); if (v !== at.value) e.setAttributeNS(at.namespaceURI, at.name, v); }
+  return raiz;
+}

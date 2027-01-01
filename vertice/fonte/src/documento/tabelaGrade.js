@@ -4,6 +4,7 @@
    mexem nesses retângulos; depois a tabela é montada de novo, com o XML de cada parte. Célula que a operação não tocou
    sai com o tcPr original. v0.6.293: na linha que começa depois ou acaba antes das outras (gridBefore/gridAfter, faltando célula), o pedaço que falta
    entra como uma célula de mentira (falta: true), que não se escolhe e volta como gridBefore e gridAfter. */
+import { semGradeVelha } from './tabelaPm.js';
 import { noTrPr } from './estilosTabela.js';
 
 /* ---------- tcPr ---------- */
@@ -25,7 +26,7 @@ export function tcPrCom(base, { span = 1, vm = null, w }) {
 }
 
 /* ---------- ler e montar ---------- */
-const larguras = (cab) => [...(cab || '').matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].map((m) => Number(m[1]));
+const larguras = (cab) => [...semGradeVelha(cab).matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].map((m) => Number(m[1]));
 
 /** nó tabela → grade { W (larguras em twips), linhas [{abre, cabeca}], cels [...], porPos: Map(pos relativa da célula → {cel, r}), ok } */
 export function lerGrade(t) {
@@ -74,6 +75,7 @@ export function montarTabela(s, g, attrs) {
   let cab = attrs.cabeca;
   if (g.gradeMudou) {
     const grade = '<w:tblGrid>' + g.W.map((w) => `<w:gridCol w:w="${Math.round(w)}"/>`).join('') + '</w:tblGrid>';
+    cab = semGradeVelha(cab); /* v0.6.324 (D-283): com a grade velha dentro, a troca deixava o arquivo quebrado */
     cab = /<w:tblGrid\b[\s\S]*?<\/w:tblGrid>|<w:tblGrid\s*\/>/.test(cab) ? cab.replace(/<w:tblGrid\b[\s\S]*?<\/w:tblGrid>|<w:tblGrid\s*\/>/, grade) : cab + grade;
     cab = cab.replace(/<w:tblW w:w="\d+" w:type="dxa"\/>/, `<w:tblW w:w="${Math.round(soma(g.W, 0, g.W.length))}" w:type="dxa"/>`);
   }

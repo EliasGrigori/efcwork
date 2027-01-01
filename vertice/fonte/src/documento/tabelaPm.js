@@ -17,7 +17,9 @@ const CABECA_TR = new Set(['w:trPr', 'w:tblPrEx']);
 export const CAIXAS = new Set(['doc', 'tabela', 'linha', 'celula']); /* nós que guardam blocos (para achar os parágrafos dentro) */
 
 /** larguras da grade (pt), do tblGrid */
-export const gradeDe = (xml) => [...(xml || '').matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].map((m) => Number(m[1]) / 20);
+/** v0.6.324 (D-283): sem a grade de antes, guardada pelo Controlar Alterações (w:tblGridChange): contava as colunas em dobro */
+export const semGradeVelha = (xml) => (xml && xml.includes('<w:tblGridChange') ? xml.replace(/<w:tblGridChange\b[^>]*>[\s\S]*?<\/w:tblGridChange>/g, '') : xml || '');
+export const gradeDe = (xml) => [...semGradeVelha(xml).matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].map((m) => Number(m[1]) / 20);
 
 /** lê a tabela (XML de um w:tbl) num desenho que o editor sabe montar; null = fica ilha */
 export function lerTabela(bruto) {

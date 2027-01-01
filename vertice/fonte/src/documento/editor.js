@@ -10,9 +10,9 @@ import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'; import
 import { history, undo, redo, closeHistory, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
-import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
+import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha , brutoDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo, cssEfeitos } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { calcoDeCima, comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { comecaNaLinhaNova, decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
+import { nomesProprios } from './flutuantesNoPapel.js'; import { calcoDeCima, comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { comecaNaLinhaNova, decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -83,6 +83,9 @@ function cssDoParagrafo(f, r, lh) {
     + `;text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`
     + ';' + Object.entries(varsLinha(f)).map(([k, v]) => `${k}:${v}`).join(';');
 }
+
+/** o texto do pedaço que não é de dentro das caixas e formas (controle com um desenho e um texto juntos: o texto sumia da tela) */
+const textoSemCaixas = (e) => { const c = e.cloneNode(true); for (const x of c.querySelectorAll('.dc-flut, .dc-forma, .dc-grafico')) x.remove(); return c.textContent; };
 
 export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, aoFolhas = () => {}, aoAtalho = () => {}, aoAviso = null, aoJanela = null, aoPerguntar = null, aoDestravar = null, autor = () => '', guardarNome = null, prontas = null, soMedir = false } = {}) { /* v0.6.206: aoPerguntar (Salvar como Novo Conjunto de Estilos) */ /* v0.6.144: autor e guardarNome = quem comenta */
   const doc = alvo.ownerDocument;
@@ -157,13 +160,17 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     folhas.forEach((fl) => fl.forEach((pd) => { if (pd.de === 0 && !ondeEsta.has(pd.bloco)) ondeEsta.set(pd.bloco, topo + pd.y); }));
     corpo.blocos.forEach((b, i) => {
       if (b.nome === 'w:tbl' && ondeEsta.has(i) && /<w:tblpPr\b/.test(b.bruto)) { const t = lerTblp(b.bruto), m = medidas.find((x) => x.i === i); if (presaNaFolha(t) && m) r.set(i + '|tbl', Math.round((yNaFolha(t, m.solta ? m.solta.alto : m.linhas.reduce((s, l) => s + l.altura, 0), pag) - ondeEsta.get(i)) * 100) / 100); return; } /* v0.6.322 */
-      if (b.tipo !== 'p' || !ondeEsta.has(i)) return;
-      for (const it of b.itens) {
-        if (!it.bruto || !/<wp:anchor\b/.test(desenhoDe(it.bruto))) continue;
+      if (!ondeEsta.has(i)) return;
+      const figuras = (itens, y0) => { for (const it of itens) {
+        if (!it.bruto || !/<wp:anchor\b|<v:/.test(desenhoDe(it.bruto))) continue; /* v0.6.324: também o desenho do Word antigo */
         const f = lerFigura(it.bruto);
         if (!f || !f.flut) continue;
         const y = yDaFigura(f);
-        if (y.de === 'folha') r.set(i + '|' + it.bruto, Math.round((y.y - ondeEsta.get(i)) * 100) / 100);
+        if (y.de === 'folha') r.set(i + '|' + it.bruto, Math.round((y.y - y0) * 100) / 100);
+      } };
+      if (b.tipo === 'p') figuras(b.itens, ondeEsta.get(i));
+      else if (b.nome === 'w:sdt' && /<wp:anchor\b/.test(b.bruto)) { /* v0.6.324 (D-279): as figuras da folha de rosto (dentro do controle) no lugar delas na folha */
+        const xml = paragrafosDoBloco(b.bruto), m = medidas.find((x) => x.i === i); filhosXml(xml).forEach((f, k) => { const l = m && m.linhas.find((x) => x.filho === k); if (f.nome === 'w:p') figuras(lerParagrafo(xml, f).itens, ondeEsta.get(i) + (l ? l.topo : 0)); });
       }
     });
     return r;
@@ -193,8 +200,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     /* v0.6.133 (0.7.3c): imagem presa à folha (ou à margem): o alto dela vira distância do parágrafo da âncora; se mudou e a imagem
        empurra o texto (Quadrado, Comprimido, Através, Superior e Inferior), mede de novo uma vez */
     const yRel = yRelDasFolhas(corpo, folhas, medidas);
+
     if (!mesmoMapa(yRel, yRelAtual)) {
-      const empurra = [...yRel.keys()].some((k) => /^tbl$|<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
+      const empurra = [...yRel.keys()].some((k) => corpo.blocos[parseInt(k, 10)].tipo !== 'p' || /^tbl$|<w10:wrap\b|<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
       yRelAtual = yRel;
       if (empurra) [medidas, folhas] = rodar(yRel);
     }
@@ -285,7 +293,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       const f = a.cortes.map((c) => [c.de, c.ate]), id = f.map((x) => x.map((v) => v.toFixed(1)).join('-')).join('|') + '|' + a.mt.toFixed(1); decos.push(Decoration.node(a.alvoPm.pos, a.alvoPm.pos + a.alvoPm.n.nodeSize, { class: 'dc-tab-cortada', style: mascara(f).slice(1) }), Decoration.widget(a.alvoPm.pos, () => tracosDosCortes(doc, a.m.el, a.cortes, a), { side: -0.5, key: 'tc' + id, ignoreSelection: true }));
     }
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
-    if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
+    if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name === 'ilhaBloco') { const ks = [...yRelAtual.keys()].filter((k) => k.startsWith(i + '|')); if (ks.length) decos.push(Decoration.node(pos, pos + n.nodeSize, {}, { yRelB: new Map(ks.map((k) => [k.slice(k.indexOf('|') + 1), yRelAtual.get(k)])) })); return; } if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + brutoDaIlha(f)) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
     corpo.blocos.forEach((b, i) => { /* v0.6.319 (D-248): a quebra com texto depois dela abre linha nova, como na medida */
       if (b.tipo !== 'p' || !posBloco[i] || !quebrasNoMeio(b.itens).size) return; const { n, pos } = posBloco[i], fs = []; n.forEach((f, off) => fs.push([f, off]));
       for (const k of quebrasNoMeio(fs.map(([f]) => (f.isText ? { tipo: 'texto', texto: f.text } : { tipo: 'ilha', bruto: f.attrs.bruto || '', texto: f.attrs.texto || '' }))).keys()) decos.push(Decoration.node(pos + 1 + fs[k][1], pos + 1 + fs[k][1] + fs[k][0].nodeSize, { class: 'dc-quebra-meio' }));
@@ -323,7 +331,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaBloco: (node, view, getPos, decos) => {
       const dom = doc.createElement('div');
       dom.className = 'dc-ilha'; dom.setAttribute('contenteditable', 'false'); dom.setAttribute('data-ilha', node.attrs.nome);
-      const controleNaTela = (alvoN, dd) => (E.comFoto ? E.comFoto(node.attrs.bruto, () => controleDesenhado(alvoN, dd)) : controleDesenhado(alvoN, dd)), controleDesenhado = (alvoN, dd) => { const xml = paragrafosDoBloco(node.attrs.bruto), pe = [...filhosXml(xml)]; for (const f of pe) alvoN.appendChild(f.nome === 'w:tbl' ? (() => { const x = xml.slice(f.ini, f.fim), des = () => desenharTabela(doc, x, E, largura, { modo: regras.modo, imagem }); return E.comFoto ? E.comFoto(x, des) : des(); })() : desenharParagrafo(doc, { ...lerParagrafo(xml, f), corpo: 'bloco' }, E, undefined, imagem).el); vaosNoBloco(doc, alvoN, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); };
+      const yRelB = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRelB); return d ? (bruto) => d.spec.yRelB.get(bruto) : null; }, controleNaTela = (alvoN, dd) => (E.comFoto ? E.comFoto(node.attrs.bruto, () => controleDesenhado(alvoN, dd)) : controleDesenhado(alvoN, dd)), controleDesenhado = (alvoN, dd) => { const xml = paragrafosDoBloco(node.attrs.bruto), pe = [...filhosXml(xml)]; for (const f of pe) alvoN.appendChild(f.nome === 'w:tbl' ? (() => { const x = xml.slice(f.ini, f.fim), des = () => desenharTabela(doc, x, E, largura, { modo: regras.modo, imagem }); return E.comFoto ? E.comFoto(x, des) : des(); })() : desenharParagrafo(doc, { ...lerParagrafo(xml, f), corpo: 'bloco' }, E, undefined, imagem, null, yRelB(dd)).el); vaosNoBloco(doc, alvoN, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); };
       const desenhar = (dd) => {
         dom.textContent = '';
         if (node.attrs.nome === 'w:tbl') {
@@ -343,7 +351,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaInline: (node, v, getPos, decos) => { if (ehEquacaoXml(node.attrs.bruto)) return vistaEquacao(doc, node, v, getPos, ctx); /* v0.6.165 */
       const yRelDe = (dd) => { const d = (dd || []).find((x) => x.spec && x.spec.yRel != null); return d ? d.spec.yRel : null; }, yRel = yRelDe(decos);
       const des = elementoDoDesenho(doc, node.attrs.bruto, imagem, (xml, larg) => desenharCaixa(doc, xml, E, larg, imagem), { yRel, editor: true }); /* v0.6.109: o mesmo desenho da medida (flutuante não ocupa lugar); v0.6.121: caixa de texto; v0.6.133: presa à folha */
-      if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.classList.contains('dc-grafico') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto)) { /* v0.6.131: alças; v0.6.133: também a flutuante */
+      if (des && (des.tagName === 'IMG' || des.classList.contains('dc-forma') || des.classList.contains('dc-grafico') || des.querySelector('.dc-flut')) && ehImagemEditavel(node.attrs.bruto) && !(node.attrs.nome === 'w:sdt' && /\S/.test(textoSemCaixas(des)))) { /* v0.6.131: alças; v0.6.133: também a flutuante */
         const vv = vistaDaImagem(doc, node, getPos, des, { view: v, podeEditar, largura: () => largura, editarTexto: (pos) => editarTextoForma(pos), alternar: (pos) => alternar(pos) });
         { const r = revDaFigura(node.attrs.bruto); if (r) { vv.dom.classList.add('dc-rev', 'dc-rev-' + r.t); vv.dom.style.setProperty('--rev-cor', corDoAutor(r.autor)); vv.dom.title = (r.t === 'del' ? 'Excluído por ' : 'Inserido por ') + (r.autor || 'Autor'); } } return { ...vv, update: (n2, d2) => n2.type === node.type && n2.attrs.bruto === node.attrs.bruto && yRelDe(d2) === yRel };
       }
@@ -782,7 +790,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       raiz.className = 'dc-imprimir';
       ultimoResultado.folhas.forEach((fl, k) => {
         const fi = folhaInfo(k), { pag, largura, topo, alturaCorpo } = fi.g; /* v0.6.139: cada folha com o tamanho e as margens da sua seção */
-        const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000`);
+        const pg = caixa(`position:relative;width:${pag.largura}pt;height:${pag.altura}pt;overflow:hidden;background:#fff;color:#000;isolation:isolate`); /* v0.6.324 (D-281): isolate: o que fica Atrás do Texto saía por trás do branco da folha, e sumia no papel */
         pg.setAttribute('data-papel', fi.g.papel || '');
         pg.className = 'dc-pg';
         const numero = numeroDa(k); /* v0.6.126: "Página X de Y"; v0.6.128: o formato da seção */
@@ -800,7 +808,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const el = m.el.cloneNode(true); if (m.tipo === 'tabela') recortarTabela(el, m, ped); /* v0.6.320: só o pedaço da linha que fica nesta folha */
           if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; if (m.tipo === 'tabela') { el.style.marginTop = '0'; el.style.marginBottom = '0'; } else { el.style.marginTop = '0'; el.style.marginBottom = '0'; } /* v0.6.324 (D-262): a moldura de texto centralizada ou à direita também */ /* v0.6.322 (D-253): a tabela centralizada, à direita ou com recuo saía encostada na margem no papel */
           if (m.tipo === 'tabela') for (const t of tracosNoPapel(m, ped)) corpo.appendChild(caixa(`position:absolute;left:${xi + (m.x || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.w}pt;height:0;border-top:${t.b};margin-top:-0.4pt`));
-          for (const d of el.querySelectorAll('.dc-flut[data-vf="folha"]')) if (d.style.position === 'absolute' && !d.closest('table')) d.style.top = Number(d.dataset.yf) - topo - ped.y + (m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; /* v0.6.324 (D-261): a figura presa à folha, atrás ou na frente do texto, no lugar dela */
+          for (const d of el.querySelectorAll('.dc-flut[data-vf="folha"]')) if (m.tipo === 'p' && d.style.position === 'absolute' && !d.closest('table')) d.style.top = Number(d.dataset.yf) - topo - ped.y + (m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; /* v0.6.324 (D-261): a figura presa à folha, atrás ou na frente do texto, no lugar dela */
           pedaco.setAttribute('data-bloco', ped.bloco); if (temSombra(m.el)) { const c = caixa(`position:relative;top:${el.style.top};width:100%;display:flow-root`); el.style.top = '0'; pedaco.appendChild(comSombra(doc, m.el, el, c)); } else pedaco.appendChild(el); /* v0.6.290: qual bloco é (propor mudança pela folha) */
           corpo.appendChild(pedaco);
           if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */
@@ -816,7 +824,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         raiz.appendChild(pg);
       });
       const papeis = FP ? [...new Map(FP.lista.map((f) => [f.g.papel, f.g.pag])).entries()] : null; /* v0.6.139: um @page por tamanho de folha */
-      return { raiz, largura: pag.largura, altura: pag.altura, folhas: ultimoResultado.n, papeis };
+      nomesProprios(raiz); return { raiz, largura: pag.largura, altura: pag.altura, folhas: ultimoResultado.n, papeis };
     },
   };
 }

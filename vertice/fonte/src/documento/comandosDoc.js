@@ -25,7 +25,7 @@ const ESTILOS_CANETA = ['single', 'dashed', 'dotted', 'double', 'dotDash']; cons
 import { modelos as modelosRapidos, xmlDoModelo } from './tabelasRapidas.js'; /* v0.6.124 */
 import { infoPropriedades, aplicarPropriedades, deslocarCelulas, direcaoDaTabela } from './propriedadesTabela.js'; /* v0.6.122 */
 import { infoClassificar, classificar, tabelaParaTexto, paragrafosEscolhidos, colunasSugeridas, textoParaTabela } from './dadosTabela.js'; /* v0.6.120 */
-import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor } from './tabelaPm.js';
+import { novaTabelaXml, garantirTabelaComGrade, irCelula, celulaDoCursor, semGradeVelha } from './tabelaPm.js';
 import { comandoTabela, tabelaDaSelecao } from './comandosTabela.js'; import { acumular, inserirAcumulador } from './acumuladorDoc.js'; /* v0.6.171 (0.8.1c): o acumulador do Word */
 import { mostrarRetangulo, retanguloNaCelula, ladoMaisPerto, alemDaBorda, tracoReto, celulasCruzadas, mostrarTraco, desenharRetangulo, tabelaDesenhadaXml } from './desenharTabela.js'; /* v0.6.125; v0.6.207: traço no ponto certo e tabela nova desenhada */
 /** v0.6.130: os textos prontos da Marca D'água (controle de qualidade e os do Word em português) */
@@ -463,7 +463,7 @@ export function criarComandos(ctx) {
   function alturas(pos, a, b) {
     const dom = ctx.view.nodeDOM(pos), n = st().doc.nodeAt(pos);
     if (!dom || !n) return null;
-    const pt = n.attrs.cabeca && [...n.attrs.cabeca.matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].reduce((s, m) => s + Number(m[1]) / 20, 0);
+    const pt = n.attrs.cabeca && [...semGradeVelha(n.attrs.cabeca).matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g)].reduce((s, m) => s + Number(m[1]) / 20, 0);
     const escala = pt ? dom.getBoundingClientRect().width / pt : 1.333;
     const out = [];
     n.forEach((l, off, r) => { if (r >= a && r <= b) { const d = ctx.view.nodeDOM(pos + 1 + off); if (d) out.push(d.getBoundingClientRect().height / escala); } });

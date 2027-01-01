@@ -90,7 +90,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
   /* v0.6.169: com a grade de linhas, cada linha ocupa um número inteiro de linhas da grade (como o Word, "Ajustar à grade" ligado) */
   if (GRADE && f.linha.tipo === 'auto' && f.grade !== false) lh = Math.max(1, Math.ceil(linhaSimples(doc, rl.fonte, rl.pt) / GRADE - 0.02)) * GRADE * f.linha.mult;
   el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
-  estiloTrecho(el, r);
+  estiloTrecho(el, vazio ? { fonte: r.fonte, pt: r.pt, negrito: r.negrito, italico: r.italico, posicao: null } : r); /* v0.6.324: a linha vazia não leva borda, ênfase nem sublinhado */
   { const ex = cssParExtra(f, p.junta); if (ex) el.style.cssText += ex; } /* v0.6.155: bordas, sombreamento, distribuído, direção e letra capitular */
   if (proprio || naGrade) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
@@ -124,7 +124,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     if (mN) { /* v0.6.148: o sinal da nota (número pequeno, em cima) */
       const t = mN[1] === 'foot' ? 'f' : 'e';
       s.textContent = String(notasAtuais.num(t, mN[2]) || ''); s.setAttribute('data-nota', t); s.setAttribute('data-nota-id', mN[2]);
-      s.style.verticalAlign = 'super'; s.style.fontSize = r.pt * POSICAO_K + 'pt'; s.style.lineHeight = '0';
+      s.style.verticalAlign = 'super'; s.style.fontSize = r.pt * POSICAO_K + 'pt'; s.style.lineHeight = '0'; if (/^<w:del\b/.test(it.bruto)) s.style.cssText += cssRev({ t: 'del', autor: '' });
       el.appendChild(s); continue;
     }
     if (/<w:br\b[^>]*w:clear="(all|left|right)"/.test(it.bruto)) { s.className = 'dc-br-texto'; s.style.cssText = 'display:block;clear:both;height:0'; el.appendChild(s); continue; } /* v0.6.138: Quebra Automática de Texto (passa para baixo das imagens) */
@@ -132,7 +132,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     if (toc) { el.setAttribute('data-ancora', toc[1]); const td = (f.tabs || []).find((t) => t.tipo === 'right'); if (it.texto.includes('\t') && td) { comLider(doc, el, s, it.texto, p.pPr, td.lider); continue; } } /* v0.6.257: a parada pode vir do estilo (Sumário 1) */
     const fim = vivos.get(ix); /* v0.6.173: campo composto sem número guardado: o número entra no fim do campo */
     const fmtC = vivos.fmt.get(ix) || formatoDoCampo((/w:instr="([^"]*)"/.exec(it.bruto) || [])[1]);
-    s.textContent = /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero(fmtC) : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total(fmtC) : it.texto; /* v0.6.126: "Página X de Y" */
+    s.textContent = fim === 'paginaFim' && it.texto ? it.texto + numero(fmtC) /* v0.6.324 (D-278): o texto do mesmo pedaço do número sumia no papel */ : /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero(fmtC) : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total(fmtC) : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }
@@ -325,7 +325,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     if (caixa.firstChild && (novaFolha || !(fimFlut > 0 && fimFluxo < fimFlut - 0.5))) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
     const flut = b.tipo === 'ilha' && b.nome === 'w:tbl' && !(ocultos && ocultos.has(i)) ? tabelaSolta(b, i) : null; if (flut) return flut;
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
-    const fluxo0 = fimFluxo, temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && (RE_FLUT.test(desenhoDe(it.bruto)) || /<w10:wrap\b/.test(it.bruto)));
+    const fluxo0 = fimFluxo, temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto))) || (b.nome === 'w:sdt' && RE_FLUT.test(b.bruto));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
@@ -370,6 +370,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       const tops = [...t.rows].map((tr) => (tr.getBoundingClientRect().top - base) / PX), fimT = t.getBoundingClientRect().height / PX; if (tops.length) tops[0] = 0;
       const linhas = [...t.rows].map((tr, k) => ({ topo: tops[k], altura: (k + 1 < tops.length ? tops[k + 1] : fimT) - tops[k], texto: tr.textContent })); /* v0.6.324 (D-264): com o espaço entre as células e a borda de fora, que a soma das linhas não contava */
       if (larguraDe) caixa.style.width = largura + 'pt';
+      for (const pe of t.querySelectorAll('td .dc-p')) if (!pe.offsetHeight && pe.textContent.replace(/\u200b/g, '')) pe.setAttribute('data-some', '');
       for (const td of t.querySelectorAll('td[rowspan]')) { const tr = td.parentElement; if (tr.closest('table') !== t || td.rowSpan < 2) continue; const r0 = tr.rowIndex, c = alturaDoConteudo(td); let soma = 0; for (let q = r0 + 1; q < Math.min(linhas.length, r0 + td.rowSpan); q++) { soma += linhas[q - 1].altura; if (soma < c - 1) linhas[q].presa = true; else break; } }
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
       const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, x: xTab, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
@@ -389,7 +390,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       if (E.fotografar) E.fotografar(b.bruto);
       const dentro = paragrafosDoBloco(b.bruto); /* v0.6.140: os itens da seção repetida */
       const ps = filhos(dentro).map((x) => (x.nome === 'w:tbl' ? { tabela: dentro.slice(x.ini, x.fim) } : lerParagrafo(dentro, x)));
-      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, { ...p, tipo: 'p', corpo: 'bloco' }, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
+      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, { ...p, tipo: 'p', corpo: 'bloco' }, E, undefined, imagem, null, yRelDe); f = f || d.f; el.appendChild(d.el); }
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     if (larguraDe && !(f && (f.capitular || f.moldura))) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
