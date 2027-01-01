@@ -876,3 +876,10 @@ F874;Documento;Formato Estrito do Word;"Abrir";funciona;"L-208";v0.6.319;quebraN
 F875;Documento;Quebra de página no começo ou no meio do parágrafo e na folha de rosto;"";funciona;"L-208";v0.6.319;testar-folhas-doc
 F876;Documento;Linha da tabela que continua na outra folha (tela, papel e PDF);"";funciona;"L-208";v0.6.320;testar-folhas-doc
 F877;Quadro;Feito riscado no PDF e na imagem sem as caixinhas;"Arquivo > Exportar";funciona;"L-208";v0.6.321;feitoNoPapel.test
+F878;Documento;Tabela do Word com texto em volta;"";funciona;"L-209";v0.6.322;tabelaFlut.test
+F879;Documento;Foto de fundo nas formas do SmartArt do Word;"";funciona;"L-209";v0.6.323;papelIgual.test
+F880;Documento;Papel e PDF iguais à tela;"";funciona;"L-209";v0.6.324;testar-tela-papel-doc
+F881;Documento;Espaço antes e depois do parágrafo na célula, caixa, cabeçalho, rodapé e notas;"";funciona;"L-209";v0.6.325;papelIgual.test
+F882;Documento;Sumário comprido começa na folha em que está;"";funciona;"L-209";v0.6.325;papelIgual.test
+F883;Documento;Listas da mesma base continuam a conta; estilo de lista; número por extenso;"";funciona;"L-209";v0.6.326;igualAoWord.test
+F884;Documento;Cabeçalho e rodapé com tabulação no papel;"";funciona;"L-209";v0.6.326;testar-tela-papel-doc
