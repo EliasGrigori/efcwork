@@ -21,7 +21,7 @@ import { TAMANHOS_LETRA } from './fontes.js';
 import { lerEntrada, lerTSV, escreverTSV, lerTabelaHTML, escHTML } from './entrada.js'; import { lerColagem } from './colarHtml.js'; import { JanelaLocalizar } from './localizarUi.jsx'; import { irEspecial, nomesDaSelecao, palpiteDaSerie, preencherSerie, TIPOS_IR } from './irEspecial.js'; import { JanelaIrEspecial, JanelaNomesSelecao, JanelaSerie, JanelaUsarNome } from './irEspecialUi.jsx'; import { passosLocalizar, passosSubstituir, proximoDe, rxDe, trocarNaCelula } from './localizar.js';
 import { paraMostrar, refTexto, tokenizar, ler as lerFormula, paraGuardar, escrever } from './formula.js';
 import { explicarConta, numeroEmData, causaDaConta, causaCircular, conferirAosPoucos, grafoDaConta, trocarNumeroPorNome } from './explicar.js';
-import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarExcel4, limparFiltroAvancado } from './excel4.js'; import { alternarCaixas, apagarCaixas, caixaEm } from './caixaCelula.js'; import { VIVO, anotarUso } from './menusVivos.js'; import { corDoFoco } from './focoCelula.js'; /* v0.6.333 */ import { VistaDividida, limites } from './vistaDividida.jsx'; import { nomesAtuais } from './temaPlanilha.js'; /* v0.6.334 */ import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
+import { JanelaExplicar, JanelaFluxo, JanelaMontar, PainelProblemas, quadroDaConta } from './entender.jsx'; import { tratarExcel3, PainelInspecao, CompararPlanilhas } from './excel3.js'; import { tratarExcel4, limparFiltroAvancado, PainelSelecao } from './excel4.js'; import { alternarCaixas, apagarCaixas, caixaEm } from './caixaCelula.js'; import { VIVO, anotarUso } from './menusVivos.js'; import { corDoFoco } from './focoCelula.js'; /* v0.6.333 */ import { VistaDividida, limites } from './vistaDividida.jsx'; import { nomesAtuais } from './temaPlanilha.js'; import * as OG from './organizar.js'; /* v0.6.337 */ /* v0.6.334 */ import { tratarArquivosFotos, abrirFoto, usarFotos } from './arquivosFotos.js'; import { tratarHipoteses } from './hipoteses.js'; import * as PR from './protecao.js'; import { pedirSenhaDoIntervalo, tratarProtecao } from './protecaoCmd.js'; /* v0.6.231 e v0.6.232 */
 import { diagnosticar, corrigir, contextoNoCursor, sugestoes, pedacosColoridos, CORES_REF, funcoesQueFaltam } from './ajuda.js';
 import { formatoDaFormula } from './formatoAuto.js';
 import { ERRO_EXPLICA, ehErro, numeroCheio, serialHoje, serialAgora, lerNumeroPt, numeroGeral } from './valores.js';
@@ -220,7 +220,10 @@ export function Planilha({ arquivo, cx }) {
   /* v0.4.5: assinatura sobre a grade */
   const [objSel, setObjSelEstado] = useState(null);
   const objSelRef = useRef(null);
-  const setObjSel = (id) => { objSelRef.current = id; setObjSelEstado(id); };
+  /* v0.6.337: multi = os outros objetos escolhidos com Ctrl ou Shift; clicar num que já está escolhido mantém todos (para arrastar juntos) */
+  const [multi, setMulti] = useState([]), [painelSel, setPainelSel] = useState(false);
+  const setObjSel = (id, mais = false) => { if (!mais) setMulti((m) => (!m.length || (id && (m.includes(id) || id === objSelRef.current)) ? (id && m.includes(id) ? [...m.filter((q) => q !== id), ...(objSelRef.current && objSelRef.current !== id ? [objSelRef.current] : [])] : m) : [])); objSelRef.current = id; setObjSelEstado(id); };
+  const escolherObjs = (ids) => { const l = [...new Set(ids)]; setMulti(l.slice(0, -1)); objSelRef.current = l.length ? l[l.length - 1] : null; setObjSelEstado(objSelRef.current); };
   const [asn, setAsn] = useState(null); /* janela: { id (null = nova), inicial } */
   const arrObjRef = useRef(null);
   const [arrObj, setArrObjEstado] = useState(null);
@@ -738,6 +741,8 @@ export function Planilha({ arquivo, cx }) {
   useEffect(() => { setObjSel(null); setArrObj(null); }, [abaId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (objSelRef.current && !objs.some((o) => o.id === objSelRef.current)) setObjSel(null); }, [objs]); // eslint-disable-line react-hooks/exhaustive-deps
   const gravarObjs = (lista, rotulo) => mudar(mudancaObjetos(abaId, lista), rotulo);
+  const escolhidos = objSel ? OG.comGrupo(objs, [...multi, objSel]) : new Set(); /* v0.6.337: com os do mesmo grupo */
+  useEffect(() => { if (multi.length && multi.some((id) => !objs.some((o) => o.id === id))) setMulti(multi.filter((id) => objs.some((o) => o.id === id))); }, [objs]); // eslint-disable-line react-hooks/exhaustive-deps
   const abrirAssinatura = (o) => {
     if (somenteLeitura) { avisarLeitura(); return; }
     setObjSel(o.id);
@@ -745,6 +750,7 @@ export function Planilha({ arquivo, cx }) {
   };
   const excluirObjeto = (o) => {
     if (somenteLeitura) { avisarLeitura(); return; }
+    if (escolhidos.has(o.id) && escolhidos.size > 1) { const n = escolhidos.size; if (gravarObjs(objs.filter((q) => !escolhidos.has(q.id)), `Excluir ${n} objetos`) !== false) { setObjSel(null); cx.avisar(`${n} objetos excluídos.`, { ic: 'lixeira', acao: { rotulo: 'Desfazer', fazer: () => cx.executar('editar.desfazer') } }); } voltarFocoGrade(); return; } /* v0.6.337 */
     const nomeObj = { grafico: 'gráfico', imagem: 'imagem', botao: 'botão', forma: 'forma' }[o.tipo] || 'assinatura';
     const Nome = nomeObj[0].toUpperCase() + nomeObj.slice(1);
     if (gravarObjs(semObjeto(objs, o.id), 'Excluir ' + nomeObj) !== false) {
@@ -1181,6 +1187,7 @@ export function Planilha({ arquivo, cx }) {
       linkP = k >= 0 && o.partes[k] && o.partes[k].link ? o.partes[k].link : null;
     }
     const comoBotao = (o.tipo === 'botao' || !!linkP) && modo === 'mover';
+    if (modo === 'mover' && (ev.ctrlKey || ev.metaKey || ev.shiftKey) && ev.pointerType !== 'touch' && (!comoBotao || objSelRef.current)) { const l = [...multi, objSelRef.current].filter(Boolean); toqueObj.current = null; escolherObjs(escolhidos.has(o.id) ? l.filter((q) => q !== o.id && (!o.grp || (objs.find((y) => y.id === q) || {}).grp !== o.grp)) : [...l, o.id]); voltarFocoGrade(); return; } /* v0.6.337: Ctrl (ou Shift) e clique: escolhe mais de um */
     /* v0.6.3: o botão que leva a outra aba vale também para quem só pode ler */
     if (comoBotao && somenteLeitura && ev.pointerType !== 'touch') { if (linkP) irAoLink(linkP); else irAoBotao(o); return; } /* v0.6.28: pelo dedo, só no fim do toque (arrastar rola) */
     if (comoBotao) toqueObj.current = null; // o clique leva à aba: não vale como dois cliques
@@ -1248,7 +1255,8 @@ export function Planilha({ arquivo, cx }) {
         }
         if (nf && igual0(o, o.grP0)) lista = comObjeto(lista, o.id, { grP0: p0(nf) });
       }
-      gravarObjs(lista, 'Mover ' + nomeDo);
+      if (escolhidos.has(o.id) && escolhidos.size > 1) { const ex = { linhas, colunas }, q0 = OG.caixa(o, ex), q1 = OG.caixa(lista.find((q) => q.id === o.id), ex); lista = OG.acompanhar(lista, [...escolhidos], o.id, q1.x - q0.x, q1.y - q0.y, ex); } /* v0.6.337: os escolhidos e o grupo andam juntos */
+      gravarObjs(lista, escolhidos.has(o.id) && escolhidos.size > 1 ? `Mover ${escolhidos.size} objetos` : 'Mover ' + nomeDo);
     } else gravarObjs(comObjeto(objs, o.id, { w: Math.round(a.w / z), h: Math.round(a.h / z) }), 'Mudar o tamanho d' + (nomeDo === 'imagem' || nomeDo === 'forma' ? 'a ' : 'o ') + nomeDo);
   };
   const cancelar = () => {
@@ -2313,7 +2321,7 @@ export function Planilha({ arquivo, cx }) {
       ordenar: (desc) => { const f = areaDeDados(), rg = D.pedeExpandir(f, regiaoAtual(f.l1, f.c1)); if (rg) { setJanela({ tipo: 'expandirOrdem', f, rg, desc, col: sel.ativa.c }); return; } const e = f.l2 - f.l1 < 1 ? 'Clique numa célula da tabela para pôr em ordem.' : aplicarClassificar(f, { niveis: [{ col: sel.ativa.c, desc }], cabecalho: temCabecalho(f) }); if (e) cx.avisar(e, { ic: 'aviso' }); },
       limparFiltro: () => { if (limparFiltroAvancado({ aba, abaId, mudar, cx })) return true; const a = alvoDoFiltro(c, abaId, sel.ativa.l, sel.ativa.c); return D.filtroAtivo(a.fil) ? gravarFiltro(D.semCriterios(a.fil), 'Limpar filtro', a.k) : cx.avisar('Este filtro não tem critério.', { ic: 'filtro' }); } });
     if (extra !== undefined) return extra;
-    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v), alternarComparar: () => setCompAberta((v) => !v) }); if (x3 !== undefined) return x3; const x3b = tratarExcel4(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, area: areaDeDados, trocarAba, trata, somenteLeitura, usado, setPrefs, dividir, dividida: !!dividida, redesenhar: () => setDensidade((n) => n + 1), grade: { linhas, colunas, cores, familia, mesclas: mesc } }); if (x3b !== undefined) return x3b; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome, vistaDaTela }); if (x4 !== undefined) return x4; const x6 = tratarProtecao(id, { c, abaId, aba, faixas: sel.faixas, mudar, cx, ed, abrirTravar: () => setJanela({ tipo: 'travar' }) }); if (x6 !== undefined) return x6; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
+    { const x3 = tratarExcel3(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, textoDe: textoDeDados, alternarInspecao: () => setInspAberta((v) => !v), alternarComparar: () => setCompAberta((v) => !v) }); if (x3 !== undefined) return x3; const x3b = tratarExcel4(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, area: areaDeDados, trocarAba, trata, somenteLeitura, usado, setPrefs, objs, escolhidos, gravarObjs, painelSelecao: () => setPainelSel((v) => !v), dividir, dividida: !!dividida, redesenhar: () => setDensidade((n) => n + 1), grade: { linhas, colunas, cores, familia, mesclas: mesc } }); if (x3b !== undefined) return x3b; const x4 = tratarArquivosFotos(id, { c, abaId, aba, motor, ativa: sel.ativa, mudar, cx, ed, nome: ficha.nome, vistaDaTela }); if (x4 !== undefined) return x4; const x6 = tratarProtecao(id, { c, abaId, aba, faixas: sel.faixas, mudar, cx, ed, abrirTravar: () => setJanela({ tipo: 'travar' }) }); if (x6 !== undefined) return x6; const x5 = tratarHipoteses(id, { c, abaId, aba, motor, ativa: sel.ativa, faixa, faixas: sel.faixas, mudar, cx, ed, regiao: regiaoAtual, trocarAba, somenteLeitura }); if (x5 !== undefined) return x5; } /* v0.6.231, v0.6.232 e v0.6.239 */
     /* v0.6.21 (faixa igual ao Excel): escolha feita nas caixas da faixa: "comando|valor" */
     if (id.includes('|')) {
       const [base, v] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
@@ -2563,7 +2571,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.porcentagem': return (estiloAtivo.nf || '').includes('%');
       case 'exibir.grade': return !aba.semGrade;
       case 'exibir.titulos': return !aba.semCab;
-      case 'exibir.dividirVista': return !!dividida; case 'valor.dividir': return dividida ? dividida.modo : 'nao'; /* v0.6.334 */
+      case 'exibir.dividirVista': return !!dividida; case 'planilha.painelSelecao': return painelSel; case 'valor.dividir': return dividida ? dividida.modo : 'nao'; /* v0.6.334 */
       case 'exibir.focoCelula': return !!prefs.foco && prefs.foco !== 'nao'; case 'valor.foco': return prefs.foco || 'nao'; case 'valor.temaPl': return nomesAtuais(c).tema; /* v0.6.336 */ case 'valor.calculo': return c.calcMan ? 'manual' : 'auto'; /* v0.6.333 */
       case 'exibir.folhaClara': return !!prefs.folhaClara || areaClara();
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
@@ -3413,25 +3421,25 @@ export function Planilha({ arquivo, cx }) {
         {/* assinaturas sobre a grade (v0.4.5) */}
         {objs.length > 0 && !painelAtivo && (
           <div className="pl-objs" style={{ left: G.hw, top: G.hh, width: Math.max(0, tam.W - G.hw), height: Math.max(0, tam.H - G.hh) }}>
-            {objs.flatMap((o) => pedacosDoObjeto(o, G, arrObj && arrObj.id === o.id)).map((o) => { /* v0.6.46 (D-75): pedaços na parte congelada */
+            {OG.visiveis(objs).flatMap((o) => pedacosDoObjeto(o, G, arrObj && (arrObj.id === o.id || (arrObj.moveu && arrObj.modo === 'mover' && escolhidos.has(o.id))))).map((o) => { /* v0.6.46 (D-75): pedaços na parte congelada */
               const base = o._r || retDoObjeto(o, G);
-              const r = arrObj && arrObj.id === o.id ? { x: arrObj.x, y: arrObj.y, w: arrObj.w, h: arrObj.h } : base;
+              const r = arrObj && arrObj.id === o.id ? { x: arrObj.x, y: arrObj.y, w: arrObj.w, h: arrObj.h } : arrObj && arrObj.moveu && arrObj.modo === 'mover' && escolhidos.has(o.id) && escolhidos.has(arrObj.id) ? { ...base, x: base.x + arrObj.x - arrObj.r0.x, y: base.y + arrObj.y - arrObj.r0.y } : base;
               const rc = o._rc || recorteDoObjeto(o, r, G);
               if (!rc.visivel) return null;
-              const escolhida = objSel === o.id;
+              const principal = objSel === o.id, escolhida = principal || escolhidos.has(o.id);
               if (o.tipo === 'grafico') {
                 const xl = o.g.t === 'excel' || o.g.t === 'cx';
                 const ld = xl ? { d: null } : lerDadosGrafico(o.g.dados.fx, !!o.g.porLinhas, o.g.dados.aba && c.abas[o.g.dados.aba] ? o.g.dados.aba : abaId, !!o.g.op.ocultos);
                 return (
                   <div key={o.id + "." + (o._p || 0)} className={'pl-obj pl-obj-gr' + (xl ? ' pl-obj-xl' : '') + (escolhida ? ' sel' : '')} data-obj={o.id} data-grafico={o.g.t} role="img" aria-label={'Gráfico' + (o.g.titulo ? ': ' + o.g.titulo : '')}
-                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
+                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida && !painelSel ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
                     onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                     onDoubleClick={() => abrirObjeto(o)}
                     onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
                     <div style={{ width: r.w / z, height: r.h / z, transform: `scale(${z})`, transformOrigin: '0 0' }}>
                       <GraficoView g={o.g} dados={ld.d} w={Math.round(r.w / z)} h={Math.round(r.h / z)} tema={temaGrafico} lerFaixa={xl ? lerFaixaDoLivro(c, motor, abaId, o.g.plano && o.g.plano.soVisiveis === false) : undefined} />
                     </div>
-                    {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                    {principal && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
                   </div>
                 );
               }
@@ -3440,13 +3448,13 @@ export function Planilha({ arquivo, cx }) {
                 const txt = textoDaForma(o);
                 return (
                   <div key={o.id + "." + (o._p || 0)} className={'pl-obj pl-obj-fm' + (comLink ? ' com-link' : '') + (escolhida ? ' sel' : '')} data-obj={o.id} data-obj-tipo="forma" role={comLink ? 'button' : 'img'} aria-label={(comLink ? 'Botão' : 'Forma') + (txt ? ': ' + txt.slice(0, 80) : '')}
-                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: Math.max(1, r.w), height: Math.max(1, r.h), zIndex: escolhida ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
+                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: Math.max(1, r.w), height: Math.max(1, r.h), zIndex: escolhida && !painelSel ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
                     onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                     onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
                     <div style={{ width: Math.max(1, o.w), height: Math.max(1, o.h), transform: `scale(${z})`, transformOrigin: '0 0' }}>
                       <FormaView o={o} w={Math.max(1, o.w)} h={Math.max(1, o.h)} lerLigado={lerLigado} valores={valoresLigados(o, lerLigado)} />
                     </div>
-                    {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                    {principal && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
                   </div>
                 );
               }
@@ -3455,27 +3463,27 @@ export function Planilha({ arquivo, cx }) {
                 return (
                   <div key={o.id + "." + (o._p || 0)} className={'pl-obj ' + (ehImg ? 'pl-obj-img' + (o.rot ? ' pl-obj-girado' : '') : 'pl-obj-btn') + (escolhida ? ' sel' : '')} data-obj={o.id} data-obj-tipo={o.tipo}
                     role={ehImg ? 'img' : 'button'} aria-label={ehImg ? (o.nome || 'Imagem') : `${o.nome || 'Botão'}: leva para a aba ${c.abas[o.alvo] ? c.abas[o.alvo].nome : '(apagada)'}`}
-                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)`, ...(ehImg ? {} : { background: o.cor || '#1f6f8b', fontSize: Math.max(10, Math.min(16, r.h * 0.4)) }) }}
+                    style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida && !painelSel ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)`, ...(ehImg ? {} : { background: o.cor || '#1f6f8b', fontSize: Math.max(10, Math.min(16, r.h * 0.4)) }) }}
                     onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                     onDoubleClick={() => { if (ehImg) abrirObjeto(o); }}
                     onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
                     {ehImg ? <ImagemNaGrade o={o} w={r.w} h={r.h} z={z} /> : <span className="pl-btn-t"><Icone n="seta" />{o.nome || 'Botão'}</span>}
                     <span className={ehImg && o.rot ? 'pl-obj-giro' : 'pl-obj-reto'} style={ehImg && o.rot ? { transform: `rotate(${o.rot}deg)` } : undefined}>{/* v0.6.246: na imagem girada, o contorno e a alça giram junto (como no Excel) */}
-                      {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                      {principal && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
                     </span>
                   </div>
                 );
               }
               return (
                 <div key={o.id + "." + (o._p || 0)} className={'pl-obj' + (escolhida ? ' sel' : '')} data-obj={o.id} role="img" aria-label={'Assinatura de ' + o.nome}
-                  style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
+                  style={{ left: r.x - G.hw, top: r.y - G.hh, width: r.w, height: r.h, zIndex: escolhida && !painelSel ? 3 : 2, clipPath: rc.semCorte ? undefined : `inset(${rc.corte.t}px ${rc.corte.r}px ${rc.corte.b}px ${rc.corte.l}px)` }}
                   onPointerDown={(ev) => aoBaixarObj(ev, o, 'mover')} onPointerMove={aoMoverObj} onPointerUp={aoSoltarObj} onPointerCancel={aoSoltarObj}
                   onDoubleClick={() => abrirAssinatura(o)}
                   onWheel={(ev) => { if (rolRef.current) { const d = deltaEmPx(ev, tam.H * 0.85); if (rodaDeMouse(ev)) rolarSuave(rolRef.current, d.dx, d.dy); else rolRef.current.scrollBy({ left: d.dx, top: d.dy }); } }}>
                   <div style={{ width: r.w / z, height: r.h / z, transform: `scale(${z})`, transformOrigin: '0 0' }}>
                     <AssinaturaView nome={o.nome} rub={o.rub} w={Math.round(r.w / z)} h={Math.round(r.h / z)} />
                   </div>
-                  {escolhida && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
+                  {principal && !somenteLeitura && !o._semAlca && <span className="pl-obj-alca" data-alca="obj" aria-label="Mudar o tamanho" onPointerDown={(ev) => aoBaixarObj(ev, o, 'tamanho')} />}
                 </div>
               );
             })}
@@ -3492,6 +3500,7 @@ export function Planilha({ arquivo, cx }) {
               <div className="pl-obj-barra" style={{ left: Math.max(4, Math.min(tam.W - 120, r.x)), top: topo }} role="toolbar" aria-label={rot}>
                 <button type="button" className="iconbtn" data-obj-ed="1" aria-label={o.tipo === 'imagem' ? 'Tamanho e texto' : 'Mudar o botão'} title={(o.tipo === 'imagem' ? 'Tamanho e texto' : 'Mudar o botão') + ' (Enter)'} onClick={() => abrirObjeto(o)}><Icone n={o.tipo === 'imagem' ? 'imagem' : 'botao'} /></button>
                 {o.tipo === 'botao' && <button type="button" className="iconbtn" data-obj-ir="1" aria-label="Ir para a aba" title="Ir para a aba" onClick={() => irAoBotao(o)}><Icone n="seta" /></button>}
+                {!somenteLeitura && objs.length > 1 && <button type="button" className="iconbtn" data-obj-org="1" aria-label="Organizar" title="Organizar: frente, trás, alinhar, agrupar" onClick={() => setPainelSel(true)}><Icone n="n:painelSelecao" /></button>}
                 {!somenteLeitura && <button type="button" className="iconbtn" data-obj-ex="1" aria-label={'Excluir ' + rot.toLowerCase()} title="Excluir (Delete)" onClick={() => excluirObjeto(o)}><Icone n="lixeira" /></button>}
               </div>
             );
@@ -3502,15 +3511,17 @@ export function Planilha({ arquivo, cx }) {
               <div className="pl-obj-barra" style={{ left: Math.max(4, Math.min(tam.W - 120, r.x)), top: topo }} role="toolbar" aria-label="Forma">
                 <button type="button" className="iconbtn" data-obj-ed="1" aria-label="Mudar a forma" title="Mudar a forma (Enter)" onClick={() => abrirObjeto(o)}><Icone n="forma" /></button>
                 {lk && <button type="button" className="iconbtn" data-obj-ir="1" aria-label="Seguir o link" title="Seguir o link" onClick={() => irAoLink(lk)}><Icone n="seta" /></button>}
+                {!somenteLeitura && objs.length > 1 && <button type="button" className="iconbtn" data-obj-org="1" aria-label="Organizar" title="Organizar: frente, trás, alinhar, agrupar" onClick={() => setPainelSel(true)}><Icone n="n:painelSelecao" /></button>}
                 {!somenteLeitura && <button type="button" className="iconbtn" data-obj-ex="1" aria-label="Excluir forma" title="Excluir (Delete)" onClick={() => excluirObjeto(o)}><Icone n="lixeira" /></button>}
               </div>
             );
           }
-          if (o.tipo === 'grafico') return <BarraGrafico x={Math.max(4, Math.min(tam.W - 80, r.x))} y={topo} somenteLeitura={somenteLeitura} aoEditar={() => abrirGrafico(o)} aoExcluir={() => excluirObjeto(o)} />;
+          if (o.tipo === 'grafico') return <BarraGrafico aoOrganizar={objs.length > 1 ? () => setPainelSel(true) : null} x={Math.max(4, Math.min(tam.W - 80, r.x))} y={topo} somenteLeitura={somenteLeitura} aoEditar={() => abrirGrafico(o)} aoExcluir={() => excluirObjeto(o)} />;
           return (
             <div className="pl-obj-barra" style={{ left: Math.max(4, Math.min(tam.W - 80, r.x)), top: topo }} role="toolbar" aria-label="Assinatura">
               <button type="button" className="iconbtn" data-obj-ed="1" aria-label="Nome e rubrica" title="Nome e rubrica (Enter)" onClick={() => abrirAssinatura(o)}><Icone n="assinatura" /></button>
-              {!somenteLeitura && <button type="button" className="iconbtn" data-obj-ex="1" aria-label="Excluir assinatura" title="Excluir (Delete)" onClick={() => excluirObjeto(o)}><Icone n="lixeira" /></button>}
+              {!somenteLeitura && objs.length > 1 && <button type="button" className="iconbtn" data-obj-org="1" aria-label="Organizar" title="Organizar: frente, trás, alinhar, agrupar" onClick={() => setPainelSel(true)}><Icone n="n:painelSelecao" /></button>}
+                {!somenteLeitura && <button type="button" className="iconbtn" data-obj-ex="1" aria-label="Excluir assinatura" title="Excluir (Delete)" onClick={() => excluirObjeto(o)}><Icone n="lixeira" /></button>}
             </div>
           );
         })()}
@@ -3598,6 +3609,7 @@ export function Planilha({ arquivo, cx }) {
         {!cel || !edit ? <PainelProblemas alvo={cel ? null : cx.alvoRodape} lista={listaProb} aberto={probAberto} aoAlternar={() => { if (probAberto) setTimeout(voltarFocoGrade, 0); setProbAberto(!probAberto); }} somenteLeitura={somenteLeitura}
           aoIr={(p) => { if (cel) setProbAberto(false); /* no celular a lista cobre a grade */ irPara({ abaId: p.abaId, l: p.l, c: p.c }); }} aoAcao={fazerAcao} /> : null}
         {compAberta && <CompararPlanilhas c={c} ficha={ficha} cx={cx} irPara={(a) => { irPara(a); setTimeout(() => maos.current.mostrar(a.l, a.c), 60); }} aoFechar={() => { setCompAberta(false); setTimeout(() => { if (capRef.current && document.activeElement === document.body) capRef.current.focus({ preventScroll: true }); }, 0); }} />}
+        {painelSel && !painelAtivo && (!cel || !edit) && <PainelSelecao objs={objs} escolhidos={[...escolhidos]} somenteLeitura={somenteLeitura} aoEscolher={(ids) => { escolherObjs(ids); const o = ids.length === 1 && objs.find((q) => q.id === ids[0]); if (o && !o.oc) { const r = retDoObjeto(o, G); if (r.x > tam.W - 20 || r.y > tam.H - 20 || r.x + r.w < G.hw + 20 || r.y + r.h < G.hh + 20) mostrarCelula(o.l, o.c); } }} aoMudar={(l, rot) => { if (l !== objs) gravarObjs(l, rot); }} trata={trata} aoFechar={() => { setPainelSel(false); setTimeout(voltarFocoGrade, 0); }} />}
         {inspAberta && !painelAtivo && (!cel || !edit) && <PainelInspecao c={c} abaId={abaId} motor={motor} faixas={sel.faixas} mudar={mudar} somenteLeitura={somenteLeitura} irPara={irPara} aoFechar={() => { setInspAberta(false); setTimeout(voltarFocoGrade, 0); }} />}
         {pincel && <div className="qd-modo pl-modo"><Icone n="pincel" />{pincel.fixo ? 'Pincel ligado: toque em quantas quiser.' : 'Toque onde vai o formato.'}<button type="button" className="btn sm" onClick={() => setPincel(null)}>Cancelar</button></div>}
         {pegaCor && <div className="qd-modo pl-modo pl-modo-cor" data-pega-cor><Icone n="contagotas" />Toque na célula de onde vem a cor.<button type="button" className="btn sm" onClick={cancelarPegaCor}>Cancelar</button></div>}

@@ -3,10 +3,10 @@
    x = { c, abaId, aba, motor, ativa, faixa, faixas, mudar, cx, ed, regiao(l, c), area(), trocarAba, trata, somenteLeitura } */
 import { createElement, lazy, Suspense } from 'react';
 import { limparAvancado } from './filtroAvancado.js';
-import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js';
+import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js'; import * as OG from './organizar.js'; import { idObjeto } from './objetos.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
-const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo'), JanelaTema = preguica('JanelaTema');
+const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo'), JanelaTema = preguica('JanelaTema'); export const PainelSelecao = preguica('PainelSelecao');
 const JanelaSolver = (() => { const L = lazy(() => import('./solverUi.jsx').then((m) => ({ default: m.JanelaSolver }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })();
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
@@ -26,6 +26,13 @@ export function tratarExcel4(id, x) {
     case 'dados.avancado': return abrir(JanelaFiltroAvancado, sugerir(x));
     case 'dados.analise': { const f = normalFaixa(x.area()); return abrir(JanelaAnalise, { area: f.l1 === f.l2 && f.c1 === f.c2 ? '' : textoFaixa(f), f }); }
     case 'dados.solver': return abrir(JanelaSolver, { m0: x.aba.solver || null, obj: textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c }) }); /* v0.6.335 */
+    /* v0.6.337: Organizar */
+    case 'planilha.painelSelecao': x.painelSelecao(); return true;
+    case 'planilha.objFrente': case 'planilha.objAvancar': case 'planilha.objRecuar': case 'planilha.objTras': case 'planilha.objAgrupar': case 'planilha.objDesagrupar': return x.ed(() => {
+      if (!x.escolhidos.size) { x.cx.avisar('Clique primeiro num gráfico, imagem ou forma.', { ic: 'info' }); return; } const ids = [...x.escolhidos]; let l, rot;
+      if (id === 'planilha.objAgrupar' || id === 'planilha.objDesagrupar') { const r = id === 'planilha.objAgrupar' ? OG.agrupar(x.objs, ids, idObjeto()) : OG.desagrupar(x.objs, ids); if (r.erro) { x.cx.avisar(r.erro, { ic: 'info' }); return; } l = r.lista; rot = id === 'planilha.objAgrupar' ? 'Agrupar' : 'Desagrupar'; }
+      else { const k = { 'planilha.objFrente': ['frente', 'Trazer para a Frente'], 'planilha.objAvancar': ['avancar', 'Avançar'], 'planilha.objRecuar': ['recuar', 'Recuar'], 'planilha.objTras': ['tras', 'Enviar para Trás'] }[id]; l = OG.ordenar(x.objs, ids, k[0]); rot = k[1]; if (l === x.objs) { x.cx.avisar(x.objs.length < 2 ? 'Só há um objeto nesta aba.' : 'Já está nesse lugar.', { ic: 'info' }); return; } } x.gravarObjs(l, rot);
+    });
     /* v0.6.333 */
     case 'inserir.caixaSelecao': return x.ed(() => { const r = inserirCaixas(x.c, x.abaId, fs()); if (r.erro) { x.cx.avisar(r.erro, { ic: 'aviso' }); return; } if (r.lote.vazio) { x.cx.avisar('Estas células já têm a caixa de seleção.', { ic: 'n:caixaCelula' }); return; } if (x.mudar(r.lote.mudancas(), 'Caixa de Seleção')) x.cx.avisar(r.texto ? `Caixa de seleção posta. Em ${r.texto === 1 ? 'uma célula' : r.texto + ' células'} já havia texto ou número: a caixinha aparece quando a célula ficar VERDADEIRO ou FALSO.` : 'Clique na caixinha ou aperte espaço para marcar. Delete desmarca; de novo, tira a caixinha.', { ic: 'n:caixaCelula' }); });
     case 'planilha.limparTudo': case 'planilha.limparComentarios': case 'planilha.limparLinks': case 'planilha.tirarLinks': return x.ed(() => {
@@ -40,6 +47,7 @@ export function tratarExcel4(id, x) {
     case 'formatar.novoEstilo': return abrir(JanelaNovoEstilo, { e: estiloVisto(x.c, x.aba.cel[textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c })], x.motor, x.abaId, x.ativa.l, x.ativa.c) });
     default: {
       if (id.startsWith('formula.opcoesCalculo')) { const man = id.endsWith('|manual') || (!id.includes('|') && !x.c.calcMan); return x.ed(() => { if (!!x.c.calcMan === man) return; if (x.mudar({ 'conteudo.calcMan': man || undefined }, man ? 'Cálculo manual' : 'Cálculo automático')) x.cx.avisar(man ? 'Cálculo manual: as contas esperam o Calcular Agora (F9).' : 'Cálculo automático: a planilha se calcula a cada mudança.', { ic: 'n:opcoesCalculo' }); }); }
+      if (id.startsWith('planilha.objAlinhar')) return x.ed(() => { const k = id.split('|')[1] || 'esquerda', q = OG.ALINHAMENTOS.find((a) => a[0] === k), r = OG.alinhar(x.objs, [...x.escolhidos], k, x.grade); if (r.erro) { x.cx.avisar(r.erro, { ic: 'info' }); return; } if (r.lista !== x.objs) x.gravarObjs(r.lista, q[1]); }); /* v0.6.337 */
       if (id.startsWith('planilha.tema')) { /* v0.6.336 */
         const [cmd, nome] = id.split('|'), qual = { 'planilha.tema': ['tema', 'Tema', 'temaPl'], 'planilha.temaCores': ['cores', 'Cores do tema', 'coresTemaPl'], 'planilha.temaFontes': ['fontes', 'Fontes do tema', 'fontesTemaPl'] }[cmd]; if (!qual) return undefined;
         if (!nome) return abrir(JanelaTema, { qual: qual[0] }); return x.ed(() => { import('./temaPlanilha.js').then((T) => { const r = T.mudarTema(x.c, { [qual[0]]: nome }); if (!Object.keys(r.mud).length) return; x.mudar(r.mud, `${qual[1]}: ${nome}`); }); });

@@ -4,6 +4,7 @@ import { Icone, Janela } from '../ui/comum.jsx';
 import * as FA from './filtroAvancado.js';
 import * as AD from './analiseDados.js';
 import * as T from './temaPlanilha.js';
+import * as OG from './organizar.js';
 import { lerCelula } from './hipoteses.js';
 import { letraCol, textoFaixa } from './ref.js';
 import { lerNumeroPt } from './valores.js';
@@ -109,5 +110,26 @@ export function JanelaTema({ x, qual, aoFechar }) {
     <Janela titulo={tit} icone={{ tema: 'n:temasDoc', cores: 'n:coresTema', fontes: 'n:fontesTema' }[qual]} aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={lista.includes(op)} dado="data-tm-ok" rotulo="Aplicar" />}>
       <div className="janela-c rg-corpo"><div className="tm-lista" role="radiogroup" aria-label={tit}>{lista.map((n) => { const cs = T.coresDe(qual, n), f = T.fontesDe(qual, n); return <button key={n} type="button" role="radio" aria-checked={op === n} className={'tm-it' + (op === n ? ' on' : '')} data-tm={n} onClick={() => setOp(n)} onDoubleClick={ok}><b>{n}</b>{cs && <span className="tm-cores" aria-hidden="true">{cs.map((h, i) => <i key={i} style={{ background: '#' + h }} />)}</span>}{f && <small style={{ fontFamily: `'${f[1]}'` }}>{f[1]}</small>}</button>; })}</div></div>
     </Janela>
+  );
+}
+
+/* ---------- Painel de Seleção (v0.6.337) ---------- */
+const IC_OBJ = { grafico: 'grafico', imagem: 'imagem', botao: 'botao', forma: 'forma', assinatura: 'assinatura' };
+export function PainelSelecao({ objs, escolhidos, somenteLeitura, aoEscolher, aoMudar, trata, aoFechar }) {
+  const [nome, setNome] = useState(null), lista = objs.slice().reverse(), tem = (id) => escolhidos.includes(id), todosOc = objs.length > 0 && objs.every((o) => o.oc), b = (cmd, ic, t) => <button type="button" className="iconbtn" data-ps-cmd={cmd} title={t} aria-label={t} disabled={!escolhidos.length || somenteLeitura} onClick={() => trata('planilha.' + cmd)}><Icone n={ic} /></button>;
+  const confirma = () => { if (!nome) return; const o = objs.find((q) => q.id === nome.id), t = nome.t.trim(); setNome(null); if (o && t && t !== OG.nomeDoObjeto(o, objs)) aoMudar(objs.map((q) => (q.id === o.id ? { ...q, nm: t.slice(0, 120) } : q)), 'Dar nome ao objeto'); };
+  return (
+    <div className="qd-assist card pl-problemas pl-insp pl-psel" role="dialog" aria-label="Painel de Seleção" data-psel onPointerDown={(ev) => ev.stopPropagation()} onKeyDown={(ev) => { if (ev.key === 'Escape' && !nome) { ev.stopPropagation(); aoFechar(); } }}>
+      <header><b>Painel de Seleção</b><span className="pl-insp-b">{objs.length > 0 && !somenteLeitura && <button type="button" className="btn sm" data-ps-todos onClick={() => aoMudar(OG.esconder(objs, objs.map((o) => o.id), !todosOc), todosOc ? 'Mostrar todos os objetos' : 'Esconder todos os objetos')}>{todosOc ? 'Mostrar todos' : 'Esconder todos'}</button>}<button type="button" className="rbi" title="Fechar" aria-label="Fechar o Painel de Seleção" onClick={aoFechar}><Icone n="x" /></button></span></header>
+      {!objs.length ? <p className="pl-insp-v">Esta aba não tem gráficos, imagens nem formas.</p> : <>
+        <div className="ps-barra" role="toolbar" aria-label="Organizar">{b('objFrente', 'n:frente', 'Trazer para a Frente')}{b('objTras', 'n:tras', 'Enviar para Trás')}{b('objAvancar', 'setaCima', 'Avançar')}{b('objRecuar', 'setaBaixo', 'Recuar')}<select aria-label="Alinhar" data-ps-alinhar disabled={escolhidos.length < 2 || somenteLeitura} value="" onChange={(e) => trata('planilha.objAlinhar|' + e.target.value)}><option value="" disabled>Alinhar…</option>{OG.ALINHAMENTOS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>{b('objAgrupar', 'n:agruparQ', 'Agrupar')}{b('objDesagrupar', 'n:desagruparQ', 'Desagrupar')}</div>
+        <ul data-ps-lista>{lista.map((o) => { const n = OG.nomeDoObjeto(o, objs), on = tem(o.id); return (
+          <li key={o.id} className={(on ? 'on' : '') + (o.oc ? ' oc' : '') + (o.grp ? ' grp' : '')} data-ps-it={o.id}>
+            <input type="checkbox" aria-label={'Escolher ' + n} checked={on} onChange={() => aoEscolher(on ? escolhidos.filter((q) => q !== o.id && (!o.grp || (objs.find((y) => y.id === q) || {}).grp !== o.grp)) : [...escolhidos, o.id])} />
+            {nome && nome.id === o.id ? <input className="ps-nome" autoFocus value={nome.t} maxLength={120} aria-label="Nome do objeto" data-ps-nome onChange={(e) => setNome({ ...nome, t: e.target.value })} onBlur={confirma} onKeyDown={(e) => { if (e.key === 'Enter') confirma(); else if (e.key === 'Escape') { e.stopPropagation(); setNome(null); } }} />
+              : <button type="button" className="ps-it" title={somenteLeitura ? n : n + ' (dois cliques mudam o nome)'} onClick={(e) => aoEscolher(e.ctrlKey || e.metaKey ? [...escolhidos, o.id] : [o.id])} onDoubleClick={() => { if (!somenteLeitura) setNome({ id: o.id, t: n }); }}><Icone n={IC_OBJ[o.tipo] || 'forma'} /><span>{n}</span>{o.grp && <small>em grupo</small>}</button>}
+            {!somenteLeitura && <button type="button" className="iconbtn" data-ps-olho aria-pressed={!o.oc} aria-label={(o.oc ? 'Mostrar ' : 'Esconder ') + n} title={o.oc ? 'Mostrar' : 'Esconder'} onClick={() => aoMudar(OG.esconder(objs, [o.id], !o.oc), o.oc ? 'Mostrar objeto' : 'Esconder objeto')}><Icone n={o.oc ? 'n:olhoFechado' : 'ver'} /></button>}
+          </li>); })}</ul></>}
+    </div>
   );
 }

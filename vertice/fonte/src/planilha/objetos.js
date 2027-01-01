@@ -29,7 +29,13 @@ export const objetosDaAba = (aba) => (aba && Array.isArray(aba.objs) ? aba.objs 
 const rotDe = (o) => (o.tipo === 'imagem' ? o.rot : o.tipo === 'forma' && Array.isArray(o.partes) && o.partes.length === 1 && o.partes[0] ? o.partes[0].rot : 0);
 /* a folga da âncora não é negativa, menos na virada de lado presa na 1ª linha ou coluna (v0.6.328) */
 const folgaDe = (o, k, cel) => (num(o[k], 0) < 0 && !(num(o[cel], 0) > 0) && viradaDeLado(rotDe(o)) ? Math.max(-3000, num(o[k], 0)) : Math.max(0, num(o[k], 0)));
+/* v0.6.337: o que o Organizar guarda em qualquer objeto: escondido, grupo e nome do Painel de Seleção */
+const doPainel = (o) => ({ ...(o.oc ? { oc: 1 } : {}), ...(typeof o.grp === 'string' && /^[\w-]{1,40}$/.test(o.grp) ? { grp: o.grp } : {}), ...(typeof o.nm === 'string' && o.nm.trim() ? { nm: o.nm.trim().slice(0, 120) } : {}) });
 export function normalizarObjetos(lista) {
+  const r = semPainel(lista); if (!r.length || !lista.some((o) => o && (o.oc || o.grp || o.nm))) return r;
+  const por = new Map(lista.filter((o) => o && o.id).map((o) => [String(o.id), o])); return r.map((o) => { const p = doPainel(por.get(o.id) || {}); return Object.keys(p).length ? { ...o, ...p } : o; });
+}
+function semPainel(lista) {
   if (!Array.isArray(lista)) return [];
   const ids = new Set();
   const out = [];

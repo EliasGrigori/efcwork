@@ -8,7 +8,7 @@ import { svgDaImagem } from './imagemAparencia.js';
 import { eixo, largPadrao, altPadrao, estiloDe, mescladas, mesclaEm } from './modelo.js';
 import { textoCelula } from './grade.js';
 import { objetosDaAba } from './objetos.js';
-import { folgaDoDesenho, svgDaForma } from './formas.js';
+import { folgaDoDesenho, svgDaForma } from './formas.js'; import { visiveis } from './organizar.js'; /* v0.6.337 */
 import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
@@ -67,7 +67,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
   const ms = mescladas(A);
   const comBarras = temBarras(A), comIcones = temIcones(A);
   const comMini = temMini(A), escMini = new Map();
-  const objetos = objetosDaAba(A).map((o) => {
+  const objetos = visiveis(objetosDaAba(A)).map((o) => {
     const folga = folgaDoDesenho(o); if (folga) o = { ...o, folga }; /* v0.6.328 (D-310) */
     if (o.tipo === 'grafico') {
       return { ...o, svg: svgDoGraficoDoLivro(c, motor, idA, o.g, { w: o.w, h: o.h }) };
@@ -112,7 +112,7 @@ export function areaUsada(c, motor, idA) {
     if (p && (x.v !== undefined || x.f !== undefined)) { const u = fim.get(p.l); if (!u || p.c > u.c) fim.set(p.l, { c: p.c, e, x }); }
   }
   const ec = eixo(A.larg, A.ocC, largPadrao(A), MAX_COL), el = eixo(A.alt, A.ocL, altPadrao(A), MAX_LIN);
-  for (const o of objetosDaAba(A)) { const fg = folgaDoDesenho(o), d = fg && Math.max(...fg) >= 4 ? fg : [0, 0, 0, 0]; /* v0.6.328: a forma virada conta até onde ela chega */ const cf = ec.em(ec.pos(o.c) + o.dx + o.w + d[2] - 1), lf = el.em(el.pos(o.l) + o.dy + o.h + d[3] - 1); if (lf > l2) l2 = lf; if (cf > c2) c2 = cf; }
+  for (const o of visiveis(objetosDaAba(A))) { const fg = folgaDoDesenho(o), d = fg && Math.max(...fg) >= 4 ? fg : [0, 0, 0, 0]; /* v0.6.328: a forma virada conta até onde ela chega */ const cf = ec.em(ec.pos(o.c) + o.dx + o.w + d[2] - 1), lf = el.em(el.pos(o.l) + o.dy + o.h + d[3] - 1); if (lf > l2) l2 = lf; if (cf > c2) c2 = cf; }
   /* v0.6.328 (D-304): o texto que passa da última coluna usada sai inteiro, como no Excel (antes era cortado na beirada) */
   const ms = mescladas(A);
   for (const [l, u] of fim) {

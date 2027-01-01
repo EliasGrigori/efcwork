@@ -1,6 +1,6 @@
 /* EFCdocs v0.6.5 — o desenho de uma aba (xl/drawings/drawingN.xml): gráficos, imagens, formas e botões, NA ORDEM da aba
    (o primeiro fica embaixo, o último em cima, como no Excel). */
-import { extDaFigura, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
+import { ancoraComPainel } from '../organizar.js'; import { extDaFigura, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
 import { escapar, XML_CAB } from './xml.js';
 import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
@@ -63,7 +63,7 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
     rels.push({ id: rid, tipo: 'chart', alvo: `../charts/chart${n}.xml` });
     return rid;
   };
-  const soltarGrafico = (o) => { const rid = parteDoGrafico(o); if (rid) ancoras.push(ancoraXml(aba, o, o.g && o.g.t === 'cx' ? frameDoCx(o, novoId(), rid) : frameDoGrafico(o, novoId(), rid))); };
+  const soltarGrafico = (o) => { const rid = parteDoGrafico(o); if (rid) ancoras.push(ancoraComPainel(ancoraXml(aba, o, o.g && o.g.t === 'cx' ? frameDoCx(o, novoId(), rid) : frameDoGrafico(o, novoId(), rid)), o)); };
   /* v0.6.8 (Grok): gráficos que vieram dentro de um grupo do Excel (velocímetro sobre o painel) voltam para dentro dele,
      se nem o grupo nem o gráfico mudaram de lugar e o grupo não mudou */
   const mesmoLugar = (o, p0) => Array.isArray(p0) && o.l === p0[0] && o.c === p0[1] && Math.abs(o.dx - p0[2]) < 1.5 && Math.abs(o.dy - p0[3]) < 1.5 && Math.abs(o.w - p0[4]) < 1.5 && Math.abs(o.h - p0[5]) < 1.5;
@@ -96,9 +96,9 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
       const rid = novoRel();
       rels.push({ id: rid, tipo: 'image', alvo: md.alvo });
       const k = novoId(), ap = xmlDaAparencia(o); /* v0.6.191 (F136): corte (srcRect), giro e espelho (xfrm) e moldura (ln) */
-      ancoras.push(ancoraXml(aba, o, `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k}" name="Imagem ${k}" descr="${escapar(o.nome || '', true)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
+      ancoras.push(ancoraComPainel(ancoraXml(aba, o, `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k}" name="Imagem ${k}" descr="${escapar(o.nome || '', true)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
         `<xdr:blipFill><a:blip r:embed="${rid}"/>${ap.srcRect}<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
-        `<xdr:spPr><a:xfrm${ap.xfrm}><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ap.ln}</xdr:spPr></xdr:pic>`));
+        `<xdr:spPr><a:xfrm${ap.xfrm}><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ap.ln}</xdr:spPr></xdr:pic>`), o));
       continue;
     }
     const f = o.tipo === 'botao' ? formaDoBotao(o) : o;
@@ -107,7 +107,7 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
     /* gráfico que era para ir dentro do grupo e não foi (o grupo saiu refeito): vai solto, logo acima do grupo */
     const soltos = Object.entries(doGrupo).filter(([k]) => !(r && r.usouGrupo && r.usouGrupo.includes(+k))).map(([, go]) => go);
     if (!r) { for (const go of soltos) soltarGrafico(go); continue; }
-    ancoras.push(r.ancora);
+    ancoras.push(ancoraComPainel(r.ancora, o));
     for (const go of soltos) soltarGrafico(go);
     rels.push(...r.rels);
     midias.push(...r.midias);

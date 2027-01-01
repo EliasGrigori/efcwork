@@ -9,7 +9,7 @@
    - nada é editado por dentro, a não ser os números que mudam de arquivo para arquivo (id da aba e da tabela);
    - a tabela dinâmica é marcada para se atualizar ao abrir no Excel (os dados podem ter mudado aqui).
    Recebe a lista de partes já montada por gravar.js e mexe nela. Ver docs/ARMADILHAS-EXCEL.md. */
-import { ancoraEscondida, elementoDaAncora } from './formasXlsx.js';
+import { ancoraEscondida, elementoDaAncora } from './formasXlsx.js'; import { escondidoPorNos } from '../organizar.js';
 import { zipDoExcel } from './zipDoExcel.js';
 import { lerZip } from './zip.js';
 import { XML_CAB, tag, tags } from './xml.js'; import { chaveDoSa, comSmartArt, sasNoDesenho } from './smartArtXlsx.js'; /* v0.6.318 */
@@ -339,7 +339,7 @@ export async function devolver(arquivos, abas, bytesOriginal) {
         const sa = /<a:graphicData\b[^>]*\/diagram"/.test(a) ? chaveDoSa(dr.alvo, ++nSa) : '';
         if (sa && it.aba.sas && !it.aba.sas.includes(sa + '!')) { /* v0.6.318: apareceu no app: volta no lugar dele, se ninguém apagou nem mexeu nas formas */
           if (sasVivos.has(sa)) { sasVivos.delete(sa); blocosD.push(`<!--efcsa ${sa}-->${a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)}<!--/efcsa-->`); } continue; }
-        if (/<a:graphicData\b[^>]*\/diagram"/.test(a) || (ancoraEscondida(elementoDaAncora(a.slice(a.indexOf('>') + 1))) && !/<a14:compatExt\b/.test(a))) { blocosD.push(a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)); continue; }
+        if (/<a:graphicData\b[^>]*\/diagram"/.test(a) || (ancoraEscondida(elementoDaAncora(a.slice(a.indexOf('>') + 1))) && !/<a14:compatExt\b/.test(a) && !escondidoPorNos(a))) { blocosD.push(a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)); continue; }
         if (!/<(?:sle:slicer|tsle:timeslicer)\b/.test(a)) continue;
         const nomeDe = (s) => desXml(atr((/<(?:sle:slicer|tsle:timeslicer)\b([^>]*?)\/?>/.exec(s) || ['', ''])[1], 'name') || '');
         const corpo = a.slice(a.indexOf('>') + 1).replace(/^\s*<xdr:from>[\s\S]*?<\/xdr:from>\s*(?:<xdr:to>[\s\S]*?<\/xdr:to>\s*)?|^\s*<xdr:pos\b[^>]*\/>\s*/, '').replace(/^\s*<xdr:ext\b[^>]*\/>\s*/, '');

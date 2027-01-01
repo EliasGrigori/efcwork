@@ -72,7 +72,7 @@ const FAIXAS = {
       { nome: 'Configurar Página', itens: [['gm', 'temaPl'], ['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.fundo'], ['g', 'impressao.titulos']], janela: 'impressao.configurar' }, /* v0.6.195 (R51): nomes e grupos do Excel 365 */
       { nome: 'Dimensionar para Ajustar', itens: [['pilha', [[['cx', 'larguraPag'], ['cx', 'alturaPag']], [['num', 'escalaPag']]]]], janela: 'impressao.ajustar' }, /* duas linhas: a faixa do PC fica com 28 px (R50) */
       { nome: 'Opções de Planilha', itens: [['col', [['r', 'exibir.grade', 'Exibir linhas de grade'], ['r', 'impressao.grade', 'Imprimir linhas de grade']]], ['col', [['r', 'exibir.titulos', 'Exibir títulos'], ['r', 'impressao.titulosLC', 'Imprimir títulos']]]] },
-      { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },
+      { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF', ['menu', 'organizarPl']]]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
       { nome: 'Biblioteca de Funções', itens: [['gm', 'fnRec'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */

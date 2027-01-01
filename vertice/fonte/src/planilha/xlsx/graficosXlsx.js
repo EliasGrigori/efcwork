@@ -13,7 +13,7 @@ import { comDesvio, parteDe } from '../../nucleo/corDrawing.js';
 import { arvore, filho, filhos, em, val, valNum, valBool, textoDe, busca } from './xmlArvore.js';
 import { letraCol, lerChave } from '../ref.js';
 import { lerFiguraDaAncora } from './imagensXlsx.js';
-import { ancoraEscondida, lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
+import { escondidoPorNos } from '../organizar.js'; import { ancoraEscondida, lerFormaDaAncora, elementoDaAncora, tipoDoElemento, ancoraMais } from './formasXlsx.js';
 import { LARG_PADRAO, largPadrao, ALT_PADRAO, altPadrao, estiloDe } from '../modelo.js';
 import { ehFxResumo, dadosDaFaixa, faixaDoResumo, normalizarG, PALETA_GRAFICO, NOME_TIPO } from '../graficos.js';
 import { construir, seriesDe, clonar, refsDoPlano, materializarCores } from '../graficoPlano.js';
@@ -586,7 +586,7 @@ async function graficoDoRid(zip, relsD, rid, tema, geo, lerRelsDe = null, fontes
  * Os objetos vêm na ordem do desenho (o de cima fica por último), cada um com 'ordem'.
  */
 export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes = {}) {
-  const objs = [], fora = [];
+  const objs = [], fora = [], ocultos = new Set(), nomes = new Map();
   let ordem = 0;
   for (const r of relsAba.values()) {
     if (!/drawing$/.test(r.tipo) || !r.alvo) continue;
@@ -608,7 +608,8 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         tipo = tipoDoElemento(el);
         if (!el) { fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
       }
-      if (ancoraEscondida(el) && !/<a14:compatExt\b/.test(an.dentro)) continue; /* D-308 */
+      const nosso = escondidoPorNos(el); if (nosso) ocultos.add(ordem); if (tipo === 'pic') { const n = desescaparX((/<(?:\w+:)?cNvPr\b[^>]*\sname="([^"]*)"/.exec(el) || [])[1] || ''); if (n && !/^(?:Imagem|Image|Picture|Figura|Gráfico|Graphic) ?\d*$/i.test(n)) nomes.set(ordem, n.slice(0, 120)); } /* v0.6.337: escondido no Painel de Seleção daqui: vem, e continua escondido */
+      if (!nosso && ancoraEscondida(el) && !/<a14:compatExt\b/.test(an.dentro)) continue; /* D-308 */
       const geo = geoDaAncora(an, aba);
       /* v0.6.3: figuras (imagens) presas a células */
       if (tipo === 'pic') {
@@ -651,7 +652,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       if (tipo === 'contentPart') fora.push({ forma: true, item: 'Desenhos à tinta', motivo: 'chegam numa versão futura' });
     }
   }
-  return { objs, fora };
+  return { objs: ocultos.size || nomes.size ? objs.map((o) => ({ ...o, ...(ocultos.has(Math.floor(o.ordem)) ? { oc: 1 } : {}), ...(o.tipo === 'imagem' && nomes.has(o.ordem) ? { nm: nomes.get(o.ordem) } : {}) })) : objs, fora };
 }
 
 /** Posição e tamanho (px) da âncora, sem mínimo (uma linha reta tem altura zero). */

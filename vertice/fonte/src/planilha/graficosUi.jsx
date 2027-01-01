@@ -787,10 +787,11 @@ function AbaFundo({ P, mx, cores }) {
 }
 
 /** Barra pequena que aparece sobre o gráfico escolhido. */
-export function BarraGrafico({ x, y, aoEditar, aoExcluir, somenteLeitura }) {
+export function BarraGrafico({ x, y, aoEditar, aoExcluir, somenteLeitura, aoOrganizar = null }) {
   return (
     <div className="pl-obj-barra" style={{ left: x, top: y }} role="toolbar" aria-label="Gráfico">
       <button type="button" className="iconbtn" data-obj-ed="1" aria-label="Editar gráfico" title="Editar gráfico (Enter)" onClick={aoEditar}><Icone n="grafico" /></button>
+      {!somenteLeitura && aoOrganizar && <button type="button" className="iconbtn" data-obj-org="1" aria-label="Organizar" title="Organizar: frente, trás, alinhar, agrupar" onClick={aoOrganizar}><Icone n="n:painelSelecao" /></button>}
       {!somenteLeitura && <button type="button" className="iconbtn" data-obj-ex="1" aria-label="Excluir gráfico" title="Excluir (Delete)" onClick={aoExcluir}><Icone n="lixeira" /></button>}
     </div>
   );
