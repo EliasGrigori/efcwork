@@ -60,7 +60,7 @@ const FAIXAS = {
       { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela'], ['g', 'inserir.caixaSelecao']] }, /* v0.6.333: Caixa de Seleção */
       { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['g', 'inserir.iconePl']] }, /* v0.6.338: Ícones */
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
-        [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
+        [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca'], ['menu', 'graficosBolsa']], /* v0.6.332: Radar, Bolhas e Ações */
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
       { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados'], ['g', 'inserir.linhaTempo', 'Linha do Tempo']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
@@ -72,7 +72,7 @@ const FAIXAS = {
       { nome: 'Configurar Página', itens: [['gm', 'temaPl'], ['gm', 'margens'], ['gm', 'orientacao'], ['gm', 'papel'], ['gm', 'areaImp'], ['gm', 'quebras'], ['g', 'impressao.fundo'], ['g', 'impressao.titulos']], janela: 'impressao.configurar' }, /* v0.6.195 (R51): nomes e grupos do Excel 365 */
       { nome: 'Dimensionar para Ajustar', itens: [['pilha', [[['cx', 'larguraPag'], ['cx', 'alturaPag']], [['num', 'escalaPag']]]]], janela: 'impressao.ajustar' }, /* duas linhas: a faixa do PC fica com 28 px (R50) */
       { nome: 'Opções de Planilha', itens: [['col', [['r', 'exibir.grade', 'Exibir linhas de grade'], ['r', 'impressao.grade', 'Imprimir linhas de grade']]], ['col', [['r', 'exibir.titulos', 'Exibir títulos'], ['r', 'impressao.titulosLC', 'Imprimir títulos']]]] },
-      { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF', ['menu', 'organizarPl']]]] }] },
+      { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF', ['menu', 'organizarPl'], ['r', 'planilha.larguraPadrao', 'Largura Padrão']]]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
       { nome: 'Biblioteca de Funções', itens: [['gm', 'fnRec'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
@@ -80,7 +80,7 @@ const FAIXAS = {
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
       { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome', 'formula.usarNome', 'formula.nomesDaSelecao']]] },
       { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']], ['g', 'formula.inspecao']] },
-      { nome: 'Cálculo', itens: [['col', [['menu', 'opcoesCalculo'], 'formula.calcularAgora', 'formula.calcularPlanilha']]] }, /* v0.6.333: como no Excel */
+      { nome: 'Cálculo', itens: [['col', [['r', 'formula.opcoesCalculo', 'Automático'], 'formula.calcularAgora', 'formula.calcularPlanilha']]] }, /* v0.6.333: como no Excel */
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
