@@ -293,7 +293,7 @@ body.relevo .qd-vistas .on { box-shadow: inset 0 1px #ffffff1a, 0 1px 2px #00000
 /* ---------- v0.3.1: páginas, legenda, tarefa, ferramentas, assistente ---------- */
 .qi-pagina { background: rgba(127,138,153,.04); border: 2px dashed var(--border); border-radius: 7px; }
 .qi-pg-h {
-  position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0 12px; display: flex; align-items: center;
+  position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: center; /* v0.6.321 (D-251): no meio, como no papel e ao escrever */
   background: rgba(127,138,153,.14); border-bottom: 1px dashed var(--border); border-radius: 4px 4px 0 0; overflow: hidden;
 }
 .qi-pg-h span { font-weight: 700; font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

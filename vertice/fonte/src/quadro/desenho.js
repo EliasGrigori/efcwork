@@ -322,7 +322,7 @@ function desenharItem(ctx, it, opcoes) {
   const folga = it.tipo === 'decisao' ? { x: it.w * 0.2, y: it.h * 0.22 } : it.tipo === 'dados' ? { x: 22, y: 6 } : it.tipo === 'texto' ? { x: 4, y: 2 } : it.tipo === 'postit' ? { x: 12, y: 18, b: 10 } : { x: 14, y: 6 };
   /* v0.6.51: título com fio e caixinha de feito (postit.js) */
   const desce = it.tipo === 'postit' ? desenharTitulo(ctx, it, FONTE) : 0;
-  const caixa = it.tipo === 'postit' && opcoes.c && mostraCaixas(opcoes.c), feito = caixa && estaFeito(opcoes.c, it);
+  const caixa = it.tipo === 'postit' && opcoes.c && mostraCaixas(opcoes.c), feito = it.tipo === 'postit' && !!opcoes.c && estaFeito(opcoes.c, it); /* v0.6.321 (D-250): com as caixinhas escondidas, o feito saía sem o risco no papel e na imagem */
   const baixo = it.tipo === 'postit' ? (tarefa ? 38 : caixa ? 28 : 10) : opcoes.codigos && it.cod && ['processo', 'dados'].includes(it.tipo) ? 3 : folga.y;
   const comCod = !!(opcoes.codigos && it.cod), topoCod = !comCod ? 0 : it.tipo === 'inicio' ? 14 : ['processo', 'dados'].includes(it.tipo) ? 8 : 0; /* v0.6.53 (D-82) e v0.6.56 (D-83): abaixo do código, como .qi-com-cod */
   escreverTexto(ctx, feito ? { ...it, feito: true } : it, { x: it.x + folga.x, y: it.y + folga.y + desce + topoCod, w: it.w - folga.x * 2, h: it.h - folga.y - baixo - desce - topoCod, max: linhasQueCabem(it, !!tarefa, !!caixa, comCod), topo: desce > 0 || !!(papel && papel.topo), marca: !!(papel && papel.marca) });
