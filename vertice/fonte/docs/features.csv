@@ -883,3 +883,14 @@ F881;Documento;Espaço antes e depois do parágrafo na célula, caixa, cabeçalh
 F882;Documento;Sumário comprido começa na folha em que está;"";funciona;"L-209";v0.6.325;papelIgual.test
 F883;Documento;Listas da mesma base continuam a conta; estilo de lista; número por extenso;"";funciona;"L-209";v0.6.326;igualAoWord.test
 F884;Documento;Cabeçalho e rodapé com tabulação no papel;"";funciona;"L-209";v0.6.326;testar-tela-papel-doc
+F885;Planilha;Formato Fração e digitar fração;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F886;Planilha;Texto girado no papel e com o alinhamento da célula;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F887;Planilha;Texto comprido sai inteiro no papel e continua na outra folha;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F888;Planilha;Formas viradas, balão e Não girar o texto;"";funciona;"L-210";v0.6.328;testar-papel-planilha
+F889;Planilha;Escala dos gráficos como no Excel e rótulo escrito à mão;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F890;Planilha;Largura das colunas pela letra da pasta;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F891;Planilha;Datas na língua do formato;"";funciona;"L-210";v0.6.328;papelPlanilha.test
+F892;Quadro;Kanban no PDF e na imagem igual à tela, em várias folhas;"";funciona;"L-210";v0.6.329;kanbanNoPapel.test
+F893;Quadro;Foto do quadro sem esticar no papel;"";funciona;"L-210";v0.6.329;testar-papel-quadro
+F894;Planilha;Configuração de página do .xls e do .ods;"";funciona;"L-210";v0.6.330;paginaAntigos.test
+F895;Planilha;Planilha inteira ou colunas inteiras escolhidas: as janelas de dados vão só até o fim dos dados;"";funciona;"L-210";v0.6.330;testar-planilha-inteira
