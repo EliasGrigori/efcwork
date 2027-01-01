@@ -7,7 +7,7 @@
 .dc-texto { position: relative; isolation: isolate; outline: none; caret-color: #000; white-space: pre-wrap; word-wrap: break-word; }
 .dc-texto:focus, .dc-texto:focus-visible { outline: none; box-shadow: none; }
 /* v0.6.326 (D-291): a largura de cada letra como o Word calcula (sem arredondar para o ponto da tela, sem juntar pares e sem ligaduras): a linha quebra na mesma palavra do Word */
-.dc-p { text-rendering: geometricPrecision; font-kerning: none; font-variant-ligatures: none; }
+.dc-p, .dc-pv { text-rendering: geometricPrecision; font-kerning: none; font-variant-ligatures: none; }
 .dc-texto .dc-p { margin: 0; position: relative; } /* v0.6.133: a imagem Atrás ou Na Frente do Texto se posiciona pelo parágrafo */
 .dc-texto .dc-p[data-marcador]::before { content: attr(data-marcador); display: inline-block; min-width: var(--dc-mw, 18pt); text-indent: 0;
   /* v0.6.112: letra, tamanho, negrito, itálico e cor do número (rPr do nível) e o alinhamento (lvlJc) */

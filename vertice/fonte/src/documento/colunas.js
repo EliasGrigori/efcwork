@@ -118,8 +118,8 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
 const porI = new WeakMap();
 function medidaDe(medidas, i) {
   let mp = porI.get(medidas);
-  if (!mp) { mp = new Map(medidas.map((m) => [m.i, m])); porI.set(medidas, mp); }
-  return mp.get(i);
+  if (!mp) { mp = new Map(medidas.map((m, k) => [m.i, k])); porI.set(medidas, mp); }
+  return medidas[mp.get(i)]; /* v0.6.326 (D-302): pelo lugar, não pelo objeto: a tabela com linha dividida troca de medida no meio da conta, e com mais de uma seção o resto da linha caía fora do lugar na tela */
 }
 export const alturaPedaco = (medidas, p) => { const m = medidaDe(medidas, p.bloco); return m ? m.linhas.slice(p.de, p.ate).reduce((s, l) => s + l.altura, 0) : 0; };
 
