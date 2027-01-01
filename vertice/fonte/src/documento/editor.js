@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
+import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
 import { sectPos, ehQuebra } from './formatar.js';
@@ -270,6 +270,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     });
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
+    corpo.blocos.forEach((b, i) => { /* v0.6.319 (D-248): a quebra com texto depois dela abre linha nova, como na medida */
+      if (b.tipo !== 'p' || !posBloco[i] || !quebrasNoMeio(b.itens).size) return; const { n, pos } = posBloco[i], fs = []; n.forEach((f, off) => fs.push([f, off]));
+      for (const k of quebrasNoMeio(fs.map(([f]) => (f.isText ? { tipo: 'texto', texto: f.text } : { tipo: 'ilha', bruto: f.attrs.bruto || '', texto: f.attrs.texto || '' }))).keys()) decos.push(Decoration.node(pos + 1 + fs[k][1], pos + 1 + fs[k][1] + fs[k][0].nodeSize, { class: 'dc-quebra-meio' }));
+    });
     NV.fim({ F, FP, folhas, porBloco, pmDoc, decos, alturaCorpo, alturaPag: pag.altura, topo, vao: VAO, pares }); if (FP) geometria.papel = { largura: FP.largura, altura: FP.altura }; /* v0.6.148: as notas da última folha, as notas de fim e a numeração na tela */
     const assin = FP ? JSON.stringify([geometria.raiz, geometria.papel, FP.lista.map((f) => f.g.papel + f.top)]) : '';
     if (assin !== assinaturaPapel) { assinaturaPapel = assin; geo++; geometria.geo = geo; }
@@ -303,7 +307,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     ilhaBloco: (node, view, getPos, decos) => {
       const dom = doc.createElement('div');
       dom.className = 'dc-ilha'; dom.setAttribute('contenteditable', 'false'); dom.setAttribute('data-ilha', node.attrs.nome);
-      const controleNaTela = (alvoN, dd) => (E.comFoto ? E.comFoto(node.attrs.bruto, () => controleDesenhado(alvoN, dd)) : controleDesenhado(alvoN, dd)), controleDesenhado = (alvoN, dd) => { const xml = paragrafosDoBloco(node.attrs.bruto), pe = [...filhosXml(xml)]; for (const f of pe) alvoN.appendChild(f.nome === 'w:tbl' ? (() => { const x = xml.slice(f.ini, f.fim), des = () => desenharTabela(doc, x, E, largura, { modo: regras.modo, imagem }); return E.comFoto ? E.comFoto(x, des) : des(); })() : desenharParagrafo(doc, lerParagrafo(xml, f), E, undefined, imagem).el); vaosNoBloco(doc, alvoN, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); };
+      const controleNaTela = (alvoN, dd) => (E.comFoto ? E.comFoto(node.attrs.bruto, () => controleDesenhado(alvoN, dd)) : controleDesenhado(alvoN, dd)), controleDesenhado = (alvoN, dd) => { const xml = paragrafosDoBloco(node.attrs.bruto), pe = [...filhosXml(xml)]; for (const f of pe) alvoN.appendChild(f.nome === 'w:tbl' ? (() => { const x = xml.slice(f.ini, f.fim), des = () => desenharTabela(doc, x, E, largura, { modo: regras.modo, imagem }); return E.comFoto ? E.comFoto(x, des) : des(); })() : desenharParagrafo(doc, { ...lerParagrafo(xml, f), corpo: 'bloco' }, E, undefined, imagem).el); vaosNoBloco(doc, alvoN, (dd || []).flatMap((d) => (d.spec && d.spec.quebras) || [])); };
       const desenhar = (dd) => {
         dom.textContent = '';
         if (node.attrs.nome === 'w:tbl') {

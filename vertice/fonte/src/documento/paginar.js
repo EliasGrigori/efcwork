@@ -102,6 +102,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     m.appendChild(t); el.appendChild(m);
   }
   const vivos = camposDePagina(p.itens); /* v0.6.173: o número de página do campo composto do Word */
+  const meios = p.corpo ? quebrasNoMeio(p.itens) : SEM_MEIO; /* v0.6.319 (D-248) */
   for (const [ix, it] of p.itens.entries()) {
     if (it.tipo === 'texto') {
       const papel = vivos.get(ix); if (papel === 'oculto') continue;
@@ -116,6 +117,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     if (des) { des.setAttribute('data-um', ''); el.appendChild(des); continue; }
     const s = doc.createElement('span');
     s.setAttribute('data-um', '');
+    if (meios.has(ix)) { s.setAttribute('data-qb', meios.get(ix)); s.textContent = '\n'; el.appendChild(s); continue; }
     const mN = notasAtuais && RE_NOTA.exec(it.bruto);
     if (mN) { /* v0.6.148: o sinal da nota (número pequeno, em cima) */
       const t = mN[1] === 'foot' ? 'f' : 'e';
@@ -138,6 +140,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
      (o navegador não abre linha depois de um \n no fim; o editor abre, e a tabela editável ficava mais alta que a medida) */
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
   tabsDepois(el, f); /* v0.6.257 (D-126) */
+  if (p.corpo === 'bloco') for (const t of ['page', 'column']) if (terminaEmQuebra(p, t)) el.setAttribute('data-qb-fim', t);
   return { el, f, r, rl: proprio || naGrade ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
 }
 
@@ -175,7 +178,15 @@ function linhasDe(doc, el, comTexto = false) {
   for (const img of el.querySelectorAll('.dc-img:not(.dc-ancora .dc-img)')) marca(img.getBoundingClientRect());
   tops.sort((a, b2) => a.y - b2.y);
   const alt = el.getBoundingClientRect().height / PX;
-  return tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
+  const ls = tops.map((l, i) => ({ topo: i ? l.y : 0, altura: (i + 1 < tops.length ? tops[i + 1].y : alt) - (i ? l.y : 0), texto: l.texto.replace(/\u200b/g, '') }));
+  for (const s of el.querySelectorAll('[data-qb]')) marcarQuebra(doc, el, s, ls, base);
+  return ls;
+}
+/** v0.6.319 (D-248): a linha que vem depois da quebra de página (ou de coluna) posta no começo ou no meio do parágrafo */
+function marcarQuebra(doc, el, s, ls, base) {
+  const w = doc.createTreeWalker(el, 5, { acceptNode: (x) => (x.nodeType === 1 ? (x.matches('.dc-ancora, .dc-forma') ? 2 : x.matches('.dc-img') ? 1 : 3) : x.data.length ? 1 : 2) }); w.currentNode = s.firstChild || s; const n = w.nextNode(); if (!n) return;
+  let q = null; if (n.nodeType === 1) q = n.getBoundingClientRect(); else { const r = doc.createRange(); r.selectNodeContents(n); q = r.getClientRects()[0]; } if (!q) return;
+  const y = (q.top - base) / PX; let k = -1; ls.forEach((l, i) => { if (l.topo <= y + 1) k = i; }); if (k > 0) ls[k].quebra = s.getAttribute('data-qb');
 }
 
 /** v0.6.263: as linhas de um controle com vários parágrafos (e tabelas): cada uma diz em qual filho está, para a folha poder acabar ali */
@@ -183,7 +194,9 @@ function linhasDoBloco(doc, el, textos) {
   const base = el.getBoundingClientRect(), fs = [...el.children].map((c) => ({ c, topo: (c.getBoundingClientRect().top - base.top) / PX })), alt = base.height / PX, out = [];
   if (!fs.length) return linhasDe(doc, el, textos);
   fs.forEach(({ c, topo }, k) => { const ls = c.tagName === 'TABLE' ? [...c.rows].map((r) => ({ topo: (r.getBoundingClientRect().top - base.top) / PX - topo, texto: r.textContent })) : linhasDe(doc, c, textos); ls.forEach((l, i) => out.push({ ...l, topo: l.topo + topo, filho: k, sub: i, subTopo: l.topo })); });
-  return out.map((l, i) => ({ ...l, topo: i ? l.topo : 0, altura: Math.max(0, (i + 1 < out.length ? out[i + 1].topo : alt) - (i ? l.topo : 0)) }));
+  const ls = out.map((l, i) => ({ ...l, topo: i ? l.topo : 0, altura: Math.max(0, (i + 1 < out.length ? out[i + 1].topo : alt) - (i ? l.topo : 0)) }));
+  fs.forEach(({ c }, k) => { const t = c.getAttribute('data-qb-fim'); if (!t) return; const q = ls.find((l) => l.filho > k); if (q) q.quebra = t; else ls.fim = t; }); /* v0.6.319 (D-248): a folha de rosto do Word termina numa quebra de página dentro do controle */
+  return ls;
 }
 /** onde fica a linha de um controle: o filho, a linha dele e a letra */
 export const lugarNoBloco = (m, k, larguraPt) => { const l = m.linhas[k]; if (!l || l.filho == null) return {}; const c = m.el.children[l.filho]; return { filho: l.filho, sub: l.sub, pos: l.sub && c && c.tagName !== 'TABLE' ? posDaLinha(c.ownerDocument, c.cloneNode(true), l.subTopo, larguraPt) : null }; };
@@ -329,13 +342,13 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     let el, f;
     let rl = null;
     const junta = b.tipo === 'p' && f0.p.bordas ? { cima: bordaDe(corpo.blocos[i - 1]) === JSON.stringify(f0.p.bordas), baixo: bordaDe(corpo.blocos[i + 1]) === JSON.stringify(f0.p.bordas) } : null; /* v0.6.155: a caixa do Word junta os parágrafos com a mesma borda */
-    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, junta ? { ...b, junta } : b, E, undefined, imagem, f0, yRelDe));
+    if (b.tipo === 'p') ({ el, f, rl } = desenharParagrafo(doc, { ...b, corpo: true, ...(junta ? { junta } : {}) }, E, undefined, imagem, f0, yRelDe));
     else { /* campo de bloco (w:sdt) e outras ilhas: os parágrafos de dentro, só para ver */
       el = doc.createElement('div');
       if (E.fotografar) E.fotografar(b.bruto);
       const dentro = paragrafosDoBloco(b.bruto); /* v0.6.140: os itens da seção repetida */
       const ps = filhos(dentro).map((x) => (x.nome === 'w:tbl' ? { tabela: dentro.slice(x.ini, x.fim) } : lerParagrafo(dentro, x)));
-      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, p, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
+      for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, { ...p, tipo: 'p', corpo: 'bloco' }, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
@@ -350,6 +363,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
   }
   /* v0.6.105: parágrafo que termina numa quebra de página (Ctrl+Enter): o que vem depois começa na folha seguinte */
   for (const m of out) if (m && m.tipo === 'p') { m.quebraDepois = terminaEmQuebra(corpo.blocos[m.i]); m.quebraCol = terminaEmQuebra(corpo.blocos[m.i], 'column'); } /* v0.6.138: e a de coluna */
+    else if (m && m.linhas.fim) { m.quebraDepois = m.linhas.fim === 'page'; m.quebraCol = m.linhas.fim === 'column'; }
   return out.filter(Boolean);
 }
 
@@ -370,11 +384,21 @@ function larguraDoMarcador(el, f) {
 }
 
 const QUEBRA = { page: /<w:br\b[^>]*w:type="page"/, column: /<w:br\b[^>]*w:type="column"/ };
+const temConteudo = (it) => (it.tipo === 'texto' ? !!it.texto : !!it.texto || /<w:t[ >]|<wp:inline\b/.test(it.bruto)), ultimaQuebra = (itens, tipo) => { let k = -1; itens.forEach((it, i) => { if (it.tipo === 'ilha' && QUEBRA[tipo].test(it.bruto)) k = i; }); return k; };
 export function terminaEmQuebra(b, tipo = 'page') {
   if (!b || b.tipo !== 'p') return false;
-  const k = b.itens.findIndex((it) => it.tipo === 'ilha' && QUEBRA[tipo].test(it.bruto));
-  return k >= 0 && b.itens.slice(k + 1).every((it) => (it.tipo === 'texto' ? !it.texto : !it.texto && !/<w:t[ >]/.test(it.bruto)));
+  const k = ultimaQuebra(b.itens, tipo); return k >= 0 && !b.itens.slice(k + 1).some(temConteudo);
 }
+const SEM_MEIO = new Map();
+/** v0.6.319 (D-248): as quebras de página e de coluna com texto (ou outra quebra) depois delas no mesmo parágrafo: índice do item → 'page' ou 'column'.
+    O Word põe a quebra no começo do parágrafo quando se aperta Ctrl+Enter antes do texto; aqui ela não fazia nada */
+export function quebrasNoMeio(itens) {
+  if (!itens.some((it) => it.tipo === 'ilha' && /w:type="(?:page|column)"/.test(it.bruto))) return SEM_MEIO; const out = new Map(); let depois = false;
+  for (let i = itens.length - 1; i >= 0; i--) { const it = itens[i], t = it.tipo === 'ilha' && !it.texto ? (QUEBRA.page.test(it.bruto) ? 'page' : QUEBRA.column.test(it.bruto) ? 'column' : '') : ''; if (t) { if (depois) out.set(i, t); depois = true; } else if (temConteudo(it)) depois = true; }
+  return out;
+}
+/** até que linha vai o pedaço que começa em i: a próxima quebra dentro do bloco, ou o fim. Sem colunas, a quebra de coluna no meio do parágrafo só muda de linha */
+export const fimDoTrecho = (linhas, i, colunas = false) => { for (let q = i + 1; q < linhas.length; q++) if (linhas[q].quebra === 'page' || (colunas && linhas[q].quebra)) return q; return linhas.length; };
 
 /** distribui as linhas nas folhas. opcoes.antesNoTopo: o Word tira o espaço antes no alto da folha? */
 export function paginar(medidas, alturaCorpo, opcoes = {}) {
@@ -403,7 +427,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     if (y === 0) return quebrou && modo >= 15 ? 0 : Math.max(0, antes - (somar ? 0 : depois));
     return somar ? antes + depois : Math.max(antes, depois);
   };
-  const total = (m) => m.linhas.reduce((s, l) => s + l.altura, 0);
+  const total = (m) => m.linhas.slice(0, fimDoTrecho(m.linhas, 0)).reduce((s, l) => s + l.altura, 0);
   for (let k = 0; k < medidas.length; k++) {
     const m = medidas[k], f = m.f || {};
     quebrou = false;
@@ -412,7 +436,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     let g = vao(m, ant);
     const tudo = g + total(m);
     /* manter com o próximo: este parágrafo inteiro + a 1ª linha do próximo na mesma folha */
-    if (f.manterProx && medidas[k + 1] && y > 0) {
+    if (f.manterProx && medidas[k + 1] && y > 0 && fimDoTrecho(m.linhas, 0) === m.linhas.length) {
       const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);
       /* o próximo só começa nesta folha se couber o mínimo dele: com órfãs e viúvas, 2 linhas (e inteiro se tiver até 3) */
       const L2 = p2.linhas.length, min = p2.tipo === 'p' && (p2.f?.viuvas ?? viuvasPadrao) ? (L2 <= 3 ? L2 : 2) : 1;
@@ -428,10 +452,10 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i, ex = 0;
-      while (j < L && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) <= alturaCorpo + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
+      let h = y, j = i, ex = 0; const F = fimDoTrecho(m.linhas, i);
+      while (j < F && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) <= alturaCorpo + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
-      const resto = L - i;
+      const resto = F - i;
       if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
         if (n === 1 && i === 0 && resto > 1) n = 0; /* órfã: 1 linha sozinha no pé da folha */
         else if (resto - n === 1 && n > 1) n -= 1; /* viúva: 1 linha sozinha no alto da folha seguinte */

@@ -7,6 +7,7 @@
    - a quebra de coluna leva o que vem depois para o alto da coluna seguinte (da última coluna, para a folha seguinte);
    - na tela (editor), cada bloco é posto na coluna dele por um deslocamento: o texto continua um só, em sequência.
    Documento de uma seção e uma coluna continua no paginar() de sempre (o editor só usa este quando precisa). */
+import { fimDoTrecho } from './paginar.js';
 
 /** cada pedaço: { bloco, de, ate, y, vao, col, x, w, sec, reg }. info: { secaoDe: [], secoes: [{ tipo, cols: { num, x, w, linha } }] } */
 export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
@@ -35,7 +36,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     if (noTopo()) return quebrou && modo >= 15 ? 0 : Math.max(0, antes - (somar ? 0 : depois));
     return somar ? antes + depois : Math.max(antes, depois);
   };
-  const total = (m) => m.linhas.reduce((s, l) => s + l.altura, 0);
+  const total = (m) => m.linhas.slice(0, fimDoTrecho(m.linhas, 0, cols().num > 1)).reduce((s, l) => s + l.altura, 0);
   const fundoDaRegiao = (r) => folha().slice(regioes[r].idx).reduce((mx, p) => Math.max(mx, p.y + alturaPedaco(medidas, p)), regioes[r].topo);
   const iniciarSecao = (s) => {
     if (sAt < 0) { sAt = s; abrirRegiao(); return; }
@@ -63,7 +64,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     if (f.quebraAntes && !noTopo()) { novaPagina(); quebrou = true; }
     let g = vao(m, ant);
     const tudo = g + total(m);
-    if (f.manterProx && medidas[k + 1] && !noTopo()) {
+    if (f.manterProx && medidas[k + 1] && !noTopo() && fimDoTrecho(m.linhas, 0, cols().num > 1) === m.linhas.length) {
       const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);
       const L2 = p2.linhas.length, min = p2.tipo === 'p' && (p2.f?.viuvas ?? viuvasPadrao) ? (L2 <= 3 ? L2 : 2) : 1;
       const precisa = p2.linhas.slice(0, min).reduce((s2, l) => s2 + l.altura, 0);
@@ -79,10 +80,10 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < altura() / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i, ex = 0;
-      while (j < L && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) - reservaCom(0) <= altura() + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
+      let h = y, j = i, ex = 0; const F = fimDoTrecho(m.linhas, i, cols().num > 1);
+      while (j < F && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) - reservaCom(0) <= altura() + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
-      const resto = L - i;
+      const resto = F - i;
       if ((f.viuvas ?? viuvasPadrao) && m.tipo === 'p' && n < resto) {
         if (n === 1 && i === 0 && resto > 1) n = 0;
         else if (resto - n === 1 && n > 1) n -= 1;
@@ -94,7 +95,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
         y += m.linhas.slice(i, i + n).reduce((s2, l) => s2 + l.altura, 0); reserva += notasEm(m, i, i + n);
         i += n;
       }
-      if (i < L) { nova(); if (i === 0) movido = true; }
+      if (i < L) { if (i === F && m.linhas[F].quebra === 'page') novaPagina(); else nova(); if (i === 0) movido = true; } /* v0.6.319 (D-248): a quebra no meio do parágrafo */
     }
     ant = m;
   }

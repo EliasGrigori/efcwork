@@ -68,7 +68,7 @@ function dividirTrecho(xml, r) {
     const u = out[out.length - 1];
     if (u && u.tipo === 'texto') u.texto += t; else out.push({ tipo: 'texto', texto: t, rPr });
   }
-  return out.some((i) => i.tipo === 'ilha') && (fs.length > 2 || QUEBRAS_SO.has((fs[fs.length - 1] || {}).nome)) ? out : null;
+  return out.some((i) => i.tipo === 'ilha') && (fs.length > 2 || QUEBRAS_SO.has((fs[fs.length - 1] || {}).nome) || out.some((i) => i.tipo === 'ilha' && /w:type="(?:page|column)"/.test(i.bruto))) /* v0.6.319: quebra de página e texto no mesmo trecho */ ? out : null;
 }
 
 export function lerParagrafo(xml, p) {
