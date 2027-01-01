@@ -5,7 +5,7 @@
    - o formato "Documento Strict Open XML" usa outros endereços nos namespaces;
    - programas em .NET, Java e Python escrevem <w:tab />, atributo entre aspas simples, <ns0:p> no lugar de <w:p>, CDATA ou UTF-16.
    Só mexe no que precisa: a peça já no jeito do Word sai com os mesmos bytes. */
-import { semStrict, semEstranha, semCdata, textoDe, comPrefixos } from '../../nucleo/xmlArrumado.js';
+import { semMedidas, semStrict, semEstranha, semCdata, textoDe, comPrefixos } from '../../nucleo/xmlArrumado.js';
 const PRINCIPAL = 'word/document.xml', enc = new TextEncoder();
 const ehTexto = (n) => /\.(xml|rels|vml)$/i.test(n) && !/^customXml\//i.test(n);
 
@@ -15,7 +15,7 @@ const COSTUME = new Map([['wordprocessingml/2006/main', 'w'], ['officeDocument/2
   .concat([['word/2010/wordml', 'w14'], ['word/2012/wordml', 'w15'], ['word/2010/wordprocessingShape', 'wps'], ['word/2010/wordprocessingGroup', 'wpg'], ['word/2010/wordprocessingDrawing', 'wp14']].map(([k, v]) => [M + k, v]), [['urn:schemas-microsoft-com:vml', 'v'], ['urn:schemas-microsoft-com:office:office', 'o'], ['urn:schemas-microsoft-com:office:word', 'w10']]));
 
 /** o XML de uma peça no jeito do Word */
-export const arrumarXml = (t) => comPrefixos(semEstranha(semCdata(t.includes('purl.oclc.org/ooxml') ? semStrict(t) : t)), COSTUME);
+export const arrumarXml = (t) => semMedidas(comPrefixos(semEstranha(semCdata(t.includes('purl.oclc.org/ooxml') ? semStrict(t) : t)), COSTUME));
 
 /** onde está o texto do documento, pelo _rels/.rels */
 function principalDe(rels) {

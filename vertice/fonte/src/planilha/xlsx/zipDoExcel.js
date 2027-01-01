@@ -2,13 +2,13 @@
    O leitor procura <c>, <row>, <si>... como o Excel escreve. Programas em .NET (Open XML SDK, ClosedXML) e em Python gravam <x:c> ou
    <ns0:c>, aspas simples, o formato strict ou UTF-16: tudo válido, e a planilha abria sem nenhuma célula. Cada peça é olhada só no
    começo (a pequena, inteira); a que já está no jeito do Excel segue por onde sempre foi. Sem tela. */
-import { semStrict, semEstranha, semCdata, textoDe, comPrefixos } from '../../nucleo/xmlArrumado.js';
+import { semMedidas, semStrict, semEstranha, semCdata, textoDe, comPrefixos } from '../../nucleo/xmlArrumado.js';
 const S = 'http://schemas.openxmlformats.org/', M = 'http://schemas.microsoft.com/office/';
 const COSTUME = new Map([['spreadsheetml/2006/main', ''], ['package/2006/relationships', ''], ['package/2006/content-types', ''], ['officeDocument/2006/relationships', 'r'], ['markup-compatibility/2006', 'mc'], ['drawingml/2006/main', 'a'], ['drawingml/2006/spreadsheetDrawing', 'xdr'], ['drawingml/2006/chart', 'c'], ['drawingml/2006/chartDrawing', 'cdr']].map(([k, v]) => [S + k, v])
   .concat([['spreadsheetml/2009/9/main', 'x14'], ['spreadsheetml/2009/9/ac', 'x14ac'], ['spreadsheetml/2010/11/main', 'x15'], ['excel/2006/main', 'xm'], ['drawing/2014/chartex', 'cx'], ['drawing/2010/main', 'a14'], ['drawing/2010/slicer', 'sle'], ['drawing/2012/timeslicer', 'tsle'], ['drawing/2012/chart', 'c15'], ['spreadsheetml/2017/richdata', ''], ['spreadsheetml/2017/richdata2', ''], ['spreadsheetml/2017/dynamicarray', 'xda'], ['spreadsheetml/2018/threadedcomments', '']].map(([k, v]) => [M + k, v]), [['urn:schemas-microsoft-com:vml', 'v'], ['urn:schemas-microsoft-com:office:office', 'o'], ['urn:schemas-microsoft-com:office:excel', 'x']]));
 const CABECA = 8192, INTEIRA = 200000, RE_ESTR = /<\/?[A-Za-z_][^<>]*?(?:\s>|\s=|=\s|='|\s\s|[\n\r\t])/;
 
-export const arrumarXmlExcel = (t) => comPrefixos(semEstranha(semCdata(t.includes('purl.oclc.org/ooxml') ? semStrict(t) : t)), COSTUME);
+export const arrumarXmlExcel = (t) => { const r = comPrefixos(semEstranha(semCdata(t.includes('purl.oclc.org/ooxml') ? semStrict(t) : t)), COSTUME); return t.includes('purl.oclc.org/ooxml') ? semMedidas(r) : r; };
 function precisa(t) {
   if (t.includes('purl.oclc.org/ooxml') || t.includes('<![CDATA[') || RE_ESTR.test(t.replace(/^\uFEFF?<\?xml[^>]*>/, ''))) return true;
   const r = /<([\w.-]+):\w+[^<>]*>/.exec(t), primeira = /<[A-Za-z_][^<>]*>/.exec(t); if (!r || !primeira || r.index !== primeira.index) return false; /* a etiqueta de fora sem prefixo: o leitor já entende, e o gráfico do openpyxl volta igual */

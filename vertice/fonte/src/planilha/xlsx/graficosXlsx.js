@@ -583,7 +583,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
     if (!/drawing$/.test(r.tipo) || !r.alvo) continue;
     const dx = await zip.texto(r.alvo);
     if (!dx) continue;
-    const relsD = await lerRelsDe(r.alvo);
+    const relsD = await lerRelsDe(r.alvo); let nSa = 0;
     const ns = nsDaRaiz(dx);
     for (const an of ancorasEmOrdem(dx)) {
       ordem++;
@@ -610,9 +610,9 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       if (tipo === 'graphicFrame') {
         const gf = /<(?:\w+:)?chart\b[^>]*\b(?:r:)?id="([^"]+)"/.exec(el);
         if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else if (/\/diagram"/.test(el)) { /* v0.6.318: o SmartArt aparece, como grupo de formas; ao salvar volta o de verdade */
-            let g = null; try { g = await grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }); } catch { /* fica como antes: não aparece, e volta ao salvar */ }
-            const fm = g && await lerFormaDaAncora(g.xml, { zip, relsD: g.rels, tema, fontes, aba, geo, ed: an.ed, ns }), ob = fm && fm.obj && { ...comLugares(fm.obj, g.lugares), nome: g.nome }; if (ob) { objs.push({ ...ob, sa: chaveDoSa(r.alvo, el), ordem }); continue; }
-            fora.push({ item: 'SmartArt da planilha', motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); } else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
+            nSa++; let g = null; try { g = await grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }); } catch { /* fica como antes: não aparece, e volta ao salvar */ }
+            const fm = g && await lerFormaDaAncora(g.xml, { zip, relsD: g.rels, tema, fontes, aba, geo, ed: an.ed, ns }), ob = fm && fm.obj && { ...comLugares(fm.obj, g.lugares), nome: g.nome }; if (ob) { objs.push({ ...ob, sa: chaveDoSa(r.alvo, nSa), ordem }); continue; }
+            fora.push({ item: 'SmartArt da planilha', sa: chaveDoSa(r.alvo, nSa), motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); } else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
         if (g.fora) { fora.push({ motivo: g.fora }); continue; }

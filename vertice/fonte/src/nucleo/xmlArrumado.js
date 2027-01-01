@@ -6,6 +6,21 @@ const S = 'http://schemas.openxmlformats.org/';
 const HIFEN = { extendedProperties: 'extended-properties', customProperties: 'custom-properties' };
 export const semStrict = (t) => t.replace(/http:\/\/purl\.oclc\.org\/ooxml\/(\w+)\/(\w+)(\/\w+)?/g, (m, a, b, c) => S + a + '/2006/' + (HIFEN[b] || b) + (c ? '/' + (HIFEN[c.slice(1)] || c.slice(1)) : '')).replace(/(<w:document\b[^>]*?)\s+w:conformance="strict"/, '$1');
 
+/* v0.6.319 (D-247): no formato strict as medidas vêm com a unidade ("612pt", "2.5cm") e as porcentagens com % ("60%"); o resto do app conta em vigésimos de ponto e em milésimos.
+   Sem isto, o documento strict abria sem a folha (página NaN) e com as cores erradas. Vale também para o arquivo comum que usa essas unidades. */
+const PT = { pt: 1, in: 72, cm: 72 / 2.54, mm: 72 / 25.4, pc: 12, pi: 12 }, MEIO = new Set(['sz', 'szCs', 'position', 'kern']), VAL = new Set([...MEIO, 'w', 'spacing', 'trHeight', 'defaultTabStop', 'drawingGridHorizontalSpacing', 'drawingGridVerticalSpacing']);
+const MED = new Set(['w', 'h', 'top', 'bottom', 'left', 'right', 'start', 'end', 'header', 'footer', 'gutter', 'space', 'before', 'after', 'line', 'firstLine', 'hanging', 'pos', 'percent', 'x', 'y', 'hSpace', 'vSpace', 'tblpX', 'tblpY', 'leftFromText', 'rightFromText', 'topFromText', 'bottomFromText', 'distance', 'linePitch', 'vertAnchor']); /* só onde há medida: o nome de um estilo ou o texto de uma lista pode ser "5%" */
+export const RE_MEDIDA = /\s[\w:]+="-?[\d.]+(?:pt|in|cm|mm|pc|pi|%)"/;
+export const semMedidas = (t) => (RE_MEDIDA.test(t) ? t.replace(/<([A-Za-z]\w*):(\w+)((?:\s[^<>]*)?)>/g, (m, pf, el, at) => {
+  if (!RE_MEDIDA.test(at)) return m;
+  if (pf === 'w') {
+    const pct = /\sw:w="-?[\d.]+%"/.test(at) && el !== 'w'; let r = at.replace(/\s(w:\w+)="(-?[\d.]+)(pt|in|cm|mm|pc|pi|%)"/g, (q, k, n, u) => (!(k === 'w:val' ? VAL.has(el) : MED.has(k.slice(2))) ? q : u === '%' ? ` ${k}="${Math.round(parseFloat(n) * (pct && k === 'w:w' ? 50 : 1))}"` : ` ${k}="${Math.round(parseFloat(n) * PT[u] * (MEIO.has(el) ? 2 : 20))}"`));
+    if (pct) r = /\sw:type="/.test(r) ? r.replace(/\sw:type="[^"]*"/, ' w:type="pct"') : r.replace(/(\/?)$/, ' w:type="pct"$1'); return `<w:${el}${r}>`;
+  }
+  if (!/^(?:a|c|cs|a14|wp|wp14|pic|xdr|dgm|dsp|wps|wpg|cdr)$/.test(pf)) return m;
+  return `<${pf}:${el}${at.replace(/\s([\w:]+)="(-?[\d.]+)%"/g, (q, k, n) => ` ${k}="${Math.round(parseFloat(n) * (pf === 'c' ? 1 : 1000))}"`).replace(/\s(cx|cy|x|y|w|distT|distB|distL|distR)="(-?[\d.]+)(pt|in|cm|mm|pc|pi)"/g, (q, k, n, u) => ` ${k}="${Math.round(parseFloat(n) * PT[u] * 12700)}"`)}>`;
+}) : t);
+
 /** as etiquetas escritas como o Word escreve */
 const RE_ATR = /\s+([\w:.-]+)\s*=\s*("[^"]*"|'[^']*')/g;
 const etiqueta = (t) => t.replace(RE_ATR, (m, n, v) => ' ' + n + '=' + (v[0] === "'" ? '"' + v.slice(1, -1).replace(/"/g, '&quot;') + '"' : v)).replace(/\s+(\/?>)$/, '$1');

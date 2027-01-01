@@ -6,8 +6,8 @@ const desc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot
 const EMU = 9525, at = (x, n) => (new RegExp(`\\s${n}="([^"]*)"`).exec(x || '') || [])[1];
 const esc = (s) => String(s).replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/** a marca do SmartArt dentro do arquivo: a parte do desenho e o número do objeto */
-export const chaveDoSa = (parte, bloco) => `${parte}#${(/<(?:\w+:)?cNvPr\b[^>]*?\bid="(\d+)"/.exec(bloco) || [])[1] || 0}`;
+/** a marca do SmartArt dentro do arquivo: a parte do desenho e qual SmartArt dela (1, 2…, na ordem do desenho) */
+export const chaveDoSa = (parte, n) => `${parte}#${n}`;
 
 /** a cor do texto que o conjunto de cores do SmartArt manda (vale quando o desenho pronto deixa o texto da cor do fundo) */
 async function coresDe(rel, relsD, zip) { const r = relsD.get(at(rel, 'r:cs') || ''), x = r && r.alvo ? await zip.texto(r.alvo) : '', n = (/<dgm:styleLbl name="node1">([\s\S]*?)<\/dgm:styleLbl>/.exec(x || '') || [])[1] || ''; return (/<dgm:txFillClrLst\b[^>]*>\s*(<a:(\w+)\b[^>]*?(?:\/>|>[\s\S]*?<\/a:\2>))/.exec(n) || [])[1] || ''; }
