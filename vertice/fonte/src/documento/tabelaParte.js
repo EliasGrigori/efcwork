@@ -84,12 +84,12 @@ export function decosDoCorte(doc, node, pos, r, c, D, chave) {
 }
 /** o recorte da tabela (as faixas [de, até] em pt, entre as folhas, não aparecem nem recebem clique) e os traços de cima e de baixo de cada corte, com o cabeçalho repetido */
 export const mascara = (faixas) => { let a = -400; const ps = []; for (const [d, e] of [...faixas, [99999, 0]]) { ps.push(`-900pt ${a}pt`, `3000pt ${a}pt`, `3000pt ${d}pt`, `-900pt ${d}pt`); a = e; } return `;clip-path:polygon(${ps.join(',')})`; };
-export function tracosDosCortes(doc, el, cortes, { x = 0, mt = 0 }) {
+export function tracosDosCortes(doc, el, cortes, { x = 0, mt = 0, m = {} }) {
   const d = doc.createElement('div'); d.className = 'dc-cortes'; d.setAttribute('contenteditable', 'false'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = `position:relative;height:0;left:${x}pt;z-index:1;pointer-events:none`;
-  const ml = num(el.style.marginLeft);
+  const ml = m.x != null ? m.x : num(el.style.marginLeft);
   for (const { de, ate, c, cab, altCab } of cortes) {
     for (const t of c.tracos) for (const [y, b] of [[de, t.bb], [ate, t.bt]]) if (b && !/none|hidden/.test(b)) { const l = doc.createElement('div'); l.style.cssText = `position:absolute;left:${ml + t.x}pt;top:${mt + y}pt;width:${t.w}pt;height:0;border-top:${b};margin-top:-0.4pt`; d.appendChild(l); }
-    if (cab) { const t = el.cloneNode(true); [...t.rows].slice(cab).forEach((tr) => tr.remove()); t.style.position = 'absolute'; t.style.top = mt + ate - altCab + 'pt'; t.style.marginTop = '0'; d.appendChild(t); }
+    if (cab) { const t = el.cloneNode(true); [...t.rows].slice(cab).forEach((tr) => tr.remove()); t.style.position = 'absolute'; t.style.top = mt + ate - altCab + 'pt'; t.style.marginTop = '0'; t.style.left = ml + 'pt'; t.style.marginLeft = '0'; d.appendChild(t); }
   }
   return d;
 }

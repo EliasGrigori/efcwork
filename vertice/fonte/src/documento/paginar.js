@@ -6,7 +6,7 @@
    Só roda no navegador (precisa medir). As medidas são em pt; 1 pt = 4/3 px. */
 import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
-import { elementoDoDesenho } from './desenhoDoc.js'; import { desenhoDe } from './figura.js';
+import { elementoDoDesenho } from './desenhoDoc.js'; import { desenhoDe, geometriaFig } from './figura.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina, cssEfeitos, cssParExtra } from './estilos.js';
 import { ajustarTabsDom, tabsDepois } from './tabsDoc.js'; /* v0.6.155 */
 import { filhos, textoVisivel, blocosDe } from './docx/xmlBruto.js';
@@ -63,6 +63,7 @@ export function comLider(doc, el, s, texto, pPr, lider = null) { /* v0.6.153: ta
 }
 
 import { comPedacos, cortarLinha, linhaReal } from './tabelaParte.js'; /* v0.6.320 */
+import { comSombra, flutuar, guardarSombra, ladoDoTexto, lerTblp, presaNaFolha, xDaTabela } from './tabelaFlut.js'; /* v0.6.322: a tabela com texto em volta */
 import { camposDePagina, formatoDoCampo } from './camposPagina.js'; /* v0.6.173 */
 let GRADE = 0;
 let FOLHA = null;
@@ -247,7 +248,7 @@ export function posDaLinha(doc, el, topo, larguraPt) {
        do parágrafo (o resto dele passava por cima do rodapé). Mede de novo no lugar, com a largura do texto. */
     if (!el.isConnected && larguraPt) {
       const c = doc.createElement('div'); c.style.cssText = `position:absolute;left:-10000px;top:0;width:${larguraPt}pt`;
-      c.appendChild(el); doc.body.appendChild(c);
+      comSombra(doc, el, el, c); doc.body.appendChild(c);
       try { m.set(topo, posDaLinhaMedida(doc, el, topo)); } finally { c.remove(); el.remove(); }
     } else m.set(topo, posDaLinhaMedida(doc, el, topo));
   }
@@ -311,7 +312,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
   if (E.zerar) E.zerar();
   /* v0.6.133 (0.7.3c): a imagem com o texto em volta (float) muda as linhas dos parágrafos seguintes: enquanto ela não acaba, os
      parágrafos são medidos em sequência (sem o guardado) e com o espaço entre eles */
-  let fimFlut = -1, ultimo = null, fimFluxo = 0;
+  let fimFlut = -1, ultimo = null, fimFluxo = 0; const geoFig = geometriaFig();
   const topoCaixa = () => caixa.getBoundingClientRect().top;
   const out = [];
   try { for (let i = 0; i < corpo.blocos.length; i++) { GRADE = grade; out.push(umBloco(corpo.blocos[i], i)); yield i; } } finally { caixa.remove(); }
@@ -319,11 +320,13 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     /* v0.6.172 (0.8.2a): fora da sombra de uma imagem, cada bloco é medido sozinho na caixa (com todos empilhados, cada medida
        fazia o navegador arrumar a caixa inteira de novo: num Word de 100 páginas, uns 3 segundos para abrir) */
     if (caixa.firstChild && !(fimFlut > 0 && fimFluxo < fimFlut - 0.5)) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
+    const flut = b.tipo === 'ilha' && b.nome === 'w:tbl' && !(ocultos && ocultos.has(i)) ? tabelaSolta(b, i) : null; if (flut) return flut;
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
     const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto)));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
+      if (naSombra) guardarSombra(r.el, caixa, caixa.querySelectorAll('.dc-flut-fora, [data-solta]')); /* v0.6.322 (D-252): no papel o bloco fica sozinho */
       fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
       if (temFlut) for (const fl of r.el.querySelectorAll('.dc-flut-fora')) fimFlut = Math.max(fimFlut, fl.getBoundingClientRect().bottom - topoCaixa() + parseFloat(fl.style.marginBottom || 0) * PX);
     }
@@ -333,6 +336,18 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     }
     if (r) ultimo = r;
     return r;
+  }
+  /** v0.6.322: a tabela com o texto em volta (tabelaFlut.js): fica fora da linha e os blocos seguintes contornam. null: vai na linha, como as outras */
+  function tabelaSolta(b, i) {
+    const tp = lerTblp(b.bruto); if (!tp) return null; const col = larguraDe ? larguraDe(i) : largura, folha = presaNaFolha(tp), yF = folha && yRel ? yRel.get(i + '|tbl') : null, prox = corpo.blocos[i + 1];
+    const t = desenharTabela(doc, b.bruto, E, col, { modo: opcoes.modo || 15, imagem }), larg = parseFloat(t.style.width) || col, x = xDaTabela(tp, larg, col, { ...geoFig, esq: pag.esq, dir: pag.dir, largura }, (opcoes.modo || 15) < 15 ? parseFloat((t.querySelector('td:not(.dc-vao-ini)') || t).style.paddingLeft) || 0 : 0);
+    const vao = Math.max(ultimo ? ultimo.depois || 0 : 0, prox && prox.tipo === 'p' ? E.paragrafo(prox.pPr, { semNumero: true }).p.antes || 0 : 0), y = folha ? yF ?? 0 : vao + tp.y, { cheia } = ladoDoTexto(x, larg, col, tp.dist);
+    if (cheia && y < vao + 20) return null; /* sem lugar do lado nem em cima: na linha ela também se divide entre as folhas */
+    caixa.appendChild(t); ajustarVerticais(t); const q = t.getBoundingClientRect(), alto = q.height / PX, corpoAlt = pag.altura - Math.max(pag.cima, 0) - Math.max(pag.baixo, 0);
+    if (!alto || Math.max(0, y) + alto > corpoAlt) { t.remove(); return null; }
+    if (E.fotografar) E.fotografar(b.bruto); const base = q.top, linhas = [...t.rows].map((tr) => { const k = tr.getBoundingClientRect(); return { topo: (k.top - base) / PX, altura: k.height / PX, texto: tr.textContent }; });
+    t.setAttribute('data-solta', ''); const s = flutuar(t, tp, { y, larg, alto, col, x }); fimFlut = Math.max(fimFlut, t.getBoundingClientRect().bottom - topoCaixa() + tp.dist.b * PX);
+    return (ultimo = { i, tipo: 'tabela', el: t, linhas: [{ topo: 0, altura: 0, texto: linhas.map((l) => l.texto).join(' ') }], antes: 0, depois: ultimo ? ultimo.depois || 0 : 0, cab: 0, solta: { ...s, folha: folha ? tp : null, base: y - Math.max(0, s.y) } });
   }
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
     if (b.tipo === 'ilha' && b.nome === 'w:sectPr') return null;
@@ -344,12 +359,13 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       if (E.fotografar) E.fotografar(b.bruto);
       const t = desenharTabela(doc, b.bruto, E, w, { modo: opcoes.modo || 15, imagem });
       if (depoisAnterior != null) t.style.marginTop = depoisAnterior + 'pt';
-      caixa.appendChild(t);
+      if (larguraDe) caixa.style.width = w + 'pt'; caixa.appendChild(t);
       ajustarVerticais(t); /* v0.6.120 (D-93): texto em pé quebra na altura da linha */
-      const base = t.getBoundingClientRect().top;
+      const base = t.getBoundingClientRect().top, xTab = (t.getBoundingClientRect().left - caixa.getBoundingClientRect().left) / PX;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
+      if (larguraDe) caixa.style.width = largura + 'pt';
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
-      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
+      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, x: xTab, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
       if (chave) cache.set(chave, m);
       return m;
     }
@@ -427,7 +443,8 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
      - controle de linhas órfãs e viúvas vale quando o arquivo não diz nada (o Word liga por padrão). */
   const { somar = false, modo = 15, viuvasPadrao = true } = opcoes;
   const folhas = [[]];
-  let y = 0, ant = null, quebrou = false;
+  let y = 0, ant = null, quebrou = false, soltas = [];
+  const porSoltas = () => { for (const t of soltas) folha().push({ bloco: t.i, de: 0, ate: 1, y, vao: 0, solta: true }); soltas = []; }, altoSoltas = () => soltas.reduce((h, t) => Math.max(h, t.solta.y + t.solta.alto), 0); /* v0.6.322 */
   /* v0.6.148 (0.7.6a): as notas de rodapé tomam o pé da folha onde está a marca delas (altura de cada nota + o traço de separação) */
   const nota = opcoes.alturaNota || null, SEP = opcoes.alturaSeparador || 0;
   let reserva = 0;
@@ -448,8 +465,10 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   for (let k = 0; k < medidas.length; k++) {
     let m = medidas[k]; const f = m.f || {};
     quebrou = false;
+    if (m.solta) { soltas.push(m); continue; } /* v0.6.322: entra na folha do parágrafo seguinte (a âncora dela) */
     if (ant && ant.quebraDepois) { if (y > 0 || folha().length) nova(); quebrou = true; }
     if (f.quebraAntes && y > 0) { nova(); quebrou = true; }
+    if (soltas.length && y > 0 && y + altoSoltas() > alturaCorpo) nova(); /* v0.6.322: a tabela solta vai com o parágrafo dela para a folha seguinte */
     let g = vao(m, ant);
     const tudo = g + total(m);
     /* manter com o próximo: este parágrafo inteiro + a 1ª linha do próximo na mesma folha */
@@ -461,7 +480,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
       if (y + tudo + g2 + precisa > alturaCorpo && tudo <= alturaCorpo) { nova(); g = vao(m, ant); }
     }
     if ((f.manterLinhas || m.tipo === 'tabela' && false) && y > 0 && y + g + total(m) > alturaCorpo) { nova(); g = vao(m, ant); }
-    let i = 0, movido = false;
+    let i = 0, movido = false; porSoltas();
     y += g;
     let L = m.linhas.length;
     /* v0.6.118: tabela com "Repetir Linhas de Cabeçalho": no alto de cada folha seguinte, as linhas de cabeçalho de novo */
@@ -491,6 +510,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     }
     ant = m;
   }
+  porSoltas();
   /* v0.6.157: Alinhamento vertical da página (Configurar Página › Layout): centralizado ou embaixo empurra o que está na folha */
   if (opcoes.vAlign === 'center' || opcoes.vAlign === 'bottom' || opcoes.vAlign === 'both') {
     const alto = (p) => { const m = medidas.find((x) => x.i === p.bloco); return m ? m.linhas.slice(p.de, p.ate).reduce((s2, l) => s2 + l.altura, 0) : 0; };

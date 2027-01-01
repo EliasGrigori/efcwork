@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
+import { comSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -152,10 +152,11 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   let yRelAtual = new Map();
   const mesmoMapa = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.has(k) && Math.abs(b.get(k) - v) < 0.05);
   /** onde fica cada parágrafo com imagem presa à folha: a distância (pt) do alto do parágrafo ao alto da imagem */
-  function yRelDasFolhas(corpo, folhas) {
+  function yRelDasFolhas(corpo, folhas, medidas) {
     const r = new Map(), ondeEsta = new Map();
     folhas.forEach((fl) => fl.forEach((pd) => { if (pd.de === 0 && !ondeEsta.has(pd.bloco)) ondeEsta.set(pd.bloco, topo + pd.y); }));
     corpo.blocos.forEach((b, i) => {
+      if (b.nome === 'w:tbl' && ondeEsta.has(i) && /<w:tblpPr\b/.test(b.bruto)) { const t = lerTblp(b.bruto), m = medidas.find((x) => x.i === i); if (presaNaFolha(t) && m) r.set(i + '|tbl', Math.round((yNaFolha(t, m.solta ? m.solta.alto : m.linhas.reduce((s, l) => s + l.altura, 0), pag) - ondeEsta.get(i)) * 100) / 100); return; } /* v0.6.322 */
       if (b.tipo !== 'p' || !ondeEsta.has(i)) return;
       for (const it of b.itens) {
         if (!it.bruto || !/<wp:anchor\b/.test(desenhoDe(it.bruto))) continue;
@@ -191,9 +192,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     if (cacheMedidas.size > 4000) cacheMedidas.clear();
     /* v0.6.133 (0.7.3c): imagem presa à folha (ou à margem): o alto dela vira distância do parágrafo da âncora; se mudou e a imagem
        empurra o texto (Quadrado, Comprimido, Através, Superior e Inferior), mede de novo uma vez */
-    const yRel = yRelDasFolhas(corpo, folhas);
+    const yRel = yRelDasFolhas(corpo, folhas, medidas);
     if (!mesmoMapa(yRel, yRelAtual)) {
-      const empurra = [...yRel.keys()].some((k) => /<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
+      const empurra = [...yRel.keys()].some((k) => /^tbl$|<wp:wrap(Square|Tight|Through|TopAndBottom)\b/.test(k.slice(k.indexOf('|') + 1)));
       yRelAtual = yRel;
       if (empurra) [medidas, folhas] = rodar(yRel);
     }
@@ -222,7 +223,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           if (b > a) decos.push(Decoration.inline(a, b, { style: `position:relative;left:${pl.dx}pt;top:${pl.dy}pt`, class: 'dc-cauda' }));
         }
         if (pedaco.de === 0) {
-          const attrs = { style: `margin-top:${pl ? pl.mt : pedaco.vao}pt` };
+          const attrs = { style: m.solta ? '' : `margin-top:${pl ? pl.mt : pedaco.vao}pt` };
           if (m.tipo === 'p') {
             const f = m.f, r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
             const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
@@ -240,7 +241,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           }
           /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
           if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }
-          if (pl) { attrs.style += `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; attrs['data-col'] = '1'; } /* v0.6.138: a coluna; v0.6.178: marcada (a Leitura Avançada junta numa coluna só) */
+          if (pl) { attrs.style += m.solta ? `;position:relative;left:${pl.x}pt` : m.tipo === 'tabela' ? `;position:relative;left:${pl.x + (m.x || 0)}pt;margin-left:0;margin-right:0` /* v0.6.322 (D-254): com mais de uma seção a tabela esticava até a largura da coluna e perdia o centro e o recuo */ : `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; attrs['data-col'] = '1'; } /* v0.6.138: a coluna; v0.6.178: marcada (a Leitura Avançada junta numa coluna só) */
           const sc = m.tipo === 'p' && sectDoPPr(corpo.blocos[pedaco.bloco].pPr), seg = sc && SI.secoes[(SI.secaoDe[pedaco.bloco] ?? 0) + 1];
           if (seg) attrs['data-secao'] = NOME_SECAO[seg.tipo] || 'Próxima Página'; /* a marca da quebra de seção (com o ¶ ligado) */
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
@@ -769,6 +770,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     desenharBlocosFolha: (blocos, numero) => /* numero.total(): o total de folhas (NUMPAGES) */ desenharBlocosFolha(doc, blocos, E, largura, numero, blocos === cab ? imagemCab : blocos === rod ? imagemRod : imagem),
     /** v0.6.106: as folhas para imprimir, com as mesmas quebras da tela (cada pedaço é o bloco medido, recortado nas linhas dele) */
     folhasParaImprimir() {
+      const LADOS_TAB = ';box-sizing:content-box;padding:0 300pt;margin-left:-300pt'; /* v0.6.322: a tabela pode passar da margem (recuo para fora, mais larga que o texto) sem ser cortada dos lados */
       const porBloco = new Map(ultimoResultado.medidas.map((m) => [m.i, m]));
       const caixa = (css) => { const d = doc.createElement('div'); d.style.cssText = css; return d; };
       const raiz = doc.createElement('div');
@@ -786,17 +788,18 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const m = porBloco.get(ped.bloco);
           if (!m) continue;
           const alto = m.linhas.slice(ped.de, ped.ate).reduce((t, l) => t + l.altura, 0);
+          if (m.solta) { const el = m.el.cloneNode(true), t = m.solta; el.style.cssFloat = 'none'; el.style.margin = '0'; el.style.removeProperty('shape-outside'); const q = caixa(`position:absolute;left:${(ped.xp != null ? ped.xp : ped.x || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.larg}pt`); q.setAttribute('data-bloco', ped.bloco); q.appendChild(el); corpo.appendChild(q); continue; } /* v0.6.322 */
           const inteiro = ped.de === 0 && ped.ate >= m.linhas.length && m.el.querySelector('.dc-ancora > *'); /* v0.6.121 (S1): a caixa flutuante passa da linha do parágrafo: não recorta */
           const xi = ped.xp != null ? ped.xp : ped.x || 0; /* v0.6.139: na folha, da margem da seção */
-          const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
+          const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}${m.tipo === 'tabela' ? LADOS_TAB : ''}`); /* v0.6.138: na coluna */
           const el = m.el.cloneNode(true); if (m.tipo === 'tabela') recortarTabela(el, m, ped); /* v0.6.320: só o pedaço da linha que fica nesta folha */
-          if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
-          if (m.tipo === 'tabela') for (const t of tracosNoPapel(m, ped)) corpo.appendChild(caixa(`position:absolute;left:${xi + (parseFloat(m.el.style.marginLeft) || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.w}pt;height:0;border-top:${t.b};margin-top:-0.4pt`));
-          pedaco.setAttribute('data-bloco', ped.bloco); pedaco.appendChild(el); /* v0.6.290: qual bloco é (propor mudança pela folha) */
+          if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; if (m.tipo === 'tabela') { el.style.marginTop = '0'; el.style.marginBottom = '0'; } else el.style.margin = '0'; /* v0.6.322 (D-253): a tabela centralizada, à direita ou com recuo saía encostada na margem no papel */
+          if (m.tipo === 'tabela') for (const t of tracosNoPapel(m, ped)) corpo.appendChild(caixa(`position:absolute;left:${xi + (m.x || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.w}pt;height:0;border-top:${t.b};margin-top:-0.4pt`));
+          pedaco.setAttribute('data-bloco', ped.bloco); if (temSombra(m.el)) { const c = caixa(`position:relative;top:${el.style.top};width:100%;display:flow-root`); el.style.top = '0'; pedaco.appendChild(comSombra(doc, m.el, el, c)); } else pedaco.appendChild(el); /* v0.6.290: qual bloco é (propor mudança pela folha) */
           corpo.appendChild(pedaco);
           if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */
-            const c2 = caixa(`position:absolute;left:0;top:${ped.y - ped.altCab}pt;width:${largura}pt;height:${ped.altCab + 0.5}pt;overflow:hidden`);
-            const t2 = m.el.cloneNode(true); t2.style.position = 'relative'; t2.style.top = '0'; t2.style.margin = '0';
+            const c2 = caixa(`position:absolute;left:${xi}pt;top:${ped.y - ped.altCab}pt;width:${ped.w || largura}pt;height:${ped.altCab + 0.5}pt;overflow:hidden${LADOS_TAB}`);
+            const t2 = m.el.cloneNode(true); t2.style.position = 'relative'; t2.style.top = '0'; t2.style.marginTop = '0'; t2.style.marginBottom = '0';
             c2.appendChild(t2); corpo.appendChild(c2);
           }
         }

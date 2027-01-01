@@ -54,14 +54,16 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     const n = folhas.length - 1 + inicio; /* o número desta folha */
     if ((tipo === 'evenPage' && n % 2 === 1) || (tipo === 'oddPage' && n % 2 === 0)) novaPagina(); /* a folha que fica em branco */
   };
+  let soltas = []; const porSoltas = () => { const cc = cols(); for (const t of soltas) folha().push({ bloco: t.i, de: 0, ate: 1, y, vao: 0, solta: true, col: c, x: cc.x[c], w: cc.w[c], sec: sAt, reg }); soltas = []; }; /* v0.6.322: a tabela com texto em volta */
   for (let k = 0; k < medidas.length; k++) {
     let m = medidas[k]; const f = m.f || {};
-    quebrou = false;
+    quebrou = false; if (m.solta) { soltas.push(m); continue; }
     const s = secaoDe[m.i] ?? 0;
     if (s !== sAt) iniciarSecao(s);
     if (ant && ant.quebraDepois) { if (!noTopo() || folha().length) novaPagina(); quebrou = true; }
     if (ant && ant.quebraCol) { nova(); quebrou = true; }
     if (f.quebraAntes && !noTopo()) { novaPagina(); quebrou = true; }
+    if (soltas.length && !noTopo() && y + soltas.reduce((h, t) => Math.max(h, t.solta.y + t.solta.alto), 0) > altura()) nova();
     let g = vao(m, ant);
     const tudo = g + total(m);
     if (f.manterProx && medidas[k + 1] && !noTopo() && fimDoTrecho(m.linhas, 0, cols().num > 1) === m.linhas.length) {
@@ -73,7 +75,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     /* na coluna, a tabela não se divide se couber inteira na coluna seguinte (L-50) */
     const tabelaInteira = m.tipo === 'tabela' && cols().num > 1 && total(m) <= altura() - topoReg;
     if ((f.manterLinhas || tabelaInteira) && !noTopo() && y + g + total(m) > altura()) { nova(); g = vao(m, ant); }
-    let i = 0, movido = false;
+    let i = 0, movido = false; porSoltas();
     y += g;
     let L = m.linhas.length;
     const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
@@ -100,6 +102,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     }
     ant = m;
   }
+  if (sAt < 0 && soltas.length) iniciarSecao(0); porSoltas();
   /* as linhas entre as colunas (w:sep): uma por vão, da altura da coluna mais comprida da região */
   const linhas = folhas.map(() => []);
   regioes.forEach((r, id) => {
