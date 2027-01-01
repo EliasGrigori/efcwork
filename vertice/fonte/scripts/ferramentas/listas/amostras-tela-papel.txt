@@ -28,3 +28,4 @@ papel/amostra-mesclada-exata.docx
 papel/amostra-folha-de-rosto.docx
 papel/amostra-smartart-foto.docx
 papel/amostra-espacos.docx
+papel/amostra-sumario-longo.docx

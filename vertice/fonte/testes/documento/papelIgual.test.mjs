@@ -2,6 +2,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { daFila, entre, ladosDe } from '../../src/documento/espacos.js'; import { lerEstilos } from '../../src/documento/estilos.js';
 import { conteudoDoDocx } from '../../src/documento/conteudo.js'; import { desenhoDe, fotosDoDesenho, lerDesenho } from '../../src/documento/smartArtDoc.js';
+import { prenderLinhas, semPartirJuntas } from '../../src/documento/paginar.js'; import { cssDoTrecho } from '../../src/documento/esquema.js'; import { cssDoTab } from '../../src/documento/tabsDoc.js';
 import { aplicarItens, avaliar, itensDe, paragrafosDe } from '../../src/documento/propostaDoc.js'; import { semGradeVelha } from '../../src/documento/tabelaPm.js'; import { comecaNaLinhaNova } from '../../src/documento/tabelaParte.js';
 const abre = async (n) => conteudoDoDocx(new Uint8Array(readFileSync(new URL('../amostras/' + n, import.meta.url))), { nome: n });
 test('o espaço entre dois parágrafos: o maior; a soma com a opção do Word; o contextual some no mesmo estilo', () => {
@@ -29,4 +30,11 @@ test('proposta que tira todos os parágrafos da célula: fica um vazio e o resto
 test('as colunas de antes da revisão não entram na grade; a quebra de linha no começo do pedaço', () => {
   assert.equal(semGradeVelha('<w:tblGrid><w:gridCol w:w="10"/><w:tblGridChange w:id="1"><w:tblGrid><w:gridCol w:w="9"/></w:tblGrid></w:tblGridChange></w:tblGrid>'), '<w:tblGrid><w:gridCol w:w="10"/></w:tblGrid>');
   const par = (texto) => ({ content: { size: 1 }, nodeAt: () => ({ isText: false, attrs: { texto } }) }); assert.equal(comecaNaLinhaNova(par('\nabc'), 0), true); assert.equal(comecaNaLinhaNova(par('abc'), 0), false); assert.equal(comecaNaLinhaNova(par('\n'), 0), false);
+});
+test('dentro do controle cada parágrafo tem a regra dele: o sumário comprido não pula inteiro', () => {
+  const L = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [3, 0], [3, 1]].map(([filho, sub]) => ({ filho, sub })); prenderLinhas(L, [{ manterProx: true, manterLinhas: true }, {}, {}, { manterLinhas: true }]);
+  assert.deepEqual(L.map((l) => !!l.presa), [false, true, false, true, false, false, true, false, true]); assert.equal(semPartirJuntas(L, 0, 1), 0, 'o título não fica sozinho no pé'); assert.equal(semPartirJuntas(L, 0, 2), 2); assert.equal(semPartirJuntas(L, 0, 6), 5, 'viúva');
+});
+test('sobrescrito e tabulação não deixam a linha mais alta', () => {
+  const b = { fonte: 'Calibri', pt: 11 }; assert.match(cssDoTrecho({ ...b, posicao: 'super' }, b), /line-height:0;/); assert.doesNotMatch(cssDoTrecho({ ...b }, b), /line-height/); assert.match(cssDoTab(10, 'dot'), /overflow:clip/);
 });

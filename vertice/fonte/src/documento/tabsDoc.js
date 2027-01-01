@@ -36,7 +36,8 @@ const LIDER = {
   heavy: 'background-image:linear-gradient(currentColor,currentColor);background-size:100% 1.6px;background-repeat:no-repeat;background-position:0 calc(100% - .12em);',
   middleDot: 'background-image:radial-gradient(circle,currentColor .55px,transparent .75px);background-size:3.6px 3.6px;background-repeat:repeat-x;background-position:0 55%;',
 };
-export const cssDoTab = (w, lider) => `display:inline-block;width:${w}pt;text-indent:0;tab-size:0;white-space:pre;overflow:hidden;vertical-align:baseline;text-decoration:none;${LIDER[lider] || ''}`;
+/* v0.6.325 (D-290): overflow:clip, não hidden: com hidden a base da caixa era o pé dela e cada linha com tabulação ficava 4 pt mais alta */
+export const cssDoTab = (w, lider) => `display:inline-block;width:${w}pt;text-indent:0;tab-size:0;white-space:pre;overflow:clip;vertical-align:baseline;text-decoration:none;${LIDER[lider] || ''}`;
 const decimal = (s) => { const m = /\d[,.]/.exec(s); return m ? m.index + 1 : -1; };
 
 /* v0.6.257 (D-126): no cabeçalho, no rodapé, na caixa de texto, na nota e na tabela só de ver, o parágrafo é desenhado antes de entrar na tela:

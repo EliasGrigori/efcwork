@@ -135,3 +135,5 @@ testar-copiar-secoes
 testar-copiar-secoes-cel
 testar-folhas-doc
 testar-folhas-doc-cel
+testar-tela-papel-doc
+testar-tela-papel-doc-cel
