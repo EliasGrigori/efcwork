@@ -57,8 +57,8 @@ const FAIXAS = {
     /* v0.6.21 parte 2 (R25): Inserir nos lugares do Excel (Tabelas, Ilustrações, Gráficos, Links, Comentários, Texto); o que o Excel não tem fica no fim, em "Do Vértice".
        Nova aba, Inserir linha e Inserir coluna moram em Página Inicial › Células › Inserir, como no Excel. */
     { id: 'inserir', nome: 'Inserir', grupos: [
-      { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela'], ['g', 'inserir.caixaSelecao']] }, /* v0.6.333: Caixa de Seleção */
-      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['g', 'inserir.iconePl']] }, /* v0.6.338: Ícones */
+      { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela']] }, /* v0.6.333: Caixa de Seleção */
+      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['col', ['inserir.iconePl', 'inserir.caixaSelecao']]] }, /* v0.6.338: Ícones */
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca'], ['menu', 'graficosBolsa']], /* v0.6.332: Radar, Bolhas e Ações */
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },

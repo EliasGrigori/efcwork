@@ -44,8 +44,8 @@
 .sv-lin input, .sv-lin select { width: 100%; min-width: 0; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
 .sv-lin.ruim input, .sv-lin.ruim select { border-color: var(--crit); }
 .sv-fala { display: flex; gap: 8px; align-items: center; margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 600; } .sv-fala svg { flex: none; width: 18px; height: 18px; } .sv-fala.ok svg { color: var(--ok); }
-.sv-gira { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: sv-gira 0.9s linear infinite; } @keyframes sv-gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .sv-gira { animation-duration: 4s; } }
+.sv-gira { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: sv-gira var(--duration-very-slow) linear infinite; /* mov:ok — só enquanto o Solver procura */ } @keyframes sv-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sv-gira { animation: none; } }
 .sv-tab { max-height: 260px; overflow: auto; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border); } .sv-tab table { width: 100%; border-collapse: collapse; font-size: 13px; } .sv-tab th, .sv-tab td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border); font-weight: 400; } .sv-tab th:first-child { text-align: left; } .sv-tab thead th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; } .sv-tab .alvo th, .sv-tab .alvo td { font-weight: 700; }
 @media (max-width: 560px) { .sv-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .sv-lin input:first-child { grid-column: 1; } .sv-lin select { grid-column: 2; } .sv-lin input[data-sv-d], .sv-nada { grid-column: 1 / 3; grid-row: 2; } .sv-lin .iconbtn { grid-column: 3; grid-row: 1; } .sv-nada { display: none; } .sv-lin input, .sv-lin select { height: 44px; } }
 
