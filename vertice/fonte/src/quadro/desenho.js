@@ -140,6 +140,9 @@ function cortar(ctx, texto, largura) {
   return t + '…';
 }
 
+/** contorno com os cantos redondos da tela (d = recuo da linha) */
+function cantos(ctx, it, raio, d = 0) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(it.x + d, it.y + d, it.w - 2 * d, it.h - 2 * d, raio); else ctx.rect(it.x + d, it.y + d, it.w - 2 * d, it.h - 2 * d); }
+
 /** Formas pequenas da legenda (mesmo desenho da tela). */
 function miniForma(ctx, tipo, x, y) {
   const w = 34, h = 20;
@@ -173,21 +176,21 @@ function desenharLegenda(ctx, it) {
   ctx.save();
   ctx.shadowColor = 'rgba(16,24,40,.14)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(it.x, it.y, it.w, it.h);
+  cantos(ctx, it, 7); ctx.fill();
   ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = '#d0d5dd'; ctx.lineWidth = 1;
-  ctx.strokeRect(it.x + 0.5, it.y + 0.5, it.w - 1, it.h - 1);
+  ctx.strokeStyle = '#98a2b3'; ctx.lineWidth = 1;
+  cantos(ctx, it, 7, 0.5); ctx.stroke();
   ctx.fillStyle = COR_TEXTO; ctx.textAlign = 'left'; ctx.font = `700 13px ${FONTE}`;
-  ctx.fillText('Legenda', it.x + 12, it.y + 24);
+  ctx.fillText('Legenda', it.x + 13, it.y + 21.5);
   const linhas = it.linhas || [];
   if (!linhas.length) { ctx.font = `12px ${FONTE}`; ctx.fillStyle = '#667085'; ctx.fillText('Nada para explicar ainda.', it.x + 12, it.y + MEDIDAS.topo + 22); }
   linhas.forEach((l, i) => {
-    const y = it.y + MEDIDAS.topo + i * MEDIDAS.linha;
-    miniForma(ctx, l.tipo, it.x + 12, y + 6);
-    ctx.fillStyle = COR_TEXTO; ctx.font = `700 12px ${FONTE}`;
-    ctx.fillText(cortar(ctx, l.nome, it.w - 66), it.x + 56, y + 16);
-    ctx.fillStyle = '#667085'; ctx.font = `10.5px ${FONTE}`;
-    ctx.fillText(cortar(ctx, l.descr, it.w - 66), it.x + 56, y + 31);
+    const y = it.y + 29.9 + i * MEDIDAS.linha; /* v0.6.329 (D-324): no lugar, no tamanho e na cor da tela */
+    miniForma(ctx, l.tipo, it.x + 13, y + 9);
+    ctx.fillStyle = COR_TEXTO; ctx.font = `700 13px ${FONTE}`;
+    ctx.fillText(cortar(ctx, l.nome, it.w - 70), it.x + 57, y + 16.6);
+    ctx.fillStyle = '#475467'; ctx.font = `11px ${FONTE}`;
+    ctx.fillText(cortar(ctx, l.descr, it.w - 70), it.x + 57, y + 29.9);
   });
   ctx.restore();
 }
@@ -218,21 +221,21 @@ function desenharTarefa(ctx, it, r, faixa = it) {
   ctx.font = `600 11px ${FONTE}`;
   ctx.fillStyle = 'rgba(31,35,40,.80)';
   const gut = r.gut ? `GUT ${r.gut}` : '';
-  ctx.font = `700 10px ${FONTE}`;
+  ctx.font = `800 11px ${FONTE}`;
   const wg = gut ? ctx.measureText(gut).width + 12 : 0;
   /* v0.6.52 (D-81): os mesmos pesos e cores da tela (quadro.css .qi-tarefa): linha 1 em negrito; linha 2 normal, em vermelho e negrito se vencida */
   ctx.fillStyle = '#344054';
   ctx.font = `${r.resp ? 700 : 'italic 400'} 11px ${FONTE}`;
-  ctx.fillText(cortar(ctx, (r.resp ? 'Resp.: ' + r.resp : 'Sem responsável'), it.w - 16 - wg - 4), x, base - 20);
+  ctx.fillText(cortar(ctx, (r.resp ? 'Resp.: ' + r.resp : 'Sem responsável'), it.w - 16 - wg - 6), x, base - 20);
   ctx.fillStyle = r.vencida ? '#b42318' : '#344054';
   ctx.font = `${r.vencida ? 700 : 400} 11px ${FONTE}`;
-  ctx.fillText(cortar(ctx, (r.prazo ? (r.vencida ? 'Vencido: ' + r.prazo : 'Prazo: ' + r.prazo + ' · ' + r.status) : 'Sem prazo · ' + r.status), it.w - 16), x, base - 8);
+  ctx.fillText(cortar(ctx, (r.prazo ? (r.vencida ? 'Vencido: ' + r.prazo : 'Prazo: ' + r.prazo + ' · ' + r.status) : 'Sem prazo · ' + r.status), it.w - 16), x, base - 4.4);
   if (gut) {
     const [fundo, texto] = COR_GUT[r.nivel];
     ctx.fillStyle = fundo;
-    ctx.fillRect(it.x + it.w - 8 - wg, base - 34, wg, 16);
-    ctx.fillStyle = texto; ctx.font = `700 10px ${FONTE}`; ctx.textAlign = 'center';
-    ctx.fillText(gut, it.x + it.w - 8 - wg / 2, base - 22);
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(it.x + it.w - 8 - wg, base - 32, wg, 16, 8); else ctx.rect(it.x + it.w - 8 - wg, base - 32, wg, 16); ctx.fill();
+    ctx.fillStyle = texto; ctx.font = `800 11px ${FONTE}`; ctx.textAlign = 'center';
+    ctx.fillText(gut, it.x + it.w - 8 - wg / 2, base - 20.2);
   }
   ctx.restore();
 }
@@ -287,16 +290,19 @@ function desenharItem(ctx, it, opcoes) {
   if (it.tipo === 'assinatura') { desenharAssinatura(ctx, it, opcoes); ctx.restore(); return; }
   if (it.tipo === 'grafico') { /* v0.6.186: o gráfico entra como o mesmo desenho da tela (SVG carregado em carregarImagens) */
     const img = opcoes.imagens && opcoes.imagens.get('graf:' + it.id);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(it.x, it.y, it.w, it.h);
-    if (img) ctx.drawImage(img, it.x, it.y, it.w, it.h);
-    ctx.strokeStyle = '#d0d5dd'; ctx.strokeRect(it.x + 0.5, it.y + 0.5, it.w - 1, it.h - 1);
+    ctx.fillStyle = '#ffffff'; cantos(ctx, it, 6); ctx.fill();
+    if (img) ctx.drawImage(img, it.x + 1, it.y + 1, it.w - 2, it.h - 2);
+    ctx.strokeStyle = '#d0d5dd'; cantos(ctx, it, 6, 0.5); ctx.stroke();
     ctx.restore();
     return;
   }
   if (it.tipo === 'imagem') {
     const img = opcoes.imagens && opcoes.imagens.get(it.id);
-    if (img) ctx.drawImage(img, it.x, it.y, it.w, it.h);
-    else { ctx.fillStyle = '#eef0f3'; ctx.fillRect(it.x, it.y, it.w, it.h); }
+    ctx.fillStyle = '#eef0f3'; ctx.fillRect(it.x, it.y, it.w, it.h);
+    if (img) { /* v0.6.329 (D-321): a foto preenche a caixa sem esticar (o que sobra é cortado), como na tela; antes saía achatada no PDF e na imagem */
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = iw && ih ? Math.max(it.w / iw, it.h / ih) : 0;
+      if (k) { const sw = it.w / k, sh = it.h / k; ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, it.x, it.y, it.w, it.h); } else ctx.drawImage(img, it.x, it.y, it.w, it.h);
+    }
     ctx.strokeStyle = '#d0d5dd';
     ctx.strokeRect(it.x + 0.5, it.y + 0.5, it.w - 1, it.h - 1);
     ctx.restore();
@@ -321,28 +327,30 @@ function desenharItem(ctx, it, opcoes) {
   /* v0.6.52 (D-81): as mesmas folgas do CSS da tela (quadro.css: .qi-postit 18/12/10, processo e início 6/14, dados 6/22) */
   const folga = it.tipo === 'decisao' ? { x: it.w * 0.2, y: it.h * 0.22 } : it.tipo === 'dados' ? { x: 22, y: 6 } : it.tipo === 'texto' ? { x: 4, y: 2 } : it.tipo === 'postit' ? { x: 12, y: 18, b: 10 } : { x: 14, y: 6 };
   /* v0.6.51: título com fio e caixinha de feito (postit.js) */
+  /* v0.6.329 (D-322): o papel com borda de 1 px tem 2 px a menos para o texto, como na tela: a mesma quebra de linha */
+  const borda = it.tipo === 'postit' && !['dobrado', 'amassado', 'rasgado'].includes(texturaDo(it)) ? 1 : 0;
   const desce = it.tipo === 'postit' ? desenharTitulo(ctx, it, FONTE) : 0;
   const caixa = it.tipo === 'postit' && opcoes.c && mostraCaixas(opcoes.c), feito = it.tipo === 'postit' && !!opcoes.c && estaFeito(opcoes.c, it); /* v0.6.321 (D-250): com as caixinhas escondidas, o feito saía sem o risco no papel e na imagem */
   const baixo = it.tipo === 'postit' ? (tarefa ? 38 : caixa ? 28 : 10) : opcoes.codigos && it.cod && ['processo', 'dados'].includes(it.tipo) ? 3 : folga.y;
   const comCod = !!(opcoes.codigos && it.cod), topoCod = !comCod ? 0 : it.tipo === 'inicio' ? 14 : ['processo', 'dados'].includes(it.tipo) ? 8 : 0; /* v0.6.53 (D-82) e v0.6.56 (D-83): abaixo do código, como .qi-com-cod */
-  escreverTexto(ctx, feito ? { ...it, feito: true } : it, { x: it.x + folga.x, y: it.y + folga.y + desce + topoCod, w: it.w - folga.x * 2, h: it.h - folga.y - baixo - desce - topoCod, max: linhasQueCabem(it, !!tarefa, !!caixa, comCod), topo: desce > 0 || !!(papel && papel.topo), marca: !!(papel && papel.marca) });
+  escreverTexto(ctx, feito ? { ...it, feito: true } : it, { x: it.x + folga.x + borda, y: it.y + folga.y + desce + topoCod + borda, w: it.w - folga.x * 2 - borda * 2, h: it.h - folga.y - baixo - desce - topoCod - borda * 2, max: linhasQueCabem(it, !!tarefa, !!caixa, comCod), topo: desce > 0 || !!(papel && papel.topo), marca: !!(papel && papel.marca) });
   if (papel) desenharPecasTextura(ctx, it, cor); /* v0.6.62: aba, fita, alfinete e clipe por cima */
   if (tarefa) desenharTarefa(ctx, caixa ? { ...it, x: it.x + 23, w: it.w - 23 } : it, tarefa, it);
   if (caixa) desenharCaixa(ctx, it, feito, !!tarefa);
   if (opcoes.codigos && it.cod) {
-    ctx.font = `600 10px ${FONTE}`;
-    ctx.fillStyle = 'rgba(31,35,40,.55)';
-    ctx.textAlign = 'left';
-    const cx = it.tipo === 'decisao' ? it.x + it.w / 2 - 16 : it.tipo === 'inicio' ? it.x + Math.min(it.h, it.w) / 2 : it.x + 6;
-    ctx.fillText(it.cod, cx, it.y + (it.tipo === 'decisao' ? 22 : ['processo', 'dados'].includes(it.tipo) ? 11 : 13));
+    /* v0.6.329 (D-323): o código no tamanho, na cor e no lugar da tela (.qi-cod); na Entrada/Saída ele caía por cima da borda */
+    ctx.font = `700 11px ${FONTE}`; ctx.fillStyle = 'rgba(31,35,40,.72)'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0.22px';
+    ctx.textAlign = it.tipo === 'decisao' ? 'center' : 'left';
+    const cx = it.tipo === 'decisao' ? it.x + it.w / 2 : it.tipo === 'inicio' ? it.x + Math.min(it.h, it.w) / 2 : it.tipo === 'dados' ? it.x + 20 : it.x + 6 + (it.tipo === 'postit' ? borda : 0);
+    ctx.fillText(it.cod, cx, it.y + (it.tipo === 'decisao' ? it.h * 0.12 + 11.5 : ['processo', 'dados'].includes(it.tipo) ? 11.5 : it.tipo === 'inicio' ? 16 : 13.5 + borda)); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   }
   const eti = it.tipo === 'postit' && opcoes.c ? etiquetaDo(opcoes.c, it) : null;
   if (eti) { /* v0.6.66 (N1): etiqueta no canto de cima à direita, como na tela (.qi-eti) */
-    ctx.font = `600 10px ${FONTE}`; ctx.textAlign = 'right';
+    ctx.font = `600 11px ${FONTE}`; ctx.textAlign = 'right';
     let nome = eti.nome; const max = it.w * 0.6 - 12; while (nome.length > 1 && ctx.measureText(nome).width > max) nome = nome.slice(0, -2) + '…';
     const dir = it.x + it.w - (texturaDo(it) === 'clipe' ? 40 : 8), larg = ctx.measureText(nome).width;
-    ctx.fillStyle = 'rgba(31,35,40,.72)'; ctx.fillText(nome, dir, it.y + 13);
-    ctx.fillStyle = eti.cor; ctx.beginPath(); ctx.arc(dir - larg - 7, it.y + 9.5, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(31,35,40,.72)'; ctx.fillText(nome, dir, it.y + 14);
+    ctx.fillStyle = eti.cor; ctx.beginPath(); ctx.arc(dir - larg - 7.5, it.y + 11, 3.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }

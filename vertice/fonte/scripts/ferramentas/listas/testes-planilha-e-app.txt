@@ -192,3 +192,5 @@ testar-colar-especial
 testar-colar-especial-cel
 testar-smartart-planilha
 testar-smartart-planilha-cel
+testar-papel-planilha
+testar-papel-planilha-cel

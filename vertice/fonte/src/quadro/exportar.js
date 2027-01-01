@@ -2,13 +2,12 @@
    Na visão Kanban, exporta as colunas; na visão de quadro, o quadro inteiro. */
 
 import { imprimirMoldura } from '../ui/imprimirMoldura.js';
-import { canvasDoQuadro, quebrarTexto, marcaDemo, FONTE, COR_TEXTO, COR_GUT, fontesProntas, carregarImagens } from './desenho.js';
+import { canvasDoQuadro, FONTE, fontesProntas, carregarImagens } from './desenho.js';
+import { canvasesDoKanban } from './kanbanNoPapel.js'; /* v0.6.329 */
 import { normalizarImpQ, paginasDaImpressao, canvasDaFolha, tamanhoPapel } from './impressaoQuadro.js';
 import { montarPdfFolhas, cabeNoPdf } from './pdf.js';
-import { COR, porColuna, listaItens, folhas, recorte, noKanban } from './modelo.js';
+import { listaItens, folhas, recorte, noKanban } from './modelo.js';
 import { derivar } from './legenda.js';
-import { resumoTarefa, hojeISO } from './tarefa.js';
-import { linhasAndamento } from './fluxoKanban.js'; /* v0.6.70 (S2): quem iniciou e quem concluiu também no PNG e no PDF */
 
 const dois = (n) => String(n).padStart(2, '0');
 export function carimboData(d = new Date()) {
@@ -28,91 +27,9 @@ export function baixar(blob, nome) {
 
 const paraBlob = (cv, tipo, qualidade) => new Promise((ok, erro) => cv.toBlob((b) => (b ? ok(b) : erro(new Error('canvas vazio'))), tipo, qualidade));
 
-/** Kanban em canvas: colunas lado a lado, cartões em pilha. */
-export function canvasDoKanban(c, { escala = 2, demo = false } = {}) {
-  const grupos = porColuna(c);
-  const LC = 260, ESP = 16, M = 24, TOPO = 44, CARD_MIN = 54;
-  const medir = document.createElement('canvas').getContext('2d');
-  medir.font = `14px ${FONTE}`;
-  const hoje = hojeISO();
-  const alturaCard = (it) => Math.max(CARD_MIN, 34 + Math.min(6, quebrarTexto(medir, it.texto || ' ', LC - 40).length) * 18) + (resumoTarefa(c, it, hoje) ? 22 : 0) + linhasAndamento(it).length * 16;
-  const alturas = c.colunas.map((k) => (grupos[k.id] || []).reduce((s, it) => s + alturaCard(it) + 10, 0));
-  const W = M * 2 + c.colunas.length * LC + (c.colunas.length - 1) * ESP;
-  const H = M * 2 + TOPO + Math.max(120, ...alturas);
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil(W * escala);
-  cv.height = Math.ceil(H * escala);
-  const ctx = cv.getContext('2d');
-  ctx.scale(escala, escala);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, W, H);
-  c.colunas.forEach((k, i) => {
-    const x = M + i * (LC + ESP);
-    ctx.fillStyle = '#f2f4f7';
-    ctx.fillRect(x, M, LC, H - M * 2);
-    ctx.fillStyle = COR_TEXTO;
-    ctx.font = `700 15px ${FONTE}`;
-    ctx.textAlign = 'left';
-    ctx.fillText(k.nome, x + 12, M + 26);
-    ctx.fillStyle = '#667085';
-    ctx.font = `600 12px ${FONTE}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(String((grupos[k.id] || []).length), x + LC - 12, M + 26);
-    let y = M + TOPO;
-    for (const it of grupos[k.id] || []) {
-      const h = alturaCard(it);
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#d0d5dd';
-      ctx.fillRect(x + 10, y, LC - 20, h);
-      ctx.strokeRect(x + 10.5, y + 0.5, LC - 21, h - 1);
-      ctx.fillStyle = it.tipo === 'processo' ? '#98a2b3' : COR[it.cor] || COR.amarelo; /* v0.6.70: a atividade do fluxo tem a faixa cinza */
-      ctx.fillRect(x + 10, y, 5, h);
-      ctx.fillStyle = 'rgba(31,35,40,.55)';
-      ctx.font = `600 10px ${FONTE}`;
-      ctx.textAlign = 'left';
-      ctx.fillText(it.cod || '', x + 24, y + 16);
-      ctx.fillStyle = (it.fonte && it.fonte.cor) || COR_TEXTO;
-      ctx.font = `${it.fonte && it.fonte.i ? 'italic ' : ''}${it.fonte && it.fonte.n ? '700 ' : ''}14px ${FONTE}`;
-      const linhas = quebrarTexto(ctx, it.texto || '', LC - 40).slice(0, 6);
-      linhas.forEach((l, j) => ctx.fillText(l, x + 24, y + 36 + j * 18));
-      const t = resumoTarefa(c, it, hoje);
-      const and = linhasAndamento(it); /* v0.6.70 (S2): acima do rodapé da tarefa, como no cartão da tela */
-      and.forEach((l, j) => {
-        const base = y + h - 8 - (t ? 22 : 0) - (and.length - 1 - j) * 16;
-        ctx.font = `${l.tipo === 'fim' ? '600' : '400'} 11px ${FONTE}`; ctx.textAlign = 'left';
-        ctx.fillStyle = l.tipo === 'fim' ? '#14653a' : '#3d434a';
-        let tx = l.texto; if (ctx.measureText(tx).width > LC - 40) { while (tx.length > 4 && ctx.measureText(tx + '…').width > LC - 40) tx = tx.slice(0, -1); tx += '…'; }
-        ctx.fillText(tx, x + 24, base);
-      });
-      if (t) {
-        const base = y + h - 8;
-        ctx.font = `600 11px ${FONTE}`;
-        ctx.fillStyle = 'rgba(31,35,40,.8)';
-        const gut = t.gut ? `GUT ${t.gut}` : '';
-        const wg = gut ? ctx.measureText(gut).width + 10 : 0;
-        const texto = [t.resp && 'Resp.: ' + t.resp, t.prazo && (t.vencida ? 'Prazo ' + t.prazo + ' (vencido)' : 'Prazo ' + t.prazo)].filter(Boolean).join(' · ') || 'Sem responsável';
-        ctx.fillStyle = t.vencida ? '#b42318' : 'rgba(31,35,40,.8)';
-        let tx = texto;
-        while (tx.length > 4 && ctx.measureText(tx).width > LC - 40 - wg - 6) tx = tx.slice(0, -2);
-        ctx.fillText(tx === texto ? texto : tx + '…', x + 24, base);
-        if (gut) {
-          const [fundo, cor] = COR_GUT[t.nivel];
-          ctx.fillStyle = fundo; ctx.fillRect(x + LC - 20 - wg, base - 12, wg, 16);
-          ctx.fillStyle = cor; ctx.font = `700 10px ${FONTE}`; ctx.textAlign = 'center';
-          ctx.fillText(gut, x + LC - 20 - wg / 2, base);
-          ctx.textAlign = 'left';
-        }
-      }
-      y += h + 10;
-    }
-  });
-  if (demo) marcaDemo(ctx);
-  return cv;
-}
-
 async function canvasDaVista(c, vista, opcoes) {
   await fontesProntas(c); /* v0.6.52 (D-81); v0.6.57: e as letras escolhidas */
-  if (vista === 'kanban') return canvasDoKanban(c, opcoes);
+  if (vista === 'kanban') return (await canvasesDoKanban(c, { ...opcoes, inteira: true }))[0]; /* v0.6.329: kanbanNoPapel.js */
   return canvasDoQuadro(c, opcoes);
 }
 
@@ -128,6 +45,7 @@ async function canvasesDaSaida(c, vista, opcoes) {
       return saida;
     }
   }
+  if (vista === 'kanban') return (await canvasesDoKanban(c, opcoes)).map((cv) => ({ titulo: '', cv })); /* v0.6.329 (D-327): uma folha por pedaço */
   return [{ titulo: '', cv: await canvasDaVista(c, vista, opcoes) }];
 }
 

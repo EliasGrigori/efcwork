@@ -113,7 +113,7 @@ function ItemViewBase({ it, zi, sel, codigos, escondeTexto, tarefa, caixa, feito
       {it.tipo === 'pagina' && <div className="qi-pg-h"><span>{escondeTexto ? '' : it.texto}</span></div>}
       {it.tipo === 'legenda' && <LegendaView it={it} />}
       {tit && <span className="qi-tit" title={tit}>{tit}</span>}
-      {!['imagem', 'raia', 'pagina', 'legenda', 'assinatura', 'grafico'].includes(it.tipo) && <div className="qi-t" style={estiloTexto(it)}>{escondeTexto ? '' : <span className="qi-clamp" style={{ WebkitLineClamp: linhasQueCabem(it, !!tarefa, !!caixa, !!(codigos && it.cod)) }}>{it.texto}</span>}</div>}
+      {!['imagem', 'raia', 'pagina', 'legenda', 'assinatura', 'grafico'].includes(it.tipo) && <div className="qi-t" style={estiloTexto(it)}>{escondeTexto ? '' : <span className="qi-clamp" style={{ WebkitLineClamp: linhasQueCabem(it, !!tarefa, !!caixa, !!(codigos && it.cod)) }}>{it.tex === 'destaque' && it.tipo === 'postit' ? <span className="qi-marca-l">{it.texto}</span> : it.texto}</span>}</div>}
       {tarefa && <RodapeTarefa t={tarefa} />}
       {caixa && (
         <button type="button" className="qi-caixa" role="checkbox" aria-checked={!!feito} disabled={!aoMarcar}

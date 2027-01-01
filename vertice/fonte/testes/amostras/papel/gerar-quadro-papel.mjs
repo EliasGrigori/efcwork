@@ -1,0 +1,20 @@
+/* v0.6.329: quadro inventado com um item de cada jeito, para comparar a tela com o papel. Uso: node gerar-quadro-papel.mjs saida.vquadro (IMG=foto.png) */
+import { writeFileSync, readFileSync } from 'node:fs';
+const itens = {}, setas = {}; let n = 0, x = 60, y = 60, alt = 0; const L = 1180;
+const TX = 'Conferir o filtro e a pressão da linha antes de abrir a água do talhão do meio', CURTO = 'Lavar caixas';
+const poe = (o, w, h) => { const id = 'i' + (++n); if (x + w > L) { x = 60; y += alt + 34; alt = 0; } itens[id] = { id, x, y, w, h, z: n, texto: CURTO, ...o }; if (['postit', 'processo', 'decisao', 'inicio', 'dados'].includes(o.tipo)) itens[id].cod = 'Q-' + String(n).padStart(3, '0'); x += w + 26; alt = Math.max(alt, h); return id; };
+const P = (o, w = 170, h = 130) => poe({ tipo: 'postit', cor: 'amarelo', ...o }, w, h);
+for (const tex of ['', 'dobrado', 'amassado', 'cafe', 'fita', 'pautado', 'quadriculado', 'alfinete', 'rasgado', 'kraft', 'clipe', 'destaque']) P({ tex, texto: TX, cor: ['amarelo', 'verde', 'azul', 'rosa', 'laranja', 'lilas'][n % 6] });
+for (const alinh of ['e', 'c', 'd']) P({ alinh, texto: TX, fonte: { n: alinh === 'c', i: alinh === 'd', s: alinh === 'e', cor: '#175cd3' } });
+P({ tit: 'Preparo da calda', texto: TX }); P({ tit: 'Título bem comprido que não cabe na largura', texto: CURTO }); P({ resp: 'Ana Souza', prazo: '2027-03-10', g: 5, u: 4, t: 5, texto: TX }); P({ resp: 'João', prazo: '2020-03-10', g: 2, u: 2, t: 1, texto: CURTO, fr: 'e1' }); P({ texto: TX, fr: 'e2', col: 'c3' }); P({ texto: 'Linha um\nlinha dois\n\nlinha quatro', trava: true });
+P({ texto: TX, nota: 'uma nota', link: 'https://example.com' }); P({ texto: TX, com: [{ id: 'k1', q: 'Ana', em: '2026-12-01T10:00:00Z', t: 'olhar de novo' }] }); P({ texto: TX + ' ' + TX + ' ' + TX }, 130, 90); P({ texto: TX }, 260, 200);
+for (const fam of ['Caveat', 'Patrick Hand', 'Nunito', 'Merriweather', 'JetBrains Mono']) P({ texto: TX, fonte: { fam } });
+const a = poe({ tipo: 'inicio', texto: 'Início', cor: 'verde' }, 160, 62), b = poe({ tipo: 'processo', texto: 'Receber a fruta e pesar' }, 170, 74), c = poe({ tipo: 'decisao', texto: 'Está madura?', cor: 'azul' }, 150, 110), d = poe({ tipo: 'dados', texto: 'Ficha de peso', cor: 'laranja' }, 170, 74), e = poe({ tipo: 'processo', texto: 'Atividade com o texto comprido demais para caber na caixa pequena', alinh: 'e' }, 150, 60);
+poe({ tipo: 'texto', texto: 'Texto solto no quadro' }, 200, 44); poe({ tipo: 'texto', borda: true, texto: 'Texto com borda' }, 180, 44); poe({ tipo: 'texto', texto: TX, fonte: { n: true, cor: '#b42318' } }, 220, 66);
+poe({ tipo: 'assinatura', texto: 'Maria de Lourdes Pereira' }, 260, 110); poe({ tipo: 'legenda', texto: '' }, 340, 220);
+poe({ tipo: 'imagem', texto: '', src: 'data:image/png;base64,' + readFileSync(process.env.IMG).toString('base64').slice(0, 4e6) }, 200, 150);
+poe({ tipo: 'grafico', texto: '', gr: { t: 'colunas', titulo: 'Caixas' }, grade: [['', 'Caixas'], ['Seg', 12], ['Ter', 18], ['Qua', 9]] }, 360, 240);
+poe({ tipo: 'raia', texto: 'Colheita', cor: 'cinza' }, 560, 140); poe({ tipo: 'pagina', texto: 'Folha de rosto' }, 420, 200);
+const S = (de, para, o) => { const id = 's' + (Object.keys(setas).length + 1); setas[id] = { id, de: { id: de }, para: { id: para }, ...o }; };
+S(a, b, { estilo: 'reta', rotulo: 'sim' }); S(b, c, { estilo: 'cotovelo' }); S(c, d, { estilo: 'curva', pontas: 'ambas', rotulo: 'não' }); S(d, e, { estilo: 'cotovelo', pontas: 'nenhuma', rotulo: 'na linha', rotuloModo: 'linha' });
+writeFileSync(process.argv[2], JSON.stringify({ formato: 'vertice-quadro', v: 1, nome: 'Quadro de teste', conteudo: { v: 1, itens, setas, seq: n, colunas: [{ id: 'c1', nome: 'A fazer' }, { id: 'c2', nome: 'Fazendo' }, { id: 'c3', nome: 'Feito' }], etiquetas: [{ id: 'e1', nome: 'Campo', cor: '#0f766e' }, { id: 'e2', nome: 'Laboratório de análises', cor: '#9f1239' }] } }));

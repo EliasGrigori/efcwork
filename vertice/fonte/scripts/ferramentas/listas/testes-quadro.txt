@@ -33,3 +33,5 @@ testar-toque-kanban
 testar-toque-kanban-cel
 testar-quadro-fora
 testar-quadro-fora-cel
+testar-papel-quadro
+testar-papel-quadro-cel

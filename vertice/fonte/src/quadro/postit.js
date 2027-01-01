@@ -68,11 +68,11 @@ export function desenharTitulo(ctx, it, fonte) {
   ctx.save();
   ctx.font = `700 14px ${fonte}`; ctx.fillStyle = '#1f2328'; ctx.textAlign = 'left';
   let s = t;
-  const larg = it.w - 24;
+  const larg = it.w - 26;
   while (s.length > 1 && ctx.measureText(s).width > larg) s = s.slice(0, -2) + '…';
-  ctx.fillText(s, it.x + 12, it.y + 18 + 14);
+  ctx.fillText(s, it.x + 13, it.y + 18 + 15);
   ctx.fillStyle = 'rgba(31,35,40,.16)';
-  ctx.fillRect(it.x + 12, it.y + 18 + 21, it.w - 24, 1);
+  ctx.fillRect(it.x + 12, it.y + 42, it.w - 24, 1); /* v0.6.329: no lugar da tela */
   ctx.restore();
   return ALTURA_TITULO;
 }
