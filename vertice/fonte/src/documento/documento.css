@@ -914,4 +914,4 @@ body[data-theme=dark] .dc-painel-estilos .dc-est-nome span { filter: brightness(
 /* v0.6.324 (D-255, D-258): o separador que o editor põe ao lado de uma figura com texto em volta, ou de uma equação em linha própria, ocupava uma linha
    só dele: a figura descia e o texto não contornava, e a equação ficava com uma linha vazia em cima e outra embaixo */
 .dc-texto img.ProseMirror-separator { border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
-.dc-texto img.ProseMirror-separator:has(+ .dc-ancora), .dc-texto img.ProseMirror-separator:has(+ .dc-eq-bloco) { position: absolute; }
+.dc-texto img.ProseMirror-separator:has(+ .dc-ancora), .dc-texto img.ProseMirror-separator:has(+ .dc-eq-bloco), .dc-texto img.ProseMirror-separator:has(+ .dc-img-sel) { position: absolute; }

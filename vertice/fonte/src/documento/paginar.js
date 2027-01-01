@@ -170,7 +170,7 @@ export function desenharTabela(doc, bruto, E, larguraPt, opcoes = {}) {
 function linhasDe(doc, el, comTexto = false) {
   const base = el.getBoundingClientRect().top;
   const r = doc.createRange(), tops = [];
-  const marca = (q, t) => { if (!q || (!q.width && !q.height)) return; const y = Math.round((q.top - base) / PX * 10) / 10; let l = tops.find((x) => Math.abs(x.y - y) < 2); if (!l) { l = { y, texto: '' }; tops.push(l); } if (t) l.texto += t; };
+  const marca = (q, t) => { if (!q || (!q.width && !q.height)) return; const y = Math.round((q.top - base) / PX * 10) / 10, h = q.height / PX, c = y + h / 2; let l = tops.find((x) => Math.abs(x.y - y) < 2 || Math.abs(x.c - c) < 0.35 * Math.max(h, x.h)); if (!l) { l = { y, h, c, texto: '' }; tops.push(l); } else { if (h > l.h) { l.h = h; l.c = c; } if (y < l.y) l.y = y; } if (t) l.texto += t; }; /* v0.6.324 (D-277): letra maior, índice ou símbolo de outra fonte no meio da linha não é outra linha */
   /* v0.6.121: o texto da caixa flutuante (dentro da âncora) não é linha do parágrafo */
   const w = doc.createTreeWalker(el, 4, { acceptNode: (x) => (x.parentElement && x.parentElement.closest('.dc-ancora, .dc-forma') ? 2 : 1) }); /* v0.6.134: nem o texto de dentro da forma */
   let n;
