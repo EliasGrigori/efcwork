@@ -2183,7 +2183,7 @@ export function Planilha({ arquivo, cx }) {
   /** A área da tabela: a seleção (se tem mais de uma célula), a área do filtro ou a região em volta da célula ativa. */
   const areaDeDados = () => {
     const f = normalFaixa(faixa);
-    if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 1) return f;
+    if ((f.l2 - f.l1 + 1) * (f.c2 - f.c1 + 1) > 1) return ateOUsado(f); /* v0.6.330 (D-329): colunas inteiras ou a planilha inteira: só até onde há dados (a Estatística Descritiva travava a tela) */
     const ff = D.faixaDoFiltro(aba.fil);
     if (ff && f.l1 >= ff.l1 && f.l1 <= ff.l2 && f.c1 >= ff.c1 && f.c1 <= ff.c2) return ff;
     return regiaoAtual(f.l1, f.c1);

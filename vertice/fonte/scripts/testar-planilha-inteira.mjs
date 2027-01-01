@@ -1,0 +1,9 @@
+/* v0.6.330 (D-329): com a planilha inteira ou colunas inteiras escolhidas, as janelas de dados abrem logo e valem até onde há dados. */
+import { comecar } from './ferramentas/base.mjs';
+const { p, diz, passo, abrir, foto, fim, ir } = await comecar(), w = (n) => p.waitForTimeout(n); await abrir('testes/amostras/amostra-filtrada.xlsx', '.pl-cv', 1000); p.setDefaultTimeout(12000);
+const tudo = async () => { await ir('H30'); await p.keyboard.press('Control+a'); await p.keyboard.press('Control+a'); await w(150); };
+const abre = async (c) => { await p.locator('.tabs .tab', { hasText: /^\s*Dados\s*$/ }).first().click(); await w(150); const t = Date.now(); await p.locator(`.ribbon [data-cmd="${c}"]`).first().click(); await p.waitForSelector('.janela'); const tx = (await p.locator('.janela').last().innerText()).replace(/\s+/g, ' '); return { ms: Date.now() - t, tx }; };
+const fecha = async () => { for (let i = 0; i < 5 && await p.locator('.janela').count(); i++) { await p.keyboard.press('Escape'); await w(150); } };
+for (const [nome, sel] of [['a planilha inteira', tudo], ['colunas inteiras', () => ir('B:D')]]) for (const c of ['dados.estatistica', 'dados.amostra', 'dados.classificar', 'dados.duplicados']) await passo(c + ' com ' + nome, async () => { await sel(); const r = await abre(c); diz(`${c} com ${nome}: abre logo e sem passar do fim dos dados`, r.ms < 4000 && !/1048576|XFD/.test(r.tx), `${r.ms} ms · ${r.tx.slice(0, 90)}`); await fecha(); });
+await passo('o resumo sai', async () => { await tudo(); await abre('dados.estatistica'); await foto('estatistica'); const n = await p.locator('.pl-aba').count(); await p.locator('.janela .btn.primary').last().click(); await w(1200); diz('a Estatística da planilha inteira sai numa aba nova', await p.locator('.pl-aba').count() === n + 1, String(await p.locator('.pl-aba').count())); });
+await fim();

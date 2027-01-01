@@ -31,8 +31,9 @@ pagina('v0.6.329', 'Quadro e Kanban iguais no papel (0.9.25)', NUMS(7) + COMUM +
            ('V329-04', 'Post-its e legenda', D, AR + '<p>A linha quebra na mesma palavra da tela. Código, nota GUT, etiqueta e legenda no mesmo lugar e tamanho. O marca-texto acompanha cada linha.</p>', 'De acordo?', []),
        ], 'aprovacao-vertice-v0.6.329.html')
 
-pagina('v0.6.330', 'Página do Excel antigo e do LibreOffice (0.9.26)', NUMS(1) + COMUM + TESTES,
+pagina('v0.6.330', 'Página do Excel antigo e do LibreOffice (0.9.26)', NUMS(2) + COMUM + TESTES,
        [
            ('V330-01', 'O .xls e o .ods abrem com a página deles', D, AR + '<p>Folha deitada, margens, cabeçalho, rodapé, área de impressão, títulos repetidos, escala e quebras. Antes abriam com a página padrão do aplicativo.</p>', 'De acordo?', AD('xls')),
-           ('V330-02', 'Os 7 dias para a v1.0.0', C, '<p>' + N['robos'] + '</p><p>A contagem recomeça nesta versão, com você usando no trabalho de verdade.</p>', 'Começamos a contar?', []),
+           ('V330-02', 'Planilha inteira escolhida travava a tela', D, AR + '<p>Com tudo escolhido, a <b>Estatística Descritiva travava o aplicativo para sempre</b>. Agora abre na hora e usa só até onde há dados. Vale também para Classificar, Remover Duplicatas, Amostragem, Tabela e Filtro.</p>', 'De acordo?', []),
+           ('V330-03', 'Os 7 dias para a v1.0.0', C, '<p>' + N['robos'] + '</p><p>A contagem recomeça nesta versão, com você usando no trabalho de verdade.</p>', 'Começamos a contar?', []),
        ], 'aprovacao-vertice-v0.6.330.html')
