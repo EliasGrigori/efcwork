@@ -6,7 +6,7 @@ import { areaDoOds, paginasDoOds } from './paginaAntigos.js';
 import { prefixo } from '../formula.js'; import { vistaDeAgora } from '../vistaXl.js'; /* v0.6.302 */
 import { lerZip } from './zip.js';
 import { desescapar } from './xml.js';
-import { chave } from '../ref.js'; import { junta } from '../ricoCelula.js';
+import { letraCol, chave } from '../ref.js'; import { junta } from '../ricoCelula.js';
 import { atributosDe, senhaDoOds } from '../protecao.js'; import { montarLivro } from './outrosFormatos.js'; import { filtrosDoOds, formatoDe, nomeDoOds } from './odsVolta.js'; /* v0.6.243 */ import { completarLivro } from './antigosExtras.js'; import { condicionaisOds, objetosOds, quadrosOds, validacoesOds, valsDaAba } from './odsExtras.js'; /* v0.6.237 */
 
 const at = (s, n) => { const m = new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(s); return m ? desescapar(m[1]) : null; };

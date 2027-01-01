@@ -45,7 +45,7 @@ export async function gravarOds(conteudo, motor, { agora = new Date(), titulo = 
   const arquivos = [], man = [], estCel = [], estCol = new Map(), estLin = new Map(), estG = new Map(), estT = new Map(), nums = new Map(), cfs = new Map(), fontes = new Set();
   const cached = (mapa, pre, k, fazer) => { let q = mapa.get(k); if (!q) { q = { n: pre + (mapa.size + 1) }; q.xml = fazer(q.n); mapa.set(k, q); } return q.n; };
   const nf = (cod) => cached(nums, 'N', cod, (n) => numeroOds(cod, n));
-  const doCol = (w) => cached(estCol, 'co', String(w), (n) => `<style:style style:name="${n}" style:family="table-column"><style:table-column-properties style:column-width="${pol(w)}"/></style:style>`);
+  const doCol = (w, quebra = false) => cached(estCol, 'co', `${w}|${quebra}`, (n) => `<style:style style:name="${n}" style:family="table-column"><style:table-column-properties style:column-width="${pol(w)}"${quebra ? ' fo:break-before="page"' : ''}/></style:style>`); /* v0.6.330: a quebra de coluna também */
   const doLin = (h, fixa, quebra) => cached(estLin, 'ro', `${h}|${fixa}|${quebra}`, (n) => `<style:style style:name="${n}" style:family="table-row"><style:table-row-properties style:row-height="${pol(h)}" style:use-optimal-row-height="${!fixa}"${quebra ? ' fo:break-before="page"' : ''}/></style:style>`);
   const doG = (p) => cached(estG, 'gr', p, (n) => `<style:style style:name="${n}" style:family="graphic"><style:graphic-properties${p}/></style:style>`);
   const doT = (t, p) => cached(estT, t === 'p' ? 'P' : 'T', t + p, (n) => `<style:style style:name="${n}" style:family="${t === 'p' ? 'paragraph' : 'text'}"><style:${t === 'p' ? 'paragraph' : 'text'}-properties${p}/></style:style>`);
@@ -103,7 +103,7 @@ export async function gravarOds(conteudo, motor, { agora = new Date(), titulo = 
       for (let k = 0; k <= fimC; k++) {
         const g = (aba.grpC && aba.grpC[k]) || 0; if (g !== niv) { solta(); while (niv < g) { let j = k, tudo = true; while (((aba.grpC || {})[j] || 0) > niv) { if (!(aba.ocC && aba.ocC[j])) tudo = false; j++; } cols.push(`<table:table-column-group${tudo ? ' table:display="false"' : ''}>`); niv++; } while (niv > g) { cols.push('</table:table-column-group>'); niv--; } }
         if (tit && k === tit.a) { solta(); cols.push('<table:table-header-columns>'); cab = true; }
-        const s = (aba.estC && aba.estC[k]) || (aba.estCFim && k >= aba.estCFim.c && aba.estCFim.s) || 0, a = `table:style-name="${doCol(larg(k))}"${aba.ocC && aba.ocC[k] ? ' table:visibility="collapse"' : ''} table:default-cell-style-name="${(s && doE(s)) || 'Default'}"`; if (a !== ant) solta(); ant = a; n++;
+        const s = (aba.estC && aba.estC[k]) || (aba.estCFim && k >= aba.estCFim.c && aba.estCFim.s) || 0, a = `table:style-name="${doCol(larg(k), k > 0 && imp.qC.includes(k))}"${aba.ocC && aba.ocC[k] ? ' table:visibility="collapse"' : ''} table:default-cell-style-name="${(s && doE(s)) || 'Default'}"`; if (a !== ant) solta(); ant = a; n++;
         if (tit && k === tit.b) { solta(); cols.push('</table:table-header-columns>'); cab = false; }
       }
       solta(); while (niv-- > 0) cols.push('</table:table-column-group>'); if (cab) cols.push('</table:table-header-columns>');
