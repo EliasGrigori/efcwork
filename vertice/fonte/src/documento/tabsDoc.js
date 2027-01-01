@@ -36,7 +36,7 @@ const LIDER = {
   heavy: 'background-image:linear-gradient(currentColor,currentColor);background-size:100% 1.6px;background-repeat:no-repeat;background-position:0 calc(100% - .12em);',
   middleDot: 'background-image:radial-gradient(circle,currentColor .55px,transparent .75px);background-size:3.6px 3.6px;background-repeat:repeat-x;background-position:0 55%;',
 };
-export const cssDoTab = (w, lider) => `display:inline-block;width:${w}pt;tab-size:0;white-space:pre;overflow:hidden;vertical-align:baseline;text-decoration:none;${LIDER[lider] || ''}`;
+export const cssDoTab = (w, lider) => `display:inline-block;width:${w}pt;text-indent:0;tab-size:0;white-space:pre;overflow:hidden;vertical-align:baseline;text-decoration:none;${LIDER[lider] || ''}`;
 const decimal = (s) => { const m = /\d[,.]/.exec(s); return m ? m.index + 1 : -1; };
 
 /* v0.6.257 (D-126): no cabeçalho, no rodapé, na caixa de texto, na nota e na tabela só de ver, o parágrafo é desenhado antes de entrar na tela:
@@ -71,6 +71,13 @@ export function ajustarTabsDom(el, f, raiz = el) {
   });
 }
 
+/** a largura do texto de a até b se ficasse numa linha só (px da tela): a soma das linhas em que ele está agora */
+function larguraSolta(view, a, b) {
+  const r = view.dom.ownerDocument.createRange(), A = view.domAtPos(a), B = view.domAtPos(b); try { r.setStart(A.node, A.offset); r.setEnd(B.node, B.offset); } catch { return 0; }
+  const ls = []; for (const q of r.getClientRects()) { if (!q.width) continue; const m = (q.top + q.bottom) / 2, l = ls.find((x) => m > x.t && m < x.b); if (l) { l.e = Math.min(l.e, q.left); l.d = Math.max(l.d, q.right); } else ls.push({ t: q.top, b: q.bottom, e: q.left, d: q.right }); }
+  return ls.reduce((s, l) => s + l.d - l.e, 0);
+}
+
 /* ---------- no editor: decorações com a largura de cada Tab ---------- */
 const CHAVE = new PluginKey('tabsDoc');
 export function tabsPlugin(ctx) {
@@ -99,11 +106,11 @@ export function tabsPlugin(ctx) {
         const x = virt != null && virt <= margem + 0.5 && !view.state.doc.textBetween(lista[k - 1], p, '', '\n').includes('\n') ? virt : pt(a.left - origem) + delta, larg = caiu ? 0 : pt(b.left - a.left);
         const fim = k + 1 < lista.length ? lista[k + 1] : pos + par.nodeSize - 1;
         const c1 = view.coordsAtPos(p + 1, 1), c2 = view.coordsAtPos(fim, -1);
-        const junto = fim === p + 1 || Math.abs(c2.top - c1.top) < 2, depois = junto && fim > p + 1 ? pt(c2.left - c1.left) : 0;
+        const junto = fim === p + 1 || Math.abs(c2.top - c1.top) < 2, depois = junto && fim > p + 1 ? pt(c2.left - c1.left) : fim > p + 1 ? pt(larguraSolta(view, p + 1, fim)) : 0; /* v0.6.324 (D-260): o texto centralizado que o navegador quebrou antes do acerto ficava em duas linhas para sempre */
         const txt = view.state.doc.textBetween(p + 1, fim, '', ''), d = decimal(txt);
         const ateDec = d > 0 ? pt(view.coordsAtPos(p + d, -1).left - c1.left) : depois;
         const r = larguraDoTab(x, f, depois, ateDec);
-        r.w = folga(r, margem - x - depois); delta += r.w - larg; virt = junto ? x + r.w + depois : null;
+        r.w = folga(r, margem - x - depois); delta += r.w - larg; virt = junto || (r.tipo !== 'left' && x + r.w + depois <= margem + 0.5) ? x + r.w + depois : null;
         const velho = atual.find(p, p + 1)[0];
         if (!velho || Math.abs((velho.spec.w || 0) - r.w) > 0.4 || velho.spec.lider !== r.lider) mudou = true;
         ds.push(Decoration.inline(p, p + 1, { class: 'dc-tab', style: cssDoTab(r.w, r.lider) }, { w: r.w, lider: r.lider }));

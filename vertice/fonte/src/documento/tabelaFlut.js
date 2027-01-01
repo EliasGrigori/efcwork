@@ -45,7 +45,7 @@ export function guardarSombra(el, caixa, flutuantes) {
   for (const f of flutuantes) {
     if (f === el || el.contains(f) || !f.isConnected) continue; const q = f.getBoundingClientRect(), cs = getComputedStyle(f), px = (k) => parseFloat(cs[k]) || 0, corte = /inset\(([\d.]+)px/.exec(cs.shapeOutside || '');
     const topo = q.top - px('marginTop') + (corte ? Number(corte[1]) : 0), ate = (q.bottom + px('marginBottom') - b.top) / PX; if (ate <= 0.5 || q.width === 0) continue;
-    const lado = cs.cssFloat === 'right' ? 'right' : 'left', larg = (lado === 'left' ? q.right + px('marginRight') - c.left : c.right - (q.left - px('marginLeft'))) / PX; if (larg > 0.5) l.push({ lado, larg, de: Math.max(0, (topo - b.top) / PX), ate });
+    const lado = cs.cssFloat === 'right' ? 'right' : 'left', larg = (lado === 'left' ? q.right + px('marginRight') - c.left : c.right - (q.left - px('marginLeft'))) / PX; if (larg > 0.5) l.push({ de0: f, lado, larg, de: Math.max(0, (topo - b.top) / PX), ate });
   }
   if (l.length) SOMBRA.set(el, l); return l;
 }
@@ -53,5 +53,11 @@ export function guardarSombra(el, caixa, flutuantes) {
 export function comSombra(doc, medido, el, onde) {
   for (const s of SOMBRA.get(medido) || []) { const c = doc.createElement('div'); c.className = 'dc-calco'; c.style.cssText = `float:${s.lado};width:${s.larg.toFixed(2)}pt;height:${s.ate.toFixed(2)}pt${s.de > 0.5 ? `;shape-outside:inset(${s.de.toFixed(2)}pt 0 0 0)` : ''}`; onde.appendChild(c); }
   onde.appendChild(el); return onde;
+}
+/** o 1º bloco medido na sombra de uma figura (ou tabela) que ficou em outra folha, ou null */
+export function foraDaSombra(folhas, medidas, ja) {
+  const comS = medidas.filter((m) => m.el && SOMBRA.has(m.el) && !ja.has(m.i)); if (!comS.length) return null; const onde = new Map(); folhas.forEach((fl, k) => fl.forEach((p) => { if (!onde.has(p.bloco)) onde.set(p.bloco, k); }));
+  for (const m of comS) for (const s of SOMBRA.get(m.el)) { const dono = medidas.find((x) => x.el && (x.el === s.de0 || x.el.contains(s.de0))); if (dono && onde.get(dono.i) !== onde.get(m.i)) return m.i; }
+  return null;
 }
 export const temSombra = (el) => SOMBRA.has(el);

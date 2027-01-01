@@ -8,7 +8,7 @@ import { cssRev, modoRev } from './revisaoModo.js'; /* v0.6.145 */
 import { desenharTabela as desenharTabelaDoc, ajustarVerticais } from './tabelaDoc.js';
 import { elementoDoDesenho } from './desenhoDoc.js'; import { desenhoDe, geometriaFig } from './figura.js';
 import { POSICAO_K, varsLinha, lhTrechoCss, familiaCss, lerPagina, cssEfeitos, cssParExtra } from './estilos.js';
-import { ajustarTabsDom, tabsDepois } from './tabsDoc.js'; /* v0.6.155 */
+import { ajustarPendentes, ajustarTabsDom, tabsDepois } from './tabsDoc.js'; /* v0.6.155 */
 import { filhos, textoVisivel, blocosDe } from './docx/xmlBruto.js';
 import { lerParagrafo } from './docx/lerDocx.js';
 import { paragrafosDoBloco } from './controlesBase.js';
@@ -302,7 +302,7 @@ export function dividirLinha(medidas, k, q, sala, temCab) {
 export function medir(doc, corpo, E, pag, opcoes = {}) { const g = passosMedir(doc, corpo, E, pag, opcoes); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 /** v0.6.262: a mesma conta, bloco por bloco (quem chama pode deixar a tela respirar entre um e outro: aquecer.js) */
 export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
-  const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null, ocultos = null, formas = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
+  const { cache = null, textos = false, imagem = null, yRel = null, larguraDe = null, ocultos = null, formas = null, semSombra = null } = opcoes; /* v0.6.138: larguraDe(i) = a largura da coluna do bloco */
   const grade = GRADE = pag.gradeTipo && pag.gradeTipo !== 'default' ? pag.grade : 0; /* v0.6.169 (0.8.1a): a grade de linhas do documento */
   const largura = pag.largura - pag.esq - pag.dir;
   const bordaDe = (x) => (x && x.tipo === 'p' ? JSON.stringify(E.paragrafo(x.pPr, { semNumero: true }).p.bordas || null) : 'null');
@@ -319,20 +319,21 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
   function umBloco(b, i) {
     /* v0.6.172 (0.8.2a): fora da sombra de uma imagem, cada bloco é medido sozinho na caixa (com todos empilhados, cada medida
        fazia o navegador arrumar a caixa inteira de novo: num Word de 100 páginas, uns 3 segundos para abrir) */
-    if (caixa.firstChild && !(fimFlut > 0 && fimFluxo < fimFlut - 0.5)) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
+    const novaFolha = (semSombra && semSombra.has(i)) || (caixa.firstChild && ((b.tipo === 'p' && /<w:pageBreakBefore(?:\s*\/|\s+w:val="(?:1|true|on)")/.test(b.pPr || '')) || (corpo.blocos[i - 1] && terminaEmQuebra(corpo.blocos[i - 1])))); /* v0.6.324 (D-265): a figura de uma folha não empurra o texto da folha seguinte */
+    if (caixa.firstChild && (novaFolha || !(fimFlut > 0 && fimFluxo < fimFlut - 0.5))) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
     const flut = b.tipo === 'ilha' && b.nome === 'w:tbl' && !(ocultos && ocultos.has(i)) ? tabelaSolta(b, i) : null; if (flut) return flut;
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
-    const temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto)));
+    const fluxo0 = fimFluxo, temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto)));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
       if (naSombra) guardarSombra(r.el, caixa, caixa.querySelectorAll('.dc-flut-fora, [data-solta]')); /* v0.6.322 (D-252): no papel o bloco fica sozinho */
-      fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
+      if (!(r.f && r.f.capitular)) fimFluxo = r.el.getBoundingClientRect().bottom - topoCaixa();
       if (temFlut) for (const fl of r.el.querySelectorAll('.dc-flut-fora')) fimFlut = Math.max(fimFlut, fl.getBoundingClientRect().bottom - topoCaixa() + parseFloat(fl.style.marginBottom || 0) * PX);
     }
     if (r && r.tipo === 'p' && r.f && r.f.capitular && r.el.parentNode === caixa) { r.el.setAttribute('data-solta', ''); const g = vaoAte(i); if (g > 0.1) r.el.style.marginTop = g + 'pt'; /* v0.6.155: a letra capitular flutua (não ocupa linha) e o parágrafo seguinte contorna */
       fimFlut = Math.max(fimFlut, r.el.getBoundingClientRect().bottom - topoCaixa());
-      return { ...r, linhas: r.linhas.slice(0, 1).map((l) => ({ ...l, altura: 0 })), antes: 0, depois: 0, capitular: true, solta: { y: 0, alto: r.el.getBoundingClientRect().height / PX } };
+      return { ...r, linhas: r.linhas.slice(0, 1).map((l) => ({ ...l, altura: 0 })), antes: 0, depois: 0, capitular: true, solta: { y: (r.el.getBoundingClientRect().top - topoCaixa() - fluxo0) / PX, alto: r.el.getBoundingClientRect().height / PX } };
     }
     if (r) ultimo = r;
     return r;
@@ -344,10 +345,10 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     const t = desenharTabela(doc, b.bruto, E, col, { modo: opcoes.modo || 15, imagem }), larg = parseFloat(t.style.width) || col, x = xDaTabela(tp, larg, col, { ...geoFig, esq: pag.esq, dir: pag.dir, largura }, (opcoes.modo || 15) < 15 ? parseFloat((t.querySelector('td:not(.dc-vao-ini)') || t).style.paddingLeft) || 0 : 0);
     const vao = vaoAte(i), y = folha ? yF ?? 0 : vao + tp.y, { cheia } = ladoDoTexto(x, larg, col, tp.dist);
     if (cheia && y < vao + 20) return null; /* sem lugar do lado nem em cima: na linha ela também se divide entre as folhas */
-    caixa.appendChild(t); ajustarVerticais(t); const q = t.getBoundingClientRect(), alto = q.height / PX, corpoAlt = pag.altura - Math.max(pag.cima, 0) - Math.max(pag.baixo, 0);
+    caixa.appendChild(t); ajustarPendentes(t); ajustarVerticais(t); const q = t.getBoundingClientRect(), alto = q.height / PX, corpoAlt = pag.altura - Math.max(pag.cima, 0) - Math.max(pag.baixo, 0);
     if (!alto || Math.max(0, y) + alto > corpoAlt) { t.remove(); return null; }
     if (E.fotografar) E.fotografar(b.bruto); const base = q.top, linhas = [...t.rows].map((tr) => { const k = tr.getBoundingClientRect(); return { topo: (k.top - base) / PX, altura: k.height / PX, texto: tr.textContent }; });
-    t.setAttribute('data-solta', ''); const s = flutuar(t, tp, { y, larg, alto, col, x }); fimFlut = Math.max(fimFlut, t.getBoundingClientRect().bottom - topoCaixa() + tp.dist.b * PX);
+    t.setAttribute('data-solta', ''); const s = flutuar(t, tp, { y, larg, alto, col, x }); s.y = (t.getBoundingClientRect().top - topoCaixa() - fimFluxo) / PX; fimFlut = Math.max(fimFlut, t.getBoundingClientRect().bottom - topoCaixa() + tp.dist.b * PX);
     return (ultimo = { i, tipo: 'tabela', el: t, linhas: [{ topo: 0, altura: 0, texto: linhas.map((l) => l.texto).join(' ') }], antes: 0, depois: ultimo ? ultimo.depois || 0 : 0, cab: 0, solta: { ...s, folha: folha ? tp : null, base: y - Math.max(0, s.y) } });
   }
   function medirBloco(b, i, semGuardado, yRelDe, depoisAnterior) { /* depoisAnterior: na sombra de uma imagem, o espaço entre os parágrafos entra na medida */
@@ -360,10 +361,11 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       if (E.fotografar) E.fotografar(b.bruto);
       const t = desenharTabela(doc, b.bruto, E, w, { modo: opcoes.modo || 15, imagem });
       if (depoisAnterior != null) t.style.marginTop = depoisAnterior + 'pt';
-      if (larguraDe) caixa.style.width = w + 'pt'; caixa.appendChild(t);
+      if (larguraDe) caixa.style.width = w + 'pt'; caixa.appendChild(t); ajustarPendentes(t); /* v0.6.324 (D-266): as tabulações de dentro da tabela, do sumário e dos controles também no papel */
       ajustarVerticais(t); /* v0.6.120 (D-93): texto em pé quebra na altura da linha */
       const base = t.getBoundingClientRect().top, xTab = (t.getBoundingClientRect().left - caixa.getBoundingClientRect().left) / PX;
-      const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
+      const tops = [...t.rows].map((tr) => (tr.getBoundingClientRect().top - base) / PX), fimT = t.getBoundingClientRect().height / PX; if (tops.length) tops[0] = 0;
+      const linhas = [...t.rows].map((tr, k) => ({ topo: tops[k], altura: (k + 1 < tops.length ? tops[k + 1] : fimT) - tops[k], texto: tr.textContent })); /* v0.6.324 (D-264): com o espaço entre as células e a borda de fora, que a soma das linhas não contava */
       if (larguraDe) caixa.style.width = largura + 'pt';
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
       const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, x: xTab, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
@@ -387,7 +389,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
     if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
-    caixa.appendChild(el);
+    caixa.appendChild(el); if (b.tipo !== 'p') ajustarPendentes(el);
     if (b.tipo === 'p' && f.tabs && f.tabs.length) ajustarTabsDom(el, f); /* v0.6.155: as tabulações do parágrafo (com o texto já na caixa) */
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
     f = f || { antes: 0, depois: 0 };
@@ -446,7 +448,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   const { somar = false, modo = 15, viuvasPadrao = true } = opcoes;
   const folhas = [[]];
   let y = 0, ant = null, quebrou = false, soltas = [];
-  const porSoltas = (g = 0) => { for (const t of soltas) folha().push({ bloco: t.i, de: 0, ate: 1, y: y + (t.capitular ? g : 0), vao: t.capitular ? g : 0, solta: true }); soltas = []; }, altoSoltas = () => soltas.reduce((h, t) => Math.max(h, t.solta.y + t.solta.alto), 0); /* v0.6.322 */
+  const porSoltas = (g = 0) => { for (const t of soltas) folha().push({ bloco: t.i, de: 0, ate: 1, y: y + (t.capitular ? t.solta.y : 0), vao: t.capitular ? g : 0, solta: true }); soltas = []; }, altoSoltas = () => soltas.reduce((h, t) => Math.max(h, t.solta.y + t.solta.alto), 0); /* v0.6.322 */
   /* v0.6.148 (0.7.6a): as notas de rodapé tomam o pé da folha onde está a marca delas (altura de cada nota + o traço de separação) */
   const nota = opcoes.alturaNota || null, SEP = opcoes.alturaSeparador || 0;
   let reserva = 0;
@@ -467,6 +469,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   for (let k = 0; k < medidas.length; k++) {
     let m = medidas[k]; const f = m.f || {};
     quebrou = false;
+    if (m.tipo === 'p' && !m.linhas.length && !m.quebraDepois && !m.quebraCol) continue; /* v0.6.324 (D-259): todo oculto: nem o espaço dele conta */
     if (m.solta) { soltas.push(m); continue; } /* v0.6.322: entra na folha do parágrafo seguinte (a âncora dela) */
     if (ant && ant.quebraDepois) { if (y > 0 || folha().length) nova(); quebrou = true; }
     if (f.quebraAntes && y > 0) { nova(); quebrou = true; }

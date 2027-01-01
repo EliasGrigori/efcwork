@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo, cssEfeitos } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { comSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
+import { comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -179,7 +179,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const geoS = MOTOR && ss.length > 1 ? geoSecoes({ doc, E, parte, resolver: (r) => (r ? resolvedorDeImagens({ partes }, r) : imagem), sects: ss.map((x) => x.sect), pares }) : null;
     const SI = infoSecoes(corpo.blocos, largura, SEC, geoS), larg = new Map();
     const larguraDe = SI.multi ? (i) => larg.get(i) ?? SI.secoes[SI.secaoDe[i] ?? 0].cols.w[0] : null;
-    const NO = NV.preparar(doc, E, corpo, largura, geoS), formas = new Map(); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe, ocultos, formas }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
+    const NO = NV.preparar(doc, E, corpo, largura, geoS), formas = new Map(), semSombra = new Set(); const rodar = (yR) => { const md = medir(doc, corpo, E, pag, { cache: cacheMedidas, imagem, modo: regras.modo, yRel: yR, larguraDe, ocultos, formas, semSombra }); return [md, SI.multi ? paginarSecoes(md, alturaCorpo, { ...regras, ...NO, inicio: numeracao.inicio ?? 1 }, SI) : paginar(md, alturaCorpo, { ...regras, ...NO, vAlign: pag.vAlign })]; }; /* v0.6.157: Alinhamento vertical */
     let [medidas, folhas] = rodar(yRelAtual);
     if (SI.multi) { /* colunas de larguras diferentes (Esquerda, Direita): mede de novo o bloco que caiu numa coluna de outra largura */
       for (let volta = 0; volta < 4; volta++) { /* até parar de mudar (o bloco que muda de largura pode mudar de coluna) */
@@ -198,6 +198,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
       yRelAtual = yRel;
       if (empurra) [medidas, folhas] = rodar(yRel);
     }
+    /* v0.6.324 (D-265): bloco medido do lado de uma figura que ficou na folha anterior: mede de novo sem ela */
+    for (let volta = 0; volta < 4; volta++) { const i = foraDaSombra(folhas, medidas, semSombra); if (i == null) break; semSombra.add(i); [medidas, folhas] = rodar(yRelAtual); }
     FP = geoS ? folhasDasSecoes(folhas.secoes, geoS, VAO, pares) : null;
     let ini = null;
     if (FP) { /* o texto do editor começa no corpo da folha 0; os pedaços das outras seções andam até a margem da sua folha */
@@ -794,8 +796,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const xi = ped.xp != null ? ped.xp : ped.x || 0; /* v0.6.139: na folha, da margem da seção */
           const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}${m.tipo === 'tabela' ? LADOS_TAB : ''}`); /* v0.6.138: na coluna */
           const el = m.el.cloneNode(true); if (m.tipo === 'tabela') recortarTabela(el, m, ped); /* v0.6.320: só o pedaço da linha que fica nesta folha */
-          if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; if (m.tipo === 'tabela') { el.style.marginTop = '0'; el.style.marginBottom = '0'; } else if (m.capitular) el.style.marginTop = '0'; else el.style.margin = '0'; /* v0.6.322 (D-253): a tabela centralizada, à direita ou com recuo saía encostada na margem no papel */
+          if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; if (m.tipo === 'tabela') { el.style.marginTop = '0'; el.style.marginBottom = '0'; } else { el.style.marginTop = '0'; el.style.marginBottom = '0'; } /* v0.6.324 (D-262): a moldura de texto centralizada ou à direita também */ /* v0.6.322 (D-253): a tabela centralizada, à direita ou com recuo saía encostada na margem no papel */
           if (m.tipo === 'tabela') for (const t of tracosNoPapel(m, ped)) corpo.appendChild(caixa(`position:absolute;left:${xi + (m.x || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.w}pt;height:0;border-top:${t.b};margin-top:-0.4pt`));
+          for (const d of el.querySelectorAll('.dc-flut[data-vf="folha"]')) if (d.style.position === 'absolute' && !d.closest('table')) d.style.top = Number(d.dataset.yf) - topo - ped.y + (m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; /* v0.6.324 (D-261): a figura presa à folha, atrás ou na frente do texto, no lugar dela */
           pedaco.setAttribute('data-bloco', ped.bloco); if (temSombra(m.el)) { const c = caixa(`position:relative;top:${el.style.top};width:100%;display:flow-root`); el.style.top = '0'; pedaco.appendChild(comSombra(doc, m.el, el, c)); } else pedaco.appendChild(el); /* v0.6.290: qual bloco é (propor mudança pela folha) */
           corpo.appendChild(pedaco);
           if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */
