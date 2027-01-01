@@ -894,3 +894,18 @@ F892;Quadro;Kanban no PDF e na imagem igual à tela, em várias folhas;"";funcio
 F893;Quadro;Foto do quadro sem esticar no papel;"";funciona;"L-210";v0.6.329;testar-papel-quadro
 F894;Planilha;Configuração de página do .xls e do .ods;"";funciona;"L-210";v0.6.330;paginaAntigos.test
 F895;Planilha;Planilha inteira ou colunas inteiras escolhidas: as janelas de dados vão só até o fim dos dados;"";funciona;"L-210";v0.6.330;testar-planilha-inteira
+F896;Planilha;Filtro Avançado;"";funciona;"L-211";v0.6.331;testar-excel4
+F897;Planilha;Análise de Dados (19 ferramentas);"";funciona;"L-211";v0.6.331;testar-excel4
+F898;Planilha;Gráficos de Radar, Bolhas e Ações;"";funciona;"L-211";v0.6.332;graficosExcel4.test
+F899;Planilha;Caixa de Seleção na célula;"";funciona;"L-211";v0.6.333;excel4b.test
+F900;Planilha;Cálculo manual;"";funciona;"L-211";v0.6.333;excel4b.test
+F901;Planilha;Célula em Foco;"";funciona;"L-211";v0.6.333;testar-excel4b
+F902;Planilha;Novo Estilo de Célula, Copiar como Imagem, Largura Padrão, Limpar Tudo e Usadas Recentemente;"";funciona;"L-211";v0.6.333;testar-excel4b
+F903;Planilha;Dividir a tela da planilha;"";funciona;"L-211";v0.6.334;testar-dividir
+F904;Planilha;Solver com relatórios;"";funciona;"L-211";v0.6.335;solver.test
+F905;Planilha;Temas, Cores e Fontes da pasta;"";funciona;"L-211";v0.6.336;temaPlanilha.test
+F906;Planilha;Painel de Seleção, ordem, alinhar, distribuir e agrupar;"";funciona;"L-211";v0.6.337;organizar.test
+F907;Planilha;Obter Dados e atualizar;"";funciona;"L-211";v0.6.338;excel4c.test
+F908;Planilha;Ícones, WordArt e Sinônimos na Planilha;"";funciona;"L-211";v0.6.338;testar-excel5
+F909;Planilha;Painel de Navegação;"";funciona;"L-211";v0.6.338;testar-excel5
+F910;Planilha;Verificar Acessibilidade na Planilha;"";funciona;"L-211";v0.6.338;excel4c.test

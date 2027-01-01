@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j}from"./parte-VFGII7IW.js";import"./parte-S5HU5CQU.js";export{e as AUTO_PADRAO,a as TIPOS_EDITOR,d as TROCAS_PADRAO,c as achadosNoDoc,h as autoCorrigir,g as gravarAuto,f as lerAuto,j as naCaixaDe,i as sinonimosDe,b as verificarTexto};
