@@ -862,3 +862,11 @@ F860;Planilha;Letra diferente em parte do texto da célula;"";funciona;"L-206";v
 F861;Planilha;Formatar só uma parte do texto; sobrescrito e subscrito;"Página Inicial";funciona;"L-206";v0.6.311;testar-formatar-trecho
 F862;Planilha;Colar de fora com a formatação;"";funciona;"L-206";v0.6.312;testar-colar-formatado
 F863;Documento;Texto de Arquivo com as seções;"Inserir > Texto de Arquivo";funciona;"L-205";v0.6.313;testar-copiar-secoes
+F864;Planilha;Letra diferente na célula em .ods e .xls antigo;"";funciona;"L-207";v0.6.314;ricoCelula.test
+F865;Planilha;Localizar e Substituir completo (lista, abas, seleção, fórmulas, comentários);"Página Inicial > Localizar e Selecionar";funciona;"L-207";v0.6.315;testar-localizar-planilha
+F866;Planilha;Lista filtrada: só o que aparece;"";funciona;"L-207";v0.6.316;testar-filtrada
+F867;Planilha;Ir Para Especial;"Localizar e Selecionar > Ir Para Especial";funciona;"L-207";v0.6.316;testar-filtrada
+F868;Planilha;Preencher Série, para cima e para a esquerda;"Página Inicial > Preencher";funciona;"L-207";v0.6.316;testar-filtrada
+F869;Planilha;Criar nomes a partir da seleção e Usar em Fórmula;"Fórmulas > Nomes Definidos";funciona;"L-207";v0.6.316;testar-filtrada
+F870;Planilha;Colar Especial do que veio de outro programa;"Colar > Colar Especial";funciona;"L-207";v0.6.317;testar-colar-especial
+F871;Planilha;Pincel da faixa inteira, com dois toques ligado;"Página Inicial > Pincel";funciona;"L-207";v0.6.317;testar-colar-especial
